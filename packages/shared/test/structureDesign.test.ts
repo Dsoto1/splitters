@@ -23,6 +23,7 @@ import {
   placeStructureCommand,
   roomCommand,
   saveStructureCommand,
+  setRoofCommand,
   stairCommand,
   structureDatum,
   structureGroups,
@@ -199,6 +200,43 @@ describe('Save', () => {
   it('the outliner groups copies under their structure', () => {
     const g = structureGroups(mapWithCopies(), lib);
     expect([...g.values()]).toEqual(['Gatehouse', 'Gatehouse', 'Gatehouse']);
+  });
+});
+
+describe('a structure that is also in My structures', () => {
+  // MapMaker hands its tools the shipped pieces and the player's own together (EditorApp.placeLib): the structure as it
+  // was last saved there has the id of the map's own version.
+  const mine = { pieces: new Map([...lib.pieces, ['local.gatehouse', gatehouse() as SetPieceDefinition]]), packs: lib.packs };
+  const edges = (d: SetPieceDefinition | undefined) => d?.building?.storeys.find((s) => s.z === 0)?.edges ?? {};
+
+  it('on the map: a change starts from the version there, so the changes before it stay', () => {
+    let doc = mapWithCopies();
+    const bay = (dx: number): [number, number] => {
+      const p = doc.setPieces![0]!;
+      return [p.x * 2 + (p.bay?.[0] ?? 0) + dx, p.y * 2 + (p.bay?.[1] ?? 0)];
+    };
+    const change = (r: { command: EditCommand } | { error: string }) => (doc = applyCommand(doc, cmdOf(r)));
+    change(openingCommand(doc, { bay: bay(0), side: 'S' }, 0, 'window', false, mine));
+    change(openingCommand(doc, { bay: bay(2), side: 'S' }, 0, 'window', false, mine));
+    change(setRoofCommand(doc, doc.setPieces![0]!.id, 'gable', mine));
+    const now = doc.setPieceDefs!.find((d) => d.id === 'local.gatehouse')!;
+    expect(edges(now)).toEqual({ '0,0:S': 'window', '1,0:S': 'door', '2,0:S': 'window' });
+    expect(now.building!.roof).toBe('gable');
+  });
+
+  it('in the designer: every change stays, and Save saves the structure as it stands there', () => {
+    const def = gatehouse();
+    let { doc } = designerMap(def);
+    const p = doc.setPieces![0]!;
+    const [ax, ay] = [p.x * 2 + (p.bay?.[0] ?? 0), p.y * 2 + (p.bay?.[1] ?? 0)];
+    const change = (r: { command: EditCommand } | { error: string }) => (doc = applyCommand(doc, withDesignJoined(doc, cmdOf(r), mine)));
+    change(roomCommand(doc, { x0: ax + 3, y0: ay, x1: ax + 4, y1: ay + 1 }, 0, 'room', mine));
+    change(openingCommand(doc, { bay: [ax + 4, ay], side: 'S' }, 0, 'window', false, mine));
+    const d = designedStructure(doc, mine)!;
+    expect(d.building.storeys.find((s) => s.z === 0)!.bays).toHaveLength(10);
+    const map = mapWithCopies();
+    const s = saveStructureCommand(map, d, { id: def.id, displayName: def.displayName, prev: def, moved: [0, 0] });
+    expect([s.def.building.rev, edges(s.def)['1,0:S'], edges(s.def)['4,0:S']]).toEqual([3, 'door', 'window']);
   });
 });
 
