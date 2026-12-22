@@ -9,20 +9,28 @@ import {
   buildingsOn,
   builtInSetPieces,
   clearPaintCommand,
+  deckCommand,
+  derivationOf,
   dressBuildingCommand,
   emptyPaint,
   expandSetPieces,
   keepCurrentLookCommand,
   newMapDocument,
   openingCommand,
+  pieceAsItStands,
+  piecesFor,
   roomCommand,
+  stepsCommand,
   structurePaintCommand,
   structurePaintTarget,
   type BuildingDress,
   type EditCommand,
   type MapDocument,
   type MapEntity,
+  type PartRule,
   type PieceScope,
+  type Rotation,
+  type SetPiecePlacement,
   type SurfaceStyle,
 } from '../src/index.ts';
 
@@ -141,5 +149,103 @@ describe('after "Keep current look", a change to a building shows at once', () =
     expect(drawn(out, placement.id)).toHaveLength(drawn(doc, placement.id).length - 1);
     const after = run(out, dressBuildingCommand(out, placement.id, { hide: [{ at: buildingPartDress(def, 3)!.addresses, hidden: false }] }));
     expect(looks(after, placement.id)).toEqual(looks(doc, placement.id));
+  });
+});
+
+describe('a room drawn between two buildings joins them, and each keeps its look', () => {
+  const at = (doc: MapDocument, i: number): SetPiecePlacement => doc.setPieces![i]!;
+  const room = (doc: MapDocument, x0: number, y0: number, x1: number, y1: number): MapDocument => run(doc, roomCommand(doc, { x0, y0, x1, y1 }, 0));
+  /** Two rooms 8 m apart. The second has a door, a deck and steps up to it, and is turned by quarters. */
+  const two = (rotation: Rotation, theme = 'core.prototype'): MapDocument => {
+    const start = blank();
+    let doc = room(room({ ...start, classicStructure: { ...start.classicStructure, theme } }, 0, 0, 1, 1), 4, 0, 5, 1);
+    doc = run(doc, openingCommand(doc, { bay: [4, 0], side: 'S' }, 0, 'door'));
+    doc = run(doc, deckCommand(doc, { x0: 5, y0: 1, x1: 5, y1: 1 }, 0, 1.5));
+    doc = run(doc, stepsCommand(doc, 5, 0, 0, 'N', 1.5));
+    return { ...doc, setPieces: [at(doc, 0), { ...at(doc, 1), rotation }] };
+  };
+  const joined = (doc: MapDocument): MapDocument => {
+    const after = room(doc, 2, 0, 3, 1);
+    expect(after.setPieces).toHaveLength(1);
+    return after;
+  };
+  interface Made {
+    e: Block;
+    rule: PartRule;
+  }
+  /** A copy's blocks, with the rule that made each. */
+  const made = (doc: MapDocument, p: SetPiecePlacement): Made[] => {
+    const { rules } = derivationOf(pieceAsItStands(doc, piecesFor(doc, lib), p)!)!;
+    return drawn(doc, p.id).map((e) => ({ e, rule: rules[numberOf(e)]! }));
+  };
+  const numberOf = (e: Block): number => Number(e.id.slice(e.id.lastIndexOf('_') + 1));
+  /** What stands there after the join: of that rule, the nearest over its middle (a slab may go on over more bays; a wall two share stands on their line, 0.25 m further). */
+  const now = (after: MapDocument, { e, rule }: Made): Block | undefined => {
+    const middle = (q: Block): number[] => [q.position[0], q.position[1] + q.size[1] / 2, q.position[2]];
+    const off = (q: Block): number[] => middle(q).map((v, k) => Math.abs(v - middle(e)[k]!));
+    const there = made(after, at(after, 0)).filter((q) => q.rule === rule && off(q.e).every((d, k) => d < q.e.size[k]! / 2 + 0.3));
+    return there.map((q) => q.e).sort((p, q) => Math.hypot(...off(p)) - Math.hypot(...off(q)))[0];
+  };
+  /** The parts of the buildings that look otherwise after the join. (Not a parapet: it is counted along the whole outline, which is another one now.) */
+  const changed = (was: MapDocument, after: MapDocument): string[] =>
+    was.setPieces!.flatMap((p, i) =>
+      made(was, p).flatMap((q) => {
+        const e = now(after, q);
+        return q.rule === 'parapet' || (e && look(e) === look(q.e)) ? [] : [`${['first', 'second'][i]}: ${q.rule} ${look(q.e)}, now ${e ? look(e) : 'gone'}`];
+      }),
+    );
+
+  it('kept as the theme changed: every part of both, also of one turned', () => {
+    for (const rotation of [0, 1, 2, 3] as const) {
+      const doc = keep(two(rotation));
+      expect(new Set(made(doc, at(doc, 1)).map((q) => q.rule))).toEqual(new Set(['floor', 'wall', 'opening', 'ceiling', 'corner', 'stair', 'support', 'rail', 'parapet']));
+      expect(changed(doc, joined(doc)), `turned ${rotation}`).toEqual([]);
+    }
+  });
+
+  it('kept as Materials (a theme with a style): on the parts of the second where the first has others; nothing is painted where both have the same', () => {
+    const was = two(0, 'core.medieval');
+    const neon = run(was, dressBuildingCommand(was, at(was, 0).id, { style: 'neon' }));
+    for (const map of [was, neon]) {
+      const doc = applyCommand(map, keepCurrentLookCommand(map, lib, 'core.snow_outpost').command);
+      expect(at(doc, 1).overrides).toEqual({ roles: expect.anything() });
+      const after = joined(doc);
+      expect(changed(doc, after)).toEqual([]);
+      expect(!!buildingsOn(after)[0]!.def.building.paint).toBe(map === neon);
+    }
+  });
+
+  it('two that touch: the wall between them looks as it did, whichever of them draws it; the posts at its ends, now one each, are the first one’s', () => {
+    // Side by side, one wall drawn between them (an older map, or one moved against the other): the first draws it, or the one with a door in it.
+    const beside = (door: boolean): MapDocument => {
+      const [one, other] = [room(blank(), 0, 0, 1, 1), room(blank(), 2, 0, 3, 1)];
+      const doc: MapDocument = { ...one, setPieces: [at(one, 0), { ...at(other, 0), id: 'second', piece: 'local.second' }], setPieceDefs: [one.setPieceDefs![0]!, { ...other.setPieceDefs![0]!, id: 'local.second' }] };
+      return door ? run(doc, openingCommand(doc, { bay: [2, 0], side: 'W' }, 0, 'door')) : doc;
+    };
+    // Painted all over: by number, as a kept look is held, or by address, as the next edit leaves it (the wall it no longer draws too).
+    const byNumber = (doc: MapDocument, i: number, style: SurfaceStyle): MapDocument => {
+      const paint = Object.fromEntries(pieceAsItStands(doc, piecesFor(doc, lib), at(doc, i))!.parts.flatMap((q, n) => (q.kind === 'block' ? [[n, style]] : [])));
+      return { ...doc, setPieces: doc.setPieces!.map((p, n) => (n === i ? { ...p, overrides: { paint } } : p)) };
+    };
+    const byAddress = (doc: MapDocument, i: number, style: SurfaceStyle): MapDocument =>
+      run(doc, dressBuildingCommand(doc, at(doc, i).id, { paint: derivationOf(piecesFor(doc, lib).get(at(doc, i).piece)!)!.addresses.map((a) => ({ at: a, style })) }));
+    for (const door of [false, true])
+      for (const paint of [byNumber, byAddress])
+        for (const first of [BRICK, null]) {
+          const doc = paint(first ? paint(beside(door), 0, first) : beside(door), 1, BOARDS);
+          const theirs = first ? look(first) : 'core.proto_trim null';
+          // (Each draws half of the wall with the door in it, with a post at the half's free end: those two go.)
+          const got = changed(doc, room(doc, 0, 2, 3, 3)).filter((c) => !door || !/ corner .* gone$/.test(c));
+          expect(got, `${door ? 'a door' : 'a wall'}, ${paint.name}, the first ${theirs}`).toEqual(Array(2).fill(`second: corner ${look(BOARDS)}, now ${theirs}`));
+        }
+  });
+
+  it('a part left out of the second one by its number stays out', () => {
+    const doc = two(0);
+    const parts = (['corner', 'wall'] as const).map((rule) => made(doc, at(doc, 1)).find((q) => q.rule === rule)!);
+    const out: MapDocument = { ...doc, setPieces: [at(doc, 0), { ...at(doc, 1), overrides: { hide: parts.map((q) => numberOf(q.e)) } }] };
+    const after = joined(out);
+    expect(parts.map((q) => now(after, q))).toEqual([undefined, undefined]);
+    expect(changed(out, after)).toEqual([]);
   });
 });

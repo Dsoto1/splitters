@@ -22,7 +22,7 @@ import { STEPS_MAX_RISE } from './building.ts';
 import { STOREY } from './buildingShapes.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
 import { seatAt, structureDatum } from '../map/structureGround.ts';
-import { BAY, OPPOSITE, PLINTH_HEIGHTS, bayKey, passable, buildingDefinition, canonicalEdgeKey, ceilingBays, cornerBays, derivationOf, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
+import { BAY, OPPOSITE, PLINTH_HEIGHTS, bayKey, passable, buildingDefinition, buildingPartDress, canonicalEdgeKey, ceilingBays, cornerBays, derivationOf, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
 import { checkLayout, levelName } from './operations.ts';
@@ -666,6 +666,60 @@ function edgeBetween(from: SetPiecePlacement, to: SetPiecePlacement, e: GridEdge
   const [fx, fy] = toFrame(to, mx, my);
   return gridEdgeOf(fx, fy, sideToFrame(to, sideToMap(from, side)));
 }
+/** A bay of one placement's frame in another's (through the map). */
+const bayBetween = (from: SetPiecePlacement, to: SetPiecePlacement, k: string): string => bayKey(...toFrame(to, ...toMap(from, ...parseBay(k))));
+/** A corner's key where `map` takes its bays (it is named by the bay it is the south-west corner of: turned, the corner of the four bays round it). */
+const cornerThrough = (k: string, map: (k: string) => string): string => {
+  const quads = cornerBays(...parseBay(k)).map((q) => parseBay(map(q)));
+  return bayKey(Math.max(...quads.map((q) => q[0])), Math.max(...quads.map((q) => q[1])));
+};
+
+/**
+ * (v69) What goes along with the parts of buildings merged into `target`: their paint and the parts left out, at their
+ * addresses in its frame. So does what their copies hold of their own ("Keep current look", older maps): paint and
+ * parts left out by number, and Materials where the target's copy has others, as paint on the parts that wear them.
+ * A part the target has there on the map keeps its look: the wall between two that touch, the post they share. Not
+ * what is counted along a whole outline (a parapet, the rails round a stairwell): that is another outline now.
+ */
+function dressAlong(stood: Pick<MapDocument, 'setPieces'>, pieces: ReadonlyMap<string, SetPieceDefinition>, target: PlacedBuilding, sources: readonly PlacedBuilding[]): { paint: Record<string, SurfaceStyle>; hide: Set<string> } {
+  const T = target.placement;
+  const paint: Record<string, SurfaceStyle> = {};
+  const hide = new Set<string>();
+  for (const src of sources) {
+    const P = src.placement;
+    const own = adoptCopyPaint(stood, pieces, src, [P], src.def.building).building;
+    const worn: Record<string, SurfaceStyle> = { ...own.paint };
+    const roles = P.overrides?.roles;
+    const def = roles && pieceAsItStands(stood, pieces, P);
+    def?.parts.forEach((_, i) => {
+      const d = buildingPartDress(def, i);
+      const style = d?.role && roles[d.role];
+      if (style && JSON.stringify(style) !== JSON.stringify(T.overrides?.roles?.[d.role!])) for (const at of d.addresses) worn[at] ??= style;
+    });
+    const carry = (at: string): string | null => {
+      const [, z, what, side, where, n] = /^(-?\d+):([a-z]+):([hv]?)(-?\d+,-?\d+)(#\d+)?$/.exec(at) ?? [];
+      if (!where) return null;
+      const there = (k: string) => bayBetween(P, T, k);
+      const to = side ? gridEdgeKey(edgeBetween(P, T, parseGridEdgeKey(side + where))) : what === 'post' ? cornerThrough(where, there) : there(where);
+      return `${P.z + Number(z) - T.z}:${what}:${to}${n ?? ''}`;
+    };
+    for (const [at, style] of Object.entries(worn)) {
+      const to = carry(at);
+      if (to) paint[to] ??= style;
+    }
+    for (const at of own.hide ?? []) {
+      // (A roof, a base or a deck may go on over both now: it isn't left out.)
+      const to = /:(roof|plinth|deck):/.test(at) ? null : carry(at);
+      if (to) hide.add(to);
+    }
+  }
+  if (!Object.keys(paint).length && !hide.size) return { paint, hide };
+  for (const at of derivationOf(pieceAsItStands(stood, pieces, T) ?? target.def)!.addresses.flat()) {
+    delete paint[at];
+    hide.delete(at);
+  }
+  return { paint, hide };
+}
 
 /**
  * Buildings merged into one (`target` keeps its placement, name and id; the others' placements go), one undo step:
@@ -706,10 +760,8 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
     for (const k of s.ceiling ?? []) w.ceiling.add(map(k));
     for (const k of s.noCeiling ?? []) w.noCeiling.add(map(k));
     for (const k of s.noSupports ?? []) w.noSupports.add(map(k));
-    // (A corner's key is the bay it is the south-west corner of: turned, the corner of the four bays round it.)
     for (const [k, v] of Object.entries(s.posts ?? {})) {
-      const quads = cornerBays(...parseBay(k)).map((q) => parseBay(map(q)));
-      const key = bayKey(Math.max(...quads.map((q) => q[0])), Math.max(...quads.map((q) => q[1])));
+      const key = cornerThrough(k, map);
       if (!w.posts.has(key)) w.posts.set(key, v);
     }
   };
@@ -725,17 +777,11 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
     w.holes.push(...(s.holes ?? []));
     lists(w, s, (k) => k);
   }
-  const carriedPaint: Record<string, SurfaceStyle> = {};
-  const carriedHide = new Set<string>();
   for (const src of sources) {
     const P = src.placement;
     for (const s of src.def.building.storeys) {
       const w = work(P.z + s.z - T.z);
-      const toT = (k: string) => {
-        const [x, y] = parseBay(k);
-        const [mx, my] = toMap(P, x, y);
-        return bayKey(...toFrame(T, mx, my));
-      };
+      const toT = (k: string) => bayBetween(P, T, k);
       const mine = new Set(s.bays.map(toT));
       lists(w, s, toT);
       // (A Room drawn over bays brings their ceiling back.)
@@ -818,30 +864,11 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
       for (const d of s.decks ?? []) w.decks.push({ ...d, bay: toT(d.bay), ...(d.steps ? { steps: { ...d.steps, dir: sideToFrame(T, sideToMap(P, d.steps.dir)) } } : {}) });
       for (const h of s.holes ?? []) w.holes.push({ bay: toT(h.bay), at: h.at.map((q) => turnQuarter(q, (side) => sideToFrame(T, sideToMap(P, side)))) });
     }
-    // (v69) Its paint and parts left out come with its walls, floors and ceilings, at their addresses in the target's
-    // frame (the target's own win where both have one).
-    const carry = (at: string): string | null => {
-      const m = /^(-?\d+):(floor|ceiling|wall|door):([^#]+)(#\d+)?$/.exec(at);
-      if (!m) return null;
-      let where: string;
-      if (m[2] === 'floor' || m[2] === 'ceiling') {
-        const [x, y] = parseBay(m[3]!);
-        where = bayKey(...toFrame(T, ...toMap(P, x, y)));
-      } else where = gridEdgeKey(edgeBetween(P, T, parseGridEdgeKey(m[3]!)));
-      return `${P.z + Number(m[1]) - T.z}:${m[2]}:${where}${m[4] ?? ''}`;
-    };
-    for (const [at, style] of Object.entries(src.def.building.paint ?? {})) {
-      const to = carry(at);
-      if (to) carriedPaint[to] ??= style;
-    }
-    for (const at of src.def.building.hide ?? []) {
-      const to = carry(at);
-      if (to) carriedHide.add(to);
-    }
   }
   const mine = cloneBuilding(target.def.building);
-  const paint = { ...carriedPaint, ...(mine.paint ?? {}) };
-  const hide = [...new Set([...carriedHide, ...(mine.hide ?? [])])].sort();
+  const along = dressAlong(stood, piecesFor(doc, library), target, sources);
+  const paint = { ...mine.paint, ...along.paint };
+  const hide = [...new Set([...along.hide, ...(mine.hide ?? [])])].sort();
   const building: BuildingData = {
     ...mine,
     ...(Object.keys(paint).length ? { paint: sortedPaint(paint) } : {}),
