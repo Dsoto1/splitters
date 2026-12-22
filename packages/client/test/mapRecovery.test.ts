@@ -277,6 +277,164 @@ describe('MR01: a slow Save and a later draft', () => {
     expect([found.saved, found.drafts]).toEqual(['Mine', []]);
   });
 
+  // DRAFT-AFTER-SAVE (22 Dec 2026): case o with the draft of an earlier edit stored. The Save cleared that draft and took
+  // its key off the page's list, where the autosave's newer entry stood by then; the clean-up after it went by the list,
+  // so the draft of the very edit saved stayed: a reload spoke of unsaved changes and "a newer save" again.
+  it('a slow Save the autosave fires into leaves no draft equal to the save, with an earlier draft stored too', async () => {
+    const t = await tab(await starter('map_x', 'Alpha'));
+    expect(await t.s.save()).toBe(true);
+    await settle(5);
+    t.rename('Earlier');
+    t.s.flushDraft();
+    expect(await t.s.draftWrites).toBe(true);
+    t.rename('Mine');
+    t.s.scheduleAutosave();
+    const release = holdWrites(LIBRARY);
+    const saving = t.s.save();
+    await until(() => t.lib.listDraftEntries().some((d) => d.name === 'Mine'));
+    release();
+    expect(await saving).toBe(true);
+    expect(await t.s.draftWrites).toBe(true);
+    await settle();
+    expect(t.s.isDirty()).toBe(false);
+    expect(t.lib.listDraftEntries()).toEqual([]);
+    const found = await whatAFreshPageFinds('map_x');
+    expect([found.saved, found.drafts]).toEqual(['Mine', []]);
+    // The reload: nothing is unsaved, and the next Save asks nothing.
+    const again = await tab(await starter('map_blank', 'Blank'), t.session);
+    expect(await again.s.resume({ id: 'map_x', name: 'Mine' })).toBe(true);
+    expect([again.s.isDirty(), again.toasts]).toEqual([false, ['Back to "Mine" after the reload']]);
+    again.rename('Next');
+    expect(await again.s.save()).toBe(true);
+  });
+
+  // The same fault, the other half: the later edit's draft was in storage, and not on the tab's list. Open… didn't show
+  // it, and throwing it away on purpose left it there.
+  it("a later edit's draft, written while a Save is under way, stays on the tab's list, and can be thrown away", async () => {
+    const t = await tab(await starter('map_x', 'Alpha'));
+    expect(await t.s.save()).toBe(true);
+    await settle(5);
+    t.rename('Earlier');
+    t.s.flushDraft();
+    expect(await t.s.draftWrites).toBe(true);
+    t.rename('Saved');
+    const release = holdWrites(LIBRARY);
+    const saving = t.s.save();
+    t.rename('Later');
+    t.s.flushDraft();
+    await until(() => t.lib.listDraftEntries().some((d) => d.name === 'Later'));
+    release();
+    expect(await saving).toBe(true);
+    expect(await t.s.draftWrites).toBe(true);
+    await settle();
+    expect(t.s.isDirty()).toBe(true);
+    expect(t.lib.listDraftEntries().map((d) => d.name)).toEqual(['Later']);
+    await t.storage.clearDraft(t.s.ownDraftKey());
+    const found = await whatAFreshPageFinds('map_x');
+    expect([found.saved, found.drafts]).toEqual(['Saved', []]);
+  });
+
+  // The list is read again when another tab saves (and as Open… opens): a draft listed at that very moment, its write
+  // not done, dropped off it, and the clean-up after a Save found nothing to clear.
+  it('a draft that dropped off the list as it was read again is cleared by the Save that covers it', async () => {
+    const t = await tab(await starter('map_x', 'Alpha'));
+    expect(await t.s.save()).toBe(true);
+    await settle(5);
+    t.rename('Mine');
+    let saving!: Promise<boolean>;
+    onRead = { store: 'draftMeta', run: () => ((saving = t.s.save()), t.s.flushDraft()) };
+    await t.lib.refreshLocalMaps();
+    expect(await saving).toBe(true);
+    expect(await t.s.draftWrites).toBe(true);
+    await settle();
+    const found = await whatAFreshPageFinds('map_x');
+    expect([found.saved, found.drafts]).toEqual(['Mine', []]);
+  });
+
+  /** A saved map as a Save before 22 Dec left it: a draft of the very edit saved (or of `name`), based on the save before. */
+  async function withDraftLeft(name = 'Mine', also: object = {}) {
+    const t = await tab(await starter('map_x', 'Alpha'));
+    expect(await t.s.save()).toBe(true);
+    const before = t.s.base;
+    await settle(5);
+    t.rename('Mine');
+    expect(await t.s.save()).toBe(true);
+    await t.s.draftWrites;
+    const doc = { ...t.history.doc, metadata: { ...t.history.doc.metadata, name }, ...also };
+    expect(await t.lib.writeDraftText('map_x', name, JSON.stringify(doc), { session: t.s.session, base: before, doc: t.s.docTag, editRev: t.history.revision })).toBe(true);
+    vi.resetModules();
+    page.clear();
+    return tab(await starter('map_blank', 'Blank'), t.session);
+  }
+
+  it('a draft left from before that is the very save: a reload opens the save, nothing is unsaved, and the draft goes', async () => {
+    const again = await withDraftLeft();
+    expect(await again.s.resume({ id: 'map_x', name: 'Mine' })).toBe(true);
+    expect([again.history.doc.metadata.name, again.s.isDirty(), again.toasts]).toEqual(['Mine', false, ['Back to "Mine" after the reload']]);
+    again.rename('Next');
+    expect(await again.s.save()).toBe(true);
+    await settle();
+    const found = await whatAFreshPageFinds('map_x');
+    expect([found.saved, found.drafts]).toEqual(['Next', []]);
+  });
+
+  it('control: a draft that differs from the newer save is still said and kept after a reload', async () => {
+    const again = await withDraftLeft('Not saved');
+    expect(await again.s.resume({ id: 'map_x', name: 'Mine' })).toBe(true);
+    expect([again.history.doc.metadata.name, again.s.isDirty()]).toEqual(['Not saved', true]);
+    expect(again.toasts).toHaveLength(1);
+    expect(again.toasts[0]).toContain('your unsaved changes are here, and a newer save');
+    expect((await whatAFreshPageFinds('map_x')).all).toContain('Not saved');
+  });
+
+  it('control: a draft with a section the save lacks, one this build does not know, is kept as it is', async () => {
+    const again = await withDraftLeft('Mine', { fromANewerBuild: { kept: true } });
+    expect(await again.s.resume({ id: 'map_x', name: 'Mine' })).toBe(true);
+    expect(again.s.isDirty()).toBe(true);
+    await settle();
+    const [left] = again.lib.listDraftEntries();
+    expect(await again.lib.readDraftText(left!.key)).toContain('fromANewerBuild');
+  });
+
+  it('Open…: a draft that is the very save opens the save, says so, and goes', async () => {
+    const same = await withDraftLeft();
+    same.s.openDialog();
+    clickOpen('Unsaved draft (Mine');
+    await until(() => same.history.doc.metadata.name === 'Mine');
+    expect(same.s.isDirty()).toBe(false);
+    expect(same.toasts.at(-1)).toBe('Opened "Mine": your save already holds what this draft held');
+    await settle();
+    expect(same.lib.listDraftEntries()).toEqual([]);
+  });
+
+  it("Open…: the draft another tab writes on while it is compared with the save stays, with that tab's newer edit", async () => {
+    const same = await withDraftLeft();
+    const [left] = same.lib.listDraftEntries();
+    const newer = { ...(JSON.parse((await same.lib.readDraftText(left!.key))!) as MapDocument) };
+    newer.metadata = { ...newer.metadata, name: 'Newer' };
+    same.s.openDialog();
+    await settle(); // (the dialog's own reads, for its small pictures, are through)
+    // (The other tab has the row's key; what it writes lands between the comparison's read and the clean-up.)
+    const file = JSON.stringify(newer);
+    onRead = { store: 'files', run: () => void same.lib.writeDraftText('map_x', 'Newer', file, { session: left!.session!, base: left!.base!, doc: left!.doc!, editRev: left!.editRev! + 1 }) };
+    clickOpen('Unsaved draft (Mine');
+    await until(() => same.history.doc.metadata.name === 'Mine');
+    expect([same.s.isDirty(), onRead]).toEqual([false, null]);
+    await settle();
+    const found = await whatAFreshPageFinds('map_x');
+    expect([found.saved, found.drafts]).toEqual(['Mine', ['Newer']]);
+  });
+
+  it('control: Open… on a draft that differs from the save opens it as unsaved changes, and keeps it', async () => {
+    const differs = await withDraftLeft('Not saved');
+    differs.s.openDialog();
+    clickOpen('Unsaved draft (Not saved');
+    await until(() => differs.history.doc.metadata.name === 'Not saved');
+    expect([differs.s.isDirty(), differs.toasts.at(-1)]).toEqual([true, 'Opened the unsaved draft of "Not saved"']);
+    await settle();
+    expect(differs.lib.listDraftEntries().map((d) => d.name)).toEqual(['Not saved']);
+  });
+
   // Verify B (case q): the localStorage fallback's Save left the draft it covered.
   it('the localStorage fallback: a Save clears the draft it covers, and keeps a later one', async () => {
     vi.stubGlobal('indexedDB', undefined);
