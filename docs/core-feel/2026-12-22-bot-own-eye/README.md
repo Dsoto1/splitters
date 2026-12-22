@@ -34,3 +34,4 @@ as before; no size of bot got stronger or weaker.**
 - Seen on both sides, so not this fix: small bots win more of their fights (54.7 %) than standard and large ones (47.5, 47.8 %).
 
 Rows: scorecard/. The tests are packages/shared/test/botOwnEye.test.ts.
+The rows before: wip/fix-npc-cover-range, docs/core-feel/2026-12-22-npc-cover/scorecard/shard-*.json.gz.

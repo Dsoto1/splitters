@@ -6,7 +6,6 @@ import gzip, sys
 K=lambda r:(r['map'],r['mode'],r.get('set'),r['seed']); T={'tickMs','tickP95','thinkMs'}
 load=lambda p:{K(r):r for f in glob.glob(p) for r in json.load(gzip.open(f) if f.endswith('.gz') else open(f))}
 def strip(o): return {k:strip(v) for k,v in o.items() if k not in T} if isinstance(o,dict) else [strip(x) for x in o] if isinstance(o,list) else o
-a=load')[0])
 a=load(sys.argv[1]); b=load(sys.argv[2]); K=sorted(set(a)&set(b))
 print('matches on both sides',len(K),'| identical',sum(strip(a[k])==strip(b[k]) for k in K))
 random.seed(1); D=[[random.choice(range(len(K))) for _ in K] for _ in range(1000)]
