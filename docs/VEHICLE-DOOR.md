@@ -47,10 +47,29 @@ by the vehicle rather than by accident: someone stays aboard (as a player standi
 ways out are blocked. Closing on it instead is what strands it. The alternative for a blocked pair is to let the leaves
 push after some seconds and accept a stuck vehicle.
 
+## Second round, 22 December: other vehicles, people in the way, moving blocks (GPT's follow-up)
+
+`vehicleDoorMore.test.ts` and `vehicleMover.test.ts` print these (set `DOOR_OUT` to a file).
+
+- **Tank** (2.94 m wide, so it fits the 3 m doorway by 3 cm a side; the first version of this page said it didn't),
+  **troop truck, supply buggy, speeder, snow sled:** today the door shuts straight through them and they never move, a
+  driver just out or not; they drive off later. Only the troop buggy is thrown. With the recommended rule they are out in
+  1.3 s (sled) to 1.9 s (tank), straight, no climb. A nose just in the doorway is backed out in 0.8 s.
+- **The hauler** is 3.2 m wide and can't get into a 3 m doorway; its nose is set back in 0.8 s.
+- **No promise of two seconds.** The slowest is 2.6 s (the first side blocked, then the other), and a vehicle that rubs
+  the wall can take longer.
+- **Someone standing where the vehicle comes out:** it slides through them at 2.5 m/s (the game never pushes a person
+  below 5 m/s, run-over speed). They aren't hurt or moved, they end up inside the hull and can walk out. It looks wrong,
+  so the rule should count a person in its path as a blocked side: try the other side, else wait. Not built.
+- **A moving block (a gate made of blocks) has the same fault and this rule doesn't cover it:** it passes through a
+  sleeping vehicle, and a troop buggy someone gets into while the block is inside it stays stuck after the block has
+  gone (from the side, 3 m/s). Tank and hover bike drive off. The common cause is a solid body standing inside a
+  sleeping vehicle that is then woken. Its own item, after the owner's choice on doors.
+
 ## Left before it could land
 
 - The numbers belong in one place with a name each (2.5 m/s, a third of a second without progress, 0.12 m of climb).
 - Bots waiting for a door: they already wait for one held by a body; the extra second should be checked on a map.
-- A moving block closing on a vehicle, and tanks, whose hulls are wider than this doorway.
+- A person in the vehicle's path counts as a blocked side (above). Moving blocks are a separate item.
 - Maps with both doors and vehicles near them (within 40 m): Fernwood Moon, Flatpack Depot, Glacier Line, Iron Compound,
   Ironhold Prison, Neon Galleria, Obsidian Orb, Primeval Park, Runway Nine and the coverage map.
