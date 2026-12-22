@@ -37,7 +37,7 @@ not drawing time. The match runs in its worker, as it does for players. Tool: `r
 | **Programs** built after the warm-up | 12 | 13 | 6 | 6 |
 | **Average fps** | 37.8 | 39.0 | 39.3 | 39.6 |
 
-- The worst frames are not the game's. In all four, the game's script and drawing calls together take 17 to 28 ms of the
+- The worst frames are not the game's. In all four, the game's script and drawing calls together take 12 to 28 ms of the
   frame; the rest is outside them. Many other long frames are one upload waiting on the software graphics process: on
   v0.12.0 one `texImage2D` took 701 ms and one buffer update 556 ms.
 - I ran unit tests on the same machine during part of both first runs, so their timing is the weaker of the two. The
@@ -52,12 +52,12 @@ not drawing time. The match runs in its worker, as it does for players. Tool: `r
 | A scorch mark's glow | both | The warm-up compiles the glow on a bare mesh, which is another variant, and never draws a `_glow` copy. |
 
 The last two showed in an earlier run with the match on the page's own thread (13 programs on v0.11.0, 2 on v0.12.0); the
-river's six did not, as they were already built by the time the route began.
+river's six did not show there on either build; why was not checked.
 
 Gone on v0.12.0: the rocket's flame, the sun-shaft pass, the pickup ring, the blood and scorch splats, the grenade, the
 glass cracks.
 
-The owner's v0.12.0 recording has no program built during play, so none of these was met there.
+The owner's v0.12.0 recording has no program built during play, so none of these was built inside it.
 
 ## Characters, ms a frame
 
@@ -69,7 +69,7 @@ The owner's v0.12.0 recording has no program built during play, so none of these
 
 About half of the long ones have the browser's garbage collector running in them. The rest are mixed: bodies falling,
 clips starting, hands closing on a gun, waits for an upload. The largest repeated piece of our own is a hand measured
-again for a newly built body: 10 to 15 ms for `buildMarks` and 15 to 46 ms for `guardOf`, on both builds.
+again for a newly built body: 6 to 21 ms for `buildMarks` and 10 to 23 ms for `guardOf`, on both builds, in frames of 15 to 61 ms.
 `wip/fix-hand-marks` makes `buildMarks` once a kind of character instead of once a body; `guardOf` is unchanged.
 
 ## The view and the shadows, at six places
