@@ -63,7 +63,7 @@ Every hall gives back at least what it adds: solid blocks (3,092 of 3,000), prop
   the north front; the oak out of the entrance's line of sight (in the repair pack); a herringbone walk with lamps to
   the gate tower; the hidden light strip, door name plates and brass stands in the office hall; portraits in the
   frames; the grass strip in the south stair closed.
-- **Needs first:** the ground fix in shared code (the 26 cm overhang), office fit-out, prop groups.
+- **Needs first:** office fit-out, prop groups.
 - **Play:** the only large roof on the map is reached here alone. A second way up (section 5) goes with this landing.
 - **Look from:** `photo/n2-devarne-north`, `photo/n5-gate-tower`, `photo/n1-corner-court`, `around/devarne-*`,
   `inside/devarne-*`.
