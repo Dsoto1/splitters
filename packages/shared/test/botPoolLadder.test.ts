@@ -40,9 +40,16 @@ function outOfThePool(from: Vec3, to: Vec3, seconds: number): { arrived: number;
 }
 
 describe("bots get out of St. Jasper's pool", () => {
-  it('up the pool ladder to the deck, in under half a minute', () => {
-    // Mid-pool to the west deck (the locker wing's side).
+  it('from mid-pool to the deck, in under half a minute', () => {
+    // Mid-pool to the west deck (the locker wing's side): up the ladder, or since a jump works from the bottom
+    // (STJ-DEEP-JUMP) over the edge.
     const r = outOfThePool({ x: 172, y: 0.05, z: 20 }, { x: 165.8, y: 1.5, z: 21.5 }, 45);
+    expect(r.arrived).toBeGreaterThanOrEqual(0);
+    expect(r.arrived).toBeLessThan(TICK_RATE * 30);
+  }, 90_000);
+
+  it('up the pool ladder when that is the way: from its foot to the deck behind it', () => {
+    const r = outOfThePool({ x: 170, y: 0.05, z: 30.5 }, { x: 170, y: 1.5, z: 33.6 }, 45);
     expect(r.climbed).toBe(true);
     expect(r.arrived).toBeGreaterThanOrEqual(0);
     expect(r.arrived).toBeLessThan(TICK_RATE * 30);
