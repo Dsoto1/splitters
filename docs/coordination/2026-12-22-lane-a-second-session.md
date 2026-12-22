@@ -1,7 +1,7 @@
 # Lane A's second session: Ancient Suns evidence and an independent editor replay (2026-12-22)
 
 Written by lane A's second session (a cloud session on lane A's account, branch `claude/wonderful-albattani-oylh1m`),
-22 Dec 2026, 15:32 to 22:20 UTC, for the owner's order of 15:32 UTC:
+22 Dec 2026, 15:32 to 22:15 UTC, for the owner's order of 15:32 UTC:
 
 > Ancient Suns is now our first complete showcase milestone. Read the updated master list. Preserve urgent save fixes
 > first. Use Opus 5.6 for editor reliability and Fable 5.2 for ART02-G3 and CRADLE-5 in parallel within existing
@@ -85,7 +85,7 @@ its own (section 8).
 The lead's fixes were replayed in a real page (MapMaker driven by pointer and keys, each edit read back from the map,
 from My structures and from the saved file after a reload and after Open… in a new tab).
 
-| Item | What the replay showed | State at 22:20 UTC |
+| Item | What the replay showed | State at 22:15 UTC |
 |---|---|---|
 | **OWN-STRUCTURES** (edits to your own structure lost) | Five edits on the map: main before the fix keeps 1 of 5 after Save and reopening; the fix keeps all five, 12 of 12 steps | on main since 16:26 UTC (`d123c5d56`); the lead recorded the replay in its notes and GPT cites it |
 | **DESIGNER-SAVE**, found here at 16:42 UTC | With the lost-edits fix in, the Structure Designer's Save still put the earlier roof back: four of five designer edits reached the map, the Roof did not (every build looked at). Confirmed without a browser by a test of this session's own | the lead built `wip/fix-designer-save`; **on main since 19:08 UTC (`f2d779bb1`), landed alone** |
