@@ -343,4 +343,20 @@ splitscreen6's buggy stopped at (1.36, 1.40), yaw 1.57, every time, reach 13.0 d
 
 **SS6-EYE** ("each view has its own eye adaptation", run 50895310579: the first player's half 65.2 → 46.1 between two pictures). The match had ended: Team Deathmatch ends at 600 s, the attempt was slower, and the first player's Match XP panel opened over their half. Forcing the end gave 62.5 → 45.4, the second player's half unchanged, the cameras unmoved. splitscreen6 and splitdrive now lift the limit, as other flows do, and `vehicles` does in its own commit. **Any long flow on a timed mode that doesn't lift it is exposed on a slow runner.**
 
+**SS6-SHOT** (the same last step, `page.screenshot: Timeout 90000ms exceeded`, run 50975105983, 22 December). Not made by the rewrite: main's version comes as near the limit. Reproduced by slowing the browser's graphics process alone tenfold (stopped 360 ms of every 400, from "R3 again" on); pinning the whole browser to 2 cores, or 1, doesn't show it (the page slows with the graphics; screenshots 4-6 s). One run each:
+
+| | last step | whole flow | the two screenshots |
+|---|---|---|---|
+| main's version | 379 s | 540 s | 85 s, 72 s |
+| stepped drive, page stepped on by a worker's timer (the red run's) | 292 s | 512 s | 68 s, 77 s |
+| now | 165 s | 386 s | none (the canvas read: 77 s, 80 s, no limit of its own) |
+
+None of the three timed out here; the screenshot alone came to 85 s of its 90. `resume()` in place of the timer didn't cure it (61 s for the first). The fix: `resume()` after the drive (e2e/frameClock.mjs, unit-tested), then the clock stopped again for the eye check, the same 8 frames stepped and the drawn frame read off the canvas (`grabStill`). Same bounds on what it checks.
+
+**Said openly:** reading the frame isn't much quicker (77-80 s against 85): it waits for the graphics to finish the same frames. What changed there is that Playwright's 90 s action limit no longer sits on it. The step as a whole is quicker (379 → 165 s) because nothing else is drawn while it waits. Against a hang the read has a limit of its own, 400 s, which names the step: 80 s slowed tenfold, about 230 s on the red run's CI runner (an estimate: its pace up to the screenshot was about three times slower than the slowed runs here), and two reads fit in the 900 s a flow may go without a check.
+
+**What the canvas doesn't show:** the HUD, panels and anything else the page lays over the game. Nothing this step asserts needs them. Put back, a lift that never reaches the second view fails the check, and so does one that brightens the first; the match ending does not, and shouldn't: SS6-EYE was the Match XP panel lying over the first player's half.
+
+Idea, not now (the lead's): if the eye needs the simulated time and not eight drawn pictures, stepping without drawing would make this step and the flashing flows much cheaper.
+
 **Limits.** The unaltered old drive never failed locally: CI's failure is matched by mechanism, not by the same run. Why the old second page stalled at 10× is not known. In a match already over RB seats nobody (shown at 1×), but splitdrive was seated 273 s in at 10×, well inside the limit, so that isn't shown to be the cause.

@@ -1,0 +1,22 @@
+import { beforeAll, it, vi } from 'vitest'; import { readFileSync, writeFileSync } from 'node:fs';
+import * as P from '@tiletrigger/shared'; import * as H from 'hostshared'; import * as HM from 'hostmatch'; import { LocalPlayer } from '../src/game/prediction.ts';
+beforeAll(async () => { await P.initPhysics(); await (H as any).initPhysics(); await (HM as any).initNavigation(); });
+const load = (S: any, id: string) => { const l = S.loadMap(readFileSync(new URL(`../../../maps/${id}.json`, import.meta.url), 'utf8')); if (!l.ok) throw new Error('map'); return l.map; };
+const J = (P as any).BUTTON_JUMP; const RTT = Number(process.env.LAT ?? 6);
+it('mv', () => { let now = 1000; vi.spyOn(performance, 'now').mockImplementation(() => now); const out: any = {};
+  for (const [name, id, start, plan, lad] of [
+    ['bottom-hold', 'iron_tide', (l: any) => ({ x: l.pos.x + Math.sin(l.yaw) * 2, y: -8.98, z: l.pos.z + Math.cos(l.yaw) * 2 }), (t: number) => ({ f: 0, b: t >= 60 && t < 180 ? J : 0 }), [-32.3, -110]],
+    ['bottom-tap', 'iron_tide', (l: any) => ({ x: l.pos.x + Math.sin(l.yaw) * 2, y: -8.98, z: l.pos.z + Math.cos(l.yaw) * 2 }), (t: number) => ({ f: 0, b: t >= 60 && t < 70 ? J : 0 }), [-32.3, -110]],
+    ['ship-ladder', 'iron_tide', (l: any) => ({ x: l.pos.x + Math.sin(l.yaw) * 2, y: l.pos.y + 1, z: l.pos.z + Math.cos(l.yaw) * 2 }), (t: number) => ({ f: t >= 60 && t < 300 ? 1 : 0, b: 0 }), [-32.3, -110]],
+    ['dock-ladder', 'saltmarsh_harbor', (l: any) => ({ x: l.pos.x + Math.sin(l.yaw) * 2, y: l.pos.y + 1.2, z: l.pos.z + Math.cos(l.yaw) * 2 }), (t: number) => ({ f: t >= 60 && t < 300 ? 1 : 0, b: 0 }), [-16, null]],
+  ] as any) {
+    const hm = load(H, id), pm = load(P, id); const match = new (HM as any).Match(hm, undefined, 5); const me = match.addHuman('me');
+    const local: any = new LocalPlayer(new (P as any).PhysicsWorld((P as any).buildMapGeometry(pm), P.mapTerrainMesh(pm), P.environmentShapes(pm))); local.ladders = P.mapLadders(pm.entities); local.liquids = P.mapLiquids(pm.entities);
+    const l = local.ladders.find((q: any) => Math.abs(q.pos.x - lad[0]) < 0.1 && (lad[1] === null ? Math.abs(q.pos.y + 4) < 0.1 : Math.abs(q.pos.z - lad[1]) < 0.1)); const yaw = Math.atan2(-Math.sin(l.yaw), -Math.cos(l.yaw));
+    const S: any[] = [], C: any[] = []; const snap = () => match.playerSnapshots().find((p: any) => p.s === me.slot); match.step(); me.move = { ...me.move, pos: start(l), velY: 0, grounded: false }; match.step(); local.reconcile(snap(), 0, match.privateState(me.slot));
+    const fr: any[] = []; let c0 = 0;
+    for (let t = 0; t < 480; t++) { now += 1000 / 60; if (t === 60) c0 = local.corrections; const p = plan(t); const { input } = local.tick({ forward: p.f, right: 0, buttons: p.b }, yaw, 0, 0, 0); S.push({ at: t + RTT, input });
+      while (S.length && S[0].at <= t) match.queueInputs(me.slot, [S.shift().input]); match.step(); if (t % 2 === 0) C.push({ at: t + RTT, s: snap(), a: me.lastSeq, p: match.privateState(me.slot) }); while (C.length && C[0].at <= t) { const s = C.shift(); local.reconcile(s.s, s.a, s.p); }
+      const d = local.renderPos(1); fr.push([+d.x.toFixed(4), +d.y.toFixed(4), +d.z.toFixed(4), +me.move.pos.y.toFixed(4), local.corrections - c0, local.lastCorrection ?? 0, local.state.climb ? 1 : 0, me.alive ? 1 : 0]); }
+    out[name] = fr; match.destroy(); }
+  writeFileSync(process.env.OUT!, JSON.stringify(out)); }, 300000);
