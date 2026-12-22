@@ -1023,8 +1023,8 @@ export class BotBrain {
   /** Parkour moves it made, by kind, and gave up on (measuring: bot-report). */
   readonly parkourDone: Record<ParkourKind, number> = { drop: 0, gap: 0, up: 0 };
   parkourGaveUp = 0;
-  /** The link it was last on and since when (kept between routes: watchLink). */
-  private linkClock: { l: ParkourLink; since: number; at: number } | null = null;
+  /** The link it is held up at: for how many ticks in all, and when last (parkourMove; kept between routes until it goes). */
+  private linkClock: { l: ParkourLink; held: number; at: number } | null = null;
   /** The navmesh's goneVersion its route was planned against. */
   private goneSeen = 0;
   parkourMissed = 0;
@@ -7589,17 +7589,7 @@ export class BotBrain {
     if (k && k.path === this.path && k.index === this.pathIndex) return;
     const prev = this.pathIndex > 0 ? this.path[this.pathIndex - 1]! : null;
     const l = prev ? view.nav.parkourAt(prev, corner) : null;
-    // (The same link again on a new route, after a stuck recovery cleared the last and the bot walked back to the link's
-    // start: its clock goes on, so a link the bot can't make is given up in the end. On Qasr Medina one stood at a drop for
-    // minutes, the character controller stalled at the end of a wall top it stood on, re-finding the link every second.)
-    if (!l) {
-      this.link = null;
-      return;
-    }
-    const clock = this.linkClock;
-    const since = clock && clock.l === l && view.tick - clock.at < TICK_RATE * 20 ? clock.since : view.tick;
-    this.linkClock = { l, since, at: view.tick };
-    this.link = { l, path: this.path, index: this.pathIndex, since, jumped: -1, left: -1 };
+    this.link = l && { l, path: this.path, index: this.pathIndex, since: view.tick, jumped: -1, left: -1 };
   }
 
   /**
@@ -7618,12 +7608,15 @@ export class BotBrain {
     if (off >= 0) {
       // Down again: done.
       if (grounded && tick - off > 3) {
-        // (Down by its end: made; anywhere else, missed: short, or knocked off it.)
-        if (horizontalDistance(me.pos, l.end) < 4.5 && Math.abs(me.pos.y - l.end.y) < 0.8) this.parkourDone[l.kind]++;
+        // (Down by its end: made; anywhere else, missed: short, or knocked off it. Where both ends are as high, the near
+        // side is by its end too: past the middle, then.)
+        const past = Math.abs(l.end.y - l.start.y) >= 0.8 || parkourAlong(l, me.pos) > horizontalDistance(l.start, l.end) / 2;
+        if (past && horizontalDistance(me.pos, l.end) < 4.5 && Math.abs(me.pos.y - l.end.y) < 0.8) this.parkourDone[l.kind]++;
         else {
           this.parkourMissed++;
           view.nav.linkFailed(l, false);
         }
+        this.linkClock = null;
         this.link = null;
         return null;
       }
@@ -7645,8 +7638,16 @@ export class BotBrain {
         return null;
       }
       // Too long at it without going (held up: something the build didn't have in the way): give up on it, and the link is
-      // switched off for everyone (NavWorld.linkFailed); the route is planned again without it.
-      if (tick - k.since > TICK_RATE * (l.sprint ? 8 : 4)) {
+      // switched off for everyone (NavWorld.linkFailed); the route is planned again without it. The time at the link counts,
+      // over every route that brings the bot back to it before it goes (on Qasr Medina one stood at a drop for minutes, the
+      // character controller stalled at the end of a wall top it stood on, a stuck recovery clearing the link every second).
+      // Not the way to it, and not the time since an earlier try: with those in, a bot back at a link it had just made was
+      // held up from its first step there, and Iron Coast's only way out of a sunken floor was shut for the whole match.
+      const last = this.linkClock;
+      const clock = last && last.l === l && tick - last.at < TICK_RATE * 20 ? last : (this.linkClock = { l, held: 0, at: tick });
+      clock.held += Math.min(tick - clock.at, 3);
+      clock.at = tick;
+      if (clock.held > TICK_RATE * (l.sprint ? 8 : 4)) {
         this.parkourGaveUp++;
         view.nav.linkFailed(l, true);
         this.link = null;
