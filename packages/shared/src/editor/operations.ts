@@ -7,6 +7,7 @@ import { DESTRUCTIBLE_SPECS, TRAP_SPECS } from '../sim/scenarioDefs.ts';
 import { ELECTRIC_FENCE } from '../map/border.ts';
 import { BREAKTHROUGH_MAX_SECTORS, MAP_FORMAT, MAP_FORMAT_VERSION, type BreakthroughObjective, type MapDocument, type MapEntity, type Rotation, type SurfaceStyle, type TilePlacement, type TrapKind, type BlockBehaviour, type Liquid, type LightFixture, type EncounterEntrance, type GlassKind } from '../map/schema.ts';
 import { newId, type EditCommand } from './commands.ts';
+import { mapLooksCommand } from './mapLooks.ts';
 import { LAKE_CARD_DEPTH, newLake } from '../map/lakes.ts';
 import { terrainHeightAt } from '../map/terrain.ts';
 import { buildLimitReason, buildLimitShort, insideBuildLimit } from './buildArea.ts';
@@ -253,17 +254,17 @@ export function unusedDefsCommand(doc: MapDocument, gone: ReadonlySet<string>): 
 }
 
 /**
- * The map's own looks (`lookDefs`, v47) that no placement names once the placements `gone` are taken out, dropped
- * from the map; null when there are none. A look travels with a map only so its placements play anywhere: it stays in
- * your library.
+ * The map's own looks (`lookDefs`, v47) that nothing wears once the placements `gone` are taken out, dropped from the
+ * map; null when there are none. Worn: named by a copy left, or by the building it is a copy of (v69: its style, a
+ * storey's). A look travels with a map only so its placements play anywhere: it stays in your library.
  */
 export function unusedLooksCommand(doc: MapDocument, gone: ReadonlySet<string>): EditCommand | null {
-  const before = doc.lookDefs ?? null;
-  if (!before?.length) return null;
-  const used = new Set((doc.setPieces ?? []).filter((p) => !gone.has(p.id)).map((p) => p.pack));
-  const after = before.filter((l) => used.has(l.id));
-  if (after.length === before.length) return null;
-  return { kind: 'setLookDefs', before, after: after.length ? after : null };
+  if (!doc.lookDefs?.length) return null;
+  const setPieces = (doc.setPieces ?? []).filter((p) => !gone.has(p.id));
+  // (The definitions left with them: unusedDefsCommand takes the others out in the same step.)
+  const placed = new Set(setPieces.map((p) => p.piece));
+  const c = mapLooksCommand(doc, { setPieces, setPieceDefs: (doc.setPieceDefs ?? []).filter((d) => placed.has(d.id)) });
+  return c && !('error' in c) ? c : null;
 }
 
 /**

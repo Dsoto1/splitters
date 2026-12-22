@@ -8,6 +8,7 @@ import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { freshCopies } from './copyItems.ts';
 import { addGroupsCommand, copiedGroups } from './groups.ts';
+import { addLooksCommand, looksWorn } from './mapLooks.ts';
 import { checkLayout, levelName, placementCells, type Selection } from './operations.ts';
 import { addSetPieceDefCommand } from './setPieceEdit.ts';
 
@@ -39,7 +40,7 @@ export const MapClipboard = z.object({
   setPieces: z.array(SetPiecePlacement).max(1024),
   /** The source map's own set pieces the copy's placements use. */
   setPieceDefs: z.array(SetPieceDefinition).max(64),
-  /** The source map's own looks (v47) the copy's placements wear (absent in a copy made before them: none). */
+  /** The source map's own looks (v47) the copy's placements wear, their buildings' styles too (absent in a copy made before them: none). */
   lookDefs: z.array(SetPieceLookDef).max(64).default([]),
   /** Groups copied whole. */
   groups: z.array(MapGroup).max(256),
@@ -72,6 +73,8 @@ export function copySelection(doc: MapDocument, sel: Selection, catalog: TileCat
     : [mid(entities.map((x) => x.position[0] / cellSize)), mid(entities.map((x) => x.position[2] / cellSize)), Math.min(...entities.map((x) => Math.floor(x.position[1] / levelHeight + 0.25)))];
   const ids = new Set([...t, ...e, ...p]);
   const used = new Set(setPieces.map((x) => x.piece));
+  const setPieceDefs = (doc.setPieceDefs ?? []).filter((d) => used.has(d.id));
+  const worn = looksWorn(setPieces, setPieceDefs);
   return {
     format: CLIPBOARD_FORMAT,
     version: 1,
@@ -80,8 +83,8 @@ export function copySelection(doc: MapDocument, sel: Selection, catalog: TileCat
     tiles,
     entities,
     setPieces,
-    setPieceDefs: (doc.setPieceDefs ?? []).filter((d) => used.has(d.id)),
-    lookDefs: (doc.lookDefs ?? []).filter((l) => setPieces.some((x) => x.pack === l.id)),
+    setPieceDefs,
+    lookDefs: (doc.lookDefs ?? []).filter((l) => worn.has(l.id)),
     groups: (doc.groups ?? []).filter((g) => g.members.every((m) => ids.has(m))),
   };
 }
@@ -150,11 +153,11 @@ export function pasteCommand(
     defs.push(c);
     at = applyCommand(at, c);
   }
-  const looks = clip.lookDefs.filter((l) => !doc.lookDefs?.some((x) => x.id === l.id));
-  if (looks.length) {
-    const c: EditCommand = { kind: 'setLookDefs', before: at.lookDefs ?? null, after: [...(at.lookDefs ?? []), ...looks] };
-    defs.push(c);
-    at = applyCommand(at, c);
+  const looks = addLooksCommand(at, clip.lookDefs);
+  if (looks) {
+    if ('error' in looks) return looks;
+    defs.push(looks);
+    at = applyCommand(at, looks);
   }
   const check = checkLayout(at, { tiles: copies.tiles, setPieces: copies.setPieces }, [], catalog, library);
   if (!check.ok) return { error: `on ${levelName(level)} here it ${check.reason}` };
