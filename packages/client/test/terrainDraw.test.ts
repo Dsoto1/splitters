@@ -96,6 +96,64 @@ describe('a sculpt stroke moves the ground in place', () => {
     expect(after.some((m, i) => m.p.some((v, j) => v !== before[i]!.p[j]))).toBe(true);
   });
 
+  // (A structure's Save: its copies' Fit pads move the ground and their basements cut it; docs/perf/2026-12-22-mapmaker-save.md.)
+  it('digs, moves and fills in basements where the ground is, the soft borders too: no ground mesh made again, the same as a full build', () => {
+    const plain = doc(2);
+    const d: MapDocument = { ...plain, terrain: applyBrush(plain.terrain!, { brush: 'paint', x: 18, z: 16, radius: 7, strength: 1, ground: 'core.pbr_rock' }) };
+    const t = d.terrain!;
+    const hole = (x0: number, z0: number, x1: number, z1: number) => ({ min: [t.origin[0] + x0, -9, t.origin[1] + z0], max: [t.origin[0] + x1, 9, t.origin[1] + z1] });
+    const dug = (from: MapDocument, ...cuts: ReturnType<typeof hole>[]): MapDocument => ({ ...from, basementCuts: cuts }) as MapDocument;
+    const { scene, styler } = kept(d);
+    const before = data(scene, 't_terrain');
+    /** Every triangle drawn (a cell a cut goes through has its own shut), as text, by ground. */
+    const triangles = (sc: Scene) =>
+      sc.meshes
+        .filter((m) => m.name.startsWith('t_terrain'))
+        .flatMap((m) => {
+          const [idx, p, n] = [m.getIndices()!, m.getVerticesData('position')!, m.getVerticesData('normal')!];
+          const at = (v: number) => [0, 1, 2].map((k) => `${p[v * 3 + k]!.toFixed(4)}/${n[v * 3 + k]!.toFixed(4)}`).join(',');
+          const out: string[] = [];
+          for (let i = 0; i < idx.length; i += 3) if (idx[i] !== idx[i + 1]) out.push(`${m.name.replace(/_cut$/, '')} ${at(idx[i]!)} ${at(idx[i + 1]!)} ${at(idx[i + 2]!)}`);
+          return out;
+        })
+        .sort();
+    let now = d;
+    const steps: [string, () => MapDocument][] = [
+      ['a basement dug on the painted border', () => dug(raised(now, [t.cols * 8 + 9, t.cols * 8 + 10], -40), hole(16, 13, 24, 21))],
+      ['another beside it, off the cells', () => dug(now, hole(16, 13, 24, 21), hole(3, 5, 7, 9))],
+      ['the first moved', () => dug(now, hole(20, 15, 28, 23), hole(3, 5, 7, 9))],
+      ['the ground moved at a cut, the cuts as they were', () => dug(raised(now, [t.cols * 9 + 12], 25), hole(20, 15, 28, 23), hole(3, 5, 7, 9))],
+      ['both filled in', () => dug(now)],
+    ];
+    for (const [name, step] of steps) {
+      now = step();
+      expect(styler.patchTerrainHeights(now), name).toBe(true);
+      const ids = new Set(before.map((m) => m.id));
+      const own = data(scene, 't_terrain').filter((m) => !m.name.endsWith('_cut'));
+      expect(own.every((m) => ids.has(m.id)) && own.length === before.length, `${name}: the ground's own meshes stay`).toBe(true);
+      // The same meshes as MapMaker building this ground, and the same triangles drawn as the game's.
+      const fresh = kept(now);
+      const by = (sc: Scene) => data(sc, 't_terrain').map((m) => [m.name, m.p, m.n]).sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+      expect(by(scene), name).toEqual(by(fresh.scene));
+      const game = new Scene(new NullEngine());
+      new MapStyler(game).buildTerrain(now, 't');
+      expect(triangles(scene), name).toEqual(triangles(game));
+    }
+    expect(scene.meshes.some((m) => m.name.endsWith('_cut'))).toBe(false);
+  });
+
+  it("an edit leaves the meshes' bounds exact, after a stroke grew them with room to spare", () => {
+    const d = doc(2);
+    const { scene, styler } = kept(d);
+    const high = raised(d, [d.terrain!.cols * 7 + 9], 900);
+    expect(styler.patchTerrainHeights(high)).toBe(true);
+    const top = (sc: Scene) => sc.meshes.filter((m) => m.name.startsWith('t_terrain')).map((m) => m.getBoundingInfo().boundingBox.maximum.y);
+    const { scene: fresh } = kept(high);
+    expect(Math.max(...top(scene))).toBeGreaterThan(Math.max(...top(fresh)) + 1);
+    expect(styler.patchTerrainHeights(high, true)).toBe(true);
+    top(fresh).forEach((y, i) => expect(top(scene)[i]).toBeCloseTo(y, 5));
+  });
+
   it('leaves anything else to a full build: nothing kept, a ground painted, the grid changed', () => {
     const d = doc(2);
     const plain = new MapStyler(new Scene(new NullEngine()));

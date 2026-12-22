@@ -1,7 +1,7 @@
 // updateVisibleFaces (MapMaker's faces kept between edits): after any edit it gives the faces a full pass gives.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { buildMapDecor, buildMapGeometry, loadMap, updateVisibleFaces, visibleFaces, type FaceCache, type RenderFace, type WorldBox } from '../src/index.ts';
+import { buildMapDecor, buildMapGeometry, facesFromHanded, handFaces, loadMap, updateVisibleFaces, visibleFaces, type FaceCache, type RenderFace, type WorldBox } from '../src/index.ts';
 
 const MAPS = new URL('../../../maps/', import.meta.url);
 const drawnBoxes = (id: string): WorldBox[] => {
@@ -142,6 +142,83 @@ describe('updateVisibleFaces', () => {
     expect(after.full).toBe(false);
     expect(after.redone).toBeGreaterThan(0.25 * b.length);
     expect(text(after.faces)).toEqual(text(visibleFaces(b)));
+  });
+
+  // MapMaker's level view cuts the levels above the one being edited away: their faces wait until they are shown.
+  describe('boxes whose faces are not wanted', () => {
+    const levelOf = (b: WorldBox) => Math.floor((b.min[1] + 0.6) / 4);
+    /** Rooms of a floor and four walls, `storeys` high, `n` in a row, and a crate in each. */
+    const block = (n: number, storeys: number): WorldBox[] =>
+      Array.from({ length: n }, (_, i) =>
+        Array.from({ length: storeys }, (_, z) => {
+          const [x, y] = [i * 4, z * 4];
+          const s = { sourceId: `r${i},${z}` };
+          return [
+            box([x, y - 0.5, 0], [x + 4, y, 4], 'floor', s),
+            box([x, y, 0], [x + 0.2, y + 3.5, 4], 'wall', s),
+            box([x + 3.8, y, 0], [x + 4, y + 3.5, 4], 'wall', s),
+            box([x, y, 0], [x + 4, y + 3.5, 0.2], 'wall', s),
+            box([x, y, 3.8], [x + 4, y + 3.5, 4], 'wall', s),
+            box([x + 1, y, 1], [x + 2, y + 1, 2], 'solid', s),
+          ];
+        }).flat(),
+      ).flat();
+    const upTo = (list: readonly WorldBox[], level: number) => (i: number) => levelOf(list[i]!) <= level;
+
+    it('are left out, still hiding and cutting the others, until they are wanted', () => {
+      const a = block(12, 3);
+      let c = updateVisibleFaces(null, a, true, upTo(a, 0));
+      expect(text(c.faces)).toEqual(text(visibleFaces(a, upTo(a, 0))));
+      expect(c.left!.reduce((n, v) => n + v, 0)).toBe(a.filter((b) => levelOf(b) > 0).length);
+      // An edit to a level cut away clips what it touches on the levels shown: nothing here.
+      const crate = a.findIndex((b) => b.kind === 'solid' && levelOf(b) === 2);
+      const b = a.map((x, i) => (i === crate ? moved(x, [0.5, 0, 0]) : x));
+      c = updateVisibleFaces(c, b, true, upTo(b, 0));
+      expect(c.full).toBe(false);
+      expect(c.redone).toBe(0);
+      expect(text(c.faces)).toEqual(text(visibleFaces(b, upTo(b, 0))));
+      // An edit on the level shown.
+      const wall = b.findIndex((x) => x.kind === 'wall' && levelOf(x) === 0);
+      const d = b.map((x, i) => (i === wall ? moved(x, [0, 0, 0.25]) : x));
+      c = updateVisibleFaces(c, d, true, upTo(d, 0));
+      expect(c.full).toBe(false);
+      expect(text(c.faces)).toEqual(text(visibleFaces(d, upTo(d, 0))));
+      // Up a level with nothing edited (the same list): that level's boxes alone are clipped.
+      c = updateVisibleFaces(c, d, true, upTo(d, 1));
+      expect(c.redone).toBe(d.filter((x) => levelOf(x) === 1).length);
+      expect(text(c.faces)).toEqual(text(visibleFaces(d, upTo(d, 1))));
+      // Down again: nothing to do; every level: the rest.
+      expect(updateVisibleFaces(c, d, true, upTo(d, 0))).toBe(c);
+      c = updateVisibleFaces(c, d, true);
+      expect(c.left).toBeNull();
+      expect(text(c.faces)).toEqual(text(visibleFaces(d)));
+    });
+
+    it('a match started from them has every face (facesFromHanded)', () => {
+      const a = block(6, 3);
+      handFaces(updateVisibleFaces(null, a, true, upTo(a, 0)));
+      const all = facesFromHanded(a);
+      handFaces(null);
+      expect(text(all)).toEqual(text(visibleFaces(a)));
+    });
+
+    it('come out as a full pass gives them through a run of edits and levels on st_johns', () => {
+      let boxes = drawnBoxes('st_johns');
+      const rand = rng(77);
+      let c: FaceCache | null = null;
+      const levels = [0, 0, -1, 1, 1, 9, 0, 2];
+      levels.forEach((level, n) => {
+        const next = [...boxes];
+        for (let k = 0; k < (n % 3) * 20; k++) {
+          const i = Math.floor(rand() * next.length);
+          if (k % 2) next[i] = moved(next[i]!, [Math.round(rand() * 8 - 4) / 4, 0, Math.round(rand() * 8 - 4) / 4]);
+          else next.splice(i, 1);
+        }
+        c = updateVisibleFaces(c, next, true, upTo(next, level));
+        boxes = next;
+        expect(text(c.faces.filter((f) => upTo(boxes, level)(f.box))), `step ${n}`).toEqual(text(visibleFaces(boxes, upTo(boxes, level))));
+      });
+    }, 120_000);
   });
 
   // The maps MapMaker was slow on (free blocks by the thousand, many turned), and one built from tiles with trim.
