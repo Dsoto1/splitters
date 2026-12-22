@@ -218,8 +218,10 @@ farther than that (the coverage map, 364 m) the land starts at the area's edge a
 their old heights; trees and blocks close by stand on the ground as drawn. Only the edge
 itself has every point; the land past it goes on from one about every 4 m, as before. It is one mesh with about 3 % more
 triangles (all 49 maps together). Water outside lies flat under every floor, so it needs none of this and is as it was.
-A coast side (Iron Coast's east and west) draws its own shore (`borderCoast.ts`), which still leaves gaps of the same kind:
-MAP-EDGE-COAST in docs/QUEUE.md.
+A coast side (Iron Coast's east and west) draws its own shore (`borderCoast.ts`), which starts on the same points in the
+same way (it stood up to 2.7 m over the map's edge before; about 2 % more triangles), and the forest's dark band behind the
+trees (`border_canopy`) comes down to the ground over its last 40 m where that forest ends at the shore. Test:
+`packages/client/test/coastEdge.test.ts`.
 
 In MapMaker the land outside is drawn again when a stroke, an undo or a road has changed the edge (its heights or the
 ground it carries on with), once, as the stroke ends: 7 to 22 ms; any other edit leaves it alone. The sky and the far
