@@ -63,23 +63,19 @@ function off(t: TerrainData, r: RibbonTriangles): { through: number; most: numbe
       }
   return { through, most };
 }
-/** The places where a triangle's edge has another's corner in its middle, and how far that corner stands off the edge. */
-function gaps(r: RibbonTriangles): number {
-  const all = triangles(r);
-  const corners = [...new Map(all.flat().map((p) => [p.map((v) => v.toFixed(6)).join(','), p])).values()];
-  let most = 0;
-  for (const t of all)
+/** How long its outline is: the edges an odd number of its triangles have. (A seam between two of them, or one lying over another, adds to it.) */
+function outline(r: RibbonTriangles): number {
+  const at = (i: number) => r.positions.slice(i * 3, i * 3 + 3).map((v) => Math.round(v * 1e5)).join(',');
+  const edges = new Map<string, { n: number; long: number }>();
+  for (let i = 0; i < r.indices.length; i += 3)
     for (let k = 0; k < 3; k++) {
-      const [a, b] = [t[k]!, t[(k + 1) % 3]!];
-      const [dx, dz] = [b[0] - a[0], b[2] - a[2]];
-      const long = Math.hypot(dx, dz);
-      for (const p of corners) {
-        const u = ((p[0] - a[0]) * dx + (p[2] - a[2]) * dz) / (long * long);
-        if (u * long < 1e-3 || (1 - u) * long < 1e-3 || Math.abs((p[0] - a[0]) * dz - (p[2] - a[2]) * dx) / long > 1e-6) continue;
-        most = Math.max(most, Math.abs(a[1] + (b[1] - a[1]) * u - p[1]));
-      }
+      const [a, b] = [r.indices[i + k]!, r.indices[i + ((k + 1) % 3)]!];
+      if (at(a) === at(b)) continue;
+      const id = [at(a), at(b)].sort().join('|');
+      const e = edges.get(id) ?? { n: 0, long: Math.hypot(r.positions[a * 3]! - r.positions[b * 3]!, r.positions[a * 3 + 2]! - r.positions[b * 3 + 2]!) };
+      edges.set(id, { ...e, n: e.n + 1 });
     }
-  return most;
+  return [...edges.values()].reduce((sum, e) => sum + (e.n % 2 ? e.long : 0), 0);
 }
 
 describe('a ribbon on the ground', () => {
@@ -89,6 +85,7 @@ describe('a ribbon on the ground', () => {
       ['a wide road', rough(2), walk(rough(2), 7, bend, 24, 3)],
       ['a narrow line of paint', rough(3), walk(rough(3), 0.2, bend, 40, 1)],
       ['a closed walk', rough(4), walk(rough(4), 3, ring, 60)],
+      ['a walk along the folds themselves', rough(7), walk(rough(7), 5, (k) => [-22.5 + 45 * k, 0], 18, 2)],
     ] as const) {
       const plain = ribbonTriangles(road);
       const laid = ribbonTriangles(road, undefined, undefined, { terrain: t, lift: LIFT });
@@ -96,11 +93,26 @@ describe('a ribbon on the ground', () => {
       const now = off(t, laid);
       expect(now.through, `${name}: the ground through it now`).toBe(0);
       expect(now.most, `${name}: how far from its lift`).toBeLessThan(FOLD_BEND * 2);
-      expect(gaps(laid), `${name}: a corner in another's edge`).toBeLessThan(1e-6);
+      expect(outline(laid), `${name}: its outline, with no seam inside it`).toBeCloseTo(outline(plain), 4);
       // The same ribbon seen from above: no hole, nothing twice.
       const sum = (r: RibbonTriangles) => triangles(r).reduce((n, x) => n + area(x), 0);
       expect(sum(laid), `${name}: its area`).toBeCloseTo(sum(plain), 4);
     }
+  });
+
+  it('leaves no seam however near its points and edges run to the folds', () => {
+    // (St. Jasper's has a walk with points 0.4 mm from the ground's own corners.)
+    const t = rough(5);
+    for (const beside of [0, 1e-2, 4e-4, 1e-5, 1e-6, 1e-7])
+      for (const slant of [0, 1e-2, -1e-3, 3e-4, -1e-5, 1e-6])
+        for (const [width, n, cols] of [
+          [4, 45, 4],
+          [5, 18, 4],
+        ] as const) {
+          const road = walk(t, width, (k) => [-22.5 + 45 * k + beside, 2.5 + beside + slant * (k - 0.4)], n, cols);
+          const laid = ribbonTriangles(road, undefined, undefined, { terrain: t, lift: LIFT });
+          expect(outline(laid), `${beside} m beside a fold, ${slant} m across it, ${width} m wide`).toBeCloseTo(outline(ribbonTriangles(road)), 3);
+        }
   });
 
   it('is the ribbon it always was on even ground, on a slope, and with no ground', () => {
