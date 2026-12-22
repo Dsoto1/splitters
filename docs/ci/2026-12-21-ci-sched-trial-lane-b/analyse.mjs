@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const [jobsF, e2eF, ...keys] = process.argv.slice(2);
 const jobs = JSON.parse(readFileSync(jobsF, 'utf8')); const e2e = JSON.parse(readFileSync(e2eF, 'utf8'));
 const LANE_B = /^(split|flashing|warmvariants)/;
-const shaOf = { '50831083978': '17ccd22545', '50846408335': '1f95d252cb', '50863028423': 'c4f91aa84d', '50872318856': 'f96af5d8ad', '50879276956': '1e81761ed3' };
+const shaOf = { '50911611033': '34cdd76ad', '50831083978': '17ccd22545', '50846408335': '1f95d252cb', '50863028423': 'c4f91aa84d', '50872318856': 'f96af5d8ad', '50879276956': '1e81761ed3' };
 const t = (x) => (x ? Date.parse(x) / 1000 : null);
 const fmt = (s) => (s === null || s === undefined || Number.isNaN(s) ? '–' : `${Math.round(s)}`);
 for (const key of keys) {
