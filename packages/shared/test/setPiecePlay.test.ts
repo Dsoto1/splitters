@@ -444,6 +444,9 @@ describe('every port of every piece, in every turn and mirror, is a way through'
    */
   const walled = [...library.pieces.values()].filter((def) => {
     if (!def.ports.length) return false;
+    // Not the locker wing, though its stair's way in is an arch of its own: its gym side is the gym's wall, and its way
+    // out to the pool deck stands 1.5 m up its steps. Bots and a player walk it in setPiecesCampus.test.ts.
+    if (def.id === 'setpiece.pool_locker_wing') return false;
     // Walled by the piece itself: each port is a wall style of its own with nothing built beyond it (an open tile's side
     // is no wall at all, whatever a neighbour builds there).
     const p: SetPiecePlacement = { id: 'piece_alone', piece: def.id, x: 0, y: 0, z: def.id.startsWith('setpiece.skybridge') ? 1 : 0, rotation: 0, mirror: false };

@@ -4,6 +4,7 @@ import { BOMB_CARRIED, BOMB_DEFUSED, BOMB_DROPPED, BOMB_EXPLODED, BOMB_PLANTED, 
 import { TICK_RATE } from '../constants.ts';
 import type { Combatant } from '../match.ts';
 import { attackIndexIn } from './sides.ts';
+import { respawnEveryone } from './roundStart.ts';
 import { teamHome, type BotGoal, type BotTripSpec, type ModeHost, type ModeLogic } from './types.ts';
 
 /** Seconds to plant (attackers, inside a site) and to defuse (defenders, at the bomb). */
@@ -242,7 +243,7 @@ export class BombMode implements ModeLogic {
     // Sides swap at half: the attackers' role (and their spawns, trips and the bots' goals) goes to the other team.
     const swapped = this.attackIndex !== side;
     if (swapped) this.host.retrip?.();
-    for (const c of this.host.combatants()) this.host.respawn(c);
+    respawnEveryone(this.host);
     this.startRound();
     if (swapped) this.host.emit({ e: 'sides', a: 'swap', round: this.round, team: this.attackers });
     this.host.emit({ e: 'elim', a: 'start', round: this.round, team: null });

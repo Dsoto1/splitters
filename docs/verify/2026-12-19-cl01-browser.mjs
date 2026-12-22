@@ -159,7 +159,7 @@ const myPieceButtons = (page) => page.evaluate(() => document.querySelectorAll('
   const lfinal = await looks(freshL);
   await freshL.reload(); await freshL.waitForFunction(() => window.__editor, null, { timeout: 180000 });
   ok('deleting a style frees a place; a new one saves; a reload reads it all', l63.length === 63 && JSON.parse(lfinal).length === 64 && (await looks(freshL)) === lfinal, { toast: tsN });
-  fs.writeFileSync('/tmp/claude-0/s/635851531484/scratchpad/cl01verify.json', JSON.stringify(results, null, 1));
+  fs.writeFileSync(process.env.OUT ?? path.join(os.tmpdir(), 'cl01verify.json'), JSON.stringify(results, null, 1));
   console.log('dialogs left open after Save (name kept):', dialogLeftOpen.join(', '));
   console.log(`${results.filter((r) => r.pass).length}/${results.length} passed`);
   await b.close();
