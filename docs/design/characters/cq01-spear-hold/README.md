@@ -23,7 +23,23 @@ A closed hand on a handguard reads about 3 cm. Full figures for every moment: [a
 **Newly cut by the shaft.** A: coachtortoise, warthog, mechanic, badgeragent, orangeengineer, patton, astronaut, bandit, usgrunt, grandpachains, trex, crewgunslinger, ansel, undeadsoldier, abnormalalien, crewpilot, shiba, witch. B: axolotl, spacemarine, coachtortoise, penguinking, warthog, mechanic, gargoyle, octobuddy, santa, badgeragent, orangeengineer, patton, astronaut, bandit, germanpara, usgrunt, trex, crewgunslinger, undeadsoldier, abnormalalien, crewpilot, shiba, witch. (Every skin triangle not on an arm counts, so coats, tails and
 belts do too; only the pictures tell which of these show.)
 
-**Not measured yet:** the strike and the throw, with a shield, first person, and pictures.
+**The strike, the point and the shield** (ten bodies, three to four of each size; the point's distance ahead of the shoulders, means, cm):
+
+| | today | A | B |
+|---|---|---|---|
+| point ahead at rest (least of the ten) | 123 (121) | 104 (102) | 109 (101) |
+| strike, 6 frames in | 148 | 139 | 139 |
+| strike, 9 frames in | 146 | 145 | 144 |
+| the whole strike's furthest | 148 | 145 | 144 |
+| back at rest | by frame 60 | by frame 60 | by frame 60 |
+
+- The strike plays the same clip at the same speed; it starts from a rest place 14 to 19 cm further back, so its first 6 frames are 9 cm behind.
+  Damage, range and timing are the match's own and don't read the pose.
+- The point stays a metre ahead of the body on the small and the large ones.
+- **With a shield** (`SPEAR_SHIELD_FIST_3P`): unchanged within 0.1 on every figure. The free hand's gap through a strike is as today (the swing lets go of the hold).
+- **From the code, not measured:** the throw lets go of the hold as a strike does (`HANDS_OFF`); first person doesn't come through this guard.
+
+**Still to do:** pictures (both places, the worst ten, the bodies newly cut), first person among them.
 
 ## Every body at rest: gap cm · left / right elbow · cm of shaft inside the body
 | | today | A | B |

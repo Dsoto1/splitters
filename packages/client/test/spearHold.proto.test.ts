@@ -23,6 +23,18 @@ type Any = any;
 const deg = (r: number) => +((r * 180) / Math.PI).toFixed(1);
 const ang = (a: Vector3, b: Vector3) => deg(Math.acos(Math.max(-1, Math.min(1, Vector3.Dot(a.normalizeToNew(), b.normalizeToNew())))));
 
+/** How far ahead of `p` along `d` the weapon's foremost vertex is (world m). */
+function tipAt(node: Any, p: Vector3, d: Vector3): number {
+  let far = 0;
+  for (const m of node.getChildMeshes(false)) {
+    const v = m.getVerticesData('position');
+    if (!v) continue;
+    const w = m.computeWorldMatrix(true);
+    for (let i = 0; i < v.length; i += 3) far = Math.max(far, Vector3.Dot(Vector3.TransformCoordinates(new Vector3(v[i], v[i + 1], v[i + 2]), w).subtract(p), d));
+  }
+  return far;
+}
+
 /** The shaft's length inside the skin (model m): its line cut by every skin triangle not on an arm, paired in order. */
 function insideBody(meshes: readonly Any[], p: Vector3, d: Vector3, s: number): number {
   let total = 0;
@@ -130,6 +142,13 @@ it('measures the spear hold', async () => {
         const v = S.subtract(p);
         row[`shoulder${k}`] = +((v.subtract(shaft.scale(Vector3.Dot(v, shaft))).length() / s) * 100).toFixed(1);
       }
+      // The spear's point (its foremost vertex along the shaft), from the middle of the shoulders: ahead and up, model cm.
+      const mid = at('upperarm_r').add(at('upperarm_l')).scale(0.5);
+      const fwd = Vector3.Cross(right, Vector3.Up());
+      const tip = p.add(shaft.scale(tipAt(node, p, shaft)));
+      row.tipAhead = Math.round((Vector3.Dot(tip.subtract(mid), fwd) / s) * 100);
+      row.tipUp = Math.round(((tip.y - mid.y) / s) * 100);
+      row.handAhead = Math.round((Vector3.Dot(at('hand_r').subtract(mid), fwd) / s) * 100);
       // The rear hand from its own hip joint (the owner's "rear hand by the hip").
       row.handHip = +((Vector3.Distance(at('hand_r'), at('thigh_r')) / s) * 100).toFixed(1);
       // Where the shaft goes through the body (arms and hands left out): the length of it inside the drawn skin, cm.
@@ -145,7 +164,7 @@ it('measures the spear hold', async () => {
       run(40);
       read('idle', name);
       if (process.env.IDLE === 'only') continue;
-      for (const [mv, st] of [['walk', { speed: 3 }], ['run', { speed: 6 }], ['strafe', { speed: 3, moveAngle: Math.PI / 2 }], ['crouch', { stance: 1 }], ['up', { pitch: 0.7 }], ['down', { pitch: -0.7 }]] as const) {
+      for (const [mv, st] of (process.env.MOVES === 'off' ? [] : [['walk', { speed: 3 }], ['run', { speed: 6 }], ['strafe', { speed: 3, moveAngle: Math.PI / 2 }], ['crouch', { stance: 1 }], ['up', { pitch: 0.7 }], ['down', { pitch: -0.7 }]]) as [string, Any][]) {
         run(60, st);
         const w: Any[] = [];
         for (let i = 0; i < 8; i++) {
