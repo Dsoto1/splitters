@@ -1,0 +1,44 @@
+p2-par3.log #1 | preload in: [] | spare: none | v1 left 58.1 home +1.1 count +6.5 ([]) last decoder +2.4, margin 4.1s live 0 ; v2 left 110.6 home +0.7 count +3.7 ([]) last decoder +0.5, margin 3.2s live 0 ; v3 left 153.9 home +0.9 count +4.9 ([]) last decoder -0.5, margin 5.4s live 0
+p2-par3.log #2 | preload in: [] | spare: ['made 8.0s, taken by a match'] | v1 left 61.1 home +0.8 count +10.3 ([]) last decoder +2.0, margin 8.2s live 0 ; v2 left 117.1 home +0.3 count +2.0 ([]) last decoder +1.5, margin 0.4s live 0 ; v3 left 158.2 home +0.5 count +2.8 ([]) last decoder -1.6, margin 4.5s live 0
+p2-par3.log #3 | preload in: [] | spare: none | v1 left 59.0 home +2.1 count +4.0 ([]) last decoder +3.8, margin 0.2s live 0 ; v2 left 108.4 home +1.4 count +3.3 ([]) last decoder +1.4, margin 1.9s live 0 ; v3 left 152.0 home +0.1 count +2.9 ([]) last decoder -5.5, margin 8.4s live 0
+p2-par3.log #4 | preload in: [] | spare: none | v1 left 50.5 home +0.1 count +6.6 ([]) last decoder +2.3, margin 4.3s live 0 ; v2 left 96.3 home +0.2 count +4.9 ([]) last decoder -0.5, margin 5.4s live 0 ; v3 left 134.5 home +1.3 count +4.3 ([]) last decoder -4.5, margin 8.8s live 0
+p2-par3.log #5 | preload in: [] | spare: none | v1 left 56.0 home +1.0 count +8.3 ([]) last decoder +2.1, margin 6.2s live 0 ; v2 left 102.9 home +0.3 count +1.5 ([]) last decoder +1.4, margin 0.1s live 0 ; v3 left 141.6 home +0.4 count +2.1 ([]) last decoder -1.3, margin 3.4s live 0
+p2-par3.log #6 | preload in: [] | spare: none | v1 left 52.4 home +0.8 count +3.9 ([]) last decoder +2.9, margin 0.9s live 0 ; v2 left 95.8 home +0.6 count +2.4 ([]) last decoder +0.3, margin 2.1s live 0 ; v3 left 133.1 home +1.2 count +3.1 ([]) last decoder -6.6, margin 9.7s live 0
+p3-first-par3.log #1 | preload in: [('sandgate (menu hidden)', '7.4s')] | spare: none | v1 left 58.2 home +0.7 count +8.9 ([]) last decoder +2.4, margin 6.5s live 0
+p3-first-par3.log #2 | preload in: [('sandgate (menu hidden)', '6.3s')] | spare: none | v1 left 58.0 home +0.6 count +7.7 ([]) last decoder +1.9, margin 5.8s live 0
+p3-first-par3.log #3 | preload in: [('sandgate (menu hidden)', '7.1s')] | spare: none | v1 left 60.9 home +0.5 count +10.5 ([]) last decoder +2.4, margin 8.2s live 0
+p3-first-par3.log #4 | preload in: [('sandgate (menu hidden)', '7.1s')] | spare: none | v1 left 54.1 home +2.1 count +7.7 ([]) last decoder +3.8, margin 3.9s live 0
+p3-first-par3.log #5 | preload in: [('sandgate (menu hidden)', '7.2s')] | spare: none | v1 left 55.7 home +0.1 count +1.7 ([]) last decoder -2.1, margin 3.7s live 0
+p3-first-par3.log #6 | preload in: [('sandgate (menu hidden)', '7.3s')] | spare: none | v1 left 60.4 home +0.8 count +2.8 ([]) last decoder -0.3, margin 3.1s live 0
+p3-first-par3.log #7 | preload in: [('sandgate (menu up)', '5.7s')] | spare: ['made 6.0s, taken by a match'] | v1 left 55.5 home +0.9 count +7.0 ([]) last decoder +2.0, margin 5.1s live 0
+p3-first-par3.log #8 | preload in: [('sandgate (menu hidden)', '6.8s')] | spare: none | v1 left 53.5 home +1.1 count +3.9 ([]) last decoder +2.8, margin 1.1s live 0
+p3-first-par3.log #9 | preload in: [('sandgate (menu hidden)', '7.8s')] | spare: none | v1 left 63.7 home +0.4 count +2.0 ([]) last decoder +0.2, margin 1.9s live 0
+p3-first-par3.log #10 | preload in: [('sandgate (menu hidden)', '8.0s')] | spare: none | v1 left 60.7 home +0.6 count +7.4 ([]) last decoder +1.6, margin 5.8s live 0
+p3-first-par3.log #11 | preload in: [('sandgate (menu hidden)', '7.2s')] | spare: none | v1 left 53.1 home +1.0 count +7.9 ([]) last decoder +2.1, margin 5.9s live 0
+p3-first-par3.log #12 | preload in: [('sandgate (menu hidden)', '6.9s')] | spare: none | v1 left 53.7 home +1.4 count +5.4 ([]) last decoder +2.4, margin 3.1s live 0
+p5-first-par4.log #1 | preload in: [('sandgate (menu hidden)', '11.1s')] | spare: none | v1 left 77.6 home +1.1 count +4.7 ([]) last decoder +3.7, margin 1.0s live 0
+p5-first-par4.log #2 | preload in: [('sandgate (menu up)', '10.0s')] | spare: ['made 11.8s, taken by a match'] | v1 left 81.2 home +0.5 count +2.7 ([]) last decoder -2.0, margin 4.8s live 0
+p5-first-par4.log #3 | preload in: [('sandgate (menu up)', '10.8s')] | spare: ['made 11.9s, taken by a match'] | v1 left 80.8 home +1.1 count +8.7 ([]) last decoder +2.8, margin 5.8s live 0
+p5-first-par4.log #4 | preload in: [('sandgate (menu hidden)', '11.3s')] | spare: none | v1 left 76.6 home +0.1 count +3.3 ([]) last decoder +2.4, margin 0.9s live 0
+p5-first-par4.log #5 | preload in: [('sandgate (menu hidden)', '9.0s')] | spare: ['made 9.5s, taken by a match'] | v1 left 75.9 home +1.0 count +3.7 ([]) last decoder +2.2, margin 1.5s live 0
+p5-first-par4.log #6 | preload in: [('sandgate (menu hidden)', '8.7s')] | spare: none | v1 left 72.5 home +1.0 count +4.3 ([]) last decoder -0.7, margin 5.0s live 0
+p5-first-par4.log #7 | preload in: [('sandgate (menu up)', '8.4s')] | spare: ['made 10.5s, taken by a match'] | v1 left 84.1 home +0.3 count +3.1 ([]) last decoder +0.3, margin 2.8s live 0
+p5-first-par4.log #8 | preload in: [('sandgate (menu hidden)', '9.2s')] | spare: none | v1 left 75.2 home +0.3 count +2.5 ([]) last decoder +0.1, margin 2.5s live 0
+p5-first-par4.log #9 | preload in: [('sandgate (menu up)', '11.6s')] | spare: ['made 12.0s, taken by a match'] | v1 left 71.6 home +1.1 count +7.9 ([]) last decoder -0.0, margin 7.9s live 0
+p5-first-par4.log #10 | preload in: [('sandgate (menu hidden)', '9.1s')] | spare: none | v1 left 67.9 home +1.5 count +5.2 ([]) last decoder -1.8, margin 7.0s live 0
+p5-first-par4.log #11 | preload in: [('sandgate (menu hidden)', '10.1s')] | spare: none | v1 left 77.9 home +0.8 count +2.9 ([]) last decoder -0.0, margin 2.9s live 0
+p5-first-par4.log #12 | preload in: [('sandgate (menu hidden)', '10.5s')] | spare: none | v1 left 75.3 home +1.1 count +9.6 ([]) last decoder +0.0, margin 9.6s live 0
+p5-first-par4.log #13 | preload in: [('sandgate (menu up)', '9.4s')] | spare: ['made 10.0s, taken by a match'] | v1 left 79.7 home +0.9 count +8.1 ([]) last decoder +2.4, margin 5.7s live 0
+p5-first-par4.log #14 | preload in: [('sandgate (menu up)', '9.9s')] | spare: ['made 10.8s, taken by a match'] | v1 left 74.1 home +0.9 count +5.0 ([]) last decoder -2.0, margin 7.0s live 0
+p5-first-par4.log #15 | preload in: [('sandgate (menu up)', '11.0s')] | spare: ['made 11.6s, taken by a match'] | v1 left 72.8 home +1.7 count +9.7 ([]) last decoder +3.6, margin 6.1s live 0
+p5-first-par4.log #16 | preload in: [('sandgate (menu hidden)', '8.8s')] | spare: ['made 9.4s, taken by a match'] | v1 left 70.4 home +1.1 count +9.8 ([]) last decoder +3.8, margin 6.1s live 0
+p5-first-par4.log #17 | preload in: [('sandgate (menu hidden)', '9.1s')] | spare: none | v1 left 65.5 home +0.1 count +4.4 ([]) last decoder -3.0, margin 7.4s live 0
+p5-first-par4.log #18 | preload in: [('sandgate (menu hidden)', '4.5s')] | spare: none | v1 left 69.5 home +0.1 count +2.2 ([]) last decoder -2.3, margin 4.5s live 0
+p5-first-par4.log #19 | preload in: [('sandgate (menu hidden)', '4.5s')] | spare: none | v1 left 70.3 home +0.2 count +5.8 ([]) last decoder +1.3, margin 4.5s live 0
+p5-first-par4.log #20 | preload in: [('sandgate (menu hidden)', '9.1s')] | spare: none | v1 left 69.7 home +1.3 count +6.0 ([]) last decoder -1.7, margin 7.6s live 0
+p5-first-par4.log #21 | preload in: [('sandgate (menu up)', '8.6s')] | spare: ['made 8.7s, taken by a match'] | v1 left 65.9 home +0.1 count +9.7 ([]) last decoder +1.2, margin 8.5s live 0
+p5-first-par4.log #22 | preload in: [('sandgate (menu hidden)', '10.3s')] | spare: none | v1 left 66.2 home +0.1 count +2.5 ([]) last decoder +0.1, margin 2.4s live 0
+p5-first-par4.log #23 | preload in: [('sandgate (menu up)', '9.6s')] | spare: ['made 10.5s, taken by a match'] | v1 left 74.7 home +0.9 count +9.5 ([]) last decoder +0.4, margin 9.1s live 0
+p5-first-par4.log #24 | preload in: [('sandgate (menu hidden)', '9.6s')] | spare: ['made 10.8s, taken by a match'] | v1 left 68.8 home +1.1 count +4.7 ([]) last decoder -0.0, margin 4.7s live 0
+p7-dec5.log #1 | preload in: [('sandgate (menu hidden)', '3.2s')] | spare: none | v1 left 35.1 home +0.5 count +1.5 (["blob"]) last decoder +1.8, margin -0.3s live 1 ; v2 left 58.1 home +0.2 count +3.1 ([]) last decoder -1.4, margin 4.4s live 0 ; v3 left 83.5 home +0.2 count +1.2 ([]) last decoder -3.8, margin 4.9s live 0
+p7-dec6.log #1 | preload in: [('sandgate (menu hidden)', '3.2s')] | spare: none | v1 left 34.0 home +0.4 count +1.5 (["blob"]) last decoder +1.7, margin -0.3s live 1 ; v2 left 56.4 home +0.2 count +3.0 ([]) last decoder -1.5, margin 4.5s live 0 ; v3 left 80.9 home +0.2 count +1.3 ([]) last decoder -3.7, margin 5.0s live 0

@@ -193,9 +193,14 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: e2e-timings
-          path: e2e
+          path: ${{ runner.temp }}/ci-timings
           run-id: ${{ steps.timings.outputs.run_id }}
           github-token: ${{ github.token }}
+      # CI's table, plus the committed estimate of each flow CI hasn't measured yet (a new flow would otherwise plan at
+      # the 60 s unknown default; docs/ci/2026-12-21-shard-scheduling.md). No CI table: the committed one.
+      - if: steps.timings.outputs.run_id != ''
+        continue-on-error: true
+        run: node tools/ci/timings.mjs fill --base "$RUNNER_TEMP/ci-timings/timings.json" --from e2e/timings.json --out e2e/timings.json | tee -a "$GITHUB_STEP_SUMMARY"
       # What passed in the earlier red (or cancelled) run: its shards' timings, which hold passing flows only, and
       # what that run had carried over itself. Missing or expired artifacts carry nothing over.
       - if: steps.prior.outputs.carry_run != ''
