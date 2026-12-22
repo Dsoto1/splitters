@@ -10542,7 +10542,8 @@ export class BotFiller {
   rebalance(fill: number): void {
     // Uneven teams resized: a team over its size gives up bots first (worst-scoring first), then the fill tops the others up.
     if (this.match.teams) {
-      const targets = this.shares(fill);
+      // ("Only these bots" is kept to the sizes as it always was: which team its next bot goes to depends on them.)
+      const targets = this.set?.fill === 'only' ? this.match.teamTargets() : this.shares(fill);
       const score = (c: Combatant) => c.kills - c.deaths;
       for (const t of this.match.teams) {
         const on = this.match.combatants().filter((c) => c.faction === t.id);
