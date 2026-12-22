@@ -32,7 +32,7 @@ function views(m: Any, bots: Any[]) {
   for (const b of bots) {
     const brain = b.bot;
     const act = brain.act;
-    brain.act = function (v: Any, ...r: Any[]) { seen.set(b.slot, { mines: (v.hazards ?? []).filter((h: Any) => h.blast !== undefined).map((h: Any) => h.id), lifts: (v.mines ?? []).map((x: Any) => [x.id, x.ours]) }); return act.call(this, v, ...r); };
+    brain.act = function (v: Any, ...r: Any[]) { seen.set(b.slot, { mines: [...(v.hazards ?? []), ...(v.prox ?? [])].filter((h: Any) => h.blast !== undefined).map((h: Any) => h.id), lifts: (v.mines ?? []).map((x: Any) => [x.id, x.ours]) }); return act.call(this, v, ...r); };
   }
   m.step();
   for (const b of bots) delete b.bot.act;

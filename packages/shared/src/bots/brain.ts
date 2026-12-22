@@ -7896,6 +7896,13 @@ export class BotBrain {
   /** Would the next couple of metres along `moveYaw` enter an active trap (or a mine it knows of) we are not already standing in? */
   private hazardAhead(view: BotWorldView, moveYaw: number): boolean {
     if (view.mines && this.mineAhead(view, moveYaw)) return true;
+    // proto/bot-mine-fixed: the avoiding rules guard the trigger itself (a circle); main's box reaches 3.7 m at its corners.
+    if (view.prox?.length) {
+      const p = view.self.pos;
+      const on = { x: p.x + Math.sin(moveYaw) * 2, y: p.y, z: p.z + Math.cos(moveYaw) * 2 };
+      const r = (m: ProxMine) => m.reach + PLAYER.radius;
+      if (this.proxOn(view.prox.filter((m) => horizontalDistance(p, m.pos) >= r(m)), p, on, r)) return true;
+    }
     if (!view.hazards?.length) return false;
     const me = view.self.pos;
     const here = { x: me.x, y: me.y + 0.5, z: me.z };

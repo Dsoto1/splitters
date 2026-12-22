@@ -3180,7 +3180,7 @@ export class Match {
         portals: portals.length ? portals : undefined,
         ziplines: this.zipRides.length ? this.zipRides.map((r) => ({ start: r.start, end: r.end, on: teamAllows(r.team, c.faction) })) : undefined,
         // proto/bot-mine-fixed: `own` and the arms after it leave a bot's own side's mines out (they never go off for it).
-        hazards: protoMines.length && PROTO_MINES !== 'ignore' ? [...hazards, ...protoMines.filter((m) => m.by !== c && this.hostile(m.by, c))] : hazards,
+        hazards: protoMines.length && PROTO_MINES === 'own' ? [...hazards, ...protoMines.filter((m) => m.by !== c && this.hostile(m.by, c))] : hazards,
         prox: protoMines.length && PROTO_MINES !== 'own' && PROTO_MINES !== 'ignore' ? protoMines.filter((m) => m.by !== c && this.hostile(m.by, c)) : undefined,
         mines: planted.length ? this.minesFor(c, planted) : undefined,
         wails: this.wails.length ? this.wailsFor(c) : undefined,
