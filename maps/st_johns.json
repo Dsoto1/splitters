@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 59,
+  "formatVersion": 79,
   "metadata": {
     "id": "st_johns",
     "name": "St. Jasper's Military Academy",
@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_k3xlmpjgawbxblbx",
-      "revision": 91,
-      "contentHash": "sha256:908e22c778e348d8062d9fa3c656de120956f357c3e6843b99727d40f9a4c19b",
-      "schemaVersion": 59,
-      "releasedAt": "2026-12-02T06:01:16.168Z"
+      "versionId": "v_nwaizy3q3ignu2lt",
+      "revision": 92,
+      "contentHash": "sha256:b7ffe46aa438d280825287e6417aaf91500f1947494b48457b10f5ac9e01a721",
+      "schemaVersion": 79,
+      "releasedAt": "2026-12-21T22:40:36.992Z"
     },
     "category": "modern"
   },
@@ -346,32 +346,10 @@
       "health": 120
     },
     {
-      "id": "block_065",
-      "position": [
-        -127.988,
-        -0.59,
-        -2.346
-      ],
-      "kind": "block",
-      "size": [
-        0.372,
-        15.5,
-        0.446
-      ],
-      "yaw": 0.01745,
-      "material": "core.paint_gloss",
-      "tint": "#e9e9e4",
-      "behaviour": "solid",
-      "trigger": "step",
-      "delaySeconds": 0.8,
-      "respawnSeconds": 8,
-      "health": 120
-    },
-    {
       "id": "block_066",
       "position": [
         -127.988,
-        14.91,
+        -0.59,
         -2.346
       ],
       "kind": "block",
@@ -388,20 +366,6 @@
       "delaySeconds": 0.8,
       "respawnSeconds": 8,
       "health": 120
-    },
-    {
-      "id": "prop_067",
-      "position": [
-        -127.491,
-        12.11,
-        -2.355
-      ],
-      "kind": "prop",
-      "model": "prop.flag",
-      "yaw": 0.01745,
-      "scale": 2.2,
-      "solid": false,
-      "tint": null
     },
     {
       "id": "block_068",
@@ -501,342 +465,6 @@
       "yaw": 0.01745,
       "scale": 1,
       "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_074",
-      "position": [
-        -52.153,
-        0.52,
-        -17.387
-      ],
-      "kind": "prop",
-      "model": "prop.flag",
-      "yaw": 0,
-      "scale": 1,
-      "solid": false,
-      "tint": null
-    },
-    {
-      "id": "prop_075",
-      "position": [
-        -51.226,
-        0.656,
-        -10.537
-      ],
-      "kind": "prop",
-      "model": "prop.flag",
-      "yaw": 0.2617993877991494,
-      "scale": 1,
-      "solid": false,
-      "tint": null
-    },
-    {
-      "id": "prop_076",
-      "position": [
-        -54.041,
-        0.74,
-        -3.251
-      ],
-      "kind": "prop",
-      "model": "prop.flag",
-      "yaw": 0.5235987755982988,
-      "scale": 1,
-      "solid": false,
-      "tint": null
-    },
-    {
-      "id": "prop_077",
-      "position": [
-        -61.391,
-        0.757,
-        3.996
-      ],
-      "kind": "prop",
-      "model": "prop.flag",
-      "yaw": 0.7853981633974483,
-      "scale": 1,
-      "solid": false,
-      "tint": null
-    },
-    {
-      "id": "prop_078",
-      "position": [
-        -119.243,
-        -0.922,
-        18.113
-      ],
-      "kind": "prop",
-      "model": "prop.flag",
-      "yaw": 1.06465,
-      "scale": 1,
-      "solid": false,
-      "tint": null
-    },
-    {
-      "id": "prop_079",
-      "position": [
-        -123.06,
-        -1.052,
-        20.558
-      ],
-      "kind": "prop",
-      "model": "prop.flag",
-      "yaw": 1.32645,
-      "scale": 1,
-      "solid": false,
-      "tint": null
-    },
-    {
-      "id": "prop_080",
-      "position": [
-        -127.572,
-        -1.12,
-        21.448
-      ],
-      "kind": "prop",
-      "model": "prop.flag",
-      "yaw": 1.58825,
-      "scale": 1,
-      "solid": false,
-      "tint": null
-    },
-    {
-      "id": "prop_081",
-      "position": [
-        -132.726,
-        -1.12,
-        20.726
-      ],
-      "kind": "prop",
-      "model": "prop.flag",
-      "yaw": 1.85005,
-      "scale": 1,
-      "solid": false,
-      "tint": null
-    },
-    {
-      "id": "prop_082",
-      "position": [
-        -137.557,
-        -1.12,
-        18.433
-      ],
-      "kind": "prop",
-      "model": "prop.flag",
-      "yaw": 2.11185,
-      "scale": 1,
-      "solid": false,
-      "tint": null
-    },
-    {
-      "id": "prop_083",
-      "position": [
-        -141.736,
-        -1.12,
-        14.724
-      ],
-      "kind": "prop",
-      "model": "prop.flag",
-      "yaw": 2.37365,
-      "scale": 1,
-      "solid": false,
-      "tint": null
-    },
-    {
-      "id": "prop_084",
-      "position": [
-        -144.978,
-        -1.12,
-        9.851
-      ],
-      "kind": "prop",
-      "model": "prop.flag",
-      "yaw": 2.63545,
-      "scale": 1,
-      "solid": false,
-      "tint": null
-    },
-    {
-      "id": "prop_085",
-      "position": [
-        -147.062,
-        -1.12,
-        4.147
-      ],
-      "kind": "prop",
-      "model": "prop.flag",
-      "yaw": 2.89725,
-      "scale": 1,
-      "solid": false,
-      "tint": null
-    },
-    {
-      "id": "prop_086",
-      "position": [
-        -147.846,
-        -1.12,
-        -2
-      ],
-      "kind": "prop",
-      "model": "prop.flag",
-      "yaw": 3.15905,
-      "scale": 1,
-      "solid": false,
-      "tint": null
-    },
-    {
-      "id": "prop_087",
-      "position": [
-        -147.277,
-        -1.12,
-        -8.17
-      ],
-      "kind": "prop",
-      "model": "prop.flag",
-      "yaw": 3.42085,
-      "scale": 1,
-      "solid": false,
-      "tint": null
-    },
-    {
-      "id": "prop_088",
-      "position": [
-        -145.393,
-        -1.12,
-        -13.943
-      ],
-      "kind": "prop",
-      "model": "prop.flag",
-      "yaw": 3.68264,
-      "scale": 1,
-      "solid": false,
-      "tint": null
-    },
-    {
-      "id": "prop_089",
-      "position": [
-        -142.323,
-        -1.12,
-        -18.926
-      ],
-      "kind": "prop",
-      "model": "prop.flag",
-      "yaw": 3.94444,
-      "scale": 1,
-      "solid": false,
-      "tint": null
-    },
-    {
-      "id": "prop_090",
-      "position": [
-        -138.276,
-        -1.12,
-        -22.779
-      ],
-      "kind": "prop",
-      "model": "prop.flag",
-      "yaw": 4.20624,
-      "scale": 1,
-      "solid": false,
-      "tint": null
-    },
-    {
-      "id": "prop_091",
-      "position": [
-        -133.529,
-        -1.12,
-        -25.24
-      ],
-      "kind": "prop",
-      "model": "prop.flag",
-      "yaw": 4.46804,
-      "scale": 1,
-      "solid": false,
-      "tint": null
-    },
-    {
-      "id": "prop_092",
-      "position": [
-        -128.403,
-        -1.114,
-        -26.14
-      ],
-      "kind": "prop",
-      "model": "prop.flag",
-      "yaw": 4.72984,
-      "scale": 1,
-      "solid": false,
-      "tint": null
-    },
-    {
-      "id": "prop_093",
-      "position": [
-        -123.862,
-        -1.069,
-        -25.408
-      ],
-      "kind": "prop",
-      "model": "prop.flag",
-      "yaw": 4.99164,
-      "scale": 1,
-      "solid": false,
-      "tint": null
-    },
-    {
-      "id": "prop_094",
-      "position": [
-        -119.963,
-        -0.92,
-        -23.099
-      ],
-      "kind": "prop",
-      "model": "prop.flag",
-      "yaw": 5.25344,
-      "scale": 1,
-      "solid": false,
-      "tint": null
-    },
-    {
-      "id": "prop_095",
-      "position": [
-        -65.194,
-        0.526,
-        -31.988
-      ],
-      "kind": "prop",
-      "model": "prop.flag",
-      "yaw": 5.497787143782138,
-      "scale": 1,
-      "solid": false,
-      "tint": null
-    },
-    {
-      "id": "prop_096",
-      "position": [
-        -60.241,
-        0.62,
-        -28.258
-      ],
-      "kind": "prop",
-      "model": "prop.flag",
-      "yaw": 5.759586531581287,
-      "scale": 1,
-      "solid": false,
-      "tint": null
-    },
-    {
-      "id": "prop_097",
-      "position": [
-        -55.656,
-        0.54,
-        -23.393
-      ],
-      "kind": "prop",
-      "model": "prop.flag",
-      "yaw": 6.021385919380437,
-      "scale": 1,
-      "solid": false,
       "tint": null
     },
     {
@@ -18643,6 +18271,20 @@
       "model": "kit.shelf.gondola",
       "yaw": 1.571,
       "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_yon5nravm4",
+      "kind": "prop",
+      "position": [
+        -127.988,
+        -1.12,
+        -1.349
+      ],
+      "model": "prop.so_flagpole",
+      "yaw": 1.571,
+      "scale": 1.9,
       "solid": true,
       "tint": null
     }

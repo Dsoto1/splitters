@@ -1,0 +1,20 @@
+{
+ "$comment": "HELD: prepared 2026-12-21, not applied to maps/st_johns.json, waiting for the owner's release (STATUS.md, C1). St. Jasper's step 17, visible repairs: trees, shrubs and lamps off the walks and roads they stand in, the hanging armour down to the ground, the ground raised to Wexcombe's floor along Tamarack Street. Applies to the map after step 16. Every step is one MapMaker action (select and move; Flatten). Before and after: pictures/held-repairs.jpg. Trial: node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts maps/st_johns.json <scratch file> docs/map-briefs/st_johns/steps-17-repairs-HELD.json",
+ "steps": [
+  {"op":"move","id":"prop_2767","to":[12.97,-0.05,-63.72],"what":"the maple out of the cobble walk by Coldbrook Gate"},
+  {"op":"move","id":"prop_2764","to":[-33.24,0.08,0.11],"what":"the oak out of the campus drive"},
+  {"op":"move","id":"prop_street_103","to":[60.5,0.33,-20],"what":"the oak off DeVarne's walk, onto the lawn south of it, where it hides neither the entrance nor the cairn"},
+  {"op":"move","id":"prop_2762","to":[-26.59,0.27,35.76],"what":"the maple off the chapel walk"},
+  {"op":"move","id":"prop_2776","to":[-70.56,-0.97,-93.26],"what":"the lantern post out of Tamarack Street, onto its verge"},
+  {"op":"move","id":"prop_2774","to":[-145.62,-1.74,-89.8],"what":"the lantern post out of Tamarack Street, onto its verge"},
+  {"op":"move","id":"prop_2791","to":[189.22,1.69,78.55],"what":"the light post out of St. Jasper's Road, onto its verge"},
+  {"op":"move","id":"prop_fgmp14ivs9","to":[63.5,0.02,-12.5],"what":"the banner lamp out of DeVarne's walk, beside it"},
+  {"op":"move","id":"prop_3303","to":[3.49,-0.02,-63.87],"what":"the laurel out of the brick walk by the gate"},
+  {"op":"move","id":"prop_3301","to":[-0.66,0.04,-63.9],"what":"the shrub out of the brick walk by the gate"},
+  {"op":"move","id":"prop_3302","to":[-4.7,-0.01,-63.6],"what":"the laurel out of the brick walk by the gate"},
+  {"op":"move","id":"prop_3299","to":[27.59,-0.04,-34.48],"what":"the laurel out of the library's brick walk"},
+  {"op":"move","id":"prop_3292","to":[-39.31,0.46,8.94],"what":"the laurel off the edge of the drive"},
+  {"op":"move","id":"pickup_2886","to":[-125.102,-1.07,-2.397],"what":"the small armour down from half a metre in the air to the ground beside the flagpole"},
+  {"op":"flatten","points":[[13,-93],[15,-93],[17,-93],[19,-93],[21,-93],[23,-93],[25,-93],[27,-93]],"y":0.2,"radius":2.5,"hold":900,"what":"the ground up to Wexcombe's floor along the street, over the bare white slab edge"}
+ ]
+}
