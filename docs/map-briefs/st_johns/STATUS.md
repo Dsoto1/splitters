@@ -11,8 +11,6 @@ Details: `AUDIT_2026-12-21.md` (what and where), `RESTORATION_PLAN.md` (order an
   Checked: all routes from the 41 spawns unchanged, no new trap for bots, budgets no worse, the browser flows `ipad`,
   `warmvariants2` and `maps` pass, and a new menu picture is in.
 
-Landed on 2026-12-21: the step sheets show our own pictures only, with a card for each reference (main, d443c19e7).
-
 ## A. The campus session can do alone
 
 | # | Item | State |
@@ -47,7 +45,6 @@ Landed on 2026-12-21: the step sheets show our own pictures only, with a card fo
 | C2 | The stone: today's, the same rubble lighter, or a dressed limestone | The same rubble, lighter (B in `pictures/audit-2026-12-21-stone.jpg`): it keeps your pattern and reads in sun and shade. The limestone burns out to white in the sun. |
 | C3 | Cover at the west team's spawns on the drill field? | Yes: sandbags, an obstacle wall and hedges at the edges. It comes before any new roof (RESTORATION_PLAN.md, section 5). |
 | C4 | The hour a match starts. Your 24-minute day stays. Today it starts at noon, so a ten-minute match ends at 22:00 in the dark | 08:00: a ten-minute match runs from morning to 18:00. |
-| C5 | Take the old step sheets out of the repository's history too? | Your call. It means rewriting `main`, which every session and checkout would feel. |
 
 **Already decided by the owner, so not asked again:** the officers' floor (the brief) and the west wing (the plan's
 answers) go into Harlan Pryce's rebuild; ways up to the roofs come with the rework (2026-12-11); the 24-minute day

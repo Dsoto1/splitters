@@ -9,15 +9,15 @@ was measured, is in `AUDIT_2026-12-21.md`; the live checklist is `STATUS.md`.
 ## 1. What binds the work
 
 - **"Leave as is for most part… heavily inspired not perfection remake… fun to play not just remind me of it"** (owner,
-  2026-11-30). The layout stays, the mirrored corner included. Where a photo and play disagree, play wins.
+  2026-11-30). The layout stays, the mirrored corner included. Where a reference and play disagree, play wins.
 - **Main campus only.** The houses, the church and everything south of Tamarack Street are not touched.
 - **Shells apart from interiors** (owner, 2026-11-30): the halls become shells; dorm rooms, washrooms, the mess and
   the classrooms come from room fit-outs and prop groups. What those have to hold, counted room by room: `ROOMS.md`.
 - **The chapel's widths** are the owner's of 2026-12-02: nave 3 to 4 tiles, aisles about 1, back hallway 1, perhaps a
-  2 × 2 room in each back corner. Its real shape comes from the photos, not from the sheet's sections.
+  2 × 2 room in each back corner. Its shape comes from the references, not from the sheet's sections.
 - **MapMaker only,** with a committed step list for every landing. No hand edits, no map scripts.
 - **One building a landing,** with matched pictures the owner sees first. Only the owner publishes.
-- In-game names (NAMES.md), our own crest, nothing of the school's.
+- In-game names (NAMES.md), our own crest only.
 
 ## 2. What has to exist first
 
@@ -40,13 +40,13 @@ One landing each. The reasons are what the owner asked for first, what frees bud
 |---|---|---|
 | 0 | **Visible repairs** ◆ (section 6) | Small, ready, no route changes. Needs only the owner's release. |
 | 1 | **The stone and the light** ◆ (section 7) | It changes every picture after it, so it goes before the halls. |
-| 2 | **DeVarne** | The owner's next hall ("DeKoven's side"). It holds the most solid blocks (596) while the map is over its block budget, so it frees room for the rest. |
+| 2 | **DeVarne** | The owner's next hall. It holds the most solid blocks (596) while the map is over its block budget, so it frees room for the rest. |
 | 3 | **Harlan Pryce and Ravelstone** | Two approved things are missing: the officers' floor and the west wing. |
 | 4 | **The Sentinel Chapel** | The owner's own widths, and the worst fault on the map (its east end). |
 | 5 | **Wexcombe, the clock tower and Coldbrook Gate** | One joined building; the mess hall's fit-out is the biggest interior. |
 | 6 | **Brennock** | Follows the gate it shares; mostly classroom fit-outs. |
 | 7 | **Aldergrove** | The long front's tall windows need the chapel's new window first. |
-| 8 | **Lantern Hall** | Closest to its photos already. |
+| 8 | **Lantern Hall** | Closest to its references already. |
 | 9 | **Marchbank gym and Tolland pool** | Closest to done; joined, so they go together. |
 | 10 | **Grounds and the final pass** | Beds, walks, lamps, plants, pickups, spawns, a performance run, a new menu picture. |
 
@@ -55,7 +55,7 @@ One landing each. The reasons are what the owner asked for first, what frees bud
 Every hall gives back at least what it adds: solid blocks (3,092 of 3,000), prop models (120 of 120), props (1,464 of
 1,500) and draws (131 of 136) are all full. "Look from" names views in `viewpoints.json`.
 
-### DeVarne (DeKoven), the admin building
+### DeVarne, the admin building
 
 - **Keep:** place, three floors and a basement, the gate tower with its two mirrored stairs, the corner entrance, the
   office look, the roof stair, the sniper on the roof.
@@ -65,40 +65,42 @@ Every hall gives back at least what it adds: solid blocks (3,092 of 3,000), prop
   frames; the grass strip in the south stair closed.
 - **Needs first:** office fit-out, prop groups.
 - **Play:** the only large roof on the map is reached here alone. A second way up (section 5) goes with this landing.
-- **Look from:** `photo/n2-devarne-north`, `photo/n5-gate-tower`, `photo/n1-corner-court`, `around/devarne-*`,
+- **Look from:** `ref/n2-devarne-north`, `ref/n5-gate-tower`, `ref/n1-corner-court`, `around/devarne-*`,
   `inside/devarne-*`.
 
-### Harlan Pryce and Ravelstone (Scott Johnston / Hazelwood), the long dorm
+### Harlan Pryce and Ravelstone, the long dorm
 
 - **Keep:** place and length, three floors, the forward centre with its turrets, the red cone, the arch, spruces and
   banner lamps, the marksman rifle upstairs.
 - **Missing today:** its 60 cadet rooms have no washroom at all.
 - **Change:** **the officers' floor:** on every floor, in the middle, a straight stair, the officer's door, an office and
-  the bathrooms across the hall. **The west wing of photo 18:** low, with large round-arched openings and a dark double
-  door. The band of small windows over the arch and the wide bay window on the top floor. Windows on both hall ends.
+  the bathrooms across the hall. **The west wing of reference 18:** low, with large round-arched openings and a dark
+  double door. The band of small windows over the arch and the wide bay window on the top floor. Windows on both hall
+  ends.
 - **Needs first:** an "Officers' floor" option on the Hall Centre that stands there (the Dorm Office Bay has all its
   parts, for two floors); "End front" windows for the three-floor Stair End Bay; dorm and washroom fit-outs.
 - **Play:** the officers' floor gives each long corridor a middle room to break the sight line, and the west team cover
   close to its spawns.
-- **Look from:** `photo/p16-pryce-lawn`, `photo/p18-pryce-angle`, `around/pryce-*`, `inside/pryce-*`,
+- **Look from:** `ref/p16-pryce-lawn`, `ref/p18-pryce-angle`, `around/pryce-*`, `inside/pryce-*`,
   `close/x33-pryce-arch`.
 
-### The Sentinel Chapel (Noble Victory Memorial Chapel)
+### The Sentinel Chapel
 
 - **Keep:** place, the west front with its two turrets, the way in round each side, both spirals, the gallery, the
   organ, the altar, the back rooms and basement, every door.
 - **Change:** the owner's widths; five tall traceried windows a side between stepped buttresses; a stone east end in
   place of the white wall; roofs over both spirals; red doors that read from the road, steps and two lanterns at the
-  porch; wall lamps, hanging flags of our own and hymn boards in place of the office panels.
+  porch; wall lamps, hanging flags of our own and hymn boards in place of the office panels. A shrub in front of
+  the basement roof's south-west corner (about 28.5, 51), where a pale patch will show once the ground fix is in.
 - **Room for it:** the nave is 2 tiles wide today and each aisle 1. At 3 tiles, inside the owner's 3 to 4, the chapel
   grows 8 m onto the south lawn, which has the room; the cannon and the end of the chapel walk move with it. Toward the
   road there is only one tile. Three keeps the nave's height in proportion and leaves most of the lawn.
 - **Needs first:** repeat rules, a two-storey traceried window with a stepped buttress, chapel lanterns.
 - **Play:** the wider nave needs the pews broken by a cross aisle, or it becomes one long shooting lane.
-- **Look from:** `photo/n9-chapel-front`, `photo/p4-chapel-lawn`, `around/chapel-*`, `chapel_edge/*`,
+- **Look from:** `ref/n9-chapel-front`, `ref/p4-chapel-lawn`, `around/chapel-*`, `chapel_edge/*`,
   `inside/chapel-*`.
 
-### Wexcombe (Welles), the clock tower and Coldbrook Gate
+### Wexcombe, the clock tower and Coldbrook Gate
 
 - **Keep:** the sunk mess hall at 4 m as the owner sketched it, both dorm floors, the bathrooms, the clock tower's
   place, the skyway.
@@ -106,10 +108,10 @@ Every hall gives back at least what it adds: solid blocks (3,092 of 3,000), prop
   tower landing's white edge; planting along the street. A raised landing at the DeVarne end only if a deck of half a
   metre reads well at 4 m ◆.
 - **Needs first:** the mess fit-out, prop groups.
-- **Look from:** `photo/p15-clock-arch`, `photo/a-aerial-south`, `around/wexcombe-*`, `inside/wexcombe-*`,
+- **Look from:** `ref/p15-clock-arch`, `ref/a-aerial-south`, `around/wexcombe-*`, `inside/wexcombe-*`,
   `inside/clock-*`, `inside/skyway-*`.
 
-### Brennock (Stangeland / Cord), the school building
+### Brennock, the school building
 
 - **Keep:** the fieldstone, the classrooms, the square corner tower, the double door to the skyway.
 - **Change:** windows on the blank west end; classroom fit-outs that differ from room to room (science, map room,
@@ -117,28 +119,28 @@ Every hall gives back at least what it adds: solid blocks (3,092 of 3,000), prop
 - **Needs first:** the classroom fit-out.
 - **Look from:** `outside/o03-brennock-street`, `outside/o04-brennock-court`, `around/brennock-*`, `inside/brennock-*`.
 
-### Aldergrove (Smythe), the dorm by the cairn
+### Aldergrove, the dorm by the cairn
 
 - **Keep:** the L shape, the tower front, the round window, the name board, the porch, the railgun upstairs.
 - **Change:** the long front's row of tall arched windows between buttresses; steps at the main door; flowers at its
   foot; something to find in the bare lobby.
 - **Needs first:** the chapel's window and buttress piece; the dorm fit-out.
-- **Look from:** `photo/n3-cairn-aldergrove`, `photo/n4-aldergrove-long`, `around/aldergrove-*`,
+- **Look from:** `ref/n3-cairn-aldergrove`, `ref/n4-aldergrove-long`, `around/aldergrove-*`,
   `inside/aldergrove-*`.
 
-### Lantern Hall (Memorial Hall), the library
+### Lantern Hall, the library
 
 - **Keep:** the two floors, the red cone, the alcoves, the rows, the trusses, the one spiral, the bench, the glass.
 - **Change:** white plaster inside the upper walls; windows or a blind arch on the annex's west wall; mulched beds.
-- **Look from:** `photo/p14-grounds-library`, `around/lantern-*`, `inside/library-*`, `close/x19-annex-west`.
+- **Look from:** `ref/p14-grounds-library`, `around/lantern-*`, `inside/library-*`, `close/x19-annex-west`.
 
-### Marchbank gym (Farrand) and Tolland pool (Gerber)
+### Marchbank gym and Tolland pool
 
 - **Keep:** the court, the arches, the scoreboard, the entrance rooms, the mezzanine, the round tower, the pool deck.
 - **Change:** glass block bands high on the long walls, a banner on the end wall, a red padded wainscot; the pool
   link in the hall's own brick; a roof over the pool's spectator stair.
 - **Needs first:** the pool's ladder fix in shared code.
-- **Look from:** `photo/n12-gym-front`, `around/gym-*`, `around/pool-*`, `inside/gym-*`, `inside/pool-*`,
+- **Look from:** `ref/n12-gym-front`, `around/gym-*`, `around/pool-*`, `inside/gym-*`, `inside/pool-*`,
   `close/x18-pool-link-north`.
 
 ### Grounds
@@ -199,7 +201,7 @@ file of the game was changed.
 | | In the sun | In the shade |
 |---|---|---|
 | **A. Today** | good, a little brown | close to black |
-| **B. The same rubble,** without its grey tint and with twice the light in the shade (`shadeLift` 0.24) | light buff, near the photos; every stone still shows | brown-buff; windows, buttresses and turrets can be read |
+| **B. The same rubble,** without its grey tint and with twice the light in the shade (`shadeLift` 0.24) | light buff, near the references; every stone still shows | brown-buff; windows, buttresses and turrets can be read |
 | **C. Dressed limestone** (`core.pbr_limestone`), same light in the shade | burns out to cream-white, the stones hardly show | the clearest, a pale grey |
 
 **Recommended: B.** It keeps the rubble the owner picked, works in sun and shade, and needs no new texture. Lane A builds

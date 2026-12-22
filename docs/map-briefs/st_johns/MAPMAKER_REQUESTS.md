@@ -22,17 +22,17 @@ variant of a family the map already has, or in place of one, and a new wall part
 | 8 | **The street lantern in black,** as a variant | 14 places; `outside/o30-tamarack-street` | Pale lavender lamps | any period street |
 | 9 | **Ground paint without the pale halo at its edge** (drawing code) | (88, 22), (-176, -82); `close/x31-parking` | A light rim round parking bays and the sand court | every map with painted ground |
 
-### For the look the owner's photos ask for
+### For the look the owner's references ask for
 
 | # | What | Where | What it unlocks | Also useful on |
 |---|---|---|---|---|
-| 10 | **The campus stone, lighter:** the same rubble with less grey and more lift in the shade; second choice, a coursed limestone. The owner picks from `audit-2026-12-21-stone.jpg` | every hall | The biggest difference from the photos | castles, cathedrals, city halls |
+| 10 | **The campus stone, lighter:** the same rubble with less grey and more lift in the shade; second choice, a coursed limestone. The owner picks from `audit-2026-12-21-stone.jpg` | every hall | The biggest difference from the references | castles, cathedrals, city halls |
 | 11 | **Hall Centre (3 floors): an "Officers' floor" option.** On every floor the office and the bathrooms take the rooms north of the hall, the officer's door stands on the landing, and the stairs run straight. The Dorm Office Bay has all of this already, for two floors only | the middle of Harlan Pryce (-100, -72); `inside/pryce-hall_centre-*` | An approved request never built | barracks, hotels, hospitals |
-| 12 | **A low hall end with large round arches** and a double door | Harlan Pryce's west end (-140, -76) | Photo 18's wing, approved and never built | cloisters, markets, stables |
+| 12 | **A low hall end with large round arches** and a double door | Harlan Pryce's west end (-140, -76) | Reference 18's wing, approved and never built | cloisters, markets, stables |
 | 13 | **A two-storey traceried window with a stepped buttress,** one bay wide, with a repeat rule | the chapel's long sides; Aldergrove's long front | Five tall windows a side | churches, castles |
 | 14 | **Chapel lights and furnishing:** hanging lantern, wall lamp with a candle, hymn board, hanging flags of our own | the nave (-4, 60) | Office ceiling panels in a chapel | any church, crypt or hall |
 | 15 | **A roof stair for the Stair End Bay (tower front)** | Aldergrove (56, 0) | A roof for the east team | |
-| 16 | **Small office things as variants:** door name plate, brass stand, portraits, ceiling fan, hidden light strip | DeVarne's hall (40, -52); the mess hall | The last details of two photos | offices, museums |
+| 16 | **Small office things as variants:** door name plate, brass stand, portraits, ceiling fan, hidden light strip | DeVarne's hall (40, -52); the mess hall | The last details of two references | offices, museums |
 | 17 | Gym front: a plain dressed limestone in place of the swirled marble; rounder arch heads on the facades; the tower ladders in dark iron | (112, 24); every arch; both towers | Small visible oddities | |
 
 ### MapMaker's own tools
