@@ -26,6 +26,7 @@ import {
   partRuleOf,
   pieceAsItStands,
   piecesFor,
+  placePresetCommand,
   roomCommand,
   setPieceFromSelection,
   setPostsCommand,
@@ -367,6 +368,17 @@ describe('the tools that are told a part by its number', () => {
     expect(drawn(old, 'copyB').some((e) => where(e) === gone)).toBe(false);
     expect(drawn(after, 'copyB').some((e) => where(e) === gone)).toBe(false);
     expect(drawn(after, 'copyB')).toHaveLength(drawn(old, 'copyB').length);
+  });
+
+  it('a preset placed against a building joins it: paint it holds by number stays on its walls, also where the preset has a window on their line', () => {
+    // (Between the two steps the building stands beside the preset, whose window has the wall there: it would leave its own.)
+    const doc = linked(room(), {});
+    const numbers = eastWalls(doc, 'copyA');
+    const east = drawn(doc).filter((e) => numbers.includes(numberOf(e)));
+    const old: MapDocument = { ...doc, setPieces: [{ ...doc.setPieces![0]!, overrides: { paint: Object.fromEntries(numbers.map((n) => [n, BRICK])) } }] };
+    const after = run(old, placePresetCommand(old, 'core.corridor_windows', -1, 0, 0, 0, undefined, lib));
+    expect(after.setPieces).toHaveLength(1);
+    expect(drawn(after).filter(painted).map((e) => where(e))).toEqual(east.map((e) => where(e)));
   });
 
   it('the hover card’s rule ("Why this shape?")', () => {

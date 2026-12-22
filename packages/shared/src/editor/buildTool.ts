@@ -138,7 +138,7 @@ function writeBuilding(doc: MapDocument, b: PlacedBuilding, building: BuildingDa
   const before = copies.length ? copies : [b.placement];
   // (v69) Paint and parts left out that a copy holds by part number move to the building, by address, while the
   // numbers still point at the right parts: after this edit they would not.
-  const adopted = adoptCopyPaint(doc, b, before.map((p) => (p.id === b.placement.id ? (placement ?? p) : p)), { ...building, storeys }, library);
+  const adopted = adoptCopyPaint(doc, piecesFor(doc, library), b, before.map((p) => (p.id === b.placement.id ? (placement ?? p) : p)), { ...building, storeys });
   const next: BuildingData = adopted.building;
   const id = b.def.id.startsWith('local.') ? b.def.id : uniqueDefId(doc, b.def.id);
   const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, next), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}), family: b.def.family, category: b.def.category };
@@ -151,20 +151,19 @@ function writeBuilding(doc: MapDocument, b: PlacedBuilding, building: BuildingDa
  * (v69; docs/MAPMAKER_DRESS.md section 6, "Old data") A building's copies' paint on single parts and parts left out,
  * held by part number (`overrides.paint`, `overrides.hide`), moved to the building by address (`paint`, `hide`): done
  * as the building is edited, while the numbers still point at the parts they were put on. The copy edited is taken
- * last, so its paint wins where two copies painted the same part differently. The numbers count each copy's parts as it
- * stands on the map before the edit (one that leaves a wall to its neighbour has its own). A number is trusted only
- * where the part drawn is the one derivation makes there (a map whose stored parts are older than the rules keeps it as it is).
+ * last, so its paint wins where two copies painted the same part differently. The numbers count a copy's parts as it
+ * stood (`stood`: the map before the edit), without the walls it left to its neighbours. A number is trusted only where
+ * the stored part is the one derivation makes there (a map whose stored parts are older than the rules keeps it as it is).
  */
-function adoptCopyPaint(doc: MapDocument, b: PlacedBuilding, copies: readonly SetPiecePlacement[], building: BuildingData, library: SetPieceLibrary): { building: BuildingData; copies: SetPiecePlacement[] } {
+function adoptCopyPaint(stood: Pick<MapDocument, 'setPieces'>, pieces: ReadonlyMap<string, SetPieceDefinition>, b: PlacedBuilding, copies: readonly SetPiecePlacement[], building: BuildingData): { building: BuildingData; copies: SetPiecePlacement[] } {
   if (!copies.some((p) => p.overrides?.paint || p.overrides?.hide?.length)) return { building, copies: [...copies] };
-  const pieces = piecesFor(doc, library);
   const paint: Record<string, SurfaceStyle> = { ...(building.paint ?? {}) };
   const hide = new Set(building.hide ?? []);
   const out = new Map<string, SetPiecePlacement>();
   for (const p of [...copies.filter((q) => q.id !== b.placement.id), ...copies.filter((q) => q.id === b.placement.id)]) {
     const o = p.overrides;
     if (!o?.paint && !o?.hide?.length) continue;
-    const def = pieceAsItStands(doc, pieces, p) ?? b.def;
+    const def = pieceAsItStands(stood, pieces, p) ?? b.def;
     const d = derivationOf(def)!;
     const same = (i: number): boolean => {
       const [q, w] = [d.parts[i], def.parts[i]];
@@ -669,9 +668,10 @@ function edgeBetween(from: SetPiecePlacement, to: SetPiecePlacement, e: GridEdge
  * their storeys taken into the target's frame by their levels on the map, their choices (walls, openings, stairs)
  * kept. On an edge two of them shared, one wall: an opening either had stays (the target's first), two edges left
  * open stay open, else a wall. A source in `overlapped` (a Room drawn over a building's bays) joins that building as
- * one room: no wall across where they meet, but an opening that stood there keeps its wall.
+ * one room: no wall across where they meet, but an opening that stood there keeps its wall. `stood`: the copies on the
+ * map before this step, which the numbers of paint its copies hold count in (default: as on `doc`).
  */
-export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: readonly PlacedBuilding[], library: SetPieceLibrary = builtInSetPieces(), overlapped: ReadonlySet<string> = new Set(), clearCeiling = false): Result {
+export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: readonly PlacedBuilding[], library: SetPieceLibrary = builtInSetPieces(), overlapped: ReadonlySet<string> = new Set(), clearCeiling = false, stood: Pick<MapDocument, 'setPieces'> = doc): Result {
   const T = target.placement;
   interface Work {
     bays: Set<string>;
@@ -857,18 +857,18 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
       return { z, bays: [...w.bays], edges, stairs: w.stairs, noFloor: [...w.bays].filter((k) => !w.floored.has(k)), ceiling: [...w.ceiling], noCeiling: [...w.noCeiling], noSupports: [...w.noSupports], ...(w.decks.length ? { decks: w.decks } : {}), ...(w.holes.length ? { holes: w.holes } : {}), posts: Object.fromEntries(w.posts), ...(style ? { style } : {}) };
     }),
   };
-  return writeMerged(doc, target, building, sources.filter((s) => s.placement.id), library);
+  return writeMerged(doc, target, building, sources.filter((s) => s.placement.id), library, stood);
 }
 
 /** writeBuilding for a merge: the target re-derived, the merged placements (and definitions nothing else names) gone. */
-function writeMerged(doc: MapDocument, b: PlacedBuilding, building: BuildingData, gone: readonly PlacedBuilding[], library: SetPieceLibrary): Result {
+function writeMerged(doc: MapDocument, b: PlacedBuilding, building: BuildingData, gone: readonly PlacedBuilding[], library: SetPieceLibrary, stood: Pick<MapDocument, 'setPieces'>): Result {
   if (!gone.length) return writeBuilding(doc, b, building, library);
   const storeys = building.storeys.map(tidyStorey).filter((s) => s.bays.length).sort((p, q) => p.z - q.z);
   const goneIds = new Set(gone.map((g) => g.placement.id));
   const staying = (doc.setPieces ?? []).filter((p) => !goneIds.has(p.id) && p.id !== b.placement.id);
   // (Linked copies, docs/STRUCTURE_DESIGNER.md section 6: the target's other copies take the merge too.)
   // (v69) Paint its copies hold by part number moves to the building first, as in writeBuilding.
-  const adopted = adoptCopyPaint(b, [b.placement, ...staying.filter((p) => p.piece === b.def.id)], { ...building, storeys });
+  const adopted = adoptCopyPaint(stood, piecesFor(doc, library), b, [b.placement, ...staying.filter((p) => p.piece === b.def.id)], { ...building, storeys });
   const next: BuildingData = adopted.building;
   const id = b.def.id.startsWith('local.') ? b.def.id : uniqueDefId(doc, b.def.id);
   const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, next), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}), family: b.def.family, category: b.def.category };
@@ -903,7 +903,8 @@ export function joinTouchingCommand(doc: MapDocument, placementId: string, libra
   }
   const all = buildingsOn(doc, library).filter((x) => found.has(x.placement.id));
   if (!all.length) return null;
-  return mergeCommand(doc, all[0]!, [...all.slice(1), b], library);
+  // (Paint its copies hold by part number counts their parts as they stood before the placed one came.)
+  return mergeCommand(doc, all[0]!, [...all.slice(1), b], library, undefined, undefined, { setPieces: doc.setPieces?.filter((p) => p.id !== placementId) });
 }
 
 // ---------------------------------------------------------------- Wall and Opening

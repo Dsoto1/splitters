@@ -687,6 +687,7 @@ export interface StoreyPost {
 
 /** The rules whose parts come out differently beside a wall left to a neighbour: the wall across it, the corner's post, the parapet over it. */
 const BESIDE: ReadonlySet<PartRule> = new Set(['wall', 'opening', 'corner', 'parapet']);
+const aloneCache = new WeakMap<BuildingData, ReadonlyMap<string, readonly BlockPart[]>>();
 /** The blocks these rules make at each site in the structure standing alone, the ones left out by hand too: the nth is `site#n`. */
 function blocksAlone(b: BuildingData): ReadonlyMap<string, readonly BlockPart[]> {
   const kept = aloneCache.get(b);
@@ -702,7 +703,6 @@ function blocksAlone(b: BuildingData): ReadonlyMap<string, readonly BlockPart[]>
   aloneCache.set(b, sites);
   return sites;
 }
-const aloneCache = new WeakMap<BuildingData, ReadonlyMap<string, readonly BlockPart[]>>();
 type Room = { min: number[]; max: number[] };
 const roomOf = ({ position: [x, y, z], size: [w, h, d] }: BlockPart): Room => ({ min: [x - w / 2, y, z - d / 2], max: [x + w / 2, y + h, z + d / 2] });
 const volume = (r: Room): number => r.min.reduce((v, lo, k) => v * Math.max(0, r.max[k]! - lo), 1);
