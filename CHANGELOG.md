@@ -15,7 +15,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: bots with a Katana, a spear, an axe, a bat, a shield or another one-strike-a-press melee weapon now keep striking in reach (they struck once, then stood still holding the button).
 - Fixed: set pieces with a stair open to the sky now have a roof over it: the Pool Locker Wing (the stair up to the gallery), the Chapel Narthex, wide (both spiral stairs) and the Chapel Narthex at two storeys.
 - Fixed: the Pool Locker Wing's stone corner column stands on the ground (its lower half was missing), and the way in to its stair is wider.
-- Fixed: the Pool Locker Wing and the Gym Front show the gym's dark brick on every outside wall, with no orange brick patches.
+- Fixed: the Pool Locker Wing's outside walls and the Gym Front's two side walls are the gym's dark brick; they showed patches of the orange brick kept for indoors.
 - Fixed: the two-storey library set pieces are plaster indoors from floor to roof upstairs, and the Faceted Hall End's spiral stair is stone; the outside's roof shingles no longer show round the windows, in the corners or on the steps.
 - MapMaker: the Stair End Bay (3 floors) can have windows in its end wall (option **End front**): on every floor, in pairs, or over the lobby's door only. The one with the roof stair has the paired set too.
 - MapMaker: the Basement Stair Bay can end a hall (option **End**, Stone wall): a stone wall with a round-arched doorway to the outside.
