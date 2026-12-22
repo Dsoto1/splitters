@@ -62,3 +62,17 @@ Every limit held on both (15 measures).
 - **Knife kills fall** (235 → 183). Bots now keep striking with a semi blade they hold rather than going back to the knife. That reading is a guess: two seeds can't tell it from noise.
 - **Totals:** kills 2186 → 2137 (−2%). The scorecard moves are within two-seed noise either way (ctf captures up, tdm idle up 0.7 points), and every limit holds.
 - **No reason for a balance change** follows from the after-fix numbers. With the owner's decision (spear unchanged), I'm making **no recommendation**. For owner review only: in bot-only Medieval play, the spear throw stays about two thirds of all kills with or without the melee fix.
+
+## Repeated on main after the landing (core-feel, 2026-12-22)
+
+Main 4032b904c (0.12.0, with `wip/fixes-b-corefeel2-20261221` in it): the same 14 matches, same settings, spear untouched.
+Rows: `2026-12-21-spear-compare/main-4032b904c.json`.
+
+- **The same matches as the melee fix gave on its branch, one for one.** In all 14, for every weapon, these are equal to `melee-fix-a7f50e4e2.json`:
+  kills, kills by range, shots, spear throws (4623) and throw hits (1270), strikes (1319), strike kills, spear
+  retrievals (2883) and map pickups (4). Total kills 2137; the spear's share 63.1%.
+- **Expected:** the only other change to bot code on main since is how bots shoot Gravity Inverter mines, and none of that arises here.
+- **Scorecard on these matches:** every limit held (15 measures), the same figures as in the table above.
+- **Two counting differences, not play:** the first counter wasn't kept, so this one was rebuilt from the description above. It puts
+  crossbow hits under throw hits (the first had them under shots' hits). It counts 817 strike hits against 789, from the
+  same strikes and the same strike kills; why isn't known (leaving out strikes a shield blocked doesn't explain it).
