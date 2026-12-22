@@ -30,6 +30,10 @@ Citadel's hall and St. Jasper's stair (`merged.jpg`), the lines gone, the sun pa
 the browser with its faces handed over, has the strips a plain match has (8,344 triangles). Shadow triangles stored there:
 Citadel 94,663 → 103,007, St. Jasper's 499,326 → 597,120 (the costs below are from before the merge).
 
+**Once more on the tree CI checks** (0502a06b0: lane A's 0.4 mm overlap in, edges matched within 1.9 mm): Citadel, Qasr Medina,
+St. Jasper's (`joint-1.jpg`) and the two frieze houses (`joint-2.jpg`), High, strips off and on in one build: lines gone, sun
+patches kept, no new thin shadow seen. MapMaker's Test on Citadel: 8,374 strip triangles, as a plain match.
+
 ## Known rest
 **A few faint dots of sun remain**: on St. Jasper's landing and, with two players, on its stair rail. The landing's are gone
 with the sun off and with the pull at 0, so the pull lets them in. The ray trace predicts none there, and the cause is not
