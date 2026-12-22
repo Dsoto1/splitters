@@ -268,6 +268,8 @@ export class WaterVisuals {
   private readonly eyeMaterials = new Set<ShaderMaterial>();
   /** One view drawn (false: split screen, setCameras). */
   private oneView = true;
+  /** The loading gate's warm-up is running (warmDraw). */
+  private warming = false;
   private depth: DepthRenderer | null = null;
   /** The bodies drawn with the scene depth, and how far round each the depth matters (m). */
   private readonly bodies: { mesh: Mesh; below: number; above: number; side: number }[] = [];
@@ -653,11 +655,24 @@ export class WaterVisuals {
       this.scene.onBeforeRenderObservable.add(() => {
         const cams = this.scene.activeCameras?.length ? this.scene.activeCameras : this.scene.activeCamera ? [this.scene.activeCamera] : [];
         const users = this.bodies.filter((b) => this.mirrorMaterials.has(b.mesh.material as ShaderMaterial)).map((b) => b.mesh);
-        const want = this.oneView && waterInView(users, cams) ? 1 : 0;
+        const want = this.oneView && (this.warming || waterInView(users, cams)) ? 1 : 0;
         if (mirror.refreshRate !== want) mirror.refreshRate = want;
       }) as Observer<unknown>,
     );
     return mirror;
+  }
+
+  /**
+   * The loading gate's warm-up (GameView.prewarm): the mirror is drawn while it runs, whether its water is in view or
+   * not. What it draws (the level, the backdrop) is drawn mirrored and clipped at the water, with programs of its own:
+   * a match that started with no water in view built them all in the frame the water first showed. Only on High, with
+   * still water big enough for a mirror (mirrorFor), and one view: with more, no view shows it and it isn't drawn.
+   */
+  warmDraw(): () => void {
+    this.warming = true;
+    return () => {
+      this.warming = false;
+    };
   }
 
   /** High quality: the camera-space depth the height fog uses (shared with it when the map has mist). */
