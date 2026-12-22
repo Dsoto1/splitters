@@ -5,7 +5,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { describe, expect, it } from 'vitest';
 import type { WeaponHold } from '@tiletrigger/shared';
-import { guardFrom, undersideAt } from '../src/game/guardUnderside.ts';
+import { guardFrom, trianglesOver, undersideAt } from '../src/game/guardUnderside.ts';
 
 type P = [number, number, number];
 
@@ -112,6 +112,25 @@ describe('every long gun has a handguard under its support point for the support
       expect(g!.under).toBeGreaterThan(s[1] - 0.036);
       expect(g!.under).toBeLessThan(s[1] + 0.061);
       expect(g!.from).toBeLessThanOrEqual(0.08);
+    });
+    it(`${w.id ?? w.view!.model}: its triangles are gone through once, and every step reads the same underside to the last digit`, async () => {
+      const hold = w.view!.hold!;
+      const s = hold.support!;
+      const minZ = hold.grip[2] + 0.12;
+      const gun = await model(w.view!.model!);
+      // Counted: how many of the gun's corners measuring its guard reads.
+      let reads = 0;
+      const counted = new Proxy(gun.indices, { get: (t, k) => (typeof k === 'string' && /^\d+$/.test(k) && reads++, Reflect.get(t, k)) });
+      const g = guardFrom(gun.positions, counted, s, minZ);
+      expect(reads).toBeLessThanOrEqual(gun.indices.length);
+      expect(g).not.toBeNull();
+      // The whole gun at every step, as it was done.
+      const steps = Math.floor((s[2] - minZ) / 0.01 + 1e-6);
+      const near = trianglesOver(gun.positions, gun.indices, s[0], s[2] - steps * 0.01, s[2]);
+      for (let k = 0; k <= steps; k++) {
+        const z = s[2] - k * 0.01;
+        expect(undersideAt(gun.positions, near, s[0], s[1], z)).toBe(undersideAt(gun.positions, gun.indices, s[0], s[1], z));
+      }
     });
   }
 });
