@@ -239,10 +239,35 @@ export interface NavExport {
   walkReach: Uint8Array | null;
 }
 
-/**
- * Navigation mesh generated from map geometry, so bots work on any Classic
- * Grid layout without authored waypoints (MASTER_SPEC_V2 §7, MULTIPLAYER_AI_SCALE).
- */
+const boxes = new WeakMap<NavGraph, Float32Array>();
+
+/** Each polygon's box on the ground: x and z, low and high (NavWorld.polysNear); worked out once a navmesh. */
+function polyBoxes(g: NavGraph): Float32Array {
+  const had = boxes.get(g);
+  if (had) return had;
+  const box = new Float32Array(g.count * 4);
+  for (let i = 0; i < g.count; i++) {
+    let x0 = Infinity;
+    let z0 = Infinity;
+    let x1 = -Infinity;
+    let z1 = -Infinity;
+    for (let k = g.vstart[i]!; k < g.vstart[i + 1]!; k++) {
+      const x = g.vxyz[k * 3]!;
+      const z = g.vxyz[k * 3 + 2]!;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (z < z0) z0 = z;
+      if (z > z1) z1 = z;
+    }
+    box[i * 4] = x0;
+    box[i * 4 + 1] = z0;
+    box[i * 4 + 2] = x1;
+    box[i * 4 + 3] = z1;
+  }
+  boxes.set(g, box);
+  return box;
+}
+
 /** Whether a way keeps out of `discs` (its first leg, out of one it starts in, aside). */
 function outside(p: readonly Vec3[], discs: readonly Disc[]): boolean {
   for (let i = 1; i < p.length; i++) {
@@ -261,6 +286,10 @@ function outside(p: readonly Vec3[], discs: readonly Disc[]): boolean {
   return true;
 }
 
+/**
+ * Navigation mesh generated from map geometry, so bots work on any Classic
+ * Grid layout without authored waypoints (MASTER_SPEC_V2 §7, MULTIPLAYER_AI_SCALE).
+ */
 export class NavWorld {
   private constructor(
     readonly navMesh: NavMesh,
@@ -823,8 +852,10 @@ export class NavWorld {
     const had = this.nearCache.get(key);
     if (had) return had;
     const g = this.graph();
+    const box = polyBoxes(g);
     const out: number[] = [];
     for (let i = 0; i < g.count; i++) {
+      if (box[i * 4]! > p.x + r || box[i * 4 + 1]! > p.z + r || box[i * 4 + 2]! < p.x - r || box[i * 4 + 3]! < p.z - r) continue;
       const v0 = g.vstart[i]!;
       const n = g.vstart[i + 1]! - v0;
       let inside = n > 2;

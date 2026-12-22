@@ -25,8 +25,8 @@ const KEYS = 65536;
 /** The middle of each step between two polygons, by navmesh: worked out once each. */
 const middles = new WeakMap<NavGraph, (Vec3[] | undefined)[]>();
 
-/** Points of the way (start and end with it), or null when there is none. `closed`: flags of ground kept off; `near(d)`: the polygons a circle comes to. */
-export function clearWay(g: NavGraph, s: number, start: Vec3, t: number, end: Vec3, discs: readonly Disc[], closed: number, near: (d: Disc) => readonly number[]): Vec3[] | null {
+/** Points of the way (start and end with it), or null when there is none. `closed`: flags of ground kept off; `near(d)`: the polygons a circle comes to; `quickFirst`: false only to test the quick walk against. */
+export function clearWay(g: NavGraph, s: number, start: Vec3, t: number, end: Vec3, discs: readonly Disc[], closed: number, near: (d: Disc) => readonly number[], quickFirst = true): Vec3[] | null {
   if (s < 0 || t < 0 || s >= g.count || t >= g.count) return null;
   const by = new Map<number, Disc[]>();
   for (const d of discs) for (const i of near(d)) (by.get(i) ?? by.set(i, []).get(i)!).push(d);
@@ -44,37 +44,6 @@ export function clearWay(g: NavGraph, s: number, start: Vec3, t: number, end: Ve
       if (Math.abs(y - d.pos.y) <= 1.5 && hypot(a.x + dx * u - d.pos.x, a.z + dz * u - d.pos.z) < d.r) return false;
     }
     return true;
-  };
-  // Where the search has got to: a point, and the polygon it goes on in.
-  const pts: Vec3[] = [];
-  const poly: number[] = [];
-  const cost: number[] = [];
-  const from: number[] = [];
-  const done: boolean[] = [];
-  const ids = new Map<number, number>();
-  // Polygons no circle comes to, gone on from once: every way out of one is open from wherever it was entered.
-  const passed = new Uint8Array(g.count);
-  // (A polygon no circle comes to is one place, entered where it is cheapest: a plain table.)
-  const first = new Int32Array(g.count).fill(-1);
-  const heap = new Heap(1024);
-  const reach = (key: number, p: Vec3, i: number, a: number, c: number) => {
-    const plain = key >= 0 && !touched[i];
-    let n = plain ? first[i]! : (ids.get(key) ?? -1);
-    if (n < 0) {
-      n = pts.length;
-      if (plain) first[i] = n;
-      else ids.set(key, n);
-      pts.push(p);
-      poly.push(i);
-      cost.push(Infinity);
-      from.push(-1);
-      done.push(false);
-    }
-    if (done[n] || c >= cost[n]!) return;
-    cost[n] = c;
-    from[n] = a;
-    pts[n] = p;
-    heap.push(n, c + hypot(p.x - end.x, p.y - end.y, p.z - end.z));
   };
   const at = (k: number): Vec3 => ({ x: g.vxyz[k * 3]!, y: g.vxyz[k * 3 + 1]!, z: g.vxyz[k * 3 + 2]! });
   // Each step from one polygon to the next (link k): the points it can be taken at.
@@ -164,39 +133,81 @@ export function clearWay(g: NavGraph, s: number, start: Vec3, t: number, end: Ve
       }
     return out;
   };
-  reach(-1, start, s, -1, 0);
-  while (heap.size) {
-    const n = heap.pop();
-    if (done[n]) continue;
-    done[n] = true;
-    const p = pts[n]!;
-    const i = poly[n]!;
-    if (i < 0) {
-      const out: Vec3[] = [];
-      for (let k = n; k >= 0; k = from[k]!) out.push(pts[k]!);
-      return out.reverse();
-    }
-    if (passed[i]) continue;
-    const all = touched[i] ? by.get(i)! : none;
-    if (!all.length) passed[i] = 1;
-    // (Starting inside a circle: straight out of it.)
-    const ds = n === 0 ? all.filter((d) => hypot(p.x - d.pos.x, p.z - d.pos.z) >= d.r) : all;
-    const to = (key: number, q: Vec3, next: number) => {
-      const c = cost[n]! + hypot(q.x - p.x, q.y - p.y, q.z - p.z);
-      if (!ds.length || clear(p, q, ds)) reach(key, q, next, n, c);
+  // One walk in two orders. `quick`: is there a way at all? No lengths, any order, and no points between two polygons no
+  // circle comes to (they are only ticked off). Where there is none everything in reach is gone through, and by length
+  // that took 10 to 30 ms on a big map. Else the shortest way. (A step without points counts as open to the quick one: it
+  // may say yes where the other then finds none, never the other way round.)
+  const walk = (quick: boolean): Vec3[] | null => {
+    // Where it has got to: a point, and the polygon it goes on in.
+    const pts: Vec3[] = [];
+    const poly: number[] = [];
+    const cost: number[] = [];
+    const from: number[] = [];
+    const done: boolean[] = [];
+    const ids = new Map<number, number>();
+    // (A polygon no circle comes to is one place, entered where it is cheapest: a plain table.)
+    const first = new Int32Array(g.count).fill(-1);
+    const heap = new Heap(quick ? 16 : 1024);
+    const stack: number[] = [];
+    const reach = (key: number, p: Vec3, i: number, a: number) => {
+      const plain = i >= 0 && !touched[i];
+      let n = plain ? first[i]! : (ids.get(key) ?? -1);
+      if (n >= 0 && (quick || done[n])) return;
+      const o = pts[a];
+      const c = quick || !o ? 0 : cost[a]! + hypot(p.x - o.x, p.y - o.y, p.z - o.z);
+      if (n < 0) {
+        n = pts.length;
+        if (plain) first[i] = n;
+        else ids.set(key, n);
+        pts.push(p);
+        poly.push(i);
+        cost.push(Infinity);
+        from.push(-1);
+        done.push(false);
+      }
+      if (c >= cost[n]!) return;
+      cost[n] = c;
+      from[n] = a;
+      pts[n] = p;
+      if (quick) stack.push(n);
+      else heap.push(n, c + hypot(p.x - end.x, p.y - end.y, p.z - end.z));
     };
-    if (i === t) to(-2, end, -1);
-    for (let k = g.linkStart[i]!; k < g.linkStart[i + 1]!; k++) {
-      const b = g.links[k]!;
-      const f = g.flags[b]!;
-      if (f === 0 || f & closed || passed[b]) continue;
-      const at2 = stepPoints(k, i, b);
-      for (let j = 0; j < at2.length; j++) to(k * KEYS + j, at2[j]!, b);
+    reach(-1, start, s, -1);
+    while (quick ? stack.length : heap.size) {
+      const n = quick ? stack.pop()! : heap.pop();
+      if (done[n]) continue;
+      done[n] = true;
+      const p = pts[n]!;
+      const i = poly[n]!;
+      if (i < 0) {
+        const out: Vec3[] = [];
+        for (let k = n; k >= 0; k = from[k]!) out.push(pts[k]!);
+        return out.reverse();
+      }
+      const all = touched[i] ? by.get(i)! : none;
+      // (Starting inside a circle: straight out of it.)
+      const ds = n === 0 ? all.filter((d) => hypot(p.x - d.pos.x, p.z - d.pos.z) >= d.r) : all;
+      if (i === t && (!ds.length || clear(p, end, ds))) {
+        if (quick) return [end];
+        reach(-2, end, -1, n);
+      }
+      for (let k = g.linkStart[i]!; k < g.linkStart[i + 1]!; k++) {
+        const b = g.links[k]!;
+        const f = g.flags[b]!;
+        if (f === 0 || f & closed || (!touched[b] && first[b]! >= 0 && (quick || done[first[b]!]))) continue;
+        if (quick && !touched[i] && !touched[b]) {
+          reach(k * KEYS, p, b, n);
+          continue;
+        }
+        const at2 = stepPoints(k, i, b);
+        for (let j = 0; j < at2.length; j++) if (!ds.length || clear(p, at2[j]!, ds)) reach(k * KEYS + j, at2[j]!, b, n);
+      }
+      if (all.length) {
+        const ring = ringPoints(i, all);
+        for (let j = 0; j < ring.length; j++) if (!ds.length || clear(p, ring[j]!, ds)) reach((g.links.length + i) * KEYS + j, ring[j]!, i, n);
+      }
     }
-    if (all.length) {
-      const ring = ringPoints(i, all);
-      for (let j = 0; j < ring.length; j++) to((g.links.length + i) * KEYS + j, ring[j]!, i);
-    }
-  }
-  return null;
+    return null;
+  };
+  return quickFirst && !walk(true) ? null : walk(false);
 }
