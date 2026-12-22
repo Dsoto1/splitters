@@ -177,7 +177,10 @@ All 828 start points and 817 pickups on the 21 maps of the first table were look
 **The ground changes at 20 and 20 of them; 16 of the 40 change their own height, by 20 cm at most. None ends under the ground or in a
 wall because of it,** and two that lie under the ground today come up (St. Jasper's `spawn_2898`, Glacier Line `pickup_392`). In a
 real match a body was put on each of the 20 start points and walked off it in eight directions, and each of the 20 pickups was taken
-from every side it can be reached: **each stands and is taken as today,** two shotguns on Cinder Foundry from one side more.
+from every side it can be reached: **each stands and is taken as today,** two shotguns on Cinder Foundry from one side more, **but for
+one run:** from Rail Stockyard's `252`, S and D at once, a body now stops dead after half a metre on the open floor. The ground isn't
+the cause but a fault every floor has today (`DEAD_STOPS.md`); from the same start point W and A do it in today's game. On all the
+floors of the 21 maps it happens as often with the repair as without: 646 of 18,832 runs, and 646 of 18,813.
 
 The 16: ten on Iron Maw, two on Eagle Spires (1 cm), one each on St. Jasper's, Backwoods, Glacier Line and Iron Coast. For the
 other 24 only the ground under their floor moves.
@@ -314,10 +317,10 @@ None of this is in the patch, and none of it needs the format step.
 
 - **Walks show through floors from a distance,** because they are drawn pulled towards the camera (`zOffset` -2 in `pathMeshes.ts` and
   `roadMeshes.ts`). Not drawing them where a floor lies over them would end it, and the thin line on Iron Maw's shed with it.
-- **Rail Stockyard:** running north over the seam between two floor tiles (z 12, x about 71) a player stands still for 3 to 16 ticks in 28
-  of 150 tries.
-- **MapMaker says that bots walk ground up to 50 degrees** (`editor/groundFit.ts`, `measure.ts`; `nav/audit.ts` says 48). From 38 on
-  they don't.
+- **A player can stop dead on open floor,** running exactly along its corner-to-corner line: `DEAD_STOPS.md`, with a count and a failing
+  test. (This line named a tile seam on Rail Stockyard before. That was wrong: a lamp post stands there.)
+- **MapMaker's ramp says "players and bots can walk it" up to 50 degrees** (`rampInfo` in `editor/groundFit.ts`). Bots find a way up to
+  37 and none from 38.
 - **Ten things lie under solid ground today** and stay there: pickups on Cinder Foundry (`500`, `506`, `510`, 12 to 33 cm), Iron Coast
   (`n7qcl0z07b`, 34) and Norman Shores (`478`, 38), all still within reach but with their disc buried; start points on Iron Coast
   (`16qtgjv4nn`, `7mzl29pqsg`, `6xhkw30wyj`, 6 to 10), Citadel (`w9sdjfv9q9`, 11) and Primeval Park (`192`, 16). A line in MapMaker's
