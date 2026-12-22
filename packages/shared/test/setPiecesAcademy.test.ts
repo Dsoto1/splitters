@@ -42,6 +42,8 @@ import { makeMap } from './helpers.ts';
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
 const library = builtInSetPieces();
+/** An option's choices as MapMaker lists them: the first is how the piece comes. */
+const choicesOf = (piece: string, option: string) => library.pieces.get(piece)!.options?.find((o) => o.name === option)?.choices.map((c) => c.value) ?? [];
 const ROTATIONS = [0, 1, 2, 3] as Rotation[];
 type P3 = [number, number, number];
 
@@ -1702,6 +1704,9 @@ describe("a three-floor hall's end wall: the stair bays' End front (St. Jasper's
   // A turn each, one after the other (each piece as it comes, and each first-floor door, are walked in all four above).
   for (const [id, fronts, doors] of [[BAY, FRONTS, DOORS], [ROOF, ['solid', 'paired'], ['none', 'end']]] as const) {
     it(`${id}: every front with every first-floor door builds; bots go from the lawn to the top; every flight still climbs`, { timeout: 120_000 }, () => {
+      // Every choice there is (the roof bay's windows are how it comes).
+      expect(choicesOf(id, 'front').filter((c) => id === BAY || c !== 'windows')).toEqual(fronts);
+      expect(choicesOf(id, 'upperDoor')).toEqual(doors);
       const { chains, climbs } = WALKS[id]!;
       const W = mirrorWidth(library.pieces.get(id)!);
       doors.flatMap((upperDoor) => fronts.map((front) => ({ upperDoor, front }))).forEach((options, i) => {
@@ -1726,7 +1731,9 @@ describe("the Basement Stair Bay's End (St. Jasper's: the chapel's east end, a w
   const WEST = -Math.PI / 2;
   it('open or a stone wall: the doorway to the lawn stays, 2.4 m clear for a standing player, on to the hall, the stair and the basement', { timeout: 120_000 }, () => {
     const W = mirrorWidth(library.pieces.get(BAY)!);
-    for (const end of ['open', 'stone']) {
+    const ends = choicesOf(BAY, 'end');
+    expect(ends).toEqual(['open', 'stone']);
+    for (const end of ends) {
       for (const rotation of ROTATIONS) {
         const map = withPiece(BAY, rotation, false, { end });
         const where = `${end}, turned ${rotation}`;
