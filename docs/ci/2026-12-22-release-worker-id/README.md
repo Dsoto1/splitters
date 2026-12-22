@@ -13,10 +13,10 @@ every kind of worker, so one still finishing as you get Home is counted.
 
 | Suspect | What was measured | Verdict |
 |---|---|---|
-| **The menu's spare match worker, made late** (SCENERET-SPARE) | This case plays the map the menu preloads (Sand Gate), so the preload can't end after the match has started: in at 3–12 s on all 51 pages, 28 s or more before leaving. 14 spares were made, and the first match took all 14. | Ruled out for this case |
+| **The menu's spare match worker, made late** (SCENERET-SPARE) | This case plays the map the menu preloads (Sand Gate), so the preload can't end after the match has started: in at 3–12 s on all 45 pages timed, 28 s or more before leaving. 14 spares were made, and the first match took all 14. | Ruled out for this case |
 | **The first match's worker, leaked** | Nothing ends it later, so it would read (1,1,1). `terminate()` is called as you leave, on every visit. | Doesn't fit |
-| **The first match's worker, slow to end** | Gone, as the test sees it, 0.01–2.3 s after leaving; the count came 2.2 s or more after that. | Unlikely |
-| **A texture decoder** | On loaded pages (3 or 4 at once; the first match took 50–84 s to reach, 53 s on CI) a decoder was still alive after leaving in 30 of 42 first returns. The closest ended 0.2 s before the count. With only the last decoder's own start-up script held until Home, the unchanged case fails **word for word, (1,0,0)**, 2 of 2; the worker counted is that decoder, gone 0.3 s later. | Fits, reproduced |
+| **The first match's worker, slow to end** | Gone, as the test sees it, 0.01–2.3 s after leaving; the count came 1.1 s or more after that. | Unlikely |
+| **A texture decoder** | On loaded pages (3 or 4 at once; the first match took 50–84 s to reach, 53 s on CI) a decoder was still alive after leaving in 29 of 42 first returns. The closest ended 0.2 s before the count. With only the last decoder's own start-up script held until Home, the unchanged case fails **word for word, (1,0,0)**, 2 of 2; the worker counted is that decoder, gone 0.3 s later. | Fits, reproduced |
 
 **What is not proven:** CI's own worker can't be named after the fact, and no page miscounted by chance here (0 of 42).
 **How rare:** one failure of this check in at most 87 CI attempts that ran the flow since 20 December.
