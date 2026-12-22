@@ -4,6 +4,7 @@
 // Dynasty (k). One map id: the built map chunk is served with every house's style clean (c), weathered (w), with its
 // frieze (f), both (b), or both with a cornice (e). Software (SwiftShader).
 //   node tools/proto/asb5-g2-fixture.mjs on && pnpm build
+//   (--order cb: those versions, once each, in place of the balanced order; --below: the band 6.20 m up from the ground)
 //   CHROMIUM=<chromium> node tools/proto/asb5-g2-measure.mjs <out> [--only low,medium,high] [--seats 1,2] [--strafe]
 // Solo loads go c b w f f w b c, then e (each of the four version at the same mean place); two seats in both orders, the versions rotated by
 // quality. --strafe: only the shimmer pass (18 m, 24 steps of 4 cm: each region's mean and sd, step by step).
@@ -17,8 +18,9 @@ const args = process.argv.slice(2);
 const OUT = args[0];
 const opt = (k) => { const i = args.indexOf(`--${k}`); return i > 0 ? args[i + 1] : null; };
 const STRAFE = args.includes('--strafe');
+const BELOW = args.includes('--below'); // (needs the fixture and the build made with BELOW=1)
 const QUALITIES = (opt('only') ?? 'low,medium,high').split(',');
-const SEATS = STRAFE ? [1] : (opt('seats') ?? '1,2').split(',').map(Number);
+const SEATS = STRAFE || BELOW ? [1] : (opt('seats') ?? '1,2').split(',').map(Number);
 const ROOT = new URL('../../', import.meta.url).pathname;
 const ASSETS = `${ROOT}packages/client/dist/assets/`;
 const CHUNK = ASSETS + readdirSync(ASSETS).find((f) => /^asb5_g2-.*\.js$/.test(f));
@@ -144,11 +146,11 @@ async function pageDraws(n) {
 const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const statsPage = await (await browser.newContext()).newPage();
 const stats = (png, boxes) => statsPage.evaluate(pageStats, [png.toString('base64'), boxes]);
-const FILE = `${OUT}/${STRAFE ? 'strafe' : 'results'}-${QUALITIES.join('_')}-${SEATS.join('')}.json`;
+const FILE = `${OUT}/${STRAFE ? 'strafe' : BELOW ? 'below' : 'results'}-${QUALITIES.join('_')}-${SEATS.join('')}${opt('order') ? `-${opt('order')}` : ''}.json`;
 const results = [];
 const stop = (h, name) => STOPS[h].find((s) => s.name === name);
 const SPLIT = { low: 'cwfb', medium: 'bfwc', high: 'wcbf' };
-for (const q of QUALITIES) for (const seats of SEATS) for (const [rep, v] of [...(STRAFE ? 'cb' : seats === 1 ? 'cbwffwbce' : SPLIT[q])].entries()) {
+for (const q of QUALITIES) for (const seats of SEATS) for (const [rep, v] of [...(opt('order') ? opt('order') : STRAFE ? 'cb' : BELOW ? 'cfb' : seats === 1 ? 'cbwffwbce' : SPLIT[q])].entries()) {
   serve(v);
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   await ctx.addInitScript((g) => { try { localStorage.setItem('tiletrigger.graphics', g); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.frameCap', '0'); localStorage.setItem('tiletrigger.renderScale', 'sharp'); localStorage.setItem('tiletrigger.setup', '1'); } catch {} }, q);
@@ -185,7 +187,7 @@ for (const q of QUALITIES) for (const seats of SEATS) for (const [rep, v] of [..
     continue;
   }
   const places = seats === 1
-    ? Object.keys(STOPS).flatMap((h) => STOPS[h].map((s) => ({ name: `${h}-${s.name}`, at: [[h, s.name]] })))
+    ? (BELOW ? ['u'] : Object.keys(STOPS)).flatMap((h) => STOPS[h].map((s) => ({ name: `${h}-${s.name}`, at: [[h, s.name]] })))
     : [{ name: 'j-near_k-far', at: [['j', 'near'], ['k', 'far']] }, { name: 'k-near_j-far', at: [['k', 'near'], ['j', 'far']] }];
   for (const pl of places) {
     for (const [i, [h, n]] of pl.at.entries()) await page.evaluate(pagePlace, [i, stop(h, n)]);

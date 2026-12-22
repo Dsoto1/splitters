@@ -8,6 +8,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { applyCommand, buildMapDecor, buildingDefinition, loadMap, newMapDocument, openingCommand, roomCommand, type MapDocument } from '../../packages/shared/src/index.ts';
 const ROOT = new URL('../../', import.meta.url).pathname;
 const LIFT = 3.2;
+// BELOW=1: the terrace ends 4 m before the lifted house's wall and its path is left out, so its band is seen from the ground, 6.20 m up.
+const BELOW = !!process.env.BELOW;
 const MAPS: [string, [string, string, number][]][] = [['asb5_g2', [['p', 'proto_g2x_p_b', 0], ['s', 'proto_g2x_s_b', 0], ['u', 'proto_g2x_p_b', LIFT], ['j', 'proto_g2x_j_b', 0], ['k', 'proto_g2x_k_b', 0]]]];
 const ok = <T,>(r: T | { error: string }): T => {
   if (r && typeof r === 'object' && 'error' in r) throw new Error(r.error);
@@ -41,11 +43,12 @@ for (const [MAPID, HOUSES] of MAPS) test(`the AS-B5 map ${MAPID}`, () => {
   const heights: number[] = [];
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const [x, z] = [OX + c * SP, OZ + r * SP];
-    heights.push(x >= 64 && x <= 106 && z >= -34 && z <= 14 ? Math.round((LIFT - 0.05 + 1) * 100) : 95);
+    heights.push(x >= 64 && x <= 106 && z >= (BELOW ? -8 : -34) && z <= 14 ? Math.round((LIFT - 0.05 + 1) * 100) : 95);
   }
   const entities: MapDocument['entities'] = [];
   let n = 0;
   for (const [x, y, z] of Object.values(doors)) {
+    if (BELOW && y) continue;
     entities.push({ id: `path_${String(++n).padStart(3, '0')}`, kind: 'block', position: [x, y - 0.1, z - 12], size: [4, 0.1, 24], yaw: 0, material: 'core.pbr_limestone', tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120 } as MapDocument['entities'][number]);
   }
   entities.push({ id: 'spawn_a', kind: 'spawn', position: [-30, 0, -50], yaw: 0, faction: null } as MapDocument['entities'][number]);
@@ -70,6 +73,10 @@ for (const [MAPID, HOUSES] of MAPS) test(`the AS-B5 map ${MAPID}`, () => {
       { name: 'near', pos: [r3(x + 3), y, r3(z - 6)], yaw: 0, pitch: 0.02, note: '6 m from the south wall: foot to eaves' },
       { name: 'far', pos: [r3(x + 2), y, r3(z - 18)], yaw: 0, pitch: 0.02, note: '18 m from the south wall: the whole house' },
     ];
+  }
+  if (BELOW) {
+    const [x, , z] = doors.u!;
+    stops.u = [{ name: 'below6', pos: [r3(x + 8), 0, r3(z - 6)], yaw: 0, pitch: 0.5, note: 'on the ground, 6 m out, the band 6.20 m up' }, { name: 'below18', pos: [r3(x + 6), 0, r3(z - 18)], yaw: 0, pitch: 0.12, note: 'on the ground, 18 m out' }];
   }
   // The bands' own boxes on each house's south face, and the wall regions beside the door the numbers are read from.
   const trim = buildMapDecor(read.map).filter((b) => b.kind === 'trim' && !b.yaw);
