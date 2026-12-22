@@ -276,13 +276,14 @@ export class SetPieceTools {
     if (!def) return this.app.toast(`Unknown set piece ${piece}`, true);
     if (isBuilding(def)) return this.placeStructure(def);
     const look = this.lookFor();
-    const r = placeSetPieceCommand(this.app.doc, piece, x, y, z, this.app.rotation, { mirror: this.app.pieceMirror, ...(look ? { pack: look } : {}), library: this.app.placeLib });
-    if ('error' in r) return this.app.toast(`Can't place ${def.displayName}: ${r.error}`, true);
     // A piece of the player's own goes into the map with it: the map carries its definition, so it plays anywhere.
     const own = this.myPieces.get(piece);
     const inMap = this.app.doc.setPieceDefs?.find((d) => d.id === piece);
     const defCmd = own && JSON.stringify(inMap ?? null) !== JSON.stringify(own) ? addSetPieceDefCommand(this.app.doc, own) : null;
     if (defCmd && 'error' in defCmd) return this.app.toast(defCmd.error, true);
+    // (Whether it fits: with the version the map takes, your library's.)
+    const r = placeSetPieceCommand(defCmd ? applyCommand(this.app.doc, defCmd) : this.app.doc, piece, x, y, z, this.app.rotation, { mirror: this.app.pieceMirror, ...(look ? { pack: look } : {}), library: this.app.placeLib });
+    if ('error' in r) return this.app.toast(`Can't place ${def.displayName}: ${r.error}`, true);
     // A look of your own goes into the map with it (your library's copy), as the piece's definition does.
     const lookCmd = isMyLook(look) ? applyLookCommand(applyCommand(this.app.doc, r.command), [r.placement.id], look, { look: this.myLooks.get(look), library: this.app.setPieceLib }) : null;
     if (lookCmd && 'error' in lookCmd) return this.app.toast(lookCmd.error, true);
