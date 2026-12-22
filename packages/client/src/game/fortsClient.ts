@@ -29,6 +29,7 @@ import {
 import type { AudioSystem } from '../audio/audio.ts';
 import type { RemotePose } from './interpolation.ts';
 import type { GameView } from './view.ts';
+import { cloudReady } from './cloudShadows.ts';
 
 /** Colour of each piece (human-readable tiers: wood, steel, canvas). */
 const PIECE_COLOR: Record<FortPieceKind, string> = {
@@ -190,9 +191,10 @@ export class FortsClient {
     const key = `${kind}_${shade}`;
     let m = this.materials.get(key);
     if (!m) {
-      m = new StandardMaterial(`fort_${key}`, this.scene);
-      m.diffuseColor = Color3.FromHexString(PIECE_COLOR[kind]).scale([1, 0.72, 0.48][shade]!);
-      m.specularColor = FORT_PIECES[kind].tier === 'metal' ? new Color3(0.35, 0.35, 0.35) : new Color3(0.05, 0.05, 0.05);
+      m = fortMaterial(this.scene, `fort_${key}`, {
+        diffuseColor: Color3.FromHexString(PIECE_COLOR[kind]).scale([1, 0.72, 0.48][shade]!),
+        specularColor: FORT_PIECES[kind].tier === 'metal' ? new Color3(0.35, 0.35, 0.35) : new Color3(0.05, 0.05, 0.05),
+      });
       this.materials.set(key, m);
     }
     return m;
@@ -202,10 +204,8 @@ export class FortsClient {
     const key = `team_${team}`;
     let m = this.materials.get(key);
     if (!m) {
-      m = new StandardMaterial(`fort_${key}`, this.scene);
       const c = Color3.FromHexString(this.teams[team]?.color ?? '#ffffff');
-      m.diffuseColor = c;
-      m.emissiveColor = c.scale(0.35);
+      m = fortMaterial(this.scene, `fort_${key}`, { diffuseColor: c, emissiveColor: c.scale(0.35) });
       this.materials.set(key, m);
     }
     return m;
@@ -261,12 +261,12 @@ export class FortsClient {
       const length = b ? Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1]) : 300;
       const node = new TransformNode('fort_barrier', this.scene);
       const wall = CreateBox('fort_barrier_field', { width: length, height: 16, depth: 0.05 }, this.scene);
-      const mat = new StandardMaterial('fort_barrier', this.scene);
-      mat.diffuseColor = Color3.FromHexString('#4fd3ff');
-      mat.emissiveColor = Color3.FromHexString('#2aa8ff');
-      mat.alpha = 0.16;
-      mat.backFaceCulling = false;
-      wall.material = mat;
+      wall.material = fortMaterial(this.scene, 'fort_barrier', {
+        diffuseColor: Color3.FromHexString('#4fd3ff'),
+        emissiveColor: Color3.FromHexString('#2aa8ff'),
+        alpha: 0.16,
+        backFaceCulling: false,
+      });
       wall.parent = node;
       wall.position.y = 6;
       wall.isPickable = false;
@@ -333,8 +333,8 @@ export class FortsClient {
     const key = `${this.pieceKind}_${this.rot}`;
     if (this.ghost?.key !== key) {
       this.ghost?.node.dispose();
-      this.ghostOk ??= Object.assign(new StandardMaterial('fort_ghost_ok', this.scene), { diffuseColor: Color3.FromHexString('#4dff88'), emissiveColor: Color3.FromHexString('#3cff7a'), alpha: 0.4 });
-      this.ghostBad ??= Object.assign(new StandardMaterial('fort_ghost_bad', this.scene), { diffuseColor: Color3.FromHexString('#ff5040'), emissiveColor: Color3.FromHexString('#ff3a28'), alpha: 0.4 });
+      this.ghostOk ??= fortMaterial(this.scene, 'fort_ghost_ok', { diffuseColor: Color3.FromHexString('#4dff88'), emissiveColor: Color3.FromHexString('#3cff7a'), alpha: 0.4 });
+      this.ghostBad ??= fortMaterial(this.scene, 'fort_ghost_bad', { diffuseColor: Color3.FromHexString('#ff5040'), emissiveColor: Color3.FromHexString('#ff3a28'), alpha: 0.4 });
       const node = new TransformNode('fort_ghost', this.scene);
       fortPieceBoxes(this.pieceKind, this.rot, { x: 0, y: 0, z: 0 }).forEach((b, i) => {
         const box = CreateBox(`fort_ghost_${i}`, { width: b.max.x - b.min.x + 0.02, height: b.max.y - b.min.y + 0.02, depth: b.max.z - b.min.z + 0.02 }, this.scene);
@@ -397,3 +397,13 @@ export class FortsClient {
 
 const centre = (b: { min: Vec3; max: Vec3 }): Vec3 => ({ x: (b.min.x + b.max.x) / 2, y: (b.min.y + b.max.y) / 2, z: (b.min.z + b.max.z) / 2 });
 const half = (b: { min: Vec3; max: Vec3 }): Vec3 => ({ x: (b.max.x - b.min.x) / 2, y: (b.max.y - b.min.y) / 2, z: (b.max.z - b.min.z) / 2 });
+
+/**
+ * A Fort Wars material (pieces by kind and shade, team strips, the build barrier, the placement ghost): all made the
+ * first time a match needs them, mid-match. Exported for test/cloudReadyModes.test.ts.
+ */
+export function fortMaterial(scene: Scene, name: string, look: Partial<Pick<StandardMaterial, 'diffuseColor' | 'specularColor' | 'emissiveColor' | 'alpha' | 'backFaceCulling'>>): StandardMaterial {
+  const m = Object.assign(new StandardMaterial(name, scene), look);
+  cloudReady(m);
+  return m;
+}
