@@ -6,7 +6,8 @@ For lane A, who own `packages/shared/src/map/settle.ts`; from the campus session
   No step of its own, no number reserved. Lane A builds it in then.
 - **This is the mended patch. Don't take the first one** (`27b8725ae`): it made the ground at the foot of Iron Coast's bluffs too
   steep for bots, drew dirt roads over floors on Iron Maw, and left start points and pickups under the raised ground.
-- Beside this page: `lawn-edges.patch`, against main `7518fb984`. **No game code is changed on this branch, and no map.**
+- Beside this page: `lawn-edges.patch`, made on main `7518fb984`; it applies to `f2d779bb1` as well (its first line says so). **No game
+  code is changed on this branch, and no map.**
 - The pictures: `pictures/lawn-edges.jpg`, before and after on four maps. Iron Coast's stair looks the same; the last pair got a
   little worse ("What gets a little worse", below).
 

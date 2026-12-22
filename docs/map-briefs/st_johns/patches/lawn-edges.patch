@@ -1,3 +1,6 @@
+Applies to main f2d779bb1 (made on 7518fb984; its eight files are the same in both). Replaces the withdrawn patch of 27b8725ae.
+What it does, what was measured and when it lands: LAWN_EDGES.md beside it. Take it with: git apply docs/map-briefs/st_johns/patches/lawn-edges.patch
+
 diff --git a/packages/client/src/editor/editorView.ts b/packages/client/src/editor/editorView.ts
 index 0f73fd404..4ea9d146b 100644
 --- a/packages/client/src/editor/editorView.ts
