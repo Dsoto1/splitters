@@ -237,7 +237,7 @@ export class StructureDesigner {
     this.saveMs = performance.now() - t0;
     const room = setPieceLibraryHasRoom(r.def.id);
     const kept = saveSetPiece(r.def);
-    this.app.pieces.keepLooksOf(r.def, looks);
+    this.app.pieces.keepLooksOf([r.def], looks);
     this.app.pieces.loadMyPieces();
     this.syncBar();
     this.app.inspector.renderInspector();

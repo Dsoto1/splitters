@@ -53,7 +53,6 @@ import {
   lookAsPack,
   lookIdFor,
   lookUses,
-  looksOf,
   renameLookCommand,
   saveLookCommand,
   GLASS_KIND_LABELS,
@@ -129,6 +128,7 @@ import {
   deleteSetPiece,
   exportSetPiece,
   importSetPieceFile,
+  keepLooksOf,
   listLooks,
   listSetPieces,
   renameLook,
@@ -814,9 +814,9 @@ export class SetPieceTools {
     if (def.id.startsWith('local.')) {
       const acts = document.createElement('div');
       acts.className = 'buttons';
-      const exp = button('Export…', () => exportSetPiece(def));
+      const exp = button('Export…', () => exportSetPiece(def, { looks: [...(this.app.doc.lookDefs ?? []), ...this.myLooks.values()] }));
       exp.id = 'ed-sp-export';
-      exp.title = 'Download it as a .setpiece.json file (Import adds it in another browser)';
+      exp.title = 'Download it, with the styles of your own it wears, as a .setpiece.json file (Import adds it in another browser)';
       acts.append(exp);
       if (mine) {
         const del = button('Delete from my pieces', () => {
@@ -832,7 +832,7 @@ export class SetPieceTools {
         const keep = button('Save to my pieces', () => {
           if (!setPieceLibraryHasRoom(def.id)) return this.app.toast(SET_PIECES_FULL, true);
           if (!saveSetPiece(def)) return this.app.toast('Could not save to browser storage: Export it to keep a copy', true);
-          const style = this.keepLooksOf(def, this.app.doc.lookDefs ?? []);
+          const style = this.keepLooksOf([def], this.app.doc.lookDefs ?? []);
           this.loadMyPieces();
           this.app.toast(`"${def.displayName}" is in your set pieces now${style}`);
         });
@@ -999,7 +999,9 @@ export class SetPieceTools {
       return missing[0] ?? null;
     });
     this.loadMyPieces();
-    this.app.toast(done.note, !done.ok);
+    // The styles of your own a piece wears came in its file: the saved ones' go into My styles.
+    const styles = this.keepLooksOf(r.defs.filter((d) => done.ids.includes(d.id)), r.looks, 'the file');
+    this.app.toast(`${done.note}${styles}`, !done.ok);
   }
 
   /** The cell a piece saved from a selection is anchored at: the selection's south-west corner, on its lowest level. */
@@ -1151,18 +1153,11 @@ export class SetPieceTools {
     this.app.toast(`"${look.displayName}" is in your styles now`);
   }
 
-  /**
-   * A structure kept in your library takes the styles of your own it wears there too (`looks`: where they are, the
-   * map's), where your library hasn't got them: they came with a map someone else made. One of yours stays as it is.
-   * Returns what to add to the toast ('' when nothing came along).
-   */
-  keepLooksOf(def: SetPieceDefinition, looks: readonly SetPieceLookDef[]): string {
-    const names = (l: readonly SetPieceLookDef[]) => l.map((x) => `"${x.displayName}"`).join(' and ');
-    const wanted = looksOf(def, looks).filter((l) => !this.myLooks.has(l.id));
-    const kept = wanted.filter((l) => saveLook(l));
-    const left = wanted.filter((l) => !kept.includes(l));
-    if (kept.length) this.loadMyLooks();
-    return `${kept.length ? `, its style ${names(kept)} in My styles` : ''}${left.length ? ` · its style ${names(left)} stays in this map only: ${LOOKS_FULL}` : ''}`;
+  /** Pieces kept in your library take the styles of your own they wear along (storage.ts keepLooksOf): what to add to the toast. */
+  keepLooksOf(defs: readonly SetPieceDefinition[], looks: readonly SetPieceLookDef[], where?: string): string {
+    const r = keepLooksOf(defs, looks, where);
+    if (r.kept) this.loadMyLooks();
+    return r.note;
   }
 
   /** The look dialog's parts. */

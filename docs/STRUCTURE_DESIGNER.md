@@ -92,8 +92,8 @@ the mode tabs. It opens:
 - **Save** (Ctrl+S, top bar or inspector). The first time it asks a **name** (1–60 characters, the set piece's
   `displayName`); the id is `local.<name>` (made unique), the category **My structures**. It goes in the map's
   `setPieceDefs` (the map plays anywhere) and in this browser's library (`cs.setpieces`, as Save as set piece today,
-  64 at most). Export / Import move it between browsers as `.setpiece.json`; the owner's Export for content/setpieces
-  ships one (that export must keep `building`: `officialSetPiece` drops it today).
+  64 at most). Export / Import move it between browsers as `.setpiece.json`, with the styles of your own it wears; the
+  owner's Export for content/setpieces ships one (that export must keep `building`: `officialSetPiece` drops it today).
 - **What it writes** is the structure as it stands in the designer: storeys, walls, stairs, roof, style, Materials and
   paint, posts, plinth, its props and lights, and its name (the inspector's Name row; the first Save suggests it, and a
   later one keeps the id, so the copies stay linked). Turning or mirroring it there (R, M) only shows it from another
