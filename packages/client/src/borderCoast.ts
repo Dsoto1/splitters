@@ -3,7 +3,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { COAST_BEACH, COAST_DEPTH, borderNoise, coastHeight, coastHeightAt, type BorderEdge, type BorderStyle, type CoastSide } from '@tiletrigger/shared';
+import { COAST_BEACH, COAST_DEPTH, borderNoise, coastHeight, coastHeightAt, type BorderEdge, type BorderStyle, type CoastSide, type TerrainData } from '@tiletrigger/shared';
 import type { MapStyler } from './mapMeshes.ts';
 
 /**
@@ -22,12 +22,46 @@ export interface CoastMade {
   ground: (x: number, z: number) => number;
 }
 
-/** Rows out from the line (m): close together near it, where the shapes change most. */
-const ROWS = [0.05, 1, 2.5, 4.5, 7, 10, 14, 19, 25, 32, 40, 49, 59, 70, 82, 95, 108, COAST_DEPTH];
-/** Metres between columns along the line. */
+/** Rows out from the line (m): close together near it, where the shapes change most. The first is the map's own edge. */
+const ROWS = [0, 1, 2.5, 4.5, 7, 10, 14, 19, 25, 32, 40, 49, 59, 70, 82, 95, 108, COAST_DEPTH];
+/** Metres between columns along the line, about. */
 const STEP = 2.5;
 
-export function buildCoast(scene: Scene, styler: MapStyler, sides: readonly CoastSide[], opts: { snowy: boolean; ground: (x: number, z: number) => number; neighbours: (e: BorderEdge) => [BorderStyle, BorderStyle] }): CoastMade {
+/** A place along the line: whether a column of the land goes out from it, or it is only a point of the map's edge. */
+interface Place {
+  u: number;
+  out: boolean;
+}
+
+/**
+ * Where the land starts along a side: at every point of the terrain's own edge, where the map's ground bends too
+ * (between other points it would stand over the edge in places, and the sky show underneath), a column going out from
+ * one about every STEP m. Past the side's two ends (and without terrain), a column every STEP m.
+ */
+function places(c: CoastSide, terrain: TerrainData | null): Place[] {
+  const e = c.edge;
+  const even = (from: number, to: number): Place[] => {
+    const n = Math.max(1, Math.ceil((to - from) / STEP));
+    return Array.from({ length: n }, (_, i) => ({ u: from + ((to - from) * i) / n, out: true }));
+  };
+  const along: Place[] = [];
+  if (terrain) {
+    const axis = e.out[0] === 0 ? 0 : 1;
+    const from = e.a[axis];
+    const way = Math.sign(e.b[axis] - from);
+    const every = Math.max(1, Math.round(STEP / terrain.spacing));
+    const points = axis === 0 ? terrain.cols : terrain.rows;
+    for (let i = 0; i < points; i++) {
+      const u = (terrain.origin[axis] + i * terrain.spacing - from) * way;
+      if (u > 0.01 && u < e.length - 0.01) along.push({ u, out: i % every === 0 });
+    }
+    along.sort((p, q) => p.u - q.u);
+    along.unshift({ u: 0, out: true });
+  } else along.push(...even(0, e.length));
+  return [...even(c.u0, 0), ...along, ...even(e.length, c.u1), { u: c.u1, out: true }];
+}
+
+export function buildCoast(scene: Scene, styler: MapStyler, sides: readonly CoastSide[], opts: { snowy: boolean; terrain: TerrainData | null; ground: (x: number, z: number) => number; neighbours: (e: BorderEdge) => [BorderStyle, BorderStyle] }): CoastMade {
   const land = { p: [] as number[], c: [] as number[], uv: [] as number[], i: [] as number[] };
   const sea = { p: [] as number[], c: [] as number[], i: [] as number[] };
   const scale = styler.groundScale('sand');
@@ -44,16 +78,22 @@ export function buildCoast(scene: Scene, styler: MapStyler, sides: readonly Coas
     const dir: [number, number] = [(e.b[0] - e.a[0]) / e.length, (e.b[1] - e.a[1]) / e.length];
     const at = (u: number, v: number): [number, number] => [e.a[0] + dir[0] * u + e.out[0] * v, e.a[1] + dir[1] * u + e.out[1] * v];
     // ---- the land
-    const cols = Math.max(2, Math.ceil((c.u1 - c.u0) / STEP) + 1);
+    const line = places(c, opts.terrain);
+    const us = line.filter((p) => p.out).map((p) => p.u);
+    const cols = us.length;
     const ys: number[] = [];
     const base = land.p.length / 3;
-    for (let i = 0; i < cols; i++) {
-      const u = c.u0 + ((c.u1 - c.u0) * i) / (cols - 1);
+    /** The map's edge at `u`, a hair under it as the rest of the land outside starts (backdrop.ts). */
+    const edgeAt = (u: number) => opts.ground(...at(u, 0)) - 0.02;
+    const vert = (u: number, v: number, y: number) => {
+      const [x, z] = at(u, v);
+      land.p.push(x, y, z);
+      land.uv.push(x / scale, z / scale);
+    };
+    for (const u of us) {
       for (const v of ROWS) {
-        const y = coastHeight(c, u, v);
-        const [x, z] = at(u, v);
-        land.p.push(x, y, z);
-        land.uv.push(x / scale, z / scale);
+        const y = v === 0 ? edgeAt(u) : coastHeight(c, u, v);
+        vert(u, v, y);
         ys.push(y);
       }
     }
@@ -63,9 +103,8 @@ export function buildCoast(scene: Scene, styler: MapStyler, sides: readonly Coas
         const y = ys[i * R + r]!;
         // Steepness: the largest rise to a neighbour over the distance to it.
         let slope = 0;
-        const du = (c.u1 - c.u0) / (cols - 1);
-        if (i > 0) slope = Math.max(slope, Math.abs(y - ys[(i - 1) * R + r]!) / du);
-        if (i < cols - 1) slope = Math.max(slope, Math.abs(y - ys[(i + 1) * R + r]!) / du);
+        if (i > 0) slope = Math.max(slope, Math.abs(y - ys[(i - 1) * R + r]!) / (us[i]! - us[i - 1]!));
+        if (i < cols - 1) slope = Math.max(slope, Math.abs(y - ys[(i + 1) * R + r]!) / (us[i + 1]! - us[i]!));
         if (r > 0) slope = Math.max(slope, Math.abs(y - ys[i * R + r - 1]!) / (ROWS[r]! - ROWS[r - 1]!));
         if (r < R - 1) slope = Math.max(slope, Math.abs(y - ys[i * R + r + 1]!) / (ROWS[r + 1]! - ROWS[r]!));
         const over = y - c.sea;
@@ -79,8 +118,41 @@ export function buildCoast(scene: Scene, styler: MapStyler, sides: readonly Coas
         land.c.push(col.r, col.g, col.b, 1);
       }
     }
+    // The edge's points between two columns: a fan from the first row out, to the nearer column.
+    const joined = new Set<number>();
+    let col = -1;
+    let between: number[] = [];
+    for (const p of line) {
+      if (!p.out) {
+        between.push(p.u);
+        continue;
+      }
+      if (between.length) {
+        const [a, b] = [base + col * R, base + (col + 1) * R];
+        const mid = (us[col]! + p.u) / 2;
+        let last = a;
+        let turned = false;
+        for (const u of between) {
+          const k = (u - us[col]!) / (p.u - us[col]!);
+          const i = land.p.length / 3;
+          vert(u, 0, edgeAt(u));
+          for (let n = 0; n < 4; n++) land.c.push(land.c[a * 4 + n]! * (1 - k) + land.c[b * 4 + n]! * k);
+          if (u > mid && !turned) {
+            land.i.push(last, b + 1, a + 1);
+            turned = true;
+          }
+          land.i.push(last, i, (turned ? b : a) + 1);
+          last = i;
+        }
+        if (!turned) land.i.push(last, b + 1, a + 1);
+        land.i.push(last, b, b + 1);
+        between = [];
+        joined.add(col);
+      }
+      col++;
+    }
     for (let i = 0; i < cols - 1; i++) {
-      for (let r = 0; r < R - 1; r++) {
+      for (let r = joined.has(i) ? 1 : 0; r < R - 1; r++) {
         const a = base + i * R + r;
         const b = base + (i + 1) * R + r;
         land.i.push(a, b, a + 1, a + 1, b, b + 1);

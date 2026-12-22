@@ -347,6 +347,16 @@ if (params.get('music') === '1' || (params.get('music') !== '0' && !navigator.we
 }
 const MUSIC_SCENES: Record<Mode, MusicScene | null> = { menu: 'menu', editor: 'mapmaker', game: null };
 
+/**
+ * "Leave this game?" before a reload or a closed tab, on the window while a match is on (startSession). It knows nothing
+ * of the match: one made for each match stayed on the window after it, and held the match with its view and scene in
+ * memory until the page was closed.
+ */
+const askToLeave = (e: BeforeUnloadEvent): void => {
+  e.preventDefault();
+  e.returnValue = '';
+};
+
 /** Top-level shell: one Babylon engine shared by the main menu, MapMaker and game sessions. */
 class App {
   private engine!: AbstractEngine;
@@ -1260,21 +1270,17 @@ class App {
       // The first match's key card (P4): off in browser tests unless asked for (&keycard=1, &newplayer=1).
       keyCard: !o.range && !o.tutorial && ((!TEST && !navigator.webdriver) || params.get('keycard') === '1' || params.get('newplayer') === '1'),
       onExit: (reason, travel, how, end) => {
-        if (this.session === session) this.session = undefined;
+        if (this.session === session) {
+          this.session = undefined;
+          window.removeEventListener('beforeunload', askToLeave);
+        }
         o.onExit(reason, travel, how, end);
       },
     });
     this.session = session;
-    // "Leave this game?" before a reload or a closed tab, while in a match (not MapMaker's Test, which F5 leaves).
-    // Browser tests navigate away mid-match all the time: there only with &leaveprompt=1.
-    if (!o.exitOnF5 && (!navigator.webdriver || params.has('leaveprompt'))) {
-      const ask = (e: BeforeUnloadEvent) => {
-        if (this.session !== session) return void window.removeEventListener('beforeunload', ask);
-        e.preventDefault();
-        e.returnValue = '';
-      };
-      window.addEventListener('beforeunload', ask);
-    }
+    // Not in MapMaker's Test, which F5 leaves. Browser tests navigate away mid-match all the time: there only with
+    // &leaveprompt=1.
+    if (!o.exitOnF5 && (!navigator.webdriver || params.has('leaveprompt'))) window.addEventListener('beforeunload', askToLeave);
     return session;
   }
 }
