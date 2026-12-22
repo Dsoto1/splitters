@@ -278,3 +278,11 @@ C's hand travels along the shaft with every step on some bodies; D's stays near 
 ## The rule for a free shaft
 The slide stops at the shaft's nearest point to the shoulder. Past it the hand gets no nearer, only closer to the other hand. That is the game's rule for a
 free shaft, not a tuning number; a long gun's own slide is untouched.
+
+## Pictures: today, C with the stop, D
+`tools/proto/spear-hold-shots.mjs` on the grip page. [At rest, front left and side at 4 m](sheet-1-rest.jpg); [walking at 10 m (enlarged), a strike 0.13 s
+in, looking up 40°](sheet-2-walk-strike-up.jpg); [the rest of D's worst ten at rest](sheet-3-worst-rest.jpg). The feet and view are the game's rig; the light is the page's.
+
+**D is worse than today at rest on four bodies:** Snowman 7.4 to 9.9 cm, Abyssal Hunter 1.1 to 5.1, Crew Quartermaster 1.3 to 3.5, Turkey Pilgrim 5.0 to 6.1
+(half a centimetre or more; 13 walking, 8 running, 6 crouched, none looking up). Snowman's and Brickman's left arm isn't stretched in D (158° and 156°), so reach is not
+what keeps their hands off; the cause isn't known.
