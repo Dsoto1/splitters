@@ -1,10 +1,10 @@
 // The built client after a download that stopped partway (tools/ci/clientDist.mjs).
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, truncateSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { LIST, whatIsMissing, writeList } from '../clientDist.mjs';
+import { LIMIT_S, LIST, whatIsMissing, writeList } from '../clientDist.mjs';
 
 const ROOT = join(import.meta.dirname, '../../..');
 let dir;
@@ -53,6 +53,59 @@ describe('a downloaded build', () => {
     expect([bad.status, bad.stdout]).toEqual([1, expect.stringMatching(/^::warning title=client-dist download::1 of 3 files missing/)]);
     expect(run('list', join(dir, 'assets/models')).status).toBe(0);
     expect(run('check').status).toBe(2);
+  });
+});
+
+describe('the first download', () => {
+  // A `gh` that does what the test says; `$BUILD` is the whole build, `$dir` where it goes (`gh run download`'s last argument).
+  const fetched = (does, limit = 20) => {
+    const work = mkdtempSync(join(tmpdir(), 'client-dist-gh-'));
+    try {
+      writeFileSync(join(work, 'gh'), `#!/bin/sh\necho "$@" >> "$WORK/asked"\nfor dir; do :; done\n${does}\n`, { mode: 0o755 });
+      const to = join(work, 'dist');
+      mkdirSync(to);
+      writeFileSync(join(to, 'old.js'), 'from an earlier try');
+      const env = { ...process.env, PATH: `${work}:${process.env.PATH}`, WORK: work, BUILD: dir, GITHUB_OUTPUT: join(work, 'out'), GITHUB_RUN_ID: '42', GITHUB_REPOSITORY: 'example/app' };
+      const from = Date.now();
+      const r = spawnSync('node', [join(ROOT, 'tools/ci/clientDist.mjs'), 'fetch', to, String(limit)], { encoding: 'utf8', env });
+      return { ...r, ms: Date.now() - from, asked: readFileSync(join(work, 'asked'), 'utf8').trim().replace(to, '<dist>'), out: readFileSync(join(work, 'out'), 'utf8'), wrong: existsSync(to) ? whatIsMissing(to) : 'nothing there' };
+    } finally {
+      rmSync(work, { recursive: true, force: true });
+    }
+  };
+
+  it('is this run’s build, whole: the step after is not needed', () => {
+    const r = fetched('mkdir -p "$dir" && cp -r "$BUILD"/. "$dir"');
+    expect([r.status, r.out, r.wrong]).toEqual([0, 'whole=true\n', '']);
+    expect(r.asked).toBe('run download 42 --repo example/app --name client-dist --dir <dist>');
+    expect(r.stdout).toMatch(/^the whole build is here \(3 files, \d+ s\)/);
+  });
+
+  it('that crawls is stopped at the limit, and nothing of it is left for the second one', () => {
+    const r = fetched('mkdir -p "$dir" && cp "$BUILD/index.html" "$dir" && exec sleep 30', 1);
+    expect([r.status, r.out, r.wrong]).toEqual([0, 'whole=false\n', 'nothing there']);
+    expect(r.stdout).toMatch(/^::warning title=client-dist download::still downloading after 1 s \(\d+ s\): downloading it once more/);
+    expect(r.ms).toBeLessThan(15_000);
+  });
+
+  it('that stops partway, or fails at once, is done again too', () => {
+    const part = fetched('mkdir -p "$dir" && cp "$BUILD/index.html" "$BUILD/ci-files.json" "$dir"');
+    expect([part.status, part.out, part.wrong]).toEqual([0, 'whole=false\n', 'nothing there']);
+    expect(part.stdout).toMatch(/2 of 3 files missing or short/);
+    const none = fetched('echo "HTTP 403: rate limit" >&2; exit 1');
+    expect([none.status, none.out, none.wrong]).toEqual([0, 'whole=false\n', 'nothing there']);
+    expect(none.stdout).toMatch(/gh run download failed: HTTP 403: rate limit/);
+  });
+
+  it('is stopped after three minutes; then the action downloads once more, and that one is checked', () => {
+    expect(LIMIT_S).toBe(180);
+    const action = readFileSync(join(ROOT, '.github/actions/client-dist/action.yml'), 'utf8');
+    const steps = action.split(/\n    - /).slice(1);
+    expect(steps).toHaveLength(3);
+    expect(steps[0]).toMatch(/^id: first\n[^]*GH_TOKEN: \$\{\{ github\.token \}\}\n\s+run: node tools\/ci\/clientDist\.mjs fetch packages\/client\/dist$/);
+    for (const again of steps.slice(1)) expect(again).toMatch(/^if: steps\.first\.outputs\.whole != 'true'\n/);
+    expect(steps[1]).toMatch(/uses: actions\/download-artifact@v4\n\s+with:\n\s+name: client-dist\n\s+path: packages\/client\/dist$/);
+    expect(steps[2]).toMatch(/clientDist\.mjs check packages\/client\/dist && exit 0\n[^]*exit 1/);
   });
 });
 
