@@ -39,6 +39,7 @@ import { getKitFamily } from '../content/kitProps.ts';
 import { getProp } from '../content/props.ts';
 import { ceilingCommand, doorCommand, eraseCommand, openingCommand, postCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, wallCommand, type BayRect, type EraseTarget, type MapEdge } from './buildTool.ts';
 import type { BuildingData, BuildingEdgeStyle, BuildingStair, DoorStyle, PostLook } from '../map/schema.ts';
+import { pieceAsItStands } from './buildingJoins.ts';
 import { openerLogicCommand } from './wallCard.ts';
 import { applyCommand, isEmptyCommand, type EditCommand } from './commands.ts';
 import { withGroupsTidied } from './groups.ts';
@@ -290,8 +291,9 @@ export class MapActions {
   // ---------------------------------------------------------------- Structure paint (B)
 
   /**
-   * What a step names to paint: a set piece's part (its index, as the Parts list and Hide count them) and which surface
-   * of it, a tile's surface, or a free block. Refuses what the tool refuses (glass, a prop, a part that isn't there).
+   * What a step names to paint: a set piece's part (its index, as the Parts list and Hide count them: the parts this
+   * copy draws, `sp_<copy>_<n>`) and which surface of it, a tile's surface, or a free block. Refuses what the tool
+   * refuses (glass, a prop, a part that isn't there).
    */
   paintTarget(id: string, opts: { part?: number; surface?: SurfaceSlot } = {}): StructureTarget {
     const surface = (): SurfaceSlot => {
@@ -307,7 +309,7 @@ export class MapActions {
       return { kind: 'block', block: e };
     }
     const placement = this.placement(id);
-    const def = this.placeLib.pieces.get(placement.piece);
+    const def = pieceAsItStands(this.doc, this.placeLib.pieces, placement);
     const index = need(opts.part, 'part');
     const part = def?.parts[index];
     if (!def || !part) throw new Error(`${placement.piece} has no part ${index}${def ? ` (0 to ${def.parts.length - 1})` : ''}`);

@@ -230,19 +230,21 @@ node tools/ci/cutVersion.mjs --dry-run
 
 **What it does.** From main: `packages/client/package.json` gets the next version, CHANGELOG's Unreleased becomes `## X.Y.Z (date)` under an empty Unreleased, and the menu's picture (`e2e/baselines/menu.png`; the menu shows the version) is made again from that build, the other scenes' pictures left alone. One commit on `wip/release-X.Y.Z`, pushed to `check/release-X.Y.Z` as well, so CI checks it.
 
+**Its check starts only when a check may start** (`tools/ci/cutPush.mjs`; on 2026-12-21 a cut begun with the lock free pushed its check into a train's run). Right before it pushes it asks `canCheck.mjs`. WAIT (a train holds the lock, or four checks are running), or main moved while the version was cut: only `wip/release-X.Y.Z` is pushed, the reason in its commit message and the run's summary. The lead then brings main in, runs `pnpm prepush` and pushes `check/release-X.Y.Z` between trains. When the gate can't tell, nothing is pushed and the run fails. It never waits, tries again or replaces a branch by itself.
+
 **What it never does.** It doesn't touch main, tag or release. The branch lands like any other: on QUEUE's Ready to land list for the next train once its run is green, or alone (`train.mjs --lock --branch check/release-X.Y.Z --holder X`). When main reaches it, CI releases `vX.Y.Z` as for a version cut by hand (tools/ci/client-release.sh). The lead still looks at the menu picture before it lands (CLAUDE.md, "Pictures").
 
 **When it does nothing** (the run's summary says which):
 - main's newest commit has no green CI run (the run fails, so it is seen: run it again once main is green);
 - Unreleased is empty;
 - docs/QUEUE.md has a line starting `Release: hold` (the owner's switch to skip a week; take the line out to release again);
-- `check/release-X.Y.Z` is already there, waiting to land.
+- `wip/release-X.Y.Z` or `check/release-X.Y.Z` is already there, waiting to land (so a second week's cut never replaces the first).
 
 **Token.** It pushes the two branches with the `AUTOLAND_TOKEN` secret (below, "Tokens and settings"): a push with `GITHUB_TOKEN` would start no CI run on the check branch. Without the secret it stops before pushing and says so.
 
 A long section is fine for the release page: client-release.sh keeps the first 110,000 characters and links the full list.
 
-Tested in tools/ci/test/cutVersion.test.mjs (the next number, the section, the hold line, a cut of the real files).
+Tested in tools/ci/test/cutVersion.test.mjs (the next number, the section, the hold line, a cut of the real files) and cutPush.test.mjs (which branches are pushed, in a scratch repository).
 
 ## A change to the e2e runner runs the flows it touches
 
@@ -314,6 +316,10 @@ Tested in tools/ci/test/altBase.test.mjs (both parent orders of a merge of main,
 ## The plan job's checkout
 
 Every job waits for the plan job, and its checkout took about 50 s of its 65: the whole tree with 1.2 GB of models, and every commit. It now takes the whole history without file contents (`filter: blob:none`) and leaves the models and raw assets out of the tree, like the e2e jobs: 12 s on the runner (run 48944687151; the plan job 30 s instead of 65). The plan reads tools/ci, e2e and the list of maps; git fetches a file it turns out to need (the earlier `e2e/run.mjs`) by itself. `select.mjs` compares paths with `--no-renames`, so a renamed file counts as its old path and its new one and git needs no file contents to tell.
+
+## The built site on every CI machine (CI-DOWNLOAD, owner, 2026-12-22)
+
+The build job makes the site once; every e2e and perf job downloads it (`client-dist`, about 1 GB) through `.github/actions/client-dist`. The first download is stopped after 180 s (`tools/ci/clientDist.mjs fetch`, by `gh run download`, since the steps inside a shared action can't have a time limit of their own). Too slow, cut short or refused: what came is thrown away and it is downloaded once more, by `actions/download-artifact`, inside the job's own limit; if that one isn't whole either, the job fails and says so. Measured on 967 downloads (21 and 22 December): half within 24 s, 99 of 100 within 169 s, the longest 372 s. A first try that failed shows as a "client-dist download" warning on the run. Tested in tools/ci/test/clientDist.test.mjs with a stand-in `gh`.
 
 ## e2e in parallel worktrees
 

@@ -34,10 +34,11 @@ export function makeMap(tiles: MapDocument['classicStructure']['tiles'], spawns:
     logic: { variables: [], timers: [], objectives: [], rules: [] },
     terrain: null,
     bounds: null,
-    teamSetup: null,
+    // (In the schema's order, as a saved file has them.)
     backdrop: null,
-    blood: null,
     physics: null,
+    blood: null,
+    teamSetup: null,
     dependencies: [],
   };
 }

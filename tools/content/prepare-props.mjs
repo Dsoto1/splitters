@@ -57,6 +57,7 @@ import { buildNatureDocument, cutBelow, normalise, readSoup } from './nature.mjs
 import { MESHY_QUANTIZE, markings, meshyDocument, normalJpeg, paintOut } from './meshy-mesh.mjs';
 import { readLock, writeLock } from './lockfile.mjs';
 import { applySurfaces, isSurfaced, surfaceRules } from './surfaces.mjs';
+import { addBacks } from './backs.mjs';
 import { applyAtlas, isAtlased } from './prop-atlas.mjs';
 import { loadPropManifest } from './props-manifest.mjs';
 import { sceneTriangles, trunkBoxes, voxelBudget, voxelCollision } from './voxel-collision.mjs';
@@ -503,6 +504,7 @@ async function normaliseGlb(src, p) {
   }
   scene.addChild(root);
   if (p.cut) cutOpenings(doc, p.cut);
+  if (p.backs) addBacks(doc, p.backs);
   // Real surfaces for man-made kit props (content/surfaces/<pack>.json), measured in the prop's frame as drawn.
   surfaced.set(p.id, await applySurfaces(doc, p.pack, p.id));
   // A surfaced prop's second coordinates are read by the game, not by a texture in the file: prune keeps them.

@@ -21,10 +21,24 @@ holds: build on the systems we have; nothing new beside an old one left derelict
     `1:wall:h3,2` is the wall on grid edge h3,2 of storey 1; `0:floor:2,1` the floor of bay 2,1. Walls are one bay side
     each; a floor or ceiling slab answers to one address a bay and splits only where its bays' paint differs. Paint is
     written into the parts as they are derived, so the game still reads parts only (`setPieceParts`).
+    A part has the same address on every linked copy, also on one that leaves a wall to the building beside it (its
+    parapet's other sides, a corner's stones: `numberAlone`). Its number (`sp_<copy>_<n>`) differs there: a tool given
+    a number, or making a copy's parts, reads the copy as it stands (`pieceAsItStands`, `editor/buildingJoins.ts`).
+  - **A roof's paint** (2026-12-22): its parts are numbered along the whole roof (`0:parapet:0#3` counts the sides of a
+    parapet round the outline, `0:roof:0,0#8` a sloped roof's parts from its south-west bay), so after an edit that
+    changes the roof the same numbers are other parts. Each edit puts the paint back by place (`roofsKept`,
+    `editor/buildTool.ts`), and so the parts left out: a side of the parapet keeps its colour, goes on in it where the
+    side goes on, and a new side has none; a sloped roof that gets longer or deeper keeps its colours part for part, also
+    when its ridge turns. Where one goes on over several, it has the look of the one it covers most (of equals, the
+    first). A side that is gone takes its paint with it. Another kind of roof moves nothing: what the first one had
+    waits by its numbers for the way back, so bays changed in between do move it.
   - **Old data:** a copy's own look (`pack`), Materials and paint by part number are read as before and stay on top.
     Paint and hidden parts held by number move to the building, by address, the first time the building is edited
-    (any Build-tool edit, a look, Materials or paint), while the numbers still point at the right parts. Where two
-    copies painted the same part differently, the copy being edited wins.
+    (any Build-tool edit, its plinth, a look, Materials or paint), while the numbers still point at the right parts. Where two
+    copies painted the same part differently, the copy being edited wins. "Keep current look" holds what it keeps the
+    same way, by number. A click with Paint or Reset is put on after the move, so it shows at once. Opening a structure
+    in the Structure Designer moves them too (the designer shows the look the map shows), and so does "Update to rev N"
+    (`withCopyPaint`); with nothing edited, the first copy wins.
   - **Posts follow the style** (fault 2): a style file names its post look (`building.posts`: Collegiate quoins,
     Medieval and Frontier timber), replacing the guess from the style's name. The card's Posts row still wins.
   - **One file a style:** `content/styles/<id>.json` (was `content/setpieces/roles.json`), the same ids and order.
@@ -126,7 +140,9 @@ holds: build on the systems we have; nothing new beside an old one left derelict
     cheaper to about half). Locally, branch against main on one machine: 222 against 231 ms, and at a 2.5x CPU throttle
     (CI-like) 564 against 549 ms (before: 374 against 206 ms).
   - **Left for later:** the sizes are fixed in code (`TRIM` in buildingTrim.ts), not per style; trim follows the
-    building's outline, so a deck, a free-standing wall or a stair gets none; a hand-painted wall keeps its trim in the
+    building's outline, so a deck or a stair gets none, and a free-standing wall only its foot (counted 22 Dec: in
+    Collegiate, Medieval Village and Imperial Arena the plinth on one face and the skirting on the other, in Urban City
+    one of them; nothing on top of it); a hand-painted wall keeps its trim in the
     style's look (paint is one part's, the trim is the style's); the Styles cards' pictures don't show trim yet (they
     draw the sample house's parts only), and the card has no row per kind (the owner picks per style in the file, then
     a card row if wanted).

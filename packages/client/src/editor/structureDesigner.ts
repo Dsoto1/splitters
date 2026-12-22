@@ -101,6 +101,7 @@ export class StructureDesigner {
     s.renamed = n === s.name ? undefined : n;
     this.syncBar();
     this.app.inspector.renderInspector();
+    this.app.outliner.update(true);
   }
 
   /** Unsaved changes in the designer (Back to map asks). */
@@ -143,7 +144,7 @@ export class StructureDesigner {
     const prev = def ? ((doc.setPieceDefs?.find((d) => d.id === def.id) as Built | undefined) ?? (def as Built)) : null;
     // (The styles of your own it wears: the map's, and your library's for one the map hasn't got.)
     const mine = [...app.pieces.myLooks.values()].filter((l) => !doc.lookDefs?.some((x) => x.id === l.id));
-    const start = designerMap(prev, { theme: doc.classicStructure.theme, groundTheme: doc.terrain?.groundTheme, timeOfDay: doc.timeOfDay ?? null, looks: [...(doc.lookDefs ?? []), ...mine] });
+    const start = designerMap(prev, { theme: doc.classicStructure.theme, groundTheme: doc.terrain?.groundTheme, timeOfDay: doc.timeOfDay ?? null, map: doc, looks: [...(doc.lookDefs ?? []), ...mine] });
     const scratch = new EditHistory(start.doc);
     // (Revisions go on from the map's, so nothing keyed on one mistakes the scratch map for the map.)
     scratch.revision = history.revision + 1;
@@ -220,6 +221,7 @@ export class StructureDesigner {
     let r: StructureSave;
     try {
       r = saveStructureCommand(map.doc, d, { id, displayName: name, prev: s.prev, moved, looks, ...(s.thumb ? { thumb: s.thumb } : {}) });
+      if (r.refused) return this.app.toast(`Can't save: ${r.refused}`, true);
       map.execute(r.label, r.command);
     } catch (e) {
       return this.app.toast(`Can't save: ${(e as Error).message}`, true);
@@ -239,6 +241,7 @@ export class StructureDesigner {
     this.app.pieces.loadMyPieces();
     this.syncBar();
     this.app.inspector.renderInspector();
+    this.app.outliner.update(true);
     this.app.toast(`Saved ${name} · rev ${r.def.building.rev}${r.copies ? ` · ${r.copies} cop${r.copies === 1 ? 'y' : 'ies'} on the map updated` : ' · in My structures'}${kept ? '' : room ? ' · the browser refused it: it is in this map only' : ' · My set pieces is full (delete one to make room): it is in this map only'}`);
     then?.();
   }

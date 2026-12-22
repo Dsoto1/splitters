@@ -71,7 +71,8 @@ the mode tabs. It opens:
   - **Only what a structure can hold** (question 7; `withDesignJoined`). Tiles, fixed set pieces, loose blocks, gameplay
     pieces, paths, bot hints, notes and a 257th prop or light are refused as they are placed or pasted, with the reason;
     the Tiles and Set pieces tabs and the liquids are not offered. A preset brings its rooms without the tile's loose
-    blocks of cover, and says so. A structure pasted there joins with its props and lights. A mirrored structure takes no
+    blocks of cover, and says so. So is any change to what is the map's own: the scratch ground (T and Shift+B say so
+    before the stroke), and the Map card's settings (Ctrl+K doesn't list them there). A structure pasted there joins with its props and lights. A mirrored structure takes no
     more parts until it is mirrored back (M). (Until 2026-12-22 the designer took them all: Save left the pieces out,
     the pasted props were lost, and a room drawn by a mirrored structure turned it over.)
 - **Props and lights inside** belong to the structure: every copy has them, at the same place in the structure's frame.
@@ -80,6 +81,9 @@ the mode tabs. It opens:
   no way down", a stair's headroom, a room no stair reaches, the part count near the limit (section 9).
 - **Test structure** (inspector): plays the structure alone on flat ground at the datum, you at its first door, through
   the map's Test (section 8). Bots on request.
+- **The inspector** shows what Save takes: name, roof, plinth, stairs, style, Materials. Where a copy stands, its ground,
+  mirror and turn, and its breakable walls belong to that copy and are set on the map; their rows aren't shown here
+  (2026-12-22: they were, and what one set in them was lost).
 - **Undo.** The designer has its own undo history while it is open; **Save** is one undo step on the map
   ("Gatehouse changed: 3 copies"), so Ctrl+Z on the map takes a whole save back.
 
@@ -96,6 +100,10 @@ the mode tabs. It opens:
   side: each copy on the map keeps its own turn, and props and lights are saved where they stand against its walls.
   (Until 2026-12-22 Save put the roof the structure had before back, kept the old name, and moved the props of a
   structure turned there.)
+- **What its copies hold by part number** ("Keep current look", maps from before v69) is the structure's own once it is
+  opened from that map: the designer shows it, it stays with its parts through every change there, and Save takes it off
+  the copies (docs/MAPMAKER_DRESS.md, "Old data"). Before, the numbers stayed on the copies and pointed at other parts
+  after a Save, and paint given in the designer did not show on the map.
 - **Revision.** Each Save adds 1 to the structure's `rev`; the library card and the inspector show it (question 4).
 - **Thumbnail.** Drawn from the structure itself, as the palette draws every set piece today (`paletteBuilder.ts`: the
   piece alone on an empty map): a three-quarter view from the south-east over the datum, the ground cut at the datum so
@@ -445,7 +453,8 @@ the map's file, test and mode controls hide (only Build and Props stay).
 - The mode tabs narrow to Build and Props (Terrain, Logic and the rest belong to a map).
 - Test structure starts you outside the first door with no bot option.
 - Update to rev N replaces the definition; anchors don't move (a copy of a structure that grew west or south since is
-  updated where it stands, so it can shift by the growth; Save on the same map moves them).
+  updated where it stands, so it can shift by the growth; Save on the same map moves them). What the copies hold by
+  part number moves to the new version, by address.
 - Double-click on a copy is still the bay inspector (part A).
 - ~~The scratch map's spawn shows a validation warning in the designer's panel (harmless).~~ Fixed in fix batch 2026-12-07
   (the experience review): in the designer the map's Validation panel and problems pill hide (the designer's own issues

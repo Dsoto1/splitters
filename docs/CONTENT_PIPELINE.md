@@ -162,6 +162,10 @@ takes the collision from the prop's own `boxes` (same frame); `collide:
 node's extras (the cabin kit), normalised with the model. `scale` instead of
 `height` keeps a code-built piece at exactly its modelled size.
 
+**A sheet's other side (a kit prop from `assets-src/`).** Faces are drawn from their front only, so a curtain or a leaf
+modelled as one sheet isn't there from behind. `backs` names the materials whose faces get a copy turned the other way
+round (tools/content/backs.mjs), lit as the side it is; collision, material and draws stay as they were.
+
 **Normal maps (shape kept past the cut).** The cut mesh alone shades as flat,
 lumpy facets: the download's 10k–1.8M triangles become a few thousand. So
 `bakeNormals` (meshy-mesh.mjs) bakes a tangent-space normal map onto the cut
@@ -1384,6 +1388,8 @@ doorway 2.4 m clear), **Gable Annex** West wall (`west`: plain / arch / window).
   its length from 10 m is drawn some 20 cm further back than it is (`LEVEL_DEPTH_BIAS`), so whatever faces the viewer
   close behind its lining shows as a line from floor to roof. In a round corner the boards therefore stand 4.5 cm or
   more before the joints of the wall's own pieces, and each runs on until its end is 4.5 cm behind the next one's face.
+- **A roof over a round stair** lies 10 cm above the end of the stair's wall. Level with it, the wall's last centimetres
+  show through the roof as a thin light ring, seen from above (`LEVEL_DEPTH_BIAS` again).
 - **A facade's corner column** stands only where the storey below has walls on both sides too; an Open side has none.
   The Archway has: 6.5 m wide and 3.4 m high between two piers of 0.75 m, with a block wall in the part to close.
 - **A wall is one block a storey** with its doorways cut in it (`doorways`), not a block for each pier and head.
