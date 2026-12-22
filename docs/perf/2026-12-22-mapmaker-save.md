@@ -3,23 +3,23 @@
 Lane A's helper, 2026-12-22 (owner: "Profile the full-map redraw and pursue incremental updates benefiting both MapMaker
 Save and St. Jasper's. Preserve existing performance thresholds"). **On main since 22 December, 08:46 UTC**
 (`e15482852`, CI run 51005274925, green the first time); it was branch `wip/fix-mm-save`, its code final at `25116f989`.
-Which commit each number was measured on: the table in section 9. **▢ marks a number still to be measured** (both mains in
-turn on one machine, the match's own steps).
+Which commit each number was measured on: the table in section 9. **▢ marks a number still to be measured** (both mains
+in turn on one machine, the match's own steps).
 
 CI's MapMaker gate times one thing here: the Structure Designer's Save of a one-bay house with ten linked copies on St.
 Jasper's, its undo step taken back and done again (`design_save_ms`, at most 600 ms times the runner's speed). What it
-times is one redraw of the map after an edit (`EditorApp.refresh`, most of it `EditorView.setMap`), the same redraw every
-edit makes: moving a set piece, a Build tool room, a breakable wall.
+times is one redraw of the map after an edit (`EditorApp.refresh`, most of it `EditorView.setMap`), the same redraw
+every edit makes: moving a set piece, a Build tool room, a breakable wall.
 
 **In short**
 - **The gated Save takes half as long**: 458 ms before, 170 to 243 in five runs since, on CI (section 3). The 600 ms
   budget, the gate and how it is timed are as they were.
 - So do the other edits that redraw the map: a set piece moved on St. Jasper's 431 → 235 ms, a structure with ten linked
   copies edited where it stands 199 → 119. A breakable wall takes what it took, about 157 ms.
-- **Pressing Save in the designer and going back to the map is no quicker**: 1,260 ms before, 1,126 to 1,523 since (1,343
-  in the middle; whether that is a little slower or chance, five runs do not tell: ▢). That is what a map maker waits for
-  after a Save. The view drops the map while the designer is open and draws all of it again on return. It is the first
-  thing left to gain (section 8).
+- **Pressing Save in the designer and going back to the map is no quicker**: 1,260 ms before, 1,126 to 1,523 since
+  (1,343 in the middle; whether that is a little slower or chance, five runs do not tell: ▢). That is what a map maker
+  waits for after a Save. The view drops the map while the designer is open and draws all of it again on return. It is
+  the first thing left to gain (section 8).
 - Nothing drawn differs, in MapMaker or in a match (section 4).
 - Memory: what the view holds is about what it was (237 MB against 241). The whole browser, both mains in turn: ▢.
 - All times are the page's own script, with software drawing. What a graphics card still has to show is at the end of
@@ -27,8 +27,8 @@ edit makes: moving a set piece, a Build tool room, a breakable wall.
 
 ## 1. What the redraw was made of
 
-CI's own times that started this (a run of 21 December, on a slow runner: 2,170 ms) were 686 ms for the Save's
-redraw, 586 of it in `setMap`; 715 (589) for moving a set piece on St. Jasper's; 238 (182) for a breakable-wall edit. The
+CI's own times that started this (a run of 21 December, on a slow runner: 2,170 ms) were 686 ms for the Save's redraw,
+586 of it in `setMap`; 715 (589) for moving a set piece on St. Jasper's; 238 (182) for a breakable-wall edit. The
 profiles below are of main on this machine, the page's script slowed 2.5 times (about CI's runners; how: section 9). The
 Saves are the gate's: undone, then done again.
 
@@ -104,7 +104,8 @@ it up less. The totals hold both.)
 **Left out, or not worth it in shared code:**
 - `dc5586527`, the city kit's facades kept when an edit left them alone: 2.5 → 0.8 ms on Maple Court, 0.8 ms on St.
   Jasper's. Taken out (`258090237`; `cityVisuals.ts` is main's; docs/perf/TRIED.md).
-- half of part 5, a grid of the places the roads keep clear, kept between two layings: 1 to 2 ms. Taken out (`582dc70f2`).
+- half of part 5, a grid of the places the roads keep clear, kept between two layings: 1 to 2 ms. Taken out
+  (`582dc70f2`).
 
 ## 3. Before and after
 
@@ -112,10 +113,10 @@ it up less. The totals hold both.)
 
 The gate has run on code with this change five times: before it landed (run 51005274925, `cc94180a7`), on the next check
 that carried it (51014357128, `730b467e6`), in main's nightly (51033893465, `0a3a04951`) and on the two joint checks of
-22 December (51040937005, `12fadc3ed`, and 51053349029, `02c058eef`). The four later ones carry other changes too. Before
-it: 90 timings in 86 runs since 20 December. One runner can be half as quick as the next, so each time stands twice: as
-measured, and for a runner of 1,500 ms by its job's own speed baseline (the one the gate uses; it calls 1,800 usual, the
-five had 1,467, 1,626, 2,053, 2,283 and 1,689). The runs stand in that order.
+22 December (51040937005, `12fadc3ed`, and 51053349029, `02c058eef`). The four later ones carry other changes too.
+Before it: 90 timings in 86 runs since 20 December. One runner can be half as quick as the next, so each time stands
+twice: as measured, and for a runner of 1,500 ms by its job's own speed baseline (the one the gate uses; it calls 1,800
+usual, the five had 1,467, 1,626, 2,053, 2,283 and 1,689). The runs stand in that order.
 
 | What is drawn again (`EditorApp.refresh`), ms | Before, as measured: the middle (10th to 90th percentile) | With it, as measured | Before, on a runner of 1,500 | With it, on a runner of 1,500 | Beside runs on as quick a runner |
 |---|---|---|---|---|---|
@@ -149,9 +150,10 @@ every redraw after that: undoing the Save, doing it again, editing the structure
 
 ### On one machine, the builds in turn
 
-**Today's St. Jasper's, main before the change and main with it** (`ab42c360f` and `e15482852`; GPT's ask, 22 December):
-before, with, with, before, each in a browser of its own, the page's script at full speed. ▢ rounds of edits and ▢ of
-Tests.
+**Main before the change and main with it, both on today's St. Jasper's** (`ab42c360f` and `e15482852`; GPT's ask, 22
+December): before, with, with, before, each in a browser of its own, the page's script at full speed. ▢ rounds of edits
+and ▢ of Tests. **These are not the numbers of the two commits as they landed:** CI's builds of both hold the St.
+Jasper's of that morning (`78ca6b16d`), and main's current file (`bff8777e5`) was put into both in its place.
 
 | ms: the middle (least to most) | Before, as measured | With it, as measured | Before, on a runner of 1,500 | With it, on a runner of 1,500 | With it less before, round by round | Do the ranges meet |
 |---|---|---|---|---|---|---|
@@ -184,9 +186,9 @@ with another test starting beside it). Main `4032b904c` and this change in turn,
 | No slowdown, 24 edits each | 92 (79 to 129) | 98 (74 to 131) | 3.4 and 2.1; 2.5 and 1.9 |
 | Slowed 2.5 times, 12 each | 259 (182 to 329) | 230 (183 to 350) | 2.7; 2.4 |
 
-Edit by edit the change is 1 ms quicker in the middle, slower in 11 of the 24: noise. It gives this edit nothing, because
-main already kept everything the edit does not touch; its time goes on every tile's boxes and trim and all the window
-glass (section 8, 2 and 5).
+Edit by edit the change is 1 ms quicker in the middle, slower in 11 of the 24: noise. It gives this edit nothing,
+because main already kept everything the edit does not touch; its time goes on every tile's boxes and trim and all the
+window glass (section 8, 2 and 5).
 
 ### What this measured, and what a graphics card still has to show
 
@@ -334,16 +336,32 @@ What made the first one high is not known.
 | Peak over that Save undone and done again, one copy / ten copies | ▢ | ▢ | ▢ | ▢ |
 | Peak over a Test and back | ▢ | ▢ | ▢ | ▢ |
 
-**After repeated Test and return** (five of each main; a set piece moved a cell and back between them; read after a forced
-collection). What one more return leaves, from the second on:
+**After repeated Test and return** (five of each main; a set piece moved a cell and back between them; read after a
+forced collection). **Neither build has lane B's fixes of 22 December for what an ended match leaves behind**
+(LOADORDER-DISPOSE, ENDED-SCENE, LEAVE-PROMPT-HOLDS). So what is left after a return can hold a whole ended match, on
+both sides alike: one left while its files were still coming for up to 90 seconds, one whose shaders were still being
+made until the next match ends. The table says how many there were and how long after the return it was read; the last
+return was read once more, when the 90 seconds were over. (The leave prompt's fault cannot show here: a page driven by a
+script leaves the prompt out.)
+
+| After each of the five returns | Before | With it |
+|---|---|---|
+| All processes, MB | ▢ | ▢ |
+| The page's script heap and arrays, MB | ▢ | ▢ |
+| Read so many seconds after it | ▢ | ▢ |
+| Ended matches still held then | ▢ | ▢ |
+| The last return, read again: seconds after it / all processes / heap and arrays / ended matches held | ▢ | ▢ |
+
+What one more return leaves, from the second on:
 
 | MB a return | Before | With it |
 |---|---|---|
 | All processes | ▢ | ▢ |
 | The page's script heap | ▢ | ▢ |
 | Arrays outside it | ▢ | ▢ |
+| The page, the rest | ▢ | ▢ |
 | The graphics process | ▢ | ▢ |
-| The rest | ▢ | ▢ |
+| The browser and its other processes | ▢ | ▢ |
 
 **Seven Tests and returns in one session, with the change only** (lane A's lead, 22 December, build `853afde93`, one
 run). Script heap after a forced collection, MB: MapMaker empty 72, the map open 392, back from each Test 469, 568, 538,
@@ -427,23 +445,25 @@ First what a map maker would notice most, then what each would give a moved set 
 
 `ab42c360f` is the main this change landed on, `e15482852` that main with it: nothing else differs between them but
 notes. The two clients are CI's own builds of those commits (release page `main-latest`, their checksums compared),
-alike in every file that is no script. One file was exchanged in both, the same bytes in each: St. Jasper's, as it is on
-main since 22 December, 13:30 UTC (map file `bff8777e5`, with that day's walks and the level way in to the pool). What
-the view holds in Node (6) was read on that morning's map (`78ca6b16d`); the profiles and the first pass were made on
-the map as it was from 18 December until then.
+alike in every file that is no script. One file was exchanged in both, the same bytes in each: CI's builds hold the St.
+Jasper's of that morning (`78ca6b16d`); in its place stands the one on main since 22 December, 13:30 UTC (`bff8777e5`,
+with that day's walks and the level way in to the pool). So the comparison is of the two versions of the code on today's
+map, not of the two commits as they landed. What the view holds in Node (6) was read on that morning's map
+(`78ca6b16d`); the profiles and the first pass were made on the map as it was from 18 December until then.
 
 - **Both mains in turn** (GPT's ask): a one-off script. A round opens the two one after the other, each in a browser of
   its own, the order turned round every round; it reads the browser's memory while the map opens and its navigation
   check runs, as the gate does (resident memory of every process, ten times a second), then makes the edits or the
-  Tests, reading again after each kind, before and after a forced collection. The runner's baseline is taken before and
-  after, as the gate takes it.
-- **The first pass, builds in turn.** `tools/perf/mapmaker-compare.mjs` (new with this change) opens each build in its own
-  browser, one after another, the order turned round every pass, and makes the gate's own edits: the Save of a one-bay
-  house (a basement and an upper room added) with ten linked copies, or one, undone and done again; the last set piece
-  moved a cell and back; an opening made with the Build tool; a set piece's walls made breakable and whole again. It
-  times `EditorApp.refresh` and `EditorView.setMap`, as `mapmaker-times.mjs` does. `THROTTLE=2.5` slows the page's
+  Tests, reading again after each kind, before and after a forced collection, and counting the scenes of ended matches
+  still in the heap (as `tools/perf/memory-probe.mjs` does). The runner's baseline is taken before and after, as the
+  gate takes it.
+- **The first pass, builds in turn.** `tools/perf/mapmaker-compare.mjs` (new with this change) opens each build in its
+  own browser, one after another, the order turned round every pass, and makes the gate's own edits: the Save of a
+  one-bay house (a basement and an upper room added) with ten linked copies, or one, undone and done again; the last set
+  piece moved a cell and back; an opening made with the Build tool; a set piece's walls made breakable and whole again.
+  It times `EditorApp.refresh` and `EditorView.setMap`, as `mapmaker-times.mjs` does. `THROTTLE=2.5` slows the page's
   script 2.5 times (Chromium's own throttle), about CI's runners.
-- **The profiles** (section 1 and 2) are Chromium's, five samples a millisecond, of builds that keep their function names
-  (`vite build --minify false`), at 2.5x.
+- **The profiles** (section 1 and 2) are Chromium's, five samples a millisecond, of builds that keep their function
+  names (`vite build --minify false`), at 2.5x.
 - **The machine:** a container with 4 cores and 15 GB, software drawing, shared with the other lanes' builds and tests.
   Absolute times are this machine's; the ratio between builds run in turn is what counts.
