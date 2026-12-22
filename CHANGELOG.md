@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker: a map's file keeps its sections in one order, so a file saved after one small change (a walk's point moved, a set piece placed) differs from the last only where the change is. It had moved the whole section to the end of the file.
 - Fixed: on High and Medium, thin lines of sunlight no longer come through solid walls into rooms where a ledge, sill or other trim meets the wall outside.
 - **Out of the pool by its ladder:** a ladder standing in deep water (a pool's) can be climbed straight from the water (St. Jasper's pool, Saltmarsh Harbor's docks); bots no longer stay stuck there.
 - **Jump swims up from the bottom:** standing on the bottom of deep water, jump now takes you up; before, you could not leave the floor and drowned (Iron Tide's sea, Saltmarsh Harbor).
