@@ -589,14 +589,16 @@ export class EditorView {
     // heights changed round its copies. Only the props near those are re-bedded, not all of the map's; a new ground of
     // another size, or a first one, re-beds them all.)
     const made = doc.terrain === this.groundMade ? [] : groundRegion(this.groundMade ?? null, doc.terrain ?? null, PROP_REACH);
-    if (made === null || moved === null || region === null) this.rebedCache = new WeakMap();
-    else if (region.length || moved.length || made.length) {
-      const inside = regionTest([...region, ...moved, ...made]);
+    // (Null: anywhere.)
+    const under = made === null || moved === null || region === null ? null : [...region, ...moved, ...made];
+    if (!under) this.rebedCache = new WeakMap();
+    else if (under.length) {
+      const inside = regionTest(under);
       for (const e of doc.entities) if (e.kind === 'prop' && inside(e.position[0], e.position[2])) this.rebedCache.delete(e);
     }
     this.groundMade = doc.terrain;
     this.groundBoxes = all;
-    this.boxRegion = level === this.shownLevel && showAll === this.shownAll ? region : null;
+    this.boxRegion = level === this.shownLevel && showAll === this.shownAll ? under : null;
     this.shownAll = showAll;
     const shown = this.shownTerrain === doc.terrain ? doc : { ...doc, terrain: this.shownTerrain };
     // Terrain, paths and the road, only when they changed (the terrain alone took most of an edit on big maps).
@@ -1148,19 +1150,19 @@ export class EditorView {
     this.selectedShown = selected;
     const lifts = this.flushLifts(doc);
     const on = this.placedOn;
-    // An edit's new boxes (ceilings to hang from, floors to stand on) move only the entities where it changed them.
+    // An edit's new boxes (ceilings to hang from, floors to stand on) and the ground it moved (a structure's Fit pads:
+    // what is bedded there or leans with it) put only the entities there again.
     const region = this.boxRegion;
     this.boxRegion = undefined;
     // (A light's fixture is made to reach the ceiling over it: where ceilings may have changed (all over when another level
     // is drawn), the lights are asked again.)
     const overhead = on?.ceilings === this.scenario.ceilings ? null : region ? regionTest(region) : () => true;
     let again: readonly EditRect[] | null = null;
-    if (!on || on.ground !== this.shownTerrain || on.made !== this.groundMade || on.docGround !== doc.terrain || on.rebed !== this.rebedCache || (on.ceilings !== this.scenario.ceilings && !region)) {
+    if (!on || on.ground !== this.shownTerrain || on.made !== this.groundMade || on.docGround !== doc.terrain || on.rebed !== this.rebedCache || on.ceilings !== this.scenario.ceilings) {
+      // (The ground asked for is the one the map was last drawn with: `region` is what that drawing changed.)
+      if (!on || !region || on.rebed !== this.rebedCache || doc.terrain !== this.groundMade) this.placeEpoch++;
+      else if (region.length) again = region;
       this.placedOn = { ground: this.shownTerrain, made: this.groundMade, docGround: doc.terrain, ceilings: this.scenario.ceilings, rebed: this.rebedCache };
-      this.placeEpoch++;
-    } else if (on.ceilings !== this.scenario.ceilings) {
-      on.ceilings = this.scenario.ceilings;
-      if (region!.length) again = region!;
     }
     const epoch = this.placeEpoch;
     const placeAgain = again && regionTest(again);
