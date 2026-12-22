@@ -8,6 +8,10 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Third person: a character's gun now kicks back and up with every shot (the shoulder and upper body go with it; a pistol, a rifle and a shotgun each kick their own way, a burst builds up to a limit, and it settles within about a fifth of a second). Only the picture changes: aim, recoil and where rounds go are as before.
+- Fixed: your own character now plays the firing motion with each shot, as other players' characters do, in third person and as the other players of a split screen see it (it never did).
+- Fixed: bots with a Katana, a spear, an axe, a bat, a shield or another one-strike-a-press melee weapon now keep striking in reach (they struck once, then stood still holding the button).
+
+## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.
 - Fixed: match setup's **Random teams** now leaves every card a team of its own to roll to, so a card's Random right after it no longer lands on a colour or team group close to another card's (up to six teams; five with the red-green Colour vision setting).
 - MapMaker styles can give buildings two weathering bands, look only: rising **damp** a little darker on the wall's own finish up to 0.6 m over the ground, fading out at the top, and a faint broken **salt** line just above it (no shipped style uses them yet).
