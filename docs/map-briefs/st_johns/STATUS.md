@@ -1,6 +1,6 @@
 # St. Jasper's: the live checklist
 
-Kept by the campus session (lane B, under the splitters22 lead). Newest state: 2026-12-21. Priority first in each list.
+Kept by the campus session (lane B, under the splitters22 lead). Newest state: 2026-12-22. Priority first in each list.
 Details: `AUDIT_2026-12-21.md` (what and where), `RESTORATION_PLAN.md` (order and dependencies),
 `MAPMAKER_REQUESTS.md` (lane A), `RECHECK_2026-12-21_POOL_AND_CHAPEL.md` (the two shared fixes).
 
@@ -8,6 +8,8 @@ Details: `AUDIT_2026-12-21.md` (what and where), `RESTORATION_PLAN.md` (order an
 
 - [x] **The flagpole** (step 16). 25 Kenney flags out, one in-house pole at the drill field's centre, off the road. Both
   CTF flags, the hills, the banner lamps and the cannon untouched. Pictures: `pictures/step16-flagpole.jpg`.
+  Checked: all routes from the 41 spawns unchanged, no new trap for bots, budgets no worse, the browser flows `ipad`,
+  `warmvariants2` and `maps` pass, and a new menu picture is in.
 
 Landed on 2026-12-21: the step sheets show our own pictures only, with a card for each reference (main, d443c19e7).
 
