@@ -4,10 +4,11 @@
 // counts, bytes and pictures carry over to real machines, milliseconds do not.
 //   node tools/proto/asb5-jaded-run.mjs --out <dir> --q low|medium|high [--seats 1|2] [--hour 12|7.5|23]
 //        [--serve mix|0|c|d] [--parts walls,inside,outside,strafe,fighter,pair,cost] [--houses o0,od] [--looks a,b]
-//        [--tag name] [--port 4347] [--size 1280x720]
+//        [--fhouses od] [--poses stand,crouch,crate,shade] [--dist 6,18,30]
+//        [--steps 12] [--tag name] [--port 4347] [--size 1280x720]
 // --serve: the built map chunk is served with the houses as built (mix: o0 oc od ob i0 ic id) or with every house in
 // one version (0 plain, c cornice alone, d look D); --hour rewrites the map's hour (built as 12.25, day cycle off).
-// Every picture is the canvas itself, read in the same task as its own scene.render() (PNG, no HUD), with a .json
+// Every picture is the canvas itself, read in the same task as its own frame draw (view.render()) (PNG, no HUD), with a .json
 // beside it: cameras, exposure, and the screen boxes of the wall regions (tools/proto/asb5-jaded-analyse.py reads both).
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -17,7 +18,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const a = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map((s) => { const [k, ...v] = s.trim().split(' '); return [k, v.join(' ') || true]; }));
 const OUT = a.out, Q = a.q ?? 'high', SEATS = Number(a.seats ?? 1), HOUR = a.hour ?? '12', SERVE = a.serve ?? 'mix';
-const PARTS = String(a.parts ?? 'walls').split(','), PORT = Number(a.port ?? 4347);
+const PARTS = String(a.parts ?? 'walls').split(',').flatMap((p) => (p === 'all' ? ['walls', 'outside', 'inside', 'cost', 'strafe', 'fighter', 'pair'] : [p])), PORT = Number(a.port ?? 4347);
 const [W, H] = String(a.size ?? '1280x720').split('x').map(Number);
 const TAG = a.tag ?? `${Q}-s${SEATS}-h${HOUR}-${SERVE}`;
 const ROOT = new URL('../../', import.meta.url).pathname;
@@ -105,25 +106,39 @@ async function pagePlace([i, s]) {
   window.__holds[i] = setInterval(() => void set(), 100);
   return 1;
 }
-/** Waits until every view's camera and the exposure stand still (the eye adapts over a second or two). */
+/**
+ * Waits until every view's camera stands still, then has every seat's eye adapt to its own view at once
+ * (eyeAdaptation.ts settle, made for tests and pictures), and waits until every seat's lift and the exposure stand
+ * still too. (Between frames the scene's exposure is the first seat's: view.ts render ends with its eye's wear.)
+ */
 async function pageSettle(min) {
   const v = window.__cs.view, sc = v.scene;
-  const cams = () => (sc.activeCameras?.length ? sc.activeCameras : [sc.activeCamera]).filter((c) => !c.name?.includes?.('view')).map((c) => [c.globalPosition.x, c.globalPosition.y, c.globalPosition.z, ...c.getForwardRay(1).direction.asArray()]);
+  const seatCams = () => (v.seats?.length ? v.seats.map((s) => s.camera) : [sc.activeCamera]);
+  const eyes = () => [v.eye, ...(v.seatEyes ?? [])].filter(Boolean);
+  const cams = () => seatCams().map((c) => [c.globalPosition.x, c.globalPosition.y, c.globalPosition.z, ...c.getForwardRay(1).direction.asArray()]).flat();
   const frames = (n) => new Promise((r) => { let k = 0; const f = () => (++k >= n ? r(1) : requestAnimationFrame(f)); requestAnimationFrame(f); });
-  let last = null, calm = 0, n = 0;
-  for (; n < 60 && calm < (min ?? 3); n++) {
-    await frames(2); await new Promise((r) => setTimeout(r, 200));
-    const now = [...cams().flat(), sc.imageProcessingConfiguration.exposure * 20];
-    calm = last && now.length === last.length && now.every((x, j) => Math.abs(x - last[j]) < 0.004) ? calm + 1 : 0;
-    last = now;
-  }
-  return n;
+  const still = async (read, want, most) => {
+    let last = null, calm = 0, n = 0;
+    for (; n < most && calm < want; n++) {
+      await frames(2); await new Promise((r) => setTimeout(r, 150));
+      const now = read();
+      calm = last && now.length === last.length && now.every((x, j) => Math.abs(x - last[j]) < 0.004) ? calm + 1 : 0;
+      last = now;
+    }
+    return n;
+  };
+  const a = await still(cams, min ?? 2, 40);
+  const cs = seatCams();
+  eyes().forEach((e, i) => { try { e.settle(cs[i] ?? cs[0]); } catch {} });
+  const b = await still(() => [...cams(), ...eyes().map((e) => e.lift * 5), sc.imageProcessingConfiguration.exposure * 5], min ?? 2, 40);
+  return a + b;
 }
 /** Draws a frame and returns it as a PNG (base64), with the cameras and the screen boxes of the regions given. */
 async function pageGrab([regions, zeroTime]) {
   const v = window.__cs.view, sc = v.scene, eng = sc.getEngine(), cv = eng.getRenderingCanvas();
   if (zeroTime) { sc.useConstantAnimationDeltaTime = true; sc.constantAnimationDeltaTime = 0; }
-  sc.render();
+  // The game's own frame draw (view.ts render: seat masks, each seat's exposure, and the way back to the first seat).
+  v.render();
   const c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = cv.height;
   c2.getContext('2d').drawImage(cv, 0, 0);
   const png = c2.toDataURL('image/png').slice(22);
@@ -144,36 +159,59 @@ async function pageGrab([regions, zeroTime]) {
     const p = cam.globalPosition, d = cam.getForwardRay(1).direction;
     return { name: cam.name, rect: [vp.x, h - vp.y - vp.height, vp.width, vp.height], pos: [p.x, p.y, p.z].map((x) => +x.toFixed(3)), dir: [d.x, d.y, d.z].map((x) => +x.toFixed(3)), fov: cam.fov, boxes };
   });
-  return { png, meta: { size: [cv.width, cv.height], exposure: sc.imageProcessingConfiguration.exposure, views: meta } };
+  const lifts = [v.eye, ...(v.seatEyes ?? [])].map((e) => (e ? e.lift : null));
+  // exposure: the scene's after the frame (the first seat's); a view's own is that divided by the first lift, times its own.
+  return { png, meta: { size: [cv.width, cv.height], exposure: sc.imageProcessingConfiguration.exposure, lifts, views: meta } };
 }
-/** The fighter's meshes painted flat magenta (its outline, to the pixel), hidden, or as they are. */
-async function pageFighterPaint([slot, mode]) {
+/**
+ * The fighter three times in one task, so no game frame comes between (the same pose, the animation's time held): as
+ * it is (a), painted flat magenta (m: its outline to the pixel), and without it (b: the wall alone, its shadow gone too).
+ */
+async function pageFighter([slot, regions, grabSrc]) {
+  const grab = new Function(`return (${grabSrc})`)();
   const v = window.__cs.view, sc = v.scene;
   const av = v.avatars?.get?.(slot);
   if (!av) return { error: 'no avatar' };
-  const meshes = av.root.getChildMeshes(false).filter((m) => m.getTotalVertices?.() > 0);
-  window.__paint ??= { saved: new Map(), flat: null };
-  const P = window.__paint;
-  if (!P.flat) {
-    const any = sc.materials[0];
+  const all = av.root.getChildMeshes(false).filter((m) => m.getTotalVertices?.() > 0);
+  // Marks over its head (a team disc, a rank, an aura) are not its body: off.
+  const marks = new Set([av.tag?.node, av.rankHalo, av.aura, av.crown].filter(Boolean).flatMap((n) => [n, ...(n.getChildMeshes?.(false) ?? [])]));
+  for (const n of marks) n.setEnabled?.(false);
+  const meshes = all.filter((m) => !marks.has(m) && m.isVisible && m.isEnabled());
+  const seen = { meshes: all.length, drawn: meshes.length, names: meshes.slice(0, 10).map((m) => `${m.name}${m.skeleton ? '*' : ''}:${m.material?.getClassName?.()}`), tag: !!av.tag, placeholder: !!(av.placeholder?.isVisible && av.placeholder.isEnabled()) };
+  if (!meshes.length) return { seen };
+  if (!window.__flat) {
     const Std = sc.materials.find((m) => m.getClassName?.() === 'StandardMaterial')?.constructor;
-    if (!Std) return { error: 'no StandardMaterial class in the scene', classes: [...new Set(sc.materials.map((m) => m.getClassName?.()))] };
-    P.flat = new Std('asb5-jaded-flat', sc);
-    P.flat.disableLighting = true;
-    P.flat.emissiveColor = new (any.emissiveColor ?? sc.clearColor).constructor(0, 0, 0);
-    P.flat.emissiveColor.set ? P.flat.emissiveColor.set(1, 0, 1) : Object.assign(P.flat.emissiveColor, { r: 1, g: 0, b: 1 });
-    P.flat.diffuseColor = P.flat.emissiveColor.clone(); P.flat.diffuseColor.set(0, 0, 0);
-    P.flat.specularColor = P.flat.diffuseColor.clone();
-    P.flat.fogEnabled = false;
+    if (!Std) return { seen, error: `no StandardMaterial in the scene: ${[...new Set(sc.materials.map((m) => m.getClassName?.()))]}` };
+    const f = new Std('asb5-jaded-flat', sc);
+    f.disableLighting = true;
+    f.emissiveColor.set(1, 0, 1); f.diffuseColor.set(0, 0, 0); f.specularColor.set(0, 0, 0);
+    f.fogEnabled = false;
+    window.__flat = f;
   }
-  // Marks over its head (a team disc, a name) are not its body: off for all three pictures.
-  for (const extra of [av.tag?.node, av.rankHalo, av.aura, av.crown]) if (extra) extra.setEnabled?.(false);
-  const restore = () => { for (const [m, s] of P.saved) { m.material = s.material; m.isVisible = s.isVisible; } P.saved.clear(); };
-  restore();
-  if (mode === 'as-is') return { meshes: meshes.length, visible: meshes.filter((m) => m.isVisible && m.isEnabled()).length, names: meshes.slice(0, 12).map((m) => `${m.name}${m.skeleton ? '*' : ''}${m.isVisible && m.isEnabled() ? '' : '(off)'}`), tag: !!av.tag };
-  for (const m of meshes) { P.saved.set(m, { material: m.material, isVisible: m.isVisible }); if (mode === 'flat') m.material = P.flat; else m.isVisible = false; }
-  if (mode === 'flat') for (const m of meshes) if (m.isVisible && m.isEnabled()) await P.flat.forceCompilationAsync(m, { useInstances: m.hasInstances || m.hasThinInstances }).catch(() => {});
-  return { meshes: meshes.length };
+  for (const m of meshes) await window.__flat.forceCompilationAsync(m, { useInstances: !!(m.hasInstances || m.hasThinInstances) }).catch(() => {});
+  // From here on nothing is awaited.
+  const saved = meshes.map((m) => [m, m.material, m.isVisible]);
+  const out = {};
+  try {
+    out.a = await grab([regions, true]);
+    for (const m of meshes) m.material = window.__flat;
+    out.m = await grab([null, true]);
+    for (const m of meshes) m.isVisible = false;
+    out.b = await grab([null, true]);
+  } finally {
+    for (const [m, mat, vis] of saved) { m.material = mat; m.isVisible = vis; }
+    sc.useConstantAnimationDeltaTime = false;
+  }
+  return { seen, ...out };
+}
+/** Every mesh of the scene: its name, material, vertices, triangles and where it is (to tell the houses' own meshes apart). */
+async function pageMeshes() {
+  const sc = window.__cs.view.scene;
+  return sc.meshes.filter((m) => m.getTotalVertices?.() > 0).map((m) => {
+    const b = m.getBoundingInfo().boundingBox;
+    const r1 = (x) => Math.round(x * 10) / 10;
+    return { name: m.name, material: m.material?.name ?? null, cls: m.material?.getClassName?.() ?? null, vertices: m.getTotalVertices(), triangles: Math.round((m.getTotalIndices?.() ?? 0) / 3), min: [b.minimumWorld.x, b.minimumWorld.y, b.minimumWorld.z].map(r1), max: [b.maximumWorld.x, b.maximumWorld.y, b.maximumWorld.z].map(r1), on: m.isEnabled() && m.isVisible, source: m.sourceMesh?.name ?? null, thin: m.thinInstanceCount || 0 };
+  });
 }
 /** Programs, materials, textures, and texture and geometry memory of the whole scene. */
 async function pageCost() {
@@ -204,7 +242,8 @@ async function pageDraws(n) {
     eng[name] = function (...x) { if (frame > 0) per[frame - 1] = (per[frame - 1] ?? 0) + 1; return o.apply(this, x); };
     return () => { eng[name] = o; };
   };
-  const un = ['drawElementsType', 'drawArraysType', 'drawUnIndexed', 'draw'].map(wrap).filter(Boolean);
+  // (engine.draw and drawUnIndexed call these two inside: only the two low ones are counted, so no draw counts twice.)
+  const un = ['drawElementsType', 'drawArraysType'].map(wrap).filter(Boolean);
   const obs = sc.onAfterRenderObservable.add(() => { if (frame > 0) tris[frame - 1] = (tris[frame - 1] ?? 0) + sc.getActiveIndices() / 3; });
   await new Promise((r) => { const f = () => { frame++; if (frame > n) r(1); else requestAnimationFrame(f); }; requestAnimationFrame(f); });
   un.forEach((u) => u());
@@ -256,6 +295,7 @@ await page.evaluate((q) => {
   });
 }, Q);
 const cost0 = await page.evaluate(pageCost);
+if (PARTS.includes('cost')) writeFileSync(`${OUT}/${TAG}-meshes.json`, JSON.stringify(await page.evaluate(pageMeshes)));
 const results = { tag: TAG, quality: Q, seats: SEATS, hour: HOUR, serve: SERVE, size: [W, H], warm, fighter: info, costAfterWarmup: cost0, shots: [], views: [], strafe: [], fighterShots: [] };
 const FILE = `${OUT}/${TAG}.json`;
 const save = () => writeFileSync(FILE, JSON.stringify({ ...results, errs }, null, 1));
@@ -278,7 +318,7 @@ async function tour(part, names, def) {
     await place(0, v);
     const loops = await settle();
     const meta = await grab(`${n}-${k}`, regsOf(k, v));
-    results.shots.push({ part, house: k, view: n, loops, exposure: meta.exposure });
+    results.shots.push({ part, house: k, view: n, loops, exposure: meta.exposure, lifts: meta.lifts });
     log(`${n}-${k} exposure ${meta.exposure.toFixed(3)} after ${loops} looks`);
   }
   save();
@@ -288,16 +328,17 @@ if (PARTS.includes('walls')) await tour('walls', ['near', 'far'], HOUSES);
 if (PARTS.includes('outside')) await tour('outside', ['corner', 'north', 'east', 'range'], ['o0', 'od', 'ob', 'i0', 'id']);
 if (PARTS.includes('inside')) await tour('inside', ['inS', 'inE', 'inN', 'inW', 'inSE', 'inSW', 'inNE', 'inFoot'], ['o0', 'od', 'i0', 'id']);
 
-// The camera moved slowly sideways: 16 steps of 4 cm at 6 m and at 18 m (the band and the foot, step by step).
+// The camera moved slowly sideways: 12 steps of 4 cm at 6 m and at 18 m (the band and the foot, step by step).
+const STEPS = Number(a.steps ?? 12);
 if (PARTS.includes('strafe')) {
   for (const k of houses(['o0', 'od'])) for (const n of ['near', 'far']) {
     const v = views(k)[n];
-    for (let s = 0; s < 16; s++) {
+    for (let s = 0; s < STEPS; s++) {
       await place(0, { ...v, pos: [v.pos[0] + s * 0.04, v.pos[1], v.pos[2]], look: [v.look[0] + s * 0.04, v.look[1], v.look[2]] });
       await settle(s ? 2 : 3);
       await grab(`strafe-${n}-${k}-${String(s).padStart(2, '0')}`, regsOf(k, v));
     }
-    results.strafe.push({ house: k, view: n, steps: 16, step: 0.04 });
+    results.strafe.push({ house: k, view: n, steps: STEPS, step: 0.04 });
     log(`strafe ${n}-${k}`);
     save();
   }
@@ -329,7 +370,7 @@ if (PARTS.includes('pair') && SEATS > 1) {
         await place(seat, v); await place(1 - seat, other);
         const loops = await settle();
         const meta = await grab(`same-${n}-${k}-seat${seat + 1}`, regsOf(k, v));
-        results.shots.push({ part: 'pair-same', house: k, view: n, seat: seat + 1, loops, exposure: meta.exposure });
+        results.shots.push({ part: 'pair-same', house: k, view: n, seat: seat + 1, loops, exposure: meta.exposure, lifts: meta.lifts });
         log(`same ${n}-${k} seat ${seat + 1}`);
       }
     }
@@ -338,7 +379,7 @@ if (PARTS.includes('pair') && SEATS > 1) {
       await place(0, views(k)[x]); await place(1, views(k)[y]);
       const loops = await settle();
       const meta = await grab(`both-${x}_${y}-${k}`, regsOf(k, views(k).near));
-      results.shots.push({ part: 'pair-both', house: k, view: `${x}_${y}`, loops, exposure: meta.exposure });
+      results.shots.push({ part: 'pair-both', house: k, view: `${x}_${y}`, loops, exposure: meta.exposure, lifts: meta.lifts });
       log(`both ${x}_${y}-${k}`);
     }
     save();
@@ -361,7 +402,7 @@ if (PARTS.includes('fighter') && info.fighter !== null) {
   }, [f, pos, crouch, yaw]);
   for (const look of LOOKS) {
     await sim((m, _me, [f, look]) => { const c = m.slots[f]; c.look = look; c.ownLook = look; return c.look; }, [f, look]);
-    for (const k of houses(['o0', 'od', 'i0', 'id'])) {
+    for (const k of (a.fhouses ? String(a.fhouses).split(',') : houses(['o0', 'od', 'i0', 'id']))) {
       const g = geo(k);
       for (const pose of POSES) {
         // Stand 0.6 m off the wall; the crate (1 x 1.3 x 1 m) stands against the wall west of the window.
@@ -373,18 +414,13 @@ if (PARTS.includes('fighter') && info.fighter !== null) {
           await place(0, { pos: eyeAt, look: [at[0], pose === 'crate' ? 2.6 : 1.3, at[2]] });
           await sleep(1200);
           const loops = await settle();
-          // Its body there and drawn?
-          let seen = null;
-          for (let i = 0; i < 40; i++) { seen = await page.evaluate(pageFighterPaint, [f, 'as-is']); if (seen.visible > 0) break; await sleep(500); }
           const name = `fighter-${look}-${k}-${pose}-${d}`;
           const regs = [{ id: 'body', pts: [[at[0] - 0.5, at[1], at[2]], [at[0] + 0.5, at[1], at[2]], [at[0] - 0.5, at[1] + 2, at[2]], [at[0] + 0.5, at[1] + 2, at[2]]] }, ...regions(k, south ? 'S' : 'N')];
-          await grab(`${name}-a`, regs, true);
-          await page.evaluate(pageFighterPaint, [f, 'flat']);
-          await grab(`${name}-m`, regs, true);
-          await page.evaluate(pageFighterPaint, [f, 'hide']);
-          await grab(`${name}-b`, regs, true);
-          await page.evaluate(pageFighterPaint, [f, 'as-is']);
-          await page.evaluate(() => { const sc = window.__cs.view.scene; sc.useConstantAnimationDeltaTime = false; });
+          // Its body there and drawn (a new look's model may still be loading)?
+          let r = null;
+          for (let i = 0; i < 60; i++) { r = await page.evaluate(pageFighter, [f, regs, pageGrab.toString()]); if (r.a && !r.seen.placeholder) break; await sleep(500); }
+          const seen = r.seen ?? r;
+          if (r.a) for (const x of ['a', 'm', 'b']) { writeFileSync(`${OUT}/${TAG}-${name}-${x}.png`, Buffer.from(r[x].png, 'base64')); if (x === 'a') writeFileSync(`${OUT}/${TAG}-${name}-a.json`, JSON.stringify(r.a.meta)); }
           results.fighterShots.push({ look, house: k, pose, dist: d, name, loops, seen });
           log(`${name} ${JSON.stringify(seen).slice(0, 200)}`);
         }
