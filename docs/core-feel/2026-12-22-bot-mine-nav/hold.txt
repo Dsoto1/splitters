@@ -1,8 +1,8 @@
-main | mines | 0 | matches | 16 | through 10.3 [9.4, 11.2] | holderDeaths 23.2 [21.9, 24.6] | attackerDeaths 8.2 [6.7, 9.8] | byMine 0.0 [0.0, 0.0] | gone 0.0 [0.0, 0.0]
-main | mines | 1 | matches | 16 | through 1.1 [0.7, 1.6] | holderDeaths 8.9 [7.5, 10.2] | attackerDeaths 1.2 [0.6, 2.0] | byMine 0.0 [0.0, 0.0] | gone 0.0 [0.0, 0.0]
-main | mines | 2 | matches | 16 | through 0.0 [0.0, 0.0] | holderDeaths 8.1 [7.2, 8.9] | attackerDeaths 0.0 [0.0, 0.0] | byMine 0.0 [0.0, 0.0] | gone 0.0 [0.0, 0.0]
-main | mines | 3 | matches | 16 | through 0.0 [0.0, 0.0] | holderDeaths 8.1 [7.2, 8.9] | attackerDeaths 0.0 [0.0, 0.0] | byMine 0.0 [0.0, 0.0] | gone 0.0 [0.0, 0.0]
-both | mines | 0 | matches | 16 | through 10.3 [9.4, 11.2] | holderDeaths 23.2 [21.9, 24.6] | attackerDeaths 8.2 [6.8, 9.7] | byMine 0.0 [0.0, 0.0] | gone 0.0 [0.0, 0.0]
-both | mines | 1 | matches | 16 | through 9.1 [8.1, 10.2] | holderDeaths 22.6 [20.8, 24.2] | attackerDeaths 7.0 [6.1, 7.9] | byMine 0.0 [0.0, 0.0] | gone 3.8 [3.3, 4.2]
-both | mines | 2 | matches | 16 | through 1.5 [0.8, 2.6] | holderDeaths 13.5 [12.4, 14.9] | attackerDeaths 1.3 [0.6, 2.2] | byMine 0.0 [0.0, 0.0] | gone 2.1 [1.5, 2.9]
-both | mines | 3 | matches | 16 | through 0.8 [0.1, 1.9] | holderDeaths 13.8 [12.9, 14.9] | attackerDeaths 0.6 [0.1, 1.6] | byMine 0.0 [0.0, 0.0] | gone 2.3 [1.1, 4.2]
+main | mines | 0 | matches | 16 | through 10.3 [9.4, 11.2] | holderDeaths 23.2 [21.9, 24.6] | attackerDeaths 8.2 [6.7, 9.8] | byMine 0.0 [0.0, 0.0] | mineHits 0.0 [0.0, 0.0] | mineDamage 0.0 [0.0, 0.0] | gone 0.0 [0.0, 0.0] | seconds to cross | 16.9
+main | mines | 1 | matches | 16 | through 1.1 [0.6, 1.6] | holderDeaths 8.9 [7.6, 10.3] | attackerDeaths 1.2 [0.6, 2.0] | byMine 0.0 [0.0, 0.0] | mineHits 0.0 [0.0, 0.0] | mineDamage 0.0 [0.0, 0.0] | gone 0.0 [0.0, 0.0] | seconds to cross | 27.4
+main | mines | 2 | matches | 16 | through 0.0 [0.0, 0.0] | holderDeaths 8.1 [7.3, 8.9] | attackerDeaths 0.0 [0.0, 0.0] | byMine 0.0 [0.0, 0.0] | mineHits 0.0 [0.0, 0.0] | mineDamage 0.0 [0.0, 0.0] | gone 0.0 [0.0, 0.0] | seconds to cross | 0.0
+main | mines | 3 | matches | 16 | through 0.0 [0.0, 0.0] | holderDeaths 8.1 [7.2, 8.9] | attackerDeaths 0.0 [0.0, 0.0] | byMine 0.0 [0.0, 0.0] | mineHits 0.0 [0.0, 0.0] | mineDamage 0.0 [0.0, 0.0] | gone 0.0 [0.0, 0.0] | seconds to cross | 0.0
+both | mines | 0 | matches | 16 | through 10.3 [9.4, 11.2] | holderDeaths 23.2 [21.9, 24.6] | attackerDeaths 8.2 [6.7, 9.8] | byMine 0.0 [0.0, 0.0] | mineHits 0.0 [0.0, 0.0] | mineDamage 0.0 [0.0, 0.0] | gone 0.0 [0.0, 0.0] | seconds to cross | 16.9
+both | mines | 1 | matches | 16 | through 9.1 [8.1, 10.2] | holderDeaths 22.6 [20.6, 24.2] | attackerDeaths 7.0 [6.0, 7.9] | byMine 0.0 [0.0, 0.0] | mineHits 0.0 [0.0, 0.0] | mineDamage 0.0 [0.0, 0.0] | gone 3.8 [3.3, 4.2] | seconds to cross | 17.0
+both | mines | 2 | matches | 16 | through 1.5 [0.8, 2.7] | holderDeaths 13.5 [12.4, 15.0] | attackerDeaths 1.3 [0.6, 2.2] | byMine 0.0 [0.0, 0.0] | mineHits 0.0 [0.0, 0.0] | mineDamage 0.0 [0.0, 0.0] | gone 2.1 [1.5, 3.0] | seconds to cross | 25.6
+both | mines | 3 | matches | 16 | through 0.8 [0.1, 1.9] | holderDeaths 13.8 [12.9, 14.9] | attackerDeaths 0.6 [0.1, 1.6] | byMine 0.0 [0.0, 0.0] | mineHits 0.0 [0.0, 0.0] | mineDamage 0.0 [0.0, 0.0] | gone 2.3 [1.1, 4.1] | seconds to cross | 23.5
