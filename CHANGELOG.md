@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: a friend joining a game you host in your browser is no longer thrown out now and then just as they get in ("lost the connection to the host").
 - On Medium and High, a pickup casts its shadow only when a player is within about 20 m, so maps with many pickups draw far less into the shadows each frame (most in split screen).
 - Fixed: shop, office and station fronts on 14 maps (Riot Junction, Diamond Park, St. Jasper's, Neon Spire, Halcyon Station and others), and the city round six more, are no longer drawn inside out: they catch the sun, no longer turn black on High, and the neon and orbital ones show their outside.
 - Fixed: on High and Medium, thin lines of sunlight no longer come through solid walls into rooms where a ledge, sill or other trim meets the wall outside.
