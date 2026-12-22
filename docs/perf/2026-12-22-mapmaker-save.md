@@ -3,7 +3,8 @@
 Lane A's helper, 2026-12-22 (owner: "Profile the full-map redraw and pursue incremental updates benefiting both MapMaker
 Save and St. Jasper's. Preserve existing performance thresholds"). **On main since 22 December, 08:46 UTC**
 (`e15482852`, CI run 51005274925, green the first time); it was branch `wip/fix-mm-save`, its code final at `25116f989`.
-Which commit each number was measured on: the table in section 9.
+Which commit each number was measured on: the table in section 9. **▢ marks a number still to be measured** (both mains in
+turn on one machine, the match's own steps).
 
 CI's MapMaker gate times one thing here: the Structure Designer's Save of a one-bay house with ten linked copies on St.
 Jasper's, its undo step taken back and done again (`design_save_ms`, at most 600 ms times the runner's speed). What it
@@ -11,15 +12,15 @@ times is one redraw of the map after an edit (`EditorApp.refresh`, most of it `E
 edit makes: moving a set piece, a Build tool room, a breakable wall.
 
 **In short**
-- **The gated Save takes half as long**: 458 → 232 ms on CI (section 3). The 600 ms budget, the gate and how it is timed
-  are as they were; the landed run used 227 ms of it.
+- **The gated Save takes half as long**: 458 ms before, 232 and 186 since, on CI (section 3). The 600 ms budget, the gate
+  and how it is timed are as they were.
 - So do the other edits that redraw the map: a set piece moved on St. Jasper's 431 → 235 ms, a structure with ten linked
-  copies edited where it stands 199 → 100 ms. A breakable wall takes what it took, about 155 ms.
-- **Pressing Save in the designer and going back to the map is hardly quicker**: 1,260 → 1,126 ms. That is what a map
-  maker waits for after a Save. The view drops the map while the designer is open and draws all of it again on return;
-  this change does little for that. It is the first thing left to gain (section 8).
+  copies edited where it stands 199 → 100 to 117. A breakable wall takes what it took, about 155 ms.
+- **Pressing Save in the designer and going back to the map takes as long as before**: 1,260 ms before, 1,126 and 1,273
+  since. That is what a map maker waits for after a Save. The view drops the map while the designer is open and draws all
+  of it again on return. It is the first thing left to gain (section 8).
 - Nothing drawn differs, in MapMaker or in a match (section 4).
-<!-- RESULT -->
+- Memory: what the view holds is about what it was (237 MB against 241). The whole browser, both mains in turn: ▢.
 - All times are the page's own script, with software drawing. What a graphics card still has to show is at the end of
   section 3.
 
@@ -103,37 +104,73 @@ it up less. The totals hold both.)
 - `dc5586527`, the city kit's facades kept when an edit left them alone: 2.5 → 0.8 ms on Maple Court, 0.8 ms on St.
   Jasper's. Taken out (`258090237`; `cityVisuals.ts` is main's; docs/perf/TRIED.md).
 - half of part 5, a grid of the places the roads keep clear, kept between two layings: 1 to 2 ms. Taken out (`582dc70f2`).
-<!-- DROP -->
 
 ## 3. Before and after
 
-### On CI: the landed run against 86 before it
+### On CI: the runs with the change against 86 before it
 
-The gate ran on this change once before it landed (run 51005274925), and in 86 runs since 20 December on code without it.
-One runner can be half as quick as the next, so every time is divided by its own job's speed baseline (the one the gate
-uses) and given for a runner of 1,500 ms, a quick one; the gate calls 1,800 usual.
+The gate ran on this change before it landed (run 51005274925) and on the next check that carried it (51014357128), and
+in 86 runs since 20 December on code without it. One runner can be half as quick as the next, so each time stands twice:
+as measured, and for a runner of 1,500 ms by its job's own speed baseline (the one the gate uses; it calls 1,800 usual,
+the two runs had 1,467 and 1,626).
 
-| What is drawn again (`EditorApp.refresh`), ms | Before: the middle (10th to 90th percentile) | Landed | |
-|---|---|---|---|
-| **Save with ten copies, undone and done again (the gate, at most 600)** | 458 (387 to 548) | **232** | −49% |
-| Set piece moved | 431 (344 to 501) | 235 | −45% |
-| A structure with ten linked copies edited where it stands (its own gate, at most 600) | 199 (153 to 268) | 100 | −50% |
-| An opening in a one-bay building, Build tool | 123 (101 to 151) | 117 | the same |
-| Breakable walls on a set piece (its own gate, at most 200) | 157 (134 to 196) | 155 | the same |
-| **Save pressed in the designer and back on the map** (reported, not gated) | 1,260 (1,152 to 1,443) | **1,126** | about the same |
+| What is drawn again (`EditorApp.refresh`), ms | Before, as measured: the middle (10th to 90th percentile) | With it, as measured | Before, on a runner of 1,500 | With it, on a runner of 1,500 | |
+|---|---|---|---|---|---|
+| **Save with ten copies, undone and done again (the gate, at most 600)** | 562 (441 to 754) | **227, 202** | 458 (387 to 548) | **232, 186** | about half |
+| Set piece moved | 516 (401 to 739) | 230, 252 | 431 (344 to 501) | 235, 233 | −46% |
+| A structure with ten linked copies edited where it stands (its own gate, at most 600) | 251 (185 to 361) | 98, 127 | 199 (153 to 268) | 100, 117 | about half |
+| An opening in a one-bay building, Build tool | 155 (114 to 206) | 114, 105 | 123 (101 to 151) | 117, 97 | the same or a little less |
+| Breakable walls on a set piece (its own gate, at most 200) | 197 (150 to 248) | 152, 170 | 157 (134 to 196) | 155, 157 | the same |
+| **Save pressed in the designer and back on the map** (reported, not gated) | 1,550 (1,254 to 2,077) | **1,101, 1,380** | 1,260 (1,152 to 1,443) | **1,126, 1,273** | the same |
 
 **The budget is kept.** `package.json`'s limits, `mapmaker-times.mjs` and CI's workflow are the same files as before the
-change. The landed run's own figures, on a runner whose limits were ×1.00: 227 ms of 600 for the Save, 98 of 600 for the
-structure edited in place, 152 of 200 for the breakable wall.
+change. As the gate read them, both runners at ×1.00 of the limits: 227 and 202 ms of 600 for the Save, 98 and 127 of 600
+for the structure edited in place, 152 and 170 of 200 for the breakable wall.
 
-**The last row is what a map maker waits for** after pressing Save and going back. This change does little for it: the
+**The last row is what a map maker waits for** after pressing Save and going back. This change does nothing for it: the
 view drops the map while the designer is open and draws all of it again on return (section 8, 1). What got quicker is
 every redraw after that: undoing the Save, doing it again, editing the structure on the map.
 
-### On one machine: today's St. Jasper's, both mains in turn
+### On one machine, the builds in turn
 
-Being measured.
-<!-- COMPARE -->
+**Today's St. Jasper's, main before the change and main with it** (`ab42c360f` and `e15482852`; GPT's ask, 22 December):
+before, with, before, with, each in a browser of its own, the page's script at full speed. ▢ rounds of edits and ▢ of
+Tests.
+
+| ms: the middle (least to most) | Before, as measured | With it, as measured | Before, on a runner of 1,500 | With it, on a runner of 1,500 | Do the ranges meet |
+|---|---|---|---|---|---|
+| **Save pressed in the designer and back on the map, one copy** | ▢ | ▢ | ▢ | ▢ | ▢ |
+| **The same, ten copies** | ▢ | ▢ | ▢ | ▢ | ▢ |
+| That Save undone and done again, one copy | ▢ | ▢ | ▢ | ▢ | ▢ |
+| That Save undone and done again, ten copies (what the gate times) | ▢ | ▢ | ▢ | ▢ | ▢ |
+| Test pressed to the match ready | ▢ | ▢ | ▢ | ▢ | ▢ |
+| Back from a Test to MapMaker drawn | ▢ | ▢ | ▢ | ▢ | ▢ |
+| The first edit after a return (a set piece moved) | ▢ | ▢ | ▢ | ▢ | ▢ |
+
+**18 December, 22 December and this change**, on the map before its repairs (ms; the page's script slowed 2.5 times; six
+edits each: the middle, least to most):
+
+| | 18 December (`3930f828b`) | 22 December (`4032b904c`) | With the change (`25116f989`) |
+|---|---|---|---|
+| Save with ten copies, undone and done again | 786 (525 to 954) | 791 (599 to 939) | 365 (285 to 454) |
+| The same with one copy | 497 (294 to 587) | 422 (324 to 523) | 199 (129 to 221) |
+| Set piece moved | 935 (633 to 1,320) | 916 (538 to 965) | 326 (273 to 409) |
+
+So nothing had crept in between the two dates: the older build is as slow as the newer one on the same machine, with one
+copy and with ten. The rise in CI's numbers over those days (`docs/perf/2026-12-20-mapmaker-save-ci.md`) was not the
+code's.
+
+**A breakable wall, alone on the machine** (GPT's ask: the first pass had read 154 ms against 94 without the slowdown,
+with another test starting beside it). Main `4032b904c` and this change in turn, the whole redraw in ms:
+
+| | Main: the middle (10th to 90th percentile) | With the change | Load before each round |
+|---|---|---|---|
+| No slowdown, 24 edits each | 92 (79 to 129) | 98 (74 to 131) | 3.4 and 2.1; 2.5 and 1.9 |
+| Slowed 2.5 times, 12 each | 259 (182 to 329) | 230 (183 to 350) | 2.7; 2.4 |
+
+Edit by edit the change is 1 ms quicker in the middle, slower in 11 of the 24: noise. It gives this edit nothing, because
+main already kept everything the edit does not touch; its time goes on every tile's boxes and trim and all the window
+glass (section 8, 2 and 5).
 
 ### What this measured, and what a graphics card still has to show
 
@@ -232,13 +269,12 @@ none found. Both tests are in `editorRedraw.test.ts`.
 
 ## 5. The match itself
 
-Being measured.
-<!-- MATCH -->
+▢ (loading a map, a joining player, walls broken: script only, both mains in turn)
 
-## 6. Memory over a long session (measured only, nothing changed for it)
+## 6. Memory (measured only, nothing changed for it)
 
-**With the map open.** What MapMaker's view of today's St. Jasper's holds, in Node (the models are boxes there, so their
-own size is not in it; the same each time):
+**What the view itself holds.** MapMaker's view of today's St. Jasper's, in Node (the models are boxes there, so their own
+size is not in it; the same each time):
 
 | | Before | Now |
 |---|---|---|
@@ -250,14 +286,41 @@ own size is not in it; the same each time):
 The level's vertices are now written as the arrays the card takes, which live outside the script heap; before they were
 plain lists inside it, at twice the size.
 
-**The whole browser while the map opens.** The landed CI run read more than any run before it: 2,687 MB at the peak,
-against 2,544 to 2,652 on the 20 earlier runs with a runner as quick, and 2,558 MB after the navigation check, against
-2,245 to 2,495. That is one run; both mains are being measured in turn here to see whether it is chance.
-<!-- OPENMEM -->
+**The whole browser on CI, while the map opens and its navigation check runs** (resident memory of all its processes, as
+the gate reads it). Two single runs with the change, beside the 86 without it:
 
-**After repeated Test and return** (St. Jasper's open, then five rounds of: a set piece moved a cell, Test with 15 bots
-for 20 s, back to MapMaker; read after a forced collection): being measured.
-<!-- MEMORY -->
+| MB | 86 runs before: the middle (least to most) | Run 51005274925 (`cc94180a7`) | Run 51014357128 (`730b467e6`) |
+|---|---|---|---|
+| Peak | 2,521 (2,342 to 2,652) | 2,687 | 2,577 |
+| The same, only runs whose runner was as quick (within 5%) | | against 2,580 (2,544 to 2,652), 12 runs | against 2,583 (2,480 to 2,635), 20 runs |
+| Left after the check | 2,292 (2,210 to 2,495) | 2,558 | 2,365 |
+| The same, only runs whose runner was as quick | | against 2,390 (2,245 to 2,495) | against 2,328 (2,247 to 2,375) |
+
+Two runs do not say whether the change holds more or less. (The peak goes with how quick the check runs, 11 MB more for
+each second less, so a quick runner reads high.)
+
+**The whole browser here, both mains in turn** (GPT's ask; the rounds of section 3, read the same way). ▢
+
+| MB: the middle (least to most) | Before | With it | With less before, round by round | Do the ranges meet |
+|---|---|---|---|---|
+| Peak while the map opens, ▢ opens each | ▢ | ▢ | ▢ | ▢ |
+| of it the page / the graphics process | ▢ | ▢ | ▢ | ▢ |
+| Left after the check | ▢ | ▢ | ▢ | ▢ |
+| Left after a forced collection | ▢ | ▢ | ▢ | ▢ |
+| Peak over Saves pressed, one copy / ten copies | ▢ | ▢ | ▢ | ▢ |
+| Peak over that Save undone and done again, one copy / ten copies | ▢ | ▢ | ▢ | ▢ |
+| Peak over a Test and back | ▢ | ▢ | ▢ | ▢ |
+
+**After repeated Test and return** (five of each main; a set piece moved a cell and back between them; read after a forced
+collection). What one more return leaves, from the second on:
+
+| MB a return | Before | With it |
+|---|---|---|
+| All processes | ▢ | ▢ |
+| The page's script heap | ▢ | ▢ |
+| Arrays outside it | ▢ | ▢ |
+| The graphics process | ▢ | ▢ |
+| The rest | ▢ | ▢ |
 
 **What a long drag leaves in the undo history** (St. Jasper's; the heap let go when the steps are dropped, after forced
 collections, in Node; the history's own code was not touched). However long the drag, it is one step, and the
@@ -293,13 +356,13 @@ and all the map's window glass, because some of its parts are tiles (section 8, 
 
 First what a map maker would notice most, then what each would give a moved set piece or a Save (ms at 2.5x):
 
-1. **Save and Back to map: about 1.1 s on a CI runner, the whole map drawn again.** The designer's little map is drawn
+1. **Save and Back to map: 1.1 to 1.3 s on a CI runner, the whole map drawn again.** The designer's little map is drawn
    by the same view, in place of the map, so the map's meshes are gone when the designer closes. If the designer drew in
-   a view (a scene) of its own and the map's stayed hidden as it was, Back would redraw the copies only, as doing the
-   Save again does: about 230 ms. `EditorView` is a scene of its own already, but five tools take hold of the one there
-   is when MapMaker starts (paths, routes, measuring, the map test's overlay, the plan view) and the walkable overlay
-   when it is first shown; they would have to ask for it each time. Memory while designing would be what it is on the
-   map, plus the little one. Not started; an item of its own.
+   a view of its own and the map's stayed hidden as it was, Back would redraw the copies only: about what doing the Save
+   again takes, some 230 ms. An `EditorView` already is a scene with all its own state. What stands in the way: five
+   tools take hold of the one there is when MapMaker starts (paths, routes, measuring, the map test's overlay, the plan
+   view) and the walkable overlay when it is first shown, and what the View menu switches would have to follow from one
+   view to the other. While designing, memory would be the map's plus the little one's. Not started: an item of its own.
 2. **`buildMapGeometry` and `buildMapDecor`: about 95 ms of a moved set piece** (70 for the boxes, asked for twice, 26
    for the trim). One tile changed, and every tile's boxes are worked out again. Keeping each tile's own while the tile
    is the very same object would take most of it. They are in `geometry.ts`, which the friezes'
@@ -320,7 +383,7 @@ First what a map maker would notice most, then what each would give a moved set 
 | Numbers | Before | With the change |
 |---|---|---|
 | The profiles, and what each part buys (1, 2, 7) | `20dff45d2` | `258090237` |
-| CI's gate (3) | 86 runs of 86 commits, 20 to 22 December, all without the change | `cc94180a7` |
+| CI's gate (3) | 86 runs of 86 commits, 20 to 22 December, all without the change | `cc94180a7`, `730b467e6` |
 | Today's St. Jasper's, both mains in turn (3) | `ab42c360f` | `e15482852` |
 | The first pass, on the map before its repairs (3) | `3930f828b` (18 December) and `4032b904c` | `25116f989` |
 | Every map drawn (4) | `4032b904c` | `2848ce527`; six maps again at `5df0065e5` |
@@ -328,11 +391,16 @@ First what a map maker would notice most, then what each would give a moved set 
 | Memory (6) | `ab42c360f` | `e15482852` |
 
 `ab42c360f` is the main this change landed on, `e15482852` that main with it: nothing else differs between them but
-notes. (The builds were made from the same sources before the landing; `cc94180a7` is the commit that landed.) "Today's"
-St. Jasper's is the map with its flagpole and its repairs of 22 December; the profiles and the first pass were made on
-the map as it was from 18 December until then.
+notes. The two clients built here are of exactly those commits' files (compared by hash); CI's gate had run on
+`cc94180a7`, the same code. "Today's" St. Jasper's (map file `78ca6b16d`, the same in both) is the map with its flagpole
+and its repairs of 22 December; the profiles and the first pass were made on the map as it was from 18 December until
+then.
 
-- **Builds in turn on one machine.** `tools/perf/mapmaker-compare.mjs` (new, in this branch) opens each build in its own
+- **Both mains in turn** (GPT's ask): a one-off script. A round opens main before the change, then main with it, each in a
+  browser of its own; it reads the browser's memory while the map opens and its navigation check runs, as the gate does
+  (resident memory of every process, ten times a second), then makes the edits or the Tests, reading again after each
+  kind, before and after a forced collection. The runner's baseline is taken before and after, as the gate takes it.
+- **The first pass, builds in turn.** `tools/perf/mapmaker-compare.mjs` (new with this change) opens each build in its own
   browser, one after another, the order turned round every pass, and makes the gate's own edits: the Save of a one-bay
   house (a basement and an upper room added) with ten linked copies, or one, undone and done again; the last set piece
   moved a cell and back; an opening made with the Build tool; a set piece's walls made breakable and whole again. It
