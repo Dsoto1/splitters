@@ -76,6 +76,7 @@ vi.stubGlobal('Option', class extends El {
 vi.mock('../src/mapIndex.ts', () => ({ MAP_INDEX: [], loadBuiltInMap: async () => null, isBuiltInMap: () => false }));
 vi.mock('../src/publishedMaps.ts', () => ({ publishedMaps: async () => new Map(), builtInNewerThanPublished: async () => false }));
 const { EditorApp } = await import('../src/editor/editorApp.ts');
+const { PaletteBuilder } = await import('../src/editor/paletteBuilder.ts');
 
 beforeEach(() => {
   const kept = new Map<string, string>();
@@ -432,5 +433,20 @@ describe('your library’s version, a step of its own', () => {
     m.redraw();
     expect(card(m)[0]![1]).toBe('Yours (this browser)');
     expect(m.grid.children[0]!.title).toContain('1 × 1 cells');
+  });
+
+  it('the card’s picture is this map’s version, whatever the two have in common', async () => {
+    const tinted = (tint: string) => shrine([room(), { ...block(-2, -2), tint }]);
+    const m = maker(two(tinted('#112233')), [tinted('#445566')]);
+    // (Drawn once per key and kept, as frontend/modelThumbs.ts does.)
+    const kept = new Map<string, Promise<string>>();
+    const draw = async (doc: MapDocument) => doc.entities.flatMap((e) => (e.kind === 'block' ? [e.tint] : [])).join();
+    Object.assign(m.app, { thumbs: { getMap: (key: string, doc: MapDocument) => kept.get(key) ?? kept.set(key, draw(doc)).get(key) } });
+    const picture = () => new PaletteBuilder(m.app).thumbFor(`setpiece:${ID}`);
+    expect(await picture()).toBe('#112233');
+    m.offer()!.click();
+    expect(await picture()).toBe('#445566');
+    m.undo();
+    expect(await picture()).toBe('#112233');
   });
 });
