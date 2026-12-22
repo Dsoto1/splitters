@@ -31,8 +31,28 @@ one new place on St. Jasper's built 6 that have nothing to do with this.
 warmvariants and warmvariants2 pass on d037d7568: the fight builds no program the warm-up didn't.
 
 ## Memory follow-up
-This branch rides with the copied shapes. `wip/pickup-shadow-share` a74001a2c shares the model's own buffers instead (lead's idea):
+This branch rides with the copied shapes. `wip/pickup-shadow-share` 6999cb446 shares the model's own buffers instead (lead's idea):
 its unit test passes, its browser checks are still to run.
 
-## Still to come
-Medium; the seats swapped.
+## On the round's build, b6ad727fb8: Medium, and the seats swapped (15:22-16:35 UTC)
+Market Town, thousands of shadow triangles a frame. "Swapped": the two players trade how they turn and walk, not where they start.
+
+| | average before | after | | heaviest before | after |
+|---|---|---|---|---|---|
+| Medium, one player | 361 | 237 | -34 % | 481 | 376 |
+| Medium, two (one shared map) | 397 | 287 | -28 % | 521 | 424 |
+| Medium, two, swapped | 392 | 282 | -28 % | 520 | 424 |
+| High, two, swapped: first | 1,381 | 999 | -28 % | 1,678 | 1,263 |
+| High, two, swapped: second | 1,930 | 1,601 | -17 % | 1,961 | 1,673 |
+
+## The reach, in both seats (`pick-reach.mjs.txt`, `reach-high.jpg`, `reach-medium.jpg`)
+Two players 143 m apart; a crossbow, a large health pack and large armour moved along each one's line of sight, 12 to 30 m and back,
+then to and fro between 21 and 23 m. High and Medium alike, both seats alike:
+- the shadow goes at 24.0-24.2 m and comes back at 19.8-20.0 m (to the pickup's near side), and nothing changes in the band between;
+- past it no shadow map is asked to draw it;
+- lost at the edge (23 m, the same moment with and without): Medium 8-21 of 921,600 pixels for the first player, 0 for the second;
+  High 0 for both. Not checked: whether the floor there is in the sun, so a 0 may only mean shade;
+- no program built.
+
+## Not covered
+A real graphics card, three and four players, the reach on other maps.

@@ -679,7 +679,8 @@ export class EditorView {
         }
       }
     }
-    this.backdrop.build(doc, boxes);
+    // (The ground as drawn, its roads laid in: what the land outside has to meet, as in play.)
+    this.backdrop.build(shown, boxes);
     this.breakMarks.update(boxes);
     this.showWeather(doc);
     this.border.update(doc, boxes);
