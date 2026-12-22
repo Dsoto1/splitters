@@ -841,4 +841,5 @@ same way; Save runs the format's check too.
 | Floor holes on a storey | 256 bays | Too many floor holes: a storey has at most 256 |
 
 A room drawn over open ground from level 8 up stands at its own level: on supports from the ground it would be too tall.
+The Room tool's card says so (`ownLevel` in what `roomCommand` returns).
 Checks: `packages/shared/test/longBuildings.test.ts`.

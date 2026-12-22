@@ -301,9 +301,12 @@ describe('a building bigger than a map can hold is refused, in plain words', () 
 
   it('a room 32 m up or higher over open ground stands at its own level (on supports it would be too tall)', () => {
     for (const level of [7, 8, 12, 16]) {
-      const doc = room(blank(), 0, 0, 3, 3, level);
+      const r = ok(roomCommand(blank(), { x0: 0, y0: 0, x1: 2, y1: 2 }, level));
+      const doc = applyCommand(blank(), r.command);
       expect(opens(doc)).toEqual([]);
       expect(doc.setPieces![0]!.z).toBe(level < 8 ? 0 : level);
+      // (The Build tool's card goes by this: "it stands at its own level", else "supports carry it down".)
+      expect(r.ownLevel ?? false).toBe(level >= 8);
     }
   });
 

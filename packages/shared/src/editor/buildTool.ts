@@ -512,7 +512,7 @@ export function buildingToJoin(doc: MapDocument, bays: readonly (readonly [numbe
  * structures"); drawn over a building's bays it takes them in as one room, no wall across where it overlaps. Else a
  * new building. Refused where it would cut into a tile or another set piece.
  */
-export function roomCommand(doc: MapDocument, rect: BayRect, level: number, kind: 'room' | 'floor' = 'room', library: SetPieceLibrary = builtInSetPieces(), opts: { inPlace?: string } = {}): Result<{ command: EditCommand; placement: string }> {
+export function roomCommand(doc: MapDocument, rect: BayRect, level: number, kind: 'room' | 'floor' = 'room', library: SetPieceLibrary = builtInSetPieces(), opts: { inPlace?: string } = {}): Result<{ command: EditCommand; placement: string; ownLevel?: true }> {
   const bays = rectBays(rect);
   if (bays.length > 256) return { error: 'Too big: a room is at most 256 bays (16 × 16)' };
   const minX = Math.min(rect.x0, rect.x1);
@@ -542,8 +542,9 @@ export function roomCommand(doc: MapDocument, rect: BayRect, level: number, kind
  * A new small building (its storey 0 in frame bays from map bay (minX, minY): an unturned placement anchored there) on a
  * level: it joins every building it touches or is drawn over (mergeCommand: one wall on each shared edge), else it is a
  * building of its own. Room and Floor, and (free building, v62) a Wall, Opening, Ceiling, Roof or Stair on open ground.
+ * `ownLevel`: it stands on that upper level itself, not on the ground level with supports under it.
  */
-function placePiece(doc: MapDocument, building: BuildingData, minX: number, minY: number, bays: readonly (readonly [number, number])[], level: number, library: SetPieceLibrary, opts: { inPlace?: string; clearCeiling?: boolean } = {}): Result {
+function placePiece(doc: MapDocument, building: BuildingData, minX: number, minY: number, bays: readonly (readonly [number, number])[], level: number, library: SetPieceLibrary, opts: { inPlace?: string; clearCeiling?: boolean } = {}): Result<{ command: EditCommand; placement: string; ownLevel?: true }> {
   const ax = Math.floor(minX / 2);
   const ay = Math.floor(minY / 2);
   const ox = minX - 2 * ax;
@@ -562,7 +563,7 @@ function placePiece(doc: MapDocument, building: BuildingData, minX: number, minY
   const id = uniqueDefId(doc, 'local.building');
   // (MapMaker 2b, 1d's open point (b)) Drawn on an upper level over open ground (nothing under it), it stands on the
   // ground level: its storey is that many over its datum, so the Supports rule carries it down. Where something stands
-  // under it, as before (at its level).
+  // under it, or it would be too tall that way, as before (at its level).
   if (level > 0 && !opts.inPlace) {
     const up: BuildingData = { ...building, storeys: building.storeys.map((s) => ({ ...s, z: s.z + level })) };
     const def = buildingDefinition(id, 'Building', up);
@@ -573,7 +574,7 @@ function placePiece(doc: MapDocument, building: BuildingData, minX: number, minY
   const def = buildingDefinition(id, 'Building', building);
   const placement: SetPiecePlacement = { id: newId('bld'), piece: id, x: ax, y: ay, z: level, rotation: 0 as Rotation, mirror: false, ...(ox || oy ? { bay: [ox, oy] as [number, number] } : {}) };
   const r = commandFor(doc, def, [], [placement], library);
-  return 'error' in r ? r : { command: r.command, placement: placement.id };
+  return 'error' in r ? r : { command: r.command, placement: placement.id, ...(level > 0 ? { ownLevel: true as const } : {}) };
 }
 
 /** A map bay edge's key ("x,y:S"), whichever of its two bays names it. */
