@@ -7,6 +7,7 @@ import {
   listLocalMaps,
   listVersions,
   readDraftText,
+  readLocalMap,
   readLocalMapResult,
   readVersionText,
   saveLocalMapChecked,
@@ -70,6 +71,25 @@ export async function readDraft(id: string): Promise<{ map: MapDocument } | { is
   if (!text) return { issues: [{ severity: 'error', code: 'storage.missing', message: "draft not found in this browser's storage" }] };
   const r = loadMap(text, undefined, { forEditing: true, openWithErrors: true });
   return r.ok ? { map: r.map } : { issues: r.issues };
+}
+
+/**
+ * Whether the map's saved copy is this very draft (its save time aside): the draft holds nothing unsaved
+ * (DRAFT-AFTER-SAVE: a quick Save could leave one). The two files as they stand, read or not: anything that differs, a
+ * section this build doesn't know included, makes it a draft like any other.
+ */
+export async function savedAsItIs(draft: Draft): Promise<boolean> {
+  const [mine, saved] = await Promise.all([readDraftText(draft.key), readLocalMap(draft.id)]);
+  if (!mine || !saved) return false;
+  const bare = (text: string) => {
+    const m = JSON.parse(text) as MapDocument;
+    return JSON.stringify({ ...m, metadata: { ...m.metadata, updatedAt: '' } });
+  };
+  try {
+    return bare(mine) === bare(saved);
+  } catch {
+    return false;
+  }
 }
 
 /** A write refused because the file would not open again (audit E01): nothing was written, the last readable copy stays. */

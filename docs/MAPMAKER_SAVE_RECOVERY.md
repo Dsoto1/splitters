@@ -34,6 +34,18 @@ save opens its newest readable version).
   too, that they are only on this screen. The drafts list shows a draft before its write has finished, so it isn't what
   is asked. After a refused Save as a copy it also says the copy is what is being edited. Nothing extra is written.
   (MR02-E; `packages/client/test/refusedSave.test.ts`)
+- **A Save clears the draft it covered, and only that one, from the tab's list too** (DRAFT-AFTER-SAVE, 2026-12-22). A
+  finished Save took the draft's entry off the list by its key, whichever write it stood for by then. With an earlier
+  edit's draft stored and the autosave firing while the Save was still writing, the draft of the very edit saved then
+  stayed in storage (the clean-up went by the list): a reload spoke of unsaved changes and "a newer save", the next Save
+  asked, and Open… listed the save as an unsaved draft. A later edit's draft dropped off the list the same way, though
+  it was stored. Now the entry goes only if it is the cleared row's, and the clean-up asks storage, in the write that
+  deletes.
+- **A draft that is the very save isn't unsaved** (same). For those left from before: when a reload finds a newer save,
+  or Open… opens a draft, the two files are compared as they stand (their save time aside). Equal: the save opens and the
+  draft goes, if it is still the row that was compared (another tab's newer write of it stays). Anything that differs, a
+  section this build doesn't know included, is a draft like any other. (`savedAsItIs`, `clearDraftAsRead`;
+  `mapRecovery.test.ts`, "MR01: a slow Save and a later draft")
 - **A Save that lands after the maker switched maps** saves, says so, and leaves the new map's state alone; a refused
   one says it wasn't saved (its changes are the draft kept on the way out).
 - **Both library writers build the card in one place** (`storage.ts libraryEntry`), so the map format v78 match
