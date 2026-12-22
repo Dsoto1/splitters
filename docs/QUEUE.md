@@ -305,9 +305,6 @@ Everything else keeps its place below these.
 - Later, bot perception: darkness, quieter guns, glass.
 
 ## Ready to land
-- `wip/fixes-b-corefeel2-20261221 · 604be4fdb · 50895310579` (lane B, core-feel: RECUR-SS10, BOT-MELEE-SEMI; green as d625dc166, only CHANGELOG.md differs)
-- `wip/fixes-b-client-20261222 · a1a812cc0 · 50923489650` (lane B: WARM-CLOUD-2, CQ01-RECOIL R1; green as b133a86ac, only CHANGELOG.md differs)
-- `wip/ci-sched-review · c56ff9e59 · 50873167733` (lane A: the timing-table fix; back on the list now 0.12.0 has landed)
 - **Holds are in docs/ci/holds.json** (CI05): `wip/fix-retained-builds` and `wip/gr-a2-drift` deploy the hub and each wait for the owner's deploy go; production's auto-update timer is off. Lane A's board: docs/coordination/2026-12-16-lane-a-delivery.md.
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/fix-retained-builds` · 1f0e1ca02 · 49915821948 (held: its own deploy go)
@@ -717,6 +714,7 @@ Questions for GPT's master list (answers in `wip/gpt-engine-audit` docs/audits/g
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-22** train check/train-20261222-032818 (bbf5bde3, run 50963404994), landed by CI (autoland) for splitters22 (lane B): `wip/fixes-b-corefeel2-20261221` (lane B, core-feel: RECUR-SS10, BOT-MELEE-SEMI; green as d625dc166, only CHANGELOG.md differs); `wip/fixes-b-client-20261222` (lane B: WARM-CLOUD-2, CQ01-RECOIL R1; green as b133a86ac, only CHANGELOG.md differs); `wip/ci-sched-review` (lane A: the timing-table fix; back on the list now 0.12.0 has landed).
 - **2026-12-22** `check/release-0.12.0` (green 9c16292a, run 50954993385 on check/release-0.12.0), landed alone by CI (autoland) for splitters lead.
 - **2026-12-22** train check/train-20261222-001356 (49ce3202, run 50932968593), landed by CI (autoland) for splitters22 (lane B): `wip/fix-sceneret-ask` (lane B, core-feel; tests only: RIG-ONCE-CLOCK, SCENERET-ASK, SCENERET-SPARE; lands first, version 0.12.0's check needs it).
 - **2026-12-21** train check/train-20261221-233804 (dece7e3b, run 50927058021), landed by CI (autoland) for splitters22 (lane B).
