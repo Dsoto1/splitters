@@ -28112,6 +28112,15 @@ async function sceneretentionFlow(browser) {
       refused = true;
       return route.abort();
     });
+    // SCENERET-DECODER: the key card's match is left the moment play starts, and on a loaded machine a texture decoder made
+    // just before is still at work then. So that decoder's own script (the page's fifth: two for the menu, two for the
+    // loading screen) is answered once it has been seen at Home (settle's first look), 15 s at most after it was asked for.
+    const lateDecoder = { asked: 0, go: null };
+    if (hooks)
+      await context.route(/babylon\.ktx2Decoder\.js/, async (route) => {
+        if (++lateDecoder.asked === 5) await Promise.race([new Promise((r) => (lateDecoder.go = r)), sleep(T(15000))]);
+        await route.continue().catch(() => {});
+      });
     await page.addInitScript((setup) => localStorage.getItem('cs.arcade') || localStorage.setItem('cs.arcade', JSON.stringify(setup ?? { map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 200, minutes: 30, teams: [2, 2] })), setup);
     // (M01d: the session's welcome as the match worker delivers it, to play a second welcome over a live match.)
     if (closing)
@@ -28151,14 +28160,40 @@ async function sceneretentionFlow(browser) {
         weakCleared: !window.__kept.weak.deref(),
       }));
     };
-    /** Collected with delays (a frame or a load still finishing may hold one a moment): none, or what stays. */
+    /** The page's workers now, by what they are: a match's, a texture decoder (Babylon's KTX2 pool: its blob's own code says so), or unknown. */
+    const kinds = new Map();
+    const workerKinds = () =>
+      Promise.all(
+        page.workers().map(async (w) => {
+          const url = w.url();
+          if (!kinds.has(url)) {
+            const code = url.startsWith('blob:') ? await page.evaluate((u) => fetch(u).then((r) => r.text()), url).catch(() => '') : '';
+            kinds.set(url, /simWorker/.test(url) ? 'match worker' : code.includes('KTX2DECODER') ? 'texture decoder' : `unknown worker ${url.split('/').pop()}`);
+          }
+          return kinds.get(url);
+        }),
+      );
+    /**
+     * Collected with delays (a frame or a load still finishing may hold one a moment): none, or what stays. A texture
+     * decoder shares those delays: it ends by itself 1 s after its last texture, so one made just before the match was
+     * left may still be at work (SCENERET-DECODER, 0.12.0's check, 21 Dec: "(1,0,0)"; docs/ci/2026-12-22-release-worker-id).
+     * Any other worker must be gone at the first look, and none of any kind may be left at the last.
+     */
     const settle = async () => {
       let left = await held();
-      for (let i = 0; i < 8 && (left.visits.length || left.physics.length); i++) {
+      let workers = await workerKinds();
+      lateDecoder.go?.();
+      lateDecoder.go = null;
+      const stayed = workers.filter((k) => k !== 'texture decoder');
+      const decoders = workers.length - stayed.length;
+      const t0 = Date.now();
+      for (let i = 0; i < 8 && (left.visits.length || left.physics.length || (workers.length && !stayed.length)); i++) {
         await sleep(1000);
         left = await held();
+        workers = await workerKinds();
       }
-      return left;
+      if (decoders) console.log(`sceneretention: ${label}: ${decoders} texture decoder(s) still at work at Home; after ${Date.now() - t0} ms: ${workers.length ? workers.join(', ') : 'gone'}`);
+      return { ...left, workers: stayed.length ? stayed : workers };
     };
     const holders = async () => {
       mkdirSync(ARTIFACTS, { recursive: true });
@@ -28238,8 +28273,7 @@ async function sceneretentionFlow(browser) {
       await page.waitForFunction(() => !document.getElementById('menu').hidden, null, { timeout: T(30000) });
       if (await page.evaluate(() => !!document.querySelector('.screen.play'))) await page.keyboard.press('Escape');
       await page.waitForSelector('#nav-go', { timeout: T(10000) }).then((h) => h.dispose());
-      const left = await settle();
-      return { ...left, workers: page.workers().length };
+      return settle();
     };
     const atHome = [];
     const hudKids = [];
@@ -28306,7 +28340,7 @@ async function sceneretentionFlow(browser) {
       check(late.freed && late.threw === null, `${label}: left from inside a frame: the world freed after it, a message for the closed match touches nothing (${JSON.stringify(late)})`);
       if (await page.evaluate(() => !!document.querySelector('.screen.play'))) await page.keyboard.press('Escape');
       await page.waitForSelector('#nav-go', { timeout: T(10000) }).then((h) => h.dispose());
-      atHome.push({ ...(await settle()), workers: page.workers().length });
+      atHome.push(await settle());
     } else if (hooks) {
       // M01c: what else held a match. (1) The key card's test reader (`__keyCard`), set in a new player's first matches.
       check(await play(), `${label}: a match from the menu, in play`);
@@ -28452,7 +28486,7 @@ async function sceneretentionFlow(browser) {
     const none = atHome.every((h) => h.visits.length === 0);
     if (!none) await holders().catch((e) => console.log(`sceneretention: no heap snapshot (${e.message})`));
     check(none, `${label}: at Home after each match and delayed collection, no old match scene or view is left in memory (${atHome.map((h, i) => `after ${i + 1}: ${JSON.stringify(h.visits)}`).join('; ')})`);
-    check(atHome.every((h) => h.workers === 0), `${label}: no worker left at Home (${atHome.map((h) => h.workers).join()})`);
+    check(atHome.every((h) => h.workers.length === 0), `${label}: no worker left at Home (${atHome.map((h) => (h.workers.length ? `${h.workers.length}: ${h.workers.join(' + ')}` : 0)).join()})`);
     check(atHome.every((h) => h.physics.length === 0 && h.watchers === watchers0), `${label}: at Home each match's prediction physics is let go and the prop-shot watchers are back to the page's own (${atHome.map((h, i) => `after ${i + 1}: physics ${JSON.stringify(h.physics)}, watchers ${h.watchers}/${watchers0}`).join('; ')})`);
     check(last.strong && last.weakCleared, `${label}: the collection works: a held control kept, an unheld one cleared (${JSON.stringify({ strong: last.strong, weakCleared: last.weakCleared })})`);
     await cdp.detach().catch(() => {});
