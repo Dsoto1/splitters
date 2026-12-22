@@ -1,7 +1,7 @@
 # Lane A's second session: Ancient Suns evidence and an independent editor replay (2026-12-22)
 
 Written by lane A's second session (a cloud session on lane A's account, branch `claude/wonderful-albattani-oylh1m`),
-22 Dec 2026, 15:32 to 22:15 UTC, for the owner's order of 15:32 UTC:
+22 Dec 2026, 15:32 to 22:15 UTC (section 12 was added at 22:19 UTC), for the owner's order of 15:32 UTC:
 
 > Ancient Suns is now our first complete showcase milestone. Read the updated master list. Preserve urgent save fixes
 > first. Use Opus 5.6 for editor reliability and Fable 5.2 for ART02-G3 and CRADLE-5 in parallel within existing
@@ -513,3 +513,23 @@ files, all documents, holds no unit test and no e2e flow. The commits after it c
 - `docs/design/art/2026-12-22-editor-reliability/`: README, 12 pictures, results per build, scripts; this session's
   own checks in `lead-check/` (the roof, the draft left after Save, the lead's fix replayed, an edit during a Save).
 - This file and one section in `HANDOFF.md`. `docs/QUEUE.md` is not changed on this branch (section 7).
+
+## 12. Added at 22:19 UTC: the lead's direct messages reached this session late
+
+Lane A's lead sent this session eight direct messages between 15:45 and 22:02 UTC (times as the queue stamped them;
+the messages' own headings run up to seven minutes ahead). This session was told of them at 22:15 UTC, all at once,
+after its closing message; it had not looked into its queue during the day. Until then it knew the lead's wishes
+from the repository only: the claim line, the lead's notes branch, its branches. Read against the work afterwards:
+
+| The lead asked | What happened |
+|---|---|
+| 15:45 and 16:38: the lost-edits fix first, then the corner door, then the next round, with steps of the helper's own; each sha as it is pushed; nothing under `packages/` or `e2e/` without asking | done in that order, as the claim line had it; a sha with each report; no such file touched |
+| 16:55: on `wip/fix-designer-save` `35241f048`, three things: the five edits on a structure that had a roof; a new name in the designer's Name row; a prop beside a wall of a structure turned there | replayed on that fix's final commit `92d212543` (two commits further, the same branch): D1, D2 and D3 in the editor folder's README, each mended; the name keeps the id and the links |
+| 19:03: the next round by hand: long halls, linked copies and the first click with Paint, "Keep current look", a room that joins two buildings, undo, reopening | stage 3, on `b9b29ca48` (two commits past the `83dfaa037` named), built here at 19:48 UTC; real mouse and keys, scripts of the helper's own. On that commit a room of 17 bays is built, where the message speaks of "the refused 17th" |
+| 20:35 and 20:49: run the round's whole local check here (`pnpm prepush` on `fbb05d131`, about 50 minutes), so that its check could start earlier | **not seen, so not answered and not run.** The lead took the request back at 20:53 UTC and ran it on its own machine |
+| 20:53: which commit and build the long halls passed on; the corner door's result; the false warning on `b002f55c6` in a page (a new map's first Save, a quick Save with an earlier draft stored, a newer edit that must stay a draft) | all three were in this session's messages of 21:34 and 22:08 UTC, sent without knowing they had been asked for; section 2 |
+| 22:02, for information: the copies that move with the structure in the designer are the lead's to mend, in its round after LANE-A-NEXT-3; the exported corner-door file and R on a structure with a prop are written up by the lead | noted; nothing built here |
+
+So one request went unanswered, the local check, and the lead did it itself. Everything else asked was done, because
+the notes carried the same wishes. For a second session beside a lead: read the message queue at each milestone, not
+only when told to.
