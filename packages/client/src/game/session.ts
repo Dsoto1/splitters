@@ -109,6 +109,7 @@ import {
   type NpcSnapshot,
   type PlayerSnapshot,
   buildMapGeometry,
+  buildMapDecor,
   mapLiquids,
   mapGravityZones,
   JET,
@@ -3174,7 +3175,21 @@ export class GameSession {
         this.minimapMap = loaded.map;
         for (const o of this.others) o.seat.hud.minimap.setMap(loaded.map);
         void this.opts.portrait?.then((src) => this.portraitLook === null && this.hud.setPortrait(src), () => undefined);
+        const asb5G0 = performance.now(); // PROTO AS-B5 (never merged): the level's geometry and build times
         const geometry = buildMapGeometry(loaded.map);
+        (window as unknown as { __asb5: Record<string, number> }).__asb5 = { geometryMs: performance.now() - asb5G0, boxes: geometry.length, trim: geometry.filter((b) => b.kind === 'trim').length };
+        (window as unknown as { __asb5geom: unknown }).__asb5geom = geometry;
+        {
+          // (PROTO AS-B5) The decor's boxes (trim among them) built once more from a copy, so its cache is cold and the real build below is untouched.
+          const copy = JSON.parse(JSON.stringify(loaded.map)) as typeof loaded.map;
+          const d0 = performance.now();
+          const decor = buildMapDecor(copy);
+          const w = window as unknown as { __asb5: Record<string, number>; __asb5decor: unknown };
+          w.__asb5.decorMs = performance.now() - d0;
+          w.__asb5.decor = decor.length;
+          w.__asb5.trim = decor.filter((b) => b.kind === 'trim').length;
+          w.__asb5decor = decor;
+        }
         // Breakable walls from the geometry just built (sim/breakWalls.ts: the view, the prediction bodies and the effects read them).
         cachedWallSections(loaded.map, geometry);
         this.map = loaded.map;
@@ -3228,7 +3243,9 @@ export class GameSession {
         // A lean range warms the effects a weapon, an impact or a pickup plays, not a match's moments (fxMap.ts rangeEffects).
         if (this.opts.range && perfOn('rangelean')) this.view.effectsWanted = rangeEffects(loaded.map);
         // (The couch's views, for the view budget's terrain step: sitCouch lays them out after.)
+        const asb5B0 = performance.now();
         this.view.buildMap(loaded.map, geometry, this.opts.transport.addSeat ? couchSeats() : 1);
+        (window as unknown as { __asb5: Record<string, number> }).__asb5.buildMapMs = performance.now() - asb5B0;
         // Prize bubbles: the ones you found already aren't drawn for you (career finds, careerStats.ts).
         {
           const found = new Set(this.opts.career?.finds?.() ?? []);
