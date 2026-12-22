@@ -184,6 +184,17 @@ describe('a sculpt stroke moves the ground in place', () => {
     top(fresh).forEach((y, i) => expect(top(scene)[i]).toBeCloseTo(y, 5));
   });
 
+  it("an edit builds no picking points: a Vector3 for every vertex of the ground, which is never picked by its triangles", () => {
+    const d = doc(2);
+    const { scene, styler } = kept(d);
+    expect(styler.patchTerrainHeights(raised(d, [d.terrain!.cols * 7 + 9], 90), true)).toBe(true);
+    const points = scene.meshes
+      .filter((m) => m.name.startsWith('t_terrain'))
+      .map((m) => ({ pickable: m.isPickable, points: (m as unknown as { _internalAbstractMeshDataInfo: { _positions: unknown[] | null } })._internalAbstractMeshDataInfo._positions?.length ?? 0 }));
+    expect(points.length).toBeGreaterThan(0);
+    expect(points).toEqual(points.map(() => ({ pickable: false, points: 0 })));
+  });
+
   it('leaves anything else to a full build: nothing kept, a ground painted, the grid changed', () => {
     const d = doc(2);
     const plain = new MapStyler(new Scene(new NullEngine()));
