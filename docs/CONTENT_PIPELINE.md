@@ -1374,7 +1374,10 @@ doorway 2.4 m clear), **Gable Annex** West wall (`west`: plain / arch / window).
 - **A wall that is another material inside** is lined with 6 cm plaster boards set into it, 3.5 mm proud of its face and
   cut to the wall's own openings. Boards that meet in one plane overlap by 1 cm: where two only touch, a 1 mm strip of
   the wall behind stays drawn and shows as a dark dash from about 10 m. A board's end stays 10 cm or more behind the
-  outside of a wall turned another way, or it shows through that wall from far off.
+  outside of a wall turned another way, or it shows through that wall from far off. The same indoors: a wall seen along
+  its length from 10 m is drawn some 20 cm further back than it is (`LEVEL_DEPTH_BIAS`), so whatever faces the viewer
+  close behind its lining shows as a line from floor to roof. In a round corner the boards therefore stand 4.5 cm or
+  more before the joints of the wall's own pieces, and each runs on until its end is 4.5 cm behind the next one's face.
 - **A facade's corner column** stands only where the storey below has walls on both sides too; an Open side has none.
   The Archway has: 6.5 m wide and 3.4 m high between two piers of 0.75 m, with a block wall in the part to close.
 - **A wall is one block a storey** with its doorways cut in it (`doorways`), not a block for each pier and head.

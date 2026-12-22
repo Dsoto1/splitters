@@ -261,6 +261,9 @@ describe("the gym wing's and gym front's outside walls are the hall's brick", ()
 describe('the library: no roof shingles indoors', () => {
   // Its upper storey is hung with shingles outside; inside, the room is plaster from floor to roof.
   const SHINGLE = 'core.pbr_roof';
+  const PLASTER = 'core.pbr_plaster_white';
+  /** The room between the walls' inner faces. */
+  type Room = { x: [number, number]; z: [number, number]; slants?: boolean };
   type Look = [x: number, z: number, dx: number, dz: number];
   const rows = (xs: number[], zs: number[], dirs: [number, number][]): Look[] => xs.flatMap((x) => zs.flatMap((z) => dirs.map(([dx, dz]): Look => [x, z, dx, dz])));
   const fan = (x: number, z: number, from: number, to: number): Look[] => range(from, to, 5).map((a) => [x, z, Math.cos((a * Math.PI) / 180), Math.sin((a * Math.PI) / 180)]);
@@ -273,6 +276,18 @@ describe('the library: no roof shingles indoors', () => {
       return Math.abs(u) < half[0]! && y > 0 && y < 2 * half[1]! && Math.abs(v) < half[2]! + 0.01;
     });
   };
+  /** Where a player can stand upstairs, every `step` metres: nothing within their radius between their shins and the top of their head. */
+  const standing = (map: MapDocument, room: Room, step: number): [x: number, z: number][] => {
+    const solids = buildMapGeometry(map).filter((b) => b.max[1] > 4.3 && b.min[1] < 5.8);
+    const free = (x: number, z: number) => solids.every((b) => {
+      const c = [0, 1, 2].map((k) => (b.min[k]! + b.max[k]!) / 2) as P3;
+      const [lx, , lz] = quatRotate(boxQuat(-(b.yaw ?? 0)), x - c[0], 0, z - c[2]);
+      return Math.hypot(Math.max(0, Math.abs(lx) - (b.max[0] - c[0])), Math.max(0, Math.abs(lz) - (b.max[2] - c[2]))) > PLAYER.radius;
+    });
+    return range(room.x[0] + 0.45, room.x[1] - 0.4, step).flatMap((x) =>
+      range(room.z[0] + 0.45, room.z[1] - 0.4, step).filter((z) => free(x, z) && !(room.slants && z > Math.min(x, 8 - x) + 10.6)).map((z): [number, number] => [x, z]),
+    );
+  };
   /** From behind the End Bay's stair drum (3.25 m round 0, -0.25) out to its south wall. */
   const pocket = step(0.3, 3.9).map((x): Look => [x, -0.26 - Math.sqrt(Math.max(0, 3.25 ** 2 - x * x)), 0, -1]);
   /** The Faceted End's slanting walls, square on from 1.5 m off. */
@@ -282,7 +297,7 @@ describe('the library: no roof shingles indoors', () => {
     return [[x, z, -d, d], [8 - x, z, d, d]];
   });
   /** Each piece and plan: lines to look along square to its walls, and the room between the walls' inner faces. */
-  const PLANS: { id: string; options: Options; looks: Look[]; room: { x: [number, number]; z: [number, number]; slants?: boolean } }[] = [
+  const PLANS: { id: string; options: Options; looks: Look[]; room: Room }[] = [
     { id: 'setpiece.library_bay_2', options: {}, looks: rows(step(-3.9, 3.9), [4], [[0, 1], [0, -1]]), room: { x: [-4, 4], z: [-3.5, 11.5] } },
     { id: 'setpiece.library_end_bay_2', options: { plan: 'square' }, looks: [...rows(step(-3.3, 3.9), [6], [[0, 1]]), ...rows([1], step(4.2, 11.3), [[-1, 0]]), ...pocket], room: { x: [-3.5, 4], z: [-3.5, 11.5] } },
     { id: 'setpiece.library_end_bay_2', options: { plan: 'rounded' }, looks: [...rows(step(0.1, 3.9), [6], [[0, 1]]), ...rows([1], step(3.8, 7.9), [[-1, 0]]), ...fan(0, 8, 90, 180), ...pocket], room: { x: [-3.5, 4], z: [-3.5, 11.5] } },
@@ -315,32 +330,63 @@ describe('the library: no roof shingles indoors', () => {
       const map = withPiece(id, options);
       const eye = eyeOf(map);
       const framed = framedIn(map);
-      const solids = buildMapGeometry(map).filter((b) => b.max[1] > 4.3 && b.min[1] < 5.8);
-      /** Room for a player: nothing within their radius between their shins and the top of their head. */
-      const free = (x: number, z: number) => solids.every((b) => {
-        const c = [0, 1, 2].map((k) => (b.min[k]! + b.max[k]!) / 2) as P3;
-        const [lx, , lz] = quatRotate(boxQuat(-(b.yaw ?? 0)), x - c[0], 0, z - c[2]);
-        return Math.hypot(Math.max(0, Math.abs(lx) - (b.max[0] - c[0])), Math.max(0, Math.abs(lz) - (b.max[2] - c[2]))) > PLAYER.radius;
-      });
       const bad: { seen: Seen; at: P3 }[] = [];
-      let stood = 0;
-      for (const x of range(room.x[0] + 0.45, room.x[1] - 0.4, 0.7)) {
-        for (const z of range(room.z[0] + 0.45, room.z[1] - 0.4, 0.7)) {
-          if (!free(x, z) || (room.slants && z > Math.min(x, 8 - x) + 10.6)) continue;
-          stood++;
-          for (const turn of range(0, 355, 5)) {
-            for (const pitch of [-0.5, -0.2, 0, 0.2, 0.4]) {
-              const a = (turn * Math.PI) / 180;
-              const dir: P3 = [Math.cos(a) * Math.cos(pitch), Math.sin(pitch), Math.sin(a) * Math.cos(pitch)];
-              const seen = eye([x, 5.65, z], dir);
-              if (seen?.material !== SHINGLE) continue;
-              const at: P3 = [x + dir[0] * seen.dist, 5.65 + dir[1] * seen.dist, z + dir[2] * seen.dist];
-              if (!framed(at)) bad.push({ seen, at });
-            }
+      const places = standing(map, room, 0.7);
+      for (const [x, z] of places) {
+        for (const turn of range(0, 355, 5)) {
+          for (const pitch of [-0.5, -0.2, 0, 0.2, 0.4]) {
+            const a = (turn * Math.PI) / 180;
+            const dir: P3 = [Math.cos(a) * Math.cos(pitch), Math.sin(pitch), Math.sin(a) * Math.cos(pitch)];
+            const seen = eye([x, 5.65, z], dir);
+            if (seen?.material !== SHINGLE) continue;
+            const at: P3 = [x + dir[0] * seen.dist, 5.65 + dir[1] * seen.dist, z + dir[2] * seen.dist];
+            if (!framed(at)) bad.push({ seen, at });
           }
         }
       }
-      expect(stood).toBeGreaterThan(20);
+      expect(places.length).toBeGreaterThan(20);
+      expect(told(bad)).toEqual([]);
+    });
+
+    // The level's faces are drawn pushed back by their slope over a pixel (LEVEL_DEPTH_BIAS): 20 cm and more, for a wall
+    // seen along its length from 10 m. Whatever looks squarely at the viewer from nearer than that behind the plaster is
+    // drawn over it: the ends of the round corner's wall pieces stood there as thin dark lines from floor to roof
+    // (St. Jasper's Lantern Hall, 2026-12-22).
+    it(`${id} ${JSON.stringify(options)}: nor through the plaster, seen along a wall from across the room`, () => {
+      const map = withPiece(id, options);
+      const eye = eyeOf(map);
+      const framed = framedIn(map);
+      // A pixel of a picture 600 high, and the slope up to twice as steep as it is: what the game's own pictures show.
+      const PUSH = (2 * 2 * Math.tan(0.95 / 2)) / 600;
+      const drawnAt = (dist: number, faces: P3, dir: P3) => {
+        const square = Math.min(1, -(dir[0] * faces[0] + dir[1] * faces[1] + dir[2] * faces[2]));
+        return dist * (1 + (PUSH * Math.sqrt(1 - square * square)) / square);
+      };
+      const bad: { seen: Seen; at: P3 }[] = [];
+      let looks = 0;
+      for (const [x, z] of standing(map, room, 2.1)) {
+        for (const turn of range(0, 359.75, 0.25)) {
+          for (const pitch of [-0.08, 0.13]) {
+            const a = (turn * Math.PI) / 180;
+            const dir: P3 = [Math.cos(a) * Math.cos(pitch), Math.sin(pitch), Math.sin(a) * Math.cos(pitch)];
+            const along = (t: number): P3 => [x + dir[0] * t, 5.65 + dir[1] * t, z + dir[2] * t];
+            const wall = eye(along(0), dir);
+            if (wall?.material !== PLASTER || framed(along(wall.dist))) continue;
+            looks++;
+            let shows = wall;
+            let drawn = drawnAt(wall.dist, wall.faces, dir);
+            for (let t = wall.dist; t < drawn; ) {
+              const next = eye(along(t + 0.0005), dir);
+              if (!next) break;
+              t += 0.0005 + next.dist;
+              const d = drawnAt(t, next.faces, dir);
+              if (d < drawn) [shows, drawn] = [next, d];
+            }
+            if (shows.material === SHINGLE) bad.push({ seen: shows, at: along(wall.dist) });
+          }
+        }
+      }
+      expect(looks).toBeGreaterThan(2000);
       expect(told(bad)).toEqual([]);
     });
   }
@@ -381,7 +427,6 @@ describe('the library: no roof shingles indoors', () => {
   // looked at slantwise from far off. What ends nearer than that behind a wall's outer face shows through it: the End
   // Bay's lining came out of its round corner as a pale line, seen from the lawn.
   it("the lining's ends keep 10 cm of wall over them, looked at from outside", () => {
-    const PLASTER = 'core.pbr_plaster_white';
     const shallow = new Map<string, string>();
     let looks = 0;
     for (const { id, options } of PLANS) {
