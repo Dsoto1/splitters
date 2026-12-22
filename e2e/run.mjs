@@ -19869,8 +19869,8 @@ async function fireteamsFlow(browser) {
 /**
  * Story (docs/CAMPAIGN.md): the main menu's Story opens the Operations Database (a card per sector, its status in
  * words, an Unknown tile beside each and no convergence named); a sector's maps open one at a time; Launch starts a
- * normal bot match on its first map with the map's own mode and size; its win completes the map once (the test hook
- * stands in for the match's end) and opens the next; with the map locks on (&maplocks=1; tests have them off), Match
+ * normal bot match on its first map with the map's own mode and size; the match lost changes nothing, won at its own
+ * end it completes the map once and opens the next; with the map locks on (&maplocks=1; tests have them off), Match
  * Setup won't host a map not yet won and Quick Play never picks one.
  */
 async function storyFlow(browser) {
@@ -19904,10 +19904,32 @@ async function storyFlow(browser) {
   check(playing && run?.owner === 'jade_empire' && run.map === 'jungle_steps' && run.mode === 'core.tdm' && JSON.stringify(run.teams) === '[6,6]', `Launch plays a bot match on the sector's first map, its own mode and size (${JSON.stringify(run)})`);
   // A new player's first matches are against Easy bots wherever they start, and a Story stage counts (decision 17a).
   check(run?.skill === 'easy' && run.plays === 1, `a new player's Story stage is against Easy bots and counts as one of their first three matches (${JSON.stringify(run && { skill: run.skill, plays: run.plays })})`);
-  // The match's end reports a win: the map is won, once (a second win changes nothing).
-  await page.evaluate(() => (window.__storyResult('win'), window.__storyResult('win')));
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.campaign')));
-  check(JSON.stringify(saved?.maps) === '["jade_empire/jungle_steps"]' && JSON.stringify(saved?.characters) === '["core.chimp_aztec"]', `a Story win completes the map once and unlocks its character (${JSON.stringify(saved)})`);
+  // The match's own end decides it, played three times on the page to its final score (the host's End match and
+  // Restart): lost, it counts in the career and Story stays as it was; won, the map is won; won again, nothing more.
+  // (The career's clock is moved back each time: a match you were in for under half a minute doesn't count.)
+  const kept = () => page.evaluate(() => ({ career: JSON.parse(localStorage.getItem('tiletrigger.career') ?? 'null'), story: JSON.parse(localStorage.getItem('tiletrigger.campaign') ?? 'null') }));
+  const playOut = async (us, them, nth) => {
+    if (nth > 1) await sim(page, (m) => m.restartMatch());
+    const on = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.career()?.done === false, null, { timeout: T(30000) }).then(() => true, () => false);
+    await page.evaluate(() => void (window.__cs.career().startedAt -= 60_000));
+    await sim(
+      page,
+      (m, me, points) => {
+        for (const t of m.teams) m.teamPoints.set(t.id, t.id === me.faction ? points[0] : points[1]);
+        m.endMatch();
+      },
+      [us, them],
+    );
+    const counted = await page.waitForFunction((n) => JSON.parse(localStorage.getItem('tiletrigger.career') ?? 'null')?.matches === n, nth, { timeout: T(30000) }).then(() => true, () => false);
+    const { career, story } = await kept();
+    return { on, counted, wins: career?.wins ?? 0, maps: story?.maps ?? [], characters: story?.characters ?? [] };
+  };
+  const lost = playing && (await playOut(3, 9, 1));
+  check(!!lost && lost.on && lost.counted && lost.wins === 0 && !lost.maps.length && !lost.characters.length, `a Story match lost at its end counts in the career and changes nothing in Story (${JSON.stringify(lost)})`);
+  const saved = playing && (await playOut(9, 3, 2));
+  check(!!saved && saved.on && saved.counted && saved.wins === 1 && JSON.stringify(saved.maps) === '["jade_empire/jungle_steps"]' && JSON.stringify(saved.characters) === '["core.chimp_aztec"]', `won at its end, it completes the map and unlocks its character (${JSON.stringify(saved)})`);
+  const again = playing && (await playOut(9, 3, 3));
+  check(!!again && again.on && again.counted && again.wins === 2 && JSON.stringify([again.maps, again.characters]) === JSON.stringify([saved.maps, saved.characters]), `won once more, it counts in the career and Story stays as it was (${JSON.stringify(again)})`);
   await menu();
   await page.click('#nav-story');
   await page.click('#story-sector-jade_empire');
