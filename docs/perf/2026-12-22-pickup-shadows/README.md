@@ -54,5 +54,15 @@ then to and fro between 21 and 23 m. High and Medium alike, both seats alike:
   High 0 for both. Not checked: whether the floor there is in the sun, so a 0 may only mean shade;
 - no program built.
 
+## Shared shapes, `wip/pickup-shadow-share` 6999cb446 (High, `pick-lost.mjs.txt`)
+| Added by the shadow meshes | copied shape | shared | shared, after a lost context |
+|---|---|---|---|
+| Market Town, 14 meshes | 3.27 MB | 0.006 MB | 0.35 MB |
+| St. Jasper's, 23 meshes | 8.06 MB | 0.007 MB | 0.90 MB |
+
+(The 2.9 and 7.2 MB above left out the index buffers. After a loss the index buffers come back as two each.) Context lost and restored
+twice on each map: the pickups' part of the shadow pass is the same every time (80,456 and 24,192 triangles), no WebGL error; `arsenal`
+and `warmvariants` pass. What is freed on leaving a map: being measured.
+
 ## Not covered
 A real graphics card, three and four players, the reach on other maps.
