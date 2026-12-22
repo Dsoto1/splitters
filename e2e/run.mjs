@@ -13805,13 +13805,10 @@ const FARBLAST_SEED = 1;
  * once the warm-up has finished, a scripted fight on the training range (your rifle on a wall and on a bot, the bot's
  * blood and its dropped gun, another bot firing back, a launcher's blast, a smoke cloud, an Arc Caster with Reduce
  * flashing on) builds no new shader program. A program built mid-match is a stall on a browser that compiles on the
- * page's thread (Safari: R03/R04 suspect 1). Lane A's families not warmed yet are allowed by name (WARM_ALLOWED_FOR_NOW).
+ * page's thread (Safari: R03/R04 suspect 1). A family not warmed yet can be allowed by name (WARM_ALLOWED_FOR_NOW):
+ * none is left (the last, a pane's first crack, is warmed since 2026-12-22: glassVisuals.ts warmDraw).
  */
-const WARM_ALLOWED_FOR_NOW = [
-  // Lane A (HANDOFF, "Lane A request from lane B (2026-12-18)"): a pane's first crack. (The sun shafts' pass, the
-  // request's other half, lane B warmed itself: WARM-RAYS, skyEffects.ts warmDraw.)
-  { family: 'glass cracks', test: /glassCrackMat/ },
-];
+const WARM_ALLOWED_FOR_NOW = [];
 const warmvariantsFlow = (browser) => warmFight(browser, { map: 'training_range', bots: 3 });
 
 /**
@@ -14097,6 +14094,21 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
   await give('core.arc_caster');
   const arcs = (await fireUntil(pageUntil(() => window.__cs.view.steadyArcs.count > 0))) ? 1 : 0;
   await frames(steps);
+  // 7. A round stopped by a pane: its star crack (a map with glass: the range's bulletproof one if it has it). The view's
+  // own strike, as a round's end calls it, from 2 m in front of the pane wherever it stands: the sheet of cracks is drawn
+  // whichever way you look.
+  const cracks = await page.evaluate(() => {
+    const g = window.__cs.view.scenario.glass;
+    const p = g.panes.find((q) => q.shown > 0 && q.kind === 'reinforced') ?? g.panes.find((q) => q.shown > 0);
+    if (!p) return null;
+    const { center: c, half: h, yaw } = p.box;
+    const [n, thin] = h.z <= h.x ? [{ x: Math.sin(yaw), z: Math.cos(yaw) }, h.z] : [{ x: Math.cos(yaw), z: -Math.sin(yaw) }, h.x];
+    const at = (d) => ({ x: c.x + n.x * d, y: c.y, z: c.z + n.z * d });
+    g.strike(at(2), at(thin));
+    return g.counts.cracks;
+  });
+  await frames(30);
+  check(cracks === null ? map !== 'training_range' : cracks > 0, `a round stopped by a pane leaves its crack (${cracks === null ? 'no glass on this map' : `${cracks} showing`})`);
   check(holes > 0 && down && smoke && arcs > 0, `the fight happened: holes in the wall, the bot down, a smoke cloud, an arc beam (${JSON.stringify({ holes, down, smoke, arcs })})`);
   const made = await page.evaluate(() => window.__warmTap.made);
   const name = (r) => `${r.shaders} for ${r.users.slice(0, 2).join(', ') || '?'}`;
