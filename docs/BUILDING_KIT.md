@@ -620,7 +620,8 @@ lights; in MapMaker it stays one thing you place, select, turn and theme until y
   keeps its style, its materials, and its paint and left-out parts on the parts that stand in the same place in the
   other version; what sat on a part that is gone, and a choice of an option it hasn't got, goes. Where a copy wouldn't
   fit, nothing changes, and MapMaker names the copy and what is in its way (`setPieceAuthor.ts` `otherInLibrary`,
-  `useLibraryPieceCommand`).
+  `useLibraryPieceCommand`). The other way round: **Export…** writes the version you place here, this map's, and
+  **Import…** puts that file in your library.
 - **Ports** (where a piece meets what's round it: its doors and openings) are drawn on the ghost's and the selected
   piece's outline: a door frame and an arrow out, blue for a door, green for an opening, **red and crossed where a wall
   stands in it** (a tile's wall or window, a block: MapMaker looks just outside the port, at waist to chest height),
