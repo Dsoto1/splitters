@@ -8,8 +8,8 @@ import type { ModelLibrary } from '../content/models.ts';
  * The city kit in a map: facade pieces on rooms with a `facade` option (one
  * GPU-instanced mesh per piece and material, however many bays use it; the
  * city kit's and the Style Packs' facade files alike) and the models of
- * model-backed tiles (city buildings and streets, Neon Megacity towers). Rebuilt whenever the map changes;
- * `ready` settles once the latest build is done: in the scene, superseded, or failed (`error`); it never rejects, so a
+ * model-backed tiles (city buildings and streets, Neon Megacity towers). Rebuilt whenever the pieces or models a map
+ * asks for change (MapMaker sets the map after every edit; most leave them all where they stand); `ready` settles once the latest build is done: in the scene, superseded, or failed (`error`); it never rejects, so a
  * loading screen waiting on it always moves on.
  */
 export class CityVisuals {
@@ -18,6 +18,8 @@ export class CityVisuals {
   error: unknown = null;
   private meshes: Mesh[] = [];
   private nodes: TransformNode[] = [];
+  /** What stands in the scene, as text (its pieces and models with their places), or null: nothing was built, or it was taken away. */
+  private standing: string | null = null;
   /**
    * The copies of the build in progress as they come in: disabled until every one is in and placed. They belong to the
    * build from the moment they exist, so a failed sibling, a newer map or `dispose` takes them away (never left in the
@@ -60,11 +62,14 @@ export class CityVisuals {
     for (const n of this.nodes) n.dispose();
     this.meshes = [];
     this.nodes = [];
+    this.standing = null;
   }
 
   private async make(doc: MapDocument, build: number): Promise<void> {
     const pieces = buildFacades(doc);
     const tiles = tileModels(doc);
+    const asked = JSON.stringify([pieces, tiles]);
+    if (asked === this.standing) return;
     const byFile = new Map<string, typeof pieces>();
     for (const p of pieces) (byFile.get(p.file) ?? byFile.set(p.file, []).get(p.file)!).push(p);
     const files = [...byFile.keys()];
@@ -94,6 +99,7 @@ export class CityVisuals {
     this.staged = [];
     for (const n of this.nodes) n.setEnabled(true);
     files.forEach((f, k) => this.instanceFacades(facadeFiles[k]!, byFile.get(f)!));
+    this.standing = asked;
   }
 
   /** One file's facade pieces: each piece's meshes become thin instances, one per bay. */
