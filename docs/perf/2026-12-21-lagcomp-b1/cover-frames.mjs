@@ -155,11 +155,17 @@ async function one(who, fps, delay) {
   // Late snapshots, released by the shooter's page clock before each of its frames.
   await sPage.evaluate(([link, delay]) => {
     const tr = window.__cs.transport;
-    const inner = tr.onMessage;
+    // (A shared screen's transport has the handler itself; a joined player's hands each decoded snapshot to its
+    // coalescer. Until 2026-12-22 only the first was hooked here and in trace-remote.mjs: online nothing was delayed.)
+    const [at0, key] = typeof tr.onMessage === 'function' ? [tr, 'onMessage'] : [tr.snapshots, 'push'];
+    if (typeof at0?.[key] !== 'function') throw new Error('no way to hold this transport\'s snapshots back');
+    const inner = at0[key].bind(at0);
     const q = [];
     let n = 0;
-    tr.onMessage = (m) => {
+    window.__held = 0;
+    at0[key] = (m) => {
       if (m.t !== 'snapshot' || !(link || delay)) return inner(m);
+      window.__held++;
       const at = performance.now() + link + (delay && ++n % 15 === 0 ? delay : 0);
       q.push({ m, at: Math.max(at, q.length ? q[q.length - 1].at : 0) });
     };
@@ -201,6 +207,8 @@ async function one(who, fps, delay) {
   await put(target, [FROM[0] + 1.5, 0.2, FROM[2]]);
   await look(sPage, sCam, Math.atan2(FROM[0] + 5 - SHOOTER[0], FROM[2] - SHOOTER[2]));
   await look(host, tSeat, Math.PI / 2);
+  // (The view's clock follows a slower link by 5 % a snapshot: time to settle on it.)
+  if (online && who) await run(6, 50);
   const c0 = await run(1.2, 50);
   const edge = await sim((m, me, [c, x0, z]) => { for (let x = x0; x < x0 + 9; x += 0.01) if (!globalThis.__clear({ x: c[0], y: c[1], z: c[2] }, { x, y: 1.65, z })) return x; return null; }, [c0.cam, FROM[0] + 1.5, FROM[2]]);
   // A first round, at nothing in particular: the bullet the others are copied from.
@@ -237,7 +245,7 @@ async function one(who, fps, delay) {
     const base = { mode: MODE, ...(online ? { link: who } : { shooter: who }), fps, delay, phase, edge: +edge.toFixed(2) };
     let unread = 0;
     for (const r of got.log) { const read = reads.get(r.sent); if (read === undefined) { unread++; continue; } out.push({ ...base, ...r, drawnX: +r.drawnX.toFixed(3), hostX: +r.hostX.toFixed(3), read }); }
-    console.log(JSON.stringify({ ...base, inputs: got.log.length, unread, seenLast: got.log.length ? got.log[got.log.length - 1].gone : null, real: got.real.map((s) => [s.sent, s.says, s.struck ?? 'flying']) }));
+    console.log(JSON.stringify({ ...base, held: await sPage.evaluate(() => window.__held), rewind: got.log.length ? got.log.map((r) => r.tick - r.sent).sort((a, b) => a - b)[got.log.length >> 1] : null, inputs: got.log.length, unread, seenLast: got.log.length ? got.log[got.log.length - 1].gone : null, real: got.real.map((s) => [s.sent, s.says, s.struck ?? 'flying']) }));
   }
   for (const p of new Set([host, sPage])) await p.context().close();
   return out;

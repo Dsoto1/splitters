@@ -118,10 +118,14 @@ async function one(order, delay, fps, link) {
   // wait their turn); released by __lagRelease before each of the shooter's frames.
   await sPage.evaluate(([link, delay]) => {
     const tr = window.__cs.transport;
-    const inner = tr.onMessage;
+    // (A joined player's transport hands each decoded snapshot to its coalescer; the host's own has the handler. Until
+    // 2026-12-22 only `onMessage` was set, which a joined player's lacks: LINK and DELAY did nothing online.)
+    const [at0, key] = typeof tr.onMessage === 'function' ? [tr, 'onMessage'] : [tr.snapshots, 'push'];
+    if (typeof at0?.[key] !== 'function') throw new Error('no way to hold this transport\'s snapshots back');
+    const inner = at0[key].bind(at0);
     const q = [];
     let n = 0;
-    tr.onMessage = (m) => {
+    at0[key] = (m) => {
       if (m.t !== 'snapshot') return inner(m);
       const at = performance.now() + link + (delay && ++n % 15 === 0 ? delay : 0);
       q.push({ m, at: Math.max(at, q.length ? q[q.length - 1].at : 0) });
