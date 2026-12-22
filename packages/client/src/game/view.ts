@@ -159,6 +159,7 @@ import { castSmall } from './shadowFlags.ts';
 import { shadowOnly, shadowOnlyEnd, wantsShadowSelf } from './shadowSelf.ts';
 import { ImpactVisuals } from './impactVisuals.ts';
 import { ThrowArc } from './throwArc.ts';
+import { createBoomRing, warmBoomRing } from './boomRing.ts';
 import { createStarFlash, kickFlash, starFlashOn, warmStarFlash } from './muzzleVisuals.ts';
 import { MuzzleFlashRig, loadMuzzleFlashes, muzzleEffectFor } from './muzzleFlash.ts';
 import { landStyle } from './projectileLand.ts';
@@ -6881,21 +6882,9 @@ export class GameView {
       ball('boomBurst', i % 2 ? '#ff8a2a' : '#ffcf5a', { x: at.x + Math.cos(a) * d, y: at.y + Math.random() * radius * 0.5, z: at.z + Math.sin(a) * d }, radius * (0.6 + Math.random() * 0.4), 80 + i * 55, 520, 0.85);
     }
     // Shockwave: a flat ring racing out along the ground.
-    const ring = CreateTorus('boomRing', { diameter: 1, thickness: 0.06, tessellation: 40 }, this.scene);
-    const ringMat = glow(this.scene, 'boomRingMat', '#fff1d6', 1);
-    ring.material = ringMat;
-    ring.isPickable = false;
+    const { ring, grow } = createBoomRing(this.scene);
     ring.position.set(at.x, at.y - 0.3, at.z);
-    this.effects.push({
-      mesh: ring,
-      born: now,
-      ttl: 480,
-      update: (f) => {
-        const r = radius * 0.5 + radius * 3 * Math.sqrt(f);
-        ring.scaling.set(r, 1 + 6 * (1 - f), r);
-        ringMat.alpha = 0.7 * strength * (1 - f);
-      },
-    });
+    this.effects.push({ mesh: ring, born: now, ttl: 480, update: (f) => grow(f, radius, strength) });
     this.impacts.sparkBurst(at, 40, 9);
     vehicleDebris(radius).forEach((b, i) => this.debris(at, i ? '#6b2a12' : '#26221f', b.size, b.count, b.speed));
     for (let i = 0; i < 10; i++) {
@@ -7044,9 +7033,12 @@ export class GameView {
     // Your own star (createMuzzleFlash's, under the view root): at the hip the view root is GUN_LENS larger across the
     // view axis only, so it draws non-uniformly scaled, a program of its own; the uniform one is the far star's above.
     const endOwnStar = warmStarFlash(this.scene, stage, 'prewarm_own_star', 0.32, [GUN_LENS, GUN_LENS, 1]);
+    // A vehicle's blast ring, stretched as it is in play (boomRing.ts).
+    const endRing = warmBoomRing(this.scene, stage);
     return () => {
       endStar();
       endOwnStar();
+      endRing();
       casings.remove(shell);
       this.debrisBatch?.remove(chunk);
       for (const b of batches) {

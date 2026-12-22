@@ -14,6 +14,7 @@ import { GlassVisuals } from '../src/game/glassVisuals.ts';
 import { warmOpticGlass } from '../src/game/opticHousing.ts';
 import { createStarFlash, kickFlash, warmStarFlash } from '../src/game/muzzleVisuals.ts';
 import { GUN_LENS } from '../src/game/gunLens.ts';
+import { createBoomRing, warmBoomRing } from '../src/game/boomRing.ts';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { MapEntity } from '@tiletrigger/shared';
 import { makeMap } from '../../shared/test/helpers.ts';
@@ -282,6 +283,33 @@ describe('the warm-up draws of a fight\'s pieces', () => {
     // Still a speck: no bigger on screen than the far star's warm.
     const world = star.getWorldMatrix();
     expect(Math.hypot(world.m[0]!, world.m[1]!, world.m[2]!)).toBeLessThan(0.01);
+    end();
+    expect(names(s)).toEqual(before);
+    expect(s.materials.length).toBe(mats);
+  });
+
+  it("a vehicle's blast ring: warmed as play stretches it (wider than it is tall, a program of its own), catching shadows as in play, a speck, gone at the end", () => {
+    const s = scene();
+    const stage = new TransformNode('stage', s);
+    const before = names(s);
+    const mats = s.materials.length;
+    // Play's ring, at any moment of its growth.
+    const { ring, grow } = createBoomRing(s);
+    grow(0.4, 5, 1);
+    ring.computeWorldMatrix(true);
+    expect(ring.nonUniformScaling).toBe(true);
+    expect(ring.receiveShadows).toBe(true);
+    ring.material!.dispose();
+    ring.dispose();
+    const end = warmBoomRing(s, stage);
+    const warm = s.getMeshByName('boomRing') as Mesh;
+    warm.computeWorldMatrix(true);
+    expect(warm.parent).toBe(stage);
+    expect(warm.nonUniformScaling).toBe(true);
+    expect(warm.receiveShadows).toBe(true);
+    expect(warm.alwaysSelectAsActiveMesh).toBe(true);
+    expect((warm.material as StandardMaterial).alpha).toBeLessThan(1);
+    expect(Math.max(...warm.getBoundingInfo().boundingBox.extendSizeWorld.asArray())).toBeLessThan(0.01);
     end();
     expect(names(s)).toEqual(before);
     expect(s.materials.length).toBe(mats);
