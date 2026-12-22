@@ -15,7 +15,7 @@ type Entity = MapDocument['entities'][number];
 const PER_SIDE = 8;
 const SEEDS = [1, 2, 3, 4];
 /** Where last round's survivors stand: the middle, over 50 m from every spawn (nearer, an enemy just back would see them there). */
-const MIDDLE = { x: 60, z: 8 };
+const MIDDLE = { x: 60, y: 0, z: 8 };
 
 /** A 128 x 24 m yard, eight spawn points at each end. */
 function yard(extra: Entity[]): MapDocument {
