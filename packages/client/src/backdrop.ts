@@ -1268,13 +1268,12 @@ const THEME_BELTS: Record<string, Partial<BeltProfile>> = {
  * instances drew every copy of a model in one draw.
  */
 export const BELT_SQUARES = 4;
-const BLOCK_PAINTS: readonly string[] = ['core.pbr_glass_facade', 'core.pbr_brick_red', 'core.pbr_concrete', 'core.pbr_plaster', 'core.pbr_siding', 'core.pbr_brick_old'];
-/** The two facades the city blocks of one square wear (each paint in a square is a mesh and a draw of its own). */
+/** What the city blocks past the border are painted with: three paints most themes already load for something else. */
+const BLOCK_PAINTS: readonly string[] = ['core.pbr_brick_red', 'core.pbr_brick_old', 'core.pbr_concrete'];
+/** The two paints the city blocks of one square wear (each paint in a square is a mesh and a draw of its own). */
 function squarePaints(doc: MapDocument, x: number, z: number): string[] {
-  const rand = seeded(`${doc.metadata.id} ${blockGroup(x, z, 0)}`);
-  const first = Math.floor(rand() * BLOCK_PAINTS.length);
-  const second = (first + 1 + Math.floor(rand() * (BLOCK_PAINTS.length - 1))) % BLOCK_PAINTS.length;
-  return [BLOCK_PAINTS[first]!, BLOCK_PAINTS[second]!];
+  const without = Math.floor(seeded(`${doc.metadata.id} ${blockGroup(x, z, 0)}`)() * BLOCK_PAINTS.length);
+  return BLOCK_PAINTS.filter((_, i) => i !== without);
 }
 
 /** City blocks are merged per material and square of this many metres (as wide as the belt's batches). */
