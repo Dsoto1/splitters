@@ -656,9 +656,9 @@ lights; in MapMaker it stays one thing you place, select, turn and theme until y
   materials matched a look (then they become roles and the piece re-themes). It goes into **My set pieces**, kept in
   this browser next to your maps (`cs.setpieces`, at most 64). Placed in a map, the map carries its definition
   (`setPieceDefs`), so the map plays anywhere.
-- **Your library:** pick one of your pieces to **Export…** it (a `.setpiece.json` file) or **Delete** it; **Import…**
-  (under My set pieces) adds pieces from a file, checked first (a piece naming a tile, prop or material the game
-  hasn't got is refused). A piece that came with a map can be saved to your library from the panel. Nothing is
+- **Your library:** pick one of your pieces to **Export…** it (a `.setpiece.json` file, with the styles of your own it
+  wears) or **Delete** it; **Import…** (under My set pieces) adds pieces from a file, checked first (a piece naming a
+  tile, prop or material the game hasn't got is refused), and their styles to My styles. A piece that came with a map can be saved to your library from the panel. Nothing is
   uploaded.
 - **The owner** also sees **Export for content/setpieces/**: the piece as a family file (its id `setpiece.<name>`) to
   add to `content/setpieces/` and ship, the way official maps are files (docs/CONTENT_PIPELINE.md, "Set pieces").

@@ -4871,6 +4871,45 @@ async function editordressFlow(browser) {
   const taken = await worn();
   check(wears(taken, 1) && taken.parts[0] === saved.parts[0], `another map takes your style with the structure (${JSON.stringify(taken)})`);
   await shot('own-style-other-map');
+  // ---- Its file takes your style along: exported, both gone from this browser, imported and placed on an empty map.
+  page.removeAllListeners('dialog');
+  const asked = [];
+  page.on('dialog', (d) => {
+    asked.push(d.message());
+    return d.accept();
+  });
+  await clickTool(page, '[data-tool="setpiece:local.storey_mix"]');
+  const [download] = await Promise.all([page.waitForEvent('download', { timeout: T(10000) }), tap('#ed-sp-export')]);
+  const file = join(mkdtempSync(join(tmpdir(), 'tt-style-')), download.suggestedFilename());
+  await download.saveAs(file);
+  const inFile = (JSON.parse(readFileSync(file, 'utf8')).looks ?? []).map((l) => l.id);
+  check(inFile.join() === 'my_harbour_brick', `Export writes your style into the structure's file (${download.suggestedFilename()}: ${JSON.stringify(inFile)})`);
+  const mine = () => page.evaluate(() => ({ pieces: JSON.parse(localStorage.getItem('cs.setpieces') ?? '[]').map((s) => s.def.id), looks: JSON.parse(localStorage.getItem('cs.looks') ?? '[]').map((s) => s.look.id) }));
+  await newMap(page, 96);
+  await page.evaluate(() => window.__editor.showPane('paint'));
+  await tap('#ed-my-looks [data-look="my_harbour_brick"] [data-act="delete"]');
+  check(/"Storey Mix" in My structures wears it too/.test(asked.at(-1) ?? ''), `Delete names the structure that wears the style (${asked.at(-1)})`);
+  await clickTool(page, '[data-tool="setpiece:local.storey_mix"]');
+  await tap('#ed-sp-delete');
+  await settle();
+  const gone = await mine();
+  await page.setInputFiles('#ed-sp-import-file', file);
+  await page.waitForFunction(() => (localStorage.getItem('cs.setpieces') ?? '').includes('local.storey_mix'), null, { timeout: T(10000) }).catch(() => {});
+  await settle();
+  const back = await mine();
+  const said = await page.textContent('#ed-toast');
+  check(!gone.pieces.includes('local.storey_mix') && !gone.looks.length && back.pieces.includes('local.storey_mix') && back.looks.join() === 'my_harbour_brick' && /its style "Harbour Brick" in My styles/.test(said), `Import brings the structure and its style back (${said}; ${JSON.stringify({ gone, back })})`);
+  await page.evaluate(() => window.__editor.setTool({ kind: 'setpiece', piece: 'local.storey_mix' }));
+  await look([30, 40, -20], [30, 0, 4]);
+  const o = await at(30, 0, 4);
+  await pointAt([30, 0, 4], o);
+  r0 = await rev();
+  await page.mouse.click(o.x, o.y);
+  check(await changed(r0), `the imported structure placed (${await status()})`);
+  await settle();
+  const imported = await worn();
+  check(wears(imported, 1) && imported.parts[0] === saved.parts[0], `it stands in your style (${JSON.stringify(imported)})`);
+  await shot('own-style-imported');
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
 }
@@ -13062,7 +13101,7 @@ async function canyonFlow(browser) {
   const rampHeld = await shapeState();
   await page.mouse.up();
   const rampMade = await shapeState();
-  check(rampBefore.shape === 'ramp' && rampHeld.dragging && /^Ramp · [\d.]+ m long · up [\d.]+ m · [\d.]+° · (players and bots can walk it|too steep to walk[^·]*) · (vehicles can drive it|too steep for )/.test(rampHeld.status) && rampMade.steps === rampBefore.steps + 1 && !rampMade.dragging, `Ramp: a drag from the foot to the pad lays a grade and says how long and steep, one undo step (${JSON.stringify({ held: rampHeld.status, steps: [rampBefore.steps, rampMade.steps] })})`);
+  check(rampBefore.shape === 'ramp' && rampHeld.dragging && /^Ramp · [\d.]+ m long · up [\d.]+ m · [\d.]+° · (players and bots can walk it|players can walk it, bots may[^·]*|too steep to walk[^·]*) · (vehicles can drive it|too steep for )/.test(rampHeld.status) && rampMade.steps === rampBefore.steps + 1 && !rampMade.dragging, `Ramp: a drag from the foot to the pad lays a grade and says how long and steep, one undo step (${JSON.stringify({ held: rampHeld.status, steps: [rampBefore.steps, rampMade.steps] })})`);
   await page.keyboard.press('Control+z');
   await page.keyboard.press('Control+z');
   const shapesUndone = await shapeState();
@@ -31989,7 +32028,7 @@ async function handoffFlow(browser) {
   // others; that wait was the "frozen friend" the host dropped as silent.
   const own = [];
   const separate = async () => {
-    const b = await browser.browserType().launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], ...(process.env.E2E_CHROMIUM ? { executablePath: process.env.E2E_CHROMIUM } : {}) });
+    const b = await browser.browserType().launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], ...(process.env.E2E_CHROMIUM || CHROMIUM ? { executablePath: process.env.E2E_CHROMIUM || CHROMIUM } : {}) });
     instrumentBrowser(b);
     own.push(b);
     return b;

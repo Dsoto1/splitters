@@ -316,7 +316,12 @@ migration from v68 is the identity: old maps load and draw unchanged.
   them asked the copy only: deleting any set piece took your style off every building that wore it. Coming into a map, a
   style never replaces the map's own of the same id; over 32 the step is refused, saying so. A map that has lost one
   names the building in its list of problems (`setpiece.style`, a warning): the style's card and a click on the building
-  put it back. Not carried yet: an exported `.setpiece.json` names your style but doesn't hold it.
+  put it back.
+- **And its file takes the style along** (2026-12-22, client `editor/storage.ts`). Export… writes the styles of your own
+  a structure names beside its fields (`looks`, the map's own before your library's); Import… checks them like the
+  piece and puts those of the pieces it saved into My styles. One of yours is never replaced: when it is another one
+  under the same id, the toast says that yours stays. A build from before reads the piece and leaves the styles.
+  Delete on a style's card names the structures of yours that wear it: a map keeps its own copy, they only name it.
 
 ## 7. Steps
 

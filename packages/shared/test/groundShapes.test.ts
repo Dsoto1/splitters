@@ -1,6 +1,6 @@
 // MapMaker terrain T2 (docs/MAPMAKER_TERRAIN.md): ramps and plateaus, as commands and as headless actions.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BAY, MapActions, PLAYER, STOREY, applyBrush, applyCommand, initPhysics, newMapDocument, newTerrain, plateauCommand, plateauInfo, rampCommand, rampInfo, terrainHeightAt, type MapDocument, type TerrainData } from '../src/index.ts';
+import { BAY, BOT_SLOPE_DEGREES, MapActions, PLAYER, STOREY, applyBrush, applyCommand, initPhysics, newMapDocument, newTerrain, plateauCommand, plateauInfo, rampCommand, rampInfo, rampWalkVerdict, terrainHeightAt, type MapDocument, type TerrainData } from '../src/index.ts';
 import { initNavigation, mapNavigation } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
@@ -16,7 +16,7 @@ describe('a ramp', () => {
   it('is a straight grade from its foot to its top, as wide as asked, with its numbers', () => {
     const doc = on(newTerrain(64, 2));
     const spec = { from: [-10, 0], to: [10, 0], width: 8, fromY: 0, toY: 4 } as const;
-    expect(rampInfo(doc.terrain!, spec)).toEqual({ fromY: 0, toY: 4, length: 20, rise: 4, slopeDegrees: 11.3, walkable: true, vehiclesStopped: [], noVehicles: false });
+    expect(rampInfo(doc.terrain!, spec)).toEqual({ fromY: 0, toY: 4, length: 20, rise: 4, slopeDegrees: 11.3, walkable: true, bots: true, vehiclesStopped: [], noVehicles: false });
     const r = rampCommand(doc, spec);
     const t = after(doc, r);
     // On the grade across its whole width, to the centimetre; level landings past each end.
@@ -67,6 +67,50 @@ describe('a ramp', () => {
     expect(reach(after(doc, rampCommand(doc, { from: [-18, 0], to: [2, 0], width: 6, fromY: 0, toY: 6 })))).toBe(true);
     // 6 m up in 4 m: 56°, steeper than anyone walks; no banks to go round by.
     expect(reach(after(doc, rampCommand(doc, { from: [-4, 0], to: [0, 0], width: 6, fromY: 0, toY: 6, blend: 0 })))).toBe(false);
+  });
+});
+
+describe('how steep a ramp bots walk', () => {
+  // A slope of `deg` running `turn` degrees off the ground's grid, 6 m up, level below and above it.
+  const way = (deg: number, turn: number, spacing: number): boolean => {
+    const t = newTerrain(64, spacing);
+    const [ux, uz] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
+    const grade = Math.tan((deg * Math.PI) / 180);
+    for (let r = 0; r < t.rows; r++) {
+      for (let c = 0; c < t.cols; c++) {
+        const s = (t.origin[0] + c * spacing) * ux + (t.origin[1] + r * spacing) * uz;
+        t.heights[r * t.cols + c] = Math.round(Math.min(6, Math.max(0, s * grade)) * 100);
+      }
+    }
+    const [foot, top] = [{ x: -14 * ux, y: 0, z: -14 * uz }, { x: 18 * ux, y: 6, z: 18 * uz }];
+    const built = mapNavigation({ ...makeMap([], [[foot.x, 0, foot.z]]), terrain: t });
+    const path = built.nav.findPath(foot, top);
+    built.physics.free();
+    built.nav.destroy();
+    return path !== null;
+  };
+
+  it('up to BOT_SLOPE_DEGREES in every direction; a little more along the ground’s grid and there is no way up', () => {
+    for (const spacing of [1, 2]) for (const turn of [0, 20, 45, 90]) expect(way(BOT_SLOPE_DEGREES, turn, spacing), `${BOT_SLOPE_DEGREES}° turned ${turn}°, a point every ${spacing} m`).toBe(true);
+    for (const turn of [0, 90]) expect(way(BOT_SLOPE_DEGREES + 2, turn, 2), `${BOT_SLOPE_DEGREES + 2}° turned ${turn}°`).toBe(false);
+  });
+
+  it('the ramp says so: both walk it, players only, nobody', () => {
+    const t = newTerrain(64, 2);
+    const at = (deg: number) => rampInfo(t, { from: [0, 0], to: [10, 0], width: 6, fromY: 0, toY: 10 * Math.tan((deg * Math.PI) / 180) })!;
+    expect([30, 36, 40, 49, 52].map((d) => [at(d).walkable, at(d).bots])).toEqual([
+      [true, true],
+      [true, true],
+      [true, false],
+      [true, false],
+      [false, false],
+    ]);
+    expect(rampWalkVerdict(at(30))).toBe('players and bots can walk it');
+    expect(rampWalkVerdict(at(40))).toBe('players can walk it, bots may find no way up (over 36°): make it longer');
+    expect(rampWalkVerdict(at(52))).toBe('too steep to walk (over 50°): make it longer');
+    // In a step list's log too.
+    const log = new MapActions(on(newTerrain(64, 2))).runSteps([{ op: 'ramp', from: [0, 0], to: [8, 0], fromY: 0, toY: 7 }]);
+    expect(log[0]!.note).toBe('ramp 8 m long, 7 m up, 41.2° (bots may find no way up) (too steep for the Troop Buggy (over 37°), other vehicles can drive it)');
   });
 });
 
