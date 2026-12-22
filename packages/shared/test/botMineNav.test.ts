@@ -84,7 +84,7 @@ describe('bots and Proximity Mines', () => {
     const foe = m.addHuman('far')!;
     const team = m.teams.map((x: Any) => x.id).find((x: string) => x !== foe.faction);
     const bot = m.addBot('bot', CORE_BOT_PROFILES[3]!, BOT_DIFFICULTIES.normal, true, { team });
-    const mate = m.addHuman('mate', undefined, { team }) ?? null;
+    const mate = m.addHuman('mate', undefined, team);
     for (let i = 0; i < 3; i++) m.step();
     const def = getWeapon('core.rifle');
     bot.weapons.clear();
