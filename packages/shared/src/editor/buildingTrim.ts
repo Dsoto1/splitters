@@ -15,7 +15,10 @@
  *   default TRIM.damp.shade: about a fifth darker, a little cool), fading out over its top 18 cm in thin steps back to
  *   the wall's own colour, so it has no top line;
  * - (ART03-G1) `salt`: a faint, broken line of salt just above the tide line (the style gives the pale look): short
- *   pieces of different heights with gaps between, laid out from where they stand (the same building, the same line).
+ *   pieces of different heights with gaps between, laid out from where they stand (the same building, the same line);
+ * - (ART02-G2) `frieze`: a band from the door head to the ceiling (TRIM.frieze.from to .to over each storey's floor),
+ *   round the outline outside and on every inner wall face inside, stopping at openings that reach it; its texture
+ *   starts at its own foot and start (WorldBox.texOrigin), so a band pattern one band high shows whole repeats.
  *
  * Damp and salt are weathering drawn from the building's own materials: no texture, no shader, nothing animated.
  *
@@ -32,7 +35,7 @@ import { block, r3, type BlockPart } from './buildingShapes.ts';
 import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 
 /** The trim kinds a style may give (content/styles/<id>.json `building.trim`; tools/content/setpieces.mjs reads this list). */
-export const TRIM_KINDS = ['course', 'plinth', 'skirting', 'sills', 'lintels', 'cornice', 'pilasters', 'damp', 'salt'] as const;
+export const TRIM_KINDS = ['course', 'plinth', 'skirting', 'sills', 'lintels', 'cornice', 'pilasters', 'damp', 'salt', 'frieze'] as const;
 export type TrimKind = (typeof TRIM_KINDS)[number];
 /**
  * What one kind is made of: a material role of the building (its style's, its storey's, its Materials), or a material
@@ -51,6 +54,11 @@ export interface TrimPiece {
   block: BlockPart;
   /** A shade (#rrggbb) to multiply onto the tint its material resolves to (shadeTint), when its look darkens. */
   shade?: string;
+  /**
+   * (ART02-G2) A band's texture starts here (m up, the piece's frame) and at the box's own start along its wall, not at
+   * the world's origin (WorldBox.texOrigin): a pattern one band high shows whole repeats wherever the band stands.
+   */
+  texFoot?: number;
 }
 
 /** A tint darkened by a shade: the two multiplied (null: white), lower case #rrggbb. */
@@ -110,6 +118,12 @@ export const TRIM = {
   damp: { proud: 0.012, height: 0.6, fade: 0.42, steps: 3, shade: '#c6cad4', sink: 0.02 },
   /** `height`: the tallest piece (each 40 to 100 % of it); pieces `piece` to `piece` + `spread` m long, one in `gap` left out. */
   salt: { proud: 0.016, height: 0.05, piece: 0.5, spread: 0.6, gap: 4 },
+  /**
+   * (ART02-G2) From the door head (3 m) to the ceiling (the floor slab's underside, 3.5 m), over the storey's floor;
+   * drawn `inset` short of both (a lintel's foot is the door head, a pilaster's top and a cornice's or course's foot
+   * the ceiling), its texture still laid from 3 m: a 0.5 m pattern loses a millimetre-thin edge, not a step.
+   */
+  frieze: { proud: 0.03, from: 3, to: 3.5, inset: 0.004 },
 } as const;
 const EMBED = 0.01;
 /** A long wall, for pilasters: this many bay sides in a straight line, or more. */
@@ -213,13 +227,13 @@ export function buildingTrim(b: BuildingData, d: Pick<DerivedBuilding, 'parts' |
   });
   const posts = new Set(d.posts.filter((p) => p.look).map((p) => `${p.z}:${p.key}`));
   // A box along a line (o: the line's direction; at: across, from p0 to p1 off it), u0..u1 along, y0..y1 up.
-  const push = (kind: TrimKind, z: number, part: number, look: TrimLook, o: 'h' | 'v', u0: number, u1: number, c0: number, c1: number, y0: number, y1: number, shade = look.shade) => {
+  const push = (kind: TrimKind, z: number, part: number, look: TrimLook, o: 'h' | 'v', u0: number, u1: number, c0: number, c1: number, y0: number, y1: number, shade = look.shade, texFoot?: number) => {
     if (out.length >= MAX_TRIM_PIECES || u1 - u0 < 0.02 || y1 - y0 < 0.01) return;
     const [cA, cB] = [Math.min(c0, c1), Math.max(c0, c1)];
     const [x, zz, w, dd] = o === 'h' ? [(u0 + u1) / 2, (cA + cB) / 2, u1 - u0, cB - cA] : [(cA + cB) / 2, (u0 + u1) / 2, cB - cA, u1 - u0];
     const m = 'role' in look ? { role: look.role, storey: z } : { material: look.material, tint: look.tint ?? null };
     const q = block(x, y0, zz, w, y1 - y0, dd, 'trim');
-    out.push({ kind, storey: z, part, block: { ...q, ...('role' in m ? { material: m } : { material: m.material, tint: m.tint }) } as BlockPart, ...(shade ? { shade } : {}) });
+    out.push({ kind, storey: z, part, block: { ...q, ...('role' in m ? { material: m } : { material: m.material, tint: m.tint }) } as BlockPart, ...(shade ? { shade } : {}), ...(texFoot !== undefined ? { texFoot } : {}) });
   };
   // Spans of u0..u1 left once the holes reaching down to `below` (m over the wall's foot) are cut out, `pad` m clear.
   const around = (u0: number, u1: number, holes: readonly Hole[], below: number, pad = 0): [number, number][] => {
@@ -231,6 +245,9 @@ export function buildingTrim(b: BuildingData, d: Pick<DerivedBuilding, 'parts' |
     }
     return spans;
   };
+  /** Spans of u0..u1 left once the holes reaching up into ya..yb (m over the wall's foot) are cut out. */
+  const clearOf = (u0: number, u1: number, holes: readonly Hole[], ya: number, yb: number): [number, number][] =>
+    around(u0, u1, holes.filter((h) => h.y1 > ya + 0.01 && h.y0 < yb), Infinity);
 
   const zs = [...b.storeys].filter((s) => s.bays.length).map((s) => s.z).sort((p, q) => p - q);
   for (const z of zs) {
@@ -262,6 +279,25 @@ export function buildingTrim(b: BuildingData, d: Pick<DerivedBuilding, 'parts' |
         for (const [u0, u1] of around(w.a, w.b, w.holes, 0.05)) {
           if (low) push('skirting', z, w.part, spec.skirting, w.o, u0, u1, w.c0 + EMBED, w.c0 - TRIM.skirting.proud, w.y, w.y + top);
           if (high) push('skirting', z, w.part, spec.skirting, w.o, u0, u1, w.c1 - EMBED, w.c1 + TRIM.skirting.proud, w.y, w.y + top);
+        }
+      }
+    }
+
+    // ---- (ART02-G2) Inside: the frieze on each inner face, as skirting finds them, where the wall reaches its top.
+    const F = TRIM.frieze;
+    if (spec.frieze) {
+      for (const w of mine) {
+        if (w.h < F.to - 1e-3) continue;
+        const onGrid = (v: number) => Math.abs(v - Math.round(v / BAY) * BAY) < 1e-3;
+        const inner = onGrid((w.c0 + w.c1) / 2);
+        const low = inner || !onGrid(w.c0);
+        const high = inner || !onGrid(w.c1);
+        // (Along z a few millimetres lower at the top, as the skirting, so where two meet in a corner their tops are never one plane.)
+        const drop = w.o === 'v' ? 0.005 : 0;
+        for (const [u0, u1] of clearOf(w.a, w.b, w.holes, F.from, F.to)) {
+          const [ya, yb] = [w.y + F.from + F.inset, w.y + F.to - F.inset - drop];
+          if (low) push('frieze', z, w.part, spec.frieze, w.o, u0, u1, w.c0 + EMBED, w.c0 - F.proud, ya, yb, undefined, w.y + F.from);
+          if (high) push('frieze', z, w.part, spec.frieze, w.o, u0, u1, w.c1 - EMBED, w.c1 + F.proud, ya, yb, undefined, w.y + F.from);
         }
       }
     }
@@ -299,7 +335,7 @@ export function buildingTrim(b: BuildingData, d: Pick<DerivedBuilding, 'parts' |
       return outNext ? -1 : inNext ? 0 : 1;
     };
     /** A band along each outline edge where `want` says, `proud` out from the face, y0..y1. */
-    const band = (kind: TrimKind, look: TrimLook, proud: number, ya: number, yb: number, want: (o: (typeof outline)[number]) => boolean, cut?: (o: (typeof outline)[number]) => [number, number][], shade?: string, broken?: boolean) => {
+    const band = (kind: TrimKind, look: TrimLook, proud: number, ya: number, yb: number, want: (o: (typeof outline)[number]) => boolean, cut?: (o: (typeof outline)[number]) => [number, number][], shade?: string, broken?: boolean, texFoot?: number) => {
       for (const o of outline) {
         if (!want(o)) continue;
         let [u0, u1] = [o.a, o.b];
@@ -314,7 +350,7 @@ export function buildingTrim(b: BuildingData, d: Pick<DerivedBuilding, 'parts' |
         }
         const spans = cut ? cut(o).map(([p, q]) => [Math.max(p, u0), Math.min(q, u1)] as [number, number]).filter(([p, q]) => q > p) : [[u0, u1] as [number, number]];
         for (const [p, q] of spans) {
-          if (!broken) push(kind, z, o.wall.part, look, o.e.o, p, q, o.line - o.s * EMBED, o.line + o.s * proud, ya, yb, shade ?? look.shade);
+          if (!broken) push(kind, z, o.wall.part, look, o.e.o, p, q, o.line - o.s * EMBED, o.line + o.s * proud, ya, yb, shade ?? look.shade, texFoot);
           else for (const [a, c, top] of brokenLine(p, q, o.line, o.e.o)) push(kind, z, o.wall.part, look, o.e.o, a, c, o.line - o.s * EMBED, o.line + o.s * proud, ya, ya + (yb - ya) * top, shade ?? look.shade);
         }
       }
@@ -351,6 +387,11 @@ export function buildingTrim(b: BuildingData, d: Pick<DerivedBuilding, 'parts' |
       const want = (o: (typeof outline)[number]) => roofed(inBay(o));
       band('cornice', spec.cornice, TRIM.cornice.proud, top - BUILD_SLAB, top - TRIM.cornice.capFrom, want);
       band('cornice', spec.cornice, TRIM.cornice.cap, top - TRIM.cornice.capFrom, top + TRIM.cornice.capOver, want);
+    }
+    // (ART02-G2) The frieze outside: round the outline from the door head to the ceiling, stopping at openings reaching it.
+    if (spec.frieze) {
+      const reach = (o: (typeof outline)[number]) => clearOf(o.a - 1, o.b + 1, o.holes.map((h) => ({ ...h, y0: h.y0 + o.wall.y - y0, y1: h.y1 + o.wall.y - y0 })), F.from, F.to);
+      band('frieze', spec.frieze, F.proud, y0 + F.from + F.inset, y0 + F.to - F.inset, (o) => o.wall.y + o.wall.h >= y0 + F.to - 1e-3, reach, undefined, false, y0 + F.from);
     }
     // Sills and lintels of the openings on the outline.
     for (const o of outline) {

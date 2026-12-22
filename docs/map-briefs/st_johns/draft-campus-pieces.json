@@ -1,0 +1,12 @@
+{
+ "$comment": "HELD: waits for lane A's set pieces (wip/campus-pieces, requests 2 to 7 of MAPMAKER_REQUESTS.md) on main. The option names and values are the ones asked for; put lane A's own names here if they differ. Nothing below can be applied before that: MapMaker refuses an option the piece does not have. Every other fault of requests 2 to 7 is mended in the piece itself and needs no step. Places and reasons: MAPMAKER_REQUESTS.md, section 3.",
+ "steps": [
+  {"op": "option", "id": "setpiece_4tw978dgz3", "name": "front", "value": "windows", "what": "Harlan Pryce, west end: windows on every floor (all five look out over the lawn; the round turret stands beside them)"},
+  {"op": "option", "id": "setpiece_58q7mf5eb8", "name": "front", "value": "windows", "what": "Harlan Pryce, east end: windows on every floor"},
+  {"op": "option", "id": "setpiece_6yo07jalgv", "name": "front", "value": "windows", "what": "Wexcombe, east end: windows on every floor"},
+  {"op": "option", "id": "setpiece_a3c0dpzi2u", "name": "front", "value": "windows", "what": "Brennock, east end, beside the skyway: windows on every floor by the stair and at the top over the lobby; the skyway's double door stays where the wide window would be"},
+  {"op": "option", "id": "setpiece_w2p496421w", "name": "front", "value": "over_door", "what": "Brennock, west end: only the two windows over the lobby's door; the square corner tower stands flat against the stair's side, where today's top window already looks into its stone"},
+  {"op": "option", "id": "setpiece_no4w7k02dt", "name": "end", "value": "stone", "what": "the chapel, east end: a closed stone wall in place of the bare white one"},
+  {"op": "option", "id": "setpiece_hgx183rbia", "name": "west", "value": "arch", "what": "Lantern Hall's annex: a blind arch in its blank west wall, so nothing new looks in or out"}
+ ]
+}

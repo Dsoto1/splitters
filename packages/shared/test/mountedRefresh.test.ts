@@ -20,9 +20,9 @@ const ALLOWANCE = 400;
 const SAMPLE = 200;
 
 /**
- * St. Jasper's, one bot at the wheel of the vehicle (mount 693) where the 96-bot seed 42 replay had slot 75 driving it
- * at tick 338, sent to the same goal (266 m of route, through the academy). Counts the physics calls its
- * thinkMounted makes each tick.
+ * St. Jasper's, one bot at the wheel of the troop buggy (`mount_2860`; mount 693 of that day's map) where the 96-bot
+ * seed 42 replay had slot 75 driving it at tick 338, sent to the same goal (266 m of route, through the academy).
+ * Counts the physics calls its thinkMounted makes each tick.
  */
 function drive(blocked?: (c: Vec3) => boolean) {
   const r = loadMap(readFileSync(new URL('../../../maps/st_johns.json', import.meta.url), 'utf8'));
@@ -30,7 +30,8 @@ function drive(blocked?: (c: Vec3) => boolean) {
   const match = new Match(r.map, { ...rulesForMode(r.map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0, respawnDelayTicks: 100_000 }, 42);
   const c = match.addBot('driver', { ...CORE_BOT_PROFILES[3]!, exploration: 0, itemGreed: 0, tags: [] }, BOT_DIFFICULTIES.normal)! as Combatant;
   match.step();
-  const m = (match as Any).mounts.find((x: Any) => x.index === 693);
+  // By its id: its place in the map's list moves with every edit of the map.
+  const m = (match as Any).mounts.find((x: Any) => match.map.entities[x.index]!.id === 'mount_2860');
   c.move = { pos: { x: m.pos.x + 2, y: m.pos.y + 0.3, z: m.pos.z }, velY: 0, grounded: true };
   expect((match as Any).enterMount(c)).toBe(true);
   const brain = c.bot as Any;
@@ -246,7 +247,7 @@ describe('a bot just in at the wheel checks its first route over ticks, holding 
     const goal = brain.roamGoal as Vec3;
     const route = (match as Any).nav.findPath(m.pos, goal) as Vec3[];
     const tick = (match as Any).tick as number;
-    brain.boardedFit = { index: 693, at: { ...m.pos }, goal: { ...goal }, route, gone: (match as Any).nav.goneVersion, tick };
+    brain.boardedFit = { index: m.index, at: { ...m.pos }, goal: { ...goal }, route, gone: (match as Any).nav.goneVersion, tick };
     step();
     expect(perTick[0]).toBeLessThan(50);
     expect(brain.mountedFit).toBeNull();
@@ -254,7 +255,7 @@ describe('a bot just in at the wheel checks its first route over ticks, holding 
     match.destroy();
     // The same, boarded for somewhere else: no shortcut.
     const other = drive();
-    other.brain.boardedFit = { index: 693, at: { ...other.m.pos }, goal: { x: 60, y: 0, z: 60 }, route, gone: (other.match as Any).nav.goneVersion, tick };
+    other.brain.boardedFit = { index: other.m.index, at: { ...other.m.pos }, goal: { x: 60, y: 0, z: 60 }, route, gone: (other.match as Any).nav.goneVersion, tick };
     other.step();
     expect(other.brain.mountedFit?.entry).toBe(true);
     other.match.destroy();

@@ -1,0 +1,5191 @@
+[
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 30,
+  "delay": 0,
+  "phase": 0,
+  "last": 0,
+  "edge": 65.32,
+  "drawnX": 65.233,
+  "left": 0.087,
+  "tick": 387,
+  "shown": 379,
+  "read": 381,
+  "sent": 379,
+  "rewindB1": 8,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.328,
+  "judgedOldX": 65.502,
+  "hostX": 66.024,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 12,
+   "b1Only": 5,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 16,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ],
+    [
+     -0.1,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 9,
+  "goneAny": 5,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 30,
+  "delay": 0,
+  "phase": 0,
+  "last": 1,
+  "edge": 65.32,
+  "drawnX": 65.059,
+  "left": 0.261,
+  "tick": 505,
+  "shown": 497,
+  "read": 499,
+  "sent": 497,
+  "rewindB1": 8,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.154,
+  "judgedOldX": 65.328,
+  "hostX": 65.85,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 16,
+   "b1Only": 5,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 12,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ],
+    [
+     -0.1,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 7,
+  "goneAny": 3,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 30,
+  "delay": 0,
+  "phase": 0,
+  "last": 2,
+  "edge": 65.32,
+  "drawnX": 64.885,
+  "left": 0.435,
+  "tick": 621,
+  "shown": 613,
+  "read": 615,
+  "sent": 613,
+  "rewindB1": 8,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.98,
+  "judgedOldX": 65.154,
+  "hostX": 65.676,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 22,
+   "b1Only": 5,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 7,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 5,
+  "goneAny": 1,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 30,
+  "delay": 0,
+  "phase": 0,
+  "last": 3,
+  "edge": 65.32,
+  "drawnX": 64.711,
+  "left": 0.609,
+  "tick": 735,
+  "shown": 727,
+  "read": 729,
+  "sent": 727,
+  "rewindB1": 8,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.806,
+  "judgedOldX": 64.98,
+  "hostX": 65.502,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 29,
+   "b1Only": 5,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 0,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 3,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 30,
+  "delay": 0,
+  "phase": 0,
+  "last": 4,
+  "edge": 65.32,
+  "drawnX": 64.537,
+  "left": 0.783,
+  "tick": 847,
+  "shown": 839,
+  "read": 841,
+  "sent": 839,
+  "rewindB1": 8,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.632,
+  "judgedOldX": 64.806,
+  "hostX": 65.328,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 29,
+   "b1Only": 5,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 0,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 1,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 30,
+  "delay": 0,
+  "phase": 0,
+  "last": 5,
+  "edge": 65.32,
+  "drawnX": 64.363,
+  "left": 0.957,
+  "tick": 957,
+  "shown": 949,
+  "read": 951,
+  "sent": 949,
+  "rewindB1": 8,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.458,
+  "judgedOldX": 64.632,
+  "hostX": 65.154,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 29,
+   "b1Only": 5,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 0,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": true,
+  "hostAny": true,
+  "goneCentre": 0,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 30,
+  "delay": 0,
+  "phase": 8,
+  "last": 0,
+  "edge": 65.32,
+  "drawnX": 65.275,
+  "left": 0.045,
+  "tick": 1078,
+  "shown": 1069,
+  "read": 1071,
+  "sent": 1069,
+  "rewindB1": 9,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.154,
+  "judgedOldX": 65.328,
+  "hostX": 66.024,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 14,
+   "b1Only": 4,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 16,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 9,
+  "goneAny": 5,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 30,
+  "delay": 0,
+  "phase": 8,
+  "last": 1,
+  "edge": 65.32,
+  "drawnX": 65.142,
+  "left": 0.178,
+  "tick": 1196,
+  "shown": 1188,
+  "read": 1190,
+  "sent": 1188,
+  "rewindB1": 8,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.154,
+  "judgedOldX": 65.328,
+  "hostX": 65.85,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 16,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 15,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 7,
+  "goneAny": 3,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 30,
+  "delay": 0,
+  "phase": 8,
+  "last": 2,
+  "edge": 65.32,
+  "drawnX": 64.836,
+  "left": 0.484,
+  "tick": 1313,
+  "shown": 1304,
+  "read": 1306,
+  "sent": 1304,
+  "rewindB1": 9,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.806,
+  "judgedOldX": 64.98,
+  "hostX": 65.676,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 23,
+   "b1Only": 4,
+   "oldOnly": 0,
+   "neither": 5,
+   "hidden": 4,
+   "b1OnlyAt": [
+    [
+     -0.3,
+     0.5
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.1,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 5,
+  "goneAny": 1,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 30,
+  "delay": 0,
+  "phase": 8,
+  "last": 3,
+  "edge": 65.32,
+  "drawnX": 64.704,
+  "left": 0.616,
+  "tick": 1427,
+  "shown": 1419,
+  "read": 1421,
+  "sent": 1419,
+  "rewindB1": 8,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.806,
+  "judgedOldX": 64.98,
+  "hostX": 65.502,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 28,
+   "b1Only": 5,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 0,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ],
+    [
+     -0.1,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 3,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 30,
+  "delay": 0,
+  "phase": 8,
+  "last": 4,
+  "edge": 65.32,
+  "drawnX": 64.572,
+  "left": 0.748,
+  "tick": 1540,
+  "shown": 1531,
+  "read": 1533,
+  "sent": 1531,
+  "rewindB1": 9,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.458,
+  "judgedOldX": 64.632,
+  "hostX": 65.328,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 30,
+   "b1Only": 4,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 0,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 1,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 30,
+  "delay": 0,
+  "phase": 8,
+  "last": 5,
+  "edge": 65.32,
+  "drawnX": 64.439,
+  "left": 0.881,
+  "tick": 1650,
+  "shown": 1642,
+  "read": 1644,
+  "sent": 1642,
+  "rewindB1": 8,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.458,
+  "judgedOldX": 64.632,
+  "hostX": 65.154,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 30,
+   "b1Only": 3,
+   "oldOnly": 1,
+   "neither": 2,
+   "hidden": 0,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": [
+    [
+     0.4,
+     1.65
+    ]
+   ]
+  },
+  "hostCentre": true,
+  "hostAny": true,
+  "goneCentre": 0,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 30,
+  "delay": 120,
+  "phase": 0,
+  "last": 0,
+  "edge": 65.32,
+  "drawnX": 65.175,
+  "left": 0.145,
+  "tick": 387,
+  "shown": 378,
+  "read": 380,
+  "sent": 378,
+  "rewindB1": 9,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.154,
+  "judgedOldX": 65.328,
+  "hostX": 66.024,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 12,
+   "b1Only": 4,
+   "oldOnly": 0,
+   "neither": 5,
+   "hidden": 15,
+   "b1OnlyAt": [
+    [
+     -0.3,
+     0.5
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.1,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 9,
+  "goneAny": 5,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 30,
+  "delay": 120,
+  "phase": 0,
+  "last": 1,
+  "edge": 65.32,
+  "drawnX": 64.998,
+  "left": 0.322,
+  "tick": 505,
+  "shown": 496,
+  "read": 498,
+  "sent": 496,
+  "rewindB1": 9,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.98,
+  "judgedOldX": 65.154,
+  "hostX": 65.85,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 19,
+   "b1Only": 4,
+   "oldOnly": 0,
+   "neither": 5,
+   "hidden": 8,
+   "b1OnlyAt": [
+    [
+     -0.3,
+     0.5
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.1,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 7,
+  "goneAny": 3,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 30,
+  "delay": 120,
+  "phase": 0,
+  "last": 2,
+  "edge": 65.32,
+  "drawnX": 64.822,
+  "left": 0.498,
+  "tick": 621,
+  "shown": 612,
+  "read": 614,
+  "sent": 612,
+  "rewindB1": 9,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.806,
+  "judgedOldX": 64.98,
+  "hostX": 65.676,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 23,
+   "b1Only": 4,
+   "oldOnly": 0,
+   "neither": 5,
+   "hidden": 4,
+   "b1OnlyAt": [
+    [
+     -0.3,
+     0.5
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.1,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 5,
+  "goneAny": 1,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 30,
+  "delay": 120,
+  "phase": 0,
+  "last": 3,
+  "edge": 65.32,
+  "drawnX": 64.641,
+  "left": 0.679,
+  "tick": 735,
+  "shown": 726,
+  "read": 728,
+  "sent": 726,
+  "rewindB1": 9,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.632,
+  "judgedOldX": 64.806,
+  "hostX": 65.502,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 27,
+   "b1Only": 4,
+   "oldOnly": 0,
+   "neither": 5,
+   "hidden": 0,
+   "b1OnlyAt": [
+    [
+     -0.3,
+     0.5
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.1,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 3,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 30,
+  "delay": 120,
+  "phase": 0,
+  "last": 4,
+  "edge": 65.32,
+  "drawnX": 64.456,
+  "left": 0.864,
+  "tick": 847,
+  "shown": 838,
+  "read": 840,
+  "sent": 838,
+  "rewindB1": 9,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.458,
+  "judgedOldX": 64.632,
+  "hostX": 65.328,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 27,
+   "b1Only": 4,
+   "oldOnly": 0,
+   "neither": 5,
+   "hidden": 0,
+   "b1OnlyAt": [
+    [
+     -0.3,
+     0.5
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.1,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 1,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 30,
+  "delay": 120,
+  "phase": 0,
+  "last": 5,
+  "edge": 65.32,
+  "drawnX": 64.302,
+  "left": 1.018,
+  "tick": 957,
+  "shown": 948,
+  "read": 950,
+  "sent": 948,
+  "rewindB1": 9,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.284,
+  "judgedOldX": 64.458,
+  "hostX": 65.154,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 27,
+   "b1Only": 4,
+   "oldOnly": 0,
+   "neither": 5,
+   "hidden": 0,
+   "b1OnlyAt": [
+    [
+     -0.3,
+     0.5
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.1,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": true,
+  "hostAny": true,
+  "goneCentre": 0,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 30,
+  "delay": 120,
+  "phase": 8,
+  "last": 0,
+  "edge": 65.32,
+  "drawnX": 65.207,
+  "left": 0.113,
+  "tick": 1078,
+  "shown": 1069,
+  "read": 1070,
+  "sent": 1069,
+  "rewindB1": 9,
+  "rewindOld": 8,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.154,
+  "judgedOldX": 65.328,
+  "hostX": 66.024,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 17,
+   "b1Only": 0,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 16,
+   "b1OnlyAt": [],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 9,
+  "goneAny": 5,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 30,
+  "delay": 120,
+  "phase": 8,
+  "last": 1,
+  "edge": 65.32,
+  "drawnX": 65.072,
+  "left": 0.248,
+  "tick": 1196,
+  "shown": 1187,
+  "read": 1189,
+  "sent": 1187,
+  "rewindB1": 9,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.98,
+  "judgedOldX": 65.154,
+  "hostX": 65.85,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 17,
+   "b1Only": 5,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 12,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 7,
+  "goneAny": 3,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 30,
+  "delay": 120,
+  "phase": 8,
+  "last": 2,
+  "edge": 65.32,
+  "drawnX": 64.933,
+  "left": 0.387,
+  "tick": 1315,
+  "shown": 1305,
+  "read": 1307,
+  "sent": 1305,
+  "rewindB1": 10,
+  "rewindOld": 8,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.98,
+  "judgedOldX": 65.154,
+  "hostX": 65.85,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 22,
+   "b1Only": 4,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 8,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 7,
+  "goneAny": 3,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 30,
+  "delay": 120,
+  "phase": 8,
+  "last": 3,
+  "edge": 65.32,
+  "drawnX": 64.612,
+  "left": 0.708,
+  "tick": 1429,
+  "shown": 1420,
+  "read": 1422,
+  "sent": 1420,
+  "rewindB1": 9,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.632,
+  "judgedOldX": 64.806,
+  "hostX": 65.502,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 26,
+   "b1Only": 5,
+   "oldOnly": 0,
+   "neither": 5,
+   "hidden": 0,
+   "b1OnlyAt": [
+    [
+     -0.3,
+     0.5
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.3,
+     1.45
+    ],
+    [
+     -0.1,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 3,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 30,
+  "delay": 120,
+  "phase": 8,
+  "last": 4,
+  "edge": 65.32,
+  "drawnX": 64.485,
+  "left": 0.835,
+  "tick": 1542,
+  "shown": 1532,
+  "read": 1534,
+  "sent": 1532,
+  "rewindB1": 10,
+  "rewindOld": 8,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.458,
+  "judgedOldX": 64.632,
+  "hostX": 65.328,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 28,
+   "b1Only": 4,
+   "oldOnly": 3,
+   "neither": 1,
+   "hidden": 0,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.3,
+     1.65
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": [
+    [
+     0.4,
+     0.5
+    ],
+    [
+     0.4,
+     1.15
+    ],
+    [
+     0.4,
+     1.65
+    ]
+   ]
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 1,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 30,
+  "delay": 120,
+  "phase": 8,
+  "last": 5,
+  "edge": 65.32,
+  "drawnX": 64.37,
+  "left": 0.95,
+  "tick": 1652,
+  "shown": 1640,
+  "read": 1645,
+  "sent": 1640,
+  "rewindB1": 12,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.11,
+  "judgedOldX": 64.458,
+  "hostX": 65.154,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 21,
+   "b1Only": 7,
+   "oldOnly": 8,
+   "neither": 0,
+   "hidden": 0,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.4,
+     1.65
+    ],
+    [
+     -0.3,
+     1.65
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": [
+    [
+     0.3,
+     0.5
+    ],
+    [
+     0.4,
+     0.5
+    ],
+    [
+     0.3,
+     1.15
+    ],
+    [
+     0.4,
+     1.15
+    ],
+    [
+     0.4,
+     1.45
+    ],
+    [
+     0.2,
+     1.65
+    ],
+    [
+     0.3,
+     1.65
+    ],
+    [
+     0.4,
+     1.65
+    ]
+   ]
+  },
+  "hostCentre": true,
+  "hostAny": true,
+  "goneCentre": 0,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 60,
+  "delay": 0,
+  "phase": 0,
+  "last": 0,
+  "edge": 65.32,
+  "drawnX": 65.289,
+  "left": 0.031,
+  "tick": 386,
+  "shown": 379,
+  "read": 380,
+  "sent": 379,
+  "rewindB1": 7,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.328,
+  "judgedOldX": 65.415,
+  "hostX": 65.937,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 11,
+   "b1Only": 2,
+   "oldOnly": 0,
+   "neither": 4,
+   "hidden": 19,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.45
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 8,
+  "goneAny": 4,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 60,
+  "delay": 0,
+  "phase": 0,
+  "last": 1,
+  "edge": 65.32,
+  "drawnX": 65.202,
+  "left": 0.118,
+  "tick": 500,
+  "shown": 493,
+  "read": 494,
+  "sent": 493,
+  "rewindB1": 7,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.241,
+  "judgedOldX": 65.328,
+  "hostX": 65.85,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 14,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 16,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 7,
+  "goneAny": 3,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 60,
+  "delay": 0,
+  "phase": 0,
+  "last": 2,
+  "edge": 65.32,
+  "drawnX": 65.115,
+  "left": 0.205,
+  "tick": 613,
+  "shown": 606,
+  "read": 607,
+  "sent": 606,
+  "rewindB1": 7,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.154,
+  "judgedOldX": 65.241,
+  "hostX": 65.763,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 18,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 12,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 6,
+  "goneAny": 2,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 60,
+  "delay": 0,
+  "phase": 0,
+  "last": 3,
+  "edge": 65.32,
+  "drawnX": 65.028,
+  "left": 0.292,
+  "tick": 725,
+  "shown": 718,
+  "read": 719,
+  "sent": 718,
+  "rewindB1": 7,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.067,
+  "judgedOldX": 65.154,
+  "hostX": 65.676,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 19,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 11,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 5,
+  "goneAny": 1,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 60,
+  "delay": 0,
+  "phase": 0,
+  "last": 4,
+  "edge": 65.32,
+  "drawnX": 64.941,
+  "left": 0.379,
+  "tick": 836,
+  "shown": 829,
+  "read": 830,
+  "sent": 829,
+  "rewindB1": 7,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.98,
+  "judgedOldX": 65.067,
+  "hostX": 65.589,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 22,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 8,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 4,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 60,
+  "delay": 0,
+  "phase": 0,
+  "last": 5,
+  "edge": 65.32,
+  "drawnX": 64.854,
+  "left": 0.466,
+  "tick": 946,
+  "shown": 939,
+  "read": 940,
+  "sent": 939,
+  "rewindB1": 7,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.893,
+  "judgedOldX": 64.98,
+  "hostX": 65.502,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 26,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 4,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 3,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 60,
+  "delay": 0,
+  "phase": 8,
+  "last": 0,
+  "edge": 65.32,
+  "drawnX": 65.244,
+  "left": 0.076,
+  "tick": 1062,
+  "shown": 1054,
+  "read": 1055,
+  "sent": 1054,
+  "rewindB1": 8,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.241,
+  "judgedOldX": 65.328,
+  "hostX": 65.937,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 15,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 16,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 8,
+  "goneAny": 4,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 60,
+  "delay": 0,
+  "phase": 8,
+  "last": 1,
+  "edge": 65.32,
+  "drawnX": 65.199,
+  "left": 0.121,
+  "tick": 1176,
+  "shown": 1169,
+  "read": 1170,
+  "sent": 1169,
+  "rewindB1": 7,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.241,
+  "judgedOldX": 65.328,
+  "hostX": 65.85,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 14,
+   "b1Only": 2,
+   "oldOnly": 0,
+   "neither": 4,
+   "hidden": 16,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.45
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 7,
+  "goneAny": 3,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 60,
+  "delay": 0,
+  "phase": 8,
+  "last": 2,
+  "edge": 65.32,
+  "drawnX": 65.066,
+  "left": 0.254,
+  "tick": 1288,
+  "shown": 1281,
+  "read": 1282,
+  "sent": 1281,
+  "rewindB1": 7,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.067,
+  "judgedOldX": 65.154,
+  "hostX": 65.676,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 19,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 12,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 5,
+  "goneAny": 1,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 60,
+  "delay": 0,
+  "phase": 8,
+  "last": 3,
+  "edge": 65.32,
+  "drawnX": 65.021,
+  "left": 0.299,
+  "tick": 1401,
+  "shown": 1393,
+  "read": 1394,
+  "sent": 1393,
+  "rewindB1": 8,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.98,
+  "judgedOldX": 65.067,
+  "hostX": 65.676,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 21,
+   "b1Only": 2,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 11,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 5,
+  "goneAny": 1,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 60,
+  "delay": 0,
+  "phase": 8,
+  "last": 4,
+  "edge": 65.32,
+  "drawnX": 64.889,
+  "left": 0.431,
+  "tick": 1511,
+  "shown": 1504,
+  "read": 1505,
+  "sent": 1504,
+  "rewindB1": 7,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.893,
+  "judgedOldX": 64.98,
+  "hostX": 65.502,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 24,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 7,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 3,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 60,
+  "delay": 0,
+  "phase": 8,
+  "last": 5,
+  "edge": 65.32,
+  "drawnX": 64.844,
+  "left": 0.476,
+  "tick": 1622,
+  "shown": 1614,
+  "read": 1615,
+  "sent": 1614,
+  "rewindB1": 8,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.806,
+  "judgedOldX": 64.893,
+  "hostX": 65.502,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 28,
+   "b1Only": 2,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 4,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 3,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 60,
+  "delay": 120,
+  "phase": 0,
+  "last": 0,
+  "edge": 65.32,
+  "drawnX": 65.278,
+  "left": 0.042,
+  "tick": 391,
+  "shown": 382,
+  "read": 383,
+  "sent": 382,
+  "rewindB1": 9,
+  "rewindOld": 8,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.241,
+  "judgedOldX": 65.328,
+  "hostX": 66.024,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 16,
+   "b1Only": 2,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 16,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 9,
+  "goneAny": 5,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 60,
+  "delay": 120,
+  "phase": 0,
+  "last": 1,
+  "edge": 65.32,
+  "drawnX": 65.187,
+  "left": 0.133,
+  "tick": 506,
+  "shown": 497,
+  "read": 498,
+  "sent": 497,
+  "rewindB1": 9,
+  "rewindOld": 8,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.154,
+  "judgedOldX": 65.241,
+  "hostX": 65.937,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 15,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 16,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 8,
+  "goneAny": 4,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 60,
+  "delay": 120,
+  "phase": 0,
+  "last": 2,
+  "edge": 65.32,
+  "drawnX": 65.091,
+  "left": 0.229,
+  "tick": 620,
+  "shown": 611,
+  "read": 612,
+  "sent": 611,
+  "rewindB1": 9,
+  "rewindOld": 8,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.067,
+  "judgedOldX": 65.154,
+  "hostX": 65.85,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 19,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 12,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 7,
+  "goneAny": 3,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 60,
+  "delay": 120,
+  "phase": 0,
+  "last": 3,
+  "edge": 65.32,
+  "drawnX": 64.989,
+  "left": 0.331,
+  "tick": 733,
+  "shown": 724,
+  "read": 725,
+  "sent": 724,
+  "rewindB1": 9,
+  "rewindOld": 8,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.98,
+  "judgedOldX": 65.067,
+  "hostX": 65.763,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 23,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 8,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 6,
+  "goneAny": 2,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 60,
+  "delay": 120,
+  "phase": 0,
+  "last": 4,
+  "edge": 65.32,
+  "drawnX": 64.926,
+  "left": 0.394,
+  "tick": 845,
+  "shown": 834,
+  "read": 834,
+  "sent": 834,
+  "rewindB1": 11,
+  "rewindOld": 11,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.719,
+  "judgedOldX": 64.719,
+  "hostX": 65.676,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 27,
+   "b1Only": 0,
+   "oldOnly": 0,
+   "neither": 1,
+   "hidden": 8,
+   "b1OnlyAt": [],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 5,
+  "goneAny": 1,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 60,
+  "delay": 120,
+  "phase": 0,
+  "last": 5,
+  "edge": 65.32,
+  "drawnX": 64.839,
+  "left": 0.481,
+  "tick": 956,
+  "shown": 947,
+  "read": 948,
+  "sent": 947,
+  "rewindB1": 9,
+  "rewindOld": 8,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.806,
+  "judgedOldX": 64.893,
+  "hostX": 65.589,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 27,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 4,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 4,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 60,
+  "delay": 120,
+  "phase": 8,
+  "last": 0,
+  "edge": 65.32,
+  "drawnX": 65.317,
+  "left": 0.003,
+  "tick": 1072,
+  "shown": 1064,
+  "read": 1065,
+  "sent": 1064,
+  "rewindB1": 8,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.328,
+  "judgedOldX": 65.415,
+  "hostX": 66.024,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 12,
+   "b1Only": 2,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 19,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 9,
+  "goneAny": 5,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 60,
+  "delay": 120,
+  "phase": 8,
+  "last": 1,
+  "edge": 65.32,
+  "drawnX": 65.169,
+  "left": 0.151,
+  "tick": 1186,
+  "shown": 1178,
+  "read": 1179,
+  "sent": 1178,
+  "rewindB1": 8,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.154,
+  "judgedOldX": 65.241,
+  "hostX": 65.85,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 16,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 15,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 7,
+  "goneAny": 3,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 60,
+  "delay": 120,
+  "phase": 8,
+  "last": 2,
+  "edge": 65.32,
+  "drawnX": 65.121,
+  "left": 0.199,
+  "tick": 1301,
+  "shown": 1293,
+  "read": 1294,
+  "sent": 1293,
+  "rewindB1": 8,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.154,
+  "judgedOldX": 65.241,
+  "hostX": 65.85,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 18,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 12,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 7,
+  "goneAny": 3,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 60,
+  "delay": 120,
+  "phase": 8,
+  "last": 3,
+  "edge": 65.32,
+  "drawnX": 65.008,
+  "left": 0.312,
+  "tick": 1413,
+  "shown": 1404,
+  "read": 1404,
+  "sent": 1404,
+  "rewindB1": 9,
+  "rewindOld": 9,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.893,
+  "judgedOldX": 64.893,
+  "hostX": 65.676,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 24,
+   "b1Only": 0,
+   "oldOnly": 0,
+   "neither": 1,
+   "hidden": 11,
+   "b1OnlyAt": [],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 5,
+  "goneAny": 1,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 60,
+  "delay": 120,
+  "phase": 8,
+  "last": 4,
+  "edge": 65.32,
+  "drawnX": 64.968,
+  "left": 0.352,
+  "tick": 1526,
+  "shown": 1518,
+  "read": 1519,
+  "sent": 1518,
+  "rewindB1": 8,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.98,
+  "judgedOldX": 65.067,
+  "hostX": 65.676,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 23,
+   "b1Only": 2,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 8,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 5,
+  "goneAny": 1,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "second",
+  "fps": 60,
+  "delay": 120,
+  "phase": 8,
+  "last": 5,
+  "edge": 65.32,
+  "drawnX": 64.816,
+  "left": 0.504,
+  "tick": 1636,
+  "shown": 1628,
+  "read": 1629,
+  "sent": 1628,
+  "rewindB1": 8,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.806,
+  "judgedOldX": 64.893,
+  "hostX": 65.502,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 27,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 4,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 3,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 30,
+  "delay": 0,
+  "phase": 0,
+  "last": 0,
+  "edge": 65.32,
+  "drawnX": 65.226,
+  "left": 0.094,
+  "tick": 383,
+  "shown": 375,
+  "read": 377,
+  "sent": 375,
+  "rewindB1": 8,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.328,
+  "judgedOldX": 65.502,
+  "hostX": 65.85,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 12,
+   "b1Only": 5,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 16,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ],
+    [
+     -0.1,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 9,
+  "goneAny": 5,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 30,
+  "delay": 0,
+  "phase": 0,
+  "last": 1,
+  "edge": 65.32,
+  "drawnX": 65.052,
+  "left": 0.268,
+  "tick": 501,
+  "shown": 493,
+  "read": 495,
+  "sent": 493,
+  "rewindB1": 8,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.154,
+  "judgedOldX": 65.328,
+  "hostX": 65.676,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 16,
+   "b1Only": 5,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 12,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ],
+    [
+     -0.1,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 7,
+  "goneAny": 3,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 30,
+  "delay": 0,
+  "phase": 0,
+  "last": 2,
+  "edge": 65.32,
+  "drawnX": 64.878,
+  "left": 0.442,
+  "tick": 617,
+  "shown": 609,
+  "read": 611,
+  "sent": 609,
+  "rewindB1": 8,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.98,
+  "judgedOldX": 65.154,
+  "hostX": 65.502,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 21,
+   "b1Only": 5,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 7,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ],
+    [
+     -0.1,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 5,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 30,
+  "delay": 0,
+  "phase": 0,
+  "last": 3,
+  "edge": 65.32,
+  "drawnX": 64.704,
+  "left": 0.616,
+  "tick": 731,
+  "shown": 723,
+  "read": 725,
+  "sent": 723,
+  "rewindB1": 8,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.806,
+  "judgedOldX": 64.98,
+  "hostX": 65.328,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 28,
+   "b1Only": 5,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 0,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ],
+    [
+     -0.1,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 3,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 30,
+  "delay": 0,
+  "phase": 0,
+  "last": 4,
+  "edge": 65.32,
+  "drawnX": 64.53,
+  "left": 0.79,
+  "tick": 843,
+  "shown": 835,
+  "read": 837,
+  "sent": 835,
+  "rewindB1": 8,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.632,
+  "judgedOldX": 64.806,
+  "hostX": 65.154,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 29,
+   "b1Only": 4,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 0,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": true,
+  "hostAny": true,
+  "goneCentre": 0,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 30,
+  "delay": 0,
+  "phase": 0,
+  "last": 5,
+  "edge": 65.32,
+  "drawnX": 64.356,
+  "left": 0.964,
+  "tick": 953,
+  "shown": 945,
+  "read": 947,
+  "sent": 945,
+  "rewindB1": 8,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.458,
+  "judgedOldX": 64.632,
+  "hostX": 64.98,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 29,
+   "b1Only": 5,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 0,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": true,
+  "hostAny": true,
+  "goneCentre": 0,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 30,
+  "delay": 0,
+  "phase": 8,
+  "last": 0,
+  "edge": 65.32,
+  "drawnX": 65.267,
+  "left": 0.053,
+  "tick": 1074,
+  "shown": 1065,
+  "read": 1067,
+  "sent": 1065,
+  "rewindB1": 9,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.154,
+  "judgedOldX": 65.328,
+  "hostX": 65.85,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 14,
+   "b1Only": 4,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 16,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 9,
+  "goneAny": 5,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 30,
+  "delay": 0,
+  "phase": 8,
+  "last": 1,
+  "edge": 65.32,
+  "drawnX": 65.135,
+  "left": 0.185,
+  "tick": 1192,
+  "shown": 1184,
+  "read": 1186,
+  "sent": 1184,
+  "rewindB1": 8,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.154,
+  "judgedOldX": 65.328,
+  "hostX": 65.676,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 19,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 12,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 7,
+  "goneAny": 3,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 30,
+  "delay": 0,
+  "phase": 8,
+  "last": 2,
+  "edge": 65.32,
+  "drawnX": 64.829,
+  "left": 0.491,
+  "tick": 1309,
+  "shown": 1300,
+  "read": 1302,
+  "sent": 1300,
+  "rewindB1": 9,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.806,
+  "judgedOldX": 64.98,
+  "hostX": 65.502,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 23,
+   "b1Only": 4,
+   "oldOnly": 0,
+   "neither": 5,
+   "hidden": 4,
+   "b1OnlyAt": [
+    [
+     -0.3,
+     0.5
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.1,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 5,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 30,
+  "delay": 0,
+  "phase": 8,
+  "last": 3,
+  "edge": 65.32,
+  "drawnX": 64.697,
+  "left": 0.623,
+  "tick": 1423,
+  "shown": 1415,
+  "read": 1417,
+  "sent": 1415,
+  "rewindB1": 8,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.806,
+  "judgedOldX": 64.98,
+  "hostX": 65.328,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 28,
+   "b1Only": 5,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 0,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ],
+    [
+     -0.1,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 3,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 30,
+  "delay": 0,
+  "phase": 8,
+  "last": 4,
+  "edge": 65.32,
+  "drawnX": 64.564,
+  "left": 0.756,
+  "tick": 1536,
+  "shown": 1527,
+  "read": 1529,
+  "sent": 1527,
+  "rewindB1": 9,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.458,
+  "judgedOldX": 64.632,
+  "hostX": 65.154,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 30,
+   "b1Only": 4,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 0,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": true,
+  "hostAny": true,
+  "goneCentre": 0,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 30,
+  "delay": 0,
+  "phase": 8,
+  "last": 5,
+  "edge": 65.32,
+  "drawnX": 64.432,
+  "left": 0.888,
+  "tick": 1646,
+  "shown": 1638,
+  "read": 1640,
+  "sent": 1638,
+  "rewindB1": 8,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.458,
+  "judgedOldX": 64.632,
+  "hostX": 64.98,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 30,
+   "b1Only": 3,
+   "oldOnly": 1,
+   "neither": 2,
+   "hidden": 0,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": [
+    [
+     0.4,
+     1.65
+    ]
+   ]
+  },
+  "hostCentre": true,
+  "hostAny": true,
+  "goneCentre": 0,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 30,
+  "delay": 120,
+  "phase": 0,
+  "last": 0,
+  "edge": 65.32,
+  "drawnX": 65.172,
+  "left": 0.148,
+  "tick": 391,
+  "shown": 382,
+  "read": 384,
+  "sent": 382,
+  "rewindB1": 9,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.154,
+  "judgedOldX": 65.328,
+  "hostX": 65.85,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 12,
+   "b1Only": 4,
+   "oldOnly": 0,
+   "neither": 5,
+   "hidden": 15,
+   "b1OnlyAt": [
+    [
+     -0.3,
+     0.5
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.1,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 9,
+  "goneAny": 5,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 30,
+  "delay": 120,
+  "phase": 0,
+  "last": 1,
+  "edge": 65.32,
+  "drawnX": 64.995,
+  "left": 0.325,
+  "tick": 509,
+  "shown": 500,
+  "read": 502,
+  "sent": 500,
+  "rewindB1": 9,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.98,
+  "judgedOldX": 65.154,
+  "hostX": 65.676,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 19,
+   "b1Only": 4,
+   "oldOnly": 0,
+   "neither": 5,
+   "hidden": 8,
+   "b1OnlyAt": [
+    [
+     -0.3,
+     0.5
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.1,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 7,
+  "goneAny": 3,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 30,
+  "delay": 120,
+  "phase": 0,
+  "last": 2,
+  "edge": 65.32,
+  "drawnX": 64.819,
+  "left": 0.501,
+  "tick": 625,
+  "shown": 616,
+  "read": 618,
+  "sent": 616,
+  "rewindB1": 9,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.806,
+  "judgedOldX": 64.98,
+  "hostX": 65.502,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 23,
+   "b1Only": 4,
+   "oldOnly": 0,
+   "neither": 5,
+   "hidden": 4,
+   "b1OnlyAt": [
+    [
+     -0.3,
+     0.5
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.1,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 5,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 30,
+  "delay": 120,
+  "phase": 0,
+  "last": 3,
+  "edge": 65.32,
+  "drawnX": 64.638,
+  "left": 0.682,
+  "tick": 739,
+  "shown": 730,
+  "read": 732,
+  "sent": 730,
+  "rewindB1": 9,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.632,
+  "judgedOldX": 64.806,
+  "hostX": 65.328,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 27,
+   "b1Only": 4,
+   "oldOnly": 0,
+   "neither": 5,
+   "hidden": 0,
+   "b1OnlyAt": [
+    [
+     -0.3,
+     0.5
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.1,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 3,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 30,
+  "delay": 120,
+  "phase": 0,
+  "last": 4,
+  "edge": 65.32,
+  "drawnX": 64.453,
+  "left": 0.867,
+  "tick": 851,
+  "shown": 842,
+  "read": 844,
+  "sent": 842,
+  "rewindB1": 9,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.458,
+  "judgedOldX": 64.632,
+  "hostX": 65.154,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 27,
+   "b1Only": 4,
+   "oldOnly": 0,
+   "neither": 5,
+   "hidden": 0,
+   "b1OnlyAt": [
+    [
+     -0.3,
+     0.5
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.1,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": true,
+  "hostAny": true,
+  "goneCentre": 0,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 30,
+  "delay": 120,
+  "phase": 0,
+  "last": 5,
+  "edge": 65.32,
+  "drawnX": 64.299,
+  "left": 1.021,
+  "tick": 961,
+  "shown": 952,
+  "read": 954,
+  "sent": 952,
+  "rewindB1": 9,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.284,
+  "judgedOldX": 64.458,
+  "hostX": 64.98,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 27,
+   "b1Only": 4,
+   "oldOnly": 0,
+   "neither": 5,
+   "hidden": 0,
+   "b1OnlyAt": [
+    [
+     -0.3,
+     0.5
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.1,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": true,
+  "hostAny": true,
+  "goneCentre": 0,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 30,
+  "delay": 120,
+  "phase": 8,
+  "last": 0,
+  "edge": 65.32,
+  "drawnX": 65.205,
+  "left": 0.115,
+  "tick": 1082,
+  "shown": 1073,
+  "read": 1074,
+  "sent": 1073,
+  "rewindB1": 9,
+  "rewindOld": 8,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.154,
+  "judgedOldX": 65.328,
+  "hostX": 65.85,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 17,
+   "b1Only": 0,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 16,
+   "b1OnlyAt": [],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 9,
+  "goneAny": 5,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 30,
+  "delay": 120,
+  "phase": 8,
+  "last": 1,
+  "edge": 65.32,
+  "drawnX": 65.07,
+  "left": 0.25,
+  "tick": 1200,
+  "shown": 1191,
+  "read": 1193,
+  "sent": 1191,
+  "rewindB1": 9,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.98,
+  "judgedOldX": 65.154,
+  "hostX": 65.676,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 17,
+   "b1Only": 5,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 12,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 7,
+  "goneAny": 3,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 30,
+  "delay": 120,
+  "phase": 8,
+  "last": 2,
+  "edge": 65.32,
+  "drawnX": 64.931,
+  "left": 0.389,
+  "tick": 1319,
+  "shown": 1309,
+  "read": 1311,
+  "sent": 1309,
+  "rewindB1": 10,
+  "rewindOld": 8,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.98,
+  "judgedOldX": 65.154,
+  "hostX": 65.676,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 22,
+   "b1Only": 4,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 8,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 7,
+  "goneAny": 3,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 30,
+  "delay": 120,
+  "phase": 8,
+  "last": 3,
+  "edge": 65.32,
+  "drawnX": 64.787,
+  "left": 0.533,
+  "tick": 1435,
+  "shown": 1426,
+  "read": 1428,
+  "sent": 1426,
+  "rewindB1": 9,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.806,
+  "judgedOldX": 64.98,
+  "hostX": 65.502,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 22,
+   "b1Only": 5,
+   "oldOnly": 0,
+   "neither": 5,
+   "hidden": 4,
+   "b1OnlyAt": [
+    [
+     -0.3,
+     0.5
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.3,
+     1.45
+    ],
+    [
+     -0.1,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 5,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 30,
+  "delay": 120,
+  "phase": 8,
+  "last": 4,
+  "edge": 65.32,
+  "drawnX": 64.485,
+  "left": 0.835,
+  "tick": 1548,
+  "shown": 1538,
+  "read": 1540,
+  "sent": 1538,
+  "rewindB1": 10,
+  "rewindOld": 8,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.458,
+  "judgedOldX": 64.632,
+  "hostX": 65.154,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 28,
+   "b1Only": 4,
+   "oldOnly": 3,
+   "neither": 1,
+   "hidden": 0,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.3,
+     1.65
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": [
+    [
+     0.4,
+     0.5
+    ],
+    [
+     0.4,
+     1.15
+    ],
+    [
+     0.4,
+     1.65
+    ]
+   ]
+  },
+  "hostCentre": true,
+  "hostAny": true,
+  "goneCentre": 0,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 30,
+  "delay": 120,
+  "phase": 8,
+  "last": 5,
+  "edge": 65.32,
+  "drawnX": 64.514,
+  "left": 0.806,
+  "tick": 1660,
+  "shown": 1651,
+  "read": 1653,
+  "sent": 1651,
+  "rewindB1": 9,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.458,
+  "judgedOldX": 64.632,
+  "hostX": 65.154,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 27,
+   "b1Only": 6,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 0,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.3,
+     0.5
+    ],
+    [
+     -0.3,
+     1.15
+    ],
+    [
+     -0.4,
+     1.45
+    ],
+    [
+     -0.2,
+     1.65
+    ],
+    [
+     -0.1,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": true,
+  "hostAny": true,
+  "goneCentre": 0,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 60,
+  "delay": 0,
+  "phase": 0,
+  "last": 0,
+  "edge": 65.32,
+  "drawnX": 65.316,
+  "left": 0.004,
+  "tick": 382,
+  "shown": 375,
+  "read": 376,
+  "sent": 375,
+  "rewindB1": 7,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.328,
+  "judgedOldX": 65.415,
+  "hostX": 65.85,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 12,
+   "b1Only": 2,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 19,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 8,
+  "goneAny": 4,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 60,
+  "delay": 0,
+  "phase": 0,
+  "last": 1,
+  "edge": 65.32,
+  "drawnX": 65.229,
+  "left": 0.091,
+  "tick": 496,
+  "shown": 489,
+  "read": 490,
+  "sent": 489,
+  "rewindB1": 7,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.241,
+  "judgedOldX": 65.328,
+  "hostX": 65.763,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 15,
+   "b1Only": 2,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 16,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 7,
+  "goneAny": 3,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 60,
+  "delay": 0,
+  "phase": 0,
+  "last": 2,
+  "edge": 65.32,
+  "drawnX": 65.142,
+  "left": 0.178,
+  "tick": 609,
+  "shown": 602,
+  "read": 603,
+  "sent": 602,
+  "rewindB1": 7,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.154,
+  "judgedOldX": 65.241,
+  "hostX": 65.676,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 16,
+   "b1Only": 2,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 15,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 6,
+  "goneAny": 2,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 60,
+  "delay": 0,
+  "phase": 0,
+  "last": 3,
+  "edge": 65.32,
+  "drawnX": 65.055,
+  "left": 0.265,
+  "tick": 721,
+  "shown": 714,
+  "read": 715,
+  "sent": 714,
+  "rewindB1": 7,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.067,
+  "judgedOldX": 65.154,
+  "hostX": 65.589,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 19,
+   "b1Only": 2,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 12,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 5,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 60,
+  "delay": 0,
+  "phase": 0,
+  "last": 4,
+  "edge": 65.32,
+  "drawnX": 64.968,
+  "left": 0.352,
+  "tick": 832,
+  "shown": 825,
+  "read": 826,
+  "sent": 825,
+  "rewindB1": 7,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.98,
+  "judgedOldX": 65.067,
+  "hostX": 65.502,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 23,
+   "b1Only": 2,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 8,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 4,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 60,
+  "delay": 0,
+  "phase": 0,
+  "last": 5,
+  "edge": 65.32,
+  "drawnX": 64.881,
+  "left": 0.439,
+  "tick": 942,
+  "shown": 935,
+  "read": 936,
+  "sent": 935,
+  "rewindB1": 7,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.893,
+  "judgedOldX": 64.98,
+  "hostX": 65.415,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 24,
+   "b1Only": 2,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 7,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 3,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 60,
+  "delay": 0,
+  "phase": 8,
+  "last": 0,
+  "edge": 65.32,
+  "drawnX": 65.27,
+  "left": 0.05,
+  "tick": 1058,
+  "shown": 1050,
+  "read": 1051,
+  "sent": 1050,
+  "rewindB1": 8,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.241,
+  "judgedOldX": 65.328,
+  "hostX": 65.85,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 15,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 16,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 8,
+  "goneAny": 4,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 60,
+  "delay": 0,
+  "phase": 8,
+  "last": 1,
+  "edge": 65.32,
+  "drawnX": 65.225,
+  "left": 0.095,
+  "tick": 1172,
+  "shown": 1165,
+  "read": 1166,
+  "sent": 1165,
+  "rewindB1": 7,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.241,
+  "judgedOldX": 65.328,
+  "hostX": 65.763,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 15,
+   "b1Only": 2,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 16,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 7,
+  "goneAny": 3,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 60,
+  "delay": 0,
+  "phase": 8,
+  "last": 2,
+  "edge": 65.32,
+  "drawnX": 65.093,
+  "left": 0.227,
+  "tick": 1286,
+  "shown": 1278,
+  "read": 1279,
+  "sent": 1278,
+  "rewindB1": 8,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.067,
+  "judgedOldX": 65.154,
+  "hostX": 65.676,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 19,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 12,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 6,
+  "goneAny": 2,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 60,
+  "delay": 0,
+  "phase": 8,
+  "last": 3,
+  "edge": 65.32,
+  "drawnX": 65.048,
+  "left": 0.272,
+  "tick": 1398,
+  "shown": 1391,
+  "read": 1392,
+  "sent": 1391,
+  "rewindB1": 7,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.067,
+  "judgedOldX": 65.154,
+  "hostX": 65.589,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 19,
+   "b1Only": 2,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 12,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 5,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 60,
+  "delay": 0,
+  "phase": 8,
+  "last": 4,
+  "edge": 65.32,
+  "drawnX": 64.915,
+  "left": 0.405,
+  "tick": 1510,
+  "shown": 1502,
+  "read": 1503,
+  "sent": 1502,
+  "rewindB1": 8,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.893,
+  "judgedOldX": 64.98,
+  "hostX": 65.502,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 23,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 8,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 4,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 60,
+  "delay": 0,
+  "phase": 8,
+  "last": 5,
+  "edge": 65.32,
+  "drawnX": 64.87,
+  "left": 0.45,
+  "tick": 1620,
+  "shown": 1613,
+  "read": 1614,
+  "sent": 1613,
+  "rewindB1": 7,
+  "rewindOld": 6,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.893,
+  "judgedOldX": 64.98,
+  "hostX": 65.415,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 24,
+   "b1Only": 2,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 7,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 3,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 60,
+  "delay": 120,
+  "phase": 0,
+  "last": 0,
+  "edge": 65.32,
+  "drawnX": 65.242,
+  "left": 0.078,
+  "tick": 378,
+  "shown": 370,
+  "read": 371,
+  "sent": 370,
+  "rewindB1": 8,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.241,
+  "judgedOldX": 65.328,
+  "hostX": 65.85,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 15,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 16,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 8,
+  "goneAny": 4,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 60,
+  "delay": 120,
+  "phase": 0,
+  "last": 1,
+  "edge": 65.32,
+  "drawnX": 65.161,
+  "left": 0.159,
+  "tick": 492,
+  "shown": 484,
+  "read": 485,
+  "sent": 484,
+  "rewindB1": 8,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.154,
+  "judgedOldX": 65.241,
+  "hostX": 65.763,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 16,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 15,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 7,
+  "goneAny": 3,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 60,
+  "delay": 120,
+  "phase": 0,
+  "last": 2,
+  "edge": 65.32,
+  "drawnX": 65.063,
+  "left": 0.257,
+  "tick": 605,
+  "shown": 597,
+  "read": 598,
+  "sent": 597,
+  "rewindB1": 8,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.067,
+  "judgedOldX": 65.154,
+  "hostX": 65.676,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 19,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 12,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 6,
+  "goneAny": 2,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 60,
+  "delay": 120,
+  "phase": 0,
+  "last": 3,
+  "edge": 65.32,
+  "drawnX": 65.052,
+  "left": 0.268,
+  "tick": 718,
+  "shown": 710,
+  "read": 711,
+  "sent": 710,
+  "rewindB1": 8,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.067,
+  "judgedOldX": 65.154,
+  "hostX": 65.676,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 19,
+   "b1Only": 2,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 12,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 6,
+  "goneAny": 2,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 60,
+  "delay": 120,
+  "phase": 0,
+  "last": 4,
+  "edge": 65.32,
+  "drawnX": 64.903,
+  "left": 0.417,
+  "tick": 829,
+  "shown": 821,
+  "read": 822,
+  "sent": 821,
+  "rewindB1": 8,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.893,
+  "judgedOldX": 64.98,
+  "hostX": 65.502,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 23,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 8,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 4,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 60,
+  "delay": 120,
+  "phase": 0,
+  "last": 5,
+  "edge": 65.32,
+  "drawnX": 64.808,
+  "left": 0.512,
+  "tick": 939,
+  "shown": 931,
+  "read": 932,
+  "sent": 931,
+  "rewindB1": 8,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.806,
+  "judgedOldX": 64.893,
+  "hostX": 65.415,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 27,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 4,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 3,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 60,
+  "delay": 120,
+  "phase": 8,
+  "last": 0,
+  "edge": 65.32,
+  "drawnX": 65.273,
+  "left": 0.047,
+  "tick": 1056,
+  "shown": 1047,
+  "read": 1048,
+  "sent": 1047,
+  "rewindB1": 9,
+  "rewindOld": 8,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.241,
+  "judgedOldX": 65.328,
+  "hostX": 65.937,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 15,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 16,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 9,
+  "goneAny": 5,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 60,
+  "delay": 120,
+  "phase": 8,
+  "last": 1,
+  "edge": 65.32,
+  "drawnX": 65.139,
+  "left": 0.181,
+  "tick": 1170,
+  "shown": 1162,
+  "read": 1163,
+  "sent": 1162,
+  "rewindB1": 8,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.154,
+  "judgedOldX": 65.241,
+  "hostX": 65.763,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 19,
+   "b1Only": 2,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 12,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 7,
+  "goneAny": 3,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 60,
+  "delay": 120,
+  "phase": 8,
+  "last": 2,
+  "edge": 65.32,
+  "drawnX": 65.164,
+  "left": 0.156,
+  "tick": 1286,
+  "shown": 1277,
+  "read": 1278,
+  "sent": 1277,
+  "rewindB1": 9,
+  "rewindOld": 8,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 65.154,
+  "judgedOldX": 65.241,
+  "hostX": 65.85,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 16,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 15,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": false,
+  "goneCentre": 8,
+  "goneAny": 4,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 60,
+  "delay": 120,
+  "phase": 8,
+  "last": 3,
+  "edge": 65.32,
+  "drawnX": 64.983,
+  "left": 0.337,
+  "tick": 1398,
+  "shown": 1390,
+  "read": 1391,
+  "sent": 1390,
+  "rewindB1": 8,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.98,
+  "judgedOldX": 65.067,
+  "hostX": 65.589,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 23,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 8,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 5,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 60,
+  "delay": 120,
+  "phase": 8,
+  "last": 4,
+  "edge": 65.32,
+  "drawnX": 64.927,
+  "left": 0.393,
+  "tick": 1511,
+  "shown": 1502,
+  "read": 1503,
+  "sent": 1502,
+  "rewindB1": 9,
+  "rewindOld": 8,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.893,
+  "judgedOldX": 64.98,
+  "hostX": 65.589,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 23,
+   "b1Only": 3,
+   "oldOnly": 0,
+   "neither": 2,
+   "hidden": 8,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.4,
+     1.15
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 5,
+  "goneAny": 0,
+  "selfOk": true
+ },
+ {
+  "build": "b1",
+  "shooter": "first",
+  "fps": 60,
+  "delay": 120,
+  "phase": 8,
+  "last": 5,
+  "edge": 65.32,
+  "drawnX": 64.876,
+  "left": 0.444,
+  "tick": 1622,
+  "shown": 1614,
+  "read": 1615,
+  "sent": 1614,
+  "rewindB1": 8,
+  "rewindOld": 7,
+  "b1": "head",
+  "old": "head",
+  "struck": "head",
+  "judgedB1X": 64.893,
+  "judgedOldX": 64.98,
+  "hostX": 65.502,
+  "hostY": 0.02,
+  "stance": 0,
+  "fan": {
+   "both": 24,
+   "b1Only": 2,
+   "oldOnly": 0,
+   "neither": 3,
+   "hidden": 7,
+   "b1OnlyAt": [
+    [
+     -0.4,
+     0.5
+    ],
+    [
+     -0.2,
+     1.65
+    ]
+   ],
+   "oldOnlyAt": []
+  },
+  "hostCentre": false,
+  "hostAny": true,
+  "goneCentre": 4,
+  "goneAny": 0,
+  "selfOk": true
+ }
+]
