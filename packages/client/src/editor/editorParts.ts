@@ -13,6 +13,7 @@ import {
   type BuildPart,
   type BuildingEdgeStyle,
   type BuildingStair,
+  type Carriers,
   type PostLook,
   type SeatKind,
   type EdgeStyle,
@@ -338,6 +339,8 @@ export interface DragState {
   /** Tiles move by whole cells; entity-only selections move freely (0.5 m snap). */
   cellOffset: [number, number];
   freeOffset: [number, number];
+  /** What could carry the things dragged, worked out once a drag (the first time one near the ground moves). */
+  carriers?: Carriers;
 }
 
 export const FLY_SPEED = 18;

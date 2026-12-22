@@ -5,7 +5,7 @@ import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import type { MapDocument, MapEntity, MapPath } from '../map/schema.ts';
 import { terrainHeightAt, type TerrainData } from '../map/terrain.ts';
 import { pathGeometry, pathUses, trackPointAt } from '../map/track.ts';
-import { FLOAT_TOLERANCE, settledPropY, supportBoxes, supportUnder } from '../map/settle.ts';
+import { carriedOn, FLOAT_TOLERANCE, settledPropY, supportBoxes } from '../map/settle.ts';
 import type { EditCommand } from './commands.ts';
 import { moveCommand, moveEntitiesCommand, type Selection } from './operations.ts';
 import { BAY, STOREY } from './buildingShapes.ts';
@@ -149,7 +149,7 @@ function groundedBoxes(doc: MapDocument, sel: Selection, catalog: TileCatalog, l
  * counts as standing on the ground when it was within the settle tolerance of it before (or a little sunk) and nothing
  * else holds it up; `skip`: what was fitted to. With none, the terrain command as it is; else one batch, one undo step.
  */
-function rebedProps(doc: MapDocument, terrainCmd: EditCommand & { kind: 'setTerrain' }, skip: ReadonlySet<string>): { command: EditCommand; rebedded: number } {
+function rebedProps(doc: MapDocument, terrainCmd: EditCommand & { kind: 'setTerrain' }, skip: ReadonlySet<string>, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): { command: EditCommand; rebedded: number } {
   const was = terrainCmd.before!;
   const now = terrainCmd.after!;
   const moved: { e: MapEntity; from: number; to: number }[] = [];
@@ -163,13 +163,12 @@ function rebedProps(doc: MapDocument, terrainCmd: EditCommand & { kind: 'setTerr
     moved.push({ e, from, to });
   }
   if (!moved.length) return { command: terrainCmd, rebedded: 0 };
-  const boxes = supportBoxes(doc);
+  const boxes = supportBoxes(expandSetPieces(doc, library, catalog).map);
   const before: MapEntity[] = [];
   const after: MapEntity[] = [];
   for (const { e, from, to } of moved) {
-    // Held up by a floor, block or another prop above the ground: it stays where it stands.
-    const held = supportUnder(boxes, e.position[0], e.position[2], e.position[1], e.id);
-    if (held > from + 0.05 && held >= e.position[1] - FLOAT_TOLERANCE) continue;
+    // Held up by a floor (a set piece's too), block or another prop above the ground: it stays where it stands.
+    if (carriedOn(boxes, e, from) !== null) continue;
     before.push(e);
     after.push({ ...e, position: [e.position[0], to, e.position[2]] } as MapEntity);
   }
@@ -210,7 +209,7 @@ export function fitGroundToSelectionCommand(doc: MapDocument, sel: Selection, bl
   };
   const fit = fitGround(t, want, blend, outlineBounds(outlines));
   if (!fit) return { error: 'the ground already meets it (for another blend: undo, then fit again)' };
-  const r = rebedProps(doc, { kind: 'setTerrain', before: t, after: { ...t, heights: fit.heights } }, new Set(sel.entities));
+  const r = rebedProps(doc, { kind: 'setTerrain', before: t, after: { ...t, heights: fit.heights } }, new Set(sel.entities), catalog, library);
   return { ...r, raised: fit.raised, lowered: fit.lowered, most: fit.most };
 }
 

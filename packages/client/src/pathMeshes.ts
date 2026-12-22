@@ -1,7 +1,5 @@
 import type { Scene } from '@babylonjs/core/scene';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
-import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -9,7 +7,8 @@ import { CreateDashedLines, CreateLineSystem } from '@babylonjs/core/Meshes/Buil
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { PATH_LOOKS, coreMaterials, pathBaseLift, pathDrawLevels, pathDrawn, pathGeometry, racePath, terrainHeightAt, type MapDocument, type MapPath, type TerrainData } from '@tiletrigger/shared';
 import type { MapStyler } from './mapMeshes.ts';
-import { flat, pathRankUnits, strip } from './roadMeshes.ts';
+import { flat, layStrip, pathRankUnits, strip } from './roadMeshes.ts';
+import type { RibbonRows } from './ribbonTriangles.ts';
 
 /** Height of a path's surface at (x, z): on the ground wherever there is ground (a path drapes over it), the curve's own height elsewhere. */
 export function pathSurfaceY(terrain: TerrainData | null, curveY: number, x: number, z: number): number {
@@ -68,33 +67,37 @@ export function pathOfMesh(m: Mesh): string | undefined {
   return pathOf.get(m);
 }
 
-/** How far over the ground each of those lies. */
-const liftOf = new WeakMap<Mesh, number>();
+/** What each of those was laid from. */
+interface Laid {
+  road: RibbonRows;
+  lift: number;
+  uv?: (col: number, s: number) => [number, number];
+  keep?: (s: number) => boolean;
+}
+const laid = new WeakMap<Mesh, Laid>();
 
 /**
- * MapMaker after an edit that moved the ground under these ribbons (`inside`: where it did): their points moved up or
- * down with it where they are, the very ribbons building them on that ground makes. (The ground's grid the same: which
- * points have ground under them doesn't change.) A structure's Save eases the ground round its copies, near a road or
- * two; building a road's ribbon and its three paint lines again was a twentieth of the redraw.
+ * MapMaker after an edit that moved the ground under these ribbons (`inside`: where it did): laid on it again where they
+ * are, the very ribbons building them on that ground makes. (The ground's grid the same: which points have ground under
+ * them doesn't change.) A structure's Save eases the ground round its copies, near a road or two; building a road's
+ * ribbon and its three paint lines again was a twentieth of the redraw.
  */
 export function movePathMeshes(meshes: readonly Mesh[], terrain: TerrainData, inside: (x: number, z: number) => boolean): void {
   for (const m of meshes) {
-    const lift = liftOf.get(m);
-    const was = m.getVerticesData(VertexBuffer.PositionKind);
-    if (lift === undefined || !was) continue;
-    let positions: number[] | null = null;
-    for (let i = 0; i < was.length; i += 3) {
-      const x = was[i]!;
-      const z = was[i + 2]!;
-      const h = inside(x, z) ? terrainHeightAt(terrain, x, z) : null;
-      if (h === null || h + lift === was[i + 1]) continue;
-      (positions ??= Array.from(was))[i + 1] = h + lift;
-    }
-    if (!positions) continue;
-    const normals: number[] = [];
-    VertexData.ComputeNormals(positions, m.getIndices(), normals);
-    m.setVerticesData(VertexBuffer.PositionKind, positions);
-    m.setVerticesData(VertexBuffer.NormalKind, normals);
+    const was = laid.get(m);
+    if (!was) continue;
+    // (A point stays where it is and only its ground moves; the ground may have moved between a ribbon's points alone.)
+    const rows = was.road.rows.map((row) => {
+      let now: number[] | null = null;
+      for (let i = 0; i < row.length; i += 3) {
+        const h = inside(row[i]!, row[i + 2]!) ? terrainHeightAt(terrain, row[i]!, row[i + 2]!) : null;
+        if (h !== null && h + was.lift !== row[i + 1]) (now ??= row.slice())[i + 1] = h + was.lift;
+      }
+      return now ?? row;
+    });
+    const road = { rows, s: was.road.s };
+    laid.set(m, { ...was, road });
+    layStrip(m, road, was.uv, was.keep, { terrain, lift: was.lift });
   }
 }
 
@@ -107,7 +110,6 @@ export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: Terrain
   for (const p of doc.paths ?? []) {
     // Roads only (routes are never drawn; the race track is drawn as a race road, roadMeshes.ts).
     if (p.points.length < 2 || !pathDrawn(p) || p === race || (only && !only.has(p.id))) continue;
-    const from = out.length;
     const look = PATH_LOOKS[p.style];
     const level = levels.get(p.id) ?? { rank: 0, lift: pathLift(p) };
     const rank = level.rank;
@@ -124,16 +126,19 @@ export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: Terrain
     const cols = Math.max(2, Math.ceil(p.width));
     const scale = coreMaterials.get(look.surface)?.scale ?? 4;
     const lift = level.lift;
-    out.push(strip(scene, `${name}_${p.id}`, pathStrip(terrain, p, -half, half, cols, lift), mat, (c, s) => [((c / cols) * p.width) / scale, s / scale]));
+    const lay = (id: string, from: number, to: number, cols: number, up: number, mat: StandardMaterial, uv?: Laid['uv'], keep?: Laid['keep']): void => {
+      const road = pathStrip(terrain, p, from, to, cols, up);
+      const mesh = strip(scene, id, road, mat, uv, keep, terrain && { terrain, lift: up });
+      pathOf.set(mesh, p.id);
+      laid.set(mesh, { road, lift: up, uv, keep });
+      out.push(mesh);
+    };
+    lay(`${name}_${p.id}`, -half, half, cols, lift, mat, (c, s) => [((c / cols) * p.width) / scale, s / scale]);
     if (look.lines && p.width >= 5) {
       const white = flat(scene, `${name}_paint`, '#e8e8e2', -4, 0, units);
-      out.push(strip(scene, `${name}_${p.id}_edge_l`, pathStrip(terrain, p, -half + 0.3, -half + 0.5, 1, lift + 0.02), white));
-      out.push(strip(scene, `${name}_${p.id}_edge_r`, pathStrip(terrain, p, half - 0.5, half - 0.3, 1, lift + 0.02), white));
-      out.push(strip(scene, `${name}_${p.id}_centre`, pathStrip(terrain, p, -0.1, 0.1, 1, lift + 0.02), white, undefined, (s) => Math.floor(s / 3) % 2 === 0));
-    }
-    for (let i = from; i < out.length; i++) {
-      pathOf.set(out[i]!, p.id);
-      liftOf.set(out[i]!, i === from ? lift : lift + 0.02);
+      lay(`${name}_${p.id}_edge_l`, -half + 0.3, -half + 0.5, 1, lift + 0.02, white);
+      lay(`${name}_${p.id}_edge_r`, half - 0.5, half - 0.3, 1, lift + 0.02, white);
+      lay(`${name}_${p.id}_centre`, -0.1, 0.1, 1, lift + 0.02, white, undefined, (s) => Math.floor(s / 3) % 2 === 0);
     }
   }
   for (const m of out) {

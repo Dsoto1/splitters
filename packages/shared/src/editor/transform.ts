@@ -1,10 +1,11 @@
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import type { MapDocument } from '../map/schema.ts';
-import type { SetPieceLibrary } from '../map/setPieces.ts';
+import { expandSetPieces, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
+import { supportBoxes } from '../map/settle.ts';
 import type { EditCommand } from './commands.ts';
 import { selectionIds } from './groups.ts';
-import { moveCommand, moveEntitiesCommand, type Selection } from './operations.ts';
+import { carriersOf, moveCommand, moveEntitiesCommand, type Carriers, type Selection } from './operations.ts';
 import { normalizeTurn, turnByCommand } from './turnRing.ts';
 
 /**
@@ -14,8 +15,9 @@ import { normalizeTurn, turnByCommand } from './turnRing.ts';
  *
  * - tiles and set pieces move by whole cells and pass the layout check (moveCommand), and what is selected with them
  *   is carried the same distance;
- * - things move through moveEntitiesCommand, so positions are rounded to the millimetre and a prop resting on the
- *   terrain is bedded again where it lands (unless the move is up or down);
+ * - things move through moveEntitiesCommand, so positions are rounded to the millimetre and a prop near the ground
+ *   keeps to what it stands on (the terrain: bedded again where it lands; a floor: the same height over it), unless the
+ *   move is up or down;
  * - it moves and turns the whole selection: a moving build selected whole (the mover with its blocks and props, as a
  *   click selects it) moves and turns as one, where the inspector used to move the mover alone;
  * - turning goes through turnByCommand (rotateCommand's `angle`), as the ring and R do.
@@ -64,6 +66,13 @@ function around(doc: MapDocument, sel: Selection, id: string): Selection {
 
 const mm = (v: number) => Math.round(v * 1000) / 1000;
 
+/** What could carry the props of a selection as it moves: the map's floors, blocks and things, its set pieces' among them; what is selected moves along. */
+export function moveCarriers(doc: MapDocument, sel: Selection, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): Carriers {
+  const { map, partOf } = expandSetPieces(doc, library, catalog);
+  const moving = new Set(selectionIds(sel));
+  return carriersOf(supportBoxes(map), (id) => moving.has(partOf.get(id) ?? id));
+}
+
 /** Move the selection by whole cells (tiles, set pieces and what they carry) or by metres (things alone). */
 function moveBy(doc: MapDocument, sel: Selection, by: { cells: Move3 } | { metres: Move3 }, catalog: TileCatalog, library: SetPieceLibrary): EditCommand | { error: string } {
   const { cellSize, levelHeight } = doc.classicStructure;
@@ -84,7 +93,7 @@ function moveBy(doc: MapDocument, sel: Selection, by: { cells: Move3 } | { metre
     if ('error' in layout) return layout;
     commands.push(layout);
   }
-  if (sel.entities.length) commands.push(moveEntitiesCommand(doc, sel.entities, metres[0], metres[1], metres[2]));
+  if (sel.entities.length) commands.push(moveEntitiesCommand(doc, sel.entities, metres[0], metres[1], metres[2], () => moveCarriers(doc, sel, catalog, library)));
   if (!commands.length) return { error: 'nothing selected' };
   return commands.length === 1 ? commands[0]! : { kind: 'batch', commands };
 }

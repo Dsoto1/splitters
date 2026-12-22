@@ -2,7 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
-import { applyBrush, mapGroundBores, mapTerrainMesh, newMapDocument, newTerrain, resampleTerrain, terrainHeightAt, terrainLowest, type MapDocument } from '@tiletrigger/shared';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture';
+import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { applyBrush, groundIndex, mapGroundBores, mapTerrainMesh, newMapDocument, newTerrain, resampleTerrain, terrainHeightAt, terrainLowest, type MapDocument } from '@tiletrigger/shared';
 import { MapStyler } from '../src/mapMeshes.ts';
 
 function doc(spacing: number): MapDocument {
@@ -206,5 +208,35 @@ describe('a sculpt stroke moves the ground in place', () => {
     expect(styler.patchTerrainHeights({ ...d, terrain: null })).toBe(false);
     // The same ground again, or a copy of it, is nothing to do.
     expect(styler.patchTerrainHeights({ ...d, terrain: { ...d.terrain!, materials: d.terrain!.materials.slice() } })).toBe(true);
+  });
+});
+
+// A paint's soft border lies over its neighbour's cells in the paint's own look: the pattern goes on across the edge.
+describe('a painted ground fades out in its own look', () => {
+  // (Parking bays and river silt are patterns we paint ourselves; sand is a picture file.)
+  it.each(['core.parking_bays', 'core.river_silt', 'core.pbr_sand'])('%s: the border has the very textures of the ground, laid out as there', (ground) => {
+    const d = doc(2);
+    const painted = groundIndex({ ...d.terrain!, grounds: [], materials: [] }, ground)!;
+    const cells = (d.terrain!.cols - 1) * (d.terrain!.rows - 1);
+    const terrain = { ...d.terrain!, grounds: painted.terrain.grounds, materials: Array.from({ length: cells }, (_, i) => (i % 7 < 3 ? painted.value : 0)) };
+    const scene = new Scene(new NullEngine());
+    const styler = new MapStyler(scene);
+    styler.terrainBlend = false;
+    styler.buildTerrain({ ...d, terrain }, 't');
+    const without = scene.textures.length;
+    styler.terrainBlend = true;
+    styler.buildTerrain({ ...d, terrain }, 't');
+    const look = (prefix: string) => scene.meshes.filter((m) => m.name.startsWith(prefix)).map((m) => m.material as StandardMaterial);
+    const own = new Set(look('t_terrain_').flatMap((m) => [m.diffuseTexture, m.bumpTexture]));
+    const borders = look('t_terrainblend_');
+    expect(borders).toHaveLength(2);
+    // Laid by the metre across the map: a texture that doesn't repeat shows its edge pixel alone, a plain band.
+    const repeats = [Texture.WRAP_ADDRESSMODE, Texture.WRAP_ADDRESSMODE];
+    expect(borders.map((m) => [m.diffuseTexture!.wrapU, m.diffuseTexture!.wrapV])).toEqual([repeats, repeats]);
+    for (const m of borders) {
+      expect(own.has(m.diffuseTexture)).toBe(true);
+      expect(own.has(m.bumpTexture)).toBe(true);
+    }
+    expect(scene.textures.length).toBe(without);
   });
 });
