@@ -1,0 +1,134 @@
+{
+ "part": "load",
+ "map": "arena",
+ "graphics": "medium",
+ "size": "1280x720",
+ "rigs": [
+  {
+   "id": "balam",
+   "look": "core.aztecjaguar"
+  },
+  {
+   "id": "brannock",
+   "look": "core.brannock"
+  },
+  {
+   "id": "abe",
+   "look": "core.abe"
+  }
+ ],
+ "rows": [
+  {
+   "rig": "balam",
+   "kind": "cold",
+   "firstDrawMs": 10949,
+   "fetch": [
+    {
+     "file": "meshy_aztecjaguar.glb",
+     "atMs": 715,
+     "ms": 653,
+     "kB": 2434
+    }
+   ],
+   "decodes": 2,
+   "decodeMs": 1174,
+   "decodeLongestMs": 587,
+   "uploads": 2,
+   "uploadMs": 0.2,
+   "uploadLongestMs": 0.2,
+   "uploadSizes": [
+    "1024x1024 compressedTexSubImage2D"
+   ],
+   "newBody": true
+  },
+  {
+   "rig": "balam",
+   "kind": "warm",
+   "firstDrawMs": 4439,
+   "fetch": [],
+   "decodes": 0,
+   "decodeMs": 0,
+   "decodeLongestMs": 0,
+   "uploads": 0,
+   "uploadMs": 0,
+   "uploadLongestMs": 0,
+   "uploadSizes": [],
+   "newBody": true
+  },
+  {
+   "rig": "brannock",
+   "kind": "cold",
+   "firstDrawMs": 11271,
+   "fetch": [
+    {
+     "file": "meshy_brannock.glb",
+     "atMs": 604,
+     "ms": 7,
+     "kB": 1095
+    }
+   ],
+   "decodes": 2,
+   "decodeMs": 1424,
+   "decodeLongestMs": 712,
+   "uploads": 2,
+   "uploadMs": 0.2,
+   "uploadLongestMs": 0.1,
+   "uploadSizes": [
+    "512x512 compressedTexSubImage2D",
+    "1024x1024 compressedTexSubImage2D"
+   ],
+   "newBody": true
+  },
+  {
+   "rig": "brannock",
+   "kind": "warm",
+   "firstDrawMs": 2942,
+   "fetch": [],
+   "decodes": 0,
+   "decodeMs": 0,
+   "decodeLongestMs": 0,
+   "uploads": 0,
+   "uploadMs": 0,
+   "uploadLongestMs": 0,
+   "uploadSizes": [],
+   "newBody": true
+  },
+  {
+   "rig": "abe",
+   "kind": "cold",
+   "firstDrawMs": 12731,
+   "fetch": [
+    {
+     "file": "meshy_abe.glb",
+     "atMs": 1267,
+     "ms": 751,
+     "kB": 2621
+    }
+   ],
+   "decodes": 2,
+   "decodeMs": 1331,
+   "decodeLongestMs": 667,
+   "uploads": 2,
+   "uploadMs": 0.4,
+   "uploadLongestMs": 0.3,
+   "uploadSizes": [
+    "1024x1024 compressedTexSubImage2D"
+   ],
+   "newBody": true
+  },
+  {
+   "rig": "abe",
+   "kind": "warm",
+   "firstDrawMs": 1935,
+   "fetch": [],
+   "decodes": 0,
+   "decodeMs": 0,
+   "decodeLongestMs": 0,
+   "uploads": 0,
+   "uploadMs": 0,
+   "uploadLongestMs": 0,
+   "uploadSizes": [],
+   "newBody": true
+  }
+ ]
+}

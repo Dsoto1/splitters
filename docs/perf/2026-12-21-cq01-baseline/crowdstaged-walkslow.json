@@ -1,0 +1,255 @@
+{
+ "part": "crowdstaged",
+ "map": "arena",
+ "graphics": "medium",
+ "size": "1280x720",
+ "rigs": [
+  {
+   "id": "balam",
+   "look": "core.aztecjaguar"
+  },
+  {
+   "id": "brannock",
+   "look": "core.brannock"
+  },
+  {
+   "id": "abe",
+   "look": "core.abe"
+  }
+ ],
+ "rows": [
+  {
+   "mode": "walkslow",
+   "within12": 15,
+   "canSharpen": 14,
+   "at1024": 10,
+   "nearestAt1024": [
+    {
+     "slot": 3,
+     "look": "core.dapper",
+     "human": false,
+     "d": 3.4,
+     "map": 1024,
+     "sharp": false,
+     "shown": true,
+     "hiddenSelf": false
+    },
+    {
+     "slot": 4,
+     "look": "core.boglurker",
+     "human": false,
+     "d": 3.6,
+     "map": 1024,
+     "sharp": false,
+     "shown": true,
+     "hiddenSelf": false
+    },
+    {
+     "slot": 5,
+     "look": "core.warlord",
+     "human": false,
+     "d": 3.9,
+     "map": 1024,
+     "sharp": false,
+     "shown": true,
+     "hiddenSelf": false
+    },
+    {
+     "slot": 7,
+     "look": "core.elder",
+     "human": false,
+     "d": 4.3,
+     "map": 1024,
+     "sharp": false,
+     "shown": true,
+     "hiddenSelf": false
+    }
+   ],
+   "looks": 14,
+   "charTextures": {
+    "capped": 20,
+    "sharp": 6,
+    "bodiesSharp": 6,
+    "swaps": 44,
+    "held": 90,
+    "loads": 34,
+    "failed": 0
+   },
+   "shows": {
+    "swapped": 10,
+    "floor": {
+     "changed": 40990,
+     "of": 921600,
+     "meanDiff": 0.97
+    },
+    "change": {
+     "changed": 43390,
+     "of": 921600,
+     "meanDiff": 1.04
+    }
+   },
+   "bodies": [
+    {
+     "slot": 0,
+     "look": "core.aztecjaguar",
+     "human": true,
+     "d": 0.1,
+     "map": 2048,
+     "sharp": true,
+     "shown": false,
+     "hiddenSelf": true
+    },
+    {
+     "slot": 1,
+     "look": "core.aztecjaguar",
+     "human": false,
+     "d": 3,
+     "map": 2048,
+     "sharp": true,
+     "shown": true,
+     "hiddenSelf": false
+    },
+    {
+     "slot": 2,
+     "look": "core.knight",
+     "human": false,
+     "d": 3.2,
+     "map": 2048,
+     "sharp": true,
+     "shown": true,
+     "hiddenSelf": false
+    },
+    {
+     "slot": 3,
+     "look": "core.dapper",
+     "human": false,
+     "d": 3.4,
+     "map": 1024,
+     "sharp": false,
+     "shown": true,
+     "hiddenSelf": false
+    },
+    {
+     "slot": 4,
+     "look": "core.boglurker",
+     "human": false,
+     "d": 3.6,
+     "map": 1024,
+     "sharp": false,
+     "shown": true,
+     "hiddenSelf": false
+    },
+    {
+     "slot": 5,
+     "look": "core.warlord",
+     "human": false,
+     "d": 3.9,
+     "map": 1024,
+     "sharp": false,
+     "shown": true,
+     "hiddenSelf": false
+    },
+    {
+     "slot": 6,
+     "look": "core.hyena",
+     "human": false,
+     "d": 4.1,
+     "map": 2048,
+     "sharp": true,
+     "shown": true,
+     "hiddenSelf": false
+    },
+    {
+     "slot": 7,
+     "look": "core.elder",
+     "human": false,
+     "d": 4.3,
+     "map": 1024,
+     "sharp": false,
+     "shown": true,
+     "hiddenSelf": false
+    },
+    {
+     "slot": 8,
+     "look": "core.visitor",
+     "human": false,
+     "d": 4.5,
+     "map": 1024,
+     "sharp": false,
+     "shown": true,
+     "hiddenSelf": false
+    },
+    {
+     "slot": 9,
+     "look": "core.ember",
+     "human": false,
+     "d": 4.7,
+     "map": 1024,
+     "sharp": false,
+     "shown": true,
+     "hiddenSelf": false
+    },
+    {
+     "slot": 10,
+     "look": "core.mei",
+     "human": false,
+     "d": 4.9,
+     "map": 2048,
+     "sharp": true,
+     "shown": true,
+     "hiddenSelf": false
+    },
+    {
+     "slot": 11,
+     "look": "core.grizzelda",
+     "human": false,
+     "d": 5.1,
+     "map": 1024,
+     "sharp": false,
+     "shown": true,
+     "hiddenSelf": false
+    },
+    {
+     "slot": 12,
+     "look": "core.dale",
+     "human": false,
+     "d": 5.4,
+     "map": 1024,
+     "sharp": false,
+     "shown": true,
+     "hiddenSelf": false
+    },
+    {
+     "slot": 13,
+     "look": "core.brannock",
+     "human": false,
+     "d": 5.6,
+     "map": 1024,
+     "sharp": true,
+     "shown": true,
+     "hiddenSelf": false
+    },
+    {
+     "slot": 14,
+     "look": "core.abe",
+     "human": false,
+     "d": 5.8,
+     "map": 1024,
+     "sharp": false,
+     "shown": true,
+     "hiddenSelf": false
+    },
+    {
+     "slot": 15,
+     "look": "core.frida",
+     "human": false,
+     "d": 6,
+     "map": 1024,
+     "sharp": false,
+     "shown": true,
+     "hiddenSelf": false
+    }
+   ]
+  }
+ ]
+}

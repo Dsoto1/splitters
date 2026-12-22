@@ -67,7 +67,7 @@ Balam then Ser Brannock as its control).
   update may swap, but only if the 2048 copy is already in; that update asks for the copy, and once it has come the body
   counts as shown, so the swap is refused for as long as it stays drawn and near.
 
-## Results (software rendering; first pass 2026-12-21 20:00–21:00 UTC)
+## Results (software rendering; first pass 2026-12-21 20:00–21:00 UTC, second pass to 2026-12-22)
 Data beside this file: `inventory.json`, `pictures.json`, `firstperson.json`, `pacing.json`; the pictures (crops of the
 body's box) `<rig>-<d>m-<variant>.png`, `firstperson-<mode>-hip.png`.
 
@@ -85,30 +85,51 @@ body's box) `<rig>-<d>m-<variant>.png`, `firstperson-<mode>-hip.png`.
   sharp 2048 colour copy +2.7 MB per sharp look.
 - The third rig had no body in this run (the tool waited on a field avatars don't have; fixed).
 
-### (3) Load time
-- Fetch (local preview, so not network): Balam's GLB 2.43 MB in 16 ms; again for the sharp copy (a second request).
-- **Missing**: transcode, upload and first-draw times separately (needs a hook on the KTX2 decoder and the first frame
-  the body is in the active list); next pass.
+**Memory, second pass** (`memory.json`; estimated from sizes and formats, not read from a GPU):
 
-### (4) Frame pacing (SwiftShader: 0.5–1.7 s frames, so tails can't be judged; relative only)
-| case | frames in 20 s | p50 | p95 | max (ms) |
-|---|---|---|---|---|
-| solo | 40 | 500 | 567 | 567 |
-| split, Balam seat 1 | 33 | 583 | 850 | 850 |
-| split, Balam seat 2 | 35 | 567 | 700 | 717 |
-| St. Jasper's High, 31 bots (⅓ each rig) | 13 | 1600 | 1750 | 1750 |
-Split costs about +15 % per frame here; the seat order changes little (one run each). Hardware needed for real tails.
+| body | textures | geometry |
+|---|---|---|
+| your Balam (2048 colour) | 4.25 MB | 3.40 MB |
+| another player's Balam (1024) | 2.25 MB | 3.40 MB |
+| Ser Brannock | 1.25 MB | 2.99 MB |
+| Honest Abe | 2.25 MB | 4.79 MB |
+| arena, Medium, whole scene | 188 MB, characters 17.7 | 55.5 MB, characters 25.7 |
+| St. Jasper's, High, 16 bots, whole scene | 708 MB, characters 44 (6 %) | 390 MB, characters 66.8 (17 %) |
+
+### (3) Load time (two runs; one 9–13 s first draw is mostly the software renderer's slow frames: compare the rigs only)
+| from the look swap to | Balam | Brannock | Abe |
+|---|---|---|---|
+| first draw, first body of the look | 10.5 / 10.9 s | 9.9 / 11.3 s | 9.7 / 12.7 s |
+| first draw, second body of the look | 3.0 / 4.4 s | 2.8 / 2.9 s | 2.8 / 1.9 s |
+
+First body: one file (2.4 / 1.1 / 2.6 MB), two KTX2 decodes (1.1–1.4 s added up), two map uploads (second run only: the
+first run's reader took the size from the wrong argument). Balam's maps arrive at 1024. Second body: no fetch, decode or
+upload. No rig is consistently slower.
+
+### (4) Frame pacing (SwiftShader: 0.5–2.3 s frames, 12–40 frames a case: tails can't be judged; relative only)
+| case | p50, two runs | p95 | max (ms) |
+|---|---|---|---|
+| solo | 500 / 517 | 567 / 683 | 567 / 717 |
+| split, Balam seat 1 | 583 / 567 | 850 / 700 | 850 / 767 |
+| split, Balam seat 2 | 567 / 633 | 700 / 850 | 717 / 867 |
+| St. Jasper's High, 31 bots | 1600 / 1683 | 1750 / 2267 | 1750 / 2267 |
+
+The two seat orders swap places between the runs: no difference claimed. Real tails need hardware.
 
 ### (5)(6) Matched pictures: does our handling add to the gap? (pixels changed by more than 2 levels, inside the body's box)
-| rig, distance (body height) | frame-to-frame floor | 1024 cap vs the game's choice | 2048 vs the game's | anisotropy 16 | full mesh (no low-detail) |
+| rig, distance (body height) | frame-to-frame floor | 1024 cap | 2048 | anisotropy 16 | full mesh |
 |---|---|---|---|---|---|
-| Balam 0.7 m (1660 px) | 2,073 | **277,970 (30 %)** | 2,496 (= floor) | 1,834 (= floor) | 2,116 (= floor) |
-| Balam 3 m (581 px) | 0 | **5,830 (2.8 %)** | 0 | 289 (0.14 %) | 0 |
-| Balam 10 m (110 px) | 0 | 0 | 0 | 0 | 0 |
-| Balam 30 m (33 px, low-detail mesh) | 0 | 0 | 0 | 0 | 0 |
-| Brannock 0.7 / 3 / 10 / 30 m | ~2,000 / 0 / 0 / 0 | = floor / 0 / 0 / 0 | = floor / 0 / 0 / 0 | 4,777 / 71 / 0 / 0 | = floor / 0 / 0 / 0 |
-- **The in-match 1024 cap is the only switch of ours that changes Balam's picture, and only near: 30 % of the body at
-  0.7 m, 2.8 % at 3 m, nothing from 10 m.** The game means to give others' bodies their 2048 map inside 12 m (and your
+| Balam 0.7 m (1660 px) | 2,518 | **287,483 (31 %)** | 2,835 | 2,320 | 2,794 |
+| Balam 3 m (581 px) | 0 | **6,187 (3 %)** | 0 | 313 | 0 |
+| Abe 0.7 m (1707 px) | 2,980 | **67,708 (7 %)** | 3,981 | 4,588 | 3,224 |
+| Abe 3 m (565 px) | 0 | 14 | 0 | 207 | 0 |
+| Brannock 0.7 m (2280 px) | 2,357 | 2,636 | 2,584 | 1,150 | 2,771 |
+| Brannock 3 m (419 px) | 0 | 0 | 0 | 96 | 0 |
+| all three, 10 m and 30 m (low-detail mesh at 30) | 0 | 0 | 0 | 0 | 0 |
+
+Second pass (2026-12-22), each against the game's own choice; the first pass gave Balam 277,970 and 5,830 for the cap.
+- **The in-match 1024 cap is the only switch of ours that changes Balam's picture, and only near: 31 % of the body at
+  0.7 m, 3 % at 3 m, nothing from 10 m.** It costs Balam's fine patterns four times what it costs Abe's plain cloth. The game means to give others' bodies their 2048 map inside 12 m (and your
   own always); where it refuses to, the cap shows (the hold probe below).
 - **Anisotropy 16, LOD switching, graphics quality: no visible difference** at any distance here (anisotropy 0.14 % at 3 m).
 - **Looked at (0.7 m, `balam-0.7m-game.png` vs `-capped1024.png`)**: the belt glyph and the bracer pattern lose their
@@ -187,8 +208,29 @@ stand within about 2.5 m of each other on a large screen, or a player uses third
 **A (leave it) is reasonable** if split screen has better uses for the time. C would cover more, but gives up the rule that
 a swap never shows. D only if third person in split screen matters.
 
+### (8) St. Jasper's crowd: do bodies near you get their 2048 map? (staged)
+High, 16 bots in 16 looks held in an arc, map blob 380aa6d3161b (`crowdstaged*.json`). 14 bodies within 12 m have a 2048 map to give.
+
+| staging | at 2048 | at 1024 | why |
+|---|---|---|---|
+| standing at 7–11.5 m | 8 nearest | 6 (from 9.6 m) | the limit of 8 looks, as designed |
+| put straight at 2.5–6 m | 1 | 13 | refused near the camera (69 refusals) |
+| from 16 m, 0.5 m a frame | 1 | 13 | the same: about 11 frames between 12 m and 6.5 m |
+| from 13 m, 0.08 m a frame (a 5 m/s run at 60 frames a second) | 4 | 10 | 8 is the most it allows; bodies at 3.4 m were left at 1024 (90 refusals) |
+
+So a group that comes close together can leave some near bodies at 1024 while farther ones have 2048. **How often in real
+play is unknown.** The staging is harsh (everyone at the same distance, so the nearest eight keep changing), and the slow
+frames distort it: copies are dropped after 15 s unused, which is about nine frames here and 900 at full speed. The last
+walk made 34 copies for 14 looks and 44 swaps, which may be that effect alone. It needs a count on a real GPU.
+
+The one at 2048 in the second and third rows is another Balam, sharing the player's own copy. The picture pair can't be counted (about 44,000 of 921,600 px
+change between identical frames there; the swap adds up to 2,300); by eye at 1280×720 the 2.5–6 m pair looks the same
+(`crowdstaged-near-capped.png`, `-sharp.png`).
+
 ## The rest of the recommendation
 - **The solo player's forearms are not limited by our runtime**: 2048 on every load. What is still soft at 2048 is in the
   map itself (texel area on the forearms, or its compression; not separated yet).
 - Quality, anisotropy, sampling and LOD distance change nothing visible from 3 m out: no change recommended.
+- **Other players near you**: section (8) shows the refusal reaches them too. Option B does not help there. Nothing proposed
+  until a real GPU says how often it happens; at 1280×720 it could not be seen in the crowd.
 - "Arms only", and all of split screen, show generic arms for whole-body looks: a design question for lane A and the owner.

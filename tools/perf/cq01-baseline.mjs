@@ -851,7 +851,8 @@ if (PART === 'hold') {
   // 16 bots in 16 looks, held in an arc in front of the player on St. Jasper's High. 'far': 7–11.5 m (outside the 6.5 m in
   // which swaps are held, so only the 8-look limit refuses). 'near': put straight at 2.5–6 m. 'walkin': from 16 m to 3 m.
   results.rows = [];
-  for (const mode of ['far', 'near', 'walkin']) {
+  // 'walkslow': the same walk at 0.08 m a frame, a run (5 m/s) at 60 frames a second, from 13 m.
+  for (const mode of (process.env.CQ_MODES ?? 'far,near,walkin').split(',')) {
     const { ctx, page } = await open({ map: 'st_johns', graphics: 'high', bots: 16 });
     await page.evaluate(MAPS_FN);
     await page.evaluate(({ looks, mode }) => {
@@ -870,7 +871,7 @@ if (PART === 'hold') {
         bots.forEach((c, i) => {
           if (!c.alive) return;
           const a = base + ((i % 8) - 3.5) * 0.15, k = i / Math.max(1, bots.length - 1);
-          const r = mode === 'far' ? 7 + k * 4.5 : mode === 'near' ? 2.5 + k * 3.5 : Math.max(3 + k * 3, 16 - window.__cqStep * 0.5);
+          const r = mode === 'far' ? 7 + k * 4.5 : mode === 'near' ? 2.5 + k * 3.5 : mode === 'walkslow' ? Math.max(3 + k * 3, 13 - window.__cqStep * 0.08) : Math.max(3 + k * 3, 16 - window.__cqStep * 0.5);
           Object.assign(c.move.pos, { x: home.x + Math.sin(a) * r, y: home.y + 0.1, z: home.z + Math.cos(a) * r });
           if (c.move.vel) Object.assign(c.move.vel, { x: 0, y: 0, z: 0 });
         });
@@ -878,7 +879,7 @@ if (PART === 'hold') {
       window.__cs.view.scene.onAfterRenderObservable.add(() => { window.__cqStep++; window.__cqPlace(); });
       window.__cqPlace();
     }, { looks: CROWD_LOOKS, mode });
-    await frames(page, mode === 'walkin' ? 60 : 48);
+    await frames(page, mode === 'walkslow' ? 140 : mode === 'walkin' ? 60 : 48);
     const r = await page.evaluate(() => window.__cqMaps());
     const others = r.bodies.filter((b) => !b.human && b.d <= 12);
     // Bodies that have a 2048 map to give (Meshy looks whose file was cut): Ser Brannock's is 1024 in the file.
@@ -910,7 +911,7 @@ if (PART === 'hold') {
     await ctx.close();
   }
 }
-writeFileSync(`${OUT}/${PART}${PART === 'hold' && process.env.CQ_CASES ? `-${process.env.CQ_CASES.replace(/,/g, '_')}` : ''}.json`, JSON.stringify(results, null, 1));
+writeFileSync(`${OUT}/${PART}${PART === 'hold' && process.env.CQ_CASES ? `-${process.env.CQ_CASES.replace(/,/g, '_')}` : PART === 'crowdstaged' && process.env.CQ_MODES ? `-${process.env.CQ_MODES.replace(/,/g, '_')}` : ''}.json`, JSON.stringify(results, null, 1));
 await browser.close();
 stop();
 process.exit(0);

@@ -1,0 +1,108 @@
+{
+ "part": "memory",
+ "map": "arena",
+ "graphics": "medium",
+ "size": "1280x720",
+ "rigs": [
+  {
+   "id": "balam",
+   "look": "core.aztecjaguar"
+  },
+  {
+   "id": "brannock",
+   "look": "core.brannock"
+  },
+  {
+   "id": "abe",
+   "look": "core.abe"
+  }
+ ],
+ "rows": [
+  {
+   "case": "arena, 3 rigs",
+   "perRig": [
+    {
+     "who": "you",
+     "look": "core.aztecjaguar",
+     "textures": 3,
+     "textureMB": 4.25,
+     "geometries": 2,
+     "geometryMB": 3.4
+    },
+    {
+     "who": "bot 1",
+     "look": "core.aztecjaguar",
+     "textures": 3,
+     "textureMB": 2.25,
+     "geometries": 2,
+     "geometryMB": 3.4
+    },
+    {
+     "who": "bot 2",
+     "look": "core.brannock",
+     "textures": 3,
+     "textureMB": 1.25,
+     "geometries": 2,
+     "geometryMB": 2.99
+    },
+    {
+     "who": "bot 3",
+     "look": "core.abe",
+     "textures": 3,
+     "textureMB": 2.25,
+     "geometries": 2,
+     "geometryMB": 4.79
+    }
+   ],
+   "scene": {
+    "textures": 270,
+    "textureMB": 188.32,
+    "characterTextureMB": 17.67,
+    "geometryMB": 55.53,
+    "characterGeometryMB": 25.71,
+    "recorder": {
+     "gpuTextureMB": 204.4
+    }
+   }
+  },
+  {
+   "case": "St. Jasper's High, 16 bots, 14 looks",
+   "perRig": [
+    {
+     "who": "you",
+     "look": "core.aztecjaguar",
+     "textures": 3,
+     "textureMB": 4.25,
+     "geometries": 2,
+     "geometryMB": 3.4
+    },
+    {
+     "who": "bot 1",
+     "look": "core.aztecjaguar",
+     "textures": 3,
+     "textureMB": 2.25,
+     "geometries": 2,
+     "geometryMB": 3.4
+    },
+    {
+     "who": "bot 3",
+     "look": "core.dapper",
+     "textures": 2,
+     "textureMB": 2,
+     "geometries": 2,
+     "geometryMB": 3.51
+    }
+   ],
+   "scene": {
+    "textures": 541,
+    "textureMB": 708.21,
+    "characterTextureMB": 44,
+    "geometryMB": 390.27,
+    "characterGeometryMB": 66.76,
+    "recorder": {
+     "gpuTextureMB": 798
+    }
+   }
+  }
+ ]
+}

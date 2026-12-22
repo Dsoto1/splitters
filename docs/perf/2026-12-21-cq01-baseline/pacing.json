@@ -13,50 +13,50 @@
    "look": "core.brannock"
   },
   {
-   "id": "ranger",
-   "look": "core.ranger"
+   "id": "abe",
+   "look": "core.abe"
   }
  ],
  "rows": [
   {
    "name": "solo",
-   "inPlay": 80.62,
-   "frames": 40,
-   "p50": 500.1,
-   "p95": 566.6,
-   "p99": 566.7,
-   "max": 566.7,
-   "over100": 40
+   "inPlay": 80.785,
+   "frames": 37,
+   "p50": 516.7,
+   "p95": 683.3,
+   "p99": 716.7,
+   "max": 716.7,
+   "over100": 37
   },
   {
    "name": "split, Balam in seat 1",
-   "inPlay": 86.418,
-   "frames": 33,
-   "p50": 583.4,
-   "p95": 849.9,
-   "p99": 850.1,
-   "max": 850.1,
-   "over100": 33
+   "inPlay": 83.029,
+   "frames": 34,
+   "p50": 566.6,
+   "p95": 700,
+   "p99": 766.7,
+   "max": 766.7,
+   "over100": 34
   },
   {
    "name": "split, Balam in seat 2",
-   "inPlay": 87.242,
-   "frames": 35,
-   "p50": 566.8,
-   "p95": 700,
-   "p99": 716.6,
-   "max": 716.6,
-   "over100": 35
+   "inPlay": 79.828,
+   "frames": 32,
+   "p50": 633.3,
+   "p95": 849.9,
+   "p99": 866.7,
+   "max": 866.7,
+   "over100": 32
   },
   {
    "name": "crowd, St. Jasper's High",
-   "inPlay": 218.21,
-   "frames": 13,
-   "p50": 1600,
-   "p95": 1750,
-   "p99": 1750,
-   "max": 1750,
-   "over100": 13
+   "inPlay": 240.035,
+   "frames": 12,
+   "p50": 1683.2,
+   "p95": 2266.6,
+   "p99": 2266.6,
+   "max": 2266.6,
+   "over100": 12
   }
  ]
 }

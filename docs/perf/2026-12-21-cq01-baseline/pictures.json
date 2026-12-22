@@ -13,8 +13,8 @@
    "look": "core.brannock"
   },
   {
-   "id": "ranger",
-   "look": "core.ranger"
+   "id": "abe",
+   "look": "core.abe"
   }
  ],
  "rows": [
@@ -24,29 +24,29 @@
    "bodyPx": 1660,
    "lodUsed": false,
    "floor": {
-    "changed": 2073,
+    "changed": 2518,
     "of": 921600,
     "meanDiff": 0.03
    },
    "capped1024": {
-    "changed": 277970,
+    "changed": 287483,
     "of": 921600,
-    "meanDiff": 3
+    "meanDiff": 3.19
    },
    "sharp2048": {
-    "changed": 2496,
+    "changed": 2835,
     "of": 921600,
-    "meanDiff": 0.03
+    "meanDiff": 0.04
    },
    "aniso16": {
-    "changed": 1834,
+    "changed": 2320,
     "of": 921600,
-    "meanDiff": 0.03
+    "meanDiff": 0.04
    },
    "fullmesh": {
-    "changed": 2116,
+    "changed": 2794,
     "of": 921600,
-    "meanDiff": 0.03
+    "meanDiff": 0.04
    }
   },
   {
@@ -60,9 +60,9 @@
     "meanDiff": 0
    },
    "capped1024": {
-    "changed": 5830,
+    "changed": 6187,
     "of": 205632,
-    "meanDiff": 0.23
+    "meanDiff": 0.24
    },
    "sharp2048": {
     "changed": 0,
@@ -70,7 +70,7 @@
     "meanDiff": 0
    },
    "aniso16": {
-    "changed": 289,
+    "changed": 313,
     "of": 205632,
     "meanDiff": 0.01
    },
@@ -148,29 +148,29 @@
    "bodyPx": 2280,
    "lodUsed": false,
    "floor": {
-    "changed": 2041,
+    "changed": 2357,
     "of": 921600,
-    "meanDiff": 0.02
+    "meanDiff": 0.03
    },
    "capped1024": {
-    "changed": 2388,
+    "changed": 2636,
+    "of": 921600,
+    "meanDiff": 0.03
+   },
+   "sharp2048": {
+    "changed": 2584,
+    "of": 921600,
+    "meanDiff": 0.03
+   },
+   "aniso16": {
+    "changed": 1150,
     "of": 921600,
     "meanDiff": 0.02
    },
-   "sharp2048": {
-    "changed": 3792,
-    "of": 921600,
-    "meanDiff": 0.04
-   },
-   "aniso16": {
-    "changed": 4777,
-    "of": 921600,
-    "meanDiff": 0.05
-   },
    "fullmesh": {
-    "changed": 5095,
+    "changed": 2771,
     "of": 921600,
-    "meanDiff": 0.05
+    "meanDiff": 0.03
    }
   },
   {
@@ -194,7 +194,7 @@
     "meanDiff": 0
    },
    "aniso16": {
-    "changed": 71,
+    "changed": 96,
     "of": 134717,
     "meanDiff": 0.01
    },
@@ -263,6 +263,130 @@
    "fullmesh": {
     "changed": 0,
     "of": 986,
+    "meanDiff": 0
+   }
+  },
+  {
+   "rig": "abe",
+   "d": 0.7,
+   "bodyPx": 1707,
+   "lodUsed": false,
+   "floor": {
+    "changed": 2980,
+    "of": 921600,
+    "meanDiff": 0.03
+   },
+   "capped1024": {
+    "changed": 67708,
+    "of": 921600,
+    "meanDiff": 0.64
+   },
+   "sharp2048": {
+    "changed": 3981,
+    "of": 921600,
+    "meanDiff": 0.04
+   },
+   "aniso16": {
+    "changed": 4588,
+    "of": 921600,
+    "meanDiff": 0.06
+   },
+   "fullmesh": {
+    "changed": 3224,
+    "of": 921600,
+    "meanDiff": 0.04
+   }
+  },
+  {
+   "rig": "abe",
+   "d": 3,
+   "bodyPx": 565,
+   "lodUsed": false,
+   "floor": {
+    "changed": 0,
+    "of": 198000,
+    "meanDiff": 0
+   },
+   "capped1024": {
+    "changed": 14,
+    "of": 198000,
+    "meanDiff": 0
+   },
+   "sharp2048": {
+    "changed": 0,
+    "of": 198000,
+    "meanDiff": 0
+   },
+   "aniso16": {
+    "changed": 207,
+    "of": 198000,
+    "meanDiff": 0.01
+   },
+   "fullmesh": {
+    "changed": 0,
+    "of": 198000,
+    "meanDiff": 0
+   }
+  },
+  {
+   "rig": "abe",
+   "d": 10,
+   "bodyPx": 110,
+   "lodUsed": false,
+   "floor": {
+    "changed": 0,
+    "of": 13320,
+    "meanDiff": 0
+   },
+   "capped1024": {
+    "changed": 0,
+    "of": 13320,
+    "meanDiff": 0
+   },
+   "sharp2048": {
+    "changed": 0,
+    "of": 13320,
+    "meanDiff": 0
+   },
+   "aniso16": {
+    "changed": 0,
+    "of": 13320,
+    "meanDiff": 0
+   },
+   "fullmesh": {
+    "changed": 0,
+    "of": 13320,
+    "meanDiff": 0
+   }
+  },
+  {
+   "rig": "abe",
+   "d": 30,
+   "bodyPx": 33,
+   "lodUsed": true,
+   "floor": {
+    "changed": 0,
+    "of": 1400,
+    "meanDiff": 0
+   },
+   "capped1024": {
+    "changed": 0,
+    "of": 1400,
+    "meanDiff": 0
+   },
+   "sharp2048": {
+    "changed": 0,
+    "of": 1400,
+    "meanDiff": 0
+   },
+   "aniso16": {
+    "changed": 0,
+    "of": 1400,
+    "meanDiff": 0
+   },
+   "fullmesh": {
+    "changed": 0,
+    "of": 1400,
     "meanDiff": 0
    }
   }
