@@ -81,11 +81,12 @@ export function sortIntoCells(meshes: readonly AbstractMesh[]): ProxyCells {
     const idx = g?.getIndices();
     if (!g || !pos || !idx) continue;
     merged++;
-    // Each thin instance is a copy at its own matrix (then the mesh's own); a plain mesh is one copy.
+    // Each thin instance is a copy at its own matrix (then the mesh's own); a plain mesh is one copy. Faces are turned
+    // for a mirrored mesh, never for a mirrored copy, as the engine draws them (content/thinCopies.ts).
     const own = m.getWorldMatrix();
+    const flip = own.determinant() < 0;
     const thin = (g.hasThinInstances ? g.thinInstanceGetWorldMatrices() : []).map((t) => t.multiply(own));
     for (const world of thin.length ? thin : [own]) {
-      const flip = world.determinant() < 0;
       const mat = g.material as { backFaceCulling?: boolean; _getEffectiveOrientation?: (mesh: Mesh) => number } | null;
       const cull = mat?.backFaceCulling !== false ? 'cull' : 'both';
       const orientation = mat?._getEffectiveOrientation?.(g) ?? 0;

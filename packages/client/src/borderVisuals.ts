@@ -30,6 +30,7 @@ import {
   type WorldBox,
 } from '@tiletrigger/shared';
 import type { ModelLibrary } from './content/models.ts';
+import { thinCopies } from './content/thinCopies.ts';
 import type { MapStyler } from './mapMeshes.ts';
 import { windows } from './backdrop.ts';
 import { loadGraphicsQuality } from './game/graphicsSettings.ts';
@@ -998,7 +999,8 @@ function splitThin(mesh: Mesh): Mesh[] {
   return out;
 }
 
-async function thinModel(models: ModelLibrary, file: string, name: string, matrices: readonly Matrix[]): Promise<Mesh[]> {
+/** A model file drawn at each of `matrices` (thinCopies). Exported for its test. */
+export async function thinModel(models: ModelLibrary, file: string, name: string, matrices: readonly Matrix[]): Promise<Mesh[]> {
   const container = await models.load(file);
   const inst = container.instantiateModelsToScene((n) => `${name}_${n}`, false, { doNotInstantiate: true });
   const roots = inst.rootNodes as TransformNode[];
@@ -1006,25 +1008,16 @@ async function thinModel(models: ModelLibrary, file: string, name: string, matri
   const meshes = roots.flatMap((r) => r.getChildMeshes(false) as Mesh[]).filter((m) => m.getTotalVertices() > 0);
   const bases = meshes.map((m) => m.computeWorldMatrix(true).clone());
   meshes.forEach((m, i) => {
-    m.parent = null;
-    m.position.setAll(0);
-    m.rotationQuaternion = null;
-    m.rotation.setAll(0);
-    m.scaling.setAll(1);
     // Thin-instance buffers live on the geometry: copies made from the same model elsewhere (props, city kit) must not share it.
     m.makeGeometryUnique();
-    const buf = new Float32Array(matrices.length * 16);
-    matrices.forEach((x, j) => bases[i]!.multiply(x).copyToArray(buf, j * 16));
-    m.thinInstanceSetBuffer('matrix', buf, 16, true);
-    m.thinInstanceRefreshBoundingInfo(false);
-    m.isPickable = false;
+    thinCopies(m, matrices, bases[i]);
   });
   for (const r of roots) r.dispose();
   return meshes;
 }
 
-/** The city kit's facade pieces, each GPU-instanced at every bay that uses it (as CityVisuals does for rooms). */
-async function thinFacades(models: ModelLibrary, pieces: readonly Piece[], name: string): Promise<Mesh[]> {
+/** The city kit's facade pieces, each GPU-instanced at every bay that uses it (as CityVisuals does for rooms). Exported for its test. */
+export async function thinFacades(models: ModelLibrary, pieces: readonly Piece[], name: string): Promise<Mesh[]> {
   const container = await models.load('city/facades.glb');
   const inst = container.instantiateModelsToScene((n) => `${name}_${n}`, false, { doNotInstantiate: true });
   const byPiece = new Map<string, Piece[]>();
@@ -1040,19 +1033,12 @@ async function thinFacades(models: ModelLibrary, pieces: readonly Piece[], name:
       if (node.getClassName() === 'Mesh') meshes.push(node as Mesh);
       for (const mesh of meshes) {
         if (!mesh.getTotalVertices()) continue;
-        const base = mesh.computeWorldMatrix(true).clone();
-        mesh.parent = null;
-        mesh.position.setAll(0);
-        mesh.rotationQuaternion = null;
-        mesh.rotation.setAll(0);
-        mesh.scaling.setAll(1);
         // The map's own city-kit facades instance the same pieces: own geometry, own instance buffer.
         mesh.makeGeometryUnique();
-        const buf = new Float32Array(list.length * 16);
-        list.forEach((p, i) => base.multiply(Matrix.Compose(new Vector3(p.sx, p.sy, 1), Quaternion.RotationAxis(Vector3.Up(), p.yaw), new Vector3(...p.at))).copyToArray(buf, i * 16));
-        mesh.thinInstanceSetBuffer('matrix', buf, 16, true);
-        mesh.thinInstanceRefreshBoundingInfo(false);
-        mesh.isPickable = false;
+        thinCopies(
+          mesh,
+          list.map((p) => Matrix.Compose(new Vector3(p.sx, p.sy, 1), Quaternion.RotationAxis(Vector3.Up(), p.yaw), new Vector3(...p.at))),
+        );
         out.push(mesh);
       }
     }
