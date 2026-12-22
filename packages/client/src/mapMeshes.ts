@@ -11,6 +11,8 @@ import { TERRAIN_MATERIALS, TERRAIN_SURFACES, cellGround, groundStyle, cutGround
 import { materialPixels, patternSize } from './materials/patterns.ts';
 import { versioned } from './assetUrl.ts';
 import { jpegPixels, mergeLevel, type MergeSource } from './levelMerge.ts';
+import { sunSkirtMesh } from './game/sunSkirts.ts';
+import { perfOn } from './game/perfSwitches.ts';
 
 /**
  * The level is drawn a hair behind whatever lies in its planes (docs/LOOK.md, "No flicker: props"): a rug's cloth on a
@@ -256,10 +258,26 @@ export class MapStyler {
     const all = [...boxes, ...buildMapDecor(doc)];
     const list = apart ? all.filter((b) => !apart(b)) : all;
     // (A Test from MapMaker: from the faces its check worked out, facesUpdate.ts handPackedFaces.)
-    this.buildBoxes(doc, list, name, facesFromHanded(list, all));
+    const faces = facesFromHanded(list, all);
+    this.buildBoxes(doc, list, name, faces);
+    this.buildSkirts(name);
     this.buildTerrain(doc, name);
     return this.meshes;
   }
+
+  /** The level's sun skirts (game/sunSkirts.ts), where the sun casts shadows (Medium and High). */
+  private skirts: Mesh | null = null;
+  private buildSkirts(name: string): void {
+    this.skirts?.dispose();
+    this.skirts = null;
+    if (!this.scene.getLightByName('sun')?.getShadowGenerator() || !perfOn('sunskirts')) return;
+    // (See-through faces cast nothing: atmosphere.ts sortPending.)
+    const like = this.meshes[0];
+    if (like) this.skirts = sunSkirtMesh(this.scene, this.built.filter((g) => g.solid).flatMap((g) => g.faces), `${name}_skirts`, like);
+    this.built = [];
+  }
+  /** The faces last built, by mesh, and whether its material casts (buildSkirts). */
+  private built: { faces: readonly RenderFace[]; solid: boolean }[] = [];
 
   /**
    * Style exactly these boxes (no trim, no terrain), replacing this styler's previous box meshes.
@@ -293,6 +311,7 @@ export class MapStyler {
     const kept = new Map<string, { mesh: Mesh; sig: string }>();
     const old = this.meshes;
     this.meshes = [...groups.entries()].map(([key, g]) => this.groupMesh(key, g, name, keep, kept));
+    this.built = keep === false ? [...groups.values()].map((g, i) => ({ faces: g.faces, solid: (this.meshes[i]!.material?.alpha ?? 1) >= 0.99 })) : [];
     const staying = new Set(this.meshes);
     for (const m of old) if (!staying.has(m)) m.dispose();
     this.boxMeshes = kept;

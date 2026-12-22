@@ -1,0 +1,125 @@
+import { describe, expect, it } from 'vitest';
+import { visibleFaces, type WorldBox } from '@tiletrigger/shared';
+import { boxVertexData } from '../src/mapMeshes.ts';
+import { SKIRT, sunSkirts } from '../src/game/sunSkirts.ts';
+
+// TRIM-SUN-SLIT: the shadow map draws each sunlit face pulled inwards (normalBias). Where a ledge meets a wall the pulled
+// faces part, and sun lands inside the room. Traced as the shadow map draws it: a ray from a point in the room towards the
+// sun is stopped by any sunlit face, pulled, on its way.
+const PULL = 0.014;
+type V = [number, number, number];
+type Tri = { p: V[]; n: V };
+const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const unit = (a: V): V => a.map((x) => x / Math.hypot(...a)) as V;
+
+const casters = (boxes: WorldBox[], sun: V, pull: number, skirts: boolean): Tri[] => {
+  const faces = visibleFaces(boxes);
+  const out: Tri[] = faces.flatMap((f) => f.corners.slice(2).map((_, i) => ({ p: [f.corners[0], f.corners[i + 1], f.corners[i + 2]] as V[], n: f.normal as V })));
+  if (skirts) {
+    const s = sunSkirts(faces);
+    const at = (i: number): V => s.positions.slice(i * 3, i * 3 + 3) as V;
+    for (let i = 0; i < s.indices.length; i += 3) out.push({ p: [0, 1, 2].map((k) => at(s.indices[i + k]!)), n: s.normals.slice(s.indices[i]! * 3, s.indices[i]! * 3 + 3) as V });
+  }
+  return out.flatMap(({ p, n }) => {
+    const nl = -dot(n, sun);
+    if (nl <= 1e-3) return [];
+    const k = pull * Math.sqrt(1 - nl * nl);
+    return [{ n, p: p.map((q) => [q[0] - n[0] * k, q[1] - n[1] * k, q[2] - n[2] * k] as V) }];
+  });
+};
+const stopped = (from: V, sun: V, tris: Tri[]): boolean =>
+  tris.some(({ p: [a, b, c] }) => {
+    const [e1, e2, d] = [sub(b!, a!), sub(c!, a!), sun.map((x) => -x) as V];
+    const h = cross(d, e2);
+    const det = dot(e1, h);
+    if (Math.abs(det) < 1e-12) return false;
+    const s = sub(from, a!);
+    const u = dot(s, h) / det;
+    const q = cross(s, e1);
+    const v = dot(d, q) / det;
+    return u >= 0 && v >= 0 && u + v <= 1 && dot(e2, q) / det > 1e-4;
+  });
+/** Points in the room, on an upright strip 5 cm inside the wall, that the sun reaches. */
+const lit = (boxes: WorldBox[], sun: V, pull: number, skirts: boolean, strip: (y: number) => V): number => {
+  const t = casters(boxes, sun, pull, skirts);
+  let n = 0;
+  for (let y = 0.05; y < 2.9; y += 0.002) if (!stopped(strip(y), sun, t)) n++;
+  return n;
+};
+const box = (min: V, max: V, kind: WorldBox['kind'], extra: Partial<WorldBox> = {}): WorldBox => ({ min, max, kind, sourceId: 'x', ...extra }) as WorldBox;
+/** A room 6 m by 4 m: a wall towards the sun (its outer face at z 0), a roof over it. */
+const room = (...more: WorldBox[]): WorldBox[] => [box([-3, -0.3, 0], [3, 0, 4.35], 'floor'), box([-3, 0, 0], [3, 3, 0.35], 'wall'), box([-3, 3, 0], [3, 3.3, 4.35], 'floor'), ...more];
+const strip = (y: number): V => [0.1, y, 0.4];
+const SUNS: [string, V][] = [
+  ['high', unit([-0.2, -1.2, 0.5])],
+  ['as the maps have it', unit([-0.4, -1, 0.6])],
+  ['low', unit([-0.5, -0.25, 0.8])],
+  ['along the wall', unit([-1, -0.5, 0.12])],
+];
+const ledges: [string, WorldBox[]][] = [
+  ['a trim band, sunk 1 cm into the wall', [box([-3, 2, -0.05], [3, 2.6, 0.01], 'trim')]],
+  ['a block standing against it', [box([-3, 0, -0.8], [3, 1.6, 0], 'solid')]],
+  ['a window sill', [box([-0.8, 1, -0.12], [0.8, 1.08, 0.01], 'trim')]],
+  ['a pier up the wall, beside the strip', [box([0.12, 0, -0.1], [0.6, 3, 0.01], 'trim')]],
+];
+
+describe('the sun through a wall with a ledge', () => {
+  it('came in through the pulled faces: the fault', () => {
+    const [, sun] = SUNS[1]!;
+    for (const [name, l] of ledges.slice(0, 3)) {
+      expect(lit(room(...l), sun, 0, false, strip), `${name}, not pulled`).toBe(0);
+      expect(lit(room(...l), sun, PULL, false, strip), name).toBeGreaterThan(0);
+    }
+  });
+
+  for (const [name, l] of ledges)
+    for (const [when, sun] of SUNS)
+      it(`stays out with the skirts: ${name}, sun ${when}`, () => {
+        expect(lit(room(...l), sun, PULL, true, strip)).toBe(0);
+      });
+
+  it('is the same on a building turned by any angle', () => {
+    const faces = visibleFaces(room(...ledges[0]![1]));
+    const [c, k] = [Math.cos(0.6), Math.sin(0.6)];
+    const turn = (p: readonly number[]): V => [p[0]! * c + p[2]! * k + 40, p[1]!, p[2]! * c - p[0]! * k - 25];
+    const turned = faces.map((f) => ({ corners: f.corners.map(turn), normal: turn(f.normal).map((x, i) => x - [40, 0, -25][i]!) as V }));
+    const [straight, there] = [sunSkirts(faces), sunSkirts(turned)];
+    expect(straight.indices.length).toBeGreaterThan(0);
+    expect(there.indices).toHaveLength(straight.indices.length);
+  });
+});
+
+describe('where the skirts are', () => {
+  it("wound as the level's own triangles, so the shadow map draws them from the same side", () => {
+    const boxes = room(...ledges.flatMap(([, l]) => l));
+    const facing = (pos: ArrayLike<number>, nrm: ArrayLike<number>, idx: ArrayLike<number>): Set<number> => {
+      const at = (a: ArrayLike<number>, i: number): V => [a[i * 3]!, a[i * 3 + 1]!, a[i * 3 + 2]!];
+      const seen = new Set<number>();
+      for (let i = 0; i < idx.length; i += 3) {
+        const [a, b, c] = [at(pos, idx[i]!), at(pos, idx[i + 1]!), at(pos, idx[i + 2]!)];
+        seen.add(Math.sign(dot(cross(sub(b, a), sub(c, a)), at(nrm, idx[i]!))));
+      }
+      return seen;
+    };
+    const level = boxVertexData(boxes);
+    const s = sunSkirts(visibleFaces(boxes));
+    expect([...facing(s.positions, s.normals, s.indices)]).toEqual([...facing(level.positions!, level.normals!, level.indices!)]);
+  });
+
+  it('none on a box alone: nothing past an outer edge', () => {
+    expect(sunSkirts(visibleFaces([box([0, 0, 0], [1, 1, 1], 'solid')])).indices).toHaveLength(0);
+  });
+
+  it('every one inside the other box', () => {
+    const boxes = room(...ledges.flatMap(([, l]) => l));
+    const s = sunSkirts(visibleFaces(boxes));
+    expect(s.indices.length).toBeGreaterThan(0);
+    for (let i = 0; i < s.positions.length; i += 3) {
+      const p = s.positions.slice(i, i + 3);
+      expect(boxes.some((b) => [0, 1, 2].every((k) => p[k]! >= b.min[k]! - 1e-3 && p[k]! <= b.max[k]! + 1e-3)), `${p}`).toBe(true);
+    }
+    expect(SKIRT).toBeGreaterThan(PULL);
+  });
+});
