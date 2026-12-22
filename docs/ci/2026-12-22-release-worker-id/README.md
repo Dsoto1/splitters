@@ -24,8 +24,9 @@ every kind of worker, so one still finishing as you get Home is counted.
 **What follows**
 - SCENERET-SPARE's wait (858cf7cd3, on main) is still right for the Fort Wars case, whose map isn't the preloaded one. It
   does **not** cover this race.
-- **SCENERET-DECODER** (test only, lane B): the count names each worker. A match worker must be gone at once, as today. A
-  decoder gets the wait the scenes already have in the same step, then must be gone too. The check stays at zero workers.
+- **SCENERET-DECODER** (test only, lane B): the count names each worker. A decoder is known by its own code, not by coming
+  from a blob (the bundle also holds Babylon's meshopt, Draco and navigation workers; GPT's review), and shares the wait
+  the scenes already have in the same step. Any other worker must be gone at the first look. The check stays at zero.
 - 0.12.0 needn't wait for it. If its check fails on this line again, it is this race: one re-run.
 
 Files: `probe.diff.txt` (against the release's e2e/run.mjs), `first-returns.txt` (each page: preload, spare, leaving, count, last
