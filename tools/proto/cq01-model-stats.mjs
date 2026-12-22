@@ -66,6 +66,9 @@ for (const file of process.argv.slice(2)) {
     const jointRegion = skin ? skin.listJoints().map((j) => regionOf(j.getName())) : null;
     let meshTris = 0;
     let meshUv = 0;
+    // The map's cells (512 x 512) any triangle covers, each counted once (overlapping or mirrored charts count once).
+    const CELLS = 512;
+    const cells = new Uint8Array(CELLS * CELLS);
     const M = matOf.get(mesh) ?? [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
     const xf = (p) => { const [x, y, z] = p; p[0] = M[0] * x + M[4] * y + M[8] * z + M[12]; p[1] = M[1] * x + M[5] * y + M[9] * z + M[13]; p[2] = M[2] * x + M[6] * y + M[10] * z + M[14]; };
     const uvMin = [Infinity, Infinity], uvMax = [-Infinity, -Infinity];
@@ -104,6 +107,19 @@ for (const file of process.argv.slice(2)) {
         const wa = Math.hypot(...cr) / 2;
         const uvA = Math.abs((ub[0] - ua[0]) * (uc[1] - ua[1]) - (uc[0] - ua[0]) * (ub[1] - ua[1])) / 2;
         meshUv += uvA;
+        {
+          const x0 = Math.max(0, Math.floor(Math.min(ua[0], ub[0], uc[0]) * CELLS)), x1 = Math.min(CELLS - 1, Math.floor(Math.max(ua[0], ub[0], uc[0]) * CELLS));
+          const y0 = Math.max(0, Math.floor(Math.min(ua[1], ub[1], uc[1]) * CELLS)), y1 = Math.min(CELLS - 1, Math.floor(Math.max(ua[1], ub[1], uc[1]) * CELLS));
+          const d = (ub[0] - ua[0]) * (uc[1] - ua[1]) - (uc[0] - ua[0]) * (ub[1] - ua[1]);
+          if (Math.abs(d) > 1e-12)
+            for (let y = y0; y <= y1; y++)
+              for (let x = x0; x <= x1; x++) {
+                const px = (x + 0.5) / CELLS, py = (y + 0.5) / CELLS;
+                const l1 = ((ub[0] - px) * (uc[1] - py) - (uc[0] - px) * (ub[1] - py)) / d;
+                const l2 = ((uc[0] - px) * (ua[1] - py) - (ua[0] - px) * (uc[1] - py)) / d;
+                if (l1 >= 0 && l2 >= 0 && l1 + l2 <= 1) cells[y * CELLS + x] = 1;
+              }
+        }
         const rs = [vreg[i0], vreg[i1], vreg[i2]];
         const r = rs[0] === rs[1] || rs[0] === rs[2] ? rs[0] : rs[1] === rs[2] ? rs[1] : 'mixed';
         if (ONLY_MAIN && /_lod$/.test(mesh.getName())) continue;
@@ -113,7 +129,7 @@ for (const file of process.argv.slice(2)) {
       }
     }
     totalTris += meshTris;
-    out.meshes.push({ name: mesh.getName(), triangles: meshTris, skinned: !!skin, heightM: +(hi - lo).toFixed(3), uvCoverage: +(meshUv * 100).toFixed(1), uvBox: [...uvMin, ...uvMax].map((x) => +x.toFixed(3)) });
+    out.meshes.push({ name: mesh.getName(), triangles: meshTris, skinned: !!skin, heightM: +(hi - lo).toFixed(3), uvCoverage: +(meshUv * 100).toFixed(1), uvCells: +((cells.reduce((n, c) => n + c, 0) / (CELLS * CELLS)) * 100).toFixed(1), uvBox: [...uvMin, ...uvMax].map((x) => +x.toFixed(3)) });
   }
   out.triangles = totalTris;
   const colour = out.textures.reduce((m, t) => Math.max(m, t.size?.[0] ?? 0), 0);

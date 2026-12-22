@@ -575,28 +575,82 @@ export async function rebake(low, hi, map, size, maxError, { grow = 0, crease = 
       c.k = on > all / 2 ? Math.max(...c.tris.map((t) => dense(t))) : 1;
     }
   }
+  // CQ01 study prototype (proto/cq01-balam only): CQ01_PACK=tight turns each grown chart in its plane to its smallest
+  // box (lying wide, for the shelves) and takes the largest scale that still fits, not the first fit shrinking from
+  // a 60% start (the shipped packing fills about 31% of a rebaked body's map).
+  const tight = process.env.CQ01_PACK === 'tight';
+  if (tight) {
+    for (const c of list) {
+      if (!c.basis) continue;
+      const vs = [...new Set(c.tris.flatMap((t) => [idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]]))];
+      const [a0, b0] = c.basis;
+      const turn = (th) => {
+        const [co, si] = [Math.cos(th), Math.sin(th)];
+        const a = [0, 1, 2].map((k) => co * a0[k] + si * b0[k]);
+        const b = [0, 1, 2].map((k) => -si * a0[k] + co * b0[k]);
+        let [u0, v0, u1, v1] = [Infinity, Infinity, -Infinity, -Infinity];
+        for (const v of vs) {
+          const [pu, pv] = planar(pos, v, [a, b]);
+          [u0, u1, v0, v1] = [Math.min(u0, pu), Math.max(u1, pu), Math.min(v0, pv), Math.max(v1, pv)];
+        }
+        return { basis: [a, b], u0, v0, w: u1 - u0, h: v1 - v0 };
+      };
+      let best = null;
+      for (let d = 0; d < 180; d += 3) {
+        const r = turn((d * Math.PI) / 180);
+        if (!best || r.w * r.h < best.w * best.h - 1e-15 || (Math.abs(r.w * r.h - best.w * best.h) <= 1e-15 && r.w > best.w)) best = r;
+      }
+      if (best.h > best.w) {
+        // A quarter turn more: the box's long side along u.
+        const [a, b] = best.basis;
+        const basis = [b, a.map((x) => -x)];
+        let [u0, v0] = [Infinity, Infinity];
+        for (const v of vs) {
+          const [pu, pv] = planar(pos, v, basis);
+          [u0, v0] = [Math.min(u0, pu), Math.min(v0, pv)];
+        }
+        best = { basis, u0, v0, w: best.h, h: best.w };
+      }
+      Object.assign(c, best);
+    }
+  }
   // Shelf packing at one scale (times each chart's density), shrunk until everything fits.
   const PAD = 2;
   const total = list.reduce((s, c) => s + c.w * c.h * c.k * c.k, 0);
   let scale = Math.sqrt((0.6 * size * size) / Math.max(total, 1e-12));
   list.sort((a, b) => b.h * b.k - a.h * a.k);
-  for (;;) {
+  const packAt = (sc) => {
     let [x, y, row] = [0, 0, 0];
-    let fits = true;
     for (const c of list) {
-      const [cw, ch] = [Math.ceil(c.w * scale * c.k) + PAD * 2 + 1, Math.ceil(c.h * scale * c.k) + PAD * 2 + 1];
+      const [cw, ch] = [Math.ceil(c.w * sc * c.k) + PAD * 2 + 1, Math.ceil(c.h * sc * c.k) + PAD * 2 + 1];
       if (x + cw > size) [x, y, row] = [0, y + row, 0];
-      if (cw > size || y + ch > size) {
-        fits = false;
-        break;
-      }
+      if (cw > size || y + ch > size) return false;
       [c.x, c.y] = [x + PAD, y + PAD];
       x += cw;
       row = Math.max(row, ch);
     }
-    if (fits) break;
-    scale *= 0.93;
-  }
+    return true;
+  };
+  if (tight) {
+    // The largest scale that fits: up from the start while it fits, then halved between the last fit and the first miss.
+    let [lo, hi] = [0, scale];
+    while (packAt(hi)) [lo, hi] = [hi, hi * 1.25];
+    if (lo === 0) {
+      while (!packAt(hi)) hi *= 0.93;
+      [lo, hi] = [hi, hi / 0.93];
+    }
+    for (let i = 0; i < 16; i++) {
+      const mid = (lo + hi) / 2;
+      if (packAt(mid)) lo = mid;
+      else hi = mid;
+    }
+    scale = lo;
+    packAt(scale);
+  } else
+    for (;;) {
+      if (packAt(scale)) break;
+      scale *= 0.93;
+    }
   // Unweld: one vertex per (welded vertex, chart, crease side).
   const outPos = [];
   const outNrm = [];

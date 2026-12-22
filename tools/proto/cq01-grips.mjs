@@ -62,6 +62,22 @@ const mapHeld = () =>
     return { maps, charTextures: window.__charTextures?.() ?? null };
   });
 
+/** Each arm's extension: the elbow's angle (180 = straight) and shoulder-to-wrist against the arm's length (m). */
+const armOf = () =>
+  page.evaluate(() => {
+    const j = window.__grips.joints();
+    const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    const out = {};
+    for (const side of ['l', 'r']) {
+      const S = j[`upperarm_${side}`], E = j[`lowerarm_${side}`], W = j[`hand_${side}`];
+      if (!S || !E || !W) continue;
+      const a = [S[0] - E[0], S[1] - E[1], S[2] - E[2]], b = [W[0] - E[0], W[1] - E[1], W[2] - E[2]];
+      const cos = (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (Math.hypot(...a) * Math.hypot(...b));
+      out[side] = { elbowDeg: +((Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI).toFixed(1), shoulderToWrist: +d(S, W).toFixed(3), armLength: +(d(S, E) + d(E, W)).toFixed(3) };
+    }
+    return out;
+  });
+
 const controls = {};
 // Each switch alone and both together.
 const CONFIGS = [
@@ -77,6 +93,7 @@ for (const [cfg, on] of CONFIGS) {
   await page.evaluate(([l]) => window.__grips.pose(l, 'core.spear', 'third'), [LOOK]);
   r.spear3p.rest = await drawn();
   r.spear3p.restGapCm = gapOf(r.spear3p.rest);
+  r.spear3p.arm = await armOf();
   r.hold = await page.evaluate(() => window.__grips.hold());
   r.mapHeld = await mapHeld();
   await shot(`spear3p-${cfg}-frame`);
@@ -116,16 +133,40 @@ for (const [cfg, on] of CONFIGS) {
     await page.evaluate(() => window.__grips.fpSwing(null));
   }
 }
+// Reach probe (shipped code, no switch): the spear's support point moved back along the shaft toward the right hand
+// through the look's own tune (its `supportPistol`, which the shipped code adds to the spear's support point), to see
+// whether the left hand stops short of a point its arm can't reach.
+await setToggle({});
+await page.setViewportSize({ width: 1080, height: 1080 });
+await page.evaluate(([l]) => window.__grips.pose(l, 'core.spear', 'third'), [LOOK]);
+const tune0 = await page.evaluate(() => JSON.parse(JSON.stringify(window.__grips.anim()?.ch?.grip ?? null)));
+report.reach = { tune: tune0, rows: [] };
+for (const back of [0, 0.05, 0.1, 0.15, 0.2, 0.3]) {
+  const sp = tune0?.supportPistol ?? [0, 0, 0];
+  await page.evaluate((t) => window.__grips.retune(t), { ...(tune0 ?? {}), supportPistol: [sp[0], sp[1], sp[2] - back] });
+  const d = await drawn();
+  report.reach.rows.push({ backM: back, gapCm: gapOf(d), atL: d?.atL ?? null, palmL: d?.palmL ?? null, arm: await armOf() });
+  if (back === 0.1 || back === 0.2) {
+    await page.evaluate(() => window.__grips.closeUp('hand_l', Math.PI / 2, 2.35, 0.32));
+    await shot(`spear3p-reach-back${back}-lhand-below`);
+    await page.evaluate(() => window.__grips.upper('support'));
+    await shot(`spear3p-reach-back${back}-upper-support`);
+  }
+}
+await page.evaluate((t) => window.__grips.retune(t), tune0);
 report.controls = {};
 for (const w of ['core.pistol', 'core.rifle', 'core.riot_shield']) {
   const a = controls[`${w}-shipped`];
   for (const k of ['noshift', 'cuponly', 'both']) {
     const b = controls[`${w}-${k}`];
     // (Pixels move with the idle's phase and the framing on the right hand; the drawn hands' places are the check.)
-    report.controls[`${w} ${k}`] = { changedPixelsPct: await pixelDiff(a.png, b.png), sameHands: JSON.stringify(a.drawn) === JSON.stringify(b.drawn), shipped: a.drawn, other: b.drawn };
+    // The largest change in the drawn hands (m): each hand's miss and its centre in the weapon's axes.
+    const num = (x) => (Array.isArray(x) ? x : [x]).map((v) => v ?? 0);
+    const moved = Math.max(0, ...['r', 'l', 'atR', 'atL'].flatMap((key) => num(a.drawn?.[key]).map((v, i) => Math.abs(v - num(b.drawn?.[key])[i]))));
+    report.controls[`${w} ${k}`] = { changedPixelsPct: await pixelDiff(a.png, b.png), handsMovedMm: +(moved * 1000).toFixed(2), sameHands: moved < 0.001, shipped: a.drawn, other: b.drawn };
   }
 }
 report.errors = errors;
 writeFileSync(join(out, 'grips.json'), JSON.stringify(report, null, 1));
-console.log(JSON.stringify({ gaps: Object.fromEntries(Object.entries(report.configs).map(([k, v]) => [k, { rest: v.spear3p.restGapCm, atL: v.spear3p.rest?.atL, strike: v.strike.map((s) => s.gapCm) }])), controls: Object.fromEntries(Object.entries(report.controls).map(([k, v]) => [k, { px: v.changedPixelsPct, sameHands: v.sameHands }])), errors }, null, 1));
+console.log(JSON.stringify({ reach: report.reach.rows.map((x) => [x.backM, x.gapCm, x.arm?.l?.elbowDeg, x.arm?.l?.shoulderToWrist, x.arm?.l?.armLength]), arms: Object.fromEntries(Object.entries(report.configs).map(([k, v]) => [k, v.spear3p.arm])), gaps: Object.fromEntries(Object.entries(report.configs).map(([k, v]) => [k, { rest: v.spear3p.restGapCm, atL: v.spear3p.rest?.atL, strike: v.strike.map((s) => s.gapCm) }])), controls: Object.fromEntries(Object.entries(report.controls).map(([k, v]) => [k, { px: v.changedPixelsPct, movedMm: v.handsMovedMm, sameHands: v.sameHands }])), maps: report.configs.shipped?.mapHeld, errors }, null, 1));
 await browser.close();
