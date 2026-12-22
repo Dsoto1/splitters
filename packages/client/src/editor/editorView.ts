@@ -679,7 +679,8 @@ export class EditorView {
         }
       }
     }
-    this.backdrop.build(doc, boxes);
+    // (The ground as drawn, its roads laid in: what the land outside has to meet, as in play.)
+    this.backdrop.build(shown, boxes);
     this.breakMarks.update(boxes);
     this.showWeather(doc);
     this.border.update(doc, boxes);
@@ -1126,16 +1127,17 @@ export class EditorView {
 
   /**
    * What each entity's marker is rebuilt on (its kind, item and every scenario property), kept per entity: the
-   * document's entities are never changed in place, so an entity seen before has the key it had (with the colour and
-   * the "driven by a mover" it had then).
+   * document's entities are never changed in place, so an entity seen before has the key it had (with what its look
+   * took from the map, a side's colour or the theme, and the "driven by a mover" it had then).
    */
-  private readonly markerKeys = new WeakMap<MapEntity, { key: string; color: string | null; driven: boolean }>();
+  private readonly markerKeys = new WeakMap<MapEntity, { key: string; look: string | null; driven: boolean }>();
 
-  private markerKey(e: MapEntity, color: string | null, driven: boolean): string {
+  private markerKey(e: MapEntity, look: string | null, driven: boolean): string {
     const had = this.markerKeys.get(e);
-    if (had && had.color === color && had.driven === driven) return had.key;
-    const key = JSON.stringify({ ...e, position: null, name: null, color, driven });
-    this.markerKeys.set(e, { key, color, driven });
+    if (had && had.look === look && had.driven === driven) return had.key;
+    // (What isn't the entity's own stays outside it: a light, a portal and a figure have a colour or a look of their own.)
+    const key = JSON.stringify([{ ...e, position: null, name: null }, look, driven]);
+    this.markerKeys.set(e, { key, look, driven });
     return key;
   }
 
@@ -1182,13 +1184,20 @@ export class EditorView {
     const teams = mapTeams(doc, MAX_TEAMS);
     const dynamic = dynamicBlockIds(doc);
     this.scenario.dynamicBlocks = dynamic;
+    // What a thing's look takes from the map besides itself: its side's colour, or the Structure theme for a block with no material.
+    const mapLook = (e: MapEntity): string | null => {
+      if (e.kind === 'encounter') return factionColor(e.faction);
+      if (e.kind === 'flag') return this.scenario.teamColor(e.team);
+      if (e.kind === 'mount') return teams.find((t) => t.id === e.faction)?.color ?? null;
+      return e.kind === 'block' && !e.material ? doc.classicStructure.theme : null;
+    };
     const small = new Set<string>();
     for (const e of doc.entities) {
       if (!showAll && e.position[1] > level * levelHeight + levelHeight - 0.1) continue;
       if (this.outlinerHidden(e.id)) continue;
       seen.add(e.id);
-      // Rebuild a marker when the entity changed kind, item or any scenario property.
-      let key = e.kind === 'pickup' ? `pickup:${e.item}` : e.kind === 'spawn' ? 'spawn' : this.markerKey(e, e.kind === 'encounter' ? factionColor(e.faction) : e.kind === 'flag' ? this.scenario.teamColor(e.team) : null, dynamic.has(e.id));
+      // Rebuild a marker when the entity changed kind, item or any scenario property, or what it is drawn from on the map did.
+      let key = e.kind === 'pickup' ? `pickup:${e.item}` : e.kind === 'spawn' ? 'spawn' : this.markerKey(e, mapLook(e), dynamic.has(e.id));
       let m = this.markers.get(e.id);
       // (A lake is drawn from the ground it fills: drawn again when its point, its level or the ground under it changes.)
       if (e.kind === 'water' && e.lake) key += `|lake:${this.lakeKey(e)}`;

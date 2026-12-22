@@ -1,5 +1,6 @@
 import {
   addSetPieceDefCommand,
+  bringLooksCommand,
   applyCommand,
   applyLookCommand,
   changeStyleCommand,
@@ -52,6 +53,7 @@ import {
   lookAsPack,
   lookIdFor,
   lookUses,
+  looksOf,
   renameLookCommand,
   saveLookCommand,
   GLASS_KIND_LABELS,
@@ -276,13 +278,14 @@ export class SetPieceTools {
     if (!def) return this.app.toast(`Unknown set piece ${piece}`, true);
     if (isBuilding(def)) return this.placeStructure(def);
     const look = this.lookFor();
-    const r = placeSetPieceCommand(this.app.doc, piece, x, y, z, this.app.rotation, { mirror: this.app.pieceMirror, ...(look ? { pack: look } : {}), library: this.app.placeLib });
-    if ('error' in r) return this.app.toast(`Can't place ${def.displayName}: ${r.error}`, true);
     // A piece of the player's own goes into the map with it: the map carries its definition, so it plays anywhere.
     const own = this.myPieces.get(piece);
     const inMap = this.app.doc.setPieceDefs?.find((d) => d.id === piece);
     const defCmd = own && JSON.stringify(inMap ?? null) !== JSON.stringify(own) ? addSetPieceDefCommand(this.app.doc, own) : null;
     if (defCmd && 'error' in defCmd) return this.app.toast(defCmd.error, true);
+    // (Whether it fits: with the version the map takes, your library's.)
+    const r = placeSetPieceCommand(defCmd ? applyCommand(this.app.doc, defCmd) : this.app.doc, piece, x, y, z, this.app.rotation, { mirror: this.app.pieceMirror, ...(look ? { pack: look } : {}), library: this.app.placeLib });
+    if ('error' in r) return this.app.toast(`Can't place ${def.displayName}: ${r.error}`, true);
     // A look of your own goes into the map with it (your library's copy), as the piece's definition does.
     const lookCmd = isMyLook(look) ? applyLookCommand(applyCommand(this.app.doc, r.command), [r.placement.id], look, { look: this.myLooks.get(look), library: this.app.setPieceLib }) : null;
     if (lookCmd && 'error' in lookCmd) return this.app.toast(lookCmd.error, true);
@@ -348,8 +351,12 @@ export class SetPieceTools {
     // A structure from your library goes into the map with it (the map plays anywhere); the map's own copy stays as it is (question 4a).
     const defCmd = own && !inMap ? addSetPieceDefCommand(this.app.doc, own) : null;
     if (defCmd && 'error' in defCmd) return this.app.toast(defCmd.error, true);
+    // So do the styles of your own it wears, where the map hasn't got them.
+    const lookCmd = bringLooksCommand(this.app.doc, inMap ?? def, this.myLooks.values());
+    if (lookCmd && 'error' in lookCmd) return this.app.toast(`Can't place ${def.displayName}: ${lookCmd.error}`, true);
     const n = (this.app.doc.setPieces ?? []).filter((p) => p.piece === def.id).length + 1;
-    if (this.app.run(`Place ${def.displayName}`, defCmd ? { kind: 'batch', commands: [defCmd, r.command] } : r.command)) {
+    const commands = [...(defCmd ? [defCmd] : []), ...(lookCmd ? [lookCmd] : []), r.command];
+    if (this.app.run(`Place ${def.displayName}`, commands.length > 1 ? { kind: 'batch', commands } : r.command)) {
       this.app.setSelection({ tiles: [], entities: [], setPieces: [r.placement.id] });
       this.app.toast(`Placed ${def.displayName} (copy ${n}, linked) · ${seatLabel(r.placement.seat)} at ${structureDatum(r.placement).toFixed(2)} m · Ground: ${GROUND_LABELS[r.placement.ground ?? 'none']}`);
     }
@@ -641,7 +648,7 @@ export class SetPieceTools {
     const lib = this.myPieces.get(id);
     if (!isBuilding(lib)) return;
     const n = (this.app.doc.setPieces ?? []).filter((p) => p.piece === id).length;
-    this.app.run(`${lib.displayName}: update to rev ${lib.building.rev ?? 0}${n ? ` (${n} cop${n === 1 ? 'y' : 'ies'})` : ''}`, updateStructureCommand(this.app.doc, lib));
+    this.app.run(`${lib.displayName}: update to rev ${lib.building.rev ?? 0}${n ? ` (${n} cop${n === 1 ? 'y' : 'ies'})` : ''}`, updateStructureCommand(this.app.doc, lib, this.myLooks.values()));
   }
 
   /** "My set pieces": your library, then the map's own pieces that aren't in it (they came with the map). */
@@ -825,8 +832,9 @@ export class SetPieceTools {
         const keep = button('Save to my pieces', () => {
           if (!setPieceLibraryHasRoom(def.id)) return this.app.toast(SET_PIECES_FULL, true);
           if (!saveSetPiece(def)) return this.app.toast('Could not save to browser storage: Export it to keep a copy', true);
+          const style = this.keepLooksOf(def, this.app.doc.lookDefs ?? []);
           this.loadMyPieces();
-          this.app.toast(`"${def.displayName}" is in your set pieces now`);
+          this.app.toast(`"${def.displayName}" is in your set pieces now${style}`);
         });
         keep.id = 'ed-sp-keep';
         acts.append(keep);
@@ -1143,6 +1151,20 @@ export class SetPieceTools {
     this.app.toast(`"${look.displayName}" is in your styles now`);
   }
 
+  /**
+   * A structure kept in your library takes the styles of your own it wears there too (`looks`: where they are, the
+   * map's), where your library hasn't got them: they came with a map someone else made. One of yours stays as it is.
+   * Returns what to add to the toast ('' when nothing came along).
+   */
+  keepLooksOf(def: SetPieceDefinition, looks: readonly SetPieceLookDef[]): string {
+    const names = (l: readonly SetPieceLookDef[]) => l.map((x) => `"${x.displayName}"`).join(' and ');
+    const wanted = looksOf(def, looks).filter((l) => !this.myLooks.has(l.id));
+    const kept = wanted.filter((l) => saveLook(l));
+    const left = wanted.filter((l) => !kept.includes(l));
+    if (kept.length) this.loadMyLooks();
+    return `${kept.length ? `, its style ${names(kept)} in My styles` : ''}${left.length ? ` · its style ${names(left)} stays in this map only: ${LOOKS_FULL}` : ''}`;
+  }
+
   /** The look dialog's parts. */
   private lookDialogParts() {
     return {
@@ -1276,7 +1298,7 @@ export class SetPieceTools {
   pieceInspector(el: HTMLElement, id: string): void {
     const p = this.app.placementOf(id)!;
     const def = this.app.pieceDef(p.piece);
-    el.append(h2(def?.displayName ?? p.piece));
+    el.append(h2(this.app.designer.on ? this.app.designer.givenName : (def?.displayName ?? p.piece)));
     if (!def) {
       el.append(small(`This map places a set piece MapMaker doesn't know (${p.piece}): it can't be drawn or played. Delete it.`));
       return;
@@ -1425,9 +1447,11 @@ export class SetPieceTools {
     el.append(head);
     const name = document.createElement('input');
     name.id = 'ed-bld-name';
-    name.value = def.displayName;
+    // (In the Structure Designer the name is the structure's, which its Save writes; the scratch map's building is only what it is drawn from.)
+    const designer = this.app.designer;
+    name.value = designer.on ? designer.givenName : def.displayName;
     name.maxLength = 60;
-    name.addEventListener('change', () => this.app.run('Rename building', cmdOf(renameBuildingCommand(this.app.doc, id, name.value, this.app.placeLib))));
+    name.addEventListener('change', () => (designer.on ? designer.rename(name.value) : this.app.run('Rename building', cmdOf(renameBuildingCommand(this.app.doc, id, name.value, this.app.placeLib)))));
     el.append(row('Name', name));
     const sizeText = text(`${size.width} × ${size.depth} bays (${size.width * 4} × ${size.depth * 4} m) · ${size.bays} bay${size.bays === 1 ? '' : 's'}`);
     sizeText.id = 'ed-bld-size';

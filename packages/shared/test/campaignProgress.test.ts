@@ -145,6 +145,40 @@ describe('a longer sector', () => {
   });
 });
 
+describe('a profile from before the campaign changed', () => {
+  // Won before: all of sector a, the first map of b.
+  const before = recordWin(winAll(emptyProgress(), 'a'), DATA, 'b', 'b_map1').progress;
+  const withA = (maps: { map: string; unlock: string }[]): CampaignData => ({ ...DATA, sectors: [{ ...sector('a'), maps }, sector('b')] });
+  const own = sector('a').maps;
+
+  it('keeps every win when a sector gains a map: the new one is open, and the sector stays repaired', () => {
+    const data = withA([...own, { map: 'a_map4', unlock: 'core.a4' }]);
+    const p = settleProgress(before, data).progress;
+    expect(sameProgress(p, before)).toBe(true);
+    expect(stageStates(data.sectors[0]!, p).map((s) => s.state)).toEqual(['done', 'done', 'done', 'next']);
+    const won = recordWin(p, data, 'a', 'a_map4');
+    expect(won.events).toEqual({ completed: ['a/a_map4'], unlocked: ['core.a4'], repaired: [], discovered: [] });
+    // One put between maps already won is open too, and those stay won.
+    const between = withA([own[0]!, { map: 'a_new', unlock: 'core.anew' }, own[1]!, own[2]!]);
+    expect(stageStates(between.sectors[0]!, settleProgress(before, between).progress).map((s) => s.state)).toEqual(['done', 'next', 'done', 'done']);
+  });
+
+  it('keeps a win on a map taken out, for when it comes back, and gives a changed unlock to those who won it', () => {
+    const without = withA(own.slice(0, 2));
+    const p = recordWin(settleProgress(before, without).progress, without, 'b', 'b_map2').progress;
+    expect(p.maps).toEqual(['a/a_map1', 'a/a_map2', 'a/a_map3', 'b/b_map1', 'b/b_map2']);
+    expect(stageStates(DATA.sectors[0]!, p).map((s) => s.state)).toEqual(['done', 'done', 'done']);
+    const other = withA([{ ...own[0]!, unlock: 'core.other' }, own[1]!, own[2]!]);
+    expect(settleProgress(before, other).events.unlocked).toEqual(['core.other']);
+  });
+
+  it('merges with a copy from before the change, whichever of the two is older', () => {
+    const data = withA([...own, { map: 'a_map4', unlock: 'core.a4' }]);
+    const after = recordWin(before, data, 'a', 'a_map4').progress;
+    for (const p of [mergeProgress(before, after), mergeProgress(after, before)]) expect(settleProgress(p, data).progress.maps).toEqual(after.maps);
+  });
+});
+
 describe('map locks and convergence tiles', () => {
   it("locks a sector's 2nd and 3rd maps for hosting until each is won in Story", () => {
     const p = emptyProgress();

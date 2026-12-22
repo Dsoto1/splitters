@@ -30,6 +30,7 @@ import {
   type WorldBox,
 } from '@tiletrigger/shared';
 import type { ModelLibrary } from './content/models.ts';
+import { thinCopies } from './content/thinCopies.ts';
 import type { MapStyler } from './mapMeshes.ts';
 import { windows } from './backdrop.ts';
 import { loadGraphicsQuality } from './game/graphicsSettings.ts';
@@ -404,13 +405,18 @@ export class BorderVisuals {
       for (let i = 0; i <= n; i++) {
         const u = u0 - 40 + ((u1 - u0 + 80) * i) / n;
         const ground = ctx.ground(...f.at(Math.min(e.length, Math.max(0, u)), 0));
+        // Where a coast's forest ends at the shore, the band comes down to the ground over its last 40 m: left open, its
+        // end and underside show from the beach as a dark slab over the trees. (A little into it: the ground falls away
+        // outwards, and the band's long pieces run straight over it.)
+        const down = ctx.groundOut ? Math.max(prev === 'coast' ? (u0 - u) / 40 : 0, next === 'coast' ? (u - u1) / 40 : 0, 0) : 0;
+        const high = 1 - down * down * (3 - 2 * down);
         bandRows.forEach(([v, k], b) => {
           const [x, z] = f.at(u, v);
           // On a coast the ground falls away outwards: the band follows it there, and past a free end of the stretch
           // too (the band runs on 40 m towards the shore, where the headland eases down; held at the end's height
           // it floated over the headland).
           const under = ctx.groundOut ? ctx.ground(...f.at(u, v)) : ground;
-          g.vert(x, under + k * (0.75 + 0.5 * borderNoise(ctx.seed, i * 7 + b)), z, b === 0 ? darker : dark);
+          g.vert(x, under + k * high * (0.75 + 0.5 * borderNoise(ctx.seed, i * 7 + b)) - 3 * down, z, b === 0 ? darker : dark);
         });
       }
       g.grid(n + 1, bandRows.length);
@@ -504,7 +510,7 @@ export class BorderVisuals {
 
   /** The coast sides (borderCoast.ts): the shore carried on past the line, headlands and dunes, the forest only inland. */
   private async coast(ctx: Ctx, build: number): Promise<void> {
-    const made = buildCoast(this.scene, this.styler, coastSides(ctx.doc, ctx.floorY), ctx);
+    const made = buildCoast(this.scene, this.styler, coastSides(ctx.doc, ctx.floorY), { ...ctx, terrain: ctx.doc.terrain });
     for (const m of made.meshes) this.add(m);
     this.materials.push(...made.materials);
     const ends = new Map(made.forest.map((f) => [f.edge, f.ends] as const));
@@ -660,8 +666,8 @@ class Geo {
     for (const k of o.i) this.i.push(k + base);
   }
 
-  /** A flat quad (corners in order round it) with one normal and window-texture UVs (`len` × `h` metres). */
-  quad(a: V3, b: V3, c: V3, d: V3, normal: V3, col: Color3, len: number, h: number, u0: number): void {
+  /** A flat quad (corners in order round it) with one normal and window-texture UVs (`len` × `h` metres); `turned`: wound the other way round. */
+  quad(a: V3, b: V3, c: V3, d: V3, normal: V3, col: Color3, len: number, h: number, u0: number, turned = false): void {
     // len = h = 0: one plain texel (off the windows).
     const k = this.count;
     for (const q of [a, b, c, d]) {
@@ -671,7 +677,13 @@ class Geo {
     }
     // One texture repeat per 32 × 32 m (8 storeys of 4 m windows, 8 across).
     this.uv.push(u0, 0, u0 + len / 32, 0, u0 + len / 32, h / 32, u0, h / 32);
-    this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
+    this.face(k, turned);
+  }
+
+  /** The two triangles of the four vertices from `k` on. */
+  private face(k: number, turned: boolean): void {
+    if (turned) this.i.push(k, k + 2, k + 1, k, k + 3, k + 2);
+    else this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
   }
 
   /** A box in an edge's frame: u along it, v out from it, y up. */
@@ -685,14 +697,17 @@ class Geo {
     const h = y1 - y0;
     const w = u1 - u0;
     const dp = v1 - v0;
+    // An edge's frame (borderEdges) is the mirror of a plain one (a fence post's): its faces wind the other way, so the
+    // outside shows either way (inside out, High's ambient shading draws a two-sided wall black).
+    const turned = d[0] * o[1] - d[1] * o[0] < 0;
     // Front (facing the map), back, both ends, roof.
     // `facaded` metres of it stand behind city-kit facades: there the front is a dark interior wall set back behind their glass.
     const fy = Math.min(y1, y0 + facaded);
-    if (facaded) this.quad(P(u0, v0 + 0.8, y0), P(u1, v0 + 0.8, y0), P(u1, v0 + 0.8, fy), P(u0, v0 + 0.8, fy), [-o[0], 0, -o[1]], tint.scale(0.22), 0, 0, 0.01);
-    if (fy < y1) this.quad(P(u0, v0, fy), P(u1, v0, fy), P(u1, v0, y1), P(u0, v0, y1), [-o[0], 0, -o[1]], tint, w, y1 - fy, uo);
-    this.quad(P(u1, v1, y0), P(u0, v1, y0), P(u0, v1, y1), P(u1, v1, y1), [o[0], 0, o[1]], tint.scale(0.85), w, h, uo);
-    this.quad(P(u0, v1, y0), P(u0, v0, y0), P(u0, v0, y1), P(u0, v1, y1), [-d[0], 0, -d[1]], tint.scale(0.92), dp, h, uo);
-    this.quad(P(u1, v0, y0), P(u1, v1, y0), P(u1, v1, y1), P(u1, v0, y1), [d[0], 0, d[1]], tint.scale(0.92), dp, h, uo);
+    if (facaded) this.quad(P(u0, v0 + 0.8, y0), P(u1, v0 + 0.8, y0), P(u1, v0 + 0.8, fy), P(u0, v0 + 0.8, fy), [-o[0], 0, -o[1]], tint.scale(0.22), 0, 0, 0.01, turned);
+    if (fy < y1) this.quad(P(u0, v0, fy), P(u1, v0, fy), P(u1, v0, y1), P(u0, v0, y1), [-o[0], 0, -o[1]], tint, w, y1 - fy, uo, turned);
+    this.quad(P(u1, v1, y0), P(u0, v1, y0), P(u0, v1, y1), P(u1, v1, y1), [o[0], 0, o[1]], tint.scale(0.85), w, h, uo, turned);
+    this.quad(P(u0, v1, y0), P(u0, v0, y0), P(u0, v0, y1), P(u0, v1, y1), [-d[0], 0, -d[1]], tint.scale(0.92), dp, h, uo, turned);
+    this.quad(P(u1, v0, y0), P(u1, v1, y0), P(u1, v1, y1), P(u1, v0, y1), [d[0], 0, d[1]], tint.scale(0.92), dp, h, uo, turned);
     const roof = tint.scale(0.55);
     const k = this.count;
     for (const q of [P(u0, v0, y1), P(u1, v0, y1), P(u1, v1, y1), P(u0, v1, y1)]) {
@@ -702,7 +717,7 @@ class Geo {
       // Off the windows: a plain corner of the texture.
       this.uv.push(0.01, 0.01);
     }
-    this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
+    this.face(k, turned);
   }
 
   mesh(name: string, scene: Scene, mat: StandardMaterial, normals = true): Mesh {
@@ -876,7 +891,8 @@ function signMesh(scene: Scene, name: string): Mesh {
       g.c.push(black.r, black.g, black.b, 1);
       g.uv.push(0, 0);
     }
-    g.i.push(k, k + 1, k + 2, k + 2, k + 3, k + 4, k + 2, k + 4, k + 5);
+    // Wound to face its own side: the material culls back faces.
+    for (const [a, b, c] of [[0, 1, 2], [2, 3, 4], [2, 4, 5]] as const) g.i.push(k + a, k + (side > 0 ? b : c), k + (side > 0 ? c : b));
   }
   const m = g.mesh(name, scene, new StandardMaterial(`${name}_tmp`, scene), false);
   m.material?.dispose();
@@ -971,9 +987,9 @@ const SECTOR_FAR: Record<string, number> = { low: 160, medium: 260, high: 0 };
  * forest's front-row trees, ~2 k triangles each, the skyline's facades) that
  * run along the whole boundary were all drawn wherever you looked: 0.6 M
  * triangles on Apex Ring. Split into SECTOR squares, the ones behind you are
- * culled, and on low and medium graphics far ones drop out.
+ * culled, and on low and medium graphics far ones drop out. Exported for its test.
  */
-function splitThin(mesh: Mesh): Mesh[] {
+export function splitThin(mesh: Mesh): Mesh[] {
   const n = mesh.thinInstanceCount;
   if (n < 8 || mesh.getTotalIndices() / 3 < SPLIT_TRIANGLES) return [mesh];
   const all = mesh.thinInstanceGetWorldMatrices();
@@ -998,7 +1014,8 @@ function splitThin(mesh: Mesh): Mesh[] {
   return out;
 }
 
-async function thinModel(models: ModelLibrary, file: string, name: string, matrices: readonly Matrix[]): Promise<Mesh[]> {
+/** A model file drawn at each of `matrices` (thinCopies). Exported for its test. */
+export async function thinModel(models: ModelLibrary, file: string, name: string, matrices: readonly Matrix[]): Promise<Mesh[]> {
   const container = await models.load(file);
   const inst = container.instantiateModelsToScene((n) => `${name}_${n}`, false, { doNotInstantiate: true });
   const roots = inst.rootNodes as TransformNode[];
@@ -1006,25 +1023,16 @@ async function thinModel(models: ModelLibrary, file: string, name: string, matri
   const meshes = roots.flatMap((r) => r.getChildMeshes(false) as Mesh[]).filter((m) => m.getTotalVertices() > 0);
   const bases = meshes.map((m) => m.computeWorldMatrix(true).clone());
   meshes.forEach((m, i) => {
-    m.parent = null;
-    m.position.setAll(0);
-    m.rotationQuaternion = null;
-    m.rotation.setAll(0);
-    m.scaling.setAll(1);
     // Thin-instance buffers live on the geometry: copies made from the same model elsewhere (props, city kit) must not share it.
     m.makeGeometryUnique();
-    const buf = new Float32Array(matrices.length * 16);
-    matrices.forEach((x, j) => bases[i]!.multiply(x).copyToArray(buf, j * 16));
-    m.thinInstanceSetBuffer('matrix', buf, 16, true);
-    m.thinInstanceRefreshBoundingInfo(false);
-    m.isPickable = false;
+    thinCopies(m, matrices, bases[i]);
   });
   for (const r of roots) r.dispose();
   return meshes;
 }
 
-/** The city kit's facade pieces, each GPU-instanced at every bay that uses it (as CityVisuals does for rooms). */
-async function thinFacades(models: ModelLibrary, pieces: readonly Piece[], name: string): Promise<Mesh[]> {
+/** The city kit's facade pieces, each GPU-instanced at every bay that uses it (as CityVisuals does for rooms). Exported for its test. */
+export async function thinFacades(models: ModelLibrary, pieces: readonly Piece[], name: string): Promise<Mesh[]> {
   const container = await models.load('city/facades.glb');
   const inst = container.instantiateModelsToScene((n) => `${name}_${n}`, false, { doNotInstantiate: true });
   const byPiece = new Map<string, Piece[]>();
@@ -1040,19 +1048,12 @@ async function thinFacades(models: ModelLibrary, pieces: readonly Piece[], name:
       if (node.getClassName() === 'Mesh') meshes.push(node as Mesh);
       for (const mesh of meshes) {
         if (!mesh.getTotalVertices()) continue;
-        const base = mesh.computeWorldMatrix(true).clone();
-        mesh.parent = null;
-        mesh.position.setAll(0);
-        mesh.rotationQuaternion = null;
-        mesh.rotation.setAll(0);
-        mesh.scaling.setAll(1);
         // The map's own city-kit facades instance the same pieces: own geometry, own instance buffer.
         mesh.makeGeometryUnique();
-        const buf = new Float32Array(list.length * 16);
-        list.forEach((p, i) => base.multiply(Matrix.Compose(new Vector3(p.sx, p.sy, 1), Quaternion.RotationAxis(Vector3.Up(), p.yaw), new Vector3(...p.at))).copyToArray(buf, i * 16));
-        mesh.thinInstanceSetBuffer('matrix', buf, 16, true);
-        mesh.thinInstanceRefreshBoundingInfo(false);
-        mesh.isPickable = false;
+        thinCopies(
+          mesh,
+          list.map((p) => Matrix.Compose(new Vector3(p.sx, p.sy, 1), Quaternion.RotationAxis(Vector3.Up(), p.yaw), new Vector3(...p.at))),
+        );
         out.push(mesh);
       }
     }
