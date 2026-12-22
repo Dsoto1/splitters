@@ -38,7 +38,7 @@ const { ModelLibrary } = await import('../src/content/models.ts');
 const { CityVisuals } = await import('../src/game/cityVisuals.ts');
 const { sortIntoCells, shadowProxyMaterial } = await import('../src/game/shadowProxy.ts');
 const { thinCopies } = await import('../src/content/thinCopies.ts');
-const { thinFacades, thinModel } = await import('../src/borderVisuals.ts');
+const { splitThin, thinFacades, thinModel } = await import('../src/borderVisuals.ts');
 
 const engines: NullEngine[] = [];
 afterEach(() => {
@@ -159,6 +159,26 @@ describe('outside the map', () => {
 });
 
 describe('thin copies of a model file', () => {
+  it('still show their outside split into squares, every copy in one of them', async () => {
+    const { scene, models } = setup();
+    const winding = winds(scene);
+    const pieces = ((await models.load('city/facades.glb')).rootNodes[0] as TransformNode).getChildTransformNodes(true).map((n) => n.name);
+    // Eight copies of every piece, four in each of two squares (240 m apart).
+    const drawn = await thinFacades(models, pieces.flatMap((piece) => [0, 1, 2, 3, 240, 241, 242, 243].map((x, i) => ({ piece, at: [x + 10, 0, 10] as [number, number, number], yaw: i * 0.8, sx: 1.1, sy: 1 }))), 'sky');
+    let split = 0;
+    for (const m of drawn) {
+      const places = (parts: Mesh[]) => parts.flatMap(copiesOf).map((w) => Array.from(w.m).map((v) => v.toFixed(3)).join()).sort();
+      const before = places([m]);
+      const parts = splitThin(m);
+      expect(places(parts)).toEqual(before);
+      if (parts.length === 1) continue;
+      split++;
+      expect(parts.map((p) => p.thinInstanceCount)).toEqual([4, 4]);
+      for (const p of parts) expect(outside(p, winding(drawnSide(p))), p.name).toBeGreaterThan(0.99);
+    }
+    expect(split).toBeGreaterThan(0);
+  });
+
   it('stand where the file has them, their outside drawn, mirrored by the file or not', () => {
     const { scene } = setup();
     const winding = winds(scene);
