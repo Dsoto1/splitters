@@ -59,4 +59,4 @@ enemy, which it can't hurt, and never aims at the teammate.
 2. **Heart Taser: leave it unless bots should heal,** which is a new behaviour and the owner's call: a rule of its own (a hurt
    teammate in sight within 25 m, no enemy near), not a score. The chance is small: 59 bot-seconds in 21 matches.
 3. **If anything here is worth work, it is the quick swapping** of special guns: a separate item, cause first.
-Ring-outs, support items and Mixed's rolls are untouched, and BOT-INV-CAP stays parked. The Arena Disc didn't come up in these matches.
+Ring-outs, support items and Mixed's rolls are untouched, and BOT-INV-CAP stays parked. The Arena Disc wasn't counted here (it never came up in the 2026-12-21 sample).
