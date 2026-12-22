@@ -183,6 +183,32 @@ describe('every stair of the academy and campus pieces has a roof over it', () =
       expect(looks).toBeGreaterThan(0);
     });
   }
+
+  it('and a round stair ends well inside that roof: level with its top, the wall would show through as a thin light ring', () => {
+    // The game draws a slanted face a little further back than it stands (map/propFaces.ts, LEVEL_DEPTH_BIAS), so the
+    // last centimetres of an upright wall under it can win the pixel: 8 cm are enough from 30 m off.
+    let walls = 0;
+    const rings: string[] = [];
+    for (const def of pieces.filter((d) => d.parts.some((p) => p.kind === 'tile' && STAIR.test(p.tile)))) {
+      for (const options of variants(def)) {
+        const map = withPiece(def.id, options);
+        const stairs = new Set(map.classicStructure.tiles.filter((t) => STAIR.test(t.tile)).map((t) => t.id));
+        const boxes = buildMapGeometry(map);
+        for (const w of boxes) {
+          if (w.kind !== 'wall' || !stairs.has(w.sourceId) || Math.abs(Math.sin(2 * (w.yaw ?? 0))) < 0.01) continue;
+          walls++;
+          const [x, z] = [(w.min[0] + w.max[0]) / 2, (w.min[2] + w.max[2]) / 2];
+          for (const r of boxes) {
+            if (r.yaw || stairs.has(r.sourceId) || r.min[0] > x || r.max[0] < x || r.min[2] > z || r.max[2] < z) continue;
+            const over = r.max[1] - w.max[1];
+            if (r.min[1] < w.max[1] && over > -0.001 && over < 0.08) rings.push(`${def.id} ${JSON.stringify(options ?? {})}: ${(over * 100).toFixed(1)} cm of ${r.sourceId} over the wall at ${x.toFixed(2)}, ${z.toFixed(2)}`);
+          }
+        }
+      }
+    }
+    expect(walls).toBeGreaterThan(0);
+    expect(rings.slice(0, 5), `${rings.length} parts of a round stair's wall end level with the roof over them`).toEqual([]);
+  });
 });
 
 describe('no corner column of a facade hangs in the air', () => {

@@ -291,7 +291,7 @@
         {"kind":"block","name":"Upper wall (over the gallery)","position":[3.75,8,4],"size":[0.5,4,16],"material":{"role":"stone"},"when":{"height":"three"}},
         {"kind":"block","name":"Roof","position":[0,11.75,4],"size":[8,0.25,16],"material":{"role":"roof"},"when":{"height":"three"}},
         {"kind":"block","name":"Gallery parapet","position":[3.78,4.0,4],"size":[0.18,1.05,15.0],"material":{"role":"trim"},"when":{"height":"three"}},
-        {"kind":"block","name":"Stair roof","position":[0.0,7.7,4.0],"size":[8.0,0.3,16.0],"material":"core.pbr_flagstone","when":{"height":"two"}}
+        {"kind":"block","name":"Stair roof","position":[0.0,7.8,4.0],"size":[8.0,0.3,16.0],"material":"core.pbr_flagstone","when":{"height":"two"}}
       ],
       "notes": {"design":"St. John's step 9 (the owner: when you first come in, a spiral cobble staircase on the left and on the right up to the upper seating, the gallery over the entrance from which photo 21 was taken; photo 22: red double doors in the end wall under a great window). Two Spiral Stairs, the south one as it comes, the north one turned half round, so their shafts stand against the outer walls and both their doors face the way in: a passage 2 m wide from the red doors (a 2 m doorway in the middle of the west wall, an open Painted Door in it) to the nave, the stairs' doors either side of it. Upstairs, the stairs' floors make the gallery over the entrance (between the shafts and over the passage), a railing along its east edge over the nave. A Rose Window (amber) over the doors. Turns only (a spiral stair is not its own mirror image). Two lights. Parts: 3 blocks, 2 props, 2 lights. 2026-12-22: at two storeys a flagstone roof at 8 m closes the stairs (only three storeys had one)."}
     },
@@ -312,8 +312,8 @@
         {"kind":"tile","tile":"core.room","x":0,"y":1,"z":1,"rotation":0,"edges":{"0,0,0:W":"wall","0,0,0:E":"railing","0,0,0:S":"open","0,0,0:N":"open"},"surfaces":{"floor":{"material":"core.pbr_flagstone"},"walls":{"role":"stone"},"solids":{"role":"stone"},"underside":{"material":"core.dark_wood"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"facade":"collegiate_fieldstone","ceiling":"beams"}},
         {"kind":"tile","tile":"core.room","x":0,"y":2,"z":1,"rotation":0,"edges":{"0,0,0:W":"wall","0,0,0:E":"railing","0,0,0:S":"open","0,0,0:N":"open"},"surfaces":{"floor":{"material":"core.pbr_flagstone"},"walls":{"role":"stone"},"solids":{"role":"stone"},"underside":{"material":"core.dark_wood"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"facade":"collegiate_fieldstone","ceiling":"beams"}},
         {"kind":"block","name":"Front wall","position":[-3.75,0,12.0],"size":[0.5,4,16],"material":{"role":"stone"},"doorways":[{"style":"door_room","at":0}]},
-        {"kind":"block","name":"Stair roof (south)","position":[0.0,7.7,0.0],"size":[8,0.3,8],"material":"core.pbr_flagstone"},
-        {"kind":"block","name":"Stair roof (north)","position":[0.0,7.7,24.0],"size":[8,0.3,8],"material":"core.pbr_flagstone"},
+        {"kind":"block","name":"Stair roof (south)","position":[0.0,7.8,0.0],"size":[8,0.3,8],"material":"core.pbr_flagstone"},
+        {"kind":"block","name":"Stair roof (north)","position":[0.0,7.8,24.0],"size":[8,0.3,8],"material":"core.pbr_flagstone"},
         {"kind":"prop","model":"kit.door.painted_open","position":[-2.92,0,12.0],"yaw":1.570796,"scale":1,"variant":0},
         {"kind":"block","name":"Screen wall (the nave's west end)","position":[3.8,0,12.0],"size":[0.4,4,11.0],"material":{"role":"stone"}},
         {"kind":"prop","model":"kit.window.stained","position":[3.8,0.9,12.0],"yaw":1.570796,"scale":0.45,"variant":0,"unbreakable":true},

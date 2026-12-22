@@ -1378,6 +1378,8 @@ doorway 2.4 m clear), **Gable Annex** West wall (`west`: plain / arch / window).
   its length from 10 m is drawn some 20 cm further back than it is (`LEVEL_DEPTH_BIAS`), so whatever faces the viewer
   close behind its lining shows as a line from floor to roof. In a round corner the boards therefore stand 4.5 cm or
   more before the joints of the wall's own pieces, and each runs on until its end is 4.5 cm behind the next one's face.
+- **A roof over a round stair** lies 10 cm above the end of the stair's wall. Level with it, the wall's last centimetres
+  show through the roof as a thin light ring, seen from above (`LEVEL_DEPTH_BIAS` again).
 - **A facade's corner column** stands only where the storey below has walls on both sides too; an Open side has none.
   The Archway has: 6.5 m wide and 3.4 m high between two piers of 0.75 m, with a block wall in the part to close.
 - **A wall is one block a storey** with its doorways cut in it (`doorways`), not a block for each pier and head.
