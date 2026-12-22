@@ -222,6 +222,11 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
   - Networked observer untested (same path as seat 2 by code).
   - Next: the lead, then GPT and the owner, before any build.
 
+## Claim (2026-12-22 06:00 UTC, lane B weapons session): NPC-COVER-RANGE, short-range NPCs taking cover out of their gun's reach (lead 05:28; lane A 05:25: no claim on brain.ts; GPT MASTER "NPC-COVER-RANGE")
+- **Files:** packages/shared/src/bots/brain.ts (the `wantCover` block and the cover it keeps), the bot switches, packages/shared/test/npcCoverRange.test.ts. Branch `wip/fix-npc-cover-range` from main. No check run or landing without the lead's word.
+- **NPCs only** (slot at or over NPC_ID_BASE), each rule behind its own switch: (1) no cover for a fight at range beyond the held gun's reach; (2) low ammo on a gun of a few shells. Player Bots in multiplayer play as today: bot-report before and after must be the same.
+- **Measured apart:** each rule alone and both, against the unchanged NPCs in the same encounters (same team, same seeds) and against a Player Bot with the same gun.
+
 ## Done (2026-12-22; claimed 04:00 UTC, lane B weapons session): BOT-MINE-LAY, the fixed-layout comparison (lead 03:56; GPT MASTER "BOT-MINE-LAY")
 - **For core-feel:** you have the water fixes, so the lead gave this to weapons. Measurement only: `proto/bot-mine-fixed` from lane B's train bbf5bde3c (never merges; no wip branch, no check). It touches brain.ts's and match.ts's Proximity Mine handling there behind environment switches, off by default; nothing on your branches. The Inverter rules stay as they are.
 - **Same fixed mines, matched matches** on the KotH maps whose limits failed (riot_junction, runway_nine): no mines; main's rule; own side's passed; plus an enemy's shot from outside its blast, gone round, or both. Judged by bot-report and its limits, unchanged. Units for a team switch, one's own mine and the Inverter.
