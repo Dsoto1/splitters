@@ -54,7 +54,7 @@ for (const fps of list('FPS', '30,60').map(Number)) for (const shooter of list('
   for (let i = 0, since = 0; !r.done && Date.now() - t0 < 1500000; i++, since++) {
     if (since >= wait && r.moving) { r = await step({ aim: [Math.random() * 0.9 - 0.45, 0.5 + Math.random() * 1.2] }); if (REAL) await page.evaluate(() => new Promise((s) => requestAnimationFrame(s))); r = await step({ fire: true }); since = 0; if (REAL) await page.evaluate(() => new Promise((s) => requestAnimationFrame(s))); }
     r = await step({});
-    if (process.env.DEBUG && i % 40 === 0) console.log(i, Math.round((Date.now() - t0) / 1000), JSON.stringify(r), JSON.stringify(await page.evaluate(async () => ({ lost: window.__drill.lost, x: window.__drill.frame().at?.[0], shots: await window.__sim.eval('() => [globalThis.__drillShots.length, globalThis.__drillShots.at(-1)?.seq ?? null]') }))), errs.join('|'));
+    if (process.env.DEBUG && i % 200 === 0) console.log(i, Math.round((Date.now() - t0) / 1000), JSON.stringify(r), JSON.stringify(await page.evaluate(async () => ({ lost: window.__drill.lost, x: window.__drill.frame().at?.[0], shots: await window.__sim.eval('() => [globalThis.__drillShots.length, globalThis.__drillShots.at(-1)?.seq ?? null]') }))), errs.join('|'));
     if (REAL) await page.evaluate(() => new Promise((s) => requestAnimationFrame(s)));
     if (i === 30) await page.screenshot({ path: `${OUT}/drill-${build}-${shooter}-${fps}.png` });
   }

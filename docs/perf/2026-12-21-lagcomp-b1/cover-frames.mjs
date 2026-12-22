@@ -11,7 +11,7 @@
 //   SWAP=1: online the other way round, the host shooting at the joined player (whose link the wire is on). Use FPS=60:
 //   the host's page is then the shooter's and steps by its frames.
 //   HOP=1: the target jumps so as to be in the air at the edge (0.35 s into the first pass's run, 0.55 into the others').
-//   STALL=page|wire: online, 250 ms once a pass, as the target nears the edge: the shooter's page draws no frame, or
+//   STALL=page|wire: online, STALL_MS (250) once a pass, as the target nears the edge: the shooter's page draws no frame, or
 //   nothing comes or goes on their link and then all of it at once.
 //   TWO=1: online, three machines: the host stands aside, the target is a joined player too, whose own link holds their
 //   inputs UP2 ms (50). `own` in each pass's line: the target's camera on their own screen ahead of the match, ms.
@@ -40,6 +40,7 @@ const { installFrameClock } = await import(new URL('frameClock.mjs', here).href)
 const { CLIENT, OUT = '.', MODE = 'split' } = process.env;
 const list = (v, d) => (process.env[v] ?? d).split(',');
 const { CLIENT_HOST = CLIENT, CLIENT_FRIEND = CLIENT, STALL, TAG } = process.env;
+const STALL_MS = Number(process.env.STALL_MS ?? 250);
 const HOP = !!process.env.HOP, TWO = !!process.env.TWO, UP2 = Number(process.env.UP2 ?? 50);
 const FROM = [60, 0, -21], SHOOTER = [74, 0, -30];
 const HUB_PORT = Number(process.env.HUB_PORT ?? 9179);
@@ -335,7 +336,7 @@ async function one(who, fps, delay) {
       let ms = FT;
       if (STALL && !stalled && was !== null && edge - was < 0.9) {
         stalled = true;
-        if (STALL === 'page') ms = 250; else await joined.evaluate(() => window.__stall(250));
+        if (STALL === 'page') ms = STALL_MS; else await joined.evaluate((ms) => window.__stall(ms), STALL_MS);
         await sim((m) => void (globalThis.__stallAt = m.tick));
       }
       const f = await frame(ms);
@@ -355,7 +356,7 @@ async function one(who, fps, delay) {
     await input(tPage, tSeat, still);
     const got = await sim(() => { globalThis.__on = false; return { log: globalThis.__log.slice(), real: globalThis.__real.slice() }; });
     await run(0.3, 50);
-    const base = { mode: MODE, ...(online ? { link: down, wireUp: up, ...(swap ? { swap: true } : {}), ...(HOP ? { hop: true } : {}), ...(STALL ? { stall: STALL, stallAt: await sim(() => globalThis.__stallAt) } : {}), ...(TWO ? { two: UP2 } : {}), ...(TAG ? { tag: TAG } : {}) } : { shooter: who }), fps, delay, phase, edge: +edge.toFixed(2) };
+    const base = { mode: MODE, ...(online ? { link: down, wireUp: up, ...(swap ? { swap: true } : {}), ...(HOP ? { hop: true } : {}), ...(STALL ? { stall: STALL, stallMs: STALL_MS, stallAt: await sim(() => globalThis.__stallAt) } : {}), ...(TWO ? { two: UP2 } : {}), ...(TAG ? { tag: TAG } : {}) } : { shooter: who }), fps, delay, phase, edge: +edge.toFixed(2) };
     if (process.env.OWN) { writeFileSync(`${OUT}/own-${MODE}-${String(who).replace('/', '-')}-${fps}-${phase}.json`, JSON.stringify(own)); }
     const ahead = own.map(([c, h]) => c - h).sort((a, b) => a - b);
     const ownMs = own.length ? Math.round((ahead[ahead.length >> 1] / 5.2) * 1000) : null;

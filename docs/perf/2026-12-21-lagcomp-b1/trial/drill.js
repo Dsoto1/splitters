@@ -2,9 +2,10 @@
 // to cover and back by itself, and the page counts. A plain script with no imports, added to the index.html of BOTH
 // builds before the game's own scripts by the local server; the builds' files stay as they are.
 //
-//   /?offline=iron_compound&gamemode=core.deathmatch&seats=2&bots=2&drill=1&shooter=1|2&fps=30|60
+//   /?offline=iron_compound&gamemode=core.deathmatch&seats=2&bots=1&look=core.dale&drill=1&shooter=1|2&fps=30|60
 //   &runner=hand   a second person runs (shooter=1: with the controller; shooter=2: with mouse and keys, and the
 //                  shooter has the controller)
+//   &look2=<id>    the second player's character (the game's address has one for the first only)
 //   &rounds=60     how many rounds a run has
 //   &seed=n        the runner's uneven moments (else by the clock)
 //
@@ -27,7 +28,10 @@
 //                       stamp (the tick of the frame that read the input) and at B1's (that of the frame drawn before
 //                       it). Whichever build runs, it sends one of the two; the other is worked out. pairedToday and
 //                       pairedB1 are the hits among the onBody rounds; pairedAfterCover* among all of them.
-// The end of a run goes to http://127.0.0.1:5200/result, JSON as text/plain (so the browser asks no permission first).
+// `stampOff` counts rounds that reached the match with another tick than the shooting seat's frame was given: 0.
+// The end of a run goes to window.__trialBuild.home + '/result', JSON as text/plain (so the browser asks no permission
+// first). window.__trialBuild = { name: 'today' | 'b1', sha, home } has to be set before this script: which of the two
+// stamps a build sends is read from its name.
 (() => {
   const q = new URLSearchParams(location.search);
   if (q.get('drill') !== '1') return;
@@ -36,12 +40,24 @@
   const RUNNER = 1 - SHOOTER;
   const HAND = q.get('runner') === 'hand';
   const ROUNDS = Math.max(1, Number(q.get('rounds')) || 60);
-  const build = window.__trialBuild ?? { name: 'unnamed', sha: '' };
+  const build = { name: 'unnamed', sha: '', home: 'http://127.0.0.1:5200', ...window.__trialBuild };
   // Read by the game as it starts.
   try {
     localStorage.setItem('tiletrigger.frameCap', String(FPS));
   } catch {
     // Private window: the game's default, 60; the card shows what is measured.
+  }
+  // The game asks "Leave this game?" when a page with a match in it closes: not for the card's own link back.
+  let leaving = false;
+  addEventListener('beforeunload', (e) => { if (leaving) e.stopImmediatePropagation(); }, true);
+  // Player 2's character goes into the message that seats them, where the game's own Split screen menu puts it.
+  const look2 = q.get('look2');
+  if (look2) {
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (m) {
+      if (m?.k === 'seat' && m.i === 1 && !m.look) m.look = look2;
+      return post.apply(this, arguments);
+    };
   }
   let s = (Number(q.get('seed')) || Date.now()) >>> 0;
   const random = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
@@ -119,7 +135,7 @@
   const madeIn = new Map(); // an input's number → the frame that made it
   let n = 0, cs = null, seats = null, slots = null, started = 0, drew = 0, card = null, busy = false;
   const rounds = api.rounds, waiting = new Map();
-  const isB1 = () => build.name === 'b1' || /b1/i.test(build.name);
+  const isB1 = () => build.name === 'b1';
   const sim = (fn, arg) => window.__sim.eval(fn.toString(), arg);
   const seatOf = (i) => (i ? seats[0].seat : { local: cs.local, input: cs.input });
   const key = (i) => (i ? '__autoInput1' : '__autoInput');
@@ -151,8 +167,9 @@
   const mouse = { fire: false, aim: false, taken: true };
   const mouseShoots = SHOOTER === 1 && !HAND;
   if (mouseShoots) {
-    addEventListener('mousedown', (e) => { if (!document.pointerLockElement) return; if (e.button === 0) { mouse.fire = true; mouse.taken = false; } if (e.button === 2) mouse.aim = true; hand(); }, true);
-    addEventListener('mouseup', (e) => { if (e.button === 0) mouse.fire = false; if (e.button === 2) mouse.aim = false; if (mouse.used) hand(); }, true);
+    // (Kept from the first seat, who only runs: it would fire and aim as well. The click that captures the mouse is the game's.)
+    addEventListener('mousedown', (e) => { if (!document.pointerLockElement) return; e.stopImmediatePropagation(); if (e.button === 0) { mouse.fire = true; mouse.taken = false; } if (e.button === 2) mouse.aim = true; hand(); }, true);
+    addEventListener('mouseup', (e) => { if (mouse.used && document.pointerLockElement) e.stopImmediatePropagation(); if (e.button === 0) mouse.fire = false; if (e.button === 2) mouse.aim = false; if (mouse.used) hand(); }, true);
   }
   const hand = () => { mouse.used = true; window[key(1)] = { forward: 0, buttons: mouse.fire || !mouse.taken ? 2 : 0, zoom: mouse.aim }; };
 
@@ -187,13 +204,13 @@
         const h = Math.hypot(bx - cx, bz - cz), nx = (bx - cx) / h, nz = (bz - cz) / h, along = ux * nx + uz * nz, t = h / along;
         const side = (cx + ux * t - bx) * nz - (cz + uz * t - bz) * nx, up = cy + uy * t - by;
         const on = along > 0 && Math.abs(side) <= 0.4 && up >= 0.45 && up <= 1.7;
-        ready.push({ r, today, b1, side, up, on, moving: was.moving, line: [was.cam, [cx + ux * t, cy + uy * t, cz + uz * t]] });
+        ready.push({ r, today, b1, stamp: is?.stamp, side, up, on, moving: was.moving, line: [was.cam, [cx + ux * t, cy + uy * t, cz + uz * t]] });
       }
       if (!ready.length) return;
       const clear = await sim((m, me, pairs) => globalThis.__drillClear(pairs), ready.map((x) => x.line));
       ready.forEach((x, i) => {
         const at = (stamp) => x.r.by[Math.max(0, Math.min(18, x.r.tick - stamp))];
-        rounds.push({ tick: x.r.tick, sent: x.r.sent, today: x.today, b1: x.b1, hitToday: at(x.today), hitB1: at(x.b1), struck: x.r.struck, asSent: at(x.r.sent), onBody: x.on && clear[i], side: +x.side.toFixed(3), up: +x.up.toFixed(3), gone: x.r.gone, moving: x.moving });
+        rounds.push({ tick: x.r.tick, sent: x.r.sent, today: x.today, b1: x.b1, hitToday: at(x.today), hitB1: at(x.b1), struck: x.r.struck, asSent: at(x.r.sent), onBody: x.on && clear[i], side: +x.side.toFixed(3), up: +x.up.toFixed(3), gone: x.r.gone, moving: x.moving, stamp: x.stamp });
       });
       if (rounds.length >= ROUNDS) finish();
     } finally {
@@ -219,6 +236,7 @@
       firedAfterCover: c((r) => r.gone > 0),
       // (Rounds whose judgement at the stamp sent is not what the match did, and rounds that couldn't be paired: 0.)
       unlike: c((r) => r.asSent !== r.struck),
+      stampOff: c((r) => r.sent !== r.stamp),
       lost: api.lost ?? 0,
     };
   };
@@ -231,8 +249,9 @@
     document.exitPointerLock?.();
     show();
     try {
-      await fetch('http://127.0.0.1:5200/result', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify(api.result) });
-      api.sent = true;
+      const res = await fetch(`${build.home}/result`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify(api.result) });
+      api.sent = res.ok;
+      if (!res.ok) api.why = (await res.text()).slice(0, 200);
     } catch {
       api.sent = false;
     }
@@ -243,14 +262,22 @@
     if (!card) {
       card = document.createElement('div');
       card.id = 'drill-card';
-      card.style.cssText = 'position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:9999;min-width:190px;padding:10px 12px;background:rgba(12,18,28,.88);color:#e8eef6;font:13px/1.5 system-ui,sans-serif;border-radius:6px;pointer-events:none;white-space:pre-line';
+      card.style.cssText = 'position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:9999;min-width:190px;padding:10px 12px;background:rgba(12,18,28,.88);color:#e8eef6;font:13px/1.5 system-ui,sans-serif;border-radius:6px;pointer-events:none';
+      const text = document.createElement('div');
+      text.style.whiteSpace = 'pre-line';
+      const back = document.createElement('a');
+      back.href = `${build.home}/`;
+      back.textContent = 'Back to the start page';
+      back.style.cssText = 'color:#9fc8ff;pointer-events:auto';
+      back.addEventListener('click', () => { leaving = true; });
+      card.append(text, back);
       document.body.append(card);
     }
     const t = api.result ?? tally();
     const slow = t.fpsMeasured && t.fpsMeasured < FPS * 0.93 ? ' (below the cap)' : '';
-    const head = `${build.name} · seat ${t.shooter} shoots\n${t.fpsMeasured || '–'} of ${FPS} frames a second${slow}\n`;
-    card.textContent = api.done
-      ? `${head}Done: ${t.fired} rounds, ${t.hit} hit\nOn the body: ${t.onBody}, counted ${t.onBodyHit}\nHits after cover: ${t.afterCover}\n${api.sent === undefined ? 'Saving…' : api.sent ? 'Saved. Close this tab.' : 'Not saved: is the start page still running? Press Backspace to try again.'}`
+    const head = `${build.name === 'b1' ? 'B1' : build.name === 'today' ? 'Today' : build.name} · seat ${t.shooter} shoots\n${t.fpsMeasured || '–'} of ${FPS} frames a second${slow}\n`;
+    card.firstChild.textContent = api.done
+      ? `${head}Done: ${t.fired} rounds, ${t.hit} hit\nOn the body: ${t.onBody}, counted ${t.onBodyHit}\nHits after cover: ${t.afterCover}\n${api.sent === undefined ? 'Saving…' : api.sent ? 'Saved.' : `Not saved: ${api.why ?? 'is the start program still running?'} Press Backspace to try again.`}`
       : !started ? `${head}Getting ready…`
       : `${head}Click, then shoot at the runner:\nat the body, not ahead of it.\n${t.fired} of ${ROUNDS} rounds\nBackspace: end here`;
   }
@@ -261,9 +288,21 @@
     void finish();
   }, true);
 
+  // Seat 2's controller, for a second person: a browser hides one until a button is pressed on the page, and the game
+  // hands controllers out once, as the match comes up. One seen later is handed over here, as the game itself does it.
+  const pad = () => {
+    const input = window.__couch?.seats?.[0]?.seat?.input;
+    if (!input || input.padChoice !== 'none') return;
+    const g = [...(navigator.getGamepads?.() ?? [])].find((p) => p?.connected && p.mapping === 'standard');
+    if (g) { input.padChoice = g.index; input.rebasePad(); }
+  };
+  if (HAND || q.get('pad') === '1') setInterval(pad, 250);
+
   const ready = () => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.seat?.local?.alive && window.__sim;
   const wait = setInterval(async () => {
     if (!document.body) return;
+    // (An unnamed build would give wrong pairs: say so instead.)
+    if (build.name !== 'today' && build.name !== 'b1') { clearInterval(wait); show(); card.firstChild.textContent = 'This build has no name (window.__trialBuild): nothing is counted.'; return; }
     show();
     if (!ready()) return;
     clearInterval(wait);
