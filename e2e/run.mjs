@@ -28812,6 +28812,10 @@ async function sceneretentionFlow(browser) {
     check(atHome.every((h) => h.workers.length === 0), `${label}: no worker left at Home (${atHome.map((h) => (h.workers.length ? `${h.workers.length}: ${h.workers.join(' + ')}` : 0)).join()})`);
     check(atHome.every((h) => h.physics.length === 0 && h.watchers === watchers0), `${label}: at Home each match's prediction physics is let go and the prop-shot watchers are back to the page's own (${atHome.map((h, i) => `after ${i + 1}: physics ${JSON.stringify(h.physics)}, watchers ${h.watchers}/${watchers0}`).join('; ')})`);
     check(last.strong && last.weakCleared, `${label}: the collection works: a held control kept, an unheld one cleared (${JSON.stringify({ strong: last.strong, weakCleared: last.weakCleared })})`);
+    // "Leave this game?" is a match's question only. (Asked last: the old listeners took themselves off at the first such
+    // event after their match, so any earlier it would have cleared away what they held.)
+    const asks = await page.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true })));
+    check(!asks, `${label}: back in the menu, a reload or a closed tab asks nothing`);
     await cdp.detach().catch(() => {});
     await context.close();
   };
