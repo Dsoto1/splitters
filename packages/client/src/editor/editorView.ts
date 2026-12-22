@@ -163,8 +163,11 @@ export class EditorView {
   private drawnCuts = '';
   /** Those cuts themselves (where they changed, the paths there are drawn again). */
   private drawnBores: readonly GroundCut[] = [];
-  /** Paths drawn again, and paths kept when the ground changed (tools/perf/mapmaker-times). */
-  readonly redraws = { paths: 0, pathsKept: 0 };
+  /**
+   * What edits made again and what they kept, since MapMaker opened (tests, tools/perf/mapmaker-times): paths drawn
+   * again and kept when the ground changed; the ground's meshes built, and moved where they are.
+   */
+  readonly redraws = { paths: 0, pathsKept: 0, ground: 0, groundMoved: 0 };
   /** The paths the last ground change reached (drawn again on the new ground), or null. */
   private pathsUnder: Set<string> | null = null;
   /** The document's ground with its paths laid in (paths.ts), worked out again only when the ground or the paths change. */
@@ -612,11 +615,17 @@ export class EditorView {
           }
         }
       }
+      // (The ground's own meshes stay, moved and cut where they are, unless more than heights and cuts changed.)
+      const moves = doc.classicStructure.theme === this.builtTheme;
       this.drawnCuts = cutsKey;
       this.drawnBores = shownBores;
       this.drawnTerrain = this.shownTerrain;
       this.builtTheme = doc.classicStructure.theme;
-      this.styler.buildTerrain(shown, 'edmap');
+      if (moves && this.styler.patchTerrainHeights(shown, true)) this.redraws.groundMoved++;
+      else {
+        this.styler.buildTerrain(shown, 'edmap');
+        this.redraws.ground++;
+      }
       if (only) this.pathsUnder = only;
       else this.drawnPaths = null;
     }
@@ -1974,6 +1983,8 @@ export class EditorView {
     // A sculpt stroke moves the ground's vertices where they are; anything else (a ground painted) builds it again.
     if (this.styler.patchTerrainHeights(doc)) {
       this.drawnTerrain = undefined;
+      // (What is left of the cells a tunnel cuts is drawn again when the ground moves there: glass too, below ground.)
+      if (this.glass.active) this.glassBelow(this.shownLevel);
       return;
     }
     this.styler.buildTerrain(doc, 'edmap');
