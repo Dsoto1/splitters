@@ -219,6 +219,21 @@ describe('bots and Proximity Mines', () => {
     expect(r.there).toBeLessThan(12);
     expect(r.unhurt).toBe(true);
   });
+  it('drops the search when its mine is gone in the middle of it, and walks straight on', () => {
+    let gone = -1;
+    let after: Any = null;
+    const r = walk(3, 'foe', 10, (m, _mate, k, mine) => {
+      const brain = m.combatants().find((c: Any) => c.name === 'bot').bot;
+      brain.proxRound = () => null;
+      if (gone < 0 && brain.viaSearch) {
+        gone = k;
+        m.projectiles.splice(m.projectiles.findIndex((x: Any) => x.id === mine.id), 1);
+      } else if (gone >= 0 && k === gone + 1) after = { search: brain.viaSearch, sidestep: brain.sidestep };
+    });
+    expect(gone).toBeGreaterThan(0);
+    expect(after).toEqual({ search: null, sidestep: null });
+    expect(r.there).toBeLessThan(6);
+  });
   it('takes a mine at a ladder\'s foot for one on its way up it', () => {
     const b = scene().bots[0].bot;
     const mine = { id: 1, pos: { x: 0, y: 0, z: 4 }, reach: 2.2, blast: 4 };
