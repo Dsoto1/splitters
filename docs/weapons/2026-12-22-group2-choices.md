@@ -45,6 +45,22 @@ Mine takes anyone who steps on it.
 The limit of 2 barriers matters more than it looks: sandbags and planted shields share one limit of 16 for the whole match, so without it one player's foam would remove other
 players' cover.
 
+## Models and sounds: nothing from Kenney or Quaternius
+The owner's rule of 22 December 2026 (CLAUDE.md, "Content rules"): neither pack anywhere in the game, nothing new from either, nothing new built on what still ships. Looked through this page and
+[G2-DESIGN](2026-12-20-group2-design.md) for it: **neither names a model or sound of the two, so no named one had to be replaced.** What the design leaves open is settled here so none slips in:
+
+| Piece | What it is made from | What it must not borrow |
+|---|---|---|
+| Foam Cannon, in hand | An unassigned launcher of the owner's own (Meshy, owned), if one fits. Else built in-house, or one model asked of the owner | `models/weapons/launcher.glb` and `disc_launcher.glb` (Quaternius) |
+| The foam: glob, slab, cracks | Our own shapes and our own procedural texture | |
+| Foam breaking | The game's own debris (`View.debris`, as sandbags use), in foam's colour | `props/debris.glb` (Kenney) |
+| Rewind Mine | Our own flat disc with a clock face, drawn in code; the trail and tint too | |
+| EMP launcher, orb, ring, sparks | Launcher as the foam's. Orb, ring and sparks drawn in code, as the Repulsion Cannon's haze | `models/weapons/plasma.glb` (Quaternius) |
+| Turrets and vehicles switched off | Only a state and an effect that fit any model. No part or pose made for today's: the three turrets and nine of the vehicle models are from the two packs and will be replaced | "Turrets droop their barrel" (G2-DESIGN) only if the new turrets have a barrel of their own to move |
+| Sounds: firing, setting, breaking, arming, rewinding, the pulse, switched off and on again | Sonniss, or made in-house, each with its provenance | The 37 Kenney sounds still shipping, `impact.thud`, `use.denied`, `cue.chime` and the `powerup.` ones above all |
+
+The common pickup sounds (`pickup.weapon`, `pickup.throwable`) are Kenney's today. New pickups would play them like every other one, so their replacement should land before group 2 does.
+
 ## Engineering, not the owner's
 - Fire burning foam twice as fast waits for lane A's zone damage; the foam can ship without it.
 - The rewind needs its own 3 s memory of places and health: today's shot history is 18 ticks (0.3 s) and stays as it is. A place that is gone or shut: the newest one that is still good, else no move.
