@@ -239,6 +239,11 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - **Measured before any landing:** every variant on the same seeds, CTF's long stops, a third map, the ladder, teammates in the blast, the full scorecard, and what it costs a player who holds a route with mines. No check run without the lead's word.
 - **Also mine now, measurement only:** HEAT-NEVER (`proto/heat-never`, never merges; no tuning, no text change).
 
+## Claim (2026-12-22 08:35 UTC, lane B core-feel session): MAP-EDGE, the outside ground meets the map's edge (lead 08:35; after MR02-E)
+- **Files:** packages/client/src/backdrop.ts (this session is its one writer for both faults), its client tests, docs/LOOK.md, one CHANGELOG line. **Branch** `wip/fix-map-edge`, begun on main once lane B's batch (SKY-SEAM) and lane A's MM-SAVE have landed; reading and planning until then.
+- (1) `buildGround` takes the outside ground's edge height every 4 m from the nearest grid point, so sky shows under it. The campus session's proposal (origin/claude/cool-allen-ckicpb 03c69f8cd, MAP_EDGE.md and its patch) is reviewed first. (2) Lane A's: in MapMaker the outside ground keeps the edge's old heights after sculpting, until the map is opened again; rebuilt only when an edge height really changed.
+- A failing test first for each. GPT's requests 24 to 26 (MASTER b92901f9f): the coverage map's bounds, Shingle Point, unchanged scenery behind the edge, triangle cost and whether the shadow pass draws it.
+
 ## Claim (2026-12-22 08:30 UTC, lane B core-feel session): MR02-E, the refused Save's message (lead 08:23; QUEUE Easy wins; GPT MASTER "Lane B save priority")
 - **Branch** `wip/fix-refused-save-wording` from main ab42c360f. **Files:** packages/client/src/editor/mapSaving.ts, one client test for it, maybe the `editor` flow's one line. Words only: what is stored doesn't change. Main is merged in again after lane A's MM-SAVE and headless steps.
 - A draft is named only after its write is confirmed; the Export advice stays whenever anything failed; after a refused Save as a copy the message says the screen already shows the copy.
