@@ -245,7 +245,7 @@ async function pageCost() {
 /** Draw calls and triangles per frame, over n frames (every view of the frame together). */
 async function pageDraws(n) {
   const sc = window.__cs.view.scene, eng = sc.getEngine();
-  let frame = 0; const per = [], tris = [];
+  let frame = 0, last = 0; const per = [], tris = [], gaps = [];
   const wrap = (name) => {
     const o = eng[name];
     if (!o) return null;
@@ -255,11 +255,13 @@ async function pageDraws(n) {
   // (engine.draw and drawUnIndexed call these two inside: only the two low ones are counted, so no draw counts twice.)
   const un = ['drawElementsType', 'drawArraysType'].map(wrap).filter(Boolean);
   const obs = sc.onAfterRenderObservable.add(() => { if (frame > 0) tris[frame - 1] = (tris[frame - 1] ?? 0) + sc.getActiveIndices() / 3; });
-  await new Promise((r) => { const f = () => { frame++; if (frame > n) r(1); else requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  // (softwareFrameMs: the time from one frame to the next with the frame cap off. Software rendering: a comparison
+  // between versions on this machine only, never a frame rate.)
+  await new Promise((r) => { const f = (t) => { if (frame > 0) gaps.push(t - last); last = t; frame++; if (frame > n) r(1); else requestAnimationFrame(f); }; requestAnimationFrame(f); });
   un.forEach((u) => u());
   sc.onAfterRenderObservable.remove(obs);
   const med = (x) => [...x].sort((p, q) => p - q)[Math.floor(x.length / 2)];
-  return { draws: med(per), triangles: Math.round(med(tris)), activeMeshes: sc.getActiveMeshes().length };
+  return { draws: med(per), triangles: Math.round(med(tris)), activeMeshes: sc.getActiveMeshes().length, softwareFrameMs: Math.round(med(gaps) * 10) / 10 };
 }
 
 // ---- The load ----
@@ -311,6 +313,7 @@ await page.evaluate((q) => {
 }, Q);
 if (info.fighter !== null) await page.evaluate((f) => { window.__fighter = f; }, info.fighter);
 const cost0 = await page.evaluate(pageCost);
+const programKeys0 = await page.evaluate(() => Object.keys(window.__cs.view.scene.getEngine()._compiledEffects ?? {}));
 if (PARTS.includes('cost')) writeFileSync(`${OUT}/${TAG}-meshes.json`, JSON.stringify(await page.evaluate(pageMeshes)));
 const results = { tag: TAG, quality: Q, seats: SEATS, hour: HOUR, serve: SERVE, size: [W, H], warm, fighter: info, costAfterWarmup: cost0, shots: [], views: [], strafe: [], fighterShots: [] };
 const FILE = `${OUT}/${TAG}.json`;
@@ -376,7 +379,7 @@ if (PARTS.includes('cost')) {
     await place(0, v);
     if (SEATS > 1) await place(1, views(k).far);
     await settle();
-    const d = await page.evaluate(pageDraws, 6);
+    const d = await page.evaluate(pageDraws, 12);
     results.views.push({ house: k, view: SEATS > 1 ? 'near+far' : n, ...d });
     log(`cost ${n}-${k} ${JSON.stringify(d)}`);
   }
@@ -449,6 +452,7 @@ if (PARTS.includes('fighter') && info.fighter !== null) {
         for (const d of DIST) {
           const eyeAt = [at[0] + out[0] * d, 0, at[2] + out[1] * d];
           await place(0, { pos: eyeAt, look: [at[0], pose === 'crate' ? 2.6 : 1.3, at[2]] });
+          if (SEATS > 1) await place(1, { pos: eyeAt, look: [at[0], pose === 'crate' ? 2.6 : 1.3, at[2]] });
           await sleep(pose === 'crouch' ? 1200 : 600);
           const loops = await settle();
           const name = `fighter-${look}-${k}-${pose}-${d}`;
@@ -471,6 +475,13 @@ if (PARTS.includes('fighter') && info.fighter !== null) {
 }
 results.costAtEnd = await page.evaluate(pageCost);
 results.programsAfterWarmup = results.costAtEnd.programs - cost0.programs;
+results.newPrograms = await page.evaluate((before) => {
+  const eff = window.__cs.view.scene.getEngine()._compiledEffects ?? {};
+  const had = new Set(before);
+  return Object.keys(eff).filter((k) => !had.has(k)).map((k) => { const e = eff[k]; const n = e?.name; return { name: typeof n === 'string' ? n : JSON.stringify(n), defines: String(e?.defines ?? '').replace(/\s+/g, ' ').slice(0, 1500), meshes: window.__cs.view.scene.meshes.filter((m) => (m.subMeshes ?? []).some((sm) => sm.effect === e || sm._drawWrapper?.effect === e)).slice(0, 12).map((m) => `${m.name}:${m.material?.name}`) };
+  });
+}, programKeys0);
+if (results.newPrograms.length) log(`new programs: ${JSON.stringify(results.newPrograms).slice(0, 3000)}`);
 log(`programs built after the warm-up: ${results.programsAfterWarmup}; end ${JSON.stringify(results.costAtEnd)}`);
 save();
 await browser.close();
