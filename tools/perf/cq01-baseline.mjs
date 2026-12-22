@@ -128,7 +128,11 @@ async function open({ graphics = GRAPHICS, map = MAP, bots = 4, seats = 1, look 
         P.prototype[name] = function (...a) {
           const t = performance.now();
           const r = orig.apply(this, a);
-          up.push({ t, ms: performance.now() - t, name, level: a[1], fmt: a[2], w: typeof a[3] === 'number' ? a[3] : a[3]?.width, h: typeof a[4] === 'number' ? a[4] : a[3]?.height });
+          // The size's place differs by call: (…, level, format, w, h) for images, (…, level, x, y, w, h) for sub-images, and
+          // texStorage2D's second argument is how many levels, not which (until 2026-12-22 read as one: no upload counted).
+          const sub = name.endsWith('SubImage2D'), pic = /^tex(Sub)?Image2D$/.test(name) && a.length <= 7 ? a[a.length - 1] : null; // an image or canvas brings its own size
+          const W = pic ? pic.width : sub ? a[4] : a[3], H = pic ? pic.height : sub ? a[5] : a[4];
+          up.push({ t, ms: performance.now() - t, name, level: name === 'texStorage2D' ? 0 : a[1], w: typeof W === 'number' ? W : null, h: typeof H === 'number' ? H : null });
           return r;
         };
       }
@@ -602,7 +606,7 @@ if (PART === 'memory') {
           });
           const res = performance.getEntriesByType('resource').filter((e) => e.startTime >= t0 && /\.glb|\.jpg|\.png|\.ktx2/.test(e.name));
           // Map-sized uploads only (level 0, 256 px or more): the per-frame data textures (bones, 120×120 etc.) left out.
-          const ups = window.__cqUploads.slice(up0).filter((u) => (drawn === null || u.t <= drawn) && u.level === 0 && (u.w ?? 0) >= 256 && (u.h ?? 0) >= 256);
+          const ups = window.__cqUploads.slice(up0).filter((u) => (drawn === null || u.t <= drawn) && u.name !== 'texStorage2D' && u.level === 0 && (u.w ?? 0) >= 256 && (u.h ?? 0) >= 256);
           const decs = window.__cqDecodes.slice(dec0).filter((d) => drawn === null || d.t0 <= drawn);
           return {
             firstDrawMs: drawn === null ? null : Math.round(drawn - t0),
