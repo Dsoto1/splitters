@@ -10,7 +10,13 @@
 // screenshots wait for real animation frames a frozen page never asks for: minutes per recorded second on a loaded
 // machine.) Workers keep their own time: flows that record run the match on the page (MAIN_THREAD_FLOWS).
 
-/** The init script: `window.__frameClock` = { freeze(), step(ms) → errors, frozen, now() }. */
+// `resume` gives the time back to the browser when the stepped part is over: the page's time carries on from where it
+// stands, and what waits (timers, frame callbacks) is asked of the browser again, so the page draws at the browser's own
+// pace. Never step a frozen page from a timer to make it run on instead: its frames then come without waiting for the
+// last one to be drawn, and on a runner whose graphics are slower than its page they queue up (RECUR-SS6: a screenshot
+// behind such a queue timed out).
+
+/** The init script: `window.__frameClock` = { freeze(), step(ms) → errors, resume(), frozen, now() }. */
 export function installFrameClock() {
   if (window.__frameClock) return;
   const real = {
@@ -26,13 +32,15 @@ export function installFrameClock() {
   let frozen = false;
   let vnow = 0;
   let dateOffset = 0;
+  /** The page's time less the browser's, from the first `resume` on (null before it: the browser's own times). */
+  let ahead = null;
   let seq = 0;
   /** id → { fn, args, delay, repeat, due (page ms), realId } */
   const timers = new Map();
   /** id → { cb, realId } */
   const frames = new Map();
   const errors = [];
-  const now = () => (frozen ? vnow : real.now());
+  const now = () => (frozen ? vnow : ahead === null ? real.now() : real.now() + ahead);
   const call = (fn, args) => {
     try {
       if (typeof fn === 'function') fn(...args);
@@ -40,7 +48,8 @@ export function installFrameClock() {
       errors.push(String(e?.stack ?? e).slice(0, 400));
     }
   };
-  const arm = (id, t) => {
+  /** Ask the browser for a timer: `wait` ms to its next time (a repeating one goes on by its delay from there). */
+  const arm = (id, t, wait = t.delay) => {
     if (frozen) return;
     const fire = () => {
       if (!timers.has(id)) return;
@@ -48,7 +57,21 @@ export function installFrameClock() {
       else timers.delete(id);
       call(t.fn, t.args);
     };
-    t.realId = t.repeat ? real.setInterval(fire, t.delay) : real.setTimeout(fire, t.delay);
+    if (t.repeat && wait !== t.delay)
+      t.realId = real.setTimeout(() => {
+        if (!timers.has(id)) return;
+        t.realId = real.setInterval(fire, t.delay);
+        fire();
+      }, wait);
+    else t.realId = t.repeat ? real.setInterval(fire, t.delay) : real.setTimeout(fire, wait);
+  };
+  /** Ask the browser for a waiting frame callback. */
+  const armFrame = (id, f) => {
+    f.realId = real.raf((ts) => {
+      if (!frames.has(id)) return;
+      frames.delete(id);
+      call(f.cb, [frozen ? vnow : ahead === null ? ts : ts + ahead]);
+    });
   };
   const add = (fn, delay, args, repeat) => {
     const id = ++seq;
@@ -65,7 +88,7 @@ export function installFrameClock() {
     timers.delete(id);
   };
   Object.defineProperty(performance, 'now', { configurable: true, writable: true, value: now });
-  Date.now = () => (frozen ? dateOffset + vnow : real.date());
+  Date.now = () => (frozen || ahead !== null ? dateOffset + now() : real.date());
   window.setTimeout = (fn, delay, ...args) => add(fn, delay, args, false);
   window.setInterval = (fn, delay, ...args) => add(fn, delay, args, true);
   window.clearTimeout = clear;
@@ -74,12 +97,7 @@ export function installFrameClock() {
     const id = ++seq;
     const f = { cb, realId: 0 };
     frames.set(id, f);
-    if (!frozen)
-      f.realId = real.raf((ts) => {
-        if (!frames.has(id)) return;
-        frames.delete(id);
-        call(cb, [frozen ? vnow : ts]);
-      });
+    if (!frozen) armFrame(id, f);
     return id;
   };
   window.cancelAnimationFrame = (id) => {
@@ -96,8 +114,8 @@ export function installFrameClock() {
     /** Stop the page's time where it is: from here it moves only by `step`. */
     freeze() {
       if (frozen) return;
-      vnow = real.now();
-      dateOffset = real.date() - vnow;
+      vnow = now();
+      dateOffset = Date.now() - vnow;
       frozen = true;
       for (const t of timers.values()) {
         if (t.realId) (t.repeat ? real.clearInterval : real.clearTimeout)(t.realId);
@@ -132,6 +150,21 @@ export function installFrameClock() {
       frames.clear();
       for (const f of waiting) call(f.cb, [vnow]);
       return errors.slice(thrown);
+    },
+    /**
+     * Let the time run with the browser's again, on from where it stands: each waiting timer after what was left of
+     * its wait, the waiting frame callbacks at the browser's next frame. `freeze` may stop it again.
+     */
+    resume() {
+      if (!frozen) return;
+      ahead = vnow - real.now();
+      frozen = false;
+      for (const [id, t] of timers) arm(id, t, Math.max(0, t.due - vnow));
+      for (const [id, f] of frames) armFrame(id, f);
+    },
+    /** The errors the page's timers and frame callbacks have thrown since the start. */
+    get errors() {
+      return [...errors];
     },
   };
 }

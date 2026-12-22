@@ -25216,18 +25216,8 @@ async function splitscreen6Flow(browser) {
   const stopAt = await page.evaluate((i) => { const v = [...window.__cs.mounts.mounts.values()].find((x) => x.index === i); return v && [+v.pos.x.toFixed(2), +v.pos.z.toFixed(2), +v.yaw.toFixed(2)]; }, start.index);
   const stepErrors = [...on.errors, ...braked.errors, ...rest.errors];
   console.log(`splitscreen6 drive: drawn 4 m on after ${on.n} frames, braked ${braked.n}, settled ${rest.n}; stopped at ${JSON.stringify(stopAt)}; reach ${c.second.fromMiddle} driving, ${d.second.fromMiddle} stopped`);
-  // From here the page's time runs on with the real clock again: a worker's timer steps it by the real time since the
-  // step before (at most 250 ms a frame), a frame at a time.
-  await page.evaluate(() => {
-    window.__pumpErrors = [];
-    const w = new Worker(URL.createObjectURL(new Blob(['onmessage = () => setTimeout(() => postMessage(performance.now()), 16); postMessage(performance.now());'])));
-    let last = null;
-    w.onmessage = (e) => {
-      window.__pumpErrors.push(...window.__frameClock.step(last === null ? 16 : Math.min(250, Math.max(1, e.data - last))));
-      last = e.data;
-      w.postMessage(0);
-    };
-  });
+  // From here the page's time runs on with the browser's again, and it draws at the browser's own pace.
+  const thrownBefore = await page.evaluate(() => { const c = window.__frameClock; const n = c.errors.length; c.resume(); return n; });
   if (pics) await page.screenshot({ path: `${pics}/splitscreen-ride-driving.png` });
   check(
     predicted && moved && c.second.predicted && c.second.fromMiddle !== null && c.second.fromMiddle < 24 && settled && d.second.fromMiddle > 5 && d.second.fromMiddle < 20 && stepErrors.length === 0,
@@ -25245,32 +25235,41 @@ async function splitscreen6Flow(browser) {
   await page.waitForFunction(() => { const o = window.__couch.seats[0]; const v = window.__cs.view; v.useSeat(1); const c = v.camera.globalPosition; const e = o.seat.local.eye; const ok = Math.hypot(c.x - e.x, c.y - e.y, c.z - e.z) < 0.5; v.useSeat(0); return ok; }, null, { timeout: T(10000) }).catch(() => {});
   await interior(1, false);
   const f = await state();
-  const pumpErrors = await page.evaluate(() => window.__pumpErrors);
+  const thrownAfter = await page.evaluate((n) => window.__frameClock.errors.slice(n), thrownBefore);
   check(
     back && interiorBack && e.second.interior && !e.second.body && e.second.fromCockpit < 0.6 && out && f.second.seat === null && f.second.view === null && !f.second.predicted && !f.second.unarmed && f.second.held !== null && f.second.fromEyes < 0.5 && !f.second.interior &&
-      f.second.hud.vehicle === null && f.second.hud.weapon !== 'Driving' && f.saved === savedBefore && errs.length === 0 && pumpErrors.length === 0,
-    `R3 again and their cockpit is back; RB and they are out: their own eyes, weapon and HUD are back, nothing is predicted or drawn of the cockpit any more, the saved camera choice was never touched, and nothing went wrong on the page (${JSON.stringify({ back, interiorBack, cockpitAgain: { interior: e.second.interior, body: e.second.body, fromCockpit: e.second.fromCockpit }, out, second: f.second, saved: f.saved, errs, pumpErrors })})`,
+      f.second.hud.vehicle === null && f.second.hud.weapon !== 'Driving' && f.saved === savedBefore && errs.length === 0 && thrownAfter.length === 0,
+    `R3 again and their cockpit is back; RB and they are out: their own eyes, weapon and HUD are back, nothing is predicted or drawn of the cockpit any more, the saved camera choice was never touched, and nothing went wrong on the page (${JSON.stringify({ back, interiorBack, cockpitAgain: { interior: e.second.interior, body: e.second.body, fromCockpit: e.second.fromCockpit }, out, second: f.second, saved: f.saved, errs, thrownAfter })})`,
   );
 
   // Each view's own eye adaptation (docs/SPLIT_SCREEN.md, "Eye adaptation per view"). From the same eye, the second
   // player's eye held at its most (a dark room's lift) and the first's off: only the bottom view is brighter, and between
   // frames the world's exposure is the first player's.
-  const frames = (n) => page.evaluate((n) => new Promise((r) => { let i = 0; const f = () => (++i > n ? r() : requestAnimationFrame(f)); f(); }), n);
+  // The clock is stopped again and stepped, and the frame read off the canvas as it is drawn (grabStill). A
+  // page.screenshot waits for several more frames of the running game, and on CI's slow graphics it once ran out of its
+  // 90 s (run 50975105983).
+  await page.evaluate(() => window.__frameClock.freeze());
+  const still = async () => {
+    const thrown = await page.evaluate(() => { const out = []; for (let i = 0; i < 8; i++) out.push(...window.__frameClock.step(50)); return out; });
+    const g = await grabStill(page, 50);
+    eyeErrors.push(...thrown, ...g.thrown);
+    return g.still;
+  };
+  const eyeErrors = [];
   await put(null, await page.evaluate(() => { const p = window.__couch.seats[0].seat.local.state.pos; return [p.x, p.y, p.z]; }));
   await look(0, 0.4, -0.1);
   await look(1, 0.4, -0.1);
-  const { PNG } = await import('pngjs');
   const halves = async () => {
-    await frames(8);
-    const png = PNG.sync.read(await page.screenshot());
+    const s = await still();
+    if (!s) return { top: 0, bottom: 0, at: 'no frame drawn' };
     const mean = (y0, y1) => {
       let sum = 0;
-      for (let y = y0; y < y1; y++) for (let x = 0; x < png.width; x++) { const i = (y * png.width + x) * 4; sum += png.data[i] + png.data[i + 1] + png.data[i + 2]; }
-      return +(sum / ((y1 - y0) * png.width * 3)).toFixed(1);
+      for (let y = y0; y < y1; y++) for (let x = 0; x < s.w; x++) { const i = (y * s.w + x) * 4; sum += s.px[i] + s.px[i + 1] + s.px[i + 2]; }
+      return +(sum / ((y1 - y0) * s.w * 3)).toFixed(1);
     };
     // (Where the match was and where each view stood, for a failure's message.)
     const at = await page.evaluate(() => ({ phase: window.__cs.phase(), left: window.__cs.timeLeft(), cams: window.__cs.view.seats.map((s) => { const c = s.camera.globalPosition; return [c.x, c.y, c.z].map((v) => +v.toFixed(2)); }) }));
-    return { top: mean(0, png.height / 2), bottom: mean(png.height / 2, png.height), at };
+    return { top: mean(0, s.h / 2), bottom: mean(s.h / 2, s.h), at };
   };
   await page.evaluate(() => { window.__cs.view.eye.enabled = false; });
   const alike = await halves();
@@ -25288,8 +25287,8 @@ async function splitscreen6Flow(browser) {
   await page.evaluate(() => { const v = window.__cs.view; if (v.seatEyes[0]) delete v.seatEyes[0].update; v.eye.enabled = true; });
   const ratio = (h) => (h ? (h.bottom + 1) / (h.top + 1) : 0);
   check(
-    !!eyes && eyes.n === 1 && !!lifted && ratio(lifted) > ratio(alike) * 1.1 && Math.abs(lifted.top - alike.top) <= 3 + 0.05 * alike.top && Math.abs(between - eyes.plain) < 1e-6,
-    `each view has its own eye adaptation: the second player's lift brightens only their view, the first's stays, and between frames the exposure is the first player's (${JSON.stringify({ eyes, alike, lifted, between })})`,
+    !!eyes && eyes.n === 1 && !!lifted && ratio(lifted) > ratio(alike) * 1.1 && Math.abs(lifted.top - alike.top) <= 3 + 0.05 * alike.top && Math.abs(between - eyes.plain) < 1e-6 && eyeErrors.length === 0,
+    `each view has its own eye adaptation: the second player's lift brightens only their view, the first's stays, and between frames the exposure is the first player's (${JSON.stringify({ eyes, alike, lifted, between, eyeErrors })})`,
   );
   await context.close();
 }
