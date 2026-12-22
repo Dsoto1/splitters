@@ -10,7 +10,7 @@ for a in arms:
         assert len(C)==len(R),f
         for r,c in zip(R,C): r['seed']+=100*w; r['cnt']=c; rows.append(r)
     if not rows: continue
-    json.dump([{k:v for k,v in r.items() if k!='cnt'} for r in rows],open(f'/tmp/claude-0/s/635851531484/scratchpad/arm-{mode}-{a}.json','w')); out[a]=rows
+    json.dump([{k:v for k,v in r.items() if k!='cnt'} for r in rows],open(f'/tmp/claude-0/s/635851531484/scratchpad/arm-{pre.strip("-")}-{mode}-{a}.json','w')); out[a]=rows
 S=lambda rs,f:sum(f(b) for r in rs for b in r['bots'])
 def line(rs):
     al=S(rs,lambda b:b['alive']); m=sum(r['seconds'] for r in rs)/60; n=len(rs)
@@ -32,6 +32,6 @@ for a,rs in out.items():
     for r in rs: k.setdefault((r['map'],r['seed']%100),[]).append(one(r)-base[(r['map'],r['seed']%100)])
     v=[st.mean(x) for x in k.values()]; bs=sorted(st.mean(random.choices(v,k=len(v))) for _ in range(4000)); print(f'{a:7}{st.mean(v):+.1f} [{bs[100]:+.1f}, {bs[3899]:+.1f}]')
 for a in out:
-    t=subprocess.run(['npx','tsx','src/tools/bot-report.ts',f'--judge=/tmp/claude-0/s/635851531484/scratchpad/arm-{mode}-{a}.json'],cwd=f'{D}/../../../packages/server',capture_output=True,text=True).stdout
+    t=subprocess.run(['npx','tsx','src/tools/bot-report.ts',f'--judge=/tmp/claude-0/s/635851531484/scratchpad/arm-{pre.strip("-")}-{mode}-{a}.json'],cwd=f'{D}/../../../packages/server',capture_output=True,text=True).stdout
     i=t.find('Worse than'); print('## limits',a,(t[i-2:i+900].split('\n\n')[0] if i>=0 else next((l for l in t.split('\n') if 'held' in l.lower() and 'limit' in l.lower()),t[-300:])))
     m=[l for l in t.split('\n') if l.startswith('| all')]; print(m[0] if m else '')

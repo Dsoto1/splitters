@@ -7955,7 +7955,9 @@ export class BotBrain {
     const l2 = dx * dx + dz * dz || 1e-9;
     for (const m of mines) {
       const t = clamp(((m.pos.x - a.x) * dx + (m.pos.z - a.z) * dz) / l2, 0, 1);
-      if (Math.abs(m.pos.y - (a.y + (b.y - a.y) * t)) > 1.5) continue;
+      // A ladder's leg is walked at its foot, then climbed: a mine at the foot is on the way.
+      const y = Math.abs(b.y - a.y) > Math.max(2, Math.sqrt(l2)) ? Math.min(a.y, b.y) : a.y + (b.y - a.y) * t;
+      if (Math.abs(m.pos.y - y) > 1.5) continue;
       if (Math.hypot(a.x + dx * t - m.pos.x, a.z + dz * t - m.pos.z) < r(m) && t < bestT) {
         best = m;
         bestT = t;
