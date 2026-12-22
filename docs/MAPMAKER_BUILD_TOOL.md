@@ -570,9 +570,11 @@ went into one building's wall and the other wall still stood behind it, so it wa
 - **The looks of buildings joined into one** (2026-12-22; `dressAlong` in `editor/buildTool.ts`): the building has the
   first one's style and Materials. Paint and parts left out go along with the others' parts, and so does what their
   copies hold of their own ("Keep current look", older maps: paint by number, Materials), put on part by part, as paint.
-  Where both have a part (the wall between two that touch, the post they share) the first one's look stays. A roof, a
-  base or a deck that becomes one piece over both has the look of the building its south-west bay came from. Not carried:
-  a parapet and the rails round a stairwell, which are numbered along the whole outline, and that is another one now.
+  Where both have a part (the wall between two that touch, the post they share) the first one's look stays. A base or a
+  deck that becomes one piece over both has the look of the building its south-west bay came from. Roofs go along by
+  place (`roofsKept`; docs/MAPMAKER_DRESS.md, "A roof's paint"): where a side of the parapet or a sloped roof goes on over
+  both, it has the look of the one it covers most. Not carried: the rails round a stairwell, which are numbered along all
+  of a storey's.
 - **Maps whose buildings already touch** (built before this, or a building moved against another) draw one wall on
   each shared edge, at derive time (`editor/buildingJoins.ts`, called as set pieces expand): the side with an opening
   draws it, else the building placed first; the other leaves its wall and its parapet there out. Nothing in the map

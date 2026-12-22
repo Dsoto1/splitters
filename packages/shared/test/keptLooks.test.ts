@@ -198,7 +198,7 @@ describe('a room drawn between two buildings joins them, and each keeps its look
     const there = made(after, at(after, 0)).filter((q) => q.rule === rule && off(q.e).every((d, k) => d < q.e.size[k]! / 2 + 0.3));
     return there.map((q) => q.e).sort((p, q) => Math.hypot(...off(p)) - Math.hypot(...off(q)))[0];
   };
-  /** The parts of the buildings that look otherwise after the join. (Not a parapet: it is counted along the whole outline, which is another one now.) */
+  /** The parts of the buildings that look otherwise after the join. (Not a parapet: a side of it may be gone, or one with the other building's: roofPaint.test.ts.) */
   const changed = (was: MapDocument, after: MapDocument): string[] =>
     was.setPieces!.flatMap((p, i) =>
       made(was, p).flatMap((q) => {

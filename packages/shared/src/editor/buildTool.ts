@@ -11,7 +11,7 @@
  */
 import { SIDE_DIRS, type LocalBox, type Side } from '../map/catalog.ts';
 import { rotateSide, rotateXZ } from '../map/geometry.ts';
-import { SET_PIECE_GRID, piecesFor, setPieceDoorId, setPiecePartId, type SetPieceLibrary } from '../map/setPieces.ts';
+import { SET_PIECE_GRID, piecesFor, placePoint, setPieceDoorId, setPiecePartId, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { ADAPT_RULES, BlockEntity, type MapEntity, type AdaptRule, type BuildingData, type BuildingDeck, type BuildingFloorHole, type FloorQuarter, FLOOR_QUARTERS, type SetPieceRoleValues, type SurfaceStyle, type BuildingDoor, type BuildingEdge, type BuildingEdgeStyle, type BuildingStair, type BuildingStorey, type MapDocument, type PostLook, type Rotation, type SetPieceDefinition, type SetPiecePlacement, type TilePlacement } from '../map/schema.ts';
 import { buildingChecks } from './adapting.ts';
@@ -22,7 +22,7 @@ import { STEPS_MAX_RISE, buildingRefusal } from './building.ts';
 import { STOREY } from './buildingShapes.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
 import { seatAt, structureDatum } from '../map/structureGround.ts';
-import { BAY, OPPOSITE, PLINTH_HEIGHTS, bayKey, passable, buildingDefinition, buildingPartDress, canonicalEdgeKey, ceilingBays, cornerBays, derivationOf, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
+import { BAY, OPPOSITE, PLINTH_HEIGHTS, bayKey, blocksAlone, passable, buildingDefinition, buildingPartDress, canonicalEdgeKey, ceilingBays, cornerBays, derivationOf, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
 import { checkLayout, levelName } from './operations.ts';
@@ -126,9 +126,10 @@ export function structureCopies(doc: MapDocument, defId: string): SetPiecePlacem
  * The command that writes a building's new choices: its definition re-derived, one undo step. Linked copies
  * (docs/STRUCTURE_DESIGNER.md section 6): every copy naming the definition takes the change (1.5 replaces phase 1's
  * `local.building_N` split-off); a shipped piece is copied to the map's own `local.*` first, and all its copies here
- * move to it. `held`: its copies as the edit leaves them, in the map's order (default: as they are).
+ * move to it. `held`: its copies as the edit leaves them, in the map's order (default: as they are). `roofs`: those of
+ * buildings merged into it (roofsKept).
  */
-function writeBuilding(doc: MapDocument, b: PlacedBuilding, building: BuildingData, library: SetPieceLibrary, held?: readonly SetPiecePlacement[]): Result {
+function writeBuilding(doc: MapDocument, b: PlacedBuilding, building: BuildingData, library: SetPieceLibrary, held?: readonly SetPiecePlacement[], roofs: readonly DressedRoofs[] = []): Result {
   // (Tidied first: a bay with nothing left on it goes, v62.)
   const storeys = building.storeys.map(tidyStorey).filter((s) => s.bays.length).sort((p, q) => p.z - q.z);
   if (!storeys.length) return removeBuilding(doc, b);
@@ -139,7 +140,7 @@ function writeBuilding(doc: MapDocument, b: PlacedBuilding, building: BuildingDa
   // (v69) Paint and parts left out that a copy holds by part number move to the building, by address, while the
   // numbers still point at the right parts: after this edit they would not.
   const adopted = adoptCopyPaint(doc, piecesFor(doc, library), b, held ?? before, { ...building, storeys });
-  const next: BuildingData = adopted.building;
+  const next: BuildingData = roofsKept(adopted.building, b, roofs);
   const id = b.def.id.startsWith('local.') ? b.def.id : uniqueDefId(doc, b.def.id);
   const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, next), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}), family: b.def.family, category: b.def.category };
   // The edited copy is always a new object, also when nothing on it changed: an edit is found by it (editRegion).
@@ -681,13 +682,15 @@ const cornerThrough = (k: string, map: (k: string) => string): string => {
  * (v69) What goes along with the parts of buildings merged into `target`: their paint and the parts left out, at their
  * addresses in its frame. So does what their copies hold of their own ("Keep current look", older maps): paint and
  * parts left out by number, and Materials where the target's copy has others, as paint on the parts that wear them.
- * A part the target has there on the map keeps its look: the wall between two that touch, the post they share. Not
- * what is counted along a whole outline (a parapet, the rails round a stairwell): that is another outline now.
+ * A part the target has there on the map keeps its look: the wall between two that touch, the post they share. The
+ * roofs go along as they were dressed (`roofs`), and are matched by place: roofsKept. Not the rails round a stairwell,
+ * which are counted along all of a storey's: those are others now.
  */
-function dressAlong(stood: Pick<MapDocument, 'setPieces'>, pieces: ReadonlyMap<string, SetPieceDefinition>, target: PlacedBuilding, sources: readonly PlacedBuilding[]): { paint: Record<string, SurfaceStyle>; hide: Set<string> } {
+function dressAlong(stood: Pick<MapDocument, 'setPieces'>, pieces: ReadonlyMap<string, SetPieceDefinition>, target: PlacedBuilding, sources: readonly PlacedBuilding[]): { paint: Record<string, SurfaceStyle>; hide: Set<string>; roofs: DressedRoofs[] } {
   const T = target.placement;
   const paint: Record<string, SurfaceStyle> = {};
   const hide = new Set<string>();
+  const roofs: DressedRoofs[] = [];
   for (const src of sources) {
     const P = src.placement;
     const own = adoptCopyPaint(stood, pieces, src, [P], src.def.building).building;
@@ -701,9 +704,11 @@ function dressAlong(stood: Pick<MapDocument, 'setPieces'>, pieces: ReadonlyMap<s
         if (style && JSON.stringify(style) !== JSON.stringify(T.overrides?.roles?.[d.role!])) for (const at of d.addresses) worn[at] ??= style;
       });
     }
+    // (The room being drawn, no placement yet, had no roof before.)
+    if (P.id) roofs.push({ b: src, paint: worn, hide: own.hide });
     const carry = (at: string): string | null => {
       const [, z, what, side, where, n] = /^(-?\d+):([a-z]+):([hv]?)(-?\d+,-?\d+)(#\d+)?$/.exec(at) ?? [];
-      if (!where) return null;
+      if (!where || what === 'roof') return null;
       const there = (k: string) => bayBetween(P, T, k);
       const to = side ? gridEdgeKey(edgeBetween(P, T, parseGridEdgeKey(side + where))) : what === 'post' ? cornerThrough(where, there) : there(where);
       return `${P.z + Number(z) - T.z}:${what}:${to}${n ?? ''}`;
@@ -713,17 +718,105 @@ function dressAlong(stood: Pick<MapDocument, 'setPieces'>, pieces: ReadonlyMap<s
       if (to) paint[to] ??= style;
     }
     for (const at of own.hide ?? []) {
-      // (A roof, a base or a deck may go on over both now: it isn't left out.)
-      const to = /:(roof|plinth|deck):/.test(at) ? null : carry(at);
+      // (A base or a deck may go on over both now: it isn't left out.)
+      const to = /:(plinth|deck):/.test(at) ? null : carry(at);
       if (to) hide.add(to);
     }
   }
-  if (!Object.keys(paint).length && !hide.size) return { paint, hide };
+  if (!Object.keys(paint).length && !hide.size) return { paint, hide, roofs };
   for (const at of derivationOf(pieceAsItStands(stood, pieces, T) ?? target.def)!.addresses.flat()) {
     delete paint[at];
     hide.delete(at);
   }
-  return { paint, hide };
+  return { paint, hide, roofs };
+}
+
+/** A building's roofs as they stood before an edit: the paint on them and the parts left out, by address. */
+type DressedRoofs = { b: PlacedBuilding } & Pick<BuildingData, 'paint' | 'hide'>;
+/** The parts of a roof are held by their number along all of it: `0:parapet:0#3`, `0:roof:0,0#8`. */
+const ON_ROOF = /^(-?\d+):(parapet|roof):/;
+
+/**
+ * The roofs of a building placed as `p`, as they lie on the map: each side of a flat one's parapet (its coping is
+ * another), a sloped one whole. `on`: its level and what it is; `lo`, `hi`: from and to, along x and z (m; a sloped
+ * one's whole rectangle of bays). Its parts: the address, the kind of part, and `place`: which way from the roof's
+ * middle (0, 0: over it), and how high among its kind (0 to 1). A longer or higher roof has the same part there.
+ */
+function roofsOf(p: SetPiecePlacement, def: SetPieceDefinition, building: BuildingData) {
+  const onMap = (x: number, z: number): number[] => {
+    const at = placePoint(p, def, [x, 0, z]);
+    return [at[0], at[2]];
+  };
+  return [...blocksAlone(building)].flatMap(([site, blocks]) => {
+    const [head, storey, what] = ON_ROOF.exec(site) ?? [];
+    if (!head) return [];
+    const parts = blocks.map((q, n) => ({ ...q, at: n ? `${site}#${n}` : site, kind: [(q.material as { role: string }).role, q.yaw, !!(q.pitch || q.roll)].join() }));
+    return (what === 'parapet' ? parts.map((q) => [q]) : [parts]).map((own) => {
+      const [x, z] = ([0, 2] as const).map((k) => {
+        const ends = own.filter((q) => !q.pitch && !q.roll).flatMap((q) => [q.position[k] - q.size[k] / 2, q.position[k] + q.size[k] / 2]);
+        const [from, to] = [Math.min(...ends), Math.max(...ends)];
+        if (what === 'parapet') return [from, to];
+        // (roofShape: from the south-west bay in its address; a dome stands on its rectangle's middle, a lean-to's wall on its high side.)
+        const start = (parseBay(site.slice(head.length))[k / 2]! - 1) * BAY;
+        return [start, building.roof === 'lean_to' ? to : from + to - start];
+      });
+      const [a, b] = [onMap(x![0]!, z![0]!), onMap(x![1]!, z![1]!)];
+      const lo = a.map((v, k) => Math.min(v, b[k]!));
+      const hi = a.map((v, k) => Math.max(v, b[k]!));
+      const placed = own.map(({ at, kind, position }) => {
+        const out = onMap(position[0], position[2]).map((v, k) => (2 * v - lo[k]! - hi[k]!) / (hi[k]! - lo[k]!));
+        const far = Math.hypot(...out);
+        const ys = own.filter((q) => q.kind === kind).map((q) => q.position[1]);
+        const low = Math.min(...ys);
+        return { at, kind, place: [...out.map((v) => (far > 0.05 ? v / far : 0)), (position[1] - low) / (Math.max(...ys) - low || 1)] };
+      });
+      return { on: `${p.z + Number(storey)}:${what}`, lo, hi, parts: placed };
+    });
+  });
+}
+
+/**
+ * The paint on a building's roofs, and what is left out there, after an edit. With other bays the numbers there are
+ * other parts: a parapet is counted side by side round the outline, a sloped roof's parts from its rectangle's
+ * south-west bay. So each roof takes, part for part, what the one in its place had: the one it covers the most of,
+ * where it goes on over several (`others`: those of buildings merged into `b`). A part stays left out where all of
+ * them had it left out.
+ */
+function roofsKept(building: BuildingData, b: PlacedBuilding, others: readonly DressedRoofs[]): BuildingData {
+  const stood: DressedRoofs[] = [{ b, paint: building.paint, hide: building.hide }, ...others];
+  if (!stood.some((s) => [...Object.keys(s.paint ?? {}), ...(s.hide ?? [])].some((at) => ON_ROOF.test(at)))) return building;
+  // (Another kind of roof tried on: what is held stays as it is, for the way back.)
+  if (building.roof !== b.def.building.roof) return building;
+  const was = stood.flatMap((s) => roofsOf(s.b.placement, s.b.def, s.b.def.building).map((r) => ({ ...r, s })));
+  const now = roofsOf(b.placement, b.def, building).filter((r) => was.some((o) => o.on === r.on));
+  // (So does what a storey holds for a roof it hasn't now, or hadn't before: it shows again with that roof.)
+  const roofOf = (at: string) => ON_ROOF.exec(at)?.[0];
+  const counted = new Set(now.flatMap((r) => r.parts.map((q) => roofOf(q.at))));
+  const stays = (at: string) => !counted.has(roofOf(at));
+  const paint = Object.fromEntries(Object.entries(building.paint ?? {}).filter(([at]) => stays(at)));
+  const hide = (building.hide ?? []).filter(stays);
+  for (const r of now) {
+    const over = (o: typeof r) => [0, 1].reduce((m2, k) => m2 * Math.max(0, Math.min(r.hi[k]!, o.hi[k]!) - Math.max(r.lo[k]!, o.lo[k]!)), 1);
+    // (Half a square metre: more than a side shares with one it only crosses, at a corner.)
+    const there = was.filter((o) => o.on === r.on && over(o) > 0.5).sort((o, q) => over(q) - over(o));
+    for (const q of r.parts) {
+      // (How high it is counts first. Where the ridge turned, the south slope goes on as the west one, the north slope as the east one.)
+      const far = ({ place }: typeof q) => {
+        const [x, z, high] = place.map((v, k) => v - q.place[k]!) as [number, number, number];
+        return 99 * Math.abs(high) + Math.hypot(x, z) + Math.abs(x + z) / 100;
+      };
+      const had = there.flatMap(({ s, parts }) => {
+        const o = parts.filter((w) => w.kind === q.kind).sort((v, w) => far(v) - far(w))[0];
+        return o ? [{ style: s.paint?.[o.at], out: !!s.hide?.includes(o.at) }] : [];
+      });
+      if (had[0]?.style) paint[q.at] = had[0].style;
+      if (had.length && had.every((o) => o.out)) hide.push(q.at);
+    }
+  }
+  const next: BuildingData = { ...building, paint: sortedPaint(paint), hide: hide.sort() };
+  if (!Object.keys(paint).length) delete next.paint;
+  if (!hide.length) delete next.hide;
+  return next;
 }
 
 /**
@@ -893,19 +986,19 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
       return { z, bays: [...w.bays], edges, stairs: w.stairs, noFloor: [...w.bays].filter((k) => !w.floored.has(k)), ceiling: [...w.ceiling], noCeiling: [...w.noCeiling], noSupports: [...w.noSupports], ...(w.decks.length ? { decks: w.decks } : {}), ...(w.holes.length ? { holes: w.holes } : {}), posts: Object.fromEntries(w.posts), ...(style ? { style } : {}) };
     }),
   };
-  return writeMerged(doc, target, building, sources.filter((s) => s.placement.id), library, stood);
+  return writeMerged(doc, target, building, sources.filter((s) => s.placement.id), library, stood, along.roofs);
 }
 
 /** writeBuilding for a merge: the target re-derived, the merged placements (and definitions nothing else names) gone. */
-function writeMerged(doc: MapDocument, b: PlacedBuilding, building: BuildingData, gone: readonly PlacedBuilding[], library: SetPieceLibrary, stood: Pick<MapDocument, 'setPieces'>): Result {
-  if (!gone.length) return writeBuilding(doc, b, building, library);
+function writeMerged(doc: MapDocument, b: PlacedBuilding, building: BuildingData, gone: readonly PlacedBuilding[], library: SetPieceLibrary, stood: Pick<MapDocument, 'setPieces'>, roofs: readonly DressedRoofs[]): Result {
+  if (!gone.length) return writeBuilding(doc, b, building, library, undefined, roofs);
   const storeys = building.storeys.map(tidyStorey).filter((s) => s.bays.length).sort((p, q) => p.z - q.z);
   const goneIds = new Set(gone.map((g) => g.placement.id));
   const staying = (doc.setPieces ?? []).filter((p) => !goneIds.has(p.id) && p.id !== b.placement.id);
   // (Linked copies, docs/STRUCTURE_DESIGNER.md section 6: the target's other copies take the merge too.)
   // (v69) Paint its copies hold by part number moves to the building first, as in writeBuilding.
   const adopted = adoptCopyPaint(stood, piecesFor(doc, library), b, [b.placement, ...staying.filter((p) => p.piece === b.def.id)], { ...building, storeys });
-  const next: BuildingData = adopted.building;
+  const next: BuildingData = roofsKept(adopted.building, b, roofs);
   const id = b.def.id.startsWith('local.') ? b.def.id : uniqueDefId(doc, b.def.id);
   const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, next), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}), family: b.def.family, category: b.def.category };
   const linked = staying.filter((p) => p.piece === b.def.id);
