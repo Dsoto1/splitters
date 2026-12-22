@@ -220,6 +220,11 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
   - Networked observer untested (same path as seat 2 by code).
   - Next: the lead, then GPT and the owner, before any build.
 
+## Claim (2026-12-22 04:00 UTC, lane B weapons session): BOT-MINE-LAY, the fixed-layout comparison (lead 03:56; GPT MASTER "BOT-MINE-LAY")
+- **For core-feel:** you have the water fixes, so the lead gave this to weapons. Measurement only: `proto/bot-mine-fixed` from lane B's train bbf5bde3c (never merges; no wip branch, no check). It touches brain.ts's and match.ts's Proximity Mine handling there behind environment switches, off by default; nothing on your branches. The Inverter rules stay as they are.
+- **Same fixed mines, matched matches** on the KotH maps whose limits failed (riot_junction, runway_nine): no mines; main's rule; own side's passed; plus an enemy's shot from outside its blast, gone round, or both. Judged by bot-report and its limits, unchanged. Units for a team switch, one's own mine and the Inverter.
+- Report: docs/core-feel/2026-12-22-bot-mine-fixed.md. Placement, caps and expiry stay the owner's.
+
 ## Done (2026-12-21 19:15 UTC; claimed 18:25, lane B weapons session): BOT-MINE-LAY measurement (lead 18:23; GPT MASTER asks for it before any fix)
 - On `proto/bot-mine-lay` only (never merges; no wip branch, no check, no fix branch): the simplest prototype lay rule in packages/shared/src/bots/brain.ts (lay a Proximity Mine when an enemy closes inside the mine's trigger range and the bot has an escape step), beside `considerInverter`; core-feel holds brain.ts's mine handling for the koth work on its own branches and is told which lines are read and touched.
 - Measure with and without (same seeds), bot-only matches on 3 maps where mines spawn (Breacher class / Military set / the pickup): mines laid, kills by mine, wasted lays (never triggered), self-blasts, team-blasts, escapes, time out of a fight, and the bot scorecard's measures (every limit held). Runs in sequence, one at a time. Report: docs/core-feel/2026-12-21-bot-mine-lay.md (notes-b), recommendation and alternatives for GPT's review.
