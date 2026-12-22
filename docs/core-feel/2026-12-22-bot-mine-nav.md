@@ -55,6 +55,47 @@ One defender holds a one-tile corridor against four attackers for 2 minutes; a m
 Runway Nine's busiest place is one. A bot now takes a mine there for one on its way up (it used to judge it by the
 ladder's top and miss it); tested. On that map in King of the Hill, time stopped at mines goes from 27.7 % to 1.4 %.
 
+## Whose doing: team damage on, eight mines laid by the test
+Commit `58c3cb951`, all three arms (the rules switched off for the first two). King of the Hill on Riot Junction and Runway Nine, seeds 25 to 32,
+sides swapped, 32 matches an arm, 180 s. Bots don't lay Proximity Mines themselves, and team damage is off by default.
+
+| Killed, by cause | today | friendly rule only | both rules |
+|---|---|---|---|
+| (a) own side's mine, an enemy walked in | 0 | 2 | 1 |
+| (b) own side's mine, shot by a teammate | 1 | 0 | 0 |
+| (c) own side's mine, shot by an enemy | 2 | 6 | 9 |
+| (d) an enemy's mine, shot with one of the shooter's side in the blast | 0 | 0 | **0** |
+| (e) the shooter itself | 0 | 0 | **0** |
+| **own side's mines, total** | **3** | **8** | **10** |
+| an enemy's mine, walked into | 33 | 44 | 16 |
+| an enemy's mine, shot by another enemy | 0 | 2 | 0 |
+| **all mine deaths** | **36** | **54** | **26** |
+| hurt by (d) or (e) | 0 | 0 | 0 |
+| time stopped at mines | 25.4 % | 9.3 % | 0.6 % |
+| teammates killed by other weapons | 146 | 217 | 220 |
+
+- **The owner's "allies are clear" holds:** no shot at a mine hurt anyone on the shooter's side, not even lightly.
+- **Own-side deaths rise from 3 to 10** (0.31 a match). 9 of the 10 are an enemy's bullet setting off a mine its owners stand beside: 2 aimed at the mine, 7
+  ordinary bullets from 6 to 31 m. Bots now walk past their own mines, so they are nearer when one goes: hurt at 1 to 4 m, today at 2.9 m and more.
+- **The layer pays for such a shot:** it counts as their team kill, so their streak, award streak and Roulette streak end, and the enemy who shot gets
+  nothing (`match.ts` `kill`). The game's rule today, for people too; put to GPT on its own (QUEUE, BOT-MINE-NAV streak question).
+- **Counts are small:** a few deaths either way in 32 matches is chance.
+- A first count on an older commit without NPC-COVER-RANGE and BOT-OWN-EYE gave 1, 7 and 8 (the last with the rules' first version); it recorded no causes and isn't comparable.
+- To run it: `ff.sh` and `run.ts` in docs/core-feel/2026-12-22-bot-mine-nav/.
+
+## What it costs a tick
+Commit `58c3cb951`, on a quiet machine (4 cores; one typecheck ran during it, in which cell wasn't noted), two maps, seeds 1 and 2, 13,198 ticks a cell; milliseconds. The old search is `dbe1d885c`.
+
+| | rules off | friendly rule only | both rules | both, old search |
+|---|---|---|---|---|
+| Sandfall Colosseum: tick mean / 99th / longest | 2.28 / 4.32 / 13.3 | 2.24 / 4.33 / 15.8 | 2.41 / 4.50 / 9.1 | 2.46 / 4.85 / 14.7 |
+| Iron Coast: tick mean / 99th / longest | 2.36 / 4.18 / 17.5 | 2.31 / 4.61 / 16.7 | 2.37 / 4.42 / 19.8 | 2.20 / 4.02 / 13.1 |
+| the rules alone, mean / 99th / longest | | | 0.04 / 0.21 / 6.1 and 0.03 / 0.20 / 2.1 | 0.04 / 0.35 / 2.1 and 0.02 / 0.08 / 1.6 |
+| most path searches in a tick | 0 | 0 | 8 | 30 |
+
+The rules cost 0.03 to 0.04 ms a tick on average. The longest ticks come with the rules off too (17.5 ms), and in the 19.8 ms one the rules took 0.04 ms. Once in 26,396 ticks
+the rules themselves took 6.1 ms, with two path searches for one bot in it; not known whether that is the work or the machine being interrupted (to be timed again). A tick has 16.7 ms.
+
 ## The full bot scorecard
 **All 368 matches come out the same, field for field (timings left out), and every one of the 20 limits held.** Commit `dbe1d885c` (the two rules on
 top of NPC-COVER-RANGE and BOT-OWN-EYE) against `42e546290` (the same without them); 75 maps, seeds 1 and 2, 180 s.

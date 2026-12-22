@@ -44,6 +44,17 @@ differently from the structure's own list, and several tools still look a part u
 - **Paint lands on another part.** Tried on two linked rooms side by side, "this part only": of 18 clicks on the second
   one, 13 painted another part of it, or nothing (editor/paintTargets.ts:62).
 - **Explode brings the shared wall back,** so it stands there twice (editor/setPieceEdit.ts:113; tried, 4 blocks more).
+- **Not mended by landing 1:** paint stored by part number moves to another part when a neighbour that gives or takes the
+  shared wall is moved or deleted, since the numbers after it shift. Addresses (section 1.3) end that. None of our maps has any.
+  Tried 22 Dec 2026, on main and with the kept looks of `wip/fix-kept-looks-join`, two linked rooms side by side: with paint on
+  one numbered part of the second, moving the first away sent it to another part for 13 of 18. Today's way to get there
+  is "Keep current look" as the theme changes, which stores by number (18 to 22 numbers on such a room): then 6 of the 18
+  parts of the copy that stayed change their look when its neighbour is moved away, 4 of 18 when one is moved up to it.
+  Landing 3 brings both as tests that fail first, and "Keep current look" stores addresses from then on. The two tests are
+  written (`wip/fix-kept-looks-join` d5e99ba2b, marked as known to fail). **A cure without addresses was tried and left out**
+  (45 lines: a look every copy agrees on moves to the building). With one copy deleted 102 of 14,601 parts look otherwise
+  instead of 2,088, but a copy placed later wears the old look, "Clear its paint too" no longer clears it, and copies with
+  a style of their own, hidden parts and maps that were kept before get nothing from it.
 - The same mistake, read first and since tried (16 of 22 new tests fail on main, `wip/linked-copy-parts`): a storey's style
   by click (editor/changeStyle.ts:36), "keep the current look" and the look's layers (editor/paintLayers.ts:226, 369), deck
   levels (editor/buildTool.ts:2315), and paint on a flat roof's parapet.
@@ -71,7 +82,7 @@ Changes go to   [ All 4 copies | Only this copy ]            [ Make unique ]
 
 | One copy may change | Stored on the copy | |
 |---|---|---|
-| Walls, openings and their doors, on the bays it has: added, changed or taken out | `overrides.edges` | new, v80 |
+| Walls and openings on the bays it has: added, changed or taken out (a door of its own: after Make unique, 1.3) | `overrides.edges` | new, v80 |
 | Paint on one part; one part left out | `overrides.paint`, `overrides.hide`, by the part's address | v80 (part numbers today) |
 | Style (all its storeys), Materials | `pack`, `overrides.roles` | read today; only the button is missing |
 | A prop or light | nothing: it is a thing on the map | works today |
@@ -94,7 +105,7 @@ Changes go to   [ All 4 copies | Only this copy ]            [ Make unique ]
 **Example (ROOMS.md, DeVarne's third floor, 16 cadet rooms).** Built from parts, that floor is one hall bay placed 4
 times: outer walls, windows and floors. The rooms inside are a fit-out (section 3). One bay's two west windows look at the
 back of the gate tower (request 22). Click one, pick Wall, answer Only this copy; the second doesn't ask again. The other
-three bays keep theirs. The chapel's one sacristy door is the same three clicks.
+three bays keep theirs. The chapel's one sacristy door needs Make unique first (section 1.3).
 
 ### 1.3 The data (v80)
 
@@ -107,10 +118,13 @@ three bays keep theirs. The chapel's one sacristy door is the same three clicks.
 
 - `edges` is storey → bay edge → what a building's own `edges` hold (map/schema.ts:1500, 1572). `open` takes a wall out.
   `paint` keys and `hide` entries are a part's number (kit pieces, old maps) or its address (map/schema.ts:1485).
-- A copy's own door is `{ "style": "door_arched", "door": { "ref": 5001 } }`. Its number counts from 5001, a structure's
-  from 1 (editor/buildTool.ts:2280; 9999 at most, map/schema.ts:1493), so a door added to all copies later never takes a
-  name that logic already uses.
-- A change whose wall a later Save took away stays, does nothing, and shows as "1 change has no wall any more · Remove".
+- **A door only one copy has: after Make unique, for now** (GPT, 22 Dec). A number of its own from 5001 is not safe yet: the
+  file already allows 1 to 9999 (map/schema.ts:1493) and the tool counts up from the highest in use
+  (editor/buildTool.ts:2298), so a structure's own doors can reach the same number and take a name that logic uses. An
+  opening without a door, and a wall, are free on every copy. Doors follow once numbers are given out safely, tried on old
+  saves, a door added to all copies later, copy, delete, undo and with no number left.
+- A change whose wall a later Save took away stays, does nothing, and shows as "1 change has no wall any more · Remove"
+  (one undo step).
   A Save that moves the structure's origin moves these keys, as it moves the copies today (editor/structureDesign.ts:278).
 - **Older maps:** nothing to convert: none of the 90 shipped maps holds a building of parts. In a player's map, paint a
   copy holds by number moves to addresses on that copy at the next edit. Today it moves to the structure, so to every
@@ -230,7 +244,8 @@ The saved room, and what the map keeps. `[0, 0, 0]` is the middle of the floor, 
 ```
 
 - **`in`** puts a group inside another (here the sink row in its washroom). A thing is still listed in one group only. A
-  click picks the outermost group.
+  click picks the outermost group. A map whose group names a missing group, or goes round in a circle, is refused; a copy
+  of a group gets new names throughout.
 - **`from`** says what furnished the room and where the room is. It follows the group where every edit already tidies
   groups (editor/groups.ts:141). One thing moved by hand adds `"own": true`, and Fit all again skips the room.
 - **`room`,** and a marker kind `group` (which parts make which group), go on the definition (map/schema.ts:1667, 1443).
@@ -247,7 +262,7 @@ The saved room, and what the map keeps. `[0, 0, 0]` is the middle of the floor, 
 |---|---|---|---|
 | Play, collision, bots' routes, server | The same blocks, doors and lights, named as today (map/setPieces.ts:113, 115). A doorway on one copy is a way through on that copy only | The same props, blocks and doors. Play ignores groups (map/schema.ts:1761) | As prop groups. A `trim` block is in no collision and no route |
 | Budget counters | The map as played (editor/budgetCounters.ts:186), so a copy's extra door counts once | As today | As today, and a new row for solid blocks: the checks warn past 3,000 (map/validate.ts:786), MapMaker shows none (editor/budgetCounters.ts:42) |
-| Headless steps (editor/mapActions.ts) | `role` and `hide` change one copy today (:264, :258). `"only": true` on `opening`, `door`, `wall`, `erase`. `paint` is there once `wip/headless-steps` lands (request 18). New: `style`, `structure` (place a copy, seat and ground), `unique`, `reset`, `repeat` | New: `propgroup`, `group`, `ungroup` | New: `fitout` (a point in the room, or a rectangle), `refit` (all of one kind) |
+| Headless steps (editor/mapActions.ts) | `role` and `hide` change one copy today (:264, :258). `"only": true` on `opening`, `wall`, `erase` (`door` later, 1.3). `paint` is there once `wip/headless-steps` lands (request 18). New: `style`, `structure` (place a copy, seat and ground), `unique`, `reset`, `repeat` | New: `propgroup`, `group`, `ungroup` | New: `fitout` (a point in the room, or a rectangle), `refit` (all of one kind) |
 | Redrawn after an edit | That copy, and a neighbour if their shared wall changed hands. The others keep the same objects (map/setPieces.ts:684, editor/editRegion.ts:24) | The things added | The room's few things. Fit all again keeps the ids of what stays, so only what differs is redrawn |
 | Size of the map file | A few lines a changed copy | Some 300 bytes a thing (docs/MAP_BUDGETS.md:117) | St. Jasper's is 545 KB, and about 1 MB once all 1,306 props of its kit pieces are its own; 3 MiB allowed |
 
@@ -266,15 +281,16 @@ other: landings 1 to 5 and 6 to 10 both write mapActions.ts and setPieceTools.ts
 other rooms of ROOMS.md (classroom, mess hall and so on) need no code: each is furnished once in MapMaker, saved, and
 shipped as content.
 
-**Five check runs, not ten** (lane A's lead): 1 with 2; 3 with 4 (v80); 5, 6 and 7; 8 with 9 (v81); 10 (v82, once St.
-Jasper's halls are emptied and it has solid blocks to spare). Each landing keeps its own merge, so one can be taken back
-alone.
+**Five check runs, not ten** (lane A's lead): 1 with 2; 3 with 4 (v80); 5, 6 and 7; 8 with 9 (v81); 10 (v82). Each landing
+keeps its own merge, so one can be taken back alone. **None of them waits for a map** (section 10). Lane A had
+asked for 6 and 7, then v82, then 8 to 10, before 2 to 5, because St. Jasper's first halls need none of 2 to 5. GPT
+(22 Dec, 13:32 UTC): the owner's order stands, 2 to 5 before 6 to 10; only the owner can change it.
 
 | # | Landing | Size | First failing test | Main files | Flow |
 |---|---|---|---|---|---|
 | 1 | A copy read as it stands, by the `paint` step too | S–M | paintTargets: on a copy that touches another, the part clicked is the part painted (13 of 18 miss) | editor: buildingJoins, building, paintTargets, changeStyle, paintLayers, buildTool, setPieceEdit, mapActions | editorstructure |
 | 2 | Make unique | S | structures: a window in the unique one leaves the other copies' parts the same objects | editor: structures, mapActions; client: setPieceTools | editorstructure |
-| 3 | Only this copy: data, rules, steps (**v80**); Explode leaves no second shared wall (1.1) | M | structures: one copy's window closed, the others untouched, the same after saving and loading | map: schema, mapKeys, migrate, setPieces; editor: buildingJoins, buildTool, structureDesign, mapActions | none new |
+| 3 | Only this copy: data, rules, steps (**v80**), no doors yet (1.3); before it, fixed names for a structure's own props and lights; Explode leaves no second shared wall (1.1) | M | structures: one copy's window closed, the others untouched, the same after saving and loading | map: schema, mapKeys, migrate, setPieces; editor: buildingJoins, buildTool, structureDesign, mapActions | none new |
 | 4 | Only this copy: the panel | M | the browser moment: close a window on one copy, then Reset it | client: setPieceTools, wallCardPanel, buildTool, styleTools, structureOutlines, outlinerPanel, editorApp | editorstructure, editordress |
 | 5 | Repeat | S–M | repeat (new): ten windows from one | editor: repeat (new), mapActions; client: wallCardPanel, setPieceTools | editorwalls |
 | 6 | Prop groups | M | propGroups (new): the sink row stands flush at a wall in all four turns, and in a corner | editor: propGroups (new), surfaceSnap, mapActions; content/setpieces/groups.json; client: paletteBuilder, placing, setPieceTools, storage, groupPanel | editorpieces |
@@ -292,7 +308,7 @@ alone.
   fit-outs take their places from the kit's numbers, so both look the same meanwhile.
 - **A wall that is only drawn would fool players.** `trim` is for thin blocks only, 0.4 m at most two ways.
 
-## 7. Questions for the owner
+## 7. Questions for the owner: answered on 22 Dec 2026, all four as picked (✓)
 
 1. **When should MapMaker ask which copies a change is for?** a) ✓ At the first change to a copy; the answer holds while
    that copy stays picked, and the card shows it. b) After every change, as the old plan says. c) Never: a switch on the
@@ -306,15 +322,22 @@ alone.
    same each time, and you can set any room. b) You pick every room's look. c) All alike, as today. *Why a: the halls stop
    looking copied, at the same number of props.*
 
-## 8. For GPT
+## 8. Answered by GPT on 22 Dec 2026 (MASTER c156bf567, "Lane coordination")
 
-1. Changes kept by part address, lost ones kept and shown: or dropped by the Save that takes their wall away?
-2. `in` on a group (mine: every thing stays in exactly one group), or groups listed among `members`?
-3. v82 by itself, or inside v81: one number fewer, but the offices' rule lands early?
-4. A copy's own doors from `ref` 5001, or a one-copy door only after Make unique?
-5. Partitions off the 4 m lines: blocks in a fit-out (mine), or a Build tool part that stands off the line?
-6. A structure's own props and lights are numbered after its walls (editor/building.ts:1095), so a one-copy wall renames
-   them on that copy. Give them fixed names first, as doors have?
+1. **A change whose wall is gone** stays visible, does nothing and can be removed, with undo. As picked.
+2. **Groups in groups:** each group names the one it is `in`. Missing parents and circles are refused, copies get new names.
+   As picked.
+3. **Drawn-only blocks (v82)** land by themselves, with the offices. As picked.
+4. **A door on one copy only after Make unique,** until door numbers are given out safely. Not my pick (from 5001 up): taken,
+   section 1.3 says why.
+5. **Partitions off the 4 m lines** are blocks in a fit-out. As picked.
+6. **A structure's own props and lights get fixed names** (today they are numbered after its walls: editor/building.ts:1095)
+   before one copy may change a wall, in landing 3 as its first commit. Paint and logic that point at them today keep
+   pointing at the same things: a test on old saves.
+
+Also from GPT: check one room at a time against the campus review (section 10), try the tools by themselves before any hall
+changes over, and test the way through a room, there and back, before the 1.9 m lane is a rule. The Save memory measurement
+still comes first, and no format number is reserved. Still open there: the order of the landings (section 5).
 
 ## 9. To measure
 
@@ -325,3 +348,34 @@ alone.
 - A group's ghost (16 ms a move), one room fitted, and Fit all again on 148 rooms.
 - Whether Dress room's 0.2 m grid takes today's cadet rooms with a 1.9 m lane: on paper there is 1.93 m.
 - Bots' routes through a hall bay made by a fit-out, against the kit's Dorm Bay.
+
+## 10. What St. Jasper's rooms change in this plan (22 Dec 2026)
+
+The campus session read the plan against its 148 cadet rooms (docs/map-briefs/st_johns/BLOCKS_PLAN_REVIEW.md on its branch,
+693aacbcf; every number below is its own). It fits them. These points are taken in, each with the landing that carries it:
+
+1. **Landing 10 lands without the map** (10). Its test is a room of its own. Each hall then changes over in one step list.
+2. **A fit-out may hold its door leaf** (9), hung in the room's own doorway: a prop, not a working door. A cadet room's doorway
+   (1.5 m) is too narrow for the bots' routes, and the open leaf carries their way in (120 rooms). Routing knows 14 openings a
+   map; this map has 482. So "in a doorway: left out" doesn't count for a leaf.
+3. **The lane is measured as Dress room will measure it** (7 and 9). Between bunk and desks there are 1.93 m; its 0.2 m grid finds 1.8.
+   Saved as 1.9, the room would refuse itself. So a room's lane is stored as that grid finds it, and the test saves a room,
+   furnishes it again and walks the bots' route through before 1.9 m becomes a rule anywhere.
+4. **A hall bay is one side of the hall** (10): its wall and two rooms, not both sides. 24 of the 148 rooms have a stair, a way in or
+   a corner opposite.
+5. **Two bays side by side share their wall** (10): the second leaves it out, as linked copies do. The kit doubles it 96 times today.
+6. **Every room in a bay has its own `from`** (8), so one changed by hand doesn't stop Fit all again for its neighbours; and a bay has
+   the choice "two rooms in one" (7.9 x 5.6 m, six pairs in Harlan Pryce).
+7. **Two washrooms** (9): the halls' own (8 x 4.2 m) and one made of a cadet room (3.9 x 5.6 m).
+8. **The fit test allows 1 cm, not 5** (9), and requests 27 (a moved prop sank into the floor) and 28 (walls thinner than 20 cm
+   by hand) come before it: both built, `wip/fixes-a-20261223-moves`, in lane A's next check.
+9. **The looks need models** (9). "Packed" wants a bare bunk, "lived in" an unmade one and untidy desks; only empty desks exist. They
+   are built in-house first. The model counter shows 120 here where 151 are drawn, so it learns to count variants.
+
+**Drawn only (v82), wider:** at most 0.4 m two ways, or at most 5 cm thick and 1 m the other ways (picture boxes). The kit's own
+pieces may use it too: 294 of the campus's 514 thin blocks stand out at most 12 cm from a wall, lie flat on the floor or hang out
+of reach. A partition (6 cm and more, over 1 m) stays solid. A counter for solid blocks comes with the first landing that is built.
+
+**On section 8, the session agrees with every pick,** and wants v82 early. On doors it took the numbers from 5001: then
+one bay makes a whole hall, and its way in is the one copy with a door. By GPT's answer that one bay is made unique instead.
+Its first two halls don't meet this: they keep the kit's outer walls.
