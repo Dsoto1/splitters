@@ -211,6 +211,27 @@ describe('player movement', () => {
     physics.removeCollider(c);
   });
 
+  it('jump swims up from the bottom of deep water, held or tapped, as from just over it (before: the first push was too small to leave the floor)', () => {
+    const map = makeMap([{ id: 'room', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 }]);
+    const physics = new PhysicsWorld(buildMapGeometry(map));
+    const c = physics.createPlayerCollider();
+    const env: MoveEnv = { liquids: [{ min: { x: -4, y: 0, z: -4 }, max: { x: 4, y: 3.2, z: 4 }, liquid: 'water' }] };
+    const swim = (y: number, jump: (t: number) => boolean, input: Partial<PlayerInput> = {}): MoveState[] => {
+      let s: MoveState = { pos: { x: 0, y, z: 0 }, velY: 0, grounded: y === 0 };
+      return Array.from({ length: 120 }, (_, t) => (s = stepMovement(physics, c, s, { ...emptyInput(t), ...input, buttons: jump(t) ? BUTTON_JUMP : 0 }, 1, undefined, 1, env)));
+    };
+    const top = (a: MoveState[]): number => Math.max(...a.map((s) => s.pos.y));
+    const held = top(swim(0, () => true));
+    expect(held).toBeGreaterThan(1.8);
+    expect(Math.abs(held - top(swim(0.2, () => true)))).toBeLessThan(0.15);
+    // Tapped: up a little with each press, more than a step.
+    expect(top(swim(0, (t) => t % 12 < 6))).toBeGreaterThan(0.5);
+    expect(top(swim(0, () => true, { forward: 1 }))).toBeGreaterThan(1.8);
+    // Without jump you stand on the bottom, as before.
+    expect(top(swim(0, () => false))).toBeLessThan(0.03);
+    physics.removeCollider(c);
+  });
+
   it('walks slower and cannot sprint while aiming down the sights', () => {
     const physics = singleRoom();
     const start: MoveState = { pos: { x: 0.3, y: 0, z: -3 }, velY: 0, grounded: true };
