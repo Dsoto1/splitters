@@ -10,7 +10,7 @@ alternative route exists and allies are clear"), on condition of a clean full sc
 - **Two rules:** (1) a bot walks over its own side's mines, which never go off for it; (2) it goes round an enemy's mine, however long the
   way, and shoots it from outside its blast only when there is no way at all and no teammate is in the blast.
 - **The price:** mines alone no longer hold a corridor against bots, **not even two or three** (the page the owner approved said two or three still do; that was
-  the first version), and with team damage on about 0.4 more bots a match die to their own side's mine.
+  the first version; **accepted by the owner, 18:28 UTC: mines are a delay against bots, even stacked**), and with team damage on about 0.4 more bots a match die to their own side's mine.
 
 ## Whole matches
 Riot Junction and Runway Nine (King of the Hill and Capture the Flag), Iron Compound (King of the Hill). Eight mines at the busiest places, four a side,
@@ -68,7 +68,8 @@ One defender holds a one-tile corridor against four attackers for 2 minutes; a m
 | 2 | 0 → 8.9 | 8.1 → 22.9 |
 | 3 | 0 → 9.4 | 8.1 → 22.6 |
 
-- **Two or three mines no longer hold it either** (in the first version they let 1.5 and 0.8 through). No mine hurt a bot there in either column.
+- **Two or three mines no longer hold it either** (in the first version they let 1.5 and 0.8 through). What changed it between the first version and
+  the final code was not traced. No mine hurt a bot there in either column.
 - **With nobody defending,** 60 m past 0 / 1 / 2 / 3 mines: one tile wide 8.6 / 11.6 / 13.7 / 14.8 s, each mine shot; three tiles wide 8.7 / 9.2 / 17.3 / 24.8 s, none shot.
 - **People are not affected:** a mine works on a player exactly as before.
 
