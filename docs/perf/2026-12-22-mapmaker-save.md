@@ -3,8 +3,7 @@
 Lane A's helper, 2026-12-22 (owner: "Profile the full-map redraw and pursue incremental updates benefiting both MapMaker
 Save and St. Jasper's. Preserve existing performance thresholds"). **On main since 22 December, 08:46 UTC**
 (`e15482852`, CI run 51005274925, green the first time); it was branch `wip/fix-mm-save`, its code final at `25116f989`.
-Which commit each number was measured on: the table in section 9. **▢ marks a number still to be measured** (both mains
-in turn on one machine, the match's own steps).
+Which commit each number was measured on: the table in section 9. Not timed apart: the match's own steps (section 5).
 
 CI's MapMaker gate times one thing here: the Structure Designer's Save of a one-bay house with ten linked copies on St.
 Jasper's, its undo step taken back and done again (`design_save_ms`, at most 600 ms times the runner's speed). What it
@@ -16,12 +15,18 @@ every edit makes: moving a set piece, a Build tool room, a breakable wall.
   budget, the gate and how it is timed are as they were.
 - So do the other edits that redraw the map: a set piece moved on St. Jasper's 431 → 235 ms, a structure with ten linked
   copies edited where it stands 199 → 119. A breakable wall takes what it took, about 157 ms.
-- **Pressing Save in the designer and going back to the map is no quicker**: 1,260 ms before, 1,126 to 1,523 since
-  (1,343 in the middle; whether that is a little slower or chance, five runs do not tell: ▢). That is what a map maker
-  waits for after a Save. The view drops the map while the designer is open and draws all of it again on return. It is
-  the first thing left to gain (section 8).
+- **Pressing Save in the designer and going back to the map: no difference established.** On CI 1,260 ms before, 1,126
+  to 1,523 since (1,343 in the middle); both mains in turn on one machine, 2,400 ms before and 2,258 with it for one
+  copy, 2,993 and 2,451 for ten, ranges that meet (section 3). That is what a map maker waits for after a Save. The view
+  drops the map while the designer is open and draws all of it again on return. It is the first thing left to gain
+  (section 8).
 - Nothing drawn differs, in MapMaker or in a match (section 4).
-- Memory: what the view holds is about what it was (237 MB against 241). The whole browser, both mains in turn: ▢.
+- Memory: what the view holds is about what it was (237 MB against 241), and no difference was established in the whole
+  browser while the map opens, or in what is left after an edit or after a Test and return.
+- **One thing is worse: the browser's memory peak while Saves are pressed in the designer**, 173 to 508 MB higher in all
+  four pairs of visits (3,704 to 3,835 MB against 3,324 to 3,651). A forced collection leaves no difference to see. The
+  cause is not known; section 6 says what reading ruled out and which one measurement would settle it. The first Test of
+  a session peaked higher too, 5,618 MB against 5,029, but that is one Test each.
 - All times are the page's own script, with software drawing. What a graphics card still has to show is at the end of
   section 3.
 
@@ -106,6 +111,8 @@ it up less. The totals hold both.)
   Jasper's. Taken out (`258090237`; `cityVisuals.ts` is main's; docs/perf/TRIED.md).
 - half of part 5, a grid of the places the roads keep clear, kept between two layings: 1 to 2 ms. Taken out
   (`582dc70f2`).
+- part 9 gives an edit nothing. It stays for the memory: 18 MB less script heap for 8 MB more arrays outside it (section
+  6). Whether a match builds its level quicker with it was not timed.
 
 ## 3. Before and after
 
@@ -144,26 +151,45 @@ change. As the gate read the five runs, its limits grown by the runner's speed (
 (Corrected on 22 December: earlier versions of this note held the breakable wall against the 200 ms. That limit is the
 Build tool's opening; the breakable wall has none.)
 
-**Save pressed and back is what a map maker waits for** after changing a structure. This change does nothing for it: the
-view drops the map while the designer is open and draws all of it again on return (section 8, 1). What got quicker is
-every redraw after that: undoing the Save, doing it again, editing the structure on the map.
+**Save pressed and back is what a map maker waits for** after changing a structure. This change was not made for it and
+no gain is established: the view drops the map while the designer is open and draws all of it again on return (section
+8, 1). What got quicker is every redraw after that: undoing the Save, doing it again, editing the structure on the map.
 
 ### On one machine, the builds in turn
 
-**Main before the change and main with it, both on today's St. Jasper's** (`ab42c360f` and `e15482852`; GPT's ask, 22
-December): before, with, with, before, each in a browser of its own, the page's script at full speed. ▢ rounds of edits
-and ▢ of Tests. **These are not the numbers of the two commits as they landed:** CI's builds of both hold the St.
-Jasper's of that morning (`78ca6b16d`), and main's current file (`bff8777e5`) was put into both in its place.
+**Main before the change and main with it, both on today's St. Jasper's** (`ab42c360f` and `e15482852`; GPT's ask; 22
+December, 22:26 to 23:13 UTC): two rounds of edits (before, with, with, before) and one of Tests (before, with), each
+visit in a browser of its own, the page's script at full speed. An edit visit is five Saves pressed and back, then six
+steps of undo and redo, with one copy, and the same with ten; a Test visit is five Tests and returns. The machine was
+left alone for it: 97 to 100% idle before each visit, a quarter of a core of other programs during it, its speed
+baseline 1,326 to 1,453 ms. **These are not the numbers of the two commits as they landed:** CI's builds of both hold
+the St. Jasper's of that morning (`78ca6b16d`), and main's current file (`bff8777e5`) was put into both in its place.
 
-| ms: the middle (least to most) | Before, as measured | With it, as measured | Before, on a runner of 1,500 | With it, on a runner of 1,500 | With it less before, round by round | Do the ranges meet |
+| ms: the middle (least to most) | Before, as measured | With it, as measured | Before, on a runner of 1,500 | With it, on a runner of 1,500 | Difference, round by round | Do the ranges meet |
 |---|---|---|---|---|---|---|
-| **Save pressed in the designer and back on the map, one copy** | ▢ | ▢ | ▢ | ▢ | ▢ | ▢ |
-| **The same, ten copies** | ▢ | ▢ | ▢ | ▢ | ▢ | ▢ |
-| That Save undone and done again, one copy | ▢ | ▢ | ▢ | ▢ | ▢ | ▢ |
-| That Save undone and done again, ten copies (what the gate times) | ▢ | ▢ | ▢ | ▢ | ▢ | ▢ |
-| Test pressed to the match ready | ▢ | ▢ | ▢ | ▢ | ▢ | ▢ |
-| Back from a Test to MapMaker drawn | ▢ | ▢ | ▢ | ▢ | ▢ | ▢ |
-| The first edit after a return (a set piece moved) | ▢ | ▢ | ▢ | ▢ | ▢ | ▢ |
+| **Save pressed in the designer and back on the map, one copy** | 2,400 (2,079 to 2,815) | 2,258 (1,987 to 2,409) | 2,713 (2,350 to 3,018) | 2,404 (2,157 to 2,727) | −136, −326 | yes |
+| **The same, ten copies** | 2,993 (2,625 to 3,454) | 2,451 (2,344 to 2,896) | 3,295 (2,967 to 3,874) | 2,764 (2,421 to 3,277) | −459, −685 | yes |
+| That Save undone and done again, one copy | 171 (116 to 470) | 96 (67 to 115) | 189 (132 to 504) | 103 (74 to 130) | −78, −84 | no: quicker |
+| That Save undone and done again, ten copies (what the gate times) | 370 (289 to 517) | 203 (146 to 400) | 408 (312 to 554) | 219 (165 to 452) | −150, −201 | yes, in one step |
+| Test pressed to the match ready | 3,373 (3,211 to 3,633) | 3,185 (3,040 to 3,402) | 3,501 (3,333 to 3,771) | 3,314 (3,163 to 3,540) | −188 | yes |
+| Test pressed to the loading screen gone | 48,206 (43,748 to 57,403) | 46,117 (43,770 to 56,228) | 50,041 (45,413 to 59,588) | 47,989 (45,546 to 58,510) | −2,089 | yes |
+| Back from a Test to MapMaker drawn | 496 (450 to 988) | 539 (426 to 623) | 515 (467 to 1,026) | 561 (443 to 648) | +43 | yes |
+| The first edit after a return (a set piece moved) | 385 (371 to 503) | 241 (228 to 261) | 400 (385 to 522) | 251 (237 to 271) | −144 | no: quicker |
+| The second (moved back) | 356 (332 to 370) | 183 (172 to 228) | 370 (344 to 384) | 191 (179 to 237) | −173 | no: quicker |
+
+(Of 8 Saves and 12 steps of undo and redo on each main; the first Save of a visit, which adds a basement and an upper
+room, is left out: 2,830 and 2,841 ms with one copy, 3,413 and 3,019 with ten. Of 5 Tests and 4 pairs of edits between
+them.)
+
+**Where the ranges meet, no difference is established:** Save pressed and back, the match ready, the loading screen,
+back from a Test. CI's five runs had left open whether Save pressed and back had become a little slower (×1.04). Here it
+was not: its middle was lower with the change in both rounds, for one copy and for ten. The ten-copy undo and redo meet
+in one step alone, the first time the Save is done again (397 and 400 ms with the change, 451 and 517 before; why that
+one is slow is not known). The other ten steps are apart: 146 to 229 ms against 289 to 451.
+
+Save pressed and back takes 2.4 to 3 times as long here as on CI, on both mains (the first Save of a visit with ten
+copies, on a runner of 1,500: 3,755 and 3,272 ms against CI's 1,260 and 1,343), while undo and redo read as CI's do. Why
+is not known. So hold these rows against each other, not against CI's.
 
 **18 December, 22 December and this change**, on the map before its repairs (ms; the page's script slowed 2.5 times; six
 edits each: the middle, least to most):
@@ -290,7 +316,10 @@ none found. Both tests are in `editorRedraw.test.ts`.
 
 ## 5. The match itself
 
-▢ (loading a map, a joining player, walls broken: script only, both mains in turn)
+What a match draws is the same, number for number (section 4). Its own steps (a map loaded, a player joining, walls
+broken) were not timed apart. What the five Tests on each main say (section 3): the match was ready after 3,373 ms
+before and 3,185 with the change, the loading screen gone after 48.2 and 46.1 s with software drawing. The ranges meet
+in both: no difference established.
 
 ## 6. Memory (measured only, nothing changed for it)
 
@@ -322,46 +351,108 @@ beside a line through the 90 readings before it, memory against the check's time
 
 The first run read above every run before it, and that raised the question. The four since are 3 and 4 MB above the line
 on average, where one run is off it by 42 and 53: nothing to see. (All five: 24 and 46 MB, most of it the first run's.)
-What made the first one high is not known.
+What made the first one high is not known. CI reads the whole browser's memory at no other time: not while Saves are
+pressed, not during a Test (`mapmaker-times.mjs`, lines 144 to 154).
 
-**The whole browser here, both mains in turn** (GPT's ask; the rounds of section 3, read the same way). ▢
+**The whole browser here, both mains in turn** (GPT's ask; the visits of section 3; resident memory of all its
+processes, ten times a second, as the gate reads it; "collected": after a forced garbage collection):
 
-| MB: the middle (least to most) | Before | With it | With less before, round by round | Do the ranges meet |
+| MB | Before | With it | Difference | Do the ranges meet |
 |---|---|---|---|---|
-| Peak while the map opens, ▢ opens each | ▢ | ▢ | ▢ | ▢ |
-| of it the page / the graphics process | ▢ | ▢ | ▢ | ▢ |
-| Left after the check | ▢ | ▢ | ▢ | ▢ |
-| Left after a forced collection | ▢ | ▢ | ▢ | ▢ |
-| Peak over Saves pressed, one copy / ten copies | ▢ | ▢ | ▢ | ▢ |
-| Peak over that Save undone and done again, one copy / ten copies | ▢ | ▢ | ▢ | ▢ |
-| Peak over a Test and back | ▢ | ▢ | ▢ | ▢ |
+| Peak while the map opens and its check runs, three opens each: the middle (least to most) | 3,047 (2,969 to 3,200) | 3,027 (3,011 to 3,123) | −36 (−77 to +58) | yes |
+| of it the page | 1,758 (1,692 to 1,909) | 1,745 (1,731 to 1,842) | −27 (−67 to +53) | yes |
+| of it the graphics process | 637 (625 to 638) | 629 (627 to 636) | −9 (−10 to +11) | yes |
+| Left after the check | 2,755 (2,711 to 2,824) | 2,745 (2,744 to 2,766) | +11 (−79 to +33) | yes |
+| The same, collected | 2,416 (2,401 to 2,417) | 2,404 (2,400 to 2,414) | −3 (−16 to +3) | yes |
+| of it the page's script heap and arrays outside it | 524 (523 to 524) | 514 (513 to 514) | −10 (−10 to −9) | no: less |
+| **Peak over five Saves pressed and back, one copy**, round by round | **3,651, 3,324** | **3,835, 3,832** | **+184, +508** | **no: more** |
+| **The same, ten copies** | **3,531, 3,487** | **3,704, 3,711** | **+173, +224** | **no: more** |
+| Left after them, collected, one copy | 2,906, 2,668 | 2,780, 2,901 | −126, +233 | yes |
+| The same, ten copies | 2,743, 2,884 | 3,024, 2,731 | +281, −153 | yes |
+| Peak over undo and redo of the Save, one copy | 3,197, 3,216 | 3,228, 3,107 | +31, −109 | yes |
+| The same, ten copies | 3,333, 3,480 | 3,218, 3,223 | −115, −257 | no: less |
+| Peak over a Test and back: the first of the session | 5,029 | 5,618 | +589 | one each |
+| The same, the four after it: the middle (least to most) | 5,214 (5,167 to 5,385) | 5,237 (5,195 to 5,314) | +23 | yes |
 
-**After repeated Test and return** (five of each main; a set piece moved a cell and back between them; read after a
-forced collection). **Neither build has lane B's fixes of 22 December for what an ended match leaves behind**
-(LOADORDER-DISPOSE, ENDED-SCENE, LEAVE-PROMPT-HOLDS). So what is left after a return can hold a whole ended match, on
-both sides alike: one left while its files were still coming for up to 90 seconds, one whose shaders were still being
-made until the next match ends. The table says how many there were and how long after the return it was read; the last
-return was read once more, when the 90 seconds were over. (The leave prompt's fault cannot show here: a page driven by a
-script leaves the prompt out.)
+**The peak while Saves are pressed is higher with the change, in all four pairs of visits. The cause is not known.**
+- All of it is in the page's own process: 2,572 and 2,563 MB against 2,369 and 2,055 with one copy, 2,411 and 2,422
+  against 2,239 and 2,202 with ten. The graphics process and the rest read the same.
+- A collection leaves no difference to see in the whole browser, and the page's script heap and arrays together are 10
+  to 11 MB less with the change.
+- Ruled out by reading: a second view of the map held at the same time. What a Save builds before it lets the old go is
+  the same, line for line, in both versions (`structureDesigner.ts`; `buildLevelMeshes`; `buildBoxes`, which makes the
+  new meshes and then lets the old go): opening the designer lets the map's view go, and Back builds the whole map while
+  only the little one is still there. The two places that keep a Test's faces (`facesUpdate.ts:365` and `:386`) are as
+  they were too.
+- What did change there: the level's vertices are written straight into arrays outside the script heap
+  (`mapMeshes.ts:94`), which leaves less garbage, not more; and while the designer is open up to 1,024 of the map's some
+  5,150 entities stay hidden for the way back, before it up to 512 (`RETIRED_MAX`, `editorView.ts:2217`). How much
+  memory those take was not measured.
+- So reading leaves two answers open: the change holds more while the designer is open, or garbage lies longer before
+  the browser collects it.
+- **The one measurement that would settle it:** the same Saves on both mains, with a forced collection in the designer
+  just before each Save, the page's memory read there and on the way back. If both hold the same there and peak alike
+  from there, it was garbage; if not, what is held there is the change's. About ten minutes of a quiet machine. Not
+  done.
+- It is not a session's highest point on either main: a Test took the browser to 5.0 to 5.4 GB before, 5.2 to 5.6 with
+  the change.
 
-| After each of the five returns | Before | With it |
-|---|---|---|
-| All processes, MB | ▢ | ▢ |
-| The page's script heap and arrays, MB | ▢ | ▢ |
-| Read so many seconds after it | ▢ | ▢ |
-| Ended matches still held then | ▢ | ▢ |
-| The last return, read again: seconds after it / all processes / heap and arrays / ended matches held | ▢ | ▢ |
+**The first Test's peak was higher too, and there it was mostly garbage.** One Test each: 5,618 MB with the change,
+5,029 before (a short trial just before the rounds, with the change, read 5,637). Just after that return the page's
+script heap and arrays came to 2,184 MB against 1,393; a forced collection left 940 against 894. The four Tests after it
+peaked alike. One first Test on the main before is too few to put it down to the change.
 
-What one more return leaves, from the second on:
+**After repeated Test and return, all ten returns.** Five on each main, a set piece moved a cell and back between them.
+Each was read twice, each time after a forced collection: first some ten seconds after leaving the match, MapMaker's own
+navigation check held; last just before the next Test, that check done (after the fifth, which no Test follows, 46
+seconds after leaving). An **ended match** is counted when its scene is still in the page's memory though the match was
+shut: every scene in the heap is looked up after the collection, and those marked disposed are counted (as
+`tools/perf/memory-probe.mjs` does). **Neither build has lane B's fixes of 22 December for what an ended match leaves
+behind** (LOADORDER-DISPOSE, ENDED-SCENE, LEAVE-PROMPT-HOLDS), so on both sides alike a return could still hold a whole
+one: left while its files were still coming, for up to 90 seconds; left while its shaders were still being made, until
+the next match ends. (The leave prompt's fault cannot show here: a page driven by a script leaves the prompt out.)
+
+| Main | Return | First reading: seconds after leaving | All processes, MB | Script heap and arrays, MB | Ended matches held | Last reading: seconds after leaving | All processes, MB | Script heap and arrays, MB | Ended matches held |
+|---|---|---|---|---|---|---|---|---|---|
+| Before | 1 | 11 | 3,691 | 894 | **1** | 62 | 3,139 | 603 | 0 |
+| Before | 2 | 10 | 3,852 | 938 | 0 | 54 | 3,474 | 620 | 0 |
+| Before | 3 | 10 | 3,511 | 620 | 0 | 53 | 3,297 | 616 | 0 |
+| Before | 4 | 10 | 3,894 | 942 | 0 | 57 | 3,504 | 620 | 0 |
+| Before | 5 | 11 | 3,889 | 942 | 0 | 46 | 3,352 | 626 | 0 |
+| With it | 1 | 10 | 3,739 | 940 | **1** | 62 | 3,332 | 599 | 0 |
+| With it | 2 | 9 | 3,425 | 611 | 0 | 52 | 3,380 | 607 | 0 |
+| With it | 3 | 9 | 3,453 | 623 | 0 | 47 | 3,450 | 619 | 0 |
+| With it | 4 | 10 | 3,821 | 926 | 0 | 57 | 3,469 | 616 | 0 |
+| With it | 5 | 11 | 3,866 | 938 | 0 | 46 | 3,304 | 620 | 0 |
+
+- **Ended matches:** the first Test's, on both mains, still there 10 and 11 seconds after leaving and gone at 62. After
+  the other eight returns none was held, already 9 to 11 seconds after leaving.
+- **The level** (last reading): 3,352 MB in the middle before (3,139 to 3,504), 3,380 with the change (3,304 to 3,469);
+  script heap and arrays 620 (603 to 626) and 616 (599 to 620). The ranges meet: no difference established. With the map
+  just opened the same visits held 2,416 and 2,400, so a session's first Test leaves some 720 to 930 MB behind, on
+  either main.
+- **The slope** (what one more return adds, from the second on, at the last reading): the next table. As a whole neither
+  main climbs over five Tests.
+- At the first reading seven of the ten returns, on both mains, still held 290 to 340 MB more script heap and arrays
+  than at the last, five of them with no ended match among it. In the trial it was gone 32 seconds after leaving. What
+  holds it that long was not looked for.
 
 | MB a return | Before | With it |
 |---|---|---|
-| All processes | ▢ | ▢ |
-| The page's script heap | ▢ | ▢ |
-| Arrays outside it | ▢ | ▢ |
-| The page, the rest | ▢ | ▢ |
-| The graphics process | ▢ | ▢ |
-| The browser and its other processes | ▢ | ▢ |
+| All processes | −16 | −21 |
+| The page's script heap | +2.0 | +3.7 |
+| Arrays outside it | 0 | 0 |
+| The page, the rest | −35 | −54 |
+| The graphics process | +16 | +27 |
+| The browser and its other processes | +1.4 | +1.6 |
+
+Two kinds do climb, on both mains alike. The graphics process: from 914 MB after the first return to 1,063 after the
+fifth before, from 919 to 1,036 with the change (software drawing: it holds what a graphics card would). And a little
+the script heap: 481 to 504, and 468 to 489. One more graphics texture stays after every Test on both mains, 0.3 MB
+each: 177 with the map opened, then 178, 179, 180, 181 and 182. The engine's other counts stay the same from return to
+return (4,389 meshes, 3,356 geometries and 384 materials before; one mesh and one geometry more with the change), and so
+do the page's nodes and listeners. What climbs is MapMaker's memory over a long session, older than this change and an
+item of its own.
 
 **Seven Tests and returns in one session, with the change only** (lane A's lead, 22 December, build `853afde93`, one
 run). Script heap after a forced collection, MB: MapMaker empty 72, the map open 392, back from each Test 469, 568, 538,
@@ -371,8 +462,9 @@ MapMaker's view is parked for a Test, not thrown away, and what the change keeps
 stores it added outside the view hold ids and numbers (`editorView.ts` `makers`, `makersById`; `pathMeshes.ts` `liftOf`
 and `paths.ts` `layPlans`, both weak); it added no listener, observer or timer. Older than this change: the faces
 MapMaker hands to the match it tests (`facesUpdate.ts` `handed`, lines 365 and 386; 264 and 285 before it), a second
-full set, no meshes, from the match's start until the return. Whether the main before it does the same: the table above.
-(Between two versions the heap alone misleads: the level's vertices are now arrays outside it, `mapMeshes.ts:94`.)
+full set, no meshes, from the match's start until the return. In the ten returns above it was otherwise, on both mains:
+an ended match after the first Test only, gone within a minute. (Between two versions the heap alone misleads: the
+level's vertices are now arrays outside it, `mapMeshes.ts:94`.)
 
 **What a long drag leaves in the undo history** (St. Jasper's; the heap let go when the steps are dropped, after forced
 collections, in Node; the history's own code was not touched). However long the drag, it is one step, and the
@@ -437,11 +529,10 @@ First what a map maker would notice most, then what each would give a moved set 
 |---|---|---|
 | The profiles, and what each part buys (1, 2, 7) | `20dff45d2` | `258090237` |
 | CI's gate (3) | 86 runs of 86 commits, 20 to 22 December, all without the change | `cc94180a7`; and, with others' changes, `730b467e6`, `0a3a04951`, `12fadc3ed`, `02c058eef` |
-| Today's St. Jasper's, both mains in turn (3) | `ab42c360f` | `e15482852` |
+| Today's St. Jasper's, both mains in turn: edits, Tests, the whole browser's memory (3, 5, 6) | `ab42c360f` | `e15482852` |
 | The first pass, on the map before its repairs (3) | `3930f828b` (18 December) and `4032b904c` | `25116f989` |
 | Every map drawn (4) | `4032b904c` | `2848ce527`; six maps again at `5df0065e5` |
-| The match's own steps (5) | `ab42c360f` | `e15482852` |
-| Memory (6) | `ab42c360f` | `e15482852` |
+| What the view itself holds, in Node (6) | `ab42c360f` | `e15482852` |
 
 `ab42c360f` is the main this change landed on, `e15482852` that main with it: nothing else differs between them but
 notes. The two clients are CI's own builds of those commits (release page `main-latest`, their checksums compared),
@@ -451,12 +542,14 @@ with that day's walks and the level way in to the pool). So the comparison is of
 map, not of the two commits as they landed. What the view holds in Node (6) was read on that morning's map
 (`78ca6b16d`); the profiles and the first pass were made on the map as it was from 18 December until then.
 
-- **Both mains in turn** (GPT's ask): a one-off script. A round opens the two one after the other, each in a browser of
-  its own, the order turned round every round; it reads the browser's memory while the map opens and its navigation
-  check runs, as the gate does (resident memory of every process, ten times a second), then makes the edits or the
-  Tests, reading again after each kind, before and after a forced collection, and counting the scenes of ended matches
-  still in the heap (as `tools/perf/memory-probe.mjs` does). The runner's baseline is taken before and after, as the
-  gate takes it.
+- **Both mains in turn** (GPT's ask): a one-off script, tried once before the rounds. A round opens the two one after
+  the other, each in a browser of its own, the order turned round every round, and starts a visit once the machine is
+  nine tenths idle. It reads the browser's memory while the map opens and its navigation check runs, as the gate does
+  (resident memory of every process, ten times a second), then makes the edits or the Tests, with the check held while
+  an edit is timed. After each kind of step it reads again, before and after a forced collection, and counts the scenes
+  of ended matches in the page's memory. A Save pressed and back is timed as CI's script times it: the call and the
+  longest redraw after it. The runner's baseline is taken before and after, as the gate takes it. No gate, limit or test
+  was changed for any of it.
 - **The first pass, builds in turn.** `tools/perf/mapmaker-compare.mjs` (new with this change) opens each build in its
   own browser, one after another, the order turned round every pass, and makes the gate's own edits: the Save of a
   one-bay house (a basement and an upper room added) with ten linked copies, or one, undone and done again; the last set
@@ -465,5 +558,6 @@ map, not of the two commits as they landed. What the view holds in Node (6) was 
   script 2.5 times (Chromium's own throttle), about CI's runners.
 - **The profiles** (section 1 and 2) are Chromium's, five samples a millisecond, of builds that keep their function
   names (`vite build --minify false`), at 2.5x.
-- **The machine:** a container with 4 cores and 15 GB, software drawing, shared with the other lanes' builds and tests.
-  Absolute times are this machine's; the ratio between builds run in turn is what counts.
+- **The machine:** a container with 4 cores and 15 GB, software drawing, shared with the other lanes' builds and tests
+  (but for the visits of both mains in turn, which had it to themselves). Absolute times are this machine's; the ratio
+  between builds run in turn is what counts.
