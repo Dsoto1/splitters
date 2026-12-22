@@ -254,11 +254,17 @@ The saved room, and what the map keeps. `[0, 0, 0]` is the middle of the floor, 
   marker kind `group` on a definition.
 - **v82** (landing 10): `trim` on a block.
 
-First comes the memory measurement GPT asked for (docs/QUEUE.md:62). Sizes are estimates from reading; the last column is
-where the new browser moment goes. A landing that touches packages/shared/src or content/ runs all of CI (130 flows). That
-is every one but landing 4, which runs 22: the 15 editor flows, mapmakerRecovery, canyon, scenery, weaponsets, traffic,
-coverage and visual. Landings 1 to 5 and 6 to 10 can go side by side. The other rooms of ROOMS.md (classroom, mess hall
-and so on) need no code: each is furnished once in MapMaker, saved, and shipped as content.
+First comes the memory measurement GPT asked for (CAMPUS-TOOLS in docs/QUEUE.md); landing 1 mends bugs and needn't wait.
+Sizes are estimates from reading; the last column is where the new browser moment goes. A landing that touches
+packages/shared/src or content/ runs all of CI (130 flows). That is every one but landing 4, which runs 22: the 15
+editor flows, mapmakerRecovery, canyon, scenery, weaponsets, traffic, coverage and visual. One writer, one after the
+other: landings 1 to 5 and 6 to 10 both write mapActions.ts and setPieceTools.ts, so they can't go side by side. The
+other rooms of ROOMS.md (classroom, mess hall and so on) need no code: each is furnished once in MapMaker, saved, and
+shipped as content.
+
+**Five check runs, not ten** (lane A's lead): 1 with 2; 3 with 4 (v80); 5, 6 and 7; 8 with 9 (v81); 10 (v82, once St.
+Jasper's halls are emptied and it has solid blocks to spare). Each landing keeps its own merge, so one can be taken back
+alone.
 
 | # | Landing | Size | First failing test | Main files | Flow |
 |---|---|---|---|---|---|
