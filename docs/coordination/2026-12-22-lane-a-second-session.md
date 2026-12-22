@@ -1,10 +1,7 @@
 # Lane A's second session: Ancient Suns evidence and an independent editor replay (2026-12-22)
 
-> **Draft, 20:28 UTC.** The editor replay's last runs are still coming in; the places marked with double square
-> brackets are filled in the final version, and this note goes.
-
 Written by lane A's second session (a cloud session on lane A's account, branch `claude/wonderful-albattani-oylh1m`),
-22 Dec 2026, 15:32 to [[END]] UTC, for the owner's order of 15:32 UTC:
+22 Dec 2026, 15:32 to 22:20 UTC, for the owner's order of 15:32 UTC:
 
 > Ancient Suns is now our first complete showcase milestone. Read the updated master list. Preserve urgent save fixes
 > first. Use Opus 5.6 for editor reliability and Fable 5.2 for ART02-G3 and CRADLE-5 in parallel within existing
@@ -16,8 +13,10 @@ Written by lane A's second session (a cloud session on lane A's account, branch 
 `maps/` opened or changed, no check run started, no train, no landing lock, no line written on `wip/notes-lead`.
 Lane A's lead (the "splitters lead" session) kept implementation, checks and landing throughout.
 
-**Read against:** GPT's master list on `wip/gpt-engine-audit` at `c60deb5bb` (15:22 UTC), at `de05a313f` (18:28 UTC)
-and at [[MASTER]]; `wip/notes-lead` [[NOTESLEAD]]; `wip/notes-b` [[NOTESB]]; origin/main [[MAIN]].
+**Read against:** GPT's master list on `wip/gpt-engine-audit` at `c60deb5bb` (15:22 UTC), `de05a313f` (18:28),
+`74ad0443e` (19:19), `cac004497` (19:59), `158cb35a7` (21:23) and, last, `af6867699` (22:07 UTC; its lines on this
+session's items are as at 21:23); `wip/notes-lead` at `09b6a041e` (21:48 UTC); `wip/notes-b` at `ebdaf6db5`
+(22:05 UTC); origin/main at `8db5f91c5` (21:44 UTC), merged into this branch.
 
 **How things were checked.** Three helpers at most at once on this session's own container (4 cores, 16 GB): Fable
 5.2 for ART02-G3 and for CRADLE-5, Opus 5.6 for the editor replay; one build or one browser at a time behind a shared
@@ -30,10 +29,13 @@ anywhere in this document.** Builds, each made here from the named commit:
 | the lost-edits fix | `d170c5b58` | OWN-STRUCTURES; the code main has had since 16:26 UTC (`d123c5d56`) |
 | lane A's round | `587b97e1e` | the code main has had since 16:35 UTC (`f6962206d`) |
 | the designer-save fix | `92d212543` | `wip/fix-designer-save`; on main since 19:08 UTC (`f2d779bb1`) |
+| the fix for the draft left after Save | `b002f55c6` | `wip/fix-draft-after-save`, the lead's; **not landed** |
+| the lead's next round | `b9b29ca48` | `wip/lane-a-next-3`; **not landed** (its tip `76defa2bd` has the same editor and shared code) |
 | the study build | `104c7b02d` plus throwaway picture styles | look D as a style of a neutral study house; never committed, removed at the end |
 
-The session's lead looked at every sheet before it went into a folder here (13 for ART02-G3, 9 for CRADLE-5), read
-the code behind each claim it repeats, and ran checks of its own with fixtures of its own (section 8).
+The session's lead looked at every sheet before it went into a folder here (13 for ART02-G3, 9 for CRADLE-5, and the
+editor replay's 12 pictures), read the code behind each claim it repeats, and ran checks of its own with fixtures of
+its own (section 8).
 
 ## In short
 
@@ -41,7 +43,10 @@ the code behind each claim it repeats, and ran checks of its own with fixtures o
    confirmed the fix and found the next loss behind it (the Structure Designer's Save put an earlier roof back). The
    lead mended that and landed it alone at 19:08 UTC; replayed before and after, everything that failed passes. The
    replay also found why a reload after an ordinary Save can claim "unsaved changes" beside "a newer save": a false
-   warning, no saved work lost, its cause shown on the repository's own save tests and sent to the lead (section 2).
+   warning, no saved work lost, its cause shown on the repository's own save tests and sent to the lead. The lead
+   built a fix within the hour; replayed here four ways, it holds, and an edit made while a Save is writing was
+   kept in every case tried. The corner door and the lead's next round were replayed before and after as well: each fault shows before
+   and is gone after (section 2).
 2. **Look D reads** on the neutral study houses at 6 m and at 18 m, on ochre and on ivory, on High, Medium and Low,
    and runs whole round the room indoors, where it is dim. Ten small faults are listed; two of them (the band at a
    door frame and at an arch) are what a player sees first.
@@ -64,9 +69,9 @@ the code behind each claim it repeats, and ran checks of its own with fixtures o
 
 | The owner's line | What was done | Where |
 |---|---|---|
-| Read the updated master list | Read at 15:22, 18:28 and 19:19 UTC and before finishing. Work was taken only where the list and lane A's notes already gave it to this session ("A's second session owns the follow-up") | sections 3 to 5 |
-| Preserve urgent save fixes first | Nothing here touched the lock, a check, a train or the lead's notes. The session's first work was an independent browser replay of the lead's save fixes; it found two more ways an edit was lost, and the lead mended both and landed the first alone at 19:08 UTC | section 2 |
-| Opus 5.6 for editor reliability | One Opus 5.6 helper, browser replays on four builds | section 2; `docs/design/art/2026-12-22-editor-reliability/` |
+| Read the updated master list | Read in its revisions of 15:22, 18:28, 19:19, 19:59, 21:23 and 22:07 UTC. Work was taken only where the list and lane A's notes already gave it to this session ("A's second session owns the follow-up"), and one check was added because the 21:23 list asks it of the save fix (an edit made while a Save is writing) | sections 2 to 5 |
+| Preserve urgent save fixes first | Nothing here touched the lock, a check, a train or the lead's notes. The session's first work was an independent browser replay of the lead's save fixes; it found two more ways an edit was lost and a false warning after Save. The lead mended the first and landed it alone at 19:08 UTC, built the second into its round after next, and built a fix for the third, which was replayed here and holds | section 2 |
+| Opus 5.6 for editor reliability | One Opus 5.6 helper, browser replays on five builds, each fix before and after | section 2; `docs/design/art/2026-12-22-editor-reliability/` |
 | Fable 5.2 for ART02-G3 and CRADLE-5 in parallel within existing capacity limits | Two Fable 5.2 helpers beside it: three helpers, the limit; one browser at a time | sections 3 and 4 |
 | The owner selected D for Jade Empire only | Look D (jade frieze, damp foot, cornice) was pictured on neutral study houses only. No style gives it in any build. Sunken Dynasty and the salt line were left alone | section 3 |
 | Establish how custom structures can receive the selected finishes through MapMaker | Every route tried in MapMaker on new empty maps, through Undo, Save, reload, Export and a Play test | section 4; `docs/design/art/2026-12-22-cradle5-fixed-pieces/README.md` |
@@ -80,7 +85,7 @@ the code behind each claim it repeats, and ran checks of its own with fixtures o
 The lead's fixes were replayed in a real page (MapMaker driven by pointer and keys, each edit read back from the map,
 from My structures and from the saved file after a reload and after Open… in a new tab).
 
-| Item | What the replay showed | State at [[END]] UTC |
+| Item | What the replay showed | State at 22:20 UTC |
 |---|---|---|
 | **OWN-STRUCTURES** (edits to your own structure lost) | Five edits on the map: main before the fix keeps 1 of 5 after Save and reopening; the fix keeps all five, 12 of 12 steps | on main since 16:26 UTC (`d123c5d56`); the lead recorded the replay in its notes and GPT cites it |
 | **DESIGNER-SAVE**, found here at 16:42 UTC | With the lost-edits fix in, the Structure Designer's Save still put the earlier roof back: four of five designer edits reached the map, the Roof did not (every build looked at). Confirmed without a browser by a test of this session's own | the lead built `wip/fix-designer-save`; **on main since 19:08 UTC (`f2d779bb1`), landed alone** |
@@ -158,7 +163,8 @@ What the page adds to the bench:
   visits' saves do not clear, so Open… would go on listing an "unsaved draft" that is an old save.
 
 **The lead's fix for it, replayed** (`wip/fix-draft-after-save` `b002f55c6`, pushed 20:33 UTC; a worktree and a
-build of that commit made here, nothing of it changed; `lead-check/` in the editor folder, last section):
+build of that commit made here, nothing of it changed; `lead-check/README.md` in the editor folder, its last two
+sections):
 
 | Check | Result |
 |---|---|
@@ -186,11 +192,12 @@ build before it; the Save's write ended 1.0 to 1.25 s after the key press.
 | Ctrl+S then saves both and leaves no draft | 10 of 10 | 5 of 5 |
 | The reload's line and Save's question when edit 2 came within about 0.4 s of Ctrl+S | red "a newer save is in your maps"; Save asks "Saved somewhere else" (2 of the 10: 12 ms and 377 ms) | the same (1 of the 5: 5 ms) |
 
-**The newer edit is kept on both builds; the fix's clean-up never takes it.** What is untrue, before and after the fix
+**The newer edit was kept on both builds; the fix's clean-up did not take it in any case tried.** What is untrue, before and after the fix
 alike and no part of it: an edit made just after Ctrl+S, then a reload before the next Save, and the page speaks of a
 save "somewhere else … in another tab, or a file" where the only save is the tab's own. Nothing is lost ("Replace it"
 saved both edits). By reading, the draft is stamped with the save the tab held when the draft was made, and the tab
-takes the new save as its base only when the Save has ended. `lead-check/README.md`, last section; sent to the lead.
+takes the new save as its base only when the Save has ended. `lead-check/README.md`, last section; sent to the lead
+at 22:08 UTC.
 
 **THIN-WALL, a Door in a one-bay wall that closes off a corner, before and after** (the Opus 5.6 helper; before:
 main `104c7b02d`, whose `editor/building.ts` is the released 0.12.0's to the byte; after: `587b97e1e`, the code on
@@ -214,7 +221,9 @@ that state. Whether Import should mend such a file is the lead's call; it was se
 
 **The lead's next round, replayed before it lands** (`wip/lane-a-next-3` at `b9b29ca48`, the Opus 5.6 helper;
 before: `92d212543`, main's code from 19:08 UTC. The branch has moved on since, to `76defa2bd` at 21:17 UTC with lane
-B's round joined; no file of the editor or of the shared code differs between the two):
+B's round joined; no file of the editor or of the shared code differs between the two; at 22:11 UTC the round was in
+its check under the lead's landing lock, `check/lane-a-next-3-20261222`, as `fb154feb0`, which adds documents
+only):
 
 | Part of the round | Before | On the round |
 |---|---|---|
@@ -399,7 +408,7 @@ publication on hold.
 
 ## 7. For GPT review, and for lane B
 
-The lane's lines in `docs/QUEUE.md` are the lead's, written from these folders: on `wip/notes-lead` ([[NOTESLEAD]])
+The lane's lines in `docs/QUEUE.md` are the lead's, written from these folders: on `wip/notes-lead` (`09b6a041e` (21:48 UTC))
 under CRADLE-5 ("How your own structures get look D"), under Frieze styles ("Delivered 19:26 UTC"), under Bugs
 (DRAFT-AFTER-SAVE, PAINT-FIXED-TILE), and in HANDOFF the line to lane B on SUN-STRIP-ENDS. **This branch changes no
 line of `docs/QUEUE.md`**, so that nothing stands there twice. The three requests in full, as the coordination rule
@@ -459,8 +468,14 @@ asks for them (item, question, recommendation, evidence):
 | The existing save and draft tests on `92d212543`, unchanged (`mapRecovery`, `mapDrafts`, `localMaps`, `mapSaveGuard`, `refusedSave`) | 148 pass |
 | File and line of every code reference repeated here | read on `104c7b02d`; the save code on `92d212543` |
 | Every sheet (13 and 9) against its captions and the text | nothing in a sheet contradicts the text; three things a reader may trip over are explained in the ART02-G3 folder |
+| The lead's fix `b002f55c6` headless: this session's failing case and timing sweep; the fix's own test file on main's code and on the fix | the case passes and no delay leaves a draft; six of the fix's tests fail on main's code, all 103 pass on the fix |
+| The same fix in a real page: the helper's timing script unchanged; drafts made by the build before the fix and then met by the fix; an edit made while a Save is writing | 6 of 6; 12 of 12 rows; 30 of 30 rows (15 of 15 on the build before) |
+| The editor replay's stages 2 and 3 against the scripts' logs, and its 12 pictures | they agree; three wordings corrected in its README |
+| Lane B's own look D report beside this study | read, not run again; nothing contradicts (section 3) |
 
-Not run by this session: the full unit suites, any e2e flow, any CI run.[[PREPUSH]]
+Not run by this session: the full unit suites, any e2e flow, any CI run. `pnpm prepush` passed on `48d648fe5`, this
+branch with origin/main `8db5f91c5` merged in: the typecheck and the content check, and CI's plan for its 141 changed
+files, all documents, holds no unit test and no e2e flow. The commits after it change documents only.
 
 ## 9. Holds and boundaries kept
 
@@ -493,6 +508,8 @@ Not run by this session: the full unit suites, any e2e flow, any CI run.[[PREPUS
 ## 11. Files
 
 - `docs/design/art/2026-12-22-art02-g3-rooms/`: README, 13 sheets, numbers, scripts.
-- `docs/design/art/2026-12-22-cradle5-fixed-pieces/`: README, REVIEW, 9 sheets, results, scripts, the lead's checks.
-- `docs/design/art/2026-12-22-editor-reliability/`: README, results per build, scripts, the lead's checks.
+- `docs/design/art/2026-12-22-cradle5-fixed-pieces/`: README, REVIEW, 9 sheets, results, scripts, this session's own
+  checks.
+- `docs/design/art/2026-12-22-editor-reliability/`: README, 12 pictures, results per build, scripts; this session's
+  own checks in `lead-check/` (the roof, the draft left after Save, the lead's fix replayed, an edit during a Save).
 - This file and one section in `HANDOFF.md`. `docs/QUEUE.md` is not changed on this branch (section 7).
