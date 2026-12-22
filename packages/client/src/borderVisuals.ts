@@ -405,13 +405,18 @@ export class BorderVisuals {
       for (let i = 0; i <= n; i++) {
         const u = u0 - 40 + ((u1 - u0 + 80) * i) / n;
         const ground = ctx.ground(...f.at(Math.min(e.length, Math.max(0, u)), 0));
+        // Where a coast's forest ends at the shore, the band comes down to the ground over its last 40 m: left open, its
+        // end and underside show from the beach as a dark slab over the trees. (A little into it: the ground falls away
+        // outwards, and the band's long pieces run straight over it.)
+        const down = ctx.groundOut ? Math.max(prev === 'coast' ? (u0 - u) / 40 : 0, next === 'coast' ? (u - u1) / 40 : 0, 0) : 0;
+        const high = 1 - down * down * (3 - 2 * down);
         bandRows.forEach(([v, k], b) => {
           const [x, z] = f.at(u, v);
           // On a coast the ground falls away outwards: the band follows it there, and past a free end of the stretch
           // too (the band runs on 40 m towards the shore, where the headland eases down; held at the end's height
           // it floated over the headland).
           const under = ctx.groundOut ? ctx.ground(...f.at(u, v)) : ground;
-          g.vert(x, under + k * (0.75 + 0.5 * borderNoise(ctx.seed, i * 7 + b)), z, b === 0 ? darker : dark);
+          g.vert(x, under + k * high * (0.75 + 0.5 * borderNoise(ctx.seed, i * 7 + b)) - 3 * down, z, b === 0 ? darker : dark);
         });
       }
       g.grid(n + 1, bandRows.length);
@@ -505,7 +510,7 @@ export class BorderVisuals {
 
   /** The coast sides (borderCoast.ts): the shore carried on past the line, headlands and dunes, the forest only inland. */
   private async coast(ctx: Ctx, build: number): Promise<void> {
-    const made = buildCoast(this.scene, this.styler, coastSides(ctx.doc, ctx.floorY), ctx);
+    const made = buildCoast(this.scene, this.styler, coastSides(ctx.doc, ctx.floorY), { ...ctx, terrain: ctx.doc.terrain });
     for (const m of made.meshes) this.add(m);
     this.materials.push(...made.materials);
     const ends = new Map(made.forest.map((f) => [f.edge, f.ends] as const));
@@ -982,9 +987,9 @@ const SECTOR_FAR: Record<string, number> = { low: 160, medium: 260, high: 0 };
  * forest's front-row trees, ~2 k triangles each, the skyline's facades) that
  * run along the whole boundary were all drawn wherever you looked: 0.6 M
  * triangles on Apex Ring. Split into SECTOR squares, the ones behind you are
- * culled, and on low and medium graphics far ones drop out.
+ * culled, and on low and medium graphics far ones drop out. Exported for its test.
  */
-function splitThin(mesh: Mesh): Mesh[] {
+export function splitThin(mesh: Mesh): Mesh[] {
   const n = mesh.thinInstanceCount;
   if (n < 8 || mesh.getTotalIndices() / 3 < SPLIT_TRIANGLES) return [mesh];
   const all = mesh.thinInstanceGetWorldMatrices();
