@@ -586,12 +586,14 @@ export class BackdropVisuals {
     const w = (8 + rand() * 10) * Math.min(1.6, far);
     const dpt = 8 + rand() * 8;
     const h = (6 + rand() * 16) * Math.min(1.8, far);
-    const tile = 4;
+    const paint = pick3(rand, squarePaints(doc, x, z));
+    // The glass front's picture is eight storeys of fourteen windows: 3.5 m a storey, 2 m a window.
+    const tile = paint === 'core.pbr_glass_facade' ? 28 : 4;
     const uv = (a: number, b: number) => new Vector4(0, 0, a / tile, b / tile);
     const box = CreateBox(`backdrop_block_${this.meshes.length}`, { width: w, height: h, depth: dpt, faceUV: [uv(w, h), uv(w, h), uv(dpt, h), uv(dpt, h), uv(w, dpt), uv(w, dpt)], wrap: true }, this.scene);
     box.position.set(x, y + h / 2 - 0.3, z);
     box.rotation.y = yaw;
-    box.material = this.styler.surfaceMaterial(doc, pick3(rand, squarePaints(doc, x, z)), null);
+    box.material = this.styler.surfaceMaterial(doc, paint, null);
     box.isPickable = false;
     box.freezeWorldMatrix();
     if (perfOn('propbatch')) this.blocks.push(box);
