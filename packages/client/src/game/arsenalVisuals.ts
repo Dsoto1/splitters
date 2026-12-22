@@ -30,6 +30,7 @@ import type { SplatLook, Splats } from './splatDecals.ts';
 import type { PatchFires } from './patchFire.ts';
 import { ignitionPoint } from './fireSpread.ts';
 import { cloudSwell } from './chemBurst.ts';
+import { cloudReady } from './cloudShadows.ts';
 
 /**
  * Looks for the extended arsenal, all built from simple shapes and glowing
@@ -55,6 +56,8 @@ function mat(scene: Scene, hex: string, emissive = 0, alpha = 1): StandardMateri
       m.alpha = alpha;
       m.backFaceCulling = false;
     }
+    // WARM-CLOUD-2: made mid-match (a throwable's first look): the cloud shadow at once.
+    cloudReady(m);
     byKey.set(key, m);
   }
   return m;
@@ -1096,3 +1099,6 @@ export function setAura(scene: Scene, aura: Mesh, bits: number, _now: number): v
     if (!frozen) rim.material = rimMat(scene, color);
   }
 }
+
+/** For test/cloudReadyWeapons.test.ts. */
+export { mat as arsenalMaterial };
