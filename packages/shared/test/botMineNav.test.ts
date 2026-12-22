@@ -193,6 +193,32 @@ describe('bots and Proximity Mines', () => {
       expect(turns).toBeLessThan(3);
     }
   });
+  it('looks for a way round a few searches a tick, out of the tick\'s budget, not all at once', () => {
+    let most = 0;
+    let all = 0;
+    let now = 0;
+    let nav: Any;
+    const r = walk(3, 'foe', 15, (m) => {
+      if (!nav) {
+        nav = m.nav;
+        const brain = m.combatants().find((c: Any) => c.name === 'bot').bot;
+        // (No circle round it, so it looks for a place off to the side.)
+        brain.proxRound = () => null;
+        const via = brain.proxVia;
+        const find = nav.findPath;
+        let inside = false;
+        brain.proxVia = function (...a: Any[]) { inside = true; try { return via.apply(this, a); } finally { inside = false; } };
+        nav.findPath = function (...a: Any[]) { if (inside) now++; return find.apply(this, a); };
+      }
+      most = Math.max(most, now);
+      all += now;
+      now = 0;
+    });
+    expect(all).toBeGreaterThan(4);
+    expect(most).toBeLessThanOrEqual(4);
+    expect(r.there).toBeLessThan(12);
+    expect(r.unhurt).toBe(true);
+  });
   it('takes a mine at a ladder\'s foot for one on its way up it', () => {
     const b = scene().bots[0].bot;
     const mine = { id: 1, pos: { x: 0, y: 0, z: 4 }, reach: 2.2, blast: 4 };
