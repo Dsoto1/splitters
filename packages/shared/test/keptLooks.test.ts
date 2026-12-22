@@ -11,6 +11,7 @@ import {
   clearPaintCommand,
   deckCommand,
   derivationOf,
+  digBasementCommand,
   dressBuildingCommand,
   EditHistory,
   emptyPaint,
@@ -23,8 +24,13 @@ import {
   openingCommand,
   pieceAsItStands,
   piecesFor,
+  plinthCommand,
+  renameBuildingCommand,
   roomCommand,
   serializeMap,
+  setPostsCommand,
+  setRoofCommand,
+  setRuleCommand,
   stepsCommand,
   structurePaintCommand,
   structurePaintTarget,
@@ -38,6 +44,7 @@ import {
   type SetPiecePlacement,
   type SurfaceStyle,
 } from '../src/index.ts';
+import { structureDatum } from '../src/map/structureGround.ts';
 
 const lib = builtInSetPieces();
 const BRICK: SurfaceStyle = { material: 'core.pbr_brick_red', tint: '#123456' };
@@ -154,6 +161,96 @@ describe('after "Keep current look", a change to a building shows at once', () =
     expect(drawn(out, placement.id)).toHaveLength(drawn(doc, placement.id).length - 1);
     const after = run(out, dressBuildingCommand(out, placement.id, { hide: [{ at: buildingPartDress(def, 3)!.addresses, hidden: false }] }));
     expect(looks(after, placement.id)).toEqual(looks(doc, placement.id));
+  });
+});
+
+describe('the building card after "Keep current look": every part of the building looks as it did', () => {
+  /** A 4 × 3-bay room with a door (a plinth has its steps there, and a base from 0.75 m up). */
+  const room = (): MapDocument => {
+    const doc = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 3, y1: 2 }, 0));
+    return run(doc, openingCommand(doc, { bay: [1, 0], side: 'S' }, 0, 'door'));
+  };
+  /** Two linked copies of it, wall to wall (the second leaves that wall to the first, so its parts have other numbers). */
+  const pair = (): MapDocument => {
+    const doc = room();
+    const p = doc.setPieces![0]!;
+    return { ...doc, setPieces: [{ ...p, id: 'copyA' }, { ...p, id: 'copyB', x: p.x + 2 }] };
+  };
+  const byHand = (doc: MapDocument): MapDocument => {
+    const { def } = buildingsOn(doc)[0]!;
+    const paint = derivationOf(def)!.addresses.map((at, i) => ({ at, style: { material: 'core.pbr_brick_red', tint: `#${(0x100000 + i).toString(16)}` } }));
+    return run(doc, dressBuildingCommand(doc, doc.setPieces![0]!.id, { paint }));
+  };
+  /** Two linked copies apart, the second mirrored and turned, with a door in the west wall too: its steps widen the footprint a mirrored copy is turned over in. */
+  const mirrored = (): MapDocument => {
+    const one = room();
+    const doc = run(one, openingCommand(one, { bay: [0, 1], side: 'W' }, 0, 'door'));
+    const p = doc.setPieces![0]!;
+    return { ...doc, setPieces: [{ ...p, id: 'copyA' }, { ...p, id: 'copyB', x: p.x + 6, rotation: 1, mirror: true }] };
+  };
+  /** Each part of each copy, by where it stands on the map (its height over that copy's floor), and its look. */
+  const parts = (doc: MapDocument): Record<string, string> =>
+    Object.fromEntries(
+      doc.setPieces!.flatMap((p) => drawn(doc, p.id).map((e) => [`${p.id} ${place({ ...e, position: [e.position[0], e.position[1] - structureDatum(p), e.position[2]] })}`, look(e)])),
+    );
+  /** What is left of `was` in `now`: the parts that still stand where they stood. */
+  const still = (was: Record<string, string>, now: Record<string, string>): Record<string, string> => Object.fromEntries(Object.entries(now).filter(([k]) => k in was));
+
+  it.each([
+    ['its look kept', keep],
+    ['each part painted by hand', byHand],
+  ] as const)('a plinth put on, changed and taken off again: %s, one alone, two linked copies wall to wall, and one of two mirrored', (_, held) => {
+    for (const [plain, count] of [[room(), 28], [pair(), 51], [mirrored(), 56]] as const) {
+      // (The look kept before there is a plinth, and with one of 1 m: its base and steps have numbers too.)
+      for (const start of [null, 1]) {
+        const id = plain.setPieces!.at(-1)!.id;
+        let doc = held(start ? run(plain, plinthCommand(plain, id, start)) : plain);
+        const was = still(parts(plain), parts(doc));
+        expect(Object.keys(was)).toHaveLength(count);
+        const ground = doc.setPieces!.map((p) => structureDatum(p) - (start ?? 0));
+        for (const to of [0.5, 1.5, 0.75, null]) {
+          const { command } = ok(plinthCommand(doc, id, to));
+          const after = applyCommand(doc, command);
+          expect(still(was, parts(after)), `from ${start}, now ${to}`).toEqual(was);
+          expect(after.setPieces!.map((p) => structureDatum(p))).toEqual(ground.map((y) => y + (to ?? 0)));
+          expect(applyCommand(after, invertCommand(command))).toEqual(doc);
+          doc = after;
+        }
+      }
+    }
+  });
+
+  it('a plinth: a part left out by its number (an older map) stays out, and no other goes', () => {
+    const plain = room();
+    const { placement: p, def } = buildingsOn(plain)[0]!;
+    const out: MapDocument = { ...plain, setPieces: [{ ...p, overrides: { hide: [derivationOf(def)!.rules.indexOf('corner')] } }] };
+    const left = (doc: MapDocument): string[] => Object.keys(still(parts(plain), parts(doc))).sort();
+    expect(left(out)).toHaveLength(27);
+    expect(left(run(out, plinthCommand(out, p.id, 1)))).toEqual(left(out));
+  });
+
+  it.each<[string, (doc: MapDocument, id: string) => { command: EditCommand } | { error: string }]>([
+    ['Posts', (doc, id) => setPostsCommand(doc, id, 'round')],
+    ['Roof', (doc, id) => setRoofCommand(doc, id, 'gable')],
+    ['a rule', (doc, id) => setRuleCommand(doc, id, 'ceilings', false)],
+    ['Dig basement', (doc, id) => digBasementCommand(doc, id)],
+    ['its name', (doc, id) => renameBuildingCommand(doc, id, 'Hall')],
+  ])('%s, as the first edit after it: the parts that stay look as they did', (_, set) => {
+    /** Each part of each copy by its address (a wall is another height without a ceiling), and its look. */
+    const named = (doc: MapDocument): Record<string, string> =>
+      Object.fromEntries(
+        doc.setPieces!.flatMap((p) => {
+          const { addresses } = derivationOf(pieceAsItStands(doc, piecesFor(doc, lib), p)!)!;
+          return drawn(doc, p.id).map((e) => [`${p.id} ${addresses[Number(e.id.slice(e.id.lastIndexOf('_') + 1))]![0]}`, look(e)]);
+        }),
+      );
+    for (const plain of [room(), pair()]) {
+      const doc = keep(plain);
+      const was = named(doc);
+      const now = named(run(doc, set(doc, doc.setPieces!.at(-1)!.id)));
+      expect(Object.keys(still(was, now)).length).toBeGreaterThan(Object.keys(was).length / 2);
+      expect(still(was, now)).toEqual(still(now, was));
+    }
   });
 });
 
