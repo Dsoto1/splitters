@@ -17,7 +17,8 @@ function dealt(rules: MatchRules, total: number): Map<string, string[]> {
   const add = match.addBot.bind(match);
   match.addBot = (name, profile, ...rest) => {
     const c = add(name, profile, ...rest);
-    if (c) out.set(c.faction, [...(out.get(c.faction) ?? []), profile.id]);
+    const side = c?.faction ?? '';
+    if (c) out.set(side, [...(out.get(side) ?? []), profile.id]);
     return c;
   };
   addReportBots(match, total);

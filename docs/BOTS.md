@@ -673,7 +673,8 @@ the causes, each fixed where it starts:
   on a moving lift said nothing about the lift's top).
 
 `BotBrain.doing` says what a bot did on its last think and so why it stood still when it did; `pnpm bot-report`
-reads it.
+reads it. It deals its bots' base personalities per side, as the game does (`addReportBots`); until 22 December 2026 one
+cycle over the match gave one team every Berserker and Coward, so team scores measured before then are not comparable.
 
 ## Navigation audit (November 2026, BOT_AI_PLAN.md Phase A)
 

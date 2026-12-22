@@ -1,9 +1,14 @@
-import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, TICK_RATE, type GameEvent } from '@tiletrigger/shared';
+import { BOT_DIFFICULTIES, ProfileDealer, TICK_RATE, type GameEvent } from '@tiletrigger/shared';
 import type { Match } from '@tiletrigger/shared/match';
 
-/** A measured match's bots (bot-report): `total` of normal skill, each playing its look's own profile where it has one. */
+/**
+ * A measured match's bots (bot-report): `total` of normal skill, each playing its look's own profile where it has one,
+ * the base ones dealt per side as the game's bot filler does (ProfileDealer). One cycle over the whole match gave one
+ * team every Berserker and Coward and the other every Marksman and Wanderer (AS-B4-DEAL).
+ */
 export function addReportBots(match: Match, total: number): void {
-  for (let i = 0; i < total; i++) match.addBot(`bot${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, BOT_DIFFICULTIES.normal, true);
+  const dealer = new ProfileDealer();
+  for (let i = 0; i < total; i++) match.addBot(`bot${i}`, dealer.deal(match.nextBotTeam()), BOT_DIFFICULTIES.normal, true);
 }
 
 /**
