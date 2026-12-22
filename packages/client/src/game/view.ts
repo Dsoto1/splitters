@@ -161,7 +161,7 @@ import { shadowOnly, shadowOnlyEnd, wantsShadowSelf } from './shadowSelf.ts';
 import { ImpactVisuals } from './impactVisuals.ts';
 import { ThrowArc } from './throwArc.ts';
 import { createStarFlash, kickFlash, starFlashOn, warmStarFlash } from './muzzleVisuals.ts';
-import { MuzzleFlashRig, loadMuzzleFlashes, muzzleEffectFor } from './muzzleFlash.ts';
+import { MuzzleFlashRig, loadMuzzleFlashes, muzzleEffectFor, noMuzzleFlash } from './muzzleFlash.ts';
 import { landStyle } from './projectileLand.ts';
 import { BLAST_FADE_IN, SAFE_MUZZLE, blastSize, blastStrength, ease, indicator, reduceFlashing } from './reduceFlashing.ts';
 import { EyeAdaptation, eyeFor } from './eyeAdaptation.ts';
@@ -3450,6 +3450,8 @@ export class GameView {
   remoteFlash(slot: number, def?: WeaponDefinition, alt = false, off = false, gated = false, together = false): void {
     const a = this.avatars.get(slot);
     if (!a?.muzzle) return;
+    const barrel = alt ? def?.view.altShot : undefined;
+    if (def && !barrel && noMuzzleFlash(def)) return;
     // A pair's second gun flashes at its own muzzle; with Reduce flashing on the pair shares one flash (PairFlashGate:
     // never both at once, never more often than one gun's rounds). `gated`: the caller's gate already chose (yours).
     const pair = a.pair?.muzzle && a.pair.up > 0 ? a.pair : null;
@@ -3461,7 +3463,6 @@ export class GameView {
     }
     if (pair) this.remotePairFlashes[off ? 'left' : 'right']++;
     const set: GunFx = off && pair ? pair : a;
-    const barrel = alt ? def?.view.altShot : undefined;
     // A muzzle attachment's flash (game/attachments.ts): a flash hider's none, a suppressor's small; a brake's bigger
     // only with Reduce flashing off.
     const fm = def && !alt ? (attachmentModsFor(def, slot).flash ?? 1) : 1;
@@ -4264,7 +4265,9 @@ export class GameView {
       return;
     }
     if (def.kind === 'melee' || def.view.beam) return;
-    if (!flashes() || size <= 0) this.ownFlashes.skipped++;
+    if (noMuzzleFlash(def)) {
+      // (It kicks, and that's all: no flash, no light, for you or for the other players on the screen.)
+    } else if (!flashes() || size <= 0) this.ownFlashes.skipped++;
     else {
       this.ownFlashes[left ? 'left' : 'right']++;
       // Its light (flashLights.ts): first person from your gun's muzzle (third person: remoteFlash's, above).
