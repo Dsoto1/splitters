@@ -875,6 +875,8 @@ async function editorFlow(browser) {
   check(await thumbLoaded(page, `${tplRow} .map-thumbs .pic img`), "the Open list shows a template's picture");
   check(await planDrawn(page, `${tplRow} .map-thumbs .plan canvas`), 'and its plan beside it, drawn separately');
   await page.click('#ed-library li.draft > button:first-of-type');
+  // (The draft is compared with its map's save before it opens: DRAFT-AFTER-SAVE.)
+  await page.waitForFunction((id) => window.__editor.doc.metadata.id === id, id, { timeout: T(10000) }).catch(() => {});
   d = await doc();
   check(d.metadata.id === id && d.metadata.name === 'Draft Edit' && d.classicStructure.tiles.length === 3 && d.classicStructure.tiles[0].surfaces?.floor?.material === 'core.checker', 'opening the draft brings back the painted map with the edit');
   check(await page.evaluate(() => document.getElementById('ed-dirty').classList.contains('on')), 'an opened draft still counts as unsaved');
@@ -10708,7 +10710,8 @@ async function editorSetPieceChecks(browser) {
   await settle();
   await hover(40, 0, 24);
   await page.mouse.click((await at(40, 0, 24)).x, (await at(40, 0, 24)).y);
-  await page.waitForFunction(() => /2 copies/.test(document.getElementById('ed-sp-insp-library')?.textContent ?? ''), null, { timeout: T(10000) }).catch(() => {});
+  // (The inspector says so with the click, the panel of the piece in hand with the next frame.)
+  await page.waitForFunction(() => ['ed-sp-library', 'ed-sp-insp-library'].every((id) => /2 copies/.test(document.getElementById(id)?.textContent ?? '')), null, { timeout: T(10000) }).catch(() => {});
   versions.push(await own());
   await shot('own-other-version');
   await page.click('#ed-sp-library', { timeout: T(10000) }).catch(() => {});
