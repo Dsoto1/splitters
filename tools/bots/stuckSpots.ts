@@ -57,7 +57,9 @@ for (const seed of seeds) {
   }
   for (let t = 0; t < capMin * 60 * TICK_RATE; t++) { match.step(); if (m.ended ?? m.over) break; }
   const mine = events.filter((e) => e.seed === seed);
-  console.error(`seed ${seed}: stuck ${mine.length}, loops ${mine.filter((e) => e.loop).length}`);
+  // (Through its own side: ticks a bot kept to its way with its teammates' push against it; BotBrain.crowdKeeps.)
+  const keeps = m.combatants().reduce((n: number, c: Any) => n + (c.bot?.crowdKeeps ?? 0), 0);
+  console.error(`seed ${seed}: stuck ${mine.length}, loops ${mine.filter((e) => e.loop).length}, kept its way through its side ${(keeps / TICK_RATE).toFixed(1)} s`);
 }
 if (cellArg) {
   for (const e of events) if (cellOf(e.x, e.z) === cellArg) console.log(JSON.stringify(e));
