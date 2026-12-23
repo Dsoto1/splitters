@@ -27255,6 +27255,9 @@ async function splitscreen11Flow(browser) {
       const stepped = await page.waitForFunction(() => Math.abs(window.__eng.getHardwareScalingLevel() - 1 / 0.75) < 0.01, null, { timeout: T(20000) }).then(() => true, () => false);
       const after = { floor: await page.evaluate(() => window.__cs.floor()), scale: await scale() };
       check(before.floor.watching && !before.floor.stepped && before.scale === 1 && stepped && after.floor.stepped, `4 players: missing the floor with every cut made steps the screen to 75 % render scale (${JSON.stringify({ before, stepped, after })})`);
+      // (A match too short to count, however long this machine took to come this far: with no vote on, one that counts
+      // gives the board's place to the results card 4 s after its end, sooner than a slow machine looks. CI, 2026-12-23.)
+      await page.evaluate(() => void (window.__cs.career().startedAt = performance.now()));
       await sim(page, (m) => m.endMatch());
       await winnerOnBoard(page, 'four players');
     }
@@ -28430,7 +28433,7 @@ async function winnerOnBoard(page, who) {
           return e.bottom > b.top && e.top < b.bottom && e.right > b.left && e.left < b.right;
         });
         const clear = (el, on) => !on || !el || el.hidden || !el.offsetHeight || r.bottom <= el.getBoundingClientRect().top;
-        out[`${v ? 'vote' : 'no vote'}, ${a ? 'awards' : 'no awards'}`] = !board.hidden && !!r && r.height > 0 && line.textContent === banner.textContent && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && line.scrollWidth <= line.clientWidth && clear(vote, v) && clear(awards, a) && getComputedStyle(banner).visibility === 'hidden' && !over.length && (rows || 'an own row is cut or covered');
+        out[`${v ? 'vote' : 'no vote'}, ${a ? 'awards' : 'no awards'}`] = board.hidden ? `no board${hud.classList.contains('progress-on') ? ', the results card in its place' : ''}` : !!r && r.height > 0 && line.textContent === banner.textContent && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && line.scrollWidth <= line.clientWidth && clear(vote, v) && clear(awards, a) && getComputedStyle(banner).visibility === 'hidden' && !over.length && (rows || 'an own row is cut or covered');
       }
       [hud.className, hud.style.cssText] = was;
       done({ says: banner.textContent, ...out });
