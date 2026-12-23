@@ -44,6 +44,8 @@ The ladder commits alone on 9d670cb84 (8406f5263), against 9d670cb84 itself, sam
 
 Without Express Lobby a changed match has 4.7 more stuck moments, give or take 8.8: not distinguishable from chance. Vinefall Sanctum's rise is six matches, all of it unproven either way; it is the one to look at if anybody sees bots stick there.
 
+**Vinefall Sanctum again, on fresh seeds (19:00 UTC): the rise does not repeat.** Seeds 3 to 10 in the same three modes, 180 s, 24 pairs: stuck 4850 → 4227 (−26.0 ± 26.1 a match, fewer in 19), idle out of a fight 5774 → 5091 s (−28.5 ± 23.5, less in 18), downed 2517 → 2461 (−2.3 ± 5.8). By mode, stuck: TDM −38.9 ± 63.6, KOTH +2.4 ± 53.7, CTF −41.4 ± 29.0. Around −12, 0, −12 more got stuck (80 → 186 of the listed moments) while the total fell; not looked into.
+
 ## The other ladders
 
 Only Express Lobby (10 ladders), the coverage map (1) and Vinefall Sanctum (2 one-way links) have such a ledge. The ladders with no walkable ground at one end are unchanged, bots simply have no route over them: Iron Tide 6 (their feet are in the sea),
