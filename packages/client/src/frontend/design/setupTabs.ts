@@ -1,0 +1,254 @@
+import { BOT_TYPES, MODE_LABELS } from '@tiletrigger/shared';
+import type { FootParts, SetupParts, SetupTab } from '../frontEnd.ts';
+import { el, inert } from '../setupControls.ts';
+import { modeSign } from './modeSigns.ts';
+import { asChecks, asChips, asLink, asNote, asRow, asStep, box, chips, fold, heading, link, mainButton, note, onOff, row, sign } from './parts.ts';
+import { roster, rosterEditor, type OpenCard } from './teams.ts';
+
+/**
+ * Match Setup's four tabs and the foot under them (docs/design/MENU_REDESIGN.md). What the owner's pictures draw stands
+ * first in each tab, as they draw it; everything else the game can set follows under it, in the same parts.
+ */
+
+const many = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`;
+
+/** The match's size in a word: 8v8, 6 teams, 12 players, Squad of 4 (Solo). */
+export const sizeWords = (p: Pick<SetupParts, 'team' | 'coop' | 'sizes' | 'players'>): string =>
+  p.team ? (p.sizes.length <= 4 ? p.sizes.join('v') : many(p.sizes.length, 'team')) : !p.coop ? many(p.players, 'player') : p.players === 1 ? 'Solo' : `Squad of ${p.players}`;
+
+export const botsWords = (n: number): string => (n ? many(n, 'bot') : 'No bots');
+
+/** The rules the Rules tab draws, in the pictures' order; the others stand under them. */
+export const DRAWN_RULES = ['ff', 'respawn', 'leaders', 'squad', 'streaks', 'gravity', 'lethality', 'ballistics'] as const;
+
+/** What the tabs keep over their redraws. */
+export interface TabsState {
+  /** The team whose card is open. */
+  card: OpenCard;
+  /** Save this setup was pressed: its name is asked for. */
+  naming: boolean;
+  /** Which of the Rules tab's folds are open: the front end's, kept while the page is. */
+  folds: { open(id: string): boolean; set(id: string, open: boolean): void };
+}
+
+/** What the front end adds to the setup's own parts: the modes to change to while that is open, and who shares this screen. */
+export interface Besides {
+  modes: HTMLElement[];
+  couch: HTMLElement[];
+}
+
+export function setupTabs(p: SetupParts, besides: Besides, state: TabsState): Record<SetupTab, HTMLElement[]> {
+  return { match: matchPane(p, besides, state), bots: botsPane(p), rules: rulesPane(p, state), presets: presetsPane(p, state) };
+}
+
+/** A setting in one half of the panel's width beside another; a row over the whole width. */
+const pair = (cls: string, ...rows: HTMLElement[]): HTMLElement => el('div', { class: `d-pair${cls}` }, ...rows);
+const pairs = (rows: HTMLElement[]): HTMLElement[] => rows.flatMap((r, i) => (i % 2 ? [] : [pair('', r, ...(rows[i + 1] ? [rows[i + 1]!] : []))]));
+const across = (cls: string, r: HTMLElement): HTMLElement => el('div', { class: cls }, r);
+const stack = (cls: string, ...rows: HTMLElement[]): HTMLElement => el('div', { class: `stack${cls}` }, ...rows);
+/** A heading under the drawn rows, and what stands under it. */
+const more = (text: string, end?: string | HTMLElement, tip?: string): HTMLElement => heading(text, end, { cls: 's-more', tip });
+
+/** A phone held upright: the picture ends at Even teams there, so what follows is behind one line. */
+const upright = (): boolean => typeof matchMedia === 'function' && matchMedia('(max-width: 679.98px)').matches;
+
+/** Match setup: the mode, what wins, who plays on which side; then the teams' cards, the mode's own numbers, its variants, who shares this screen. */
+function matchPane(p: SetupParts, { modes, couch }: Besides, state: TabsState): HTMLElement[] {
+  const mode = MODE_LABELS[p.s.mode];
+  const change = el('button', { type: 'button', class: 'd-mode', id: 'change-mode' }, modeSign(p.s.mode), el('b', { textContent: mode }), el('span', {}, 'Change mode', sign('on')));
+  change.setAttribute('aria-label', `Game mode: ${mode}. Change mode`);
+  change.setAttribute('aria-expanded', String(modes.length > 0));
+  change.addEventListener('click', p.changeMode);
+  const rows = (list: readonly { label: string; tip: string; control: HTMLElement }[]) => list.map((w) => row(w.label, w.control, { tip: w.tip }));
+  const wins = rows(p.win.filter((w) => !w.own));
+  const out = [change, ...modes, ...(wins.length ? pairs(wins) : [note(`${mode} ends through the mission, not a score or a clock.`)])];
+  // Set by hand: the way back to what suits the match's size.
+  if (p.suggested) out.push(el('div', { class: 'd-links s-back' }, link(`Back to ${p.suggested.words}`, p.suggested.back, { id: 'setup-limits-reset', sign: 'back', tip: `What suits ${p.suggested.size}: score and time follow the match's size again` })));
+  if (p.timeRowOff && !p.coop) out.push(note(p.timeRowOff));
+
+  out.push(heading(p.team ? 'Teams & players' : p.coop ? 'Squad' : 'Players', many(p.players, 'slot'), { cls: 's-teams' }));
+  if (p.teams) {
+    out.push(pair(' p-teams', row('Teams', asStep(p.teams.count()), { tip: p.teams.countTip }), row('Per team', p.teams.perTeam, { tip: "Players on each team, you among them. Bots fill every place; hosting online, friends who join take bots' places." })));
+  } else if (p.solo) out.push(pair(' p-teams', el('div', { class: 'd-row' }, el('span', { class: 'd-label', textContent: p.solo.total })), row(p.solo.label, p.solo.control, { tip: p.solo.tip })));
+  out.push(sizeRow(p));
+  // Why the last change stopped short (a limit), beside what was pressed.
+  if (p.stopped) out.push(el('p', { class: 'd-note d-say', id: p.team ? 'arcade-team-stopped' : 'arcade-bots-stopped', role: 'status', textContent: p.stopped }));
+  if (p.teams) {
+    const { assign, even, setEven } = p.teams;
+    // (Uneven teams: each side's own size is on its card, so one opens to show it.)
+    const uneven = (on: boolean) => {
+      if (!on && state.card.team === null) state.card.team = Math.max(0, p.teams!.sides.findIndex((t) => t.you));
+      if (!on) state.folds.set('setup-more', true);
+      setEven(on);
+    };
+    out.push(
+      across('r-yours', row('Your team', chips(assign.options, assign.value, assign.set, 'arcade-assign'), { tip: assign.tip })),
+      across('r-even', row('Even teams', onOff(even, uneven, 'arcade-even'), { tip: 'Keep every team the same size: a bot added or taken away changes every team alike.' })),
+    );
+  }
+
+  /** What the picture doesn't show, by name. */
+  const rest: [string, HTMLElement[]][] = [];
+  if (p.teams) rest.push(['Teams', [rosterEditor(p.teams, state.card)]]);
+  const own = [...rows(p.win.filter((w) => w.own)), ...rows(p.modeRows)];
+  if (own.length) rest.push([mode, [more(mode), ...pairs(own)]]);
+  if (p.variants.length) {
+    const variants = el('div', { class: 'd-chips many', id: 'setup-variants', role: 'group' }, ...p.variants.map((v) => {
+      const b = el('button', { type: 'button', class: `d-chip${v.on ? ' on' : ''}`, id: `setup-variant-${v.variant.id}`, textContent: v.variant.label });
+      b.dataset.variant = v.variant.id;
+      b.dataset.tip = v.variant.tip;
+      b.setAttribute('aria-pressed', String(v.on));
+      inert(b, v.disabled ? `${v.variant.tip}\n\n${v.disabled}` : null);
+      b.addEventListener('click', v.press);
+      return b;
+    }));
+    variants.setAttribute('aria-label', 'Variants');
+    rest.push(['Variants', [more('Variants'), variants]]);
+  }
+  if (couch.length) rest.push(['Split screen', couch.map(asNote)]);
+  const under = rest.flatMap(([, parts]) => parts);
+  if (!upright() || !under.length) return [...out, ...under];
+  return [...out, fold({ id: 'setup-more', title: 'More', count: rest.map(([name]) => name).join(' · '), open: state.folds.open('setup-more'), toggled: (open) => state.folds.set('setup-more', open) }, el('div', {}, ...under))];
+}
+
+/** The sizes in one press: six that fit this map and device, the map's own marked. */
+function sizeRow(p: SetupParts): HTMLElement {
+  const sizes = el(
+    'div',
+    { class: 'd-chips six', id: 'setup-sizes', role: 'group' },
+    ...p.sixSizes.map((c) => {
+      const b = el('button', { type: 'button', class: `d-chip size-chip${c.on ? ' on' : ''}${c.pick ? ' pick' : ''}`, id: `setup-size-${c.id}`, textContent: c.label });
+      b.dataset.preset = c.id;
+      b.dataset.tip = c.tip;
+      b.setAttribute('aria-pressed', String(c.on));
+      if (c.pick) b.setAttribute('aria-label', `${c.label}, the map's own size`);
+      inert(b, c.off);
+      b.addEventListener('click', c.press);
+      return b;
+    }),
+  );
+  sizes.setAttribute('aria-label', p.coop ? 'Squad sizes' : 'Team sizes');
+  return sizes;
+}
+
+/** Bots & AI: how they play, who plays where; then which characters they are, their ranks, your own bots. */
+function botsPane(p: SetupParts): HTMLElement[] {
+  const rule = (id: string) => p.botRules.find((x) => x.id === id)!;
+  const style = rule('style');
+  const { names, ranks } = p.bots.options;
+  const random = p.teams?.assign.value === 'random';
+  // The types, ticked by themselves, and All, None, the map's own (setupControls.ts botTypePicker).
+  const [types, foot] = [...rule('cast').control.children] as HTMLElement[];
+  foot!.className = 'd-links';
+  for (const b of foot!.querySelectorAll('button')) asLink(b);
+  const { own } = p.bots;
+  own.sum.className = 'd-value';
+  own.edit.className = 'd-chip';
+  return [
+    stack('', row('Bot skill', p.bots.skill, { tip: p.bots.skillTip }), row(style.label, style.control, { tip: style.tip }), row(names.label, onOff(names.on, names.set, names.id), { tip: names.tip })),
+    heading('Bot roster', botsWords(p.players - 1)),
+    ...(p.teams ? [roster(p.teams), note(`Bots fill the remaining slots.${random ? ' One less wherever you land.' : ''}`)] : [note(p.solo!.line)]),
+    more('Bot types', `${types!.querySelectorAll('input:checked').length} of ${BOT_TYPES.length}`, p.bots.castTip),
+    asChecks(types!),
+    foot!,
+    more('Bot options'),
+    stack('', row(ranks.label, onOff(ranks.on, ranks.set, ranks.id), { tip: ranks.tip }), row(own.label, el('div', { class: 'd-line' }, own.sum, asLink(own.clear), own.edit), { tip: own.tip })),
+  ];
+}
+
+/** Rules: the eight that matter most; then what is changed and the way back, and the others in their folds. */
+function rulesPane(p: SetupParts, state: TabsState): HTMLElement[] {
+  const rows = (list: SetupParts['extras']) => stack(' tight', ...list.map((x) => row(x.label, x.id === 'powerups' ? asChips(x.control) : x.control, { tip: x.tip, disabled: x.disabled, id: `setup-rule-${x.id}` })));
+  const drawn = DRAWN_RULES.map((id) => p.extras.find((x) => x.id === id)!);
+  const others = p.extras.filter((x) => !drawn.includes(x));
+  const changed = (n: number) => (n ? `${n} changed` : 'Standard');
+  const part = (id: string, title: string, n: number, body: HTMLElement) => fold({ id, title, count: changed(n), open: state.folds.open(id), toggled: (open) => state.folds.set(id, open) }, body);
+  // (Their rows load with their own code: dressed as they come in.)
+  p.combat.rows.className = 'stack tight';
+  void p.combat.ready.then(() => p.combat.rows.replaceChildren(...([...p.combat.rows.children] as HTMLElement[]).map(asRow)));
+  return [
+    rows(drawn),
+    ...(p.changed.length ? [more(`${p.changed.length} changed`, asLink(p.reset)), el('p', { class: 'd-note d-dots', id: 'setup-rule-chips' }, ...p.changed.map((x) => el('span', { textContent: x.value })))] : []),
+    part('setup-rules', 'More rules', p.live(others).length, rows(others)),
+    part('setup-combat', 'Combat rules', p.combat.changed, p.combat.rows),
+    part('setup-arsenal', 'Weapons, pickups & vehicles', p.live(p.arsenal).length, rows(p.arsenal)),
+  ];
+}
+
+/** Presets: what is set now and keeping it, the ones kept; then the party presets and the playlists. */
+function presetsPane(p: SetupParts, state: TabsState): HTMLElement[] {
+  const { saved } = p;
+  const name = el('input', { class: 'd-field', id: 'setup-save-name', placeholder: saved.fallback, maxLength: 40, value: saved.name });
+  name.setAttribute('aria-label', 'Name this setup');
+  const done = () => {
+    state.naming = false;
+    if (!saved.keep(name.value)) state.naming = true;
+  };
+  const save = el('button', { type: 'button', class: 'd-chip', id: 'setup-save', textContent: 'Save' });
+  save.addEventListener('click', done);
+  name.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') (e.preventDefault(), done());
+    if (e.key === 'Escape') (e.stopPropagation(), ask(false));
+  });
+  const naming = el('div', { class: 'd-line s-naming', hidden: !state.naming }, name, save);
+  const keep = el('button', { type: 'button', class: 'd-go', id: 'setup-keep' }, 'Save this setup', sign('copy'));
+  /** Ask for a name, or no longer. */
+  const ask = (on: boolean) => {
+    state.naming = on;
+    naming.hidden = !on;
+    keep.setAttribute('aria-expanded', String(on));
+    (on ? name : keep).focus({ preventScroll: true });
+    if (on) (name.select(), naming.scrollIntoView({ block: 'nearest' }));
+  };
+  keep.setAttribute('aria-expanded', String(state.naming));
+  keep.addEventListener('click', () => ask(!state.naming));
+  p.party.className = 'd-bundles';
+  for (const b of p.party.querySelectorAll('button')) b.className = `d-bundle${b.classList.contains('on') ? ' on' : ''}${b.classList.contains('off') ? ' off' : ''}`;
+  return [
+    heading('Current setup', undefined, { cls: 's-current' }),
+    el('h3', { class: 'd-name', textContent: p.map.metadata.name }),
+    note([MODE_LABELS[p.s.mode], sizeWords(p), botsWords(p.players - 1), p.bots.skillLabel, ...p.ends].join(' · ')),
+    keep,
+    naming,
+    heading('Saved setups', saved.items.length ? String(saved.items.length) : undefined),
+    el('div', { class: 'd-saves', id: 'setup-saved-items' }, ...(saved.items.length ? saved.items.map((x) => {
+      const load = el('button', { type: 'button', class: 'd-chip', textContent: 'Load', title: `Load "${x.name}"` });
+      load.addEventListener('click', x.load);
+      const del = asLink(el('button', { type: 'button', textContent: 'Delete', title: `Delete "${x.name}"` }));
+      del.setAttribute('aria-label', `Delete the saved setup ${x.name}`);
+      del.addEventListener('click', x.remove);
+      const line = el('div', { class: `d-save${x.on ? ' on' : ''}` }, el('span', {}, el('b', { textContent: x.label }), el('small', { textContent: x.what })), del, load);
+      line.dataset.name = x.name;
+      return line;
+    }) : [note('No presets yet.')])),
+    more('Party presets'),
+    p.party,
+    ...(p.playlist ? [across('s-playlist', row('Playlist', p.playlist.control, { tip: p.playlist.tip, id: 'arcade-playlist' }))] : []),
+  ];
+}
+
+/** Where the match runs, whether you watch it, a line when there is something to say, and Start match. */
+export function setupFoot(f: FootParts, words: string, on: string): HTMLElement {
+  const where = chips([['offline', 'Offline'], ['online', 'Host online', f.where.off]], f.online ? 'online' : 'offline', (v) => f.where.set(v === 'online'), 'arcade-where');
+  const [offline, online] = [...where.children] as HTMLElement[];
+  offline!.id = 'arcade-offline';
+  offline!.dataset.tip = f.where.tips.offline;
+  online!.id = 'arcade-host';
+  online!.dataset.tip = f.where.off ? `${f.where.tips.online}\n\n${f.where.off}` : f.where.tips.online;
+  where.setAttribute('aria-label', 'Where the match runs');
+  const start = mainButton('Start match', el('span', {}, words, el('i', { textContent: '/' }), on), f.start.press, { id: 'arcade-start', tip: f.start.tip });
+  // It can't be started here (a map or mode still to unlock): the line over the button says why.
+  if (f.refused) {
+    start.classList.add('off');
+    start.setAttribute('aria-disabled', 'true');
+    start.setAttribute('aria-describedby', 'arcade-refused');
+  }
+  const say = f.refused ? { id: 'arcade-refused', role: 'status', text: f.refused } : f.note ? { id: 'arcade-online-note', role: 'note', text: f.note } : null;
+  return el(
+    'div',
+    { class: 'd-foot' },
+    el('div', { class: 'd-foot-row' }, where, box('Spectate', f.watch.on, f.watch.set, { id: 'arcade-spectate', tip: f.watch.tip, off: f.watch.off })),
+    ...(say ? [el('p', { class: 'd-note d-say', id: say.id, role: say.role, textContent: say.text })] : []),
+    start,
+  );
+}

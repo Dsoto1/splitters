@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { creatorLine, sizeWords } from '../src/frontend/design/matchSetup.ts';
+import { creatorLine } from '../src/frontend/design/matchSetup.ts';
+import { sizeWords } from '../src/frontend/design/setupTabs.ts';
 
 // The menus' design (docs/design/MENU_REDESIGN.md) comes screen by screen: its look may not touch a screen that hasn't had
 // its turn. So every rule of its sheet stands under `.tt-design`, checked here by the sheet itself.
@@ -68,7 +69,7 @@ describe("the design's sheet (frontend/design/menuDesign.css)", () => {
   });
 });
 
-describe("Match Setup's words (frontend/design/matchSetup.ts)", () => {
+describe("Match Setup's words (frontend/design/matchSetup.ts, setupTabs.ts)", () => {
   it('names whose map it is, our own by the name of the game, nobody when the map names nobody', () => {
     expect(creatorLine('Tile Trigger')).toBe('Map by Tile Trigger');
     expect(creatorLine('ChronoSplit')).toBe('Map by Tile Trigger');

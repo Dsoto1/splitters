@@ -420,10 +420,9 @@ export interface TeamEditorOptions {
   /**
    * Match Setup's compact cards. `sizeSteps` false: the cards show who plays (players and bots) and no size stepper of
    * their own: the size is the setup's one control (the size chips and Per team; owner, 2026-11-23). Match Setup
-   * shows them only with Even teams off, for uneven teams. `apart`: the number of teams (teamCount) and Even teams
-   * (setEvenTeams) stand in rows of their own elsewhere on the page, not here.
+   * shows them only with Even teams off, for uneven teams.
    */
-  compact?: { extra?: HTMLElement[]; countTo?: HTMLElement; sizeSteps?: boolean; apart?: boolean };
+  compact?: { extra?: HTMLElement[]; countTo?: HTMLElement; sizeSteps?: boolean };
   /** The new teams, and why the change stopped short of what was asked (null: it didn't). */
   onChange: (next: TeamEditorState, stopped: string | null) => void;
 }
@@ -466,20 +465,33 @@ export function setEvenTeams(o: TeamEditorOptions, on: boolean): void {
   else emit({});
 }
 
+/** One team's pieces, made once: whoever lays them out puts each in its place. */
+export interface TeamPieces {
+  color: string;
+  /** Its colour: a swatch that opens the picker. */
+  swatch: HTMLDetailsElement;
+  name: HTMLInputElement;
+  /** The emblem of the identity it plays as, on a dark plate (readable in either theme, white Wraith too); its tag in the tip. */
+  emblem: HTMLElement | null;
+  /** Random: another of the identities (absent while names can't change). */
+  dice: HTMLElement | null;
+  /** Its size: a bot fewer, a bot more, or typed. */
+  size: HTMLElement;
+  /** Play on this team (absent on yours, and where nobody can pick). */
+  join: HTMLElement | null;
+  /** Who is on it: people, and bots. */
+  mine: number;
+  bots: number;
+}
+
 /**
- * Teams, freely: how many (2–8), and each one's people, bots and size, name and colour (from the palette).
- * Each team reads as who's on it ("You + 23 bots"); its − and + take a bot off or add one, and the team
- * shrinks or grows with it (a typed size sets the team). Even teams keep every team matched. A change
- * that hits a limit (the device) says so under the teams. Drag a bot pip to another team to
- * move a bot there, or drag yourself (or press Join) to play on that team.
+ * Teams, freely, in pieces: each one's colour, name, emblem, size and Join; a team or all of them at random; the two
+ * sides switched; two colours too close, with the nudge. teamEditor and the design's roster (design/teams.ts) lay them out.
  */
-export function teamEditor(o: TeamEditorOptions): HTMLElement {
+export function teamPieces(o: TeamEditorOptions) {
   const s = o.state;
-  const n = s.sizes.length;
-  const total = s.sizes.reduce((a, b) => a + b, 0);
   const even = !!o.even?.on;
   const { people, opts, emblems, emit, resize } = teamChanges(o);
-  const humans = people.reduce((a, b) => a + b, 0);
   // Team colours (owner, 2026-12-14): any colour from the wheel; one too close to another team's is flagged, with a nudge.
   const vision = savedVision();
   const clashes = o.namesLocked ? [] : colourClashes(s.colors, vision);
@@ -509,52 +521,24 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
     refocus = [`${o.id}-team-random-all`];
     emit({ names: ts.map((t) => t.name), colors: ts.map((t) => t.color), emblems: ts.map((t) => t.id) });
   };
-  const moveBot = (from: number, to: number) => {
-    if (from === to) return;
-    const sizes = [...s.sizes];
-    if (sizes[from]! <= Math.max(1, people[from]!) || sizes[to]! >= MAX_TEAM_SIZE) return;
-    sizes[from]!--;
-    sizes[to]!++;
-    emit({ sizes });
-  };
-  const apart = !!o.compact?.apart;
-  const count = teamCount(o);
-  const head = el(
-    'div',
-    { class: 'team-head' },
-    el('span', { class: 'row-label', textContent: 'Teams' }),
-    count,
-    ...(o.even && !apart ? [evenSwitch(`${o.id}-even`, even, (on) => setEvenTeams(o, on))] : []),
-    ...(o.namesLocked ? [] : [randomAllButton(o.id, rollAll)]),
-    el('span', { class: 'team-total', id: `${o.id}-team-total`, textContent: `${s.sizes.join('v')} · ${s.you !== null || !humans ? peopleAndBots(humans, total - humans) : `${humans} ${humans === 1 ? 'player' : 'players'} + ${total - humans} bots`}` }),
-  );
-  // A team identity's emblem on a dark plate before the name (readable in either theme, white Wraith too), its tag in the tip.
-  const teamTop = (i: number): HTMLElement[] => {
+  const emblemOf = (i: number): HTMLElement | null => {
     const t = teamIdentity(emblems[i]);
-    if (!t) return [];
+    if (!t) return null;
     const plate = el('span', { class: 'team-emb', id: `${o.id}-team-emb-${i}`, title: `${t.name} · ${t.tag}` });
     plate.dataset.emblem = t.id;
     plate.innerHTML = `<svg viewBox="0 0 100 100" role="img" aria-label="${t.name} emblem">${teamEmblemBody(t.id, t.color)}</svg>`;
-    return [plate];
+    return plate;
   };
-  const dice = (i: number): HTMLElement[] => {
-    if (o.namesLocked) return [];
+  const diceOf = (i: number): HTMLElement | null => {
+    if (o.namesLocked) return null;
     const b = el('button', { type: 'button', class: 'team-random', id: `${o.id}-team-random-${i}`, title: 'Random team: a name, tag, colour and emblem from the list, never close to another team\'s colour' }, glyph(GLYPHS.dice));
     b.setAttribute('aria-label', `Random team ${i + 1}`);
     b.dataset.tip = 'Random team';
     b.addEventListener('click', () => rollTeam(i));
-    return [b];
+    return b;
   };
-  const cards = el('div', { class: 'team-cards', id: `${o.id}-team-cards` });
-  // Match Setup, two teams and you on one: a switch-sides button between the cards stands in for Join.
-  const swapSides = !!o.compact && n === 2 && s.you !== null && !!o.youLabel;
-  const many = !!o.compact && n >= 5;
-  if (many) cards.classList.add('many');
-  s.sizes.forEach((size, i) => {
+  const teams = s.sizes.map((size, i): TeamPieces => {
     const color = s.colors[i] ?? TEAM_PALETTE[i % TEAM_PALETTE.length]!;
-    const card = el('div', { class: `team-card${s.you === i ? ' mine' : ''}` });
-    card.dataset.team = String(i);
-    card.style.setProperty('--team', color);
     // Colour: a swatch that opens the picker (the palette, a free wheel, the warning and its nudge).
     const swatch = colourPicker(o, i, color, vision, clashes, setColour);
     const teamName = s.names[i] || `team ${i + 1}`;
@@ -569,16 +553,121 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
       emit({ names, emblems: next });
     });
     const mine = people[i]!;
-    const bots = Math.max(0, size - mine);
     // − and + are a bot less or more (the team shrinks or grows with it); the number is the team's size, and typeable.
     // + goes up to the largest team: past the cap, setTeamSize stops and says whose limit it is.
     const floor = even ? Math.max(...people.map((p) => Math.max(1, p))) : Math.max(1, mine);
-    const sizeStep = stepper({ value: size, min: floor, max: MAX_TEAM_SIZE, id: `${o.id}-team-size-${i}`, label: `players on ${teamName}`, onChange: (v) => resize(setTeamSize(s.sizes, i, v, opts)) });
-    const [minus, plus] = [sizeStep.firstElementChild as HTMLElement, sizeStep.lastElementChild as HTMLElement];
+    const step = stepper({ value: size, min: floor, max: MAX_TEAM_SIZE, id: `${o.id}-team-size-${i}`, label: `players on ${teamName}`, onChange: (v) => resize(setTeamSize(s.sizes, i, v, opts)) });
+    const [minus, plus] = [step.firstElementChild as HTMLElement, step.lastElementChild as HTMLElement];
     minus.setAttribute('aria-label', `One bot fewer on ${teamName}`);
     plus.setAttribute('aria-label', `One more bot on ${teamName}`);
     minus.dataset.tip = even ? 'One bot fewer on every team' : 'One bot fewer: the team shrinks';
     plus.dataset.tip = even ? 'One more bot on every team' : 'One more bot: the team grows';
+    let join: HTMLElement | null = null;
+    if (o.youLabel && s.you !== i) {
+      join = el('button', { type: 'button', class: 'team-join link', textContent: 'Join', title: 'Play on this team' });
+      join.dataset.team = String(i);
+      join.addEventListener('click', () => emit({ you: i }));
+    }
+    return { color, swatch, name, emblem: emblemOf(i), dice: diceOf(i), size: step, join, mine, bots: Math.max(0, size - mine) };
+  });
+  // Two teams, you on one: one button puts you on the other (what Join does with more teams).
+  let swap: HTMLElement | null = null;
+  if (s.sizes.length === 2 && s.you !== null && o.youLabel) {
+    const other = s.you === 0 ? 1 : 0;
+    swap = el('button', { type: 'button', class: 'team-swap', id: `${o.id}-team-swap`, title: `Switch sides: play on ${s.names[other] || `team ${other + 1}`}` }, glyph(GLYPHS.swap));
+    swap.setAttribute('aria-label', swap.title);
+    swap.addEventListener('click', () => emit({ you: other }));
+  }
+  let clashing: HTMLElement | null = null;
+  const clash = clashes[0];
+  if (clash) {
+    // The worst pair, in a line under the teams: which two, in whose eyes, and a nudge for the one changed last.
+    const last = lastEdited.get(o.id);
+    const move = last === clash.team || last === clash.other ? last : clash.other;
+    const keep = move === clash.team ? clash.other : clash.team;
+    const nameOf = (k: number) => s.names[k] || `Team ${k + 1}`;
+    const more = clashes.length - 1;
+    const nudge = el('button', { type: 'button', class: 'team-nudge', id: `${o.id}-team-nudge`, textContent: `Nudge ${nameOf(move)}`, title: `Move ${nameOf(move)}'s colour the least way to one every team can tell apart` });
+    nudge.dataset.team = String(move);
+    // (The design's roster shows a team's swatch only while its card is open: then the card has the focus.)
+    nudge.addEventListener('click', () => setColour(move, nudgeColour(s.colors, move, vision), [`${o.id}-colour-${move}`, `${o.id}-team-card-${move}`], false));
+    const words = viewWords(clash.view);
+    clashing = el(
+      'p',
+      { class: 'cap-note team-clash', id: `${o.id}-team-clash`, role: 'status' },
+      el('span', { textContent: `${nameOf(keep)} and ${nameOf(move)} look alike${words ? ` with ${words}` : ''}${more ? ` (and ${more} more ${more === 1 ? 'pair' : 'pairs'})` : ''}.` }),
+      nudge,
+    );
+  }
+  // Back to the control pressed (the panel redraws on every change: a controller's ring stays where it was).
+  if (refocus.length) {
+    const ids = refocus;
+    refocus = [];
+    queueMicrotask(() => {
+      const to = ids.map((id) => document.getElementById(id)).find((e) => e);
+      if (!to) return;
+      const ring = !!document.querySelector('.pad-focus');
+      if (ring) {
+        for (const x of document.querySelectorAll('.pad-focus')) x.classList.remove('pad-focus');
+        to.classList.add('pad-focus');
+      }
+      to.focus({ preventScroll: true });
+    });
+  }
+  return {
+    teams,
+    people,
+    even,
+    /** Every team at random (absent while names can't change). */
+    randomAll: o.namesLocked ? null : randomAllButton(o.id, rollAll),
+    swap,
+    clashing,
+    /** A colour picker is open: it covers what's under the teams, and says itself which colours are too close. */
+    picking: !!pickerOpen?.startsWith(`${o.id}-`),
+    emit,
+  };
+}
+
+/**
+ * Teams, freely: how many (2–8), and each one's people, bots and size, name and colour (from the palette).
+ * Each team reads as who's on it ("You + 23 bots"); its − and + take a bot off or add one, and the team
+ * shrinks or grows with it (a typed size sets the team). Even teams keep every team matched. A change
+ * that hits a limit (the device) says so under the teams. Drag a bot pip to another team to
+ * move a bot there, or drag yourself (or press Join) to play on that team.
+ */
+export function teamEditor(o: TeamEditorOptions): HTMLElement {
+  const s = o.state;
+  const n = s.sizes.length;
+  const total = s.sizes.reduce((a, b) => a + b, 0);
+  const { teams, people, even, randomAll, swap, clashing, picking, emit } = teamPieces(o);
+  const humans = people.reduce((a, b) => a + b, 0);
+  const moveBot = (from: number, to: number) => {
+    if (from === to) return;
+    const sizes = [...s.sizes];
+    if (sizes[from]! <= Math.max(1, people[from]!) || sizes[to]! >= MAX_TEAM_SIZE) return;
+    sizes[from]!--;
+    sizes[to]!++;
+    emit({ sizes });
+  };
+  const count = teamCount(o);
+  const head = el(
+    'div',
+    { class: 'team-head' },
+    el('span', { class: 'row-label', textContent: 'Teams' }),
+    count,
+    ...(o.even ? [evenSwitch(`${o.id}-even`, even, (on) => setEvenTeams(o, on))] : []),
+    ...(randomAll ? [randomAll] : []),
+    el('span', { class: 'team-total', id: `${o.id}-team-total`, textContent: `${s.sizes.join('v')} · ${s.you !== null || !humans ? peopleAndBots(humans, total - humans) : `${humans} ${humans === 1 ? 'player' : 'players'} + ${total - humans} bots`}` }),
+  );
+  const cards = el('div', { class: 'team-cards', id: `${o.id}-team-cards` });
+  // Match Setup, two teams and you on one: the switch-sides button between the cards stands in for Join.
+  const swapSides = o.compact ? swap : null;
+  const many = !!o.compact && n >= 5;
+  if (many) cards.classList.add('many');
+  teams.forEach(({ color, swatch, name, emblem, dice, size: sizeStep, join, mine, bots }, i) => {
+    const card = el('div', { class: `team-card${s.you === i ? ' mine' : ''}` });
+    card.dataset.team = String(i);
+    card.style.setProperty('--team', color);
     // Who's on it: "You + 23 bots", "2 players + 22 bots", "24 bots" (people mid-match, you among them or not).
     const who = el('span', { class: 'team-who', id: `${o.id}-team-who-${i}`, textContent: s.you === i || !mine ? peopleAndBots(mine, bots) : `${mine} ${mine === 1 ? 'player' : 'players'}${bots ? ` + ${bots} bot${bots === 1 ? '' : 's'}` : ''}` });
     // Roster: you, people, then a pip per bot (drag one to another team).
@@ -608,12 +697,8 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
       if (what === 'you') emit({ you: i });
       else if (what.startsWith('bot:')) moveBot(Number(what.slice(4)), i);
     });
-    if (o.youLabel && s.you !== i) {
-      const join = el('button', { type: 'button', class: 'team-join link', textContent: 'Join', title: 'Play on this team' });
-      join.dataset.team = String(i);
-      join.addEventListener('click', () => emit({ you: i }));
-      roster.append(join);
-    }
+    if (join) roster.append(join);
+    const [emb, die] = [emblem ? [emblem] : [], dice ? [dice] : []];
     if (o.compact) {
       // "1 player (you) · 23 bots": who's on it, under its size. With more than two teams (or yours random), Join picks yours.
       who.textContent = `${mine} ${mine === 1 ? 'player' : 'players'}${s.you === i ? ' (you)' : ''} · ${bots} ${bots === 1 ? 'bot' : 'bots'}`;
@@ -621,67 +706,24 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
       // whole line on hover, and Join a small icon, so the name keeps its room.
       who.title = who.textContent;
       if (many) who.textContent = s.you === i || !mine ? peopleAndBots(mine, bots) : `${mine} + ${bots} ${bots === 1 ? 'bot' : 'bots'}`;
-      const join = roster.querySelector<HTMLElement>('.team-join');
       if (join && many) {
         join.textContent = '';
         join.append(glyph(GLYPHS.people));
         join.setAttribute('aria-label', `Join team ${i + 1}`);
       }
       // The team's identity under its name, beside who plays (the name keeps the top line's room): its emblem, Random.
-      const sub = el('div', { class: 'team-sub' }, ...teamTop(i), who, ...dice(i));
+      const sub = el('div', { class: 'team-sub' }, ...emb, who, ...die);
       card.append(el('div', { class: 'team-top' }, swatch, name, ...(join && !swapSides ? [join] : [])), ...(o.compact.sizeSteps === false ? [] : [sizeStep]), sub);
       if (o.compact.sizeSteps === false) card.classList.add('who-only');
-    } else card.append(el('div', { class: 'team-top' }, swatch, ...teamTop(i), name, ...dice(i)), el('div', { class: 'team-mid' }, who, sizeStep), roster);
+    } else card.append(el('div', { class: 'team-top' }, swatch, ...emb, name, ...die), el('div', { class: 'team-mid' }, who, sizeStep), roster);
     cards.append(card);
   });
-  const note = o.stopped ? [el('p', { class: 'cap-note', id: `${o.id}-team-stopped`, role: 'status', textContent: o.stopped })] : [];
-  const clash = clashes[0];
-  if (clash) {
-    // The worst pair, in a line under the cards: which two, in whose eyes, and a nudge for the one changed last.
-    const last = lastEdited.get(o.id);
-    const move = last === clash.team || last === clash.other ? last : clash.other;
-    const keep = move === clash.team ? clash.other : clash.team;
-    const nameOf = (k: number) => s.names[k] || `Team ${k + 1}`;
-    const more = clashes.length - 1;
-    const nudge = el('button', { type: 'button', class: 'team-nudge', id: `${o.id}-team-nudge`, textContent: `Nudge ${nameOf(move)}`, title: `Move ${nameOf(move)}'s colour the least way to one every team can tell apart` });
-    nudge.dataset.team = String(move);
-    nudge.addEventListener('click', () => setColour(move, nudgeColour(s.colors, move, vision), [`${o.id}-colour-${move}`], false));
-    const words = viewWords(clash.view);
-    note.push(
-      el(
-        'p',
-        { class: 'cap-note team-clash', id: `${o.id}-team-clash`, role: 'status' },
-        el('span', { textContent: `${nameOf(keep)} and ${nameOf(move)} look alike${words ? ` with ${words}` : ''}${more ? ` (and ${more} more ${more === 1 ? 'pair' : 'pairs'})` : ''}.` }),
-        nudge,
-      ),
-    );
-  }
-  // Back to the control pressed (the panel redraws on every change: a controller's ring stays where it was).
-  if (refocus.length) {
-    const ids = refocus;
-    refocus = [];
-    queueMicrotask(() => {
-      const to = ids.map((id) => document.getElementById(id)).find((e) => e);
-      if (!to) return;
-      const ring = !!document.querySelector('.pad-focus');
-      if (ring) {
-        for (const x of document.querySelectorAll('.pad-focus')) x.classList.remove('pad-focus');
-        to.classList.add('pad-focus');
-      }
-      to.focus({ preventScroll: true });
-    });
-  }
-  // An open colour picker covers what's under the cards: the closeness line moves into it (colourPicker) meanwhile.
-  const picking = !!pickerOpen?.startsWith(`${o.id}-`);
+  const note = [...(o.stopped ? [el('p', { class: 'cap-note', id: `${o.id}-team-stopped`, role: 'status', textContent: o.stopped })] : []), ...(clashing ? [clashing] : [])];
+  // (An open colour picker covers what's under the cards: the closeness line moves into it meanwhile.)
   if (!o.compact) return el('div', { class: `team-editor${picking ? ' picking' : ''}` }, head, cards, ...note);
   if (swapSides) {
-    // Two teams, you on one: one button between them puts you on the other (what Join does with more teams).
-    const other = s.you === 0 ? 1 : 0;
-    const swap = el('button', { type: 'button', class: 'team-swap', id: `${o.id}-team-swap`, title: `Switch sides: play on ${s.names[other] || `team ${other + 1}`}` }, glyph(GLYPHS.swap));
-    swap.setAttribute('aria-label', swap.title);
-    swap.addEventListener('click', () => emit({ you: other }));
     cards.classList.add('two');
-    cards.insertBefore(swap, cards.lastElementChild);
+    cards.insertBefore(swapSides, cards.lastElementChild);
   }
   // Under the cards, one line: the total ("Total: 8v8 · 16 combatants"), `extra` (Your team) and Even teams. How many
   // teams goes where the caller wants it (the section's title line), else on this line.
@@ -690,7 +732,7 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
   totalLine.textContent = `${s.sizes.join('v')} · ${total} combatants`;
   const countBox = el('span', { class: 'team-count' }, label!, countStep!);
   if (o.compact.countTo) o.compact.countTo.replaceChildren(countBox);
-  const foot = el('div', { class: 'team-foot' }, el('span', { class: 'team-sum', id: `${o.id}-team-sum` }, 'Total: ', totalLine), ...(o.compact.countTo || apart ? [] : [countBox]), ...(o.compact.extra ?? []), ...rest);
+  const foot = el('div', { class: 'team-foot' }, el('span', { class: 'team-sum', id: `${o.id}-team-sum` }, 'Total: ', totalLine), ...(o.compact.countTo ? [] : [countBox]), ...(o.compact.extra ?? []), ...rest);
   return el('div', { class: `team-editor compact${picking ? ' picking' : ''}` }, cards, foot, ...note);
 }
 

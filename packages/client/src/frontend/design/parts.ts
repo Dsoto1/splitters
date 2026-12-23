@@ -20,6 +20,11 @@ const SIGNS = {
   star: ['0 0 16 16', 'M8 1.6l2 4.2 4.6.6-3.4 3.2.9 4.5L8 11.9l-4.1 2.2.9-4.5L1.4 6.4 6 5.8z'],
   search: ['0 0 16 16', 'M10.8 10.8 15 15M12.3 6.9a5.4 5.4 0 1 1-10.8 0 5.4 5.4 0 0 1 10.8 0z'],
   filter: ['0 0 16 16', 'M1 2h14L9.8 8.4v6L6.2 12.6V8.4z'],
+  info: ['0 0 16 16', 'M8 7.2V13M8 3v.1'],
+  close: ['0 0 16 16', 'M3 3l10 10M13 3 3 13'],
+  dice: ['0 0 16 16', 'M1.5 1.5h13v13h-13zM5 5h.1M11 5h.1M8 8h.1M5 11h.1M11 11h.1'],
+  swap: ['0 0 18 16', 'M1.5 4.5H16M12.5 1 16 4.5 12.5 8M16.5 11.5H2M5.5 8 2 11.5 5.5 15'],
+  down: ['0 0 14 9', 'M1.5 1.5 7 7l5.5-5.5'],
 } as const satisfies Record<string, readonly [box: string, path: string]>;
 export type Sign = keyof typeof SIGNS;
 
@@ -85,13 +90,42 @@ export function footer(place: HTMLElement, keys: readonly (readonly [key: string
 export const kicker = (text: string): HTMLElement => el('p', { class: 'd-kicker', textContent: text });
 export const title = (text: string): HTMLElement => el('h2', { class: 'd-title', textContent: text });
 
-/** A section's heading: amber, a thin line, at its end how much there is (`note`). */
-export function heading(text: string, note?: string | HTMLElement, cls = ''): HTMLElement {
-  return el('h4', { class: `d-sec${cls ? ` ${cls}` : ''}` }, text, ...(note === undefined ? [] : [typeof note === 'string' ? el('small', { textContent: note }) : note]));
+/** A section's heading: amber, a thin line, at its end how much there is or something to press (`end`); `tip`: what it is about, on its words. */
+export function heading(text: string, end?: string | HTMLElement, o: { cls?: string; tip?: string } = {}): HTMLElement {
+  return el('h4', { class: `d-sec${o.cls ? ` ${o.cls}` : ''}` }, o.tip ? explained(el('span', { textContent: text }), text, o.tip) : text, ...(end === undefined ? [] : [typeof end === 'string' ? el('small', { textContent: end }) : end]));
+}
+
+/** What a name stands for, on the name itself (hover, focus, a tap); no sign of its own. */
+function explained(name: HTMLElement, text: string, tip: string): HTMLElement {
+  name.dataset.tip = tip;
+  name.tabIndex = 0;
+  name.setAttribute('role', 'note');
+  name.setAttribute('aria-label', `${text}: ${tip}`);
+  return name;
 }
 
 /** A line of quiet text. */
 export const note = (text: string): HTMLElement => el('p', { class: 'd-note', textContent: text });
+/** A line made elsewhere, as one: its buttons are links. */
+export function asNote(line: HTMLElement): HTMLElement {
+  line.className = 'd-note';
+  for (const b of line.querySelectorAll('button')) asLink(b);
+  return line;
+}
+
+/** Something small to press, in cyan capitals, a sign before them if it has one. */
+export function link(label: string, press: () => void, o: { id: string; tip?: string; sign?: Sign }): HTMLButtonElement {
+  const b = asLink(el('button', { type: 'button', id: o.id, textContent: label, ...(o.tip ? { title: o.tip } : {}) }), o.sign);
+  b.addEventListener('click', press);
+  return b;
+}
+/** A button made elsewhere, as a link (what it says and does stays its own). */
+export function asLink<T extends HTMLElement>(b: T, mark?: Sign): T {
+  b.className = 'd-link';
+  b.querySelector('svg')?.remove();
+  if (mark) b.prepend(sign(mark));
+  return b;
+}
 
 /** Tabs over a panel. A tab: its id, name, the pane it opens and how many are changed in it (0: nothing said). */
 export function tabBar(tabs: readonly { id: string; label: string; pane: string; on: boolean; changed?: number; open(): void }[], o: { id: string; label: string }): HTMLElement {
@@ -122,12 +156,7 @@ export interface RowOptions {
 export function row(label: string, control: HTMLElement, o: RowOptions = {}): HTMLElement {
   const name = el('span', { class: 'd-label', textContent: label });
   const tip = [o.tip, o.disabled].filter(Boolean).join('\n\n');
-  if (tip) {
-    name.dataset.tip = tip;
-    name.tabIndex = 0;
-    name.setAttribute('role', 'note');
-    name.setAttribute('aria-label', `${label}: ${tip}`);
-  }
+  if (tip) explained(name, label, tip);
   if (o.id && !control.id) control.id = o.id;
   if (control.id) for (const b of control.querySelectorAll<HTMLElement>(':scope > button[data-value]:not([id])')) b.id = `${control.id}-${b.dataset.value}`;
   if (!control.hasAttribute('role')) control.setAttribute('role', 'group');
@@ -163,11 +192,33 @@ export function chips<T extends string>(options: readonly ChoiceOption<T>[], val
   }));
 }
 
-/** Several to turn on and off by themselves, made elsewhere (setupControls.ts powerupSwitches), in the design's look. */
-export function asChips(switches: HTMLElement): HTMLElement {
-  switches.className = 'd-chips';
-  for (const b of switches.querySelectorAll('button')) b.className = `d-chip${b.classList.contains('on') ? ' on' : ''}`;
-  return switches;
+/** Chips made elsewhere (setupControls.ts choice; powerupSwitches, which turn on and off by themselves), in the design's look. */
+export function asChips(tabs: HTMLElement): HTMLElement {
+  tabs.className = 'd-chips';
+  for (const b of tabs.querySelectorAll('button')) {
+    const on = b.classList.contains('on');
+    b.className = `d-chip${on ? ' on' : ''}`;
+    b.setAttribute('aria-pressed', String(on));
+  }
+  return tabs;
+}
+
+/** A setting made elsewhere as today's row (setupControls.ts settingRow), as one of the design's: its name, its tip and its control stay its own. */
+export function asRow(r: HTMLElement): HTMLElement {
+  const name = r.querySelector<HTMLElement>('.row-label')!;
+  const control = r.lastElementChild as HTMLElement;
+  const box = control.querySelector<HTMLInputElement>('input[type="checkbox"]');
+  // (A switch becomes Off and On; pressing one works the switch.)
+  const flip = (on: boolean) => ((box!.checked = on), box!.dispatchEvent(new Event('change')));
+  const drawn = box ? onOff(box.checked, flip, box.id) : control.classList.contains('stepper') ? asStep(control) : asChips(control);
+  return row(name.firstChild?.textContent ?? '', drawn, { tip: name.querySelector<HTMLElement>('.info')?.dataset.tip });
+}
+
+/** Boxes to tick made elsewhere (a label round each: setupControls.ts botTypePicker), in the design's look. */
+export function asChecks(boxes: HTMLElement): HTMLElement {
+  boxes.className = 'd-checks';
+  for (const l of boxes.querySelectorAll('label')) l.className = 'd-check';
+  return boxes;
 }
 
 /** On or off, as two chips. */
@@ -203,12 +254,45 @@ export function mainButton(label: string, about: HTMLElement, press: () => void,
   return b;
 }
 
+/** Something to type into, made elsewhere, in the design's look. */
+export function asField(i: HTMLInputElement): HTMLInputElement {
+  i.className = 'd-field';
+  return i;
+}
+
+/** Settings under a heading of their own that opens and closes them; `count`: how many are changed among them. */
+export function fold(o: { id: string; title: string; count: string; open: boolean; toggled(open: boolean): void }, ...children: HTMLElement[]): HTMLElement {
+  const d = el('details', { class: 'd-fold', id: o.id, open: o.open }, el('summary', { class: 'd-sec' }, el('span', { textContent: o.title }), el('small', { textContent: o.count }), sign('down')), ...children);
+  d.addEventListener('toggle', () => o.toggled(d.open));
+  return d;
+}
+
 /** A small sign to press. Its name is read out and is its tooltip. */
 export function signButton(name: Sign, label: string, press: () => void, id: string): HTMLButtonElement {
   const b = el('button', { type: 'button', class: 'd-icon', id, title: label }, sign(name));
   b.setAttribute('aria-label', label);
   b.addEventListener('click', press);
   return b;
+}
+
+// ------------------------------------------------------------------ a window over the page
+
+/**
+ * A window over the page: Escape, a press beside it, a controller's B and its ✕ close it, and the focus goes back to
+ * what opened it. It stands inside the screen it belongs to (`host`), so it has the design's look and goes with it.
+ * What a control in it does is said in words there: the tooltips (tooltip.ts) lie under every window.
+ */
+export function openWindow(o: { id: string; cls: string; label: string; host: HTMLElement; closed?(): void }, ...children: HTMLElement[]): HTMLDialogElement {
+  const w = el('dialog', { class: `d-window ${o.cls}`, id: o.id }, ...children, signButton('close', 'Close', () => w.close(), `${o.id}-close`));
+  w.setAttribute('aria-label', o.label);
+  w.addEventListener('click', (e) => e.target === w && w.close());
+  w.addEventListener('close', () => {
+    w.remove();
+    o.closed?.();
+  });
+  o.host.append(w);
+  w.showModal();
+  return w;
 }
 
 // ------------------------------------------------------------------ a map's card
@@ -225,7 +309,7 @@ export interface MapTileOptions {
   note?: string;
   /** It can't be hosted: why, and in a few words how it opens. */
   lock?: { why: string; how: string } | null;
-  favourite: { on: boolean; toggle: () => boolean };
+  favourite: { on: boolean; flip(): void };
   pick(tile: HTMLButtonElement): void;
 }
 
@@ -238,9 +322,7 @@ export function mapTile(o: MapTileOptions): HTMLButtonElement {
   const flip = (e: Event) => {
     e.stopPropagation();
     e.preventDefault();
-    const now = o.favourite.toggle();
-    star.classList.toggle('on', now);
-    star.setAttribute('aria-pressed', String(now));
+    o.favourite.flip();
   };
   star.addEventListener('click', flip);
   star.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && flip(e));
@@ -255,11 +337,19 @@ export function mapTile(o: MapTileOptions): HTMLButtonElement {
     el('i', {}),
     signs,
   );
+  // (Read out: the name and what is known of it, not the star's words.)
+  tile.setAttribute('aria-label', [o.name, o.badge, o.note, o.lock ? `locked: ${o.lock.how}` : ''].filter(Boolean).join(', '));
   tile.dataset.map = o.key;
   if (o.lock) tile.dataset.lock = o.lock.why;
   tile.setAttribute('aria-pressed', String(o.on));
   tile.addEventListener('click', () => o.pick(tile));
   return tile;
+}
+
+/** A map's stars (on its card, on the big picture): set, or not. */
+export function lightStar(star: Element | null, on: boolean): void {
+  star?.classList.toggle('on', on);
+  star?.setAttribute('aria-pressed', String(on));
 }
 
 /** Light `tile` as the one picked, in its grid. */
