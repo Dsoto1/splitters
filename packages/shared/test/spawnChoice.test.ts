@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUTTON_FIRE, DEFAULT_RULES, MATCH_PLAY, TICK_RATE, createRng, initPhysics, spawnProtection, type GameEvent, type PlayerInput, type Vec3 } from '../src/index.ts';
+import { BUTTON_FIRE, CORE_BOT_PROFILES, DEFAULT_RULES, MATCH_PLAY, TICK_RATE, createRng, initPhysics, spawnProtection, type GameEvent, type PlayerInput, type Vec3 } from '../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
 import { SPAWN_DEATH_TICKS, SpawnSides, pickSpawn, spawnScore, type SpawnSpot } from '../src/sim/spawns.ts';
 import { makeMap } from './helpers.ts';
@@ -114,6 +114,30 @@ describe('spawn scoring (content/match-play.json spawnChoice)', () => {
       } finally {
         (W as { sightCandidates: number }).sightCandidates = all;
       }
+    });
+
+    it('in a match, a person and a bot alike: never beside the enemy who watches the whole field', () => {
+      // A bare field: someone in the middle sees every point. Eight far off, one 6 m from them.
+      const tiles = [];
+      for (let x = 0; x < 11; x++) for (let y = 0; y < 11; y++) tiles.push({ id: `y${x}_${y}`, tile: 'core.yard', x, y, z: 0, rotation: 0 as const });
+      const mid = 44;
+      const far = Array.from({ length: W.sightCandidates }, (_, k): [number, number, number] => [mid + 33 * Math.cos((k / W.sightCandidates) * 2 * Math.PI), 0, mid + 33 * Math.sin((k / W.sightCandidates) * 2 * Math.PI)]);
+      const match = new Match(makeMap(tiles, [...far, [mid + 6, 0, mid]]), { ...DEFAULT_RULES['core.deathmatch'], respawnDelayTicks: 1, scoreLimit: 0 }, 5);
+      const watcher = match.addHuman('watcher')!;
+      const person = match.addHuman('person')!;
+      const bot = match.addBot('bot', Object.values(CORE_BOT_PROFILES)[0]!)!;
+      const inside = match as unknown as { spawn(c: Combatant): void; kill(c: Combatant, by: null, weapon: string): void };
+      for (let k = 0; k < 12; k++) {
+        for (const c of [person, bot]) {
+          watcher.move.pos = { x: mid, y: 0, z: mid };
+          for (const o of [person, bot]) if (o.alive) inside.kill(o, null, 'core.knife');
+          // (The dead of a moment ago count too: let them grow cold, and the points rest.)
+          for (let t = 0; t < 11 * TICK_RATE; t++) (match as { tick: number }).tick++;
+          inside.spawn(c);
+          expect(Math.hypot(c.move.pos.x - mid, c.move.pos.z - mid), `${c.name}, start ${k}`).toBeGreaterThan(25);
+        }
+      }
+      match.destroy();
     });
 
     it('looks no further than it must: eight points where the best is out of sight, and the same random numbers', () => {
