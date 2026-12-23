@@ -63,8 +63,9 @@ Every edit has a label, the one the undo list shows: something done ("Move", "Ad
 plinth", "Stair type"). When an edit is refused the message is a right sentence for both: "Can't move: …", and "Building
 plinth: nothing changed. …". What a label says after a colon ("Wall: Window") is left out. One function makes the words
 (shared `editor/commands.ts` `refusalWords`; `EditorApp.run` and the Paths tool use it). A new label starts with a word of
-our own, never with a name out of the map ("Turn House"). `packages/client/test/refusalWords.test.ts` reads every label out
-of the sources, and says where a new first word goes.
+our own, never with a name out of the map ("Turn House"). A first word that isn't in the function's list of deeds reads
+right by itself, so nothing needs listing. Only a thing whose first word is in that list needs its own line in the
+function, as "Set piece" has.
 
 ## Problems as pins
 
