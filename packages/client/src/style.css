@@ -3231,6 +3231,14 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-compact #weapon-bar { display: none; }
 /* A wheel keeps clear of the strip above or below it. */
 #hud.hud-compact > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-ring, #hud.hud-compact > #weapon-wheel .ww-ring.ww-cats { height: min(calc(100% - 2 * var(--half) - 12px), 480px); }
+/* (In the lower views under the strip and its news: the wheel stands in what is left of the view.) */
+#hud:is(.hud-two.hud-seat, .hud-four[data-seat='2'], .hud-four[data-seat='3']) > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) { box-sizing: border-box; padding-top: calc(var(--half) + var(--fs) * 2); }
+#hud:is(.hud-two.hud-seat, .hud-four[data-seat='2'], .hud-four[data-seat='3']) > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-ring, #hud:is(.hud-two.hud-seat, .hud-four[data-seat='2'], .hud-four[data-seat='3']) > #weapon-wheel .ww-ring.ww-cats { height: min(calc(100% - 8px), 480px); }
+/* Fireteams' squad panel: between the minimap and the health. */
+#hud.hud-compact #squad-hud { left: 10px; bottom: 64px; gap: 3px; }
+#hud.hud-two #squad-hud { bottom: 70px; }
+#hud:is(.hud-two:not(.hud-seat), .hud-four:not([data-seat]), .hud-four[data-seat='1']) #squad-hud { bottom: calc(var(--half) + 66px); }
+#hud.hud-four[data-seat='3'] #minimap { width: 106px; height: 106px; }
 /* Fort Wars: the list of pieces stands above the crosshair, four to a row, without the phase and clock the strip has. */
 #hud.hud-compact #fort-panel { top: 38px; bottom: auto; gap: 2px; width: max-content; max-width: min(400px, 92%); }
 #hud.hud-compact #fort-panel .fp-phase { display: none; }
@@ -3252,12 +3260,33 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-two #ammo-count.reloading { font-size: 19px; }
 #hud.hud-two :is(#ammo-reserve, #throwable) { font-size: 17px; }
 #hud.hud-two #feed { top: 10px; right: 12px; gap: 2px; max-width: 34vw; }
-#hud.hud-two #feed div { padding: 2px 10px; line-height: 16px; }
+#hud.hud-two #feed div { padding: 2px 10px; line-height: 16px; white-space: nowrap; }
 #hud.hud-two #feed div:nth-child(n + 4) { display: none; }
+/* (Under the strip's height: with long team names it reaches the feed's side.) */
+#hud.hud-two.hud-seat #feed { top: calc(var(--half) + 6px); }
 #hud.hud-two.hud-seat #mode-status { top: calc(var(--half) + var(--fs) * 2); }
 #hud.hud-two.hud-seat #message { top: max(calc(var(--half) + var(--fs) * 2 + 34px), calc(var(--under, 0px) + 8px)); }
 #hud.hud-two:not(.hud-seat) :is(#vitals, #ammo) { bottom: calc(var(--half) + 8px); }
 #hud.hud-two:not(.hud-seat) #death-recap { bottom: calc(var(--half) + 24px); }
+/* (A short window, a phone on its side: health as small as four's, a small minimap over it, two lines of the feed, and
+   the messages above the crosshair.) */
+@media (max-height: 520px) {
+  #hud.hud-two #hud-portrait { width: 30px; height: 30px; }
+  #hud.hud-two .vit-row b { min-width: 40px; font-size: 22px; }
+  #hud.hud-two #vitals .bar { width: 50px; }
+  #hud.hud-two #ammo-count { font-size: 26px; }
+  #hud.hud-two :is(#ammo-reserve, #throwable) { font-size: 15px; }
+  #hud.hud-two #minimap { top: 36px; width: 74px; height: 74px; }
+  #hud.hud-two #feed { font-size: 12px; }
+  #hud.hud-two #squad-hud { left: 92px; top: 36px; bottom: auto; }
+  #hud.hud-two #squad-hud .sq-name { display: none; }
+  #hud.hud-two #squad-hud .sq-mate { width: 36px; padding: 2px; }
+  #hud.hud-two #squad-hud .sq-mate img { width: 28px; height: 28px; }
+  #hud.hud-two #squad-hud .sq-hp { width: 30px; }
+  #hud.hud-two #feed div:nth-child(n + 3) { display: none; }
+  #hud.hud-two #message { top: 38px; padding: 3px 12px; font-size: 15px; }
+  #hud.hud-two.hud-seat #message { top: calc(var(--half) + var(--fs) * 2); }
+}
 
 /* Match setup → Players: who plays on this screen and with what. */
 /* The couch screen (split screen: four seat cards; frontend/couchScreen.ts). */
