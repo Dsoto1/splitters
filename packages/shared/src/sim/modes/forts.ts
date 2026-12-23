@@ -54,7 +54,7 @@ export interface FortPieceRt extends FortPieceState {
  * drops and it's Capture the Flag: pieces can be shot (bullets chip them,
  * explosives smash them). After the last combat phase the match ends; the
  * score is the captures. Level then, it plays on in Capture the Flag's
- * overtime, with its tie-break (that last combat phase's flag time and kills).
+ * overtime, with its tie-break (flag time, then kills, of every cycle).
  */
 export class FortsMode implements ModeLogic {
   readonly ctf: CtfMode;
@@ -158,11 +158,12 @@ export class FortsMode implements ModeLogic {
     this.startBuild(true);
   }
 
-  /** Both flags back on their bases, flag time and kills from nothing (captures kept). */
+  /** Both flags back on their bases; captures, flag time and kills go on over the cycles (a new match: reset). */
   private flagsHome(): void {
-    const saved = new Map(this.ctf.captures);
+    const { captures, carryTicks, teamKills } = this.ctf;
+    const kept = [captures, carryTicks, teamKills].map((m) => [m, [...m]] as const);
     this.ctf.reset();
-    for (const [k, v] of saved) this.ctf.captures.set(k, v);
+    for (const [m, was] of kept) for (const [team, n] of was) m.set(team, n);
   }
 
   private setBarrier(on: boolean): void {
@@ -344,7 +345,7 @@ export class FortsMode implements ModeLogic {
     void killer;
   }
 
-  /** Kills count for the tie-break, from the combat phase on (flagsHome starts the count again). */
+  /** Kills count for the tie-break, over every cycle. */
   creditKill(c: Combatant): void {
     this.ctf.creditKill(c);
   }
@@ -361,6 +362,11 @@ export class FortsMode implements ModeLogic {
 
   teamScores(): Map<string, number> {
     return this.ctf.teamScores();
+  }
+
+  /** The match clock shows overtime's seconds, as in Capture the Flag; the phases' own clock is on the panel (`fo`). */
+  clock(): number | null {
+    return this.ctf.clock();
   }
 
   snapshot(): ModeSnapshot {

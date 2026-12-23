@@ -178,7 +178,7 @@ describe('Fort Wars', () => {
       expect(none.end.team ?? null).toBeNull();
     });
 
-    it('flag time and kills of an earlier cycle count for nothing; its captures do', () => {
+    it('counts flag time, then kills, over every cycle, as it does captures', () => {
       const cycles = (first: (g: ReturnType<typeof humans>) => void) => {
         const g = humans({ ...SHORT, fortCycles: 2 });
         toCombat(g);
@@ -190,16 +190,22 @@ describe('Fort Wars', () => {
         toCombat(g);
         return g;
       };
-      const g = cycles((g) => {
+      const over = (g: ReturnType<typeof humans>) => {
+        toOvertime(g);
+        const end = ended(run(g.match, 120 * TICK_RATE + 2))!;
+        return [end.team, end.why];
+      };
+      // The first cycle's second with the flag decides, against a kill in the last one.
+      const flag = cycles((g) => {
         at(g, g.a, g.tb);
         run(g.match, 60);
-        kill(g.match, g.b, g.a);
+        kill(g.match, g.a, g.b);
       });
-      // The second cycle has one kill of the other side's: that decides.
-      kill(g.match, g.a, g.b);
-      toOvertime(g);
-      const end = ended(run(g.match, 120 * TICK_RATE + 2))!;
-      expect([end.team, end.why]).toEqual([g.b.faction, 'kills']);
+      kill(flag.match, flag.a, flag.b);
+      expect(over(flag)).toEqual([flag.a.faction, 'flag']);
+      // Flag time level: the first cycle's kill, with none in the last one.
+      const kills = cycles((g) => kill(g.match, g.b, g.a));
+      expect(over(kills)).toEqual([kills.a.faction, 'kills']);
       const led = cycles((g) => {
         at(g, g.a, g.tb);
         run(g.match, 2);
@@ -222,6 +228,7 @@ describe('Fort Wars', () => {
       expect(g.forts.phase).toBe(FORT_BUILD);
       expect(g.forts.ctf.inOvertime()).toBe(false);
       expect([...g.forts.teamScores().values()]).toEqual([0, 0]);
+      expect([g.forts.ctf.carryTicks.size, g.forts.ctf.teamKills.size]).toEqual([0, 0]);
     });
   });
 
