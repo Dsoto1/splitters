@@ -17427,6 +17427,7 @@ async function arsenalFlow(browser) {
   // Standard weapons (Rockfall Canyon's own default is Military): the mix-up and the drop below are Standard's.
   await page.goto(`${CLIENT}/?offline=canyon&weapons=standard&test=1&god=1`);
   await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown' && window.__give, null, { timeout: T(60000) });
+  await noTimeLimit(page);
   // Where you spawned: open ground the melee checks below go back to.
   const home = await sim(page, (m, me) => ({ ...me.move.pos }));
   // The performance overlay (F3) measures frames while it shows; Pause → Settings copies a report of them.
