@@ -263,6 +263,7 @@ export async function mergeLevel(scene: Scene, sources: readonly MergeSource[], 
   const groups = planLayers(sources);
   const out: Mesh[] = [];
   const merged: Mesh[] = [];
+  const arrays: BaseTexture[] = [];
   for (const [size, group] of groups) {
     if (group.sources.length < 2) continue;
     // Pixels of each layer (the same texture key once).
@@ -271,15 +272,15 @@ export async function mergeLevel(scene: Scene, sources: readonly MergeSource[], 
     const normalKeys = [...group.normalLayer.keys()];
     const [colors, normals] = await Promise.all([Promise.all(colorKeys.map((k) => byKey.get(k)!.color())), Promise.all(normalKeys.map((k) => byKey.get(k)!.normal!()))]).catch((e: unknown) => {
       // A picture never came, so the level stays as it was built: the sizes merged by now go, or they'd be drawn beside the pieces they were made from.
-      for (const m of out) {
-        for (const t of m.material?.getActiveTextures() ?? []) t.dispose(); // (The arrays too, which a material doesn't free with its own.)
-        m.dispose(false, true);
-      }
+      // Only what was made here: a material's list of textures holds the clouds' shade too, which every lit material of the match waits for.
+      for (const m of out) m.dispose(false, true);
+      for (const t of arrays) t.dispose(); // (A material doesn't free these with its own.)
       throw e;
     });
     if (scene.isDisposed) return null;
     const colorArray = arrayTexture(scene, colors, size, `levelColors_${size}`);
     const normalArray = normals.length ? arrayTexture(scene, normals, size, `levelNormals_${size}`) : null;
+    arrays.push(colorArray, ...(normalArray ? [normalArray] : []));
     const mat = new StandardMaterial(`mat_level_${size}`, scene);
     mat.diffuseTexture = standIn(scene, 'levelColorStandIn', [255, 255, 255, 255]);
     if (normalArray) {
