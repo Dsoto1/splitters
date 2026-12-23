@@ -15,6 +15,9 @@ import { warmOpticGlass } from '../src/game/opticHousing.ts';
 import { createStarFlash, kickFlash, warmStarFlash } from '../src/game/muzzleVisuals.ts';
 import { GUN_LENS } from '../src/game/gunLens.ts';
 import { createBoomRing, warmBoomRing } from '../src/game/boomRing.ts';
+import { createPickupVisual, warmDropRing } from '../src/game/pickupVisuals.ts';
+import type { ModelLibrary } from '../src/content/models.ts';
+import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { MapEntity } from '@tiletrigger/shared';
 import { makeMap } from '../../shared/test/helpers.ts';
@@ -286,6 +289,36 @@ describe('the warm-up draws of a fight\'s pieces', () => {
     end();
     expect(names(s)).toEqual(before);
     expect(s.materials.length).toBe(mats);
+  });
+
+  it("the ring under a dropped weapon: catches shadows from the moment it is made, and the warm-up draws the very shape play copies", () => {
+    const s = scene();
+    const stage = new TransformNode('stage', s);
+    const end = warmDropRing(s, stage);
+    const [warm] = stage.getChildMeshes() as InstancedMesh[];
+    expect(warm!.isAnInstance).toBe(true);
+    expect(warm!.alwaysSelectAsActiveMesh).toBe(true);
+    // Before any sweep of new meshes (atmosphere.ts sortPending): one program, not two.
+    expect(warm!.sourceMesh.receiveShadows).toBe(true);
+    warm!.computeWorldMatrix(true);
+    expect(Math.max(...warm!.getBoundingInfo().boundingBox.extendSizeWorld.asArray())).toBeLessThan(0.01);
+    const src = warm!.sourceMesh;
+    end();
+    expect(stage.getChildMeshes()).toEqual([]);
+    // The first weapon dropped in play: another copy of that shape, in its material, nothing new made for it.
+    const made = [s.meshes.length, s.materials.length];
+    const never = { instantiateWhole: () => new Promise(() => {}) } as unknown as ModelLibrary;
+    const root = createPickupVisual(s, never, 'core.weapon_sniper', 'drop_1', true, true);
+    const [ring] = root.getChildMeshes() as InstancedMesh[];
+    expect(ring!.sourceMesh).toBe(src);
+    expect([s.meshes.length, s.materials.length]).toEqual([made[0]! + 1, made[1]]);
+  });
+
+  it('a pickup made with nothing warmed: its shapes catch shadows from the moment they are made', () => {
+    const s = scene();
+    const never = { instantiateWhole: () => new Promise(() => {}) } as unknown as ModelLibrary;
+    const root = createPickupVisual(s, never, 'core.weapon_sniper', 'drop_1', true, true);
+    expect((root.getChildMeshes()[0] as InstancedMesh).sourceMesh.receiveShadows).toBe(true);
   });
 
   it("a vehicle's blast ring: warmed as play stretches it (wider than it is tall, a program of its own), catching shadows as in play, a speck, gone at the end", () => {

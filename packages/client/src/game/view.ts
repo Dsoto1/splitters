@@ -196,7 +196,7 @@ import { buildRoadMeshes } from '../roadMeshes.ts';
 import { ModelLibrary } from '../content/models.ts';
 import { disposeTree } from '../content/disposeTree.ts';
 import { BLAST_HAZE, blastHazeDepth, type BlastSmoke } from './blastHaze.ts';
-import { DROP_LIE_HEIGHT, PICKUP_HOVER, dropFall, createLootOutline, createPickupVisual, pickupRoom } from './pickupVisuals.ts';
+import { DROP_LIE_HEIGHT, PICKUP_HOVER, dropFall, createLootOutline, createPickupVisual, pickupRoom, warmDropRing } from './pickupVisuals.ts';
 import { PickupBatch } from './pickupBatch.ts';
 import { setGlow } from './glow.ts';
 import { LOOT_GLOW_RANGE, airGlowLevel, lootGlowKey, lootGlowLevel, lootOutlineAlpha, lootOutlineRadii } from './lootGlow.ts';
@@ -7037,10 +7037,13 @@ export class GameView {
     const endOwnStar = warmStarFlash(this.scene, stage, 'prewarm_own_star', 0.32, [GUN_LENS, GUN_LENS, 1]);
     // A vehicle's blast ring, stretched as it is in play (boomRing.ts).
     const endRing = warmBoomRing(this.scene, stage);
+    // The ring under the first weapon a fallen player drops (pickupVisuals.ts).
+    const endDrop = warmDropRing(this.scene, stage);
     return () => {
       endStar();
       endOwnStar();
       endRing();
+      endDrop();
       casings.remove(shell);
       this.debrisBatch?.remove(chunk);
       for (const b of batches) {
