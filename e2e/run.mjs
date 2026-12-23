@@ -28623,6 +28623,47 @@ async function winnerOnBoard(page, who) {
 }
 
 /**
+ * Ends a match with the vote on the next map on, whatever the machine's speed: till the vote is up the pause stands at its
+ * last seconds (it is 6 s long, and a slow page is seconds behind its match); from then on it is as long as the game makes
+ * it. `late`: the match hears of the vote only once the page has shown those seconds for a while. That is how it goes on a
+ * slow machine, where the results card then took the scoreboard's place for the whole vote (CARD-BEFORE-VOTE).
+ * Gives what the vote's panel says as it comes up, and two frames later, with the card up or not.
+ */
+async function endWithVote(page, late = false) {
+  if (late) {
+    await page.evaluate(() => {
+      const post = Worker.prototype.postMessage;
+      window.__lateVote = { send: null, at: 0, frames: 0 };
+      Worker.prototype.postMessage = function (m, ...rest) {
+        if (m?.k !== 'voteopen') return post.call(this, m, ...rest);
+        Worker.prototype.postMessage = post;
+        Object.assign(window.__lateVote, { at: performance.now(), send: () => post.call(this, m, ...rest) });
+      };
+    });
+  }
+  await sim(page, (m) => {
+    m.endMatch();
+    globalThis.__voteHold = setInterval(() => m.phase === 'intermission' && m.phaseEndTick < m.tick + 240 && (m.phaseEndTick = m.tick + 240), 50);
+  });
+  if (late) {
+    await page.waitForFunction(() => {
+      const v = window.__lateVote;
+      return !!v.send && window.__cs.phase() === 'intermission' && window.__cs.timeLeft() <= 5 && performance.now() - v.at > 2500 && ++v.frames > 1;
+    }, null, { timeout: T(30000) }).then(() => page.evaluate(() => window.__lateVote.send()), () => check(false, 'the page asks its match for the vote'));
+  }
+  const says = () => {
+    const el = document.querySelector('#map-vote .mv-left');
+    const left = Number(/(\d+)/.exec(el?.textContent ?? '')?.[1]);
+    return document.getElementById('map-vote')?.hidden === false && Number.isFinite(left) ? { left, card: document.getElementById('match-progress')?.hidden === false } : null;
+  };
+  const opens = await page.waitForFunction(says, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => null);
+  await frames(page, 2);
+  const then = await page.evaluate(says);
+  await sim(page, () => clearInterval(globalThis.__voteHold));
+  return { opens, then };
+}
+
+/**
  * The vote with the post-match card (owner, 2026-12-11: "the countdown/intermission for next map never completed …
  * the 120s still shows"): offline, a match that counts ends with the vote on. The post-match card doesn't hold the
  * intermission while the vote is on (a held scoreboard kept the vote open as long: up to 10 minutes, shown as 120 s),
@@ -28648,13 +28689,11 @@ async function intermissionvoteFlow(browser) {
     if (t) t.startedAt -= 60_000;
     return window.__cs.map;
   });
-  await sim(page, (m) => m.endMatch());
-  const open = await page.waitForFunction(() => {
-    const el = document.querySelector('#map-vote .mv-left');
-    const left = Number(/(\d+)/.exec(el?.textContent ?? '')?.[1]);
-    return document.getElementById('map-vote')?.hidden === false && Number.isFinite(left) ? { left, card: document.getElementById('match-progress')?.hidden === false } : null;
-  }, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => null);
-  check(!!open && open.left <= 20, `the vote opens counting down from about 12 s, not held to 120 (${JSON.stringify(open)})`);
+  // (Late, as on a slow machine: the card's last seconds were over before the vote opened.)
+  const vote = await endWithVote(page, true);
+  check(!!vote.opens && vote.opens.left <= 20, `the vote opens counting down from about 12 s, not held to 120 (${JSON.stringify(vote)})`);
+  // The card comes for the pause's last five seconds: the vote's last two and the three its result stands.
+  check(!!vote.then && (!vote.then.card || vote.then.left <= 2), `a vote that opens late has the scoreboard above it, not the results card (${JSON.stringify(vote)})`);
   // The card with your XP stands above the vote, every choice of it in sight (VOTE-OVER-CARD: the vote lay over all
   // four). The match's last five seconds, when the card is up, are held for the look: the end moves on with the clock.
   await winnerOnBoard(page, 'one player');
@@ -28680,7 +28719,7 @@ async function intermissionvoteFlow(browser) {
   check(both, 'two players on one screen: a match starts (the vote on)');
   if (both) {
     await two.evaluate(() => void (window.__cs.career().startedAt -= 60_000));
-    await sim(two, (m) => m.endMatch());
+    await endWithVote(two);
     await winnerOnBoard(two, 'two players');
     await sim(two, (m) => {
       globalThis.__lastSeconds = setInterval(() => (m.phaseEndTick = m.tick + 290), 100);
