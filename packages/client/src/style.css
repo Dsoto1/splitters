@@ -1590,6 +1590,8 @@ img:not([src]) { visibility: hidden; }
 #loading-screen .ls-slow button { pointer-events: auto; }
 #loading-screen .ls-slow button:focus-visible, html[data-input='pad'] #loading-screen .ls-slow button:focus { outline: 2px solid var(--cyan); outline-offset: 2px; }
 #banner { position: absolute; top: 30%; width: 100%; text-align: center; font: italic 700 40px var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; text-shadow: 0 0 18px rgba(0, 209, 255, 0.45), 0 2px 4px #000; }
+/* Your own wait ("Down: back at the next wave") keeps to one row on a small screen: in two it lay behind the box that says who you watch. */
+@media (max-height: 520px), (max-width: 700px) { #banner.own { font-size: min(24px, 5.4vw); } }
 
 #vitals { position: absolute; left: 18px; bottom: 18px; display: flex; gap: 10px; align-items: center; padding: 8px 14px 8px 8px; background: linear-gradient(90deg, rgba(11, 15, 26, 0.9), rgba(11, 15, 26, 0.45)); border-left: 3px solid var(--cyan); font-family: var(--font-display); font-variant-numeric: tabular-nums; }
 #hud.dead #vitals { opacity: 0.4; }
