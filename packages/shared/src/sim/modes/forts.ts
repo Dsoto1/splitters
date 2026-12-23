@@ -53,7 +53,8 @@ export interface FortPieceRt extends FortPieceState {
  * their own pieces can be picked up again for a full refund). Then the field
  * drops and it's Capture the Flag: pieces can be shot (bullets chip them,
  * explosives smash them). After the last combat phase the match ends; the
- * score is the captures.
+ * score is the captures. Level then, it plays on in Capture the Flag's
+ * overtime, with its tie-break (that last combat phase's flag time and kills).
  */
 export class FortsMode implements ModeLogic {
   readonly ctf: CtfMode;
@@ -147,6 +148,8 @@ export class FortsMode implements ModeLogic {
 
   private endCombat(): void {
     if (this.cycle >= this.cycles) {
+      // Level: Capture the Flag's overtime, which ends the match itself (ctf.step).
+      if (this.ctf.overtime(this.combatTicks / TICK_RATE)) return;
       this.host.endRound();
       return;
     }
@@ -155,7 +158,7 @@ export class FortsMode implements ModeLogic {
     this.startBuild(true);
   }
 
-  /** Both flags back on their bases (captures kept). */
+  /** Both flags back on their bases, flag time and kills from nothing (captures kept). */
   private flagsHome(): void {
     const saved = new Map(this.ctf.captures);
     this.ctf.reset();
@@ -187,7 +190,7 @@ export class FortsMode implements ModeLogic {
       return;
     }
     this.ctf.step();
-    if (host.tick >= this.phaseEnd) this.endCombat();
+    if (!this.ctf.inOvertime() && host.tick >= this.phaseEnd) this.endCombat();
   }
 
   /** Nobody spends the build phase on the other team's half (a spawn there, or slipping round the field's end). */
@@ -341,6 +344,11 @@ export class FortsMode implements ModeLogic {
     void killer;
   }
 
+  /** Kills count for the tie-break, from the combat phase on (flagsHome starts the count again). */
+  creditKill(c: Combatant): void {
+    this.ctf.creditKill(c);
+  }
+
   onLeave(c: Combatant): void {
     this.ctf.onLeave(c);
     this.prevButtons.delete(c.slot);
@@ -357,7 +365,7 @@ export class FortsMode implements ModeLogic {
 
   snapshot(): ModeSnapshot {
     const md = this.ctf.snapshot();
-    const secs = Math.max(0, Math.ceil((this.phaseEnd - this.host.tick) / TICK_RATE));
+    const secs = this.ctf.clock() ?? Math.max(0, Math.ceil((this.phaseEnd - this.host.tick) / TICK_RATE));
     md.fo = [this.phase, secs, this.cycle, this.cycles, this.pointsLeft(0), this.pointsLeft(1), this.count(0), this.count(1), this.budget];
     const keyframe = this.snapshots++ % 60 === 0;
     if (keyframe || this.version !== this.sentVersion || (this.healthDirty && this.host.tick - this.healthSent >= TICK_RATE / 2)) {

@@ -306,6 +306,12 @@ the forts (`sim/modes/forts.ts`, pieces and placement rules in
   (default 5 min); optionally several build/combat **cycles** (default 1).
   Captures carry over between cycles; the match ends after the last combat
   phase (or at the capture limit). Everyone respawns at each phase change.
+- **Level after the last combat phase** (owner, 2026-12-23): Capture the
+  Flag's overtime, over the same forts: the next capture wins, and if nobody
+  captures its tie-break decides (flag time, then kills, else a draw). Its
+  length goes by the combat phase, 2 to 3 minutes; the panel's clock shows it.
+  Flag time and kills count from that last combat phase only, captures from
+  every cycle; a tie after an earlier cycle just goes on to the next.
 - **Build phase.** A force field (`FORT_BARRIER_HALF`, a tall thin wall
   through the midpoint between the flag bases, square to the line between
   them) splits the map; nobody can hurt anybody, flags can't be taken, and
