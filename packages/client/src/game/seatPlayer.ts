@@ -554,6 +554,10 @@ export class SeatPlayer {
     this.modeHud?.event(ev);
     if (ev.e === 'ping') this.pings.event(ev, me, hud);
     else if (ev.e === 'squad') this.squadEvent(ev);
+    // (The match's own line, or one for this player alone: the first player's rule, session.ts.)
+    else if (ev.e === 'msg') {
+      if (ev.s === undefined || ev.s === me) hud.showMessage(ev.text, ev.secs);
+    }
     else if (ev.e === 'pickup') {
       if (ev.s === me) hud.pickup(getItem(ev.item)?.displayName ?? 'Item');
     } else if (ev.e === 'hold') {
