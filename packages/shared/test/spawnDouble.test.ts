@@ -55,11 +55,14 @@ describe('nobody starts on top of another player', () => {
 
   // A host may let in more players than the map's teams are sized for: the points made up for a big match were counted
   // for the sizes, not for who is there, so a full server had none and put people inside each other.
+  // (Skyward and Diamond Park's 48: every point as safe as the chosen one is full, and only less safe ones have room.)
   it.each([
-    ['diamond_park', 72],
-    ['pantry_raid', 40],
-  ] as const)('%s, Capture the Flag 12 a side filled to %i: a body apart', (id, filled) => {
-    const { m, out } = starts(id, 'core.ctf', 12, 1, filled);
+    ['diamond_park', 'core.ctf', 72],
+    ['pantry_raid', 'core.ctf', 40],
+    ['diamond_park', 'core.ctf', 48],
+    ['skyward', 'core.tdm', 32],
+  ] as const)('%s, %s, 12 a side filled to %i: a body apart', (id, mode, filled) => {
+    const { m, out } = starts(id, mode, 12, 1, filled);
     expect(out).toHaveLength(filled);
     expect(out.filter((s) => s.near < PLAYER.radius * 2).map((s) => s.pos)).toEqual([]);
     for (const s of out) expect(m.inPlay(s.pos)).toBe(true);
