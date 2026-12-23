@@ -2834,18 +2834,18 @@ export class GameSession {
     return { others, you };
   }
 
-  /** A won co-op map in a local match: after a moment for the results, go on to the next map of the chain. */
-  private chainOn(next: string | undefined): void {
+  /** A won co-op map in a local match: after a moment for the results, go on to the next map of the chain. The board's line that says so ('': it doesn't). */
+  private chainOn(next: string | undefined): string {
     const local = this.opts.transport;
-    if (!(local instanceof LocalTransport) || (!next && !this.opts.chain) || this.travel) return;
+    if (!(local instanceof LocalTransport) || (!next && !this.opts.chain) || this.travel) return '';
     this.travel = { ...(next ? { id: next } : {}) };
     const wait = Math.max(1000, ((this.rules?.intermissionTicks ?? 300) / TICK_RATE) * 1000 - 600);
-    this.hud.showMessage(next ? 'Mission complete: on to the next map…' : 'Mission complete: next mission…', wait / 1000);
     window.setTimeout(() => {
       if (this.closed) return;
       this.travel!.carry = local.carry() ?? undefined;
       this.exit('travel');
     }, wait);
+    return next ? 'On to the next map…' : 'On to the next mission…';
   }
 
   private advertiser?: LobbyAdvertiser;
@@ -3879,13 +3879,13 @@ export class GameSession {
               }, at, false);
             if (ev.hs && !ev.tk && ev.killer === this.slot) this.hud.headshot();
           } else if (ev.e === 'round_end') {
-            if (ev.outcome === 'victory') this.chainOn(ev.next);
+            const chained = ev.outcome === 'victory' ? this.chainOn(ev.next) : '';
             // Nowhere else to go: this browser's rotation moves on after the scoreboard.
             // Or, with the vote on, everyone votes on where it goes (the page picks the maps: openVote).
             const voting = !this.travel && !ev.next && this.openVote();
             if (!this.travel && !ev.next && !voting) void this.rotateOn();
             // Everyone's scoreboard says where the match goes next (a server's or host's rotation).
-            this.hud.nextMap = ev.up ? nextMapLine(ev.up.map, ev.up.mode) : '';
+            this.hud.nextMap = chained || (ev.up ? nextMapLine(ev.up.map, ev.up.mode) : '');
             this.winner = ev.team !== undefined ? (this.hud.teamById(ev.team)?.name ?? null) : ev.winner === null ? null : this.hud.name(ev.winner);
             this.outcome = ev.outcome ?? null;
             this.hud.defeatLabel = defeatLine(this.rules?.mode, msg.md?.zb ?? this.lastWaves);
