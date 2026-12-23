@@ -20,19 +20,20 @@ so a life given back, or a line said twice, for a moment shows too. Bots stand s
 
 | Case | Map | What happens |
 | --- | --- | --- |
-| `zombies.wave` | Arena | wave 3 with 6 left, the friend and a bot down: the host leaves in the wave |
-| `zombies.break` | Arena | the same two down, the wave beaten: the host leaves in the break |
+| `zombies.wave` | Phase 0 Arena | wave 3 with 6 left, the friend and a bot down: the host leaves in the wave |
+| `zombies.break` | Phase 0 Arena | the same two down, the wave beaten: the host leaves in the break |
 | `breakthrough` | Breakthrough Range | sector 2, no reinforcements, a bot and then the friend out: the host leaves; then the sector falls |
-| `life.zombies`, `.elim`, `.breakthrough` | Arena, Arena, Breakthrough Range | the friend falls and comes back by Spectate and Join game, by a reload while down, by a reload while watching; somebody new joins; then the next wave, round or sector |
-| `life.handover` | Arena | the friend falls, watches, closes the page; the host leaves, a third page takes over, the friend comes back by its code |
-| `koth` | Skyward | the second hill with 20 s to go, 31 to 12: the host leaves |
+| `life.zombies`, `.elim`, `.breakthrough` | Phase 0 Arena, the same, Breakthrough Range | the friend falls and comes back by Spectate and Join game, by a reload while down, by a reload while watching; somebody new joins; then the next wave, round or sector |
+| `life.handover` | Phase 0 Arena | the friend falls, watches, closes the page; the host leaves, a third page takes over, the friend comes back by its code |
+| `koth` | Skyward Yard | the second hill with 20 s to go, 31 to 12: the host leaves |
 | `bomb.round`, `.break` | Obsidian Orb | first to 5, 2 to 2, the sides swapped: the host leaves in round 5, or in the break after it |
-| `forts` | Skyward | the last fight's overtime at 1 to 1, 12 pieces up, 4 damaged: the host leaves; then overtime runs out |
+| `forts` | Skyward Yard | the last fight's overtime at 1 to 1, 12 pieces up, 4 damaged: the host leaves; then overtime runs out |
 
 ## What it found
 
 `wip/lane-b-modes` a1f6f1b500 on both sides, 2026-12-23, software rendering, one case at a time; every picture looked at
-([one sheet](cases.jpg)).
+([one sheet](cases.jpg)). `zombies.break`, and `bomb` with main taking over, read WRONG in their first run through the
+script's own set-up (it took a record from before the state it had set); mended, and the counts are of the runs since.
 
 | Case | Checks | Seen |
 | --- | --- | --- |
