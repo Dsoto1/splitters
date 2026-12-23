@@ -1,3 +1,5 @@
+import { retrying } from './retryLoad.ts';
+
 /**
  * Outfit dyes: a character texture recoloured in the browser so one outfit
  * can come in any colour. Each outfit family names which pixels count as its
@@ -52,16 +54,20 @@ function hslToRgb(h: number, s: number, l: number): [number, number, number] {
 const hex = (c: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255) as [number, number, number];
 
 const loaded = new Map<string, Promise<HTMLImageElement>>();
+/** The picture at `url`, kept for its other dyes. One that fails is asked for again (retryLoad.ts), then forgotten: the next dye asks anew. */
 function image(url: string): Promise<HTMLImageElement> {
   let p = loaded.get(url);
   if (!p) {
-    p = new Promise((resolve, reject) => {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => resolve(img);
-      img.onerror = reject;
-      img.src = url;
-    });
+    const ask = () =>
+      new Promise<HTMLImageElement>((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error(`outfit picture ${url}`));
+        img.src = url;
+      });
+    p = retrying(ask, () => true);
+    p.catch(() => loaded.delete(url));
     loaded.set(url, p);
   }
   return p;
