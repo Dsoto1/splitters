@@ -28009,6 +28009,7 @@ async function progressionFlow(browser) {
  * what the mouse finds at its middle. (`who`: whose screen, in the check's words and the picture's name.)
  */
 async function cardAboveVote(page, w, h, who = '') {
+  await Promise.all(shots); // (As in winnerOnBoard.)
   await page.setViewportSize({ width: w, height: h });
   const seen = await page.waitForFunction((width) => {
     const card = document.getElementById('match-progress');
@@ -28050,11 +28051,15 @@ async function winnerOnBoard(page, who) {
   });
   await page.waitForFunction(() => window.__cs.phase() === 'intermission' && !document.getElementById('scoreboard').hidden && [...document.querySelectorAll('#scoreboard .sb-row:not(.who-you):not(.sb-hd)')].every((r) => / ?7/.test(r.textContent)), null, { timeout: T(30000) }).catch(() => {});
   for (const [w, h] of [[1280, 720], [844, 390]]) {
+    // (A failed check's picture, still being taken, puts the page back to the size it had when it began: the next check
+    // then waited for a width that never came. It is let finish first.)
+    await Promise.all(shots);
     await page.setViewportSize({ width: w, height: h });
     await page.waitForFunction((w) => innerWidth === w && document.getElementById('banner').textContent, w, { timeout: T(20000) }).catch(() => {});
     const seen = await page.evaluate((players) => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
       const [hud, board, banner, vote, awards] = ['hud', 'scoreboard', 'banner', 'map-vote', 'match-awards'].map((id) => document.getElementById(id));
       const was = [hud.className, hud.style.cssText];
+      window.__cs.hud.showMessage('Overrun on wave 3', 5);
       const out = {};
       for (const v of [false, true]) for (const a of [false, true]) {
         hud.classList.toggle('vote-on', v);
@@ -28067,7 +28072,8 @@ async function winnerOnBoard(page, who) {
         const line = board.querySelector('.sb-result');
         const r = line?.getBoundingClientRect();
         // (Nothing of the HUD's own over the board: with four the score stood on its rows, and "Click to fight" on its top line.)
-        const over = (hud.classList.contains('hud-quads') ? ['#scorebar', '#feed', '.fight-hint'] : ['.fight-hint']).filter((q) => {
+        // (A message of the end itself: put up for the look, as Zombies' "Overrun on wave 3" was.)
+        const over = (hud.classList.contains('hud-quads') ? ['#scorebar', '#feed', '.fight-hint', '#message'] : ['.fight-hint', '#message']).filter((q) => {
           const el = hud.querySelector(q);
           if (!el || !el.offsetHeight || getComputedStyle(el).visibility === 'hidden') return false;
           const [e, b] = [el.getBoundingClientRect(), board.getBoundingClientRect()];
@@ -28081,6 +28087,7 @@ async function winnerOnBoard(page, who) {
     }))), { one: 1, two: 2, four: 4 }[who.split(' ')[0]]);
     check(!!seen.says && Object.entries(seen).every(([k, v]) => k === 'says' || v === true), `${who}, ${w}×${h}: the final scoreboard says who won and shows each of this screen's players, clear of the awards and the vote (${JSON.stringify(seen)})`);
   }
+  await Promise.all(shots);
   await page.setViewportSize(size);
   await sim(page, () => clearInterval(globalThis.__boardHold));
 }
