@@ -1,6 +1,6 @@
 # WARM-REST: the programs still built in the middle of a match
 
-Perf session, 23 Dec 2026, 00:25 UTC, last added to 04:02. Branch `wip/fix-warm-rest` from main 1b88e1e70. **Software drawing** throughout;
+Perf session, 23 Dec 2026, 00:25 UTC, last added to 09:30. Branch `wip/fix-warm-rest` from main 1b88e1e70. **Software drawing** throughout;
 nothing here is a forecast for a real graphics card.
 
 ## The answer
@@ -131,6 +131,31 @@ the first table.
 - The heap's small climb is on both, so the round doesn't cause it. What it is wasn't looked for.
 - A set piece moved on St. Jasper's, three rounds left cold: 5 thrown-away nodes after rounds 1 and 3 (round 2 was read while the
   match just left was still being let go), 0 pictures held.
+
+## A planted shield and a rocket's flame (WARM-COVER-WALL)
+
+`wip/fix-warm-stretched` 80e573f0d beside main 04b5b43ac, St. Jasper's, High, 12 bots, software, three loads each taken in turn.
+The planted shield's model, stretched, and a rocket were put before the player after the warm-up; nobody planted or fired them.
+
+| | Main | The branch |
+|---|---|---|
+| Programs built at the first shield | 2, 2, 2 | 0, 0, 0 |
+| Programs built at the first rocket | 0, 1, 1 | 0, 0, 0 |
+| Page to playing and warmed, s | 134.1, 145.6, 128.5 | 153.9, 140.8, 122.6 |
+
+Whole loads differ too much to show a small cost, so what the branch adds was timed by itself (`warmcost.mjs`, the branch's
+build, three more loads):
+
+| Added to the warm-up, ms | Load 1 | Load 2 | Load 3 |
+|---|---:|---:|---:|
+| The flame's program | 17 | 35 | 35 |
+| The shield's two programs, body and glass | not told apart | 57 and 55 | 41 and 46 |
+| The whole warm-up | 81,400 | 81,584 | 79,912 |
+
+- **About 0.12 to 0.15 s in 80 s (two loads).** The stretched copy itself takes 2 to 7 ms to make and its draws under 1 ms.
+- In load 1 the shield's two programs were built beside other work and were ready 4.2 s after they were asked for; the engine's own
+  call doesn't show their cost there. That load's warm-up was no longer than the others.
+- Why the rocket built nothing in main's first load wasn't looked into.
 
 ## Tools
 
