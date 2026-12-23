@@ -42,7 +42,8 @@ Every mode spawns people and bots by one rule (docs/BOTS.md, "Spawning"): each s
 distance to the nearest enemy, enemy sight lines to it and fresh deaths near it (team modes on shared spawns: living
 teammates near it and each side's own end of the map, so the sides don't swap ends; spawning beside a teammate picks
 one no enemy can see), and one is picked at random
-among the safest few. **Everyone gets a point of their own** (owner, 2026-11-18: "not all clumped on one another"): a
+among the safest few. A point nobody has looked at for enemies in sight is never given: where
+the best few are in view, the next ones down are looked at too (`spawnChoice.test.ts`). **Everyone gets a point of their own** (owner, 2026-11-18: "not all clumped on one another"): a
 point someone stands on (within 1.5 m) or one given out this tick is never picked while another is free; free-for-all
 uses every spawn point on the map, team bases included, when the shared ones are fewer than the players; and once every
 point is taken the player starts beside the chosen one, 3 m out (then 1.6 or 4.5 m, up to 6 m) on walkable floor, clear

@@ -95,6 +95,27 @@ describe('spawn scoring (content/match-play.json spawnChoice)', () => {
       }
     });
 
+    it('gives the point that looking at every one of them would give', () => {
+      const all = W.sightCandidates;
+      const rng = createRng(11);
+      try {
+        for (let n = 0; n < 400; n++) {
+          const at = (r: number): Vec3 => ({ x: (rng() - 0.5) * r, y: 0, z: (rng() - 0.5) * r });
+          const spots = Array.from({ length: 9 + Math.floor(rng() * 40) }, () => { const p = at(120); return spot(p.x, p.z); });
+          const enemies = Array.from({ length: 1 + Math.floor(rng() * 9) }, () => at(120));
+          const share = rng();
+          const sees = (from: Vec3, to: Vec3) => Math.abs(Math.sin(from.x * 12.9 + from.z * 78.2 + to.x * 37.7 + to.z * 4.6)) < share;
+          const pick = (candidates: number) => {
+            (W as { sightCandidates: number }).sightCandidates = candidates;
+            return pickSpawn(choice(spots, { enemies, sees, rng: createRng(n) }));
+          };
+          expect(pick(all), `layout ${n}`).toBe(pick(spots.length));
+        }
+      } finally {
+        (W as { sightCandidates: number }).sightCandidates = all;
+      }
+    });
+
     it('looks no further than it must: eight points where the best is out of sight, and the same random numbers', () => {
       const spots = Array.from({ length: 40 }, (_, k) => spot(-40 - k / 5, 0));
       let [rays, drawn] = [0, 0];
