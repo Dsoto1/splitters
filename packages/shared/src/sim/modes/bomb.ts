@@ -190,6 +190,11 @@ export class BombMode implements ModeLogic {
     this.host.emit({ e: 'bomb', a: 'drop', s: c?.slot ?? null, p: [this.pos.x, this.pos.y, this.pos.z] });
   }
 
+  /** A living defender within reach of the bomb. */
+  private canDefuse(c: Combatant): boolean {
+    return c.alive && c.faction === this.defenders && horizontalDistance(c.move.pos, this.pos) <= DEFUSE_RADIUS && Math.abs(c.move.pos.y - this.pos.y) < 1.5;
+  }
+
   /** Planting and defusing: start with Use (bots: just by being there), then hold still. */
   private runAction(all: Combatant[]): void {
     const tick = this.host.tick;
@@ -197,6 +202,12 @@ export class BombMode implements ModeLogic {
     if (a) {
       const c = this.player(a.slot);
       const ok = c?.alive && horizontalDistance(c.move.pos, a.from) <= STEADY && (this.state === BOMB_PLANTED ? c.faction === this.defenders : this.carrier === c.slot);
+      // A person's press takes the defuse from a bot (one often starts it in passing), with the time already done.
+      const person = this.state === BOMB_PLANTED && c?.kind !== 'human' ? all.find((o) => o.kind === 'human' && o.useTick === tick && this.canDefuse(o)) : undefined;
+      if (person) {
+        this.action = { slot: person.slot, start: ok ? a.start : tick, from: { ...person.move.pos }, site: a.site };
+        return;
+      }
       if (!ok) {
         this.action = null;
         return;
@@ -226,8 +237,7 @@ export class BombMode implements ModeLogic {
       if (site >= 0 && starts(c)) this.action = { slot: c.slot, start: tick, from: { ...c.move.pos }, site };
     } else if (this.state === BOMB_PLANTED) {
       for (const c of all) {
-        if (!c.alive || c.faction !== this.defenders) continue;
-        if (horizontalDistance(c.move.pos, this.pos) <= DEFUSE_RADIUS && Math.abs(c.move.pos.y - this.pos.y) < 1.5 && starts(c)) {
+        if (this.canDefuse(c) && starts(c)) {
           this.action = { slot: c.slot, start: tick, from: { ...c.move.pos }, site: this.site };
           return;
         }

@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Bomb and Breakthrough: pressing Use at a bomb a bot is already defusing now makes the defuse yours, with the time the bot has done. Your press did nothing. The same goes for planting in Breakthrough.
 - Fort Wars: level after the last combat phase, the match goes to overtime as in Capture the Flag (the next capture wins, then flag time, then kills). It ended in a draw.
 - Breakthrough: taking a sector now brings back the attackers who fell after the reinforcements had run out, in the order they fell, one new reinforcement each. They stayed out for the rest of the round.
 - The respawn key does nothing for five seconds after an enemy last hit you, in every mode: it took the kill from them. Stuck and not under fire, it works as before.

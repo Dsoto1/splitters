@@ -597,7 +597,14 @@ export class BreakthroughMode implements ModeLogic {
     const a = o.action;
     if (a) {
       const c = this.player(a.slot);
-      if (!c?.alive || c.faction !== side || horizontalDistance(c.move.pos, a.from) > STEADY || !inObjective(o, c.move.pos)) {
+      const ok = c?.alive && c.faction === side && horizontalDistance(c.move.pos, a.from) <= STEADY && inObjective(o, c.move.pos);
+      // A person's press takes it from a bot (one often starts it in passing), with the time already done.
+      const person = c?.kind !== 'human' ? all.find((x) => x.kind === 'human' && x.useTick === tick && x.alive && x.faction === side && inObjective(o, x.move.pos)) : undefined;
+      if (person) {
+        o.action = { slot: person.slot, start: ok ? a.start : tick, from: { ...person.move.pos } };
+        return;
+      }
+      if (!ok) {
         o.action = null;
         return;
       }

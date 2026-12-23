@@ -406,6 +406,7 @@ the forts (`sim/modes/forts.ts`, pieces and placement rules in
 - Rounds like Elimination (no respawns within a round; a 4 s break between rounds). **Bomb:** the attackers carry a
   bomb to a site, plant it (E, then hold still 3 s) and keep it from being defused (5 s) until it blows (40 s fuse);
   the defenders win by the clock (115 s with no plant), by the defuse or by downing every attacker before a plant.
+  One player defuses at a time; a person's press takes it over from a bot, with the time already done.
   **Hostage Rescue:** the rescuers lead hostages (E beside one) to a rescue zone, half of them (at least one) to win;
   the guards win by the clock (150 s) or by downing every rescuer. Every round has a winner. Match Setup suggests
   first to 4 rounds, the time by team size (docs/bots/2026-12-12-mode-fixes1.md); the modes' own standard (servers,

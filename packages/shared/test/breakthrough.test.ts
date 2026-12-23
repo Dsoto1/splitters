@@ -227,6 +227,36 @@ describe('Breakthrough', () => {
     expect(s.state('obj_c')[1]).toBe(BT_OBJ_ACTIVE);
   });
 
+  it("targets: a person's press takes a plant or a defuse from a bot, with the time already done", () => {
+    const match = new Match(range(), { ...DEFAULT_RULES['core.breakthrough'], teamSizes: [2, 2] }, 3);
+    for (let i = 0; i < 2; i++) match.addHuman(`p${i}`);
+    for (let i = 0; i < 2; i++) match.addBot(`b${i}`, CORE_BOT_PROFILES[i]!)!.bot!.think = () => ({ seq: 0, forward: 0, right: 0, yaw: 0, pitch: 0, buttons: 0 });
+    match.step();
+    const mode = match.mode as unknown as BreakthroughMode;
+    mode.active = 1;
+    const o = mode.objectives.find((x) => x.label === 'B1')!;
+    let seq = 0;
+    for (const [side, state, need] of [[mode.attackers, BT_OBJ_ACTIVE, 3], [mode.defenders, BT_OBJ_PLANTED, 5]] as const) {
+      const me = match.combatants().find((c) => c.kind === 'human' && c.faction === side)!;
+      const bot = match.combatants().find((c) => c.kind === 'bot' && c.faction === side)!;
+      for (const c of match.combatants()) c.move = { pos: { x: c === me ? 0.8 : c === bot ? -0.8 : 16, y: 0, z: c.faction === side ? 42 : c.faction === mode.attackers ? 24 : 74 }, velY: 0, grounded: true };
+      Object.assign(o, { state, action: null, blowAt: match.tick + 20 * TICKS });
+      const step = (n: number, use = false) => {
+        const ev: GameEvent[] = [];
+        for (let i = 0; i < n; i++) {
+          match.queueInputs(me.slot, [{ seq: ++seq, forward: 0, right: 0, yaw: 0, pitch: 0, buttons: use && i === 0 ? BUTTON_USE : 0 }]);
+          ev.push(...match.step());
+        }
+        return ev.filter((e) => e.e === 'bt' && (e.a === 'plant' || e.a === 'defuse'));
+      };
+      expect(step((need - 1) * TICKS)).toEqual([]);
+      expect(o.action?.slot).toBe(bot.slot);
+      step(1, true);
+      expect(o.action?.slot).toBe(me.slot);
+      expect(step(TICKS + 5)).toMatchObject([{ a: state === BT_OBJ_PLANTED ? 'defuse' : 'plant', s: me.slot }]);
+    }
+  });
+
   it('spawns move up as a sector falls, and defenders behind the new line are warned, then hurt', () => {
     const s = setup();
     // Round start: each side at its sector 1 group.
