@@ -1,3 +1,4 @@
+import type { SubMesh } from '@babylonjs/core/Meshes/subMesh';
 import type { Scene } from '@babylonjs/core/scene';
 import type { Camera } from '@babylonjs/core/Cameras/camera';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
@@ -140,12 +141,8 @@ export class Atmosphere {
     // Babylon keeps instances' visibility per pass, and lists that differed by cascade lost the trees and
     // props (instances) from the main view. Instanced meshes always draw: all their copies are one call.
     const csm = s instanceof CascadedShadowGenerator ? s : null;
-    const at = new Vector3();
     const map = s.getShadowMap();
     if (map) this.watchShadowDraw(map, null);
-    /** The square the map being drawn covers, worked out once per map per frame. */
-    const square = { frame: -1, layer: -1, ok: false, kx: 0, ky: 0, minRadius: 0 };
-    let counted = -1;
     // Small casters casting now (the band's memory: shadowCasters.ts smallCasts).
     const banded = perfOn('smallcasters');
     const smallIn = new WeakSet<AbstractMesh>();
@@ -166,9 +163,7 @@ export class Atmosphere {
     const eyesMoved = new EyesMoved();
     // `casterbounds`: the cascades' depth range from the casters' box, the still casters' part kept (shadowCasters.ts).
     if (csm && perfOn('casterbounds')) keepStillCasterBounds(csm, scene);
-    // `cascadedepth` (Performance round 5): the camera's place and direction and the light's height, once a frame.
     this.casterDepthTest = perfOn('cascadedepth');
-    const view = { frame: -1, eye: new Vector3(), fwd: new Vector3(), ahead: new Vector3(0, 0, 1), lightY: -1 };
     if (map) {
       /** This frame's casters (`near`, and `nearMoving` without the static ones), sorted once a frame from `list`. */
       const sortCasters = (list: readonly AbstractMesh[], length: number): void => {
@@ -251,74 +246,86 @@ export class Atmosphere {
         sortCasters(list, length);
         return cache && !cache.drawsStatic(pass) ? nearMoving : near;
       };
-      // A further seat's own cascades (setCameras) draw the same casters, every one of them (the static cache is this map's).
+      // A further seat's own cascades (setCameras) take the same casters, still ones too (the static cache is this map's).
       this.castersNow = () => {
         const list = map.renderList;
         if (list) sortCasters(list, list.length);
         return near;
       };
-      s.customAllowRendering = (sub) => {
-        const m = sub.getRenderingMesh();
-        const frame = scene.getFrameId();
-        if (counted !== frame) {
-          counted = frame;
-          this.casterCount = 0;
-        }
-        // Instanced meshes always draw (their copies' visibility is kept per pass). A thin-instanced batch is one mesh
-        // whose bounds cover its copies (the environment's and the props' batches by square), so it is tested as any
-        // other caster: each cascade draws only the batches in its square, not all of them three times.
-        if (m.hasInstances) {
-          this.casterCount++;
+      /** What `gen`'s map, fitted to `eye`'s view, draws of the casters, asked for each as it draws (`first`: the one casterCount counts). */
+      const castsIn = (gen: ShadowGenerator, eye: Camera, first: boolean) => {
+        const csm = gen instanceof CascadedShadowGenerator ? gen : null;
+        const at = new Vector3();
+        /** The square the map being drawn covers, worked out once per map per frame. */
+        const square = { frame: -1, layer: -1, ok: false, kx: 0, ky: 0, minRadius: 0 };
+        // `cascadedepth` (Performance round 5): the camera's place and direction and the light's height, once a frame.
+        const view = { frame: -1, eye: new Vector3(), fwd: new Vector3(), ahead: new Vector3(0, 0, 1), lightY: -1 };
+        let counted = -1;
+        return (sub: SubMesh): boolean => {
+          const m = sub.getRenderingMesh();
+          const frame = scene.getFrameId();
+          if (first && counted !== frame) {
+            counted = frame;
+            this.casterCount = 0;
+          }
+          // Instanced meshes always draw (their copies' visibility is kept per pass). A thin-instanced batch is one mesh
+          // whose bounds cover its copies (the environment's and the props' batches by square), so it is tested as any
+          // other caster: each cascade draws only the batches in its square, not all of them three times.
+          if (m.hasInstances) {
+            if (first) this.casterCount++;
+            return true;
+          }
+          const layer = csm ? ((csm as unknown as { _currentLayer?: number })._currentLayer ?? 0) : 0;
+          // A static shadow set drawn only into some cascades (the trees' full detail near, their light level far:
+          // shadowCasters.ts). Medium's one map is cascade 0.
+          if (!castsInLayer((m.metadata as { shadowLayers?: number } | null)?.shadowLayers, layer)) return false;
+          if (square.frame !== frame || square.layer !== layer) {
+            square.frame = frame;
+            square.layer = layer;
+            const lo = csm ? csm.getCascadeMinExtents(layer) : null;
+            const hi = csm ? csm.getCascadeMaxExtents(layer) : null;
+            square.ok = !csm || (!!lo && !!hi && hi.x > lo.x && hi.y > lo.y);
+            // The map's square is -1..1 across; a metre is this much of it.
+            square.kx = csm && square.ok ? 2 / (hi!.x - lo!.x) : 1 / this.boxHalf;
+            square.ky = csm && square.ok ? 2 / (hi!.y - lo!.y) : 1 / this.boxHalf;
+            // Casters smaller than a few of the map's texels cast a speck: the far cascade's texel is a quarter
+            // metre. The square is 2 / kx metres across and the map that many texels: MIN_TEXELS of them across.
+            square.minRadius = MIN_TEXELS / (square.kx * gen.mapSize);
+          }
+          if (!square.ok) return true;
+          const toMap = csm ? csm.getCascadeTransformMatrix(layer) : gen.getTransformMatrix();
+          if (!toMap) return true;
+          const b = m.getBoundingInfo().boundingSphere;
+          // (A thin-instanced batch's bounds are its copies' together: no speck test, as before.)
+          if (b.radiusWorld < square.minRadius && !m.hasThinInstances) return false;
+          Vector3.TransformCoordinatesToRef(b.centerWorld, toMap, at);
+          const r = b.radiusWorld;
+          if (Math.abs(at.x) - r * square.kx > 1 || Math.abs(at.y) - r * square.ky > 1) return false;
+          // `cascadedepth`: a moving caster (a character, a held gun, a door) is left out of a cascade the picture reads
+          // only beyond where its shadow can land (shadowCasters.ts castsAtDepth); still ones keep the cache's whole square.
+          if (csm && layer > 0 && this.casterDepthTest && !(cache ? cache.isStatic(m) : isStaticCaster(m))) {
+            if (view.frame !== frame) {
+              view.frame = frame;
+              eye.getDirectionToRef(view.ahead, view.fwd);
+              view.eye.copyFrom(eye.globalPosition);
+              const dir = this.shadowDir ?? sun.direction;
+              view.lightY = dir.y / (dir.length() || 1);
+            }
+            const z = (csm as unknown as { _viewSpaceFrustumsZ?: number[]; _frustumLengths?: number[] });
+            const far = z._viewSpaceFrustumsZ?.[layer - 1];
+            const len = z._frustumLengths?.[layer - 1];
+            if (far !== undefined && len !== undefined) {
+              const c = b.centerWorld;
+              const depth = (c.x - view.eye.x) * view.fwd.x + (c.y - view.eye.y) * view.fwd.y + (c.z - view.eye.z) * view.fwd.z;
+              if (!castsAtDepth(depth, r, shadowReach(r, view.lightY), far, len, csm.cascadeBlendPercentage)) return false;
+            }
+          }
+          if (first) this.casterCount++;
           return true;
-        }
-        const layer = csm ? ((csm as unknown as { _currentLayer?: number })._currentLayer ?? 0) : 0;
-        // A static shadow set drawn only into some cascades (the trees' full detail near, their light level far:
-        // shadowCasters.ts). Medium's one map is cascade 0.
-        if (!castsInLayer((m.metadata as { shadowLayers?: number } | null)?.shadowLayers, layer)) return false;
-        if (square.frame !== frame || square.layer !== layer) {
-          square.frame = frame;
-          square.layer = layer;
-          const lo = csm ? csm.getCascadeMinExtents(layer) : null;
-          const hi = csm ? csm.getCascadeMaxExtents(layer) : null;
-          square.ok = !csm || (!!lo && !!hi && hi.x > lo.x && hi.y > lo.y);
-          // The map's square is -1..1 across; a metre is this much of it.
-          square.kx = csm && square.ok ? 2 / (hi!.x - lo!.x) : 1 / this.boxHalf;
-          square.ky = csm && square.ok ? 2 / (hi!.y - lo!.y) : 1 / this.boxHalf;
-          // Casters smaller than a few of the map's texels cast a speck: the far cascade's texel is a quarter
-          // metre. The square is 2 / kx metres across and the map that many texels: MIN_TEXELS of them across.
-          square.minRadius = MIN_TEXELS / (square.kx * map.getSize().width);
-        }
-        if (!square.ok) return true;
-        const toMap = csm ? csm.getCascadeTransformMatrix(layer) : s.getTransformMatrix();
-        if (!toMap) return true;
-        const b = m.getBoundingInfo().boundingSphere;
-        // (A thin-instanced batch's bounds are its copies' together: no speck test, as before.)
-        if (b.radiusWorld < square.minRadius && !m.hasThinInstances) return false;
-        Vector3.TransformCoordinatesToRef(b.centerWorld, toMap, at);
-        const r = b.radiusWorld;
-        if (Math.abs(at.x) - r * square.kx > 1 || Math.abs(at.y) - r * square.ky > 1) return false;
-        // `cascadedepth`: a moving caster (a character, a held gun, a door) is left out of a cascade the picture reads
-        // only beyond where its shadow can land (shadowCasters.ts castsAtDepth); still ones keep the cache's whole square.
-        if (csm && layer > 0 && this.casterDepthTest && !(cache ? cache.isStatic(m) : isStaticCaster(m))) {
-          if (view.frame !== frame) {
-            view.frame = frame;
-            this.camera.getDirectionToRef(view.ahead, view.fwd);
-            view.eye.copyFrom(this.camera.globalPosition);
-            const dir = this.shadowDir ?? sun.direction;
-            view.lightY = dir.y / (dir.length() || 1);
-          }
-          const z = (csm as unknown as { _viewSpaceFrustumsZ?: number[]; _frustumLengths?: number[] });
-          const far = z._viewSpaceFrustumsZ?.[layer - 1];
-          const len = z._frustumLengths?.[layer - 1];
-          if (far !== undefined && len !== undefined) {
-            const c = b.centerWorld;
-            const depth = (c.x - view.eye.x) * view.fwd.x + (c.y - view.eye.y) * view.fwd.y + (c.z - view.eye.z) * view.fwd.z;
-            if (!castsAtDepth(depth, r, shadowReach(r, view.lightY), far, len, csm.cascadeBlendPercentage)) return false;
-          }
-        }
-        this.casterCount++;
-        return true;
+        };
       };
+      s.customAllowRendering = castsIn(s, this.camera, true);
+      if (perfOn('seatcasters')) this.castsInSeat = (gen, eye) => castsIn(gen, eye, false);
     }
 
     for (const m of scene.meshes) this.pending.push(m);
@@ -424,6 +431,8 @@ export class Atmosphere {
   private cameras: Camera[] = [];
   /** This frame's shadow casters, as the first view's map draws them (High: a further seat's cascades take them). */
   private castersNow: () => readonly AbstractMesh[] = () => [];
+  /** Which casters a further seat's map draws into which cascade: the first map's rule, on that seat's own view. */
+  private castsInSeat: ((gen: ShadowGenerator, eye: Camera) => (sub: SubMesh) => boolean) | null = null;
   /** High, split screen: each further seat's own cascades, fitted to its own view (setCameras). */
   private readonly seatShadows = new Map<Camera, CascadedShadowGenerator>();
   /** Medium: the shadow box's half-size now (BOX; larger while it holds several seats' views). */
@@ -488,7 +497,8 @@ export class Atmosphere {
    * the first seat's view, and a second player elsewhere on the map had almost no shadows (owner, 2026-12-13). Babylon
    * keeps a light's shadow generators by camera and each view reads its own; every map is drawn once a frame, so a
    * seat costs one more shadow pass. Its casters are the first map's (castersNow, already sorted by the nearest
-   * seat), drawn in full: the static shadow cache is the first map's alone. The same settings, so no material changes.
+   * seat), still ones too: the static shadow cache is the first map's alone. Each goes only into the cascades it can
+   * show in (castsInSeat), as in the first map; before, every one was drawn into all three. The same settings, so no material changes.
    */
   private seatCascades(cams: readonly Camera[]): void {
     const main = this.shadows;
@@ -523,6 +533,7 @@ export class Atmosphere {
         map.renderList = [this.seatShadowKeep()];
         map.getCustomRenderList = () => this.castersNow() as AbstractMesh[];
         this.watchShadowDraw(map, cam);
+        if (this.castsInSeat) gen.customAllowRendering = this.castsInSeat(gen, cam);
       }
       // Its depth range fits the first map's casters, not its placeholder: Babylon fits it to the map's own list, and
       // a box round one empty mesh flattened every caster onto it (High's second view half as bright: SS-SEAT2-SHADOW).
