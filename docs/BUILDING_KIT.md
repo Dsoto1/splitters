@@ -1753,12 +1753,15 @@ trim).
 
 ## Props (`content/props/<pack>.json`)
 
-145 props from eight Kenney kits (CC0), prepared by
+1,557 props (23 December 2026), one file per pack (how to add one:
+docs/CONTENT_PIPELINE.md, "Adding a prop pack"), prepared by
 `node tools/content/prepare-props.mjs`: centred, stood on the floor, scaled to
-real size, texture embedded. The script also writes
+real size, texture embedded. The library began with 145 from eight Kenney kits;
+the 544 by Kenney and Quaternius are off the palette now, and stay on the maps
+that have them ("Who made it", same paper). The script also writes
 `packages/shared/src/content/props.generated.ts` with each prop's size,
-collision (box, trunk or none) and, for 84 of them, health and an optional
-explosion. Solid props collide for players, shots and bots; breakable ones are
+collision (box, trunk or none) and, for the breakable ones, health and an
+optional explosion. Solid props collide for players, shots and bots; breakable ones are
 scenario colliders that disappear when destroyed (and fire the `destroyed`
 logic event). Props can be turned freely, scaled 0.25–4×, tinted and made
 walk-through in the inspector.

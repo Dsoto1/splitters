@@ -2043,6 +2043,9 @@ read by `tools/content/props-manifest.mjs` for every tool:
   next prop with one, those props sit there instead (how a pack's trees sit with the other packs'
   trees). Orders in a file only go up. A new pack takes a number above the highest in use; two
   branches picking the same number still give one order (by pack id) and no merge conflict.
+- **Whose it is.** Nothing by Kenney or Quaternius, CC0 or not (owner, 2026-12-22): `content:check` looks up who made
+  every shipped file and refuses a new one of theirs by its maker's name ("Who made it", below). A gap gets a modular
+  piece of our own.
 - **Build.** Add the sources (`assets-src/<pack>/` with `License.txt`, or a `download` folder), then
   `pnpm content:rebuild`. Commit the pack file, the built GLBs and what the rebuild wrote.
 
@@ -2082,8 +2085,14 @@ the two, by pack: 695 on 2026-12-23 (544 props, 50 character files, 46 weapon, v
   pieces don't bring one back; the inspector's Model list and "Replace all" don't offer one, and a step list run without
   the browser stops at one with the reason (`MapActions.placeProp`). They read the list through the table it writes,
   `packages/shared/src/content/legacyPacks.generated.ts` (`RETIRED_PROPS`, `editor/paletteCatalog.ts`). A map that has one
-  opens, draws, plays, saves and copies it as before. The 14 stock set pieces that hold some, and "Explode to tiles" on
-  one of them, are the one way an old piece still gets onto a map anew, until each is rebuilt.
+  opens, draws, plays, saves and copies it as before.
+- **Known exceptions, until a piece of ours stands in the old one's place.** An old piece still gets onto a map anew by
+  - 14 stock set pieces that hold some, placed whole or taken apart with "Explode to tiles": Concrete Frame, Crossroads
+    Plaza, Dorm Bay End (as a washroom), Dorm Corner Bay, Dorm Entry Bay, Dorm Office Bay, Gym Front, Hall Centre,
+    Loading Dock, Pool Locker Wing, Power Core Hall, Reactor Room, Refectory Bay and Server Vault. What each holds is
+    listed in `packages/client/test/retiredProps.test.ts`, which fails when another set piece names one;
+  - copying, pasting or duplicating what a map has already, and a player's own saved set piece that holds some
+    (`packages/shared/test/legacyPieces.test.ts`).
 - Quaternius's own licence (QAL, the Bestiary creatures) is accepted only for creatures on the list.
 
 `node tools/content/build.mjs --check --files` checks the shipped files alone (who made each, its licence, size and

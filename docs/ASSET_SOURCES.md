@@ -4,6 +4,8 @@
 
 Policy recap: shipped content is hand-made by people, either by us or by human artists under a free licence. No generated content (OPEN_QUESTIONS.md, "Decisions"). Prefer packs from **named creators** over open aggregators, where machine-generated uploads are harder to rule out.
 
+**Nothing new by Kenney or Quaternius, CC0 or not** (owner, 2026-12-22): a gap gets a modular piece of our own. Their rows below are the record of what was imported and weighed, not a recommendation. What still ships of theirs stands in `content/legacy-packs.json` until a piece of ours takes its place (CONTENT_PIPELINE.md, "Who made it").
+
 ## Imported so far
 
 The authoritative per-file list is generated at `content/provenance.json` (`pnpm content:build`). Source files and each pack's licence live in `assets-src/<pack>/`. Packs too large to keep, or not ours to redistribute, keep only their licence in `assets-src/<pack>/License.txt`; their processed outputs and lock files are committed, and the import is re-run from a local downloads directory (CONTENT_PIPELINE.md §3, "Pack imports from a downloads directory"): the Quaternius character and animation packs, the Modular SciFi MegaKit and the Bestiary kit.
@@ -167,6 +169,8 @@ Fit note: our Classic Grid uses 8 m cells and 4 m floors. Third-party modular ki
 | Google Fonts | SIL Open Font License (verify per font) | Free to embed in games |
 
 ## Recommended starting set
+
+(October 2026, as it was. Kenney and Quaternius are no longer sources: the rule at the top.)
 
 1. **Characters:** Quaternius Universal Base Characters + Outfits + Universal Animation Library, with their humanoid rig as our rig standard for M5.
 2. **Weapons (M2):** Quaternius 50+ LowPoly Guns as the base, reworked into viewmodels.
