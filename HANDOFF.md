@@ -23,6 +23,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - Files: `packages/shared/src/sim/spawns.ts` (`pickSpawn` only), its test in `packages/shared/test`, one line in docs/GAME_MODES.md "Spawns", CHANGELOG. No weight, no `content/match-play.json`, no `match.ts`; not `otherSpawns`. Lands with a later play round. No merge, prepush or check before the lead says so.
 
 ## Claim (2026-12-23 11:15 UTC, lane B weapons session): SIDESTEP-EDGE, a bot's sidestep in a fight looks for the edge too
+- **Built and counted, ready for the lead's word:** 2805a5971, docs/bots/2026-12-23-sidestep-edge.md. Void Yard 87 falls to 11 over 12 matches; nothing measurable changes on the 62 other maps. Not played: the 368 matches.
 - Branch `wip/fix-sidestep-edge` from `wip/lane-b-next-7` 0278b9d15 (lane B's lead's order of 10:54 UTC, QUEUE "SIDESTEP-EDGE").
 - Files: `packages/shared/src/bots/brain.ts` (only the sidestep in a fight and, if they don't look either, the dodges; one entry in `BOT_SWITCHES`), a new test in `packages/shared/test`, docs/BOTS.md, CHANGELOG. Not the parked footing set. No merge, prepush or check before the lead says so.
 
