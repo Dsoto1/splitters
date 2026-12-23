@@ -115,6 +115,12 @@ const ESCAPE_GAP = 8;
  * 1.4 m down).
  */
 export const ESCAPE_RISE = 1.4;
+/**
+ * How far a hop back into play goes (hopsBack), across and down (m). The navmesh keeps 0.8 m from what is in the way, so
+ * the two sides of a thin rail are 1.8 m apart; a drop as far as escapes() takes.
+ */
+const HOP_REACH = 3;
+const HOP_DROP = 4;
 
 /**
  * The navmesh as a graph (NavWorld.graph): polygons by index (Detour's ref = base + index), ground ones (type 0) and
@@ -1891,6 +1897,63 @@ export class NavWorld {
     }
     if (this.escapeCache.size >= 2048) this.escapeCache.clear();
     this.escapeCache.set(out.length ? key : noneKey, out);
+    return out;
+  }
+
+  private readonly hopCache = new Map<number, boolean>();
+
+  /**
+   * Whether somebody on the ground under `from` gets back to the main area by one short hop off it, from anywhere that
+   * ground routes to: `clear` says whether a body gets straight from one point to the other. Looked for along every
+   * polygon's edge, a point a metre, and kept for the whole ground (polygons that all route to each other): the answer
+   * is the same wherever on it one stands and whoever asked first (RAIL-OUT-OF-PLAY: the middle of a long walkway).
+   * False off the navmesh. One caller, one `clear`: Match's out-of-play watch.
+   */
+  hopsBack(from: Vec3, clear: (a: Vec3, b: Vec3) => boolean): boolean {
+    const s = this.nearestPoly({ x: from.x, y: from.y + 0.5, z: from.z }, { x: 0.6, y: 1.2, z: 0.6 });
+    if (!s) return false;
+    const r = this.routesNow();
+    const ground = r.comp[s.index]!;
+    const known = this.hopCache.get(ground);
+    if (known !== undefined) return known;
+    const g = this.graph();
+    const toMain = this.toMainNow();
+    const reach = reachSet(r.start, r.to, r.comp.length, [s.index]);
+    const found = (): boolean => {
+      for (let i = 0; i < reach.length; i++) {
+        if (!reach[i]) continue;
+        const v0 = g.vstart[i]!;
+        const n = g.vstart[i + 1]! - v0;
+        const at = (k: number): Vec3 => ({ x: g.vxyz[(v0 + (k % n)) * 3]!, y: g.vxyz[(v0 + (k % n)) * 3 + 1]!, z: g.vxyz[(v0 + (k % n)) * 3 + 2]! });
+        const lo = { x: Infinity, y: Infinity, z: Infinity };
+        const hi = { x: -Infinity, y: -Infinity, z: -Infinity };
+        for (let k = 0; k < n; k++) for (const x of ['x', 'y', 'z'] as const) [lo[x], hi[x]] = [Math.min(lo[x], at(k)[x]), Math.max(hi[x], at(k)[x])];
+        // The main area's ground within a hop of this polygon.
+        const mid = { x: (lo.x + hi.x) / 2, y: (lo.y + hi.y) / 2, z: (lo.z + hi.z) / 2 };
+        const q = this.query.queryPolygons(mid, { x: (hi.x - lo.x) / 2 + HOP_REACH, y: (hi.y - lo.y) / 2 + HOP_DROP, z: (hi.z - lo.z) / 2 + HOP_REACH }, { maxPolys: 512 });
+        const over = (q.success ? q.polyRefs : []).filter((ref) => toMain[ref - g.base] === 1);
+        if (!over.length) continue;
+        for (let k = 0; k < n; k++) {
+          const a = at(k);
+          const b = at(k + 1);
+          const steps = Math.max(1, Math.ceil(hypot(b.x - a.x, b.z - a.z)));
+          for (let j = 0; j < steps; j++) {
+            const t = j / steps;
+            const p = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t };
+            for (const ref of over) {
+              const c = this.query.closestPointOnPoly(ref, p);
+              if (!c.success) continue;
+              const to = { x: c.closestPoint.x, y: c.closestPoint.y, z: c.closestPoint.z };
+              const rise = to.y - p.y;
+              if (hypot(to.x - p.x, to.z - p.z) <= HOP_REACH && rise <= ESCAPE_RISE && rise >= -HOP_DROP && clear(p, to)) return true;
+            }
+          }
+        }
+      }
+      return false;
+    };
+    const out = found();
+    this.hopCache.set(ground, out);
     return out;
   }
 

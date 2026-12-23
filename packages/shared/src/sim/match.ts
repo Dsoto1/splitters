@@ -10110,6 +10110,24 @@ export class Match {
   }
 
   /**
+   * inPlay for somebody standing there (the out-of-play watch): also ground a body jumps back into play from, over
+   * whatever is no higher than a standing jump clears (Express Lobby's walkways, behind the hallways' 1 m glass rail).
+   * Only there: bots have no way over it, so starts, squad starts and waves keep to inPlay.
+   */
+  private standsInPlay(p: Vec3): boolean {
+    if (this.inPlay(p)) return true;
+    if (!this.insideBounds(p)) return false;
+    // Feet, waist and head of a body at the top of its jump (as `a` stands: a ledge it can't get its feet onto is a wall).
+    const free = (a: Vec3, b: Vec3, up: number): boolean => {
+      const len = Math.hypot(b.x - a.x, b.z - a.z);
+      if (len < 1e-3) return true;
+      const dir = { x: (b.x - a.x) / len, y: 0, z: (b.z - a.z) / len };
+      return [0, PLAYER.height / 2, PLAYER.height].every((h) => this.physics.moveRay({ x: a.x, y: a.y + up + h, z: a.z }, dir, len) === null);
+    };
+    return this.nav.hopsBack(p, (a, b) => b.y - a.y < JUMP_CLEARS && free(a, b, JUMP_CLEARS));
+  }
+
+  /**
    * In water inside the map's bounds, or on a floor under it with open water up to it (Norman Shores' seabed): in play
    * for the out-of-play watch (owner, 2026-11-27: swimming or going under there was warned, then returned). There is no
    * navmesh down there and no walking route out, but you can always swim back up.
@@ -10140,7 +10158,7 @@ export class Match {
       }
       // In the air: neither in nor out (a jump, a fall); the count waits for the ground.
       if (!c.move.grounded) continue;
-      if (this.inPlay(c.move.pos) || this.inOpenWater(c.move.pos)) {
+      if (this.standsInPlay(c.move.pos) || this.inOpenWater(c.move.pos)) {
         c.outsideTicks = 0;
         continue;
       }
@@ -11042,6 +11060,8 @@ const NO_BORES: readonly GroundCut[] = [];
  * `warn` seconds and put back inside after `back` seconds.
  */
 export const OUT_OF_BOUNDS = { every: 30, warn: 1, back: 6 } as const;
+/** The highest thing a standing jump takes a body over (m): the jump's top, less a little to clear it. */
+const JUMP_CLEARS = (PLAYER.jumpSpeed * PLAYER.jumpSpeed) / (2 * PLAYER.gravity) - 0.1;
 /** Getting out of a vehicle going faster than this (m/s), you're put out behind it (Match.leaveMount). */
 const EXIT_BEHIND_SPEED = 3;
 /** ...and it can't run you over for this long (ticks) after (it glides on as you step down). */
