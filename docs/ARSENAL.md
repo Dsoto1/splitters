@@ -22,7 +22,7 @@ zooms.
 
 ## Barrier Foam Cannon (2026-12-23)
 
-`core.barrier_foam`, code 101, a map pickup only: no class, no loadout, never rolled by a random pickup (`rolls: false`). Group 2's first weapon (docs/weapons/2026-12-20-group2-design.md, docs/weapons/2026-12-22-group2-choices.md).
+`core.barrier_foam`, code 101, a map pickup only: no class, no loadout, never rolled by a random pickup nor dealt as a random starting gun (`rolls: false`; Mixed bag's `setMainGuns` leaves it out). Group 2's first weapon (docs/weapons/2026-12-20-group2-design.md, docs/weapons/2026-12-22-group2-choices.md).
 
 **What it does.** Fires a glob in an arc (18 m/s) that swells into a wall 2 m wide, 1 m high and 0.6 m thick where it lands, square to the shooter. The wall stops every shot from the tick it stands, its owner's too, and breaks after 120 damage from anyone. Four charges; one comes back every 8 s, in the hand or not. Two of yours stand at once: a third takes the oldest away. Where it can't stand (somebody there, a start point, something that moves, no ground) the charge comes back.
 
