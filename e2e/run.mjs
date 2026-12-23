@@ -3271,7 +3271,8 @@ async function editorInspectorKeepChecks(page, { doc, clickAt, settle }) {
 /**
  * The Assets panel fits its window (owner, 2026-11-16: Structure paint's third column was cut off at 1440-2000 px with
  * no scrollbar): at a few window widths (the panel is 175-275 px inside), every piece, material, ground and swatch on
- * every tab (Structure paint in both its views) lies wholly inside the panel's width.
+ * every tab (Structure paint in both its views) lies wholly inside the panel's width. The side panel's cards too
+ * (2026-12-23: a building's Name and Posts ran out of the window), at the narrowest.
  */
 async function editorAssetsFitChecks(browser) {
   const shots = process.env.E2E_SHOTS;
@@ -3285,21 +3286,22 @@ async function editorAssetsFitChecks(browser) {
     await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
     page.once('dialog', (d) => d.accept());
     await newMap(page, 96);
-    const outside = () =>
-      page.evaluate(() => {
-        const pal = document.getElementById('ed-palette');
+    /** The items of a panel (`id`) that lie past its sides, and how many it has. */
+    const outside = (id, items) =>
+      page.evaluate(([id, items]) => {
+        const pal = document.getElementById(id);
         const box = pal.getBoundingClientRect();
         const right = box.left + pal.clientLeft + pal.clientWidth;
         const out = [];
         let n = 0;
-        for (const el of pal.querySelectorAll('.ed-pane:not([hidden]) :is(.mat-btn, .tile-btn, .swatch, [data-material], [data-ground])')) {
+        for (const el of pal.querySelectorAll(items)) {
           const b = el.getBoundingClientRect();
           if (!b.width || !el.offsetParent) continue;
           n++;
-          if (b.left < box.left - 0.5 || b.right > right + 0.5) out.push(`${el.dataset.material ?? el.dataset.ground ?? el.textContent.trim().slice(0, 24)} (${Math.round(b.left)}-${Math.round(b.right)} of ${Math.round(box.left)}-${Math.round(right)})`);
+          if (b.left < box.left - 0.5 || b.right > right + 0.5) out.push(`${el.dataset.material ?? el.dataset.ground ?? (el.id || el.textContent.trim().slice(0, 24))} (${Math.round(b.left)}-${Math.round(b.right)} of ${Math.round(box.left)}-${Math.round(right)})`);
         }
         return { n, out };
-      });
+      }, [id, items]);
     const seen = [];
     const bad = [];
     for (const [ws, pane] of [['build', 'tiles'], ['build', 'setpieces'], ['props', 'props'], ['props', 'lights'], ['entities', 'entities'], ['entities', 'npcs'], ['entities', 'vehicles'], ['entities', 'scenario'], ['props', 'paint'], ['props', 'paint:all'], ['environment', 'cover'], ['environment', 'terrain'], ['environment', 'sky']]) {
@@ -3310,12 +3312,58 @@ async function editorAssetsFitChecks(browser) {
         await page.click('#ed-mat-view [data-mv="all"]');
       } else await page.click(`#ed-pal-tabs [data-pane="${pane}"]`);
       await frames(page, 3);
-      const r = await outside();
+      const r = await outside('ed-palette', '.ed-pane:not([hidden]) :is(.mat-btn, .tile-btn, .swatch, [data-material], [data-ground])');
       seen.push(`${pane} ${r.n}`);
       if (r.out.length) bad.push(`${pane}: ${r.out.slice(0, 4).join(', ')}${r.out.length > 4 ? ` +${r.out.length - 4}` : ''}`);
       if (shots && pane === 'paint') await page.screenshot({ path: `${shots}/editorux-assets-fit-${width}.png` }).catch(() => {});
     }
     check(bad.length === 0, `at ${width} px every item in the Assets panel lies inside it (${bad.join('; ') || seen.join(', ')})`);
+    // The side panel, once, as narrow as it gets: the cards of a building, a prop (the longest lists), a moving build (four
+    // numbers in a row) and the map, every section open.
+    if (width === 1100) {
+      const building = await page.evaluate(() => {
+        const ed = window.__editor;
+        const at = (x, z) => ((ed.hoverPoint = { x, y: 0, z }), ed.build.update());
+        ed.setTool({ kind: 'build', part: 'room', style: 'door', stair: 'straight' });
+        at(9, 9);
+        ed.build.pointerDown(false);
+        at(15, 15);
+        ed.build.pointerUp();
+        ed.setTool({ kind: 'select' });
+        ed.run('Add', { kind: 'addEntities', entities: [
+          { id: 'fit_crate', kind: 'prop', model: 'prop.crate_large', position: [-8, 0, 0], yaw: 0, scale: 1, solid: true },
+          { id: 'fit_block', kind: 'block', position: [-8, 0, 8], size: [2, 0.5, 2], yaw: 0, texture: 'concrete' },
+          { id: 'fit_lift', kind: 'mover', position: [-8, 0, 8], yaw: 0, blocks: ['fit_block'], points: [[0, 0, 0], [0, 4, 0]], mode: 'pingpong', speed: 3, turnSpeed: 45, wait: 2, startActive: true },
+        ] });
+        return ed.doc.setPieces.at(-1).id;
+      });
+      const past = [];
+      const unsaid = [];
+      const cards = [];
+      for (const [name, sel] of [['building', { setPieces: [building] }], ['prop', { entities: ['fit_crate'] }], ['moving build', { entities: ['fit_lift'] }], ['map', null]]) {
+        const id = sel ? 'ed-inspector' : 'ed-ms-body';
+        await page.evaluate(([id, sel]) => {
+          const ed = window.__editor;
+          ed.setSelection({ tiles: [], entities: [], setPieces: [], ...sel });
+          if (!sel) ed.mapSettings.open();
+          for (const d of document.querySelectorAll(`#${id} details`)) d.open = true;
+        }, [id, sel]);
+        await frames(page, 1);
+        const r = await outside(id, '*');
+        cards.push(`${name} ${r.n}`);
+        if (r.n < 30) past.push(`${name}: no card (${r.n} things)`);
+        if (r.out.length) past.push(`${name}: ${r.out.slice(0, 6).join(', ')}${r.out.length > 6 ? ` +${r.out.length - 6}` : ''}`);
+        // (A list may cut what it is on: pointed at, its title says it in full.)
+        unsaid.push(...(await page.$$eval(`#${id} select`, (lists) => {
+          const words = (l) => l.selectedOptions[0]?.text ?? '';
+          for (const l of lists) l.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+          return lists.filter((l) => !l.title.includes(words(l))).map((l) => `${words(l)}: "${l.title}"`);
+        })));
+        if (shots) await page.screenshot({ path: `${shots}/editorux-card-fit-${name.replace(' ', '-')}.png` }).catch(() => {});
+      }
+      check(past.length === 0, `at ${width} px everything on a card lies inside the side panel (${past.join('; ') || cards.join(', ')})`);
+      check(unsaid.length === 0, `a list on a card says all of what it is on, pointed at (${unsaid.join('; ')})`);
+    }
     check(errors.length === 0, `no page errors (${errors.join('; ')})`);
     livePages.delete(page);
     await context.close();

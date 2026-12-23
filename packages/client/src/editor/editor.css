@@ -30,6 +30,10 @@ select, #editor input[type='number'] { font: inherit; padding: 5px 6px; border-r
 :is(#ed-inspector, #ed-ms-body) .row > span { color: var(--muted); }
 /* A setting picked from chips (mapProperties.ts chips()): its name over the chips, which wrap; small in the narrow dock. */
 :is(#ed-inspector, #ed-ms-body) .row.stack { flex-direction: column; align-items: stretch; gap: 4px; }
+/* What a row holds stays inside the panel, however long: a list or a field of words gives way (a list then cuts what it
+   is on, and its title says it: rightDock.ts), chips and several numbers in a row go on to a second line. */
+:is(#ed-inspector, #ed-ms-body) .row > :is(select, input:not([type]), input[type='text']) { min-width: 0; text-overflow: ellipsis; }
+:is(#ed-inspector, #ed-ms-body) .row > :is(.tabs, .route-point) { flex-wrap: wrap; }
 :is(#ed-inspector, #ed-ms-body) .tabs .tab { padding: 4px 8px; font-size: 11px; border-color: var(--line); }
 :is(#ed-inspector, #ed-ms-body) .tabs .tab.on { border-color: rgba(0, 209, 255, 0.6); }
 :is(#ed-inspector, #ed-ms-body) .stepper button { padding: 2px 8px; }
