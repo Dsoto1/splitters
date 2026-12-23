@@ -1,0 +1,64 @@
+// LEAD CHECK 2 (lane A's second session, 22 Dec 2026; evidence only, never part of the suite, never committed as code:
+// kept as a .txt beside the notes). Headless, shared code only, nothing saved: what today's loader (format 79) does
+// with a stored key it does not know, on a block part of an own set piece, on a style of your own, on a free block;
+// and what it does with the same file under the next format number.
+import { expect, test } from 'vitest';
+import { writeFileSync } from 'node:fs';
+import {
+  addSetPieceDefCommand, applyCommand, builtInSetPieces, loadMap, MAP_FORMAT_VERSION, newMapDocument, placeSetPieceCommand, serializeMap, setPieceFromSelection,
+  type MapDocument,
+} from '../../packages/shared/src/index.ts';
+
+const ok = <T,>(r: T | { error: string }): T => {
+  if (r && typeof r === 'object' && 'error' in r) throw new Error((r as { error: string }).error);
+  return r as T;
+};
+const lib = builtInSetPieces();
+const block = (id: string, position: [number, number, number], size: [number, number, number]) =>
+  ({ id, kind: 'block', position, size, yaw: 0, material: 'core.plaster', tint: '#e8c078', behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120 }) as unknown as MapDocument['entities'][number];
+
+test('a key today\'s loader does not know is dropped without a word; the next format number is refused', () => {
+  const d0 = newMapDocument('Lead check 2 (never saved)', new Date('2026-12-22T00:00:00Z'));
+  let doc: MapDocument = d0;
+  const ids = ['w1', 'w2', 'w3', 'w4'];
+  doc = { ...doc, entities: [...doc.entities, ...ids.map((id, i) => block(id, [40 + 1 + 2 * i, 0, 4], [2, 4, 0.5])), block('free1', [20, 0, 20], [4, 4, 0.5])] };
+  const from = ok(setPieceFromSelection(doc, { tiles: [], entities: ids, setPieces: [] } as never, [5, 0, 0], { id: 'local.lead_wall', displayName: 'Lead wall', library: lib }));
+  doc = applyCommand(doc, ok(addSetPieceDefCommand(doc, from.definition)));
+  doc = { ...doc, entities: doc.entities.filter((e) => !ids.includes(e.id)) };
+  doc = applyCommand(doc, ok(placeSetPieceCommand(doc, 'local.lead_wall', 5, 0, 0, 0, { library: lib })).command);
+  doc = { ...doc, lookDefs: [{ id: 'my_lead', displayName: 'Lead look', roles: from.definition ? (lib.packs.get('imperial')!.roles as never) : (undefined as never) }] } as MapDocument;
+
+  // The file as MapMaker writes it today loads clean.
+  const text = serializeMap(doc);
+  const clean = loadMap(text, undefined, { forEditing: true });
+  if (!clean.ok) console.log('CLEAN ISSUES', JSON.stringify(clean.issues.slice(0, 6)).slice(0, 1500));
+  expect(clean.ok).toBe(true);
+
+  // The same file with three keys a later MapMaker might write.
+  const raw = JSON.parse(text);
+  const def = raw.setPieceDefs.find((d: { id: string }) => d.id === 'local.lead_wall');
+  def.parts[0].wall = { outside: 'south' };
+  raw.lookDefs[0].building = { trim: { frieze: { material: 'core.jade_band' } } };
+  raw.entities.find((e: { id: string }) => e.id === 'free1').takesTrim = true;
+  const r = loadMap(JSON.stringify(raw), undefined, { forEditing: true });
+  expect(r.ok).toBe(true);
+  if (!r.ok) return;
+  const part = r.map.setPieceDefs!.find((d) => d.id === 'local.lead_wall')!.parts[0] as object;
+  const look = r.map.lookDefs![0] as object;
+  const free = r.map.entities.find((e) => e.id === 'free1') as object;
+  const said = r.issues.map((i) => `${i.severity} ${i.code}: ${i.message}`.slice(0, 160));
+  const result = {
+    formatVersion: MAP_FORMAT_VERSION,
+    sameNumber: { loads: true, partKeptKey: 'wall' in part, lookKeptKey: 'building' in look, blockKeptKey: 'takesTrim' in free, issuesSaid: said, writtenAgainHasKeys: /"wall"|"takesTrim"|"building":\{"trim"/.test(serializeMap(r.map)) },
+    nextNumber: (() => {
+      const next = loadMap(JSON.stringify({ ...raw, formatVersion: MAP_FORMAT_VERSION + 1 }), undefined, { forEditing: true });
+      return next.ok ? { loads: true } : { loads: false, said: next.issues.slice(0, 2).map((i) => `${i.code}: ${i.message}`.slice(0, 200)) };
+    })(),
+  };
+  if (process.env.LEAD_CHECK_OUT) writeFileSync(process.env.LEAD_CHECK_OUT, JSON.stringify(result, null, 2) + '\n');
+  console.log(JSON.stringify(result));
+  expect(result.sameNumber.partKeptKey).toBe(false);
+  expect(result.sameNumber.lookKeptKey).toBe(false);
+  expect(result.sameNumber.blockKeptKey).toBe(false);
+  expect(result.nextNumber.loads).toBe(false);
+});

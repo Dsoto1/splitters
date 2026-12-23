@@ -1,0 +1,134 @@
+// ---------------------------------------------------------------- lead check (lane A's second session, 22 Dec 2026)
+// Not part of the product: a throwaway file on the repository's own bench (the lines above are mapRecovery.test.ts,
+// 1 to 236, unchanged). Question: after Ctrl+S and a reload, why does the page sometimes say "your unsaved changes are
+// here, and a newer save (...) is in your maps"? Each case writes what it found to LEAD_OUT (a JSON file).
+import { writeFileSync } from 'node:fs';
+const found: Record<string, unknown> = {};
+afterEach(() => {
+  if (process.env.LEAD_OUT) writeFileSync(process.env.LEAD_OUT, JSON.stringify(found, null, 2));
+});
+
+/** What IndexedDB itself holds for drafts of `id` (the rows), beside what the page's list says. */
+async function rows(lib: typeof import('../src/localMaps.ts'), id: string) {
+  return lib.listDraftEntries().filter((d) => d.id === id).map((d) => ({ name: d.name, editRev: (d as { editRev?: number }).editRev ?? null }));
+}
+
+describe('lead check: Save pressed inside the autosave delay', () => {
+  // Control: the repository's own case (verify B, case o). No draft of this document is stored when Save is pressed.
+  it('control (case o as tested today): no earlier draft row; the timer fires into a slow Save', async () => {
+    const t = await tab(await starter('map_x', 'Alpha'));
+    expect(await t.s.save()).toBe(true);
+    await settle(5);
+    t.rename('Mine');
+    t.s.scheduleAutosave();
+    const release = holdWrites(LIBRARY);
+    const saving = t.s.save();
+    await settle(600);
+    release();
+    expect(await saving).toBe(true);
+    expect(await t.s.draftWrites).toBe(true);
+    await settle();
+    const listedInTab = await rows(t.lib, 'map_x');
+    const fresh = await whatAFreshPageFinds('map_x');
+    found.control = { dirty: t.s.isDirty(), listedInTab, freshPage: { saved: fresh.saved, drafts: fresh.drafts } };
+    expect([fresh.saved, fresh.drafts]).toEqual(['Mine', []]);
+  });
+
+  // The case: an earlier edit's draft is already stored (the autosave fired after a pause); one more edit, then Save
+  // within the 400 ms; the timer fires while the Save's write is still under way.
+  it('an earlier draft row exists; one more edit; Save; the timer fires into the Save', async () => {
+    const t = await tab(await starter('map_x', 'Alpha'));
+    expect(await t.s.save()).toBe(true);
+    await settle(5);
+    t.rename('First');
+    t.s.flushDraft();
+    expect(await t.s.draftWrites).toBe(true);
+    const before = await rows(t.lib, 'map_x');
+    t.rename('Mine');
+    t.s.scheduleAutosave();
+    const release = holdWrites(LIBRARY);
+    const saving = t.s.save();
+    await settle(600);
+    release();
+    expect(await saving).toBe(true);
+    expect(await t.s.draftWrites).toBe(true);
+    await settle();
+    const dirty = t.s.isDirty();
+    const listedInTab = await rows(t.lib, 'map_x');
+    const fresh = await whatAFreshPageFinds('map_x');
+    // The reload: a fresh page's modules, this tab's sessionStorage.
+    const again = await tab(await starter('map_blank', 'Blank'), t.session);
+    const resumed = await again.s.resume({ id: 'map_x', name: 'Mine' });
+    const after = { resumed, shows: again.history.doc.metadata.name, dirty: again.s.isDirty(), toasts: again.toasts.map((m) => m.replace(/\(\d[^)]*\)/, '(time)')) };
+    found.case = { draftRowsBeforeTheLastEdit: before, afterSave: { dirty, listedInTab }, freshPage: { saved: fresh.saved, drafts: fresh.drafts }, reload: after };
+    expect([fresh.saved, fresh.drafts], 'a fresh page finds the save and no draft').toEqual(['Mine', []]);
+  });
+
+  // After that reload: what Ctrl+S asks, and what each answer leaves (one more edit is made first where said).
+  for (const [choice, edit] of [['cancel', false], ['replace', false], ['copy', false], ['replace', true]] as const) {
+    it(`after the reload, Ctrl+S asks; answered "${choice}"${edit ? ' after one more edit' : ''}`, async () => {
+      const t = await tab(await starter('map_x', 'Alpha'));
+      expect(await t.s.save()).toBe(true);
+      await settle(5);
+      t.rename('First');
+      t.s.flushDraft();
+      expect(await t.s.draftWrites).toBe(true);
+      t.rename('Mine');
+      t.s.scheduleAutosave();
+      const release = holdWrites(LIBRARY);
+      const saving = t.s.save();
+      await settle(600);
+      release();
+      expect(await saving).toBe(true);
+      expect(await t.s.draftWrites).toBe(true);
+      await settle();
+      await whatAFreshPageFinds('map_x');
+      const again = await tab(await starter('map_blank', 'Blank'), t.session);
+      expect(await again.s.resume({ id: 'map_x', name: 'Mine' })).toBe(true);
+      if (edit) again.rename('Mine, edited');
+      const s2 = again.s.save();
+      await asked(s2);
+      const asks = { title: page.get('ed-ask-title')!.textContent, text: String(page.get('ed-ask-msg')!.textContent).replace(/\(\d[^)]*\)/, '(time)'), choices: [1, 2, 3].map((i) => page.get(`ed-ask-${i}`)).filter((b) => b && !b.hidden).map((b) => b!.textContent) };
+      expect(answer(choice)).toBe(true);
+      const saved = await s2;
+      await again.s.draftWrites;
+      await settle();
+      const now = { id: again.history.doc.metadata.id, name: again.history.doc.metadata.name, dirty: again.s.isDirty() };
+      const toasts = again.toasts.map((m) => m.replace(/\(\d[^)]*\)/, '(time)'));
+      const fresh = await whatAFreshPageFinds('map_x');
+      const lib = await import('../src/localMaps.ts');
+      const maps = lib.listLocalMaps().map((m) => m.name);
+      (found.afterReload ??= {} as Record<string, unknown>);
+      (found.afterReload as Record<string, unknown>)[`${choice}${edit ? ', one more edit first' : ''}`] = { asks, saveReturned: saved, pageNow: now, toasts, freshPage: { saved: fresh.saved, drafts: fresh.drafts, versions: fresh.versions }, mapsInLibrary: maps };
+    });
+  }
+
+  // The same without anything held: two edits 450 ms apart, Save 399 ms after the second.
+  it('nothing held: the timer and Save 1 ms apart', async () => {
+    const tries: unknown[] = [];
+    for (const gap of [390, 398, 399, 400]) {
+      vi.resetModules();
+      idb = memoryIndexedDb({ abortIf: () => false, gate: () => undefined as never });
+      freshBrowser(idb);
+      vi.stubGlobal('sessionStorage', memoryStorage());
+      const t = await tab(await starter('map_x', 'Alpha'));
+      expect(await t.s.save()).toBe(true);
+      await settle(5);
+      t.rename('First');
+      t.s.scheduleAutosave();
+      await settle(450);
+      expect(await t.s.draftWrites).toBe(true);
+      t.rename('Mine');
+      t.s.scheduleAutosave();
+      await settle(gap);
+      expect(await t.s.save()).toBe(true);
+      await settle(60);
+      await t.s.draftWrites;
+      await settle();
+      const listedInTab = await rows(t.lib, 'map_x');
+      const fresh = await whatAFreshPageFinds('map_x');
+      tries.push({ saveAfterLastEditMs: gap, dirty: t.s.isDirty(), listedInTab, freshPage: { saved: fresh.saved, drafts: fresh.drafts } });
+    }
+    found.nothingHeld = tries;
+  });
+});

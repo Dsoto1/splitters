@@ -413,6 +413,13 @@ the forts (`sim/modes/forts.ts`, pieces and placement rules in
   - Host handoff: a checkpoint carries the team scores; every round has a winner, so the round (and so the side) is
     the rounds won plus one, and the new host carries on on the right side. The round in play at the handoff starts
     afresh (as before).
+- **The last round** (owner, 2026-12-23: "let the last Bomb or Hostage round finish"; `overtime()` in `bomb.ts` and
+  `hostage.ts`): when the match clock runs out mid-round, everyone is told "Time's up: last round" and that round plays
+  to its own end (a plant, a defuse, a rescue, its own clock), whatever the score; then the match ends on the rounds
+  won, level a draw. At most 155 s more in Bomb (a plant at the last moment, then its fuse), 150 s in Hostage Rescue.
+  Time up in the break between rounds, or with a side empty, ends the match at once. Host handoff: the checkpoint says
+  0 s left; the new host starts that round afresh, says it again and plays no further one. Elimination still ends on
+  the match clock.
 - Measured: docs/bots/2026-12-13-mode-fixes5-swap.md.
 
 ## Zombies

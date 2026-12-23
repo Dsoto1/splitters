@@ -1,0 +1,77 @@
+// CRADLE-5 (evidence only; nothing here is product code). The limit of the routes that edit the piece itself, with
+// pictures: an own set piece (four free blocks) is saved and placed twice; "Use style role" (Stone) on a placed copy
+// changes the map's version of the piece; then one more copy is placed from My set pieces. Whose version do the
+// copies show? Run on both builds:
+//   BUILD=main    CLIENT=http://127.0.0.1:4821 /home/user/bin/heavy node b3-third-copy.mjs
+//   BUILD=own-fix CLIENT=http://127.0.0.1:4822 /home/user/bin/heavy node b3-third-copy.mjs
+import { BUILD, RAW, blockEntity, changed, check, edShot, editor, frames, look, newMap, note, open, rev, saveSelectionAs, select, writeResults } from './c5lib.mjs';
+
+const NAME = `b3-third-copy-${BUILD}`;
+const { browser, page, errors } = await open({ graphics: 'medium' });
+try {
+  await editor(page);
+  await newMap(page);
+  const TINT = '#d9d4c8';
+  await page.evaluate(([blocks]) => window.__editor.history.execute('Place blocks', { kind: 'addEntities', entities: blocks }), [[0, 1, 2, 3].map((i) => blockEntity(`fw_${i}`, [13 + 2 * i, 0, 16.25], [2, 4, 0.5], 'core.plaster', TINT))]);
+  await select(page, { entities: ['fw_0', 'fw_1', 'fw_2', 'fw_3'] });
+  const saved = await saveSelectionAs(page, 'Neutral wall');
+  const PID = saved.id;
+  const placed = await page.evaluate(([pid]) => {
+    const ed = window.__editor;
+    ed.history.execute('Delete', { kind: 'removeEntities', entities: ed.doc.entities.filter((e) => e.id.startsWith('fw_')) });
+    ed.pieces.pieceLook = '';
+    ed.pieces.placeSetPiece(pid, 1, 4, 0);
+    ed.pieces.placeSetPiece(pid, 3, 4, 0);
+    return (ed.doc.setPieces ?? []).filter((p) => p.piece === pid).map((p) => p.id);
+  }, [PID]);
+  check(saved.building === false && placed.length === 2, 'an own set piece of four blocks saved (no building data) and placed twice from My set pieces', { piece: PID, placed });
+  const state = () =>
+    page.evaluate(([pid]) => {
+      const ed = window.__editor;
+      const spec = (p) => (typeof p.material === 'string' ? `${p.material}|${p.tint ?? ''}` : `role:${p.material.role}`);
+      const def = ed.doc.setPieceDefs?.find((d) => d.id === pid) ?? null;
+      const lib = ed.pieces.myPieces.get(pid) ?? null;
+      const copies = {};
+      for (const p of (ed.doc.setPieces ?? []).filter((x) => x.piece === pid)) copies[p.id] = [...new Set(ed.viewDoc.entities.filter((e) => e.id.startsWith(`sp_${p.id}_`)).map((e) => `${e.material ?? '(theme)'}|${e.tint ?? ''}`))];
+      const xs = ed.viewDoc.entities.filter((e) => e.id.startsWith('sp_')).map((e) => e.position);
+      return { theme: ed.doc.classicStructure.theme, mapVersion: def && def.parts.map(spec), libraryVersion: lib && lib.parts.map(spec), copies, issues: [...document.querySelectorAll('#ed-issues li')].map((li) => li.textContent.trim().replace(/\s+/g, ' ').slice(0, 160)), box: xs.length ? [Math.min(...xs.map((p) => p[0])), Math.max(...xs.map((p) => p[0])), Math.min(...xs.map((p) => p[2]))] : null };
+    }, [PID]);
+  const shot = async (file) => { const s = await state(); const [x0, x1, z] = s.box; const mid = (x0 + x1) / 2; const d = Math.max(22, (x1 - x0 + 4) * 0.95); await look(page, [mid, 7, z - d], [mid, 1.5, z]); await edShot(page, file); };
+
+  // "Use style role" (Stone) from the card of a placed copy: the rows "Edit the piece: every copy".
+  await select(page, { setPieces: [placed[0]] });
+  let r0 = await rev(page);
+  await page.selectOption('#ed-sp-defrole-0', 'stone');
+  await page.$eval('#ed-sp-userole-0', (el) => el.click());
+  const edited = await changed(page, r0);
+  await frames(page, 3);
+  // A theme whose style has a stone of its own, so the role shows (the theme command MapMaker's Map card runs).
+  await page.evaluate(() => { const ed = window.__editor; ed.run('Change theme', { kind: 'setTheme', before: ed.doc.classicStructure.theme, after: 'core.imperial' }); });
+  await frames(page, 4);
+  const a = await state();
+  check(edited && a.mapVersion.every((x) => x === 'role:stone') && a.libraryVersion.every((x) => x.startsWith('core.plaster')) && Object.values(a.copies).every((c) => c.length === 1 && c[0].startsWith('core.pbr_limestone')),
+    '"Use style role" (Stone): the map\'s version of the piece has the role on all four parts, the library\'s version (My set pieces) still has plain plaster; under the theme Imperial Arena both copies show limestone', a);
+  await shot(`${RAW}/b3-${BUILD}-1-after-use-style-role.jpg`);
+
+  // One more copy from My set pieces.
+  await page.evaluate(([pid]) => { const ed = window.__editor; ed.pieces.pieceLook = ''; ed.pieces.placeSetPiece(pid, 5, 4, 0); }, [PID]);
+  await frames(page, 4);
+  const toast = await page.evaluate(() => document.getElementById('ed-toast')?.textContent ?? '');
+  const b = await state();
+  const reverted = b.mapVersion.every((x) => x.startsWith('core.plaster'));
+  note('RESULT: one more copy placed from My set pieces after the edit', { build: BUILD, toast, copies: Object.keys(b.copies).length, partsWithTheRoleBefore: a.mapVersion.filter((x) => x.startsWith('role:')).length, partsWithTheRoleAfter: b.mapVersion.filter((x) => x.startsWith('role:')).length, everyCopyShows: b.copies, reverted });
+  check(Object.keys(b.copies).length === 3 && reverted && Object.values(b.copies).every((c) => c.length === 1 && c[0].startsWith('core.plaster')), 'after it: three copies; the map\'s version is the library\'s older one again (0 of 4 parts with the role); every copy, the two older ones too, shows plain plaster', { toast, mapVersion: b.mapVersion, copies: b.copies });
+  await shot(`${RAW}/b3-${BUILD}-2-after-one-more-copy.jpg`);
+
+  await page.evaluate(() => window.__editor.undo());
+  await frames(page, 4);
+  const c = await state();
+  check(Object.keys(c.copies).length === 2 && c.mapVersion.every((x) => x === 'role:stone') && Object.values(c.copies).every((k) => k[0].startsWith('core.pbr_limestone')), 'one Undo: the third copy is gone and the edited version is back (4 of 4 parts with the role, both copies limestone)', { mapVersion: c.mapVersion, copies: c.copies });
+  check(errors.length === 0, 'no page errors', errors.slice(0, 5));
+} catch (e) {
+  check(false, 'the run', String(e?.stack ?? e).slice(0, 900));
+  await page.screenshot({ path: `${RAW}/b3-${BUILD}-error.jpg`, type: 'jpeg', quality: 70 }).catch(() => {});
+} finally {
+  await browser.close();
+}
+writeResults(NAME);

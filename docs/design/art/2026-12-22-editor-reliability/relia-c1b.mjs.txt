@@ -1,0 +1,33 @@
+// Check 1, in the Structure Designer: the structure is in the map and in My structures; five edits one after another there; the designer's Save; Back; Save; reload; Open….
+import { session, makeHouse, feats, undoRedo, snap, canon } from './lib.mjs';
+const s = await session('1b-designer-edits');
+try {
+  await s.open();
+  const { id, copies } = await makeHouse(s);
+  await s.select(copies[0]); await s.tap('#ed-struct-designer'); await s.page.waitForFunction(() => window.__editor.designer.on);
+  const cur = () => s.page.evaluate(() => { const ed = window.__editor; const p = ed.doc.setPieces?.[0]; return { p, def: JSON.parse(JSON.stringify(ed.doc.setPieceDefs?.find((d) => d.id === p?.piece) ?? null)) }; });
+  const c0 = await cur(); const ox = c0.p.x * 8 + (c0.p.bay?.[0] ?? 0) * 4 - 4, oz = c0.p.y * 8 + (c0.p.bay?.[1] ?? 0) * 4 - 4;
+  s.row('1b', 'Open in designer', 'the structure of 3 x 3 bays', { ...feats(c0.def), scratchPiece: c0.p, corner: [ox, oz] }, feats(c0.def)?.bays === 9);
+  const base = feats(c0.def).bays;
+  const has = { window: (f) => (f.openings.window ?? 0) >= 1, door: (f) => (f.openings.door ?? 0) >= 1, room: (f) => f.bays >= base + 3, roof: (f) => f.roof === 'hip', arch: (f) => (f.openings.arch ?? 0) >= 1 };
+  const done = []; const trail = [await snap(s)];
+  const step = async (n, name, how, act) => { await s.toasts(); const ok = await act(); trail.push(await snap(s)); done.push(name); const f = feats((await cur()).def); const kept = done.filter((k) => has[k](f)); s.row('1b', `edit ${n}: ${how}`, `in the designer: ${done.join(', ')}`, { applied: ok?.ok ?? ok, kept, lost: done.filter((k) => !kept.includes(k)), now: f, toasts: await s.toasts() }, kept.length === done.length); };
+  const south = () => s.look([ox + 6, 18, oz - 17], [ox + 6, 0, oz + 3]);
+  await south(); await s.part('buildopen:window'); await step(1, 'window', 'Window card, click the south wall', () => s.click([ox + 2, 0, oz + 0.4]));
+  await south(); await s.part('buildopen:door'); await step(2, 'door', 'Door card, click the south wall', () => s.click([ox + 6, 0, oz + 0.4]));
+  await s.look([ox + 12, 34, oz - 14], [ox + 12, 0, oz + 6]); await s.part('build:room'); await step(3, 'room', 'Room card, drag 1 x 3 bays against the east wall', () => s.drag([ox + 14, 0, oz + 2], [ox + 14, 0, oz + 10]));
+  await s.select((await cur()).p.id); await step(4, 'roof', 'inspector, Roof: hip', () => s.choose('#ed-bld-roof', 'hip'));
+  await south(); await s.part('buildopen:arch'); await step(5, 'arch', 'Arch card, click the south wall', () => s.click([ox + 10, 0, oz + 0.4]));
+  await undoRedo(s, '6 (edits of 1b)', trail);
+  await s.toasts(); await s.page.keyboard.press('Control+KeyS'); await s.frames(4);
+  const t = await s.toasts();
+  await s.tap('#ed-design-back'); if (await s.page.$('#ed-design-back-dialog[open]')) await s.tap('#ed-design-discard');
+  const verify = async (how, note) => { const f = feats(await s.def(id)); const kept = done.filter((k) => has[k](f)); const l = await s.lib(id); s.row('1b', how, 'all five edits in the map; My structures holds the same version (the designer\'s Save writes both)', { kept, lost: done.filter((k) => !kept.includes(k)), map: f, librarySameAsMap: canon(l) === canon(await s.def(id)), toasts: note }, kept.length === 5 && canon(l) === canon(await s.def(id))); };
+  await verify('Ctrl+S in the designer, Back to map', t);
+  await s.look([20, 14, -22], [16, 0, 6]); await s.pic('1b-after');
+  const draw = canon(await s.drawn());
+  const said = await s.save('Relia Two'); s.row('1b', 'Ctrl+S on the map, named', 'saved', said, /^Saved/.test(said));
+  await verify('page reloaded', await s.reload());
+  await verify('a new tab, File, Open…, the saved map', await s.openInNewTab('Relia Two'));
+  s.row('1b', 'drawing after reopening', 'as before Save', { same: canon(await s.drawn()) === draw }, canon(await s.drawn()) === draw);
+} catch (e) { s.row('1b', 'the script', 'runs to the end', String(e.stack).slice(0, 700), false); await s.pic('1b-crash').catch(() => {}); } finally { await s.end(); }

@@ -1,0 +1,170 @@
+// CRADLE-5, questions A2, A5 (the designer's side) and D (a storey's own style) on the build with the throwaway D
+// style: a structure made in the Structure Designer, kept in My structures and placed on the map.
+//   BUILD=g3 CLIENT=http://127.0.0.1:4820 /home/user/bin/heavy node a2-designer.mjs
+import { BUILD, RAW, blockEntity, build, changed, check, copies, edShot, editor, endTest, frames, look, newMap, note, open, playShot, playTest, playedTrim, rev, sameKinds, select, trimOf, writeResults } from './c5lib.mjs';
+
+const D = 'proto_g3_j3';
+const PLAIN = 'proto_g3_j0';
+const NAME = `a2-designer-${BUILD}`;
+const { browser, page, errors } = await open({ graphics: 'medium' });
+const T0 = Date.now();
+const lap = (s) => console.log(`-- ${s} (${Math.round((Date.now() - T0) / 1000)} s)`);
+const section = async (name, fn) => { try { await fn(); } catch (e) { check(false, `${name}: the step threw`, String(e?.stack ?? e).slice(0, 600)); } lap(name); };
+const tap = (sel) => page.$eval(sel, (el) => el.click());
+const issues = () => page.evaluate(() => [...document.querySelectorAll('#ed-design-issues li')].map((li) => li.textContent));
+const styleOn = (id, style, scope = 'copy', level) =>
+  page.evaluate(([id, style, scope, level]) => {
+    const ed = window.__editor;
+    if (level !== undefined) ed.setLevel(level, true);
+    ed.styles.scope = scope;
+    ed.styles.styleTool(style);
+    const ok = ed.styles.applyAt(id);
+    ed.styles.scope = 'copy';
+    ed.setTool({ kind: 'select' });
+    ed.setLevel(0, true);
+    return ok;
+  }, [id, style, scope, level]);
+try {
+  await editor(page);
+  const map0 = await newMap(page);
+  note('a new empty 96 m map', map0);
+  let PID = null, C = null;
+
+  await section('designer', async () => {
+    // + New structure (Ctrl+K, "New structure"): the Structure Designer on its own ground.
+    await page.mouse.move(700, 400);
+    await page.keyboard.press('Control+KeyK');
+    await page.keyboard.type('New structure');
+    await frames(page, 4);
+    await page.keyboard.press('Enter');
+    let on = await page.waitForFunction(() => window.__editor.designer.on, null, { timeout: 15000 }).then(() => true, () => false);
+    if (!on) { await page.keyboard.press('Escape'); await page.evaluate(() => window.__editor.designer.open(null)); on = await page.waitForFunction(() => window.__editor.designer.on, null, { timeout: 15000 }).then(() => true, () => false); note('the designer was opened with its own open(null) (Ctrl+K did not take)', {}); }
+    check(on, 'A2: + New structure opens the Structure Designer');
+    // A room of 2 x 1 bays on the ground storey and the same over it on Level 1 (the Build tool, inside the designer).
+    const r = await build(page, [{ part: 'room', from: [-2, -2], to: [2, -2] }, { part: 'room', from: [-2, -2], to: [2, -2], level: 1 }]);
+    await page.evaluate(() => window.__editor.setLevel(0, true));
+    const sc = await page.evaluate(() => { const ed = window.__editor; const p = ed.doc.setPieces?.[0]; const b = p && ed.pieceDef(p.piece)?.building; return { pieces: ed.doc.setPieces?.length ?? 0, id: p?.id ?? null, storeys: b ? b.storeys.filter((s) => s.bays.length).map((s) => ({ z: s.z + p.z, bays: s.bays.length })) : [] }; });
+    check(r.every((x) => x.ok) && sc.pieces === 1 && sc.storeys.length === 2, 'A2: in the designer, a room of 2 x 1 bays and a second storey over it (the Build tool): one building, two storeys', { steps: r.map((x) => ({ ok: x.ok, title: x.title })), sc });
+    // The D style on the whole building, in the designer.
+    const ok = await styleOn(sc.id, D);
+    const t = await trimOf(page, sc.id);
+    check(ok && t.total === 60 && t.kinds.frieze === 24 && t.kinds.damp === 24 && t.kinds.cornice === 12, 'A2: Change style to D in the designer: 60 trim pieces (24 frieze: both storeys; 24 damp: the ground storey\'s foot; 12 cornice: the roof\'s edge)', t);
+    // Extra things inside the designer: a prop (belongs to the structure), a free block (a block is not a prop or a light).
+    await page.evaluate(([blk]) => window.__editor.run('Place', { kind: 'addEntities', entities: [{ id: 'sd_crate', kind: 'prop', model: 'kit.crate.wood', position: [-2, 0, -2], yaw: 0.4, scale: 1, solid: true, tint: null }, blk] }), [blockEntity('sd_block', [8, 0, -2], [1, 2, 1], 'core.plaster', '#e8c078')]);
+    await frames(page, 4);
+    const said = await issues();
+    check(said.some((x) => /1 gameplay piece .*Save leaves it out/.test(x)), 'A5: a free block put in the designer: the designer\'s list says it is left out on Save ("1 gameplay piece … stay on the map: Save leaves it out")', said);
+    await look(page, [0, 14, -22], [0, 3, -2]);
+    await edShot(page, `${RAW}/a2-designer.jpg`);
+    await tap('#ed-design-save');
+    await page.waitForSelector('#ed-design-name-dialog[open]', { timeout: 10000 });
+    await page.fill('#ed-design-name-input', 'Neutral house');
+    await tap('#ed-design-name-ok');
+    await frames(page, 6);
+    const saved = await page.evaluate(() => {
+      const ed = window.__editor;
+      const d = (ed.designer.mapDoc.setPieceDefs ?? []).find((x) => x.displayName === 'Neutral house');
+      const lib = d && ed.pieces.myPieces.get(d.id);
+      return d ? { id: d.id, building: !!d.building, style: d.building?.style ?? null, things: (d.building?.things ?? []).map((t) => t.kind), storeys: d.building?.storeys.filter((s) => s.bays.length).map((s) => s.z), parts: d.parts.length, blockParts: d.parts.filter((p) => p.kind === 'block').length, inLibrary: !!lib, rev: d.building?.rev ?? null, toast: document.getElementById('ed-toast')?.textContent ?? '' } : null;
+    });
+    PID = saved?.id ?? null;
+    check(!!saved && saved.building && saved.style === D && saved.things.join() === 'prop' && saved.inLibrary, 'A2/A5: Save keeps it as a building (building data: storeys, its style D) in the map and in My structures, with the prop as its thing; the free block is not in it', saved);
+    await tap('#ed-design-back');
+    await frames(page, 4);
+    if (await page.$('#ed-design-back-dialog[open]')) { await tap('#ed-design-discard').catch(() => {}); await frames(page, 4); }
+    const off = await page.waitForFunction(() => !window.__editor.designer.on, null, { timeout: 15000 }).then(() => true, () => false);
+    check(off, 'Back to map');
+  });
+
+  await section('place', async () => {
+    await page.evaluate(() => window.__editor.showPane('setpieces'));
+    const r0 = await rev(page);
+    await page.evaluate(([pid]) => {
+      const ed = window.__editor;
+      ed.setLevel(0, true);
+      ed.setTool({ kind: 'setpiece', piece: pid });
+      ed.hoverCell = [2, 2];
+      ed.hoverPoint = { x: 16, y: 0, z: 16 };
+      ed.pieces.pieceLook = '';
+      ed.pieces.placeSetPiece(pid, 2, 2, 0);
+      ed.setTool({ kind: 'select' });
+    }, [PID]);
+    const placed = await changed(page, r0);
+    await frames(page, 4);
+    const cs = await copies(page);
+    C = cs.find((c) => c.piece === PID)?.id ?? null;
+    const c = cs.find((x) => x.id === C);
+    check(placed && !!C && c.building && c.style === D && c.pack === null, 'A2: a copy placed from My structures: it carries building data and the structure\'s own style (D), nothing on the copy', c);
+    const t = await trimOf(page, C);
+    check(t.total === 60 && t.kinds.frieze === 24 && t.kinds.damp === 24 && t.kinds.cornice === 12, 'A2: the placed copy of the designed structure has 60 trim pieces: 24 frieze, 24 damp, 12 cornice', t);
+    const things = await page.evaluate((id) => window.__editor.viewDoc.entities.filter((e) => e.id.startsWith(`sp_${id}_`) && e.kind === 'prop').length, C);
+    check(things === 1, 'A5: the prop came with the structure (1 prop among the copy\'s parts)', { props: things });
+    await look(page, [16, 14, -6], [16, 3, 16]);
+    await edShot(page, `${RAW}/a2-placed-D-editor.jpg`);
+  });
+
+  // (MapMaker's level view draws the level being edited, so a storey's own style is pictured in a Play test.)
+  const playPicture = async (file, expect) => {
+    const started = await playTest(page);
+    if (!started) return check(false, `PLAY TEST starts (${file.split('/').pop()})`);
+    const pt = await playedTrim(page);
+    check(pt.total === expect, `D: PLAY TEST of that state: the played map carries ${expect} trim pieces`, pt.byCopy);
+    await playShot(page, file, [16, 0.05, 3], 0, 0.24);
+    await endTest(page);
+    await frames(page, 4);
+  };
+
+  await section('storey styles', async () => {
+    await select(page, { setPieces: [C] });
+    const rows = await page.evaluate(() => [...document.querySelectorAll('select[id^="ed-sp-storey-style-"]')].map((s) => `${s.id}=${s.value}`));
+    check(rows.length === 2, 'D: the building\'s card has a Storey styles row for each of its two storeys', rows);
+    // Level 1 plain, the ground storey as the building (D).
+    let r0 = await rev(page);
+    await page.selectOption('#ed-sp-storey-style-1', PLAIN);
+    const c1 = await changed(page, r0);
+    await frames(page, 4);
+    const t1 = await trimOf(page, C);
+    check(c1 && t1.total === 36 && t1.kinds.frieze === 12 && t1.kinds.damp === 24 && !t1.kinds.cornice, 'D: Level 1 in the plain style, the ground storey in D: 36 trim pieces (12 frieze and 24 damp on the ground storey; the upper storey\'s frieze and the cornice are gone with its style)', t1);
+    await playPicture(`${RAW}/a2-play-upper-plain.jpg`, 36);
+    await page.evaluate(() => window.__editor.undo());
+    await frames(page, 3);
+    // The ground storey plain, Level 1 as the building (D).
+    await select(page, { setPieces: [C] });
+    r0 = await rev(page);
+    await page.selectOption('#ed-sp-storey-style-0', PLAIN);
+    const c2 = await changed(page, r0);
+    await frames(page, 4);
+    const t2 = await trimOf(page, C);
+    check(c2 && t2.total === 24 && t2.kinds.frieze === 12 && t2.kinds.cornice === 12 && !t2.kinds.damp, 'D: the ground storey plain, Level 1 in D: 24 trim pieces (12 frieze and 12 cornice on the upper storey; no damp foot: it belongs to the ground storey\'s style)', t2);
+    await playPicture(`${RAW}/a2-play-ground-plain.jpg`, 24);
+    await page.evaluate(() => window.__editor.undo());
+    await frames(page, 3);
+    const t3 = await trimOf(page, C);
+    check(t3.total === 60, 'D: Undo: 60 again', t3.kinds);
+    // A style on the copy itself through Change style (C): where is it stored for a structure's copy?
+    const ok = await styleOn(C, PLAIN);
+    const c = (await copies(page)).find((x) => x.id === C);
+    const t4 = await trimOf(page, C);
+    note('D: Change style to the plain style on the placed copy of the structure', { applied: ok, buildingStyle: c.style, copyPack: c.pack, trim: t4.total });
+    await page.evaluate(() => window.__editor.undo());
+    await frames(page, 3);
+  });
+
+  await section('play', async () => {
+    const t = await trimOf(page, C);
+    const started = await playTest(page);
+    check(started, 'PLAY TEST starts');
+    if (!started) return;
+    const pt = await playedTrim(page);
+    check(pt.total === t.mapTotal && sameKinds(pt.byCopy[C], t.kinds), `A2: PLAY TEST: the played map carries the structure's ${pt.total} trim pieces, kind by kind as MapMaker's view`, { played: pt, editor: t.kinds });
+    await playShot(page, `${RAW}/a2-play-house.jpg`, [16, 0.05, 3], 0, 0.24);
+    await endTest(page);
+  });
+  check(errors.length === 0, 'no page errors', errors.slice(0, 5));
+} catch (e) {
+  check(false, 'the run', String(e?.stack ?? e).slice(0, 900));
+  await page.screenshot({ path: `${RAW}/a2-error.jpg`, type: 'jpeg', quality: 70 }).catch(() => {});
+} finally {
+  await browser.close();
+}
+writeResults(NAME);

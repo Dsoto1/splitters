@@ -1,0 +1,32 @@
+// CRADLE-5, headless: the exported fixture map (c1-standin.mjs), the stand-in wall and the Build-tool wall given
+// another style (the plain proto style, then Medieval Village): which of their finishes follow the style. Read only.
+//   node --experimental-transform-types --no-warnings h10-standin-style.mts <map.json> <ids.json> [out.json]
+import { readFileSync, writeFileSync } from 'node:fs';
+const S = process.env.SHARED ?? '/home/user/wt/g3/packages/shared/src';
+const { loadMap, mapAsPlayed, builtInSetPieces } = await import(`${S}/index.ts`);
+const [mapFile, idsFile, outFile] = process.argv.slice(2);
+const ids = JSON.parse(readFileSync(idsFile, 'utf8'));
+const res = loadMap(readFileSync(mapFile, 'utf8'), undefined, { forEditing: true });
+if (!res.ok) throw new Error('the map did not load');
+const lib = builtInSetPieces();
+const finishes = (doc: any, id: string) => {
+  const played = mapAsPlayed(doc, lib);
+  const by: Record<string, number> = {};
+  for (const e of played.entities.filter((e: any) => e.id.startsWith(`sp_${id}_`) && e.kind === 'block')) { const k = `${e.material}${e.tint ? ` ${e.tint}` : ''} · y ${e.position[1]} to ${Math.round((e.position[1] + e.size[1]) * 100) / 100}`; by[k] = (by[k] ?? 0) + 1; }
+  const trim = ((played as any).setPieceTrim ?? []).filter((b: any) => (b.sourceId ?? '').startsWith(`sp_${id}_`));
+  const t: Record<string, number> = {};
+  for (const b of trim) { const k = `${b.surface?.material}${b.surface?.tint ? ` ${b.surface.tint}` : ''}`; t[k] = (t[k] ?? 0) + 1; }
+  return { blocks: by, trimPieces: trim.length, trimFinishes: t };
+};
+const withStyle = (doc: any, style: string) => ({
+  ...doc,
+  setPieces: doc.setPieces.map((p: any) => (p.id === ids.wallStandin ? { ...p, pack: style } : p)),
+  setPieceDefs: doc.setPieceDefs.map((d: any) => (d.building && doc.setPieces.find((p: any) => p.id === ids.wallD)?.piece === d.id ? { ...d, building: { ...d.building, style } } : d)),
+});
+const out: Record<string, unknown> = { map: mapFile, shared: S };
+for (const style of ['proto_g3_j3', 'proto_g3_j0', 'medieval']) {
+  const doc = withStyle(res.map, style);
+  out[style] = { standIn: finishes(doc, ids.wallStandin), buildToolWall: finishes(doc, ids.wallD) };
+}
+if (outFile) writeFileSync(outFile, JSON.stringify(out, null, 1) + '\n');
+console.log(JSON.stringify(out, null, 1));

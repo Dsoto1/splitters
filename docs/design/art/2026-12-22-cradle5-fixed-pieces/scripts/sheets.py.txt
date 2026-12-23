@@ -1,0 +1,106 @@
+# CRADLE-5 (evidence only): labelled sheets from the raw pictures of the probe scripts. JPEG, each kept under 480 KB
+# (the quality is lowered until it is).
+#   python3 sheets.py <spec.json> <out dir> [sheet name ...]
+# spec: { "footer": "...", "sheets": [ { "name", "title", "sub", "cols", "panelWidth", "panels": [ { "file", "label",
+#   "note"?, "crop"?: [x0, y0, x1, y1] } ] } ] }    (a panel with no file is drawn as an empty box with its label)
+import json, os, sys
+from PIL import Image, ImageDraw, ImageFont
+
+SPEC, OUT = sys.argv[1], sys.argv[2]
+ONLY = sys.argv[3:]
+F = '/usr/share/fonts/truetype/liberation/LiberationSans-'
+TITLE = ImageFont.truetype(F + 'Bold.ttf', 22)
+BOLD = ImageFont.truetype(F + 'Bold.ttf', 16)
+REG = ImageFont.truetype(F + 'Regular.ttf', 14)
+SMALL = ImageFont.truetype(F + 'Regular.ttf', 13)
+BG, INK, DIM, LINE = (246, 244, 239), (24, 24, 24), (90, 90, 90), (200, 196, 188)
+PAD = 12
+
+
+def wrap(draw, text, font, width):
+    lines, cur = [], ''
+    for word in text.split(' '):
+        t = (cur + ' ' + word).strip()
+        if draw.textlength(t, font=font) <= width or not cur:
+            cur = t
+        else:
+            lines.append(cur)
+            cur = word
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def sheet(s, footer):
+    cols = s.get('cols', 3)
+    pw = s.get('panelWidth', 620)
+    panels = s['panels']
+    probe = ImageDraw.Draw(Image.new('RGB', (10, 10)))
+    cells = []
+    for p in panels:
+        im = None
+        if p.get('file') and os.path.exists(p['file']):
+            im = Image.open(p['file']).convert('RGB')
+            if p.get('crop'):
+                im = im.crop(tuple(p['crop']))
+            im = im.resize((pw, round(im.height * pw / im.width)), Image.LANCZOS)
+        label = wrap(probe, p.get('label', ''), BOLD, pw)
+        note = wrap(probe, p.get('note', ''), REG, pw) if p.get('note') else []
+        cells.append((im, label, note, p))
+    rows = [cells[i:i + cols] for i in range(0, len(cells), cols)]
+    W = PAD + cols * (pw + PAD)
+    head = wrap(probe, s.get('sub', ''), REG, W - 2 * PAD)
+    foot = wrap(probe, footer, SMALL, W - 2 * PAD)
+    H = PAD + 28 + len(head) * 18 + 8
+    row_h = []
+    for r in rows:
+        ih = max((c[0].height if c[0] else round(pw * 0.5)) for c in r)
+        th = max(len(c[1]) * 20 + len(c[2]) * 17 for c in r)
+        row_h.append((ih, th))
+        H += ih + th + 10 + PAD
+    H += len(foot) * 16 + PAD
+    img = Image.new('RGB', (W, H), BG)
+    d = ImageDraw.Draw(img)
+    d.text((PAD, PAD), s['title'], font=TITLE, fill=INK)
+    y = PAD + 28
+    for line in head:
+        d.text((PAD, y), line, font=REG, fill=DIM)
+        y += 18
+    y += 8
+    for r, (ih, th) in zip(rows, row_h):
+        x = PAD
+        for im, label, note, p in r:
+            if im:
+                img.paste(im, (x, y))
+                d.rectangle([x, y, x + pw - 1, y + im.height - 1], outline=LINE)
+            else:
+                d.rectangle([x, y, x + pw - 1, y + ih - 1], outline=LINE, fill=(232, 229, 222))
+                d.text((x + 10, y + 10), p.get('missing', 'no picture'), font=REG, fill=DIM)
+            ty = y + ih + 5
+            for line in label:
+                d.text((x, ty), line, font=BOLD, fill=INK)
+                ty += 20
+            for line in note:
+                d.text((x, ty), line, font=REG, fill=DIM)
+                ty += 17
+            x += pw + PAD
+        y += ih + th + 10 + PAD
+    for line in foot:
+        d.text((PAD, y), line, font=SMALL, fill=DIM)
+        y += 16
+    os.makedirs(OUT, exist_ok=True)
+    path = os.path.join(OUT, s['name'] + '.jpg')
+    q = 88
+    while True:
+        img.save(path, 'JPEG', quality=q, optimize=True, progressive=True)
+        if os.path.getsize(path) <= 480 * 1024 or q <= 40:
+            break
+        q -= 4
+    print(f"{path}  {img.width}x{img.height}  q{q}  {os.path.getsize(path) // 1024} KB  missing: {[p.get('file') for p in panels if p.get('file') and not os.path.exists(p['file'])]}")
+
+
+spec = json.load(open(SPEC))
+for s in spec['sheets']:
+    if ONLY and s['name'] not in ONLY:
+        continue
+    sheet(s, spec.get('footer', ''))
