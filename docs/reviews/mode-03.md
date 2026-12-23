@@ -143,7 +143,7 @@ A successor that is an older build restarts Breakthrough from sector A, as desig
 
 ## Approved by the owner: D1, the last round finishes
 
-**Owner, 2026-12-23: "let the last Bomb or Hostage round finish".** Not built yet. Likely lead: A, shared rules. Size: S.
+**Owner, 2026-12-23: "let the last Bomb or Hostage round finish", then "Build it here".** Built on this branch as LAST-ROUND (`overtime()` in `bomb.ts` and `hostage.ts`; `lastRound.test.ts`), not landed. The round clock it asks for is lane B's MODE-SCREEN, item 4.
 
 - **Rule.** When the match clock runs out during a Bomb or Hostage Rescue round, that round plays to its normal end, and then the match ends on the rounds won. This holds whatever the score. No new round starts. If time runs out in the break between rounds, the match ends then, as now. A level score is still a draw. Elimination is unchanged.
 - **How long.** The round's own clock still applies: at most 115 s more in Bomb, or about 155 s with a late plant, and 150 s in Hostage Rescue.

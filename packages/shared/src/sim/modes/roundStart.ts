@@ -10,3 +10,6 @@ export function respawnEveryone(host: ModeHost): void {
   for (const c of all) c.alive = false;
   for (const c of all) host.respawn(c);
 }
+
+/** Said once as the match clock runs out mid-round in Bomb and Hostage Rescue: that round still plays to its end. */
+export const LAST_ROUND_TEXT = "Time's up: last round";
