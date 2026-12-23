@@ -156,5 +156,9 @@ first is. Under the low sun, what player 2 sees at the road differs from what pl
 20,352 with the cure; at noon it is 18,835 either way (not looked into).
 `scenery-road.jpg`, `scenery-road.mjs`. The control (the same frame drawn again) is 0 everywhere.
 
-**Not shown yet:** player 2 walking along the edge (programs built, frames lost). The first try had a fault in the script
-and counts for nothing.
+**Player 2 walks 120 m along the edge, 1 m a frame, player 1 far away** (18:31 UTC; a small window, 320 × 360, software). The
+trees' levels change all along the way (at most 3 of 890 at full detail and 65 to 71 at the next at a time; on main none nearer than the third).
+**No program is built, with or without the cure.** Picking the levels takes 34 ms over the whole walk, at most 5.7 ms in one
+frame and more than 1 ms in 7 of 121 frames; without the cure 0.1 ms, since nothing changes. Whole frames on this machine:
+median 48 ms with, 44 without; the longest 240 and 260. These times are this machine's, not a player's. (A first try had a
+fault in the script, every tree at full detail, and counts for nothing.)
