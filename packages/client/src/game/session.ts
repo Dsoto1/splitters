@@ -427,6 +427,8 @@ export interface SessionOptions {
     /** The host's "Vote on the next map" setting (on by default; kept by the page). */
     vote: { get(): boolean; set(on: boolean): void };
   };
+  /** A Story stage (main.ts storyRun): played alone it ends on the post-match card, with no vote on ordinary maps. */
+  story?: boolean;
   /** A suite map's picture by ID (the vote's cards), or null. */
   mapPicture?: (id: string) => string | null;
   /** P5: MapMaker on the map played, from the post-match card (Edit a copy in MapMaker; your own map: Edit). */
@@ -2507,8 +2509,11 @@ export class GameSession {
    * A match ended with nowhere else to go, the host's vote is on: two or three of our maps that fit the people here
    * (the rotation's next first; sim/mapVote.ts), and the match holds the scoreboard while everyone votes. False when
    * there's no vote to have (off, not this browser's match, fewer than two maps fit): the rotation goes on as before.
+   * Nor after a Story stage with nobody hosted, played or watched: any of those maps leads out of Story, so the card
+   * waits for your choice (the stage you only watched plays again).
    */
   private openVote(): boolean {
+    if (this.opts.story && !this.peerHost) return false;
     const r = this.ownRotation;
     const t = this.opts.transport;
     if (!r || !(t instanceof LocalTransport) || !r.vote.get() || !this.rules || !this.map) return false;
@@ -3843,6 +3848,9 @@ export class GameSession {
               }, at, false);
             if (ev.hs && !ev.tk && ev.killer === this.slot) this.hud.headshot();
           } else if (ev.e === 'round_end') {
+            // Downed by the match's last hit: death and end come in one step, so you are never "out of play" (which
+            // takes the recap away below) and it would lie over the results and the next match.
+            this.hideRecap();
             if (ev.outcome === 'victory') this.chainOn(ev.next);
             // Nowhere else to go: this browser's rotation moves on after the scoreboard.
             // Or, with the vote on, everyone votes on where it goes (the page picks the maps: openVote).

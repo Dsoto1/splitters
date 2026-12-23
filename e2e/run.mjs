@@ -20128,7 +20128,8 @@ async function storyFlow(browser) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
   const menu = async (q = '') => {
-    await page.goto(`${CLIENT}/?test=1&name=Tester&maplocks=1${q}`);
+    // (With the vote on the next map, as a player has it: test pages leave it out.)
+    await page.goto(`${CLIENT}/?test=1&name=Tester&maplocks=1&vote=1${q}`);
     await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
   };
   await menu();
@@ -20185,10 +20186,29 @@ async function storyFlow(browser) {
   };
   const lost = playing && (await playOut(3, 9, 1));
   check(!!lost && lost.on && lost.counted && lost.wins === 0 && !lost.maps.length && !lost.characters.length, `a Story match lost at its end counts in the career and changes nothing in Story (${JSON.stringify(lost)})`);
+  // It ends on its card alone, and the card waits for you: a vote on ordinary maps led out of Story (STORY-VOTE).
+  const card = playing && (await page.waitForFunction(() => {
+    const el = document.getElementById('match-progress');
+    const next = document.getElementById('am-next');
+    return el?.hidden === false && next ? { next: next.textContent, vote: document.getElementById('map-vote')?.hidden === false } : null;
+  }, null, { timeout: T(30000) }).then((x) => x.jsonValue(), () => null));
+  const waits = card && (await sim(page, (m) => Math.round((m.phaseEndTick - m.tick) / 60)));
+  check(!!card && !card.vote && card.next === 'Next map' && waits > 60, `a Story match ends on its card, which waits for you: no vote on other maps (${JSON.stringify({ ...card, waits })})`);
   const saved = playing && (await playOut(9, 3, 2, 'again'));
   check(!!saved && saved.on && saved.counted && saved.wins === 1 && JSON.stringify(saved.maps) === '["jade_empire/jungle_steps"]' && JSON.stringify(saved.characters) === '["core.chimp_aztec"]', `won on the card's Play again, it completes the map and unlocks its character (${JSON.stringify(saved)})`);
   const again = playing && (await playOut(9, 3, 3, 'restart'));
   check(!!again && again.on && again.counted && again.wins === 2 && JSON.stringify([again.maps, again.characters]) === JSON.stringify([saved.maps, saved.characters]), `won once more, it counts in the career and Story stays as it was (${JSON.stringify(again)})`);
+  // Watched, not played (the pause menu's Spectate): its end asks nobody for another map either; the stage plays again.
+  const watched = playing && (await (async () => {
+    await next.restart();
+    await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.timeLeft() > 0, null, { timeout: T(60000) });
+    await page.evaluate(() => document.getElementById('pause-spectate').click());
+    await page.waitForFunction(() => window.__cs.spec().spectator, null, { timeout: T(15000) });
+    await sim(page, (m) => m.endMatch());
+    await page.waitForFunction(() => window.__cs.phase() === 'intermission', null, { timeout: T(30000) });
+    return page.waitForFunction(() => (document.getElementById('map-vote')?.hidden === false ? 'a vote' : window.__cs.phase() === 'playing' ? window.__cs.map : null), null, { timeout: T(60000) }).then((x) => x.jsonValue());
+  })().catch((e) => e.message.split('\n')[0]));
+  check(watched === 'jungle_steps', `a Story match you only watch ends without a vote too, and the stage plays again (then: ${watched})`);
   await menu();
   await page.click('#nav-story');
   await page.click('#story-sector-jade_empire');
@@ -27962,10 +27982,36 @@ async function progressionFlow(browser) {
 }
 
 /**
+ * The card after a match stands above the vote on the next map, all of it on the screen, and each of its choices is
+ * what the mouse finds at its middle. (`who`: whose screen, in the check's words and the picture's name.)
+ */
+async function cardAboveVote(page, w, h, who = '') {
+  await page.setViewportSize({ width: w, height: h });
+  const seen = await page.waitForFunction((width) => {
+    const card = document.getElementById('match-progress');
+    const vote = document.getElementById('map-vote');
+    const bs = [...(card?.querySelectorAll('.mp-actions button') ?? [])];
+    if (innerWidth !== width || !card || card.hidden || card.dataset.done !== '1' || vote?.hidden !== false || !bs.length) return null;
+    const under = (b) => {
+      const r = b.getBoundingClientRect();
+      const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return at === b || b.contains(at) ? 'itself' : at ? (at.closest('#map-vote') ? 'the vote' : at.id || at.className) : 'nothing';
+    };
+    const c = card.getBoundingClientRect();
+    const v = vote.getBoundingClientRect();
+    return { card: [Math.round(c.top), Math.round(c.bottom)], vote: [Math.round(v.top), Math.round(v.bottom)], buttons: Object.fromEntries(bs.map((b) => [b.id, under(b)])) };
+  }, w, { timeout: T(30000) }).then((x) => x.jsonValue(), () => null);
+  check(!!seen && seen.card[0] >= 0 && seen.card[1] <= seen.vote[0] && seen.vote[1] <= h && Object.values(seen.buttons).every((x) => x === 'itself'),
+    `${who}${w}×${h}: the card stands above the vote, and each of its choices can be seen and clicked (${JSON.stringify(seen)})`);
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/vote-card-${who ? 'two-' : ''}${w}x${h}.png`, timeout: T(60000) }).catch(() => {});
+}
+
+/**
  * The vote with the post-match card (owner, 2026-12-11: "the countdown/intermission for next map never completed …
  * the 120s still shows"): offline, a match that counts ends with the vote on. The post-match card doesn't hold the
  * intermission while the vote is on (a held scoreboard kept the vote open as long: up to 10 minutes, shown as 120 s),
- * so the vote counts down from about 12 s, you vote, and the match moves to the winner on its own.
+ * so the vote counts down from about 12 s, you vote, and the match moves to the winner on its own. While both are up,
+ * the card stands above the vote and each of its choices can be clicked, with two players on one screen too.
  */
 async function intermissionvoteFlow(browser) {
   const errors = [];
@@ -27993,10 +28039,36 @@ async function intermissionvoteFlow(browser) {
     return document.getElementById('map-vote')?.hidden === false && Number.isFinite(left) ? { left, card: document.getElementById('match-progress')?.hidden === false } : null;
   }, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => null);
   check(!!open && open.left <= 20, `the vote opens counting down from about 12 s, not held to 120 (${JSON.stringify(open)})`);
+  // The card with your XP stands above the vote, every choice of it in sight (VOTE-OVER-CARD: the vote lay over all
+  // four). The match's last five seconds, when the card is up, are held for the look: the end moves on with the clock.
+  await sim(page, (m) => void (globalThis.__lastSeconds = setInterval(() => (m.phaseEndTick = m.tick + 290), 100)));
+  await cardAboveVote(page, 1280, 720);
+  await cardAboveVote(page, 844, 390);
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.keyboard.press('1');
+  await sim(page, () => clearInterval(globalThis.__lastSeconds));
   const moved = await page.waitForFunction((was) => window.__cs?.ended || (window.__cs?.map && window.__cs.map !== was) || window.__cs?.phase?.() === 'countdown' ? true : null, before, { timeout: T(60000) }).then(() => true, () => false);
   check(moved, 'you vote and the match moves on to the next one by itself');
   await context.close();
+
+  // Two players on one screen: the card and the vote are the whole screen's (they were cut to the first player's half,
+  // and at this size none of the card's choices could be seen).
+  const couch = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const two = await couch.newPage();
+  livePages.add(two);
+  two.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  await two.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=arena&gamemode=core.tdm&seats=2&vote=1`);
+  const both = await two.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.timeLeft?.() > 0 && window.__couch?.seats?.length && window.__cs.career?.() ? true : null, null, { timeout: T(180000) }).then(() => true, () => false);
+  check(both, 'two players on one screen: a match starts (the vote on)');
+  if (both) {
+    await two.evaluate(() => void (window.__cs.career().startedAt -= 60_000));
+    await sim(two, (m) => {
+      m.endMatch();
+      globalThis.__lastSeconds = setInterval(() => (m.phaseEndTick = m.tick + 290), 100);
+    });
+    await cardAboveVote(two, 1280, 720, 'two players, ');
+  }
+  await couch.close();
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
 }
 
@@ -28220,7 +28292,8 @@ async function unlocksFlow(browser) {
  * a Team Deathmatch with bots; held, the ping key opens the ping wheel (Mark and the callouts), letting go on Danger
  * marks the spot for the team (a "Danger" marker on screen, the kind in the match's event); a tap still pings at once.
  * Downed by a bot after some hits: the recap names it and the weapon, with the damage by source, and goes when you are
- * back. Then on a phone held sideways: the Ping button opens the wheel, and the recap fits. PINGRECAP_PICS=<dir>.
+ * back, or when the match ends (the last hit was the one that downed you). Then on a phone held sideways: the Ping
+ * button opens the wheel, and the recap fits. PINGRECAP_PICS=<dir>.
  */
 async function pingrecapFlow(browser) {
   const pics = process.env.PINGRECAP_PICS;
@@ -28296,6 +28369,21 @@ async function pingrecapFlow(browser) {
     await sim(page, (m, me) => void (me.respawnTick = m.tick + 1));
     const gone = await page.waitForFunction(() => window.__cs.local.alive && document.getElementById('death-recap')?.hidden, null, { timeout: T(30000) }).then(() => true, () => false);
     check(gone, `${label}: back in play, the recap goes`);
+    if (!tap) {
+      // The match's last hit is the one that downs you: your death and the end come in one step (Zombies alone: always).
+      await sim(page, (m, me) => {
+        const f = m.combatants().find((c) => c.kind === 'bot' && c.faction !== me.faction);
+        m.rules.scoreLimit = 1;
+        me.shieldUntil = 0;
+        me.armor = 0;
+        m.damage(me, 500, f, 'core.rifle', true);
+      });
+      const over = await page.waitForFunction(() => window.__cs.phase() === 'intermission' && document.getElementById('scoreboard')?.hidden === false, null, { timeout: T(20000) }).then(() => true, () => false);
+      await frames(page, 6);
+      const left = await page.evaluate(() => ({ alive: window.__cs.local.alive, recap: document.getElementById('death-recap').hidden ? null : document.getElementById('death-recap').textContent }));
+      check(over && !left.alive && left.recap === null, `${label}: downed by the match's last hit, the results come up without the recap over them (${over}, ${JSON.stringify(left)})`);
+      await shot('last-hit');
+    }
     check(errors.length === 0, `${label}: no page errors (${errors.join('; ')})`);
     await context.close();
   };

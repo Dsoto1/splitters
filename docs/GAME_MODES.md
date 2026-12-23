@@ -172,8 +172,10 @@ ended (12 s vote, 3 s winner, the map's load and the start countdown). Nobody is
   and admins switch it in game (`{ c: "rotation", vote }`), kept for the next start by the Host Service.
 - **On screen** (`game/mapVoteHud.ts`, `#map-vote`): the scoreboard moves up, the awards sit between it and the vote;
   a card per map (its picture, name, mode, votes, a bar), the seconds left. **1-3** (keyboard), a click or a tap
-  votes; your card is lit cyan, the winner orange. The mouse is free while it's up (the pause menu waits for Esc).
-- Not for chains and playlists (a won co-op map goes where its "Next map" says) or MapMaker TEST.
+  votes; your card is lit cyan, the winner orange. The mouse is free while it's up (the pause menu waits for Esc). The
+  card with your XP stands above it too, for the last five seconds; where it has to scroll, its buttons stay in sight.
+- Not for chains and playlists (a won co-op map goes where its "Next map" says), MapMaker TEST, or a Story match
+  played alone (its card waits for your choice; docs/CAMPAIGN.md).
 
 **Party presets** (Match setup, under the size presets; `PARTY_PRESETS`): Lunar Roulette, Spear Fight and **Fireteams**
 (Team Deathmatch where every person leads a squad of bots, squads sized to the map's teams; on a map without Team
