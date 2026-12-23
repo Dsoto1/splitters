@@ -1039,6 +1039,14 @@ barrels and boxes first; fences and walls, then containers, come next.
   ground its host plays (`mapAsSent` in shared/src/map/validate.ts, `packages/shared/test/sentMap.test.ts`). The host
   may run an older build, whose players and rounds are stopped by the old piece. So a retired piece's files also stay
   as long as a host that still plays it may be joined, and a new alias comes one release after its family.
+  **Before an old id points at a new piece**, measure the two: `node --experimental-transform-types --no-warnings
+  tools/content/compare-pieces.mts <old id> <new id>[#variant][@scale] […]` compares, by the match's own rules, the
+  ground each takes, the bots' ground round it, what bots see past, what shots strike and what stops a round, and says
+  what is over a limit (0.1 m² of ground, 10 % of the shots that struck the old piece or 25 % from its worst side, an
+  opening of 12 cm that wasn't there, 15 % of the area that stops a rifle, another material). A limit is a flag, not a
+  verdict: the reason goes beside the swap, and the ways round the piece, its material and its cover are looked at on
+  the maps it stands on all the same. The 77 pieces replaced so far, with their flags:
+  [coordination/2026-12-23-replaced-pieces.md](coordination/2026-12-23-replaced-pieces.md).
   **The next vehicle that goes** follows the same rule: its old data (`content/vehicles/<id>.json`, its model) stays
   in the build for one release after the swap, and as long as this build has it, `mapAsSent` leaves that vehicle on a
   match's map as the host sent it. Only a vehicle this build has none of any more becomes its replacement there, as the
