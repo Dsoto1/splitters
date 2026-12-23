@@ -28,6 +28,8 @@ export interface Crown {
   /** Its ends along the wall: world x on a north or south side, z on an east or west one. */
   a: number;
   b: number;
+  /** The end of a parapet that goes on over a yard's own wall as far as the corner column: no roof lies behind it. */
+  past?: true;
 }
 
 /** A corner column that goes on over the roof line, round the ends of the two parapets that meet there. */
@@ -174,8 +176,9 @@ const long = (w: number) => ([a, b]: Span): boolean => b - a >= w - 1e-6;
 /** One line of parapets: the same face at the same height, however many cells and doorways it runs over. */
 interface Line extends Pick<Crown, 'side' | 'face' | 'y'> {
   crowns: Crown[];
-  /** Its parapets, joined. */
+  /** Its parapets, joined; and those with the house's own roof behind them. */
   runs: Span[];
+  roofs: Span[];
 }
 
 /** A point of the world as a line sees it: along its wall, out from its face, up from its roof line. */
@@ -194,9 +197,13 @@ function beside(l: Line, b: WorldBox): boolean {
   return far > -BEHIND && near < BEFORE && max[along]! > l.runs[0]![0] - ROOM && min[along]! < l.runs[l.runs.length - 1]![1] + ROOM;
 }
 
-/** Where the top of a box can be stood on `out` metres before the front, no more than `reach` off the roof line. */
+/**
+ * Where the top of a box can be stood on `out` metres before the front, no more than `reach` off the roof line. (A
+ * tile's own walls end level with the roofs beside them: their half-metre tops are no floor, or a yard's wall would open
+ * the parapet of the house behind it.)
+ */
 function top(l: Line, b: WorldBox, out: number, reach: number): Span[] {
-  if (b.kind === 'trim' || b.kind === 'barrier' || b.bodyOnly) return [];
+  if (b.kind === 'wall' || b.kind === 'trim' || b.kind === 'barrier' || b.bodyOnly) return [];
   if ((b.pitch || b.roll) && Math.cos(b.pitch ?? 0) * Math.cos(b.roll ?? 0) < LEVEL) return [];
   const corners = boxCorners(b);
   const edge = TOP.map((i) => seen(l, ...corners[i]!));
@@ -321,16 +328,20 @@ export function parapetsOf(crowns: readonly Crown[], heads: readonly CrownHead[]
     const key = lineKey(c);
     const l = lines.get(key);
     if (l) l.crowns.push(c);
-    else lines.set(key, { side: c.side, face: c.face, y: c.y, crowns: [c], runs: [] });
+    else lines.set(key, { side: c.side, face: c.face, y: c.y, crowns: [c], runs: [], roofs: [] });
   }
-  for (const l of lines.values()) l.runs = join(l.crowns.map((c): Span => [c.a, c.b]));
+  for (const l of lines.values()) {
+    l.runs = join(l.crowns.map((c): Span => [c.a, c.b]));
+    l.roofs = join(l.crowns.filter((c) => !c.past).map((c): Span => [c.a, c.b]));
+  }
 
   const level = levelOf(map, still);
   const open = new Map<string, Span[]>();
   const clear = new Map<string, Span[]>();
   for (const [key, l] of lines) {
     const found = waysIn(l, level);
-    const ways = meet(found.ways, l.runs).filter(long(REST / 2));
+    // (A house at the corner of this one, with a yard between them, touches only the end that goes on over the yard's wall.)
+    const ways = meet(found.ways.filter((way) => meet([way], l.roofs).some(long(REST / 2))), l.runs).filter(long(REST / 2));
     if (!ways.length) continue;
     open.set(key, ways);
     clear.set(key, found.clear);

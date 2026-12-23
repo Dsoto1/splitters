@@ -1780,7 +1780,7 @@ function crownsOf(map: MapDocument, cells: Map<string, CellOccupant>): RoofWalls
         const way = (to === 'N' || to === 'E' ? 1 : -1) as 1 | -1;
         // (Where open ground builds its own wall on the other side, this side's goes on over it to the column.)
         const past = set.end && crowned(gx, gy, gz, side) ? standOff(gx, gy, gz, to) - FACADE_OUT : 0;
-        if (past > 1e-6) crowns.push(way > 0 ? stretch(side, half, half + past, rise(sides.get(side)!)) : stretch(side, -half - past, -half, rise(sides.get(side)!)));
+        if (past > 1e-6) crowns.push({ ...(way > 0 ? stretch(side, half, half + past, rise(sides.get(side)!)) : stretch(side, -half - past, -half, rise(sides.get(side)!))), past: true });
         return { side, face: stretch(side, 0, 0, 0).face, at: (side === 'N' || side === 'S' ? cx : cz) + way * (half + past), way };
       });
       if (top > levelHeight - 1e-6) heads.push({ id, front, x: cx + sx * (half + standOff(gx, gy, gz, sx > 0 ? 'E' : 'W') - FACADE_OUT / 2), z: cz + sz * (half + standOff(gx, gy, gz, sz > 0 ? 'N' : 'S') - FACADE_OUT / 2), y: baseY + top, ends });

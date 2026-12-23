@@ -71,6 +71,17 @@ function both(map: MapDocument) {
 }
 
 /**
+ * How far apart a look and a round may end on a front, and how near to an outline they may differ. (The shop front and
+ * the plaster are mouldings, told by a few boxes: seen askew, a hand's or two between them. The plaster's brackets,
+ * between 0.25 and 0.86 m, are only drawn: they hang under what is solid.)
+ */
+const loose = (facade: Facade) => ({
+  far: facade === 'plaster' ? 0.38 : facade === 'storefront' ? 0.23 : 0.08,
+  edge: facade === 'plaster' ? 0.14 : 0.02,
+  bracket: (y: number) => facade === 'plaster' && y > 0.25 && y < 0.86,
+});
+
+/**
  * Looks at the parapets on these sides, from outside and from the roof, straight on and askew, all along them and round
  * their corners: where a look ends and a round flies on, or the other way round, or the two end apart.
  */
@@ -78,11 +89,7 @@ function apart(map: MapDocument, facade: Facade, sides: readonly Side[], step: r
   const w = both(map);
   const off: string[] = [];
   let [looks, stopped] = [0, 0];
-  // (The shop front and the plaster are mouldings, told by a few boxes: seen askew, a hand's or two between them. The
-  // plaster's brackets, between 0.25 and 0.86 m, are only drawn: they hang under what is solid.)
-  const far = facade === 'plaster' ? 0.38 : facade === 'storefront' ? 0.23 : 0.08;
-  const edge = facade === 'plaster' ? 0.14 : 0.02;
-  const bracket = (y: number) => facade === 'plaster' && y > 0.25 && y < 0.86;
+  const { far, edge, bracket } = loose(facade);
   for (const side of sides) {
     const [ox, oz] = OUT[side];
     for (const from of [FACE + 3.2, 1]) {
@@ -267,6 +274,35 @@ describe('a way onto the roof opens the parapet, in the picture and for whoever 
     });
   });
 
+  it.each(FRONTS)('%s: the ends beside a way are closed: along the wall, from in the opening, a look and a round end at the same place', (facade) => {
+    const way = WAYS['a plank a step up']!;
+    const w = both(mapOf(facade, way));
+    const { edge, bracket } = loose(facade);
+    let [stopped, off] = [0, [] as string[]];
+    for (const s of [1, -1]) {
+      const look = (v: number, y: number) => {
+        const from = place(way.side, way.at, FACE + v, y);
+        const [a, b] = [w.sees(from, [0, 0, s]), w.meets(from, [0, 0, s])];
+        return [a > 1.2 ? Infinity : a, b > 1.2 ? Infinity : b] as const;
+      };
+      const same = (v: number, y: number) => {
+        const [a, b] = look(v, y);
+        return a === b || Math.abs(a - b) <= 0.08;
+      };
+      for (let v = -0.6; v < 0.8; v += 0.045) {
+        for (let y = way.rise + 0.03; y < 1.5; y += 0.06) {
+          const [a, b] = look(v, y);
+          if (b < Infinity) stopped++;
+          if (same(v, y) || (bracket(y) && a < b) || [[-edge, 0], [edge, 0], [0, -0.02], [0, 0.02]].some(([dv, dy]) => same(v + dv!, y + dy!))) continue;
+          off.push(`${s > 0 ? 'one' : 'the other'} end, ${v.toFixed(2)} out, ${y.toFixed(2)} up: seen ${a.toFixed(2)}, met ${b.toFixed(2)}`);
+        }
+      }
+    }
+    w.free();
+    expect(off).toEqual([]);
+    expect(stopped).toBeGreaterThan(30);
+  });
+
   it.each(FRONTS)('a ladder up the front: %s: whoever climbs it steps onto the roof, and nothing is drawn across its top', (facade) => {
     // Against the front's face, its top a little over the roof line, as the maps have them.
     const ladder = { id: 'ladder', kind: 'ladder', position: [-1, 0, FACE + 0.08], yaw: 0, height: 4.1, width: 0.9 };
@@ -320,6 +356,22 @@ describe('a way onto the roof opens the parapet, in the picture and for whoever 
     expect(buildFacades(hall('brick', [deck, block('crate', [0, 4, 4.7], [7.2, 1.2, 0.8])]))).toEqual(shut);
     expect(buildFacades(hall('brick', [{ ...deck, position: [0, 1.7, 7.4] }]))).toEqual(shut);
     expect(buildFacades(hall('brick', [block('ledge', [0, 3.8, 4.5], [8, 0.2, 0.35])]))).toEqual(shut);
+    // The top of a yard's wall, level with the roof of the house beside it (as in Glasswork Office), and two yards' walls
+    // back to back, running out from the front (as in Serene City).
+    const tile = (id: string, name: string, x: number, y: number, options = {}): Tile => ({ id, tile: name, x, y, z: 0, rotation: 0, options });
+    const open = (map: MapDocument, a: number, b: number): string[] => {
+      const physics = new PhysicsWorld(buildMapGeometry(map), null);
+      const through: string[] = [];
+      for (let x = a; x <= b; x += 0.1) if ((physics.raycastWorld({ x, y: ROOF + 0.6, z: -9 }, { x: 0, y: 0, z: 1 }, 9) ?? 9) > 4.6) through.push(x.toFixed(2));
+      physics.free();
+      return through;
+    };
+    const yard = tile('yard', 'core.yard', 0, -1);
+    const one = hall('brick', [], [yard, tile('next', 'core.room', -1, -1, { ceiling: 'roof' })]);
+    expect(buildMapGeometry(one).some((b) => b.kind === 'wall' && b.sourceId === 'yard' && b.max[1] === ROOF && b.min[0] === -4 && b.max[0] === -3.5), "the yard's own wall beside the next house").toBe(true);
+    expect(open(one, -3.95, 3.95)).toEqual([]);
+    const two = hall('brick', [], [yard, tile('wing', 'core.room', 1, 0, { facade: 'brick', ceiling: 'roof' }), tile('other', 'core.yard', 1, -1)]);
+    expect(open(two, -3.95, 11.95)).toEqual([]);
     // A crate that leaves room beside it: the way goes round it.
     const past = hall('brick', [deck, block('crate', [1.5, 4, 4.7], [2, 1.2, 0.8])]);
     expect(walkIn(buildMapGeometry(past), 'N', -1.5).in).toBeLessThan(3);
