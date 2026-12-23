@@ -1169,7 +1169,7 @@ export class Hud {
       setHidden(this.countdown, true);
       setHidden(this.countdownInfo, true);
     }
-    this.result = phase !== 'intermission' ? '' : outcome === 'victory' ? 'Mission complete' : outcome === 'defeat' ? this.defeatLabel : winner ? `${winner} wins the round${why ? WIN_WHY[why] : ''}` : 'Round over';
+    this.result = phase !== 'intermission' ? '' : outcome === 'victory' ? 'Mission complete' : outcome === 'defeat' ? this.defeatLabel : winner ? `${winner} wins the match${why ? WIN_WHY[why] : ''}` : 'Match over';
     if (phase === 'waiting') setText(this.banner, 'Waiting for players…');
     else if (phase === 'countdown') setText(this.banner, '');
     else if (phase === 'intermission') setText(this.banner, this.result);

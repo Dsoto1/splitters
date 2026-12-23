@@ -294,7 +294,7 @@ the old host's rotation and vote setting (the successor's own apply from the nex
   captures, flag time and kills are all level (`ctfTieBreak`). The message
   says which and the numbers ("Overtime over: Red win on flag time (83 s to
   58 s)"), and `round_end` carries `why` (`flag` or `kills`), so the result
-  banner reads "Red wins the round on flag time" / "on kills". A host handoff
+  final board reads "Red wins the match on flag time" / "on kills". A host handoff
   keeps the carry times (the checkpoint's `carry`). (Before this, the side
   whose flag was away less won; that rule is gone.)
 - **The carrier's armour** (owner, 2026-12-13): while carrying, the carrier

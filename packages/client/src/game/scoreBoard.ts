@@ -99,7 +99,7 @@ export interface BoardSquad {
 }
 
 export interface BoardData {
-  /** The match's result, over the head on the final board ("Tide wins the round on flag time"). */
+  /** The match's result, over the head on the final board ("Tide wins the match on flag time"). */
   result?: string;
   /** Map · mode · time line. */
   head: string;
