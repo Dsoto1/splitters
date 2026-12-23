@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: in MapMaker, a count of one reads as one: "the mover and the part it carries", "Settled 1 prop", "1 thing on it". They said "the 1 parts", "1 props", "1 things".
 - Fixed: in MapMaker, what a thing's card or the Map card holds stays inside the side panel. Long lists (a building's Posts and Style, a prop's Model, the map's Ambience), a building's Name and the points of a moving build ran past the window's edge. A list too narrow for its choice says it in full when pointed at.
 - Fixed: in MapMaker, the minimap and Tile View show a drawn building's walls, with its doors open, and its stairs, columns and crates. The walls showed as the floor of the level above, and level by level a building was one plain patch.
 - Fixed: in MapMaker, opening another map lets go of the last one's things. Up to a thousand of them stayed in memory, out of sight, for as long as the page was open.

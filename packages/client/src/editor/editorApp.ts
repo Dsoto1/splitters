@@ -89,7 +89,7 @@ import type { WallPick } from './wallCardPanel.ts';
 import type { PartPick } from './partPick.ts';
 import { BotHintTool } from './botHintTool.ts';
 import { BudgetBar } from './budgetBar.ts';
-import { $, escapeHtml, isTyping, parkEditor, unparkEditor } from './editorDom.ts';
+import { $, escapeHtml, isTyping, parkEditor, plural, unparkEditor } from './editorDom.ts';
 import { rememberShowAll } from './showAllSetting.ts';
 import { EditorInput } from './editorInput.ts';
 import { fitTopBar, FLY_SPEED, PLACING, STARTER_TERRAIN, starterMap, toolKey, type BuildToolState, type Hit, type Tool } from './editorParts.ts';
@@ -1235,7 +1235,7 @@ export class EditorApp {
       const b = document.createElement('button');
       b.className = `lv-btn${l === this.level ? ' on' : ''}${counts.has(l) ? ' used' : ''}`;
       b.dataset.level = String(l);
-      b.title = `${levelName(l)}: ${l * this.doc.classicStructure.levelHeight} m · ${counts.get(l) ?? 0} things on it`;
+      b.title = `${levelName(l)}: ${l * this.doc.classicStructure.levelHeight} m · ${plural(counts.get(l) ?? 0, 'thing')} on it`;
       b.innerHTML = `<span>${escapeHtml(levelName(l))}</span><small>${counts.get(l) ?? ''}</small>`;
       b.addEventListener('click', () => this.setLevel(l));
       list.append(b);

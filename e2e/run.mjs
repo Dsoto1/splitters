@@ -2454,7 +2454,7 @@ async function editorSelectionSyncChecks(browser) {
   await page.click(lift);
   await frames(page, 3);
   s = await state();
-  check(s.sel.length === 2 && s.sel.includes('e2e_mover') && /moving build/i.test(await page.textContent('#ed-inspector')), `a moving build's part clicked in the outliner selects the whole build (${JSON.stringify(s.sel)})`);
+  check(s.sel.length === 2 && s.sel.includes('e2e_mover') && /moving build: the mover and the part it carries/i.test(await page.textContent('#ed-inspector')), `a moving build's part clicked in the outliner selects the whole build (${JSON.stringify(s.sel)})`);
   await page.click(lift, { modifiers: ['Alt'] });
   await frames(page, 3);
   s = await state();

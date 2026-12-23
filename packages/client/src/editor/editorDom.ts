@@ -66,6 +66,9 @@ export function small(t: string): HTMLElement {
   return e;
 }
 
+/** "1 prop", "2 props", "2 entities" (`many`: where the word doesn't just take an s). */
+export const plural = (n: number, one: string, many = `${one}s`): string => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
+
 export function row(label: string, control: HTMLElement): HTMLElement {
   const r = document.createElement('div');
   r.className = 'row';

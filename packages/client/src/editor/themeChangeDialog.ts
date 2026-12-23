@@ -1,6 +1,6 @@
 import { coreMaterials, coreThemes, groundImpactChanges, groundThemeDef, groundThemeImpact, impactChanges, keepCurrentLookCommand, matchingGroundTheme, setGroundThemeCommand, setThemeCommand, terrainGroundTheme, themeChangeImpact, type EditCommand } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
-import { $, escapeHtml as escape } from './editorDom.ts';
+import { $, escapeHtml as escape, plural } from './editorDom.ts';
 
 /**
  * The warning before any Structure theme change (docs/MAPMAKER_PAINTING_PLAN.md, Phase 2; the owner's answer 4a):
@@ -38,7 +38,6 @@ export function changeStructureTheme(app: EditorApp, to: string, done: () => voi
   dialog.id = 'ed-theme-dialog';
   dialog.className = 'ed-theme-warn';
   const fmt = (v: number) => v.toLocaleString('en-GB');
-  const plural = (v: number, one: string, many = `${one}s`) => `${fmt(v)} ${v === 1 ? one : many}`;
   const lines: { cls: string; id: string; html: string }[] = [];
   if (impact.surfacesChange) lines.push({ cls: 'tw-change', id: 'surfaces', html: `<b>${plural(impact.surfacesChange, 'surface')}</b> follow${impact.surfacesChange === 1 ? 's' : ''} the theme and will change.` });
   if (impact.piecesChange) lines.push({ cls: 'tw-change', id: 'pieces', html: `<b>${plural(impact.piecesChange, 'set piece')}</b> use${impact.piecesChange === 1 ? 's' : ''} the theme's look and will change.` });
