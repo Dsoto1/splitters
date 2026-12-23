@@ -166,6 +166,7 @@ import { mapThumbs, pictureSource, thumbPair, type MapThumbs } from './mapThumbs
 import { mapFilter } from './design/mapFilter.ts';
 import { matchSetup, type MatchSetupView } from './design/matchSetup.ts';
 import { DESIGN_KIT, lightTile, loadDesignFonts, mapTile, playerButton, type PlayerOptions } from './design/parts.ts';
+import { modeSign } from './design/modeSigns.ts';
 import { startGate } from './design/startGate.ts';
 import type { MapMeta } from '../mapIndex.ts';
 import { couchLineup, couchSeats, seatsAfterMenuMove, setCouchLineup, setCouchSeats } from '../couchSeats.ts';
@@ -1058,7 +1059,7 @@ export class FrontEnd {
 
   /** What a controller can reach in one of Match Setup's zones (shown, enabled, not in a closed part). */
   private padZone(zone: 'cards' | 'bars' | 'panel'): HTMLElement[] {
-    const sel = zone === 'cards' ? '#map-cards .map-card' : zone === 'bars' ? ':is(.map-bar, .d-head, .d-titlerow, .d-map) :is(button, input)' : '#match-setup :is(button, input, select, summary)';
+    const sel = zone === 'cards' ? '#map-cards .map-card' : zone === 'bars' ? ':is(.map-bar, .d-head, .d-titlerow, .d-map) :is(button, input)' : '.d-panel :is(button, input, select, summary)';
     return [...this.body.querySelectorAll<HTMLElement>(sel)].filter((e) => {
       if ((e as HTMLButtonElement).disabled || e.closest('[hidden]') || !e.getClientRects().length) return false;
       const ck = (e as HTMLElement & { checkVisibility?: (o: object) => boolean }).checkVisibility;
@@ -1070,7 +1071,7 @@ export class FrontEnd {
   private padMove(dir: Dir): void {
     const f = document.activeElement as HTMLElement | null;
     const zoneOf = (e: HTMLElement | null): 'cards' | 'bars' | 'panel' | null =>
-      !e ? null : e.closest('#map-cards .map-card') ? 'cards' : e.closest('.map-bar, .d-head, .d-titlerow, .d-map') ? 'bars' : e.closest('#match-setup') ? 'panel' : null;
+      !e ? null : e.closest('#map-cards .map-card') ? 'cards' : e.closest('.map-bar, .d-head, .d-titlerow, .d-map') ? 'bars' : e.closest('.d-panel') ? 'panel' : null;
     const zone = zoneOf(f);
     if (!zone || !f) return this.padFocus(this.padHome());
     const from = zone === 'cards' ? f.closest<HTMLElement>('.map-card')! : f;
@@ -2860,7 +2861,7 @@ export class FrontEnd {
    */
   private besides({ current, map, modes }: SetupParts): Parameters<MatchSetupView['draw']>[3] {
     const chips = modes.map(({ mode, on, lock, tip, pick }) => {
-      const b = el('button', { type: 'button', class: `d-chip${on ? ' on' : ''}`, id: `arcade-mode-${mode.replace('core.', '')}` }, modeIcon(mode), MODE_LABEL[mode]);
+      const b = el('button', { type: 'button', class: `d-chip${on ? ' on' : ''}`, id: `arcade-mode-${mode.replace('core.', '')}` }, modeSign(mode), MODE_LABEL[mode]);
       b.dataset.mode = mode;
       b.dataset.tip = tip;
       b.setAttribute('aria-pressed', String(on));

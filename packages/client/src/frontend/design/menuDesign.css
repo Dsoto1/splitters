@@ -175,7 +175,7 @@
 #menu .tt-design .d-tab small { margin-left: calc(var(--u) * 8); font: inherit; color: var(--d-cyan); }
 #menu .tt-design .d-tab.on { color: var(--d-cyan); background: linear-gradient(180deg, var(--d-navy), #0b2837); }
 #menu .tt-design .d-tab.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--u) * 3); background: var(--d-cyan); }
-#menu .tt-design .d-body { display: block; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: calc(var(--u) * 16) calc(var(--u) * 28) 0; }
+#menu .tt-design .d-body { display: block; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: calc(var(--u) * 16) calc(var(--u) * 28) 0; scroll-padding: calc(var(--u) * 14) 0 calc(var(--u) * 34); }
 /* More below than shows: a soft shade over the foot's line. */
 #menu .tt-design .d-body { position: relative; }
 #menu .tt-design .d-body::after { content: ''; display: none; position: sticky; bottom: 0; height: calc(var(--u) * 11); margin: calc(var(--u) * -11) calc(var(--u) * -28) 0; background: linear-gradient(180deg, rgba(13, 19, 32, 0), rgba(13, 19, 32, 0.9)); pointer-events: none; }
@@ -265,7 +265,7 @@
 #menu .tt-design .d-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 220), 1fr)); gap: calc(var(--u) * 8); }
 #menu .tt-design .d-team { display: flex; align-items: center; height: calc(var(--u) * 45); padding: 0 calc(var(--u) * 14); background: var(--d-navy); font: 700 calc(var(--u) * 21) / 1 var(--d-cond); }
 #menu .tt-design .d-team i { flex: none; width: calc(var(--u) * 8); height: calc(var(--u) * 19); margin-right: calc(var(--u) * 8); }
-#menu .tt-design .d-team span { margin-left: auto; color: var(--d-quiet); }
+#menu .tt-design .d-team > span:not(.team-emb) { flex: none; margin-left: auto; padding-left: calc(var(--u) * 10); color: var(--d-quiet); }
 #menu .tt-design .d-go { position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: calc(var(--u) * 17); height: max(var(--d-hit), calc(var(--u) * 55)); padding: 0 calc(var(--u) * 24); color: var(--d-navy); font: italic 900 calc(var(--u) * 28) / 1 var(--d-cond); text-transform: uppercase; }
 #menu .tt-design .d-go svg { width: calc(var(--u) * 24); height: calc(var(--u) * 24); }
 #menu .tt-design .d-tile.on .tick, #menu .tt-design .d-corner { position: absolute; right: 0; top: 0; }
@@ -315,7 +315,6 @@
 #menu .tt-design button.d-team:hover { box-shadow: inset 0 0 0 1px #2f87a8; }
 #menu .tt-design button.d-team.on { box-shadow: inset 0 0 0 1px var(--d-cyan); }
 #menu .tt-design .d-team b { min-width: 0; font: inherit; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
-#menu .tt-design .d-team > span:not(.team-emb) { flex: none; padding-left: calc(var(--u) * 10); }
 #menu .tt-design .d-team > svg { flex: none; width: calc(var(--u) * 13); height: calc(var(--u) * 8); margin-left: calc(var(--u) * 12); color: var(--d-cyan); }
 #menu .tt-design .d-team.on > svg { rotate: 180deg; }
 #menu .tt-design .team-emb { flex: none; width: calc(var(--u) * 31); height: calc(var(--u) * 31); margin: 0 calc(var(--u) * 8) 0 0; box-shadow: none; }
@@ -404,10 +403,12 @@
 #menu .tt-design .d-window-foot .d-chip:disabled { color: #6a7384; background: #0d1625; box-shadow: inset 0 0 0 1px #243040; cursor: default; }
 #menu .tt-design .d-sheet { position: fixed; right: auto; bottom: auto; max-width: none; max-height: none; margin: 0; padding-top: 0; }
 #menu .tt-design .d-sheet > .d-scroll { padding: calc(var(--u) * 20) calc(var(--u) * 25) calc(var(--u) * 26); }
-#menu .tt-design .d-sheet .d-name { padding-right: calc(var(--u) * 40); }
+#menu .tt-design .d-sheet .d-name { padding-right: calc(var(--u) * 40); white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+#menu .tt-design .d-sheet > .d-icon { background: #1a2b42; }
 #menu .tt-design .d-homage { margin-top: calc(var(--u) * 8); font: 600 max(var(--d-min), calc(var(--u) * 19)) / 1.3 var(--d-body); color: var(--d-amber); }
 #menu .tt-design .d-about { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--u) * 190); gap: calc(var(--u) * 24); align-items: start; margin-top: calc(var(--u) * 12); }
 #menu .tt-design .d-about .d-note:first-child { margin-top: 0; color: var(--d-quiet); }
+#menu .tt-design .d-about .d-link { margin-left: 0.6em; }
 #menu .tt-design .d-about > .d-plan { aspect-ratio: 1; border: 0; border-radius: 0; background: #0d1322; }
 #menu .tt-design .d-known { --gap: calc(var(--u) * 26); display: flex; flex-wrap: wrap; margin: calc(var(--u) * 16) 0 0 calc(var(--gap) * -1); clip-path: inset(0 0 0 var(--gap)); font: 600 max(var(--d-min), calc(var(--u) * 20)) / 1.4 var(--d-body); }
 #menu .tt-design .d-known > .fact-mode { display: none; }
@@ -489,30 +490,33 @@
 #menu .tt-design .d-look .d-start b { margin-left: 0; font-size: calc(var(--u) * 29); }
 #menu .tt-design .d-look .d-start svg { margin-left: auto; width: calc(var(--u) * 21); height: calc(var(--u) * 20); }
 
+/* Start match once more, at the window's lower edge: on the compact page only, while the real one is out of view. */
+#menu .tt-design .d-low { display: none; }
+
 /* ---- The compact layout: under 680 px wide the page is one column that scrolls as a whole, in plain pixels. No lettering under 12 px. */
 @media (max-width: 679.98px) {
-  #menu .tt-design { --u: 0.64px; --d-low: 0px; --d-line: 1; --d-hair: 0px; --d-min: 12px; overflow: hidden auto; }
+  #menu .tt-design { --u: 0.64px; --d-low: 0px; --d-line: 1; --d-hair: 0px; --d-min: 12px; overflow: hidden auto; scroll-padding-bottom: 72px; }
   #menu .tt-design .d-page::before { background: radial-gradient(circle at 50% 50%, rgba(230, 240, 255, 0.08) 1px, transparent 1px) 0 0 / 6px 6px; }
   #menu .tt-design .d-page { grid-template: 45px auto 42px / minmax(0, 1fr); position: relative; min-height: 100%; }
   #menu .tt-design .d-inner { width: 100%; }
   #menu .tt-design .d-head .d-inner { height: 44px; padding: 0 14px; }
   #menu .tt-design .d-mark { width: 32px; height: 32px; margin-top: 0; }
   #menu .tt-design .d-sep { height: 44px; margin: 0 14px 0 12px; }
-  #menu .tt-design .d-back { padding-top: 2px; gap: 9px; font-size: 13.6px; }
+  #menu .tt-design .d-back { padding-top: 2px; gap: 9.8px; font-size: 13.6px; }
   #menu .tt-design .d-back svg { width: 13px; height: 12px; margin-top: -1px; }
-  #menu .tt-design .d-who { gap: 7px; }
+  #menu .tt-design .d-who { gap: 7.8px; }
   #menu .tt-design .d-who .d-pic { width: 32px; height: 32px; }
   #menu .tt-design .d-who b { margin-top: 1px; font-size: 12px; letter-spacing: 0.08em; }
   #menu .tt-design .d-who small { font-size: 12px; letter-spacing: -0.03em; margin-top: 1px; }
   #menu .tt-design .d-cols, #menu .tt-design .d-modes { display: block; padding: 0 12px 20px; }
   #menu .tt-design .d-left { display: block; padding: 18px 0 0; }
-  #menu .tt-design .d-kicker { --d-bar: 4px; gap: 7px; font-size: 13.4px; }
-  #menu .tt-design .d-kicker::before { width: 20px; height: 11px; margin-top: 0; }
+  #menu .tt-design .d-kicker { --d-bar: 4px; position: relative; top: 1px; gap: 7px; font-size: 13.4px; }
+  #menu .tt-design .d-kicker::before { width: 20px; height: 10.6px; margin-top: -2px; }
   #menu .tt-design .d-titlerow { height: 51.5px; position: relative; }
-  #menu .tt-design .d-title { margin-top: 6.2px; font-size: 33px; }
+  #menu .tt-design .d-title { margin-top: 6.2px; font-size: 33px; letter-spacing: 0.0177em; }
   #menu .tt-design .d-char { --d-cut: 14px; position: absolute; right: 0; top: -11.6px; margin: 0; width: 105px; height: 47px; }
   #menu .tt-design .d-char img { left: 2px; top: 0.5px; width: 43px; height: 43px; }
-  #menu .tt-design .d-char span { left: 48.5px; right: 4px; top: 8.5px; }
+  #menu .tt-design .d-char span { left: 49.3px; right: 4px; top: 8.5px; }
   #menu .tt-design .d-char small { font-size: 12px; letter-spacing: 0; }
   #menu .tt-design .d-char b { margin-top: 1.4px; font-size: 13.6px; letter-spacing: 0.02em; }
   #menu .tt-design .d-char svg { display: none; }
@@ -520,57 +524,69 @@
   #menu .tt-design .d-tag { left: 7px; top: 9px; height: 21px; padding: 0 8px; gap: 7px; font-size: 12px; letter-spacing: 0.02em; }
   #menu .tt-design .d-tag svg { width: 9px; height: 11px; }
   #menu .tt-design .d-map h3 { left: 12px; bottom: 36px; font-size: 26.6px; }
-  #menu .tt-design .d-map .d-size { right: 12px; bottom: 36px; font-size: 22.3px; }
+  #menu .tt-design .d-map .d-size { right: 11.6px; bottom: 37px; font-size: 22.3px; }
   #menu .tt-design .d-map :is(.d-facts, .d-by) { bottom: 13px; font-size: 14.9px; }
-  #menu .tt-design .d-facts { left: 12px; gap: 9px; }
+  #menu .tt-design .d-facts { left: 12px; gap: 9.2px; }
   #menu .tt-design .d-map .d-by { right: 12px; bottom: 13px; }
   #menu .tt-design .d-sec { gap: 10px; font-size: 13.2px; }
   #menu .tt-design .d-sec small { font-size: 13px; letter-spacing: 0.037em; margin-right: 0; }
-  #menu .tt-design .s-maps { margin-top: 14.5px; }
+  #menu .tt-design .d-sec::after { margin-bottom: 2px; }
+  #menu .tt-design .s-maps { margin-top: 13.5px; }
   /* (Three rows of maps: the others scroll in their place, and at the list's end the page scrolls on.) */
-  #menu .tt-design .d-grid { margin-top: 4px; max-height: calc(58px * 3 + 5.5px * 2 + 8px); gap: 5.5px 5px; }
-  #menu .tt-design .d-card { --d-last: 1px; height: 58px; }
-  #menu .tt-design .d-card b { left: 7px; right: 4px; bottom: 6px; font-size: 12px; letter-spacing: 0.048em; }
+  #menu .tt-design .d-grid { margin-top: 3.9px; max-height: calc(58.4px * 3 + 5.1px * 2 + 8px); gap: 5.1px 5px; }
+  #menu .tt-design .d-card { --d-last: 1px; height: 58.4px; }
+  #menu .tt-design .d-card b { left: 7px; right: 4px; bottom: 8px; font-size: 12px; letter-spacing: 0.048em; }
   #menu .tt-design .d-card.on::after { width: 19px; height: 15px; }
   #menu .tt-design .d-card.on > i { right: 4px; top: 4px; width: 8px; height: 5px; }
-  #menu .tt-design .d-panel { --d-cut: 14px; margin: 18px 0 0; }
+  #menu .tt-design .d-panel { --d-cut: 14px; margin: 17.5px 0 0; }
+  /* (What the picture leaves out, in a panel of its own under the setup: one line until it is opened.) */
+  #menu .tt-design .d-under { margin-top: 12px; padding: 0 11px; }
+  #menu .tt-design .d-under > .d-fold { margin: 0; }
+  #menu .tt-design .d-under > .d-fold[open] { padding-bottom: 14px; }
+  #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
   #menu .tt-design .d-tabs { height: 45px; } #menu .tt-design .d-tab.on::after { height: 3px; }
-  #menu .tt-design .d-tab { font-size: 12.2px; letter-spacing: 0.06em; padding-bottom: 2.5px; }
+  #menu .tt-design .d-tab { font-size: 12.2px; letter-spacing: 0.06em; padding-bottom: 4.5px; }
   #menu .tt-design .d-body { overflow: visible; padding: 9px 11px 0; }
-  #menu .tt-design .d-foot { margin: 0 11px 13px; padding-top: 9.2px; }
-  #menu .tt-design .d-mode { height: 47px; padding: 0 10.3px 0 13.5px; box-shadow: inset 0 0 0 1px rgb(60 75 95 / var(--d-line)), inset 4px 0 0 var(--d-cyan); }
+  #menu .tt-design .d-foot { margin: 0 11px 13px; padding-top: 7.9px; }
+  #menu .tt-design .d-mode { height: 47px; padding: 0 11px 0 13.5px; box-shadow: inset 0 0 0 1px rgb(60 75 95 / var(--d-line)), inset 4px 0 0 var(--d-cyan); }
   #menu .tt-design .d-mode > svg { width: 16px; height: 16px; }
-  #menu .tt-design .d-mode b { margin: 1px 0 0 8px; font-size: 18px; }
-  #menu .tt-design .d-mode span { margin-top: 1px; gap: 6px; font-size: 12px; letter-spacing: 0.015em; }
+  #menu .tt-design .d-mode b { margin: -0.8px 0 0 7.1px; font-size: 18px; }
+  #menu .tt-design .d-mode span { margin-top: -0.4px; gap: 6px; font-size: 12px; letter-spacing: 0.015em; }
   #menu .tt-design .d-mode span svg { width: 10px; height: 9px; }
-  #menu .tt-design .d-pair { gap: 8px; margin-top: 17.75px; }
+  #menu .tt-design .d-pair { gap: 8px; margin-top: 15.75px; }
   #menu .tt-design .d-pair .d-row { display: block; min-height: 0; }
-  #menu .tt-design .d-pair .d-label { display: block; padding: 0 0 7px; }
+  #menu .tt-design .d-pair .d-label { display: block; padding: 0 0 6.2px; }
   #menu .tt-design .d-row { min-height: 45px; }
   #menu .tt-design .d-row > .d-label { font-size: 14.95px; }
   #menu .tt-design .d-pair .d-step { width: 100%; }
   #menu .tt-design .d-step { width: 130px; height: 48px; font-size: 15.4px; }
+  #menu .tt-design .d-step b { padding-top: 2px; }
   #menu .tt-design .d-step button { width: 46px; }
   #menu .tt-design .d-step button::before { width: 11px; height: 11px; }
-  #menu .tt-design .s-teams { margin-top: 13.5px; }
-  #menu .tt-design .pane-match .p-teams { margin-top: 12px; }
+  #menu .tt-design .s-teams { margin-top: 14.6px; }
+  #menu .tt-design .pane-match .p-teams { margin-top: 10.7px; }
   #menu .tt-design .d-chips { gap: 3px; }
-  #menu .tt-design .d-chips.six { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; margin-top: 6.6px; }
+  #menu .tt-design .d-chips.six { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; margin-top: 8.2px; }
   /* (Under six sizes: the last three, one row; the smaller ones are on the steppers. Never without the one chosen or the map's own.) */
   #menu .tt-design .six:not(:has(> :nth-child(6), > :is(.on, .pick):nth-last-child(n + 4))) > .d-chip:nth-last-child(n + 4) { display: none; }
   #menu .tt-design .d-chip { min-width: 44px; height: 45px; padding: 0 7.5px; font-size: 12.7px; }
-  #menu .tt-design .r-yours { margin-top: 11.7px; } #menu .tt-design .r-even { margin-top: 5.8px; }
+  #menu .tt-design .six .d-chip { padding-bottom: 1.4px; }
+  #menu .tt-design .r-yours { margin-top: 11px; } #menu .tt-design .r-even { margin-top: 6px; } #menu .tt-design .r-even .d-label { padding-top: 1px; }
+  #menu .tt-design .pane-match > :last-child { margin-bottom: 3.2px; }
   #menu .tt-design .d-foot-row { gap: 3px; }
   #menu .tt-design .d-foot-row .d-chip { height: 45px; padding: 0 6.5px; }
-  #menu .tt-design .d-tick { gap: 6px; height: 45px; font-size: 12.4px; }
+  #menu .tt-design .d-tick { gap: 6px; height: 45px; margin-right: 0.9px; font-size: 12.4px; }
   #menu .tt-design .d-tick::before { width: 18px; height: 18px; }
-  #menu .tt-design .d-start { margin-top: 8.7px; height: 54px; padding: 0 11px 0 15px; }
+  #menu .tt-design .d-start { margin-top: 8px; height: 54px; padding: 0 11px 0 15px; }
   #menu .tt-design .d-start::before { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 13.5px), calc(100% - 14.5px) 100%, 0 100%); }
-  #menu .tt-design .d-start > i { width: 13.5px; height: 16px; }
+  #menu .tt-design .d-start > i { width: 13.5px; height: 17px; margin-top: -0.8px; }
   #menu .tt-design .d-start b { margin-left: 6px; font-size: 20.7px; }
   #menu .tt-design .d-start span i { margin: 0 7.9px; }
-  #menu .tt-design .d-start span { margin-top: -2.4px; font-size: 12px; letter-spacing: 0.02em; }
+  #menu .tt-design .d-start span { margin-top: 0; font-size: 12px; letter-spacing: 0.02em; }
   #menu .tt-design .d-start svg { display: none; }
+  #menu .tt-design .d-low { display: block; position: sticky; bottom: 0; z-index: 3; height: 0; }
+  #menu .tt-design .d-bar:not([hidden]) { position: absolute; left: 0; right: 0; bottom: 0; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); background: var(--d-navy); border-top: 1px solid rgb(39 43 56 / var(--d-line)); }
+  #menu .tt-design .d-bar .d-start { margin: 0; height: 46px; }
   #menu .tt-design .d-footer .d-inner { height: 41px; padding: 0 14px; }
   #menu .tt-design .d-footer .d-place { gap: 16px; margin-top: -1px; font-size: 12px; letter-spacing: 0.005em; }
   #menu .tt-design .d-place svg { width: 10px; height: 10px; }
@@ -608,6 +624,7 @@ html.touch #menu .tt-design .d-mark::after { content: ''; position: absolute; in
 html.touch #menu .tt-design .d-step { min-width: 132px; }
 html.touch #menu .tt-design :is(.d-chip, .d-filter) { min-width: 44px; }
 html.touch #menu .tt-design .d-keys { display: none; }
+html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
 
 /* ---- A narrow panel (a phone, two narrow columns): the colour's wheel is smaller, and its steppers go under it when there is no room beside it. */
 @media (max-width: 899.98px) {

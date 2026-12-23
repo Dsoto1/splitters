@@ -4,7 +4,7 @@ import { mapThumbs, pictureSource, shippedCardPicture } from '../mapThumbs.ts';
 import { el } from '../setupControls.ts';
 import { mapSheet, type AboutMap } from './mapSheet.ts';
 import { footer, header, kicker, lightStar, note, portrait, sign, signButton, tabBar, title, type HeaderOptions } from './parts.ts';
-import { botsWords, setupFoot, setupTabs, sizeWords, type Besides, type TabsState } from './setupTabs.ts';
+import { botsWords, setupFoot, setupTabs, sizeWords, startButton, type Besides, type TabsState } from './setupTabs.ts';
 
 /**
  * Match Setup as the owner's pictures draw it (docs/design/MENU_REDESIGN.md): the map picked and the maps to pick from at the
@@ -148,6 +148,13 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
   panel.setAttribute('aria-label', 'Match setup');
   const tabs = (changed: number) =>
     tabBar(o.tabs.map((t) => ({ ...t, on: t.id === o.tab(), changed: t.id === 'rules' ? changed : 0, open: () => o.openTab(t.id) })), { id: 'setup-tabs', label: 'Match setup' });
+  // (A phone held upright: what the first tab has besides the picture, in a panel of its own under the setup.)
+  const under = el('section', { class: 'd-panel d-under', id: 'setup-under' });
+  under.setAttribute('aria-label', 'More of the match setup');
+  // (There Start match is far down the page: while it is out of view a slim bar with it stands at the window's lower edge.
+  // For a finger or a mouse; the keys and a screen reader have the real one.)
+  const bar = el('div', { class: 'd-bar', id: 'setup-bar', hidden: true, ariaHidden: 'true' });
+  const inView = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver((seen) => (bar.hidden = seen.at(-1)!.intersectionRatio >= 0.9), { threshold: 0.9 });
   const place = el('span', { id: 'setup-place' });
   let foot: HTMLElement | null = null;
   const state: TabsState = { card: { team: null }, naming: false, folds: o.folds };
@@ -156,6 +163,7 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
     'div',
     { class: 'screen play tt-design' },
     el('div', { class: 'd-page' }, header(o), el('main', { class: 'd-cols d-inner' }, maps, panel), footer(place, [['TAB', '✛', 'Navigate'], ['ENTER', 'A', 'Choose'], ['ESC', 'B', 'Home']])),
+    el('div', { class: 'd-low' }, bar),
   );
 
   return {
@@ -171,9 +179,11 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
       unknown();
       body.replaceChildren(note(`Loading ${m.metadata.name}…`));
       // (Start match stays where it is, and waits for the map when it is pressed. What was said about the last map goes.)
-      foot?.querySelector('.d-start span')?.replaceChildren(m.metadata.name);
       foot?.querySelector('#arcade-refused')?.remove();
-      foot?.querySelector('.d-start')?.classList.remove('off');
+      for (const start of root.querySelectorAll('.d-start')) {
+        start.classList.remove('off');
+        start.querySelector('span')?.replaceChildren(m.metadata.name);
+      }
       panel.replaceChildren(tabs(0), body, ...(foot ? [foot] : []));
     },
     draw(p, shipped, f, besides) {
@@ -190,16 +200,25 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
       about.hidden = false;
       sheet.refresh(p, besides.about);
 
-      const panes = setupTabs(p, besides, state);
+      const parts = setupTabs(p, besides, state);
       body.replaceChildren(
         ...o.tabs.map((t) => {
-          const pane = el('div', { class: `setup-pane pane-${t.id}`, id: t.pane, role: 'tabpanel', hidden: t.id !== o.tab() }, ...panes[t.id]);
+          const pane = el('div', { class: `setup-pane pane-${t.id}`, id: t.pane, role: 'tabpanel', hidden: t.id !== o.tab() }, ...parts.panes[t.id]);
           pane.setAttribute('aria-labelledby', `setup-tab-${t.id}`);
           return pane;
         }),
       );
       foot = setupFoot(f, words, p.map.metadata.name);
       panel.replaceChildren(tabs(p.changed.length), body, foot);
+      const again = startButton(f, words, p.map.metadata.name, 'setup-peek-start');
+      again.tabIndex = -1;
+      bar.replaceChildren(again);
+      inView?.disconnect();
+      inView?.observe(foot.querySelector('.d-start')!);
+      if (parts.more && o.tab() === 'match') {
+        under.replaceChildren(parts.more);
+        if (under.parentElement !== panel.parentElement) panel.after(under);
+      } else under.remove();
       const still = () => ((body.scrollTop = o.scroll.at()), more());
       if (panel.isConnected) still();
       else requestAnimationFrame(still);

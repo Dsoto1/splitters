@@ -57,6 +57,64 @@ behind one small button, built from the design's own parts.** Nothing the game c
 6. *Order:* Phase 0 of the in-house replacements first, then this; one feature at a time. The phone's overlays are made once more after
    lane B's two repairs (`#menu-status`, the menu's buttons), and 1024 × 768 is looked at with them.
 
+## Where each of today's controls is now
+
+By id, as the browser tests and the code know them. Made with a script, 23 Dec 2026: every control of today's panel was pressed in 23 setups
+(5,581 presses), then every control of the new page in the same setups, and what each press left behind was compared. Everything one press
+gave is there with one press, once its card or window is open, but for 1v1, 2v2 and 32v32 where they aren't among the six sizes: those are on the
+steppers. Rows out of use (47 of the presses) took no finger or mouse before and take none now; they say why.
+
+| Today | Now |
+|---|---|
+| **The maps** | |
+| `#map-search` | on the CHOOSE MAP line, opened by its sign `#map-find` |
+| `#map-filter`, `#map-filter-dialog`, `#map-sort`, `#map-cats`, `#mf-clear`, `#mf-done`; `.view-btn` | the sign `#map-filter` and its window; Order and View are chips there (`#map-sort-…`, `#map-view-…`), a mode's tick is `#map-mode-…` |
+| `#map-collection`, `#map-coll-now`, `#map-kinds`, `#map-tabs` (Mine, Favourites, Recent, Community) | the Filter window's first two parts, Collection (`#map-kind-…`) and Your lists (`#map-tab-…`) |
+| `#map-cards`, `.map-card`, `.card-fav` | the grid under the line; the star shows on hover, focus and when set |
+| `#arcade-map` (hidden), `#arcade-map-pick`, `#setup-sheet-toggle` | gone: the maps stand beside the setup, or over it on a phone, and nothing slides up any more |
+| `#setup-peek-start` | the slim bar at the lower edge of a phone held upright, while Start Match is out of view |
+| **The map picked** | |
+| the preview, its name and byline | the big picture: `#setup-map-name`, `#setup-map-by`, `#setup-facts`, `#setup-size` |
+| `#setup-summary` (`#setup-mode-fact`, `.fact-time`, `.fact-players`, `#setup-caps`, `#setup-weapons-fact`), the description, the plan, `#setup-edit-map`, Report, `#arcade-graphics` | the sheet over the picture (`#map-about`), opened by the "i" (`#setup-about`) |
+| `#setup-fit` | a mark on the picture, only when the setup isn't a plain fit; it opens the sheet at `#setup-fit-list` |
+| `#setup-fit-details`, `#setup-fit-list-fix-size` | gone; the fixes in the list are `#setup-fit-fix-…` |
+| **Match setup** | |
+| `#arcade-modes`, `#arcade-mode-…` | under CHANGE MODE (`#change-mode`) |
+| `#arcade-score…`, `#arcade-minutes…`; `#setup-limits-reset` | the first row; "Back to 120 · 15 min" under it when they were set by hand |
+| `#arcade-team-count…`, `#arcade-per-team…`, `#arcade-bots…` | the row under TEAMS & PLAYERS |
+| `#setup-sizes` | the six sizes, `#setup-size-…`. `#setup-sizes-custom` is gone: with a size of one's own none is lit |
+| `#arcade-assign`, `#arcade-even` | Your team, Even teams, as chips |
+| `#arcade-team-stopped`, `#arcade-bots-stopped` | under the sizes, when a limit stopped a change |
+| `#arcade-team-sum`, `#arcade-team-total`, `#arcade-players-sum` | "16 SLOTS" beside the heading, 8V8 on the big picture |
+| `#arcade-bots-line` | under BOT ROSTER in Bots & AI |
+| `#arcade-team-cards`, `#arcade-team-who-…` | the teams' cards, `#arcade-team-card-…`: name, bots and you |
+| `#arcade-team-name-…`, `#arcade-team-random-…`, `#arcade-colour-…` and its picker, `#arcade-team-size-…`, Join | in the card that is open (`#arcade-team-edit`); Join is `#arcade-team-join-…` |
+| `#arcade-team-swap`, `#arcade-team-random-all` | links under the cards |
+| `#arcade-flag-return…`, `#arcade-hill…`, `#arcade-fort-…`, `#arcade-bt-swap`, `#arcade-squad-size` | under the mode's own name, after the cards |
+| `#setup-variants`, `#setup-variant-…` | under VARIANTS; its fold (`#setup-variants-row…`) is gone |
+| `#setup-split-line`, `#setup-split`, `#setup-couch-line`, `#setup-couch-change` | the tab's last line |
+| **Bots & AI** | |
+| `#arcade-skill`, `#arcade-style`, `#arcade-names` | the three drawn rows |
+| `#arcade-cast…`; `#arcade-ranks`, `#arcade-botset…` | under BOT TYPES; under BOT OPTIONS |
+| **Rules** | |
+| friendly fire, `#arcade-respawn…`, team leaders, `#arcade-squad`, `#arcade-streaks`, gravity, lethality, ballistics | the eight drawn rows; those without an id have one now (`#setup-rule-…`) |
+| `#setup-rule-chips`, `#setup-reset`, `#setup-advanced-sum` | "3 CHANGED", RESET and the list of them, under the rows |
+| `#setup-rules`, `#setup-combat`, `#setup-arsenal` and all in them | the three folds after that: More rules, Combat rules, Weapons, pickups & vehicles |
+| `#setup-mode` (the mode's own numbers) | Match setup, under the mode's name |
+| **Presets** | |
+| `#setup-save-name`, `#setup-save` | asked for by SAVE THIS SETUP (`#setup-keep`) |
+| `#setup-saved`, `#setup-saved-items` | SAVED SETUPS, a line each with Load and Delete |
+| `#setup-party`, `#setup-party-…`; `#arcade-playlist` | under PARTY PRESETS |
+| **The foot** | |
+| `#arcade-offline`, `#arcade-host`, `#arcade-start` | the same, in the picture's places |
+| `#arcade-spectate` (it started at once) | the box SPECTATE; Start Match then starts as a spectator |
+| `#arcade-online-note` | the line over Start Match; why a start is refused stands there too (`#arcade-refused`) |
+| `#hint-back`, `#hint-ok`, `#hint-cycle`, `#hint-category`, `#hint-filter`, `#hint-fav`, `#hint-select`, `#hint-fullscreen` | the footer names the picture's three keys; the others go on working, and Fullscreen is in Options and the pause menu as well. On a touch screen today's page has no lower bar on this screen, at any size |
+
+**On a phone held upright** the first tab ends at Even teams and the foot follows, as in the picture. What the picture leaves out there (the
+teams' cards, the mode's own numbers, Variants, who shares the screen) stands in a panel of its own under the setup, one line high until it is
+opened: MORE, and what is in it (`#setup-more`). Turning Even teams off opens it, with your team's card. A row of sizes under six shows its last three.
+
 ## Size: one unit
 
 The design is 1600 × 900. The desktop pictures are 1024 × 576: the same page at 0.64. So every size below is given at 1600 × 900 and
@@ -303,7 +361,8 @@ On Match Setup as it stands since M2 (desktop):
 - **The order of the maps** is the player's (Featured first unless they choose another). Only `menuCompare.mjs` moves the picture's nine to
   the front, so that the cards can be compared.
 - **A soft shade over the foot's line** while the tab holds more than it shows.
-- **What the pictures leave out** stands under the drawn rows of the same tab, still in today's look (`.d-old`) until its own turn.
+- **What the pictures leave out** stands under the drawn rows of the same tab, in the design's own parts (the list above says where).
+- **A map's name that doesn't fit its tile** takes a second line above it ("St. Jasper's Military Academy"), and ends in dots only after that.
 - **The modes' signs** are our own line drawings after the pictures (`design/modeSigns.ts`); the rest of the game keeps the signs it has.
 - **The character card** shows as much of the name as fits, at a word's end ("Balam" for "Balam Nightclaw"); the whole name is its tooltip and is read out.
 - **"Map by …"** is missing where the map's file names nobody (Iron Coast, Breakyard, Ironworks, The Spillway).

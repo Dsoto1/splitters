@@ -37,8 +37,20 @@ export interface Besides {
   couch: HTMLElement[];
 }
 
-export function setupTabs(p: SetupParts, besides: Besides, state: TabsState): Record<SetupTab, HTMLElement[]> {
-  return { match: matchPane(p, besides, state), bots: botsPane(p), rules: rulesPane(p, state), presets: presetsPane(p, state) };
+export interface Tabs {
+  panes: Record<SetupTab, HTMLElement[]>;
+  /** On a phone held upright, what the first tab has besides the picture: behind one line, More, for a panel of its own under the setup. */
+  more: HTMLElement | null;
+}
+
+export function setupTabs(p: SetupParts, besides: Besides, state: TabsState): Tabs {
+  const { drawn, rest } = matchPane(p, besides, state);
+  const under = rest.flatMap(([, parts]) => parts);
+  const apart = upright() && under.length > 0;
+  return {
+    panes: { match: apart ? drawn : [...drawn, ...under], bots: botsPane(p), rules: rulesPane(p, state), presets: presetsPane(p, state) },
+    more: apart ? fold({ id: 'setup-more', title: 'More', count: rest.map(([name]) => name).join(' · '), open: state.folds.open('setup-more'), toggled: (open) => state.folds.set('setup-more', open) }, el('div', {}, ...under)) : null,
+  };
 }
 
 /** A setting in one half of the panel's width beside another; a row over the whole width. */
@@ -49,11 +61,11 @@ const stack = (cls: string, ...rows: HTMLElement[]): HTMLElement => el('div', { 
 /** A heading under the drawn rows, and what stands under it. */
 const more = (text: string, end?: string | HTMLElement, tip?: string): HTMLElement => heading(text, end, { cls: 's-more', tip });
 
-/** A phone held upright: the picture ends at Even teams there, so what follows is behind one line. */
+/** A phone held upright (the design's compact page). */
 const upright = (): boolean => typeof matchMedia === 'function' && matchMedia('(max-width: 679.98px)').matches;
 
-/** Match setup: the mode, what wins, who plays on which side; then the teams' cards, the mode's own numbers, its variants, who shares this screen. */
-function matchPane(p: SetupParts, { modes, couch }: Besides, state: TabsState): HTMLElement[] {
+/** Match setup: the mode, what wins, who plays on which side (`drawn`); then, by name, the teams' cards, the mode's own numbers, its variants, who shares this screen (`rest`). */
+function matchPane(p: SetupParts, { modes, couch }: Besides, state: TabsState): { drawn: HTMLElement[]; rest: [string, HTMLElement[]][] } {
   const mode = MODE_LABELS[p.s.mode];
   const change = el('button', { type: 'button', class: 'd-mode', id: 'change-mode' }, modeSign(p.s.mode), el('b', { textContent: mode }), el('span', {}, 'Change mode', sign('on')));
   change.setAttribute('aria-label', `Game mode: ${mode}. Change mode`);
@@ -80,6 +92,7 @@ function matchPane(p: SetupParts, { modes, couch }: Besides, state: TabsState): 
       if (!on && state.card.team === null) state.card.team = Math.max(0, p.teams!.sides.findIndex((t) => t.you));
       if (!on) state.folds.set('setup-more', true);
       setEven(on);
+      if (!on) document.getElementById('arcade-team-edit')?.scrollIntoView({ block: 'nearest' });
     };
     out.push(
       across('r-yours', row('Your team', chips(assign.options, assign.value, assign.set, 'arcade-assign'), { tip: assign.tip })),
@@ -87,7 +100,6 @@ function matchPane(p: SetupParts, { modes, couch }: Besides, state: TabsState): 
     );
   }
 
-  /** What the picture doesn't show, by name. */
   const rest: [string, HTMLElement[]][] = [];
   if (p.teams) rest.push(['Teams', [rosterEditor(p.teams, state.card)]]);
   const own = [...rows(p.win.filter((w) => w.own)), ...rows(p.modeRows)];
@@ -106,9 +118,7 @@ function matchPane(p: SetupParts, { modes, couch }: Besides, state: TabsState): 
     rest.push(['Variants', [more('Variants'), variants]]);
   }
   if (couch.length) rest.push(['Split screen', couch.map(asNote)]);
-  const under = rest.flatMap(([, parts]) => parts);
-  if (!upright() || !under.length) return [...out, ...under];
-  return [...out, fold({ id: 'setup-more', title: 'More', count: rest.map(([name]) => name).join(' · '), open: state.folds.open('setup-more'), toggled: (open) => state.folds.set('setup-more', open) }, el('div', {}, ...under))];
+  return { drawn: out, rest };
 }
 
 /** The sizes in one press: six that fit this map and device, the map's own marked. */
@@ -227,6 +237,17 @@ function presetsPane(p: SetupParts, state: TabsState): HTMLElement[] {
   ];
 }
 
+/** Start match, on what: 8v8 / Sandgate. Where it can't be started (a map or mode still to unlock) the line over the foot's button says why. */
+export function startButton(f: FootParts, words: string, on: string, id = 'arcade-start'): HTMLButtonElement {
+  const start = mainButton('Start match', el('span', {}, words, el('i', { textContent: '/' }), on), f.start.press, { id, tip: f.start.tip });
+  if (f.refused) {
+    start.classList.add('off');
+    start.setAttribute('aria-disabled', 'true');
+    start.setAttribute('aria-describedby', 'arcade-refused');
+  }
+  return start;
+}
+
 /** Where the match runs, whether you watch it, a line when there is something to say, and Start match. */
 export function setupFoot(f: FootParts, words: string, on: string): HTMLElement {
   const where = chips([['offline', 'Offline'], ['online', 'Host online', f.where.off]], f.online ? 'online' : 'offline', (v) => f.where.set(v === 'online'), 'arcade-where');
@@ -236,19 +257,12 @@ export function setupFoot(f: FootParts, words: string, on: string): HTMLElement 
   online!.id = 'arcade-host';
   online!.dataset.tip = f.where.off ? `${f.where.tips.online}\n\n${f.where.off}` : f.where.tips.online;
   where.setAttribute('aria-label', 'Where the match runs');
-  const start = mainButton('Start match', el('span', {}, words, el('i', { textContent: '/' }), on), f.start.press, { id: 'arcade-start', tip: f.start.tip });
-  // It can't be started here (a map or mode still to unlock): the line over the button says why.
-  if (f.refused) {
-    start.classList.add('off');
-    start.setAttribute('aria-disabled', 'true');
-    start.setAttribute('aria-describedby', 'arcade-refused');
-  }
   const say = f.refused ? { id: 'arcade-refused', role: 'status', text: f.refused } : f.note ? { id: 'arcade-online-note', role: 'note', text: f.note } : null;
   return el(
     'div',
     { class: 'd-foot' },
     el('div', { class: 'd-foot-row' }, where, box('Spectate', f.watch.on, f.watch.set, { id: 'arcade-spectate', tip: f.watch.tip, off: f.watch.off })),
     ...(say ? [el('p', { class: 'd-note d-say', id: say.id, role: say.role, textContent: say.text })] : []),
-    start,
+    startButton(f, words, on),
   );
 }
