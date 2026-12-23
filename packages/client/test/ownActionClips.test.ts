@@ -55,11 +55,11 @@ const ACTS: Record<string, Act> = {
   kick: { weapon: 'core.rifle', buttons: BUTTON_MELEE, forward: 1, clips: ['kick', 'kick', 'kick'], every: 90 },
   throw: { weapon: 'core.rifle', buttons: BUTTON_THROW, clips: ['throw', 'throw', 'throw'], every: 120, stock: 'grenade' },
   'shield plant': { weapon: 'core.riot_shield', buttons: BUTTON_RELOAD, clips: ['interact'], every: 120 },
-  // (A gun's rounds and what it launches: the shot, once a pull.)
+  // (A gun's rounds and what it launches: the shot, once a pull; one press for a gun with one round aboard.)
   rifle: { weapon: 'core.sniper', buttons: BUTTON_FIRE, clips: ['shoot', 'shoot'], every: 150 },
-  'rocket launcher': { weapon: 'core.rockets', buttons: BUTTON_FIRE, clips: ['shoot', 'shoot'], every: 200 },
+  'rocket launcher': { weapon: 'core.rockets', buttons: BUTTON_FIRE, clips: ['shoot'], every: 200 },
   'swarm of four': { weapon: 'core.swarm', buttons: BUTTON_FIRE, clips: ['shoot', 'shoot'], every: 200 },
-  crossbow: { weapon: 'core.crossbow', buttons: BUTTON_FIRE, clips: ['shoot', 'shoot'], every: 200 },
+  crossbow: { weapon: 'core.crossbow', buttons: BUTTON_FIRE, clips: ['shoot'], every: 200 },
   'arena disc': { weapon: 'core.arena_disc', buttons: BUTTON_FIRE, clips: ['shoot', 'shoot'], every: 200 },
   // (Held like a blade, `kind: 'melee'`, but no swing: the match sends no word of one, so nobody's body moves.)
   grapple: { weapon: 'core.grapple', buttons: BUTTON_FIRE, clips: [], presses: 2, every: 90 },
