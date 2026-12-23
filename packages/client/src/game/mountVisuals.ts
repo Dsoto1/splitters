@@ -7,6 +7,7 @@ import type { StandardMaterial } from '@babylonjs/core/Materials/standardMateria
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { getMountDef, suspensionOf } from '@tiletrigger/shared';
 import type { ModelLibrary } from '../content/models.ts';
+import { madeLater } from '../content/retryLoad.ts';
 
 /**
  * A turret, sentry or vehicle: its model (loaded in the background) under a
@@ -22,8 +23,11 @@ export function createMountNode(scene: Scene, models: ModelLibrary, model: strin
   if (!def) return root;
   const body = new TransformNode(`${name}_gun`, scene);
   body.parent = root;
-  void models.instantiate(def.model, `${name}_model`).then((node) => {
-    if (root.isDisposed()) return node.dispose();
+  // (A file that didn't come is asked for again later, as long as the mount stands: retryLoad.ts.)
+  const wanted = () => !root.isDisposed();
+  void madeLater(() => models.instantiate(def.model, `${name}_model`), wanted).then((node) => {
+    if (!node) return;
+    if (!wanted()) return node.dispose();
     node.parent = body;
     // Drawn larger or smaller than it was built (MountDef.scale), before it is stood on the ground below.
     const scale = def.scale ?? 1;
@@ -69,8 +73,9 @@ export function createMountNode(scene: Scene, models: ModelLibrary, model: strin
       pivot.parent = body;
       pivot.position.set(x, y, z);
       wheelsOf(root).push({ pivot, rest: y, front: z > 0, slot: nearestWheel(def, x, z) });
-      void models.instantiate(wheels.model, `${name}_wheel${i}`).then((wheel) => {
-        if (root.isDisposed()) return wheel.dispose();
+      void madeLater(() => models.instantiate(wheels.model, `${name}_wheel${i}`), wanted).then((wheel) => {
+        if (!wheel) return;
+        if (!wanted()) return wheel.dispose();
         // Its size as drawn (`wheels.radius`, `wheels.width`), from the model's own (measured here, at the origin,
         // its axle along Z).
         const { min, max } = wheel.getHierarchyBoundingVectors(true);
