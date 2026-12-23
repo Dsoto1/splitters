@@ -5,6 +5,9 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Claim (2026-12-23 11:22 UTC, lane B weapons session): DM-STARTS, a count only
+- What each Deathmatch start was like against the best one free (lane B's lead, 11:17 UTC). `proto/dm-starts` (`tools/bots/starts.ts`, `modes.ts --starts`), a page in docs/bots/. No rule changes, no product file.
+
 ## Claim (2026-12-23 11:15 UTC, lane B weapons session): SIDESTEP-EDGE, a bot's sidestep in a fight looks for the edge too
 - Branch `wip/fix-sidestep-edge` from `wip/lane-b-next-7` 0278b9d15 (lane B's lead's order of 10:54 UTC, QUEUE "SIDESTEP-EDGE").
 - Files: `packages/shared/src/bots/brain.ts` (only the sidestep in a fight and, if they don't look either, the dodges; one entry in `BOT_SWITCHES`), a new test in `packages/shared/test`, docs/BOTS.md, CHANGELOG. Not the parked footing set. No merge, prepush or check before the lead says so.
