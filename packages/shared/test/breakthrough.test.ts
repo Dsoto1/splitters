@@ -813,6 +813,36 @@ describe('Breakthrough: nobody on one side', () => {
     expect(mode.timeLeft).toBe(left - 10);
   });
 
+  it('whoever is back in the warm-up takes no reinforcement: the round begins with all of them', () => {
+    // The lone attacker went to watch and is back once a defender is there; or, beside another attacker, in the very tick the first defender comes.
+    for (const beside of [false, true]) {
+      const match = new Match(range(), { ...DEFAULT_RULES['core.breakthrough'], teamSizes: [3, 3] }, 4);
+      const filler = new BotFiller(match);
+      const mode = match.mode as unknown as BreakthroughMode;
+      const run = (n: number) => {
+        for (let i = 0; i < n; i++) match.step();
+      };
+      const early = match.addHuman('early', undefined, mode.attackers)!;
+      if (beside) match.addHuman('other', undefined, mode.attackers);
+      run(5 * TICKS);
+      expect(filler.spectate(early.slot, 0)).toBe(true);
+      run(5 * TICKS);
+      const left = mode.timeLeft;
+      match.addHuman('late', undefined, mode.defenders);
+      if (!beside) run(5 * TICKS);
+      expect([mode.pool, mode.timeLeft]).toEqual([18, left]);
+      const back = filler.rejoin(early.slot, 0)!;
+      expect(back.faction).toBe(mode.attackers);
+      run(10 * TICKS);
+      expect([beside, back.alive, mode.pool, mode.timeLeft]).toEqual([beside, true, 18, left - 10]);
+      // The round has begun: from here on it is a death's worth.
+      filler.spectate(back.slot, 0);
+      run(TICKS);
+      filler.rejoin(back.slot, 0);
+      expect(mode.pool).toBe(17);
+    }
+  });
+
   it('an attack nobody is on keeps its reinforcements and its captures, and the clock waits', () => {
     const g = duel(5);
     g.run(2.5, () => g.put(g.att, 2, 16));
@@ -1363,6 +1393,27 @@ describe('Breakthrough: host handoff', () => {
       expect(next.match.combatants().map((c) => c.faction)).toEqual([s.def.faction]);
       for (let i = 0; i < 5 * TICKS; i++) next.match.step();
       expect(next.mode.pool).toBe(3);
+    });
+
+    it('an older host says nothing of it, but both sides are there: the round has begun, and who is back before its first moment pays', () => {
+      const s = setup({ teamSizes: [3, 3] });
+      s.match.addHuman('third', undefined, s.att.faction!);
+      s.step(20 * TICKS);
+      s.mode.pool = 3;
+      s.att.kills = 1;
+      s.match.spectate(s.att.slot);
+      s.step(5 * TICKS);
+      const lf = s.match.checkpointLeavers((slot) => (slot === s.att.slot ? handoffKey('pk:att') : null), null);
+      expect(lf.map((l) => [l.team, l.due, l.k])).toEqual([[s.att.faction, undefined, 1]]);
+      const { bt, ...rest } = checkpointOf(s);
+      const { b: _b, ...older } = bt!;
+      // (The other attacker had no key: a bot has their place.)
+      const next = successorOf({ ...rest, fill: 2, bt: older, lf } as MatchCheckpoint, 3);
+      expect([next.onTeam(s.att.faction).kind, next.mode.pool]).toEqual(['bot', 3]);
+      const c = next.match.addHuman('att', undefined, s.att.faction!, next.match.leaver(['pk:att']))!;
+      expect(next.mode.pool).toBe(2);
+      for (let i = 0; i < 5 * TICKS; i++) next.match.step();
+      expect([c.alive, next.mode.pool]).toEqual([true, 2]);
     });
 
     it('an older host says nothing of it: the round warms up, as it would there; what isn\'t a number is left out', () => {

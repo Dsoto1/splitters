@@ -744,7 +744,8 @@ v29).
   defused (overtime).
 - **Nobody on one side** (a match without bots; owner, 2026-12-23). A round
   warms up until both sides have had somebody in it: the clock waits, the
-  pool fills to the attacking team, the fallen come back. From then on a
+  pool fills to the attacking team, the fallen come back, and whoever left
+  and is back takes no reinforcement. From then on a
   side with nobody on it stops the round as it stands: the clock, a burning
   fuse, a plant or defuse under way (as long as they hold still), the
   captures. Reinforcements, respawns paid for and the order of the fallen

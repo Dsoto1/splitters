@@ -137,16 +137,17 @@ function play(mode: Mode, seed: number, empties = false): string | null {
    * Breakthrough's rule for a side with nobody on it, on its own: what the next tick must do to the clock, the
    * reinforcements and the round, from what there is before it.
    */
-  const rule = { round: 0, begun: false, empty: 0 };
+  const rule = { round: 0, begun: false, empty: 0, full: 0 };
   let amiss = '';
   /** The match of a trial with empty sides is over (the next one would start by itself while time passes). */
   let done = false;
   const model = (): (() => string) | null => {
     const mode = push();
     if (m.phase !== 'playing' || mode.outcome !== 0) return null;
-    if (rule.round !== mode.round) Object.assign(rule, { round: mode.round, begun: false, empty: 0 });
+    if (rule.round !== mode.round) Object.assign(rule, { round: mode.round, begun: false, empty: 0, full: 0 });
     const [attack, defence] = [mode.attackers, mode.defenders].map((x) => team(x).length > 0) as [boolean, boolean];
     const both = attack && defence;
+    const starts = both && !rule.begun;
     rule.begun ||= both;
     const { pool, clockEnd } = mode;
     // (A respawn paid for, of whoever watches or has been gone for less than a minute.)
@@ -164,6 +165,9 @@ function play(mode: Mode, seed: number, empties = false): string | null {
       if (over !== (lost || (both && clock <= 0))) return `the round is ${over ? '' : 'not '}over: ${pool} reinforcements, ${both ? 'both sides there' : attack ? 'no defender' : 'no attacker'}, for ${rule.empty} ticks`;
       if (over) return '';
       if (mode.clockEnd - m.tick !== clock) return `the clock went from ${clockEnd - m.tick + 1} to ${mode.clockEnd - m.tick}`;
+      // (The warm-up fills the pool: whoever came back while it lasted took nothing from the round.)
+      if (starts && pool < rule.full) return `the round begins with ${pool} reinforcements of ${rule.full}`;
+      if (!rule.begun) rule.full = mode.pool;
       return mode.pool === pool || (!rule.begun && mode.pool > pool) ? '' : `${pool} reinforcements became ${mode.pool}`;
     };
   };
@@ -213,6 +217,8 @@ function play(mode: Mode, seed: number, empties = false): string | null {
       const c = pick(m.combatants().filter((o) => o.alive));
       if (!c || last(c)) return null;
       kill(c);
+      // (Between two ticks, as no death in a match is: the one it takes from a warm-up's pool is missing if the round begins right here.)
+      if (empties && !rule.begun && c.faction === push().attackers) rule.full--;
       return { say: `${c.name} dies`, kind: 'death' };
     }
     if (x < 0.42) {
