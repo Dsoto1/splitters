@@ -690,8 +690,8 @@
         {"turned":{"turns":0.5,"pivot":[0,0],"parts":[{"box":[-1.38,15.704,-3.3,1.38,15.996,3.3],"kind":"floor"}]}},
         {"turned":{"turns":1,"pivot":[0,0],"parts":[{"box":[-1.38,15.708,-3.3,1.38,15.992,3.3],"kind":"floor"}]}},
         {"turned":{"turns":1.5,"pivot":[0,0],"parts":[{"box":[-1.38,15.712,-3.3,1.38,15.988,3.3],"kind":"floor"}]}},
-        {"turned":{"turns":0.5,"pivot":[0,0],"parts":[{"box":[-1.47,-0.25,-3.5,1.47,-0.01,3.5],"kind":"floor"}]}},
-        {"turned":{"turns":1.5,"pivot":[0,0],"parts":[{"box":[-1.47,-0.25,-3.5,1.47,-0.015,3.5],"kind":"floor"}]}}
+        {"turned":{"turns":0.5,"pivot":[0,0],"parts":[{"box":[-1.47,-0.25,-3.5,1.47,0.003,3.5],"kind":"floor"}]}},
+        {"turned":{"turns":1.5,"pivot":[0,0],"parts":[{"box":[-1.47,-0.25,-3.5,1.47,0.006,3.5],"kind":"floor"}]}}
       ],
       "notes": {"design":"An eight-sided stair tower for the front of a chapel, a hall or a castle. The Spiral Stair's own flight (16 steps of 0.25 m in one full turn, clockwise seen from above; a landing at the top) in a shell 7.1 m across with walls 0.4 m thick, 16.6 m to the parapet, merlons at its corners to 17.5 m. In at a 2.2 m doorway (2.5 m high) facing north, out north at the same place on the floor above; the floor above reaches the cell's north side at that doorway, nothing else of the cell is covered. A firing slit at eye height on the way up on the east, south and west faces, two more high in the diagonals; a string course at 5.2 m and under the battlement. Closed over at 16 m. Turn it half round for the tower on the other side of a front: both doorways then face each other."}
     },
