@@ -18242,7 +18242,9 @@ async function holdUseChecks(browser) {
 }
 
 async function vehiclesFlow(browser) {
-  const page = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
+  const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
+  await ctx.addInitScript(installFrameClock);
+  const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
   await page.goto(`${CLIENT}/?offline=canyon&test=1&god=1`);
@@ -18346,11 +18348,44 @@ async function vehiclesFlow(browser) {
       return out;
     };
   });
-  await page.evaluate(() => (window.__autoInput = { forward: 1, buttons: 0 }));
-  // Headless frame rates vary: wait for the drive rather than a fixed time.
-  await page
-    .waitForFunction((s) => { const p = window.__match.slots[window.__cs.slot].move.pos; return Math.hypot(p.x - s.x, p.z - s.z) > 8; }, start, { timeout: T(10000) })
-    .catch(() => {});
+  // Every correction of your own buggy, in metres: how far each snapshot moved the prediction. `worstCorrection` leaves
+  // out the ones over 6 m, which are snapped; these are read off the prediction itself.
+  await page.evaluate(() => {
+    const proto = Object.getPrototypeOf(window.__cs.local.vehicle);
+    const own = proto.reconcile;
+    window.__pulls = [];
+    proto.reconcile = function (wire, pending) {
+      const was = { ...this.state.pos };
+      own.call(this, wire, pending);
+      const is = this.state.pos;
+      window.__pulls.push(Math.hypot(was.x - is.x, was.y - is.y, was.z - is.z));
+    };
+  });
+  // The drive is stepped (VEHICLES-STEP), 20 frames a second of the page's time however slowly it draws: 8 m on,
+  // 5 s straight on at full speed, then a second to the right. In real time a slow runner's match falls behind and drops your inputs,
+  // or your own page pauses for more than 0.2 s, and the buggy is rightly pulled back by more than the check allows
+  // (up to 6.75 m; docs/perf/2026-12-22-veh-pred/). The same drive in real time is below, its corrections printed.
+  await page.evaluate(() => window.__frameClock.freeze());
+  /** Drive with these controls for `most` stepped frames, or until 8 m from the start (`gone`); what it came to. */
+  const drive = (input, most, gone = false) =>
+    page.evaluate(([input, most, gone, start]) => {
+      window.__autoInput = { ...input, buttons: 0 };
+      const errors = [];
+      let top = 0;
+      let n = 0;
+      const me = window.__match.slots[window.__cs.slot];
+      const buggy = window.__match.mounts[me.mount?.index];
+      const yaw = buggy?.yaw ?? 0;
+      while (n < most && !(gone && Math.hypot(me.move.pos.x - start.x, me.move.pos.z - start.z) > 8)) {
+        errors.push(...window.__frameClock.step(50));
+        n++;
+        top = Math.max(top, Math.abs(buggy?.speed ?? 0));
+      }
+      const c = window.__cs.view.cockpitInteriorState();
+      const by = (buggy?.yaw ?? 0) - yaw;
+      return { n, top: +top.toFixed(1), errors, right: +Math.atan2(Math.sin(by), Math.cos(by)).toFixed(2), wheel: c && +c.wheel.toFixed(2), needles: c?.needles.map((v) => +v.toFixed(2)) };
+    }, [input, most, gone, start]);
+  const off8 = await drive({ forward: 1 }, 200, true);
   const after = await page.evaluate(() => {
     const me = window.__match.slots[window.__cs.slot];
     return { seat: me.mount?.seat, pos: me.move.pos, hud: document.getElementById('weapon-name')?.textContent, alive: me.alive };
@@ -18358,10 +18393,10 @@ async function vehiclesFlow(browser) {
   check(after.seat === 0, `you are in the driver's seat (${after.seat}${after.alive ? '' : ', dead'})`);
   check(Math.hypot(after.pos.x - start.x, after.pos.z - start.z) > 8, `the buggy drives off (${Math.hypot(after.pos.x - start.x, after.pos.z - start.z).toFixed(1)} m)`);
   // Steering turns the cockpit's wheel and the speedometer's needle reads the speed.
-  await page.evaluate(() => (window.__autoInput = { forward: 1, right: 1, buttons: 0 }));
-  const turned = await page.waitForFunction(() => { const s = window.__cs.view.cockpitInteriorState(); return s && s.wheel > 0.3 && s.needles[0] > 0.1 ? s : null; }, null, { timeout: T(10000) }).then((h) => h.jsonValue(), () => page.evaluate(() => window.__cs.view.cockpitInteriorState()));
-  await page.evaluate(() => (window.__autoInput = { forward: 1, buttons: 0 }));
-  check(turned?.wheel > 0.3 && turned?.needles[0] > 0.1, `steering turns the cockpit's wheel and the speedometer reads the speed (${JSON.stringify(turned && { wheel: +turned.wheel.toFixed(2), needles: turned.needles.map((v) => +v.toFixed(2)) })})`);
+  const straight = await drive({ forward: 1 }, 100);
+  const turned = await drive({ forward: 1, right: 1 }, 20);
+  const says = ({ wheel, needles, right }) => JSON.stringify({ wheel, needles, right });
+  check(straight.wheel < 0.1 && turned.wheel > 0.3 && turned.needles[0] > 0.1 && turned.right > 0.2, `steering turns the cockpit's wheel and the buggy, and the speedometer reads the speed (straight on ${says(straight)}, to the right ${says(turned)})`);
   // Raycast suspension (sim/suspension.ts): the host sends the sprung body (ms) and the client draws it, the four
   // tires on pivots at the hubs, rolling with the speed.
   const sprung = await page.evaluate(() => {
@@ -18381,9 +18416,22 @@ async function vehiclesFlow(browser) {
     const v = window.__cs.local.vehicle;
     // The prediction runs ahead of the host by the inputs it hasn't seen yet (a slow page sends several a frame).
     const ahead = Math.abs(m?.speed ?? 0) * ((window.__cs.local.pendingCount + 4) / 60) + 0.5;
-    return { rigid: !!m?.rigid, predicted: v?.mount === m?.index, off: v && m ? +Math.hypot(v.state.pos.x - m.pos.x, v.state.pos.z - m.pos.z).toFixed(2) : null, ahead: +ahead.toFixed(2), worst: v ? +v.worstCorrection.toFixed(2) : null };
+    return { rigid: !!m?.rigid, predicted: v?.mount === m?.index, off: v && m ? +Math.hypot(v.state.pos.x - m.pos.x, v.state.pos.z - m.pos.z).toFixed(2) : null, ahead: +ahead.toFixed(2), worst: +Math.max(...window.__pulls).toFixed(2), snapshots: window.__pulls.length };
   });
-  check(rigid.rigid && rigid.predicted && rigid.off !== null && rigid.off < rigid.ahead && rigid.worst < 1.5, `the buggy drives as a rigid body and your own is predicted, with the host's (${JSON.stringify(rigid)})`);
+  check(rigid.rigid && rigid.predicted && rigid.off !== null && rigid.off < rigid.ahead && rigid.worst < 1.5 && rigid.snapshots > 100 && straight.top > 12, `the buggy drives as a rigid body and your own is predicted, with the host's, every correction of the stepped drive under 1.5 m (${JSON.stringify({ ...rigid, frames: [off8.n, straight.n, turned.n], top: straight.top })})`);
+  const stepErrors = [...off8.errors, ...straight.errors, ...turned.errors];
+  check(stepErrors.length === 0, `nothing went wrong on the page as it was stepped (${stepErrors.slice(0, 3).join(' | ')})`);
+  // Beside it, a drive in real time, as a player has it: straight on for 3 s of the match. Yours is still predicted and
+  // drives; how far it was pulled back is printed, not judged (it follows the runner's speed).
+  const real = await page.evaluate(() => { window.__pulls.length = 0; window.__frameClock.resume(); return window.__match.tick; });
+  await page.waitForFunction((from) => window.__match.tick > from + 180, real, { timeout: T(60000) }).catch(() => {});
+  const live = await page.evaluate((from) => {
+    const me = window.__match.slots[window.__cs.slot];
+    const v = window.__cs.local.vehicle;
+    return { ticks: window.__match.tick - from, predicted: !!me.mount && v?.mount === window.__match.mounts[me.mount.index].index, snapshots: window.__pulls.length, worst: +Math.max(0, ...window.__pulls).toFixed(2) };
+  }, real);
+  console.log(`vehicles, the drive in real time: ${JSON.stringify(live)}`);
+  check(live.ticks > 180 && live.predicted && live.snapshots > 0, `in real time too your own buggy is predicted and corrected by the match's snapshots (${JSON.stringify(live)})`);
   // Dropped from 8 m leaning half a radian: it falls, lands (on its wheels, or tips and rights itself) and ends up
   // on four wheels; the drawn body leans with the sim's roll (the snapshot's ms) on the way. Logged every tick.
   // You step out first (and back in after): your own buggy is drawn where your prediction has it, which runs ahead of
