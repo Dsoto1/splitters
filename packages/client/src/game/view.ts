@@ -3451,6 +3451,18 @@ export class GameView {
     return !!fx && this.vfx.play(fx.pack, fx.effect, new Vector3(at.x, at.y, at.z), { scale: fx.scale });
   }
 
+  /**
+   * Whether the gun in this body's hands shows the match's word on a shot of `def` (its flash and the body's kick): a hand
+   * gun only while it is the one they hold (fired, then swapped before the word came, the kick was drawn on the new gun). A
+   * mounted gun (no slot of a hand's) that fires bullets is drawn on its gunner, as its tracer is; one that launches isn't.
+   */
+  holds(slot: number, def: WeaponDefinition): boolean {
+    const a = this.avatars.get(slot);
+    if (!a) return false;
+    if (def.slot === 0) return def.kind !== 'projectile';
+    return (a.weaponSlot > 0 ? weaponByCode(a.weaponSlot) : undefined)?.id === def.id;
+  }
+
   /** A brief muzzle flash on a remote player's gun: the pack's flash for that weapon (muzzleFlash.ts), else the plain star. */
   remoteFlash(slot: number, def?: WeaponDefinition, alt = false, off = false, gated = false, together = false): void {
     const a = this.avatars.get(slot);

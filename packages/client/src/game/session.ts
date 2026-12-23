@@ -3672,11 +3672,13 @@ export class GameSession {
             if (mine) {
               this.hitFeedback(ev.hit, ev.z, !!ev.ar);
             } else {
-              this.view.avatarAction(ev.s, 'shoot');
+              // Only the gun that fired kicks and flashes: they may have swapped since, or have fired a mounted launcher (view.holds).
+              const shows = !def || this.view.holds(ev.s, def);
+              if (shows) this.view.avatarAction(ev.s, 'shoot');
               const together = pairedShots.has(ev.s);
               // (A further player of this screen: their gun flashed as they fired, in every view (view.kick); here it
               // flashed a second time a moment later, and past what a pair's shared flash allows with Reduce flashing on.)
-              if (!seated && def && (def.kind !== 'melee' || ev.alt)) this.eventFx.add(() => this.view.remoteFlash(ev.s, def, !!ev.alt, !!ev.off, false, together), eye, true);
+              if (shows && !seated && def && (def.kind !== 'melee' || ev.alt)) this.eventFx.add(() => this.view.remoteFlash(ev.s, def, !!ev.alt, !!ev.off, false, together), eye, true);
             }
           } else if (ev.e === 'impact') {
             // A bullet that was in flight landed.
