@@ -1,3 +1,4 @@
+import { OwnSwings, eventClip, isSwing, type ActedEvent } from './eventClip.ts';
 import { endedReaders } from './endedHooks.ts';
 import { attachPropShots } from './propShotMeshes.ts';
 import { tapPropModels } from './propShotModels.ts';
@@ -188,6 +189,7 @@ import { myParty } from './party.ts';
 import { GameplayFxWatch } from './gameplayFxWatch.ts';
 import type { AudioSystem } from '../audio/audio.ts';
 import { BLOOD_PREF_KEY } from './bloodVisuals.ts';
+import { badMapExit } from './rejoinPolicy.ts';
 import { REDUCE_FLASHING_EVENT, reduceFlashing, reduceFlashingSetting, saveReduceFlashing, setCalmViews } from './reduceFlashing.ts';
 import { visionTeams } from './teamColours.ts';
 import { setTeamEmblems } from './teamSymbols.ts';
@@ -298,6 +300,7 @@ import { VehiclePrediction, predictVehicles } from './vehiclePrediction.ts';
 import { SessionAudio } from './sessionAudio.ts';
 import type { Ear } from '../audio/ears.ts';
 import { topScorer } from '../audio/announcer.ts';
+import { RespawnWait } from './respawnWait.ts';
 import { LowHealthWarning } from './lowHealth.ts';
 import { NIGHT_CUE_SOUNDS, nightCueVoice } from './nightSightCue.ts';
 import { WeatherAudio } from './weatherAudio.ts';
@@ -427,6 +430,8 @@ export interface SessionOptions {
     /** The host's "Vote on the next map" setting (on by default; kept by the page). */
     vote: { get(): boolean; set(on: boolean): void };
   };
+  /** A Story stage (main.ts storyRun): played alone it ends on the post-match card, with no vote on ordinary maps. */
+  story?: boolean;
   /** A suite map's picture by ID (the vote's cards), or null. */
   mapPicture?: (id: string) => string | null;
   /** P5: MapMaker on the map played, from the post-match card (Edit a copy in MapMaker; your own map: Edit). */
@@ -787,6 +792,9 @@ export class GameSession {
   private drawnSpeed = 0;
   /** Seconds your minimap stays jammed (enemy Counter-UAV), and your kill streak. */
   private jam = 0;
+  /** Seconds the respawn key still waits after an enemy's hit, and the line that says so once it is pressed. */
+  private respawnIn = 0;
+  private readonly respawnWait = new RespawnWait();
   private streak = 0;
   /** Classes: whether the match has them, every player's class (CLASS_IDS index), and your own class state (PrivateState.cl). */
   private classesOn = false;
@@ -841,6 +849,13 @@ export class GameSession {
     const jab = this.punches.get(slot) ?? true;
     this.punches.set(slot, !jab);
     return jab ? 'jab' : 'melee';
+  }
+  /** Your own swings drawn on your body as you made them, until the match's word on each. */
+  private readonly ownSwings = new OwnSwings();
+  /** The motion of a swing, punch, kick, throw or shield plant on the body of the one who did it (eventClip.ts). */
+  private actOut(ev: ActedEvent): void {
+    const clip = eventClip(ev, this.slot, this.ownSwings, performance.now(), (slot) => this.nextPunch(slot));
+    if (clip) this.view.avatarAction(ev.s, clip);
   }
   /** Quick melee, as you see it: the key held last input, when the next strike is ready, the last punch (ms), and jab or cross next. */
   private meleeHeld = false;
@@ -2507,8 +2522,10 @@ export class GameSession {
    * A match ended with nowhere else to go, the host's vote is on: two or three of our maps that fit the people here
    * (the rotation's next first; sim/mapVote.ts), and the match holds the scoreboard while everyone votes. False when
    * there's no vote to have (off, not this browser's match, fewer than two maps fit): the rotation goes on as before.
+   * Nor after a Story stage played alone: any of those maps leads out of Story, so the card waits for your choice.
    */
   private openVote(): boolean {
+    if (this.opts.story && this.offlineOwn()) return false;
     const r = this.ownRotation;
     const t = this.opts.transport;
     if (!r || !(t instanceof LocalTransport) || !r.vote.get() || !this.rules || !this.map) return false;
@@ -3108,7 +3125,10 @@ export class GameSession {
         // (The map as played: its structures' ground cuts come with it.)
         const loaded = loadMap(withTrackVehicles(msg.map), undefined, { played: true });
         if (!loaded.ok) {
-          this.exit(`invalid map: ${loaded.issues[0]?.message}`);
+          // What this page doesn't know goes to the console; the menu says it plainly (rejoinPolicy.ts).
+          const why = badMapExit(loaded.issues);
+          console.warn(why);
+          this.exit(why);
           return;
         }
         this.slot = msg.slot;
@@ -3439,6 +3459,7 @@ export class GameSession {
         this.seat = msg.me?.mo ?? null;
         this.uav = msg.me?.uv ?? 0;
         this.jam = msg.me?.jm ?? 0;
+        this.respawnIn = msg.me?.rw ?? 0;
         this.streak = msg.me?.ks ?? 0;
         // Switch team: the team your switch waits for (the pause menu's button and the boards' Join follow it).
         const tm = msg.me?.tm ?? -1;
@@ -3704,8 +3725,7 @@ export class GameSession {
           } else if (ev.e === 'melee') {
             // (On a shield's face: the shield marker, as for a round.)
             if (ev.s === this.slot && ev.hit !== null) this.hud.hit(ev.bl ? 'shield' : undefined);
-            // Punches alternate jab and cross; a kick is the legs' own motion.
-            if (ev.s !== this.slot) this.view.avatarAction(ev.s, ev.u === 2 ? 'kick' : ev.u === 1 ? this.nextPunch(ev.s) : 'melee');
+            this.actOut(ev);
             const at = ev.hit !== null ? this.view.chestOf(ev.hit) : null;
             const from = this.view.chestOf(ev.s) ?? (ev.s === this.slot ? this.view.cameraPosition() : null);
             if (at && from) {
@@ -3964,10 +3984,8 @@ export class GameSession {
             else this.hud.say(ev.s, `${team?.name ?? 'Team'} leader down!${ev.n ? ` (+${ev.n} to the other side)` : ''}`);
           } else if (ev.e === 'takeover') {
             this.hud.takeover(ev.s, ev.to, ev.from, !!ev.bot);
-          } else if (ev.e === 'throw') {
-            if (ev.s !== this.slot) this.view.avatarAction(ev.s, 'throw');
-          } else if (ev.e === 'plant') {
-            if (ev.s !== this.slot) this.view.avatarAction(ev.s, 'interact');
+          } else if (ev.e === 'throw' || ev.e === 'plant') {
+            this.actOut(ev);
           } else if (ev.e === 'shield' && ev.k === 3) {
             // A shield broke: its debris (no flash; docs/GUNPLAY_SPEC.md, "Shields wear down and break").
             const at = { x: ev.p[0], y: ev.p[1], z: ev.p[2] };
@@ -5600,6 +5618,7 @@ export class GameSession {
             const len = Math.hypot(d.x, d.y, d.z);
             if (len > 0.01) this.spray.shot(shot.def.id, { x: d.x / len, y: d.y / len, z: d.z / len }, (cmd.seq * 1000) / TICK_RATE);
           }
+          if (isSwing(shot.def, shot.alt)) this.ownSwings.drawn(now);
           this.view.kick(shot.def, shot.alt, this.slot, { off: !!shot.off, tick: cmd.seq, paired: local.paired || !!shot.off, together: !!shot1 && !!shot2 });
           // Your rounds, drawn at once from your gun's muzzle as drawn (the viewmodel's in first person, the second
           // gun's for its own rounds, your character's in third) and kept for the match's word; a big single kick
@@ -5793,6 +5812,8 @@ export class GameSession {
       this.hud.setStatusLines(this.classStatusLines());
       this.hud.setPowerups(local.speedTicks / TICK_RATE, local.damageTicks / TICK_RATE, local.jetFuel === null ? null : local.jetFuel / JET.max, this.uav, this.jam, this.streakLabel(), local.power);
       // A spectator isn't waiting to respawn: no "Respawning…".
+      this.hud.setCountMessage(this.respawnWait.text(this.input.respawnAsked, this.respawnIn, local.alive, now));
+      this.input.respawnAsked = false;
       this.hud.setStatus(this.phase, this.timeLeft, local.alive || this.spectator, this.winner, this.outcome, this.winWhy);
       this.rouletteHud?.frame(now);
       this.updateScenarioHud(local, now);

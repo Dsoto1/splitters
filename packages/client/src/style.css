@@ -2696,11 +2696,16 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
 #match-progress .mp-actions button { flex: 1 1 auto; padding: 10px 14px; font: 700 13px var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
 #match-progress .mp-actions button.primary { flex-grow: 2; }
 #match-progress .mp-actions #am-menu { flex: 0 0 auto; }
+/* With the vote for the next map up (game/mapVoteHud.ts): the card stands above it, as the board does, and where it has
+   to scroll there its choices stay in sight at its foot (the foot takes the card's own padding, so nothing moves). */
+#hud.vote-on #match-progress { top: 10px; transform: translateX(-50%); max-height: calc(100vh - var(--vote-h, 250px) - 24px); }
+#hud.vote-on #match-progress .mp-actions { position: sticky; bottom: -16px; z-index: 1; margin: 4px 0 -16px; padding: 8px 0 16px; background: rgb(12, 16, 26); }
 /* A short screen (a phone on its side): tighter, the stats in one row. */
 @media (max-height: 520px) {
   #match-progress .mp-actions { margin-top: 6px; gap: 6px; }
   #match-progress .mp-actions button { padding: 7px 10px; font-size: 12px; }
   #match-progress { padding: 8px 12px 10px; font-size: 12px; }
+  #hud.vote-on #match-progress .mp-actions { bottom: -10px; margin: 0 0 -10px; padding: 6px 0 10px; }
   #match-progress .mp-gain { font-size: 20px; }
   #match-progress .mp-lines { margin: 2px 0 6px; }
   #match-progress .mp-up { min-height: 16px; margin-top: 2px; font-size: 13px; }
@@ -3039,8 +3044,9 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-quads > .seat-tag { position: absolute; top: 6px; z-index: 2; min-width: 20px; padding: 1px 6px; border-radius: 3px; background: var(--seat-color, var(--cyan)); color: #0b0f1a; font: 700 13px/18px var(--font-display); text-align: center; }
 #hud.hud-quads[data-side='left'] > .seat-tag { left: 132px; }
 #hud.hud-quads[data-side='right'] > .seat-tag { right: 8px; }
-/* (The first view's HUD over the others' and the panel: its score bar and kill feed reach into them.) */
-#hud.hud-quads:not(.hud-seat) { z-index: 3; }
+/* (The first view's HUD over the others' and the panel: its score bar and kill feed reach into them, and with two
+   players too what it holds for the whole screen.) */
+#hud.hud-split:not(.hud-seat) { z-index: 3; }
 #hud.hud-quads:not(.hud-seat) #scorebar { position: fixed; z-index: 6; top: 50%; transform: translate(-50%, -50%) scale(0.86); }
 #hud.hud-quads.hud-seat #feed { display: none; }
 #hud.hud-quads:not(.hud-seat) #feed { position: fixed; z-index: 6; top: calc(50% + 36px); right: auto; left: 50%; transform: translateX(-50%); align-items: center; font-size: 12px; }
@@ -3057,8 +3063,9 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-split #chat { left: 10px; width: min(360px, 60%); font-size: 13px; }
 #hud.hud-split #chat-log { max-height: 84px; justify-content: flex-end; }
 /* What is the whole screen's, not one view's (the loading screen and its board, the scoreboard, the countdown, the
-   match's banner), stays over the whole screen, centred on it; the other views' HUDs wait under the loading screen. */
-#hud.hud-split:not(.hud-seat) :is(#loading-screen, #scoreboard, #countdown, #countdown-info, #banner) { position: fixed; }
+   match's banner; after a match its card, the awards and the vote on the next map), stays over the whole screen, centred
+   on it; the other views' HUDs wait under the loading screen. */
+#hud.hud-split:not(.hud-seat) :is(#loading-screen, #scoreboard, #countdown, #countdown-info, #banner, #match-progress, #match-awards, #map-vote) { position: fixed; }
 #hud:has(#loading-screen:not([hidden])) ~ #hud.hud-seat { visibility: hidden; }
 /* A player's wheels open in their own view, sized to it. */
 #hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) { position: absolute; }

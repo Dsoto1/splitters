@@ -8,6 +8,7 @@ import type { CaptionEar, SoundCaptions } from './soundCaptions.ts';
 import { drawOwnShot, hitKickOf, nearness } from './ownShot.ts';
 import { blastRumble, fireRumble, hitRumble, rumble } from './rumble.ts';
 import { reduceFlashing } from './reduceFlashing.ts';
+import { RespawnWait } from './respawnWait.ts';
 import { LowHealthWarning } from './lowHealth.ts';
 import type { MinimapBlip } from './minimap.ts';
 import { PingBoard } from './pings.ts';
@@ -157,6 +158,9 @@ export class SeatPlayer {
   private readonly damageNumbers: DamageNumbers;
   private uav = 0;
   private jam = 0;
+  /** Seconds the respawn key still waits after an enemy's hit, and the line that says so once it is pressed. */
+  private respawnIn = 0;
+  private readonly respawnWait = new RespawnWait();
   private modeHud: ModeHud | null = null;
   /** Their own weapon wheel, in their view's HUD (Y held, the right stick points, letting go picks). */
   private readonly wheel: CategoryWheel;
@@ -438,6 +442,7 @@ export class SeatPlayer {
     this.shieldLeft = me.sw;
     this.myClass = s.me?.cl ?? null;
     this.uav = s.me?.uv ?? 0;
+    this.respawnIn = s.me?.rw ?? 0;
     this.jam = s.me?.jm ?? 0;
     this.damageNumbers.take(s.me?.dd, performance.now());
     if (!me.alive && local.alive && this.host.classesOn()) input.classMenu = true;
@@ -977,6 +982,8 @@ export class SeatPlayer {
     const modeShown = pairMode ? { label: pairMode === 'pair' ? 'Pair' : 'One gun', mode: 'semi', burst: pairMode === 'pair' ? { count: 2 } : null } : local.fireMode();
     hud.setFireMode(local.alive && !handsBusy && !onGun ? modeShown : null, pairMode ? 2 : local.weapon ? fireModeCount(local.weapon) : 1);
     hud.setThrowable(local.throwable, local.alive);
+    hud.setCountMessage(this.respawnWait.text(input.respawnAsked, this.respawnIn, local.alive, now));
+    input.respawnAsked = false;
     hud.setStatus(phase, host.timeLeft(), local.alive, host.winner(), null, host.winWhy?.() ?? null);
     // (No scorebar: a further seat's is hidden in every layout, the first view's shows the score for everyone, so its
     // team totals aren't worked out each frame: HU06. style.css `#hud.hud-seat #scorebar`.)

@@ -179,6 +179,8 @@ const CONTROLLER_OFFSET = 0.02;
  * settle it back keeps movement reliable and still deterministic.
  */
 const START_LIFT = CONTROLLER_OFFSET / 2;
+/** A move that ends inside the level and this far (m) lower than it began sank through the floor (moveCharacter). */
+const SUNK = CONTROLLER_OFFSET;
 
 /** A rigid vehicle's state as Rapier steps it (wheelPhysics.ts RigidState's body part): written in, stepped, read back. */
 export interface ChassisPose {
@@ -643,7 +645,15 @@ export class PhysicsWorld {
     // player through a window): refuse a move that ends inside the level when it didn't start there.
     if (!this.headroom(next, height, radius, query) && this.headroom(feet, height, radius, query)) {
       const upright = { x: feet.x, y: next.y, z: feet.z };
-      next = this.headroom(upright, height, radius, query) ? upright : { ...feet };
+      if (this.headroom(upright, height, radius, query)) next = upright;
+      else {
+        // The controller can also miss the floor: snapping down along a box face's corner-to-corner line, its shape cast
+        // finds nothing and puts the capsule 6 to 30 cm into the floor. Back where it was, the same keys gave the same
+        // answer every tick, and the player stood still on open, flat floor. So a move that ends inside the level by
+        // sinking keeps its step along the floor at the height it had, if the body fits there.
+        const level = { x: next.x, y: feet.y, z: next.z };
+        next = next.y < feet.y - SUNK && this.headroom(level, height, radius, query) ? level : { ...feet };
+      }
     }
     let grounded = this.controller.computedGrounded();
     let movedY = m.y + START_LIFT;
