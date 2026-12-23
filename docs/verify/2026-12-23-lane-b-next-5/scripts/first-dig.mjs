@@ -1,0 +1,19 @@
+// The first deep stroke on a fresh map: for how many pictures, and for how long, is the dug ground not drawn (the sky seen through it)? The colour at a few points inside the hole in every picture,
+// against the one a second later. Then the same stroke once more elsewhere (is it only the first time?). PROBE_URL, NAME, OUT
+import { tmpdir } from 'node:os'; import { join } from 'node:path';
+import { writeFileSync, mkdirSync } from 'node:fs'; import { say, sleep, openBrowser, openMapMaker, setBorder, settled } from '../../../perf/2026-12-23-border-sculpt/lib.mjs';
+const URL = process.env.PROBE_URL, NAME = process.env.NAME ?? 'x', OUT = process.env.OUT ?? join(tmpdir(), 'border-files'); mkdirSync(OUT, { recursive: true });
+const { browser, page, errors } = await openBrowser(); await openMapMaker(page, URL); await page.evaluate(() => window.__editor.startFresh()); await settled(page); if (process.env.KIND) await setBorder(page, process.env.KIND); await settled(page); await sleep(1500); await settled(page);
+await page.setViewportSize({ width: 960, height: 540 }); await page.evaluate(() => { const s = document.createElement('style'); s.id = 'hide-ui'; s.textContent = '#editor, #toast, .toast { visibility: hidden !important; }'; document.head.append(s); });
+const places = [[-30, 0], [30, 0], [-30, 40]], out = [];
+for (const [i, [dx, dz]] of places.entries()) for (const brush of i === 2 ? ['raise'] : ['lower']) {
+  const r = await page.evaluate(async ({ dx, dz, brush }) => {
+    const { v, frame } = window.__bp, scene = v.scene, engine = scene.getEngine(), b = window.__bp.rect(), xc = (b.min[0] + b.max[0]) / 2 + dx, zc = (b.min[1] + b.max[1]) / 2 + dz; window.__bp.look(xc, window.__bp.ground(xc, zc) + 14, zc - 20, 0, -0.62); await new Promise((q) => setTimeout(q, 700));
+    let t0 = 0; const pics = []; const shot = engine.onEndFrameObservable.add(() => { const c = document.createElement('canvas'); c.width = 480; c.height = 270; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(engine.getRenderingCanvas(), 0, 0, 480, 270); pics.push({ t: t0 ? performance.now() - t0 : -1, d: x.getImageData(140, 90, 200, 110).data, c }); });
+    for (let i = 0; i < 2; i++) { v.gate.wake?.(); await frame(); } t0 = performance.now(); window.__bp.stroke(brush, [[xc - 4, zc], [xc + 4, zc]], 40, 9, 1); const done = performance.now() - t0; for (let i = 0; i < 40 && performance.now() - t0 < 6000; i++) { v.gate.wake?.(); await frame(); } engine.onEndFrameObservable.remove(shot);
+    const after = pics.filter((p) => p.t >= 0), last = after[after.length - 1], off = after.map((p) => { let many = 0, q = 0; for (let i = 0; i < p.d.length; i += 4) { if (Math.max(Math.abs(p.d[i] - last.d[i]), Math.abs(p.d[i + 1] - last.d[i + 1]), Math.abs(p.d[i + 2] - last.d[i + 2])) > 30) many++; q++; } return [Math.round(p.t), Math.round((1000 * many) / q) / 10]; });
+    const wrong = off.filter(([, m]) => m > 8); return { strokeTook: Math.round(done), pictures: after.length, off: off.slice(0, 14), wrong: wrong.length, until: wrong.length ? wrong[wrong.length - 1][0] : 0, first: after[0].c.toDataURL('image/jpeg', 0.92), last: last.c.toDataURL('image/jpeg', 0.92), next: (after[wrong.length] ?? last).t };
+  }, { dx, dz, brush });
+  for (const k of ['first', 'last']) { writeFileSync(`${OUT}/first-dig-${NAME}-${i + 1}-${k}.jpg`, Buffer.from(r[k].split(',')[1], 'base64')); delete r[k]; } out.push(r); say(NAME, brush, i + 1, `the stroke itself ${r.strokeTook} ms; ${r.wrong} pictures of ${r.pictures} with the ground there not as it will be, the last at ${r.until} ms, right from ${Math.round(r.next)} ms |`, JSON.stringify(r.off)); await sleep(800);
+}
+writeFileSync(`${OUT}/first-dig-${NAME}.json`, JSON.stringify(out, null, 1)); say('errors', JSON.stringify(errors)); await browser.close(); process.exit(0);
