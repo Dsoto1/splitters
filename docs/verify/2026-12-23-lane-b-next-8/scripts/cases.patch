@@ -1,5 +1,5 @@
---- docs/verify/2026-12-23-handover/scripts/handoff-modes.mjs	2026-12-23 17:43:40.470304797 +0000
-+++ /tmp/claude-0/-home-user/e3fb4e62-c9b1-5a73-a1a8-a7aba14a7f74/scratchpad/partylooks/party-cases.mjs	2026-12-23 20:04:44.489150021 +0000
+--- a/docs/verify/2026-12-23-handover/scripts/handoff-modes.mjs
++++ b/docs/verify/2026-12-23-handover/scripts/handoff-modes.mjs
 @@ -11,7 +11,7 @@
  // before the host leaves (Leave match). The next host's simulation is watched from its first ticks (record), so a life
  // given back or a line said twice for a moment shows too.
