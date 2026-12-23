@@ -41,7 +41,7 @@ describe('a ladder whose foot is behind a rail', () => {
   }, 120000);
 
   it('bots don\'t hop on the spot at one: two minutes of twelve bots', () => {
-    const m = lobby(12, 1);
+    const m = lobby(12, 4);
     const spell = new Map<number, { x: number; y: number; z: number; t: number; air: number }>();
     let hopping = 0;
     let high = 0;
