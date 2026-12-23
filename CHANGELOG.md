@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- Fixed: guns that launch what they fire (rocket and grenade launchers, the Nailgun, the Plasma Rifle, bows and more) are now seen and heard when others fire them: their gun flashes, sounds and kicks once a shot, and bots hear it. The tank's cannon, mounted rockets and the speeder's blasters are heard too.
+- Fixed: guns that launch what they fire (rocket and grenade launchers, the Nailgun, the Plasma Rifle, bows and more) are now seen and heard when others fire them: their gun flashes, sounds and kicks once a shot, and bots hear it. You hear others fire the tank's cannon, mounted rockets and the speeder's blasters too.
 - Fixed: Stormvolt Blaster: you now see, hear and feel all three bolts of your own burst; only the first showed.
 - Fixed: Zombies and Horde: a wave could never end, because one of its enemies had risen outside the walls with no way in. They rise only where they can get to you, and one that gets lost comes up elsewhere.
 - Fixed: a match in which you down more than 500 enemies (a long Zombies match) counts in your career, up to 500 of them. Signed in, the whole match was lost.

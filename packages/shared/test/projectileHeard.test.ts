@@ -10,11 +10,12 @@ import { makeMap } from './helpers.ts';
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
 /** A long yard along +x: the bot at (0, 12) looking away, the shooter `x` m off; a wall across it halfway, or a bush at the shooter. */
-function yard(x: number, o: { wall?: boolean; bush?: boolean } = {}): MapDocument {
+function yard(x: number, o: { wall?: boolean; bush?: boolean; mount?: [string, number] } = {}): MapDocument {
   const tiles: MapDocument['classicStructure']['tiles'] = [];
   for (let i = -1; i < 11; i++) for (let j = -1; j < 3; j++) tiles.push({ id: `y${i}_${j}`, tile: 'core.yard', x: i, y: j, z: 0, rotation: 0 });
   const map = makeMap(tiles, [[0, 0, 12], [x, 0, 12]]);
   if (o.wall) map.entities.push({ id: 'wall', kind: 'block', position: [x / 2, 0, 12], size: [0.5, 5, 28], yaw: 0, material: 'core.pbr_concrete', tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120 } as unknown as MapEntity);
+  if (o.mount) map.entities.push({ id: 'mount', kind: 'mount', model: o.mount[0], position: [x, 0, 12], yaw: Math.PI / 2, faction: null, respawnSeconds: null } as unknown as MapEntity);
   const r = loadMap(map);
   if (!r.ok) throw new Error(JSON.stringify(r.issues));
   return r.map;
@@ -23,13 +24,14 @@ function yard(x: number, o: { wall?: boolean; bush?: boolean } = {}): MapDocumen
 interface Inside {
   noises: NoiseView[];
   hides: { x: number; z: number; r: number; y0: number; y1: number }[];
+  mounts: { alive: boolean; seats: (number | null)[] }[];
   concealed(c: Combatant): boolean;
   phantomHidden(c: Combatant): boolean;
 }
 type Brain = { yaw: number; pitch: number; heard: unknown; heardNews: unknown };
 
 /** One pull of `gun`'s trigger, `x` m behind a bot: the noise it made, whether the bot heard, and each tick after it whether the shooter was hidden. */
-function pull(gun: string, x: number, o: { wall?: boolean; bush?: boolean; phantom?: boolean; mate?: boolean } = {}) {
+function pull(gun: string, x: number, o: { wall?: boolean; bush?: boolean; phantom?: boolean; mate?: boolean; mount?: [string, number] } = {}) {
   const match = new Match(yard(x, o), o.mate ? { ...DEFAULT_RULES['core.tdm']!, teamSizes: [2, 0], scoreLimit: 0 } : { ...DEFAULT_DEATHMATCH_RULES, scoreLimit: 0 }, 1);
   const inside = match as unknown as Inside;
   const me = match.addHuman('me')!;
@@ -39,6 +41,11 @@ function pull(gun: string, x: number, o: { wall?: boolean; bush?: boolean; phant
   me.weapons.set(weaponCode(def), { def, mag: Math.max(1, def.magazine), reserve: 0, alt: 0, heat: 0 });
   me.current = weaponCode(def);
   me.raiseTicks = 0;
+  // (In a seat of the mount from the start: its gun is the one that fires.)
+  if (o.mount) {
+    inside.mounts[0]!.seats[o.mount[1]] = me.slot;
+    me.mount = { index: 0, seat: o.mount[1] };
+  }
   if (o.bush) inside.hides.push({ x, z: 12, r: 2, y0: -0.3, y1: 3 });
   let noise: NoiseView | undefined;
   let heard = false;
@@ -46,7 +53,7 @@ function pull(gun: string, x: number, o: { wall?: boolean; bush?: boolean; phant
   const hidden: boolean[] = [];
   for (let t = 0; t < 30 + 3 * TICK_RATE; t++) {
     if (o.phantom) me.power.phantom = 10 * TICK_RATE;
-    me.move = { pos: { x, y: 0, z: 12 }, velY: 0, grounded: true };
+    if (!o.mount) me.move = { pos: { x, y: 0, z: 12 }, velY: 0, grounded: true };
     bot.move = { pos: { x: 0, y: 0, z: 12 }, velY: 0, grounded: true };
     brain.yaw = -Math.PI / 2;
     brain.pitch = 0;
@@ -103,6 +110,21 @@ describe('bots hear a gun that launches', () => {
     expect(CORE_WEAPONS['core.speeder_guns']!.heard).toBe(1);
     expect(range('core.speeder_guns')).toBeCloseTo(range('core.mount_mg'), 3);
   });
+
+  // The same fired from its seat, in the open: the match gives the shot its range. (The bot's edge is twice the gun's
+  // height inside that range.)
+  for (const [gun, mount, seat, range] of [['core.tank_cannon', 'tank', 1, 72], ['core.mount_rockets', 'turret_rocket', 0, 72], ['core.speeder_guns', 'speeder', 0, 45]] as const)
+    it(`${gun} fired from the ${mount}: a noise over ${range} m`, () => {
+      expect(pull(gun, 20, { mount: [mount, seat] }).noise?.range).toBeCloseTo(range, 3);
+    });
+
+  // (Not the tank or the hauler: a bot hears no gun that high over the floor, their machine guns included, since before
+  // this change: MOUNT-EAR, docs/BOTS.md "Quieter guns".)
+  for (const [gun, mount, range] of [['core.mount_rockets', 'turret_rocket', 72], ['core.speeder_guns', 'speeder', 45]] as const)
+    it(`${gun} fired from the ${mount}: heard inside ${range} m, not outside`, () => {
+      expect(pull(gun, range - 9, { mount: [mount, 0] }).heard).toBe(true);
+      expect(pull(gun, range + 1, { mount: [mount, 0] }).heard).toBe(false);
+    });
 });
 
 describe('a shot of a gun that launches gives a hidden shooter away', () => {
