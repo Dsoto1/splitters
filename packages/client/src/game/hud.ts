@@ -1324,6 +1324,24 @@ export class Hud {
     this.objectives.innerHTML = list.map((o) => `<div class="${o.state}">${escapeHtml(o.text)}</div>`).join('');
   }
 
+  /**
+   * A message that counts down (null: over). It takes the message line as it starts; if another message has taken the
+   * line since, the count leaves that one alone.
+   */
+  setCountMessage(text: string | null): void {
+    if (text === this.countText) return;
+    const ours = this.countText !== null && this.message.textContent === this.countText;
+    if (text === null) {
+      if (ours) this.message.classList.remove('on');
+      this.countText = null;
+      return;
+    }
+    if (this.countText === null || ours) this.showMessage(text, 3);
+    this.countText = text;
+  }
+
+  private countText: string | null = null;
+
   showMessage(text: string, seconds: number): void {
     this.message.textContent = text;
     this.message.classList.add('on');
