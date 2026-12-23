@@ -1,14 +1,12 @@
 # The joined drawing round LANE-B-NEXT-6, played once together (23 December)
 
-Asked for by lane B's lead. Built from exactly `8780b69b0` of `wip/lane-b-next-6`; MapMaker's moved road also from `1b3f454b5`, the same commit
-with the one-line cure for copies made while a picture is missing (`76ce6740f`). St. Jasper's and Sandgate as they are, Medium, 960 x 540, software
+Asked for by lane B's lead. Built from exactly `8780b69b0` of `wip/lane-b-next-6`; MapMaker's moved road also from `f6c16b497`,
+the round with its cure for copies made while a picture is missing (`76ce6740f`, `51509c312`), and `clouds-shade-stays.patch` on it. St. Jasper's and Sandgate as they are, Medium, 960 x 540, software
 rendering, one player and three bots, *First person* on *Arms only* so that the sleeves are drawn. No code and no map changed here.
 
 The round holds PICTURE-REFUSED with MERGE-HALF-LEFT, WALK-UNDER-FLOOR, HOLE-UNDER-ROAD, WARM-COVER-WALL and BORDER-EDGE-PAST.
 
 ![Four moments of the same match from five places, and a match after MapMaker](sheet.jpg)
-
-**Not finished:** the rows marked "still to be played" follow in the next commit.
 
 ## In a match
 
@@ -30,7 +28,7 @@ The round holds PICTURE-REFUSED with MERGE-HALF-LEFT, WALK-UNDER-FLOOR, HOLE-UND
 
 | | 8780b69b0 | 1b3f454b5 |
 |---|---|---|
-| **A road and two walks laid with no picture getting through, a point of the road moved, then the line back** | still to be played | still to be played |
+| **A road and two walks laid with no picture getting through, a point of the road moved, then the line back** | **wrong**: the cobbled walk and the brick walk both wear the road's asphalt until the next change to any walk (sheet, last row but one) | **right** (played on `f6c16b497`): road, cobbles and bricks each have their own picture as soon as the line is back, and keep it through eleven more moves; no page error |
 | **MapMaker first, the server down for a minute and up again, the browser never "offline"; then a match from the menu in the same page** | **right**: the match asks again for all three missing pictures (the land's two and the leaves') and shows them | **wrong** (the cure's one line put into the built 8780b69b0 by the script): the match never asks for them itself; the land beyond the merged level is grey to the skyline and every tree is bare, 35 s later just the same. The lawn near you is right, since the level's merging fetches its own |
 
 ## A picture that failed all six times, later on
@@ -46,6 +44,8 @@ The lead's question: is it so that a later user of the same picture gets the sta
 ## Beside the round, on main as well
 
 **A character whose model file never comes** (three requests in 6.5 s, then none) stands as a plain capsule in its slot's colour, its weapon beside it, until that player's next life. The failure is caught nowhere: `game/view.ts`, `this.characters.create(...).then(...)` has no answer to it, so the page gets an unhandled error, and outside test runs that is what opens the "Something went wrong" panel. Seen once here with `meshy_paladin.glb` refused; read in main's code (04b5b43ac, the same lines), not played there.
+
+**Every change to a walk or road in MapMaker leaves texture objects behind:** 28 in the scene as laid, 36 after one move, 42 after two, 102 after ten more, before the round's cure as with it. The pictures on the card stay the same (39), so it is a growing list, not growing memory. `client/src/roadMeshes.ts` copies its material for every path and throws away only the material, not the copies of its pictures. The same lines are on main.
 
 ## To repeat it
 
