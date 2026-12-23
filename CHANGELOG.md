@@ -23,6 +23,9 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in MapMaker, the question before a change of Structure theme says that "Keep current look" doesn't keep the frames of doors and windows in built walls: they take the new theme's trim.
 - Fixed: in MapMaker, a change that can't be made is refused in a right sentence. "Can't building plinth: …" reads "Building plinth: nothing changed. …" now, and so for every name of a thing (Stair type, Weapon set, Clouds, a wall or a room you draw…).
 - Fixed: in MapMaker, the first deep dig after a page is opened, or the first stroke of a paint the map didn't have yet, no longer shows the sky through the ground for up to a second.
+- Fixed: a door or window off the middle of its wall turns with its set piece. On a copy turned or mirrored it stood on the wrong side of the wall's middle (no map has such a copy yet).
+- Fixed: MapMaker's Mirror takes a door's opening along in a wall of loose blocks. The door went to its mirrored place and hung in the solid wall, the hole stayed on the other side of the wall's middle.
+- Fixed: the ladder of the set piece Hatch Riser (Corner) leads up through its hatch. It faced away from it, and whoever climbed bumped their head on the floor above.
 - The parked red pickup no longer has a real car maker's name on its tailgate.
 - Split screen on High is lighter to draw: the second player's shadows take about half to three quarters fewer steps (45 to 74 % on three maps), and far trees no longer look too dark in that view.
 - Fixed: a bullet hole in a walk, a road or a race track shows from close by too; it lay hidden under the road until you stood far off.
