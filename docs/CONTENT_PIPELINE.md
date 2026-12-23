@@ -1039,6 +1039,10 @@ barrels and boxes first; fences and walls, then containers, come next.
   ground its host plays (`mapAsSent` in shared/src/map/validate.ts, `packages/shared/test/sentMap.test.ts`). The host
   may run an older build, whose players and rounds are stopped by the old piece. So a retired piece's files also stay
   as long as a host that still plays it may be joined, and a new alias comes one release after its family.
+  **The next vehicle that goes** follows the same rule: its old data (`content/vehicles/<id>.json`, its model) stays
+  in the build for one release after the swap, and as long as this build has it, `mapAsSent` leaves that vehicle on a
+  match's map as the host sent it. Only a vehicle this build has none of any more becomes its replacement there, as the
+  Go-Kart, the Ice Cream Truck and the Buggy do today.
 - **Adding a family:** an entry in its type file (or a new type file and generator kind in `KINDS`), a budget for its
   kind, run the build, add it to the content test's family list, look at it in the lineup
   (`node tools/content/prop-lineup.mjs` with `ONLY=`, or `window.__lineup.show(['kit.crate.wood#2'], 'eye')`). A change
