@@ -76,13 +76,14 @@ export class ElimMode implements ModeLogic {
     const timeUp = host.tick - this.roundStart >= this.roundSeconds() * TICK_RATE;
     if (standing.length > 1 && !timeUp) return;
     let winner: string | null = standing.length === 1 ? standing[0]!.id : null;
-    if (timeUp && standing.length > 1) {
+    const onTime = timeUp && standing.length > 1;
+    if (onTime) {
       const best = Math.max(...alive);
       const top = host.teams.filter((_, i) => alive[i] === best);
       winner = top.length === 1 ? top[0]!.id : null;
     }
     if (winner) this.wins.set(winner, (this.wins.get(winner) ?? 0) + 1);
-    host.emit({ e: 'elim', a: 'win', round: this.round, team: winner });
+    host.emit({ e: 'elim', a: 'win', round: this.round, team: winner, ...(onTime ? { why: 'time' as const } : {}) });
     if (winner && host.rules.scoreLimit > 0 && this.wins.get(winner)! >= host.rules.scoreLimit) {
       host.endRound();
       return;

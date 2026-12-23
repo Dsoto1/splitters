@@ -3,7 +3,9 @@ import {
   HOSTAGE_RESCUED,
   HOSTAGE_WAITING,
   BOMB_CARRIED,
+  BOMB_DEFUSED,
   BOMB_DROPPED,
+  BOMB_EXPLODED,
   BOMB_PLANTED,
   BT_IN_ATTACKERS,
   BT_IN_BOTH,
@@ -127,6 +129,9 @@ export class ModeHud {
     return this.md;
   }
 
+  /** The sides swapped before this round, until its start says so. */
+  private swapped: { round: number; text: string } | null = null;
+
   private get myTeam(): Faction | undefined {
     return this.hud.team(this.slot());
   }
@@ -220,14 +225,37 @@ export class ModeHud {
       // The sides swapped at half: what you do from now on (a line like the others: no sound, no flash).
       const attack = ev.team === mine;
       const what = this.mode === 'core.hostage' ? (attack ? 'rescuing the hostages' : 'guarding the hostages') : attack ? 'attacking' : 'defending';
-      if (mine) this.hud.showMessage(`Sides swap: you are now ${what}`, 4);
+      // (The round's start comes in the same tick and says both: one line on screen at a time.)
+      if (mine) this.swapped = { round: ev.round, text: `Sides swap: you are now ${what}` };
     } else if (ev.e === 'elim') {
-      if (ev.a === 'start') this.hud.showMessage(`Round ${ev.round}: fight!`, 2);
-      else this.hud.showMessage(ev.team === null ? `Round ${ev.round} drawn` : ev.team === mine ? `Your team wins round ${ev.round}!` : `${this.teamName(ev.team)} win round ${ev.round}`, 3);
+      if (ev.a === 'start') {
+        const swap = this.swapped?.round === ev.round ? this.swapped.text : null;
+        this.swapped = null;
+        this.hud.showMessage(swap ? `Round ${ev.round} · ${swap}` : `Round ${ev.round}: fight!`, swap ? 4 : 2);
+      } else {
+        const why = this.roundWhy(ev);
+        const line = ev.team === null ? `Round ${ev.round} drawn` : ev.team === mine ? `Your team wins round ${ev.round}!` : `${this.teamName(ev.team)} win round ${ev.round}`;
+        this.hud.showMessage(why ? `${why}: ${ev.team === null || ev.team === mine ? line.charAt(0).toLowerCase() + line.slice(1) : line}` : line, why ? 4 : 3);
+      }
     } else if (ev.e === 'bt') {
       const text = this.btLine(ev, mine);
       if (text) this.hud.showMessage(text, ev.a === 'round' || ev.a === 'sector' ? 4 : 3);
     }
+  }
+
+  /**
+   * Elimination, Bomb and Hostage Rescue: what decided the round, for its line ('' when one side was wiped out, or an
+   * older host doesn't say): the bomb and the hostages as the snapshot has them at the round's end, or its clock.
+   */
+  private roundWhy(ev: Extract<GameEvent, { e: 'elim' }>): string {
+    if (ev.why === 'time') return this.mode !== 'core.elim' ? "Time's up" : ev.team === null ? "Time's up, level" : "Time's up, more standing";
+    const bomb = this.md?.bm?.[0];
+    if (bomb === BOMB_DEFUSED) return 'Bomb defused';
+    if (bomb === BOMB_EXPLODED) return 'The bomb exploded';
+    const hostages = this.md?.hg;
+    if (!hostages || ev.team !== this.attackTeam) return '';
+    const need = Math.max(1, Math.ceil(hostages.length / 2));
+    return hostages.filter((h) => h[4] === HOSTAGE_RESCUED).length < need ? '' : need === 1 ? 'Hostage rescued' : 'Hostages rescued';
   }
 
   /** Breakthrough's announcer: the same news worded for each side. */

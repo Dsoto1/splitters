@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FLAG_CARRIED, FLAG_DROPPED, FLAG_HOME, type Faction, type GameEvent, type MapDocument, type ModeSnapshot } from '@tiletrigger/shared';
+import { BOMB_DEFUSED, BOMB_DROPPED, BOMB_EXPLODED, FLAG_CARRIED, FLAG_DROPPED, FLAG_HOME, HOSTAGE_RESCUED, type Faction, type GameEvent, type MapDocument, type ModeSnapshot } from '@tiletrigger/shared';
 import { ModeHud } from '../src/game/modeHud.ts';
 import { SessionAudio } from '../src/game/sessionAudio.ts';
 import type { AudioSystem } from '../src/audio/audio.ts';
@@ -129,5 +129,52 @@ describe('Breakthrough: the voice says which side won the round', () => {
     sfx.event({ e: 'bt', a: 'start', n: 2, team: TEAMS[1]!.id } as GameEvent, () => [], 100000);
     expect(round(0, 1, 1)).toEqual(['defenders_win']);
     expect(round(0, 1, 0)).toEqual(['attackers_win']);
+  });
+});
+
+describe('Bomb, Hostage Rescue, Elimination: one line says why a round ended, and one says the sides swapped', () => {
+  const win = (team: string | null, why?: 'time') => ({ e: 'elim', a: 'win', round: 3, team, ...(why ? { why } : {}) });
+  const bomb = (state: number) => ({ el: [3, 4, 1, 1], bm: [state, 0, 0, 0, -1, 0, -1, -1, 0] });
+  const last = (mode: string, team: 0 | 1, md: object, ...evs: object[]) => {
+    const s = seat(mode, TEAMS[team]!, [{ kind: 'bombsite', label: 'A', position: [0, 0, 0], radius: 3 }]);
+    s.see(md);
+    s.say(...evs);
+    return s.messages.at(-1);
+  };
+
+  it('Bomb: a defuse, an explosion, the clock, a wipe', () => {
+    const defuse = { e: 'bomb', a: 'defuse', s: 4, i: 0 };
+    expect(last('core.bomb', 1, bomb(BOMB_DEFUSED), defuse, win('b'))).toBe('Bomb defused: your team wins round 3!');
+    expect(last('core.bomb', 0, bomb(BOMB_DEFUSED), defuse, win('b'))).toBe('Bomb defused: Bravo win round 3');
+    expect(last('core.bomb', 0, bomb(BOMB_EXPLODED), { e: 'bomb', a: 'explode', s: null, i: 0 }, win('a'))).toBe('The bomb exploded: your team wins round 3!');
+    expect(last('core.bomb', 1, bomb(BOMB_DROPPED), win('b', 'time'))).toBe("Time's up: your team wins round 3!");
+    expect(last('core.bomb', 1, bomb(BOMB_DROPPED), win('b'))).toBe('Your team wins round 3!');
+  });
+
+  it('Hostage Rescue: the deciding rescue, also after the swap; the clock; a wipe with one of three rescued', () => {
+    const hostages = (rescued: number, sd = 0) => ({ el: [3, 4, 1, 1], ...(sd ? { sd } : {}), hg: [0, 1, 2].map((i) => [0, 0, 0, 0, i < rescued ? HOSTAGE_RESCUED : 0, -1]) });
+    const rescue = { e: 'hostage', a: 'rescue', i: 1, s: 4 };
+    expect(last('core.hostage', 0, hostages(2), rescue, win('a'))).toBe('Hostages rescued: your team wins round 3!');
+    expect(last('core.hostage', 0, hostages(2, 1), rescue, win('b'))).toBe('Hostages rescued: Bravo win round 3');
+    expect(last('core.hostage', 0, hostages(1), win('b', 'time'))).toBe("Time's up: Bravo win round 3");
+    expect(last('core.hostage', 0, hostages(1), win('a'))).toBe('Your team wins round 3!');
+  });
+
+  it('Elimination: the clock gives it to the side with more standing, or to nobody', () => {
+    const el = { el: [3, 3, 2, 1] };
+    expect(last('core.elim', 0, el, win('a', 'time'))).toBe("Time's up, more standing: your team wins round 3!");
+    expect(last('core.elim', 1, el, win('a', 'time'))).toBe("Time's up, more standing: Alpha win round 3");
+    expect(last('core.elim', 1, el, win(null, 'time'))).toBe("Time's up, level: round 3 drawn");
+    expect(last('core.elim', 1, el, win(null))).toBe('Round 3 drawn');
+  });
+
+  it('at half, the new round says your new side, in both modes and for both teams; other rounds say fight', () => {
+    for (const [mode, attack, defend] of [['core.bomb', 'attacking', 'defending'], ['core.hostage', 'rescuing the hostages', 'guarding the hostages']] as const) {
+      const start = (round: number) => ({ e: 'elim', a: 'start', round, team: null });
+      const swap = { e: 'sides', a: 'swap', round: 4, team: 'b' };
+      expect(last(mode, 1, { el: [4, 0, 1, 1], sd: 1 }, swap, start(4))).toBe(`Round 4 · Sides swap: you are now ${attack}`);
+      expect(last(mode, 0, { el: [4, 0, 1, 1], sd: 1 }, swap, start(4))).toBe(`Round 4 · Sides swap: you are now ${defend}`);
+      expect(last(mode, 0, { el: [5, 0, 1, 1], sd: 1 }, swap, start(4), start(5))).toBe('Round 5: fight!');
+    }
   });
 });

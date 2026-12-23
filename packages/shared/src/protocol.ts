@@ -562,7 +562,7 @@ export type GameEvent =
   /** King of the Hill: the hill moved to entity `i`, or `team` took it (null: nobody holds it, or it is contested). */
   | { e: 'hill'; a: 'move' | 'hold'; i: number; team: string | null }
   /** Elimination: `team` won round `round` (null: a draw), or round `round` started. */
-  | { e: 'elim'; a: 'win' | 'start'; round: number; team: string | null }
+  | { e: 'elim'; a: 'win' | 'start'; round: number; team: string | null; /** The round was decided by its clock running out (absent from older hosts). */ why?: 'time' }
   /** Bomb and Hostage Rescue: the sides swapped at half, before round `round`; `team` attacks (rescues) from now on. */
   | { e: 'sides'; a: 'swap'; round: number; team: string }
   /** Bomb mode: picked up, dropped, planted (at site entity `i`), defused or exploded; `s` who did it (null: nobody). */

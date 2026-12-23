@@ -123,7 +123,7 @@ export class HostageMode implements ModeLogic {
     const grd = alive[1 - this.attackIndex]!;
     if (grd === 0) return this.winRound(this.rescuers);
     if (res === 0) return this.winRound(this.guards);
-    if (host.tick - this.roundStart >= HOSTAGE_ROUND_SECONDS * TICK_RATE) this.winRound(this.guards);
+    if (host.tick - this.roundStart >= HOSTAGE_ROUND_SECONDS * TICK_RATE) this.winRound(this.guards, 'time');
   }
 
   /** Rescuers start a waiting hostage following them: Use beside it (bots: just walking up). */
@@ -186,10 +186,10 @@ export class HostageMode implements ModeLogic {
     if (ground !== null) h.pos = { ...h.pos, y: ground };
   }
 
-  private winRound(team: string): void {
+  private winRound(team: string, why?: 'time'): void {
     const host = this.host;
     this.wins.set(team, (this.wins.get(team) ?? 0) + 1);
-    host.emit({ e: 'elim', a: 'win', round: this.round, team });
+    host.emit({ e: 'elim', a: 'win', round: this.round, team, ...(why ? { why } : {}) });
     if (host.rules.scoreLimit > 0 && this.wins.get(team)! >= host.rules.scoreLimit) return host.endRound();
     this.restartAt = host.tick + HOSTAGE_BREAK_SECONDS * TICK_RATE;
   }

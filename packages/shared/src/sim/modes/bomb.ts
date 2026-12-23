@@ -152,7 +152,7 @@ export class BombMode implements ModeLogic {
     if (def === 0) return this.winRound(this.attackers);
     // With the bomb down, the attackers dying doesn't save the defenders: they still have to defuse.
     if (att === 0 && this.state !== BOMB_PLANTED) return this.winRound(this.defenders);
-    if (this.state !== BOMB_PLANTED && host.tick - this.roundStart >= BOMB_ROUND_SECONDS * TICK_RATE) return this.winRound(this.defenders);
+    if (this.state !== BOMB_PLANTED && host.tick - this.roundStart >= BOMB_ROUND_SECONDS * TICK_RATE) return this.winRound(this.defenders, 'time');
   }
 
   /** The bomb follows its carrier; a dropped one goes to the first attacker who walks over it. */
@@ -229,10 +229,10 @@ export class BombMode implements ModeLogic {
     }
   }
 
-  private winRound(team: string): void {
+  private winRound(team: string, why?: 'time'): void {
     const host = this.host;
     this.wins.set(team, (this.wins.get(team) ?? 0) + 1);
-    host.emit({ e: 'elim', a: 'win', round: this.round, team });
+    host.emit({ e: 'elim', a: 'win', round: this.round, team, ...(why ? { why } : {}) });
     if (host.rules.scoreLimit > 0 && this.wins.get(team)! >= host.rules.scoreLimit) return host.endRound();
     this.restartAt = host.tick + BOMB_BREAK_SECONDS * TICK_RATE;
   }
