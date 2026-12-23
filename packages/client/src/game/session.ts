@@ -3848,6 +3848,9 @@ export class GameSession {
               }, at, false);
             if (ev.hs && !ev.tk && ev.killer === this.slot) this.hud.headshot();
           } else if (ev.e === 'round_end') {
+            // Downed by the match's last hit: death and end come in one step, so you are never "out of play" (which
+            // takes the recap away below) and it would lie over the results and the next match.
+            this.hideRecap();
             if (ev.outcome === 'victory') this.chainOn(ev.next);
             // Nowhere else to go: this browser's rotation moves on after the scoreboard.
             // Or, with the vote on, everyone votes on where it goes (the page picks the maps: openVote).
