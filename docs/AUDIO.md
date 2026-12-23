@@ -487,6 +487,8 @@ Four are synthesised by the game (`audio/synth.ts`; no recording in the owner's 
 | Shot to pieces | `foam.break` | `foambreak` | A dry crunch, thick at first and thinning out. Caption "Foam breaks" |
 | Picked up | `pickup.barrier_foam` | (recorded) | Sonniss 2017, SoundMorph: Mechanism - Designed Mega Steam Lever-001, 0 s + 1.10, fade 0.5 |
 
+**The pickup's recording:** `SoundMorph - MECHANISM/Mechanism -  Designed Mega Steam Lever-001.wav` from the Sonniss GDC 2017 Game Audio Bundle (creator SoundMorph; royalty-free, no credit needed, under the bundle's own licence, approved by the owner on 2026-11-06). Done to it by `tools/content/sonniss-audio.mjs`: the first 1.1 s cut out, a 0.5 s fade at the end, level set, saved as Ogg (`public/sounds/pickup.barrier_foam_0.ogg`, 7 KB); played at 0.53. Only that file is in the repository, with its source in content/sonniss.lock.json and content/provenance.json.
+
 A wall that stood before you joined doesn't squeak, and an oldest that makes room for a third goes quietly. A weapon has a pickup sound of its own by having one in content/sounds.json, `pickup.<weapon>` (`pickupSoundOf`, sessionAudio.ts); every other gun keeps `pickup.weapon`. Tests: client/test/foamSounds.test.ts.
 
 ## Sound captions (2026-11-24)
