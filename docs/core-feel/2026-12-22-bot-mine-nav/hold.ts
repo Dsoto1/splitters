@@ -7,7 +7,7 @@ const root = process.cwd(), T = `${root}/packages/shared`;
 const X: any = await import(`${T}/src/index.ts`), M: any = await import(`${T}/src/match.ts`), { BOT_SWITCHES }: any = await import(`${T}/src/bots/brain.ts`), { THROWABLE_DEFS, throwableWeaponId }: any = await import(`${T}/src/sim/weapons.ts`), { makeMap }: any = await import(`${T}/test/helpers.ts`), { loaded }: any = await import(`${T}/test/kit20.ts`);
 await Promise.all([X.initPhysics(), M.initNavigation()]);
 const [arm, seeds] = process.argv.slice(2) as string[]; BOT_SWITCHES.minePass = BOT_SWITCHES.mineRound = BOT_SWITCHES.minePop = arm !== 'main';
-for (const mines of [0, 1, 2, 3]) for (const seed of seeds!.split(',').map(Number)) {
+for (const mines of (process.env.MINES ?? '0,1,2,3').split(',').map(Number)) for (const seed of seeds!.split(',').map(Number)) {
   const t: any[] = [], add = (x: number, y: number) => t.push({ id: `y${x}_${y}`, tile: 'core.yard', x, y, z: 0, rotation: 0 });
   for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) { add(x, y); add(x + 8, y); } for (let x = 3; x < 8; x++) add(x, 1);
   const map = loaded(makeMap(t, [[2, 0, 2], [2, 0, 14], [80, 0, 2], [80, 0, 14]])), m: any = new M.Match(map, { ...X.rulesForMode(map, 'core.tdm'), teamSizes: [5, 5], scoreLimit: 0, timeLimitSeconds: 0, respawnDelayTicks: 180 }, seed);
