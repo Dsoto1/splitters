@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { BOT_DIFFICULTIES, BUILDER_WEAPON, DEFAULT_RULES, DEFAULT_TEAMS, FORT_BUILD, FORT_COMBAT, SnapshotStream, TICK_RATE, initPhysics, parseCheckpoint, type GameEvent, type MapDocument, type MatchCheckpoint, type MatchRules } from '@tiletrigger/shared';
-import { BotFiller, Match, initNavigation, type BreakthroughMode, type Combatant, type FortsMode, type KothMode } from '@tiletrigger/shared/match';
+import { BOT_DIFFICULTIES, BUILDER_WEAPON, DEFAULT_RULES, DEFAULT_TEAMS, FORT_BUILD, FORT_COMBAT, MAP_FORMAT_VERSION, PROTOCOL_VERSION, SnapshotStream, TICK_RATE, initPhysics, parseCheckpoint, type GameEvent, type MapDocument, type MatchCheckpoint, type MatchRules } from '@tiletrigger/shared';
+import { BotFiller, Match, initNavigation, placesTaken, type BreakthroughMode, type Combatant, type FortsMode, type KothMode } from '@tiletrigger/shared/match';
 import { makeMap } from '../../shared/test/helpers.ts';
 import { MatchHost, restoreCheckpoint, type MatchHostSink } from '../src/game/matchHost.ts';
 
@@ -55,16 +55,60 @@ function recordOf(h: Hosting, successor: string, keyless: string[] = []): { cp: 
   return { cp: cp!, text };
 }
 
-/** The successor hosts from a record `age` seconds old (the page moves its clock on: main.ts takeOver); everybody is back in their place by their key but those in `absent`. */
-function takeOver(map: MapDocument, cp: MatchCheckpoint, o: { age?: number; absent?: string[] } = {}): Hosting {
+/**
+ * The successor hosts from a record `age` seconds old (the page moves its clock on: main.ts takeOver); everybody is back in their place by their key but those in `absent`.
+ * `as`: the successor's name, where it has no place in the record (it was watching).
+ */
+function takeOver(map: MapDocument, cp: MatchCheckpoint, o: { age?: number; absent?: string[]; as?: string } = {}): Hosting {
   const restore: MatchCheckpoint = { ...cp, timeLeft: cp.timeLeft > 0 ? Math.max(1, Math.round(cp.timeLeft - (o.age ?? 0))) : 0 };
   const m = new Match(map, restore.rules, SEED, { startGate: true });
   const bots = new BotFiller(m, BOT_DIFFICULTIES[restore.skill]);
-  const mine = restore.players.find((p) => p.succ === 1)!;
+  const mine = restore.players.find((p) => p.succ === 1) ?? { name: o.as!, look: undefined };
   const me = restoreCheckpoint(m, bots, restore, restore.fill, { name: mine.name, look: mine.look }, new Map());
   for (const p of restore.players) if (p.key && !p.succ && !o.absent?.includes(p.name)) expect(bots.reclaim(p.key, p.name)).not.toBeNull();
   return { map, m, bots, fill: restore.fill, me };
 }
+
+/** `h`'s MatchHost with everybody else in it by a link, each with a browser key of its own (none for those in `keyless`), and what their links and keys do. */
+function linksOf(h: Hosting, keyless: string[] = []) {
+  const { host } = hostOf(h);
+  const inner = host as unknown as { remotes: Map<number, { slot: number | null; pk?: string }>; opts: { selfKey: string }; control: { bots?: BotFiller }; mod: object };
+  const pk = (name: string) => (keyless.includes(name) ? undefined : `p_browser_${name}`);
+  inner.mod = { placesTaken };
+  inner.control.bots = h.bots;
+  inner.opts.selfKey = `pk:${pk(h.me.name)}`;
+  const ids = new Map<string, number>();
+  for (const [id, r] of inner.remotes) {
+    const { name } = h.m.slots[r.slot!]!;
+    ids.set(name, id);
+    r.pk = pk(name);
+  }
+  let last = 100;
+  const say = (name: string, m: object) => host.message(ids.get(name)!, JSON.stringify(m));
+  const text = (successor: string) => JSON.stringify(host.checkpoint(inner.remotes.get(ids.get(successor)!)!.slot));
+  return {
+    /** They choose to spectate. */
+    watch: (name: string) => (name === h.me.name ? host.spectate(true) : say(name, { t: 'spectate', on: true })),
+    close: (name: string) => host.closed(ids.get(name)!),
+    /** Their link closes, and the place held for them runs out. */
+    lapse: (name: string) => {
+      host.closed(ids.get(name)!);
+      who(h.m, name).away!.until = h.m.tick;
+      h.bots.watch(h.fill, new Set());
+    },
+    /** A new link says hello: the player it gets. */
+    hello: (name: string): Combatant => {
+      ids.set(name, ++last);
+      host.open(last);
+      say(name, { t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name, pk: pk(name) });
+      return h.m.slots[inner.remotes.get(last)!.slot!]!;
+    },
+    /** The record for `successor` now: as it goes out, and as they read it. */
+    text,
+    record: (successor: string) => parseCheckpoint(text(successor))!,
+  };
+}
+const scoreOf = (c: Combatant) => [c.kills, c.deaths];
 
 /** `h`'s real loop on fake timers (a tick per 1/60 s), `successor` ready and sent a record just now; `records()`: those sent since the start. */
 function hosting(h: Hosting, successor: string) {
@@ -222,6 +266,27 @@ describe('Breakthrough: whoever is out stays out with the next host', () => {
     expect(recordOf(old, 'Cid').cp.bt).not.toHaveProperty('fp');
   });
 
+  it('who left play is back as with the old host: a respawn the pool paid for is theirs, else it pays; on an empty pool they wait behind the fallen', () => {
+    for (const pool of [10, 0]) {
+      const old = attack(pool);
+      // (No bot comes for their places.)
+      old.fill = 3;
+      const links = linksOf(old);
+      who(old.m, 'Cid').kills = 3;
+      fell(old, 'Dee', ...(pool ? [] : ['Bea']));
+      for (const n of ['Cid', 'Dee']) links.watch(n);
+      links.close('Dee');
+      const next = takeOver(old.map, links.record('Bea'));
+      const { hello } = linksOf(next);
+      const [dee, cid] = ['Dee', 'Cid'].map(hello) as [Combatant, Combatant];
+      run(next.m, 2);
+      expect([dee, cid].map((c) => [c.alive, c.faction === modeOf(next).attackers, ...scoreOf(c)])).toEqual([[false, true, 0, 1], [false, true, 3, 0]]);
+      expect([modeOf(next).pool, out(next)]).toEqual(pool ? [8, []] : [0, ['Bea', 'Dee', 'Cid']]);
+      wait(next);
+      expect([modeOf(next).pool, up(next)]).toEqual(pool ? [8, ['Ann', 'Bea', 'Cid', 'Dee']] : [0, ['Ann']]);
+    }
+  });
+
   it('a fall on the empty pool goes out in that tick (no score changes); a death the pool pays for waits for the next record', () => {
     fakeTimers();
     const old = attack(1);
@@ -356,6 +421,107 @@ describe.each(['core.zombies', 'core.horde'] as const)('%s: the wave goes on wit
     const next = takeOver(yard(), older);
     const fresh = new Match(yard(), DEFAULT_RULES[mode], SEED);
     expect(waveOf(next)).toEqual([0, 0, 0, fresh.zombies!.breakSeconds]);
+  });
+
+  /** Wave 9 with seven more in it: Dee, Eve and Fay fell, Gil and Hal didn't; Dee and Gil watch, Eve and Hal did as their links closed, and the place held for Fay ran out. */
+  const left = () => {
+    const old = inWave(9, 7);
+    for (const [name, kills] of [['Dee', 7], ['Eve', 5], ['Fay', 4], ['Gil', 3], ['Hal', 2]] as const) Object.assign(old.m.addHuman(name)!, { invulnerable: true, kills });
+    const links = linksOf(old);
+    for (const name of ['Dee', 'Eve', 'Fay']) kill(old.m, who(old.m, name));
+    run(old.m, 1);
+    for (const name of ['Dee', 'Eve', 'Gil', 'Hal']) links.watch(name);
+    for (const name of ['Eve', 'Hal']) links.close(name);
+    links.lapse('Fay');
+    run(old.m, 1);
+    return { old, links };
+  };
+  /** Everyone of them back by key: who is alive, and their scores. */
+  const backAt = (h: Hosting, names = ['Dee', 'Eve', 'Fay', 'Gil', 'Hal', 'Ida']) => {
+    const links = linksOf(h);
+    const all = names.map((name) => links.hello(name));
+    run(h.m, 2);
+    return all.map((c) => [c.name, c.alive, ...scoreOf(c)]);
+  };
+
+  it('whoever fell and watches, or is gone, waits for the next wave at the next host too, with their score; nobody else does', () => {
+    const { old, links } = left();
+    const cp = links.record('Bea');
+    expect(cp.lf!.map((l) => [l.out, l.k, l.d])).toEqual([[1, 7, 1], [undefined, 3, undefined], [1, undefined, undefined], [undefined, 2, undefined], [1, 5, 1]]);
+    const next = takeOver(old.map, cp, { age: 2, absent: ['Ann'] });
+    // (Fay's score went with the place; Ida is new.)
+    expect(backAt(next)).toEqual([['Dee', false, 7, 1], ['Eve', false, 5, 1], ['Fay', false, 0, 0], ['Gil', true, 3, 0], ['Hal', true, 2, 0], ['Ida', true, 0, 0]]);
+    beat(next);
+    expect(up(next)).not.toContain('Dee');
+    run(next.m, 16 * TICK_RATE);
+    expect([next.m.zombies!.wave, up(next)]).toEqual([10, ['Ann', 'Bea', 'Cid', 'Dee', 'Eve', 'Fay', 'Gil', 'Hal', 'Ida']]);
+  });
+
+  it('two changes of host in a row say the same as one of who left', () => {
+    const { old, links } = left();
+    const first = links.record('Bea');
+    const second = linksOf(takeOver(old.map, first)).record('Cid');
+    expect(second.lf).toEqual(first.lf);
+    expect(backAt(takeOver(old.map, second), ['Dee', 'Eve', 'Fay'])).toEqual([['Dee', false, 7, 1], ['Eve', false, 5, 1], ['Fay', false, 0, 0]]);
+  });
+
+  it('the wave they sit out is over by the time they are back: they play at once', () => {
+    const { old, links } = left();
+    const next = takeOver(old.map, links.record('Bea'));
+    beat(next);
+    expect(backAt(next)).toEqual([['Dee', true, 7, 1], ['Eve', true, 5, 1], ['Fay', true, 0, 0], ['Gil', true, 3, 0], ['Hal', true, 2, 0], ['Ida', true, 0, 0]]);
+  });
+
+  it.each([true, false])('the successor and the old host, both watching (fallen before: %s)', (fell) => {
+    const old = inWave(9, 7);
+    const links = linksOf(old);
+    for (const [name, kills] of [['Bea', 6], ['Ann', 4]] as const) {
+      who(old.m, name).kills = kills;
+      if (fell) kill(old.m, who(old.m, name));
+      run(old.m, 1);
+      links.watch(name);
+    }
+    const next = takeOver(old.map, links.record('Bea'), { as: 'Bea' });
+    run(next.m, 2);
+    expect([next.me.name, next.me.alive, ...scoreOf(next.me)]).toEqual(['Bea', !fell, 6, fell ? 1 : 0]);
+    expect(backAt(next, ['Ann'])).toEqual([['Ann', !fell, 4, fell ? 1 : 0]]);
+    expect(next.m.combatants()).toHaveLength(3);
+  });
+
+  it('a record that says nothing of who left (an older host): they play at once, as before', () => {
+    const { old, links } = left();
+    const { lf: _lf, ...older } = links.record('Bea');
+    expect(backAt(takeOver(old.map, older), ['Dee', 'Fay'])).toEqual([['Dee', true, 0, 0], ['Fay', true, 0, 0]]);
+  });
+
+  it('who has no key, or neither a wait nor a score, is not in the record', () => {
+    const old = inWave(9, 7);
+    for (const name of ['Dee', 'Eve']) old.m.addHuman(name)!.invulnerable = true;
+    const links = linksOf(old, ['Dee']);
+    kill(old.m, who(old.m, 'Dee'));
+    run(old.m, 1);
+    for (const name of ['Dee', 'Eve']) links.watch(name);
+    expect(links.text('Bea')).not.toContain('"lf"');
+    for (const name of ['Dee', 'Eve']) links.close(name);
+    // A successor watching, with neither: in play at once, as before.
+    links.watch('Bea');
+    expect(links.text('Bea')).not.toContain('"lf"');
+    expect(takeOver(old.map, links.record('Bea'), { as: 'Bea' }).me.alive).toBe(true);
+  });
+
+  it('who fell in the same wave of the last game, and only watches since, is not in the record either', () => {
+    const old = inWave(1, 7);
+    const links = linksOf(old);
+    who(old.m, 'Cid').kills = 5;
+    kill(old.m, who(old.m, 'Cid'));
+    run(old.m, 1);
+    links.watch('Cid');
+    expect(links.record('Bea').lf).toEqual([expect.objectContaining({ out: 1, k: 5 })]);
+    old.m.endMatch();
+    run(old.m, 1);
+    old.m.restartMatch();
+    while (old.m.zombies!.fought !== 1) run(old.m, 1);
+    expect(links.text('Bea')).not.toContain('"lf"');
   });
 
   it('a wave starting, being cleared, and somebody falling in it go out in that tick', () => {
@@ -528,6 +694,40 @@ describe('Elimination, Bomb and Hostage Rescue: the round keeps its number with 
     } finally {
       h.stop();
     }
+  });
+});
+
+// ------------------------------------------------------------------------------------ Teams: who left play
+
+describe('who left play goes back to their side at the next host, with their score', () => {
+  it.each(['core.tdm', 'core.elim'] as const)('%s', (mode) => {
+    const [a, b] = DEFAULT_TEAMS.map((t) => t.id) as [string, string];
+    const map = yards(mode, 3, 1, [[0, 0, 0], [18, 0, 0]]);
+    const m = new Match(map, { ...DEFAULT_RULES[mode], timeLimitSeconds: 600, teamSizes: [4, 4] }, SEED);
+    const h: Hosting = { map, m, bots: new BotFiller(m), fill: 8, me: m.addHuman('Ann', undefined, a)! };
+    // (Without their key they'd go to Ann's side, which has the fewest people.)
+    for (const name of ['Bea', 'Cid', 'Dee', 'Eve']) m.addHuman(name, undefined, b);
+    h.bots.rebalance(h.fill);
+    run(m, 5);
+    const links = linksOf(h);
+    for (const [name, kills] of [['Dee', 3], ['Eve', 2]] as const) {
+      who(m, name).kills = kills;
+      kill(m, who(m, name));
+      run(m, 1);
+      links.watch(name);
+    }
+    links.close('Eve');
+    const cp = links.record('Bea');
+    expect(cp.lf!.map((l) => [l.team, l.out, l.k, l.d])).toEqual([[b, undefined, 3, 1], [b, undefined, 2, 1]]);
+    const next = takeOver(map, cp);
+    const { hello } = linksOf(next);
+    const back = ['Dee', 'Eve'].map(hello);
+    expect(back.map((c) => [c.faction, ...scoreOf(c)])).toEqual([[b, 3, 1], [b, 2, 1]]);
+    // A respawn's wait; or the round again from its start, with everyone in it.
+    run(next.m, 2);
+    expect(back.map((c) => c.alive)).toEqual(mode === 'core.elim' ? [true, true] : [false, false]);
+    run(next.m, next.m.rules.respawnDelayTicks);
+    expect([back.map((c) => c.alive), next.m.combatants().length]).toEqual([[true, true], 8]);
   });
 });
 

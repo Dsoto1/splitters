@@ -23,7 +23,7 @@ import type { TallyRow } from '../sim/squadScores.ts';
  * prefer a successor that keeps everything it sends: 1, Team Deathmatch's ledger in `teams` and the team lock (`tl`);
  * 2, CTF overtime (`ot`); 3, CTF's side kills (`kt`); 4, Breakthrough's round and sector (`bt`); 5, who is out in
  * Breakthrough (`fp` in `bt`), the wave of Zombies and Horde (`zo`), King of the Hill's hill (`kh`), a round mode's
- * round (`rn`), Fort Wars' phase, cycle and forts (`fw`).
+ * round (`rn`), Fort Wars' phase, cycle and forts (`fw`), who left play and may be back (`lf`).
  * An older successor carries the match on all the same, from what it reads (docs/MULTIPLAYER_PROTOCOL.md, "Host leaves").
  */
 export const CHECKPOINT_READS = 5;
@@ -48,6 +48,8 @@ export const HANDOFF_FOLLOW_SECONDS = 90;
 export const STANDBY_ANSWER_SECONDS = 30;
 /** The biggest checkpoint a successor accepts (characters of JSON). */
 export const MAX_CHECKPOINT_CHARS = 96 * 1024;
+/** How many of those who left a match it remembers by their keys (Match.leavers), and a checkpoint carries (`lf`): the latest. */
+export const LEAVERS_KEPT = 64;
 
 /** One player in a checkpoint: a person (playing, or away) or a Player Bot, as they stand. */
 export interface CheckpointPlayer {
@@ -81,6 +83,28 @@ export interface CheckpointPlayer {
   cur?: string;
   /** Fireteams: their own squad points as a tally (sim/squadScores.ts TallyRow: points, kills, assists, objectives, hill s). */
   sp?: TallyRow;
+}
+
+/**
+ * Someone in a checkpoint who left play in this match and may be back in it (Match.leavers): whoever is watching, and
+ * whoever is gone and has no place kept any more, as long as they have a wait or a score. A 0 is left out.
+ */
+export interface CheckpointLeaver {
+  key: string;
+  /** The successor itself, watching. */
+  succ?: 1;
+  /** The team they were on (team modes). */
+  team?: string;
+  /** 1: they fell in the wave in play (`zo`) and sit it out. */
+  out?: 1;
+  /** 1: their respawn was running, and paid for, as they left. */
+  due?: 1;
+  /** The score they had, as in CheckpointPlayer. */
+  k?: number;
+  d?: number;
+  x?: number;
+  o?: number;
+  a?: number;
 }
 
 /**
@@ -174,6 +198,11 @@ export interface MatchCheckpoint {
    * the first cycle's build phase and no forts: CHECKPOINT_READS 5.
    */
   fw?: FortsCheckpoint;
+  /**
+   * Who left play in this match and may be back in it, those watching now first, then the latest to go. Older
+   * successors ignore it and take them for newcomers: CHECKPOINT_READS 5.
+   */
+  lf?: CheckpointLeaver[];
 }
 
 /** How old a checkpoint is (seconds) as its match is restored, from what the page took off `timeLeft`; 0 where it doesn't say. */
@@ -492,6 +521,8 @@ export function parseCheckpoint(raw: unknown): MatchCheckpoint | null {
   if (rn) cp.rn = rn;
   const fw = parseForts(o.fw);
   if (fw) cp.fw = fw;
+  const lf = parseLeavers(o.lf);
+  if (lf) cp.lf = lf;
   const c = whole(o.c, 7 * 24 * 3600);
   if (c !== null) cp.c = c;
   const l = o.listing as Record<string, unknown> | undefined;
@@ -512,6 +543,29 @@ const parseWholes = (v: unknown, most: readonly number[]): number[] | null => (A
 function parsePlaces(v: unknown, players: number): number[] | null {
   if (!Array.isArray(v) || !v.length || v.length > players || new Set(v).size !== v.length) return null;
   return v.every((i) => whole(i, players - 1) !== null) ? (v as number[]) : null;
+}
+
+/** Who left play and may be back (`lf`), checked: nobody twice, one successor at most; null if anything is off, or there is nobody. */
+function parseLeavers(v: unknown): CheckpointLeaver[] | null {
+  if (!Array.isArray(v) || !v.length || v.length > LEAVERS_KEPT) return null;
+  const out: CheckpointLeaver[] = [];
+  for (const e of v as unknown[]) {
+    if (typeof e !== 'object' || e === null) return null;
+    const { key, team, ...o } = e as Record<string, unknown>;
+    if (typeof key !== 'string' || !KEY_RE.test(key) || (team !== undefined && !id(team))) return null;
+    const l: CheckpointLeaver = { key, ...(team !== undefined ? { team: team as string } : {}) };
+    for (const f of ['succ', 'out', 'due'] as const) {
+      if (o[f] !== undefined && o[f] !== 1) return null;
+      if (o[f]) l[f] = 1;
+    }
+    for (const f of ['k', 'd', 'x', 'o', 'a'] as const) {
+      const n = o[f] === undefined ? 0 : whole(o[f], 100_000);
+      if (n === null) return null;
+      if (n) l[f] = n;
+    }
+    out.push(l);
+  }
+  return new Set(out.map((l) => l.key)).size === out.length && out.filter((l) => l.succ).length <= 1 ? out : null;
 }
 
 /** A checkpoint's Fort Wars state (`fw`), checked, or null (the successor then starts the first build phase again). */

@@ -267,9 +267,10 @@ const SUCCESSOR_KEEP_SECONDS = 30;
  * team scores, lock and overtime on (Match.resume). Returns the successor's own player. MatchHost.start; tests.
  */
 export function restoreCheckpoint(match: MatchT, bots: InstanceType<MatchModule['BotFiller']>, cp: MatchCheckpoint, fill: number, me: { name: string; look?: string }, placed: Map<number, Combatant>): Combatant {
-  const mine = bots.restore(cp, fill, me, placed)!;
+  const mine = bots.restore(cp, fill, me, placed);
   match.resume(cp.phase, cp.timeLeft, cp.teams, cp.carry, cp.tl === 1, cp.ot === 1, cp.kt);
-  return mine;
+  // (A successor that was watching joins as anyone does who was: by its key.)
+  return mine ?? bots.join(me.name, me.look, fill, undefined, (cp.lf ?? []).filter((l) => l.succ).map((l) => l.key))!;
 }
 
 export class MatchHost {
@@ -1205,10 +1206,10 @@ export class MatchHost {
       const key = r.slot !== null ? this.keyOf(r) : null;
       if (key) keys.set(r.slot!, key);
     }
-    const keyOf = (c: Combatant) => {
-      const key = keys.get(c.slot) ?? (c === me ? this.opts.selfKey : c.away?.key) ?? null;
-      return key ? handoffKey(key) : null;
-    };
+    const hashed = (key: string | null | undefined) => (key ? handoffKey(key) : null);
+    const keyOf = (c: Combatant) => hashed(keys.get(c.slot) ?? (c === me ? this.opts.selfKey : c.away?.key));
+    // Who left play in the match and may be back in it (this browser's own player keeps its slot while it watches).
+    const lf = match.checkpointLeavers((slot) => hashed(keys.get(slot) ?? (slot === me?.slot ? this.opts.selfKey : null)), successor);
     // Team scores: an objective mode's, or Team Deathmatch's ledger (Match.teamScores), so the successor keeps them as earned.
     const teams = match.teams ? [...match.teamScores()] : undefined;
     const carry = match.mode?.carryTimes?.().filter(([, s]) => s > 0);
@@ -1246,6 +1247,7 @@ export class MatchHost {
       ...(kh ? { kh } : {}),
       ...(rn ? { rn } : {}),
       ...(fw ? { fw } : {}),
+      ...(lf.length ? { lf } : {}),
       ...((vote) => (vote ? { vote } : {}))(this.voteCheckpoint(match, slots)),
       ...(this.banned.size ? { banned: [...this.banned].map((k) => (k.startsWith('h:') ? k : handoffKey(`pk:${k}`))) } : {}),
       ...(this.listing ? { listing: { name: this.listing.name } } : {}),

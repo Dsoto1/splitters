@@ -130,6 +130,29 @@ describe('host handoff checkpoints', () => {
     for (const bad of off) expect(read({ fw: bad }), JSON.stringify(bad)?.slice(0, 80)).toEqual(read({}));
   });
 
+  it('who left play and may be back (`lf`): nobody twice, 64 at most, one successor, whole numbers; anything else is left out alone', () => {
+    const { cp } = hostMatch();
+    const read = (more: object) => parseCheckpoint(JSON.parse(JSON.stringify({ ...cp, ...more })))!;
+    const key = (i: number) => handoffKey(`pk:${i}`);
+    const all = { key: key(0), succ: 1, team: 'embers', out: 1, due: 1, k: 7, d: 2, x: 1, o: 3, a: 4 };
+    const many = Array.from({ length: 64 }, (_, i) => ({ key: key(i), k: 1 }));
+    for (const lf of [[all], [{ key: key(1), out: 1 }, all, { key: key(2), due: 1 }], many]) expect(read({ lf })).toEqual({ ...read({}), lf });
+    // (What a newer host may add is passed over.)
+    expect(read({ lf: [{ ...all, name: 'Ann', w: 3 }] }).lf).toEqual([all]);
+    const beside = (o: unknown) => [{ key: key(1), k: 7 }, o];
+    const off = [
+      ...['all', 1, null, [], {}, { 0: all }],
+      ...[null, 3, 'Ann', [], {}, [key(2), 1, 7]].map(beside),
+      ...['pk:p_annkey1234', key(2).slice(0, 20), 'h:no such key', 7, null].map((k) => beside({ key: k, k: 1 })),
+      ...[{ team: null }, { team: '' }, { team: 1 }, { team: 'a team' }, { out: 0 }, { out: true }, { out: 9 }, { due: 'yes' }, { succ: 2 }].map((o) => beside({ key: key(2), ...o })),
+      ...['k', 'd', 'x', 'o', 'a'].flatMap((f) => [-1, 1.5, '7', 1e9, null, [7]].map((n) => beside({ key: key(2), [f]: n }))),
+      beside({ key: key(1), d: 1 }),
+      [{ key: key(1), succ: 1 }, all],
+      [...many, { key: key(64), k: 1 }],
+    ];
+    for (const bad of off) expect(read({ lf: bad }), JSON.stringify(bad)?.slice(0, 120)).toEqual(read({}));
+  });
+
   it('parties and an open vote round-trip; bad tags, ballots and votes are dropped', () => {
     const { cp, match, ann, host } = hostMatch();
     ann.party = 'PARTY01';
