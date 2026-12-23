@@ -112,6 +112,26 @@ warm-up, 14 frames followed each time. Nobody fell: the drops were handed to the
 - **Beside the point, on both builds:** an ammo box handed to the view the same way builds one program of its own. Fallen
   players drop weapons only, so play doesn't meet it.
 
+## The joined round beside main (LANE-B-NEXT-5, on main since 07:09 UTC)
+
+074c5b079 (the round) and 124adc786 (main before it), High, software, the current St. Jasper's file, so not to be laid beside
+the first table.
+
+| | Main before | The round |
+|---|---|---|
+| Programs after the warm-up, the route, twice | 2 and 1 | 2 and 1 |
+| Which | A burning patch's glow, a bullet hole on wood; a bullet hole on metal | The cover wall's body and glass; a rocket's flame |
+| Five MapMaker Tests on Maple Court, pictures on the card | 136 each time | 136 each time |
+| Pictures off the card but held, after each Test | 1, 2, 3, 4, 5 | 0 each time |
+| Thrown-away nodes | 17 each time | 7 each time |
+| Script heap, round 2 to 5 | +7.1 MB | +6.3 MB |
+
+- **The count of programs is the same, so this doesn't show the gain;** what they are does. Main's three are kinds the round
+  warms, and none of them came in the round's runs. The round's three are kinds nobody warms yet (WARM-COVER-WALL).
+- The heap's small climb is on both, so the round doesn't cause it. What it is wasn't looked for.
+- A set piece moved on St. Jasper's, three rounds left cold: 5 thrown-away nodes after rounds 1 and 3 (round 2 was read while the
+  match just left was still being let go), 0 pictures held.
+
 ## Tools
 
 `ring.mjs` (the blast ring), `drop.mjs` (the dropped weapon). `probe-names.patch` names what a round leaves behind; it goes on `tools/perf/memory-probe.mjs`
