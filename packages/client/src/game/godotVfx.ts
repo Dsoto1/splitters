@@ -1777,7 +1777,13 @@ void main(void) {
 #endif
 #endif
     const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
-    toned = kept * mix(1.0, dot(toned, LUM) / max(dot(kept, LUM), 0.0001), light);
+    kept *= mix(1.0, dot(toned, LUM) / max(dot(kept, LUM), 0.0001), light);
+    // (What added light falls on is already in the frame's own colours: the whole way back came out redder than on
+    // Medium. A quarter less of it matches.)
+#ifdef ADDITIVE
+    kept = mix(kept, toned, 0.25);
+#endif
+    toned = kept;
   }
 #ifdef CUT
   gl_FragColor = vec4(toned, keep);
