@@ -52,6 +52,13 @@ nobody else's damage gets through until it runs out or you fire, throw or strike
 `content/match-play.json` (`node tools/content/match-play.mjs` checks them and writes
 `packages/shared/src/content/matchPlay.generated.ts`).
 
+**The respawn key** (K, down on the D-pad, Respawn in the pause menu; for whoever is stuck) does nothing for 5 s after an
+enemy's last hit (owner, 2026-12-23), in every mode: pressed at 5 health it took the kill, the point and the assist from
+the enemy. A hit of your own, a teammate's or the surroundings' neither starts the five seconds nor makes them longer; a
+refused press isn't kept for later. Who gets a kill or an assist is as before. The seconds left are sent to that player
+alone (`PrivateState` `rw`); after a change of host they are forgotten (`RESPAWN_KEY_CALM_SECONDS`;
+`packages/shared/test/respawnUnderFire.test.ts`).
+
 **A new round** of Elimination, Bomb, Hostage Rescue or Breakthrough, and each Fort Wars phase, starts everyone at their
 own spawns, last round's survivors too, as the match does: all leave the field before the first comes back
 (sim/modes/roundStart.ts), so no squad spawn puts a player beside a teammate where the last round left them
@@ -169,8 +176,10 @@ ended (12 s vote, 3 s winner, the map's load and the start countdown). Nobody is
   and admins switch it in game (`{ c: "rotation", vote }`), kept for the next start by the Host Service.
 - **On screen** (`game/mapVoteHud.ts`, `#map-vote`): the scoreboard moves up, the awards sit between it and the vote;
   a card per map (its picture, name, mode, votes, a bar), the seconds left. **1-3** (keyboard), a click or a tap
-  votes; your card is lit cyan, the winner orange. The mouse is free while it's up (the pause menu waits for Esc).
-- Not for chains and playlists (a won co-op map goes where its "Next map" says) or MapMaker TEST.
+  votes; your card is lit cyan, the winner orange. The mouse is free while it's up (the pause menu waits for Esc). The
+  card with your XP stands above it too, for the last five seconds; where it has to scroll, its buttons stay in sight.
+- Not for chains and playlists (a won co-op map goes where its "Next map" says), MapMaker TEST, or a Story match
+  played alone (its card waits for your choice; docs/CAMPAIGN.md).
 
 **Party presets** (Match setup, under the size presets; `PARTY_PRESETS`): Lunar Roulette, Spear Fight and **Fireteams**
 (Team Deathmatch where every person leads a squad of bots, squads sized to the map's teams; on a map without Team

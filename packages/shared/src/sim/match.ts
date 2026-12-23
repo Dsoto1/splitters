@@ -63,6 +63,7 @@ import {
   type IceSnapshot,
   type TeamState,
   RECAP_SECONDS,
+  RESPAWN_KEY_CALM_SECONDS,
 } from '../protocol.ts';
 import { MAX_PLAYER_SLOTS, PLAYER, TICK_DT, TICK_RATE, type Stance } from './constants.ts';
 import { CORE_WEAPONS } from '../content/weapons.generated.ts';
@@ -125,7 +126,7 @@ import { wishOf } from './barrels.ts';
 import { liftLinks } from './movers.ts';
 import { MatchAwards } from './awards.ts';
 import { MATCH_PLAY } from '../content/matchPlay.generated.ts';
-import { IMPROMPTU_MIN_PLAYERS, SPAWN_DEATHS_KEPT, SpawnSides, leaderSpotSafe, spawnProtection, WAVE_MIN_PLAYERS, centroid, generateSpawns, pickSpawn, spawnShortfall, spawnTaken, SPAWN_TAKEN, spawnsPerTick, type SpawnDeath, type SpawnSpot } from './spawns.ts';
+import { IMPROMPTU_MIN_PLAYERS, SPAWN_DEATHS_KEPT, SpawnSides, leaderSpotSafe, spawnProtection, WAVE_MIN_PLAYERS, centroid, generateSpawns, otherSpawns, pickSpawn, spawnShortfall, spawnTaken, SPAWN_TAKEN, spawnsPerTick, type SpawnChoice, type SpawnDeath, type SpawnSpot } from './spawns.ts';
 import { applyPortals, portalCarry, portalSegment } from './portals.ts';
 import { Encounters } from './encounters.ts';
 import { ZombieSurvival } from './zombies.ts';
@@ -461,6 +462,8 @@ export interface Combatant {
   padFlight?: boolean;
   /** Tick it last took damage (squad spawns avoid teammates in a fight). */
   hurtAt?: number;
+  /** Tick an enemy last hit it this life (the respawn key waits: respawnKeyIn). */
+  enemyHitAt?: number;
   /** Ticks spent standing outside the play area (stepOutOfBounds): warned, then returned. */
   outsideTicks?: number;
   /** Takes no damage (the browser's test mode, offline only); falling out of the map still kills. */
@@ -1950,6 +1953,7 @@ export class Match {
       outsideTicks: undefined,
       shotAt: undefined,
       hurtAt: undefined,
+      enemyHitAt: undefined,
       hold: undefined,
       useTick: undefined,
       mount: undefined,
@@ -4158,8 +4162,8 @@ export class Match {
       } else if (input.say) this.quickMessage(c, input.say, true);
       // Moving or shooting ends a dance.
       if (c.emoteUntil && (input.forward || input.right || input.buttons & BUTTON_FIRE)) c.emoteUntil = undefined;
-      // Stuck (or just wants out): die here and respawn like any other death.
-      if (input.buttons & BUTTON_RESPAWN && !c.npc) {
+      // Stuck (or just wants out): die here and respawn like any other death. Not under fire: that kill is an enemy's.
+      if (input.buttons & BUTTON_RESPAWN && !c.npc && !this.respawnKeyIn(c)) {
         this.kill(c, null, 'core.respawn');
         continue;
       }
@@ -4983,9 +4987,20 @@ export class Match {
     if (p.spec.status) this.applyStatus(victim, p.spec.status, this.firedBy(p), p.weapon);
     const h = hypot(dir.x, dir.z) || 1;
     victim.move = { ...victim.move, vx: (victim.move.vx ?? 0) + (dir.x / h) * disc.push, vz: (victim.move.vz ?? 0) + (dir.z / h) * disc.push, velY: Math.max(victim.move.velY, disc.lift), grounded: false };
+    if (this.hostileHit(victim, this.firedBy(p))) victim.enemyHitAt = this.tick;
     if (owner && owner !== victim) victim.knockedBy = { by: owner, side: p.side, tick: this.tick, weapon: p.weapon };
     victim.hurtAt = this.tick;
     this.pendingEvents.push({ e: 'knock', s: this.shotSlot(p), t: victim.slot });
+  }
+
+  /** Whether a hit is an enemy's (a player's, a bot's or an NPC's), not the victim's own, a teammate's or the surroundings'. */
+  private hostileHit(victim: Combatant, by: Combatant | null): boolean {
+    return !!by && by !== victim && this.hostile(by, victim);
+  }
+
+  /** Ticks until the respawn key works for them (RESPAWN_KEY_CALM_SECONDS after an enemy's last hit); 0: it does. */
+  private respawnKeyIn(c: Combatant): number {
+    return c.alive && c.enemyHitAt !== undefined ? Math.max(0, c.enemyHitAt + RESPAWN_KEY_CALM_SECONDS * TICK_RATE - this.tick) : 0;
   }
 
   /** Off the edge: a fall soon after an enemy's disc hit is their kill, otherwise your own. */
@@ -5026,7 +5041,7 @@ export class Match {
       o.bumpedAt = this.tick;
       o.move = { ...o.move, vx: (o.move.vx ?? 0) + ux * OVERDRIVE_PUSH, vz: (o.move.vz ?? 0) + uz * OVERDRIVE_PUSH, velY: Math.max(o.move.velY, OVERDRIVE_LIFT), grounded: false };
       o.knockedBy = { by: c, side: c.faction, tick: this.tick, weapon: OVERDRIVE_WEAPON };
-      o.hurtAt = this.tick;
+      o.hurtAt = o.enemyHitAt = this.tick;
       this.pendingEvents.push({ e: 'knock', s: c.slot, t: o.slot });
       if (OVERDRIVE_DAMAGE > 0) this.damage(o, OVERDRIVE_DAMAGE, c, OVERDRIVE_WEAPON);
     }
@@ -8258,6 +8273,7 @@ export class Match {
     }
     victim.health -= dmg;
     victim.hurtAt = this.tick;
+    if (this.hostileHit(victim, attacker)) victim.enemyHitAt = this.tick;
     if (credit && attacker && attacker !== victim) {
       // Assists (every mode; sim/squadScores.ts): a player's or bot's hit on an enemy (a player, a bot or an NPC).
       if (!attacker.npc && this.hostile(attacker, victim)) this.assistHits.hurt(attacker.slot, victim.slot, this.tick);
@@ -8745,14 +8761,24 @@ export class Match {
     // Made-up spawn points on a side: the ones nearer the side's base are preferred (they are on its own third anyway).
     const home = own.length && own.some((sp) => sp.generated) && base ? this.sideHome(base) : null;
     const partyAt = party?.size ? [...party].filter((o) => (o.hurtAt ?? -Infinity) < calm).map((o) => o.move.pos) : [];
-    const pick = pickSpawn({ tick: this.tick, candidates, lastUsed: this.spawnUsed, enemies, occupants, ...(mates ? { mates } : {}), ...(partyAt.length ? { party: partyAt } : {}), home, side, deaths: this.recentDeaths, sees: (a, b) => this.sees(a, b), rng: this.rng });
+    const choice: SpawnChoice = { tick: this.tick, candidates, lastUsed: this.spawnUsed, enemies, occupants, ...(mates ? { mates } : {}), ...(partyAt.length ? { party: partyAt } : {}), home, side, deaths: this.recentDeaths, sees: (a, b) => this.sees(a, b), rng: this.rng };
+    const pick = pickSpawn(choice);
     let best: SpawnSpot | undefined = candidates[pick];
-    // Every spawn point taken (more players than points): beside the chosen one, clear of whoever is on it.
+    // Every spawn point taken (more players than points): beside the chosen one, clear of whoever is on it; with no room
+    // there, beside the next best that has some (SPAWN-DOUBLE); failing that a body's width from the others will do,
+    // and only when there isn't even that, on the chosen one itself.
     if (best && spawnTaken(best, { occupants, lastUsed: this.spawnUsed, tick: this.tick })) {
-      const near = this.besideSpot(best.pos, best.yaw, occupants);
-      if (near) {
-        this.spawnUsed.set(best, this.tick);
-        best = { ...best, pos: near };
+      const chosen = best;
+      const beside = (by: SpawnSpot, apart: number): boolean => {
+        const near = this.besideSpot(by.pos, by.yaw, occupants, apart);
+        if (!near) return false;
+        this.spawnUsed.set(by, this.tick);
+        best = { ...by, pos: near };
+        return true;
+      };
+      if (!beside(chosen, SPAWN_TAKEN)) {
+        const all = [chosen, ...otherSpawns(choice, chosen)];
+        for (const apart of [SPAWN_TAKEN, PLAYER.radius * 2]) if (all.some((by) => beside(by, apart))) break;
       }
     }
     // Team modes: usually beside a teammate who's out of the fight and out of enemy sight, else the safest spawn point.
@@ -8796,6 +8822,7 @@ export class Match {
     this.loadout(c, c.spawns);
     c.discPower = undefined;
     c.knockedBy = undefined;
+    c.enemyHitAt = undefined;
     c.spawnedAt = this.tick;
     c.facedAt = this.tick;
     c.fireCooldown = 0;
@@ -9661,9 +9688,9 @@ export class Match {
   /** A clear spot on walkable ground a step from `mate` (behind or beside them), facing their way; null: none. */
   /**
    * A place beside a spawn point everyone's on (more players than points): on a ring 3, 1.6 or 4.5 m out in sight of the point
-   * (then up to 6 m, anywhere), on walkable floor (the navmesh), clear of walls, and at least SPAWN_TAKEN from everyone. Null when none.
+   * (then up to 6 m, anywhere), on walkable floor (the navmesh), clear of walls, and at least `apart` from everyone. Null when none.
    */
-  private besideSpot(at: Vec3, yaw: number, occupants: readonly Vec3[]): Vec3 | null {
+  private besideSpot(at: Vec3, yaw: number, occupants: readonly Vec3[], apart: number): Vec3 | null {
     // In sight of the point first; past that, anywhere walkable on the rings (a point in a tight corner).
     for (const [r, sight] of [[3, true], [1.6, true], [4.5, true], [3, false], [4.5, false], [6, false]] as const) {
       for (let k = 0; k < 8; k++) {
@@ -9678,7 +9705,7 @@ export class Match {
         if (!q || Math.abs(q.y - spot.y) >= 1) continue;
         // In the play area: a ring can reach past a see-through fence (sight lines pass between its slats).
         if (!this.inPlay(spot)) continue;
-        if (occupants.some((o) => Math.abs(o.y - spot.y) <= 2 && horizontalDistance(o, spot) < SPAWN_TAKEN)) continue;
+        if (occupants.some((o) => Math.abs(o.y - spot.y) <= 2 && horizontalDistance(o, spot) < apart)) continue;
         return spot;
       }
     }
@@ -9804,7 +9831,7 @@ export class Match {
     if (!this.inPlay(mate.move.pos)) return null;
     // Not on top of someone already there (AS-B4, 2026-12-20: two teammates respawning on one tick took the same
     // place): a place within SPAWN_TAKEN of anyone alive but the teammate is skipped; with all six taken, the first
-    // that is otherwise fine, as before, so a full squad still always gets a spot.
+    // that is otherwise fine and a body's width from everyone; none (SPAWN-DOUBLE): a spawn point instead.
     const others = this.actors().filter((o) => o.alive && o !== mate).map((o) => o.move.pos);
     let fallback: { pos: Vec3; yaw: number } | null = null;
     for (const a of [Math.PI, Math.PI / 2, -Math.PI / 2, 0, (3 * Math.PI) / 4, (-3 * Math.PI) / 4]) {
@@ -9818,7 +9845,7 @@ export class Match {
       const at = { x: pos.x, y: pos.y + 0.5 - floor, z: pos.z };
       if (!walkable(at) || !this.inPlay(at)) continue;
       if (others.some((o) => Math.abs(o.y - at.y) <= 2 && horizontalDistance(o, at) < SPAWN_TAKEN)) {
-        fallback ??= { pos: at, yaw: mate.yaw };
+        if (!others.some((o) => Math.abs(o.y - at.y) <= 2 && horizontalDistance(o, at) < PLAYER.radius * 2)) fallback ??= { pos: at, yaw: mate.yaw };
         continue;
       }
       return { pos: at, yaw: mate.yaw };
@@ -9877,6 +9904,7 @@ export class Match {
       ...(c.jetFuel !== null ? { jp: c.jetFuel } : {}),
       ...(c.glider ? { gl: 1 as const } : {}),
       ...(this.jammed(c) ? { jm: Math.ceil((this.jammed(c) - this.tick) / TICK_RATE) } : {}),
+      ...(this.respawnKeyIn(c) ? { rw: Math.ceil(this.respawnKeyIn(c) / TICK_RATE) } : {}),
       ...(c.streak ? { ks: c.streak } : {}),
       ...((this.uavUntil.get(this.uavSide(c)) ?? 0) > this.tick ? { uv: Math.ceil((this.uavUntil.get(this.uavSide(c))! - this.tick) / TICK_RATE) } : {}),
       ...(c.move.stamina !== undefined || c.move.rest || c.move.winded ? { sta: [Math.round((c.move.stamina ?? 1) * 1000), c.move.rest ?? 0, c.move.winded ? 1 : 0] as [number, number, number] } : {}),
@@ -10518,6 +10546,32 @@ export class BotFiller {
   }
 
   /**
+   * How many places each team has: its size; with more places than the sizes add up to (a dedicated server's BOT_FILL),
+   * the rest dealt as newcomers are (Match.playerFaction: each to the team least full for its size). Without that share
+   * every rebalance took the bots over the sizes out and put as many new ones back (DED-FILL-CHURN, 2026-12-22).
+   */
+  private shares(fill: number): Map<string, number> {
+    const sizes = this.match.teamTargets();
+    const out = new Map(sizes);
+    let spare = Math.min(fill, MAX_PLAYER_SLOTS - this.match.spectatorCount);
+    for (const n of sizes.values()) spare -= n;
+    for (; spare > 0 && out.size; spare--) {
+      let best = '';
+      let least = Infinity;
+      for (const [id, n] of out) {
+        const full = n / sizes.get(id)!;
+        if (full < least - 1e-9) {
+          least = full;
+          best = id;
+        }
+      }
+      if (!best) break;
+      out.set(best, out.get(best)! + 1);
+    }
+    return out;
+  }
+
+  /**
    * Keep humans + bots at `fill`. Too many: bots go, the worst-scoring first
    * (fewest kills less deaths, as when a player joins), from the team most
    * over its size so the sides stay as set. Too few: bots join and spawn
@@ -10526,7 +10580,8 @@ export class BotFiller {
   rebalance(fill: number): void {
     // Uneven teams resized: a team over its size gives up bots first (worst-scoring first), then the fill tops the others up.
     if (this.match.teams) {
-      const targets = this.match.teamTargets();
+      // ("Only these bots" is kept to the sizes as it always was: which team its next bot goes to depends on them.)
+      const targets = this.set?.fill === 'only' ? this.match.teamTargets() : this.shares(fill);
       const score = (c: Combatant) => c.kills - c.deaths;
       for (const t of this.match.teams) {
         const on = this.match.combatants().filter((c) => c.faction === t.id);

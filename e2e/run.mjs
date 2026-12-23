@@ -20024,7 +20024,8 @@ async function storyFlow(browser) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
   const menu = async (q = '') => {
-    await page.goto(`${CLIENT}/?test=1&name=Tester&maplocks=1${q}`);
+    // (With the vote on the next map, as a player has it: test pages leave it out.)
+    await page.goto(`${CLIENT}/?test=1&name=Tester&maplocks=1&vote=1${q}`);
     await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
   };
   await menu();
@@ -20081,6 +20082,14 @@ async function storyFlow(browser) {
   };
   const lost = playing && (await playOut(3, 9, 1));
   check(!!lost && lost.on && lost.counted && lost.wins === 0 && !lost.maps.length && !lost.characters.length, `a Story match lost at its end counts in the career and changes nothing in Story (${JSON.stringify(lost)})`);
+  // It ends on its card alone, and the card waits for you: a vote on ordinary maps led out of Story (STORY-VOTE).
+  const card = playing && (await page.waitForFunction(() => {
+    const el = document.getElementById('match-progress');
+    const next = document.getElementById('am-next');
+    return el?.hidden === false && next ? { next: next.textContent, vote: document.getElementById('map-vote')?.hidden === false } : null;
+  }, null, { timeout: T(30000) }).then((x) => x.jsonValue(), () => null));
+  const waits = card && (await sim(page, (m) => Math.round((m.phaseEndTick - m.tick) / 60)));
+  check(!!card && !card.vote && card.next === 'Next map' && waits > 60, `a Story match ends on its card, which waits for you: no vote on other maps (${JSON.stringify({ ...card, waits })})`);
   const saved = playing && (await playOut(9, 3, 2, 'again'));
   check(!!saved && saved.on && saved.counted && saved.wins === 1 && JSON.stringify(saved.maps) === '["jade_empire/jungle_steps"]' && JSON.stringify(saved.characters) === '["core.chimp_aztec"]', `won on the card's Play again, it completes the map and unlocks its character (${JSON.stringify(saved)})`);
   const again = playing && (await playOut(9, 3, 3, 'restart'));
@@ -25210,8 +25219,9 @@ async function splitscreen5Flow(browser) {
  * eyes, whether a cockpit's interior and their own character are drawn for their camera, the gun in their hands,
  * and their HUD.
  */
-async function splitRide(browser, map, { assist = null, gamemode = 'core.tdm', stepped = false, graphics = null } = {}) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+async function splitRide(browser, map, { assist = null, gamemode = 'core.tdm', stepped = false, graphics = null, size = { width: 1280, height: 720 } } = {}) {
+  // (`size`: the page's. Smaller draws faster in software, for a flow that reads no pixels and no layout.)
+  const context = await browser.newContext({ viewport: size });
   const page = await context.newPage();
   livePages.add(page);
   const errs = [];
@@ -25945,9 +25955,11 @@ async function splitposeshadowFlow(browser) {
  * screen. St. John's has an outdoor bed (campus) and an indoor one (hall). Before, the beds followed the first player
  * alone: with the second player in the hall and the first outside, the hall was silent. The screen keeps one listener
  * (the room echo is still the first player's); the beds take every view's indoor level, and none plays louder than solo.
+ * Two flows since 2026-12-22 (SPLITBEDS-SPLIT: one of the longest on CI): `splitbeds`, both players in the same place,
+ * and `splitbedsapart`, one in and one out, both ways round. A small page: they read levels, never the picture.
  */
-async function splitbedsFlow(browser) {
-  const { context, page, errs, second, put } = await splitRide(browser, 'st_johns', { graphics: 'low' });
+async function bedsRide(browser) {
+  const { context, page, errs, second, put } = await splitRide(browser, 'st_johns', { graphics: 'low', size: { width: 640, height: 360 } });
   // A stand in the hall (the listener's room test says inside) and one out on the campus, 111 m off.
   const IN = [-32.08, 0.1, 61.2];
   const OUT = [-143.08, -1.31, 70.88];
@@ -26003,9 +26015,22 @@ async function splitbedsFlow(browser) {
     };
     return { settled: there && settled, there, inside: last.inside, outdoor: +last.outdoor.toFixed(3), indoor: +last.indoor.toFixed(3), ...(there && settled ? {} : { pulse }), ...(where ? { where } : {}) };
   };
+  return { context, errs, place, IN, OUT };
+}
+
+/** Both players in the same place: the beds as solo has them. */
+async function splitbedsFlow(browser) {
+  const { context, errs, place, IN, OUT } = await bedsRide(browser);
   const bothOut = await place(OUT, OUT);
   const bothIn = await place(IN, IN);
-  check(bothOut.settled && bothOut.outdoor === 1 && bothOut.indoor === 0 && bothIn.outdoor === 0.15 && bothIn.indoor === 1, `both players out on the campus: the campus bed alone, as solo; both in the hall: the hall bed, the campus a window's worth, as solo (${JSON.stringify({ bothOut, bothIn })})`);
+  check(bothOut.settled && bothIn.settled && bothOut.outdoor === 1 && bothOut.indoor === 0 && bothIn.outdoor === 0.15 && bothIn.indoor === 1, `both players out on the campus: the campus bed alone, as solo; both in the hall: the hall bed, the campus a window's worth, as solo (${JSON.stringify({ bothOut, bothIn })})`);
+  check(errs.length === 0, `no page errors (${errs.slice(0, 3).join(' | ')})`);
+  await context.close();
+}
+
+/** One in the hall and one out on the campus, both ways round: a bed for each, and one listener. */
+async function splitbedsapartFlow(browser) {
+  const { context, errs, place, IN, OUT } = await bedsRide(browser);
   const firstIn = await place(IN, OUT);
   const secondIn = await place(OUT, IN);
   check(secondIn.settled && secondIn.indoor > 0.3, `the second player in the hall, the first outside: the hall bed plays (${JSON.stringify(secondIn)})`);
@@ -26959,6 +26984,79 @@ async function splitscreen10Flow(browser) {
     fs.mkdirSync(pics, { recursive: true });
     await page.screenshot({ path: `${pics}/splitscreen10-holes.png` });
   }
+  // The first player's own actions on their body, which the second player sees (CQ01-P1-ACTIONS, 2026-12-22): in first
+  // person and in third, a swing (the katana's: a held knife swings again), a punch, a kick, a throw and a shield plant play once each, a grapple none.
+  // Before, player 1 stood still through all but the knife in third person.
+  // (Each let go once the match has it; their words come in order, so a doubled one would show in the list.)
+  await page.evaluate(() => {
+    const v = window.__cs.view;
+    const slot = window.__cs.slot;
+    const proto = Object.getPrototypeOf(v.avatars.get(slot).anim);
+    const trigger = proto.trigger;
+    window.__acted = [];
+    proto.trigger = function (act) {
+      if (v.avatars.get(slot)?.anim === this && ['melee', 'jab', 'kick', 'throw', 'interact', 'shoot'].includes(act)) window.__acted.push(act);
+      return trigger.call(this, act);
+    };
+  });
+  await sim(page, (m, me) => {
+    globalThis.__did = { melee: 0, throw: 0, plant: 0, grapple: 0 };
+    const push = m.pendingEvents.push;
+    const count = (list) => {
+      // (Not enumerable: the list is copied to the page.)
+      return Object.defineProperty(list, 'push', {
+        value(...ev) {
+          for (const e of ev) if (e.s === me.slot && e.e in globalThis.__did) globalThis.__did[e.e]++;
+          return push.apply(this, ev);
+        },
+      });
+    };
+    let events = count(m.pendingEvents);
+    Object.defineProperty(m, 'pendingEvents', { configurable: true, get: () => events, set: (list) => (events = count(list)) });
+    const hook = m.fireGrapple;
+    m.fireGrapple = function (...a) {
+      globalThis.__did.grapple++;
+      return hook.apply(this, a);
+    };
+  });
+  // (A small picture: this part looks at none, and a frame of both views takes a slow runner a while.)
+  await page.setViewportSize({ width: 480, height: 270 });
+  // On the second player's open ground, between them and the wall, their back to them.
+  const ahead = [spot.at[0] + Math.sin(spot.yaw) * 1.8, spot.at[1], spot.at[2] + Math.cos(spot.yaw) * 1.8];
+  await look(0, spot.yaw, 0);
+  for (const third of [false, true]) {
+    if ((await page.evaluate(() => window.__cs.thirdPerson())) !== third) await page.keyboard.press('KeyH');
+    const view = await page.waitForFunction((on) => window.__cs.thirdPerson() === on, third, { timeout: T(5000) }).then(() => true, () => false);
+    await page.evaluate(() => void (window.__acted.length = 0));
+    const did = [];
+    // (Buttons: fire 2, reload 4, throw 64, quick melee 2048.)
+    for (const [name, weapon, word, input] of [
+      ['katana', 'core.katana', 'melee', { buttons: 2 }],
+      ['grapple', 'core.grapple', 'grapple', { buttons: 2 }],
+      ['punch', 'core.rifle', 'melee', { buttons: 2048 }],
+      ['kick', 'core.rifle', 'melee', { buttons: 2048, forward: 1 }],
+      ['throw', 'core.rifle', 'throw', { buttons: 64 }],
+      ['plant', 'core.riot_shield', 'plant', { buttons: 4 }],
+    ]) {
+      // (Back where they stood each time: the grapple pulls them off, and a shield needs room ahead.)
+      await put(null, ahead);
+      await page.evaluate((id) => window.__give(id), weapon);
+      const ready = await page.waitForFunction(([id, at]) => { const l = window.__cs.local; const p = l.state.pos; return l.weapon?.id === id && l.raiseTicks === 0 && l.fireCooldown === 0 && l.state.grounded && Math.hypot(p.x - at[0], p.z - at[2]) < 0.3; }, [weapon, ahead], { timeout: T(8000) }).then(() => true, () => false);
+      await simWait(page, (m, me) => me.meleeCooldown === 0 && me.throwCooldown === 0, null, T(4000));
+      const had = await sim(page, (m, me, word) => { me.throwable = { kind: 'smoke', count: 1 }; for (const cv of [...m.covers]) if (cv.owner === me.slot) m.removeCover(cv); return globalThis.__did[word]; }, word);
+      await page.evaluate((i) => void (window.__autoInput = { forward: 0, right: 0, ...i }), input);
+      const done = await simWait(page, (m, me, [word, n]) => globalThis.__did[word] > n, [word, had], T(8000));
+      await page.evaluate(() => void (window.__autoInput = { forward: 0, right: 0, buttons: 0 }));
+      did.push(`${name}${ready ? '' : ' (not ready)'}${done ? '' : ' (not done)'}`);
+    }
+    await page.waitForFunction(() => window.__acted.includes('interact'), null, { timeout: T(8000) }).catch(() => {});
+    const acted = await page.evaluate(() => [...window.__acted]);
+    // (Punches take turns, jab and cross: the second round's is the cross, the `melee` clip.)
+    check(
+      view && acted.join() === `melee,${third ? 'melee' : 'jab'},kick,throw,interact`,
+      `the first player in ${third ? 'third' : 'first'} person: their katana swing, punch, kick, throw and shield plant each play once on their body for the second player's view, a grapple none (${JSON.stringify({ did, acted })})`,
+    );
+  }
   // The match ends while the second player runs (N04, 2026-12-15): every seat's prediction stops on the end signal,
   // not only the first's (before, theirs ran on through the intermission), and they come to rest where the match ended
   // them, however their stick is held.
@@ -27858,10 +27956,36 @@ async function progressionFlow(browser) {
 }
 
 /**
+ * The card after a match stands above the vote on the next map, all of it on the screen, and each of its choices is
+ * what the mouse finds at its middle. (`who`: whose screen, in the check's words and the picture's name.)
+ */
+async function cardAboveVote(page, w, h, who = '') {
+  await page.setViewportSize({ width: w, height: h });
+  const seen = await page.waitForFunction((width) => {
+    const card = document.getElementById('match-progress');
+    const vote = document.getElementById('map-vote');
+    const bs = [...(card?.querySelectorAll('.mp-actions button') ?? [])];
+    if (innerWidth !== width || !card || card.hidden || card.dataset.done !== '1' || vote?.hidden !== false || !bs.length) return null;
+    const under = (b) => {
+      const r = b.getBoundingClientRect();
+      const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return at === b || b.contains(at) ? 'itself' : at ? (at.closest('#map-vote') ? 'the vote' : at.id || at.className) : 'nothing';
+    };
+    const c = card.getBoundingClientRect();
+    const v = vote.getBoundingClientRect();
+    return { card: [Math.round(c.top), Math.round(c.bottom)], vote: [Math.round(v.top), Math.round(v.bottom)], buttons: Object.fromEntries(bs.map((b) => [b.id, under(b)])) };
+  }, w, { timeout: T(30000) }).then((x) => x.jsonValue(), () => null);
+  check(!!seen && seen.card[0] >= 0 && seen.card[1] <= seen.vote[0] && seen.vote[1] <= h && Object.values(seen.buttons).every((x) => x === 'itself'),
+    `${who}${w}×${h}: the card stands above the vote, and each of its choices can be seen and clicked (${JSON.stringify(seen)})`);
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/vote-card-${who ? 'two-' : ''}${w}x${h}.png`, timeout: T(60000) }).catch(() => {});
+}
+
+/**
  * The vote with the post-match card (owner, 2026-12-11: "the countdown/intermission for next map never completed …
  * the 120s still shows"): offline, a match that counts ends with the vote on. The post-match card doesn't hold the
  * intermission while the vote is on (a held scoreboard kept the vote open as long: up to 10 minutes, shown as 120 s),
- * so the vote counts down from about 12 s, you vote, and the match moves to the winner on its own.
+ * so the vote counts down from about 12 s, you vote, and the match moves to the winner on its own. While both are up,
+ * the card stands above the vote and each of its choices can be clicked, with two players on one screen too.
  */
 async function intermissionvoteFlow(browser) {
   const errors = [];
@@ -27889,10 +28013,36 @@ async function intermissionvoteFlow(browser) {
     return document.getElementById('map-vote')?.hidden === false && Number.isFinite(left) ? { left, card: document.getElementById('match-progress')?.hidden === false } : null;
   }, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => null);
   check(!!open && open.left <= 20, `the vote opens counting down from about 12 s, not held to 120 (${JSON.stringify(open)})`);
+  // The card with your XP stands above the vote, every choice of it in sight (VOTE-OVER-CARD: the vote lay over all
+  // four). The match's last five seconds, when the card is up, are held for the look: the end moves on with the clock.
+  await sim(page, (m) => void (globalThis.__lastSeconds = setInterval(() => (m.phaseEndTick = m.tick + 290), 100)));
+  await cardAboveVote(page, 1280, 720);
+  await cardAboveVote(page, 844, 390);
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.keyboard.press('1');
+  await sim(page, () => clearInterval(globalThis.__lastSeconds));
   const moved = await page.waitForFunction((was) => window.__cs?.ended || (window.__cs?.map && window.__cs.map !== was) || window.__cs?.phase?.() === 'countdown' ? true : null, before, { timeout: T(60000) }).then(() => true, () => false);
   check(moved, 'you vote and the match moves on to the next one by itself');
   await context.close();
+
+  // Two players on one screen: the card and the vote are the whole screen's (they were cut to the first player's half,
+  // and at this size none of the card's choices could be seen).
+  const couch = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const two = await couch.newPage();
+  livePages.add(two);
+  two.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  await two.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=arena&gamemode=core.tdm&seats=2&vote=1`);
+  const both = await two.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.timeLeft?.() > 0 && window.__couch?.seats?.length && window.__cs.career?.() ? true : null, null, { timeout: T(180000) }).then(() => true, () => false);
+  check(both, 'two players on one screen: a match starts (the vote on)');
+  if (both) {
+    await two.evaluate(() => void (window.__cs.career().startedAt -= 60_000));
+    await sim(two, (m) => {
+      m.endMatch();
+      globalThis.__lastSeconds = setInterval(() => (m.phaseEndTick = m.tick + 290), 100);
+    });
+    await cardAboveVote(two, 1280, 720, 'two players, ');
+  }
+  await couch.close();
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
 }
 
@@ -32262,7 +32412,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitdrive: splitdriveFlow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitbeds: splitbedsFlow, splitsun: splitsunFlow, splitpose: splitposeFlow, splitposereverse: splitposereverseFlow, splitposeshadow: splitposeshadowFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitdrive: splitdriveFlow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitbeds: splitbedsFlow, splitbedsapart: splitbedsapartFlow, splitsun: splitsunFlow, splitpose: splitposeFlow, splitposereverse: splitposereverseFlow, splitposeshadow: splitposeshadowFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
