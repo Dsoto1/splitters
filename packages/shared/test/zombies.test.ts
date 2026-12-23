@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CORE_BOT_PROFILES, DEFAULT_ZOMBIES_RULES, NPC_ID_BASE, TICK_RATE, initPhysics, loadMap, playableModes, type GameEvent, type MapDocument, type Vec3 } from '../src/index.ts';
+import { readFileSync } from 'node:fs';
+import { CORE_BOT_PROFILES, DEFAULT_RULES, DEFAULT_ZOMBIES_RULES, NPC_ID_BASE, TICK_RATE, initPhysics, loadMap, playableModes, type GameEvent, type MapDocument, type Vec3 } from '../src/index.ts';
 import { Match, initNavigation } from '../src/match.ts';
-import { ZOMBIE_BREAK_SECONDS, ZOMBIE_FIRST_BREAK_SECONDS, ZombieSurvival, zombieCap, zombiesInWave, type ZombieHost } from '../src/sim/zombies.ts';
+import { ZOMBIE_BREAK_SECONDS, ZOMBIE_FIRST_BREAK_SECONDS, ZOMBIE_LOST_SECONDS, ZombieSurvival, zombieCap, zombiesInWave, type ZombieHost } from '../src/sim/zombies.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -12,6 +13,9 @@ function fakeHost(players = 2) {
     tick: 0,
     players: Array.from({ length: players }, (_, i) => ({ slot: i, alive: true, pos: { x: 0, y: 0, z: 0 }, eye: { x: 0, y: 1.6, z: 0 }, bot: false })),
     zombies: new Map<number, boolean>(),
+    at: new Map<number, Vec3>(),
+    cutOff: (_p: Vec3): boolean => false,
+    seen: false,
     events: [] as GameEvent[],
     defeated: false,
     nextId: 1000,
@@ -25,13 +29,16 @@ function fakeHost(players = 2) {
       { x: 40, y: 0, z: 0 },
       { x: 5, y: 0, z: 0 },
     ],
-    sees: () => false,
-    spawnZombie: () => {
+    inPlay: (p) => !state.cutOff(p),
+    sees: () => state.seen,
+    spawnZombie: (pos) => {
       const id = state.nextId++;
+      state.at.set(id, { ...pos });
       state.zombies.set(id, true);
       return id;
     },
-    zombieAlive: (id) => state.zombies.get(id) === true,
+    zombieAt: (id) => (state.zombies.get(id) ? state.at.get(id)! : null),
+    takeAway: (id) => void state.zombies.delete(id),
     revive: (slot) => (state.players[slot]!.alive = true),
     emit: (ev) => state.events.push(ev),
     defeat: () => (state.defeated = true),
@@ -94,6 +101,44 @@ describe('zombie survival director', () => {
     run(z, state, 1);
     expect(state.defeated).toBe(true);
   });
+
+  it('raises them only where there is a way out, and somewhere all the same when no place has one', () => {
+    const { state, host } = fakeHost(1);
+    const spots = Array.from({ length: 20 }, (_, i) => ({ x: 20 + 2 * i, y: 0, z: 0 }));
+    host.spawnSpots = () => spots;
+    let roll = 0;
+    host.random = () => (roll = (roll + 0.37) % 1);
+    state.cutOff = (p) => p.x !== 34 && p.x !== 50;
+    run(new ZombieSurvival(host), state, ZOMBIE_FIRST_BREAK_SECONDS + 20);
+    expect(new Set([...state.at.values()].map((p) => p.x))).toEqual(new Set([34, 50]));
+    const none = fakeHost(1);
+    none.state.cutOff = () => true;
+    run(new ZombieSurvival(none.host), none.state, ZOMBIE_FIRST_BREAK_SECONDS + 20);
+    expect(none.state.zombies.size).toBeGreaterThan(0);
+  });
+
+  it('one that gets no nearer to anybody, out of sight, comes up elsewhere: the wave can always be beaten', () => {
+    const { state, host } = fakeHost(2);
+    const z = new ZombieSurvival(host);
+    run(z, state, ZOMBIE_FIRST_BREAK_SECONDS + 20);
+    const [stuck, coming, near] = [...state.zombies.keys()] as [number, number, number];
+    state.at.set(near, { x: 10, y: 0, z: 0 });
+    const left = z.left;
+    for (let s = 0; s < ZOMBIE_LOST_SECONDS + 2; s++) {
+      state.at.get(coming)!.x -= 0.6;
+      run(z, state, 1);
+    }
+    expect([state.zombies.has(stuck), state.zombies.has(coming), state.zombies.has(near)]).toEqual([false, true, true]);
+    expect(z.left).toBe(left);
+    // In somebody's sight it stays: it can be shot.
+    const s2 = fakeHost(1);
+    s2.state.seen = true;
+    const z2 = new ZombieSurvival(s2.host);
+    run(z2, s2.state, ZOMBIE_FIRST_BREAK_SECONDS + 20);
+    const first = [...s2.state.zombies.keys()][0]!;
+    run(z2, s2.state, ZOMBIE_LOST_SECONDS + 5);
+    expect(s2.state.zombies.has(first)).toBe(true);
+  });
 });
 
 /** An open yard of 4 × 4 cells. */
@@ -106,6 +151,27 @@ function yard(): MapDocument {
 }
 
 describe('zombies mode', () => {
+  it.each(['core.zombies', 'core.horde'] as const)('%s on a map with a cut-off rim: every one rises where it can get out', (mode) => {
+    // Four places in five of Atomic Court's floor are ground outside its walls.
+    const r = loadMap(readFileSync(new URL('../../../maps/atomic_court.json', import.meta.url), 'utf8'));
+    if (!r.ok) throw new Error('atomic_court');
+    const match = new Match(r.map, DEFAULT_RULES[mode], 2);
+    const me = match.addHuman('me')!;
+    const seen = new Set<number>();
+    const out: Vec3[] = [];
+    for (let t = 0; t < TICK_RATE * 60; t++) {
+      match.step();
+      me.health = me.maxHealth;
+      for (const z of match.actors()) {
+        if (!z.npc || seen.has(z.slot)) continue;
+        seen.add(z.slot);
+        if (!match.inPlay(z.move.pos)) out.push({ ...z.move.pos });
+      }
+    }
+    expect(seen.size).toBeGreaterThan(5);
+    expect(out).toEqual([]);
+  });
+
   it('is offered on every map', () => {
     expect(playableModes(yard())).toContain('core.zombies');
   });
