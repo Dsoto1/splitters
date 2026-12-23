@@ -191,9 +191,10 @@ steppers 48 high from 655; TEAMS & PLAYERS 720; second pair 744 and 763; size ch
 
 On a real phone (844 high) the page scrolls as a whole; while Start Match is out of view a slim bar with it stands at the lower edge, as today.
 
-Type there, in pixels (same fonts and spacing as on the desktop): title 33, map name 26.6, 8V8 22.3, START MATCH 20.3, mode name 17.8,
-stepper numbers 15.4, row labels and BALAM 14.6, facts and creator 14.2, HOME 13.6, kicker 13.4, CHOOSE MAP and TEAMS & PLAYERS 13.1, the
-count 13, chips 12.7, OFFLINE and SPECTATE 12.5, tabs 12.2. **Everything smaller in the picture is 12 with us** (listed below).
+Type there, in pixels (same fonts as on the desktop; spacing in `tools/dev/menu-standin/compact.css`): title 33, map name 26.6, 8V8 22.3,
+START MATCH 20.7, mode name 18, stepper numbers 15.4, row labels 14.95, facts and creator 14.9, BALAM and HOME 13.6, kicker 13.4, CHOOSE MAP
+and TEAMS & PLAYERS 13.2, the count 13, chips 12.7, SPECTATE 12.4, tabs 12.2. **Everything smaller in the picture is 12 with us** (listed
+below). Start Match's cut corner is 14.5 × 13.5 there, the tab's cyan line 3, the mode row's cyan bar 4.
 
 The picture shows three size chips, "16 max" and Per team at its limit: that is what that device may play, so ours says what the player's own
 device holds.
@@ -226,8 +227,22 @@ table below; the pictures looked at by the one who built it and by lane A's lead
 phone on its side, keyboard, controller, reduced motion, larger text, a long map name and a long author's name, a locked map, a community
 map, Sandgate → Iron Coast → Sandgate.
 
-**The sheet has been tried.** A stand-in page outside the game, written only from these sizes, has 69 of the 70 labels of Match Setup's
-first view within 1.25 px of the picture at 1024 × 576 (23 Dec 2026, 03:57 UTC).
+**The sheet has been tried: `tools/dev/menu-standin/`.** A small page outside the game, written only from these sizes, with the reference's
+sample words. `FONTS=<folder with bc700, bc900i, pm600, b600 .woff2> node tools/dev/menu-standin/serve.mjs 5388`, then the comparison on it.
+23 Dec 2026, 04:36 UTC, labels within 1.25 px of the picture:
+
+| Screen | Right | What is off |
+|---|---|---|
+| Match Setup, desktop | 69 of 70 | one digit, 1.1 px |
+| Match Setup, phone | 56 of 61 | "48 max" for "16 max"; LEVEL 04, CHARACTER and 8V8 / are 12 px instead of 10 to 11 |
+| Bots & AI | 61 of 63 | "7 bots + you" 1.5 px; one sentence is worded as the game says it |
+| Rules | 63 of 74 | the foot, by choice (below); three small labels, 1.2 px |
+| Presets | 46 of 51 | the empty list's two lines 5 px, SAVE THIS SETUP 1.4 px and 3.6 wider |
+| Change Mode, desktop | 36 of 39 | the footer's "← → MODE" 1.6 px |
+| Change Mode, phone | 29 of 33 | the mono line over the name, 1 to 2 px |
+
+Its four stylesheets are meant to become the client's own (`design/`): the shared parts, Match Setup's places, Change Mode, the compact
+layout. The folder goes when the real pages stand.
 
 ## What still differs, and why
 

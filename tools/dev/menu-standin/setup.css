@@ -1,0 +1,15 @@
+/* Match Setup's own places. */
+.s-maps { margin-top: calc(var(--u) * 19) !important; }
+.s1 { margin: calc(var(--u) * 20) 0 0 !important; }
+.pane-match .p2 { margin-top: calc(var(--u) * 15); }
+.r1 { margin-top: calc(var(--u) * 16.5); } .r2 { margin-top: calc(var(--u) * 11); }
+.r1 .row-label { padding-bottom: 0; }
+.stack { display: grid; gap: calc(var(--u) * 10.5); padding-top: calc(var(--u) * 5.5); } .stack.tight { gap: calc(var(--u) * 6.4); padding-top: calc(var(--u) * 3); }
+.pane-bots .d-sec { margin-top: calc(var(--u) * 26); }
+.pane-bots .d-teams { margin-top: calc(var(--u) * 12); } .pane-bots .d-note { margin-top: calc(var(--u) * 16); }
+.pane-presets .s0 { margin-top: calc(var(--u) * 19.5) !important; }
+.pane-presets .d-name { margin-top: calc(var(--u) * 13) !important; }
+.pane-presets .d-name + .d-note { margin-top: calc(var(--u) * 8.5); }
+.pane-presets .d-go { margin-top: calc(var(--u) * 14); }
+.pane-presets .d-go + .d-sec { margin-top: calc(var(--u) * 31); }
+.pane-presets .d-sec + .d-note { margin-top: calc(var(--u) * 15); }

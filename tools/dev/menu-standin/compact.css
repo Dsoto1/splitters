@@ -1,0 +1,103 @@
+/* ---- The compact layout: under 680 px wide the page is one column that scrolls as a whole, in plain pixels. No lettering under 12 px. */
+@media (max-width: 679.98px) {
+  .tt-design { --u: 0.64px; overflow: hidden auto; }
+  .d-page { grid-template: 45px auto 42px / minmax(0, 1fr); position: relative; min-height: 100%; }
+  .d-page::before { inset: 0; }
+  .d-inner { width: 100%; }
+  .d-head .d-inner { height: 44px; padding: 0 14px; }
+  .d-mark { width: 32px; height: 32px; margin-top: 0 !important; }
+  .d-sep { height: 44px; margin: 0 14px 0 12px; }
+  .tt-design .d-back { padding-top: 2px; gap: 9px; font-size: 13.6px; }
+  .d-back svg { width: 13px; height: 12px; margin-top: -1px; }
+  .tt-design .d-who { gap: 7px; }
+  .d-who .d-pic { width: 32px; height: 32px; }
+  .d-who b { margin-top: 1px; font-size: 12px; letter-spacing: 0.08em; }
+  .d-who small { font-size: 12px; letter-spacing: -0.03em; margin-top: 1px; }
+  .d-cols, .d-modes { display: block; padding: 0 12px 20px; }
+  .d-left { display: block; padding: 18px 0 0; }
+  .d-kicker { gap: 6px; font-size: 13.4px; }
+  .d-kicker::before { width: 21px; height: 11px; margin-top: 0; }
+  .d-titlerow { height: 51.5px; position: relative; }
+  .d-title { margin-top: 6.2px !important; font-size: 33px; }
+  .tt-design .d-char { position: absolute; right: 0; top: -11.6px; margin: 0; width: 105px; height: 47px; }
+  .d-char img { left: 2px; top: 0.5px; width: 43px; height: 43px; }
+  .d-char span { left: 48.5px; top: 8.5px; }
+  .d-char small { font-size: 12px; letter-spacing: 0; }
+  .d-char b { margin-top: 1.4px; font-size: 13.6px; letter-spacing: 0.02em; }
+  .d-char svg { display: none; }
+  .d-map { height: 148px; }
+  .d-tag { left: 7px; top: 9px; height: 21px; padding: 0 8px; gap: 7px; font-size: 12px; letter-spacing: 0.02em; }
+  .d-tag svg { width: 9px; height: 11px; }
+  .d-map h3 { left: 12px; bottom: 36px; font-size: 26.6px; }
+  .d-map .d-size { right: 12px; bottom: 36px; font-size: 22.3px; }
+  .d-map :is(.d-facts, .d-by) { bottom: 13px; font-size: 14.9px; }
+  .d-facts { left: 12px; gap: 9px; }
+  .d-by { right: 12px; bottom: 13px !important; }
+  .d-sec { gap: 10px; font-size: 13.2px; }
+  .d-sec small { font-size: 13px; letter-spacing: 0.037em; margin-right: 0; }
+  .s-maps { margin-top: 14.500px !important; }
+  .d-grid { margin-top: 8px; grid-auto-rows: 58px; gap: 5.500px 5px; overflow: visible; }
+  .d-card b { left: 7px; right: 4px; bottom: 6px; font-size: 12px; letter-spacing: 0.048em; }
+  .d-card.on::after { width: 19px; height: 15px; }
+  .d-card.on i { right: 4px; top: 4px; width: 8px; height: 5px; }
+  .d-panel { margin: 18px 0 0; }
+  .d-tabs { height: 45px; } .d-tab.on::after { height: 3px; }
+  .tt-design .d-tab { font-size: 12.2px; letter-spacing: 0.06em; padding-bottom: 2.5px; }
+  .d-body { overflow: visible; padding: 9px 11px 0; }
+  .d-foot { margin: 0 11px 13px; padding-top: 9.2px; }
+  .tt-design .d-mode { height: 47px; padding: 0 10.3px 0 13.5px; box-shadow: inset 0 0 0 1px #283548, inset 4px 0 0 var(--d-cyan); }
+  .d-mode > svg { width: 16px; height: 16px; }
+  .d-mode b { margin: 1px 0 0 8px; font-size: 18px; }
+  .d-mode span { margin-top: 1px; gap: 6px; font-size: 12px; letter-spacing: 0.015em; }
+  .d-mode span svg { width: 10px; height: 9px; }
+  .d-pair { gap: 8px; margin-top: 17.75px; }
+  .d-pair .d-row { display: block; min-height: 0; }
+  .d-pair .row-label { display: block; padding: 0 0 7px; }
+  .d-row { min-height: 45px; }
+  .d-row > label, .d-row > .row-label { font-size: 14.95px; }
+  .d-pair .d-step { width: 100%; }
+  .d-step { width: 130px; height: 48px; font-size: 15.400px; }
+  .tt-design .d-step button { width: 46px; }
+  .d-step button::before, .d-step button.plus::after { width: 11px; margin-left: -5.500px; }
+  .s1 { margin-top: 13.5px !important; }
+  .pane-match .p2 { margin-top: 12px; }
+  .d-chips { gap: 3px; }
+  .d-chips.six { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; margin-top: 6.6px; }
+  .d-chips.six > :nth-child(n + 4) { display: none; } /* the stand-in only: the picture's device holds 16 players, so it has three sizes */
+  .tt-design .d-chip { min-width: 44px; height: 45px; padding: 0 7.500px; font-size: 12.700px; }
+  .r1 { margin-top: 11.7px; } .r2 { margin-top: 5.8px; }
+  .d-foot-row { gap: 3px; }
+  .d-foot-row .d-chip { height: 45px; padding: 0 6.500px; }
+  .tt-design .d-tick { gap: 6px; height: 45px; font-size: 12.400px; }
+  .d-tick::before { width: 18px; height: 18px; }
+  .tt-design .d-start { margin-top: 8.7px; height: 54px; padding: 0 11px 0 15px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 13.5px), calc(100% - 14.5px) 100%, 0 100%); }
+  .d-start > i { width: 13.5px; height: 16px; }
+  .d-start b { margin-left: 6px; font-size: 20.7px; }
+  .d-start span { gap: 7.9px; margin-top: -2.4px; font-size: 12px; letter-spacing: 0.02em; }
+  .d-start svg { display: none; }
+  .d-footer .d-inner { height: 41px; padding: 0 14px; }
+  .d-footer .d-place { gap: 16px; margin-top: -1px; font-size: 12px; letter-spacing: 0.005em; }
+  .d-place svg { width: 10px; height: 10px; }
+  .d-keys { display: none; }
+  /* Change Mode */
+  .d-modes { padding: 5px 13px 19px; }
+  .d-modes .d-left { padding-bottom: 0; } .d-modes .d-titlerow { height: 53px; } .d-modes .d-title { margin-top: 6px !important; font-size: 33.9px; }
+  .d-filters { margin: 0; height: auto; display: grid; grid-template-columns: 113.5fr 123fr 127.5fr; }
+  .tt-design .d-filter { height: 45px; font-size: 13.1px; text-align: center; }
+  .tt-design .d-filter.on { margin: 0; padding: 0; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+  .d-tiles { margin-top: 9.6px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 66px; gap: 6.25px 6px; overflow: visible; }
+  .d-tile.wide { grid-column: auto; } .d-tile.wide.whole { grid-column: 1 / -1; }
+  .d-tile > svg { left: 9.5px; top: 7px; width: 18px; height: 18px; }
+  .d-tile b, .d-tile.wide b { left: 8px; bottom: 8.4px; font-size: 16.3px; }
+  .d-tile.on b, .d-tile.wide.on b { left: 9.4px; bottom: 9.8px; }
+  .d-tile.on::after { width: 27.5px; height: 24px; clip-path: polygon(0 0, 100% 0, 100% 100%, 33% 100%); } .d-tile.locked::after { width: 24.5px; height: 22px; clip-path: polygon(0 0, 100% 0, 100% 100%, 30% 100%); }
+  .d-tile.on > i { right: 9px; top: 8px; width: 10px; height: 5px; }
+  .d-tile .lock { right: 8px; top: 6px; width: 12px; height: 12px; }
+  .d-look { margin: 12px 0 0; padding: 151px 14px 16px; }
+  .d-look > img { height: 150px; }
+  .d-look .d-what { gap: 11px; font-size: 12px; letter-spacing: 0; } .d-what svg { width: 11px; height: 11px; margin-right: 3.6px; } .d-what i { margin-right: 1.2px; }
+  .d-look h3 { margin: 13px 0 0 -1px; font-size: 29.7px; }
+  .d-look > p:not(.d-what) { margin-top: 13px; min-height: 42px; font-size: 16px; }
+  .tt-design .d-look .d-start { margin-top: 15px; height: 51px; padding: 0 17px 0 16px; }
+  .d-look .d-start b { font-size: 21.5px; } .d-look .d-start svg { display: block; width: 16px; height: 15px; }
+}
