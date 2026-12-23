@@ -1,4 +1,5 @@
-// What Breakthrough does today when one side has nobody in it (BT-EMPTY-ATTACK). No bots, teams of three; five yards in a row, one sector.
+// What Breakthrough does when one side has nobody in it (BT-EMPTY-ATTACK), on any checkout. No bots, teams of three; five yards in a row, one
+// sector. The fourth column says when the round in play ended, if it did: what stands beside it then belongs to the next match.
 //   node --experimental-transform-types --no-warnings today.ts <checkout>
 const root = process.argv[2]!;
 const s: any = await import(`${root}/packages/shared/src/index.ts`);
@@ -18,11 +19,17 @@ function game() {
   }
   const m = new M.Match(map, { ...s.DEFAULT_RULES['core.breakthrough'], teamSizes: [3, 3] }, 4);
   const mode = m.mode as any, filler = new M.BotFiller(m);
-  const step = (n: number) => { for (let i = 0; i < n; i++) m.step(); };
+  let from = -1, ended = '';
+  const step = (n: number) => {
+    for (let i = 0; i < n; i++) {
+      m.step();
+      if (from >= 0 && !ended && mode.outcome !== s.BT_ROUND_PLAYING) ended = `${mode.outcome === s.BT_ROUND_DEFENDERS ? 'defenders win' : 'attackers win'} after ${Math.round((m.tick - from) / T)} s`;
+    }
+  };
   const human = (name: string, side: 'attackers' | 'defenders') => m.addHuman(name, undefined, mode[side]);
   const kill = (c: any) => m.kill(c, null, 'core.knife');
-  const left = () => Math.round((mode.clockEnd - m.tick) / T);
-  const won = () => mode.outcome === s.BT_ROUND_PLAYING ? 'plays on' : mode.outcome === s.BT_ROUND_DEFENDERS ? 'defenders win' : `outcome ${mode.outcome}`;
+  const left = () => { if (from < 0) from = m.tick; return Math.round((mode.clockEnd - m.tick) / T); }; // (The first look starts the count.)
+  const won = () => ended || 'plays on';
   return { m, mode, filler, step, human, kill, left, won };
 }
 const rows: string[][] = [];
