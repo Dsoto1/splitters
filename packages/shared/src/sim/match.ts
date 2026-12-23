@@ -9737,8 +9737,9 @@ export class Match {
     });
   }
 
+  /** Who a radar or its jamming belongs to: a team, the one side everybody is on (co-op, Zombies, Horde), or yourself. */
   private uavSide(c: Combatant): string {
-    return this.teams && c.faction ? `team:${c.faction}` : `slot:${c.slot}`;
+    return c.faction ? `team:${c.faction}` : `slot:${c.slot}`;
   }
 
   /** Under an enemy Counter-UAV: the minimap shows static. */

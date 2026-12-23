@@ -14,6 +14,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: every match on Medium or High left one small picture (the clouds' shade on the ground) in memory until the page was closed.
 - Capture the Flag and Fort Wars: overtime shows each side's flag time, which decides the match if nobody captures.
 - Split screen: every player now sees their own kill streaks and healing; only Player 1 did.
+- Fixed: in Zombies and co-op a squadmate's radar (UAV) now shows on everyone's minimap, and their Counter-UAV no longer jams yours or reads as an enemy's.
 - Split screen: every player now sees the match's messages ("Time's up: last round", overtime, the barrier coming down); only Player 1 did.
 - The respawn key does nothing for five seconds after an enemy last hit you, in every mode: it took the kill from them. Press it then and the screen says how long is left. Stuck and not under fire, it works as before.
 - Fixed: reconnecting no longer brings you back from a death. If you fell and then left while spectating, or stayed away until your place was given up, you return to your side and wait for the next round, wave or respawn, even if the match's host has changed. Spectators who reconnect get their score back.

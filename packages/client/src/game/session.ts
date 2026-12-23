@@ -300,7 +300,7 @@ import { VehiclePrediction, predictVehicles } from './vehiclePrediction.ts';
 import { SessionAudio } from './sessionAudio.ts';
 import type { Ear } from '../audio/ears.ts';
 import { topScorer } from '../audio/announcer.ts';
-import { ownLine } from './ownLines.ts';
+import { ownLine, streakLine } from './ownLines.ts';
 import { RespawnWait } from './respawnWait.ts';
 import { LowHealthWarning } from './lowHealth.ts';
 import { NIGHT_CUE_SOUNDS, nightCueVoice } from './nightSightCue.ts';
@@ -3940,12 +3940,7 @@ export class GameSession {
           } else if (ev.e === 'recap') {
             if (ev.s === this.slot) this.showRecap(ev);
           } else if (ev.e === 'streak') {
-            const reward = STREAK_REWARDS[ev.r];
-            if (reward) {
-              const mine = this.hud.team(this.slot)?.id;
-              const ally = ev.s === this.slot || (!!mine && this.hud.team(ev.s)?.id === mine);
-              if (!ownLine(ev, this.slot, this.hud)) this.hud.say(ev.s, `${reward.name} (${reward.kills} kill streak)${ally ? '' : ' — enemy'}`);
-            }
+            streakLine(ev, this.slot, this.hud, this.relationOf(() => this.slot));
           } else if (ev.e === 'heal') {
             ownLine(ev, this.slot, this.hud);
           } else if (ev.e === 'msg') {
