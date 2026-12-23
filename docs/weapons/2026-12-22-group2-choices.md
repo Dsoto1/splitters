@@ -185,7 +185,7 @@ Foam uses the sandbags' code (`deployCover`): a solid box, square to the shooter
 | B7 | A teammate's only way out blocked (a corridor, a room with one door) | They can shoot it down with their own gun, or get over it if a 1 m sandbag wall can be got over there. To be tried on foot and with the slowest gun | Approved ("either team can destroy it"); the way over is to be measured |
 | B8 | Two foams from one player, a third fired | The owner's oldest goes; nobody else's foam, sandbags or planted shield does | Engineering (above) |
 | B9 | Many players' foam, sandbags and shields: more than 16 in all | The shared limit of 16 takes the oldest, as today | Today's rule |
-| B10 | A doorway filled, open door | It may stand there, and both sides can break it. The door doesn't shut through it: as with sandbags in a doorway today, to be looked at first | Proposed |
+| B10 | A doorway filled, open door | It may stand there, and both sides can break it. **As built (2026-12-23): a door that shuts by itself shuts through it, as it does through sandbags today;** left so (lead) | Built |
 | B11 | A doorway with the door shut, foam against it | The door opens as it does against sandbags today; nobody is pushed into a wall | Proposed |
 | B12 | A bomb site, a flag stand, the hill | It may stand there; flag, bomb and hill work with it beside or on the spot, or it doesn't set there. Which of the two: to be measured, nothing may become unreachable | Proposed |
 | B13 | Foam on a start point | Nobody starts inside it. The start is put beside it or elsewhere, or the foam doesn't set there | Proposed |

@@ -475,6 +475,20 @@ The four new kinds of docs/weapons/2026-12-14-group1-plan.md borrowed other guns
 - **Size:** 31 KB of new Opus (blast 9 KB, wind-up 3 KB, lift 19 KB); every one `lazy`, loaded with a match.
 - **Tests:** `client/test/windAudio.test.ts` (the loop pitched and cut on release, the one-shot once per wind-up, a gun without one silent), `shared/test/mechanics.test.ts` (`wu` while the Repulsion and Lumen wind, gone after the shot, none for the Railgun), `shared/test/snapshotBinary.test.ts` (version 10).
 
+## The Barrier Foam Cannon's sounds (2026-12-23)
+
+Four are synthesised by the game (`audio/synth.ts`; no recording in the owner's folders is foam, rubber or a squeak, and the snow steps, the nearest dry crunch, already mean footsteps here). **Made by measurement and by picture, not by ear.**
+
+| Moment | Sound | Recipe | What it is |
+|---|---|---|---|
+| Fired | `fire.foam` | `foamshot` | A hollow, wet thoomp: a falling low note, a second one above it that a small speaker can play (53 % of it lies over 300 Hz), two late bubbles |
+| Sets | `foam.set` | `foamset` | A breath of air and three rubs, each shorter and higher: a squeak. Caption "Foam setting" |
+| A round stops in it | `foam.hit` | `foamhit` | A dull pock, 0.12 s, no ring |
+| Shot to pieces | `foam.break` | `foambreak` | A dry crunch, thick at first and thinning out. Caption "Foam breaks" |
+| Picked up | `pickup.barrier_foam` | (recorded) | Sonniss 2017, SoundMorph: Mechanism - Designed Mega Steam Lever-001, 0 s + 1.10, fade 0.5 |
+
+A wall that stood before you joined doesn't squeak, and an oldest that makes room for a third goes quietly. A weapon has a pickup sound of its own by having one in content/sounds.json, `pickup.<weapon>` (`pickupSoundOf`, sessionAudio.ts); every other gun keeps `pickup.weapon`. Tests: client/test/foamSounds.test.ts.
+
 ## Sound captions (2026-11-24)
 
 The owner's ask (2026-11-19, "A"): important sounds shown on screen for hard-of-hearing players and phone play with the sound off. **Options → Accessibility → Sound captions**: **Off** (the default), **On** ("Gunfire ×3"), or **On, with direction** ("Gunfire, left ×3", "Grenade! behind", "Footsteps, far right"). Kept in the browser (`tiletrigger.captions`) and, signed in, on the account (the profile's new `prefs` map): Options shows and saves the account's value, and a match brings the browser in step with the account as it starts (`game/prefSync.ts`, in-match code; the menu's first load stays at its budget). An older hub keeps it in the browser only; the hub needs a redeploy for it.

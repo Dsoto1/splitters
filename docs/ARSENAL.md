@@ -20,6 +20,26 @@ All gameplay numbers live in `content/weapons/*.json`, `content/throwables.json`
 Right mouse fires a second trigger when the held weapon has one, otherwise it
 zooms.
 
+## Barrier Foam Cannon (2026-12-23)
+
+`core.barrier_foam`, code 101, a map pickup only: no class, no loadout, never rolled by a random pickup (`rolls: false`). Group 2's first weapon (docs/weapons/2026-12-20-group2-design.md, docs/weapons/2026-12-22-group2-choices.md).
+
+**What it does.** Fires a glob in an arc (18 m/s) that swells into a wall 2 m wide, 1 m high and 0.6 m thick where it lands, square to the shooter. The wall stops every shot from the tick it stands, its owner's too, and breaks after 120 damage from anyone. Four charges; one comes back every 8 s, in the hand or not. Two of yours stand at once: a third takes the oldest away. Where it can't stand (somebody there, a start point, something that moves, no ground) the charge comes back.
+
+**How it is built.** The rule is the projectile's `cover` (`{ half, health, each }`, content/weapons/barrier_foam.json; `Match.deployCover`): the sandbags' own path with an owner's count. On the wire a cover row's kind is the weapon's code. A page that doesn't know the code draws sandbags.
+
+**How it looks.**
+- `game/foamWall.ts`: eight cells round a dark core, all copies of two shared shapes. The skin is there in 0.15 s, full size in 0.4 s. Damage crazes cells one at a time in an order made from the wall's id, the same on every page; a crazed cell is dented and torn, never open (a test measures that no dent reaches the core), because the wall still stops everything. Shot down, it breaks into the game's own debris in foam's colour; an oldest wall that makes room sinks instead.
+- `game/foamPucks.ts`: four pucks on the gun show its charges, on your own gun; the HUD shows them as pips.
+- No flash and no light anywhere in it.
+- `CoverState.warmFoam` builds shapes and surfaces when the match loads (the pickup is on the map) or somebody carries the gun, so the first wall costs nothing mid-fight.
+
+**Sounds:** docs/AUDIO.md, "The Barrier Foam Cannon's sounds".
+
+**Known:** a door that shuts by itself shuts through foam in its doorway, as it does through sandbags. Bots don't pick the gun up and don't look for a way round a wall. Fire doesn't burn foam.
+
+**Tests:** shared/test/barrierFoam.test.ts (the rule), client/test/foamCover.test.ts (the wall), foamSounds.test.ts, coverRefused.test.ts (a cover model that won't load leaves a drawn wall, not an invisible one).
+
 ## New guns, the other sixteen (2026-12-13)
 
 The owner's own Meshy models of 2026-11-27 (Meshy, owned; the Laser Cutter's file is of 2026-11-22, in the same Drive
