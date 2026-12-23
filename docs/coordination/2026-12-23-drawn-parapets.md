@@ -1,0 +1,87 @@
+# PARAPET-SOLID: the rooftop walls that are only drawn (lane A, 23 December 2026)
+
+The owner approved on 23 December, 19:02 UTC (GPT's list, MASTER cc984199c): "Make the visible rooftop walls stop shots
+and prone players while preserving actual openings", with bot scorecards of all 14 maps before and after, on the same
+seeds and settings, and route and balance changes reviewed before landing. This page holds the count, a trial, the
+baseline and the plan; the results after the change come here too.
+
+## What it is
+
+Six fronts are drawn from models: brick, shop front and plaster (the city's), hull (Orbital Station), glass and neon
+(Neon Megacity). Along a roof's edge each draws a parapet: 1.33 m high in the city, hull 0.45, glass 0.60, neon 0.70.
+None of them is there for the match: rounds pass through, somebody lying flat slides off the roof, and bots see through
+what hides them from a player. The fronts built of boxes (St. Jasper's stone, for one) have been solid over the roof line
+since 23 November (`packFacadeBoxes`, map/geometry.ts); the drawn ones were left out of that rule.
+
+## Counted (main 616ffda49)
+
+14 maps wear one of the six fronts. Dead Reel has no roof with a parapet; the other 13 have 145 such roofs, with
+1,611 m of brick parapet, 707 m of plaster, 274 m of shop front, 208 m of hull, 64 m of glass and 64 m of neon. **Bots get onto
+9 of the 145 roofs, on four maps** (and down again). How players get onto the others, with a jetpack or over a car, isn't
+counted.
+
+## Tried (each map in memory, no file changed)
+
+Every drawn parapet also as a solid block of its model's size, with a gap of 1.3 m where a ladder comes up. The arrows
+go from today to that trial. Ground is what bots can walk to and back from.
+
+| Map | Parapet, metres | Roofs | Bots' ground on them, m² | Bots' ground, whole map, m² | Bots' jumps kept in the map |
+|---|---|---|---|---|---|
+| Riot Junction | brick 344, shop front 196, plaster 243 | 49 | 887 → 830 | 35,460 → 35,403 | 50 → 5 |
+| Neon Spire | neon 64, glass 64 | 2 | 438 → 0 | 9,638 → 9,180 | 5 → 7 |
+| Maple Court | shop front 52, brick 34 | 7 | 342 → 347 | 10,945 → 10,949 | 42 → 29 |
+| Diamond Park | brick 176, plaster 96 | 23 | 23 → 23 | 33,223 → 33,223 | 42 → 42 |
+| Glasswork Office | brick 229 | 7 | none | 5,853 → 5,853 | 51 → 14 |
+| Halcyon Station | hull 152 | 1 | none | 1,037 → 1,037 | 18 → 16 |
+| Hollowmere Manor | brick 256 | 5 | none | 14,859 → 14,859 | 55 → 45 |
+| Mercy Ward | plaster 156 | 6 | none | 1,854 → 1,854 | 17 → 2 |
+| Serene City | plaster 156, hull 56 | 15 | none | 10,380 → 10,380 | 48 → 3 |
+| Shingle Point | brick 96, plaster 32 | 3 | none | 53,232 → 53,232 | 85 → 85 |
+| St. Jasper's Military Academy | brick 176 | 11 | none | 109,791 → 109,791 | 137 → 137 |
+| Coverage Test | brick 250 | 10 | none | 84,690 → 84,690 | 108 → 108 |
+| Underdrain | brick 50, shop front 26, plaster 24 | 6 | none | 7,810 → 7,810 | 150 → 146 |
+
+(A map keeps at most 50 ways down and 80 ways up for bots, so 50 means "50 or more".)
+
+Three things follow:
+
+1. **Six ladders need an opening.** Five on Riot Junction (`ladder_059`, `_075`, `_091`, `_107`, `_123`) and one on Maple
+   Court (`ladder_056`) end against a parapet. Today one climbs through the drawn wall. With solid walls and no gap a
+   player hangs at the top; with a gap they are up in the same 4.4 s and 1.9 s as today.
+2. **Neon Spire's two roofs are reached over bridges, and the drawn parapet stands across both bridges' mouths.** Solid
+   without an opening it cuts off both roofs, with the hill and two pickups on them: 438 m² of bots' ground, 18 of the
+   334 places they go to. The drawing leaves a parapet out only where the room next door stands on the same level; a
+   bridge arrives on the level above.
+3. **Otherwise bots lose jumps, not places.** They no longer drop off a roof over a wall 1.33 m high. Every roof they can
+   reach today they still reach, and leave again.
+
+Looked at in pictures (Medium, 23 December, 19:08 to 19:20 UTC): both of Neon Spire's bridge mouths, Riot Junction's
+`ladder_059` from outside, from the ladder and from the roof, and Maple Court's `ladder_056`. In each the wall is drawn
+straight across the way people take.
+
+## The plan
+
+- **Solid is what is drawn.** The collision comes from the same list of pieces the picture is made from (bays, the pieces
+  that close gaps and ends, the corner columns above the roof line), so the two can't drift apart. Each gets its front's
+  own material for rounds: brick, metal, stone, concrete.
+- **Openings are in the picture and in the collision alike:** at a ladder that ends at the roof's edge, a little wider
+  than the ladder; where a floor meets the roof from outside at the same height, as wide as that floor. The cut ends of
+  the wall are closed. No map is edited.
+- **Tests:** shots from outside and from the roof, somebody lying flat, and an opening, for all six fronts, with St.
+  Jasper's stone parapet as the control (`packages/shared/test/facadeCover.test.ts`); every ladder on every map; bots'
+  ground on Neon Spire.
+- **Two versions in one match:** a page from before the change joining a newer host (or the other way round) sees the
+  same walls, but its own guess at a movement runs through them, so the host corrects it at a parapet. Nobody is thrown
+  out; the map format stays 79.
+- A landing of its own: no map, no format number, no hub file.
+
+## Baseline (before the change)
+
+Revision 616ffda492c3c3ded1d9c122dcb7da27d43217f8 (the game's code is main f97425a37's). `bot-report`, matches of 180 s,
+the scorecard's own number of bots, each map in every mode of the scorecard that it lists and in Deathmatch, seeds 1
+and 2. Neon Spire, Riot Junction and Maple Court, whose roofs bots use, also on seeds 3 to 8 in King of the Hill, Team
+Deathmatch, Deathmatch and, where they have it, Capture the Flag. 166 matches. The comparison after the change uses the
+same maps, modes, seeds and settings (`bot-report --compare`), and reports stuck bots, failed routes and the matches'
+outcomes by map.
+
+Results: running since 19:12 UTC.
