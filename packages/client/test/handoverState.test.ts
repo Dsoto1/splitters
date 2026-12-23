@@ -574,7 +574,7 @@ describe('Fort Wars: the forts, the phase and the cycle go on with the next host
   const ended = (ev: GameEvent[]) => ev.filter((e) => e.e === 'round_end');
   /** The bots' walk between the flags. */
   const walk = (h: Hosting) => {
-    const path = h.m.nav.findPath({ x: 0, y: 0, z: 8 }, { x: 48, y: 0, z: 8 });
+    const path = h.m.nav.findPath({ x: 0, y: 0, z: 8 }, { x: 48, y: 0, z: 8 })!;
     return Math.round(path.reduce((d, p, i) => (i ? d + Math.hypot(p.x - path[i - 1]!.x, p.z - path[i - 1]!.z) : 0), 0));
   };
 
@@ -593,6 +593,32 @@ describe('Fort Wars: the forts, the phase and the cycle go on with the next host
     const ev = run(next.m, panel(next)[1]! * TICK_RATE);
     expect([said(ev), panel(next).slice(0, 3)]).toEqual([['The barrier is down: capture their flag!'], [FORT_COMBAT, 10, 1]]);
     expect(holds(next, 'Ann')).not.toContain(BUILDER_WEAPON);
+  });
+
+  it.each([4, 1])('taking over in the last second of the build phase from a record 3 s old (%s s left in it): the fight starts a second later, once, everyone armed for it', (left) => {
+    const old = inBuild();
+    fortify(old);
+    run(old.m, (10 - left) * TICK_RATE);
+    expect(panel(old).slice(0, 3)).toEqual([FORT_BUILD, left, 1]);
+    const { cp } = recordOf(old, 'Bea');
+    // Ann, whose page it was, is on their way back as the fight starts.
+    const next = takeOver(old.map, cp, { age: 3, absent: ['Ann'] });
+    expect([panel(next).slice(0, 3), modeOf(next).barrierUp, holds(next, 'Bea')]).toEqual([[FORT_BUILD, 1, 1], true, [BUILDER_WEAPON]]);
+    expect(said(run(next.m, TICK_RATE - 1))).toEqual([]);
+    expect([modeOf(next).phase, modeOf(next).barrierUp]).toEqual([FORT_BUILD, true]);
+    expect(said(run(next.m, 1))).toEqual(['The barrier is down: capture their flag!']);
+    expect([panel(next).slice(0, 3), modeOf(next).barrierUp]).toEqual([[FORT_COMBAT, 10, 1], false]);
+    expect(said(run(next.m, 5 * TICK_RATE))).toEqual([]);
+    expect(panel(next).slice(0, 3)).toEqual([FORT_COMBAT, 5, 1]);
+    expect(next.bots.reclaim(cp.players.find((p) => p.name === 'Ann')!.key!, 'Ann')).not.toBeNull();
+    // The same forts, and the same in everyone's hands, as where the first host stayed.
+    toPhase(old, FORT_COMBAT);
+    expect(pieces(next)).toEqual(pieces(old));
+    for (const n of ['Ann', 'Bea']) {
+      const [now, then] = [who(next.m, n), who(old.m, n)];
+      expect([now.alive, holds(next, n), now.current, now.throwable]).toEqual([true, holds(old, n), then.current, then.throwable]);
+      expect(holds(next, n)).not.toContain(BUILDER_WEAPON);
+    }
   });
 
   it('fighting: the pieces as battered as they were, the barrier down, everyone as armed as they were, and the bots go round the forts', () => {
