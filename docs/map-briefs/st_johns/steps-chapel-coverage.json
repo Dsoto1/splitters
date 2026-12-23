@@ -1,5 +1,5 @@
 {
-  "$comment": "The coverage map (maps/test_coverage.json: one of every shipped piece) gets the wide chapel's two set pieces, placed through MapMaker (the palette's search, a click on a free cell, the inspector's X / Y / Level; Export) on free cells, the front before a bay as on a chapel. Held with the pieces: apply it when they land. Replay: SEED=21 node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts maps/test_coverage.json <out.json> docs/map-briefs/st_johns/steps-chapel-coverage.json",
+  "$comment": "The coverage map (maps/test_coverage.json: one of every shipped piece) gets the wide chapel's two set pieces, placed through MapMaker (the palette's search, a click on a free cell, the inspector's X / Y / Level; Export) on free cells, the front before a bay as on a chapel. Applied on 23 December 2026 in the pieces' own commit (1,667 blocks, 784 props and 644 tiles before, 1,723, 794 and 650 after). Replay: SEED=21 node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts maps/test_coverage.json <out.json> docs/map-briefs/st_johns/steps-chapel-coverage.json",
   "steps": [
     {
       "op": "piece",

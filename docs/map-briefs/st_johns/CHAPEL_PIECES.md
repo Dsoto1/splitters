@@ -155,11 +155,12 @@ palette's camera, not the pieces (request 36 of `MAPMAKER_REQUESTS.md`).
 **The thin light line beside the porch** on the front's picture is the tower's slanting side: its outermost face stands at
 x −43.55, and 15 cm further round the slant meets the porch's wall at −43.40. No gap.
 
-**Left as it is, for other maps:** on a flat lawn at floor height a green sliver shows in the turret's slanted floor corners.
-The game lowers the ground under straight floor boards only (`settle.ts`, `terrainUnderFloors`), and the two slanted ones lie
-1 cm lower than the lawn. On the campus nothing of it shows. Floors made of straight rows would end it, and with it the thin dark
-dashes one sees on the tower's top from the air: the same look, about eleven small boxes more a tower. It can come with the
-pieces' landing or later.
+**The green sliver on a flat lawn is gone** (lane A's cure, 23 December, 21:40 UTC; it never showed on the campus). The game
+lowers the ground under straight floor boards only (`settle.ts`, `terrainUnderFloors`), and the tower's two slanted boards lay
+1 and 1.5 cm lower than the lawn. They now end 3 and 6 mm above it, without one box more. With the 10 and 15 mm lane A named the
+sliver goes as well, but the edge shows as a dark line about a metre long across the floor; with 3 and 6 mm a line one picture
+point wide is left in the dark of the tower, and nothing on the campus's own floor. The thin dark dashes one sees on the tower's
+top from the air stay as they are: straight rows would end them, about eleven small boxes more a tower.
 
 Pictures: `pictures/chapel-2-front.jpg` (today, the first draft, now), `chapel-2-outside.jpg`, `chapel-2-inside.jpg`,
 `chapel-2-below-low-night.jpg` (the stair down and the room below; the front and the nave on Low at noon and on High at

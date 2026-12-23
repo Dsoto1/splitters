@@ -1,0 +1,85 @@
+diff --git a/packages/shared/src/editor/mapActions.ts b/packages/shared/src/editor/mapActions.ts
+index 1f6a4f16a..8f715b83e 100644
+--- a/packages/shared/src/editor/mapActions.ts
++++ b/packages/shared/src/editor/mapActions.ts
+@@ -38,13 +38,13 @@ import { getEnvSpecies } from '../content/environment.ts';
+ import { getKitFamily } from '../content/kitProps.ts';
+ import { LEGACY_PACK_PROPS } from '../content/legacyPacks.generated.ts';
+ import { getProp } from '../content/props.ts';
+-import { ceilingCommand, doorCommand, eraseCommand, openingCommand, postCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, wallCommand, type BayRect, type EraseTarget, type MapEdge } from './buildTool.ts';
++import { ceilingCommand, doorCommand, dressBuildingCommand, eraseCommand, openingCommand, postCommand, renameBuildingCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, wallCommand, type BayRect, type BuildingDress, type EraseTarget, type MapEdge } from './buildTool.ts';
+ import type { BuildingData, BuildingEdgeStyle, BuildingStair, DoorStyle, PostLook } from '../map/schema.ts';
+ import { pieceAsItStands } from './buildingJoins.ts';
+ import { openerLogicCommand } from './wallCard.ts';
+ import { applyCommand, isEmptyCommand, refusalWords, type EditCommand } from './commands.ts';
+ import { withGroupsTidied } from './groups.ts';
+-import { withStructuresReseated } from './structures.ts';
++import { groundCommand, seatCommand, withStructuresReseated, type StructureGround, type StructureSeat } from './structures.ts';
+ import { newId as newEntityId } from './ids.ts';
+ import { deleteCommand, newScenarioEntities, paintCommand, placeTileCommand, SCENARIO_PALETTE, setThemeCommand, type PaintScope, type ScenarioPaletteKey, type Selection } from './operations.ts';
+ import { entityRow } from './entityRows.ts';
+@@ -1052,6 +1052,36 @@ export class MapActions {
+       case 'roof':
+         this.roof(target(), need(s.roof, 'roof') as BuildingData['roof']);
+         return `roof ${String(s.roof)}`;
++      // The rest of a building's card (docs/MAPMAKER_BUILD_TOOL.md; docs/STRUCTURE_DESIGNER.md 7).
++      case 'rename': {
++        const id = target();
++        this.run('Rename building', renameBuildingCommand(this.doc, id, need(s.name, 'name') as string, this.placeLib));
++        return `${id}: ${String(s.name)}`;
++      }
++      case 'dress': {
++        // Its style, its materials by role, its paint and its hidden parts, as `dressBuilding` takes them.
++        const id = target();
++        const dress = need(s.dress, 'dress') as BuildingDress;
++        this.run('Building style', dressBuildingCommand(this.doc, id, dress, this.placeLib));
++        return `${id}: ${Object.keys(dress).join(', ')}`;
++      }
++      case 'seat': {
++        // Placing: "free" (at `y` metres, or where it stands), or snapped to the ground: "average", "lowest".
++        const id = target();
++        const at = (s.at as string | undefined) ?? 'free';
++        if (!['free', 'average', 'lowest'].includes(at)) throw new Error(`seat has no "${at}" (free, average, lowest)`);
++        const seat: StructureSeat = at === 'free' ? { mode: 'free' } : { mode: 'snap', at: at as 'average' | 'lowest' };
++        this.run('Placing', seatCommand(this.doc, id, seat, s.y === undefined ? undefined : Number(s.y), this.placeLib));
++        const p = this.placement(id);
++        return `${id}: ${at} at ${r2(p.z * 4 + (p.lift ?? 0))} m`;
++      }
++      case 'ground': {
++        const id = target();
++        const g = need(s.ground, 'ground') as StructureGround;
++        if (!['fit', 'cut', 'none'].includes(g)) throw new Error(`ground has no "${String(g)}" (fit, cut, none)`);
++        this.run('Ground', groundCommand(this.doc, id, g, this.placeLib));
++        return `${id}: ground ${g}`;
++      }
+       default:
+         throw new Error(`unknown step op "${s.op}"`);
+     }
+diff --git a/packages/shared/test/mapActions.test.ts b/packages/shared/test/mapActions.test.ts
+index be7e80b40..3ec08559c 100644
+--- a/packages/shared/test/mapActions.test.ts
++++ b/packages/shared/test/mapActions.test.ts
+@@ -280,6 +280,23 @@ describe('MapActions', () => {
+     expect(m.doc.setPieces!.length).toBe(2);
+   });
+ 
++  it('works a building’s card: its name, its style and materials, its height, and how the ground meets it', () => {
++    const m = new MapActions(blank());
++    m.step({ op: 'room', rect: [21, 21, 22, 22] });
++    const def = () => m.doc.setPieceDefs!.find((d) => d.building)!;
++    const at = () => m.doc.setPieces!.find((p) => p.piece === def().id)!;
++    const find = { piece: def().id, at: [at().x, at().y, at().z] as const };
++    m.step({ op: 'rename', find, name: 'Cottage' });
++    m.step({ op: 'dress', find, dress: { style: 'urban', roles: { stone: { material: 'core.pbr_brick_red' } } } });
++    expect([def().displayName, def().building!.style, def().building!.roles?.stone?.material]).toEqual(['Cottage', 'urban', 'core.pbr_brick_red']);
++    expect(m.step({ op: 'seat', find, at: 'free', y: 1.25 })).toMatch(/free at 1\.25 m$/);
++    m.step({ op: 'ground', find, ground: 'cut' });
++    expect([at().z * 4 + (at().lift ?? 0), at().seat, at().ground]).toEqual([1.25, { mode: 'free' }, 'cut']);
++    expect(() => m.step({ op: 'seat', find, at: 'highest' })).toThrow(/free, average, lowest/);
++    expect(() => m.step({ op: 'ground', find, ground: 'melt' })).toThrow(/fit, cut, none/);
++    expect(() => m.step({ op: 'dress', find })).toThrow(/dress/);
++  });
++
+   it('sets map properties picked by their field (Ambience, Indoors)', () => {
+     const m = new MapActions(blank());
+     m.step({ op: 'select', id: 'ed-ambience', value: 'campus' });
