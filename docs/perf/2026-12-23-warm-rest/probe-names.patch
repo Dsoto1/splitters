@@ -1,0 +1,30 @@
+--- tools/perf/memory-probe.mjs	2026-12-22 23:43:16.534109581 +0000
++++ tools/perf/memory-probe.mjs	2026-12-23 00:38:09.533022792 +0000
+@@ -147,6 +147,8 @@
+       return ed.getEngine().scenes.map((s, i) => ({ scene: s === ed ? 'MapMaker' : s === match ? 'match' : `scene ${i}`, meshes: s.meshes.length, nodes: s.transformNodes.length, geometries: s.geometries.length, materials: s.materials.length, textures: s.textures.length, lights: s.lights.length, hidden: s.meshes.filter((m) => !m.isEnabled()).length }));
+     });
+   r.heap = await heapObjects(cdp);
++  const names = await page.evaluate(() => { const was = window.__seenUpTo ?? 0; window.__seenUpTo = Math.max(0, ...window.__tex.keys()); return [...window.__tex.values()].filter((x) => !x.gone && x.id > was).map((x) => ({ size: `${x.w}x${x.h}`, src: x.src, stack: String(x.stack) })); });
++  if (/round|match/.test(label)) { const short = (st) => st.split('\n').slice(2).map((l) => l.trim().replace(/^at (async )?/, '').replace(/\(?https?:\S*\/(?:assets\/)?([\w.-]+?)(?:-[\w-]{8})?\.js:(\d+):\d+\)?/, '$1:$2')).filter((l) => !/babylon|^(P\.|WebGL|new Promise|_?create.*Texture|RegisterEngine)/.test(l)).slice(0, 7).join(' < '); console.log(`  new since the last reading and still there: ${names.length}`); for (const n of names.slice(0, 14)) console.log(`    ${n.size} ${n.src ?? ''} ${short(n.stack).slice(0, 420)}`); }
+   readings.push(r);
+   base ??= r;
+   const d = (k) => {
+@@ -226,6 +228,18 @@
+   await context.addInitScript(([setup, graphics]) => {
+     localStorage.setItem('cs.arcade', JSON.stringify(setup));
+     localStorage.setItem('tiletrigger.graphics', graphics);
++  Error.stackTraceLimit = 40; const P = WebGL2RenderingContext.prototype, T = (window.__tex = new Map()), bound = new Map(); let n = 0, unit = 0;
++  const mk = P.createTexture, del = P.deleteTexture, bind = P.bindTexture, act = P.activeTexture;
++  P.createTexture = function () { const t = mk.call(this); if (t) { t.__id = ++n; T.set(n, { id: n, ref: new WeakRef(t), at: performance.now(), stack: new Error().stack, bytes: 0, w: 0, h: 0, src: null, up: 0 }); } return t; };
++  P.deleteTexture = function (t) { const r = t && T.get(t.__id); if (r) r.gone = performance.now(); return del.call(this, t); };
++  P.activeTexture = function (u) { unit = u; return act.call(this, u); };
++  P.bindTexture = function (t, x) { bound.set(unit + ':' + t, x); return bind.call(this, t, x); };
++  const face = (t) => (t >= 0x8515 && t <= 0x851a ? 0x8513 : t); const note = (t, w, h, src, bytes) => { const r = T.get(bound.get(unit + ':' + face(t))?.__id); if (!r) return; r.up = performance.now(); r.w = Math.max(r.w, w | 0); r.h = Math.max(r.h, h | 0); r.bytes += bytes || (w | 0) * (h | 0) * 4; const u = src && (src.currentSrc || src.src || src.constructor?.name); if (u) r.src = String(u).split('/').slice(-2).join('/').slice(0, 100); };
++  const i2 = P.texImage2D; P.texImage2D = function (...a) { if (a.length >= 9) note(a[0], a[3], a[4], a[8], 0); else note(a[0], a[5]?.width, a[5]?.height, a[5], 0); return i2.apply(this, a); };
++  const c2 = P.compressedTexImage2D; P.compressedTexImage2D = function (...a) { note(a[0], a[3], a[4], a[6], a[6]?.byteLength); return c2.apply(this, a); };
++  const s2 = P.texStorage2D; P.texStorage2D = function (...a) { note(a[0], a[3], a[4], null, 0); return s2.apply(this, a); };
++  const s3 = P.texStorage3D; P.texStorage3D = function (...a) { note(a[0], a[3], a[4], null, a[3] * a[4] * a[5] * 4); return s3.apply(this, a); };
++  const i3 = P.texImage3D; P.texImage3D = function (...a) { note(a[0], a[3], a[4], null, a[3] * a[4] * a[5] * 4); return i3.apply(this, a); };
+   }, [ARCADE, GRAPHICS]);
+   const page = await context.newPage();
+   page.on('pageerror', (e) => console.log(`  page error: ${e.message}`));

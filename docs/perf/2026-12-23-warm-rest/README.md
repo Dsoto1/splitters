@@ -1,6 +1,6 @@
 # WARM-REST: the programs still built in the middle of a match
 
-Perf session, 23 Dec 2026, 00:25 UTC. Branch `wip/fix-warm-rest` from main 1b88e1e70. **Software drawing** throughout;
+Perf session, 23 Dec 2026, 00:25 UTC, last added to 02:14. Branch `wip/fix-warm-rest` from main 1b88e1e70. **Software drawing** throughout;
 nothing here is a forecast for a real graphics card.
 
 ## The answer
@@ -15,7 +15,7 @@ nothing here is a forecast for a real graphics card.
 So the loading gate takes 0.4 to 1.4 s longer here, on about 117 s; load to load it already differs by 4 s.
 
 The two programs left in one run are neither of the four below: the orange ring under a weapon dropped by a fallen player,
-the first of the match (PICKUP-FIRST-DRAW, filed, nothing built). v0.11.0 had it too. By reading; not yet reproduced.
+the first of the match (PICKUP-FIRST-DRAW, filed, nothing built). v0.11.0 had it too. Reproduced since, below.
 
 ## What was missing, and the cure
 
@@ -30,7 +30,9 @@ the first of the match (PICKUP-FIRST-DRAW, filed, nothing built). v0.11.0 had it
   the moment it is made, and so does the warm-up's sample.
 - **A scorch mark's glow.** The warm-up built another variant of it. It now draws the glow as the first fire makes it.
 - **A vehicle's blast ring.** Stretched as it grows, it draws with a program of its own. It is now warmed stretched.
-  Not yet looked at in a browser.
+  Looked at in a browser at 01:49 UTC (`ring.jpg`, St. Jasper's, High, the branch only): drawn as it should be, and the
+  first blast after the warm-up built no program (8 frames in 9 s, software). `boomRing` is the only ring a vehicle's
+  blast makes, so "the vehicle's ring" is this mesh.
 
 ## A fresh bullet hole, first frame
 
@@ -40,6 +42,62 @@ three and the same in the second; in the third, on both builds, something thin a
 of the frames (not looked into), so that place is left out. With the change that place's first frame looks like its third. The turn and size
 of each hole are random, so compare along a row, not down a column.
 
+## A match left before the warm-up is over (LEFT-EARLY-TEXTURES)
+
+MapMaker's Test, High, 8 bots, three Tests a run, software. Pictures on the graphics card back in MapMaker:
+
+| | Before any Test | After Test 1 | After 2 | After 3 | Left behind by Test 1, by name |
+|---|---:|---:|---:|---:|---:|
+| Maple Court, left early, no cure | 136 | 136 | 145 | 145 | 9 |
+| Iron Maw, left early, no cure | 200 | 200 | 208 | 208 | 8 |
+| Maple Court, left early, with the cure | 136 | 136 | 136 | 136 | 0 |
+| Iron Maw, left early, with the cure | 200 | 200 | 200 | 200 | 0 |
+| Maple Court, left after the warm-up, with the cure | 136 | 136 | 136 | 136 | 0 |
+
+- "No cure" is this branch before a74e935c9, not main. One of the 9 and one of the 8 (1 x 1) is this branch's own; main
+  would leave 8 and 7, as the lead counted.
+- All were made by the warm-up: six of the splats (128 x 128), the smoke's (64 x 64), the 1 x 1, and on Maple Court the
+  glass's cracks (128 x 128): that is the eighth on maps with glass.
+- They are made after the match is left, so the count shows them one Test later. In these runs only the first Test left
+  any that were counted; the lead's runs lost some every time. What the third Test left was not listed.
+- One run of each. Memory for these pictures: about 0.6 MB a time.
+- One more picture a match, warmed or not, is let go by the game but still held: see the next part.
+
+## The one picture held after every match (MM-TEST-TEXTURE), named
+
+Main 0405fcfc8, Maple Court, a heap snapshot after two visits, software:
+
+- **What:** the clouds' shade on the ground, `cloud_shade` (256 x 256, `cloudLayer.ts`), one for each match and one for the
+  menu's own scene. The snapshot gives the size and the holder; the name is by reading: the game makes no other of that kind.
+- **Who holds it:** the engine's list of render targets (`_renderTargetWrapperCache`). Babylon 9.32's
+  `ProceduralTexture.dispose()` lets go of the picture but not of its render target, so that one stays in the list. In a
+  small test an ordinary `RenderTargetTexture` leaves the list when disposed; the procedural one stays, also after its scene
+  is disposed.
+- **Cost:** 0.26 MB a match until the page is closed. The probe counts it as deleted, but its framebuffer isn't, and by
+  WebGL's rules a picture attached to one stays on the card. Not measured.
+- **Cure, not built:** `cloudLayer.ts`, where the shade is let go: free its render target first. One line and a test.
+
+## The first weapon a fallen player drops (PICKUP-FIRST-DRAW), reproduced
+
+`drop.mjs`: main 0405fcfc8, St. Jasper's, High, one bot, software; dropped weapons put 3 m in front of the player after the
+warm-up, 14 frames followed each time. Nobody fell: the drops were handed to the view.
+
+| Dropped, in this order | Programs built | First frame | From the second frame |
+|---|---|---|---|
+| Sniper rifle, the first of the match | 2: one in the first frame, one in the second | The ring; the gun not yet | Ring and gun |
+| Sniper rifle again | 0 | The ring; the gun not yet | Ring and gun |
+| Railgun | 0 | The ring; the gun not yet | Ring and gun |
+
+- **First of the match only:** the two programs are the ring's (without, then with shadows on it). No later drop built any.
+- **Nothing goes missing because of them.** The gun comes one frame after its ring at every drop, first or not.
+- **Cost:** the two frames were no longer than the others here (about 0.65 s each, software); a real card was not measured.
+- **Cure, not built:** the ring catches shadows from the moment it is made, and the warm-up draws one: as for the bullet
+  hole. It belongs with WARM-REST.
+
 ## Tools
+
+`ring.mjs` (the blast ring), `drop.mjs` (the dropped weapon). `probe-names.patch` names what a round leaves behind; it goes on `tools/perf/memory-probe.mjs`
+of `wip/fix-memory-probe`.
+
 
 `gate.mjs` (loads, memory, the pool), `hole-first.mjs` (the pictures), and `../2026-12-22-jasper-chrome/route.mjs`.
