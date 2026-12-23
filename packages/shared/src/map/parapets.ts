@@ -131,6 +131,8 @@ const POST = 0.2;
 const SHEET_END = 0.05;
 /** A front stands this far out from the wall behind it (geometry.ts FACADE_OUT). */
 const GAP = 0.32;
+/** The squares of ground the lines are looked up by. */
+const SQUARE = 8;
 /** The corners of a box's top, in order round its edge (geometry.ts boxCorners). */
 const TOP = [2, 3, 7, 6] as const;
 /** Steeper than this no top of a box is walked on (cosine; sim PLAYER.maxSlopeDegrees). */
@@ -187,7 +189,7 @@ const seen = (l: Line, x: number, y: number, z: number): readonly [number, numbe
   return dx ? [z, dx * (x - l.face), y - l.y] : [x, dz * (z - l.face), y - l.y];
 };
 
-/** Whether a box is anywhere near a line's ways. (Asked of every box of a map, line by line: plain sums only.) */
+/** Whether a box is anywhere near a line's ways. */
 function beside(l: Line, b: WorldBox): boolean {
   const { min, max } = worldBoxBounds(b);
   if (max[1] < l.y - FLIGHT || min[1] > l.y + HEAD) return false;
@@ -195,6 +197,36 @@ function beside(l: Line, b: WorldBox): boolean {
   const [out, along] = dx ? [0, 2] : [2, 0];
   const [near, far] = dx + dz > 0 ? [min[out]! - l.face, max[out]! - l.face] : [l.face - max[out]!, l.face - min[out]!];
   return far > -BEHIND && near < BEFORE && max[along]! > l.runs[0]![0] - ROOM && min[along]! < l.runs[l.runs.length - 1]![1] + ROOM;
+}
+
+/**
+ * The boxes beside each line. (A map has thousands of boxes and a hundred lines or more, at every edit in MapMaker: the
+ * lines are entered in squares of the ground, and each box asks only those of the squares it lies in.)
+ */
+function besideLines(lines: Iterable<Line>, boxes: readonly WorldBox[]): Map<Line, WorldBox[]> {
+  const squares = new Map<number, Line[]>();
+  const found = new Map<Line, WorldBox[]>();
+  const each = (x0: number, z0: number, x1: number, z1: number, see: (square: number) => void) => {
+    for (let i = Math.floor(x0 / SQUARE); i <= Math.floor(x1 / SQUARE); i++) for (let k = Math.floor(z0 / SQUARE); k <= Math.floor(z1 / SQUARE); k++) see(i * 1e5 + k);
+  };
+  for (const l of lines) {
+    found.set(l, []);
+    const [from, to] = [l.runs[0]![0] - ROOM, l.runs[l.runs.length - 1]![1] + ROOM];
+    const [near, far] = [l.face - Math.max(BEHIND, BEFORE), l.face + Math.max(BEHIND, BEFORE)];
+    const enter = (square: number) => void (squares.get(square) ?? squares.set(square, []).get(square)!).push(l);
+    if (SIDE_DIRS[l.side][0]) each(near, from, far, to, enter);
+    else each(from, near, to, far, enter);
+  }
+  for (const b of boxes) {
+    const { min, max } = worldBoxBounds(b);
+    each(min[0], min[2], max[0], max[2], (square) => {
+      for (const l of squares.get(square) ?? []) {
+        const own = found.get(l)!;
+        if (own[own.length - 1] !== b && beside(l, b)) own.push(b);
+      }
+    });
+  }
+  return found;
 }
 
 /**
@@ -249,10 +281,8 @@ function across(l: Line, b: WorldBox): Span[] {
   return e > a ? [[a, e]] : [];
 }
 
-/** Everything a way can be made of, once a map. */
+/** Everything a way can be made of but what stands still (floors, walls, blocks and solid props), once a map. */
 interface Level {
-  /** What stands still: floors, walls, blocks and solid props. */
-  still: readonly WorldBox[];
   /** Blocks that come, break or fall (map/geometry.ts dynamicBlockIds): a floor while they are there, never in the way. */
   loose: readonly WorldBox[];
   /** Each mover's blocks at each of its stops. */
@@ -260,7 +290,7 @@ interface Level {
   ladders: readonly { x: number; y: number; z: number; fx: number; fz: number; top: number; width: number }[];
 }
 
-function levelOf(map: MapDocument, still: readonly WorldBox[]): Level {
+function levelOf(map: MapDocument): Level {
   const blocks = new Map(map.entities.flatMap((e) => (e.kind === 'block' ? [[e.id, e] as const] : [])));
   const carried = new Set<string>();
   const stops: WorldBox[][] = [];
@@ -274,12 +304,11 @@ function levelOf(map: MapDocument, still: readonly WorldBox[]): Level {
   }
   const dynamic = dynamicBlockIds(map);
   const loose = [...blocks.values()].filter((b) => dynamic.has(b.id) && !carried.has(b.id) && !b.field).map(blockBox);
-  return { still, loose, stops, ladders };
+  return { loose, stops, ladders };
 }
 
-/** The ways in over a line, and what must stay clear of a corner column whatever it costs (a ladder's top). */
-function waysIn(l: Line, level: Level): { ways: Span[]; clear: Span[] } {
-  const still = level.still.filter((b) => beside(l, b));
+/** The ways in over a line, and what must stay clear of a corner column whatever it costs (a ladder's top); `still`: what stands beside the line. */
+function waysIn(l: Line, still: readonly WorldBox[], level: Level): { ways: Span[]; clear: Span[] } {
   const loose = level.loose.filter((b) => beside(l, b));
   const nearTops = (boxes: readonly WorldBox[]) => boxes.flatMap((b) => NEAR.flatMap((out) => top(l, b, out, STEP)));
   const farTops = (boxes: readonly WorldBox[]) => boxes.flatMap((b) => top(l, b, FAR, FLIGHT));
@@ -335,11 +364,12 @@ export function parapetsOf(crowns: readonly Crown[], heads: readonly CrownHead[]
     l.roofs = join(l.crowns.filter((c) => !c.past).map((c): Span => [c.a, c.b]));
   }
 
-  const level = levelOf(map, still);
+  const level = levelOf(map);
+  const boxes = besideLines(lines.values(), still);
   const open = new Map<string, Span[]>();
   const clear = new Map<string, Span[]>();
   for (const [key, l] of lines) {
-    const found = waysIn(l, level);
+    const found = waysIn(l, boxes.get(l)!, level);
     // (A house at the corner of this one, with a yard between them, touches only the end that goes on over the yard's wall.)
     const ways = meet(found.ways.filter((way) => meet([way], l.roofs).some(long(REST / 2))), l.runs).filter(long(REST / 2));
     if (!ways.length) continue;
