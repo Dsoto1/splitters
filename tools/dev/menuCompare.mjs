@@ -2,7 +2,8 @@
 //
 //   node tools/dev/menuCompare.mjs <url of a served client build> <out folder> [--screens match-setup,bots,…] [--sizes desktop,phone]
 //
-// It opens the menu with the reference's own choice (Sandgate, Team Deathmatch, 8v8, 15 normal bots, Balam, level 4), at 1024 × 576
+// It opens the menu with the reference's own choice (Sandgate, Team Deathmatch, 8v8, 15 normal bots, Balam, level 4; its nine maps
+// moved to the front of our longer list), at 1024 × 576
 // and on a touch page 390 wide with the whole page's height, both at one pixel a pixel, fonts and pictures in, motion held still. Then:
 //   ref/, ours/            the two pictures (the reference comes out of git, from the pinned commit: it is never changed)
 //   side/, overlay/        one beside the other; one over the other at half strength
@@ -33,6 +34,8 @@ const STATE = {
   'tiletrigger.career': { matches: 0, wins: 0, kills: 120, deaths: 0, shots: 0, hits: 0, headshots: 0, bestStreak: 0, seconds: 0, weaponKills: {}, points: 1700, modes: {}, weaponRounds: {}, history: [] },
 };
 const QUERY = '?test=1&look=core.aztecjaguar&name=Player%201';
+/** The nine maps the reference's cards show. Our list is the real one (more maps, featured ones first), so only here they come first. */
+const CARDS = ['sandgate', 'neon_spire', 'cinder_foundry', 'halcyon_station', 'runway_nine', 'iron_coast', 'primeval_park', 'mercy_ward', 'crossroads'];
 /** How far a label may stand from the reference's and still be found, and what the report calls right. */
 const REACH = 14;
 const RIGHT = 1.25;
@@ -52,11 +55,13 @@ function describePage() {
     }
     return box;
   };
+  const pen = document.createElement('canvas').getContext('2d');
   const inside = (r, c) => c && r.left >= c.l - 1 && r.right <= c.r + 1 && r.top >= c.t - 1 && r.bottom <= c.b + 1;
   const where = [root, ...document.querySelectorAll('#menu > :not(.screen)')];
   const texts = [];
   const boxes = [];
   const seen = new Set();
+  const fields = new Set();
   for (const part of where) {
     const walk = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
@@ -71,6 +76,18 @@ function describePage() {
       const c = shown(p);
       const st = getComputedStyle(p);
       for (const r of rects) if (r.width > 2 && r.height > 4 && inside(r, c)) texts.push({ text: rects.length > 1 ? `${s.slice(0, 24)}…` : s, x: r.x, y: r.y, w: r.width, h: r.height, font: st.fontFamily.split(',')[0].replace(/["']/g, ''), size: parseFloat(st.fontSize), weight: st.fontWeight });
+    }
+    // A number typed into a field is no text of the page: where it stands in the middle of its box, by its font.
+    for (const el of part.querySelectorAll('input[type="number"]')) {
+      if (fields.has(el) || !el.checkVisibility({ contentVisibilityAuto: true, opacityProperty: true, visibilityProperty: true })) continue;
+      const st = getComputedStyle(el);
+      const size = parseFloat(st.fontSize);
+      pen.font = `${st.fontStyle} ${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
+      const w = pen.measureText(el.value).width;
+      const b = el.getBoundingClientRect();
+      const r = new DOMRect(b.x + (b.width - w) / 2, b.y + (b.height - size) / 2, w, size);
+      fields.add(el);
+      if (inside(r, shown(el))) texts.push({ text: el.value, x: r.x, y: r.y, w: r.width, h: r.height, font: st.fontFamily.split(',')[0].replace(/["']/g, ''), size, weight: st.fontWeight });
     }
     for (const el of [part, ...part.querySelectorAll('*')]) {
       if (seen.has(el) || !el.checkVisibility({ contentVisibilityAuto: true, opacityProperty: true, visibilityProperty: true })) continue;
@@ -213,6 +230,11 @@ export async function openScreen(browser, base, screen, v) {
 async function capture(browser, base, screen, size, file) {
   const v = SIZES[size];
   const { context, page, errors } = await openScreen(browser, base, screen, v);
+  await page.evaluate((keys) => {
+    const list = document.getElementById('map-cards');
+    list?.prepend(...keys.map((k) => list.querySelector(`[data-map="${k}"]`)).filter(Boolean));
+  }, CARDS);
+  await settle(page);
   if (v.touch) {
     // The whole page: as tall as what scrolls in it.
     const more = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('#menu, #menu .screen, #menu .screen *')].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.clientHeight > innerHeight / 3).map((e) => e.scrollHeight - e.clientHeight)));

@@ -76,6 +76,7 @@ import {
   setupSummary,
   setupTeams,
   setTeamSize,
+  MAX_TEAMS,
   MAX_TEAM_SIZE,
   setupYourTeam,
   sizePresets,
@@ -114,6 +115,8 @@ import {
   careerAccuracy,
   careerKd,
   careerWinRate,
+  careerXp,
+  levelOf,
   favouriteWeapon,
   EMBLEM_COLORS,
   EMBLEM_COLOR_NAMES,
@@ -159,12 +162,14 @@ import { hitboxOverlayAllowed, loadHitboxOverlay, saveHitboxOverlay } from '../g
 import { fetchGames, hubSetting, saveHub } from '../game/hub.ts';
 import { communityMapRow, communityPanel, reportButton } from './communityUi.ts';
 import type { AudioSystem } from '../audio/audio.ts';
-import { mapThumbs, thumbPair, type MapThumbs } from './mapThumbs.ts';
+import { mapThumbs, pictureSource, thumbPair, type MapThumbs } from './mapThumbs.ts';
+import { matchSetup, type MatchSetupView } from './design/matchSetup.ts';
+import { DESIGN_KIT, lightTile, loadDesignFonts, mapTile, playerButton, type PlayerOptions } from './design/parts.ts';
 import type { MapMeta } from '../mapIndex.ts';
 import { couchLineup, couchSeats, seatsAfterMenuMove, setCouchLineup, setCouchSeats } from '../couchSeats.ts';
 import { couchPage, type CouchPage } from './couchScreen.ts';
 import { seatPad, splitScreenOffered, standardPads } from '../seatPad.ts';
-import { GLYPHS, botTypePicker, choice, field, fitChip, fitList, fold as foldEl, glyph, inert, infoTip, limitsText, numbered, numberedRow, optionSwitch, powerupSwitches, ruleSwitch, segmented, settingRow, sizeChips, stepper, weatherSelect, dayCycleSelect, teamEditor, weaponSetSelect, TODAYS_KIT, type ChoiceOption, type SetupKit, type TeamEditorOptions } from './setupControls.ts';
+import { GLYPHS, botTypePicker, choice, field, fitChip, fitList, fold as foldEl, glyph, inert, infoTip, limitsText, numbered, numberedRow, optionSwitch, powerupSwitches, ruleSwitch, settingRow, sizeChips, stepper, weatherSelect, dayCycleSelect, setEvenTeams, teamCount, teamEditor, weaponSetSelect, TODAYS_KIT, type ChoiceOption, type SetupKit, type TeamEditorOptions } from './setupControls.ts';
 import { deleteSetup, lastSetup, listSetups, saveSetupAs, setLastSetup } from './savedSetups.ts';
 import type { MenuScene } from './menuScene.ts';
 import type { ArmoryPage } from './armory.ts';
@@ -301,11 +306,14 @@ function saveBrowsePrefs(p: MapBrowsePrefs): void {
  * Match setup's tabs (the owner's mock-up of 2026-11-11): the numbered essentials, then what used to be the
  * sections under them (Bots, Advanced rules) and the saved setups with the party presets.
  */
-type SetupTab = 'match' | 'bots' | 'rules' | 'presets';
-/** A setup's named rows and controls (FrontEnd.setupParts), for a layout to put on the page. */
-type SetupParts = ReturnType<FrontEnd['setupParts']>;
+export type SetupTab = 'match' | 'bots' | 'rules' | 'presets';
+/** A setup's named rows and controls (FrontEnd.setupParts) and its foot (footParts), for a layout to put on the page. */
+export type SetupParts = ReturnType<FrontEnd['setupParts']>;
+export type FootParts = ReturnType<FrontEnd['footParts']>;
 /** (Players: who shares this screen, docs/SPLIT_SCREEN.md; chosen before the match, so not in the pause menu's copy.) */
 const SETUP_TABS: readonly (readonly [SetupTab, string, string])[] = [['match', 'Match setup', GLYPHS.gamepad], ['bots', 'Bots & AI', GLYPHS.bot], ['rules', 'Rules', GLYPHS.rules], ['presets', 'Presets', GLYPHS.layers]];
+/** The pane each opens, by its id. */
+const SETUP_PANES: Record<SetupTab, string> = { match: 'setup-match', bots: 'setup-bots', rules: 'setup-advanced', presets: 'setup-presets' };
 
 /** The Match Setup tab's rows that stay one line until opened (one open at a time on small screens). */
 const SETUP_ROWS = ['setup-variants-row'] as const;
@@ -314,8 +322,6 @@ const SETUP_ROWS = ['setup-variants-row'] as const;
  * Small screens and phones open one of the setup's rows at a time (the stylesheet's narrow and short layouts start
  * at the same sizes); a desktop opens as many as you like.
  */
-/** Narrow windows (a phone upright, most phones sideways): Match Setup takes the whole width and the map list opens as a picker over it (style.css, the 900 px rule). */
-const narrowSetup = (): boolean => typeof matchMedia === 'function' && matchMedia('(max-width: 900px)').matches;
 /** Split screen offered on this device: a TV or computer, or a phone or tablet with a controller (seatPad.ts splitScreenOffered). */
 const splitScreenHere = (): boolean => splitScreenOffered(isTouchDevice(), standardPads().length);
 const compactSetup = (): boolean => isTouchDevice() || (typeof matchMedia === 'function' && matchMedia('(max-width: 900px), (max-height: 600px)').matches);
@@ -619,6 +625,7 @@ export class FrontEnd {
     if (username) this.name = username;
     // The Profile entry (top right of the main menu) shows the account's state.
     this.body.querySelector('.profile-entry')?.replaceWith(this.profileEntry());
+    document.getElementById('screen-player')?.replaceWith(playerButton(this.player()));
     if (`${this.verified}|${this.name}` !== was && !this.root.hidden && ['home', 'online', 'options', 'profile'].includes(this.screen)) this.go(this.screen);
   }
   server: string;
@@ -732,7 +739,7 @@ export class FrontEnd {
     });
     // Render every character's portrait in the background while the menu is up, so Character Select opens ready.
     setTimeout(() => void this.warmPortraits(), 1500);
-    setTimeout(() => void warmControls().then(warmStory).catch(() => undefined), 500);
+    setTimeout(() => void loadDesignFonts().catch(() => undefined).then(warmControls).then(warmStory).catch(() => undefined), 500);
   }
 
   /** Every built-in look with a portrait (tools/content/capture-portraits.mjs renders these for the site). */
@@ -829,11 +836,11 @@ export class FrontEnd {
     if (this.screen !== 'characters' || screen !== 'characters') this.previewed = null;
     // Back (and Choose) on Character Select return to the screen that opened it.
     if (screen === 'characters' && this.screen !== 'characters') this.charFrom = this.screen;
-    // A phone's settings sheet opens on Match Setup only (and starts down: the map grid first). Leaving it, the setup
-    // panel goes with the screen (M01b: the pointer held the last screen; the pause menu's setup draws into its own root).
+    // Leaving Match Setup, its page goes with the screen (M01b: the pointers held the last one; the pause menu's setup
+    // draws into its own root).
     if (screen !== 'play') {
-      this.sheetOpen = false;
-      this.setupPanel = null;
+      this.setupPanel = this.setupView = this.stepKind = null;
+      this.modesOpen = false;
     }
     // Custom match: a new player's bot skill as their first matches stand now (followSkill).
     else if (!this.pause) this.followSkill();
@@ -865,6 +872,8 @@ export class FrontEnd {
    * (inputMode.ts); each hint that stands for an action is a button doing it.
    */
   private hints(screen: ScreenId): HTMLElement[] {
+    // (Match Setup has a footer of its own: design/matchSetup.ts.)
+    if (screen === 'play') return [];
     const back = () => hintButton('hint-back', glyphs('Esc', 'B', 'b'), 'Back', `Back to ${this.backTarget()} (Esc, controller B)`, () => this.back());
     // (The tab keys and Filter maps' key read the bindings: Options → Controls → Menus.)
     const prev = keyFor('menuPrev');
@@ -889,27 +898,6 @@ export class FrontEnd {
       case 'couch':
         acts = [hintButton('hint-ok', glyphs('↵', '☰'), 'Continue', 'Pick the match for these players (Enter, controller Menu)', () => this.couchUp?.go())];
         break;
-      case 'play': {
-        // A controller's own hints (data-input="pad"; the keyboard's hide then, and these with the keyboard): LB / RB
-        // step the categories, A selects, Y stars a card, Menu starts (owner, 2026-11-23).
-        const only = (e: HTMLElement, input: 'pad' | 'kbm') => (e.classList.add(`hint-${input}`), e);
-        const modeHint = only(cycle('Mode'), 'kbm');
-        modeHint.querySelectorAll('kbd.g-pad').forEach((k) => k.remove());
-        moves.push(
-          modeHint,
-          only(hintButton('hint-category', glyphs('LB', 'LB').slice(1).concat(glyphs('RB', 'RB').slice(1)), 'Category', 'Previous / next category (controller LB / RB)', () => this.padPlay(PAD.rb)), 'pad'),
-          hintButton('hint-filter', glyphs(keyFor('menuFilter'), 'X'), 'Filters', `Filter maps: choose which game modes to list maps for (${keyFor('menuFilter')}, controller X)`, () => this.openMapFilter()),
-        );
-        acts = [
-          only(hintButton('hint-fav', glyphs('Y', 'Y', 'y').slice(1), 'Favourite', 'Star the focused map (controller Y)', () => this.padPlay(PAD.y)), 'pad'),
-          only(hintButton('hint-select', glyphs('A', 'A', 'a').slice(1), 'Select', 'Pick the focused map or press the focused control (controller A)', () => this.padPlay(PAD.a)), 'pad'),
-          main('Start', 'Start the match (Enter, controller Menu)', () => this.start()),
-        ];
-        // Start's controller glyph is Menu (A selects here).
-        const startPad = acts[2]!.querySelector('kbd.g-pad');
-        if (startPad) startPad.textContent = '☰';
-        break;
-      }
       case 'characters':
         moves.push(cycle('Section'));
         acts = [
@@ -992,9 +980,9 @@ export class FrontEnd {
    * start the match easily"). The d-pad and left stick move a focus ring over the map cards in two dimensions (held,
    * they repeat), up from the top row onto the list's bars, right off the grid into the settings and left off the
    * settings back to the grid; a focused stepper takes left and right itself. A selects (a card picks its map), B goes
-   * back or puts a phone's sheet away, Menu starts the match from anywhere, Y stars the focused card, X opens Filter
-   * maps, LB / RB step the collections, LT / RT the settings' tabs, and the right stick scrolls (padScroll). Returns
-   * false for what the menus' general handling does.
+   * back, Menu starts the match from anywhere, Y stars the focused card, X opens Filter maps, LB / RB step the
+   * collections, LT / RT the settings' tabs, and the right stick scrolls (padScroll). Returns false for what the menus'
+   * general handling does.
    */
   private padPlay(button: number): boolean {
     const f = document.activeElement as HTMLElement | null;
@@ -1004,8 +992,7 @@ export class FrontEnd {
         this.start();
         return true;
       case PAD.b:
-        if (this.sheetUp()) this.setSheet(false);
-        else this.back();
+        this.back();
         return true;
       case PAD.a:
         if (!f || f === document.body || !this.root.contains(f)) this.padFocus(this.padHome());
@@ -1019,16 +1006,10 @@ export class FrontEnd {
         return true;
       case PAD.lb:
       case PAD.rb: {
-        // They step the collections (All, Story, Arenas, Arcade, Battlegrounds).
-        const tabs = [...this.body.querySelectorAll<HTMLElement>('#map-kinds .map-kind')];
-        const at = Math.max(0, tabs.findIndex((t) => t.classList.contains('on')));
-        const to = tabs[(at + (button === PAD.rb ? 1 : tabs.length - 1)) % tabs.length];
-        // The category's tab (it redraws the cards): the ring goes to the first card it lists.
-        if (to) {
-          to.click();
-          const first = this.body.querySelector<HTMLElement>('#map-cards .map-card');
-          if (first && (!f || card || f === document.body)) this.padFocus(first);
-        }
+        // They step the collections (All, Story, Arenas, Arcade, Battlegrounds): the ring goes to the first card listed.
+        this.stepKind?.(button === PAD.rb ? 1 : -1);
+        const first = this.body.querySelector<HTMLElement>('#map-cards .map-card');
+        if (first && (!f || card || f === document.body)) this.padFocus(first);
         return true;
       }
       case PAD.lt:
@@ -1036,7 +1017,6 @@ export class FrontEnd {
         const order = SETUP_TABS.map(([t]) => t);
         const next = order[(order.indexOf(this.setupTab) + (button === PAD.rt ? 1 : order.length - 1)) % order.length]!;
         this.showSetupTab(next);
-        if (narrowSetup() && !this.sheetOpen) this.setSheet(true);
         this.padFocus(document.getElementById(`setup-tab-${next}`));
         return true;
       }
@@ -1066,11 +1046,9 @@ export class FrontEnd {
 
   /** What a controller can reach in one of Match Setup's zones (shown, enabled, not in a closed part). */
   private padZone(zone: 'cards' | 'bars' | 'panel'): HTMLElement[] {
-    const sel = zone === 'cards' ? '#map-cards .map-card' : zone === 'bars' ? '.map-bar :is(button, input, select, summary)' : '#match-setup :is(button, input, select, summary)';
+    const sel = zone === 'cards' ? '#map-cards .map-card' : zone === 'bars' ? ':is(.map-bar, .d-head, .d-titlerow, .d-map) :is(button, input)' : '#match-setup :is(button, input, select, summary)';
     return [...this.body.querySelectorAll<HTMLElement>(sel)].filter((e) => {
       if ((e as HTMLButtonElement).disabled || e.closest('[hidden]') || !e.getClientRects().length) return false;
-      // (A phone's sheet, down: its settings are there but hidden; the strip along the bottom stays in reach.)
-      if (zone === 'panel' && narrowSetup() && !this.sheetOpen && !e.closest('.sheet-peek')) return false;
       const ck = (e as HTMLElement & { checkVisibility?: (o: object) => boolean }).checkVisibility;
       return !ck || ck.call(e, { visibilityProperty: true });
     });
@@ -1080,7 +1058,7 @@ export class FrontEnd {
   private padMove(dir: Dir): void {
     const f = document.activeElement as HTMLElement | null;
     const zoneOf = (e: HTMLElement | null): 'cards' | 'bars' | 'panel' | null =>
-      !e ? null : e.closest('#map-cards .map-card') ? 'cards' : e.closest('#map-kinds, .map-bar, #map-cats') ? 'bars' : e.closest('#match-setup') ? 'panel' : null;
+      !e ? null : e.closest('#map-cards .map-card') ? 'cards' : e.closest('.map-bar, .d-head, .d-titlerow, .d-map') ? 'bars' : e.closest('#match-setup') ? 'panel' : null;
     const zone = zoneOf(f);
     if (!zone || !f) return this.padFocus(this.padHome());
     const from = zone === 'cards' ? f.closest<HTMLElement>('.map-card')! : f;
@@ -1114,9 +1092,9 @@ export class FrontEnd {
       if (zone === 'cards' && dir === 'up') to = pick(this.padZone('bars'));
       else if (zone === 'bars' && dir === 'down') to = pick(shown);
       else if (zone !== 'panel' && dir === 'right') {
-        if (narrowSetup() && !this.sheetOpen) to = null;
-        else to = pick(this.padZone('panel')) ?? this.padZone('panel')[0] ?? null;
-      } else if (zone === 'panel' && dir === 'left') {
+        to = pick(this.padZone('panel')) ?? this.padZone('panel')[0] ?? null;
+      } else if (zone === 'panel' && dir === 'up') to = pick(this.padZone('bars'));
+      else if (zone === 'panel' && dir === 'left') {
         const on = this.body.querySelector<HTMLElement>('#map-cards .map-card.on');
         to = on && shown.includes(on) ? on : (pick(shown) ?? shown[0] ?? null);
       }
@@ -1124,12 +1102,12 @@ export class FrontEnd {
     if (to) this.padFocus(to);
   }
 
-  /** The right stick: scroll the settings when the ring is in them (or a phone's sheet is up), else the map grid. */
+  /** The right stick: scroll the settings when the ring is in them, else the map grid (or the page, where it scrolls as a whole). */
   private padScroll(px: number): void {
     if (this.root.hidden || this.screen !== 'play') return;
-    const inPanel = !!(document.activeElement as HTMLElement | null)?.closest('#match-setup') || this.sheetUp();
+    const inPanel = !!(document.activeElement as HTMLElement | null)?.closest('#match-setup');
     const box = this.body.querySelector<HTMLElement>(inPanel ? '#match-setup .setup-body' : '#map-cards');
-    if (box) box.scrollTop += px;
+    if (box) (box.scrollHeight > box.clientHeight + 1 ? box : (box.closest<HTMLElement>('.screen') ?? box)).scrollTop += px;
   }
 
   /**
@@ -1152,7 +1130,7 @@ export class FrontEnd {
     // Match Setup has its own (padPlay): a grid and a panel moved over in two dimensions.
     if (this.screen === 'play' && !document.getElementById('bm-pick-wrap') && !document.getElementById('bot-manager') && !document.querySelector('dialog[open]') && this.padPlay(button)) return;
     const dialog = document.querySelector<HTMLDialogElement>('dialog[open]');
-    const top = dialog ?? document.getElementById('bm-pick-wrap') ?? document.getElementById('bot-manager') ?? document.getElementById('quick-play') ?? (this.sheetUp() ? this.setupPanel : null);
+    const top = dialog ?? document.getElementById('bm-pick-wrap') ?? document.getElementById('bot-manager') ?? document.getElementById('quick-play');
     const scope: HTMLElement = top ?? this.root;
     const move = (dir: 1 | -1) => {
       const items = [...scope.querySelectorAll<HTMLElement>('button, input, select, summary, [tabindex="0"]')].filter((e) => !(e as HTMLButtonElement).disabled && e.offsetParent !== null);
@@ -1634,7 +1612,6 @@ export class FrontEnd {
     const pick = el('button', { type: 'button', class: 'qp-mode qp-pick', id: 'qp-pick' }, el('span', { class: 'qp-pick-icon', textContent: '▦' }), el('b', { textContent: 'Pick map and rules…' }), el('small', { textContent: 'Custom match: any map, mode, bots and rules' }));
     pick.addEventListener('click', () => {
       this.quickOpen = false;
-      this.sheetOpen = false;
       this.go('play');
     });
     modes.append(pick);
@@ -1862,6 +1839,16 @@ export class FrontEnd {
   private setupTab: SetupTab = 'match';
   /** The setup panel, redrawn on every change (the map list stays). */
   private setupPanel: HTMLElement | null = null;
+  /** The page it stands on, while Match Setup is the screen (design/matchSetup.ts). */
+  private setupView: MatchSetupView | null = null;
+  /** The next or previous collection of maps (a controller's LB / RB), while Match Setup is the screen. */
+  private stepKind: ((dir: 1 | -1) => void) | null = null;
+  /** Change mode is open: the modes this map plays. */
+  private modesOpen = false;
+  /** Start match starts the match with you watching (a bot plays your place). Unticked again once one started. */
+  private watching = false;
+  /** The map Start match was pressed for while it was still loading: the match starts once, when it is in. */
+  private starting: ArcadeMap | null = null;
   /** Aborted as the screen shown is replaced (go): the signal for listeners a screen puts on document or window. */
   private screenGone = new AbortController();
   /** The saved setup loaded last (its name), to show whether the setup still matches it. */
@@ -2026,220 +2013,185 @@ export class FrontEnd {
     });
   }
 
+  /** Who plays, for a screen's header (design/parts.ts): your picture, name and level. It opens Profile. */
+  private player(): PlayerOptions {
+    return { name: this.displayName, level: levelOf(careerXp(myCareer().career)).level, picture: this.portraits.get(this.look), open: () => this.go('profile') };
+  }
+
   /**
-   * A phone's (narrow window's) Match Setup (owner, 2026-11-23): the map grid first, the settings a sheet along the
-   * bottom. Down, a strip names the map and setup (a tap pulls it up) beside Start; up, the whole setup.
+   * Match Setup (design/matchSetup.ts lays it out as the owner's pictures do): the map picked and the maps to pick from,
+   * the setup beside them. Here: which maps are listed (their collection, the lists, the filters, the search, the sort),
+   * what a pick does, and the setup itself (fillSetup).
    */
-  private sheetOpen = false;
-
-  /** The settings sheet is up (a narrow window only: wider, the settings sit beside the grid). */
-  private sheetUp(): boolean {
-    return this.sheetOpen && narrowSetup();
-  }
-
-  private setSheet(open: boolean): void {
-    this.sheetOpen = open;
-    const screen = this.body.querySelector<HTMLElement>('.screen.play');
-    if (!screen) return;
-    screen.classList.toggle('sheet-open', open);
-    const toggle = document.getElementById('setup-sheet-toggle');
-    toggle?.setAttribute('aria-expanded', String(open));
-    if (open) toggle?.focus({ preventScroll: true });
-    else {
-      // Back to the grid, the map played now in view.
-      const cards = screen.querySelector<HTMLElement>('#map-cards');
-      const on = cards?.querySelector<HTMLElement>('.map-card.on');
-      if (cards && on && (on.offsetTop < cards.scrollTop || on.offsetTop > cards.scrollTop + cards.clientHeight)) cards.scrollTop = this.mapScroll = Math.max(0, on.offsetTop - cards.offsetTop - 8);
-      on?.focus({ preventScroll: true });
-    }
-  }
-
   private arcade(): HTMLElement {
-    // The glow on the map picked and Start match is dimmer with Reduce flashing on (style.css, html.calm).
+    // (The glow on the map picked is dimmer with Reduce flashing on where today's cards stand: style.css, html.calm.)
     watchCalm();
-    const cards = el('div', { class: `map-cards${this.browse.view === 'list' ? ' list' : ''}`, id: 'map-cards' });
+    const view = matchSetup({
+      home: () => this.go('home'),
+      back: { label: 'Home', tip: `Back to ${this.backTarget()} (Esc)`, go: () => this.back() },
+      player: this.player(),
+      character: { name: this.lookName(this.look), picture: this.portraits.get(this.look), open: () => this.go('characters') },
+      tabs: SETUP_TABS.map(([id, label]) => ({ id, label, pane: SETUP_PANES[id] })),
+      tab: () => this.setupTab,
+      openTab: (t) => this.showSetupTab(t),
+      scroll: { at: () => this.setupScroll, to: (y) => (this.setupScroll = y) },
+      query: this.mapQuery,
+    });
+    const { search, filter, count, cards, searchable } = view.list;
     // Picking a map redraws the setup only: the list stays where it was.
+    cards.classList.toggle('list', this.browse.view === 'list');
     cards.addEventListener('scroll', () => (this.mapScroll = cards.scrollTop), { passive: true });
     requestAnimationFrame(() => (cards.scrollTop = this.mapScroll));
 
-    // ---- the list's controls, one row (P2, the experience review 7.2): Collection (All, Story, Arenas, Arcade,
-    // Battlegrounds) · Mine · Favourites · Recent · search · Filter… (the game modes, the categories, the sort and the
-    // grid or list view, in a window of their own).
+    // ---- which maps are listed: the search on the heading's line; everything else in the Filter window (a collection, one
+    // of the player's lists, the game modes, the categories, the sort, grid or list)
     const used = MENU_MODES.filter((g) => this.listedMaps().some((m) => m.group !== PICK_GROUP && m.modes.includes(g)));
-    // The Community chip: when the hub has any Community Picks (players' maps that earned it by being played).
+    // The Community list: when the hub has any Community Picks (players' maps that earned it by being played).
     const picks = this.maps.some((m) => m.group === PICK_GROUP);
     const mine = this.maps.some((m) => m.group === OWN_GROUP);
     if (this.mapTab === 'picks' && !picks) this.mapTab = 'all';
-    // (Featured is a sort now, not a tab.)
+    // (Featured is a sort now, not a list.)
     if (this.mapTab === 'featured') this.mapTab = 'all';
     // (A mode no map here plays any more can't stay ticked.)
     this.browse.modes = this.browse.modes.filter((g) => used.includes(g));
-    const tabs = el('div', { class: 'map-tabs', id: 'map-tabs', role: 'group' });
-    tabs.setAttribute('aria-label', 'Which maps');
-    const drawTabs = () =>
-      tabs.replaceChildren(
-        // Mine, Favourites and Recent: one at a time, a second press back to every map in the collection.
-        ...MAP_TABS.filter(([t]) => t !== 'picks' || picks).map(([t, label, tip]) => {
-          const b = el('button', { type: 'button', class: `map-tab${t === this.mapTab ? ' on' : ''}${t === 'picks' ? ' picks' : ''}`, textContent: label, title: tip });
-          b.setAttribute('aria-pressed', String(t === this.mapTab));
-          b.dataset.tab = t;
-          b.addEventListener('click', () => {
-            this.mapTab = this.mapTab === t ? 'all' : t;
-            // Your own maps and the community's are in All only: Mine and Community show them there.
-            if ((this.mapTab === 'mine' || this.mapTab === 'picks') && this.browse.kind !== 'custom') {
-              this.browse.kind = 'custom';
-              saveBrowsePrefs(this.browse);
-            }
-            this.mapScroll = 0;
-            cards.scrollTop = 0;
-            drawTabs();
-            drawCards();
-          });
-          return b;
-        }),
-      );
-    // Filter…: one button, a window of its own: a tick per game mode (the owner, 2026-11-11: "something I could open in
-    // a larger window to check off only the game modes of maps I'm interested in seeing"), the categories, the sort, the view.
-    const filterCount = el('b', { class: 'map-filter-n' });
-    const filterBtn = el('button', { type: 'button', class: 'map-filter', id: 'map-filter', title: `Game modes, categories, sort and view (${keyFor('menuFilter')})` }, el('span', { textContent: 'Filter…' }), filterCount);
-    const drawFilter = () => {
-      const n = this.browse.modes.length + (this.mapCat ? 1 : 0);
-      filterBtn.classList.toggle('on', n > 0);
-      filterCount.textContent = n ? String(n) : '';
-      filterCount.hidden = !n;
-      filterBtn.setAttribute('aria-label', n ? `Filter: ${n} on` : 'Filter');
-    };
     const playsTicked = (m: { modes: readonly GameMode[] }) => !this.browse.modes.length || this.browse.modes.some((g) => m.modes.includes(g));
-    // The category tabs (one tab per map: shared map/categories.ts), in the Filter window; drawn with the counts the
-    // list worked out last.
-    const catBar = el('div', { class: 'map-cats', id: 'map-cats', role: 'tablist' });
-    catBar.setAttribute('aria-label', 'Map categories');
     const catOf = (m: ArcadeMap) => ({ category: m.metadata.category, own: m.group === OWN_GROUP, community: m.group === PICK_GROUP });
+    const kindOf = (m: ArcadeMap) => ({ modes: m.modes, maxPlayers: m.metadata.recommendedPlayers.max, own: m.group === OWN_GROUP, community: m.group === PICK_GROUP });
+    const kindCount = (k: SetupKind) => (k === 'story' ? CAMPAIGN.sectors.length : this.listedMaps().filter((m) => inSetupKind(kindOf(m), k)).length);
     let catCounts: { counts: ReadonlyMap<string, number>; total: number } = { counts: new Map(), total: 0 };
-    const drawCats = () =>
-      drawCategoryTabs(catBar, {
-        filter: this.mapCat,
-        counts: catCounts.counts,
-        total: catCounts.total,
-        onPick: (f) => {
-          this.mapCat = f;
-          this.mapScroll = 0;
-          cards.scrollTop = 0;
-          drawCards();
-          drawCats();
-          drawFilter();
-        },
-      });
-    const sort = el('select', { id: 'map-sort', title: 'Sort maps' }, ...([['featured', 'Featured first'], ['name', 'A–Z'], ['size', 'Size'], ['favs', 'Favourites first']] as const).map(([v, t]) => el('option', { value: v, textContent: t, selected: v === this.browse.sort })));
-    sort.addEventListener('change', () => {
-      this.browse.sort = sort.value as MapBrowsePrefs['sort'];
+    /** The Filter window's own lines follow the list while it is open. */
+    let redrawWindow: (() => void) | null = null;
+    const redraw = (fromTop = true) => {
+      if (fromTop) this.mapScroll = cards.scrollTop = 0;
       saveBrowsePrefs(this.browse);
       drawCards();
-    });
-    const viewPick = el('div', { class: 'view-pick' });
-    const viewBtn = (v: MapBrowsePrefs['view'], glyphText: string, label: string) => {
-      const b = el('button', { type: 'button', class: `view-btn${this.browse.view === v ? ' on' : ''}`, textContent: glyphText, title: label });
-      b.setAttribute('aria-label', label);
-      b.dataset.view = v;
-      b.addEventListener('click', () => {
-        this.browse.view = v;
-        saveBrowsePrefs(this.browse);
-        cards.classList.toggle('list', v === 'list');
-        viewPick.querySelectorAll('.view-btn').forEach((x) => x.classList.toggle('on', (x as HTMLElement).dataset.view === v));
-      });
-      return b;
+      redrawWindow?.();
     };
-    viewPick.append(viewBtn('grid', '▦', 'Grid'), viewBtn('list', '☰', 'List'));
-    filterBtn.addEventListener('click', () => {
-      const count = (g: GameMode) => this.listedMaps().filter((m) => m.group !== PICK_GROUP && m.modes.includes(g)).length;
+    const pickKind = (k: SetupKind) => {
+      if (k === this.browse.kind) return;
+      this.browse.kind = k;
+      // (Your own and the community's maps are in All only.)
+      if (k !== 'custom' && (this.mapTab === 'mine' || this.mapTab === 'picks')) this.mapTab = 'all';
+      redraw();
+    };
+    this.stepKind = (dir) => {
+      const order = Object.keys(KIND_LABEL) as SetupKind[];
+      pickKind(order[(order.indexOf(this.browse.kind) + dir + order.length) % order.length]!);
+    };
+
+    filter.addEventListener('click', () => {
+      if (document.getElementById('map-filter-dialog')) return;
+      const kindBar = el('div', { class: 'mf-modes map-kinds', id: 'map-kinds', role: 'menu' });
+      kindBar.setAttribute('aria-label', 'Collection');
+      const lists = el('div', { class: 'map-tabs', id: 'map-tabs', role: 'group' });
+      lists.setAttribute('aria-label', 'Your lists');
+      const catBar = el('div', { class: 'map-cats', id: 'map-cats', role: 'tablist' });
+      catBar.setAttribute('aria-label', 'Map categories');
+      const modeCount = (g: GameMode) => this.listedMaps().filter((m) => m.group !== PICK_GROUP && m.modes.includes(g)).length;
       const boxes = used.map((g) => {
         const box = el('input', { type: 'checkbox', checked: this.browse.modes.includes(g) });
         box.dataset.mode = g;
         box.addEventListener('change', () => {
           this.browse.modes = used.filter((x) => (x === g ? box.checked : this.browse.modes.includes(x)));
-          saveBrowsePrefs(this.browse);
-          this.mapScroll = 0;
-          drawFilter();
-          drawCards();
-          drawCats();
-          drawFoot();
+          redraw();
         });
-        return el('label', { class: 'mf-mode' }, box, modeIcon(g), el('b', { textContent: MODE_LABEL[g] }), el('i', { textContent: `${count(g)} map${count(g) === 1 ? '' : 's'}` }));
+        return el('label', { class: 'mf-mode' }, box, modeIcon(g), el('b', { textContent: MODE_LABEL[g] }), el('i', { textContent: `${modeCount(g)} map${modeCount(g) === 1 ? '' : 's'}` }));
       });
+      const sort = el('select', { id: 'map-sort', title: 'Sort maps' }, ...([['featured', 'Featured first'], ['name', 'A–Z'], ['size', 'Size'], ['favs', 'Favourites first']] as const).map(([v, t]) => el('option', { value: v, textContent: t, selected: v === this.browse.sort })));
+      sort.addEventListener('change', () => {
+        this.browse.sort = sort.value as MapBrowsePrefs['sort'];
+        redraw(false);
+      });
+      const views = el('div', { class: 'view-pick' }, ...([['grid', '▦', 'Grid'], ['list', '☰', 'List']] as const).map(([v, text, label]) => {
+        const b = el('button', { type: 'button', class: `view-btn${this.browse.view === v ? ' on' : ''}`, textContent: text, title: label });
+        b.setAttribute('aria-label', label);
+        b.dataset.view = v;
+        b.addEventListener('click', () => {
+          this.browse.view = v;
+          saveBrowsePrefs(this.browse);
+          cards.classList.toggle('list', v === 'list');
+          views.querySelectorAll('.view-btn').forEach((x) => x.classList.toggle('on', x === b));
+        });
+        return b;
+      }));
       const done = el('button', { type: 'button', class: 'primary', id: 'mf-done' });
       const clear = el('button', { type: 'button', id: 'mf-clear', textContent: 'Clear all' });
-      const drawFoot = () => {
-        const n = cards.querySelectorAll('.map-card').length;
-        const on = this.browse.modes.length || this.mapCat;
-        done.textContent = on ? `Show ${n} map${n === 1 ? '' : 's'}` : 'Show every map';
-        clear.disabled = !on;
-      };
-      drawCats();
-      // (The categories' picks redraw the list: the foot's count follows.)
-      const catWatch = new MutationObserver(drawFoot);
-      catWatch.observe(catBar, { childList: true });
-      const story = this.browse.kind === 'story';
-      const dlg = el(
-        'dialog',
-        { class: 'map-filter-dialog panel', id: 'map-filter-dialog' },
-        el('h3', { textContent: 'Filter maps' }),
+      const forMaps = [
+        el('h4', { class: 'mf-h', textContent: 'Your lists' }),
+        lists,
         el('h4', { class: 'mf-h', textContent: 'Game modes' }),
         el('p', { class: 'setup-hint', textContent: 'Tick the game modes you want to play: the list shows the maps that play any of them. With none ticked, every map is listed.' }),
         el('div', { class: 'mf-modes' }, ...boxes),
-        ...(story ? [] : [el('h4', { class: 'mf-h', textContent: 'Category' }), catBar]),
-        el('div', { class: 'mf-row' }, el('label', { class: 'mf-sort' }, el('span', { textContent: 'Sort' }), sort), el('div', { class: 'mf-view' }, el('span', { textContent: 'View' }), viewPick)),
-        el('div', { class: 'mf-foot' }, clear, done),
-      );
+        el('h4', { class: 'mf-h', textContent: 'Category' }),
+        catBar,
+        el('div', { class: 'mf-row' }, el('label', { class: 'mf-sort' }, el('span', { textContent: 'Sort' }), sort), el('div', { class: 'mf-view' }, el('span', { textContent: 'View' }), views)),
+      ];
+      const draw = () => {
+        // (A redraw keeps the keyboard on what was pressed.)
+        const at = document.activeElement as HTMLElement | null;
+        const again = at?.id ? `#${at.id}` : at?.dataset.tab ? `[data-tab="${at.dataset.tab}"]` : at?.dataset.cat ? `[data-cat="${at.dataset.cat}"]` : null;
+        drawKindTabs(kindBar, { kind: this.browse.kind, counts: kindCount, onPick: pickKind });
+        lists.replaceChildren(
+          // Mine, Favourites and Recent: one at a time, a second press back to every map in the collection.
+          ...MAP_TABS.filter(([t]) => t !== 'picks' || picks).map(([t, label, tip]) => {
+            const b = el('button', { type: 'button', class: `map-tab${t === this.mapTab ? ' on' : ''}${t === 'picks' ? ' picks' : ''}`, textContent: label, title: tip });
+            b.setAttribute('aria-pressed', String(t === this.mapTab));
+            b.dataset.tab = t;
+            b.addEventListener('click', () => {
+              this.mapTab = this.mapTab === t ? 'all' : t;
+              // Your own maps and the community's are in All only: Mine and Community show them there.
+              if (this.mapTab === 'mine' || this.mapTab === 'picks') this.browse.kind = 'custom';
+              redraw();
+            });
+            return b;
+          }),
+        );
+        drawCategoryTabs(catBar, {
+          filter: this.mapCat,
+          counts: catCounts.counts,
+          total: catCounts.total,
+          onPick: (f) => {
+            this.mapCat = f;
+            redraw();
+          },
+        });
+        // Story's rows are the campaign's: the lists, modes, categories and sort are for the maps' lists.
+        const story = this.browse.kind === 'story';
+        for (const e of forMaps) e.hidden = story;
+        const n = cards.querySelectorAll('.map-card').length;
+        const on = filters();
+        done.textContent = story ? 'Show the sectors' : on ? `Show ${n} map${n === 1 ? '' : 's'}` : 'Show every map';
+        clear.disabled = !on;
+        if (again) dlg.querySelector<HTMLElement>(again)?.focus({ preventScroll: true });
+      };
+      const dlg = el('dialog', { class: 'map-filter-dialog panel', id: 'map-filter-dialog' }, el('h3', { textContent: 'Filter maps' }), el('h4', { class: 'mf-h', textContent: 'Collection' }), kindBar, ...forMaps, el('div', { class: 'mf-foot' }, clear, done));
       clear.addEventListener('click', () => {
         this.browse.modes = [];
+        this.browse.kind = 'custom';
         this.mapCat = null;
-        saveBrowsePrefs(this.browse);
+        this.mapTab = 'all';
         for (const l of boxes) (l.querySelector('input') as HTMLInputElement).checked = false;
-        drawFilter();
-        drawCards();
-        drawCats();
-        drawFoot();
+        redraw();
       });
       done.addEventListener('click', () => dlg.close());
       // A click on the backdrop closes it, like Escape.
       dlg.addEventListener('click', (e) => e.target === dlg && dlg.close());
       dlg.addEventListener('close', () => {
-        catWatch.disconnect();
+        redrawWindow = null;
         dlg.remove();
       });
-      drawFoot();
+      redrawWindow = draw;
       document.body.append(dlg);
+      draw();
       dlg.showModal();
     });
-    const search = el('input', { type: 'search', id: 'map-search', placeholder: 'Search maps…', value: this.mapQuery, maxLength: 40, autocomplete: 'off' });
-    search.setAttribute('aria-label', 'Search maps');
     search.addEventListener('input', () => {
       this.mapQuery = search.value;
       drawCards();
     });
-    // Collection: which maps (shared map/setupKinds.ts; owner, 2026-11-25): All (every map, your own and the community's
-    // too), Story (a row per sector, from the campaign data), Arenas, Arcade and Battlegrounds (by each map's modes and
-    // size). A small menu: the collection shown, and the five inside it.
-    const kindBar = el('div', { class: 'map-kinds coll-pop', id: 'map-kinds', role: 'menu' });
-    kindBar.setAttribute('aria-label', 'Collection');
-    const coll = el('details', { class: 'map-coll', id: 'map-collection' }) as HTMLDetailsElement;
-    const collNow = el('summary', { id: 'map-coll-now', title: 'Collection: which maps' });
-    coll.append(collNow, kindBar);
-    // Closes on a pick, a click elsewhere or Escape (the menu's own Escape: Back otherwise).
-    // (Left open with the screen, the listener goes with the screen: screenGone, so it keeps no old screen.)
-    const closeColl = (e: Event) => coll.open && !coll.contains(e.target as Node) && (coll.open = false);
-    const gone = this.screenGone.signal;
-    coll.addEventListener('toggle', () => (coll.open ? document.addEventListener('pointerdown', closeColl, { capture: true, signal: gone }) : document.removeEventListener('pointerdown', closeColl, true)));
-    coll.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || !coll.open) return;
-      e.preventDefault();
-      e.stopPropagation();
-      coll.open = false;
-      collNow.focus();
-    });
-    const tools = el('div', { class: 'map-tools' }, search, filterBtn);
-    const mapBar = el('div', { class: 'map-bar', id: 'map-bar' }, coll, tabs, tools);
-    const kindOf = (m: ArcadeMap) => ({ modes: m.modes, maxPlayers: m.metadata.recommendedPlayers.max, own: m.group === OWN_GROUP, community: m.group === PICK_GROUP });
+
+    // ---- the maps listed: a tile each (design/parts.ts), picked with a press
+    const filters = () => this.browse.modes.length + (this.mapCat ? 1 : 0) + (this.mapTab === 'all' ? 0 : 1) + (this.browse.kind === 'custom' ? 0 : 1);
     let storyRows: typeof import('./setupSectors.ts') | null = null;
     const drawCards = () => {
       const current = this.currentMap();
@@ -2248,90 +2200,75 @@ export class FrontEnd {
       const favs = new Set(this.browse.favs);
       const kind = this.browse.kind;
       const listed = this.listedMaps();
-      const kindCount = (k: SetupKind) => (k === 'story' ? CAMPAIGN.sectors.length : listed.filter((m) => inSetupKind(kindOf(m), k)).length);
-      drawKindTabs(kindBar, {
-        kind,
-        counts: kindCount,
-        onPick: (k) => {
-          coll.open = false;
-          collNow.focus({ preventScroll: true });
-          if (k === this.browse.kind) return;
-          this.browse.kind = k;
-          // (Your own and the community's maps are in All only.)
-          if (k !== 'custom' && (this.mapTab === 'mine' || this.mapTab === 'picks')) this.mapTab = 'all';
-          saveBrowsePrefs(this.browse);
-          this.mapScroll = 0;
-          cards.scrollTop = 0;
-          drawTabs();
-          drawCards();
-        },
-      });
-      collNow.replaceChildren(el('small', { textContent: 'Collection' }), el('b', { textContent: KIND_LABEL[kind] }), el('i', { class: 'coll-n', textContent: String(kindCount(kind)) }));
-      collNow.setAttribute('aria-label', `Collection: ${KIND_LABEL[kind]} (${kindCount(kind)}${kind === 'story' ? ' sectors' : ' maps'})`);
-      // Story's rows are the campaign's: the chips, search and Filter are for the map lists.
-      tabs.hidden = tools.hidden = kind === 'story';
+      const n = filters();
+      filter.classList.toggle('on', n > 0);
+      filter.setAttribute('aria-label', n ? `Filter maps: ${n} on` : 'Filter maps');
+      filter.title = `Filter maps${n ? ` (${n} on)` : ''}: collections, your lists, game modes, categories and sort (${keyFor('menuFilter')})`;
       cards.classList.toggle('story', kind === 'story');
-      // A map's card, picking it on a click; dimmed while it can't be hosted (a Story map not won).
-      const cardFor = (m: ArcadeMap, note: string | undefined): HTMLElement => {
-        const lock = this.hostLock(m);
-        const { card, draw } = mapCard(m, m.key === current.key, note, {
-          on: favs.has(m.key),
-          toggle: () => {
-            const now = !this.browse.favs.includes(m.key);
-            this.browse.favs = now ? [...this.browse.favs, m.key] : this.browse.favs.filter((k) => k !== m.key);
-            saveBrowsePrefs(this.browse);
-            return now;
-          },
-        });
-        card.addEventListener('click', () => {
-          this.pickMap(m.key);
-          this.saveSetup();
-          cards.querySelectorAll('.map-card.on').forEach((c) => c.classList.remove('on'));
-          card.classList.add('on');
-          this.setupScroll = 0;
-          // A list filtered to one mode already picked it: that one, when the map plays it.
-          const only = this.browse.modes.length === 1 ? this.browse.modes[0]! : null;
-          if (only && m.modes.includes(only) && this.setup.mode !== only) this.setMode(only);
-          this.refreshSetup();
-          // A phone: the pick pulls the settings up (the strip at the bottom names it; ▼ goes back to the grid).
-          if (narrowSetup()) this.setSheet(true);
-        });
-        if (lock) {
-          card.classList.add('locked');
-          card.dataset.lock = lock;
-          card.title = `${lock} You can still join a match on it.`;
-          // An unlock (net/unlocks.ts): a padlock and how to earn it on the card itself.
-          const hint = m.group ? null : this.lockHint('map', m.key);
-          if (hint) card.append(lockBadge(hint));
-        }
-        // (Watched once it is in the list: the caller appends it.)
-        queueMicrotask(() => lazy(card, draw));
-        return card;
+      // Picks a map: its tile lit, the setup redrawn for it.
+      const pick = (m: ArcadeMap, tile: HTMLElement | null) => {
+        this.pickMap(m.key);
+        this.saveSetup();
+        lightTile(cards, tile);
+        this.setupScroll = 0;
+        // A list filtered to one mode already picked it: that one, when the map plays it.
+        const only = tile && this.browse.modes.length === 1 ? this.browse.modes[0]! : null;
+        if (only && m.modes.includes(only) && this.setup.mode !== only) this.setMode(only);
+        this.refreshSetup();
       };
+      const tileFor = (m: ArcadeMap, badge?: string): HTMLElement => {
+        const lock = this.hostLock(m);
+        const src = pictureSource(m, isBuiltInEntry(m), true);
+        // (Its picture once the tile nears the view; a map without one shows its plan.)
+        const thumbs = src ? null : mapThumbs(m, false);
+        const picture = src ? el('img', { alt: '', loading: 'lazy', decoding: 'async', src }) : thumbs!.plan;
+        if (thumbs) picture.classList.add('d-plan');
+        const tile = mapTile({
+          key: m.key,
+          name: m.metadata.name,
+          picture,
+          on: m.key === current.key,
+          badge,
+          note: !m.group && FEATURED_MAPS.includes(m.key) ? 'Featured' : undefined,
+          // A Story map not won, or one still to unlock (net/unlocks.ts): how it opens, on the tile itself.
+          lock: lock ? { why: lock, how: (m.group ? null : this.lockHint('map', m.key)) ?? 'Win it in Story' } : null,
+          favourite: {
+            on: favs.has(m.key),
+            toggle: () => {
+              const now = !this.browse.favs.includes(m.key);
+              this.browse.favs = now ? [...this.browse.favs, m.key] : this.browse.favs.filter((k) => k !== m.key);
+              saveBrowsePrefs(this.browse);
+              return now;
+            },
+          },
+          pick: (t) => pick(m, t),
+        });
+        // (Watched once it is in the list: the caller appends it.)
+        if (thumbs) queueMicrotask(() => lazy(tile, thumbs.draw));
+        return tile;
+      };
+      searchable(kind !== 'story');
       if (kind === 'story') {
+        count.textContent = `${CAMPAIGN.sectors.length} sector${CAMPAIGN.sectors.length === 1 ? '' : 's'}`;
         // Its own chunk, the first time (the menu's first download stays under budget).
         const fill = (mod: typeof import('./setupSectors.ts')) =>
           this.browse.kind === 'story' &&
           mod.drawStoryRows(cards, {
             card: (key, note) => {
               const m = listed.find((x) => x.key === key && !x.group);
-              return m ? cardFor(m, note) : null;
+              return m ? tileFor(m, note?.startsWith('Locked') ? undefined : note) : null;
             },
             pickConvergence: (c) => {
               const first = listed.find((x) => x.key === c.maps[0] && !x.group);
               if (!first) return;
-              this.pickMap(first.key);
-              this.saveSetup();
-              this.setupScroll = 0;
-              this.refreshSetup();
+              pick(first, null);
               drawCards();
-              if (narrowSetup()) this.setSheet(true);
             },
             name: (key) => listed.find((x) => x.key === key)?.metadata.name ?? key,
           });
         if (storyRows) fill(storyRows);
         else {
-          cards.replaceChildren(el('p', { class: 'map-empty', textContent: 'Loading the sectors…' }));
+          cards.replaceChildren(el('p', { class: 'd-note d-none', textContent: 'Loading the sectors…' }));
           void import('./setupSectors.ts').then((mod) => {
             storyRows = mod;
             if (cards.isConnected && this.browse.kind === 'story') drawCards();
@@ -2352,7 +2289,6 @@ export class FrontEnd {
       const base = built.filter(({ m }) => (inTab(m) || (tab === 'all' && m.group === PICK_GROUP)) && playsTicked(m) && found(m));
       const plain = base.filter(({ m }) => inTab(m));
       catCounts = { counts: categoryCounts(base.map(({ m }) => catOf(m))), total: plain.length };
-      if (catBar.isConnected) drawCats();
       const shown = cat ? base.filter(({ m }) => inMapCategory(catOf(m), cat)) : plain;
       const rank = (key: string) => {
         const f = FEATURED_MAPS.indexOf(key);
@@ -2369,16 +2305,18 @@ export class FrontEnd {
         (by === 'size' ? a.m.metadata.recommendedPlayers.max - b.m.metadata.recommendedPlayers.max : 0) ||
         (by === 'name' ? a.m.metadata.name.localeCompare(b.m.metadata.name) : a.i - b.i),
       );
+      // How many are listed, of how many: every map here, but the community's (they have their own list).
+      const all = tab === 'picks' ? listed.filter((m) => m.group === PICK_GROUP).length : listed.filter((m) => m.group !== PICK_GROUP).length;
+      count.textContent = shown.length === all ? `${all} map${all === 1 ? '' : 's'}` : `${shown.length} of ${Math.max(all, shown.length)}`;
       cards.replaceChildren();
       let group: string | undefined;
       for (const { m } of shown) {
         if (m.group !== group) {
           group = m.group;
-          if (group) cards.append(el('h4', { class: 'map-group', textContent: group === PICK_GROUP ? 'Community Picks' : `${group} maps` }));
+          if (group) cards.append(el('h4', { class: 'd-group map-group', textContent: group === PICK_GROUP ? 'Community Picks' : `${group} maps` }));
         }
-        const featured = !m.group && FEATURED_MAPS.includes(m.key);
-        // Community maps say so on the card (docs/COMMUNITY_MAPS.md; owner: a clear "Community map" label).
-        cards.append(cardFor(m, this.hostLock(m) ? (m.group || !this.lockHint('map', m.key) ? 'Locked: Story' : 'Locked') : m.group === PICK_GROUP ? 'Community map' : featured ? 'Featured' : undefined));
+        // Community maps say so on the tile (docs/COMMUNITY_MAPS.md; owner: a clear "Community map" label).
+        cards.append(tileFor(m, m.group === PICK_GROUP ? 'Community map' : undefined));
       }
       const none = q
         ? `No maps match "${this.mapQuery.trim()}".`
@@ -2395,42 +2333,39 @@ export class FrontEnd {
             : tab === 'favs' && !favs.size
               ? 'No favourites yet: the star on a map card keeps it here.'
               : this.browse.modes.length
-                ? 'No maps here play the game modes ticked in Filter….'
+                ? 'No maps here play the game modes ticked in Filter maps.'
                 : 'No maps here.';
-      if (!shown.length) cards.append(el('p', { class: 'map-empty', textContent: none }));
+      if (!shown.length) cards.append(el('p', { class: 'd-note d-none map-empty', textContent: none }));
     };
-    drawTabs();
-    drawFilter();
     drawCards();
-    const panel = el('div', { class: 'setup panel', id: 'match-setup' });
-    this.setupPanel = panel;
-    this.fillSetup(panel);
-    // (The stylesheet lays these out as the mock-up does: the title over the map list, the setup panel the screen's whole height beside them.)
-    return el(
-      'div',
-      { class: `screen play${this.sheetOpen ? ' sheet-open' : ''}` },
-      this.head('Custom <em>Match</em>'),
-      el('div', { class: 'arcade' }, el('div', { class: 'map-browse', id: 'map-browse', role: 'region', ariaLabel: 'Maps' }, mapBar, cards), panel),
-    );
+    this.setupView = view;
+    this.setupPanel = view.panel;
+    this.fillSetup(view.panel);
+    return view.root;
   }
 
   /**
    * The setup panel: Match Setup's, and the pause menu's Host tab's (pauseSetup). One logic: setupParts works out what
-   * each row says and what its control does; a layout (todaySetup) puts the parts on the page.
+   * each row says and what its control does; a layout puts the parts on the page: the design's for Match Setup
+   * (design/matchSetup.ts), today's for the pause menu (todaySetup).
    */
   private fillSetup(panel: HTMLElement): void {
     const current = this.currentMap();
     const map = current.map;
+    const view = this.pause ? null : this.setupView;
     if (!map) {
       // A built-in map still loading (usually already in: the menu fetches the current one while idle).
-      panel.replaceChildren(el('p', { class: 'setup-sub', textContent: `Loading ${current.metadata.name}…` }));
+      if (view) view.loading(current, isBuiltInEntry(current));
+      else panel.replaceChildren(el('p', { class: 'setup-sub', textContent: `Loading ${current.metadata.name}…` }));
       void current.load().then(
         () => panel.isConnected && this.currentMap() === current && this.refreshSetup(),
         () => this.setStatus(`${current.metadata.name} failed to load`),
       );
       return;
     }
-    this.todaySetup(panel, this.setupParts(current, map, TODAYS_KIT));
+    if (!view) return this.todaySetup(panel, this.setupParts(current, map, TODAYS_KIT));
+    const p = this.setupParts(current, map, DESIGN_KIT);
+    view.draw(p, isBuiltInEntry(current), this.footParts(p.players), this.undrawn(p));
   }
 
   /**
@@ -2482,11 +2417,7 @@ export class FrontEnd {
     const toggleFit = () => {
       this.fitOpen = !this.fitOpen;
       this.refreshSetup();
-      // The details open at the top of the setup: bring them into view.
-      if (this.fitOpen) {
-        const b = this.setupPanel?.querySelector<HTMLElement>('.setup-body');
-        if (b) b.scrollTop = this.setupScroll = 0;
-      }
+      if (this.fitOpen && !this.pause) document.getElementById('setup-fit-details')?.scrollIntoView({ block: 'nearest' });
     };
     const fixLayout = (fix: { teams?: number[]; players?: number }) => this.applyLayout(fix.teams ? { teams: [...fix.teams] } : { bots: Math.max(0, (fix.players ?? 1) - 1) });
     const fitShown = this.fitOpen ? fit.items : fit.items.filter((i) => i.level === 'problem');
@@ -2517,17 +2448,17 @@ export class FrontEnd {
     const variants = variantStates(s, map, current.modes).map((v) => ({ ...v, press: () => !v.disabled && this.replaceSetup(setVariant(this.setup, v.variant.id, !v.on)) }));
 
     // ---- what wins: the score and the time (following the match's size until set by hand: `custom`), then the mode's own
-    // key settings; the rest of its settings are with the rules
+    // key settings (`own`); the rest of its settings are with the rules
     const scoreRow = SCORE_ROW[s.mode] ?? { label: 'Score limit', step: 5, min: 5, max: 500 };
     // Kills and points step by more as they grow (5, 10, 50, 100): a big match's 500 is a few presses away.
     const scoreBy = scoreRow.step === 5 ? scoreStep(lim.scoreLimit) : scoreRow.step;
-    const win: { label: string; tip: string; control: HTMLElement; custom?: boolean }[] = [];
+    const win: { label: string; tip: string; control: HTMLElement; custom?: boolean; own?: boolean }[] = [];
     if (breakthrough) {
       // Breakthrough wins by sectors: the attackers' reinforcements, each sector's time, and a second round with the sides swapped.
       win.push(
         { label: 'Reinforcements', tip: "Respawns per attacker: the attackers' pool is this times their team, topped up by half as much for each sector taken; once it's spent, the fallen stay down. Defenders respawn without end. It follows the match's size until you change it.", control: ui.stepper({ value: lim.scoreLimit, min: 1, max: BREAKTHROUGH_POOL_MAX, id: 'arcade-score', label: 'reinforcements per attacker', onChange: (v) => this.change((x) => ((x.scoreLimit = v), (x.scoreAuto = false))) }), custom: !lim.auto.score },
         { label: 'Sector time', tip: "Minutes each sector puts on the clock (taking one adds the next one's). The defenders win when it runs out. It follows the match's size until you change it.", control: ui.stepper({ value: lim.minutes, min: 1, max: 15, id: 'arcade-minutes', fmt: (v) => `${v} min`, onChange: (v) => this.change((x) => ((x.minutes = v), (x.timeAuto = false))) }), custom: !lim.auto.time },
-        { label: 'Second round', tip: 'A second round with the sides swapped: the team that took more sectors wins, then the one that took its last with more time left.', control: ui.choice([['off', 'One round'], ['on', 'Swap sides']], s.btSwap ? 'on' : 'off', (v) => this.change((x) => (x.btSwap = v === 'on' || undefined)), 'arcade-bt-swap') },
+        { label: 'Second round', tip: 'A second round with the sides swapped: the team that took more sectors wins, then the one that took its last with more time left.', control: ui.choice([['off', 'One round'], ['on', 'Swap sides']], s.btSwap ? 'on' : 'off', (v) => this.change((x) => (x.btSwap = v === 'on' || undefined)), 'arcade-bt-swap'), own: true },
       );
     } else if (!coop) {
       win.push({ label: scoreRow.label, tip: "The match ends when someone reaches this. It follows the match's size (players and bots) until you change it.", control: ui.stepper({ value: lim.scoreLimit, min: scoreRow.min, max: scoreRow.max, step: scoreBy, id: 'arcade-score', label: scoreRow.label.toLowerCase(), onChange: (v) => this.change((x) => ((x.scoreLimit = v), (x.scoreAuto = false))) }), custom: !lim.auto.score });
@@ -2535,17 +2466,20 @@ export class FrontEnd {
     }
     const flagReturn = () => ui.stepper({ value: s.flagReturn ?? 30, min: 5, max: 120, step: 5, id: 'arcade-flag-return', fmt: (v) => `${v} s`, onChange: (v) => this.change((x) => (x.flagReturn = v === 30 ? undefined : v)) });
     const FLAG_TIP = 'Seconds a dropped flag lies before it goes home on its own.';
-    if (s.mode === 'core.ctf') win.push({ label: 'Flag return', tip: FLAG_TIP, control: flagReturn() });
-    if (s.mode === 'core.koth') win.push({ label: 'Hill moves', tip: 'Seconds before the hill moves to the next spot.', control: ui.stepper({ value: s.hill ?? 60, min: 15, max: 300, step: 15, id: 'arcade-hill', fmt: (v) => `${v} s`, onChange: (v) => this.change((x) => (x.hill = v === 60 ? undefined : v)) }) });
+    if (s.mode === 'core.ctf') win.push({ label: 'Flag return', tip: FLAG_TIP, control: flagReturn(), own: true });
+    if (s.mode === 'core.koth') win.push({ label: 'Hill moves', tip: 'Seconds before the hill moves to the next spot.', control: ui.stepper({ value: s.hill ?? 60, min: 15, max: 300, step: 15, id: 'arcade-hill', fmt: (v) => `${v} s`, onChange: (v) => this.change((x) => (x.hill = v === 60 ? undefined : v)) }), own: true });
     // Fireteams (the variant): its squad size, the leader included.
-    if (s.fireteams && fireteamMode(s.mode)) win.push({ label: 'Squad size', tip: 'Players in each fireteam, its leader included: you and your bots, and every bot-led squad filling the teams.', control: ui.choice([['4', '4'], ['5', '5'], ['6', '6']], String(s.squadSize ?? DEFAULT_FIRETEAM_SIZE), (v) => this.change((x) => (x.squadSize = Number(v) === DEFAULT_FIRETEAM_SIZE ? undefined : Number(v))), 'arcade-squad-size') });
+    if (s.fireteams && fireteamMode(s.mode)) win.push({ label: 'Squad size', tip: 'Players in each fireteam, its leader included: you and your bots, and every bot-led squad filling the teams.', control: ui.choice([['4', '4'], ['5', '5'], ['6', '6']], String(s.squadSize ?? DEFAULT_FIRETEAM_SIZE), (v) => this.change((x) => (x.squadSize = Number(v) === DEFAULT_FIRETEAM_SIZE ? undefined : Number(v))), 'arcade-squad-size'), own: true });
     if (forts) {
       win.push(
-        { label: 'Build phase', tip: 'Minutes to build before the barrier drops.', control: ui.stepper({ value: s.fortBuild ?? 2.5, min: 1, max: 6, step: 0.5, id: 'arcade-fort-build', fmt: (v) => `${v} min`, onChange: (v) => this.change((x) => (x.fortBuild = v)) }) },
-        { label: 'Combat phase', tip: 'Minutes of Capture the Flag after each build phase.', control: ui.stepper({ value: s.fortCombat ?? 5, min: 2, max: 20, id: 'arcade-fort-combat', fmt: (v) => `${v} min`, onChange: (v) => this.change((x) => (x.fortCombat = v)) }) },
+        { label: 'Build phase', tip: 'Minutes to build before the barrier drops.', control: ui.stepper({ value: s.fortBuild ?? 2.5, min: 1, max: 6, step: 0.5, id: 'arcade-fort-build', fmt: (v) => `${v} min`, onChange: (v) => this.change((x) => (x.fortBuild = v)) }), own: true },
+        { label: 'Combat phase', tip: 'Minutes of Capture the Flag after each build phase.', control: ui.stepper({ value: s.fortCombat ?? 5, min: 2, max: 20, id: 'arcade-fort-combat', fmt: (v) => `${v} min`, onChange: (v) => this.change((x) => (x.fortCombat = v)) }), own: true },
       );
     }
     const limitsLine = coop ? [] : this.limitsLine(s.mode, lim, { score: true, time: !forts }, team && sizes.length <= 4 ? sizes.join('v') : `${players} players`);
+
+    // How it ends, in words: "120 points", "15 min".
+    const ends = coop ? [length] : limitsText(s.mode, lim, { score: true, time: !forts }).split(', ');
 
     // ---- sizes worked out for this map and device (any change makes it Custom), and the party bundles
     const presets = sizePresets(s.mode, map, { teams: team ? sizes.length : undefined, deviceMax: dev.max, device: dev.name, pickPlayers });
@@ -2554,6 +2488,13 @@ export class FrontEnd {
     // Teams and free-for-all: one row of layout chips (1v1 … 32v32, FFA; the map's pick first when it's another
     // shape); odd layouts from the steppers. Squads keep their sizes worked out for the map.
     const sizeRow = family === 'squad' ? sizeChips(presets, onPreset, `${players} ${unit}`, (p) => this.applyLayout(presetPatch(p)), 'setup-sizes') : this.layoutChips(current, team ? presets.find((p) => p.id === 'pick')?.teams : undefined, team ? sizes : null, cap.max);
+    // The most that play here: what this map takes in this mode (MapMaker's caps, else from its size and spawn points; a
+    // squad's largest size), as far as this device runs it.
+    const most = coop ? Math.max(...presets.map((p) => p.players ?? 1)) : Math.min(cap.max, mapPlayerCaps(map, s.mode).max);
+    // The design's six in one press; the steppers have every other size.
+    const sixSizes = coop
+      ? presets.map((p) => ({ id: p.id as string, label: p.label, tip: `${p.value[0]!.toUpperCase()}${p.value.slice(1)}. ${p.tip}`, on: p === onPreset, off: null as string | null, pick: p.id === 'pick', press: () => p !== onPreset && this.applyLayout(presetPatch(p)) }))
+      : this.sixSizes(current, map, team ? presets.find((p) => p.id === 'pick')?.teams : undefined, team ? sizes : null);
     // Party presets: one-click bundles of a mode and variants.
     const party = el('div', { class: 'party-chips', id: 'setup-party', role: 'group' }, ...PARTY_PRESETS.map((p) => {
       // A preset with maps of its own (Fireteams) moves to one when this map can't play it or doesn't suit it.
@@ -2588,8 +2529,43 @@ export class FrontEnd {
     const you = team ? setupYourTeam(s, sizes.length) : null;
     const people = sizes.map((_, i) => (you === i ? 1 : 0));
     const even = this.evenTeams && sizes.every((n) => n === sizes[0]);
+    const nameOf = (i: number) => s.teamNames?.[i] || sides[i]!.name;
+    const colorOf = (i: number) => s.teamColors?.[i] || sides[i]!.color;
+    // The teams as the editor changes them: their number, sizes, names, colours, emblems, which one is yours (setupControls.ts).
+    const editing: TeamEditorOptions = {
+      id: 'arcade',
+      state: { sizes, names: sizes.map((_, i) => nameOf(i)), colors: sizes.map((_, i) => colorOf(i)), emblems: sizes.map((_, i) => s.teamEmblems?.[i] ?? ''), you },
+      countLocked: isTwoTeamMode(s.mode) ? `${MODE_LABEL[s.mode]} is always two teams.` : null,
+      youLabel: 'You',
+      cap,
+      device: dev.name,
+      mode: s.mode,
+      even: { on: even, onToggle: (on) => (this.evenTeams = on) },
+      stopped: this.stopped,
+      onChange: (next, stopped) => this.change((x) => {
+        x.teams = next.sizes;
+        // Only names and colours changed from the map's are kept.
+        x.teamNames = next.names.map((n, i) => (n && n !== sides[i]?.name ? n : ''));
+        x.teamColors = next.colors.map((c, i) => (c && c !== sides[i]?.color ? c : ''));
+        if (!x.teamNames.some(Boolean)) delete x.teamNames;
+        if (!x.teamColors.some(Boolean)) delete x.teamColors;
+        // The owner's team identities (Random, or a name typed in full): their emblem and tag in the match.
+        x.teamEmblems = (next.emblems ?? []).slice(0, next.sizes.length).map((e) => e ?? '');
+        if (!x.teamEmblems.some(Boolean)) delete x.teamEmblems;
+        if (next.you !== you && next.you !== null) {
+          x.assign = 'fixed';
+          x.playerTeam = next.you;
+        }
+      }, stopped),
+    };
     const teams = team
       ? {
+          /** How many: a stepper (its name's tip says why it is fixed in a two-team mode). */
+          count: () => teamCount(editing),
+          countTip: editing.countLocked ?? `How many teams play (2 to ${MAX_TEAMS}).`,
+          /** Who is on which: its name, colour and size, and whether you start on it. */
+          sides: sizes.map((size, i) => ({ name: nameOf(i), color: colorOf(i), size, you: you === i })),
+          setEven: (on: boolean) => setEvenTeams(editing, on),
           // Per team: every team that many players (even teams), the cap saying whose limit it is.
           perTeam: ui.stepper({
             value: Math.max(...sizes),
@@ -2616,33 +2592,7 @@ export class FrontEnd {
           },
           even,
           /** The teams' cards: names, colours, emblems, who plays, each its own size with Even teams off (setupControls.ts). */
-          editor: (compact: TeamEditorOptions['compact']) => teamEditor({
-            id: 'arcade',
-            compact,
-            state: { sizes, names: sizes.map((_, i) => s.teamNames?.[i] || sides[i]!.name), colors: sizes.map((_, i) => s.teamColors?.[i] || sides[i]!.color), emblems: sizes.map((_, i) => s.teamEmblems?.[i] ?? ''), you },
-            countLocked: isTwoTeamMode(s.mode) ? `${MODE_LABEL[s.mode]} is always two teams.` : null,
-            youLabel: 'You',
-            cap,
-            device: dev.name,
-            mode: s.mode,
-            even: { on: even, onToggle: (on) => (this.evenTeams = on) },
-            stopped: this.stopped,
-            onChange: (next, stopped) => this.change((x) => {
-              x.teams = next.sizes;
-              // Only names and colours changed from the map's are kept.
-              x.teamNames = next.names.map((n, i) => (n && n !== sides[i]?.name ? n : ''));
-              x.teamColors = next.colors.map((c, i) => (c && c !== sides[i]?.color ? c : ''));
-              if (!x.teamNames.some(Boolean)) delete x.teamNames;
-              if (!x.teamColors.some(Boolean)) delete x.teamColors;
-              // The owner's team identities (Random, or a name typed in full): their emblem and tag in the match.
-              x.teamEmblems = (next.emblems ?? []).slice(0, next.sizes.length).map((e) => e ?? '');
-              if (!x.teamEmblems.some(Boolean)) delete x.teamEmblems;
-              if (next.you !== you && next.you !== null) {
-                x.assign = 'fixed';
-                x.playerTeam = next.you;
-              }
-            }, stopped),
-          }),
+          editor: (compact: TeamEditorOptions['compact']) => teamEditor({ ...editing, compact }),
         }
       : null;
     const word = coop ? 'squadmate' : 'bot';
@@ -2752,13 +2702,18 @@ export class FrontEnd {
     };
 
     return {
-      current, map, s, team, coop, forts, players, sizes, cap, fit, length,
+      current, map, s, team, coop, forts, players, sizes, cap, most, fit, length, ends, stopped: this.stopped,
       about, facts, toggleFit, fitBlock,
-      modes, variants, win, limitsLine, sizeRow, party,
+      modes, variants, win, limitsLine, sizeRow, sixSizes, party,
+      changeMode: () => {
+        this.modesOpen = !this.modesOpen;
+        this.refreshSetup();
+      },
       teams, solo, playlist,
       extras, arsenal, botRules, live, changed, reset, modeRows, timeRowOff, combat: { changed: combatSet, rows: combatBox },
       bots: {
         summary: botsSummary,
+        skillLabel,
         skillTip: 'Easy bots aim slowly and miss often; hard ones react fast, use cover and lead their shots.',
         skill: ui.choice([['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], s.skill, (v) => (this.pause || this.ownSkill(), this.change((x) => (x.skill = v as ArcadeSetup['skill']))), 'arcade-skill'),
         castTip: "Which characters random bots play: tick the types you want (every one: all). Map's own: what the map's maker chose (most maps: all). Your own bots (Your bots, below) keep their names and looks.",
@@ -2771,55 +2726,17 @@ export class FrontEnd {
   }
 
   /**
-   * Today's layout (the owner's mock-up of 2026-11-11). On top, "Match configuration": the map's picture as a
-   * banner behind its name, what it is, the setup in a line (people apart from bots, how long, the caps) and the
-   * fit indicator. Under it four tabs. Match setup: numbered sections, 1 the game mode (a tile per mode the map
-   * plays), 2 what wins (score, time, the mode's own key setting), 3 the teams or the player count with the size
-   * presets, then Variants and Party presets as one row each until opened. Bots & AI, Rules and Presets hold the
-   * rest. The foot never scrolls away: Save preset, Offline / Host online, Spectate and Start match.
+   * The pause menu's layout (the owner's mock-up of 2026-11-11), beside the fit indicator four tabs. Match setup:
+   * numbered sections, 1 the game mode (a tile per mode the map plays), 2 what wins (score, time, the mode's own key
+   * setting), 3 the teams or the player count with the size presets, then Variants as a row until opened. Bots & AI,
+   * Rules and Presets hold the rest. Every setting is marked Now or At restart.
    */
   private todaySetup(panel: HTMLElement, p: SetupParts): void {
-    const { current, map, s, team, coop, players, sizes, length, modes, variants, changed, extras, arsenal, botRules, live } = p;
+    const { current, s, team, coop, modes, variants, changed, extras, arsenal, botRules, live } = p;
     const fold = (id: string, title: string, badge: string | undefined, ...children: HTMLElement[]) =>
       foldEl({ id, title, badge, open: this.folds.has(id), onToggle: (open) => (open ? this.folds.add(id) : this.folds.delete(id)) }, ...children);
 
-    // ---- Match Setup's header: the map's picture with its top-down plan, name, what it is, who plays and how long, the fit
     const fitButton = () => fitChip(p.fit, this.fitOpen, p.toggleFit, 'setup-fit');
-    const header = () => {
-      const thumbs = mapThumbs(map, isBuiltInEntry(current));
-      requestAnimationFrame(thumbs.draw);
-      // The list is hidden on narrow screens: there, this button opens it full screen (docs/MOBILE_AUDIT.md, proposal
-      // 2). The plain list stays in the page, hidden (tests and anything that reads it).
-      const mapPick = el('button', { type: 'button', id: 'arcade-map-pick', class: 'map-pick-btn', title: 'Pick a map: pictures, modes, search and favourites' }, el('b', { textContent: map.metadata.name }), el('span', { textContent: 'Change map' }));
-      mapPick.addEventListener('click', () => this.setSheet(false));
-      const mapSelect = el('select', { id: 'arcade-map', title: 'Map' }, ...this.listedMaps().map((m) => el('option', { value: m.key, textContent: `${m.metadata.name}${m.group ? ` (${m.group})` : ''}`, selected: m.key === current.key })));
-      mapSelect.addEventListener('change', () => {
-        this.pickMap(mapSelect.value);
-        this.saveSetup();
-        this.setupScroll = 0;
-        this.go('play');
-      });
-      // The picture is the header's banner, behind the name; the plan a small tile at its end.
-      return el(
-        'div',
-        { class: 'setup-head' },
-        thumbPair(thumbs, 'setup-preview'),
-        el(
-          'div',
-          { class: 'setup-title' },
-          el('small', { textContent: 'Match configuration' }),
-          // Edit a copy in MapMaker (P5) beside the name: no row of its own (the mode and what wins stay in view on a phone sideways).
-          el('h3', {}, map.metadata.name, infoTip(p.about), ...this.editMapButton(current.key, 'setup-edit-map', 'Edit a copy')),
-          ...inspired(current.key),
-          el('p', { class: 'setup-blurb', textContent: current.blurb }),
-          ...(current.contentHash ? [el('p', { class: 'setup-community hint' }, `A player's map${current.metadata.author ? ` by ${current.metadata.author}` : ''}. `, reportButton(current.contentHash, map.metadata.name))] : []),
-          p.facts,
-          mapSelect,
-          mapPick,
-        ),
-        fitButton(),
-      );
-    };
 
     // ---- the Match Setup tab's numbered sections: 1 the mode (a tile per mode the map has), 2 what wins, 3 who plays, then Variants a row
     const modeChips = el(
@@ -2945,14 +2862,13 @@ export class FrontEnd {
       presets: [...p.saved, el('h4', { class: 'pane-title', textContent: 'Party presets' }), p.party],
     };
     const setupTabs = SETUP_TABS;
-    const paneIds: Record<SetupTab, string> = { match: 'setup-match', bots: 'setup-bots', rules: 'setup-advanced', presets: 'setup-presets' };
     const tabBar = el('div', { class: 'setup-tabs', id: 'setup-tabs', role: 'tablist' }, ...setupTabs.map(([t, label, icon]) => {
       // Rules: how many are changed from the standard ones, on its tab.
       const n = t === 'rules' ? changed.length : 0;
       const b = el('button', { type: 'button', class: `setup-tab${t === this.setupTab ? ' on' : ''}`, id: `setup-tab-${t}`, role: 'tab' }, glyph(icon), el('span', { textContent: label }), ...(n ? [el('i', { class: 'tab-n', textContent: String(n), title: `${n} changed from the standard rules` })] : []));
       b.dataset.tab = t;
       b.setAttribute('aria-selected', String(t === this.setupTab));
-      b.setAttribute('aria-controls', paneIds[t]);
+      b.setAttribute('aria-controls', SETUP_PANES[t]);
       b.addEventListener('click', () => this.showSetupTab(t));
       return b;
     }));
@@ -2962,43 +2878,87 @@ export class FrontEnd {
       { class: 'setup-body' },
       ...p.fitBlock,
       ...setupTabs.map(([t]) => {
-        const pane = el('div', { class: `setup-pane pane-${t}`, id: paneIds[t], role: 'tabpanel', hidden: t !== this.setupTab }, ...panes[t]);
+        const pane = el('div', { class: `setup-pane pane-${t}`, id: SETUP_PANES[t], role: 'tabpanel', hidden: t !== this.setupTab }, ...panes[t]);
         pane.setAttribute('aria-labelledby', `setup-tab-${t}`);
         return pane;
       }),
     );
-    if (this.pause) {
-      // The pause menu's Host tab: the tabs and the fit, every setting marked Now or At restart (its map stays).
-      const live = this.pause.live;
-      for (const r of body.querySelectorAll<HTMLElement>('.row, .field, .opt-switch, .setup-num, .bot-block')) {
-        const label = r.querySelector(':scope > .row-label, :scope > .field-label, :scope > .num-head h4, :scope > h4, :scope > span:last-child');
-        if (!label || r.querySelector('.row, .field, .opt-switch')) continue;
-        const now = live.includes(r.id) || [...r.querySelectorAll('[id]')].some((x) => live.includes(x.id));
-        label.append(el('span', { class: `when-tag ${now ? 'live' : 'restart'}`, textContent: now ? 'Now' : '⟳ At restart', title: now ? 'Changes the match now (Apply now)' : 'Plays when the match starts over (Restart with these)' }));
-      }
-      return void panel.replaceChildren(el('div', { class: 'pause-setup-bar' }, tabBar, fitButton()), body);
+    // The tabs and the fit, every setting marked Now or At restart (the match's map stays).
+    const nowIds = this.pause!.live;
+    for (const r of body.querySelectorAll<HTMLElement>('.row, .field, .opt-switch, .setup-num, .bot-block')) {
+      const label = r.querySelector(':scope > .row-label, :scope > .field-label, :scope > .num-head h4, :scope > h4, :scope > span:last-child');
+      if (!label || r.querySelector('.row, .field, .opt-switch')) continue;
+      const now = nowIds.includes(r.id) || [...r.querySelectorAll('[id]')].some((x) => nowIds.includes(x.id));
+      label.append(el('span', { class: `when-tag ${now ? 'live' : 'restart'}`, textContent: now ? 'Now' : '⟳ At restart', title: now ? 'Changes the match now (Apply now)' : 'Plays when the match starts over (Restart with these)' }));
     }
-    // Scrolled, the settings' top edge is marked (style.css: a narrow window's sheet), so a row cut off under the tabs
-    // reads as scrolled under them.
-    body.addEventListener('scroll', () => {
-      this.setupScroll = body.scrollTop;
-      body.classList.toggle('scrolled', body.scrollTop > 0);
-    }, { passive: true });
+    panel.replaceChildren(el('div', { class: 'pause-setup-bar' }, tabBar, fitButton()), body);
+  }
 
-    // A phone's strip along the bottom (the sheet down): the map and the setup in a line, ▲ pulls the settings up; Start.
-    const peekSize = team ? (sizes.length <= 4 ? sizes.join('v') : `${sizes.length} teams`) : `${players} players`;
-    const sheetToggle = el('button', { type: 'button', class: 'sheet-toggle', id: 'setup-sheet-toggle', title: 'Match settings: pull up or put away (Esc)' }, el('b', { textContent: map.metadata.name }), el('small', { textContent: `${MODE_SHORT[s.mode]} · ${peekSize} · ${length}` }), el('span', { class: 'sheet-caret', ariaHidden: 'true' }));
-    sheetToggle.dataset.cancel = '';
-    sheetToggle.setAttribute('aria-expanded', String(this.sheetOpen));
-    sheetToggle.setAttribute('aria-controls', 'match-setup');
-    sheetToggle.addEventListener('click', () => this.setSheet(!this.sheetOpen));
-    const peekStart = el('button', { type: 'button', class: 'primary go peek-start', id: 'setup-peek-start', title: 'Start the match (Enter)' }, glyph(GLYPHS.play, 'glyph solid'), el('span', { textContent: 'Start' }));
-    peekStart.addEventListener('click', () => this.start());
-    const peek = el('div', { class: 'sheet-peek' }, el('span', { class: 'sheet-grip', ariaHidden: 'true' }), sheetToggle, peekStart);
-    panel.replaceChildren(peek, header(), tabBar, body, this.setupFoot(map, players));
-    // Back where it was (a redraw), once the panel is on the page (the first draw is before the screen is).
-    if (panel.isConnected) body.scrollTop = this.setupScroll;
-    else requestAnimationFrame(() => (body.scrollTop = this.setupScroll));
+  /**
+   * What the design's pictures don't show of each tab (docs/design/MENU_REDESIGN.md, "Today → where it goes"), under its
+   * drawn rows: in the look it had until its turn comes, so nothing is out of reach meanwhile. `modes`: the modes this
+   * map plays, while Change mode is open.
+   */
+  private undrawn(p: SetupParts): Record<SetupTab, HTMLElement[]> & { modes: HTMLElement[] } {
+    const { current, map, s, changed, botRules } = p;
+    const title = (text: string) => el('h4', { class: 'pane-title', textContent: text });
+    const mapSelect = el('select', { id: 'arcade-map', title: 'Map', hidden: true }, ...this.listedMaps().map((m) => el('option', { value: m.key, textContent: `${m.metadata.name}${m.group ? ` (${m.group})` : ''}`, selected: m.key === current.key })));
+    mapSelect.addEventListener('change', () => {
+      this.pickMap(mapSelect.value);
+      this.saveSetup();
+      this.setupScroll = 0;
+      this.go('play');
+    });
+    const modes = p.modes.map(({ mode, on, lock, tip, pick }) => {
+      const b = el('button', { type: 'button', class: `d-chip${on ? ' on' : ''}`, id: `arcade-mode-${mode.replace('core.', '')}` }, modeIcon(mode), MODE_LABEL[mode]);
+      b.dataset.mode = mode;
+      b.dataset.tip = tip;
+      b.setAttribute('aria-pressed', String(on));
+      if (lock) b.append(lockBadge(lock));
+      b.addEventListener('click', () => {
+        if (!lock) this.modesOpen = false;
+        if (on) this.refreshSetup();
+        else pick();
+        // (Picked: these are gone, so the focus goes back to what opened them.)
+        if (!lock) document.getElementById('change-mode')?.focus({ preventScroll: true });
+      });
+      return b;
+    });
+    const botSwitch = (o: { id: string; label: string; tip: string; on: boolean; set(on: boolean): void }) => optionSwitch(o.id, o.label, o.tip, o.on, o.set);
+    return {
+      modes: this.modesOpen ? [el('div', { class: 'd-chips many', id: 'arcade-modes', role: 'group', ariaLabel: 'Modes this map plays' }, ...modes)] : [],
+      match: [
+        ...(p.teams ? [p.teams.editor({ sizeSteps: !p.teams.even, apart: true })] : [el('p', { class: 'setup-hint', id: 'arcade-bots-line', textContent: p.solo!.line })]),
+        ...p.limitsLine,
+        ...this.couchLine(),
+        fitChip(p.fit, this.fitOpen, p.toggleFit, 'setup-fit'),
+        ...p.fitBlock,
+        el(
+          'div',
+          { class: 'setup-title' },
+          el('h3', {}, map.metadata.name, infoTip(p.about), ...this.editMapButton(current.key, 'setup-edit-map', 'Edit a copy')),
+          ...inspired(current.key),
+          el('p', { class: 'setup-blurb', textContent: current.blurb }),
+          ...(current.contentHash ? [el('p', { class: 'setup-community hint' }, `A player's map${current.metadata.author ? ` by ${current.metadata.author}` : ''}. `, reportButton(current.contentHash, map.metadata.name))] : []),
+          p.facts,
+          mapSelect,
+        ),
+      ],
+      bots: [
+        el('p', { class: 'pane-sum', id: 'setup-bots-sum', textContent: p.bots.summary }),
+        el('div', { class: 'bot-block', id: 'setup-bot-types' }, el('h4', { class: 'pane-title' }, 'Bot types ', infoTip(p.bots.castTip)), botRules.find((x) => x.id === 'cast')!.control),
+        el('div', { class: 'bot-block', id: 'setup-bot-options' }, title('Bot options'), el('div', { class: 'opt-switches' }, botSwitch(p.bots.options.ranks))),
+        p.bots.own,
+      ],
+      rules: [
+        ...(changed.length ? [el('div', { class: 'rule-chips', id: 'setup-rule-chips' }, ...changed.map((x) => el('span', { textContent: x.value })), p.reset)] : []),
+        ...(p.modeRows.length ? [title(`${MODE_LABEL[s.mode]} settings`), ...p.modeRows] : []),
+        ...(p.timeRowOff ? [el('p', { class: 'setup-hint', textContent: p.timeRowOff })] : []),
+        title('Combat rules'),
+        p.combat.rows,
+      ],
+      presets: [...p.saved, title('Party presets'), p.party],
+    };
   }
 
   /**
@@ -3021,12 +2981,6 @@ export class FrontEnd {
   }
 
   /**
-   * The setup's foot, always in view (P2): where the match runs beside Start, **Here** (you and the bots, in this
-   * browser) or **Host for friends** (the pause menu's Host tab means it: a join code and invite link for friends,
-   * who take bots' places, and listed in the game browser when there's a community hub), then Spectate and Start
-   * match. Enter does what the switch says; Spectate follows it too. Saved setups are the Presets tab's.
-   */
-  /**
    * Why this setup can't be hosted for friends, or null. Three or four on one screen play here only
    * (docs/SPLIT_SCREEN.md, step 3): four views and hosting don't fit one computer.
    */
@@ -3035,40 +2989,49 @@ export class FrontEnd {
     return playlist ? 'Playlists are played here only: pick "Just this map" to host.' : null;
   }
 
-  private setupFoot(_map: MapDocument, players: number): HTMLElement {
-    const s = this.setup;
-    const playlist = s.mode === 'core.coop' && !!s.playlist;
+  /**
+   * The setup's foot, always in view (P2), in named parts: where the match runs, Offline (you and the bots, in this
+   * browser) or Host online (the pause menu's Host tab means it: a join code and invite link for friends, who take bots'
+   * places, and listed in the game browser when there's a community hub); whether you watch it (`watch`); and Start match,
+   * which does what both say, as Enter does. Saved setups are the Presets tab's.
+   */
+  private footParts(players: number) {
+    const playlist = this.setup.mode === 'core.coop' && !!this.setup.playlist;
     const hostWhy = this.hostRefusal(playlist);
     const online = this.hostOnline && !hostWhy;
     // With a community hub the match is listed publicly (the game browser); without one, friends join by code only.
     const listed = !!hubSetting();
-    const where = segmented(
-      [
-        ['offline', 'Here', null, 'arcade-offline', 'Just you and the bots, in this browser.'],
-        ['online', 'Host for friends', hostWhy, 'arcade-host', listed ? "Host the match from this browser: friends join with a code or invite link (Esc → Host shows them), taking bots' places; it's listed in the game browser too." : "Host the match from this browser: friends join with a code or invite link (Esc → Host shows them), taking bots' places."],
-      ],
-      online ? 'online' : 'offline',
-      (v) => {
-        this.hostOnline = v === 'online';
-        this.refreshSetup();
-        // (The redraw: the keyboard stays on the choice.)
-        document.getElementById(v === 'online' ? 'arcade-host' : 'arcade-offline')?.focus({ preventScroll: true });
-      },
-      { id: 'arcade-where', label: 'Where the match runs' },
-    );
-    where.classList.add('where-pick');
-
     // Spectate: the same match with you watching (a bot plays your place); J joins the game.
     const nobody = players <= 1 ? 'Add bots first: there would be nobody to watch.' : playlist ? 'Playlists are played, not watched: pick "Just this map" to spectate.' : null;
-    const spectate = el('button', { type: 'button', class: 'go spectate', id: 'arcade-spectate' }, el('span', { textContent: 'Spectate' }));
-    spectate.dataset.tip = `Start the match watching it: you follow players or fly a free camera while ${online ? 'friends and bots play' : 'the bots go at it'} (a bot takes your place). Press ${keyFor('joinGame')} to join the game.`;
-    inert(spectate, nobody);
-    spectate.addEventListener('click', () => !nobody && this.start({ spectate: true }));
-    const start = el('button', { type: 'button', class: 'primary go', id: 'arcade-start', title: online ? `Start the match and host it for friends: they join with a code${listed ? ' or from the game browser' : ''}, taking bots' places (Enter)` : 'Start the match here: you and the bots (Enter)' }, glyph(GLYPHS.play, 'glyph solid'), el('span', { textContent: 'Start match' }));
-    start.addEventListener('click', () => this.start());
-    const note = online ? [el('p', { class: 'foot-note', id: 'arcade-online-note', textContent: listed ? "Hosted for friends: listed in the game browser; they also join with the code (Esc → Host, in the match), taking bots' places." : "Hosted for friends: they join with the code (Esc → Host, in the match), taking bots' places." })] : [];
-    // One bar that never scrolls away: where it runs, Spectate, and Start match the largest.
-    return el('div', { class: 'setup-foot' }, ...note, el('div', { class: 'foot-bar' }, where, spectate, start));
+    const watching = this.watching && !nobody;
+    return {
+      online,
+      where: {
+        off: hostWhy,
+        tips: {
+          offline: 'Just you and the bots, in this browser.',
+          online: listed ? "Host the match from this browser: friends join with a code or invite link (Esc → Host shows them), taking bots' places; it's listed in the game browser too." : "Host the match from this browser: friends join with a code or invite link (Esc → Host shows them), taking bots' places.",
+        },
+        set: (on: boolean) => {
+          this.hostOnline = on;
+          this.refreshSetup();
+        },
+      },
+      watch: {
+        on: watching,
+        off: nobody,
+        tip: `Watch the match instead of playing it: you follow players or fly a free camera while ${online ? 'friends and bots play' : 'the bots go at it'} (a bot takes your place). Press ${keyFor('joinGame')} to join the game.`,
+        set: (on: boolean) => {
+          this.watching = on;
+          this.refreshSetup();
+        },
+      },
+      note: online ? (listed ? "Hosted for friends: listed in the game browser; they also join with the code (Esc → Host, in the match), taking bots' places." : "Hosted for friends: they join with the code (Esc → Host, in the match), taking bots' places.") : null,
+      start: {
+        tip: `${watching ? 'Start the match and watch it' : 'Start the match'}${online ? ` and host it for friends: they join with a code${listed ? ' or from the game browser' : ''}, taking bots' places` : watching ? ': the bots play, here' : ' here: you and the bots'} (Enter)`,
+        press: () => this.start(),
+      },
+    };
   }
 
   /**
@@ -3194,6 +3157,38 @@ export class FrontEnd {
     return box;
   }
 
+  /**
+   * Six team sizes in one press (Match Setup's design): the six largest of 1v1 to 32v32 that the map takes in this mode
+   * and the device runs, with the map's own among them, marked; every other size is on the steppers. In a mode without
+   * teams none is lit and a press goes to Team Deathmatch where the map has it (pickLayout). `own`: the map's own team
+   * layout (team modes); `sizes`: the teams now (null: no teams).
+   */
+  private sixSizes(current: ArcadeMap, map: MapDocument, own: readonly number[] | undefined, sizes: readonly number[] | null) {
+    const teamModes = current.modes.filter((m) => isTeamMode(m));
+    const ffaModes = current.modes.filter((m) => !isTeamMode(m) && !isCoopMode(m));
+    const mode = sizes ? this.setup.mode : teamModes.includes('core.tdm') ? 'core.tdm' : (teamModes[0] ?? 'core.tdm');
+    const most = Math.min(this.device().max, mapPlayerCaps(map, mode).max);
+    const off = teamModes.length ? null : 'No team mode on this map.';
+    let six: (readonly number[])[] = [1, 2, 4, 6, 8, 12, 16, 24, 32].filter((n) => n * 2 <= most).slice(-6).map((n) => [n, n]);
+    if (own && !six.some((x) => x.join() === own.join())) six = [own, ...six.slice(six.length === 6 ? 1 : 0)].sort((a, b) => a.reduce((x, y) => x + y, 0) - b.reduce((x, y) => x + y, 0));
+    return six.map((teams) => {
+      const label = teams.length <= 4 ? teams.join('v') : `${teams.length} teams`;
+      const value = teams.join(',');
+      const on = value === sizes?.join(',');
+      const pick = value === own?.join(',');
+      const even = teams.length === 2 && teams[0] === teams[1];
+      return {
+        id: even ? label : 'pick',
+        label,
+        tip: `${even ? `Two teams of ${teams[0]}` : teams.join('v')}: ${pick ? "the map's own size, what its maker set it up for" : `${teams[0]! * 2} players`}.`,
+        on,
+        off,
+        pick,
+        press: () => void (off || on || this.pickLayout(value, teamModes, ffaModes)),
+      };
+    });
+  }
+
   /** A layout chip picked: `value` team sizes ("4,4") or "ffa"; the mode moves between teams and free-for-all where it must. */
   private pickLayout(value: string, teamModes: readonly GameMode[], ffaModes: readonly GameMode[]): void {
     if (value === 'ffa') {
@@ -3285,16 +3280,22 @@ export class FrontEnd {
   }
 
   /**
-   * Start the match as the switch says (Offline, or Host online: listed in the game browser when there's a community
-   * hub, and a join code for friends: the Host tab's Host online). `spectate`: you join it watching (a bot plays your
-   * place; J joins the game).
+   * Start the match as the foot says: Offline, or Host online (listed in the game browser when there's a community
+   * hub, and a join code for friends: the Host tab's Host online); with Spectate ticked you join it watching (a bot
+   * plays your place; J joins the game). Once, however often it is pressed while the map is still on its way.
    */
-  private start(o: { spectate?: boolean } = {}): void {
+  private start(): void {
     const m = this.currentMap();
     // A Story map not won yet can't be hosted (joining one someone else hosts is fine): campaign/storyProgress.ts.
     const lock = this.hostLock(m) ?? this.unlockLock('mode', this.setup.mode);
     if (lock) return this.setStatus(lock);
-    if (!m.map) return void m.load().then(() => this.currentMap() === m && this.start(o), () => this.setStatus(`${m.metadata.name} failed to load`));
+    if (!m.map) {
+      if (this.starting === m) return;
+      this.starting = m;
+      // (Another map picked since, or the screen left: nothing starts by itself.)
+      const mine = () => this.starting === m && ((this.starting = null), true);
+      return void m.load().then(() => mine() && this.screen === 'play' && this.currentMap() === m && this.start(), () => mine() && this.setStatus(`${m.metadata.name} failed to load`));
+    }
     this.saveSetup();
     // The Recent tab: this map first.
     this.browse.recent = [m.key, ...this.browse.recent.filter((k) => k !== m.key)].slice(0, RECENT_MAPS);
@@ -3302,14 +3303,16 @@ export class FrontEnd {
     // What fits here: this device's limit (a setup saved on a bigger computer plays smaller on a phone).
     const { rules, fill } = rulesFromSetup(this.setup, m.map, playerCap(this.setup.mode, m.map, deviceMaxPlayers()).max);
     const playlist = this.setup.mode === 'core.coop' && !!this.setup.playlist && PLAYLISTS.some((p) => p.id === this.setup.playlist);
+    const spectate = this.footParts(setupPlayers(this.setup, m.map, playerCap(this.setup.mode, m.map, this.device().max).max)).watch.on;
+    this.watching = false;
     // On TDM, DM or CTF it becomes the Play picker's Again (that mode on this map, against bots); on any mode, a co-op
     // playlist too, it is one of a new player's first matches (quickPlay.ts quickPlays).
     // Again replays this whole setup, its size and rules (T02: it replayed the map's defaults, a 32v32 as 12v12).
-    if (!o.spectate) saveQuickPrefs(QUICK_MODES.includes(this.setup.mode as QuickMode) ? playedQuick(loadQuickPrefs(), this.setup.mode as QuickMode, m.key, { setup: this.setup, size: matchSize(rules, fill) }) : countedPlay(loadQuickPrefs()));
+    if (!spectate) saveQuickPrefs(QUICK_MODES.includes(this.setup.mode as QuickMode) ? playedQuick(loadQuickPrefs(), this.setup.mode as QuickMode, m.key, { setup: this.setup, size: matchSize(rules, fill) }) : countedPlay(loadQuickPrefs()));
     // A co-op playlist starts on its own first map; the chain carries on from there (played, offline).
-    if (playlist) return o.spectate ? undefined : this.hooks.playPlaylist(this.setup.playlist!, fill, this.setup.skill, this.setup.botSet ?? null);
+    if (playlist) return this.hooks.playPlaylist(this.setup.playlist!, fill, this.setup.skill, this.setup.botSet ?? null);
     // Team modes: bots fill every team to its size and you take a place on one; otherwise the bot filler counts you too.
-    this.hooks.playLocal(m.map, rules, fill, this.setup.skill, this.hostOnline && !this.hostRefusal(), this.setup.botSet ?? null, !!o.spectate);
+    this.hooks.playLocal(m.map, rules, fill, this.setup.skill, this.hostOnline && !this.hostRefusal(), this.setup.botSet ?? null, spectate);
   }
 
   // ---------------------------------------------------------------- host: the pause menu's Host tab
@@ -4870,7 +4873,6 @@ export class FrontEnd {
       if (t && (t.tagName === 'TEXTAREA' || (t instanceof HTMLInputElement && !['checkbox', 'radio', 'range', 'button'].includes(t.type)))) return t.blur();
       // Match setup's saved setups menu, open: Esc closes it (one level per press).
       if (this.screen === 'home' && this.quickOpen) return this.closeQuickPlay();
-      if (this.screen === 'play' && this.sheetUp()) return this.setSheet(false);
       const menu = this.screen === 'play' ? this.root.querySelector<HTMLDetailsElement>('#setup-saved[open], #arcade-where-menu[open]') : null;
       if (menu) {
         menu.open = false;
@@ -4907,7 +4909,8 @@ export class FrontEnd {
       e.preventDefault();
     } else if (this.screen === 'play' && e.key === 'Enter' && !(e.target instanceof HTMLButtonElement || e.target instanceof HTMLSelectElement || (e.target as HTMLElement | null)?.tagName === 'SUMMARY')) {
       e.preventDefault();
-      this.start();
+      // (Held down, Enter starts once: never the one that opened this screen.)
+      if (!e.repeat) this.start();
     } else if (this.screen === 'play' && isMenuKey('menuFilter', e.code) && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement)) {
       // F: the Filter maps window (never while typing: a text box's keys returned above; nor with a window open).
       e.preventDefault();

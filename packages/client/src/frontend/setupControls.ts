@@ -420,15 +420,51 @@ export interface TeamEditorOptions {
   /**
    * Match Setup's compact cards. `sizeSteps` false: the cards show who plays (players and bots) and no size stepper of
    * their own: the size is the setup's one control (the size chips and Per team; owner, 2026-11-23). Match Setup
-   * shows them only with Even teams off, for uneven teams.
+   * shows them only with Even teams off, for uneven teams. `apart`: the number of teams (teamCount) and Even teams
+   * (setEvenTeams) stand in rows of their own elsewhere on the page, not here.
    */
-  compact?: { extra?: HTMLElement[]; countTo?: HTMLElement; sizeSteps?: boolean };
+  compact?: { extra?: HTMLElement[]; countTo?: HTMLElement; sizeSteps?: boolean; apart?: boolean };
   /** The new teams, and why the change stopped short of what was asked (null: it didn't). */
   onChange: (next: TeamEditorState, stopped: string | null) => void;
 }
 
 /** Bot pips drawn per team before "+N". */
 const PIPS = 10;
+
+/** How a change reaches the teams' owner: the limits it keeps to, the people each team keeps, the whole new state (`emit`, `resize`). */
+function teamChanges(o: TeamEditorOptions) {
+  const s = o.state;
+  const cap: PlayerCap = o.cap ?? { max: o.maxPlayers ?? MAX_PLAYER_SLOTS, by: 'device' };
+  // People on each team: those already in (mid-match), and you.
+  const people = s.sizes.map((_, i) => (o.people?.[i] ?? 0) + (s.you === i ? 1 : 0));
+  const opts = { people, cap, even: !!o.even?.on, device: o.device };
+  const emblems = s.sizes.map((_, i) => s.emblems?.[i] ?? '');
+  const emit = (patch: Partial<TeamEditorState>, stopped: string | null = null) => o.onChange({ ...s, sizes: [...s.sizes], names: [...s.names], colors: [...s.colors], emblems: [...emblems], ...patch }, stopped);
+  const resize = (r: TeamChange) => emit({ sizes: r.sizes, you: s.you !== null && s.you >= r.sizes.length ? r.sizes.length - 1 : s.you }, r.stopped);
+  return { people, opts, emblems, emit, resize };
+}
+
+/** How many teams: − and +, or typed. */
+export function teamCount(o: TeamEditorOptions): HTMLElement {
+  const { opts, resize } = teamChanges(o);
+  return stepper({
+    value: o.state.sizes.length,
+    min: 2,
+    max: MAX_TEAMS,
+    id: `${o.id}-team-count`,
+    label: 'teams',
+    disabled: o.countLocked,
+    onChange: (k) => resize(changeTeamCount(o.state.sizes, k, o.mode ?? 'core.tdm', opts)),
+  });
+}
+
+/** Even teams on or off: on, every team takes the largest's size at once. */
+export function setEvenTeams(o: TeamEditorOptions, on: boolean): void {
+  const { opts, emit, resize } = teamChanges(o);
+  o.even!.onToggle(on);
+  if (on) resize(evenTeams(o.state.sizes, opts));
+  else emit({});
+}
 
 /**
  * Teams, freely: how many (2–8), and each one's people, bots and size, name and colour (from the palette).
@@ -441,15 +477,9 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
   const s = o.state;
   const n = s.sizes.length;
   const total = s.sizes.reduce((a, b) => a + b, 0);
-  const cap: PlayerCap = o.cap ?? { max: o.maxPlayers ?? MAX_PLAYER_SLOTS, by: 'device' };
   const even = !!o.even?.on;
-  // People on each team: those already in (mid-match), and you.
-  const people = s.sizes.map((_, i) => (o.people?.[i] ?? 0) + (s.you === i ? 1 : 0));
+  const { people, opts, emblems, emit, resize } = teamChanges(o);
   const humans = people.reduce((a, b) => a + b, 0);
-  const opts = { people, cap, even, device: o.device };
-  const emblems = s.sizes.map((_, i) => s.emblems?.[i] ?? '');
-  const emit = (patch: Partial<TeamEditorState>, stopped: string | null = null) => o.onChange({ ...s, sizes: [...s.sizes], names: [...s.names], colors: [...s.colors], emblems: [...emblems], ...patch }, stopped);
-  const resize = (r: TeamChange) => emit({ sizes: r.sizes, you: s.you !== null && s.you >= r.sizes.length ? r.sizes.length - 1 : s.you }, r.stopped);
   // Team colours (owner, 2026-12-14): any colour from the wheel; one too close to another team's is flagged, with a nudge.
   const vision = savedVision();
   const clashes = o.namesLocked ? [] : colourClashes(s.colors, vision);
@@ -487,29 +517,14 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
     sizes[to]!++;
     emit({ sizes });
   };
-  const count = stepper({
-    value: n,
-    min: 2,
-    max: MAX_TEAMS,
-    id: `${o.id}-team-count`,
-    label: 'teams',
-    disabled: o.countLocked,
-    onChange: (k) => resize(changeTeamCount(s.sizes, k, o.mode ?? 'core.tdm', opts)),
-  });
+  const apart = !!o.compact?.apart;
+  const count = teamCount(o);
   const head = el(
     'div',
     { class: 'team-head' },
     el('span', { class: 'row-label', textContent: 'Teams' }),
     count,
-    ...(o.even
-      ? [
-          evenSwitch(`${o.id}-even`, even, (on) => {
-            o.even!.onToggle(on);
-            if (on) resize(evenTeams(s.sizes, opts));
-            else emit({});
-          }),
-        ]
-      : []),
+    ...(o.even && !apart ? [evenSwitch(`${o.id}-even`, even, (on) => setEvenTeams(o, on))] : []),
     ...(o.namesLocked ? [] : [randomAllButton(o.id, rollAll)]),
     el('span', { class: 'team-total', id: `${o.id}-team-total`, textContent: `${s.sizes.join('v')} · ${s.you !== null || !humans ? peopleAndBots(humans, total - humans) : `${humans} ${humans === 1 ? 'player' : 'players'} + ${total - humans} bots`}` }),
   );
@@ -675,7 +690,7 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
   totalLine.textContent = `${s.sizes.join('v')} · ${total} combatants`;
   const countBox = el('span', { class: 'team-count' }, label!, countStep!);
   if (o.compact.countTo) o.compact.countTo.replaceChildren(countBox);
-  const foot = el('div', { class: 'team-foot' }, el('span', { class: 'team-sum', id: `${o.id}-team-sum` }, 'Total: ', totalLine), ...(o.compact.countTo ? [] : [countBox]), ...(o.compact.extra ?? []), ...rest);
+  const foot = el('div', { class: 'team-foot' }, el('span', { class: 'team-sum', id: `${o.id}-team-sum` }, 'Total: ', totalLine), ...(o.compact.countTo || apart ? [] : [countBox]), ...(o.compact.extra ?? []), ...rest);
   return el('div', { class: `team-editor compact${picking ? ' picking' : ''}` }, cards, foot, ...note);
 }
 
