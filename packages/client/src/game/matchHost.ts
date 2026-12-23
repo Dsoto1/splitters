@@ -944,11 +944,11 @@ export class MatchHost {
       // Back after a dropped link: their kept place. Else the friend takes over a bot where it stands, on the team that needs a player.
       // Signed in with a username: that's their name (a verified account); else the name they typed, as a guest.
       const name = r.account?.name ?? joinName(msg.name);
-      const key = r.account ? `sub:${r.account.sub}` : msg.pk ? `pk:${msg.pk}` : null;
+      const key = this.keyOf(r);
       // The same browser (or account) again (GPT audit N07; the dedicated server's hello has the same order): find its
       // old link first, check this one may join (the ban list above, the friend cap, the join rate), and only then
       // retire the old one. A handoff takes the old place even when the game is full.
-      const old = key ? [...this.remotes.values()].find((o) => o !== r && o.slot !== null && (o.account ? `sub:${o.account.sub}` : o.pk ? `pk:${o.pk}` : null) === key) : undefined;
+      const old = key ? [...this.remotes.values()].find((o) => o !== r && o.slot !== null && this.keyOf(o) === key) : undefined;
       // The host's upload carries every friend's snapshots: BROWSER_HOST_MAX_GUESTS of them at most (bots fill the rest).
       if (this.guests - (old ? 1 : 0) >= BROWSER_HOST_MAX_GUESTS) {
         this.sink.send(id, JSON.stringify({ t: 'reject', reason: `match full (a player-hosted game takes up to ${BROWSER_HOST_MAX_GUESTS} friends)` }));
@@ -968,7 +968,10 @@ export class MatchHost {
         this.sink.close(old.id, 0);
       }
       // A place kept by a handoff is held under the hashed key (the old host's checkpoint never carried keys themselves).
-      const back = key ? (bots.reclaim(key, name) ?? bots.reclaim(handoffKey(key), name)) : null;
+      // Signed in, they may still be in it by their browser's: the old host has itself in it by that one (`selfKey`), and
+      // so has anyone who has signed in since.
+      const keys = [key, r.account && r.pk ? `pk:${r.pk}` : null].flatMap((k) => (k ? [k, handoffKey(k)] : []));
+      const back = keys.reduce<Combatant | null>((c, k) => c ?? bots.reclaim(k, name), null);
       // The map's player cap for this mode (or the match's size, when the host set more): people fill up to it, as
       // bots do (a back player's place is theirs).
       const people = this.mod!.placesTaken(match);
@@ -977,7 +980,7 @@ export class MatchHost {
         this.sink.send(id, JSON.stringify({ t: 'reject', reason: `match full (${this.map.metadata.name} takes ${most} players in this mode)` } satisfies ServerMessage));
         return this.drop(id);
       }
-      const player = back ?? bots.join(name, msg.look, control.fill, msg.party, key ? [key, handoffKey(key)] : []);
+      const player = back ?? bots.join(name, msg.look, control.fill, msg.party, keys);
       if (!player) {
         this.sink.send(id, JSON.stringify({ t: 'reject', reason: 'match full' }));
         return this.drop(id);
@@ -1041,7 +1044,7 @@ export class MatchHost {
     if (r.slot === null || this.stopped || !this.control) return;
     this.chat.forget(r.slot);
     if (this.vote?.forget(r.slot)) this.voteToAll();
-    this.control.bots.hold(r.slot, 'dropped', r.account ? `sub:${r.account.sub}` : r.pk ? `pk:${r.pk}` : null, this.control.fill);
+    this.control.bots.hold(r.slot, 'dropped', this.keyOf(r), this.control.fill);
     this.sink.guest(r.id, null);
     this.rosterToAll();
   }
