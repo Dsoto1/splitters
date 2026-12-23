@@ -102,6 +102,13 @@ async function simWait(page, fn, arg, ms) {
 }
 
 /**
+ * MapMaker's TEST is up: wait until its match plays too (true if it does in time). The page counts as up while the match
+ * still counts down, and until it plays nobody gets into a vehicle, no button counts and no turret runs (`Match.step`):
+ * on a page that ran 7 ticks a second those three seconds were 25 s, and a step's own wait was over before its turn came.
+ */
+const testPlays = (page) => simWait(page, (m) => m.phase === 'playing', null, T(60000));
+
+/**
  * Wait until `fn(match, me, arg)` holds, giving your own player `seconds` of match time to get there: the
  * match counts the inputs it has taken from this page (`me.lastSeq`, one per tick). A page drawing a frame a
  * second (software rendering on a loaded runner) sends at most a quarter second of input per frame
@@ -18230,7 +18237,7 @@ async function holdUseChecks(browser) {
   });
   check(!!made, 'MapMaker places an Ammo Box and a health pack');
   await page.keyboard.press('F5');
-  const playing = await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(60000) }).then(() => true, () => false);
+  const playing = (await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(60000) }).then(() => true, () => false)) && (await testPlays(page));
   check(playing, 'the map plays (MapMaker TEST)');
   if (!playing) return void (await page.context().close());
   await holdBots(page);
@@ -19110,6 +19117,7 @@ async function troopTruckChecks(browser) {
   check(!!truck, `it places a Troop Truck (${JSON.stringify(truck?.position)})`);
   await page.keyboard.press('F5');
   await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(30000) });
+  await testPlays(page);
   await holdBots(page);
   const at = await sim(page, (m, me) => {
     for (const c of m.combatants()) if (c.bot) { c.bot.nextMountTick = Number.MAX_SAFE_INTEGER; c.move = { pos: { x: c.move.pos.x + 60, y: 0.5, z: c.move.pos.z + 60 }, velY: 0, grounded: false }; }
@@ -19210,6 +19218,7 @@ async function arcTurretChecks(browser) {
 
   await page.keyboard.press('F5');
   await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(30000) });
+  await testPlays(page);
   await holdBots(page);
   // Bots far off (out of its reach); you, tough, out of its reach too until the check starts.
   const at = turret.position;
@@ -19223,10 +19232,16 @@ async function arcTurretChecks(browser) {
     return m ? { charging: !!m.charging, arcing: m.arcing, orb: window.__cs.view.chargeOrb(m.index) } : null;
   });
   await page.waitForFunction(() => [...window.__cs.mounts.mounts.values()].some((x) => x.def.id === 'sentry_arc' && x.alive && !x.charging && !x.arcing), null, { timeout: T(20000) }).catch(() => {});
-  // Step in 11 m in front of it and count the arcs this page is sent.
+  // Step in 11 m in front of it and count the arcs this page is sent; and its charge orb, the largest size of any frame
+  // that shows it winding up. (Waiting for such a frame on the clock ran out on a slow page: 148 match ticks in 20 s.)
   await page.evaluate(() => {
     window.__arcs = 0;
+    window.__orb = 0;
     const s = window.__cs;
+    s.view.scene.onAfterRenderObservable.add(() => {
+      const m = [...s.mounts.mounts.values()].find((x) => x.def.id === 'sentry_arc' && x.charging);
+      if (m) window.__orb = Math.max(window.__orb, s.view.chargeOrb(m.index) ?? 0);
+    });
     const draw = s.view.addArc.bind(s.view);
     s.view.addArc = (pts, color) => {
       if (color === '#8f7bff') window.__arcs++;
@@ -19236,7 +19251,7 @@ async function arcTurretChecks(browser) {
   // The wind-up is judged in match ticks, where the match runs: every tick from the step in logs the turret's charge
   // and your health. (Reading your health once this page draws it charging raced the match: a page drawing a frame
   // every quarter second runs 15 ticks a frame and draws a snapshot behind, so the 45-tick wind-up could be over, and
-  // the first hit in, before the read. `seen`: match ticks into the wind-up by the time this page showed it.)
+  // the first hit in, before the read.)
   const start = await sim(page, (m, me, a) => {
     me.move = { pos: { x: a[0] + 11, y: 0.5, z: a[2] }, velY: 0, grounded: false };
     const turret = m.mounts.find((x) => x.def.id === 'sentry_arc');
@@ -19259,25 +19274,17 @@ async function arcTurretChecks(browser) {
     };
     return me.health;
   }, at);
-  // Its charge orb is drawn while this page shows it winding up.
-  const orb = await page
-    .waitForFunction(() => {
-      const m = [...window.__cs.mounts.mounts.values()].find((x) => x.def.id === 'sentry_arc' && x.charging);
-      const orb = m ? window.__cs.view.chargeOrb(m.index) : 0;
-      return orb > 0 ? orb : null;
-    }, null, { timeout: T(20000) })
-    .then((h) => h.jsonValue(), () => 0);
-  // (How far the match was by the time this page showed it: the old check read your health here.)
-  const seen = await sim(page, (m) => m.__arcLog.ticks - m.__arcLog.first);
   const locked = await meWait(page, (m, me, s) => me.health < s, start, 4, T(60000));
   const wind = await sim(page, (m) => {
     m.step = m.__arcStep;
     return m.__arcLog;
   });
   // Charging began on you, ran the whole wind-up, and the first hit came only after it.
-  check(wind.first >= 0 && wind.full >= wind.first + wind.windUp - 1 && (wind.hit < 0 || wind.hit >= wind.full), `it winds up on you first: charging, no damage yet (${JSON.stringify({ ...wind, seen })})`);
-  check(orb > 0, `its charge orb is drawn while it winds up (${orb})`);
+  check(wind.first >= 0 && wind.full >= wind.first + wind.windUp - 1 && (wind.hit < 0 || wind.hit >= wind.full), `it winds up on you first: charging, no damage yet (${JSON.stringify(wind)})`);
   await page.waitForFunction(() => window.__arcs > 0, null, { timeout: T(10000) }).catch(() => {});
+  // (The page draws behind the match: by the first arc it has drawn, the wind-up before it is drawn too.)
+  const orb = await page.evaluate(() => window.__orb);
+  check(orb > 0, `its charge orb is drawn while it winds up (${orb})`);
   const fired = { ...(await arcState()), arcs: await page.evaluate(() => window.__arcs), health: await sim(page, (m, me) => me.health) };
   check(locked && fired.arcs > 0, `then its arc locks on: you take hits, and the arc is drawn in its colour (${JSON.stringify(fired)})`);
   // Out of its reach: the lock drops.
