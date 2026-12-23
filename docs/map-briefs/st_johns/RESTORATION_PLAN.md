@@ -379,14 +379,17 @@ the two windows, and our own library rug under the seats. Both stand elsewhere o
 | … flags taken, brought home | 22, 7 | 25, 4 |
 | … killed on arriving | 9 | 3 |
 
-The mean way from a start to a flag or hill grows by 0.5 m. Eight of the 205 grow by more than 5 m, the longest by 20 m
-(starts north-east of the chapel that now walk round its longer side). `validate-map` has nothing to say any more; the
+The mean way from a start to a flag or hill grows by 0.5 m. Eight of the 205, from five of the 41 starts, grow by more than 5 m,
+the longest by 20 m (starts near the chapel, and east of it, that now walk round its longer side); four get more than 5 m
+shorter. **The rocket launcher moves** from beside the altar to the middle of the nave, its ammunition stays in the gallery, the
+small health pack in the room below. The way to the rockets is 187 m on average instead of 174: bots come to them from the altar's
+end only, as they come into the nave's middle today. `validate-map` has nothing to say any more; the
 warning about solid blocks that today's map gives is gone.
 
 The matches are from the final draft, on main `e9ebcaad6`, the same eleven seeds on both maps. No route search failed in any
 of the 22, and the server's work a tick is the same (4.0 ms both). The first draft's matches, on an older main, had given 19
 flags taken today and 12 with the chapel; now it is 22 and 25. Flags are taken so rarely that eleven matches say nothing about
-it either way. The ways and the bodies' walks were measured on the second version; the final one differs from it in the
+it either way. The ways are measured on the final draft. The bodies' walks were on the second version; the final one differs from it in the
 stone of the turrets' steps, in the ends of the roof over the landing, out of anybody's reach, and in ceiling boards that lie
 1 cm lower.
 
