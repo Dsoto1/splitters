@@ -1,0 +1,346 @@
+# PROTO ART02-G3 (g3-rooms, 22 Dec 2026; evidence only): the labelled sheets of the neutral study houses, from the raw
+# pictures of tools/proto/art02-g3-rooms-pictures.mjs. JPEG, each kept under 480 KB (the quality is lowered until it is).
+#   python3 tools/proto/art02-g3-rooms-sheets.py <raw dir> <out dir> [sheet ...]     (no sheet named: every one)
+# Crops are cut by places on the house (m), through the same camera model as the measurements
+# (tools/proto/art02-g3-rooms-measure.py project), and enlarged without smoothing (each picture pixel a square).
+import importlib.util, json, os, sys
+from PIL import Image, ImageDraw, ImageFont
+
+RAW, OUT = sys.argv[1], sys.argv[2]
+ONLY = sys.argv[3:]
+_spec = importlib.util.spec_from_file_location('measure', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art02-g3-rooms-measure.py'))
+M = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(M)
+BOLD = ImageFont.truetype('/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf', 17)
+REG = ImageFont.truetype('/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf', 15)
+TITLE = ImageFont.truetype('/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf', 20)
+BUILD = 'main 104c7b02d (TRIM-SUN-SLIT in) + picture fixture · software rendering (SwiftShader), 960×540, one player'
+NAMES = {
+    'j0': 'j0 ochre plaster: plain', 'jc': 'jc ochre plaster: cornice alone', 'j3': 'j3 ochre plaster: look D (jade band, damp foot, cornice)',
+    'j1': 'j1 ochre plaster: band alone', 'j2': 'j2 ochre plaster: band + damp, no cornice',
+    'q0': 'q0 ivory house as lane B has it: plain', 'qc': 'qc ivory house (lane B): cornice alone', 'q3': 'q3 ivory house (lane B): look D',
+    'p0': 'p0 ivory wall, Jade Empire trim and floor: plain', 'pc': 'pc ivory wall, Jade Empire trim: cornice alone', 'p3': 'p3 ivory wall, Jade Empire trim: look D',
+    'p2': 'p2 ivory wall, Jade Empire trim: band + damp, no cornice',
+    't0': 't0 ivory tile wall: plain', 'tc': 'tc ivory tile wall: cornice alone', 't3': 't3 ivory tile wall: look D',
+}
+SHORT = {'0': 'plain', 'c': 'cornice alone', '3': 'look D', '1': 'band alone', '2': 'band + damp'}
+STOPS = {
+    'near': '6 m from the south wall', 'far': '18 m from the south wall', 'inside': 'inside, looking south at the door',
+    'inN': 'inside, looking north', 'inE': 'inside, looking east', 'inW': 'inside, looking west', 'out': 'inside, looking out through door and arch',
+    'heads': 'inside: the band at the door head and the arch', 'win': 'inside: the band over the window',
+}
+# The 18 m pictures go in pixel for pixel: the middle 640 x 360 of the 960 x 540 picture (the house is 225 px wide
+# there; a neighbour 40 m off, which shows at the picture's very edge, is outside it). The others are scaled to 2/3.
+MID = (160, 90, 800, 450)
+
+
+def raw(tag, stop, house):
+    p = os.path.join(RAW, f'{tag}-{stop}-{house}.png')
+    return p if os.path.exists(p) else None
+
+
+def side(tag, stop, house):
+    return json.load(open(os.path.join(RAW, f'{tag}-{stop}-{house}.json')))
+
+
+def cell(path, label, size, sub=None, crop=None, scale=1, grey=False, marks=None):
+    """A picture (or a crop of it, enlarged without smoothing) under a label bar. marks: boxes drawn on it (picture pixels)."""
+    w, h = size
+    bar = 24 if not sub else 44
+    out = Image.new('RGB', (w, h + bar), (24, 24, 24))
+    d = ImageDraw.Draw(out)
+    if path is None:
+        d.text((8, bar + h // 2), 'not taken', fill=(200, 80, 80), font=BOLD)
+    else:
+        im = Image.open(path).convert('RGB')
+        if grey:
+            im = im.convert('L').convert('RGB')
+        if crop:
+            im = im.crop(crop)
+            if scale != 1:
+                im = im.resize((im.width * scale, im.height * scale), Image.NEAREST)
+            if marks:
+                dd = ImageDraw.Draw(im)
+                for x0, y0, x1, y1 in marks:
+                    dd.rectangle([(x0 - crop[0]) * scale, (y0 - crop[1]) * scale, (x1 - crop[0]) * scale, (y1 - crop[1]) * scale], outline=(255, 0, 255))
+            im = im.crop((0, 0, w, h))
+        elif im.size != (w, h):
+            im = im.resize((w, h), Image.LANCZOS)
+        out.paste(im, (0, bar))
+    d.text((6, 3), label, fill=(255, 255, 255), font=BOLD)
+    if sub:
+        d.text((6, 24), sub, fill=(200, 200, 200), font=REG)
+    return out
+
+
+def sheet(name, title, rows, gap=4, note=None):
+    """rows: lists of cell images. A title line, the build line, a note, the rows."""
+    if ONLY and name not in ONLY:
+        return
+    notes = [note] if isinstance(note, str) else (note or [])
+    w = max(sum(c.width for c in r) + gap * (len(r) - 1) for r in rows)
+    head = 54 + 20 * len(notes)
+    h = head + sum(max(c.height for c in r) + gap for r in rows)
+    im = Image.new('RGB', (w, h), (12, 12, 12))
+    d = ImageDraw.Draw(im)
+    d.text((8, 5), title, fill=(255, 255, 255), font=TITLE)
+    d.text((8, 31), BUILD, fill=(190, 190, 190), font=REG)
+    for i, n in enumerate(notes):
+        d.text((8, 51 + 20 * i), n, fill=(230, 200, 120), font=REG)
+    y = head
+    for r in rows:
+        x = 0
+        for c in r:
+            im.paste(c, (x, y))
+            x += c.width + gap
+        y += max(c.height for c in r) + gap
+    os.makedirs(OUT, exist_ok=True)
+    path = os.path.join(OUT, name + '.jpg')
+    for q in range(88, 38, -3):
+        im.save(path, 'JPEG', quality=q, optimize=True, subsampling=0 if q >= 70 else 2)
+        if os.path.getsize(path) <= 480 * 1024:
+            break
+    print(f'{name}.jpg {im.width}x{im.height} quality {q} {os.path.getsize(path) // 1024} KB')
+
+
+def shot(tag, s, h, label, sub=None, size=(640, 360)):
+    if s == 'far':
+        return cell(raw(tag, s, h), label, size, (sub + ' · pixel for pixel (middle of the picture)') if sub else None, crop=MID)
+    return cell(raw(tag, s, h), label, size, (sub + ' · scaled to 2/3') if sub else None)
+
+
+def trio(key, wall, houses, tag='high', q='High'):
+    """[plain | cornice alone | D] at 6 m, 18 m and inside."""
+    rows = [[shot(tag, s, h, NAMES[h], STOPS[s]) for h in houses] for s in ('near', 'far', 'inside')]
+    sheet(key, f'ART02-G3 rooms · {wall} · plain | cornice alone | look D · {q}, hour 12.25', rows)
+
+
+def rooms(key, wall, plain, d, tag='high'):
+    """[plain | D] at the six other indoor stops, two stops a row."""
+    size = (480, 270)
+    stops = ['inN', 'inE', 'inW', 'out', 'heads', 'win']
+    rows = []
+    for i in range(0, 6, 2):
+        rows.append([cell(raw(tag, s, h), f'{h} {SHORT[h[1]]} · {STOPS[s]}', size) for s in stops[i:i + 2] for h in (plain, d)])
+    sheet(key, f'ART02-G3 rooms · {wall} · indoors, plain beside look D · High, hour 12.25 · scaled to 1/2', rows,
+          note='At this hour the sun stands 62° high, 4° west of south: only the south wall is sunlit from outside (the west wall at a grazing 2°).')
+
+
+def presets(key, house):
+    rows = [[shot(t, s, house, f'{q} · {STOPS[s]}', 'the same stop') for t, q in (('high', 'High'), ('medium', 'Medium'), ('low', 'Low'))] for s in ('near', 'far', 'inside')]
+    sheet(key, f'ART02-G3 rooms · {NAMES[house]} · High | Medium | Low · hour 12.25', rows,
+          note='Low draws no sun shadows: the cornice casts none on the band, and the room\'s floor is lit as if it had no roof.')
+
+
+def wbox(tag, stop, house, corners, pad=2):
+    """The box on the picture round some places on the house (m from its door: east, up, north), padded, kept on the picture."""
+    j = side(tag, stop, house)
+    dx, _, dz = j['door']
+    pts = [M.project(j, (dx + x, y, dz + z)) for x, y, z in corners]
+    W, H = j['size']
+    return (max(0, int(min(p[0] for p in pts)) - pad), max(0, int(min(p[1] for p in pts)) - pad), min(W, int(max(p[0] for p in pts)) + pad), min(H, int(max(p[1] for p in pts)) + pad))
+
+
+def details(key, title, stop, corners, scale, groups, cols, note=None, grey_last=False, tag='high'):
+    """Crops of the same place on each house, enlarged. groups: (wall name, the house letter); cols: the versions ('0', 'c', '3')."""
+    first = groups[0][1] + cols[0]
+    box = wbox(tag, stop, first, corners)
+    size = ((box[2] - box[0]) * scale, (box[3] - box[1]) * scale)
+    rows = []
+    for wall, g in groups:
+        r = [cell(raw(tag, stop, g + c), f'{g}{c} {wall}: {SHORT[c]}', size, crop=box, scale=scale) for c in cols]
+        if grey_last:
+            r.append(cell(raw(tag, stop, g + cols[-1]), f'{g}{cols[-1]} {wall}: {SHORT[cols[-1]]}, in greyscale', size, crop=box, scale=scale, grey=True))
+        rows.append(r)
+    sheet(key, title, rows, note=note)
+
+
+def crop_cell(tag, stop, house, corners, scale, label, sub=None, size=None, grey=False):
+    """One crop of a picture, by places on the house (m from the door's middle: east, up, north), enlarged."""
+    if raw(tag, stop, house) is None:
+        return cell(None, label, size or (480, 270), sub)
+    box = wbox(tag, stop, house, corners)
+    return cell(raw(tag, stop, house), label, size or ((box[2] - box[0]) * scale, (box[3] - box[1]) * scale), sub, crop=box, scale=scale, grey=grey)
+
+
+def joins(key):
+    """Where the band meets the door's head, the arch and the corner, outside and inside, and the window inside (look D, ochre and ivory)."""
+    rows = []
+    for h in ('j3', 'q3'):
+        n = 'ochre' if h == 'j3' else 'ivory (lane B\'s house)'
+        rows.append([
+            crop_cell('high', 'near', h, [(-2.2, 2.75, 0), (2.2, 3.95, 0)], 3, f'{h} {n}: over the door, outside (6 m, 3×)', 'the doorway\'s frame stands before the band\'s lower third'),
+            crop_cell('high', 'near', h, [(2.2, 2.75, 0), (6.2, 3.95, 0)], 3, f'{h}: at the arch, outside (6 m, 3×)', 'the band stops at the arch\'s sides, half-way through a repeat'),
+        ])
+    for h in ('j3', 'q3'):
+        rows.append([
+            crop_cell('high', 'heads', h, [(-2.0, 2.6, 0.5), (2.0, 3.5, 0.5)], 2, f'{h}: over the door, inside (2×)', 'stop heads'),
+            crop_cell('high', 'heads', h, [(2.0, 2.6, 0.5), (5.5, 3.5, 0.5)], 2, f'{h}: at the arch, inside (2×)', 'stop heads'),
+            crop_cell('high', 'win', h, [(-5.5, 2.2, 0.5), (-2.0, 3.5, 0.5)], 2, f'{h}: over the window, inside (2×)', 'stop win'),
+        ])
+    TOP = [(-6.3, 2.7, -0.3), (-6.3, 4.2, 1.5), (-4.6, 2.7, -0.3), (-4.6, 4.2, -0.3)]
+    FOOT = [(-6.3, -0.2, -0.3), (-6.3, 1.0, 1.5), (-4.6, -0.2, -0.3), (-4.6, 1.0, -0.3)]
+    rows.append([crop_cell('high', 'corner', h, TOP, 3, f'{h}: south-west corner (3×)', '6.4 m · one pale pixel on the seam under the cap') for h in ('j3', 'q3')] +
+                [crop_cell('high', 'corner', 'j3', FOOT, 3, 'j3: the corner\'s foot (3×)', 'west wall, in shade: the damp foot\'s ledge is sunlit dots'),
+                 crop_cell('high', 'corner', 'j0', FOOT, 3, 'j0 plain: the corner\'s foot (3×)', 'no ledge, no dots')])
+    rows.append([
+        crop_cell('low', 'near', 'j3', [(-2.75, 2.98, -0.03), (-1.25, 3.52, -0.03)], 8, 'j3: the band at the joint 4 m from the west face (Low, 6 m, 8×)', 'the pattern slips 3 cm here (the gap in the middle is wider)'),
+        crop_cell('high', 'far', 'j0', [(-2.6, 1.1, 0), (-1.4, 2.2, 0)], 12, 'j0 plain: the same joint at 18 m (12×)', 'a dark dash 1 px wide, 5 px high'),
+        crop_cell('high', 'far', 'j3', [(-2.6, 1.1, 0), (-1.4, 2.2, 0)], 12, 'j3 look D: the same place (12×)', 'no dash'),
+    ])
+    sheet(key, 'ART02-G3 rooms · where the band meets the door, the arch, the window and the corner, and the small faults · look D · High, hour 12.25', rows,
+          note='The band runs from 3.0 to 3.5 m. The door is 3 m high: the band runs on over it. The arch is 3.4 m high: it cuts the band. The window\'s head is at 2.5 m: clear of it.')
+
+
+def diff_cell(tag_off, tag_on, stop, house, box, scale, label, sub=None, gain=6):
+    """What the strips take away: the control's picture minus the picture with the strips on, grey levels times `gain`, on mid grey."""
+    w, h = (box[2] - box[0]) * scale, (box[3] - box[1]) * scale
+    a, b = raw(tag_off, stop, house), raw(tag_on, stop, house)
+    if a is None or b is None:
+        return cell(None, label, (w, h), sub)
+    import numpy as np
+    ga = np.asarray(Image.open(a).convert('L').crop(box)).astype(float)
+    gb = np.asarray(Image.open(b).convert('L').crop(box)).astype(float)
+    d = np.clip(96 + (ga - gb) * gain, 0, 255).astype('uint8')
+    tmp = os.path.join(OUT, f'.diff-{tag_off}-{stop}-{house}.png')
+    os.makedirs(OUT, exist_ok=True)
+    Image.fromarray(d).convert('RGB').save(tmp)
+    c = cell(tmp, label, (w, h), sub, crop=(0, 0, d.shape[1], d.shape[0]), scale=scale)
+    os.remove(tmp)
+    return c
+
+
+def twin_diff(a_spec, b_spec, corners, scale, label, sub=None, gain=6):
+    """One picture minus another on the same crop (each spec: tag, stop, house), grey levels times `gain`, on mid grey."""
+    import numpy as np
+    box = wbox(*a_spec, corners, pad=2)
+    w, h = (box[2] - box[0]) * scale, (box[3] - box[1]) * scale
+    a, b = raw(*a_spec), raw(*b_spec)
+    if a is None or b is None:
+        return cell(None, label, (w, h), sub)
+    ga = np.asarray(Image.open(a).convert('L').crop(box)).astype(float)
+    gb = np.asarray(Image.open(b).convert('L').crop(box)).astype(float)
+    d = np.clip(96 + (ga - gb) * gain, 0, 255).astype('uint8')
+    tmp = os.path.join(OUT, '.twin-diff.png')
+    os.makedirs(OUT, exist_ok=True)
+    Image.fromarray(d).convert('RGB').save(tmp)
+    c = cell(tmp, label, (w, h), sub, crop=(0, 0, d.shape[1], d.shape[0]), scale=scale)
+    os.remove(tmp)
+    return c
+
+
+def slit(key, title, rows_spec, note, more=()):
+    """Rows: (quality tag, stop, house, corners of the crop (m from the door: east, up, north), scale, what). Columns: the
+    control (strips off) | the strips on | the plain house, strips on | the control minus the strips on, times 6."""
+    rows = []
+    for q, stop, house, corners, scale, what in rows_spec:
+        if raw(q, stop, house) is None and raw(q + '-noskirts', stop, house) is None:
+            continue
+        ref = q if raw(q, stop, house) else q + '-noskirts'
+        box = wbox(ref, stop, house, corners, pad=0)
+        size = ((box[2] - box[0]) * scale, (box[3] - box[1]) * scale)
+        plain = house[0] + '0'
+        rows.append([
+            cell(raw(q + '-noskirts', stop, house), f'{house} · {what} · strips OFF (the control)', size, f'{stop}, {scale}×: ?perfoff=sunskirts on the same build', crop=box, scale=scale),
+            cell(raw(q, stop, house), f'{house} · strips ON (as shipped)', size, f'{stop}, {scale}×', crop=box, scale=scale),
+            cell(raw(q, stop, plain), f'{plain} plain house · strips ON', size, f'{stop}, {scale}×: no trim over this floor', crop=box, scale=scale),
+            diff_cell(q + '-noskirts', q, stop, house, box, scale, 'control minus strips on, × 6', 'mid grey: no difference'),
+        ])
+    rows.extend(more)
+    sheet(key, title, rows, note=note)
+
+
+
+def lights(key):
+    """Hour 12.25 (the map's, as lane B's) beside the light a map plays in when it sets no hour (the sky's own), and the
+    control at that light: where the line of sun falls with the strips off, and what is left with them on."""
+    import numpy as np
+    half = (480, 270)
+    rows = [[
+        cell(raw('high', 'near', 'j0'), 'j0 plain · hour 12.25', half, '6 m · sun 62° high, from 4° west of south'),
+        cell(raw('high-deflight', 'near', 'j0'), 'j0 plain · no hour set (the sky\'s own light)', half, '6 m · sun 43° high, from the south-east'),
+        cell(raw('high', 'near', 'j3'), 'j3 look D · hour 12.25', half, '6 m'),
+        cell(raw('high-deflight', 'near', 'j3'), 'j3 look D · no hour set', half, '6 m · the east wall is sunlit too'),
+    ], [
+        cell(raw('high', 'inside', 'j3'), 'j3 look D · inside · hour 12.25', half, 'strips ON (as shipped)'),
+        cell(raw('high-deflight', 'inside', 'j3'), 'j3 look D · inside · no hour set', half, 'strips ON (as shipped)'),
+        cell(raw('high-deflight-noskirts', 'inside', 'j3'), 'j3 · no hour set · strips OFF (the control)', half, 'lines on the floor and up the west wall (right)'),
+        cell(raw('high-deflight', 'inside', 'j0'), 'j0 plain · inside · no hour set', half, 'strips ON'),
+    ]]
+    # The west wall by the window, from the stop inside (picture pixels), and the floor west of the door from floorS.
+    WEST = (770, 235, 960, 470)
+    FL = wbox('high-deflight', 'floorS', 'j3', [(-5.5, 0, 2.0), (-1.2, 0, 2.0), (-5.5, 0, 3.3), (-1.2, 0, 3.3)], pad=0)
+    FL = (FL[0] + 130, FL[1], FL[0] + 130 + 480, FL[3])
+
+    def diff(a, b, box, scale, label, sub):
+        ga = np.asarray(Image.open(a).convert('L').crop(box)).astype(float)
+        gb = np.asarray(Image.open(b).convert('L').crop(box)).astype(float)
+        d = np.clip(96 + (ga - gb) * 6, 0, 255).astype('uint8')
+        tmp = os.path.join(OUT, '.light-diff.png')
+        Image.fromarray(d).convert('RGB').save(tmp)
+        c = cell(tmp, label, ((box[2] - box[0]) * scale, (box[3] - box[1]) * scale), sub, crop=(0, 0, d.shape[1], d.shape[0]), scale=scale)
+        os.remove(tmp)
+        return c
+
+    def crops(box, scale, stop, what, both=False):
+        size = ((box[2] - box[0]) * scale, (box[3] - box[1]) * scale)
+        return ([diff(raw('high-deflight-noskirts', stop, 'j3'), raw('high-deflight', stop, 'j3'), box, scale, 'strips OFF minus ON, × 6', 'what the strips take away')] if both else []) + [
+            cell(raw('high-deflight-noskirts', stop, 'j3'), f'j3 · strips OFF · {what}', size, f'{stop}, {scale}×, no hour set', crop=box, scale=scale),
+            cell(raw('high-deflight', stop, 'j3'), 'j3 · strips ON (as shipped)', size, 'the line is gone', crop=box, scale=scale),
+            cell(raw('high-deflight', stop, 'j0'), 'j0 plain · strips ON', size, 'the window\'s own sun only', crop=box, scale=scale),
+            diff(raw('high-deflight', stop, 'j3'), raw('high-deflight', stop, 'j0'), box, scale, 'j3 minus j0 (both strips ON), × 6', 'mid grey: no difference'),
+        ]
+    os.makedirs(OUT, exist_ok=True)
+    r = crops(WEST, 2, 'inside', 'the west wall', both=True)
+    rows.append(r[1:] + r[:1])
+    rows.append(crops(FL, 1, 'floorS', 'the floor west of the door'))
+    sheet(key, 'ART02-G3 rooms · the two lights: hour 12.25 (this map and lane B\'s) beside a map that sets no hour · ochre, High', rows,
+          note=['A map with no hour plays in the sky\'s own fixed light: the sun 43° high from the south-east (bearing 127°). South and east walls are sunlit, the shadow falls north-west.',
+                'With the strips off the line falls 2.10 m in from the south wall and climbs the west wall, and a second one comes through the east wall\'s top. With the strips on both are gone;',
+                'one faint dot stays on the west wall (third row, 13 grey levels over the plain wall). The dashes in the last column are the edges of the window\'s own sun, drawn a pixel apart.'])
+
+GROUPS = [('ochre', 'j'), ('ivory house as lane B has it', 'q'), ('ivory wall, Jade Empire trim', 'p')]
+
+if __name__ == '__main__':
+    trio('g3r-01-ochre', 'ochre plaster (the Jade Empire look\'s wall)', ['j0', 'jc', 'j3'])
+    trio('g3r-02-ivory-lane-b', 'the ivory house as lane B has it (sandstone trim and floor)', ['q0', 'qc', 'q3'])
+    trio('g3r-03-ivory-wall', 'the ivory wall with Jade Empire trim and floor (only the wall\'s colour changed)', ['p0', 'pc', 'p3'])
+    rooms('g3r-04-ochre-rooms', 'ochre plaster', 'j0', 'j3')
+    rooms('g3r-05-ivory-rooms', 'the ivory house as lane B has it', 'q0', 'q3')
+    presets('g3r-06-d-presets-ochre', 'j3')
+    presets('g3r-07-d-presets-ivory', 'q3')
+    # The wall's top at 6 m: from the pier west of the door to the arch's west side, 2.7 to 5.2 m up.
+    details('g3r-08-wall-top-2x', 'ART02-G3 rooms · the wall\'s top at 6 m, enlarged 2× · plain | cornice alone | look D · High, hour 12.25', 'near',
+            [(-2.8, 2.7, 0), (3.2, 5.2, 0)], 2, GROUPS, ['0', 'c', '3'],
+            note=['From the foot: wall, the band (3.0 to 3.5 m; over the door it runs on, at the arch it stops), the roof slab\'s edge or the cornice over it (3.5 to 4.04 m), the parapet, its coping.',
+                  'The cornice\'s shadow lies on the band\'s upper quarter at this hour (High draws it dark, Medium faint, Low not at all).'])
+    # The wall's foot at 6 m: from the west corner to the door, the ground to 1.15 m.
+    details('g3r-09-foot-3x', 'ART02-G3 rooms · the wall\'s foot at 6 m, enlarged 3× · plain | look D · High, hour 12.25', 'near',
+            [(-5.8, -0.2, 0), (-1.4, 1.15, 0)], 3, GROUPS, ['0', '3'],
+            note='The damp foot: the wall\'s own colour darkened to 0.42 m over the ground, then three steps back to the wall\'s colour up to 0.6 m. Above: the window\'s sill (0.9 m).')
+    # The whole front at 18 m.
+    details('g3r-10-far-3x', 'ART02-G3 rooms · the whole front at 18 m, enlarged 3× · plain | cornice alone | look D | look D in greyscale · High, hour 12.25', 'far',
+            [(-6.5, -0.3, 0), (6.5, 5.3, 0)], 3, GROUPS, ['0', 'c', '3'], grey_last=True,
+            note='At 18 m the band is 9 pixels high and one repeat of it 9 pixels wide.')
+    joins('g3r-12-joins')
+    lights('g3r-13-two-lights')
+    FLOOR = [(-5.2, 0, 1.5), (-3.45, 0, 1.5), (-5.2, 0, 2.6), (-3.45, 0, 2.6)]
+    # (Places on the floor are counted from the south wall's OUTER face here: the line, 1.65 m in from the inner face, is at 2.15.)
+    D1 = [(-3.45, 0, 1.9), (-1.95, 0, 1.9), (-3.45, 0, 2.45), (-1.95, 0, 2.45)]
+    D2 = [(-3.6, 0, 1.85), (-2.4, 0, 1.85), (-3.6, 0, 2.5), (-2.4, 0, 2.5)]
+    D3 = [(-5.5, 0, 1.85), (-4.4, 0, 1.85), (-5.5, 0, 2.5), (-4.4, 0, 2.5)]
+    left = [[
+        crop_cell('high', 'floorS', 'j3', D1, 3, 'what is left, strips ON · j3, High (3×)', 'two dots of 6 cm, +22 grey levels'),
+        crop_cell('high', 'floorS', 'j0', D1, 3, 'j0 plain, the same place (3×)', 'no dots'),
+        twin_diff(('high', 'floorS', 'j3'), ('high', 'floorS', 'j0'), D1, 3, 'j3 minus j0, × 6', 'mid grey: no difference'),
+        crop_cell('medium', 'floorS', 'j3', D3, 3, 'j3, Medium, by the west wall (3×)', 'strips ON: one dash of 31 cm, +42'),
+    ], [
+        crop_cell('medium', 'inside', 'j3', D2, 5, 'what is left, strips ON · j3, Medium (5×)', 'one dash of 17 cm, +40'),
+        crop_cell('medium', 'inside', 'j0', D2, 5, 'j0 plain, the same place (5×)', 'none'),
+        twin_diff(('medium', 'inside', 'j3'), ('medium', 'inside', 'j0'), D2, 5, 'j3 minus j0, × 6', 'mid grey: no difference'),
+    ]]
+    slit('g3r-11-sun-slit', 'ART02-G3 rooms · the line of sun through the wall\'s top (TRIM-SUN-SLIT) · strips off | on | plain house | difference · hour 12.25', [
+        ('high', 'floorS', 'j3', FLOOR, 2, 'look D, High'), ('high', 'floorS', 'jc', FLOOR, 2, 'cornice alone, High'), ('high', 'floorS', 'q3', FLOOR, 2, 'look D on ivory (lane B\'s house), High'),
+        ('medium', 'floorS', 'j3', FLOOR, 2, 'look D, Medium'), ('medium', 'floorS', 'jc', FLOOR, 2, 'cornice alone, Medium'),
+    ], note=['The floor west of the door, looking down from the room\'s middle (stop floorS). The dark corner at the right is the west wall.',
+             'With the strips off a line of sun lies 1.65 m in from the south wall (through the corner of the cornice\'s cap and the parapet). With them on it is gone, but for a few dots (last two rows).'], more=left)

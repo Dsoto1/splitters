@@ -1,0 +1,9 @@
+# name args   (a line: one turn at the build lock; --jobs: several page loads in that one run)
+r01-high --quality high --tag high --houses j0,jc,j3,q0,qc,q3 --stops near,far,inside
+r02-medium --quality medium --tag medium --houses j0,jc,j3,q0,qc,q3 --stops near,far,inside
+r03-low --quality low --tag low --houses j0,jc,j3,q0,qc,q3 --stops near,far,inside
+x0-low-and-high-control --jobs /tmp/claude-0/s/846626614838/scratchpad/g3-rooms/jobs/x0-low-and-high-control.json --stopsfile /home/user/wt/g3/docs/design/art/2026-12-22-art02-g3/stops.json,/tmp/claude-0/s/846626614838/scratchpad/g3-rooms/stops-extra.json
+x2-high-p-and-rooms --jobs /tmp/claude-0/s/846626614838/scratchpad/g3-rooms/jobs/x2-high-p-and-rooms.json --stopsfile /home/user/wt/g3/docs/design/art/2026-12-22-art02-g3/stops.json,/tmp/claude-0/s/846626614838/scratchpad/g3-rooms/stops-extra.json
+x3-high-rooms-medium-rooms --jobs /tmp/claude-0/s/846626614838/scratchpad/g3-rooms/jobs/x3-high-rooms-medium-rooms.json --stopsfile /home/user/wt/g3/docs/design/art/2026-12-22-art02-g3/stops.json,/tmp/claude-0/s/846626614838/scratchpad/g3-rooms/stops-extra.json
+x4-medium-control-default-light --jobs /tmp/claude-0/s/846626614838/scratchpad/g3-rooms/jobs/x4-medium-control-default-light.json --stopsfile /home/user/wt/g3/docs/design/art/2026-12-22-art02-g3/stops.json,/tmp/claude-0/s/846626614838/scratchpad/g3-rooms/stops-extra.json
+x6-default-light --jobs /tmp/claude-0/s/846626614838/scratchpad/g3-rooms/jobs/x6-default-light.json --stopsfile /home/user/wt/g3/docs/design/art/2026-12-22-art02-g3/stops.json,/tmp/claude-0/s/846626614838/scratchpad/g3-rooms/stops-extra.json

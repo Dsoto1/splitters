@@ -21,7 +21,7 @@ for its turn.
 | 2 | **Bodies that don't move when they act.** Player 1's punch, kick, throw and shield plant play nothing on their body on that screen; 26 hand weapons that fire projectiles show no firing motion on anyone | hit feedback, gunplay | 40 recordings, each action alone; code read (2026-12-22-cq01-projectile.md) | S + S | two scopes wait for approval |
 | 3 | **A controller's slide starts late, and a sprint can't go into a roll.** B crouches when let go, not when pressed; Dodge needs the aim, which ends the sprint | movement | main's `game/input.ts` still does so; 100-150 ms in the review | S | lane A's controller pass; the button is the owner's choice |
 | 4 | **Going up stairs costs 15-20 % of your speed.** The camera is smooth since December, the speed isn't | movement | measured 11 Dec, the step code hasn't changed since; to be measured again before any build | M | not claimed. Every body shares the step, so the same care as number 1 |
-| 5 | **Bots halt behind each other** at doors and bridges instead of slowing down | bots | 11 stops a bot-minute on 11 Dec, 44 % of them in single file; the code still stops a follower dead (`brain.ts`, `singleFile`). Not measured since | S | measure first |
+| 5 | **Bots halt behind each other** at doors and bridges instead of slowing down | bots | **Measured 22 Dec, smaller than it was.** St. Jasper's, 32 bots, seeds 7-10: 8.6 stops a bot-minute (11.3 on 11 Dec), 2.6 of them in single file (30 %; 44 % then). Each is a hitch of roughly a third of a second (single file is 0.8 to 2.6 % of a bot's time). On Atomic Court (8 bots, seeds 4-8) 10.0 stops (12.7 then), none worth listing in single file; corners and cover lead there. The code still stops a follower dead (`brain.ts`, `singleFile`) | S | small: slow the follower down instead; no hurry |
 | 6 | **Bots draw a rocket or special gun and put it away before it is up** | bots | 269 of 911 chosen draws (30 %), but 0.7 % of a bot's time (2026-12-22-bot-short-holds.md) | S | measured, not claimed |
 | 7 | **Bots walk or are blown off Sky Islands** | bots | 278 falls in eight 8-minute matches, 121 of them from firm floor (QUEUE) | S | a set of fixes is parked |
 | 8 | **Mounted guns that should overheat never do** | gunplay | Mounted MG 0.022 of 1 (2026-12-22-heat-never.md) | S | the owner decides the feel |
@@ -47,3 +47,7 @@ for its turn.
 - Bots and mines (BOT-MINE-NAV, BOT-MINE-LAY): the weapons session, own check. Doors bots can't plan for (GR-B2-DOORS): counted.
 - St. Jasper's frame rate: the perf session.
 - Ground vehicles on the same corner-to-corner line dip into the floor and seldom stop: VEHICLE-DIP in QUEUE's Bugs, measured today.
+
+**How row 5 was measured (23:45 UTC 12-22):** `tools/bots/feel.ts`, Team Deathmatch, 150 s a match, the same maps, bot counts and seeds as
+December's table (docs/BOTS.md), on `wip/fix-diagonal-stop` def7bb005. December's figures are that table's, not run again; the bots and
+movement have changed in many places since, so no single change gets the credit.

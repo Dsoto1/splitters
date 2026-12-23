@@ -1,0 +1,1272 @@
+{
+ "build": "wip/lane-a-next-3, not landed",
+ "commit": "b9b29ca489e6d8fed17cdd2b4f3c71ef38fb06ba",
+ "renderer": "headless Chromium, SwiftShader (software)",
+ "runs": {
+  "10-linked": [
+   {
+    "check": "LC",
+    "step": "setup: a room of 2 x 2 bays, a second linked copy placed and moved up against it with the arrow keys",
+    "expected": "two copies touching",
+    "observed": {
+     "placed": true,
+     "xzBounds": [
+      [
+       0,
+       8,
+       0,
+       8
+      ],
+      [
+       16,
+       24,
+       0,
+       8
+      ]
+     ],
+     "drawn": {
+      "bld_m9bimqh945": {
+       "parts": 22,
+       "doors": 0,
+       "hash": "f4370d62"
+      },
+      "struct_8nt1w2zc3r": {
+       "parts": 22,
+       "doors": 0,
+       "hash": "d2b33a0e"
+      }
+     }
+    },
+    "pass": false,
+    "pageErrors": []
+   },
+   {
+    "check": "LC",
+    "step": "Paint, this surface only, on the second copy: south wall, bay 1",
+    "expected": "the part under the pointer takes the colour (and its twin on the first copy)",
+    "observed": {
+     "applied": true,
+     "clicked": "sp_struct_8nt1w2zc3r_1",
+     "coloured": [
+      "sp_bld_m9bimqh945_1",
+      "sp_struct_8nt1w2zc3r_1"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "LC",
+    "step": "Paint, this surface only, on the second copy: south wall, bay 2",
+    "expected": "the part under the pointer takes the colour (and its twin on the first copy)",
+    "observed": {
+     "applied": true,
+     "clicked": "sp_struct_8nt1w2zc3r_2",
+     "coloured": [
+      "sp_bld_m9bimqh945_2",
+      "sp_struct_8nt1w2zc3r_2"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "LC",
+    "step": "Paint, this surface only, on the second copy: east wall, bay 1",
+    "expected": "the part under the pointer takes the colour (and its twin on the first copy)",
+    "observed": {
+     "applied": true,
+     "clicked": "sp_struct_8nt1w2zc3r_6",
+     "coloured": [
+      "sp_bld_m9bimqh945_6",
+      "sp_struct_8nt1w2zc3r_6"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "LC",
+    "step": "Paint, this surface only, on the second copy: east wall, bay 2",
+    "expected": "the part under the pointer takes the colour (and its twin on the first copy)",
+    "observed": {
+     "applied": true,
+     "clicked": "sp_struct_8nt1w2zc3r_8",
+     "coloured": [
+      "sp_bld_m9bimqh945_8",
+      "sp_struct_8nt1w2zc3r_8"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "LC",
+    "step": "Paint, this surface only, on the second copy: north wall, bay 1",
+    "expected": "the part under the pointer takes the colour (and its twin on the first copy)",
+    "observed": {
+     "applied": true,
+     "clicked": "sp_struct_8nt1w2zc3r_3",
+     "coloured": [
+      "sp_bld_m9bimqh945_3",
+      "sp_struct_8nt1w2zc3r_3"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "LC",
+    "step": "Paint, this surface only, on the second copy: floor, bay 1",
+    "expected": "the part under the pointer takes the colour (and its twin on the first copy)",
+    "observed": {
+     "applied": true,
+     "clicked": "sp_struct_8nt1w2zc3r_11",
+     "coloured": [
+      "sp_bld_m9bimqh945_11",
+      "sp_struct_8nt1w2zc3r_11"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "LC",
+    "step": "Paint, this surface only, on the second copy: floor, bay 2",
+    "expected": "the part under the pointer takes the colour (and its twin on the first copy)",
+    "observed": {
+     "applied": true,
+     "clicked": "sp_struct_8nt1w2zc3r_9",
+     "coloured": [
+      "sp_bld_m9bimqh945_9",
+      "sp_struct_8nt1w2zc3r_9"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "LC",
+    "step": "second copy moved off with the arrow keys, then back",
+    "expected": "every part that stands in both keeps its look; back as it was",
+    "observed": {
+     "bounds": [
+      [
+       0,
+       8,
+       0,
+       8
+      ],
+      [
+       32,
+       40,
+       0,
+       8
+      ]
+     ],
+     "partsTouching": 22,
+     "partsApart": 22,
+     "changedLookWhenApart": [],
+     "backAsBefore": true
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "LC",
+    "step": "Ctrl+S (Saved \"Relia Linked\"), a new tab, Open…",
+    "expected": "the same looks",
+    "observed": {
+     "said": "Opened \"Relia Linked\"",
+     "same": true
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "LC",
+    "step": "\"Explode to tiles\" on the second copy (editor call; the right-click menu runs the same)",
+    "expected": "as many blocks as before, no wall twice",
+    "observed": {
+     "before": 44,
+     "blocks": 44,
+     "overlappingWalls": [],
+     "toasts": [
+      "Building exploded into 22 ordinary parts · Ctrl+Z puts it back"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   }
+  ],
+  "10b-linked-touching": [
+   {
+    "check": "LC",
+    "step": "setup: a room of 2 x 2 bays, a second linked copy placed and moved up against it with the arrow keys",
+    "expected": "two copies touching",
+    "observed": {
+     "placed": true,
+     "xzBounds": [
+      [
+       -4,
+       4,
+       -4,
+       4
+      ],
+      [
+       4,
+       12,
+       -4,
+       4
+      ]
+     ],
+     "drawn": {
+      "bld_m9bimqh945": {
+       "parts": 22,
+       "doors": 0,
+       "hash": "2f284338"
+      },
+      "struct_8nt1w2zc3r": {
+       "parts": 18,
+       "doors": 0,
+       "hash": "6f834c88"
+      }
+     }
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "LC",
+    "step": "Paint, this surface only, on the second copy: south wall, bay 1",
+    "expected": "the part under the pointer takes the colour (and its twin on the first copy)",
+    "observed": {
+     "applied": true,
+     "clicked": "sp_struct_8nt1w2zc3r_1",
+     "coloured": [
+      "sp_bld_m9bimqh945_1",
+      "sp_struct_8nt1w2zc3r_1"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "LC",
+    "step": "Paint, this surface only, on the second copy: south wall, bay 2",
+    "expected": "the part under the pointer takes the colour (and its twin on the first copy)",
+    "observed": {
+     "applied": true,
+     "clicked": "sp_struct_8nt1w2zc3r_2",
+     "coloured": [
+      "sp_bld_m9bimqh945_2",
+      "sp_struct_8nt1w2zc3r_2"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "LC",
+    "step": "Paint, this surface only, on the second copy: east wall, bay 1",
+    "expected": "the part under the pointer takes the colour (and its twin on the first copy)",
+    "observed": {
+     "applied": true,
+     "clicked": "sp_struct_8nt1w2zc3r_5",
+     "coloured": [
+      "sp_bld_m9bimqh945_6",
+      "sp_struct_8nt1w2zc3r_5"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "LC",
+    "step": "Paint, this surface only, on the second copy: east wall, bay 2",
+    "expected": "the part under the pointer takes the colour (and its twin on the first copy)",
+    "observed": {
+     "applied": true,
+     "clicked": "sp_struct_8nt1w2zc3r_6",
+     "coloured": [
+      "sp_bld_m9bimqh945_8",
+      "sp_struct_8nt1w2zc3r_6"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "LC",
+    "step": "Paint, this surface only, on the second copy: north wall, bay 1",
+    "expected": "the part under the pointer takes the colour (and its twin on the first copy)",
+    "observed": {
+     "applied": true,
+     "clicked": "sp_struct_8nt1w2zc3r_3",
+     "coloured": [
+      "sp_bld_m9bimqh945_3",
+      "sp_struct_8nt1w2zc3r_3"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "LC",
+    "step": "Paint, this surface only, on the second copy: floor, bay 1",
+    "expected": "the part under the pointer takes the colour (and its twin on the first copy)",
+    "observed": {
+     "applied": true,
+     "clicked": "sp_struct_8nt1w2zc3r_9",
+     "coloured": [
+      "sp_bld_m9bimqh945_11",
+      "sp_struct_8nt1w2zc3r_9"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "LC",
+    "step": "Paint, this surface only, on the second copy: floor, bay 2",
+    "expected": "the part under the pointer takes the colour (and its twin on the first copy)",
+    "observed": {
+     "applied": true,
+     "clicked": "sp_struct_8nt1w2zc3r_7",
+     "coloured": [
+      "sp_bld_m9bimqh945_9",
+      "sp_struct_8nt1w2zc3r_7"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "LC",
+    "step": "second copy moved off with the arrow keys, then back",
+    "expected": "every part that stands in both keeps its look; back as it was",
+    "observed": {
+     "bounds": [
+      [
+       -4,
+       4,
+       -4,
+       4
+      ],
+      [
+       20,
+       28,
+       -4,
+       4
+      ]
+     ],
+     "partsTouching": 18,
+     "partsApart": 22,
+     "changedLookWhenApart": [],
+     "backAsBefore": true
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "LC",
+    "step": "Ctrl+S (Saved \"Relia Touching\"), a new tab, Open…",
+    "expected": "the same looks",
+    "observed": {
+     "said": "Opened \"Relia Touching\"",
+     "same": true
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "LC",
+    "step": "\"Explode to tiles\" on the second copy (editor call; the right-click menu runs the same)",
+    "expected": "as many blocks as before, no wall twice",
+    "observed": {
+     "before": 40,
+     "blocks": 40,
+     "overlappingWalls": [],
+     "toasts": [
+      "Building exploded into 18 ordinary parts · Ctrl+Z puts it back"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   }
+  ],
+  "11-kept": [
+   {
+    "check": "KL",
+    "step": "two rooms of 2 x 2 bays; Structure theme core.prototype to core.desert, \"Keep current look\"",
+    "expected": "theme changed, every wall keeps its look",
+    "observed": {
+     "rooms": [
+      true,
+      true,
+      2
+     ],
+     "applied": true,
+     "theme": "core.desert",
+     "before": [
+      "core.proto_floor",
+      "core.proto_wall",
+      "core.proto_trim"
+     ],
+     "after": [
+      "core.proto_floor",
+      "core.proto_wall",
+      "core.proto_trim"
+     ],
+     "toasts": [
+      "New blank map · Open… loads a saved map or template",
+      "[red] Spawn 1 is now inside something solid: whoever spawns there can’t move. Move it, or undo (Ctrl+Z)",
+      "Structure theme: Desert Town · what is built keeps its look (as your paint)"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "KL",
+    "step": "first click with Paint (red brick, this surface only) on a wall",
+    "expected": "brick after one click",
+    "observed": {
+     "before": {
+      "part": "sp_bld_m9bimqh945_1",
+      "material": "core.proto_wall"
+     },
+     "applied": true,
+     "afterFirst": {
+      "part": "sp_bld_m9bimqh945_1",
+      "material": "core.red_brick"
+     },
+     "afterSecond": {
+      "part": "sp_bld_m9bimqh945_1",
+      "material": "core.red_brick"
+     }
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "KL",
+    "step": "right click (Reset) on the same wall",
+    "expected": "the new theme's look (no paint, no kept look)",
+    "observed": {
+     "applied": true,
+     "after": {
+      "part": "sp_bld_m9bimqh945_1",
+      "material": "core.ashlar"
+     },
+     "keptLook": "core.proto_wall"
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "KL",
+    "step": "right click (Reset) on a wall that only has the kept look",
+    "expected": "the new theme's look",
+    "observed": {
+     "before": {
+      "part": "sp_bld_m9bimqh945_2",
+      "material": "core.proto_wall"
+     },
+     "applied": true,
+     "after": {
+      "part": "sp_bld_m9bimqh945_2",
+      "material": "core.ashlar"
+     }
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "KL",
+    "step": "a room of 2 x 2 bays drawn between them (joins the two)",
+    "expected": "one building; the second one's walls, floors, posts keep their look",
+    "observed": {
+     "applied": true,
+     "buildings": 1,
+     "second": {
+      "partsInBoth": 10,
+      "kept": 10,
+      "lost": []
+     },
+     "toasts": [
+      "Structure theme: Desert Town · what is built keeps its look (as your paint)"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "KL",
+    "step": "Ctrl+Z, Ctrl+Y on that room",
+    "expected": "exactly as before, and again",
+    "observed": {
+     "undoExact": true,
+     "redoSame": true
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "KL",
+    "step": "Ctrl+S (Saved \"Relia Kept\"), a new tab, Open…",
+    "expected": "the same looks",
+    "observed": {
+     "said": "Opened \"Relia Kept\"",
+     "same": true
+    },
+    "pass": true,
+    "pageErrors": []
+   }
+  ],
+  "12-file-order": [
+   {
+    "check": "FO",
+    "step": "one building moved one step with an arrow key (true), Ctrl+S (Saved \"Relia Order\"), exported before and after",
+    "expected": "the sections in the same order; only the moved building differs",
+    "observed": {
+     "before": [
+      "format",
+      "formatVersion",
+      "metadata",
+      "classicStructure",
+      "entities",
+      "factions",
+      "logic",
+      "terrain",
+      "bounds",
+      "backdrop",
+      "physics",
+      "blood",
+      "teamSetup",
+      "dependencies",
+      "setPieces",
+      "setPieceDefs"
+     ],
+     "after": [
+      "format",
+      "formatVersion",
+      "metadata",
+      "classicStructure",
+      "entities",
+      "factions",
+      "logic",
+      "terrain",
+      "bounds",
+      "backdrop",
+      "physics",
+      "blood",
+      "teamSetup",
+      "dependencies",
+      "setPieces",
+      "setPieceDefs"
+     ],
+     "diff": {
+      "linesBefore": 5901,
+      "linesAfter": 5901,
+      "changedStretch": 1
+     }
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "FO",
+    "step": "opened again in a new tab and exported",
+    "expected": "the same file, line for line",
+    "observed": {
+     "same": true,
+     "order": [
+      "format",
+      "formatVersion",
+      "metadata",
+      "classicStructure",
+      "entities",
+      "factions",
+      "logic",
+      "terrain",
+      "bounds",
+      "backdrop",
+      "physics",
+      "blood",
+      "teamSetup",
+      "dependencies",
+      "setPieces",
+      "setPieceDefs"
+     ],
+     "diff": {
+      "linesBefore": 5901,
+      "linesAfter": 5901,
+      "changedStretch": 0
+     }
+    },
+    "pass": true,
+    "pageErrors": []
+   }
+  ],
+  "9-long-designer": [
+   {
+    "check": "L (designer)",
+    "step": "Room card, drag 16 x 2 bays (64 m)",
+    "expected": "a building of that length, drawn, no block over 64 m",
+    "observed": {
+     "ok": true,
+     "inHand": false,
+     "status": "Room: 1 × 1 bay · 4 × 4 m · P24 · Ground · ℹ Already part of Building’s room: draw walls with Wall",
+     "toasts": [
+      "Structure Designer: a new structure on its own ground · draw a Room (Shift+O) · Save names it"
+     ],
+     "buildings": [
+      {
+       "bays": 32,
+       "levels": [
+        0
+       ],
+       "roof": "flat",
+       "drawn": 50,
+       "longest": 64,
+       "thinnest": 0.1
+      }
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "L (designer)",
+    "step": "Room card, drag 17 x 2 bays (68 m)",
+    "expected": "a building of that length, drawn, no block over 64 m",
+    "observed": {
+     "ok": true,
+     "inHand": false,
+     "status": "Room: 1 × 1 bay · 4 × 4 m · P25 · Ground · ℹ Already part of Building’s room: draw walls with Wall",
+     "toasts": [
+      "Undo: Room"
+     ],
+     "buildings": [
+      {
+       "bays": 34,
+       "levels": [
+        0
+       ],
+       "roof": "flat",
+       "drawn": 58,
+       "longest": 34,
+       "thinnest": 0.1
+      }
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "L (designer)",
+    "step": "Esc in the middle of a drag of 17 bays, button let go; then a room of 2 x 2 bays",
+    "expected": "nothing from the first; the second is built",
+    "observed": {
+     "afterEsc": [],
+     "then": [
+      {
+       "bays": 4,
+       "levels": [
+        0
+       ],
+       "roof": "flat",
+       "drawn": 22,
+       "longest": 8,
+       "thinnest": 0.1
+      }
+     ],
+     "applied": true
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "L (designer)",
+    "step": "two rooms of 10 x 2 bays, the second against the first",
+    "expected": "one building of 40 bays (80 m), drawn",
+    "observed": {
+     "second": {
+      "ok": true,
+      "inHand": false,
+      "status": "Room: 1 × 1 bay · 4 × 4 m · R28 · Ground · ℹ Already part of Building’s room: draw walls with Wall",
+      "toasts": []
+     },
+     "buildings": [
+      {
+       "bays": 40,
+       "levels": [
+        0
+       ],
+       "roof": "flat",
+       "drawn": 68,
+       "longest": 40,
+       "thinnest": 0.1
+      }
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "L (designer)",
+    "step": "Paint, this surface only, click the south wall 70 m along",
+    "expected": "the clicked part takes it",
+    "observed": {
+     "applied": true,
+     "painted": [
+      {
+       "x": [
+        28,
+        32
+       ],
+       "covers": true
+      }
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "L (designer)",
+    "step": "Paint, this surface only, click the floor 70 m along",
+    "expected": "the clicked part takes it",
+    "observed": {
+     "applied": true,
+     "painted": [
+      {
+       "x": [
+        -44,
+        -4
+       ],
+       "covers": false
+      },
+      {
+       "x": [
+        -4,
+        36
+       ],
+       "covers": true
+      }
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "L (designer)",
+    "step": "Roof: gable on the 80 m building",
+    "expected": "drawn, no block over 64 m",
+    "observed": {
+     "applied": true,
+     "buildings": [
+      {
+       "bays": 40,
+       "levels": [
+        0
+       ],
+       "roof": "gable",
+       "drawn": 76,
+       "longest": 40,
+       "thinnest": 0.18
+      }
+     ],
+     "toasts": []
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "L (designer)",
+    "step": "the designer's Save",
+    "expected": "saved",
+    "observed": [
+     "Saved Relia Long · rev 1 · in My structures"
+    ],
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "L (designer)",
+    "step": "Ctrl+S (Saved \"Relia Long designer\"), a new tab, File, Open…",
+    "expected": "as before, the paint on the same parts",
+    "observed": {
+     "said": "Opened \"Relia Long designer\"",
+     "same": true,
+     "sameDrawing": true,
+     "buildings": [
+      {
+       "bays": 40,
+       "levels": [
+        0
+       ],
+       "roof": "gable",
+       "drawn": 76,
+       "longest": 40,
+       "thinnest": 0.18
+      }
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   }
+  ],
+  "9-long-map": [
+   {
+    "check": "L (map)",
+    "step": "Room card, drag 16 x 2 bays (64 m)",
+    "expected": "a building of that length, drawn, no block over 64 m",
+    "observed": {
+     "ok": true,
+     "inHand": false,
+     "status": "Room: 1 × 1 bay · 4 × 4 m · AC37 · Ground · ℹ Already part of Building’s room: draw walls with Wall",
+     "toasts": [
+      "[red] Spawn 1 is now inside something solid: whoever spawns there can’t move. Move it, or undo (Ctrl+Z)"
+     ],
+     "buildings": [
+      {
+       "bays": 32,
+       "levels": [
+        0
+       ],
+       "roof": "flat",
+       "drawn": 50,
+       "longest": 64,
+       "thinnest": 0.1
+      }
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "L (map)",
+    "step": "Room card, drag 17 x 2 bays (68 m)",
+    "expected": "a building of that length, drawn, no block over 64 m",
+    "observed": {
+     "ok": true,
+     "inHand": false,
+     "status": "Room: 1 × 1 bay · 4 × 4 m · AC38 · Ground · ℹ Already part of Building’s room: draw walls with Wall",
+     "toasts": [
+      "[red] Spawn 1 is now inside something solid: whoever spawns there can’t move. Move it, or undo (Ctrl+Z)"
+     ],
+     "buildings": [
+      {
+       "bays": 34,
+       "levels": [
+        0
+       ],
+       "roof": "flat",
+       "drawn": 58,
+       "longest": 34,
+       "thinnest": 0.1
+      }
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "L (map)",
+    "step": "Esc in the middle of a drag of 17 bays, button let go; then a room of 2 x 2 bays",
+    "expected": "nothing from the first; the second is built",
+    "observed": {
+     "afterEsc": [],
+     "then": [
+      {
+       "bays": 4,
+       "levels": [
+        0
+       ],
+       "roof": "flat",
+       "drawn": 22,
+       "longest": 8,
+       "thinnest": 0.1
+      }
+     ],
+     "applied": true
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "L (map)",
+    "step": "two rooms of 10 x 2 bays, the second against the first",
+    "expected": "one building of 40 bays (80 m), drawn",
+    "observed": {
+     "second": {
+      "ok": true,
+      "inHand": false,
+      "status": "Room: 1 × 1 bay · 4 × 4 m · AC39 · Ground · ℹ Already part of Building’s room: draw walls with Wall",
+      "toasts": [
+       "[red] Spawn 1 is now inside something solid: whoever spawns there can’t move. Move it, or undo (Ctrl+Z)"
+      ]
+     },
+     "buildings": [
+      {
+       "bays": 40,
+       "levels": [
+        0
+       ],
+       "roof": "flat",
+       "drawn": 68,
+       "longest": 40,
+       "thinnest": 0.1
+      }
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "L (map)",
+    "step": "Paint, this surface only, click the south wall 70 m along",
+    "expected": "the clicked part takes it",
+    "observed": {
+     "applied": true,
+     "painted": [
+      {
+       "x": [
+        28,
+        32
+       ],
+       "covers": true
+      }
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "L (map)",
+    "step": "Paint, this surface only, click the floor 70 m along",
+    "expected": "the clicked part takes it",
+    "observed": {
+     "applied": true,
+     "painted": [
+      {
+       "x": [
+        -44,
+        -4
+       ],
+       "covers": false
+      },
+      {
+       "x": [
+        -4,
+        36
+       ],
+       "covers": true
+      }
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "L (map)",
+    "step": "Roof: gable on the 80 m building",
+    "expected": "drawn, no block over 64 m",
+    "observed": {
+     "applied": true,
+     "buildings": [
+      {
+       "bays": 40,
+       "levels": [
+        0
+       ],
+       "roof": "gable",
+       "drawn": 76,
+       "longest": 40,
+       "thinnest": 0.18
+      }
+     ],
+     "toasts": [
+      "[red] Spawn 1 is now inside something solid: whoever spawns there can’t move. Move it, or undo (Ctrl+Z)"
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "L (map)",
+    "step": "Ctrl+S (Saved \"Relia Long map\"), a new tab, File, Open…",
+    "expected": "as before, the paint on the same parts",
+    "observed": {
+     "said": "Opened \"Relia Long map\"",
+     "same": true,
+     "sameDrawing": true,
+     "buildings": [
+      {
+       "bays": 40,
+       "levels": [
+        0
+       ],
+       "roof": "gable",
+       "drawn": 76,
+       "longest": 40,
+       "thinnest": 0.18
+      }
+     ]
+    },
+    "pass": true,
+    "pageErrors": []
+   }
+  ],
+  "9b-limits": [
+   {
+    "check": "L (limits)",
+    "step": "2 x 2 bay room on level 7 on top of the others, then Ctrl+S",
+    "expected": "built and saved, or refused with the reason; never built and then not savable",
+    "observed": {
+     "built": true,
+     "pieces": [
+      {
+       "piece": "local.building_1",
+       "levels": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+       ],
+       "parts": 113
+      }
+     ],
+     "toasts": [],
+     "card": "Room: 1 × 1 bay · 4 × 4 m · K14 · Level 7 · ℹ Already part of Building’s room: draw walls with Wall",
+     "save": "Saved \"Relia Tall\""
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "L (limits)",
+    "step": "2 x 2 bay room on level 8 on top of the others, then Ctrl+S",
+    "expected": "built and saved, or refused with the reason; never built and then not savable",
+    "observed": {
+     "built": false,
+     "pieces": [
+      {
+       "piece": "local.building_1",
+       "levels": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+       ],
+       "parts": 113
+      }
+     ],
+     "toasts": [
+      "[red] Can't room: Too tall: a building goes at most 8 levels up from where it was started, its roof counted, and 8 down"
+     ],
+     "card": "Room: can't build here: Too tall: a building goes at most 8 levels up from where it was started, its roof counted, and 8 down",
+     "save": "Saved \"Relia Tall\""
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "L (limits)",
+    "step": "2 x 2 bay room on level 9 on top of the others, then Ctrl+S",
+    "expected": "built and saved, or refused with the reason; never built and then not savable",
+    "observed": {
+     "built": true,
+     "pieces": [
+      {
+       "piece": "local.building_1",
+       "levels": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+       ],
+       "parts": 113
+      },
+      {
+       "piece": "local.building_2",
+       "levels": [
+        0
+       ],
+       "parts": 22
+      }
+     ],
+     "toasts": [],
+     "card": "Room: 1 × 1 bay · 4 × 4 m · K14 · Level 9 · ℹ Already part of Building’s room: draw walls with Wall",
+     "save": "Saved \"Relia Tall\""
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "L (limits)",
+    "step": "8 + 1 storeys: Ctrl+S, reload",
+    "expected": "the same buildings, drawn the same",
+    "observed": {
+     "save": "Saved \"Relia Tall\"",
+     "toast": "Back to \"Relia Tall\" after the reload",
+     "levels": [
+      {
+       "piece": "local.building_1",
+       "levels": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+       ],
+       "parts": 113
+      },
+      {
+       "piece": "local.building_2",
+       "levels": [
+        0
+       ],
+       "parts": 22
+      }
+     ],
+     "sameDrawing": true
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "L (limits)",
+    "step": "8 + 1 storeys: a new tab, File, Open…",
+    "expected": "the same buildings, drawn the same",
+    "observed": {
+     "save": "Saved \"Relia Tall\"",
+     "toast": "Opened \"Relia Tall\"",
+     "levels": [
+      {
+       "piece": "local.building_1",
+       "levels": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+       ],
+       "parts": 113
+      },
+      {
+       "piece": "local.building_2",
+       "levels": [
+        0
+       ],
+       "parts": 22
+      }
+     ],
+     "sameDrawing": true
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "L (limits)",
+    "step": "eight storeys (levels 0 to 7) and \"Dig basement\"; Ctrl+S, reload, a new tab, File, Open…",
+    "expected": "nine storeys, saved, the same after the reload and the reopening",
+    "observed": {
+     "done": true,
+     "toasts": [
+      "Opened \"Relia Tall\"",
+      "Now editing Basement (-4 m)"
+     ],
+     "levels": [
+      {
+       "piece": "local.building_2",
+       "levels": [
+        0
+       ],
+       "parts": 22
+      },
+      {
+       "piece": "local.building_1",
+       "levels": [
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+       ],
+       "parts": 143
+      }
+     ],
+     "save": "Saved \"Relia Tall\"",
+     "reload": "Back to \"Relia Tall\" after the reload",
+     "sameAfterReload": true,
+     "open": "Opened \"Relia Tall\"",
+     "sameAfterOpening": true
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "L (limits)",
+    "step": "rooms on levels 0 to 7, Roof: none, a room on level 8; Ctrl+S, reload, a new tab, File, Open…",
+    "expected": "nine storeys, saved, the same after the reload and the reopening",
+    "observed": {
+     "done": {
+      "roofNone": true,
+      "level8": true
+     },
+     "toasts": [
+      "[red] Spawn 1 is now inside something solid: whoever spawns there can’t move. Move it, or undo (Ctrl+Z)"
+     ],
+     "levels": [
+      {
+       "piece": "local.building_1",
+       "levels": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+       ],
+       "parts": 117
+      }
+     ],
+     "save": "Saved \"Relia Nine\"",
+     "reload": "[red] Back to \"Relia Nine\" after the reload: your unsaved changes are here, and a newer save (12/22/2026, 8:51:42 PM) is in your maps. Save asks before replacing it",
+     "sameAfterReload": true,
+     "open": "Opened \"Relia Nine\"",
+     "sameAfterOpening": true
+    },
+    "pass": true,
+    "pageErrors": []
+   }
+  ]
+ }
+}

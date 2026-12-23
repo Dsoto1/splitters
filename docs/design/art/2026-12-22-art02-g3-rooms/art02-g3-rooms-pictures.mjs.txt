@@ -1,0 +1,181 @@
+// PROTO ART02-G3 (g3-rooms, 22 Dec 2026; pictures only, never merged): pictures of the throwaway map maps/art02_g3.json
+// (tools/proto/art02-g3-fixture.mjs on, then a build) through the client's own renderer, on the stops of
+// docs/design/art/2026-12-22-art02-g3/stops.json. After tools/proto/art02-g3-pictures.mjs (this morning's; lane B's seat
+// placement), with what the indoor comparison needs added: the eye's exposure settled and written down, the light
+// and the shadow set-up read back from the scene, and beside every picture a .json (camera, stop, scene) that
+// tools/proto/art02-g3-rooms-measure.py reads to find the wall regions on the picture.
+//   (cd packages/client && pnpm exec vite preview --port <port> --strictPort --host 127.0.0.1 &)
+//   /home/user/bin/heavy node tools/proto/art02-g3-rooms-pictures.mjs --base http://127.0.0.1:<port> --out <raw dir>
+//        --quality high|medium|low [--size 960x540] [--stops near,far] [--houses j0,j3] [--tag name]
+//        [--query perfoff=sunskirts]   more of the page's own switches (here: TRIM-SUN-SLIT's strips off, the control)
+//        [--light default]             the map served without its hour: the sky's own fixed light (the first sheets')
+//        [--stopsfile a.json,b.json]   more stops per house, added to the first file's
+//   or   --jobs <file.json>            several page loads in one run: [{ quality, tag, query, light, houses, stops }, …];
+//                                      a job may hold `sets: [{ houses, stops }, …]` in place of one houses × stops
+//                                      (one turn at the build lock instead of several; keep a run under ten minutes)
+// One job is one page load. The first-person weapon and the characters are hidden; weather and clouds off; the HUD hidden.
+import { chromium } from 'playwright';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+const a = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map((s) => { const [k, ...v] = s.trim().split(' '); return [k, v.join(' ') || true]; }));
+const base = a.base ?? 'http://127.0.0.1:4894', out = a.out ?? 'art02g3-raw', map = 'art02_g3';
+const [w, h] = (a.size ?? '960x540').split('x').map(Number);
+// The stops: the first file's, and any further file's added per house.
+const STOPS = {};
+for (const f of (a.stopsfile ? String(a.stopsfile).split(',') : [new URL('../../docs/design/art/2026-12-22-art02-g3/stops.json', import.meta.url)])) {
+  for (const [k, more] of Object.entries(JSON.parse(readFileSync(f, "utf8")))) STOPS[k] = [...(STOPS[k] ?? []), ...more];
+}
+mkdirSync(out, { recursive: true });
+const T0 = Date.now();
+const list = (v) => (v === undefined || v === null ? null : Array.isArray(v) ? v : String(v).split(','));
+const JOBS = a.jobs ? JSON.parse(readFileSync(a.jobs, 'utf8')) : [{ quality: a.quality, tag: a.tag, query: a.query, light: a.light, houses: a.houses, stops: a.stops }];
+const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+for (const job of JOBS) {
+const quality = job.quality ?? 'high', light = job.light ?? 'map', tag = job.tag ?? quality, query = job.query ?? '';
+const log = (...m) => console.log(`[${tag} ${Math.round((Date.now() - T0) / 1000)} s]`, ...m);
+const ctx = await browser.newContext({ viewport: { width: w, height: h } });
+await ctx.addInitScript(([g]) => {
+  try {
+    localStorage.setItem('tiletrigger.graphics', g); localStorage.setItem('cs.mapVote', '0');
+    localStorage.setItem('tiletrigger.frameCap', '0'); localStorage.setItem('tiletrigger.renderScale', 'sharp'); localStorage.setItem('tiletrigger.setup', '1');
+  } catch {}
+}, [quality]);
+// The sky's own light: the built map's hour and day cycle taken out of its chunk as it is served (dist is not touched).
+let rewritten = null;
+if (light === 'default') {
+  await ctx.route(/\/assets\/art02_g3-[^/]+\.js(\?.*)?$/, async (route) => {
+    const r = await route.fetch();
+    const body = await r.text();
+    // (The chunk: `const …,t=12.25,…` with `timeOfDay:t` in its default export, or the number in place.)
+    const next = body.replace(/\btimeOfDay:[^,}]+,?/g, '').replace(/\bdayCycle:[^,}]+,?/g, '').replace(/,\s*\w+ as timeOfDay\b/g, '').replace(/,\s*\w+ as dayCycle\b/g, '').replace(/,}/g, '}');
+    rewritten = [body.length, next.length];
+    await route.fulfill({ response: r, body: next });
+  });
+}
+const page = await ctx.newPage();
+page.on('pageerror', (e) => console.log('pageerror', e.message));
+await page.goto(`${base}/?test=1&seed=1&god=1&offline=${map}&gamemode=core.tdm&bots=1&seats=1${query ? `&${query}` : ''}`);
+await page.waitForFunction(() => window.__cs?.view && window.__cs.local && window.__sim, null, { timeout: 600000 });
+await page.waitForFunction(() => window.__cs.view.prewarmed !== false, null, { timeout: 600000 }).catch(() => {});
+log('loaded', light === 'default' ? `map chunk rewritten ${JSON.stringify(rewritten)}` : '');
+const scene = await page.evaluate(async (q) => {
+  const slots = [window.__cs.slot];
+  await window.__sim.eval(((m, _me, keep) => {
+    for (const c of m.slots) if (c && !keep.includes(c.slot) && c.alive) Object.assign(c, { alive: false, respawnTick: 1e12 });
+    for (const s of keep) if (m.slots[s]) m.slots[s].invulnerable = true;
+    return 1;
+  }).toString(), slots);
+  const v = window.__cs.view;
+  v.setWeather({ fall: 'none', amount: 0, wind: 0, fog: 0, clouds: 0 }, q);
+  v.scene.onBeforeRenderObservable.add(() => {
+    for (const m of v.scene.meshes) if (m.skeleton && m.isVisible) m.isVisible = false;
+    for (const cam of v.scene.cameras) for (const m of cam.getChildMeshes(false)) if (m.isVisible) m.isVisible = false;
+  });
+  // What the scene itself says: the sun, its shadow map, the sun skirts (TRIM-SUN-SLIT's strips), the map's hour.
+  const sun = v.scene.getLightByName('sun');
+  const gen = sun?.getShadowGenerator?.();
+  const skirts = v.scene.meshes.filter((m) => /_skirts$/.test(m.name));
+  const r4 = (x) => Math.round(x * 1e4) / 1e4;
+  return {
+    sun: sun ? { direction: sun.direction.asArray().map(r4), intensity: r4(sun.intensity), diffuse: sun.diffuse.asArray().map(r4) } : null,
+    hemi: v.scene.lights.filter((l) => l !== sun).map((l) => ({ name: l.name, intensity: r4(l.intensity) })),
+    shadows: gen ? { kind: gen.getClassName(), mapSize: gen.mapSize, cascades: gen.numCascades ?? 1, normalBias: gen.normalBias, bias: gen.bias } : null,
+    skirts: { meshes: skirts.length, triangles: skirts.reduce((n, m) => n + m.getTotalIndices() / 3, 0) },
+    hour: await window.__sim.eval(((m) => [m.map?.timeOfDay ?? null, m.map?.dayCycle ?? null, (m.map?.setPieceTrim ?? []).length]).toString()).catch((e) => String(e)),
+    search: location.search,
+    engine: [v.scene.getEngine().getRenderWidth(), v.scene.getEngine().getRenderHeight(), window.devicePixelRatio],
+  };
+}, quality);
+log('scene', JSON.stringify(scene));
+await page.evaluate(() => new Promise((r) => setTimeout(r, 8000)));
+await page.addStyleTag({ content: '#hud, .hud-seat, .hud-split, #pause, #crosshair, #countdown, #loading-screen, #toast, .toast, #perf, #fight-hint { display: none !important; }' });
+// A job's pictures: its houses at its stops, or several such sets on the same page load.
+for (const set of job.sets ?? [{ houses: job.houses, stops: job.stops }]) {
+const want = list(set.stops), houses = list(set.houses) ?? Object.keys(STOPS);
+for (const k of houses) for (const stop of STOPS[k]) {
+  if (want && !want.includes(stop.name)) continue;
+  // The door's place on the south wall line (the far stop stands 18 m out from it).
+  const far = STOPS[k].find((s) => s.name === 'far');
+  const door = [far.pos[0], far.pos[1], far.pos[2] + 18];
+  const shot = await page.evaluate(async ([stop, door, W, H]) => {
+    const slots = [window.__cs.slot];
+    const place = () => window.__sim.eval(((m, _me, a) => {
+      for (const [s, q] of a) {
+        const c = m.slots[s]; if (!c) continue;
+        const at = m.nav?.closestPoint?.({ x: q[0], y: q[1], z: q[2] }, { x: 1.5, y: 4, z: 1.5 });
+        c.move = { ...c.move, pos: at ? { x: at.x, y: at.y + 0.05, z: at.z } : { x: q[0], y: q[1], z: q[2] }, velY: 0, grounded: true };
+        c.health = 100;
+      }
+      return 1;
+    }).toString(), slots.map((s) => [s, stop.pos]));
+    const pose = async () => { await place(); window.__cs.input.yaw = stop.yaw; window.__cs.input.pitch = stop.pitch; };
+    await pose();
+    const v = window.__cs.view, sc = v.scene;
+    const frames = async (n) => { const f0 = sc.getFrameId(); while (sc.getFrameId() < f0 + n) await new Promise((r) => setTimeout(r, 50)); };
+    const cam = () => sc.activeCamera ?? v.camera;
+    const at = () => { const p = cam().globalPosition; return [p.x, p.y, p.z]; };
+    // The camera on its place and still (two frames running within a millimetre), then twice more posed.
+    await frames(3); await pose();
+    let last = at(), still = 0, waited = 0;
+    for (; waited < 40 && still < 2; waited++) {
+      await frames(1);
+      const now = at();
+      still = now.every((x, j) => Math.abs(x - last[j]) < 0.001) ? still + 1 : 0;
+      last = now;
+    }
+    await pose(); await frames(2);
+    // The eye (game/eyeAdaptation.ts) eases the exposure over seconds of play, a quarter second a frame at most, and a
+    // frame takes a second or two here: adapted at once to this view instead (its own `settle`, made for pictures),
+    // so the exposure is what a player standing here ends up with, and the same at the same stop of every house.
+    const eye = v.eye;
+    let settled = 'eye.settle';
+    if (eye?.settle) { eye.settle(cam()); await frames(2); eye.settle(cam()); await frames(2); }
+    else {
+      settled = 'waited';
+      let lastE = null, calm = 0;
+      for (let polls = 0; polls < 120 && calm < 6; polls++) {
+        await frames(1); await new Promise((r) => setTimeout(r, 250));
+        const e = sc.imageProcessingConfiguration.exposure;
+        calm = lastE !== null && Math.abs(e - lastE) < 0.0005 ? calm + 1 : 0;
+        lastE = e;
+      }
+    }
+    const e0 = sc.imageProcessingConfiguration.exposure;
+    await frames(1);
+    const polls = `${settled}, camera still after ${waited} frames, exposure ${Math.round(e0 * 1e4) / 1e4} then ${Math.round(sc.imageProcessingConfiguration.exposure * 1e4) / 1e4}, eye level ${eye ? Math.round(eye.level * 1e3) / 1e3 : '?'} lift ${eye ? Math.round(eye.lift * 1e4) / 1e4 : '?'}`;
+    // Two places on the house through the camera's own view and projection (m → pixels): the measure script rebuilds
+    // the camera from this file and must land on the same pixels (its check).
+    const c = cam();
+    const m = c.getTransformationMatrix().m;
+    const px = ([x, y, z]) => { const X = x * m[0] + y * m[4] + z * m[8] + m[12], Y = x * m[1] + y * m[5] + z * m[9] + m[13], Wc = x * m[3] + y * m[7] + z * m[11] + m[15]; return [Math.round((X / Wc * 0.5 + 0.5) * W * 10) / 10, Math.round((1 - (Y / Wc * 0.5 + 0.5)) * H * 10) / 10, Math.round(Wc * 100) / 100]; };
+    const [dx, , dz] = door;
+    const quad = (x0, x1, y0, y1, z) => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]].map(px);
+    const regions = { 'S-band': quad(dx - 5.4, dx + 2, 3.02, 3.48, dz - 0.03), 'inS-band': quad(dx - 5.2, dx + 2, 3.02, 3.48, dz + 0.5) };
+    const p = c.globalPosition;
+    const r3 = (x) => Math.round(x * 1000) / 1000;
+    // From outside: what lies behind the pixels on the join of the two wall pieces west of the door (4 m from the west
+    // face), at seven heights: the mesh the eye's ray meets there and how far off (a ray that goes through the wall
+    // meets something farther than the wall). A dark dash showed on that join at 18 m; this says what it is.
+    let join = null;
+    try {
+      if (stop.name === 'far' || stop.name === 'near') {
+        join = [];
+        for (const y of [1.0, 1.3, 1.5, 1.56, 1.62, 1.7, 1.76, 2.0, 2.6]) {
+          const at = px([dx - 2, y, dz]);
+          for (const off of [-1, 0, 1]) {
+            const hit = sc.pick(Math.round(at[0] - 0.5) + 0.5 + off, at[1], (m) => m.isVisible && m.isEnabled() && !/sky|cloud|_skirts$/i.test(m.name), false, c);
+            join.push({ y, x: Math.round(at[0] - 0.5) + off, row: Math.round(at[1] - 0.5), mesh: hit?.pickedMesh?.name ?? null, distance: hit?.hit ? r3(hit.distance) : null, point: hit?.pickedPoint ? [r3(hit.pickedPoint.x), r3(hit.pickedPoint.y), r3(hit.pickedPoint.z)] : null });
+          }
+        }
+      }
+    } catch (e) { join = String(e); }
+    return { cam: [r3(p.x), r3(p.y), r3(p.z)], fov: c.fov, exposure: Math.round(sc.imageProcessingConfiguration.exposure * 1e4) / 1e4, polls, frame: sc.getFrameId(), regions, join };
+  }, [stop, door, w, h]);
+  const file = `${out}/${tag}-${stop.name}-${k}.png`;
+  await page.screenshot({ path: file });
+  writeFileSync(file.replace(/\.png$/, '.json'), JSON.stringify({ file: `${tag}-${stop.name}-${k}.png`, house: k, stop, door, quality, tag, light, query, size: [w, h], scene, ...shot }) + '\n');
+  log(file, 'camera', JSON.stringify(shot.cam), 'exposure', shot.exposure, 'polls', shot.polls);
+}
+}
+await ctx.close();
+}
+await browser.close();

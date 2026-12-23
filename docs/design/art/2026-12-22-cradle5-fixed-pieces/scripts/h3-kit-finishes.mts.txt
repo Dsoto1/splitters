@@ -1,0 +1,31 @@
+// CRADLE-5, headless: which drawn boxes of the Jungle kit's tiles carry a fixed finish (paint never shows on them)
+// and which follow a paint slot. One tile placed on an empty map, its boxes as drawn (buildMapDecor).
+//   node --experimental-transform-types --no-warnings h3-kit-finishes.mts [out.json]
+import { writeFileSync } from 'node:fs';
+const S = process.env.SHARED ?? '/home/user/splitters/packages/shared/src';
+const { newMapDocument, buildMapDecor, buildMapGeometry, coreCatalog, faceSlot } = await import(`${S}/index.ts`);
+const ids = [...coreCatalog.all()].map((t: any) => t.id).filter((id: string) => id.startsWith('jungle.'));
+const out: Record<string, unknown> = {};
+const NORMALS: [number, number, number][] = [[0, 1, 0], [0, -1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]];
+for (const id of ids) {
+  const doc = newMapDocument('n');
+  doc.classicStructure.tiles = [{ id: 't', tile: id, x: 2, y: 2, z: 0, rotation: 0 }];
+  let boxes: any[];
+  let solid = 0;
+  // What is drawn: the level's boxes (they also collide) and the look-only ones (buildMapDecor).
+  try {
+    const geo = buildMapGeometry(doc).filter((b: any) => b.sourceId === 't');
+    solid = geo.length;
+    boxes = [...geo, ...buildMapDecor(doc).filter((b: any) => b.sourceId === 't')];
+  } catch (e) { out[id] = { error: String((e as Error).message) }; continue; }
+  const fixed = boxes.filter((b: any) => b.surface?.material);
+  const free = boxes.filter((b: any) => !b.surface?.material);
+  const fixedMats: Record<string, number> = {};
+  for (const b of fixed) fixedMats[b.surface.material] = (fixedMats[b.surface.material] ?? 0) + 1;
+  // The slots the free boxes' faces follow (what paint can reach), and the slots the fixed boxes' faces would name.
+  const slots = (list: any[]) => { const s: Record<string, number> = {}; for (const b of list) for (const n of NORMALS) { const k = faceSlot(b, n); s[k] = (s[k] ?? 0) + 1; } return s; };
+  out[id] = { drawnBoxes: boxes.length, collisionBoxes: solid, fixedFinish: fixed.length, followPaint: free.length, fixedMaterials: fixedMats, paintableFaceSlots: slots(free), fixedFaceSlots: slots(fixed) };
+}
+const file = process.argv[2];
+if (file) writeFileSync(file, JSON.stringify(out, null, 1));
+for (const [k, v] of Object.entries(out)) console.log(k.padEnd(24), JSON.stringify(v));

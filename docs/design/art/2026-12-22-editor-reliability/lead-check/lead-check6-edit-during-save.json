@@ -1,0 +1,1807 @@
+{
+ "script": "lead-check6-edit-during-save.mjs.txt",
+ "when": "2026-12-22 21:47 to 22:05 UTC",
+ "builds": {
+  "dfix": "b002f55c6 (wip/fix-draft-after-save), built here",
+  "dsave": "92d212543 (the build before it; main's save code from 19:08 UTC), built here"
+ },
+ "rows": {
+  "dfix": [
+   {
+    "check": "F0",
+    "step": "edit 1 (Roof: gable), 1 s, Ctrl+S, edit 2 (Posts: timber) 0 ms after the key press, 6 s",
+    "expected": "edit 2 is on screen, and it is either in the save or in a stored draft",
+    "observed": {
+     "said": "Saved \"Lead Six\"",
+     "edit2AfterPress": 12,
+     "savedToastAfterPress": 1434,
+     "savedToastWasUpBeforeEdit2": false,
+     "saveWriteDoneAfterPress": 1253,
+     "storageOrder": [
+      {
+       "op": "put draftMeta",
+       "editRev": 5,
+       "asked": -1020,
+       "done": -390
+      },
+      {
+       "op": "put meta",
+       "editRev": null,
+       "asked": 287,
+       "done": 1253
+      },
+      {
+       "op": "put draftMeta",
+       "editRev": 6,
+       "asked": 699,
+       "done": 1624
+      },
+      {
+       "op": "delete draftMeta",
+       "editRev": null,
+       "asked": 699,
+       "done": 1253
+      }
+     ],
+     "revs": {
+      "edit1": 5,
+      "edit2": 6,
+      "savedRevision": 5
+     },
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F0",
+    "step": "then the tab reloaded",
+    "expected": "edit 2 is back on screen (as a draft, unsaved; or already in the save)",
+    "observed": {
+     "toast": "[red] Back to \"Lead Six\" after the reload: your unsaved changes are here, and a newer save (time) is in your maps. Save asks before replacing it",
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F0",
+    "step": "then Ctrl+S, and \"Replace it\" in the question it asks",
+    "expected": "the save holds both edits; nothing is unsaved; no draft is left",
+    "observed": {
+     "asks": {
+      "title": "Saved somewhere else",
+      "text": "\"Lead Six\" was saved somewhere else since you opened it (time): in another tab, or a file with the same map was imported.",
+      "choices": [
+       "Save as a copy",
+       "Replace it",
+       "Cancel"
+      ]
+     },
+     "toasts": [
+      "Saved \"Lead Six\"",
+      "Saved \"Lead Six\" in place of the newer save from another tab or file: that one stays in Versions\u2026"
+     ],
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": false,
+     "saved": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "draftsInStorage": [],
+     "listedInThisTab": 0
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F100",
+    "step": "edit 1 (Roof: gable), 1 s, Ctrl+S, edit 2 (Posts: timber) 100 ms after the key press, 6 s",
+    "expected": "edit 2 is on screen, and it is either in the save or in a stored draft",
+    "observed": {
+     "said": "Saved \"Lead Six\"",
+     "edit2AfterPress": 377,
+     "savedToastAfterPress": 1407,
+     "savedToastWasUpBeforeEdit2": false,
+     "saveWriteDoneAfterPress": 1221,
+     "storageOrder": [
+      {
+       "op": "put draftMeta",
+       "editRev": 5,
+       "asked": -987,
+       "done": -353
+      },
+      {
+       "op": "put meta",
+       "editRev": null,
+       "asked": 186,
+       "done": 1221
+      },
+      {
+       "op": "delete draftMeta",
+       "editRev": null,
+       "asked": 603,
+       "done": 1221
+      },
+      {
+       "op": "put draftMeta",
+       "editRev": 6,
+       "asked": 1221,
+       "done": 1587
+      }
+     ],
+     "revs": {
+      "edit1": 5,
+      "edit2": 6,
+      "savedRevision": 5
+     },
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F100",
+    "step": "then the tab reloaded",
+    "expected": "edit 2 is back on screen (as a draft, unsaved; or already in the save)",
+    "observed": {
+     "toast": "[red] Back to \"Lead Six\" after the reload: your unsaved changes are here, and a newer save (time) is in your maps. Save asks before replacing it",
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F100",
+    "step": "then Ctrl+S, and \"Replace it\" in the question it asks",
+    "expected": "the save holds both edits; nothing is unsaved; no draft is left",
+    "observed": {
+     "asks": {
+      "title": "Saved somewhere else",
+      "text": "\"Lead Six\" was saved somewhere else since you opened it (time): in another tab, or a file with the same map was imported.",
+      "choices": [
+       "Save as a copy",
+       "Replace it",
+       "Cancel"
+      ]
+     },
+     "toasts": [
+      "Saved \"Lead Six\"",
+      "Saved \"Lead Six\" in place of the newer save from another tab or file: that one stays in Versions\u2026"
+     ],
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": false,
+     "saved": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "draftsInStorage": [],
+     "listedInThisTab": 0
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F300",
+    "step": "edit 1 (Roof: gable), 1 s, Ctrl+S, edit 2 (Posts: timber) 300 ms after the key press, 6 s",
+    "expected": "edit 2 is on screen, and it is either in the save or in a stored draft",
+    "observed": {
+     "said": "Saved \"Lead Six\"",
+     "edit2AfterPress": 578,
+     "savedToastAfterPress": 1202,
+     "savedToastWasUpBeforeEdit2": false,
+     "saveWriteDoneAfterPress": 1202,
+     "storageOrder": [
+      {
+       "op": "put draftMeta",
+       "editRev": 5,
+       "asked": -991,
+       "done": -394
+      },
+      {
+       "op": "put meta",
+       "editRev": null,
+       "asked": 209,
+       "done": 1202
+      },
+      {
+       "op": "delete draftMeta",
+       "editRev": null,
+       "asked": 578,
+       "done": 1202
+      },
+      {
+       "op": "put draftMeta",
+       "editRev": 6,
+       "asked": 1381,
+       "done": 2104
+      }
+     ],
+     "revs": {
+      "edit1": 5,
+      "edit2": 6,
+      "savedRevision": 5
+     },
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F300",
+    "step": "then the tab reloaded",
+    "expected": "edit 2 is back on screen (as a draft, unsaved; or already in the save)",
+    "observed": {
+     "toast": "Back to \"Lead Six\" after the reload: your unsaved changes are here",
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F300",
+    "step": "then Ctrl+S",
+    "expected": "the save holds both edits; nothing is unsaved; no draft is left",
+    "observed": {
+     "asks": false,
+     "toasts": [
+      "Back to \"Lead Six\" after the reload: your unsaved changes are here",
+      "Saved \"Lead Six\""
+     ],
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": false,
+     "saved": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "draftsInStorage": [],
+     "listedInThisTab": 0
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F600",
+    "step": "edit 1 (Roof: gable), 1 s, Ctrl+S, edit 2 (Posts: timber) 600 ms after the key press, 6 s",
+    "expected": "edit 2 is on screen, and it is either in the save or in a stored draft",
+    "observed": {
+     "said": "Saved \"Lead Six\"",
+     "edit2AfterPress": 965,
+     "savedToastAfterPress": 1390,
+     "savedToastWasUpBeforeEdit2": false,
+     "saveWriteDoneAfterPress": 1192,
+     "storageOrder": [
+      {
+       "op": "put draftMeta",
+       "editRev": 5,
+       "asked": -907,
+       "done": -363
+      },
+      {
+       "op": "put meta",
+       "editRev": null,
+       "asked": 181,
+       "done": 1192
+      },
+      {
+       "op": "delete draftMeta",
+       "editRev": null,
+       "asked": 542,
+       "done": 1192
+      },
+      {
+       "op": "put draftMeta",
+       "editRev": 6,
+       "asked": 1621,
+       "done": 2179
+      }
+     ],
+     "revs": {
+      "edit1": 5,
+      "edit2": 6,
+      "savedRevision": 5
+     },
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F600",
+    "step": "then the tab reloaded",
+    "expected": "edit 2 is back on screen (as a draft, unsaved; or already in the save)",
+    "observed": {
+     "toast": "Back to \"Lead Six\" after the reload: your unsaved changes are here",
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F600",
+    "step": "then Ctrl+S",
+    "expected": "the save holds both edits; nothing is unsaved; no draft is left",
+    "observed": {
+     "asks": false,
+     "toasts": [
+      "Back to \"Lead Six\" after the reload: your unsaved changes are here",
+      "Saved \"Lead Six\""
+     ],
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": false,
+     "saved": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "draftsInStorage": [],
+     "listedInThisTab": 0
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F900",
+    "step": "edit 1 (Roof: gable), 1 s, Ctrl+S, edit 2 (Posts: timber) 900 ms after the key press, 6 s",
+    "expected": "edit 2 is on screen, and it is either in the save or in a stored draft",
+    "observed": {
+     "said": "Saved \"Lead Six\"",
+     "edit2AfterPress": 1093,
+     "savedToastAfterPress": 1503,
+     "savedToastWasUpBeforeEdit2": false,
+     "saveWriteDoneAfterPress": 1093,
+     "storageOrder": [
+      {
+       "op": "put draftMeta",
+       "editRev": 5,
+       "asked": -997,
+       "done": -358
+      },
+      {
+       "op": "put meta",
+       "editRev": null,
+       "asked": 183,
+       "done": 1093
+      },
+      {
+       "op": "delete draftMeta",
+       "editRev": null,
+       "asked": 531,
+       "done": 1093
+      },
+      {
+       "op": "put draftMeta",
+       "editRev": 6,
+       "asked": 1941,
+       "done": 2508
+      }
+     ],
+     "revs": {
+      "edit1": 5,
+      "edit2": 6,
+      "savedRevision": 5
+     },
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F900",
+    "step": "then the tab reloaded",
+    "expected": "edit 2 is back on screen (as a draft, unsaved; or already in the save)",
+    "observed": {
+     "toast": "Back to \"Lead Six\" after the reload: your unsaved changes are here",
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F900",
+    "step": "then Ctrl+S",
+    "expected": "the save holds both edits; nothing is unsaved; no draft is left",
+    "observed": {
+     "asks": false,
+     "toasts": [
+      "Back to \"Lead Six\" after the reload: your unsaved changes are here",
+      "Saved \"Lead Six\""
+     ],
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": false,
+     "saved": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "draftsInStorage": [],
+     "listedInThisTab": 0
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F1300",
+    "step": "edit 1 (Roof: gable), 1 s, Ctrl+S, edit 2 (Posts: timber) 1300 ms after the key press, 6 s",
+    "expected": "edit 2 is on screen, and it is either in the save or in a stored draft",
+    "observed": {
+     "said": "Saved \"Lead Six\"",
+     "edit2AfterPress": 1522,
+     "savedToastAfterPress": 1522,
+     "savedToastWasUpBeforeEdit2": true,
+     "saveWriteDoneAfterPress": 1124,
+     "storageOrder": [
+      {
+       "op": "put draftMeta",
+       "editRev": 5,
+       "asked": -935,
+       "done": -352
+      },
+      {
+       "op": "put meta",
+       "editRev": null,
+       "asked": 180,
+       "done": 1124
+      },
+      {
+       "op": "delete draftMeta",
+       "editRev": null,
+       "asked": 545,
+       "done": 1124
+      },
+      {
+       "op": "put draftMeta",
+       "editRev": 6,
+       "asked": 2212,
+       "done": 2755
+      }
+     ],
+     "revs": {
+      "edit1": 5,
+      "edit2": 6,
+      "savedRevision": 5
+     },
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F1300",
+    "step": "then the tab reloaded",
+    "expected": "edit 2 is back on screen (as a draft, unsaved; or already in the save)",
+    "observed": {
+     "toast": "Back to \"Lead Six\" after the reload: your unsaved changes are here",
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F1300",
+    "step": "then Ctrl+S",
+    "expected": "the save holds both edits; nothing is unsaved; no draft is left",
+    "observed": {
+     "asks": false,
+     "toasts": [
+      "Saved \"Lead Six\""
+     ],
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": false,
+     "saved": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "draftsInStorage": [],
+     "listedInThisTab": 0
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F1700",
+    "step": "edit 1 (Roof: gable), 1 s, Ctrl+S, edit 2 (Posts: timber) 1700 ms after the key press, 6 s",
+    "expected": "edit 2 is on screen, and it is either in the save or in a stored draft",
+    "observed": {
+     "said": "Saved \"Lead Six\"",
+     "edit2AfterPress": 1948,
+     "savedToastAfterPress": 1948,
+     "savedToastWasUpBeforeEdit2": true,
+     "saveWriteDoneAfterPress": 1057,
+     "storageOrder": [
+      {
+       "op": "put draftMeta",
+       "editRev": 5,
+       "asked": -856,
+       "done": -347
+      },
+      {
+       "op": "put meta",
+       "editRev": null,
+       "asked": 179,
+       "done": 1057
+      },
+      {
+       "op": "delete draftMeta",
+       "editRev": null,
+       "asked": 530,
+       "done": 1057
+      },
+      {
+       "op": "put draftMeta",
+       "editRev": 6,
+       "asked": 2727,
+       "done": 3244
+      }
+     ],
+     "revs": {
+      "edit1": 5,
+      "edit2": 6,
+      "savedRevision": 5
+     },
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F1700",
+    "step": "then the tab reloaded",
+    "expected": "edit 2 is back on screen (as a draft, unsaved; or already in the save)",
+    "observed": {
+     "toast": "Back to \"Lead Six\" after the reload: your unsaved changes are here",
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F1700",
+    "step": "then Ctrl+S",
+    "expected": "the save holds both edits; nothing is unsaved; no draft is left",
+    "observed": {
+     "asks": false,
+     "toasts": [
+      "Back to \"Lead Six\" after the reload: your unsaved changes are here",
+      "Saved \"Lead Six\""
+     ],
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": false,
+     "saved": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "draftsInStorage": [],
+     "listedInThisTab": 0
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F2100",
+    "step": "edit 1 (Roof: gable), 1 s, Ctrl+S, edit 2 (Posts: timber) 2100 ms after the key press, 6 s",
+    "expected": "edit 2 is on screen, and it is either in the save or in a stored draft",
+    "observed": {
+     "said": "Saved \"Lead Six\"",
+     "edit2AfterPress": 2440,
+     "savedToastAfterPress": 2440,
+     "savedToastWasUpBeforeEdit2": true,
+     "saveWriteDoneAfterPress": 1041,
+     "storageOrder": [
+      {
+       "op": "put draftMeta",
+       "editRev": 5,
+       "asked": -874,
+       "done": -349
+      },
+      {
+       "op": "put meta",
+       "editRev": null,
+       "asked": 181,
+       "done": 1041
+      },
+      {
+       "op": "delete draftMeta",
+       "editRev": null,
+       "asked": 525,
+       "done": 1041
+      },
+      {
+       "op": "put draftMeta",
+       "editRev": 6,
+       "asked": 3211,
+       "done": 3732
+      }
+     ],
+     "revs": {
+      "edit1": 5,
+      "edit2": 6,
+      "savedRevision": 5
+     },
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F2100",
+    "step": "then the tab reloaded",
+    "expected": "edit 2 is back on screen (as a draft, unsaved; or already in the save)",
+    "observed": {
+     "toast": "Back to \"Lead Six\" after the reload: your unsaved changes are here",
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F2100",
+    "step": "then Ctrl+S",
+    "expected": "the save holds both edits; nothing is unsaved; no draft is left",
+    "observed": {
+     "asks": false,
+     "toasts": [
+      "Back to \"Lead Six\" after the reload: your unsaved changes are here",
+      "Saved \"Lead Six\""
+     ],
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": false,
+     "saved": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "draftsInStorage": [],
+     "listedInThisTab": 0
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F2500",
+    "step": "edit 1 (Roof: gable), 1 s, Ctrl+S, edit 2 (Posts: timber) 2500 ms after the key press, 6 s",
+    "expected": "edit 2 is on screen, and it is either in the save or in a stored draft",
+    "observed": {
+     "said": "Saved \"Lead Six\"",
+     "edit2AfterPress": 2761,
+     "savedToastAfterPress": 2761,
+     "savedToastWasUpBeforeEdit2": true,
+     "saveWriteDoneAfterPress": 1051,
+     "storageOrder": [
+      {
+       "op": "put draftMeta",
+       "editRev": 5,
+       "asked": -851,
+       "done": -342
+      },
+      {
+       "op": "put meta",
+       "editRev": null,
+       "asked": 174,
+       "done": 1051
+      },
+      {
+       "op": "delete draftMeta",
+       "editRev": null,
+       "asked": 518,
+       "done": 1051
+      },
+      {
+       "op": "put draftMeta",
+       "editRev": 6,
+       "asked": 3528,
+       "done": 4062
+      }
+     ],
+     "revs": {
+      "edit1": 5,
+      "edit2": 6,
+      "savedRevision": 5
+     },
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F2500",
+    "step": "then the tab reloaded",
+    "expected": "edit 2 is back on screen (as a draft, unsaved; or already in the save)",
+    "observed": {
+     "toast": "Back to \"Lead Six\" after the reload: your unsaved changes are here",
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F2500",
+    "step": "then Ctrl+S",
+    "expected": "the save holds both edits; nothing is unsaved; no draft is left",
+    "observed": {
+     "asks": false,
+     "toasts": [
+      "Back to \"Lead Six\" after the reload: your unsaved changes are here",
+      "Saved \"Lead Six\""
+     ],
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": false,
+     "saved": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "draftsInStorage": [],
+     "listedInThisTab": 0
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F3500",
+    "step": "edit 1 (Roof: gable), 1 s, Ctrl+S, edit 2 (Posts: timber) 3500 ms after the key press, 6 s",
+    "expected": "edit 2 is on screen, and it is either in the save or in a stored draft",
+    "observed": {
+     "said": "Saved \"Lead Six\"",
+     "edit2AfterPress": 3696,
+     "savedToastAfterPress": 3697,
+     "savedToastWasUpBeforeEdit2": true,
+     "saveWriteDoneAfterPress": 1169,
+     "storageOrder": [
+      {
+       "op": "put draftMeta",
+       "editRev": 5,
+       "asked": -911,
+       "done": -363
+      },
+      {
+       "op": "put meta",
+       "editRev": null,
+       "asked": 191,
+       "done": 1169
+      },
+      {
+       "op": "delete draftMeta",
+       "editRev": null,
+       "asked": 607,
+       "done": 1169
+      },
+      {
+       "op": "put draftMeta",
+       "editRev": 6,
+       "asked": 4480,
+       "done": 5036
+      }
+     ],
+     "revs": {
+      "edit1": 5,
+      "edit2": 6,
+      "savedRevision": 5
+     },
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F3500",
+    "step": "then the tab reloaded",
+    "expected": "edit 2 is back on screen (as a draft, unsaved; or already in the save)",
+    "observed": {
+     "toast": "Back to \"Lead Six\" after the reload: your unsaved changes are here",
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F3500",
+    "step": "then Ctrl+S",
+    "expected": "the save holds both edits; nothing is unsaved; no draft is left",
+    "observed": {
+     "asks": false,
+     "toasts": [
+      "Back to \"Lead Six\" after the reload: your unsaved changes are here",
+      "Saved \"Lead Six\""
+     ],
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": false,
+     "saved": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "draftsInStorage": [],
+     "listedInThisTab": 0
+    },
+    "pass": true,
+    "pageErrors": []
+   }
+  ],
+  "dsave": [
+   {
+    "check": "F0",
+    "step": "edit 1 (Roof: gable), 1 s, Ctrl+S, edit 2 (Posts: timber) 0 ms after the key press, 6 s",
+    "expected": "edit 2 is on screen, and it is either in the save or in a stored draft",
+    "observed": {
+     "said": "Saved \"Lead Six\"",
+     "edit2AfterPress": 5,
+     "savedToastAfterPress": 1469,
+     "savedToastWasUpBeforeEdit2": false,
+     "saveWriteDoneAfterPress": 1105,
+     "storageOrder": [
+      {
+       "op": "put draftMeta",
+       "editRev": 5,
+       "asked": -836,
+       "done": -339
+      },
+      {
+       "op": "put meta",
+       "editRev": null,
+       "asked": 220,
+       "done": 1105
+      },
+      {
+       "op": "delete draftMeta",
+       "editRev": null,
+       "asked": 593,
+       "done": 1105
+      },
+      {
+       "op": "put draftMeta",
+       "editRev": 6,
+       "asked": 764,
+       "done": 1469
+      }
+     ],
+     "revs": {
+      "edit1": 5,
+      "edit2": 6,
+      "savedRevision": 5
+     },
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 0
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F0",
+    "step": "then the tab reloaded",
+    "expected": "edit 2 is back on screen (as a draft, unsaved; or already in the save)",
+    "observed": {
+     "toast": "[red] Back to \"Lead Six\" after the reload: your unsaved changes are here, and a newer save (time) is in your maps. Save asks before replacing it",
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F0",
+    "step": "then Ctrl+S, and \"Replace it\" in the question it asks",
+    "expected": "the save holds both edits; nothing is unsaved; no draft is left",
+    "observed": {
+     "asks": {
+      "title": "Saved somewhere else",
+      "text": "\"Lead Six\" was saved somewhere else since you opened it (time): in another tab, or a file with the same map was imported.",
+      "choices": [
+       "Save as a copy",
+       "Replace it",
+       "Cancel"
+      ]
+     },
+     "toasts": [
+      "Saved \"Lead Six\"",
+      "Saved \"Lead Six\" in place of the newer save from another tab or file: that one stays in Versions\u2026"
+     ],
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": false,
+     "saved": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "draftsInStorage": [],
+     "listedInThisTab": 0
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F300",
+    "step": "edit 1 (Roof: gable), 1 s, Ctrl+S, edit 2 (Posts: timber) 300 ms after the key press, 6 s",
+    "expected": "edit 2 is on screen, and it is either in the save or in a stored draft",
+    "observed": {
+     "said": "Saved \"Lead Six\"",
+     "edit2AfterPress": 527,
+     "savedToastAfterPress": 1133,
+     "savedToastWasUpBeforeEdit2": false,
+     "saveWriteDoneAfterPress": 1133,
+     "storageOrder": [
+      {
+       "op": "put draftMeta",
+       "editRev": 5,
+       "asked": -683,
+       "done": -170
+      },
+      {
+       "op": "put meta",
+       "editRev": null,
+       "asked": 175,
+       "done": 1133
+      },
+      {
+       "op": "delete draftMeta",
+       "editRev": null,
+       "asked": 527,
+       "done": 1133
+      },
+      {
+       "op": "put draftMeta",
+       "editRev": 6,
+       "asked": 1311,
+       "done": 1846
+      }
+     ],
+     "revs": {
+      "edit1": 5,
+      "edit2": 6,
+      "savedRevision": 5
+     },
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F300",
+    "step": "then the tab reloaded",
+    "expected": "edit 2 is back on screen (as a draft, unsaved; or already in the save)",
+    "observed": {
+     "toast": "Back to \"Lead Six\" after the reload: your unsaved changes are here",
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F300",
+    "step": "then Ctrl+S",
+    "expected": "the save holds both edits; nothing is unsaved; no draft is left",
+    "observed": {
+     "asks": false,
+     "toasts": [
+      "Back to \"Lead Six\" after the reload: your unsaved changes are here",
+      "Saved \"Lead Six\""
+     ],
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": false,
+     "saved": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "draftsInStorage": [],
+     "listedInThisTab": 0
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F900",
+    "step": "edit 1 (Roof: gable), 1 s, Ctrl+S, edit 2 (Posts: timber) 900 ms after the key press, 6 s",
+    "expected": "edit 2 is on screen, and it is either in the save or in a stored draft",
+    "observed": {
+     "said": "Saved \"Lead Six\"",
+     "edit2AfterPress": 1248,
+     "savedToastAfterPress": 1248,
+     "savedToastWasUpBeforeEdit2": true,
+     "saveWriteDoneAfterPress": 1061,
+     "storageOrder": [
+      {
+       "op": "put draftMeta",
+       "editRev": 5,
+       "asked": -860,
+       "done": -350
+      },
+      {
+       "op": "put meta",
+       "editRev": null,
+       "asked": 177,
+       "done": 1061
+      },
+      {
+       "op": "delete draftMeta",
+       "editRev": null,
+       "asked": 527,
+       "done": 1061
+      },
+      {
+       "op": "put draftMeta",
+       "editRev": 6,
+       "asked": 1879,
+       "done": 2409
+      }
+     ],
+     "revs": {
+      "edit1": 5,
+      "edit2": 6,
+      "savedRevision": 5
+     },
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F900",
+    "step": "then the tab reloaded",
+    "expected": "edit 2 is back on screen (as a draft, unsaved; or already in the save)",
+    "observed": {
+     "toast": "Back to \"Lead Six\" after the reload: your unsaved changes are here",
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F900",
+    "step": "then Ctrl+S",
+    "expected": "the save holds both edits; nothing is unsaved; no draft is left",
+    "observed": {
+     "asks": false,
+     "toasts": [
+      "Back to \"Lead Six\" after the reload: your unsaved changes are here",
+      "Saved \"Lead Six\""
+     ],
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": false,
+     "saved": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "draftsInStorage": [],
+     "listedInThisTab": 0
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F1700",
+    "step": "edit 1 (Roof: gable), 1 s, Ctrl+S, edit 2 (Posts: timber) 1700 ms after the key press, 6 s",
+    "expected": "edit 2 is on screen, and it is either in the save or in a stored draft",
+    "observed": {
+     "said": "Saved \"Lead Six\"",
+     "edit2AfterPress": 1909,
+     "savedToastAfterPress": 1909,
+     "savedToastWasUpBeforeEdit2": true,
+     "saveWriteDoneAfterPress": 1036,
+     "storageOrder": [
+      {
+       "op": "put draftMeta",
+       "editRev": 5,
+       "asked": -840,
+       "done": -338
+      },
+      {
+       "op": "put meta",
+       "editRev": null,
+       "asked": 174,
+       "done": 1036
+      },
+      {
+       "op": "delete draftMeta",
+       "editRev": null,
+       "asked": 524,
+       "done": 1036
+      },
+      {
+       "op": "put draftMeta",
+       "editRev": 6,
+       "asked": 2682,
+       "done": 3185
+      }
+     ],
+     "revs": {
+      "edit1": 5,
+      "edit2": 6,
+      "savedRevision": 5
+     },
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F1700",
+    "step": "then the tab reloaded",
+    "expected": "edit 2 is back on screen (as a draft, unsaved; or already in the save)",
+    "observed": {
+     "toast": "Back to \"Lead Six\" after the reload: your unsaved changes are here",
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F1700",
+    "step": "then Ctrl+S",
+    "expected": "the save holds both edits; nothing is unsaved; no draft is left",
+    "observed": {
+     "asks": false,
+     "toasts": [
+      "Back to \"Lead Six\" after the reload: your unsaved changes are here",
+      "Saved \"Lead Six\""
+     ],
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": false,
+     "saved": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "draftsInStorage": [],
+     "listedInThisTab": 0
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F2500",
+    "step": "edit 1 (Roof: gable), 1 s, Ctrl+S, edit 2 (Posts: timber) 2500 ms after the key press, 6 s",
+    "expected": "edit 2 is on screen, and it is either in the save or in a stored draft",
+    "observed": {
+     "said": "Saved \"Lead Six\"",
+     "edit2AfterPress": 2758,
+     "savedToastAfterPress": 2758,
+     "savedToastWasUpBeforeEdit2": true,
+     "saveWriteDoneAfterPress": 1031,
+     "storageOrder": [
+      {
+       "op": "put draftMeta",
+       "editRev": 5,
+       "asked": -862,
+       "done": -345
+      },
+      {
+       "op": "put meta",
+       "editRev": null,
+       "asked": 171,
+       "done": 1031
+      },
+      {
+       "op": "delete draftMeta",
+       "editRev": null,
+       "asked": 509,
+       "done": 1031
+      },
+      {
+       "op": "put draftMeta",
+       "editRev": 6,
+       "asked": 3521,
+       "done": 4046
+      }
+     ],
+     "revs": {
+      "edit1": 5,
+      "edit2": 6,
+      "savedRevision": 5
+     },
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F2500",
+    "step": "then the tab reloaded",
+    "expected": "edit 2 is back on screen (as a draft, unsaved; or already in the save)",
+    "observed": {
+     "toast": "Back to \"Lead Six\" after the reload: your unsaved changes are here",
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": true,
+     "saved": {
+      "roof": "gable",
+      "posts": "style"
+     },
+     "draftsInStorage": [
+      {
+       "editRev": 6,
+       "roof": "gable",
+       "posts": "timber",
+       "sameAsTheScreen": true,
+       "sameAsTheSave": false
+      }
+     ],
+     "listedInThisTab": 1
+    },
+    "pass": true,
+    "pageErrors": []
+   },
+   {
+    "check": "F2500",
+    "step": "then Ctrl+S",
+    "expected": "the save holds both edits; nothing is unsaved; no draft is left",
+    "observed": {
+     "asks": false,
+     "toasts": [
+      "Back to \"Lead Six\" after the reload: your unsaved changes are here",
+      "Saved \"Lead Six\""
+     ],
+     "onScreen": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "dirty": false,
+     "saved": {
+      "roof": "gable",
+      "posts": "timber"
+     },
+     "draftsInStorage": [],
+     "listedInThisTab": 0
+    },
+    "pass": true,
+    "pageErrors": []
+   }
+  ]
+ }
+}

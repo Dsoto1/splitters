@@ -1,0 +1,31 @@
+// Check 1, on the map: a structure in the map and in My structures, placed twice; five edits one after another; Save; reload; Open… in a new tab.
+import { session, makeHouse, feats, undoRedo, snap, playTest, canon } from './lib.mjs';
+const s = await session('1a-map-edits');
+try {
+  await s.open();
+  const { id, copies } = await makeHouse(s);
+  const lib0 = JSON.stringify(await s.lib(id));
+  s.row('1a', 'setup: room of 3 x 3 bays drawn, saved in the Structure Designer, second copy placed from My structures', 'in the map and in My structures, two copies', { id, copies, map: feats(await s.def(id)), libraryHas: lib0 !== 'null', toasts: await s.toasts() }, copies.length === 2 && lib0 !== 'null');
+  const south = async () => s.look([6, 16, -16], [6, 0, 4]);
+  const has = { window: (f) => (f.openings.window ?? 0) >= 1, door: (f) => (f.openings.door ?? 0) >= 1, roof: (f) => f.roof === 'gable', posts: (f) => f.posts === 'timber', arch: (f) => (f.openings.arch ?? 0) >= 1 };
+  const done = []; const trail = [await snap(s)];
+  const step = async (n, name, how, act) => {
+    await s.toasts(); const ok = await act(); trail.push(await snap(s)); done.push(name); const f = feats(await s.def(id)); const kept = done.filter((k) => has[k](f));
+    s.row('1a', `edit ${n}: ${how}`, `on the map: ${done.join(', ')}`, { applied: ok?.ok ?? ok, kept, lost: done.filter((k) => !kept.includes(k)), map: f, toasts: await s.toasts() }, kept.length === done.length);
+  };
+  await south(); await s.part('buildopen:window'); await step(1, 'window', 'Window card, click the south wall', () => s.click([2, 0, 0.4]));
+  await south(); await s.part('buildopen:door'); await step(2, 'door', 'Door card, click the south wall', () => s.click([6, 0, 0.4]));
+  await s.select(copies[0]); await step(3, 'roof', 'inspector, Roof: gable', () => s.choose('#ed-bld-roof', 'gable'));
+  await s.select(copies[0]); await step(4, 'posts', 'inspector, Posts: timber', () => s.choose('#ed-bld-posts', 'timber'));
+  await south(); await s.part('buildopen:arch'); await step(5, 'arch', 'Arch card, click the south wall', () => s.click([10, 0, 0.4]));
+  await s.page.evaluate(() => window.__editor.setTool({ kind: 'select' }));
+  await s.look([16, 14, -22], [14, 0, 6]); await s.pic('1a-after-five-edits');
+  const d5 = canon(await s.def(id)); const draw5 = await s.drawn();
+  s.row('1a', 'My structures after the five edits on the map', 'unchanged', { same: JSON.stringify(await s.lib(id)) === lib0 }, JSON.stringify(await s.lib(id)) === lib0);
+  await undoRedo(s, '6 (edits of 1a)', trail);
+  const said = await s.save('Relia One'); s.row('1a', 'Ctrl+S, named', 'saved', said, /^Saved/.test(said));
+  const verify = async (how, note) => { const f = feats(await s.def(id)); const kept = done.filter((k) => has[k](f)); s.row('1a', how, 'all five edits there; drawn as before Save', { kept, lost: done.filter((k) => !kept.includes(k)), map: f, sameAsBeforeSave: canon(await s.def(id)) === d5, sameDrawing: canon(await s.drawn()) === canon(draw5), librarySame: JSON.stringify(await s.lib(id)) === lib0, toasts: note }, kept.length === 5 && canon(await s.def(id)) === d5 && canon(await s.drawn()) === canon(draw5)); };
+  await verify('page reloaded', await s.reload());
+  await verify('a new tab, File, Open…, the saved map', await s.openInNewTab('Relia One'));
+  await playTest(s, '6 (edits of 1a)', [['under the window', [2, 0.4, -5]], ['the arch', [10, 1.2, -5]]], 'wall under the window at about 4.8 m, nothing in the arch', (o) => o['under the window'] !== null && Math.abs(o['under the window'] - 4.8) < 0.4 && o['the arch'] === null);
+} catch (e) { s.row('1a', 'the script', 'runs to the end', String(e.stack).slice(0, 700), false); await s.pic('1a-crash').catch(() => {}); } finally { await s.end(); }

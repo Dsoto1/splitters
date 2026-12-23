@@ -1,0 +1,20 @@
+// D5: other things a maker does in the designer and expects Save to keep, one Save each: posts, plinth, a stair, paint, style, Materials, the thumbnail's view; and what Save says when it leaves something out.
+import { session, makeHouse, canon } from './lib.mjs';
+import { openD, saveD, back, corner, cur, prop, geom } from './dlib.mjs';
+const s = await session('d5-other-things');
+try {
+  await s.open(); const { id, copies } = await makeHouse(s); await openD(s, copies[0]); const [ox, oz] = await corner(s);
+  const bld = (d) => { const { rev, ...b } = d?.building ?? {}; return b; };
+  const mapDef = () => s.page.evaluate((id) => JSON.parse(JSON.stringify(window.__editor.designer.mapDoc.setPieceDefs.find((d) => d.id === id))), id);
+  const want = {}; const step = async (n, how, act, get) => { await s.select((await cur(s)).p.id); const ok = await act(); const inD = get((await cur(s)).def.building, (await cur(s)).p); const t = await saveD(s); const m = get((await mapDef()).building); const l = get((await s.lib(id)).building); want[n] = [get, canon(m)]; s.row('d5', `designer: ${how}; Ctrl+S`, 'the same in the designer, the map and My structures', { applied: ok, designer: inD, map: m, library: l, toasts: t }, m !== undefined && canon(m) === canon(l) && (n === 'thumb' || canon(inD) === canon(m))); };
+  await step('posts', 'Posts: timber', () => s.choose('#ed-bld-posts', 'timber'), (b) => b.posts);
+  await step('plinth', 'Plinth: 0.5 m', () => s.choose('#ed-bld-plinth', '0.5'), (b) => b.plinth);
+  await step('stair', 'Stair card, a click in the middle bay', async () => { await s.look([ox + 6, 34, oz - 6], [ox + 6, 0, oz + 5]); await s.part('buildstair:straight'); return (await s.click([ox + 2, 0, oz + 2])).ok; }, (b) => b.storeys.flatMap((x) => x.stairs ?? []).length || undefined);
+  await step('style', 'Style: another style', async () => { const v = await s.page.evaluate(() => [...document.querySelectorAll('#ed-inspector select')].map((e) => [e.id, [...e.options].map((o) => o.value)])); const e = v.find(([i, o]) => o.includes('medieval')); return e?.[0] ? s.choose(`#${e[0]}`, 'medieval') : JSON.stringify(v.map((x) => x[0])); }, (b, p) => p?.pack ?? b.style);
+  await step('thumb', '"Use this view for the thumbnail"', async () => { await s.look([ox - 14, 20, oz - 14], [ox + 6, 0, oz + 6]); await s.page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] })); await s.frames(3); await s.tap('#ed-design-thumb'); return true; }, (b) => b.thumb);
+  await s.look([ox + 6, 20, oz - 18], [ox + 6, 0, oz + 1]); const lost = await s.page.evaluate(() => [...document.querySelectorAll('[data-tool^="pickup:"]')].map((e) => e.dataset.tool)[0]); const pl = await prop(s, [ox + 6, 0, oz - 3], lost); const t = await saveD(s);
+  s.row('d5', `a pickup placed in the designer (${lost}); Ctrl+S`, 'Save says it is left out', { placed: pl, toasts: t }, !pl || t.some((x) => /left out/.test(x)));
+  const b = await back(s); s.row('d5', 'Back to map', 'nothing asked after a Save', b, !b.asked);
+  const final = await s.def(id); const check = async (how) => { const d = await s.def(id); const bad = Object.entries(want).filter(([, [g, v]]) => canon(g(d.building)) !== v).map(([n]) => n); s.row('d5', how, 'all of it still there', { missing: bad, sameDefinition: canon(d) === canon(final) }, !bad.length && canon(d) === canon(final)); };
+  await check('on the map'); const said = await s.save('Relia Other'); await s.reload(); await check(`map saved (${said}), reloaded`); await s.openInNewTab('Relia Other'); await check('a new tab, File, Open…');
+} catch (e) { s.row('d5', 'the script', 'runs to the end', String(e.stack).slice(0, 700), false); await s.pic('d5-crash').catch(() => {}); } finally { await s.end(); }

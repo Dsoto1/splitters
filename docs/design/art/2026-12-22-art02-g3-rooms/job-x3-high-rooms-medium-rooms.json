@@ -1,0 +1,61 @@
+[
+ {
+  "quality": "high",
+  "tag": "high",
+  "sets": [
+   {
+    "houses": [
+     "j0",
+     "j3",
+     "q0",
+     "q3"
+    ],
+    "stops": [
+     "out",
+     "heads",
+     "win"
+    ]
+   },
+   {
+    "houses": [
+     "q0"
+    ],
+    "stops": [
+     "inN",
+     "inE",
+     "inW"
+    ]
+   },
+   {
+    "houses": [
+     "j0",
+     "j3",
+     "q3"
+    ],
+    "stops": [
+     "corner"
+    ]
+   }
+  ]
+ },
+ {
+  "quality": "medium",
+  "tag": "medium",
+  "sets": [
+   {
+    "houses": [
+     "j0",
+     "jc",
+     "j3",
+     "q3"
+    ],
+    "stops": [
+     "inN",
+     "inE",
+     "inW",
+     "floorS"
+    ]
+   }
+  ]
+ }
+]
