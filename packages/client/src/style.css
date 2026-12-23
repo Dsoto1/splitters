@@ -3151,8 +3151,18 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
    small badge, health and rounds. --fs grows with the window; nothing here blinks and no text is under 12 px. */
 #hud.hud-four { --fs: clamp(12.8px, 1vw, 20px); --half: calc(var(--fs) * 1.75); }
 #hud.hud-four #scorebar { display: none; }
-#four-strip { position: fixed; z-index: 6; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: stretch; height: calc(var(--half) * 2); max-width: 74vw; background: rgba(11, 15, 26, 0.93); border: 1px solid rgba(0, 209, 255, 0.45); border-radius: 4px; font: 600 var(--fs)/1.15 var(--font-display); font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+#four-strip { position: fixed; z-index: 6; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: stretch; height: calc(var(--half) * 2); max-width: 74vw; padding: 0 calc(var(--fs) * 0.9); font: 600 var(--fs)/1.15 var(--font-display); font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
 #four-strip:empty { display: none; }
+/* The panels' shape (owner, 2026-12-23): navy with slanted ends and a thin cyan edge. Two layers of one shape behind the
+   text, the edge and the navy inside it, so a slant never cuts a letter. */
+#hud.hud-four :is(#four-strip, #four-alert, #vitals, #ammo), #hud.hud-four > .seat-role { isolation: isolate; border: 0; border-radius: 0; background: none; }
+#hud.hud-four :is(#four-strip, #four-alert, #vitals, #ammo)::before, #hud.hud-four :is(#four-strip, #four-alert, #vitals, #ammo)::after, #hud.hud-four > .seat-role::before, #hud.hud-four > .seat-role::after { content: ''; position: absolute; z-index: -1; inset: 0; background: rgba(0, 209, 255, 0.75); clip-path: var(--shape); }
+#hud.hud-four :is(#four-strip, #four-alert, #vitals, #ammo)::after, #hud.hud-four > .seat-role::after { inset: 1.5px; background: #0b0f1a; }
+#four-strip { --shape: polygon(calc(var(--fs) * 1.2) 0, calc(100% - var(--fs) * 1.2) 0, 100% 50%, calc(100% - var(--fs) * 1.2) 100%, calc(var(--fs) * 1.2) 100%, 0 50%); }
+#four-alert { --shape: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 10px 100%); }
+#hud.hud-four #vitals { --shape: polygon(8px 0, calc(100% - 9px) 0, 100% 38%, calc(100% - 15px) 100%, 0 100%, 0 8px); }
+#hud.hud-four #ammo { --shape: polygon(9px 0, calc(100% - 9px) 0, 100% 38%, calc(100% - 15px) 100%, 0 100%, 0 9px); }
+#hud.hud-four > .seat-role { --shape: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
 #four-strip > div { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 0 calc(var(--fs) * 0.9); min-width: 0; }
 #four-strip > div + div { border-left: 1px solid rgba(255, 255, 255, 0.14); }
 #four-strip small { font-size: max(12px, calc(var(--fs) * 0.8)); line-height: 1.15; color: #b9c2d3; }
@@ -3173,15 +3183,15 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #four-strip .bt-sec { min-width: 1.3em; font-style: normal; text-align: center; color: #8a93a6; border: 1px solid #3a4256; }
 #four-strip .bt-sec.done { color: #0b0f1a; background: #8a93a6; }
 #four-strip .bt-sec.on { color: #0b0f1a; background: #f2f2f2; }
-#four-alert { position: fixed; z-index: 6; left: 50%; top: calc(50% + var(--half)); transform: translateX(-50%); padding: 2px 14px 3px; max-width: 60vw; background: rgba(11, 15, 26, 0.93); border: 1px solid rgba(0, 209, 255, 0.45); border-top: 0; border-radius: 0 0 4px 4px; font: 600 calc(var(--fs) * 1.1)/1.3 var(--font-display); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity 0.25s ease-out; }
+#four-alert { position: fixed; z-index: 6; left: 50%; top: calc(50% + var(--half)); transform: translateX(-50%); padding: 2px 20px 3px; max-width: 60vw; font: 600 calc(var(--fs) * 1.1)/1.3 var(--font-display); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity 0.25s ease-out; }
 #four-alert.on { opacity: 1; }
 #hud.hud-four.sb-final :is(#four-strip, #four-alert) { visibility: hidden; }
 /* The feed under the strip, its lines ending at the seam: centred they would lie on player 4's badge. */
 #hud.hud-four:not(.hud-seat) #feed { top: calc(50% + var(--half) + var(--fs) * 2); right: calc(50% + 8px); left: auto; transform: none; align-items: flex-end; gap: 2px; max-width: 34vw; }
 #hud.hud-four:not(.hud-seat) #feed div { padding: 2px 10px; line-height: 16px; }
 /* The badge: the seat's number in its colour, and what they are now. The fourth view's stands clear of the strip and its news. */
-#hud.hud-four > .seat-tag { left: 8px !important; right: auto !important; top: 8px; padding: 1px 0; min-width: 24px; height: 22px; font: 700 15px/22px var(--font-display); border-radius: 3px 0 0 3px; }
-#hud.hud-four > .seat-role { position: absolute; z-index: 2; left: 32px; top: 8px; display: flex; align-items: center; gap: 5px; max-width: 34%; height: 24px; padding: 0 10px 0 8px; background: rgba(11, 15, 26, 0.88); border-radius: 0 3px 3px 0; font: 600 13px/24px var(--font-display); letter-spacing: 0.05em; text-transform: uppercase; color: #f2f2f2; white-space: nowrap; overflow: hidden; }
+#hud.hud-four > .seat-tag { left: 8px !important; right: auto !important; top: 8px; padding: 1px 0; min-width: 32px; height: 22px; font: 700 15px/22px var(--font-display); border-radius: 0; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+#hud.hud-four > .seat-role { position: absolute; z-index: 2; left: 32px; top: 8px; display: flex; align-items: center; gap: 5px; max-width: 34%; height: 24px; padding: 0 14px; font: 600 13px/24px var(--font-display); letter-spacing: 0.05em; text-transform: uppercase; color: #f2f2f2; white-space: nowrap; overflow: hidden; }
 #hud.hud-four > .seat-role:empty { display: none; }
 #hud.hud-four[data-seat='3'] > :is(.seat-tag, .seat-role) { top: calc(var(--half) + var(--fs) * 2); }
 #hud.hud-four #minimap { top: 40px; }
@@ -3193,7 +3203,7 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-four[data-seat='2'] #message { top: max(calc(var(--half) + var(--fs) * 2 + 70px), calc(var(--under, 0px) + 8px)); }
 #hud.hud-four[data-seat='3'] #message { top: max(calc(var(--half) + var(--fs) * 2 + 34px), calc(var(--under, 0px) + 8px)); }
 /* Health, about half as wide: the portrait and HP as readable as before, armour and stamina thin lines. */
-#hud.hud-four #vitals { left: 10px; bottom: 12px; gap: 7px; padding: 4px 9px 4px 4px; }
+#hud.hud-four #vitals { left: 10px; bottom: 12px; gap: 7px; padding: 4px 18px 4px 4px; }
 #hud.hud-four #hud-portrait { width: 38px; height: 38px; }
 #hud.hud-four .vit { gap: 3px; }
 #hud.hud-four .vit-row { gap: 6px; }
@@ -3202,7 +3212,7 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-four .vit-row.ar b { font-size: 14px; }
 #hud.hud-four #vitals .bar { width: 50px; }
 /* Rounds: loaded, reserve, grenades and the second trigger's on one row; the gun's name and its modes as it changes. */
-#hud.hud-four #ammo { right: 10px; bottom: 12px; padding: 4px 9px 4px 12px; flex-flow: row wrap; justify-content: flex-end; align-items: baseline; column-gap: 8px; }
+#hud.hud-four #ammo { right: 10px; bottom: 12px; padding: 4px 18px 4px 12px; flex-flow: row wrap; justify-content: flex-end; align-items: baseline; column-gap: 8px; }
 #hud.hud-four #ammo > :is(#weapon-name, #fire-mode, #plant-hint, #shield-wear) { flex: 0 0 100%; justify-content: flex-end; text-align: right; }
 #hud.hud-four #ammo:not(.named) #ammo-alt[data-left]:not([data-left='']) { padding-left: 8px; border-left: 1px solid var(--line); line-height: 18px; }
 #hud.hud-four #ammo-count { font-size: 28px; }

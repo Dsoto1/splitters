@@ -73,6 +73,7 @@ export interface StripInput {
 /** The strip's parts as HTML ('' leaves one out). */
 export interface Strip {
   left: string;
+  /** What stands large in the middle: the clock that decides, or a wave's zombies left. */
   clock: string;
   /** Steady red: a planted bomb's fuse. */
   urgent: boolean;
@@ -123,7 +124,8 @@ function clockOf(s: StripInput): Pick<Strip, 'clock' | 'urgent' | 'line' | 'last
   if (md?.zb) {
     const [wave, left, wait] = md.zb;
     if (wait > 0) return out(clockText(wait), wave === 0 ? 'First wave' : `To wave ${wave + 1}`);
-    return out(match, `${left} left`);
+    // (How many are left is what the wave turns on: large, like a clock.)
+    return out(String(left), match ? `left · match ${match}` : 'left');
   }
   if (md?.ft) return out(match, 'Overtime', true);
   return out(match, goal);
