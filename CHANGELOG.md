@@ -23,7 +23,6 @@ made only on a commit that passed CI on a check branch.
 - Split screen: while you wait for the next round, wave or respawn, your own view says so (only the first player had the line, across the whole screen). Come in during a round and it says "You join at the next round".
 - Fixed: the final scoreboard covered the line that says who won and why; now it stands at the top of the board, also with several players on one screen; and turning a phone during the vote no longer leaves the card over it.
 - Fixed: Roulette: a third kill that landed just after your own death promised a pick of three characters that never came; now you choose for that respawn.
-- Fixed: Zombies and Horde: a wave could never end, because one of its enemies had risen outside the walls with no way in. They rise only where they can get to you, and one that gets lost comes up elsewhere.
 - Fixed: Zombies no longer rise in closed rooms upstairs that they can't leave (Sandgate): the whole wave comes for you, so the waves press harder there.
 - Fixed: on some roofs, rocks and yards the "outside the play area" warning came or stayed away by who had stood there first; now a spot with a way back never counts as outside because of somebody else.
 - Disc Arena: the knock-offs to win follow the number of players (20 with 6, 30 with 12). They were 10 for everyone, over in two minutes.
@@ -41,7 +40,6 @@ made only on a commit that passed CI on a check branch.
 - Fixed: Breakthrough: the announcer says "Attackers win" when the attackers break through (it always said "Defenders win" in a one-round match).
 - Fixed: Capture the Flag and Fort Wars: carrying their flag while yours is away, the screen says to get yours back first instead of "Take it home!".
 - Phones held upright: the main menu scrolls, so the featured map's Play, Rules and Edit buttons can be reached.
-- MapMaker: a map's file keeps its sections in one order, so a file saved after one small change (a walk's point moved, a set piece placed) differs from the last only where the change is. It had moved the whole section to the end of the file.
 - Fixed: on a phone or in a small window the menu's messages (a lost host, a map that didn't load) stand on a panel of their own instead of across the maps and buttons; tap to close.
 - Fixed: five characters nobody could earn can be earned now, in Zombies: Chilly Flakes and Inspector Bigotes for 250 and 1,000 enemies downed there, Cpl. Tinwhistle, Blix Orrin and Dog Tag Doyle for 3, 10 and 25 finished matches. They asked for wins in Zombies, which nobody wins, or for Horde, which isn't in the menu. What you did in Zombies before counts.
 - Fixed: the shower's curtain and the small houseplant's leaves are there from behind too (they were drawn on one side only).
@@ -59,8 +57,6 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in MapMaker, the Structure Designer says so when you place something a structure can't hold (a pickup, a tile, a loose block); it took it, and Save left it out. A structure pasted there keeps its props and lights, and drawing a room no longer turns a mirrored structure over.
 - Fixed: in MapMaker, a building in a style of your own (My styles) keeps it when you delete or explode something else, copy the building to another map, place or update it from My structures, or save it in the Structure Designer. It went back to the theme's look. A building that has already lost its style is now listed among the map's problems: pick the style and click the building to put it back.
 - Fixed: on Iron Coast, the shore past the map's east and west sides meets the map's edge with no gap to see through, and the dark slab over the trees by the beach is gone.
-- On Medium and High, a pickup casts its shadow only when a player is within about 20 m, so maps with many pickups draw far less into the shadows each frame (most in split screen).
-- Fixed: shop, office and station fronts on 14 maps (Riot Junction, Diamond Park, St. Jasper's, Neon Spire, Halcyon Station and others), and the city round six more, are no longer drawn inside out: they catch the sun, no longer turn black on High, and the neon and orbital ones show their outside.
 - Fixed: MapMaker no longer uses a little more memory with every edit (moving a set piece kept its old walls until the page was closed).
 - Fixed: in MapMaker's Structure Designer, moving the structure about (arrow keys, a drag) no longer moves its copies on the map when you save. One arrow step moved each of them 8 m.
 - Fixed: in MapMaker's Structure Designer, a structure you turn, mirror or move takes its props and lights along. They stayed behind, and Save then put them in the wrong place on every copy.
@@ -84,7 +80,6 @@ made only on a commit that passed CI on a check branch.
 - Fixed: a friend joining a game you host in your browser is no longer thrown out now and then just as they get in ("lost the connection to the host").
 - When a game's map has something new that your open page doesn't know yet, the menu now says to reload the page, at once. Before, it said "invalid map", or tried again for a minute or two.
 - Fixed: players no longer start on top of each other when a side has more players than free spawn points (Pantry Raid's Capture the Flag at every start; now and then on 28 maps with twelve a side; servers filled past a map's team sizes).
-- Fixed: players no longer start on top of each other when a side has more players than free spawn points (Pantry Raid's Capture the Flag at every start; now and then on 28 maps with twelve a side).
 - Fixed: the tall buildings of the city outside six maps (Apex Ring, Serene City, Capitol Mall, Diamond Park, Express Lobby and Mercy Ward) are lit by the sky and the sun again; on High they stood there black, by day too. And an electric fence's warning sign shows its bolt from both sides.
 - Fixed: on High and Medium, thin lines of sunlight no longer come through solid walls into rooms where a ledge, sill or other trim meets the wall outside.
 - **No pale rim round painted parking bays:** where a painted ground meets another, its soft edge now carries on its own pattern; the bays at St. Jasper's had a light band about a metre wide all round them.
