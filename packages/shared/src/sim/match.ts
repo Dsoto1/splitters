@@ -2428,9 +2428,9 @@ export class Match {
 
   /**
    * Places given up this tick, by side ('' without teams): `up` by someone with a life (standing, or a respawn coming),
-   * `down` by someone who sits out. Whoever takes one in the same tick takes it as it is.
+   * `down` by someone who sits out. Whoever takes one in the same tick takes it as it is. `bot`: a bot made room.
    */
-  private readonly vacated = new Map<string, { tick: number; up: number; down: number }>();
+  private readonly vacated = new Map<string, { tick: number; up: number; down: number; bot: boolean }>();
   /**
    * Who sits out since this tick for want of a place: the next one given up in it by somebody with a life is theirs (a bot
    * making room), at once or `after` so many ticks. `from`: the bots that make room first (roomFrom).
@@ -2467,8 +2467,9 @@ export class Match {
     }
     const key = c.faction ?? '';
     const now = this.vacated.get(key);
-    const v = now?.tick === this.tick ? now : { tick: this.tick, up: 0, down: 0 };
+    const v = now?.tick === this.tick ? now : { tick: this.tick, up: 0, down: 0, bot: false };
     v[up ? 'up' : 'down']++;
+    v.bot ||= c.kind === 'bot' && !c.away;
     this.vacated.set(key, v);
   }
 
@@ -2530,7 +2531,8 @@ export class Match {
       if (wave === null || left.due) return undefined;
       if (left.out === wave) return 'down';
       // (With no bot in the match, nor one that has just made room, nobody has it: their held place went empty.)
-      return this.combatants().some((o) => o.kind === 'bot' && !o.away) || this.vacated.get(side ?? '')?.tick === this.tick ? 'up' : undefined;
+      const v = this.vacated.get(side ?? '');
+      return this.combatants().some((o) => o.kind === 'bot' && !o.away) || (v?.bot && v.tick === this.tick) ? 'up' : undefined;
     }
     return !!side && !!this.mode?.livesFixed?.(side) && !(left.due && !this.mode.roundToPlay) ? 'down' : undefined;
   }

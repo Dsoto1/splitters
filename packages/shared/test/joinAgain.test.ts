@@ -275,11 +275,14 @@ describe('coming back in modes with respawns', () => {
     expect(g.standing()).toBe(2);
   });
 
-  it.each(['watches', 'watches, and is gone at once', 'was gone, and their held place runs out'].flatMap((how) => ['before', 'after'].map((order) => [how, order])))(
-    'Zombies with no bots: whoever stands %s; a fallen friend who joins again in that tick, %s it, has their life: they wait for the next wave',
-    (how, order) => {
+  it.each(['watches', 'watches, and is gone at once', 'was gone, and their held place runs out'].flatMap((how) => ['before', 'after'].flatMap((order) => [[how, order, 'nobody else there'], [how, order, 'a third standing']])))(
+    'Zombies with no bots: whoever stands %s; a fallen friend who joins again in that tick, %s it, has their life: they wait for the next wave (%s)',
+    (how, order, others) => {
       const g = wave(0);
       const pal = g.m.addHuman('pal')!;
+      // (With nobody else there the match has a bot for as long as nobody is in it.)
+      const third = others === 'a third standing' ? [['third', true]] : [];
+      if (third.length) g.m.addHuman('third')!.invulnerable = true;
       g.down(pal);
       g.filler.spectate(pal.slot, 1);
       const held = how.startsWith('was gone');
@@ -294,12 +297,30 @@ describe('coming back in modes with respawns', () => {
       g.filler.rejoin(pal.slot, 1);
       if (order === 'before') leaves();
       g.step(1);
-      expect(g.all().map((c) => [c.name, c.alive])).toEqual([['pal', true]]);
+      expect(g.all().map((c) => [c.name, c.alive])).toEqual([['pal', true], ...third]);
       const c = how === 'watches' ? g.filler.rejoin(g.slot, 1)! : g.filler.join('me', undefined, 1, undefined, ['mine'])!;
       g.step(1);
-      expect([c.alive, g.standing()]).toEqual([false, 1]);
+      expect([c.alive, g.standing()]).toEqual([false, 1 + third.length]);
     },
   );
+
+  it.each(['who has fallen watches and joins again', 'who stands watches'])('Zombies with no bots: whoever is back on a new link has their own life, also in the tick a friend %s', (what) => {
+    const g = wave(0);
+    const pal = g.m.addHuman('pal')!;
+    const mate = g.m.addHuman('mate')!;
+    for (const c of [pal, mate]) c.invulnerable = true;
+    g.filler.hold(g.slot, 'dropped', 'mine', 1, 0.05);
+    g.step(4);
+    g.filler.watch(1, new Set());
+    if (what !== 'who stands watches') g.down(pal);
+    g.step(1);
+    g.filler.spectate(pal.slot, 1);
+    if (what !== 'who stands watches') g.filler.rejoin(pal.slot, 1);
+    const me = g.filler.join('me', undefined, 1, undefined, ['mine'])!;
+    const back = what === 'who stands watches' ? g.filler.rejoin(pal.slot, 1)! : g.m.slots[pal.slot]!;
+    g.step(1);
+    expect([me.alive, back.alive, mate.alive]).toEqual([true, what === 'who stands watches', true]);
+  });
 });
 
 /** Breakthrough on three yards in a row: one sector, its zone in the middle; "me" on `role`'s side of three, the rest bots that stand still (`bots` false: none takes their place while they watch). */
