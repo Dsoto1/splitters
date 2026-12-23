@@ -232,6 +232,31 @@ describe('the match settles your drawn rounds', () => {
     expect(b!.settled && !b!.dropped).toBe(true);
   });
 
+  it('a shot with no rounds of its own (a projectile gun, the Repulsion Cannon) answers none of yours: the last gun\'s hole stays', () => {
+    // Nailgun, swap, Pistol: the Nailgun's word comes back when the Pistol has already fired (150 and 250 ms of delay: 9 and 15 ticks).
+    for (const lag of [9, 15]) {
+      const h = fakeHoles();
+      const own = new OwnRounds(h.editor);
+      const [r] = own.fired(100, 0, [at(3)], 0);
+      landed(r!, h.make());
+      expect(own.shot(100 - lag, 0, shotStops({ to: [], hit: [] }), [], 10), `${lag}`).toEqual([]);
+      expect(h.live.size, `${lag}`).toBe(1);
+      // The Pistol's own word still settles it.
+      expect(own.shot(100, 0, [{ kind: 'surface', at: at(3) }], [], 20), `${lag}`).toEqual([]);
+      expect(h.live.size, `${lag}`).toBe(1);
+      expect(own.tally, `${lag}`).toMatchObject({ kept: 1, dropped: 0, drawn: 0 });
+    }
+  });
+
+  it('and old shots still age on it', () => {
+    const h = fakeHoles();
+    const own = new OwnRounds(h.editor);
+    own.fired(10, 0, [at(3)], 0);
+    expect(own.waiting).toBe(1);
+    own.shot(5000, 0, [], [], 60_000);
+    expect(own.waiting).toBe(0);
+  });
+
   it("with no `q` the old drawing stands; a shot of yours this page never drew is drawn whole", () => {
     const own = new OwnRounds(fakeHoles().editor);
     expect(own.shot(undefined, 0, [], [at(3)], 0)).toBeNull();

@@ -102,6 +102,83 @@ describe('Capture the Flag: your own flag has to be home for you to score', () =
   });
 });
 
+describe('Breakthrough: who waits for a respawn, and who waits for reinforcements (BT-WAIT-LINE)', () => {
+  /** The player (slot 0) attacks, with slots 1 and 2 beside them; 7 defends. */
+  function attacker(me = TEAMS[0]!) {
+    const s = seat('core.breakthrough', me);
+    const hud = (s.m as unknown as { hud: { waitLabel: string; team: (slot: number) => Faction } }).hud;
+    hud.team = (slot) => (slot === 0 ? me : slot === 7 ? TEAMS[1]! : TEAMS[0]!);
+    /** One message as the session reads it: the snapshot, what happened in it, the frame. */
+    const msg = (pool: number, evs: object[] = [], outcome = 0) => {
+      s.m.snapshot({ ts: [0, 0], bt: [1, 2, 0, 0, pool, 90, 8, outcome] } as unknown as ModeSnapshot);
+      s.say(...evs);
+      s.m.frame([], null, 0, 0);
+      return hud.waitLabel;
+    };
+    return { msg };
+  }
+  const dies = (victim: number) => ({ e: 'kill', killer: 7, victim, weapon: 'core.rifle' });
+  const sector = { e: 'bt', a: 'sector', n: 0, team: 'a' };
+  const [OUT, BACK] = ['Out of reinforcements', 'Respawning…'];
+
+  it('the one whose respawn took the last of the pool comes back, and reads so until they do', () => {
+    const { msg } = attacker();
+    msg(1);
+    expect(msg(0, [dies(0), { e: 'bt', a: 'pool', n: 0, team: 'a' }])).toBe(BACK);
+    expect(msg(0)).toBe(BACK);
+    // Their next death, on the empty pool, is another matter.
+    msg(0, [{ e: 'spawn', s: 0 }]);
+    expect(msg(0, [dies(0)])).toBe(OUT);
+  });
+
+  it('two in one message for the last one: the first to fall has it', () => {
+    for (const [order, line] of [[[0, 1], BACK], [[1, 0], OUT]] as const) {
+      const { msg } = attacker();
+      msg(1);
+      expect(msg(0, order.map(dies))).toBe(line);
+    }
+    // (A defender's death takes nothing off the attackers' pool.)
+    const { msg } = attacker();
+    msg(1);
+    expect(msg(0, [dies(7), dies(0)])).toBe(BACK);
+  });
+
+  it('out until a sector falls; then back, also when the refill is spent before they stand', () => {
+    const { msg } = attacker();
+    msg(0);
+    expect(msg(0, [dies(0)])).toBe(OUT);
+    expect(msg(2, [sector])).toBe(BACK);
+    expect(msg(0, [dies(1), dies(2)])).toBe(BACK);
+  });
+
+  it('a refill with nothing left over may not have reached them: still out', () => {
+    const { msg } = attacker();
+    msg(0);
+    msg(0, [dies(0)]);
+    expect(msg(0, [sector])).toBe(OUT);
+  });
+
+  it('a round that is over: everyone comes back with the next, and it starts afresh', () => {
+    const { msg } = attacker();
+    msg(0);
+    msg(0, [dies(0)]);
+    expect(msg(0, [{ e: 'bt', a: 'round', n: 1, team: 'b' }], 2)).toBe(BACK);
+    msg(0, [{ e: 'bt', a: 'start', n: 2, team: 'a' }]);
+    expect(msg(0, [dies(0)])).toBe(OUT);
+  });
+
+  it('a page that comes in while they are down has only the pool to go by', () => {
+    expect(attacker().msg(0)).toBe(OUT);
+    expect(attacker().msg(3)).toBe(BACK);
+  });
+
+  it('defenders always come back', () => {
+    const { msg } = attacker(TEAMS[1]!);
+    msg(0);
+    expect(msg(0, [dies(0)])).toBe(BACK);
+  });
+});
+
 describe('Breakthrough: the voice says which side won the round', () => {
   const voice = () => {
     const said: string[] = [];

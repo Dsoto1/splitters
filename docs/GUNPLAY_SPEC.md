@@ -2433,6 +2433,26 @@ is about 0.02 rad, so the two holes landed centimetres apart; a first shot (0.00
   refs: `ImpactVisuals.removeHole`/`moveHole`. E2E `ownholes`: inputs held back 120 ms, the revolver fanned at a wall,
   then a pistol and a shotgun.
 
+### Implementation note: a launched shot is a shot (2026-12-23)
+
+A gun whose main trigger launches a projectile (`kind: 'projectile'`: 26 hand guns, three on mounts) sent only the
+projectile's `spawn`, so nobody but the shooter saw its flash, heard it or saw the body kick, and bots never heard it.
+
+- **The event.** `Match.launchedShot` sends one `shot` a discharge, however many rounds it launched: `to` and `hit`
+  empty (nothing was traced; the projectile tells its own end), `off` for the second gun of a pair, `q` (the input that
+  fired) for a person. It is sent where `fireNow` launches, never in `launch()`, so a cluster's pieces, a turret's rounds
+  or a thrown item send none. A second trigger's launch keeps its own event (`alt: 1`).
+- **Counting.** A `shot` with an empty `to` has no rounds that could hit: anything that counts accuracy leaves it out
+  (`tools/bots/feel.ts`).
+- **What the page shows.** Everyone else: the report at the gun, the muzzle flash (for the guns that have one) and the
+  body's shot clip. The shooter: nothing more, the prediction played it already (`ownRounds.ts` settles the empty shot by
+  `q`). A gun on a mount isn't in the body's hands, so `view.holds` gives its launchers no flash in the hands.
+- **The limits.** Reduce flashing: `nailseen`, `stormown` and `nailsplit` (docs/LOOK.md, "The flicker check"). Sound: a
+  crowd of the fast ones keeps the nearest gun whole and drops the farthest (`packages/client/test/crowdSound.test.ts`).
+- **A burst without a magazine.** The Stormvolt's prediction ended each burst after one bolt, because a gun without a
+  magazine counted as empty; it goes on now until the heat is full, each bolt adding its own, as in the match
+  (`packages/client/test/burstPrediction.test.ts`).
+
 ### Implementation note: the ready tick, the same on both sides (2026-12-06)
 
 Fix batch 2026-12-05g found the prediction and the match a tick or more apart on when the gun is ready after a reload

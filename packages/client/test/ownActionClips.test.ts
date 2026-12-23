@@ -5,6 +5,7 @@ import { Match, initNavigation } from '@tiletrigger/shared/match';
 import { makeMap } from '../../shared/test/helpers.ts';
 import { OwnSwings, eventClip, isSwing } from '../src/game/eventClip.ts';
 import { LocalPlayer } from '../src/game/prediction.ts';
+import { OwnStar } from '../src/game/muzzleVisuals.ts';
 import { GameView } from '../src/game/view.ts';
 
 /**
@@ -24,7 +25,7 @@ function rig(own: number, other: number, screen: Screen) {
   const mine = body(screen.players === 1 && screen.view === 'first');
   const theirs = body(false);
   const flash = { scaling: { setAll: () => {} }, rotation: {}, material: {} };
-  const seat = { index: 0, firstPersonEye: screen.view === 'first', viewRoot: { isEnabled: () => screen.view === 'first' }, flashGate: { allow: () => true }, kickAmount: 0, kickAmount2: 0, flashRig: { fire: () => true }, flashRig2: { fire: () => true }, flash, flash2: flash, boot: {} };
+  const seat = { index: 0, firstPersonEye: screen.view === 'first', viewRoot: { isEnabled: () => screen.view === 'first' }, flashGate: { allow: () => true }, kickAmount: 0, kickAmount2: 0, flashRig: { fire: () => true }, flashRig2: { fire: () => true }, flash, flash2: flash, ownStar: new OwnStar(), ownStar2: new OwnStar(), boot: {} };
   const view = Object.create(GameView.prototype) as GameView;
   Object.assign(view, {
     seat, seats: Array.from({ length: screen.players }, (_, index) => (index ? { index } : seat)), seatOfSlot: (s: number) => (s === own ? 0 : -1),
@@ -55,6 +56,12 @@ const ACTS: Record<string, Act> = {
   kick: { weapon: 'core.rifle', buttons: BUTTON_MELEE, forward: 1, clips: ['kick', 'kick', 'kick'], every: 90 },
   throw: { weapon: 'core.rifle', buttons: BUTTON_THROW, clips: ['throw', 'throw', 'throw'], every: 120, stock: 'grenade' },
   'shield plant': { weapon: 'core.riot_shield', buttons: BUTTON_RELOAD, clips: ['interact'], every: 120 },
+  // (A gun's rounds and what it launches: the shot, once a pull; one press for a gun with one round aboard.)
+  rifle: { weapon: 'core.sniper', buttons: BUTTON_FIRE, clips: ['shoot', 'shoot'], every: 150 },
+  'rocket launcher': { weapon: 'core.rockets', buttons: BUTTON_FIRE, clips: ['shoot'], every: 200 },
+  'swarm of four': { weapon: 'core.swarm', buttons: BUTTON_FIRE, clips: ['shoot', 'shoot'], every: 200 },
+  crossbow: { weapon: 'core.crossbow', buttons: BUTTON_FIRE, clips: ['shoot'], every: 200 },
+  'arena disc': { weapon: 'core.arena_disc', buttons: BUTTON_FIRE, clips: ['shoot', 'shoot'], every: 200 },
   // (Held like a blade, `kind: 'melee'`, but no swing: the match sends no word of one, so nobody's body moves.)
   grapple: { weapon: 'core.grapple', buttons: BUTTON_FIRE, clips: [], presses: 2, every: 90 },
   medkit: { weapon: 'core.medkit', buttons: BUTTON_FIRE, clips: [], presses: 2, every: 90 },
@@ -89,6 +96,7 @@ function play(act: Act, who: 'first' | 'second', screen: Screen, match = new Mat
   const back = () => local.reconcile(match.playerSnapshots().find((p) => p.s === actor.slot)!, actor.lastSeq, match.privateState(actor.slot));
   back();
   const r = rig(one.slot, two.slot, screen);
+  for (const a of (r.view as unknown as { avatars: Map<number, { weaponSlot?: number }> }).avatars.values()) a.weaponSlot = weaponCode(def);
   const punches = new Map<number, boolean>();
   const punch = (slot: number) => {
     const jab = punches.get(slot) ?? true;
@@ -113,6 +121,12 @@ function play(act: Act, who: 'first' | 'second', screen: Screen, match = new Mat
       if (shot && who === 'first') r.view.kick(shot.def, shot.alt, one.slot, { off: false, tick: input.seq, paired: false });
       match.queueInputs(actor.slot, [input as PlayerInput]);
       for (const e of match.step()) {
+        // (The match's word on a shot, as session.ts has it: everyone's but the first player's, on the gun that fired.)
+        if (e.e === 'shot' && !CORE_WEAPONS[e.w]?.grapple) {
+          events++;
+          if (e.s !== one.slot && r.view.holds(e.s, CORE_WEAPONS[e.w]!)) r.view.avatarAction(e.s, 'shoot');
+          continue;
+        }
         if (e.e !== 'melee' && e.e !== 'throw' && e.e !== 'plant') continue;
         events++;
         const clip = eventClip(e, one.slot, swings, now, punch);
