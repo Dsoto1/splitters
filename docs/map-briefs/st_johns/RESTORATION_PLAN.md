@@ -399,5 +399,21 @@ aisles' west windows, a truer green behind the altar, the gallery's pews (they h
 feet (they go into the ground now), the roof behind the two towers, the flat-roofed ends' ceilings, and four battlements
 made of fewer blocks.
 
-**Not checked yet, for after the owner's yes:** the list replayed in the browser's MapMaker, night and noon, Medium and
-Low, and a phone's cost.
+**On Low, and at night** (`pictures/chapel-2-below-low-night.jpg`). On Low at noon the coloured glass reads and the nave is
+clear to play in. At 22:00 on High, with every lamp lit, a player stood 8, 16 and about 25 m away in the nave and in both
+aisles and was compared with what is behind them, as for the lamps outdoors (`EVIDENCE_2026-12-22.md`). The numbers are the
+distance in lightness: 0 can't be told apart, 100 is black on white.
+
+| | A dark character | A light one |
+|---|---:|---:|
+| Nave, 8 and 16 m | 23, 24 | 18, 18 |
+| Aisles, 8, 16 and 25 m | 7, 8, 8 | 17, 16, 15 |
+| For comparison, the campus's walks at night today, 20, 40 and 60 m (Medium) | 7, 7, 7 | 17, 17, 16 |
+
+- **The nave is not too dark to fight in.**
+- **The aisles are as dark as the walks outside at night:** a light character shows, a dark one is hard to make out. Each bay's
+  wall lamp lights the wall around it, hardly the floor or a player. The pews are nearly black too.
+- It stays as it is for now; lighting is held.
+
+**Not checked yet:** the eleven matches on this version (once lane A has read it); after the owner's yes the list replayed in
+the browser's MapMaker, Medium, and a phone's cost.

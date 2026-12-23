@@ -2,11 +2,12 @@
 
 23 December 2026, second version. Written by the campus session. **Nothing of this is in the game.** The pieces stand in
 a throwaway checkout, and the owner has yet to say whether the chapel is built. `patches/chapel-pieces.patch` holds their
-sources and tests (it applies to main `e9ebcaad6`), `patches/chapel-pieces-changes.diff` only what changed since the
-version lane A read; after applying the patch, `pnpm content:rebuild` makes the models, the tables and the locks again.
-Requests 13 (tall windows with stepped buttresses) and 14 (chapel lamps, flags, hymn boards) of `MAPMAKER_REQUESTS.md`
-are what they answer. They need no map format number and no change in the engine, and every piece works on any map. All
-of it is our own work: nothing of Kenney's or Quaternius', no downloaded model or picture.
+sources and tests (it applies to main `e9ebcaad6` and `b65b78b92`), `patches/chapel-pieces-changes.diff` only what changed
+since the version lane A read (but for one test, below); after applying the patch, `pnpm content:rebuild` makes the
+models, the tables and the locks again. Requests 13 (tall windows with stepped buttresses) and 14 (chapel lamps, flags,
+hymn boards) of `MAPMAKER_REQUESTS.md` are what they answer. They need no map format number and no change in the engine
+(beside them stands one shared fault with a patch of its own, below), and every piece works on any map. All of it is our
+own work: nothing of Kenney's or Quaternius', no downloaded model or picture.
 
 **Where it stands.** Lane A read the first version whole on 23 December, 15:05 UTC: sound, and yes to every file it
 touches. What it asked for before a landing, and what this version does:
@@ -47,7 +48,7 @@ It only adds: no existing piece changes. The two lines it alters in `tools/conte
 | `content/setpieces/campus.json` | the bay and the front |
 | `content/kitprops.json` | the triangle limits of the arched leaves, one entry |
 | `tools/content/kitprops.mjs` | the arched leaves' generator by name, two lines |
-| `packages/shared/test/`: `kit`, `kitProps`, `setPiecePlay`, `setPiecesCampus` | the new names in the lists, the turret's climb, walks through both set pieces, the windows' edges, the roof behind the towers |
+| `packages/shared/test/`: `kit`, `kitProps`, `setPiecePlay`, `setPiecesCampus`, `setPiecesShells` | the new names in the lists, the turret's climb, walks through both set pieces, the windows' edges, the roof behind the towers; the "roof over every stair" test leaves out the corners of a cell that a round tower doesn't fill |
 
 If lane A's stone kit is on main first, both grow the same two lines of `tools/content/kitprops.mjs` and the limits in
 `content/kitprops.json`; whoever lands second joins them.
@@ -103,6 +104,10 @@ Nothing glows, flickers or moves. The chandelier is the one the game has, with i
 - **The tests that name every piece are in the patch,** with the new names, the turret's climb, the walks through both
   set pieces and the two new ones named above: `kit`, `kitProps`, `tilesData`, `setPiecesCampus`, `setPiecePlay` and
   `coverageMap`, 203 of 203. Each of the two new ones fails on the version before its cure.
+- **One more test needed a line (added 23 December, 18:20 UTC):** `setPiecesShells`, "every stair has a roof over it", looks
+  straight down on the whole cell of a stair. The turret is eight-sided and leaves its cell's corners free, so 8 of 50 looks
+  passed it by and hit the ground outside. The test now leaves out a look that meets nothing of the stair's own tile: 64 of
+  64, and no other stair is judged differently.
 - **Bots climb the turret's stair:** in four turns at six places on the ground's grid, up and down, 48 of 48 ways. Lane
   A has measured it far more closely since (16:46 UTC): 3,200 of 3,200 ways, with their cure for winding stairs and
   without it.
@@ -129,7 +134,37 @@ Nothing glows, flickers or moves. The chandelier is the one the game has, with i
 **One remark:** in the palette the door leaves show little more than their rim. Eleven older wall pieces do too; that is the
 palette's camera, not the pieces (request 36 of `MAPMAKER_REQUESTS.md`).
 
-Pictures: `pictures/chapel-2-front.jpg` (today, the first draft, now), `chapel-2-outside.jpg`, `chapel-2-inside.jpg`.
+**The thin light line beside the porch** on the front's picture is the tower's slanting side: its outermost face stands at
+x −43.55, and 15 cm further round the slant meets the porch's wall at −43.40. No gap.
+
+Pictures: `pictures/chapel-2-front.jpg` (today, the first draft, now), `chapel-2-outside.jpg`, `chapel-2-inside.jpg`,
+`chapel-2-below-low-night.jpg` (the stair down and the room below; the front and the nave on Low at noon and on High at
+22:00).
+
+## A shared fault these two set pieces are the first to meet
+
+**An opening that isn't in the middle of its wall doesn't turn with the set piece.** `placeEntityPart`
+(`packages/shared/src/map/setPieces.ts`) turns a wall's place and swaps its width and depth, but copies the place of its
+openings along the wall (`doorways[].at`) unchanged. That place counts from the wall's middle, towards +x or, on a wall
+deeper than wide, towards +z. So with the piece turned half round each such opening stands on the wrong side of the middle;
+with a quarter turn, or mirrored, those of half the walls do.
+
+It is so since openings in free blocks came (`cd51dabe8`, 25 November). Nobody could notice: in every set piece the game has,
+the openings are in the middle or the same on both sides, and no copy on any of the 90 maps is affected. The bay (its eight
+window walls, 0.7 m off the middle) and the front (two walls, 0.64 m) are the first others. On the campus, where neither is
+turned, the chapel is right; turned on another map, its windows would miss their openings.
+
+`patches/turned-openings.patch` cures it: one small function, one line, and a wider test. It applies to main `b65b78b92` by
+itself and on top of the chapel's patch, and belongs before the chapel's pieces or with them.
+
+| | Without | With |
+|---|---|---|
+| `setPieceExpand.test.ts`: a piece with openings off their middles, and every shipped piece like that, in every turn and mirrored | 4 of 23 fail | 23 of 23 |
+| 30 other test files about set pieces, blocks and buildings | | nothing new fails |
+| All 90 maps as played: every box and all trim | | the same as before |
+
+What stays: a block exactly as wide as deep keeps its opening along x at a quarter turn, and the few opening styles that dress
+one face of a wall alone show that trim on the other face after half a turn. Both are only seen, neither can be walked into.
 
 ## Two things found on the way, for the stairs you have
 
