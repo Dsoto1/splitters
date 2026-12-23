@@ -14,7 +14,7 @@ polygon). One answer for a whole piece of ground, whoever stood where first.
 | Express Lobby | 23 | 23 | the walkways of 8, 16, 32 and 40 m: the bug |
 | Reactor, Jungle Steps, Blackout, Dustwater | 749, 933, 114, 8 | 0 | outside the map's low fence, 1 m from its border |
 | Underdrain | 458 | 0 | roofs one can drop off, and side ground |
-| Crossroads, Step Temple, St. John's, Iron Maw | 46, 8, 6, 1 | 0 | tops and ledges with no way up by a jump |
+| Crossroads, Step Temple, St. Jasper's, Iron Maw | 46, 8, 6, 1 | 0 | tops and ledges with no way up by a jump |
 | Sunken Kingdom | 133 | 133 | two corners of the floor behind a diagonal railing 1.1 m high, 9 m inside the border: the same bug as Express Lobby. A player jumps in and out again (tried on both) |
 | Whiteout Station | 11 | 11 | rooms in the middle building |
 | Flatpack Depot, Iron Coast, Citadel | 2, 2, 2 | 2, 2, 2 | a shut room; a building's rooms; a ledge along a wall |
