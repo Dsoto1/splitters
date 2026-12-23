@@ -43,15 +43,16 @@ so a life given back, or a line said twice, for a moment shows too. Bots stand s
 | `forts` | 10 right | the fight, its overtime and the clock go on, 12 pieces where they stood with their health; the match ends once, on kills |
 | `life` | 60 right, 3 WRONG (one line's words, below) | nobody stood up by coming back, whichever way, nor with the next host; the score stays theirs |
 
-The same with today's main (04b5b43ac8) as the friends' page, so main takes over: the match goes on, what main doesn't
-know starts as it does today, everybody's score stays.
+The same with today's main (04b5b43ac8) on one side: the match goes on, what the older page doesn't know starts as it
+does today, everybody's score stays, no page reloads.
 
-| Case | Checks | Seen |
-| --- | --- | --- |
-| `zombies` | 13 right | the first break, then wave 1 with everybody up |
-| `breakthrough` | 6 right | the same sector, pool and clock; the two who were out are back |
-| `koth` | 8 right | the first hill with its 60 s, 31 to 12 |
-| `forts` | 7 right | the first build phase, nothing built, 1 to 1 |
+| Case | Main takes over | Main was the host | Seen |
+| --- | --- | --- | --- |
+| `zombies` | 13 right | 13 right | the first break, then wave 1 with everybody up |
+| `breakthrough` | 6 right | 6 right | the same sector, pool and clock; the two who were out are back |
+| `koth` | 8 right | 8 right | the first hill with its 60 s, 31 to 12 |
+| `bomb` | 13 right | 16 right | the right round at the right score, but main as the next host: the last point below |
+| `forts` | 7 right | 7 right | the first build phase, nothing built, 1 to 1 (main has no overtime there: as the host it left in the fight itself) |
 
 - Elimination: somebody who fell and joins again reads "You join at the next round", as a newcomer does, not "Out until
   the next round": their page has had no body of theirs since (`Hud.setStatus`, `newcomer`). Both are true; the script
@@ -59,6 +60,6 @@ know starts as it does today, everybody's score stays.
 - Zombies with a bot down: a player who stands, watches and joins again brings it back (3 standing become 4). Seen
   against the match itself, not in pages yet, on a1f6f1b500 and 95910c728f; the script counts who stands before and after
   since. Being mended (`wip/fix-join-places`).
-- Main today (04b5b43ac8), Bomb, seen against the match itself, not in pages: a side wiped out in a round, the host
-  leaves in the break after it, and the next host starts the following round with that side still down, so it is lost at
-  once. With a1f6f1b500 as the next host everybody is back in.
+- Main today (04b5b43ac8), Bomb: a side wiped out in a round, the host leaves in the break after it, and the next host
+  starts the following round with that side still down, so it is lost at once (2 to 3 became 2 to 4). With a1f6f1b500 as
+  the next host everybody is back in, also when main was the host.
