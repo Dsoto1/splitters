@@ -465,6 +465,11 @@ const UNWEDGE_CLEAR_M = 1.2;
  * longer than this left: then it steps off by the nearest way (offGiveWay). A 3.2 m slab takes 0.62 s at a run.
  */
 const GIVE_WAY_CROSS_TICKS = Math.round(TICK_RATE * 0.45);
+/**
+ * On a floor that is going (stepped on), a bot crosses on only while the time it has left covers the way to its edge
+ * along the bot's way at a run, with this much to spare (ticks); otherwise it steps off by the nearest way (offGiveWay).
+ */
+const GIVE_WAY_SPARE_TICKS = Math.round(TICK_RATE * 0.15);
 /** How far ahead (m) a step is looked along for a hole where a floor has given way (BotBrain.holeAhead). */
 const HOLE_AHEAD = [0.6, 1.1] as const;
 /** How near (m) a hole's edge counts as over it (holeAt): about a body's radius, so a corner isn't stepped round into. */
@@ -3827,6 +3832,10 @@ export class BotBrain {
       backOff = false;
       doing = giveWay.yaw === null ? 'hazard' : 'stepOff';
     }
+    // Stepping off a floor that is going (docs/BOTS.md, "Off a slab in time"): it must, whatever the fight: straight to
+    // sound ground at a run, standing (no strafe, no crouch, no easing; its aim is kept).
+    const goingOff = !!giveWay && !giveWay.cross && giveWay.going && giveWay.yaw !== null;
+    if (goingOff) strafe = false;
 
     let forward = 0;
     let right = 0;
@@ -3908,11 +3917,12 @@ export class BotBrain {
       }
     }
     // Fighting: ease direction changes (no stutter-steps); travelling, follow the route's turns closely (no clipping corners).
-    [forward, right] = this.smoothMove(forward, right, !!target || tick - this.lastTargetTick < TICK_RATE || strafe || backOff || this.state === 'retreat');
+    [forward, right] = this.smoothMove(forward, right, !goingOff && (!!target || tick - this.lastTargetTick < TICK_RATE || strafe || backOff || this.state === 'retreat'));
     // A step (a fight's, backing off, a nudge, the way on with no route) into a hole where a floor that gives way was
     // (a bridge's slab, a trapdoor) and with nothing under it: it holds still this tick, and a strafe turns the other
     // way. (Going along the hole's edge instead was tried: on a bridge that took bots off its sides, 160 falls to 229.) (Its route keeps off ground that's gone; the hop of an escape and a parkour link jump on purpose.)
-    if (view.holes && (forward !== 0 || right !== 0) && !this.escape && !this.link && me.grounded !== false) {
+    // (Stepping off a floor that is going, it doesn't hold: its way off keeps clear of holes, offGiveWay.)
+    if (view.holes && (forward !== 0 || right !== 0) && !this.escape && !this.link && me.grounded !== false && !goingOff) {
       const wx = Math.sin(this.yaw) * forward + Math.cos(this.yaw) * right;
       const wz = Math.cos(this.yaw) * forward - Math.sin(this.yaw) * right;
       if (this.holeAhead(view, Math.atan2(wx, wz))) {
@@ -4072,6 +4082,7 @@ export class BotBrain {
       sprint = false;
       this.duckTicks++;
     }
+    if (goingOff) stance = 0;
     // Only the stances its body can take: a floater stays up, a glider goes prone or stands (sim/constants.ts stanceFor).
     stance = stanceFor(view.self.locomotion, stance);
     if (sprint && moveYaw !== null && forward > 0.3) buttons |= BUTTON_SPRINT;
@@ -8444,7 +8455,7 @@ export class BotBrain {
    * one that is going already (`yaw` null: it waits). Null otherwise. (Sky Islands: 210
    * of 483 falls in four matches were bots standing still on a bridge's slab when it went.)
    */
-  private offGiveWay(view: BotWorldView, moveYaw: number | null): { yaw: number | null; cross: boolean } | null {
+  private offGiveWay(view: BotWorldView, moveYaw: number | null): { yaw: number | null; cross: boolean; going: boolean } | null {
     const me = view.self.pos;
     const under = this.giveWayUnder(view, me);
     const tick = view.tick;
@@ -8455,7 +8466,7 @@ export class BotBrain {
       // route then keeps off where it was (NavWorld.setGone).
       if (moveYaw !== null && view.giveWay) {
         const ahead = { x: me.x + Math.sin(moveYaw) * 0.8, y: me.y, z: me.z + Math.cos(moveYaw) * 0.8 };
-        if (this.giveWayUnder(view, ahead)?.goesAt != null) return { yaw: null, cross: false };
+        if (this.giveWayUnder(view, ahead)?.goesAt != null) return { yaw: null, cross: false, going: false };
       }
       return null;
     }
@@ -8463,22 +8474,32 @@ export class BotBrain {
     if (this.onGiveWay?.floor.box !== under.box) this.onGiveWay = { floor: under, since: tick };
     const s = this.stepOff;
     // On another floor than the one it was stepping off, or there: it looks again.
-    if (s && (s.from.box !== under.box || tick >= s.until || horizontalDistance(me, s.to) < 0.3)) this.stepOff = null;
+    const going = under.goesAt !== null;
+    // (Off a floor that is going, its way off is looked at again each tick: another floor may have gone across it.)
+    if (s && (s.from.box !== under.box || tick >= s.until || horizontalDistance(me, s.to) < 0.3 || (going && view.holes && this.holeOnWay(view, me, s.to)))) this.stepOff = null;
     if (!this.stepOff) {
       // Crossing it: a route on, its next corner well ahead, for as long as getting across takes at a run (a bot going
-      // back and forth on it with no way on isn't crossing it), and while it stands.
+      // back and forth on it with no way on isn't crossing it); once it is going, while the time it has left covers the
+      // way to its edge along the bot's way at a run, with GIVE_WAY_SPARE_TICKS to spare (a fixed 0.45 s had bots
+      // stepping off too late on a 0.9 s slab).
       const next = this.path.length >= 2 && this.pathIndex < this.path.length ? this.path[this.pathIndex]! : null;
-      const time = tick - this.onGiveWay.since < GIVE_WAY_CROSS_TICKS && (under.goesAt === null || under.goesAt - tick > GIVE_WAY_CROSS_TICKS);
-      if (time && moveYaw !== null && next && horizontalDistance(me, next) > 1.5) return { yaw: moveYaw, cross: true };
+      const time =
+        under.goesAt === null || moveYaw === null
+          ? tick - this.onGiveWay.since < GIVE_WAY_CROSS_TICKS
+          : under.goesAt - tick > edgeAlong(under.box, me, moveYaw) / (PLAYER.runSpeed * TICK_DT) + GIVE_WAY_SPARE_TICKS;
+      if (time && moveYaw !== null && next && horizontalDistance(me, next) > 1.5) return { yaw: moveYaw, cross: true, going };
       const to = this.stepOffTo(view, under, moveYaw);
       if (!to) return null;
       this.stepOff = { from: under, to, until: tick + TICK_RATE * 2 };
     }
     const to = this.stepOff.to;
-    return { yaw: Math.atan2(to.x - me.x, to.z - me.z), cross: false };
+    return { yaw: Math.atan2(to.x - me.x, to.z - me.z), cross: false, going };
   }
 
-  /** Where to step off the floor `under` (offGiveWay): sound ground first, nearest first, then nearest the way it means to go. */
+  /**
+   * Where to step off the floor `under` (offGiveWay): sound ground first, nearest first, then nearest the way it means to
+   * go; on one that is going, sound ground it can reach in time first.
+   */
   private stepOffTo(view: BotWorldView, under: GiveWayFloor, moveYaw: number | null): Vec3 | null {
     const me = view.self.pos;
     const clear = this.walkClear(view);
@@ -8500,14 +8521,49 @@ export class BotBrain {
         if (view.holes && this.holeOnWay(view, me, at)) continue;
         const turn = moveYaw === null ? 0 : Math.abs(angleDelta(moveYaw, a));
         // Sound ground first; with a way it means to go, the way on first (a bridge of such floors is crossed slab by slab).
-        const score = r + (f ? (moveYaw === null ? 10 : 2) : 0) + turn * (moveYaw === null ? 0.5 : 2);
+        // On a floor that is going, ground it can't reach at a run before it goes comes after another such floor nearer
+        // (mid-bridge, the next slab: it goes on slab by slab).
+        const going = under.goesAt !== null;
+        const late = going && r / (PLAYER.runSpeed * TICK_DT) + GIVE_WAY_SPARE_TICKS > under.goesAt! - view.tick ? 20 : 0;
+        // Ground with a drop beside it (the lip by a bridge's end) after ground all round: a fight there took bots off it.
+        const lip = this.dropBeside(view, at) ? 6 : 0;
+        // (Off one that is going, back the way it came is as good as on: getting off in time comes first.)
+        const score = r + (f ? (moveYaw === null ? 10 : 2) : late) + lip + turn * (moveYaw === null || going ? 0.5 : 2);
         if (!best || score < best.score) best = { at, score };
       }
       if (best && best.score < r + 2) break;
     }
     return best?.at ?? null;
   }
+
+  /** Whether there is a drop (no ground within a step down) a body's width or so beside `at` (stepOffTo). */
+  private dropBeside(view: BotWorldView, at: Vec3): boolean {
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4;
+      const x = at.x + Math.sin(a) * 0.9;
+      const z = at.z + Math.cos(a) * 0.9;
+      if (!view.physics.raycastHit({ x, y: at.y + 0.6, z }, { x: 0, y: -1, z: 0 }, 1.6)) return true;
+    }
+    return false;
+  }
 }
+
+/**
+ * How far (m) from `p` along `yaw` to beyond the edge of the turned box `b` (and the 0.3 m round it a body still stands
+ * on: BotBrain.giveWayUnder).
+ */
+const edgeAlong = (b: OBox, p: Vec3, yaw: number): number => {
+  const c = Math.cos(b.yaw);
+  const sn = Math.sin(b.yaw);
+  const dx = p.x - b.center.x;
+  const dz = p.z - b.center.z;
+  const lx = dx * c - dz * sn;
+  const lz = dx * sn + dz * c;
+  const vx = Math.sin(yaw) * c - Math.cos(yaw) * sn;
+  const vz = Math.sin(yaw) * sn + Math.cos(yaw) * c;
+  const out = (l: number, v: number, h: number): number => (Math.abs(v) < 1e-6 ? Infinity : ((v > 0 ? h : -h) - l) / v);
+  return Math.max(0, Math.min(out(lx, vx, b.half.x + 0.3), out(lz, vz, b.half.z + 0.3)));
+};
 
 const key = (p: Vec3): string => `${Math.round(p.x)},${Math.round(p.y)},${Math.round(p.z)}`;
 
