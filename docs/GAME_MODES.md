@@ -760,10 +760,10 @@ v29).
   waited for, an attack whose people are there but all out goes on too, its
   clock running. A spent attack that somebody joins in vain, or whose last
   one falls with no defender there, is over at once. A change of host
-  changes none of this and starts neither the 10 s nor that minute again;
+  changes none of this and starts neither the 10 s nor either minute again;
   as everybody has to find the new host first, whoever was still watching
-  has a whole minute from it on, and places are held for two
-  (`packages/shared/test/breakthrough.test.ts`, and at random in
+  has a whole minute from it on, and whoever was playing keeps their place
+  for two (`packages/shared/test/breakthrough.test.ts`, and at random in
   `joinRandom.test.ts`).
 - **Second round** (optional): the sides swap after an 8 s break. Each
   team scores the sectors it took (a full breakthrough counts every

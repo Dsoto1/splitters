@@ -10,6 +10,7 @@ import type { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import {
   EditHistory,
@@ -67,6 +68,7 @@ vi.mock('@babylonjs/core/Loading/sceneLoader', async (orig) => ({
   },
 }));
 const { EditorView } = await import('../src/editor/editorView.ts');
+const { STARTER_TERRAIN, starterMap } = await import('../src/editor/newMapSetup.ts');
 const { GameView } = await import('../src/game/view.ts');
 type View = InstanceType<typeof EditorView>;
 
@@ -512,6 +514,91 @@ describe('a lamp kept for an undo gives no light', () => {
   }, 120_000);
 });
 
+/**
+ * A tool's preview is only put away, not thrown away, as the pointer leaves the map or another tool is taken; its lamp
+ * shone on where it was last (until 2026-12-23, LAMP-PREVIEW: a hall in a slightly wrong light).
+ */
+describe("a preview's lamp lights only while the preview is shown", () => {
+  const lamp = (at: number, e: object = {}) => ({ id: 'new', kind: 'light', position: [at, 3.3, 4], yaw: 0, color: '#fff1d6', intensity: 0.8, range: 10, fixture: 'ceiling', ...e }) as unknown as MapEntity;
+  /** How far east a lamp stands (worked out from its topmost parent down, as a frame drawn does it). */
+  const east = (l: PointLight): number => {
+    const over: TransformNode[] = [];
+    for (let n = l.parent as TransformNode | null; n; n = n.parent as TransformNode | null) over.unshift(n);
+    for (const n of over) n.computeWorldMatrix(true);
+    l.computeTransformedInformation();
+    return Math.round(l.transformedPosition.x);
+  };
+  /** Each step's lamps on top of the map's own, by how far east they stand. */
+  const steps = async (tool: (view: View, doc: MapDocument, key: string | null, at: number) => void) => {
+    const doc = campus();
+    const view = newView();
+    await draw(view, doc, { level: 0, showAll: false });
+    const own = new Set(lamps(view));
+    const inScene = view.scene.lights.length;
+    const step = (what: string | null, act: () => void) => {
+      act();
+      expect(view.scene.lights.length, 'none is left to the scene').toBe(inScene);
+      return [what, ...lamps(view).filter((l) => !own.has(l)).map(east)];
+    };
+    const show = (key: string | null, at = 0) => step(key, () => tool(view, doc, key, at));
+    const photo = (on: boolean) => step(`photo ${on}`, () => view.photoMode(on));
+    return [
+      ...[show('first', 4), show('first', 8), show(null), show(null), show('first', 12), show('first', 12), show('another', 16), show(null), show('another', 20)],
+      // (A picture of the map, for its thumbnail, is without them too; a tool may show its preview again meanwhile.)
+      ...[photo(true), photo(false), photo(true), show('another', 24), photo(false), show(null), photo(true), photo(false), show('third', 28), show(null)],
+    ];
+  };
+  const expected = [
+    ...[['first', 4], ['first', 8], [null], [null], ['first', 12], ['first', 12], ['another', 16], [null], ['another', 20]],
+    ...[['photo true'], ['photo false', 20], ['photo true'], ['another', 24], ['photo false', 24], [null], ['photo true'], ['photo false'], ['third', 28], [null]],
+  ];
+
+  it("the Light tool's", async () => {
+    expect(await steps((view, doc, key, at) => view.setEntityGhost(doc, key, key ? [lamp(at)] : []))).toEqual(expected);
+  }, 120_000);
+
+  it('a set piece’s or a structure’s with a lamp in it', async () => {
+    // (Moved by whole cells of 8 m, the lamp 4 m into its own.)
+    const cell = (view: View, doc: MapDocument, key: string | null, at: number) => view.setPieceGhost(doc, key, () => ({ tiles: [], entities: [lamp(4)] }), key ? [(at - 4) / 8, 0, 0] : null, true, null);
+    expect(await steps(cell)).toEqual(expected);
+  }, 120_000);
+});
+
+describe('with the levels above hidden', () => {
+  /** Whether the level being edited draws a wall's street side (facing south) solid at a point on it: not see-through, no hole. */
+  const solidAt = (view: View, [x, y, z]: readonly [number, number, number]): boolean =>
+    view.scene.meshes.some((m) => {
+      const at = /^edmap(?!dim)/.test(m.name) && m.isEnabled() && m.visibility === 1 ? m.getVerticesData('position') : null;
+      const idx = m.getIndices() ?? [];
+      if (at)
+        for (let i = 0; i < idx.length; i += 3) {
+          const t = [0, 1, 2].map((k) => idx[i + k]! * 3);
+          if (t.some((c) => Math.abs(at[c + 2]! - z) > 0.01)) continue;
+          // (Inside the triangle: on the same side of all three edges.)
+          const turns = t.map((a, k) => ((b) => (at[b]! - at[a]!) * (y - at[a + 1]!) - (at[b + 1]! - at[a + 1]!) * (x - at[a]!))(t[(k + 1) % 3]!));
+          if (turns.every((v) => v >= 0) || turns.every((v) => v <= 0)) return true;
+        }
+      return false;
+    });
+
+  it('the wall over a window, a door and an arch is drawn with the storey it belongs to', async () => {
+    const edges = { '0,0:S': 'window', '1,0:S': 'door', '2,0:S': 'arch' } as const;
+    const building = { roof: 'flat', rev: 1, storeys: [0, 1].map((z) => ({ z, bays: ['0,0', '1,0', '2,0'], edges })) } as unknown as BuildingData;
+    const def = { ...buildingDefinition('local.row', 'Row', building), category: 'My structures', building } as Built;
+    const blank = newMapDocument('Storeys');
+    const doc: MapDocument = { ...blank, classicStructure: { ...blank.classicStructure, tiles: [] }, terrain: null, setPieceDefs: [def], setPieces: [{ id: 'row', piece: def.id, x: 0, y: 0, z: 0, rotation: 0, mirror: false }] };
+    const walls = expandSetPieces(doc, lib).map.entities.flatMap((e) => (e.kind === 'block' && e.doorways?.length ? [e] : []));
+    expect(walls).toHaveLength(6);
+    const view = newView();
+    for (const level of [0, 1])
+      for (const showAll of [false, true]) {
+        await draw(view, doc, { level, showAll });
+        const over = walls.filter((w) => Math.floor(w.position[1] / 4) === level).map((w) => solidAt(view, [w.position[0], w.position[1] + w.size[1] - 0.05, w.position[2] - w.size[2] / 2]));
+        expect(over, `level ${level}, every level ${showAll ? 'shown' : 'not shown'}`).toEqual([true, true, true]);
+      }
+  });
+});
+
 /** The parts of the map as drawn, by their meshes' names. */
 const PARTS: readonly (readonly [string, RegExp])[] = [
   ['ground', /^edmap_terrain(?!.*_cut$)/],
@@ -645,5 +732,26 @@ describe('what is kept for an undo', () => {
     expect(strokes[23], 'things after 24 strokes').toBe(strokes[3]);
     const steps = await drag((n) => ({ ...doc, entities: doc.entities.map((e) => (e.id === 'crate' ? ({ ...e, scale: 1 + n / 50 } as MapEntity) : e)) }));
     expect(steps[23], 'things after 24 steps of a slider').toBe(steps[3]);
+  }, 120_000);
+
+  // Undo starts anew with another map (MapSaving.replaceDocument: New, Open, coming back to MapMaker from the menu), so
+  // nothing of the last one can be put back: it lets go of what is kept (mapRecovery.test.ts holds that it does).
+  it('goes when another map is opened: a blank map after a blank map, a small one after a big one', async () => {
+    const view = newView();
+    /** Pieces and nodes in the scene once `doc` is shown, the ones switched off too (not the flowers: each map strews its own). */
+    const opened = async (doc: MapDocument): Promise<number> => {
+      await draw(view, doc, { level: 0, showAll: false });
+      view.dropRetired();
+      return [...view.scene.meshes, ...view.scene.transformNodes].filter((m) => !m.name.startsWith('foliage_')).length;
+    };
+    const blank = () => opened(starterMap(STARTER_TERRAIN));
+    const first = await blank();
+    expect([await blank(), await blank(), await blank()], 'three more blank maps, one after another').toEqual([first, first, first]);
+
+    const d = newMapDocument('Big');
+    const crate = (i: number) => ({ id: `crate_${i}`, kind: 'prop', model: 'prop.crate_large', position: [(i % 20) * 3, 0, Math.floor(i / 20) * 3], yaw: 0, scale: 1, solid: true }) as unknown as MapEntity;
+    const big = await opened({ ...d, entities: [...d.entities, ...Array.from({ length: 300 }, (_, i) => crate(i))] });
+    expect(big, 'a map of 300 crates').toBeGreaterThan(300);
+    expect(await blank(), 'a blank map after it').toBe(first);
   }, 120_000);
 });

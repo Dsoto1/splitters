@@ -167,7 +167,7 @@ async function open(s, url) {
   const page = (s.page = await s.context.newPage());
   const line = (text) => t.lines.push(`${clock()} ${name} ${text.slice(0, 260)}`);
   page.on('pageerror', (e) => t.errors.push(`${name}: ${e.message}`));
-  page.on('console', (m) => ['warning', 'error'].includes(m.type()) && line(`${m.type()}: ${m.text()}`));
+  page.on('console', (m) => ['warning', 'error'].includes(m.type()) && line(`${m.type()}: ${m.text()}${/Failed to load/.test(m.text()) ? ` ${m.location().url}` : ''}`));
   page.on('worker', (w) => w.on('console', (m) => ['warning', 'error'].includes(m.type()) && line(`match ${m.type()}: ${m.text()}`)));
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: T(90_000) });
 }
@@ -885,6 +885,155 @@ async function lifeFollow(t) {
   check(t, `${other.name}'s screen, back`, (await says(other, (w) => w.banner === '')).banner, '');
 }
 
+// ------------------------------------------------------------------------- Breakthrough without bots: nobody left on the attack
+
+const EMPTY = {
+  ...BREAKTHROUGH,
+  // (One player or bot in all is the fewest an address can ask for, 0 is the map's own number: three people, no bots.
+  // It asks for sides of 1 and 0 with it: sides of two here, so that friends find room on both.)
+  bots: 1,
+  keep: (m, r) => {
+    still(m);
+    m.rules.teamSizes = [2, 2];
+    // (The tick the attack was lost, by the match itself.)
+    const b = m.mode;
+    if (r.lost === undefined && (b.outcome !== 0 || b.restartAt !== null || m.phase !== 'playing')) r.lost = m.tick;
+  },
+};
+const SIDES = (m) => {
+  const on = (side) => names(m.combatants().filter((c) => c.faction === side));
+  return { round: m.mode.round, attack: on(m.mode.attackers), defence: on(m.mode.defenders), pool: m.mode.pool };
+};
+
+/**
+ * No bots: Ann alone attacks, Hosty and Bo defend. One reinforcement is left; Ann falls and it pays, with a respawn of
+ * 20 s, so what follows falls into it. (One round, as the mode is played: the attack lost is the match's end.)
+ */
+async function loneAttack(t) {
+  const { host, ann } = await pair(t, EMPTY);
+  const bo = await newcomer(t, host);
+  await sim(host.page, (m) => {
+    const b = m.mode;
+    // (Wherever joining put them; twice, since a side of two may have to be left before somebody else fits in.)
+    const sides = [['Hosty', b.defenders], ['Ann', b.attackers], ['Bo', b.defenders]];
+    for (const [name, side] of [...sides, ...sides]) {
+      const c = who(m, name);
+      if (c.faction === side) continue;
+      m.teamMoves.set(c.slot, { to: side });
+      m.spawn(c);
+    }
+  });
+  // (Both sides have somebody now: the warm-up is over.)
+  if (!(await simUntil(host.page, (m) => m.mode.begun && m.mode.manned(m.mode.attackers) && m.mode.manned(m.mode.defenders), null, 20_000))) throw new Error('the round never began');
+  const was = await sim(host.page, (m) => {
+    const b = m.mode;
+    b.pool = 1;
+    b.clockEnd = m.tick + 900 * 60;
+    who(m, 'Ann').kills = 3;
+    const delay = m.rules.respawnDelayTicks;
+    m.rules.respawnDelayTicks = 20 * 60;
+    delete m.__rec.lost;
+    return delay;
+  });
+  check(t, 'Ann alone attacks, one reinforcement left', await sim(host.page, SIDES), { round: 1, attack: ['Ann'], defence: ['Bo', 'Hosty'], pool: 1 });
+  await sim(host.page, (m) => fall(m, who(m, 'Ann')));
+  await until(async () => (await sim(host.page, (m) => m.mode.pool)) === 0, 5000);
+  check(t, 'Ann falls: the last reinforcement pays for the way back', await sim(host.page, (m) => [m.mode.pool, who(m, 'Ann').respawnTick < Infinity, m.mode.outcome]), [0, true, 0]);
+  await sim(host.page, (m, me, ticks) => void (m.rules.respawnDelayTicks = ticks), was);
+  return { host, ann, bo };
+}
+/** Seconds since the host noticed that Ann's link is gone: as somebody who watched (`due`), or whose place is held. */
+const goneFor = (m) => {
+  const left = [...m.leavers.values()].find((s) => s.due);
+  const held = who(m, 'Ann')?.away;
+  return left ? (m.tick - left.gone) / 60 : held ? (m.tick - held.since) / 60 : null;
+};
+/** Ann's page is closed; `seconds` after the host noticed, the host leaves and Bo takes over. What is left of Ann's minute then. */
+async function leavesAfter(t, { host, ann, bo }, seconds, says) {
+  await ann.page.close();
+  if ((await simUntil(host.page, goneFor, null, 90_000)) === null) throw new Error("the host never noticed that Ann's link is gone");
+  note(t, 'Ann has closed the page, and the host knows');
+  await simUntil(host.page, (m, me, [src, s]) => new Function('m', 'who', `return (${src})(m)`)(m, who) >= s, [String(goneFor), seconds], (seconds + 60) * 1000);
+  const change = await changeOfHost(t, host, bo, EMPTY, (cp) => cp.bt?.p === 0 && says(cp));
+  return change;
+}
+const paidAnn = (cp) => (cp.lf ?? []).find((l) => l.due);
+
+/** Ann watches (the respawn stays paid for) and closes the page; nobody comes back: the ten seconds follow the minute that began with the old host. */
+async function emptyWatched(t) {
+  const all = await loneAttack(t);
+  await watches(all.ann, all.host);
+  check(t, 'Ann watches: nobody on the attack, the round goes on', await sim(all.host.page, SIDES), { round: 1, attack: [], defence: ['Bo', 'Hosty'], pool: 0 });
+  const { cp, passed } = await leavesAfter(t, all, 28, (cp) => paidAnn(cp)?.g >= 26);
+  const { bo } = all;
+  check(t, "the record: Ann's way back is paid for, and how long they have been gone", paidAnn(cp), (l) => l?.k === 3 && l.d === 1 && l.g >= 26 && l.g < 45, 'k 3, d 1, g from 26');
+  const r0 = await recorded(bo.page);
+  check(t, `the next host's first tick (${r0.from})`, r0.log[0][1], { round: 1, sector: 0, pool: 0, out: [], up: [], playing: true });
+  const r = await until(async () => {
+    const x = await recorded(bo.page);
+    return x.lost !== undefined && x;
+  }, 150_000);
+  if (!r) throw new Error('150 s after the change the attack is not lost');
+  const after = (r.lost - r.from) / 60;
+  // (The record is a little older than the change: its own age counts too.)
+  const [least, most] = [70 - cp.lf.find((l) => l.due).g - Math.ceil(passed) - 6, 70 - cp.lf.find((l) => l.due).g + 1];
+  check(t, `the attack is lost so many seconds after the change (Ann gone for ${paidAnn(cp).g} s in the record, ${passed.toFixed(1)} s between the hosts): 60 since they left, then ten`, after, (s) => s >= least && s <= most, `${least} to ${most}`);
+  check(t, 'nobody stood on the attack, and nothing was paid again', r.log.filter(([, x]) => x.up.length || x.pool !== 0), []);
+  await sleep(1500);
+  await picture(bo, 'the-attack-is-lost');
+}
+
+/** The same, and Ann comes back to the next host in time: the way back paid for, once; standing then, Spectate and Join game end it. */
+async function emptyBack(t) {
+  const all = await loneAttack(t);
+  await watches(all.ann, all.host);
+  const { cp } = await leavesAfter(t, all, 4, (cp) => !!paidAnn(cp));
+  const { ann, bo } = all;
+  check(t, "the record: Ann's way back is paid for", paidAnn(cp), (l) => l?.k === 3 && l.d === 1, 'k 3, d 1');
+  await joins(ann, await invite(bo.page, ann.base));
+  if (!(await simUntil(bo.page, isIn, 'Ann', 30_000))) throw new Error("Ann came back and isn't in");
+  await simUntil(bo.page, (m) => who(m, 'Ann')?.alive, null, 60_000);
+  let r = await recorded(bo.page);
+  check(t, 'Ann is back and stands, nothing paid again, their score', [await sim(bo.page, scoreOf, 'Ann'), r.log.at(-1)[1].pool, Math.min(...r.log.map(([, x]) => x.pool))], [{ person: true, up: true, kills: 3, deaths: 1 }, 0, 0]);
+  check(t, 'the round goes on', [r.lost ?? null, r.log.at(-1)[1].playing], [null, true]);
+  check(t, "Ann's screen, back", (await says(ann, (w) => w.banner === '')).banner, '');
+  await picture(ann, 'back-with-the-next-host');
+  await sleep(12_000);
+  r = await recorded(bo.page);
+  check(t, 'and still 12 s later: the ten seconds are off', r.lost ?? null, null);
+  // Standing, on the empty pool: whoever gives up the place has no other life.
+  const since = await tickOf(bo);
+  await press(ann);
+  await until(() => ann.page.evaluate(() => window.__cs.spec().spectator), 30_000);
+  await press(ann);
+  r = await until(async () => {
+    const x = await recorded(bo.page);
+    return x.lost !== undefined && x;
+  }, 40_000);
+  check(t, 'Spectate, then Join game, standing on an empty pool: the attack is lost, so many seconds later', r ? (r.lost - since) / 60 : null, (s) => s !== null && s < 14, 'under 14');
+  check(t, 'and Ann never stood again', (r ?? (await recorded(bo.page))).log.filter(([tick, x]) => tick > since + 60 && x.up.length), (l) => l.length === 0, '[]');
+}
+
+/** Ann's link breaks while they wait for the way back (no Spectate): the place is held for sixty seconds in all, whoever hosts; then the ten seconds. */
+async function emptyHeld(t) {
+  const all = await loneAttack(t);
+  const { cp, passed } = await leavesAfter(t, all, 28, (cp) => cp.players.some((p) => p.name === 'Ann' && p.hold <= 34));
+  const { bo } = all;
+  const { k, d, hold } = cp.players.find((p) => p.name === 'Ann');
+  check(t, 'the record: Ann has a place in it, and how long it is still kept', { k, d, hold }, (p) => p.k === 3 && p.d === 1 && p.hold > 10 && p.hold <= 34, 'k 3, d 1, hold up to 34');
+  const r0 = await recorded(bo.page);
+  check(t, `the next host's first tick (${r0.from}): Ann's place is there, nothing paid again`, [r0.log[0][1].pool, r0.log[0][1].playing, await sim(bo.page, SIDES)], [0, true, { round: 1, attack: ['Ann'], defence: ['Bo', 'Hosty'], pool: 0 }]);
+  const r = await until(async () => {
+    const x = await recorded(bo.page);
+    return x.lost !== undefined && x;
+  }, 200_000);
+  if (!r) throw new Error('200 s after the change the attack is not lost');
+  // (The record is a little older than the change: its own age counts too.)
+  const [least, most] = [10 + hold - Math.ceil(passed) - 6, 10 + hold + 1];
+  check(t, `the attack is lost so many seconds after the change (${hold} s of Ann's sixty left in the record, ${passed.toFixed(1)} s between the hosts): those, then ten`, (r.lost - r.from) / 60, (s) => s >= least && s <= most, `${least} to ${most}`);
+  check(t, 'the pool stayed at 0', r.log.filter(([, x]) => x.pool !== 0), []);
+}
+
 // ------------------------------------------------------------------------- King of the Hill, Bomb, Fort Wars
 
 const KOTH = {
@@ -1084,6 +1233,7 @@ const CASES = {
   zombies: { wave: zombiesWave, break: zombiesBreak },
   breakthrough: { '': breakthrough },
   life: { zombies: lifeZombies, standing: lifeStanding, elim: lifeElim, breakthrough: lifeBreakthrough, handover: lifeHandover, left: lifeLeft, follow: lifeFollow },
+  empty: { watched: emptyWatched, back: emptyBack, held: emptyHeld },
   koth: { '': koth },
   bomb: { round: (t) => bomb(t, false), break: (t) => bomb(t, true) },
   forts: { '': forts },

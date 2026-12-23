@@ -12,6 +12,7 @@
  * everything that would change (a set piece in the theme's style keeps it as its own, layer 2; the rest is written into
  * layer 3), then the theme changed, one command (one undo step). Plain data.
  */
+import { blockDoorwayPieces } from '../map/blockDoorways.ts';
 import { buildMapDecor, buildMapGeometry, type WorldBox } from '../map/geometry.ts';
 import { coreMaterials, coreThemes, SURFACE_SLOTS, type SurfaceSlot } from '../map/materials.ts';
 import { SET_PIECE_MATERIAL_ROLES, SET_PIECE_ROLES, type MapDocument, type MapEntity, type SetPieceDefinition, type SetPiecePlacement, type SetPieceRoleValues, type SurfaceStyle, type TilePlacement, type TileSurfaces } from '../map/schema.ts';
@@ -110,6 +111,11 @@ export interface ThemeChangeImpact {
   piecesOwnLook: number;
   /** The sky and backdrop follow the theme (the map has no backdrop of its own). */
   skyFollows: boolean;
+  /**
+   * The frames of openings in built walls will change, also with "Keep current look" and whatever the wall is painted:
+   * they are always in the theme's trim (map/geometry.ts blockDoorwayTrim), and no block or copy can hold another.
+   */
+  framesFollow: boolean;
   /** The ids of what will change: the map's tiles and blocks, and set pieces (any of whose surfaces change). */
   changing: { pieces: string[]; setPieces: string[] };
 }
@@ -128,12 +134,14 @@ function compare(doc: MapDocument, library: SetPieceLibrary, to: string, boxes?:
   const drawn = drawnSlots(before.map, boxes);
   const oldPieces = pieceIndex(before.map);
   const newPieces = pieceIndex(after.map);
-  const impact: ThemeChangeImpact = { from, to, surfacesChange: 0, piecesChange: 0, surfacesPainted: 0, piecesOwnLook: 0, skyFollows: !doc.backdrop, changing: { pieces: [], setPieces: [] } };
+  const impact: ThemeChangeImpact = { from, to, surfacesChange: 0, piecesChange: 0, surfacesPainted: 0, piecesOwnLook: 0, skyFollows: !doc.backdrop, framesFollow: false, changing: { pieces: [], setPieces: [] } };
   const differs = (id: string, slot: SurfaceSlot) => {
     const a = oldPieces.get(id);
     const b = newPieces.get(id);
     return !a || !b || styleKey(lookOf(before.map, a, slot)) !== styleKey(lookOf(after.map, b, slot));
   };
+  const trimOf = (map: Themed) => styleKey(resolveSurface(map as MapDocument, undefined, 'trim'));
+  impact.framesFollow = trimOf(before.map) !== trimOf(after.map) && before.map.entities.some((e) => e.kind === 'block' && !!drawn.get(e.id)?.has('trim') && blockDoorwayPieces(e).trim.some((p) => !p.surface));
   // The map's own tiles and blocks: a surface each slot they draw.
   for (const t of doc.classicStructure.tiles) {
     let changed = false;
@@ -221,7 +229,8 @@ const asStyle = (s: ResolvedStyle): SurfaceStyle => ({ material: s.material.id, 
  * set piece in the theme's style keeps that style as its own (`pack`), so also what a style gives besides materials (a
  * building's trim). The rest is written into your paint (layer 3): each surface of the map's own tiles and blocks that
  * follows the theme and would change, and each part of a set piece that does (`overrides.paint`). One command: one undo
- * step. Not kept: that a building had no trim, where the old theme has no style and the new one's gives some.
+ * step. Not kept: that a building had no trim, where the old theme has no style and the new one's gives some; and the
+ * frames of openings in built walls (ThemeChangeImpact.framesFollow; the dialog says so).
  *
  * `approximate`: unpainted blocks whose faces showed two theme materials (a block's top is the theme's floor, its
  * sides the underside): a block is one material, so each keeps the one it shows most (a slab its top, a wall its sides).

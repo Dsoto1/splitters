@@ -541,6 +541,12 @@ A browser-hosted match with friends in no longer has to end with its host
   count]`, grenades in hand; `j?`, a jetpack with its fuel; `gl?: 1`, a glider. Each is checked by itself; `kit` without a
   thing says they have none. With 32 players 0.8 to 1.4 KB more, under 0.1 KB as sent. Without `kit` (an older host), or
   with an older successor, it is as before.
+  How long a place is still kept (`hold` in `players`, `hv` 7, 2026-12-23; the owner: a broken link keeps the place for 60 s):
+  the seconds left, rounded up, for whoever's link was gone already, and only for them. The successor takes the
+  checkpoint's age off it (`agedCheckpoint`, which moves the match's clock, an open vote's and `g` in `lf` on too) and keeps
+  the place for what is left; with nothing left it goes to the bot that has it, as with the old host. At a second change of
+  host it says what is left then, of the 120 s of whoever hasn't come yet too. Idle players are connected and have none.
+  Without it (an older host), or with an older successor, 120 s for everybody, as before.
   With Fireteams on, each player's own squad points (`sp`: `[points, kills, assists, objectives, hill s]`) and the
   squads themselves (`squads`: `[{ m: [player index…], l: leader index or -1, t: tally, h?: 1 }]`,
   `Match.checkpointSquads`); the successor makes the squads again as they were, with their points
@@ -568,8 +574,9 @@ A browser-hosted match with friends in no longer has to end with its host
   after 65 s. Everyone else gets "The host left: <name> is
   taking over…" and joins the successor's code with the usual hello, ticket
   and join checks; their places wait for them as away players held 120 s by
-  hashed key (`reclaim` tries the key and its hash), so they get back their
-  slot's team, score and weapons. Someone signed in is held by their account,
+  hashed key (`HANDOFF_HOLD_SECONDS`; `reclaim` tries the key and its hash), so
+  they get back their slot's team, score and weapons. Whose link was gone
+  before the host went has only what was left of their 60 s (`hold`). Someone signed in is held by their account,
   a guest by their browser's `pk`, the old host itself included; signed in
   since, they are found by the `pk` after their account (an older host's page
   had itself in the record by its `pk` either way). Another account in the

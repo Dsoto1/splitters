@@ -646,6 +646,7 @@ export class MapProperties {
       also.append(lab);
     }
     const alsoRow = row('Also offered', also);
+    alsoRow.classList.add('stack');
     alsoRow.title = own ? 'A Fort Wars or Disc Arena map comes up only in the modes ticked here (none: only its own mode)' : 'Other modes Match Setup offers on this map; the Mode above is its own pick and what TEST plays';
     el.append(alsoRow);
     if (current === 'core.tdm' || current === 'core.koth' || current === 'core.elim' || current === 'core.breakthrough') this.renderTeamSetup(el);

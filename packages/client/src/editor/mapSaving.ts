@@ -344,10 +344,25 @@ export class MapSaving {
     this.flushDraft();
     // (Taken before `put`: an autosave of the next map writes a draft of its own.)
     const writing = this.draftWrites;
-    put();
-    if (await this.keptOrAsked(left.history.doc, await writing)) return true;
-    this.putBack(left);
-    return false;
+    this.switching++;
+    let stays = false;
+    try {
+      put();
+      stays = await this.keptOrAsked(left.history.doc, await writing);
+    } finally {
+      this.switching--;
+    }
+    if (stays) this.dropLast();
+    else this.putBack(left);
+    return stays;
+  }
+
+  /** Switches whose draft is still being written or asked about (switchTo): the map being left may come back with its Undo. */
+  private switching = 0;
+
+  /** The map that came in stays: what the view keeps for an undo in the last one is let go (EditorView.dropRetired). */
+  private dropLast(): void {
+    if (!this.switching) this.app.view.dropRetired();
   }
 
   /**
@@ -657,6 +672,7 @@ export class MapSaving {
     this.app.setLevel(0, true);
     this.app.view.focus({ x: 0, y: 0, z: 0 });
     this.app.refresh(true);
+    this.dropLast();
     this.remember();
   }
 

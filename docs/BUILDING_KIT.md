@@ -30,7 +30,9 @@ is still there; this says where each one is now.
   edge tab brings a hidden dock back), kept in this browser (`tiletrigger.editor.dock`, carried over once from the old
   `tiletrigger.editor.sidebars`):
   - **expanded:** Outliner, **Properties** (the inspector) and Validation, each folding from its heading; drag the
-    dock's inner edge to make it wider or narrower (double-click: back to the default);
+    dock's inner edge to make it wider or narrower (double-click: back to the default). Everything on a card stays
+    inside the dock at any width: a list or a field of words gives way, chips and several numbers in a row go on to
+    a second line; a list that cuts what it is on says it in full when pointed at;
   - **compact:** a small card where the minimap will be (Phase 3 builds it), with Expand;
   - **hidden:** gone; the view has the width. Selecting something never opens a hidden dock; the status bar says what
     is selected.
@@ -2109,8 +2111,8 @@ template automatically.
   back; Esc clears it. Nothing measured goes in the map.
 - **Props drop onto what's under the pointer**: a tabletop, a roof, a ledge, the ground. The see-through preview shows
   where. Against a wall, the prop stands at its foot. Ctrl (or Shift) places it off the grid.
-- **Randomise** (Props tab, above the pieces; off by default): each prop you place gets a random turn, size and
-  variant within the ranges you pick, the preview showing the next one.
+- **Randomise** (above the props in Dress → Props, Ground → Cover and Game → Vehicles; off by default): each prop you
+  place gets a random turn, size and variant within the ranges you pick, the preview showing the next one.
 - **Turning by mouse.** With Select, drag the yellow ring round the selection's gizmo: it turns by the selected
   thing's own step (the same as R; Shift: the finer step), the angle by the pointer; Esc cancels. Tiles, set pieces,
   zones and water turn in quarter turns. The inspector's **Face** buttons (0°, 90°, 180°, 270°) set a facing in one

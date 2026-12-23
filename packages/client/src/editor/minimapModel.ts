@@ -187,12 +187,6 @@ export function minimapPick(doc: MapDocument, level: number, x: number, z: numbe
   return null;
 }
 
-/** The level a box belongs to on the minimap: a floor by its top (what you stand on), anything else by its foot. */
-export function boxLevel(b: { kind: string; min: readonly number[]; max: readonly number[] }, levelHeight: number): number {
-  const y = b.kind === 'floor' ? b.max[1]! : b.min[1]!;
-  return Math.floor((y + 0.5) / levelHeight);
-}
-
 /** Pixels per metre for the minimap's baked picture of an area: about 3, never over `maxPx` on its longer side. */
 export function bakeScale(area: PlanArea, maxPx = 1600, want = 3): number {
   const span = Math.max(1, area.x1 - area.x0, area.z1 - area.z0);
