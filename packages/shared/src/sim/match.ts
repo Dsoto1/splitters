@@ -4858,11 +4858,13 @@ export class Match {
     else if (def.alt && def.kick) recoilShot(shooter.gun, def.kick);
     if (def.kind === 'projectile' && def.projectile?.disc && !def.alt) {
       this.throwDisc(shooter, def.projectile, def.id);
+      this.launchedShot(shooter, def, eye);
       return;
     }
     if (def.kind === 'projectile' && def.projectile) {
       for (let p = 0; p < Math.max(1, def.pellets); p++) this.launch(shooter, def.projectile, def.id, 0, spread);
       if (def.alt) this.pendingEvents.push({ e: 'shot', s: shooter.slot, w: def.id, from: tuple(eye), to: [], hit: [], alt: 1 });
+      else this.launchedShot(shooter, def, eye);
       return;
     }
 
@@ -5323,6 +5325,15 @@ export class Match {
   /** A person's shot event names the input that fired it (`q`): their page pairs it with the round it drew. */
   private shotSeq(c: Combatant): { q?: number } {
     return c.kind === 'human' ? { q: c.lastSeq } : {};
+  }
+
+  /**
+   * The match's word on one discharge of a gun that launches (fireNow's two ways out, once however many it launches; never
+   * from `launch`, which thrown things use too): a shot with no rounds of its own, as the Repulsion Cannon's, so others see
+   * and hear the gun fire, bots hear it and it gives a hidden shooter away. What it launched is told by its own events.
+   */
+  private launchedShot(shooter: Combatant, def: Trigger, eye: Vec3): void {
+    this.pendingEvents.push({ e: 'shot', s: shooter.slot, w: def.id, from: tuple(eye), to: [], hit: [], ...(def.off ? { off: 1 as const } : {}), ...this.shotSeq(shooter) });
   }
 
   /** Uniform random direction within a cone around `dir`. */
