@@ -99,6 +99,8 @@ export interface BoardSquad {
 }
 
 export interface BoardData {
+  /** The match's result, over the head on the final board ("Tide wins the round on flag time"). */
+  result?: string;
   /** Map · mode · time line. */
   head: string;
   /** A line under it (hosting online: listed or code only, players, the join code); '' for none. */
@@ -228,6 +230,7 @@ interface GroupEls {
 }
 
 export class ScoreBoard {
+  private result: HTMLElement | null = null;
   private head: HTMLElement | null = null;
   private note: HTMLElement | null = null;
   private body: HTMLElement | null = null;
@@ -256,7 +259,7 @@ export class ScoreBoard {
   /** Forget the DOM (the container was emptied, or a new match starts). */
   clear(): void {
     this.root.replaceChildren();
-    this.head = this.note = this.body = null;
+    this.result = this.head = this.note = this.body = null;
     this.groups = [];
     this.rows.clear();
     this.squadEls.clear();
@@ -270,6 +273,9 @@ export class ScoreBoard {
     const flags = `${data.kills?.[0] ?? 'K'}${data.cls ? 1 : 0}${data.obj ?? '-'}${data.ping ? 1 : 0}${data.pts ? 1 : 0}`;
     const shape = `${layout.name}|${layout.cols}|${layout.dense}|${layout.tall}|${flags}|${data.kind === 'ffa' ? columns.length : data.groups.map((g) => g.id).join(',')}`;
     if (shape !== this.shape || !this.body || this.body.parentNode !== this.root) this.build(data, layout, columns.length, shape);
+    const result = data.result ?? '';
+    if (this.result!.textContent !== result) this.result!.textContent = result;
+    this.result!.hidden = !result;
     if (this.head!.textContent !== data.head) this.head!.textContent = data.head;
     const note = data.note ?? '';
     if (this.note!.textContent !== note) this.note!.textContent = note;
@@ -378,6 +384,7 @@ export class ScoreBoard {
     const tpl = [data.kind === 'ffa' ? '2.1em' : '', 'minmax(0, 1fr)', data.cls ? 'minmax(0, 5.6em)' : '', '2.3em', '2.1em', '2.3em', data.obj ? '3.1em' : '', data.pts ? '2.9em' : '', data.ping ? '2.9em' : ''].filter(Boolean).join(' ');
     this.root.style.setProperty('--sb-tpl', tpl);
     if (this.opts.sizeSelf) this.root.style.width = `min(${Math.round(layout.cols * (layout.name === 'tn' ? 270 : 330) + 32)}px, 96vw)`;
+    this.result = make('div', 'sb-result');
     this.head = make('div', 'sb-head');
     this.note = make('div', 'sb-note');
     this.body = make('div', 'sb-body');
@@ -428,7 +435,7 @@ export class ScoreBoard {
       this.body.append(el);
       this.groups.push({ el, name, score, join, list, hd });
     }
-    this.root.append(this.head, this.note, this.body);
+    this.root.append(this.result, this.head, this.note, this.body);
     if (this.extra) this.root.append(this.extra);
   }
 

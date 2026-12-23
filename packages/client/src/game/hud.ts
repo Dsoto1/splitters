@@ -1150,6 +1150,9 @@ export class Hud {
     }
   }
 
+  /** How the match ended, between matches (the banner, and the final board's top line). */
+  private result = '';
+
   setStatus(phase: MatchPhase, timeLeft: number, alive: boolean, winner: string | null, outcome: 'victory' | 'defeat' | null = null, why: RoundWinWhy | null = null): void {
     const m = Math.floor(timeLeft / 60);
     const s = String(timeLeft % 60).padStart(2, '0');
@@ -1166,9 +1169,10 @@ export class Hud {
       setHidden(this.countdown, true);
       setHidden(this.countdownInfo, true);
     }
+    this.result = phase !== 'intermission' ? '' : outcome === 'victory' ? 'Mission complete' : outcome === 'defeat' ? this.defeatLabel : winner ? `${winner} wins the round${why ? WIN_WHY[why] : ''}` : 'Round over';
     if (phase === 'waiting') setText(this.banner, 'Waiting for players…');
     else if (phase === 'countdown') setText(this.banner, '');
-    else if (phase === 'intermission') setText(this.banner, outcome === 'victory' ? 'Mission complete' : outcome === 'defeat' ? this.defeatLabel : winner ? `${winner} wins the round${why ? WIN_WHY[why] : ''}` : 'Round over');
+    else if (phase === 'intermission') setText(this.banner, this.result);
     else setText(this.banner, alive ? '' : this.waitLabel);
   }
 
@@ -1658,6 +1662,8 @@ export class Hud {
       // (Fireteams: the squad panel gives way to the board, style.css #hud.sb-up.)
       this.scoreboard.parentElement?.classList.toggle('sb-up', visible);
     }
+    // (The final board carries the result: the banner, behind it, stays away.)
+    this.scoreboard.parentElement?.classList.toggle('sb-final', visible && final);
     if (!visible) {
       this.boardOpen = false;
       return;
@@ -1755,7 +1761,8 @@ export class Hud {
     const spectators = watching.length ? `Spectating: ${watching.join(', ')}` : '';
     const note = [final && this.nextMap ? this.nextMap : '', this.onlineNote, spectators].filter(Boolean).join(' · ');
     const head = `${final ? 'Final · ' : ''}${this.mapName} · ${this.modeLabel.textContent ?? ''}${final ? '' : clock}`;
-    const flags = { cls: this.classes.size > 0, obj: this.objLabel, ping: this.pings.size > 0, ...(this.killsCol ? { kills: this.killsCol } : {}), ...(squads ? { pts: true } : {}) };
+    const result = final && this.result ? { result: this.result } : {};
+    const flags = { ...result, cls: this.classes.size > 0, obj: this.objLabel, ping: this.pings.size > 0, ...(this.killsCol ? { kills: this.killsCol } : {}), ...(squads ? { pts: true } : {}) };
     if (!this.teams) {
       return { head, note, kind: this.coop ? 'coop' : 'ffa', groups: [{ id: 'all', name: '', color: '', score: 0, lead: false, rows: sorted.map(row) }], ...flags };
     }
