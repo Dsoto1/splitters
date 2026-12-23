@@ -96,8 +96,12 @@ describe('bots hear a gun that launches', () => {
     for (const o of [{ wall: true }, { mate: true }]) expect(pull('core.plasma', 30, o).heard, JSON.stringify(o)).toBe(pull('core.rifle', 30, o).heard);
   });
 
-  it('a mounted launcher by the same table', () => {
-    for (const id of ['core.tank_cannon', 'core.mount_rockets', 'core.speeder_guns']) expect(SHOT_HEARD * gunLoudness(CORE_WEAPONS[id]), id).toBeCloseTo(45, 3);
+  it('the mounted launchers by a loudness of their own: the cannon and the rockets as the explosives, the blasters as the mounted machine gun', () => {
+    const range = (id: string) => SHOT_HEARD * gunLoudness(CORE_WEAPONS[id]);
+    expect(range('core.tank_cannon')).toBeCloseTo(72, 3);
+    expect(range('core.mount_rockets')).toBeCloseTo(72, 3);
+    expect(CORE_WEAPONS['core.speeder_guns']!.heard).toBe(1);
+    expect(range('core.speeder_guns')).toBeCloseTo(range('core.mount_mg'), 3);
   });
 });
 
