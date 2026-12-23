@@ -227,6 +227,36 @@ describe('Breakthrough', () => {
     expect(s.state('obj_c')[1]).toBe(BT_OBJ_ACTIVE);
   });
 
+  it("targets: a person's press takes a plant or a defuse from a bot, with the time already done", () => {
+    const match = new Match(range(), { ...DEFAULT_RULES['core.breakthrough'], teamSizes: [2, 2] }, 3);
+    for (let i = 0; i < 2; i++) match.addHuman(`p${i}`);
+    for (let i = 0; i < 2; i++) match.addBot(`b${i}`, CORE_BOT_PROFILES[i]!)!.bot!.think = () => ({ seq: 0, forward: 0, right: 0, yaw: 0, pitch: 0, buttons: 0 });
+    match.step();
+    const mode = match.mode as unknown as BreakthroughMode;
+    mode.active = 1;
+    const o = mode.objectives.find((x) => x.label === 'B1')!;
+    let seq = 0;
+    for (const [side, state, need] of [[mode.attackers, BT_OBJ_ACTIVE, 3], [mode.defenders, BT_OBJ_PLANTED, 5]] as const) {
+      const me = match.combatants().find((c) => c.kind === 'human' && c.faction === side)!;
+      const bot = match.combatants().find((c) => c.kind === 'bot' && c.faction === side)!;
+      for (const c of match.combatants()) c.move = { pos: { x: c === me ? 0.8 : c === bot ? -0.8 : 16, y: 0, z: c.faction === side ? 42 : c.faction === mode.attackers ? 24 : 74 }, velY: 0, grounded: true };
+      Object.assign(o, { state, action: null, blowAt: match.tick + 20 * TICKS });
+      const step = (n: number, use = false) => {
+        const ev: GameEvent[] = [];
+        for (let i = 0; i < n; i++) {
+          match.queueInputs(me.slot, [{ seq: ++seq, forward: 0, right: 0, yaw: 0, pitch: 0, buttons: use && i === 0 ? BUTTON_USE : 0 }]);
+          ev.push(...match.step());
+        }
+        return ev.filter((e) => e.e === 'bt' && (e.a === 'plant' || e.a === 'defuse'));
+      };
+      expect(step((need - 1) * TICKS)).toEqual([]);
+      expect(o.action?.slot).toBe(bot.slot);
+      step(1, true);
+      expect(o.action?.slot).toBe(me.slot);
+      expect(step(TICKS + 5)).toMatchObject([{ a: state === BT_OBJ_PLANTED ? 'defuse' : 'plant', s: me.slot }]);
+    }
+  });
+
   it('spawns move up as a sector falls, and defenders behind the new line are warned, then hurt', () => {
     const s = setup();
     // Round start: each side at its sector 1 group.
@@ -288,6 +318,132 @@ describe('Breakthrough', () => {
     expect(s.match.phase).toBe('intermission');
     const end = s.events.find((e) => e.e === 'round_end');
     expect(end && end.e === 'round_end' && end.team).toBe(s.def.faction);
+  });
+
+  /** Four attackers on a pool of `pool`, one defender; the last attacker is left to take the beach. `shrink`: the refill of a smaller team. */
+  const four = (pool: number, shrink?: number) => {
+    const match = new Match(range(), { ...DEFAULT_RULES['core.breakthrough'], teamSizes: [4, 1], breakthroughPool: 1 }, 3);
+    for (let i = 0; i < 5; i++) match.addHuman(`p${i}`);
+    match.step();
+    const mode = match.mode as unknown as BreakthroughMode;
+    const side = match.combatants().filter((c) => c.faction === mode.attackers);
+    const def = match.combatants().find((c) => c.faction !== mode.attackers)!;
+    expect(side.length).toBe(4);
+    mode.pool = pool;
+    if (shrink !== undefined) Object.assign(mode, { attackerCount: () => shrink });
+    const kill = (c: Combatant) => (match as unknown as { damage(v: Combatant, n: number, a: Combatant | null, w: string): void }).damage(c, 10_000, null, 'core.fall');
+    const hold = (c: Combatant, x: number, z: number) => (c.move = { pos: { x, y: 0, z }, velY: 0, grounded: true });
+    const pools: number[] = [];
+    const run = (n: number, x?: number) => {
+      for (let i = 0; i < n; i++) {
+        hold(def, 8, 74);
+        if (x !== undefined) hold(side[3]!, x, 16);
+        for (const e of match.step()) if (e.e === 'bt' && e.a === 'pool') pools.push(e.n!);
+      }
+    };
+    /** The last attacker takes the beach, and the refill comes. */
+    const beach = () => {
+      run(5 * TICKS + 10, 2);
+      run(5 * TICKS + 10, 14);
+      expect(mode.active).toBe(1);
+    };
+    return { match, mode, side, kill, run, beach, pools };
+  };
+
+  it('a sector taken brings back who fell on the empty pool, one new reinforcement each (MODE-03)', () => {
+    const g = four(0);
+    const [a, b, c, d] = g.side as [Combatant, Combatant, Combatant, Combatant];
+    for (const x of [c, a]) {
+      g.kill(x);
+      g.run(20);
+    }
+    g.run(20 * TICKS);
+    expect([a, b, c, d].map((x) => x.alive)).toEqual([false, true, false, true]);
+    expect(g.mode.fallen).toEqual([c.slot, a.slot]);
+    g.beach();
+    // Four come in, two are spent on them.
+    expect(g.mode.pool).toBe(2);
+    expect(g.mode.fallen).toEqual([]);
+    g.run(6 * TICKS);
+    expect(g.side.every((x) => x.alive)).toBe(true);
+    expect(g.mode.pool).toBe(2);
+  });
+
+  it('a refill too small for all brings back the first to fall, and the rest with the next', () => {
+    const g = four(0, 2);
+    const [a, b, c, d] = g.side as [Combatant, Combatant, Combatant, Combatant];
+    for (const x of [c, a, b]) {
+      g.kill(x);
+      g.run(20);
+    }
+    g.beach();
+    expect(g.mode.pool).toBe(0);
+    expect(g.pools.at(-1)).toBe(0);
+    expect(g.mode.fallen).toEqual([b.slot]);
+    g.run(6 * TICKS);
+    expect([a, b, c, d].map((x) => x.alive)).toEqual([true, false, true, true]);
+  });
+
+  it('a death the pool already paid for is not charged again at the refill', () => {
+    const g = four(1);
+    const [a, b] = g.side as [Combatant, Combatant];
+    // The last reinforcement is spent on `a`, still down as the sector falls; `b` fell on the empty pool.
+    g.run(5 * TICKS + 10, 2);
+    g.run(4 * TICKS + 30, 14);
+    g.kill(a);
+    g.kill(b);
+    expect(g.mode.pool).toBe(0);
+    expect(g.mode.fallen).toEqual([b.slot]);
+    g.run(40, 14);
+    expect(g.mode.active).toBe(1);
+    expect(a.alive).toBe(false);
+    expect(g.mode.pool).toBe(3);
+    g.run(6 * TICKS);
+    expect(g.side.every((x) => x.alive)).toBe(true);
+    expect(g.mode.pool).toBe(3);
+  });
+
+  it('a change of host keeps who is out waiting, in the order they fell, and gives nobody a life', () => {
+    const old = four(1);
+    const [, b, c] = old.side as [Combatant, Combatant, Combatant];
+    old.run(5 * TICKS + 10, 2);
+    // The first death is paid for; the next two fell on the empty pool.
+    for (const x of [old.side[0]!, c, b]) old.kill(x);
+    const bt = old.mode.btState!();
+    expect(bt.f).toEqual([c.slot, b.slot]);
+    // The new host: the same people (here in the same slots), the dead about to come back as it puts them back.
+    const g = four(1);
+    const [a2, b2, c2, d2] = g.side as [Combatant, Combatant, Combatant, Combatant];
+    for (const x of [a2, b2, c2]) {
+      x.alive = false;
+      x.respawnTick = g.match.tick + 60;
+    }
+    // (Someone alive, a defender, a slot nobody has and one named twice are passed over.)
+    const def = g.match.combatants().find((x) => x.faction !== g.mode.attackers)!;
+    g.mode.restoreBtState!({ ...bt, f: [c.slot, d2.slot, def.slot, 99, b.slot, c.slot] }, bt.c);
+    expect(g.mode.fallen).toEqual([c.slot, b.slot]);
+    expect(g.mode.btState!().f).toEqual(bt.f);
+    g.run(6 * TICKS);
+    expect([a2, b2, c2, d2].map((x) => x.alive)).toEqual([true, false, false, true]);
+    expect(g.mode.pool).toBe(0);
+    g.run(5 * TICKS + 10, 14);
+    expect(g.mode.active).toBe(1);
+    expect(g.mode.pool).toBe(2);
+    // Nobody out: no field.
+    expect(g.mode.btState!().f).toBeUndefined();
+  });
+
+  it('who fell and left the game is not paid for', () => {
+    const g = four(0);
+    const [a, b] = g.side as [Combatant, Combatant];
+    g.kill(a);
+    g.kill(b);
+    g.match.remove(a.slot);
+    expect(g.mode.fallen).toEqual([b.slot]);
+    g.beach();
+    expect(g.mode.pool).toBe(3);
+    g.run(6 * TICKS);
+    expect(b.alive).toBe(true);
   });
 
   it('the clock: each sector puts its time on, out of time the defenders win, a burning charge plays on', () => {

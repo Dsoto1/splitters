@@ -9,7 +9,7 @@ import { weaponIcon } from '../frontend/weaponIcons.ts';
 import { powerupLine } from './powerupLook.ts';
 import { Minimap } from './minimap.ts';
 import { opacityText, setHidden, setStyle, setText, setTitle } from './domWrites.ts';
-import { ScoreBoard, type BoardData, type BoardRow } from './scoreBoard.ts';
+import { ScoreBoard, killsColumn, type BoardData, type BoardRow } from './scoreBoard.ts';
 import { readSquads, squadGroups, squadHonours, type SquadHonours } from './squadBoard.ts';
 import { HEAVY_LOOK, HURT_LOOKS, HeavyFade, HurtFade, paintVignette } from './hurtVignette.ts';
 import { LOW_HEALTH_LOOK } from './lowHealth.ts';
@@ -138,6 +138,7 @@ export class Hud {
   private pings = new Map<number, number>();
   /** The mode's per-player objective stat ('Caps', 'Bomb', 'Saves'), or null. */
   private objLabel: string | null = null;
+  private killsCol: [string, string] | undefined;
   /** Co-op and Zombies: everyone on one side, one list. */
   private coop = false;
   private readonly perf = this.$('perf');
@@ -250,6 +251,7 @@ export class Hud {
 
   /** The match's mode, for the scoreboard: its objective column, and co-op as one list. */
   setBoardMode(mode: string): void {
+    this.killsCol = killsColumn(mode);
     this.objLabel = mode === 'core.ctf' || mode === 'core.forts' ? 'Caps' : mode === 'core.bomb' ? 'Bomb' : mode === 'core.hostage' ? 'Saves' : mode === 'core.breakthrough' ? 'Obj' : null;
     this.coop = mode === 'core.coop' || mode === 'core.zombies' || mode === 'core.horde';
   }
@@ -1163,7 +1165,7 @@ export class Hud {
     }
     if (phase === 'waiting') setText(this.banner, 'Waiting for players…');
     else if (phase === 'countdown') setText(this.banner, '');
-    else if (phase === 'intermission') setText(this.banner, outcome === 'victory' ? 'Mission complete' : outcome === 'defeat' ? 'Mission failed' : winner ? `${winner} wins the round${why ? WIN_WHY[why] : ''}` : 'Round over');
+    else if (phase === 'intermission') setText(this.banner, outcome === 'victory' ? 'Mission complete' : outcome === 'defeat' ? this.defeatLabel : winner ? `${winner} wins the round${why ? WIN_WHY[why] : ''}` : 'Round over');
     else setText(this.banner, alive ? '' : this.waitLabel);
   }
 
@@ -1220,6 +1222,8 @@ export class Hud {
 
   /** Shown while you are dead ("Respawning…", or "Next round" in Elimination). */
   waitLabel = 'Respawning…';
+  /** The banner when the players lose together (matchGoal.ts defeatLine). */
+  defeatLabel = 'Mission failed';
 
   kill(killer: number | null, victim: number, weapon: string, localSlot: number, headshot = false, teamKill = false, assisters: readonly number[] = []): void {
     const line = document.createElement('div');
@@ -1732,7 +1736,7 @@ export class Hud {
     const spectators = watching.length ? `Spectating: ${watching.join(', ')}` : '';
     const note = [final && this.nextMap ? this.nextMap : '', this.onlineNote, spectators].filter(Boolean).join(' · ');
     const head = `${final ? 'Final · ' : ''}${this.mapName} · ${this.modeLabel.textContent ?? ''}${final ? '' : clock}`;
-    const flags = { cls: this.classes.size > 0, obj: this.objLabel, ping: this.pings.size > 0, ...(squads ? { pts: true } : {}) };
+    const flags = { cls: this.classes.size > 0, obj: this.objLabel, ping: this.pings.size > 0, ...(this.killsCol ? { kills: this.killsCol } : {}), ...(squads ? { pts: true } : {}) };
     if (!this.teams) {
       return { head, note, kind: this.coop ? 'coop' : 'ffa', groups: [{ id: 'all', name: '', color: '', score: 0, lead: false, rows: sorted.map(row) }], ...flags };
     }

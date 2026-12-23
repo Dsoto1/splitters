@@ -281,7 +281,7 @@ import { WeaponRequest } from './weaponRequest.ts';
 import { CategoryPicks, WHEEL_CATEGORIES, type WheelCategory, byCategory, categoryKeyPick, categoryOrder } from './wheelCategories.ts';
 import { isTouchDevice } from '../touchDevice.ts';
 import { CoachHud } from './coachHud.ts';
-import { TipBook, type TipId } from './tips.ts';
+import { TipBook, waitsForRound, type TipId } from './tips.ts';
 import { KeyCardHud, KeyCardTimer, keyCardDue, loadKeyCard, saveKeyCard } from './keyCard.ts';
 import { Tutorial, setTutorialState } from './tutorial.ts';
 import { zoomLookScale } from './lookFilter.ts';
@@ -321,7 +321,7 @@ import { FLOOR_RATIO, FloorWatch } from './floorScale.ts';
 import { bothGunsFired, gunPan, reloadDipAmount, shotGun } from './pairView.ts';
 import { VehicleCamera } from './vehicleCamera.ts';
 import { rideCast, rideFrame, seatHands, vehicleBars } from './rideSeat.ts';
-import { matchGoal } from './matchGoal.ts';
+import { defeatLine, matchGoal } from './matchGoal.ts';
 import { TAB_SLOWING_TEXT, TabToll } from './tabToll.ts';
 import { KILL_CAM_SECONDS, SpectatorCam, followable, freeCamBounds, spectateRule, type CameraPose, type FreeBounds, type SpectateRule } from './spectatorCam.ts';
 
@@ -791,6 +791,8 @@ export class GameSession {
   private drawnSpeed = 0;
   /** Seconds your minimap stays jammed (enemy Counter-UAV), and your kill streak. */
   private jam = 0;
+  /** Seconds until the respawn key works again (PrivateState `rw`: an enemy just hit you), 0: it does. */
+  private respawnIn = 0;
   private streak = 0;
   /** Classes: whether the match has them, every player's class (CLASS_IDS index), and your own class state (PrivateState.cl). */
   private classesOn = false;
@@ -2069,6 +2071,17 @@ export class GameSession {
     this.drawTeamButton();
     btn.title = watching ? (by ? 'Back into the match' : `Back into the match (${hintKey('joinGame')})`) : by ? 'Leave play and watch the other players. A bot plays in your place until you join again' : 'Leave play and watch: follow players or fly a free camera. A bot plays in your place until you join again';
     ($('respawn-now') as HTMLButtonElement).hidden = watching;
+    this.drawRespawnButton();
+  }
+
+  /** The pause menu's Respawn button: greyed with the seconds left while the player who paused was hit by an enemy just now. */
+  private drawRespawnButton(): void {
+    const btn = $('respawn-now') as HTMLButtonElement;
+    const left = this.pauser()?.respawnIn ?? this.respawnIn;
+    const label = left > 0 ? `Respawn (${left})` : 'Respawn';
+    if (btn.textContent === label) return;
+    btn.textContent = label;
+    btn.disabled = left > 0;
   }
 
   /** Split screen: the player after the first who paused (null: the first player, or one player). */
@@ -3189,8 +3202,8 @@ export class GameSession {
         this.sfx.myPos = () => this.local?.state.pos;
         this.sfx.myHead = () => (this.local?.alive ? this.local.eye : undefined);
         this.sfx.topScorer = () => topScorer(this.scores, this.slot);
-        // (The attacking team this round: the first, the second once the sides swap at half: ModeHud.attackTeam.)
-        this.sfx.bombAttackers = () => (msg.rules.mode === 'core.bomb' ? (this.modeHud?.attackTeam ?? this.teamIds?.[0] ?? null) : null);
+        // (The attacking team this round, by the snapshot: the sides swap at half, and in Breakthrough's second round.)
+        this.sfx.attackers = () => (msg.rules.mode === 'core.bomb' || msg.rules.mode === 'core.breakthrough' ? (this.modeHud?.attackTeam ?? this.teamIds?.[0] ?? null) : null);
         this.hud.minimap.setMap(loaded.map);
         this.minimapMap = loaded.map;
         for (const o of this.others) o.seat.hud.minimap.setMap(loaded.map);
@@ -3259,6 +3272,7 @@ export class GameSession {
           this.matchFinds = [];
         }
         if (teams && (msg.rules.mode === 'core.ctf' || msg.rules.mode === 'core.forts' || msg.rules.mode === 'core.koth' || msg.rules.mode === 'core.elim' || msg.rules.mode === 'core.bomb' || msg.rules.mode === 'core.hostage' || msg.rules.mode === 'core.breakthrough')) this.modeHud = new ModeHud(this.hud, this.view, loaded.map, teams, msg.rules.mode, () => this.slot);
+        if (this.modeHud) this.modeHud.onHillHeld = (ours) => this.sfx.hillHeld(ours);
         for (const o of this.others) o.setModeHud(this.modeHud?.forSeat(o.seat.hud, () => o.slot) ?? null);
         // The end-of-match awards and the revenge and nemesis callouts (every mode: awardsHud.ts).
         this.awardsHud?.dispose();
@@ -3455,6 +3469,8 @@ export class GameSession {
         this.seat = msg.me?.mo ?? null;
         this.uav = msg.me?.uv ?? 0;
         this.jam = msg.me?.jm ?? 0;
+        this.respawnIn = msg.me?.rw ?? 0;
+        this.drawRespawnButton();
         this.streak = msg.me?.ks ?? 0;
         // Switch team: the team your switch waits for (the pause menu's button and the boards' Join follow it).
         const tm = msg.me?.tm ?? -1;
@@ -3872,6 +3888,7 @@ export class GameSession {
             this.hud.nextMap = ev.up ? nextMapLine(ev.up.map, ev.up.mode) : '';
             this.winner = ev.team !== undefined ? (this.hud.teamById(ev.team)?.name ?? null) : ev.winner === null ? null : this.hud.name(ev.winner);
             this.outcome = ev.outcome ?? null;
+            this.hud.defeatLabel = defeatLine(this.rules?.mode, msg.md?.zb ?? this.lastWaves);
             this.winWhy = ev.why ?? null;
             // Your career: this match, summed in (not while spectating; a match you were in under half a minute doesn't count).
             const summary = this.careerTally?.finish(ev, this.rules?.mode ?? 'core.deathmatch', this.hud.team(this.slot)?.id ?? null, performance.now(), this.map?.metadata.name ?? '');
@@ -5015,8 +5032,8 @@ export class GameSession {
       for (let i = blips.length - 1; i >= 0; i--) if (squad.isMate(visible[i]!, slot)) blips.splice(i, 1);
       blips.push(...squad.blips(slot, (slot) => mates.get(slot) ?? null));
     }
-    // The mode's objectives (Breakthrough's in play), pinned to the rim when out of range.
-    blips.push(...(this.modeHud?.minimapBlips() ?? []));
+    // The mode's objectives as this player's own markers have them, pinned to the rim when out of range.
+    blips.push(...((this.others.find((o) => o.slot === slot)?.mode ?? this.modeHud)?.minimapBlips() ?? []));
     // Pings show on the minimap too (pruned for this player as their view's markers are: pings.ts, HU04).
     blips.push(...(pings ?? this.pings).blips({ me: slot, hud, now: performance.now() }));
     // A UAV sweep puts every enemy (and hostile NPC) on the map too, the nearest first past its cap (uavBlips.ts, HU03).
@@ -5433,7 +5450,7 @@ export class GameSession {
         }
       }
     }
-    this.coach.setTip(tips.update(t));
+    this.coach.setTip(tips.update(t), waitsForRound(this.rules?.mode));
   }
 
   frame(): void {

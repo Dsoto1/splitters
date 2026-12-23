@@ -166,6 +166,8 @@ export interface BreakthroughCheckpoint {
   q?: 1;
   res: [string, number, number][];
   ob: [number, number, number][];
+  /** Attackers who fell on the empty pool, the first to fall first (BreakthroughMode.fallen, slots); left out while nobody is out. */
+  f?: number[];
 }
 
 /**

@@ -157,6 +157,8 @@ export class SeatPlayer {
   private readonly damageNumbers: DamageNumbers;
   private uav = 0;
   private jam = 0;
+  /** Seconds until their respawn key works again (PrivateState `rw`), 0: it does. */
+  respawnIn = 0;
   private modeHud: ModeHud | null = null;
   /** Their own weapon wheel, in their view's HUD (Y held, the right stick points, letting go picks). */
   private readonly wheel: CategoryWheel;
@@ -289,6 +291,11 @@ export class SeatPlayer {
   /** The turret or vehicle they sit in, as this browser has it; undefined on foot. */
   private rideMount(): ClientMount | undefined {
     return this.ride ? this.host.mounts()?.get(this.ride[0]!) : undefined;
+  }
+
+  /** This seat's own mode HUD (its flags, its side). */
+  get mode(): ModeHud | null {
+    return this.modeHud;
   }
 
   /** The mode's HUD for this seat (the session makes it when the mode has one and the seat is in the match). */
@@ -434,6 +441,7 @@ export class SeatPlayer {
     this.myClass = s.me?.cl ?? null;
     this.uav = s.me?.uv ?? 0;
     this.jam = s.me?.jm ?? 0;
+    this.respawnIn = s.me?.rw ?? 0;
     this.damageNumbers.take(s.me?.dd, performance.now());
     if (!me.alive && local.alive && this.host.classesOn()) input.classMenu = true;
     this.toReconcile = [me, s.ack, s.me, tick];

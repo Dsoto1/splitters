@@ -1713,7 +1713,7 @@ export class NavWorld {
    * it too (onto a dais the navmesh doesn't climb, never down into a pit). `clear`: a body gets straight across
    * from one to the other (nothing in the way). Empty when nothing is near enough, or a route reaches the goal.
    * Cached per polygon and the goal's component of routes, and per `kind` of `clear` (a caller with its own test
-   * names it, so its answers and the bots' never mix: Match.inPlay's 'body').
+   * names it, so its answers and the bots' never mix: Match.inPlay's 'body'); with a `kind`, "none" per metre.
    */
   escapes(from: Vec3, goal: Vec3, clear: (a: Vec3, b: Vec3) => boolean, kind = ''): readonly NavEscape[] {
     const ext = { x: 2, y: 3, z: 2 };
@@ -1741,8 +1741,12 @@ export class NavWorld {
     }
     const landing = (poly: number) => poly >= 0 && toGoal[poly] === 1 && (!safe || toMain[poly] === 1);
     const goalComp = this.routesNow().comp[goalIdx]!;
-    const key = `${on ? s.nearestRef : `${Math.round(from.x)},${Math.round(from.y)},${Math.round(from.z)}`}>${goalComp}${kind ? `:${kind}` : ''}`;
-    const known = this.escapeCache.get(key);
+    const spot = `${Math.round(from.x)},${Math.round(from.y)},${Math.round(from.z)}`;
+    const key = `${on ? s.nearestRef : spot}>${goalComp}${kind ? `:${kind}` : ''}`;
+    // (Only places near `from` are looked at, and a polygon can be far larger: for a caller with a `kind`, "none" is kept
+    // for the metre asked about and not for the polygon, or whoever stood first in its far corner answered for all of it.)
+    const noneKey = on && kind ? `${key}@${spot}` : key;
+    const known = this.escapeCache.get(key) ?? this.escapeCache.get(noneKey);
     if (known) return known;
     const places = this.places();
     const placePolys = this.placePolysNow();
@@ -1801,7 +1805,7 @@ export class NavWorld {
       }
     }
     if (this.escapeCache.size >= 2048) this.escapeCache.clear();
-    this.escapeCache.set(key, out);
+    this.escapeCache.set(out.length ? key : noneKey, out);
     return out;
   }
 

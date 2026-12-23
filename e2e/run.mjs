@@ -24354,6 +24354,43 @@ async function splitscreenFlow(browser) {
     // Respawn: theirs, not the first player's.
     const deaths = () => sim(page, (m, me, slot) => [me.deaths, m.slots[slot]?.deaths ?? -1], seatSlot);
     const d0 = await deaths();
+    // Under fire (an enemy's hit a moment ago), the button is greyed with the seconds left; once it is over, it works. The
+    // first player's menu isn't greyed by the second's hit.
+    const hitBy = (at) => sim(page, (m, me, [slot, at]) => { m.slots[slot].enemyHitAt = at === null ? undefined : m.tick; }, [seatSlot, at]);
+    const respawnIn = (left) => page.waitForFunction((left) => window.__couch.seats[0].respawnIn > 0 === left, left, { timeout: T(10000) }).then(() => true, () => false);
+    // (The hit is renewed while the menu opens and is looked at: that can take a slow runner longer than the wait's 5 s.)
+    let hits = true;
+    const renewing = (async () => {
+      while (hits) {
+        await hitBy(0);
+        await sleep(100);
+      }
+    })();
+    const held = await respawnIn(true);
+    // (The menu opens on the tab it was left on; Resume is on Match.)
+    const matchTab = () => page.click('#pause [data-tab="match"]');
+    const resume = async () => {
+      await matchTab();
+      await page.click('#resume');
+      await page.waitForFunction(() => !!document.pointerLockElement && document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
+    };
+    const button = () => page.evaluate(() => { const b = document.getElementById('respawn-now'); return { by: document.getElementById('pause-heading').textContent, text: b.textContent, off: b.disabled }; });
+    await page.evaluate(() => document.exitPointerLock());
+    await page.waitForFunction(() => !document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
+    const first1 = await button();
+    await resume();
+    const opening = Date.now();
+    await pauseBy2();
+    const openedIn = Date.now() - opening;
+    const greyed = await button();
+    await matchTab();
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-respawn-wait.png` });
+    hits = false;
+    await renewing;
+    await resume();
+    await hitBy(null);
+    const free = await respawnIn(false);
+    check(held && free && greyed.by === 'Paused by Player 2' && /^Respawn \([1-5]\)$/.test(greyed.text) && greyed.off && first1.by !== greyed.by && first1.text === 'Respawn' && !first1.off, `paused by the second player just after an enemy hit them, Respawn is greyed and counts down; the first player's is not (${JSON.stringify({ held, free, first1, greyed, openedIn })})`);
     // (Their controller from here: the steps above left the seat on scripted input, which a queued respawn doesn't pass through.)
     await page.evaluate(() => delete window.__autoInput1);
     await pauseBy2();
