@@ -167,6 +167,7 @@ import { mapFilter } from './design/mapFilter.ts';
 import { matchSetup, type MatchSetupView } from './design/matchSetup.ts';
 import { DESIGN_KIT, lightTile, loadDesignFonts, mapTile, playerButton, type PlayerOptions } from './design/parts.ts';
 import { modeSign } from './design/modeSigns.ts';
+import { panelStep, shownOf } from './design/padRows.ts';
 import { startGate } from './design/startGate.ts';
 import type { MapMeta } from '../mapIndex.ts';
 import { couchLineup, couchSeats, seatsAfterMenuMove, setCouchLineup, setCouchSeats } from '../couchSeats.ts';
@@ -1086,11 +1087,13 @@ export class FrontEnd {
       if (again) this.padFocus(again);
       return;
     }
-    const pick = (list: HTMLElement[], r: DOMRect = from.getBoundingClientRect()) => {
-      const i = nextInDirection(r, list.map((e) => e.getBoundingClientRect()), dir);
+    const pick = (list: HTMLElement[]) => {
+      const i = nextInDirection(from.getBoundingClientRect(), list.map((e) => e.getBoundingClientRect()), dir);
       return i === null ? null : list[i]!;
     };
-    let to = pick(this.padZone(zone).filter((e) => e !== from));
+    // (The settings are walked row by row, a stepper as one, and the middle that scrolls to its end: design/padRows.ts.)
+    const scrolls = this.body.querySelector('#match-setup .setup-body');
+    let to = zone === 'panel' ? panelStep(from, this.padZone(zone), scrolls, dir) : pick(this.padZone(zone).filter((e) => e !== from));
     if (!to) {
       // Off a zone's edge: up from the cards onto the bars, down from the bars onto the cards in view, right off the
       // map list into the settings, left off the settings back to the grid.
@@ -1105,7 +1108,8 @@ export class FrontEnd {
       if (zone === 'cards' && dir === 'up') to = pick(this.padZone('bars'));
       else if (zone === 'bars' && dir === 'down') to = pick(shown);
       else if (zone !== 'panel' && dir === 'right') {
-        to = pick(this.padZone('panel')) ?? this.padZone('panel')[0] ?? null;
+        const panel = shownOf(this.padZone('panel'), scrolls);
+        to = pick(panel) ?? panel[0] ?? null;
       } else if (zone === 'panel' && dir === 'up') to = pick(this.padZone('bars'));
       else if (zone === 'panel' && dir === 'left') {
         const on = this.body.querySelector<HTMLElement>('#map-cards .map-card.on');

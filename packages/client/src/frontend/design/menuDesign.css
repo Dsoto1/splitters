@@ -640,6 +640,8 @@ html.touch #menu .tt-design .d-link { position: relative; }
 html.touch #menu .tt-design .d-link::before { content: ''; position: absolute; inset: 0 -8px; }
 html.touch #menu .tt-design .d-find .d-icon { margin: -21px 0 -7px; padding-top: 14px; }
 html.touch #menu .tt-design .d-search { margin: -21px 0 -7px; border-top: 13px solid transparent; background-clip: padding-box; }
+html.touch #menu .tt-design .d-search:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--d-cyan); } /* (the ring on what is drawn) */
+html.touch #menu .tt-design input { -webkit-user-select: text; user-select: text; }
 html.touch #menu .tt-design :is(.d-chip, .d-filter) { min-width: 44px; }
 html.touch #menu .tt-design .d-keys { display: none; }
 html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
