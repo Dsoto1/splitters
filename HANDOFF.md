@@ -11,6 +11,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - No map format number (79; v80 free), no protocol number, no map, no hub file. Not touched: Spectate, the first joins, the sectors' refills, the other modes.
 
 ## Claim (2026-12-23 11:22 UTC, lane B weapons session): DM-STARTS, a count only
+- **Counted, closed:** docs/bots/2026-12-23-dm-starts.md. `pickSpawn` can give a point it never looked at (21 % of starts). No repair claimed: the lead writes the item.
 - What each Deathmatch start was like against the best one free (lane B's lead, 11:17 UTC). `proto/dm-starts` (`tools/bots/starts.ts`, `modes.ts --starts`), a page in docs/bots/. No rule changes, no product file.
 
 ## Claim (2026-12-23 11:15 UTC, lane B weapons session): SIDESTEP-EDGE, a bot's sidestep in a fight looks for the edge too
