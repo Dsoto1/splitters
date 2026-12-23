@@ -2,10 +2,11 @@
 
 23 December 2026, second version. Written by the campus session. **Nothing of this is in the game.** The pieces stand in
 a throwaway checkout, and the owner has yet to say whether the chapel is built. `patches/chapel-pieces.patch` holds their
-sources and tests (it applies to main `dadd1891d`), `patches/chapel-pieces-changes.diff` only what changed since the
+sources and tests (it applies to main `e9ebcaad6`), `patches/chapel-pieces-changes.diff` only what changed since the
 version lane A read; after applying the patch, `pnpm content:rebuild` makes the models, the tables and the locks again.
 Requests 13 (tall windows with stepped buttresses) and 14 (chapel lamps, flags, hymn boards) of `MAPMAKER_REQUESTS.md`
-are what they answer. They need no map format number and no change in the engine, and every piece works on any map. All of it is our own work: nothing of Kenney's or Quaternius', no downloaded model or picture.
+are what they answer. They need no map format number and no change in the engine, and every piece works on any map. All
+of it is our own work: nothing of Kenney's or Quaternius', no downloaded model or picture.
 
 **Where it stands.** Lane A read the first version whole on 23 December, 15:05 UTC: sound, and yes to every file it
 touches. What it asked for before a landing, and what this version does:
@@ -23,13 +24,14 @@ pointed, with its own stonework, and clear of the porch's battlements; the aisle
 battlements are one block a side; the hanging behind the altar is a truer green; walls and piers start 25 cm in the
 ground; the flat-roofed ends have a ceiling of their own, so no strip of its wood shows outside.
 
-**Three faults of my own, found by measuring and closed:**
+**Four faults of my own, found by measuring and looking, and closed:**
 
 | Fault | How it was found | Closed by |
 |---|---|---|
 | Beside, under and over the front window's glass 3 to 6 cm of the wall's opening stayed open to shots | 671,540 shots along the edges of all eleven windows, from both sides, straight and slanted; 8,938 passed | the opening starts at the glass's foot, the glass's box is 5 cm wider than it on each side and 13 cm higher; none passes now. A test in the patch |
 | Behind each stair tower a shaft 1.7 m wide ran from the roof to the ground, between the tower's slanted side, the landing's wall and the nave. Nobody comes there on foot; whoever came over the roof fell in for good | bodies moving at random for minutes, one of them off the roof; then a search from above over the whole chapel | the landing's roof runs on to the nave, no block more; no such place is left. A test in the patch |
 | The gallery's two corners were cut off for bots by its pews | a map of every place one can stand | the pews stand against the side walls |
+| The landing's two side walls ended level while its roof falls towards the nave: their last metre and a half stood out of the slates, to be seen from the air only | the pictures from above | the walls step down under the roof, in the same two blocks; from below they still meet the boards |
 
 ## The files the patch touches
 
@@ -77,7 +79,7 @@ Any number of bays stand side by side; the front stands before a gallery bay, on
 
 | Piece and options | Blocks | Tiles | Props | Lights | Solid and drawn boxes |
 |---|---|---|---|---|---|
-| front | 28 | 3 | 3 | 4 | 305 |
+| front | 28 | 3 | 3 | 4 | 309 |
 | bay, pews | 28 | 3 | 7 | 3 | 175 |
 | bay, gallery, both aisles closed at the west | 36 | 6 | 8 | 4 | 248 |
 | bay, altar, one door outside, one door east | 68 | 5 | 7 | 5 | 212 |
@@ -101,14 +103,17 @@ Nothing glows, flickers or moves. The chandelier is the one the game has, with i
 - **The tests that name every piece are in the patch,** with the new names, the turret's climb, the walks through both
   set pieces and the two new ones named above: `kit`, `kitProps`, `tilesData`, `setPiecesCampus`, `setPiecePlay` and
   `coverageMap`, 203 of 203. Each of the two new ones fails on the version before its cure.
-- **Bots climb the turret's stair:** in four turns at six places on the ground's grid, up and down, 48 of 48 ways.
+- **Bots climb the turret's stair:** in four turns at six places on the ground's grid, up and down, 48 of 48 ways. Lane
+  A has measured it far more closely since (16:46 UTC): 3,200 of 3,200 ways, with their cure for winding stairs and
+  without it.
 - On a scratch copy of the campus with a front and five bays, bots reach both towers, the gallery, the nave, both aisles,
   the altar and every room behind it. The navigation audit finds no trap.
 - **Players' own bodies, small, standard and large, by the game's own movement:**
   - 1,440 walks between 16 places (forecourt, entrance, nave, both aisles, both towers, landing, gallery, altar, the rooms
     behind it, the office below), walking and running: every one arrives.
-  - 216 bodies moving at random for half a minute each, set down all over the chapel, and 96 more set down on its roofs:
-    asked 2,086 times in all whether they can still walk out, every one can, and none falls out of the world.
+  - 216 bodies moving at random for half a minute each, set down all over the chapel, and 168 more set down on its roofs
+    (72 of them after the last change there): asked 2,590 times in all whether they can still walk out, every one can,
+    and none falls out of the world.
   - 9,504 times pressed against a window from both sides, running and jumping, straight and slanted: nobody gets through.
 - **Shots:** 3.78 million, from every room in every direction, come out only by the doors, the aisles' and end rooms' open
   windows, the arrow slits and between the towers' battlements.
@@ -127,3 +132,4 @@ and one straight stair, in step 50; no Spiral Stair.)
    doorway.
 2. **The Spiral Stair (`core.stair_spiral`) fails for bots at one place of the ground's grid:** unturned, 16 cm off the
    grid both ways, they come neither up nor down. The other 46 of 48 ways are right. No map is known to have one there.
+   **Lane A has found it to be wider than that and built a cure** (STAIR-SPIRAL-GRID, `wip/fix-spiral-grid`).
