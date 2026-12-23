@@ -65,3 +65,77 @@ describe('nobody starts on top of another player', () => {
     for (const s of out) expect(m.inPlay(s.pos)).toBe(true);
   });
 });
+
+/**
+ * The place beside a point as it was first written: every ring place gets the full look (headroom, floor, sight, the
+ * navmesh, the play area), and only then is anyone standing there noticed. The search must give the same places.
+ */
+function plainSearch(m: Any, at: Vec3, yaw: number, occupants: readonly Vec3[], apart: number): Vec3 | null {
+  for (const [r, sight] of [[3, true], [1.6, true], [4.5, true], [3, false], [4.5, false], [6, false]] as const) {
+    for (let k = 0; k < 8; k++) {
+      const a = yaw + Math.PI + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 4);
+      const pos = { x: at.x + Math.sin(a) * r, y: at.y, z: at.z + Math.cos(a) * r };
+      if (!m.physics.headroom({ x: pos.x, y: pos.y + 0.05, z: pos.z }, PLAYER.height)) continue;
+      const floor = m.physics.raycastWorld({ x: pos.x, y: pos.y + 0.5, z: pos.z }, { x: 0, y: -1, z: 0 }, 1.5);
+      if (floor === null) continue;
+      if (sight && !m.physics.lineOfSight({ x: at.x, y: at.y + 1, z: at.z }, { x: pos.x, y: pos.y + 1, z: pos.z })) continue;
+      const spot = { x: pos.x, y: pos.y + 0.5 - floor, z: pos.z };
+      const q = m.nav.closestPoint({ x: spot.x, y: spot.y + 0.5, z: spot.z }, { x: 0.6, y: 1.2, z: 0.6 });
+      if (!q || Math.abs(q.y - spot.y) >= 1 || !m.inPlay(spot)) continue;
+      if (occupants.some((o) => Math.abs(o.y - spot.y) <= 2 && Math.hypot(o.x - spot.x, o.z - spot.z) < apart)) continue;
+      return spot;
+    }
+  }
+  return null;
+}
+
+describe('the search for a place beside a taken point', () => {
+  // (Full starts: a flat map, one with a side on a shelf, one filled past its sizes, one with floors over each other.)
+  it.each([
+    ['diamond_park', 'core.ctf', 12, 24],
+    ['diamond_park', 'core.ctf', 12, 72],
+    ['pantry_raid', 'core.ctf', 12, 24],
+    ['st_johns', 'core.tdm', 12, 72],
+    ['cedar_lane', 'core.tdm', 12, 48],
+  ] as const)('%s, %s, %i a side, %i in: the same places, looked at once and only where nobody stands', (id, mode, size, filled) => {
+    const proto = Match.prototype as Any;
+    const search = proto.besideSpot;
+    const spawn = proto.spawn;
+    let searches = 0;
+    let looks = 0;
+    let taken = 0;
+    let again = 0;
+    let seen = new Set<string>();
+    proto.spawn = function (this: Any, c: Combatant) {
+      seen = new Set();
+      spawn.call(this, c);
+    };
+    proto.besideSpot = function (this: Any, at: Vec3, yaw: number, occupants: readonly Vec3[], apart: number) {
+      searches++;
+      const key = `${at.x},${at.y},${at.z},${apart}`;
+      if (seen.has(key)) again++;
+      seen.add(key);
+      const plain = plainSearch(this, at, yaw, occupants, apart);
+      const headroom = this.physics.headroom;
+      this.physics.headroom = (p: Vec3, h: number) => {
+        looks++;
+        if (occupants.some((o) => Math.abs(o.y - p.y) < 0.9 && Math.hypot(o.x - p.x, o.z - p.z) < apart)) taken++;
+        return headroom.call(this.physics, p, h);
+      };
+      const found = search.call(this, at, yaw, occupants, apart);
+      this.physics.headroom = headroom;
+      expect(found).toEqual(plain);
+      return found;
+    };
+    try {
+      expect(starts(id, mode, size, 1, filled).out).toHaveLength(filled);
+    } finally {
+      proto.besideSpot = search;
+      proto.spawn = spawn;
+    }
+    // The searches are there to compare, none is made twice for one start, and no look goes to a place somebody is on.
+    expect(searches).toBeGreaterThan(5);
+    expect(looks).toBeGreaterThan(0);
+    expect({ again, taken }).toEqual({ again: 0, taken: 0 });
+  });
+});
