@@ -628,6 +628,7 @@ points.
 - **Streak pick** (on unless switched off): 3 kills in one life earn a pick: at the next spawn the death screen offers
   three cards (the next card and the two after; each a jackpot 15 % of the time), 1-3 or a click chooses; a person's
   respawn waits up to 6 s for the choice (choosing spawns at the usual time), and the first card plays if they don't.
+  A third kill that lands after their own death puts the offer up for the spawn they are waiting for.
   The pick is `PlayerInput.say` 180-182, checked by the match (only while down, only with an offer, once).
 - **Variants** (Match Setup's chips, off by default): **Earned rerolls** (a token per 2 kills, 2 at most; R or the
   button on the death screen spends one for a new next card, or a new pick: `say` 185); **Swap on kill** (you become

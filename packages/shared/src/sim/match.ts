@@ -8406,7 +8406,7 @@ export class Match {
         this.creditTeam(scorer.faction, r.bonus);
       }
       if (scorer && r.swap && scorer.alive) this.swapLook(scorer, r.swap);
-      if (victim.kind === 'bot') this.roulette.botChoose(victim, this.botBodyStyle(victim));
+      for (const b of [victim, scorer]) if (b?.kind === 'bot' && !b.alive) this.roulette.botChoose(b, this.botBodyStyle(b));
     }
     if (!credited || credited.npc || this.rules.scoreLimit <= 0) return;
     const score = this.teams && credited.faction ? (this.teamScores().get(credited.faction) ?? 0) : credited.kills;
