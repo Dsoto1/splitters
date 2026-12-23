@@ -563,6 +563,41 @@ describe("a preview's lamp lights only while the preview is shown", () => {
   }, 120_000);
 });
 
+describe('with the levels above hidden', () => {
+  /** Whether the level being edited draws a wall's street side (facing south) solid at a point on it: not see-through, no hole. */
+  const solidAt = (view: View, [x, y, z]: readonly [number, number, number]): boolean =>
+    view.scene.meshes.some((m) => {
+      const at = /^edmap(?!dim)/.test(m.name) && m.isEnabled() && m.visibility === 1 ? m.getVerticesData('position') : null;
+      const idx = m.getIndices() ?? [];
+      if (at)
+        for (let i = 0; i < idx.length; i += 3) {
+          const t = [0, 1, 2].map((k) => idx[i + k]! * 3);
+          if (t.some((c) => Math.abs(at[c + 2]! - z) > 0.01)) continue;
+          // (Inside the triangle: on the same side of all three edges.)
+          const turns = t.map((a, k) => ((b) => (at[b]! - at[a]!) * (y - at[a + 1]!) - (at[b + 1]! - at[a + 1]!) * (x - at[a]!))(t[(k + 1) % 3]!));
+          if (turns.every((v) => v >= 0) || turns.every((v) => v <= 0)) return true;
+        }
+      return false;
+    });
+
+  it('the wall over a window, a door and an arch is drawn with the storey it belongs to', async () => {
+    const edges = { '0,0:S': 'window', '1,0:S': 'door', '2,0:S': 'arch' } as const;
+    const building = { roof: 'flat', rev: 1, storeys: [0, 1].map((z) => ({ z, bays: ['0,0', '1,0', '2,0'], edges })) } as unknown as BuildingData;
+    const def = { ...buildingDefinition('local.row', 'Row', building), category: 'My structures', building } as Built;
+    const blank = newMapDocument('Storeys');
+    const doc: MapDocument = { ...blank, classicStructure: { ...blank.classicStructure, tiles: [] }, terrain: null, setPieceDefs: [def], setPieces: [{ id: 'row', piece: def.id, x: 0, y: 0, z: 0, rotation: 0, mirror: false }] };
+    const walls = expandSetPieces(doc, lib).map.entities.flatMap((e) => (e.kind === 'block' && e.doorways?.length ? [e] : []));
+    expect(walls).toHaveLength(6);
+    const view = newView();
+    for (const level of [0, 1])
+      for (const showAll of [false, true]) {
+        await draw(view, doc, { level, showAll });
+        const over = walls.filter((w) => Math.floor(w.position[1] / 4) === level).map((w) => solidAt(view, [w.position[0], w.position[1] + w.size[1] - 0.05, w.position[2] - w.size[2] / 2]));
+        expect(over, `level ${level}, every level ${showAll ? 'shown' : 'not shown'}`).toEqual([true, true, true]);
+      }
+  });
+});
+
 /** The parts of the map as drawn, by their meshes' names. */
 const PARTS: readonly (readonly [string, RegExp])[] = [
   ['ground', /^edmap_terrain(?!.*_cut$)/],

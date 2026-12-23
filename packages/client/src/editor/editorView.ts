@@ -48,6 +48,7 @@ import { BuildAreaVisuals } from './buildAreaVisuals.ts';
 import { LevelGuides } from './levelGuides.ts';
 import { GroundGlass } from './groundGlass.ts';
 import { SmallIcons } from './smallIcons.ts';
+import { boxLevels } from './surfaceBoxes.ts';
 import { RenderGate } from './renderGate.ts';
 import { isSmallThing } from './editorParts.ts';
 import { VIEW_COVER_IDS, labelFits, type ScreenRect } from './viewLabels.ts';
@@ -520,10 +521,11 @@ export class EditorView {
     // (Decks: a building's deck, its legs and its rails belong to the storey they stand on, however high the deck: a
     // slab 2 m up or more would go by its top to the level above and be cut away while it is being drawn.)
     const deckZ = this.deckLevels;
+    const heights = boxLevels(doc);
     const levelOf = (b: WorldBox) => {
       const deck = deckZ.get(b.sourceId);
       if (deck !== undefined) return deck;
-      const byHeight = boxLevel(b, levelHeight);
+      const byHeight = heights(b);
       const z = tileZ.get(b.sourceId);
       return z === undefined ? byHeight : Math.max(z, byHeight);
     };
@@ -2462,13 +2464,4 @@ export function standingKey(boxes: readonly WorldBox[]): string {
     c = (c + k) | 0;
   }
   return `${outline.size}:${a}:${c}`;
-}
-
-/**
- * The level a drawn box is on by its height: a slab (a floor box up to a metre thick) by its top, anything else by its
- * middle. The view cuts away the boxes on levels above the one being edited; picks skip them too (partPick.ts).
- */
-export function boxLevel(b: Pick<WorldBox, 'kind' | 'min' | 'max'>, levelHeight: number): number {
-  const slab = b.kind === 'floor' && b.max[1] - b.min[1] <= 1;
-  return slab ? Math.round(b.max[1] / levelHeight) : Math.floor((b.min[1] + b.max[1]) / 2 / levelHeight);
 }
