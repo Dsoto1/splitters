@@ -14597,7 +14597,7 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
     check(before.gun === 'core.railgun' && before.left > 0 && idle.left === before.left && idle.shots === 0 && idle.stray === 0, `with no trigger pressed the watch sees no shot and no star, and no round goes (control: ${JSON.stringify(idle)})`);
     // One round: the trigger is held through the railgun's wind-up and let go once the match has fired. Then the late look: the star is out again and 30 more frames are drawn before anything is read.
     await page.evaluate(() => (window.__autoInput = { buttons: 2 }));
-    await page.waitForFunction(() => window.__starStep.fired && window.__starStep.shots.some((x) => x.draws > 0), null, { timeout: T(60000), polling: 250 }).catch(() => {});
+    await page.waitForFunction(() => window.__starStep.fired && window.__starStep.shots.some((x) => x.draws > 0), null, { timeout: T(30000), polling: 250 }).catch(() => {});
     await page.waitForFunction(() => !window.__cs.view.flash.isEnabled(), null, { timeout: T(30000), polling: 'raf' }).catch(() => {});
     await drawn(30);
     const shot = await starRead();
