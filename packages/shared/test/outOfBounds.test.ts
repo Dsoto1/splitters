@@ -3,7 +3,7 @@
 // every body, squad spawns refuse a teammate outside the play area, and nobody stays outside it.
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUTTON_CROUCH, BUTTON_PRONE, DEFAULT_RULES, buildMapGeometry, initPhysics, loadMap, type GameEvent, type MapDocument, type MapEntity } from '../src/index.ts';
+import { BUTTON_CROUCH, BUTTON_JUMP, BUTTON_PRONE, DEFAULT_RULES, buildMapGeometry, initPhysics, loadMap, type GameEvent, type MapDocument, type MapEntity } from '../src/index.ts';
 import { Match, OUT_OF_BOUNDS, initNavigation, type Combatant } from '../src/match.ts';
 import { TICK_RATE } from '../src/sim/constants.ts';
 import { makeMap } from './helpers.ts';
@@ -114,6 +114,70 @@ describe('outside the play area', () => {
       // No gap: outside, everywhere and each time.
       expect([...ask(0, [...spots, ...spots], strict).values()].some(Boolean)).toBe(false);
     }
+  });
+
+  /**
+   * RAIL-OUT-OF-PLAY (Express Lobby's walkways): a strip 40 m long and 3 m wide in a yard, shut off all round by a rail
+   * `high`, with a roof over the rail at `roof` when given. The navmesh has it cut off; a player jumps a low rail.
+   */
+  function railedStrip(high: number, roof?: number): MapDocument {
+    const map = makeMap(Array.from({ length: 28 }, (_, i) => ({ id: `y${i}`, tile: 'core.yard', x: i % 7, y: Math.floor(i / 7), z: 0, rotation: 0 as const })), [[24, 0, 24], [8, 0, 24]]);
+    const block = (id: string, position: [number, number, number], size: [number, number, number]) =>
+      map.entities.push({ id, kind: 'block', position, size, yaw: 0, pitch: 0, material: null, tint: null, behaviour: 'solid', trigger: null } as unknown as MapEntity);
+    const rails: [number, number, number, number][] = [[24, 6.4, 40.4, 0.2], [24, 9.6, 40.4, 0.2], [3.9, 8, 0.2, 3.4], [44.1, 8, 0.2, 3.4]];
+    rails.forEach(([x, z, w, d], k) => block(`rail${k}`, [x, 0, z], [w, high, d]));
+    if (roof !== undefined) block('roof', [24, roof, 8], [44, 0.3, 7]);
+    return map;
+  }
+  const alongStrip = [5.5, 10, 17, 24, 31, 38, 42.5];
+  /** The watch's own word on standing there for 7 s, each spot in a match of its own: told, and put back? */
+  function watchedAt(map: MapDocument, x: number, first?: number): { told: boolean; back: boolean } {
+    const match = new Match(map, DEFAULT_RULES['core.deathmatch']);
+    const me = match.addHuman('me')!;
+    let told = false;
+    const stand = (at: number, ticks: number) => {
+      put(me, at, 8);
+      me.outsideTicks = 0;
+      for (let i = 0; i < ticks; i++) told = match.step().some((e: GameEvent) => e.e === 'msg' && /Outside the play area/.test(e.text)) || told;
+    };
+    if (first !== undefined) stand(first, 40);
+    told = false;
+    stand(x, (OUT_OF_BOUNDS.back + 1) * TICK_RATE);
+    const back = Math.abs(me.move.pos.x - x) > 0.5 || Math.abs(me.move.pos.z - 8) > 0.5;
+    match.destroy();
+    return { told, back };
+  }
+
+  it('ground behind a rail a player jumps over is in play for the watch, all along it, whoever stood where first', () => {
+    const map = railedStrip(1);
+    expect(alongStrip.filter((x) => { const w = watchedAt(map, x); return w.told || w.back; })).toEqual([]);
+    for (const [first, x] of [[24, 5.5], [5.5, 24], [42.5, 17]] as const) expect(watchedAt(map, x, first), `${x} after ${first}`).toEqual({ told: false, back: false });
+  });
+
+  it('a player does get over that rail, and not over a 3 m one', () => {
+    for (const [high, out] of [[1, true], [3, false]] as const) {
+      const match = new Match(railedStrip(high), DEFAULT_RULES['core.deathmatch']);
+      const me = match.addHuman('me')!;
+      put(me, 24, 8);
+      let furthest = 8;
+      for (let i = 0; i < 120; i++) {
+        match.queueInputs(me.slot, [{ seq: i + 1, forward: 1, right: 0, yaw: 0, pitch: 0, buttons: i % 30 < 3 ? BUTTON_JUMP : 0 }]);
+        match.step();
+        furthest = Math.max(furthest, me.move.pos.z);
+      }
+      expect(furthest > 10.2, `${high} m`).toBe(out);
+      match.destroy();
+    }
+  });
+
+  it('behind a 3 m fence, or under a roof too low to jump under, it stays outside', () => {
+    for (const map of [railedStrip(3), railedStrip(1, 2)]) for (const x of [5.5, 24]) expect(watchedAt(map, x), `${x}`).toEqual({ told: true, back: true });
+  });
+
+  it('starts, squad starts and waves still keep out of it (bots have no way over the rail)', () => {
+    const match = new Match(railedStrip(1), DEFAULT_RULES['core.deathmatch']);
+    for (const x of alongStrip) for (const strict of [false, true]) expect(match.inPlay({ x, y: 0.05, z: 8 }, strict), `${x} ${strict}`).toBe(false);
+    match.destroy();
   });
 
   it('a squad never spawns beside a teammate outside it', () => {
