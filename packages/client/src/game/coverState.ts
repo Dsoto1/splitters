@@ -6,6 +6,7 @@ import { CreateCapsule } from '@babylonjs/core/Meshes/Builders/capsuleBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { THROWABLE_DEFS, deployBoxes, deployExtent, weaponByCode, type CoverSnapshot, type DeployBox, type PhysicsWorld, type Vec3 } from '@tiletrigger/shared';
 import { cloudReady } from './cloudShadows.ts';
+import { FoamWall, foamKit } from './foamWall.ts';
 
 /** Use within this of your planted shield's foot takes it back (sim/match.ts TAKE_REACH, a little less: never a prompt Use won't answer). */
 const COVER_TAKE_REACH = 1.7;
@@ -19,22 +20,24 @@ interface ClientCover {
   /** A planted weapon's code and its planter's slot (sandbags: none). */
   kind?: number;
   owner?: number;
+  /** What a weapon shot: foam. */
+  foam?: FoamWall;
 }
 
 /**
  * A cover kind's boxes and model: sandbags (kind 0: one box) or a planted weapon's `deploy` (the Riot Shield: a tall
- * middle and two lower wings) or what a weapon shot (its projectile's `cover`: the Barrier Foam Cannon's one box, no
- * model). `half` is the overall extent (the model is stretched to fill it); `stretch` says to fill
+ * middle and two lower wings) or what a weapon shot (its projectile's `cover`: the Barrier Foam Cannon's one box; drawn by
+ * foamWall.ts). `half` is the overall extent (the model is stretched to fill it); `stretch` says to fill
  * it on each axis (a planted model), else evenly (the sandbag wall, built to its size).
  */
-export function coverShape(kind: number | undefined): { boxes: readonly DeployBox[]; half: readonly [number, number, number]; model?: string; stretch: boolean } {
+export function coverShape(kind: number | undefined): { boxes: readonly DeployBox[]; half: readonly [number, number, number]; model?: string; stretch: boolean; foam?: true } {
   const deploy = kind ? weaponByCode(kind)?.deploy : undefined;
   if (deploy) {
     const e = deployExtent(deploy.boxes);
     return { boxes: deploy.boxes, half: [e.halfX, e.height / 2, e.halfZ], model: deploy.model, stretch: true };
   }
   const shot = kind ? weaponByCode(kind)?.projectile?.cover : undefined;
-  if (shot) return { boxes: [{ half: shot.half, at: [0, 0] }], half: shot.half, stretch: false };
+  if (shot) return { boxes: [{ half: shot.half, at: [0, 0] }], half: shot.half, stretch: false, foam: true };
   const half = THROWABLE_DEFS.sandbag.projectile.cover!.half;
   return { boxes: [{ half: [half[0], half[1], half[2]], at: [0, 0] }], half, model: THROWABLE_DEFS.sandbag.view?.cover, stretch: false };
 }
@@ -50,34 +53,51 @@ export class CoverState {
   private readonly takenIds = new Set<number>();
   private readonly warmed = new Set<string>();
   private material: StandardMaterial | null = null;
+  /** Nothing heard yet: what the first snapshot has stood before you came. */
+  private first = true;
 
   constructor(
     private readonly scene: Scene,
     private readonly physics: PhysicsWorld,
-    private readonly broke: (at: Vec3) => void,
+    /** Something comes off: a whole cover breaking, foam's or not, or the crumbs of a foam cell. */
+    private readonly broke: (at: Vec3, what: 'cover' | 'foam' | 'crumbs') => void,
     private readonly models?: ModelLibrary,
   ) {}
 
   apply(list: readonly CoverSnapshot[] | undefined): void {
     const seen = new Set<number>();
     let changed = false;
-    for (const [id, x, y, z, yaw, , kind, owner] of list ?? []) {
+    let set = false;
+    for (const [id, x, y, z, yaw, percent, kind, owner] of list ?? []) {
       seen.add(id);
-      if (this.covers.has(id)) continue;
+      const had = this.covers.get(id);
+      if (had) {
+        for (const at of had.foam?.damaged(percent) ?? []) this.broke(at, 'crumbs');
+        continue;
+      }
       const pos = { x, y, z };
       const shape = coverShape(kind);
       const bodies = deployBoxes(shape.boxes, pos, yaw).map((p) => this.physics.createBox(p.centre, p.half, yaw));
-      this.covers.set(id, { node: this.build(id, pos, yaw, shape), bodies, pos, hy: shape.half[1], kind, owner });
+      const node = shape.foam ? this.stand(id, pos, yaw) : this.build(id, pos, yaw, shape);
+      const foam = shape.foam && new FoamWall(this.scene, id, node, shape.half, percent, !this.first);
+      set ||= !!foam;
+      this.covers.set(id, { node, bodies, pos, hy: shape.half[1], kind, owner, ...(foam ? { foam } : {}) });
       changed = true;
     }
     for (const [id, c] of this.covers) {
       if (seen.has(id)) continue;
       for (const b of c.bodies) this.physics.removeCollider(b);
-      c.node.dispose();
       this.covers.delete(id);
-      if (!this.takenIds.delete(id)) this.broke({ x: c.pos.x, y: c.pos.y + c.hy, z: c.pos.z });
       changed = true;
+      // Foam gone in the very snapshot another stands in: it made room (its owner's oldest), nobody shot it down.
+      if (c.foam && set) {
+        c.foam.slump();
+        continue;
+      }
+      c.node.dispose();
+      if (!this.takenIds.delete(id)) this.broke({ x: c.pos.x, y: c.pos.y + c.hy, z: c.pos.z }, c.foam ? 'foam' : 'cover');
     }
+    this.first = false;
     if (changed) this.physics.commit();
   }
 
@@ -96,16 +116,26 @@ export class CoverState {
     void this.models.load(model, true).catch(() => this.warmed.delete(model));
   }
 
+  /** Have the foam's shapes and surfaces ready (a map with the cannon on it; somebody who carries it). */
+  warmFoam(): void {
+    foamKit(this.scene);
+  }
+
   /** Cover `id` was taken back by its planter (the `plant` event): it goes without breaking. */
   taken(id: number): void {
     this.takenIds.add(id);
   }
 
-  /** Its model filling the collision box (without one, or when it can't be fetched: rows of bags). */
-  private build(id: number, pos: Vec3, yaw: number, shape: ReturnType<typeof coverShape>): TransformNode {
+  private stand(id: number, pos: Vec3, yaw: number): TransformNode {
     const node = new TransformNode(`cover_${id}`, this.scene);
     node.position.set(pos.x, pos.y, pos.z);
     node.rotation.y = yaw;
+    return node;
+  }
+
+  /** Its model filling the collision box (without one, or when it can't be fetched: rows of bags). */
+  private build(id: number, pos: Vec3, yaw: number, shape: ReturnType<typeof coverShape>): TransformNode {
+    const node = this.stand(id, pos, yaw);
     const [hx, hy, hz] = shape.half;
     const wall = shape.model;
     if (wall && this.models) {

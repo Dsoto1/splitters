@@ -30,13 +30,13 @@ export const AMMO_LABELS: Record<AmmoType, string> = {
  * lands); `blasterBolt` the Blaster X-42's round (an orange energy streak with a round head, unlit like the beams, steady: no flicker under Reduce flashing);
  * `stinger` the Hornet's homing dart (yellow and black); `slime` the Heart Taser's healing slime (its model); `voltBolt`
  * the Stormvolt Blaster's lightning bolt (the Blaster X-42's bolt, retinted electric cyan); `inverter` the Gravity
- * Inverter (its own model, the amber stasis cube, glowing steady once armed).
+ * Inverter (its own model, the amber stasis cube, glowing steady once armed); `foam` the Barrier Foam Cannon's glob.
  */
 export const PROJECTILE_VISUALS = [
   'grenade', 'rocket', 'plasma', 'orb', 'frag', 'mine',
   'bubble', 'goo', 'oil', 'flame', 'disc', 'nail', 'flare', 'swarm', 'vortex', 'shard', 'sticky', 'molotov', 'gas', 'bolt',
   'holy', 'banana', 'sheep', 'bomblet', 'bomb', 'sandbag', 'spear', 'dynamite', 'vortexNade', 'smoke', 'flareShot',
-  'ammoBox', 'arrow', 'blasterBolt', 'stinger', 'slime', 'frost', 'voltBolt', 'inverter',
+  'ammoBox', 'arrow', 'blasterBolt', 'stinger', 'slime', 'frost', 'voltBolt', 'inverter', 'foam',
 ] as const;
 export type ProjectileVisual = (typeof PROJECTILE_VISUALS)[number];
 
@@ -61,7 +61,7 @@ export type RoundImpactLook = (typeof ROUND_IMPACT_LOOKS)[number];
  */
 export const STREAM_VISUALS: ReadonlySet<ProjectileVisual> = new Set([
   'goo', 'bubble', 'plasma', 'oil', 'blasterBolt', 'voltBolt',
-  'arrow', 'nail', 'stinger', 'shard', 'vortex', 'slime', 'rocket', 'grenade', 'disc', 'flare', 'swarm', 'orb', 'frost', 'spear',
+  'arrow', 'nail', 'stinger', 'shard', 'vortex', 'slime', 'rocket', 'grenade', 'disc', 'flare', 'swarm', 'orb', 'frost', 'spear', 'foam',
 ]);
 
 /**

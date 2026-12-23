@@ -248,7 +248,7 @@
     "core.oil_slicker": "sprays a lobbed stream: a sight on the bore would point over where it lands",
     "core.lmg": "a rotary gun fired from the hip: its top rail rides over the barrels' housing, well above the bore",
     "core.flare_gun": "a flare pistol: fired from the hand, its flare lobbed",
-    "core.barrier_foam": "the Barrier Foam Cannon: a wide open muzzle and no sights: it lobs a glob at the ground, aimed over its top; no optic offered (the new kinds stay as made until the owner has played them)",
+    "core.barrier_foam": "the Barrier Foam Cannon: its flip-up sights don't line up (content/sight-fit.json) and its glob flies in an arc: aimed over its top by the crosshair; no optic offered (the new kinds stay as made until the owner has played them)",
     "core.repulsion": "the Repulsion Cannon: no sights, valves and a tank along its top (content/sight-fit.json): a short-range cone aimed over its top; no optic offered (the new kinds stay as made until the owner has played them, 2026-12-14)",
     "core.stormvolt": "the Stormvolt Blaster: a front post over the muzzle shroud and the coil housing behind it, no rear sight (content/sight-fit.json): aimed over its top, the post under the dot; no optic offered (the new kinds stay as made until the owner has played them, 2026-12-14)",
     "core.hornet": "a spiked crest over its whole top (the Hornet Needler): fired from the hand, its stingers home"

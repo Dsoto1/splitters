@@ -21,6 +21,16 @@
       "meshy": true,
       "glb": true
     },
+    "meshy-community-drive-1127": {
+      "title": "Meshy community models of the owner's Drive weapons folder of 2026-11-27 (textured GLB downloads)",
+      "creator": "Meshy community (CC0; the owner's rule for shared models they haven't said they made)",
+      "url": "https://www.meshy.ai",
+      "license": "CC0-1.0",
+      "licenseFile": "assets-src/meshy-community/License.txt",
+      "retrieved": "2026-12-23",
+      "meshy": true,
+      "glb": true
+    },
     "meshy-owned-drive-1214": {
       "title": "Tile Trigger originals (made with Meshy): the owner's new-kind weapon models (textured GLB downloads from the owner's Drive, made 2026-11 and imported 2026-12-14)",
       "creator": "Meshy, owned (made by the owner on their Meshy subscription; owner, 2026-12-14: \"pretty sure they're mine, I made them in Meshy. i have been making and replacing all the originals\")",
@@ -3487,6 +3497,24 @@
       "pack": "meshy-owned-drive-1214",
       "glb": "Meshy_AI_repulsion_cannon_model_20261121_image-to-3d-texture.glb",
       "label": "Repulsion Cannon (the owner's own Meshy model, owner's Drive https://drive.google.com/file/d/1JSaPlKIG97A8FqO1pzALxqUjX526pDL3, 2026-11-27)",
+      "forward": "-x",
+      "length": 0.8,
+      "triangles": 14000,
+      "maxError": 0.03,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/barrier_foam.glb",
+      "pack": "meshy-community-drive-1127",
+      "glb": "Meshy_AI_barrier_foam_cannon_3d_20261122_image-to-3d-texture.glb",
+      "label": "Barrier Foam Cannon (owner's Drive https://drive.google.com/file/d/165jDBCVik5TzUBovkg4pJnaakgb-UkIK, 2026-11-27)",
       "forward": "-x",
       "length": 0.8,
       "triangles": 14000,

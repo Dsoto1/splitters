@@ -7,6 +7,8 @@ import type { Material } from '@babylonjs/core/Materials/material';
 import { watchCloudShadows } from '../src/game/cloudShadows.ts';
 import { modeMaterial } from '../src/game/flagVisuals.ts';
 import { sandbagMaterial } from '../src/game/coverState.ts';
+import { puckMaterials } from '../src/game/foamPucks.ts';
+import { foamMaterial } from '../src/game/foamWall.ts';
 import { iceMaterial } from '../src/game/iceBlocks.ts';
 import { fortMaterial } from '../src/game/fortsClient.ts';
 
@@ -25,6 +27,10 @@ describe("the modes' materials made mid-match have the cloud shadow at once", ()
     ['flagVisuals mat (a flag, a zone)', (s: Scene) => modeMaterial(s, '#3366ff', 0.3)],
     ['flagVisuals mat, see-through', (s: Scene) => modeMaterial(s, '#3366ff', 0.3, 0.5)],
     ['coverState sandbags', (s: Scene) => sandbagMaterial(s)],
+    ['foamWall smooth', (s: Scene) => foamMaterial(s, 'smooth')],
+    ['foamWall crazed', (s: Scene) => foamMaterial(s, 'crazed')],
+    ['foamWall seam', (s: Scene) => foamMaterial(s, 'seam')],
+    ['foamPucks', (s: Scene) => puckMaterials(s).foam],
     ['iceBlocks ice', (s: Scene) => iceMaterial(s)],
     ['fortsClient piece', (s: Scene) => fortMaterial(s, 'fort_wood_0', { diffuseColor: new Color3(0.5, 0.4, 0.3), specularColor: new Color3(0.05, 0.05, 0.05) })],
     ['fortsClient team strip', (s: Scene) => fortMaterial(s, 'fort_team_1', { diffuseColor: new Color3(1, 0, 0), emissiveColor: new Color3(0.35, 0, 0) })],

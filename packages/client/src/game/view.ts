@@ -37,6 +37,7 @@ import { EnvironmentVisuals } from '../environment/environmentVisuals.ts';
 import { envBatchedOn } from '../environment/envFlag.ts';
 import { grassBendIn, TREAD, treadRadius } from '../environment/grassBend.ts';
 import type { ClientMount } from './mountState.ts';
+import { showCharges } from './foamPucks.ts';
 import { ARSENAL_LOOKS, ZoneVisuals, animateArsenalProjectile, createArc, createArsenalProjectile, createAura, createBeam, layBeam, pointAlong, setAura } from './arsenalVisuals.ts';
 import { following, type MuzzleAnchor } from './muzzleAnchor.ts';
 import { muzzlePoint } from './muzzlePoint.ts';
@@ -3869,6 +3870,11 @@ export class GameView {
       const held = heldModel(def, this.heldTier);
       if (held) this.sharpenViewmodel(def, v, held);
     }));
+  }
+
+  /** The foam charges on the cannon in your hands (foamPucks.ts), each frame. */
+  foamCharges(charges: number): void {
+    if (this.viewmodel && this.viewWeapon === 'core.barrier_foam') showCharges(this.viewmodel, charges);
   }
 
   /** The copy of a gun for your own hands (docs/ARSENAL.md, "Texture tiers"): High's is Medium's under a device's texture cap (deviceBudget.ts). */
