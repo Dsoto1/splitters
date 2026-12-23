@@ -1,6 +1,53 @@
 import { TICK_RATE, type GameEvent } from '@tiletrigger/shared';
 import type { Match } from '@tiletrigger/shared/match';
 
+/** A match's fingerprint and what it launched (CQ01-PROJ-SHOT's scorecards: is an arm's match the same as the baseline's?). Reads only. */
+export class Trail {
+  private readonly bits = new DataView(new ArrayBuffer(8));
+  private a = 0x811c9dc5;
+  private b = 0x9e3779b9;
+  private last = 0;
+  /** Projectiles that flew, by the weapon that sent them (people, bots, NPCs, mounted guns; grenades too). */
+  readonly launched: Record<string, number> = {};
+
+  private put(v: number): void {
+    this.bits.setFloat64(0, v);
+    const h = this.bits.getUint32(0);
+    const l = this.bits.getUint32(4);
+    this.a = Math.imul(this.a ^ h, 0x01000193) ^ (this.a >>> 15);
+    this.a = Math.imul(this.a ^ l, 0x01000193);
+    this.b = Math.imul(this.b ^ l, 0x85ebca6b) ^ (this.b >>> 13);
+    this.b = Math.imul(this.b ^ h, 0xc2b2ae35);
+  }
+
+  /** After every tick: where everyone is and looks, their health and kills, and what is in the air. */
+  step(match: Match): void {
+    for (const c of match.actors()) {
+      const p = c.move.pos;
+      for (const v of [c.slot, p.x, p.y, p.z, c.yaw, c.pitch, c.alive ? 1 : 0, c.health, c.armor, c.kills, c.deaths]) this.put(v);
+    }
+    const m = match as unknown as { nextProjectileId: number; projectiles: { id: number; weapon: string; pos: { x: number; y: number; z: number } }[] };
+    let seen = 0;
+    for (const f of m.projectiles) {
+      this.put(f.id);
+      this.put(f.pos.x);
+      this.put(f.pos.z);
+      if (f.id <= this.last) continue;
+      seen++;
+      this.launched[f.weapon] = (this.launched[f.weapon] ?? 0) + 1;
+    }
+    // Launched and gone within one tick (point blank): counted without its weapon.
+    const gone = m.nextProjectileId - 1 - this.last - seen;
+    if (gone > 0) this.launched['?'] = (this.launched['?'] ?? 0) + gone;
+    this.last = m.nextProjectileId - 1;
+  }
+
+  /** The whole match as one number: two matches with the same one went the same, tick for tick. */
+  get print(): string {
+    return (this.a >>> 0).toString(16).padStart(8, '0') + (this.b >>> 0).toString(16).padStart(8, '0');
+  }
+}
+
 /**
  * Behaviour measures (docs/BOTS.md "Measuring"; `pnpm bench` and the bot scorecard, `pnpm bot-report`): deaths soon
  * after spawning (from the match's first tick, warm-up included), map coverage (the share of the navmesh's 21 m
