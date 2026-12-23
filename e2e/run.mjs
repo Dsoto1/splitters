@@ -28466,6 +28466,8 @@ async function pingrecapFlow(browser) {
         me.shieldUntil = 0;
         me.armor = 0;
         m.damage(me, 500, f, 'core.rifle', true);
+        // The end is held while we look: it lasts 6 s, and a slow runner looked when the next match had begun.
+        m.phaseEndTick = m.tick + 60 * 60;
       });
       const over = await page.waitForFunction(() => window.__cs.phase() === 'intermission' && document.getElementById('scoreboard')?.hidden === false, null, { timeout: T(20000) }).then(() => true, () => false);
       await frames(page, 6);
