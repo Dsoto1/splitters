@@ -5,6 +5,11 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Claim (2026-12-23 10:58 UTC, lane B weapons session): MODE-BOTS (1), Deathmatch bots stop using start points as places to go
+- Branch `wip/fix-dm-bots` from `wip/lane-b-next-7` 0278b9d15, on lane B's lead's order of 10:54 UTC. Study: MODE-01, M1-D1.
+- Files: `packages/shared/src/bots/brain.ts` (only the last choice in the roaming pick), `packages/shared/src/sim/match.ts` (only the bots' view, where `spawnPoints:` is set), a new test in `packages/shared/test`, docs/BOTS.md, CHANGELOG.
+- Not touched: bots with a team, Zombies, NPCs, `pickSpawn` and `spawns.ts`, `coastBot`, `runBots`' think count, `linkClock`, `watchLink`, `parkourMove`, the joining functions, anything under `packages/server`. Measuring stays in a checkout of its own. No merge, prepush or check before the lead says so.
+
 ## Claim (2026-12-23 06:21 UTC, lane B weapons session): CQ01-PROJ-SHOT, Option A (owner's approval 22 Dec; the lead's word 06:21 UTC)
 - Branch `wip/cq01-proj-shot` from `check/lane-b-next-5-20261223` 9180632a4. Order of work: docs/core-feel/2026-12-23-proj-shot-order.md. No prepush and no check before the lead says so.
 - `packages/shared/src/sim/match.ts`: only `fireNow` and a new helper beside `shotSeq`. `packages/client/src/game/view.ts`: only `remoteFlash`, `kick` and a new `holds`. `packages/client/src/game/session.ts`: only the `shot` handler. `packages/client/src/game/ownRounds.ts`: `OwnRounds.shot`. `tools/bots/feel.ts`; `e2e/run.mjs` (`splitscreen10`, `flashing11`, the split-screen flicker moment) with its flow lists; tests of these; CHANGELOG, GUNPLAY_SPEC, BOTS.md, LOOK.md.
