@@ -105,8 +105,13 @@ export interface ModeLogic {
   reset(): void;
   /** Score per team ID (these replace kill totals for team scoring). */
   teamScores(): Map<string, number>;
-  /** Host handoff: take back the team scores a checkpoint carried (teamScores' numbers). */
-  restoreScores?(scores: ReadonlyMap<string, number>): void;
+  /**
+   * Host handoff: take back the team scores a checkpoint carried (teamScores' numbers). Round modes play the round from
+   * its start with everyone in it; `round`: its number (roundToPlay), where the checkpoint carries one.
+   */
+  restoreScores?(scores: ReadonlyMap<string, number>, round?: number): void;
+  /** Round modes: the round a successor host would play, the next one once this one is won (for the checkpoint). */
+  roundToPlay?(): number;
   snapshot(): ModeSnapshot;
   /** May this player not drive or ride vehicles right now (flag carriers)? */
   blocksVehicle(c: Combatant): boolean;

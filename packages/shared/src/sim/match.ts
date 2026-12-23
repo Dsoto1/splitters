@@ -1304,7 +1304,7 @@ export class Match {
       },
       endRound: (winner, outcome, next) => {
         // A map that offers co-op tells its mission there: its "players win" or "lose" is no end of a team match or a wave game played on it.
-        if (outcome && !next && this.rules.mode !== 'core.coop' && this.map.metadata.supportedModes.includes('core.coop')) return;
+        if (outcome && !next && !this.rules.missionEnds && this.rules.mode !== 'core.coop' && this.map.metadata.supportedModes.includes('core.coop')) return;
         this.endRound(winner, outcome, next);
       },
       encounter: (id, op, order) => {
@@ -1581,7 +1581,7 @@ export class Match {
           ...this.map.entities.filter((e) => e.kind === 'encounter' || e.kind === 'spawn').map((e) => ({ x: e.position[0], y: e.position[1], z: e.position[2] })),
           ...this.nav.places(),
         ]),
-      inPlay: (p) => this.inPlay(p),
+      inPlay: (p) => this.inPlay(p, true),
       sees: (a, b) => this.physics.lineOfSight(a, b),
       spawnZombie: (pos, health, speed) => {
         const id = this.spawnNpc(horde, 'zombie', pos, this.rng() * Math.PI * 2);
@@ -1623,7 +1623,7 @@ export class Match {
             ...this.map.entities.filter((e) => e.kind === 'spawn' || e.kind === 'encounter').map((e) => ({ x: e.position[0], y: e.position[1], z: e.position[2] })),
             ...this.nav.places(),
           ]),
-        inPlay: (p) => this.inPlay(p),
+        inPlay: (p) => this.inPlay(p, true),
         sees: (a, b) => this.physics.lineOfSight(a, b),
         spawnZombie: (pos, health, speed, wave) => {
           const id = this.spawnNpc(horde, hordeRole(wave, this.rng()), pos, this.rng() * Math.PI * 2);
@@ -9169,6 +9169,8 @@ export class Match {
    * by resume() after its reset of the mode (then cleared).
    */
   handedMode: BreakthroughCheckpoint | null = null;
+  /** The round the checkpoint says to play (the old host's `mode.roundToPlay()`), used the same way; null: counted from the rounds won. */
+  handedRound: number | null = null;
 
   /**
    * Host handoff: everyone in the match as they stand now (people, away players and Player Bots), for a
@@ -9332,9 +9334,13 @@ export class Match {
       this.phaseEndTick = this.tick + Math.max(1, timeLeft) * TICK_RATE;
     }
     // Used in play only (a checkpoint between matches has no round to carry on); never left for a later resume.
+    const round = this.handedRound ?? undefined;
     this.handedMode = null;
-    if (teams?.length && this.mode) this.mode.restoreScores?.(new Map(teams));
-    else if (teams?.length && this.teams && !this.zombies) {
+    this.handedRound = null;
+    if (teams?.length && this.mode) {
+      // (Before play there is no score or round to carry on: play starts as a new match's does.)
+      if (phase === 'playing' || phase === 'intermission') this.mode.restoreScores?.(new Map(teams), round);
+    } else if (teams?.length && this.teams && !this.zombies) {
       // Team Deathmatch: the old host's ledger (points stay with the team that earned them, whoever is on it now).
       this.teamPoints.clear();
       for (const [team, n] of teams) if (this.teams.some((t) => t.id === team)) this.teamPoints.set(team, n);
@@ -9741,13 +9747,14 @@ export class Match {
    * In the play area: inside the boundary, and not on ground that can't get back to the spawns' area: none that routes
    * back (NavWorld.stranded), nor the step or hop bots take off a cut-off patch (NavWorld.escapes: a sunken court, a
    * pool) with nothing a body bumps into in the way (a fence's posts and its body-only box count; sight lines don't).
-   * Where a squad may spawn beside a teammate, and where nobody is moved from.
+   * Where a squad may spawn beside a teammate, and where nobody is moved from. `strict` (where a wave rises: it must get
+   * to the players by itself): NavWorld.stranded's.
    */
-  inPlay(p: Vec3): boolean {
+  inPlay(p: Vec3, strict = false): boolean {
     if (!this.insideBounds(p)) return false;
     // (A lean match, a solo range: its bounds are the play area; no navmesh made for its patches.)
     if (this.lean && !this.navNow) return true;
-    if (!this.nav.stranded(p)) return true;
+    if (!this.nav.stranded(p, strict)) return true;
     const goal = (this.homeGoal ??= this.nav.mainPlaces()[0] ?? null);
     if (!goal) return true;
     const moveRay = (a: Vec3, b: Vec3, h: number): boolean => {

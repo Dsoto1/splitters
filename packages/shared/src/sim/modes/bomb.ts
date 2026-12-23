@@ -45,6 +45,8 @@ export class BombMode implements ModeLogic {
   private readonly wins = new Map<string, number>();
   private restartAt: number | null = null;
   private roundStart = 0;
+  /** A change of host: the round in play (or the one a break led to) starts afresh on the next tick, everyone in it. */
+  private again = false;
   /** The last tick the round was in play and undecided (its clock is in the snapshot only then). */
   private liveAt = -Infinity;
   /** The match clock ran out during this round: it is the match's last (overtime). */
@@ -100,6 +102,7 @@ export class BombMode implements ModeLogic {
   }
 
   private startRound(): void {
+    this.again = false;
     this.restartAt = null;
     this.lastRound = false;
     this.roundStart = this.host.tick;
@@ -129,6 +132,11 @@ export class BombMode implements ModeLogic {
 
   step(): void {
     const host = this.host;
+    if (this.again) {
+      this.again = false;
+      this.play();
+      return;
+    }
     if (this.restartAt !== null) {
       if (host.tick >= this.restartAt) this.nextRound();
       return;
@@ -274,6 +282,10 @@ export class BombMode implements ModeLogic {
     // Sides swap at half: the attackers' role (and their spawns, trips and the bots' goals) goes to the other team.
     const swapped = this.attackIndex !== side;
     if (swapped) this.host.retrip?.();
+    this.play(swapped);
+  }
+
+  private play(swapped = false): void {
     respawnEveryone(this.host);
     this.startRound();
     if (swapped) this.host.emit({ e: 'sides', a: 'swap', round: this.round, team: this.attackers });
@@ -293,11 +305,16 @@ export class BombMode implements ModeLogic {
   restoreScores(scores: ReadonlyMap<string, number>): void {
     for (const t of this.host.teams) this.wins.set(t.id, scores.get(t.id) ?? 0);
     // Every round has a winner, so the rounds played are the wins: the round (and with it the side each team plays,
-    // after the swap) carries over too. The round in play starts afresh, as before.
+    // after the swap) carries over too.
     const side = this.attackIndex;
     this.round = 1 + [...this.wins.values()].reduce((a, b) => a + b, 0);
     if (this.attackIndex !== side) this.host.retrip?.();
     this.startRound();
+    this.again = true;
+  }
+
+  roundToPlay(): number {
+    return this.restartAt === null ? this.round : this.round + 1;
   }
 
   teamScores(): Map<string, number> {

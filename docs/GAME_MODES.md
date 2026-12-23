@@ -62,7 +62,11 @@ alone (`PrivateState` `rw`); after a change of host they are forgotten (`RESPAWN
 **A new round** of Elimination, Bomb, Hostage Rescue or Breakthrough, and each Fort Wars phase, starts everyone at their
 own spawns, last round's survivors too, as the match does: all leave the field before the first comes back
 (sim/modes/roundStart.ts), so no squad spawn puts a player beside a teammate where the last round left them
-(`packages/shared/test/roundStartSpawns.test.ts`).
+(`packages/shared/test/roundStartSpawns.test.ts`). **After a change of host** Elimination, Bomb and Hostage Rescue play
+the round in play, or the one a break led to, from its start with everyone in it, said as "Round N"; whoever was down
+came over down before, so a side that had just lost a round lost the next on its first tick. The round's number is the
+rounds won plus one, or the checkpoint's own (`ModeLogic.roundToPlay`, `Match.handedRound`), as an Elimination round can
+end with no winner (`packages/shared/test/roundHandover.test.ts`).
 
 **Awards** (sim/awards.ts), on the scoreboard at the end of every match (any mode), each to one player still in it
 (ties to the lower slot; an award nobody earned isn't given):
@@ -426,7 +430,7 @@ the forts (`sim/modes/forts.ts`, pieces and placement rules in
   - Wire: `ModeSnapshot.sd` (1 once swapped) and the `sides` event (docs/MULTIPLAYER_PROTOCOL.md, section 36).
   - Host handoff: a checkpoint carries the team scores; every round has a winner, so the round (and so the side) is
     the rounds won plus one, and the new host carries on on the right side. The round in play at the handoff starts
-    afresh (as before).
+    afresh, with everyone in it.
 - **The last round** (owner, 2026-12-23: "let the last Bomb or Hostage round finish"; `overtime()` in `bomb.ts` and
   `hostage.ts`): when the match clock runs out mid-round, everyone is told "Time's up: last round" and that round plays
   to its own end (a plant, a defuse, a rescue, its own clock), whatever the score; then the match ends on the rounds
@@ -454,10 +458,11 @@ of zombies (`sim/zombies.ts`).
 - **Where they come from.** Out of sight, 16–70 m from the nearest player:
   the map's NPC spawners first (so a vent, hatch, burrow or breach spawner
   makes them climb out of it), then spawn points, then open floor; only places
-  in play (`Match.inPlay`: not the ground outside the walls).
+  in play (`Match.inPlay`, strict: a way to the spawns; not the ground outside
+  the walls or under the map, however large).
 - **A wave can always be beaten.** One that comes no nearer to anybody for 30 s
-  (`ZOMBIE_LOST_SECONDS`), out of everybody's sight and over 16 m away, rises
-  again elsewhere. Horde goes by both rules too.
+  (`ZOMBIE_LOST_SECONDS`), out of everybody's sight and over 16 m away or on
+  another floor, rises again elsewhere. Horde goes by both rules too.
 - **Zombies** are an NPC kind on the soldiers' rig with Quaternius' zombie
   clips (UAL2): they shamble at the nearest living player and claw (no
   weapon). They always know where you are. They are also an encounter
