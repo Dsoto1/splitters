@@ -7,6 +7,7 @@ import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
+import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 // Side-effect import: registers scene.createPickingRay.
@@ -1284,6 +1285,7 @@ export class EditorView {
     this.retired.delete(id);
     this.retired.set(id, list);
     m.node.setEnabled(false);
+    this.lightLamp(m.node, false);
     list.push({ key: m.key, node: m.node });
     this.retiredCount++;
     if (list.length > RETIRED_EACH) this.unretire(id, list[0]!.key, true);
@@ -1302,7 +1304,32 @@ export class EditorView {
     if (!list!.length) this.retired.delete(id);
     this.retiredCount--;
     if (drop) disposePropNode(m.node);
+    else this.lightLamp(m.node, true);
     return m;
+  }
+
+  /**
+   * A kept marker's lamp, if it has one, leaves the lights, and comes back as it was when the marker is shown again.
+   * Switching its node off is not enough: the clustered container (scenarioVisuals.ts) never asks whether a light is
+   * switched off, so a lamp turned down, deleted or left on another level went on lighting its room.
+   */
+  private lightLamp(node: TransformNode, on: boolean): void {
+    const lights = this.scenario.lightContainer;
+    if (!lights) return;
+    for (const lamp of node.getChildren((n): n is PointLight => n instanceof PointLight, true)) {
+      if (on) {
+        lights.addLight(lamp);
+        continue;
+      }
+      // (The container hands a light it lets go to the scene, where it would shine too, and every mesh would be told that
+      // its lights changed: 9 ms a lamp on St. Jasper's. So the scene takes nothing in meanwhile.)
+      this.scene._blockEntityCollection = true;
+      try {
+        lights.removeLight(lamp);
+      } finally {
+        this.scene._blockEntityCollection = false;
+      }
+    }
   }
 
   /** An entity's visual in MapMaker (spawns have their own marker). */
