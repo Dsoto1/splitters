@@ -1014,12 +1014,13 @@ async function emptyBack(t) {
   check(t, 'and Ann never stood again', (r ?? (await recorded(bo.page))).log.filter(([tick, x]) => tick > since + 60 && x.up.length), (l) => l.length === 0, '[]');
 }
 
-/** Ann's link breaks while they wait for the way back (no Spectate): the place is held, the next host holds it for two minutes from the change, as in every mode; then the ten seconds. */
+/** Ann's link breaks while they wait for the way back (no Spectate): the place is held for sixty seconds in all, whoever hosts; then the ten seconds. */
 async function emptyHeld(t) {
   const all = await loneAttack(t);
-  const { cp } = await leavesAfter(t, all, 28, (cp) => cp.players.some((p) => p.name === 'Ann'));
+  const { cp, passed } = await leavesAfter(t, all, 28, (cp) => cp.players.some((p) => p.name === 'Ann' && p.hold <= 34));
   const { bo } = all;
-  check(t, 'the record: Ann has a place in it', cp.players.filter((p) => p.name === 'Ann').map((p) => [p.k, p.d]), [[3, 1]]);
+  const { k, d, hold } = cp.players.find((p) => p.name === 'Ann');
+  check(t, 'the record: Ann has a place in it, and how long it is still kept', { k, d, hold }, (p) => p.k === 3 && p.d === 1 && p.hold > 10 && p.hold <= 34, 'k 3, d 1, hold up to 34');
   const r0 = await recorded(bo.page);
   check(t, `the next host's first tick (${r0.from}): Ann's place is there, nothing paid again`, [r0.log[0][1].pool, r0.log[0][1].playing, await sim(bo.page, SIDES)], [0, true, { round: 1, attack: ['Ann'], defence: ['Bo', 'Hosty'], pool: 0 }]);
   const r = await until(async () => {
@@ -1027,7 +1028,9 @@ async function emptyHeld(t) {
     return x.lost !== undefined && x;
   }, 200_000);
   if (!r) throw new Error('200 s after the change the attack is not lost');
-  check(t, 'the attack is lost so many seconds after the change: two minutes for the place, then ten', (r.lost - r.from) / 60, (s) => s >= 128 && s <= 133, '130');
+  // (The record is a little older than the change: its own age counts too.)
+  const [least, most] = [10 + hold - Math.ceil(passed) - 6, 10 + hold + 1];
+  check(t, `the attack is lost so many seconds after the change (${hold} s of Ann's sixty left in the record, ${passed.toFixed(1)} s between the hosts): those, then ten`, (r.lost - r.from) / 60, (s) => s >= least && s <= most, `${least} to ${most}`);
   check(t, 'the pool stayed at 0', r.log.filter(([, x]) => x.pool !== 0), []);
 }
 

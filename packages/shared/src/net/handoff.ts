@@ -25,10 +25,11 @@ import type { TallyRow } from '../sim/squadScores.ts';
  * Breakthrough (`fp` in `bt`), the wave of Zombies and Horde (`zo`), King of the Hill's hill (`kh`), a round mode's
  * round (`rn`), Fort Wars' phase, cycle and forts (`fw`), who left play and may be back (`lf`); 6, what each player
  * carries besides their weapons' magazines and reserves (`kit`), and a round of Breakthrough that has begun, or waits
- * with nobody on one side (`b`, `e` in `bt`, `g` in `lf`).
+ * with nobody on one side (`b`, `e` in `bt`, `g` in `lf`); 7, how long a place is still kept for someone whose link was
+ * gone already (`hold`).
  * An older successor carries the match on all the same, from what it reads (docs/MULTIPLAYER_PROTOCOL.md, "Host leaves").
  */
-export const CHECKPOINT_READS = 6;
+export const CHECKPOINT_READS = 7;
 
 /** How often the host sends its successor a checkpoint (seconds). */
 export const CHECKPOINT_EVERY_SECONDS = 3;
@@ -43,9 +44,14 @@ export const HANDOFF_JOIN_SECONDS = 10;
  * How long friends keep trying to get into the successor's match (seconds), a try at a time
  * (HANDOFF_JOIN_SECONDS each). The successor is starting the match it took over at that very moment (on a
  * slow machine its page is busy for a while), so one try is not enough; this stays well inside the time
- * their places are held for them there (twice AWAY.holdSeconds).
+ * their places are held for them there (HANDOFF_HOLD_SECONDS).
  */
 export const HANDOFF_FOLLOW_SECONDS = 90;
+/**
+ * How long the next host keeps the place of whoever was connected to the old one (seconds): twice what a host keeps one
+ * for a link that breaks (AWAY.holdSeconds), as everyone is reconnecting at once, some on slow machines.
+ */
+export const HANDOFF_HOLD_SECONDS = 120;
 /** How long a friend asked to stand by has to open its standby code (seconds) before the host asks someone else. */
 export const STANDBY_ANSWER_SECONDS = 30;
 /** The biggest checkpoint a successor accepts (characters of JSON). */
@@ -60,6 +66,11 @@ export interface CheckpointPlayer {
   kind: 'human' | 'bot';
   /** A person's key, hashed (handoffKey): how their next connection to the successor takes their place back. */
   key?: string;
+  /**
+   * Their link was gone already: how long their place is still kept for them (whole seconds, rounded up), so a change of
+   * host starts that time no second time. Absent: they were connected, or an older host. CHECKPOINT_READS 7.
+   */
+  hold?: number;
   /** This is the successor's own player. */
   succ?: 1;
   /** Signed in: their name is their verified username. */
@@ -237,6 +248,21 @@ export interface MatchCheckpoint {
 
 /** How old a checkpoint is (seconds) as its match is restored, from what the page took off `timeLeft`; 0 where it doesn't say. */
 export const checkpointAge = (cp: Pick<MatchCheckpoint, 'c' | 'timeLeft'>): number => Math.max(0, (cp.c ?? 0) - cp.timeLeft);
+
+/**
+ * The checkpoint as its match goes on `age` seconds after it was made: the clock and an open vote's moved on by them, and
+ * for whoever was gone already the time their place is kept (`hold`), or a spent attack waits for them (`g` in `lf`).
+ */
+export function agedCheckpoint(cp: MatchCheckpoint, age: number): MatchCheckpoint {
+  return {
+    ...cp,
+    timeLeft: cp.timeLeft > 0 ? Math.max(1, Math.round(cp.timeLeft - age)) : 0,
+    // (A closed vote keeps its winner.)
+    ...(cp.vote && cp.vote.w === undefined ? { vote: { ...cp.vote, left: Math.max(0, Math.round(cp.vote.left - age)) } } : {}),
+    players: cp.players.map((p) => (p.hold === undefined ? p : { ...p, hold: Math.max(0, Math.round(p.hold - age)) })),
+    ...(cp.lf ? { lf: cp.lf.map((l) => (l.g === undefined ? l : { ...l, g: Math.round(l.g + age) })) } : {}),
+  };
+}
 
 /** The wave in a checkpoint (`zo`): its number, the best wave, how many are left of it (up and still to come), and the seconds of the break before the next (0: in a wave). */
 export type WaveCheckpoint = [wave: number, best: number, left: number, seconds: number];
@@ -422,6 +448,8 @@ function parsePlayer(v: unknown): CheckpointPlayer | null {
   if (team === null && o.team !== null) return null;
   const p: CheckpointPlayer = { name: sanitizeName(o.name), kind, look, team, k, d, alive: o.alive === true };
   if (kind === 'human' && typeof o.key === 'string' && KEY_RE.test(o.key)) p.key = o.key;
+  const hold = p.key ? int(o.hold, 0, HANDOFF_HOLD_SECONDS) : null;
+  if (hold !== null) p.hold = hold;
   if (o.succ === 1) p.succ = 1;
   if (o.acct === 1) p.acct = 1;
   if (kind === 'human' && isPartyTag(o.py)) p.py = o.py;
