@@ -1,6 +1,6 @@
 # LADDER-HOP: bots hop behind a ladder's rail (2026-12-23)
 
-**`wip/fix-ladder-foot` 6c4d821a3, from main a749d4fb7. Built, with tests that failed first; all 507 bot and zombie tests and 133 of navigation, ladders and movement pass; the 368 matches are not played with it. Not to land before they are.**
+**`wip/fix-ladder-foot` 6c4d821a3, from main a749d4fb7. Built, with tests that failed first; all 507 bot and zombie tests and 133 of navigation, ladders and movement pass; the 368 matches are played (below): every limit holds.**
 
 **Cause.** On Express Lobby 10 of 12 ladders start on a ledge over the lift shaft, outside the hallway's 1 m rail. The ledge is too small for the navmesh, so the
 ladder's link was joined to the hallway behind the rail, and the route went from there straight up through the ceiling: bots walked at the rail and hopped.
@@ -27,6 +27,24 @@ above (it got on too close to the wall) pushes itself off with a press of jump; 
   (they dropped into the shaft, onto or under a lift); the others stood in or beside a lift. Bots now ride and cross the shafts more, since they reach more floors.
 - What is left on Express Lobby are single bots hanging or meeting on a ladder, 11 to 66 s a match.
 - Zombies: the count is of the bots; whether a wave that never ended now ends isn't measured (all eight games ran their full 8 minutes).
+
+## The 368 matches
+
+The ladder commits alone on 9d670cb84 (8406f5263), against 9d670cb84 itself, same matches and seeds. **All 20 limits hold on both.**
+
+- **Maps without a ladder: 210 matches, all 210 identical** (times apart).
+- **Maps with a ladder: 158 matches on 24 maps, 99 identical, 59 changed.**
+
+| Map (matches, changed) | stuck | idle out of a fight, s | kills |
+|---|---|---|---|
+| **Express Lobby (4, 4)** | **2918 → 833** | 3125 → 1884 | 200 → 281 |
+| Vinefall Sanctum (6, 6) | 1007 → 1248 | 1351 → 1413 | 672 → 635 |
+| Saltmarsh Harbor (6, 6) | 1553 → 1535 | 1329 → 1294 | 572 → 624 |
+| the other 12 with a change (84, 43) | 5655 → 5693 | 22909 → 22871 | 7720 → 7720 |
+
+Without Express Lobby a changed match has 4.7 more stuck moments, give or take 8.8: not distinguishable from chance. Vinefall Sanctum's rise is six matches, all of it unproven either way; it is the one to look at if anybody sees bots stick there.
+
+**Vinefall Sanctum again, on fresh seeds (19:00 UTC): the rise does not repeat.** Seeds 3 to 10 in the same three modes, 180 s, 24 pairs: stuck 4850 → 4227 (−26.0 ± 26.1 a match, fewer in 19), idle out of a fight 5774 → 5091 s (−28.5 ± 23.5, less in 18), downed 2517 → 2461 (−2.3 ± 5.8). By mode, stuck: TDM −38.9 ± 63.6, KOTH +2.4 ± 53.7, CTF −41.4 ± 29.0. Around −12, 0, −12 more got stuck (80 → 186 of the listed moments) while the total fell; not looked into.
 
 ## The other ladders
 
