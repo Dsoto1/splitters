@@ -200,7 +200,7 @@ async function invite(page, base) {
 }
 
 /** Until a friend's page is in the match behind `code` (in play or waiting for the next round) and drawn; throws when it was turned away. */
-async function arrived(s, code) {
+async function inMatch(s, code) {
   const got = await until(
     () =>
       s.page.evaluate((c) => {
@@ -212,6 +212,10 @@ async function arrived(s, code) {
     240_000,
   );
   if (got !== 'in') throw new Error(`${s.name} isn't in the match: ${got ?? (await words(s.page).then(show, () => 'no answer'))}`);
+}
+/** The same for a page just opened: from then on it looks about. */
+async function arrived(s, code) {
+  await inMatch(s, code);
   await lookAbout(s.page);
 }
 async function joins(s, link) {
@@ -733,6 +737,57 @@ async function lifeBreakthrough(t) {
   await standingAgain(t, host, ann);
 }
 
+/** The wave in play is beaten and the next one has begun: everybody is back in it. */
+async function nextWave(t, host, ...friends) {
+  await ask(host.page, { beat: 3 });
+  await simUntil(host.page, (m) => m.zombies.wave === 4, null, 90_000);
+  await sleep(1000);
+  check(t, 'wave 4: who is still down', (await recorded(host.page)).log.find(([, x]) => x.wave === 4)[1].down, []);
+  for (const [s, score] of friends) {
+    check(t, `wave 4: ${s.name}'s place and score`, await sim(host.page, scoreOf, s.name), { ...score, up: true });
+    check(t, `wave 4: ${s.name}'s screen`, (await says(s, (w) => w.banner === '')).banner, '');
+  }
+}
+
+/** Ann stands, one of the two bots is down: Spectate, then Join game, three times. Then Ann watches, every bot falls, the one in Ann's place too, and Ann joins again. */
+async function lifeStanding(t) {
+  const { host, ann } = await pair(t, ZOMBIES);
+  await ask(host.page, { hold: 2 });
+  await sim(host.page, waveOf, { wave: 3, left: 6 });
+  const bot = await sim(host.page, (m) => {
+    who(m, 'Ann').kills = 3;
+    const b = m.combatants().find((c) => c.kind === 'bot');
+    fall(m, b);
+    return nameOf(b);
+  });
+  const score = { person: true, up: true, kills: 3, deaths: 0 };
+  await sleep(300);
+  let since = await tickOf(host);
+  for (const time of ['once', 'twice', 'three times']) {
+    await watches(ann, host);
+    await joinsAgain(ann, host);
+    await sleep(3000);
+    asMany(t, await recorded(host.page), since, `Ann standing, ${bot} down: Spectate, then Join game, ${time}`);
+    check(t, `Ann's place and score, ${time}`, await sim(host.page, scoreOf, 'Ann'), score);
+  }
+  const { log } = await recorded(host.page);
+  check(t, 'the most who stood at any moment of it', Math.max(...log.filter(([tick]) => tick > since).map(([, x]) => x.up.length)), 3);
+  check(t, "Ann's screen, in play", (await says(ann, (w) => w.banner === '')).banner, '');
+  await picture(ann, 'three-times-again');
+  await watches(ann, host);
+  const up = await sim(host.page, (m) => {
+    for (const c of m.combatants()) if (c.kind === 'bot') fall(m, c);
+    return names(m.combatants().filter((c) => c.alive));
+  });
+  check(t, 'Ann watches and every bot falls: who stands', up, ['Hosty']);
+  await sleep(300);
+  since = await tickOf(host);
+  await joinsAgain(ann, host);
+  await waits(t, host, ann, "left standing, the bot in Ann's place has fallen: Join game", since, { ...score, up: false }, 'Down: back at the next wave');
+  await picture(ann, 'the-life-is-lost');
+  await nextWave(t, host, [ann, score]);
+}
+
 /** Ann falls, watches and closes the page; the host leaves and Bo takes over; Ann comes back by Bo's code. */
 async function lifeHandover(t) {
   const { host, ann } = await pair(t, ZOMBIES);
@@ -758,6 +813,76 @@ async function lifeHandover(t) {
   await sleep(1000);
   check(t, 'wave 4 brings Ann back, with their score', await sim(bo.page, scoreOf, 'Ann'), { ...score, up: true });
   check(t, "Ann's screen, back", (await says(ann, (w) => w.banner === '')).banner, '');
+}
+
+/**
+ * Ann, then Cleo leave the wave standing, with no score, and close the page; a bot has each one's place. One bot stands
+ * and one is down as the host leaves and Bo takes over: whoever is back first has the place of the one that stands, the
+ * other waits for the next wave.
+ */
+async function lifeLeft(t) {
+  const { host, ann } = await pair(t, ZOMBIES);
+  await ask(host.page, { hold: 2 });
+  await sim(host.page, waveOf, { wave: 3, left: 6 });
+  const cleo = await seat(t, 'Cleo', FRIEND);
+  for (const s of [ann, cleo]) {
+    if (s === cleo) await joins(cleo, await invite(host.page, cleo.base));
+    if (!(await simUntil(host.page, isIn, s.name, 30_000))) throw new Error(`${s.name} isn't in`);
+    await sleep(1000);
+    await watches(s, host);
+    await s.page.close();
+    note(t, `${s.name} watched, standing, and closed the page`);
+  }
+  const bo = await newcomer(t, host);
+  const [stands, ...down] = await sim(host.page, (m) => {
+    const bots = m.combatants().filter((c) => c.kind === 'bot');
+    for (const c of bots.slice(1)) fall(m, c);
+    return bots.map(nameOf);
+  });
+  const { cp } = await changeOfHost(t, host, bo, ZOMBIES, (cp) => cp.zo?.[0] === 3 && cp.players.filter((p) => !p.alive).length === 1);
+  check(t, 'the record names the two who left standing, with no score and no wait', (cp.lf ?? []).map(({ key, team, ...had }) => had), [{}, {}]);
+  const first = (await recorded(bo.page)).log[0][1];
+  check(t, "the next host's first tick: who stands, who is down", [first.up, first.down], [['Bo', 'Hosty', stands].sort(), down]);
+  const score = { person: true, up: true, kills: 0, deaths: 0 };
+  let since = await tickOf(bo);
+  await joins(ann, await invite(bo.page, ann.base));
+  if (!(await simUntil(bo.page, isIn, 'Ann', 30_000))) throw new Error("Ann came back and isn't in");
+  await sleep(3000);
+  asMany(t, await recorded(bo.page), since, `Ann back by the new host's code, ${stands} standing`);
+  check(t, 'Ann has the place of the one that stood', [await sim(bo.page, scoreOf, 'Ann'), await sim(bo.page, scoreOf, stands)], [score, null]);
+  check(t, "Ann's screen, in play", (await says(ann, (w) => w.banner === '')).banner, '');
+  await picture(ann, 'back-in-the-place-that-stands');
+  since = await tickOf(bo);
+  await joins(cleo, await invite(bo.page, cleo.base));
+  if (!(await simUntil(bo.page, isIn, 'Cleo', 30_000))) throw new Error("Cleo came back and isn't in");
+  await waits(t, bo, cleo, "back by the new host's code, no bot standing", since, { ...score, up: false }, 'Down: back at the next wave');
+  await picture(cleo, 'back-with-nobody-to-make-room');
+  await nextWave(t, bo, [ann, score], [cleo, score]);
+}
+
+/** The friend who is down isn't the one who takes over: their page follows the next host by itself. */
+async function lifeFollow(t) {
+  const { host, ann } = await pair(t, ZOMBIES);
+  const bo = await newcomer(t, host);
+  const heir = await until(async () => ((await recordOf(ann)) ? ann : (await recordOf(bo)) ? bo : null), 120_000);
+  if (!heir) throw new Error('nobody was named to take over');
+  const other = heir === ann ? bo : ann;
+  await ask(host.page, { hold: 2 });
+  await sim(host.page, waveOf, { wave: 3, left: 6 });
+  await sim(host.page, twoFall, other.name);
+  const score = { person: true, up: false, kills: 3, deaths: 1 };
+  const change = await changeOfHost(t, host, heir, ZOMBIES, (cp) => (!cp.zo || cp.zo[0] === 3) && cp.players.filter((p) => !p.alive).length === 2);
+  await inMatch(other, await codeOf(heir.page));
+  note(t, `${other.name} followed ${heir.name}`);
+  await sound(t, other);
+  if (!change.kept) return;
+  await waits(t, heir, other, 'followed by itself', (await recorded(heir.page)).from, score, 'Down: back at the next wave');
+  await picture(other, 'followed-the-next-host');
+  await ask(heir.page, { beat: 3 });
+  await simUntil(heir.page, (m) => m.zombies.wave === 4, null, 90_000);
+  await sleep(1000);
+  check(t, `wave 4 brings ${other.name} back, with their score`, await sim(heir.page, scoreOf, other.name), { ...score, up: true });
+  check(t, `${other.name}'s screen, back`, (await says(other, (w) => w.banner === '')).banner, '');
 }
 
 // ------------------------------------------------------------------------- King of the Hill, Bomb, Fort Wars
@@ -958,7 +1083,7 @@ async function forts(t) {
 const CASES = {
   zombies: { wave: zombiesWave, break: zombiesBreak },
   breakthrough: { '': breakthrough },
-  life: { zombies: lifeZombies, elim: lifeElim, breakthrough: lifeBreakthrough, handover: lifeHandover },
+  life: { zombies: lifeZombies, standing: lifeStanding, elim: lifeElim, breakthrough: lifeBreakthrough, handover: lifeHandover, left: lifeLeft, follow: lifeFollow },
   koth: { '': koth },
   bomb: { round: (t) => bomb(t, false), break: (t) => bomb(t, true) },
   forts: { '': forts },
