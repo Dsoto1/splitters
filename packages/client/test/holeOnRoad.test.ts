@@ -8,7 +8,7 @@ import { Scene } from '@babylonjs/core/scene';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import '@babylonjs/core/Meshes/instancedMesh';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
-import { newMapDocument, newTerrain, terrainHeightAt, type MapDocument, type MapPath } from '@tiletrigger/shared';
+import { newMapDocument, newTerrain, terrainHeightAt, trackGeometry, type MapDocument, type MapPath } from '@tiletrigger/shared';
 import { MapStyler } from '../src/mapMeshes.ts';
 import { ImpactVisuals } from '../src/game/impactVisuals.ts';
 import { impactStyle } from '../src/game/fxMap.ts';
@@ -84,6 +84,19 @@ describe.each([['on hills', hills()], ['on a flat floor', null]] as const)('a bu
   ])('in %s lies on it, close by', (_what, x, z) => {
     const top = drawnTop(drawn, x, z)!;
     expect(top).toBeGreaterThan(ground(x, z) + 0.03);
+    expect(hole(x, z) - top).toBeGreaterThan(0.004);
+    expect(hole(x, z) - top).toBeLessThan(0.035);
+  });
+
+  it.each([
+    ['start line', 0, 0.4],
+    ["start line's other row", 0, -0.4],
+    ['finish line', -1, 0.4],
+  ])("in a race track's chequered %s lies on it", (_what, gate, along) => {
+    const g = trackGeometry(doc)!.gates.at(gate)!;
+    const [x, z] = [g.x + g.dx * along + g.dz * 1.7, g.z + g.dz * along - g.dx * 1.7];
+    const top = drawnTop(drawn, x, z)!;
+    expect(top).toBeGreaterThan(ground(x, z) + 0.06);
     expect(hole(x, z) - top).toBeGreaterThan(0.004);
     expect(hole(x, z) - top).toBeLessThan(0.035);
   });
