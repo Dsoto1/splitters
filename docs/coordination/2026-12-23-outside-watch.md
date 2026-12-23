@@ -48,7 +48,7 @@ ziplines and jump pads not tried. No browser.
 costs more searches on ground with no way off; to be measured. `strict` (where waves rise) and the bots go through the same
 kept answers, so they have the fault too (read in the code, not measured).
 
-## Does any point of a patch have a way off? (06:32 UTC)
+## Does any point of a patch have a way off? (06:28 UTC)
 
 b77150a0a, headless, nothing changed. The whole connected ground (navmesh polygons that all route to each other) under the
 place first reached was asked the watch's own question every metre, each time fresh. A point counts where a body can stand.
