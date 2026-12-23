@@ -17,3 +17,6 @@ corrected in the script. No page error. How: `scripts/cases.patch` on `docs/veri
 **Seen on the way, for HUD-FOUR before its check** ([class-screen.jpg](class-screen.jpg)): with four players the number and role badge covers the class
 screen's title in views 1 to 3; in view 4 it covers the first card and the strip covers the title; the ninth class runs out of every quarter at the
 bottom (older than HUD-FOUR). Asked of the split-screen session at 22:33 UTC.
+
+**Today's build beside it** (LANE-B-NEXT-9's, without the repair; 23:25 to 23:26 UTC, `party.words`): "Sentry up" and "Bulwark is full on your team" stand in
+all three views, whoever built or asked: six of six. With the repair they stand in the one view concerned.
