@@ -200,7 +200,7 @@ Foam uses the sandbags' code (`deployCover`): a solid box, square to the shooter
 
 Main `d776f57f8` merged into the branch once (`8269be16a`). "Test" is a test in `packages/shared/test/barrierFoam.test.ts` (27, all pass) unless
 another file is named; "page" is a real browser page of the built game, driven by a script and looked at: one player, two and four on one screen
-(Red Canyon), and three pages over a local hub (a host, a friend on each side of the wall).
+(Rockfall Canyon), and three pages over a local hub (a host, a friend on each side of the wall).
 
 | # | Result | How it was shown |
 |---|---|---|
@@ -210,7 +210,7 @@ another file is named; "page" is a real browser page of the built game, driven b
 | B4 | Holds | The same test |
 | B5 | Holds: of 99 other weapons two reach somebody lying behind it, the same two as behind sandbags (Anti-Materiel Rifle, weakened as by sandbags; the Repulsion Cannon's push) | Test "no weapon in the game reaches somebody lying behind it" |
 | B6 | Holds | Test "a blast hurts it one and a half times, as it does sandbags" |
-| B7 | **Holds, with a limit that isn't the foam's.** Anybody gets over it with one jump. A knife breaks it in 1 s, every other main gun within 4 s at one pull of the trigger a second. Seven guns are stopped and take nothing off it: Crossbow, Flak, Nailgun, Flechette Launcher, Scorpio Carbine, Harpoon Bolter, Frost Bore (the Oil Slicker and the Repulsion Cannon do no harm of this kind at all). Sandbags are the same today: what sticks to or bounces off a surface never damages it. Not changed; for the lead | Tests "can be climbed over by anybody" and "whoever is shut in behind it brings it down" |
+| B7 | **Holds, with a limit that isn't the foam's.** Anybody gets over it with one jump. A knife breaks it in 1 s, every other main gun within 4 s at one pull of the trigger a second. Seven guns are stopped and take nothing off it: Crossbow, Flak Cannon, Nailgun, Flechette Launcher, Scorpio, Harpoon Bolter, Frost-Bore (the Oil Slicker and the Repulsion Cannon do no harm of this kind at all). Sandbags are the same today: what sticks to or bounces off a surface never damages it. Not changed; for the lead | Tests "can be climbed over by anybody" and "whoever is shut in behind it brings it down" |
 | B8 | Holds; four players with three walls each: two of each are left | Test "a third takes away the shooter's oldest and nobody else's"; page: one, two and four players, and a friend over the hub |
 | B9 | Holds | Test "one more than sixteen of everybody's cover" |
 | B10 | As built: stands in an open doorway, shot down from either room; a door that shuts by itself shuts through it, as through sandbags | Test "in an open doorway it stands" |
@@ -225,7 +225,8 @@ another file is named; "page" is a real browser page of the built game, driven b
 | B19 | Holds | Test "a bot walks into it and is stopped" |
 
 **Also shown on pages.** After 40 more walls the scene holds exactly the foam objects it held before. The pickup gives the cannon and its own
-sound once. Each of the five sounds is asked for by its own id once for each thing that happens, one time for a shared screen. When the host leaves,
+sound once. Each of the five sounds is asked for by its own id once for each thing that happens, one time for a shared screen (in one earlier hub run a
+friend's page didn't ask for the shot's own sound, only for the wall's; not seen again in the last run). When the host leaves,
 the friends play on: each cannon keeps its charges (1, 2 and 3 stayed 1, 2 and 3); walls that stood are gone, as sandbags are today, because
 what a new host takes over from holds no placed cover. No page error in any of these runs.
 
