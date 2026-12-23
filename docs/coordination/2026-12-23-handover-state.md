@@ -16,11 +16,12 @@ packages/shared/src/net/handoff.ts): every 3 s, and at once when the match's sta
 | Zombies (and Horde) | the wave: back to wave 0 and the first break; the best wave too | match.ts 9286, zombies.ts 119 | wave, best wave, zombies left, seconds of the break |
 | King of the Hill | which hill it is and how long it stays: the first hill, a full minute | koth.ts 54, 93 | the hill's place in the map's list, seconds left |
 | Fort Wars | everything but the captures: both forts, the phase, the cycle | forts.ts 117, 350 | phase, cycle, seconds left, the pieces (MODE-02's X1) |
-| Bomb, Hostage Rescue, Elimination | the round in play starts afresh; a round won in the break can be won twice (F2) | bomb.ts 262, hostage.ts 216, elim.ts 109 | Elimination: the round's number; the rest is lane B's F2 |
+| Bomb, Hostage Rescue, Elimination | the round in play starts afresh; a round won in the break can be won twice (F2) | bomb.ts 262, hostage.ts 216, elim.ts 109 | Elimination: the round's number; the rest is lane B's F2. The last round played out after the clock (LAST-ROUND) needs nothing: the new host comes back to it by itself |
 
 ## Breakthrough's fallen (with lane B's rule: back in the order they fell, one reinforcement each)
 
-- **Lane B's part:** the mode keeps the attackers who fell on an empty pool in a list, in that order; a sector's refill
+- **Lane B's part:** the mode keeps the attackers who fell on an empty pool in a list, in that order ("one plain list in
+  `breakthrough.ts`", lane B, 02:03 UTC; its shape comes to us before we give it a field); a sector's refill
   takes them from the front, one reinforcement each, until the pool is empty. Someone who fell while there was still a
   reinforcement has paid for their return already: they are not on the list and aren't charged again.
 - **The record (`bt.f`, ours):** the list as places in the record's `players` (as the vote and the squads name people),
