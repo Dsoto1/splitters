@@ -1328,19 +1328,17 @@ export class Hud {
   }
 
   /**
-   * A message that counts down (null: over). It takes the message line as it starts; if another message has taken the
-   * line since, the count leaves that one alone.
+   * A message that counts down (null: over). It gives way: while another message is on the line (a flag taken, the last
+   * round) it waits, and one that comes takes the line from it.
    */
   setCountMessage(text: string | null): void {
     if (text === this.countText) return;
-    const ours = this.countText !== null && this.message.textContent === this.countText;
+    const on = this.message.classList.contains('on');
+    const ours = on && this.countText !== null && this.message.textContent === this.countText;
+    this.countText = text;
     if (text === null) {
       if (ours) this.message.classList.remove('on');
-      this.countText = null;
-      return;
-    }
-    if (this.countText === null || ours) this.showMessage(text, 3);
-    this.countText = text;
+    } else if (ours || !on) this.showMessage(text, 3);
   }
 
   private countText: string | null = null;

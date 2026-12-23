@@ -33,9 +33,9 @@ describe('the respawn key under fire', () => {
     expect(late.text(false, 5, true, 2000)).toBeNull();
   });
 
-  it('shares the message line: another message takes it, and the count leaves that one alone', () => {
+  it('shares the message line and gives way: any other message keeps it', () => {
     const classes = new Set<string>();
-    const message = { textContent: '', classList: { add: (c: string) => classes.add(c), remove: (c: string) => classes.delete(c) } };
+    const message = { textContent: '', classList: { add: (c: string) => classes.add(c), remove: (c: string) => classes.delete(c), contains: (c: string) => classes.has(c) } };
     (globalThis as { window?: unknown }).window ??= globalThis;
     const hud = Object.assign(Object.create(Hud.prototype) as object, { message, countText: null }) as unknown as Hud;
     hud.setCountMessage('Under fire: respawn in 4 s');
@@ -45,7 +45,12 @@ describe('the respawn key under fire', () => {
     hud.setCountMessage('Under fire: respawn in 2 s');
     hud.setCountMessage(null);
     expect([message.textContent, classes.has('on')]).toEqual(['The hill has moved!', true]);
+    // News already on the line stays (a flag taken, the last round): the count waits until it has gone.
     hud.setCountMessage('Under fire: respawn in 4 s');
+    expect(message.textContent).toBe('The hill has moved!');
+    classes.delete('on');
+    hud.setCountMessage('Under fire: respawn in 3 s');
+    expect([message.textContent, classes.has('on')]).toEqual(['Under fire: respawn in 3 s', true]);
     hud.setCountMessage(null);
     expect(classes.has('on')).toBe(false);
   });
