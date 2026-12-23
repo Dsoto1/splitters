@@ -13,6 +13,9 @@ made only on a commit that passed CI on a check branch.
 - Fixed: the shower's curtain and the small houseplant's leaves are there from behind too (they were drawn on one side only).
 - Fixed: ten of our own pieces had faces turned inside out: the Pediment's roof slopes (Capitol Mall), one shoulder of the Ornate Arch and the Market Canopy's cloth tips (Qasr Medina), the landing craft's port side, the temple banners' points, the gilded eagle's wing, the amphorae's handles.
 - Fixed: running exactly along the corner-to-corner line of a floor no longer stops you dead on open ground until you turn or let go; it could happen right after a spawn, with two movement keys held.
+- Fixed: in MapMaker, the whole sky no longer blinks grey when a stroke digs the map's lowest ground (every deeper stroke of a pond did it), and what stands past the map's edge no longer looks lighter for a moment after a stroke there.
+- Fixed: in MapMaker, the cliffs, forest, skyline, fence or shore outside a map now follow when you sculpt the map's edge, or move or raise the sea there; they stayed where they were until the map was opened again.
+- Fixed: on Iron Coast, the shore past the map's east and west sides meets the map's edge with no gap to see through, and the dark slab over the trees by the beach is gone.
 - On Medium and High, a pickup casts its shadow only when a player is within about 20 m, so maps with many pickups draw far less into the shadows each frame (most in split screen).
 - Fixed: shop, office and station fronts on 14 maps (Riot Junction, Diamond Park, St. Jasper's, Neon Spire, Halcyon Station and others), and the city round six more, are no longer drawn inside out: they catch the sun, no longer turn black on High, and the neon and orbital ones show their outside.
 - Fixed: in split screen, player 1's knife swings, punches, kicks, throws and shield plants now show on their character for the other players on the screen; in third person, player 1 sees them on their own character too.
@@ -115,6 +118,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: when the vote for the next map is up, it no longer covers the buttons under your XP (Play again, Menu and the others) on laptops and phones.
 - Fixed: with several players on one screen, the card after a match, the awards and the vote for the next map stand over the whole screen (they were cut off at the first player's view, buttons and all).
 - Fixed: when the match's last hit is the one that downs you, "Downed by…" no longer stays over the results and into the next match (in Zombies alone, that was every match).
+- Fixed: MapMaker no longer keeps the trees of a forest border in memory after it is redrawn or another map is opened.
 
 ## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.

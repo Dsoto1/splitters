@@ -5,6 +5,7 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { COAST_BEACH, COAST_DEPTH, borderNoise, coastHeight, coastHeightAt, type BorderEdge, type BorderStyle, type CoastSide, type TerrainData } from '@tiletrigger/shared';
 import type { MapStyler } from './mapMeshes.ts';
+import { cloudReady } from './game/cloudShadows.ts';
 
 /**
  * The "coast" border side drawn (map format v32; the layout: shared map/borderCoast.ts): one mesh of land past each
@@ -227,12 +228,14 @@ export function buildCoast(scene: Scene, styler: MapStyler, sides: readonly Coas
   sand.diffuseTexture = styler.groundMaterial('sand').diffuseTexture;
   sand.specularColor = new Color3(0.06, 0.06, 0.06);
   sand.backFaceCulling = false;
+  cloudReady(sand);
   materials.push(sand);
   make('border_coast', land, sand);
   const water = new StandardMaterial('border_coast_sea', scene);
   water.specularColor = new Color3(0.6, 0.6, 0.6);
   water.specularPower = 96;
   water.backFaceCulling = false;
+  cloudReady(water);
   materials.push(water);
   make('border_coast_sea', sea, water);
   return { meshes, materials, forest, ground: (x, z) => coastHeightAt(sides, x, z) ?? opts.ground(x, z) };
