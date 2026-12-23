@@ -2479,6 +2479,8 @@ export class GameView {
       this.propBatches.live = true;
       await this.afterFrames(2, 1500);
     }
+    // Left while it waited: what it made from here on would belong to a scene already gone, and stay on the graphics card.
+    if (this.scene.isDisposed) return 0;
     const ready = () => (this.scene.isDisposed ? Promise.resolve() : Promise.race([this.scene.whenReadyAsync(), new Promise((r) => setTimeout(r, 8000))]));
     // Water's splash rings and drops (made on the first splash) draw a copy out of sight meanwhile.
     this.scenario.liquids.fx.warm(4000);
