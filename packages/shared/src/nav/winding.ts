@@ -1,4 +1,5 @@
 import { isTilted, yawXZ, type WorldBox } from '../map/geometry.ts';
+import { hypot } from '../math.ts';
 
 /** A box that is part of a tread of a winding flight (a spiral stair). */
 export interface WindingTread {
@@ -39,7 +40,7 @@ class Places {
   *within(x: number, z: number, r: number, low: number, high: number): Generator<WorldBox> {
     for (let gx = Math.floor((x - r) / APART); gx <= Math.floor((x + r) / APART); gx++)
       for (let gz = Math.floor((z - r) / APART); gz <= Math.floor((z + r) / APART); gz++)
-        for (const t of this.cells.get(`${gx},${gz}`) ?? []) if (t.box.max[1] >= low && t.box.max[1] <= high && Math.hypot(t.x - x, t.z - z) <= r) yield t.box;
+        for (const t of this.cells.get(`${gx},${gz}`) ?? []) if (t.box.max[1] >= low && t.box.max[1] <= high && hypot(t.x - x, t.z - z) <= r) yield t.box;
   }
 }
 
@@ -73,7 +74,7 @@ export function windingTreads(boxes: readonly WorldBox[]): WindingTread[] {
         if (Math.abs(cross) < Math.sin(TURN[0])) continue;
         const s = ((bx - ax) * vz - (bz - az) * vx) / cross;
         const newel = [ax + ux * s, az + uz * s] as const;
-        if (Math.abs(s) > REACH || Math.abs(Math.hypot(bx - newel[0], bz - newel[1]) - Math.abs(s)) > NEAR) continue;
+        if (Math.abs(s) > REACH || Math.abs(hypot(bx - newel[0], bz - newel[1]) - Math.abs(s)) > NEAR) continue;
         const [px, pz, qx, qz] = [ax - newel[0], az - newel[1], bx - newel[0], bz - newel[1]];
         const turn = Math.atan2(px * qz - pz * qx, px * qx + pz * qz);
         if (Math.abs(turn) < TURN[0] || Math.abs(turn) > TURN[1]) continue;
