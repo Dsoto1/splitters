@@ -10,7 +10,7 @@
 | Elimination | `core.elim` | 2–8 | rounds won (default 5) | what TDM needs |
 | Co-op | `core.coop` | players vs NPCs | none (logic ends it) | NPC encounters |
 | Fort Wars | `core.forts` | 2 | captures (default 3) | a **Flag Base** per team (any CTF map) |
-| Disc Arena | `core.discs` | none | knock-offs (default 10) | listed in the map's modes (decks over a void) |
+| Disc Arena | `core.discs` | none | knock-offs (Match Setup suggests them by the players: 10 with 2, 20 with 6, 30 with 12) | listed in the map's modes (decks over a void) |
 | Breakthrough | `core.breakthrough` | 2 (attackers, defenders) | sectors (the attack's reinforcements and the sector clock end it) | **Sectors**, their **objectives** and each side's **spawn groups** |
 
 **Classes** isn't a mode but a match setting for any mode with weapons
@@ -55,10 +55,21 @@ nobody else's damage gets through until it runs out or you fire, throw or strike
 `content/match-play.json` (`node tools/content/match-play.mjs` checks them and writes
 `packages/shared/src/content/matchPlay.generated.ts`).
 
+**The respawn key** (K, down on the D-pad, Respawn in the pause menu; for whoever is stuck) does nothing for 5 s after an
+enemy's last hit (owner, 2026-12-23), in every mode: pressed at 5 health it took the kill, the point and the assist from
+the enemy. A hit of your own, a teammate's or the surroundings' neither starts the five seconds nor makes them longer; a
+refused press isn't kept for later. Who gets a kill or an assist is as before. The seconds left are sent to that player
+alone (`PrivateState` `rw`); after a change of host they are forgotten (`RESPAWN_KEY_CALM_SECONDS`;
+`packages/shared/test/respawnUnderFire.test.ts`).
+
 **A new round** of Elimination, Bomb, Hostage Rescue or Breakthrough, and each Fort Wars phase, starts everyone at their
 own spawns, last round's survivors too, as the match does: all leave the field before the first comes back
 (sim/modes/roundStart.ts), so no squad spawn puts a player beside a teammate where the last round left them
-(`packages/shared/test/roundStartSpawns.test.ts`).
+(`packages/shared/test/roundStartSpawns.test.ts`). **After a change of host** Elimination, Bomb and Hostage Rescue play
+the round in play, or the one a break led to, from its start with everyone in it, said as "Round N"; whoever was down
+came over down before, so a side that had just lost a round lost the next on its first tick. The round's number is the
+rounds won plus one, or the checkpoint's own (`ModeLogic.roundToPlay`, `Match.handedRound`), as an Elimination round can
+end with no winner (`packages/shared/test/roundHandover.test.ts`).
 
 **Awards** (sim/awards.ts), on the scoreboard at the end of every match (any mode), each to one player still in it
 (ties to the lower slot; an award nobody earned isn't given):
@@ -302,6 +313,12 @@ the forts (`sim/modes/forts.ts`, pieces and placement rules in
   (default 5 min); optionally several build/combat **cycles** (default 1).
   Captures carry over between cycles; the match ends after the last combat
   phase (or at the capture limit). Everyone respawns at each phase change.
+- **Level after the last combat phase** (owner, 2026-12-23): Capture the
+  Flag's overtime, over the same forts: the next capture wins, and if nobody
+  captures its tie-break decides (flag time, then kills, else a draw). Its
+  length goes by the combat phase, 2 to 3 minutes; the panel's clock shows it.
+  Captures, flag time and kills count over every cycle; a tie after an earlier
+  cycle just goes on to the next.
 - **Build phase.** A force field (`FORT_BARRIER_HALF`, a tall thin wall
   through the midpoint between the flag bases, square to the line between
   them) splits the map; nobody can hurt anybody, flags can't be taken, and
@@ -397,6 +414,7 @@ the forts (`sim/modes/forts.ts`, pieces and placement rules in
 - Rounds like Elimination (no respawns within a round; a 4 s break between rounds). **Bomb:** the attackers carry a
   bomb to a site, plant it (E, then hold still 3 s) and keep it from being defused (5 s) until it blows (40 s fuse);
   the defenders win by the clock (115 s with no plant), by the defuse or by downing every attacker before a plant.
+  One player defuses at a time; a person's press takes it over from a bot, with the time already done.
   **Hostage Rescue:** the rescuers lead hostages (E beside one) to a rescue zone, half of them (at least one) to win;
   the guards win by the clock (150 s) or by downing every rescuer. Every round has a winner. Match Setup suggests
   first to 4 rounds, the time by team size (docs/bots/2026-12-12-mode-fixes1.md); the modes' own standard (servers,
@@ -416,7 +434,14 @@ the forts (`sim/modes/forts.ts`, pieces and placement rules in
   - Wire: `ModeSnapshot.sd` (1 once swapped) and the `sides` event (docs/MULTIPLAYER_PROTOCOL.md, section 36).
   - Host handoff: a checkpoint carries the team scores; every round has a winner, so the round (and so the side) is
     the rounds won plus one, and the new host carries on on the right side. The round in play at the handoff starts
-    afresh (as before).
+    afresh, with everyone in it.
+- **The last round** (owner, 2026-12-23: "let the last Bomb or Hostage round finish"; `overtime()` in `bomb.ts` and
+  `hostage.ts`): when the match clock runs out mid-round, everyone is told "Time's up: last round" and that round plays
+  to its own end (a plant, a defuse, a rescue, its own clock), whatever the score; then the match ends on the rounds
+  won, level a draw. At most 155 s more in Bomb (a plant at the last moment, then its fuse), 150 s in Hostage Rescue.
+  Time up in the break between rounds, or with a side empty, ends the match at once. Host handoff: the checkpoint says
+  0 s left; the new host starts that round afresh, says it again and plays no further one. Elimination still ends on
+  the match clock.
 - Measured: docs/bots/2026-12-13-mode-fixes5-swap.md.
 
 ## Zombies
@@ -613,6 +638,7 @@ points.
 - **Streak pick** (on unless switched off): 3 kills in one life earn a pick: at the next spawn the death screen offers
   three cards (the next card and the two after; each a jackpot 15 % of the time), 1-3 or a click chooses; a person's
   respawn waits up to 6 s for the choice (choosing spawns at the usual time), and the first card plays if they don't.
+  A third kill that lands after their own death puts the offer up for the spawn they are waiting for.
   The pick is `PlayerInput.say` 180-182, checked by the match (only while down, only with an offer, once).
 - **Variants** (Match Setup's chips, off by default): **Earned rerolls** (a token per 2 kills, 2 at most; R or the
   button on the death screen spends one for a new next card, or a new pick: `say` 185); **Swap on kill** (you become
@@ -680,7 +706,10 @@ v29).
   attacker, 6 by default) times the attacking team, topped up by half as
   much per attacker for each sector taken. Each attacker death costs one;
   once it is spent the fallen stay down, and the defenders win when the
-  last attacker standing falls. Defenders respawn without limit, 1.5×
+  last attacker standing falls. A sector taken while some are down brings
+  them back after the respawn delay, the first to fall first, one new
+  reinforcement each until the pool runs out (owner, 2026-12-23; a death
+  the pool had already paid for isn't charged again). Defenders respawn without limit, 1.5×
   slower than the match's respawn delay.
 - **The clock.** Each sector puts its time on the clock (its own *Time*,
   else the match's *Sector time*, 4 min by default). Out of time, the

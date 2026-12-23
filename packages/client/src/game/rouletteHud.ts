@@ -28,6 +28,9 @@ const CARD_STEP_CAP = 0.1;
 /** The jackpot glow's brightest (the screen's edges only), its ease in and how long it holds and fades: with Reduce flashing on, dimmer and slower. */
 const GLOW = { peak: 0.55, calmPeak: 0.32, easeIn: 0.45, calmEaseIn: 1.2, hold: 1.6, fadeOut: 1.6 };
 
+/** Bonuses this close together are one kill's (their events are read in one go; ms). */
+const BONUS_JOIN_MS = 50;
+
 /**
  * Roulette on the client (docs/ROULETTE_MODE_PLAN.md; sim/roulette.ts): the spawn card ("You are: Big Bab · Large:
  * tougher, slower"), the jackpot's glow and announcer lines, the death screen's next card, streak pick (1-3 or a click)
@@ -49,6 +52,8 @@ export class RouletteHud {
   private glowPeak = 0;
   private me: RoulettePrivate | null = null;
   private offerKey = '';
+  private readonly bonuses: { at: number; parts: string[] } = { at: -Infinity, parts: [] };
+  private readonly now = () => performance.now();
   private stormState: [number, number, number, number] | null = null;
 
   constructor(
@@ -101,6 +106,15 @@ export class RouletteHud {
     this.hidePick();
   }
 
+  /** One kill's bonuses come together: they join on one line (the message line holds one). */
+  private bonus(text: string): void {
+    const at = this.now();
+    if (at - this.bonuses.at > BONUS_JOIN_MS) this.bonuses.parts = [];
+    this.bonuses.at = at;
+    this.bonuses.parts.push(text);
+    this.hud.showMessage(this.bonuses.parts.join(' · '), 2);
+  }
+
   /** Roulette's events: announcer lines and the feed, the storm (the awards are the match's: awardsHud.ts). */
   event(ev: GameEvent): void {
     if (ev.e !== 'rl') return;
@@ -116,14 +130,14 @@ export class RouletteHud {
         if (me) this.hud.showMessage(`Reroll token earned (${ev.n} held)`, 2);
         break;
       case 'giant':
-        if (me) this.hud.showMessage('Giant Slayer! +1', 2);
+        if (me) this.bonus('Giant Slayer +1');
         else this.hud.say(ev.s!, `Giant Slayer: downed ${this.hud.name(ev.t!)}`);
         break;
       case 'air':
-        if (me) this.hud.showMessage('Air kill! +1', 1.5);
+        if (me) this.bonus('Air kill +1');
         break;
       case 'variety':
-        if (me) this.hud.showMessage(`Variety bonus +1 (${ev.n} characters)`, 2);
+        if (me) this.bonus(`Variety +1 (${ev.n} characters)`);
         break;
       case 'swap':
         if (me) this.hud.showMessage(`You are now ${getLook(ev.l).name}`, 2);

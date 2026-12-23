@@ -24354,6 +24354,20 @@ async function splitscreenFlow(browser) {
     // Respawn: theirs, not the first player's.
     const deaths = () => sim(page, (m, me, slot) => [me.deaths, m.slots[slot]?.deaths ?? -1], seatSlot);
     const d0 = await deaths();
+    // Under fire (an enemy's hit a moment ago), the button is greyed with the seconds left; once it is over, it works. The
+    // first player's menu isn't greyed by the second's hit. (The match stands still while the menu is up: set before it.)
+    const hitBy = (at) => sim(page, (m, me, [slot, at]) => { m.slots[slot].enemyHitAt = at === null ? undefined : m.tick; }, [seatSlot, at]);
+    const respawnIn = (left) => page.waitForFunction((left) => window.__couch.seats[0].respawnIn > 0 === left, left, { timeout: T(10000) }).then(() => true, () => false);
+    await hitBy(0);
+    const held = await respawnIn(true);
+    await pauseBy2();
+    const greyed = await page.evaluate(() => { const b = document.getElementById('respawn-now'); return { text: b.textContent, off: b.disabled, first: window.__cs.respawnIn }; });
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-respawn-wait.png` });
+    await page.mouse.click(640, 180);
+    await page.waitForFunction(() => document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
+    await hitBy(null);
+    const free = await respawnIn(false);
+    check(held && free && /^Respawn \([1-5]\)$/.test(greyed.text) && greyed.off && greyed.first === 0, `paused by the second player just after an enemy hit them, Respawn is greyed and counts down (${JSON.stringify({ held, free, greyed })})`);
     // (Their controller from here: the steps above left the seat on scripted input, which a queued respawn doesn't pass through.)
     await page.evaluate(() => delete window.__autoInput1);
     await pauseBy2();
@@ -26972,6 +26986,21 @@ async function splitscreen11Flow(browser) {
     const own = r.portraits.map((src, i) => !!src && !!r.looks[i] && src.split('?')[0].endsWith(`${r.looks[i].split('.').pop()}.webp`));
     check(own.every(Boolean), `${n} players: each view's HUD shows its own player's portrait (${JSON.stringify({ portraits: r.portraits.map((p) => p?.split('?')[0].split('/').pop()), looks: r.looks })})`);
     check(n === 3 ? !!r.panel && r.panel.box[0] >= 638 && r.panel.box[1] >= 358 && r.panel.lit > 500 : r.panel === null, `${n} players: ${n === 3 ? 'the fourth quarter is the shared panel, its map drawn' : 'no shared panel'} (${JSON.stringify(r.panel)})`);
+    // The longest message a mode shows, under a status line of two rows: it ends above the crosshair in every view.
+    const said = await page.evaluate(() =>
+      [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)].map((hud, i) => {
+        hud.setModeStatus('<span class="ms"><em>Round 4 · Guard · 5 v 5 standing · 2:30</em></span><span class="ms"><em>Hostages: 2 of 4 to rescue · 1 rescued</em></span>');
+        hud.showMessage('Round 4 · Sides swap: you are now guarding the hostages', 4);
+        const h = i ? document.querySelectorAll('.hud-seat')[i - 1] : document.getElementById('hud');
+        const [msg, status, box] = [h.querySelector('#message'), h.querySelector('#mode-status'), h].map((e) => e.getBoundingClientRect());
+        // (A marker at the right edge: its label on one row.)
+        hud.setModeMarkers([{ id: 'e2e', x: box.width - 70, y: box.height / 2, color: '#fff', icon: '⚑', label: 'Return · 32 m', edge: 1.5 }]);
+        const label = Math.round(h.querySelector('#mode-markers [data-id="e2e"] span').getBoundingClientRect().height);
+        return { label, msg: [msg.left - box.left, msg.top - box.top, msg.right - box.left, msg.bottom - box.top].map(Math.round), status: Math.round(status.bottom - box.top), view: [Math.round(box.width), Math.round(box.height)] };
+      }),
+    );
+    check(said.length === n && said.every((v) => v.label > 0 && v.label < 24), `${n} players: a marker's distance stays on one row at the view's edge (${said.map((v) => v.label)} px)`);
+    check(said.length === n && said.every((v) => v.msg[1] >= v.status && v.msg[3] <= v.view[1] / 2 - 12 && v.msg[0] >= 0 && v.msg[2] <= v.view[0]), `${n} players: a mode's longest message stands under the status line and above the crosshair in every view (${JSON.stringify(said)})`);
     if (n === 4) {
       // The render scale step (floorScale.ts): watched with four, not stepped here (a test page holds the governor at 0).
       // Made to step, the screen draws at 75 % (leaving the match loads the page again: the setting's scale).

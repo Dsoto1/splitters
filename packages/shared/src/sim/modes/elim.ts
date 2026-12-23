@@ -2,7 +2,7 @@ import { horizontalDistance } from '../../math.ts';
 import type { ModeSnapshot } from '../../protocol.ts';
 import { TICK_RATE } from '../constants.ts';
 import type { Combatant } from '../match.ts';
-import { respawnEveryone } from './roundStart.ts';
+import { respawnEveryone, roundSecondsLeft } from './roundStart.ts';
 import { teamHome, type BotGoal, type BotTripSpec, type ModeHost, type ModeLogic } from './types.ts';
 
 /** Pause between Elimination rounds. */
@@ -33,6 +33,10 @@ export class ElimMode implements ModeLogic {
   /** Tick the next round starts (between rounds), else null. */
   private restartAt: number | null = null;
   private roundStart = 0;
+  /** A change of host: the round in play (or the one a break led to) starts afresh on the next tick, everyone in it. */
+  private again = false;
+  /** The last tick the round was in play and undecided (its clock is in the snapshot only then). */
+  private liveAt = -Infinity;
 
   constructor(private readonly host: ModeHost) {
     this.reset();
@@ -42,6 +46,7 @@ export class ElimMode implements ModeLogic {
     this.round = 1;
     this.wins.clear();
     this.restartAt = null;
+    this.again = false;
     this.roundStart = this.host.tick;
   }
 
@@ -59,6 +64,11 @@ export class ElimMode implements ModeLogic {
 
   step(): void {
     const host = this.host;
+    if (this.again) {
+      this.again = false;
+      this.play();
+      return;
+    }
     if (this.restartAt !== null) {
       if (host.tick >= this.restartAt) this.nextRound();
       return;
@@ -74,15 +84,19 @@ export class ElimMode implements ModeLogic {
     const alive = this.alive();
     const standing = host.teams.filter((_, i) => alive[i]! > 0);
     const timeUp = host.tick - this.roundStart >= this.roundSeconds() * TICK_RATE;
-    if (standing.length > 1 && !timeUp) return;
+    if (standing.length > 1 && !timeUp) {
+      this.liveAt = host.tick;
+      return;
+    }
     let winner: string | null = standing.length === 1 ? standing[0]!.id : null;
-    if (timeUp && standing.length > 1) {
+    const onTime = timeUp && standing.length > 1;
+    if (onTime) {
       const best = Math.max(...alive);
       const top = host.teams.filter((_, i) => alive[i] === best);
       winner = top.length === 1 ? top[0]!.id : null;
     }
     if (winner) this.wins.set(winner, (this.wins.get(winner) ?? 0) + 1);
-    host.emit({ e: 'elim', a: 'win', round: this.round, team: winner });
+    host.emit({ e: 'elim', a: 'win', round: this.round, team: winner, ...(onTime ? { why: 'time' as const } : {}) });
     if (winner && host.rules.scoreLimit > 0 && this.wins.get(winner)! >= host.rules.scoreLimit) {
       host.endRound();
       return;
@@ -92,6 +106,10 @@ export class ElimMode implements ModeLogic {
 
   private nextRound(): void {
     this.round++;
+    this.play();
+  }
+
+  private play(): void {
     this.restartAt = null;
     this.roundStart = this.host.tick;
     respawnEveryone(this.host);
@@ -105,9 +123,18 @@ export class ElimMode implements ModeLogic {
 
   onLeave(): void {}
 
-  /** Host handoff: the team scores a checkpoint carried (as teamScores gives them). */
-  restoreScores(scores: ReadonlyMap<string, number>): void {
+  /**
+   * Host handoff: the team scores a checkpoint carried (as teamScores gives them). A round can end with no winner, so
+   * the number is the checkpoint's own where it has one, and never less than the rounds won make it.
+   */
+  restoreScores(scores: ReadonlyMap<string, number>, round = 1): void {
     for (const t of this.host.teams) this.wins.set(t.id, scores.get(t.id) ?? 0);
+    this.round = Math.max(round, 1 + [...this.wins.values()].reduce((a, b) => a + b, 0));
+    this.again = true;
+  }
+
+  roundToPlay(): number {
+    return this.restartAt === null ? this.round : this.round + 1;
   }
 
   teamScores(): Map<string, number> {
@@ -119,6 +146,7 @@ export class ElimMode implements ModeLogic {
     return {
       ts: host.teams.map((t) => this.wins.get(t.id) ?? 0),
       el: [this.round, this.restartAt === null ? 0 : Math.max(0, Math.ceil((this.restartAt - host.tick) / TICK_RATE)), ...this.alive()],
+      ...roundSecondsLeft(host.tick, this.liveAt, this.roundStart, this.roundSeconds()),
     };
   }
 
