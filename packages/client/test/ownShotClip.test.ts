@@ -80,6 +80,25 @@ describe("your own shots' clip on your character in third person", () => {
     expect(r.clips).toEqual(['shoot']);
   });
 
+  it('a gun that launches a projectile plays the shot, once a pull however many it launches; one on a mount leaves the hand gun alone', () => {
+    for (const id of ['core.rockets', 'core.nailgun', 'core.swarm', 'core.arena_disc']) {
+      const r = rig();
+      for (let i = 0; i < 3; i++) r.shoot(id, false, { off: false, tick: i * 60, paired: false });
+      expect(r.clips, id).toEqual(['shoot', 'shoot', 'shoot']);
+    }
+    for (const id of ['core.tank_cannon', 'core.mount_rockets', 'core.speeder_guns']) {
+      const r = rig();
+      r.shoot(id);
+      expect(r.clips, id).toEqual([]);
+      // (Its flash in third person stays where it is today: MOUNT-FLASH.)
+      expect(r.remoteFlash, id).toHaveBeenCalledTimes(1);
+    }
+    // A mounted gun with bullets as before.
+    const mg = rig();
+    mg.shoot('core.mount_mg');
+    expect(mg.clips).toEqual(['shoot']);
+  });
+
   it('none alone in first person, scoped or not, nor by the quick swing with no slot', () => {
     // Alone on the screen, your body is hidden in first person (and with the camera squeezed in against a wall):
     // with the gun in view, and with it hidden by a scope.
@@ -191,6 +210,6 @@ describe("every weapon: your own clips are as many as the match's word plays for
       if (akimboOf(def)) rows[`${def.id} pair`] = fire(def.id, BUTTON_FIRE | BUTTON_ALT, true);
     }
     for (const [id, r] of Object.entries(rows)) expect(r.own, id).toBe(r.others);
-    for (const id of ['core.rifle', 'core.shotgun', 'core.railgun', 'core.lumen', 'core.repulsion', 'core.rifle alt', 'core.battle_axe alt', 'core.pistol pair']) expect(rows[id]!.own, id).toBeGreaterThan(0);
+    for (const id of [...WEAPONS_BY_SLOT.filter((w) => w.kind === 'projectile').map((w) => w.id), 'core.rifle', 'core.shotgun', 'core.railgun', 'core.lumen', 'core.repulsion', 'core.rifle alt', 'core.battle_axe alt', 'core.pistol pair']) expect(rows[id]!.own, id).toBeGreaterThan(0);
   }, 60_000);
 });
