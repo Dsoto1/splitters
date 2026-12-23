@@ -89,14 +89,19 @@ describe('the level merge when a picture fails to load', () => {
     }
   });
 
-  it('never served: given up as soon as the picture itself is, and the level stays as it was built', async () => {
+  it('never served: given up as soon as the picture itself is, and the level stays as it was built, drawn once', async () => {
     failing = Infinity;
     const never = merge();
-    const built = [...scene.meshes];
-    await vi.advanceTimersByTimeAsync(3500);
-    expect(vi.getTimerCount()).toBe(0);
-    expect(await never).toMatch(/^skipped: /);
-    expect(built.filter((m) => m.isDisposed())).toEqual([]);
+    const all = () => ({ meshes: scene.meshes.map((m) => m.name), materials: scene.materials.map((m) => m.name), textures: scene.textures.length });
+    const built = all();
+    let over: unknown = null;
+    void never.then((r) => (over = r));
+    await vi.advanceTimersByTimeAsync(3499);
+    expect(over).toBeNull();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(over).toBe('skipped: TypeError: Failed to fetch');
+    // (The patterns' texture size is merged by then, and only then the pictures' fails: nothing of it stays beside the pieces.)
+    expect(all()).toEqual(built);
   });
 
   it('left while it waits: nothing is asked for any more', async () => {
@@ -107,7 +112,7 @@ describe('the level merge when a picture fails to load', () => {
     expect(before).toBeGreaterThan(0);
     scene.dispose();
     await vi.runAllTimersAsync();
-    expect(await left).toMatch(/^skipped: /);
+    expect(await left).toBe('skipped: TypeError: Failed to fetch');
     expect(asked).toHaveLength(before);
   });
 });
