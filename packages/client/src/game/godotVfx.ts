@@ -11,7 +11,7 @@ import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { Matrix, Quaternion, Vector2, Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { versioned } from '../assetUrl.ts';
-import { TABLE_SIDE, frameOf, frameTable } from './frameTable.ts';
+import { frameWay, type FrameWay } from './frameFit.ts';
 import { sampleCurve } from './muzzleFlash.ts';
 import { GOVERN_NEAR, farBlastAmount, farBlastShare, governed, governedStride, governor } from './frameGovernor.ts';
 import { Frustum } from '@babylonjs/core/Maths/math.frustum';
@@ -1705,14 +1705,13 @@ varying vec3 vNormal;
 varying vec3 vView;
 varying vec3 vWorld;
 #define SMOKE_LIFT 3.5
-#define TABLE ${TABLE_SIDE.toFixed(1)}
 uniform float u_time;
 uniform float u_bright;
 uniform float u_gain;
-// The frame is tone mapped after this (High): the colour to write for the colour to show (frameTable.ts). 0: it isn't,
+// The frame is tone mapped after this (High): the colour to write for the colour to show (frameFit.ts). 0: it isn't,
 // and what is written here is what one sees.
 uniform float u_framed;
-uniform sampler2D u_frameTable;
+uniform vec3 u_way[18];
 uniform vec3 u_sunDir;
 uniform vec3 u_sunColor;
 uniform vec3 u_ambient;
@@ -1756,14 +1755,18 @@ void main(void) {
   if (outAlpha < CUT) discard;
 #endif
   if (u_framed > 0.5) {
-    // The same colour as on the levels without the frame's tone map: two blue slices of the table, and between them.
-    vec3 at = clamp(toned, 0.0, 1.0) * (TABLE - 1.0);
-    float slice = min(floor(at.b), TABLE - 2.0);
-    vec2 uv = vec2((at.r + 0.5) / TABLE + slice, (at.g + 0.5) / TABLE) / vec2(TABLE, 1.0);
-    vec3 kept = mix(texture2D(u_frameTable, uv).rgb, texture2D(u_frameTable, uv + vec2(1.0 / TABLE, 0.0)).rgb, at.b - slice);
+    // The same colour as on the levels without the frame's tone map (frameFit.ts, terms), never written brighter than it was.
+    float hi = max(max(toned.r, toned.g), toned.b);
+    float lo = min(min(toned.r, toned.g), toned.b);
+    vec3 kept = u_way[0] * toned.r + u_way[1] * toned.g + u_way[2] * toned.b + u_way[3] * hi + u_way[4] * lo
+      + hi * (u_way[5] * toned.r + u_way[6] * toned.g + u_way[7] * toned.b + u_way[8] * hi + u_way[9] * lo
+      + hi * (u_way[10] * toned.r + u_way[11] * toned.g + u_way[12] * toned.b + u_way[13] * hi + u_way[14] * lo))
+      + u_way[15] * (toned.r * toned.r) + u_way[16] * (toned.g * toned.g) + u_way[17] * (toned.b * toned.b);
+    kept = max(kept, vec3(0.0));
     kept *= kept;
+    kept *= min(1.0, hi / max(max(max(kept.r, kept.g), kept.b), 0.0001));
     // Added light, and a layer one sees through, is as bright as it was, whatever floor it falls on: a cloud that
-    // warns must not get fainter. (A solid one hides what is behind it, and keeps the table's colour.)
+    // warns must not get fainter. (A solid one hides what is behind it, and keeps the colour worked out above.)
 #ifdef ADDITIVE
     float light = 1.0;
 #else
@@ -1814,6 +1817,11 @@ function registerShaders(): void {
   }
 }
 
+function setFrame(m: ShaderMaterial, w: FrameWay): void {
+  m.setFloat('u_framed', w.version ? 1 : 0);
+  m.setArray3('u_way', w.way);
+}
+
 /** Uniform values from the Godot material (and the effect root's shared colours), falling back to the shader's defaults. */
 function materialFor(scene: Scene, mat: Json, root: Json, set: string | undefined, billboardAlign: boolean, key: string, cache: Map<string, ShaderMaterial>, gain = 1, tint?: string): ShaderMaterial | null {
   const portKey = portName(set, String((mat.shader as Json | undefined)?.shader ?? ''));
@@ -1825,11 +1833,11 @@ function materialFor(scene: Scene, mat: Json, root: Json, set: string | undefine
   registerShaders();
   const billboard = billboardAlign || port.billboard === true || (port.billboardUniform === true && bool(mat['shader_parameter/billboard'], false));
   const defines = [...(billboard ? ['#define BILLBOARD'] : []), ...(port.blend === 'cut' || (port.cut !== undefined && port.blend !== 'add') ? [`#define CUT ${(port.cut ?? 0.5) < 0 ? '-1.0' : (port.cut ?? 0.5).toFixed(3)}`] : []), ...(port.lit ? ['#define WORLD_NORMAL'] : []), ...(port.blend === 'add' ? ['#define ADDITIVE'] : []), ...(port.near ? ['#define NEAR_FADE', `#define NEAR_IN ${NEAR_FADE[0].toFixed(2)}`, `#define NEAR_OUT ${NEAR_FADE[1].toFixed(2)}`] : [])];
-  const uniforms = ['world', 'view', 'viewProjection', 'eye', 'u_time', 'u_bright', 'u_gain', 'u_framed', 'u_sunDir', 'u_sunColor', 'u_ambient', ...Object.keys(port.uniforms).map((k) => `u_${k}`)];
+  const uniforms = ['world', 'view', 'viewProjection', 'eye', 'u_time', 'u_bright', 'u_gain', 'u_framed', 'u_way', 'u_sunDir', 'u_sunColor', 'u_ambient', ...Object.keys(port.uniforms).map((k) => `u_${k}`)];
   const m = new ShaderMaterial(`gv_${key}`, scene, { vertex: `gv_${shaderName}`, fragment: `gv_${shaderName}` }, {
     attributes: ['position', 'normal', 'uv', 'pcolor', 'pextra'],
     uniforms,
-    samplers: [...(port.samplers ?? []), 'u_frameTable'],
+    samplers: port.samplers ?? [],
     defines,
     // (A blast's cut-out pieces are blended too: they fade near the camera, NEAR_FADE.)
     needAlphaBlending: !!port.near || (port.blend !== 'cut' && !(port.cut !== undefined && port.blend === 'mix')),
@@ -1871,9 +1879,7 @@ function materialFor(scene: Scene, mat: Json, root: Json, set: string | undefine
   }
   m.setFloat('u_bright', 0.55);
   m.setFloat('u_gain', gain);
-  const table = frameTable(scene);
-  m.setTexture('u_frameTable', table.texture);
-  m.setFloat('u_framed', table.follow(frameOf(scene)) ? 1 : 0);
+  setFrame(m, frameWay(scene));
   cache.set(key, m);
   return m;
 }
@@ -2991,11 +2997,11 @@ export class GodotVfx {
     // docs/PERF_DRAWS_2026-11-23.md). The time and the eye change every frame.
     const lit = this.litNow();
     // (The graphics level or the sky's grade may have changed.)
-    const framed = frameTable(this.scene).follow(frameOf(this.scene)) ? 1 : 0;
-    const reframed = framed !== this.framed;
-    this.framed = framed;
+    const way = frameWay(this.scene);
+    const reframed = way.version !== this.framed;
+    this.framed = way.version;
     for (const m of this.materials.values()) {
-      if (reframed) m.setFloat('u_framed', framed);
+      if (reframed) setFrame(m, way);
       m.setFloat('u_time', this.still.has(m) ? 0 : (now % 1000) * (this.slowed.get(m) ?? 1));
       if (!lit || !this.lit.has(m)) {
         m.setVector3('u_sunDir', this.sun.dir);

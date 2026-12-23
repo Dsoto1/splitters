@@ -1,12 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
-import { Scene } from '@babylonjs/core/scene';
-import { FrameTable, TABLE_SIDE, beforeFrame, writtenFor } from '../src/game/frameTable.ts';
-
-const engines: NullEngine[] = [];
-afterEach(() => {
-  for (const e of engines.splice(0)) e.dispose();
-});
+import { describe, expect, it } from 'vitest';
+import { FrameWay, beforeFrame, byTheWay, wayBack, writtenFor } from '../src/game/frameFit.ts';
 
 type Rgb = [number, number, number];
 /** High's frame on a clear night (exposure, contrast; the grade's middle, highlights, shadows). */
@@ -51,30 +44,26 @@ describe("an effect's colour through High's frame", () => {
     writtenFor(NIGHT, [1, 1, 1]).forEach((v) => expect(v).toBeCloseTo(1, 6));
   });
 
-  it('the table is there at once, follows the hour a few slices a frame, and is not read without a tone map', () => {
-    const engine = new NullEngine();
-    engines.push(engine);
-    const table = new FrameTable(new Scene(engine));
-    const bytes = (table as unknown as { bytes: Uint8Array }).bytes;
-    let sent = 0;
-    table.texture.update = () => void sent++;
-    expect(table.follow(NONE)).toBe(false);
-    expect(sent).toBe(0);
-    expect(table.follow(NIGHT)).toBe(true);
-    expect(sent).toBe(1);
-    // An entry is the square root of what is written.
-    const n = TABLE_SIDE;
-    const [r, g, b] = [12, 6, 2];
-    const want = writtenFor(NIGHT, [r / (n - 1), g / (n - 1), b / (n - 1)]);
-    for (let k = 0; k < 3; k++) expect(bytes[(g * n * n + b * n + r) * 4 + k]).toBe(Math.round(255 * Math.sqrt(want[k]!)));
-    table.follow([...NIGHT]);
-    expect(sent).toBe(1);
-    const later = NIGHT.map((v, i) => (i === 2 ? v + 0.05 : v));
-    let frames = 0;
-    while (sent === 1 && frames < 50) {
-      expect(table.follow(later)).toBe(true);
-      frames++;
+  it('the short sum keeps the colours of fire, smoke and poison', () => {
+    const way = wayBack(NIGHT);
+    for (const c of [[1, 0.59, 0.1], [0.87, 0.45, 0.11], [0.94, 0.67, 0.31], [0.88, 0.45, 0.37], [0.63, 0.91, 0], [0.47, 0.16, 0.04], [0.24, 0.24, 0.24], [1, 1, 1]] as Rgb[]) {
+      const w = byTheWay(way, c);
+      expect(Math.max(...w)).toBeLessThanOrEqual(Math.max(...c) + 1e-9);
+      const want = shown(NIGHT, writtenFor(NIGHT, c));
+      shown(NIGHT, w).forEach((v, k) => expect(Math.abs(v - want[k]!), `${c}`).toBeLessThan(0.08));
+      if (Math.max(...c) - Math.min(...c) > 0.2) expect(Math.abs(hue(shown(NIGHT, w)) - hue(c)), `${c}`).toBeLessThan(11);
     }
-    expect(frames).toBe(8);
+  });
+
+  it('is worked out again only when the look changed, and is off without a tone map', () => {
+    const w = new FrameWay();
+    expect(w.follow(NONE).version).toBe(0);
+    expect(w.follow(NIGHT).version).toBe(1);
+    const way = w.way;
+    expect(w.follow(NIGHT.map((v) => v + 0.001)).way).toBe(way);
+    expect(w.follow(NIGHT.map((v, i) => (i === 2 ? v + 0.05 : v))).version).toBe(2);
+    expect(w.way).not.toBe(way);
+    expect(w.follow(NONE).version).toBe(0);
+    expect(w.follow(NIGHT).version).toBe(3);
   });
 });

@@ -1,15 +1,12 @@
 import type { Scene } from '@babylonjs/core/scene';
 import type { Effect } from '@babylonjs/core/Materials/effect';
-import { Constants } from '@babylonjs/core/Engines/constants';
 import { ColorCurves } from '@babylonjs/core/Materials/colorCurves';
-import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
-import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 
 /**
  * On High the whole frame is tone mapped after the effects are drawn, which paled their colours: fire turned cream.
- * This is the way back as a table: the colour an effect wants shown in, the colour to write out (godotVfx.ts reads it
- * once a pixel). Worked out per pixel instead, it cost 60 % of a frame with fire all over the view
- * (docs/coordination/2026-12-23-effects-by-level).
+ * This is the way back, the colour an effect wants shown in, the colour to write out, as a short sum the effects'
+ * shader works out a pixel (godotVfx.ts). The exact way back there cost 60 % of a frame with fire all over the view, and a table read
+ * instead nearly as much, on a machine without a graphics card (docs/coordination/2026-12-23-effects-by-level).
  */
 
 type Rgb = [number, number, number];
@@ -89,64 +86,93 @@ export function writtenFor(f: FrameLook, c: Rgb): Rgb {
   return put.map((v, k) => v * cut + (c[k]! - v * cut) * white) as Rgb;
 }
 
-/** Steps a side. The table lies flat, its blue slices side by side: a plain picture, so it works wherever the effects do. */
-export const TABLE_SIDE = 16;
-/** Slices worked out a frame while the look drifts with the hour (the whole table at once when there was none). */
-const SLICES = 2;
-/** A change of the look smaller than this in every number isn't worth a new table. */
+/** The sum's terms for a colour: its channels, brightest and darkest one, plain, times the brightest, times its square; and the squares. */
+function terms([r, g, b]: Rgb): number[] {
+  const hi = Math.max(r, g, b);
+  const five = [r, g, b, hi, Math.min(r, g, b)];
+  return [...five, ...five.map((v) => v * hi), ...five.map((v) => v * hi * hi), r * r, g * g, b * b];
+}
+export const WAY_TERMS = 18;
+
+/** The colours the sum is fitted to (nine steps a channel), and what turns their answers into its numbers: the same for every look. */
+let fitting: { colours: Rgb[]; solve: Float64Array[] } | null = null;
+function fit(): { colours: Rgb[]; solve: Float64Array[] } {
+  if (fitting) return fitting;
+  const colours: Rgb[] = [];
+  for (let i = 1; i < 729; i++) colours.push([Math.floor(i / 81) / 8, (Math.floor(i / 9) % 9) / 8, (i % 9) / 8]);
+  const rows = colours.map(terms);
+  // Fire's colours and the greys of smoke count for more, and so do the dark ones.
+  const weights = colours.map(([r, g, b]) => {
+    const hi = Math.max(r, g, b);
+    return ((1 / (0.1 + hi)) * (r >= g && g >= b ? 4 : 1) * (hi - Math.min(r, g, b) < 0.13 * hi ? 5 : 1)) ** 2;
+  });
+  // Least squares: (AᵀWA) x = AᵀW, by elimination.
+  const n = WAY_TERMS;
+  const m = Array.from({ length: n }, (_, i) => Float64Array.from({ length: n }, (_, j) => rows.reduce((a, r, k) => a + r[i]! * r[j]! * weights[k]!, 0)));
+  const solve = Array.from({ length: n }, (_, i) => Float64Array.from(rows, (r, k) => r[i]! * weights[k]!));
+  for (let i = 0; i < n; i++) {
+    let p = i;
+    for (let k = i + 1; k < n; k++) if (Math.abs(m[k]![i]!) > Math.abs(m[p]![i]!)) p = k;
+    [m[i], m[p]] = [m[p]!, m[i]!];
+    [solve[i], solve[p]] = [solve[p]!, solve[i]!];
+    const by = 1 / m[i]![i]!;
+    m[i] = m[i]!.map((v) => v * by);
+    solve[i] = solve[i]!.map((v) => v * by);
+    for (let k = 0; k < n; k++) {
+      const f = m[k]![i]!;
+      if (k === i || !f) continue;
+      for (let j = 0; j < n; j++) m[k]![j]! -= f * m[i]![j]!;
+      for (let j = 0; j < colours.length; j++) solve[k]![j]! -= f * solve[i]![j]!;
+    }
+  }
+  return (fitting = { colours, solve });
+}
+
+/** The sum's numbers for a look, three (red, green, blue) a term. Fitted to square roots: even steps to the eye. */
+export function wayBack(look: FrameLook): number[] {
+  const { colours, solve } = fit();
+  const want = colours.map((c) => writtenFor(look, c).map(Math.sqrt));
+  const out: number[] = [];
+  for (const row of solve) for (let k = 0; k < 3; k++) out.push(want.reduce((a, w, j) => a + w[k]! * row[j]!, 0));
+  return out;
+}
+
+/** The sum itself, as the shader does it (tests). */
+export function byTheWay(way: readonly number[], c: Rgb): Rgb {
+  const t = terms(c);
+  const w = [0, 1, 2].map((k) => Math.max(0, t.reduce((a, v, i) => a + v * way[i * 3 + k]!, 0)) ** 2);
+  const cut = Math.min(1, Math.max(...c) / Math.max(...w, 1e-4));
+  return w.map((v) => v * cut) as Rgb;
+}
+
+/** A change of the look smaller than this in every number isn't worth new numbers. */
 const SAME = 0.002;
 
-/** The table of one scene, kept up with its frame. */
-export class FrameTable {
-  readonly texture: RawTexture;
-  private readonly bytes = new Uint8Array(TABLE_SIDE ** 3 * 4).fill(255);
-  /** The look the texture holds, and the one being worked out (its next slice). */
+/** The way back of one scene, kept up with its frame. */
+export class FrameWay {
   private held: FrameLook = NONE;
-  private next: { look: FrameLook; slice: number } | null = null;
+  /** The numbers, and how often they changed (0: the frame has no tone map, nothing to turn round). */
+  way: number[] = new Array<number>(WAY_TERMS * 3).fill(0);
+  version = 0;
+  private made = 0;
 
-  constructor(scene: Scene) {
-    const n = TABLE_SIDE;
-    this.texture = RawTexture.CreateRGBATexture(this.bytes, n * n, n, scene, false, false, Constants.TEXTURE_BILINEAR_SAMPLINGMODE);
-    this.texture.name = 'gv_frame_table';
-    this.texture.wrapU = this.texture.wrapV = Texture.CLAMP_ADDRESSMODE;
-  }
-
-  /** Brings the table up to the look, a few slices a frame. Whether it is to be read (High). */
-  follow(look: FrameLook): boolean {
+  follow(look: FrameLook): this {
     if (!(look[0]! > 0)) {
       this.held = NONE;
-      this.next = null;
-      return false;
+      this.version = 0;
+    } else if (look.some((v, i) => Math.abs(v - this.held[i]!) > SAME)) {
+      this.held = look;
+      this.way = wayBack(look);
+      this.version = ++this.made;
     }
-    if (!this.next && look.some((v, i) => Math.abs(v - this.held[i]!) > SAME)) this.next = { look, slice: 0 };
-    if (this.next) {
-      const to = this.held === NONE ? TABLE_SIDE : Math.min(TABLE_SIDE, this.next.slice + SLICES);
-      for (; this.next.slice < to; this.next.slice++) this.fill(this.next.look, this.next.slice);
-      if (to === TABLE_SIDE) {
-        this.texture.update(this.bytes);
-        this.held = this.next.look;
-        this.next = null;
-      }
-    }
-    return true;
-  }
-
-  /** One blue slice. Kept as square roots: even steps to the eye, so bytes are fine enough. */
-  private fill(look: FrameLook, b: number): void {
-    const n = TABLE_SIDE;
-    for (let g = 0; g < n; g++) {
-      for (let r = 0; r < n; r++) {
-        const w = writtenFor(look, [r / (n - 1), g / (n - 1), b / (n - 1)]);
-        const at = (g * n * n + b * n + r) * 4;
-        for (let k = 0; k < 3; k++) this.bytes[at + k] = Math.round(255 * Math.sqrt(clamp(w[k]!)));
-      }
-    }
+    return this;
   }
 }
 
-const tables = new WeakMap<Scene, FrameTable>();
-export function frameTable(scene: Scene): FrameTable {
-  let t = tables.get(scene);
-  if (!t) tables.set(scene, (t = new FrameTable(scene)));
-  return t;
+const ways = new WeakMap<Scene, FrameWay>();
+/** The way back through a scene's frame as it is now. */
+export function frameWay(scene: Scene): FrameWay {
+  let w = ways.get(scene);
+  if (!w) ways.set(scene, (w = new FrameWay()));
+  return w.follow(frameOf(scene));
 }
