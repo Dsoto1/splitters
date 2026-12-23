@@ -125,6 +125,8 @@ Rules:
    "kept as a draft". If it fails, the current map and its Undo stay. New (`switchTo()`) puts the new map in at once
    and holds the one left, with its Undo, until its draft is stored; if that fails MapMaker asks the same question,
    and Stay puts the held map back with its Undo. (MR02)
+   What the view keeps for that Undo (`EditorView.retire`: the pieces the next map no longer has, hidden) is let go when
+   the next map stays, not before: `dropLast()`, 2026-12-23.
    **An edit made during the switch is kept too** (QA48, 2026-12-18, MR02 again: an edit made while the draft was
    written, or while the next map was read, was in neither map). `leaveCurrent()` writes the draft again until the map
    being left (its document and revision) no longer changes in the wait; a failed write asks about the map as it is

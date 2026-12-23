@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: in MapMaker, opening another map lets go of the last one's things. Up to a thousand of them stayed in memory, out of sight, for as long as the page was open.
 - Fixed: in MapMaker, with the levels above hidden, the wall over a window, a door or an arch is drawn with its storey. It vanished with the level above and left a gap up to the ceiling.
 - Fixed: in MapMaker, a click with Select on a wall of a mirrored building shows the wall's card: where it is, its cover, what it is built as, and why it can't be changed there. No card came, and nothing said why.
 - Added: MapMaker's Problems list names a pickup or a player start that lies under the ground, and how deep. A click on the line selects it.

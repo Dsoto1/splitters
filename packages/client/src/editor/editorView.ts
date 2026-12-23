@@ -1310,6 +1310,13 @@ export class EditorView {
     return m;
   }
 
+  /** All of them let go: another map came in and stays (MapSaving.dropLast), so Undo can bring nothing of the last one back. */
+  dropRetired(): void {
+    for (const list of this.retired.values()) for (const m of list) disposePropNode(m.node);
+    this.retired.clear();
+    this.retiredCount = 0;
+  }
+
   /**
    * The lamp of a kept marker or a preview, if it has one, leaves the lights, and comes back as it was when that is shown again.
    * Switching its node off is not enough: the clustered container (scenarioVisuals.ts) never asks whether a light is

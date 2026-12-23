@@ -373,7 +373,7 @@ broken) were not timed apart. What the five Tests on each main say (section 3): 
 before and 3,185 with the change, the loading screen gone after 48.2 and 46.1 s with software drawing. The ranges meet
 in both: no difference established.
 
-## 6. Memory (measured only, nothing changed for it)
+## 6. Memory (measured; the one change is what stays of the last map)
 
 **What the view itself holds.** MapMaker's view of St. Jasper's (the map of the morning of 22 December), in Node (the
 models are boxes there, so their own size is not in it; the same each time):
@@ -387,6 +387,21 @@ models are boxes there, so their own size is not in it; the same each time):
 
 The level's vertices are now written as the arrays the card takes, which live outside the script heap; before they were
 plain lists inside it, at twice the size.
+
+**What stays of a map once another is opened** (23 December, "BLANK-MAP-KEEP"). Drawing the next map puts the last one's
+things aside, as an edit does, up to 1,024 of them; but Undo starts anew with another map, so nothing brought them back
+and nothing let them go for as long as the page was open. Now they go when the next map stays (`MapSaving.dropLast()`;
+after New that is once the map left is stored as its draft: until then it may be put back). One page from source,
+software rendering, before → now:
+
+| MapMaker shows | Pieces in the scene | Other nodes | Kept | Script heap |
+|---|---|---|---|---|
+| A blank map | 215 → 192 | 66 → 35 | 16 → 0 | 214 → 213 MB |
+| St. Jasper's | 4,391 → 4,345 | 6,956 → 6,894 | 32 → 0 | 613 → 612 MB |
+| A blank map after it | **1,291 → 188** | **2,167 → 35** | **1,024 → 0** | **344 → 320 MB** |
+| MapMaker left and opened again, three times | 1,298, 1,300, 1,311 → 190, 186, 190 | 2,162 → 35 | 1,024 → 0 | 347 → 323 MB |
+
+Opening the blank map after St. Jasper's took 239 → 302 ms, the letting go in it.
 
 **The whole browser on CI, while the map opens and its navigation check runs** (resident memory of all its processes, as
 the gate reads it). The peak goes with how quick the check runs (11 MB more for each second less), so each run stands

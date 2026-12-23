@@ -68,6 +68,7 @@ vi.mock('@babylonjs/core/Loading/sceneLoader', async (orig) => ({
   },
 }));
 const { EditorView } = await import('../src/editor/editorView.ts');
+const { STARTER_TERRAIN, starterMap } = await import('../src/editor/newMapSetup.ts');
 const { GameView } = await import('../src/game/view.ts');
 type View = InstanceType<typeof EditorView>;
 
@@ -731,5 +732,26 @@ describe('what is kept for an undo', () => {
     expect(strokes[23], 'things after 24 strokes').toBe(strokes[3]);
     const steps = await drag((n) => ({ ...doc, entities: doc.entities.map((e) => (e.id === 'crate' ? ({ ...e, scale: 1 + n / 50 } as MapEntity) : e)) }));
     expect(steps[23], 'things after 24 steps of a slider').toBe(steps[3]);
+  }, 120_000);
+
+  // Undo starts anew with another map (MapSaving.replaceDocument: New, Open, coming back to MapMaker from the menu), so
+  // nothing of the last one can be put back: it lets go of what is kept (mapRecovery.test.ts holds that it does).
+  it('goes when another map is opened: a blank map after a blank map, a small one after a big one', async () => {
+    const view = newView();
+    /** Pieces and nodes in the scene once `doc` is shown, the ones switched off too (not the flowers: each map strews its own). */
+    const opened = async (doc: MapDocument): Promise<number> => {
+      await draw(view, doc, { level: 0, showAll: false });
+      view.dropRetired();
+      return [...view.scene.meshes, ...view.scene.transformNodes].filter((m) => !m.name.startsWith('foliage_')).length;
+    };
+    const blank = () => opened(starterMap(STARTER_TERRAIN));
+    const first = await blank();
+    expect([await blank(), await blank(), await blank()], 'three more blank maps, one after another').toEqual([first, first, first]);
+
+    const d = newMapDocument('Big');
+    const crate = (i: number) => ({ id: `crate_${i}`, kind: 'prop', model: 'prop.crate_large', position: [(i % 20) * 3, 0, Math.floor(i / 20) * 3], yaw: 0, scale: 1, solid: true }) as unknown as MapEntity;
+    const big = await opened({ ...d, entities: [...d.entities, ...Array.from({ length: 300 }, (_, i) => crate(i))] });
+    expect(big, 'a map of 300 crates').toBeGreaterThan(300);
+    expect(await blank(), 'a blank map after it').toBe(first);
   }, 120_000);
 });
