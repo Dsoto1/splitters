@@ -24240,10 +24240,10 @@ async function splitscreenFlow(browser) {
     const deaths = () => sim(page, (m, me, slot) => [me.deaths, m.slots[slot]?.deaths ?? -1], seatSlot);
     const d0 = await deaths();
     // Under fire (an enemy's hit a moment ago), the button is greyed with the seconds left; once it is over, it works. The
-    // first player's menu isn't greyed by the second's hit. (The match stands still while the menu is up: set before it.)
+    // first player's menu isn't greyed by the second's hit.
     const hitBy = (at) => sim(page, (m, me, [slot, at]) => { m.slots[slot].enemyHitAt = at === null ? undefined : m.tick; }, [seatSlot, at]);
     const respawnIn = (left) => page.waitForFunction((left) => window.__couch.seats[0].respawnIn > 0 === left, left, { timeout: T(10000) }).then(() => true, () => false);
-    // (The hit is renewed until the menu is up: opening it can take a slow runner longer than the 5 s the wait lasts.)
+    // (The hit is renewed while the menu opens and is looked at: that can take a slow runner longer than the wait's 5 s.)
     let hits = true;
     const renewing = (async () => {
       while (hits) {
@@ -24267,11 +24267,11 @@ async function splitscreenFlow(browser) {
     const opening = Date.now();
     await pauseBy2();
     const openedIn = Date.now() - opening;
-    hits = false;
-    await renewing;
     const greyed = await button();
     await matchTab();
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-respawn-wait.png` });
+    hits = false;
+    await renewing;
     await resume();
     await hitBy(null);
     const free = await respawnIn(false);
