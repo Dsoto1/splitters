@@ -1,6 +1,6 @@
 # WARM-REST: the programs still built in the middle of a match
 
-Perf session, 23 Dec 2026, 00:25 UTC, last added to 02:16. Branch `wip/fix-warm-rest` from main 1b88e1e70. **Software drawing** throughout;
+Perf session, 23 Dec 2026, 00:25 UTC, last added to 02:14. Branch `wip/fix-warm-rest` from main 1b88e1e70. **Software drawing** throughout;
 nothing here is a forecast for a real graphics card.
 
 ## The answer
