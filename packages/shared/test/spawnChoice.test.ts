@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUTTON_FIRE, DEFAULT_RULES, MATCH_PLAY, TICK_RATE, createRng, initPhysics, spawnProtection, type GameEvent, type PlayerInput, type Vec3 } from '../src/index.ts';
+import { BUTTON_FIRE, CORE_BOT_PROFILES, DEFAULT_RULES, MATCH_PLAY, TICK_RATE, createRng, initPhysics, spawnProtection, type GameEvent, type PlayerInput, type Vec3 } from '../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
 import { SPAWN_DEATH_TICKS, SpawnSides, pickSpawn, spawnScore, type SpawnSpot } from '../src/sim/spawns.ts';
 import { makeMap } from './helpers.ts';
@@ -62,6 +62,91 @@ describe('spawn scoring (content/match-play.json spawnChoice)', () => {
     for (let k = 0; k < 10; k++) expect(pickSpawn(choice([a, b], { enemies: [{ x: -40, y: 0, z: 15 }], sees, rng: createRng(k) }))).toBe(1);
     const mates = [{ x: 1, y: 0, z: 31 }, { x: -1, y: 0, z: 29 }];
     expect(spawnScore(b, choice([a, b], { mates }))).toBe(spawnScore(a, choice([a, b], { mates })) + 2 * W.mateBonus);
+  });
+
+  describe('a point nobody looked at is never given (SPAWN-UNSEEN)', () => {
+    // An open side, in one enemy's sight from end to end, and points out of sight. (`sees`: the open side is x > -10.)
+    const enemy = { x: 0, y: 0, z: 0 };
+    const open = (_from: Vec3, to: Vec3) => to.x > -10;
+    const ring = (n: number, r: number) => Array.from({ length: n }, (_, k) => spot(r * Math.cos((k / n - 0.5) * 2), r * Math.sin((k / n - 0.5) * 2)));
+
+    it('nine free points, eight far off and seen, the ninth beside an enemy: not the ninth', () => {
+      const spots = [...ring(W.sightCandidates, 35), spot(3, 0)];
+      for (let k = 0; k < 40; k++) expect(pickSpawn(choice(spots, { enemies: [enemy], sees: open, rng: createRng(k) })), `seed ${k}`).toBeLessThan(W.sightCandidates);
+    });
+
+    it('a point out of sight further down the list is found', () => {
+      // Twelve seen ones, best by distance alone, and the only one out of sight a little nearer the enemy.
+      const spots = [...ring(12, 35), spot(-20, 0)];
+      for (let k = 0; k < 40; k++) expect(pickSpawn(choice(spots, { enemies: [enemy], sees: open, rng: createRng(k) })), `seed ${k}`).toBe(12);
+    });
+
+    it('nor beside the best: every point that may be given has been looked at, a party of friends too', () => {
+      // One point out of sight in front; behind the eight looked at, others near the front that are seen.
+      const spots = [spot(-20, 0), ...ring(20, 24)];
+      for (const party of [undefined, [{ x: 24, y: 0, z: 0 }]]) {
+        for (let k = 0; k < 40; k++) {
+          const looked = new Set<number>();
+          const sees = (from: Vec3, to: Vec3) => (looked.add(spots.findIndex((s) => s.pos.x === to.x && s.pos.z === to.z)), open(from, to));
+          const got = pickSpawn(choice(spots, { enemies: [enemy], sees, rng: createRng(k), ...(party ? { party } : {}) }));
+          expect(looked.has(got), `seed ${k}, point ${got}`).toBe(true);
+          expect(got, `seed ${k}`).toBe(0);
+        }
+      }
+    });
+
+    it('gives the point that looking at every one of them would give', () => {
+      const all = W.sightCandidates;
+      const rng = createRng(11);
+      try {
+        for (let n = 0; n < 400; n++) {
+          const at = (r: number): Vec3 => ({ x: (rng() - 0.5) * r, y: 0, z: (rng() - 0.5) * r });
+          const spots = Array.from({ length: 9 + Math.floor(rng() * 40) }, () => { const p = at(120); return spot(p.x, p.z); });
+          const enemies = Array.from({ length: 1 + Math.floor(rng() * 9) }, () => at(120));
+          const share = rng();
+          const sees = (from: Vec3, to: Vec3) => Math.abs(Math.sin(from.x * 12.9 + from.z * 78.2 + to.x * 37.7 + to.z * 4.6)) < share;
+          const pick = (candidates: number) => {
+            (W as { sightCandidates: number }).sightCandidates = candidates;
+            return pickSpawn(choice(spots, { enemies, sees, rng: createRng(n) }));
+          };
+          expect(pick(all), `layout ${n}`).toBe(pick(spots.length));
+        }
+      } finally {
+        (W as { sightCandidates: number }).sightCandidates = all;
+      }
+    });
+
+    it('in a match, a person and a bot alike: never beside the enemy who watches the whole field', () => {
+      // A bare field: someone in the middle sees every point. Eight far off, one 6 m from them.
+      const tiles = [];
+      for (let x = 0; x < 11; x++) for (let y = 0; y < 11; y++) tiles.push({ id: `y${x}_${y}`, tile: 'core.yard', x, y, z: 0, rotation: 0 as const });
+      const mid = 44;
+      const far = Array.from({ length: W.sightCandidates }, (_, k): [number, number, number] => [mid + 33 * Math.cos((k / W.sightCandidates) * 2 * Math.PI), 0, mid + 33 * Math.sin((k / W.sightCandidates) * 2 * Math.PI)]);
+      const match = new Match(makeMap(tiles, [...far, [mid + 6, 0, mid]]), { ...DEFAULT_RULES['core.deathmatch'], respawnDelayTicks: 1, scoreLimit: 0 }, 5);
+      const watcher = match.addHuman('watcher')!;
+      const person = match.addHuman('person')!;
+      const bot = match.addBot('bot', Object.values(CORE_BOT_PROFILES)[0]!)!;
+      const inside = match as unknown as { spawn(c: Combatant): void; kill(c: Combatant, by: null, weapon: string): void };
+      for (let k = 0; k < 12; k++) {
+        for (const c of [person, bot]) {
+          watcher.move.pos = { x: mid, y: 0, z: mid };
+          for (const o of [person, bot]) if (o.alive) inside.kill(o, null, 'core.knife');
+          // (The dead of a moment ago count too: let them grow cold, and the points rest.)
+          for (let t = 0; t < 11 * TICK_RATE; t++) (match as { tick: number }).tick++;
+          inside.spawn(c);
+          expect(Math.hypot(c.move.pos.x - mid, c.move.pos.z - mid), `${c.name}, start ${k}`).toBeGreaterThan(25);
+        }
+      }
+      match.destroy();
+    });
+
+    it('looks no further than it must: eight points where the best is out of sight, and the same random numbers', () => {
+      const spots = Array.from({ length: 40 }, (_, k) => spot(-40 - k / 5, 0));
+      let [rays, drawn] = [0, 0];
+      const rng = createRng(3);
+      pickSpawn(choice(spots, { enemies: [enemy], sees: () => (rays++, false), rng: () => (drawn++, rng()) }));
+      expect([rays, drawn]).toEqual([W.sightCandidates, spots.length + 1]);
+    });
   });
 
   it('team modes on shared spawns: each side keeps its end of the map (no spawn flips)', () => {

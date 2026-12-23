@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DEFAULT_RULES, FORT_MAX_PIECES, HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, JET, MAX_CHECKPOINT_CHARS, getWeapon, handoffKey, initPhysics, keepJoining, parseCheckpoint, parseClientMessage, weaponCode, type JoinTry, type MatchCheckpoint } from '../src/index.ts';
-import { BotFiller, HostControl, Match, initNavigation, type Combatant } from '../src/match.ts';
+import { DEFAULT_RULES, FORT_MAX_PIECES, HANDOFF_FOLLOW_SECONDS, HANDOFF_HOLD_SECONDS, HANDOFF_JOIN_SECONDS, JET, MAX_CHECKPOINT_CHARS, TICK_RATE, agedCheckpoint, getWeapon, handoffKey, initPhysics, keepJoining, parseCheckpoint, parseClientMessage, weaponCode, type JoinTry, type MatchCheckpoint } from '../src/index.ts';
+import { AWAY, BotFiller, HostControl, Match, initNavigation, type Combatant } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -72,6 +72,24 @@ describe('host handoff checkpoints', () => {
     expect(odd.banned).toEqual([handoffKey('x')]);
     // Only the listing's name: never its ID or secret (the successor can't touch the host's listing).
     expect(odd.listing).toEqual({ name: 'L' });
+    // How long a place is still kept: a person's with a key, two minutes at most.
+    const ann = cp.players.find((p) => p.name === 'Ann')!;
+    const hold = (o: object) => parseCheckpoint({ ...cp, players: [{ ...ann, ...o }] })!.players[0]!.hold;
+    expect([{}, { hold: 32 }, { hold: 0 }, { hold: -5 }, { hold: 1e9 }, { hold: 'long' }, { hold: 32, kind: 'bot' }, { hold: 32, key: 'pk:raw' }].map(hold)).toEqual([undefined, 32, 0, 0, 120, undefined, undefined, undefined]);
+  });
+
+  it('`age` seconds later the clocks have moved on: the match\'s, an open vote\'s, and the time of whoever was gone already', () => {
+    const { cp } = hostMatch();
+    const key = handoffKey('pk:p_annkey1234');
+    const players = cp.players.map((p, i) => (i < 2 ? { ...p, hold: [32, 5][i]! } : p));
+    const lf = [{ key, due: 1 as const, g: 20 }, { key: handoffKey('pk:p_other12345'), k: 2 }];
+    const sent: MatchCheckpoint = { ...cp, timeLeft: 100, players, lf, vote: { o: [], votes: [], left: 12 } };
+    const later = agedCheckpoint(sent, 8.4);
+    expect([later.timeLeft, later.vote!.left, later.players.map((p) => p.hold), later.lf!.map((l) => l.g)]).toEqual([92, 4, [24, 0, undefined, undefined, undefined, undefined], [28, undefined]]);
+    // An untimed match stays untimed, one just before its end plays its last second, and a closed vote keeps its winner.
+    expect([agedCheckpoint({ ...sent, timeLeft: 0 }, 8).timeLeft, agedCheckpoint({ ...sent, timeLeft: 5 }, 8).timeLeft, agedCheckpoint({ ...sent, vote: { ...sent.vote!, w: 1 } }, 8).vote!.left]).toEqual([0, 1, 12]);
+    // (The record itself is left as it was.)
+    expect(sent.players[0]!.hold).toBe(32);
   });
 
   it("who is out in Breakthrough (`bt.fp`): places among the players, in order; anything else is left out, the rest of `bt` kept", () => {
@@ -361,6 +379,136 @@ describe('host handoff checkpoints', () => {
     });
   });
 
+  describe('a place kept for a link that was gone already keeps what is left of its minute (owner, 2026-12-23: 60 seconds)', () => {
+    const KEYS: Record<string, string> = { Hosty: 'pk:p_hostkey123', Ann: 'pk:p_annkey1234', Bo: 'sub:bo-account', Cy: 'pk:p_cykey12345', Dee: 'pk:p_deekey1234' };
+    const key = (name: string) => handoffKey(KEYS[name]!);
+    const FILL = 6;
+
+    /** A host's page and its match: bots stand still, and once a second the places that ran out are given up. */
+    function page(m: Match, bots: BotFiller) {
+      const nameOf = (c: Combatant) => c.away?.name ?? c.name;
+      const slot = (name: string) => m.combatants().find((c) => nameOf(c) === name)!.slot;
+      return {
+        m,
+        slot,
+        /** Whose place a bot keeps, and who plays. */
+        kept: () => m.combatants().filter((c) => c.away).map(nameOf).sort(),
+        playing: () => m.combatants().filter((c) => c.kind === 'human').map(nameOf).sort(),
+        /** So many seconds pass: whose place ran out meanwhile, and in which of them. */
+        pass(seconds: number) {
+          const out: Record<string, number> = {};
+          for (let t = 1; t <= seconds * TICK_RATE; t++) {
+            for (const c of m.combatants()) if (c.bot) c.bot.think = () => ({ seq: 0, forward: 0, right: 0, yaw: 0, pitch: 0, buttons: 0 });
+            m.step();
+            if (t % TICK_RATE === 0) for (const name of bots.watch(FILL, new Set()).released) out[name] = t / TICK_RATE;
+          }
+          return out;
+        },
+        linkGone: (name: string) => bots.hold(slot(name), 'dropped', key(name), FILL),
+        idle: (name: string) => bots.hold(slot(name), 'afk', null, FILL),
+        watches: (name: string) => bots.spectate(slot(name), FILL),
+        /** They connect again: their place, if it is still kept. */
+        back: (name: string) => bots.reclaim(key(name), name),
+        /** They connect again, as anyone does: their place, or another. */
+        join: (name: string) => bots.reclaim(key(name), name) ?? bots.join(name, undefined, FILL, undefined, [key(name)]),
+        /** The host goes: `next` carries on from the record it had sent (`change`: what another build makes of it), `age` seconds later. */
+        over(next: string, { age = 0, change = () => undefined }: { age?: number; change?: (cp: MatchCheckpoint) => void } = {}) {
+          const sent: MatchCheckpoint = {
+            v: 1, map: m.map.metadata.id, rules: m.rules, phase: m.phase, timeLeft: m.timeLeftSeconds(), fill: FILL, skill: 'normal', teams: [...m.teamScores()],
+            players: m.checkpointPlayers((c) => (nameOf(c) in KEYS ? key(nameOf(c)) : null), slot(next)),
+          };
+          change(sent);
+          const cp = agedCheckpoint(parseCheckpoint(JSON.stringify(sent))!, age);
+          const then = new Match(yard(), cp.rules, 9, { startGate: true });
+          const filler = new BotFiller(then);
+          filler.restore(cp, FILL, { name: next });
+          then.resume(cp.phase, cp.timeLeft, cp.teams);
+          return page(then, filler);
+        },
+      };
+    }
+    /** Hosty hosts, four friends are in; one bot. */
+    const start = () => {
+      const m = new Match(yard(), { ...DEFAULT_RULES['core.tdm'], teamSizes: [3, 3], timeLimitSeconds: 900 }, 5);
+      const bots = new BotFiller(m);
+      for (const name of Object.keys(KEYS)) bots.join(name, undefined, FILL);
+      const p = page(m, bots);
+      p.pass(1);
+      return p;
+    };
+
+    it.each([4, 15, 28, 59])('their link went %i s before the change: 60 s in all; whoever was connected has two minutes, whoever chose Spectate no place', (gone) => {
+      const old = start();
+      old.linkGone('Ann');
+      old.watches('Dee');
+      expect(old.pass(gone)).toEqual({});
+      const next = old.over('Cy');
+      expect([next.kept(), next.playing()]).toEqual([['Ann', 'Bo', 'Hosty'], ['Cy']]);
+      expect(next.pass(121)).toEqual({ Ann: 60 - gone, Bo: 120, Hosty: 120 });
+    });
+
+    it('the age of the record is part of it, and a place with nothing left goes as it would have: to the bot that has it', () => {
+      const old = start();
+      old.m.slots[old.slot('Ann')]!.kills = 7;
+      const side = old.m.slots[old.slot('Ann')]!.faction;
+      old.linkGone('Ann');
+      old.pass(28);
+      expect(old.over('Cy', { age: 9 }).pass(61)).toEqual({ Ann: 23 });
+      old.pass(27);
+      const next = old.over('Cy', { age: 9 });
+      expect([next.kept(), next.m.combatants().length]).toEqual([['Ann', 'Bo', 'Dee', 'Hosty'], FILL]);
+      expect(next.pass(2)).toEqual({ Ann: 1 });
+      expect(next.m.combatants().filter((c) => c.kills === 7).map((c) => [c.kind, c.away, c.faction])).toEqual([['bot', undefined, side]]);
+      expect(next.m.combatants()).toHaveLength(FILL);
+      // Ann comes after all: on their side, in another's place.
+      expect(next.back('Ann')).toBeNull();
+      expect(next.join('Ann')).toMatchObject({ kind: 'human', faction: side });
+    });
+
+    it('back in time: their own place, as it was; and connected again, so the next change gives them two minutes', () => {
+      const old = start();
+      old.m.slots[old.slot('Ann')]!.kills = 7;
+      old.linkGone('Ann');
+      old.pass(28);
+      const second = old.over('Cy');
+      expect(second.pass(31)).toEqual({});
+      expect(second.back('Ann')).toMatchObject({ kind: 'human', kills: 7 });
+      expect(second.over('Ann').pass(1)).toEqual({});
+      const third = second.over('Cy');
+      expect(third.pass(119)).toMatchObject({});
+      expect(third.kept()).toContain('Ann');
+    });
+
+    it('a second change of host starts it no more than the first: nor the two minutes of whoever has not come yet', () => {
+      const first = start();
+      first.linkGone('Ann');
+      first.pass(15);
+      const second = first.over('Cy');
+      second.back('Bo');
+      second.pass(20);
+      const third = second.over('Bo');
+      expect(third.pass(121)).toEqual({ Ann: 25, Hosty: 100, Dee: 100, Cy: 120 });
+    });
+
+    it('whoever is idle is connected; a link that goes while a bot plays for them starts the minute', () => {
+      const old = start();
+      old.idle('Ann');
+      old.idle('Dee');
+      old.pass(30);
+      old.linkGone('Dee');
+      old.pass(20);
+      expect(old.over('Cy').pass(121)).toEqual({ Ann: 120, Bo: 120, Hosty: 120, Dee: 40 });
+    });
+
+    it('a host of an older build says nothing of it: two minutes for everybody, as before', () => {
+      const old = start();
+      old.linkGone('Ann');
+      old.pass(28);
+      const next = old.over('Cy', { change: (cp) => cp.players.forEach((p) => delete (p as { hold?: number }).hold) });
+      expect(next.pass(121)).toEqual({ Ann: 120, Bo: 120, Dee: 120, Hosty: 120 });
+    });
+  });
+
   it('objective modes get their team scores back', () => {
     const match = new Match(yard(), { ...DEFAULT_RULES['core.elim'], teamSizes: [2, 2] }, 2, {});
     const teams = match.teams!.map((t) => t.id);
@@ -398,8 +546,9 @@ describe('host handoff checkpoints', () => {
       const late = await run([noAnswer], 35_000);
       expect(late).toMatchObject({ ok: false, tries: 4 });
       expect(late.lefts).toEqual([35_000, 24_000, 13_000, 2_000]);
-      // The places a successor keeps (twice AWAY.holdSeconds, 120 s) outlast the following.
-      expect(HANDOFF_FOLLOW_SECONDS).toBeLessThan(120);
+      // The places a successor keeps for whoever was connected outlast the following, and are twice what a host keeps one for.
+      expect(HANDOFF_FOLLOW_SECONDS).toBeLessThan(HANDOFF_HOLD_SECONDS);
+      expect(HANDOFF_HOLD_SECONDS).toBe(AWAY.holdSeconds * 2);
     });
   });
 });
