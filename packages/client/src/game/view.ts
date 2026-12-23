@@ -213,6 +213,7 @@ import { WeatherVisuals } from '../weatherVisuals.ts';
 import { DayCycleView, dayCycleChange, type DayCycleParts } from './dayCycleView.ts';
 
 import { LoadOrder, useLoadOrder } from '../content/loadOrder.ts';
+import { madeLater } from '../content/retryLoad.ts';
 import { bodyDrawable, contextLossCount, contextLossLine, noteBodiesBack, noteContextLost, noteContextRestored, refillThinInstances } from './contextLosses.ts';
 import { CharacterLibrary, setCharacterLodCrowd, setInstanceWrap, setCharacterLodZoom, type CharacterInstance } from '../content/characters.ts';
 import { freshMaterials, installMaterialWalk } from '../content/freshMaterials.ts';
@@ -4152,8 +4153,11 @@ export class GameView {
     root.parent = this.camera;
     const arms = { look, anim: null as CharacterAnimator | null, root };
     this.fpArms = arms;
-    void this.characters.create({ look: armsLookFor(look), armsOnly: true }, 'fpArmsChar').then(this.forSeat((ch) => {
-      if (this.seat.gone || this.fpArms !== arms) return ch.dispose();
+    const seat = this.seat;
+    const wanted = () => !seat.gone && seat.fpArms === arms;
+    void madeLater(() => this.characters.create({ look: armsLookFor(look), armsOnly: true }, 'fpArmsChar'), wanted).then(this.forSeat((ch) => {
+      if (!ch) return;
+      if (!wanted()) return ch.dispose();
       fitFirstPersonArms(ch, root);
       for (const m of ch.meshes) {
         m.renderingGroupId = 1;
@@ -4480,8 +4484,11 @@ export class GameView {
     root.parent = this.pairRoot;
     const arms = { look, anim: null as CharacterAnimator | null, root };
     this.fpArms2 = arms;
-    void this.characters.create({ look: armsLookFor(look), armsOnly: true }, 'fpArms2Char').then(this.forSeat((ch) => {
-      if (this.seat.gone || this.fpArms2 !== arms) return ch.dispose();
+    const seat = this.seat;
+    const wanted = () => !seat.gone && seat.fpArms2 === arms;
+    void madeLater(() => this.characters.create({ look: armsLookFor(look), armsOnly: true }, 'fpArms2Char'), wanted).then(this.forSeat((ch) => {
+      if (!ch) return;
+      if (!wanted()) return ch.dispose();
       fitFirstPersonArms(ch, root);
       for (const m of ch.meshes) {
         m.renderingGroupId = 1;
@@ -4563,8 +4570,11 @@ export class GameView {
     root.parent = this.shieldRoot;
     const arms = { look, anim: null as CharacterAnimator | null, root };
     this.fpArms3 = arms;
-    void this.characters.create({ look: armsLookFor(look), armsOnly: true }, 'fpArms3Char').then(this.forSeat((ch) => {
-      if (this.seat.gone || this.fpArms3 !== arms) return ch.dispose();
+    const seat = this.seat;
+    const wanted = () => !seat.gone && seat.fpArms3 === arms;
+    void madeLater(() => this.characters.create({ look: armsLookFor(look), armsOnly: true }, 'fpArms3Char'), wanted).then(this.forSeat((ch) => {
+      if (!ch) return;
+      if (!wanted()) return ch.dispose();
       fitFirstPersonArms(ch, root);
       for (const m of ch.meshes) {
         m.renderingGroupId = 1;
@@ -5865,9 +5875,13 @@ export class GameView {
     placeholder.material = mat;
     placeholder.isPickable = false;
     const a: Avatar = { slot, root, placeholder, mat, weaponSlot: -1, specKey, standAt: performance.now(), vel: { x: 0, z: 0 }, blood: lookBlood(spec.look ?? (spec.creature ? `${NPC_LOOK_PREFIX}${spec.creature}` : undefined)), ...(spec.npc?.zombie ? { unarmed: true } : {}) };
-    if (spec.creature) {
-      void this.creatures.create(spec.creature, `creature_${slot}`).then((ch) => {
-        if (a.retired || root.isDisposed()) return ch.dispose();
+    // (A file that didn't come: the body is made again a while later, as long as it is wanted. retryLoad.ts madeLater.)
+    const wanted = () => !a.retired && !root.isDisposed();
+    const { creature } = spec;
+    if (creature) {
+      void madeLater(() => this.creatures.create(creature, `creature_${slot}`), wanted).then((ch) => {
+        if (!ch) return;
+        if (!wanted()) return ch.dispose();
         ch.root.parent = root;
         if (spec.size && spec.size !== 1) ch.root.scaling.setAll(spec.size);
         if (spec.armed) {
@@ -5903,9 +5917,10 @@ export class GameView {
       return a;
     }
     bodyPoolStats.built++;
-    void this.characters.create(spec, `char_${slot}`, () => !a.retired && !root.isDisposed()).then((ch) => {
+    void madeLater(() => this.characters.create(spec, `char_${slot}`, wanted), wanted).then((ch) => {
+      if (!ch) return;
       // Gone, or going (its cleanup may be past the animator step already): the new body goes, skeleton, clips and all.
-      if (a.retired || root.isDisposed()) return ch.dispose();
+      if (!wanted()) return ch.dispose();
       ch.root.parent = root;
       fitCharacter(ch);
       if (spec.size && spec.size !== 1) ch.root.scaling.scaleInPlace(spec.size);
