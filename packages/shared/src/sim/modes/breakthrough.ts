@@ -729,6 +729,7 @@ export class BreakthroughMode implements ModeLogic {
 
   private nextRound(): void {
     this.round++;
+    this.host.forgetDue?.();
     this.startRound();
     respawnEveryone(this.host);
     this.host.emit({ e: 'bt', a: 'start', n: this.round, team: this.attackers });
@@ -753,8 +754,7 @@ export class BreakthroughMode implements ModeLogic {
   onLeave(c: Combatant): void {
     this.behind.delete(c.slot);
     this.unarmed.delete(c.slot);
-    const i = this.fallen.indexOf(c.slot);
-    if (i >= 0) this.fallen.splice(i, 1);
+    this.sitsIn(c);
     for (const o of this.objectives) if (o.action?.slot === c.slot) o.action = null;
   }
 
@@ -769,6 +769,11 @@ export class BreakthroughMode implements ModeLogic {
 
   sitsOut(c: Combatant): void {
     this.fallen.push(c.slot);
+  }
+
+  sitsIn(c: Combatant): void {
+    const i = this.fallen.indexOf(c.slot);
+    if (i >= 0) this.fallen.splice(i, 1);
   }
 
   /** Leaving play and joining again is a death's worth: an attacker costs a reinforcement, a defender waits as long. */

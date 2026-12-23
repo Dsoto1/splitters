@@ -241,6 +241,33 @@ describe('Breakthrough: whoever is out stays out with the next host', () => {
     expect([who(next.m, 'Bea').kind, up(next), out(next)]).toEqual(['human', ['Ann', 'Cid', 'Dee'], ['Bea']]);
   });
 
+  it("a second player at the old host's screen, who has no key: a bot has their place for good, and no other bot is new or gone", () => {
+    const map = twoSectors();
+    const m = new Match(map, { ...DEFAULT_RULES['core.breakthrough'], teamSizes: [4, 2], breakthroughPool: 1 }, SEED);
+    const mode = m.mode as unknown as BreakthroughMode;
+    const bots = new BotFiller(m);
+    for (const n of ['Ann', 'Bo']) m.addHuman(n, undefined, mode.attackers);
+    m.addHuman('Eve', undefined, mode.defenders);
+    bots.rebalance(6);
+    run(m, TICK_RATE);
+    mode.pool = 0;
+    const old: Hosting = { map, m, bots, fill: 6, me: who(m, 'Ann') };
+    const [low, down] = m.combatants().filter((c) => c.kind === 'bot' && c.faction === mode.attackers) as [Combatant, Combatant];
+    Object.assign(who(m, 'Bo'), { kills: 4, deaths: 1 });
+    low.deaths = 3;
+    down.deaths = 5;
+    fell(old, down.name);
+    const lines = (h: Hosting) => h.m.combatants().map((c) => `${c.faction} ${c.kills}-${c.deaths} ${c.alive ? 'up' : 'out'}`).sort();
+    const names = (h: Hosting) => h.m.combatants().filter((c) => c.kind === 'bot' && !c.away).map((c) => c.name);
+    const was = [lines(old), names(old)] as const;
+    const next = takeOver(map, recordOf(old, 'Eve', ['Bo']).cp, { absent: ['Ann'] });
+    expect(lines(next)).toEqual(was[0]);
+    expect(names(next)).toEqual(expect.arrayContaining(was[1]));
+    expect([names(next).length, names(next).includes('Bo'), out(next)]).toEqual([was[1].length + 1, false, [down.name]]);
+    wait(next);
+    expect(lines(next)).toEqual(was[0]);
+  });
+
   it('whoever was out and has gone is passed over, and the rest keep their order', () => {
     const old = attack(0);
     fell(old, 'Bea', 'Cid', 'Ann');

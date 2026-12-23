@@ -57,8 +57,9 @@ nobody else's damage gets through until it runs out or you fire, throw or strike
 
 **The respawn key** (K, down on the D-pad, Respawn in the pause menu; for whoever is stuck) does nothing for 5 s after an
 enemy's last hit (owner, 2026-12-23), in every mode: pressed at 5 health it took the kill, the point and the assist from
-the enemy. A hit of your own, a teammate's or the surroundings' neither starts the five seconds nor makes them longer; a
-refused press isn't kept for later. Who gets a kill or an assist is as before. The seconds left are sent to that player
+the enemy. A hit on the vehicle or gun you are in counts as one on you (a tank's crew can't be hit itself). A hit of your
+own, a teammate's or the surroundings' neither starts the five seconds nor makes them longer; a refused press isn't kept
+for later. Who gets a kill or an assist is as before. The seconds left are sent to that player
 alone (`PrivateState` `rw`); after a change of host they are forgotten (`RESPAWN_KEY_CALM_SECONDS`;
 `packages/shared/test/respawnUnderFire.test.ts`).
 
@@ -80,10 +81,13 @@ end with no winner (`packages/shared/test/roundHandover.test.ts`).
 - **Zombies, Horde:** whoever fell in the wave and joins again waits for the next, and so does a bot in their place; a
   first join plays at once.
 - **Modes with respawns:** a person who left play and joins again in the same match waits the respawn delay, with no
-  death counted; a first join, and the bot that fills a place, come in at once.
+  death counted; a first join, and the bot that fills a place, come in at once. Whoever has watched since before play
+  began (Match setup, the countdown) hasn't played yet: theirs is a first join.
 - **Breakthrough** besides: an attacker who joins again costs a reinforcement, but a respawn paid for before they left is
-  theirs, unless a bot has used it. On an empty pool they go behind the last of those who fell on it, and so does a
-  newcomer to the attack nobody standing makes room for. Defenders wait their own, longer delay.
+  theirs, unless a bot has used it or the sides have changed since. On an empty pool they get the place a bot that stands
+  gives up for them, after the respawn delay (a newcomer to the attack at once); a bot that is out gives way first, and
+  then, or when nobody makes room, they go behind the last of those who fell on it. Defenders wait their own, longer
+  delay.
 - **On a new connection** the same holds: whoever's link closed while they watched, or whose held place ran out, joins
   again under their key and is no newcomer (`Match.leavers`: the latest 64 to go, until the next match; a change of host
   takes them along). A place that ran out stays with the bot in it, with its score: the player starts a new one.
