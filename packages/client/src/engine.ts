@@ -8,6 +8,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { installEnvironmentBrdf } from './content/brdf.ts';
 import { installGlStateCache, type GlStateCacheStats } from './glStateCache.ts';
 import { perfOn } from './game/perfSwitches.ts';
+import { installPictureRetry } from './pictureRetry.ts';
 
 export type RendererKind = 'WebGPU' | 'WebGL2';
 
@@ -46,6 +47,8 @@ async function webgpuSurvives(engine: WebGPUEngine): Promise<boolean> {
  * `?renderer=webgl2` forces WebGL2.
  */
 export async function createEngine(canvas: HTMLCanvasElement): Promise<{ engine: AbstractEngine; kind: RendererKind; canvas: HTMLCanvasElement; note?: string }> {
+  // A picture that doesn't load is asked for again, and one that never comes is grey, not a red and black board.
+  installPictureRetry();
   const forced = new URLSearchParams(location.search).get('renderer');
   let note: string | undefined;
   let touchedCanvas = false;
