@@ -936,6 +936,14 @@ under it, a throw, its route's corners and its steering in the air), four seeds,
 Sky Islands' fall-outs are almost all something else: bots fighting walk off a ledge on the navmesh (about 800 of
 them at x −30 to −10, z 0); QUEUE has it. Plain TDM on Iron Compound (no pads) is byte-identical.
 
+**A run clear and a sidestep look for the edge too** (SIDESTEP-EDGE, 2026-12-23). A bot runs from where a grenade comes
+down, its own too, along one heading for up to 3 s; it never looked where that led, and in a fight the sidestep only looked
+for holes in a floor. On Void Yard 57 of 193 such runs ended off the edge (12 matches). Now `edgeAhead` looks down at 0.6, 1.4
+and 2.4 m along the run: nothing there but a fall out of the world, or one that hurts where fall damage is on, and the
+run turns by the least that keeps it on the floor (up to 126 degrees either way), or holds. A sidestep over an edge is held and turns the
+other way, during a hop as well. A lower floor it lands on unhurt is no edge. Void Yard: 87 falls became 11, all but one of
+them knocked off. `botEdge.test.ts`; `BOT_SWITCHES.edges` turns it off.
+
 ## The Repulsion Cannon (December 2026)
 The group-1 plan's bots line (docs/weapons/2026-12-14-group1-plan.md, "Repulsion"; lane B's lead, 2026-12-18).
 - **Where a shove ends** (`bots/shove.ts` `shoveOutcome`): the blast's throw played forward from where the target
