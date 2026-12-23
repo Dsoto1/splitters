@@ -31,7 +31,6 @@ import {
   type HostCommand,
   type RotationCommand,
   type HostState,
-  type HillCheckpoint,
   type MapDocument,
   type CheckpointVote,
   type MatchCheckpoint,
@@ -51,7 +50,7 @@ import { Zipper } from '@tiletrigger/shared/peerZip';
 import { openNavStore } from './navCache.ts';
 import { perfOn } from './perfSwitches.ts';
 import type { StartStage } from './startProgress.ts';
-import type { BotDebugFrame, PrebuiltNav } from '@tiletrigger/shared/match';
+import type { BotDebugFrame, FortsMode, KothMode, ModeLogic, PrebuiltNav } from '@tiletrigger/shared/match';
 
 /** How often (ticks) the bot debug view gets a frame while on: four a second. */
 const BOT_DEBUG_EVERY = Math.round(TICK_RATE / 4);
@@ -1216,12 +1215,15 @@ export class MatchHost {
     const kt = match.mode?.sideKills?.();
     // (The order of `players`: checkpointPlayers goes through them the same way.)
     const slots = match.combatants().map((c) => c.slot);
+    // A mode's own state, in play (Zombies' and Horde's best wave between matches too).
     const playing = match.phase === 'playing';
+    const mode = playing ? (match.mode as (ModeLogic & Partial<Pick<KothMode, 'khState'> & Pick<FortsMode, 'fwState'>>) | null) : null;
     const zo = match.zombies?.zoState();
-    const kh = playing ? (match.mode as { khState?(): HillCheckpoint } | null)?.khState?.() : undefined;
-    // In play, what a mode counts down itself: sent as the clock in an untimed match, so the checkpoint's age can be told (`c`).
-    const own = playing ? (zo?.[3] ?? kh?.[1]) : undefined;
-    const rn = playing ? match.mode?.roundToPlay?.() : undefined;
+    const kh = mode?.khState?.();
+    const fw = mode?.fwState?.();
+    const rn = mode?.roundToPlay?.();
+    // What it counts down itself is the clock in an untimed match, so the checkpoint's age can be told (`c`).
+    const own = playing ? (zo?.[3] ?? kh?.[1] ?? fw?.s) : undefined;
     const timeLeft = match.timeLeftSeconds() || own || 0;
     return {
       v: 1,
@@ -1243,6 +1245,7 @@ export class MatchHost {
       ...(zo ? { zo } : {}),
       ...(kh ? { kh } : {}),
       ...(rn ? { rn } : {}),
+      ...(fw ? { fw } : {}),
       ...((vote) => (vote ? { vote } : {}))(this.voteCheckpoint(match, slots)),
       ...(this.banned.size ? { banned: [...this.banned].map((k) => (k.startsWith('h:') ? k : handoffKey(`pk:${k}`))) } : {}),
       ...(this.listing ? { listing: { name: this.listing.name } } : {}),

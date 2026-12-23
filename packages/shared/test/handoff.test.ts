@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DEFAULT_RULES, HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MAX_CHECKPOINT_CHARS, handoffKey, initPhysics, keepJoining, parseCheckpoint, parseClientMessage, type JoinTry, type MatchCheckpoint } from '../src/index.ts';
+import { DEFAULT_RULES, FORT_MAX_PIECES, HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MAX_CHECKPOINT_CHARS, handoffKey, initPhysics, keepJoining, parseCheckpoint, parseClientMessage, type JoinTry, type MatchCheckpoint } from '../src/index.ts';
 import { BotFiller, HostControl, Match, initNavigation } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
@@ -107,6 +107,27 @@ describe('host handoff checkpoints', () => {
     const read = (more: object) => parseCheckpoint(JSON.parse(JSON.stringify({ ...cp, ...more })))!;
     for (const rn of [1, 3, 250]) expect(read({ rn })).toEqual({ ...read({}), rn });
     for (const rn of [0, -1, 1.5, '3', 1e9, null, [3], { round: 3 }]) expect(read({ rn })).toEqual(read({}));
+  });
+
+  it("Fort Wars' phase, cycle and forts (`fw`): each piece in a place of its own, with the health it can have; anything else is left out alone", () => {
+    const { cp } = hostMatch();
+    const read = (more: object) => parseCheckpoint(JSON.parse(JSON.stringify({ ...cp, ...more })))!;
+    const wall = [2, 0, 14.25, 0, -2, 1];
+    const fw = { p: 1, n: 2, s: 40, b: [wall, [0, 1, -3.5, 2.03, 6.5, 0, 12.34]] };
+    const most = Array.from({ length: 2 * FORT_MAX_PIECES }, (_, i) => [1, i % 2, i, 0, 0, 0]);
+    for (const good of [fw, { ...fw, ot: 1 }, { p: 0, n: 1, s: 150, b: [] }, { ...fw, b: most }]) expect(read({ fw: good })).toEqual({ ...read({}), fw: good });
+    // (There is no overtime while they build.)
+    expect(read({ fw: { ...fw, p: 0, ot: 1 } }).fw).toEqual({ ...fw, p: 0 });
+    const beside = (piece: unknown) => ({ ...fw, b: [wall, piece] });
+    const off = [
+      ...['build', 1, null, [], {}, { ...fw, p: 2 }, { ...fw, p: '1' }, { ...fw, n: 0 }, { ...fw, n: 1.5 }, { ...fw, n: 1e9 }, { ...fw, s: -1 }, { ...fw, s: 1e9 }, { ...fw, s: null }, { ...fw, b: null }, { ...fw, b: { 0: wall } }],
+      ...[null, 3, [], [0, 1, 1, 1, 1], [0, 1, 1, 1, 1, 0, 9, 9], [8, 1, 1, 1, 1, 0], [-1, 1, 1, 1, 1, 0], ['0', 1, 1, 1, 1, 0], [0, 2, 1, 1, 1, 0], [0, 1, null, 1, 1, 0], [0, 1, 1e9, 1, 1, 0], [0, 1, 1, '1', 1, 0], [0, 1, 1, 1, 1, 4]].map(beside),
+      ...[0, -5, 161, '12', null].map((health) => beside([0, 1, 1, 1, 1, 0, health])),
+      // One place for two pieces; more than both sides can have.
+      beside([0, 0, ...wall.slice(2)]),
+      { ...fw, b: [...most, wall] },
+    ];
+    for (const bad of off) expect(read({ fw: bad }), JSON.stringify(bad)?.slice(0, 80)).toEqual(read({}));
   });
 
   it('parties and an open vote round-trip; bad tags, ballots and votes are dropped', () => {

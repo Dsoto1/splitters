@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { BOT_DIFFICULTIES, DEFAULT_RULES, SnapshotStream, TICK_RATE, initPhysics, parseCheckpoint, type GameEvent, type MapDocument, type MatchCheckpoint, type MatchRules } from '@tiletrigger/shared';
-import { BotFiller, Match, initNavigation, type BreakthroughMode, type Combatant, type KothMode } from '@tiletrigger/shared/match';
+import { BOT_DIFFICULTIES, BUILDER_WEAPON, DEFAULT_RULES, DEFAULT_TEAMS, FORT_BUILD, FORT_COMBAT, SnapshotStream, TICK_RATE, initPhysics, parseCheckpoint, type GameEvent, type MapDocument, type MatchCheckpoint, type MatchRules } from '@tiletrigger/shared';
+import { BotFiller, Match, initNavigation, type BreakthroughMode, type Combatant, type FortsMode, type KothMode } from '@tiletrigger/shared/match';
 import { makeMap } from '../../shared/test/helpers.ts';
 import { MatchHost, restoreCheckpoint, type MatchHostSink } from '../src/game/matchHost.ts';
 
@@ -528,5 +528,205 @@ describe('Elimination, Bomb and Hostage Rescue: the round keeps its number with 
     } finally {
       h.stop();
     }
+  });
+});
+
+// ------------------------------------------------------------------------------------ Fort Wars: the forts, the phase, the cycle
+
+describe('Fort Wars: the forts, the phase and the cycle go on with the next host', () => {
+  const [A, B] = DEFAULT_TEAMS.map((t) => t.id) as [string, string];
+  const modeOf = (h: Hosting) => h.m.mode as unknown as FortsMode;
+  /** Two cycles of 10 s each phase; the flags 48 m apart. */
+  const RULES: Partial<MatchRules> = { fortBuildSeconds: 10, fortCombatSeconds: 10, fortCycles: 2 };
+  /** Ann (hosting) and Bea, a side each, in the first build phase. */
+  const inBuild = (rules: Partial<MatchRules> = {}, bots = 0): Hosting => {
+    const map = yards('core.forts', 7, 3, [[-2, 0, 0], [-2, 0, 16], [50, 0, 0], [50, 0, 16]], [
+      { id: 'flag_a', kind: 'flag', position: [0, 0, 8], yaw: 0, team: A },
+      { id: 'flag_b', kind: 'flag', position: [48, 0, 8], yaw: 0, team: B },
+    ]);
+    map.entities.forEach((e, i) => e.kind === 'spawn' && (e.faction = i < 2 ? A : B));
+    const m = new Match(map, { ...DEFAULT_RULES['core.forts'], ...RULES, ...rules }, SEED);
+    const h = { map, m, bots: new BotFiller(m), fill: 2 + bots, me: m.addHuman('Ann')! };
+    m.addHuman('Bea');
+    h.bots.rebalance(h.fill);
+    run(m, 1);
+    return h;
+  };
+  /** The panel: [phase, its seconds left, cycle, cycles, each side's points left, each side's pieces, the budget]. */
+  const panel = (h: Hosting) => h.m.mode!.snapshot().fo!;
+  const pieces = (h: Hosting) => modeOf(h).pieces.map((p) => [p.kind, p.team, p.base, p.rot, p.health]);
+  /** A line of walls across each half with a gap at one end, a block on one of them, stairs, sandbags. */
+  const fortify = (h: Hosting) => {
+    const put = (team: number, kind: 'wall' | 'block' | 'stairs' | 'sandbags', rot: number, x: number, y: number, z: number) => expect(modeOf(h).place(team, kind, rot, { x, y, z })).toBeTypeOf('object');
+    for (const [team, x] of [[0, 14.25], [1, 33.75]] as const) for (let z = -2; z < 16; z += 2) put(team, 'wall', 1, x, 0, z);
+    put(0, 'block', 0, 14.5, 2, 6.5);
+    put(0, 'stairs', 3, 9, 0, 4.5);
+    put(1, 'sandbags', 0, 40, 0, 12.5);
+  };
+  const toPhase = (h: Hosting, phase: number, cycle = 1) => {
+    const ev: GameEvent[] = [];
+    for (let i = 0; i < 40 * TICK_RATE && !(modeOf(h).phase === phase && modeOf(h).cycle === cycle); i++) ev.push(...run(h.m, 1));
+    expect(panel(h).slice(0, 3)).toEqual([phase, 10, cycle]);
+    return ev;
+  };
+  const holds = (h: Hosting, name: string) => [...who(h.m, name).weapons.values()].map((w) => w.def.id);
+  const said = (ev: GameEvent[]) => ev.flatMap((e) => (e.e === 'msg' ? [e.text] : []));
+  const ended = (ev: GameEvent[]) => ev.filter((e) => e.e === 'round_end');
+  /** The bots' walk between the flags. */
+  const walk = (h: Hosting) => {
+    const path = h.m.nav.findPath({ x: 0, y: 0, z: 8 }, { x: 48, y: 0, z: 8 });
+    return Math.round(path.reduce((d, p, i) => (i ? d + Math.hypot(p.x - path[i - 1]!.x, p.z - path[i - 1]!.z) : 0), 0));
+  };
+
+  it('building: the same forts, points and time left behind the barrier, everyone with the Builder; then the fight, when it would have started', () => {
+    const old = inBuild();
+    fortify(old);
+    run(old.m, 3 * TICK_RATE);
+    const next = takeOver(old.map, recordOf(old, 'Bea').cp, { age: 2 });
+    expect(panel(next)).toEqual(panel(old).map((n, i) => (i === 1 ? n - 2 : n)));
+    expect(pieces(next)).toEqual(pieces(old));
+    expect([modeOf(next).barrierUp, holds(next, 'Ann'), holds(next, 'Bea')]).toEqual([true, [BUILDER_WEAPON], [BUILDER_WEAPON]]);
+    // They build on: what stands is in the way, what is picked up is paid back.
+    expect(modeOf(next).problem(0, 'wall', 1, { x: 14.25, y: 0, z: 0 })).toBe('Blocked by another piece');
+    modeOf(next).removePiece(modeOf(next).pieces[0]!);
+    expect(panel(next)[4]).toBe(panel(old)[4]! + 4);
+    const ev = run(next.m, panel(next)[1]! * TICK_RATE);
+    expect([said(ev), panel(next).slice(0, 3)]).toEqual([['The barrier is down: capture their flag!'], [FORT_COMBAT, 10, 1]]);
+    expect(holds(next, 'Ann')).not.toContain(BUILDER_WEAPON);
+  });
+
+  it('fighting: the pieces as battered as they were, the barrier down, everyone as armed as they were, and the bots go round the forts', () => {
+    const old = inBuild();
+    const open = walk(old);
+    fortify(old);
+    toPhase(old, FORT_COMBAT);
+    const [first, second, third] = modeOf(old).pieces;
+    modeOf(old).hurtPiece(first!, 123.456, null);
+    modeOf(old).hurtPiece(second!, 319.999, null);
+    modeOf(old).hurtPiece(third!, 400, null);
+    run(old.m, 3 * TICK_RATE);
+    const next = takeOver(old.map, recordOf(old, 'Bea').cp, { age: 2 });
+    expect(panel(next)).toEqual(panel(old).map((n, i) => (i === 1 ? n - 2 : n)));
+    expect(pieces(next)).toEqual(pieces(old).map((p) => [...p.slice(0, 4), Math.round(Math.max(0.01, p[4] as number) * 100) / 100]));
+    expect(pieces(next).slice(0, 3).map((p) => p[4])).toEqual([196.54, 0.01, 320]);
+    expect([modeOf(next).barrierUp, holds(next, 'Ann'), who(next.m, 'Ann').throwable]).toEqual([false, holds(old, 'Ann'), who(old.m, 'Ann').throwable]);
+    expect(who(next.m, 'Ann').throwable).not.toBeNull();
+    expect(walk(next)).toBeGreaterThan(open + 5);
+    // Shot at, a piece breaks as it would have.
+    expect(said(run(next.m, 1))).toEqual([]);
+    modeOf(next).damageBody(modeOf(next).pieces[1]!.colliders[0]!.handle, 1, who(next.m, 'Bea'));
+    expect(pieces(next)).toHaveLength(pieces(old).length - 1);
+  });
+
+  it('the second cycle: its build phase, then its fight, the last; flag time and kills of the first decide a level match', () => {
+    const rest = 3 * TICK_RATE;
+    for (const how of ['flag', 'kills'] as const) {
+      const old = inBuild();
+      fortify(old);
+      toPhase(old, FORT_COMBAT);
+      // Kills one way; flag time, which comes first, the other.
+      if (how === 'flag') run(old.m, 2 * TICK_RATE, () => put(who(old.m, 'Bea'), 0, 8));
+      kill(old.m, who(old.m, 'Bea'), who(old.m, 'Ann'));
+      toPhase(old, FORT_BUILD, 2);
+      run(old.m, rest);
+      const next = takeOver(old.map, recordOf(old, 'Bea').cp);
+      expect([panel(next), pieces(next), walk(next)]).toEqual([panel(old), pieces(old), walk(old)]);
+      const ends = [old, next].map((h) => {
+        toPhase(h, FORT_COMBAT, 2);
+        const ev = run(h.m, 131 * TICK_RATE);
+        return [ended(ev), said(ev)];
+      });
+      expect(ends[1]).toEqual(ends[0]);
+      expect(ends[1]![0]).toEqual([expect.objectContaining({ team: how === 'flag' ? B : A, why: how })]);
+    }
+  });
+
+  it('overtime goes on with its clock: the next capture wins, or its end decides it as it would have', () => {
+    const old = inBuild({ fortCycles: 1 });
+    fortify(old);
+    toPhase(old, FORT_COMBAT);
+    kill(old.m, who(old.m, 'Bea'), who(old.m, 'Ann'));
+    run(old.m, 30 * TICK_RATE);
+    expect(modeOf(old).ctf.inOvertime()).toBe(true);
+    const { cp } = recordOf(old, 'Bea');
+    const next = takeOver(old.map, cp, { age: 5 });
+    expect(panel(next)).toEqual(panel(old).map((n, i) => (i === 1 ? n - 5 : n)));
+    const left = panel(next)[1]!;
+    const quiet = run(next.m, left * TICK_RATE - 1);
+    expect([ended(quiet), said(quiet)]).toEqual([[], []]);
+    const end = run(next.m, 2);
+    const same = run(old.m, (left + 5) * TICK_RATE + 1);
+    expect([ended(end), said(end)]).toEqual([ended(same), said(same)]);
+    expect(ended(end)).toEqual([expect.objectContaining({ team: A, why: 'kills' })]);
+    // And with a capture: Bea's.
+    const other = takeOver(old.map, cp, { age: 5 });
+    put(who(other.m, 'Bea'), 0, 8);
+    run(other.m, 2);
+    put(who(other.m, 'Bea'), 48, 8);
+    const won = ended(run(other.m, 2));
+    expect(won).toHaveLength(1);
+    expect(won[0]).toMatchObject({ team: B });
+    expect(won[0]).not.toHaveProperty('why');
+  });
+
+  it('two changes of host in a row say the same as one, in every phase', () => {
+    const old = inBuild({ fortCycles: 1 });
+    fortify(old);
+    for (const secs of [3, 10, 10]) {
+      run(old.m, secs * TICK_RATE);
+      modeOf(old).hurtPiece(modeOf(old).pieces[0]!, 33.25, null);
+      const first = recordOf(old, 'Bea').cp;
+      const second = recordOf(takeOver(old.map, first), 'Ann').cp;
+      expect([second.fw, second.kt, second.c]).toEqual([first.fw, first.kt, first.c]);
+      const last = takeOver(old.map, second);
+      expect([panel(last), pieces(last)]).toEqual([panel(old), pieces(old)]);
+    }
+    expect(modeOf(old).ctf.inOvertime()).toBe(true);
+  });
+
+  it('the bots build on from where they were, nothing twice', () => {
+    const old = inBuild({ fortBuildSeconds: 60 }, 4);
+    /** Every bot stands where its next piece wants it. */
+    const build = (h: Hosting, secs: number) =>
+      run(h.m, secs * TICK_RATE, () => {
+        for (const c of h.m.combatants()) {
+          const g = c.bot && c.alive ? modeOf(h).bots.goal(c) : null;
+          if (g) put(c, g.pos.x, g.pos.z);
+        }
+      });
+    const sorted = (h: Hosting) => pieces(h).map((p) => JSON.stringify(p)).sort();
+    build(old, 8);
+    const some = pieces(old).length;
+    expect(some).toBeGreaterThan(20);
+    const next = takeOver(old.map, recordOf(old, 'Bea').cp);
+    expect(pieces(next)).toEqual(pieces(old));
+    build(next, 45);
+    build(old, 45);
+    expect(pieces(old).length).toBeGreaterThan(some + 20);
+    expect(sorted(next)).toEqual(sorted(old));
+  });
+
+  it('a record that says nothing of it (an older host): the first build phase again and no forts, the captures kept, as before', () => {
+    const old = inBuild();
+    fortify(old);
+    toPhase(old, FORT_COMBAT);
+    modeOf(old).ctf.captures.set(B, 2);
+    const { fw: _fw, c: _c, ...older } = recordOf(old, 'Bea').cp;
+    const next = takeOver(old.map, { ...older, timeLeft: 0 });
+    expect(panel(next)).toEqual([FORT_BUILD, 10, 1, 2, 420, 420, 0, 0, 420]);
+    expect([modeOf(next).barrierUp, holds(next, 'Ann'), [...next.m.teamScores().values()]]).toEqual([true, [BUILDER_WEAPON], [0, 2]]);
+  });
+
+  it('between matches it says nothing, and the next match starts with an open field', () => {
+    const old = inBuild({ fortCycles: 1 });
+    fortify(old);
+    toPhase(old, FORT_COMBAT);
+    modeOf(old).ctf.captures.set(B, 2);
+    run(old.m, 11 * TICK_RATE);
+    const { cp } = recordOf(old, 'Bea');
+    expect([cp.phase, cp.fw]).toEqual(['intermission', undefined]);
+    const next = takeOver(old.map, cp);
+    for (let t = 0; t < 60 * TICK_RATE && next.m.phase !== 'playing'; t++) run(next.m, 1);
+    expect(panel(next)).toEqual([FORT_BUILD, 10, 1, 1, 420, 420, 0, 0, 420]);
   });
 });

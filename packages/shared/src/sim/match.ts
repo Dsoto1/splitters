@@ -116,6 +116,7 @@ import { checkpointAge, type BreakthroughCheckpoint, type CheckpointPlayer, type
 import { AssistTracker, tallied, tallyOf, tallyRow } from './squadScores.ts';
 import { CLASS_DEFS, ClassPlay, classFromSay, classIndex, classesInPlay, type ClassState } from './classes.ts';
 import { ARENA_DISC, DISC_KNOCK_CREDIT_SECONDS, DISC_SPAWN_GUARD_SECONDS, DISC_POWERS, DISC_POWER_SHOTS, discThrows, dodgeDisc, keepOnDeck, splitVelocities, type DiscPower } from './discs.ts';
+import { FortsMode } from './modes/forts.ts';
 import { createMode, type ModeLogic } from './modes/index.ts';
 import { KothMode, onHill } from './modes/koth.ts';
 import { teamHome, type BotTripSpec } from './modes/types.ts';
@@ -9272,8 +9273,11 @@ export class Match {
   handedMode: BreakthroughCheckpoint | null = null;
   /** The round the checkpoint says to play (the old host's `mode.roundToPlay()`), used the same way; null: counted from the rounds won. */
   handedRound: number | null = null;
-  /** The wave or the hill as the checkpoint has it (`zo`, `kh`), and how old it is (seconds), used the same way. */
-  handedState: (Pick<MatchCheckpoint, 'zo' | 'kh'> & { age: number }) | null = null;
+  /**
+   * The wave or the hill as the checkpoint has it (`zo`, `kh`), and how old it is (seconds), used the same way; `forts`:
+   * Fort Wars is back as it was already (BotFiller.restore), so resume() leaves the mode as it is.
+   */
+  handedState: (Pick<MatchCheckpoint, 'zo' | 'kh'> & { age: number; forts?: boolean }) | null = null;
 
   /**
    * Host handoff: everyone in the match as they stand now (people, away players and Player Bots), for a
@@ -9426,7 +9430,9 @@ export class Match {
       // The team lock's clock: the play already gone (a timed match; all of it in overtime), else from now; a lock the old host had stays.
       this.liveFrom = this.rules.timeLimitSeconds > 0 ? this.tick - Math.max(0, this.rules.timeLimitSeconds - (ot ? 0 : timeLeft)) * TICK_RATE : this.tick;
       for (const c of this.combatants()) c.spawnedAt = this.tick;
-      this.mode?.reset();
+      // (With Fort Wars back as it was, what the mode said as it was made, "Build phase…", is for a new match only.)
+      if (this.handedState?.forts) this.pendingEvents = this.pendingEvents.filter((e) => e.e !== 'msg');
+      else this.mode?.reset();
       // A mode's own state the checkpoint carried (Breakthrough's round and sector, `bt`; the hill, `kh`), back after the reset.
       if (this.handedMode) this.mode?.restoreBtState?.(this.handedMode, timeLeft);
       if (this.handedState?.kh && this.mode instanceof KothMode) this.mode.restoreKhState(this.handedState.kh, this.handedState.age);
@@ -10560,6 +10566,10 @@ export class BotFiller {
    * for their next connection by their hashed key (reclaim). Returns the successor's own player.
    */
   restore(cp: MatchCheckpoint, fill: number, me: { name: string; look?: string }, placed: Map<number, Combatant> = new Map()): Combatant | null {
+    const age = checkpointAge(cp);
+    // Fort Wars first (`fw`): everyone comes into the phase it is in, armed for it.
+    const forts = cp.fw && cp.phase === 'playing' && this.match.mode instanceof FortsMode;
+    if (forts) (this.match.mode as FortsMode).restoreFwState(cp.fw!, age);
     let mine: Combatant | null = null;
     // People first (their teams as they were), then the bots. `placed`: each checkpoint player's index → their new place.
     const order = cp.players.map((p, i) => ({ p, i })).sort((a, b) => (a.p.kind === b.p.kind ? 0 : a.p.kind === 'human' ? -1 : 1));
@@ -10594,7 +10604,7 @@ export class BotFiller {
       return c && this.match.slots[c.slot] === c ? [c.slot] : [];
     };
     this.match.handedMode = cp.bt ? { ...cp.bt, f: (cp.bt.fp ?? []).flatMap(slotOf) } : null;
-    this.match.handedState = { ...(cp.zo ? { zo: cp.zo } : {}), ...(cp.kh ? { kh: cp.kh } : {}), age: checkpointAge(cp) };
+    this.match.handedState = { ...(cp.zo ? { zo: cp.zo } : {}), ...(cp.kh ? { kh: cp.kh } : {}), age, ...(forts ? { forts } : {}) };
     this.match.handedRound = cp.rn ?? null;
     return mine;
   }
