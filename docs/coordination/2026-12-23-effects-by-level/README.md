@@ -1,5 +1,52 @@
 # BLAST-DARK: effects by graphics level (a study, nothing to land before the owner has chosen)
 
+## What it costs, and who can be seen (17:15 UTC). ae1a15a5b, High
+
+### Cost: too much when fire fills the view
+
+One page, noon, 1280 x 720, no graphics card (SwiftShader), the same frozen moment; `scene.render()` and one `readPixels`. On and off take turns frame by frame, not 60 frames at a time: in blocks this machine drifted by up to 8 %. 60 pairs each.
+
+| | on, median / 95th (ms), two halves | off | median of on minus off |
+|---|---|---|---|
+| nothing in view | 1373 / 2021, 1436 / 1711 | 1352 / 1578, 1446 / 1691 | 2.3 % (nothing to pay for: this is the noise) |
+| one grenade, 8 m | 1546 / 1968, 1520 / 1729 | 1443 / 2001, 1499 / 1731 | 4.8 % (about half of it noise) |
+| wreck fire, vehicle blast and barrel within 3.2 m (`cost-worst.jpg`) | 3752 / 4592, 3668 / 4449 | 2353 / 2839, 2307 / 2853 | **60 %** |
+
+The parts, same worst moment, 20 turns:
+
+| | over off |
+|---|---|
+| as built (up to four rounds, and the assumed background once more) | 65 % |
+| the background's term worked out once a frame, not per pixel (same picture) | 58 % |
+| that, and at most two rounds | 46 % |
+| that, and one round | 35 % |
+
+So it is the formula itself, once for every layer of every pixel, more than its rounds. A real graphics card will give other numbers; none was measured.
+
+**Two rounds, in numbers** (night, where the rounds matter; hue Medium / four rounds / two): orange core 32 / 29 / 25; with a stronger step (exponent 0.3) 30 and as bright. Fire 27 / 25 / 26 with that step. At noon no difference. One round turns night fire red again (hue 17).
+
+**Suggested instead, not built:** a small table (colour in, colour to write out) worked out once when the map's grade changes, rounds included, read once per pixel. To be measured before anyone relies on it.
+
+### Who can be seen: the same as today
+
+The same frozen effect with the fighter there and gone; how much the fighter's own pixels differ (0 to 255), today / proposed. `who-can-be-seen.jpg`.
+
+| | noon | night | |
+|---|---|---|---|
+| behind the launcher blast, 0.3 s | 9 / 9 | 5 / 5 | hidden, both |
+| 0.7 s | 5 / 6 | 3 / 3 | hidden, both |
+| 1.1 s | 25 / 25 | 9 / 9 | hard to see, both |
+| 1.5 s | 72 / 72 | 36 / 36 | visible, both |
+| in front of it, 0.3 s | 85 / 81 | 76 / 74 | visible, both |
+| 0.7 s | 53 / 54 | 27 / 26 | visible, both |
+| 1.1 s | 73 / 74 | 24 / 24 | visible, both |
+| 1.5 s | 90 / 90 | 34 / 34 | visible, both |
+| behind the wreck fire | 34 / 34 | 22 / 23 | head and chest visible, legs hidden, both |
+| in the toxic cloud | 71 / 71 | 37 / 37 | visible, both |
+
+Nobody hidden shows up. The one place with less contrast is a fighter in front of the blast at 0.3 s: 4 % less, because the fire behind is orange and no longer cream.
+
+---
 ## Third round (15:50 UTC): what warns is never fainter. This is the proposal now
 
 `owner-sheet.jpg` (made again), `toxic-night.jpg` (Medium today, High today, High proposed); code `proto/effects-by-level` ae1a15a5b, real build. Below it the second round, whose code is the same but for this rule; its figures for the toxic cloud and for High's darker fire no longer hold.
