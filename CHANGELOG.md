@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - MapMaker: a map's file keeps its sections in one order, so a file saved after one small change (a walk's point moved, a set piece placed) differs from the last only where the change is. It had moved the whole section to the end of the file.
+- Fixed: Capture the Flag and Fort Wars: carrying their flag while yours is away, the screen says to get yours back first instead of "Take it home!".
 - Fixed: the shower's curtain and the small houseplant's leaves are there from behind too (they were drawn on one side only).
 - Fixed: ten of our own pieces had faces turned inside out: the Pediment's roof slopes (Capitol Mall), one shoulder of the Ornate Arch and the Market Canopy's cloth tips (Qasr Medina), the landing craft's port side, the temple banners' points, the gilded eagle's wing, the amphorae's handles.
 - Fixed: in MapMaker, the Structure Designer's Save writes the structure as you see it there. A roof chosen there went back to the old one, a new name was lost, and props ended up in the wrong place when you had turned the structure.

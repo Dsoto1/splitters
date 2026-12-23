@@ -16,6 +16,7 @@ import {
   BT_ROUND_PLAYING,
   FLAG_CARRIED,
   FLAG_DROPPED,
+  FLAG_HOME,
   breakthroughSectors,
   sectorLetter,
   type Faction,
@@ -140,6 +141,17 @@ export class ModeHud {
     this.hud.setModeScores(md.ts);
   }
 
+  /** Flags: you carry the other team's now. */
+  private get carrying(): boolean {
+    return !!this.md?.fl?.some((r) => r[1] === FLAG_CARRIED && r[5] === this.slot());
+  }
+
+  /** Flags: yours is taken or lies dropped: theirs doesn't score until it is home again (ctf.ts). */
+  private get ownFlagAway(): boolean {
+    const mine = this.myTeam?.id;
+    return !!this.md?.fl?.some((r) => this.teams[r[0]]?.id === mine && r[1] !== FLAG_HOME);
+  }
+
   /** Announcer lines for objective events (sounds are played by SessionAudio). */
   event(ev: GameEvent): void {
     const mine = this.myTeam?.id;
@@ -151,9 +163,13 @@ export class ModeHud {
       const text =
         ev.a === 'take'
           ? ours
-            ? 'Your flag has been taken!'
+            ? this.carrying
+              ? 'Your flag has been taken! Get it back to score'
+              : 'Your flag has been taken!'
             : ev.s === me
-              ? 'You have the flag! Take it home!'
+              ? this.ownFlagAway
+                ? 'You have the flag! Get yours back first, then score'
+                : 'You have the flag! Take it home!'
               : `${name(ev.s)} has the ${team} flag!`
           : ev.a === 'drop'
             ? ours
@@ -161,7 +177,9 @@ export class ModeHud {
               : `The ${team} flag has been dropped!`
             : ev.a === 'return'
               ? ours
-                ? 'Your flag has been returned'
+                ? this.carrying
+                  ? 'Your flag is back: take theirs home!'
+                  : 'Your flag has been returned'
                 : `The ${team} flag has been returned`
               : ours
                 ? `${this.teamName(this.teams.find((t) => t.id !== ev.team)?.id ?? null)} captured your flag!`
@@ -287,7 +305,7 @@ export class ModeHud {
       const t = this.teams[ti];
       if (!t) continue;
       const ours = t.id === mine;
-      const word = state === FLAG_CARRIED ? (carrier === this.slot() ? 'You have it' : `Taken · ${escapeHtml(this.hud.name(carrier))}`) : state === FLAG_DROPPED ? `Dropped · ${secs}s` : 'Home';
+      const word = state === FLAG_CARRIED ? (carrier === this.slot() ? (this.ownFlagAway ? 'You have it, get yours back first' : 'You have it') : `Taken · ${escapeHtml(this.hud.name(carrier))}`) : state === FLAG_DROPPED ? `Dropped · ${secs}s` : 'Home';
       const cls = `ms${state === FLAG_CARRIED ? ' taken' : ''}${carrier === this.slot() && state === FLAG_CARRIED ? ' me' : ''}`;
       parts.push(`<span class="${cls}" data-flag="${t.id}" data-state="${['home', 'taken', 'dropped'][state]}" style="color:${t.color}"><b>⚑</b><em>${teamSymbolSvg(ti)}${escapeHtml(ours ? 'Your flag' : `${t.name} flag`)}: ${word}</em></span>`);
       // Markers: the enemy flag (go get it), your flag when it's away; your base while you carry theirs.
@@ -296,9 +314,8 @@ export class ModeHud {
       if (carrier !== this.slot() && (!ours || state !== 0)) mark(`flag_${t.id}`, at, t.color, '⚑', ours ? (state === FLAG_CARRIED ? 'Stop them' : 'Return') : state === FLAG_CARRIED ? 'Escort' : 'Take');
     }
     if (md.fl) {
-      const carrying = md.fl.find((r) => r[1] === FLAG_CARRIED && r[5] === this.slot());
       const base = this.map.entities.find((e) => e.kind === 'flag' && e.team === mine);
-      if (carrying && base && this.myTeam) mark('base', { x: base.position[0], y: base.position[1], z: base.position[2] }, this.myTeam.color, '⌂', 'Home');
+      if (this.carrying && base && this.myTeam) mark('base', { x: base.position[0], y: base.position[1], z: base.position[2] }, this.myTeam.color, '⌂', this.ownFlagAway ? 'Get your flag back first' : 'Home');
     }
     if (md.hl) {
       const [index, holder, secs] = md.hl;
