@@ -14,7 +14,8 @@
  *  - Story: the characters content/campaign.json names, then its periods' (STORY_GROUPS) to a third of the roster
  *    (STORY_SHARE); one without its campaign map yet sits on a late level rung meanwhile (the switch STORY_FALLBACK).
  *  - Levels: an early drip, a character a level to LEVEL_DRIP_TO, and each weapon class's first gun.
- *  - Milestones (career totals in tiers, long goals) and challenges (each mode's wins), a character each.
+ *  - Milestones (career totals in tiers, long goals) and challenges (each mode's wins; in Zombies, which nobody wins,
+ *    enemies downed and matches finished), a character each.
  *  - Weapons: each class's other guns for kills with that class (CLASS_KILL_GOALS), new guns last.
  * Quick Play, its maps and the main modes stay open; a locked thing still shows in its picker, saying how to earn it.
  *
@@ -57,7 +58,12 @@ export interface Unlock {
   how: UnlockHow;
   /** Where it comes from (absent: placed by hand). */
   src?: UnlockSource;
+  /** The look the Story campaign promised for it, where that's one of the character's others (a variant): its card shows this one. */
+  look?: { id: string; name: string };
 }
+
+/** What an unlock's card shows, picture and name: the thing itself, or the look a Story win promised (Unlock.look). */
+export const unlockShown = (u: Unlock): { id: string; name: string } => u.look ?? { id: u.id, name: u.name };
 
 /** An unlock's key: `<kind>:<id>` (what a prize bubble names, and what a find stores). */
 export const unlockKey = (u: Pick<Unlock, 'kind' | 'id'>): string => `${u.kind}:${u.id}`;
@@ -78,7 +84,15 @@ export interface Challenge {
 
 const modeLine = (c: ChallengeCareer, mode: string) => c.modes[mode] ?? { matches: 0, wins: 0, kills: 0 };
 
-/** The first challenges (owner, 2026-11-29), each with a reward placed by hand (Play 3 Horde matches: the generator's). */
+/**
+ * Zombies' challenges, which also hold Horde's three places until Holdout replaces both modes (owner, 2026-12-23).
+ * Zombies lasts until everyone is down, so nobody wins it, and Horde isn't in the menu: five characters asked for one
+ * or the other. `had` is what the place asked for before: a career that met it keeps the character.
+ */
+const zombiesKills = (goal: number, had: (c: ChallengeCareer) => boolean): Challenge => ({ id: `zombies_kills_${goal}`, label: `Down ${goal.toLocaleString('en')} in Zombies`, goal, count: (c) => (had(c) ? goal : modeLine(c, 'core.zombies').kills) });
+const zombiesMatches = (goal: number, had: (c: ChallengeCareer) => boolean): Challenge => ({ id: `zombies_matches_${goal}`, label: `Finish ${goal} Zombies matches`, goal, count: (c) => (had(c) ? goal : modeLine(c, 'core.zombies').matches) });
+
+/** The first challenges (owner, 2026-11-29), each with a reward placed by hand (the last: the generator's). */
 const FIRST_CHALLENGES: readonly Challenge[] = [
   { id: 'wins_5', label: 'Win 5 matches', goal: 5, count: (c) => c.wins },
   { id: 'kills_100', label: 'Down 100 enemies', goal: 100, count: (c) => c.kills },
@@ -86,7 +100,7 @@ const FIRST_CHALLENGES: readonly Challenge[] = [
   { id: 'streak_5', label: 'Get 5 kills in one life', goal: 5, count: (c) => c.bestStreak },
   { id: 'ctf_wins_3', label: 'Win 3 Capture the Flag matches', goal: 3, count: (c) => modeLine(c, 'core.ctf').wins },
   { id: 'zombies_kills_50', label: 'Down 50 in Zombies', goal: 50, count: (c) => modeLine(c, 'core.zombies').kills },
-  { id: 'horde_3', label: 'Play 3 Horde matches', goal: 3, count: (c) => modeLine(c, 'core.horde').matches },
+  zombiesMatches(3, (c) => modeLine(c, 'core.horde').matches >= 3),
 ];
 
 /**
@@ -103,19 +117,24 @@ const MILESTONE_TIERS: readonly { id: string; label: (n: number) => string; coun
   { id: 'hours', label: (n) => `Play for ${n} hours`, count: (c) => Math.floor((c.seconds ?? 0) / 3600), goals: [5, 10, 25, 50, 100] },
 ];
 
-/** The modes with challenges of their own (wins in each), and their names. */
+/** The modes with challenges of their own (wins in each, but for NOT_WON), and their names. */
 const MODE_CHALLENGES: readonly [string, string][] = [
   ['core.tdm', 'Team Deathmatch'], ['core.deathmatch', 'Deathmatch'], ['core.ctf', 'Capture the Flag'], ['core.koth', 'King of the Hill'],
   ['core.elim', 'Elimination'], ['core.bomb', 'Bomb'], ['core.hostage', 'Hostage'], ['core.breakthrough', 'Breakthrough'],
   ['core.coop', 'Co-op'], ['core.zombies', 'Zombies'], ['core.horde', 'Horde'], ['core.roulette', 'Roulette'], ['core.forts', 'Fort Wars'], ['core.discs', 'Disc Arena'],
 ];
 const MODE_WIN_GOALS = [5, 25];
+/** The two modes nobody can win (see zombiesKills): what their two places ask for instead. */
+const NOT_WON: Readonly<Record<string, readonly Challenge[]>> = {
+  'core.zombies': [250, 1000].map((goal, i) => zombiesKills(goal, (c) => modeLine(c, 'core.zombies').wins >= MODE_WIN_GOALS[i]!)),
+  'core.horde': [10, 25].map((goal, i) => zombiesMatches(goal, (c) => modeLine(c, 'core.horde').wins >= MODE_WIN_GOALS[i]!)),
+};
 
 /** The characters' challenges, easier first: each milestone's and each mode's tiers taken in turn. */
 function characterChallenges(): Challenge[] {
-  const rows: Challenge[][] = [
+  const rows: (readonly Challenge[])[] = [
     ...MILESTONE_TIERS.map((t) => t.goals.map((g): Challenge => ({ id: `${t.id}_${g}`, label: t.label(g), goal: g, count: t.count, milestone: true }))),
-    ...MODE_CHALLENGES.map(([mode, name]) => MODE_WIN_GOALS.map((g): Challenge => ({ id: `${mode.replace('core.', '')}_wins_${g}`, label: `Win ${g} ${name} matches`, goal: g, count: (c) => modeLine(c, mode).wins }))),
+    ...MODE_CHALLENGES.map(([mode, name]) => NOT_WON[mode] ?? MODE_WIN_GOALS.map((g): Challenge => ({ id: `${mode.replace('core.', '')}_wins_${g}`, label: `Win ${g} ${name} matches`, goal: g, count: (c) => modeLine(c, mode).wins }))),
   ];
   const out: Challenge[] = [];
   for (let i = 0; rows.some((r) => r[i]); i++) for (const r of rows) if (r[i]) out.push(r[i]!);
@@ -247,7 +266,8 @@ export function characterUnlocks(campaign: UnlockCampaign | null): Unlock[] {
     const c = byId.get(id);
     if (!c || taken.has(id)) return;
     taken.add(id);
-    out.push({ kind: 'character', id, name: c.name, how, src });
+    const variant = look === id ? undefined : CORE_LOOKS.find((l) => l.id === look);
+    out.push({ kind: 'character', id, name: c.name, how, src, ...(variant && { look: { id: look, name: variant.name } }) });
   };
   // Story: the campaign's own characters, then its periods' (on late rungs meanwhile), to a third of the roster.
   const cap = Math.round(unlockRosterSize() * STORY_SHARE);
@@ -264,8 +284,8 @@ export function characterUnlocks(campaign: UnlockCampaign | null): Unlock[] {
   // The rest: the level drip first, then a challenge or milestone each, then every other level.
   const rest = interleave(todo.filter((c) => !taken.has(c.id)));
   const drip = LEVEL_DRIP_TO - LEVEL_FROM + 1;
-  // (Play 3 Horde matches, a first challenge whose reward went to the Story, holds the first character after the drip.)
-  const challenges = [FIRST_CHALLENGES.find((ch) => ch.id === 'horde_3')!, ...characterChallenges()];
+  // (Finish 3 Zombies matches, a first challenge whose reward went to the Story, holds the first character after the drip.)
+  const challenges = [FIRST_CHALLENGES.find((ch) => ch.id === 'zombies_matches_3')!, ...characterChallenges()];
   rest.forEach((c, i) => {
     if (i < drip) return give(c.id, { level: characterLevel(i) }, 'level');
     const ch = challenges[i - drip];

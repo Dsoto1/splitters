@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DEFAULT_RULES, initPhysics, parseClientMessage, rulesForTravel, suggestedLimits, type GameMode } from '../src/index.ts';
+import { DEFAULT_RULES, initPhysics, parseClientMessage, rulesForMode, rulesForTravel, suggestedLimits, type GameMode } from '../src/index.ts';
 import { BotFiller, HostControl, Match, initNavigation } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
@@ -101,6 +101,48 @@ describe('host controls mid-match', () => {
     expect(tdm.fill).toBe(10);
     // A mode the map can't run falls back to the current one.
     expect(rulesForTravel(DEFAULT_RULES['core.tdm'], map, 16, 'core.ctf', 8)).toMatchObject({ fill: 16, rules: { mode: 'core.tdm', teamSizes: [8, 8] } });
+  });
+
+  it('a dedicated server keeps the players it was asked for on every map: past the map\'s team sizes, short of them, or none', () => {
+    const base = yard();
+    const capped = (max: number) => ({ ...base, teamSetup: { sizes: [8, 8] }, metadata: { ...base.metadata, supportedModes: ['core.tdm', 'core.deathmatch'], playerCaps: { 'core.deathmatch': { recommended: 16, max }, 'core.tdm': { recommended: 16, max } } } });
+    const big = capped(96);
+    const small = capped(12);
+    const T = 'core.tdm' as const;
+    const D = 'core.deathmatch' as const;
+    // The maps' own teams are 8 against 8. The players on each map of a rotation, with the fill and the team size as
+    // server.ts hands them on (travelFill, travelTeamSize): the number asked for, before a small map's most cut it.
+    const tour = (asked: number, stops: [typeof big, GameMode][], admin?: (c: HostControl) => void) => {
+      let rules = rulesForMode(stops[0]![0], stops[0]![1]);
+      let fill = asked;
+      let left = asked;
+      return stops.map(([map], i) => {
+        const match = new Match(map, rules, 3);
+        const bots = new BotFiller(match);
+        const control = new HostControl(match, bots, fill, 'Admin');
+        bots.rebalance(fill);
+        const there = match.combatants().length;
+        if (!i) admin?.(control);
+        if (control.fill !== left) asked = control.fill;
+        const own = control.fill !== left || asked === left;
+        const to = stops[i + 1];
+        if (to) ({ rules, fill } = rulesForTravel(control.nextRules(), to[0], asked, to[1], own ? control.state().teamSize : null));
+        left = fill;
+        match.destroy();
+        return there;
+      });
+    };
+    const teams: [typeof big, GameMode][] = [[big, T], [big, T], [big, T]];
+    for (const n of [96, 24, 16, 5, 1, 0]) expect(tour(n, teams), `${n} asked for`).toEqual([n, n, n]);
+    // A small map plays its most, the next big one what was asked for; other modes too.
+    expect(tour(96, [[big, T], [small, T], [big, T]])).toEqual([96, 12, 96]);
+    expect(tour(24, [[big, T], [big, D], [big, T]])).toEqual([24, 24, 24]);
+    expect(tour(0, [[big, T], [big, D], [big, T]])).toEqual([0, 0, 0]);
+    // Sizes the admin sets are the admin's: every team at the largest, as before.
+    expect(tour(24, teams.slice(1), (c) => c.apply({ c: 'bots', teamSizes: [10, 8] }))).toEqual([24, 20]);
+    expect(tour(96, teams, (c) => c.apply({ c: 'bots', teamSize: 6 }))).toEqual([96, 12, 12]);
+    // With no bots the next map has its own teams and limits, not those of one against one.
+    expect(rulesForTravel(rulesForMode(big, D), big, 0, T).rules).toMatchObject({ teamSizes: [8, 8], scoreLimit: DEFAULT_RULES[T].scoreLimit, timeLimitSeconds: DEFAULT_RULES[T].timeLimitSeconds });
   });
 
   it('host commands are checked for shape', () => {

@@ -1,10 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import {
   DEFAULT_RULES,
   SCORE_LIMIT_MAX,
   applyParty,
   initPhysics,
   limitsScale,
+  loadMap,
   niceScore,
   normalizeSetup,
   parseClientMessage,
@@ -81,8 +83,19 @@ describe('the suggested score and time per mode (fitted to bot-report scoring ra
     expect([4, 8, 16, 24].map((n) => suggestedLimits('core.koth', 2 * n, [n, n]))).toEqual([{ scoreLimit: 200, minutes: 10 }, { scoreLimit: 300, minutes: 15 }, { scoreLimit: 300, minutes: 15 }, { scoreLimit: 400, minutes: 20 }]);
   });
 
-  it('missions, Fort Wars and Disc Arena keep their own score and the usual 10 minutes', () => {
-    const own: GameMode[] = ['core.coop', 'core.zombies', 'core.forts', 'core.discs'];
+  it('Disc Arena: its knock-offs by the players; a saved setup on the old 10 follows it, one of its own stays', () => {
+    expect(limitsScale('core.discs')).toBe(true);
+    // Bots reach these in 3 to 6 minutes; 10 for everybody was over in under 2 with 6 of them.
+    expect([2, 4, 6, 8, 12, 16].map((n) => suggestedLimits('core.discs', n))).toEqual([10, 15, 20, 25, 30, 30].map((scoreLimit) => ({ scoreLimit, minutes: 10 })));
+    const loaded = loadMap(readFileSync(new URL('../../../maps/grid_rings.json', import.meta.url), 'utf8'));
+    if (!loaded.ok) throw new Error('grid_rings');
+    const at = (scoreLimit: number) => setupLimits(normalizeSetup({ map: 'grid_rings', mode: 'core.discs', bots: 5, scoreLimit, minutes: 10 }, ['core.discs'])!, loaded.map);
+    expect(at(10)).toMatchObject({ scoreLimit: 20, minutes: 10, auto: { score: true } });
+    expect(at(25)).toMatchObject({ scoreLimit: 25, auto: { score: false } });
+  });
+
+  it('missions and Fort Wars keep their own score and the usual 10 minutes', () => {
+    const own: GameMode[] = ['core.coop', 'core.zombies', 'core.forts'];
     for (const mode of own) {
       expect(limitsScale(mode)).toBe(false);
       for (const n of [8, 48]) expect(suggestedLimits(mode, n, [n / 2, n / 2])).toEqual({ scoreLimit: DEFAULT_RULES[mode].scoreLimit, minutes: 10 });

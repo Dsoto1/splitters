@@ -26,6 +26,16 @@ export const TIP_TEXT: Record<TipId, { kb: string; touch: string }> = {
   death: { kb: 'You respawn in a moment. Meanwhile [@specPrev] [@specNext] watch other players and [@specCamera] switches the camera', touch: 'You respawn in a moment. Meanwhile [◀] [▶] watch other players and [Camera] switches the view' },
 };
 
+/** Modes where the dead wait for the next wave or round (Hud.waitLabel says so on the banner). */
+export const waitsForRound = (mode: string | undefined): boolean =>
+  mode === 'core.zombies' || mode === 'core.horde' || mode === 'core.elim' || mode === 'core.bomb' || mode === 'core.hostage';
+
+/** A tip's words for this input; `waits`: the mode keeps you out (waitsForRound), so the first death's tip says that. */
+export function tipText(id: TipId, touch: boolean, waits = false): string {
+  const text = TIP_TEXT[id][touch ? 'touch' : 'kb'];
+  return id === 'death' && waits ? text.replace('You respawn in a moment.', "You're out until the next wave or round.") : text;
+}
+
 /** How long a tip shows (s), the quiet gap before the next one (s), and how long a waiting tip stays worth showing (s). */
 export const TIP_SECONDS = 6;
 export const TIP_GAP = 1.5;

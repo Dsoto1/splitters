@@ -54,4 +54,25 @@ So the four are now seen and heard firing, and they hear your launcher as they h
 
 ## E5: tick time
 
-After arm A, on the idle machine.
+**No difference in the server's tick can be measured.** What goes out to each player grows by 7 to 10 KB a second at the very worst.
+
+One minute, after ten seconds of warm-up, two maps (Sunstone Crag, Sunken Kingdom), four seeds, 48 runs one at a time with no
+other job of ours on the machine; the order of the three arms turns round. The time is the whole tick with the snapshots for
+eight players. B0 is `proto/proj-shot-b0`'s code; T and A are 04f7add45 with `PROJ_SHOT_ARM` at T (the shots are sent, bots
+deaf to them) and at A. T plays the very fight B0 does, so B0 to T is the price of sending alone.
+
+| Milliseconds a tick (16.7 are there) | B0 | T | A | B0 to A, average |
+|---|---|---|---|---|
+| 16 bots packed together, nothing but Nailguns (32 shots a second): average | 1.53 | 1.45 | 1.48 | -0.05 ± 0.10 |
+| the same, slowest 1 in 100 | 3.17 | 3.09 | 2.98 | -0.19 ± 0.51 |
+| 8 people holding a Nailgun's trigger all the time, 8 bots (86 shots a second): average | 1.96 | 1.98 | 1.98 | +0.02 ± 0.14 |
+| the same, slowest 1 in 100 | 3.71 | 3.68 | 3.66 | -0.05 ± 0.26 |
+
+| Sent to each player, KB a second, before compression | B0 | T | A |
+|---|---|---|---|
+| 16 bots, Nailguns | 55.1 | 57.6 | 59.5 |
+| 8 people, Nailguns held | 153.5 | 160.6 | 162.1 |
+
+Sending alone is +2.5 ± 0.2 and +7.1 ± 0.2 KB a second; the rest up to A comes from the fights going differently. What compression leaves of it
+was not measured, nor the tick on the owner's server: this is this machine. Bench and rows:
+[tick-bench.ts, tick-rows.jsonl](2026-12-23-proj-shot-evidence/).

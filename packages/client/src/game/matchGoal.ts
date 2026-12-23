@@ -10,9 +10,11 @@ export function matchGoal(rules: Pick<MatchRules, 'mode' | 'scoreLimit' | 'timeL
   const most = (what: string) => (minutes > 0 ? `Most ${what} in ${minutes} min` : `Most ${what}`);
   switch (rules.mode) {
     case 'core.deathmatch':
-    case 'core.roulette':
-    case 'core.discs':
       return n > 0 ? `First to ${n} kills` : most('kills');
+    case 'core.roulette':
+      return n > 0 ? `First to ${n} points` : most('points');
+    case 'core.discs':
+      return n > 0 ? `First to ${n} knock-offs` : most('knock-offs');
     case 'core.tdm':
       return n > 0 ? `First team to ${n} kills` : most('kills');
     case 'core.ctf':
@@ -36,4 +38,9 @@ export function matchGoal(rules: Pick<MatchRules, 'mode' | 'scoreLimit' | 'timeL
     case 'core.horde':
       return 'Hold out against the waves';
   }
+}
+
+/** The banner when the players lose together: Zombies and Horde by the wave that overran them (ModeSnapshot.zb), else the mission. */
+export function defeatLine(mode: string | undefined, waves: readonly number[] | null | undefined): string {
+  return (mode === 'core.zombies' || mode === 'core.horde') && waves?.[0] ? `Overrun on wave ${waves[0]}` : 'Mission failed';
 }
