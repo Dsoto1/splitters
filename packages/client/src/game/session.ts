@@ -2509,10 +2509,11 @@ export class GameSession {
    * A match ended with nowhere else to go, the host's vote is on: two or three of our maps that fit the people here
    * (the rotation's next first; sim/mapVote.ts), and the match holds the scoreboard while everyone votes. False when
    * there's no vote to have (off, not this browser's match, fewer than two maps fit): the rotation goes on as before.
-   * Nor after a Story stage played alone: any of those maps leads out of Story, so the card waits for your choice.
+   * Nor after a Story stage with nobody hosted, played or watched: any of those maps leads out of Story, so the card
+   * waits for your choice (the stage you only watched plays again).
    */
   private openVote(): boolean {
-    if (this.opts.story && this.offlineOwn()) return false;
+    if (this.opts.story && !this.peerHost) return false;
     const r = this.ownRotation;
     const t = this.opts.transport;
     if (!r || !(t instanceof LocalTransport) || !r.vote.get() || !this.rules || !this.map) return false;
