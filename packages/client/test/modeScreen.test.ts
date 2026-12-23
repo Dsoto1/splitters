@@ -215,3 +215,48 @@ describe('the clock that decides the round is on the status line', () => {
     expect(b.messages).toEqual([]);
   });
 });
+
+describe('King of the Hill: the line and its sound, by side', () => {
+  const run = (team: 0 | 1) => {
+    const s = seat('core.koth', TEAMS[team]!, [{ kind: 'hill', position: [5, 0, 0], radius: 4 }]);
+    const sounds: boolean[] = [];
+    s.m.onHillHeld = (ours) => sounds.push(ours);
+    let t = 0;
+    const hold = (holder: number, ms: number) => {
+      s.m.snapshot({ ts: [0, 0], hl: [0, holder, 0] } as ModeSnapshot);
+      for (const end = t + ms; t < end; t += 50) s.m.frame([], null, 0, t);
+    };
+    return { s, sounds, hold };
+  };
+
+  it('each side reads and hears a hold as its own or not; only the side that held it reads "contested"', () => {
+    for (const team of [0, 1] as const) {
+      const { s, sounds, hold } = run(team);
+      hold(0, 8000);
+      hold(-2, 3000);
+      expect(s.messages).toEqual(team === 0 ? ['Your team holds the hill', 'Hill contested!'] : ['Alpha hold the hill!']);
+      expect(sounds).toEqual([team === 0]);
+    }
+  });
+
+  it('nothing is called once the match is over, and the next match starts afresh', () => {
+    const { s, hold } = run(0);
+    s.say({ e: 'round_end', winner: null, team: 'a' });
+    hold(0, 8000);
+    expect(s.messages).toEqual([]);
+    s.say({ e: 'round_start' });
+    hold(0, 8000);
+    expect(s.messages).toEqual(['Your team holds the hill']);
+  });
+
+  it('the event itself makes no hold sound any more; the hill moving still does', () => {
+    const played: string[] = [];
+    const sfx = new SessionAudio({ play: (id: string) => played.push(id), speak: () => 1, duration: () => 1 } as unknown as AudioSystem, () => 0);
+    sfx.event({ e: 'hill', a: 'hold', i: 0, team: 'a' } as GameEvent, () => [], 1000);
+    expect(played).toEqual([]);
+    sfx.event({ e: 'hill', a: 'move', i: 0, team: null } as GameEvent, () => [], 1100);
+    sfx.hillHeld(true);
+    sfx.hillHeld(false);
+    expect(played).toEqual(['objective.new', 'cue.chime', 'cue.buzzer']);
+  });
+});

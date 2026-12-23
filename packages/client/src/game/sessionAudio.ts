@@ -334,6 +334,11 @@ export class SessionAudio {
     for (const s of this.seats) s.announcer?.update(now / 1000);
   }
 
+  /** King of the Hill: a side was named as holding the hill (hillCalls.ts), yours or not. */
+  hillHeld(ours: boolean): void {
+    this.audio.play(ours ? 'cue.chime' : 'cue.buzzer', { gain: 0.6 });
+  }
+
   /** A new match (or rejoining): every announcer on the screen forgets the last one's counts. */
   resetAnnouncers(): void {
     this.announcer.reset();
@@ -863,8 +868,8 @@ export class SessionAudio {
         break;
       }
       case 'hill':
+        // (Who holds it: hillHeld, with its line.)
         if (ev.a === 'move') this.audio.play('objective.new');
-        else if (ev.team !== null) this.audio.play(ev.team === this.myTeam() ? 'cue.chime' : 'cue.buzzer', { gain: 0.6 });
         break;
       case 'hostage':
         if (ev.a === 'rescue') this.audio.play('objective.complete');

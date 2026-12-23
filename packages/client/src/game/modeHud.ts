@@ -29,6 +29,7 @@ import {
   type Vec3,
 } from '@tiletrigger/shared';
 import { BT_COLORS, ModeVisuals } from './flagVisuals.ts';
+import { HillCalls } from './hillCalls.ts';
 import type { Hud } from './hud.ts';
 import { teamSymbolSvg } from './teamSymbols.ts';
 import type { RemotePose } from './interpolation.ts';
@@ -135,6 +136,11 @@ export class ModeHud {
   /** The sides swapped before this round, until its start says so. */
   private swapped: { round: number; text: string } | null = null;
 
+  /** King of the Hill: what to call (null: the match is over). */
+  private hillCalls: HillCalls | null = new HillCalls();
+  /** King of the Hill: a side was named as holding it (its sound; the first view's only). */
+  onHillHeld: ((ours: boolean) => void) | null = null;
+
   /** Elimination: the line about a round that runs out has been shown. */
   private toldTime = false;
 
@@ -200,7 +206,11 @@ export class ModeHud {
       this.hud.showMessage(text, ev.a === 'capture' ? 3.5 : 2.5);
     } else if (ev.e === 'hill') {
       if (ev.a === 'move') this.hud.showMessage('The hill has moved!', 2.5);
-      else if (ev.team !== null) this.hud.showMessage(ev.team === mine ? 'Your team holds the hill' : `${this.teamName(ev.team)} hold the hill!`, 2);
+      // (Who holds it is called from the snapshot, once a side has kept it: hillCall.)
+    } else if (ev.e === 'round_end') {
+      this.hillCalls = null;
+    } else if (ev.e === 'round_start') {
+      this.hillCalls = new HillCalls();
     } else if (ev.e === 'hostage') {
       const rescuer = mine === this.attackTeam;
       const text = ev.a === 'rescue' ? (rescuer ? 'Hostage rescued!' : 'A hostage has been rescued!') : ev.a === 'follow' ? (ev.s === me ? 'The hostage follows you: take it to a rescue zone' : rescuer ? '' : 'A hostage is being taken!') : ev.s === null && rescuer ? 'A hostage was left behind' : '';
@@ -311,6 +321,20 @@ export class ModeHud {
     return e?.kind === 'bombsite' ? e.label : '?';
   }
 
+  /** King of the Hill: a change of holder worth a line and a sound (hillCalls.ts). */
+  private hillCall(index: number, holder: number, now: number): void {
+    const call = this.hillCalls?.update(index, holder, now);
+    const team = call && this.teams[call.team];
+    if (!team) return;
+    const ours = team.id === this.myTeam?.id;
+    if (call.kind === 'contested') {
+      if (ours) this.hud.showMessage('Hill contested!', 2);
+      return;
+    }
+    this.hud.showMessage(ours ? 'Your team holds the hill' : `${this.teamName(team.id)} hold the hill!`, 2);
+    this.onHillHeld?.(ours);
+  }
+
   /** Per frame: world visuals, the status line and objective markers. */
   frame(poses: readonly RemotePose[], eye: Vec3 | null, yaw: number, now: number): void {
     const md = this.md;
@@ -353,6 +377,7 @@ export class ModeHud {
     }
     if (md.hl) {
       const [index, holder, secs] = md.hl;
+      this.hillCall(index, holder, now);
       const e = this.map.entities[index];
       const who = holder >= 0 ? this.teams[holder] : undefined;
       const color = who?.color ?? (holder === -2 ? '#ffb03b' : '#f2f2f2');
