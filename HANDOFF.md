@@ -50,6 +50,10 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - **Known so far (28 recorded runs):** late in 3 of 3 runs where seat 2 fires in the first phase after the probe freezes the page clock, main included; in 0 of the other 25. Only the first round, then 1 frame.
 - **To test first:** whether it is the probe (seat 2's lead over the match, built up while the page ran slowly before the freeze) or happens in play on a slow device.
 
+## Claim (2026-12-23 00:49 UTC, by lane B's lead for the weapons session): GR-B2, the bots' footing set measured again (measurement only)
+- Parked on 20 December until save safety and the M01 chain were on main; both are. Base `wip/lane-b-next-4` 5addbd92f; the arms are that base, base with hull and crowd (`wip/fix-bot-hull-west-face` ead785929), base with the slab as well (`wip/fix-bot-fall-rest` cc6495774). Sky Islands 16 seeds, Diamond Park 24, Iron Maw 12: kills in all and by bot-minute alive, captures, stuck, loops, falls.
+- No product file is written. If a repair is worth it, its functions in `packages/shared/src/bots/brain.ts` and `hulls.ts` are named here first (lane A's `linkClock`, `watchLink` and `parkourMove` stay lane A's); no check without the lead's word; CQ01-PROJ-SHOT goes first at any moment.
+
 ## Claim (2026-12-23 00:15 UTC, lane B core-feel session): LAMP-FADE option A, isolated pictures only (GPT MASTER 221ffc9c49; lead's order 23:02 UTC)
 - `proto/lamp-fade` from `wip/lane-b-next-4` e0d4c59d3: one new file and one call in view.ts, `?lampfade=old` for today's look. Never merges. No material table, no threshold, no bot sight, no map changed.
 - Diamond Park, Cormorant Isle and Mercy Ward at night, Bunker Cross by day; dark and light characters with the enemy marker, held guns, props, plants; Low too; both seats; Reduce flashing with muzzle and blast light near characters; shader warm-up counts and frame cost.
