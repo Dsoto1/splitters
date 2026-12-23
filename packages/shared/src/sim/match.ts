@@ -10538,6 +10538,32 @@ export class BotFiller {
   }
 
   /**
+   * How many places each team has: its size; with more places than the sizes add up to (a dedicated server's BOT_FILL),
+   * the rest dealt as newcomers are (Match.playerFaction: each to the team least full for its size). Without that share
+   * every rebalance took the bots over the sizes out and put as many new ones back (DED-FILL-CHURN, 2026-12-22).
+   */
+  private shares(fill: number): Map<string, number> {
+    const sizes = this.match.teamTargets();
+    const out = new Map(sizes);
+    let spare = Math.min(fill, MAX_PLAYER_SLOTS - this.match.spectatorCount);
+    for (const n of sizes.values()) spare -= n;
+    for (; spare > 0 && out.size; spare--) {
+      let best = '';
+      let least = Infinity;
+      for (const [id, n] of out) {
+        const full = n / sizes.get(id)!;
+        if (full < least - 1e-9) {
+          least = full;
+          best = id;
+        }
+      }
+      if (!best) break;
+      out.set(best, out.get(best)! + 1);
+    }
+    return out;
+  }
+
+  /**
    * Keep humans + bots at `fill`. Too many: bots go, the worst-scoring first
    * (fewest kills less deaths, as when a player joins), from the team most
    * over its size so the sides stay as set. Too few: bots join and spawn
@@ -10546,7 +10572,8 @@ export class BotFiller {
   rebalance(fill: number): void {
     // Uneven teams resized: a team over its size gives up bots first (worst-scoring first), then the fill tops the others up.
     if (this.match.teams) {
-      const targets = this.match.teamTargets();
+      // ("Only these bots" is kept to the sizes as it always was: which team its next bot goes to depends on them.)
+      const targets = this.set?.fill === 'only' ? this.match.teamTargets() : this.shares(fill);
       const score = (c: Combatant) => c.kills - c.deaths;
       for (const t of this.match.teams) {
         const on = this.match.combatants().filter((c) => c.faction === t.id);

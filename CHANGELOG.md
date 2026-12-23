@@ -34,6 +34,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in MapMaker, a structure you export takes the styles of your own it wears along in its file, and Import puts them into My styles. It came out in the theme's look in the other browser.
 - MapMaker: deleting one of My styles names the structures in My structures that wear it; without it they take the theme's look on another map.
 - Fixed: MapMaker's Ramp tool says when a ramp is walkable for players but too steep for bots (over 36°); it promised bots up to 50°.
+- Fixed: on a server with more places than the map's team sizes (Frost Basin set to 48 v 48, say), one player joining or leaving no longer replaces most of the bots; only the one bot makes room or comes back, and the others keep their lives and scores.
 - Fixed: a friend joining a game you host in your browser is no longer thrown out now and then just as they get in ("lost the connection to the host").
 - Fixed: on Iron Coast, the shore past the map's east and west sides meets the map's edge with no gap to see through, and the dark slab over the trees by the beach is gone.
 - Fixed: players no longer start on top of each other when a side has more players than free spawn points (Pantry Raid's Capture the Flag at every start; now and then on 28 maps with twelve a side; servers filled past a map's team sizes).
