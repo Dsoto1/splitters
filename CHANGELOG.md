@@ -115,7 +115,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in MapMaker, blocks show a new Structure theme at once, and a light, a portal or a team's vehicle its new colour; they kept the old look until something else about them changed.
 - Fixed: in MapMaker, a prop standing on a floor no longer sinks into it when you move it sideways (18 cm on most maps); it keeps its height, goes to the ground outside the door and stands on the floor again back inside.
 - MapMaker: a block can be made as thin as 5 cm by hand (its width or depth; it stopped at 20 cm unless it was glass), for partitions and panels.
-- Fixed: no thin bright line of sky shows any more under the land where a map's own ground ends (St. Jasper's, Iron Maw, Step Temple and others; Iron Coast's two sea sides still show some); in MapMaker the land outside now follows when you sculpt or paint the map's edge.
+- Fixed: no thin bright line of sky shows any more under the land where a map's own ground ends (St. Jasper's, Iron Maw, Step Temple and others); in MapMaker the land outside now follows when you sculpt or paint the map's edge.
 - **Matches no longer pile up in memory:** each match played from the menu stayed in the browser's memory after you left it, until the page was closed; it now goes with the match.
 - Fixed: a match left while its characters were still loading no longer keeps its memory for up to a minute and a half.
 - Fixed: a match left while its graphics were still being prepared no longer stays in the browser's memory at the menu; it stayed until the next match ended.
@@ -127,7 +127,6 @@ made only on a commit that passed CI on a check branch.
 - Fixed: with several players on one screen, the card after a match, the awards and the vote for the next map stand over the whole screen (they were cut off at the first player's view, buttons and all).
 - Fixed: when the match's last hit is the one that downs you, "Downed by…" no longer stays over the results and into the next match (in Zombies alone, that was every match).
 - Fixed: MapMaker no longer keeps the trees of a forest border in memory after it is redrawn or another map is opened.
-- Fixed: no thin bright line of sky shows any more under the land where a map's own ground ends (St. Jasper's, Iron Maw, Step Temple and others); in MapMaker the land outside now follows when you sculpt or paint the map's edge.
 - The buildings past a map's edge wear real walls again, brick, dark concrete and office windows with glass fronts, instead of the theme's plain blocks, warning stripes and black walls (19 maps; no brick on neon maps).
 
 ## 0.12.0 (2026-12-21)
