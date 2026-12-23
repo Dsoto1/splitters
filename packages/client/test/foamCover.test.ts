@@ -143,6 +143,26 @@ describe('a foam wall on the page', () => {
     }
   });
 
+  it('nowhere on its face does the box stop a shot more than 5 cm from drawn foam, whole or crazed', () => {
+    const { scene, covers } = page();
+    covers.apply([wall(1, 100), wall(2, 1, 6)]);
+    const [hx, hy] = coverShape(foam()).half;
+    const STEP = 0.01;
+    for (const [id, at] of [[1, 0], [2, 6]] as const) {
+      const drawn: [number, number][] = [];
+      const bare: [number, number][] = [];
+      // The outer 10 cm all round: inside it the dark core lies behind every gap.
+      for (let x = -hx + STEP / 2; x < hx; x += STEP) for (let y = STEP / 2; y < hy * 2; y += STEP) {
+        if (Math.min(hx - Math.abs(x), y, hy * 2 - y) > 0.1) continue;
+        const hit = scene.pickWithRay(new Ray(new Vector3(at + x, y, 0), new Vector3(0, 0, 1), 10), (m) => m.name === `foamcell_${id}` || m.name === `foamcore_${id}`)?.hit;
+        (hit ? drawn : bare).push([x, y]);
+      }
+      const gap = Math.max(0, ...bare.map(([x, y]) => Math.min(...drawn.map(([a, b]) => Math.hypot(a - x, b - y)))));
+      expect(bare.length, 'the rounding is seen').toBeGreaterThan(0);
+      expect(gap).toBeLessThan(0.05);
+    }
+  });
+
   it('crazes a cell at a time, with crumbs, and never has one less', () => {
     const { covers, broke, smooth, crazed } = page();
     covers.apply([]);
