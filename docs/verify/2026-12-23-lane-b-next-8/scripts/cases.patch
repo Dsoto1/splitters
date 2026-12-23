@@ -1,0 +1,202 @@
+--- a/docs/verify/2026-12-23-handover/scripts/handoff-modes.mjs
++++ b/docs/verify/2026-12-23-handover/scripts/handoff-modes.mjs
+@@ -11,7 +11,7 @@
+ // before the host leaves (Leave match). The next host's simulation is watched from its first ticks (record), so a life
+ // given back or a line said twice for a moment shows too.
+ import { spawn } from 'node:child_process';
+-import { mkdirSync } from 'node:fs';
++import { mkdirSync, statSync } from 'node:fs';
+ import { createServer } from 'node:net';
+ import { dirname, join, resolve } from 'node:path';
+ import { fileURLToPath } from 'node:url';
+@@ -718,7 +718,7 @@
+   const out = () => sim(host.page, (m) => m.mode.fallen.map((s) => nameOf(m.slots[s])));
+   check(t, 'on the empty pool, the first to fall first', await out(), ['Ann', bot]);
+   const score = await sim(host.page, scoreOf, 'Ann');
+-  await comingBack(t, host, ann, score, 'Out of reinforcements', async (how) => {
++  await comingBack(t, host, ann, score, 'Waiting to come back', async (how) => {
+     // (The bot that fell after Ann, or the one that came for the place: one of the two made room.)
+     const now = await out();
+     check(t, `${how}: Ann is out behind the other one, and the pool pays nothing (out: ${now.join(', ')})`, [now.length, now.at(-1), await poolIs()], [2, 'Ann', 0]);
+@@ -1227,13 +1227,181 @@
+   await picture(ann, 'the-end');
+ }
+ 
++// ------------------------------------------------------------------------- friends by invite link, no bots (PARTY-ONE-SIDE)
++
++/** Who stands on which side (people only), each side's names in order. */
++const PEOPLE = (m) => (m.teams ?? []).map((t) => m.combatants().filter((c) => c.kind === 'human' && c.faction === t.id).map((c) => c.name).sort());
++const NOBODY_ELSE = (m) => m.combatants().filter((c) => c.kind !== 'human' && c.kind !== 'npc').length;
++/** Two sides whatever their order. */
++const twoSides = (a, b) => (x) => [[a, b], [b, a]].some((w) => isDeepStrictEqual(x, w));
++
++async function partyBreakthrough(t) {
++  const [host, ann, bo] = [await seat(t, 'Hosty', HOST), await seat(t, 'Ann', FRIEND), await seat(t, 'Bo', FRIEND)];
++  await hosting(host, EMPTY);
++  await sim(host.page, (m) => void (m.rules.teamSizes = [4, 4]));
++  const link = await invite(host.page, ann.base);
++  check(t, "the host's invite link carries the party", new URL(link).searchParams.get('party') ?? '', (x) => /^[A-Za-z0-9]{6,12}$/.test(x), 'a tag');
++  check(t, 'the host alone: the round waits, no bots', [await sim(host.page, (m) => m.mode.begun), await sim(host.page, NOBODY_ELSE)], [false, 0]);
++  await joins(ann, link);
++  if (!(await simUntil(host.page, isIn, 'Ann', 30_000))) throw new Error("Ann joined and isn't in");
++  check(t, 'the first friend comes against the host', await sim(host.page, PEOPLE), twoSides(['Ann'], ['Hosty']), 'one a side');
++  check(t, 'and the round begins', !!(await simUntil(host.page, (m) => m.mode.begun, null, 20_000)), true);
++  await picture(ann, 'the-first-friend');
++  await joins(bo, link);
++  if (!(await simUntil(host.page, isIn, 'Bo', 30_000))) throw new Error("Bo joined and isn't in");
++  const three = await sim(host.page, PEOPLE);
++  check(t, 'the second friend: two against one', three.map((x) => x.length).sort(), [1, 2]);
++  note(t, `sides now ${show(three)}`);
++}
++
++async function partyCouch(t) {
++  const [host, ann, bo] = [await seat(t, 'Hosty', HOST), await seat(t, 'Ann', FRIEND), await seat(t, 'Bo', FRIEND)];
++  await hosting(host, { map: 'phase0_arena', mode: 'core.tdm', bots: '1&seats=2&vote=1' });
++  await sim(host.page, (m) => void (m.rules.teamSizes = [3, 3]));
++  const names = await sim(host.page, (m) => m.combatants().filter((c) => c.kind === 'human').map((c) => c.name).sort());
++  check(t, 'two players at the host\'s screen, no bots', [names.length, await sim(host.page, NOBODY_ELSE)], [2, 0]);
++  check(t, 'they stand on one side', await sim(host.page, PEOPLE), twoSides(names, []), 'both on one side');
++  const link = await invite(host.page, ann.base);
++  for (const s of [ann, bo]) {
++    await joins(s, link);
++    if (!(await simUntil(host.page, isIn, s.name, 30_000))) throw new Error(`${s.name} joined and isn't in`);
++  }
++  check(t, 'two friends by the link: two against two, the screen together', await sim(host.page, PEOPLE), twoSides(names, ['Ann', 'Bo']), `${show(names)} against Ann and Bo`);
++  await picture(host, 'two-against-two');
++  // The match ends, everyone votes for the lightest map, and the match goes there.
++  await host.page.evaluate(() => {
++    window.__order = [];
++    let last = '';
++    setInterval(async () => {
++      const at = await window.__sim?.eval?.(((m) => `${m.map.metadata.id}: ${(m.teams ?? []).map((x) => m.combatants().filter((c) => c.kind === 'human' && c.faction === x.id).map((c) => c.name).join('+') || '-').join(' v ')}`).toString()).catch(() => null);
++      if (at && at !== last) window.__order.push(`${(performance.now() / 1000).toFixed(1)} s ${(last = at)}`);
++    }, 50);
++  });
++  await sim(host.page, (m) => {
++    m.endMatch();
++    m.holdIntermission(m.tick + 60 * 300);
++  });
++  const open = () => !!window.__cs?.vote?.()?.open && window.__cs.vote().maps.length >= 2;
++  for (const s of [host, ann, bo]) await s.page.waitForFunction(open, null, { timeout: T(60_000) });
++  const maps = await host.page.evaluate(() => window.__cs.vote().maps);
++  const heavy = (id) => { try { return statSync(join(ROOT, 'maps', `${id}.json`)).size; } catch { return 1e12; } };
++  const pick = maps.reduce((best, id, i) => (heavy(id) < heavy(maps[best]) ? i : best), 0);
++  for (const s of [host, ann, bo]) await s.page.keyboard.press(`Digit${pick + 1}`);
++  await until(() => host.page.evaluate((i) => window.__cs.vote().votes[i] >= 3, pick), 20_000);
++  note(t, `they vote for ${maps[pick]} out of ${show(maps)}: ${show(await host.page.evaluate(() => window.__cs.vote().votes))}`);
++  await sim(host.page, (m) => void (m.phaseEndTick = m.tick + 60 * 6));
++  const there = (id) => (p) => p.waitForFunction((x) => window.__cs?.map === x && window.__cs.local?.inventory?.size > 0 && !['waiting', 'countdown'].includes(window.__cs.phase()), id, { timeout: T(240_000) });
++  await Promise.all([host, ann, bo].map((s) => there(maps[pick])(s.page)));
++  await simUntil(host.page, (m) => m.combatants().filter((c) => c.kind === 'human').length === 4, null, 60_000);
++  await sleep(3000);
++  note(t, `who came when: ${show(await host.page.evaluate(() => window.__order))}`);
++  check(t, `on ${maps[pick]}: two against two again, the screen together`, await sim(host.page, PEOPLE), twoSides(names, ['Ann', 'Bo']), `${show(names)} against Ann and Bo`);
++  await picture(host, 'on-the-next-map');
++}
++
+ // ------------------------------------------------------------------------- the run
+ 
++// ------------------------------------------------------------------------- Breakthrough: the join that starts play (WARM-UP-ONE-SHORT)
++
++/**
++ * No bots: Hosty alone, on the defence, in the warm-up; Ann joins and so attacks, which starts the round. Its pool must be
++ * whole (one short before). Then Ann falls and pays one, and stands again: from then on coming back costs what it should.
++ */
++async function startOfPlay(t) {
++  const host = await seat(t, 'Hosty', HOST);
++  const ann = await seat(t, 'Ann', FRIEND);
++  await hosting(host, EMPTY);
++  await watching(host.page, EMPTY);
++  await sim(host.page, (m) => {
++    const c = who(m, 'Hosty');
++    m.rules.teamSizes = [2, 2];
++    if (c.faction !== m.mode.defenders) {
++      m.teamMoves.set(c.slot, { to: m.mode.defenders });
++      m.spawn(c);
++    }
++  });
++  await sleep(1500);
++  const full = await sim(host.page, (m) => m.mode.perAttacker * m.mode.attackerCount());
++  const set = await tickOf(host);
++  check(t, `alone in the warm-up, on the defence: the pool is whole (${full}), the round hasn't begun`, [await sim(host.page, SIDES), await sim(host.page, (m) => m.mode.begun)], [{ round: 1, attack: [], defence: ['Hosty'], pool: full }, false]);
++  const w0 = await words(host.page);
++  note(t, `Hosty's screen, alone: ${show([w0.banner, w0.status, w0.mode])}`);
++  // (As somebody from the list of games: the invite link's party would seat Ann on Hosty's side, and nobody would attack.)
++  const link = new URL(await invite(host.page, ann.base));
++  link.searchParams.delete('party');
++  await joins(ann, link.href);
++  if (!(await simUntil(host.page, isIn, 'Ann', 30_000))) throw new Error("Ann joined and isn't in");
++  if (!(await simUntil(host.page, (m) => m.mode.begun, null, 20_000))) throw new Error('the round never began');
++  await sleep(6000);
++  const sides = await sim(host.page, SIDES);
++  check(t, "Ann attacks, the round has begun with the whole pool", sides, { round: 1, attack: ['Ann'], defence: ['Hosty'], pool: full });
++  const r = await recorded(host.page);
++  check(t, `the pool was never anything but ${full} once the sides were set`, [...new Set(r.log.filter(([tick]) => tick >= set).map(([, x]) => x.pool))].filter((p) => p < full), []);
++  check(t, 'Ann stands, first life', await sim(host.page, scoreOf, 'Ann'), { person: true, up: true, kills: 0, deaths: 0 });
++  for (const s of [ann, host]) check(t, `${s.name}'s screen: the reinforcements`, (await says(s, (w) => new RegExp(`Reinforcements ${full}\\b`).test(w.status))).status, (x) => new RegExp(`Reinforcements ${full}\\b`).test(x), `Reinforcements ${full}`);
++  await picture(ann, 'the-round-begins');
++  await sim(host.page, (m) => fall(m, who(m, 'Ann')));
++  await simUntil(host.page, (m) => who(m, 'Ann').alive, null, 60_000);
++  check(t, 'Ann falls and is back: one reinforcement', await sim(host.page, (m) => m.mode.pool), full - 1);
++  await watches(ann, host);
++  await joinsAgain(ann, host);
++  await simUntil(host.page, (m) => who(m, 'Ann')?.alive, null, 60_000);
++  check(t, 'Spectate, then Join game, standing: one more', await sim(host.page, (m) => m.mode.pool), full - 2);
++}
++
++// ------------------------------------------------------------------------- the run
++
++/**
++ * The last reinforcement pays for Ann's way back; Ann watches for a second and joins again meanwhile (BT-WAIT-LINE), with a
++ * respawn of `secs`: charged once, back in time, and the line above never says that they are out for good.
++ */
++async function paidReturn(t, secs) {
++  const { host, ann } = await loneAttack(t);
++  if (!(await simUntil(host.page, (m) => who(m, 'Ann').alive, null, 90_000))) throw new Error('Ann never came back from the first fall');
++  await sleep(1500);
++  await sim(host.page, (m, me, s) => {
++    m.mode.pool = 1;
++    m.mode.clockEnd = m.tick + 900 * 60;
++    m.rules.respawnDelayTicks = s * 60;
++  }, secs);
++  await ann.page.evaluate(() => {
++    window.__lines = [];
++    let was = null;
++    setInterval(() => {
++      const b = document.getElementById('banner');
++      const now = JSON.stringify([b && !b.hidden ? b.textContent.trim() : '', window.__cs.spec().spectator, !!window.__cs.local?.alive]);
++      if (now !== was) window.__lines.push([Date.now(), ...JSON.parse((was = now))]);
++    }, 50);
++  });
++  await sleep(1000);
++  const fell = await tickOf(host);
++  await sim(host.page, (m) => fall(m, who(m, 'Ann')));
++  check(t, 'Ann falls: the last one pays', await sim(host.page, (m) => m.mode.pool), 0);
++  await sleep(1000);
++  await watches(ann, host);
++  await sleep(1000);
++  await joinsAgain(ann, host);
++  const joined = await tickOf(host);
++  if (secs > 10) await picture(ann, 'waits');
++  if (!(await simUntil(host.page, (m) => who(m, 'Ann')?.alive, null, (secs + 60) * 1000))) throw new Error('Ann never came back');
++  await sleep(1500);
++  const r = await recorded(host.page);
++  const up = r.log.find(([tick, x]) => tick > fell + 5 && x.up.includes('Ann'));
++  check(t, `Ann stands so many seconds after Join game (a respawn of ${secs} s)`, (up[0] - joined) / 60, (s) => s >= secs - 2 && s <= secs + 1, `about ${secs}`);
++  check(t, 'charged once: the pool stayed at 0, and the attack is not lost', [r.log.filter(([tick, x]) => tick > fell + 5 && x.pool !== 0), r.lost ?? null], [[], null]);
++  const lines = await ann.page.evaluate(() => window.__lines);
++  check(t, "Ann's line: respawning, nothing while they watch, waiting, nothing once they stand", lines.map(([, w]) => w).filter((w, i, a) => w !== a[i - 1]), ['', 'Respawning…', '', 'Waiting to come back', '']);
++  note(t, `every change of it: ${JSON.stringify(lines.map(([at, ...x]) => [((at - lines[0][0]) / 1000).toFixed(2), ...x]))}`);
++}
++
+ const CASES = {
++  party: { breakthrough: partyBreakthrough, couch: partyCouch },
+   zombies: { wave: zombiesWave, break: zombiesBreak },
+   breakthrough: { '': breakthrough },
+   life: { zombies: lifeZombies, standing: lifeStanding, elim: lifeElim, breakthrough: lifeBreakthrough, handover: lifeHandover, left: lifeLeft, follow: lifeFollow },
+   empty: { watched: emptyWatched, back: emptyBack, held: emptyHeld },
++  start: { '': startOfPlay },
++  paid: { 4: (t) => paidReturn(t, 4), 15: (t) => paidReturn(t, 15) },
+   koth: { '': koth },
+   bomb: { round: (t) => bomb(t, false), break: (t) => bomb(t, true) },
+   forts: { '': forts },

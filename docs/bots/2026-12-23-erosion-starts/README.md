@@ -2,6 +2,8 @@
 
 **The question.** The 368 matches showed more early deaths in both of Erosion's Elimination matches (70 → 79 and 67 → 77). Weapons repeated it with 64 fresh pairs (seeds 3 to 66, 180 s, 16 bots; 9d670cb84 against 68d77a35d): killed within 5 s of a start 40.0 → 42.8 % of the starts (+2.8 ± 1.0 points). The seven other maps that offer Elimination (Diamond Park, Runway Nine, Eagle Spires, Glasswork Office, Capitol Mall, Sunstone Crag, St. Jasper's): 36 pairs, all 36 the same start for start.
 
+**Weapons at three sizes (19:49 UTC, 64 pairs each, the same two versions):** 8 players 36.8 → 36.8 % (+0.1 ± 0.5), 12 players 42.3 → 42.1 % (-0.2 ± 0.6), 16 players 40.0 → 42.8 % (+2.8 ± 1.0); the seven other maps by now 42 pairs, all 42 the same.
+
 **The answer: it only happens above the map's own number of players, and the starts there got better, not worse.**
 
 | Erosion, Elimination, 180 s | starts | dead within 3 s | dead within 5 s | an enemy within 3 m once the wave is in | within 12 m |
