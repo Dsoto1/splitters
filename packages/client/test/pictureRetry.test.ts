@@ -244,6 +244,22 @@ describe('a plain picture that does not load (pictureRetry.ts)', () => {
     expect(engine.shows.get(copy.getInternalTexture()!)).toContain('Asphalt031'); // (Grass, so far.)
   });
 
+  it('that never came is asked for anew by the next match in the same page, though MapMaker still holds its stand-in', async () => {
+    // Leaving MapMaker puts it away and throws nothing away, and every match shares its engine and that engine's textures.
+    const { engine, picture } = world();
+    served = () => false;
+    const maker = picture(WALL);
+    await after(60_000); // Every try is over, and the server is back without the browser having been offline.
+    served = () => true;
+    asked = [];
+    const match = new Texture(WALL, new Scene(engine), false, true, Texture.TRILINEAR_SAMPLINGMODE);
+    await after(0);
+    expect(files()).toEqual([WALL]);
+    expect(engine.shows.get(match.getInternalTexture()!)).toBe(WALL); // (The grey, for as long as the page was open, if it shared MapMaker's.)
+    maker.inner._rebuild(); // A lost graphics context asks for the picture, not for the name it was given meanwhile.
+    expect(files()).toEqual([WALL, WALL]);
+  });
+
   it('is left alone where it is no file of its own, or where the engine asks again by itself (WebGPU)', async () => {
     const { picture, engine } = world();
     served = () => false;
