@@ -98,7 +98,7 @@ the map's description and here.
 | **1: Free, no credit** | CC0 (public domain) | None. Crediting is still a courtesy, and we will. | Anything, including bases we modify heavily |
 | **2: Free with credit** | CC-BY 3.0 / 4.0 | Name the creator, title, source and licence in the in-game credits | Fine. The credits screen is generated from provenance, so it's cheap |
 | **2b: Free use, no conditions** | An author's plain grant to use the models in any project, commercial or personal, with nothing asked (`LicenseRef-Free-Use`) | None; credit them anyway, and keep their wording in `assets-src/<pack>/License.txt` | Props only, for now (`content:check` accepts it for the lock-checked props) |
-| **3: Custom royalty-free** | Sonniss GDC bundle, Mixamo, Quaternius Asset License (QAL) v1.0 | Read the specific terms; usually no raw-file redistribution | Selectively, with the terms saved alongside. `content:check` accepts QAL (`LicenseRef-Quaternius-QAL-1.0`) only for creature models, whose raw files stay outside the repo |
+| **3: Custom royalty-free** | Sonniss GDC bundle, Mixamo, Quaternius Asset License (QAL) v1.0 | Read the specific terms; usually no raw-file redistribution | Selectively, with the terms saved alongside. `content:check` accepts QAL (`LicenseRef-Quaternius-QAL-1.0`) only for the old creatures still on `content/legacy-packs.json`, whose raw files stay outside the repo |
 | **Avoid** | CC-BY-NC (non-commercial), CC-BY-SA / GPL on art (share-alike would apply to our derivatives), "personal use only", unknown licence | n/a | Never in shipped builds |
 
 ## Shortlist by category

@@ -2065,6 +2065,24 @@ still conflict: the same pack file edited on both sides, the same built GLB rebu
 a lock (it comes back from the other side: the props lock is rewritten anyway; for the others
 `content:check` names the missing file).
 
+### Who made it
+
+No Kenney or Quaternius pieces any more, in the whole game (owner, 2026-12-22): a gap gets a modular piece of our own.
+Saved maps and the game itself still use the ones that ship, so `content/legacy-packs.json` lists every shipped file by
+the two, by pack: 695 on 2026-12-23 (544 props, 50 character files, 46 weapon, vehicle, turret and projectile models,
+37 sounds, 6 creatures, 6 city and 6 Neon files).
+
+- **The rule** (`tools/content/legacy-packs.mjs`, part of the content check): a shipped file by either that isn't on the
+  list fails, and so does an entry whose file no longer ships. The two names are looked for, in any case, in every field
+  of the file's provenance line and of its pack's record (`content/props/<pack>.json`, `models.json`, `sounds.json`,
+  `packs.json` …), and in its licence's text, so a second creator field or a renamed pack doesn't get past it.
+- **The list only shrinks.** When a file goes, take its line off, lower the count in
+  `tools/content/test/legacy-packs.test.mjs` and run `pnpm content:rebuild`. Only the owner may add to it.
+- Quaternius's own licence (QAL, the Bestiary creatures) is accepted only for creatures on the list.
+
+`node tools/content/build.mjs --check --files` checks the shipped files alone (who made each, its licence, size and
+budget) in a few seconds, without the data tables' own checks.
+
 ## 5. In-house tools to build
 
 These are tools for the team's artists and designers. The player-facing creation tools are MapMaker itself (PHASE1.md).
