@@ -44,6 +44,9 @@ export function splitHud(n: number): { boxes: HTMLElement[]; panel: HTMLCanvasEl
     box.classList.add('hud-seat', 'hud-split');
     if (n >= 3) box.classList.add('hud-quads');
     if (n === 4) box.classList.add('hud-four');
+    // (The page's HUD may have been copied with the loading screen already up: it is the first view's to show.)
+    const loading = box.querySelector<HTMLElement>('#loading-screen');
+    if (loading) loading.hidden = true;
     frame(box, i, n);
     box.dataset.seat = String(i);
     box.style.inset = boxInset(n, i);

@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: with three or four players on one screen, the lower views sometimes had no health, rounds or frame for the whole match.
 - Four players on one screen: the clock, scores, players alive, the objective and the match's news stand once where the four views meet. Each view keeps a badge with the player's part (Rescue, Guard, their team), small health and rounds, and their own prompts and notices.
 - Fixed: on a slow device your own shot sometimes showed no muzzle flash; every shot that has one now shows it at least once.
 - Breakthrough: when nobody is left on one side, the screen says why the clock stands ("Nobody attacks: the clock waits").

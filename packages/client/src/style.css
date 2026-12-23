@@ -3127,7 +3127,7 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 /* The box about your last death: under that line and the one that says who you watch (a short view has no room for it; the feed says it). */
 #hud.hud-split #death-recap { bottom: 44px; }
 @media (max-height: 520px) { #hud.hud-split #death-recap { display: none; } }
-#hud:has(#loading-screen:not([hidden])) ~ #hud.hud-seat { visibility: hidden; }
+#hud:not(.hud-seat):has(#loading-screen:not([hidden])) ~ #hud.hud-seat { visibility: hidden; }
 /* A player's wheels open in their own view, sized to it. */
 #hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) { position: absolute; }
 #hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-ring, #hud.hud-split > #weapon-wheel .ww-ring.ww-cats { width: auto; height: min(98%, 480px); }
@@ -3156,7 +3156,7 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #four-strip > div { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 0 calc(var(--fs) * 0.9); min-width: 0; }
 #four-strip > div + div { border-left: 1px solid rgba(255, 255, 255, 0.14); }
 #four-strip small { font-size: max(12px, calc(var(--fs) * 0.8)); line-height: 1.15; color: #b9c2d3; }
-#four-strip .fs-top { display: flex; align-items: center; gap: 0.4em; text-transform: uppercase; letter-spacing: 0.04em; min-width: 0; max-width: 100%; }
+#four-strip .fs-top { min-height: 1.6em; display: flex; align-items: center; gap: 0.4em; text-transform: uppercase; letter-spacing: 0.04em; min-width: 0; max-width: 100%; }
 #four-strip .fs-top b { font-size: 1.45em; line-height: 1; font-weight: 700; color: var(--c, var(--text)); }
 #four-strip .fs-top > i:not(.bt-sec) { font-style: normal; color: var(--c); }
 #four-strip .fs-name { max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
