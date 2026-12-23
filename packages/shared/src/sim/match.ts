@@ -8978,7 +8978,9 @@ export class Match {
     const mapSpots = this.spawnPoints.filter((sp) => !sp.generated);
     const targets = this.teamTargets();
     const planned = [...targets.values()].reduce((a, b) => a + b, 0);
-    const sides = this.teams ? this.teams.map((t) => ({ id: t.id, players: Math.ceil((targets.get(t.id) ?? 1) * (sized ? 1 : target / Math.max(1, planned))) })) : null;
+    // At the sizes the match is set up for, those; filled past them, as many as are in it, shared out the same way.
+    const share = sized && players <= sized ? 1 : target / Math.max(1, planned);
+    const sides = this.teams ? this.teams.map((t) => ({ id: t.id, players: Math.ceil((targets.get(t.id) ?? 1) * share) })) : null;
     const short = spawnShortfall(mapSpots, sides, target);
     if (!short.size) return;
     const avoid = this.map.entities.filter((e) => e.kind === 'trap' || e.kind === 'zone' || e.kind === 'pad' || e.kind === 'portal').map((e) => ({ x: e.position[0], y: e.position[1], z: e.position[2] }));
