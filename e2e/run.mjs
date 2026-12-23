@@ -12451,7 +12451,8 @@ async function iphoneRejoin(browser) {
   const banner = await page.waitForFunction(() => document.getElementById('reconnect')?.textContent ?? '', null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => null);
   check(/Rejoining your match/.test(banner ?? '') && /Cancel/.test(banner ?? ''), `the reload goes straight to "Rejoining your match…" with Cancel (${banner})`);
   await page.screenshot({ path: `${ARTIFACTS}/iphone-rejoining.png` });
-  const back = await page.waitForFunction(() => window.__cs?.local && window.__cs.roster()?.length && !document.getElementById('reconnect'), null, { timeout: T(45000) }).then(() => true, () => false);
+  // (With your own line on the board: the scores come with the first snapshot, after the roster; read before it, they are none.)
+  const back = await page.waitForFunction(() => window.__cs?.local && window.__cs.roster()?.length && window.__cs.scores().some((x) => x.s === window.__cs.slot) && !document.getElementById('reconnect'), null, { timeout: T(45000) }).then(() => true, () => false);
   const after = back ? await mine() : null;
   check(back && after.slot === before.slot && after.name === before.name && after.kills >= before.kills && after.deaths >= before.deaths, `after page.reload() the player is back in the same match, in the same place with the score kept (${JSON.stringify({ before, after })})`);
   await page.screenshot({ path: `${ARTIFACTS}/iphone-rejoined.png` });
@@ -14134,6 +14135,9 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
   await page.goto(`${CLIENT}/?offline=${map}&test=1&god=1&bots=${bots}&sim=main`);
   await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing' && window.__match, null, { timeout: T(180000) });
+  // (A slow runner needs longer than the match's ten minutes: it was over by the star step at the end, its results card
+  // held the next one back, and the trigger fired nothing for 90 s. CI runs 51328274907 and 51354270751.)
+  await noTimeLimit(page);
   // The warm-up done (on a slow page it finishes after the match shows), and the scene's own late programs in (none
   // new for 3 s): what is built from here on is the fight's.
   const warmed = await page.waitForFunction(() => !!window.__cs.view.prewarmed, null, { timeout: T(240000), polling: 500 }).then(() => true, () => false);
@@ -14461,13 +14465,14 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
     const shot = await page.evaluate(() => {
       const s = window.__starStep;
       s.on = false;
-      return { rounds: s.from - s.now, longest: Math.round(s.longest) };
+      const c = window.__cs;
+      return { rounds: s.from - s.now, longest: Math.round(s.longest), gun: c.view.viewWeapon, raising: c.local.raiseTicks, phase: c.phase(), alive: !!c.local.alive };
     });
     const seen = fired ? 'the star was drawn' : shot.rounds > 0 ? `${shot.rounds} fired and the star never drawn` : 'no shot was fired';
     await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
     await drawn(30);
     const star = await built();
-    check(fired && star.length === 0, `your own star from the hip (the railgun's shot, under a non-uniformly scaled view root ${JSON.stringify(hip)}) builds no program the warm-up didn't (${seen}; longest frame ${shot.longest} ms; ${star.length} built: ${star.join('; ') || 'none'})`);
+    check(fired && star.length === 0, `your own star from the hip (the railgun's shot, under a non-uniformly scaled view root ${JSON.stringify(hip)}) builds no program the warm-up didn't (${seen}; longest frame ${shot.longest} ms; ${shot.gun} in hand${shot.raising ? `, still ${shot.raising} ticks from up` : ''}, ${shot.alive ? '' : 'not alive, '}match ${shot.phase}; ${star.length} built: ${star.join('; ') || 'none'})`);
     await hold('core.pistol');
     await page.evaluate(() => (window.__autoInput = { buttons: 8, zoom: true }));
     const aimed = await page.waitForFunction(() => Math.abs(window.__cs.view.opticRoot.scaling.x - 1) < 0.001, null, { timeout: T(30000), polling: 'raf' }).then(() => true, () => false);
