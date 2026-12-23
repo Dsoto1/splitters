@@ -539,6 +539,8 @@
   #menu .tt-design .d-card { --d-last: 1px; height: 58.4px; }
   #menu .tt-design .d-card b { left: 7px; right: 4px; bottom: 7.2px; font-size: 12.8px; letter-spacing: 0.018em; }
   #menu .tt-design .d-panel { --d-cut: 14px; margin: 17px 0 0; }
+  /* (The next map is on its way and one line stands there: the page stays as long as it was, More's panel included.) */
+  #menu .tt-design .d-panel.d-wait { min-height: var(--d-was); margin-bottom: var(--d-besides); }
   /* (What the picture leaves out, in a panel of its own under the setup: one line until it is opened.) */
   #menu .tt-design .d-under { margin-top: 12px; padding: 0 11px; }
   #menu .tt-design .d-under > .d-fold { margin: 0; }

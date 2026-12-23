@@ -1985,8 +1985,10 @@ export class FrontEnd {
     if (tab === this.setupTab) return;
     this.setupTab = tab;
     this.refreshSetup();
+    // (While the map loads there is no body in the page: the tab begins at its top once it is in.)
+    this.setupScroll = 0;
     const body = (this.pause?.root ?? this.setupPanel)?.querySelector<HTMLElement>('.setup-body');
-    if (body) body.scrollTop = this.setupScroll = 0;
+    if (body) body.scrollTop = 0;
   }
 
   /** Open or close one of the setup's rows (Variants, Party presets): small screens keep one open at a time, a desktop both if you like. */
@@ -2175,7 +2177,6 @@ export class FrontEnd {
         this.pickMap(m.key);
         this.saveSetup();
         lightTile(cards, tile);
-        this.setupScroll = 0;
         // A list filtered to one mode already picked it: that one, when the map plays it.
         const only = tile && this.browse.modes.length === 1 ? this.browse.modes[0]! : null;
         if (only && m.modes.includes(only) && this.setup.mode !== only) this.setMode(only);

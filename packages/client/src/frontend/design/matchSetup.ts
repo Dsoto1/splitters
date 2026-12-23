@@ -146,7 +146,8 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
   // ---- the setup: four tabs, the middle that scrolls, the foot that stays
   const body = el('div', { class: 'd-body setup-body' });
   const more = () => body.classList.toggle('more', body.scrollHeight - body.clientHeight - body.scrollTop > 2);
-  body.addEventListener('scroll', () => (o.scroll.to(body.scrollTop), more()), { passive: true });
+  // (Scrolled still as it goes from the page for a map that loads, it would say 0 there.)
+  body.addEventListener('scroll', () => void (body.isConnected && (o.scroll.to(body.scrollTop), more())), { passive: true });
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(more).observe(body);
   const panel = el('section', { class: 'd-panel', id: 'match-setup' });
   panel.setAttribute('aria-label', 'Match setup');
@@ -184,7 +185,6 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
     loading(m, shipped) {
       showMap(m, shipped);
       unknown();
-      body.replaceChildren(note(`Loading ${m.metadata.name}…`));
       // (Start match stays where it is, and waits for the map when it is pressed. What was said about the last map goes.)
       foot?.querySelector('#arcade-refused')?.remove();
       for (const start of root.querySelectorAll('.d-start')) {
@@ -193,7 +193,16 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
         start.removeAttribute('aria-describedby');
         start.querySelector('span')?.replaceChildren(m.metadata.name);
       }
-      panel.replaceChildren(tabs(0), body, ...(foot ? [foot] : []));
+      // One line stands in the setup's place, in a body of its own: the setup's comes back where it was scrolled. And the
+      // place keeps its length: on a phone, where the page scrolls as a whole, the tile just tapped would jump from under
+      // the finger. (A map picked while another still loads finds the place as the last setup left it.)
+      if (panel.isConnected && !panel.classList.contains('d-wait')) {
+        const { height, bottom } = panel.getBoundingClientRect();
+        panel.style.setProperty('--d-was', `${height}px`);
+        panel.style.setProperty('--d-besides', `${under.isConnected ? under.getBoundingClientRect().bottom - bottom : 0}px`);
+      }
+      panel.classList.add('d-wait');
+      panel.replaceChildren(tabs(0), el('div', { class: 'd-body' }, note(`Loading ${m.metadata.name}…`)), ...(foot ? [foot] : []));
       under.remove();
     },
     draw(p, shipped, f, besides) {
@@ -219,6 +228,7 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
         }),
       );
       foot = setupFoot(f, words, p.map.metadata.name);
+      panel.classList.remove('d-wait');
       panel.replaceChildren(tabs(p.changed.length), body, foot);
       const again = startButton(f, words, p.map.metadata.name, 'setup-peek-start');
       again.tabIndex = -1;

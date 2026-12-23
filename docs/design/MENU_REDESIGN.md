@@ -384,6 +384,9 @@ that count as right are 0.13 px off on average, the furthest 0.5 on the desktop 
 On Match Setup as it stands (desktop):
 
 - **CHOOSE MAP's line** has two more signs before the count, search and filter: every map of the game is listed under it, not nine.
+- **While the map just picked is on its way** its picture, name and creator stand there at once and "Loading …" in the setup's place, nothing of
+  the last map; Start Match can be pressed. The setup comes back where it was scrolled, and on a phone the page keeps its length meanwhile, so
+  that the tile stays under the finger.
 - **At a limit − and + are grey**, as in the picture, and still answer: pressed there, a line under the sizes says whose limit it is.
 - **The order of the maps** is the player's (Featured first unless they choose another). Only `menuCompare.mjs` moves the picture's nine to
   the front, so that the cards can be compared.
@@ -411,6 +414,7 @@ reader, 200 % zoom, reduced motion, locked maps and maps of other players, split
 | Finger | 390 × 844, 1024 × 768, 844 × 390; every tab, about 160 controls each | Each answers (by today's rules the last bot type stays on and says why, and None clears the boxes until one is ticked). The maps scroll inside their three rows; at the end of the list the page goes on. |
 | Search | 1024 × 576, 390 × 844 | Focus, typing (Q, E and F too), no hits, Escape once out of the box and twice Home, a pick from what was found. |
 | Sandgate, Iron Coast, Sandgate | clicked at once, 60 ms apart, and with the first map's file held back | What shows and what starts is the last pick. Start pressed three times while a file loads starts once, when it is there; not at all if one has left for Home. |
+| A map whose file takes its time | ten sizes, also with More open and with a second pick meanwhile | The page, the tile and Start Match stay where they are, and the setup comes back where it was scrolled. The controller goes on working. |
 | Spectate | mouse, Enter on the page and on the button, the controller's Menu and A, a finger | One start each, as a spectator; without the tick as a player. |
 | Names | a creator's normal, missing and 30-letter name at three sizes; long map names at seven | The creator's line is right for the map picked, or not there. Two lines, then dots; the whole name is read out. |
 | A long line in `#menu-status` | nine sizes | Nothing stays hidden under it for good: what it covers can be scrolled out, or it is closed. At 768 × 1024 it lies over Offline, Host Online and half of Start Match until then. |

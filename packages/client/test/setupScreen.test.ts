@@ -12,7 +12,7 @@ import { FakeElement } from './fakeDom.ts';
 /** fakeDom's element with what the page asks beyond it: ids, attributes, simple selectors, a place in the page, windows. */
 class El extends FakeElement {
   id = '';
-  style: Record<string, string> = {};
+  style: Record<string, unknown> = { setProperty: (k: string, v: string) => (this.style[k] = v) };
   private attrs = new Map<string, string>();
   setAttribute(k: string, v: string): void {
     this.attrs.set(k, v);
@@ -68,6 +68,7 @@ vi.stubGlobal('matchMedia', () => media);
 
 const map = (name: string) => ({ key: name, metadata: { id: name, name, author: 'Somebody' }, modes: ['core.tdm'] }) as unknown as ArcadeMap;
 const redraw = vi.fn();
+const scrolled = vi.fn();
 let view: MatchSetupView;
 /** The front end with what going from screen to screen touches; its Match Setup is the page's frame, without the maps and the settings. */
 let front: { go(screen: 'home' | 'play'): void; screenGone: AbortController } & Pick<FrontEnd, 'mapsChanged'>;
@@ -94,7 +95,7 @@ beforeAll(async () => {
       openTab: none,
       redraw,
       gone: front.screenGone.signal,
-      scroll: { at: () => 0, to: none },
+      scroll: { at: () => 0, to: scrolled },
       folds: { open: () => false, set: none },
       query: '',
       favourite: { on: () => false, flip: none },
@@ -161,6 +162,42 @@ it('nothing of the last map is left while the next one loads: what kept it from 
   view.loading(map('Sand Gate'), true);
   expect(says()).toEqual(Array(2).fill([false, null, null]));
   expect(view.root.querySelectorAll('#setup-under').length).toBe(0);
+});
+
+it('while the next map loads the setup keeps its place: where it was scrolled, and on a phone how long the page is', () => {
+  front.go('play');
+  const panel = view.panel as unknown as El;
+  const own = made.filter((e) => e.classList.contains('setup-body')).at(-1)!;
+  const under = made.filter((e) => e.id === 'setup-under').at(-1)!;
+  const from = (top: number, bottom: number) => ({ getBoundingClientRect: () => ({ left: 12, width: 366, top, bottom, height: bottom - top }) });
+  panel.append(own);
+  panel.parent!.append(under);
+  Object.assign(panel, from(515, 1102));
+  Object.assign(under, from(1114, 1157));
+  own.scrollTop = 205;
+  const next = { ...map('Iron Coast'), load: () => new Promise(none) };
+  const page = Object.assign(front as unknown as { refreshSetup(): void; showSetupTab(tab: string): void; setupScroll: number }, { setupPanel: view.panel, setupView: view, currentMap: () => next });
+  for (let picked = 0; picked < 2; picked++) {
+    page.refreshSetup();
+    expect(panel.textContent).toContain('Loading Iron Coast…');
+    expect(panel.style).toMatchObject({ '--d-was': '587px', '--d-besides': '55px' });
+    // (As in a browser: a box with one line in it has nothing to scroll, and the panel would be short without what is kept.)
+    for (const b of panel.querySelectorAll('.setup-body')) b.scrollTop = 0;
+    Object.assign(panel, from(515, 716));
+  }
+  expect(page.setupScroll).toBe(205);
+  expect(own.scrollTop).toBe(205);
+  // (Still scrolling as the map was picked: the event comes in when the body is out of the page, where a browser says 0.)
+  scrolled.mockClear();
+  own.dispatch('scroll');
+  expect(scrolled).not.toHaveBeenCalled();
+  panel.append(own);
+  own.dispatch('scroll');
+  expect(scrolled).toHaveBeenCalledWith(205);
+  own.remove();
+  // Another tab opened meanwhile begins at its top all the same.
+  page.showSetupTab('rules');
+  expect(page.setupScroll).toBe(0);
 });
 
 it('maps that join the list while a window is open are drawn once, as it shuts', () => {
