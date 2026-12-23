@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Fixed: Zombies and Horde: a wave could never end, because one of its enemies had risen outside the walls with no way in. They rise only where they can get to you, and one that gets lost comes up elsewhere.
+- Fixed: after you win a map in Story, the card shows the look the Story list promised, not the character's usual name and picture.
 - Fixed: a match in which you down more than 500 enemies (a long Zombies match) counts in your career, up to 500 of them. Signed in, the whole match was lost.
 - Fixed: the ring under a gun waiting on the map no longer sinks into the floor each time the gun bobs down.
 - Fixed: every match on Medium or High left one small picture (the clouds' shade on the ground) in memory until the page was closed.
@@ -42,6 +43,7 @@ made only on a commit that passed CI on a check branch.
 - Phones held upright: the main menu scrolls, so the featured map's Play, Rules and Edit buttons can be reached.
 - MapMaker: a map's file keeps its sections in one order, so a file saved after one small change (a walk's point moved, a set piece placed) differs from the last only where the change is. It had moved the whole section to the end of the file.
 - Fixed: on a phone or in a small window the menu's messages (a lost host, a map that didn't load) stand on a panel of their own instead of across the maps and buttons; tap to close.
+- Fixed: five characters nobody could earn can be earned now, in Zombies: Chilly Flakes and Inspector Bigotes for 250 and 1,000 enemies downed there, Cpl. Tinwhistle, Blix Orrin and Dog Tag Doyle for 3, 10 and 25 finished matches. They asked for wins in Zombies, which nobody wins, or for Horde, which isn't in the menu. What you did in Zombies before counts.
 - Fixed: the shower's curtain and the small houseplant's leaves are there from behind too (they were drawn on one side only).
 - Fixed: ten of our own pieces had faces turned inside out: the Pediment's roof slopes (Capitol Mall), one shoulder of the Ornate Arch and the Market Canopy's cloth tips (Qasr Medina), the landing craft's port side, the temple banners' points, the gilded eagle's wing, the amphorae's handles.
 - Fixed: running exactly along the corner-to-corner line of a floor no longer stops you dead on open ground until you turn or let go; it could happen right after a spawn, with two movement keys held.

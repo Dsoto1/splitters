@@ -20128,8 +20128,9 @@ async function storyFlow(browser) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
   const menu = async (q = '') => {
-    // (With the vote on the next map, as a player has it: test pages leave it out.)
-    await page.goto(`${CLIENT}/?test=1&name=Tester&maplocks=1&vote=1${q}`);
+    // (With the vote on the next map and with the rewards on, as a player has them; test pages leave both out: the card of
+    // a win shows what it unlocked, and no vote covers it.)
+    await page.goto(`${CLIENT}/?test=1&name=Tester&maplocks=1&vote=1&unlocks=1${q}`);
     await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
   };
   await menu();
@@ -20149,6 +20150,7 @@ async function storyFlow(browser) {
   await page.waitForSelector('#story-detail-jade_empire');
   const states = await page.$$eval('#story-detail-jade_empire .story-maps button', (bs) => bs.map((b) => `${b.id}:${b.disabled ? 'off' : 'on'}`));
   check(states.join() === 'story-launch-jungle_steps:on,story-launch-vinefall_sanctum:off,story-launch-step_temple:off', `a sector's maps open one at a time (${states.join(', ')})`);
+  const promised = await page.$eval('#story-launch-jungle_steps', (b) => (/unlocks ([^·]+)/.exec(b.closest('li')?.querySelector('.story-unlock')?.textContent ?? '')?.[1] ?? '').trim());
   await page.click('#story-launch-jungle_steps');
   const playing = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__story, null, { timeout: T(120000) }).then(() => true, () => false);
   const run = playing ? await page.evaluate(() => ({ ...window.__story, map: window.__cs.map, mode: window.__cs.rules().mode, plays: JSON.parse(localStorage.getItem('tiletrigger.quickPlay') ?? 'null')?.plays ?? null })) : null;
@@ -20196,6 +20198,15 @@ async function storyFlow(browser) {
   check(!!card && !card.vote && card.next === 'Next map' && waits > 60, `a Story match ends on its card, which waits for you: no vote on other maps (${JSON.stringify({ ...card, waits })})`);
   const saved = playing && (await playOut(9, 3, 2, 'again'));
   check(!!saved && saved.on && saved.counted && saved.wins === 1 && JSON.stringify(saved.maps) === '["jade_empire/jungle_steps"]' && JSON.stringify(saved.characters) === '["core.chimp_aztec"]', `won on the card's Play again, it completes the map and unlocks its character (${JSON.stringify(saved)})`);
+  // The card of the win shows what the Story list promised, name and picture. (This one is a look of a character, which
+  // unlocks the character: the card showed that one's own name and picture, STORY-REWARD-NAME.)
+  const onCard = await page.waitForFunction(() => {
+    const el = document.getElementById('match-progress');
+    const cards = el?.hidden === false ? [...el.querySelectorAll('.mp-unlock.character')] : [];
+    return cards.length ? cards.map((c) => ({ name: c.querySelector('b')?.textContent, pic: c.querySelector('img')?.getAttribute('src')?.split('/').pop() ?? '' })) : null;
+  }, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => []);
+  check(!!promised && onCard.some((c) => c.name === promised && c.pic.startsWith(`${saved?.characters?.[0]}.`)), `the card of the win shows the look the Story list promised (${JSON.stringify({ promised, onCard })})`);
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/story-won-card.png`, timeout: T(60000) }).catch(() => {});
   const again = playing && (await playOut(9, 3, 3, 'restart'));
   check(!!again && again.on && again.counted && again.wins === 2 && JSON.stringify([again.maps, again.characters]) === JSON.stringify([saved.maps, saved.characters]), `won once more, it counts in the career and Story stays as it was (${JSON.stringify(again)})`);
   // Watched, not played (the pause menu's Spectate): its end asks nobody for another map either; the stage plays again.

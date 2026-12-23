@@ -1,4 +1,4 @@
-import type { LevelInfo, MatchProgress, Unlock } from '@tiletrigger/shared';
+import { unlockShown, type LevelInfo, type MatchProgress, type Unlock } from '@tiletrigger/shared';
 import { reduceFlashing } from './reduceFlashing.ts';
 import { unlockPicture, type PortraitOf } from './unlockPicture.ts';
 import { VotePad } from './votePad.ts';
@@ -15,16 +15,17 @@ export const MAX_CARDS = 6;
 /** At most this many small pictures on the "Next" line. */
 const NEXT_PICS = 4;
 
-/** An unlock's card: its picture, "New weapon" and its name. */
+/** An unlock's card: its picture, "New weapon" and its name (a Story win's: the look the Story list promised). */
 function unlockCard(u: Unlock, portraitOf?: PortraitOf): HTMLElement {
+  const as = unlockShown(u);
   const card = document.createElement('div');
   card.className = `mp-unlock ${u.kind}`;
   card.dataset.key = `${u.kind}:${u.id}`;
   const small = document.createElement('small');
   small.textContent = `New ${UNLOCK_NOUN[u.kind]}`;
   const name = document.createElement('b');
-  name.textContent = u.name;
-  card.append(unlockPicture(u.kind, u.id, portraitOf), small, name);
+  name.textContent = as.name;
+  card.append(unlockPicture(u.kind, as.id, portraitOf), small, name);
   return card;
 }
 
@@ -117,7 +118,7 @@ export class ProgressScreen {
       if (more > 0) {
         const m = document.createElement('div');
         m.className = 'mp-unlock mp-more';
-        m.title = p.unlocked.slice(MAX_CARDS).map((u) => u.name).join(', ');
+        m.title = p.unlocked.slice(MAX_CARDS).map((u) => unlockShown(u).name).join(', ');
         m.innerHTML = `<b>+${more}</b><small>more, in their pickers</small>`;
         cardsBox.append(m);
       }
