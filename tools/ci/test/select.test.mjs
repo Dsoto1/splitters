@@ -1,7 +1,7 @@
 // Change-based selection (e2e/flowMap.mjs) and shard balancing (e2e/shards.mjs).
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CHARACTER_FLOWS, COLOURVISION_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAP_FLOWS, MAP_PARTS, MAX_NAMED_MAPS, mapPartOf, selectForPaths, unitJobs, unitTestPaths } from '../../../e2e/flowMap.mjs';
+import { CHARACTER_FLOWS, COLOURVISION_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAPS_OF_CODE, MAP_FLOWS, MAP_PARTS, MAX_NAMED_MAPS, mapPartOf, selectForPaths, unitJobs, unitTestPaths } from '../../../e2e/flowMap.mjs';
 import { assignShards, durationOf, loadTimings, planShards, shardCount, withNamedMaps, MAX_SHARDS, PER_MAP_S, TARGET_SHARD_S, UNKNOWN_FLOW_S } from '../../../e2e/shards.mjs';
 import { mergeTimings } from '../timings.mjs';
 
@@ -79,7 +79,7 @@ describe('change-based selection', () => {
     ['content/props/kenney-survival-kit.json', ['editor', 'scenery', 'setpieces', 'visual'], ['client', 'shared']],
     ['content/props.lock.json', ['editor', 'scenery', 'setpieces', 'visual'], ['client', 'shared']],
     ['content/guns.json', ['arsenal', 'vehicles', ...CHARACTER_FLOWS], ['shared']],
-    ['content/vfx.json', ['physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'arsenal', 'flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5', 'flashing6', 'flashing7', 'flashing8', 'flashing9', 'flashing10', 'flashing11', 'flashing12', 'flashing13', 'flashingSplit', 'flashingSplit2', 'flashingSplit3', 'flashingSplit4'], ['client']],
+    ['content/vfx.json', ['physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'arsenal', 'flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5', 'flashing6', 'flashing7', 'flashing8', 'flashing9', 'flashing10', 'flashing11', 'flashing12', 'flashing13', 'flashingSplit', 'flashingSplit2', 'flashingSplit3', 'flashingSplit4', 'flashingSplit5'], ['client']],
     ['content/gear.json', ['firstperson', ...CHARACTER_FLOWS, 'visual'], ['shared']],
     ['content/sounds.json', ['offline'], ['client']],
   ])('a content manifest (%s) runs the flows that look at it', (p, flows, unit) => {
@@ -144,7 +144,14 @@ describe('change-based selection', () => {
       expect(s.flows, p).toContain('flashing');
     }
     const own = sel('packages/client/src/game/reduceFlashing.ts', 'packages/client/src/game/steadyArcs.ts', 'packages/client/src/game/hurtVignette.ts');
-    expect(own).toMatchObject({ full: false, flows: ['offline', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'arsenal', 'visual', 'flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5', 'flashing6', 'flashing7', 'flashing8', 'flashing9', 'flashing10', 'flashing11', 'flashing12', 'flashing13', 'flashingSplit', 'flashingSplit2', 'flashingSplit3', 'flashingSplit4'], unit: ['client'] });
+    expect(own).toMatchObject({ full: false, flows: ['offline', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'arsenal', 'visual', 'flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5', 'flashing6', 'flashing7', 'flashing8', 'flashing9', 'flashing10', 'flashing11', 'flashing12', 'flashing13', 'flashingSplit', 'flashingSplit2', 'flashingSplit3', 'flashingSplit4', 'flashingSplit5'], unit: ['client'] });
+  });
+
+  it('what roads and walks are drawn with runs the flows that show them, not everything', () => {
+    for (const p of ['packages/client/src/ribbonTriangles.ts', 'packages/client/src/underFloors.ts']) {
+      expect(sel(p), p).toMatchObject({ full: false, unit: ['client'] });
+      expect([...sel(p).flows].sort(), p).toEqual(['coverage', 'editorux', 'traffic']);
+    }
   });
 
   it('MapMaker code runs the editor flows and client unit tests only', () => {
@@ -220,6 +227,43 @@ describe('change-based selection', () => {
     expect(sel('packages/client/src/editor/palette.ts')).toMatchObject({ perf: false, mapmaker: true, docsOnly: false });
   });
 
+  describe('three small files that ran everything until they had a rule (FLOWMAP-GAPS)', () => {
+    it('what a page does when its link ends (rejoinPolicy.ts) runs the join flows, as the links themselves do', () => {
+      const s = sel('packages/client/src/game/rejoinPolicy.ts');
+      expect(s).toMatchObject({ full: false, unit: ['client'], maps: [] });
+      expect(s.flows).toEqual(sel('packages/client/src/game/peerLink.ts').flows);
+      expect(s.flows).toEqual(expect.arrayContaining(['online', 'iphone', 'hostgame', 'hostcontrols', 'party', 'handoff', 'dedicatedhost']));
+    });
+
+    it('the borders run the flows that show a map\'s surroundings and MapMaker\'s choice of them; the coast tours the map that has one', () => {
+      const s = sel('packages/client/src/borderCoast.ts');
+      expect(s).toMatchObject({ full: false, unit: ['client'], maps: ['iron_coast'] });
+      expect(s.flows).toEqual(expect.arrayContaining(['editorenv', 'canyon', 'scenery', 'coverage', 'visual', 'maps', ...FLASHING_FLOWS]));
+      const borders = sel('packages/client/src/borderVisuals.ts');
+      expect(borders).toMatchObject({ full: false, maps: [] });
+      expect(s.flows.filter((f) => f !== 'maps')).toEqual(borders.flows);
+      // Their neighbours show the same but for MapMaker's choice.
+      expect(borders.flows.filter((f) => f !== 'editorenv')).toEqual(sel('packages/client/src/backdrop.ts').flows);
+      // Once, however many ways the map is named; nightly it is in its tour part anyway.
+      expect(sel('packages/client/src/borderCoast.ts', 'maps/iron_coast.json').maps).toEqual(['iron_coast']);
+      expect(tourSel('packages/client/src/borderCoast.ts')).toMatchObject({ maps: [], flows: expect.arrayContaining(MAP_FLOWS) });
+    });
+
+    it('the maps toured for a piece of drawing code are the ones that show it', () => {
+      const coasts = mapIds.filter((id) => Object.values(JSON.parse(readFileSync(new URL(`../../../maps/${id}.json`, import.meta.url), 'utf8')).backdrop?.borderSides ?? {}).includes('coast'));
+      const coast = MAPS_OF_CODE.find(([re]) => re.test('packages/client/src/borderCoast.ts'));
+      expect(coast?.[1]).toEqual(coasts);
+      for (const [, ids] of MAPS_OF_CODE) for (const id of ids) expect(COVERED_MAPS.has(id), id).toBe(false);
+    });
+
+    it('letting go of an ended match (effectScrub.ts) runs the flows that count ended matches, and those that play on after one', () => {
+      const s = sel('packages/client/src/effectScrub.ts');
+      expect(s).toMatchObject({ full: false, unit: ['client'], maps: [] });
+      expect(s.flows).toEqual(expect.arrayContaining(['sceneretention', 'setupscreens', 'editortools', 'editor', 'practicerange', 'hostcontrols', 'party']));
+      expect(s.flows.length).toBe(10);
+    });
+  });
+
   it('combines rules: the union of flows, units widened to all by a full change', () => {
     const s = sel('packages/server/src/lobby.ts', 'packages/client/src/tools/characterViewer.ts');
     expect(s.flows).toEqual([...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage']);
@@ -231,12 +275,12 @@ describe('change-based selection', () => {
     // Every scene's full list of moments, pinned: a moment added to the flicker check is added here too (docs/LOOK.md,
     // "The flicker check"). Each is in exactly one flow of FLASHING_PARTS for its scene.
     const ALL = {
-      night: ['alarm', 'arc', 'areas', 'barrels', 'binbunfx', 'blast', 'blood', 'bolts', 'chemburst', 'cookoff', 'farblast', 'fence', 'fight', 'fireball', 'fixtures', 'glint', 'goostream', 'jackpot', 'loot', 'lumen', 'muzzle', 'oilfire', 'pair', 'pairtp', 'portal09', 'rain', 'rankup', 'shotlight', 'snow', 'status', 'stormvolt'],
+      night: ['alarm', 'arc', 'areas', 'barrels', 'binbunfx', 'blast', 'blood', 'bolts', 'chemburst', 'cookoff', 'farblast', 'fence', 'fight', 'fireball', 'fixtures', 'glint', 'goostream', 'jackpot', 'loot', 'lumen', 'muzzle', 'nailseen', 'oilfire', 'pair', 'pairtp', 'portal09', 'rain', 'rankup', 'shotlight', 'snow', 'status', 'stormown', 'stormvolt'],
       day: ['clouds', 'cloudsun', 'dusk', 'eyeout', 'frozen', 'hitkick', 'inside', 'lootlight', 'lowhealth', 'powerups', 'scope', 'shelffade', 'shelves', 'tunnel'],
       dayNoUbo: ['clouds', 'cloudsun', 'inverter', 'noticed', 'repulsion'],
       dayHigh: ['water'],
       fall: ['waterfall'],
-      splitNight: ['arc', 'blast', 'fight', 'muzzle'],
+      splitNight: ['arc', 'blast', 'fight', 'muzzle', 'nailsplit'],
       splitDay: ['lowhealth', 'turns'],
       quadNight: ['blast', 'muzzle'],
     };

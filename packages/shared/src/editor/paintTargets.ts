@@ -4,20 +4,23 @@
  *
  * - Structure paint paints tile surfaces, free blocks and set-piece parts. It never paints the ground: over bare ground
  *   it does nothing and says so (Ground paint, Shift+B, is the Terrain tool's Paint brush). Props have their own
- *   models; glass is glass.
+ *   models; glass is glass; a kit tile's carved stone, a facade's cladding or a window's sash keeps its own finish.
  * - Ground materials go on floors and roofs only (2a): never on walls, trim, pillars, metal or a block.
  * - On a set piece (5a), a click paints that material across the piece (its role in this placement: all its Stone),
  *   and "This surface only" paints the one part (`overrides.paint`, format v41). No Explode needed.
  */
 import type { WorldBox } from '../map/geometry.ts';
+import { coreCatalog } from '../map/catalog.ts';
 import { coreMaterials, SURFACE_SLOT_LABELS, type SurfaceSlot } from '../map/materials.ts';
 import type { MapDocument, MapEntity, SetPieceDefinition, SetPiecePart, SetPiecePlacement, SurfaceStyle, TilePlacement, TileSurfaces } from '../map/schema.ts';
 import { piecesFor, type SetPieceExpansion, type SetPieceLibrary } from '../map/setPieces.ts';
+import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { faceSlot } from '../map/surfaces.ts';
 import type { EditCommand } from './commands.ts';
 import { paintCommand, type PaintScope } from './operations.ts';
 import { buildingPartDress } from './building.ts';
-import { dressBuildingCommand, type BuildingDress } from './buildTool.ts';
+import { pieceAsItStands } from './buildingJoins.ts';
+import { buildingStuck, dressBuildingCommand, PLINTH_ON_BASEMENT, structureCopies, type BuildingDress } from './buildTool.ts';
 
 type Block = Extract<MapEntity, { kind: 'block' }>;
 type MaterialRole = Extract<NonNullable<NonNullable<Extract<SetPiecePart, { kind: 'tile' }>['surfaces']>['walls']>, { role: string }>['role'];
@@ -29,17 +32,23 @@ export type PieceScope = 'piece' | 'part';
 export type StructureTarget =
   | { kind: 'tile'; tile: TilePlacement; slot: SurfaceSlot }
   | { kind: 'block'; block: Block }
-  /** A set-piece part: a tile part's slot, or a block part (slot null). `drawn` is the part as expanded. */
+  /** A set-piece part: a tile part's slot, or a block part (slot null). `def` is the piece as this copy stands (buildingJoins.ts pieceAsItStands), `index` its part's number there, `drawn` the part as expanded. */
   | { kind: 'part'; placement: SetPiecePlacement; def: SetPieceDefinition; index: number; slot: SurfaceSlot | null; drawn: TilePlacement | Block };
 
 /** Why Structure paint won't paint what is under the pointer (shown on the status line and by the cursor). */
 export interface PaintRefusal {
   kind: 'refused';
-  reason: 'ground' | 'prop' | 'glass' | 'other';
+  reason: 'ground' | 'prop' | 'glass' | 'finish' | 'other';
   message: string;
 }
 
 export const GROUND_REFUSAL = "Structure paint doesn't paint the ground. Use Ground paint (Shift+B).";
+
+/**
+ * A kit tile's box with a finish of its own (WorldBox.surface) is drawn in it whatever the paint (as paintLayers.ts
+ * boxSlots has it): paint there would be kept and never seen.
+ */
+const ownFinish = (tile: TilePlacement): PaintRefusal => ({ kind: 'refused', reason: 'finish', message: `${coreCatalog.get(tile.tile)?.displayName ?? tile.tile}: this part has its own finish, not paintable` });
 
 /** The part index of a set-piece part id (`sp_<placement>_<index>`). */
 const partIndex = (id: string): number => Number(id.slice(id.lastIndexOf('_') + 1));
@@ -52,23 +61,24 @@ export function structurePaintTarget(
   doc: MapDocument,
   expansion: Pick<SetPieceExpansion, 'map' | 'partOf'>,
   library: SetPieceLibrary,
-  hit: { box: Pick<WorldBox, 'kind' | 'roof' | 'paint' | 'sourceId'>; normal: readonly [number, number, number] } | null,
+  hit: { box: Pick<WorldBox, 'kind' | 'roof' | 'paint' | 'sourceId' | 'surface'>; normal: readonly [number, number, number] } | null,
 ): StructureTarget | PaintRefusal {
   if (!hit) return { kind: 'refused', reason: 'ground', message: GROUND_REFUSAL };
   const { box, normal } = hit;
-  if (box.kind === 'prop') return { kind: 'refused', reason: 'prop', message: 'Prop: its own model, not paintable' };
+  // (A facade's cover, the box one stands against, is a `prop` box in the facade's finish.)
+  if (box.kind === 'prop' && !box.surface) return { kind: 'refused', reason: 'prop', message: 'Prop: its own model, not paintable' };
   const tile = doc.classicStructure.tiles.find((t) => t.id === box.sourceId);
-  if (tile) return { kind: 'tile', tile, slot: faceSlot(box, normal) };
+  if (tile) return box.surface ? ownFinish(tile) : { kind: 'tile', tile, slot: faceSlot(box, normal) };
   const placementId = expansion.partOf.get(box.sourceId);
   if (placementId) {
     const placement = doc.setPieces?.find((p) => p.id === placementId);
-    const def = placement && piecesFor(doc, library).get(placement.piece);
+    const def = placement && pieceAsItStands(doc, piecesFor(doc, library), placement);
     const index = partIndex(box.sourceId);
     const part = def?.parts[index];
     if (placement && def && part) {
       if (part.kind === 'tile') {
         const drawn = expansion.map.classicStructure.tiles.find((t) => t.id === box.sourceId);
-        if (drawn) return { kind: 'part', placement, def, index, slot: faceSlot(box, normal), drawn };
+        if (drawn) return box.surface ? ownFinish(drawn) : { kind: 'part', placement, def, index, slot: faceSlot(box, normal), drawn };
       } else if (part.kind === 'block') {
         const drawn = expansion.map.entities.find((e): e is Block => e.id === box.sourceId && e.kind === 'block');
         if (drawn?.glass) return { kind: 'refused', reason: 'glass', message: 'Glass: it stays glass, not paintable' };
@@ -96,15 +106,25 @@ export const takesGround = (slot: SurfaceSlot | null): boolean => slot === 'floo
  * Why `material` can't go on this target, or null when it can: a ground material (gravel, grass, sand…) goes on a
  * tile's floors and roofs only; walls, trim, pillars, the underside and metal never take one (the owner's answer 2a).
  * A block is one material on every face and is often a slab or a ramp (a set piece's asphalt ramp): it may.
+ * A building that holds both a plinth and a basement (joined so before 2026-12-22) takes no change, paint neither.
  */
 export function materialRefusal(target: StructureTarget, material: string): string | null {
   const def = coreMaterials.get(material);
   if (!def) return `${material} is not a material`;
+  const building = target.kind === 'part' ? target.def.building : undefined;
+  if (building?.plinth && building.storeys.some((s) => s.z < 0)) return PLINTH_ON_BASEMENT;
   if (def.category !== 'Ground') return null;
   const slot = target.kind === 'block' ? null : target.slot;
   if (slot === null || takesGround(slot)) return null;
   return `${def.displayName} is a ground: on buildings it goes on floors and roofs only, not on ${SURFACE_SLOT_LABELS[slot].toLowerCase()}`;
 }
+
+/**
+ * Why nothing at all can be changed on this target, paint or Reset, or null when it can: a building that can't be written
+ * as it stands (buildTool.ts buildingStuck). Asked at a click, not as the pointer moves: it looks at all the map holds.
+ */
+export const changeRefusal = (doc: MapDocument, target: StructureTarget): string | null =>
+  target.kind === 'part' && target.def.building ? buildingStuck(doc, target.placement.id) : null;
 
 /** Whether a set piece's material role may take a ground material (the roles that paint floors and roofs). */
 export const roleTakesGround = (role: string): boolean => role === 'floor' || role === 'paving' || role === 'roof';
@@ -225,10 +245,16 @@ export function structurePaintCommand(doc: MapDocument, target: StructureTarget,
     if (pieceScope === 'part') change = { paint: [{ at: dress.addresses, style }] };
     else {
       // Across the structure: its role (Materials), the paint of the parts that wear the role cleared so all show it;
-      // a part with no role, every part painted like it.
-      const all = target.def.parts.map((_, i) => buildingPartDress(target.def, i));
+      // a part with no role, every part painted like it. Every part of the structure, whichever copy is clicked: the
+      // piece's own, and those of each copy as it stands (one beside another leaves a wall, and may have a post there).
+      const pieces = piecesFor(doc, builtInSetPieces());
+      const copies = structureCopies(doc, target.placement.piece);
+      const defs = new Set([pieces.get(target.placement.piece), target.def, ...copies.map((p) => pieceAsItStands(doc, pieces, p))]);
+      const all = [...defs].flatMap((def) => (def ? def.parts.map((_, i) => buildingPartDress(def, i)) : []));
       const reach = all.filter((d): d is NonNullable<typeof d> => !!d && (dress.role ? d.role === dress.role : !d.role && JSON.stringify(d.paint) === JSON.stringify(dress.paint)));
-      change = dress.role ? { roles: { [dress.role]: style }, paint: reach.filter((d) => d.paint).map((d) => ({ at: d.addresses, style: null })) } : { paint: reach.map((d) => ({ at: d.addresses, style })) };
+      // (Paint a copy holds by part number moves to the building before the change, on any of these: cleared as well.)
+      const byNumber = copies.some((p) => p.overrides?.paint);
+      change = dress.role ? { roles: { [dress.role]: style }, paint: reach.filter((d) => d.paint || byNumber).map((d) => ({ at: d.addresses, style: null })) } : { paint: reach.map((d) => ({ at: d.addresses, style })) };
     }
     const r = dressBuildingCommand(doc, target.placement.id, change);
     return 'error' in r ? { kind: 'updateSetPieces', before: [], after: [] } : r.command;

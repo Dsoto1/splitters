@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CHECKPOINT_MAX_AGE_SECONDS, DEFAULT_RULES, handoffKey, initPhysics, mayTakeOver, parseCheckpoint, rejoinDroppedHost, type JoinTry, type MatchCheckpoint } from '../src/index.ts';
+import { CHECKPOINT_MAX_AGE_SECONDS, DEFAULT_RULES, agedCheckpoint, handoffKey, initPhysics, mayTakeOver, parseCheckpoint, rejoinDroppedHost, type JoinTry, type MatchCheckpoint } from '../src/index.ts';
 import { BotFiller, HostControl, Match, initNavigation, type Combatant } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
@@ -175,8 +175,9 @@ describe('HC03: a score immediately before the drop', () => {
   function takeOver(cp: MatchCheckpoint, age: number) {
     const match = new Match(yard(), cp.rules, 9, { startGate: true });
     const bots = new BotFiller(match);
-    const me = bots.restore(cp, cp.fill, { name: 'Ann' })!;
-    match.resume(cp.phase, cp.timeLeft > 0 ? Math.max(1, Math.round(cp.timeLeft - age)) : 0, cp.teams);
+    const restore = agedCheckpoint(cp, age);
+    const me = bots.restore(restore, restore.fill, { name: 'Ann' })!;
+    match.resume(restore.phase, restore.timeLeft, restore.teams);
     return { match, me };
   }
 

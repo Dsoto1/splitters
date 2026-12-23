@@ -86,6 +86,11 @@ function keepAsking(url: string, texture: InternalTexture, ask: (loaded: Loaded,
     EngineStore.FallbackTexture = standInFor(url);
     onError(...why);
     EngineStore.FallbackTexture = GREY;
+    // (An address of its own, not the stand-in's: a copy of a material made meanwhile finds its picture by it, and would
+    // otherwise take the first other one that is missing. And not the picture's: whoever asks for that one next, a match
+    // after MapMaker, asks anew instead of sharing the grey. A lost graphics context goes by _originalUrl.)
+    texture.url = `missing:${url}`;
+    texture._originalUrl = url;
   };
   const loaded: Loaded = (img) => {
     if (failures) {

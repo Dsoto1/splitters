@@ -58,6 +58,15 @@ fields, moved into five folding sections (each remembered in this browser; About
 4. **Look**: Structure and Ground themes, sky, time of day and weather, blood.
 5. **Saves and publishing**: Versions, Export, Play with friends, Publish (owner); the map ID, tier and test map.
 
+## A refused edit, in words
+Every edit has a label, the one the undo list shows: something done ("Move", "Add team") or the name of a thing ("Building
+plinth", "Stair type"). When an edit is refused the message is a right sentence for both: "Can't move: …", and "Building
+plinth: nothing changed. …". What a label says after a colon ("Wall: Window") is left out. One function makes the words
+(shared `editor/commands.ts` `refusalWords`; `EditorApp.run` and the Paths tool use it). A new label starts with a word of
+our own, never with a name out of the map ("Turn House"). A first word that isn't in the function's list of deeds reads
+right by itself, so nothing needs listing. Only a thing whose first word is in that list needs its own line in the
+function, as "Set piece" has.
+
 ## Problems as pins
 
 Each problem with a place on the map (its tile, thing or structure) is a **numbered pin** over the view, the number it
@@ -65,6 +74,12 @@ has in the Problems list (where pinned rows show their number in its colour; a t
 frames it, as the list's row does (`problemPins.ts`). Map-wide problems have a number but no pin. Pins show for the level being edited
 and below, not in Plan view or the Structure Designer, at most 40. They are steady badges (Reduce flashing: nothing
 blinks or pulses), editor-only, never in play. View → Problems as pins turns them off (remembered in this browser).
+
+**In the ground.** A pickup or a player start more than 5 cm under the ground is a problem of its own, with how deep it
+lies ("Pickup 26 lies 38 cm under the ground"; `pickup.buried`, `spawn.buried`, shared `editor/buried.ts`). The check goes
+by the ground as MapMaker shows it, so it also names what the ground was raised over later. What stands in a tunnel or a
+cellar isn't named: the ground is cut away there, or a floor right under it carries it. Our own maps' list, with what lies
+in floors and walls (the check doesn't ask about those): docs/reviews/2026-12-23-buried-things.md.
 
 ## Tests
 
@@ -123,10 +138,18 @@ edited (the v63 → v65 step changes nothing), and the hover says so ("drawn bef
   Switch: Rails.
 - **Supports** (1d's open point (b), "a room standing in the air has no supports"): a floor with no storey of the
   building under it (an overhang, a balcony, a room drawn on Level 1 over open ground) is carried by posts at its
-  outline's corners, down to the building's floor below or the ground level, with a footing on the ground, a beam under
-  the outline and knee braces on posts over 3 m (never lower than 2.25 m over the foot). Timber for a timber building,
-  else stone, half a footing in from the outline. A room drawn on an upper level over open ground is stored on the
-  ground level (its storey on the level drawn), so its supports reach the ground. Switch: Supports.
+  outline's corners, with a footing on the ground, a beam under the outline and knee braces on posts over 3 m (never
+  lower than 2.25 m over the foot). Timber for a timber building, else stone, half a footing in from the outline. A room
+  drawn on an upper level over open ground is stored on the ground level (its storey on the level drawn), so its
+  supports reach the ground. Switch: Supports.
+  **What a post stands on:** the highest of the building's floors and ceilings right under it (a flat roof is the
+  ceiling of the room under it), else the ground outside (under a building on a plinth, that much below its floor).
+  Where that floor or ceiling is open under the post (a stairwell, a hole, a ceiling taken out) it goes on down. Until
+  2026-12-22 it was the highest floor in any bay round the corner, else the height of the ground floor: under a room two
+  storeys over another the posts went down through the lower room; beside a taller house, or on a plinth, they ended in
+  the air. Parts painted or left out by hand keep their numbers through the change (a footing or brace a post has no
+  more leaves its number free, a new one comes last), and a map saved before keeps its posts, as drawn, until that
+  building's next edit (`supportParts`, `deriveStored` in `editor/building.ts`).
   **Per bay (v70):** the bay inspector's "Supports here: On / Off" on a bay that hangs (and for the whole floor), or
   Erase on a support post, turns off single bays; the posts and beams follow the bays still carried, so a shared post
   stays. The choices are kept under the building's switch. The Air check then names only the bays left hanging.
@@ -146,7 +169,10 @@ The switches are stored per building in v65's `building.off` (`ceilings`, `suppo
 - **Checks** on the card: **Walkable** (every floor can be walked to from the ground storey's doorways and open sides,
   through doorways and open edges, up and down the stairs from where you step onto them; a flight whose first step is
   against a wall says so), **Headroom** (a stair whose stairwell is closed over it, or with no floor at its top) and
-  **Air** (a storey in the air with Supports off). In bay names: "Level 1: 3 bays can't be walked to … (C4, C5, D4)".
+  **Air** (a floor in the air: an upper storey's with its supports off, or the building's own ground floor on an upper
+  level, as a room drawn from Level 8 up has it, with nothing within the level under it: no ground, roof, set piece,
+  tile, block or prop). In bay names: "Level 1: 3 bays can't be walked to … (C4, C5, D4)". They are on the card only:
+  the Problems list doesn't run them (`placedChecks`, `editor/adapting.ts`; a card on St. Jasper's takes 1 to 2 ms).
 - **More's** Add supports, Add ceiling and Build up are hidden while only buildings of parts are selected (they adapt by
   themselves; asked anyway, a toast says how), and stay for tiles, blocks and set pieces of tiles.
 
@@ -163,9 +189,9 @@ The switches are stored per building in v65's `building.off` (`ceilings`, `suppo
 The wedge from tilted blocks (no engine primitive); no eaves past the footprint; the gable ridge along the longer side;
 one roof per rectangle (an L-shaped top meets in two roofs, no valley pieces); the dome drawn as a stepped dome;
 sockets 3 m wide with room to step on (from bot navigation: a 1.5 m flight has no navmesh), so the L takes 3 bays and
-the U and spiral 2 × 2; L turns right (R turns it round); supports to the floor below or the ground, never through a
-floor; rails round stairwells only (a terrace's edge is the user's railing); Dig basement adds a straight stair; the
-"before" pictures are the same scene with the rule off (or phase 1's straight stairs).
+the U and spiral 2 × 2; L turns right (R turns it round); supports to the floor or ceiling under them or the ground,
+never through one; rails round stairwells only (a terrace's edge is the user's railing); Dig basement adds a straight
+stair; the "before" pictures are the same scene with the rule off (or phase 1's straight stairs).
 
 ## Tests (2b)
 
@@ -206,6 +232,8 @@ of C4", the storey) and its cover ("full: bullets stop"), and the wall gets a st
   - A tile's doorway holds a **door entity**, as before: "Hang a door" places one fitted to the doorway; the card edits
     it (kind, opened by, starts open, the same button rule).
 - **Linked copies** share the wall (and its door's options); a button's rule names the copy that was clicked.
+- **A mirrored building's** wall shows its place, its cover and what it is built as, and why nothing changes it there: no
+  Build tool works on a mirrored building (M turns it back, or Open in designer).
 
 ## What retired
 

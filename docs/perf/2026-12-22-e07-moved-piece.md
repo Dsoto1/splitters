@@ -80,9 +80,9 @@ The client built from `wip/fix-moved-wall-keep` 9d875b094 as it is (from main 1b
   these meshes. Once, after the cold round 2 with the piece, the match's own scene was still in the heap; after round 3 it was gone.
 - **What the 15 were:** ten walls and ground meshes of the blank map MapMaker starts with, thrown away as the campus opened (gone now),
   and five empty roots of loaded models, which stay.
-- **Undo, redo and delete, which the unit test doesn't take:** 6 thrown-away nodes when the map is open, and 6 again after every step:
-  ten moves, their undo, their redo, their undo again, the piece deleted, brought back, deleted again and brought back again. None of
-  them on a `styleOf` list. The heap stayed between 397.2 and 397.8 MB.
+- **Undo, redo and delete, which the unit test doesn't take:** 6 thrown-away nodes when the map is open, and 6 after each of ten moves,
+  their undo, their redo, their undo again, the piece deleted, brought back, deleted again and brought back again. None of them on a
+  `styleOf` list. The heap stayed between 397.2 and 397.8 MB.
 - **A ground paint stroke gains more than a move.** One of 100 frames (a little over three seconds) leaves 2 nodes with the repair, and
   no more after a second one; thrown away main's way in the same page it left 256 on the lists, about 2 MB.
 - **Changing maps leaves about 650 nodes of the map before, once, not again with every map:** 646, 648 and 650 with a blank map open

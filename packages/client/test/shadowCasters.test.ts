@@ -15,6 +15,7 @@ import { PROP_SECTOR, PropBatches } from '../src/game/propBatches.ts';
 import { proxyable } from '../src/game/shadowProxy.ts';
 import { isStaticCaster } from '../src/game/shadowCache.ts';
 import { EnvironmentVisuals } from '../src/environment/environmentVisuals.ts';
+import type { EnvModel } from '../src/environment/envModels.ts';
 
 const engines: NullEngine[] = [];
 afterEach(() => {
@@ -96,13 +97,14 @@ describe('static shadow sets for trees and rocks, by cascade', () => {
     const env = new EnvironmentVisuals(s, 'medium', { shadowSets: true });
     // A stand-in model (four levels, two parts each, the last crossed) instead of the GLB.
     const internals = env as unknown as {
-      model(file: string): Promise<unknown>;
-      loaded: Map<string, unknown>;
+      model(file: string): Promise<EnvModel | null>;
+      loaded: Map<string, EnvModel>;
       templates: Map<string, Mesh[][]>;
     };
+    let freed = 0;
     internals.model = (file: string) => {
       const levels = [0, 30, 70, 140].map((distance, li) => ({ distance, crossed: li === 3, parts: [] }));
-      internals.loaded.set(file, { levels, triangles: [24, 24, 24, 2] });
+      internals.loaded.set(file, { levels, triangles: [24, 24, 24, 2], dispose: () => void freed++ });
       internals.templates.set(
         file,
         levels.map((_, li) =>
@@ -114,7 +116,7 @@ describe('static shadow sets for trees and rocks, by cascade', () => {
           }),
         ),
       );
-      return Promise.resolve(internals.loaded.get(file));
+      return Promise.resolve(internals.loaded.get(file)!);
     };
     const tree = (id: string, x: number, z: number): PropEntity => ({ id, kind: 'prop', model: 'env.conifer.spruce', position: [x, 0, z], yaw: 0, scale: 1, solid: true, tint: null }) as PropEntity;
     // Five spruces: three in one 64 m square, one in the next, one far off (another 256 m square too).
@@ -147,20 +149,23 @@ describe('static shadow sets for trees and rocks, by cascade', () => {
     // Placed again (MapMaker, a new round of the map): the old sets go with the old batches.
     await env.setPlacements([tree('a', 5, 5)], null);
     expect(sets().length).toBe(4);
+    expect(freed).toBe(0);
     env.dispose();
     expect(sets().length).toBe(0);
+    // One file for all five trees: let go with the scene's plants, once.
+    expect(freed).toBe(1);
   });
 
   it('without them (?perfoff=smallcasters) the drawn near batches cast, as before', async () => {
     const s = scene();
     const env = new EnvironmentVisuals(s, 'medium');
-    const internals = env as unknown as { model(file: string): Promise<unknown>; loaded: Map<string, unknown>; templates: Map<string, Mesh[][]> };
+    const internals = env as unknown as { model(file: string): Promise<EnvModel | null>; loaded: Map<string, EnvModel>; templates: Map<string, Mesh[][]> };
     internals.model = (file: string) => {
-      internals.loaded.set(file, { levels: [{ distance: 0, crossed: false, parts: [] }], triangles: [12] });
+      internals.loaded.set(file, { levels: [{ distance: 0, crossed: false, parts: [] }], triangles: [12], dispose: () => {} });
       const m = CreateBox('tpl', { size: 1 }, s);
       m.setEnabled(false);
       internals.templates.set(file, [[m]]);
-      return Promise.resolve(internals.loaded.get(file));
+      return Promise.resolve(internals.loaded.get(file)!);
     };
     await env.setPlacements([{ id: 'a', kind: 'prop', model: 'env.conifer.spruce', position: [1, 0, 1], yaw: 0, scale: 1, solid: true, tint: null } as PropEntity], null);
     env.update(new Vector3(0, 0, 0));

@@ -1,5 +1,9 @@
 # An evening with both builds: today's game against B1
 
+**Replaced, 22 December 2026: the owner has a ready kit** (both builds, a start page, `node start.mjs`; QUEUE, "LAGCOMP-ROUND"). One
+person with a mouse is enough there, and no download or build is needed. What follows is the older way, by hand; its B1 commit
+44b005598 has the same game files as the kit's b29237fb8.
+
 One Mac, one screen, two players. Nothing leaves the machine: both builds answer at 127.0.0.1 only, and nothing here is
 hosted, shared or merged. You need Git, Node 22 or newer, pnpm 10, Chrome, and a controller for player 2.
 
@@ -79,8 +83,8 @@ Leave everything else as it is, player 2's aim assist too.
 Iron Compound, only the two of you, no bots. Connect the controller and press a button on it first. Reload the page to
 start the match again.
 
-- Today's: http://127.0.0.1:4601/?offline=iron_compound&gamemode=core.deathmatch&seats=2&bots=2
-- B1: http://127.0.0.1:4602/?offline=iron_compound&gamemode=core.deathmatch&seats=2&bots=2
+- Today's: http://127.0.0.1:4601/?offline=iron_compound&gamemode=core.deathmatch&seats=2&bots=2&look=core.dale
+- B1: http://127.0.0.1:4602/?offline=iron_compound&gamemode=core.deathmatch&seats=2&bots=2&look=core.dale
 
 Find the map's one flatbed truck, white cab, in the corner by the camouflage tent.
 
@@ -116,6 +120,9 @@ Which felt fairer to shoot with? Which felt fairer to run from?
 of 81 at 30 fps, and 91 instead of 88 at 60. For the target: of 100 shots at them while the shooter still saw them but
 they were already behind cover, 83 count instead of 58 at 30 fps, and 85 instead of 70 at 60; the latest came 183 ms after full cover
 with B1 (today 150) at 30 fps, and 167 ms with both at 60.
+
+If the shooter's picture hitches for a tenth of a second or more, B1 gives them more hits behind cover than it would have in
+a finished version. Don't count such a run.
 
 So 60 fps should feel nearly the same in both, and 30 fps is where to look. Ten runs can tell you how it feels; they are too few to
 prove a number either way. Player 1 and player 2 don't use the same aiming device, so compare the builds, not the players.

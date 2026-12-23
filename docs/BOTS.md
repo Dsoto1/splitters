@@ -32,11 +32,19 @@ a cheap score:
 
 A little randomness (0-3) separates near-equal points (a round's first spawns spread over all of them). Then the
 best eight are checked for enemies within 50 m with a clear sight line to the spawn (the four nearest
-each): −35 for every one that can see it (at most 32 rays a spawn). One is then picked **at random among the best
-three within 8 of the best**, so nobody can learn where the next spawn will be and a few points share the load.
+each): −35 for every one that can see it (32 rays). Where that puts a point in front that hasn't been checked, it is
+checked too, and so on down the list: no start is ever at a point nobody looked at (SPAWN-UNSEEN; before, an open map
+gave a worse point, beside an enemy, because the best eight were all in view). One is then picked **at random among the
+best three within 8 of the best**, so nobody can learn where the next spawn will be and a few points share the load.
 **Squad spawn** (team modes, 70 % of spawns, beside a teammate out of the fight with no enemy within 20 m): of up to
 four such teammates at random, the one nearest the fight that no enemy can see (the three nearest within 50 m
 checked), else the spawn point.
+
+**More players than points** (SPAWN-DOUBLE): with every point taken, a player starts beside the chosen one, 1.5 m from
+everyone. With no room there (a shelf's corner), beside the next best point that has some (`otherSpawns`: no enemy much
+nearer, and out of every enemy's sight where the chosen one is); failing that, a body's width from the others anywhere round
+those points; only then on the point itself. A squad spawn with somebody on every place round the teammate takes a
+spawn point instead. None of it draws a random number, so every other start stays where it was.
 
 **Spawn protection** (`Match.shielded`; seconds by mode in `content/match-play.json` `spawnProtection`: Deathmatch
 and Team Deathmatch 3 s, Roulette 2 s, other modes none; a match's `spawnProtection` rule overrides it): every
@@ -131,6 +139,13 @@ bot (its route refreshed every half second) climbed back to that end and dithere
 (Iron Maw's pit ladder: one bot for 111 s). A squad's single file doesn't hold at a ladder (spacing never did: bodies
 don't block each other). A bot going for a pickup whose next leg is a ladder with two or more teammates at its end or
 on it leaves that pickup for 20 s (`ladderBusy`). `tools/bots/ladders.ts` measures waits and crowds per ladder.
+**Ladders behind a rail (2026-12-23, LADDER-HOP).** A ladder's foot or top can be a ledge too small for the navmesh, with
+a rail between it and the floor (Express Lobby's lift shafts). Its link still starts and ends on that floor, but where
+something solid stands between (0.6 or 0.9 m up), the ledge is kept with the link (`NavWorld.ledges`, in the export too)
+and a route over it goes by the ledge: hop the rail (`overRail`), stand on it to within 0.2 m (`LEDGE_RADIUS`), climb. A
+route asked for from the ledge itself starts there (`fromLedge`). Before, bots walked at the rail under the ceiling and
+hopped on the spot. A bot held on any ladder's rungs by the edge of the floor above for a third of a second pushes itself
+off the wall with a press of jump (`underSlab`).
 On a ladder's rungs, or at its end with the ladder as the leg ahead (`onSteepLeg`), a bot looks straight the way the
 ladder goes: no glances, pre-aims, corner checks or room clearing (2026-12-11). A ladder takes a body from the ground
 only when it walks in facing it (`LADDER_FACING`, within 60°: docs/GUNPLAY_SPEC.md, "Ladders"), and on the rungs a look
@@ -782,6 +797,23 @@ it gave fewer stuck recoveries (3.08 → 2.54 a bot-minute) and a little less id
 not better on the measures that count, and worse for the tiles, so 0.8 stays (`NAV_RADIUS_CELLS`, its comment says
 why). Narrow passages are Phase C's; the bots' hops (below) get them over a step or gap the navmesh misses.
 
+**Winding stairs: 0.6 m on their treads** (STAIR-SPIRAL-GRID, 2026-12-23, for St. Jasper's chapel). Whether bots could
+climb a spiral stair went by where it lay on the navmesh's 20 cm grid, which starts at the lowest corner of the map's
+built geometry: a wall moved at the far end of a map could cut a stair nobody had touched. As a match builds it, jump
+links and all, there was no way up at 12 of 100 places on the kit's Spiral Stair, at 8 of 100 on MapMaker's own
+(ordinary blocks) and at 20 of 100 on two storeys of it. A bot sent up the kit's stayed on the ground floor for good; up
+MapMaker's in an open hall it hopped, half as often. (The walked way alone, at every centimetre: cut on 562 of 3,200
+ways on the kit's, up and down; 40 of 200 on MapMaker's, 24 of 128 on the library's.) Two causes. Near the newel the
+treads are too narrow for a cell to count, and 0.8 m off those and 0.8 m off the wall left a lane of one to three cells;
+one cell wide it could break at a corner. And one region ran all the way round the flight and over its own foot, whose
+outline can't be cut into polygons (Recast's own notes warn of spirals). Now the navmesh keeps 0.6 m on a winding
+flight's treads, begins where a tread is 0.6 m deep, and is built a quarter of a turn at a time there (`treadSpans`,
+`TREAD_CLEARANCE`, `TREAD_DEPTH`, `nav/solo.ts`). A flight is told by its shape: five boxes or more, each a riser up and
+the same turn on round one middle (`windingTreads`, `nav/winding.ts`), so the kit's stairs, MapMaker's and those built
+by hand all have it and no map carries a mark. None of those places is cut now, a real bot goes up and down in 4 to 10 s
+wherever the stair lies, and the maps without a winding stair (88 of our 90) have the navmesh they had, byte for byte.
+Tests: `windingStairs.test.ts`.
+
 ## Never standing still on a failed route (Phase A)
 
 A failed search used to back the bot off 0.2 s, doubling to 4 s, standing still meanwhile (`followPathNow`). Now:
@@ -930,6 +962,14 @@ under it, a throw, its route's corners and its steering in the air), four seeds,
 Sky Islands' fall-outs are almost all something else: bots fighting walk off a ledge on the navmesh (about 800 of
 them at x −30 to −10, z 0); QUEUE has it. Plain TDM on Iron Compound (no pads) is byte-identical.
 
+**A run clear and a sidestep look for the edge too** (SIDESTEP-EDGE, 2026-12-23). A bot runs from where a grenade comes
+down, its own too, along one heading for up to 3 s; it never looked where that led, and in a fight the sidestep only looked
+for holes in a floor. On Void Yard 57 of 193 such runs ended off the edge (12 matches). Now `edgeAhead` looks down at 0.6, 1.4
+and 2.4 m along the run: nothing there but a fall out of the world, or one that hurts where fall damage is on, and the
+run turns by the least that keeps it on the floor (up to 126 degrees either way), or holds. A sidestep over an edge is held and turns the
+other way, during a hop as well. A lower floor it lands on unhurt is no edge. Void Yard: 87 falls became 11, all but one of
+them knocked off. `botEdge.test.ts`; `BOT_SWITCHES.edges` turns it off.
+
 ## The Repulsion Cannon (December 2026)
 The group-1 plan's bots line (docs/weapons/2026-12-14-group1-plan.md, "Repulsion"; lane B's lead, 2026-12-18).
 - **Where a shove ends** (`bots/shove.ts` `shoveOutcome`): the blast's throw played forward from where the target
@@ -975,6 +1015,8 @@ wherever no NPC with a gun is on the map; on a map with NPCs of its own (Primeva
 Measured in docs/core-feel/2026-12-22-npc-cover.md; test npcCoverRange.test.ts.
 
 ## Mines (December 2026)
+(Until December 2026 armed Proximity Mines lay in every bot's `hazards`, its own side's included, as the next lines say;
+now see "Past Proximity Mines" below.)
 Armed Proximity Mines lie in every bot's `hazards` (boxes at their reach, `Match.armedMines`), every one for every bot,
 as before. Gravity Inverters reach each bot as its own list (`BotWorldView.mines`, `Match.minesFor`): where, how near
 sets it off, armed or not, its own side's or not, whether a shot pops it, whether it lifts.
@@ -1010,6 +1052,36 @@ sets it off, armed or not, its own side's or not, whether a shot pops it, whethe
 - **Tests:** `botMines.test.ts` (which Inverters it steps round, arming ones too; noticing one in a fight; an armed Proximity Mine still in the hazards, not on the
   list; the view's sides; an enemy rushing it is lifted; laying one
   while holding, none roaming or by a teammate; hemmed in by seen Inverters, it shoots one and walks out).
+
+### Past Proximity Mines (December 2026)
+What bots do about an armed Proximity Mine on their way (`BotBrain.proxWay`, the view's `prox`, `Match.minesAgainst`).
+What they know of mines is as before: every armed one. A mine is on a bot's way only where the route would set it off (its
+trigger, plus the body and 0.15 m): one whose blast reaches the route but whose trigger doesn't, it walks past. Once it goes
+round a mine, it keeps out of the whole blast. They still never lay one, and Gravity Inverters keep their rules.
+- **Its own side's** (or its own): no hazard, it walks over it. A mine stays with the side it was laid for.
+- **An enemy's within about 7 m along its route:** round it, outside its blast (reach 4 m, plus its body and 0.6 m), on a
+  circle over the navmesh or by a place off to the side. It keeps to one side for a while, so it doesn't dither.
+- **What counts as no way round** (the owner, 2026-12-22: only "when no alternative route exists"): no circle round it, none of
+  16 places 7 or 13 m off with a way there and on that keeps out of every blast, and no route to its goal, however long, with the
+  ground round every enemy mine closed (`NavWorld.findPathClear`). A longer safe way it takes, and keeps to: its routes there are
+  planned with the mines closed, wherever its goal goes, until the plain one is clear too (`mineDetour`). It looks a few route searches a tick
+  (`PROX_SEARCHES`, out of the tick's budget), and shoots only after a finished look for this mine, from about here, in the last
+  2 s, that found none; a look skipped (a fight, a ladder, in the air) or not finished doesn't count. The closed search closes
+  whole navmesh polygons; where that finds none, the ground between the blasts inside them is searched too, however large they
+  are (`nav/clearWay.ts`; it misses only gaps a few decimetres wide; a quick look says first
+  whether there is any way, and `clearWay.test.ts` holds it to the search's own answer: 19,800 cases on five maps, all the same), and it is asked once more just before the first round.
+- **A teammate who comes into the blast** while it is shooting: it holds its fire and waits.
+- **No way round:** it stands outside the blast, stepping back to there first (to the side where straight back is blocked), and shoots the mine: only with nobody to
+  fight in sight, a gun in hand that can (`canPop`), a clear line, and no teammate in the blast. It aims from its own
+  body's eye (a small or large body missed from close up).
+- **Otherwise it stops** at the mine's trigger circle, as before: in a fight, out of ammunition, a teammate in the blast.
+- **A mine at a ladder's foot** is on the way of whoever climbs it (it was judged by the ladder's top, and missed).
+- **For a player:** a mine no longer holds a doorway against bots by itself. In a one-tile lane with a defender, one mine
+  let 1.1 attackers through in 2 minutes before and 10.5 now (10.3 with no mine); two let 8.9 through now, three 9.4 (before: none).
+- **Against the first version of these rules** (shot sooner; same code otherwise, Runway Nine Capture the Flag, 48 pairs): no loss of
+  captures shown, 1.56 a match against 1.60, difference −0.04 (95 % interval −0.38 to 0.29). That doesn't rule out a loss of up to about 0.4.
+- **Measuring:** `BOT_SWITCHES` minePass, mineRound, minePop (`BOT_OFF=…`); `BotBrain.minesRounded`, `proxPopped`; the
+  study is docs/core-feel/2026-12-22-bot-mine-nav.md. Tests: `botMineNav.test.ts`.
 
 ## Its own eye (December 2026)
 The match starts a round or a throw at the body's own eye (`Match.eyeOf`): 1.25 m up on a small body (0.78), 1.6 m on a
@@ -1276,7 +1348,7 @@ moment in the flicker check (`noticed`, flow `flashing6`).
 | Sense | Rule |
 |---|---|
 | Darkness (`bots/light.ts` `DARK`) | how dark the spot the enemy stands on is, 0 lit to 1 black: outdoors the hour's darkness (the match's day cycle on the match tick, as the client's clock: `darkAt`, 0 by day, 1 at night); under cover (a ceiling, roof or floor above: `underCover`) at least `indoor` 0.45; less what the map's lights light (full within `lampFull` half their range, fading to their edge, times their intensity up to 1; a light that starts off stays off). The meter fills at 1 - 0.7 x darkness (`rate` 0.3 at full dark), and past `reach` 30 m / darkness (30 m at full dark, 67 m in an unlit room by day) not at all by sight. |
-| Quieter guns (`notice.ts` `LOUD`, `SHOT_HEARD` 45 m) | a shot is heard over 45 m x the gun's loudness x its attachments' `heard`: the weapon's own `heard` (the Desert Carbine, suppressed, 0.45), else its gunplay family's (machine gun 1.5, precision 1.4, shotgun 1.3, marksman 1.25, battle rifle 1.2, revolver 1.15, rifle 1, SMG and machine pistol 0.9, pistol 0.85), else its category's (launchers 1.6, snipers and shotguns 1.3, special 0.8, melee 0.3). A shot of at least `loudEnough` 0.8 gives the shooter away at once anywhere it is heard, as before; a quieter one (any suppressed gun) only within `quietInstant` 0.35 of its range, and past that, still within it, the meter fills `quietFill` 5 times as fast. |
+| Quieter guns (`notice.ts` `LOUD`, `SHOT_HEARD` 45 m) | a shot is heard over 45 m x the gun's loudness x its attachments' `heard`: the weapon's own `heard` (the Desert Carbine, suppressed, 0.45), else its gunplay family's (machine gun 1.5, precision 1.4, shotgun 1.3, marksman 1.25, battle rifle 1.2, revolver 1.15, rifle 1, SMG and machine pistol 0.9, pistol 0.85), else its category's (launchers 1.6, snipers and shotguns 1.3, special 0.8, melee 0.3). Guns that launch a projectile are heard like the rest since 2026-12-23 (one `shot` event a discharge, `Match.launchedShot`), so launchers carry 72 m; the three on mounts have a number of their own, chosen by hand: the tank's cannon and the mounted rockets 1.6 (72 m, as the explosives), the speeder's blasters 1 (45 m, as the Mounted MG). Known gap, older than that change (MOUNT-EAR, 2026-12-23): a bot looks for the floor within 3 m under a sound and drops the sound without one, so it hears no gun fired from the tank's or the hauler's roof, their machine guns included; and beyond 0.6 of the range a gunship's own hull, between its guns and a bot behind it, counts as a wall. A second trigger's launch keeps its own event, as before. A shot of at least `loudEnough` 0.8 gives the shooter away at once anywhere it is heard, as before; a quieter one (any suppressed gun) only within `quietInstant` 0.35 of its range, and past that, still within it, the meter fills `quietFill` 5 times as fast. |
 | Glass (`notice.ts` `THROUGH_GLASS`, `PhysicsWorld.glassBetween`) | someone seen through a pane (a window, a glass block; one ray, cast with the share shown and only on maps with panes) fills the meter at `sight` 0.5. A sound (a shot, a step) heard past `wall` 0.6 of its range is checked with a ray from the bot's ear: through a wall not heard, through glass heard within `hear` 0.8 of its range. |
 
 Measured (the test's open yard, a normal bot looking straight at a crouched, still player 20 m off): by day 1.3 s, at
@@ -2150,7 +2222,9 @@ owner's anchors (2026-11-06): Team Deathmatch 4v4 about 40 points in 10 minutes,
   docs/bots/2026-12-12-mode-fixes1.md, 180 came in 6–8 minutes of a 15-minute match).
 - **Bomb and Hostage Rescue:** first to 4 rounds, the time by team size as in Team Deathmatch; **Elimination:** its 5
   rounds, the time by team size, rounds of 150 s from 12 a side (mode fixes 1).
-- Co-op, Zombies, Fort Wars and Disc Arena keep their own.
+- Disc Arena: knock-offs, 8 × √players (20 with 6, 30 with 12: bots reach them in 3 to 6 minutes; 10 for everybody
+  took 2).
+- Co-op, Zombies and Fort Wars keep their own.
 
 **Measuring.** `pnpm bot-report` prints each match's team scores and its top bot's kills (the `scores:` line, with
 the leading team's points a minute; `teams` and `top` in `--json` rows). It plays with no score limit or time, so a
@@ -2231,3 +2305,9 @@ CTF attackers standing off: Diamond Park captured in 2 of seeds 1-6 against 6 (d
 Guns without a measurement keep `botRange`. After a weapon change, run
 `pnpm gun-report --json=docs/gunplay-audit.json --bands`, then `pnpm bot-report --check`. bot-report prints each
 gun's rounds, hit rate and hit distance (`weapon use`), and `--compare` shows the spread of weapon use.
+
+## The bot footing set (parked, 2026-12-23)
+
+Three repairs on `wip/fix-bot-footing` (no walking against a parked hull; no shoving a teammate over an edge; no stepping onto a hole where a
+floor gave way): **parked, measured on 368 matches, no gain on a map in play.** On Sky Islands (retired) falls went from 663 to 374 over 16
+matches. All 20 scorecard limits hold with it. Numbers and causes: docs/core-feel/2026-12-23-footing.md.

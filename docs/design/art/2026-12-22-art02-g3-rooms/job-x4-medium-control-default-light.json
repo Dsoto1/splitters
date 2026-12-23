@@ -1,0 +1,54 @@
+[
+ {
+  "quality": "medium",
+  "tag": "medium-noskirts",
+  "query": "perfoff=sunskirts",
+  "sets": [
+   {
+    "houses": [
+     "j0",
+     "jc",
+     "j3",
+     "q3"
+    ],
+    "stops": [
+     "inside",
+     "inN",
+     "inE",
+     "inW",
+     "floorS"
+    ]
+   }
+  ]
+ },
+ {
+  "quality": "medium",
+  "tag": "medium",
+  "sets": [
+   {
+    "houses": [
+     "q0"
+    ],
+    "stops": [
+     "inE",
+     "inW",
+     "floorS"
+    ]
+   }
+  ]
+ },
+ {
+  "quality": "high",
+  "tag": "high",
+  "sets": [
+   {
+    "houses": [
+     "q0"
+    ],
+    "stops": [
+     "floorS"
+    ]
+   }
+  ]
+ }
+]

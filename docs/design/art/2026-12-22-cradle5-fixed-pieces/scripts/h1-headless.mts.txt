@@ -1,0 +1,168 @@
+// CRADLE-5, headless cross-check (no browser): the shared code MapMaker runs, asked directly.
+//   node --experimental-transform-types --no-warnings h1-headless.mts [out.json]
+// It imports the shared sources of the g3 worktree (main + the throwaway picture styles proto_g3_j0 / proto_g3_j3).
+// Nothing is written but the JSON named on the command line.
+import { writeFileSync } from 'node:fs';
+const S = process.env.SHARED ?? '/home/user/wt/g3/packages/shared/src';
+const idx = await import(`${S}/index.ts`);
+const { newMapDocument, applyCommand, expandSetPieces, builtInSetPieces, roomCommand, wallCommand, openingCommand, postCommand, ceilingCommand, deckCommand, stepsCommand, dressBuildingCommand, buildingsOn, deriveBuilding, buildingTrim, setPieceFromSelection, mapAsPlayed, buildMapGeometry, saveLookCommand, applyLookCommand, changeStyleCommand, piecesFor, withMapLooks } = idx;
+
+const lib = builtInSetPieces();
+const D = 'proto_g3_j3';
+const PLAIN = 'proto_g3_j0';
+const out: Record<string, unknown> = { shared: S, styles: {} };
+for (const p of lib.packs.values()) if (p.building?.trim) (out.styles as Record<string, unknown>)[p.id] = Object.keys(p.building.trim);
+
+const run = (doc: any, r: any, what: string) => {
+  if (!r || 'error' in r) throw new Error(`${what}: ${r?.error ?? 'no result'}`);
+  return { doc: applyCommand(doc, r.command ?? r), placement: r.placement as string };
+};
+/** Trim of one building copy by kind, from buildingTrim itself, and the played count from expandSetPieces. */
+const trimOf = (doc: any, placementId: string) => {
+  const b = buildingsOn(doc, lib).find((x: any) => x.placement.id === placementId);
+  const played = expandSetPieces(doc, lib).map.setPieceTrim ?? [];
+  if (!b) return { building: false, kinds: {}, played: played.length };
+  const l = withMapLooks(doc, lib);
+  const style = (z: number) => {
+    const own = b.placement.pack ? undefined : b.def.building.storeys.find((s: any) => s.z === z)?.style;
+    const id = own ?? b.placement.pack ?? b.def.building.style;
+    return id ? l.packs.get(id)?.building?.trim : undefined;
+  };
+  const d = deriveBuilding(b.def.building);
+  const pieces = buildingTrim(b.def.building, d, style);
+  const kinds: Record<string, number> = {};
+  for (const t of pieces) kinds[t.kind] = (kinds[t.kind] ?? 0) + 1;
+  return { building: true, parts: d.parts.length, blocks: d.parts.filter((q: any) => q.kind === 'block').length, kinds, total: pieces.length, played: played.length };
+};
+const fresh = () => newMapDocument('cradle5 neutral');
+
+// ---- H1: a room of 2 x 1 bays, the D style: the lead's 48 = 12 frieze, 24 damp, 12 cornice.
+{
+  let doc = fresh();
+  const a = run(doc, roomCommand(doc, { x0: 2, y0: 2, x1: 3, y1: 2 }, 0, 'room', lib), 'room');
+  doc = a.doc;
+  const plain = trimOf(doc, a.placement);
+  doc = run(doc, dressBuildingCommand(doc, a.placement, { style: D }, lib), 'style D').doc;
+  const d = trimOf(doc, a.placement);
+  doc = run(doc, dressBuildingCommand(doc, a.placement, { style: PLAIN }, lib), 'style plain').doc;
+  const j0 = trimOf(doc, a.placement);
+  out.H1_room_2x1 = { theme: doc.classicStructure.theme, themeStyle: plain, D: d, plainStyle: j0 };
+}
+
+// ---- H2: a free-standing wall, two bay edges on open ground, the D style.
+{
+  let doc = fresh();
+  const a = run(doc, wallCommand(doc, [{ bay: [2, 2], side: 'N' }, { bay: [3, 2], side: 'N' }], 0, 'wall', lib), 'wall');
+  doc = a.doc;
+  doc = run(doc, dressBuildingCommand(doc, a.placement, { style: D }, lib), 'style D').doc;
+  const b = buildingsOn(doc, lib).find((x: any) => x.placement.id === a.placement);
+  const d = deriveBuilding(b.def.building);
+  out.H2_free_wall = { ...trimOf(doc, a.placement), storeys: b.def.building.storeys.map((s: any) => ({ z: s.z, bays: s.bays, edges: s.edges, noFloor: s.noFloor, ceilings: s.ceilings })), wallBlocks: d.parts.filter((q: any, i: number) => q.kind === 'block' && (d.rules[i] === 'wall' || d.rules[i] === 'opening')).map((q: any) => ({ size: q.size, position: q.position })) };
+}
+
+// ---- H3: a fixed piece (four free blocks saved as a set piece), the D style on its copy: no trim.
+{
+  let doc = fresh();
+  const blk = (i: number) => ({ id: `fx_${i}`, kind: 'block', position: [16 + i * 2 + 1, 0, 16.25], size: [2, 4, 0.5], yaw: 0, material: 'core.plaster', tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120 });
+  doc = applyCommand(doc, { kind: 'addEntities', entities: [0, 1, 2, 3].map(blk) });
+  const r = setPieceFromSelection(doc, { tiles: [], entities: ['fx_0', 'fx_1', 'fx_2', 'fx_3'], setPieces: [] }, [2, 2, 0], { id: 'local.neutral_wall', displayName: 'Neutral wall', library: lib });
+  if ('error' in r) throw new Error(r.error);
+  doc = { ...doc, entities: doc.entities.filter((e: any) => !e.id.startsWith('fx_')), setPieceDefs: [r.definition], setPieces: [{ id: 'spw', piece: 'local.neutral_wall', x: 2, y: 2, z: 0, rotation: 0, pack: D }] };
+  const ex = expandSetPieces(doc, lib);
+  out.H3_fixed_wall = { hasBuilding: !!r.definition.building, parts: r.definition.parts.length, family: r.definition.family, pack: r.pack, roles: r.definition.roles ?? null, partRoles: r.definition.parts.map((p: any) => p.role ?? p.material ?? null), played: (ex.map.setPieceTrim ?? []).length, issues: ex.issues.map((i: any) => i.message) };
+}
+
+// ---- H4: what trim the Build tool's other shapes take in D (for question E).
+{
+  const cases: Record<string, (doc: any) => { doc: any; placement: string }> = {
+    'room 1x1, no openings': (doc) => run(doc, roomCommand(doc, { x0: 2, y0: 2, x1: 2, y1: 2 }, 0, 'room', lib), 'room'),
+    'room 2x1 with a door': (doc) => {
+      const a = run(doc, roomCommand(doc, { x0: 2, y0: 2, x1: 3, y1: 2 }, 0, 'room', lib), 'room');
+      return { doc: run(a.doc, openingCommand(a.doc, { bay: [2, 2], side: 'S' }, 0, 'door', false, lib), 'door').doc, placement: a.placement };
+    },
+    'free wall, 1 edge': (doc) => run(doc, wallCommand(doc, [{ bay: [2, 2], side: 'N' }], 0, 'wall', lib), 'wall'),
+    'free wall with a half-wall opening': (doc) => {
+      const a = run(doc, wallCommand(doc, [{ bay: [2, 2], side: 'N' }], 0, 'wall', lib), 'wall');
+      return { doc: run(a.doc, openingCommand(a.doc, { bay: [2, 2], side: 'N' }, 0, 'half', false, lib), 'half').doc, placement: a.placement };
+    },
+    'canopy: a ceiling on open ground, 1 bay': (doc) => run(doc, ceilingCommand(doc, { x0: 2, y0: 2, x1: 2, y1: 2 }, 0, 'ceiling', lib), 'ceiling'),
+    'deck 1.5 m, 1 bay': (doc) => run(doc, deckCommand(doc, { x0: 2, y0: 2, x1: 2, y1: 2 }, 0, 1.5, lib), 'deck'),
+    'two posts and a ceiling between (pier and span)': (doc) => {
+      const a = run(doc, ceilingCommand(doc, { x0: 2, y0: 2, x1: 3, y1: 2 }, 0, 'ceiling', lib), 'ceiling');
+      return a;
+    },
+  };
+  const res: Record<string, unknown> = {};
+  for (const [name, make] of Object.entries(cases)) {
+    try {
+      let doc = fresh();
+      const a = make(doc);
+      doc = run(a.doc, dressBuildingCommand(a.doc, a.placement, { style: D }, lib), 'style D').doc;
+      const b = buildingsOn(doc, lib).find((x: any) => x.placement.id === a.placement);
+      const d = deriveBuilding(b.def.building);
+      const rules: Record<string, number> = {};
+      d.rules.forEach((r: string) => (rules[r] = (rules[r] ?? 0) + 1));
+      res[name] = { ...trimOf(doc, a.placement), rules };
+    } catch (e) {
+      res[name] = { error: String((e as Error).message) };
+    }
+  }
+  out.H4_shapes = res;
+}
+
+// ---- H5: looks of your own: a D building saved as "my style", and a storey in its own style.
+{
+  let doc = fresh();
+  const a = run(doc, roomCommand(doc, { x0: 2, y0: 2, x1: 3, y1: 2 }, 0, 'room', lib), 'room');
+  doc = run(a.doc, dressBuildingCommand(a.doc, a.placement, { style: D }, lib), 'style D').doc;
+  const before = trimOf(doc, a.placement);
+  const s = saveLookCommand(doc, a.placement, 'Neutral own', 'my_neutral_own', lib);
+  if ('error' in s) throw new Error(s.error);
+  const after = applyCommand(doc, s.command);
+  const b = buildingsOn(after, lib).find((x: any) => x.placement.id === a.placement);
+  out.H5_my_look = { before, look: s.look, styleAfter: b.def.building.style ?? null, packAfter: b.placement.pack ?? null, after: trimOf(after, a.placement), lookKeys: Object.keys(s.look) };
+  // Materials on top of D: the stone role changed on the building.
+  const m = run(doc, dressBuildingCommand(doc, a.placement, { roles: { stone: { material: 'core.brick', tint: '#aa5544' }, trim: { material: 'core.granite', tint: null } } }, lib), 'materials').doc;
+  const ex = expandSetPieces(m, lib).map.setPieceTrim ?? [];
+  const mats: Record<string, number> = {};
+  for (const t of ex) { const k = `${t.surface?.material ?? '?'}|${t.surface?.tint ?? ''}`; mats[k] = (mats[k] ?? 0) + 1; }
+  const ex0 = expandSetPieces(doc, lib).map.setPieceTrim ?? [];
+  const mats0: Record<string, number> = {};
+  for (const t of ex0) { const k = `${t.surface?.material ?? '?'}|${t.surface?.tint ?? ''}`; mats0[k] = (mats0[k] ?? 0) + 1; }
+  out.H5_materials_on_D = { before: mats0, after: mats, sampleBox: ex0[0] };
+}
+{
+  // Two storeys: the building in D, the upper storey in a my look (roles only) and in the plain style.
+  let doc = fresh();
+  const a = run(doc, roomCommand(doc, { x0: 2, y0: 2, x1: 3, y1: 2 }, 0, 'room', lib), 'room');
+  doc = a.doc;
+  const up = run(doc, roomCommand(doc, { x0: 2, y0: 2, x1: 3, y1: 2 }, 1, 'room', lib), 'room above');
+  doc = up.doc;
+  const id = buildingsOn(doc, lib)[0].placement.id;
+  doc = run(doc, dressBuildingCommand(doc, id, { style: D }, lib), 'style D').doc;
+  const both = trimOf(doc, id);
+  const upperPlain = run(doc, dressBuildingCommand(doc, id, { storeys: { 1: PLAIN } }, lib), 'storey style').doc;
+  const groundPlain = run(doc, dressBuildingCommand(doc, id, { storeys: { 0: PLAIN } }, lib), 'storey style').doc;
+  let onlyUpperD = run(doc, dressBuildingCommand(doc, id, { style: PLAIN }, lib), 'style plain').doc;
+  onlyUpperD = run(onlyUpperD, dressBuildingCommand(onlyUpperD, id, { storeys: { 1: D } }, lib), 'storey D').doc;
+  out.H5_storeys = { buildings: buildingsOn(doc, lib).length, bothD: both, upperPlain: trimOf(upperPlain, id), groundPlain: trimOf(groundPlain, id), onlyUpperD: trimOf(onlyUpperD, id) };
+}
+
+// ---- H6: collision of the played map: trim is never in it (the room in D against the room plain).
+{
+  let doc = fresh();
+  const a = run(doc, roomCommand(doc, { x0: 2, y0: 2, x1: 3, y1: 2 }, 0, 'room', lib), 'room');
+  const plainDoc = run(a.doc, dressBuildingCommand(a.doc, a.placement, { style: PLAIN }, lib), 'plain').doc;
+  const dDoc = run(a.doc, dressBuildingCommand(a.doc, a.placement, { style: D }, lib), 'D').doc;
+  const count = (d: any) => {
+    const played = mapAsPlayed(d, lib);
+    const g = buildMapGeometry(played);
+    return { entities: played.entities.length, blocks: played.entities.filter((e: any) => e.kind === 'block').length, solids: g.solids?.length ?? null, boxes: g.boxes?.length ?? null, trim: (played.setPieceTrim ?? []).length, keys: Object.keys(g) };
+  };
+  out.H6_collision = { plain: count(plainDoc), D: count(dDoc) };
+}
+
+const file = process.argv[2];
+const text = JSON.stringify(out, null, 1);
+if (file) writeFileSync(file, text);
+console.log(text);

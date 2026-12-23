@@ -1,0 +1,62 @@
+// A genuinely newer edit made while a Save is writing: is it kept, and does it come back after a reload?
+// (GPT's ask on DRAFT-AFTER-SAVE, master list of 22 Dec 21:23 UTC: "a genuinely newer edit while autosave overlaps a
+// quick Save. Keep the newer draft recoverable.")
+// One case per delay: a map saved and settled; edit 1 (Roof: gable); 1 s (its draft is stored); Ctrl+S; edit 2
+// (Posts: timber) <ms> after the key press; 6 s; what is saved, what is on screen, what is in storage; reload; the same;
+// then Ctrl+S once more and whatever it asks.
+// CASES=F0,F300,... ; BUILD names the build served at CLIENT. Uses the helper's library unchanged.
+const R = '/tmp/claude-0/s/846626614838/scratchpad/relia';
+process.env.DIR ??= '/tmp/claude-0/s/846626614838/scratchpad/lead-check6/out';
+const { session, canon, feats } = await import(`${R}/lib.mjs`);
+const tidy = (t) => String(t).replace(/\(\d[^)]*?M\)/g, '(time)');
+for (const c of (process.env.CASES ?? 'F0,F300,F900').split(',')) {
+  const ms = Number(c.slice(1) || 0); const s = await session(`6-${c}`);
+  await s.ctx.addInitScript(() => {
+    window.__idb = []; const T = () => Math.round(performance.now());
+    for (const m of ['put', 'delete']) { const f = IDBObjectStore.prototype[m]; IDBObjectStore.prototype[m] = function (v, ...r) { const q = f.call(this, v, ...r); if (['draftMeta', 'meta'].includes(this.name)) { const e = { op: `${m} ${this.name}`, editRev: v?.editRev ?? null, asked: T() }; this.transaction.addEventListener('complete', () => { e.done = T(); }); window.__idb.push(e); } return q; }; }
+  });
+  try {
+    await s.page.close(); await s.newPage(); await s.open();
+    const look = () => s.page.evaluate(async () => {
+      const ed = window.__editor; const db = await new Promise((r, j) => { const q = indexedDB.open('tiletrigger-maps'); q.onsuccess = () => r(q.result); q.onerror = j; });
+      const all = (n) => new Promise((r, j) => { const q = db.transaction(n).objectStore(n).getAll(); q.onsuccess = () => r(q.result); q.onerror = j; });
+      const [meta, files, dm, df] = [await all('meta'), await all('files'), await all('draftMeta'), await all('draftFiles')]; db.close(); const id = ed.doc.metadata.id;
+      const text = (k) => { const f = df.find((x) => x.key === k); try { return f ? JSON.parse(f.text) : null; } catch { return null; } };
+      return { doc: JSON.parse(JSON.stringify(ed.doc)), dirty: ed.saving.isDirty(), rev: ed.history.revision, savedRev: ed.saving.savedRevision ?? null, listed: ed.draftIds().length, saved: files.filter((x) => x.id === id).map((x) => JSON.parse(x.text))[0] ?? null, updatedAt: meta.find((x) => x.id === id)?.updatedAt ?? null, rows: dm.map((x) => ({ key: x.key, editRev: x.editRev ?? null, savedAt: x.savedAt, doc: text(x.key) })) };
+    });
+    const show = (d) => d && (({ roof, posts }) => ({ roof, posts }))(feats(d.setPieceDefs.find((x) => x.building)));
+    const same = (a, b) => { const p = (d) => { const o = structuredClone(d); delete o.metadata.updatedAt; delete o.metadata.release; return canon(o); }; return !!a && !!b && p(a) === p(b); };
+    const brief = (x) => ({ onScreen: show(x.doc), dirty: x.dirty, saved: show(x.saved), draftsInStorage: x.rows.map((r) => ({ editRev: r.editRev, ...show(r.doc), sameAsTheScreen: same(r.doc, x.doc), sameAsTheSave: same(r.doc, x.saved) })), listedInThisTab: x.listed });
+    await s.newMap(96); await s.look([6, 34, -14], [6, 0, 6]); await s.part('build:room'); if (!(await s.drag([2, 0, 2], [10, 0, 10]))) throw new Error('no room drawn');
+    // A clean start: the first Save can leave a draft row itself on the build before the fix; a second Save clears it.
+    const first = await s.save('Lead Six'); await s.page.waitForTimeout(3000); await s.save(); await s.page.waitForTimeout(3000); const clean = await look(); if (clean.rows.length) throw new Error(`a draft row before the case: ${clean.rows.length}`);
+    await s.select((await s.copies())[0].id); await s.toasts();
+    const t = await s.page.evaluate(async ({ ms }) => {
+      const ed = window.__editor; const T = () => Math.round(performance.now()); const wait = (n) => new Promise((r) => setTimeout(r, n)); const out = {}; window.__idb.length = 0;
+      const pick = (id, v) => { const e = document.getElementById(id); if (!e) throw new Error(`no ${id}`); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); };
+      pick('ed-bld-roof', 'gable'); out.edit1 = T(); out.rev1 = ed.history.revision; await wait(1000); while (!window.__idb.some((e) => e.op === 'put draftMeta' && e.done)) { if (T() - out.edit1 > 8000) break; await wait(50); }
+      window.__toasts.length = 0; document.activeElement?.blur?.(); out.pressed = T();
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyS', key: 's', ctrlKey: true, bubbles: true, cancelable: true }));
+      if (ms) await wait(ms);
+      out.savedToastBeforeEdit2 = window.__toasts.some((x) => /Saved "/.test(x));
+      pick('ed-bld-posts', 'timber'); out.edit2 = T(); out.rev2 = ed.history.revision;
+      while (!window.__toasts.some((x) => /Saved "|ot saved/.test(x)) && T() - out.pressed < 30000) await wait(10); out.savedToast = T(); out.said = window.__toasts.filter((x) => /aved/.test(x)).join(' | '); return out;
+    }, { ms });
+    await s.page.waitForTimeout(6000); const log = await s.page.evaluate(() => window.__idb.slice()); const b = await look(); await s.toasts();
+    const at = (x) => (x == null ? null : x - t.pressed); const w = log.find((e) => e.op === 'put meta');
+    const kept = (x) => { const o = show(x.doc); return o?.roof === 'gable' && o?.posts === 'timber'; };
+    const recoverable = (x) => { const sv = show(x.saved); return (sv?.roof === 'gable' && sv?.posts === 'timber') || x.rows.some((r) => { const o = show(r.doc); return o?.roof === 'gable' && o?.posts === 'timber'; }); };
+    s.row(c, `edit 1 (Roof: gable), 1 s, Ctrl+S, edit 2 (Posts: timber) ${ms} ms after the key press, 6 s`, 'edit 2 is on screen, and it is either in the save or in a stored draft', {
+      said: t.said, edit2AfterPress: at(t.edit2), savedToastAfterPress: at(t.savedToast), savedToastWasUpBeforeEdit2: t.savedToastBeforeEdit2, saveWriteDoneAfterPress: w ? at(w.done) : null,
+      storageOrder: log.map((e) => ({ op: e.op, editRev: e.editRev, asked: at(e.asked), done: at(e.done) })), revs: { edit1: t.rev1, edit2: t.rev2, savedRevision: b.savedRev }, ...brief(b),
+    }, kept(b) && recoverable(b) && (b.dirty || (show(b.saved)?.posts === 'timber')));
+    const toast = tidy(await s.reload(0)); const a = await look();
+    s.row(c, 'then the tab reloaded', 'edit 2 is back on screen (as a draft, unsaved; or already in the save)', { toast, ...brief(a) }, kept(a) && (a.dirty || show(a.saved)?.posts === 'timber'));
+    await s.toasts(); await s.page.evaluate(() => document.activeElement?.blur?.()); await s.page.keyboard.press('Control+KeyS');
+    await s.page.waitForFunction(() => document.querySelector('#ed-ask-dialog[open]') || window.__toasts.some((x) => /Saved "|ot saved/.test(x)), null, { timeout: 20000 }).catch(() => {});
+    const q = await s.page.evaluate(() => { const d = document.querySelector('#ed-ask-dialog[open]'); return d ? { title: d.querySelector('#ed-ask-title').textContent, text: d.querySelector('#ed-ask-msg').textContent, choices: [...d.querySelectorAll('button')].filter((x) => !x.hidden).map((x) => x.textContent.trim()) } : null; });
+    if (q) { q.text = tidy(q.text); await s.page.evaluate(() => document.querySelector('#ed-ask-dialog [data-choice="replace"]')?.click()); await s.page.waitForFunction(() => window.__toasts.some((x) => /Saved "|ot saved/.test(x)), null, { timeout: 20000 }).catch(() => {}); }
+    await s.page.waitForTimeout(4000); const z = await look();
+    s.row(c, q ? 'then Ctrl+S, and "Replace it" in the question it asks' : 'then Ctrl+S', 'the save holds both edits; nothing is unsaved; no draft is left', { asks: q ? { title: q.title, text: q.text, choices: q.choices } : false, toasts: (await s.toasts()).map(tidy), ...brief(z) }, show(z.saved)?.roof === 'gable' && show(z.saved)?.posts === 'timber' && !z.dirty && z.rows.length === 0);
+  } catch (e) { s.row(c, 'the script', 'runs to the end', String(e.stack).slice(0, 700), false); await s.pic(`6-crash-${c}`).catch(() => {}); } finally { await s.end(); }
+}

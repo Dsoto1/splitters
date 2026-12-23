@@ -111,6 +111,9 @@ export interface RemotePose {
   pairDip?: readonly [number, number];
 }
 
+/** In the match but not in play yet (they wait for the next round, Match.comeIn): not alive, and no fall emptied their health. Nothing of them lies anywhere. */
+export const waitsForBody = (p: Pick<RemotePose, 'alive' | 'hp'>): boolean => !p.alive && (p.hp ?? 0) > 0;
+
 /** Snapshot interpolation for remote players, driven by an estimate of the server clock. */
 export class Interpolator {
   private frames: Frame[] = [];

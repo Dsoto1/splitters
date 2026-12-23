@@ -36,9 +36,17 @@ import { windows } from './backdrop.ts';
 import { loadGraphicsQuality } from './game/graphicsSettings.ts';
 import { reduceFlashing } from './game/reduceFlashing.ts';
 import { buildCoast } from './borderCoast.ts';
+import { cloudReady } from './game/cloudShadows.ts';
 import { EnvScatter, type EnvCopy } from './environment/envScatter.ts';
 
 type V3 = [number, number, number];
+
+/** The parts whose models are placed a moment after the rest of a build, and the borders that have them. */
+type LatePart = 'fronts' | 'walls';
+const LATE: readonly (readonly [LatePart, (s: BorderStyle) => boolean])[] = [
+  ['fronts', (s) => s === 'skyline'],
+  ['walls', (s) => !!PROP_FENCES[s]],
+];
 
 /**
  * Borders that blend in: what stands just outside the boundary (see
@@ -61,6 +69,18 @@ export class BorderVisuals {
   private pulse: Observer<Scene> | null = null;
   /** The forest's species (environment/envScatter.ts). */
   private scatters: EnvScatter[] = [];
+  /**
+   * The last trees that stood, kept until the latest build's do: trees load, and a sculpted edge would be bare meanwhile.
+   * (Should none of the new ones' files load, they stay until a build's do: better the old forest than none.)
+   */
+  private leaving: EnvScatter[] = [];
+  /** The latest build's trees are up. */
+  private standing = false;
+  /** The models that stand a moment after their build (LATE): the latest build's once they do, and the last ones that stood, kept until then. */
+  private late = new Map<LatePart, Mesh[]>();
+  private leavingLate = new Map<LatePart, Mesh[]>();
+  /** The map the last build was for. */
+  private map = '';
   /** Settles once the instanced models (trees, facades) of the latest build are in. */
   ready: Promise<void> = Promise.resolve();
   /**
@@ -95,10 +115,26 @@ export class BorderVisuals {
     // At a time of day, the sky it looks like then (night at 22:00 under a day sky: lit windows).
     const hours = mapTimeOfDay(doc, backdrop.sky);
     const skyNow = hours === null ? backdrop.sky : sunAt(hours, backdrop.sky).sky.id;
-    const key = JSON.stringify([edges, floorY, skyNow, backdrop.ground, doc.classicStructure.theme, doc.metadata.id, doc.terrain ? doc.terrain.heights.length + doc.terrain.heights[0]! : 0]);
+    const key = JSON.stringify([edges, floorY, skyNow, backdrop.ground, doc.classicStructure.theme, doc.metadata.id, edgeKey(doc, edges), seaKey(doc, edges)]);
     if (key === this.key) return;
+    const wooded = doc.metadata.id === this.map && edges.some((e) => e.style === 'forest' || e.style === 'coast');
+    const keep = !wooded ? [] : this.standing ? this.scatters : this.leaving;
+    if (keep === this.scatters) this.scatters = [];
+    else if (keep === this.leaving) this.leaving = [];
+    const same = doc.metadata.id === this.map;
+    const stay = new Map<LatePart, Mesh[]>();
+    for (const [part, has] of LATE) {
+      const old = same && edges.some((e) => has(e.style)) ? (this.late.get(part) ?? this.leavingLate.get(part)) : undefined;
+      if (old) stay.set(part, old);
+    }
+    const kept = new Set([...stay.values()].flat());
+    this.meshes = this.meshes.filter((m) => !kept.has(m));
+    for (const part of stay.keys()) this.leavingLate.delete(part);
     this.dispose();
+    this.leaving = keep;
+    this.leavingLate = stay;
     this.key = key;
+    this.map = doc.metadata.id;
     if (!edges.length) return;
     const build = ++this.build;
     const styles = borderStyles(doc);
@@ -126,7 +162,12 @@ export class BorderVisuals {
     if (of('coast').length) waits.push(this.coast(ctx, build));
     const walled = edges.filter((e) => PROP_FENCES[e.style]);
     if (walled.length) waits.push(this.propFence(walled, ctx, build));
-    this.ready = Promise.all(waits).then(() => this.count());
+    this.ready = Promise.all(waits).then(() => {
+      if (build !== this.build) return;
+      this.standing = !this.scatters.length || this.scatters.some((sc) => !sc.bare);
+      if (this.standing) for (const sc of this.leaving.splice(0)) sc.dispose();
+      this.count();
+    });
     this.count();
   }
 
@@ -138,8 +179,13 @@ export class BorderVisuals {
     for (const n of this.nodes) n.dispose();
     for (const m of this.materials) m.dispose();
     for (const t of this.textures) t.dispose();
-    for (const sc of this.scatters) sc.dispose();
+    for (const m of [...this.leavingLate.values()].flat()) m.dispose();
+    for (const sc of [...this.scatters, ...this.leaving]) sc.dispose();
+    this.late.clear();
+    this.leavingLate.clear();
     this.scatters = [];
+    this.leaving = [];
+    this.standing = false;
     this.glowMats = [];
     this.textures = [];
     this.meshes = [];
@@ -151,8 +197,8 @@ export class BorderVisuals {
 
   /** Show or hide the whole border (the fps comparison in the bench hides it). */
   setEnabled(on: boolean): void {
-    for (const m of this.meshes) m.setEnabled(on);
-    for (const sc of this.scatters) sc.setVisible(on);
+    for (const m of [...this.meshes, ...[...this.leavingLate.values()].flat()]) m.setEnabled(on);
+    for (const sc of [...this.scatters, ...this.leaving]) sc.setVisible(on);
   }
 
   private count(): void {
@@ -174,6 +220,8 @@ export class BorderVisuals {
     // Two-sided: generated surfaces are seen from the play area and from above.
     m.backFaceCulling = false;
     m.twoSidedLighting = true;
+    // (With the clouds' shade in its first picture: MapMaker draws the border anew after a stroke on the edge.)
+    cloudReady(m);
     this.materials.push(m);
     return m;
   }
@@ -187,6 +235,15 @@ export class BorderVisuals {
       this.meshes.push(m);
     }
     return mesh;
+  }
+
+  /** A part's models are placed: they stand from now on, and the ones kept for them go. */
+  private stand(part: LatePart, meshes: readonly Mesh[]): void {
+    const from = this.meshes.length;
+    for (const m of meshes) this.add(m);
+    this.late.set(part, this.meshes.slice(from));
+    for (const m of this.leavingLate.get(part) ?? []) m.dispose();
+    this.leavingLate.delete(part);
   }
 
   // ---------------------------------------------------------------- cliffs
@@ -337,10 +394,10 @@ export class BorderVisuals {
       mat.emissiveColor = new Color3(1, 0.85, 0.6);
     } else mat.emissiveColor = new Color3(0.08, 0.08, 0.08);
     this.add(g.mesh('border_skyline', this.scene, mat, false));
-    if (!this.models || !pieces.length) return;
+    if (!this.models || !pieces.length) return this.stand('fronts', []);
     const meshes = await thinFacades(this.models, pieces, 'border_facade').catch(() => [] as Mesh[]);
     if (build !== this.build) return meshes.forEach((m) => m.dispose());
-    for (const m of meshes) this.add(m);
+    this.stand('fronts', meshes);
   }
 
   // ---------------------------------------------------------------- forest
@@ -438,8 +495,8 @@ export class BorderVisuals {
     if (!copies.length) return;
     const scatter = new EnvScatter(this.scene, { sector: 160, prefix: 'border_tree' });
     this.scatters.push(scatter);
+    // (Built again meanwhile: update() has already disposed it, and it stops loading.)
     await scatter.set(copies);
-    if (build !== this.build) scatter.dispose();
   }
 
   // ---------------------------------------------------------------- fence
@@ -503,7 +560,7 @@ export class BorderVisuals {
       }),
     );
     if (build !== this.build) return made.flat().forEach((m) => m.dispose());
-    for (const m of made.flat()) this.add(m);
+    this.stand('walls', made.flat());
   }
 
   // ---------------------------------------------------------------- coast
@@ -574,6 +631,52 @@ export class BorderVisuals {
     water.specularPower = 96;
     this.add(sea.mesh('border_sea', this.scene, water));
   }
+}
+
+/**
+ * The ground the border stands on, as a short key: the grid, and a hash of the heights on and past the lines that have a
+ * border (a metre or two inside them too: the fence stands there). Ground sculpted anywhere else leaves it the same.
+ */
+function edgeKey(doc: MapDocument, edges: readonly BorderEdge[]): string {
+  const t = doc.terrain;
+  if (!t) return '';
+  // The first and last column and row of the ground that is inside every bordered line.
+  const min: [number, number] = [-Infinity, -Infinity];
+  const max: [number, number] = [Infinity, Infinity];
+  for (const e of edges) {
+    const axis = e.out[0] === 0 ? 1 : 0;
+    const at = (e.a[axis] - t.origin[axis]) / t.spacing;
+    // (A line past the end of the ground stands on its outermost row, borderGround: that one is never left out.)
+    const last = (axis === 0 ? t.cols : t.rows) - 1;
+    if (e.out[axis] > 0) max[axis] = Math.min(last, Math.floor(at - 1 / t.spacing)) - 1;
+    else min[axis] = Math.max(0, Math.ceil(at + 1 / t.spacing)) + 1;
+  }
+  let h = 0x811c9dc5;
+  let g = 0;
+  for (let r = 0; r < t.rows; r++) {
+    const all = r < min[1] || r > max[1];
+    for (let c = 0; c < t.cols; c++) {
+      if (!all && c >= min[0] && c <= max[0]) {
+        // (On to the last column inside.)
+        c = Math.min(max[0], t.cols - 1);
+        continue;
+      }
+      const y = t.heights[r * t.cols + c]!;
+      h = Math.imul(h ^ y, 0x01000193);
+      g = Math.imul(g + y, 0x9e3779b1) ^ (g >>> 15);
+    }
+  }
+  return `${t.origin.join()}|${t.spacing}|${t.cols}|${t.rows}|${t.baseY}|${h}|${g}`;
+}
+
+/** The map's own water that reaches a shore's line (a `water` or `coast` side): the sea outside carries on at its level. */
+function seaKey(doc: MapDocument, edges: readonly BorderEdge[]): unknown[] {
+  const shores = edges.filter((e) => e.style === 'water' || e.style === 'coast');
+  if (!shores.length) return [];
+  const over = (a: number, b: number, at: number, size: number) => Math.max(a, b) >= at - size / 2 - 1 && Math.min(a, b) <= at + size / 2 + 1;
+  return doc.entities.flatMap((w) =>
+    w.kind === 'water' && w.liquid === 'water' && shores.some((e) => over(e.a[0], e.b[0], w.position[0], w.size[0]) && over(e.a[1], e.b[1], w.position[2], w.size[2])) ? [w.position, w.size] : [],
+  );
 }
 
 /** The order of the sides going round (each edge runs from its previous side to its next). */
@@ -809,6 +912,7 @@ export function buildFence(scene: Scene, name: string, runs: readonly FenceRun[]
   const postMat = new StandardMaterial(`${name}_postMat`, scene);
   postMat.diffuseColor = Color3.White();
   postMat.specularColor = new Color3(0.2, 0.2, 0.2);
+  cloudReady(postMat);
   const wireMat = new StandardMaterial(`${name}_wireMat`, scene);
   wireMat.diffuseColor = Color3.Black();
   wireMat.specularColor = Color3.Black();

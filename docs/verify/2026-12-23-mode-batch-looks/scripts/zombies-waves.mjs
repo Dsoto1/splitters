@@ -70,9 +70,22 @@ say('in play', JSON.stringify(await page.evaluate((w) => window.__sim.eval(w), W
 const waves = [];
 const T0 = Date.now();
 let ended = 0;
+let stopped = null;
 for (let resting = true, wave = 0; Date.now() - T0 < MAX * 1000 && ended < WAVES; await page.waitForTimeout(400)) {
   const s = await state();
-  if (!s || s.phase !== 'playing') break;
+  if (!s || s.phase !== 'playing') {
+    // Over before the waves asked for: a match everyone has fallen in, or a page that no longer answers?
+    stopped = await page
+      .evaluate(() =>
+        window.__sim
+          .eval('(m) => ({ phase: m.phase, wave: m.zombies?.wave, left: m.zombies?.left, standing: m.actors().filter((a) => !a.npc).map((a) => (a.alive ? 1 : 0)).join("") })')
+          .then((x) => ({ ...x, page: window.__cs.phase(), banner: document.getElementById('banner')?.innerText?.replace(/\s+/g, ' ').slice(0, 80), board: document.querySelector('.sb-result')?.textContent })),
+      )
+      .catch((e) => ({ error: String(e?.message ?? e).split('\n')[0].slice(0, 200) }));
+    await page.screenshot({ path: join(OUT, 'stopped.png') }).catch(() => {});
+    say('stopped after', Math.round((Date.now() - T0) / 1000), 's:', JSON.stringify(stopped));
+    break;
+  }
   const at = Math.round((Date.now() - T0) / 1000);
   if (s.wave !== wave) {
     wave = s.wave;
@@ -91,10 +104,10 @@ for (let resting = true, wave = 0; Date.now() - T0 < MAX * 1000 && ended < WAVES
 const seen = await page.evaluate(() => window.__sim.eval('() => JSON.parse(JSON.stringify(globalThis.__z))'));
 const up = seen.rose.filter((z) => z.at[1] > 1.5);
 say(`${seen.rose.length} rose, ${up.length} of them upstairs; ${seen.lost} lost and brought back; players brought back [wave, who]: ${JSON.stringify(seen.back)}`);
-want(ended >= WAVES, `${WAVES} waves ended by themselves`, waves);
+want(ended >= WAVES || (stopped?.phase === 'intermission' && !/1/.test(stopped.standing ?? '1')), `${WAVES} waves ended by themselves, or the match did, everyone down`, waves);
 want(up.every((z) => z.end === 'down' || z.floors[0] < z.at[1] - 1.5 || z.moved > 6), 'whoever rose upstairs came down, or was downed', up);
 want(!seen.rose.some((z) => z.moved < 3 && z.secs > 20 && z.end !== 'down'), 'nobody stays where they rose');
 want(!errors.length, 'no page error', errors);
-writeFileSync(join(OUT, 'zombies-waves.json'), JSON.stringify({ waves, ...seen }, null, 1));
+writeFileSync(join(OUT, 'zombies-waves.json'), JSON.stringify({ waves, stopped, ...seen }, null, 1));
 await browser.close();
 process.exit(bad ? 1 : 0);

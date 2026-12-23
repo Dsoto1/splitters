@@ -125,6 +125,12 @@ King of the Hill on Riot Junction and Runway Nine, 32 matches an arm.
 7cf3922f26 (before the cheaper search).** Marks and judgement: `proto/mine-scorecard` 2cad2fdae. Bots never lay Proximity Mines, so no match in it has one: it
 proves that nothing else moved, and says nothing about the rules themselves.
 
+**Once more with the button cure in** (`64e62b662`, 19:59 to 20:44 UTC): all 20 limits held, 368 of 368 the same as above; the 80 matches with mines the same too.
+`proto/mine-scorecard` 71404cb34 has the limits, the marks and the times.
+
+**The deciding set** (`ce9937f82`: lane A's check commit fbb05d131 with these rules, 21:27 to 22:11 UTC) against main d9a44c17c without them (20:43 to 21:27 UTC): 368 of 368 the same, all 20
+limits held with equal values, no map to replay. Median bot thinking 0.76 ms a tick with, 0.77 without. In `proto/mine-scorecard` c86830875.
+
 ## Teammates' safety
 - A mine doesn't go off for its own side (as today), and never hurts teammates unless the match has team damage on. The matches here had it off.
 - A bot won't shoot an enemy's mine with a teammate in its blast: it waits (tested).

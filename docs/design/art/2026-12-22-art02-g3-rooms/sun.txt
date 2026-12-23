@@ -1,0 +1,5 @@
+DEFAULT (no timeOfDay): light {"hemi":0.85,"sun":0.75,"sunColor":"#fff4e0","elevation":43} travels -0.585,-0.682,0.439 len 1 elev 43 from bearing 126.87 mapTimeOfDay null
+HOUR 12 light {"hemi":0.85,"sun":0.75,"sunColor":"#fff4e0","elevation":62} travels 0,-0.883,0.469 elev 62 from bearing 180 night 0 from clear to clear mix 0 horizon #a1b6cd zenith #657ca1
+HOUR 12.25 light {"hemi":0.85,"sun":0.75,"sunColor":"#fff4e0","elevation":61.86725324079343} travels 0.031,-0.882,0.471 elev 61.867 from bearing 183.75 night 0 from clear to clear mix 0 horizon #a1b6cd zenith #657ca1
+HOUR 9 light {"hemi":0.85,"sun":0.75,"sunColor":"#fff4e0","elevation":43.84062043356594} travels -0.51,-0.693,0.51 elev 43.841 from bearing 135 night 0 from clear to clear mix 0 horizon #a1b6cd zenith #657ca1
+HOUR 15 light {"hemi":0.85,"sun":0.75,"sunColor":"#fff4e0","elevation":43.84062043356594} travels 0.51,-0.693,0.51 elev 43.841 from bearing 225 night 0 from clear to clear mix 0 horizon #a1b6cd zenith #657ca1

@@ -48,6 +48,42 @@ describe('kill streaks', () => {
     }
     expect(events.some((e) => e.e === 'streak')).toBe(false);
   });
+
+  // Everybody on one side, and no teams (co-op, Zombies, Horde): a squadmate's radar was theirs alone, and their Counter-UAV jammed you.
+  it.each(['core.zombies', 'core.horde', 'core.coop'] as const)('%s: the radar is the whole squad\'s, and nobody in it is jammed', (mode) => {
+    const match = new Match(yard(), DEFAULT_RULES[mode]);
+    const me = match.addHuman('me')!;
+    const mate = match.addHuman('mate')!;
+    for (let i = 0; i < 5; i++) match.step();
+    const reward = (kills: number) => {
+      mate.streak = kills;
+      (match as unknown as { streakReward: (c: Combatant) => void }).streakReward(mate);
+      match.step();
+    };
+    reward(3);
+    for (const c of [mate, me]) expect(match.privateState(c.slot)?.uv, c.name).toBe(20);
+    reward(7);
+    for (const c of [mate, me]) expect(match.privateState(c.slot)?.jm, c.name).toBeUndefined();
+    match.destroy();
+  });
+
+  it('two teams: the radar is your side\'s, the jamming the other\'s', () => {
+    const match = new Match(yard(), { ...DEFAULT_RULES['core.tdm'], teamSizes: [2, 2] });
+    const all = ['a', 'b', 'c', 'd'].map((n) => match.addHuman(n)!);
+    for (let i = 0; i < 5; i++) match.step();
+    const me = all[0]!;
+    for (const kills of [3, 7]) {
+      me.streak = kills;
+      (match as unknown as { streakReward: (c: Combatant) => void }).streakReward(me);
+    }
+    match.step();
+    for (const c of all) {
+      const own = c.faction === me.faction;
+      expect([!!match.privateState(c.slot)?.uv, !!match.privateState(c.slot)?.jm], c.name).toEqual([own, !own]);
+    }
+    expect(all.filter((c) => c.faction === me.faction)).toHaveLength(2);
+    match.destroy();
+  });
 });
 
 describe('squad play', () => {

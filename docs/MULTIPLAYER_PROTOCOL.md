@@ -446,8 +446,10 @@ A browser-hosted match with friends in no longer has to end with its host
 - **Checkpoint**: every 3 s, to the successor only (and, December 2026, at
   once, in the same tick, whenever what decides the match changes: a team
   score, the leading player's kills in free-for-all, overtime starting, the
-  round ending; `MatchHost.standing`, at most once per wake of the host's
-  loop; about 0.05-0.12 ms and 2-7 KB for 8-32 players, so a host lost right
+  round ending (one nobody won too), who is out in Breakthrough, a wave starting or cleared or
+  somebody falling in it; `MatchHost.standing`, at most once per wake of the host's
+  loop; about 0.05-0.2 ms and 2-10 KB for 8-32 players, a fifth to a quarter
+  of that as sent, Fort Wars' forts on top (`fw` below), so a host lost right
   after a capture doesn't take it along, audit HC04. What happened after the
   last checkpoint that got out is still lost if the host dies abruptly: positions,
   health and ammo up to 3 s, never a score from an earlier tick. A host leaving
@@ -458,7 +460,7 @@ A browser-hosted match with friends in no longer has to end with its host
   seconds left, fill, bot skill, objective team scores, and every player
   (people and bots): name, team, kills / deaths / self-kills / objective
   plays / assists (`a`, 2026-11-29; an older successor ignores it and starts them at 0), alive, position, facing, health, armour, weapons with ammo and the
-  one in hand, and a person's party tag (`py`, net/party.ts). People carry only a hashed key (`handoffKey`: `h:` + 32 hex of
+  one in hand, what else they carry (`kit`, below), and a person's party tag (`py`, net/party.ts). People carry only a hashed key (`handoffKey`: `h:` + 32 hex of
   SHA-256 of `pk:…` or `sub:…`), never the key; bans likewise; plus the game
   browser listing's name (never its id or secret). Between matches, the open
   next-map vote too (`vote`: `{ o, votes: [[player index, option]], left, w?, by? }`,
@@ -473,6 +475,78 @@ A browser-hosted match with friends in no longer has to end with its host
   (`BotFiller.restore` keeps it, `Match.resume` → `BreakthroughMode.restoreBtState`), the clock and fuses moved on by
   the checkpoint's age; who planted a charge isn't kept. Successors older than `hv` 4 ignore it and start the round again from
   the first sector, the sectors taken kept as team scores.
+  What a mode has besides (`hv` 5, 2026-12-23; the owner: "A host change alone grants no lives"). Each field is checked by
+  itself: one that is off is left out and the rest stands. Older successors ignore them, and a new one that gets none from
+  an older host does the same as they do.
+  - `fp` in `bt`: who is out in Breakthrough (the attackers who fell on the empty pool), as places in `players`, the first
+    to fall first; left out while nobody is. The successor turns them into its own slots (`BotFiller.restore`) and they wait
+    on, a bot in the place of someone not back yet too, until a sector's reinforcements bring them back; whoever has no
+    place there is passed over. Whoever fell while the pool still paid comes back a moment later, as the dead do in other
+    modes, and isn't charged again. The checkpoint goes out in the tick somebody falls on the empty pool. Without it (or
+    with an older successor) those who are out come back too, one free life each.
+  - `zo`: Zombies' and Horde's wave, `[wave, best wave, enemies left (up and still to come), seconds of the break]`, the
+    last 0 in a wave (`ZombieSurvival.zoState`, `restoreZoState`). A break goes on, less the checkpoint's age, for a second
+    at least. A wave goes on with as many as were left of it: they rise anew, the first after 5 s, so everyone has time
+    to reconnect. Whoever was down waits for the next wave, as they did; with everyone down the match ends at once.
+    Between matches only the best wave comes over. The checkpoint goes out in the tick a wave starts or is cleared, or
+    somebody falls in it, so the successor says "cleared" (and in Horde resupplies everyone) no second time. Without it
+    the successor starts again before the first wave.
+  - `kh`: King of the Hill's hill in play, `[its place among the map's hills, the seconds before it moves on, how many hills
+    the map has]` (`KothMode.khState`, `restoreKhState`): it stays for the time it had left, less the checkpoint's age; one
+    whose time ran out meanwhile moves on at once. A map with another number of hills takes no notice of it. Without it the
+    successor starts at the first hill, with its whole time.
+  - `rn`: Elimination, Bomb and Hostage Rescue: the round to play (`ModeLogic.roundToPlay`), the next one once this one is
+    over. The successor plays it from its start with everyone in it, as it did before; without it the number is counted
+    from the rounds won, which leaves out Elimination's rounds nobody won.
+  - `fw`: Fort Wars, `{ p: phase (0 build, 1 fight), n: cycle, s: the phase's seconds left, ot?: 1, b: [piece…] }`, each piece
+    `[kind, side, x, y, z, quarter turns, health?]` (health only when it is damaged; `FortsMode.fwState`,
+    `restoreFwState`). The forts stand again piece by piece as battered as they were, the barrier is up or down, the bots
+    path round the forts and don't build again what they had built, and the phase goes on for the time it had left, less
+    the checkpoint's age, a second at least; `ot`: in Capture the Flag's overtime, with its seconds. Everyone comes in armed
+    for the phase (it is put back before they do: `BotFiller.restore`). Flags are at home. The tie-break counts every
+    cycle: flag time and kills come in `carry` and `kt`, as Capture the Flag's do. Refused whole when a piece is off, two
+    share a place, or there are more than both sides may have. Without it the successor starts the first build phase again,
+    with no forts and the captures kept. The whole checkpoint with 32 players, as JSON and as sent (packed by the link;
+    pieces at random places, which pack worst; measured 2026-12-23): no pieces 7.5 KB, 1.6 KB sent; 210 pieces (walls only,
+    all that the usual 420 points a side buy) 12.5 and 2.9 KB, all of them damaged 14.6 and 3.8 KB; 400 pieces (the most
+    there may be, whatever the points) 16.7 and 4.0 KB, all damaged 20.1 and 5.6 KB. The largest of the other modes with
+    32 players, Breakthrough with Fireteams on, is 9.5 and 2.0 KB. A piece placed or hit sends none by itself: it goes with
+    the next one, up to 3 s later.
+  - `lf`: who left play in this match and may be back in it, `[{ key, succ?: 1, team?, out?: 1, due?: 1, g?, k?, d?, x?,
+    o?, a? }…]`, by the same hashed key as in `players`: those watching now, then the latest to go (their link closed while
+    they watched, or the place held for them ran out: `Match.leavers`), 64 at most, and only whoever has a wait or a
+    score, in Zombies and Horde everybody (a bot may have the life they left). `out`: they fell in the wave in play and
+    sit it out; `due`: their respawn was running (Breakthrough: paid for), or they left the wave standing and nobody has
+    their place; `g` (`hv` 6): with `due` in Breakthrough, the seconds since they were gone from the match, 60 at most,
+    absent for whoever was still watching; the score as in `players`, a 0 left out; `succ`: the successor itself,
+    watching. The successor remembers them (`Match.restoreLeavers`) and takes them back as the old host would have: their
+    side, score and wait (docs/GAME_MODES.md, "Joining while it plays"). Eight of them add 0.65 KB, 0.3 KB as sent.
+    Without it they are newcomers: in play at once, with no score.
+  - `c`: beside `zo`, `kh` or `fw`, `timeLeft` as it was sent. The successor's page moves `timeLeft` on by the checkpoint's
+    age and leaves `c`, so the difference is that age (`checkpointAge`; `bt` has its own). In a match with no time limit
+    `timeLeft` is then the mode's own countdown (the break's seconds, the hill's, the phase's) where it has one; older
+    successors take no notice of it in such a match.
+  Breakthrough with nobody on one side (docs/GAME_MODES.md; `hv` 6, 2026-12-23), in `bt`: `b` 1 once both sides have had
+  somebody in the round, so it warms up no more; `e` while one of them has nobody: the round waits, and `e` counts the ticks
+  (60 a second) that nobody has been on a spent attack with a defender there, 0 when that isn't so. With `e` the successor
+  takes clock and fuses as they were (`c`), not moved on by the checkpoint's age, and counts on from it. Whoever was gone
+  with a respawn paid for (`due` in `lf`) has what was left of their minute (`g`) to be back before the ten seconds of a
+  spent attack start; whoever was still watching has a whole one from the change on, as nobody has a link yet. Without `b`
+  and `e` the round warms up until both sides have somebody, as an older host's does.
+  What a player carries besides their weapons' magazines and reserves (`kit` in each of `players`, `hv` 6, 2026-12-23), so
+  that a change of host neither gives nor takes any of it (before, everyone had full underbarrel magazines and a new
+  life's grenades again, and lost a second pistol, a jetpack or a glider): `{ a?: [[weapon, rounds]…] }`, second triggers
+  with a magazine of their own (the rifle's underbarrel grenades, the axe's blunderbuss; one that isn't named is empty);
+  `p?: [[weapon, rounds]…]`, a pair's second gun; `s?: [[weapon, share]…]`, the health a worn shield has left; `g?: [kind,
+  count]`, grenades in hand; `j?`, a jetpack with its fuel; `gl?: 1`, a glider. Each is checked by itself; `kit` without a
+  thing says they have none. With 32 players 0.8 to 1.4 KB more, under 0.1 KB as sent. Without `kit` (an older host), or
+  with an older successor, it is as before.
+  How long a place is still kept (`hold` in `players`, `hv` 7, 2026-12-23; the owner: a broken link keeps the place for 60 s):
+  the seconds left, rounded up, for whoever's link was gone already, and only for them. The successor takes the
+  checkpoint's age off it (`agedCheckpoint`, which moves the match's clock, an open vote's and `g` in `lf` on too) and keeps
+  the place for what is left; with nothing left it goes to the bot that has it, as with the old host. At a second change of
+  host it says what is left then, of the 120 s of whoever hasn't come yet too. Idle players are connected and have none.
+  Without it (an older host), or with an older successor, 120 s for everybody, as before.
   With Fireteams on, each player's own squad points (`sp`: `[points, kills, assists, objectives, hill s]`) and the
   squads themselves (`squads`: `[{ m: [player index…], l: leader index or -1, t: tally, h?: 1 }]`,
   `Match.checkpointSquads`); the successor makes the squads again as they were, with their points
@@ -483,7 +557,7 @@ A browser-hosted match with friends in no longer has to end with its host
   so the next capture still ends the match and the tie-break still decides at its end. Without `ot` (an older host),
   or with a successor older than `hv` 2, which ignores it, `timeLeft` plays as regulation time and the mode starts
   overtime again if the captures are still level when it runs out (before December 2026, every handoff in overtime).
-  In CTF, `kt: [[team, kills]…]`: each side's kills this match as the mode keeps them (`ModeLogic.sideKills`, the
+  In CTF (and Fort Wars), `kt: [[team, kills]…]`: each side's kills this match as the mode keeps them (`ModeLogic.sideKills`, the
   tie-break's last step, credited as kills are scored, so roster changes don't move them); the successor takes them
   as they are (`Match.resume`). Without `kt` (an older host), or with a successor older than `hv` 3, the restored
   players' own kills are added up instead (a bot replaced by a person before the handoff then loses its kills there).
@@ -500,12 +574,17 @@ A browser-hosted match with friends in no longer has to end with its host
   after 65 s. Everyone else gets "The host left: <name> is
   taking over…" and joins the successor's code with the usual hello, ticket
   and join checks; their places wait for them as away players held 120 s by
-  hashed key (`reclaim` tries the key and its hash), so they get back their
-  slot's team, score and weapons. They keep trying (`keepJoining`: tries of
-  10 s, or a minute once linked, for up to 90 s, as the successor is busy
-  starting the match at that very moment) until let in; refused, the
-  successor's code gone, the time up, or no successor: the host-left screen
-  (section 13).
+  hashed key (`HANDOFF_HOLD_SECONDS`; `reclaim` tries the key and its hash), so
+  they get back their slot's team, score and weapons. Whose link was gone
+  before the host went has only what was left of their 60 s (`hold`). Someone signed in is held by their account,
+  a guest by their browser's `pk`, the old host itself included; signed in
+  since, they are found by the `pk` after their account (an older host's page
+  had itself in the record by its `pk` either way). Another account in the
+  same browser has no claim to a signed-in player's place. They keep trying
+  (`keepJoining`: tries of 10 s, or a minute once linked, for up to 90 s, as
+  the successor is busy starting the match at that very moment) until let in;
+  refused, the successor's code gone, the time up, or no successor: the
+  host-left screen (section 13).
 - **Trust**: friends only ever follow a code their own host named over its
   link; nobody can claim to be the successor. The successor sees no other
   player's key, and gets the listing's id and secret only with the host's
@@ -524,15 +603,17 @@ A browser-hosted match with friends in no longer has to end with its host
   from the successor but still registered keeps the successor retrying the
   old code until the checkpoint is stale, so it never starts a second copy
   (that match then ends for the successor, who gets the host-left screen).
-- **Carries over**: players and teams, scores, team scores of objective
-  modes, the clock, positions, facing, health, armour, weapons and ammo, bot
+- **Carries over**: players and teams, scores (those of whoever watches or is gone too), team scores of objective
+  modes and what a mode has besides (above), the clock, positions, facing, health, armour, weapons and ammo with
+  grenades and what else is carried (`kit`), bot
   count and skill, rules as changed, bans, the listing. **Starts fresh**:
-  projectiles and bullets in flight, ground hazards, deployed cover,
+  projectiles and bullets in flight, ground hazards, deployed cover, power-ups (their time is over),
   vehicles and turrets (back at their spots; riders are put on foot where
   they were), pickups (all available), doors / buttons / destructibles /
-  scenario logic and timers, NPCs and encounters, flags and bombs (back at
-  base), Zombies waves (from wave 1), classes, kill streaks
-  and UAVs, the dead (they respawn a second later). Bots get fresh brains.
+  scenario logic and timers, NPCs and encounters (a wave's enemies rise
+  anew), flags and bombs (back at base), classes, kill streaks
+  and UAVs, the dead (they respawn a moment later; those who are out in Breakthrough, or down in a wave, wait on). Bots get
+  fresh brains.
 
 `standby`, `successor`, `checkpoint` and the `standby` client message are
 new optional messages: older clients ignore them (an older friend just never
@@ -591,8 +672,11 @@ server's admin) may follow anyone and fly the free camera. The rule is the
 client's: a modified client could ignore it (casual play, as everywhere in
 this design; see MULTIPLAYER_DIRECTION.md).
 
-Not carried: a map change (`travel`) or a host handoff brings spectators back
-as players (they reconnect with `hello`); they choose Spectate again.
+Not carried: a map change (`travel`), a host handoff or a link that closed brings
+spectators back as players (they reconnect with `hello`); they choose Spectate
+again. In the same match they have their side, score and wait as if they had
+chosen Join game (`Match.leavers`; after a handoff from the checkpoint's `lf`,
+section 14).
 
 
 ## 16. Zipline riders (November 2026)
@@ -905,10 +989,10 @@ browser host and offline matches (`game/matchHost.ts`).
 | `ts: 1` | `welcome` | The host takes `team` messages. Absent from older hosts: the client offers no Switch team |
 | `{ t: 'team', i? }` | `ClientMessage` | Switch to team `i` (index into the match's teams, 0-7; absent: the next one round; -1: call off a waiting switch) at the sender's next spawn. An older host ignores it |
 | `tm` | `PrivateState` (`me`) | The team (index) the player moves to at their next spawn, while that waits |
-| `msg` event with `s` | events | The host's answer, for the sender only: "Switching to Blue when you next respawn", "Staying on Red", "Wait 6 s to switch team again", "Blue has more players: switching would leave the teams uneven", "You're on Blue now", "Teams are locked for this match", "Teams are locked for this match: your switch was called off" |
+| `msg` event with `s` | events | The host's answer, for the sender only: "Switching to Blue when you next respawn", "Staying on Red", "Wait 6 s to switch team again", "Blue has more players: switching would leave the teams uneven", "You're on Blue now", "Teams are locked for this match", "Teams are locked for this match: your switch was called off", "Switch called off: Blue has more players" (or "has no reinforcements left") |
 | `tw` | snapshot | Team modes (not Zombies), December 2026: `{ tl?: 1, ts?: number[] }`. `tl` 1: the teams are locked for the rest of the match (the pause menu shows "Teams locked for this match"); `ts`: Team Deathmatch's points per team in team order, from the host's ledger (`Match.teamScores`), for the board and scorebar to show instead of adding up who is on each team now. Older clients ignore it |
 | `teams`, `tl` | handoff checkpoint | `teams` now carries Team Deathmatch's ledger too (an older successor ignores it there and adds up who is on each team now, so a switch moves points); `tl: 1` keeps the lock with the successor |
-| `hv` | `hello` | What the client's build reads in a checkpoint (`net/handoff.ts` `CHECKPOINT_READS`; absent: 0). 1: the ledger and `tl`; 2: CTF overtime (`ot`, section 14); 3: CTF's side kills (`kt`, section 14); 4: Breakthrough's round and sector (`bt`, section 14). A browser host names a successor among the friends with the highest `hv` first (section 14), so an older one is named only when it's the only friend in, and is replaced as soon as a newer one is; it is not refused (a successor that keeps less beats the match ending with its host). Older hosts ignore it |
+| `hv` | `hello` | What the client's build reads in a checkpoint (`net/handoff.ts` `CHECKPOINT_READS`; absent: 0). 1: the ledger and `tl`; 2: CTF overtime (`ot`, section 14); 3: CTF's side kills (`kt`, section 14); 4: Breakthrough's round and sector (`bt`, section 14); 5: who is out in Breakthrough (`bt.fp`), the wave of Zombies and Horde (`zo`), King of the Hill's hill (`kh`), a round mode's round (`rn`), Fort Wars' phase, cycle and forts (`fw`), who left play and may be back (`lf`; all section 14); 6: what each player carries besides their weapons' magazines and reserves (`kit`) and Breakthrough's round with nobody on one side (`bt.b`, `bt.e`, `lf`'s `g`; both section 14). A browser host names a successor among the friends with the highest `hv` first (section 14), so an older one is named only when it's the only friend in, and is replaced as soon as a newer one is; it is not refused (a successor that keeps less beats the match ending with its host). Older hosts ignore it |
 
 The rules (`Match.switchTeam`): team modes only, people only (not a bot playing an away player's place); the move is
 made at the player's next spawn (a death they take as usual, or the next round in Elimination, Bomb and Hostage, where
@@ -918,7 +1002,8 @@ switch still waiting and against their sizes (uneven team sizes), would be furth
 they are now), unless a random bot on the team joined can move the other way: that bot moves with the player, at the player's spawn
 (one moment, both or neither; a bot alive in the fight goes to its new side's spawn, no death counted), never on its
 own. Before play begins (waiting, countdown) a switch is made at once. The host checks again as it makes the move (the
-lock, the player, a bot still there to keep the teams even) and otherwise calls it off; switches still waiting expire
+lock, the player, a bot still there to keep the teams even; to a side of Breakthrough's with no reinforcements left, a
+bot of theirs with a life) and otherwise calls it off; switches still waiting expire
 at the team lock and at the match's end. Teams lock for the rest of a match (docs/GAME_MODES.md, "Switching team"):
 requests are then refused. Team Deathmatch's score is a ledger: each point is credited to the team that earned it when
 it is earned and never moves with the roster. The roster goes to everyone again when a switch takes effect
@@ -1168,6 +1253,9 @@ ignores. `SNAPSHOT_BINARY_VERSION` unchanged (the mode state is parsed afresh).
 | Field | Where | |
 |---|---|---|
 | `sd: 1` | `ModeSnapshot` (Bomb, Hostage Rescue) | The second team attacks (rescues) this round: the sides have swapped at half. Absent: the first team does (the first half, and every older host) |
+| `ft` | `ModeSnapshot` (Capture the Flag, Fort Wars) | Whole seconds each team has carried the enemy flag, in team order; in overtime only. Absent before it and from older hosts: nothing is shown |
+| `rs` | `ModeSnapshot` (Elimination, Bomb, Hostage Rescue) | Seconds left of the round's own clock. Absent between rounds, with a side empty, once the bomb is planted, and from older hosts: nothing is shown. Not the match's time left (a checkpoint carries that) |
+| `why: 'time'` | `elim` event, `a: 'win'` | The round was decided by its clock. Absent otherwise and from older hosts: the line then gives no reason |
 | `{ e: 'sides', a: 'swap', round, team }` | event | The sides swapped before round `round`; `team` attacks (rescues) from now on. Receivers show "Sides swap: you are now …" |
 
 **An older client** on a new host keeps the first team as the attackers after the swap: its bomb and hostage

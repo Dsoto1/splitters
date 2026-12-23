@@ -1,4 +1,4 @@
-import { CORE_WEAPONS, MATCH_LIMITS, cleanMapName, MATCH_MIN_SECONDS, MATCH_WEAPONS, type GameEvent, type MatchSummary } from '@tiletrigger/shared';
+import { CORE_WEAPONS, MATCH_LIMITS, cleanMapName, MATCH_MIN_SECONDS, MATCH_WEAPONS, type GameEvent, type MatchSummary, type RoundWinWhy } from '@tiletrigger/shared';
 
 /** Rounds that count towards accuracy: guns' rounds (not melee, not projectiles), as the Most Accurate award counts them (sim/awards.ts). */
 const gunRound = (w: string): boolean => {
@@ -13,6 +13,13 @@ export function matchResult(ev: RoundEnd, slot: number, team: string | null): Ma
   if (ev.outcome) return ev.outcome === 'victory' ? 'win' : 'loss';
   if ('team' in ev) return !team ? 'none' : ev.team === null || ev.team === undefined ? 'draw' : ev.team === team ? 'win' : 'loss';
   return ev.winner === null ? 'draw' : ev.winner === slot ? 'win' : 'loss';
+}
+
+/** Why it ended so, for the final board's top line: what broke the tie, or nobody won (not where everyone is on one side, `allied`). */
+export type EndReason = RoundWinWhy | 'draw';
+export function endReason(ev: RoundEnd, allied: boolean): EndReason | null {
+  if (ev.why) return ev.why;
+  return !ev.outcome && !allied && (ev.team === undefined ? ev.winner : ev.team) === null ? 'draw' : null;
 }
 
 /**
@@ -58,6 +65,10 @@ export class CareerTally {
     this.done = false;
   }
 
+  /**
+   * Counted at most up to what the hub keeps of one match (MATCH_LIMITS): over it, it refuses the whole match. A long
+   * Zombies match, which has no time limit, can get there.
+   */
   event(ev: GameEvent): void {
     if (this.done) return;
     const me = this.me();
@@ -66,7 +77,7 @@ export class CareerTally {
       if (ev.s !== me || !gunRound(ev.w)) return;
       const flying = ev.fl?.length ? new Set(ev.fl) : null;
       const r = this.roundsOf(ev.w);
-      for (let i = 0; i < ev.to.length; i++) {
+      for (let i = 0; i < ev.to.length && this.shots < MATCH_LIMITS.shots; i++) {
         this.shots++;
         r[0]++;
         const h = ev.hit[i];
@@ -76,7 +87,7 @@ export class CareerTally {
         }
       }
     } else if (ev.e === 'impact') {
-      if (ev.s === me && gunRound(ev.w) && ev.hit !== null && ev.hit !== me && this.enemies(me, ev.hit)) {
+      if (ev.s === me && this.shots < MATCH_LIMITS.shots && gunRound(ev.w) && ev.hit !== null && ev.hit !== me && this.enemies(me, ev.hit)) {
         this.hits++;
         const r = this.roundsOf(ev.w);
         // (A hit counted here was a round fired; a gun's hits never pass its rounds.)
@@ -84,9 +95,10 @@ export class CareerTally {
       }
     } else if (ev.e === 'kill') {
       if (ev.victim === me) {
-        this.deaths++;
+        this.deaths = Math.min(MATCH_LIMITS.deaths, this.deaths + 1);
         this.streak = 0;
       } else if (ev.killer === me && !ev.tk) {
+        if (this.kills >= MATCH_LIMITS.kills) return;
         this.kills++;
         this.streak++;
         this.bestStreak = Math.max(this.bestStreak, this.streak);

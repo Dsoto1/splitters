@@ -25,6 +25,8 @@ export interface EnvPart {
 export interface EnvModel {
   levels: { distance: number; crossed: boolean; parts: EnvPart[] }[];
   triangles: number[];
+  /** Frees what is left of the file, its stand-in's picture, once nothing draws it (else it goes with the scene). */
+  dispose(): void;
 }
 
 /**
@@ -50,10 +52,12 @@ export async function loadEnvModel(scene: Scene, file: string): Promise<EnvModel
     const tex = (m.material as { albedoTexture?: BaseTexture | null } | null)?.albedoTexture ?? null;
     level.parts.push({ material, data, wind: uv2 ? Float32Array.from(uv2) : null, sideOrientation: m.sideOrientation, texture: tex });
   }
-  // The container's own meshes are no longer needed (its textures are, for the stand-in).
-  for (const m of [...container.meshes]) m.dispose(false, false);
+  // The container's own meshes and materials are no longer needed (its textures are, for the stand-in). The materials
+  // follow the scene's grade: left alone they would hold the whole file for as long as the scene lives.
+  for (const m of container.meshes.splice(0)) m.dispose(false, false);
+  for (const m of container.materials.splice(0)) m.dispose(false, false);
   const levels = [...byLevel.entries()].sort((a, b) => a[0] - b[0]).map(([, l]) => l);
-  return { levels, triangles: levels.map((l) => l.parts.reduce((n, p) => n + (p.data.indices?.length ?? 0) / 3, 0)) };
+  return { levels, triangles: levels.map((l) => l.parts.reduce((n, p) => n + (p.data.indices?.length ?? 0) / 3, 0)), dispose: () => container.dispose() };
 }
 
 /**

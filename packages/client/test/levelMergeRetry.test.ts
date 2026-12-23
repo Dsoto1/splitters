@@ -1,9 +1,13 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { InternalTexture, InternalTextureSource } from '@babylonjs/core/Materials/Textures/internalTexture';
+import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Scene } from '@babylonjs/core/scene';
 import { buildMapGeometry, type MapDocument, type WorldBox } from '@tiletrigger/shared';
 import { makeMap } from '../../shared/test/helpers.ts';
+import { cloudShadowMaterials, enableCloudShadows } from '../src/game/cloudShadows.ts';
 import { MapStyler } from '../src/mapMeshes.ts';
 
 /**
@@ -102,6 +106,19 @@ describe('the level merge when a picture fails to load', () => {
     expect(over).toBe('skipped: TypeError: Failed to fetch');
     // (The patterns' texture size is merged by then, and only then the pictures' fails: nothing of it stays beside the pieces.)
     expect(all()).toEqual(built);
+  });
+
+  it("never served under moving clouds: their shade stays, which every lit material of the match waits for", async () => {
+    const shade = RawTexture.CreateRGBATexture(new Uint8Array([255, 255, 255, 255]), 1, 1, scene);
+    enableCloudShadows(scene, shade, new DirectionalLight('sun', new Vector3(0, -1, 0), scene));
+    failing = Infinity;
+    const never = merge();
+    await vi.runAllTimersAsync();
+    expect(await never).toBe('skipped: TypeError: Failed to fetch');
+    expect(cloudShadowMaterials(scene)).toBeGreaterThan(0);
+    // (Thrown away with the sizes merged by then, it left the match without ground, walls, players and guns: Sandgate, 2026-12-23.)
+    expect(scene.textures).toContain(shade);
+    expect(shade.getInternalTexture()).not.toBeNull();
   });
 
   it('left while it waits: nothing is asked for any more', async () => {

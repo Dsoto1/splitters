@@ -1,6 +1,6 @@
 import { WHEEL_CATEGORIES, WHEEL_CATEGORY_LABELS, type WheelCategory, wheelCategoryOf } from './wheelCategories.ts';
 import { teamTotals } from './teamTotals.ts';
-import { CLASS_DEFS, CLASS_IDS, CORE_WEAPONS, EXTRA_POWERUPS, NPC_ID_BASE, TICK_RATE, powerupSeconds, type PowerTicks, lookBranch, nameWithoutRank, shownRank, weaponByCode, type ShownRank, type Faction, type InsigniaId, type MatchAward, type MatchPhase, type RoundWinWhy, type RosterEntry, type ScoreEntry, type ServerStats } from '@tiletrigger/shared';
+import { CLASS_DEFS, CLASS_IDS, CORE_WEAPONS, EXTRA_POWERUPS, NPC_ID_BASE, TICK_RATE, powerupSeconds, type PowerTicks, lookBranch, nameWithoutRank, shownRank, weaponByCode, type ShownRank, type Faction, type InsigniaId, type MatchAward, type MatchPhase, type RosterEntry, type ScoreEntry, type ServerStats } from '@tiletrigger/shared';
 import { slotColor } from './view.ts';
 import { PARTY_COLOR, ffaPartyMate } from './ffaParty.ts';
 import { type PlantHint, plantHintText } from './plantHint.ts';
@@ -9,7 +9,8 @@ import { weaponIcon } from '../frontend/weaponIcons.ts';
 import { powerupLine } from './powerupLook.ts';
 import { Minimap } from './minimap.ts';
 import { opacityText, setHidden, setStyle, setText, setTitle } from './domWrites.ts';
-import { ScoreBoard, type BoardData, type BoardRow } from './scoreBoard.ts';
+import { ScoreBoard, killsColumn, type BoardData, type BoardRow } from './scoreBoard.ts';
+import type { EndReason } from './careerTally.ts';
 import { readSquads, squadGroups, squadHonours, type SquadHonours } from './squadBoard.ts';
 import { HEAVY_LOOK, HURT_LOOKS, HeavyFade, HurtFade, paintVignette } from './hurtVignette.ts';
 import { LOW_HEALTH_LOOK } from './lowHealth.ts';
@@ -56,8 +57,15 @@ const HAZARD_DEATHS: Record<string, string> = {
   'core.wreck': 'went up with a vehicle',
   'core.roadkill': 'was run over',
 };
-/** The result banner's reason when a tie-break decided the match (round_end `why`: CTF after overtime). */
-const WIN_WHY: Record<RoundWinWhy, string> = { flag: ' on flag time', kills: ' on kills' };
+/** What the banner says while you are down, by mode (the round modes and Breakthrough: modeHud.ts sets it). */
+export const waitLabelOf = (mode: string): string => (mode === 'core.zombies' || mode === 'core.horde' ? 'Down: back at the next wave' : 'Respawning…');
+/** In the modes of rounds. */
+export const OUT_THIS_ROUND = 'Out until the next round';
+/** The same for whoever came in during the round and has had no body yet. */
+const JOINS_NEXT_ROUND = 'You join at the next round';
+
+/** What follows the result's words: the tie-break that decided the match (round_end `why`: CTF after overtime), or that nobody won. */
+const WIN_WHY: Record<EndReason, string> = { flag: ' on flag time', kills: ' on kills', draw: ': a draw' };
 
 /** Kill-feed labels for things that aren't weapons (no model to draw an icon from). */
 const OTHER_LABELS: Record<string, string> = { 'core.overdrive': 'Overdrive', 'core.barrel': 'Barrel', 'core.wreck': '✹ Wreck', 'core.roadkill': 'Roadkill', 'core.punch': 'Punch', 'core.kick': 'Kick' };
@@ -138,6 +146,7 @@ export class Hud {
   private pings = new Map<number, number>();
   /** The mode's per-player objective stat ('Caps', 'Bomb', 'Saves'), or null. */
   private objLabel: string | null = null;
+  private killsCol: [string, string] | undefined;
   /** Co-op and Zombies: everyone on one side, one list. */
   private coop = false;
   private readonly perf = this.$('perf');
@@ -200,6 +209,8 @@ export class Hud {
   reset(): void {
     this.feed.replaceChildren();
     this.banner.textContent = '';
+    this.banner.classList.remove('own');
+    this.bannerOwn = false;
     this.timer.textContent = '';
     this.modeLabel.textContent = '';
     this.sbLeft.innerHTML = '';
@@ -224,7 +235,7 @@ export class Hud {
     this.scopeLevel = 0;
     this.optic.hidden = true;
     this.scoreboard.hidden = true;
-    this.scoreboard.parentElement?.classList.remove('sb-up');
+    this.scoreboard.parentElement?.classList.remove('sb-up', 'sb-final');
     this.board.clear();
     this.boardOpen = false;
     this.pauseBoard?.clear();
@@ -250,6 +261,7 @@ export class Hud {
 
   /** The match's mode, for the scoreboard: its objective column, and co-op as one list. */
   setBoardMode(mode: string): void {
+    this.killsCol = killsColumn(mode);
     this.objLabel = mode === 'core.ctf' || mode === 'core.forts' ? 'Caps' : mode === 'core.bomb' ? 'Bomb' : mode === 'core.hostage' ? 'Saves' : mode === 'core.breakthrough' ? 'Obj' : null;
     this.coop = mode === 'core.coop' || mode === 'core.zombies' || mode === 'core.horde';
   }
@@ -454,6 +466,12 @@ export class Hud {
     return id ? this.teams?.find((t) => t.id === id) : undefined;
   }
 
+  /** Is anybody on this team, by the roster (standing, down, or gone with their place held)? */
+  hasTeam(id: string): boolean {
+    for (const p of this.roster.values()) if (p.team === id) return true;
+    return false;
+  }
+
   /** Team Deathmatch's points in team order, as the host keeps them (snapshot `tw.ts`; null: none sent). */
   setTeamLedger(points: readonly number[] | null): void {
     this.teamLedger = points;
@@ -507,6 +525,7 @@ export class Hud {
     const line = this.modeStatus;
     if (!line.firstChild) {
       this.modeStatusEnd = 0;
+      this.message.style.removeProperty('--under');
       // (No line, nothing to fit: the watch goes, so it doesn't outlive the match on the page's #hud: M01f.)
       this.release();
       return;
@@ -520,6 +539,8 @@ export class Hud {
     if (map && map.width > 0 && map.bottom > box.top + line.offsetTop) clear += map.left < box.left + box.width / 2 ? map.right - box.left : box.right - map.left;
     line.style.maxWidth = `${Math.max(200, Math.round(box.width - 2 * clear))}px`;
     this.modeStatusEnd = line.getBoundingClientRect().bottom - box.top;
+    // The message line stays under it (style.css #message): in a short view the status wraps to two rows.
+    this.message.style.setProperty('--under', `${Math.round(this.modeStatusEnd)}px`);
   }
 
   /** Where the mode's status line ends (px down this HUD; 0 with none). */
@@ -1145,7 +1166,11 @@ export class Hud {
     }
   }
 
-  setStatus(phase: MatchPhase, timeLeft: number, alive: boolean, winner: string | null, outcome: 'victory' | 'defeat' | null = null, why: RoundWinWhy | null = null): void {
+  private bannerOwn = false;
+  /** How the match ended, between matches (the banner, and the final board's top line). */
+  private result = '';
+
+  setStatus(phase: MatchPhase, timeLeft: number, alive: boolean, winner: string | null, outcome: 'victory' | 'defeat' | null = null, why: EndReason | null = null, newcomer = false): void {
     const m = Math.floor(timeLeft / 60);
     const s = String(timeLeft % 60).padStart(2, '0');
     setText(this.timer, phase === 'intermission' ? 'Intermission' : phase === 'waiting' || phase === 'countdown' ? '' : timeLeft ? `${m}:${s}` : '');
@@ -1161,10 +1186,14 @@ export class Hud {
       setHidden(this.countdown, true);
       setHidden(this.countdownInfo, true);
     }
+    this.result = phase !== 'intermission' ? '' : outcome === 'victory' ? 'Mission complete' : outcome === 'defeat' ? this.defeatLabel : `${winner ? `${winner} wins the match` : 'Match over'}${why ? WIN_WHY[why] : ''}`;
     if (phase === 'waiting') setText(this.banner, 'Waiting for players…');
     else if (phase === 'countdown') setText(this.banner, '');
-    else if (phase === 'intermission') setText(this.banner, outcome === 'victory' ? 'Mission complete' : outcome === 'defeat' ? 'Mission failed' : winner ? `${winner} wins the round${why ? WIN_WHY[why] : ''}` : 'Round over');
-    else setText(this.banner, alive ? '' : this.waitLabel);
+    else if (phase === 'intermission') setText(this.banner, this.result);
+    else setText(this.banner, alive ? '' : newcomer && this.waitLabel === OUT_THIS_ROUND ? JOINS_NEXT_ROUND : this.waitLabel);
+    // Your own wait stands in your own view; the rest is the whole screen's (split screen: style.css `#banner.own`).
+    const own = phase === 'playing' && !alive;
+    if (this.bannerOwn !== own) this.banner.classList.toggle('own', (this.bannerOwn = own));
   }
 
   /** "Go!" as the countdown ends. */
@@ -1220,6 +1249,8 @@ export class Hud {
 
   /** Shown while you are dead ("Respawning…", or "Next round" in Elimination). */
   waitLabel = 'Respawning…';
+  /** The banner when the players lose together (matchGoal.ts defeatLine). */
+  defeatLabel = 'Mission failed';
 
   kill(killer: number | null, victim: number, weapon: string, localSlot: number, headshot = false, teamKill = false, assisters: readonly number[] = []): void {
     const line = document.createElement('div');
@@ -1319,6 +1350,22 @@ export class Hud {
     this.lastObjectives = key;
     this.objectives.innerHTML = list.map((o) => `<div class="${o.state}">${escapeHtml(o.text)}</div>`).join('');
   }
+
+  /**
+   * A message that counts down (null: over). It gives way: while another message is on the line (a flag taken, the last
+   * round) it waits, and one that comes takes the line from it.
+   */
+  setCountMessage(text: string | null): void {
+    if (text === this.countText) return;
+    const on = this.message.classList.contains('on');
+    const ours = on && this.countText !== null && this.message.textContent === this.countText;
+    this.countText = text;
+    if (text === null) {
+      if (ours) this.message.classList.remove('on');
+    } else if (ours || !on) this.showMessage(text, 3);
+  }
+
+  private countText: string | null = null;
 
   showMessage(text: string, seconds: number): void {
     this.message.textContent = text;
@@ -1635,6 +1682,8 @@ export class Hud {
       // (Fireteams: the squad panel gives way to the board, style.css #hud.sb-up.)
       this.scoreboard.parentElement?.classList.toggle('sb-up', visible);
     }
+    // (The final board carries the result: the banner, behind it, stays away.)
+    this.scoreboard.parentElement?.classList.toggle('sb-final', visible && final);
     if (!visible) {
       this.boardOpen = false;
       return;
@@ -1732,7 +1781,8 @@ export class Hud {
     const spectators = watching.length ? `Spectating: ${watching.join(', ')}` : '';
     const note = [final && this.nextMap ? this.nextMap : '', this.onlineNote, spectators].filter(Boolean).join(' · ');
     const head = `${final ? 'Final · ' : ''}${this.mapName} · ${this.modeLabel.textContent ?? ''}${final ? '' : clock}`;
-    const flags = { cls: this.classes.size > 0, obj: this.objLabel, ping: this.pings.size > 0, ...(squads ? { pts: true } : {}) };
+    const result = final && this.result ? { result: this.result } : {};
+    const flags = { ...result, cls: this.classes.size > 0, obj: this.objLabel, ping: this.pings.size > 0, ...(this.killsCol ? { kills: this.killsCol } : {}), ...(squads ? { pts: true } : {}) };
     if (!this.teams) {
       return { head, note, kind: this.coop ? 'coop' : 'ffa', groups: [{ id: 'all', name: '', color: '', score: 0, lead: false, rows: sorted.map(row) }], ...flags };
     }

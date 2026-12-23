@@ -36,17 +36,19 @@ import type { MapPath } from '../map/schema.ts';
 import { serializeMap } from '../map/validate.ts';
 import { getEnvSpecies } from '../content/environment.ts';
 import { getKitFamily } from '../content/kitProps.ts';
+import { LEGACY_PACK_PROPS } from '../content/legacyPacks.generated.ts';
 import { getProp } from '../content/props.ts';
 import { ceilingCommand, doorCommand, eraseCommand, openingCommand, postCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, wallCommand, type BayRect, type EraseTarget, type MapEdge } from './buildTool.ts';
 import type { BuildingData, BuildingEdgeStyle, BuildingStair, DoorStyle, PostLook } from '../map/schema.ts';
+import { pieceAsItStands } from './buildingJoins.ts';
 import { openerLogicCommand } from './wallCard.ts';
-import { applyCommand, isEmptyCommand, type EditCommand } from './commands.ts';
+import { applyCommand, isEmptyCommand, refusalWords, type EditCommand } from './commands.ts';
 import { withGroupsTidied } from './groups.ts';
 import { withStructuresReseated } from './structures.ts';
 import { newId as newEntityId } from './ids.ts';
 import { deleteCommand, newScenarioEntities, paintCommand, placeTileCommand, SCENARIO_PALETTE, setThemeCommand, type PaintScope, type ScenarioPaletteKey, type Selection } from './operations.ts';
 import { entityRow } from './entityRows.ts';
-import { emptyPaint, materialRefusal, paintLabel, structurePaintCommand, structurePaintTarget, targetName, type PieceScope, type StructureTarget } from './paintTargets.ts';
+import { changeRefusal, emptyPaint, materialRefusal, paintLabel, structurePaintCommand, structurePaintTarget, targetName, type PieceScope, type StructureTarget } from './paintTargets.ts';
 import { PATH_GRAB_M, pathStretchAt, pathWithLength, setPathsCommand, withoutPathPoint, withPathPoint, withPathPointAdded } from './pathEdit.ts';
 import { setDayCycleCommand, setTimeOfDayCommand } from './skyWeather.ts';
 import { placePresetCommand } from './presets.ts';
@@ -131,7 +133,7 @@ export class MapActions {
   /** Run a command as MapMaker's `run` does (groups tidied in the same step); throws with MapMaker's wording when refused. */
   run(label: string, r: EditCommand | { error: string } | { command: EditCommand }): void {
     const cmd = 'command' in r ? r.command : r;
-    if ('error' in cmd) throw new Error(`Can't ${label.toLowerCase()}: ${cmd.error}`);
+    if ('error' in cmd) throw new Error(refusalWords(label, cmd.error));
     if (isEmptyCommand(cmd)) return;
     // Auto-paint follows sculpting: the ground an edit moved is repainted by the terrain's rules in the same undo step.
     const painted = this.autoPaint ? commandWithTerrainRules(cmd) : cmd;
@@ -239,7 +241,7 @@ export class MapActions {
       const v = to[axis];
       if (v === null || v === undefined) continue;
       const why = this.try(label, transformCommand(this.doc, this.sel(id), { set: { id, axis, value: v } } as Transform, this.catalog, this.placeLib));
-      if (why && why !== 'no move') throw new Error(`Can't ${label.toLowerCase()}: ${why}`);
+      if (why && why !== 'no move') throw new Error(refusalWords(label, why));
     }
   }
 
@@ -290,8 +292,9 @@ export class MapActions {
   // ---------------------------------------------------------------- Structure paint (B)
 
   /**
-   * What a step names to paint: a set piece's part (its index, as the Parts list and Hide count them) and which surface
-   * of it, a tile's surface, or a free block. Refuses what the tool refuses (glass, a prop, a part that isn't there).
+   * What a step names to paint: a set piece's part (its index, as the Parts list and Hide count them: the parts this
+   * copy draws, `sp_<copy>_<n>`) and which surface of it, a tile's surface, or a free block. Refuses what the tool
+   * refuses (glass, a prop, a part that isn't there).
    */
   paintTarget(id: string, opts: { part?: number; surface?: SurfaceSlot } = {}): StructureTarget {
     const surface = (): SurfaceSlot => {
@@ -307,7 +310,7 @@ export class MapActions {
       return { kind: 'block', block: e };
     }
     const placement = this.placement(id);
-    const def = this.placeLib.pieces.get(placement.piece);
+    const def = pieceAsItStands(this.doc, this.placeLib.pieces, placement);
     const index = need(opts.part, 'part');
     const part = def?.parts[index];
     if (!def || !part) throw new Error(`${placement.piece} has no part ${index}${def ? ` (0 to ${def.parts.length - 1})` : ''}`);
@@ -360,7 +363,7 @@ export class MapActions {
    * ground on a wall, as the tool does. Returns the step's name, as the undo list would show it.
    */
   paintOn(t: StructureTarget, style: SurfaceStyle | null, scope: PaintScope | PieceScope): string {
-    const why = style ? materialRefusal(t, style.material) : null;
+    const why = (style && materialRefusal(t, style.material)) ?? changeRefusal(this.doc, t);
     if (why) throw new Error(`Can't paint: ${why}`);
     const piece = scope === 'part' || scope === 'piece';
     if ((t.kind === 'part') !== piece) throw new Error(t.kind === 'part' ? "a set piece's paint goes on the `part` or across the `piece`" : `no scope ${scope} for a ${t.kind} (surface, sameType, level, all)`);
@@ -388,10 +391,15 @@ export class MapActions {
     this.run('Delete', deleteCommand(this.doc, sel));
   }
 
-  /** The palette's prop clicked looking straight down on (x, z): where it lands, the prop tool's facing; returns its id. */
+  /**
+   * The palette's prop clicked looking straight down on (x, z): where it lands, the prop tool's facing; returns its id.
+   * A piece of the two old asset packs is refused, as the palette has no card for one (content/legacy-packs.json); those a
+   * map has already can be moved, turned, scaled and copied like any other.
+   */
   placeProp(model: string, x: number, z: number): string {
     const def = getProp(model);
     if (!def) throw new Error(`unknown prop ${model}`);
+    if (LEGACY_PACK_PROPS.includes(model)) throw new Error(`${def.displayName} (${model}) comes from an old asset pack we no longer build with: take a piece of ours (maps that have one keep it)`);
     const at = this.propSpot(model, x, z);
     const id = newEntityId('prop');
     this.run(`Place ${def.displayName}`, { kind: 'addEntities', entities: [{ id, kind: 'prop', position: at, model, yaw: this.propYaw, scale: 1, solid: true, tint: null }] });
@@ -891,7 +899,7 @@ export class MapActions {
       case 'ramp': {
         const num = (v: unknown) => (v === undefined || v === null ? undefined : Number(v));
         const i = this.ramp({ from: need(s.from, 'from') as [number, number], to: need(s.to, 'to') as [number, number], width: Number(s.width ?? 8), fromY: num(s.fromY), toY: num(s.toY), blend: num(s.blend) });
-        return `ramp ${i.length} m long, ${i.rise} m up, ${i.slopeDegrees}°${i.walkable ? '' : ' (too steep to walk)'}${i.vehiclesStopped.length ? ` (${rampVehicleVerdict(i)})` : ''}`;
+        return `ramp ${i.length} m long, ${i.rise} m up, ${i.slopeDegrees}°${i.bots ? '' : i.walkable ? ' (bots may find no way up)' : ' (too steep to walk)'}${i.vehiclesStopped.length ? ` (${rampVehicleVerdict(i)})` : ''}`;
       }
       case 'plateau': {
         const num = (v: unknown) => (v === undefined || v === null ? undefined : Number(v));

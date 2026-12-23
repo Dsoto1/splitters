@@ -1,0 +1,216 @@
+{
+  "control": {
+    "dirty": false,
+    "listedInTab": [],
+    "freshPage": {
+      "saved": "Mine",
+      "drafts": []
+    }
+  },
+  "case": {
+    "draftRowsBeforeTheLastEdit": [
+      {
+        "name": "First",
+        "editRev": 1
+      }
+    ],
+    "afterSave": {
+      "dirty": false,
+      "listedInTab": []
+    },
+    "freshPage": {
+      "saved": "Mine",
+      "drafts": [
+        "Mine"
+      ]
+    },
+    "reload": {
+      "resumed": true,
+      "shows": "Mine",
+      "dirty": true,
+      "toasts": [
+        "Back to \"Mine\" after the reload: your unsaved changes are here, and a newer save (time) is in your maps. Save asks before replacing it"
+      ]
+    }
+  },
+  "afterReload": {
+    "cancel": {
+      "asks": {
+        "title": "Saved somewhere else",
+        "text": "\"Mine\" was saved somewhere else since you opened it (time): in another tab, or a file with the same map was imported.",
+        "choices": [
+          "Save as a copy",
+          "Replace it",
+          "Cancel"
+        ]
+      },
+      "saveReturned": false,
+      "pageNow": {
+        "id": "map_x",
+        "name": "Mine",
+        "dirty": true
+      },
+      "toasts": [
+        "Back to \"Mine\" after the reload: your unsaved changes are here, and a newer save (time) is in your maps. Save asks before replacing it"
+      ],
+      "freshPage": {
+        "saved": "Mine",
+        "drafts": [
+          "Mine"
+        ],
+        "versions": [
+          "Mine",
+          "Alpha"
+        ]
+      },
+      "mapsInLibrary": [
+        "Mine"
+      ]
+    },
+    "replace": {
+      "asks": {
+        "title": "Saved somewhere else",
+        "text": "\"Mine\" was saved somewhere else since you opened it (time): in another tab, or a file with the same map was imported.",
+        "choices": [
+          "Save as a copy",
+          "Replace it",
+          "Cancel"
+        ]
+      },
+      "saveReturned": true,
+      "pageNow": {
+        "id": "map_x",
+        "name": "Mine",
+        "dirty": false
+      },
+      "toasts": [
+        "Back to \"Mine\" after the reload: your unsaved changes are here, and a newer save (time) is in your maps. Save asks before replacing it",
+        "Saved \"Mine\"",
+        "Saved \"Mine\" in place of the newer save from another tab or file: that one stays in Versions…"
+      ],
+      "freshPage": {
+        "saved": "Mine",
+        "drafts": [],
+        "versions": [
+          "Mine",
+          "Mine",
+          "Alpha"
+        ]
+      },
+      "mapsInLibrary": [
+        "Mine"
+      ]
+    },
+    "copy": {
+      "asks": {
+        "title": "Saved somewhere else",
+        "text": "\"Mine\" was saved somewhere else since you opened it (time): in another tab, or a file with the same map was imported.",
+        "choices": [
+          "Save as a copy",
+          "Replace it",
+          "Cancel"
+        ]
+      },
+      "saveReturned": true,
+      "pageNow": {
+        "id": "map_hdjyvek6sm",
+        "name": "Mine copy",
+        "dirty": false
+      },
+      "toasts": [
+        "Back to \"Mine\" after the reload: your unsaved changes are here, and a newer save (time) is in your maps. Save asks before replacing it",
+        "Saved \"Mine copy\""
+      ],
+      "freshPage": {
+        "saved": "Mine",
+        "drafts": [
+          "Mine"
+        ],
+        "versions": [
+          "Mine",
+          "Alpha"
+        ]
+      },
+      "mapsInLibrary": [
+        "Mine copy",
+        "Mine"
+      ]
+    },
+    "replace, one more edit first": {
+      "asks": {
+        "title": "Saved somewhere else",
+        "text": "\"Mine, edited\" was saved somewhere else since you opened it (time): in another tab, or a file with the same map was imported.",
+        "choices": [
+          "Save as a copy",
+          "Replace it",
+          "Cancel"
+        ]
+      },
+      "saveReturned": true,
+      "pageNow": {
+        "id": "map_x",
+        "name": "Mine, edited",
+        "dirty": false
+      },
+      "toasts": [
+        "Back to \"Mine\" after the reload: your unsaved changes are here, and a newer save (time) is in your maps. Save asks before replacing it",
+        "Saved \"Mine, edited\"",
+        "Saved \"Mine, edited\" in place of the newer save from another tab or file: that one stays in Versions…"
+      ],
+      "freshPage": {
+        "saved": "Mine, edited",
+        "drafts": [],
+        "versions": [
+          "Mine, edited",
+          "Mine",
+          "Alpha"
+        ]
+      },
+      "mapsInLibrary": [
+        "Mine, edited"
+      ]
+    }
+  },
+  "nothingHeld": [
+    {
+      "saveAfterLastEditMs": 390,
+      "dirty": false,
+      "listedInTab": [],
+      "freshPage": {
+        "saved": "Mine",
+        "drafts": []
+      }
+    },
+    {
+      "saveAfterLastEditMs": 398,
+      "dirty": false,
+      "listedInTab": [],
+      "freshPage": {
+        "saved": "Mine",
+        "drafts": [
+          "Mine"
+        ]
+      }
+    },
+    {
+      "saveAfterLastEditMs": 399,
+      "dirty": false,
+      "listedInTab": [],
+      "freshPage": {
+        "saved": "Mine",
+        "drafts": [
+          "Mine"
+        ]
+      }
+    },
+    {
+      "saveAfterLastEditMs": 400,
+      "dirty": false,
+      "listedInTab": [],
+      "freshPage": {
+        "saved": "Mine",
+        "drafts": []
+      }
+    }
+  ]
+}

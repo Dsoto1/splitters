@@ -9,7 +9,7 @@ import '@fontsource/chakra-petch/700-italic.css';
 import '@fontsource/barlow/400.css';
 import '@fontsource/barlow/500.css';
 import '@fontsource/barlow/600.css';
-import { HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, gameIsGone, keepJoining, mayTakeOver, rejoinDroppedHost, type DropRejoin, type JoinTry, isUnlistedMap, isGameMode, isHiddenMode, isMenuMode, MODE_LABELS, mapCanRun, matchProgress, newUnlocks, nextGoals, playableModes, playlistNext, rulesForMap, rulesForMode, newId, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick } from '@tiletrigger/shared';
+import { HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, agedCheckpoint, gameIsGone, keepJoining, mayTakeOver, rejoinDroppedHost, type DropRejoin, type JoinTry, isUnlistedMap, isGameMode, isHiddenMode, isMenuMode, MODE_LABELS, mapCanRun, matchProgress, newUnlocks, nextGoals, playableModes, playlistNext, rulesForMap, rulesForMode, newId, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick } from '@tiletrigger/shared';
 import { AudioSystem } from './audio/audio.ts';
 import type { MusicPlayer, MusicScene } from './audio/music.ts';
 import { createEngine, type RendererKind } from './engine.ts';
@@ -687,10 +687,7 @@ class App {
     // a crashed host's is hidden once it misses a check-in (the checkpoint never carries a listing's secret).
     if (old) dropListing(old.id, old.secret);
     this.chain = null;
-    const restore: MatchCheckpoint = { ...cp, timeLeft: cp.timeLeft > 0 ? Math.max(1, Math.round(cp.timeLeft - age)) : 0 };
-    // An open vote's clock moved on too (a closed one keeps its winner).
-    if (cp.vote && cp.vote.w === undefined) restore.vote = { ...cp.vote, left: Math.max(0, Math.round(cp.vote.left - age)) };
-    this.playLocal(end.map, cp.rules, cp.fill, cp.skill, undefined, { peer: standby, ...(cp.listing ? { listing: cp.listing.name } : {}) }, false, { restore, greeting: 'The host left: you host the match now' });
+    this.playLocal(end.map, cp.rules, cp.fill, cp.skill, undefined, { peer: standby, ...(cp.listing ? { listing: cp.listing.name } : {}) }, false, { restore: agedCheckpoint(cp, age), greeting: 'The host left: you host the match now' });
   }
 
   /** Quick start from a URL (?offline=sandgate, &gamemode=core.ctf): the map's own mode (or the one asked for) and a default bot count; `extra` adds rules (Classes). */
@@ -848,7 +845,7 @@ class App {
   private playLocalWith(m: MatchCode, map: Parameters<typeof rulesForMap>[0], rules: MatchRules, botFill: number, difficulty: 'easy' | 'normal' | 'hard', carry: CarryOver | undefined, hosting: Travel['hosting'], autoHost: boolean, extra: { restore?: MatchCheckpoint; greeting?: string; spectate?: boolean }): void {
     // Played in this tab: a reload ends it, and the menu then says it can't be rejoined (liveMatch.ts).
     rememberLiveMatch({ kind: 'local' });
-    this.startSession(m, new m.LocalTransport(map, { name: this.front!.displayName || 'Player', verified: this.front!.verified, look: this.front!.look, botFill, difficulty, botSet: this.botSet, rules, party: myParty(), rankPoints: myRankPoints(), ...((em, tt) => ({ ...(em ? { emblem: em } : {}), ...(tt ? { title: tt } : {}) }))(myEmblem(), myTitle()), ...(carry ? { carry } : {}), ...(extra.restore ? { restore: extra.restore } : {}), ...(extra.spectate ? { spectate: true } : {}), ...(TEST ? { test: TEST } : {}) }), {
+    this.startSession(m, new m.LocalTransport(map, { name: this.front!.displayName || 'Player', verified: this.front!.verified, look: this.front!.look, botFill, difficulty, botSet: this.botSet, rules: this.storyRun ? { ...rules, missionEnds: true } : rules, party: myParty(), rankPoints: myRankPoints(), ...((em, tt) => ({ ...(em ? { emblem: em } : {}), ...(tt ? { title: tt } : {}) }))(myEmblem(), myTitle()), ...(carry ? { carry } : {}), ...(extra.restore ? { restore: extra.restore } : {}), ...(extra.spectate ? { spectate: true } : {}), ...(TEST ? { test: TEST } : {}) }), {
       exitLabel: 'Leave match',
       exitOnF5: false,
       hostable: true,
@@ -856,6 +853,7 @@ class App {
       hosting,
       autoHost,
       rotation: this.rotationOpts(),
+      story: !!this.storyRun,
       ...(extra.greeting ? { greeting: extra.greeting } : {}),
       onExit: (reason, travel) => {
         forgetLiveMatch();
@@ -1197,7 +1195,7 @@ class App {
     reconnectBanner(null);
   }
 
-  private startSession(m: MatchCode, transport: Transport, o: { exitLabel: string; exitOnF5: boolean; hostable?: boolean; chain?: boolean; hosting?: Travel['hosting']; autoHost?: boolean; greeting?: string; rotation?: SessionOptions['rotation']; tutorial?: boolean; range?: boolean; rangeBack?: string; rangeHeld?: (weapon: string | null) => void; rangeHand?: string; joinCode?: string; startLook?: SessionOptions['startLook']; onExit: (reason?: string, travel?: Travel, how?: 'lost' | 'rejected', end?: SessionEnd) => void; onReady?: () => void }): GameSession {
+  private startSession(m: MatchCode, transport: Transport, o: { exitLabel: string; exitOnF5: boolean; hostable?: boolean; chain?: boolean; hosting?: Travel['hosting']; autoHost?: boolean; greeting?: string; rotation?: SessionOptions['rotation']; story?: boolean; tutorial?: boolean; range?: boolean; rangeBack?: string; rangeHeld?: (weapon: string | null) => void; rangeHand?: string; joinCode?: string; startLook?: SessionOptions['startLook']; onExit: (reason?: string, travel?: Travel, how?: 'lost' | 'rejected', end?: SessionEnd) => void; onReady?: () => void }): GameSession {
     // A match has its own loading screen (players, map and weapons).
     finishBoot();
     $('menu').hidden = true;
@@ -1226,6 +1224,7 @@ class App {
       editMap: { kind: (id) => this.mapEditKind(id), open: (id) => void (this.afterMatch = () => void this.editMap(id)) },
       setupPanel: (p) => this.front!.pauseSetup(p),
       ...(o.rotation ? { rotation: o.rotation } : {}),
+      ...(o.story ? { story: true } : {}),
       ...(o.joinCode ? { joinCode: o.joinCode } : {}),
       ...(o.startLook ? { startLook: o.startLook } : {}),
       // The vote's cards: a suite map's own picture, else the shipped one.

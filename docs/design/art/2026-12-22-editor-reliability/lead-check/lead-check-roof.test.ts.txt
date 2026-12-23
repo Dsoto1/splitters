@@ -1,0 +1,36 @@
+// LEAD CHECK 2 (lane A's second session, 22 Dec 2026; evidence only, never part of the suite): the Structure Designer's
+// Save and a roof chosen in the designer, with the shared code alone (the helper saw it in the browser first).
+//   npx vitest run --config tools/proto/lead-check.vitest.config.ts
+import { expect, test } from 'vitest';
+import { writeFileSync } from 'node:fs';
+import { applyCommand, builtInSetPieces, designedStructure, designerMap, newMapDocument, roomCommand, saveStructureCommand, setRoofCommand, type MapDocument } from '../../packages/shared/src/index.ts';
+const ok = <T,>(r: T | { error: string }): T => {
+  if (r && typeof r === 'object' && 'error' in r) throw new Error((r as { error: string }).error);
+  return r as T;
+};
+test('a roof chosen in the Structure Designer, then Save', () => {
+  const lib = builtInSetPieces();
+  const d0 = newMapDocument('Lead check 2 (never saved)', new Date('2026-12-22T00:00:00Z'));
+  let map: MapDocument = { ...d0, classicStructure: { ...d0.classicStructure, tiles: [], theme: 'core.prototype' }, entities: [] };
+  const made = ok(roomCommand(map, { x0: 0, y0: 0, x1: 1, y1: 0 }, 0, 'room', lib));
+  map = applyCommand(map, made.command);
+  const p = map.setPieces!.find((x) => x.id === made.placement)!;
+  const prev = map.setPieceDefs!.find((x) => x.id === p.piece)! as never as Parameters<typeof designerMap>[0];
+  const out: Record<string, unknown> = { roofAsDrawn: (prev as { building: { roof?: string } }).building.roof ?? null };
+  // Open in the designer, choose another roof there (the inspector's Roof row runs this command), Save.
+  const start = designerMap(prev, { theme: map.classicStructure.theme });
+  let scratch = start.doc;
+  const sp = scratch.setPieces![0]!;
+  const roofCmd = ok(setRoofCommand(scratch, sp.id, 'hip', lib) as never) as { command?: unknown };
+  scratch = applyCommand(scratch, ((roofCmd as { command?: never }).command ?? roofCmd) as never);
+  const designed = designedStructure(scratch, lib)!;
+  out.roofInDesigner = designed.building.roof ?? null;
+  const saved = saveStructureCommand(map, designed, { id: (prev as { id: string }).id, displayName: 'Lead roof', prev: prev as never, moved: [0, 0] });
+  out.roofSaved = saved.def.building.roof ?? null;
+  // The same Save with no earlier version (a new structure's first Save).
+  const first = saveStructureCommand(map, designed, { id: 'local.lead_new', displayName: 'Lead new', prev: null, moved: [0, 0] });
+  out.roofSavedFirstTime = first.def.building.roof ?? null;
+  if (process.env.LEAD_CHECK_ROOF_OUT) writeFileSync(process.env.LEAD_CHECK_ROOF_OUT, JSON.stringify(out, null, 2) + '\n');
+  console.log(JSON.stringify(out));
+  expect(out.roofInDesigner).toBe('hip');
+});

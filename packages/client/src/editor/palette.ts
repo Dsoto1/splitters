@@ -467,7 +467,7 @@ export class Palette {
       ? `${keys.length} match${keys.length === 1 ? '' : 'es'}${pack ? ` in ${pack}` : ''}${keys.length > RESULTS_MAX ? ` (best ${RESULTS_MAX} shown)` : ''}`
       : pack
         ? `Nothing in ${pack} matches “${this.query}”.`
-        : `Nothing matches “${this.query}”. Try a shorter word, a theme (sci-fi, western) or a pack (Kenney).`;
+        : `Nothing matches “${this.query}”. Try a shorter word, a theme (sci-fi, western) or a pack (LowPolyAssets).`;
     this.renderOutside();
   }
 

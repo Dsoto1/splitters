@@ -16,6 +16,7 @@ import { buildingsOn, dressBuildingCommand, openingCommand, roomCommand, setRoof
 import { applyLookCommand, applyStoreyStyleCommand, isMyLook } from './myLooks.ts';
 import { mapLooksCommand } from './mapLooks.ts';
 import { buildingPartDress } from './building.ts';
+import { pieceAsItStands } from './buildingJoins.ts';
 
 /**
  * Which copies a click changes. A building's style lives with the building, so every linked copy changes whatever the
@@ -33,10 +34,10 @@ export function storeyName(z: number): string {
   return z === -1 ? 'basement' : `basement ${-z}`;
 }
 
-/** (Step 3.3) The storey of a building a part (`index` in its piece) is on; null: not a building's part (or its parts are older than the rules). */
+/** (Step 3.3) The storey of a building a part of a copy (`index`: its number there) is on; null: not a building's part (or its parts are older than the rules). */
 export function storeyOfPart(doc: MapDocument, placementId: string, index: number, library: SetPieceLibrary = builtInSetPieces()): number | null {
   const p = (doc.setPieces ?? []).find((x) => x.id === placementId);
-  const def = p && piecesFor(doc, library).get(p.piece);
+  const def = p && pieceAsItStands(doc, piecesFor(doc, library), p);
   if (!def?.building) return null;
   const at = buildingPartDress(def, index)?.addresses[0];
   const z = at ? Number(at.slice(0, at.indexOf(':'))) : NaN;
@@ -101,7 +102,7 @@ export function changeStyleHover(doc: MapDocument, placementId: string, style: s
   if (scope === 'storey' && t.building && storey !== undefined) {
     const own = storeyStyleOf(doc, placementId, storey, library);
     if (own === null) return null;
-    const building = styleName(def?.building?.style ?? '', doc, lib);
+    const building = styleName(p.pack ?? def?.building?.style ?? '', doc, lib);
     const words = (s: string) => (s ? styleName(s, doc, lib) : `the building's (${building})`);
     const what = `${name}, ${storeyName(storey)}${copies}`;
     const same = own === style && !lostStyle(doc, style);
@@ -167,12 +168,30 @@ export function clearPaintCommand(doc: MapDocument, ids: readonly string[], libr
   const commands: EditCommand[] = [];
   let cur = doc;
   const set = new Set(ids);
+  const buildings = buildingsOn(doc, library).filter((b) => set.has(b.placement.id));
+  const shared = new Set(buildings.map((b) => b.def.id));
+  // What the copies hold of their own (kit pieces; a building's copies, paint by part number: maps from before v69,
+  // "Keep current look"). Before the building's, or the paint would move to the building and stay on; and from every
+  // copy of the building, or its next edit would put what one still holds on all of them.
+  const before = (doc.setPieces ?? []).filter((p) => (p.overrides?.paint && (set.has(p.id) || shared.has(p.piece))) || (p.overrides?.roles && set.has(p.id)));
+  if (before.length) {
+    const after = before.map((p): SetPiecePlacement => {
+      const { roles, paint: _p, ...o } = p.overrides!;
+      void _p;
+      const overrides = { ...o, ...(roles && !set.has(p.id) ? { roles } : {}) };
+      const { overrides: _o, ...bare } = p;
+      void _o;
+      return Object.keys(overrides).length ? { ...bare, overrides } : bare;
+    });
+    commands.push({ kind: 'updateSetPieces', before, after });
+    cur = applyCommand(cur, commands[0]!);
+  }
   const done = new Set<string>();
-  for (const b of buildingsOn(doc, library)) {
-    if (!set.has(b.placement.id) || done.has(b.def.id)) continue;
+  for (const b of buildings) {
+    if (done.has(b.def.id)) continue;
     done.add(b.def.id);
     const own = b.def.building;
-    if (!own.roles && !own.paint && !b.placement.overrides?.roles) continue;
+    if (!own.roles && !own.paint) continue;
     const r = dressBuildingCommand(cur, b.placement.id, {
       roles: Object.fromEntries(SET_PIECE_ROLES.map((k) => [k, null])),
       ...(own.paint ? { paint: [{ at: Object.keys(own.paint), style: null }] } : {}),
@@ -180,19 +199,6 @@ export function clearPaintCommand(doc: MapDocument, ids: readonly string[], libr
     if ('error' in r) continue;
     commands.push(r.command);
     cur = applyCommand(cur, r.command);
-  }
-  // What the copies still hold of their own (kit pieces; a building's copies' paint by part number from before v69).
-  const before = (cur.setPieces ?? []).filter((p) => set.has(p.id) && (p.overrides?.roles || p.overrides?.paint));
-  if (before.length) {
-    const after = before.map((p): SetPiecePlacement => {
-      const { roles: _r, paint: _p, ...o } = p.overrides!;
-      void _r;
-      void _p;
-      const { overrides: _o, ...bare } = p;
-      void _o;
-      return Object.keys(o).length ? { ...bare, overrides: o } : bare;
-    });
-    commands.push({ kind: 'updateSetPieces', before, after });
   }
   return commands.length === 1 ? commands[0]! : { kind: 'batch', commands };
 }

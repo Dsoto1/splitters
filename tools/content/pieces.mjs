@@ -11,6 +11,13 @@ export const AXIS = {
   x: ([x, y, z]) => [y, -x, z],
 };
 
+/** Whether corners a, b, c go counter-clockwise seen from where `n` points: only then the game draws that side. */
+const facing = (n, a, b, c) => {
+  const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const [vx, vy, vz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  return (uy * vz - uz * vy) * n[0] + (uz * vx - ux * vz) * n[1] + (ux * vy - uy * vx) * n[2] >= 0;
+};
+
 export class Piece {
   /** `mats`: name -> { color: [r, g, b], emissive?: [r, g, b], metal?: number, rough?: number, alpha?: number }. */
   constructor(name, mats) {
@@ -26,11 +33,11 @@ export class Piece {
     return p;
   }
 
-  /** A quad from four corners (counter-clockwise seen from the front) with normal n. */
+  /** A quad from four corners (either way round) facing where its normal n points. */
   quad(mat, a, b, c, d, n) {
     const p = this.part(mat);
     const base = p.pos.length / 3;
-    for (const v of [a, b, c, d]) {
+    for (const v of facing(n, a, b, c) ? [a, b, c, d] : [a, d, c, b]) {
       p.pos.push(...v);
       p.nrm.push(...n);
     }
@@ -38,10 +45,11 @@ export class Piece {
     return this;
   }
 
-  /** An axis-aligned box from min to max, optionally turned by `yaw` about its own vertical centre line. */
-  box(mat, min, max, yaw = 0) {
-    const [x0, y0, z0] = min;
-    const [x1, y1, z1] = max;
+  /** An axis-aligned box between two opposite corners, optionally turned by `yaw` about its own vertical centre line. */
+  box(mat, from, to, yaw = 0) {
+    // (Either corner may be the lower one: a pair mirrored as `s * a, s * b` gives them the other way round, and the box would be inside out.)
+    const [x0, y0, z0] = from.map((v, i) => Math.min(v, to[i]));
+    const [x1, y1, z1] = from.map((v, i) => Math.max(v, to[i]));
     const cx = (x0 + x1) / 2;
     const cz = (z0 + z1) / 2;
     const c = Math.cos(yaw);
@@ -96,10 +104,11 @@ export class Piece {
     return this;
   }
 
+  /** A triangle (corners either way round) facing where its normal n points. */
   tri(mat, a, b, c, n) {
     const p = this.part(mat);
     const base = p.pos.length / 3;
-    for (const v of [a, b, c]) {
+    for (const v of facing(n, a, b, c) ? [a, b, c] : [a, c, b]) {
       p.pos.push(...v);
       p.nrm.push(...n);
     }

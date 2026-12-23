@@ -5,6 +5,7 @@ import { Scene } from '@babylonjs/core/scene';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { buildMapGeometry, groundKind, loadMap, newTerrain, terrainHeightAt, withPathsLaid, type MapDocument, type TerrainData } from '@tiletrigger/shared';
 import { BackdropVisuals } from '../src/backdrop.ts';
+import { watchCloudShadows } from '../src/game/cloudShadows.ts';
 import type { MapStyler } from '../src/mapMeshes.ts';
 import { makeMap } from '../../shared/test/helpers.ts';
 
@@ -294,6 +295,36 @@ describe('sculpting at the edge in MapMaker', () => {
     // (This test's styler makes a new ground material each time; the game's keeps one.)
     expect(s.materials.length).toBeLessThanOrEqual(materials + 1);
     for (const m of kept) expect(m.isDisposed(), m.name).toBe(false);
+  });
+
+  it('a new lowest ground, anywhere, draws all of it again but the sky: it stays, its picture with it', () => {
+    const { doc, s, show, land } = open('core.industrial');
+    watchCloudShadows(s);
+    const sky = s.getMeshByName('backdrop_sky')!;
+    const picture = (sky.material as StandardMaterial).reflectionTexture!;
+    const [was, names] = [land(), s.meshes.map((m) => m.name).sort()];
+    show(edited(doc, (t) => {
+      t.heights[30 * t.cols + 30] = -3000;
+    }));
+    expect(land()).not.toBe(was);
+    expect(s.meshes.map((m) => m.name).sort()).toEqual(names);
+    expect(s.getMeshByName('backdrop_sky')).toBe(sky);
+    expect((sky.material as StandardMaterial).reflectionTexture).toBe(picture);
+    expect(s.textures).toContain(picture);
+    // (What stands far out is made anew: with the clouds' shade in its first picture.)
+    const far = s.meshes.filter((m) => /^backdrop_(ridge|city)$/.test(m.name)).map((m) => m.material as StandardMaterial);
+    expect(far.length).toBeGreaterThan(0);
+    for (const m of far) expect(!!m.pluginManager?.getPlugin('CloudShadow'), m.name).toBe(true);
+  });
+
+  it('another sky takes the old one and its picture with it', () => {
+    const { doc, s, show } = open('core.industrial');
+    const sky = s.getMeshByName('backdrop_sky')!;
+    const pictures = s.textures.length;
+    show({ ...doc, backdrop: { ...doc.backdrop!, sky: 'sunset' } });
+    expect(sky.isDisposed()).toBe(true);
+    expect(s.meshes.filter((m) => m.name.startsWith('backdrop_sky'))).toHaveLength(1);
+    expect(s.textures.length).toBe(pictures);
   });
 
   it('takes the edge\'s new ground too, on a map whose land outside is the theme\'s', () => {

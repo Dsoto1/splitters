@@ -214,5 +214,55 @@ describe('PickupBatch', () => {
       batch.dispose();
       expect(scene.meshes.filter((m) => m.name.startsWith('pickupBatch_'))).toHaveLength(0);
     });
+
+    it('gone when its batch\'s mesh is gone: at the next frame, or as the batch is made again', () => {
+      const shadows = (scene: Scene) => scene.meshes.filter((m) => /^pickupBatch_.*_shadow$/.test(m.name));
+      for (const again of [false, true]) {
+        const { scene, pickup, batch } = setup();
+        batch.adopt(pickup('pickup_a', 0));
+        batch.update([new Vector3(0, 1, 0)]);
+        expect(shadows(scene).length).toBe(1);
+        const old = shadows(scene)[0]!;
+        scene.meshes.find((m) => m.name.startsWith('pickupBatch_') && m !== old)!.dispose(false, false);
+        // It would draw from buffers that went with the batch's mesh.
+        if (again) batch.adopt(pickup('pickup_b', 1));
+        batch.update([new Vector3(0, 1, 0)]);
+        expect(old.isDisposed()).toBe(true);
+        expect(shadows(scene).length).toBe(again ? 1 : 0);
+        batch.dispose();
+        expect(shadows(scene).length).toBe(0);
+      }
+    });
+
+    it('sharing its model\'s shape, not copying it; after a lost context too, and nothing the model needs goes with it', () => {
+      const { scene, source, pickup, batch } = setup();
+      batch.adopt(pickup('a', 0));
+      batch.update([new Vector3(1, 1, 0)]);
+      const caster = casters(scene)[0]!;
+      const shape = source.geometry!;
+      const own = caster.geometry!;
+      expect(own).not.toBe(shape);
+      const buffer = (m: Mesh, kind: string) => m.geometry!.getVertexBuffer(kind)!.getBuffer();
+      const shared = () => {
+        for (const kind of ['position', 'normal', 'uv']) expect(buffer(caster, kind), kind).toBe(buffer(source, kind));
+        expect(caster.getTotalIndices()).toBe(source.getTotalIndices());
+        expect(caster.getTotalVertices()).toBe(source.getTotalVertices());
+        expect(caster.subMeshes).toHaveLength(1);
+        expect(caster.subMeshes[0]!.indexCount).toBe(source.getTotalIndices());
+      };
+      shared();
+      expect(own.getIndexBuffer()).toBe(shape.getIndexBuffer());
+      // The engine makes every geometry again after a lost context.
+      for (const g of scene.geometries) g._rebuild();
+      shared();
+      expect(own.getIndexBuffer()).toBeTruthy();
+      const released: unknown[] = [];
+      const engine = scene.getEngine();
+      const release = engine._releaseBuffer.bind(engine);
+      engine._releaseBuffer = (b) => (released.push(b), release(b));
+      batch.dispose();
+      for (const kind of ['position', 'normal', 'uv']) expect(released).not.toContain(buffer(source, kind));
+      expect(shape.getIndexBuffer()!.references).toBeGreaterThan(0);
+    });
   });
 });

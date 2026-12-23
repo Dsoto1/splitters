@@ -1,0 +1,50 @@
+// Checks 3 and 4: a 2 x 2 bay room, one corner bay walled off, a Door in its one-bay wall. HOW=build (Build tool) | card (the wall's card).
+import { session, feats, plain, canon, snap as snapT, DIR, BUILD } from './lib.mjs';
+import { writeFileSync, existsSync, readFileSync } from 'node:fs';
+const HOW = process.env.HOW ?? 'card';
+const s = await session(`3-door-${HOW}`);
+// On a map that can't be drawn the editor throws from most of what follows: each step is tried and written down.
+for (const k of ['look', 'pic', 'part', 'drag', 'frames']) { const f = s[k]; s[k] = (...a) => f(...a).catch((e) => { console.log(`  (${k}: ${String(e.message).split('\n')[0]})`); return false; }); }
+const snap = async (s) => canon(JSON.parse(await snapT(s)));
+// A map that can't be drawn throws when its drawing is asked for: written down, not a stop.
+const drawnRaw = s.drawn; s.drawn = () => drawnRaw().catch((e) => { const m = String(e.message).split('\n')[0]; return new Proxy({ cannotBeDrawn: m }, { get: (o, k) => (k in o || typeof k === 'symbol' || k === 'toJSON' || k === 'then' ? o[k] : { parts: null, doors: 0 }) }); });
+const tag = `3 (${HOW === 'card' ? "wall's card" : 'Build tool'})`;
+try {
+  await s.open(); await s.newMap(96); await s.look([4, 22, -10], [4, 0, 4]);
+  await s.part('build:room'); await s.drag([2, 0, 2], [6, 0, 6]);
+  await s.part('build:wall'); const w1 = await s.drag([4, 0, 0.3], [4, 0, 3.9]); const w2 = await s.drag([0.3, 0, 4], [3.9, 0, 4]);
+  const [c] = await s.copies();
+  const edges = () => s.page.evaluate(() => { const d = window.__editor.doc.setPieceDefs?.[0]; return d?.building?.storeys.find((x) => x.z === 0)?.edges ?? {}; });
+  s.row(tag, 'setup: Room of 2 x 2 bays, Wall drawn round its south-west bay', 'one building, two one-bay inner walls', { w1, w2, edges: await edges(), n: (await s.copies()).length, toasts: await s.toasts() }, w1 && w2 && Object.values(await edges()).length === 2);
+  const said0 = await s.save('Relia Door'); const before = await snap(s); const draw0 = await s.drawn(); s.row(tag, 'Ctrl+S before the door', 'saved', said0, /^Saved/.test(said0));
+  await s.toasts(); let r;
+  if (HOW === 'build') { await s.part('buildopen:door'); r = await s.click([4, 0, 2]); }
+  else {
+    await s.page.evaluate(() => window.__editor.setTool({ kind: 'select' })); await s.look([-4, 12, -5], [4, 1, 2]);
+    const pt = await s.at([4, 2.2, 2]); await s.page.mouse.move(pt.x, pt.y); await s.frames(4); await s.page.mouse.click(pt.x, pt.y); await s.frames(4);
+    let where = await s.page.evaluate(() => [document.getElementById('ed-wall-where')?.textContent, JSON.stringify(window.__editor.wallPick)]);
+    if (!/"side":"[EW]"/.test(where[1] ?? '')) { await s.page.evaluate((id) => { const ed = window.__editor; ed.setSelection({ tiles: [], entities: [], setPieces: [id] }); ed.wallPick = { kind: 'building', placement: id, level: 0, edge: { bay: [1, 1], side: 'E' } }; ed.inspector.renderInspector(); }, c.id); await s.frames(3); where = ['(picked by an editor call, the click took another part) ' + where[0], await s.page.evaluate(() => document.getElementById('ed-wall-where')?.textContent)]; }
+    const rv = await s.rev(); await s.tap('#ed-wall-quick [data-opening="door"]'); r = { ok: await s.changed(rv), card: where.join(' | ') };
+  }
+  await s.frames(4); const draw1 = await s.drawn();
+  const hasDoor = Object.values(await edges()).some((v) => (typeof v === 'string' ? v : v.style) === 'door');
+  s.row(tag, 'the Door put in', 'the door stands in the wall, drawn, no error', { documentChanged: r.ok, card: r.card, doorInMap: hasDoor, drawnBefore: draw0[c.id], drawnAfter: draw1[c.id], toasts: await s.toasts() }, r.ok && hasDoor && JSON.stringify(draw0) !== JSON.stringify(draw1) && draw1[c.id].doors === 1);
+  await s.look([-6, 13, -8], [4, 0, 4]); await s.pic(`3-${HOW}-after-door`);
+  // Something else after it: is it drawn?
+  await s.look([14, 30, -10], [14, 0, 6]); await s.part('build:room'); const d2 = await s.drag([22, 0, 2], [26, 0, 6]); const cs = await s.copies(); const dr = await s.drawn(); const other = cs.find((x) => x.id !== c.id);
+  s.row(tag, 'another room drawn 14 m away', 'in the map and drawn', { documentChanged: d2, copies: cs.length, drawnParts: other ? dr[other.id]?.parts : null, toasts: await s.toasts() }, !!other && dr[other.id].parts > 0);
+  await s.look([14, 18, -20], [14, 0, 6]); await s.pic(`3-${HOW}-after-second-room`);
+  await s.page.evaluate(() => window.__editor.setTool({ kind: 'select' })).catch((e) => console.log('  (setTool:', String(e.message).split('\n')[0], ')'));
+  const now = await snap(s);
+  const text = await s.exportText().catch((e) => `no download: ${String(e).slice(0, 150)}`); writeFileSync(`${DIR}/${BUILD}/export-door-${HOW}.json`, text);
+  s.row(tag, 'File, Export file', 'a file', { bytes: text.length, toasts: await s.toasts(), thinnestBlock: (() => { try { return Math.min(...JSON.parse(text).setPieceDefs.flatMap((d) => d.parts).filter((q) => q.kind === 'block').flatMap((q) => q.size)); } catch { return null; } })() }, text[0] === '{');
+  const said = await s.save(); s.row(tag, 'Ctrl+S with the door in', 'saved', said, /^Saved/.test(said));
+  await s.page.waitForTimeout(4000); // the autosave's own delay: is a draft kept?
+  s.row(tag, 'the autosave, 4 s later', '(what it says)', await s.toasts(), null);
+  const back = await s.reload(); const n = await snap(s).catch(() => null);
+  const sig = async () => ({ doors: Object.values(await edges()).filter((v) => (typeof v === 'string' ? v : v.style) === 'door').length, buildings: (await s.copies()).length, drawn: await s.drawn() });
+  s.row(tag, 'page reloaded', 'the door and the second room are there', { said: back, sameAsBeforeReload: n === now, sameAsBeforeTheDoor: n === before, ...(await sig()) }, n === now);
+  const op = await s.openInNewTab('Relia Door'); s.row(tag, 'a new tab, File, Open…', 'the door and the second room are there', { said: op, ...(await sig()) }, (await sig()).doors >= 1 && (await sig()).buildings === 2);
+  await s.newMap(96); const imp = await s.importText(text); const q = await sig(); s.row(tag, 'New map, then the exported file imported', 'opens with the door', { said: imp, name: await s.page.evaluate(() => window.__editor.doc.metadata.name), ...q }, q.doors >= 1 && q.buildings === 2);
+  if (q.doors) { await s.toasts(); await s.undo(); }
+} catch (e) { s.row(tag, 'the script', 'runs to the end', String(e.stack).slice(0, 700), false); await s.pic(`3-${HOW}-crash`).catch(() => {}); } finally { await s.end(); }

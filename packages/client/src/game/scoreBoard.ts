@@ -99,6 +99,8 @@ export interface BoardSquad {
 }
 
 export interface BoardData {
+  /** The match's result, over the head on the final board ("Tide wins the match on flag time"). */
+  result?: string;
   /** Map · mode · time line. */
   head: string;
   /** A line under it (hosting online: listed or code only, players, the join code); '' for none. */
@@ -110,8 +112,15 @@ export interface BoardData {
   cls: boolean;
   obj: string | null;
   ping: boolean;
+  /** The kills column's head and what it means (killsColumn); absent: K, Kills. */
+  kills?: [string, string];
   /** Fireteams: a points column (squad points). */
   pts?: boolean;
+}
+
+/** The column of a player's score: kills, but Roulette's has its bonuses in it. */
+export function killsColumn(mode: string): [string, string] {
+  return mode === 'core.roulette' ? ['Pts', 'Points: a kill 1, and 1 for each bonus'] : ['K', 'Kills'];
 }
 
 export interface BoardLayout {
@@ -221,6 +230,7 @@ interface GroupEls {
 }
 
 export class ScoreBoard {
+  private result: HTMLElement | null = null;
   private head: HTMLElement | null = null;
   private note: HTMLElement | null = null;
   private body: HTMLElement | null = null;
@@ -249,7 +259,7 @@ export class ScoreBoard {
   /** Forget the DOM (the container was emptied, or a new match starts). */
   clear(): void {
     this.root.replaceChildren();
-    this.head = this.note = this.body = null;
+    this.result = this.head = this.note = this.body = null;
     this.groups = [];
     this.rows.clear();
     this.squadEls.clear();
@@ -260,9 +270,12 @@ export class ScoreBoard {
     const width = Math.min(this.opts.maxWidth, (window.innerWidth || this.opts.maxWidth) * 0.96 - 24);
     const layout = boardLayout(data, width);
     const columns = data.kind === 'ffa' ? ffaColumns(data.groups[0]?.rows ?? [], layout.cols) : data.groups.map((g) => g.rows);
-    const flags = `${data.cls ? 1 : 0}${data.obj ?? '-'}${data.ping ? 1 : 0}${data.pts ? 1 : 0}`;
+    const flags = `${data.kills?.[0] ?? 'K'}${data.cls ? 1 : 0}${data.obj ?? '-'}${data.ping ? 1 : 0}${data.pts ? 1 : 0}`;
     const shape = `${layout.name}|${layout.cols}|${layout.dense}|${layout.tall}|${flags}|${data.kind === 'ffa' ? columns.length : data.groups.map((g) => g.id).join(',')}`;
     if (shape !== this.shape || !this.body || this.body.parentNode !== this.root) this.build(data, layout, columns.length, shape);
+    const result = data.result ?? '';
+    if (this.result!.textContent !== result) this.result!.textContent = result;
+    this.result!.hidden = !result;
     if (this.head!.textContent !== data.head) this.head!.textContent = data.head;
     const note = data.note ?? '';
     if (this.note!.textContent !== note) this.note!.textContent = note;
@@ -300,11 +313,14 @@ export class ScoreBoard {
     columns.forEach((rows, i) => {
       const ge = this.groups[i]!;
       const want: HTMLElement[] = [ge.hd];
+      const own: HTMLElement[] = [];
       const squads = data.kind === 'teams' ? data.groups[i]?.squads : undefined;
       const add = (r: BoardRow) => {
         rank++;
         seen.add(r.slot);
-        want.push(this.row(r, data.kind === 'ffa' ? rank : 0).el);
+        const el = this.row(r, data.kind === 'ffa' ? rank : 0).el;
+        want.push(el);
+        if (r.me || r.hl === 'you') own.push(el);
       };
       if (squads) {
         for (const q of squads) {
@@ -314,6 +330,14 @@ export class ScoreBoard {
           for (const r of q.rows) add(r);
         }
       } else for (const r of rows) add(r);
+      // (Split screen: several rows of yours in one list keep to its edges side by side, not one on the other.)
+      own.forEach((el, k) => {
+        const at = `${k} ${own.length - 1 - k}`;
+        if (el.dataset.own === at) return;
+        el.dataset.own = at;
+        el.style.setProperty('--own-above', String(k));
+        el.style.setProperty('--own-below', String(own.length - 1 - k));
+      });
       const have = ge.list.children;
       let same = have.length === want.length;
       for (let j = 0; same && j < want.length; j++) same = have[j] === want[j];
@@ -371,6 +395,7 @@ export class ScoreBoard {
     const tpl = [data.kind === 'ffa' ? '2.1em' : '', 'minmax(0, 1fr)', data.cls ? 'minmax(0, 5.6em)' : '', '2.3em', '2.1em', '2.3em', data.obj ? '3.1em' : '', data.pts ? '2.9em' : '', data.ping ? '2.9em' : ''].filter(Boolean).join(' ');
     this.root.style.setProperty('--sb-tpl', tpl);
     if (this.opts.sizeSelf) this.root.style.width = `min(${Math.round(layout.cols * (layout.name === 'tn' ? 270 : 330) + 32)}px, 96vw)`;
+    this.result = make('div', 'sb-result');
     this.head = make('div', 'sb-head');
     this.note = make('div', 'sb-note');
     this.body = make('div', 'sb-body');
@@ -410,7 +435,7 @@ export class ScoreBoard {
       if (data.kind === 'ffa') th('sb-rank', '#', 'Rank');
       th('sb-name', data.kind === 'teams' ? 'Player' : data.kind === 'coop' ? 'Squad' : 'Player');
       if (data.cls) th('sb-cls', 'Class');
-      th('sb-n', 'K', 'Kills');
+      th('sb-n', ...(data.kills ?? killsColumn('')));
       th('sb-n sb-a', 'A', 'Assists: enemies you hurt that someone else downed (your own score, not the team\'s)');
       th('sb-n', 'D', 'Deaths');
       if (data.obj) th('sb-n', data.obj);
@@ -421,7 +446,7 @@ export class ScoreBoard {
       this.body.append(el);
       this.groups.push({ el, name, score, join, list, hd });
     }
-    this.root.append(this.head, this.note, this.body);
+    this.root.append(this.result, this.head, this.note, this.body);
     if (this.extra) this.root.append(this.extra);
   }
 

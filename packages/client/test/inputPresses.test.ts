@@ -7,7 +7,7 @@
  *   still crouches one tick); Toggle, the default, is as before; a touch button stays a toggle.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BUTTON_ALT, BUTTON_CROUCH, BUTTON_FIRE, BUTTON_JUMP } from '@tiletrigger/shared';
+import { BUTTON_ALT, BUTTON_CROUCH, BUTTON_FIRE, BUTTON_JUMP, BUTTON_RESPAWN } from '@tiletrigger/shared';
 import { resetCombatPrefsCache, saveCombatPrefs } from '../src/game/combatPrefs.ts';
 import type { InputState } from '../src/game/input.ts';
 
@@ -211,5 +211,35 @@ describe('crouch: toggle or hold (M2)', () => {
     expect(ticks(input, 1, BUTTON_CROUCH)).toEqual([true]);
     key('keyup', 'KeyC');
     expect(ticks(input, 1, BUTTON_CROUCH)).toEqual([false]);
+  });
+});
+
+describe('the respawn key', () => {
+  // The match refuses it for five seconds after an enemy's hit (shared: respawnUnderFire.test.ts): a held key must not
+  // go off by itself as they run out, and the press after them must count.
+  it('one press asks once, held or not, and the next press asks again: keyboard', async () => {
+    const { input } = await make();
+    key('keydown', 'KeyK');
+    expect(ticks(input, 3, BUTTON_RESPAWN)).toEqual([true, false, false]);
+    key('keyup', 'KeyK');
+    key('keydown', 'KeyK');
+    expect(ticks(input, 2, BUTTON_RESPAWN)).toEqual([true, false]);
+  });
+
+  it('one press asks once, held or not, and the next press asks again: controller', async () => {
+    let down = false;
+    vi.stubGlobal('navigator', {
+      getGamepads: () => [
+        { connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: down && i === 13, value: down && i === 13 ? 1 : 0 })) },
+      ],
+    });
+    const { input } = await make();
+    const asks = (held: boolean) => {
+      down = held;
+      input.frame(0.016);
+      return (input.sample().buttons & BUTTON_RESPAWN) !== 0;
+    };
+    expect([false, true, true, true, false, true, true].map(asks)).toEqual([false, true, false, false, false, true, false]);
+    vi.unstubAllGlobals();
   });
 });

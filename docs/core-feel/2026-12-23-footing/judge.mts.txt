@@ -1,0 +1,40 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { measure, type MatchRow } from '/home/user/wt-eyescore/packages/server/src/tools/bot-report.ts';
+const F = '/tmp/claude-0/s/635851531484/scratchpad/foot/';
+const load = (a: string) => readdirSync(F + a).filter((f) => /^s\d+\.json$/.test(f)).flatMap((f) => JSON.parse(readFileSync(`${F}${a}/${f}`, 'utf8')) as MatchRow[]);
+const key = (r: MatchRow) => `${r.map} ${r.mode} ${r.seed}`;
+const A = new Map(load('sc-base').map((r) => [key(r), r])), B = new Map(load('sc-foot').map((r) => [key(r), r]));
+const ks = [...A.keys()].filter((k) => B.has(k)).sort();
+console.log('matches', A.size, B.size, 'paired', ks.length);
+const floors = new Set(['cinder_foundry', 'erosion', 'fernwood_moon', 'hollowmere_manor', 'ravenscroft_hall', 'serpent_gorge', 'sky_islands', 'sunstone_crag', 'underdrain', 'verdant_ziggurat']);
+type M = ReturnType<typeof measure>;
+const of: Record<string, (m: any) => number | undefined> = {
+  failedSearches: (m) => m.failedSearches, noRouteIdle: (m) => m.noRouteIdle, idleCalm: (m) => m.calm, frozen: (m) => m.frozen, stuckPerBotMin: (m) => m.stuckPerBotMin, spells10: (m) => m.spells10,
+  spawnDeaths: (m) => m.spawnDeaths, killsPerMin: (m) => m.killsMin, captures: (m) => m.captures, takes: (m) => m.takes, hillTaken: (m) => (m.hillHeld === undefined ? undefined : m.hillHeld + (m.hillContested ?? 0)), plants: (m) => m.plants, roundSeconds: (m) => m.roundSeconds, pieces: (m) => m.pieces, thinkMs: (m) => m.thinkMs, towardGoal: (m) => m.toward, coverage: (m) => m.coverage };
+const cmp = (label: string, sel: string[], name: string, limit?: number) => {
+  const a = sel.map((k) => A.get(k)!), b = sel.map((k) => B.get(k)!);
+  if (!sel.length) return;
+  const va = of[name](measure(a)), vb = of[name](measure(b));
+  const d: number[] = [];
+  for (let i = 0; i < a.length; i++) { const x = of[name](measure([a[i]])), y = of[name](measure([b[i]])); if (x !== undefined && y !== undefined && Number.isFinite(x) && Number.isFinite(y)) d.push(y - x); }
+  const m = d.reduce((s, x) => s + x, 0) / d.length, se = Math.sqrt(d.reduce((s, x) => s + (x - m) ** 2, 0) / (d.length - 1) / d.length);
+  console.log(`${label.padEnd(22)} ${name.padEnd(15)} n${String(d.length).padEnd(4)} limit ${String(limit ?? '-').padEnd(6)} ${va?.toFixed(4)} -> ${vb?.toFixed(4)}  paired ${m.toFixed(4)} ± ${(2 * se).toFixed(4)} ${Math.abs(m) > 2 * se ? '<<<' : ''}`);
+};
+const limits = JSON.parse(readFileSync('/home/user/wt-eyescore/packages/server/src/tools/bot-limits.json', 'utf8')).limits;
+console.log('--- the 20 limits');
+for (const [g, ls] of Object.entries<any>(limits)) for (const [n, v] of Object.entries<any>(ls)) cmp(g, ks.filter((k) => g === 'all' || k.split(' ')[1] === g), n, v);
+for (const [lab, sel] of [['floors', ks.filter((k) => floors.has(k.split(' ')[0]))], ['others', ks.filter((k) => !floors.has(k.split(' ')[0]))]] as const) {
+  console.log('---', lab, sel.length, 'matches', new Set(sel.map((k) => k.split(' ')[0])).size, 'maps');
+  for (const n of ['killsPerMin', 'stuckPerBotMin', 'idleCalm', 'frozen', 'noRouteIdle', 'failedSearches', 'spawnDeaths', 'towardGoal', 'coverage', 'thinkMs']) cmp(lab, sel as string[], n);
+  for (const mo of ['core.tdm', 'core.ctf', 'core.koth']) for (const n of ['killsPerMin', 'stuckPerBotMin', ...(mo === 'core.ctf' ? ['captures', 'takes'] : mo === 'core.koth' ? ['hillTaken'] : [])]) cmp(`${lab} ${mo}`, (sel as string[]).filter((k) => k.split(' ')[1] === mo), n);
+}
+console.log('--- floors, match by match: kills, stuck, captures/takes');
+const st = (r: MatchRow) => r.bots.reduce((s, b) => s + b.stuck, 0);
+for (const k of ks.filter((k) => floors.has(k.split(' ')[0]))) { const a = A.get(k)!, b = B.get(k)!; console.log(k.padEnd(36), `kills ${a.kills} -> ${b.kills}  stuck ${st(a)} -> ${st(b)}  caps ${a.captures}/${a.takes} -> ${b.captures}/${b.takes}`); }
+const same = ks.filter((k) => A.get(k)!.kills === B.get(k)!.kills && st(A.get(k)!) === st(B.get(k)!) && A.get(k)!.navQueries === B.get(k)!.navQueries);
+console.log('identical matches', same.length, new Set(same.map((k) => k.split(' ')[0])));
+console.log('--- others: maps moved most in stuck (both seeds, all modes)');
+const mp = new Map<string, number[]>();
+for (const k of ks) { const m = k.split(' ')[0]; const e = mp.get(m) ?? mp.set(m, [0, 0, 0, 0, 0]).get(m)!; e[0] += st(A.get(k)!); e[1] += st(B.get(k)!); e[2] += A.get(k)!.kills; e[3] += B.get(k)!.kills; e[4]++; }
+const r = [...mp].sort((x, y) => x[1][1] - x[1][0] - (y[1][1] - y[1][0]));
+for (const [m, e] of [...r.slice(0, 8), ...r.slice(-8)]) console.log(m.padEnd(22), 'n', e[4], 'stuck', e[0], '->', e[1], 'kills', e[2], '->', e[3]);

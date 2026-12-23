@@ -715,6 +715,7 @@ export class FrontEnd {
       window.addEventListener('keydown', away, true);
     });
     this.footer.append(news, el('a', { class: 'footer-privacy', href: '/privacy/', target: '_blank', rel: 'noopener', textContent: 'Privacy', title: 'How the game uses your data (opens a new tab)' }), this.footerHints);
+    this.status.addEventListener('click', () => this.setStatus(''));
     root.replaceChildren(this.body, this.status, this.footer);
     window.addEventListener('keydown', this.keyHandler);
     window.addEventListener('gamepadconnected', () => this.padsChanged());

@@ -41,6 +41,11 @@
 // `boxes` (same space), `collide: "model"` from the `collision` boxes a
 // code-built GLB carries in its first node's extras (in the GLB's own frame,
 // normalised with the model).
+//
+// `leaveOut` (a prop from a `convert` pack): faces of the download that have no
+// place in the game (a real maker's name), by the object they belong to and a
+// box in the same space (tools/content/leave-out.mjs). It reaches a prop kept
+// as built too.
 
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -57,6 +62,8 @@ import { buildNatureDocument, cutBelow, normalise, readSoup } from './nature.mjs
 import { MESHY_QUANTIZE, markings, meshyDocument, normalJpeg, paintOut } from './meshy-mesh.mjs';
 import { readLock, writeLock } from './lockfile.mjs';
 import { applySurfaces, isSurfaced, surfaceRules } from './surfaces.mjs';
+import { addBacks } from './backs.mjs';
+import { leaveOut } from './leave-out.mjs';
 import { applyAtlas, isAtlased } from './prop-atlas.mjs';
 import { loadPropManifest } from './props-manifest.mjs';
 import { sceneTriangles, trunkBoxes, voxelBudget, voxelCollision } from './voxel-collision.mjs';
@@ -503,6 +510,7 @@ async function normaliseGlb(src, p) {
   }
   scene.addChild(root);
   if (p.cut) cutOpenings(doc, p.cut);
+  if (p.backs) addBacks(doc, p.backs);
   // Real surfaces for man-made kit props (content/surfaces/<pack>.json), measured in the prop's frame as drawn.
   surfaced.set(p.id, await applySurfaces(doc, p.pack, p.id));
   // A surfaced prop's second coordinates are read by the game, not by a texture in the file: prune keeps them.
@@ -762,6 +770,7 @@ async function convertPiece(dir, pack, p) {
     await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: p.simplify, error: 0.01 }), unweld(), normals({ overwrite: true }));
   }
   if (p.cut) cutOpenings(doc, p.cut);
+  if (p.leaveOut && !leaveOut(doc, p.leaveOut)) throw new Error(`${p.id}: leaveOut finds no face in its boxes`);
   await doc.transform(weld(), dedup(), prune(), quantize(pack.meshy ? MESHY_QUANTIZE : undefined));
   // Embedded textures: palettes (the cars') as small PNGs, painted maps (`textureSize`) as JPEGs.
   const normalMaps = new Set(doc.getRoot().listMaterials().map((m) => m.getNormalTexture()).filter(Boolean));
@@ -887,6 +896,14 @@ for (const p of manifest.props) {
       await kept.transform(weld(), dedup(), prune({ keepAttributes: true }));
       glb = Buffer.from(await io.writeBinary(kept));
       writeFileSync(path, glb);
+    }
+    // Faces to leave out go from a prop kept as built once (tools/content/leave-out.mjs; after that there are none).
+    const gone = p.leaveOut ? leaveOut(kept, p.leaveOut) : 0;
+    if (gone) {
+      await kept.transform(prune({ keepAttributes: true }));
+      glb = Buffer.from(await io.writeBinary(kept));
+      writeFileSync(path, glb);
+      console.log(`  ${p.id}: kept as built, ${gone} faces left out`);
     }
     // The pack's material atlas reaches a prop kept as built once (prop-atlas.mjs; again only when its version changes).
     if (!pack.nature && !isAtlased(kept) && atlasProp(kept, p) !== null) {

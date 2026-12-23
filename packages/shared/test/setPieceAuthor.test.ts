@@ -2,7 +2,8 @@
 // every copy"): Use style role turns a literal material into a role in the definition (every copy follows its style,
 // paint on one part of one copy still wins), Make option from parts puts parts under a new option, on by default (a
 // copy that says nothing keeps its look, one switched off loses the group). Both are one undo step, last through save
-// and reopen, and refuse shipped pieces and buildings. No map format change.
+// and reopen, and refuse shipped pieces and buildings. Use your library's version puts another version of the piece
+// under every copy, each keeping its place and what is its own. No map format change.
 import { describe, expect, it } from 'vitest';
 import {
   applyCommand,
@@ -15,8 +16,11 @@ import {
   loadMap,
   makeOptionCommand,
   optionNameFor,
+  otherInLibrary,
   placementWithOption,
   serializeMap,
+  setPieceFootprint,
+  useLibraryPieceCommand,
   useStyleRoleCommand,
   validateMap,
   type EditCommand,
@@ -223,5 +227,124 @@ describe('Make option from parts (AS-E2)', () => {
     let full = doc;
     for (let i = 0; i < 8; i++) full = applyCommand(full, ok(makeOptionCommand(full, 'local.shrine', [1], `Opt ${i}`)).command as EditCommand);
     expect(makeOptionCommand(full, 'local.shrine', [2], 'More')).toEqual({ error: 'a piece has at most 8 options' });
+  });
+});
+
+describe('Use your library’s version', () => {
+  const [ROOM, GOLD_A, GOLD_B, BLUE_C, BRICK_D] = DEF.parts as [SetPieceDefinition['parts'][number], ...SetPieceDefinition['parts']];
+  const POST = { kind: 'block', position: [0, 0, 0], size: [1, 2, 1], yaw: 0, material: 'core.pbr_brick_old', tint: null } as SetPieceDefinition['parts'][number];
+  /** The library's: a brick post more, the first of its parts, one gold block (part 2) less, the rest in another order. */
+  const OTHER: SetPieceDefinition = { ...DEF, parts: [POST, BRICK_D!, BLUE_C!, GOLD_A!, ROOM] };
+  /** The library's: a second room to the east, so a cell wider. */
+  const WIDE: SetPieceDefinition = { ...DEF, footprint: { cells: [[0, 0], [1, 0]], levels: [0, 0] }, parts: [...DEF.parts, { ...ROOM, x: 1 } as typeof ROOM] };
+  const lib = (...defs: SetPieceDefinition[]) => new Map(defs.map((d) => [d.id, d]));
+  /** What each part of a copy wears, by where it stands on the map. */
+  const worn = (doc: MapDocument, id: string): Record<string, unknown> => {
+    const ex = expandSetPieces(doc, library);
+    const mine = (q: { id: string }) => ex.partOf.get(q.id) === id;
+    return Object.fromEntries([
+      ...ex.map.classicStructure.tiles.filter(mine).map((t) => [`room ${t.x},${t.y}`, t.surfaces]),
+      ...ex.map.entities.filter(mine).map((e) => [e.position.map((v) => Math.round(v * 100) / 100 + 0).join(), e.kind === 'block' ? [e.material, e.tint] : null]),
+    ]);
+  };
+  const problems = (doc: MapDocument) => validateMap(doc).filter((i) => i.code.startsWith('setpiece'));
+
+  it('is offered where the two differ in what they are, not in the order their file is written, nor for a building', () => {
+    const doc = scene();
+    const turned = Object.fromEntries(Object.entries({ ...DEF, parts: DEF.parts.map((q) => Object.fromEntries(Object.entries(q).reverse())) }).reverse()) as unknown as SetPieceDefinition;
+    expect(JSON.stringify(turned)).not.toBe(JSON.stringify(DEF));
+    expect([...otherInLibrary(doc, lib(turned))]).toEqual([]);
+    expect([...otherInLibrary(doc, lib(OTHER))]).toEqual([[DEF.id, OTHER]]);
+    expect([...otherInLibrary(doc, lib({ ...DEF, displayName: 'Chapel' })).keys()]).toEqual([DEF.id]);
+    expect([...otherInLibrary(doc, lib({ ...OTHER, id: 'local.elsewhere' }))]).toEqual([]);
+    expect([...otherInLibrary({}, lib(OTHER))]).toEqual([]);
+    const building = { ...OTHER, building: { storeys: [] } } as unknown as SetPieceDefinition;
+    expect([...otherInLibrary(doc, lib(building)), ...otherInLibrary({ setPieceDefs: [building] }, lib(DEF))]).toEqual([]);
+  });
+
+  it('every copy takes it, in one undo step; it lasts through save and reopen, and nothing is offered then', () => {
+    const doc = scene();
+    const cmd = ok(useLibraryPieceCommand(doc, OTHER));
+    const after = applyCommand(doc, cmd);
+    expect(after.setPieceDefs).toEqual([OTHER]);
+    expect([...otherInLibrary(after, lib(OTHER))]).toEqual([]);
+    for (const id of ['copya', 'copyb']) expect(Object.keys(worn(after, id))).toHaveLength(OTHER.parts.length);
+    const back = reopen(after);
+    expect([worn(back, 'copya'), worn(back, 'copyb')]).toEqual([worn(after, 'copya'), worn(after, 'copyb')]);
+    expect(applyCommand(after, invertCommand(cmd))).toEqual(doc);
+  });
+
+  it('a copy’s paint and the part it leaves out stay with the part they are on, whatever its number is now, and go with one that is gone', () => {
+    const doc = scene();
+    const paint = { material: 'core.pbr_checker', tint: '#112233' };
+    // (Copy a: the gold block that goes painted, and the blue one left out. Copy b: a gold block and the room's walls painted.)
+    doc.setPieces![0] = { ...doc.setPieces![0]!, overrides: { hide: [3], paint: { '2': paint, '4': paint }, roles: { trim: BRICK } } };
+    const was = { a: worn(doc, 'copya'), b: worn(doc, 'copyb') };
+    const after = applyCommand(doc, ok(useLibraryPieceCommand(doc, OTHER)));
+    const now = { a: worn(after, 'copya'), b: worn(after, 'copyb') };
+    const [gone, post, blue] = ['18,0,14', '16,0,16', '18,0,18'];
+    expect([was.a[gone!], now.a[gone!], was.a[blue!], now.a[blue!]]).toEqual([[paint.material, paint.tint], undefined, undefined, undefined]);
+    const { [gone!]: _gone, ...stays } = was.a;
+    expect(now.a).toEqual({ ...stays, [post!]: ['core.pbr_brick_old', null] });
+    expect(after.setPieces![0]!.overrides).toEqual({ hide: [2], paint: { '1': paint }, roles: { trim: BRICK } });
+    for (const [at, look] of Object.entries(was.b)) if (at in now.b) expect([at, now.b[at]]).toEqual([at, look]);
+    expect(Object.values(now.b).filter((look) => JSON.stringify(look).includes('core.pbr_checker'))).toHaveLength(2);
+    expect(problems(after)).toEqual([]);
+  });
+
+  it('two blocks on one spot are told apart by their size', () => {
+    const at = (size: number[], x = 0) => ({ ...POST, position: [x, 0, 0], size, material: 'core.gold_leaf' }) as typeof POST;
+    const [column, plinth, collar] = [at([1, 3, 1]), at([1.4, 0.3, 1.4]), at([1.2, 0.5, 1.2])];
+    const paint = { material: 'core.pbr_checker', tint: null };
+    const doc: MapDocument = { ...scene(), setPieceDefs: [{ ...DEF, parts: [ROOM, column, plinth] }], setPieces: [{ ...scene().setPieces![0]!, overrides: { hide: [2], paint: { '1': paint } } }] };
+    // (A hair off its place, as a piece turned and saved again is.)
+    const after = applyCommand(doc, ok(useLibraryPieceCommand(doc, { ...DEF, parts: [plinth, collar, at([1, 3, 1], -1e-9), ROOM] })));
+    expect(after.setPieces![0]!.overrides).toEqual({ hide: [0], paint: { '2': paint } });
+    // The plinth made higher, and the collar gone: what stands on the spot now takes what was left on it.
+    const higher = applyCommand(doc, ok(useLibraryPieceCommand(doc, { ...DEF, parts: [at([1.4, 0.6, 1.4]), column, ROOM] })));
+    expect(higher.setPieces![0]!.overrides).toEqual({ hide: [0], paint: { '1': paint } });
+  });
+
+  it('a choice of an option the version hasn’t got goes; one it has stays', () => {
+    const made = applyCommand(scene(), ok(makeOptionCommand(scene(), DEF.id, [1, 2], 'Ornament')).command);
+    const both = applyCommand(made, ok(makeOptionCommand(made, DEF.id, [3], 'Lamp')).command);
+    const def = both.setPieceDefs![0]!;
+    const off = placementWithOption(placementWithOption(both.setPieces![0]!, def, 'ornament', 'off'), def, 'lamp', 'off');
+    const doc = { ...both, setPieces: [off, both.setPieces![1]!] };
+    const after = applyCommand(doc, ok(useLibraryPieceCommand(doc, made.setPieceDefs![0]!)));
+    expect(after.setPieces![0]!.overrides).toEqual({ options: { ornament: 'off' } });
+    expect(problems(after)).toEqual([]);
+    const plain = applyCommand(doc, ok(useLibraryPieceCommand(doc, OTHER)));
+    expect(plain.setPieces![0]).toEqual({ id: 'copya', piece: DEF.id, x: 2, y: 2, z: 0, rotation: 0, mirror: false });
+  });
+
+  it.each([0, 1, 2, 3] as const)('turned %i quarters, a mirrored copy stays where it stands as the piece gets wider and narrower again', (rotation) => {
+    const scenes = scene();
+    const doc: MapDocument = { ...scenes, setPieces: [{ id: 'copya', piece: DEF.id, x: 2, y: 2, z: 0, rotation, mirror: true }, { id: 'copyb', piece: DEF.id, x: 8, y: 2, z: 0, rotation, mirror: false }] };
+    const wide = applyCommand(doc, ok(useLibraryPieceCommand(doc, WIDE)));
+    const back = applyCommand(wide, ok(useLibraryPieceCommand(wide, DEF)));
+    for (const [i, id] of ['copya', 'copyb'].entries()) {
+      const was = worn(doc, id);
+      const now = worn(wide, id);
+      expect(Object.keys(now)).toHaveLength(6);
+      expect(now).toMatchObject(was);
+      expect(setPieceFootprint(wide.setPieces![i]!, WIDE)).toEqual(expect.arrayContaining(setPieceFootprint(doc.setPieces![i]!, DEF)));
+    }
+    expect(back).toEqual(doc);
+  });
+
+  it('refused where a copy wouldn’t fit any more, naming it, and what stands in its way', () => {
+    const doc = scene();
+    const room = { id: 'neighbour', tile: 'core.room', x: 3, y: 2, z: 0, rotation: 0 } as MapDocument['classicStructure']['tiles'][number];
+    const beside = { ...doc, classicStructure: { ...doc.classicStructure, tiles: [...doc.classicStructure.tiles, room] } };
+    expect(useLibraryPieceCommand(beside, WIDE)).toEqual({ error: "the copy at 2, 2 on Ground wouldn't fit: its footprint overlaps Room on Ground: pick a free spot, or move or delete the Room first" });
+    expect(useLibraryPieceCommand({ ...beside, setPieces: [doc.setPieces![0]!] }, WIDE)).toEqual({ error: "its copy wouldn't fit: its footprint overlaps Room on Ground: pick a free spot, or move or delete the Room first" });
+    // Two copies in each other's way, and one that is mirrored where the version can't be.
+    const close = { ...doc, setPieces: [doc.setPieces![0]!, { ...doc.setPieces![0]!, id: 'copyc', x: 3 }] };
+    expect(useLibraryPieceCommand(close, WIDE)).toMatchObject({ error: expect.stringMatching(/^the copy at 2, 2 on Ground wouldn't fit: its footprint overlaps the Shrine set piece on Ground/) });
+    const mirrored = { ...doc, setPieces: [{ ...doc.setPieces![0]!, mirror: true }] };
+    expect(useLibraryPieceCommand(mirrored, { ...OTHER, mirror: 'none' })).toMatchObject({ error: expect.stringContaining("Shrine can't be mirrored") });
+    expect(useLibraryPieceCommand(doc, { ...OTHER, id: 'local.elsewhere' })).toEqual({ error: 'the map carries no set piece local.elsewhere' });
+    expect('error' in useLibraryPieceCommand(doc, { ...OTHER, building: { storeys: [] } } as unknown as SetPieceDefinition)).toBe(true);
   });
 });

@@ -21,10 +21,36 @@ holds: build on the systems we have; nothing new beside an old one left derelict
     `1:wall:h3,2` is the wall on grid edge h3,2 of storey 1; `0:floor:2,1` the floor of bay 2,1. Walls are one bay side
     each; a floor or ceiling slab answers to one address a bay and splits only where its bays' paint differs. Paint is
     written into the parts as they are derived, so the game still reads parts only (`setPieceParts`).
+    A part has the same address on every linked copy, also on one that leaves a wall to the building beside it (its
+    parapet's other sides, a corner's stones: `numberAlone`). Its number (`sp_<copy>_<n>`) differs there: a tool given
+    a number, or making a copy's parts, reads the copy as it stands (`pieceAsItStands`, `editor/buildingJoins.ts`).
+  - **A roof's paint** (2026-12-22): its parts are numbered along the whole roof (`0:parapet:0#3` counts the sides of a
+    parapet round the outline, `0:roof:0,0#8` a sloped roof's parts from its south-west bay), so after an edit that
+    changes the roof the same numbers are other parts. Each edit puts the paint back by place (`roofsKept`,
+    `editor/buildTool.ts`), and so the parts left out: a side of the parapet keeps its colour, goes on in it where the
+    side goes on, and a new side has none; a sloped roof that gets longer or deeper keeps its colours part for part, also
+    when its ridge turns. Where one goes on over several, it has the look of the one it covers most (of equals, the
+    first). A side that is gone takes its paint with it. Another kind of roof moves nothing: what the first one had
+    waits by its numbers for the way back, so bays changed in between do move it.
+    The base under a plinth goes by place the same way: a slab of it is named by its south-west bay, `0:plinth:0,0`,
+    which is another as soon as a room is drawn to its west or south.
   - **Old data:** a copy's own look (`pack`), Materials and paint by part number are read as before and stay on top.
     Paint and hidden parts held by number move to the building, by address, the first time the building is edited
-    (any Build-tool edit, a look, Materials or paint), while the numbers still point at the right parts. Where two
-    copies painted the same part differently, the copy being edited wins.
+    (any Build-tool edit, its plinth, a look, Materials or paint), while the numbers still point at the right parts. Where two
+    copies painted the same part differently, the copy being edited wins. A click with Paint or Reset is put on after
+    the move, so it shows at once. "Update to rev N" moves them too (`withCopyPaint`); with nothing edited, the first
+    copy wins.
+  - **"Keep current look"** (a theme change) holds what it keeps on each copy the same way. A building in the theme's
+    style keeps that style as the copy's own (`pack`), so its columns, ledges and skirting stay (section "3b"; until
+    2026-12-22 only its materials were kept and the trim went, or the new theme's came). What still looks different is
+    pinned by number: all of it where the old theme has no style (8 of our 36). A building with a storey in a style of its
+    own, which a copy's `pack` would cover, has its Materials pinned on the copy instead, and its other storeys' trim is
+    the new theme's.
+  - **What every linked copy holds alike counts as the structure's:** a style, a storey's style, Materials or paint across
+    the piece, put on one copy, goes to all that hold the same as it (`dressBuildingCommand`); a copy in another style of
+    its own is let be. The Structure Designer opens a structure as its copies show it, with all of that as its own
+    (`withCopyLook`), and Save takes it off the copies; what was changed there shows on every copy. "Save as set piece" of
+    one building saves it in that copy's look.
   - **Posts follow the style** (fault 2): a style file names its post look (`building.posts`: Collegiate quoins,
     Medieval and Frontier timber), replacing the guess from the style's name. The card's Posts row still wins.
   - **One file a style:** `content/styles/<id>.json` (was `content/setpieces/roles.json`), the same ids and order.
@@ -76,8 +102,11 @@ holds: build on the systems we have; nothing new beside an old one left derelict
     this step picks the upper rule up at its next edit. Kit set pieces and every shipped map are unchanged.
   - **Ladder** (section 3), proved level by level: paint, Materials, a storey's style, the structure's style with its
     upper rule, the theme's; a copy's own style (old data) stays on top of the building's storey styles, as in 3.1.
-  - **Left out:** My styles' `building` section (posts, the upper rule) needs a field in the map's `lookDefs`, a format
-    change (v80), so it waits for the lead's call; My styles still hold roles only. A storey's post look (timber,
+  - **Left out:** My styles' `building` section (posts, the upper rule; the trim too, since 3b) needs a field in the map's
+    `lookDefs`, a format change (v80), so it waits for the lead's call; My styles still hold roles only. The building
+    wears the style as it is saved, so what its style gives beyond the roles goes from it: since 2026-12-22 "Save as my
+    style…" names it before you save (`lookLossNote`, shared editor/myLooks.ts: read off the building before and after,
+    so the words go by themselves once My styles hold it). A storey's post look (timber,
     quoins) still follows the building's style (a storey's style changes its posts' materials, not their shape). The
     roof slab over the top storey stays the roof's (its edge shows as a band of the building's roof material between
     a restyled top storey's walls and its parapet or gable ends, as it does under any style): a storey's style is its
@@ -125,8 +154,13 @@ holds: build on the systems we have; nothing new beside an old one left derelict
     back to a full pass (about 200 ms against 65 for the partial one). It now falls back past 40 % (partial stays
     cheaper to about half). Locally, branch against main on one machine: 222 against 231 ms, and at a 2.5x CPU throttle
     (CI-like) 564 against 549 ms (before: 374 against 206 ms).
-  - **Left for later:** the sizes are fixed in code (`TRIM` in buildingTrim.ts), not per style; trim follows the
-    building's outline, so a deck, a free-standing wall or a stair gets none; a hand-painted wall keeps its trim in the
+  - **Left for later:** a building can't say that it has no trim: kept through a theme change ("Keep current look") from a
+    theme without a style to one of the four whose style gives some (castle, temple, imperial, medieval), it gets the new
+    style's (32 of the 1,260 changes from one theme to another; it needs a field in the map format). The sizes are fixed
+    in code (`TRIM` in buildingTrim.ts), not per style; trim follows the
+    building's outline, so a deck or a stair gets none, and a free-standing wall only its foot (counted 22 Dec: in
+    Collegiate, Medieval Village and Imperial Arena the plinth on one face and the skirting on the other, in Urban City
+    one of them; nothing on top of it); a hand-painted wall keeps its trim in the
     style's look (paint is one part's, the trim is the style's); the Styles cards' pictures don't show trim yet (they
     draw the sample house's parts only), and the card has no row per kind (the owner picks per style in the file, then
     a card row if wanted).
@@ -300,7 +334,12 @@ migration from v68 is the identity: old maps load and draw unchanged.
   them asked the copy only: deleting any set piece took your style off every building that wore it. Coming into a map, a
   style never replaces the map's own of the same id; over 32 the step is refused, saying so. A map that has lost one
   names the building in its list of problems (`setpiece.style`, a warning): the style's card and a click on the building
-  put it back. Not carried yet: an exported `.setpiece.json` names your style but doesn't hold it.
+  put it back.
+- **And its file takes the style along** (2026-12-22, client `editor/storage.ts`). Export… writes the styles of your own
+  a structure names beside its fields (`looks`, the map's own before your library's); Import… checks them like the
+  piece and puts those of the pieces it saved into My styles. One of yours is never replaced: when it is another one
+  under the same id, the toast says that yours stays. A build from before reads the piece and leaves the styles.
+  Delete on a style's card names the structures of yours that wear it: a map keeps its own copy, they only name it.
 
 ## 7. Steps
 

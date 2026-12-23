@@ -1,0 +1,349 @@
+// CRADLE-5 probes: shared helpers (throwaway; nothing here is product code).
+// Every script that imports this is a browser run and goes through /home/user/bin/heavy:
+//   CHROMIUM=/opt/pw-browsers/chromium CLIENT=http://127.0.0.1:<port> /home/user/bin/heavy node <script>.mjs
+// Software rendering (SwiftShader). MapMaker is driven through window.__editor as the e2e flows do (e2e/run.mjs).
+import { chromium } from '/home/user/splitters/node_modules/playwright/index.mjs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+
+export const CLIENT = process.env.CLIENT ?? 'http://127.0.0.1:4821';
+export const BUILD = process.env.BUILD ?? 'main';
+export const SCRATCH = '/tmp/claude-0/s/846626614838/scratchpad/cradle5';
+export const RAW = `${SCRATCH}/raw`;
+export const OUT = `${SCRATCH}/out`;
+mkdirSync(RAW, { recursive: true });
+mkdirSync(OUT, { recursive: true });
+
+export const results = [];
+/** A check: pass or fail, what, and the data it was read from. */
+export const check = (ok, what, data) => {
+  results.push({ ok: !!ok, what, ...(data === undefined ? {} : { data }) });
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${what}${data === undefined ? '' : ` ${JSON.stringify(data).slice(0, 900)}`}`);
+  return !!ok;
+};
+/** A finding that is not pass or fail: a count, a list. */
+export const note = (what, data) => {
+  results.push({ ok: null, what, data });
+  console.log(`NOTE ${what} ${JSON.stringify(data).slice(0, 1400)}`);
+};
+export const writeResults = (name, extra = {}) => {
+  const file = `${OUT}/${name}.json`;
+  writeFileSync(file, JSON.stringify({ script: name, client: CLIENT, build: BUILD, at: new Date().toISOString(), ...extra, results }, null, 1) + '\n');
+  const fails = results.filter((r) => r.ok === false).length;
+  console.log(`${results.filter((r) => r.ok === true).length} pass, ${fails} fail, ${results.filter((r) => r.ok === null).length} notes → ${file}`);
+};
+
+export const frames = (page, n = 3) =>
+  page.evaluate((n) => new Promise((r) => { let k = 0; setTimeout(r, 6000); const f = () => (++k >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
+
+export async function open({ graphics = 'medium', width = 1400, height = 820 } = {}) {
+  const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-background-networking', '--disable-component-update', '--no-first-run'] });
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, acceptDownloads: true });
+  await ctx.addInitScript((g) => { try { localStorage.setItem('tiletrigger.graphics', g); localStorage.setItem('tiletrigger.setup', '1'); } catch {} }, graphics);
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(120000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('dialog', (d) => d.accept().catch(() => {}));
+  return { browser, ctx, page, errors };
+}
+
+export async function editor(page) {
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: 300000 });
+}
+
+/** File menu item (New map…, Open…, Save, Export, Import). */
+export async function fileItem(page, id) {
+  if ((await page.getAttribute('#ed-file-btn', 'aria-expanded')) !== 'true') await page.click('#ed-file-btn');
+  await page.click(`#${id}`);
+}
+
+/** A new empty 96 m map, made in MapMaker's New map dialog; the starter tiles (if any) cleared. */
+export async function newMap(page) {
+  await fileItem(page, 'ed-new');
+  await page.click('#ed-new-sizes [data-size="96"]');
+  await page.selectOption('#ed-new-start', 'empty');
+  await page.click('#ed-new-create');
+  await page.waitForFunction(() => window.__editor.doc.terrain?.cols > 1, null, { timeout: 60000 });
+  return page.evaluate(() => {
+    const ed = window.__editor;
+    if (ed.doc.classicStructure.tiles.length) ed.history.execute('Clear', { kind: 'removeTiles', tiles: ed.doc.classicStructure.tiles });
+    if (ed.doc.setPieces?.length) ed.history.execute('Clear', { kind: 'removeSetPieces', setPieces: ed.doc.setPieces });
+    ed.setLevel(0, true);
+    const t = ed.doc.terrain;
+    const hs = [...t.heights];
+    const lo = Math.min(...hs), hi = Math.max(...hs);
+    return { theme: ed.doc.classicStructure.theme, cols: t.cols, rows: t.rows, spacing: t.spacing, origin: t.origin, baseY: t.baseY, ground: Math.round((t.baseY + lo / 100) * 1000) / 1000, groundMax: Math.round((t.baseY + hi / 100) * 1000) / 1000, formatVersion: ed.doc.formatVersion, tiles: ed.doc.classicStructure.tiles.length, setPieces: ed.doc.setPieces?.length ?? 0, entities: ed.doc.entities.map((e) => e.kind) };
+  });
+}
+
+/** MapMaker's camera: from, looking at to. */
+export async function look(page, from, to) {
+  await page.evaluate(([f, t]) => {
+    const v = window.__editor.view;
+    v.camera.position.set(f[0], f[1], f[2]);
+    v.yaw = Math.atan2(t[0] - f[0], t[2] - f[2]);
+    v.pitch = Math.atan2(t[1] - f[1], Math.hypot(t[0] - f[0], t[2] - f[2]));
+    v.applyCamera();
+  }, [from, to]);
+  await frames(page, 3);
+}
+export const at = (page, x, y, z) => page.evaluate(([x, y, z]) => { const v = window.__editor.view; v.scene?.updateTransformMatrix?.(true); return v.project({ x, y, z }); }, [x, y, z]);
+export const rev = (page) => page.evaluate(() => window.__editor.history.revision);
+export const changed = (page, r, ms = 8000) => page.waitForFunction((r) => window.__editor.history.revision !== r, r, { timeout: ms }).then(() => true, () => false);
+export const toastText = (page) => page.evaluate(() => document.getElementById('ed-toast')?.textContent ?? '');
+export const status = (page) => page.evaluate(() => document.getElementById('ed-target')?.textContent ?? '');
+
+/**
+ * The Build tool driven at points on the level's floor: the tool's own code works out the action and commits it
+ * (BuildTool.update / pointerDown / pointerUp, as e2e/run.mjs does for its scenes). Each step: { part, from: [x, z],
+ * to?: [x, z], style?, stair?, post?, deck?, level?, shift? }. Comes back with what each did and the tool's card.
+ */
+export const build = (page, steps) =>
+  page.evaluate((steps) => {
+    const ed = window.__editor;
+    const out = [];
+    for (const s of steps) {
+      if (s.level !== undefined) ed.setLevel(s.level, true);
+      ed.setTool({ kind: 'build', part: s.part, style: s.style ?? 'door', stair: s.stair ?? 'straight', ...(s.post ? { post: s.post } : {}), ...(s.deck ? { deck: s.deck } : {}), ...(s.seats ? { seats: s.seats } : {}) });
+      const put = (p) => { ed.hoverPoint = { x: p[0], y: ed.level * 4, z: p[1] }; ed.build.update(); };
+      const r0 = ed.history.revision;
+      put(s.from);
+      const c0 = ed.build.card();
+      ed.build.pointerDown(!!s.shift);
+      if (s.to) put(s.to);
+      const c1 = ed.build.card();
+      ed.build.pointerUp();
+      const c = c1 ?? c0;
+      out.push({ part: s.part, style: s.style, ok: ed.history.revision !== r0, title: c?.title ?? null, lines: c?.lines ?? [], bad: c?.bad ?? null });
+    }
+    ed.hoverPoint = null;
+    ed.build.update();
+    return out;
+  }, steps);
+
+/** The Build tool's card at a point without clicking: what it would do there, or why not. */
+export const buildCard = (page, s) =>
+  page.evaluate((s) => {
+    const ed = window.__editor;
+    if (s.level !== undefined) ed.setLevel(s.level, true);
+    ed.setTool({ kind: 'build', part: s.part, style: s.style ?? 'door', stair: s.stair ?? 'straight', ...(s.post ? { post: s.post } : {}), ...(s.deck ? { deck: s.deck } : {}), ...(s.seats ? { seats: s.seats } : {}) });
+    ed.hoverPoint = { x: s.from[0], y: ed.level * 4, z: s.from[1] };
+    ed.build.update();
+    const c = ed.build.card();
+    ed.hoverPoint = null;
+    return c ? { title: c.title, lines: c.lines, bad: c.bad } : null;
+  }, s);
+
+/** Every building and set piece copy on the map: id, piece, whether it carries building data, its style. */
+export const copies = (page) =>
+  page.evaluate(() => {
+    const ed = window.__editor;
+    return (ed.doc.setPieces ?? []).map((p) => {
+      const def = ed.pieceDef(p.piece);
+      const b = def?.building;
+      return { id: p.id, piece: p.piece, name: def?.displayName ?? null, building: !!b, family: def?.family ?? null, parts: def?.parts.length ?? 0, pack: p.pack ?? null, style: b?.style ?? null, storeys: b ? b.storeys.filter((s) => s.bays.length).map((s) => ({ z: s.z, bays: s.bays.length, style: s.style ?? null })) : null, cell: [p.x, p.y, p.z], rotation: p.rotation, overrides: p.overrides ?? null };
+    });
+  });
+
+/**
+ * The trim MapMaker's view holds for one copy (ed.viewDoc.setPieceTrim: what expandSetPieces worked out), sorted into
+ * kinds by where each box sits over the copy's storey floor and by its material: frieze 3.0 to 3.5 m in the band's
+ * material; damp below 0.6 m; cornice from 3.5 m up. Anything else is "other".
+ */
+export const trimOf = (page, id, bandMaterial = 'core.jade_band') =>
+  page.evaluate(([id, band]) => {
+    const ed = window.__editor;
+    const all = ed.viewDoc.setPieceTrim ?? [];
+    const mine = id ? all.filter((b) => (b.sourceId ?? '').startsWith(`sp_${id}_`)) : all;
+    const base = ed.doc.terrain?.baseY ?? 0;
+    const kinds = {};
+    const mats = {};
+    for (const b of mine) {
+      // By what each kind is made of (editor/buildingTrim.ts TRIM): the band's material; a damp band stands 1.2 cm
+      // proud (2.2 cm thick with what is let into the wall); a cornice 10 and 21 cm (11 and 22 cm thick).
+      const thick = Math.min(b.max[0] - b.min[0], b.max[2] - b.min[2]);
+      const k = b.surface?.material === band ? 'frieze' : thick < 0.03 ? 'damp' : thick > 0.09 && thick < 0.25 ? 'cornice' : `other(${thick.toFixed(3)} m thick, from ${(b.min[1] - base).toFixed(2)} m)`;
+      kinds[k] = (kinds[k] ?? 0) + 1;
+      const m = `${b.surface?.material ?? '?'}|${b.surface?.tint ?? ''}`;
+      mats[m] = (mats[m] ?? 0) + 1;
+    }
+    return { total: mine.length, kinds, materials: mats, mapTotal: all.length };
+  }, [id, bandMaterial]);
+
+/**
+ * PLAY TEST from MapMaker with a tap on the host's startTest (read only: the request is passed on untouched), so the
+ * played map the game gets can be read: window.__played. Waits until the game view has its level.
+ */
+export async function playTest(page, { fromHere = false } = {}) {
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    window.__played = null;
+    if (!ed.host.__c5) {
+      const orig = ed.host.startTest.bind(ed.host);
+      ed.host.startTest = (req) => { window.__played = req.map; return orig(req); };
+      ed.host.__c5 = true;
+    }
+    document.getElementById('ed-toast')?.classList.remove('on');
+  });
+  if (fromHere) await page.keyboard.press('Shift+F5');
+  else await page.click('#ed-test');
+  const ok = await page.waitForFunction(() => window.__cs?.local && window.__cs.view?.surfaces && window.__played, null, { timeout: 300000 }).then(() => true, () => false);
+  if (!ok) return false;
+  await page.waitForFunction(() => document.getElementById('loading-screen')?.hidden !== false, null, { timeout: 120000 }).catch(() => {});
+  await frames(page, 4);
+  return true;
+}
+
+/** Back from the test to MapMaker (Esc; F5 if the pause menu took it). */
+export async function endTest(page) {
+  await page.evaluate(() => {
+    window.__escHandled = false;
+    const seen = (e) => { if (e.code !== 'Escape') return; window.__escHandled = true; window.removeEventListener('keydown', seen, true); };
+    window.addEventListener('keydown', seen, true);
+  });
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => window.__escHandled, null, { timeout: 30000 }).catch(() => {});
+  const back = await page.evaluate(() => !document.getElementById('editor').hidden);
+  if (!back) await page.keyboard.press('F5');
+  await page.waitForFunction(() => !document.getElementById('editor').hidden, null, { timeout: 60000 }).catch(() => {});
+  await frames(page, 4);
+}
+
+/** The played map's trim (what the game was handed), by the same kinds, and the trim boxes the game view's level holds. */
+export const playedTrim = (page, band = 'core.jade_band') =>
+  page.evaluate((band) => {
+    const map = window.__played;
+    const all = map?.setPieceTrim ?? [];
+    const kinds = {};
+    for (const b of all) {
+      const thick = Math.min(b.max[0] - b.min[0], b.max[2] - b.min[2]);
+      const k = b.surface?.material === band ? 'frieze' : thick < 0.03 ? 'damp' : thick > 0.09 && thick < 0.25 ? 'cornice' : 'other';
+      const who = (b.sourceId ?? '').replace(/^sp_/, '').replace(/_\d+$/, '');
+      (kinds[who] ??= {})[k] = (kinds[who][k] ?? 0) + 1;
+    }
+    const level = window.__cs?.view?.scenario?.liquids?.levelBoxes ?? [];
+    return { total: all.length, byCopy: kinds, setPieces: map?.setPieces?.length ?? 0, setPieceDefs: map?.setPieceDefs?.length ?? 0, entities: map?.entities?.length ?? 0, blocks: (map?.entities ?? []).filter((e) => e.kind === 'block').length, tiles: map?.classicStructure?.tiles?.length ?? 0, viewLevelBoxes: level.length, viewTrimBoxes: level.filter((b) => b.kind === 'trim').length };
+  }, band);
+
+/** A ray in the test's view: the level hit (EffectsWorld), the block struck (its material as the game holds it) and the surface kind. */
+export const strike = (page, probes) =>
+  page.evaluate((probes) => {
+    const v = window.__cs.view;
+    return probes.map(([label, eye, dir, max]) => {
+      const n = Math.hypot(dir[0], dir[1], dir[2]);
+      const d = { x: dir[0] / n, y: dir[1] / n, z: dir[2] / n };
+      const from = { x: eye[0], y: eye[1], z: eye[2] };
+      const hit = v.raycastLevel(from, d, max ?? 12);
+      const far = hit ? hit.dist + 0.08 : (max ?? 12);
+      const to = { x: from.x + d.x * far, y: from.y + d.y * far, z: from.z + d.z * far };
+      const blk = v.scenario.strikeBlock(from, to);
+      let wall = null;
+      try { const w = v.impacts.surfaceHit(from, to); wall = w ? { kind: w.box?.kind ?? null, source: w.box?.sourceId ?? null, fixed: w.box?.surface?.material ?? null, surface: w.surface ?? null } : null; } catch (e) { wall = { error: String(e).slice(0, 80) }; }
+      return { label, dist: hit ? Math.round(hit.dist * 1000) / 1000 : null, block: blk ? { material: blk.material, drawn: blk.body?.material?.name ?? null, id: blk.body?.name ?? null } : null, wall, surface: v.surfaceStruck(from, to) };
+    });
+  }, probes);
+
+/**
+ * Put the test's player at a point looking along yaw (0 north, +z; a quarter turn east) and pitch (up), the weapon and
+ * the HUD hidden, the camera still and the eye adapted to the view (as the ART02-G3 picture script does), and take a
+ * picture (JPEG).
+ */
+export async function playShot(page, file, pos, yaw, pitch = 0) {
+  const info = await page.evaluate(async ([p, yaw, pitch]) => {
+    const v = window.__cs.view, sc = v.scene;
+    if (!sc.__c5clean) {   // once for each scene: a second PLAY TEST of one page makes a new one
+      sc.__c5clean = true;
+      sc.onBeforeRenderObservable.add(() => {
+        for (const m of sc.meshes) if (m.skeleton && m.isVisible) m.isVisible = false;
+        for (const cam of sc.cameras) for (const m of cam.getChildMeshes(false)) if (m.isVisible) m.isVisible = false;
+      });
+    }
+    const place = () => window.__sim.eval('(m, me, a) => { me.move = { ...me.move, pos: { x: a[0], y: a[1], z: a[2] }, velY: 0, grounded: true }; me.health = 100; me.invulnerable = true; return 1; }', p).catch(() => 0);
+    const pose = async () => { await place(); window.__cs.input.yaw = yaw; window.__cs.input.pitch = pitch; };
+    const frames = async (n) => { const f0 = sc.getFrameId(); const t0 = Date.now(); while (sc.getFrameId() < f0 + n && Date.now() - t0 < 30000) await new Promise((r) => setTimeout(r, 50)); };
+    const cam = () => sc.activeCamera ?? v.camera;
+    // (Software rendering draws a frame in seconds on High, so no frame more than the picture needs: the pose, a
+    // camera that has stopped moving, the eye's exposure settled on the view.)
+    await pose(); await frames(1); await pose();
+    let last = null, still = 0;
+    for (let i = 0; i < 40 && still < 2; i++) { await frames(1); const q = cam().globalPosition; const now = [q.x, q.y, q.z]; still = last && now.every((x, j) => Math.abs(x - last[j]) < 0.001) ? still + 1 : 0; last = now; }
+    let settled = 'none';
+    if (v.eye?.settle) { v.eye.settle(cam()); await frames(2); settled = 'eye.settle'; }
+    const q = cam().globalPosition;
+    return { eye: [q.x, q.y, q.z].map((x) => Math.round(x * 100) / 100), settled, exposure: Math.round((sc.imageProcessingConfiguration?.exposure ?? 0) * 1000) / 1000 };
+  }, [pos, yaw, pitch]);
+  if (!(await page.$('#c5-hide'))) await page.addStyleTag({ content: '#hud, .hud-seat, .hud-split, #pause, #crosshair, #countdown, #loading-screen, #toast, .toast, #perf, #fight-hint, #chat, #minimap, #scoreboard, #killfeed, #objective, #coach, .hud { display: none !important; }' }).then((el) => el.evaluate((n) => (n.id = 'c5-hide')));
+  await frames(page, 1);
+  await page.screenshot({ path: file, type: 'jpeg', quality: 90 });
+  return info;
+}
+
+/**
+ * The stops of the six neutral fixtures of c1-standin.mjs (a row at z 4 to 8, 16 m apart; their south faces at z 4):
+ * near (6 m south of the face), far (18 m), the walls from the north (their other face, 6 m), the rooms from inside
+ * (looking west along the room, and at the north wall).
+ */
+export function fixtureStops(which) {
+  const HALF = Math.PI / 2;
+  const stops = [];
+  for (const [k, xc] of [['wallD', -40], ['wallPlain', -24], ['wallStandin', -8]]) stops.push([k, 'near', [xc, 0.05, -2], 0, 0.14], [k, 'far', [xc, 0.05, -14], 0, 0.02], [k, 'north', [xc, 0.05, 10.5], Math.PI, 0.14]);
+  for (const [k, xc] of [['roomD', 8], ['roomPlain', 24], ['roomStandin', 40]]) stops.push([k, 'near', [xc, 0.05, -2], 0, 0.14], [k, 'far', [xc, 0.05, -14], 0, 0.02], [k, 'inW', [xc + 2, 0.05, 6], -HALF, 0.2], [k, 'inN', [xc + 2, 0.05, 4.8], 0, 0.2]);
+  const want = (which ?? 'all').split(',').map((s) => s.trim()).filter(Boolean);
+  return stops.filter(([k, stop]) => want.some((w) => w === 'all' || (w === 'walls' && k.startsWith('wall')) || (w === 'rooms' && k.startsWith('room')) || w === k || w === `${k}-${stop}` || w === stop));
+}
+
+/** Take the pictures of those stops in a running PLAY TEST; results are written after each (a timeout loses none). */
+export async function takeShots(page, name, graphics, which, t0 = Date.now()) {
+  const quality = await page.evaluate(() => window.__cs.view.atmosphere?.quality ?? null);
+  const done = [];
+  for (const [k, stop, pos, yaw, pitch] of fixtureStops(which)) {
+    const file = `${RAW}/c1-${graphics}-${k}-${stop}.jpg`;
+    const info = await playShot(page, file, pos, yaw, pitch);
+    done.push({ fixture: k, stop, file, eye: info.eye, exposure: info.exposure });
+    console.log(`shot ${k} ${stop} (${Math.round((Date.now() - t0) / 1000)} s)`);
+    writeResults(name, { partial: true });
+  }
+  note('pictures taken in the PLAY TEST', { graphics, quality, viewport: page.viewportSize(), softwareRendering: true, pictures: done });
+  return done;
+}
+
+/** MapMaker's view as a picture: the pointer away, nothing selected or hovered. */
+export async function edShot(page, file, { keepSelection = false } = {}) {
+  await page.mouse.move(1340, 760);
+  await page.evaluate((keep) => { const ed = window.__editor; ed.hoverPoint = null; if (!keep) ed.setSelection({ tiles: [], entities: [], setPieces: [] }); document.getElementById('ed-toast')?.classList.remove('on'); }, keepSelection);
+  await frames(page, 6);
+  await page.screenshot({ path: file, type: 'jpeg', quality: 88 });
+}
+
+export const select = async (page, ids) => {
+  await page.evaluate((ids) => { const ed = window.__editor; ed.setTool({ kind: 'select' }); ed.setSelection({ tiles: ids.tiles ?? [], entities: ids.entities ?? [], setPieces: ids.setPieces ?? [] }); }, ids);
+  await frames(page, 3);
+};
+
+/** A free block as MapMaker's Block tool makes it. */
+export const blockEntity = (id, position, size, material, tint = null) => ({ id, kind: 'block', position, size, yaw: 0, material, tint, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120 });
+
+/** Save the selection as a set piece through MapMaker's dialog; comes back with the dialog's summary and the piece. */
+export async function saveSelectionAs(page, name) {
+  await page.evaluate(() => window.__editor.showPane('setpieces'));
+  await frames(page, 2);
+  await page.evaluate(() => window.__editor.pieces.saveSelectionDialog());
+  await page.waitForSelector('#ed-sp-save-dialog[open]', { timeout: 10000 });
+  await page.fill('#ed-sp-save-name', name);
+  await frames(page, 2);
+  const said = await page.evaluate(() => ({ summary: document.getElementById('ed-sp-save-summary')?.textContent ?? '', problems: [...document.querySelectorAll('#ed-sp-save-problems li')].map((li) => `${li.className}: ${li.textContent}`), okDisabled: document.getElementById('ed-sp-save-ok')?.disabled ?? null }));
+  if (said.okDisabled) { await page.click('#ed-sp-save-cancel'); return { ...said, id: null }; }
+  await page.click('#ed-sp-save-ok');
+  await frames(page, 4);
+  const made = await page.evaluate((name) => {
+    const d = [...window.__editor.pieces.myPieces.values()].filter((x) => x.displayName === name).pop();
+    return d ? { id: d.id, building: !!d.building, family: d.family, parts: d.parts.map((p) => p.kind), partMaterials: d.parts.map((p) => (p.kind === 'block' ? p.material : p.kind === 'tile' ? p.tile : p.kind === 'prop' ? p.model : p.kind)), roles: d.roles ?? null, footprint: d.footprint } : null;
+  }, name);
+  return { ...said, ...(made ?? { id: null }) };
+}
+
+/** Two counts by kind, compared whatever the order of their keys. */
+export const sameKinds = (a, b) => JSON.stringify(Object.keys(a ?? {}).sort().map((k) => [k, a[k]])) === JSON.stringify(Object.keys(b ?? {}).sort().map((k) => [k, b[k]]));
+
+export { writeFileSync, mkdirSync };

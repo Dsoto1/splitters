@@ -5,6 +5,7 @@ import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
 import type { LoadOrder } from './loadOrder.ts';
+import { retrying } from './retryLoad.ts';
 import { freeIfSceneGone } from './sceneGone.ts';
 import './gltf.ts';
 import { CREATURE_SPECS, type CreatureModel, type CreatureSpec } from '@tiletrigger/shared';
@@ -51,7 +52,11 @@ export class CreatureLibrary {
     let p = this.files.get(kind);
     if (!p) {
       const url = versioned(`${import.meta.env.BASE_URL}${CREATURE_SPECS[kind].model}`);
-      p = (this.order ? this.order.first((bytesIn) => LoadAssetContainerAsync(url, this.scene, { ...GLB, onProgress: (e) => e.lengthComputable && e.loaded >= e.total && bytesIn() })) : LoadAssetContainerAsync(url, this.scene, GLB)).then(freeIfSceneGone(this.scene));
+      const start = () => (this.order ? this.order.first((bytesIn) => LoadAssetContainerAsync(url, this.scene, { ...GLB, onProgress: (e) => e.lengthComputable && e.loaded >= e.total && bytesIn() })) : LoadAssetContainerAsync(url, this.scene, GLB));
+      p = retrying(start, () => !this.scene.isDisposed).then(freeIfSceneGone(this.scene));
+      // Still failing after its retries: forgotten, so the next creature of this kind asks again.
+      const mine = p;
+      p.catch(() => this.files.get(kind) === mine && this.files.delete(kind));
       this.files.set(kind, p);
     }
     return p;

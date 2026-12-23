@@ -1,0 +1,34 @@
+[
+ {
+  "quality": "high",
+  "tag": "high",
+  "sets": [
+   {
+    "houses": [
+     "p0",
+     "pc",
+     "p3"
+    ],
+    "stops": [
+     "near",
+     "far",
+     "inside"
+    ]
+   },
+   {
+    "houses": [
+     "j0",
+     "jc",
+     "j3",
+     "q3"
+    ],
+    "stops": [
+     "inN",
+     "inE",
+     "inW",
+     "floorS"
+    ]
+   }
+  ]
+ }
+]

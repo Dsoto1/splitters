@@ -166,15 +166,20 @@ describe('every stair of the academy and campus pieces has a roof over it', () =
         let open = 0;
         for (const t of map.classicStructure.tiles) {
           if (!STAIR.test(t.tile) || levelsOf(t.tile) < 2) continue;
+          const alone = new PhysicsWorld(buildMapGeometry({ ...map, entities: [], classicStructure: { ...map.classicStructure, tiles: [t] } }), null);
           // Straight down onto the cell from high above: something stops the look before it reaches the stair's own
           // walls and floors, whose tops stand at the storey's top or lower.
           const top = (t.z + levelsOf(t.tile)) * 4;
           for (const dx of range(-2.8, 2.8, 1.4)) {
             for (const dz of range(-2.8, 2.8, 1.4)) {
               looks++;
-              if (physics.shotLine({ x: t.x * 8 + dx, y: top + 24, z: t.y * 8 + dz }, { x: t.x * 8 + dx, y: top - 1, z: t.y * 8 + dz })) open++;
+              const x = t.x * 8 + dx, z = t.y * 8 + dz;
+              // (An eight-sided stair tower leaves its cell's corners free: nothing of the tile lies under a look there, so
+              // it falls beside the tower, not on a stair.)
+              if (physics.shotLine({ x, y: top + 24, z }, { x, y: top - 1, z }) && !alone.shotLine({ x, y: top + 24, z }, { x, y: t.z * 4 + 0.05, z })) open++;
             }
           }
+          alone.free();
         }
         physics.free();
         if (OPEN_ON_PURPOSE.has(name)) expect(open, `${name}: open on purpose`).toBeGreaterThan(0);
@@ -183,6 +188,32 @@ describe('every stair of the academy and campus pieces has a roof over it', () =
       expect(looks).toBeGreaterThan(0);
     });
   }
+
+  it('and a round stair ends well inside that roof: level with its top, the wall would show through as a thin light ring', () => {
+    // The game draws a slanted face a little further back than it stands (map/propFaces.ts, LEVEL_DEPTH_BIAS), so the
+    // last centimetres of an upright wall under it can win the pixel: 8 cm are enough from 30 m off.
+    let walls = 0;
+    const rings: string[] = [];
+    for (const def of pieces.filter((d) => d.parts.some((p) => p.kind === 'tile' && STAIR.test(p.tile)))) {
+      for (const options of variants(def)) {
+        const map = withPiece(def.id, options);
+        const stairs = new Set(map.classicStructure.tiles.filter((t) => STAIR.test(t.tile)).map((t) => t.id));
+        const boxes = buildMapGeometry(map);
+        for (const w of boxes) {
+          if (w.kind !== 'wall' || !stairs.has(w.sourceId) || Math.abs(Math.sin(2 * (w.yaw ?? 0))) < 0.01) continue;
+          walls++;
+          const [x, z] = [(w.min[0] + w.max[0]) / 2, (w.min[2] + w.max[2]) / 2];
+          for (const r of boxes) {
+            if (r.yaw || stairs.has(r.sourceId) || r.min[0] > x || r.max[0] < x || r.min[2] > z || r.max[2] < z) continue;
+            const over = r.max[1] - w.max[1];
+            if (r.min[1] < w.max[1] && over > -0.001 && over < 0.08) rings.push(`${def.id} ${JSON.stringify(options ?? {})}: ${(over * 100).toFixed(1)} cm of ${r.sourceId} over the wall at ${x.toFixed(2)}, ${z.toFixed(2)}`);
+          }
+        }
+      }
+    }
+    expect(walls).toBeGreaterThan(0);
+    expect(rings.slice(0, 5), `${rings.length} parts of a round stair's wall end level with the roof over them`).toEqual([]);
+  });
 });
 
 describe('no corner column of a facade hangs in the air', () => {
@@ -252,6 +283,14 @@ describe("the gym wing's and gym front's outside walls are the hall's brick", ()
       }
     });
   }
+
+  it("the walls either side of the way in to the wing's stair are brick, the one under the stair too", () => {
+    const eye = eyeOf(withPiece('setpiece.pool_locker_wing'));
+    const seen = new Set<string>();
+    // From the middle of the way in, as far as the stair's own pillar (terrazzo like its steps), over the skirting.
+    for (const x of range(-3.4, -0.4, 0.3)) for (const y of [0.4, 1.2, 2, 2.6]) for (const dz of [1, -1]) seen.add(`${dz > 0 ? 'north' : 'south'} ${eye([x, y, 21.8], [0, 0, dz])?.material}`);
+    expect([...seen].sort()).toEqual(['north core.pbr_brick_old', 'south core.pbr_brick_old']);
+  });
 
   it("indoors the gym front's side walls keep the gym's own brick, in one line with the court's", () => {
     const eye = eyeOf(withPiece('setpiece.gym_front'));
@@ -533,10 +572,29 @@ describe("the Gable Annex's west wall: plain, a blind arch or the east wall's wi
     }
   });
 
-  it('costs no more solid blocks than the plain annex had (18), and its window no block at all', () => {
+  it("the arch's lowest stones stand on stone, down to the ground", () => {
+    const map = withPiece(ANNEX, { west: 'arch' });
+    const solid = buildMapGeometry(map);
+    const ring = buildMapDecor(map).filter((b) => b.kind === 'trim' && b.max[0] < 1.8 && b.min[0] > 1.3 && !b.pitch);
+    const foot = Math.min(...ring.map((b) => b.min[1]));
+    const lowest = ring.filter((b) => b.min[1] < foot + 0.01);
+    // One each side of the opening, in the wall's face and at the back of it.
+    expect(lowest.length).toBe(4);
+    const over: string[] = [];
+    for (const stone of lowest) {
+      for (const x of [stone.min[0] + 0.01, stone.max[0] - 0.01]) {
+        for (const z of [stone.min[2] + 0.02, stone.max[2] - 0.02]) {
+          for (const y of range(0.02, foot - 0.01, 0.1)) if (!solid.some((b) => [x, y, z].every((v, k) => v > b.min[k]! && v < b.max[k]!))) over.push(`${x.toFixed(2)} ${y.toFixed(2)} ${z.toFixed(2)}`);
+        }
+      }
+    }
+    expect(over.slice(0, 6), `${over.length} places with nothing under a stone`).toEqual([]);
+  });
+
+  it('costs no more solid blocks than the plain annex had (18), the arch one more for its feet, the window none at all', () => {
     const plain = withPiece(ANNEX);
     expect(count(plain, 'block')).toBe(17);
-    expect(count(withPiece(ANNEX, { west: 'arch' }), 'block')).toBe(18);
+    expect(count(withPiece(ANNEX, { west: 'arch' }), 'block')).toBe(19);
     const window = withPiece(ANNEX, { west: 'window' });
     expect([count(window, 'block'), count(window, 'prop')]).toEqual([17, count(plain, 'prop') + 2]);
   });
@@ -572,6 +630,46 @@ describe("a hall's stone end: the Basement Stair Bay with End: Stone wall", () =
       expect(through, `${top}: open beside its doorway`).toEqual([]);
       expect(told(bad), top).toEqual([]);
     }
+  });
+});
+
+describe('a window drawn on a wall shows its panes, not the wall', () => {
+  // The Leaded Windows are drawn on both faces of the wall they stand in: their panes lie 0.259 of the model's metres out
+  // from its middle, so a scaled one needs a wall less than that thick each way (the annex's small windows, 2026-12-22:
+  // stucco between the bars, and glass now and then, as the light and the angle had it).
+  const PANES = 0.259;
+  const has = (d: SetPieceDefinition) => d.parts.some((p) => p.kind === 'prop' && p.model.startsWith('kit.window.leaded'));
+  it.each(pieces.filter(has).map((d) => d.id))('%s', (id) => {
+    const behind: string[] = [];
+    let looked = 0;
+    for (const options of variants(library.pieces.get(id)!)) {
+      const map = withPiece(id, options);
+      const walls = buildMapGeometry(map).filter((b) => !b.pitch && !b.roll);
+      const inside = (b: (typeof walls)[number], [x, y, z]: P3) => {
+        const [cx, cz] = [(b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2];
+        const [dx, , dz] = quatRotate(boxQuat(-(b.yaw ?? 0)), x - cx, 0, z - cz);
+        return Math.abs(dx) < (b.max[0] - b.min[0]) / 2 && Math.abs(dz) < (b.max[2] - b.min[2]) / 2 && y > b.min[1] && y < b.max[1];
+      };
+      for (const w of map.entities) {
+        // (Variant 2, "open", has no panes.)
+        if (w.kind !== 'prop' || !w.model.startsWith('kit.window.leaded') || w.variant === 2) continue;
+        looked++;
+        const size = w.scale ?? 1;
+        const [wide, high] = getProp(w.model)!.size;
+        for (const u of [-0.25, 0.25]) {
+          for (const v of [0.3, 0.7]) {
+            const at = (out: number): P3 => {
+              const [dx, , dz] = quatRotate(boxQuat(w.yaw), u * wide! * size, 0, out * size);
+              return [w.position[0] + dx, w.position[1] + v * high! * size, w.position[2] + dz];
+            };
+            // The wall it stands in reaches past the panes' own plane.
+            for (const side of [1, -1]) if (walls.some((b) => inside(b, at(0)) && inside(b, at(side * PANES)))) behind.push(`${w.id} ${side > 0 ? 'front' : 'back'} ${JSON.stringify(options ?? {})}`);
+          }
+        }
+      }
+    }
+    expect(looked).toBeGreaterThan(0);
+    expect([...new Set(behind)]).toEqual([]);
   });
 });
 

@@ -13,20 +13,27 @@ import {
   coreMaterials,
   coreThemes,
   drawnSlots,
+  emptyPaint,
   expandSetPieces,
+  faceSlot,
   groundLayerAt,
   impactChanges,
   keepCurrentLookCommand,
   loadMap,
   newTerrain,
+  openingCommand,
+  resetWords,
   resolveSurface,
+  roomCommand,
   setThemeCommand,
+  structurePaintCommand,
   structurePaintTarget,
   styleKey,
   surfaceLayer,
   themeChangeImpact,
   type MapDocument,
   type MapEntity,
+  type PieceScope,
   type SetPiecePlacement,
   type StructureTarget,
   type TilePlacement,
@@ -238,6 +245,59 @@ describe('keepCurrentLookCommand: the theme changes, what is built looks the sam
   });
 });
 
+describe('KEEP-FRAMES: the frame round an opening in a built wall is always in the theme\'s trim', () => {
+  const empty = (theme: string): MapDocument => {
+    const blank = { ...makeMap([], [[-60, 0, -60]]), entities: [], setPieces: [] } as MapDocument;
+    return { ...blank, classicStructure: { ...blank.classicStructure, theme } };
+  };
+  const run = (doc: MapDocument, r: ReturnType<typeof openingCommand>): MapDocument => {
+    if ('error' in r) throw new Error(r.error);
+    return applyCommand(doc, r.command);
+  };
+  /** A room of the Build tool, two bays by two, with a door and a window, or with whole walls. */
+  const house = (theme: string, open: boolean): MapDocument => {
+    let doc = run(empty(theme), roomCommand(empty(theme), { x0: 0, y0: 0, x1: 1, y1: 1 }, 0));
+    if (open) for (const [x, kind] of [[0, 'door'], [1, 'window']] as const) doc = run(doc, openingCommand(doc, { bay: [x, 0], side: 'S' }, 0, kind));
+    return doc;
+  };
+  /** Every box the map draws, by where it stands, with what its faces are drawn in (client mapMeshes.ts, infoOf). */
+  const faces = (doc: MapDocument): Map<string, { look: string; box: WorldBox }> => {
+    const map = expandSetPieces(doc, library).map;
+    const tiles = new Map(map.classicStructure.tiles.map((t) => [t.id, t]));
+    const out = new Map<string, { look: string; box: WorldBox }>();
+    for (const box of [...buildMapGeometry(map), ...buildMapDecor(map)]) {
+      if (box.kind === 'barrier') continue;
+      const look = ([[0, 1, 0], [1, 0, 0]] as const).map((n) => (box.surface ? `${box.surface.material}|${box.surface.tint ?? '-'}` : styleKey(resolveSurface(map, tiles.get(box.sourceId), faceSlot(box, n)))));
+      out.set(`${box.sourceId} ${box.kind} ${[...box.min, ...box.max].map((n) => n.toFixed(3)).join()}`, { look: look.join(' / '), box });
+    }
+    return out;
+  };
+  /** The boxes drawn in something else after "Keep current look". */
+  const lost = (doc: MapDocument, to: string): WorldBox[] => {
+    const { command, approximate } = keepCurrentLookCommand(doc, library, to);
+    const [was, now] = [faces(doc), faces(applyCommand(doc, command))];
+    return [...was].filter(([k, f]) => !approximate.includes(f.box.sourceId) && now.get(k)?.look !== f.look).map(([, f]) => f.box);
+  };
+
+  it('a house with a door and a window: its frames, and nothing else, take the new theme\'s trim, and the impact says so', () => {
+    for (const [from, to] of [['core.prototype', 'core.tomb'], ['core.medieval', 'core.orbital'], ['core.temple', 'core.canyon']] as const) {
+      const doc = house(from, true);
+      const changed = lost(doc, to);
+      expect(changed.length, `${from} to ${to}`).toBeGreaterThan(4);
+      expect(new Set(changed.map((b) => `${b.kind} ${!!b.surface}`)), `${from} to ${to}`).toEqual(new Set(['trim false']));
+      expect(themeChangeImpact(doc, library, to).framesFollow, `${from} to ${to}`).toBe(true);
+    }
+  });
+
+  it('nothing to say: no opening, a new theme with the same trim, or a tile\'s own doorway (its trim is kept as paint)', () => {
+    const tile: MapDocument = { ...empty('core.prototype'), classicStructure: { ...empty('core.prototype').classicStructure, tiles: [{ id: 'r', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0, edges: { '0,0,0:S': 'door' } } as TilePlacement] } };
+    for (const [doc, to] of [[house('core.prototype', false), 'core.tomb'], [house('core.factory', true), 'core.lab'], [tile, 'core.tomb']] as const) {
+      expect(lost(doc, to)).toEqual([]);
+      expect(themeChangeImpact(doc, library, to).framesFollow).toBe(false);
+    }
+  });
+});
+
 describe('paint survives every theme', () => {
   it('a painted wall, block and set-piece part show the same in every theme', () => {
     const doc = scene();
@@ -297,6 +357,72 @@ describe('surfaceLayer: the cursor\'s chain', () => {
     expect(l.surface).toBe('Block');
     expect(l.winner).toBe('base');
     expect(surfaceLayer(doc, library, at((b) => b.sourceId === 'blk_painted')).winner).toBe('paint');
+  });
+});
+
+describe('resetWords: what a right-click takes off, as the card says it', () => {
+  const STEEL = { material: 'core.pbr_steel', tint: '#aa2233' };
+  /** The part of a set piece with its first wall, under the pointer (a built room's walls are blocks, over 3 m high). */
+  const wallOf = (doc: MapDocument, id: string): StructureTarget => {
+    const exp = expandSetPieces(doc, library);
+    const box = buildMapGeometry(exp.map).find((b) => b.sourceId.startsWith(`sp_${id}_`) && (b.kind === 'wall' || b.max[1] - b.min[1] > 3))!;
+    return structurePaintTarget(doc, exp, library, { box, normal: [1, 0, 0] }) as StructureTarget;
+  };
+  const words = (doc: MapDocument, id: string, scope: PieceScope) => resetWords(wallOf(doc, id), surfaceLayer(doc, library, wallOf(doc, id)), scope);
+  const reset = (doc: MapDocument, id: string, scope: PieceScope) => structurePaintCommand(doc, wallOf(doc, id), null, 'surface', scope);
+  const shown = (doc: MapDocument, id: string): string => {
+    const l = surfaceLayer(doc, library, wallOf(doc, id));
+    return l[l.winner].style!.material.id;
+  };
+  const cage = (overrides?: SetPiecePlacement['overrides']): MapDocument => {
+    const doc = scene();
+    return { ...doc, setPieces: doc.setPieces!.map((p) => (p.id === 'cage_theme' ? { ...p, ...(overrides ? { overrides } : {}) } : p)) };
+  };
+  /** A room of the Build tool, in `from`'s look, kept as the theme changes to `to`. */
+  const kept = (from: string, to: string): { doc: MapDocument; id: string } => {
+    const blank = { ...makeMap([], [[-60, 0, -60]]), entities: [], setPieces: [] } as MapDocument;
+    const empty: MapDocument = { ...blank, classicStructure: { ...blank.classicStructure, theme: from } };
+    const r = roomCommand(empty, { x0: 0, y0: 0, x1: 1, y1: 1 }, 0);
+    if ('error' in r) throw new Error(r.error);
+    const doc = applyCommand(empty, r.command);
+    return { doc: applyCommand(doc, keepCurrentLookCommand(doc, library, to).command), id: doc.setPieces![0]!.id };
+  };
+
+  it('nothing painted, or the brush across the piece: back to the style', () => {
+    for (const scope of ['part', 'piece'] as const) expect(words(cage(), 'cage_theme', scope)).toEqual({ click: 'Right-click resets to the style.', nothing: null });
+    const painted = cage({ roles: { stone: BRICK } });
+    expect(words(painted, 'cage_theme', 'piece')).toEqual({ click: 'Right-click resets to the style.', nothing: null });
+    expect(shown(applyCommand(painted, reset(painted, 'cage_theme', 'piece')), 'cage_theme')).toBe(shown(cage(), 'cage_theme'));
+  });
+
+  it('painted across the piece, with "This surface only": nothing comes off, and it says so', () => {
+    const doc = cage({ roles: { stone: BRICK } });
+    const w = words(doc, 'cage_theme', 'part');
+    expect(w.click).toMatch(/^Right-click changes nothing: .+ is painted across the piece/);
+    expect(w.nothing).toMatch(/^Nothing is painted on this surface only: .+ Set Paint to "Across the piece" to reset it$/);
+    expect(emptyPaint(reset(doc, 'cage_theme', 'part'))).toBe(true);
+  });
+
+  it('a surface painted by itself on top of that: its paint comes off, and the one across the piece shows', () => {
+    const across = cage({ roles: { stone: BRICK } });
+    const doc = applyCommand(across, structurePaintCommand(across, wallOf(across, 'cage_theme'), STEEL, 'surface', 'part'));
+    expect(shown(doc, 'cage_theme')).toBe(STEEL.material);
+    expect(words(doc, 'cage_theme', 'part')).toEqual({ click: `Right-click takes the paint off this surface: ${coreMaterials.get(BRICK.material)!.displayName}, painted across the piece, shows.`, nothing: null });
+    expect(shown(applyCommand(doc, reset(doc, 'cage_theme', 'part')), 'cage_theme')).toBe(BRICK.material);
+  });
+
+  it('after "Keep current look" a surface can be reset by itself: a kept style stays the style, a look kept as paint comes off', () => {
+    // Prototype has no style of its own: each part keeps its look, and Reset gives one surface the new theme's.
+    const plain = kept('core.prototype', 'core.tomb');
+    expect(words(plain.doc, plain.id, 'part').nothing).toBeNull();
+    expect(emptyPaint(reset(plain.doc, plain.id, 'part'))).toBe(false);
+    // Imperial Arena has one: the building keeps it, nothing on it is paint, and Reset is back to it.
+    const styled = kept('core.imperial', 'core.industrial');
+    const is = shown(styled.doc, styled.id);
+    for (const scope of ['part', 'piece'] as const) expect(words(styled.doc, styled.id, scope)).toEqual({ click: 'Right-click resets to the style.', nothing: null });
+    const painted = applyCommand(styled.doc, structurePaintCommand(styled.doc, wallOf(styled.doc, styled.id), STEEL, 'surface', 'part'));
+    expect(shown(painted, styled.id)).toBe(STEEL.material);
+    expect(shown(applyCommand(painted, reset(painted, styled.id, 'part')), styled.id)).toBe(is);
   });
 });
 

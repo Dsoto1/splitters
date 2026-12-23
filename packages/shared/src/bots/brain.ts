@@ -205,6 +205,20 @@ function ownEye(me: CombatantView): Vec3 {
   return me.lean ? eyePoint(me.pos, me.yaw ?? 0, stance, me.lean, me.size ?? 1) : { x: me.pos.x, y: me.pos.y + STANCES[stance].eye * eyeScaleOf(me.size ?? 1, !!me.mounted), z: me.pos.z };
 }
 
+/** An armed Proximity Mine: the reach that sets it off and its blast's (m). */
+export interface ProxMine {
+  id: number;
+  pos: Vec3;
+  reach: number;
+  blast: number;
+}
+/** Clear of a mine's blast by this much, going round it (m). */
+const BLAST_MARGIN = 0.6;
+/** Route searches a bot makes a tick at most, looking for a place off to the side of a mine (proxVia). */
+const PROX_SEARCHES = 4;
+/** Stepping back out of a mine's blast: straight away from it, else turned this far from that (rad), either way. */
+const STEP_BACK = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2];
+
 /** Everything a bot may read. Bots get no more information than this. */
 export interface BotWorldView {
   tick: number;
@@ -258,6 +272,8 @@ export interface BotWorldView {
    * armed one for every bot, as before: lane B's lead, 2026-12-17.)
    */
   mines?: readonly MineView[];
+  /** Armed Proximity Mines that go off for it (an enemy's), to go round or shoot (proxWay). */
+  prox?: readonly ProxMine[];
   /**
    * Buttons that open closed doors (the door's box is one of `blockers`):
    * where to stand and the button face to aim at. A bot whose path a door
@@ -449,6 +465,11 @@ const UNWEDGE_CLEAR_M = 1.2;
  * longer than this left: then it steps off by the nearest way (offGiveWay). A 3.2 m slab takes 0.62 s at a run.
  */
 const GIVE_WAY_CROSS_TICKS = Math.round(TICK_RATE * 0.45);
+/** How far ahead (m) a run clear (a dodge, at a sprint) looks for an edge, and the turns (rad) it tries at one (BotBrain.runClear). */
+const RUN_AHEAD = [0.6, 1.4, 2.4] as const;
+const RUN_TURNS = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.2, -2.2] as const;
+/** A drop (m, at standard gravity) past this hurts, with fall damage on (Match.trackFall). */
+const FALL_HURTS = 5;
 /** How far ahead (m) a step is looked along for a hole where a floor has given way (BotBrain.holeAhead). */
 const HOLE_AHEAD = [0.6, 1.1] as const;
 /** How near (m) a hole's edge counts as over it (holeAt): about a body's radius, so a corner isn't stepped round into. */
@@ -653,6 +674,8 @@ const PAD_TAKEOFF_REACH = PAD_RADIUS + 0.6;
 const PAD_FLIGHT_MAX_S = 6;
 /** Come down this close (m, and on its level) to a corner of its route still ahead: on from there; else it plans again. */
 const PAD_ROUTE_REACH = 3;
+/** A ladder's ledge (NavWorld.ledges) counts as reached this near its middle (m). */
+const LEDGE_RADIUS = 0.2;
 /** A path corner counts as reached this close (m), or once passed and within PASS_RADIUS. */
 const CORNER_RADIUS = 0.45;
 /** How strongly teammates close by push a bot going somewhere out of a fight aside, at most (the way itself is 1). */
@@ -980,6 +1003,9 @@ export class BotBrain {
   pathFailures = 0;
   /** Route searches for where it was going (followPathNow; measuring), found or not. */
   pathSearches = 0;
+  /** How high it has got on a ladder's rungs, and since when (underSlab). */
+  private rungY = 0;
+  private rungTick = 0;
   /** Re-plans held back while on a ladder's rungs (finished the climb first: onLadderLeg). */
   ladderHolds = 0;
   /** Pickups left because a ladder on the way was busy with teammates (ladderBusy; measuring). */
@@ -1062,7 +1088,7 @@ export class BotBrain {
   /** A corridor picked with its roaming goal (toward the enemy's side), for that goal only. */
   private roamRoute: { c: Corridor; goal: Vec3 } | null = null;
   /** A few steps aside after getting stuck on the same spot again and again (planSidestep). */
-  private sidestep: { pos: Vec3; until: number } | null = null;
+  private sidestep: { pos: Vec3; until: number; mine?: boolean } | null = null;
   /** Waiting for a lift since (-1: not waiting), and until when routes keep off lifts after waiting too long. */
   private liftWaitSince = -1;
   private offLiftsUntil = -Infinity;
@@ -1702,6 +1728,7 @@ export class BotBrain {
     this.checked.clear();
     this.throwPlan = null;
     this.popPlan = null;
+    this.mineDetour = false;
     this.blockedSince = -1;
     this.chase = null;
     this.mountPlan = null;
@@ -3692,7 +3719,10 @@ export class BotBrain {
     // An enemy vehicle bearing down: out of its path, whatever else was going on (still shooting unless it is close).
     const dodge = this.dodge && tick < this.dodge.until ? this.dodge : null;
     if (dodge) {
-      moveYaw = dodge.yaw;
+      // (Not off an edge the fall from which would kill or hurt it: along it, by the least turn; with no way, it holds.)
+      const yaw = BOT_SWITCHES.edges ? this.runClear(view, dodge.yaw) : dodge.yaw;
+      if (yaw !== null) dodge.yaw = yaw;
+      moveYaw = yaw;
       moveScale = 1;
       backOff = false;
       strafe = false;
@@ -3751,6 +3781,19 @@ export class BotBrain {
       } else this.lookAlongPath(view);
     }
 
+    // (A mine gone while it was looking for a way round it, shot, set off or run out: no more looking.)
+    if (this.viaSearch && !view.prox?.some((m) => m.id === this.viaSearch!.id)) this.viaSearch = null;
+    // (A teammate come into the blast of the one it is shooting: it holds its fire, and waits as before setting out to.)
+    const shooting = this.popPlan && view.prox?.find((m) => m.id === this.popPlan!.id);
+    if (shooting && this.allyNear(view, shooting.pos.x, shooting.pos.y + 0.9, shooting.pos.z, shooting.blast + 0.5)) this.popPlan = null;
+    // An enemy's Proximity Mine on its way: round it, or shot from outside its blast.
+    if (view.prox?.length && moveYaw !== null && !this.popPlan) {
+      const way = this.proxWay(view, moveYaw, !!target);
+      if (way !== undefined) {
+        moveYaw = way;
+        if (way === null) doing = 'hazard';
+      }
+    }
     if (moveYaw !== null && this.hazardAhead(view, moveYaw)) {
       // A mine in the way that one shot pops: an enemy's at once, its own side's after a wait (nobody in sight).
       const m = !target && !this.popPlan ? this.mineAhead(view, moveYaw) : null;
@@ -3877,6 +3920,21 @@ export class BotBrain {
         this.holeStops++;
       }
     }
+    // A fight's sidestep, or a run clear with no way left, that would take it off an edge into a fall that kills or hurts
+    // (edgeAhead): it holds still this tick, and a strafe turns the other way.
+    // (In the air too: a fight's hop carries it over just as well.)
+    if (BOT_SWITCHES.edges && (strafe || dodge) && (forward !== 0 || right !== 0) && !this.escape && !this.link && !this.padFlight) {
+      const wx = Math.sin(this.yaw) * forward + Math.cos(this.yaw) * right;
+      const wz = Math.cos(this.yaw) * forward - Math.sin(this.yaw) * right;
+      if (this.edgeAhead(view, Math.atan2(wx, wz), HOLE_AHEAD)) {
+        forward = 0;
+        right = 0;
+        this.moveX = 0;
+        this.moveZ = 0;
+        if (strafe) this.strafeDir = -this.strafeDir;
+        doing = 'hazard';
+      }
+    }
     // On a parkour link of its route: run it as the build played it (facing its way, full ahead, jump at the takeoff).
     const pk = this.link && (moveYaw !== null || this.link.jumped >= 0 || this.link.left >= 0) ? this.parkourMove(view) : null;
     if (pk) {
@@ -3927,7 +3985,7 @@ export class BotBrain {
     // so a semi-automatic fires again; held every tick for a gun that winds up first, the Railgun: let go every other
     // tick, its wind-up never built and it stood there pulling).
     const pop = this.popPlan;
-    if (pop && (tick > pop.until || !!target || !view.mines?.some((m) => m.id === pop.id) || !this.canPop(view, pop.pos))) this.popPlan = null;
+    if (pop && (tick > pop.until || !!target || !(view.mines?.some((m) => m.id === pop.id) || view.prox?.some((m) => m.id === pop.id)) || !this.canPop(view, pop.pos))) this.popPlan = null;
     else if (pop) {
       forward = 0;
       right = 0;
@@ -4055,6 +4113,11 @@ export class BotBrain {
         this.tuckHop = this.escape.across.y - me.pos.y > 1;
       }
     }
+    // Over the rail before a ladder's ledge, or back from it (NavWorld.ledges): a hop as soon as the rail holds it up.
+    if (view.nav.ledges.length && moveYaw !== null && this.meantToMove && me.grounded && !this.escape && this.speed < 1.5 && tick - this.hopAt > 18 && this.overRail(view)) {
+      this.jumpNext = true;
+      this.hopAt = tick;
+    }
     if (me.grounded) {
       if (tick - this.hopAt > 2) this.tuckHop = false;
     } else if (this.tuckHop) buttons = (buttons & ~(BUTTON_SPRINT | BUTTON_PRONE)) | BUTTON_CROUCH;
@@ -4067,6 +4130,7 @@ export class BotBrain {
       buttons |= BUTTON_JUMP;
       this.jumpNext = false;
     }
+    if (this.underSlab(view)) buttons |= BUTTON_JUMP;
     // A parkour link's own presses only (no shot, scope, stance or stray hop while it runs and jumps).
     if (pk) buttons = (buttons & ~(BUTTON_JUMP | BUTTON_CROUCH | BUTTON_PRONE | BUTTON_SPRINT | BUTTON_FIRE | BUTTON_ZOOM | BUTTON_ALT)) | pk.buttons;
     // Peeking round tall cover this tick: lean out that way (sim/moves.ts; the match keeps it off walls).
@@ -7058,6 +7122,35 @@ export class BotBrain {
     return (steep(c, this.path[i + 1]) && horizontalDistance(me, c) < 4) || steep(i > 0 ? this.path[i - 1] : undefined, c);
   }
 
+  /**
+   * Going up a ladder and no higher for a third of a second, the edge of the floor above over its head: it got on too
+   * close to the wall, and the rungs hold a body at the distance it got on. A press of jump on the rungs pushes it off
+   * them a hand's breadth; pressed until it clears the edge.
+   */
+  private underSlab(view: BotWorldView): boolean {
+    const me = view.self;
+    const c = this.path[this.pathIndex];
+    if (!me.climbing || !c || c.y < me.pos.y + 1 || me.pos.y > this.rungY + 0.02 || me.pos.y < this.rungY - 0.5) {
+      this.rungY = me.pos.y;
+      this.rungTick = view.tick;
+      return false;
+    }
+    if (view.tick - this.rungTick < 20 || view.tick % 4) return false;
+    const d = horizontalDistance(me.pos, c);
+    if (d < 0.2 || d > 3) return false;
+    const at = { x: me.pos.x + ((c.x - me.pos.x) / d) * 0.35, y: me.pos.y + 1.4, z: me.pos.z + ((c.z - me.pos.z) / d) * 0.35 };
+    return !!view.physics.raycastWorld(at, { x: 0, y: 1, z: 0 }, 0.8);
+  }
+
+  /** On the level leg between a ladder's ledge and the floor behind its rail (NavWorld.ledges), at the rail. */
+  private overRail(view: BotWorldView): boolean {
+    const c = this.path[this.pathIndex];
+    const me = view.self.pos;
+    if (!c || Math.abs(c.y - me.y) > 1 || horizontalDistance(me, c) > 3) return false;
+    const p = this.pathIndex > 0 ? this.path[this.pathIndex - 1]! : null;
+    return view.nav.ledgeAt(c) !== null || (!!p && view.nav.ledgeAt(p) !== null);
+  }
+
   /** The leg to the corner it heads for is too steep to walk (a ladder, up or down). */
   private onSteepLeg(): boolean {
     const i = this.pathIndex;
@@ -7133,8 +7226,9 @@ export class BotBrain {
       const c = this.path[this.pathIndex];
       return c ? Math.atan2(c.x - me.pos.x, c.z - me.pos.z) : null;
     }
-    // A door in the way that a button opens: the button first.
-    if (this.pressPlan) {
+    // A door in the way that a button opens: the button first (by the place that keeps clear of an enemy's mine, if one is
+    // on the way there: Iron Compound's North gate, two walks in twelve stood before the mine for good).
+    if (this.pressPlan && !this.sidestep?.mine) {
       goal = this.pressPlan.stand;
       movingGoal = false;
     } else if (this.sidestep) {
@@ -7223,7 +7317,9 @@ export class BotBrain {
         // A body taller than the navmesh's (a large look) routes round low roofs (NavWorld.findPath `tall`).
         const tall = this.tall(view);
         this.lowRoute = false;
-        if (al && view.tick - al.tick <= DECIDE_TICKS * 2 && !offLifts && !this.standIn) {
+        // On a longer way round an enemy's mines: planned round them again, or the plain route would lead back to them.
+        if (this.mineDetour && !this.sidestep) found = this.keepDetour(view, to, agile, tall);
+        if (!found && al && view.tick - al.tick <= DECIDE_TICKS * 2 && !offLifts && !this.standIn) {
           found = view.nav.pathAlong(me.pos, al.c.polys, to, view.shut ?? 0, tall);
           if (found) this.alongRoutes++;
           else al.failed = view.tick;
@@ -7245,6 +7341,9 @@ export class BotBrain {
           this.lastNoRoute = this.noPath;
         }
       }
+      // On a ladder's rungs, planned from the floor just over (or under) it: up to that floor first. (Its first corner counts
+      // as where the bot stands: it pushed sideways after the second one and hung there under the floor.)
+      if (found?.length && me.climbing && Math.abs(found[0]!.y - me.pos.y) > 1.2) found = [{ ...me.pos }, ...found];
       this.path = found ?? [];
       // No route to the goal: cut off on a patch of navmesh players walk off (a step or a hop from the goal's part)?
       // Then off it first. Else as near the goal as a route gets (the stand-in), rather than standing.
@@ -7315,7 +7414,9 @@ export class BotBrain {
       // Reached, or already past it (beyond the corner along the way in): on to the next, no circling back.
       const prev = this.pathIndex > 0 ? this.path[this.pathIndex - 1]! : null;
       const past = !!prev && this.pathIndex < this.path.length - 1 && d < PASS_RADIUS && (me.pos.x - c.x) * (c.x - prev.x) + (me.pos.z - c.z) * (c.z - prev.z) > 0;
-      if (d < CORNER_RADIUS || past) this.pathIndex++;
+      // (A ladder's ledge: on it, clear of the rail behind. Turned up the ladder from over the rail, a body climbs in
+      // under the floor above and hangs there.)
+      if (view.nav.ledges.length && view.nav.ledgeAt(c) ? d < LEDGE_RADIUS : d < CORNER_RADIUS || past) this.pathIndex++;
       else break;
     }
     const corner = this.path[this.pathIndex];
@@ -7893,6 +7994,13 @@ export class BotBrain {
   /** Would the next couple of metres along `moveYaw` enter an active trap (or a mine it knows of) we are not already standing in? */
   private hazardAhead(view: BotWorldView, moveYaw: number): boolean {
     if (view.mines && this.mineAhead(view, moveYaw)) return true;
+    // (A Proximity Mine's trigger is a circle; one it already stands in, it walks on out of.)
+    if (view.prox?.length) {
+      const p = view.self.pos;
+      const on = { x: p.x + Math.sin(moveYaw) * 2, y: p.y, z: p.z + Math.cos(moveYaw) * 2 };
+      const r = (m: ProxMine) => m.reach + PLAYER.radius;
+      if (this.proxOn(view.prox.filter((m) => horizontalDistance(p, m.pos) >= r(m)), p, on, r)) return true;
+    }
     if (!view.hazards?.length) return false;
     const me = view.self.pos;
     const here = { x: me.x, y: me.y + 0.5, z: me.z };
@@ -7922,6 +8030,258 @@ export class BotBrain {
       if (ex * ex + ez * ez < r * r) return m;
     }
     return null;
+  }
+
+  /** Ways round enemy mines it took, and mines it set out to shoot (measuring). */
+  minesRounded = 0;
+  proxPopped = 0;
+  /** When it next looks for a way round (a search a third of a second; one that found none, a second). */
+  private proxTry = -Infinity;
+  /** Its search for a place off to the side (proxVia), a few route searches a tick: from where, how far it got, the best so far. */
+  private viaSearch: { id: number; at: Vec3; goal: Vec3; since: number; k: number; best: Vec3 | null; there: number; bestLen: number; short: number } | null = null;
+  /**
+   * On a longer way that keeps clear of the enemy's mines: its routes, wherever its goal goes, are planned with their
+   * ground closed (keepDetour) until the plain one is clear of them too, or no clear one is left.
+   */
+  private mineDetour = false;
+  /** The last finished look for a way round that found none: which mine, from where, to where, when. Only then it may shoot it. */
+  private noWayRound: { id: number; at: Vec3; goal: Vec3; tick: number } | null = null;
+  /** The side it last went round a mine on: it keeps to it a while. */
+  private proxSide: { id: number; side: number; until: number } | null = null;
+
+  /** The nearest of `mines` whose circle of `r(m)` m the leg from a to b enters, on that level. */
+  private proxOn(mines: readonly ProxMine[], a: Vec3, b: Vec3, r: (m: ProxMine) => number): ProxMine | null {
+    let best: ProxMine | null = null;
+    let bestT = Infinity;
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const l2 = dx * dx + dz * dz || 1e-9;
+    for (const m of mines) {
+      const t = clamp(((m.pos.x - a.x) * dx + (m.pos.z - a.z) * dz) / l2, 0, 1);
+      // A ladder's leg is walked at its foot, then climbed: a mine at the foot is on the way.
+      const y = Math.abs(b.y - a.y) > Math.max(2, Math.sqrt(l2)) ? Math.min(a.y, b.y) : a.y + (b.y - a.y) * t;
+      if (Math.abs(m.pos.y - y) > 1.5) continue;
+      if (Math.hypot(a.x + dx * t - m.pos.x, a.z + dz * t - m.pos.z) < r(m) && t < bestT) {
+        best = m;
+        bestT = t;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * An enemy's Proximity Mine on its way within about 7 m: undefined, nothing to do; a heading; or null, stand (popPlan
+   * aims and fires). Round it first: along a circle outside its blast on the navmesh, else by a place off to the side
+   * whose way there and on keeps out of every enemy mine's. Else it shoots it from outside its blast, with no teammate in
+   * it, stepping back to there first; a teammate in it, it waits (and looks for a way round again).
+   */
+  private proxWay(view: BotWorldView, moveYaw: number, fighting: boolean): number | null | undefined {
+    const me = view.self.pos;
+    const tick = view.tick;
+    const trip = (m: ProxMine) => m.reach + PLAYER.radius + 0.15;
+    const next = { x: me.x + Math.sin(moveYaw) * 5, y: me.y, z: me.z + Math.cos(moveYaw) * 5 };
+    // Along its route's next 7 m (or straight on, with no route).
+    let m: ProxMine | null = null;
+    let at = me;
+    let left = 7;
+    let k = this.pathIndex;
+    if (k < this.path.length) {
+      for (; k < this.path.length && left > 0 && !m; k++) {
+        const c = this.path[k]!;
+        const d = horizontalDistance(at, c);
+        const end = d > left ? { x: at.x + ((c.x - at.x) * left) / d, y: at.y + ((c.y - at.y) * left) / d, z: at.z + ((c.z - at.z) * left) / d } : c;
+        m = this.proxOn(view.prox!, at, end, trip);
+        left -= d;
+        at = c;
+      }
+    } else m = this.proxOn(view.prox!, me, next, trip);
+    if (!m) return undefined;
+    const dist = horizontalDistance(me, m.pos);
+    if (dist < trip(m)) return undefined;
+    const clearR = m.blast + PLAYER.radius + BLAST_MARGIN;
+    const goal = this.path[this.path.length - 1];
+    if (BOT_SWITCHES.mineRound && goal && !this.sidestep && !view.self.climbing && view.self.grounded !== false && (tick >= this.proxTry || this.viaSearch)) {
+      const due = tick >= this.proxTry;
+      if (due) this.proxTry = tick + 20;
+      const round = due ? this.proxRound(view, m, clearR) : null;
+      if (round) {
+        this.minesRounded++;
+        this.viaSearch = null;
+        this.path = round;
+        this.pathIndex = 1;
+        return Math.atan2(round[1]!.x - me.x, round[1]!.z - me.z);
+      }
+      if (!fighting) {
+        const via = this.proxVia(view, goal, m.id);
+        // (Still looking: on with it next tick.)
+        if (via === undefined) return undefined;
+        if (via) {
+          this.minesRounded++;
+          this.mineDetour = true;
+          if (via.route) {
+            this.path = via.route;
+            this.pathIndex = 1;
+            this.sidestep = null;
+            return Math.atan2(via.route[1]!.x - me.x, via.route[1]!.z - me.z);
+          }
+          this.sidestep = { pos: via.pos, until: tick + TICK_RATE * Math.max(8, via.there / 3), mine: true };
+          this.lastPathTick = -Infinity;
+          return undefined;
+        }
+        this.proxTry = tick + TICK_RATE;
+        this.noWayRound = { id: m.id, at: { ...me }, goal: { ...goal }, tick };
+      }
+    }
+    if (!BOT_SWITCHES.minePop || fighting || this.sidestep) return undefined;
+    // Shot only where a finished look for a way round this mine, from about here and just now, found none. One that was
+    // skipped (a fight, a ladder, in the air) or isn't finished says nothing: it looks first.
+    const none = this.noWayRound;
+    if (BOT_SWITCHES.mineRound && !(none && goal && none.id === m.id && tick - none.tick <= TICK_RATE * 2 && horizontalDistance(none.at, me) < 3 && Math.abs(none.at.y - me.y) < 1.5 && horizontalDistance(none.goal, goal) < 2)) return undefined;
+    const eye = ownEye(view.self);
+    if (!this.canPop(view, m.pos) || !view.physics.lineOfSight(eye, { x: m.pos.x, y: m.pos.y + 0.15, z: m.pos.z })) return undefined;
+    if (dist < m.blast + PLAYER.radius + 0.2) {
+      // Straight back, or as near to that as it can walk (a wall or a drop behind it).
+      const away = Math.atan2(me.x - m.pos.x, me.z - m.pos.z);
+      for (const o of STEP_BACK) {
+        const back = { x: me.x + Math.sin(away + o) * 1.5, y: me.y, z: me.z + Math.cos(away + o) * 1.5 };
+        if (horizontalDistance(back, m.pos) > dist + 0.3 && view.nav.walkable(me, back)) return away + o;
+      }
+      return undefined;
+    }
+    if (this.allyNear(view, m.pos.x, m.pos.y + 0.9, m.pos.z, m.blast + 0.5)) return null;
+    // Once more, just before: the mines, doors and its own place may have changed since that look.
+    if (BOT_SWITCHES.mineRound && goal) {
+      if (!view.nav.takeSearch()) return null;
+      const way = this.clearRoute(view, goal, this.agile(view), this.tall(view));
+      if (way) {
+        this.minesRounded++;
+        this.mineDetour = true;
+        this.noWayRound = null;
+        this.path = way;
+        this.pathIndex = 1;
+        return Math.atan2(way[1]!.x - me.x, way[1]!.z - me.z);
+      }
+    }
+    this.proxPopped++;
+    this.popPlan = { id: m.id, pos: m.pos, until: tick + TICK_RATE * 3 };
+    return null;
+  }
+
+  /** The route past `m` along a circle of `r` m round it, on the side it can walk (the side it took last first), or null. */
+  private proxRound(view: BotWorldView, m: ProxMine, r: number): Vec3[] | null {
+    const me = view.self.pos;
+    // Where the route leaves the circle for good.
+    let out = -1;
+    for (let i = this.path.length - 1; i >= this.pathIndex; i--) {
+      if (horizontalDistance(this.path[i]!, m.pos) < r) break;
+      out = i;
+    }
+    if (out < 0) return null;
+    const exit = this.path[out]!;
+    const a0 = Math.atan2(me.x - m.pos.x, me.z - m.pos.z);
+    const turn = angleDelta(a0, Math.atan2(exit.x - m.pos.x, exit.z - m.pos.z));
+    const last = this.proxSide && this.proxSide.id === m.id && view.tick < this.proxSide.until ? this.proxSide.side : 0;
+    const first = last || (turn >= 0 ? 1 : -1);
+    for (const side of [first, -first]) {
+      let sweep = turn * side;
+      if (sweep < 0) sweep += Math.PI * 2;
+      if (sweep > Math.PI * 1.35) continue;
+      const pts: Vec3[] = [];
+      let prev: Vec3 = { ...me };
+      let ok = true;
+      const steps = Math.max(1, Math.ceil(sweep / 0.6));
+      for (let i = 1; i <= steps && ok; i++) {
+        const a = a0 + side * (sweep * i) / steps;
+        const p = view.nav.closestPoint({ x: m.pos.x + Math.sin(a) * r, y: prev.y, z: m.pos.z + Math.cos(a) * r }, { x: 0.4, y: 1.5, z: 0.4 });
+        if (!p || !view.nav.walkable(prev, p) || this.proxOn(view.prox!, prev, p, (o) => o.reach + PLAYER.radius + 0.15)) ok = false;
+        else {
+          pts.push(p);
+          prev = p;
+          // Out of the circle's shadow: straight on.
+          if (view.nav.walkable(p, exit) && !this.proxOn(view.prox!, p, exit, (o) => o.blast + PLAYER.radius)) break;
+        }
+      }
+      if (!ok || !view.nav.walkable(prev, exit) || this.proxOn([m], prev, exit, (o) => o.reach + PLAYER.radius + 0.15)) continue;
+      this.proxSide = { id: m.id, side, until: view.tick + TICK_RATE * 5 };
+      return [{ ...me }, ...pts, ...this.path.slice(out)];
+    }
+    return null;
+  }
+
+  /** Whether a route keeps out of every enemy mine's blast (standing in one, out of its trigger on the way out). */
+  private clearOfMines(view: BotWorldView, p: readonly Vec3[]): boolean {
+    for (let i = 1; i < p.length; i++) if (this.proxOn(view.prox!, p[i - 1]!, p[i]!, (o) => (i === 1 && horizontalDistance(p[0]!, o.pos) < o.blast + PLAYER.radius ? o.reach : o.blast) + PLAYER.radius)) return false;
+    return true;
+  }
+
+  /** The whole way to `to` with the ground round every enemy mine closed, if there is one clear of them all. */
+  private clearRoute(view: BotWorldView, to: Vec3, agile: boolean, tall: boolean): Vec3[] | null {
+    const p = view.nav.findPathClear(view.self.pos, to, view.prox!.map((m) => ({ pos: m.pos, r: m.blast + PLAYER.radius })), view.shut ?? 0, this.coverRoutes, agile, tall);
+    return p && p.length > 1 && this.clearOfMines(view, p) ? p : null;
+  }
+
+  /**
+   * On a longer way (mineDetour): its route again, clear of the mines. Null, and off it, when there is no such route left.
+   * With the tick's searches spent it goes on along the route it has.
+   */
+  private keepDetour(view: BotWorldView, to: Vec3, agile: boolean, tall: boolean): Vec3[] | null {
+    const me = view.self.pos;
+    this.mineDetour = false;
+    if (!view.prox?.length) return null;
+    const plain = view.nav.findPath(me, to, 0, true, this.coverRoutes, agile, tall);
+    if (plain && this.clearOfMines(view, plain)) return plain;
+    const rest = [{ ...me }, ...this.path.slice(this.pathIndex)];
+    const route = view.nav.takeSearch() || rest.length < 2 || !this.clearOfMines(view, rest) ? this.clearRoute(view, to, agile, tall) : rest;
+    this.mineDetour = !!route;
+    return route;
+  }
+
+  /**
+   * A way to `goal` that keeps out of every enemy mine's blast: by a place 7 or 13 m off, or, where none of those is
+   * short, the whole route with the mines' ground closed, however long; the shortest found. Null when there is none,
+   * undefined while it is still looking: PROX_SEARCHES route searches a tick at most, out of the tick's budget
+   * (NavWorld.takeSearch).
+   */
+  private proxVia(view: BotWorldView, goal: Vec3, id: number): { pos: Vec3; there: number; route?: Vec3[] } | null | undefined {
+    const me = view.self.pos;
+    const len = (p: readonly Vec3[]) => p.reduce((a, q, i) => (i ? a + horizontalDistance(p[i - 1]!, q) : 0), 0);
+    let s = this.viaSearch;
+    if (!s || s.id !== id || horizontalDistance(s.goal, goal) > 2 || view.tick - s.since > TICK_RATE) s = this.viaSearch = { id, at: { ...me }, goal: { ...goal }, since: view.tick, k: 0, best: null, there: 0, bestLen: Infinity, short: len([me, ...this.path.slice(this.pathIndex)]) * 2.5 + 12 };
+    // (With the settings it then walks them with: a bot that keeps to cover, or is tall, would take another route, by the mine.)
+    const agile = this.agile(view);
+    const tall = this.tall(view);
+    let left = PROX_SEARCHES;
+    // Eight places 7 m off, then eight 13 m off if none of those is a short way.
+    for (; s.k < (s.bestLen < s.short ? 8 : 16); s.k++) {
+      const a = (s.k * Math.PI) / 4;
+      const r = s.k < 8 ? 7 : 13;
+      const p = view.nav.closestPoint({ x: s.at.x + Math.sin(a) * r, y: s.at.y, z: s.at.z + Math.cos(a) * r }, { x: 1.5, y: 2, z: 1.5 });
+      if (!p) continue;
+      // (A place takes two searches: there, and on from it.)
+      if (left < 2 || !view.nav.takeSearch()) return undefined;
+      left -= 2;
+      const there = view.nav.findPath(me, p, 0, false, this.coverRoutes, agile, tall);
+      if (!there || !this.clearOfMines(view, there)) continue;
+      view.nav.takeSearch();
+      const on = view.nav.findPath(p, goal, 0, false, this.coverRoutes, agile, tall);
+      if (!on || !this.clearOfMines(view, on)) continue;
+      const l = len(there) + len(on);
+      if (l < s.bestLen) {
+        s.bestLen = l;
+        s.best = p;
+        s.there = len(there);
+      }
+    }
+    if (s.bestLen >= s.short) {
+      if (left < 1 || !view.nav.takeSearch()) return undefined;
+      const route = this.clearRoute(view, goal, agile, tall);
+      if (route && len(route) < s.bestLen) {
+        this.viaSearch = null;
+        return { pos: route[1]!, there: 0, route };
+      }
+    }
+    this.viaSearch = null;
+    return s.best && { pos: s.best, there: s.there };
   }
 
   /** Enemy Gravity Inverters it sees now (within MINE_SPOT m, a clear line to it) go on the list it steps round (knownMines). */
@@ -8062,6 +8422,29 @@ export class BotBrain {
     const me = view.self.pos;
     for (const d of HOLE_AHEAD) if (this.holeAt(view, me.x + Math.sin(yaw) * d, me.z + Math.cos(yaw) * d, me.y)) return true;
     return false;
+  }
+
+  /**
+   * Nothing under the way along `yaw` at one of `at` (m) but a fall out of the world, or, with fall damage on, one that
+   * hurts. A lower floor it would land on unhurt is no edge. A ray down each.
+   */
+  private edgeAhead(view: BotWorldView, yaw: number, at: readonly number[]): boolean {
+    const fall = view.fall;
+    if (!fall) return false;
+    const me = view.self.pos;
+    const drop = fall.damage ? Math.min(me.y - fall.killY, FALL_HURTS / Math.max(0.05, fall.gravity)) : me.y - fall.killY;
+    if (drop <= 0) return false;
+    for (const d of at) {
+      const from = { x: me.x + Math.sin(yaw) * d, y: me.y + 0.5, z: me.z + Math.cos(yaw) * d };
+      if (view.physics.raycastHit(from, { x: 0, y: -1, z: 0 }, drop + 0.5) === null) return true;
+    }
+    return false;
+  }
+
+  /** The way to run for one that runs clear along `yaw` (a dodge): that way, or the nearest to it that doesn't lead off an edge; null: none. */
+  private runClear(view: BotWorldView, yaw: number): number | null {
+    for (const turn of RUN_TURNS) if (!this.edgeAhead(view, yaw + turn, RUN_AHEAD)) return yaw + turn;
+    return null;
   }
 
   /** Whether the straight way from `a` to `b` goes over a hole (holeAt), looked at every half metre. */
@@ -8347,8 +8730,10 @@ function farthest(points: readonly Vec3[], from: Vec3): Vec3 | undefined {
  * contact kept through a moment out of sight, and the chest ray) and longShots (taps past the gun's reach).
  * NPCs only: npcCloseIn (no cover for a fight at range out of the held gun's reach) and npcFewShells (a gun of two or
  * three shells is low only when empty): docs/BOTS.md, "NPCs and cover".
+ * Proximity Mines (docs/BOTS.md, "Past Proximity Mines"): minePass (its own side's are no hazard), and with it mineRound
+ * and minePop (an enemy's gone round, or shot from outside its blast; both off: it stops at it).
  */
-export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true, fightRead: true, quietHunt: true, gunCache: true, moreChoices: true, darkness: true, quietGuns: true, glass: true, travelRun: true, holdTarget: true, longShots: true, npcCloseIn: true, npcFewShells: true };
+export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true, fightRead: true, quietHunt: true, gunCache: true, moreChoices: true, darkness: true, quietGuns: true, glass: true, travelRun: true, holdTarget: true, longShots: true, npcCloseIn: true, npcFewShells: true, minePass: true, mineRound: true, minePop: true, edges: true };
 
 /**
  * A corridor (not the shortest) of the side's trip to `goal` whose via lies on `side` of the way from `me` (-1 left,

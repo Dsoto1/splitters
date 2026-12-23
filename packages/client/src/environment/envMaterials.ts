@@ -20,6 +20,7 @@ import { ENV_TEXTURES } from '../content/environment.generated.ts';
 import { loadGraphicsQuality } from '../game/graphicsSettings.ts';
 import { reduceFlashing } from '../game/reduceFlashing.ts';
 import { perfOn } from '../game/perfSwitches.ts';
+import { cloudReady } from '../game/cloudShadows.ts';
 import { BEND, BEND_TIERS, grassBendFor, type BendTier, type GrassBend } from './grassBend.ts';
 import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 
@@ -705,6 +706,8 @@ export class EnvMaterials {
   private readonly cache = new Map<string, PBRMaterial>();
   private readonly textures = new Map<string, Texture>();
   private wireframe = false;
+  /** Lets go of the scene: the wind's tick and the handle on the scene's end. */
+  private readonly letGo: () => void;
 
   constructor(
     private readonly scene: Scene,
@@ -719,7 +722,11 @@ export class EnvMaterials {
       this.wind.time += dt;
       this.readSun(dt);
     });
-    scene.onDisposeObservable.addOnce(() => scene.onBeforeRenderObservable.remove(tick));
+    const end = scene.onDisposeObservable.addOnce(() => scene.onBeforeRenderObservable.remove(tick));
+    this.letGo = () => {
+      scene.onBeforeRenderObservable.remove(tick);
+      scene.onDisposeObservable.remove(end);
+    };
   }
 
   /**
@@ -822,11 +829,15 @@ export class EnvMaterials {
     // Several looks in one mesh (environment/envLooks.ts): the copy's own colours.
     if (looks > 0) new EnvLooksPlugin(m, looks);
     if (fade) new EnvFadePlugin(m);
+    // (A forest border's trees are made anew with every stroke on the edge: with the clouds' shade in their first picture.)
+    cloudReady(m);
     this.cache.set(key, m);
     return m;
   }
 
+  /** (MapMaker's scene never ends, and a border's or a backdrop's plants go with every redraw: nothing may stay on it.) */
   dispose(): void {
+    this.letGo();
     for (const m of this.cache.values()) m.dispose();
     for (const t of this.textures.values()) t.dispose();
     this.cache.clear();

@@ -187,6 +187,8 @@ export class ImpactVisuals {
   private readonly holeColors = new Float32Array(MAX_HOLES * 4).fill(1);
   /** Which hole each level slot holds now (HoleRef.stamp). */
   private readonly holeStamps = new Uint32Array(MAX_HOLES);
+  /** How high what is drawn lies over the ground at a place (a walk or road, pathLift.ts; the level sets it): a hole in the ground lies on that. */
+  drawnOver: ((at: Vec3) => number) | null = null;
   /** Holes taken away again (removeHole; tests). */
   holesRemoved = 0;
   /** Spent spark and chip records, reused (automatic fire into a wall would otherwise make objects every round). */
@@ -479,7 +481,9 @@ export class ImpactVisuals {
   private hole(point: Vec3, n: Vector3, size: number, surface?: SurfaceTypeId): HoleRef {
     const look = holeLook(surface);
     const slot = this.holeNext;
-    holeMatrix(point, n, size * look.scale).copyToArray(this.holeMatrices, this.holeNext * 16);
+    // A round ends on the bare ground, also where a walk or road is drawn over it.
+    const up = n.y > 0.5 ? (this.drawnOver?.(point) ?? 0) : 0;
+    holeMatrix({ x: point.x, y: point.y + up, z: point.z }, n, size * look.scale).copyToArray(this.holeMatrices, this.holeNext * 16);
     const stamp = (this.holeStamps[slot] = ++holeStamp);
     const o = this.holeNext * 4;
     this.holeColors[o] = look.tint[0];
@@ -544,6 +548,8 @@ export class ImpactVisuals {
       const mesh = CreateDisc(`${body.name}_holes`, { radius: 0.05, tessellation: 10 }, this.scene);
       mesh.material = this.holeMaterial(look.key, look.tint);
       mesh.isPickable = false;
+      // From its first frame (the atmosphere's sweep of new meshes comes a frame later: holeOnProp).
+      mesh.receiveShadows = true;
       mesh.parent = body;
       const buf = new Float32Array(MAX_BLOCK_HOLES * 16);
       mesh.thinInstanceSetBuffer('matrix', buf, 16, false);
@@ -596,6 +602,9 @@ export class ImpactVisuals {
       const mesh = CreateDisc(`${node.name}_holes`, { radius: 0.05, tessellation: 10 }, this.scene);
       mesh.material = this.holeMaterial(look.key, look.tint);
       mesh.isPickable = false;
+      // It catches shadows from its first frame: the atmosphere marks new meshes a frame later, and that one frame drew
+      // it sunlit in the shade, with a program of its own, built in the middle of the fight.
+      mesh.receiveShadows = true;
       mesh.parent = node;
       // Holes on a prop cast no shadow and stay out of the merged shadow proxies (a broken prop's would stay).
       mesh.metadata = { castsNoShadow: true, breakable: true };
@@ -733,6 +742,7 @@ export class ImpactVisuals {
     const wood = holeLook('wood');
     prop.material = this.holeMaterial(wood.key, wood.tint);
     prop.isPickable = false;
+    prop.receiveShadows = true;
     prop.alwaysSelectAsActiveMesh = true;
     prop.metadata = { castsNoShadow: true };
     prop.thinInstanceSetBuffer('matrix', new Float32Array(16), 16, true);

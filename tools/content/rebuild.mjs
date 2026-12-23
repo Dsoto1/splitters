@@ -8,6 +8,7 @@
 //   2. tables  tools/content/surfaces.mjs            the prop surface pictures and content/surfaces.lock.json
 //              tools/content/prepare-props.mjs       props.generated.ts and props.lock.json from
 //                                                     content/props/*.json (packs from downloads kept as built)
+//              tools/content/legacy-packs.mjs        legacyPacks.generated.ts: the old packs' props, from content/legacy-packs.json
 //              tools/content/character-manifests.mjs characters.generated.ts from content/characters/*.json
 //              tools/content/weapons.mjs             weapons.generated.ts, equipment.generated.ts, weaponFamilies.generated.ts, codes.lock.json
 //              tools/content/vehicles.mjs            mounts.generated.ts from content/vehicles/*.json
@@ -80,6 +81,7 @@ node('tools/content/lockfile.mjs');
 step('tables: props, characters, weapons, vehicles, NPC roles, pickups, materials, tiles, set pieces and hit shapes');
 node('tools/content/surfaces.mjs');
 node('tools/content/prepare-props.mjs');
+node('tools/content/legacy-packs.mjs');
 node('tools/content/character-manifests.mjs');
 node('tools/content/weapons.mjs');
 node('tools/content/vehicles.mjs');

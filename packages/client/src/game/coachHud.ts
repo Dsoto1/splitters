@@ -1,6 +1,6 @@
 import './coach.css';
 import { hintKey } from './keyBindings.ts';
-import { TIP_TEXT, type TipId } from './tips.ts';
+import { tipText, type TipId } from './tips.ts';
 import { TUTORIAL_STEPS, type Tutorial } from './tutorial.ts';
 
 /**
@@ -73,12 +73,12 @@ export class CoachHud {
     (p.querySelector('.tut-bar i') as HTMLElement).style.width = `${Math.round(t.progress * 100)}%`;
   }
 
-  /** The tip to show (null: none). */
-  setTip(id: TipId | null): void {
+  /** The tip to show (null: none); `waits`: the dead wait for the next wave or round (tips.ts waitsForRound). */
+  setTip(id: TipId | null, waits = false): void {
     if (id === this.shownTip) return;
     this.shownTip = id;
     if (id) {
-      this.tip.innerHTML = `<span class="tip-kicker">Tip</span> ${keyMarkup(this.touch ? TIP_TEXT[id].touch : TIP_TEXT[id].kb)}`;
+      this.tip.innerHTML = `<span class="tip-kicker">Tip</span> ${keyMarkup(tipText(id, this.touch, waits))}`;
       this.tip.dataset.tip = id;
     }
     this.tip.classList.toggle('on', !!id);

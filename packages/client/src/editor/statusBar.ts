@@ -1,6 +1,6 @@
 import { bayNameAt, entityLevelOf, levelName, mapSizeInBays, type MapDocument, type Selection, type Vec3 } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
-import { $ } from './editorDom.ts';
+import { $, plural } from './editorDom.ts';
 import { memoryLine, memorySample } from '../memoryReadout.ts';
 
 /** MapMaker's memory readout in the status bar (fix 3a): behind a debug flag, `?memory=1` or `localStorage['tiletrigger.memoryReadout'] = '1'`. */
@@ -54,7 +54,6 @@ export function countWords(doc: MapDocument, boxes: number): { short: string; lo
   const scenario = doc.entities.length - spawns - pickups - npcs;
   const rules = doc.logic.rules.length;
   const pieces = doc.setPieces?.length ?? 0;
-  const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
   return {
     short: `${plural(tiles, 'tile')}${pieces ? ` · ${plural(pieces, 'set piece')}` : ''} · ${plural(doc.entities.length, 'thing')}`,
     long: `${plural(tiles, 'tile')}${pieces ? ` · ${plural(pieces, 'set piece')}` : ''} · ${plural(spawns, 'spawn')} · ${plural(pickups, 'pickup')} · ${plural(scenario, 'scenario object')} · ${plural(npcs, 'NPC squad')} · ${plural(rules, 'rule')} · ${plural(boxes, 'collision box', 'collision boxes')}`,

@@ -1,5 +1,33 @@
 # LAGCOMP-ROUND, prototype B1: judged where the shooter last saw them (report, 2026-12-22)
 
+**First, what speaks against it: a shooter whose page freezes.** Online, 50 ms down, the shooter's own page stops just as
+the target reaches cover. Hits on the target already fully behind cover, a run, today → B1:
+
+| The shooter's page stops for | 30 fps | 60 fps | With the rule below, 30 / 60 fps |
+|---|---|---|---|
+| not at all | 151 → 207 | 152 → 185 | 207 / 185 |
+| 50 ms | 143 → 198 | 154 → 187 | 198 / 187 |
+| 100 ms | 213 → **348** | 220 → **330** | 258 / 240 |
+| 250 ms | 0 → **197** | 0 → **180** | 0 / 0 |
+| *for comparison: the link is silent for 250 ms* | 272 → 287 | 239 → 246 | not reckoned |
+
+A stutter of 50 ms is like ordinary play. From 100 ms on, B1 gives the shooter hits that today doesn't: after the freeze
+the page makes up all the missed inputs at once (about 16 for 250 ms), and B1 stamps every one with the frame from before
+it. The latest such hit comes 317 ms after full cover. When only the link goes silent, both stamps already meet the
+18-tick limit and B1 adds little.
+
+**If B1 is ever adopted, then with this rule** (worked out on the same rounds, not built and not played): *B1's stamp only while the last
+drawn frame is at most 4 ticks old, otherwise today's.* The last column has it. Shots at a target in sight stay as B1 has
+them in every row (90 to 91 of 100). In ordinary play it touches nothing measured on time: no shot of a shared screen, none
+online. With late snapshots it touches 16 of 296 inputs of a shared screen at 30 fps and none at 60, and
+8 of 148 and 5 of 154 online. A limit of 3 gives the same
+numbers but for 3 of 154 inputs (50 + 50 ms, 60 fps), and would leave a player who only gets 15 frames a second without
+B1, since their frames are 4 ticks apart (reckoned). A softer rule, never more than 3 ticks behind
+today's stamp, leaves 306 and 282 at 100 ms and isn't proposed.
+
+*(An earlier note gave 75 → 209 and 88 → 184 for the 250 ms freeze. The first figure of each pair was wrong: the script
+judged only 12 ticks past B1's stamp and today's lies up to 20 past it. Measured again, all stamps judged: 0.)*
+
 **Does it help more than it takes?** In plain words: a player shooting has shots at what their screen shows counted
 more often, without aiming ahead; a player running for cover is hit after reaching it more often, and at 30 frames a
 second up to a thirtieth of a second later than today (at 60, up to a sixtieth, and only with late snapshots).
@@ -45,11 +73,8 @@ Counted a run, a split seat with B1 is level with online play or under it, excep
 play in every row**, by 5 to 21: the online player gets more hits because the target stays on their screen longer, not
 because more of their shots count. Both are true; the first is what the target feels, the second what the shooter does.
 
-**The two seats** gain the same on a target in sight (first 81.4 → 89.9 of 100, second 80.6 → 90.5, 30 fps). Behind
-cover the second seat gets more a run, today already: 124 against 76, with B1 180 against 108 (60 fps: 98 against 78, then
-118 against 95). B1 doesn't make that, and part of it is the count's own: the match moves the first player before the
-second in each tick, and the script asks where the target is in between, so for the first seat "behind cover" starts a
-tick late. At 60 fps that is all of it. At 30 more is left; its cause is open and being looked at apart from B1.
+**The two seats** gain the same on a target in sight (first 81.4 → 89.9 of 100, second 80.6 → 90.5, 30 fps). Nobody
+plays with a worse second seat; the difference in hits after cover was the script's (section 11).
 
 **3. What a cap would do** (reckoned from the same rounds; nothing built). An online player at 50 ms is judged 8.0 ticks
 back on average at 30 fps and 8.7 to 8.8 at 60. Capped at **9** for split seats, on time every hit of (1) stays and none
@@ -61,7 +86,8 @@ was picked after seeing the numbers. It may also seldom matter: a shared screen 
 to be late over (reasoned, not measured), and one that joined another host has that trip in its rewind too, where 9
 would cut into its on-time shots.
 
-**Recommendation: B1 as it is, tried by people on real machines before it reaches main.** The alternatives:
+**Recommendation: B1 unchanged for the owner's evening, as asked; if it is adopted afterwards, with the rule for freezes,
+built and measured first.** Without the rule I would not put it on main. The alternatives:
 - *Leave it:* nobody loses anything new; aiming ahead by a frame stays needed (17 cm at 30 fps, 9 at 60).
 - *B1 with the cap of 9 on split seats:* the late case falls back to today's cost, and to a third of its gain.
 - *B1 only while the target is in sight on the host:* no added hits after cover at all, and the gains in the open stay;
@@ -155,6 +181,9 @@ measured on a shared screen). So on their own screen they are safe that much ear
 | Online 50 + 50 ms, 30 / 60 fps | 34 / 39 % | 158 / 125 ms, 247 / 230 ms | 217 / 230 ms |
 | Online 100 + 50 ms, 30 / 60 fps | 38 / 45 % | 158 / 141 ms, 280 / 280 ms | 250 / 280 ms |
 
+B1 also takes hits away that today's stamp gives, far fewer: on a shared screen 74 of 5,854 at 30 fps and 73 of 6,258 at 60, with late
+snapshots 140 of 6,188 and 58 of 6,416 (`cover-payer.py` on the same rounds). The counts in the other sections are what is left over.
+
 The shares belong to this drill (a run to cover and 0.4 s after it), not to a match; the times don't depend on that.
 Online the target here is the host. A target who is a joined player adds their own delay, which is not in these numbers.
 
@@ -221,20 +250,82 @@ row should overshoot, and section 6 measures that it does). If B1 lands, they ne
 - **Rewind used,** split, median and most: 7 → 9 (most 9) at 30 fps, 7 → 8 (8) at 60; late, most 13 and 11.
 - **Cost a frame:** one number kept and one more rounding of the view's clock, no allocation. In Node alone about 70 ns.
 
-## 9. Measured, and still missing
+## 9. The online cases the owner asked for
 
-| Case | Split seats | Joined player shoots, target on the host | Host shoots, target joined |
+Today → B1, the same script and drill as section 1, 2 runs behind cover a row, 292 to 320 inputs a case.
+
+| | fps | In sight, of 100 | After cover, a run | Longest, ms | After cover, of 100 |
+|---|---|---|---|---|---|
+| *50 ms down, as in section 1* | 30 | 82.0 → 90.4 | 151 → 207 | 183 → 183 | 64.0 → 87.7 |
+| | 60 | 87.2 → 90.2 | 152 → 185 | 200 → 200 | 72.2 → 87.9 |
+| **Jumping target,** 50 + 50 ms | 30 | 85.9 → 90.9 | 211 → 263 | 217 → 267 | 71.3 → 88.9 |
+| | 60 | 90.0 → 91.0 | 212 → 230 | 250 → 250 | 80.9 → 87.6 |
+| **Two joined players,** shooter 50 ms down, target 50 ms up | 30 | 83.0 → 90.8 | 123 → 175 | 167 → 200 | 61.2 → 87.1 |
+| | 60 | 87.4 → 90.7 | 155 → 188 | 200 → 200 | 73.1 → 88.7 |
+| **Link silent for 250 ms,** 50 ms down | 30 | 82.1 → 90.0 | 272 → 287 | 300 → 300 | 58.6 → 61.9 |
+| | 60 | 87.5 → 89.8 | 239 → 246 | 317 → 317 | 58.9 → 60.5 |
+| **B1's client on today's host,** 50 ms down | 30 | 82.0 → 90.4 | 151 → 207 | 183 → 183 | 64.0 → 87.7 |
+| | 60 | 87.2 → 90.2 | 152 → 185 | 200 → 200 | 72.2 → 87.9 |
+| **Today's client on B1's host,** 50 ms down | 30 | 82.0 (as today) | 151 | 183 | 64.0 |
+| | 60 | 87.2 (as today) | 152 | 200 | 72.2 |
+
+- **Two joined players:** the target's own screen runs 50 to 60 ms ahead of the match (measured), and their inputs take 4
+  ticks; so each of these hits comes that much later on their own screen. The rewind is at most 12 ticks (today 9).
+- **Jumps:** the target is in the air as it passes the edge. In the air and in sight, the two passes: 86.7 and 87.3 →
+  91.5 and 92.5 at 30 fps, 92.0 and 92.0 → 91.7 and 93.0 at 60. The rewind is at most 16.
+- **Mixed versions:** the shooter's client decides. B1's on today's host counts exactly as B1 on both, and today's on B1's host
+  exactly as today on both, to the digit.
+- **Freezes of the page** are at the top.
+
+**Still not measured:** the host shooting at a joined player who jumps or freezes; the first shots after a slot is reused
+by a player (N09-R2, a bot's slot is done); late snapshots with two joined players. Can't be measured in software at all:
+how it feels, a real network's jitter and loss, and frame times on real graphics.
+
+## 10. The owner's drill, and its proof
+
+`trial/drill.js` lets one person shoot from either seat while the other player runs to cover and back by itself. Every round is
+judged at both stamps by the match's own code. Before anyone plays on it, a scripted hand shot 60 rounds a run, and each count
+was compared with what this report's own rounds give for the same spots on the body (`trial/expect.py`):
+
+| Shooter, frame rate | Rounds in sight | Today's stamp: counted / expected | B1's stamp: counted / expected |
 |---|---|---|---|
-| 50 ms moves the judged moment by 3 ticks | no wire exists | yes, down and up | measured: it doesn't move it, and shouldn't (section 4) |
-| Late snapshots | yes, both seats | yes, at 50 ms | nothing to be late: the host has the match |
-| Jumps | yes, both seats, on time | **missing** | **missing** |
-| Stalls | yes | **missing** | **missing** |
-| Reconnect | no such thing | yes, with no wire | not needed: the stamp is the shooter's |
-| First shots after a slot is reused | yes, a bot's slot, 20 m away | **missing** (N09-R2) | **missing** (N09-R2) |
-| Mixed versions | same page, can't mix | yes, with no wire; with one: **missing** | **missing** |
+| Seat 1, 30 fps, both builds | 87 | 73 / 74.4 ± 2.0 | 82 / 80.8 ± 1.6 |
+| Seat 2, 30 fps, both builds | 94 | 79 / 79.1 ± 2.3 | 91 / 89.2 ± 1.8 |
+| Seat 1, 60 fps, today's build | 48 | 47 / 45.4 ± 1.3 | 48 / 46.9 ± 0.9 |
+| Seat 2, 60 fps, B1 | 44 | 41 / 41.1 ± 1.3 | 42 / 42.3 ± 1.0 |
+| Seat 2, 60 fps, today's build | 49 | 45 / 45.4 ± 1.3 | 46 / 47.3 ± 1.0 |
 
-Can't be measured in software at all: how it feels, a real network's jitter and loss, and frame times on real graphics.
-Two joined players shooting each other through a host was not run.
+In all of them: no round judged otherwise than the match judged it, none lost, none that reached the match with another stamp than
+the shooting seat's frame had. The right button was tried by hand in both seats, not in this proof.
+
+**Hits after cover, proved on few rounds.** In two more runs the scripted hand shot only as the runner reached the truck (30 fps; seat 1
+on today's build, seat 2 on B1; 120 rounds). 60 were fired after full cover on the host, but only 14 of them at a part the shooter's
+picture still showed; of those, today's stamp counts 7 (expected 7.0) and B1's 12 (expected 11.7). So the count is right as far as
+that goes. **In play such hits are rare too:** 12 in those 120 rounds, against 0 to 2 in 60 when shots are spread along the run. An
+evening shows how they feel, not how many there are; the counts under "Same shots" are the ones to trust.
+
+**The proof found a fault, now mended.** The first version counted 188 rounds at today's stamp where 175.7 ± 3.4 were expected.
+The game takes the second seat for a controller player and gives it its automatic aim assist, also while the drill drives it
+with the mouse; it turned that seat's crosshair onto the runner. The drill now switches the assist off for both seats, in the
+page only. With it off the control is inside its spread (the table). Use `drill.js` from f26e19061 on (in the kit: d7a5465f0),
+not 0357a6efb or d93e3a503.
+
+**No number in this report had the assist on.** Every script here in which the second seat shoots switches it off before the page
+starts, and the aim-by-aim counts don't use the crosshair at all; in the 48 paired rounds of section 6 the look the match used is
+the look that was set, each time.
+
+## 11. The two seats, apart from B1
+
+**Neither seat sees the other later, and the product has nothing to fix there.** Both players ran side by side and each view
+was compared with the match in the same frames, 8 passes at 30 fps and 8 at 60: the second seat draws the first exactly as
+late as the first draws the second, 0.00 ticks apart in all 16.
+
+What an earlier version of this report showed (hits after cover a run on today's build: 124 for the second seat, 76 for the
+first at 30 fps; 98 and 78 at 60) was my script. The match moves the first player before the second in a tick, and the script
+asks in between where the target is; for one seat "behind cover" therefore starts a tick later. At 60 fps that is the whole
+difference. At 30 fps more was left. Where a run's frames fall between the match's ticks moves the drawn body by up to 0.6 of a
+tick from run to run, the same for both seats; with four runs a seat, that can look like a difference between them. That this is
+all of the rest is my reading, not a separate measurement. No code was changed.
 
 ## What was withdrawn on the way
 
@@ -248,5 +339,6 @@ Two joined players shooting each other through a host was not run.
 
 Scripts, on the prototype branch in docs/perf/2026-12-21-lagcomp-b1/: `cover-frames.mjs` (sections 1 to 5),
 `cover-give-take.py`, `cover-verdict.py` and `cover-payer.py` (the tables), `trace-pair.mjs` (6), `edges.mjs`, `reconnect.mjs`,
-`trace-remote.mjs` (8; only at no wire). Data beside this file. A pass is one run behind cover; 4 a cell for split seats,
+`trace-remote.mjs` (8; only at no wire), `cover-holes.py` (9), `cover-rule.py` (the rule at
+the top), `trial/prove.mjs` and `trial/expect.py` (10), `seats-drawn.mjs` (11). Data beside this file. A pass is one run behind cover; 4 a cell for split seats,
 2 online, 1 at 200 and 250 ms.

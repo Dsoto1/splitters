@@ -31,6 +31,7 @@ import {
   riverLine,
   riverUphill,
   pathWithLength,
+  refusalWords,
   setPathsCommand,
   withPathPoint,
   withPathPointAdded,
@@ -195,7 +196,7 @@ export class PathTool {
   private commit(label: string, after: MapPath[]): boolean {
     const cmd = setPathsCommand(this.host.doc(), after);
     if ('error' in cmd) {
-      this.host.toast(`Can't ${label.toLowerCase()}: ${cmd.error}`, true);
+      this.host.toast(refusalWords(label, cmd.error), true);
       return false;
     }
     return this.host.run(label, cmd);

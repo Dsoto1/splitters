@@ -38,6 +38,11 @@ export class RiderPlacement {
   /** Slots placed on (or easing on or off) a seat by the last `place`: no footsteps for them. */
   readonly placed = new Set<number>();
 
+  /** A new life in this slot (its `spawn` event): not eased off a seat the one before was on, nobody rode that way. */
+  forget(slot: number): void {
+    this.blend.delete(slot);
+  }
+
   /**
    * Move the poses of riders (`riders`: slot → seat, from the latest snapshot) onto their seats, in place.
    * `seatPoint(mount, offset)`: that point of the mount as drawn now, or null (the mount is gone).
