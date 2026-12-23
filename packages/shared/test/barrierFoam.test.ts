@@ -226,6 +226,70 @@ describe('the Barrier Foam Cannon', () => {
     }
   });
 
+  it('foam round the start points shuts nobody in: twenty starts, each on free ground and out within 4 s (B14)', () => {
+    // A corner, a wall's middle and the open, foam on two sides of each, as near as it sets.
+    const doc = yard();
+    const [first] = doc.entities.filter((e) => e.kind === 'spawn');
+    const places: [number, number][] = [[-3.4, -3.4], [8, -3.4], [16, 4]];
+    doc.entities = places.map(([x, z], i) => ({ ...first!, id: `s${i}`, position: [x, 0, z] }) as MapEntity);
+    const m = new Match(doc, rules, 3);
+    const [me, ...shooters] = ['me', 'b', 'c', 'd'].map((n) => m.addHuman(n)!) as [Combatant, ...Combatant[]];
+    steps(m, 3);
+    let stood = 0;
+    let near = 0;
+    for (let n = 0; n < 20; n++) {
+      for (const cv of [...inner(m).covers]) (m as unknown as { removeCover(c: unknown): void }).removeCover(cv);
+      at(me, 30, 8);
+      shooters.forEach((c, i) => at(c, 34, 2 + i * 3));
+      shooters.forEach((c, i) => {
+        give(c, FOAM);
+        const [x, z] = places[i]!;
+        const off = 1.45 + (n % 4) * 0.15;
+        landOn(m, c, { x: x + off + 0.35, y: 1, z });
+        // The second one across the other way: the wall stands square to the shot.
+        const w = c.weapons.get(code())!;
+        w.mag--;
+        const spec = w.def.projectile!;
+        (m as unknown as { deployCover(p: unknown, q: Vec3, cover: unknown): void }).deployCover({ by: c, side: c.faction, owner: c.slot, weapon: FOAM, spec, vel: { x: 0, y: 0, z: 1 } }, { x, y: 1, z: z + off + 0.35 }, spec.cover);
+      });
+      stood += foams(m).length;
+      (m as unknown as { spawn(c: Combatant): void }).spawn(me);
+      const p = { ...me.move.pos };
+      if (places.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < 0.5)) near++;
+      for (const f of foams(m)) {
+        const dx = p.x - f.pos.x, dz = p.z - f.pos.z;
+        const across = Math.abs(dx * Math.cos(f.yaw) - dz * Math.sin(f.yaw)), along = Math.abs(dx * Math.sin(f.yaw) + dz * Math.cos(f.yaw));
+        expect(across < f.half.x && along < f.half.z, `start ${n} inside foam`).toBe(false);
+      }
+      // Straight for the open yard, jumping.
+      const yaw = Math.atan2(24 - p.x, 4 - p.z);
+      let far = 0;
+      for (let i = 0; i < 240; i++) {
+        m.queueInputs(me.slot, [{ seq: ++seq, buttons: i % 40 === 20 ? BUTTON_JUMP : 0, forward: 1, right: 0, yaw, pitch: 0 } as never]);
+        m.step();
+        far = Math.max(far, Math.hypot(me.move.pos.x - p.x, me.move.pos.z - p.z));
+      }
+      expect(far, `start ${n} at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`).toBeGreaterThan(5);
+    }
+    expect(stood).toBeGreaterThan(60);
+    expect(near).toBeGreaterThan(10);
+  });
+
+  it('a new round: every wall gone, and a cannon picked up then is full (B18)', () => {
+    const { match, me } = yardWith();
+    fire(match, me);
+    fire(match, me);
+    expect(foams(match).length).toBeGreaterThan(0);
+    (match as unknown as { startRound(): void }).startRound();
+    expect(foams(match)).toHaveLength(0);
+    expect(match.snapshot([]).cv ?? []).toHaveLength(0);
+    steps(match, 3);
+    // (It is a map pickup: nobody starts the round with one.)
+    expect(me.weapons.has(code())).toBe(false);
+    give(me, FOAM);
+    expect(mag(me)).toBe(4);
+  });
+
   it('can\'t be taken back with Use', () => {
     const { match, me } = yardWith();
     fire(match, me);
