@@ -112,10 +112,11 @@ import { BREATH_SECONDS, JET, LIQUID_SPECS, floatSurface, liquidAt, mapLiquids, 
 import { combatRulesOf, feedMagazine, headMultiple, headshotsCount, ammoGiven, type CombatPlay } from './combatRules.ts';
 import { DEFAULT_DEATHMATCH_RULES, akimboAllowed, akimboReady, dropsInPlay, isTeamMode, matchPhysics, powerupOff, restrictedWeapons, rouletteOn, type MatchRules } from './rules.ts';
 import type { CarryOver } from './playlist.ts';
-import type { BreakthroughCheckpoint, CheckpointPlayer, CheckpointSquad, MatchCheckpoint } from '../net/handoff.ts';
+import { checkpointAge, type BreakthroughCheckpoint, type CheckpointPlayer, type CheckpointSquad, type MatchCheckpoint } from '../net/handoff.ts';
 import { AssistTracker, tallied, tallyOf, tallyRow } from './squadScores.ts';
 import { CLASS_DEFS, ClassPlay, classFromSay, classIndex, classesInPlay, type ClassState } from './classes.ts';
 import { ARENA_DISC, DISC_KNOCK_CREDIT_SECONDS, DISC_SPAWN_GUARD_SECONDS, DISC_POWERS, DISC_POWER_SHOTS, discThrows, dodgeDisc, keepOnDeck, splitVelocities, type DiscPower } from './discs.ts';
+import { FortsMode } from './modes/forts.ts';
 import { createMode, type ModeLogic } from './modes/index.ts';
 import { KothMode, onHill } from './modes/koth.ts';
 import { teamHome, type BotTripSpec } from './modes/types.ts';
@@ -9279,6 +9280,11 @@ export class Match {
   handedMode: BreakthroughCheckpoint | null = null;
   /** The round the checkpoint says to play (the old host's `mode.roundToPlay()`), used the same way; null: counted from the rounds won. */
   handedRound: number | null = null;
+  /**
+   * The wave or the hill as the checkpoint has it (`zo`, `kh`), and how old it is (seconds), used the same way; `forts`:
+   * Fort Wars is back as it was already (BotFiller.restore), so resume() leaves the mode as it is.
+   */
+  handedState: (Pick<MatchCheckpoint, 'zo' | 'kh'> & { age: number; forts?: boolean }) | null = null;
 
   /**
    * Host handoff: everyone in the match as they stand now (people, away players and Player Bots), for a
@@ -9431,9 +9437,12 @@ export class Match {
       // The team lock's clock: the play already gone (a timed match; all of it in overtime), else from now; a lock the old host had stays.
       this.liveFrom = this.rules.timeLimitSeconds > 0 ? this.tick - Math.max(0, this.rules.timeLimitSeconds - (ot ? 0 : timeLeft)) * TICK_RATE : this.tick;
       for (const c of this.combatants()) c.spawnedAt = this.tick;
-      this.mode?.reset();
-      // A mode's own state the checkpoint carried (Breakthrough's round and sector, `bt`), back after the reset.
+      // (With Fort Wars back as it was, what the mode said as it was made, "Build phase…", is for a new match only.)
+      if (this.handedState?.forts) this.pendingEvents = this.pendingEvents.filter((e) => e.e !== 'msg');
+      else this.mode?.reset();
+      // A mode's own state the checkpoint carried (Breakthrough's round and sector, `bt`; the hill, `kh`), back after the reset.
       if (this.handedMode) this.mode?.restoreBtState?.(this.handedMode, timeLeft);
+      if (this.handedState?.kh && this.mode instanceof KothMode) this.mode.restoreKhState(this.handedState.kh, this.handedState.age);
       this.zombies?.reset();
       this.phaseEndTick = this.rules.timeLimitSeconds > 0 ? (ot ? this.tick : this.tick + Math.max(1, timeLeft) * TICK_RATE) : Infinity;
       if (ot) this.mode!.resumeOvertime!(timeLeft);
@@ -9441,10 +9450,13 @@ export class Match {
       this.phase = 'intermission';
       this.phaseEndTick = this.tick + Math.max(1, timeLeft) * TICK_RATE;
     }
+    // Zombies and Horde: the wave as the old host had it (`zo`); between matches the best wave.
+    if (this.handedState?.zo) this.zombies?.restoreZoState(this.handedState.zo, phase === 'playing' ? this.handedState.age : null);
     // Used in play only (a checkpoint between matches has no round to carry on); never left for a later resume.
     const round = this.handedRound ?? undefined;
     this.handedMode = null;
     this.handedRound = null;
+    this.handedState = null;
     if (teams?.length && this.mode) {
       // (Before play there is no score or round to carry on: play starts as a new match's does.)
       if (phase === 'playing' || phase === 'intermission') this.mode.restoreScores?.(new Map(teams), round);
@@ -10566,6 +10578,10 @@ export class BotFiller {
    * for their next connection by their hashed key (reclaim). Returns the successor's own player.
    */
   restore(cp: MatchCheckpoint, fill: number, me: { name: string; look?: string }, placed: Map<number, Combatant> = new Map()): Combatant | null {
+    const age = checkpointAge(cp);
+    // Fort Wars first (`fw`): everyone comes into the phase it is in, armed for it.
+    const forts = cp.fw && cp.phase === 'playing' && this.match.mode instanceof FortsMode;
+    if (forts) (this.match.mode as FortsMode).restoreFwState(cp.fw!, age);
     let mine: Combatant | null = null;
     // People first (their teams as they were), then the bots. `placed`: each checkpoint player's index → their new place.
     const order = cp.players.map((p, i) => ({ p, i })).sort((a, b) => (a.p.kind === b.p.kind ? 0 : a.p.kind === 'human' ? -1 : 1));
@@ -10592,9 +10608,16 @@ export class BotFiller {
     mine ??= this.match.addHuman(me.name, me.look);
     // Fireteams: the squads and their points as the old host had them (follow-ups).
     this.match.restoreSquads(cp, placed);
-    // The mode's own state (Breakthrough's `bt`), for Match.resume to put back once it has reset the mode.
-    this.match.handedMode = cp.bt ?? null;
     this.rebalance(fill);
+    // The mode's own state, for Match.resume to put back once it has reset the mode: Breakthrough's (`bt`), who is out in
+    // it (`fp`) by their slots here (whoever has no place in this match is left out).
+    const slotOf = (i: number): number[] => {
+      const c = placed.get(i);
+      return c && this.match.slots[c.slot] === c ? [c.slot] : [];
+    };
+    this.match.handedMode = cp.bt ? { ...cp.bt, f: (cp.bt.fp ?? []).flatMap(slotOf) } : null;
+    this.match.handedState = { ...(cp.zo ? { zo: cp.zo } : {}), ...(cp.kh ? { kh: cp.kh } : {}), age, ...(forts ? { forts } : {}) };
+    this.match.handedRound = cp.rn ?? null;
     return mine;
   }
 

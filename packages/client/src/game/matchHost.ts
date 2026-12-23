@@ -4,6 +4,7 @@ import {
   BROWSER_HOST_MAX_GUESTS,
   CHECKPOINT_EVERY_SECONDS,
   STANDBY_ANSWER_SECONDS,
+  breakthroughToSend,
   handoffKey,
   isJoinCode,
   KeyedLimiter,
@@ -49,7 +50,7 @@ import { Zipper } from '@tiletrigger/shared/peerZip';
 import { openNavStore } from './navCache.ts';
 import { perfOn } from './perfSwitches.ts';
 import type { StartStage } from './startProgress.ts';
-import type { BotDebugFrame, PrebuiltNav } from '@tiletrigger/shared/match';
+import type { BotDebugFrame, FortsMode, KothMode, ModeLogic, PrebuiltNav } from '@tiletrigger/shared/match';
 
 /** How often (ticks) the bot debug view gets a frame while on: four a second. */
 const BOT_DEBUG_EVERY = Math.round(TICK_RATE / 4);
@@ -1172,18 +1173,27 @@ export class MatchHost {
 
   /**
    * What decides the match, as a successor must not miss it (audit HC04): the phase, overtime, the team scores (team
-   * modes), else the leading player's kills. A change sends a checkpoint in that wake; other changes (positions,
-   * health, ammo, the other players' kills in free-for-all) wait for the next 3 s one. Cheap: a few numbers a wake.
+   * modes), else the leading player's kills; a round mode's round (one nobody won changes no score); Breakthrough's
+   * round, how it stands (defenders holding a round and the next round starting change no score) and who is out (a change
+   * of host gives nobody a life); in Zombies and Horde the wave, whether it is on or cleared, and how many are down in it.
+   * A change sends a checkpoint in that wake; other changes (positions, health, ammo, the other players' kills in
+   * free-for-all) wait for the next 3 s one. Cheap: a few numbers a wake.
    */
   private standing(match: MatchT): string {
     if (match.teams) {
       let s = '';
       for (const n of match.teamScores().values()) s += `${n},`;
-      return `${match.phase}|${match.inOvertime() ? 1 : 0}|${s}`;
+      const bt = match.rules.mode === 'core.breakthrough' ? (match.mode as { round?: number; outcome?: number; fallen?: readonly number[] } | null) : null;
+      return `${match.phase}|${match.inOvertime() ? 1 : 0}|${s}|${match.mode?.roundToPlay?.() ?? ''}${bt ? `|${bt.round},${bt.outcome},${bt.fallen}` : ''}`;
     }
     let top = 0;
-    for (const c of match.combatants()) if (c.kills > top) top = c.kills;
-    return `${match.phase}|${match.inOvertime() ? 1 : 0}|${top}`;
+    let down = 0;
+    for (const c of match.combatants()) {
+      if (c.kills > top) top = c.kills;
+      if (!c.alive) down++;
+    }
+    const z = match.zombies;
+    return `${match.phase}|${match.inOvertime() ? 1 : 0}|${top}${z ? `|${z.wave},${z.fought === null ? 0 : 1},${down}` : ''}`;
   }
 
   /** A checkpoint of the match for a successor at `successor` (net/handoff.ts): people by hashed key only. */
@@ -1203,12 +1213,25 @@ export class MatchHost {
     const teams = match.teams ? [...match.teamScores()] : undefined;
     const carry = match.mode?.carryTimes?.().filter(([, s]) => s > 0);
     const kt = match.mode?.sideKills?.();
+    // (The order of `players`: checkpointPlayers goes through them the same way.)
+    const slots = match.combatants().map((c) => c.slot);
+    // A mode's own state, in play (Zombies' and Horde's best wave between matches too).
+    const playing = match.phase === 'playing';
+    const mode = playing ? (match.mode as (ModeLogic & Partial<Pick<KothMode, 'khState'> & Pick<FortsMode, 'fwState'>>) | null) : null;
+    const zo = match.zombies?.zoState();
+    const kh = mode?.khState?.();
+    const fw = mode?.fwState?.();
+    const rn = mode?.roundToPlay?.();
+    // What it counts down itself is the clock in an untimed match, so the checkpoint's age can be told (`c`).
+    const own = playing ? (zo?.[3] ?? kh?.[1] ?? fw?.s) : undefined;
+    const timeLeft = match.timeLeftSeconds() || own || 0;
     return {
       v: 1,
       map: this.map.metadata.id,
       rules: match.rules,
       phase: match.phase,
-      timeLeft: match.timeLeftSeconds(),
+      timeLeft,
+      ...(own !== undefined ? { c: timeLeft } : {}),
       fill: control.fill,
       skill: bots.skill.id,
       ...(teams?.length ? { teams } : {}),
@@ -1218,8 +1241,12 @@ export class MatchHost {
       ...(kt ? { kt } : {}),
       players: match.checkpointPlayers(keyOf, successor),
       ...((squads) => (squads ? { squads } : {}))(match.checkpointSquads()),
-      ...((bt) => (bt ? { bt } : {}))(match.mode?.btState?.()),
-      ...((vote) => (vote ? { vote } : {}))(this.voteCheckpoint(match, match.combatants().map((c) => c.slot))),
+      ...((bt) => (bt ? { bt: breakthroughToSend(bt, slots) } : {}))(match.mode?.btState?.()),
+      ...(zo ? { zo } : {}),
+      ...(kh ? { kh } : {}),
+      ...(rn ? { rn } : {}),
+      ...(fw ? { fw } : {}),
+      ...((vote) => (vote ? { vote } : {}))(this.voteCheckpoint(match, slots)),
       ...(this.banned.size ? { banned: [...this.banned].map((k) => (k.startsWith('h:') ? k : handoffKey(`pk:${k}`))) } : {}),
       ...(this.listing ? { listing: { name: this.listing.name } } : {}),
     };

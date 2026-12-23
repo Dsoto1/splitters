@@ -1,6 +1,7 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { WorldBox } from '../../map/geometry.ts';
 import { viewDirection, type Vec3, hypot } from '../../math.ts';
+import type { FortPieceCheckpoint, FortsCheckpoint } from '../../net/handoff.ts';
 import type { ModeSnapshot } from '../../protocol.ts';
 import { TICK_RATE } from '../constants.ts';
 import {
@@ -140,10 +141,14 @@ export class FortsMode implements ModeLogic {
     this.phaseEnd = this.host.tick + this.combatTicks;
     this.setBarrier(false);
     this.flagsHome();
-    // Bots plan round the forts from now on (pieces only change by breaking in combat).
-    this.navRebuilt = this.host.rebuildNav(this.pieces.flatMap((p) => p.boxes.map((b): WorldBox => ({ min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z], kind: 'solid', sourceId: `fort_${p.id}` }))));
+    this.navRoundForts();
     respawnEveryone(this.host);
     this.host.emit({ e: 'msg', text: 'The barrier is down: capture their flag!', secs: 4 });
+  }
+
+  /** Bots plan round the forts from now on (pieces only change by breaking in combat). */
+  private navRoundForts(): void {
+    this.navRebuilt = this.host.rebuildNav(this.pieces.flatMap((p) => p.boxes.map((b): WorldBox => ({ min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z], kind: 'solid', sourceId: `fort_${p.id}` }))));
   }
 
   private endCombat(): void {
@@ -277,14 +282,18 @@ export class FortsMode implements ModeLogic {
   place(team: number, kind: FortPieceKind, rot: number, base: Vec3, by = -1): FortPieceRt | string {
     const why = this.problem(team, kind, rot, base);
     if (why) return why;
-    const def = FORT_PIECES[kind];
+    const p = this.stand(team, kind, rot, base, by);
+    this.host.physics.commit();
+    return p;
+  }
+
+  /** Put a piece up as it is (its colliders count from the next physics commit). */
+  private stand(team: number, kind: FortPieceKind, rot: number, base: Vec3, by: number, health = FORT_PIECES[kind].health): FortPieceRt {
     const boxes = fortPieceBoxes(kind, rot, base);
-    const physics = this.host.physics;
     const colliders = boxes.map((b) =>
-      physics.createBox({ x: (b.min.x + b.max.x) / 2, y: (b.min.y + b.max.y) / 2, z: (b.min.z + b.max.z) / 2 }, { x: (b.max.x - b.min.x) / 2, y: (b.max.y - b.min.y) / 2, z: (b.max.z - b.min.z) / 2 }),
+      this.host.physics.createBox({ x: (b.min.x + b.max.x) / 2, y: (b.min.y + b.max.y) / 2, z: (b.min.z + b.max.z) / 2 }, { x: (b.max.x - b.min.x) / 2, y: (b.max.y - b.min.y) / 2, z: (b.max.z - b.min.z) / 2 }),
     );
-    physics.commit();
-    const p: FortPieceRt = { id: this.nextId++, kind, team, base: { ...base }, rot: ((rot % 4) + 4) % 4, boxes, health: def.health, max: def.health, colliders, by };
+    const p: FortPieceRt = { id: this.nextId++, kind, team, base: { ...base }, rot: ((rot % 4) + 4) % 4, boxes, health, max: FORT_PIECES[kind].health, colliders, by };
     this.pieces.push(p);
     for (const col of colliders) this.byHandle.set(col.handle, p);
     this.version++;
@@ -355,6 +364,64 @@ export class FortsMode implements ModeLogic {
     this.prevButtons.delete(c.slot);
   }
 
+  /** Host handoff: the phase, the cycle and the pieces as they stand, for the checkpoint (`fw`; net/handoff.ts FortsCheckpoint). */
+  fwState(): FortsCheckpoint {
+    const r2 = (v: number) => Math.round(v * 100) / 100;
+    return {
+      p: this.phase,
+      n: this.cycle,
+      s: this.secondsLeft(),
+      ...(this.ctf.inOvertime() ? { ot: 1 as const } : {}),
+      b: this.pieces.map((p) => [FORT_PIECE_KINDS.indexOf(p.kind), p.team, r2(p.base.x), r2(p.base.y), r2(p.base.z), p.rot, ...(p.health < p.max ? [Math.max(0.01, r2(p.health))] : [])] as FortPieceCheckpoint),
+    };
+  }
+
+  /**
+   * Host handoff: a new match goes on in the phase and cycle a checkpoint `age` seconds old had, for the time that was
+   * left (a second at least; `ot`: in overtime), with its forts, piece by piece. Before anyone comes in
+   * (BotFiller.restore), so they come in armed for the phase. The flags are at home, and what the bots had built they
+   * don't build again.
+   */
+  restoreFwState(fw: FortsCheckpoint, age: number): void {
+    const secs = Math.max(1, fw.s - age);
+    this.phase = fw.p;
+    this.cycle = Math.min(this.cycles, fw.n);
+    this.phaseEnd = this.host.tick + Math.min(this.phase === FORT_BUILD ? this.buildTicks : this.combatTicks, secs * TICK_RATE);
+    if (fw.ot) this.ctf.resumeOvertime(secs);
+    for (const [kind, team, x, y, z, rot, health] of fw.b) this.stand(team, FORT_PIECE_KINDS[kind]!, rot, { x, y, z }, -1, health);
+    this.setBarrier(this.phase === FORT_BUILD);
+    // (The first build phase plays on the map's own navmesh; from the first fight on it has the forts in it.)
+    if (this.phase === FORT_COMBAT || this.cycle > 1) this.navRoundForts();
+    const built = [...this.pieces];
+    for (const [team, plans] of this.bots.plans.entries()) {
+      for (const plan of plans) {
+        const i = built.findIndex((p) => p.team === team && p.kind === plan.kind && p.rot === plan.rot && p.base.x === plan.at.x && p.base.z === plan.at.z);
+        // (Each piece is one entry's: a tower's second layer has the same place as its first.)
+        if (i >= 0) {
+          plan.state = 'done';
+          built.splice(i, 1);
+        }
+      }
+    }
+  }
+
+  /** Host handoff: the tie-break's numbers over every cycle (each side's flag time and kills), Capture the Flag's. */
+  carryTimes(): [string, number][] {
+    return this.ctf.carryTimes();
+  }
+
+  restoreCarryTimes(times: readonly (readonly [string, number])[]): void {
+    this.ctf.restoreCarryTimes(times);
+  }
+
+  sideKills(): [string, number][] {
+    return this.ctf.sideKills();
+  }
+
+  restoreSideKills(kills: readonly (readonly [string, number])[]): void {
+    this.ctf.restoreSideKills(kills);
+  }
+
   /** Host handoff: the team scores a checkpoint carried (as teamScores gives them). */
   restoreScores(scores: ReadonlyMap<string, number>): void {
     this.ctf.restoreScores(scores);
@@ -369,10 +436,14 @@ export class FortsMode implements ModeLogic {
     return this.ctf.clock();
   }
 
+  /** The phase's seconds left, or overtime's. */
+  private secondsLeft(): number {
+    return this.ctf.clock() ?? Math.max(0, Math.ceil((this.phaseEnd - this.host.tick) / TICK_RATE));
+  }
+
   snapshot(): ModeSnapshot {
     const md = this.ctf.snapshot();
-    const secs = this.ctf.clock() ?? Math.max(0, Math.ceil((this.phaseEnd - this.host.tick) / TICK_RATE));
-    md.fo = [this.phase, secs, this.cycle, this.cycles, this.pointsLeft(0), this.pointsLeft(1), this.count(0), this.count(1), this.budget];
+    md.fo = [this.phase, this.secondsLeft(), this.cycle, this.cycles, this.pointsLeft(0), this.pointsLeft(1), this.count(0), this.count(1), this.budget];
     const keyframe = this.snapshots++ % 60 === 0;
     if (keyframe || this.version !== this.sentVersion || (this.healthDirty && this.host.tick - this.healthSent >= TICK_RATE / 2)) {
       const r2 = (v: number) => Math.round(v * 100) / 100;

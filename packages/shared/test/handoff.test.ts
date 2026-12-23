@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DEFAULT_RULES, HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MAX_CHECKPOINT_CHARS, handoffKey, initPhysics, keepJoining, parseCheckpoint, parseClientMessage, type JoinTry, type MatchCheckpoint } from '../src/index.ts';
+import { DEFAULT_RULES, FORT_MAX_PIECES, HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MAX_CHECKPOINT_CHARS, handoffKey, initPhysics, keepJoining, parseCheckpoint, parseClientMessage, type JoinTry, type MatchCheckpoint } from '../src/index.ts';
 import { BotFiller, HostControl, Match, initNavigation } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
@@ -72,6 +72,62 @@ describe('host handoff checkpoints', () => {
     expect(odd.banned).toEqual([handoffKey('x')]);
     // Only the listing's name: never its ID or secret (the successor can't touch the host's listing).
     expect(odd.listing).toEqual({ name: 'L' });
+  });
+
+  it("who is out in Breakthrough (`bt.fp`): places among the players, in order; anything else is left out, the rest of `bt` kept", () => {
+    const { cp } = hostMatch();
+    const bt = { r: 1, s: 1, p: 0, o: 0, c: 40, res: [['core_embers', 1, 60]], ob: [[2, 1000, 0], [1, 250, 0]] };
+    // (As the page reads it: out of the message, already parsed.)
+    const read = (more: object) => parseCheckpoint(JSON.parse(JSON.stringify({ ...cp, bt: { ...bt, ...more } })))!.bt;
+    expect(cp.players).toHaveLength(6);
+    for (const fp of [[0], [4, 0, 5], [5, 4, 3, 2, 1, 0]]) expect(read({ fp })).toEqual({ ...bt, fp });
+    const six = [0, 1, 2, 3, 4, 5];
+    for (const fp of [[], [6], [-1], [0.5], ['0'], [null], [[0]], [2, 1, 2], [0, 6], [1e300], [...six, 0], [...six, 6], new Array(50_000).fill(0), 'out', 3, true, null, { 0: 1, length: 1 }]) expect(read({ fp })).toEqual(bt);
+    // The old host's own slots (`f`) say nothing here.
+    expect(read({ f: [0, 1] })).toEqual(bt);
+  });
+
+  it('the wave of Zombies and Horde (`zo`), and the clock as it was sent (`c`): whole numbers in range; anything else is left out alone', () => {
+    const { cp } = hostMatch();
+    const read = (more: object) => parseCheckpoint(JSON.parse(JSON.stringify({ ...cp, ...more })))!;
+    for (const zo of [[0, 0, 0, 8], [0, 12, 0, 8], [9, 12, 7, 0], [9, 9, 0, 4], [9, 9, 0, 0]]) expect(read({ zo, c: 40 })).toEqual({ ...read({}), zo, c: 40 });
+    for (const zo of [[9, 12, 7], [9, 12, 7, 0, 1], [-1, 0, 0, 8], [1.5, 2, 3, 0], ['9', 12, 7, 0], [null, 12, 7, 0], [1e9, 1e9, 7, 0], [9, 12, 1e12, 0], [9, 12, 0, 1e9], [0, 0, 7, 0], [], 'nine', 9, null, { 0: 9 }]) expect(read({ zo })).toEqual(read({}));
+    for (const c of [-1, 1.5, '40', 1e12, null, [40]]) expect(read({ c })).toEqual(read({}));
+  });
+
+  it("King of the Hill's hill (`kh`): one of the map's, with its seconds; anything else is left out alone", () => {
+    const { cp } = hostMatch();
+    const read = (more: object) => parseCheckpoint(JSON.parse(JSON.stringify({ ...cp, ...more })))!;
+    for (const kh of [[0, 60, 1], [2, 0, 3], [1, 300, 2]]) expect(read({ kh })).toEqual({ ...read({}), kh });
+    for (const kh of [[1, 20], [1, 20, 3, 0], [3, 20, 3], [-1, 20, 3], [0.5, 20, 3], ['1', 20, 3], [1, null, 3], [1, 1e9, 3], [1e6, 20, 1e7], [0, 20, 0], [], 'one', 1, null, { 0: 1 }]) expect(read({ kh })).toEqual(read({}));
+  });
+
+  it("a round mode's round (`rn`): a whole number from 1; anything else is left out alone", () => {
+    const { cp } = hostMatch();
+    const read = (more: object) => parseCheckpoint(JSON.parse(JSON.stringify({ ...cp, ...more })))!;
+    for (const rn of [1, 3, 250]) expect(read({ rn })).toEqual({ ...read({}), rn });
+    for (const rn of [0, -1, 1.5, '3', 1e9, null, [3], { round: 3 }]) expect(read({ rn })).toEqual(read({}));
+  });
+
+  it("Fort Wars' phase, cycle and forts (`fw`): each piece in a place of its own, with the health it can have; anything else is left out alone", () => {
+    const { cp } = hostMatch();
+    const read = (more: object) => parseCheckpoint(JSON.parse(JSON.stringify({ ...cp, ...more })))!;
+    const wall = [2, 0, 14.25, 0, -2, 1];
+    const fw = { p: 1, n: 2, s: 40, b: [wall, [0, 1, -3.5, 2.03, 6.5, 0, 12.34]] };
+    const most = Array.from({ length: 2 * FORT_MAX_PIECES }, (_, i) => [1, i % 2, i, 0, 0, 0]);
+    for (const good of [fw, { ...fw, ot: 1 }, { p: 0, n: 1, s: 150, b: [] }, { ...fw, b: most }]) expect(read({ fw: good })).toEqual({ ...read({}), fw: good });
+    // (There is no overtime while they build.)
+    expect(read({ fw: { ...fw, p: 0, ot: 1 } }).fw).toEqual({ ...fw, p: 0 });
+    const beside = (piece: unknown) => ({ ...fw, b: [wall, piece] });
+    const off = [
+      ...['build', 1, null, [], {}, { ...fw, p: 2 }, { ...fw, p: '1' }, { ...fw, n: 0 }, { ...fw, n: 1.5 }, { ...fw, n: 1e9 }, { ...fw, s: -1 }, { ...fw, s: 1e9 }, { ...fw, s: null }, { ...fw, b: null }, { ...fw, b: { 0: wall } }],
+      ...[null, 3, [], [0, 1, 1, 1, 1], [0, 1, 1, 1, 1, 0, 9, 9], [8, 1, 1, 1, 1, 0], [-1, 1, 1, 1, 1, 0], ['0', 1, 1, 1, 1, 0], [0, 2, 1, 1, 1, 0], [0, 1, null, 1, 1, 0], [0, 1, 1e9, 1, 1, 0], [0, 1, 1, '1', 1, 0], [0, 1, 1, 1, 1, 4]].map(beside),
+      ...[0, -5, 161, '12', null].map((health) => beside([0, 1, 1, 1, 1, 0, health])),
+      // One place for two pieces; more than both sides can have.
+      beside([0, 0, ...wall.slice(2)]),
+      { ...fw, b: [...most, wall] },
+    ];
+    for (const bad of off) expect(read({ fw: bad }), JSON.stringify(bad)?.slice(0, 80)).toEqual(read({}));
   });
 
   it('parties and an open vote round-trip; bad tags, ballots and votes are dropped', () => {
