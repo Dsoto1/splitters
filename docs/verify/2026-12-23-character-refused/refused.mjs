@@ -3,7 +3,7 @@
 //   BASE  a served build     OUT  where pictures and result.json go     GONE  how long the line is away, ms (15000)     WAIT  how long to look after it, ms (60000)
 //   WHO   other   one other player gets a look nobody has loaded yet, its file refused for GONE
 //         own     the file of your own look's body is refused from the start of the page until GONE after play began
-//         arms    the same for the file of your own arms in first person (a file of its own)
+//         arms    the same for the file of your own arms in first person (the Paladin wears the shared sleeves, ranger_arms_m)
 // No report is ever sent: the hub named in the address isn't there, it is only what makes the page offer one.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,7 +12,7 @@ import { chromium } from 'playwright';
 const E = process.env;
 const { BASE, OUT = '.', WHO = 'other', MAP = 'phase0_arena' } = E;
 const [GONE, WAIT] = [Number(E.GONE ?? 15000), Number(E.WAIT ?? 60000)];
-const FILE = WHO === 'arms' ? 'meshy_paladin_fparms.glb' : 'meshy_paladin.glb', LOOK = 'core.paladin';
+const FILE = WHO === 'arms' ? 'ranger_arms_m.glb' : 'meshy_paladin.glb', LOOK = 'core.paladin';
 const OWN = WHO !== 'other';
 mkdirSync(OUT, { recursive: true });
 const T0 = Date.now(), sec = (t = Date.now()) => +((t - T0) / 1000).toFixed(1);
