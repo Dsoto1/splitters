@@ -74,6 +74,7 @@ Sizes: the HUD scales with the view's height, not the window's. The minimap goes
 - **In each view**: the number with what they are now (`ModeHud.role`: Rescue or Guard, Attack or Defend; else the team; else the name), and only their own or their side's lines ("2 following you", "You carry the bomb", "You are now guarding the hostages"), markers, prompts and notices. Health about half as wide, loaded rounds before the reserve, grenades and the second trigger's rounds small; the gun's name and fire mode for 2 s after a change; no row 1 to 8 (its keys and the wheel stay).
 - The panels are angled, navy with a thin cyan edge (style.css, "--shape": two layers of one shape, the edge and the fill); a text keeps clear of the slant by its panel's padding. Fort Wars' list of pieces stands above the crosshair without its phase and clock, which the strip has.
 - Health of 30 and below is red in the number as in the bar; few rounds are red too.
+- The class screen (Classes) stands under the badge and clear of the strip: all nine classes, three to a row, and what the one you are on does in one place under them.
 - Nothing in it blinks, and no text is under 12 px. Checked in `splitscreen11` (`compactFour`), `fourStrip.test.ts` and `hudFireMode.test.ts`.
 
 Today the HUD is one set of page elements with fixed ids, covering the window (`#hud`, `#crosshair`, `#minimap`, `#feed`, `#scoreboard`, `#pause` in `packages/client/index.html`; `Hud` in `game/hud.ts`). Each view needs its own HUD inside its own box; that is step 1 of the build.

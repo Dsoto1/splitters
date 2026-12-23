@@ -27305,19 +27305,36 @@ async function splitscreen9Flow(browser) {
  */
 async function compactFour(page) {
   const pics = process.env.SPLIT_PICS;
-  const seen = (want) =>
-    page.waitForFunction((want) => {
-      const huds = [document.getElementById('hud'), ...document.querySelectorAll('.hud-seat')];
-      const text = (e) => (e ? e.textContent.trim() : '');
-      const on = (e) => (e?.classList.contains('on') ? text(e) : '');
+  // Written down as the page changes (an observer, not a look at drawn frames): some of the news stands for 2 s, and a
+  // slow page may draw no frame in that time that a check gets to see. Each entry is all of it at one moment.
+  await page.evaluate(() => {
+    const huds = [document.getElementById('hud'), ...document.querySelectorAll('.hud-seat')];
+    const text = (e) => (e ? e.textContent.trim() : '');
+    const on = (e) => (e?.classList.contains('on') ? text(e) : '');
+    const log = (window.__fourLog = []);
+    let was = '';
+    const write = () => {
       const now = { strip: [...document.querySelectorAll('#four-strip small, #four-strip .fs-goal .fs-top')].map(text), alert: on(document.getElementById('four-alert')), said: huds.map((h) => on(h.querySelector('#message'))), roles: huds.map((h) => text(h.querySelector('.seat-role'))), own: huds.map((h) => text(h.querySelector('#mode-status'))), prompt: huds.map((h) => text(h.querySelector('#prompt'))) };
-      window.__fourNow = now;
-      return Object.entries(want).every(([k, v]) => new RegExp(v).test(JSON.stringify(now[k]))) && now;
-    }, want, { timeout: T(20000), polling: 'raf' }).then((h) => h.jsonValue(), async () => ({ missing: await page.evaluate(() => window.__fourNow) }));
+      const as = JSON.stringify(now);
+      if (as !== was) log.push(now);
+      was = as;
+    };
+    const watch = new MutationObserver(write);
+    for (const e of [document.getElementById('four-strip'), document.getElementById('four-alert'), ...huds.flatMap((h) => [...h.querySelectorAll('#message, .seat-role, #mode-status, #prompt')])]) watch.observe(e, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
+    write();
+  });
+  // The first moment from `from` on (`mark()`: now) with all of `want`; its place in the log is `at`.
+  const mark = () => page.evaluate(() => window.__fourLog.length - 1);
+  const seen = (want, from) =>
+    page.waitForFunction(([want, from]) => {
+      const at = window.__fourLog.findIndex((now, i) => i >= from && Object.entries(want).every(([k, v]) => new RegExp(v).test(JSON.stringify(now[k]))));
+      return at >= 0 && { ...window.__fourLog[at], at };
+    }, [want, from], { timeout: T(20000), polling: 100 }).then((h) => h.jsonValue(), async () => ({ missing: await page.evaluate((from) => window.__fourLog.slice(from).slice(-6), from) }));
   // (`left` seconds of the round to go, of its 150: hostage.ts HOSTAGE_ROUND_SECONDS.)
   const clock = (left) => sim(page, (m, me, left) => { m.mode.restartAt = null; m.mode.roundStart = m.tick - (150 - left) * 60; }, left);
   // The first round over, the round before the swap: who rescues reads it on their badge, and the one who stands
   // beside a buggy is alone in being asked to use it.
+  const start = await mark();
   await sim(page, (m) => { m.mode.round = m.rules.scoreLimit - 1; });
   await clock(100);
   const slots = await page.evaluate(() => [window.__cs.slot, ...window.__couch.seats.map((o) => o.slot)]);
@@ -27329,7 +27346,7 @@ async function compactFour(page) {
     globalThis.__beside = setInterval(() => { const c = by(slots[2]); c.move = { ...c.move, pos: { x: x - 2, y: y + 0.1, z } }; }, 8);
     return { roles, i: 2 };
   }, slots);
-  const asked = await seen({ prompt: 'the ', strip: 'Round' });
+  const asked = await seen({ prompt: 'the ', strip: 'Round' }, start);
   check(!!asked.prompt && asked.prompt.every((p, k) => /the \w/.test(p) === (k === who.i)) && asked.roles.every((x, k) => x === who.roles[k]) && asked.strip.some((x) => /\d of \d+ rescued/.test(x)) && asked.strip.some((x) => /^\d+ to win$/.test(x)) && asked.own.every((x) => !/Round|rescued|standing/.test(x)), `four players: the round and the hostages once at the seam, each one's part on their badge, and the use prompt in one view only (${JSON.stringify({ who, asked })})`);
   // (View 3 takes up a gun with more than one fire mode, for the look below.)
   await sim(page, (m, me, slot) => m.give(m.combatants().find((c) => c.slot === slot), 'core.battle_rifle'), slots[2]);
@@ -27343,19 +27360,24 @@ async function compactFour(page) {
     const r = await page.evaluate(() => new Promise((done) => {
       const seats = [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)];
       const huds = [document.getElementById('hud'), ...document.querySelectorAll('.hud-seat')];
-      // (All of it in one go: a line of the feed lasts a few seconds, and a slow page is late with the look.)
-      const all4 = [window.__cs.slot, ...window.__couch.seats.map((o) => o.slot)];
-      for (let i = 0; i < 3; i++) window.__cs.hud.kill(all4[i], all4[i + 1], 'core.rifle', all4[0]);
-      window.__cs.hud.matchAlert("Time's up: last round", 5);
-      seats.forEach((s) => s.showMessage('You are now rescuing the hostages', 5));
       window.__couch.seats[0].seat.input.openWheelFrom('pad', 'weapon');
       seats[3].minimap.show(true);
       seats[2].minimap.show(true);
       // (View 3 switches its fire mode: the mode and the gun's name come up over the rounds for a moment.)
       window.__couch.seats[1].seat.local.cycleFireMode();
-      requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+      // The first frame with the wheel, the maps and the mode in it (this runs after the game's own work in the same
+      // frame). The feed, the news and the messages are written there and read at once: the first frame after a change
+      // of the window's size took up to 14 s on a slow page, and a line of the feed is gone after 5.
+      const until = performance.now() + 20000;
+      const look = () => {
         const rect = (e) => { const b = e?.getBoundingClientRect(); return b && b.width && b.height ? [b.left, b.top, b.right, b.bottom].map(Math.round) : null; };
         const hit = (a, b) => !!a && !!b && a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1;
+        const drawn = !!rect(huds[1].querySelector('#weapon-wheel .ww-ring')) && !!rect(huds.at(-1).querySelector('#minimap')) && !!rect(huds[2].querySelector('#fire-mode'));
+        if (!drawn && performance.now() < until) return requestAnimationFrame(look);
+        const all4 = [window.__cs.slot, ...window.__couch.seats.map((o) => o.slot)];
+        for (let i = 0; i < 3; i++) window.__cs.hud.kill(all4[i], all4[i + 1], 'core.rifle', all4[0]);
+        window.__cs.hud.matchAlert("Time's up: last round", 5);
+        seats.forEach((s) => s.showMessage('You are now rescuing the hostages', 5));
         const all = [['strip', rect(document.getElementById('four-strip'))], ['alert', rect(document.getElementById('four-alert'))], ['feed', rect(huds[0].querySelector('#feed'))]];
         huds.forEach((h, i) => { for (const q of ['.seat-tag', '.seat-role', '#vitals', '#ammo', '#message', '#minimap']) all.push([`${i + 1} ${q}`, rect(h.querySelector(q))]); });
         const ring = rect(huds[1].querySelector('#weapon-wheel .ww-ring'));
@@ -27370,30 +27392,60 @@ async function compactFour(page) {
           if (px > 0 && px < 12) small.push(`${e.id || e.className || e.tagName} ${px}`);
         }
         const inView = huds.every((h) => { const v = rect(h); return [...h.querySelectorAll('.seat-tag, .seat-role, #vitals, #ammo')].every((e) => { const b = rect(e); return !!b && b[0] >= v[0] && b[1] >= v[1] && b[2] <= v[2] && b[3] <= v[3]; }); });
-        window.__couch.seats[0].seat.input.closeWheel(false);
         const there = { ring: !!ring, map: !!rect(huds[3].querySelector('#minimap')), feed: !!all[2][1], strip: all[0][1], mode: rect(huds[2].querySelector('#fire-mode')) && huds[2].querySelector('#fire-mode').textContent };
+        window.__couch.seats[0].seat.input.closeWheel(false);
         done({ over, small: [...new Set(small)], inView, there, vitals: huds.map((h) => rect(h.querySelector('#vitals'))).map((b) => b[2] - b[0]), rounds: huds.map((h) => rect(h.querySelector('#ammo'))).map((b) => b[2] - b[0]) });
-      })));
+      };
+      requestAnimationFrame(look);
     }));
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-four-hud-${w}.png` });
     check(r.there.ring && r.there.map && r.there.feed && !!r.there.mode && !!r.there.strip && r.over.length === 0 && r.inView && r.small.length === 0 && r.vitals.every((x) => x < 170) && r.rounds.every((x) => x < 200), `four players, ${w}×${h}: the strip, its news, the feed, a wheel, the minimaps, badges, health, rounds and a fire mode just switched lie clear of one another, no text under 12 px (${JSON.stringify(r)})`);
     await page.evaluate(() => { for (const s of [window.__couch.seats[1], window.__couch.seats[2]]) s.seat.hud.minimap.show(false); });
+    // The class screen in every view (Classes; put up here as a match with classes puts it up, and read before the next
+    // frame takes it down): clear of the badge and the strip, all nine classes to be read with no scrolling.
+    const cls = await page.evaluate(() => {
+      const strip = document.getElementById('four-strip').getBoundingClientRect();
+      const hits = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      return [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)].map((hud, i) => {
+        hud.setClassMenu(true, { current: 5, next: 5, full: Array(9).fill(false), fav: 0, cursor: i ? 6 : undefined, pick: () => {} });
+        const h = document.querySelectorAll('#hud')[i];
+        const el = h.querySelector(':scope > #class-menu');
+        const m = el.getBoundingClientRect();
+        const cards = [...el.querySelectorAll('button')].map((b) => b.getBoundingClientRect());
+        const texts = [...el.children, ...el.querySelectorAll('button small')].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect());
+        const view = h.getBoundingClientRect();
+        const out = {
+          classes: cards.length,
+          inside: [...cards, ...texts].every((c) => c.top >= m.top && c.bottom <= m.bottom && c.left >= m.left && c.right <= m.right) && m.top >= view.top && m.bottom <= view.bottom,
+          apart: texts.every((a, j) => texts.slice(j + 1).every((b) => !hits(a, b))),
+          under: [...h.querySelectorAll(':scope > :is(.seat-tag, .seat-role)')].some((b) => hits(b.getBoundingClientRect(), m)) || hits(strip, m),
+          small: [...el.querySelectorAll('*')].filter((e) => e.getClientRects().length && parseFloat(getComputedStyle(e).fontSize) < 12).length,
+          said: [...el.querySelectorAll('button small')].filter((e) => e.getClientRects().length).length,
+        };
+        hud.setClassMenu(false, null);
+        return out;
+      });
+    });
+    check(cls.length === 4 && cls.every((c) => c.classes === 9 && c.inside && c.apart && !c.under && c.small === 0 && c.said === 1), `four players, ${w}×${h}: the class screen in each view stands clear of the badge and the strip, with all nine classes and what the chosen one does (${JSON.stringify(cls)})`);
   }
   await page.setViewportSize(size);
   await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
   await sim(page, () => clearInterval(globalThis.__beside));
   // The round runs out: who won it once, by name; then the sides swap: the round once, each one's new part in their view.
+  const ends = await mark();
   await clock(0.2);
-  const over = await seen({ alert: 'win round' });
+  const over = await seen({ alert: 'win round' }, ends);
   check(!!over.said && over.said.every((x) => !/round/i.test(x)), `four players: who won the round is said once, at the seam (${JSON.stringify(over)})`);
-  const swap = await seen({ alert: 'Round \\d+: fight', said: 'You are now', roles: '.' });
+  const swap = await seen({ alert: 'Round \\d+: fight', said: 'You are now', roles: '.' }, over.at ?? ends);
   check(!!swap.said && swap.said.every((x, k) => x === `You are now ${who.roles[k] === 'Guard' ? 'rescuing' : 'guarding'} the hostages`), `four players: the sides swap, and each reads their new part in their own view (${JSON.stringify(swap)})`);
-  const swapped = await seen({ roles: who.roles.map((x) => (x === 'Guard' ? 'Rescue' : 'Guard')).join('.*') });
+  const swapped = await seen({ roles: who.roles.map((x) => (x === 'Guard' ? 'Rescue' : 'Guard')).join('.*') }, over.at ?? ends);
   check(!!swapped.roles, `four players: every badge changes with the sides (${JSON.stringify(swapped)})`);
   // The match's clock runs out in the middle of a round: its last, said once and kept on the strip.
+  const late = await mark();
   await sim(page, (m) => { globalThis.__limit = m.phaseEndTick; m.phaseEndTick = m.tick + 1; });
-  const last = await seen({ alert: 'last round', strip: 'Last round' });
-  check(!!last.said && last.said.every((x) => !/last round/i.test(x)), `four players: the last round is said once and stays on the strip (${JSON.stringify(last)})`);
+  const last = await seen({ alert: 'last round' }, late);
+  const kept = await seen({ strip: 'Last round' }, last.at ?? late);
+  check(!!last.said && !!kept.strip && [last, kept].every((x) => x.said.every((t) => !/last round/i.test(t))), `four players: the last round is said once and stays on the strip (${JSON.stringify({ last, kept })})`);
   await sim(page, (m) => { m.phaseEndTick = globalThis.__limit; m.mode.lastRound = false; });
 }
 

@@ -3231,6 +3231,22 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-four #weapon-bar { display: none; }
 /* A wheel keeps clear of the strip above or below it. */
 #hud.hud-four > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-ring, #hud.hud-four > #weapon-wheel .ww-ring.ww-cats { height: min(calc(100% - 2 * var(--half) - 12px), 480px); }
+/* The class screen: under the badge (in the lower views under the strip and its news too) and clear of the strip, all
+   nine classes three to a row, and what the one you are on does in one place under them. */
+#hud.hud-four > #class-menu { top: 38px; bottom: 8px; width: calc(100% - 20px); max-height: none; box-sizing: border-box; transform: translateX(-50%); padding: 6px 10px; font-size: 13px; line-height: 16px; display: flex; flex-direction: column; gap: 6px; }
+#hud.hud-four > #class-menu[hidden] { display: none; }
+#hud.hud-four:is(:not([data-seat]), [data-seat='1']) > #class-menu { bottom: calc(var(--half) + 6px); }
+#hud.hud-four[data-seat='2'] > #class-menu { top: calc(var(--half) + var(--fs) * 2); }
+#hud.hud-four[data-seat='3'] > #class-menu { top: calc(var(--half) + var(--fs) * 2 + 30px); }
+#hud.hud-four > #class-menu > b { margin: 0; }
+#hud.hud-four > #class-menu kbd { font: 700 12px/16px var(--font-display); color: inherit; }
+#hud.hud-four > #class-menu .cl-what { display: block; white-space: nowrap; }
+#hud.hud-four > #class-menu .cl-dot { display: none; }
+#hud.hud-four > #class-menu .grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+#hud.hud-four > #class-menu button small { display: none; position: absolute; left: 12px; right: 12px; bottom: 44px; margin: 0; font-size: 13px; opacity: 1; }
+#hud.hud-four > #class-menu :is(button.cur, .grid:not(:has(.cur)) button.on) small { display: block; }
+#hud.hud-four > #class-menu > small { margin: auto 0 0; font-size: 12px; line-height: 15px; }
+#hud.hud-four:has(> #class-menu:not([hidden])) .fight-hint { visibility: hidden; }
 /* Fort Wars: the list of pieces stands above the crosshair, four to a row, without the phase and clock the strip has. */
 #hud.hud-four #fort-panel { top: 38px; bottom: auto; gap: 2px; width: max-content; max-width: min(400px, 92%); }
 #hud.hud-four #fort-panel .fp-phase { display: none; }
