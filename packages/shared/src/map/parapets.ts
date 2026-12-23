@@ -283,6 +283,12 @@ function beds(l: Line, still: readonly WorldBox[]): { span: Span; look: Look }[]
     .map(({ b, span }) => ({ span, look: { sourceId: b.sourceId, paint: faceSlot(b, [0, 1, 0]), ...(b.surface ? { surface: b.surface } : {}) } }));
 }
 
+/** Where a floor goes on over the whole slit behind a line's fronts, level with the roof (a bridge's deck). */
+function decks(l: Line, still: readonly WorldBox[]): Span[] {
+  const level = (b: WorldBox, out: number) => top(l, b, out, 0.005);
+  return join(still.flatMap((b) => (isDrawnBox(b) ? meet(level(b, -GAP + 0.01), level(b, -0.01)) : [])), 1e-6);
+}
+
 /** Where a box stands in the way of whoever walks in over the line. */
 function across(l: Line, b: WorldBox): Span[] {
   const { min, max } = worldBoxBounds(b);
@@ -446,16 +452,22 @@ export function parapetsOf(crowns: readonly Crown[], heads: readonly CrownHead[]
       return { min: dx ? [lo, l.y + y0, a] : [a, l.y + y0, lo], max: dx ? [hi, l.y + y1, b] : [b, l.y + y1, hi], sourceId: c.id, ...rest };
     };
     const bed = beds(l, boxes.get(l)!);
+    const deck = gaps.length ? meet(gaps, decks(l, boxes.get(l)!)) : [];
     for (const c of l.crowns) {
       const shape = SHAPES[c.front]!;
       const left = gaps.length ? less([[c.a, c.b]], gaps) : [[c.a, c.b] as Span];
       const whole = left.length === 1 && left[0]![0] === c.a && left[0]![1] === c.b;
       for (const [a, b] of left) for (const s of shape.solid) solid.push(box(c, [a, b], s, { kind: 'prop', surface: shape.surface, thick: shape.thick }));
       // The roof goes on as far as the front, behind a skin and in every opening: nobody steps, and nothing dropped falls,
-      // down behind the front. (1 cm under the roof line: a plank or a deck may lie across it.)
+      // down behind the front. (1 cm under the roof line: a plank may lie across it. But over a deck that ends level with
+      // the roof: the front's own walls end in that very plane, and models are drawn before the level's surfaces there
+      // (LEVEL_DEPTH_BIAS), so a dark bar would lie across the way. 2 cm keep it covered as far off as it could be seen.)
       for (const s of skin(shape) ? [[c.a, c.b] as Span] : meet(gaps, [[c.a, c.b]])) {
         solid.push(box(c, s, [-GAP, 0, -0.06, 0], { kind: 'prop', surface: shape.surface, thick: shape.thick }));
-        const lay = (at: Span, look: Look) => trim.push(box(c, at, [-GAP, -0.005, -0.06, -0.01], { kind: 'trim', ...look }));
+        const lay = (at: Span, look: Look) => {
+          for (const p of meet([at], deck)) trim.push(box(c, p, [-GAP, -0.005, -0.06, 0.02], { kind: 'trim', ...look }));
+          for (const p of deck.length ? less([at], deck) : [at]) trim.push(box(c, p, [-GAP, -0.005, -0.06, -0.01], { kind: 'trim', ...look }));
+        };
         let bare: Span[] = [s];
         for (const { span, look } of bed) {
           for (const at of meet(bare, [span])) lay(at, look);

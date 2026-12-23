@@ -399,6 +399,30 @@ describe('what else the parapets stand beside', () => {
     expect(length).toBeCloseTo(4 * 8 + 2 * 0.5, 2);
   });
 
+  it('a floor that goes on over the slit, level with the roof: the strip lies on it, or the front below shows through', () => {
+    const tops = (map: MapDocument) =>
+      buildMapDecor(map)
+        .filter((b) => b.kind === 'trim' && b.paint && b.max[2] > 4 + 0.3 && b.min[2] < 4.02)
+        .map((b) => [+b.min[0].toFixed(2), +b.max[0].toFixed(2), +(b.max[1] - ROOF).toFixed(3)])
+        .sort((p, q) => p[0]! - q[0]!);
+    const bridge: Tile = { id: 'deck', tile: 'core.bridge', x: 0, y: 1, z: 1, rotation: 0 };
+    // (The bridge is 3 m wide, its rails stand on its last 12 cm: over the opening, and only there.)
+    for (const facade of ['brick', 'neon'] as const) {
+      const found = tops(hall(facade, [], [bridge]));
+      const over = found.filter(([, , y]) => y! > 0);
+      expect(new Set(over.map(([, , y]) => y)), facade).toEqual(new Set([0.02]));
+      expect(over[0]![0], facade).toBeGreaterThan(-1.51);
+      expect(over[over.length - 1]![1], facade).toBeLessThan(1.51);
+      expect(over.reduce((sum, [a, b]) => sum + b! - a!, 0), facade).toBeGreaterThan(2.5);
+      expect(found.filter(([a, b]) => b! < -1.51 || a! > 1.51).every(([, , y]) => y === -0.01), facade).toBe(true);
+    }
+    // A ladder's opening, a deck a step lower and one that ends at the front's face leave it under the roof line.
+    const ladder = { id: 'ladder', kind: 'ladder', position: [0, 0, 4.45], yaw: 0, height: 4.1 };
+    const low = block('deck', [0, 3.4, 6], [3, 0.5, 4]);
+    const outside = block('deck', [0, 3.5, 6.33], [3, 0.5, 4]);
+    for (const more of [ladder, low, outside]) expect(tops(hall('brick', [more])).every(([, , y]) => y === -0.01), more.kind + String(more.position)).toBe(true);
+  });
+
   it('boxes joined for physics keep how thick a round takes them for', () => {
     const at = (x: number, more: Partial<WorldBox> = {}): WorldBox => ({ min: [x, 4, 0], max: [x + 1, 5, 0.04], kind: 'prop', sourceId: 'hall', ...more });
     expect(mergeBoxes([at(0, { thick: 0.32 }), at(1, { thick: 0.32 })])).toMatchObject([{ min: [0, 4, 0], max: [2, 5, 0.04], thick: 0.32 }]);
