@@ -51,6 +51,11 @@ export class EnvScatter {
     });
   }
 
+  /** Copies were asked for and none stands: not one of their files could be loaded. */
+  get bare(): boolean {
+    return this.env !== null && this.env.stats().copies === 0;
+  }
+
   setVisible(on: boolean): void {
     this.env?.setVisible(on);
   }

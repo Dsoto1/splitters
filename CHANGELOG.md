@@ -9,22 +9,31 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - Fixed: Zombies and Horde: a wave could never end, because one of its enemies had risen outside the walls with no way in. They rise only where they can get to you, and one that gets lost comes up elsewhere.
 - Fixed: a match in which you down more than 500 enemies (a long Zombies match) counts in your career, up to 500 of them. Signed in, the whole match was lost.
+- Fixed: the ring under a gun waiting on the map no longer sinks into the floor each time the gun bobs down.
+- Fixed: every match on Medium or High left one small picture (the clouds' shade on the ground) in memory until the page was closed.
 - MapMaker: a map's file keeps its sections in one order, so a file saved after one small change (a walk's point moved, a set piece placed) differs from the last only where the change is. It had moved the whole section to the end of the file.
 - Fixed: the shower's curtain and the small houseplant's leaves are there from behind too (they were drawn on one side only).
 - Fixed: ten of our own pieces had faces turned inside out: the Pediment's roof slopes (Capitol Mall), one shoulder of the Ornate Arch and the Market Canopy's cloth tips (Qasr Medina), the landing craft's port side, the temple banners' points, the gilded eagle's wing, the amphorae's handles.
 - Fixed: running exactly along the corner-to-corner line of a floor no longer stops you dead on open ground until you turn or let go; it could happen right after a spawn, with two movement keys held.
-- On Medium and High, a pickup casts its shadow only when a player is within about 20 m, so maps with many pickups draw far less into the shadows each frame (most in split screen).
-- Fixed: shop, office and station fronts on 14 maps (Riot Junction, Diamond Park, St. Jasper's, Neon Spire, Halcyon Station and others), and the city round six more, are no longer drawn inside out: they catch the sun, no longer turn black on High, and the neon and orbital ones show their outside.
+- Fixed: in MapMaker, the whole sky no longer blinks grey when a stroke digs the map's lowest ground (every deeper stroke of a pond did it), and what stands past the map's edge no longer looks lighter for a moment after a stroke there.
+- Fixed: in MapMaker, the cliffs, forest, skyline, fence or shore outside a map now follow when you sculpt the map's edge, or move or raise the sea there; they stayed where they were until the map was opened again.
+- Fixed: a shot or swing made at the very moment you switch to third person now shows on your character.
+- Fixed: the Crossbow, Scorpio Carbine, Harpoon Bolter, Heart Taser and Repulsion Cannon no longer show a gun's muzzle flash when they fire.
 - Fixed: in split screen, player 1's knife swings, punches, kicks, throws and shield plants now show on their character for the other players on the screen; in third person, player 1 sees them on their own character too.
 - Fixed: in MapMaker, the Structure Designer's Save writes the structure as you see it there. A roof chosen there went back to the old one, a new name was lost, and props ended up in the wrong place when you had turned the structure.
 - Fixed: in MapMaker, a mirrored copy of a structure stays where it stands when you change the structure. It moved, by 8 m or more, when the structure got wider or narrower.
+- Fixed: in MapMaker, the Structure Designer says so when you place something a structure can't hold (a pickup, a tile, a loose block); it took it, and Save left it out. A structure pasted there keeps its props and lights, and drawing a room no longer turns a mirrored structure over.
+- Fixed: in MapMaker, a building in a style of your own (My styles) keeps it when you delete or explode something else, copy the building to another map, place or update it from My structures, or save it in the Structure Designer. It went back to the theme's look. A building that has already lost its style is now listed among the map's problems: pick the style and click the building to put it back.
+- Fixed: on Iron Coast, the shore past the map's east and west sides meets the map's edge with no gap to see through, and the dark slab over the trees by the beach is gone.
+- On Medium and High, a pickup casts its shadow only when a player is within about 20 m, so maps with many pickups draw far less into the shadows each frame (most in split screen).
+- Fixed: shop, office and station fronts on 14 maps (Riot Junction, Diamond Park, St. Jasper's, Neon Spire, Halcyon Station and others), and the city round six more, are no longer drawn inside out: they catch the sun, no longer turn black on High, and the neon and orbital ones show their outside.
+- Fixed: MapMaker no longer uses a little more memory with every edit (moving a set piece kept its old walls until the page was closed).
 - Fixed: in MapMaker's Structure Designer, moving the structure about (arrow keys, a drag) no longer moves its copies on the map when you save. One arrow step moved each of them 8 m.
 - Fixed: in MapMaker's Structure Designer, a structure you turn, mirror or move takes its props and lights along. They stayed behind, and Save then put them in the wrong place on every copy.
 - Fixed: in MapMaker's Structure Designer, a plinth raises the structure and what stands on its floor, there and on every copy when you save. It sank into the ground. A crate in front of a building stays on the ground when you give it a plinth on the map, too.
 - Fixed: in MapMaker's Structure Designer, Test structure starts you at the first door of a structure you turned or mirrored there, too. It started you at another side of it.
 - Changed: MapMaker's Structure Designer no longer shows the rows that belong to one copy on the map (where it stands, its ground, mirror and turn, breakable walls); its Save never took them.
 - Fixed: in MapMaker, the Structure Designer says so when you want to shape or paint its ground or change a map setting there; it took it, and Save left it out.
-- Fixed: in MapMaker, the Structure Designer says so when you place something a structure can't hold (a pickup, a tile, a loose block); it took it, and Save left it out. A structure pasted there keeps its props and lights, and drawing a room no longer turns a mirrored structure over.
 - Fixed: in MapMaker, a building on a plinth and one with a basement don't join any more: it says to set the Plinth to None first. Joined, they took no further change, or lost the plinth without a word. Paint on a building joined so before says it too.
 - Fixed: in MapMaker a room drawn above a house (two levels up, or right over a linked or mirrored copy, a set piece or a tile) no longer sends its posts down through it: it stands at its own level, and the hint says so. "Supports here" on its card puts posts under it. Over open ground, a street or a terrace it still stands on posts.
 - Fixed: in MapMaker, buildings joined by a room, a floor or a preset stand on the plinth when any of them does, whichever you drew first. The plinth, and the paint on its base, went without a word unless that building came first.
@@ -33,14 +42,13 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in MapMaker, Paint says so where a part of a kit piece has its own finish (Temple Terrace's stone, a facade's cladding, a sash window's frame). It took the paint and showed it on its card, and nothing changed. Alt+click there picks that finish up.
 - Fixed: in MapMaker, painting a building that can't be changed where it stands (you raised the ground under it, and it went up into a platform on the next level) says why, and so does a right-click there. They did nothing, without a word.
 - MapMaker: "Save as my style…" says before you save what a style of your own can't hold: a building in a style that gives trim, posts of their own look or other materials on the upper storeys loses them as you save (Undo brings them back). They went without a word.
-- Fixed: in MapMaker, a building in a style of your own (My styles) keeps it when you delete or explode something else, copy the building to another map, place or update it from My structures, or save it in the Structure Designer. It went back to the theme's look. A building that has already lost its style is now listed among the map's problems: pick the style and click the building to put it back.
 - Fixed: in MapMaker, a structure you export takes the styles of your own it wears along in its file, and Import puts them into My styles. It came out in the theme's look in the other browser.
 - MapMaker: deleting one of My styles names the structures in My structures that wear it; without it they take the theme's look on another map.
 - Fixed: MapMaker's Ramp tool says when a ramp is walkable for players but too steep for bots (over 36°); it promised bots up to 50°.
 - Fixed: on a server with more places than the map's team sizes (Frost Basin set to 48 v 48, say), one player joining or leaving no longer replaces most of the bots; only the one bot makes room or comes back, and the others keep their lives and scores.
+- Fixed: a player who takes the place of a bot sitting in a vehicle appears at their own start at once; they were drawn gliding there from the vehicle's seat for a quarter of a second.
 - Fixed: a friend joining a game you host in your browser is no longer thrown out now and then just as they get in ("lost the connection to the host").
 - When a game's map has something new that your open page doesn't know yet, the menu now says to reload the page, at once. Before, it said "invalid map", or tried again for a minute or two.
-- Fixed: on Iron Coast, the shore past the map's east and west sides meets the map's edge with no gap to see through, and the dark slab over the trees by the beach is gone.
 - Fixed: players no longer start on top of each other when a side has more players than free spawn points (Pantry Raid's Capture the Flag at every start; now and then on 28 maps with twelve a side; servers filled past a map's team sizes).
 - Fixed: the tall buildings of the city outside six maps (Apex Ring, Serene City, Capitol Mall, Diamond Park, Express Lobby and Mercy Ward) are lit by the sky and the sun again; on High they stood there black, by day too. And an electric fence's warning sign shows its bolt from both sides.
 - Fixed: on High and Medium, thin lines of sunlight no longer come through solid walls into rooms where a ledge, sill or other trim meets the wall outside.
@@ -56,6 +64,9 @@ made only on a commit that passed CI on a check branch.
 - Fixed: MapMaker no longer warns that a rule listening to **any** button, zone or door needs one picked, nor that the buttons and zones it listens to are unused.
 - Fixed: a thin dark line no longer flashes between a window and a door, or any two wall pieces side by side, as you walk past.
 - Fixed: the first shot that cracks a window no longer makes a short stutter; that work now happens on the loading screen.
+- Fewer short stops when characters holding pistols come into a match: the game measures each kind of character's hands once, not again for everyone who looks the same.
+- Fixed: on High, seeing a pool for the first time in a match, the first bullet hole in a wooden prop, the first burning patch, the first vehicle to blow up and the first weapon dropped by a fallen player no longer make a short stutter.
+- Fixed: leaving a match while it was still getting ready no longer leaves about half a megabyte of pictures on the graphics card each time, until the page was closed.
 - Fixed: a quick message from a player whose place a bot had taken over for being idle now brings them back and goes out (it was lost unless they also moved or turned).
 - Two new teams for Random teams: **Grove** (emerald, GRV, a leaf) and **Coral** (soft pink, CRL, a branching coral); with the Red-green or Tritanopia Colour vision setting, Random teams now gives up to seven teams colours that read apart.
 - Fixed: computer-run enemies with a short-range gun (Gunners, Pirates, Boglurkers) now close in to fight; they used to hide too far away to hit anything.
@@ -104,7 +115,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in MapMaker, blocks show a new Structure theme at once, and a light, a portal or a team's vehicle its new colour; they kept the old look until something else about them changed.
 - Fixed: in MapMaker, a prop standing on a floor no longer sinks into it when you move it sideways (18 cm on most maps); it keeps its height, goes to the ground outside the door and stands on the floor again back inside.
 - MapMaker: a block can be made as thin as 5 cm by hand (its width or depth; it stopped at 20 cm unless it was glass), for partitions and panels.
-- Fixed: no thin bright line of sky shows any more under the land where a map's own ground ends (St. Jasper's, Iron Maw, Step Temple and others; Iron Coast's two sea sides still show some); in MapMaker the land outside now follows when you sculpt or paint the map's edge.
+- Fixed: no thin bright line of sky shows any more under the land where a map's own ground ends (St. Jasper's, Iron Maw, Step Temple and others); in MapMaker the land outside now follows when you sculpt or paint the map's edge.
 - **Matches no longer pile up in memory:** each match played from the menu stayed in the browser's memory after you left it, until the page was closed; it now goes with the match.
 - Fixed: a match left while its characters were still loading no longer keeps its memory for up to a minute and a half.
 - Fixed: a match left while its graphics were still being prepared no longer stays in the browser's memory at the menu; it stayed until the next match ended.
@@ -115,6 +126,8 @@ made only on a commit that passed CI on a check branch.
 - Fixed: when the vote for the next map is up, it no longer covers the buttons under your XP (Play again, Menu and the others) on laptops and phones.
 - Fixed: with several players on one screen, the card after a match, the awards and the vote for the next map stand over the whole screen (they were cut off at the first player's view, buttons and all).
 - Fixed: when the match's last hit is the one that downs you, "Downed by…" no longer stays over the results and into the next match (in Zombies alone, that was every match).
+- Fixed: MapMaker no longer keeps the trees of a forest border in memory after it is redrawn or another map is opened.
+- The buildings past a map's edge wear real walls again, brick, dark concrete and office windows with glass fronts, instead of the theme's plain blocks, warning stripes and black walls (19 maps; no brick on neon maps).
 
 ## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.

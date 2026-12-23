@@ -24,9 +24,8 @@ import { join, relative } from 'node:path';
  * lit, are WARM-CLOUD-2 (docs/QUEUE.md).
  */
 const PINNED: Record<string, number> = {
-  'backdrop.ts': 3,
-  'borderCoast.ts': 2,
-  'borderVisuals.ts': 6,
+  'backdrop.ts': 1,
+  'borderVisuals.ts': 4,
   'content/gear.ts': 1,
   'content/mergeParts.ts': 1,
   'content/models.ts': 1,
@@ -41,6 +40,7 @@ const PINNED: Record<string, number> = {
   'editor/routeTool.ts': 1,
   'editor/smallIcons.ts': 1,
   'editor/walkableOverlay.ts': 1,
+  // (Calls cloudReady after its own plugins, further down than the 30 lines looked at: test/cloudReadyTrees.test.ts.)
   'environment/envMaterials.ts': 1,
   'foliage.ts': 2,
   'frontend/menuScene.ts': 2,
