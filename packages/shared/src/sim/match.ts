@@ -1302,7 +1302,11 @@ export class Match {
         this.pendingEvents.push({ e: 'explode', s: owner ?? -1, p: tuple(at), r: radius, ...(weapon ? { w: weapon } : {}) });
         this.splash(at, radius, damage, edge, owner === null ? null : (this.actor(owner) ?? null), weapon, 1, blastKnockback({ splashDamage: damage }));
       },
-      endRound: (winner, outcome, next) => this.endRound(winner, outcome, next),
+      endRound: (winner, outcome, next) => {
+        // A map that offers co-op tells its mission there: its "players win" or "lose" is no end of a team match or a wave game played on it.
+        if (outcome && !next && this.rules.mode !== 'core.coop' && this.map.metadata.supportedModes.includes('core.coop')) return;
+        this.endRound(winner, outcome, next);
+      },
       encounter: (id, op, order) => {
         if (op === 'start') this.encounters.start(id);
         else if (op === 'stop') this.encounters.stop(id);

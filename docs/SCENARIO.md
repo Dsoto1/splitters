@@ -228,6 +228,7 @@ the stats differ (`NPC_ROLE_SPECS` in `shared/src/sim/npc.ts`, looks in
 - All players and Player Bots share a side. There's no friendly fire and no score or time limit.
 - Bots go after the mission's NPCs.
 - End the mission from logic with **End the round → players win / players lose**, which shows "Mission complete" or "Mission failed".
+  On a map that offers Co-op beside other modes, these two end Co-op matches only; a map without Co-op is ended by them whatever it is played as.
 - Useful pieces:
   - **Encounter cleared** (the squad and all its reinforcements are dead), **An NPC dies**, and **NPCs alive in** (condition);
   - **Start encounter**, **Stop reinforcements**, **Order squad to …**;

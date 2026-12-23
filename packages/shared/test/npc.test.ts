@@ -2,6 +2,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
   BUTTON_FIRE,
   CORE_BOT_PROFILES,
+  DEFAULT_RULES,
+  type GameMode,
   DEFAULT_COOP_RULES,
   NPC_ID_BASE,
   PLAYER,
@@ -110,6 +112,33 @@ describe('encounters', () => {
     }
     expect(match.scenario.variable('var_dead')).toBe(5);
     expect(events.filter((e) => e.e === 'round_end')).toEqual([{ e: 'round_end', winner: null, outcome: 'victory' }]);
+  });
+
+  it("a co-op mission's end ends co-op matches only; a map without co-op ends whatever it is played as", () => {
+    const ends = (mode: GameMode, listed: GameMode[], state: string) => {
+      const map = hall([]);
+      map.metadata.supportedModes = listed;
+      map.logic.rules.push(rule({ when: { event: 'match_start', target: null }, do: [act('wait', { value: 1 }), act('end_round', { state })] }));
+      const loaded = loadMap(map);
+      if (!loaded.ok) throw new Error(JSON.stringify(loaded.issues));
+      const match = new Match(loaded.map, DEFAULT_RULES[mode], 3);
+      match.addHuman('me');
+      match.addHuman('you');
+      const events: GameEvent[] = [];
+      for (let i = 0; i < 90; i++) events.push(...match.step());
+      return events.find((e) => e.e === 'round_end')?.outcome ?? match.phase;
+    };
+    const both: GameMode[] = ['core.coop', 'core.tdm', 'core.zombies'];
+    expect(ends('core.coop', both, 'players win')).toBe('victory');
+    expect(ends('core.coop', both, 'players lose')).toBe('defeat');
+    for (const mode of ['core.tdm', 'core.zombies'] as const) {
+      expect(ends(mode, both, 'players win')).toBe('playing');
+      expect(ends(mode, both, 'players lose')).toBe('playing');
+      // The map's own mission in that mode.
+      expect(ends(mode, [mode], 'players win')).toBe('victory');
+    }
+    // A winner named (or nobody) is a match's end, in any mode.
+    expect(ends('core.tdm', both, 'nobody wins')).toBe('intermission');
   });
 
   it('a vent squad drops in one at a time from the ceiling', () => {
