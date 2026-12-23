@@ -28,3 +28,21 @@ so a life given back, or a line said twice, for a moment shows too. Bots stand s
 | `koth` | Skyward | the second hill with 20 s to go, 31 to 12: the host leaves |
 | `bomb.round`, `.break` | Obsidian Orb | first to 4, 2 to 2, the sides swapped: the host leaves in round 5, or in the break after it |
 | `forts` | Skyward | the last fight's overtime at 1 to 1, 12 pieces up, 4 damaged: the host leaves; then overtime runs out |
+
+## What it found
+
+`wip/lane-b-modes` a1f6f1b500 on both sides, 2026-12-23, software rendering, one case at a time; every picture looked at.
+
+| Case | Checks | Seen |
+| --- | --- | --- |
+| `zombies.wave` | 11 right | wave 3 and its 6 go on, the two down wait, wave 4 brings them back; "Wave 3 cleared" said once |
+| `zombies.break` | 12 right | the break goes on where it was, nobody up before wave 4, "Wave 3 cleared" not said again |
+| `breakthrough` | 12 right | sector, pool, clock and the two out in their order; the sector falls and each costs one reinforcement |
+| `life` | 63 right | nobody stood up by coming back, whichever way, nor with the next host; the score stays theirs |
+
+- Elimination: somebody who fell and joins again reads "You join at the next round", as a newcomer does, not "Out until
+  the next round": their page has had no body of theirs since (`Hud.setStatus`, `newcomer`). Both are true; the script
+  takes either.
+- Main today (04b5b43ac8), Bomb, seen against the match itself, not in pages: a side wiped out in a round, the host
+  leaves in the break after it, and the next host starts the following round with that side still down, so it is lost at
+  once. With a1f6f1b500 as the next host everybody is back in.

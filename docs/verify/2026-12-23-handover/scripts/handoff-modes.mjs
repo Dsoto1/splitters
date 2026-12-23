@@ -572,31 +572,32 @@ async function reloads(s, host) {
 }
 const tickOf = (s) => sim(s.page, (m) => m.tick);
 
-/** `s` still waits, `how` having happened since tick `since`: never up, the score they had, and the words on their screen. */
-async function waits(t, host, s, how, since, score, banner) {
+/** `s` still waits, `how` having happened since tick `since`: never up, the score they had, and the words on their screen (one of `banner`). */
+async function waits(t, host, s, how, since, score, ...banner) {
   await sleep(6000);
   const r = await recorded(host.page);
   const up = r.log.filter(([tick, x]) => tick > since && x.up.includes(s.name)).map(([tick]) => tick);
   check(t, `${how}: ${s.name} never stood in the ${((r.tick - since) / 60).toFixed(0)} s since`, up, []);
   check(t, `${how}: ${s.name}'s place and score`, await sim(host.page, scoreOf, s.name), { ...score, up: false });
-  check(t, `${how}: ${s.name}'s screen`, (await says(s, (w) => w.banner === banner)).banner, banner);
+  check(t, `${how}: ${s.name}'s screen`, (await says(s, (w) => banner.includes(w.banner))).banner, (b) => banner.includes(b), banner.map((b) => `"${b}"`).join(' or '));
 }
 /** The three ways out and back in while down: Spectate and Join game, a reload, a reload while watching. */
 async function comingBack(t, host, ann, score, banner, after = async () => {}) {
+  const line = [banner].flat();
   let since = await tickOf(host);
   await watches(ann, host);
   await joinsAgain(ann, host);
-  await waits(t, host, ann, 'Spectate, then Join game', since, score, banner);
+  await waits(t, host, ann, 'Spectate, then Join game', since, score, ...line);
   await after('Spectate, then Join game');
   await picture(ann, 'joined-again');
   since = await tickOf(host);
   await reloads(ann, host);
-  await waits(t, host, ann, 'the page reloaded while down', since, score, banner);
+  await waits(t, host, ann, 'the page reloaded while down', since, score, ...line);
   await after('the page reloaded while down');
   since = await tickOf(host);
   await watches(ann, host);
   await reloads(ann, host);
-  await waits(t, host, ann, 'the page reloaded while watching', since, score, banner);
+  await waits(t, host, ann, 'the page reloaded while watching', since, score, ...line);
   await after('the page reloaded while watching');
 }
 /** Bo, who was never in this match, joins now. */
@@ -631,7 +632,8 @@ async function lifeElim(t) {
   const { host, ann } = await pair(t, ELIM);
   await sim(host.page, twoFall, 'Ann');
   const score = { person: true, up: false, kills: 3, deaths: 1 };
-  await comingBack(t, host, ann, score, 'Out until the next round');
+  // (Joined again they have had no body yet, so their page takes them for somebody who came in during the round: true either way.)
+  await comingBack(t, host, ann, score, ['Out until the next round', 'You join at the next round']);
   const since = await tickOf(host);
   const bo = await newcomer(t, host);
   await waits(t, host, bo, 'somebody new joins where a bot is out', since, { person: true, up: false, kills: 0, deaths: 0 }, 'You join at the next round');
