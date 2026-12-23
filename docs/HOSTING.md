@@ -591,7 +591,7 @@ builds the downloads (CI does this for every green `main` and `vX.Y.Z`).
 | `HUB` | `https://trigger.toshiroplay.com` | the hub (plain `http://` only for one on your own network) |
 | `MAP` | `frost_basin` | a map of our suite by ID, or a map file's path (listed as a **Community map**) |
 | `MODE` | the map's first | `core.tdm`, `core.ctf`, … |
-| `BOT_FILL` | 24 | players + bots to keep (≤ 96) |
+| `BOT_FILL` | 24 | players + bots to keep (≤ 96; 0: no bots), on every map of the rotation as far as the map's own most allows |
 | `MAX_PLAYERS` | 16 | people at once: your upload carries each one (~20 KB/s at 48 v 48) |
 | `SERVER_NAME`, `HOST_NAME` | Dedicated host, Host Service | the game browser's name and "hosted by" (names claiming to be official are refused) |
 | `VISIBILITY` | `listed` | `listed` (game browser and code) or `code` (join code only) |
@@ -1000,7 +1000,7 @@ Other settings (environment variables):
 
 | Variable | What it does |
 | --- | --- |
-| `BOT_FILL` | Players + bots to keep (up to 96: 48 v 48). A player who joins **replaces a bot**: the worst-scoring bot on the team that most needs a person is removed and the player spawns normally (the feed says "Ana joined, replacing Mildred"). |
+| `BOT_FILL` | Players + bots to keep (up to 96: 48 v 48; 0: no bots). It stays when the map changes: a map plays at most its own player cap for the mode, the next bigger one fills up again. A player who joins **replaces a bot**: the worst-scoring bot on the team that most needs a person is removed and the player spawns normally (the feed says "Ana joined, replacing Mildred"). |
 | `BOT_TAKEBACK=1` | When a player leaves, a bot takes over where they were. Default: the slot empties and a fresh bot spawns normally. |
 | `LEADERS=on` / `vip` | Team leaders (gold star; their Follow me / Hold here orders every bot on the team). `vip`: Leader hunt, downing a leader scores 3 for Team Deathmatch. |
 | `PLAYLIST=maps/playlists/night_shift.json` | Plays a scenario chain: each won map moves everyone on to the next (see GAME_MODES.md, Scenario chains). |
