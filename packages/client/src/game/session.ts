@@ -256,6 +256,7 @@ import { RouletteHud } from './rouletteHud.ts';
 import { AwardsHud } from './awardsHud.ts';
 import { ProgressScreen, type AfterAction } from './progressScreen.ts';
 import { afterChoices, nextPoolMap, type AfterChoice } from './afterMatch.ts';
+import { CardTurn, PROGRESS_BOARD_MS } from './cardTurn.ts';
 import { CareerTally, endReason, matchResult, type EndReason } from './careerTally.ts';
 import { ProfileCard, type ProfileCardData } from './profileCard.ts';
 import { PlayerCardView, type PlayerCardAction, type PlayerCardSubject } from './playerCard.ts';
@@ -341,9 +342,6 @@ const moveKeys = (): string => {
 
 /** Kills this close together escalate the kill marker (and its sound). */
 const MULTI_KILL_MS = 4000;
-/** The post-match screen (progressScreen.ts): the scoreboard up at least this long first (ms), then the screen for the intermission's last PROGRESS_SECS seconds. */
-const PROGRESS_BOARD_MS = 2000;
-const PROGRESS_SECS = 5;
 /** How near (m) your middle comes to a prize bubble's to find it. */
 const PRIZE_REACH = 1.1;
 /** The view's roll at a full lean (rad, about 4°; Camera shake scales it: lean view in session.ts leanView). */
@@ -872,7 +870,7 @@ export class GameSession {
   /** The post-match screen (progressScreen.ts): after the scoreboard, your XP and level; never during play. */
   private progressScreen: ProgressScreen | null = null;
   /** This match's progress, and when (performance.now ms) the screen may take over from the scoreboard. */
-  private progress: { p: MatchProgress; at: number; /** Shown once: it stays (but for Tab) till the intermission ends. */ seen?: boolean } | null = null;
+  private progress: { p: MatchProgress; turn: CardTurn } | null = null;
   /**
    * The post-match card's choice is awaited (P5; offline, this browser's own match): the intermission is held and the
    * rotation's own move-on waits, until Play again, Next map, Edit a copy or Menu.
@@ -3912,7 +3910,7 @@ export class GameSession {
               // Not while a vote is on: the vote decides where the match goes and when (a held scoreboard would hold
               // the vote open as long: owner, 2026-12-11, the countdown stuck at 120 s).
               const hold = !!p && !!this.progressScreen && this.offlineOwn() && !voting;
-              if (p && this.progressScreen) this.progress = { p, at: performance.now() + PROGRESS_BOARD_MS + (hold ? 2000 : 0) };
+              if (p && this.progressScreen) this.progress = { p, turn: new CardTurn(performance.now() + PROGRESS_BOARD_MS + (hold ? 2000 : 0), voting ? performance.now() : null) };
               if (hold) {
                 this.cardHold = true;
                 (this.opts.transport as LocalTransport).holdBetween();
@@ -5980,8 +5978,7 @@ export class GameSession {
     }
     const tHud = perfProbe.on ? performance.now() : 0;
     // After the scoreboard, the post-match screen (Tab brings the board back while held).
-    const progressUp = !!this.progress && this.phase === 'intermission' && !this.input.scoreboardShown && !this.cardAway && performance.now() >= this.progress.at && (this.progress.seen || this.cardHold || this.timeLeft <= PROGRESS_SECS);
-    if (progressUp) this.progress!.seen = true;
+    const progressUp = !!this.progress && this.phase === 'intermission' && !this.input.scoreboardShown && !this.cardAway && this.progress.turn.up(performance.now(), this.timeLeft, this.voteHud?.left ?? null, this.cardHold);
     if (progressUp) this.progressScreen!.show(this.progress!.p, this.afterActions());
     else if (this.progressScreen?.open) this.progressScreen.hide();
     if (progressUp !== this.cardUp) {

@@ -88,6 +88,8 @@
  * as one view does, instead of a quarter (two views) or a half (three or four) (frameGovernor.ts splitStartLevel);
  * `splitreach`: with two or more views, props keep their detail and plants their range as far as with one, instead of
  * to 75 % of it (propLod.ts SPLIT_REACH, foliage.ts setReach); and
+ * `seatcasters`: on High with two or more views, each further seat's shadow map draws every caster into every cascade,
+ *   instead of only those the cascade can show (atmosphere.ts castsInSeat).
  * `bodycull`: every camera draws every body, instead of leaving out the bodies outside its own view (meshSelection.ts BodyCull).
  * Split screen's view budget (docs/SPLIT_SCREEN.md, "What each view gives up") adds `viewbudget`: every view drawn at one
  * view's budget instead of the table's (viewBudget.ts), to measure what the table saves; and `splitscale`: three or four
@@ -97,7 +99,7 @@
  * (Skeletons worked out once a frame is opt-in: `?skinonce=1`, animLod.ts skinOnceOn.)
  * Players never set it; everything is on by default.
  */
-export type PerfSwitch = 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts';
+export type PerfSwitch = 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts' | 'seatcasters';
 
 let off: Set<string> | null = null;
 

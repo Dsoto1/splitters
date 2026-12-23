@@ -42,7 +42,8 @@ Every mode spawns people and bots by one rule (docs/BOTS.md, "Spawning"): each s
 distance to the nearest enemy, enemy sight lines to it and fresh deaths near it (team modes on shared spawns: living
 teammates near it and each side's own end of the map, so the sides don't swap ends; spawning beside a teammate picks
 one no enemy can see), and one is picked at random
-among the safest few. **Everyone gets a point of their own** (owner, 2026-11-18: "not all clumped on one another"): a
+among the safest few. A point nobody has looked at for enemies in sight is never given: where
+the best few are in view, the next ones down are looked at too (`spawnChoice.test.ts`). **Everyone gets a point of their own** (owner, 2026-11-18: "not all clumped on one another"): a
 point someone stands on (within 1.5 m) or one given out this tick is never picked while another is free; free-for-all
 uses every spawn point on the map, team bases included, when the shared ones are fewer than the players; and once every
 point is taken the player starts beside the chosen one, 3 m out (then 1.6 or 4.5 m, up to 6 m) on walkable floor, clear
@@ -744,7 +745,8 @@ v29).
   defused (overtime).
 - **Nobody on one side** (a match without bots; owner, 2026-12-23). A round
   warms up until both sides have had somebody in it: the clock waits, the
-  pool fills to the attacking team, the fallen come back. From then on a
+  pool fills to the attacking team, the fallen come back, and whoever left
+  and is back takes no reinforcement. From then on a
   side with nobody on it stops the round as it stands: the clock, a burning
   fuse, a plant or defuse under way (as long as they hold still), the
   captures. Reinforcements, respawns paid for and the order of the fallen
@@ -758,10 +760,10 @@ v29).
   waited for, an attack whose people are there but all out goes on too, its
   clock running. A spent attack that somebody joins in vain, or whose last
   one falls with no defender there, is over at once. A change of host
-  changes none of this and starts neither the 10 s nor that minute again;
+  changes none of this and starts neither the 10 s nor either minute again;
   as everybody has to find the new host first, whoever was still watching
-  has a whole minute from it on, and places are held for two
-  (`packages/shared/test/breakthrough.test.ts`, and at random in
+  has a whole minute from it on, and whoever was playing keeps their place
+  for two (`packages/shared/test/breakthrough.test.ts`, and at random in
   `joinRandom.test.ts`).
 - **Second round** (optional): the sides swap after an 8 s break. Each
   team scores the sectors it took (a full breakthrough counts every

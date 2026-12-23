@@ -104,3 +104,69 @@ From a worktree with a build of the branch, `CHROMIUM=<path>`:
     node seat-look.mjs <map> <site dir> <pictures prefix>
     SITE=<site dir> node seat-shadows.mjs <map> high <off|on> 2
     node lodshadow.mjs <map> <site dir> <pictures prefix>
+
+### LOD-SHADOW on Market Town and St. Jasper's (18:09 UTC)
+
+High, one player, software, `lodshadow2.mjs`: only props the sun reaches, from a place with a clear line to their top. (A first
+try, `lodshadow.mjs`, had no prop in sight in any of its eight pictures and counts for nothing.)
+
+| | such props | no sun on them | looked at | pixels lost (control) | more shadow draws with the cure, at most |
+|---|---:|---:|---|---|---:|
+| Market Town | 5 | 3 | a drum, 23 m, its foot hidden by a wall | 0 (0): shows nothing either way | 9 |
+| St. Jasper's | 16 | 14 | notice board 45 m; bin 23 m | 5 (0); 0 (0) | 6 |
+
+The smallest cure is one condition in `castsIn` (`atmosphere.ts`): the first map keeps a lower level of an instanced prop as the
+second player's maps do. The draws are for every such shape in every part, without a test of its place, so they don't grow with
+the number of copies.
+
+## Still scenery too high above a far part (SEAT-DEPTH), finished (17:54 UTC)
+
+`wip/fix-seat-depth` 812e8f4b4: a still caster is left out of a part of the second player's shadow when its shadow comes
+down on the lowest ground before it reaches that part. High, two players, typical frame of the walk, software. Off is
+`?perfoff=seatdepth`.
+
+| | second player's shadow draws | triangles | gone |
+|---|---:|---:|---|
+| Sunstone Crag | 446 → 401 | 1.08 → 0.97 M | 45, exactly the group meant |
+| Market Town | 349 → 294 | 1.24 → 1.19 M | 55, exactly the group meant |
+
+Every other group has the same number of draws with and without. Pictures of one and the same frame with, without and
+with again: Sunstone Crag 12 frames, Market Town 3 under a low sun (one down the long street, where the roofs' shade
+reaches far: `depth-street.jpg`). With and without never differ more than the same picture taken twice (at most 12
+pixels of 518,400 in the street, the same 12 in the control). `depth-look2.mjs`.
+
+## The trees outside a map, for the second player (SCENERY-SECOND-EYE)
+
+Found while asking why the two views had different shade on the road at St. Jasper's. The trees outside a map
+(`EnvScatter`) took their level of detail from the first player's camera alone. With the first player far away, a second
+player by the trees got the far stand-ins, and those cast no shadow. `wip/fix-scenery-second-eye` takes the nearest
+player, as the map's own trees do. Off is `?perfoff=scatterseats`. High, two players, whole frame (both views and all
+shadows), software; the low sun is turned by hand, not a real dusk:
+
+| player 1 / player 2 | sun | draws, main → cure | triangles, main → cure | pixels changed in player 2's view (of 518,400) |
+|---|---|---:|---:|---:|
+| far / at the road's edge | noon | 1,149 → 1,234 | 4.26 → 4.47 M | 0 |
+| far / at the road's edge | low | 1,277 → 1,387 | 4.74 → 5.00 M | 85,013 |
+| both in the middle | noon | 666 → 666 | 3.02 → 3.02 M | 0 |
+| at the edge / far | noon | 1,254 → 1,254 | 4.44 → 4.44 M | 0 |
+| at the edge / far | low | 1,416 → 1,416 | 5.16 → 5.16 M | 0 |
+
+So it costs 85 to 110 draws (7 to 9 %) when only the second player is by the trees, still no more than when only the
+first is. Under the low sun, what player 2 sees at the road differs from what player 1 sees there in 103,614 pixels on main and in
+20,352 with the cure; at noon it is 18,835 either way (not looked into).
+`scenery-road.jpg`, `scenery-road.mjs`. The control (the same frame drawn again) is 0 everywhere.
+
+**Player 2 walks 120 m along the edge, 1 m a frame, player 1 far away** (18:31 UTC; a small window, 320 × 360, software). The
+trees' levels change all along the way (at most 3 of 890 at full detail and 65 to 71 at the next at a time; on main none nearer than the third).
+**No program is built, with or without the cure.** Picking the levels takes 34 ms over the whole walk, at most 5.7 ms in one
+frame and more than 1 ms in 7 of 121 frames; without the cure 0.1 ms, since nothing changes. Whole frames on this machine:
+median 48 ms with, 44 without; the longest 240 and 260. These times are this machine's, not a player's. (A first try had a
+fault in the script, every tree at full detail, and counts for nothing.)
+
+## A square of grass on St. Jasper's road (seen in the pictures above; 20:09 UTC)
+
+`slab.jpg` (left two players, right one; main f97425a37, High, software), `slab.mjs`: looking west from `spawn_2910`, eye at 182.41, -0.61,
+-15.73, pitch -0.05, a flat dark green square lies on the road at the lower left. It is there with one player and with two, on main
+a749d4fb7 and on f97425a37 alike, so neither split screen nor the last two drawing rounds make or cure it. Hiding the merged level mesh
+`map_merged_512_1:-1` takes it away and shows the road's grey. By its edges it is one cell of the ground, x 180 to 182.5, z -17.5 to -20. The lead stood there
+with one player on a local build and saw none; why isn't known. Not looked into further.

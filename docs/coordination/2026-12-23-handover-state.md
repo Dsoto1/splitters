@@ -59,6 +59,15 @@ Tests: wave 9 with 7 left; a break with 4 s left and one with none; nobody reviv
 - Fort Wars: phase, cycle, seconds left, and each piece's kind, side, place, turn and health (the snapshot's `fp` has the
   list). The barrier and the bots' ways are made again from them. Flags go home, as today.
 
+## How long a place is kept (HELD-MINUTE, later the same day)
+
+The owner, 11:14 UTC: "A disconnect reserves the player's place for 60 seconds." The next host kept every place in the
+record for two minutes from the change, also one that had waited for 28 s already. The record says now how many of the sixty
+seconds are left (`hold`, `CHECKPOINT_READS` 7); the next host takes the record's age off them and keeps the place for the
+rest, over a second change too. Whoever was connected has their two minutes to find the new host, as before (GPT, 16:28 UTC:
+"Preserve the 90 s migration retry for connected players"). A link that broke just before the host left is no exception:
+"I recommend … deferring any exception or wider rule change." On older pages on either side nothing changes.
+
 ## Order
 
 One step for all fields (`CHECKPOINT_READS` 5), in lane A's hands, after lane B's rule for the fallen is written, since it

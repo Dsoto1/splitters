@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: with three or four players on one screen, the lower views sometimes had no health, rounds or frame for the whole match.
 - Fixed: in MapMaker, a picked Style Pack's name can be read, in full when pointed at: Use theme stands under it now, not beside it. In a narrow window, This mode only above the cards is no longer cut off.
 - Fixed: in MapMaker, taking a prop from Dress → Props no longer pushes the cards down under the pointer. Randomise stands above them from the start.
 - Fixed: in MapMaker, a count of one reads as one: "the mover and the part it carries", "Settled 1 prop", "1 thing on it". They said "the 1 parts", "1 props", "1 things".
@@ -21,10 +22,23 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in MapMaker, the question before a change of Structure theme says that "Keep current look" doesn't keep the frames of doors and windows in built walls: they take the new theme's trim.
 - Fixed: in MapMaker, a change that can't be made is refused in a right sentence. "Can't building plinth: …" reads "Building plinth: nothing changed. …" now, and so for every name of a thing (Stair type, Weapon set, Clouds, a wall or a room you draw…).
 - Fixed: in MapMaker, the first deep dig after a page is opened, or the first stroke of a paint the map didn't have yet, no longer shows the sky through the ground for up to a second.
+- Fixed: a door or window off the middle of its wall turns with its set piece. On a copy turned or mirrored it stood on the wrong side of the wall's middle (no map has such a copy yet).
+- Fixed: MapMaker's Mirror takes a door's opening along in a wall of loose blocks. The door went to its mirrored place and hung in the solid wall, the hole stayed on the other side of the wall's middle.
+- Fixed: the ladder of the set piece Hatch Riser (Corner) leads up through its hatch. It faced away from it, and whoever climbed bumped their head on the floor above.
 - The parked red pickup no longer has a real car maker's name on its tailgate.
+- Split screen on High is lighter to draw: the second player's shadows take about half to three quarters fewer steps (45 to 74 % on three maps), and far trees no longer look too dark in that view.
+- Fixed: a bullet hole in a walk, a road or a race track shows from close by too; it lay hidden under the road until you stood far off.
 - Fixed: on a slow device your own shot sometimes showed no muzzle flash; every shot that has one now shows it at least once.
+- Breakthrough: when nobody is left on one side, the screen says why the clock stands ("Nobody attacks: the clock waits").
+- Breakthrough: whoever only watches reads who attacks and what happened, in no side's words; they read "Defend".
+- Fixed: Breakthrough: coming back to a match while down with no reinforcements left no longer says "Out of reinforcements" when your return was already paid for.
+- Fixed: on a phone or in a small window, the line that says when you are back ("Down: back at the next wave") stays on one row and no longer lies behind the box that says who you watch.
+- Fixed: bots no longer run or sidestep off the edge of the map when they dodge a grenade or fight beside it (Void Yard most of all).
 - Fixed: guns that launch what they fire (rocket and grenade launchers, the Nailgun, the Plasma Rifle, bows and more) are now seen and heard when others fire them: their gun flashes, sounds and kicks once a shot, and bots hear it. You hear others fire the tank's cannon, mounted rockets and the speeder's blasters too.
 - Fixed: Stormvolt Blaster: you now see, hear and feel all three bolts of your own burst; only the first showed.
+- Fixed: on open maps you could start a life right beside an enemy, in full view: when the best starting places were all in somebody's sight, the game gave a worse one that it had never checked. Now it checks on down the list.
+- Fixed: bots now find their way up every spiral stair, MapMaker's own too. On about one in ten they had none, depending on where on the map the stair stood.
+- Fixed: bots on Express Lobby hopped on the spot behind the rails of the lift shafts. They climb over to the ladders now and fight on the upper floors too.
 - Fixed: Zombies and Horde: a wave could never end, because one of its enemies had risen outside the walls with no way in. They rise only where they can get to you, and one that gets lost comes up elsewhere.
 - Fixed: after you win a map in Story, the card shows the look the Story list promised, not the character's usual name and picture.
 - Fixed: a match in which you down more than 500 enemies (a long Zombies match) counts in your career, up to 500 of them. Signed in, the whole match was lost.
@@ -41,13 +55,16 @@ made only on a commit that passed CI on a check branch.
 - Fixed: Spectate and then Join game no longer brings you back from a death: in Elimination, Bomb, Hostage Rescue and Zombies you wait for the next round or wave, elsewhere for the respawn time; in Breakthrough it costs a reinforcement, or with none left a standing bot's place.
 - Fixed: in Zombies, Spectate and then Join game no longer brings a fallen bot back each time.
 - Fixed: Breakthrough without bots: when one side is left empty the clock now waits and the reinforcements stay as they are (leaving and joining again filled them up). Once they are spent, the defenders win after ten seconds with nobody attacking.
+- Fixed: Breakthrough without bots: whoever left the attack and came back while the round still waited for a player on the other side could cost it a reinforcement before it began.
 - Fixed: Breakthrough: switching to the attack once its reinforcements are spent no longer brings it an extra player and leaves the defence a bot that never comes back.
 - Fixed: when the host left between rounds of Elimination, Bomb or Hostage Rescue, the side that had just won got the next round too; the new host now starts that round with everyone in it.
 - Fixed: when a match's host leaves, everyone keeps the grenades and underbarrel rounds they had: no refills, and none lost. A second pistol, a worn shield, a jetpack and a glider come along too.
+- Fixed: a player who loses the connection keeps their place for 60 seconds, also when the host leaves meanwhile. The next host kept it for two minutes more, and without bots the others waited for as long.
 - Fixed: on a map with a co-op mission, the mission's end no longer ends a team match, a deathmatch or a Zombies game played there.
 - Split screen: while you wait for the next round, wave or respawn, your own view says so (only the first player had the line, across the whole screen). Come in during a round and it says "You join at the next round".
 - Fixed: the final scoreboard covered the line that says who won and why; now it stands at the top of the board, a draw too, also with several players on one screen, each of whom sees their own row; and turning a phone during the vote no longer leaves the card over it.
 - Fixed: "Waves survived" ran out of its box on the results card.
+- Fixed: on a slow computer the results card could take the final scoreboard's place for the whole vote on the next map; the board stays up while everyone votes.
 - Fixed: Breakthrough said "Out of reinforcements" to an attacker who was about to come back.
 - What a match unlocked for you is in sight on the results card on a phone and with the map vote up, up to five things at once.
 - Fixed: Roulette: a third kill that landed just after your own death promised a pick of three characters that never came; now you choose for that respawn.
@@ -125,7 +142,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: a thin dark line no longer flashes between a window and a door, or any two wall pieces side by side, as you walk past.
 - Fixed: the first shot that cracks a window no longer makes a short stutter; that work now happens on the loading screen.
 - Fewer short stops when characters holding pistols come into a match: the game measures each kind of character's hands once, not again for everyone who looks the same.
-- Fixed: on High, seeing a pool for the first time in a match, the first bullet hole in a wooden prop, the first burning patch, the first vehicle to blow up and the first weapon dropped by a fallen player no longer make a short stutter.
+- Fixed: on High, seeing a pool for the first time in a match, the first bullet hole in a wooden prop, the first burning patch, the first vehicle to blow up, the first weapon dropped by a fallen player, the first shield planted and the first rocket fired no longer make a short stutter.
 - Fixed: leaving a match while it was still getting ready no longer leaves about half a megabyte of pictures on the graphics card each time, until the page was closed.
 - Fixed: a quick message from a player whose place a bot had taken over for being idle now brings them back and goes out (it was lost unless they also moved or turned).
 - Two new teams for Random teams: **Grove** (emerald, GRV, a leaf) and **Coral** (soft pink, CRL, a branching coral); with the Red-green or Tritanopia Colour vision setting, Random teams now gives up to seven teams colours that read apart.
@@ -172,6 +189,9 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in MapMaker, paint on a roof stays where you put it when you draw a room against the building or take a bay off it. The colour of one side of a flat roof's parapet moved to another side, and a gable with a room added to its west or south lost its colours. A side of the parapet you left out stays the one left out.
 - Fixed: in MapMaker, several changes in a row to a structure that is also in **My structures** now all stay, on the map and in the Structure Designer. Each change used to start from the version saved in My structures and undid the ones before it.
 - Fixed: grass and dirt no longer come through the middle of walks and roads on uneven ground (St. Jasper's, Iron Maw, Sandsweep, Backwoods).
+- Fixed: a walk or road that runs on under a floor no longer shows through it from a few metres away (St. Jasper's porches, a tunnel on Iron Maw), and where two roads cross, the lower one's painted lines no longer show through the upper one.
+- Fixed: in a match, walks and roads end at the edge of a floor they run in under, so nothing of them shows through it from far away either (St. Jasper's main gate, Iron Maw's tunnel).
+- Fixed: a road through a tunnel ends at the tunnel's mouths. It climbed the banks beside them and stood across the entrance like a wall of earth (Iron Maw's south rim, where you could always walk through).
 - Fixed: in MapMaker, blocks show a new Structure theme at once, and a light, a portal or a team's vehicle its new colour; they kept the old look until something else about them changed.
 - Fixed: in MapMaker, a prop standing on a floor no longer sinks into it when you move it sideways (18 cm on most maps); it keeps its height, goes to the ground outside the door and stands on the floor again back inside.
 - MapMaker: a block can be made as thin as 5 cm by hand (its width or depth; it stopped at 20 cm unless it was glass), for partitions and panels.
@@ -188,6 +208,9 @@ made only on a commit that passed CI on a check branch.
 - Fixed: when the match's last hit is the one that downs you, "Downed by…" no longer stays over the results and into the next match (in Zombies alone, that was every match).
 - Fixed: MapMaker no longer keeps the trees of a forest border in memory after it is redrawn or another map is opened.
 - The buildings past a map's edge wear real walls again, brick, dark concrete and office windows with glass fronts, instead of the theme's plain blocks, warning stripes and black walls (19 maps; no brick on neon maps).
+- Fixed: a picture that fails to load (one lost request was enough) no longer leaves a wall, the ground or the whole horizon in a red and black checkerboard until the page is loaded again: the game asks for it again, shows plain grey if it still doesn't come, and puts it in as soon as it does.
+- Fixed: one lost request no longer leaves the sleeves on your own arms in the wrong colour for the rest of the visit (in split screen, in a vehicle's seat, or with First person set to Arms only), or a match without its quicker drawing of the level.
+- Fixed: a character whose model didn't download at first (a lost connection) stood there as a plain capsule until the match ended, and you were offered a crash report; now it comes a little later. Creatures and your own arms too.
 
 ## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.

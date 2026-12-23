@@ -826,11 +826,14 @@ export class BreakthroughMode implements ModeLogic {
     if (i >= 0) this.fallen.splice(i, 1);
   }
 
-  /** Leaving play and joining again is a death's worth: an attacker costs a reinforcement, a defender waits as long. */
+  /**
+   * Leaving play and joining again is a death's worth: an attacker costs a reinforcement, a defender waits as long. (In
+   * the warm-up the wait alone: whoever comes back may be the one it waited for, and no step would fill the pool again.)
+   */
   comesBack(c: Combatant, paid: boolean): number {
     const delay = this.host.rules.respawnDelayTicks;
     if (c.faction !== this.attackers) return Math.round(delay * BT_DEFENDER_RESPAWN);
-    if (this.playing && !paid) this.spend();
+    if (this.begun && this.playing && !paid) this.spend();
     return delay;
   }
 
@@ -903,7 +906,8 @@ export class BreakthroughMode implements ModeLogic {
     this.pool = bt.p;
     this.outcome = bt.o;
     this.warnedQuarter = bt.q === 1;
-    this.begun = bt.b === 1;
+    // (An older host doesn't say so: with both sides there it has.)
+    this.begun = bt.b === 1 || (this.manned(this.attackers) && this.manned(this.defenders));
     this.emptyFor = bt.e ?? 0;
     bt.ob.forEach(([state, progress, fuse], i) => {
       const o = this.objectives[i]!;

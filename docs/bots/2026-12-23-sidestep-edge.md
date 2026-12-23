@@ -37,7 +37,8 @@ pad that ends in nothing, 12 a blast or a push. None is a sidestep. The pads are
 
 ## Open
 
-The 368 matches with their 20 limits are not played with it. The bots of 0278b9d15; anything that joins later needs a look again.
+**The 368 matches (16:00 UTC): all 20 limits hold**, on the play round's 9d670cb84 with this alone (5d004f7bb), beside a control that holds them too. Control → this: kills a minute 30.1 → 30.0, stuck 1.33 → 1.31 a bot-minute,
+idle out of a fight 7.2 → 7.1 %, deaths just after a start 1.3 → 1.4 % (Elimination 15.4 → 17.1 %, 16 matches), captures 1.2 a match in both. The thinking times aren't comparable (other work ran beside both).
 
 How: `walk.ts` (5 minutes of Team Deathmatch, normal bots) on every map in play, seeds 1 and 2, and 1 to 12 on Void Yard; `BOT_OFF=edges` is today's arm, on the same code. Rows and
 scripts: [2026-12-23-sidestep-edge/](2026-12-23-sidestep-edge/).

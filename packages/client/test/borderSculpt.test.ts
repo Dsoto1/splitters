@@ -93,6 +93,22 @@ describe("sculpting a map's edge in MapMaker", () => {
     expect(places()).not.toEqual(before);
   });
 
+  it.each(['west', 'east', 'south', 'north'] as const)('follow it too where the line lies past the end of the ground, on the %s', async (side) => {
+    const doc = flat('cliffs');
+    doc.bounds = { min: [-90, -90], max: [90, 90] } as MapDocument['bounds'];
+    doc.backdrop = { ...doc.backdrop!, borderSides: { [side]: 'cliffs' } };
+    const { show, places } = await open(doc);
+    const before = places();
+    // (The land out there stands on the ground's outermost row: borderGround.)
+    const up = edited(doc, (t) => {
+      const at = { west: (i: number) => i * t.cols, east: (i: number) => (i + 1) * t.cols - 1, south: (i: number) => i, north: (i: number) => (t.rows - 1) * t.cols + i }[side];
+      for (let i = 38; i < 44; i++) t.heights[at(i)] = 400;
+    });
+    await show(up);
+    expect(places()).not.toEqual(before);
+    expect(places()).toEqual((await open(up)).places());
+  });
+
   /** The map with a body of water from its west side inwards, its top at `top` m and `long` m along the side. */
   const sea = (doc: MapDocument, top: number, long: number, x = -70, liquid = 'water'): MapDocument =>
     ({ ...doc, entities: [...doc.entities, { id: 'water_1', kind: 'water', liquid, position: [x, top - 3, 0], size: [20, 3, long] }] }) as unknown as MapDocument;

@@ -1,5 +1,79 @@
 # BLAST-DARK: effects by graphics level (a study, nothing to land before the owner has chosen)
 
+## Fourth round (19:32 UTC): a short sum instead of the formula, f1398360c
+
+**A table was built first and dropped** (725fa9f96): a strip read twice a pixel cost 57.8 % in the worst moment (nothing 0.2, grenade 6.6). Of that worst moment one read was about 29 %, two 52 to 59 %; everything around it 2 %. On a machine without a graphics card a texture read is dear; a graphics card would weigh it differently, not measured.
+
+**Now** the shader works out a sum of 18 terms whose numbers are fitted to the exact way back (`frameFit.ts`). They are fitted again only when the look has changed noticeably: 2.8 ms at the median, 40 ms the first time, in Node on this machine. During a running day that is one such step now and then, not spread over frames.
+
+**Cost** (High, noon, 1280×720, on and off frame by frame, 60 pairs): nothing 2.1 %, grenade -1.3 %, worst moment **5.3 %** (median; middle half 8 to 246 ms of some 2,200). So about 3 % over what "nothing" reads: inside the goal. Low and Medium skip it behind one test; not timed there.
+
+**Picture against the exact formula ae1a15a5b** (`sum-against-exact.jpg`; pixels where both builds draw today's look alike): where it acts the mean difference is 3 to 15 of 255 (95 in 100 pixels within 5 to 26), over the whole picture 0.4 to 6.8. Single pixels differ by up to 157; moving things in the scene are among them, so that is an upper bound. **One sees it:** the see-through streaks of a vehicle's blast are redder than with the exact formula, and redder than on Medium. Two causes are possible, not told apart: the fit, and that see-through layers no longer allow for what lies behind them. Mean light where it acts: at most as today, but for noon smoke (54 to 61) and burn ring (136 to 141).
+
+**Who can be seen** (`who-can-be-seen-sum.jpg`, 20 cases): 18 within 4 points of today. Lower at night with the fighter before the blast: 60 to 54 and 66 to 59 % of the fighter's pixels stand out. In the pictures the fighter still reads.
+
+**Flicker check on High** (moments with a blast, burning things or poison; the flows run on Low, so High was set by a local switch that isn't committed; thresholds untouched). All pass, with Reduce flashing on 0 flashes and 0 red flashes in each:
+
+| flow, moment | result | flashes/s off | saturated red, on / off, % of the screen |
+|---|---|---|---|
+| flashing, blast | pass | 1 (today 3) | 0.1 / 4.6 (today 0.0 / 0.0) |
+| flashing10, barrels | pass | 1 (today 1) | 0.3 / 4.5 (today 0.1 / 0.0) |
+| flashing10, oilfire | pass | 0 | 4.1 / 0.9 (today 0.0 / 0.3) |
+| flashing11, fireball | pass | 0 | 1.1 / 1.4 |
+| flashing11, binbunfx | pass | 0 | 0.0 / 0.0 |
+| flashing12, chemburst | pass | 0 | 0.0 / 0.0 |
+| flashing12, cookoff | pass | 0 | 0.1 / 1.1 |
+| flashing9, farblast | pass | 0 | 0.0 / 0.1 |
+
+"Today" is another build (e87aa33b4) on High, measured for flashing and flashing10 only. **There is more saturated red than today**, never a red flash; one run each. Split screen was not run.
+
+## What it costs, and who can be seen (17:15 UTC). ae1a15a5b, High
+
+### Cost: too much when fire fills the view
+
+One page, noon, 1280 x 720, no graphics card (SwiftShader), the same frozen moment; `scene.render()` and one `readPixels`. On and off take turns frame by frame, not 60 frames at a time: in blocks this machine drifted by up to 8 %. 60 pairs each.
+
+| | on, median / 95th (ms), two halves | off | median of on minus off |
+|---|---|---|---|
+| nothing in view | 1373 / 2021, 1436 / 1711 | 1352 / 1578, 1446 / 1691 | 2.3 % (nothing to pay for: this is the noise) |
+| one grenade, 8 m | 1546 / 1968, 1520 / 1729 | 1443 / 2001, 1499 / 1731 | 4.8 % (about half of it noise) |
+| wreck fire, vehicle blast and barrel within 3.2 m (`cost-worst.jpg`) | 3752 / 4592, 3668 / 4449 | 2353 / 2839, 2307 / 2853 | **60 %** |
+
+The parts, same worst moment, 20 turns:
+
+| | over off |
+|---|---|
+| as built (up to four rounds, and the assumed background once more) | 65 % |
+| the background's term worked out once a frame, not per pixel (same picture) | 58 % |
+| that, and at most two rounds | 46 % |
+| that, and one round | 35 % |
+
+So it is the formula itself, once for every layer of every pixel, more than its rounds. A real graphics card will give other numbers; none was measured.
+
+**Two rounds, in numbers** (night, where the rounds matter; hue Medium / four rounds / two): orange core 32 / 29 / 25; with a stronger step (exponent 0.3) 30 and as bright. Fire 27 / 25 / 26 with that step. At noon no difference. One round turns night fire red again (hue 17).
+
+**Suggested instead, not built:** a small table (colour in, colour to write out) worked out once when the map's grade changes, rounds included, read once per pixel. To be measured before anyone relies on it.
+
+### Who can be seen: the same as today
+
+The same frozen effect with the fighter there and gone; how much the fighter's own pixels differ (0 to 255), today / proposed. `who-can-be-seen.jpg`.
+
+| | noon | night | |
+|---|---|---|---|
+| behind the launcher blast, 0.3 s | 9 / 9 | 5 / 5 | hidden, both |
+| 0.7 s | 5 / 6 | 3 / 3 | hidden, both |
+| 1.1 s | 25 / 25 | 9 / 9 | hard to see, both |
+| 1.5 s | 72 / 72 | 36 / 36 | visible, both |
+| in front of it, 0.3 s | 85 / 81 | 76 / 74 | visible, both |
+| 0.7 s | 53 / 54 | 27 / 26 | visible, both |
+| 1.1 s | 73 / 74 | 24 / 24 | visible, both |
+| 1.5 s | 90 / 90 | 34 / 34 | visible, both |
+| behind the wreck fire | 34 / 34 | 22 / 23 | head and chest visible, legs hidden, both |
+| in the toxic cloud | 71 / 71 | 37 / 37 | visible, both |
+
+Nobody hidden shows up. The one place with less contrast is a fighter in front of the blast at 0.3 s: 4 % less, because the fire behind is orange and no longer cream.
+
+---
 ## Third round (15:50 UTC): what warns is never fainter. This is the proposal now
 
 `owner-sheet.jpg` (made again), `toxic-night.jpg` (Medium today, High today, High proposed); code `proto/effects-by-level` ae1a15a5b, real build. Below it the second round, whose code is the same but for this rule; its figures for the toxic cloud and for High's darker fire no longer hold.

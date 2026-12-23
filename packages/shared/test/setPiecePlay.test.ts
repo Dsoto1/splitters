@@ -19,6 +19,7 @@ import {
   explodeSetPieceCommand,
   initPhysics,
   loadMap,
+  mapLadders,
   resolveEdge,
   serializeMap,
   setPiecePorts,
@@ -404,6 +405,39 @@ describe('the skybridge: between two buildings on level 1, nothing underneath', 
     expect(glass).toEqual(['breakable', 'breakable', 'breakable', 'breakable']);
     const doors = map.entities.filter((e) => e.kind === 'door');
     expect(doors.map((d) => d.position)).toEqual([[0, 4, -4], [0, 4, 12]]);
+  });
+});
+
+describe('every ladder of every piece, in every turn and mirror, is a way up', () => {
+  it('a player at its foot climbs it, and stands on the floor it leads to', () => {
+    const TOP = 0.6;
+    let climbed = 0;
+    for (const def of library.pieces.values()) {
+      if (!def.parts.some((q) => q.kind === 'ladder')) continue;
+      for (const options of [{}, ...(def.options ?? []).flatMap((o) => o.choices.map((c) => ({ [o.name]: c.value })))]) {
+        for (const rotation of [0, 1, 2, 3] as Rotation[]) {
+          for (const mirror of def.mirror === 'none' ? [false] : [false, true]) {
+            const map = played({ ...makeMap([]), setPieces: [{ id: 'piece', piece: def.id, x: 0, y: 0, z: 0, rotation, mirror, overrides: { options } }] });
+            const ladders = mapLadders(map.entities);
+            const physics = new PhysicsWorld(buildMapGeometry(map), null);
+            for (const l of ladders) {
+              const [fx, fz] = [Math.sin(l.yaw), Math.cos(l.yaw)];
+              const collider = physics.createPlayerCollider();
+              let s: MoveState = { pos: { x: l.pos.x + fx * 0.6, y: l.pos.y + 0.05, z: l.pos.z + fz * 0.6 }, velY: 0, grounded: true };
+              let up = false;
+              for (let i = 0; i < 60 * (6 + l.height / 3) && !up; i++) {
+                s = stepMovement(physics, collider, s, { ...emptyInput(i), forward: 1, yaw: l.yaw + Math.PI }, 1, 1 / 60, 1, { ladders });
+                up = (s.pos.x - l.pos.x) * fx + (s.pos.z - l.pos.z) * fz < -0.9 && s.pos.y > l.pos.y + l.height - TOP;
+              }
+              expect(up, `${def.id} ${JSON.stringify(options)} turned ${rotation}${mirror ? ' mirrored' : ''}: up to ${(s.pos.y - l.pos.y).toFixed(2)} of ${l.height} m`).toBe(true);
+              climbed++;
+            }
+            physics.free();
+          }
+        }
+      }
+    }
+    expect(climbed).toBeGreaterThan(100);
   });
 });
 
