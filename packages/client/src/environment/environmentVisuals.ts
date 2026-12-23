@@ -118,18 +118,21 @@ export class EnvironmentVisuals {
   private visible = true;
   private readonly sector: number;
   private readonly shadowSets: boolean;
+  /** False: no copy casts a shadow at any level (the backdrop's rocks). */
+  private readonly shadows: boolean;
   /** The static shadow-only batches (with `shadowSets`): made once the placements' models are in. */
   private shadowMeshes: Mesh[] = [];
 
   constructor(
     private readonly scene: Scene,
     quality: string,
-    options: { sector?: number; shadowSets?: boolean } = {},
+    options: { sector?: number; shadowSets?: boolean; shadows?: boolean } = {},
   ) {
     this.tier = ENV_TIERS[quality] ?? ENV_TIERS.medium!;
     this.materials = new EnvMaterials(scene, this.tier);
     this.sector = options.sector ?? SECTOR;
     this.shadowSets = options.shadowSets ?? false;
+    this.shadows = options.shadows ?? true;
   }
 
   /** Show or hide every copy (the bench's border-off comparison). */
@@ -163,7 +166,7 @@ export class EnvironmentVisuals {
     this.groups = [...byFile.values()].filter((g) => this.loaded.has(g.file));
     this.shareLooks();
     this.lastX = this.lastY = this.lastZ = Infinity;
-    if (this.shadowSets) this.buildShadowSets();
+    if (this.shadowSets && this.shadows) this.buildShadowSets();
   }
 
   /**
@@ -404,7 +407,7 @@ export class EnvironmentVisuals {
       // Light levels and the stand-in cast no shadow (a far shadow is a smudge; near levels cast). With the static
       // shadow sets none of the drawn batches casts: the sets do.
       // (Set outright: the template's own metadata says it casts nothing, and a clone takes it.)
-      mesh.metadata = far || this.shadowSets ? { castsNoShadow: true } : null;
+      mesh.metadata = far || this.shadowSets || !this.shadows ? { castsNoShadow: true } : null;
       return mesh;
     });
     b = { level, copies, meshes, buffer, looks, set, dirty: false };

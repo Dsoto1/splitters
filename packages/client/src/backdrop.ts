@@ -550,7 +550,7 @@ export class BackdropVisuals {
     });
     this.scatter(copies, false);
     // In squares as wide as the belt's props: few species, seen all round, so narrow squares only add draws.
-    this.scatter(rocks, false, BLOCK_CELL);
+    this.scatter(rocks, false, BLOCK_CELL, false);
     this.placeProps(props);
     this.mergeBlocks();
   }
@@ -589,10 +589,14 @@ export class BackdropVisuals {
     return this.batches?.stats() ?? null;
   }
 
-  /** Our species as backdrop scenery (environment/envScatter.ts): the belt's with levels of detail, the far forest's as stand-ins only. */
-  private scatter(copies: EnvCopy[], farOnly: boolean, sector = farOnly ? 400 : 200): void {
+  /**
+   * Our species as backdrop scenery (environment/envScatter.ts): the belt's with levels of detail, the far forest's as
+   * stand-ins only. `shadows` false: they cast none (the belt's rocks, as the belt's props: a draw a cascade each, for
+   * shadows nobody could tell were there).
+   */
+  private scatter(copies: EnvCopy[], farOnly: boolean, sector = farOnly ? 400 : 200, shadows = true): void {
     if (!copies.length) return;
-    const sc = new EnvScatter(this.scene, { sector, farOnly, prefix: farOnly ? 'backdrop_far' : 'backdrop_belt' });
+    const sc = new EnvScatter(this.scene, { sector, farOnly, prefix: farOnly ? 'backdrop_far' : 'backdrop_belt', shadows });
     this.scatters.push(sc);
     this.scatterLoads.push(sc.set(copies));
   }
