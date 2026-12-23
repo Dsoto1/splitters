@@ -901,8 +901,8 @@ describe('Breakthrough: host handoff', () => {
   });
 
   it('a successor of this build says it reads `bt` (hello hv), so a host prefers it to one that would start the round again', () => {
-    // 1 the ledger and `tl`, 2 `ot`, 3 `kt`, 4 Breakthrough's `bt`, 5 what the modes have besides (who is out, `bt.fp`).
-    expect(CHECKPOINT_READS).toBe(5);
+    // 1 the ledger and `tl`, 2 `ot`, 3 `kt`, 4 Breakthrough's `bt`, 5 what the modes have besides (who is out, `bt.fp`), 6 what each player carries (`kit`).
+    expect(CHECKPOINT_READS).toBe(6);
   });
 
   it('the team lock (`tl`) carries over with the round and sector, and without `bt` (an older host) too', () => {

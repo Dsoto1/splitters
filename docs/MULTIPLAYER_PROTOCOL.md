@@ -460,7 +460,7 @@ A browser-hosted match with friends in no longer has to end with its host
   seconds left, fill, bot skill, objective team scores, and every player
   (people and bots): name, team, kills / deaths / self-kills / objective
   plays / assists (`a`, 2026-11-29; an older successor ignores it and starts them at 0), alive, position, facing, health, armour, weapons with ammo and the
-  one in hand, and a person's party tag (`py`, net/party.ts). People carry only a hashed key (`handoffKey`: `h:` + 32 hex of
+  one in hand, what else they carry (`kit`, below), and a person's party tag (`py`, net/party.ts). People carry only a hashed key (`handoffKey`: `h:` + 32 hex of
   SHA-256 of `pk:…` or `sub:…`), never the key; bans likewise; plus the game
   browser listing's name (never its id or secret). Between matches, the open
   next-map vote too (`vote`: `{ o, votes: [[player index, option]], left, w?, by? }`,
@@ -525,6 +525,14 @@ A browser-hosted match with friends in no longer has to end with its host
     age and leaves `c`, so the difference is that age (`checkpointAge`; `bt` has its own). In a match with no time limit
     `timeLeft` is then the mode's own countdown (the break's seconds, the hill's, the phase's) where it has one; older
     successors take no notice of it in such a match.
+  What a player carries besides their weapons' magazines and reserves (`kit` in each of `players`, `hv` 6, 2026-12-23), so
+  that a change of host neither gives nor takes any of it (before, everyone had full underbarrel magazines and a new
+  life's grenades again, and lost a second pistol, a jetpack or a glider): `{ a?: [[weapon, rounds]…] }`, second triggers
+  with a magazine of their own (the rifle's underbarrel grenades, the axe's blunderbuss; one that isn't named is empty);
+  `p?: [[weapon, rounds]…]`, a pair's second gun; `s?: [[weapon, share]…]`, the health a worn shield has left; `g?: [kind,
+  count]`, grenades in hand; `j?`, a jetpack with its fuel; `gl?: 1`, a glider. Each is checked by itself; `kit` without a
+  thing says they have none. With 32 players 0.8 to 1.4 KB more, under 0.1 KB as sent. Without `kit` (an older host), or
+  with an older successor, it is as before.
   With Fireteams on, each player's own squad points (`sp`: `[points, kills, assists, objectives, hill s]`) and the
   squads themselves (`squads`: `[{ m: [player index…], l: leader index or -1, t: tally, h?: 1 }]`,
   `Match.checkpointSquads`); the successor makes the squads again as they were, with their points
@@ -581,9 +589,10 @@ A browser-hosted match with friends in no longer has to end with its host
   old code until the checkpoint is stale, so it never starts a second copy
   (that match then ends for the successor, who gets the host-left screen).
 - **Carries over**: players and teams, scores (those of whoever watches or is gone too), team scores of objective
-  modes and what a mode has besides (above), the clock, positions, facing, health, armour, weapons and ammo, bot
+  modes and what a mode has besides (above), the clock, positions, facing, health, armour, weapons and ammo with
+  grenades and what else is carried (`kit`), bot
   count and skill, rules as changed, bans, the listing. **Starts fresh**:
-  projectiles and bullets in flight, ground hazards, deployed cover,
+  projectiles and bullets in flight, ground hazards, deployed cover, power-ups (their time is over),
   vehicles and turrets (back at their spots; riders are put on foot where
   they were), pickups (all available), doors / buttons / destructibles /
   scenario logic and timers, NPCs and encounters (a wave's enemies rise
@@ -968,7 +977,7 @@ browser host and offline matches (`game/matchHost.ts`).
 | `msg` event with `s` | events | The host's answer, for the sender only: "Switching to Blue when you next respawn", "Staying on Red", "Wait 6 s to switch team again", "Blue has more players: switching would leave the teams uneven", "You're on Blue now", "Teams are locked for this match", "Teams are locked for this match: your switch was called off", "Switch called off: Blue has more players" (or "has no reinforcements left") |
 | `tw` | snapshot | Team modes (not Zombies), December 2026: `{ tl?: 1, ts?: number[] }`. `tl` 1: the teams are locked for the rest of the match (the pause menu shows "Teams locked for this match"); `ts`: Team Deathmatch's points per team in team order, from the host's ledger (`Match.teamScores`), for the board and scorebar to show instead of adding up who is on each team now. Older clients ignore it |
 | `teams`, `tl` | handoff checkpoint | `teams` now carries Team Deathmatch's ledger too (an older successor ignores it there and adds up who is on each team now, so a switch moves points); `tl: 1` keeps the lock with the successor |
-| `hv` | `hello` | What the client's build reads in a checkpoint (`net/handoff.ts` `CHECKPOINT_READS`; absent: 0). 1: the ledger and `tl`; 2: CTF overtime (`ot`, section 14); 3: CTF's side kills (`kt`, section 14); 4: Breakthrough's round and sector (`bt`, section 14); 5: who is out in Breakthrough (`bt.fp`), the wave of Zombies and Horde (`zo`), King of the Hill's hill (`kh`), a round mode's round (`rn`), Fort Wars' phase, cycle and forts (`fw`), who left play and may be back (`lf`; all section 14). A browser host names a successor among the friends with the highest `hv` first (section 14), so an older one is named only when it's the only friend in, and is replaced as soon as a newer one is; it is not refused (a successor that keeps less beats the match ending with its host). Older hosts ignore it |
+| `hv` | `hello` | What the client's build reads in a checkpoint (`net/handoff.ts` `CHECKPOINT_READS`; absent: 0). 1: the ledger and `tl`; 2: CTF overtime (`ot`, section 14); 3: CTF's side kills (`kt`, section 14); 4: Breakthrough's round and sector (`bt`, section 14); 5: who is out in Breakthrough (`bt.fp`), the wave of Zombies and Horde (`zo`), King of the Hill's hill (`kh`), a round mode's round (`rn`), Fort Wars' phase, cycle and forts (`fw`), who left play and may be back (`lf`; all section 14); 6: what each player carries besides their weapons' magazines and reserves (`kit`, section 14). A browser host names a successor among the friends with the highest `hv` first (section 14), so an older one is named only when it's the only friend in, and is replaced as soon as a newer one is; it is not refused (a successor that keeps less beats the match ending with its host). Older hosts ignore it |
 
 The rules (`Match.switchTeam`): team modes only, people only (not a bot playing an away player's place); the move is
 made at the player's next spawn (a death they take as usual, or the next round in Elimination, Bomb and Hostage, where
