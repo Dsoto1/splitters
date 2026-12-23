@@ -10110,8 +10110,9 @@ export class Match {
   }
 
   /**
-   * inPlay for somebody standing there (the out-of-play watch): also ground a body jumps back into play from, over
-   * whatever is no higher than a standing jump clears (Express Lobby's walkways, behind the hallways' 1 m glass rail).
+   * inPlay for somebody standing there (the out-of-play watch): also ground amid the play area that a body jumps onto
+   * from it and back, over whatever is no higher than a standing jump clears (Express Lobby's walkways, behind the
+   * hallways' 1 m glass rail). Not the ground outside a low fence at the map's edge, nor a roof (NavWorld.hopsBack).
    * Only there: bots have no way over it, so starts, squad starts and waves keep to inPlay.
    */
   private standsInPlay(p: Vec3): boolean {

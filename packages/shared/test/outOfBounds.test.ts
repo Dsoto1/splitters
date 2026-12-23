@@ -175,20 +175,24 @@ describe('outside the play area', () => {
   });
 
   it('over a low fence at the edge of the map it stays outside: the play area lies on one side of it alone', () => {
-    // The same yard, its south 6 m cut off from end to end by a 1 m fence a player jumps.
+    // The same yard, its south side cut off from end to end by a 1 m fence a player jumps.
     const map = railedStrip(1);
     map.entities = map.entities.filter((e) => !e.id.startsWith('rail'));
-    map.entities.push({ id: 'fence', kind: 'block', position: [28, 0, 10], size: [58, 1, 0.2], yaw: 0, pitch: 0, material: null, tint: null, behaviour: 'solid', trigger: null } as unknown as MapEntity);
+    map.entities.push({ id: 'fence', kind: 'block', position: [24, 0, 10], size: [80, 1, 0.2], yaw: 0, pitch: 0, material: null, tint: null, behaviour: 'solid', trigger: null } as unknown as MapEntity);
     for (const x of [5.5, 24, 42.5]) expect(watchedAt(map, x), `${x}`).toEqual({ told: true, back: true });
   });
 
-  it('on a roof a player can only drop off, never jump onto, it stays outside', () => {
+  it('on a roof with a low wall round it, which a player jumps to drop off but never gets onto, it stays outside', () => {
     const map = railedStrip(1);
     map.entities = map.entities.filter((e) => !e.id.startsWith('rail'));
-    map.entities.push({ id: 'house', kind: 'block', position: [24, 0, 8], size: [12, 3, 6], yaw: 0, pitch: 0, material: null, tint: null, behaviour: 'solid', trigger: null } as unknown as MapEntity);
+    const block = (id: string, position: [number, number, number], size: [number, number, number]) =>
+      map.entities.push({ id, kind: 'block', position, size, yaw: 0, pitch: 0, material: null, tint: null, behaviour: 'solid', trigger: null } as unknown as MapEntity);
+    block('house', [24, 0, 12], [12, 3, 8]);
+    for (const z of [8.1, 15.9]) block(`wall${z}`, [24, 3, z], [12, 1, 0.2]);
+    for (const x of [18.1, 29.9]) block(`wall${x}`, [x, 3, 12], [0.2, 1, 8]);
     const match = new Match(map, DEFAULT_RULES['core.deathmatch']);
     const me = match.addHuman('me')!;
-    me.move = { ...me.move, pos: { x: 24, y: 3.02, z: 8 }, velY: 0, grounded: true };
+    me.move = { ...me.move, pos: { x: 24, y: 3.02, z: 12 }, velY: 0, grounded: true };
     me.outsideTicks = 0;
     let told = false;
     for (let i = 0; i < (OUT_OF_BOUNDS.back - 1) * TICK_RATE; i++) told = match.step().some((e: GameEvent) => e.e === 'msg' && /Outside the play area/.test(e.text)) || told;

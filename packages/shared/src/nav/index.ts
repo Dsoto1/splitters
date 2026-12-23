@@ -116,11 +116,10 @@ const ESCAPE_GAP = 8;
  */
 export const ESCAPE_RISE = 1.4;
 /**
- * How far a hop back into play goes (hopsBack), across and down (m). The navmesh keeps 0.8 m from what is in the way, so
- * the two sides of a thin rail are 1.8 m apart; a drop as far as escapes() takes.
+ * How far a hop between a walkway and the main area goes (hopsBack), across (m). The navmesh keeps 0.8 m from what is in
+ * the way, so the two sides of a thin rail are 1.8 m apart.
  */
 const HOP_REACH = 3;
-const HOP_DROP = 4;
 
 /**
  * The navmesh as a graph (NavWorld.graph): polygons by index (Detour's ref = base + index), ground ones (type 0) and
@@ -1902,12 +1901,36 @@ export class NavWorld {
 
   private readonly hopCache = new Map<number, boolean>();
 
+  private mainCorners: Float64Array | null = null;
+
+  /** Whether the main area has ground in every one of the eight directions (45 degrees each) round (x, z), at any height. */
+  private mainAllRound(x: number, z: number): boolean {
+    if (!this.mainCorners) {
+      const g = this.graph();
+      const toMain = this.toMainNow();
+      const out: number[] = [];
+      for (let i = 0; i < g.count; i++) if (g.type[i] === 0 && toMain[i] === 1) for (let v = g.vstart[i]!; v < g.vstart[i + 1]!; v++) out.push(g.vxyz[v * 3]!, g.vxyz[v * 3 + 2]!);
+      this.mainCorners = Float64Array.from(out);
+    }
+    const c = this.mainCorners;
+    let seen = 0;
+    for (let k = 0; k < c.length; k += 2) {
+      const dx = c[k]! - x;
+      const dz = c[k + 1]! - z;
+      seen |= 1 << ((dx > 0 ? 1 : 0) | (dz > 0 ? 2 : 0) | (Math.abs(dx) > Math.abs(dz) ? 4 : 0));
+      if (seen === 255) return true;
+    }
+    return false;
+  }
+
   /**
-   * Whether somebody on the ground under `from` gets back to the main area by one short hop off it, from anywhere that
-   * ground routes to: `clear` says whether a body gets straight from one point to the other. Looked for along every
-   * polygon's edge, a point a metre, and kept for the whole ground (polygons that all route to each other): the answer
-   * is the same wherever on it one stands and whoever asked first (RAIL-OUT-OF-PLAY: the middle of a long walkway).
-   * False off the navmesh. One caller, one `clear`: Match's out-of-play watch.
+   * Whether the ground under `from` belongs to the main area though nothing routes between them: one short hop joins the
+   * two, there and back (`clear`: a body gets straight from one point to the other; both ways are asked), and the main
+   * area lies all round it. So a walkway behind a rail does (RAIL-OUT-OF-PLAY), and neither the ground outside a map's
+   * low edge fence (the main area on one side of it) nor a roof one only drops off. Looked for along every polygon's
+   * edge, a point a metre, and kept for the whole ground (polygons that all route to each other): the answer is the
+   * same wherever on it one stands and whoever asked first. False off the navmesh. One caller, one `clear`: Match's
+   * out-of-play watch.
    */
   hopsBack(from: Vec3, clear: (a: Vec3, b: Vec3) => boolean): boolean {
     const s = this.nearestPoly({ x: from.x, y: from.y + 0.5, z: from.z }, { x: 0.6, y: 1.2, z: 0.6 });
@@ -1918,10 +1941,12 @@ export class NavWorld {
     if (known !== undefined) return known;
     const g = this.graph();
     const toMain = this.toMainNow();
-    const reach = reachSet(r.start, r.to, r.comp.length, [s.index]);
+    const { centre } = polyShapes(g);
+    const own: number[] = [];
+    for (let i = 0; i < r.comp.length; i++) if (r.comp[i] === ground && g.type[i] === 0) own.push(i);
     const found = (): boolean => {
-      for (let i = 0; i < reach.length; i++) {
-        if (!reach[i]) continue;
+      if (!own.every((i) => this.mainAllRound(centre[i * 3]!, centre[i * 3 + 2]!))) return false;
+      for (const i of own) {
         const v0 = g.vstart[i]!;
         const n = g.vstart[i + 1]! - v0;
         const at = (k: number): Vec3 => ({ x: g.vxyz[(v0 + (k % n)) * 3]!, y: g.vxyz[(v0 + (k % n)) * 3 + 1]!, z: g.vxyz[(v0 + (k % n)) * 3 + 2]! });
@@ -1930,7 +1955,7 @@ export class NavWorld {
         for (let k = 0; k < n; k++) for (const x of ['x', 'y', 'z'] as const) [lo[x], hi[x]] = [Math.min(lo[x], at(k)[x]), Math.max(hi[x], at(k)[x])];
         // The main area's ground within a hop of this polygon.
         const mid = { x: (lo.x + hi.x) / 2, y: (lo.y + hi.y) / 2, z: (lo.z + hi.z) / 2 };
-        const q = this.query.queryPolygons(mid, { x: (hi.x - lo.x) / 2 + HOP_REACH, y: (hi.y - lo.y) / 2 + HOP_DROP, z: (hi.z - lo.z) / 2 + HOP_REACH }, { maxPolys: 512 });
+        const q = this.query.queryPolygons(mid, { x: (hi.x - lo.x) / 2 + HOP_REACH, y: (hi.y - lo.y) / 2 + ESCAPE_RISE, z: (hi.z - lo.z) / 2 + HOP_REACH }, { maxPolys: 512 });
         const over = (q.success ? q.polyRefs : []).filter((ref) => toMain[ref - g.base] === 1);
         if (!over.length) continue;
         for (let k = 0; k < n; k++) {
@@ -1944,8 +1969,7 @@ export class NavWorld {
               const c = this.query.closestPointOnPoly(ref, p);
               if (!c.success) continue;
               const to = { x: c.closestPoint.x, y: c.closestPoint.y, z: c.closestPoint.z };
-              const rise = to.y - p.y;
-              if (hypot(to.x - p.x, to.z - p.z) <= HOP_REACH && rise <= ESCAPE_RISE && rise >= -HOP_DROP && clear(p, to)) return true;
+              if (hypot(to.x - p.x, to.z - p.z) <= HOP_REACH && Math.abs(to.y - p.y) <= ESCAPE_RISE && clear(p, to) && clear(to, p)) return true;
             }
           }
         }
