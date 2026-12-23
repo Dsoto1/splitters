@@ -101,9 +101,8 @@ export class CoverState {
     this.takenIds.add(id);
   }
 
-  /** Its model filling the collision box (sandbags without one: two staggered rows of bags). */
+  /** Its model filling the collision box (without one, or when it can't be fetched: rows of bags). */
   private build(id: number, pos: Vec3, yaw: number, shape: ReturnType<typeof coverShape>): TransformNode {
-    this.material ??= sandbagMaterial(this.scene);
     const node = new TransformNode(`cover_${id}`, this.scene);
     node.position.set(pos.x, pos.y, pos.z);
     node.rotation.y = yaw;
@@ -118,9 +117,19 @@ export class CoverState {
         if (shape.stretch) fitToBox(m, hx, hy, hz);
         m.parent = node;
         m.position.y = hy;
+      }).catch(() => {
+        // The file can't be had (a lost connection): the box stops shots all the same, so the bags in code stand there.
+        if (!node.isDisposed()) this.bags(id, node, shape.half);
       });
       return node;
     }
+    this.bags(id, node, shape.half);
+    return node;
+  }
+
+  /** Staggered rows of bags filling the box. */
+  private bags(id: number, node: TransformNode, [hx, hy, hz]: readonly [number, number, number]): void {
+    this.material ??= sandbagMaterial(this.scene);
     const rows = 3;
     const h = (hy * 2) / rows;
     for (let r = 0; r < rows; r++) {
@@ -135,7 +144,6 @@ export class CoverState {
         bag.parent = node;
       }
     }
-    return node;
   }
 
   dispose(): void {
