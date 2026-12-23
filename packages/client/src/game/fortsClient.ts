@@ -64,6 +64,8 @@ export class FortsClient {
   kind = 0;
   rot = 0;
   fo: NonNullable<ModeSnapshot['fo']> | null = null;
+  /** Overtime is on (the snapshot carries the flag times only then). */
+  private overtime = false;
   readonly pieces = new Map<number, ClientPiece>();
   private readonly midfield: ReturnType<typeof fortMidfield> | null;
   private readonly bases: [Vec3, Vec3] | null;
@@ -141,6 +143,7 @@ export class FortsClient {
   apply(md: ModeSnapshot | undefined): void {
     if (!md?.fo) return;
     this.fo = md.fo;
+    this.overtime = md.ft !== undefined;
     this.setBarrier(md.fo[0] === FORT_BUILD);
     if (md.fp) this.applyPieces(md.fp);
   }
@@ -357,7 +360,7 @@ export class FortsClient {
     const [phase, secs, cycle, cycles, p0, p1, c0, c1, budget] = fo;
     const mine = team === 1 ? { points: p1, count: c1, other: c0 } : { points: p0, count: c0, other: c1 };
     const clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
-    const phaseText = phase === FORT_BUILD ? 'Build phase' : 'Combat';
+    const phaseText = phase === FORT_BUILD ? 'Build phase' : this.overtime ? 'Overtime' : 'Combat';
     const parts = [
       `<div class="fp-phase${phase === FORT_BUILD ? ' build' : ''}" data-phase="${phase}"><b>${phaseText}</b> <span>${clock}</span>${cycles > 1 ? ` <small>cycle ${cycle}/${cycles}</small>` : ''}</div>`,
       `<div class="fp-stats"><span data-points="${mine.points}">Build points <b>${mine.points}</b> / ${budget}</span><span>Pieces <b>${mine.count}</b> · theirs ${mine.other}</span></div>`,

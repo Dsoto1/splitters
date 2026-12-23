@@ -75,6 +75,11 @@ export interface MatchRules extends CombatRules {
   /** Ticks the results screen stays up before the next round starts. */
   intermissionTicks: number;
   /**
+   * A Story stage (set where one starts: client main.ts): the map's mission ("End the round: players win / lose") ends
+   * the match in any mode. Otherwise, on a map that offers Co-op, only a Co-op match (Match, `endRound` of its logic).
+   */
+  missionEnds?: boolean;
+  /**
    * Team modes: players per team, 2–8 teams of any sizes (e.g. [2, 2, 2, 12]).
    * Absent: two teams, balanced as players join.
    */

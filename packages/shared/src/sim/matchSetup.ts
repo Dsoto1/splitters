@@ -638,12 +638,12 @@ export interface MatchLimits {
 
 /**
  * Modes whose score limit and time follow the match's size: Team Deathmatch and Deathmatch (kills), Capture the
- * Flag (the time: captures stay), King of the Hill (hill seconds with the time), Breakthrough, and the rounds modes
- * (Elimination, Bomb, Hostage Rescue: the time; Bomb and Hostage first to 4). Co-op and Zombies, Fort Wars and Disc
- * Arena keep their own.
+ * Flag (the time: captures stay), King of the Hill (hill seconds with the time), Breakthrough, Disc Arena
+ * (knock-offs) and the rounds modes (Elimination, Bomb, Hostage Rescue: the time; Bomb and Hostage first to 4). Co-op,
+ * Zombies and Fort Wars keep their own.
  */
 export const limitsScale = (mode: GameMode): boolean =>
-  mode === 'core.tdm' || mode === 'core.deathmatch' || mode === 'core.roulette' || mode === 'core.ctf' || mode === 'core.koth' || mode === 'core.breakthrough' || isRoundMode(mode);
+  mode === 'core.tdm' || mode === 'core.deathmatch' || mode === 'core.roulette' || mode === 'core.ctf' || mode === 'core.koth' || mode === 'core.breakthrough' || mode === 'core.discs' || isRoundMode(mode);
 
 /** The round modes: Elimination, Bomb, Hostage Rescue (the score counts rounds won). */
 export const isRoundMode = (mode: GameMode): boolean => mode === 'core.elim' || mode === 'core.bomb' || mode === 'core.hostage';
@@ -694,6 +694,9 @@ export const TDM_POINTS_PER_PLAYER_MINUTE = 1;
  */
 export const DM_KILLS_PER_ROOT_PLAYER = 12;
 
+/** Disc Arena: the leader's knock-offs a match suggests, per square root of the players: 3 to 6 minutes of play with bots (docs/BOTS.md). */
+export const DISC_KNOCKS_PER_ROOT_PLAYER = 8;
+
 /** Roulette: Deathmatch's suggested score times this (its bonus points). */
 export const ROULETTE_SCORE_SHARE = 1.2;
 
@@ -714,7 +717,7 @@ export const HILL_SECONDS_PER_MINUTE = 20;
  * two minutes, and it meets the owner's anchors (4v4 about 40 points in 10 minutes, 24v24 about 500 in 15–20):
  * - Team Deathmatch: a point per player per minute of the time limit (a team of n, `teamMinutes`: n × minutes):
  *   1v1 10, 4v4 40, 6v6 60 (10 min); 8v8 120, 12v12 180, 16v16 240 (15 min); 24v24 500, 48v48 950 (20 min).
- * - Deathmatch: the leader's kills, gently up with the players (12 × √players), 10 minutes.
+ * - Deathmatch: the leader's kills, gently up with the players (12 × √players), 10 minutes. Disc Arena: 8 × √players.
  * - Capture the Flag: the mode's captures (3), the time with the teams' size.
  * - King of the Hill: the time with the teams' size, hill seconds with the time (20 a minute).
  * - Bomb and Hostage Rescue: first to 4 rounds (OBJECTIVE_ROUNDS_TO_WIN), the time with the teams' size; Elimination:
@@ -731,6 +734,8 @@ export function suggestedLimits(mode: GameMode, players: number, teams?: readonl
     }
     case 'core.deathmatch':
       return { scoreLimit: niceScore(DM_KILLS_PER_ROOT_PLAYER * Math.sqrt(all)), minutes: 10 };
+    case 'core.discs':
+      return { scoreLimit: niceScore(DISC_KNOCKS_PER_ROOT_PLAYER * Math.sqrt(all)), minutes: 10 };
     case 'core.roulette':
       // Deathmatch's, a little higher for the bonus points (Giant Slayer, air kills, variety).
       return { scoreLimit: niceScore(DM_KILLS_PER_ROOT_PLAYER * ROULETTE_SCORE_SHARE * Math.sqrt(all)), minutes: 10 };

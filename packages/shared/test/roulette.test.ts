@@ -2,6 +2,7 @@
 // variants (earned rerolls, swap on kill, variety, Lunar's extras and storm, teams) and the awards.
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  CORE_BOT_PROFILES,
   BUTTON_FIRE,
   CHARACTER_GROUPS,
   CORE_LOOKS,
@@ -324,6 +325,44 @@ describe('streak pick', () => {
     expect(a.alive).toBe(true);
     expect(ev.find((e) => e.e === 'spawn' && e.s === a.slot)).toMatchObject({ l: rp.o![2] });
     expect(match.roulette!.stats(a.slot)!.picks).toBe(1);
+  });
+
+  it('a third kill that lands after your own death (a grenade, a rocket in the air) puts the pick on offer at once', () => {
+    const { match, d, a, b } = roulette({ respawnDelayTicks: TICK_RATE * 2 });
+    d.run(2);
+    for (let i = 1; i < STREAK_PICK_KILLS; i++) {
+      b.alive = true;
+      kill(match, b, a);
+    }
+    kill(match, a, b);
+    expect(match.privateState(a.slot)!.rp!.o).toBeUndefined();
+    d.run(TICK_RATE);
+    b.alive = true;
+    kill(match, b, a);
+    expect(match.privateState(a.slot)!.rp).toMatchObject({ oc: -1 });
+    expect(match.privateState(a.slot)!.rp!.o).toHaveLength(3);
+    expect(a.respawnTick).toBeGreaterThan(match.tick + TICK_RATE * 2);
+    const third = match.privateState(a.slot)!.rp!.o![2];
+    d.run(1, () => d.input(a, { say: ROULETTE_SAY_PICK + 2 }));
+    // One more kill from the grave earns no second pick, and the next life starts its count afresh.
+    b.alive = true;
+    kill(match, b, a);
+    const ev = d.run(TICK_RATE * 3);
+    expect(ev.find((e) => e.e === 'spawn' && e.s === a.slot)).toMatchObject({ l: third });
+    expect(match.privateState(a.slot)!.rp!.pe).toBeFalsy();
+    expect(match.roulette!.stats(a.slot)!.picks).toBe(1);
+  });
+
+  it('a bot whose third kill lands after its death chooses at once', () => {
+    const { match, d, b } = roulette({ respawnDelayTicks: TICK_RATE * 2 });
+    const bot = match.addBot('bot', CORE_BOT_PROFILES[0]!)!;
+    d.run(2);
+    for (let i = 0; i < STREAK_PICK_KILLS; i++) {
+      if (i === STREAK_PICK_KILLS - 1) kill(match, bot, null);
+      b.alive = true;
+      kill(match, b, bot);
+    }
+    expect(match.privateState(bot.slot)!.rp!.oc).toBeGreaterThanOrEqual(0);
   });
 
   it('off: no pick; a pick not chosen plays the first card; bots choose at once, the jackpot card first', () => {
