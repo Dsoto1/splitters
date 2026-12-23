@@ -466,6 +466,12 @@ export class Hud {
     return id ? this.teams?.find((t) => t.id === id) : undefined;
   }
 
+  /** Is anybody on this team, by the roster (standing, down, or gone with their place held)? */
+  hasTeam(id: string): boolean {
+    for (const p of this.roster.values()) if (p.team === id) return true;
+    return false;
+  }
+
   /** Team Deathmatch's points in team order, as the host keeps them (snapshot `tw.ts`; null: none sent). */
   setTeamLedger(points: readonly number[] | null): void {
     this.teamLedger = points;

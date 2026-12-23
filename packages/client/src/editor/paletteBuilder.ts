@@ -45,7 +45,7 @@ import {
 import { materialThumbnail } from '../materials/patterns.ts';
 import type { EditorApp } from './editorApp.ts';
 import { paneMode } from './editorModes.ts';
-import { $, escapeHtml, small } from './editorDom.ts';
+import { $, escapeHtml, listsSayAll, small } from './editorDom.ts';
 import { edgeIcon, itemIcon, npcIcon, SCENARIO_ICONS, type BuildToolState } from './editorParts.ts';
 import { DEFAULT_HEIGHT_GRID_SMOOTHING, HEIGHT_GRID_SMOOTHING, MAX_HEIGHT_GRID_BYTES, parseAsciiGrid, terrainFromHeightGrid } from './heightGrid.ts';
 import { Palette } from './palette.ts';
@@ -250,6 +250,7 @@ export class PaletteBuilder {
         b.setAttribute('aria-selected', String(b === btn));
       }
       for (const p of document.querySelectorAll<HTMLElement>('#ed-palette .ed-pane')) p.hidden = p.dataset.pane !== pane;
+      this.app.propOpts.mount(document.querySelector('#ed-palette .ed-pane:not([hidden])'));
       palette.dataset.cat = btn.dataset.cat ?? '';
       if (leaving !== pane && !palette.classList.contains('searching')) palette.scrollTop = this.app.paneMemory.scrollOf(pane);
       // Structure paint's This map's themes list shows what was painted lately (built as the tab opens, never under the pointer).
@@ -313,6 +314,7 @@ export class PaletteBuilder {
       sel.append(o);
     }
     sel.value = this.view;
+    listsSayAll($('ed-pack-row'));
     const themeBtn = $<HTMLButtonElement>('ed-pack-theme');
     sel.addEventListener('change', () => {
       this.view = sel.value;

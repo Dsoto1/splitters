@@ -7,7 +7,7 @@ real pages: a host, friends and bots, every page in a browser of its own, over a
 
 - **The two pages** are addresses the game is served at (`vite preview` of a build); the same one twice, or another build
   on one side. The first line of a run names both revisions. The hub is started from the checkout the script lies in.
-- **Cases:** `zombies`, `breakthrough`, `life`, `koth`, `bomb`, `forts`; one part of a case by its name after a dot
+- **Cases:** `zombies`, `breakthrough`, `life`, `empty`, `koth`, `bomb`, `forts`; one part of a case by its name after a dot
   (`zombies.break`, `life.elim`). A part takes one to five minutes, each on its own. `SLOW=2` doubles every wait.
 - **A line a check:** `right` or `WRONG`, what is, what should be; at the end the count, and exit code 1 with a `WRONG`.
   A picture or more per case goes into the out folder.
@@ -28,6 +28,9 @@ so a life given back, or a line said twice, for a moment shows too. Bots stand s
 | `life.handover` | Phase 0 Arena | the friend falls, watches, closes the page; the host leaves, a third page takes over, the friend comes back by its code |
 | `life.left` | Phase 0 Arena | two friends leave a wave standing and close the page; the host leaves, a third page takes over with one bot up and one down; both come back by its code; the next wave |
 | `life.follow` | Phase 0 Arena | the friend who is down isn't the one who takes over: their page follows the next host by itself |
+| `empty.watched` | Breakthrough Range, no bots | Ann alone attacks, two defend, and the last reinforcement has paid for Ann's way back; Ann watches and closes the page, the host leaves 28 s later: sixty seconds since Ann left, then ten, and the attack is lost |
+| `empty.back` | the same | the host leaves after 4 s and Ann comes back by the next host's code: the way back is paid for once and the match goes on; then Spectate and Join game while standing with nothing left |
+| `empty.held` | the same | Ann's link breaks without Spectate: the place is held, by the next host for two minutes from the change, then the ten seconds |
 | `koth` | Skyward Yard | the second hill with 20 s to go, 31 to 12: the host leaves |
 | `bomb.round`, `.break` | Obsidian Orb | first to 5, 2 to 2, the sides swapped: the host leaves in round 5, or in the break after it |
 | `forts` | Skyward Yard | the last fight's overtime at 1 to 1, 12 pieces up, 4 damaged: the host leaves; then overtime runs out |
@@ -36,6 +39,22 @@ so a life given back, or a line said twice, for a moment shows too. Bots stand s
 
 2026-12-23, software rendering, one part at a time; every picture looked at ([one sheet](cases.jpg): the hill, the bomb
 and the forts from a1f6f1b500, the others from 959bde75e9). No page error, no reload, nobody left on "The host left".
+
+**`check/lane-b-next-7-20261223` 8fe2a64911 on both sides** (lane B's play round on main a749d4fb79; its own build): 155 checks
+as in the next table, 154 right and 1 WRONG (a word), and the three new cases, 28 checks, all right.
+
+| Case | Checks | Seen |
+| --- | --- | --- |
+| `zombies`, `breakthrough` | 24 and 12 right | as in the tables below |
+| `life` | 118 right, 1 WRONG | who stands, who waits, what is paid and every score as below. `life.breakthrough`: with the reinforcements spent, after Spectate and Join game the line reads "Respawning…" and not "Out of reinforcements" (`modeHud.ts` keeps what the last death of one's own had paid); nobody gains or loses a life |
+| `empty.watched` | 9 right | lost 42.0 s after the change of host, 28 s after Ann had left: 70 in all; nobody stood on the attack, nothing paid again |
+| `empty.back` | 11 right | Ann stands again on the way back they had paid for, 3 kills and 1 death kept, the ten seconds off; having given up the only life on an empty pool they never stand again and the attack is lost |
+| `empty.held` | 8 right | lost 130.5 s after the change |
+
+- A match of Breakthrough is one round unless the sides change (`rules.breakthroughSwap`), so the attack lost is its end.
+- `empty.held`: the next host holds every place in the record for two minutes from the change, also one that had waited for
+  28 s already. No life is given and nothing is paid twice; the defenders wait up to about a minute longer than after a link
+  that breaks without a change of host (HELD-MINUTE, docs/QUEUE.md).
 
 **`wip/fix-join-places` 959bde75e9 on both sides** (joining again mended; the build's log and both pages name that
 commit): 155 checks, all right.

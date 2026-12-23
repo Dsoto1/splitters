@@ -19,7 +19,7 @@ import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import type { EditRect, FaceCache, MapDocument, MapEntity, MapWeather, PropEntity, PropFlats, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
-import { editRegion, fixtureGap, groundRegion, regionTest, cutsRegion, pathsMeet, pathGeometry, racePath, pathDrawn, type GroundCut, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, tunnelEndKey, tunnelJoins, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, withClouds, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
+import { editRegion, rememberTerrainCuts, fixtureGap, groundRegion, regionTest, cutsRegion, pathsMeet, pathGeometry, racePath, pathDrawn, type GroundCut, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, tunnelEndKey, tunnelJoins, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, withClouds, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
 import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
@@ -48,6 +48,7 @@ import { BuildAreaVisuals } from './buildAreaVisuals.ts';
 import { LevelGuides } from './levelGuides.ts';
 import { GroundGlass } from './groundGlass.ts';
 import { SmallIcons } from './smallIcons.ts';
+import { boxLevels } from './surfaceBoxes.ts';
 import { RenderGate } from './renderGate.ts';
 import { isSmallThing } from './editorParts.ts';
 import { VIEW_COVER_IDS, labelFits, type ScreenRect } from './viewLabels.ts';
@@ -520,10 +521,11 @@ export class EditorView {
     // (Decks: a building's deck, its legs and its rails belong to the storey they stand on, however high the deck: a
     // slab 2 m up or more would go by its top to the level above and be cut away while it is being drawn.)
     const deckZ = this.deckLevels;
+    const heights = boxLevels(doc);
     const levelOf = (b: WorldBox) => {
       const deck = deckZ.get(b.sourceId);
       if (deck !== undefined) return deck;
-      const byHeight = boxLevel(b, levelHeight);
+      const byHeight = heights(b);
       const z = tileZ.get(b.sourceId);
       return z === undefined ? byHeight : Math.max(z, byHeight);
     };
@@ -577,6 +579,8 @@ export class EditorView {
     const same = !!ground && ground !== laid && this.shownLaid === laid && !!this.shownTerrain && this.shownTerrain !== laid && sameHeights(ground, this.shownTerrain);
     const was = this.shownTerrain;
     if (!same) this.shownTerrain = ground;
+    // (A tunnel moved under a hill changes no height: the ground stays, but what is cut out of it doesn't.)
+    else rememberTerrainCuts(this.shownTerrain!, bores);
     this.shownLaid = laid;
     // Props bedded on the document's ground are drawn re-bedded on this one, as the game plays them.
     // Where the edit changed the boxes (editRegion: the tiles and entities that are not the objects they were): only
@@ -1026,16 +1030,16 @@ export class EditorView {
    * bring them back.
    */
   photoMode(on: boolean): void {
-    for (const n of this.photoHidden) n.setEnabled(true);
+    for (const n of this.photoHidden) this.showPreview(n, true);
     this.photoHidden = [];
     this.photoOn = on;
     this.breakMarks.setHidden(on || this.hiddenLayers.has('tile'));
     if (!on) return;
-    const aids: (TransformNode | undefined)[] = [this.trace?.mesh, this.area.root, this.levelMarks.root, this.above ?? undefined, this.aboveFill ?? undefined, this.guides.root, this.overlaps, this.brushRing, this.gizmo, this.gizmoHandle, this.ring, this.hover, this.ghost, this.faceHighlight, this.propGhost?.node, this.pieceGhost?.root, ...this.pieceMarks, ...this.outlines, ...this.pickBoxes, ...this.icons.meshes, this.scene.getMeshByName('measureLines') ?? undefined, ...this.scene.meshes.filter((m) => m.name.startsWith('edMapTest'))];
+    const aids: (TransformNode | undefined)[] = [this.trace?.mesh, this.area.root, this.levelMarks.root, this.above ?? undefined, this.aboveFill ?? undefined, this.guides.root, this.overlaps, this.brushRing, this.gizmo, this.gizmoHandle, this.ring, this.hover, this.ghost, this.faceHighlight, this.propGhost?.node, ...(this.entityGhost?.nodes ?? []), this.pieceGhost?.root, ...this.pieceMarks, ...this.outlines, ...this.pickBoxes, ...this.icons.meshes, this.scene.getMeshByName('measureLines') ?? undefined, ...this.scene.meshes.filter((m) => m.name.startsWith('edMapTest'))];
     for (const m of this.markers.values()) aids.push(m.ring, m.key === 'spawn' ? m.node : undefined);
     for (const n of aids) {
       if (!n || !n.isEnabled(false)) continue;
-      n.setEnabled(false);
+      this.showPreview(n, false);
       this.photoHidden.push(n);
     }
   }
@@ -1308,8 +1312,15 @@ export class EditorView {
     return m;
   }
 
+  /** All of them let go: another map came in and stays (MapSaving.dropLast), so Undo can bring nothing of the last one back. */
+  dropRetired(): void {
+    for (const list of this.retired.values()) for (const m of list) disposePropNode(m.node);
+    this.retired.clear();
+    this.retiredCount = 0;
+  }
+
   /**
-   * A kept marker's lamp, if it has one, leaves the lights, and comes back as it was when the marker is shown again.
+   * The lamp of a kept marker or a preview, if it has one, leaves the lights, and comes back as it was when that is shown again.
    * Switching its node off is not enough: the clustered container (scenarioVisuals.ts) never asks whether a light is
    * switched off, so a lamp turned down, deleted or left on another level went on lighting its room.
    */
@@ -1330,6 +1341,13 @@ export class EditorView {
         this.scene._blockEntityCollection = false;
       }
     }
+  }
+
+  /** A preview shown or put away, and with it the light of its lamps (lightLamp): an object tool's, or a set piece's whole. */
+  private showPreview(root: TransformNode, on: boolean): void {
+    if (root.isEnabled(false) === on) return;
+    root.setEnabled(on);
+    for (const n of root === this.pieceGhost?.root ? this.pieceGhost.nodes : [root]) this.lightLamp(n, on);
   }
 
   /** An entity's visual in MapMaker (spawns have their own marker). */
@@ -1375,7 +1393,7 @@ export class EditorView {
   /** The see-through preview of what an object tool would put down: these entities where they'd go (null hides it). */
   setEntityGhost(doc: MapDocument, key: string | null, entities: readonly MapEntity[], refused = false): void {
     if (!key) {
-      for (const n of this.entityGhost?.nodes ?? []) n.setEnabled(false);
+      for (const n of this.entityGhost?.nodes ?? []) this.showPreview(n, false);
       return;
     }
     if (this.entityGhost?.key !== key) {
@@ -1391,7 +1409,7 @@ export class EditorView {
     entities.forEach((e, i) => {
       const node = this.entityGhost!.nodes[i];
       if (!node) return;
-      node.setEnabled(true);
+      this.showPreview(node, true);
       if (e.kind === 'spawn') node.position.set(e.position[0], e.position[1] + PLAYER.height / 2, e.position[2]);
       else this.placeEntityNode(node, e, doc);
       setGhostRefused(node, refused);
@@ -1903,7 +1921,7 @@ export class EditorView {
    */
   setPieceGhost(doc: MapDocument, key: string | null, parts: () => { tiles: TilePlacement[]; entities: MapEntity[] }, at: readonly [number, number, number] | null, ok: boolean, outline: PieceOutline | null): void {
     if (!key || !at) {
-      this.pieceGhost?.root.setEnabled(false);
+      if (this.pieceGhost) this.showPreview(this.pieceGhost.root, false);
       for (const m of this.pieceMarks) m.setEnabled(false);
       return;
     }
@@ -1936,7 +1954,7 @@ export class EditorView {
       this.pieceGhost = { key, root, meshes, nodes };
     }
     const g = this.pieceGhost!;
-    g.root.setEnabled(true);
+    this.showPreview(g.root, true);
     g.root.position.set(at[0] * cellSize, at[2] * levelHeight, at[1] * cellSize);
     const marksKey = JSON.stringify([ok, outline]);
     if (marksKey !== this.pieceMarksKey) {
@@ -2455,13 +2473,4 @@ export function standingKey(boxes: readonly WorldBox[]): string {
     c = (c + k) | 0;
   }
   return `${outline.size}:${a}:${c}`;
-}
-
-/**
- * The level a drawn box is on by its height: a slab (a floor box up to a metre thick) by its top, anything else by its
- * middle. The view cuts away the boxes on levels above the one being edited; picks skip them too (partPick.ts).
- */
-export function boxLevel(b: Pick<WorldBox, 'kind' | 'min' | 'max'>, levelHeight: number): number {
-  const slab = b.kind === 'floor' && b.max[1] - b.min[1] <= 1;
-  return slab ? Math.round(b.max[1] / levelHeight) : Math.floor((b.min[1] + b.max[1]) / 2 / levelHeight);
 }

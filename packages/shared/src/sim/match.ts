@@ -112,7 +112,7 @@ import { BREATH_SECONDS, JET, LIQUID_SPECS, floatSurface, liquidAt, mapLiquids, 
 import { combatRulesOf, feedMagazine, headMultiple, headshotsCount, ammoGiven, type CombatPlay } from './combatRules.ts';
 import { DEFAULT_DEATHMATCH_RULES, akimboAllowed, akimboReady, dropsInPlay, isTeamMode, matchPhysics, powerupOff, restrictedWeapons, rouletteOn, type MatchRules } from './rules.ts';
 import type { CarryOver } from './playlist.ts';
-import { LEAVERS_KEPT, checkpointAge, handoffKey, type BreakthroughCheckpoint, type CheckpointKit, type CheckpointLeaver, type CheckpointPlayer, type CheckpointSquad, type MatchCheckpoint } from '../net/handoff.ts';
+import { HANDOFF_HOLD_SECONDS, LEAVERS_KEPT, checkpointAge, handoffKey, type BreakthroughCheckpoint, type CheckpointKit, type CheckpointLeaver, type CheckpointPlayer, type CheckpointSquad, type MatchCheckpoint } from '../net/handoff.ts';
 import { AssistTracker, tallied, tallyOf, tallyRow } from './squadScores.ts';
 import { CLASS_DEFS, ClassPlay, classFromSay, classIndex, classesInPlay, type ClassState } from './classes.ts';
 import { ARENA_DISC, DISC_KNOCK_CREDIT_SECONDS, DISC_SPAWN_GUARD_SECONDS, DISC_POWERS, DISC_POWER_SHOTS, discThrows, dodgeDisc, keepOnDeck, splitVelocities, type DiscPower } from './discs.ts';
@@ -9460,6 +9460,8 @@ export class Match {
         name: c.away ? c.away.name : c.name,
         kind: person ? 'human' : 'bot',
         ...(key ? { key } : {}),
+        // (Idle: still connected, so no such time runs.)
+        ...(key && c.away && c.away.until !== null ? { hold: Math.max(0, Math.ceil((c.away.until - this.tick) / TICK_RATE)) } : {}),
         ...(c.slot === successor ? { succ: 1 as const } : {}),
         ...(c.account ? { acct: 1 as const } : {}),
         ...(person && c.party ? { py: c.party } : {}),
@@ -10844,8 +10846,9 @@ export class BotFiller {
       this.match.restoreCombatant(c, p);
       placed.set(i, c);
       if (self) mine = c;
-      // Their place waits for them (twice the usual hold: everyone is reconnecting at once, some on slow machines).
-      else if (p.key) this.hold(c.slot, 'dropped', p.key, fill, AWAY.holdSeconds * 2);
+      // Their place waits for them: whose link was gone already for what was left of that time (nothing: `watch` ends it, as
+      // the old host would have), everybody else longer than usual.
+      else if (p.key) this.hold(c.slot, 'dropped', p.key, fill, p.hold === undefined ? HANDOFF_HOLD_SECONDS : Math.max(p.hold, 1 / TICK_RATE));
       else keyless.push(c);
     }
     // With no key (a second player at the old host's screen) a bot takes their place over for good, as it stands, once

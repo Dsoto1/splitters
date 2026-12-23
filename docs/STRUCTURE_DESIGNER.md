@@ -641,6 +641,12 @@ format number (v62 stays the latest).
   selection's faint 0.35). One line system, made again only when what stands above changed. Picks skip
   the cut-away levels. **Show all levels** (H) draws them again, ghosted, as before. Pictures:
   `docs/pictures/mapmaker-above-fainter.jpg` (before | after, a three-storey building edited on the Ground).
+- **Which level a drawn box is on** (`boxLevels`, `editor/surfaceBoxes.ts`: the view, what Alt-click and the wall's card
+  pick, and what props land on all go by it): a slab (a floor box up to a metre thick) by its top, anything else by its
+  middle. Two things look like slabs and aren't: what an opening leaves of a wall never goes over that wall's own level,
+  and a strip higher than it is wide or deep (the wall over a window, a beam) goes by its middle, unless it lies within
+  0.6 m under the level's line, where the floor itself is (a round floor is cut in strips). The wall over every window,
+  door and arch vanished with the levels above before.
 - **Below dimmed**: the levels below stay as they were drawn, see-through at 40 % (MapMaker's ghosting). *Choice:* a
   darker opaque look would need a second set of materials for every style; the ghost already reads as dimmer than the
   solid active level, so it stays (the simplest that matches the rest of MapMaker).

@@ -102,6 +102,13 @@ async function simWait(page, fn, arg, ms) {
 }
 
 /**
+ * MapMaker's TEST is up: wait until its match plays too (true if it does in time). The page counts as up while the match
+ * still counts down, and until it plays nobody gets into a vehicle, no button counts and no turret runs (`Match.step`):
+ * on a page that ran 7 ticks a second those three seconds were 25 s, and a step's own wait was over before its turn came.
+ */
+const testPlays = (page) => simWait(page, (m) => m.phase === 'playing', null, T(60000));
+
+/**
  * Wait until `fn(match, me, arg)` holds, giving your own player `seconds` of match time to get there: the
  * match counts the inputs it has taken from this page (`me.lastSeq`, one per tick). A page drawing a frame a
  * second (software rendering on a loaded runner) sends at most a quarter second of input per frame
@@ -2454,7 +2461,7 @@ async function editorSelectionSyncChecks(browser) {
   await page.click(lift);
   await frames(page, 3);
   s = await state();
-  check(s.sel.length === 2 && s.sel.includes('e2e_mover') && /moving build/i.test(await page.textContent('#ed-inspector')), `a moving build's part clicked in the outliner selects the whole build (${JSON.stringify(s.sel)})`);
+  check(s.sel.length === 2 && s.sel.includes('e2e_mover') && /moving build: the mover and the part it carries/i.test(await page.textContent('#ed-inspector')), `a moving build's part clicked in the outliner selects the whole build (${JSON.stringify(s.sel)})`);
   await page.click(lift, { modifiers: ['Alt'] });
   await frames(page, 3);
   s = await state();
@@ -3340,7 +3347,8 @@ async function editorInspectorKeepChecks(page, { doc, clickAt, settle }) {
 /**
  * The Assets panel fits its window (owner, 2026-11-16: Structure paint's third column was cut off at 1440-2000 px with
  * no scrollbar): at a few window widths (the panel is 175-275 px inside), every piece, material, ground and swatch on
- * every tab (Structure paint in both its views) lies wholly inside the panel's width.
+ * every tab (Structure paint in both its views) lies wholly inside the panel's width. The side panel's cards too
+ * (2026-12-23: a building's Name and Posts ran out of the window), at the narrowest.
  */
 async function editorAssetsFitChecks(browser) {
   const shots = process.env.E2E_SHOTS;
@@ -3354,21 +3362,22 @@ async function editorAssetsFitChecks(browser) {
     await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
     page.once('dialog', (d) => d.accept());
     await newMap(page, 96);
-    const outside = () =>
-      page.evaluate(() => {
-        const pal = document.getElementById('ed-palette');
+    /** The items of a panel (`id`) that lie past its sides, and how many it has. */
+    const outside = (id, items) =>
+      page.evaluate(([id, items]) => {
+        const pal = document.getElementById(id);
         const box = pal.getBoundingClientRect();
         const right = box.left + pal.clientLeft + pal.clientWidth;
         const out = [];
         let n = 0;
-        for (const el of pal.querySelectorAll('.ed-pane:not([hidden]) :is(.mat-btn, .tile-btn, .swatch, [data-material], [data-ground])')) {
+        for (const el of pal.querySelectorAll(items)) {
           const b = el.getBoundingClientRect();
           if (!b.width || !el.offsetParent) continue;
           n++;
-          if (b.left < box.left - 0.5 || b.right > right + 0.5) out.push(`${el.dataset.material ?? el.dataset.ground ?? el.textContent.trim().slice(0, 24)} (${Math.round(b.left)}-${Math.round(b.right)} of ${Math.round(box.left)}-${Math.round(right)})`);
+          if (b.left < box.left - 0.5 || b.right > right + 0.5) out.push(`${el.dataset.material ?? el.dataset.ground ?? (el.id || el.textContent.trim().slice(0, 24))} (${Math.round(b.left)}-${Math.round(b.right)} of ${Math.round(box.left)}-${Math.round(right)})`);
         }
         return { n, out };
-      });
+      }, [id, items]);
     const seen = [];
     const bad = [];
     for (const [ws, pane] of [['build', 'tiles'], ['build', 'setpieces'], ['props', 'props'], ['props', 'lights'], ['entities', 'entities'], ['entities', 'npcs'], ['entities', 'vehicles'], ['entities', 'scenario'], ['props', 'paint'], ['props', 'paint:all'], ['environment', 'cover'], ['environment', 'terrain'], ['environment', 'sky']]) {
@@ -3379,12 +3388,95 @@ async function editorAssetsFitChecks(browser) {
         await page.click('#ed-mat-view [data-mv="all"]');
       } else await page.click(`#ed-pal-tabs [data-pane="${pane}"]`);
       await frames(page, 3);
-      const r = await outside();
+      const r = await outside('ed-palette', '.ed-pane:not([hidden]) :is(.mat-btn, .tile-btn, .swatch, [data-material], [data-ground])');
       seen.push(`${pane} ${r.n}`);
       if (r.out.length) bad.push(`${pane}: ${r.out.slice(0, 4).join(', ')}${r.out.length > 4 ? ` +${r.out.length - 4}` : ''}`);
       if (shots && pane === 'paint') await page.screenshot({ path: `${shots}/editorux-assets-fit-${width}.png` }).catch(() => {});
     }
     check(bad.length === 0, `at ${width} px every item in the Assets panel lies inside it (${bad.join('; ') || seen.join(', ')})`);
+    // A Style Pack picked: its name has the picker's whole row (Use theme goes under it) and is said in full when pointed at,
+    // and what stands over the cards lies inside the panel too.
+    const pick = (pack) =>
+      page.evaluate((pack) => {
+        const list = document.getElementById('ed-pack');
+        list.value = pack;
+        list.dispatchEvent(new Event('change'));
+        list.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+        return { wide: list.offsetWidth, name: list.selectedOptions[0].text, title: list.title };
+      }, pack);
+    const none = await pick('@themes');
+    const picked = await pick('military');
+    const over = (await outside('ed-palette', ':is(.ed-pal-head, #ed-pal-quick) *')).out;
+    if (shots) await page.screenshot({ path: `${shots}/editorux-pack-picked-${width}.png` }).catch(() => {});
+    await pick('@themes');
+    check(picked.wide === none.wide && picked.title.startsWith(picked.name), `at ${width} px a picked Style Pack's name has the picker's whole row, and its title says it (${picked.wide} of ${none.wide} px; "${picked.name}": "${picked.title.slice(0, 60)}")`);
+    check(over.length === 0, `at ${width} px what stands over the cards lies inside the Assets panel (${over.join('; ')})`);
+    // Taking a prop moves no card: Randomise has its place above the props from the moment the tab opens.
+    if (width === 1100) {
+      await page.click('#ed-modes [data-ws="props"]');
+      await page.click('#ed-pal-tabs [data-pane="props"]');
+      const card = page.locator('#ed-props .tile-btn:visible').first();
+      const top = () => card.evaluate((c) => c.getBoundingClientRect().top);
+      const rest = await top();
+      await card.click();
+      const taken = await top();
+      check(taken === rest && (await page.evaluate(() => window.__editor.tool.kind)) === 'prop' && (await page.isVisible('#ed-prop-random')), `the first prop's card stays under the pointer as it is taken, Randomise in view (${rest} → ${taken} px)`);
+      if (shots) await page.screenshot({ path: `${shots}/editorux-prop-taken.png` }).catch(() => {});
+      // Nor does it stand over nothing: the Gothic pack has no parked vehicles.
+      await page.click('#ed-modes [data-ws="entities"]');
+      await page.click('#ed-pal-tabs [data-pane="vehicles"]');
+      const parked = await page.isVisible('#ed-prop-random');
+      await pick('gothic');
+      const gothic = await page.isVisible('#ed-prop-random');
+      await pick('@themes');
+      check(parked && !gothic, `Randomise stands over the parked vehicles, and goes with them where a Style Pack has none (${parked}, ${gothic})`);
+    }
+    // The side panel, once, as narrow as it gets: the cards of a building, a prop (the longest lists), a moving build (four
+    // numbers in a row) and the map, every section open.
+    if (width === 1100) {
+      const building = await page.evaluate(() => {
+        const ed = window.__editor;
+        const at = (x, z) => ((ed.hoverPoint = { x, y: 0, z }), ed.build.update());
+        ed.setTool({ kind: 'build', part: 'room', style: 'door', stair: 'straight' });
+        at(9, 9);
+        ed.build.pointerDown(false);
+        at(15, 15);
+        ed.build.pointerUp();
+        ed.setTool({ kind: 'select' });
+        ed.run('Add', { kind: 'addEntities', entities: [
+          { id: 'fit_crate', kind: 'prop', model: 'kit.crate.wood', position: [-8, 0, 0], yaw: 0, scale: 1, solid: true },
+          { id: 'fit_block', kind: 'block', position: [-8, 0, 8], size: [2, 0.5, 2], yaw: 0, texture: 'concrete' },
+          { id: 'fit_lift', kind: 'mover', position: [-8, 0, 8], yaw: 0, blocks: ['fit_block'], points: [[0, 0, 0], [0, 4, 0]], mode: 'pingpong', speed: 3, turnSpeed: 45, wait: 2, startActive: true },
+        ] });
+        return ed.doc.setPieces.at(-1).id;
+      });
+      const past = [];
+      const unsaid = [];
+      const cards = [];
+      for (const [name, sel] of [['building', { setPieces: [building] }], ['prop', { entities: ['fit_crate'] }], ['moving build', { entities: ['fit_lift'] }], ['map', null]]) {
+        const id = sel ? 'ed-inspector' : 'ed-ms-body';
+        await page.evaluate(([id, sel]) => {
+          const ed = window.__editor;
+          ed.setSelection({ tiles: [], entities: [], setPieces: [], ...sel });
+          if (!sel) ed.mapSettings.open();
+          for (const d of document.querySelectorAll(`#${id} details`)) d.open = true;
+        }, [id, sel]);
+        await frames(page, 1);
+        const r = await outside(id, '*');
+        cards.push(`${name} ${r.n}`);
+        if (r.n < 30) past.push(`${name}: no card (${r.n} things)`);
+        if (r.out.length) past.push(`${name}: ${r.out.slice(0, 6).join(', ')}${r.out.length > 6 ? ` +${r.out.length - 6}` : ''}`);
+        // (A list may cut what it is on: pointed at, its title says it in full.)
+        unsaid.push(...(await page.$$eval(`#${id} select`, (lists) => {
+          const words = (l) => l.selectedOptions[0]?.text ?? '';
+          for (const l of lists) l.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+          return lists.filter((l) => !l.title.includes(words(l))).map((l) => `${words(l)}: "${l.title}"`);
+        })));
+        if (shots) await page.screenshot({ path: `${shots}/editorux-card-fit-${name.replace(' ', '-')}.png` }).catch(() => {});
+      }
+      check(past.length === 0, `at ${width} px everything on a card lies inside the side panel (${past.join('; ') || cards.join(', ')})`);
+      check(unsaid.length === 0, `a list on a card says all of what it is on, pointed at (${unsaid.join('; ')})`);
+    }
     check(errors.length === 0, `no page errors (${errors.join('; ')})`);
     livePages.delete(page);
     await context.close();
@@ -18016,6 +18108,31 @@ async function zombiesFlow(browser) {
   await tapTab(page); // and another hides it
   check(coop.coop && coop.lists === 1 && coop.rows === 4, `co-op shows the squad as one list (${JSON.stringify(coop)})`);
   check(meSeen.ok, `your row is visible on the scoreboard (${meSeen.why})`);
+  // Down until the next wave, on small screens (DOWN-LINE-WRAPS): the line stands on one row, clear of the box that says
+  // who you watch. (A drawn frame after each change of size, then the line and the box as a player who is down has them.)
+  const small = [];
+  for (const [width, height] of [[640, 360], [844, 390], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction((w) => innerWidth === w, width, { timeout: T(20000) }).catch(() => {});
+    small.push(
+      await page.evaluate(async () => {
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const { hud } = window.__cs;
+        hud.setStatus('playing', 60, false, null);
+        hud.setSpectating('Watching Ser Aurelian Dawnshield', 'Click or ←/→: next player · Space: free camera');
+        const line = document.getElementById('banner');
+        const text = document.createRange();
+        text.selectNodeContents(line);
+        const at = text.getBoundingClientRect();
+        const box = document.getElementById('spectating').getBoundingClientRect();
+        const out = { says: line.textContent, view: [innerWidth, innerHeight], rows: new Set([...text.getClientRects()].map((r) => Math.round(r.top))).size, line: [at.left, at.top, at.right, at.bottom].map(Math.round), box: Math.round(box.top) };
+        hud.setSpectating(null);
+        hud.setStatus('playing', 60, true, null);
+        return out;
+      }),
+    );
+  }
+  check(small.every((s) => s.says === 'Down: back at the next wave' && s.rows === 1 && s.line[0] >= 0 && s.line[2] <= s.view[0] && s.line[3] < s.box), `down, on a small screen: when you are back stands on one row, clear of who you watch (${JSON.stringify(small)})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
 }
@@ -18135,7 +18252,7 @@ async function holdUseChecks(browser) {
   });
   check(!!made, 'MapMaker places an Ammo Box and a health pack');
   await page.keyboard.press('F5');
-  const playing = await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(60000) }).then(() => true, () => false);
+  const playing = (await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(60000) }).then(() => true, () => false)) && (await testPlays(page));
   check(playing, 'the map plays (MapMaker TEST)');
   if (!playing) return void (await page.context().close());
   await holdBots(page);
@@ -18232,7 +18349,9 @@ async function holdUseChecks(browser) {
 }
 
 async function vehiclesFlow(browser) {
-  const page = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
+  const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
+  await ctx.addInitScript(installFrameClock);
+  const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
   await page.goto(`${CLIENT}/?offline=canyon&test=1&god=1`);
@@ -18336,11 +18455,44 @@ async function vehiclesFlow(browser) {
       return out;
     };
   });
-  await page.evaluate(() => (window.__autoInput = { forward: 1, buttons: 0 }));
-  // Headless frame rates vary: wait for the drive rather than a fixed time.
-  await page
-    .waitForFunction((s) => { const p = window.__match.slots[window.__cs.slot].move.pos; return Math.hypot(p.x - s.x, p.z - s.z) > 8; }, start, { timeout: T(10000) })
-    .catch(() => {});
+  // Every correction of your own buggy, in metres: how far each snapshot moved the prediction. `worstCorrection` leaves
+  // out the ones over 6 m, which are snapped; these are read off the prediction itself.
+  await page.evaluate(() => {
+    const proto = Object.getPrototypeOf(window.__cs.local.vehicle);
+    const own = proto.reconcile;
+    window.__pulls = [];
+    proto.reconcile = function (wire, pending) {
+      const was = { ...this.state.pos };
+      own.call(this, wire, pending);
+      const is = this.state.pos;
+      window.__pulls.push(Math.hypot(was.x - is.x, was.y - is.y, was.z - is.z));
+    };
+  });
+  // The drive is stepped (VEHICLES-STEP), 20 frames a second of the page's time however slowly it draws: 8 m on,
+  // 5 s straight on at full speed, then a second to the right. In real time a slow runner's match falls behind and drops your inputs,
+  // or your own page pauses for more than 0.2 s, and the buggy is rightly pulled back by more than the check allows
+  // (up to 6.75 m; docs/perf/2026-12-22-veh-pred/). The same drive in real time is below, its corrections printed.
+  await page.evaluate(() => window.__frameClock.freeze());
+  /** Drive with these controls for `most` stepped frames, or until 8 m from the start (`gone`); what it came to. */
+  const drive = (input, most, gone = false) =>
+    page.evaluate(([input, most, gone, start]) => {
+      window.__autoInput = { ...input, buttons: 0 };
+      const errors = [];
+      let top = 0;
+      let n = 0;
+      const me = window.__match.slots[window.__cs.slot];
+      const buggy = window.__match.mounts[me.mount?.index];
+      const yaw = buggy?.yaw ?? 0;
+      while (n < most && !(gone && Math.hypot(me.move.pos.x - start.x, me.move.pos.z - start.z) > 8)) {
+        errors.push(...window.__frameClock.step(50));
+        n++;
+        top = Math.max(top, Math.abs(buggy?.speed ?? 0));
+      }
+      const c = window.__cs.view.cockpitInteriorState();
+      const by = (buggy?.yaw ?? 0) - yaw;
+      return { n, top: +top.toFixed(1), errors, right: +Math.atan2(Math.sin(by), Math.cos(by)).toFixed(2), wheel: c && +c.wheel.toFixed(2), needles: c?.needles.map((v) => +v.toFixed(2)) };
+    }, [input, most, gone, start]);
+  const off8 = await drive({ forward: 1 }, 200, true);
   const after = await page.evaluate(() => {
     const me = window.__match.slots[window.__cs.slot];
     return { seat: me.mount?.seat, pos: me.move.pos, hud: document.getElementById('weapon-name')?.textContent, alive: me.alive };
@@ -18348,10 +18500,10 @@ async function vehiclesFlow(browser) {
   check(after.seat === 0, `you are in the driver's seat (${after.seat}${after.alive ? '' : ', dead'})`);
   check(Math.hypot(after.pos.x - start.x, after.pos.z - start.z) > 8, `the buggy drives off (${Math.hypot(after.pos.x - start.x, after.pos.z - start.z).toFixed(1)} m)`);
   // Steering turns the cockpit's wheel and the speedometer's needle reads the speed.
-  await page.evaluate(() => (window.__autoInput = { forward: 1, right: 1, buttons: 0 }));
-  const turned = await page.waitForFunction(() => { const s = window.__cs.view.cockpitInteriorState(); return s && s.wheel > 0.3 && s.needles[0] > 0.1 ? s : null; }, null, { timeout: T(10000) }).then((h) => h.jsonValue(), () => page.evaluate(() => window.__cs.view.cockpitInteriorState()));
-  await page.evaluate(() => (window.__autoInput = { forward: 1, buttons: 0 }));
-  check(turned?.wheel > 0.3 && turned?.needles[0] > 0.1, `steering turns the cockpit's wheel and the speedometer reads the speed (${JSON.stringify(turned && { wheel: +turned.wheel.toFixed(2), needles: turned.needles.map((v) => +v.toFixed(2)) })})`);
+  const straight = await drive({ forward: 1 }, 100);
+  const turned = await drive({ forward: 1, right: 1 }, 20);
+  const says = ({ wheel, needles, right }) => JSON.stringify({ wheel, needles, right });
+  check(straight.wheel < 0.1 && turned.wheel > 0.3 && turned.needles[0] > 0.1 && turned.right > 0.2, `steering turns the cockpit's wheel and the buggy, and the speedometer reads the speed (straight on ${says(straight)}, to the right ${says(turned)})`);
   // Raycast suspension (sim/suspension.ts): the host sends the sprung body (ms) and the client draws it, the four
   // tires on pivots at the hubs, rolling with the speed.
   const sprung = await page.evaluate(() => {
@@ -18371,9 +18523,22 @@ async function vehiclesFlow(browser) {
     const v = window.__cs.local.vehicle;
     // The prediction runs ahead of the host by the inputs it hasn't seen yet (a slow page sends several a frame).
     const ahead = Math.abs(m?.speed ?? 0) * ((window.__cs.local.pendingCount + 4) / 60) + 0.5;
-    return { rigid: !!m?.rigid, predicted: v?.mount === m?.index, off: v && m ? +Math.hypot(v.state.pos.x - m.pos.x, v.state.pos.z - m.pos.z).toFixed(2) : null, ahead: +ahead.toFixed(2), worst: v ? +v.worstCorrection.toFixed(2) : null };
+    return { rigid: !!m?.rigid, predicted: v?.mount === m?.index, off: v && m ? +Math.hypot(v.state.pos.x - m.pos.x, v.state.pos.z - m.pos.z).toFixed(2) : null, ahead: +ahead.toFixed(2), worst: +Math.max(...window.__pulls).toFixed(2), snapshots: window.__pulls.length };
   });
-  check(rigid.rigid && rigid.predicted && rigid.off !== null && rigid.off < rigid.ahead && rigid.worst < 1.5, `the buggy drives as a rigid body and your own is predicted, with the host's (${JSON.stringify(rigid)})`);
+  check(rigid.rigid && rigid.predicted && rigid.off !== null && rigid.off < rigid.ahead && rigid.worst < 1.5 && rigid.snapshots > 100 && straight.top > 12, `the buggy drives as a rigid body and your own is predicted, with the host's, every correction of the stepped drive under 1.5 m (${JSON.stringify({ ...rigid, frames: [off8.n, straight.n, turned.n], top: straight.top })})`);
+  const stepErrors = [...off8.errors, ...straight.errors, ...turned.errors];
+  check(stepErrors.length === 0, `nothing went wrong on the page as it was stepped (${stepErrors.slice(0, 3).join(' | ')})`);
+  // Beside it, a drive in real time, as a player has it: straight on for 3 s of the match. Yours is still predicted and
+  // drives; how far it was pulled back is printed, not judged (it follows the runner's speed).
+  const real = await page.evaluate(() => { window.__pulls.length = 0; window.__frameClock.resume(); return window.__match.tick; });
+  await page.waitForFunction((from) => window.__match.tick > from + 180, real, { timeout: T(60000) }).catch(() => {});
+  const live = await page.evaluate((from) => {
+    const me = window.__match.slots[window.__cs.slot];
+    const v = window.__cs.local.vehicle;
+    return { ticks: window.__match.tick - from, predicted: !!me.mount && v?.mount === window.__match.mounts[me.mount.index].index, snapshots: window.__pulls.length, worst: +Math.max(0, ...window.__pulls).toFixed(2) };
+  }, real);
+  console.log(`vehicles, the drive in real time: ${JSON.stringify(live)}`);
+  check(live.ticks > 180 && live.predicted && live.snapshots > 0, `in real time too your own buggy is predicted and corrected by the match's snapshots (${JSON.stringify(live)})`);
   // Dropped from 8 m leaning half a radian: it falls, lands (on its wheels, or tips and rights itself) and ends up
   // on four wheels; the drawn body leans with the sim's roll (the snapshot's ms) on the way. Logged every tick.
   // You step out first (and back in after): your own buggy is drawn where your prediction has it, which runs ahead of
@@ -18967,6 +19132,7 @@ async function troopTruckChecks(browser) {
   check(!!truck, `it places a Troop Truck (${JSON.stringify(truck?.position)})`);
   await page.keyboard.press('F5');
   await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(30000) });
+  await testPlays(page);
   await holdBots(page);
   const at = await sim(page, (m, me) => {
     for (const c of m.combatants()) if (c.bot) { c.bot.nextMountTick = Number.MAX_SAFE_INTEGER; c.move = { pos: { x: c.move.pos.x + 60, y: 0.5, z: c.move.pos.z + 60 }, velY: 0, grounded: false }; }
@@ -19067,6 +19233,7 @@ async function arcTurretChecks(browser) {
 
   await page.keyboard.press('F5');
   await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(30000) });
+  await testPlays(page);
   await holdBots(page);
   // Bots far off (out of its reach); you, tough, out of its reach too until the check starts.
   const at = turret.position;
@@ -19080,10 +19247,16 @@ async function arcTurretChecks(browser) {
     return m ? { charging: !!m.charging, arcing: m.arcing, orb: window.__cs.view.chargeOrb(m.index) } : null;
   });
   await page.waitForFunction(() => [...window.__cs.mounts.mounts.values()].some((x) => x.def.id === 'sentry_arc' && x.alive && !x.charging && !x.arcing), null, { timeout: T(20000) }).catch(() => {});
-  // Step in 11 m in front of it and count the arcs this page is sent.
+  // Step in 11 m in front of it and count the arcs this page is sent; and its charge orb, the largest size of any frame
+  // that shows it winding up. (Waiting for such a frame on the clock ran out on a slow page: 148 match ticks in 20 s.)
   await page.evaluate(() => {
     window.__arcs = 0;
+    window.__orb = 0;
     const s = window.__cs;
+    s.view.scene.onAfterRenderObservable.add(() => {
+      const m = [...s.mounts.mounts.values()].find((x) => x.def.id === 'sentry_arc' && x.charging);
+      if (m) window.__orb = Math.max(window.__orb, s.view.chargeOrb(m.index) ?? 0);
+    });
     const draw = s.view.addArc.bind(s.view);
     s.view.addArc = (pts, color) => {
       if (color === '#8f7bff') window.__arcs++;
@@ -19093,7 +19266,7 @@ async function arcTurretChecks(browser) {
   // The wind-up is judged in match ticks, where the match runs: every tick from the step in logs the turret's charge
   // and your health. (Reading your health once this page draws it charging raced the match: a page drawing a frame
   // every quarter second runs 15 ticks a frame and draws a snapshot behind, so the 45-tick wind-up could be over, and
-  // the first hit in, before the read. `seen`: match ticks into the wind-up by the time this page showed it.)
+  // the first hit in, before the read.)
   const start = await sim(page, (m, me, a) => {
     me.move = { pos: { x: a[0] + 11, y: 0.5, z: a[2] }, velY: 0, grounded: false };
     const turret = m.mounts.find((x) => x.def.id === 'sentry_arc');
@@ -19116,25 +19289,17 @@ async function arcTurretChecks(browser) {
     };
     return me.health;
   }, at);
-  // Its charge orb is drawn while this page shows it winding up.
-  const orb = await page
-    .waitForFunction(() => {
-      const m = [...window.__cs.mounts.mounts.values()].find((x) => x.def.id === 'sentry_arc' && x.charging);
-      const orb = m ? window.__cs.view.chargeOrb(m.index) : 0;
-      return orb > 0 ? orb : null;
-    }, null, { timeout: T(20000) })
-    .then((h) => h.jsonValue(), () => 0);
-  // (How far the match was by the time this page showed it: the old check read your health here.)
-  const seen = await sim(page, (m) => m.__arcLog.ticks - m.__arcLog.first);
   const locked = await meWait(page, (m, me, s) => me.health < s, start, 4, T(60000));
   const wind = await sim(page, (m) => {
     m.step = m.__arcStep;
     return m.__arcLog;
   });
   // Charging began on you, ran the whole wind-up, and the first hit came only after it.
-  check(wind.first >= 0 && wind.full >= wind.first + wind.windUp - 1 && (wind.hit < 0 || wind.hit >= wind.full), `it winds up on you first: charging, no damage yet (${JSON.stringify({ ...wind, seen })})`);
-  check(orb > 0, `its charge orb is drawn while it winds up (${orb})`);
+  check(wind.first >= 0 && wind.full >= wind.first + wind.windUp - 1 && (wind.hit < 0 || wind.hit >= wind.full), `it winds up on you first: charging, no damage yet (${JSON.stringify(wind)})`);
   await page.waitForFunction(() => window.__arcs > 0, null, { timeout: T(10000) }).catch(() => {});
+  // (The page draws behind the match: by the first arc it has drawn, the wind-up before it is drawn too.)
+  const orb = await page.evaluate(() => window.__orb);
+  check(orb > 0, `its charge orb is drawn while it winds up (${orb})`);
   const fired = { ...(await arcState()), arcs: await page.evaluate(() => window.__arcs), health: await sim(page, (m, me) => me.health) };
   check(locked && fired.arcs > 0, `then its arc locks on: you take hits, and the arc is drawn in its colour (${JSON.stringify(fired)})`);
   // Out of its reach: the lock drops.
@@ -27293,6 +27458,17 @@ async function splitscreen11Flow(browser) {
     const own = r.portraits.map((src, i) => !!src && !!r.looks[i] && src.split('?')[0].endsWith(`${r.looks[i].split('.').pop()}.webp`));
     check(own.every(Boolean), `${n} players: each view's HUD shows its own player's portrait (${JSON.stringify({ portraits: r.portraits.map((p) => p?.split('?')[0].split('/').pop()), looks: r.looks })})`);
     check(n === 3 ? !!r.panel && r.panel.box[0] >= 638 && r.panel.box[1] >= 358 && r.panel.lit > 500 : r.panel === null, `${n} players: ${n === 3 ? 'the fourth quarter is the shared panel, its map drawn' : 'no shared panel'} (${JSON.stringify(r.panel)})`);
+    // A guest's HUD is a copy of the page's: made with the loading screen up, it carried an open one, and the first guest's
+    // hid every guest's after it for the whole match (views 3 and 4 with no HUD at all, one start in a few).
+    const open = await page.evaluate(() => {
+      const boxes = [...document.querySelectorAll('.hud-seat')];
+      const own = boxes.map((h) => h.querySelector('#loading-screen').hidden);
+      boxes[0].querySelector('#loading-screen').hidden = false;
+      const seen = boxes.map((h) => getComputedStyle(h).visibility);
+      boxes[0].querySelector('#loading-screen').hidden = true;
+      return { own, seen };
+    });
+    check(open.own.every(Boolean) && open.seen.every((v) => v === 'visible'), `${n} players: no guest's own loading screen is up, and one that is hides nobody's HUD (${JSON.stringify(open)})`);
     // The longest message a mode shows, under a status line of two rows: it ends above the crosshair in every view.
     const said = await page.evaluate(() =>
       [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)].map((hud, i) => {
@@ -28638,6 +28814,47 @@ async function winnerOnBoard(page, who) {
 }
 
 /**
+ * Ends a match with the vote on the next map on, whatever the machine's speed: till the vote is up the pause stands at its
+ * last seconds (it is 6 s long, and a slow page is seconds behind its match); from then on it is as long as the game makes
+ * it. `late`: the match hears of the vote only once the page has shown those seconds for a while. That is how it goes on a
+ * slow machine, where the results card then took the scoreboard's place for the whole vote (CARD-BEFORE-VOTE).
+ * Gives what the vote's panel says as it comes up, and two frames later, with the card up or not.
+ */
+async function endWithVote(page, late = false) {
+  if (late) {
+    await page.evaluate(() => {
+      const post = Worker.prototype.postMessage;
+      window.__lateVote = { send: null, at: 0, frames: 0 };
+      Worker.prototype.postMessage = function (m, ...rest) {
+        if (m?.k !== 'voteopen') return post.call(this, m, ...rest);
+        Worker.prototype.postMessage = post;
+        Object.assign(window.__lateVote, { at: performance.now(), send: () => post.call(this, m, ...rest) });
+      };
+    });
+  }
+  await sim(page, (m) => {
+    m.endMatch();
+    globalThis.__voteHold = setInterval(() => m.phase === 'intermission' && m.phaseEndTick < m.tick + 240 && (m.phaseEndTick = m.tick + 240), 50);
+  });
+  if (late) {
+    await page.waitForFunction(() => {
+      const v = window.__lateVote;
+      return !!v.send && window.__cs.phase() === 'intermission' && window.__cs.timeLeft() <= 5 && performance.now() - v.at > 2500 && ++v.frames > 1;
+    }, null, { timeout: T(30000) }).then(() => page.evaluate(() => window.__lateVote.send()), () => check(false, 'the page asks its match for the vote'));
+  }
+  const says = () => {
+    const el = document.querySelector('#map-vote .mv-left');
+    const left = Number(/(\d+)/.exec(el?.textContent ?? '')?.[1]);
+    return document.getElementById('map-vote')?.hidden === false && Number.isFinite(left) ? { left, card: document.getElementById('match-progress')?.hidden === false } : null;
+  };
+  const opens = await page.waitForFunction(says, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => null);
+  await frames(page, 2);
+  const then = await page.evaluate(says);
+  await sim(page, () => clearInterval(globalThis.__voteHold));
+  return { opens, then };
+}
+
+/**
  * The vote with the post-match card (owner, 2026-12-11: "the countdown/intermission for next map never completed …
  * the 120s still shows"): offline, a match that counts ends with the vote on. The post-match card doesn't hold the
  * intermission while the vote is on (a held scoreboard kept the vote open as long: up to 10 minutes, shown as 120 s),
@@ -28663,13 +28880,11 @@ async function intermissionvoteFlow(browser) {
     if (t) t.startedAt -= 60_000;
     return window.__cs.map;
   });
-  await sim(page, (m) => m.endMatch());
-  const open = await page.waitForFunction(() => {
-    const el = document.querySelector('#map-vote .mv-left');
-    const left = Number(/(\d+)/.exec(el?.textContent ?? '')?.[1]);
-    return document.getElementById('map-vote')?.hidden === false && Number.isFinite(left) ? { left, card: document.getElementById('match-progress')?.hidden === false } : null;
-  }, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => null);
-  check(!!open && open.left <= 20, `the vote opens counting down from about 12 s, not held to 120 (${JSON.stringify(open)})`);
+  // (Late, as on a slow machine: the card's last seconds were over before the vote opened.)
+  const vote = await endWithVote(page, true);
+  check(!!vote.opens && vote.opens.left <= 20, `the vote opens counting down from about 12 s, not held to 120 (${JSON.stringify(vote)})`);
+  // The card comes for the pause's last five seconds: the vote's last two and the three its result stands.
+  check(!!vote.then && (!vote.then.card || vote.then.left <= 2), `a vote that opens late has the scoreboard above it, not the results card (${JSON.stringify(vote)})`);
   // The card with your XP stands above the vote, every choice of it in sight (VOTE-OVER-CARD: the vote lay over all
   // four). The match's last five seconds, when the card is up, are held for the look: the end moves on with the clock.
   await winnerOnBoard(page, 'one player');
@@ -28695,7 +28910,7 @@ async function intermissionvoteFlow(browser) {
   check(both, 'two players on one screen: a match starts (the vote on)');
   if (both) {
     await two.evaluate(() => void (window.__cs.career().startedAt -= 60_000));
-    await sim(two, (m) => m.endMatch());
+    await endWithVote(two);
     await winnerOnBoard(two, 'two players');
     await sim(two, (m) => {
       globalThis.__lastSeconds = setInterval(() => (m.phaseEndTick = m.tick + 290), 100);

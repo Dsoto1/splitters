@@ -14,8 +14,14 @@ as a lost connection does; no report is ever sent.
 | | page | an error nobody catches at 74.5 s, the window "Something went wrong" over the game | no error, no window |
 | Your own look's body | asked for | 37 times, all refused, then never again | 48 times: 46 refused, 2 answered, the last 2 s after the line is back |
 | | page | the same error at 52.2 s, the same window | no error, no window |
+| Your own arms | asked for | 12 times, all refused in 30 s, then never again | 25 times: 24 refused, 1 answered |
+| | the line back after 40 s of play | still a gun without hands 70 s later | the hands are there 17 s later |
+| | page | the same error at 30.4 s, the same window | no error, no window |
+
+![your own arms, before and after](arms.jpg)
 
 - One request of the game is four of the engine's own, so the counts are high; the game's own tries are three (6.5 s), then 10, 30 and 60 s later.
 - With an outage of 15 s the first tries were enough for the other player even without the repair.
-- **Not played yet:** your own arms in first person. They are a file of their own, and in these runs it wasn't refused; the script has that case
-  (`WHO=arms`). A creature's file and a character put together from several parts are covered by unit tests only (`characterRefused.test.ts`).
+- Your own arms are a file of their own; the Paladin wears the shared sleeves, `ranger_arms_m.glb` (`WHO=arms`, 15:37 to 15:41 UTC; the first
+  attempt refused a file nobody asks for, `meshy_paladin_fparms.glb`, and said nothing). Till they come the gun floats in its place, with the repair too.
+- Not played: a creature's file, and a character put together from several parts. Both are covered by unit tests only (`characterRefused.test.ts`).

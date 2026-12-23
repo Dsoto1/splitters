@@ -172,7 +172,7 @@ describe.each(EDITORS)('the Room tool dragged, %s', (_where, designer) => {
       expect(m.now.ok).toBe(false);
       if (end === 'esc') m.build.cancel();
       m.build.pointerUp();
-      expect(m.now.said).toBe(end === 'esc' ? '' : 'Can\'t room: Too long: a building reaches at most 256 m from where it was started');
+      expect(m.now.said).toBe(end === 'esc' ? '' : 'Room: nothing changed. Too long: a building reaches at most 256 m from where it was started');
       m.over(1, 1);
       expect(m.now.ok).toBe(true);
     }
@@ -215,7 +215,7 @@ it('in the Structure Designer a room drawn too far from the structure to join it
     m.over(x + 2, 3);
     m.build.pointerUp();
   }
-  expect(m.now.said).toBe('Can\'t room: Too long: a building reaches at most 256 m from where it was started');
+  expect(m.now.said).toBe('Room: nothing changed. Too long: a building reaches at most 256 m from where it was started');
   expect([buildingsOn(m.history.doc).length, m.history.undoLabels()]).toEqual([1, ['Room']]);
 });
 
@@ -237,7 +237,17 @@ describe.each(EDITORS)('a mirrored building, %s', (_where, designer) => {
     m.build.pointerUp();
   };
 
-  it.each(['room', 'floor', 'ceiling', 'stair', 'deck', 'steps', 'hole', 'post', 'erase'])('pointed at with %s: the card says so in red, with the ways out, and a click changes nothing', (part) => {
+  it.each([
+    ['room', 'Room: nothing changed. '],
+    ['floor', 'Floor: nothing changed. '],
+    ['ceiling', 'Ceiling: nothing changed. '],
+    ['stair', 'Straight stair: nothing changed. '],
+    ['deck', 'Deck 1.5 m: nothing changed. '],
+    ['steps', 'Steps: nothing changed. '],
+    ['hole', 'Floor hole: nothing changed. '],
+    ['post', 'Post: nothing changed. '],
+    ['erase', "Can't erase: "],
+  ])('pointed at with %s: the card says so in red, with the ways out, and a click changes nothing', (part, refused) => {
     const m = mirrored();
     const was = m.history.doc;
     m.hold(part);
@@ -246,8 +256,7 @@ describe.each(EDITORS)('a mirrored building, %s', (_where, designer) => {
     expect(words(m)).not.toContain('open ground');
     expect(m.now.ok).toBe(false);
     click(m);
-    expect(m.now.said).toMatch(/^Can't /);
-    expect(m.now.said.endsWith(`: ${WHY}`)).toBe(true);
+    expect(m.now.said).toBe(refused + (part === 'erase' ? WHY : WHY.replace(/^the/, 'The')));
     expect(m.history.doc).toBe(was);
   });
 

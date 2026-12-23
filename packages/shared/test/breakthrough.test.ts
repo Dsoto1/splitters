@@ -21,6 +21,7 @@ import {
   CORE_BOT_PROFILES,
   BOT_DIFFICULTIES,
   DEFAULT_RULES,
+  agedCheckpoint,
   breakthroughIssues,
   breakthroughMinutesFor,
   breakthroughPoolFor,
@@ -813,6 +814,36 @@ describe('Breakthrough: nobody on one side', () => {
     expect(mode.timeLeft).toBe(left - 10);
   });
 
+  it('whoever is back in the warm-up takes no reinforcement: the round begins with all of them', () => {
+    // The lone attacker went to watch and is back once a defender is there; or, beside another attacker, in the very tick the first defender comes.
+    for (const beside of [false, true]) {
+      const match = new Match(range(), { ...DEFAULT_RULES['core.breakthrough'], teamSizes: [3, 3] }, 4);
+      const filler = new BotFiller(match);
+      const mode = match.mode as unknown as BreakthroughMode;
+      const run = (n: number) => {
+        for (let i = 0; i < n; i++) match.step();
+      };
+      const early = match.addHuman('early', undefined, mode.attackers)!;
+      if (beside) match.addHuman('other', undefined, mode.attackers);
+      run(5 * TICKS);
+      expect(filler.spectate(early.slot, 0)).toBe(true);
+      run(5 * TICKS);
+      const left = mode.timeLeft;
+      match.addHuman('late', undefined, mode.defenders);
+      if (!beside) run(5 * TICKS);
+      expect([mode.pool, mode.timeLeft]).toEqual([18, left]);
+      const back = filler.rejoin(early.slot, 0)!;
+      expect(back.faction).toBe(mode.attackers);
+      run(10 * TICKS);
+      expect([beside, back.alive, mode.pool, mode.timeLeft]).toEqual([beside, true, 18, left - 10]);
+      // The round has begun: from here on it is a death's worth.
+      filler.spectate(back.slot, 0);
+      run(TICKS);
+      filler.rejoin(back.slot, 0);
+      expect(mode.pool).toBe(17);
+    }
+  });
+
   it('an attack nobody is on keeps its reinforcements and its captures, and the clock waits', () => {
     const g = duel(5);
     g.run(2.5, () => g.put(g.att, 2, 16));
@@ -1098,7 +1129,7 @@ describe('Breakthrough: host handoff', () => {
     return parsed!;
   };
   const successorOf = (cp: MatchCheckpoint, age = 0) => {
-    const restore: MatchCheckpoint = { ...cp, timeLeft: cp.timeLeft > 0 ? Math.max(1, Math.round(cp.timeLeft - age)) : 0 };
+    const restore = agedCheckpoint(cp, age);
     const match = new Match(range(), restore.rules, 5);
     const bots = new BotFiller(match, BOT_DIFFICULTIES[restore.skill]);
     const me = restore.players.find((p) => p.succ === 1)!;
@@ -1112,7 +1143,7 @@ describe('Breakthrough: host handoff', () => {
       const i = match.map.entities.findIndex((x) => x.id === id);
       return match.snapshot([]).md!.bo!.find((r) => r[0] === i)!;
     };
-    return { match, mode, onTeam, state };
+    return { match, mode, onTeam, state, bots };
   };
 
   it('the successor carries on in the same sector, with the pool, the clock and a burning charge as they were', () => {
@@ -1222,8 +1253,8 @@ describe('Breakthrough: host handoff', () => {
   });
 
   it('a successor of this build says it reads `bt` (hello hv), so a host prefers it to one that would start the round again', () => {
-    // 1 the ledger and `tl`, 2 `ot`, 3 `kt`, 4 Breakthrough's `bt`, 5 what the modes have besides (who is out, `bt.fp`), 6 what each player carries (`kit`).
-    expect(CHECKPOINT_READS).toBe(6);
+    // 1 the ledger and `tl`, 2 `ot`, 3 `kt`, 4 Breakthrough's `bt`, 5 what the modes have besides (who is out, `bt.fp`), 6 what each player carries (`kit`), 7 how long a place is still kept (`hold`).
+    expect(CHECKPOINT_READS).toBe(7);
   });
 
   it('the team lock (`tl`) carries over with the round and sector, and without `bt` (an older host) too', () => {
@@ -1327,22 +1358,22 @@ describe('Breakthrough: host handoff', () => {
       const run = (m: Match, seconds: number) => {
         for (let i = 0; i < seconds * TICKS; i++) m.step();
       };
-      // 30 s of the minute are left, then the ten seconds.
-      for (const seconds of [29, 39, 41]) {
+      // 27 s of the minute are left (the record is 3 s old), then the ten seconds.
+      for (const seconds of [26, 36, 38]) {
         const next = handed(s.match, checkpointOf(s));
         run(next.match, seconds);
-        expect([seconds, next.mode.outcome, next.mode.pool]).toEqual([seconds, seconds > 40 ? BT_ROUND_DEFENDERS : 0, 0]);
-        if (seconds > 40) continue;
+        expect([seconds, next.mode.outcome, next.mode.pool]).toEqual([seconds, seconds > 37 ? BT_ROUND_DEFENDERS : 0, 0]);
+        if (seconds > 37) continue;
         const c = next.match.addHuman('att', undefined, s.att.faction!, next.match.leaver(['pk:att']))!;
         run(next.match, DEFAULT_RULES['core.breakthrough'].respawnDelayTicks / TICKS + 1);
         expect([c.alive, next.mode.pool, next.mode.outcome]).toEqual([true, 0, 0]);
       }
-      // Ten seconds on, that host goes too: 20 s are left.
+      // Ten seconds on, that host goes too: 14 s are left.
       const second = handed(s.match, checkpointOf(s));
       run(second.match, 10);
-      expect(lfOf(second.match).map((l) => l.g)).toEqual([40]);
+      expect(lfOf(second.match).map((l) => l.g)).toEqual([43]);
       const third = handed(second.match, { ...checkpointOf(s), bt: second.mode.btState() });
-      run(third.match, 29);
+      run(third.match, 23);
       expect(third.mode.outcome).toBe(0);
       run(third.match, 2);
       expect(third.mode.outcome).toBe(BT_ROUND_DEFENDERS);
@@ -1350,6 +1381,59 @@ describe('Breakthrough: host handoff', () => {
       s.mode.pool = 3;
       s.step(300 * TICKS);
       expect(lfOf(s.match).map((l) => [l.due, l.g])).toEqual([[1, 60]]);
+    });
+
+    describe('a link that broke, with no Spectate: the place is held, and the round waits for it no longer over a change of host', () => {
+      const KEY = 'pk:att';
+      /** Time passes on a host's page: nobody moves, and once a second the places that ran out are given up. The second the attack was lost in, if it was. */
+      const pass = (g: { match: Match; mode: BreakthroughMode; bots: BotFiller }, seconds: number): number | null => {
+        for (let t = 1; t <= seconds * TICKS; t++) {
+          for (const c of g.match.combatants()) if (c.bot) c.bot.think = () => ({ seq: 0, forward: 0, right: 0, yaw: 0, pitch: 0, buttons: 0 });
+          g.match.step();
+          if (t % TICKS === 0) g.bots.watch(0, new Set());
+          if (g.mode.outcome === BT_ROUND_DEFENDERS) return t / TICKS;
+        }
+        return null;
+      };
+      /** The lone attacker has fallen, the last reinforcement paid their way back, and their link broke `gone` seconds before the host went. */
+      const over = (gone: number) => {
+        const s = setup({ teamSizes: [3, 3] });
+        s.step(20 * TICKS);
+        s.mode.pool = 1;
+        s.kill(s.att);
+        s.step(5);
+        const old = { match: s.match, mode: s.mode, bots: new BotFiller(s.match) };
+        old.bots.hold(s.att.slot, 'dropped', KEY, 0);
+        expect(pass(old, gone)).toBeNull();
+        const players = s.match.checkpointPlayers((c) => (c.slot === s.att.slot ? handoffKey(KEY) : null), s.def.slot);
+        const next = successorOf(parseCheckpoint(JSON.stringify({ ...checkpointOf(s), fill: 0, players }))!);
+        return { next, side: s.att.faction };
+      };
+
+      it.each([4, 15, 28, 59])('gone %i s before the change: 60 s in all, then the ten seconds', (gone) => {
+        const { next } = over(gone);
+        expect(pass(next, 80)).toBe(70 - gone);
+        expect(next.mode.pool).toBe(0);
+      });
+
+      it('back in their place in time: their one life, paid for once, and the round goes on', () => {
+        const { next } = over(28);
+        expect(pass(next, 31)).toBeNull();
+        const c = next.bots.reclaim(handoffKey(KEY), 'att')!;
+        expect([c.alive, c.deaths, next.mode.pool]).toEqual([true, 1, 0]);
+        expect(pass(next, 90)).toBeNull();
+        expect([c.alive, c.deaths, next.mode.pool]).toEqual([true, 1, 0]);
+      });
+
+      it('back after it: on their side with no life to come back with, so the spent attack is over', () => {
+        const { next, side } = over(28);
+        expect(pass(next, 36)).toBeNull();
+        expect(next.bots.reclaim(handoffKey(KEY), 'att')).toBeNull();
+        const c = next.bots.join('att', undefined, 0, undefined, [KEY, handoffKey(KEY)])!;
+        expect([c.faction, c.alive, next.mode.pool]).toEqual([side, false, 0]);
+        expect(pass(next, 1)).toBeLessThan(1);
+        expect(c.alive).toBe(false);
+      });
     });
 
     it('both sides there: the round has begun for the next host too, whoever is missing at its first moment', () => {
@@ -1363,6 +1447,27 @@ describe('Breakthrough: host handoff', () => {
       expect(next.match.combatants().map((c) => c.faction)).toEqual([s.def.faction]);
       for (let i = 0; i < 5 * TICKS; i++) next.match.step();
       expect(next.mode.pool).toBe(3);
+    });
+
+    it('an older host says nothing of it, but both sides are there: the round has begun, and who is back before its first moment pays', () => {
+      const s = setup({ teamSizes: [3, 3] });
+      s.match.addHuman('third', undefined, s.att.faction!);
+      s.step(20 * TICKS);
+      s.mode.pool = 3;
+      s.att.kills = 1;
+      s.match.spectate(s.att.slot);
+      s.step(5 * TICKS);
+      const lf = s.match.checkpointLeavers((slot) => (slot === s.att.slot ? handoffKey('pk:att') : null), null);
+      expect(lf.map((l) => [l.team, l.due, l.k])).toEqual([[s.att.faction, undefined, 1]]);
+      const { bt, ...rest } = checkpointOf(s);
+      const { b: _b, ...older } = bt!;
+      // (The other attacker had no key: a bot has their place.)
+      const next = successorOf({ ...rest, fill: 2, bt: older, lf } as MatchCheckpoint, 3);
+      expect([next.onTeam(s.att.faction).kind, next.mode.pool]).toEqual(['bot', 3]);
+      const c = next.match.addHuman('att', undefined, s.att.faction!, next.match.leaver(['pk:att']))!;
+      expect(next.mode.pool).toBe(2);
+      for (let i = 0; i < 5 * TICKS; i++) next.match.step();
+      expect([c.alive, next.mode.pool]).toEqual([true, 2]);
     });
 
     it('an older host says nothing of it: the round warms up, as it would there; what isn\'t a number is left out', () => {
