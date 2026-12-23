@@ -68,7 +68,7 @@ async function tab(doc: MapDocument) {
     plan: { exit() {} },
     adoptSelection() {},
     setLevel() {},
-    view: { focus() {} },
+    view: { focus() {}, dropRetired() {} },
     refresh() {},
   };
   return { s: new MapSaving(app as never), lib, storage, history, toasts };

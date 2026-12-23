@@ -1,6 +1,28 @@
 # BLAST-DARK: effects by graphics level (a study, nothing to land before the owner has chosen)
 
-## Second round (14:50 UTC): the hue is kept. This is the proposal now; what follows below it is the first round
+## Third round (15:50 UTC): what warns is never fainter. This is the proposal now
+
+`owner-sheet.jpg` (made again), `toxic-night.jpg` (Medium today, High today, High proposed); code `proto/effects-by-level` ae1a15a5b, real build. Below it the second round, whose code is the same but for this rule; its figures for the toxic cloud and for High's darker fire no longer hold.
+
+**The rule (the lead's):** added light keeps the hue worked out, then is scaled to the brightness it has today. The cloud, the burn ring and the aura turned out to be blended layers, not added light, so the rule also reaches a blended layer by how see-through it is (in full up to 60 % cover, not at all when solid).
+
+How much brighter the effect makes the floor on High, in linear light (0 to 100):
+
+| | bright floor (noon): today / proposed | dark floor (noon): today / proposed | night: today / proposed |
+|---|---|---|---|
+| toxic cloud | 6.67 / 6.67 | 4.15 / 4.12 | 6.52 / 6.50 |
+| jump pad | 24.21 / 24.13 | 14.04 / 13.94 | 16.33 / 16.31 |
+| burn ring | 14.45 / 13.73 | 5.69 / 5.66 | 8.67 / 8.43 |
+| aura | 7.84 / 7.38 | 6.06 / 5.75 | 6.72 / 6.64 |
+
+The burn ring and the aura lose up to 6 %: their nearly solid lines keep the solid colour's rule.
+
+It also lifts the see-through parts of the fires: wreck fire at night 164 94 33 (Medium 209 107 25, second round 150 79 26), hue 28 (Medium 27).
+
+**Reduce flashing on and off, High, noon and night** (58 pairs of pictures): the brightest pixel rises by at most 0.6 of 255, the 99th percentile by 0, the mean by 0.3. Single smoke pixels gain up to 24. Low and Medium are as in the second round. The flicker flows have not run.
+
+---
+## Second round (14:50 UTC): the hue is kept. What follows below it is the first round
 
 `owner-sheet.jpg`, code `proto/effects-by-level` fd8d5a0a8, every picture from a real build of it ("today" is the same build with the change switched off).
 

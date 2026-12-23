@@ -4,8 +4,8 @@ Lane B's weapons session, 23 December 2026. Branch `wip/fix-spawn-unseen` 2205c6
 [2026-12-23-dm-starts.md](2026-12-23-dm-starts.md).
 
 **It does what it says: no start at an unlooked point any more. Deaths within 5 s fall by more than half on Ironworks. It clearly helps on Ironworks and Crossroads, does nothing where the points in front
-were all looked at before, and doesn't help on Halcyon Station. Fights are a fifth slower on Ironworks, 6 % on Crossroads. The 368 matches with the 20 limits are
-being played; until they are in, this isn't a recommendation to land.**
+were all looked at before, and doesn't help on Halcyon Station. Fights are a fifth slower on Ironworks, 6 % on Crossroads. The 368 matches hold all 20 limits.
+Recommendation: take it. It waits for the owner's word (slower fights on Ironworks are the price).**
 
 ## The rule
 
@@ -58,7 +58,13 @@ A tick has 16.7 ms. The worst case needs a Deathmatch of 64 on a map with 64 or 
 
 ## The 368 matches
 
-Being played on the play round's 9d670cb84: its own control, SIDESTEP-EDGE alone, this alone.
+On the play round's 9d670cb84 with this alone (68d77a35d), beside a control (16:58 UTC): **all 20 limits hold in both.** This suite has **no Deathmatch**, the mode the rule is for: it shows that the other modes stay well, not that
+Deathmatch does (that is the table above).
+
+- 338 of the 368 matches have the same kills, deaths after a start and stuck time as the control's; 30 differ (12 Team Deathmatch, 8 Capture the Flag, 8 King of the Hill, 2 Elimination).
+- Control → this: kills a minute 30.1 → 30.0, stuck 1.33 → 1.34 a bot-minute, deaths just after a start 1.3 % in both, captures 1.2 → 1.1 a match, hill held 67.1 → 67.0 %.
+- **Elimination on Erosion went the wrong way in both of its matches:** 70 → 79 and 67 → 77 deaths just after a start (all Elimination: 15.4 → 17.5 %). SIDESTEP-EDGE, which doesn't touch starts, moved the same figure to 17.1 %, so two matches can't
+  tell this from chance.
 
 Scripts: [pairs.py](2026-12-23-spawn-unseen/pairs.py) and [pace.py](2026-12-23-spawn-unseen/pace.py) (the tables), [cost.ts](2026-12-23-spawn-unseen/cost.ts), and
 [measuring.patch](2026-12-23-spawn-unseen/measuring.patch) (the switch `SPAWN_LOOK=off` and the counters, on `proto/dm-starts` 8cebfc0a3).

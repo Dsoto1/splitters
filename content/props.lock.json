@@ -68,7 +68,7 @@
     {"file":"props/cannonballs.glb","source":"kenney-pirate-kit","src":"cannon-ball.glb","triangles":48,"surfaces":["metal"],"bytes":14168,"sha256":"2145ddf8f3924478"},
     {"file":"props/car_beetle.glb","source":"designersoup-car-pack-1","src":"Beatall.fbx","triangles":5707,"bytes":391976,"sha256":"ac9593e7d68c14e2","size":[1.324,1.297,3.45]},
     {"file":"props/car_offroader.glb","source":"designersoup-car-pack-1","src":"Landyroamer.fbx","triangles":5912,"bytes":388104,"sha256":"2460be58b6002ee9","size":[1.612,2.053,3.882]},
-    {"file":"props/car_pickup.glb","source":"designersoup-car-pack-1","src":"Toyoyo Highlight.fbx","triangles":5831,"bytes":379620,"sha256":"471efa65174f744f","size":[2.196,2.241,4.594]},
+    {"file":"props/car_pickup.glb","source":"designersoup-car-pack-1","src":"Toyoyo Highlight.fbx","triangles":5739,"bytes":375880,"sha256":"0bca9c6732fa1514","size":[2.196,2.241,4.594]},
     {"file":"props/car_racer.glb","source":"designersoup-car-pack-1","src":"Tristar Racer.fbx","triangles":4792,"bytes":147252,"sha256":"43c31fdcd6ff1a43","size":[1.93,1.533,4.298]},
     {"file":"props/cardboard_box.glb","source":"kenney-furniture-kit","src":"cardboardBoxClosed.glb","triangles":60,"surfaces":["cardboard"],"bytes":5904,"sha256":"d0518a735c9e664f"},
     {"file":"props/cardboard_open.glb","source":"kenney-furniture-kit","src":"cardboardBoxOpen.glb","triangles":60,"surfaces":["cardboard"],"bytes":5920,"sha256":"99e63a4efa505cb4"},
