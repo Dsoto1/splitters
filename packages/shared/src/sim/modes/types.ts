@@ -52,6 +52,8 @@ export interface ModeHost {
   retrip?(): void;
   /** Breakthrough's second round starts, the sides changed: a respawn paid for in the first is worth nothing in it. */
   forgetDue?(): void;
+  /** A respawn paid for waits for somebody who left play on `team` (Spectator.due): they watch, or are gone from the match for less time than a place is held. */
+  owed?(team: string): boolean;
 }
 
 /** Where a Player Bot should go when it is not fighting, how close counts as there, and how it goes about it (bots/brain.ts OrderGoal). */

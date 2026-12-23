@@ -430,6 +430,8 @@ export interface Spectator {
   due?: boolean;
   /** They chose to watch before play began: they haven't played in this match, so their first Join is no way back into it. */
   early?: boolean;
+  /** Tick they left the match altogether: their link closed as they watched, or their held place ran out (Match.leavers). */
+  gone?: number;
 }
 
 /** Lunar (MatchRules.lunar): the least knockback any blast has (the disc launcher's), so explosions throw players about. */
@@ -1395,6 +1397,10 @@ export class Match {
           forgetDue: () => {
             for (const s of [...this.spectators.values(), ...this.leavers.values()]) delete s.due;
           },
+          owed: (team) =>
+            [...this.spectators.values(), ...this.leavers.values()].some(
+              (s) => !!s.due && s.team === team && s.match === this.matchNo && this.tick - (s.gone ?? this.tick) < AWAY.holdSeconds * TICK_RATE,
+            ),
         })
       : null;
     this.zombies = rules.mode === 'core.zombies' ? this.zombieDirector() : rules.mode === 'core.horde' ? this.hordeDirector() : null;
@@ -2192,6 +2198,7 @@ export class Match {
   private remember(id: string, s: Spectator): void {
     this.leavers.delete(id);
     this.leavers.set(id, s);
+    s.gone = this.tick;
     if (this.leavers.size > LEAVERS_KEPT) this.leavers.delete(this.leavers.keys().next().value!);
   }
 
@@ -2499,7 +2506,8 @@ export class Match {
         this.wantPlace.set(c.slot, { tick: this.tick, after: 0, from });
         return this.sitOut(c);
       }
-    } else if (c.faction && this.mode?.livesFixed?.(c.faction) && !(left?.due && !this.mode.roundToPlay) && this.combatants().some((o) => o !== c && o.faction === c.faction)) {
+    } else if (c.faction && this.mode?.livesFixed?.(c.faction) && (this.mode.roundToPlay ? this.combatants().some((o) => o !== c && o.faction === c.faction) : !left?.due)) {
+      // (With nobody else on their side a round mode's round starts anew; Breakthrough's empty pool stays empty.)
       // (Breakthrough's empty pool: whoever is back has a place someone standing gives up too, but no sooner than after a death.)
       const after = left && sitting === null ? this.rules.respawnDelayTicks : 0;
       // (Whoever fell in the round too: a bot that is out makes room for them first, so it is one that stands only when

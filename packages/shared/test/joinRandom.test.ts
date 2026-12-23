@@ -12,8 +12,8 @@ import { makeMap } from './helpers.ts';
  * players as before and a place for each of its people; the match stays at its size, nobody is there twice, whoever is
  * back is on their side; Breakthrough's list of the fallen is exact, its reinforcements never grow and nobody is paid for
  * with ones it hasn't got; and the next round or wave has everybody in it. A third of the games have no bots: in Zombies
- * every life is somebody's own there, however they come and go. (With nobody on one side a round is a warm-up: another
- * rule, left alone here.)
+ * every life is somebody's own there, however they come and go. Breakthrough with no bots has a trial of its own, in
+ * which its sides may be left with nobody ("Nobody on one side"): every tick against a model of the rule.
  *
  * A longer trial by hand, or one game again by its number:
  *   JOIN_GAMES=400 JOIN_FROM=1000 node_modules/.bin/vitest run packages/shared/test/joinRandom.test.ts
@@ -65,25 +65,27 @@ interface Person {
   at: 'in' | 'watching' | 'gone';
   /** Their side as they left play, as long as the match knows it. */
   side?: string | null | undefined;
+  /** The tick they were gone from the match altogether, if they watched before (or from the change of host on). */
+  goneAt?: number;
 }
 
-/** One game: the first thing that went against the rules, with what led to it, else null. */
-function play(mode: Mode, seed: number): string | null {
+/** One game: the first thing that went against the rules, with what led to it, else null. `empties`: no bots, and a side may be left with nobody. */
+function play(mode: Mode, seed: number, empties = false): string | null {
   const r = random(seed * 7919 + mode.length);
   const pick = <T,>(l: readonly T[]): T | undefined => l[Math.floor(r() * l.length)];
-  const size = 2 + Math.floor(r() * 3);
+  const size = (empties ? 1 : 2) + Math.floor(r() * 3);
   const places = size * 2;
   const map = mapFor(mode);
-  const rules = { ...DEFAULT_RULES[mode], timeLimitSeconds: 600, teamSizes: [size, size] };
+  const rules = { ...DEFAULT_RULES[mode], timeLimitSeconds: 600, teamSizes: [size, size], ...(empties ? { timeLimitSeconds: 0, breakthroughSwap: seed % 4 < 2 } : {}) };
   let m = new Match(map, rules, seed);
   let filler = new BotFiller(m);
   const people: Person[] = [];
   const several = seed % 2 === 0;
   const waves = mode === 'core.zombies';
   const rounds = mode === 'core.elim' || mode === 'core.bomb';
-  const alone = seed % 3 === 0;
+  const alone = empties || seed % 3 === 0;
   /** What the match is filled up to with bots. */
-  const FILL = alone ? 1 : places;
+  const FILL = empties ? 0 : alone ? 1 : places;
 
   const keyOf = (name: string) => `pk:${name}`;
   const first = (name: string) => {
@@ -97,7 +99,10 @@ function play(mode: Mode, seed: number): string | null {
         if (c.bot) c.bot.think = () => ({ seq: 0, forward: 0, right: 0, yaw: 0, pitch: 0, buttons: 0 });
         if (alone) c.invulnerable = true;
       }
+      const check = empties && model();
       m.step();
+      if (check) amiss ||= check();
+      if (empties && m.phase !== 'playing') return void (done = true);
       if (m.tick % 30 === 0) filler.watch(FILL, new Set(), 0);
     }
   };
@@ -128,6 +133,41 @@ function play(mode: Mode, seed: number): string | null {
     + (mode === 'core.breakthrough' ? ` · pool ${push().pool}, fallen ${push().fallen}` : '')
     + ` · lives waiting ${kept().filter((s) => s.due).length} · tick ${m.tick}`;
 
+  /**
+   * Breakthrough's rule for a side with nobody on it, on its own: what the next tick must do to the clock, the
+   * reinforcements and the round, from what there is before it.
+   */
+  const rule = { round: 0, begun: false, empty: 0 };
+  let amiss = '';
+  /** The match of a trial with empty sides is over (the next one would start by itself while time passes). */
+  let done = false;
+  const model = (): (() => string) | null => {
+    const mode = push();
+    if (m.phase !== 'playing' || mode.outcome !== 0) return null;
+    if (rule.round !== mode.round) Object.assign(rule, { round: mode.round, begun: false, empty: 0 });
+    const [attack, defence] = [mode.attackers, mode.defenders].map((x) => team(x).length > 0) as [boolean, boolean];
+    const both = attack && defence;
+    rule.begun ||= both;
+    const { pool, clockEnd } = mode;
+    // (A respawn paid for, of whoever watches or has been gone for less than a minute.)
+    const x = m as unknown as { spectators: Map<number, Spectator>; leavers: Map<string, Spectator> };
+    const left = (p: Person) => (p.at === 'watching' ? x.spectators.get(p.slot) : p.at === 'gone' ? x.leavers.get(handoffKey(keyOf(p.name))) : undefined);
+    const owed = people.some((p) => left(p)?.due && left(p)!.team === mode.attackers && (p.at === 'watching' || m.tick + 1 - p.goneAt! < 60 * TICK_RATE));
+    const nothing = pool === 0 && !owed && !team(mode.attackers).some((c) => m.hasLife(c));
+    rule.empty = rule.begun && nothing && defence && !attack ? rule.empty + 1 : 0;
+    const lost = rule.begun && nothing && (attack || rule.empty === 10 * TICK_RATE);
+    const clock = clockEnd - (m.tick + 1) + (both ? 0 : 1);
+    return () => {
+      const over = m.phase !== 'playing' || mode.outcome !== 0;
+      if (over && !both) seen[attack ? 'joined' : 'lost']++;
+      if (!over && rule.begun && !both) seen.waited++;
+      if (over !== (lost || (both && clock <= 0))) return `the round is ${over ? '' : 'not '}over: ${pool} reinforcements, ${both ? 'both sides there' : attack ? 'no defender' : 'no attacker'}, for ${rule.empty} ticks`;
+      if (over) return '';
+      if (mode.clockEnd - m.tick !== clock) return `the clock went from ${clockEnd - m.tick + 1} to ${mode.clockEnd - m.tick}`;
+      return mode.pool === pool || (!rule.begun && mode.pool > pool) ? '' : `${pool} reinforcements became ${mode.pool}`;
+    };
+  };
+
   /** The match goes to another player's page, by the record a host sends (game/matchHost.ts, checkpoint). */
   const handOver = (to: Person) => {
     const keys = new Map(people.filter((p) => p.at !== 'gone').map((p) => [p.slot, handoffKey(keyOf(p.name))]));
@@ -154,16 +194,19 @@ function play(mode: Mode, seed: number): string | null {
     next.resume(cp.phase, cp.timeLeft, cp.teams);
     m.destroy();
     m = next;
+    for (const p of people) p.goneAt = m.tick;
     Object.assign(to, { slot: me.slot, at: 'in' });
-    m.step();
+    if (empties) step(1);
+    else m.step();
   };
 
   /** One thing that happens: what it was (null: nobody could), and what it does to the count. */
   type Deed = { say: string; kind: 'death' | 'time' | 'first' | 'back' | 'switch' | 'host' | 'leaves' };
   const something = (only: boolean): Deed | null => {
-    const x = r();
+    // (Time passes more often where sides are left empty: that is when their rule works.)
+    const x = empties && only && r() < 0.12 ? 1 : r();
     /** (With no bots, somebody of each side is there and stands at all times: else the round or the match is lost, or a bot comes.) */
-    const last = (c?: Combatant | null) => alone && !!c?.alive && !team(c.faction).some((o) => o !== c && o.alive && !o.away);
+    const last = (c?: Combatant | null) => alone && !empties && !!c?.alive && !team(c.faction).some((o) => o !== c && o.alive && !o.away);
     const who = (...at: Person['at'][]) => pick(people.filter((p) => at.includes(p.at)));
     if (x < 0.3) {
       const c = pick(m.combatants().filter((o) => o.alive));
@@ -190,6 +233,7 @@ function play(mode: Mode, seed: number): string | null {
       if (!p || last(m.slots[p.slot])) return null;
       const secs = pick([0.05, 0.05, 20])!;
       if (p.at === 'in') p.side = m.slots[p.slot]?.faction;
+      p.goneAt = m.tick;
       filler.hold(p.slot, 'dropped', keyOf(p.name), FILL, secs);
       p.at = 'gone';
       return { say: `${p.name}'s link is gone, their place held ${secs} s`, kind: 'leaves' };
@@ -202,10 +246,10 @@ function play(mode: Mode, seed: number): string | null {
       const c = held ?? filler.join(p.name, undefined, FILL, undefined, keys);
       if (!c) return null;
       Object.assign(p, { at: 'in', slot: c.slot });
-      return { say: `${p.name} is back${held ? ' in the place held for them' : ''}`, kind: 'back' };
+      return { say: `${p.name} is back${held ? ' in the place held for them' : ''}`, kind: empties && p.side === undefined ? 'first' : 'back' };
     }
     if (x < 0.86) {
-      if (people.length >= places - 1) return null;
+      if (people.length >= places - (empties ? 0 : 1)) return null;
       return first(`N${people.length}`) ? { say: `N${people.length - 1} joins for the first time`, kind: 'first' } : null;
     }
     if (x < 0.9) {
@@ -218,7 +262,8 @@ function play(mode: Mode, seed: number): string | null {
       if (p) handOver(p);
       return p ? { say: `${p.name} takes over as host`, kind: 'host' } : null;
     }
-    const n = 1 + Math.floor(r() * 260);
+    // (Long enough, now and then, for the ten seconds of an attack nobody is on, or for the minute a place is held.)
+    const n = empties && r() < 0.5 ? pick([599, 600, 601, 3600, 4300])! : 1 + Math.floor(r() * 260);
     step(n);
     return { say: `${n} ticks pass`, kind: 'time' };
   };
@@ -226,23 +271,32 @@ function play(mode: Mode, seed: number): string | null {
   const trail: string[] = [];
   const wrong = (what: string) => `${mode}, game ${seed}: ${what}\n  ${trail.slice(-9).join('\n  ')}`;
 
-  for (let i = 0; i < (alone ? 3 : 1) + Math.floor(r() * Math.min(3, places - 2)); i++) first(`P${i}`);
+  for (let i = 0; i < (empties ? Math.min(3, places) : (alone ? 3 : 1) + Math.floor(r() * Math.min(3, places - 2))); i++) first(`P${i}`);
   // (A second player at the host's own screen has no key: a bot has their place at the next host.)
   if (r() < 0.5 && !alone) filler.join('Seat', undefined, FILL);
   filler.rebalance(FILL);
   step(TICK_RATE);
   for (const c of m.combatants()) c.invulnerable = waves;
   for (let t = 0; waves && t < 60 * TICK_RATE && m.zombies!.fought === null; t++) step(1);
-  if (mode === 'core.breakthrough') push().pool = Math.floor(r() * 5);
+  if (mode === 'core.breakthrough' && !empties) push().pool = Math.floor(r() * 5);
 
   /** The round somebody has won already: it waits for the next. */
   let won = '';
   /** With no bots: the lives in this wave, one each less whoever fell. */
   let own = { at: '', lives: 0 };
-  for (let turn = 0; turn < TURNS && m.phase === 'playing'; turn++) {
+  /** The round whose reinforcements are nearly spent (a trial with empty sides: once both have had somebody in it). */
+  let spent = 0;
+  for (let turn = 0; turn < TURNS && m.phase === 'playing' && !done; turn++) {
+    if (empties && rule.begun && spent !== rule.round) {
+      spent = rule.round;
+      push().pool = Math.floor(r() * 4);
+    }
     const before = new Map(sides().map((s) => [s, lives(s)]));
     step(1);
-    if (m.phase !== 'playing') break;
+    if (amiss) return wrong(amiss);
+    if (m.phase !== 'playing' || done) break;
+    const after = new Map(sides().map((s) => [s, lives(s)]));
+    const on = new Map(people.filter((p) => p.at === 'in').map((p) => [p, m.slots[p.slot]!.faction]));
     const at = now();
     if (rounds && sides().some((s) => !lives(s))) won = at;
     if (own.at !== at) own = { at, lives: people.length };
@@ -265,7 +319,8 @@ function play(mode: Mode, seed: number): string | null {
       }
       if (m.phase === 'playing' && !alone && m.combatants().length !== FILL) return wrong(`${m.combatants().length} in a match for ${FILL}`);
     }
-    if (m.phase !== 'playing') break;
+    if (amiss) return wrong(amiss);
+    if (m.phase !== 'playing' || done) break;
     const did = (kind: Deed['kind']) => deeds.filter((d) => d.kind === kind).length;
 
     const names = m.combatants().map((c) => c.name);
@@ -278,8 +333,21 @@ function play(mode: Mode, seed: number): string | null {
     }
     // (With a new host a round starts again, everybody in it.)
     if (now() !== at || won === at || (rounds && did('host'))) continue;
-    if (!both || !everyone()) continue;
+    if (empties ? !rule.begun || push().outcome !== 0 : !both || !everyone()) continue;
     if (mode === 'core.breakthrough' && push().pool > pool) return wrong(`${push().pool - pool} more reinforcements`);
+    if (empties) {
+      const attackers = push().attackers;
+      // (Whoever comes to the attack for the first time is a life more, as long as it has reinforcements; whoever is back
+      // has one of them, unless their respawn was paid for.)
+      const more = lives(attackers) - was.get(attackers)!.lives;
+      // (A team change asked for goes through within the next ticks.)
+      const moved = [...on].filter(([p, side]) => p.at === 'in' && side !== m.slots[p.slot]!.faction).length;
+      if (more > (pool > 0 ? did('first') + moved : 0)) return wrong(`${more} more lives for ${attackers}`);
+      const fewer = after.get(attackers)! - lives(attackers);
+      // (A place held runs out as time passes, with the life in it.)
+      if (!did('time') && fewer > did('death') + did('leaves') + moved) return wrong(`${fewer} fewer lives for ${attackers}`);
+      continue;
+    }
     // (With no bots whoever comes to Breakthrough's attack is a life more, as long as it has reinforcements.)
     if (alone && pool > 0) continue;
     if (alone && waves) {
@@ -315,6 +383,9 @@ function play(mode: Mode, seed: number): string | null {
   return null;
 }
 
+/** What the trial with empty sides has come across: ticks a round waited, rounds lost with nobody on the attack, and those lost as somebody joined it in vain, or fell with no defender there. */
+const seen = { waited: 0, lost: 0, joined: 0 };
+
 describe('joining at random', () => {
   it.each(MODES)('%s', (mode) => {
     const wrong: string[] = [];
@@ -323,5 +394,17 @@ describe('joining at random', () => {
       if (w) wrong.push(w);
     }
     expect(wrong.length ? `${wrong.length} of ${GAMES} games:\n${wrong.slice(0, 3).join('\n')}` : '').toBe('');
+  }, 20_000 + GAMES * 2_000);
+
+  it('core.breakthrough, no bots, its sides left empty', () => {
+    const wrong: string[] = [];
+    for (let seed = FROM; seed < FROM + GAMES * 2; seed++) {
+      const w = play('core.breakthrough', seed, true);
+      if (w) wrong.push(w);
+    }
+    if (process.env.JOIN_GAMES) console.log(JSON.stringify(seen));
+    expect(wrong.length ? `${wrong.length} of ${GAMES * 2} games:\n${wrong.slice(0, 3).join('\n')}` : '').toBe('');
+    // (The trial has met what it is for.)
+    expect(Object.values(seen).every((n) => n > 0)).toBe(true);
   }, 20_000 + GAMES * 2_000);
 });
