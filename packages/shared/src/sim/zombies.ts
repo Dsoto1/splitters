@@ -1,4 +1,5 @@
 import { horizontalDistance, type Vec3 } from '../math.ts';
+import type { WaveCheckpoint } from '../net/handoff.ts';
 import type { GameEvent } from '../protocol.ts';
 import { PLAYER, TICK_RATE } from './constants.ts';
 
@@ -51,6 +52,8 @@ const SAME_FLOOR = 2.5;
  * up or down), is lost (stuck, or on ground it can't leave): it rises again elsewhere, so a wave can always be beaten.
  */
 export const ZOMBIE_LOST_SECONDS = 30;
+/** After a change of host in a wave, the first of those left rises this much later (s): everyone has time to reconnect. */
+export const HANDED_WAVE_SECONDS = 5;
 
 /** The most players (people and Player Bots) a Zombies match takes (owner, 2026-11-11: 16 for now, and a bigger horde). */
 export const ZOMBIES_MAX_PLAYERS = 16;
@@ -142,6 +145,11 @@ export class ZombieSurvival {
   /** Zombies still to beat this wave (up and yet to come). */
   get left(): number {
     return this.toSpawn + this.alive.size;
+  }
+
+  /** The wave being fought (whoever fell in it waits for the next), null in a break or once the game is over. */
+  get fought(): number | null {
+    return this.phase === 'wave' && !this.over ? this.wave : null;
   }
 
   /** Seconds until the next wave starts (0 during a wave). */
@@ -258,5 +266,29 @@ export class ZombieSurvival {
   /** [wave, zombies left, seconds to the next wave, best wave]. */
   snapshot(): [number, number, number, number] {
     return [this.wave, this.left, this.breakSeconds, this.best];
+  }
+
+  /** Host handoff: the wave as it stands, for the checkpoint (`zo`; net/handoff.ts WaveCheckpoint). */
+  zoState(): WaveCheckpoint {
+    return [this.wave, this.best, this.left, this.phase === 'break' ? Math.max(1, this.breakSeconds) : 0];
+  }
+
+  /**
+   * Host handoff: carry on from a checkpoint's `zo`, `age` seconds old (Match.resume, after its reset; null: between
+   * matches, where only the best wave comes over). A break goes on, for a second at least; a wave goes on with as many as
+   * were left of it, who rise anew. The fallen wait for the next wave as they did, and what the old host said and gave for
+   * a wave isn't said or given again.
+   */
+  restoreZoState([wave, best, left, seconds]: WaveCheckpoint, age: number | null): void {
+    this.best = Math.max(this.best, best, wave);
+    if (age === null) return;
+    this.wave = wave;
+    if (seconds > 0 || !left) {
+      this.breakUntil = this.host.tick + Math.max(1, seconds - age) * TICK_RATE;
+      return;
+    }
+    this.phase = 'wave';
+    this.toSpawn = left;
+    this.nextSpawn = this.host.tick + HANDED_WAVE_SECONDS * TICK_RATE;
   }
 }

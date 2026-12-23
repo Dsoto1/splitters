@@ -61,6 +61,15 @@ describe('CTF overtime', () => {
     expect(ctfOvertimeSeconds(LIMIT)).toBe(120);
   });
 
+  it("the snapshot has each team's flag time in whole seconds, in overtime only", () => {
+    const { match, ctf } = setup();
+    ctf.carryTicks.set(B.id, 61 * TICK_RATE + 59);
+    ctf.carryTicks.set(A.id, 0);
+    expect(ctf.snapshot().ft).toBeUndefined();
+    toTheClock(match);
+    expect(ctf.snapshot().ft).toEqual([0, 61]);
+  });
+
   it('the clock running out with the captures level starts overtime: no end, a message, overtime on the clock', () => {
     const { match, ctf } = setup();
     const ev = toTheClock(match);
