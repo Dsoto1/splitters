@@ -140,6 +140,9 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - Files, once the count is read: `atmosphere.ts`, `shadowCache.ts`, `seatCascades.test.ts`. No code yet; the count of what the second view draws runs on Sunstone Crag, St. Jasper's and Market Town.
 - **Read, not measured:** a further seat's shadow map differs from the first's in two ways besides the missing cache. (1) It has no rule for leaving a caster out of a cascade, so every caster is drawn in all three, also both of the trees' shadow sets. (2) Its squares are placed and sized another way (Babylon's own, not round the camera with a margin), so its texels have another size: a possible cause of CORNICE-SEAT-SHADE.
 
+## Claim (2026-12-23 13:05 UTC, the perf session): SEAT-DEPTH, still scenery out of the second seat's far shadow parts (lead's yes 12:59)
+- `wip/fix-seat-depth` 812e8f4b4 from 3ccb683f1: `atmosphere.ts` (`castsIn`, `sortPending`), `shadowCasters.ts` (`stillReach`), `perfSwitches.ts` (`seatdepth`), `seatCascades.test.ts`. Test failed first, 68 shadow tests pass. Pictures and counts to come; for the drawing round after LANE-B-NEXT-6.
+
 ## Claim (2026-12-23 02:42 UTC, the perf session): two small cures, lead's go 02:26
 - **The clouds' shade let go whole** (the rest of MM-TEST-TEXTURE), `wip/fix-cloud-shade` from main 10138c591: `layerOff` in `cloudLayer.ts`, its test, one changelog line.
 - **The first dropped weapon's ring** (PICKUP-FIRST-DRAW), on `wip/fix-warm-rest` after a0dc8f381: the ring in `createPickupVisual` (`pickupVisuals.ts`) and the warm-up in `view.ts`, with a test.
