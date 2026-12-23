@@ -14446,29 +14446,38 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
     const hip = await page.evaluate(() => window.__cs.view.opticRoot.scaling.asArray().map((x) => +x.toFixed(2)));
     // (The gun's rounds and the longest frame beside it: a red line then says whether nothing was fired or the shot was
     // fired and its star never drawn. A star lives 60 to 80 ms; a slow machine's frame is longer.)
+    // The page looks for the star itself, from before the trigger is held, and the match's own magazine is filled up again
+    // after each shot: held down, the gun's 4 + 8 rounds are gone after 12 s of match time, and a page slow enough to
+    // look later than that waited for a shot that never came.
     await page.evaluate(() => {
       const c = window.__cs;
-      const mag = () => c.local.inventory.get(c.local.held)?.[0] ?? null;
-      const s = (window.__starStep = { from: mag(), now: mag(), longest: 0, at: performance.now(), on: true });
+      const s = (window.__starStep = { rounds: 0, drawn: false, longest: 0, at: performance.now(), on: true });
       const look = () => {
         if (!s.on) return;
         const t = performance.now();
         s.longest = Math.max(s.longest, t - s.at);
         s.at = t;
-        s.now = Math.min(s.now, mag() ?? s.now);
+        const me = window.__match.slots[c.slot];
+        const w = me?.weapons.get(me.current);
+        const full = w?.def.magazine ?? 0;
+        if (w && w.def.id === 'core.railgun' && w.mag < full) {
+          s.rounds += full - w.mag;
+          w.mag = full;
+        }
+        if (c.view.flash?.isEnabled()) s.drawn = true;
         requestAnimationFrame(look);
       };
-      requestAnimationFrame(look);
+      look();
       window.__autoInput = { buttons: 2 };
     });
-    const fired = await page.waitForFunction(() => window.__cs.view.flash?.isEnabled(), null, { timeout: T(30000), polling: 'raf' }).then(() => true, () => false);
+    const fired = await page.waitForFunction(() => window.__starStep.drawn, null, { timeout: T(30000), polling: 'raf' }).then(() => true, () => false);
     const shot = await page.evaluate(() => {
       const s = window.__starStep;
       s.on = false;
       const c = window.__cs;
-      return { rounds: s.from - s.now, longest: Math.round(s.longest), gun: c.view.viewWeapon, raising: c.local.raiseTicks, phase: c.phase(), alive: !!c.local.alive };
+      return { rounds: s.rounds, longest: Math.round(s.longest), gun: c.view.viewWeapon, raising: c.local.raiseTicks, phase: c.phase(), alive: !!c.local.alive };
     });
-    const seen = fired ? 'the star was drawn' : shot.rounds > 0 ? `${shot.rounds} fired and the star never drawn` : 'no shot was fired';
+    const seen = fired ? `the star was drawn, ${shot.rounds} fired` : shot.rounds > 0 ? `${shot.rounds} fired and the star never drawn` : 'no shot was fired';
     await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
     await drawn(30);
     const star = await built();
