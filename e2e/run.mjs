@@ -1257,6 +1257,8 @@ async function editoruxFlow(browser) {
     delete m.items['prop:kit.drum.steel'];
   });
   await clickTool(page, '[data-tool="prop:kit.crate.wood"]');
+  // (A picture is made once its card is in view: the drum's is below the crate's, which can be picked without scrolling.)
+  await page.locator('[data-tool="prop:kit.drum.steel"]').scrollIntoViewIfNeeded();
   await page.waitForFunction(() => document.querySelector('[data-tool="prop:kit.drum.steel"] .thumb img')?.src.startsWith('data:image/png'), null, { timeout: T(30000) }).catch(() => {});
   const propPics = await page.evaluate(() => ({ barrel: !!document.querySelector('[data-tool="prop:kit.drum.steel"] .thumb img')?.src.startsWith('data:image/png'), crate: document.querySelector('[data-tool="prop:kit.crate.wood"] .thumb')?.dataset.atlas, loaded: [...window.__editor.paletteAtlas.loaded] }));
   check(propPics.barrel && propPics.crate === 'kitprops', `a prop missing from the atlas is rendered at runtime, the rest come from its pack's atlas (${JSON.stringify(propPics)})`);
