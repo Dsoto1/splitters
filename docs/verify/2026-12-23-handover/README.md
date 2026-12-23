@@ -31,7 +31,8 @@ so a life given back, or a line said twice, for a moment shows too. Bots stand s
 
 ## What it found
 
-`wip/lane-b-modes` a1f6f1b500 on both sides, 2026-12-23, software rendering, one case at a time; every picture looked at.
+`wip/lane-b-modes` a1f6f1b500 on both sides, 2026-12-23, software rendering, one case at a time; every picture looked at
+([one sheet](cases.jpg)).
 
 | Case | Checks | Seen |
 | --- | --- | --- |
@@ -41,7 +42,7 @@ so a life given back, or a line said twice, for a moment shows too. Bots stand s
 | `koth` | 9 right | the second hill keeps its seconds and moves on when they are up; 31 to 12 |
 | `bomb` | 16 right | round 5 again at 2 to 2, round 6 after the break at 2 to 3, everybody in it, sides right, no round counted twice |
 | `forts` | 10 right | the fight, its overtime and the clock go on, 12 pieces where they stood with their health; the match ends once, on kills |
-| `life` | 60 right, 3 WRONG (one line's words, below) | nobody stood up by coming back, whichever way, nor with the next host; the score stays theirs |
+| `life` | 60 right, 3 WRONG (one line's words, below); `life.elim` again since: 21 right | nobody stood up by coming back, whichever way, nor with the next host; the score stays theirs |
 
 The same with today's main (04b5b43ac8) on one side: the match goes on, what the older page doesn't know starts as it
 does today, everybody's score stays, no page reloads.
