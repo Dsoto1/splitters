@@ -269,7 +269,14 @@ export async function mergeLevel(scene: Scene, sources: readonly MergeSource[], 
     const byKey = new Map(group.sources.map((s) => [s.key, s]));
     const colorKeys = [...group.colorLayer.keys()];
     const normalKeys = [...group.normalLayer.keys()];
-    const [colors, normals] = await Promise.all([Promise.all(colorKeys.map((k) => byKey.get(k)!.color())), Promise.all(normalKeys.map((k) => byKey.get(k)!.normal!()))]);
+    const [colors, normals] = await Promise.all([Promise.all(colorKeys.map((k) => byKey.get(k)!.color())), Promise.all(normalKeys.map((k) => byKey.get(k)!.normal!()))]).catch((e: unknown) => {
+      // A picture never came, so the level stays as it was built: the sizes merged by now go, or they'd be drawn beside the pieces they were made from.
+      for (const m of out) {
+        for (const t of m.material?.getActiveTextures() ?? []) t.dispose(); // (The arrays too, which a material doesn't free with its own.)
+        m.dispose(false, true);
+      }
+      throw e;
+    });
     if (scene.isDisposed) return null;
     const colorArray = arrayTexture(scene, colors, size, `levelColors_${size}`);
     const normalArray = normals.length ? arrayTexture(scene, normals, size, `levelNormals_${size}`) : null;
