@@ -9,8 +9,8 @@ lists). Each building is a landing of its own, with pictures to the owner first.
 
 | Building | Can start now | Waits |
 |---|---|---|
-| **The Sentinel Chapel** | drafted on a scratch copy, `draft-chapel.json`; lane A has read its new pieces and said yes (`CHAPEL_PIECES.md`) | lane A's reading of the last changes, then corrected pictures and the owner's yes |
-| **Harlan Pryce and Ravelstone** | the officers' floor on all three floors, with offices, washrooms and showers (74 steps, drafted); the low west wing with its arches (18 steps, drafted); windows on both blank ends (2 steps, tried) | the middle of the front: band of small windows, wide bay window (a new piece, request 11) |
+| **The Sentinel Chapel** | the final draft stands on a scratch copy, `draft-chapel.json`; lane A has read its new pieces and said yes (`CHAPEL_PIECES.md`) | **the owner's yes** |
+| **Harlan Pryce and Ravelstone** | a new middle as one set piece, drafted: round arch, band of small windows, bay window, two round towers, straight stairs, and on every floor an officer's home, an office and a washroom; the low west wing with its arches; windows on both blank ends. All of it is one list of 71 steps, on top of the chapel's | lane A's reading of the new middle, then pictures and the owner's yes |
 | **DeVarne** | the brick walk across its court (drafted); paired windows on the north end; portraits, stands, name plates (small new pieces) | new offices inside, on three floors: 15 rooms |
 | **Wexcombe, clock tower, Coldbrook Gate** | windows on the blank east end (1 step, tried); a mended edge at the clock tower's landing; planting along the street | nothing that matters: the sunk mess hall is there already, with its piers, timber ceiling, long tables and fireplace |
 | **Brennock** | windows on both ends (2 steps, tried) | classrooms that differ: 23 near-identical rooms today |
@@ -53,11 +53,11 @@ Counted with the chapel's draft in place:
 **Props are the tight one.** The next halls have to swap furniture, not add it. DeVarne's 14 hall bays hold 150
 props and 342 solid blocks today, so rebuilding them gives the room the others need.
 
-**Harlan Pryce, tried on top of the chapel (23 December):** the officers' floor with lane A's in-house furniture, the west
-wing, the windows on both ends and that hall's doubled walls taken out, as one list. It was 3 solid blocks and 9 props over, so
-four bays upstairs give up what nobody can reach: the closets, the desks and the inner wall of their shut rooms. With that,
-109 steps, the map has 2,997 solid blocks and 1,492 props. It is still four kinds of prop over (124 of 120), so its
-furniture is chosen again before anybody sees it.
+**Harlan Pryce, tried on top of the chapel (23 December):** the new middle, the west wing, the windows on both ends and that
+hall's doubled walls taken out, as one list. The map then has 2,965 solid blocks, 1,495 props, 197 lights and 120 kinds of prop, so
+every number is inside its limit. For that, four bays upstairs give up what nobody can reach (the closets, the desks and the
+inner wall of their shut rooms), and three old kinds of prop go from the whole map: rugs and toilets for pieces it has already,
+six pot plants without a replacement.
 
 ## The order I propose
 

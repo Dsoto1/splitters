@@ -1,5 +1,5 @@
 {
- "$comment": "DRAFT, NOT APPLIED: the wide Sentinel Chapel, tried on a scratch copy on 2026-12-23 (second version). Nothing of it is on the map; it waits for the owner's yes. Today's chapel comes out and a new one stands in its place: a front with two stair towers and a porch, five bays with a nave of three cells and an aisle of one on either side, and behind the altar a hall of one cell with a room of two by two in each back corner, a stair down to a small office and a store. The ground is levelled, two walks lead round it, the cannon, some trees and laurels, two starts and three pickups move with it. Needs the pieces in patches/chapel-pieces.patch first (CHAPEL_PIECES.md; the campus session builds them, lane A reads them first). Replay, with that patch in and pnpm content:rebuild run: SEED=6 node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts maps/st_johns.json <out.json> docs/map-briefs/st_johns/draft-chapel.json",
+ "$comment": "DRAFT, NOT APPLIED: the wide Sentinel Chapel, tried on a scratch copy on 2026-12-23 (final draft). Nothing of it is on the map; it waits for the owner's yes. Today's chapel comes out and a new one stands in its place: a front with two stair towers and a porch, five bays with a nave of three cells and an aisle of one on either side, and behind the altar a hall of one cell with a room of two by two in each back corner, a stair down to a small office and a store. The ground is levelled, two walks lead round it, the cannon, some trees and laurels, two starts and three pickups move with it. Needs the pieces in patches/chapel-pieces.patch first (CHAPEL_PIECES.md; the campus session builds them, lane A reads them first). Replay, with that patch in and pnpm content:rebuild run: SEED=6 node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts maps/st_johns.json <out.json> docs/map-briefs/st_johns/draft-chapel.json",
  "steps": [
   {
    "op": "delpiece",
@@ -1032,12 +1032,12 @@
    "z": 56,
    "pos": [
     11.84,
-    3.4,
+    3.39,
     56
    ],
    "fields": {
     "Width": 15.72,
-    "Thickness": 0.08,
+    "Thickness": 0.1,
     "Depth": 39.4
    },
    "rowSelects": {

@@ -1,16 +1,27 @@
 # New pieces for a wide chapel: what they are, for lane A's review
 
-23 December 2026, second version. Written by the campus session. **Nothing of this is in the game.** The pieces stand in
+23 December 2026, final version. Written by the campus session. **Nothing of this is in the game.** The pieces stand in
 a throwaway checkout, and the owner has yet to say whether the chapel is built. `patches/chapel-pieces.patch` holds their
-sources and tests (it applies to main `e9ebcaad6` and `b65b78b92`), `patches/chapel-pieces-changes.diff` only what changed
-since the version lane A read (but for one test, below); after applying the patch, `pnpm content:rebuild` makes the
+sources and tests (it applies to main `e9ebcaad6`, `b65b78b92` and `f97425a37`), `patches/chapel-pieces-changes.diff` only what changed
+since the version lane A said yes to; after applying the patch, `pnpm content:rebuild` makes the
 models, the tables and the locks again. Requests 13 (tall windows with stepped buttresses) and 14 (chapel lamps, flags,
 hymn boards) of `MAPMAKER_REQUESTS.md` are what they answer. They need no map format number and no change in the engine
 (beside them stands one shared fault with a patch of its own, below), and every piece works on any map. All of it is our
 own work: nothing of Kenney's or Quaternius', no downloaded model or picture.
 
-**Where it stands.** Lane A read the first version whole on 23 December, 15:05 UTC: sound, and yes to every file it
-touches. What it asked for before a landing, and what this version does:
+**Where it stands.** Lane A read the first version on 23 December, 15:05 UTC, and the second at 18:16 UTC: yes, with one wish,
+for the look of the turrets' steps. It is done here, with three small things the whole test run found:
+
+| What | Why | Now |
+|---|---|---|
+| **The turrets' steps and newel wear the wall's own stone** (the role `stone`; on the campus its fieldstone) | lane A's wish: the old coarse cobbles looked like black steps from the aisle | the stone the floor there has, `core.pbr_flagstone`, was tried first, as asked: its steps come out nearly black and hardly read as steps. `core.pbr_limestone` reads as tiles. In the fieldstone they read at once as rough stone steps and the newel belongs to the walls: `pictures/chapel-2-turret-stones.jpg` side by side on a test ground, `pictures/chapel-2-turret-stair.jpg` on the campus, from the stair and from the aisle |
+| **The roof over the landing is 13.36 m long instead of 14,** and on the turret's side towards the landing the two merlons and the wall under them are one box each | MapMaker's headroom check ("too low to walk standing", `headroom.test.ts`) measured 1.4 m under the towers' tops, where the roof's ends reached into the closed towers. Nobody can stand there, but the check would have stopped the landing | no warning. Same outline, as many boxes as before; seen from above only a strip 45 cm wide and 32 cm long behind each tower changes |
+| **`tools/content/test/kitprops.test.mjs`** names the four new models | the test lists every kit model; I had missed that file | the patch has 14 files |
+
+(The third is a step of the map's list, not a piece: the low range's ceiling boards lie 1 cm lower, so that MapMaker no longer
+counts 211 hidden places where their upper side met the walls' tops.)
+
+What lane A asked for in the first version, before a landing, and what was done:
 
 | Asked | Now |
 |---|---|
@@ -48,6 +59,7 @@ It only adds: no existing piece changes. The two lines it alters in `tools/conte
 | `content/setpieces/campus.json` | the bay and the front |
 | `content/kitprops.json` | the triangle limits of the arched leaves, one entry |
 | `tools/content/kitprops.mjs` | the arched leaves' generator by name, two lines |
+| `tools/content/test/kitprops.test.mjs` | the four new names in the list of every kit model |
 | `packages/shared/test/`: `kit`, `kitProps`, `setPiecePlay`, `setPiecesCampus`, `setPiecesShells` | the new names in the lists, the turret's climb, walks through both set pieces, the windows' edges, the roof behind the towers; the "roof over every stair" test leaves out the corners of a cell that a round tower doesn't fill |
 
 If lane A's stone kit is on main first, both grow the same two lines of `tools/content/kitprops.mjs` and the limits in
@@ -55,9 +67,14 @@ If lane A's stone kit is on main first, both grow the same two lines of `tools/c
 
 `content/kitprops/wall.json` isn't needed, nor a file of its own for lights and hangings: the chandelier, wall lamps and
 lanterns MapMaker has are enough, and the flags are blocks. What is generated stays out of the patch: the tables,
-models and locks come from `pnpm content:rebuild`, last, and the tile test's fixture
-(`packages/shared/test/fixtures/tiles-resolved.json`, which only gains the turret) from
-`UPDATE_TILE_FIXTURE=1 pnpm vitest run packages/shared/test/tilesData.test.ts`.
+models and locks come from `pnpm content:rebuild`, last. **Three fixtures are written anew,** each with the landing that
+changes what it holds:
+
+| Fixture (`packages/shared/test/fixtures/`) | With | By |
+|---|---|---|
+| `tiles-resolved.json` (gains the turret) | the pieces | `UPDATE_TILE_FIXTURE=1 pnpm vitest run packages/shared/test/tilesData.test.ts` |
+| `paintLooks.json` (`maps/test_coverage.json`, then `maps/st_johns.json`) | the pieces, then the map | `node --experimental-transform-types --no-warnings tools/maps/paint-looks.ts --write` |
+| `setPiecePartIndex.json` (parts 51 and 55 of `dorm_corner_bay`) | the map | `UPDATE_PART_INDEX=1 pnpm vitest run packages/shared/test/setPiecePartIndex.test.ts` |
 
 ## The seven pieces
 
@@ -137,9 +154,15 @@ palette's camera, not the pieces (request 36 of `MAPMAKER_REQUESTS.md`).
 **The thin light line beside the porch** on the front's picture is the tower's slanting side: its outermost face stands at
 x −43.55, and 15 cm further round the slant meets the porch's wall at −43.40. No gap.
 
+**Left as it is, for other maps:** on a flat lawn at floor height a green sliver shows in the turret's slanted floor corners.
+The game lowers the ground under straight floor boards only (`settle.ts`, `terrainUnderFloors`), and the two slanted ones lie
+1 cm lower than the lawn. On the campus nothing of it shows. Floors made of straight rows would end it, and with it the thin dark
+dashes one sees on the tower's top from the air: the same look, about eleven small boxes more a tower. It can come with the
+pieces' landing or later.
+
 Pictures: `pictures/chapel-2-front.jpg` (today, the first draft, now), `chapel-2-outside.jpg`, `chapel-2-inside.jpg`,
 `chapel-2-below-low-night.jpg` (the stair down and the room below; the front and the nave on Low at noon and on High at
-22:00).
+22:00), `chapel-2-turret-stair.jpg` and `chapel-2-turret-stones.jpg`.
 
 ## A shared fault these two set pieces are the first to meet
 
@@ -154,8 +177,8 @@ the openings are in the middle or the same on both sides, and no copy on any of 
 window walls, 0.7 m off the middle) and the front (two walls, 0.64 m) are the first others. On the campus, where neither is
 turned, the chapel is right; turned on another map, its windows would miss their openings.
 
-`patches/turned-openings.patch` cures it: one small function, one line, and a wider test. It applies to main `b65b78b92` by
-itself and on top of the chapel's patch, and belongs before the chapel's pieces or with them.
+`patches/turned-openings.patch` cures it: one small function, one line, and a wider test. It applies to main `b65b78b92` itself and on top of the chapel's patch, and belongs before the chapel's pieces or with them. **Lane A lands it before them, as a
+commit of its own** (23 December, 19:29 UTC).
 
 | | Without | With |
 |---|---|---|

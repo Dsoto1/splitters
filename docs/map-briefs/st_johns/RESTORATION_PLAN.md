@@ -336,7 +336,7 @@ The campus was finished on 2 December. These came after it, and each has a place
 ## 11. The Sentinel Chapel, as drafted (2026-12-23)
 
 Tried on a scratch copy only. `draft-chapel.json` holds the 212 MapMaker steps, `CHAPEL_PIECES.md` the seven pieces it needs.
-This is the second version; what changed is at the end of this section.
+This is the final draft, the third version; what changed since the first is at the end of this section.
 
 **What stands there.** The nave is three cells wide (24 m) with an aisle of one cell (8 m) on either side, five bays long.
 
@@ -344,7 +344,7 @@ This is the second version; what changed is at the end of this section.
   softly pointed window 7.2 m wide and 7 m high in a band of pale stone. A low wall runs from each tower round to the
   aisle's corner, with laurels behind it.
 - **Way in:** through the porch into an entrance hall. The nave is entered left and right of a wall, as today, and a tower
-  with a cobbled spiral stair stands on either side.
+  with a spiral stair of rough stone stands on either side.
 - **Upstairs:** a landing behind the great window joins both stairs to the gallery, with a block of pews against either side wall.
 - **The nave:** five tall coloured windows a side between buttresses, a timber roof on trusses, two blocks of pews with
   gaps across them every 8 m, low arches into both aisles. Each aisle has a window at its west end.
@@ -375,18 +375,20 @@ the two windows, and our own library rug under the seats. Both stand elsewhere o
 | Kinds of prop (limit 120) | 120 | 120 |
 | Lights (limit 256) | 171 | 191 |
 | Draws | 131 | 131 |
-| Eleven matches of Capture the Flag with 24 bots, 4 minutes each: kills | 1,663 | 1,620 |
-| … flags taken, brought home | 19, 5 | 12, 2 |
-| … killed on arriving | 10 | 4 |
+| Eleven matches of Capture the Flag with 24 bots, 4 minutes each: kills | 1,649 | 1,613 |
+| … flags taken, brought home | 22, 7 | 25, 4 |
+| … killed on arriving | 9 | 3 |
 
 The mean way from a start to a flag or hill grows by 0.5 m. Eight of the 205 grow by more than 5 m, the longest by 20 m
 (starts north-east of the chapel that now walk round its longer side). `validate-map` has nothing to say any more; the
 warning about solid blocks that today's map gives is gone.
 
-Everything but the matches is from the second version, on main `a749d4fb7`. The matches were played on the first; since
-then the pews upstairs moved, and the low walls outside, the front's window and the lounges in Aldergrove are new. No route search failed in any of the 22 matches, and the
-server's work a tick is the same (5.1 ms both). Flags are taken so rarely that eleven matches can't tell 19 from 12:
-today's map had 7 of its 19 in one match.
+The matches are from the final draft, on main `e9ebcaad6`, the same eleven seeds on both maps. No route search failed in any
+of the 22, and the server's work a tick is the same (4.0 ms both). The first draft's matches, on an older main, had given 19
+flags taken today and 12 with the chapel; now it is 22 and 25. Flags are taken so rarely that eleven matches say nothing about
+it either way. The ways and the bodies' walks were measured on the second version; the final one differs from it in the
+stone of the turrets' steps, in the ends of the roof over the landing, out of anybody's reach, and in ceiling boards that lie
+1 cm lower.
 
 A map of every spot a player can stand on in and around the chapel shows that bots reach the whole ground floor, the hall
 and rooms behind the altar, the rooms below, both towers and all of the gallery. The only floor they miss, beside the
@@ -394,10 +396,11 @@ roofs, is two narrow gaps across the pews. Players' bodies of all three sizes wa
 random over floors and roofs for minutes; the two shafts and the slit beside the front window that this found are closed
 (`CHAPEL_PIECES.md`).
 
-**What the second version changed:** the front's window (it was 5.1 × 5.8 m), the low walls on both sides alike, the
+**What changed since the first version:** the front's window (it was 5.1 × 5.8 m), the low walls on both sides alike, the
 aisles' west windows, a truer green behind the altar, the gallery's pews (they had cut off its two corners), all walls'
 feet (they go into the ground now), the roof behind the two towers, the flat-roofed ends' ceilings, and four battlements
-made of fewer blocks.
+made of fewer blocks. The final draft added the rough stone of the turrets' steps, lane A's wish, and the end of a headroom
+warning under the towers' tops.
 
 **On Low, and at night** (`pictures/chapel-2-below-low-night.jpg`). On Low at noon the coloured glass reads and the nave is
 clear to play in. At 22:00 on High, with every lamp lit, a player stood 8, 16 and about 25 m away in the nave and in both
@@ -415,5 +418,6 @@ distance in lightness: 0 can't be told apart, 100 is black on white.
   wall lamp lights the wall around it, hardly the floor or a player. The pews are nearly black too.
 - It stays as it is for now; lighting is held.
 
-**Not checked yet:** the eleven matches on this version (once lane A has read it); after the owner's yes the list replayed in
-the browser's MapMaker, Medium, and a phone's cost.
+**Medium** is lane A's look: 25 pictures from a match on the draft, right.
+
+**Not checked yet:** after the owner's yes the list replayed in the browser's MapMaker, and a phone's cost.
