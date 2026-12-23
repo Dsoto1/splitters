@@ -32,6 +32,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: deleting one of My styles names the structures in My structures that wear it; without it they take the theme's look on another map.
 - Fixed: MapMaker's Ramp tool says when a ramp is walkable for players but too steep for bots (over 36°); it promised bots up to 50°.
 - Fixed: a friend joining a game you host in your browser is no longer thrown out now and then just as they get in ("lost the connection to the host").
+- Fixed: joining a game whose host runs an older version now shows the host's own cover and ground, so what you hide behind and stand on is what the host plays.
 - Fixed: on Iron Coast, the shore past the map's east and west sides meets the map's edge with no gap to see through, and the dark slab over the trees by the beach is gone.
 - On Medium and High, a pickup casts its shadow only when a player is within about 20 m, so maps with many pickups draw far less into the shadows each frame (most in split screen).
 - Fixed: shop, office and station fronts on 14 maps (Riot Junction, Diamond Park, St. Jasper's, Neon Spire, Halcyon Station and others), and the city round six more, are no longer drawn inside out: they catch the sun, no longer turn black on High, and the neon and orbital ones show their outside.
