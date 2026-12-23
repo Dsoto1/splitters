@@ -35,9 +35,10 @@ positive values) and *Roll* about its own Z axis (+X side rises), each up to
 ±45°, about the block's centre and before its turn. Ramps, sloping roofs,
 toppled wrecks, hedgehogs. Collision (server and prediction), the level mesh,
 navigation and MapMaker all use the same rotation (`boxQuat` in
-`map/geometry.ts`). Players and bots walk up slopes of 50° or less, so every
-pitched block is walkable unless it is too narrow; set a ramp's centre half its
-rise up so its ends meet the floors.
+`map/geometry.ts`). Players walk up slopes of 50° or less, so every pitched
+block is walkable for them unless it is too narrow; bots are sure to find their
+way up to 36° (`BOT_SLOPE_DEGREES` in `editor/groundFit.ts`). Set a ramp's
+centre half its rise up so its ends meet the floors.
 
 ### Movers (v20)
 

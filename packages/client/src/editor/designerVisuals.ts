@@ -8,14 +8,14 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { designGroundSize, type MapDocument } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
 
-/** How deep the earth's cut block goes under the datum (m): below the deepest basement level the schema allows to show. */
+/** How deep the earth's cut block goes under the ground (m): below the deepest basement level the schema allows to show. */
 const EARTH_DEPTH = 12;
 const AMBER = new Color4(1, 0.72, 0.2, 1);
 
 /**
  * The designer's scratch ground as a cut block (docs/STRUCTURE_DESIGNER.md section 2): the earth under the grass drawn
- * as four brown sides down to EARTH_DEPTH, and the datum (the structure's ground level, height 0) as a dashed amber line
- * round the block with a label, "datum 0.00 m". Steady drawing, nothing blinks.
+ * as four brown sides down to EARTH_DEPTH, and the ground (height 0: the structure's floor, or the foot of its plinth) as
+ * a dashed amber line round the block with a label, "ground 0.00 m". Steady drawing, nothing blinks.
  */
 export class DesignerVisuals {
   private meshes: Mesh[] = [];
@@ -55,7 +55,7 @@ export class DesignerVisuals {
       p.isPickable = false;
       this.meshes.push(p);
     }
-    // The datum: a dashed line round the block at height 0, a little out from its sides.
+    // The ground: a dashed line round the block at height 0, a little out from its sides.
     const o = h + 0.05;
     const corners = [new Vector3(-o, 0, -o), new Vector3(o, 0, -o), new Vector3(o, 0, o), new Vector3(-o, 0, o)];
     const lines: Vector3[][] = [];
@@ -71,13 +71,13 @@ export class DesignerVisuals {
     const label = document.createElement('div');
     label.id = 'ed-design-datum';
     label.className = 'ed-design-datum';
-    label.textContent = 'datum 0.00 m';
+    label.textContent = 'ground 0.00 m';
     $editor().append(label);
     this.label = label;
     this.at = new Vector3(-o, 0, -o);
   }
 
-  /** The label follows the view (it sits on the datum line's south-west corner, or the middle of its south side when that corner is off screen). */
+  /** The label follows the view (it sits on the ground line's south-west corner, or the middle of its south side when that corner is off screen). */
   frame(): void {
     if (!this.label) return;
     const t = this.app.doc.terrain;
