@@ -3,7 +3,7 @@
 .d-modes .d-left { padding-bottom: calc(var(--u) * 23); }
 .d-modes .d-titlerow { height: calc(var(--u) * 94.4); }
 .d-modes .d-title { font-size: calc(var(--u) * 70); }
-.d-filters { flex: none; display: flex; align-items: center; justify-content: space-between; height: calc(var(--u) * 44); margin-left: calc(var(--u) * -3); }
+.d-filters { flex: none; display: flex; align-items: center; justify-content: space-between; height: max(var(--d-hit), calc(var(--u) * 44)); margin-left: calc(var(--u) * -3); }
 .tt-design .d-filter { height: 100%; font: 700 calc(var(--u) * 19.6) / 1 var(--d-cond); letter-spacing: 0.024em; text-transform: uppercase; color: var(--d-quiet); white-space: nowrap; }
 .tt-design .d-filter.on { margin-right: calc(var(--u) * -4.7); padding: 0 calc(var(--u) * 22); color: var(--d-navy); background: var(--d-cyan); clip-path: polygon(calc(var(--u) * 11) 0, 100% 0, calc(100% - var(--u) * 11) 100%, 0 100%); }
 .d-filter small { margin-left: calc(var(--u) * 8); font: inherit; }
@@ -26,11 +26,11 @@
 .d-look { position: relative; margin: calc(var(--u) * 40.7) 0 calc(var(--u) * 35); overflow: hidden; background: #1d2638; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--u) * 25), calc(100% - var(--u) * 25) 100%, 0 100%); display: flex; flex-direction: column; justify-content: flex-end; padding: 0 calc(var(--u) * 31) calc(var(--u) * 33); }
 .d-look > img { position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--u) * 425); object-fit: cover; -webkit-mask: linear-gradient(#000 45%, transparent); mask: linear-gradient(#000 45%, transparent); }
 .d-look > :not(img) { position: relative; }
-.d-look .d-what { display: flex; align-items: center; gap: calc(var(--u) * 14); font: 600 calc(var(--u) * 16) / 1 var(--d-mono); letter-spacing: 0.03em; text-transform: uppercase; }
+.d-look .d-what { display: flex; align-items: center; gap: calc(var(--u) * 14); font: 600 max(var(--d-min), calc(var(--u) * 16)) / 1 var(--d-mono); letter-spacing: 0.03em; text-transform: uppercase; }
 .d-what svg { width: calc(var(--u) * 15); height: calc(var(--u) * 15); color: var(--d-cyan); margin-right: calc(var(--u) * 8); }
 .d-what i { margin-right: calc(var(--u) * 7); font-style: normal; color: var(--d-cyan); }
 .d-look h3 { margin: calc(var(--u) * 13.8) 0 0; font: italic 900 calc(var(--u) * 53.2) / 1 var(--d-cond); text-transform: uppercase; white-space: nowrap; }
 .d-look > p:not(.d-what) { margin-top: calc(var(--u) * 10.4); min-height: calc(var(--u) * 62); font: 600 calc(var(--u) * 23) / 1.357 var(--d-body); }
-.tt-design .d-look .d-start { margin-top: calc(var(--u) * 26.7); height: calc(var(--u) * 63); padding: 0 calc(var(--u) * 24) 0 calc(var(--u) * 22); }
+.tt-design .d-look .d-start { margin-top: calc(var(--u) * 26.7); height: max(var(--d-hit), calc(var(--u) * 63)); padding: 0 calc(var(--u) * 24) 0 calc(var(--u) * 22); }
 .d-look .d-start b { margin-left: 0; font-size: calc(var(--u) * 29); }
 .d-look .d-start svg { margin-left: auto; width: calc(var(--u) * 21); height: calc(var(--u) * 20); }

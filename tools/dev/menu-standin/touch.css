@@ -1,0 +1,150 @@
+/* What the pictures don't show: touch screens wider than a phone held upright, narrow windows, a phone on its side. */
+
+/* ---- A touch screen (html.touch, as the game marks it): no letter under 12 px, nothing to press under 44 px high. */
+html.touch .tt-design { --d-min: 12px; --d-hit: 44px; }
+html.touch .tt-design :is(.d-back, .d-who, .d-tick) { min-height: 44px; }
+html.touch .tt-design .d-mark { position: relative; }
+html.touch .tt-design .d-mark::after { content: ''; position: absolute; inset: -6px; }
+html.touch .tt-design .d-step { min-width: 132px; }
+html.touch .tt-design :is(.d-chip, .d-filter) { min-width: 44px; }
+html.touch .d-keys { display: none; }
+
+/* ---- Two narrow columns (an upright tablet): a stepper stands under its label, six sizes in two rows. */
+@media (min-width: 680px) and (max-width: 899.98px) {
+  .d-pair { gap: 10px; }
+  .d-pair .d-row { display: block; min-height: 0; }
+  .d-pair .row-label { display: block; padding: 0 0 7px; }
+  .d-pair .d-step { width: 100%; }
+  .d-chips.six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .d-card b { letter-spacing: 0; }
+  .d-start svg { display: none; }
+  .d-look .d-start svg { display: block; }
+  /* Title and character card, the map's facts and its creator: side by side in half the room. */
+  .d-titlerow { height: 62px; }
+  .d-title { font-size: 34px; }
+  .tt-design .d-char { width: 113px; height: 47px; margin-top: -8px; }
+  .d-char img { left: 2px; top: 0.5px; width: 43px; height: 43px; }
+  .d-char span { left: 50px; top: 8.5px; }
+  .d-char small { font-size: 12px; letter-spacing: 0; }
+  .d-char b { margin-top: 1.4px; font-size: 13.6px; }
+  .d-char svg { display: none; }
+  .d-facts { gap: 4px; }
+  .d-map :is(.d-facts, .d-by) { font-size: 12.2px; }
+  .d-card b { left: 7px; right: 3px; font-size: 12.2px; }
+  .d-mode b { font-size: 19px; } .d-mode span { white-space: nowrap; }
+  /* Change Mode: three tiles a row, as many as fit their names. */
+  .d-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .d-tile.wide { grid-column: auto; }
+  .d-tile b, .d-tile.wide b { font-size: 15px; }
+  .d-filters { gap: 4px; }
+  .tt-design .d-chip { padding: 0 9px; } .d-chips { gap: 4px; }
+  .tt-design .d-filter { font-size: 12.2px; letter-spacing: 0; }
+  .d-look { padding: 0 16px 18px; }
+  .d-look h3 { font-size: 27px; }
+}
+
+/* ---- Low and wide (a phone on its side): the compact sizes in two columns. Each scrolls by itself, Start Match stays in view. */
+@media (min-width: 680px) and (max-height: 559.98px) {
+  .d-page { grid-template: 45px minmax(0, 1fr) / minmax(0, 1fr); }
+  .d-footer { display: none; }
+  .d-inner { width: 100%; }
+  .d-head .d-inner { height: 44px; padding: 0 max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); }
+  .d-mark { width: 32px; height: 32px; margin-top: 0 !important; }
+  .d-sep { height: 44px; margin: 0 14px 0 12px; }
+  .tt-design .d-back { padding-top: 2px; gap: 9px; font-size: 13.6px; }
+  .d-back svg { width: 13px; height: 12px; margin-top: -1px; }
+  .tt-design .d-who { gap: 7px; }
+  .d-who .d-pic { width: 32px; height: 32px; }
+  .d-who b { margin-top: 1px; font-size: 12px; letter-spacing: 0.08em; }
+  .d-who small { margin-top: 1px; font-size: 12px; letter-spacing: -0.03em; }
+  .d-cols, .d-modes { column-gap: 12px; padding: 0 max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); }
+  .d-cols { grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); }
+  .d-cols .d-left { display: block; overflow-y: auto; scrollbar-width: none; padding: 12px 0; }
+  .d-kicker { gap: 6px; font-size: 13.4px; }
+  .d-kicker::before { width: 21px; height: 11px; margin-top: 0; }
+  .d-titlerow, .d-modes .d-titlerow { height: 46px; position: relative; }
+  .d-title, .d-modes .d-title { margin-top: 5px !important; font-size: 30px; }
+  .tt-design .d-char { position: absolute; right: 0; top: -14px; margin: 0; width: 113px; height: 47px; }
+  .d-char img { left: 2px; top: 0.5px; width: 43px; height: 43px; }
+  .d-char span { left: 50px; top: 8.5px; }
+  .d-char small { font-size: 12px; letter-spacing: 0; }
+  .d-char b { margin-top: 1.4px; font-size: 13.6px; letter-spacing: 0.02em; }
+  .d-char svg { display: none; }
+  .d-map { height: 132px; }
+  .d-tag { left: 7px; top: 9px; height: 21px; padding: 0 8px; gap: 7px; font-size: 12px; letter-spacing: 0.02em; }
+  .d-tag svg { width: 9px; height: 11px; }
+  .d-map h3 { left: 12px; bottom: 34px; font-size: 26.6px; }
+  .d-map .d-size { right: 12px; bottom: 34px; font-size: 22.3px; }
+  .d-map :is(.d-facts, .d-by) { bottom: 12px; font-size: 14px; }
+  .d-facts { left: 12px; gap: 7px; }
+  .d-by { right: 12px; bottom: 12px !important; }
+  .d-sec { gap: 10px; font-size: 13.2px; }
+  .d-sec small { font-size: 13px; }
+  .s-maps { margin-top: 13px !important; }
+  .d-grid { margin-top: 8px; grid-auto-rows: 56px; gap: 5.5px 5px; overflow: visible; }
+  .d-card b { left: 7px; right: 4px; bottom: 6px; font-size: 12px; letter-spacing: 0.04em; }
+  .d-card.on::after { width: 19px; height: 15px; }
+  .d-card.on i { right: 4px; top: 4px; width: 8px; height: 5px; }
+  .d-panel { margin: 12px 0; }
+  .d-tabs { height: 45px; }
+  .tt-design .d-tab { font-size: 13px; letter-spacing: 0.05em; }
+  .d-body { padding: 9px 12px 8px; }
+  .tt-design .d-mode { height: 45px; padding: 0 12px 0 15px; box-shadow: inset 0 0 0 1px #283548, inset 4px 0 0 var(--d-cyan); }
+  .d-mode > svg { width: 16px; height: 16px; }
+  .d-mode b { margin: 1px 0 0 9px; font-size: 19px; }
+  .d-mode span { margin-top: 1px; gap: 6px; font-size: 12px; letter-spacing: 0.03em; }
+  .d-mode span svg { width: 10px; height: 9px; }
+  .d-pair { margin-top: 11px; }
+  .d-row { min-height: 45px; }
+  .d-row > label, .d-row > .row-label { font-size: 14.95px; }
+  .d-step { width: 132px; height: 45px; font-size: 15.4px; }
+  .tt-design .d-step button { width: 44px; }
+  .d-step button::before, .d-step button.plus::after { width: 11px; margin-left: -5.5px; }
+  .s1 { margin-top: 14px !important; } .pane-match .p2 { margin-top: 10px; }
+  .d-chips { gap: 4px; } .d-chips.six { margin-top: 9px; gap: 4px; }
+  .tt-design .d-chip { height: 45px; padding: 0 11px; font-size: 13px; }
+  .d-chips.six .d-chip { padding: 0; }
+  .r1 { margin-top: 10px; } .r2 { margin-top: 5px; }
+  .stack, .stack.tight { gap: 5px; padding-top: 0; }
+  /* The foot in one line: where, watching, start. What the button names besides stands on the map's picture beside it. */
+  .d-foot { margin: 0 12px 11px; padding-top: 8px; display: flex; align-items: center; gap: 10px; }
+  .d-foot-row { flex: none; gap: 4px; }
+  .d-foot-row .d-chip { height: 46px; padding: 0 9px; }
+  .tt-design .d-tick { margin-left: 6px; gap: 7px; font-size: 12.4px; }
+  .d-tick::before { width: 18px; height: 18px; }
+  .tt-design .d-start { flex: 1; min-width: 0; margin: 0; height: 46px; padding: 0 10px 0 13px; }
+  .d-foot .d-start :is(span, svg) { display: none; }
+  .d-start > i { width: 12px; height: 14px; }
+  .d-start b { margin-left: 8px; font-size: 19px; white-space: nowrap; }
+  /* Change Mode */
+  .d-modes { grid-template-columns: minmax(0, 60fr) minmax(0, 40fr); }
+  .d-modes .d-left { padding: 12px 0; }
+  .d-filters { height: 44px; margin: 0; }
+  .tt-design .d-filter { font-size: 12.6px; letter-spacing: 0; }
+  .tt-design .d-filter.on { margin: 0; padding: 0 12px; }
+  .d-filter small { margin-left: 5px; }
+  .d-tiles { margin-top: 6px; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 64px; gap: 6px; }
+  .d-tile.wide { grid-column: auto; }
+  .d-tile > svg { left: 9px; top: 7px; width: 18px; height: 18px; }
+  .d-tile b, .d-tile.wide b { left: 8px; bottom: 8px; font-size: 16.3px; }
+  .d-tile.on b, .d-tile.wide.on b { left: 9px; bottom: 9px; }
+  .d-tile.on::after { width: 27.5px; height: 24px; clip-path: polygon(0 0, 100% 0, 100% 100%, 33% 100%); }
+  .d-tile.locked::after { width: 24.5px; height: 22px; clip-path: polygon(0 0, 100% 0, 100% 100%, 30% 100%); }
+  .d-tile.on > i { right: 9px; top: 8px; width: 10px; height: 5px; }
+  .d-tile .lock { right: 8px; top: 6px; width: 12px; height: 12px; }
+  .d-look { margin: 12px 0; padding: 0 14px 14px; }
+  .d-look > img { height: 62%; }
+  .d-look .d-what { gap: 11px; font-size: 12px; letter-spacing: 0; } .d-what svg { width: 11px; height: 11px; margin-right: 3.6px; } .d-what i { margin-right: 1.2px; }
+  .d-look h3 { margin: 9px 0 0 -1px; font-size: 27px; }
+  .d-look > p:not(.d-what) { margin-top: 8px; min-height: 0; font-size: 15px; }
+  .tt-design .d-look .d-start { flex: none; margin-top: 12px; height: 46px; padding: 0 14px; }
+  .d-look .d-start b { font-size: 20px; } .d-look .d-start svg { width: 16px; height: 15px; }
+}
+@media (min-width: 680px) and (max-width: 899.98px) and (max-height: 559.98px) { .d-pair { gap: 10px; } .d-pair .d-step { width: 100%; } .d-chips.six { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
+/* ---- The narrowest phones (320 px): facts and creator still on one line, the cards' names whole. */
+@media (max-width: 359.98px) {
+  .d-facts { gap: 5px; }
+  .d-map :is(.d-facts, .d-by) { font-size: 12.4px; }
+  .d-card b { letter-spacing: 0.02em; }
+}

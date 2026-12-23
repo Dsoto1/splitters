@@ -65,9 +65,7 @@ written as `calc(var(--u) * N)`, with `--u: clamp(0.64px, min(100vw / 1600, 100v
 - Taller than 16 : 9 (1024 × 768): the extra height goes to the map grid and the panel's scrolling part. Wider: the page stays 1600 units
   wide, in the middle.
 - Below 680 px wide: the compact layout (the phone pictures; its sizes are plain pixels, below).
-- Low and wide (a phone on its side, under 560 px high): the two columns, each scrolling by itself, the compact header, no footer; the
-  foot with Start Match stays in view.
-- Lettering never under 12 px on a touch device, controls at least 40 px high there.
+- Everything the pictures don't show (touch, narrow windows, a phone on its side) has its own section below.
 
 ## Colours
 
@@ -223,6 +221,29 @@ device holds.
 | MATCH SETUP → | 27–363 | 1023–1074 |
 | Footer | 0–390 | from 1108 |
 
+## Sizes the pictures don't show
+
+Tried on the stand-in (`touch.css`; 23 Dec 2026, 05:20 UTC): the five screens at eleven sizes, nothing cut off, nothing over anything else,
+nothing out of reach, no letter under 12 px and nothing to press under 40 px on a touch screen.
+
+| Size | What changes |
+|---|---|
+| A touch screen wider than 680 px (`html.touch`; tried at 1024 × 768) | Two floors, `--d-min: 12px` for letters and `--d-hit: 44px` for the height of tabs, chips, steppers, the mode row, filters and buttons; chips and filters at least 44 wide, a stepper 132 (44, the number, 44). The mark, ← HOME and the player are 44 px high to the finger. The key caps in the footer go. The extra height of 4 : 3 pays for it: every tab still fits without scrolling. |
+| Two narrow columns, 680 to 899 px (an upright tablet, a narrow window; tried at 768 × 1024 and 700 × 900) | A stepper stands under its label, full width; the six sizes in two rows of three; title 34 px beside the phone's small character card; facts and creator 12.2 px; map names 12.2 px; Change Mode shows three tiles a row, all alike, names 15 px. |
+| Low and wide, under 560 px high (a phone on its side; tried at 844 × 390) | The phone's sizes in two columns (46 : 54), 14 px from the sides or the notch's own distance. The left column scrolls as a whole, the panel's middle by itself. No footer. **The foot is one line:** Offline, Host online, Spectate, Start Match (which leaves out "8V8 / SANDGATE": both stand on the picture beside it), so the middle keeps 209 px, four rows. Change Mode: three tiles a row, the tiles scroll, the card stays. |
+| 667 × 375 (a small phone on its side) | Under 680 px wide, so the compact layout: one column that scrolls. |
+| 320 px wide | As the phone; facts and creator 12.4 px so both stay on one line; map names' spacing 0.02 em. |
+| 1920 × 1080, 2560 × 1080, 3840 × 2160 | The same page larger, at most 2560 px wide (1.6 px a unit), in the middle. |
+
+`CHROMIUM=… node tools/dev/menuSizes.mjs <url> <out folder>` opens the five screens at the eleven sizes (70 s on the stand-in), makes a
+picture of each and lists what it finds: a label out of the window, cut off or over another one, a control covered or out of reach, too small
+to read or to press, and whether Start Match is in view. The real pages have to come out with "0 to look at" as well.
+
+**Names longer than the sample's** (a map's, an author's, a player's, a mode's in another language) end in "…" inside their own box and are
+read out whole (tooltip, `aria-label`, the sheet behind the "i"); they never push a neighbour. The creator's line has at most 40 % of the
+picture's width, the map's name 72 %. Tried with names of 30 letters at five sizes: the team size, the facts, CHANGE MODE and START MATCH
+beside them stay whole.
+
 ## Comparing
 
 ```
@@ -241,20 +262,20 @@ map, Sandgate → Iron Coast → Sandgate.
 
 **The sheet has been tried: `tools/dev/menu-standin/`.** A small page outside the game, written only from these sizes, with the reference's
 sample words. `FONTS=<folder with bc700, bc900i, pm600, b600 .woff2> node tools/dev/menu-standin/serve.mjs 5388`, then the comparison on it.
-23 Dec 2026, 04:36 UTC, labels within 1.25 px of the picture:
+23 Dec 2026, 05:29 UTC, labels within 1.25 px of the picture (357 of 387; Start Match's second line counts as one label since it can end in dots):
 
 | Screen | Right | What is off |
 |---|---|---|
-| Match Setup, desktop | 69 of 70 | one digit, 1.1 px |
+| Match Setup, desktop | 68 of 69 | one digit, 1.1 px |
 | Match Setup, phone | 56 of 61 | "48 max" for "16 max"; LEVEL 04, CHARACTER and 8V8 / are 12 px instead of 10 to 11 |
-| Bots & AI | 61 of 63 | "7 bots + you" 1.5 px; one sentence is worded as the game says it |
-| Rules | 63 of 74 | the foot, by choice (below); three small labels, 1.2 px |
-| Presets | 46 of 51 | the empty list's two lines 5 px, SAVE THIS SETUP 1.4 px and 3.6 wider |
+| Bots & AI | 60 of 62 | "7 bots + you" 1.5 px; one sentence is worded as the game says it |
+| Rules | 63 of 73 | the foot, by choice (below); three small labels, 1.2 px |
+| Presets | 45 of 50 | the empty list's two lines 5 px, SAVE THIS SETUP 1.4 px and 3.6 wider |
 | Change Mode, desktop | 36 of 39 | the footer's "← → MODE" 1.6 px |
 | Change Mode, phone | 29 of 33 | the mono line over the name, 1 to 2 px |
 
-Its four stylesheets are meant to become the client's own (`design/`): the shared parts, Match Setup's places, Change Mode, the compact
-layout. The folder goes when the real pages stand.
+Its five stylesheets are meant to become the client's own (`design/`): the shared parts, Match Setup's places, Change Mode, the compact
+layout, touch and the other sizes. The folder goes when the real pages stand.
 
 ## What still differs, and why
 

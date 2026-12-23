@@ -20,7 +20,7 @@ const SIZES = {
   phone: { width: 390, height: 844, touch: true },
 };
 /** The screens: the picture's name for each size, and how to get there from the main menu. */
-const SCREENS = {
+export const SCREENS = {
   'match-setup': { desktop: 'match-setup.jpg', phone: 'match-setup-mobile.jpg', open: ['#nav-play'] },
   bots: { desktop: 'bots.jpg', open: ['#nav-play', '#setup-tab-bots'] },
   rules: { desktop: 'rules.jpg', open: ['#nav-play', '#setup-tab-rules'] },
@@ -181,8 +181,16 @@ async function sheets(refFile, oursFile, w, h, side, overlay) {
   return sum / a.length;
 }
 
-async function capture(browser, base, screen, size, file) {
-  const v = SIZES[size];
+/** Fonts and pictures in, nothing focused, two thirds of a second to come to rest. */
+export const settle = (page) => page.evaluate(async () => {
+  document.activeElement?.blur?.();
+  await document.fonts.ready;
+  await Promise.all([...document.images].filter((i) => i.src && !i.complete).map((i) => new Promise((done) => ((i.onload = i.onerror = done), setTimeout(done, 8000)))));
+  await new Promise((done) => setTimeout(done, 700));
+});
+
+/** A screen of the menu with the reference's own choice, `v` wide and high (`touch`: a phone or a tablet); motion held still. */
+export async function openScreen(browser, base, screen, v) {
   const context = await browser.newContext({ viewport: { width: v.width, height: v.height }, deviceScaleFactor: 1, ...(v.touch ? { isMobile: true, hasTouch: true } : {}) });
   const page = await context.newPage();
   const errors = [];
@@ -198,18 +206,18 @@ async function capture(browser, base, screen, size, file) {
   }
   await page.waitForFunction(() => !!document.querySelector('.setup-body, .mode-browser'), null, { timeout: 30000 });
   await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}' });
-  const settle = () => page.evaluate(async () => {
-    document.activeElement?.blur?.();
-    await document.fonts.ready;
-    await Promise.all([...document.images].filter((i) => i.src && !i.complete).map((i) => new Promise((done) => ((i.onload = i.onerror = done), setTimeout(done, 8000)))));
-    await new Promise((done) => setTimeout(done, 700));
-  });
-  await settle();
+  await settle(page);
+  return { context, page, errors };
+}
+
+async function capture(browser, base, screen, size, file) {
+  const v = SIZES[size];
+  const { context, page, errors } = await openScreen(browser, base, screen, v);
   if (v.touch) {
     // The whole page: as tall as what scrolls in it.
     const more = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('#menu, #menu .screen, #menu .screen *')].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.clientHeight > innerHeight / 3).map((e) => e.scrollHeight - e.clientHeight)));
     if (more) await page.setViewportSize({ width: v.width, height: v.height + Math.min(3000, more) });
-    await settle();
+    await settle(page);
   }
   await page.screenshot({ path: file });
   const found = await page.evaluate(describePage);

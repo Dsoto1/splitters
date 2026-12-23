@@ -1,0 +1,134 @@
+// menuSizes.mjs: our menu screens at the sizes the reference pictures don't show (docs/design/MENU_REDESIGN.md, "Sizes the pictures don't show").
+//
+//   node tools/dev/menuSizes.mjs <url of a served client build> <out folder> [--screens match-setup,bots,…] [--sizes phone-320,tablet,…]
+//
+// It opens each screen as menuCompare.mjs does and says for each size, with a picture of it:
+//   sideways    a label that sticks out of the window
+//   cut         a label its own box cuts off
+//   over        two labels, or two controls, that lie on each other
+//   out of reach  a control that no scrolling brings into the window, or that something else covers
+//   small       on a touch screen: letters under 12 px, controls less than 40 px high or wide to the finger
+//   start       whether Start Match is in view without scrolling
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { chromium } from 'playwright';
+import { SCREENS, openScreen } from './menuCompare.mjs';
+
+const touch = true;
+const SIZES = {
+  'phone-320': { width: 320, height: 640, touch },
+  phone: { width: 390, height: 844, touch },
+  'phone-side-se': { width: 667, height: 375, touch },
+  'phone-side': { width: 844, height: 390, touch },
+  'tablet-upright': { width: 768, height: 1024, touch },
+  tablet: { width: 1024, height: 768, touch },
+  window: { width: 1024, height: 576 },
+  'window-narrow': { width: 700, height: 900 },
+  full: { width: 1920, height: 1080 },
+  ultrawide: { width: 2560, height: 1080 },
+  '4k': { width: 3840, height: 2160 },
+};
+
+/** In the page: what is wrong at this size. */
+async function look(isTouch) {
+  const root = [...document.querySelectorAll('#menu .screen')].find((e) => e.checkVisibility()) ?? document.getElementById('menu');
+  const name = (e) => {
+    const t = (e.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 30);
+    return `${e.id ? `#${e.id}` : e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className ? `.${e.className.split(' ')[0]}` : '')}${t ? ` "${t}"` : ''}`;
+  };
+  const shown = (e) => e.checkVisibility({ contentVisibilityAuto: true, opacityProperty: true, visibilityProperty: true });
+  const scroller = (e) => {
+    for (let p = e.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight + 1) return p;
+    return null;
+  };
+  const out = { sideways: [], cut: [], over: [], reach: [], small: [] };
+  const labels = [];
+  const walk = document.createTreeWalker(document.getElementById('menu'), NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    const p = n.parentElement;
+    if (!n.textContent.trim() || !shown(p) || /^(STYLE|SCRIPT)$/.test(p.tagName)) continue;
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    const st = getComputedStyle(p);
+    if (isTouch && parseFloat(st.fontSize) < 11.95) out.small.push(`${name(p)} letters ${parseFloat(st.fontSize).toFixed(1)} px`);
+    if (st.overflowX !== 'visible' && p.scrollWidth > p.clientWidth + 1) out.cut.push(`${name(p)} ${p.clientWidth} of ${p.scrollWidth} px`);
+    for (const r of range.getClientRects()) {
+      if (r.width < 2 || r.height < 4) continue;
+      if (r.left < -1 || r.right > innerWidth + 1) out.sideways.push(`${name(p)} ${Math.round(r.left)} to ${Math.round(r.right)}`);
+      // (A box further out that cuts it off: a card, a panel.)
+      for (let e = p.parentElement; e && e !== document.body; e = e.parentElement) {
+        if (!/hidden|clip/.test(getComputedStyle(e).overflowX)) continue;
+        const box = e.getBoundingClientRect();
+        if (r.right > box.right + 1 || r.left < box.left - 1) out.cut.push(`${name(p)} by ${e.id ? `#${e.id}` : `.${String(e.className).split(' ')[0]}`}, ${Math.round(Math.max(r.right - box.right, box.left - r.left))} px`);
+        break;
+      }
+      // (The capitals only: a line's box is taller than its letters.)
+      const middle = (r.top + r.bottom) / 2;
+      const half = parseFloat(st.fontSize) * 0.36;
+      labels.push({ p, l: r.left, r: r.right, t: Math.max(r.top, middle - half), b: Math.min(r.bottom, middle + half), in: scroller(p) });
+    }
+  }
+  for (let i = 0; i < labels.length; i++) for (let j = i + 1; j < labels.length; j++) {
+    const [a, b] = [labels[i], labels[j]];
+    if (a.p !== b.p && a.in === b.in && Math.min(a.r, b.r) - Math.max(a.l, b.l) > 2 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 2) out.over.push(`${name(a.p)} and ${name(b.p)}`);
+  }
+  const start = document.getElementById('arcade-start') ?? [...root.querySelectorAll('button')].find((b) => /^start match/i.test(b.textContent.trim()));
+  const s = start?.getBoundingClientRect();
+  out.start = !s ? 'none here' : s.top >= 0 && s.bottom <= innerHeight + 1 ? 'in view' : `below (${Math.round(s.top)} of ${innerHeight})`;
+  out.scrolls = [...document.querySelectorAll('#menu, #menu *')].filter((e) => shown(e) && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1).map((e) => `${e.id ? `#${e.id}` : `.${String(e.className).split(' ')[0]}`} ${e.clientHeight} of ${e.scrollHeight}`);
+  // Every control by itself: into view, and what a finger finds in its middle and 20 px to each side.
+  for (const c of document.querySelectorAll('#menu :is(button, a[href], input, select, summary, [role=button], [tabindex="0"])')) {
+    if (!shown(c) || c.disabled) continue;
+    c.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const r = c.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) continue;
+    const [x, y] = [(r.left + r.right) / 2, (r.top + r.bottom) / 2];
+    const mine = (px, py) => {
+      const hit = document.elementFromPoint(px, py);
+      return !!hit && (hit === c || c.contains(hit) || (hit.tagName === 'LABEL' && hit.contains(c)));
+    };
+    if (x < 0 || x > innerWidth || y < 0 || y > innerHeight || !mine(x, y)) {
+      out.reach.push(name(c));
+      continue;
+    }
+    // (The middle of each side too: another control may lie over a part of it. The corners are cut in this design.)
+    const sides = [[r.left + 3, y], [r.right - 3, y], [x, r.top + 3], [x, r.bottom - 3]];
+    for (const [px, py] of sides) {
+      const hit = document.elementFromPoint(px, py)?.closest('button, a[href], input, select, summary, [role=button], .setup-body, .d-panel');
+      if (hit && hit !== c && !hit.contains(c) && !c.contains(hit)) out.over.push(`${name(c)} and ${name(hit)}`);
+    }
+    if (!isTouch) continue;
+    const far = (dx, dy) => {
+      let n = 0;
+      while (n < 24 && mine(x + dx * (n + 1), y + dy * (n + 1))) n++;
+      return n;
+    };
+    const wide = far(-1, 0) + far(1, 0) + 1;
+    const high = far(0, -1) + far(0, 1) + 1;
+    if (wide < 40 || high < 40) out.small.push(`${name(c)} ${wide >= 49 ? 'wide enough' : `${wide} wide`}, ${high} high to press`);
+  }
+  return out;
+}
+
+const args = process.argv.slice(2);
+const flag = (n, d) => (args.includes(n) ? args[args.indexOf(n) + 1] : d).split(',');
+const [base, out] = args;
+if (!base || !out) throw new Error('node tools/dev/menuSizes.mjs <url of a served client build> <out folder> [--screens …] [--sizes …]');
+mkdirSync(out, { recursive: true });
+const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const lines = [];
+let faults = 0;
+for (const size of flag('--sizes', Object.keys(SIZES).join())) for (const screen of flag('--screens', Object.keys(SCREENS).join())) {
+  const v = SIZES[size];
+  const { context, page, errors } = await openScreen(browser, base, screen, v);
+  await page.screenshot({ path: `${out}/${size}-${screen}.png` });
+  const r = await page.evaluate(look, !!v.touch);
+  await context.close();
+  const bad = [['sideways', r.sideways], ['cut', r.cut], ['over', r.over], ['out of reach', r.reach], ['small', r.small], ['page error', errors]].filter(([, l]) => l.length);
+  faults += bad.reduce((n, [, l]) => n + l.length, 0);
+  lines.push(`${bad.length ? 'LOOK ' : 'right'} ${size} ${v.width} × ${v.height} ${screen}: Start Match ${r.start}${r.scrolls.length ? `; scrolls: ${r.scrolls.join(', ')}` : ''}`);
+  for (const [what, list] of bad) lines.push(`      ${what} (${list.length}): ${[...new Set(list)].slice(0, 8).join(' | ')}${list.length > 8 ? ' …' : ''}`);
+}
+await browser.close();
+lines.push(`${faults} to look at`);
+writeFileSync(`${out}/sizes.txt`, `${lines.join('\n')}\n`);
+console.log(lines.join('\n'));

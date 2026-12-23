@@ -73,7 +73,8 @@
   .tt-design .d-start { margin-top: 8.7px; height: 54px; padding: 0 11px 0 15px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 13.5px), calc(100% - 14.5px) 100%, 0 100%); }
   .d-start > i { width: 13.5px; height: 16px; }
   .d-start b { margin-left: 6px; font-size: 20.7px; }
-  .d-start span { gap: 7.9px; margin-top: -2.4px; font-size: 12px; letter-spacing: 0.02em; }
+  .d-start span i { margin: 0 7.9px; }
+  .d-start span { margin-top: -2.4px; font-size: 12px; letter-spacing: 0.02em; }
   .d-start svg { display: none; }
   .d-footer .d-inner { height: 41px; padding: 0 14px; }
   .d-footer .d-place { gap: 16px; margin-top: -1px; font-size: 12px; letter-spacing: 0.005em; }
