@@ -1,0 +1,76 @@
+  PATCH canyon 36,16,-114 jump back true points 152 hit in comp 6 main false
+     comp 6: polygons 10, 471 m2, asked 500, yes 0, middles 0/10 in 0.5 ms, every metre 18 ms, longest one 0.9 ms
+  PATCH canyon 37,16,114 jump back true points 152 hit in comp 98 main false
+     comp 98: polygons 8, 484 m2, asked 498, yes 0, middles 0/8 in 0.4 ms, every metre 19 ms, longest one 1.1 ms
+canyon: outside 803 places in 15 patches; reached 2 patches, 304 places, way back from 2; order decides in 0 polygons (0 places in play); largest 152; e.g. 36,16,-114 jump (152) | 37,16,114 jump (152) [7 s]
+  PATCH citadel -7,0,-40 walk back true points 1 hit in comp 3 main false
+     comp 3: polygons 2, 3 m2, asked 10, yes 7 at -6,0,-40, middles 1/2 in 0.5 ms, every metre 2 ms (first yes after 0.2), longest one 0.3 ms
+citadel: outside 181 places in 25 patches; reached 1 patches, 1 places, way back from 1; order decides in 1 polygons (1 places in play) -8,0,-40; largest 1; e.g. -7,0,-40 walk (1) [6 s]
+  PATCH crossroads 63,1,19 jump back false points 1 hit in comp 7 main false
+     comp 7: polygons 39, 140 m2, asked 192, yes 113 at 73,0,19, middles 24/37 in 6.8 ms, every metre 34 ms (first yes after 13.7), longest one 1.4 ms
+crossroads: outside 1328 places in 4 patches; reached 1 patches, 1 places, way back from 0; order decides in 4 polygons (4 places in play) 63,4,23; largest 1; e.g. 63,1,19 jump NO WAY BACK (1) [5 s]
+  PATCH dead_reel 5,0,51 jump back true points 512 hit in comp 1 main false
+     comp 1: polygons 76, 1550 m2, asked 1821, yes 0, middles 0/76 in 20.8 ms, every metre 548 ms, longest one 2.4 ms
+dead_reel: outside 512 places in 1 patches; reached 1 patches, 512 places, way back from 1; order decides in 0 polygons (0 places in play); largest 512; e.g. 5,0,51 jump (512) [17 s]
+  PATCH dustwater -93,-0,53 walk back true points 4 hit in comp 235 main false
+     comp 235: polygons 5, 36 m2, asked 46, yes 40 at -90,-0,47, middles 4/5 in 0.4 ms, every metre 4 ms (first yes after 0.1), longest one 1.9 ms
+dustwater: outside 63 places in 4 patches; reached 1 patches, 4 places, way back from 1; order decides in 1 polygons (1 places in play) -91,-0,53; largest 4; e.g. -93,-0,53 walk (4) [9 s]
+  PATCH express_lobby -9,32,3 jump back true points 6 hit in comp 3 main false
+     comp 3: polygons 1, 5 m2, asked 1, yes 0, middles 0/1 in 0.2 ms, every metre 0 ms, longest one 0.2 ms
+  PATCH express_lobby 9,40,3 jump back true points 3 hit in comp 6 main false
+     comp 6: polygons 1, 5 m2, asked 1, yes 0, middles 0/1 in 0.2 ms, every metre 0 ms, longest one 0.2 ms
+express_lobby: outside 17 places in 4 patches; reached 2 patches, 9 places, way back from 2; order decides in 2 polygons (2 places in play) 9,40,3; largest 6; e.g. -9,32,3 jump (6) | 9,40,3 jump (3) [3 s]
+  PATCH iron_coast 187,2,87 walk back true points 20 hit in comp 39 main false
+     comp 39: polygons 11, 62 m2, asked 69, yes 0, middles 0/8 in 0.5 ms, every metre 3 ms, longest one 0.2 ms
+  PATCH iron_coast 188,3,90 walk back true points 1 hit in comp 39 main false
+     same ground, comp 39: polygons 11, 62 m2, asked 69, yes 0, middles 0/8 in 0.5 ms, every metre 3 ms, longest one 0.2 ms
+iron_coast: outside 95 places in 13 patches; reached 2 patches, 21 places, way back from 2; order decides in 2 polygons (2 places in play) 94,0,-40; largest 20; e.g. 187,2,87 walk (20) | 188,3,90 walk (1) [32 s]
+  PATCH iron_maw 158,8,-202 walk back true points 16 hit in comp 40 main false
+     comp 40: polygons 4, 45 m2, asked 71, yes 31 at 180,7,-202, middles 2/4 in 0.6 ms, every metre 6 ms (first yes after 0.3), longest one 0.3 ms
+  PATCH iron_maw 201,7,-196 walk back true points 8 hit in comp 41 main false
+     comp 41: polygons 6, 29 m2, asked 33, yes 5 at 199,8,-201, middles 0/3 in 0.4 ms, every metre 3 ms (first yes after 0.4), longest one 0.3 ms
+iron_maw: outside 75 places in 7 patches; reached 2 patches, 24 places, way back from 2; order decides in 9 polygons (21 places in play) -171,0,127; largest 16; e.g. 158,8,-202 walk (16) | 201,7,-196 walk (8) [35 s]
+  PATCH rail_stockyard 82,0,51 walk back true points 485 hit in comp 1 main false
+     comp 1: polygons 49, 1386 m2, asked 1663, yes 0, middles 0/49 in 15.3 ms, every metre 458 ms, longest one 3.1 ms
+rail_stockyard: outside 491 places in 7 patches; reached 1 patches, 485 places, way back from 1; order decides in 0 polygons (0 places in play); largest 485; e.g. 82,0,51 walk (485) [5 s]
+  PATCH reactor 29,-0,52 walk back true points 3 hit in comp 1 main false
+     comp 1: polygons 78, 1722 m2, asked 1516, yes 131 at 35,-0,54, middles 8/49 in 14.5 ms, every metre 337 ms (first yes after 201.7), longest one 1.7 ms
+  PATCH reactor 47,-4,5 jump back true points 2 hit in comp 3 main false
+     comp 3: polygons 2, 88 m2, asked 10, yes 0, middles 0/0 in 0.0 ms, every metre 3 ms, longest one 0.4 ms
+reactor: outside 416 places in 8 patches; reached 2 patches, 5 places, way back from 2; order decides in 5 polygons (31 places in play) 13,-0,55; largest 3; e.g. 29,-0,52 walk (3) | 47,-4,5 jump (2) [10 s]
+  PATCH step_temple 119,33,-58 jump back true points 87 hit in comp 22 main false
+     comp 25: polygons 17, 105 m2, asked 153, yes 9 at 77,30,-79, middles 1/17 in 1.7 ms, every metre 14 ms (first yes after 1.3), longest one 0.5 ms
+     comp 28: polygons 3, 27 m2, asked 38, yes 0, middles 0/3 in 0.3 ms, every metre 4 ms, longest one 2.0 ms
+     comp 22: polygons 24, 96 m2, asked 137, yes 0, middles 0/24 in 1.6 ms, every metre 8 ms, longest one 0.1 ms
+  PATCH step_temple 17,28,-96 jump back true points 42 hit in comp 6 main false
+     comp 6: polygons 14, 110 m2, asked 146, yes 0, middles 0/14 in 1.3 ms, every metre 12 ms, longest one 1.7 ms
+  PATCH step_temple 123,33,-49 jump back true points 39 hit in comp 22 main false
+     comp 26: polygons 16, 109 m2, asked 139, yes 0, middles 0/16 in 0.6 ms, every metre 5 ms, longest one 1.4 ms
+     same ground, comp 22: polygons 24, 96 m2, asked 137, yes 0, middles 0/24 in 1.6 ms, every metre 8 ms, longest one 0.1 ms
+  PATCH step_temple 126,34,-48 jump back true points 20 hit in comp 26 main false
+     comp 27: polygons 7, 59 m2, asked 71, yes 0, middles 0/7 in 0.3 ms, every metre 2 ms, longest one 0.1 ms
+     same ground, comp 26: polygons 16, 109 m2, asked 139, yes 0, middles 0/16 in 0.6 ms, every metre 5 ms, longest one 1.4 ms
+  PATCH step_temple 84,17,-63 walk back true points 4 hit in comp 36 main false
+     comp 35: polygons 1, 3 m2, asked 9, yes 0, middles 0/1 in 0.1 ms, every metre 0 ms, longest one 0.1 ms
+     comp 36: polygons 38, 218 m2, asked 257, yes 242 at 81,15,-51, middles 32/36 in 4.2 ms, every metre 31 ms (first yes after 0.1), longest one 1.9 ms
+  PATCH step_temple 17,24,-90 jump back true points 3 hit in comp 17 main false
+     comp 17: polygons 1, 9 m2, asked 10, yes 0, middles 0/1 in 0.2 ms, every metre 1 ms, longest one 0.2 ms
+  PATCH step_temple 121,33,-52 jump back true points 3 hit in comp 22 main false
+     same ground, comp 22: polygons 24, 96 m2, asked 137, yes 0, middles 0/24 in 1.6 ms, every metre 8 ms, longest one 0.1 ms
+step_temple: outside 708 places in 59 patches; reached 7 patches, 198 places, way back from 7; order decides in 3 polygons (6 places in play) -78,20,60; largest 87; e.g. 119,33,-58 jump (87) | 17,28,-96 jump (42) | 123,33,-49 jump (39) [5 s]
+  PATCH sunken_kingdom 83,4,62 walk back true points 10 hit in comp 103 main false
+     comp 103: polygons 3, 13 m2, asked 16, yes 0, middles 0/2 in 0.8 ms, every metre 7 ms, longest one 0.5 ms
+  PATCH sunken_kingdom -88,4,-23 walk back false points 1 hit in comp 27 main false
+     comp 27: polygons 4, 13 m2, asked 18, yes 6 at -91,4,-23, middles 0/4 in 1.2 ms, every metre 5 ms (first yes after 1.0), longest one 0.4 ms
+sunken_kingdom: outside 106 places in 6 patches; reached 2 patches, 11 places, way back from 1; order decides in 3 polygons (7 places in play) -87,4,-23; largest 10; e.g. 83,4,62 walk (10) | -88,4,-23 walk NO WAY BACK (1) [9 s]
+  PATCH sushi_belt_sumo -31,0,3 walk back false points 7 hit in comp 7 main false
+     comp 7: polygons 4, 8 m2, asked 7, yes 0, middles 0/0 in 0.0 ms, every metre 0 ms, longest one 0.1 ms
+sushi_belt_sumo: outside 7 places in 1 patches; reached 1 patches, 7 places, way back from 0; order decides in 0 polygons (0 places in play); largest 7; e.g. -31,0,3 walk NO WAY BACK (7) [1 s]
+  PATCH test_coverage 28,0,-148 walk back true points 85 hit in comp 241 main false
+     comp 241: polygons 11, 352 m2, asked 361, yes 51 at 29,0,-145, middles 5/11 in 3.4 ms, every metre 99 ms (first yes after 0.8), longest one 2.7 ms
+test_coverage: outside 9485 places in 421 patches; reached 1 patches, 85 places, way back from 1; order decides in 13 polygons (54 places in play) -142,3,-95; largest 85; e.g. 28,0,-148 walk (85) [193 s]
+  PATCH the_spillway 137,19,-93 jump back true points 4 hit in comp 21 main false
+     comp 21: polygons 5, 4 m2, asked 11, yes 0, middles 0/5 in 0.4 ms, every metre 1 ms, longest one 0.1 ms
+the_spillway: outside 4162 places in 18 patches; reached 1 patches, 4 places, way back from 1; order decides in 0 polygons (0 places in play); largest 4; e.g. 137,19,-93 jump (4) [11 s]
+DONE 15
+ALLDONE
