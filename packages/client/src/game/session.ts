@@ -791,6 +791,8 @@ export class GameSession {
   private drawnSpeed = 0;
   /** Seconds your minimap stays jammed (enemy Counter-UAV), and your kill streak. */
   private jam = 0;
+  /** Seconds until the respawn key works again (PrivateState `rw`: an enemy just hit you), 0: it does. */
+  private respawnIn = 0;
   private streak = 0;
   /** Classes: whether the match has them, every player's class (CLASS_IDS index), and your own class state (PrivateState.cl). */
   private classesOn = false;
@@ -2069,6 +2071,17 @@ export class GameSession {
     this.drawTeamButton();
     btn.title = watching ? (by ? 'Back into the match' : `Back into the match (${hintKey('joinGame')})`) : by ? 'Leave play and watch the other players. A bot plays in your place until you join again' : 'Leave play and watch: follow players or fly a free camera. A bot plays in your place until you join again';
     ($('respawn-now') as HTMLButtonElement).hidden = watching;
+    this.drawRespawnButton();
+  }
+
+  /** The pause menu's Respawn button: greyed with the seconds left while the player who paused was hit by an enemy just now. */
+  private drawRespawnButton(): void {
+    const btn = $('respawn-now') as HTMLButtonElement;
+    const left = this.pauser()?.respawnIn ?? this.respawnIn;
+    const label = left > 0 ? `Respawn (${left})` : 'Respawn';
+    if (btn.textContent === label) return;
+    btn.textContent = label;
+    btn.disabled = left > 0;
   }
 
   /** Split screen: the player after the first who paused (null: the first player, or one player). */
@@ -3454,6 +3467,8 @@ export class GameSession {
         this.seat = msg.me?.mo ?? null;
         this.uav = msg.me?.uv ?? 0;
         this.jam = msg.me?.jm ?? 0;
+        this.respawnIn = msg.me?.rw ?? 0;
+        this.drawRespawnButton();
         this.streak = msg.me?.ks ?? 0;
         // Switch team: the team your switch waits for (the pause menu's button and the boards' Join follow it).
         const tm = msg.me?.tm ?? -1;

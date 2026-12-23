@@ -24239,6 +24239,20 @@ async function splitscreenFlow(browser) {
     // Respawn: theirs, not the first player's.
     const deaths = () => sim(page, (m, me, slot) => [me.deaths, m.slots[slot]?.deaths ?? -1], seatSlot);
     const d0 = await deaths();
+    // Under fire (an enemy's hit a moment ago), the button is greyed with the seconds left; once it is over, it works. The
+    // first player's menu isn't greyed by the second's hit. (The match stands still while the menu is up: set before it.)
+    const hitBy = (at) => sim(page, (m, me, [slot, at]) => { m.slots[slot].enemyHitAt = at === null ? undefined : m.tick; }, [seatSlot, at]);
+    const respawnIn = (left) => page.waitForFunction((left) => window.__couch.seats[0].respawnIn > 0 === left, left, { timeout: T(10000) }).then(() => true, () => false);
+    await hitBy(0);
+    const held = await respawnIn(true);
+    await pauseBy2();
+    const greyed = await page.evaluate(() => { const b = document.getElementById('respawn-now'); return { text: b.textContent, off: b.disabled, first: window.__cs.respawnIn }; });
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-respawn-wait.png` });
+    await page.mouse.click(640, 180);
+    await page.waitForFunction(() => document.getElementById('pause').hidden, null, { timeout: T(10000) }).catch(() => {});
+    await hitBy(null);
+    const free = await respawnIn(false);
+    check(held && free && /^Respawn \([1-5]\)$/.test(greyed.text) && greyed.off && greyed.first === 0, `paused by the second player just after an enemy hit them, Respawn is greyed and counts down (${JSON.stringify({ held, free, greyed })})`);
     // (Their controller from here: the steps above left the seat on scripted input, which a queued respawn doesn't pass through.)
     await page.evaluate(() => delete window.__autoInput1);
     await pauseBy2();
