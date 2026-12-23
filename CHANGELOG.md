@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Split screen on High is lighter to draw: the second player's shadows take about half to three quarters fewer steps (45 to 74 % on three maps), and far trees no longer look too dark in that view.
 - Fixed: a bullet hole in a walk, a road or a race track shows from close by too; it lay hidden under the road until you stood far off.
 - Fixed: Zombies and Horde: a wave could never end, because one of its enemies had risen outside the walls with no way in. They rise only where they can get to you, and one that gets lost comes up elsewhere.
 - Fixed: after you win a map in Story, the card shows the look the Story list promised, not the character's usual name and picture.
