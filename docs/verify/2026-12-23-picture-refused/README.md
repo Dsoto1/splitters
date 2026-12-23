@@ -58,18 +58,41 @@ Two things to know:
 - MapMaker is put away on leaving, not thrown away: it keeps its pictures for the next time. So one that hasn't come yet is still asked for
   twice more behind the menu (10 and 30 s), and nothing is drawn there. A match is thrown away, and its waits with it.
 
-## Seen beside it, not mended here
+## Two more places that asked once (the follow-ups, same day)
 
-1. **The level's merging asks once too.** In a match the walls' and the ground's pictures are fetched a second time, to put them on shared
-   textures (`levelMerge.ts`, `jpegPixels`). One of these requests lost, and the whole level stays unmerged for that match ("level merge
-   skipped" in the console; seen on Sandgate). It looks right, it only costs more. `retrying` in `content/retryLoad.ts` would fit there.
-2. **A dyed outfit** keeps a failed picture's answer (`content/dye.ts`, `image`): that outfit stays undyed until the page is loaded again.
-   Read in the code, not tried in the page.
+Both had a loading of their own beside the engine's. Now each asks again, and keeps nothing of a try that failed.
+
+| | Before | Now |
+|---|---|---|
+| **The level's merging** (`levelMerge.ts`): it fetches the walls' and the ground's pictures a second time, to put them on shared textures. One of these requests lost | the level was drawn unmerged for that match ("level merge skipped"), a piece for every surface. It looks right; on a map with many surfaces it costs more | asked again after 0.5 s; the level merged into the same 19 pieces as when nothing is lost |
+| The same, never served | skipped, with one piece and two textures of the half-made merging left behind | asked four times, then skipped, and what was half made is taken away |
+| The same, the match left while it waits | - | no request in the 14 s after |
+| **Dyed sleeves** (`content/dye.ts`, `content/characters.ts`): where you see your own arms and not your whole body, every character wears the same sleeves, dyed to its clothes. Their one picture lost once | the sleeves red and black for the rest of the visit | asked again, the sleeves in the character's colour |
+| The same, never served | the same red and black | plain grey, no page error; the next character with these colours asks again |
+
+The own arms are seen in split screen, from a vehicle's seat, and everywhere with Options, First person, *Arms only* (tried here with that
+setting; the other two are read in the code, `view.ts`, `buildFpArms`). On foot with *Full body*, the setting everybody starts with, you see
+your character itself, and nothing on it is dyed; nor is anybody seen from outside: none of the 231 characters is made from dyed parts.
+
+![Your own sleeves with one request lost: before, now, and never served](sleeves.jpg)
+
+All of it again in one build with today's main (04b5b43ac), these mends (329b7f8a7) and the walks' repair (7299fd16b), Sandgate, Medium:
+
+| The outside ground's picture | Requests | |
+|---|---|---|
+| Nothing lost | 21 pictures by `<img>`, 8 by the merging | 19 pieces |
+| Lost once | one more | 19 pieces; 0.10 % of the picture differs from "nothing lost" by more than 8 of 255 (things that move) |
+| Never served | 5 in the first 28 s | grey hills, one line in the console |
+| Then back online | one, at once | the hills as they were (0.18 %) |
+| The merging's request lost once | one more | 19 pieces |
+| Left after 0.3 s, and after 2.3 s | none after leaving | |
 
 ## Tests and scripts
 
 `packages/client/test/pictureRetry.test.ts`: 22, the engine's own loading code with a made-up network. Without the mend 8 of its first 11
-fail (one request only, the engine's board shown).
+fail (one request only, the engine's board shown). `levelMergeRetry.test.ts` (3) and `dyeRetry.test.ts` (4) hold the two follow-ups; each
+failed on the code before.
 
 `scripts/match.mjs` (one of a map's pictures refused in a match: lost once, never served, back online, left while it waits, or only the
-merging's request) and `scripts/mapmaker.mjs` (a border's pictures: lost once, never served, served late, left).
+merging's request), `scripts/sleeves.mjs` (your own arms,
+the sleeves' picture lost) and `scripts/mapmaker.mjs` (a border's pictures: lost once, never served, served late, left).
