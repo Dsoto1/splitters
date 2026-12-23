@@ -102,6 +102,13 @@ async function simWait(page, fn, arg, ms) {
 }
 
 /**
+ * MapMaker's TEST is up: wait until its match plays too (true if it does in time). The page counts as up while the match
+ * still counts down, and until it plays nobody gets into a vehicle, no button counts and no turret runs (`Match.step`):
+ * on a page that ran 7 ticks a second those three seconds were 25 s, and a step's own wait was over before its turn came.
+ */
+const testPlays = (page) => simWait(page, (m) => m.phase === 'playing', null, T(60000));
+
+/**
  * Wait until `fn(match, me, arg)` holds, giving your own player `seconds` of match time to get there: the
  * match counts the inputs it has taken from this page (`me.lastSeq`, one per tick). A page drawing a frame a
  * second (software rendering on a loaded runner) sends at most a quarter second of input per frame
@@ -18230,7 +18237,7 @@ async function holdUseChecks(browser) {
   });
   check(!!made, 'MapMaker places an Ammo Box and a health pack');
   await page.keyboard.press('F5');
-  const playing = await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(60000) }).then(() => true, () => false);
+  const playing = (await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(60000) }).then(() => true, () => false)) && (await testPlays(page));
   check(playing, 'the map plays (MapMaker TEST)');
   if (!playing) return void (await page.context().close());
   await holdBots(page);
@@ -19110,6 +19117,7 @@ async function troopTruckChecks(browser) {
   check(!!truck, `it places a Troop Truck (${JSON.stringify(truck?.position)})`);
   await page.keyboard.press('F5');
   await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(30000) });
+  await testPlays(page);
   await holdBots(page);
   const at = await sim(page, (m, me) => {
     for (const c of m.combatants()) if (c.bot) { c.bot.nextMountTick = Number.MAX_SAFE_INTEGER; c.move = { pos: { x: c.move.pos.x + 60, y: 0.5, z: c.move.pos.z + 60 }, velY: 0, grounded: false }; }
@@ -19210,6 +19218,7 @@ async function arcTurretChecks(browser) {
 
   await page.keyboard.press('F5');
   await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(30000) });
+  await testPlays(page);
   await holdBots(page);
   // Bots far off (out of its reach); you, tough, out of its reach too until the check starts.
   const at = turret.position;
@@ -19224,8 +19233,7 @@ async function arcTurretChecks(browser) {
   });
   await page.waitForFunction(() => [...window.__cs.mounts.mounts.values()].some((x) => x.def.id === 'sentry_arc' && x.alive && !x.charging && !x.arcing), null, { timeout: T(20000) }).catch(() => {});
   // Step in 11 m in front of it and count the arcs this page is sent; and its charge orb, the largest size of any frame
-  // that shows it winding up. (A wait for the orb on the clock ran out on a slow page before the turret had begun: it
-  // starts on you 275 to 370 match ticks after the step in, and that page ran 148 of them in 20 s.)
+  // that shows it winding up. (Waiting for such a frame on the clock ran out on a slow page: 148 match ticks in 20 s.)
   await page.evaluate(() => {
     window.__arcs = 0;
     window.__orb = 0;
