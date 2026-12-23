@@ -19,6 +19,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: shop, office and station fronts on 14 maps (Riot Junction, Diamond Park, St. Jasper's, Neon Spire, Halcyon Station and others), and the city round six more, are no longer drawn inside out: they catch the sun, no longer turn black on High, and the neon and orbital ones show their outside.
 - Fixed: in split screen, player 1's knife swings, punches, kicks, throws and shield plants now show on their character for the other players on the screen; in third person, player 1 sees them on their own character too.
 - Fixed: in MapMaker, the Structure Designer's Save writes the structure as you see it there. A roof chosen there went back to the old one, a new name was lost, and props ended up in the wrong place when you had turned the structure.
+- Fixed: MapMaker no longer uses a little more memory with every edit (moving a set piece kept its old walls until the page was closed).
 - Fixed: in MapMaker, a mirrored copy of a structure stays where it stands when you change the structure. It moved, by 8 m or more, when the structure got wider or narrower.
 - Fixed: in MapMaker's Structure Designer, moving the structure about (arrow keys, a drag) no longer moves its copies on the map when you save. One arrow step moved each of them 8 m.
 - Fixed: in MapMaker's Structure Designer, a structure you turn, mirror or move takes its props and lights along. They stayed behind, and Save then put them in the wrong place on every copy.
