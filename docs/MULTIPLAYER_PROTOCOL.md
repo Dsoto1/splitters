@@ -448,7 +448,8 @@ A browser-hosted match with friends in no longer has to end with its host
   score, the leading player's kills in free-for-all, overtime starting, the
   round ending (one nobody won too), who is out in Breakthrough, a wave starting or cleared or
   somebody falling in it; `MatchHost.standing`, at most once per wake of the host's
-  loop; about 0.05-0.12 ms and 2-7 KB for 8-32 players, so a host lost right
+  loop; about 0.05-0.2 ms and 2-10 KB for 8-32 players, a fifth to a quarter
+  of that as sent, Fort Wars' forts on top (`fw` below), so a host lost right
   after a capture doesn't take it along, audit HC04. What happened after the
   last checkpoint that got out is still lost if the host dies abruptly: positions,
   health and ammo up to 3 s, never a score from an earlier tick. A host leaving
@@ -504,8 +505,12 @@ A browser-hosted match with friends in no longer has to end with its host
     the checkpoint's age, a second at least; `ot`: in Capture the Flag's overtime, with its seconds. Everyone comes in armed
     for the phase (it is put back before they do: `BotFiller.restore`). Flags are at home. The tie-break counts every
     cycle: flag time and kills come in `carry` and `kt`, as Capture the Flag's do. Refused whole when a piece is off, two
-    share a place, or there are more than both sides may have. The most pieces the mode allows (400) are about 9 KB, 11 KB
-    all damaged. Without it the successor starts the first build phase again, with no forts and the captures kept.
+    share a place, or there are more than both sides may have. Without it the successor starts the first build phase again,
+    with no forts and the captures kept. The whole checkpoint with 32 players, as JSON and as sent (packed by the link;
+    pieces at random places, which pack worst; measured 2026-12-23): no pieces 7.5 KB, 1.6 KB sent; 210 pieces (walls only,
+    all that both sides' points buy) 12.5 and 2.9 KB, all of them damaged 14.6 and 3.8 KB; 400 pieces (the most there may
+    be) 16.7 and 4.0 KB, all damaged 20.1 and 5.6 KB. The largest of the other modes with 32 players, Breakthrough with
+    Fireteams on, is 9.5 and 2.0 KB. A piece placed or hit sends none by itself: it goes with the next one, up to 3 s later.
   - `c`: beside `zo`, `kh` or `fw`, `timeLeft` as it was sent. The successor's page moves `timeLeft` on by the checkpoint's
     age and leaves `c`, so the difference is that age (`checkpointAge`; `bt` has its own). In a match with no time limit
     `timeLeft` is then the mode's own countdown (the break's seconds, the hill's, the phase's) where it has one; older
