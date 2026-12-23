@@ -1,6 +1,6 @@
 # BLAST-DARK: effects by graphics level (a study, nothing to land before the owner has chosen)
 
-## Fourth round (19:40 UTC): a short sum instead of the formula, f1398360c
+## Fourth round (19:32 UTC): a short sum instead of the formula, f1398360c
 
 **A table was built first and dropped** (725fa9f96): a strip read twice a pixel cost 57.8 % in the worst moment (nothing 0.2, grenade 6.6). Of that worst moment one read was about 29 %, two 52 to 59 %; everything around it 2 %. On a machine without a graphics card a texture read is dear; a graphics card would weigh it differently, not measured.
 
@@ -10,7 +10,7 @@
 
 **Picture against the exact formula ae1a15a5b** (`sum-against-exact.jpg`; pixels where both builds draw today's look alike): where it acts the mean difference is 3 to 15 of 255 (95 in 100 pixels within 5 to 26), over the whole picture 0.4 to 6.8. Single pixels differ by up to 157; moving things in the scene are among them, so that is an upper bound. **One sees it:** the see-through streaks of a vehicle's blast are redder than with the exact formula, and redder than on Medium. Two causes are possible, not told apart: the fit, and that see-through layers no longer allow for what lies behind them. Mean light where it acts: at most as today, but for noon smoke (54 to 61) and burn ring (136 to 141).
 
-**Who can be seen** (`who-can-be-seen-sum.jpg`, 20 cases): 17 within 4 points of today. Lower at night with the fighter before the blast: 87 to 83, 60 to 54 and 66 to 59 % of the fighter's pixels stand out. In the pictures the fighter still reads.
+**Who can be seen** (`who-can-be-seen-sum.jpg`, 20 cases): 18 within 4 points of today. Lower at night with the fighter before the blast: 60 to 54 and 66 to 59 % of the fighter's pixels stand out. In the pictures the fighter still reads.
 
 **Flicker check on High** (moments with a blast, burning things or poison; the flows run on Low, so High was set by a local switch that isn't committed; thresholds untouched). All pass, with Reduce flashing on 0 flashes and 0 red flashes in each:
 
@@ -18,7 +18,7 @@
 |---|---|---|---|
 | flashing, blast | pass | 1 (today 3) | 0.1 / 4.6 (today 0.0 / 0.0) |
 | flashing10, barrels | pass | 1 (today 1) | 0.3 / 4.5 (today 0.1 / 0.0) |
-| flashing10, oilfire | pass | 0 | 4.1 / 0.9 (today 0.0 on) |
+| flashing10, oilfire | pass | 0 | 4.1 / 0.9 (today 0.0 / 0.3) |
 | flashing11, fireball | pass | 0 | 1.1 / 1.4 |
 | flashing11, binbunfx | pass | 0 | 0.0 / 0.0 |
 | flashing12, chemburst | pass | 0 | 0.0 / 0.0 |
