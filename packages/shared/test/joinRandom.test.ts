@@ -8,11 +8,12 @@ import { makeMap } from './helpers.ts';
  * join again, lose their link, come back to the place held for them or after it ran out, join for the first time, change
  * team and take over as host; one of these a tick, and in every other game now and then several in one tick.
  *
- * What must hold after every tick: nobody gives a side a life by coming or going; one of them alone costs a side none
- * either, as long as it has as many players as before; the match stays at its size, nobody is there twice, whoever is back
- * is on their side; Breakthrough's list of the fallen is exact and nobody is paid for with reinforcements it hasn't got;
- * and the next round or wave has everybody in it. A third of the games have no bots: in Zombies every life is somebody's
- * own there, however they come and go. (With nobody on one side a round is a warm-up: another rule, left alone here.)
+ * What must hold after every tick: coming and going gives a side no life and costs it none, as long as it has as many
+ * players as before and a place for each of its people; the match stays at its size, nobody is there twice, whoever is
+ * back is on their side; Breakthrough's list of the fallen is exact, its reinforcements never grow and nobody is paid for
+ * with ones it hasn't got; and the next round or wave has everybody in it. A third of the games have no bots: in Zombies
+ * every life is somebody's own there, however they come and go. (With nobody on one side a round is a warm-up: another
+ * rule, left alone here.)
  *
  * A longer trial by hand, or one game again by its number:
  *   JOIN_GAMES=400 JOIN_FROM=1000 node_modules/.bin/vitest run packages/shared/test/joinRandom.test.ts
@@ -118,6 +119,8 @@ function play(mode: Mode, seed: number): string | null {
     team(side).filter((c) => m.hasLife(c)).length
     + (mode === 'core.breakthrough' ? Math.max(0, push().pool) : 0)
     + (rounds ? 0 : kept().filter((s) => s.due && (s.team === undefined || s.team === side)).length);
+  /** The people of `side`, there or not. */
+  const belong = (side: string | null) => people.filter((p) => (p.at === 'in' ? m.slots[p.slot]?.faction : p.side) === side).length;
   /** The round or wave in play: what is counted starts anew with the next. */
   const now = () => (waves ? `${m.zombies!.fought}` : rounds ? `${m.mode!.roundToPlay?.()} ${[...m.teamScores().values()]}` : `${push().round} ${push().sector} ${push().outcome}`);
   const look = () =>
@@ -159,8 +162,8 @@ function play(mode: Mode, seed: number): string | null {
   type Deed = { say: string; kind: 'death' | 'time' | 'first' | 'back' | 'switch' | 'host' | 'leaves' };
   const something = (only: boolean): Deed | null => {
     const x = r();
-    /** (With no bots, one of each side stands at all times, else the round or the match is lost.) */
-    const last = (c?: Combatant | null) => alone && !!c?.alive && team(c.faction).filter((o) => o.alive).length === 1;
+    /** (With no bots, somebody of each side is there and stands at all times: else the round or the match is lost, or a bot comes.) */
+    const last = (c?: Combatant | null) => alone && !!c?.alive && !team(c.faction).some((o) => o !== c && o.alive && !o.away);
     const who = (...at: Person['at'][]) => pick(people.filter((p) => at.includes(p.at)));
     if (x < 0.3) {
       const c = pick(m.combatants().filter((o) => o.alive));
@@ -244,7 +247,7 @@ function play(mode: Mode, seed: number): string | null {
     if (rounds && sides().some((s) => !lives(s))) won = at;
     if (own.at !== at) own = { at, lives: people.length };
     // (With no bots: a held place that ran out in this step is still there for whoever comes in the same tick.)
-    const was = new Map(sides().map((s) => [s, { lives: Math.max(lives(s), alone ? (before.get(s) ?? 0) : 0), many: team(s).length }]));
+    const was = new Map(sides().map((s) => [s, { lives: Math.max(lives(s), alone ? (before.get(s) ?? 0) : 0), many: team(s).length, crowded: belong(s) > (waves ? places : size) }]));
     const everyone = () => waves || m.teams!.every((x) => team(x.id).length > 0);
     const both = everyone();
     const pool = mode === 'core.breakthrough' ? push().pool : 0;
@@ -275,8 +278,10 @@ function play(mode: Mode, seed: number): string | null {
     }
     // (With a new host a round starts again, everybody in it.)
     if (now() !== at || won === at || (rounds && did('host'))) continue;
+    if (!both || !everyone()) continue;
+    if (mode === 'core.breakthrough' && push().pool > pool) return wrong(`${push().pool - pool} more reinforcements`);
     // (With no bots whoever comes to Breakthrough's attack is a life more, as long as it has reinforcements.)
-    if (!both || !everyone() || (alone && pool > 0)) continue;
+    if (alone && pool > 0) continue;
     if (alone && waves) {
       own.lives += did('first') - did('death');
       const up = m.combatants().filter((c) => c.alive).length;
@@ -287,9 +292,10 @@ function play(mode: Mode, seed: number): string | null {
       const more = lives(side) - w.lives;
       // (Whoever joins a wave for the first time plays at once.)
       if (more > (waves ? did('first') : 0)) return wrong(`${more} more lives for ${side}`);
-      const one = !alone && deeds.length === 1 && ['back', 'leaves', 'first'].includes(deeds[0]!.kind) && team(side).length === w.many;
+      // (More people than places: a bot with the life one of them left makes room for another, back with their own.)
+      const still = !alone && !w.crowded && deeds.every((d) => ['back', 'leaves', 'first'].includes(d.kind)) && team(side).length === w.many;
       // (Whoever is back while Breakthrough has reinforcements comes for one of them, as after a death.)
-      if (one && more < (pool > 0 && did('back') ? -1 : 0)) return wrong(`${-more} fewer lives for ${side}`);
+      if (still && more < (pool > 0 ? -did('back') : 0)) return wrong(`${-more} fewer lives for ${side}`);
     }
   }
 
