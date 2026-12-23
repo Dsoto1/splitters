@@ -27251,11 +27251,13 @@ async function compactFour(page) {
   for (const [w, h] of [[1600, 900], [1280, 720]]) {
     await Promise.all(shots);
     await page.setViewportSize({ width: w, height: h });
-    await sim(page, (m) => { const c = m.combatants(); for (let i = 0; i < 3; i++) m.pendingEvents.push({ e: 'kill', killer: c[i].slot, victim: c[c.length - 1 - i].slot, weapon: 'core.rifle' }); });
-    await page.waitForFunction((w) => innerWidth === w && document.querySelectorAll('#hud:not(.hud-seat) #feed > div').length >= 3, w, { timeout: T(20000) }).catch(() => {});
+    await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
     const r = await page.evaluate(() => new Promise((done) => {
       const seats = [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)];
       const huds = [document.getElementById('hud'), ...document.querySelectorAll('.hud-seat')];
+      // (All of it in one go: a line of the feed lasts a few seconds, and a slow page is late with the look.)
+      const all4 = [window.__cs.slot, ...window.__couch.seats.map((o) => o.slot)];
+      for (let i = 0; i < 3; i++) window.__cs.hud.kill(all4[i], all4[i + 1], 'core.rifle', all4[0]);
       window.__cs.hud.matchAlert("Time's up: last round", 5);
       seats.forEach((s) => s.showMessage('You are now rescuing the hostages', 5));
       window.__couch.seats[0].seat.input.openWheelFrom('pad', 'weapon');
