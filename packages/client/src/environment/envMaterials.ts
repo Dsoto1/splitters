@@ -53,7 +53,7 @@ export const ENV_TIERS: Record<string, EnvTier> = {
 /** Rock tri-planar: the picture repeats every 2.6 m, its tone sample every 13.8 m; normal map strength. */
 const ENV_ROCK_SCALE: [number, number, number] = [1 / 2.6, 1 / 13.8, 1.4];
 /** The rock picture is a detail layer round mid grey: this brings its linear mean (about 0.22) back to about 1, so the vertex colour sets the tone. */
-const ROCK_GAIN = (3.1).toFixed(2);
+const ROCK_GAIN = 3.1;
 
 /** A trampled plant leans over by up to this much (radians) about its base. */
 const TREAD_LEAN = 1.15;
@@ -612,7 +612,7 @@ var envRough: f32 = uniforms.vReflectivityColor.y;
     + textureSample(envRockAlbedoSampler, envRockAlbedoSamplerSampler, envQ.xy + vec2f(0.13, 0.71)).g * envW.z;
   let envF = textureSample(envRockAlbedoSampler, envRockAlbedoSamplerSampler, fragmentInputs.vPositionW.xz * 0.023 + vec2f(0.5, 0.5)).g;
   let envWarm = mix(vec3f(0.93, 0.95, 1.0), vec3f(1.06, 1.0, 0.92), smoothstep(0.35, 0.65, envF));
-  surfaceAlbedo = surfaceAlbedo * toLinearSpaceVec3(envC.rgb) * ${ROCK_GAIN} * (0.78 + 0.42 * envM) * envWarm;
+  surfaceAlbedo = surfaceAlbedo * toLinearSpaceVec3(envC.rgb) * ${ROCK_GAIN.toFixed(2)} * (0.78 + 0.42 * envM) * envWarm;
   envRough = envC.a;
 #ifdef VERTEXCOLOR
   envRough = mix(envRough, 0.97, clamp((fragmentInputs.vColor.g - fragmentInputs.vColor.r) * 9.0, 0.0, 1.0));
@@ -650,7 +650,7 @@ float envRough = vReflectivityColor.y;
   float envM = texture2D(envRockAlbedoSampler, envQ.zy + vec2(0.37, 0.11)).g * envW.x + texture2D(envRockAlbedoSampler, envQ.xz + vec2(0.61, 0.29)).g * envW.y + texture2D(envRockAlbedoSampler, envQ.xy + vec2(0.13, 0.71)).g * envW.z;
   float envF = texture2D(envRockAlbedoSampler, vPositionW.xz * 0.023 + vec2(0.5)).g;
   vec3 envWarm = mix(vec3(0.93, 0.95, 1.0), vec3(1.06, 1.0, 0.92), smoothstep(0.35, 0.65, envF));
-  surfaceAlbedo *= toLinearSpace(envC.rgb) * ${ROCK_GAIN} * (0.78 + 0.42 * envM) * envWarm;
+  surfaceAlbedo *= toLinearSpace(envC.rgb) * ${ROCK_GAIN.toFixed(2)} * (0.78 + 0.42 * envM) * envWarm;
   envRough = envC.a;
 #ifdef VERTEXCOLOR
   envRough = mix(envRough, 0.97, clamp((vColor.g - vColor.r) * 9.0, 0.0, 1.0));
@@ -803,7 +803,10 @@ export class EnvMaterials {
       m.roughness = 0.86;
       // Medium and high: tri-planar in world space (EnvRockPlugin). Low: the model's box-projected uv, no normals.
       if (this.tier.normals) new EnvRockPlugin(m, this.texture(ENV_TEXTURES.rock), this.texture(ENV_TEXTURES.rockNormal, true), ENV_ROCK_SCALE);
-      else m.albedoTexture = this.texture(ENV_TEXTURES.rock);
+      else {
+        m.albedoTexture = this.texture(ENV_TEXTURES.rock);
+        m.albedoColor = new Color3(ROCK_GAIN, ROCK_GAIN, ROCK_GAIN);
+      }
     } else if (name === 'env.grass') {
       m.backFaceCulling = false;
       m.roughness = 0.85;
