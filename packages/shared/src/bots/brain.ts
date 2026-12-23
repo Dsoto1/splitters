@@ -6502,7 +6502,12 @@ export class BotBrain {
         return;
       }
     }
-    if (this.rng() * 100 < this.profile.exploration * 0.6 || pts.length === 0) {
+    // Without a team (no allies at all): somewhere among the map's places. Its start points are where everyone comes back,
+    // and most goals were one of them: it walked up to people just back (docs/BOTS.md, "Roaming without a team").
+    const loose = view.allies === undefined && BOT_SWITCHES.looseRoam ? pickExploreGoal(places, [], me.pos, this.memory, view.tick, this.rng, this.profile.exploration) : null;
+    if (loose) {
+      this.roamGoal = loose;
+    } else if (this.rng() * 100 < this.profile.exploration * 0.6 || pts.length === 0) {
       this.roamGoal = pickExploreGoal(places, pts, me.pos, this.memory, view.tick, this.rng, this.profile.exploration) ?? { ...(pts[0] ?? me.pos) };
     } else {
       this.roamGoal = { ...pts[Math.floor(this.rng() * pts.length)]! };
@@ -8641,8 +8646,9 @@ function farthest(points: readonly Vec3[], from: Vec3): Vec3 | undefined {
  * three shells is low only when empty): docs/BOTS.md, "NPCs and cover".
  * Proximity Mines (docs/BOTS.md, "Past Proximity Mines"): minePass (its own side's are no hazard), and with it mineRound
  * and minePop (an enemy's gone round, or shot from outside its blast; both off: it stops at it).
+ * looseRoam: without a team, roaming to the map's places instead of its start points (docs/BOTS.md, "Roaming without a team").
  */
-export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true, fightRead: true, quietHunt: true, gunCache: true, moreChoices: true, darkness: true, quietGuns: true, glass: true, travelRun: true, holdTarget: true, longShots: true, npcCloseIn: true, npcFewShells: true, minePass: true, mineRound: true, minePop: true };
+export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true, fightRead: true, quietHunt: true, gunCache: true, moreChoices: true, darkness: true, quietGuns: true, glass: true, travelRun: true, holdTarget: true, longShots: true, npcCloseIn: true, npcFewShells: true, minePass: true, mineRound: true, minePop: true, looseRoam: true };
 
 /**
  * A corridor (not the shortest) of the side's trip to `goal` whose via lies on `side` of the way from `me` (-1 left,

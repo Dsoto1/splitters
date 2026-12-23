@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, TICK_RATE, initPhysics, loadMap, rulesForMode, type GameMode, type MapDocument, type Vec3 } from '../src/index.ts';
-import { Match, initNavigation } from '../src/match.ts';
+import { Match, initNavigation, type BotWorldView } from '../src/match.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
@@ -15,11 +15,10 @@ function map(id: string): MapDocument {
 }
 
 /** Every goal a bot picked to roam to in `seconds`, and how many of them are a start point's own place. */
-function goals(id: string, mode: GameMode, bots: number, seconds: number, change?: (m: Match) => void): { all: number; starts: number } {
+function goals(id: string, mode: GameMode, bots: number, seconds: number): { all: number; starts: number } {
   const doc = map(id);
   const match = new Match(doc, { ...rulesForMode(doc, mode), scoreLimit: 0, timeLimitSeconds: 0 }, 1);
   for (let i = 0; i < bots; i++) match.addBot(`bot${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, BOT_DIFFICULTIES.normal, true);
-  change?.(match);
   const n = { all: 0, starts: 0 };
   const last = new Map<number, Vec3 | null>();
   for (let t = 0; t < seconds * TICK_RATE; t++) {
@@ -43,8 +42,20 @@ describe('bots without a team', () => {
     expect(g.starts / g.all).toBeLessThan(0.02);
   }, 60_000);
 
-  it('still have somewhere to go on a map with no places to pick from: the start points, as before', () => {
-    const g = goals('sandsweep', 'core.deathmatch', 4, 15, (m) => void (m.nav.mainPlaces = () => []));
-    expect(g.starts).toBeGreaterThan(3);
-  }, 60_000);
+  it('still have somewhere to go where the map has no places to pick from: the start points, as before', () => {
+    const doc = map('sandsweep');
+    const match = new Match(doc, rulesForMode(doc, 'core.deathmatch'), 1);
+    const bot = match.addBot('bot', CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.normal, true)!.bot as unknown as { think(v: BotWorldView): unknown; pickAdvanceGoal(v: BotWorldView): void; roamGoal: Vec3 | null };
+    let view: BotWorldView | null = null;
+    const think = bot.think.bind(bot);
+    bot.think = (v) => think((view = v));
+    for (let t = 0; t < TICK_RATE && !view; t++) match.step();
+    match.nav.mainPlaces = () => [];
+    const starts = match.spawnPoints.map((s) => `${s.pos.x} ${s.pos.z}`);
+    for (let i = 0; i < 10; i++) {
+      bot.pickAdvanceGoal(view!);
+      expect(starts).toContain(`${bot.roamGoal?.x} ${bot.roamGoal?.z}`);
+    }
+    match.destroy();
+  });
 });
