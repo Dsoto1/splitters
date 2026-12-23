@@ -1035,6 +1035,10 @@ barrels and boxes first; fences and walls, then containers, come next.
   official map; the pieces whose class is changed on purpose are its `REMATERIALLED` list: the iron fences, the wooden
   furniture and cabinets, the sofas, the beds, the bin, the white goods, the warning sign and the shop freezers). The retired props' files stay in the build until no official map places them (MapMaker's Replace all)
   and no alias needs them.
+  **A match's map is the exception** (ALIAS-ON-JOIN, 2026-12-23): a joining player's page takes the pieces and the
+  ground its host plays (`mapAsSent` in shared/src/map/validate.ts, `packages/shared/test/sentMap.test.ts`). The host
+  may run an older build, whose players and rounds are stopped by the old piece. So a retired piece's files also stay
+  as long as a host that still plays it may be joined, and a new alias comes one release after its family.
 - **Adding a family:** an entry in its type file (or a new type file and generator kind in `KINDS`), a budget for its
   kind, run the build, add it to the content test's family list, look at it in the lineup
   (`node tools/content/prop-lineup.mjs` with `ONLY=`, or `window.__lineup.show(['kit.crate.wood#2'], 'eye')`). A change
