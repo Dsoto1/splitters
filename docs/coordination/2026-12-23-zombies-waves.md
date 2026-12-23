@@ -27,3 +27,20 @@ A game counts as stuck when for 4 minutes no wave starts and nobody is downed. N
   51 of a game's 315 (seed 1, 4 bots); its waves take longer too. Not looked into.
 - **Not measured:** people. Bots alone last 1 to 5 minutes, four of them 2 to 18; how far people get stays open. Horde neither.
 - For the challenges (250 and 1,000 downed): four bots down 27 to 315 in a game together, one bot 3 to 54.
+
+## In the real page
+
+Candidate `wip/lane-b-next-4e` dd3f531bf, production build, software renderer, 04:45 UTC. Flow `zombies`: 8 of 8. By hand
+with three bots, you unhurt and downing whatever comes within 4 m: the match was run on faster than real time between pictures.
+
+| Map | Waves cleared after | Rose | In sight | Nearer than 16 m | Taken back | Left in the page |
+|---|---|---|---|---|---|---|
+| Atomic Court | 44, 103, 164 s | 78 | 1, at 42 to 49 m | 0 | 0 | |
+| Sandgate | 107, 232, 392 s | 95 | 0 | 0 | 18 | nothing |
+
+- The count ran down and each next wave came. No page errors.
+- "Left in the page": after a zombie is taken back, its body, tag, shadow entry and corpse are asked for; none was there,
+  also for one on each map made lost by hand. No code found that gives a zombie a lasting sound of its own; not listened to.
+- The one in sight: knee, chest or head seen by my test; the game asks for the head only. Not new.
+- Sandgate's 18 were all at 4 to 5 m height, several at the same places: (10, 5, 2), (26, 5, 42), (51, 4, 16).
+- Pictures: the last ones of wave 2, `2026-12-23-zombies-waves/`.
