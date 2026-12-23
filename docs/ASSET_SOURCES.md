@@ -4,6 +4,8 @@
 
 Policy recap: shipped content is hand-made by people, either by us or by human artists under a free licence. No generated content (OPEN_QUESTIONS.md, "Decisions"). Prefer packs from **named creators** over open aggregators, where machine-generated uploads are harder to rule out.
 
+**Nothing new by Kenney or Quaternius, CC0 or not** (owner, 2026-12-22): a gap gets a modular piece of our own. Their rows below are the record of what was imported and weighed, not a recommendation. What still ships of theirs stands in `content/legacy-packs.json` until a piece of ours takes its place (CONTENT_PIPELINE.md, "Who made it").
+
 ## Imported so far
 
 The authoritative per-file list is generated at `content/provenance.json` (`pnpm content:build`). Source files and each pack's licence live in `assets-src/<pack>/`. Packs too large to keep, or not ours to redistribute, keep only their licence in `assets-src/<pack>/License.txt`; their processed outputs and lock files are committed, and the import is re-run from a local downloads directory (CONTENT_PIPELINE.md §3, "Pack imports from a downloads directory"): the Quaternius character and animation packs, the Modular SciFi MegaKit and the Bestiary kit.
@@ -98,7 +100,7 @@ the map's description and here.
 | **1: Free, no credit** | CC0 (public domain) | None. Crediting is still a courtesy, and we will. | Anything, including bases we modify heavily |
 | **2: Free with credit** | CC-BY 3.0 / 4.0 | Name the creator, title, source and licence in the in-game credits | Fine. The credits screen is generated from provenance, so it's cheap |
 | **2b: Free use, no conditions** | An author's plain grant to use the models in any project, commercial or personal, with nothing asked (`LicenseRef-Free-Use`) | None; credit them anyway, and keep their wording in `assets-src/<pack>/License.txt` | Props only, for now (`content:check` accepts it for the lock-checked props) |
-| **3: Custom royalty-free** | Sonniss GDC bundle, Mixamo, Quaternius Asset License (QAL) v1.0 | Read the specific terms; usually no raw-file redistribution | Selectively, with the terms saved alongside. `content:check` accepts QAL (`LicenseRef-Quaternius-QAL-1.0`) only for creature models, whose raw files stay outside the repo |
+| **3: Custom royalty-free** | Sonniss GDC bundle, Mixamo, Quaternius Asset License (QAL) v1.0 | Read the specific terms; usually no raw-file redistribution | Selectively, with the terms saved alongside. `content:check` accepts QAL (`LicenseRef-Quaternius-QAL-1.0`) only for the old creatures still on `content/legacy-packs.json`, whose raw files stay outside the repo |
 | **Avoid** | CC-BY-NC (non-commercial), CC-BY-SA / GPL on art (share-alike would apply to our derivatives), "personal use only", unknown licence | n/a | Never in shipped builds |
 
 ## Shortlist by category
@@ -167,6 +169,8 @@ Fit note: our Classic Grid uses 8 m cells and 4 m floors. Third-party modular ki
 | Google Fonts | SIL Open Font License (verify per font) | Free to embed in games |
 
 ## Recommended starting set
+
+(October 2026, as it was. Kenney and Quaternius are no longer sources: the rule at the top.)
 
 1. **Characters:** Quaternius Universal Base Characters + Outfits + Universal Animation Library, with their humanoid rig as our rig standard for M5.
 2. **Weapons (M2):** Quaternius 50+ LowPoly Guns as the base, reworked into viewmodels.

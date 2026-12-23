@@ -4,7 +4,7 @@
  * atlas each piece's preview lives in. Plain data, no Babylon, so the atlas
  * tool (tools/content/palette-items.ts) and the tests read the same rules.
  */
-import { CORE_PROPS, DEFAULT_METAL, ENV_SPECIES, KIT_ALIASES, MOUNT_DEFS, MOUNT_MODELS, STYLE_PACKS, builtInSetPieces, coreCatalog, envModelFile, isTileOptionTwin, stylePackHas, cellGround, cellPainted, terrainGroundTheme, type TerrainData, type PropDefinition, type SetPieceDefinition, type StylePack, type ThemeDefinition } from '@tiletrigger/shared';
+import { CORE_PROPS, DEFAULT_METAL, ENV_SPECIES, KIT_ALIASES, LEGACY_PACK_PROPS, MOUNT_DEFS, MOUNT_MODELS, PROP_CATEGORIES, STYLE_PACKS, builtInSetPieces, coreCatalog, envModelFile, isTileOptionTwin, stylePackHas, cellGround, cellPainted, terrainGroundTheme, type TerrainData, type PropDefinition, type SetPieceDefinition, type StylePack, type ThemeDefinition } from '@tiletrigger/shared';
 
 /** Palette categories: each tab has one, with one colour used on the tab, its headings and a thin accent on its pieces. */
 export const PALETTE_CATEGORIES = {
@@ -42,14 +42,16 @@ export const PANE_CATEGORY: Readonly<Record<string, PaletteCategory>> = {
 
 /**
  * Prop theme groups (sub-groups of the Props tab), each a list of the props'
- * own categories. Nature and parked vehicles have their own tabs.
+ * own categories. Nature and parked vehicles have their own tabs. A category
+ * whose every piece is retired (RETIRED_PROPS) isn't listed: it has no heading
+ * left to show.
  */
 export const PROP_GROUPS = [
-  { id: 'industrial', label: 'Industrial & Military', categories: ['Snow Outpost', 'Crates & Barrels', 'Industrial', 'Military', 'Survival', 'Trains & Rail', 'Fences & Walls'] },
+  { id: 'industrial', label: 'Industrial & Military', categories: ['Snow Outpost', 'Crates & Barrels', 'Industrial', 'Military', 'Fences & Walls'] },
   { id: 'everyday', label: 'Home & Town', categories: ['Furniture', 'Home', 'Household', 'Decor', 'Shop', 'Garage & Garden', 'Gas Station', 'Hospital', 'Metro', 'Suburban Chaos'] },
-  { id: 'scifi', label: 'Sci-Fi', categories: ['Sci-Fi', 'Sci-Fi Base', 'Sci-Fi Platforms', 'Sci-Fi Walls', 'Sci-Fi Decals', 'Orbital Station', 'Neon Megacity'] },
-  { id: 'medieval', label: 'Medieval & Gothic', categories: ['Medieval Village', 'Medieval', 'Castle & Siege', 'Town & Market', 'Pirate & Coast', 'Ruins', 'Gothic', 'Gothic Estate'] },
-  { id: 'dungeon', label: 'Dungeons & Caves', categories: ['Dungeon', 'Dark Dungeon', 'Mines & Caves'] },
+  { id: 'scifi', label: 'Sci-Fi', categories: ['Orbital Station', 'Neon Megacity'] },
+  { id: 'medieval', label: 'Medieval & Gothic', categories: ['Medieval Village', 'Medieval', 'Town & Market', 'Gothic', 'Gothic Estate'] },
+  { id: 'dungeon', label: 'Dungeons & Caves', categories: ['Dark Dungeon', 'Mines & Caves'] },
   { id: 'western', label: 'Wild West', categories: ['Wild West', 'Frontier'] },
   { id: 'ancient', label: 'Desert, Ancient & Jungle', categories: ['Desert City', 'Imperial Arena', 'Sands of Egypt', 'Jungle Ruins'] },
   { id: 'harbor', label: 'Coastal Harbor', categories: ['Coastal Harbor'] },
@@ -58,44 +60,38 @@ export const PROP_GROUPS = [
 /** Prop categories shown in the Nature tab. */
 export const NATURE_PROP_CATEGORIES: readonly string[] = ['Trees', 'Rocks & Wood', 'Plants & Flowers'];
 /**
- * Retired from the palette, kept in the game (maps that place them still load and draw them): Kenney's grass, flowers,
- * fern, low plant, small bush and stones and the Meshy eelgrass, which the generated species replace (owner,
- * 2026-11-05: "lose Kenney grass"; then pebbles, eelgrass, and the fern and small bush once ours conceal the same way:
- * shared/test/conceal.test.ts). The plants brush grows the species now, and MapMaker's "Replace all" (the prop
- * inspector) swaps placed pieces. Their palette pictures stay in the atlas.
- * Environment Phase 2 (owner, 2026-11-08: no Kenney foliage anywhere, "I don't want to see those"): every other Kenney
- * tree, bush, hedge, cactus and plant too (nature, survival, graveyard, pirate and fantasy-town kits); the official maps
- * moved to our species with Replace all.
+ * Retired from the palette, kept in the game: maps that place them still open, draw, play and save them, the inspector
+ * names them and "Replace all" swaps them, but nothing offers one for a new placement. Their pictures stay in the atlas.
+ *
+ * - Every prop by Kenney and Quaternius (owner, 2026-12-22: "we dont want kenny or quaternius assets used"): the list is
+ *   content/legacy-packs.json's, which can only shrink (docs/CONTENT_PIPELINE.md, "Who made it"). The plants, crates,
+ *   barrels and boxes that our species and kit families replaced earlier are on it (owner, 2026-11-05: "lose Kenney grass").
+ * - Others' pieces that one of ours replaced: the Meshy eelgrass (the plants brush grows ours), and the Meshy community
+ *   trees and banana plant (owner, 2026-12-13), which play as the Oak, Silver Birch, Spruce and our Banana Plant already
+ *   (shared map/natureAliases.ts NATURE_PLAYED_AS).
+ * - Every piece a kit family replaces (content/kitprops.json `aliases`): as played it already draws the family.
  */
 export const RETIRED_PROPS: ReadonlySet<string> = new Set([
-  'prop.grass_patch',
-  'prop.grass_leafy',
-  'prop.grass_tall',
-  'prop.grass_tuft',
-  'prop.flower_red',
-  'prop.flower_yellow',
-  'prop.flower_purple',
-  'prop.plant_low',
-  'prop.fern',
-  'prop.bush_small',
-  'prop.stones',
+  ...LEGACY_PACK_PROPS,
   'prop.mn_eelgrass',
-  // Environment Phase 2: Kenney trees,
-  ...['oak', 'oak_autumn', 'oak_dark', 'tree_round', 'tree_round_autumn', 'tree_round_dark', 'tree_fat', 'tree_detailed', 'tree_thin', 'tree_small', 'tree_blocks', 'tree_plateau', 'tree_cone', 'tree', 'tree_autumn', 'tree_tall'].map((id) => `prop.${id}`),
-  // pines and palms,
-  ...['pine_tall', 'pine_tall_b', 'pine_round', 'pine_small', 'pine_ground', 'pine', 'pine_crooked', 'palm', 'palm_bent', 'palm_short', 'palm_tall'].map((id) => `prop.${id}`),
-  // bushes, hedges, cacti and other plants.
-  ...['bush', 'bush_large', 'bush_leafy', 'bush_cone', 'hedge', 'hedge_large', 'hedge_gate', 'cactus', 'cactus_tall', 'corn', 'wheat', 'lily', 'mushrooms', 'mushroom_tall', 'hanging_moss'].map((id) => `prop.${id}`),
-  // The Meshy community trees and banana plant (owner, 2026-12-13): they play as the Oak, Silver Birch, Spruce and our
-  // Banana Plant already (shared map/natureAliases.ts NATURE_PLAYED_AS); Replace all moves a map over.
   'prop.mn_oak',
   'prop.mn_birch',
   'prop.mn_fir',
   'prop.mn_banana',
-  // Kit props, Phase 6 (docs/PROCEDURAL_ENVIRONMENT.md §11): the Kenney crates, barrels and boxes our generated families
-  // replace (content/kitprops.json `aliases`: as played they already draw the family; Replace all moves a map over).
   ...KIT_ALIASES.map((a) => a.from),
 ]);
+/**
+ * Gameplay cards that put retired props on the map, off the palette until one of ours does the job: the Steam Train (its
+ * locomotive and wagons are Kenney's). Trains already on a map run, play and are edited as before.
+ */
+export const RETIRED_CARDS: ReadonlySet<string> = new Set(['mover:train']);
+/**
+ * The props offered for a new placement, by category (none without one): what the palette's cards and the inspector's
+ * Model list show. `own`, a placed piece's model, stays in the list though it's retired, so its inspector names it.
+ */
+export function offeredProps(own?: string): [category: string, props: PropDefinition[]][] {
+  return PROP_CATEGORIES.map((c): [string, PropDefinition[]] => [c, CORE_PROPS.filter((d) => d.category === c && (d.id === own || !RETIRED_PROPS.has(d.id)))]).filter(([, props]) => props.length);
+}
 /** The generated species offered in Nature's prop categories in their place (pictured from their first variant, in the `environment` atlas), by category. */
 export const GROUND_COVER_SPECIES: Readonly<Record<string, readonly string[]>> = {
   Trees: ['env.broadleaf.oak', 'env.broadleaf.maple', 'env.broadleaf.acacia', 'env.conifer.pine_tall', 'env.conifer.spruce', 'env.palm.coconut', 'env.palm.leaning', 'env.palm.banana', 'env.cactus.saguaro'],
@@ -168,7 +164,7 @@ export const GROUND_COVER_IDS: readonly string[] = Object.values(GROUND_COVER_SP
 /** Prop categories shown in the Vehicles tab (parked, not drivable). */
 export const VEHICLE_PROP_CATEGORIES: readonly string[] = ['Vehicles'];
 
-/** The theme group a prop belongs to: a PROP_GROUPS id, 'nature' or 'vehicles' ('other' for a category no group lists yet). */
+/** The theme group a prop belongs to: a PROP_GROUPS id, 'nature' or 'vehicles' ('other' for a category no group lists: one with retired pieces only, or a new one still to be sorted). */
 export function propGroup(def: Pick<PropDefinition, 'category'>): string {
   if (NATURE_PROP_CATEGORIES.includes(def.category)) return 'nature';
   if (VEHICLE_PROP_CATEGORIES.includes(def.category)) return 'vehicles';
