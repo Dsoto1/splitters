@@ -420,7 +420,7 @@ const SCORE_ROW: Partial<Record<GameMode, { label: string; step: number; min: nu
   'core.bomb': { label: 'Rounds to win', step: 1, min: 1, max: 15 },
   'core.hostage': { label: 'Rounds to win', step: 1, min: 1, max: 15 },
   'core.breakthrough': { label: 'Reinforcements', step: 1, min: 1, max: 40 },
-  'core.discs': { label: 'Knock-offs', step: 1, min: 3, max: 100 },
+  'core.discs': { label: 'Knock-offs', step: 1, min: 3, max: 50 },
 };
 /** A short line on each mode, under its name in the mode picker. */
 const MODE_LINES: Record<GameMode, string> = {

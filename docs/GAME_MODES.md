@@ -10,7 +10,7 @@
 | Elimination | `core.elim` | 2–8 | rounds won (default 5) | what TDM needs |
 | Co-op | `core.coop` | players vs NPCs | none (logic ends it) | NPC encounters |
 | Fort Wars | `core.forts` | 2 | captures (default 3) | a **Flag Base** per team (any CTF map) |
-| Disc Arena | `core.discs` | none | knock-offs (Match Setup suggests them by the players: 15 with 2, 30 with 6, 40 with 12) | listed in the map's modes (decks over a void) |
+| Disc Arena | `core.discs` | none | knock-offs (Match Setup suggests them by the players: 10 with 2, 20 with 6, 30 with 12) | listed in the map's modes (decks over a void) |
 | Breakthrough | `core.breakthrough` | 2 (attackers, defenders) | sectors (the attack's reinforcements and the sector clock end it) | **Sectors**, their **objectives** and each side's **spawn groups** |
 
 **Classes** isn't a mode but a match setting for any mode with weapons
