@@ -83,10 +83,12 @@ export class CareerTally {
         r[1] = Math.min(r[0], r[1] + 1);
       }
     } else if (ev.e === 'kill') {
+      // (At most what the hub keeps of one match: over it, it refuses the whole match. Zombies has no time limit.)
       if (ev.victim === me) {
-        this.deaths++;
+        this.deaths = Math.min(MATCH_LIMITS.deaths, this.deaths + 1);
         this.streak = 0;
       } else if (ev.killer === me && !ev.tk) {
+        if (this.kills >= MATCH_LIMITS.kills) return;
         this.kills++;
         this.streak++;
         this.bestStreak = Math.max(this.bestStreak, this.streak);

@@ -113,6 +113,39 @@ describe('unlocks (owner, 2026-11-29: LittleBigPlanet-style)', () => {
     expect(new Set(CHALLENGES.map((c) => c.id)).size).toBe(CHALLENGES.length);
   });
 
+  // Zombies lasts until everyone is down, so nobody wins it, and Horde isn't in the menu: five characters asked for one
+  // or the other (owner, 2026-12-23: enemies downed and matches finished in Zombies instead, until Holdout).
+  const line = (o: Partial<Career['modes'][string]> = {}) => ({ matches: 0, wins: 0, kills: 0, deaths: 0, shots: 0, hits: 0, seconds: 0, ...o });
+  const inModes = (modes: Record<string, Partial<Career['modes'][string]>>): Career => ({ ...emptyCareer(), modes: Object.fromEntries(Object.entries(modes).map(([m, l]) => [m, line(l)])) });
+  const WAVE_REWARDS = [
+    { name: 'Chilly Flakes', label: 'Down 250 in Zombies', goal: 250, now: (n: number) => inModes({ 'core.zombies': { matches: 1, kills: n } }), old: inModes({ 'core.zombies': { matches: 5, wins: 5 } }) },
+    { name: 'Inspector Bigotes', label: 'Down 1,000 in Zombies', goal: 1000, now: (n: number) => inModes({ 'core.zombies': { matches: 2, kills: n } }), old: inModes({ 'core.zombies': { matches: 25, wins: 25 } }) },
+    { name: 'Cpl. Tinwhistle', label: 'Finish 3 Zombies matches', goal: 3, now: (n: number) => inModes({ 'core.zombies': { matches: n } }), old: inModes({ 'core.horde': { matches: 3 } }) },
+    { name: 'Blix Orrin', label: 'Finish 10 Zombies matches', goal: 10, now: (n: number) => inModes({ 'core.zombies': { matches: n } }), old: inModes({ 'core.horde': { matches: 5, wins: 5 } }) },
+    { name: 'Dog Tag Doyle', label: 'Finish 25 Zombies matches', goal: 25, now: (n: number) => inModes({ 'core.zombies': { matches: n } }), old: inModes({ 'core.horde': { matches: 25, wins: 25 } }) },
+  ];
+
+  it('no challenge asks for what cannot happen: with no win in Zombies and no Horde, everything else done, each is met', () => {
+    const lots = line({ matches: 1000, wins: 1000, kills: 100_000 });
+    const modes = Object.fromEntries(Object.keys(MODE_LABELS).filter((m) => m !== 'core.horde').map((m) => [m, m === 'core.zombies' ? { ...lots, wins: 0 } : lots]));
+    const c: Career = { ...emptyCareer(), matches: 20_000, wins: 19_000, kills: 2_000_000, headshots: 1_000_000, assists: 1_000_000, bestStreak: 100, seconds: 1e8, points: 1e9, modes, weaponKills: Object.fromEntries(Object.keys(CORE_WEAPONS).map((w) => [w, 100_000])) };
+    expect(UNLOCKS.filter((u) => 'challenge' in u.how && lockOf(u.kind, u.id, progress(c))).map((u) => u.name)).toEqual([]);
+  });
+
+  it.each(WAVE_REWARDS)('$name: $label, met at the count and not one before', ({ name, label, goal, now }) => {
+    const u = UNLOCKS.find((x) => x.kind === 'character' && x.name === name)!;
+    expect(unlockHint(u, undefined, progress(now(goal - 1)))).toBe(`${label} (${goal - 1}/${goal})`);
+    expect(lockOf('character', u.id, progress(now(goal - 1)))).toBe(u);
+    expect(lockOf('character', u.id, progress(now(goal)))).toBeNull();
+  });
+
+  it.each(WAVE_REWARDS)('$name: a career that met the condition from before keeps the character', ({ name, old }) => {
+    const u = UNLOCKS.find((x) => x.kind === 'character' && x.name === name)!;
+    expect(lockOf('character', u.id, progress(old))).toBeNull();
+    // (It is one of the challenges' places, as before.)
+    expect(u.src).toBe('challenge');
+  });
+
   it('the Story carries about a third of the characters (owner, 2026-12-13), its own maps first, nothing unearnable', () => {
     const story = UNLOCKS.filter((u) => u.src === 'story' || u.src === 'story-later');
     expect(story.every((u) => u.kind === 'character')).toBe(true);
