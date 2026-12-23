@@ -1,6 +1,6 @@
 # WARM-REST: the programs still built in the middle of a match
 
-Perf session, 23 Dec 2026, 00:25 UTC, last added to 01:52. Branch `wip/fix-warm-rest` from main 1b88e1e70. **Software drawing** throughout;
+Perf session, 23 Dec 2026, 00:25 UTC, last added to 02:14. Branch `wip/fix-warm-rest` from main 1b88e1e70. **Software drawing** throughout;
 nothing here is a forecast for a real graphics card.
 
 ## The answer
@@ -15,7 +15,7 @@ nothing here is a forecast for a real graphics card.
 So the loading gate takes 0.4 to 1.4 s longer here, on about 117 s; load to load it already differs by 4 s.
 
 The two programs left in one run are neither of the four below: the orange ring under a weapon dropped by a fallen player,
-the first of the match (PICKUP-FIRST-DRAW, filed, nothing built). v0.11.0 had it too. By reading; not yet reproduced.
+the first of the match (PICKUP-FIRST-DRAW, filed, nothing built). v0.11.0 had it too. Reproduced since, below.
 
 ## What was missing, and the cure
 
@@ -61,12 +61,42 @@ MapMaker's Test, High, 8 bots, three Tests a run, software. Pictures on the grap
 - They are made after the match is left, so the count shows them one Test later. In these runs only the first Test left
   any that were counted; the lead's runs lost some every time. What the third Test left was not listed.
 - One run of each. Memory for these pictures: about 0.6 MB a time.
-- One more picture a Test, on both builds and after warmed Tests too, is off the card but still held by the script. Its
-  holder is not known yet.
+- One more picture a match, warmed or not, is let go by the game but still held: see the next part.
+
+## The one picture held after every match (MM-TEST-TEXTURE), named
+
+Main 0405fcfc8, Maple Court, a heap snapshot after two visits, software:
+
+- **What:** the clouds' shade on the ground, `cloud_shade` (256 x 256, `cloudLayer.ts`), one for each match and one for the
+  menu's own scene. The snapshot gives the size and the holder; the name is by reading: the game makes no other of that kind.
+- **Who holds it:** the engine's list of render targets (`_renderTargetWrapperCache`). Babylon 9.32's
+  `ProceduralTexture.dispose()` lets go of the picture but not of its render target, so that one stays in the list. In a
+  small test an ordinary `RenderTargetTexture` leaves the list when disposed; the procedural one stays, also after its scene
+  is disposed.
+- **Cost:** 0.26 MB a match until the page is closed. The probe counts it as deleted, but its framebuffer isn't, and by
+  WebGL's rules a picture attached to one stays on the card. Not measured.
+- **Cure, not built:** `cloudLayer.ts`, where the shade is let go: free its render target first. One line and a test.
+
+## The first weapon a fallen player drops (PICKUP-FIRST-DRAW), reproduced
+
+`drop.mjs`: main 0405fcfc8, St. Jasper's, High, one bot, software; dropped weapons put 3 m in front of the player after the
+warm-up, 14 frames followed each time. Nobody fell: the drops were handed to the view.
+
+| Dropped, in this order | Programs built | First frame | From the second frame |
+|---|---|---|---|
+| Sniper rifle, the first of the match | 2: one in the first frame, one in the second | The ring; the gun not yet | Ring and gun |
+| Sniper rifle again | 0 | The ring; the gun not yet | Ring and gun |
+| Railgun | 0 | The ring; the gun not yet | Ring and gun |
+
+- **First of the match only:** the two programs are the ring's (without, then with shadows on it). No later drop built any.
+- **Nothing goes missing because of them.** The gun comes one frame after its ring at every drop, first or not.
+- **Cost:** the two frames were no longer than the others here (about 0.65 s each, software); a real card was not measured.
+- **Cure, not built:** the ring catches shadows from the moment it is made, and the warm-up draws one: as for the bullet
+  hole. It belongs with WARM-REST.
 
 ## Tools
 
-`ring.mjs` (the blast ring). `probe-names.patch` names what a round leaves behind; it goes on `tools/perf/memory-probe.mjs`
+`ring.mjs` (the blast ring), `drop.mjs` (the dropped weapon). `probe-names.patch` names what a round leaves behind; it goes on `tools/perf/memory-probe.mjs`
 of `wip/fix-memory-probe`.
 
 
