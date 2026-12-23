@@ -27,6 +27,10 @@ made only on a commit that passed CI on a check branch.
 - Fixed: on a map with a co-op mission, the mission's end no longer ends a team match, a deathmatch or a Zombies game played there.
 - Split screen: while you wait for the next round, wave or respawn, your own view says so (only the first player had the line, across the whole screen). Come in during a round and it says "You join at the next round".
 - Fixed: the final scoreboard covered the line that says who won and why; now it stands at the top of the board, a draw too, also with several players on one screen, each of whom sees their own row; and turning a phone during the vote no longer leaves the card over it.
+- Fixed: "Waves survived" ran out of its box on the results card.
+- Fixed: Breakthrough said "Out of reinforcements" to an attacker who was about to come back.
+- What a match unlocked for you is in sight on the results card on a phone and with the map vote up, up to five things at once.
+- Fixed: the final scoreboard covered the line that says who won and why; now it stands at the top of the board, also with several players on one screen, each of whom sees their own row; and turning a phone during the vote no longer leaves the card over it.
 - Fixed: Roulette: a third kill that landed just after your own death promised a pick of three characters that never came; now you choose for that respawn.
 - Fixed: Zombies no longer rise in closed rooms upstairs that they can't leave (Sandgate): the whole wave comes for you, so the waves press harder there.
 - Fixed: on some roofs, rocks and yards the "outside the play area" warning came or stayed away by who had stood there first; now a spot with a way back never counts as outside because of somebody else.
