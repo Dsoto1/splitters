@@ -71,8 +71,8 @@ describe('a gun that launches, fired by someone else', () => {
       expect(flashes(events, def.id)).toBe(def.view.muzzle?.effect === 'none' ? 0 : pulls);
     });
 
-  it('22 of the 26 have a flash', () => {
-    expect(LAUNCHERS).toHaveLength(26);
+  it('22 of the 27 have a flash', () => {
+    expect(LAUNCHERS).toHaveLength(27);
     expect(LAUNCHERS.filter((w) => w.view.muzzle?.effect !== 'none')).toHaveLength(22);
   });
 

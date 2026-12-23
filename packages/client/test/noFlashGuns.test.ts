@@ -38,8 +38,8 @@ function shot(id: string, how: How, pack: boolean) {
 describe('a gun set to no muzzle flash shows none', () => {
   afterEach(() => void vi.restoreAllMocks());
 
-  it('is what the content says of these five', () => {
-    expect(NONE.sort()).toEqual(['core.crossbow', 'core.harpoon_bolter', 'core.heart_taser', 'core.repulsion', 'core.scorpio_carbine']);
+  it('is what the content says of these six', () => {
+    expect(NONE.sort()).toEqual(['core.barrier_foam', 'core.crossbow', 'core.harpoon_bolter', 'core.heart_taser', 'core.repulsion', 'core.scorpio_carbine']);
   });
 
   for (const id of NONE)

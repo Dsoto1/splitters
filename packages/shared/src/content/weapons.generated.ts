@@ -4324,7 +4324,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     view: {
       model: 'guns/repulsion.glb',
       held: { medium: 'guns/repulsion.medium.glb', high: 'guns/repulsion.high.glb' },
-      fallback: 'guns/repulsion.glb',
+      fallback: 'procedural/foam_cannon',
       viewOffset: [0.21, -0.29, 0.62],
       tracer: '#e6e2d2',
       hold: { style: 'long', grip: [0, -0.09, -0.27], support: [0, -0.01, 0.2], shoulder: [0, 0.04, -0.42] },

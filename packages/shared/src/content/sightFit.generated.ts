@@ -67,6 +67,7 @@ export const SIGHT_EXCLUDED: Readonly<Record<string, string>> = {
   'core.anti_materiel': 'scope: the view is the scope overlay, the gun is hidden',
   'core.arc_caster': 'no iron sights: its own scope tube stands on its top: aims through the tube, its window in content/optics.json',
   'core.arena_disc': 'aims through its holographic sight (content/optics.json): the disc crossbow\'s low rail nubs are not offered as a sight (weapon replacements batch 4)',
+  'core.barrier_foam': 'the Barrier Foam Cannon has no sights: a wide open muzzle; it lobs a glob at the ground, aimed over its top with the crosshair',
   'core.baseball_bat': 'melee or a tool: no aiming down sights',
   'core.battle_axe': 'melee or a tool: no aiming down sights',
   'core.battle_rifle': 'optic: the eye goes to the eyepiece of the model\'s own scope (view.optic)',

@@ -27,6 +27,7 @@
     "core.guided": "a tube launcher, steered after the shot: the RPG's leaf sights are not fitted (content/optics.json none)",
     "core.heat_rpg": "a tube launcher whose rocket homes: the RPG's leaf sights are not fitted (content/optics.json none)",
     "core.lumen": "its own tube sight on its top is its only sight, with no posts: aims through it, its window in content/optics.json (looked at on the sight sheet, 2026-12-14)",
+    "core.barrier_foam": "the Barrier Foam Cannon has no sights: a wide open muzzle; it lobs a glob at the ground, aimed over its top with the crosshair",
     "core.repulsion": "the Repulsion Cannon has no sights: its top is a row of glass valves and the round tank behind them, nothing to line up (blocked): aims with the placement it had, over its top; a short-range cone, aimed by the crosshair (looked at on the sight sheet, 2026-12-15)",
     "core.stormvolt": "the Stormvolt Blaster's only sight is a short front post over the muzzle shroud, with the receiver's coil housing rising behind it (blocked): aims with the placement it had, the post under the dot (looked at on the sight sheet, 2026-12-14; irons only, no optic offered for the new kinds)",
     "core.hornet": "the Hornet Needler's spiked crest stands over its whole top: no sight line along it (weapons replacements batch 5)",
