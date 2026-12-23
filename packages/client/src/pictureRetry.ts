@@ -14,7 +14,7 @@ import type { InternalTexture } from '@babylonjs/core/Materials/Textures/interna
  * back online. A picture that comes so late goes into the texture its stand-in was in: what is drawn with it changes,
  * and no material or program is made. A texture thrown away (its map or its scene left) takes its waits with it.
  */
-const SOON_MS: readonly number[] = [500, 1000, 2000];
+export const SOON_MS: readonly number[] = [500, 1000, 2000];
 const LATE_MS: readonly number[] = [10_000, 30_000];
 const WAITS_MS: readonly number[] = [...SOON_MS, ...LATE_MS];
 

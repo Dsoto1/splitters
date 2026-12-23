@@ -65,7 +65,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: a match left while its graphics were still being prepared no longer stays in the browser's memory at the menu; it stayed until the next match ended.
 - Fixed: in Story, a match won after **Play again** now counts: the map is won, its character unlocked and the next map open. Only a win on the first try, or after the host's Restart, did.
 - Fixed: a picture that fails to load (one lost request was enough) no longer leaves a wall, the ground or the whole horizon in a red and black checkerboard until the page is loaded again: the game asks for it again, shows plain grey if it still doesn't come, and puts it in as soon as it does.
-- Fixed: one lost request no longer leaves a character's outfit in its undyed colours for the rest of the visit.
+- Fixed: one lost request no longer leaves a character's outfit in its undyed colours for the rest of the visit, or a match without its quicker drawing of the level.
 
 ## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.
