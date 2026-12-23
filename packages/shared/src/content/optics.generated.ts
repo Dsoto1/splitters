@@ -136,6 +136,7 @@ export const WEAPON_OPTICS: Readonly<Record<string, WeaponOptics>> = {
 
 /** The weapons without one, and why: they keep the aim they had (or never aim: mounted, melee, tools). */
 export const OPTIC_NONE: Readonly<Record<string, string>> = {
+  'core.barrier_foam': 'the Barrier Foam Cannon: a wide open muzzle and no sights: it lobs a glob at the ground, aimed over its top; no optic offered (the new kinds stay as made until the owner has played them)',
   'core.baseball_bat': 'melee or a tool: no aiming down sights',
   'core.battle_axe': 'melee or a tool: no aiming down sights',
   'core.blast_rockets': 'a tube launcher: aimed over the tube (the RPG\'s own leaf sights stand on it: nothing is added on top)',

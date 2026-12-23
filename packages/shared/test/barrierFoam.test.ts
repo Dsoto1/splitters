@@ -3,7 +3,7 @@
  * as a wall on the sandbags' code, neutral, two standing for each player, its charge back when it can't set.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUTTON_FIRE, BUTTON_JUMP, BUTTON_USE, DEFAULT_TDM_RULES, getWeapon, initPhysics, weaponCode, type CoverSnapshot, type MapDocument, type MapEntity, type SnapshotMessage } from '../src/index.ts';
+import { BUTTON_FIRE, BUTTON_JUMP, BUTTON_USE, DEFAULT_CTF_RULES, DEFAULT_TDM_RULES, DEFAULT_TEAMS, getWeapon, initPhysics, weaponCode, type CoverSnapshot, type MapDocument, type MapEntity, type SnapshotMessage } from '../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
 import { SnapshotBinaryDecoder, SnapshotBinaryEncoder } from '../src/net/snapshotBinary.ts';
 import type { Vec3 } from '../src/math.ts';
@@ -272,6 +272,32 @@ describe('the Barrier Foam Cannon', () => {
       }
       expect(c.move.pos.x).toBeGreaterThan(f.pos.x + 1);
       at(c, 30, 2 + c.slot * 2);
+    }
+  });
+
+  it('on a flag\'s stand the flag can still be taken from either side (B12)', () => {
+    for (const z of [-1.2, 1.2]) {
+      const [red, blue] = DEFAULT_TEAMS as unknown as [{ id: string }, { id: string }];
+      const doc = yard([{ id: 'flag_a', kind: 'flag', position: [20, 0, 8], yaw: 0, team: red.id } as never, { id: 'flag_b', kind: 'flag', position: [2, 0, 12], yaw: 0, team: blue.id } as never]);
+      doc.metadata.supportedModes = ['core.ctf'];
+      const m = new Match(doc, { ...DEFAULT_CTF_RULES, timeLimitSeconds: 900 }, 5);
+      const c = m.addHuman('me', undefined, blue.id)!;
+      steps(m, 3);
+      while (m.phase !== 'playing') m.step();
+      give(c, FOAM);
+      at(c, 30, 2);
+      c.yaw = 0;
+      landOn(m, c, { x: 20, y: 1, z: 8.35 });
+      expect(foams(m)).toHaveLength(1);
+      // Walking at it from in front and from behind until the wall stops them.
+      at(c, 20, 8 + z);
+      c.yaw = z < 0 ? 0 : Math.PI;
+      for (let i = 0; i < 40; i++) {
+        m.queueInputs(c.slot, [{ seq: ++seq, buttons: 0, forward: 1, right: 0, yaw: c.yaw, pitch: 0 } as never]);
+        m.step();
+      }
+      expect(Math.sign(c.move.pos.z - 8)).toBe(Math.sign(z));
+      expect((m.mode as unknown as { flags: { team: string; carrier: number | null }[] }).flags.find((f) => f.team === red.id)!.carrier).toBe(c.slot);
     }
   });
 
