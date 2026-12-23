@@ -12155,7 +12155,7 @@
      "splashDamage": 0,
      "splashEdgeDamage": 0,
      "selfDamageScale": 0,
-     "visual": "goo",
+     "visual": "foam",
      "cover": {
       "half": [
        1,
@@ -12182,10 +12182,10 @@
      30
     ],
     "view": {
-     "model": "guns/repulsion.glb",
+     "model": "guns/barrier_foam.glb",
      "held": {
-      "medium": "guns/repulsion.medium.glb",
-      "high": "guns/repulsion.high.glb"
+      "medium": "guns/barrier_foam.medium.glb",
+      "high": "guns/barrier_foam.high.glb"
      },
      "fallback": "procedural/foam_cannon",
      "viewOffset": [
@@ -12198,26 +12198,26 @@
       "style": "long",
       "grip": [
        0,
-       -0.09,
-       -0.27
+       -0.075,
+       -0.125
       ],
       "support": [
        0,
-       -0.01,
-       0.2
+       -0.08,
+       0.17
       ],
       "shoulder": [
        0,
-       0.04,
-       -0.42
+       0.03,
+       -0.38
       ]
      },
      "muzzleAt": [
       0,
-      0.1,
+      0.062,
       0.4
      ],
-     "sound": "fire.repulsion",
+     "sound": "fire.foam",
      "muzzle": {
       "effect": "none"
      }
