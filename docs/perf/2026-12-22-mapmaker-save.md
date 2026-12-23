@@ -25,7 +25,7 @@ every edit makes: moving a set piece, a Build tool room, a breakable wall.
 - **One thing broke: an edited lamp keeps its old light on beside the new one**, so in MapMaker a lamp turned down
   lights its room more than before. That is new with this change. A lamp hidden by a change of level or taken away shone
   on before it too; now more of them do. A match is not touched. Found on 23 December in the pictures of both mains, not
-  by a test (section 4, "Hidden lamps shine on"); to be put right on `wip/fix-hidden-lamps`.
+  by a test (section 4, "Hidden lamps shine on"); put right by `9f1a60780` (section 10).
 - Memory: what the view holds is about what it was (237 MB against 241), and no difference was established in the whole
   browser while the map opens, or in what is left after an edit or after a Test and return.
 - **Worse too: the browser's memory peak while Saves are pressed in the designer**, 173 to 508 MB higher in all
@@ -349,7 +349,8 @@ In the pictures, on both mains alike, the gym hall and the pool hall are 14 to 2
 opened. With the change there are, besides, the basement rooms from the level below (3,955 pixels of 921,600 differ, 108
 between two sessions of main) and the rooms behind the lower windows with every level shown (9,247, against 1,378).
 
-To be put right on `wip/fix-hidden-lamps`: a lamp that is not shown does not shine, with a test that looks at the light.
+Put right by `9f1a60780` (section 10): a lamp whose marker is only kept does not shine, with tests that look at the
+light.
 
 ### Two faults found in review
 
@@ -669,3 +670,44 @@ map, not of the two commits as they landed. What the view holds in Node (6) was 
 - **The machine:** a container with 4 cores and 15 GB, software drawing, shared with the other lanes' builds and tests
   (but for the visits of both mains in turn, which had it to themselves). Absolute times are this machine's; the ratio
   between builds run in turn is what counts.
+
+## 10. Hidden lamps put out (23 December)
+
+`9f1a60780`, in `editorView.ts` alone: a kept marker's lamp leaves the light container when the marker goes, and comes
+back as it was when the marker is shown again (`lightLamp`, called by `retire` and `unretire`). The View menu's layers
+and kinds are as they were: they hide the fixture, not the light.
+
+**Counted in the page** (St. Jasper's, Chromium, software drawing, one session each), main `1b88e1e70` against the fix:
+
+| Step | Lamps shown, both | Hidden ones that shine, main | With the fix | Shader programs made in the step, main | With the fix |
+|---|---|---|---|---|---|
+| Opened at Ground | 74 | 0 | 0 | | |
+| A lamp turned down from 0.8 to 0.2 | 74 | 1 | 0 | 0 | 0 |
+| That undone | 74 | 1 | 0 | 0 | 0 |
+| Up a level | 137 | 5 | 0 | 3 | 3 |
+| Back at Ground | 74 | 48 | 0 | 8 | 9 |
+| Up a level again | 137 | 4 | 0 | 3 | 3 |
+| Back at Ground again | 74 | 48 | 0 | 2 | 2 |
+| The level below | 8 | 36 | 0 | 46 | 46 |
+| Back at Ground | 74 | 0 | 0 | 4 | 5 |
+| Every level | 171 | 4 | 0 | 2 | 2 |
+| One level again | 74 | 42 | 0 | 1 | 1 |
+
+- Programs: 69 on main and 71 with the fix. One session each, so the two more say nothing yet.
+- The container makes its own textures again in two of the steps on both: the first time a level up is shown, and the
+  first time every level is. Lamps going and coming back make none.
+- In Node the lamps that shine were compared with a fresh view's after 17 steps, also a lamp given another colour,
+  deleted, and hidden with the outliner's eye, each undone: the same after every one.
+
+**In the pictures** (the average brightness of the whole picture, 0 to 255): the gym hall from inside is 66 as opened.
+After a level up and back it is 82 on main and 64 with the fix. The 2 less are the clouds' shadows, which drift: the
+grass outside changes alike on both. A room whose one lamp is turned down from 0.8 to 0.2 goes from 77 to 80 on main,
+and to 71 with the fix.
+
+**What it costs.** In Node (171 lamps, 6,523 meshes) all lamps leave in 0.1 to 0.3 ms and come back in 53 to 66, some
+0.35 ms a lamp, because the container has every mesh forget a lamp it takes in. Handed to the scene, as Babylon does by
+itself, they would take 1.5 s to leave: each mesh is told that its lights changed. A kept lamp that is thrown away did
+that on main: 655,887 notices when Every level goes off, 159 with the fix.
+
+**How long a change of level takes, before and after: still to be measured** (GPT's ask): Ground to the level below and
+back, Every level on and off, on Low, both builds in turn.
