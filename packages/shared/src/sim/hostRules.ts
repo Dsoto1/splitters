@@ -23,6 +23,10 @@ export const teamsLabel = (teams: number, size: number): string => Array.from({ 
  * `teamSize`; otherwise the same count as now), at most the map's most for the mode (mapPlayerCaps). A new mode's score limit and
  * time are the ones suggested for the players (suggestedLimits), not its
  * standard ones; the same mode keeps the host's.
+ *
+ * `teamSize` counts while the match is filled to its teams' sizes, as a page's always is. A dedicated server may be asked
+ * for more players than its map's teams hold, or for fewer (BOT_FILL): then that number goes on. None (0: people only)
+ * stays none, on the map's own teams and limits.
  */
 export function rulesForTravel(prev: MatchRules, map: MapDocument, fill: number, mode?: GameMode, teamSize?: number | null): { rules: MatchRules; fill: number } {
   const want = mode && mapCanRun(map, mode) ? mode : mapCanRun(map, prev.mode) ? prev.mode : null;
@@ -38,14 +42,17 @@ export function rulesForTravel(prev: MatchRules, map: MapDocument, fill: number,
   if (prev.fireteams && fireteamMode(base.mode)) out.fireteams = prev.fireteams;
   if (classesClash(out)) delete out.classes;
   const teams = teamCount(out);
+  if (fill <= 0) return { rules: out, fill: 0 };
   // The map's most for the mode (MapMaker's player caps, else the automatic ones): a smaller map in the rotation
   // plays fewer; the next bigger one fills up again from what the host asked for (`fill`).
   const most = mapPlayerCaps(map, out.mode).max;
   let players = Math.max(1, Math.min(MAX_PLAYER_SLOTS, fill, most));
   if (teams) {
-    const size = Math.max(1, Math.min(Math.floor(MAX_PLAYER_SLOTS / teams), Math.floor(most / teams) || 1, teamSize ?? Math.max(1, Math.round(fill / teams))));
+    const before = prev.teamSizes?.slice(0, teamCount(prev)) ?? [];
+    const toSize = !before.length || before.reduce((a, b) => a + b, 0) === fill;
+    const size = Math.max(1, Math.min(Math.floor(MAX_PLAYER_SLOTS / teams), Math.floor(most / teams) || 1, (toSize ? teamSize : null) ?? Math.max(1, Math.round(fill / teams))));
     out.teamSizes = Array.from({ length: teams }, () => size);
-    players = size * teams;
+    players = toSize ? size * teams : Math.min(fill, size * teams);
   }
   if (!sameMode && limitsScale(base.mode)) {
     const s = suggestedLimits(base.mode, players, out.teamSizes);
