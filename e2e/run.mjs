@@ -28209,10 +28209,17 @@ async function cardAboveVote(page, w, h, who = '') {
     };
     const c = card.getBoundingClientRect();
     const v = vote.getBoundingClientRect();
-    return { card: [Math.round(c.top), Math.round(c.bottom)], vote: [Math.round(v.top), Math.round(v.bottom)], buttons: Object.fromEntries(bs.map((b) => [b.id, under(b)])) };
+    // (The room kept for the vote is this size's own, in the first frame of it: MapVoteHud.layout on a resize.)
+    const room = [parseFloat(document.getElementById('hud').style.getPropertyValue('--vote-h')), vote.offsetHeight + 16];
+    return { room, card: [Math.round(c.top), Math.round(c.bottom)], vote: [Math.round(v.top), Math.round(v.bottom)], buttons: Object.fromEntries(bs.map((b) => [b.id, under(b)])) };
   }, w, { timeout: T(30000) }).then((x) => x.jsonValue(), () => null);
-  check(!!seen && seen.card[0] >= 0 && seen.card[1] <= seen.vote[0] && seen.vote[1] <= h && Object.values(seen.buttons).every((x) => x === 'itself'),
-    `${who}${w}×${h}: the card stands above the vote, and each of its choices can be seen and clicked (${JSON.stringify(seen)})`);
+  // (Nothing to measure in time: which of the conditions it was.)
+  const why = seen ? null : await page.evaluate(() => {
+    const [card, vote] = ['match-progress', 'map-vote'].map((id) => document.getElementById(id));
+    return { width: innerWidth, card: card ? { hidden: card.hidden, done: card.dataset.done ?? null, buttons: card.querySelectorAll('.mp-actions button').length } : null, vote: vote ? { hidden: vote.hidden } : null, phase: window.__cs.phase(), timeLeft: window.__cs.timeLeft() };
+  }).catch((e) => String(e));
+  check(!!seen && seen.room[0] === seen.room[1] && seen.card[0] >= 0 && seen.card[1] <= seen.vote[0] && seen.vote[1] <= h && Object.values(seen.buttons).every((x) => x === 'itself'),
+    `${who}${w}×${h}: the card stands above the vote, and each of its choices can be seen and clicked (${JSON.stringify(seen ?? { why })})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/vote-card-${who ? 'two-' : ''}${w}x${h}.png`, timeout: T(60000) }).catch(() => {});
 }
 
@@ -28223,19 +28230,27 @@ async function cardAboveVote(page, w, h, who = '') {
  */
 async function winnerOnBoard(page, who) {
   const size = page.viewportSize();
-  await sim(page, (m) => void (globalThis.__boardHold = setInterval(() => m.phase === 'intermission' && (m.phaseEndTick = m.tick + 1200), 50)));
-  await page.waitForFunction(() => window.__cs.phase() === 'intermission' && !document.getElementById('scoreboard').hidden, null, { timeout: T(30000) }).catch(() => {});
+  await sim(page, (m) => {
+    // (The bots first in every list: this screen's own players stand where a short board is cut.)
+    for (const c of m.combatants()) if (c.kind === 'bot') c.kills = 7;
+    globalThis.__boardHold = setInterval(() => m.phase === 'intermission' && (m.phaseEndTick = m.tick + 1200), 50);
+  });
+  await page.waitForFunction(() => window.__cs.phase() === 'intermission' && !document.getElementById('scoreboard').hidden && [...document.querySelectorAll('#scoreboard .sb-row:not(.who-you):not(.sb-hd)')].every((r) => / ?7/.test(r.textContent)), null, { timeout: T(30000) }).catch(() => {});
   for (const [w, h] of [[1280, 720], [844, 390]]) {
     await page.setViewportSize({ width: w, height: h });
     await page.waitForFunction((w) => innerWidth === w && document.getElementById('banner').textContent, w, { timeout: T(20000) }).catch(() => {});
-    const seen = await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+    const seen = await page.evaluate((players) => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
       const [hud, board, banner, vote, awards] = ['hud', 'scoreboard', 'banner', 'map-vote', 'match-awards'].map((id) => document.getElementById(id));
       const was = [hud.className, hud.style.cssText];
       const out = {};
       for (const v of [false, true]) for (const a of [false, true]) {
         hud.classList.toggle('vote-on', v);
         hud.classList.toggle('awards-on', a);
+        // (Without a vote in this match: the room one takes at this size, as measured where there is one, not the stylesheet's stand-in.)
+        if (!vote?.offsetHeight) hud.style.setProperty('--vote-h', innerHeight < 500 ? '197px' : '280px');
         hud.style.setProperty('--awards-h', a ? `${(awards.offsetHeight || 90) + 8}px` : '0px');
+        const mine = [...board.querySelectorAll('.sb-row.who-you')].map((el) => [el.getBoundingClientRect(), el.closest('.sb-list').getBoundingClientRect(), board.getBoundingClientRect()]);
+        const rows = mine.length === players && mine.every(([r, l, b], i) => r.height > 8 && r.top >= Math.max(l.top, b.top) - 1 && r.bottom <= b.bottom + 1 && (r.bottom <= l.bottom + 1 || board.classList.contains('sb-ffa')) && mine.every(([o], j) => i === j || r.bottom <= o.top + 1 || r.top >= o.bottom - 1 || r.right <= o.left + 1 || r.left >= o.right - 1));
         const line = board.querySelector('.sb-result');
         const r = line?.getBoundingClientRect();
         // (Nothing of the HUD's own over the board: with four the score stood on its rows, and "Click to fight" on its top line.)
@@ -28246,12 +28261,12 @@ async function winnerOnBoard(page, who) {
           return e.bottom > b.top && e.top < b.bottom && e.right > b.left && e.left < b.right;
         });
         const clear = (el, on) => !on || !el || el.hidden || !el.offsetHeight || r.bottom <= el.getBoundingClientRect().top;
-        out[`${v ? 'vote' : 'no vote'}, ${a ? 'awards' : 'no awards'}`] = !board.hidden && !!r && r.height > 0 && line.textContent === banner.textContent && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && line.scrollWidth <= line.clientWidth && clear(vote, v) && clear(awards, a) && getComputedStyle(banner).visibility === 'hidden' && !over.length;
+        out[`${v ? 'vote' : 'no vote'}, ${a ? 'awards' : 'no awards'}`] = !board.hidden && !!r && r.height > 0 && line.textContent === banner.textContent && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && line.scrollWidth <= line.clientWidth && clear(vote, v) && clear(awards, a) && getComputedStyle(banner).visibility === 'hidden' && !over.length && (rows || 'an own row is cut or covered');
       }
       [hud.className, hud.style.cssText] = was;
       done({ says: banner.textContent, ...out });
-    }))));
-    check(!!seen.says && Object.values(seen).every(Boolean), `${who}, ${w}×${h}: the final scoreboard says who won, clear of the awards and the vote (${JSON.stringify(seen)})`);
+    }))), { one: 1, two: 2, four: 4 }[who.split(' ')[0]]);
+    check(!!seen.says && Object.entries(seen).every(([k, v]) => k === 'says' || v === true), `${who}, ${w}×${h}: the final scoreboard says who won and shows each of this screen's players, clear of the awards and the vote (${JSON.stringify(seen)})`);
   }
   await page.setViewportSize(size);
   await sim(page, () => clearInterval(globalThis.__boardHold));
