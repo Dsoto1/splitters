@@ -160,6 +160,32 @@ export class ModeHud {
   /** King of the Hill: a side was named as holding it (its sound; the first view's only). */
   onHillHeld: ((ours: boolean) => void) | null = null;
 
+  /**
+   * Breakthrough: the pool at this point of the message being read (null: not known, or no round on), and whether the
+   * respawn you wait for is certain (the pool paid for it, a refill reached you, or a new round comes). The pool alone
+   * can't say: whoever's death took the last reinforcement comes back, and the next to fall doesn't.
+   */
+  private btLeft: number | null = null;
+  private btPaid = false;
+
+  /** What an event says about your next life in Breakthrough. */
+  private btWait(ev: GameEvent): void {
+    const bt = this.md?.bt;
+    if (!bt) return;
+    const me = this.slot();
+    if (ev.e === 'spawn' && ev.s === me) this.btPaid = false;
+    else if (ev.e === 'kill') {
+      const paid = this.btLeft !== null && this.btLeft > 0;
+      if (ev.victim === me) this.btPaid = paid;
+      if (paid && this.hud.team(ev.victim)?.id === this.teams[bt[2]!]?.id) this.btLeft!--;
+    } else if (ev.e === 'bt') {
+      // A refill goes to the fallen first: only one with something left over has surely reached you.
+      if (ev.a === 'sector' && bt[4]! > 0) this.btPaid = true;
+      else if (ev.a === 'round') this.btPaid = true;
+      else if (ev.a === 'start') this.btPaid = false;
+    }
+  }
+
   /** Elimination: the line about a round that runs out has been shown. */
   private toldTime = false;
 
@@ -173,6 +199,8 @@ export class ModeHud {
 
   snapshot(md: ModeSnapshot | undefined): void {
     if (!md) return;
+    // (Read before what happened in the same message: event() goes on from the pool as it was.)
+    this.btLeft = this.md?.bt?.[7] === BT_ROUND_PLAYING ? this.md.bt[4]! : null;
     this.md = md;
     this.hud.setModeScores(md.ts);
   }
@@ -193,6 +221,7 @@ export class ModeHud {
     const mine = this.myTeam?.id;
     const me = this.slot();
     const name = (s: number | null) => (s === me ? 'You' : this.hud.name(s));
+    this.btWait(ev);
     if (ev.e === 'flag') {
       const ours = ev.team === mine;
       const team = this.teamName(ev.team);
@@ -525,7 +554,7 @@ export class ModeHud {
         this.warning.classList.toggle('hurting', behind[1] === 0);
       }
     }
-    this.hud.waitLabel = attacking && pool === 0 ? 'Out of reinforcements' : 'Respawning…';
+    this.hud.waitLabel = attacking && pool === 0 && !this.btPaid ? 'Out of reinforcements' : 'Respawning…';
   }
 
   dispose(): void {
