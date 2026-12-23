@@ -17905,6 +17905,31 @@ async function zombiesFlow(browser) {
   await tapTab(page); // and another hides it
   check(coop.coop && coop.lists === 1 && coop.rows === 4, `co-op shows the squad as one list (${JSON.stringify(coop)})`);
   check(meSeen.ok, `your row is visible on the scoreboard (${meSeen.why})`);
+  // Down until the next wave, on small screens (DOWN-LINE-WRAPS): the line stands on one row, clear of the box that says
+  // who you watch. (A drawn frame after each change of size, then the line and the box as a player who is down has them.)
+  const small = [];
+  for (const [width, height] of [[640, 360], [844, 390], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction((w) => innerWidth === w, width, { timeout: T(20000) }).catch(() => {});
+    small.push(
+      await page.evaluate(async () => {
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const { hud } = window.__cs;
+        hud.setStatus('playing', 60, false, null);
+        hud.setSpectating('Watching Ser Aurelian Dawnshield', 'Click or ←/→: next player · Space: free camera');
+        const line = document.getElementById('banner');
+        const text = document.createRange();
+        text.selectNodeContents(line);
+        const at = text.getBoundingClientRect();
+        const box = document.getElementById('spectating').getBoundingClientRect();
+        const out = { says: line.textContent, view: [innerWidth, innerHeight], rows: new Set([...text.getClientRects()].map((r) => Math.round(r.top))).size, line: [at.left, at.top, at.right, at.bottom].map(Math.round), box: Math.round(box.top) };
+        hud.setSpectating(null);
+        hud.setStatus('playing', 60, true, null);
+        return out;
+      }),
+    );
+  }
+  check(small.every((s) => s.says === 'Down: back at the next wave' && s.rows === 1 && s.line[0] >= 0 && s.line[2] <= s.view[0] && s.line[3] < s.box), `down, on a small screen: when you are back stands on one row, clear of who you watch (${JSON.stringify(small)})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
 }
