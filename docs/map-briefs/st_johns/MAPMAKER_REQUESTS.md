@@ -68,6 +68,12 @@ variant of a family the map already has, or in place of one, and a new wall part
 | 34 | **The lawn meets the floors, on every map** (`settle.ts`, `terrainUnderFloors`). **A ready patch, mended on 2026-12-22:** `patches/LAWN_EDGES.md`. **The owner's decision: it waits for the next map format change that is approved for its own reasons** | A floor's edge seldom lies on a row of the ground's points, so the lawn dips into a ditch beside it, or climbs over it: 2,448 m of ditches on 19 maps, 476 m with the patch. It cures three of the five faults in section 3 with no map edit |
 | 35 | **MapMaker's check names start points, pickups and vehicles that lie under solid ground** | Ten do today, on six other maps, 6 to 38 cm deep (listed at the end of `patches/LAWN_EDGES.md`). A pickup's disc is buried then, and a player starts inside the ground |
 
+**Found while trying the chapel's pieces in MapMaker (2026-12-23):**
+
+| # | What | Why |
+|---|---|---|
+| 36 | **The palette looks at a wall piece from its front.** Its camera stands behind a kit piece (`VIEWS`, `three-quarter`, in `modelThumbs.ts`: from −z, while the kit's fronts face +z), and a piece that hangs on a wall has no back | Twelve of the kit's 221 pieces show only a rim, or little more, in the palette, so nobody can tell what they are: the wall crest, clock, honours board, chalkboard, pennants, mirror wall, both closet fronts, panelled window, walk-in door, fireplace, and the chapel's door leaves. Small, and only for the look |
+
 ## 1. The Flagpole, in detail
 
 **Built by lane A on 2026-12-22 as the Tall Flagpole** (`kit.monument.flagpole`, `wip/kit-flagpole`): 14 m, two stone

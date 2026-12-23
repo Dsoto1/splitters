@@ -16,8 +16,8 @@ touches. What it asked for before a landing, and what this version does:
 | (a) the great window as two pieces, each with a collision box of its own | done: `kit.window.great` and `kit.window.great_front` |
 | (b) the three lists that name every piece, the turret's climbing case | done, in the patch |
 | (b) one of each on the coverage map | as a MapMaker list, `steps-chapel-coverage.json`; it is applied when the pieces land |
-| (b) the palette's pictures, a look in MapMaker | with the landing |
-| (c) `pnpm content:rebuild` last | with the landing |
+| (b) the palette's pictures, a look in MapMaker | done on the copy, 23 December, 17:25 UTC: *What was checked*, at the end |
+| (c) `pnpm content:rebuild` last | rehearsed on the copy, the whole content check passes; again with the landing |
 
 **What changed since the first version,** beside that: the front's window is 7.2 × 7 m instead of 5.1 × 5.8 m, softly
 pointed, with its own stonework, and clear of the porch's battlements; the aisles' west ends have a window; the
@@ -120,7 +120,16 @@ Nothing glows, flickers or moves. The chandelier is the one the game has, with i
 - The coverage map with one front and one bay (`steps-chapel-coverage.json`, two steps) loads with the same four notices as
   before.
 
-**Not done yet:** the palette's pictures and a look at the pieces in MapMaker's own window.
+- **The landing's last step, rehearsed:** the full content rebuild with the seven palette pictures; "content OK". (Where the
+  installed browser isn't Playwright's own, `CHROMIUM=<path>` names it.)
+- **In MapMaker's own window, by mouse and keyboard:** the search finds all seven, both set pieces show their ghost and
+  place, a second one on the same spot is refused in red with the reason, each of the bay's nine other choices rebuilds it
+  in place under its plain name, nine undos bring the first one back, no page error.
+
+**One remark:** in the palette the door leaves show little more than their rim. Eleven older wall pieces do too; that is the
+palette's camera, not the pieces (request 36 of `MAPMAKER_REQUESTS.md`).
+
+Pictures: `pictures/chapel-2-front.jpg` (today, the first draft, now), `chapel-2-outside.jpg`, `chapel-2-inside.jpg`.
 
 ## Two things found on the way, for the stairs you have
 

@@ -142,9 +142,9 @@ the wide bay window) and the cadet room, washroom and office fit-outs (20).
 
 ### The Sentinel Chapel
 
-**Drafted on a scratch copy on 2026-12-23** (`draft-chapel.json`, 188 steps; `pictures/chapel-draft-outside.jpg`,
-`chapel-draft-inside.jpg`). Not on the map: it waits for the owner's yes and for lane A's review of six new pieces
-(`CHAPEL_PIECES.md`). Section 11 says what stands in it and what was checked. The plan it follows:
+**Drafted on a scratch copy on 2026-12-23** (`draft-chapel.json`, 212 steps; `pictures/chapel-2-front.jpg`,
+`chapel-2-outside.jpg`, `chapel-2-inside.jpg`; the first version: `chapel-draft-*.jpg`). Not on the map: it waits for the
+owner's yes and for lane A's look at the changes to its seven new pieces (`CHAPEL_PIECES.md`). Section 11 says what stands in it and what was checked. The plan it follows:
 
 - **Keep:** place, the west front with its two turrets, the way in round each side, both spirals, the gallery, the
   organ, the altar, the back rooms and basement, every door.
