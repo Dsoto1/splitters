@@ -1194,6 +1194,13 @@ doesn't (a pillar with no way off) is left out. At most 160 a map (50 drops, 80 
 links are cached per navmesh, so the next match on the map reuses them. Lifts, rope lifts included, were links already
 (`liftLinks`); moves players don't have (vaults, mantles) aren't made.
 
+**Off a roof its parapet shuts in** (`overDrops`, 2026-12-23; map/parapets.ts): a roof nothing leads off (no ladder, stair,
+plank, open edge or link) gets the drops it would have if the wall weren't there (`trapExits`' falls, traced past it),
+each a `drop` with a takeoff: run at the wall, jump as soon as the arms reach it (by body size), again if the bot slips
+back, over the top (a mantle; a hop over a low ledge), let go behind it and come down there, under its canopy. Each is
+played through for the three bodies at load (14 to 85 ms on the maps that have such roofs); one still before the wall 4 s
+after its first jump has missed.
+
 **Routes:** parkour links are navmesh area `PARKOUR_AREA`, which costs 1.6 times walking a metre, so a bot walks unless
 the move saves a real walk; **agile** bots (flankers, the recon pair, snipers, the Arena style: `BotBrain.agile`, the
 `findPath` `agile` flag) take them at walking's cost.
@@ -1208,7 +1215,7 @@ navmesh polygon's flags to 0, bots plan again), and so is one missed three times
 up). Links are played through with the scenario's window panes, door panels and breakable walls in the way (they join
 the level only after the navmesh: a drop out through a window was made without its pane). A navmesh rebuilt mid-match
 (Fort Wars' pieces) has none: playing them through would be a hitch, and over the forts' walls they took attackers off
-the way to the flag.
+the way to the flag. (Only the ways over a parapet stay, not played through: the roof has no other.)
 
 **Snipers' spots others don't go to:** `NavWorld.parkourPlaces()` are the main area's places that walking and the map's
 own links don't reach from the spawns, only parkour (a roof a jump gets onto). Vantage spots are looked for on them all,

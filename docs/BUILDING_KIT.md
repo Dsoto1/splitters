@@ -978,12 +978,13 @@ of the repo).
   Downtown (`maps/downtown.json`) shows all of it.
 - **Rooftop walls** (owner, 2026-12-23; `map/parapets.ts`; the orbital hull, glass and neon facades too): what a facade
   puts over the roof line, its parapet and the corner columns, is solid. It stops rounds, sight and somebody lying flat,
-  by a few boxes along the model's own outline. The city kit's are sheets a few centimetres thick, and a round takes them
-  for the wall they stand for (`WorldBox.thick`): pistols, SMGs, rifles and light machine guns stop, heavier rounds get
-  through weakened. The wall opens, in the picture and the collision alike, where a way leads onto the roof: 1.3 m at a
-  ladder's top; as wide as the floor, block or prop (a bridge, a plank, a stair or ramp; 0.9 m at least) that meets the
-  roof line from outside with nothing standing in between; at each stop of a mover. In MapMaker there is nothing to set:
-  put the ladder or the plank there, and the opening comes and goes with it.
+  by a few boxes along the model's own outline. The city kit's are sheets a few centimetres thick, and a round takes
+  them for the wall they stand for (`WorldBox.thick`): pistols, SMGs, rifles and light machine guns stop, heavier rounds
+  get through weakened (none through neon's concrete). The wall opens, in the picture and the collision alike, where a
+  way leads onto the roof: 1.3 m at a ladder's top; as wide as the floor, block or prop (a bridge, a plank, a stair or
+  ramp; 0.9 m at least) that meets the roof line from outside with nothing standing in between; at each stop of a mover.
+  In MapMaker there is nothing to set: put the ladder or the plank there, and the opening comes and goes with it.
+  Players climb over it anywhere, and so do bots off a roof without any way down (docs/BOTS.md, "Parkour").
 
 ## Style Packs (`editor/stylePacks.ts`, `map/packTiles.ts`, `map/packTiles2.ts`, `map/packTilesAncient.ts`, `map/packTilesMedieval.ts`, `map/packTilesHarbor.ts`, `map/packTilesSnow.ts`, `map/packTilesDesert.ts`, `map/packTilesJungle.ts`, `map/packTilesIndustrial.ts`, `map/packTilesOrbital.ts`)
 

@@ -71,22 +71,51 @@ openings, so they can't drift apart.
 - **What is solid:** each front's parapet by a few boxes along the model's own outline (one to four a stretch), its corner
   columns, and the wall's top out to the front (there was a slit 32 cm wide behind the three city fronts, where things
   fell down). Compared with the models' own triangles, from outside and from the roof, straight and askew: a look and a
-  round end at the same place, within 8 cm (the shop front's and the plaster's mouldings, seen askew, within 23 and
-  38 cm). The plaster's small brackets are only drawn.
+  round end at the same place, within 5 cm (the shop front's and the plaster's mouldings, seen askew, within 20 and
+  35 cm). The plaster's small brackets are only drawn. The new pieces (the posts at the openings, the wall's top) wear
+  the models' own mean colours, so they don't stand out.
 - **Rounds:** the three city fronts are skins a few centimetres thick, so a round takes them for the wall they stand for
   (`WorldBox.thick`: brick 0.32 m, shop front 0.36, plaster 0.27; hull, glass and neon are as thick as they look, 0.46 to
   0.48). Pistols, SMGs, rifles and light machine guns stop, as at St. Jasper's merlons; a revolver, a battle rifle, a
-  marksman or precision rifle gets through, weakened. Under Arcade ballistics nothing does.
+  marksman or precision rifle gets through, weakened. Neon's ledge is concrete: nothing gets through it. Under Arcade
+  ballistics nothing gets through any of them.
 - **Openings:** where a floor, a block or a prop ends at the roof line (within a step up or down, at most 42 cm before the
   front) and goes on outward, at least 0.9 m wide; where a stair or ramp comes up to it; at every stop of a mover; 1.3 m
   at a ladder's top. Never where a rail, a wall or a crate stands in between. The cut ends are closed (brick and shop
   front get a post). At a corner the column stops at the roof line if it would leave too little room.
 - **Every old way still opens** (walked again on the new code on the three maps that have them: Neon Spire, Riot Junction,
   Maple Court); nothing is drawn across any of them.
-- **One fault left (21:30 UTC):** where a neighbour's wall top of the same height runs on beside a parapet, the half metre of
-  it next to that wall opens although nobody walks in there: Glasswork Office twice, Serene City once. It is being closed;
-  then the picture on all 90 maps differs from today's at the ways above only (it is compared map by map).
-- **Tests:** `packages/shared/test/parapets.test.ts`.
+- **Nothing opens where nobody walks:** a wall's top is no floor, so a neighbour's wall of the same height leaves the
+  parapet whole (it opened half a metre on Glasswork Office twice and on Serene City once until 22:15 UTC). The picture
+  on all 90 maps differs from today's at the ways above only, and by the wall's top on 12 maps.
+- **A bridge's deck stays whole where it meets the roof** (22:50 UTC): the strip that is the wall's top lies on the deck
+  there, not under it; it had left a dark slit across Neon Spire's bridges. The solids are the same.
+- **A roof no way leads onto keeps its way down** (23:30 UTC; `nav/parkour.ts` `overDrops`; see "Bots on such roofs").
+- **Tests:** `packages/shared/test/parapets.test.ts` (144), each rule tried without the line it guards.
+
+## Bots on such roofs
+
+Found with the matches at 22:40 UTC: bots get onto roofs no way leads onto (at Halcyon Station's airlock the low gravity
+carries their jumps over the edge). Before, they ran off again. With the walls solid the bots' map had no way off
+6,257 m² of such roofs on nine maps, and a bot up there stayed: on Halcyon Station one stood on the roof for 175 of a
+match's 180 s, another for 51 s (a player climbs over in 2 s, and is in play up there as before).
+
+So exactly those roofs get their drops back, over the wall. A bot runs at it and jumps as soon as its arms reach it,
+as a player does: over the city's fronts by the mantle, over hull, glass and neon by a hop; if it slips back it jumps
+again; behind the wall it lets go and comes down there under its canopy. A roof with a ladder, a plank or a bridge gets
+none, and no other route changes.
+
+- **On all 13 maps no square metre has lost its way back** compared with before (6,257 m² without this), and none its way
+  there. 96 such ways: Riot Junction 34, Hollowmere Manor 21, Serene City 11, Shingle Point 10, Underdrain 6, the
+  coverage map 6, Mercy Ward 4, Diamond Park 3, Halcyon Station 1.
+- **Every body size:** each way is played through at load with the small, the standard and the large body. In 2,160 tries
+  from random starts at the six fronts every one came over at the first jump. In matches: 282 trips by bots of the three
+  sizes over every one of those ways, 281 down within 6 s, half of them within 2; one was run over by a car on Serene
+  City's street.
+- **Landing:** with fall damage switched on (none of these maps has it by itself) at most 2 of 100 health were lost.
+- **The same matches again:** the bots on Halcyon Station's roof are down after 3, 6 and 8 s.
+- **Load:** the bots' map takes 14 to 85 ms longer to build on the maps with such ways (Riot Junction 553 → 638 ms; the
+  coverage map 430 ms). Maps without such fronts are built as before.
 
 ## The plan
 
