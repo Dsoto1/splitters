@@ -20,10 +20,11 @@ import type { TallyRow } from '../sim/squadScores.ts';
 /**
  * What a successor of this build reads in a checkpoint beyond its first form (hello `hv`; absent: 0), so a host can
  * prefer a successor that keeps everything it sends: 1, Team Deathmatch's ledger in `teams` and the team lock (`tl`);
- * 2, CTF overtime (`ot`); 3, CTF's side kills (`kt`); 4, Breakthrough's round and sector (`bt`).
+ * 2, CTF overtime (`ot`); 3, CTF's side kills (`kt`); 4, Breakthrough's round and sector (`bt`); 5, who is out in
+ * Breakthrough (`fp` in `bt`).
  * An older successor carries the match on all the same, from what it reads (docs/MULTIPLAYER_PROTOCOL.md, "Host leaves").
  */
-export const CHECKPOINT_READS = 4;
+export const CHECKPOINT_READS = 5;
 
 /** How often the host sends its successor a checkpoint (seconds). */
 export const CHECKPOINT_EVERY_SECONDS = 3;
@@ -166,8 +167,20 @@ export interface BreakthroughCheckpoint {
   q?: 1;
   res: [string, number, number][];
   ob: [number, number, number][];
-  /** Attackers who fell on the empty pool, the first to fall first (BreakthroughMode.fallen, slots); left out while nobody is out. */
+  /**
+   * Attackers who fell on the empty pool and wait for its next filling, the first to fall first: their places in the
+   * checkpoint's `players`; left out while nobody is out. Older successors ignore it, and those who are out come back
+   * a moment later: CHECKPOINT_READS 5.
+   */
+  fp?: number[];
+  /** The same by slot, as the mode gives and takes them (BreakthroughMode.fallen): a host's own slots, never sent (breakthroughToSend) nor read. */
   f?: number[];
+}
+
+/** Breakthrough's state (BreakthroughMode.btState) as a checkpoint carries it: who is out by place in its `players` (`slots`: theirs, in that order). */
+export function breakthroughToSend({ f, ...bt }: BreakthroughCheckpoint, slots: readonly number[]): BreakthroughCheckpoint {
+  const fp = (f ?? []).map((slot) => slots.indexOf(slot)).filter((i) => i >= 0);
+  return fp.length ? { ...bt, fp } : bt;
 }
 
 /**
@@ -417,7 +430,7 @@ export function parseCheckpoint(raw: unknown): MatchCheckpoint | null {
   if (vote) cp.vote = vote;
   const squads = parseCheckpointSquads(o.squads, cp.players.length);
   if (squads) cp.squads = squads;
-  const bt = parseBreakthrough(o.bt);
+  const bt = parseBreakthrough(o.bt, cp.players.length);
   if (bt) cp.bt = bt;
   const l = o.listing as Record<string, unknown> | undefined;
   if (typeof l === 'object' && l !== null && typeof l.name === 'string') {
@@ -427,8 +440,14 @@ export function parseCheckpoint(raw: unknown): MatchCheckpoint | null {
   return cp;
 }
 
+/** A list of places in a checkpoint's `players` (`players`: how many it has): whole, in range, none twice; null if anything is off, or empty. */
+function parsePlaces(v: unknown, players: number): number[] | null {
+  if (!Array.isArray(v) || !v.length || v.length > players || new Set(v).size !== v.length) return null;
+  return v.every((i) => Number.isInteger(i) && i >= 0 && i < players) ? (v as number[]) : null;
+}
+
 /** A checkpoint's Breakthrough state (`bt`), checked and bounded, or null (the successor then starts the round again). */
-function parseBreakthrough(v: unknown): BreakthroughCheckpoint | null {
+function parseBreakthrough(v: unknown, players: number): BreakthroughCheckpoint | null {
   if (typeof v !== 'object' || v === null) return null;
   const o = v as Record<string, unknown>;
   const r = int(o.r, 1, 2);
@@ -451,7 +470,8 @@ function parseBreakthrough(v: unknown): BreakthroughCheckpoint | null {
     if (st === null || pr === null || fuse === null) return null;
     ob.push([st, pr, fuse]);
   }
-  return { r, s, p, o: out, c, ...(o.w === 1 ? { w: 1 as const } : {}), ...(o.q === 1 ? { q: 1 as const } : {}), res, ob };
+  const fp = parsePlaces(o.fp, players);
+  return { r, s, p, o: out, c, ...(o.w === 1 ? { w: 1 as const } : {}), ...(o.q === 1 ? { q: 1 as const } : {}), res, ob, ...(fp ? { fp } : {}) };
 }
 
 /** A checkpoint's vote, checked (`players`: how many players the checkpoint has), or null. */

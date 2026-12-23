@@ -10580,9 +10580,14 @@ export class BotFiller {
     mine ??= this.match.addHuman(me.name, me.look);
     // Fireteams: the squads and their points as the old host had them (follow-ups).
     this.match.restoreSquads(cp, placed);
-    // The mode's own state (Breakthrough's `bt`), for Match.resume to put back once it has reset the mode.
-    this.match.handedMode = cp.bt ?? null;
     this.rebalance(fill);
+    // The mode's own state, for Match.resume to put back once it has reset the mode: Breakthrough's (`bt`), who is out in
+    // it (`fp`) by their slots here (whoever has no place in this match is left out).
+    const slotOf = (i: number): number[] => {
+      const c = placed.get(i);
+      return c && this.match.slots[c.slot] === c ? [c.slot] : [];
+    };
+    this.match.handedMode = cp.bt ? { ...cp.bt, f: (cp.bt.fp ?? []).flatMap(slotOf) } : null;
     return mine;
   }
 

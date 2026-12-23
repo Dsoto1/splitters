@@ -446,7 +446,7 @@ A browser-hosted match with friends in no longer has to end with its host
 - **Checkpoint**: every 3 s, to the successor only (and, December 2026, at
   once, in the same tick, whenever what decides the match changes: a team
   score, the leading player's kills in free-for-all, overtime starting, the
-  round ending; `MatchHost.standing`, at most once per wake of the host's
+  round ending, who is out in Breakthrough; `MatchHost.standing`, at most once per wake of the host's
   loop; about 0.05-0.12 ms and 2-7 KB for 8-32 players, so a host lost right
   after a capture doesn't take it along, audit HC04. What happened after the
   last checkpoint that got out is still lost if the host dies abruptly: positions,
@@ -473,6 +473,15 @@ A browser-hosted match with friends in no longer has to end with its host
   (`BotFiller.restore` keeps it, `Match.resume` → `BreakthroughMode.restoreBtState`), the clock and fuses moved on by
   the checkpoint's age; who planted a charge isn't kept. Successors older than `hv` 4 ignore it and start the round again from
   the first sector, the sectors taken kept as team scores.
+  What a mode has besides (`hv` 5, 2026-12-23; the owner: "A host change alone grants no lives"). Each field is checked by
+  itself: one that is off is left out and the rest stands. Older successors ignore them, and a new one that gets none from
+  an older host does the same as they do.
+  - `fp` in `bt`: who is out in Breakthrough (the attackers who fell on the empty pool), as places in `players`, the first
+    to fall first; left out while nobody is. The successor turns them into its own slots (`BotFiller.restore`) and they wait
+    on, a bot in the place of someone not back yet too, until a sector's reinforcements bring them back; whoever has no
+    place there is passed over. Whoever fell while the pool still paid comes back a moment later, as the dead do in other
+    modes, and isn't charged again. The checkpoint goes out in the tick somebody falls on the empty pool. Without it (or
+    with an older successor) those who are out come back too, one free life each.
   With Fireteams on, each player's own squad points (`sp`: `[points, kills, assists, objectives, hill s]`) and the
   squads themselves (`squads`: `[{ m: [player index…], l: leader index or -1, t: tally, h?: 1 }]`,
   `Match.checkpointSquads`); the successor makes the squads again as they were, with their points
@@ -532,7 +541,7 @@ A browser-hosted match with friends in no longer has to end with its host
   they were), pickups (all available), doors / buttons / destructibles /
   scenario logic and timers, NPCs and encounters, flags and bombs (back at
   base), Zombies waves (from wave 1), classes, kill streaks
-  and UAVs, the dead (they respawn a second later). Bots get fresh brains.
+  and UAVs, the dead (they respawn a moment later; those who are out in Breakthrough wait on). Bots get fresh brains.
 
 `standby`, `successor`, `checkpoint` and the `standby` client message are
 new optional messages: older clients ignore them (an older friend just never
@@ -908,7 +917,7 @@ browser host and offline matches (`game/matchHost.ts`).
 | `msg` event with `s` | events | The host's answer, for the sender only: "Switching to Blue when you next respawn", "Staying on Red", "Wait 6 s to switch team again", "Blue has more players: switching would leave the teams uneven", "You're on Blue now", "Teams are locked for this match", "Teams are locked for this match: your switch was called off" |
 | `tw` | snapshot | Team modes (not Zombies), December 2026: `{ tl?: 1, ts?: number[] }`. `tl` 1: the teams are locked for the rest of the match (the pause menu shows "Teams locked for this match"); `ts`: Team Deathmatch's points per team in team order, from the host's ledger (`Match.teamScores`), for the board and scorebar to show instead of adding up who is on each team now. Older clients ignore it |
 | `teams`, `tl` | handoff checkpoint | `teams` now carries Team Deathmatch's ledger too (an older successor ignores it there and adds up who is on each team now, so a switch moves points); `tl: 1` keeps the lock with the successor |
-| `hv` | `hello` | What the client's build reads in a checkpoint (`net/handoff.ts` `CHECKPOINT_READS`; absent: 0). 1: the ledger and `tl`; 2: CTF overtime (`ot`, section 14); 3: CTF's side kills (`kt`, section 14); 4: Breakthrough's round and sector (`bt`, section 14). A browser host names a successor among the friends with the highest `hv` first (section 14), so an older one is named only when it's the only friend in, and is replaced as soon as a newer one is; it is not refused (a successor that keeps less beats the match ending with its host). Older hosts ignore it |
+| `hv` | `hello` | What the client's build reads in a checkpoint (`net/handoff.ts` `CHECKPOINT_READS`; absent: 0). 1: the ledger and `tl`; 2: CTF overtime (`ot`, section 14); 3: CTF's side kills (`kt`, section 14); 4: Breakthrough's round and sector (`bt`, section 14); 5: who is out in Breakthrough (`bt.fp`, section 14). A browser host names a successor among the friends with the highest `hv` first (section 14), so an older one is named only when it's the only friend in, and is replaced as soon as a newer one is; it is not refused (a successor that keeps less beats the match ending with its host). Older hosts ignore it |
 
 The rules (`Match.switchTeam`): team modes only, people only (not a bot playing an away player's place); the move is
 made at the player's next spawn (a death they take as usual, or the next round in Elimination, Bomb and Hostage, where

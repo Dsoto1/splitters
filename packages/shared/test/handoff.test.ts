@@ -74,6 +74,19 @@ describe('host handoff checkpoints', () => {
     expect(odd.listing).toEqual({ name: 'L' });
   });
 
+  it("who is out in Breakthrough (`bt.fp`): places among the players, in order; anything else is left out, the rest of `bt` kept", () => {
+    const { cp } = hostMatch();
+    const bt = { r: 1, s: 1, p: 0, o: 0, c: 40, res: [['core_embers', 1, 60]], ob: [[2, 1000, 0], [1, 250, 0]] };
+    // (As the page reads it: out of the message, already parsed.)
+    const read = (more: object) => parseCheckpoint(JSON.parse(JSON.stringify({ ...cp, bt: { ...bt, ...more } })))!.bt;
+    expect(cp.players).toHaveLength(6);
+    for (const fp of [[0], [4, 0, 5], [5, 4, 3, 2, 1, 0]]) expect(read({ fp })).toEqual({ ...bt, fp });
+    const six = [0, 1, 2, 3, 4, 5];
+    for (const fp of [[], [6], [-1], [0.5], ['0'], [null], [[0]], [2, 1, 2], [0, 6], [1e300], [...six, 0], [...six, 6], new Array(50_000).fill(0), 'out', 3, true, null, { 0: 1, length: 1 }]) expect(read({ fp })).toEqual(bt);
+    // The old host's own slots (`f`) say nothing here.
+    expect(read({ f: [0, 1] })).toEqual(bt);
+  });
+
   it('parties and an open vote round-trip; bad tags, ballots and votes are dropped', () => {
     const { cp, match, ann, host } = hostMatch();
     ann.party = 'PARTY01';

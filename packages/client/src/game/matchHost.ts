@@ -4,6 +4,7 @@ import {
   BROWSER_HOST_MAX_GUESTS,
   CHECKPOINT_EVERY_SECONDS,
   STANDBY_ANSWER_SECONDS,
+  breakthroughToSend,
   handoffKey,
   isJoinCode,
   KeyedLimiter,
@@ -1172,16 +1173,17 @@ export class MatchHost {
 
   /**
    * What decides the match, as a successor must not miss it (audit HC04): the phase, overtime, the team scores (team
-   * modes), else the leading player's kills; and Breakthrough's round and how it stands (defenders holding a round and
-   * the next round starting change no score). A change sends a checkpoint in that wake; other changes (positions,
-   * health, ammo, the other players' kills in free-for-all) wait for the next 3 s one. Cheap: a few numbers a wake.
+   * modes), else the leading player's kills; and Breakthrough's round, how it stands (defenders holding a round and
+   * the next round starting change no score) and who is out (a change of host gives nobody a life). A change sends a
+   * checkpoint in that wake; other changes (positions, health, ammo, the other players' kills in free-for-all) wait for
+   * the next 3 s one. Cheap: a few numbers a wake.
    */
   private standing(match: MatchT): string {
     if (match.teams) {
       let s = '';
       for (const n of match.teamScores().values()) s += `${n},`;
-      const bt = match.rules.mode === 'core.breakthrough' ? (match.mode as { round?: number; outcome?: number } | null) : null;
-      return `${match.phase}|${match.inOvertime() ? 1 : 0}|${s}${bt ? `|${bt.round},${bt.outcome}` : ''}`;
+      const bt = match.rules.mode === 'core.breakthrough' ? (match.mode as { round?: number; outcome?: number; fallen?: readonly number[] } | null) : null;
+      return `${match.phase}|${match.inOvertime() ? 1 : 0}|${s}${bt ? `|${bt.round},${bt.outcome},${bt.fallen}` : ''}`;
     }
     let top = 0;
     for (const c of match.combatants()) if (c.kills > top) top = c.kills;
@@ -1205,6 +1207,8 @@ export class MatchHost {
     const teams = match.teams ? [...match.teamScores()] : undefined;
     const carry = match.mode?.carryTimes?.().filter(([, s]) => s > 0);
     const kt = match.mode?.sideKills?.();
+    // (The order of `players`: checkpointPlayers goes through them the same way.)
+    const slots = match.combatants().map((c) => c.slot);
     return {
       v: 1,
       map: this.map.metadata.id,
@@ -1220,8 +1224,8 @@ export class MatchHost {
       ...(kt ? { kt } : {}),
       players: match.checkpointPlayers(keyOf, successor),
       ...((squads) => (squads ? { squads } : {}))(match.checkpointSquads()),
-      ...((bt) => (bt ? { bt } : {}))(match.mode?.btState?.()),
-      ...((vote) => (vote ? { vote } : {}))(this.voteCheckpoint(match, match.combatants().map((c) => c.slot))),
+      ...((bt) => (bt ? { bt: breakthroughToSend(bt, slots) } : {}))(match.mode?.btState?.()),
+      ...((vote) => (vote ? { vote } : {}))(this.voteCheckpoint(match, slots)),
       ...(this.banned.size ? { banned: [...this.banned].map((k) => (k.startsWith('h:') ? k : handoffKey(`pk:${k}`))) } : {}),
       ...(this.listing ? { listing: { name: this.listing.name } } : {}),
     };
