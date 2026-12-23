@@ -569,9 +569,16 @@ export class BackdropVisuals {
     if (this.batches) return this.batches;
     const batches = new PropBatches(this.scene, (path) => models.staticSources(path), 0, false, perfOn('propmerge'), false, perfOn('propfade'), { names: 'backdrop', shadows: false, squares: BELT_SQUARES, receive: true, instanceLod: true });
     this.batches = batches;
+    const eyes: Vector3[] = [];
     this.batchObserver = this.scene.onBeforeRenderObservable.add(() => {
       const cam = this.scene.activeCamera;
-      if (cam) batches.update(cam.globalPosition);
+      if (!cam) return;
+      // Split screen: by the nearest of every player's camera, or a second player at the edge sees the far stand-ins.
+      const views = this.scene.activeCameras;
+      if (!views || views.length < 2) return batches.update(cam.globalPosition);
+      eyes.length = views.length;
+      for (let i = 0; i < views.length; i++) eyes[i] = views[i]!.globalPosition;
+      batches.update(eyes[0]!, undefined, eyes);
     });
     return batches;
   }
