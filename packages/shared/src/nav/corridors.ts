@@ -108,7 +108,7 @@ function prepare(g: NavGraph): Prepared {
 }
 
 /** A binary min-heap of polygon indices by cost (typed arrays, reused). */
-class Heap {
+export class Heap {
   idx: Int32Array;
   key: Float64Array;
   size = 0;
