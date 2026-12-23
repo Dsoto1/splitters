@@ -705,6 +705,8 @@ export class EnvMaterials {
   private readonly cache = new Map<string, PBRMaterial>();
   private readonly textures = new Map<string, Texture>();
   private wireframe = false;
+  /** Lets go of the scene: the wind's tick and the handle on the scene's end. */
+  private readonly letGo: () => void;
 
   constructor(
     private readonly scene: Scene,
@@ -719,7 +721,11 @@ export class EnvMaterials {
       this.wind.time += dt;
       this.readSun(dt);
     });
-    scene.onDisposeObservable.addOnce(() => scene.onBeforeRenderObservable.remove(tick));
+    const end = scene.onDisposeObservable.addOnce(() => scene.onBeforeRenderObservable.remove(tick));
+    this.letGo = () => {
+      scene.onBeforeRenderObservable.remove(tick);
+      scene.onDisposeObservable.remove(end);
+    };
   }
 
   /**
@@ -826,7 +832,9 @@ export class EnvMaterials {
     return m;
   }
 
+  /** (MapMaker's scene never ends, and a border's or a backdrop's plants go with every redraw: nothing may stay on it.) */
   dispose(): void {
+    this.letGo();
     for (const m of this.cache.values()) m.dispose();
     for (const t of this.textures.values()) t.dispose();
     this.cache.clear();
