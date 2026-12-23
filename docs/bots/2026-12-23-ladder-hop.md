@@ -1,6 +1,6 @@
 # LADDER-HOP: bots hop behind a ladder's rail (2026-12-23)
 
-**`wip/fix-ladder-foot` 6c4d821a3, from main a749d4fb7. Built, with tests that failed first; the 368 matches are not played with it. Not to land before they are.**
+**`wip/fix-ladder-foot` 6c4d821a3, from main a749d4fb7. Built, with tests that failed first; all 507 bot and zombie tests and 133 of navigation, ladders and movement pass; the 368 matches are not played with it. Not to land before they are.**
 
 **Cause.** On Express Lobby 10 of 12 ladders start on a ledge over the lift shaft, outside the hallway's 1 m rail. The ledge is too small for the navmesh, so the
 ladder's link was joined to the hallway behind the rail, and the route went from there straight up through the ceiling: bots walked at the rail and hopped.
@@ -23,6 +23,8 @@ above (it got on too close to the wall) pushes itself off with a press of jump; 
 | Express Lobby, Zombies, 4 bots, 8 minutes | 1019 s → 42 s | 143 → 139 | not counted |
 
 - In Team Deathmatch bots now also fight on the 32, 40 and 48 m floors, where they hardly came before.
+- **Own deaths in Team Deathmatch, one by one (12 → 20):** the map's lifts run over 11 of the 12 on main and 17 of the 20 with the cure; the rest are own blasts and mines. Nobody dies of a fall. Two of the 17 had come off a ladder's rungs just before
+  (they dropped into the shaft, onto or under a lift); the others stood in or beside a lift. Bots now ride and cross the shafts more, since they reach more floors.
 - What is left on Express Lobby are single bots hanging or meeting on a ladder, 11 to 66 s a match.
 - Zombies: the count is of the bots; whether a wave that never ended now ends isn't measured (all eight games ran their full 8 minutes).
 
