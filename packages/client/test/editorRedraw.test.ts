@@ -2,6 +2,8 @@
 // before, the view shows exactly what a fresh one shows of the same map, and only what the edit changed is made again.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import type { PointLight } from '@babylonjs/core/Lights/pointLight';
+import { InternalTexture, InternalTextureSource } from '@babylonjs/core/Materials/Textures/internalTexture';
 import { AssetContainer } from '@babylonjs/core/assetContainer';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import type { Material } from '@babylonjs/core/Materials/material';
@@ -32,6 +34,7 @@ import {
   type SetPieceDefinition,
   type SetPiecePlacement,
 } from '@tiletrigger/shared';
+import type { ScenarioVisuals } from '../src/game/scenarioVisuals.ts';
 
 // Names drawn on canvases (the bays' names, the build limit's, the small icons) go to do-nothing canvases under Node.
 const noop2d = (): unknown => new Proxy(() => noop2d(), { get: (_t, k) => (k === 'then' ? undefined : k === 'measureText' ? () => ({ width: 100 }) : noop2d()), set: () => true });
@@ -71,11 +74,19 @@ const engines: NullEngine[] = [];
 afterEach(() => {
   for (const e of engines.splice(0)) e.dispose();
 });
+/**
+ * Node's engine says it has no clustered lights, and a view without them has no lamps at all: this one says it has, so
+ * the view keeps its lamps in Babylon's own container (scenarioVisuals.ts), as in a browser.
+ */
 const newView = (): View => {
   const engine = new NullEngine();
+  Object.assign(engine.getCaps(), { texelFetch: true, colorBufferFloat: true, blendFloat: true, shaderFloatPrecision: 23 });
+  Object.assign(engine, { _webGLVersion: 2, createRawTexture: () => new InternalTexture(engine, InternalTextureSource.Raw), updateRawTexture: () => undefined });
   engines.push(engine);
   return new EditorView(engine);
 };
+/** The lamps in a view's container. */
+const lamps = (view: View) => ((view as unknown as { scenario: ScenarioVisuals }).scenario.lightContainer?.lights ?? []) as readonly PointLight[];
 
 const lib = builtInSetPieces();
 /** What the view is asked to show (the level strip, Show all levels, Edit in place). */
@@ -84,6 +95,8 @@ interface Show {
   showAll: boolean;
   /** Edit in place: the copy being edited (every other box half see-through). */
   inPlace?: string;
+  /** The outliner's eye: the thing it hides. */
+  eye?: string;
 }
 
 const settle = async (): Promise<void> => {
@@ -96,6 +109,7 @@ async function draw(view: View, doc: MapDocument, show: Show): Promise<void> {
   view.seeThrough = show.inPlace ? (b) => !b.sourceId.startsWith(mine) : null;
   view.seeThroughKey = show.inPlace ?? '';
   view.deckLevels = deckPartLevels(doc);
+  view.outlinerHidden = (id) => id === show.eye;
   view.setMap(map, show.level, show.showAll, buildMapGeometry(map));
   await settle();
 }
@@ -153,8 +167,17 @@ function shape(m: AbstractMesh): string {
   const name = m.name.replace(/^(glass_panes|glass_bars|backdrop_blocks_-?\d+_-?\d+)_\d+$/, '$1');
   return `${name}|${look(m.material)}|${r3(m.visibility)}|${m.computeWorldMatrix(true).asArray().map(r3).join(',')}|${n}|${idx.length}|${sum}|${area.toFixed(1)}|${own}`;
 }
-/** Every mesh the view shows, as text (what is switched off, such as the markers kept for an undo, left out). */
-const shown = (view: View): string[] => view.scene.meshes.filter((m) => m.isEnabled() && m.getTotalVertices() > 0).map(shape).sort();
+/** A lamp as it lights the map: where, how far, how bright, in which colour. */
+function lampShape(l: PointLight): string {
+  l.parent?.computeWorldMatrix(true);
+  l.computeTransformedInformation();
+  return `lamp|${l.transformedPosition.asArray().map(r3).join(',')}|${r3(l.range)}|${r3(l.intensity)}|${l.diffuse.toHexString()}`;
+}
+/**
+ * Every mesh the view shows, as text (what is switched off, such as the markers kept for an undo, left out), and every
+ * lamp in its container, switched off or not: the container never asks, and lights the map with it.
+ */
+const shown = (view: View): string[] => [...view.scene.meshes.filter((m) => m.isEnabled() && m.getTotalVertices() > 0).map(shape), ...lamps(view).map(lampShape)].sort();
 
 const ok = <T,>(r: T | { error: string }): T => {
   if (r && typeof r === 'object' && 'error' in r) throw new Error((r as { error: string }).error);
@@ -350,6 +373,143 @@ describe('what a thing is drawn from', () => {
     await draw(view, h.doc, { level: 0, showAll: false });
     expect(view.redraws.nodes - before).toBe(1);
   }, 60_000);
+});
+
+/**
+ * A lamp lights the map from Babylon's container, which never asks whether its fixture is switched off, so one kept for
+ * an undo went on shining (until 2026-12-23: a lamp turned down lit its room with the old light and the new). Each step
+ * is compared with a fresh view, lamps too (`shown`). Without the fix all of these fail but "tells no mesh", which holds
+ * the price down, and so do five of the runs above.
+ */
+describe('a lamp kept for an undo gives no light', () => {
+  const light = (e: object) => ({ kind: 'light', yaw: 0, color: '#fff1d6', intensity: 0.8, range: 10, fixture: 'ceiling', ...e });
+  const place = (h: EditHistory) =>
+    h.execute('Place', {
+      kind: 'addEntities',
+      entities: [
+        // (In a room of two storeys, over it, under it, and in the open.)
+        light({ id: 'lamp', position: [4, 3.3, 4] }),
+        light({ id: 'lamp_up', position: [4, 7.3, 4] }),
+        light({ id: 'lamp_down', position: [4, -0.9, 4], fixture: 'bulb' }),
+        light({ id: 'lamp_out', position: [16, 2.4, 22], fixture: 'bulb' }),
+      ] as unknown as MapEntity[],
+    });
+  const its = (h: EditHistory) => h.doc.entities.find((e) => e.id === 'lamp')!;
+  const change = (to: object) => (h: EditHistory) => h.execute('Change', { kind: 'updateEntities', before: [its(h)], after: [{ ...its(h), ...to } as MapEntity] });
+  const undo = (h: EditHistory) => void h.undo();
+  const redo = (h: EditHistory) => void h.redo();
+  const at = (level: number, showAll = false, eye?: string) => () => ({ level, showAll, eye });
+  const ground: Show = { level: 0, showAll: false };
+  /** A view of the campus with the lamps. */
+  const lit = async () => {
+    const h = new EditHistory(campus());
+    place(h);
+    const view = newView();
+    await draw(view, h.doc, ground);
+    return { h, view };
+  };
+
+  it('turned down, another colour, switched off; each undone and done again', () =>
+    run([
+      ['placed', place],
+      ['turned down', change({ intensity: 0.2 })],
+      ['undone', undo],
+      ['done again', redo],
+      ['another colour', change({ color: '#3060ff' })],
+      ['undone', undo],
+      ['switched off', change({ off: true })],
+      ['undone', undo],
+      ['and the first', undo],
+    ]), 120_000);
+
+  it('deleted; undone and done again', () =>
+    run([
+      ['placed', place],
+      ['deleted', (h) => h.execute('Delete', { kind: 'removeEntities', entities: [its(h)] })],
+      ['undone', undo],
+      ['done again', redo],
+      ['undone again', undo],
+    ]), 120_000);
+
+  it('on another level, and back', () =>
+    run([
+      ['placed', place],
+      ['below ground', at(-1)],
+      ['back at Ground', at(0)],
+      ['up a level', at(1)],
+      ['every level', at(0, true)],
+      ['one level again', at(0)],
+      ['turned down there', change({ intensity: 0.2 })],
+      ['below ground again', at(-1)],
+      ['undone from there', undo],
+      ['back at Ground again', at(0)],
+    ]), 120_000);
+
+  it("hidden by the outliner's eye, and shown again", () =>
+    run([
+      ['placed', place],
+      ['the eye', at(0, false, 'lamp')],
+      ['shown again', at(0)],
+    ]), 120_000);
+
+  it("in a structure saved with its linked copies; undone and done again, each copy's lamp comes back once", () => {
+    const saved = (...things: object[]) => (h: EditHistory) => {
+      const prev = h.doc.setPieceDefs![0]! as Built;
+      h.execute('Save', saveStructureCommand(h.doc, { building: { ...prev.building, things: things as BuildingData['things'] } }, { id: prev.id, displayName: prev.displayName, prev, moved: [0, 0] }).command);
+    };
+    return run([
+      ['a lamp in it', saved(light({ position: [2, 3, 2] }))],
+      ['turned down', saved(light({ position: [2, 3, 2], intensity: 0.2 }))],
+      ['undone', undo],
+      ['done again', redo],
+      ['taken out', saved()],
+      ['undone', undo],
+      ['done again', redo],
+    ]);
+  }, 120_000);
+
+  it('of a map left for another (a structure being designed), and back', async () => {
+    const { h, view } = await lit();
+    for (const doc of [newMapDocument('Another'), h.doc]) {
+      await draw(view, doc, ground);
+      const fresh = newView();
+      await draw(fresh, doc, ground);
+      expect(shown(view), doc.metadata.name).toEqual(shown(fresh));
+    }
+  }, 120_000);
+
+  it('however long a slider is dragged: what is let go leaves nothing in the lights, nor in the scene', async () => {
+    const { h, view } = await lit();
+    const held = () => [lamps(view).length, view.scene.lights.length];
+    const before = held();
+    for (let i = 1; i <= 12; i++) {
+      change({ intensity: 0.8 - i / 20 })(h);
+      await draw(view, h.doc, ground);
+      expect(held(), `after ${i} steps`).toEqual(before);
+    }
+  }, 120_000);
+
+  it('going and coming back it tells no mesh that its lights changed (9 ms a lamp on St. Jasper\'s, and a shader asked for again)', async () => {
+    const { h, view } = await lit();
+    const below: Show = { level: -1, showAll: false };
+    // (Every lamp of both levels made once, then kept.)
+    for (const show of [below, ground]) await draw(view, h.doc, show);
+    const box = view.scene.meshes.find((m) => m.name === 'backdrop_floor') ?? view.scene.meshes[0]!;
+    const told = vi.spyOn(box, '_markSubMeshesAsLightDirty');
+    for (const show of [below, ground]) await draw(view, h.doc, show);
+    expect(box.isDisposed(), 'the mesh asked stays').toBe(false);
+    expect(told).not.toHaveBeenCalled();
+  }, 120_000);
+
+  it('switched off in the View menu it shines on, as it always has: the menu hides its fixture, not its light', async () => {
+    const { h, view } = await lit();
+    const shine = async (show: Show) => (await draw(view, h.doc, show), lamps(view).map(lampShape).sort());
+    const before = await shine(ground);
+    view.hiddenLayers.add('logic');
+    expect(await shine(ground), 'its layer hidden').toEqual(before);
+    await shine({ level: -1, showAll: false });
+    expect(await shine(ground), 'back from another level').toEqual(before);
+  }, 120_000);
 });
 
 /** The parts of the map as drawn, by their meshes' names. */
