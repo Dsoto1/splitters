@@ -190,12 +190,13 @@ export function spawnScore(sp: SpawnSpot, c: SpawnChoice): number {
  * score (spawnScore); the best `sightCandidates` checked for enemies with a clear sight line to them (each of its
  * `sightEnemies` nearest enemies in range that can see it costs `seenPenalty`); then one picked at random among the
  * best `safeFew` within `margin` of the best (so nobody can learn where the next spawn will be, and a few spawn
- * points share the load). Bounded: at most sightCandidates × sightEnemies rays.
+ * points share the load). One that nobody has looked at is never given: where the best few are in view, the next ones
+ * down are looked at too. At most sightEnemies rays for each candidate; mostly the best sightCandidates are enough.
  */
 export function pickSpawn(c: SpawnChoice): number {
   const n = c.candidates.length;
   if (n === 0) return -1;
-  const scored: { i: number; s: number; seen: number }[] = [];
+  const scored: { i: number; s: number; seen: number; looked?: boolean }[] = [];
   // Every player their own spawn point (owner, 2026-11-18: "not all clumped on one another"): a point someone stands on,
   // or one given out this tick, is never picked while a free one is left. (Before, the sight check below ran on the best
   // few only, so on a small map where every free point was in someone's view, an occupied point that was never
@@ -210,13 +211,24 @@ export function pickSpawn(c: SpawnChoice): number {
   scored.sort((a, b) => b.s - a.s || a.i - b.i);
   const checked = Math.min(scored.length, W.sightCandidates);
   if (c.sees) {
-    for (const s of scored.slice(0, checked)) {
+    const look = (s: (typeof scored)[number]) => {
       s.seen = seenBy(c.candidates[s.i]!, c);
       s.s -= s.seen * W.seenPenalty;
+      s.looked = true;
+    };
+    for (const s of scored.slice(0, checked)) look(s);
+    // On down the list for as long as one of those that may be given below hasn't been looked at: a look only ever takes
+    // from a point, so this chooses as looking at them all would. (Before, on an open map the best few were seen, fell
+    // behind, and a worse point nobody had looked at won: beside an enemy, in full view.)
+    const [few, margin] = c.party?.length ? [checked, W.partyMargin] : [W.safeFew, W.margin];
+    for (;;) {
+      scored.sort((a, b) => b.s - a.s || a.i - b.i);
+      const next = scored.slice(0, few).find((s) => !s.looked && s.s >= scored[0]!.s - margin);
+      if (!next) break;
+      look(next);
     }
-    scored.sort((a, b) => b.s - a.s || a.i - b.i);
   }
-  // The safest few: within `margin` of the best (and checked for sight lines when there were any to check), none
+  // The safest few: within `margin` of the best (each looked at for sight lines when there were any to check), none
   // with an enemy much nearer than the best's nearest (a random pick never puts anyone in someone's lap), none seen
   // when the best isn't.
   const top = scored[0]!;

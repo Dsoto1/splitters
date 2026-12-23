@@ -32,8 +32,10 @@ a cheap score:
 
 A little randomness (0-3) separates near-equal points (a round's first spawns spread over all of them). Then the
 best eight are checked for enemies within 50 m with a clear sight line to the spawn (the four nearest
-each): −35 for every one that can see it (at most 32 rays a spawn). One is then picked **at random among the best
-three within 8 of the best**, so nobody can learn where the next spawn will be and a few points share the load.
+each): −35 for every one that can see it (32 rays). Where that puts a point in front that hasn't been checked, it is
+checked too, and so on down the list: no start is ever at a point nobody looked at (SPAWN-UNSEEN; before, an open map
+gave a worse point, beside an enemy, because the best eight were all in view). One is then picked **at random among the
+best three within 8 of the best**, so nobody can learn where the next spawn will be and a few points share the load.
 **Squad spawn** (team modes, 70 % of spawns, beside a teammate out of the fight with no enemy within 20 m): of up to
 four such teammates at random, the one nearest the fight that no enemy can see (the three nearest within 50 m
 checked), else the spawn point.
@@ -137,6 +139,13 @@ bot (its route refreshed every half second) climbed back to that end and dithere
 (Iron Maw's pit ladder: one bot for 111 s). A squad's single file doesn't hold at a ladder (spacing never did: bodies
 don't block each other). A bot going for a pickup whose next leg is a ladder with two or more teammates at its end or
 on it leaves that pickup for 20 s (`ladderBusy`). `tools/bots/ladders.ts` measures waits and crowds per ladder.
+**Ladders behind a rail (2026-12-23, LADDER-HOP).** A ladder's foot or top can be a ledge too small for the navmesh, with
+a rail between it and the floor (Express Lobby's lift shafts). Its link still starts and ends on that floor, but where
+something solid stands between (0.6 or 0.9 m up), the ledge is kept with the link (`NavWorld.ledges`, in the export too)
+and a route over it goes by the ledge: hop the rail (`overRail`), stand on it to within 0.2 m (`LEDGE_RADIUS`), climb. A
+route asked for from the ledge itself starts there (`fromLedge`). Before, bots walked at the rail under the ceiling and
+hopped on the spot. A bot held on any ladder's rungs by the edge of the floor above for a third of a second pushes itself
+off the wall with a press of jump (`underSlab`).
 On a ladder's rungs, or at its end with the ladder as the leg ahead (`onSteepLeg`), a bot looks straight the way the
 ladder goes: no glances, pre-aims, corner checks or room clearing (2026-12-11). A ladder takes a body from the ground
 only when it walks in facing it (`LADDER_FACING`, within 60°: docs/GUNPLAY_SPEC.md, "Ladders"), and on the rungs a look
@@ -788,6 +797,23 @@ it gave fewer stuck recoveries (3.08 → 2.54 a bot-minute) and a little less id
 not better on the measures that count, and worse for the tiles, so 0.8 stays (`NAV_RADIUS_CELLS`, its comment says
 why). Narrow passages are Phase C's; the bots' hops (below) get them over a step or gap the navmesh misses.
 
+**Winding stairs: 0.6 m on their treads** (STAIR-SPIRAL-GRID, 2026-12-23, for St. Jasper's chapel). Whether bots could
+climb a spiral stair went by where it lay on the navmesh's 20 cm grid, which starts at the lowest corner of the map's
+built geometry: a wall moved at the far end of a map could cut a stair nobody had touched. As a match builds it, jump
+links and all, there was no way up at 12 of 100 places on the kit's Spiral Stair, at 8 of 100 on MapMaker's own
+(ordinary blocks) and at 20 of 100 on two storeys of it. A bot sent up the kit's stayed on the ground floor for good; up
+MapMaker's in an open hall it hopped, half as often. (The walked way alone, at every centimetre: cut on 562 of 3,200
+ways on the kit's, up and down; 40 of 200 on MapMaker's, 24 of 128 on the library's.) Two causes. Near the newel the
+treads are too narrow for a cell to count, and 0.8 m off those and 0.8 m off the wall left a lane of one to three cells;
+one cell wide it could break at a corner. And one region ran all the way round the flight and over its own foot, whose
+outline can't be cut into polygons (Recast's own notes warn of spirals). Now the navmesh keeps 0.6 m on a winding
+flight's treads, begins where a tread is 0.6 m deep, and is built a quarter of a turn at a time there (`treadSpans`,
+`TREAD_CLEARANCE`, `TREAD_DEPTH`, `nav/solo.ts`). A flight is told by its shape: five boxes or more, each a riser up and
+the same turn on round one middle (`windingTreads`, `nav/winding.ts`), so the kit's stairs, MapMaker's and those built
+by hand all have it and no map carries a mark. None of those places is cut now, a real bot goes up and down in 4 to 10 s
+wherever the stair lies, and the maps without a winding stair (88 of our 90) have the navmesh they had, byte for byte.
+Tests: `windingStairs.test.ts`.
+
 ## Never standing still on a failed route (Phase A)
 
 A failed search used to back the bot off 0.2 s, doubling to 4 s, standing still meanwhile (`followPathNow`). Now:
@@ -935,6 +961,14 @@ under it, a throw, its route's corners and its steering in the air), four seeds,
 
 Sky Islands' fall-outs are almost all something else: bots fighting walk off a ledge on the navmesh (about 800 of
 them at x −30 to −10, z 0); QUEUE has it. Plain TDM on Iron Compound (no pads) is byte-identical.
+
+**A run clear and a sidestep look for the edge too** (SIDESTEP-EDGE, 2026-12-23). A bot runs from where a grenade comes
+down, its own too, along one heading for up to 3 s; it never looked where that led, and in a fight the sidestep only looked
+for holes in a floor. On Void Yard 57 of 193 such runs ended off the edge (12 matches). Now `edgeAhead` looks down at 0.6, 1.4
+and 2.4 m along the run: nothing there but a fall out of the world, or one that hurts where fall damage is on, and the
+run turns by the least that keeps it on the floor (up to 126 degrees either way), or holds. A sidestep over an edge is held and turns the
+other way, during a hop as well. A lower floor it lands on unhurt is no edge. Void Yard: 87 falls became 11, all but one of
+them knocked off. `botEdge.test.ts`; `BOT_SWITCHES.edges` turns it off.
 
 ## The Repulsion Cannon (December 2026)
 The group-1 plan's bots line (docs/weapons/2026-12-14-group1-plan.md, "Repulsion"; lane B's lead, 2026-12-18).

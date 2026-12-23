@@ -105,6 +105,20 @@ From a worktree with a build of the branch, `CHROMIUM=<path>`:
     SITE=<site dir> node seat-shadows.mjs <map> high <off|on> 2
     node lodshadow.mjs <map> <site dir> <pictures prefix>
 
+### LOD-SHADOW on Market Town and St. Jasper's (18:09 UTC)
+
+High, one player, software, `lodshadow2.mjs`: only props the sun reaches, from a place with a clear line to their top. (A first
+try, `lodshadow.mjs`, had no prop in sight in any of its eight pictures and counts for nothing.)
+
+| | such props | no sun on them | looked at | pixels lost (control) | more shadow draws with the cure, at most |
+|---|---:|---:|---|---|---:|
+| Market Town | 5 | 3 | a drum, 23 m, its foot hidden by a wall | 0 (0): shows nothing either way | 9 |
+| St. Jasper's | 16 | 14 | notice board 45 m; bin 23 m | 5 (0); 0 (0) | 6 |
+
+The smallest cure is one condition in `castsIn` (`atmosphere.ts`): the first map keeps a lower level of an instanced prop as the
+second player's maps do. The draws are for every such shape in every part, without a test of its place, so they don't grow with
+the number of copies.
+
 ## Still scenery too high above a far part (SEAT-DEPTH), finished (17:54 UTC)
 
 `wip/fix-seat-depth` 812e8f4b4: a still caster is left out of a part of the second player's shadow when its shadow comes
@@ -142,5 +156,9 @@ first is. Under the low sun, what player 2 sees at the road differs from what pl
 20,352 with the cure; at noon it is 18,835 either way (not looked into).
 `scenery-road.jpg`, `scenery-road.mjs`. The control (the same frame drawn again) is 0 everywhere.
 
-**Not shown yet:** player 2 walking along the edge (programs built, frames lost). The first try had a fault in the script
-and counts for nothing.
+**Player 2 walks 120 m along the edge, 1 m a frame, player 1 far away** (18:31 UTC; a small window, 320 × 360, software). The
+trees' levels change all along the way (at most 3 of 890 at full detail and 65 to 71 at the next at a time; on main none nearer than the third).
+**No program is built, with or without the cure.** Picking the levels takes 34 ms over the whole walk, at most 5.7 ms in one
+frame and more than 1 ms in 7 of 121 frames; without the cure 0.1 ms, since nothing changes. Whole frames on this machine:
+median 48 ms with, 44 without; the longest 240 and 260. These times are this machine's, not a player's. (A first try had a
+fault in the script, every tree at full detail, and counts for nothing.)
