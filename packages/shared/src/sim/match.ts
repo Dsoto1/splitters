@@ -8997,7 +8997,8 @@ export class Match {
         const q = this.nav.closestPoint({ x: p.x + dx, y: p.y + 0.5, z: p.z + dz }, { x: 0.6, y: 1.2, z: 0.6 });
         if (q && Math.abs(q.y - p.y) < 1) around++;
       }
-      return around >= 3;
+      // Nor where nobody gets back from (Skyward's small islands: a server filled past the sizes started people there).
+      return around >= 3 && this.inPlay(p);
     };
     const made: SpawnSpot[] = [];
     const allCentre = centroid(mapSpots.map((sp) => sp.pos)) ?? { x: 0, y: 0, z: 0 };
