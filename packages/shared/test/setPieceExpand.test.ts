@@ -93,7 +93,21 @@ const STAIRS: SetPieceDefinitionInput = {
     { kind: 'tile', tile: 'core.room', x: 1, y: 0, z: 0, rotation: 0 },
   ],
 };
-const TEST = library([EVERYTHING, STAIRS, ...[...shipped.pieces.values()]]);
+/** Walls with openings off their middles, along both axes: a door and a window in one, a door in the other, a turned wall with a notch in its top. */
+const OPENINGS: SetPieceDefinitionInput = {
+  id: 'setpiece.test_openings',
+  displayName: 'Openings',
+  family: 'test',
+  category: 'Test',
+  footprint: { cells: [[0, 0]], levels: [0, 0] },
+  mirror: 'free',
+  parts: [
+    { kind: 'block', position: [0.5, 0, -2.5], size: [6.8, 3.5, 0.5], material: 'core.pbr_plaster_white', doorways: [{ style: 'door_room', at: -2 }, { style: 'window_arched', at: 1.7, y: 0.2 }] },
+    { kind: 'block', position: [-2.6, 0, 1], size: [0.6, 3.5, 5.4], material: 'core.pbr_plaster_white', doorways: [{ style: 'door_room', at: 1.3 }] },
+    { kind: 'block', position: [1.6, 0, 1.4], size: [3.6, 2.4, 0.5], yaw: 0.4, material: 'core.pbr_plaster_white', doorways: [{ style: 'half', at: 0.9, y: 0.4, half: 0.7 }] },
+  ],
+};
+const TEST = library([EVERYTHING, STAIRS, OPENINGS, ...[...shipped.pieces.values()]]);
 
 const piece = (id: string) => TEST.pieces.get(id)!;
 
@@ -142,8 +156,15 @@ function samples(p: SetPiecePlacement, def: SetPieceDefinition, n: number): [num
 
 const levelBoxes = (map: MapDocument) => buildMapGeometry(map).filter((b) => b.kind !== 'barrier');
 
+/**
+ * The shipped pieces with a wall whose openings are not the same either side of its middle. What collides is compared,
+ * not the trim: some styles dress one face of a wall alone (a cap, an arch made for a thicker wall), and a box turned
+ * half round keeps its faces.
+ */
+const LOPSIDED = [...shipped.pieces.values()].filter((d) => d.parts.some((q) => q.kind === 'block' && q.doorways?.some((o) => !q.doorways!.some((r) => r.style === o.style && Math.abs(r.at + o.at) < 1e-6)))).map((d) => d.id);
+
 describe('set pieces: the turn and the mirror move every part as one', () => {
-  for (const id of ['setpiece.test_everything', 'setpiece.carriageway_2', 'setpiece.skybridge_3']) {
+  for (const id of ['setpiece.test_everything', 'setpiece.test_openings', 'setpiece.carriageway_2', 'setpiece.skybridge_3', ...LOPSIDED]) {
     it(`${id}: what collides, and what is drawn, in each turn and mirrored, is the unturned piece moved`, { timeout: 120_000 }, () => {
       const def = piece(id);
       // No facade (its battlements and buttresses are drawn bay by bay along each wall, as for any room).
@@ -152,7 +173,7 @@ describe('set pieces: the turn and the mirror move every part as one', () => {
       const refDecor = buildMapDecor(expandSetPieces(reference, TEST).map);
       for (const rotation of ROTATIONS) {
         for (const mirror of [false, true]) {
-          if (!rotation && !mirror) continue;
+          if ((!rotation && !mirror) || (mirror && def.mirror === 'none')) continue;
           const doc = withPiece({ piece: id, x: 3, y: -2, z: 1, rotation, mirror, overrides: { roles: { facade: 'none' } } });
           const ex = expandSetPieces(doc, TEST);
           expect(ex.issues, `${rotation} ${mirror}`).toEqual([]);
@@ -166,6 +187,7 @@ describe('set pieces: the turn and the mirror move every part as one', () => {
             if (was === null || now === null) continue;
             compared++;
             expect(now, `${id} turned ${rotation}${mirror ? ' mirrored' : ''}: collision at ${q.map((v) => v.toFixed(2))}`).toBe(was);
+            if (LOPSIDED.includes(id)) continue;
             const dWas = at(refDecor, source(p, def, q));
             const dNow = at(decor, q);
             if (dWas !== null && dNow !== null) expect(dNow, `${id} turned ${rotation}${mirror ? ' mirrored' : ''}: trim at ${q.map((v) => v.toFixed(2))}`).toBe(dWas);
@@ -175,6 +197,22 @@ describe('set pieces: the turn and the mirror move every part as one', () => {
       }
     });
   }
+
+  it("an opening off its wall's middle goes where the turn and the mirror take it, and leaves nothing where it stood", () => {
+    // The middle of each opening in the unturned piece (free), and the same place on the wall's other half (solid).
+    const open: [number, number, number][] = [[-1.5, 0.5, -2.5], [-2.6, 0.5, 2.3]];
+    const shut: [number, number, number][] = [[2.5, 0.5, -2.5], [-2.6, 0.5, -0.3]];
+    for (const rotation of ROTATIONS) {
+      for (const mirror of [false, true]) {
+        const doc = withPiece({ piece: 'setpiece.test_openings', x: 3, y: -2, z: 1, rotation, mirror });
+        const boxes = levelBoxes(expandSetPieces(doc, TEST).map);
+        const p = doc.setPieces![0]!;
+        const what = (q: [number, number, number]) => at(boxes, placePoint(p, piece(p.piece), q));
+        expect(open.map(what), `turned ${rotation}${mirror ? ' mirrored' : ''}: open`).toEqual(['', '']);
+        expect(shut.map(what).every(Boolean), `turned ${rotation}${mirror ? ' mirrored' : ''}: wall`).toBe(true);
+      }
+    }
+  });
 
   it('entities land where the turn and the mirror take them, facing the right way', () => {
     const def = piece('setpiece.test_everything');
