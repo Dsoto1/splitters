@@ -112,7 +112,7 @@ import { BREATH_SECONDS, JET, LIQUID_SPECS, floatSurface, liquidAt, mapLiquids, 
 import { combatRulesOf, feedMagazine, headMultiple, headshotsCount, ammoGiven, type CombatPlay } from './combatRules.ts';
 import { DEFAULT_DEATHMATCH_RULES, akimboAllowed, akimboReady, dropsInPlay, isTeamMode, matchPhysics, powerupOff, restrictedWeapons, rouletteOn, type MatchRules } from './rules.ts';
 import type { CarryOver } from './playlist.ts';
-import { LEAVERS_KEPT, checkpointAge, handoffKey, type BreakthroughCheckpoint, type CheckpointLeaver, type CheckpointPlayer, type CheckpointSquad, type MatchCheckpoint } from '../net/handoff.ts';
+import { LEAVERS_KEPT, checkpointAge, handoffKey, type BreakthroughCheckpoint, type CheckpointKit, type CheckpointLeaver, type CheckpointPlayer, type CheckpointSquad, type MatchCheckpoint } from '../net/handoff.ts';
 import { AssistTracker, tallied, tallyOf, tallyRow } from './squadScores.ts';
 import { CLASS_DEFS, ClassPlay, classFromSay, classIndex, classesInPlay, type ClassState } from './classes.ts';
 import { ARENA_DISC, DISC_KNOCK_CREDIT_SECONDS, DISC_SPAWN_GUARD_SECONDS, DISC_POWERS, DISC_POWER_SHOTS, discThrows, dodgeDisc, keepOnDeck, splitVelocities, type DiscPower } from './discs.ts';
@@ -9428,9 +9428,30 @@ export class Match {
         ...(c.alive ? { p: [r(c.move.pos.x), r(c.move.pos.y), r(c.move.pos.z)] as [number, number, number], yaw: r(c.yaw), hp: Math.round(c.health), ar: Math.round(c.armor) } : {}),
         w: [...c.weapons.values()].map((w): [string, number, number] => [w.def.id, w.mag, w.reserve]),
         ...(held ? { cur: held.def.id } : {}),
+        kit: this.kitOf(c),
         ...((t) => (t && tallied(t) ? { sp: tallyRow(t) } : {}))(this.fireteams?.scores.player(c.slot)),
       };
     });
+  }
+
+  /** Host handoff: what `c` carries besides its weapons' magazines and reserves (restoreCombatant gives it back). */
+  private kitOf(c: Combatant): CheckpointKit {
+    const of = (n: (w: WeaponState) => number | undefined): [string, number][] =>
+      [...c.weapons.values()].flatMap((w): [string, number][] => {
+        const v = n(w);
+        return v === undefined ? [] : [[w.def.id, v]];
+      });
+    const a = of((w) => w.alt || undefined);
+    const p = of((w) => w.off?.mag);
+    const s = of((w) => (w.wear === undefined ? undefined : Math.round(w.wear * 1000) / 1000));
+    return {
+      ...(a.length ? { a } : {}),
+      ...(p.length ? { p } : {}),
+      ...(s.length ? { s } : {}),
+      ...(c.throwable ? { g: [c.throwable.kind, c.throwable.count] as [string, number] } : {}),
+      ...(c.jetFuel !== null ? { j: c.jetFuel } : {}),
+      ...(c.glider ? { gl: 1 as const } : {}),
+    };
   }
 
   /**
@@ -9520,8 +9541,8 @@ export class Match {
 
   /**
    * Host handoff: a player just added to this match (addHuman / addBot) takes the place a checkpoint
-   * recorded: team, score, weapons, and (alive) where they stood, facing the same way, with the same health.
-   * The dead wait a moment and respawn as usual.
+   * recorded: team, score, weapons, what else they carried, and (alive) where they stood, facing the same way, with the
+   * same health. The dead wait a moment and respawn as usual.
    */
   restoreCombatant(c: Combatant, p: CheckpointPlayer): void {
     const team = p.team === null ? null : (this.teams?.find((t) => t.id === p.team)?.id ?? c.faction);
@@ -9554,6 +9575,8 @@ export class Match {
       c.respawnTick = this.zombies ? Infinity : this.tick + Math.max(TICK_RATE, this.rules.respawnDelayTicks);
     }
     const weapons = new Map<number, WeaponState>();
+    const kit = p.kit;
+    const kept = (list: CheckpointKit['a'], id: string): number | undefined => list?.find((e) => e[0] === id)?.[1];
     for (const [id, mag, reserve] of p.w ?? []) {
       let def: WeaponDefinition;
       try {
@@ -9561,7 +9584,17 @@ export class Match {
       } catch {
         continue;
       }
-      weapons.set(weaponCode(def), { def, mag: Math.max(0, Math.min(def.magazine, mag)), reserve: Math.max(0, Math.min(def.reserveMax, reserve)), alt: def.alt?.max ?? 0 });
+      const altMax = def.alt?.max ?? 0;
+      const second = kept(kit?.p, id);
+      const wear = kept(kit?.s, id);
+      weapons.set(weaponCode(def), {
+        def,
+        mag: Math.max(0, Math.min(def.magazine, mag)),
+        reserve: Math.max(0, Math.min(def.reserveMax, reserve)),
+        alt: kit ? Math.min(altMax, kept(kit.a, id) ?? 0) : altMax,
+        ...(second !== undefined && this.canPair(c, def) ? { off: { mag: Math.min(def.magazine, second) } } : {}),
+        ...(wear !== undefined && def.guard?.health ? { wear } : {}),
+      });
     }
     if (weapons.size) {
       c.weapons = weapons;
@@ -9569,6 +9602,13 @@ export class Match {
       c.current = weaponCode(cur.def);
       c.raiseTicks = 0;
       c.reload = null;
+    }
+    // (An older host's record says nothing of these: they keep what their new life here began with.)
+    if (kit) {
+      const kind = THROWABLES.find((k) => k === kit.g?.[0]);
+      c.throwable = kind ? { kind, count: Math.min(THROWABLE_DEFS[kind].max, kit.g![1]) } : null;
+      c.jetFuel = kit.j === undefined ? null : Math.min(JET.max, kit.j);
+      c.glider = kit.gl ? true : undefined;
     }
   }
 

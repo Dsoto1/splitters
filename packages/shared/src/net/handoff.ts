@@ -23,10 +23,11 @@ import type { TallyRow } from '../sim/squadScores.ts';
  * prefer a successor that keeps everything it sends: 1, Team Deathmatch's ledger in `teams` and the team lock (`tl`);
  * 2, CTF overtime (`ot`); 3, CTF's side kills (`kt`); 4, Breakthrough's round and sector (`bt`); 5, who is out in
  * Breakthrough (`fp` in `bt`), the wave of Zombies and Horde (`zo`), King of the Hill's hill (`kh`), a round mode's
- * round (`rn`), Fort Wars' phase, cycle and forts (`fw`), who left play and may be back (`lf`).
+ * round (`rn`), Fort Wars' phase, cycle and forts (`fw`), who left play and may be back (`lf`); 6, what each player
+ * carries besides their weapons' magazines and reserves (`kit`).
  * An older successor carries the match on all the same, from what it reads (docs/MULTIPLAYER_PROTOCOL.md, "Host leaves").
  */
-export const CHECKPOINT_READS = 5;
+export const CHECKPOINT_READS = 6;
 
 /** How often the host sends its successor a checkpoint (seconds). */
 export const CHECKPOINT_EVERY_SECONDS = 3;
@@ -81,8 +82,29 @@ export interface CheckpointPlayer {
   /** Weapons as [id, magazine, reserve], and the one in hand. */
   w?: [string, number, number][];
   cur?: string;
+  /** What else they carry. Absent (an older host): full second magazines and a new life's grenades. CHECKPOINT_READS 6. */
+  kit?: CheckpointKit;
   /** Fireteams: their own squad points as a tally (sim/squadScores.ts TallyRow: points, kills, assists, objectives, hill s). */
   sp?: TallyRow;
+}
+
+/**
+ * What a player carries besides their weapons' magazines and reserves, so a change of host neither gives nor takes any of
+ * it. Weapons by their id, as in `w`; what they don't have is left out (a second magazine that isn't named is empty).
+ */
+export interface CheckpointKit {
+  /** Second triggers with a magazine of their own (the rifle's underbarrel grenades): [weapon, rounds]. */
+  a?: [string, number][];
+  /** Pairs (dual wielding): [weapon, rounds in the second gun]. */
+  p?: [string, number][];
+  /** Worn shields: [weapon, the share of its health left]. */
+  s?: [string, number][];
+  /** Grenades or mines in hand: [kind, how many]. */
+  g?: [string, number];
+  /** A jetpack, with its fuel. */
+  j?: number;
+  /** A glider. */
+  gl?: 1;
 }
 
 /**
@@ -419,9 +441,40 @@ function parsePlayer(v: unknown): CheckpointPlayer | null {
   }
   const cur = id(o.cur);
   if (cur) p.cur = cur;
+  const kit = parseKit(o.kit);
+  if (kit) p.kit = kit;
   const sp = parseTally(o.sp);
   if (sp) p.sp = sp;
   return p;
+}
+
+/** What they carry besides, each thing checked by itself: one that is off is left out and the rest stands. */
+function parseKit(v: unknown): CheckpointKit | null {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  const byWeapon = (x: unknown, read: (n: unknown) => number | null): [string, number][] =>
+    (Array.isArray(x) ? x.slice(0, 16) : []).flatMap((e): [string, number][] => {
+      if (!Array.isArray(e) || e.length !== 2) return [];
+      const wid = id(e[0]);
+      const n = read(e[1]);
+      return wid && n !== null ? [[wid, n]] : [];
+    });
+  const kit: CheckpointKit = {};
+  const a = byWeapon(o.a, (n) => int(n, 0, 10_000));
+  if (a.length) kit.a = a;
+  const p = byWeapon(o.p, (n) => int(n, 0, 10_000));
+  if (p.length) kit.p = p;
+  const s = byWeapon(o.s, (n) => num(n, 0.01, 1));
+  if (s.length) kit.s = s;
+  if (Array.isArray(o.g) && o.g.length === 2) {
+    const kind = id(o.g[0]);
+    const count = int(o.g[1], 0, 100);
+    if (kind && count) kit.g = [kind, count];
+  }
+  const j = num(o.j, 0, 10_000);
+  if (j !== null) kit.j = j;
+  if (o.gl === 1) kit.gl = 1;
+  return kit;
 }
 
 /** A tally row (points, kills, assists, objectives, hill seconds), bounded, or null. */
