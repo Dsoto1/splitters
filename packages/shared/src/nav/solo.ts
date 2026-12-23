@@ -62,6 +62,29 @@ export interface NavCarve {
   hmax: number;
 }
 
+/** A winding flight's tread (generateSolo `treads`): its footprint, and the heights its top is looked for between. */
+export interface NavTread extends NavCarve {
+  /** The middle the flight winds round, x and z, and how far from it the bots' lane begins (TREAD_DEPTH). */
+  newel: readonly [number, number];
+  from: number;
+  /** Which quarter of a turn it is in, by turns 0 and 1 (TREAD_AREAS). */
+  half: number;
+}
+
+/**
+ * How far off walls and edges the navmesh keeps on a winding flight's treads (cells, as Recast's walkableRadius): 0.6 m, a
+ * body's 0.4 m and a little, where it keeps 0.8 m elsewhere (treadSpans).
+ */
+export const TREAD_CLEARANCE = 3;
+/** How deep a winding flight's treads are where the bots' lane begins (m): further in, a straight way from corner to corner ran a body into the inner treads. */
+export const TREAD_DEPTH = 0.7;
+/**
+ * The treads' own areas while the navmesh is built, by turns every quarter turn: Recast makes no region across two areas.
+ * Without them one region ran all the way round a flight and over its own foot, and the outline of a region lying over
+ * itself can't be cut into polygons. They are walkable ground like any other in the end.
+ */
+const TREAD_AREAS = [61, 62] as const;
+
 /** Low headroom's marking (soloNavMesh `low`): the clearance in metres under which ground is low, and how far round it (m). */
 export interface LowHeadroom {
   height: number;
@@ -127,6 +150,99 @@ function boundingBox(positions: ArrayLike<number>, indices: ArrayLike<number>): 
   return { bbMin: lo as [number, number, number], bbMax: hi as [number, number, number] };
 }
 
+/** Neighbouring cells in Recast's four directions. */
+const DX = [-1, 0, 1, 0];
+const DZ = [0, 1, 0, -1];
+
+/**
+ * The spans on `treads`: each one's area (TREAD_AREAS), and whether it has at least `clear` cells between it and a wall
+ * or an edge, measured as the erosion does (Recast's chamfer distance: 2 a cell straight, 3 on the slant). Taken before
+ * the erosion, which keeps the whole of walkableRadius: those with room are put back after it.
+ *
+ * A winding flight needs it (STAIR-SPIRAL-GRID): where a tread is under two cells deep, out to about 1.1 m from the
+ * newel, a cell has a step up on one side and a step down on the other, which Recast's ledge filter drops as a steep
+ * slope. 0.8 m off those and 0.8 m off the wall round a flight 3 m wide leave a lane of one to three cells, and where
+ * it was one cell wide two of its cells could meet in a corner only, which joins nothing: at 12 of 100 places of the grid
+ * bots had no way up. The inner treads are no drop: a body's own room is enough there.
+ */
+function treadSpans(chf: RecastCompactHeightfield, treads: readonly NavTread[], clear: number): Map<number, { area: number; room: boolean }> {
+  const raw = chf.raw;
+  const w = raw.get_width();
+  const h = raw.get_height();
+  const cs = raw.get_cs();
+  const ch = raw.get_ch();
+  const { x: x0, y: y0, z: z0 } = chf.bmin();
+  const cellsPtr = Raw.Module.getPointer(raw.get_cells(0)) >>> 2;
+  const spansPtr = Raw.Module.getPointer(raw.get_spans(0)) >>> 2;
+  const heap = Raw.Module.HEAPU32;
+  /** The span joined to span `i` of cell `c` in direction `d` (-1: none, a wall or a drop). */
+  const joined = (i: number, c: number, d: number): number => {
+    const k = (heap[spansPtr + i * 2 + 1]! >>> (d * 6)) & 0x3f;
+    if (k === 0x3f) return -1;
+    const j = (heap[cellsPtr + c + DX[d]! + DZ[d]! * w]! & 0xffffff) + k;
+    return raw.get_areas(j) === Recast.RC_NULL_AREA ? -1 : j;
+  };
+  const limit = clear * 2;
+  const hasRoom = (span: number, cell: number): boolean => {
+    // Out over the joined ground, as far as an edge would still be too near.
+    const cost = new Map([[span, 0]]);
+    const open = [[span, cell]];
+    for (let n = 0; n < open.length; n++) {
+      const [i, c] = open[n]!;
+      const far = cost.get(i!)!;
+      const go = (j: number, cj: number, more: number) => {
+        if (far + more >= limit || (cost.get(j) ?? Infinity) <= far + more) return;
+        cost.set(j, far + more);
+        open.push([j, cj]);
+      };
+      for (let d = 0; d < 4; d++) {
+        const j = joined(i!, c!, d);
+        if (j < 0) return false;
+        const cj = c! + DX[d]! + DZ[d]! * w;
+        go(j, cj, 2);
+        const e = (d + 3) & 3;
+        const slant = joined(j, cj, e);
+        if (slant >= 0) go(slant, cj + DX[e]! + DZ[e]! * w, 3);
+      }
+    }
+    return true;
+  };
+  const found = new Map<number, { area: number; room: boolean }>();
+  for (const t of treads) {
+    const area = TREAD_AREAS[t.half]!;
+    const xs = t.points.map((p) => p[0]);
+    const zs = t.points.map((p) => p[1]);
+    const cell = (v: number, from: number, most: number) => Math.min(most - 1, Math.max(0, Math.floor((v - from) / cs)));
+    const inside = (x: number, z: number): boolean => {
+      let side = 0;
+      for (let p = 0; p < t.points.length; p++) {
+        const [ax, az] = t.points[p]!;
+        const [bx, bz] = t.points[(p + 1) % t.points.length]!;
+        const s = Math.sign((bx - ax) * (z - az) - (bz - az) * (x - ax));
+        if (s && side && s !== side) return false;
+        side ||= s;
+      }
+      return true;
+    };
+    for (let cz = cell(Math.min(...zs), z0, h); cz <= cell(Math.max(...zs), z0, h); cz++) {
+      for (let cx = cell(Math.min(...xs), x0, w); cx <= cell(Math.max(...xs), x0, w); cx++) {
+        const x = x0 + (cx + 0.5) * cs;
+        const z = z0 + (cz + 0.5) * cs;
+        if (!inside(x, z)) continue;
+        const inLane = Math.hypot(x - t.newel[0], z - t.newel[1]) >= t.from;
+        const c = cx + cz * w;
+        const first = heap[cellsPtr + c]! & 0xffffff;
+        const count = heap[cellsPtr + c]! >>> 24;
+        for (let i = first; i < first + count; i++) {
+          const y = y0 + (heap[spansPtr + i * 2]! & 0xffff) * ch;
+          if (y >= t.hmin && y <= t.hmax && !found.has(i) && raw.get_areas(i) !== Recast.RC_NULL_AREA) found.set(i, { area, room: inLane && hasRoom(i, c) });
+        }
+      }
+    }
+  }
+  return found;
+}
+
 /**
  * Walkable spans with less than `low.height` of room over them, and the walkable spans within `low.reach` of one
  * along the ground (a body standing beside a roof's edge has its shoulders under it), to LOW_AREA. Reads the compact
@@ -163,8 +279,6 @@ function markLow(chf: RecastCompactHeightfield, low: LowHeadroom): number {
   if (!seeds.length) return 0;
   // Out from them over the walkable spans' connections, `reach` cells (breadth first).
   const steps = Math.round(low.reach / raw.get_cs());
-  const dx = [-1, 0, 1, 0];
-  const dz = [0, 1, 0, -1];
   let front = seeds;
   for (let s = 0; s < steps && front.length; s++) {
     const next: number[] = [];
@@ -176,7 +290,7 @@ function markLow(chf: RecastCompactHeightfield, low: LowHeadroom): number {
       for (let d = 0; d < 4; d++) {
         const k = (con >>> (d * 6)) & 0x3f;
         if (k === 0x3f) continue;
-        const nc = x + dx[d]! + (z + dz[d]!) * w;
+        const nc = x + DX[d]! + (z + DZ[d]!) * w;
         const j = (heap[cellsPtr + nc]! & 0xffffff) + k;
         if (marked[j] || raw.get_areas(j) === Recast.RC_NULL_AREA) continue;
         marked[j] = 1;
@@ -196,8 +310,8 @@ function markLow(chf: RecastCompactHeightfield, low: LowHeadroom): number {
 
 /**
  * generateSoloNavMesh (recast-navigation/generators) as it is, step for step, with one step of our own: after the
- * walkable area's erosion, low headroom to LOW_AREA (`low`; none: the navmesh is the generator's own) and `carve`'s
- * footprints cut out. Polygons of
+ * walkable area's erosion, winding flights' `treads` back where a body has room (treadSpans), low headroom to LOW_AREA
+ * (`low`; none of the three: the navmesh is the generator's own) and `carve`'s footprints cut out. Polygons of
  * LOW_AREA get flags 1, as walkable ones do.
  */
 export function generateSolo(
@@ -207,6 +321,7 @@ export function generateSolo(
   keepIntermediates: boolean,
   low: LowHeadroom | null,
   carve: readonly NavCarve[] = [],
+  treads: readonly NavTread[] = [],
 ): { success: true; navMesh: NavMesh; intermediates: SoloIntermediates; low: number } | { success: false; error: string; intermediates: SoloIntermediates } {
   const buildContext = new RecastBuildContext();
   const inter: SoloIntermediates = { type: 'solo', buildContext };
@@ -272,7 +387,11 @@ export function generateSolo(
   // docs/perf/2026-11-29-mapmaker-stjasper.md.)
   freeHeightfield(heightfield);
   inter.heightfield = undefined;
+  const onTreads = treads.length ? treadSpans(chf, treads, TREAD_CLEARANCE) : null;
   if (!erodeWalkableArea(buildContext, rcConfig.walkableRadius, chf)) return fail('Failed to erode walkable area');
+  onTreads?.forEach(({ area, room }, i) => {
+    if (room || chf.raw.get_areas(i) !== Recast.RC_NULL_AREA) chf.raw.set_areas(i, area);
+  });
   const lowSpans = low ? markLow(chf, low) : 0;
   for (const c of carve) {
     const verts = new VerticesArray();
@@ -297,7 +416,7 @@ export function generateSolo(
   freeContourSet(contourSet);
   inter.contourSet = undefined;
   for (let i = 0; i < polyMesh.npolys(); i++) {
-    if (polyMesh.areas(i) === Recast.RC_WALKABLE_AREA) polyMesh.setAreas(i, 0);
+    if (polyMesh.areas(i) === Recast.RC_WALKABLE_AREA || polyMesh.areas(i) === TREAD_AREAS[0] || polyMesh.areas(i) === TREAD_AREAS[1]) polyMesh.setAreas(i, 0);
     const a = polyMesh.areas(i);
     if (a === 0 || a === LOW_AREA) polyMesh.setFlags(i, 1);
   }

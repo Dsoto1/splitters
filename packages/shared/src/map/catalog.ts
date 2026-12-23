@@ -60,6 +60,18 @@ export interface LocalBox {
   lattice?: true;
   /** A step of a flight (flight, descending): MapMaker's headroom check walks these (map/headroom.ts). */
   step?: true;
+  /** A tread of a winding flight (spiral): the bots' navmesh lays the way up it by these (nav/solo.ts treadSpans). */
+  winds?: WindingTread;
+}
+
+/** A box's place in a winding flight (LocalBox.winds). */
+export interface WindingTread {
+  /** The tread's number from the flight's foot (from 1). */
+  step: number;
+  /** How far the newel is from the box's middle, along the box's own z axis (m). */
+  r: number;
+  /** The angle each tread turns (radians). */
+  angle: number;
 }
 
 /** MapMaker's tile options that are tiles of their own (TileDefinition.optionOf), so a map needs no new field for one. */
@@ -207,7 +219,7 @@ function spiral(cx: number, cz: number, r0: number, r1: number, a0: number, swee
       const rm = (ra + rb) / 2;
       const mx = cx + rm * Math.cos(a);
       const mz = cz + rm * Math.sin(a);
-      out.push({ min: [mx - len / 2, bottom, mz - (rb - ra) / 2 - 0.01], max: [mx + len / 2, top, mz + (rb - ra) / 2 + 0.01], yaw: -(a + Math.PI / 2) });
+      out.push({ min: [mx - len / 2, bottom, mz - (rb - ra) / 2 - 0.01], max: [mx + len / 2, top, mz + (rb - ra) / 2 + 0.01], yaw: -(a + Math.PI / 2), winds: { step: k, r: rm, angle: d } });
     }
   }
   return out;

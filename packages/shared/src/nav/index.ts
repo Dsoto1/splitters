@@ -1,6 +1,6 @@
 import { clearWay, type Disc } from './clearWay.ts';
 import { createNavMeshData, exportNavMesh, freeCompactHeightfield, freeContourSet, freeHeightfield, freePolyMesh, freePolyMeshDetail, getNavMeshPositionsAndIndices, importNavMesh, init as initRecast, NavMesh, NavMeshCreateParams, NavMeshQuery, QueryFilter } from 'recast-navigation';
-import { boxFootprint, boxesToTriangles, type WorldBox } from '../map/geometry.ts';
+import { boxFootprint, boxesToTriangles, yawXZ, type WorldBox } from '../map/geometry.ts';
 import type { MapDocument } from '../map/schema.ts';
 import type { ValidationIssue } from '../map/validate.ts';
 import type { Vec3 } from '../math.ts';
@@ -14,7 +14,7 @@ import { simProfile } from '../sim/profile.ts';
 import { hypot } from '../math.ts';
 import { auditNavigation, edgesOf, polyShapes, reachSet, routeComponents, trapExits, type AuditOptions, type FallOptions } from './audit.ts';
 import { PARKOUR_AREA, parkourLinks, type HintJump, type ParkourLink } from './parkour.ts';
-import { generateSolo, LOW_AREA, type LowHeadroom, type NavCarve, type SoloIntermediates } from './solo.ts';
+import { generateSolo, LOW_AREA, TREAD_CLEARANCE, TREAD_DEPTH, type LowHeadroom, type NavCarve, type NavTread, type SoloIntermediates } from './solo.ts';
 
 export { LOW_AREA, MAX_NAV_CELLS, lastSoloReport, recastWasmBytes, type SoloBuildReport } from './solo.ts';
 
@@ -74,6 +74,25 @@ export function navThroughCarves(boxes: readonly WorldBox[]): NavCarve[] {
       hmin: b.min[1] - 0.3,
       hmax: b.max[1],
     }));
+}
+
+/** Winding flights' treads (WorldBox.winds) for the navmesh's build: each one's top, half a cell's diagonal wider, so every cell it reaches into has its middle inside. */
+function windingTreads(boxes: readonly WorldBox[]): NavTread[] {
+  const m = CELL * Math.SQRT1_2;
+  return boxes
+    .filter((b) => b.winds)
+    .map((b) => {
+      const { step, r, angle } = b.winds!;
+      const [x, z] = yawXZ(0, r, b.yaw ?? 0);
+      return {
+        points: boxFootprint({ ...b, min: [b.min[0] - m, b.min[1], b.min[2] - m], max: [b.max[0] + m, b.max[1], b.max[2] + m] }),
+        hmin: b.max[1] - 2 * CELL_HEIGHT,
+        hmax: b.max[1] + 2 * CELL_HEIGHT,
+        newel: [(b.min[0] + b.max[0]) / 2 + x, (b.min[2] + b.max[2]) / 2 + z] as const,
+        from: TREAD_DEPTH / angle,
+        half: Math.floor(((step - 1) * angle) / (Math.PI / 2)) % 2,
+      };
+    });
 }
 
 /** Spacing of NavWorld.places(). */
@@ -157,7 +176,7 @@ const FOUR = [
 ];
 
 /** What the navmesh is built with (Recast's settings, the clearance, low headroom), as text: part of a cached navmesh's key (sim/mapNav.ts navInputKey). */
-export const navSettingsKey = (): string => JSON.stringify([RECAST_CONFIG, LOW_HEADROOM, MAX_NODES, PLACE_CELL, NAV_THROUGH_MARGIN]);
+export const navSettingsKey = (): string => JSON.stringify([RECAST_CONFIG, LOW_HEADROOM, MAX_NODES, PLACE_CELL, NAV_THROUGH_MARGIN, TREAD_CLEARANCE, TREAD_DEPTH]);
 
 /** Recast's settings for the bots' navmesh (NavWorld.build). */
 const RECAST_CONFIG = {
@@ -321,7 +340,7 @@ export class NavWorld {
     // polygon mesh and makes only Detour's tile data again with them (the same polygons: no second voxelisation, which
     // took as long again as the first).
     const relink = !snapped && (links.length > 0 || !!drops);
-    const result = generateSolo(positions, indices, { ...RECAST_CONFIG, offMeshConnections: (snapped ? links : []).map(offMesh) }, relink, LOW_HEADROOM, navThroughCarves(boxes));
+    const result = generateSolo(positions, indices, { ...RECAST_CONFIG, offMeshConnections: (snapped ? links : []).map(offMesh) }, relink, LOW_HEADROOM, navThroughCarves(boxes), windingTreads(boxes));
     if (!result.success) throw new Error(`navmesh generation failed: ${result.error}`);
     const lowSpans = result.low;
     const inter = result.intermediates;
