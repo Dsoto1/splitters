@@ -28127,7 +28127,8 @@ async function unlocksFlow(browser) {
  * a Team Deathmatch with bots; held, the ping key opens the ping wheel (Mark and the callouts), letting go on Danger
  * marks the spot for the team (a "Danger" marker on screen, the kind in the match's event); a tap still pings at once.
  * Downed by a bot after some hits: the recap names it and the weapon, with the damage by source, and goes when you are
- * back. Then on a phone held sideways: the Ping button opens the wheel, and the recap fits. PINGRECAP_PICS=<dir>.
+ * back, or when the match ends (the last hit was the one that downed you). Then on a phone held sideways: the Ping
+ * button opens the wheel, and the recap fits. PINGRECAP_PICS=<dir>.
  */
 async function pingrecapFlow(browser) {
   const pics = process.env.PINGRECAP_PICS;
@@ -28203,6 +28204,21 @@ async function pingrecapFlow(browser) {
     await sim(page, (m, me) => void (me.respawnTick = m.tick + 1));
     const gone = await page.waitForFunction(() => window.__cs.local.alive && document.getElementById('death-recap')?.hidden, null, { timeout: T(30000) }).then(() => true, () => false);
     check(gone, `${label}: back in play, the recap goes`);
+    if (!tap) {
+      // The match's last hit is the one that downs you: your death and the end come in one step (Zombies alone: always).
+      await sim(page, (m, me) => {
+        const f = m.combatants().find((c) => c.kind === 'bot' && c.faction !== me.faction);
+        m.rules.scoreLimit = 1;
+        me.shieldUntil = 0;
+        me.armor = 0;
+        m.damage(me, 500, f, 'core.rifle', true);
+      });
+      const over = await page.waitForFunction(() => window.__cs.phase() === 'intermission' && document.getElementById('scoreboard')?.hidden === false, null, { timeout: T(20000) }).then(() => true, () => false);
+      await frames(page, 6);
+      const left = await page.evaluate(() => ({ alive: window.__cs.local.alive, recap: document.getElementById('death-recap').hidden ? null : document.getElementById('death-recap').textContent }));
+      check(over && !left.alive && left.recap === null, `${label}: downed by the match's last hit, the results come up without the recap over them (${over}, ${JSON.stringify(left)})`);
+      await shot('last-hit');
+    }
     check(errors.length === 0, `${label}: no page errors (${errors.join('; ')})`);
     await context.close();
   };
