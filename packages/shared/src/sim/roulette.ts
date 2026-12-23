@@ -349,6 +349,8 @@ export class RouletteDirector {
       if (rouletteStreakPicks(this.rules) && k.lifeKills === STREAK_PICK_KILLS && !k.pickEarned) {
         k.pickEarned = true;
         this.host.emit({ e: 'rl', a: 'pick', s: killer.slot });
+        // Earned from the grave (a grenade still in the air): their next spawn is the one they wait for now.
+        if (!killer.alive) this.offerPick(killer, k);
       }
       // Earned rerolls: a token per so many kills, never more than the most.
       if (this.rules.rouletteRerolls && k.tokens < REROLL_MAX && ++k.towardToken >= REROLL_EVERY) {

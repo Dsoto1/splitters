@@ -4,6 +4,7 @@ import { deviceMaxPlayers } from '../touchDevice.ts';
 import { noteDelivery } from './deliveryAge.ts';
 import { MatchHost, dispatchToHost, sinkTo, type FromSimHost, type HostFacts, type HostListing, type LocalMatchOptions, type ToSimHost } from './matchHost.ts';
 import { allowedHere } from '../testMode.ts';
+import { currentAccount } from '../account.ts';
 import { playerKey } from './playerKey.ts';
 import { perfProbe } from './perfProbe.ts';
 import { perfOn } from './perfSwitches.ts';
@@ -318,7 +319,9 @@ export class LocalTransport implements Transport {
     if (typeof document.addEventListener === 'function') document.addEventListener('visibilitychange', this.onVisibility);
     // The tab is closing (or reloading): friends hear it from us, not from a dead link.
     if (typeof window.addEventListener === 'function') window.addEventListener('pagehide', this.onPageHide);
-    // This browser's key goes with the match: a successor keeps our place for it if the match is handed on.
+    // Our key goes with the match: a successor keeps our place for it if the match is handed on. Our account when we are
+    // signed in, as for a friend whose ticket is checked (whoever else signs in here has no claim to it), else this browser's.
+    const account = currentAccount();
     // `?drive=classic` / `?drive=rigid` / `?drive=own`: every vehicle that has rigid driving drives the classic way, or
     // rigid even where it is off, or rigid with driving physics 3's own hull contacts and sweep in place of the Rapier
     // body (docs/DRIVING_PHYSICS_PLAN.md), for comparing.
@@ -326,7 +329,7 @@ export class LocalTransport implements Transport {
     // `?akimbo=1` (a dev server, a test-hooks build or this machine only, as test mode): dual wielding in play in
     // this browser's own matches while it is being built (docs/GUNPLAY_SPEC.md, "Akimbo / Dual Wield").
     const akimbo = typeof location !== 'undefined' && new URLSearchParams(location.search).get('akimbo') === '1' && allowedHere();
-    const start: ToSimHost = { k: 'start', map: this.map, opts: { selfKey: `pk:${playerKey()}`, maxPlayers: deviceMaxPlayers(), ...(opticsHello().op ? { optics: opticsHello().op } : {}), ...(drive === 'classic' || drive === 'rigid' || drive === 'own' ? { drive } : {}), ...(akimbo ? { akimbo: true } : {}), ...(perfOn('splashnet') ? {} : { splashNet: false }), ...this.opts }, hidden: document.hidden };
+    const start: ToSimHost = { k: 'start', map: this.map, opts: { selfKey: account ? `sub:${account.sub}` : `pk:${playerKey()}`, maxPlayers: deviceMaxPlayers(), ...(opticsHello().op ? { optics: opticsHello().op } : {}), ...(drive === 'classic' || drive === 'rigid' || drive === 'own' ? { drive } : {}), ...(akimbo ? { akimbo: true } : {}), ...(perfOn('splashnet') ? {} : { splashNet: false }), ...this.opts }, hidden: document.hidden };
     if (!(simThreadWanted() === 'worker' && this.startWorker(start))) this.startHere(start);
     if (this.onBotDebug) this.toHost({ k: 'botdebug', on: true });
     // Bullets' shot shapes: the prop models this page's renderer has loaded, and loads from now on, to the match's

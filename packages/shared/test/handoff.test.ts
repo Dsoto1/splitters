@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DEFAULT_RULES, HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MAX_CHECKPOINT_CHARS, handoffKey, initPhysics, keepJoining, parseCheckpoint, parseClientMessage, type JoinTry, type MatchCheckpoint } from '../src/index.ts';
+import { DEFAULT_RULES, FORT_MAX_PIECES, HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MAX_CHECKPOINT_CHARS, handoffKey, initPhysics, keepJoining, parseCheckpoint, parseClientMessage, type JoinTry, type MatchCheckpoint } from '../src/index.ts';
 import { BotFiller, HostControl, Match, initNavigation } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
@@ -12,11 +12,11 @@ const yard = () => {
 };
 
 /** A team match the old host ran: the host, two friends (Ann, Bo) and bots, with scores and a clock running. */
-function hostMatch() {
+function hostMatch(party?: string) {
   const match = new Match(yard(), { ...DEFAULT_RULES['core.tdm'], teamSizes: [3, 3], timeLimitSeconds: 600 }, 5);
   const bots = new BotFiller(match);
-  const host = bots.join('Hosty', undefined, 6)!;
-  const ann = bots.join('Ann', undefined, 6)!;
+  const host = bots.join('Hosty', undefined, 6, party)!;
+  const ann = bots.join('Ann', undefined, 6, party)!;
   const bo = bots.join('Bo', undefined, 6)!;
   const control = new HostControl(match, bots, 6);
   for (let i = 0; i < 40; i++) match.step();
@@ -74,6 +74,85 @@ describe('host handoff checkpoints', () => {
     expect(odd.listing).toEqual({ name: 'L' });
   });
 
+  it("who is out in Breakthrough (`bt.fp`): places among the players, in order; anything else is left out, the rest of `bt` kept", () => {
+    const { cp } = hostMatch();
+    const bt = { r: 1, s: 1, p: 0, o: 0, c: 40, res: [['core_embers', 1, 60]], ob: [[2, 1000, 0], [1, 250, 0]] };
+    // (As the page reads it: out of the message, already parsed.)
+    const read = (more: object) => parseCheckpoint(JSON.parse(JSON.stringify({ ...cp, bt: { ...bt, ...more } })))!.bt;
+    expect(cp.players).toHaveLength(6);
+    for (const fp of [[0], [4, 0, 5], [5, 4, 3, 2, 1, 0]]) expect(read({ fp })).toEqual({ ...bt, fp });
+    const six = [0, 1, 2, 3, 4, 5];
+    for (const fp of [[], [6], [-1], [0.5], ['0'], [null], [[0]], [2, 1, 2], [0, 6], [1e300], [...six, 0], [...six, 6], new Array(50_000).fill(0), 'out', 3, true, null, { 0: 1, length: 1 }]) expect(read({ fp })).toEqual(bt);
+    // The old host's own slots (`f`) say nothing here.
+    expect(read({ f: [0, 1] })).toEqual(bt);
+  });
+
+  it('the wave of Zombies and Horde (`zo`), and the clock as it was sent (`c`): whole numbers in range; anything else is left out alone', () => {
+    const { cp } = hostMatch();
+    const read = (more: object) => parseCheckpoint(JSON.parse(JSON.stringify({ ...cp, ...more })))!;
+    for (const zo of [[0, 0, 0, 8], [0, 12, 0, 8], [9, 12, 7, 0], [9, 9, 0, 4], [9, 9, 0, 0]]) expect(read({ zo, c: 40 })).toEqual({ ...read({}), zo, c: 40 });
+    for (const zo of [[9, 12, 7], [9, 12, 7, 0, 1], [-1, 0, 0, 8], [1.5, 2, 3, 0], ['9', 12, 7, 0], [null, 12, 7, 0], [1e9, 1e9, 7, 0], [9, 12, 1e12, 0], [9, 12, 0, 1e9], [0, 0, 7, 0], [], 'nine', 9, null, { 0: 9 }]) expect(read({ zo })).toEqual(read({}));
+    for (const c of [-1, 1.5, '40', 1e12, null, [40]]) expect(read({ c })).toEqual(read({}));
+  });
+
+  it("King of the Hill's hill (`kh`): one of the map's, with its seconds; anything else is left out alone", () => {
+    const { cp } = hostMatch();
+    const read = (more: object) => parseCheckpoint(JSON.parse(JSON.stringify({ ...cp, ...more })))!;
+    for (const kh of [[0, 60, 1], [2, 0, 3], [1, 300, 2]]) expect(read({ kh })).toEqual({ ...read({}), kh });
+    for (const kh of [[1, 20], [1, 20, 3, 0], [3, 20, 3], [-1, 20, 3], [0.5, 20, 3], ['1', 20, 3], [1, null, 3], [1, 1e9, 3], [1e6, 20, 1e7], [0, 20, 0], [], 'one', 1, null, { 0: 1 }]) expect(read({ kh })).toEqual(read({}));
+  });
+
+  it("a round mode's round (`rn`): a whole number from 1; anything else is left out alone", () => {
+    const { cp } = hostMatch();
+    const read = (more: object) => parseCheckpoint(JSON.parse(JSON.stringify({ ...cp, ...more })))!;
+    for (const rn of [1, 3, 250]) expect(read({ rn })).toEqual({ ...read({}), rn });
+    for (const rn of [0, -1, 1.5, '3', 1e9, null, [3], { round: 3 }]) expect(read({ rn })).toEqual(read({}));
+  });
+
+  it("Fort Wars' phase, cycle and forts (`fw`): each piece in a place of its own, with the health it can have; anything else is left out alone", () => {
+    const { cp } = hostMatch();
+    const read = (more: object) => parseCheckpoint(JSON.parse(JSON.stringify({ ...cp, ...more })))!;
+    const wall = [2, 0, 14.25, 0, -2, 1];
+    const fw = { p: 1, n: 2, s: 40, b: [wall, [0, 1, -3.5, 2.03, 6.5, 0, 12.34]] };
+    const most = Array.from({ length: 2 * FORT_MAX_PIECES }, (_, i) => [1, i % 2, i, 0, 0, 0]);
+    for (const good of [fw, { ...fw, ot: 1 }, { p: 0, n: 1, s: 150, b: [] }, { ...fw, b: most }]) expect(read({ fw: good })).toEqual({ ...read({}), fw: good });
+    // (There is no overtime while they build.)
+    expect(read({ fw: { ...fw, p: 0, ot: 1 } }).fw).toEqual({ ...fw, p: 0 });
+    const beside = (piece: unknown) => ({ ...fw, b: [wall, piece] });
+    const off = [
+      ...['build', 1, null, [], {}, { ...fw, p: 2 }, { ...fw, p: '1' }, { ...fw, n: 0 }, { ...fw, n: 1.5 }, { ...fw, n: 1e9 }, { ...fw, s: -1 }, { ...fw, s: 1e9 }, { ...fw, s: null }, { ...fw, b: null }, { ...fw, b: { 0: wall } }],
+      ...[null, 3, [], [0, 1, 1, 1, 1], [0, 1, 1, 1, 1, 0, 9, 9], [8, 1, 1, 1, 1, 0], [-1, 1, 1, 1, 1, 0], ['0', 1, 1, 1, 1, 0], [0, 2, 1, 1, 1, 0], [0, 1, null, 1, 1, 0], [0, 1, 1e9, 1, 1, 0], [0, 1, 1, '1', 1, 0], [0, 1, 1, 1, 1, 4]].map(beside),
+      ...[0, -5, 161, '12', null].map((health) => beside([0, 1, 1, 1, 1, 0, health])),
+      // One place for two pieces; more than both sides can have.
+      beside([0, 0, ...wall.slice(2)]),
+      { ...fw, b: [...most, wall] },
+    ];
+    for (const bad of off) expect(read({ fw: bad }), JSON.stringify(bad)?.slice(0, 80)).toEqual(read({}));
+  });
+
+  it('who left play and may be back (`lf`): nobody twice, 64 at most, one successor, whole numbers; anything else is left out alone', () => {
+    const { cp } = hostMatch();
+    const read = (more: object) => parseCheckpoint(JSON.parse(JSON.stringify({ ...cp, ...more })))!;
+    const key = (i: number) => handoffKey(`pk:${i}`);
+    const all = { key: key(0), succ: 1, team: 'embers', out: 1, due: 1, k: 7, d: 2, x: 1, o: 3, a: 4 };
+    const many = Array.from({ length: 64 }, (_, i) => ({ key: key(i), k: 1 }));
+    for (const lf of [[all], [{ key: key(1), out: 1 }, all, { key: key(2), due: 1 }], many]) expect(read({ lf })).toEqual({ ...read({}), lf });
+    // (What a newer host may add is passed over.)
+    expect(read({ lf: [{ ...all, name: 'Ann', w: 3 }] }).lf).toEqual([all]);
+    const beside = (o: unknown) => [{ key: key(1), k: 7 }, o];
+    const off = [
+      ...['all', 1, null, [], {}, { 0: all }],
+      ...[null, 3, 'Ann', [], {}, [key(2), 1, 7]].map(beside),
+      ...['pk:p_annkey1234', key(2).slice(0, 20), 'h:no such key', 7, null].map((k) => beside({ key: k, k: 1 })),
+      ...[{ team: null }, { team: '' }, { team: 1 }, { team: 'a team' }, { out: 0 }, { out: true }, { out: 9 }, { due: 'yes' }, { succ: 2 }].map((o) => beside({ key: key(2), ...o })),
+      ...['k', 'd', 'x', 'o', 'a'].flatMap((f) => [-1, 1.5, '7', 1e9, null, [7]].map((n) => beside({ key: key(2), [f]: n }))),
+      beside({ key: key(1), d: 1 }),
+      [{ key: key(1), succ: 1 }, all],
+      [...many, { key: key(64), k: 1 }],
+    ];
+    for (const bad of off) expect(read({ lf: bad }), JSON.stringify(bad)?.slice(0, 120)).toEqual(read({}));
+  });
+
   it('parties and an open vote round-trip; bad tags, ballots and votes are dropped', () => {
     const { cp, match, ann, host } = hostMatch();
     ann.party = 'PARTY01';
@@ -96,23 +175,34 @@ describe('host handoff checkpoints', () => {
   });
 
   it('the successor restores each party (team modes: still on one side)', () => {
-    const { cp, match, ann, host } = hostMatch();
-    ann.party = 'PARTY01';
-    host.party = 'PARTY01';
-    const restored = { ...cp, players: match.checkpointPlayers(() => null, ann.slot) };
-    const next = new Match(yard(), restored.rules, 9);
-    const bots = new BotFiller(next);
+    const { cp, ann, host } = hostMatch('PARTY01');
+    // (A party that joined together is on one side: Match.takeOverBot.)
+    expect(host.faction).toBe(ann.faction);
+    const next = new Match(yard(), cp.rules, 9);
     const placed = new Map<number, ReturnType<typeof next.combatants>[number]>();
-    const me = bots.restore(restored, restored.fill, { name: 'Ann' }, placed)!;
-    expect(me.party).toBe('PARTY01');
-    expect(placed.size).toBe(restored.players.length);
-    const oldHost = placed.get(restored.players.findIndex((p) => p.name === 'Hosty'))!;
-    expect(oldHost.party).toBe('PARTY01');
-    // Each on the side the checkpoint had them (a party that joined together is on one: Match.takeOverBot).
-    expect(oldHost.faction).toBe(restored.players.find((p) => p.name === 'Hosty')!.team);
-    expect(me.faction).toBe(restored.players.find((p) => p.name === 'Ann')!.team);
-    // So a member who joins the successor later goes where most of the party is.
-    expect(next.partyTeam('PARTY01')).toBe(next.combatants().filter((c) => c.party === 'PARTY01')[0]!.faction);
+    const me = new BotFiller(next).restore(cp, cp.fill, { name: 'Ann' }, placed)!;
+    expect(placed.size).toBe(cp.players.length);
+    expect(me).toMatchObject({ party: 'PARTY01', faction: ann.faction });
+    // The old host's place stands in the match and waits for them, their party with it.
+    const oldHost = placed.get(cp.players.findIndex((p) => p.name === 'Hosty'))!;
+    expect(next.slots[oldHost.slot]).toBe(oldHost);
+    expect(oldHost).toMatchObject({ party: 'PARTY01', faction: ann.faction, away: { name: 'Hosty', why: 'dropped' } });
+    // So a member who joins the successor later goes where the party is.
+    expect(next.partyTeam('PARTY01')).toBe(ann.faction);
+  });
+
+  it('a place with no key (a second player at the old host\'s screen) is a bot\'s for good: its side and score, no party', () => {
+    const { cp, match, ann, bo } = hostMatch('PARTY01');
+    bo.party = 'PARTY01';
+    const record = { ...cp, players: match.checkpointPlayers((c) => cp.players.find((p) => p.name === c.name && c !== bo)?.key ?? null, ann.slot) };
+    const next = new Match(yard(), cp.rules, 9);
+    const placed = new Map<number, ReturnType<typeof next.combatants>[number]>();
+    new BotFiller(next).restore(record, cp.fill, { name: 'Ann' }, placed);
+    const gone = placed.get(record.players.findIndex((p) => p.name === 'Bo'))!;
+    expect(next.slots[gone.slot]).toBe(gone);
+    expect(gone).toMatchObject({ kind: 'bot', kills: 3, faction: bo.faction });
+    expect([gone.party, gone.away]).toEqual([undefined, undefined]);
+    expect(next.combatants()).toHaveLength(6);
   });
 
   it('a friend can only answer a standby request with a join code', () => {

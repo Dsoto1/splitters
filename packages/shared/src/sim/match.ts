@@ -63,6 +63,7 @@ import {
   type IceSnapshot,
   type TeamState,
   RECAP_SECONDS,
+  RESPAWN_KEY_CALM_SECONDS,
 } from '../protocol.ts';
 import { MAX_PLAYER_SLOTS, PLAYER, TICK_DT, TICK_RATE, type Stance } from './constants.ts';
 import { CORE_WEAPONS } from '../content/weapons.generated.ts';
@@ -111,10 +112,11 @@ import { BREATH_SECONDS, JET, LIQUID_SPECS, floatSurface, liquidAt, mapLiquids, 
 import { combatRulesOf, feedMagazine, headMultiple, headshotsCount, ammoGiven, type CombatPlay } from './combatRules.ts';
 import { DEFAULT_DEATHMATCH_RULES, akimboAllowed, akimboReady, dropsInPlay, isTeamMode, matchPhysics, powerupOff, restrictedWeapons, rouletteOn, type MatchRules } from './rules.ts';
 import type { CarryOver } from './playlist.ts';
-import type { BreakthroughCheckpoint, CheckpointPlayer, CheckpointSquad, MatchCheckpoint } from '../net/handoff.ts';
+import { LEAVERS_KEPT, checkpointAge, handoffKey, type BreakthroughCheckpoint, type CheckpointLeaver, type CheckpointPlayer, type CheckpointSquad, type MatchCheckpoint } from '../net/handoff.ts';
 import { AssistTracker, tallied, tallyOf, tallyRow } from './squadScores.ts';
 import { CLASS_DEFS, ClassPlay, classFromSay, classIndex, classesInPlay, type ClassState } from './classes.ts';
 import { ARENA_DISC, DISC_KNOCK_CREDIT_SECONDS, DISC_SPAWN_GUARD_SECONDS, DISC_POWERS, DISC_POWER_SHOTS, discThrows, dodgeDisc, keepOnDeck, splitVelocities, type DiscPower } from './discs.ts';
+import { FortsMode } from './modes/forts.ts';
 import { createMode, type ModeLogic } from './modes/index.ts';
 import { KothMode, onHill } from './modes/koth.ts';
 import { teamHome, type BotTripSpec } from './modes/types.ts';
@@ -394,7 +396,7 @@ export interface ArcSentryState {
   vent: number;
 }
 
-/** A spectator by choice (Match.spectate): who they are and the score they had, kept for when they join again. */
+/** A spectator by choice (Match.spectate), or someone gone from the match (Match.leavers): who they are and the score they had, kept for when they join again. */
 export interface Spectator {
   name: string;
   look: string;
@@ -418,7 +420,13 @@ export interface Spectator {
   since: number;
   /** The team they were on (team modes) and the match it was in (Match.matchNo): they go back to it in that match. */
   team?: string;
-  match?: number;
+  match: number;
+  /** They were down as they left, with no respawn coming: the round (Zombies: the wave) they sit out. */
+  out?: number;
+  /** Their respawn was running as they left (Breakthrough: paid for), and no bot has used it since. */
+  due?: boolean;
+  /** They chose to watch before play began: they haven't played in this match, so their first Join is no way back into it. */
+  early?: boolean;
 }
 
 /** Lunar (MatchRules.lunar): the least knockback any blast has (the disc launcher's), so explosions throw players about. */
@@ -461,6 +469,8 @@ export interface Combatant {
   padFlight?: boolean;
   /** Tick it last took damage (squad spawns avoid teammates in a fight). */
   hurtAt?: number;
+  /** Tick an enemy last hit it this life (the respawn key waits: respawnKeyIn). */
+  enemyHitAt?: number;
   /** Ticks spent standing outside the play area (stepOutOfBounds): warned, then returned. */
   outsideTicks?: number;
   /** Takes no damage (the browser's test mode, offline only); falling out of the map still kills. */
@@ -1299,7 +1309,11 @@ export class Match {
         this.pendingEvents.push({ e: 'explode', s: owner ?? -1, p: tuple(at), r: radius, ...(weapon ? { w: weapon } : {}) });
         this.splash(at, radius, damage, edge, owner === null ? null : (this.actor(owner) ?? null), weapon, 1, blastKnockback({ splashDamage: damage }));
       },
-      endRound: (winner, outcome, next) => this.endRound(winner, outcome, next),
+      endRound: (winner, outcome, next) => {
+        // A map that offers co-op tells its mission there: its "players win" or "lose" is no end of a team match or a wave game played on it.
+        if (outcome && !next && !this.rules.missionEnds && this.rules.mode !== 'core.coop' && this.map.metadata.supportedModes.includes('core.coop')) return;
+        this.endRound(winner, outcome, next);
+      },
       encounter: (id, op, order) => {
         if (op === 'start') this.encounters.start(id);
         else if (op === 'stop') this.encounters.stop(id);
@@ -1374,6 +1388,9 @@ export class Match {
           rebuildNav: (extra) => this.rebuildNav(extra),
           retrip: () => {
             this.trips = null;
+          },
+          forgetDue: () => {
+            for (const s of [...this.spectators.values(), ...this.leavers.values()]) delete s.due;
           },
         })
       : null;
@@ -1960,6 +1977,7 @@ export class Match {
       outsideTicks: undefined,
       shotAt: undefined,
       hurtAt: undefined,
+      enemyHitAt: undefined,
       hold: undefined,
       useTick: undefined,
       mount: undefined,
@@ -2007,8 +2025,9 @@ export class Match {
     c.facedAt = this.tick;
   }
 
-  addHuman(name: string, look?: string, team?: string | null): Combatant | null {
-    const c = this.addCombatant('human', name, team);
+  /** `left`: they are back in the match they left (leaver). */
+  addHuman(name: string, look?: string, team?: string | null, left?: Spectator): Combatant | null {
+    const c = this.addCombatant('human', name, team, undefined, left);
     if (c) this.chooseLook(c, validLookId(look));
     return c;
   }
@@ -2107,7 +2126,7 @@ export class Match {
    * else, at a spawn point, never in the bot's place. Null when there is no bot
    * to remove or no free slot after.
    */
-  takeOverBot(name: string, look?: string, party?: string, team?: string): Combatant | null {
+  takeOverBot(name: string, look?: string, party?: string, team?: string, left?: Spectator): Combatant | null {
     const all = this.combatants();
     // An away player's place is held for them: never given to someone else.
     const bots = all.filter((c) => c.kind === 'bot' && !c.away);
@@ -2116,19 +2135,22 @@ export class Match {
     const people = (team: string | null) => all.filter((c) => c.kind === 'human' && c.faction === team).length / (team ? (targets.get(team) ?? 1) : 1);
     const score = (c: Combatant) => c.kills - c.deaths;
     // Random or fixed assignment: the team is chosen first and one of its bots makes room.
-    // `team`: someone back in the match they played on that team (keptTeam): a bot there makes room.
+    // `team`: someone back in the match they played on that team (`left`: leaver): a bot there makes room.
     const forced = team !== undefined && this.teams?.some((t) => t.id === team) ? team : undefined;
     const want = forced ?? (this.teams && this.rules.teamAssign && this.rules.teamAssign !== 'balanced' ? this.factionFor('human') : undefined);
     const mine = (c: Combatant) => (want !== undefined && c.faction === want ? 0 : 1);
     // A party stays together: the team most of the joiner's party is on, while it has a bot to give way.
     const with_ = party ? this.partyTeam(party) : undefined;
     const near = (c: Combatant) => (with_ !== undefined && c.faction === with_ ? 0 : 1);
-    bots.sort((a, b) => mine(a) - mine(b) || near(a) - near(b) || people(a.faction) - people(b.faction) || setRank(a) - setRank(b) || score(a) - score(b) || a.kills - b.kills || b.slot - a.slot);
+    // Someone back with no life coming: a bot that sits out too makes room first, so their side loses nobody (as in BotFiller.rejoin).
+    const waits = !!left && this.sitsOutAgain(left, want);
+    const life = (c: Combatant) => (waits && this.hasLife(c) ? 1 : 0);
+    bots.sort((a, b) => mine(a) - mine(b) || near(a) - near(b) || people(a.faction) - people(b.faction) || life(a) - life(b) || setRank(a) - setRank(b) || score(a) - score(b) || a.kills - b.kills || b.slot - a.slot);
     const out = bots[0]!;
     const from = out.name;
     this.botThought.delete(out.slot);
     this.remove(out.slot);
-    const c = this.addHuman(name, look, forced ?? (want !== undefined && out.faction === want ? want : out.faction));
+    const c = this.addHuman(name, look, forced ?? (want !== undefined && out.faction === want ? want : out.faction), left);
     if (c) {
       if (party) c.party = party;
       this.pendingEvents.push({ e: 'takeover', s: c.slot, from, to: name });
@@ -2137,23 +2159,42 @@ export class Match {
   }
 
   /**
-   * Team modes: the team each player whose held place ran out (BotFiller.release) was on in this match, by their
-   * reconnect key. Back in the same match they go back to it (HU08: a reconnect is no way to change side); a new match
-   * forgets them.
+   * Who left this match and may be back in it, by their reconnect key (hashed, as a checkpoint has it), the latest last
+   * (LEAVERS_KEPT at most): whoever's link closed while they watched, or whose held place ran out (BotFiller.hold,
+   * release). It is the record a spectator has, and back in the same match they are taken as a spectator who joins again
+   * (joinFromSpectating, comeIn): on the team they were on (HU08: a reconnect is no way to change side), with their score
+   * and their wait. A new match forgets them.
    */
-  private readonly keptTeams = new Map<string, string>();
+  private readonly leavers = new Map<string, Spectator>();
 
-  keepTeam(key: string, team: string): void {
-    if (this.teams) this.keptTeams.set(key, team);
+  /**
+   * Whoever has the place at `slot` is gone from it, to be known by `key`. What a spectator had is kept as it is. A bot
+   * uses their paid respawn (`due`) only in the tick they left play in (comeInNow, which looks at those who watch), so
+   * from here on nobody does: it is theirs until they are back or the match is over. A held place stays with the bot in
+   * it, its score and its respawn too: kept are only their team and, if it is out, the round or wave they sit out.
+   */
+  keepLeaver(key: string, slot: number): void {
+    const c = this.slots[slot];
+    const out = this.satOut();
+    const s = c ? this.leftWith({ team: (this.teams && c.faction) || undefined, out: out !== null && !this.hasLife(c) ? out : undefined }) : this.spectators.get(slot);
+    // (Whoever has only watched, since an earlier match or since before play began, is new to this one.)
+    if (s?.match === this.matchNo && !s.early) this.remember(handoffKey(key), s);
   }
 
-  /** The team kept for the first of `keys` that has one (keepTeam), in this match. */
-  keptTeam(keys: readonly string[]): string | undefined {
-    for (const k of keys) {
-      const t = this.keptTeams.get(k);
-      if (t !== undefined) return t;
-    }
-    return undefined;
+  /** What is kept of whoever comes back under one of `keys` (keepLeaver); undefined: they are new to this match. */
+  leaver(keys: readonly string[]): Spectator | undefined {
+    return keys.map((k) => this.leavers.get(handoffKey(k))).find((s) => s !== undefined);
+  }
+
+  private remember(id: string, s: Spectator): void {
+    this.leavers.delete(id);
+    this.leavers.set(id, s);
+    if (this.leavers.size > LEAVERS_KEPT) this.leavers.delete(this.leavers.keys().next().value!);
+  }
+
+  /** The record of someone who left play and isn't watching: `o`, else nothing (who they are comes with their next connection). */
+  private leftWith(o: Partial<Spectator>): Spectator {
+    return { name: '', look: '', kills: 0, deaths: 0, selfKills: 0, objective: 0, assists: 0, since: this.tick, match: this.matchNo, ...o };
   }
 
   /** Free-for-all: the living people (and kept places) of `c`'s party, besides `c` (none: an empty set). */
@@ -2362,15 +2403,141 @@ export class Match {
     return true;
   }
 
-  /** `at`: this slot (a spectator joining again takes back the slot kept for them); else the first free one. */
-  private addCombatant(kind: Combatant['kind'], name: string, team?: string | null, at?: number): Combatant | null {
+  /**
+   * `at`: this slot (a spectator joining again takes back the slot kept for them); else the first free one. `left`: what
+   * is kept of someone who left play in this match and is back in it, from watching or by their key: their score, once,
+   * and their wait (comeIn).
+   */
+  private addCombatant(kind: Combatant['kind'], name: string, team?: string | null, at?: number, left?: Spectator): Combatant | null {
     const slot = at ?? this.slots.findIndex((s, i) => s === null && !this.spectators.has(i));
     if (slot < 0 || this.slots[slot]) return null;
     const c = this.blankCombatant(slot, kind, name, team);
     this.slots[slot] = c;
     this.squadsDirty = true;
-    this.spawnOrQueue(c);
+    this.comeIn(c, left);
+    if (left) {
+      const { kills, deaths, selfKills, objective, assists } = left;
+      Object.assign(c, { kills, deaths, selfKills, objective, assists });
+      for (const [key, s] of this.leavers) if (s === left) this.leavers.delete(key);
+    }
     return c;
+  }
+
+  /**
+   * Places given up this tick, by side ('' without teams): `up` by someone with a life (standing, or a respawn coming),
+   * `down` by someone who sits out. Whoever takes one in the same tick takes it as it is.
+   */
+  private readonly vacated = new Map<string, { tick: number; up: number; down: number }>();
+  /** Who sits out since this tick for want of a place: the next one given up in it is theirs (a bot making room), at once or `after` so many ticks. */
+  private readonly wantPlace = new Map<number, { tick: number; after: number }>();
+
+  /** Standing, or with a respawn coming; not whoever waits for the next round, wave or refill. */
+  hasLife(c: Combatant): boolean {
+    return c.alive || c.respawnTick < Infinity;
+  }
+
+  private takePlace(team: string | null, kind: 'up' | 'down'): boolean {
+    const v = this.vacated.get(team ?? '');
+    if (!v || v.tick !== this.tick || v[kind] <= 0) return false;
+    v[kind]--;
+    return true;
+  }
+
+  /** `c` gives up their place while the match plays: to whoever came in this tick and waits for one, else it is free until the tick ends. */
+  private vacate(c: Combatant): void {
+    const up = this.hasLife(c);
+    if (up) {
+      for (const [slot, { tick, after }] of this.wantPlace) {
+        const w = this.slots[slot];
+        if (tick !== this.tick) this.wantPlace.delete(slot);
+        else if (w && w.faction === c.faction) {
+          this.wantPlace.delete(slot);
+          this.mode?.sitsIn?.(w);
+          this.placeUsed = true;
+          return this.comeInAfter(w, after);
+        }
+      }
+    }
+    const key = c.faction ?? '';
+    const now = this.vacated.get(key);
+    const v = now?.tick === this.tick ? now : { tick: this.tick, up: 0, down: 0 };
+    v[up ? 'up' : 'down']++;
+    this.vacated.set(key, v);
+  }
+
+  /** The round (Zombies: the wave) in play that whoever fell in it sits out; null: none now, or a mode with respawns. */
+  private satOut(): number | null {
+    if (this.phase !== 'playing') return null;
+    if (this.zombies) return this.zombies.fought;
+    const m = this.mode;
+    return m?.roundToPlay && this.teams?.some((t) => m.livesFixed?.(t.id)) ? m.roundToPlay() : null;
+  }
+
+  /**
+   * Someone comes into the match (docs/GAME_MODES.md, "Joining while it plays"): joining never gives a side a life.
+   * `left`: a player who left play in this same match and joins again.
+   */
+  private comeIn(c: Combatant, left?: Spectator): void {
+    if (this.phase !== 'playing') return this.spawnOrQueue(c);
+    const sitting = this.satOut();
+    const fell = left?.out !== undefined && left.out === sitting;
+    if (this.zombies) {
+      // A bot takes the place of whoever fell in this wave as it is; people who never fell in it play at once.
+      if (fell || (sitting !== null && !left && c.kind === 'bot' && this.takePlace(c.faction, 'down'))) return this.sitOut(c);
+    } else if (c.faction && this.mode?.livesFixed?.(c.faction) && !(left?.due && !this.mode.roundToPlay) && this.combatants().some((o) => o !== c && o.faction === c.faction)) {
+      // (Breakthrough's empty pool: whoever is back has a place someone standing gives up too, but no sooner than after a death.)
+      const after = left && sitting === null ? this.rules.respawnDelayTicks : 0;
+      if (!fell && this.takePlace(c.faction, 'up')) {
+        if (c.kind !== 'bot') this.useDue(c.faction);
+        return this.comeInAfter(c, after);
+      }
+      if (!fell) this.wantPlace.set(c.slot, { tick: this.tick, after });
+      this.sitOut(c);
+      return this.mode.sitsOut?.(c);
+    }
+    if (!left || this.mode?.roundToPlay || this.zombies) return this.comeInNow(c);
+    // (Back in the tick they left: nobody else has the place they gave up.)
+    if (left.due && left.since === this.tick) this.takePlace(c.faction, 'up');
+    this.sitOut(c);
+    c.respawnTick = this.tick + (this.mode?.comesBack?.(c, !!left.due) ?? this.rules.respawnDelayTicks);
+  }
+
+  /** Whether `left`, back on `side`, comes in with no life unless somebody standing makes room (comeIn). */
+  private sitsOutAgain(left: Spectator, side: string | null | undefined): boolean {
+    if (this.phase !== 'playing') return false;
+    if (this.zombies) return left.out !== undefined && left.out === this.satOut();
+    return !!side && !!this.mode?.livesFixed?.(side) && !(left.due && !this.mode.roundToPlay);
+  }
+
+  private comeInAfter(c: Combatant, ticks: number): void {
+    if (ticks <= 0) return this.comeInNow(c);
+    this.sitOut(c);
+    c.respawnTick = this.tick + ticks;
+  }
+
+  /** Somebody has the place of a player of `side` who left this tick with their respawn running: it is used (Spectator.due). */
+  private useDue(side: string | null): void {
+    const s = [...this.spectators.values()].find((o) => o.due && o.since === this.tick && o.team === (side ?? undefined));
+    if (s) s.due = false;
+  }
+
+  /** The place given up last went to somebody who waited for it (vacate). */
+  private placeUsed = false;
+
+  private comeInNow(c: Combatant): void {
+    if (c.kind === 'bot') this.useDue(c.faction);
+    this.spawnOrQueue(c);
+  }
+
+  /** In the match with no body yet: down until the mode (or `respawnTick`) brings them in, their view at their side's start. */
+  private sitOut(c: Combatant): void {
+    this.queueSpawn(c);
+    c.respawnTick = Infinity;
+    const base = c.faction ? this.baseOf(c.faction) : null;
+    const at = this.mode?.spawnSpots?.(c)?.[0] ?? this.spawnPoints.find((s) => s.team === base) ?? this.spawnPoints[0];
+    if (!at) return;
+    c.move = { pos: { ...at.pos }, velY: 0, grounded: false };
+    c.yaw = at.yaw;
   }
 
   remove(slot: number): void {
@@ -2385,6 +2552,7 @@ export class Match {
     }
     this.activity.delete(slot);
     if (this.phase === 'playing') this.mode?.onLeave(c);
+    this.wantPlace.delete(slot);
     this.fireteams?.scores.leave(c.slot);
     this.assistHits.leave(c.slot);
     this.classes?.onLeave(c);
@@ -2395,6 +2563,7 @@ export class Match {
     this.leaveMount(c, false);
     this.physics.removeCollider(c.collider);
     this.slots[slot] = null;
+    if (this.phase === 'playing') this.vacate(c);
     this.squadsDirty = true;
     this.director?.forget(slot);
     this.rolesFor = -1;
@@ -2549,12 +2718,13 @@ export class Match {
 
   /**
    * A bot on `team` to move the other way for a switch (a random bot: the host's own set bots keep their teams): the
-   * dead first (nobody sees them go), then the lowest scorer.
+   * dead first (nobody sees them go), then the lowest scorer. One that is out (hasLife) is the last choice: it would
+   * bring its new side nobody.
    */
   private balancingBot(team: string): Combatant | undefined {
     return this.combatants()
       .filter((o) => this.canBalance(o, team))
-      .sort((a, b) => Number(a.alive) - Number(b.alive) || a.kills - b.kills || b.slot - a.slot)[0];
+      .sort((a, b) => Number(this.hasLife(b)) - Number(this.hasLife(a)) || Number(a.alive) - Number(b.alive) || a.kills - b.kills || b.slot - a.slot)[0];
   }
 
   private canBalance(o: Combatant | null | undefined, team: string): o is Combatant {
@@ -2632,10 +2802,18 @@ export class Match {
   spectate(slot: number): boolean {
     const c = this.slots[slot];
     if (!c || c.kind !== 'human') return false;
-    const s: Spectator = { name: c.name, look: c.look, kills: c.kills, deaths: c.deaths, selfKills: c.selfKills, objective: c.objective, assists: c.assists, since: this.tick, ...(c.account ? { account: true } : {}), ...(c.party ? { party: c.party } : {}), ...(c.rankPoints !== undefined ? { rankPoints: c.rankPoints } : {}), ...(c.optics ? { optics: c.optics } : {}), ...(c.emblem ? { emblem: c.emblem } : {}), ...(c.title ? { title: c.title } : {}), ...(this.teams && c.faction ? { team: c.faction, match: this.matchNo } : {}) };
+    const s: Spectator = { name: c.name, look: c.look, kills: c.kills, deaths: c.deaths, selfKills: c.selfKills, objective: c.objective, assists: c.assists, since: this.tick, ...(c.account ? { account: true } : {}), ...(c.party ? { party: c.party } : {}), ...(c.rankPoints !== undefined ? { rankPoints: c.rankPoints } : {}), ...(c.optics ? { optics: c.optics } : {}), ...(c.emblem ? { emblem: c.emblem } : {}), ...(c.title ? { title: c.title } : {}), match: this.matchNo, ...(this.teams && c.faction ? { team: c.faction } : {}) };
+    const out = this.satOut();
+    if (this.phase === 'waiting' || this.phase === 'countdown') s.early = true;
+    if (this.phase === 'playing' && !c.alive) {
+      if (this.hasLife(c)) s.due = true;
+      else if (out !== null) s.out = out;
+    }
     // Their client stays loaded: a spectator counts for the start gate as a player does.
     const loaded = this.readySlots.has(slot);
+    this.placeUsed = false;
     this.remove(slot);
+    if (this.placeUsed) delete s.due;
     this.spectators.set(slot, s);
     if (loaded) this.readySlots.add(slot);
     // Watching counts as being there (camera input: noteActivity); the clock starts now.
@@ -2661,14 +2839,9 @@ export class Match {
       }
     }
     this.spectators.delete(slot);
-    const c = this.addCombatant('human', s.name, team, slot);
+    const c = this.addCombatant('human', s.name, team, slot, s.match === this.matchNo && !s.early ? s : undefined);
     if (!c) return null;
     this.chooseLook(c, validLookId(s.look));
-    c.kills = s.kills;
-    c.deaths = s.deaths;
-    c.selfKills = s.selfKills;
-    c.objective = s.objective;
-    c.assists = s.assists;
     if (s.account) c.account = true;
     if (s.party) c.party = s.party;
     if (s.rankPoints !== undefined) c.rankPoints = s.rankPoints;
@@ -4168,8 +4341,8 @@ export class Match {
       } else if (input.say) this.quickMessage(c, input.say, true);
       // Moving or shooting ends a dance.
       if (c.emoteUntil && (input.forward || input.right || input.buttons & BUTTON_FIRE)) c.emoteUntil = undefined;
-      // Stuck (or just wants out): die here and respawn like any other death.
-      if (input.buttons & BUTTON_RESPAWN && !c.npc) {
+      // Stuck (or just wants out): die here and respawn like any other death. Not under fire: that kill is an enemy's.
+      if (input.buttons & BUTTON_RESPAWN && !c.npc && !this.respawnKeyIn(c)) {
         this.kill(c, null, 'core.respawn');
         continue;
       }
@@ -4993,9 +5166,20 @@ export class Match {
     if (p.spec.status) this.applyStatus(victim, p.spec.status, this.firedBy(p), p.weapon);
     const h = hypot(dir.x, dir.z) || 1;
     victim.move = { ...victim.move, vx: (victim.move.vx ?? 0) + (dir.x / h) * disc.push, vz: (victim.move.vz ?? 0) + (dir.z / h) * disc.push, velY: Math.max(victim.move.velY, disc.lift), grounded: false };
+    if (this.hostileHit(victim, this.firedBy(p))) victim.enemyHitAt = this.tick;
     if (owner && owner !== victim) victim.knockedBy = { by: owner, side: p.side, tick: this.tick, weapon: p.weapon };
     victim.hurtAt = this.tick;
     this.pendingEvents.push({ e: 'knock', s: this.shotSlot(p), t: victim.slot });
+  }
+
+  /** Whether a hit is an enemy's (a player's, a bot's or an NPC's), not the victim's own, a teammate's or the surroundings'. */
+  private hostileHit(victim: Combatant, by: Combatant | null): boolean {
+    return !!by && by !== victim && this.hostile(by, victim);
+  }
+
+  /** Ticks until the respawn key works for them (RESPAWN_KEY_CALM_SECONDS after an enemy's last hit); 0: it does. */
+  private respawnKeyIn(c: Combatant): number {
+    return c.alive && c.enemyHitAt !== undefined ? Math.max(0, c.enemyHitAt + RESPAWN_KEY_CALM_SECONDS * TICK_RATE - this.tick) : 0;
   }
 
   /** Off the edge: a fall soon after an enemy's disc hit is their kill, otherwise your own. */
@@ -5036,7 +5220,7 @@ export class Match {
       o.bumpedAt = this.tick;
       o.move = { ...o.move, vx: (o.move.vx ?? 0) + ux * OVERDRIVE_PUSH, vz: (o.move.vz ?? 0) + uz * OVERDRIVE_PUSH, velY: Math.max(o.move.velY, OVERDRIVE_LIFT), grounded: false };
       o.knockedBy = { by: c, side: c.faction, tick: this.tick, weapon: OVERDRIVE_WEAPON };
-      o.hurtAt = this.tick;
+      o.hurtAt = o.enemyHitAt = this.tick;
       this.pendingEvents.push({ e: 'knock', s: c.slot, t: o.slot });
       if (OVERDRIVE_DAMAGE > 0) this.damage(o, OVERDRIVE_DAMAGE, c, OVERDRIVE_WEAPON);
     }
@@ -7170,6 +7354,11 @@ export class Match {
     if (amount <= 0) return;
     m.health -= amount;
     if (attacker) m.lastHitBy = attacker.slot;
+    // A hit on it is a hit on everyone in it, as for the respawn key (respawnKeyIn): a sealed crew can't be hit itself.
+    for (const s of attacker ? m.seats : []) {
+      const c = s === null ? null : this.actor(s);
+      if (c && this.hostileHit(c, attacker)) c.enemyHitAt = this.tick;
+    }
     if (m.health > 0 && m.def.kind === 'vehicle' && m.health < m.def.health * MOUNT_BURN_FRACTION) m.burning = true;
     if (m.health <= 0) this.destroyMount(m);
   }
@@ -8268,6 +8457,7 @@ export class Match {
     }
     victim.health -= dmg;
     victim.hurtAt = this.tick;
+    if (this.hostileHit(victim, attacker)) victim.enemyHitAt = this.tick;
     if (credit && attacker && attacker !== victim) {
       // Assists (every mode; sim/squadScores.ts): a player's or bot's hit on an enemy (a player, a bot or an NPC).
       if (!attacker.npc && this.hostile(attacker, victim)) this.assistHits.hurt(attacker.slot, victim.slot, this.tick);
@@ -8390,7 +8580,7 @@ export class Match {
         this.creditTeam(scorer.faction, r.bonus);
       }
       if (scorer && r.swap && scorer.alive) this.swapLook(scorer, r.swap);
-      if (victim.kind === 'bot') this.roulette.botChoose(victim, this.botBodyStyle(victim));
+      for (const b of [victim, scorer]) if (b?.kind === 'bot' && !b.alive) this.roulette.botChoose(b, this.botBodyStyle(b));
     }
     if (!credited || credited.npc || this.rules.scoreLimit <= 0) return;
     const score = this.teams && credited.faction ? (this.teamScores().get(credited.faction) ?? 0) : credited.kills;
@@ -8820,6 +9010,7 @@ export class Match {
     this.loadout(c, c.spawns);
     c.discPower = undefined;
     c.knockedBy = undefined;
+    c.enemyHitAt = undefined;
     c.spawnedAt = this.tick;
     c.facedAt = this.tick;
     c.fireCooldown = 0;
@@ -9155,6 +9346,13 @@ export class Match {
    * by resume() after its reset of the mode (then cleared).
    */
   handedMode: BreakthroughCheckpoint | null = null;
+  /** The round the checkpoint says to play (the old host's `mode.roundToPlay()`), used the same way; null: counted from the rounds won. */
+  handedRound: number | null = null;
+  /**
+   * The wave or the hill as the checkpoint has it (`zo`, `kh`), and how old it is (seconds), used the same way; `forts`:
+   * Fort Wars is back as it was already (BotFiller.restore), so resume() leaves the mode as it is.
+   */
+  handedState: (Pick<MatchCheckpoint, 'zo' | 'kh'> & { age: number; forts?: boolean }) | null = null;
 
   /**
    * Host handoff: everyone in the match as they stand now (people, away players and Player Bots), for a
@@ -9240,6 +9438,40 @@ export class Match {
   }
 
   /**
+   * Host handoff: who left play in this match and may be back in it (MatchCheckpoint `lf`): those watching now, then the
+   * latest to go, LEAVERS_KEPT at most, and only whoever has a wait or a score (strangers who come and go under new keys
+   * would fill it). `keyOf`: a spectator's hashed key, when known. The wave they sit out is the checkpoint's; a round is
+   * played again from its start with everyone in it, so nobody sits that out.
+   */
+  checkpointLeavers(keyOf: (slot: number) => string | null, successor: number | null): CheckpointLeaver[] {
+    const out = new Map<string, CheckpointLeaver>();
+    const wave = this.zombies ? this.satOut() : null;
+    const add = (key: string | null, s: Spectator, succ = false) => {
+      const had = {
+        ...(wave !== null && s.out === wave ? { out: 1 as const } : {}),
+        ...(s.due ? { due: 1 as const } : {}),
+        ...(s.kills ? { k: s.kills } : {}),
+        ...(s.deaths ? { d: s.deaths } : {}),
+        ...(s.selfKills ? { x: s.selfKills } : {}),
+        ...(s.objective ? { o: s.objective } : {}),
+        ...(s.assists ? { a: s.assists } : {}),
+      };
+      if (!key || out.has(key) || out.size >= LEAVERS_KEPT || !Object.keys(had).length) return;
+      out.set(key, { key, ...(succ ? { succ: 1 as const } : {}), ...(s.team !== undefined ? { team: s.team } : {}), ...had });
+    };
+    for (const [slot, s] of this.spectators) if (s.match === this.matchNo) add(keyOf(slot), s, slot === successor);
+    for (const [key, s] of [...this.leavers].reverse()) add(key, s);
+    return [...out.values()];
+  }
+
+  /** Host handoff: who may be back (checkpointLeavers), in a match that goes on in `wave` (Zombies, Horde). */
+  restoreLeavers(lf: readonly CheckpointLeaver[], wave: number | undefined): void {
+    for (const l of [...lf].reverse()) {
+      this.remember(l.key, this.leftWith({ team: l.team, out: l.out ? wave : undefined, due: !!l.due, kills: l.k ?? 0, deaths: l.d ?? 0, selfKills: l.x ?? 0, objective: l.o ?? 0, assists: l.a ?? 0 }));
+    }
+  }
+
+  /**
    * Host handoff: a player just added to this match (addHuman / addBot) takes the place a checkpoint
    * recorded: team, score, weapons, and (alive) where they stood, facing the same way, with the same health.
    * The dead wait a moment and respawn as usual.
@@ -9307,9 +9539,12 @@ export class Match {
       // The team lock's clock: the play already gone (a timed match; all of it in overtime), else from now; a lock the old host had stays.
       this.liveFrom = this.rules.timeLimitSeconds > 0 ? this.tick - Math.max(0, this.rules.timeLimitSeconds - (ot ? 0 : timeLeft)) * TICK_RATE : this.tick;
       for (const c of this.combatants()) c.spawnedAt = this.tick;
-      this.mode?.reset();
-      // A mode's own state the checkpoint carried (Breakthrough's round and sector, `bt`), back after the reset.
+      // (With Fort Wars back as it was, what the mode said as it was made, "Build phase…", is for a new match only.)
+      if (this.handedState?.forts) this.pendingEvents = this.pendingEvents.filter((e) => e.e !== 'msg');
+      else this.mode?.reset();
+      // A mode's own state the checkpoint carried (Breakthrough's round and sector, `bt`; the hill, `kh`), back after the reset.
       if (this.handedMode) this.mode?.restoreBtState?.(this.handedMode, timeLeft);
+      if (this.handedState?.kh && this.mode instanceof KothMode) this.mode.restoreKhState(this.handedState.kh, this.handedState.age);
       this.zombies?.reset();
       this.phaseEndTick = this.rules.timeLimitSeconds > 0 ? (ot ? this.tick : this.tick + Math.max(1, timeLeft) * TICK_RATE) : Infinity;
       if (ot) this.mode!.resumeOvertime!(timeLeft);
@@ -9317,10 +9552,17 @@ export class Match {
       this.phase = 'intermission';
       this.phaseEndTick = this.tick + Math.max(1, timeLeft) * TICK_RATE;
     }
+    // Zombies and Horde: the wave as the old host had it (`zo`); between matches the best wave.
+    if (this.handedState?.zo) this.zombies?.restoreZoState(this.handedState.zo, phase === 'playing' ? this.handedState.age : null);
     // Used in play only (a checkpoint between matches has no round to carry on); never left for a later resume.
+    const round = this.handedRound ?? undefined;
     this.handedMode = null;
-    if (teams?.length && this.mode) this.mode.restoreScores?.(new Map(teams));
-    else if (teams?.length && this.teams && !this.zombies) {
+    this.handedRound = null;
+    this.handedState = null;
+    if (teams?.length && this.mode) {
+      // (Before play there is no score or round to carry on: play starts as a new match's does.)
+      if (phase === 'playing' || phase === 'intermission') this.mode.restoreScores?.(new Map(teams), round);
+    } else if (teams?.length && this.teams && !this.zombies) {
       // Team Deathmatch: the old host's ledger (points stay with the team that earned them, whoever is on it now).
       this.teamPoints.clear();
       for (const [team, n] of teams) if (this.teams.some((t) => t.id === team)) this.teamPoints.set(team, n);
@@ -9402,7 +9644,7 @@ export class Match {
     this.teamAsked.clear();
     this.teamLock = false;
     this.matchNo++;
-    this.keptTeams.clear();
+    this.leavers.clear();
     // Spectators' kept scores were this match's.
     for (const s of this.spectators.values()) s.kills = s.deaths = s.selfKills = s.objective = s.assists = 0;
     for (const c of this.combatants()) {
@@ -9529,8 +9771,9 @@ export class Match {
     });
   }
 
+  /** Who a radar or its jamming belongs to: a team, the one side everybody is on (co-op, Zombies, Horde), or yourself. */
   private uavSide(c: Combatant): string {
-    return this.teams && c.faction ? `team:${c.faction}` : `slot:${c.slot}`;
+    return c.faction ? `team:${c.faction}` : `slot:${c.slot}`;
   }
 
   /** Under an enemy Counter-UAV: the minimap shows static. */
@@ -9747,9 +9990,11 @@ export class Match {
     };
     const clear = (a: Vec3, b: Vec3) => {
       const y = Math.max(a.y, b.y);
-      return moveRay({ ...a, y }, { ...b, y }, 0.5) && moveRay({ ...a, y }, { ...b, y }, 1.6);
+      if (!moveRay({ ...a, y }, { ...b, y }, 0.5) || !moveRay({ ...a, y }, { ...b, y }, 1.6)) return false;
+      // (`strict`, a way down: nothing between the ledge's height and the ground below, or it is a floor under the feet.)
+      return !strict || a.y - b.y < 1 || this.physics.moveRay({ x: b.x, y: a.y + 0.5, z: b.z }, { x: 0, y: -1, z: 0 }, a.y - b.y) === null;
     };
-    return this.nav.escapes(p, goal, clear, 'body').length > 0;
+    return this.nav.escapes(p, goal, clear, strict ? 'fall' : 'body').length > 0;
   }
 
   /**
@@ -9908,6 +10153,7 @@ export class Match {
       ...(c.jetFuel !== null ? { jp: c.jetFuel } : {}),
       ...(c.glider ? { gl: 1 as const } : {}),
       ...(this.jammed(c) ? { jm: Math.ceil((this.jammed(c) - this.tick) / TICK_RATE) } : {}),
+      ...(this.respawnKeyIn(c) ? { rw: Math.ceil(this.respawnKeyIn(c) / TICK_RATE) } : {}),
       ...(c.streak ? { ks: c.streak } : {}),
       ...((this.uavUntil.get(this.uavSide(c)) ?? 0) > this.tick ? { uv: Math.ceil((this.uavUntil.get(this.uavSide(c))! - this.tick) / TICK_RATE) } : {}),
       ...(c.move.stamina !== undefined || c.move.rest || c.move.winded ? { sta: [Math.round((c.move.stamina ?? 1) * 1000), c.move.rest ?? 0, c.move.winded ? 1 : 0] as [number, number, number] } : {}),
@@ -10337,11 +10583,11 @@ export class BotFiller {
    * of their own when there is no bot. Then the fill is kept.
    */
   join(name: string, look: string | undefined, fill: number, party?: string, keys: readonly string[] = []): Combatant | null {
-    // Back in the same match after their held place ran out: the team they played on (Match.keptTeam).
-    const kept = this.match.keptTeam(keys);
-    let c = this.match.takeOverBot(name, look, party, kept);
+    // Back in a match they left (Match.leavers): their team, their score and their wait, as for a spectator who joins again.
+    const left = this.match.leaver(keys);
+    let c = this.match.takeOverBot(name, look, party, left?.team, left);
     if (!c) {
-      c = this.match.addHuman(name, look, kept ?? (party ? this.match.partyTeam(party) : undefined));
+      c = this.match.addHuman(name, look, left?.team ?? (party ? this.match.partyTeam(party) : undefined), left);
       if (c && party) c.party = party;
     }
     this.rebalance(fill);
@@ -10382,7 +10628,8 @@ export class BotFiller {
   /** A spectator joins play again (their kept slot and score); a bot gives way to keep the fill, as when a player joins. */
   rejoin(slot: number, fill: number): Combatant | null {
     const c = this.match.joinFromSpectating(slot);
-    if (c) this.rebalance(fill);
+    // (Someone who sits out: a bot that does too makes room first, so their side loses nobody.)
+    if (c) this.rebalance(fill, !this.match.hasLife(c));
     return c;
   }
 
@@ -10397,8 +10644,10 @@ export class BotFiller {
    */
   hold(slot: number, why: 'afk' | 'dropped', key: string | null, fill: number, holdSeconds: number = AWAY.holdSeconds): boolean {
     const c = this.match.slots[slot];
-    // A spectator has no body to keep: their link closing frees their place (GPT audit BT01; it used to stay listed for good).
+    // A spectator has no body to keep: their link closing frees their place (GPT audit BT01; it used to stay listed for
+    // good). What they had in the match is kept for their next connection (Match.leavers).
     if (!c) {
+      if (key) this.match.keepLeaver(key, slot);
       if (this.match.isSpectator(slot)) this.leave(slot, fill);
       return false;
     }
@@ -10431,10 +10680,16 @@ export class BotFiller {
   /**
    * Host handoff: fill a fresh match from a checkpoint. Bots come back as bots, `me` (the successor's own
    * player, marked `succ`) as a player, and everyone else as an away player whose place a bot keeps, held
-   * for their next connection by their hashed key (reclaim). Returns the successor's own player.
+   * for their next connection by their hashed key (reclaim). Returns the successor's own player; null when they were
+   * watching (`lf`), to join as whoever did once the match goes on (Match.resume).
    */
   restore(cp: MatchCheckpoint, fill: number, me: { name: string; look?: string }, placed: Map<number, Combatant> = new Map()): Combatant | null {
+    const age = checkpointAge(cp);
+    // Fort Wars first (`fw`): everyone comes into the phase it is in, armed for it.
+    const forts = cp.fw && cp.phase === 'playing' && this.match.mode instanceof FortsMode;
+    if (forts) (this.match.mode as FortsMode).restoreFwState(cp.fw!, age);
     let mine: Combatant | null = null;
+    const keyless: Combatant[] = [];
     // People first (their teams as they were), then the bots. `placed`: each checkpoint player's index → their new place.
     const order = cp.players.map((p, i) => ({ p, i })).sort((a, b) => (a.p.kind === b.p.kind ? 0 : a.p.kind === 'human' ? -1 : 1));
     for (const { p, i } of order) {
@@ -10453,16 +10708,27 @@ export class BotFiller {
       this.match.restoreCombatant(c, p);
       placed.set(i, c);
       if (self) mine = c;
-      // Their place waits for them (twice the usual hold: everyone is reconnecting at once, some on slow machines);
-      // with no key, a bot takes it over for good.
-      else this.hold(c.slot, 'dropped', p.key ?? null, fill, AWAY.holdSeconds * 2);
+      // Their place waits for them (twice the usual hold: everyone is reconnecting at once, some on slow machines).
+      else if (p.key) this.hold(c.slot, 'dropped', p.key, fill, AWAY.holdSeconds * 2);
+      else keyless.push(c);
     }
-    mine ??= this.match.addHuman(me.name, me.look);
+    // With no key (a second player at the old host's screen) a bot takes their place over for good, as it stands, once
+    // everyone in the record is in the match: it isn't filled up before that, and no two bots get one name.
+    for (const c of keyless) this.match.handToBot(c.slot, this.nameFor(c.look), this.nextProfile(c.faction), this.difficulty, true);
+    this.match.restoreLeavers(cp.lf ?? [], cp.zo?.[0]);
+    if (!cp.lf?.some((l) => l.succ)) mine ??= this.match.addHuman(me.name, me.look);
     // Fireteams: the squads and their points as the old host had them (follow-ups).
     this.match.restoreSquads(cp, placed);
-    // The mode's own state (Breakthrough's `bt`), for Match.resume to put back once it has reset the mode.
-    this.match.handedMode = cp.bt ?? null;
     this.rebalance(fill);
+    // The mode's own state, for Match.resume to put back once it has reset the mode: Breakthrough's (`bt`), who is out in
+    // it (`fp`) by their slots here (whoever has no place in this match is left out).
+    const slotOf = (i: number): number[] => {
+      const c = placed.get(i);
+      return c && this.match.slots[c.slot] === c ? [c.slot] : [];
+    };
+    this.match.handedMode = cp.bt ? { ...cp.bt, f: (cp.bt.fp ?? []).flatMap(slotOf) } : null;
+    this.match.handedState = { ...(cp.zo ? { zo: cp.zo } : {}), ...(cp.kh ? { kh: cp.kh } : {}), age, ...(forts ? { forts } : {}) };
+    this.match.handedRound = cp.rn ?? null;
     return mine;
   }
 
@@ -10530,7 +10796,7 @@ export class BotFiller {
   private release(slot: number): void {
     const c = this.match.slots[slot];
     if (!c?.away) return;
-    if (c.away.key && c.faction) this.match.keepTeam(c.away.key, c.faction);
+    if (c.away.key) this.match.keepLeaver(c.away.key, slot);
     delete c.away;
     delete c.party;
     c.name = this.nameFor(c.look, c);
@@ -10578,9 +10844,10 @@ export class BotFiller {
    * Keep humans + bots at `fill`. Too many: bots go, the worst-scoring first
    * (fewest kills less deaths, as when a player joins), from the team most
    * over its size so the sides stay as set. Too few: bots join and spawn
-   * normally on the teams that need them.
+   * normally on the teams that need them. `downFirst`: bots that sit out go first.
    */
-  rebalance(fill: number): void {
+  rebalance(fill: number, downFirst = false): void {
+    const life = (c: Combatant) => (downFirst && this.match.hasLife(c) ? 1 : 0);
     // Uneven teams resized: a team over its size gives up bots first (worst-scoring first), then the fill tops the others up.
     if (this.match.teams) {
       // ("Only these bots" is kept to the sizes as it always was: which team its next bot goes to depends on them.)
@@ -10588,7 +10855,7 @@ export class BotFiller {
       const score = (c: Combatant) => c.kills - c.deaths;
       for (const t of this.match.teams) {
         const on = this.match.combatants().filter((c) => c.faction === t.id);
-        const spare = on.filter((c) => c.kind === 'bot' && !c.away).sort((a, b) => setRank(a) - setRank(b) || score(a) - score(b) || a.kills - b.kills || b.slot - a.slot);
+        const spare = on.filter((c) => c.kind === 'bot' && !c.away).sort((a, b) => life(a) - life(b) || setRank(a) - setRank(b) || score(a) - score(b) || a.kills - b.kills || b.slot - a.slot);
         for (let n = on.length; n > (targets.get(t.id) ?? n) && spare.length; n--) this.match.remove(spare.shift()!.slot);
       }
     }
@@ -10604,7 +10871,7 @@ export class BotFiller {
       // How full the team stays without one of its bots: the team left fullest gives one up (ties: the bigger team).
       const over = (team: string | null) => (live.filter((c) => c.faction === team).length - 1) / (team ? (targets.get(team) ?? 1) : 1);
       const score = (c: Combatant) => c.kills - c.deaths;
-      const left = live.filter((c) => c.kind === 'bot' && !c.away).sort((a, b) => over(b.faction) - over(a.faction) || setRank(a) - setRank(b) || score(a) - score(b) || a.kills - b.kills || b.slot - a.slot);
+      const left = live.filter((c) => c.kind === 'bot' && !c.away).sort((a, b) => over(b.faction) - over(a.faction) || life(a) - life(b) || setRank(a) - setRank(b) || score(a) - score(b) || a.kills - b.kills || b.slot - a.slot);
       this.match.remove(left[0]!.slot);
     }
     // The host's set first, in order (per team in team modes), then random bots (unless the set says only these).

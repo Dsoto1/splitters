@@ -4,6 +4,7 @@ import {
   BROWSER_HOST_MAX_GUESTS,
   CHECKPOINT_EVERY_SECONDS,
   STANDBY_ANSWER_SECONDS,
+  breakthroughToSend,
   handoffKey,
   isJoinCode,
   KeyedLimiter,
@@ -49,7 +50,7 @@ import { Zipper } from '@tiletrigger/shared/peerZip';
 import { openNavStore } from './navCache.ts';
 import { perfOn } from './perfSwitches.ts';
 import type { StartStage } from './startProgress.ts';
-import type { BotDebugFrame, PrebuiltNav } from '@tiletrigger/shared/match';
+import type { BotDebugFrame, FortsMode, KothMode, ModeLogic, PrebuiltNav } from '@tiletrigger/shared/match';
 
 /** How often (ticks) the bot debug view gets a frame while on: four a second. */
 const BOT_DEBUG_EVERY = Math.round(TICK_RATE / 4);
@@ -77,7 +78,7 @@ export interface LocalMatchOptions {
   test?: { seed: number; god: boolean };
   /** Host handoff: carry on the match this checkpoint describes (the host left; this browser was its successor). */
   restore?: MatchCheckpoint;
-  /** This browser's own key (`pk:…`): if the match is handed on, the next host keeps this player's place for it. */
+  /** This player's own key (their account, `sub:…`, or this browser's, `pk:…`): if the match is handed on, the next host keeps their place for it. */
   selfKey?: string;
   /** Most players the host may set (the page's deviceMaxPlayers: a phone hosts fewer); default BROWSER_MAX_PLAYERS. */
   maxPlayers?: number;
@@ -266,9 +267,10 @@ const SUCCESSOR_KEEP_SECONDS = 30;
  * team scores, lock and overtime on (Match.resume). Returns the successor's own player. MatchHost.start; tests.
  */
 export function restoreCheckpoint(match: MatchT, bots: InstanceType<MatchModule['BotFiller']>, cp: MatchCheckpoint, fill: number, me: { name: string; look?: string }, placed: Map<number, Combatant>): Combatant {
-  const mine = bots.restore(cp, fill, me, placed)!;
+  const mine = bots.restore(cp, fill, me, placed);
   match.resume(cp.phase, cp.timeLeft, cp.teams, cp.carry, cp.tl === 1, cp.ot === 1, cp.kt);
-  return mine;
+  // (A successor that was watching joins as anyone does who was: by its key.)
+  return mine ?? bots.join(me.name, me.look, fill, undefined, (cp.lf ?? []).filter((l) => l.succ).map((l) => l.key))!;
 }
 
 export class MatchHost {
@@ -942,11 +944,11 @@ export class MatchHost {
       // Back after a dropped link: their kept place. Else the friend takes over a bot where it stands, on the team that needs a player.
       // Signed in with a username: that's their name (a verified account); else the name they typed, as a guest.
       const name = r.account?.name ?? joinName(msg.name);
-      const key = r.account ? `sub:${r.account.sub}` : msg.pk ? `pk:${msg.pk}` : null;
+      const key = this.keyOf(r);
       // The same browser (or account) again (GPT audit N07; the dedicated server's hello has the same order): find its
       // old link first, check this one may join (the ban list above, the friend cap, the join rate), and only then
       // retire the old one. A handoff takes the old place even when the game is full.
-      const old = key ? [...this.remotes.values()].find((o) => o !== r && o.slot !== null && (o.account ? `sub:${o.account.sub}` : o.pk ? `pk:${o.pk}` : null) === key) : undefined;
+      const old = key ? [...this.remotes.values()].find((o) => o !== r && o.slot !== null && this.keyOf(o) === key) : undefined;
       // The host's upload carries every friend's snapshots: BROWSER_HOST_MAX_GUESTS of them at most (bots fill the rest).
       if (this.guests - (old ? 1 : 0) >= BROWSER_HOST_MAX_GUESTS) {
         this.sink.send(id, JSON.stringify({ t: 'reject', reason: `match full (a player-hosted game takes up to ${BROWSER_HOST_MAX_GUESTS} friends)` }));
@@ -966,7 +968,10 @@ export class MatchHost {
         this.sink.close(old.id, 0);
       }
       // A place kept by a handoff is held under the hashed key (the old host's checkpoint never carried keys themselves).
-      const back = key ? (bots.reclaim(key, name) ?? bots.reclaim(handoffKey(key), name)) : null;
+      // Signed in, they may still be in it by their browser's: they were a guest then. (A host's page older than 23
+      // December 2026 had itself in it by that one, signed in or not.)
+      const keys = [key, r.account && r.pk ? `pk:${r.pk}` : null].flatMap((k) => (k ? [k, handoffKey(k)] : []));
+      const back = keys.reduce<Combatant | null>((c, k) => c ?? bots.reclaim(k, name), null);
       // The map's player cap for this mode (or the match's size, when the host set more): people fill up to it, as
       // bots do (a back player's place is theirs).
       const people = this.mod!.placesTaken(match);
@@ -975,7 +980,7 @@ export class MatchHost {
         this.sink.send(id, JSON.stringify({ t: 'reject', reason: `match full (${this.map.metadata.name} takes ${most} players in this mode)` } satisfies ServerMessage));
         return this.drop(id);
       }
-      const player = back ?? bots.join(name, msg.look, control.fill, msg.party, key ? [key, handoffKey(key)] : []);
+      const player = back ?? bots.join(name, msg.look, control.fill, msg.party, keys);
       if (!player) {
         this.sink.send(id, JSON.stringify({ t: 'reject', reason: 'match full' }));
         return this.drop(id);
@@ -1039,7 +1044,7 @@ export class MatchHost {
     if (r.slot === null || this.stopped || !this.control) return;
     this.chat.forget(r.slot);
     if (this.vote?.forget(r.slot)) this.voteToAll();
-    this.control.bots.hold(r.slot, 'dropped', r.account ? `sub:${r.account.sub}` : r.pk ? `pk:${r.pk}` : null, this.control.fill);
+    this.control.bots.hold(r.slot, 'dropped', this.keyOf(r), this.control.fill);
     this.sink.guest(r.id, null);
     this.rosterToAll();
   }
@@ -1172,18 +1177,27 @@ export class MatchHost {
 
   /**
    * What decides the match, as a successor must not miss it (audit HC04): the phase, overtime, the team scores (team
-   * modes), else the leading player's kills. A change sends a checkpoint in that wake; other changes (positions,
-   * health, ammo, the other players' kills in free-for-all) wait for the next 3 s one. Cheap: a few numbers a wake.
+   * modes), else the leading player's kills; a round mode's round (one nobody won changes no score); Breakthrough's
+   * round, how it stands (defenders holding a round and the next round starting change no score) and who is out (a change
+   * of host gives nobody a life); in Zombies and Horde the wave, whether it is on or cleared, and how many are down in it.
+   * A change sends a checkpoint in that wake; other changes (positions, health, ammo, the other players' kills in
+   * free-for-all) wait for the next 3 s one. Cheap: a few numbers a wake.
    */
   private standing(match: MatchT): string {
     if (match.teams) {
       let s = '';
       for (const n of match.teamScores().values()) s += `${n},`;
-      return `${match.phase}|${match.inOvertime() ? 1 : 0}|${s}`;
+      const bt = match.rules.mode === 'core.breakthrough' ? (match.mode as { round?: number; outcome?: number; fallen?: readonly number[] } | null) : null;
+      return `${match.phase}|${match.inOvertime() ? 1 : 0}|${s}|${match.mode?.roundToPlay?.() ?? ''}${bt ? `|${bt.round},${bt.outcome},${bt.fallen}` : ''}`;
     }
     let top = 0;
-    for (const c of match.combatants()) if (c.kills > top) top = c.kills;
-    return `${match.phase}|${match.inOvertime() ? 1 : 0}|${top}`;
+    let down = 0;
+    for (const c of match.combatants()) {
+      if (c.kills > top) top = c.kills;
+      if (!c.alive) down++;
+    }
+    const z = match.zombies;
+    return `${match.phase}|${match.inOvertime() ? 1 : 0}|${top}${z ? `|${z.wave},${z.fought === null ? 0 : 1},${down}` : ''}`;
   }
 
   /** A checkpoint of the match for a successor at `successor` (net/handoff.ts): people by hashed key only. */
@@ -1195,20 +1209,38 @@ export class MatchHost {
       const key = r.slot !== null ? this.keyOf(r) : null;
       if (key) keys.set(r.slot!, key);
     }
-    const keyOf = (c: Combatant) => {
-      const key = keys.get(c.slot) ?? (c === me ? this.opts.selfKey : c.away?.key) ?? null;
-      return key ? handoffKey(key) : null;
-    };
+    const hashed = (key: string | null | undefined) => (key ? handoffKey(key) : null);
+    // One account on two devices, this one and a friend's: its key brings the friend back to their own place (among friends
+    // an account has one), so this page's player goes without. Where that friend takes over, they need no key.
+    const hosts = hashed(this.opts.selfKey);
+    const theirs = [...[...keys].flatMap(([slot, k]) => (slot === successor ? [] : [k])), ...match.combatants().map((c) => c.away?.key)];
+    const mine = theirs.some((k) => hashed(k) === hosts) ? null : hosts;
+    const keyOf = (c: Combatant) => (c === me ? mine : hashed(keys.get(c.slot) ?? c.away?.key));
+    // Who left play in the match and may be back in it (this browser's own player keeps its slot while it watches).
+    const lf = match.checkpointLeavers((slot) => (slot === me?.slot ? mine : hashed(keys.get(slot))), successor);
     // Team scores: an objective mode's, or Team Deathmatch's ledger (Match.teamScores), so the successor keeps them as earned.
     const teams = match.teams ? [...match.teamScores()] : undefined;
     const carry = match.mode?.carryTimes?.().filter(([, s]) => s > 0);
     const kt = match.mode?.sideKills?.();
+    // (The order of `players`: checkpointPlayers goes through them the same way.)
+    const slots = match.combatants().map((c) => c.slot);
+    // A mode's own state, in play (Zombies' and Horde's best wave between matches too).
+    const playing = match.phase === 'playing';
+    const mode = playing ? (match.mode as (ModeLogic & Partial<Pick<KothMode, 'khState'> & Pick<FortsMode, 'fwState'>>) | null) : null;
+    const zo = match.zombies?.zoState();
+    const kh = mode?.khState?.();
+    const fw = mode?.fwState?.();
+    const rn = mode?.roundToPlay?.();
+    // What it counts down itself is the clock in an untimed match, so the checkpoint's age can be told (`c`).
+    const own = playing ? (zo?.[3] ?? kh?.[1] ?? fw?.s) : undefined;
+    const timeLeft = match.timeLeftSeconds() || own || 0;
     return {
       v: 1,
       map: this.map.metadata.id,
       rules: match.rules,
       phase: match.phase,
-      timeLeft: match.timeLeftSeconds(),
+      timeLeft,
+      ...(own !== undefined ? { c: timeLeft } : {}),
       fill: control.fill,
       skill: bots.skill.id,
       ...(teams?.length ? { teams } : {}),
@@ -1218,8 +1250,13 @@ export class MatchHost {
       ...(kt ? { kt } : {}),
       players: match.checkpointPlayers(keyOf, successor),
       ...((squads) => (squads ? { squads } : {}))(match.checkpointSquads()),
-      ...((bt) => (bt ? { bt } : {}))(match.mode?.btState?.()),
-      ...((vote) => (vote ? { vote } : {}))(this.voteCheckpoint(match, match.combatants().map((c) => c.slot))),
+      ...((bt) => (bt ? { bt: breakthroughToSend(bt, slots) } : {}))(match.mode?.btState?.()),
+      ...(zo ? { zo } : {}),
+      ...(kh ? { kh } : {}),
+      ...(rn ? { rn } : {}),
+      ...(fw ? { fw } : {}),
+      ...(lf.length ? { lf } : {}),
+      ...((vote) => (vote ? { vote } : {}))(this.voteCheckpoint(match, slots)),
       ...(this.banned.size ? { banned: [...this.banned].map((k) => (k.startsWith('h:') ? k : handoffKey(`pk:${k}`))) } : {}),
       ...(this.listing ? { listing: { name: this.listing.name } } : {}),
     };

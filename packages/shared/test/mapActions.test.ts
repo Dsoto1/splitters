@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { applyBrush, buildMapGeometry, coreCatalog, ENTITY_ROWS, GROUND_MATERIALS, isCoveredTile, loadMap, MapActions, MapPath, newMapDocument, newTerrain, pathGeometry, presetTiles, terrainHeightAt, type MapDocument, type MapStep, type TerrainData } from '../src/index.ts';
+import { applyBrush, buildMapGeometry, coreCatalog, ENTITY_ROWS, GROUND_MATERIALS, isCoveredTile, LEGACY_PACK_PROPS, loadMap, MapActions, MapPath, newMapDocument, newTerrain, pathGeometry, presetTiles, terrainHeightAt, type MapDocument, type MapStep, type TerrainData } from '../src/index.ts';
 import { stepChanges, type StepChanges } from './stepChanges.ts';
 
 const FIX = join(__dirname, 'fixtures/steps');
@@ -236,6 +236,17 @@ describe('MapActions', () => {
     expect(() => m.placeSetPiece('setpiece.chapel_aisle', 10, 10, 0)).toThrow(/overlaps/);
     expect(() => m.step({ op: 'explode' })).toThrow(/unknown step op "explode"/);
     expect(() => m.step({ op: 'option', find: { piece: 'setpiece.chapel_aisle', at: [9, 9, 0] }, name: 'form', value: 'enclosed' })).toThrow(/nothing matches/);
+  });
+
+  it('puts down no new piece of the two old asset packs; one the map has can still be moved, turned and scaled', () => {
+    const m = new MapActions(blank());
+    for (const id of LEGACY_PACK_PROPS) expect(() => m.placeProp(id, 60, 60), id).toThrow(/old asset pack/);
+    expect(() => m.step({ op: 'place', pick: 'prop:prop.hm_oven', x: 60, z: 60 })).toThrow('Oven (prop.hm_oven) comes from an old asset pack we no longer build with: take a piece of ours (maps that have one keep it)');
+    expect(m.history).toEqual([]);
+    const map = blank();
+    const had = new MapActions({ ...map, entities: [...map.entities, { id: 'oven', kind: 'prop', model: 'prop.hm_oven', position: [60, 0, 60], yaw: 0, scale: 1, solid: true, tint: null }] });
+    had.step({ op: 'move', id: 'oven', to: [62, null, 61], facing: 90, fields: { Scale: 1.5 } });
+    expect(had.doc.entities.find((e) => e.id === 'oven')).toMatchObject({ model: 'prop.hm_oven', position: [62, 0, 61], scale: 1.5 });
   });
 
   it('sets an option as the inspector does: the first choice is the default, left unset', () => {
