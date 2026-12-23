@@ -28197,23 +28197,32 @@ async function progressionFlow(browser) {
  */
 async function cardAboveVote(page, w, h, who = '') {
   await Promise.all(shots); // (As in winnerOnBoard.)
-  await page.setViewportSize({ width: w, height: h });
-  const seen = await page.waitForFunction((width) => {
-    const card = document.getElementById('match-progress');
-    const vote = document.getElementById('map-vote');
-    const bs = [...(card?.querySelectorAll('.mp-actions button') ?? [])];
-    if (innerWidth !== width || !card || card.hidden || card.dataset.done !== '1' || vote?.hidden !== false || !bs.length) return null;
-    const under = (b) => {
-      const r = b.getBoundingClientRect();
-      const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-      return at === b || b.contains(at) ? 'itself' : at ? (at.closest('#map-vote') ? 'the vote' : at.id || at.className) : 'nothing';
+  // Looked at in the drawn frames, as a player sees it, from before the change of size on. (A wait's own first look comes at once: in
+  // CI's Chromium, 141, the page has its new size by then but is told of it, the `resize` event, only with the next frame.)
+  await page.evaluate((width) => {
+    window.__cardSeen = null;
+    const look = () => {
+      if (window.__cardLook !== look) return;
+      const card = document.getElementById('match-progress');
+      const vote = document.getElementById('map-vote');
+      const bs = [...(card?.querySelectorAll('.mp-actions button') ?? [])];
+      if (innerWidth !== width || !card || card.hidden || card.dataset.done !== '1' || vote?.hidden !== false || !bs.length) return void requestAnimationFrame(look);
+      const under = (b) => {
+        const r = b.getBoundingClientRect();
+        const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return at === b || b.contains(at) ? 'itself' : at ? (at.closest('#map-vote') ? 'the vote' : at.id || at.className) : 'nothing';
+      };
+      const c = card.getBoundingClientRect();
+      const v = vote.getBoundingClientRect();
+      // (The room kept for the vote is this size's own, in the first frame of it: MapVoteHud.layout on a resize.)
+      const room = [parseFloat(document.getElementById('hud').style.getPropertyValue('--vote-h')), vote.offsetHeight + 16];
+      window.__cardSeen = { room, card: [Math.round(c.top), Math.round(c.bottom)], vote: [Math.round(v.top), Math.round(v.bottom)], buttons: Object.fromEntries(bs.map((b) => [b.id, under(b)])) };
     };
-    const c = card.getBoundingClientRect();
-    const v = vote.getBoundingClientRect();
-    // (The room kept for the vote is this size's own, in the first frame of it: MapVoteHud.layout on a resize.)
-    const room = [parseFloat(document.getElementById('hud').style.getPropertyValue('--vote-h')), vote.offsetHeight + 16];
-    return { room, card: [Math.round(c.top), Math.round(c.bottom)], vote: [Math.round(v.top), Math.round(v.bottom)], buttons: Object.fromEntries(bs.map((b) => [b.id, under(b)])) };
-  }, w, { timeout: T(30000) }).then((x) => x.jsonValue(), () => null);
+    window.__cardLook = look;
+    requestAnimationFrame(look);
+  }, w);
+  await page.setViewportSize({ width: w, height: h });
+  const seen = await page.waitForFunction(() => window.__cardSeen, null, { timeout: T(30000) }).then((x) => x.jsonValue(), () => null);
   // (Nothing to measure in time: which of the conditions it was.)
   const why = seen ? null : await page.evaluate(() => {
     const [card, vote] = ['match-progress', 'map-vote'].map((id) => document.getElementById(id));

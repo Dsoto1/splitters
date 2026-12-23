@@ -31,7 +31,15 @@ that did not: [matches.md](2026-12-23-proj-shot-a/matches.md).
 | A launcher fired, the nightly's list | 238 | 14 |
 | A launcher fired, Capture the Flag seeds 3 to 8 | 177 | 5 |
 
-With the hearing off (arm T) all 368 of the nightly's list were the same, so what differs here comes from bots hearing the shots.
+**The control, on A's own code:** the same checkout (`proto/proj-shot-arm-a` 04f7add45) with `PROJ_SHOT_ARM=T`,
+`bot-report --suite=all --seeds=1,2 --seconds=180` in 28 parts, held to B0's marks with `compare.py T`. The switch leaves out
+only what bots take from the new shots: the noise, and the mark that the shooter has just fired. **368 of 368 are the same tick
+for tick**, and in every other number but the shot counters. ([t-same-code.marks.json](2026-12-23-proj-shot-a/t-same-code.marks.json))
+
+So in these 368 matches every difference between A and B0 comes from bots hearing the shots and from the shooter being given away by them. A's code
+and content differ from B0's in more than that: the shots themselves, and the three `heard` lines. With the switch at T none of it
+moves a match. The three lines say how far those shots are heard, so they are part of the hearing. (The first arm T, on the
+older dc3d00cff, gave 368 of 368 too.) The control was not played on seeds 3 to 8.
 
 ## Against B0
 

@@ -324,6 +324,17 @@ export class CharacterLibrary {
 
   /** `alive`: whether the body is still wanted (a body that went before its turn is never built; GPT audit A04c). */
   async create(spec: CharacterSpec, name: string, alive?: () => boolean): Promise<CharacterInstance> {
+    const begun: (() => void)[] = [];
+    try {
+      return await this.build(spec, name, alive, begun);
+    } catch (e) {
+      // A file of it failed half way: what stood there of the body goes (it was left at the map's origin).
+      for (const undo of begun) undo();
+      throw e;
+    }
+  }
+
+  private async build(spec: CharacterSpec, name: string, alive: (() => boolean) | undefined, begun: (() => void)[]): Promise<CharacterInstance> {
     // A soldier NPC chosen as a player skin is drawn like that NPC (creatures go through the CreatureLibrary).
     const role = spec.armsOnly ? null : npcLookRole(spec.look);
     if (role && !NPC_ROLE_SPECS[role].creature) spec = { npc: { color: NPC_LOOK_COLORS[role] ?? '#d04a3a', scale: 1, female: role === 'sniper' } };
@@ -346,7 +357,7 @@ export class CharacterLibrary {
     /** The materials and textures this body cloned for itself (its parts' instancing, the atlas): freed with it, nothing shared. */
     const own = new OwnedAssets(this.scene, perfOn('bodyclones'));
     let joints: Map<string, TransformNode>;
-    let clips: Map<Clip, AnimationGroup>;
+    let clips = new Map<Clip, AnimationGroup>();
     let body: CharacterInstance['body'];
     let hands: CharacterInstance['hands'] = {};
     let hold: CharacterInstance['hold'];
@@ -356,6 +367,14 @@ export class CharacterLibrary {
     let hover: CharacterInstance['hover'];
     let hoverPose: CharacterInstance['hoverPose'];
     let clipLoops: CharacterInstance['clipLoops'];
+    const dispose = () => {
+      for (const g of new Set(clips.values())) g.dispose();
+      for (const o of owned) o.dispose();
+      disposeTree(holder);
+      // The cloned materials and texture wrappers (the pictures stay on the card while anything else uses them).
+      own.dispose();
+    };
+    begun.push(dispose);
 
     if (spec.npc) {
       // The rig's own mannequin: skeleton and clips come along with the instance.
@@ -363,6 +382,7 @@ export class CharacterLibrary {
       for (const n of inst.rootNodes) n.parent = holder;
       joints = jointMap(inst.rootNodes);
       clips = new Map(inst.animationGroups.map((g) => [g.name as Clip, g]));
+      owned.push(...inst.skeletons);
       for (const g of inst.animationGroups) g.stop();
       meshes.push(...holder.getChildMeshes());
       if (spec.npc.female) {
@@ -399,7 +419,6 @@ export class CharacterLibrary {
           clips.set(as, g);
         }
       }
-      owned.push(...inst.skeletons);
       holder.scaling.setAll(spec.npc.scale);
       body = 'mannequin';
     } else {
@@ -430,6 +449,7 @@ export class CharacterLibrary {
       const carrier = own.track(() => instance(() => carrierC!.instantiateModelsToScene((n) => n, true, { doNotInstantiate: true })));
       hands = handsOf(carrierC!);
       for (const n of carrier.rootNodes) n.parent = holder;
+      owned.push(...carrier.skeletons);
       const skeleton = carrier.skeletons[0]!;
       joints = jointMap(carrier.rootNodes);
       const anchor = carrier.rootNodes[0]!;
@@ -474,7 +494,6 @@ export class CharacterLibrary {
         const skin = of(headIndex).find(skinned) ?? of(0).find(skinned);
         meshes.push(...(skin ? skinGear(gear, skin, `${name}_gear`) : gear));
       }
-      owned.push(...carrier.skeletons);
       body = look.body;
       clips = this.retarget(rig, joints, `${name}_${look.body}`, look.body);
       const setId = spec.armsOnly ? null : clipSetOf(look);
@@ -544,13 +563,7 @@ export class CharacterLibrary {
       ...(hover ? { hover } : {}),
       ...(hoverPose ? { hoverPose } : {}),
       ...(clipLoops ? { clipLoops } : {}),
-      dispose: () => {
-        for (const g of new Set(clips.values())) g.dispose();
-        for (const o of owned) o.dispose();
-        disposeTree(holder);
-        // The cloned materials and texture wrappers (the pictures stay on the card while anything else uses them).
-        own.dispose();
-      },
+      dispose,
     };
   }
 
@@ -566,7 +579,8 @@ export class CharacterLibrary {
       }
     }
     for (const s of inst.skeletons) s.dispose();
-    for (const n of inst.rootNodes) n.dispose(true);
+    // (With its own joints: its meshes hang on the body's now. Every body of the female soldier left 70 of them in the scene.)
+    for (const n of inst.rootNodes) disposeTree(n);
     return out;
   }
 
