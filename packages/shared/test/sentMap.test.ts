@@ -7,6 +7,7 @@ import {
   NATURE_PLAYED_AS,
   RETIRED_MOUNTS,
   TILE_ALIASES,
+  ambientCarEntities,
   buildMapGeometry,
   loadMap,
   newTerrain,
@@ -48,6 +49,18 @@ describe("a match's map, as a joining player's page reads it", () => {
   it('swaps only a vehicle this build has none of any more', () => {
     const mounts = sent(olderHosts()).entities.filter((e) => e.kind === 'mount');
     expect(mounts.map((e) => [e.id, e.model])).toEqual(Object.entries(RETIRED_MOUNTS).map(([from, to]) => [`m_${from}`, to]));
+  });
+
+  it("a track's cars the same way: only a retired vehicle is swapped, in the map and in the cars that stand beside it", () => {
+    const square = [[-24, -24], [24, -24], [24, 24], [-24, 24]] as const;
+    const track = (ambientVehicle: string) => ({ id: 'race_track', points: square.map(([x, z]) => [x, 0, z]), closed: true, uses: ['road', 'race'], width: 12, style: 'asphalt', lay: false, race: { curbs: true, ambient: 2, ambientVehicle, pit: null }, curve: 'smooth' });
+    const base = { ...makeMap([], [[0, 0, 0]]), terrain: newTerrain(64, 2) };
+    for (const model of ['kart', 'buggy', 'hover_bike', 'speeder', 'troop_buggy']) {
+      const page = sent({ ...base, paths: [track(model)] } as unknown as MapDocument);
+      const played = (RETIRED_MOUNTS as Record<string, string>)[model] ?? model;
+      expect([model, page.paths![0]!.race!.ambientVehicle]).toEqual([model, played]);
+      expect([model, ambientCarEntities(page).map((c) => c.entity.model)]).toEqual([model, [played, played]]);
+    }
   });
 
   it("keeps its host's ground under a floor, and what stands on it", () => {
