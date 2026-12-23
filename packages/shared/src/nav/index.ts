@@ -1,3 +1,4 @@
+import { clearWay, type Disc } from './clearWay.ts';
 import { createNavMeshData, exportNavMesh, freeCompactHeightfield, freeContourSet, freeHeightfield, freePolyMesh, freePolyMeshDetail, getNavMeshPositionsAndIndices, importNavMesh, init as initRecast, NavMesh, NavMeshCreateParams, NavMeshQuery, QueryFilter } from 'recast-navigation';
 import { boxFootprint, boxesToTriangles, type WorldBox } from '../map/geometry.ts';
 import type { MapDocument } from '../map/schema.ts';
@@ -236,6 +237,53 @@ export interface NavExport {
   exposedArea: number;
   parkour: ParkourLink[];
   walkReach: Uint8Array | null;
+}
+
+const boxes = new WeakMap<NavGraph, Float32Array>();
+
+/** Each polygon's box on the ground: x and z, low and high (NavWorld.polysNear); worked out once a navmesh. */
+function polyBoxes(g: NavGraph): Float32Array {
+  const had = boxes.get(g);
+  if (had) return had;
+  const box = new Float32Array(g.count * 4);
+  for (let i = 0; i < g.count; i++) {
+    let x0 = Infinity;
+    let z0 = Infinity;
+    let x1 = -Infinity;
+    let z1 = -Infinity;
+    for (let k = g.vstart[i]!; k < g.vstart[i + 1]!; k++) {
+      const x = g.vxyz[k * 3]!;
+      const z = g.vxyz[k * 3 + 2]!;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (z < z0) z0 = z;
+      if (z > z1) z1 = z;
+    }
+    box[i * 4] = x0;
+    box[i * 4 + 1] = z0;
+    box[i * 4 + 2] = x1;
+    box[i * 4 + 3] = z1;
+  }
+  boxes.set(g, box);
+  return box;
+}
+
+/** Whether a way keeps out of `discs` (its first leg, out of one it starts in, aside). */
+function outside(p: readonly Vec3[], discs: readonly Disc[]): boolean {
+  for (let i = 1; i < p.length; i++) {
+    const a = p[i - 1]!;
+    const b = p[i]!;
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const l2 = dx * dx + dz * dz || 1e-9;
+    for (const d of discs) {
+      const t = Math.max(0, Math.min(1, ((d.pos.x - a.x) * dx + (d.pos.z - a.z) * dz) / l2));
+      const y = Math.abs(b.y - a.y) > Math.max(2, Math.sqrt(l2)) ? Math.min(a.y, b.y) : a.y + (b.y - a.y) * t;
+      if (Math.abs(y - d.pos.y) > 1.5 || (i === 1 && hypot(a.x - d.pos.x, a.z - d.pos.z) < d.r)) continue;
+      if (hypot(a.x + dx * t - d.pos.x, a.z + dz * t - d.pos.z) < d.r) return false;
+    }
+  }
+  return true;
 }
 
 /**
@@ -668,7 +716,7 @@ export class NavWorld {
     // one: a bot riding a button-called lift, or going for someone on one, stands on ground that's "gone" from where it
     // was. The bit is shared, so then no gone ground is kept off on that search; before, only that surface's.)
     if (this.goneOn && !((this.navMesh.getPolyFlags(s.nearestRef).flags | this.navMesh.getPolyFlags(e.nearestRef).flags) & this.goneFlag)) shut |= this.goneFlag;
-    const failKey = `${s.nearestRef}:${e.nearestRef}:${shut}`;
+    const failKey = `${s.nearestRef}:${e.nearestRef}:${shut}${this.closedKey}`;
     // A tall body, with low headroom on the map: round it, unless the route starts or ends under it (getting out from
     // under, or a goal there: crouching is the only way), or this start and end went under it before (crouching won:
     // the plain search, not the costly one that explores everything cheaper than going under).
@@ -691,7 +739,7 @@ export class NavWorld {
       }
       if (this.lastLow) {
         this.lowRoutes++;
-        if (heavy) {
+        if (heavy && !this.closedKey) {
           if (this.lowForced.size >= 4096) this.lowForced.clear();
           this.lowForced.add(`${s.nearestRef}:${e.nearestRef}`);
         }
@@ -733,6 +781,107 @@ export class NavWorld {
     sp.straightPathRefs.destroy();
     const last = out[out.length - 1];
     if (!last || hypot(last.x - end.x, last.z - end.z) > 0.5 || Math.abs(last.y - end.y) > 1) return null;
+    return out;
+  }
+
+  /**
+   * findPath with the ground within each of `discs` closed for this one search (an enemy's mines): the shortest way that
+   * keeps off every polygon that comes that near one; where that finds none, the way between the discs inside those
+   * polygons (wayBetween), so null means there is none. A start inside a disc goes straight out of it.
+   */
+  findPathClear(a: Vec3, b: Vec3, discs: readonly { pos: Vec3; r: number }[], shut = 0, open = 0, agile = false, tall = false): Vec3[] | null {
+    const ext = { x: 2, y: 3, z: 2 };
+    const s = this.query.findNearestPoly(a, { halfExtents: ext }).nearestRef;
+    const e = this.query.findNearestPoly(b, { halfExtents: ext }).nearestRef;
+    const was: [number, number][] = [];
+    for (const d of discs) {
+      for (const ref of this.polysNear(d.pos, d.r)) {
+        if (ref === s || ref === e) continue;
+        const f = this.navMesh.getPolyFlags(ref).flags;
+        if (f === 0) continue;
+        was.push([ref, f]);
+        this.navMesh.setPolyFlags(ref, 0);
+      }
+    }
+    this.closedKey = `:${discs.map((d) => `${d.pos.x.toFixed(1)},${d.pos.y.toFixed(1)},${d.pos.z.toFixed(1)}`).sort().join(';')}`;
+    let p: Vec3[] | null;
+    try {
+      p = this.findPath(a, b, shut, false, open, agile, tall);
+    } finally {
+      this.closedKey = '';
+      for (const [ref, f] of was) this.navMesh.setPolyFlags(ref, f);
+    }
+    return p && outside(p, discs) ? p : this.wayBetween(a, b, discs, shut, open, agile, tall);
+  }
+
+  /** findPathClear where closing whole polygons found none: the way between the discs inside them (nav/clearWay.ts), its corners cut where the ground allows. */
+  private wayBetween(a: Vec3, b: Vec3, discs: readonly Disc[], shut: number, open: number, agile: boolean, tall: boolean): Vec3[] | null {
+    const g = this.graph();
+    const ext = { x: 2, y: 3, z: 2 };
+    const s = this.query.findNearestPoly(a, { halfExtents: ext });
+    const e = this.query.findNearestPoly(b, { halfExtents: ext });
+    if (!s.success || !e.success || !s.nearestRef || !e.nearestRef || !this.routable(s.nearestRef - g.base, e.nearestRef - g.base)) return null;
+    // (Gone ground: as findPathNow.)
+    if (this.goneOn && !((g.flags[s.nearestRef - g.base]! | g.flags[e.nearestRef - g.base]!) & this.goneFlag)) shut |= this.goneFlag;
+    const way = clearWay(g, s.nearestRef - g.base, { ...s.nearestPoint }, e.nearestRef - g.base, { ...e.nearestPoint }, discs, shut, (d) => this.polysNear(d.pos, d.r).map((ref) => ref - g.base));
+    if (!way) return null;
+    const filter = this.filterFor(shut, open, agile, tall);
+    const out = [way[0]!];
+    for (let i = 0; i < way.length - 1; ) {
+      const from = way[i]!;
+      const ref = this.query.findNearestPoly(from, { halfExtents: { x: 0.3, y: 0.6, z: 0.3 } });
+      let j = i + 1;
+      while (ref.success && ref.nearestRef && j + 1 < way.length && Math.abs(way[j + 1]!.y - from.y) < 6 && outside([from, way[j + 1]!], discs)) {
+        const hit = this.query.raycast(ref.nearestRef, ref.nearestPoint, way[j + 1]!, { filter });
+        if (!hit.success || hit.t < 1) break;
+        j++;
+      }
+      out.push(way[j]!);
+      i = j;
+    }
+    return out;
+  }
+
+  /** While findPathClear searches: what is closed, for the routes known not to exist. */
+  private closedKey = '';
+  private readonly nearCache = new Map<string, number[]>();
+
+  /** The polygons (and links) that come within `r` m of `p` on its level. */
+  private polysNear(p: Vec3, r: number): number[] {
+    const key = `${p.x},${p.y},${p.z},${r}`;
+    const had = this.nearCache.get(key);
+    if (had) return had;
+    const g = this.graph();
+    const box = polyBoxes(g);
+    const out: number[] = [];
+    for (let i = 0; i < g.count; i++) {
+      if (box[i * 4]! > p.x + r || box[i * 4 + 1]! > p.z + r || box[i * 4 + 2]! < p.x - r || box[i * 4 + 3]! < p.z - r) continue;
+      const v0 = g.vstart[i]!;
+      const n = g.vstart[i + 1]! - v0;
+      let inside = n > 2;
+      let sign = 0;
+      let near = false;
+      let low = Infinity;
+      let high = -Infinity;
+      for (let j = 0; j < n; j++) {
+        const a = (v0 + j) * 3;
+        const b = (v0 + ((j + 1) % n)) * 3;
+        const ax = g.vxyz[a]!;
+        const az = g.vxyz[a + 2]!;
+        const dx = g.vxyz[b]! - ax;
+        const dz = g.vxyz[b + 2]! - az;
+        low = Math.min(low, g.vxyz[a + 1]!);
+        high = Math.max(high, g.vxyz[a + 1]!);
+        const side = Math.sign(dx * (p.z - az) - dz * (p.x - ax));
+        if (side && sign && side !== sign) inside = false;
+        if (side) sign = side;
+        const t = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz || 1e-9)));
+        if (hypot(ax + dx * t - p.x, az + dz * t - p.z) < r) near = true;
+      }
+      if ((near || inside) && p.y > low - 1.55 && p.y < high + 1.55) out.push(g.base + i);
+    }
+    if (this.nearCache.size >= 256) this.nearCache.clear();
+    this.nearCache.set(key, out);
     return out;
   }
 
