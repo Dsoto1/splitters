@@ -149,13 +149,14 @@ export function createArsenalProjectile(scene: Scene, id: number, look: Projecti
       else add(CreateSphere(`goo_${id}`, { diameter: 0.28, segments: 8 }, scene)).material = mat(scene, '#ff5ac8', 0.5);
       break;
     case 'foam': {
-      // The Barrier Foam Cannon's glob: a fat off-white blob with two smaller ones strung out behind it (along -z).
+      // The Barrier Foam Cannon's glob: a lumpy off-white clot, its lumps to every side (whoever fired it sees it from
+      // behind, where blobs strung out along its way line up into a knob), a last drop trailing.
       const foam = mat(scene, FOAM_COLOR);
-      for (const [i, d, y, z] of [[0, 0.32, 0, 0], [1, 0.19, -0.03, -0.2], [2, 0.1, 0.02, -0.36]] as const) {
+      for (const [i, d, x, y, z] of [[0, 0.27, 0, 0, 0], [1, 0.19, 0.1, 0.05, -0.05], [2, 0.2, -0.1, 0.03, -0.03], [3, 0.17, 0.03, -0.1, -0.06], [4, 0.13, -0.05, 0.11, -0.08], [5, 0.08, 0.04, 0.02, -0.3]] as const) {
         const blob = add(CreateSphere(`foamGlob_${id}_${i}`, { diameter: d, segments: 8 }, scene));
         blob.material = foam;
-        blob.position.set(0, y, z);
-        blob.scaling.set(1, 0.88, 1.15);
+        blob.position.set(x, y, z);
+        blob.scaling.set(1, 0.9, 1.15);
       }
       break;
     }
