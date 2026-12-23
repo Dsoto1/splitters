@@ -45,7 +45,8 @@ const ROOT = new URL('../../', import.meta.url).pathname;
 const ASSETS = `${ROOT}packages/client/dist/assets/`;
 const CHUNK = ASSETS + readdirSync(ASSETS).find((f) => /^asb5_jaded-.*\.js$/.test(f));
 const BUILT = readFileSync(CHUNK, 'utf8');
-if (!/proto_jd_o0/.test(BUILT)) throw new Error('the map chunk is not the review map as built (is another run using it?)');
+// (The review map as built, or a stage of this script that a killed run left there: either gives the document's frame.)
+if (!/asb5_jaded/.test(BUILT)) throw new Error('the map chunk is not the review map');
 const base = (await import(`data:text/javascript;base64,${Buffer.from(BUILT).toString('base64')}`)).default;
 process.on('exit', () => writeFileSync(CHUNK, BUILT));
 process.on('SIGTERM', () => process.exit(143));
@@ -124,7 +125,8 @@ async function pageStage([slots, regions, grabSrc]) {
     if (inStage(c) && Math.max(e.x, e.y, e.z) < 3) things.push(m);
   }
   const solid = things.filter((m) => { const mt = m.material; return mt && !(mt.needAlphaBlending?.() || mt.alpha < 1 || mt.opacityTexture || m.visibility < 1); });
-  const seen = { things: things.length, solid: solid.length, names: [...new Set(things.map((m) => `${m.name.replace(/\d+/g, '#')}${m.skeleton ? '*' : ''}${solid.includes(m) ? '' : '~'}`))].slice(0, 60) };
+  const ringKey = things.filter((m) => /pickupShape_\d+$|_ring$/.test(m.name)).map((m) => `${m.name}:${m.thinInstanceCount ?? 0}`).sort().join(' ');
+  const seen = { things: things.length, solid: solid.length, rings: ringKey, names: [...new Set(things.map((m) => `${m.name.replace(/\d+/g, '#')}${m.skeleton ? '*' : ''}${solid.includes(m) ? '' : '~'}`))].slice(0, 60) };
   if (!window.__flat) {
     const Std = sc.materials.find((m) => m.getClassName?.() === 'StandardMaterial')?.constructor;
     if (!Std) return { seen, error: 'no StandardMaterial in the scene' };
@@ -173,7 +175,9 @@ for (const wall of WANT) for (const hour of HOURS) {
     await page.waitForFunction((n) => window.__cs?.local?.alive && window.__cs.phase() === 'playing' && (n < 2 || window.__couch?.seats?.[0]?.seat?.local?.alive), SEATS, { timeout: 300000, polling: 500 });
     const sim = (f, arg) => page.evaluate(([s, x]) => window.__sim.eval(s, x), [f.toString(), arg]);
     const keep = await page.evaluate(() => [window.__cs.slot, ...(window.__couch?.seats ?? []).map((s) => s.seat.slot)]);
-    for (let i = 0; i < 20; i++) { if (await sim((m, _me, keep) => ['embers', 'tide'].every((t) => m.slots.some((c) => c && !keep.includes(c.slot) && (c.bot || c.kind === 'bot') && c.alive && c.faction === t)), keep)) break; await sleep(1000); }
+    // Every bot is held from its first moment (no step, no shot: nothing may mark the wall before the pictures).
+    const calm = (m, _me, keep) => { for (const c of m.slots) { if (!c || keep.includes(c.slot) || c.queue.held) continue; c.queue.push = (...inputs) => Array.prototype.push.apply(c.queue, inputs.map((i) => ({ ...i, forward: 0, right: 0, buttons: 0, yaw: Math.PI, pitch: 0 }))); c.queue.held = true; c.queue.length = 0; } return 1; };
+    for (let i = 0; i < 40; i++) { await sim(calm, keep); if (await sim((m, _me, keep) => ['embers', 'tide'].every((t) => m.slots.some((c) => c && !keep.includes(c.slot) && (c.bot || c.kind === 'bot') && c.alive && c.faction === t)), keep)) break; await sleep(500); }
     // One bot of each team stays, held (it takes no step and fires nothing of its own); the others leave.
     const info = await sim((m, _me, [keep, spots]) => {
       const fighters = {};
@@ -214,7 +218,7 @@ for (const wall of WANT) for (const hour of HOURS) {
       });
     }, [Q, slots]);
     const shots = [];
-    for (const look of LOOKS) for (const s of look === 'own' ? SHOTS : SHOTS.filter((x) => x.name !== 'east-6')) {
+    for (const look of LOOKS) for (const s of look === 'own' ? [...SHOTS, { ...SHOTS[0], name: 'west-6-late' }] : SHOTS.filter((x) => x.name !== 'east-6')) {
       if (look !== 'own') { await sim((m, _me, [slots, look]) => { for (const sl of slots) m.swapLook(m.slots[sl], look); return 1; }, [slots, look]); await sleep(1500); }
       const NAME = look === 'own' ? s.name : `${s.name}-${look.replace(/^core\./, '')}`;
       for (let i = 0; i < SEATS; i++) await page.evaluate(new Function(`return (${SRC.place})`)(), [i, { pos: s.pos, ...aim(s) }]);
@@ -222,17 +226,21 @@ for (const wall of WANT) for (const hour of HOURS) {
       await page.evaluate(new Function(`return (${SRC.settle})`)(), false);
       let r = null;
       // (Bodies and pickup models may still be loading: until both fighters' bodies are drawn and nothing new comes.)
-      let last = -1;
-      for (let i = 0; i < 30; i++) {
+      // The first picture of a load also waits for the pickups' floor rings: four looks alike (on High the rifle's
+      // ring came later than the rest).
+      let last = -1, lastRings = null, same = 0;
+      const first = shots.length === 0;
+      for (let i = 0; i < 40; i++) {
         r = await page.evaluate(pageStage, [slots, REGS, SRC.grab]);
         const bodies = (r.seen?.names ?? []).filter((n) => n.includes('*')).length;
-        if (r.a && bodies >= 2 && r.seen.things === last) break;
+        same = r.seen?.rings === lastRings ? same + 1 : 0; lastRings = r.seen?.rings;
+        if (r.a && bodies >= 2 && (r.seen.things === last || i >= 5) && (!first || same >= 3 || i >= 25)) break;
         last = r.seen?.things ?? -1;
         await sleep(700);
       }
       if (!r.a) { log(`${NAME}: no picture ${JSON.stringify(r).slice(0, 300)}`); continue; }
       for (const x of ['a', 'm', 'b']) writeFileSync(`${OUT}/${TAG}-${NAME}-${x}.png`, Buffer.from(r[x].png, 'base64'));
-      writeFileSync(`${OUT}/${TAG}-${NAME}.json`, JSON.stringify({ tag: TAG, quality: Q, seats: SEATS, hour, wall, paint: WALLS[wall], shot: s.name, look, looks: look === 'own' ? info.looks : { orange: look, blue: look }, dist: s.name.endsWith('18') ? 18 : 6, things: THINGS, seen: r.seen, info, ...r.a.meta }));
+      writeFileSync(`${OUT}/${TAG}-${NAME}.json`, JSON.stringify({ tag: TAG, quality: Q, seats: SEATS, hour, wall, paint: WALLS[wall], shot: NAME, look, looks: look === 'own' ? info.looks : { orange: look, blue: look }, dist: s.name.includes('18') ? 18 : 6, things: THINGS, seen: r.seen, info, ...r.a.meta }));
       shots.push({ shot: NAME, seen: r.seen });
       log(`${NAME} ${JSON.stringify(r.seen).slice(0, 700)}`);
     }
