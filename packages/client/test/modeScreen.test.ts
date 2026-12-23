@@ -260,3 +260,47 @@ describe('King of the Hill: the line and its sound, by side', () => {
     expect(played).toEqual(['objective.new', 'cue.chime', 'cue.buzzer']);
   });
 });
+
+describe('the minimap has the hill, both flag bases and a flag that is away', () => {
+  const flags = [0, 1].map((i) => ({ kind: 'flag', team: TEAMS[i]!.id, position: [20 * i - 10, 0, 0], radius: 2 }));
+  const row = (i: number, state: number, x: number, carrier = -1) => [i, state, x, 0, state === FLAG_HOME ? 0 : 3, carrier, 0];
+  const blips = (s: ReturnType<typeof seat>) => s.m.minimapBlips().map((b) => `${b.label} ${b.color} ${b.x},${b.z}`);
+  const BASES = ['⌂ #ff8a3a -10,0', '⌂ #5ab0ff 10,0'];
+
+  it('both bases with the flags home; a dropped one and a carried one where they are, in their colour', () => {
+    for (const team of [0, 1] as const) {
+      const s = seat('core.ctf', TEAMS[team]!, flags);
+      s.see({ fl: [row(0, FLAG_HOME, -10), row(1, FLAG_HOME, 10)] });
+      expect(blips(s)).toEqual(BASES);
+      s.see({ fl: [row(0, FLAG_DROPPED, 2), row(1, FLAG_CARRIED, 6, 7)] });
+      expect(blips(s)).toEqual([...BASES, '⚑ #ff8a3a 2,3', '⚑ #5ab0ff 6,3']);
+      // A carrier drawn this frame: where they are drawn, as the marker.
+      s.m.frame([{ slot: 7, x: 7.5, y: 0, z: 1 }] as never, { x: 0, y: 1.6, z: 0 }, 0, 0);
+      expect(blips(s)).toEqual([...BASES, '⚑ #ff8a3a 2,3', '⚑ #5ab0ff 7.5,1']);
+      s.see({ fl: [row(0, FLAG_HOME, -10), row(1, FLAG_HOME, 10)] });
+      expect(blips(s)).toEqual(BASES);
+    }
+  });
+
+  it('not the one you carry yourself (no marker either): the arrow is you', () => {
+    const s = seat('core.ctf', TEAMS[0]!, flags);
+    s.see({ fl: [row(0, FLAG_HOME, -10), row(1, FLAG_CARRIED, 6, 0)] });
+    expect(blips(s)).toEqual(BASES);
+    const other = seat('core.ctf', TEAMS[1]!, flags);
+    other.see({ fl: [row(0, FLAG_HOME, -10), row(1, FLAG_CARRIED, 6, 9)] });
+    expect(blips(other)).toEqual([...BASES, '⚑ #5ab0ff 6,3']);
+  });
+
+  it('the hill in play, in the colour of its marker', () => {
+    const s = seat('core.koth', TEAMS[0]!, [{ kind: 'hill', position: [5, 0, 2], radius: 4 }, { kind: 'hill', position: [-5, 0, 2], radius: 4 }]);
+    for (const [hl, want] of [
+      [[0, -1, 30], '▲ #f2f2f2 5,2'],
+      [[0, 1, 20], '▲ #5ab0ff 5,2'],
+      [[0, -2, 10], '▲ #ffb03b 5,2'],
+      [[1, -1, 30], '▲ #f2f2f2 -5,2'],
+    ] as const) {
+      s.see({ hl });
+      expect(blips(s)).toEqual([want]);
+    }
+  });
+});

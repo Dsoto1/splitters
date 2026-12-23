@@ -4999,8 +4999,8 @@ export class GameSession {
       for (let i = blips.length - 1; i >= 0; i--) if (squad.isMate(visible[i]!, slot)) blips.splice(i, 1);
       blips.push(...squad.blips(slot, (slot) => mates.get(slot) ?? null));
     }
-    // The mode's objectives (Breakthrough's in play), pinned to the rim when out of range.
-    blips.push(...(this.modeHud?.minimapBlips() ?? []));
+    // The mode's objectives as this player's own markers have them, pinned to the rim when out of range.
+    blips.push(...((this.others.find((o) => o.slot === slot)?.mode ?? this.modeHud)?.minimapBlips() ?? []));
     // Pings show on the minimap too (pruned for this player as their view's markers are: pings.ts, HU04).
     blips.push(...(pings ?? this.pings).blips({ me: slot, hud, now: performance.now() }));
     // A UAV sweep puts every enemy (and hostile NPC) on the map too, the nearest first past its cap (uavBlips.ts, HU03).

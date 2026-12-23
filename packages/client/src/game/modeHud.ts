@@ -105,9 +105,21 @@ export class ModeHud {
     return e?.kind === 'objective' ? { label: e.label, kind: e.objective, sector: e.sector } : { label: '?', kind: 'zone', sector: 0 };
   }
 
-  /** Breakthrough: the objectives in play as minimap blips (labelled squares, held at the rim when far). */
+  /** The hill's colour: its holder's, contested, or nobody's. */
+  private hillColor(holder: number): string {
+    return this.teams[holder]?.color ?? (holder === -2 ? '#ffb03b' : '#f2f2f2');
+  }
+
+  /**
+   * What the mode is about as minimap blips (labelled squares, held at the rim when far), in the colours and signs of
+   * the markers: the hill in play, the flags' bases and a flag that is away (not the one this player carries: no
+   * marker shows it either), Breakthrough's objectives in play.
+   */
   minimapBlips(): MinimapBlip[] {
-    const bo = this.md?.bo;
+    const { bo, hl, fl } = this.md ?? {};
+    const hill = hl && this.map.entities[hl[0]];
+    if (hl && hill) return [{ x: hill.position[0], z: hill.position[2], color: this.hillColor(hl[1]!), label: '▲' }];
+    if (fl) return [...[...this.flagHomes].map(([ti, [x, z]]) => ({ x, z, color: this.teams[ti]!.color, label: '⌂' })), ...this.flagsAway];
     if (!bo) return [];
     return bo.flatMap(([i, state]) => {
       if (state !== BT_OBJ_ACTIVE && state !== BT_OBJ_PLANTED) return [];
@@ -135,6 +147,10 @@ export class ModeHud {
 
   /** The sides swapped before this round, until its start says so. */
   private swapped: { round: number; text: string } | null = null;
+
+  /** Flags: where each team's stands at home ([x, z] by team index), and the ones away as drawn (minimapBlips). */
+  private readonly flagHomes = new Map<number, [number, number]>();
+  private flagsAway: MinimapBlip[] = [];
 
   /** King of the Hill: what to call (null: the match is over). */
   private hillCalls: HillCalls | null = new HillCalls();
@@ -341,6 +357,7 @@ export class ModeHud {
     if (!this.first) this.visuals.update(md, poses, this.slot(), eye ? { x: eye.x, y: eye.y - 1.6, z: eye.z } : null, now);
     if (!md) return;
     const mine = this.myTeam?.id;
+    this.flagsAway = [];
     const parts: string[] = [];
     const markers: Parameters<Hud['setModeMarkers']>[0] = [];
     const mark = (id: string, p: Vec3, color: string, icon: string, label: string) => {
@@ -369,6 +386,13 @@ export class ModeHud {
       // Markers: the enemy flag (go get it), your flag when it's away; your base while you carry theirs.
       const pose = state === FLAG_CARRIED ? poses.find((p) => p.slot === carrier) : undefined;
       const at = pose ? { x: pose.x, y: pose.y, z: pose.z } : { x, y, z };
+      // (The minimap's: minimapBlips. A base is where its flag stands at home: Fort Wars may have put it elsewhere.)
+      if (state === FLAG_HOME) this.flagHomes.set(ti, [x, z]);
+      else if (!this.flagHomes.has(ti)) {
+        const spot = this.map.entities.find((e) => e.kind === 'flag' && e.team === t.id)?.position;
+        if (spot) this.flagHomes.set(ti, [spot[0], spot[2]]);
+      }
+      if (state !== FLAG_HOME && carrier !== this.slot()) this.flagsAway.push({ x: at.x, z: at.z, color: t.color, label: '⚑' });
       if (carrier !== this.slot() && (!ours || state !== 0)) mark(`flag_${t.id}`, at, t.color, '⚑', ours ? (state === FLAG_CARRIED ? 'Stop them' : 'Return') : state === FLAG_CARRIED ? 'Escort' : 'Take');
     }
     if (md.fl) {
@@ -380,7 +404,7 @@ export class ModeHud {
       this.hillCall(index, holder, now);
       const e = this.map.entities[index];
       const who = holder >= 0 ? this.teams[holder] : undefined;
-      const color = who?.color ?? (holder === -2 ? '#ffb03b' : '#f2f2f2');
+      const color = this.hillColor(holder);
       const word = holder === -2 ? 'Contested' : who ? `${teamSymbolSvg(holder)}${escapeHtml(who.name)} holding` : 'Nobody holding';
       parts.push(`<span class="ms" data-hill="${holder}" style="color:${color}"><b>▲</b><em>Hill: ${word}${secs ? ` · moves in ${secs}s` : ''}</em></span>`);
       if (e) mark('hill', { x: e.position[0], y: e.position[1], z: e.position[2] }, color, '▲', 'Hill');
