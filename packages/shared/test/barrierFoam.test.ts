@@ -3,7 +3,7 @@
  * as a wall on the sandbags' code, neutral, two standing for each player, its charge back when it can't set.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUTTON_FIRE, BUTTON_USE, DEFAULT_TDM_RULES, getWeapon, initPhysics, weaponCode, type CoverSnapshot, type MapDocument, type MapEntity, type SnapshotMessage } from '../src/index.ts';
+import { BUTTON_FIRE, BUTTON_JUMP, BUTTON_USE, DEFAULT_TDM_RULES, getWeapon, initPhysics, weaponCode, type CoverSnapshot, type MapDocument, type MapEntity, type SnapshotMessage } from '../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
 import { SnapshotBinaryDecoder, SnapshotBinaryEncoder } from '../src/net/snapshotBinary.ts';
 import type { Vec3 } from '../src/math.ts';
@@ -247,6 +247,32 @@ describe('the Barrier Foam Cannon', () => {
     expect(mag(me)).toBe(1);
     press(match, me, 0, 3 * 8 * 60 + 60);
     expect(mag(me)).toBe(4);
+  });
+
+  it('keeps its charges over a change of host', () => {
+    const { match, me } = yardWith();
+    me.weapons.get(code())!.mag = 2;
+    const kept = match.checkpointPlayers(() => null, null).find((p) => p.name === me.name)!;
+    const next = new Match(yard(), rules);
+    const again = next.addHuman('me')!;
+    next.restoreCombatant(again, kept);
+    expect(mag(again)).toBe(2);
+  });
+
+  it('can be climbed over by anybody, on foot: jump while walking into it (B7)', () => {
+    const { match, me, mate, foe } = yardWith();
+    fire(match, me);
+    const f = foams(match)[0]!;
+    for (const c of [mate, foe, me]) {
+      at(c, f.pos.x - 1.2, f.pos.z);
+      c.yaw = Math.PI / 2;
+      for (let i = 0; i < 90; i++) {
+        match.queueInputs(c.slot, [{ seq: ++seq, buttons: i === 5 ? BUTTON_JUMP : 0, forward: 1, right: 0, yaw: c.yaw, pitch: 0 } as never]);
+        match.step();
+      }
+      expect(c.move.pos.x).toBeGreaterThan(f.pos.x + 1);
+      at(c, 30, 2 + c.slot * 2);
+    }
   });
 
   it('stays when its shooter leaves (B17)', () => {
