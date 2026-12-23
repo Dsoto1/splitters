@@ -8,10 +8,14 @@ import {
   RETIRED_MOUNTS,
   TILE_ALIASES,
   ambientCarEntities,
+  applyCommand,
   buildMapGeometry,
+  buildingDefinition,
   loadMap,
   newTerrain,
+  placeStructureCommand,
   propAlias,
+  terrainCuts,
   type MapDocument,
   type MapEntity,
 } from '../src/index.ts';
@@ -75,6 +79,19 @@ describe("a match's map, as a joining player's page reads it", () => {
     expect(places(page)).toEqual(places(host));
     // (A map's file: worked out by the build that plays it.)
     expect(sent(host, false).terrain!.heights).not.toEqual(host.terrain!.heights);
+  });
+
+  // (What is placed by the ground's height alone, plants, asks the ground itself: a joining player saw grass in a cellar.)
+  it("knows where its host's ground has been cut away for a cellar", () => {
+    const house = buildingDefinition('local.cellar', 'House with a cellar', { roof: 'flat', storeys: [-1, 0].map((z) => ({ z, bays: ['0,0', '1,0', '0,1', '1,1'] })) });
+    const made: MapDocument = { ...makeMap([], [[20, 0, 20]]), terrain: newTerrain(64, 2), setPieceDefs: [house] };
+    const placed = placeStructureCommand(made, house, { x: 0, y: 0, rotation: 0, seat: { mode: 'snap', at: 'average' }, ground: 'none' });
+    if ('error' in placed) throw new Error(placed.error);
+    const file = loadMap(JSON.parse(JSON.stringify(applyCommand(made, placed.command))));
+    if (!file.ok) throw new Error(JSON.stringify(file.issues.slice(0, 3)));
+    const host = file.map;
+    expect(terrainCuts(host.terrain!).length).toBeGreaterThan(0);
+    expect(terrainCuts(sent(host).terrain!)).toEqual(terrainCuts(host.terrain!));
   });
 
   it("control: a map's file plays the replacements, as before", () => {
