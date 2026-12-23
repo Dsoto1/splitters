@@ -3216,15 +3216,16 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-four .vit-row.ar b { font-size: 14px; }
 #hud.hud-four #vitals .bar { width: 50px; }
 /* Rounds: loaded, reserve, grenades and the second trigger's on one row; the gun's name and its modes as it changes. */
-#hud.hud-four #ammo { right: 10px; bottom: 12px; padding: 4px 14px 4px 11px; flex-flow: row wrap; justify-content: flex-end; align-items: baseline; column-gap: 8px; }
-#hud.hud-four #ammo > :is(#weapon-name, #fire-mode, #plant-hint, #shield-wear) { flex: 0 0 100%; justify-content: flex-end; text-align: right; }
-#hud.hud-four #ammo:not(.named) #ammo-alt[data-left]:not([data-left='']) { padding-left: 8px; border-left: 1px solid var(--line); line-height: 18px; }
+#hud.hud-four #ammo { right: 10px; bottom: 12px; padding: 4px 17px 4px 9px; display: grid; grid-template-columns: 1fr auto; justify-items: end; align-items: baseline; }
+#hud.hud-four #ammo > :is(#weapon-name, #fire-mode, #plant-hint, #shield-wear), #hud.hud-four #ammo.named > #ammo-alt { grid-column: 1 / -1; white-space: nowrap; }
+#hud.hud-four #ammo:not(.named) #ammo-alt[data-left]:not([data-left='']) { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--line); line-height: 18px; }
+#hud.hud-four #ammo:has(#weapon-name:empty) { display: none; }
 #hud.hud-four #ammo-count { font-size: 28px; }
 #hud.hud-four #ammo-count.reloading { font-size: 17px; }
 #hud.hud-four #ammo-reserve { font-size: 15px; }
 #hud.hud-four #throwable { margin-left: 4px; padding-left: 8px; font-size: 15px; }
 #hud.hud-four #ammo:not(.named) :is(#weapon-name, #fire-mode) { display: none; }
-#hud.hud-four :is(#ammo-alt, #weapon-name, #fire-mode, #fire-mode kbd) { font-size: 12px; }
+#hud.hud-four :is(#ammo-alt, #weapon-name, #fire-mode, #fire-mode kbd, #plant-hint, #plant-hint kbd, #shield-wear small) { font-size: 12px; }
 #hud.hud-four #ammo:not(.named) #ammo-alt { font-size: 0; letter-spacing: 0; }
 #hud.hud-four #ammo:not(.named) #ammo-alt[data-left]:not([data-left=''])::after { content: 'ALT ' attr(data-left); font-size: 12px; letter-spacing: 0.06em; }
 #hud.hud-four #weapon-bar { display: none; }
