@@ -5,6 +5,10 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Claim (2026-12-23 12:42 UTC, lane B weapons session): OWN-STAR-FRAME, your own muzzle star is drawn at least once a shot
+- Branch `wip/fix-own-star` e6142e9ab from `wip/lane-b-next-7` b96a99778, on lane B's lead's order of 12:16 UTC. Built (the claim came after the first commit, 12:42).
+- Files: `packages/client/src/game/muzzleVisuals.ts` (`OwnStar`), `packages/client/src/game/view.ts` (only your own star's lines: the shot's kick and `updateViewmodel`), `packages/client/test/ownStarFrame.test.ts`, CHANGELOG. No merge, prepush or check before the lead says so.
+
 ## Claim (2026-12-23 11:32 UTC, lane B's lead): BT-EMPTY-ATTACK, Breakthrough with nobody on one side (owner, 11:14 UTC; GPT's MASTER e7776cdef)
 - Branch `wip/fix-bt-empty-attack` from `wip/lane-b-next-7` e88d3560c (JOIN-PLACES and HOST-ALT-ROUNDS are in it); rides that play round. The lead writes it, core-feel's session reads it.
 - Files: `packages/shared/src/sim/modes/breakthrough.ts` (`step`'s part for an empty side, `startRound`, `btState` and `restoreBtState`), one optional question in `packages/shared/src/sim/modes/types.ts` with its answer in `packages/shared/src/sim/match.ts` beside `forgetDue`, one condition of `comeIn` there (an empty side of Breakthrough no longer plays at once on an empty pool), `packages/shared/src/net/handoff.ts` (`BreakthroughCheckpoint`: two optional fields), `packages/shared/test/{breakthrough,joinRandom,handoff}.test.ts`, docs/GAME_MODES.md, docs/MULTIPLAYER_PROTOCOL.md, CHANGELOG.
@@ -19,6 +23,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - Files: `packages/shared/src/sim/spawns.ts` (`pickSpawn` only), its test in `packages/shared/test`, one line in docs/GAME_MODES.md "Spawns", CHANGELOG. No weight, no `content/match-play.json`, no `match.ts`; not `otherSpawns`. Lands with a later play round. No merge, prepush or check before the lead says so.
 
 ## Claim (2026-12-23 11:15 UTC, lane B weapons session): SIDESTEP-EDGE, a bot's sidestep in a fight looks for the edge too
+- **Built and counted, ready for the lead's word:** 2805a5971, docs/bots/2026-12-23-sidestep-edge.md. Void Yard 87 falls to 11 over 12 matches; nothing measurable changes on the 62 other maps. Not played: the 368 matches.
 - Branch `wip/fix-sidestep-edge` from `wip/lane-b-next-7` 0278b9d15 (lane B's lead's order of 10:54 UTC, QUEUE "SIDESTEP-EDGE").
 - Files: `packages/shared/src/bots/brain.ts` (only the sidestep in a fight and, if they don't look either, the dodges; one entry in `BOT_SWITCHES`), a new test in `packages/shared/test`, docs/BOTS.md, CHANGELOG. Not the parked footing set. No merge, prepush or check before the lead says so.
 
