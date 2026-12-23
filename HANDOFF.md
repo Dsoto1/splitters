@@ -5,6 +5,9 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Claim (2026-12-23 21:22 UTC, by lane B's lead for the weapons session): RAIL-OUT-OF-PLAY, ground you can jump back from is in play for the watch (QUEUE, Bugs)
+- `wip/rail-out-of-play` from main d776f57f8; first cut 6d19a2c22 read. Files: `packages/shared/src/sim/match.ts` (`standsInPlay`, new, beside `inPlay`; one line in the out-of-play watch; `JUMP_CLEARS`), `packages/shared/src/nav/index.ts` (`hopsBack`, new, with `HOP_REACH` and `HOP_DROP`; nothing of `solo.ts`, `winding.ts` or the four places lane A changed for the winding stairs), `packages/shared/test/outOfBounds.test.ts`. No map, no format, no hub file. Bots' own ways, starts and waves stay as they are. Worked on after the Barrier Foam; no scorecard comparison across PARAPET-SOLID's landing.
+
 ## Claim (2026-12-23 19:49 UTC, the perf session, by lane B's lead): SUN-STRIP-ENDS, the strips against lines of sun lap over their faces
 - **Files:** `packages/client/src/game/sunSkirts.ts`, `packages/client/test/sunSkirts.test.ts`, one changelog line. Branch `wip/fix-sun-strip-ends` 551c5d0e4 on main f97425a37. No other drawing file, no map. Rides in LANE-B-NEXT-9.
 
