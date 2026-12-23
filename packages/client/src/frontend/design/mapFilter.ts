@@ -1,6 +1,6 @@
 import type { GameMode } from '@tiletrigger/shared';
 import { el } from '../setupControls.ts';
-import { asChecks, chips, heading, note, openWindow, row, sign } from './parts.ts';
+import { asChecks, chips, counted, heading, note, openWindow, row, sign } from './parts.ts';
 import { modeSign } from './modeSigns.ts';
 
 /**
@@ -85,7 +85,7 @@ function open<Sort extends string, View extends string>(o: MapFilterOptions<Sort
     const at = document.activeElement?.id;
     o.collections(collections);
     dress(collections, (b) => `map-kind-${b.dataset.kind}`);
-    holds.textContent = collections.querySelector<HTMLElement>('.on')?.title ?? '';
+    holds.replaceChildren(...counted(collections.querySelector<HTMLElement>('.on')?.title ?? ''));
     lists.replaceChildren(...o.lists().map((l) => {
       const b = el('button', { type: 'button', class: `d-chip${l.on ? ' on' : ''}`, id: `map-tab-${l.id}`, textContent: l.label, title: l.tip });
       b.dataset.tab = l.id;

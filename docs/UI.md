@@ -53,6 +53,9 @@ Shared components: `.panel`/`.panel-title`, `.tabs` with `.bumper` keys,
       chips, steppers, a map's card, the main button), `modeSigns.ts` its line drawings of the modes, `menuDesign.css`
       how they look. Every rule there stands under `.tt-design`, so no other screen can be touched
       (`test/menuDesign.test.ts`), and one unit, `--u`, is a sixteen-hundredth of the page's width.
+    - **On a phone** it is one page from top to bottom: the map picked and three rows of maps, under them the four tabs with the setup,
+      Start match and **More** (what the pictures don't show); while Start match itself is out of view, a slim Start bar stays at the
+      lower edge.
     - **Choose map:** search and Filter maps (F) are the two signs on its heading; the count at its end is what they
       leave. The filter's window has the collections (All, Story, Arenas, Arcade, Battlegrounds), your lists (Mine,
       Favourites, Recent, and Community when the hub has any), a tick per game mode, the **categories**, the sort

@@ -2,7 +2,7 @@ import { BOT_TYPES, MODE_LABELS } from '@tiletrigger/shared';
 import type { FootParts, SetupParts, SetupTab } from '../frontEnd.ts';
 import { el, inert } from '../setupControls.ts';
 import { modeSign } from './modeSigns.ts';
-import { asChecks, asChips, asLink, asNote, asRow, asStep, box, chips, fold, heading, link, mainButton, note, onOff, row, sign } from './parts.ts';
+import { asChecks, asChips, asLink, asNote, asRow, asStep, box, chips, counted, fold, heading, link, mainButton, note, onOff, row, sign } from './parts.ts';
 import { roster, rosterEditor, type OpenCard } from './teams.ts';
 
 /**
@@ -89,7 +89,7 @@ function matchPane(p: SetupParts, { modes, couch }: Besides, state: TabsState): 
   } else if (p.solo) out.push(pair(' p-teams', el('div', { class: 'd-row' }, el('span', { class: 'd-label', textContent: p.solo.total })), row(p.solo.label, asStep(p.solo.control, full.any), { tip: p.solo.tip })));
   out.push(sizeRow(p));
   // Why the last change stopped short (a limit), beside what was pressed.
-  if (p.stopped) out.push(el('p', { class: 'd-note d-say', id: p.team ? 'arcade-team-stopped' : 'arcade-bots-stopped', role: 'status', textContent: p.stopped }));
+  if (p.stopped) out.push(el('p', { class: 'd-note d-say', id: p.team ? 'arcade-team-stopped' : 'arcade-bots-stopped', role: 'status' }, ...counted(p.stopped)));
   if (p.teams) {
     const { assign, even, setEven } = p.teams;
     // (Uneven teams: each side's own size is on its card, so one opens to show it.)
@@ -262,12 +262,15 @@ export function setupFoot(f: FootParts, words: string, on: string): HTMLElement 
   online!.id = 'arcade-host';
   online!.dataset.tip = f.where.off ? `${f.where.tips.online}\n\n${f.where.off}` : f.where.tips.online;
   where.setAttribute('aria-label', 'Where the match runs');
+  const watch = box('Spectate', f.watch.on, f.watch.set, { id: 'arcade-spectate', tip: f.watch.tip, off: f.watch.off });
+  // (Start match lies under them: what they say about themselves shows over them, never on it.)
+  for (const b of [offline!, online!, watch]) b.dataset.tipSide = 'above';
   const say = f.refused ? { id: 'arcade-refused', role: 'status', text: f.refused } : f.note ? { id: 'arcade-online-note', role: 'note', text: f.note } : null;
   return el(
     'div',
     { class: 'd-foot' },
-    el('div', { class: 'd-foot-row' }, where, box('Spectate', f.watch.on, f.watch.set, { id: 'arcade-spectate', tip: f.watch.tip, off: f.watch.off })),
-    ...(say ? [el('p', { class: 'd-note d-say', id: say.id, role: say.role, textContent: say.text })] : []),
+    el('div', { class: 'd-foot-row' }, where, watch),
+    ...(say ? [el('p', { class: 'd-note d-say', id: say.id, role: say.role }, ...counted(say.text))] : []),
     startButton(f, words, on),
   );
 }

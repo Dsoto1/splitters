@@ -417,9 +417,9 @@ reader, 200 % zoom, reduced motion, locked maps and maps of other players, split
 | A map whose file takes its time | ten sizes, also with More open and with a second pick meanwhile | The page, the tile and Start Match stay where they are, and the setup comes back where it was scrolled. The controller goes on working. |
 | Spectate | mouse, Enter on the page and on the button, the controller's Menu and A, a finger | One start each, as a spectator; without the tick as a player. |
 | Names | a creator's normal, missing and 30-letter name at three sizes; long map names at seven | The creator's line is right for the map picked, or not there. Two lines, then dots; the whole name is read out. |
-| A long line in `#menu-status` | nine sizes | Nothing stays hidden under it for good: what it covers can be scrolled out, or it is closed. At 768 × 1024 it lies over Offline, Host Online and half of Start Match until then. |
+| A long line in `#menu-status` | nine sizes | It keeps to the left column where two stand, so it is never on Offline, Host Online, Spectate or Start Match. Nothing stays hidden under it for good: what it covers can be scrolled out, or it is closed. |
+| The words Offline, Host Online and Spectate say about themselves | eight sizes, mouse and finger | They stand over the three, never on Start Match (`data-tip-side`, `tooltip.ts`). On a touch screen Spectate says "Tap Join", the button a finger finds in the match. |
+| Numbers with their unit | twelve sizes, the four tabs, the map's sheet, the filter: 86 each | None is parted from what it counts at a line's end ("15 min", "4–16 players"). |
+| "Your bots" | eleven sizes; empty, with twelve bots, the looks open | The window of before in the design's lettering, colours, lines and buttons (`design/botsWindow.css`, over Match Setup only). On a phone a bot stands in two lines and shows its style, team and squad too. |
 | Leaving the screen | ten times, also with the map's sheet open | Nothing of it is kept. |
 | The pause menu's Host tab | 23 setups, 3,819 presses | The same as before this work, letter for letter; only the dice of Random teams fall as they like. |
-
-**Known:** Spectate's explanation (`tooltip.ts`, the card beside its mark) lies over START MATCH's words while the pointer or the focus is on
-Spectate; it takes no press. "Your bots" still opens its window in the old look.

@@ -2963,7 +2963,7 @@ export class FrontEnd {
       watch: {
         on: watching,
         off: nobody,
-        tip: `Watch the match instead of playing it: you follow players or fly a free camera while ${online ? 'friends and bots play' : 'the bots go at it'} (a bot takes your place). Press ${keyFor('joinGame')} to join the game.`,
+        tip: `Watch the match instead of playing it: you follow players or fly a free camera while ${online ? 'friends and bots play' : 'the bots go at it'} (a bot takes your place). ${isTouchDevice() ? 'Tap Join' : `Press ${keyFor('joinGame')}`} to join the game.`,
         set: (on: boolean) => {
           this.watching = on;
           this.refreshSetup();
@@ -3057,7 +3057,8 @@ export class FrontEnd {
       // (Over the pause menu the window needs the mouse: a lock held, or asked for and granted late, is let go.)
       if (this.pause) releasePointer();
       opening = true;
-      const { botManager } = await import('./botManager.ts').finally(() => (opening = false));
+      // (In Match Setup with the design's look on it; over the pause menu it keeps its own.)
+      const [{ botManager }] = await Promise.all([import('./botManager.ts'), this.pause ? null : import('./design/botsWindow.css')]).finally(() => (opening = false));
       if (document.getElementById('bot-manager')) return;
       const sides = sizes.length ? mapTeams(map, sizes.length) : [];
       const win = botManager({

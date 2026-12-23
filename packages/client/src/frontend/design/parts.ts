@@ -104,8 +104,11 @@ function explained(name: HTMLElement, text: string, tip: string): HTMLElement {
   return name;
 }
 
+/** A sentence in which every number stays on one line with what it counts ("15 min", "4–16 players"). */
+export const counted = (text: string): (string | HTMLElement)[] =>
+  text.split(/(\d[\d.,:–]* [\p{L}%]+)/u).flatMap((t, i) => (!t ? [] : [i % 2 ? el('span', { class: 'd-one', textContent: t }) : t]));
 /** A line of quiet text. */
-export const note = (text: string): HTMLElement => el('p', { class: 'd-note', textContent: text });
+export const note = (text: string): HTMLElement => el('p', { class: 'd-note' }, ...counted(text));
 /** A line made elsewhere, as one: its buttons are links. */
 export function asNote(line: HTMLElement): HTMLElement {
   line.className = 'd-note';

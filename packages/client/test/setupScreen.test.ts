@@ -75,6 +75,7 @@ let front: { go(screen: 'home' | 'play'): void; screenGone: AbortController } & 
 let screens: typeof FrontEnd.prototype;
 let sheetOver: typeof import('../src/frontend/design/mapSheet.ts').mapSheet;
 let tabs: typeof import('../src/frontend/design/setupTabs.ts');
+let parts: typeof import('../src/frontend/design/parts.ts');
 
 beforeAll(async () => {
   const { FrontEnd } = await import('../src/frontend/frontEnd.ts');
@@ -82,6 +83,7 @@ beforeAll(async () => {
   const { matchSetup } = await import('../src/frontend/design/matchSetup.ts');
   sheetOver = (await import('../src/frontend/design/mapSheet.ts')).mapSheet;
   tabs = await import('../src/frontend/design/setupTabs.ts');
+  parts = await import('../src/frontend/design/parts.ts');
   const picture = Promise.resolve('');
   const build = (screen: string) => {
     if (screen !== 'play') return new El('div');
@@ -253,4 +255,25 @@ it('+ looks used up exactly where pressing it is stopped: at the most players th
     }
   }
   expect([...seen].sort()).toEqual(['false false', 'true false', 'true true']);
+});
+
+it('a number and what it counts stay on one line, in the words they came in', () => {
+  const kept = (text: string) => parts.counted(text).flatMap((p) => (typeof p === 'string' ? [] : [p.textContent]));
+  expect(kept('Team Deathmatch · 8v8 · 15 bots · Normal · 120 points · 15 min')).toEqual(['15 bots', '120 points', '15 min']);
+  expect(kept('Made for 4–16 players, 1,200 pieces, 45 % of them glass.')).toEqual(['4–16 players', '1,200 pieces', '45 %']);
+  expect(kept('No presets yet.')).toEqual([]);
+  for (const text of ['Hosted for friends.', '16 players in all, 1 of them you: 2', '15 min', '']) expect(parts.note(text).textContent).toBe(text);
+});
+
+it('what Offline, Host online and Spectate say about themselves shows over them: Start match lies right under them', () => {
+  const foot = (off: string | null) =>
+    tabs.setupFoot(
+      { online: false, where: { tips: { offline: 'Alone', online: 'With friends' }, off, set: none }, watch: { on: false, off: null, tip: 'Watch', set: none }, note: null, refused: null, start: { press: none, tip: '' } } as unknown as FootParts,
+      '8v8',
+      'Sandgate',
+    ) as unknown as El;
+  for (const off of [null, 'Not with three on one screen']) {
+    const said = (foot(off).all() as El[]).filter((e) => e.dataset.tip);
+    expect(said.map((e) => [e.id, e.dataset.tipSide])).toEqual([['arcade-offline', 'above'], ['arcade-host', 'above'], ['arcade-spectate', 'above']]);
+  }
 });

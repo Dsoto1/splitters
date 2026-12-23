@@ -6,7 +6,10 @@ import { sizeWords } from '../src/frontend/design/setupTabs.ts';
 // The menus' design (docs/design/MENU_REDESIGN.md) comes screen by screen: its look may not touch a screen that hasn't had
 // its turn. So every rule of its sheet stands under `.tt-design`, checked here by the sheet itself.
 const root = new URL('../../../', import.meta.url);
-const sheet = readFileSync(new URL('../src/frontend/design/menuDesign.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const read = (file: string) => readFileSync(new URL(`../src/frontend/design/${file}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const sheet = read('menuDesign.css');
+/** Every sheet of the design: the pages', and the one the Bots window brings along. */
+const sheets = { 'menuDesign.css': sheet, 'botsWindow.css': read('botsWindow.css') };
 
 /** A sheet's rules: their selector, at any depth of @media, and whether one stands inside another. */
 function rules(css: string): { selector: string; nested: boolean }[] {
@@ -37,7 +40,7 @@ function parts(list: string): string[] {
   return out.map((s) => s.trim());
 }
 
-describe("the design's sheet (frontend/design/menuDesign.css)", () => {
+describe("the design's sheets (frontend/design/menuDesign.css, botsWindow.css)", () => {
   it('reads selectors at any depth', () => {
     const css = "@font-face { font-family: 'a'; } .a, .b:is(.c, .d) { color: red } @media (x) { .e { .f { top: 0 } } }";
     expect(rules(css)).toEqual([{ selector: '.a, .b:is(.c, .d)', nested: false }, { selector: '.e', nested: false }, { selector: '.f', nested: true }]);
@@ -45,17 +48,17 @@ describe("the design's sheet (frontend/design/menuDesign.css)", () => {
   });
 
   it('has no rule that could touch another screen', () => {
-    const all = rules(sheet).flatMap((r) => parts(r.selector));
-    expect(all.length).toBeGreaterThan(300);
+    const all = Object.values(sheets).flatMap((css) => rules(css).flatMap((r) => parts(r.selector)));
+    expect(all.length).toBeGreaterThan(400);
     expect(all.filter((s) => !/#menu\b.*\.tt-design\b/.test(s))).toEqual([]);
   });
 
   it('is flat (the build targets browsers without nested rules)', () => {
-    expect(rules(sheet).filter((r) => r.nested)).toEqual([]);
+    for (const css of Object.values(sheets)) expect(rules(css).filter((r) => r.nested)).toEqual([]);
   });
 
   it('moves and blinks nothing (Reduce flashing, docs/LOOK.md)', () => {
-    expect(sheet).not.toMatch(/@keyframes|\banimation\b|\btransition\b/);
+    for (const css of Object.values(sheets)) expect(css).not.toMatch(/@keyframes|\banimation\b|\btransition\b/);
   });
 
   it('brings three faces, each from a package whose licence is recorded', () => {

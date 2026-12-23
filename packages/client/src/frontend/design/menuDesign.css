@@ -13,8 +13,8 @@
 @font-face { font-family: 'Barlow Condensed'; font-style: italic; font-weight: 900; font-display: block; src: url('@fontsource/barlow-condensed/files/barlow-condensed-latin-900-italic.woff2') format('woff2'); }
 @font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 600; font-display: block; src: url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff2') format('woff2'); }
 
-/* ---- the ground every part stands on */
-#menu .tt-design {
+/* ---- the ground every part stands on (the Bots window's too, which lies beside the page: botsWindow.css) */
+#menu .tt-design, #menu:has(.tt-design) .bot-manager {
   --u: clamp(0.64px, min(100vw / 1600, 100vh / 900), 1.6px);
   --d-navy: #0b0f1a; --d-text: #e6f0ff; --d-quiet: #bec9dd; --d-cyan: #00d1ff; --d-amber: #ffb347;
   --d-min: 0px; --d-hit: 0px; /* a touch screen's floors, for letters and for what a finger presses */
@@ -30,6 +30,8 @@
 #menu .screen.tt-design { display: block !important; padding: 0 !important; }
 #menu .screens > .screen.tt-design { inset: 0; }
 #menu:has(> .screens > .tt-design) > .menu-footer { display: none; }
+/* The menu's own line over it (style.css, #menu-status) is no wider than the left column wherever two stand (that one ends at 46 hundredths of the window): never on where the match runs or Start match. */
+@media (min-width: 680px) { #menu:has(> .screens > .tt-design) > #menu-status { max-width: min(460px, 45vw - 44px); } }
 /* Controls start from nothing: the old menu's look stays out. */
 #menu .tt-design :is(button, input, select, summary) { min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: none; opacity: 1; cursor: pointer; }
 #menu .tt-design :is(button, input, select, summary, [tabindex]):focus { outline: none; }
@@ -266,6 +268,7 @@
 
 /* ---- lines of text, teams, the smaller main button */
 #menu .tt-design .d-note { font: 600 calc(var(--u) * 21) / 1.3 var(--d-body); color: var(--d-quiet); }
+#menu .tt-design .d-one { white-space: nowrap; }
 /* (Something to say about what was just pressed, or about where the match runs.) */
 #menu .tt-design .d-say { margin-top: calc(var(--u) * 12); font-size: max(var(--d-min), calc(var(--u) * 19)); color: var(--d-text); }
 #menu .tt-design .d-name { font: italic 900 calc(var(--u) * 45) / 1 var(--d-cond); text-transform: uppercase; }

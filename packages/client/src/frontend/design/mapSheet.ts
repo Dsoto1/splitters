@@ -1,7 +1,7 @@
 import type { SetupParts } from '../frontEnd.ts';
 import { mapThumbs } from '../mapThumbs.ts';
 import { el, FIT_TOPICS } from '../setupControls.ts';
-import { asLink, heading, note, openWindow, row, sign } from './parts.ts';
+import { asLink, counted, heading, note, openWindow, row, sign } from './parts.ts';
 
 /**
  * About the map picked: a small sheet over its picture, from the "i" there (or from the fit's own sign, when the setup
@@ -76,7 +76,7 @@ function content(p: SetupParts, about: AboutMap): HTMLElement[] {
     b.prepend(sign('copy'));
   }
   const list = el('ul', { class: 'd-fit', id: 'setup-fit-list' }, ...p.fit.items.map((it) => {
-    const li = el('li', {}, el('b', { textContent: FIT_TOPICS[it.topic] }), el('span', { textContent: it.text }));
+    const li = el('li', {}, el('b', { textContent: FIT_TOPICS[it.topic] }), el('span', {}, ...counted(it.text)));
     li.dataset.topic = it.topic;
     li.dataset.level = it.level;
     if (it.fix) {
