@@ -1,6 +1,6 @@
 # MODE-02: Capture the Flag, Fort Wars and King of the Hill
 
-**Status: Complete, 2026-12-23 UTC.** Replaces the first-finding version (8bd140a18).
+**Status: Complete, 2026-12-23 UTC.** Replaces the first-finding version (8bd140a18). **Owner's decision added 2026-12-23 02:51 UTC:** level Fort Wars matches use CTF's overtime and tie-break (F1).
 
 - **Base:** `main` 0405fcfc89a9b94b91d0a89c85c539079dafe481; every line number is that commit's. Main has since moved to 0c05cf848, which changes no file cited here.
 - **Brief:** GPT's `docs/audits/gpt/MASTER.md`, 0097077e3 and 8cb62761d ("Game mode polish", "Mode worker briefs"). Lane notes read: `wip/notes-b` 725e430db, `wip/notes-lead` affac1fc8.
@@ -99,7 +99,7 @@
 ### F1 · A level match has no ending
 
 - **Path.** `endCombat()` ends the round with no winner named (`forts.ts:148`), so level captures are a draw. The wrapper passes on none of `overtime`, `inOvertime`, `clock` or `creditKill`.
-- **Already decided?** The mode review's fix 4 names "CTF / Fort Wars"; only the CTF half was built. Lane B's QUEUE records those recommendations as adopted (owner, 00:49 UTC 23 Dec). The later flag-time tie-break was decided for CTF by name, so **a lead should confirm that Fort Wars takes the same one.**
+- **Already decided?** The mode review's fix 4 names "CTF / Fort Wars"; only the CTF half was built. Lane B's QUEUE records those recommendations as adopted (owner, 00:49 UTC 23 Dec). The later flag-time tie-break was decided for CTF by name; asked whether Fort Wars takes it too, the owner said **"Use CTF's tie-break"** (2026-12-23 02:51 UTC). So: overtime, next capture wins, then flag time, then kills.
 - **Smallest change.** After the last cycle's combat, a level match goes on under CTF's own overtime and tie-break.
 - **Traps.** (1) `flagsHome()` (`forts.ts:159`) calls `ctf.reset()` at each phase change and restores only the captures, so flag time and kills from earlier cycles would be lost. (2) Kills never reach the tie-break: `creditKill` isn't passed on. (3) The panel's phase clock (`fo`) must show overtime's seconds. (4) Fort Wars has no match time limit: it ends itself, so the hook in `match.ts:2888` never asks it, and `Match.resume` restores overtime only when there is a time limit.
 - **Accept.** Level at the end of the last combat: overtime starts and pieces stay standing; a capture ends it at once; otherwise flag time over **all** cycles, then kills. Not level: ends as today. Two cycles: no overtime after the first. The banner's reason and the career result agree with the winner.
@@ -242,13 +242,13 @@ For each map's own rework; nothing to build from this review.
 1. C1, with MODE-SCREEN as claimed.
 2. H1, then X2 and C2, in the same HUD group or the next.
 3. X1's hill half, then its Fort Wars half (lane A).
-4. F1 once a lead confirms the tie-break; then F3 if the owner agrees.
+4. F1 (decided by the owner); then F3 if the owner agrees.
 5. Full Fort Wars matches on current main, then F2 and fix 7.
 6. H2's marker, then its bot half with whole-match numbers.
 
 ## Questions for a lead or the owner
 
-1. **F1:** does Fort Wars take CTF's overtime and flag-time tie-break? Recommended: yes. Otherwise it stays a draw.
+1. **F1: answered.** Fort Wars takes CTF's overtime and tie-break (owner, 2026-12-23 02:51 UTC).
 2. **F3:** does the 20 m spawn rule apply in Fort Wars' combat? Recommended: measure first, then decide.
 3. **Vehicles on the hill:** intended?
 
