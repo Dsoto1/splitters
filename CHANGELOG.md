@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Split screen: every player now sees their own kill streaks and healing; only Player 1 did.
 - Split screen: every player now sees the match's messages ("Time's up: last round", overtime, the barrier coming down); only Player 1 did.
 - The respawn key does nothing for five seconds after an enemy last hit you, in every mode: it took the kill from them. Press it then and the screen says how long is left. Stuck and not under fire, it works as before.
 - Bomb and Hostage Rescue: when the match time runs out during a round, that round now plays to its end before the match is decided. It was cut off, even with the bomb about to blow.

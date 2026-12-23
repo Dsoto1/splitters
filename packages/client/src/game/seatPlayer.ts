@@ -8,6 +8,7 @@ import type { CaptionEar, SoundCaptions } from './soundCaptions.ts';
 import { drawOwnShot, hitKickOf, nearness } from './ownShot.ts';
 import { blastRumble, fireRumble, hitRumble, rumble } from './rumble.ts';
 import { reduceFlashing } from './reduceFlashing.ts';
+import { ownLine } from './ownLines.ts';
 import { RespawnWait } from './respawnWait.ts';
 import { LowHealthWarning } from './lowHealth.ts';
 import type { MinimapBlip } from './minimap.ts';
@@ -554,6 +555,7 @@ export class SeatPlayer {
     this.modeHud?.event(ev);
     if (ev.e === 'ping') this.pings.event(ev, me, hud);
     else if (ev.e === 'squad') this.squadEvent(ev);
+    else if (ev.e === 'streak' || ev.e === 'heal') ownLine(ev, me, hud);
     // (The match's own line, or one for this player alone: the first player's rule, session.ts.)
     else if (ev.e === 'msg') {
       if (ev.s === undefined || ev.s === me) hud.showMessage(ev.text, ev.secs);
