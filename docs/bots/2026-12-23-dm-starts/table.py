@@ -55,3 +55,7 @@ def band(m,R):
         q=[r for r in R if sel(r)]; o.append(f"{pc(sum(r['early'] for r in q),len(q))} of {len(q)}")
     return o
 out('Share that ended within 5 s, by what the start was like',['Map','unseen, 20 m or more','unseen, nearer','seen, 20 m or more','seen, nearer'],A(band))
+def five(m,R):
+    R=[r for r in R if 'looked' in r]; U=[r for r in R if not r['looked']]; C=[r for r in R if r['looked']]; n=len(U)
+    return [m,len(R),pc(n,len(R)),f"{med([r['w'] for r in U])}, {pc(sum(r['seen'] for r in U),n)}",f"{med([w(r['full'][1]) for r in U])}, {pc(sum(r['full'][2] for r in U),n)}",f"{pc(sum(r['early'] for r in U),n)} of {n}",f"{pc(sum(r['early'] for r in C),len(C))} of {len(C)}",pc(sum(r['early'] for r in U),sum(r['early'] for r in R))]
+out('Starts at a point the choice never looked at',['Map','starts','never looked at','walk m and seen, given','walk m and seen, had it looked at all','ended within 5 s, never looked at','ended within 5 s, looked at','share of the early deaths'],A(five))
