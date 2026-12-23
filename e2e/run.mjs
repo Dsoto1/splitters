@@ -27104,7 +27104,11 @@ async function splitscreen11Flow(browser) {
       // (A match too short to count, however long this machine took to come this far: with no vote on, one that counts
       // gives the board's place to the results card 4 s after its end, sooner than a slow machine looks. CI, 2026-12-23.)
       await page.evaluate(() => void (window.__cs.career().startedAt = performance.now()));
-      await sim(page, (m) => m.endMatch());
+      // (Its end is held in the same step: six seconds later the next match would be running, and no board.)
+      await sim(page, (m) => {
+        m.endMatch();
+        m.phaseEndTick = m.tick + 1200;
+      });
       await winnerOnBoard(page, 'four players');
     }
     check(errs.length === 0, `${n} players: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
