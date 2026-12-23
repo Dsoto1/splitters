@@ -108,8 +108,8 @@ function linksOf(h: Hosting, keyless: string[] = [], signedInHost = false) {
     },
     /** A new link says hello: the player it gets. */
     hello: (name: string) => hello(name),
-    /** The same, signed in: the page has checked their account's ticket. (`browser`: whose browser they sit at, if not their own.) */
-    signedIn: (name: string, browser = name) => hello(name, `account-${name}`, browser),
+    /** The same, signed in: the page has checked their account's ticket. (`browser`, `account`: whose they use, if not their own.) */
+    signedIn: (name: string, browser = name, account = name) => hello(name, `account-${account}`, browser),
     /** The record for `successor` now: as it goes out, and as they read it. */
     text,
     record: (successor: string) => parseCheckpoint(text(successor))!,
@@ -574,6 +574,39 @@ describe.each(['core.zombies', 'core.horde'] as const)('%s: the wave goes on wit
     const [dee, ann] = [at.signedIn('Dee', 'Ann'), at.signedIn('Ann')];
     run(next.m, 2);
     expect([dee, ann].map((c) => [c.name, c.alive, ...scoreOf(c)])).toEqual([['Dee', true, 0, 0], ['Ann', false, 4, 1]]);
+  });
+
+  // One person tries it alone: their computer hosts, their phone joins, both signed in. Among friends an account has one place.
+  it.each(['in play', 'its link gone', 'watching'])("the host's account is on a friend's device too (%s) and somebody else takes over: that device gets its own place back, not the host's", (phone) => {
+    const old = inWave(9, 7);
+    const links = linksOf(old, [], true);
+    links.close('Cid');
+    links.signedIn('Cid', 'Cid', 'Ann').kills = 7;
+    who(old.m, 'Ann').kills = 4;
+    kill(old.m, who(old.m, 'Ann'));
+    run(old.m, 1);
+    if (phone === 'its link gone') links.close('Cid');
+    if (phone === 'watching') links.watch('Cid');
+    const next = takeOver(old.map, links.record('Bea'), { absent: ['Ann', 'Cid'] });
+    const cid = linksOf(next).signedIn('Cid', 'Cid', 'Ann');
+    run(next.m, 2);
+    expect([cid.name, cid.alive, ...scoreOf(cid)]).toEqual(['Cid', true, 7, 0]);
+    expect(next.m.combatants().filter((c) => c.away)).toEqual([]);
+  });
+
+  it("the host's account is on a friend's device too, and that device takes over: the host gets its place back", () => {
+    const old = inWave(9, 7);
+    const links = linksOf(old, [], true);
+    links.close('Cid');
+    links.signedIn('Cid', 'Cid', 'Ann').kills = 7;
+    who(old.m, 'Ann').kills = 4;
+    kill(old.m, who(old.m, 'Ann'));
+    run(old.m, 1);
+    const next = takeOver(old.map, links.record('Cid'), { absent: ['Ann'] });
+    expect([next.me.name, next.me.alive, ...scoreOf(next.me)]).toEqual(['Cid', true, 7, 0]);
+    const ann = linksOf(next).signedIn('Ann');
+    run(next.m, 2);
+    expect([ann.name, ann.alive, ...scoreOf(ann)]).toEqual(['Ann', false, 4, 1]);
   });
 
   it('a record that says nothing of who left (an older host): they play at once, as before', () => {
