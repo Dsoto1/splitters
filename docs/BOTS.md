@@ -2188,7 +2188,8 @@ owner's anchors (2026-11-06): Team Deathmatch 4v4 about 40 points in 10 minutes,
   docs/bots/2026-12-12-mode-fixes1.md, 180 came in 6–8 minutes of a 15-minute match).
 - **Bomb and Hostage Rescue:** first to 4 rounds, the time by team size as in Team Deathmatch; **Elimination:** its 5
   rounds, the time by team size, rounds of 150 s from 12 a side (mode fixes 1).
-- Co-op, Zombies, Fort Wars and Disc Arena keep their own.
+- Disc Arena: Deathmatch's score for its players (bots reach it in 6 to 8 minutes; 10 for everybody took 2).
+- Co-op, Zombies and Fort Wars keep their own.
 
 **Measuring.** `pnpm bot-report` prints each match's team scores and its top bot's kills (the `scores:` line, with
 the leading team's points a minute; `teams` and `top` in `--json` rows). It plays with no score limit or time, so a
