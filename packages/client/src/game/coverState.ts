@@ -23,7 +23,8 @@ interface ClientCover {
 
 /**
  * A cover kind's boxes and model: sandbags (kind 0: one box) or a planted weapon's `deploy` (the Riot Shield: a tall
- * middle and two lower wings). `half` is the overall extent (the model is stretched to fill it); `stretch` says to fill
+ * middle and two lower wings) or what a weapon shot (its projectile's `cover`: the Barrier Foam Cannon's one box, no
+ * model). `half` is the overall extent (the model is stretched to fill it); `stretch` says to fill
  * it on each axis (a planted model), else evenly (the sandbag wall, built to its size).
  */
 export function coverShape(kind: number | undefined): { boxes: readonly DeployBox[]; half: readonly [number, number, number]; model?: string; stretch: boolean } {
@@ -32,6 +33,8 @@ export function coverShape(kind: number | undefined): { boxes: readonly DeployBo
     const e = deployExtent(deploy.boxes);
     return { boxes: deploy.boxes, half: [e.halfX, e.height / 2, e.halfZ], model: deploy.model, stretch: true };
   }
+  const shot = kind ? weaponByCode(kind)?.projectile?.cover : undefined;
+  if (shot) return { boxes: [{ half: shot.half, at: [0, 0] }], half: shot.half, stretch: false };
   const half = THROWABLE_DEFS.sandbag.projectile.cover!.half;
   return { boxes: [{ half: [half[0], half[1], half[2]], at: [0, 0] }], half, model: THROWABLE_DEFS.sandbag.view?.cover, stretch: false };
 }

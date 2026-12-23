@@ -19,7 +19,7 @@ describe('a foam wall on the page', () => {
 
   it('stops a walk, is never offered with Use, and breaks when it goes', () => {
     const scene = new Scene(new NullEngine());
-    const physics = new PhysicsWorld([{ min: { x: -20, y: -1, z: -20 }, max: { x: 20, y: 0, z: 20 } }] as never);
+    const physics = new PhysicsWorld([{ min: [-20, -1, -20], max: [20, 0, 20] }] as never);
     const broke: { y: number }[] = [];
     const covers = new CoverState(scene, physics, (at) => broke.push(at));
     const row: CoverSnapshot = [1, 0, 0, 5, 0, 100, foam()];
