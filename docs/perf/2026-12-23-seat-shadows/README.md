@@ -104,3 +104,43 @@ From a worktree with a build of the branch, `CHROMIUM=<path>`:
     node seat-look.mjs <map> <site dir> <pictures prefix>
     SITE=<site dir> node seat-shadows.mjs <map> high <off|on> 2
     node lodshadow.mjs <map> <site dir> <pictures prefix>
+
+## Still scenery too high above a far part (SEAT-DEPTH), finished (17:54 UTC)
+
+`wip/fix-seat-depth` 812e8f4b4: a still caster is left out of a part of the second player's shadow when its shadow comes
+down on the lowest ground before it reaches that part. High, two players, typical frame of the walk, software. Off is
+`?perfoff=seatdepth`.
+
+| | second player's shadow draws | triangles | gone |
+|---|---:|---:|---|
+| Sunstone Crag | 446 → 401 | 1.08 → 0.97 M | 45, exactly the group meant |
+| Market Town | 349 → 294 | 1.24 → 1.19 M | 55, exactly the group meant |
+
+Every other group has the same number of draws with and without. Pictures of one and the same frame with, without and
+with again: Sunstone Crag 12 frames, Market Town 3 under a low sun (one down the long street, where the roofs' shade
+reaches far: `depth-street.jpg`). With and without never differ more than the same picture taken twice (at most 12
+pixels of 518,400 in the street, the same 12 in the control). `depth-look2.mjs`.
+
+## The trees outside a map, for the second player (SCENERY-SECOND-EYE)
+
+Found while asking why the two views had different shade on the road at St. Jasper's. The trees outside a map
+(`EnvScatter`) took their level of detail from the first player's camera alone. With the first player far away, a second
+player by the trees got the far stand-ins, and those cast no shadow. `wip/fix-scenery-second-eye` takes the nearest
+player, as the map's own trees do. Off is `?perfoff=scatterseats`. High, two players, whole frame (both views and all
+shadows), software; the low sun is turned by hand, not a real dusk:
+
+| player 1 / player 2 | sun | draws, main → cure | triangles, main → cure | pixels changed in player 2's view (of 518,400) |
+|---|---|---:|---:|---:|
+| far / at the road's edge | noon | 1,149 → 1,234 | 4.26 → 4.47 M | 0 |
+| far / at the road's edge | low | 1,277 → 1,387 | 4.74 → 5.00 M | 85,013 |
+| both in the middle | noon | 666 → 666 | 3.02 → 3.02 M | 0 |
+| at the edge / far | noon | 1,254 → 1,254 | 4.44 → 4.44 M | 0 |
+| at the edge / far | low | 1,416 → 1,416 | 5.16 → 5.16 M | 0 |
+
+So it costs 85 to 110 draws (7 to 9 %) when only the second player is by the trees, still no more than when only the
+first is. Under the low sun, what player 2 sees at the road differs from what player 1 sees there in 103,614 pixels on main and in
+20,352 with the cure; at noon it is 18,835 either way (not looked into).
+`scenery-road.jpg`, `scenery-road.mjs`. The control (the same frame drawn again) is 0 everywhere.
+
+**Not shown yet:** player 2 walking along the edge (programs built, frames lost). The first try had a fault in the script
+and counts for nothing.
