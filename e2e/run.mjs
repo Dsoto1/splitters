@@ -21063,7 +21063,7 @@ const FLASHING_PARTS = {
   // (`dusk` from flashing5 since 2026-12-20 (CI03): flashing5 ran 407-437 s on shards of normal speed and 417 s at the
   // median of the 15 runs after the split (11 over 400); dusk sets its own sunset in its `before`, so it plays alone in
   // a day scene the same; flashing11 was the shortest flicker flow, 158 s at the median.)
-  flashing11: { night: ['shotlight', 'nailseen', 'fireball', 'binbunfx'], day: ['dusk'] },
+  flashing11: { night: ['shotlight', 'nailseen', 'fireball', 'binbunfx', 'foam'], day: ['dusk'] },
   flashing12: { night: ['chemburst', 'cookoff', 'pairtp'] },
   flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['scope', 'clouds', 'cloudsun'] },
   flashing13: { day: ['lowhealth', 'frozen', 'shelffade', 'eyeout'] },
@@ -22963,6 +22963,31 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
       ),
       seen: () => page.evaluate(() => ({ ...window.__cs.view.chemBurst.stats })),
       sees: (_on, s) => s.goo >= 1 && s.acid >= 1,
+    },
+    {
+      // The Barrier Foam Cannon's wall (game/foamWall.ts; group 2, 2026-12-23): pale, its whole face there from its first
+      // picture. In the dark room 2.3 m off, three set as fast as one player fires them (40 ticks apart), each crazed to
+      // half and then shot to pieces within the same second: the most it can come and go in front of you.
+      // (0.3 m off the middle: on the room's floor seam at exactly x = 0 the ray that looks for the ground can slip through.)
+      name: 'foam',
+      label: 'three walls of barrier foam setting on the floor 2.3 m off in the dark as fast as a player fires them, each crazed, then shot to pieces',
+      weapon: 'core.barrier_foam',
+      me: [0, 0, -25],
+      look: aim([0, 0, -25], [-0.3, 0.6, -27.3]),
+      bots: [],
+      before: () => page.evaluate(() => (window.__foam = { stood: 0, gone: 0 })),
+      at: Object.fromEntries(
+        [2, 22, 42].flatMap((f) => [
+          [f, () => sim(page, (m, me, spec) => m.deployCover({ by: me, side: me.faction, owner: me.slot, weapon: 'core.barrier_foam', spec, vel: { x: 0, y: 0, z: -1 } }, { x: -0.3, y: 0.1, z: -27.65 }, spec.cover), JSON.parse(readFileSync(new URL('../content/weapons/barrier_foam.json', import.meta.url), 'utf8')).projectile)],
+          [f + 6, () => sim(page, (m) => void m.covers.forEach((c) => m.damageCover(c, 60)))],
+          [f + 9, () => page.evaluate(() => (window.__foam.stood += window.__cs.view.scene.meshes.filter((x) => /^foamcell_\d+$/.test(x.name) && x.isEnabled()).length === 8 ? 1 : 0))],
+          [f + 11, () => sim(page, (m) => void [...m.covers].forEach((c) => m.damageCover(c, 999)))],
+          [f + 16, () => page.evaluate(() => (window.__foam.gone += window.__cs.view.scene.meshes.some((x) => /^foamcell_\d+$/.test(x.name) && x.isEnabled()) ? 0 : 1))],
+        ]),
+      ),
+      // Every one drawn whole, and gone from the picture before the next.
+      seen: () => page.evaluate(() => window.__foam),
+      sees: (_on, s) => s.stood === 3 && s.gone === 3,
     },
   ]);
   // (Every moment the scene has is played in one of the flows: a new moment needs its place in FLASHING_PARTS. The day
