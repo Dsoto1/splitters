@@ -6,16 +6,16 @@ crosses over it. Looked at: the first version, 7299fd16b, and the setting of the
 same frozen moment with three settings of the walks' depth bias: **main** (slope share -2), **+0.5** (7299fd16b), **0**
 (ab6ef2043). No map was changed.
 
-Most pictures behind the table are 960 x 540; the sheet's are 1,920 x 1,080 but for its fourth row. The size matters: a walk
+Most pictures behind the table are 960 x 540; the sheet's are 1,920 x 1,080 but for its second and fifth rows. The size matters: a walk
 that comes through its floor from some distance on does so from twice as far on a picture twice as high.
 
-![Five places, each with main, +0.5 and 0](sheet.jpg)
+![Six places, each with main, +0.5 and 0](sheet.jpg)
 
 ## What was seen
 
 | Where | main | +0.5 | 0 |
 |---|---|---|---|
-| St. Jasper's, six junctions, near, far and from above | wrong at two: the lower road's edge lines and dashes run through the road over it. The other four: right | right | right (looked at from near; from afar and from above counted) |
+| St. Jasper's, six junctions, near, far and from above | wrong, from near at two of them, from 26 m at five: the lower road's edge lines and dashes run through the road over it | right | right |
 | St. Jasper's, the porches and halls where a walk runs under a floor, 5 to 40 m and from above | wrong: strips of cobbles on the paving, patches of them on two floors seen from above | right | right; at the porch at (-34, 59) a thin tongue of cobbles stays, 4 by 40 px from 10 m, none at 1,920 x 1,080 |
 | St. Jasper's, roads and walks over the brow of a slope | right | **wrong:** a line one pixel high and up to 100 px wide, ground or its painted border through the walk | right |
 | St. Jasper's, the main gate, from both sides, 1,920 x 1,080 | a light bar in the dark walk at 2 m, none from 4 m on | **wrong:** the bar, up to 8 m | **wrong:** the bar, thinner, up to 6 m (below) |
