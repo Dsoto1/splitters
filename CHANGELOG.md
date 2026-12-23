@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Breakthrough: taking a sector now brings back the attackers who fell after the reinforcements had run out, in the order they fell, one new reinforcement each. They stayed out for the rest of the round.
 - The respawn key does nothing for five seconds after an enemy last hit you, in every mode: it took the kill from them. Stuck and not under fire, it works as before.
 - Bomb and Hostage Rescue: when the match time runs out during a round, that round now plays to its end before the match is decided. It was cut off, even with the bomb about to blow.
 - MapMaker: a map's file keeps its sections in one order, so a file saved after one small change (a walk's point moved, a set piece placed) differs from the last only where the change is. It had moved the whole section to the end of the file.

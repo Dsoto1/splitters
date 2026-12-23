@@ -684,7 +684,10 @@ v29).
   attacker, 6 by default) times the attacking team, topped up by half as
   much per attacker for each sector taken. Each attacker death costs one;
   once it is spent the fallen stay down, and the defenders win when the
-  last attacker standing falls. Defenders respawn without limit, 1.5×
+  last attacker standing falls. A sector taken while some are down brings
+  them back after the respawn delay, the first to fall first, one new
+  reinforcement each until the pool runs out (owner, 2026-12-23; a death
+  the pool had already paid for isn't charged again). Defenders respawn without limit, 1.5×
   slower than the match's respawn delay.
 - **The clock.** Each sector puts its time on the clock (its own *Time*,
   else the match's *Sector time*, 4 min by default). Out of time, the
