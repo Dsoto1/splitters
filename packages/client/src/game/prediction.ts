@@ -986,12 +986,16 @@ export class LocalPlayer {
     if (this.unarmed || (this.state.zip !== undefined && !this.seatGun && !oneHanded(def))) return none;
     if (this.burstLeft > 0) {
       if (--this.burstTimer > 0) return none;
-      if (ready(ammo) === 0 || this.reloadTicks > 0 || this.statusSpeed === 0) {
+      // (As Match.spendRound: a gun with no magazine runs on heat, each round of the burst adding its own.)
+      if ((def.magazine > 0 && ready(ammo) === 0) || (def.heat && ammo[3] >= 100) || this.reloadTicks > 0 || this.statusSpeed === 0) {
         this.burstLeft = 0;
         return none;
       }
-      ammo[0]--;
-      if (!this.seatGun) this.logGun(['spend', 0, 1]);
+      if (def.heat) ammo[3] = Math.min(100, ammo[3] + def.heat.perShot * 100);
+      if (def.magazine > 0) {
+        ammo[0]--;
+        if (!this.seatGun) this.logGun(['spend', 0, 1]);
+      }
       this.burstLeft--;
       this.burstTimer = this.burstEvery || (def.burst?.intervalTicks ?? 1);
       return { shot: this.primaryShot(def, input, ammo, firing), fired: true };

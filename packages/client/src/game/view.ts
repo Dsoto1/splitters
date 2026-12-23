@@ -161,8 +161,8 @@ import { shadowOnly, shadowOnlyEnd, wantsShadowSelf } from './shadowSelf.ts';
 import { ImpactVisuals } from './impactVisuals.ts';
 import { ThrowArc } from './throwArc.ts';
 import { createBoomRing, warmBoomRing } from './boomRing.ts';
+import { OwnStar, createStarFlash, kickFlash, starFlashOn, warmStarFlash } from './muzzleVisuals.ts';
 import { createRocketFlame, plants, stretchAsPlanted, warmRocketFlame } from './stretchedWarm.ts';
-import { createStarFlash, kickFlash, starFlashOn, warmStarFlash } from './muzzleVisuals.ts';
 import { MuzzleFlashRig, loadMuzzleFlashes, muzzleEffectFor, noMuzzleFlash } from './muzzleFlash.ts';
 import { landStyle } from './projectileLand.ts';
 import { BLAST_FADE_IN, SAFE_MUZZLE, blastSize, blastStrength, ease, indicator, reduceFlashing } from './reduceFlashing.ts';
@@ -740,8 +740,7 @@ class SeatView {
   flashRig2: MuzzleFlashRig | undefined;
   flash2: Mesh | undefined;
   kickAmount2 = 0;
-  flashUntil2 = 0;
-  starFlash2 = false;
+  readonly ownStar2 = new OwnStar();
   /** Reduce flashing: a pair's two guns share one flash (pairView.ts). */
   readonly flashGate = new PairFlashGate();
   /** Your own look (setLocalLook): its arms are built when first person needs them. */
@@ -786,8 +785,7 @@ class SeatView {
   bobPhase = 0;
   /** Weapon bob strength (0..1), eased so starting or stopping doesn't pop the gun. */
   bobAmount = 0;
-  flashUntil = 0;
-  starFlash = false;
+  readonly ownStar = new OwnStar();
   localCanopy: { node: TransformNode; kind: number } | undefined;
   /** Your own slot (from updateAvatars): your first-person parachute wears its colours, as others see it. */
   canopySlot = 0;
@@ -1019,17 +1017,8 @@ export class GameView {
   private set kickAmount2(v: SeatView['kickAmount2']) {
     this.seat.kickAmount2 = v;
   }
-  private get flashUntil2(): SeatView['flashUntil2'] {
-    return this.seat.flashUntil2;
-  }
-  private set flashUntil2(v: SeatView['flashUntil2']) {
-    this.seat.flashUntil2 = v;
-  }
-  private get starFlash2(): SeatView['starFlash2'] {
-    return this.seat.starFlash2;
-  }
-  private set starFlash2(v: SeatView['starFlash2']) {
-    this.seat.starFlash2 = v;
+  private get ownStar2(): OwnStar {
+    return this.seat.ownStar2;
   }
   private get flashGate(): SeatView['flashGate'] {
     return this.seat.flashGate;
@@ -1166,20 +1155,11 @@ export class GameView {
   private get flash(): SeatView['flash'] {
     return this.seat.flash;
   }
-  private get flashUntil(): SeatView['flashUntil'] {
-    return this.seat.flashUntil;
-  }
-  private set flashUntil(v: SeatView['flashUntil']) {
-    this.seat.flashUntil = v;
+  private get ownStar(): OwnStar {
+    return this.seat.ownStar;
   }
   private get flashRig(): SeatView['flashRig'] {
     return this.seat.flashRig;
-  }
-  private get starFlash(): SeatView['starFlash'] {
-    return this.seat.starFlash;
-  }
-  private set starFlash(v: SeatView['starFlash']) {
-    this.seat.starFlash = v;
   }
   private get localCanopy(): SeatView['localCanopy'] {
     return this.seat.localCanopy;
@@ -3476,6 +3456,18 @@ export class GameView {
     return !!fx && this.vfx.play(fx.pack, fx.effect, new Vector3(at.x, at.y, at.z), { scale: fx.scale });
   }
 
+  /**
+   * Whether the gun in this body's hands shows the match's word on a shot of `def` (its flash and the body's kick): a hand
+   * gun only while it is the one they hold (fired, then swapped before the word came, the kick was drawn on the new gun). A
+   * mounted gun (no slot of a hand's) that fires bullets is drawn on its gunner, as its tracer is; one that launches isn't.
+   */
+  holds(slot: number, def: WeaponDefinition): boolean {
+    const a = this.avatars.get(slot);
+    if (!a) return false;
+    if (def.slot === 0) return def.kind !== 'projectile';
+    return (a.weaponSlot > 0 ? weaponByCode(a.weaponSlot) : undefined)?.id === def.id;
+  }
+
   /** A brief muzzle flash on a remote player's gun: the pack's flash for that weapon (muzzleFlash.ts), else the plain star. */
   remoteFlash(slot: number, def?: WeaponDefinition, alt = false, off = false, gated = false, together = false): void {
     const a = this.avatars.get(slot);
@@ -4248,11 +4240,12 @@ export class GameView {
     const thirdPerson = slot !== undefined && !this.viewRoot.isEnabled(false);
     // The first player's own swing or shot plays its clip on their character as they make it, once each, while that body
     // is drawn for somebody (avatarAction), as the match's word plays it on everyone else's: a swing the swing alone (its
-    // word then plays nothing more, eventClip.ts); a gun's rounds, beams and any second trigger, a thrown spear's too, the
-    // shot; a launcher's own round and a grapple send others no clip either. Not tied to the flash below.
+    // word then plays nothing more, eventClip.ts); a gun's rounds, beams, what it launches and any second trigger, a thrown
+    // spear's too, the shot; a grapple sends others no clip either, and a launcher on a mount isn't the gun in hand (holds).
+    // Not tied to the flash below.
     // (Split screen: a further player's come with the match's word; here they would play twice.)
     if (slot !== undefined && this.seat.index === 0) {
-      if (alt || def.kind === 'hitscan') this.avatarAction(slot, 'shoot');
+      if (alt || def.kind === 'hitscan' || (def.kind === 'projectile' && def.slot !== 0)) this.avatarAction(slot, 'shoot');
       else if (isSwing(def)) this.avatarAction(slot, 'melee');
     }
     if (thirdPerson && (def.kind !== 'melee' || alt) && !def.view.beam) {
@@ -4268,9 +4261,9 @@ export class GameView {
     if (barrel) {
       // A melee weapon's own barrel (the Battle Axe's blunderbuss): a gun's kick, a big flash and a cloud of smoke.
       this.kickAmount = 1;
-      this.flashUntil = performance.now() + 60;
-      this.starFlash = !this.flashRig.fire(barrel.flash.effect, (barrel.flash.scale ?? 0.2) * OWN_FLASH_SCALE * size, opacity);
-      if (this.starFlash) kickFlash(this.flash, 1.8 * size, opacity);
+      const star = !this.flashRig.fire(barrel.flash.effect, (barrel.flash.scale ?? 0.2) * OWN_FLASH_SCALE * size, opacity);
+      this.ownStar.shoot(performance.now(), 60, star);
+      if (star) kickFlash(this.flash, 1.8 * size, opacity);
       const at = this.localMuzzle();
       if (at && barrel.smoke) {
         const m = this.viewRoot.getWorldMatrix();
@@ -4292,8 +4285,7 @@ export class GameView {
     else this.kickAmount = Math.min(1, this.kickAmount + amount);
     if (rail) {
       // The rail slams back with a big blue-white flash.
-      this.flashUntil = performance.now() + 80;
-      this.starFlash = true;
+      this.ownStar.shoot(performance.now(), 80, true);
       kickFlash(this.flash, 2 * size, opacity);
       return;
     }
@@ -4312,15 +4304,15 @@ export class GameView {
         if (at) this.flashLights.muzzle(`${left ? 'me2' : 'me'}${this.seat.index || ''}`, at, Math.min(1, size));
       }
       const fx = muzzleEffectFor(def);
-      const star = (def.pellets > 1 || def.damage >= 60 ? 1.5 : def.damage < 15 ? 0.7 : 1) * size;
+      const scale = (def.pellets > 1 || def.damage >= 60 ? 1.5 : def.damage < 15 ? 0.7 : 1) * size;
       if (left) {
-        this.flashUntil2 = performance.now() + 45;
-        this.starFlash2 = !(fx && this.flashRig2!.fire(fx.id, fx.scale * OWN_FLASH_SCALE * size, opacity));
-        if (this.starFlash2) kickFlash(this.flash2!, star, opacity);
+        const star = !(fx && this.flashRig2!.fire(fx.id, fx.scale * OWN_FLASH_SCALE * size, opacity));
+        this.ownStar2.shoot(performance.now(), 45, star);
+        if (star) kickFlash(this.flash2!, scale, opacity);
       } else {
-        this.flashUntil = performance.now() + 45;
-        this.starFlash = !(fx && this.flashRig.fire(fx.id, fx.scale * OWN_FLASH_SCALE * size, opacity));
-        if (this.starFlash) kickFlash(this.flash, star, opacity);
+        const star = !(fx && this.flashRig.fire(fx.id, fx.scale * OWN_FLASH_SCALE * size, opacity));
+        this.ownStar.shoot(performance.now(), 45, star);
+        if (star) kickFlash(this.flash, scale, opacity);
       }
     }
     if (def.kind === 'hitscan' && def.ammo) {
@@ -4651,7 +4643,11 @@ export class GameView {
     const arms = !o.hidden && !!def && !free && !this.fpBody && this.opticBlend === 0;
     this.fpArms?.root.setEnabled(arms);
     if (arms && this.fpArms?.anim) this.fpArms.anim.update(dt, { speed: 0, moveAngle: 0, airborne: false, alive: true, pitch: 0, celebrate: false });
-    if (!def) return;
+    if (!def) {
+      this.ownStar.none();
+      this.ownStar2.none();
+      return;
+    }
     this.kickAmount = Math.max(0, this.kickAmount - dt * 6);
     // The bob keeps pace with how fast you're actually going (a wall stops it; a sprint quickens it).
     const pace = o.moving ? (o.speed === undefined ? 1 : Math.min(1.5, o.speed / PLAYER.runSpeed)) : 0;
@@ -4758,12 +4754,12 @@ export class GameView {
         this.viewRoot2.position.x += strike * (kicking ? 0 : 0.06);
         this.viewRoot2.rotation.z += strike * (kicking ? 0.1 : 0.45);
       }
-      const flashing2 = now < this.flashUntil2;
-      this.flash2!.setEnabled(flashing2 && this.starFlash2);
+      const star2 = this.ownStar2.draws(now);
+      this.flash2!.setEnabled(star2);
       this.flashRig2!.root.position.set(this.muzzleX, this.muzzleY, this.muzzleZ + OWN_FLASH_AHEAD);
       this.flashRig2!.update();
-      if (flashing2) this.flash2!.position.set(this.muzzleX, this.muzzleY, this.muzzleZ + 0.08);
-    }
+      if (star2) this.flash2!.position.set(this.muzzleX, this.muzzleY, this.muzzleZ + 0.08);
+    } else this.ownStar2.none();
     if (this.shieldView && this.shieldUp > 0 && shieldDef) {
       // The shield on the left arm, worked out as a right-hand item and drawn in the mirror: the walk's sway the same
       // way on screen as the right hand's (so flipped here), its lift half a step later; it comes up over its raise.
@@ -4787,11 +4783,11 @@ export class GameView {
         this.shieldView.rotation.z -= strike * (kicking ? 0.1 : 0.45);
       }
     }
-    const flashing = performance.now() < this.flashUntil;
-    this.flash.setEnabled(flashing && this.starFlash);
+    const star = this.ownStar.draws(performance.now());
+    this.flash.setEnabled(star);
     this.flashRig.root.position.set(this.muzzleX, this.muzzleY, this.muzzleZ + OWN_FLASH_AHEAD);
     this.flashRig.update();
-    if (flashing) {
+    if (star) {
       this.flash.parent = this.viewRoot;
       this.flash.position.set(this.muzzleX, this.muzzleY, this.muzzleZ + 0.08);
     }

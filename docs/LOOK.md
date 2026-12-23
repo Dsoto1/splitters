@@ -1142,7 +1142,7 @@ the scenes its moments need:
 |---|---|---|
 | `flashing` | arc, fence, blast | |
 | `flashing2` | muzzle, pair, jackpot, fight, rankup, glint | |
-| `flashing3` | rain, snow, loot, fixtures | |
+| `flashing3` | rain, snow, loot, fixtures, stormown (your own Stormvolt, all three bolts of each burst) | |
 | `flashing4` | blood, alarm, goostream, areas | scope, clouds, cloudsun |
 | `flashing5` | | shelves, tunnel, lootlight, hitkick, powerups, inside |
 | `flashing6` | | clouds, cloudsun, noticed, repulsion, inverter, without uniform buffers (a Mac Chrome user agent) |
@@ -1150,12 +1150,13 @@ the scenes its moments need:
 | `flashing8` | | waterfall, in a scene of its own on High (`fall`, FLASHING_FALL: a map with a terrain has no other ground; standing in the river 8 m below a fall 6 m high and 10 m wide, looking up its white face: the streaks running down it, the churn at its foot) |
 | `flashing9` | farblast, stormvolt, lumen | |
 | `flashing10` | status, bolts, barrels, oilfire | |
-| `flashing11` | shotlight, fireball, binbunfx | dusk |
+| `flashing11` | shotlight, nailseen (two bots 3 m off with Nailguns, then Stormvolt bursts), fireball, binbunfx | dusk |
 | `flashing12` | chemburst, cookoff, pairtp | |
 | `flashing13` | | lowhealth, frozen, shelffade, eyeout |
 | `flashingSplit` | blast, muzzle, in two views | |
 | `flashingSplit2` | arc, fight, in two views | |
 | `flashingSplit3` | | lowhealth, turns, in two views |
+| `flashingSplit5` | nailsplit, in two views (the first player's Nailgun, seen by the second from 3 m) | |
 
 A moment must show it happened: some of the picture (0.3 %) changes between two frames with the setting off. A moment
 slow by design (`slow: true`: cloud shadows, which change a point by under a fifth of the sun's light a second) counts
