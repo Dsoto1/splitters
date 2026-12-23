@@ -21,10 +21,14 @@ every edit makes: moving a set piece, a Build tool room, a breakable wall.
   since (1,126 to 1,523); both mains in turn on one machine, 2,400 ms before and 2,258 with it for one copy, 2,993 and
   2,451 for ten, ranges that meet (section 3). That is what a map maker waits for after a Save. The view drops the map
   while the designer is open and draws all of it again on return. It is the first thing left to gain (section 8).
-- Nothing drawn differs, in MapMaker or in a match (section 4).
+- Every mesh is drawn as before, in MapMaker and in a match (section 4).
+- **One thing broke: an edited lamp keeps its old light on beside the new one**, so in MapMaker a lamp turned down
+  lights its room more than before. That is new with this change. A lamp hidden by a change of level or taken away shone
+  on before it too; now more of them do. A match is not touched. Found on 23 December in the pictures of both mains, not
+  by a test (section 4, "Hidden lamps shine on"); to be put right on `wip/fix-hidden-lamps`.
 - Memory: what the view holds is about what it was (237 MB against 241), and no difference was established in the whole
   browser while the map opens, or in what is left after an edit or after a Test and return.
-- **One thing is worse: the browser's memory peak while Saves are pressed in the designer**, 173 to 508 MB higher in all
+- **Worse too: the browser's memory peak while Saves are pressed in the designer**, 173 to 508 MB higher in all
   four pairs of visits (3,704 to 3,835 MB against 3,324 to 3,651). A forced collection leaves no difference to see. The
   cause is not known; section 6 says what reading ruled out and which one measurement would settle it. The first Test of
   a session peaked higher too, 5,618 MB against 5,029, but that is one Test each.
@@ -87,7 +91,7 @@ may make again, counted, and that the view is a new view's after any run of edit
 | Commit | What it does | Code | Save, ten copies | Save, one copy | Set piece moved |
 |---|---|---|---|---|---|
 | 1 `43407b71d`, `7ef2992db`, `d41055086` | The ground's meshes stay: the points that moved are written where they are, the squares a cut goes through are shut and their remains drawn beside them | `mapMeshes` (MapMaker's way only) | 112 → 36 / 104 → 47 | 81 → 21 / 81 → 22 | 131 → 11 |
-| 2 `31a9fbff4`, `2848ce527` | An entity's last two looks are kept, so an undo shows them again (never a lake's) | editor | 21 → 2 / 17 → 0 | 4 → 1 / 4 → 0 | 0 |
+| 2 `31a9fbff4`, `2848ce527` | An entity's last two looks are kept, so an undo shows them again (never a lake's). A kept lamp shines on, which is a fault: section 4 | editor | 21 → 2 / 17 → 0 | 4 → 1 / 4 → 0 | 0 |
 | 3 `e88dff0b0` | Build limit, boundary and bay names are drawn again each for its own reason | editor | 36 → 1 / 28 → 0 | 35 → 1 / 34 → 0 | 35 → 1 |
 | 4 `5460c5299`, `eec4732f0` | Only the plants of the cells that changed are grown again, and a square whose plants come out the same keeps its meshes | `foliage` (MapMaker's way only) | 157 → 82 / 139 → 66 | 62 → 54 / 58 → 28 | 166 → 81 |
 | 5 `202bcd8c5` | Laying the roads: what depends only on the road and the grid is worked out once | shared `paths` | 40 → 8 / 41 → 8 | 1 → 1 / 1 → 2 | 0 |
@@ -249,7 +253,9 @@ Six of the changed files are also used by a match, by the host and by every page
 shared `paths`, `propFaces`, `facesUpdate`), and versions mix (a page of one version joins a host of another). So every
 map in `maps/` (90) was drawn from nothing twice in one process, by main's code (`4032b904c`) and by this branch's, and
 compared number for number: every mesh's positions, normals, texture places, colours and corner order (as the 32-bit
-numbers the graphics card takes), its material, its place in the world, its instances.
+numbers the graphics card takes), its material, its place in the world, its instances. The lamps' light was not
+compared, here or in the two checks after it, and that is where the change broke something ("Hidden lamps shine on",
+below).
 
 | Way of drawing | Meshes | The very same | The same triangles, another order or split | Different |
 |---|---|---|---|---|
@@ -265,7 +271,7 @@ Also the same number for number on every map: the map as loaded for a match (`lo
 plants with the roads laid), the same map read again by a joining player, the level's boxes and trim, where every plant
 stands, and the flush props' lifts.
 
-The two differences in MapMaker are on purpose, and neither shows:
+The two differences between MapMaker's meshes are on purpose, and neither shows:
 - the ground of the four maps with cuts (buried tunnels, basements: St. Jasper's, Iron Maw, Sandfall Colosseum, the
   coverage map) is the same triangles in other meshes: a cut square keeps its place, shut, and what is left of it is
   drawn beside it (`…_cut`);
@@ -309,6 +315,41 @@ The last two are small faults from before this change (seen on `4032b904c`), on 
 
 **In the browser:** main's nightly run with the change (51033893465, `0a3a04951`) passed every MapMaker flow it has (15,
 and the save recovery's). Its one red job is `splitpose`, which ran out of its job's time on a slow runner.
+
+**Pictures of both mains, looked at one by one** (`ab42c360f` and `e15482852`, today's St. Jasper's, software drawing;
+25 of each): from above, from beside and close up, each as opened, a set piece moved, the move undone, the level below,
+the piece moved there, every level, back at Ground and after two Tests; and one in the Test. As opened, moved, undone
+and in the Test nothing differs but what moves by itself (leaves, grass, the pool's water, the match), no more than
+between two sessions of the same main. From the first change of level on, some rooms are a little brighter with the
+change.
+
+### Hidden lamps shine on
+
+What the pictures showed, read in the code and counted in Node. What an edit or a change of level takes away is kept for
+an undo, switched off (`EditorView.retire`). A lamp's light is in Babylon's clustered container, which never asks
+whether a light is switched off (`ClusteredLightContainer`, `_updateLightData`). So a kept lamp shines on, from a
+fixture nobody sees.
+
+| Lamps of St. Jasper's that are hidden and shine (right: none) | Before | With the change |
+|---|---|---|
+| As opened, a set piece moved, the move undone (74 lamps shown) | 0 | 0 |
+| The level below (8 shown) | 12 | 36 |
+| Every level (171 shown) | 0 | 3 |
+| Back at Ground (74 shown) | 26 | 42 |
+| Their layer switched off in the View menu (none shown) | 74 | 74 |
+| A lamp turned down from 0.8 to 0.2 | 0 | 1, the old 0.8 beside the new 0.2 |
+| The same lamp then switched off | 0 | 2, the 0.8 and the 0.2 |
+
+It is older than this change, which made it worse in two ways, both by part 2: up to 1,024 entities are kept, 512
+before; and one that was edited is kept too, which main threw away. The second is what a map maker notices. A light's
+panel made again for another ceiling (part 11) counts as edited, so the same lamp can shine twice after a change of
+level.
+
+In the pictures, on both mains alike, the gym hall and the pool hall are 14 to 24% brighter back at Ground than as
+opened. With the change there are, besides, the basement rooms from the level below (3,955 pixels of 921,600 differ, 108
+between two sessions of main) and the rooms behind the lower windows with every level shown (9,247, against 1,378).
+
+To be put right on `wip/fix-hidden-lamps`: a lamp that is not shown does not shine, with a test that looks at the light.
 
 ### Two faults found in review
 
@@ -596,6 +637,7 @@ First what a map maker would notice most, then what each would give a moved set 
 | The first pass, on the map before its repairs (3) | `3930f828b` (18 December) and `4032b904c` | `25116f989` |
 | Every map drawn (4) | `4032b904c` | `2848ce527`; six maps again at `5df0065e5` |
 | What the view itself holds, in Node (6) | `ab42c360f` | `e15482852` |
+| The pictures, and the lamps that shine, in Node (4) | `ab42c360f` | `e15482852` |
 
 `ab42c360f` is the main this change landed on, `e15482852` that main with it: nothing else differs between them but
 notes. The two clients are CI's own builds of those commits (release page `main-latest`, their checksums compared),
@@ -621,6 +663,9 @@ map, not of the two commits as they landed. What the view holds in Node (6) was 
   script 2.5 times (Chromium's own throttle), about CI's runners.
 - **The profiles** (section 1 and 2) are Chromium's, five samples a millisecond, of builds that keep their function
   names (`vite build --minify false`), at 2.5x.
+- **The lamps that shine** (section 4) were counted in Node by a one-off script that takes the view through the steps of
+  the pictures. Node draws nothing, so a stand-in keeps the container's list by the same rule: a light is in it from its
+  making until it is thrown away.
 - **The machine:** a container with 4 cores and 15 GB, software drawing, shared with the other lanes' builds and tests
   (but for the visits of both mains in turn, which had it to themselves). Absolute times are this machine's; the ratio
   between builds run in turn is what counts.
