@@ -380,10 +380,6 @@ export class Splats {
       const mat = freshMaterials(() => this.material(look, hexColor(SPLATS.looks[look].color ?? '#6a0a0a'), SPLATS.looks[look], 'pool', 0, BIAS));
       void mat.forceCompilationAsync(plane).finally(() => mat.dispose());
     }
-    // A burning patch's glow over it (its shader, so the first fire doesn't build it).
-    const glow = freshMaterials(() => this.glowMaterial(this.textures('oil', SPLATS.looks.oil, 'pool', 0).colour, BIAS));
-    glow.emissiveTexture = this.textures('oil', SPLATS.looks.oil, 'pool', 0).normal;
-    void glow.forceCompilationAsync(plane).finally(() => glow.dispose());
     plane.dispose();
     this.prepare();
   }
@@ -398,6 +394,7 @@ export class Splats {
    */
   warmDraw(parent: Node): () => void {
     const made: Mesh[] = [];
+    let mask: RawTexture | null = null;
     for (const look of Object.keys(SPLATS.looks) as SplatLook[]) {
       const data = SPLATS.looks[look];
       const mesh = CreateGround(`splat_${look}`, { width: 0.2, height: 0.2 }, this.scene);
@@ -414,8 +411,21 @@ export class Splats {
       mesh.alwaysSelectAsActiveMesh = true;
       mesh.parent = parent;
       made.push(mesh);
+      if (look !== 'scorch') continue;
+      // And a burning patch's glow over it, made as the first fire makes it (glowOver), with a dark mask as a fire's.
+      mask = RawTexture.CreateRGBATexture(new Uint8Array(4), 1, 1, this.scene, false, false, Texture.BILINEAR_SAMPLINGMODE);
+      mask.wrapU = mask.wrapV = Texture.CLAMP_ADDRESSMODE;
+      const piece: Piece = { mesh, mat, kind: '', uv, scratch: null, form: 'pool', variant: 0, main: true };
+      this.glowOver(piece, { mask, glow: 0, char: 0 }, 0.01);
+      const glow = piece.glow!;
+      glow.parent = parent;
+      // (It moves with the stage.)
+      glow.unfreezeWorldMatrix();
+      glow.alwaysSelectAsActiveMesh = true;
+      made.push(glow);
     }
     return () => {
+      mask?.dispose();
       for (const m of made) {
         m.material?.dispose();
         m.dispose();

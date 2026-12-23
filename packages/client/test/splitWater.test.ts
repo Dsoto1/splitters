@@ -67,6 +67,32 @@ describe("High's water in split screen (WS01)", () => {
     expect(eyeOf(h.surface.material)).toBe(0);
   });
 
+  it('the warm-up draws the mirror with no water in view (its programs are built then, not when the water first shows), and only while it runs', () => {
+    const h = harbour();
+    // (Well behind the quay, its back to the basin.)
+    h.one.position.set(-10, 3, -60);
+    h.one.setTarget(new Vector3(-20, 3, -120));
+    views(h, [h.one]);
+    expect(mirrorOf(h.scene)?.refreshRate).toBe(0);
+    const end = h.water.warmDraw();
+    views(h, [h.one]);
+    expect(mirrorOf(h.scene)?.refreshRate).toBe(1);
+    end();
+    views(h, [h.one]);
+    expect(mirrorOf(h.scene)?.refreshRate).toBe(0);
+  });
+
+  it('the warm-up with two views draws no mirror (none of the views shows it), and on Medium there is none', () => {
+    const h = harbour();
+    h.water.warmDraw();
+    views(h, [h.one, h.two]);
+    expect(mirrorOf(h.scene)?.refreshRate).toBe(0);
+    const m = harbour('medium');
+    m.water.warmDraw();
+    views(m, [m.one]);
+    expect(mirrorOf(m.scene)).toBeUndefined();
+  });
+
   it('back to one view: the mirror and the scene depth come back', () => {
     const h = harbour();
     views(h, [h.one, h.two]);

@@ -160,6 +160,7 @@ import { castSmall } from './shadowFlags.ts';
 import { shadowOnly, shadowOnlyEnd, wantsShadowSelf } from './shadowSelf.ts';
 import { ImpactVisuals } from './impactVisuals.ts';
 import { ThrowArc } from './throwArc.ts';
+import { createBoomRing, warmBoomRing } from './boomRing.ts';
 import { createStarFlash, kickFlash, starFlashOn, warmStarFlash } from './muzzleVisuals.ts';
 import { MuzzleFlashRig, loadMuzzleFlashes, muzzleEffectFor } from './muzzleFlash.ts';
 import { landStyle } from './projectileLand.ts';
@@ -196,7 +197,7 @@ import { buildRoadMeshes } from '../roadMeshes.ts';
 import { ModelLibrary } from '../content/models.ts';
 import { disposeTree } from '../content/disposeTree.ts';
 import { BLAST_HAZE, blastHazeDepth, type BlastSmoke } from './blastHaze.ts';
-import { DROP_LIE_HEIGHT, PICKUP_HOVER, dropFall, createLootOutline, createPickupVisual, pickupRoom } from './pickupVisuals.ts';
+import { DROP_LIE_HEIGHT, PICKUP_BOB, PICKUP_HOVER, dropFall, createLootOutline, createPickupVisual, pickupRoom, warmDropRing } from './pickupVisuals.ts';
 import { PickupBatch } from './pickupBatch.ts';
 import { setGlow } from './glow.ts';
 import { LOOT_GLOW_RANGE, airGlowLevel, lootGlowKey, lootGlowLevel, lootOutlineAlpha, lootOutlineRadii } from './lootGlow.ts';
@@ -2479,6 +2480,8 @@ export class GameView {
       this.propBatches.live = true;
       await this.afterFrames(2, 1500);
     }
+    // Left while it waited: what it made from here on would belong to a scene already gone, and stay on the graphics card.
+    if (this.scene.isDisposed) return 0;
     const ready = () => (this.scene.isDisposed ? Promise.resolve() : Promise.race([this.scene.whenReadyAsync(), new Promise((r) => setTimeout(r, 8000))]));
     // Water's splash rings and drops (made on the first splash) draw a copy out of sight meanwhile.
     this.scenario.liquids.fx.warm(4000);
@@ -2546,11 +2549,11 @@ export class GameView {
     // One body of each kind of surface first (their shaders), your own look among them, 32 in all (game/charWarmup.ts:
     // a match of more looks than that still builds every program); every look's maps are on the card by then either way
     // (CharacterLibrary.texturesIn). `?perfoff=charwarm`: the first 32 looks, as they come.
-    // A fight's own pieces as play draws them (bullet holes, splats, a smoke cloud, an arc beam, a sight's glass, a crack in a pane): their
+    // A fight's own pieces as play draws them (bullet holes, splats, a smoke cloud, an arc beam, a sight's glass, a crack in a pane, the still water's mirror): their
     // warm hooks built other variants or none, and the first shots of a match built these (docs/perf/2026-12-18-r03-
     // shaders-after-gate.md; e2e warmvariants). Each draws nothing to see (zero-size instances, near-zero visibility,
     // under the loading screen) until `ready` below has built them.
-    const warmDraws = [this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), warmOpticGlass(this.scene, stage), this.warmBatches(stage), this.skyEffects.warmDraw(), this.scenario.glass.warmDraw()];
+    const warmDraws = [this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), warmOpticGlass(this.scene, stage), this.warmBatches(stage), this.skyEffects.warmDraw(), this.scenario.glass.warmDraw(), this.scenario.liquids.warmDraw()];
     const warmOn = perfOn('charwarm');
     const chosen = Promise.resolve(warmOn ? warmupList(specs, (s) => this.characters.surfaceKind(s), WARMUP_BODIES, (s) => !!o.own && s.look === o.own) : specs.slice(0, WARMUP_BODIES));
     const making = chosen.then((chosenList) => {
@@ -6275,7 +6278,7 @@ export class GameView {
       } else p.glow = 0;
       this.placeLootOutline(id, p, calm);
       p.root.rotation.y = now * 0.0015 + p.phase;
-      p.root.position.y = p.baseY + Math.sin(now * 0.003 + p.phase) * 0.08;
+      p.root.position.y = p.baseY + Math.sin(now * 0.003 + p.phase) * PICKUP_BOB;
     }
     // Far pickups' spin and bob are copied into the batch less often (pickupBatch.ts update): every seat's eye counts.
     this.pickupBatch?.update(this.eyesNow(), this.lodZoom);
@@ -6884,21 +6887,9 @@ export class GameView {
       ball('boomBurst', i % 2 ? '#ff8a2a' : '#ffcf5a', { x: at.x + Math.cos(a) * d, y: at.y + Math.random() * radius * 0.5, z: at.z + Math.sin(a) * d }, radius * (0.6 + Math.random() * 0.4), 80 + i * 55, 520, 0.85);
     }
     // Shockwave: a flat ring racing out along the ground.
-    const ring = CreateTorus('boomRing', { diameter: 1, thickness: 0.06, tessellation: 40 }, this.scene);
-    const ringMat = glow(this.scene, 'boomRingMat', '#fff1d6', 1);
-    ring.material = ringMat;
-    ring.isPickable = false;
+    const { ring, grow } = createBoomRing(this.scene);
     ring.position.set(at.x, at.y - 0.3, at.z);
-    this.effects.push({
-      mesh: ring,
-      born: now,
-      ttl: 480,
-      update: (f) => {
-        const r = radius * 0.5 + radius * 3 * Math.sqrt(f);
-        ring.scaling.set(r, 1 + 6 * (1 - f), r);
-        ringMat.alpha = 0.7 * strength * (1 - f);
-      },
-    });
+    this.effects.push({ mesh: ring, born: now, ttl: 480, update: (f) => grow(f, radius, strength) });
     this.impacts.sparkBurst(at, 40, 9);
     vehicleDebris(radius).forEach((b, i) => this.debris(at, i ? '#6b2a12' : '#26221f', b.size, b.count, b.speed));
     for (let i = 0; i < 10; i++) {
@@ -7047,9 +7038,15 @@ export class GameView {
     // Your own star (createMuzzleFlash's, under the view root): at the hip the view root is GUN_LENS larger across the
     // view axis only, so it draws non-uniformly scaled, a program of its own; the uniform one is the far star's above.
     const endOwnStar = warmStarFlash(this.scene, stage, 'prewarm_own_star', 0.32, [GUN_LENS, GUN_LENS, 1]);
+    // A vehicle's blast ring, stretched as it is in play (boomRing.ts).
+    const endRing = warmBoomRing(this.scene, stage);
+    // The ring under the first weapon a fallen player drops (pickupVisuals.ts).
+    const endDrop = warmDropRing(this.scene, stage);
     return () => {
       endStar();
       endOwnStar();
+      endRing();
+      endDrop();
       casings.remove(shell);
       this.debrisBatch?.remove(chunk);
       for (const b of batches) {
