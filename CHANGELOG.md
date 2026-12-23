@@ -13,6 +13,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: Roulette: a third kill that landed just after your own death promised a pick of three characters that never came; now you choose for that respawn.
 - Fixed: Zombies and Horde: a wave could never end, because one of its enemies had risen outside the walls with no way in. They rise only where they can get to you, and one that gets lost comes up elsewhere.
 - Fixed: Zombies no longer rise in closed rooms upstairs that they can't leave (Sandgate): the whole wave comes for you, so the waves press harder there.
+- Fixed: on some roofs, rocks and yards the "outside the play area" warning came or stayed away by who had stood there first; now a spot with a way back never counts as outside because of somebody else.
 - Disc Arena: the knock-offs to win follow the number of players (20 with 6, 30 with 12). They were 10 for everyone, over in two minutes.
 - Bomb and Breakthrough: pressing Use at a bomb a bot is already defusing now makes the defuse yours, with the time the bot has done. Your press did nothing. The same goes for planting in Breakthrough.
 - Fort Wars: level after the last combat phase, the match goes to overtime as in Capture the Flag (the next capture wins, then flag time, then kills). It ended in a draw.
