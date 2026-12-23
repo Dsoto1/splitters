@@ -1,0 +1,130 @@
+load average 0.53 2.31 3.30 (4 cores)
+matches 368 368 paired 368
+--- the 20 limits
+all                    failedSearches  n368  limit 0.03   0.0033 -> 0.0026  paired -0.0005 ± 0.0021 
+all                    noRouteIdle     n368  limit 0.01   0.0013 -> 0.0013  paired -0.0000 ± 0.0006 
+all                    frozen          n368  limit 0.02   0.0121 -> 0.0120  paired -0.0000 ± 0.0010 
+all                    spawnDeaths     n368  limit 0.08   0.0129 -> 0.0135  paired 0.0003 ± 0.0011 
+core.ctf               failedSearches  n76   limit 0.02   0.0000 -> 0.0000  paired 0.0000 ± 0.0000 
+core.ctf               noRouteIdle     n76   limit 0.01   0.0002 -> 0.0000  paired -0.0002 ± 0.0004 
+core.ctf               idleCalm        n76   limit 0.08   0.0457 -> 0.0453  paired -0.0010 ± 0.0052 
+core.ctf               stuckPerBotMin  n76   limit 3.5    1.3103 -> 1.2723  paired -0.0490 ± 0.1063 
+core.ctf               spells10        n76   limit 2.5    0.6316 -> 0.6447  paired 0.0132 ± 0.3078 
+core.ctf               captures        n76   limit 0.45   1.2632 -> 1.2237  paired -0.0395 ± 0.2839 
+core.ctf               takes           n76   limit 3      5.7105 -> 5.8684  paired 0.1579 ± 0.6908 
+core.koth              idleCalm        n94   limit 0.08   0.0606 -> 0.0539  paired -0.0057 ± 0.0089 
+core.koth              hillTaken       n94   limit 0.25   0.7427 -> 0.7377  paired -0.0050 ± 0.0142 
+core.bomb              idleCalm        n22   limit 0.14   0.1164 -> 0.1091  paired -0.0080 ± 0.0157 
+core.bomb              plants          n22   limit 0.2    0.7727 -> 0.8636  paired 0.0909 ± 0.1818 
+core.hostage           idleCalm        n10   limit 0.16   0.1171 -> 0.1210  paired 0.0008 ± 0.0211 
+core.elim              roundSeconds    n16   limit 120    37.8564 -> 38.4352  paired -4.9124 ± 14.3224 
+core.forts             pieces          n4    limit 20     76.7500 -> 76.7500  paired 0.0000 ± 0.0000 
+core.tdm               idleCalm        n146  limit 0.1    0.0735 -> 0.0754  paired 0.0014 ± 0.0031 
+core.tdm               killsPerMin     n146  limit 8      25.3014 -> 24.6553  paired -0.6461 ± 0.5285 <<<
+--- floors 48 matches 10 maps
+floors                 killsPerMin     n48   limit -      31.7222 -> 31.1111  paired -0.6111 ± 1.0381 
+floors                 stuckPerBotMin  n48   limit -      1.3847 -> 1.4028  paired 0.0035 ± 0.1845 
+floors                 idleCalm        n48   limit -      0.0616 -> 0.0647  paired 0.0031 ± 0.0066 
+floors                 frozen          n48   limit -      0.0137 -> 0.0147  paired 0.0009 ± 0.0029 
+floors                 noRouteIdle     n48   limit -      0.0086 -> 0.0080  paired -0.0007 ± 0.0042 
+floors                 failedSearches  n48   limit -      0.0234 -> 0.0161  paired -0.0072 ± 0.0144 
+floors                 spawnDeaths     n48   limit -      0.0379 -> 0.0386  paired -0.0004 ± 0.0030 
+floors                 towardGoal      n48   limit -      0.2828 -> 0.2675  paired -0.0093 ± 0.0074 <<<
+floors                 coverage        n48   limit -      0.2045 -> 0.2034  paired -0.0010 ± 0.0077 
+floors                 thinkMs         n48   limit -      0.7008 -> 0.7201  paired 0.0194 ± 0.0310 
+floors core.tdm        killsPerMin     n18   limit -      23.7222 -> 23.3519  paired -0.3704 ± 1.3332 
+floors core.tdm        stuckPerBotMin  n18   limit -      1.1303 -> 1.1164  paired -0.0059 ± 0.1214 
+floors core.ctf        killsPerMin     n10   limit -      33.9000 -> 32.5333  paired -1.3667 ± 1.5633 
+floors core.ctf        stuckPerBotMin  n10   limit -      1.5192 -> 1.3114  paired -0.1867 ± 0.3811 
+floors core.ctf        captures        n10   limit -      0.6000 -> 0.3000  paired -0.3000 ± 0.5207 
+floors core.ctf        takes           n10   limit -      4.0000 -> 3.6000  paired -0.4000 ± 1.5549 
+floors core.koth       killsPerMin     n14   limit -      39.6429 -> 39.2381  paired -0.4048 ± 2.8757 
+floors core.koth       stuckPerBotMin  n14   limit -      1.9101 -> 2.2041  paired 0.2220 ± 0.5409 
+floors core.koth       hillTaken       n14   limit -      0.6964 -> 0.7298  paired 0.0333 ± 0.0342 
+--- others 320 matches 65 maps
+others                 killsPerMin     n320  limit -      29.8427 -> 29.9063  paired 0.0635 ± 0.4259 
+others                 stuckPerBotMin  n320  limit -      1.3072 -> 1.3153  paired -0.0026 ± 0.0647 
+others                 idleCalm        n320  limit -      0.0735 -> 0.0713  paired -0.0023 ± 0.0033 
+others                 frozen          n320  limit -      0.0118 -> 0.0117  paired -0.0002 ± 0.0011 
+others                 noRouteIdle     n320  limit -      0.0002 -> 0.0004  paired 0.0001 ± 0.0003 
+others                 failedSearches  n320  limit -      0.0001 -> 0.0005  paired 0.0006 ± 0.0010 
+others                 spawnDeaths     n320  limit -      0.0089 -> 0.0095  paired 0.0004 ± 0.0012 
+others                 towardGoal      n320  limit -      0.3193 -> 0.3250  paired 0.0026 ± 0.0031 
+others                 coverage        n320  limit -      0.2716 -> 0.2732  paired 0.0017 ± 0.0029 
+others                 thinkMs         n320  limit -      0.7109 -> 0.7140  paired 0.0030 ± 0.0107 
+others core.tdm        killsPerMin     n128  limit -      25.5234 -> 24.8385  paired -0.6849 ± 0.5743 <<<
+others core.tdm        stuckPerBotMin  n128  limit -      1.1481 -> 1.1989  paired 0.0295 ± 0.0822 
+others core.ctf        killsPerMin     n66   limit -      36.9242 -> 36.6515  paired -0.2727 ± 0.9622 
+others core.ctf        stuckPerBotMin  n66   limit -      1.2802 -> 1.2667  paired -0.0281 ± 0.1085 
+others core.ctf        captures        n66   limit -      1.3636 -> 1.3636  paired 0.0000 ± 0.3173 
+others core.ctf        takes           n66   limit -      5.9697 -> 6.2121  paired 0.2424 ± 0.7616 
+others core.koth       killsPerMin     n80   limit -      42.8042 -> 44.1375  paired 1.3333 ± 1.0645 <<<
+others core.koth       stuckPerBotMin  n80   limit -      1.8101 -> 1.7790  paired -0.0332 ± 0.1993 
+others core.koth       hillTaken       n80   limit -      0.7508 -> 0.7391  paired -0.0117 ± 0.0152 
+--- floors, match by match: kills, stuck, captures/takes
+cinder_foundry core.ctf 1            kills 64 -> 53  stuck 51 -> 61  caps 1/5 -> 0/3
+cinder_foundry core.ctf 2            kills 57 -> 52  stuck 70 -> 59  caps 0/1 -> 0/2
+cinder_foundry core.koth 1           kills 87 -> 76  stuck 118 -> 113  caps 0/0 -> 0/0
+cinder_foundry core.koth 2           kills 97 -> 73  stuck 53 -> 97  caps 0/0 -> 0/0
+cinder_foundry core.tdm 1            kills 39 -> 29  stuck 50 -> 55  caps 0/0 -> 0/0
+cinder_foundry core.tdm 2            kills 45 -> 45  stuck 67 -> 58  caps 0/0 -> 0/0
+erosion core.elim 1                  kills 226 -> 233  stuck 2 -> 0  caps 0/0 -> 0/0
+erosion core.elim 2                  kills 226 -> 226  stuck 1 -> 0  caps 0/0 -> 0/0
+fernwood_moon core.bomb 1            kills 33 -> 34  stuck 42 -> 45  caps 0/0 -> 0/0
+fernwood_moon core.bomb 2            kills 52 -> 36  stuck 31 -> 26  caps 0/0 -> 0/0
+fernwood_moon core.ctf 1             kills 164 -> 156  stuck 118 -> 102  caps 1/3 -> 1/2
+fernwood_moon core.ctf 2             kills 168 -> 181  stuck 95 -> 55  caps 1/4 -> 0/2
+fernwood_moon core.koth 1            kills 168 -> 136  stuck 139 -> 349  caps 0/0 -> 0/0
+fernwood_moon core.koth 2            kills 144 -> 150  stuck 149 -> 86  caps 0/0 -> 0/0
+fernwood_moon core.tdm 1             kills 113 -> 112  stuck 60 -> 62  caps 0/0 -> 0/0
+fernwood_moon core.tdm 2             kills 111 -> 121  stuck 65 -> 59  caps 0/0 -> 0/0
+hollowmere_manor core.koth 1         kills 105 -> 116  stuck 43 -> 34  caps 0/0 -> 0/0
+hollowmere_manor core.koth 2         kills 125 -> 138  stuck 40 -> 27  caps 0/0 -> 0/0
+hollowmere_manor core.tdm 1          kills 80 -> 75  stuck 33 -> 34  caps 0/0 -> 0/0
+hollowmere_manor core.tdm 2          kills 75 -> 90  stuck 25 -> 28  caps 0/0 -> 0/0
+ravenscroft_hall core.tdm 1          kills 87 -> 78  stuck 40 -> 34  caps 0/0 -> 0/0
+ravenscroft_hall core.tdm 2          kills 89 -> 83  stuck 33 -> 50  caps 0/0 -> 0/0
+serpent_gorge core.ctf 1             kills 105 -> 102  stuck 175 -> 106  caps 0/6 -> 1/10
+serpent_gorge core.ctf 2             kills 106 -> 108  stuck 157 -> 129  caps 2/10 -> 0/9
+serpent_gorge core.koth 1            kills 140 -> 136  stuck 177 -> 293  caps 0/0 -> 0/0
+serpent_gorge core.koth 2            kills 133 -> 154  stuck 265 -> 216  caps 0/0 -> 0/0
+serpent_gorge core.tdm 1             kills 85 -> 71  stuck 161 -> 135  caps 0/0 -> 0/0
+serpent_gorge core.tdm 2             kills 80 -> 85  stuck 150 -> 148  caps 0/0 -> 0/0
+sky_islands core.tdm 1               kills 64 -> 69  stuck 22 -> 11  caps 0/0 -> 0/0
+sky_islands core.tdm 2               kills 81 -> 74  stuck 10 -> 7  caps 0/0 -> 0/0
+sunstone_crag core.ctf 1             kills 124 -> 114  stuck 64 -> 45  caps 0/2 -> 0/4
+sunstone_crag core.ctf 2             kills 96 -> 89  stuck 36 -> 91  caps 1/9 -> 1/4
+sunstone_crag core.elim 1            kills 31 -> 32  stuck 40 -> 24  caps 0/0 -> 0/0
+sunstone_crag core.elim 2            kills 37 -> 34  stuck 60 -> 31  caps 0/0 -> 0/0
+sunstone_crag core.koth 1            kills 118 -> 135  stuck 46 -> 33  caps 0/0 -> 0/0
+sunstone_crag core.koth 2            kills 138 -> 131  stuck 42 -> 28  caps 0/0 -> 0/0
+sunstone_crag core.tdm 1             kills 47 -> 48  stuck 47 -> 46  caps 0/0 -> 0/0
+sunstone_crag core.tdm 2             kills 57 -> 52  stuck 54 -> 48  caps 0/0 -> 0/0
+underdrain core.ctf 1                kills 54 -> 53  stuck 57 -> 38  caps 0/0 -> 0/0
+underdrain core.ctf 2                kills 79 -> 68  stuck 30 -> 53  caps 0/0 -> 0/0
+underdrain core.koth 1               kills 59 -> 75  stuck 81 -> 58  caps 0/0 -> 0/0
+underdrain core.koth 2               kills 64 -> 60  stuck 58 -> 74  caps 0/0 -> 0/0
+underdrain core.tdm 1                kills 38 -> 34  stuck 36 -> 54  caps 0/0 -> 0/0
+underdrain core.tdm 2                kills 44 -> 35  stuck 25 -> 37  caps 0/0 -> 0/0
+verdant_ziggurat core.koth 1         kills 134 -> 132  stuck 57 -> 73  caps 0/0 -> 0/0
+verdant_ziggurat core.koth 2         kills 153 -> 136  stuck 64 -> 58  caps 0/0 -> 0/0
+verdant_ziggurat core.tdm 1          kills 78 -> 76  stuck 46 -> 52  caps 0/0 -> 0/0
+verdant_ziggurat core.tdm 2          kills 68 -> 84  stuck 47 -> 42  caps 0/0 -> 0/0
+identical matches 2 Set(2) { 'fort_meadow', 'iron_maw' }
+--- others: maps moved most in stuck (both seeds, all modes)
+sandfall_colosseum     n 6 stuck 520 -> 442 kills 1119 -> 1099
+norman_shores          n 6 stuck 369 -> 307 kills 323 -> 312
+reactor                n 2 stuck 184 -> 122 kills 98 -> 107
+serpent_gorge          n 6 stuck 1085 -> 1027 kills 649 -> 656
+iron_tide              n 8 stuck 504 -> 451 kills 354 -> 379
+market_town            n 6 stuck 854 -> 801 kills 1002 -> 996
+serene_city            n 10 stuck 526 -> 474 kills 1079 -> 1128
+grand_marquee          n 6 stuck 351 -> 300 kills 525 -> 529
+primeval_park          n 6 stuck 286 -> 359 kills 550 -> 528
+undergate_transit      n 4 stuck 350 -> 428 kills 246 -> 215
+fernwood_moon          n 8 stuck 699 -> 784 kills 953 -> 926
+rail_stockyard         n 6 stuck 328 -> 419 kills 417 -> 424
+qasr_medina            n 6 stuck 410 -> 547 kills 790 -> 812
+saltmarsh_harbor       n 6 stuck 1505 -> 1647 kills 610 -> 678
+glacier_line           n 8 stuck 781 -> 949 kills 723 -> 735
+express_lobby          n 4 stuck 2667 -> 2876 kills 214 -> 203
