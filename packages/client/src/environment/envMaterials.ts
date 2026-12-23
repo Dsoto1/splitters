@@ -816,6 +816,8 @@ export class EnvMaterials {
    * meshes carry `envFade`).
    */
   get(name: string, own?: BaseTexture | null, looks = 0, fade = false): PBRMaterial {
+    // (Low draws no picture by place, so nothing to size: its tall rocks share the one rock material.)
+    if (name === ENV_ROCK_TALL && !this.tier.normals) name = 'env.rock';
     const key = `${looks > 0 ? `${name}|looks${looks}` : name}${fade ? '|fade' : ''}`;
     let m = this.cache.get(key);
     if (m) return m;

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { ENV_ROCK_BIG, ENV_ROCK_TALL, rockMaterial } from '../src/environment/envMaterials.ts';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Scene } from '@babylonjs/core/scene';
+import { ENV_ROCK_BIG, ENV_ROCK_TALL, ENV_TIERS, EnvMaterials, rockMaterial } from '../src/environment/envMaterials.ts';
 
 const ENV = fileURLToPath(new URL('../public/env/', import.meta.url));
 
@@ -28,5 +30,18 @@ describe('the rock picture on big rocks', () => {
   it('leaves every other material as it is, and a boulder at its own size below the change', () => {
     expect(rockMaterial('env.bark', [0, 0, 0, 0, 20, 0])).toBe('env.bark');
     expect(ENV_ROCK_BIG.height * 2).toBeLessThan(ENV_ROCK_BIG.from);
+  });
+
+  it('Low has one rock material, as before; Medium and High have the tall one beside it', () => {
+    const engine = new NullEngine();
+    try {
+      for (const [name, tier] of Object.entries(ENV_TIERS)) {
+        const mats = new EnvMaterials(new Scene(engine), tier);
+        expect(mats.get(ENV_ROCK_TALL) === mats.get('env.rock'), name).toBe(name === 'low');
+        expect(mats.get('env.rock').name).toBe('env_env.rock');
+      }
+    } finally {
+      engine.dispose();
+    }
   });
 });
