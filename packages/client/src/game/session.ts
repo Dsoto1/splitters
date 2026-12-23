@@ -215,6 +215,7 @@ import { SeatPlayer, type SeatHost } from './seatPlayer.ts';
 import { takeLifeFacing } from './lifeFacing.ts';
 import { loadDeathRecap, loadGunsmithPanel, loadRangePicker } from './lazyChunks.ts';
 import { SEAT_COLORS, splitHud } from './couch.ts';
+import { fourStrip } from './fourStrip.ts';
 import { mapsAtStart, mapsHint, nextMaps, quarterView } from './mapToggle.ts';
 import { couchLineup, couchSeats, lineupPads, seatName } from '../couchSeats.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
@@ -3945,7 +3946,8 @@ export class GameSession {
             ownLine(ev, this.slot, this.hud);
           } else if (ev.e === 'msg') {
             // A message for one player (the drop route's "not over the drop zone") only shows for them.
-            if (ev.s === undefined || ev.s === this.slot) this.hud.showMessage(ev.text, ev.secs);
+            if (ev.s === undefined && this.hud.four) this.hud.matchAlert(ev.text, ev.secs);
+            else if (ev.s === undefined || ev.s === this.slot) this.hud.showMessage(ev.text, ev.secs);
           } else if (ev.e === 'obj') {
             this.objectiveChanged.set(ev.i, performance.now());
           } else if (ev.e === 'trap' && !ev.warn) {
@@ -4734,6 +4736,34 @@ export class GameSession {
     // (Horde runs on the same wave director: its own name on the line.)
     const name = this.rules?.mode === 'core.horde' ? 'Horde' : 'Zombies';
     this.hud.setModeLabel(wave === 0 ? `${name} · first wave in ${wait}s` : wait > 0 ? `${name} · wave ${wave + 1} in ${wait}s${record}` : `${name} · wave ${wave} · ${left} left${record}`);
+  }
+
+  /** Four players on this screen: the strip where their views meet, and the first one's role (fourStrip.ts). */
+  private drawStrip(): void {
+    const rules = this.rules;
+    if (!rules) return;
+    const { hud, scores } = this;
+    const slots = [this.slot, ...this.others.map((o) => o.slot)];
+    const best = scores.reduce<ScoreEntry | null>((a, s) => (!a || s.k > a.k ? s : a), null);
+    hud.showRole(this.modeHud?.role ?? null);
+    hud.setStrip(
+      fourStrip({
+        mode: rules.mode,
+        phase: this.phase,
+        timeLeft: this.timeLeft,
+        timed: rules.timeLimitSeconds > 0,
+        limit: rules.scoreLimit,
+        md: this.modeHud?.state ?? (this.lastWaves ? { ts: [], zb: this.lastWaves } : undefined),
+        teams: this.allied ? null : hud.stripTeams(scores),
+        seats: slots.map((s, i) => hud.stripSeat(s, scores, SEAT_COLORS[i]!)),
+        leader: best && { name: hud.rosterName(best.s), kills: best.k },
+        allied: this.allied,
+        up: hud.stripUp(),
+        map: this.map ?? null,
+        sectors: this.modeHud?.sectors ?? [],
+        nameOf: (s) => hud.rosterName(s),
+      }),
+    );
   }
 
   /** Classes: which classes are at the limit on your side (the server refuses them). */
@@ -5991,7 +6021,8 @@ export class GameSession {
       this.updatePause();
     }
     this.hud.renderScoreboard(!progressUp && (this.input.scoreboardShown || this.phase === 'intermission' || (this.stagedAt > 0 && (this.loadingUp || performance.now() < this.boardUntil))), this.scores, this.slot, this.phase === 'intermission');
-    this.hud.setTeamScore(this.scores, this.slot, this.rules?.scoreLimit ?? 0, this.allied);
+    if (this.hud.four) this.drawStrip();
+    else this.hud.setTeamScore(this.scores, this.slot, this.rules?.scoreLimit ?? 0, this.allied);
     if (local) {
       const blips = this.minimapBlips(this.slot, this.hud, poses, this.uav > 0);
       // Jammed by an enemy Counter-UAV: no blips at all.
