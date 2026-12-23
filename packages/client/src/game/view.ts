@@ -193,6 +193,7 @@ const DEBRIS_MAX = 160;
 const TURRET_TURN = 2.5;
 import { MapStyler } from '../mapMeshes.ts';
 import { buildRoadMeshes } from '../roadMeshes.ts';
+import { FloorsOverWalks } from '../underFloors.ts';
 import { ModelLibrary } from '../content/models.ts';
 import { disposeTree } from '../content/disposeTree.ts';
 import { BLAST_HAZE, blastHazeDepth, type BlastSmoke } from './blastHaze.ts';
@@ -2212,9 +2213,11 @@ export class GameView {
       });
       void this.levelMerge.then((r) => (this.levelDraws = r));
     }
-    buildRoadMeshes(this.scene, doc, styler);
-    // Paths (MapMaker's roads, streets and trails), on the ground as played (loadMap laid them in).
-    mergePathMeshes(buildPathMeshes(this.scene, doc, doc.terrain, styler));
+    // Roads and paths (MapMaker's roads, streets and trails), on the ground as played (loadMap laid them in), up to the
+    // floors they run in under.
+    const floors = doc.paths?.length ? new FloorsOverWalks(boxes) : undefined;
+    buildRoadMeshes(this.scene, doc, styler, 'road', { floors });
+    mergePathMeshes(buildPathMeshes(this.scene, doc, doc.terrain, styler, 'path', undefined, floors));
     this.scenario.rivers(doc, doc.terrain);
     // The match's day cycle (setDayCycle, before the build): the sky, its city and the border are built at the clock's
     // start time, ready to move (dayCycleView.ts).

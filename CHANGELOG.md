@@ -102,6 +102,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in MapMaker, several changes in a row to a structure that is also in **My structures** now all stay, on the map and in the Structure Designer. Each change used to start from the version saved in My structures and undid the ones before it.
 - Fixed: grass and dirt no longer come through the middle of walks and roads on uneven ground (St. Jasper's, Iron Maw, Sandsweep, Backwoods).
 - Fixed: a walk or road that runs on under a floor no longer shows through it from a few metres away (St. Jasper's porches, a tunnel on Iron Maw), and where two roads cross, the lower one's painted lines no longer show through the upper one.
+- Fixed: in a match, walks and roads end at the edge of a floor they run in under, so nothing of them shows through it from far away either (St. Jasper's main gate, Iron Maw's tunnel).
 - Fixed: in MapMaker, blocks show a new Structure theme at once, and a light, a portal or a team's vehicle its new colour; they kept the old look until something else about them changed.
 - Fixed: in MapMaker, a prop standing on a floor no longer sinks into it when you move it sideways (18 cm on most maps); it keeps its height, goes to the ground outside the door and stands on the floor again back inside.
 - MapMaker: a block can be made as thin as 5 cm by hand (its width or depth; it stopped at 20 cm unless it was glass), for partitions and panels.

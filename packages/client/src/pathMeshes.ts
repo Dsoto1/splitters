@@ -7,8 +7,9 @@ import { CreateDashedLines, CreateLineSystem } from '@babylonjs/core/Meshes/Buil
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { PATH_LOOKS, coreMaterials, pathBaseLift, pathDrawLevels, pathDrawn, pathGeometry, racePath, terrainHeightAt, type MapDocument, type MapPath, type TerrainData } from '@tiletrigger/shared';
 import type { MapStyler } from './mapMeshes.ts';
-import { flat, layStrip, pathDepthBias, strip } from './roadMeshes.ts';
+import { endsAt, flat, layStrip, pathDepthBias, strip } from './roadMeshes.ts';
 import type { RibbonRows } from './ribbonTriangles.ts';
+import type { FloorsOverWalks } from './underFloors.ts';
 
 /** Height of a path's surface at (x, z): on the ground wherever there is ground (a path drapes over it), the curve's own height elsewhere. */
 export function pathSurfaceY(terrain: TerrainData | null, curveY: number, x: number, z: number): number {
@@ -101,8 +102,11 @@ export function movePathMeshes(meshes: readonly Mesh[], terrain: TerrainData, in
   }
 }
 
-/** The drawn paths' ribbons (and an asphalt road's paint lines), one mesh each; `only`: just these paths' (by id). */
-export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: TerrainData | null, styler: MapStyler, name = 'path', only?: ReadonlySet<string>): Mesh[] {
+/**
+ * The drawn paths' ribbons (and an asphalt road's paint lines), one mesh each; `only`: just these paths' (by id);
+ * `floors` (the game; MapMaker draws them whole): what they run in under, where they end.
+ */
+export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: TerrainData | null, styler: MapStyler, name = 'path', only?: ReadonlySet<string>, floors?: FloorsOverWalks): Mesh[] {
   const out: Mesh[] = [];
   const mats = new Map<string, StandardMaterial>();
   const race = racePath(doc);
@@ -128,7 +132,7 @@ export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: Terrain
     const lift = level.lift;
     const lay = (id: string, from: number, to: number, cols: number, up: number, mat: StandardMaterial, uv?: Laid['uv'], keep?: Laid['keep']): void => {
       const road = pathStrip(terrain, p, from, to, cols, up);
-      const mesh = strip(scene, id, road, mat, uv, keep, terrain && { terrain, lift: up });
+      const mesh = strip(scene, id, road, mat, uv, keep, terrain && { terrain, lift: up }, endsAt(floors, up - lift));
       pathOf.set(mesh, p.id);
       laid.set(mesh, { road, lift: up, uv, keep });
       out.push(mesh);
