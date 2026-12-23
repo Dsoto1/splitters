@@ -6,13 +6,16 @@ import { Scene } from '@babylonjs/core/scene';
 import { EnvScatter, type EnvCopy } from '../src/environment/envScatter.ts';
 
 // The species' files come from public/ on disk (the loader is handed their bytes).
+let refused = false;
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
 vi.mock('@babylonjs/core/Loading/sceneLoader', async (orig) => {
   const real = (await orig()) as typeof import('@babylonjs/core/Loading/sceneLoader');
   return {
     ...real,
-    LoadAssetContainerAsync: (src: string, scene: Scene, opts: object) =>
-      real.LoadAssetContainerAsync(new Uint8Array(readFileSync(PUBLIC + src.replace(/\?.*$/, '').replace(/^\//, ''))), scene, opts),
+    LoadAssetContainerAsync: async (src: string, scene: Scene, opts: object) => {
+      if (refused) throw new Error('refused');
+      return real.LoadAssetContainerAsync(new Uint8Array(readFileSync(PUBLIC + src.replace(/\?.*$/, '').replace(/^\//, ''))), scene, opts);
+    },
   };
 });
 
@@ -64,6 +67,19 @@ describe('a scatter of trees taken down', () => {
     }
     await settle();
     expect(held(s)).toEqual(before);
+  });
+
+  it('says so when none of its files could be loaded', async () => {
+    const s = await used();
+    const sc = new EnvScatter(s, { prefix: 'again' });
+    expect(sc.bare).toBe(false);
+    refused = true;
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await sc.set(COPIES).finally(() => (refused = false));
+    expect(sc.bare).toBe(true);
+    const next = new EnvScatter(s, { prefix: 'next' });
+    await next.set(COPIES);
+    expect(next.bare).toBe(false);
   });
 
   it('leaves nothing behind when it goes while its files still load', async () => {

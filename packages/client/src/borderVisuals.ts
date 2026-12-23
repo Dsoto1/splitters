@@ -70,7 +70,7 @@ export class BorderVisuals {
   private scatters: EnvScatter[] = [];
   /**
    * The last trees that stood, kept until the latest build's do: trees load, and a sculpted edge would be bare meanwhile.
-   * (Should a tree file fail to load, they stay: better the old forest than none.)
+   * (Should none of the new ones' files load, they stay until a build's do: better the old forest than none.)
    */
   private leaving: EnvScatter[] = [];
   /** The latest build's trees are up. */
@@ -163,8 +163,8 @@ export class BorderVisuals {
     if (walled.length) waits.push(this.propFence(walled, ctx, build));
     this.ready = Promise.all(waits).then(() => {
       if (build !== this.build) return;
-      this.standing = true;
-      for (const sc of this.leaving.splice(0)) sc.dispose();
+      this.standing = !this.scatters.length || this.scatters.some((sc) => !sc.bare);
+      if (this.standing) for (const sc of this.leaving.splice(0)) sc.dispose();
       this.count();
     });
     this.count();

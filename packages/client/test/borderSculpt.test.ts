@@ -163,6 +163,29 @@ describe("sculpting a map's edge in MapMaker", () => {
     expect(gone().every(Boolean)).toBe(true);
   });
 
+  it("keep the forest's old trees while none of the new ones can be fetched", async () => {
+    const all: EnvScatter[] = [];
+    const gone = new Set<EnvScatter>();
+    vi.spyOn(EnvScatter.prototype, 'set').mockImplementation(async function (this: EnvScatter) {
+      all.push(this);
+    });
+    vi.spyOn(EnvScatter.prototype, 'dispose').mockImplementation(function (this: EnvScatter) {
+      gone.add(this);
+    });
+    const refused = vi.spyOn(EnvScatter.prototype, 'bare', 'get');
+    const doc = flat('forest');
+    const { show } = await open(doc, () => {});
+    const up = edited(doc, west);
+    refused.mockReturnValue(true);
+    await show(up);
+    await show(edited(up, raise(() => 1)));
+    expect(all.map((t) => gone.has(t))).toEqual([false, true, false]);
+    // Fetched again: the new ones stand, and only they.
+    refused.mockReturnValue(false);
+    await show(doc);
+    expect(all.map((t) => gone.has(t))).toEqual([true, true, true, false]);
+  });
+
   it.each<Style>(['skyline', 'brick_wall'])("keep the %s's models standing until the new ones do", async (style) => {
     // (House fronts and wall panels come from model files, placed a moment after the rest: when the test says so.)
     const placing: (() => void)[] = [];
