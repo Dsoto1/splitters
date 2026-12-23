@@ -9169,6 +9169,8 @@ export class Match {
    * by resume() after its reset of the mode (then cleared).
    */
   handedMode: BreakthroughCheckpoint | null = null;
+  /** The round the checkpoint says to play (the old host's `mode.roundToPlay()`), used the same way; null: counted from the rounds won. */
+  handedRound: number | null = null;
 
   /**
    * Host handoff: everyone in the match as they stand now (people, away players and Player Bots), for a
@@ -9332,9 +9334,13 @@ export class Match {
       this.phaseEndTick = this.tick + Math.max(1, timeLeft) * TICK_RATE;
     }
     // Used in play only (a checkpoint between matches has no round to carry on); never left for a later resume.
+    const round = this.handedRound ?? undefined;
     this.handedMode = null;
-    if (teams?.length && this.mode) this.mode.restoreScores?.(new Map(teams));
-    else if (teams?.length && this.teams && !this.zombies) {
+    this.handedRound = null;
+    if (teams?.length && this.mode) {
+      // (Before play there is no score or round to carry on: play starts as a new match's does.)
+      if (phase === 'playing' || phase === 'intermission') this.mode.restoreScores?.(new Map(teams), round);
+    } else if (teams?.length && this.teams && !this.zombies) {
       // Team Deathmatch: the old host's ledger (points stay with the team that earned them, whoever is on it now).
       this.teamPoints.clear();
       for (const [team, n] of teams) if (this.teams.some((t) => t.id === team)) this.teamPoints.set(team, n);

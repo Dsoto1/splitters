@@ -33,6 +33,8 @@ export class ElimMode implements ModeLogic {
   /** Tick the next round starts (between rounds), else null. */
   private restartAt: number | null = null;
   private roundStart = 0;
+  /** A change of host: the round in play (or the one a break led to) starts afresh on the next tick, everyone in it. */
+  private again = false;
   /** The last tick the round was in play and undecided (its clock is in the snapshot only then). */
   private liveAt = -Infinity;
 
@@ -44,6 +46,7 @@ export class ElimMode implements ModeLogic {
     this.round = 1;
     this.wins.clear();
     this.restartAt = null;
+    this.again = false;
     this.roundStart = this.host.tick;
   }
 
@@ -61,6 +64,11 @@ export class ElimMode implements ModeLogic {
 
   step(): void {
     const host = this.host;
+    if (this.again) {
+      this.again = false;
+      this.play();
+      return;
+    }
     if (this.restartAt !== null) {
       if (host.tick >= this.restartAt) this.nextRound();
       return;
@@ -98,6 +106,10 @@ export class ElimMode implements ModeLogic {
 
   private nextRound(): void {
     this.round++;
+    this.play();
+  }
+
+  private play(): void {
     this.restartAt = null;
     this.roundStart = this.host.tick;
     respawnEveryone(this.host);
@@ -111,9 +123,18 @@ export class ElimMode implements ModeLogic {
 
   onLeave(): void {}
 
-  /** Host handoff: the team scores a checkpoint carried (as teamScores gives them). */
-  restoreScores(scores: ReadonlyMap<string, number>): void {
+  /**
+   * Host handoff: the team scores a checkpoint carried (as teamScores gives them). A round can end with no winner, so
+   * the number is the checkpoint's own where it has one, and never less than the rounds won make it.
+   */
+  restoreScores(scores: ReadonlyMap<string, number>, round = 1): void {
     for (const t of this.host.teams) this.wins.set(t.id, scores.get(t.id) ?? 0);
+    this.round = Math.max(round, 1 + [...this.wins.values()].reduce((a, b) => a + b, 0));
+    this.again = true;
+  }
+
+  roundToPlay(): number {
+    return this.restartAt === null ? this.round : this.round + 1;
   }
 
   teamScores(): Map<string, number> {
