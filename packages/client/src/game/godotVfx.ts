@@ -797,7 +797,9 @@ const PORTS: Record<string, ShaderPort> = {
       vec3 N = normalize(normalize(vNormal) + nm * 0.6);
       float light = max(dot(N, -u_sunDir), 0.0);
       if (u_use_stepped_shading > 0.5) light = floor(light * u_shadow_steps) / (u_shadow_steps - 1.0);
-      outColor = albedo * (u_ambient + u_sunColor * light) + albedo * nv * u_emission;`,
+      outColor = albedo * (u_ambient + u_sunColor * light) + albedo * nv * u_emission;
+      // Smoke is dark grey, not black. A floor, so what is brighter already stays as it is.
+      outColor = max(outColor, u_tertiary_color * SMOKE_LIFT * (u_ambient + u_sunColor * light));`,
   },
   explosion_sphere: {
     uniforms: { effect_decay: 0, primary_color: [1, 1, 1], secondary_color: [1, 1, 1], emission: 2, noise_scale: [1, 1], noise_scroll: [-0.2, 0.2], noise_shape: 1, noise_twist: 0.5 },
@@ -848,7 +850,7 @@ const PORTS: Record<string, ShaderPort> = {
       float noise = texture2D(noise_texture, vUV * 0.5 + vColor.r).r;
       float value = noise - (1.0 - vColor.a) - pow(radius, 4.0);
       outAlpha = clamp(value, 0.0, 1.0);
-      outColor = u_tertiary_color * (u_ambient + u_sunColor * 0.6);`,
+      outColor = u_tertiary_color * SMOKE_LIFT * (u_ambient + u_sunColor * 0.6);`,
   },
 };
 
@@ -1701,9 +1703,18 @@ varying vec4 vExtra;
 varying vec3 vNormal;
 varying vec3 vView;
 varying vec3 vWorld;
+#define SMOKE_LIFT 3.5
 uniform float u_time;
 uniform float u_bright;
 uniform float u_gain;
+// 1 where the whole frame is tone mapped after this (High): what is written here is brightened again on its way out.
+uniform float u_framed;
+// The value to write so that the frame's own tone map shows about 't' (fitted to what High shows at noon; a map's grade
+// moves it by up to a fifth).
+vec3 forFrame(vec3 t) {
+  t = clamp(t, 0.0, 1.0);
+  return min(vec3(1.0), 0.56 * pow(t, vec3(1.26)) / (1.0 - 0.69 * pow(t, vec3(3.2))));
+}
 uniform vec3 u_sunDir;
 uniform vec3 u_sunColor;
 uniform vec3 u_ambient;
@@ -1734,6 +1745,17 @@ void main(void) {
   float cap = 0.3 + 0.7 * u_gain;
   if (peak > cap) toned *= cap / peak;
 #endif
+  if (u_framed > 0.5) {
+    vec3 was = toned;
+#ifdef ADDITIVE
+    // Added light is brightened together with what it falls on, which isn't known here: a mid-dark scene is assumed.
+    toned = min(toned, forFrame(toned + 0.2) - forFrame(vec3(0.2)));
+#else
+    toned = forFrame(toned);
+#endif
+    // The frame's tone map pales colours too: a little more colour against it, and never brighter than before.
+    toned = min(was, max(vec3(0.0), mix(vec3(dot(toned, vec3(0.2126, 0.7152, 0.0722))), toned, 1.3)));
+  }
   float keep = 1.0;
 #ifdef NEAR_FADE
   // A blast's piece fades out as it nears the camera (ShaderPort.near): from inside a blast the room shows through.
@@ -1793,7 +1815,7 @@ function materialFor(scene: Scene, mat: Json, root: Json, set: string | undefine
   registerShaders();
   const billboard = billboardAlign || port.billboard === true || (port.billboardUniform === true && bool(mat['shader_parameter/billboard'], false));
   const defines = [...(billboard ? ['#define BILLBOARD'] : []), ...(port.blend === 'cut' || (port.cut !== undefined && port.blend !== 'add') ? [`#define CUT ${(port.cut ?? 0.5) < 0 ? '-1.0' : (port.cut ?? 0.5).toFixed(3)}`] : []), ...(port.lit ? ['#define WORLD_NORMAL'] : []), ...(port.blend === 'add' ? ['#define ADDITIVE'] : []), ...(port.near ? ['#define NEAR_FADE', `#define NEAR_IN ${NEAR_FADE[0].toFixed(2)}`, `#define NEAR_OUT ${NEAR_FADE[1].toFixed(2)}`] : [])];
-  const uniforms = ['world', 'view', 'viewProjection', 'eye', 'u_time', 'u_bright', 'u_gain', 'u_sunDir', 'u_sunColor', 'u_ambient', ...Object.keys(port.uniforms).map((k) => `u_${k}`)];
+  const uniforms = ['world', 'view', 'viewProjection', 'eye', 'u_time', 'u_bright', 'u_gain', 'u_framed', 'u_sunDir', 'u_sunColor', 'u_ambient', ...Object.keys(port.uniforms).map((k) => `u_${k}`)];
   const m = new ShaderMaterial(`gv_${key}`, scene, { vertex: `gv_${shaderName}`, fragment: `gv_${shaderName}` }, {
     attributes: ['position', 'normal', 'uv', 'pcolor', 'pextra'],
     uniforms,
@@ -1839,6 +1861,7 @@ function materialFor(scene: Scene, mat: Json, root: Json, set: string | undefine
   }
   m.setFloat('u_bright', 0.55);
   m.setFloat('u_gain', gain);
+  m.setFloat('u_framed', scene.imageProcessingConfiguration.applyByPostProcess ? 1 : 0);
   cache.set(key, m);
   return m;
 }
@@ -2946,6 +2969,8 @@ export class GodotVfx {
     this.updateMs += performance.now() - t0;
   }
 
+  private framed = -1;
+
   private frame(dtMs: number): void {
     const wall = Math.min(0.05, dtMs / 1000);
     const now = (performance.now() - this.timeFrom) / 1000;
@@ -2953,7 +2978,12 @@ export class GodotVfx {
     // each set is a lookup through the material's uniform list, five a material a frame for every effect material made;
     // docs/PERF_DRAWS_2026-11-23.md). The time and the eye change every frame.
     const lit = this.litNow();
+    // (Graphics level changed during a match.)
+    const framed = this.scene.imageProcessingConfiguration.applyByPostProcess ? 1 : 0;
+    const reframed = framed !== this.framed;
+    this.framed = framed;
     for (const m of this.materials.values()) {
+      if (reframed) m.setFloat('u_framed', framed);
       m.setFloat('u_time', this.still.has(m) ? 0 : (now % 1000) * (this.slowed.get(m) ?? 1));
       if (!lit || !this.lit.has(m)) {
         m.setVector3('u_sunDir', this.sun.dir);
