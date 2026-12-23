@@ -45,3 +45,18 @@ the next map". With four players, the vote and the awards up, the profile card i
 
 **Seen, not changed:** a newcomer who has to wait still reads "Back in the game" for a moment; the kill cam's box lies over
 the round's status in four views.
+
+## The mode batch's rows on the joined build (`docs/coordination/2026-12-23-mode-batch-looks.md`)
+
+Built: cf7b5f189 with 07ed9a5e5; the chain's end on 7f8e49a92 with the results card's styles on top (they don't touch the board).
+
+| Row | Picture | Seen |
+|---|---|---|
+| 4 | [joined-row4.jpg](joined-row4.jpg) | Bomb and Hostage Rescue, one and four views: the clock is over, "Time's up: last round", the round plays on. The end that follows it was not awaited here |
+| 9, 11 | [joined-row9-11.jpg](joined-row9-11.jpg) | The flag dropped and back: lines and markers right by seat. Countdown, round calls and waiting lines each in its own view |
+| 10 | [joined-row10.jpg](joined-row10.jpg) | The final board: Zombies with one, two and four views, a tie-break with four, 844 x 390 with the vote. No message beside it |
+| 12 | [joined-row12.jpg](joined-row12.jpg) | The menu's status line whole at 390 x 844 and 600 x 900 (the text was put in by the script) |
+| chain | [joined-chain-end.jpg](joined-chain-end.jpg) | A co-op win that names a next map: "On to the next map…" on the board, one and two players; the next map then ran |
+
+**Small things seen:** with four players at 844 x 390 view 1's number stands on a letter of the board's title. At 600 x 900
+the status line covers the featured map's buttons until it is closed or the page is scrolled, and "Edit a copy" runs out of the card.

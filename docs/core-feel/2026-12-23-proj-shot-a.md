@@ -1,0 +1,75 @@
+# CQ01-PROJ-SHOT: arm A, bots hear the new shots (lane B weapons, 23 December)
+
+The branch as built: a gun that launches sends its `shot`, and bots hear it. Held to [B0](2026-12-23-proj-shot-b0.md).
+Bots only: nothing here says how a person feels it.
+
+**A passes.** All 20 limits of the scorecard hold and none is near its edge. Every match without a launcher's fire is
+the same to the last tick. In the five modes with enough matches, a loss of kills of 10 % or more is ruled out, and so is one of
+captures. **Hostage and Forts are still open** (seeds 3 to 8 are playing; the result comes in below).
+
+## What was played
+
+| | |
+|---|---|
+| Pin | `proto/proj-shot-arm-a` 04f7add45 = the branch at 6aea3d870 and five measuring commits (B0's four, and the switch arm T used). `PROJ_SHOT_ARM=A`. AS-B4-DEAL is not in it. |
+| Trees | `packages/shared` 42caffc86, `maps` 77e564f9b (B0's), `content` 97e06c042 (B0's: 5f4e749cd) |
+| Content | Three lines differ from B0, nothing else: `heard` in `tank_cannon`, `mount_rockets` (1.6: 72 m) and `speeder_guns` (1: 45 m) |
+| The nightly's list | `bot-report --suite=all --seeds=1,2 --seconds=180`, 368 matches in 28 parts (`--shard=k/28`) |
+| Capture the Flag besides | `bot-report --suite=ctf --seeds=3,4,5,6,7,8 --seconds=180`, 228 matches in 24 parts |
+| Bots | Normal, no switch off, as the nightly run |
+| Judged with | `bot-report --judge=` (the limits, `bot-limits.json`); `compare.py A` in B0's folder (match against match, 95 % intervals) |
+
+One line a match: [a.marks.json](2026-12-23-proj-shot-a/a.marks.json). By name, the matches that stayed the same and those
+that did not: [matches.md](2026-12-23-proj-shot-a/matches.md).
+
+## The same, and not the same
+
+| | matches | the same tick for tick |
+|---|---|---|
+| No launcher fired, the nightly's list | 130 | 130 |
+| No launcher fired, Capture the Flag seeds 3 to 8 | 51 | 51 |
+| A launcher fired, the nightly's list | 238 | 14 |
+| A launcher fired, Capture the Flag seeds 3 to 8 | 177 | 5 |
+
+With the hearing off (arm T) all 368 of the nightly's list were the same, so what differs here comes from bots hearing the shots.
+
+## Against B0
+
+| Mode | matches | measure | B0 | A | 95 % interval | |
+|---|---|---|---|---|---|---|
+| Capture the Flag | 304 | kills a minute | 35.77 | 35.94 | -0.6 to +1.5 % | held |
+| Capture the Flag | 304 | captures a match | 1.18 | 1.24 | -4.3 to +13.7 % | held (limit 0.45) |
+| King of the Hill | 94 | kills a minute | 41.07 | 41.83 | +0.4 to +3.3 % | held |
+| Team Deathmatch | 146 | kills a minute | 24.46 | 23.99 | -3.6 to -0.2 % | held |
+| Bomb | 22 | kills a minute | 8.39 | 8.08 | -9.5 to +1.9 % | held, just |
+| Elimination | 16 | kills a minute | 14.62 | 14.35 | -8.0 to +4.3 % | held |
+| Hostage | 10 | kills a minute | 9.83 | 9.37 | -14.8 to +5.3 % | open |
+| Forts | 4 | kills a minute | 2.08 | 1.83 | -35.5 to +11.5 % | open |
+
+- **Team Deathmatch is a little down and King of the Hill a little up.** Small, both intervals leave out zero, both well inside the 10 %.
+- **Captures** looked lower after seeds 1 and 2 (1.26 to 1.17). With seeds 3 to 8 they are not.
+
+## Matches with a mounted launcher
+
+| | matches | kills a minute, B0 | A | 95 % interval |
+|---|---|---|---|---|
+| Any mounted launcher fired (in B0 or A) | 72 | 33.20 | 32.81 | -3.4 to +1.0 % |
+| of these: a tank cannon or mounted rockets | 34 | 30.36 | 30.22 | -4.3 to +3.4 % |
+| Launchers in the hand only | 343 | 30.78 | 30.96 | -0.7 to +1.9 % |
+
+- In the nightly's list alone (43 matches) they had about 3.5 % fewer kills (-1.05 ± 0.88 a minute). With the 29 of the Capture
+  the Flag seeds no difference is shown. The two sets are not the same modes, so this does not prove the first a
+  fluke; it was never put down to the mounts, since hand launchers fire in many of these matches too.
+- In matches with a tank or a hauler, bots still don't hear their launchers, so little change there is no proof that 72 m is
+  harmless. That is MOUNT-EAR, an item of its own.
+
+## The limits nearest their edge (the nightly's list)
+
+| Limit | B0 | A | at |
+|---|---|---|---|
+| Bomb, idle out of a fight | 11.6 % | 11.9 % | at most 14 % |
+| Hostage, idle out of a fight | 11.7 % | 12.2 % | at most 16 % |
+| Team Deathmatch, idle out of a fight | 7.4 % | 7.7 % | at most 10 % |
+| Capture the Flag, captures a match | 1.26 | 1.17 | at least 0.45 |
+
+Seeds 3 to 8 of Capture the Flag, judged on their own, hold every limit that applies too.
