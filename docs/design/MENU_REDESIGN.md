@@ -307,3 +307,8 @@ On Match Setup as it stands since M2 (desktop):
 - **The modes' signs** are our own line drawings after the pictures (`design/modeSigns.ts`); the rest of the game keeps the signs it has.
 - **The character card** shows as much of the name as fits, at a word's end ("Balam" for "Balam Nightclaw"); the whole name is its tooltip and is read out.
 - **"Map by …"** is missing where the map's file names nobody (Iron Coast, Breakyard, Ironworks, The Spillway).
+- **Heights are rounded by the browser.** A line of text, a picture and a sign start on a whole pixel, so the same place can round one way at
+  one window size and the other way at the next. The offsets in `menuDesign.css` (most of them in `--d-low`) were fitted over eight sizes
+  from 1024 × 576 to 2560 × 1440 at once: at 1024 × 576 every label shared with the picture stands within half a pixel of its height, at
+  the others a third to half a pixel off on average, the furthest 1 px up to 1600 × 900 and 1.7 px at 2560 × 1440. Change one only with a
+  look at both 1024 × 576 and 1600 × 900.
