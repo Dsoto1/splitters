@@ -14,8 +14,8 @@ nothing here is a forecast for a real graphics card.
 
 So the loading gate takes 0.4 to 1.4 s longer here, on about 117 s; load to load it already differs by 4 s.
 
-The two programs left in one run are neither of the four below: a pickup made in the middle of the match is drawn by
-itself for a frame before its batch takes it over (PICKUP-FIRST-DRAW, filed, nothing built). v0.11.0 had it too.
+The two programs left in one run are neither of the four below: the orange ring under a weapon dropped by a fallen player,
+the first of the match (PICKUP-FIRST-DRAW, filed, nothing built). v0.11.0 had it too. By reading; not yet reproduced.
 
 ## What was missing, and the cure
 

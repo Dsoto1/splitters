@@ -100,3 +100,24 @@ B0, T and A as the lead wrote them in QUEUE. All modes, seeds 1 and 2, 180 s; Ca
 | Phantom, and the three guns without a kill in the old rows (Arena Disc, Harpoon Bolter, Heart Taser) | Not shown by the matches at all: sections 1 to 3 carry them |
 
 The lead's answers of 23:53 UTC are in. Recoil stays at 1×; camera and crosshair are not touched.
+
+## The flicker moment (E2), written 23 December; nothing measured yet
+
+**What is new:** an onlooker sees these guns' flash and its light on the walls for the first time (`remoteFlash`). The shooter has had both all along; nothing changes there but the four guns that lose a star.
+All use the `projectile` flash (`big_flash_04`); of those the fast ones matter:
+
+| Gun | Between shots | Flashes a second |
+|---|---|---|
+| Stormvolt | 4 ticks within a pull of three | 15, in threes |
+| **Nailgun** | 5 | **12, without a pause for 50 rounds** |
+| Blaster X-42 | 6 | 10 |
+| Plasma, the Speeder's blasters | 7 | 8 to 9 |
+
+The Nailgun is the hardest case: fastest without a pause. Stormvolt second, for its rhythm. The other two have the same flash, slower: no moment of their own.
+
+1. **One view, dark room: `nailseen`.** Two bots 3 m in front, facing you, each holding a Nailgun's trigger, half a shot apart; you hold a gun that doesn't fire. It shows their flashes and the light on the walls round you, nothing of your own. Measured with Reduce flashing on and off as the others are; on, it must pass.
+   **Where:** `flashing11`, the shortest today (210 s in e2e/timings.json; next `flashing3`, 230), beside `shotlight`, the same room with bullet guns. A moment is 35 to 100 s on CI, so it stays under 5 min or close to it.
+2. **Two views: the same moment in split screen,** measured over the whole screen: player 1 fires the Nailgun 3 m from player 2, so one flash is on the screen twice, at the gun in one half and on the body in the other. **Where:** `flashingSplit2` or `flashingSplit` (290 s each); with 85 to 170 s more either goes past 5 min, so more likely a flow of its own.
+3. **Then Stormvolt's three bolts in 1.,** in the same moment after the Nailgun, not as another moment.
+
+If Reduce flashing on doesn't pass: the cure is to let a body's flash skip shots, as a pair's shared flash does (`PairFlashGate`), not to make it dimmer still. Not built before it is measured.
