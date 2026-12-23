@@ -7,6 +7,8 @@ import { BUTTON_FIRE, BUTTON_JUMP, BUTTON_USE, DEFAULT_CTF_RULES, DEFAULT_TDM_RU
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
 import { SnapshotBinaryDecoder, SnapshotBinaryEncoder } from '../src/net/snapshotBinary.ts';
 import type { Vec3 } from '../src/math.ts';
+import { WEAPON_SET_DEFS, setCategoryPool, setMainGuns } from '../src/sim/weaponSets.ts';
+import { WEAPON_CATEGORIES } from '../src/sim/weapons.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -371,5 +373,12 @@ describe('the Barrier Foam Cannon', () => {
     match.remove(me.slot);
     steps(match, 5);
     expect(foams(match)).toHaveLength(1);
+  });
+
+  it('comes from a pickup placed on a map alone: no weapon set starts you with it or rolls it', () => {
+    for (const set of Object.values(WEAPON_SET_DEFS)) {
+      expect(setMainGuns(set).map((w) => w.id), `${set.id}: random main guns`).not.toContain(FOAM);
+      for (const c of WEAPON_CATEGORIES) expect(setCategoryPool(set, c).map((i) => i.id), `${set.id}: ${c} pickups`).not.toContain('core.weapon_barrier_foam');
+    }
   });
 });
