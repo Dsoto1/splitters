@@ -1,6 +1,6 @@
 # AS-B5/B6: look D of the Jade Empire style, an independent look (lane B's reviewer, 2026-12-22 and 23)
 
-**Verdict (2026-12-23, 01:15 UTC):**
+**Verdict (2026-12-23, 01:13 UTC):**
 
 1. **Look D is ready to be proposed for Jade Empire**, as it stands on a one-room house: nothing leaks (no line of sun or moon on any wall, at noon, 07:30 or night, High and Medium), band and damp foot read at 6 and 18 m on Low, Medium and High, in one view and in two, a fighter on the ground is as easy to see before D as before plain plaster on every setting, and D costs geometry only (no draw call, no material, one 0.09 MiB texture, no shader after the warm-up).
 2. **What is missing, exactly:** (a) to be said with the proposal: a green or teal head at the band's height (feet 1.2 to 1.7 m above a floor) runs into the jade triangles; (b) three small faults to be fixed or accepted by whoever owns the trim, none of them a stopper: bright dots along the damp foot on High (Defect 1), the cornice's shadow drawn 5 % differently for the two seats on High (Defect 2), a faint 5-pixel spot of sun on an inner wall of trimmed houses at 07:30; (c) not answered here: frame time on real hardware, a whole street of D, and D on other pieces than this house (lane A's sheets cover those).
