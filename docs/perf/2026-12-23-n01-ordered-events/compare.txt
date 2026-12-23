@@ -1,0 +1,28 @@
+
+## AB.json · st_johns, order AB, slots 0,10, 25 s
+seat 1: 1188..1502 (315 numbers) | sent 315 (twice 0, gaps 0, back 0) | arrived 315 (twice 0), refused 0 | dropped by the cap 0, at the match's end 0 | applied 315 (twice 0, back 0)
+   sent (a repeat once) = arrived, same order: true | refused = repeats sent: true | arrived less dropped = applied, same order: true | both applied and dropped: 0 | acks read 78, back 0, for a number never settled 0
+seat 2: 1133..1447 (315 numbers) | sent 315 (twice 0, gaps 0, back 0) | arrived 315 (twice 0), refused 0 | dropped by the cap 0, at the match's end 0 | applied 315 (twice 0, back 0)
+   sent (a repeat once) = arrived, same order: true | refused = repeats sent: true | arrived less dropped = applied, same order: true | both applied and dropped: 0 | acks read 20, back 0, for a number never settled 0
+both seats together, sent = arrived in one order: true (630)
+
+## BA.json · st_johns, order BA, slots 0,10, 25 s
+seat 1: 1238..1747 (510 numbers) | sent 510 (twice 0, gaps 0, back 0) | arrived 510 (twice 0), refused 0 | dropped by the cap 0, at the match's end 0 | applied 510 (twice 0, back 0)
+   sent (a repeat once) = arrived, same order: true | refused = repeats sent: true | arrived less dropped = applied, same order: true | both applied and dropped: 0 | acks read 102, back 0, for a number never settled 0
+seat 2: 1192..1701 (510 numbers) | sent 510 (twice 0, gaps 0, back 0) | arrived 510 (twice 0), refused 0 | dropped by the cap 0, at the match's end 0 | applied 510 (twice 0, back 0)
+   sent (a repeat once) = arrived, same order: true | refused = repeats sent: true | arrived less dropped = applied, same order: true | both applied and dropped: 0 | acks read 33, back 0, for a number never settled 0
+both seats together, sent = arrived in one order: true (1020)
+
+## AB-hard.json · st_johns, order AB, slots 0,8, 25 s
+seat 1: 1301..1690 (390 numbers) | sent 405 (twice 15, gaps 1, back 1) | arrived 390 (twice 0), refused 15 | dropped by the cap 13, at the match's end 0 | applied 377 (twice 0, back 0)
+   sent (a repeat once) = arrived, same order: true | refused = repeats sent: true | arrived less dropped = applied, same order: true | both applied and dropped: 0 | acks read 88, back 0, for a number never settled 0
+seat 2: 1244..1633 (390 numbers) | sent 405 (twice 15, gaps 1, back 1) | arrived 390 (twice 0), refused 15 | dropped by the cap 13, at the match's end 0 | applied 377 (twice 0, back 0)
+   sent (a repeat once) = arrived, same order: true | refused = repeats sent: true | arrived less dropped = applied, same order: true | both applied and dropped: 0 | acks read 26, back 0, for a number never settled 0
+both seats together, sent = arrived in one order: true (780)
+
+## BA-hard.json · st_johns, order BA, slots 0,8, 25 s
+seat 1: 1249..1773 (525 numbers) | sent 540 (twice 15, gaps 1, back 1) | arrived 525 (twice 0), refused 15 | dropped by the cap 43, at the match's end 0 | applied 482 (twice 0, back 0)
+   sent (a repeat once) = arrived, same order: true | refused = repeats sent: true | arrived less dropped = applied, same order: true | both applied and dropped: 0 | acks read 99, back 0, for a number never settled 0
+seat 2: 1195..1719 (525 numbers) | sent 540 (twice 15, gaps 1, back 1) | arrived 525 (twice 0), refused 15 | dropped by the cap 43, at the match's end 0 | applied 482 (twice 0, back 0)
+   sent (a repeat once) = arrived, same order: true | refused = repeats sent: true | arrived less dropped = applied, same order: true | both applied and dropped: 0 | acks read 36, back 0, for a number never settled 0
+both seats together, sent = arrived in one order: true (1050)
