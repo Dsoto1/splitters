@@ -14392,13 +14392,14 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
     const shot = await page.evaluate(() => {
       const s = window.__starStep;
       s.on = false;
-      return { rounds: s.from - s.now, longest: Math.round(s.longest) };
+      const c = window.__cs;
+      return { rounds: s.from - s.now, longest: Math.round(s.longest), gun: c.view.viewWeapon, raising: c.local.raiseTicks, phase: c.phase(), alive: !!c.local.alive };
     });
     const seen = fired ? 'the star was drawn' : shot.rounds > 0 ? `${shot.rounds} fired and the star never drawn` : 'no shot was fired';
     await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
     await drawn(30);
     const star = await built();
-    check(fired && star.length === 0, `your own star from the hip (the railgun's shot, under a non-uniformly scaled view root ${JSON.stringify(hip)}) builds no program the warm-up didn't (${seen}; longest frame ${shot.longest} ms; ${star.length} built: ${star.join('; ') || 'none'})`);
+    check(fired && star.length === 0, `your own star from the hip (the railgun's shot, under a non-uniformly scaled view root ${JSON.stringify(hip)}) builds no program the warm-up didn't (${seen}; longest frame ${shot.longest} ms; ${shot.gun} in hand${shot.raising ? `, still ${shot.raising} ticks from up` : ''}, ${shot.alive ? '' : 'not alive, '}match ${shot.phase}; ${star.length} built: ${star.join('; ') || 'none'})`);
     await hold('core.pistol');
     await page.evaluate(() => (window.__autoInput = { buttons: 8, zoom: true }));
     const aimed = await page.waitForFunction(() => Math.abs(window.__cs.view.opticRoot.scaling.x - 1) < 0.001, null, { timeout: T(30000), polling: 'raf' }).then(() => true, () => false);
