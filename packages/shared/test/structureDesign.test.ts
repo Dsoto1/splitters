@@ -31,6 +31,7 @@ import {
   newScenarioEntities,
   newTerrain,
   newerInLibrary,
+  onGroundOutside,
   openingCommand,
   placePoint,
   placePresetCommand,
@@ -778,6 +779,137 @@ describe('a plinth and a basement in the designer', () => {
     const map = newMapDocument('Town');
     const low = applyCommand(map, ok(roomCommand(map, hall, -1, 'room', lib)).command);
     expect(applyCommand(low, ok(raise(low)).command).setPieceDefs![0]!.building!.plinth).toBe(1);
+  });
+});
+
+describe('a structure on a plinth in the designer', () => {
+  // A plinth given there: the copies on the map kept their floor and its base went into the ground, the props in it
+  // stayed under the raised floor, and one put on that floor by hand floated as high on every copy. Given from the
+  // map's card, a crate in front of the house went up into the air with the floor (both on main until 2026-12-23).
+  const THINGS = [
+    { kind: 'prop', model: 'prop.cargo_wooden_crate', position: [5, 0, 1.25], yaw: 0, scale: 1, solid: true, tint: null },
+    { kind: 'light', position: [-2, 2.75, 2.5], yaw: 0, color: '#fff1d6', intensity: 1, range: 10, fixture: 'ceiling' },
+    // In front of its south wall, and on that wall's outer face.
+    { kind: 'prop', model: 'prop.cargo_wooden_crate', position: [6, 0, -7], yaw: 0, scale: 1, solid: true, tint: null },
+    { kind: 'light', position: [6, 2.5, -4.4], yaw: 0, color: '#fff1d6', intensity: 1, range: 10, fixture: 'wall' },
+  ] as never[];
+  const HOUSE: BuildingData = { roof: 'flat', storeys: [{ z: 0, bays: ['0,1', '1,1', '2,1', '0,0', '1,0', '2,0'], edges: { '1,0:S': 'door' } }], rev: 1 };
+  /** The house as made on that plinth: what stands outside stands on the ground, the plinth lower than its floor. */
+  const house = (plinth = 0, rev = 1): Built => {
+    const things = (THINGS as { position: number[] }[]).map((t, i) => (i === 2 ? { ...t, position: [6, -plinth || 0, -7] } : t)) as never[];
+    return { ...buildingDefinition('local.house', 'House', { ...HOUSE, things, ...(plinth ? { plinth } : {}), rev }), category: 'My structures' } as Built;
+  };
+  /** A hillside with four copies: one Snapped, one Free on Ground, one Free 2.35 m up and mirrored, one as drawn (no seat). */
+  const hill = (def: Built): MapDocument => {
+    const flat = newTerrain(160, 2, [0, 0]);
+    const empty = newMapDocument('Hill');
+    const base: MapDocument = { ...empty, classicStructure: { ...empty.classicStructure, tiles: [] }, entities: [], terrain: { ...flat, heights: flat.heights.map((_, i) => (i % flat.cols) * 4) }, setPieceDefs: [def], setPieces: [] };
+    const free = { mode: 'free' } as const;
+    const floor = def.building.plinth ?? 0;
+    const put = (doc: MapDocument, x: number, seat: { mode: 'snap'; at: 'average' } | { mode: 'free' }, datum: number) => applyCommand(doc, ok(placeStructureCommand(doc, def, { x, y: 0, rotation: 0, seat, ground: 'cut', datum }, lib)).command);
+    const three = put(put(put(base, -8, { mode: 'snap', at: 'average' }, 0), -4, free, floor), 0, free, 2.35 + floor);
+    return { ...three, setPieces: [...three.setPieces!.map((q, i) => (i === 2 ? { ...q, mirror: true } : q)), { id: 'as_drawn', piece: def.id, x: 4, y: 0, z: 0, rotation: 0, mirror: false, ...(floor ? { lift: floor } : {}) }] };
+  };
+  const heights = (doc: MapDocument) => doc.setPieces!.map((q) => +structureDatum(q).toFixed(2));
+  /** How high the props and lights of each copy (in the designer: of the structure) stand: the crate outside over the ground there, the rest over its floor. */
+  const stood = (doc: MapDocument) => {
+    const { map, partOf } = expandSetPieces(doc, lib);
+    return doc.setPieces!.map((q) => {
+      const plinth = doc.setPieceDefs!.find((d) => d.id === q.piece)!.building!.plinth ?? 0;
+      return map.entities.filter((e) => (e.kind === 'prop' || e.kind === 'light') && (partOf.get(e.id) ?? doc.setPieces![0]!.id) === q.id).map((e, i) => Math.round((e.position[1] - structureDatum(q) + (i % 4 === 2 ? plinth : 0)) * 1000) / 1000 + 0);
+    });
+  };
+  const AS_MADE = [0, 2.75, 0, 2.5];
+  const plinth = (doc: MapDocument, h: number | null) => run(doc, plinthCommand(doc, DESIGN_PLACEMENT, h, lib));
+  const save = (map: MapDocument, start: DesignPlace, doc: MapDocument, prev: Built) => {
+    const d = designedStructure(doc, lib)!;
+    return applyCommand(map, saveStructureCommand(map, d, { id: prev.id, displayName: prev.displayName, prev, moved: movedInFrame(start, d) }).command);
+  };
+
+  it.each([[0, 0.5], [0.5, 1.5], [1, 0]])('from %s to %s m there and saved: every copy comes up or down by it, as from the card on the map', (from, to) => {
+    const def = house(from);
+    const map = hill(def);
+    const start = designerMap(def, { map });
+    const after = save(map, start, plinth(start.doc, to || null), def);
+    const card = applyCommand(map, ok(plinthCommand(map, map.setPieces![0]!.id, to || null, lib)).command);
+    for (const doc of [after, card]) {
+      expect(doc.setPieceDefs![0]!.building!.plinth ?? 0).toBe(to);
+      expect(heights(doc).map((h, i) => +(h - heights(map)[i]!).toFixed(2))).toEqual(Array(4).fill(to - from));
+      expect(stood(doc)).toEqual(Array(4).fill(AS_MADE));
+    }
+    expect(after.setPieces).toEqual(card.setPieces);
+    expect(after.setPieceDefs![0]!.building!.things).toEqual(card.setPieceDefs![0]!.building!.things);
+  });
+
+  it('its props and lights stand as they stood all along: in the designer, on every copy, opened again, and after Undo', () => {
+    const def = house();
+    const map = hill(def);
+    expect(stood(map)).toEqual(Array(4).fill(AS_MADE));
+    const start = designerMap(def, { map });
+    const history = new EditHistory(start.doc);
+    history.execute('Building plinth', withDesignJoined(start.doc, ok(plinthCommand(start.doc, DESIGN_PLACEMENT, 0.75, lib)).command, lib));
+    expect(stood(history.doc)).toEqual([AS_MADE]);
+    const after = save(map, start, history.doc, def);
+    expect(stood(after)).toEqual(Array(4).fill(AS_MADE));
+    // Opened again it stands on its plinth, its things with it; saved untouched, nothing on the map moves.
+    const next = after.setPieceDefs![0]! as Built;
+    const again = designerMap(next, { map: after });
+    expect([structureDatum(again.doc.setPieces![0]!), stood(again.doc)]).toEqual([0.75, [AS_MADE]]);
+    const same = save(after, again, again.doc, next);
+    expect([same.setPieces, same.setPieceDefs![0]!.building!.things]).toEqual([after.setPieces, next.building.things]);
+    history.undo();
+    expect(history.doc).toEqual(start.doc);
+  });
+
+  it('a crate put on the raised floor stands on the floor of every copy, also when the structure was turned or mirrored there', () => {
+    const def = house();
+    const map = hill(def);
+    const start = designerMap(def, { map });
+    const raised = plinth(start.doc, 1);
+    const p = raised.setPieces![0]!;
+    const crate: MapEntity = { id: 'crate', kind: 'prop', model: 'prop.cargo_wooden_crate', position: placePoint(p, raised.setPieceDefs![0]!, [2, 0, 2]), yaw: 0, scale: 1, solid: true, tint: null };
+    expect(crate.position[1]).toBe(1);
+    const furnished = run(raised, { kind: 'addEntities', entities: [crate] });
+    const turned = run(furnished, rotateSetPieceCommand(furnished, DESIGN_PLACEMENT, 1, undefined, lib));
+    for (const doc of [furnished, turned, run(turned, mirrorSetPieceCommand(turned, DESIGN_PLACEMENT, undefined, lib))]) {
+      expect(stood(doc)).toEqual([[...AS_MADE, 0]]);
+      expect(stood(save(map, start, doc, def))).toEqual(Array(4).fill([...AS_MADE, 0]));
+    }
+  });
+
+  it('two structures joined there, one of them on a plinth: the props of both stand on the floor they share, or on the ground', () => {
+    for (const [mine, theirs] of [[0, 1], [1, 0], [0.5, 1]] as const) {
+      const map = hill({ ...house(theirs), id: 'local.other' });
+      for (const q of map.setPieces!.filter((x) => !x.mirror)) {
+        const name = `${mine} and ${theirs}, ${q.id}`;
+        const { doc } = designerMap(house(mine));
+        const clip = ok(copySelection(map, { tiles: [], entities: [], setPieces: [q.id] }, undefined, lib));
+        const both = run(doc, pasteCommand(doc, clip, [4, 0], 0, undefined, lib));
+        expect(both.setPieces, name).toHaveLength(1);
+        expect(stood(both), name).toEqual([[...AS_MADE, ...AS_MADE]]);
+        // Alone in an empty designer it stands as it did on its copy.
+        const { doc: empty } = designerMap(null);
+        const alone = run(empty, pasteCommand(empty, clip, [0, 0], 0, undefined, lib));
+        expect(stood(alone), name).toEqual([AS_MADE]);
+        expect(designedStructure(alone, lib)!.building.things!.map((t) => +t.position[1].toFixed(3) + 0), name).toEqual([0, 2.75, 0 - theirs, 2.5]);
+      }
+    }
+  });
+
+  it('what goes up with the floor, and what stays on the ground', () => {
+    const def = { ...buildingDefinition('local.house', 'House', { roof: 'flat', storeys: [{ z: 0, bays: ['1,1', '2,1'], noFloor: ['2,1'] }, { z: 1, bays: ['1,1', '1,2'] }] }), category: 'My structures' } as Built;
+    const at = (position: [number, number, number]) => onGroundOutside(def.building, position);
+    // On its floor, by its wall, on its first floor, on the balcony, under the balcony's slab, on its outer wall, on its roof.
+    for (const p of [[2, 0, 2], [0.4, 1, 3.6], [2, 4, 2], [2, 4, 6], [2, 3.4, 6], [-0.4, 2.2, 2], [2, 8.2, 2]] as [number, number, number][]) expect(at(p), `${p}`).toBe(false);
+    // In the bay without a floor, under the balcony, beside the wall, a crate on that crate, a street lamp's light.
+    for (const p of [[6, 0, 2], [2, 0, 6], [-0.6, 0, 2], [-0.6, 1, 2], [-6, 4.5, 2], [2, -0.5, -7]] as [number, number, number][]) expect(at(p), `${p}`).toBe(true);
+  });
+
+  it('Update to rev N, the newer one on another plinth: the copies come up by the difference', () => {
+    const map = hill(house(0.5));
+    const after = applyCommand(map, ok(updateStructureCommand(map, house(1.25, 2))));
+    expect(heights(after).map((h, i) => +(h - heights(map)[i]!).toFixed(2))).toEqual([0.75, 0.75, 0.75, 0.75]);
+    expect(stood(after)).toEqual(Array(4).fill(AS_MADE));
   });
 });
 

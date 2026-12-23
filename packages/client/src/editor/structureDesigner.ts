@@ -112,7 +112,7 @@ export class StructureDesigner {
     return !!s && (this.app.history.revision !== s.cleanRevision || s.thumb !== undefined || s.renamed !== undefined);
   }
 
-  /** Every frame while open: the datum label follows the view. */
+  /** Every frame while open: the ground line's label follows the view. */
   frame(): void {
     if (this.on) this.visuals.frame();
   }
@@ -352,7 +352,7 @@ export class StructureDesigner {
     el.className = 'ed-design-panel';
     el.append(h2(`Structure Designer · ${this.name}`));
     const rev = s.prev?.building.rev;
-    el.append(small(`${rev ? `rev ${rev}` : 'Not saved yet'}${this.dirty ? ' · unsaved changes' : ''} · its own ground, the datum at 0.00 m · PgUp/PgDn: levels, basements below Ground`));
+    el.append(small(`${rev ? `rev ${rev}` : 'Not saved yet'}${this.dirty ? ' · unsaved changes' : ''} · its own ground at 0.00 m · PgUp/PgDn: levels, basements below Ground`));
     const issues = designIssues(this.app.doc, this.app.placeLib);
     const list = document.createElement('ul');
     list.id = 'ed-design-issues';

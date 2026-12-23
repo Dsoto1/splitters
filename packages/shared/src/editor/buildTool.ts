@@ -399,9 +399,26 @@ export function dressBuildingCommand(doc: MapDocument, placementId: string, chan
 }
 
 /**
+ * (v68) Whether a prop or light of a building stands on the ground, at `at` in its frame (the height over its ground
+ * floor): beside it, or in a ground-storey bay without a floor. What stands on its floors or hangs on its walls (within
+ * 1.5 m of a bay, 1.2 m up or more) goes up onto a plinth with them; this stays on the ground.
+ */
+export function onGroundOutside(b: Pick<BuildingData, 'storeys'>, [x, y, z]: readonly [number, number, number]): boolean {
+  return !b.storeys.some((s) =>
+    s.bays.some((k) => {
+      const [bx, by] = parseBay(k);
+      const off = Math.hypot(Math.max((bx - 1) * BAY - x, 0, x - bx * BAY), Math.max((by - 1) * BAY - z, 0, z - by * BAY));
+      if (s.z === 0 && off === 0 && !s.noFloor?.includes(k)) return true;
+      return off <= 1.5 && y > s.z * STOREY + (s.z === 0 ? 1.2 : -1);
+    }),
+  );
+}
+
+/**
  * (v68) A building's plinth (the building card): its ground floor raised that far over the ground on a solid base,
  * steps from every ground-storey way out down to it. Every copy rises (or comes down) by the change, so the ground
- * outside stays where it was; `null` or 0 takes the plinth away. Refused with a basement. (The bay the steps come down
+ * outside stays where it was, and so do the props and lights of its own that stand on it (`onGroundOutside`); `null` or
+ * 0 takes the plinth away. Refused with a basement. (The bay the steps come down
  * in isn't claimed, setPieceFootprint: what stands there isn't asked.)
  */
 export function plinthCommand(doc: MapDocument, placementId: string, plinth: number | null, library: SetPieceLibrary = builtInSetPieces()): Result {
@@ -414,6 +431,7 @@ export function plinthCommand(doc: MapDocument, placementId: string, plinth: num
   if (to && b.def.building.storeys.some((s) => s.z < 0 && s.bays.length)) return { error: 'A building with a basement can’t stand on a plinth' };
   const { plinth: _old, ...rest } = b.def.building;
   void _old;
+  if (rest.things) rest.things = rest.things.map((t) => (onGroundOutside(rest, t.position) ? { ...t, position: [t.position[0], Math.round((t.position[1] + was - to) * 1e6) / 1e6, t.position[2]] } : t));
   const copies = structureCopies(doc, b.def.id);
   const raised = (copies.length ? copies : [b.placement]).map((p) => seatAt(p, structureDatum(p) + to - was));
   return writeBuilding(doc, b, to ? { ...rest, plinth: to } : rest, library, raised);

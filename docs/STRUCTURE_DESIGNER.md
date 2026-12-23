@@ -47,9 +47,11 @@ the mode tabs. It opens:
 
 ## 2. The design space
 
-- **The datum.** Flat ground at height 0, the structure's ground level: the top of the ground storey's floor
-  (level 0). A dashed amber line marks it on the cutaway earth under the ground, labelled "datum 0.00 m". Everything is
-  measured from it; on a map the datum is what Snap and Free set (section 4).
+- **The ground and the datum.** Flat ground at height 0; a dashed amber line marks it on the cutaway earth under it,
+  labelled "ground 0.00 m". The structure's **datum** is the top of its ground storey's floor (level 0): on the ground,
+  or on its plinth over it, as a building drawn on a map stands. Everything of the structure is measured from its datum;
+  on a map that is what Snap and Free set (section 4). A plinth given here, or taken away, brings the floor up or down
+  with all that stands on it; what stands on the ground outside stays there (`onGroundOutside`, editor/buildTool.ts).
 - **The ground.** A scratch map of 64 × 64 m (16 bays; it grows when the structure nears an edge), grass on top, the
   earth below shown as a cut block. Nothing else from the map is there. It uses the map's theme (or the default) and the
   styles of your own the structure wears, so it looks as it will; Save brings those styles onto the map with it
@@ -82,7 +84,7 @@ the mode tabs. It opens:
   They land on the edited level's floor (1d's rule), never on the roof above.
 - **Issues** (the inspector, as the map's issues list): "Ground has no way in (a Door on an outer wall)", "Basement:
   no way down", a stair's headroom, a room no stair reaches, the part count near the limit (section 9).
-- **Test structure** (inspector): plays the structure alone on flat ground at the datum, you at its first door, through
+- **Test structure** (inspector): plays the structure alone on that flat ground, you at its first door, through
   the map's Test (section 8). Bots on request.
 - **The inspector** shows what Save takes: name, roof, plinth, stairs, style, Materials. Where a copy stands, its ground,
   mirror and turn, and its breakable walls belong to that copy and are set on the map; their rows aren't shown here
@@ -103,7 +105,9 @@ the mode tabs. It opens:
   drag) only shows it from another side or elsewhere on that ground: its props and lights go along, each copy on the map
   keeps its own turn and place, and props and lights are saved where they stand against its walls.
   (Until 2026-12-22 Save put the roof the structure had before back, kept the old name, and moved the props of a
-  structure turned there.)
+  structure turned there.) A plinth given there, or taken away, raises or lowers every copy by it, as the building card
+  on the map does, so the ground outside stays where it is; so does Update to a newer version. (Until 2026-12-23 the
+  copies kept their floor and the plinth went into the ground. A copy saved so before is raised with its Height.)
 - **What its copies hold of their own** ("Keep current look", maps from before v69) is the structure's own once it is
   opened from that map: paint and parts left out held by part number, and the style and Materials that all of them hold
   alike. The designer shows it as they look on the map, it stays with its parts through every change there, and Save takes
@@ -272,7 +276,7 @@ meets a copy, and props inside a building. So **one bump, v61**, all optional fi
   needs nothing per structure.
 - **Test on a map:** unchanged (the checks' navmesh and faces handed to Test, MAPMAKER_BUILD_TOOL section 9). A
   structure edited in place is one more changed region.
-- **Test structure (designer):** the same Test on a scratch map: the structure on flat ground at the datum with a
+- **Test structure (designer):** the same Test on a scratch map: the structure on flat ground with a
   border, a spawn at its first outer door (else at the edge), optionally 4 bots; nothing of it is saved.
 - **The server:** it already expands set pieces and works out the ground as played; v61 adds the `lift` and the
   ground step, both in shared code.
@@ -441,10 +445,11 @@ right-click menu). The top bar turns amber with the structure's name and rev, Sa
 the map's file, test and mode controls hide (only Build and Props stay).
 
 **Where things live:**
-- `shared/editor/structureDesign.ts`: the scratch map (`designerMap`: flat ground at the datum, 64 m or the
+- `shared/editor/structureDesign.ts`: the scratch map (`designerMap`: flat ground, 64 m or the
   structure's span + 64, a spawn on its south edge, the structure unturned at level 0 round the middle, its things as
   the scratch map's props and lights), `withDesignJoined` (every designer command: a part drawn apart or a basement
-  under the structure joins it in the same step, and the ground grows when the structure nears its edge),
+  under the structure joins it in the same step, its things go along with it and up onto its plinth, and the ground
+  grows when the structure nears its edge),
   `designedStructure` (storeys back to level 0, the origin at the ground storey's south-west bay, things in its frame),
   `saveStructureCommand` (rev + 1, category My structures, every linked copy updated and moved by how far the origin
   moved, turned with the copy, so a structure grown west or south doesn't jump; one undo step "X changed: N copies"
@@ -453,7 +458,7 @@ the map's file, test and mode controls hide (only Build and Props stay).
 - The client: `structureDesigner.ts` (the mode: its own EditHistory while the map's waits; Save runs on the map's
   history and the browser library; Back to map asks Keep designing / Discard / Save and go back when unsaved; the
   inspector's panel with the issues list, Save, Test structure, "Use this view for the picture" and Back),
-  `designerVisuals.ts` (the earth cutaway: brown sides down to 12 m, the dashed amber datum line and its label;
+  `designerVisuals.ts` (the earth cutaway: brown sides down to 12 m, the dashed amber ground line and its label;
   steady, nothing blinks), `setPieceTools.ts` (My structures cards with pictures rendered from the structure, at the
   saved camera angle when one was set; "Update to rev N" on a card and a copy when the browser library holds a newer
   rev; nothing updates by itself).

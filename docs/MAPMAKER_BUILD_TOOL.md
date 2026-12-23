@@ -100,7 +100,8 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
    **Plinth and porch steps (map format v68).** The building card's **Plinth** (None, or 0.25 to 1.5 m in 0.25 m
    steps) raises the whole building: a solid base under the ground floor, and steps (0.25 m risers, 0.5 m treads)
    from every ground-floor door (3 m wide), arch and open side (the whole 4 m edge) down to the ground. Every copy
-   rises by the plinth, so the ground outside stays where it is; Snap seats a copy with its floor a plinth over the
+   rises by the plinth, so the ground outside stays where it is; a structure's own props and lights go up with its
+   floor, and one that stands on the ground outside stays on it. Snap seats a copy with its floor a plinth over the
    ground, and Fit levels the ground under the base, not the floor. The steps come down in the bay outside the wall.
    (That bay isn't claimed: a building claims its storeys' own bays only, `setPieceFootprint`, so a tile or a wall
    there isn't refused and the steps run into it.) A drawn building on a plinth is still the map's own: rooms drawn
@@ -117,7 +118,7 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
    before takes no change until its Plinth is None, and every tool says so, Paint too.) Stored as
    `building.plinth`; `plinthCommand` (shared
    editor/buildTool.ts), `porchSteps` in `deriveBuilding`. Tests: packages/shared/test/plinth.test.ts (bots walk up
-   the steps and in at the door).
+   the steps and in at the door), structureDesign.test.ts (the same plinth from the designer).
 10. **Basement.** On level −1 under a building, Room or Floor digs the ground out (groundCut; see-through ground turns
     on by itself). A basement's outer walls are retaining walls, no windows offered.
 11. **Style for the whole building.** With a building selected, the inspector's first row is **Style** (Collegiate
