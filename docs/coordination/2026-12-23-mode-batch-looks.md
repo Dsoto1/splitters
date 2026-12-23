@@ -26,12 +26,18 @@ branch's owner and is mended there, never on the joined commit; the lead joins a
 | 11 | Countdowns and messages with two and four players | each in its own view | split-screen | |
 | 12 | The menu on an upright phone and a narrow window | status line whole; featured map's buttons reachable by scrolling | split-screen (seen on the branch; one picture) | |
 | **D** | **A change of host, real pages, own hub** | | | |
-| 13 | The host leaves: attackers waiting in Breakthrough; Zombies wave 3; King of the Hill on its second hill; a tied Bomb round; Fort Wars in overtime with forts standing | same wave, hill, round, phase, forts and scores; nobody gets a life or a reward twice; the friend's page goes on without a reload | St. Jasper's session with lane A's `handoff` steps | |
+| 13 | The host leaves (each match brought to its moment by the host's clock and scores in the page; the row says what was set): attackers waiting in Breakthrough; Zombies wave 3; King of the Hill on its second hill; a tied Bomb round; Fort Wars in overtime with forts standing | same wave, hill, round, phase, forts and scores; nobody gets a life or a reward twice; the friend's page goes on without a reload | St. Jasper's session with lane A's `handoff` steps | |
 | 14 | The same with one page on today's main: as friend, and as the one who takes over | the match goes on; what the old page doesn't know starts as it does today | St. Jasper's session | |
 | **E** | **Career and server** | | | |
 | 15 | Story won: the card's character beside the list's promise | the same name and picture | `story` flow, picture lead | |
 | 16 | The five characters reached in Zombies | seen on the branch (docs/verify/2026-12-23-zombies-rewards); once in Collection | St. Jasper's session | |
 | 17 | A hosted match with a signed-in friend who downed more than 500 | the hub takes the report for everybody in it | lead | |
 | 18 | `pnpm host` asked for 24 through three maps | 24 on each | lead | |
+| **F** | **The browser flows that play these modes, on the joined build, before the check** (added 06:04 UTC: core-feel says of `wip/fix-mode-rules` that only `splitscreen` and an older `zombies` have been played on it) | | | |
+| 19 | `breakthrough`, `forts`, `roulette`, `horde`, `zombies`, `splitscreen` | every check passes at the first try, CI's clock (`CI=1`), `--trace off` | core-feel | |
+| 20 | `splitscreen10`, `splitscreen11`, `intermissionvote`, `ctf`, `teams`, `newplayer` | the same | split-screen | |
+| 21 | `story`, `unlocks`, `hostgame`, `handoff` | the same | St. Jasper's session | |
+| 22 | `hostcontrols`, `dedicatedhost` | the same | lead | |
 
+Elimination, Bomb and Hostage Rescue have no flow of their own: rows 4, 8 and 13 are the only times a page plays them.
 Not in this batch: MODE-BOTS (after CQ01-PROJ-SHOT's scorecards), CARD-ON-A-PHONE (its own branch), anything that changes a map.
