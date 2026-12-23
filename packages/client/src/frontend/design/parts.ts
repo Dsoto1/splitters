@@ -61,8 +61,8 @@ export interface PlayerOptions {
   picture: Promise<string>;
   open(): void;
 }
-export function playerButton({ name, level, picture, open }: PlayerOptions): HTMLButtonElement {
-  const b = el('button', { type: 'button', class: 'd-who', id: 'screen-player', title: `Profile: ${name}, level ${level}` }, el('span', { class: 'd-pic' }, portrait(picture)), el('span', {}, el('b', { textContent: name }), el('small', { textContent: `Level ${String(level).padStart(2, '0')}` })));
+export function playerButton({ name, level, picture, open }: PlayerOptions, id = 'screen-player'): HTMLButtonElement {
+  const b = el('button', { type: 'button', class: 'd-who', id, title: `Profile: ${name}, level ${level}` }, el('span', { class: 'd-pic' }, portrait(picture)), el('span', {}, el('b', { textContent: name }), el('small', { textContent: `Level ${String(level).padStart(2, '0')}` })));
   b.addEventListener('click', () => open());
   return b;
 }
@@ -71,14 +71,17 @@ export interface HeaderOptions {
   home(): void;
   back: { label: string; tip: string; go(): void };
   player: PlayerOptions;
+  /** What its ids begin with; a page over another one has its own. */
+  id?: string;
 }
 /** The header: the game's mark (home), the way back, who plays. */
 export function header(o: HeaderOptions): HTMLElement {
-  const mark = el('button', { type: 'button', class: 'd-mark', id: 'screen-mark', title: 'Main menu' }, el('img', { src: `${import.meta.env.BASE_URL}icons/icon-192.png`, alt: 'Tile Trigger' }));
+  const id = o.id ?? 'screen';
+  const mark = el('button', { type: 'button', class: 'd-mark', id: `${id}-mark`, title: 'Main menu' }, el('img', { src: `${import.meta.env.BASE_URL}icons/icon-192.png`, alt: 'Tile Trigger' }));
   mark.addEventListener('click', () => o.home());
-  const back = el('button', { type: 'button', class: 'd-back', id: 'screen-back', title: o.back.tip }, sign('back'), o.back.label);
+  const back = el('button', { type: 'button', class: 'd-back', id: `${id}-back`, title: o.back.tip }, sign('back'), o.back.label);
   back.addEventListener('click', () => o.back.go());
-  return el('header', { class: 'd-head' }, el('div', { class: 'd-inner' }, mark, el('i', { class: 'd-sep' }), back, playerButton(o.player)));
+  return el('header', { class: 'd-head' }, el('div', { class: 'd-inner' }, mark, el('i', { class: 'd-sep' }), back, playerButton(o.player, `${id}-player`)));
 }
 
 /** The footer: where one is (a line the screen keeps up to date) and what the main keys do here. */
@@ -256,6 +259,24 @@ export function mainButton(label: string, about: HTMLElement, press: () => void,
   const b = el('button', { type: 'button', class: 'd-start', id: o.id, title: o.tip }, el('i', {}), el('b', { textContent: label }), about, sign('go'));
   b.addEventListener('click', press);
   return b;
+}
+
+/**
+ * A slim bar at the window's lower edge with the page's main button once more, while the real one is out of view (a phone, where
+ * the page is long: menuDesign.css). For a finger or a mouse; the keys and a screen reader have the real one.
+ */
+export function lowBar(id: string): { el: HTMLElement; show(again: HTMLElement, real: Element): void } {
+  const bar = el('div', { class: 'd-bar', id, hidden: true, ariaHidden: 'true' });
+  const inView = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver((seen) => (bar.hidden = seen.at(-1)!.intersectionRatio >= 0.9), { threshold: 0.9 });
+  return {
+    el: el('div', { class: 'd-low' }, bar),
+    show(again, real) {
+      again.tabIndex = -1;
+      bar.replaceChildren(again);
+      inView?.disconnect();
+      inView?.observe(real);
+    },
+  };
 }
 
 /** Something to type into, made elsewhere, in the design's look. */

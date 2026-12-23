@@ -3,7 +3,7 @@ import type { ArcadeMap, FootParts, SetupParts, SetupTab } from '../frontEnd.ts'
 import { mapThumbs, pictureSource, shippedCardPicture } from '../mapThumbs.ts';
 import { el } from '../setupControls.ts';
 import { mapSheet, type AboutMap } from './mapSheet.ts';
-import { footer, header, kicker, lightStar, note, portrait, sign, signButton, tabBar, title, type HeaderOptions } from './parts.ts';
+import { footer, header, kicker, lightStar, lowBar, note, portrait, sign, signButton, tabBar, title, type HeaderOptions } from './parts.ts';
 import { botsWords, setupFoot, setupTabs, sizeWords, startButton, UPRIGHT, type Besides, type TabsState } from './setupTabs.ts';
 
 /**
@@ -156,10 +156,8 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
   // (A phone held upright: what the first tab has besides the picture, in a panel of its own under the setup.)
   const under = el('section', { class: 'd-panel d-under', id: 'setup-under' });
   under.setAttribute('aria-label', 'More of the match setup');
-  // (There Start match is far down the page: while it is out of view a slim bar with it stands at the window's lower edge.
-  // For a finger or a mouse; the keys and a screen reader have the real one.)
-  const bar = el('div', { class: 'd-bar', id: 'setup-bar', hidden: true, ariaHidden: 'true' });
-  const inView = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver((seen) => (bar.hidden = seen.at(-1)!.intersectionRatio >= 0.9), { threshold: 0.9 });
+  // (There Start match is far down the page: a slim bar has it once more while it is out of view.)
+  const bar = lowBar('setup-bar');
   const place = el('span', { id: 'setup-place' });
   let foot: HTMLElement | null = null;
   const state: TabsState = { card: { team: null }, naming: false, folds: o.folds };
@@ -168,7 +166,7 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
     'div',
     { class: 'screen play tt-design' },
     el('div', { class: 'd-page' }, header(o), el('main', { class: 'd-cols d-inner' }, maps, panel), footer(place, [['TAB', '✛', 'Navigate'], ['ENTER', 'A', 'Choose'], ['ESC', 'B', 'Home']])),
-    el('div', { class: 'd-low' }, bar),
+    bar.el,
   );
 
   // (A phone turned, a window made as narrow as one: what stands in the first tab and what stands under it change places.)
@@ -230,11 +228,7 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
       foot = setupFoot(f, words, p.map.metadata.name);
       panel.classList.remove('d-wait');
       panel.replaceChildren(tabs(p.changed.length), body, foot);
-      const again = startButton(f, words, p.map.metadata.name, 'setup-peek-start');
-      again.tabIndex = -1;
-      bar.replaceChildren(again);
-      inView?.disconnect();
-      inView?.observe(foot.querySelector('.d-start')!);
+      bar.show(startButton(f, words, p.map.metadata.name, 'setup-peek-start'), foot.querySelector('.d-start')!);
       if (parts.more && o.tab() === 'match') {
         under.replaceChildren(parts.more);
         if (under.parentElement !== panel.parentElement) panel.after(under);

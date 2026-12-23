@@ -166,7 +166,7 @@ import { mapThumbs, pictureSource, thumbPair, type MapThumbs } from './mapThumbs
 import { mapFilter } from './design/mapFilter.ts';
 import { matchSetup, type MatchSetupView } from './design/matchSetup.ts';
 import { DESIGN_KIT, lightTile, loadDesignFonts, mapTile, playerButton, type PlayerOptions } from './design/parts.ts';
-import { modeSign } from './design/modeSigns.ts';
+import type { ModeBrowser } from './design/modeBrowser.ts';
 import { panelStep, shownOf } from './design/padRows.ts';
 import { startGate } from './design/startGate.ts';
 import type { MapMeta } from '../mapIndex.ts';
@@ -853,7 +853,6 @@ export class FrontEnd {
     // draws into its own root).
     if (screen !== 'play') {
       this.setupPanel = this.setupView = this.stepKind = null;
-      this.modesOpen = false;
       this.starting.leave();
     }
     // Custom match: a new player's bot skill as their first matches stand now (followSkill).
@@ -874,6 +873,7 @@ export class FrontEnd {
     // The listeners the old screen put on the page (document, window) go with it (M01b).
     this.screenGone.abort();
     this.screenGone = new AbortController();
+    this.modePage = null;
     this.body.replaceChildren(this.build(screen));
     this.footerHints.replaceChildren(...this.hints(screen));
     if (screen === 'home' && this.quickOpen) this.pickerFocus()?.focus({ preventScroll: true });
@@ -1121,7 +1121,7 @@ export class FrontEnd {
 
   /** The right stick: scroll the settings when the ring is in them, else the map grid (or the page, where it scrolls as a whole). */
   private padScroll(px: number): void {
-    if (this.root.hidden || this.screen !== 'play') return;
+    if (this.root.hidden || this.screen !== 'play' || this.modePage?.scroll(px)) return;
     const inPanel = !!(document.activeElement as HTMLElement | null)?.closest('#match-setup');
     const box = this.body.querySelector<HTMLElement>(inPanel ? '#match-setup .setup-body' : '#map-cards');
     if (box) (box.scrollHeight > box.clientHeight + 1 ? box : (box.closest<HTMLElement>('.screen') ?? box)).scrollTop += px;
@@ -1139,7 +1139,7 @@ export class FrontEnd {
   private onPad(button: number, pad: number): void {
     // Split screen: Player 1 picks the match. The couch screen's other controllers are its own (couchScreen.ts: their
     // cards, their Menu to go on once everyone is ready); on the picker and Custom match after it they do nothing here.
-    if (!menuPadOk(pad, this.menuPadOwner())) return;
+    if (!menuPadOk(pad, this.menuPadOwner()) || this.modePage?.pad(button)) return;
     // The couch screen: Player 1's Menu goes on.
     if (this.screen === 'couch' && !document.querySelector('dialog[open]') && button === PAD.start) return this.couchUp?.go();
     if (this.root.hidden || (!document.querySelector('dialog[open]') && this.armory?.pad(button))) return;
@@ -1860,8 +1860,10 @@ export class FrontEnd {
   private setupView: MatchSetupView | null = null;
   /** The next or previous collection of maps (a controller's LB / RB), while Match Setup is the screen. */
   private stepKind: ((dir: 1 | -1) => void) | null = null;
-  /** Change mode is open: the modes this map plays. */
-  private modesOpen = false;
+  /** Change Mode, while it is open over Match Setup (design/modeBrowser.ts). */
+  private modePage: ModeBrowser | null = null;
+  /** What had the focus in the setup as the line about the next map took its place: it has it again once the map is in. */
+  private focusWaits = '';
   /** Start match starts the match with you watching (a bot plays your place). Unticked again once one started. */
   private watching = false;
   /** Start match pressed while its map is still loading: the match starts once, when it is in, unless the player moved on. */
@@ -2018,10 +2020,12 @@ export class FrontEnd {
     }
     if (!this.setupPanel?.isConnected) return void this.go('play');
     this.setupScroll = this.setupPanel.querySelector('.setup-body')?.scrollTop ?? this.setupScroll;
-    // Keep the keyboard where it was (a stepper's +, a tab) across the redraw.
-    const focus = document.activeElement?.id;
+    // Keep the keyboard where it was (a stepper's +, a tab) across the redraw, and across a map that has to load first.
+    const on = document.activeElement;
+    const focus = (on === document.body ? this.focusWaits : on?.id) ?? '';
+    this.focusWaits = this.currentMap().map ? '' : focus;
     this.fillSetup(this.setupPanel);
-    if (focus) (document.getElementById(focus) as HTMLElement | null)?.focus({ preventScroll: true });
+    if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
   }
 
   private setMode(m: GameMode): void {
@@ -2033,6 +2037,52 @@ export class FrontEnd {
       s.scoreLimit = BASE_RULES[m].scoreLimit;
       s.scoreAuto = true;
     });
+  }
+
+  /**
+   * Change Mode (design/modeBrowser.ts, fetched as the pointer or the focus comes to its button): a page over Match Setup with
+   * every mode. One the map picked can't play takes the match to a map that can, as picking that map does: its own settings.
+   */
+  private changeMode(): void {
+    this.starting.leave();
+    const opened = ({ modeBrowser }: typeof import('./design/modeBrowser.ts')) => {
+      const view = this.setupView;
+      // (Moved on while it loaded: another screen, another window.)
+      if (this.root.hidden || this.screen !== 'play' || !view || document.querySelector('dialog[open]')) return;
+      const { cards } = view.list;
+      this.modePage = modeBrowser({
+        host: view.root,
+        home: () => this.go('home'),
+        player: this.player(),
+        mode: this.setup.mode,
+        map: this.currentMap(),
+        // (The community's maps keep to their own list, here as in the map list's counts.)
+        maps: this.listedMaps().filter((m) => m.group !== PICK_GROUP),
+        open: (m) => !this.hostLock(m),
+        lock: (m) => this.unlockLock('mode', m),
+        about: (m) => MODE_TIPS[m] ?? MODE_LINES[m],
+        take: (mode, map) => {
+          if (map.key !== this.setup.map) {
+            this.setup = { ...this.setup, mode };
+            this.pickMap(map.key);
+            lightTile(cards, cards.querySelector<HTMLElement>(`[data-map="${CSS.escape(map.key)}"]`));
+          }
+          // (A map may name another mode for its matches: the one chosen here goes.)
+          if (this.setup.mode !== mode) return this.setMode(mode);
+          this.saveSetup();
+          this.refreshSetup();
+        },
+        closed: () => {
+          this.modePage = null;
+          // (The browser gives the focus back to the button; not where a press never gave it any, nor while the next map loads.)
+          if (document.activeElement !== document.body) return;
+          const button = document.getElementById('change-mode');
+          if (button) button.focus({ preventScroll: true });
+          else this.focusWaits = 'change-mode';
+        },
+      });
+    };
+    import('./design/modeBrowser.ts').then(opened, () => this.setStatus('Change Mode did not load: check your connection and try again.'));
   }
 
   /** Who plays, for a screen's header (design/parts.ts): your picture, name and level. It opens Profile. */
@@ -2673,10 +2723,6 @@ export class FrontEnd {
       current, map, s, team, coop, forts, players, sizes, cap, most, fit, length, ends, stopped: this.stopped,
       description: map.metadata.description || current.blurb, made, facts, toggleFit, fitBlock, fixFit: fixLayout, graphics,
       modes, variants, win, limitsLine, suggested, sizeRow, sixSizes, party,
-      changeMode: () => {
-        this.modesOpen = !this.modesOpen;
-        this.refreshSetup();
-      },
       teams, solo, playlist,
       extras, arsenal, botRules, live, changed, reset, modeRows, timeRowOff, combat: { changed: combatSet, rows: combatBox, ready: combatReady },
       bots: {
@@ -2863,27 +2909,12 @@ export class FrontEnd {
   }
 
   /**
-   * What stands in Match Setup besides its settings (design/setupTabs.ts, design/mapSheet.ts): the modes this map plays,
-   * while Change mode is open; the line about who shares this screen; and what the map's sheet says of the map itself.
+   * What stands in Match Setup besides its settings (design/setupTabs.ts, design/mapSheet.ts): the way to Change Mode; the line
+   * about who shares this screen; and what the map's sheet says of the map itself.
    */
-  private besides({ current, map, modes }: SetupParts): Parameters<MatchSetupView['draw']>[3] {
-    const chips = modes.map(({ mode, on, lock, tip, pick }) => {
-      const b = el('button', { type: 'button', class: `d-chip${on ? ' on' : ''}`, id: `arcade-mode-${mode.replace('core.', '')}` }, modeSign(mode), MODE_LABEL[mode]);
-      b.dataset.mode = mode;
-      b.dataset.tip = tip;
-      b.setAttribute('aria-pressed', String(on));
-      if (lock) b.append(lockBadge(lock));
-      b.addEventListener('click', () => {
-        if (!lock) this.modesOpen = false;
-        if (on) this.refreshSetup();
-        else pick();
-        // (Picked: these are gone, so the focus goes back to what opened them.)
-        if (!lock) document.getElementById('change-mode')?.focus({ preventScroll: true });
-      });
-      return b;
-    });
+  private besides({ current, map }: SetupParts): Parameters<MatchSetupView['draw']>[3] {
     return {
-      modes: this.modesOpen ? [el('div', { class: 'd-chips many', id: 'arcade-modes', role: 'group', ariaLabel: 'Modes this map plays' }, ...chips)] : [],
+      modes: { near: () => void import('./design/modeBrowser.ts').then((m) => m.warmModes(), () => undefined), open: () => this.changeMode() },
       couch: this.couchLine(),
       about: {
         inspired: inspired(current.key)[0]?.textContent ?? null,

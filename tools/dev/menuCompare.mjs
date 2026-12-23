@@ -26,7 +26,8 @@ export const SCREENS = {
   bots: { desktop: 'bots.jpg', open: ['#nav-play', '#setup-tab-bots'] },
   rules: { desktop: 'rules.jpg', open: ['#nav-play', '#setup-tab-rules'] },
   presets: { desktop: 'presets.jpg', open: ['#nav-play', '#setup-tab-presets'] },
-  modes: { desktop: 'modes.jpg', phone: 'modes-mobile.jpg', open: ['#nav-play', '#change-mode'] },
+  // (With the unlocks on, as the reference has them: level 4, so Fort Wars and Disc Arena are still locked.)
+  modes: { desktop: 'modes.jpg', phone: 'modes-mobile.jpg', open: ['#nav-play', '#change-mode'], ready: '.mode-browser', query: '&unlocks=1' },
 };
 /** What the reference shows: the same match, the same player. */
 const STATE = {
@@ -237,13 +238,13 @@ export async function openScreen(browser, base, screen, v) {
   await page.addInitScript((state) => {
     for (const [k, value] of Object.entries(state)) localStorage.setItem(k, JSON.stringify(value));
   }, STATE);
-  await page.goto(`${base}/${QUERY}`);
+  await page.goto(`${base}/${QUERY}${SCREENS[screen].query ?? ''}`);
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: 60000 });
   for (const step of SCREENS[screen].open) {
     await page.waitForSelector(step, { timeout: 30000 });
     await page.evaluate((s) => document.querySelector(s).click(), step);
   }
-  await page.waitForFunction(() => !!document.querySelector('.setup-body, .mode-browser'), null, { timeout: 30000 });
+  await page.waitForSelector(SCREENS[screen].ready ?? '.setup-body', { timeout: 30000 });
   await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}' });
   await settle(page);
   return { context, page, errors };

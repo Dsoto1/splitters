@@ -9,7 +9,7 @@
 //   over        two labels, or two controls, that lie on each other
 //   out of reach  a control that no scrolling brings into the window, or that something else covers
 //   small       on a touch screen: letters under 12 px, controls less than 40 px high or wide to the finger
-//   start       whether Start Match is in view without scrolling
+//   start       whether the main button (Start Match; on Change Mode, MATCH SETUP) is in view without scrolling
 // (What isn't drawn doesn't count: a line below its box's edge, a − or + that a drawn sign stands for. A bar that keeps its
 // place at the window's edge lies over what scrolls under it, as it should.)
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -95,7 +95,7 @@ async function look(isTouch) {
     const [a, b] = [labels[i], labels[j]];
     if (a.p !== b.p && a.in === b.in && a.over === b.over && Math.min(a.r, b.r) - Math.max(a.l, b.l) > 2 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 2) out.over.push(`${name(a.p)} and ${name(b.p)}`);
   }
-  const start = document.getElementById('arcade-start') ?? [...root.querySelectorAll('button')].find((b) => /^start match/i.test(b.textContent.trim()));
+  const start = document.getElementById('mode-take') ?? document.getElementById('arcade-start') ?? [...root.querySelectorAll('button')].find((b) => /^start match/i.test(b.textContent.trim()));
   const s = start?.getBoundingClientRect();
   out.start = !s ? 'none here' : s.top >= 0 && s.bottom <= innerHeight + 1 ? 'in view' : `below (${Math.round(s.top)} of ${innerHeight})`;
   out.scrolls = [...document.querySelectorAll('#menu, #menu *')].filter((e) => shown(e) && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1).map((e) => `${e.id ? `#${e.id}` : `.${String(e.className).split(' ')[0]}`} ${e.clientHeight} of ${e.scrollHeight}`);
@@ -149,7 +149,7 @@ for (const size of flag('--sizes', Object.keys(SIZES).join())) for (const screen
   await context.close();
   const bad = [['sideways', r.sideways], ['cut', r.cut], ['over', r.over], ['out of reach', r.reach], ['small', r.small], ['page error', errors]].filter(([, l]) => l.length);
   faults += bad.reduce((n, [, l]) => n + l.length, 0);
-  lines.push(`${bad.length ? 'LOOK ' : 'right'} ${size} ${v.width} × ${v.height} ${screen}: Start Match ${r.start}${r.scrolls.length ? `; scrolls: ${r.scrolls.join(', ')}` : ''}`);
+  lines.push(`${bad.length ? 'LOOK ' : 'right'} ${size} ${v.width} × ${v.height} ${screen}: main button ${r.start}${r.scrolls.length ? `; scrolls: ${r.scrolls.join(', ')}` : ''}`);
   for (const [what, list] of bad) lines.push(`      ${what} (${list.length}): ${[...new Set(list)].slice(0, 8).join(' | ')}${list.length > 8 ? ' …' : ''}`);
 }
 await browser.close();

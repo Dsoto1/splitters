@@ -34,10 +34,11 @@ export interface TabsState {
   folds: { open(id: string): boolean; set(id: string, open: boolean): void };
 }
 
-/** What the front end adds to the setup's own parts: the modes to change to while that is open, and who shares this screen. */
+/** What the front end adds to the setup's own parts: who shares this screen, and the way to Change Mode. */
 export interface Besides {
-  modes: HTMLElement[];
   couch: HTMLElement[];
+  /** `near`: the pointer or the focus came to its button (it is fetched then: a page of its own, modeBrowser.ts). */
+  modes: { near(): void; open(): void };
 }
 
 export interface Tabs {
@@ -73,11 +74,12 @@ function matchPane(p: SetupParts, { modes, couch }: Besides, state: TabsState): 
   const mode = MODE_LABELS[p.s.mode];
   const change = el('button', { type: 'button', class: 'd-mode', id: 'change-mode' }, modeSign(p.s.mode), el('b', { textContent: mode }), el('span', {}, 'Change mode', sign('on')));
   change.setAttribute('aria-label', `Game mode: ${mode}. Change mode`);
-  change.setAttribute('aria-expanded', String(modes.length > 0));
-  change.addEventListener('click', p.changeMode);
+  change.setAttribute('aria-haspopup', 'dialog');
+  for (const e of ['pointerenter', 'focus'] as const) change.addEventListener(e, modes.near);
+  change.addEventListener('click', modes.open);
   const rows = (list: readonly { label: string; tip: string; control: HTMLElement }[]) => list.map((w) => row(w.label, w.control, { tip: w.tip }));
   const wins = rows(p.win.filter((w) => !w.own));
-  const out = [change, ...modes, ...(wins.length ? pairs(wins) : [note(`${mode} ends through the mission, not a score or a clock.`)])];
+  const out = [change, ...(wins.length ? pairs(wins) : [note(`${mode} ends through the mission, not a score or a clock.`)])];
   // Set by hand: the way back to what suits the match's size.
   if (p.suggested) out.push(el('div', { class: 'd-links s-back' }, link(`Back to ${p.suggested.words}`, p.suggested.back, { id: 'setup-limits-reset', sign: 'back', tip: `What suits ${p.suggested.size}: score and time follow the match's size again` })));
   if (p.timeRowOff && !p.coop) out.push(note(p.timeRowOff));

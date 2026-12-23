@@ -8,8 +8,8 @@ import { sizeWords } from '../src/frontend/design/setupTabs.ts';
 const root = new URL('../../../', import.meta.url);
 const read = (file: string) => readFileSync(new URL(`../src/frontend/design/${file}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const sheet = read('menuDesign.css');
-/** Every sheet of the design: the pages', and the one the Bots window brings along. */
-const sheets = { 'menuDesign.css': sheet, 'botsWindow.css': read('botsWindow.css') };
+/** Every sheet of the design: the shared parts' and Match Setup's, and the two that come with their page: Change Mode's, the Bots window's. */
+const sheets = { 'menuDesign.css': sheet, 'modeBrowser.css': read('modeBrowser.css'), 'botsWindow.css': read('botsWindow.css') };
 
 /** A sheet's rules: their selector, at any depth of @media, and whether one stands inside another. */
 function rules(css: string): { selector: string; nested: boolean }[] {
@@ -40,7 +40,7 @@ function parts(list: string): string[] {
   return out.map((s) => s.trim());
 }
 
-describe("the design's sheets (frontend/design/menuDesign.css, botsWindow.css)", () => {
+describe("the design's sheets (frontend/design/menuDesign.css, modeBrowser.css, botsWindow.css)", () => {
   it('reads selectors at any depth', () => {
     const css = "@font-face { font-family: 'a'; } .a, .b:is(.c, .d) { color: red } @media (x) { .e { .f { top: 0 } } }";
     expect(rules(css)).toEqual([{ selector: '.a, .b:is(.c, .d)', nested: false }, { selector: '.e', nested: false }, { selector: '.f', nested: true }]);
