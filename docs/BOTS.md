@@ -1700,6 +1700,36 @@ tried: it took bots off a bridge's sides (229 falls). Bots stuck (no progress in
 one spot that had them before (west island near (-35, 5), by its trapdoors: 106 -> 148, bots living longer to get
 there); near holes 78 -> 90. `botOpenHoles.test.ts`: the first two minutes of seed 1, falls into a gone slab's gap
 11 -> 1.
+
+**Off a slab in time (December 2026).** On main after the open holes (b841b5e3c), eight 8-minute TDMs on Sky Islands
+(seeds 1-8) still had 68 falls with the slab going under the bot (within 0.1 s) of 278. A trace of each (every bot's
+think, the last 400 ticks) showed bots that did step off, but too late: all were on the slab 0.85-1.5 s with its
+timer running; some were held still by the hole-ahead stop while stepping off, some crouched in a fight (2.4 m/s),
+the rest crossed on for the fixed 0.45 s and then had too little left, or headed for sound ground 4-6 m away when the
+slab had 0.9 s in all. Now (`BotBrain.offGiveWay`), on a floor that is going:
+- it crosses on only while the time the floor has left covers the way to its edge along the bot's way at a run, with
+  0.15 s to spare (`edgeAlong`, `GIVE_WAY_SPARE_TICKS`; a floor nobody has stepped on keeps the 0.45 s);
+- stepping off is a must, whatever the fight: full pace, standing, no strafe and no fight easing (its aim is kept);
+  the hole-ahead stop doesn't hold it, and its way off is looked at again each tick, a new spot picked if a hole now
+  lies across it;
+- the spot (`stepOffTo`) comes after another such floor nearer when the bot can't reach it before the floor goes
+  (mid-bridge: the next slab), turning back counts for less than with time to spare, and ground with a drop beside it
+  (`dropBeside`: no ground 0.9 m off in one of eight ways) comes after ground all round: a first try picked the lip
+  beside a bridge's end, and the fight then took bots off it (falls there 4 -> 12).
+Same eight matches: falls with the slab going under 68 -> 18, off a slab still standing 54 -> 18, into ground already
+gone 14 -> 3, thrown 21 -> 14, all falls 278 -> 200. Falls with no such floor under them 121 -> 147 (dodging 23 -> 38),
+none of them within 2 s of a step off or of standing on a slab (most of the rise on the west island by its
+trapdoors, (-40, 10): 18 -> 33, none after a step off; bots living longer; QUEUE "Sky Islands: edge walk-offs"). That
+rise is within the spread between matches: over 16 seeds a side it is 270 -> 284 (a match 16.9 ± 5.2 -> 17.8 ± 6.3,
+seeds 9-26 on main, 8-30 here), while all falls go 600 -> 402 (slab going under 131 -> 39, off a standing slab
+129 -> 30, into ground gone 36 -> 5, thrown 34 -> 44). Kills a bot 11.76 -> 11.78 (seeds 10.2-14.0), bots stuck 352 -> 371 (seeds 15-72), route searches that
+failed 54.0% -> 51.6%. `botSlabGoing.test.ts` (seed 2, two minutes: falls with the floor gone at most 6 ticks before
+take-off 6 -> 1; it holds at most 2). The scorecard (`bot-report --check`) is the same but for timings; maps without such floors
+run as before (the code only runs on one). Other maps with such floors (Cinder Foundry, Underdrain, Serpent Gorge; 180 s
+CTF, seeds 1-2) differ only as matches take another course; Cinder Foundry over more seeds: kills a match 61.8 (14
+seeds, 34-75) -> 56.6 (10 seeds, 42-64), and bots stuck at its upper floor's stair top (8, 8, 20; bots that spawn up
+there, 8 m over any crumbling floor) in 2 of 10 seeds against 2 of 14 on main, but more of them (40 and 69 against 3 and
+3): an existing spot that only some matches reach.
 A breakable crate or wall that opens a way when it breaks doesn't open a route (the navmesh has no ground under it):
 that needs the navmesh rebuilt there (a tiled navmesh: not done). The same goes for MapMaker's breakable walls (format
 v54, BUILDING_KIT.md "Breakable walls"): they stay in the navmesh, so bots route as if the wall stood, though they see
@@ -1736,6 +1766,20 @@ about 110 on seeds 5-8. Still open: its west end's square, 92 on seeds 5-8 (84 b
 within a metre or two (moving under 0.6 m a second, so counted as stuck); counting a goal that near its side as not
 under it made it worse (212 on seeds 1-4), so it stays. Test: botParkedHull.test.ts (3 minutes of seed 1: 23 stuck
 events beside the skyfighter before, 3 now), botHulls.test.ts.
+**Its west face (December 2026).** The skyfighter's west face stayed a stuck spot: in the first three minutes of seeds
+1-12 (botParkedHull's measure), 81 stuck events beside it on main aaa6c767d, up to 17 in a seed. Two causes. A goal
+within TOUCH of a hull's side but off the hull (a cover spot up against it) counted as under it, so hullDetour left the
+hull out and the bot walked straight into its corner; such a goal is now gone round to the nearest point just outside
+that margin (`hulls.ts outside`), the last step in from there crossing nothing. And cover spots 0.05-0.4 m off a face
+were taken, which a body's centre never reaches: the bot pushed at them for seconds. Cover now keeps a body's room
+(TOUCH) off a vehicle or a wreck (`coverBlocked`); a turret's footprint only, as before (its gunner's place). Seeds 1-12:
+81 -> 41, most in a seed 17 -> 6; botParkedHull adds seeds 2, 5 and 8 at the same limit of 8 (11, 17 and 10 on main).
+Each half alone doesn't do it (the detour alone: seed 8 still 11). Over whole 8-minute TDMs (`tools/bots/stuckSpots.ts`,
+seeds 1-8) the squares beside the skyfighter go 185 -> 115, but all stuck events 352 -> 404 (seeds 15-77), loops 28 ->
+45: the west bridge's head ((-36, -4) and (-36, 0)) 28 -> 135. That spot was there before (28); bots no longer held by
+the skyfighter reach it more (it comes from the cover half: alone, beside 112, bridge head 113). Its cause was teammates
+crowding the bridge's end (Crowds, "Pushed back by its own side", with the whole-match numbers of the three fixes that
+land together).
 
 ## Crowds (Bot AI Phase C item 3)
 Bodies don't block each other in this game (the movement code ignores other players), so crowds never jam: bots pass
@@ -1744,6 +1788,29 @@ through each other. They did so head-on in doorways, tunnels and on stairs. Now 
 big matches), so they pass side by side. And a bot strafing in a fight is no longer judged stuck when its runs reverse in
 the same second (they reverse by themselves when something stops them: the stuck recovery only threw away its cover and
 route).
+
+**Pushed back by its own side (December 2026).** In a fight (no travelling's rule that drops the push's backward part),
+a bot's way and its teammates' push (`separate`: each within 2.2 m pushes it off by what's left of the 2.2 m) can all but
+cancel: three teammates on the end of Sky Islands' west bridge, in front of a fourth whose route went through them. The
+sum's direction then swung round with each tick's centimetres (π apart a tick on), the fight's eased moves averaged that
+to standing still, and its stuck checks fired every window, threw away its route, cover and goals and planned sidesteps
+(a minute on end; the bridge head had 135 of the 404 stuck events in seeds 1-8). Now, the sum under `SEPARATE_CANCEL`
+(0.35 of a unit way), it keeps to its own way (bodies pass through each other); and for half a second after
+(`SEPARATE_PASS_TICKS`) a push that turns it back is let go too, its sideways part kept as a travelling bot's, so two
+fighting bots meeting dead in line in a 1 m corridor pass in 61-64 ticks (main 64-71) instead of see-sawing where the
+push cancels (177). Tried and dropped: waiting there (at most a second; Diamond Park's flag captures 9 -> 2 in six 90 s
+CTFs, carriers and escorts held up in a crowd), and letting every push that turns a fighting bot back go (captures 9 ->
+3). As built: Diamond Park, 12 CTFs of 90 s, captures 18 -> 15 (0-2 a match either way). `botCrowdPush.test.ts` (the
+bridge-head moment, the corridor both ways). With the parked-hull fix (above), Sky Islands' 8-minute TDMs, 16 seeds a
+side against main 280252986 (`tools/bots/walkoffs.ts`; a match's kills mean ± sd):
+
+| | kills a match | falls | stuck events | loops |
+|---|---|---|---|---|
+| main | 119.1 ± 11.4 | 600 | 822 | 72 |
+| parked hull + this | 117.2 ± 15.7 | 535 | 318 | 14 |
+
+(An earlier 4-seed count, falls 146 -> 171, was noise: over 16 seeds they fall.) `tools/bots/stuckSpots.ts` now reports
+the ticks a bot kept its way through its side.
 
 ## Low roofs and large bodies (Bot AI Phase C follow-up, part 2)
 The navmesh is built for the standard 1.8 m body. Ground with less headroom than a large body (2.12 m) stands in, and
@@ -2269,3 +2336,35 @@ CTF attackers standing off: Diamond Park captured in 2 of seeds 1-6 against 6 (d
 Guns without a measurement keep `botRange`. After a weapon change, run
 `pnpm gun-report --json=docs/gunplay-audit.json --bands`, then `pnpm bot-report --check`. bot-report prints each
 gun's rounds, hit rate and hit distance (`weapon use`), and `--compare` shows the spread of weapon use.
+
+## The bot footing set (measured again 2026-12-23)
+
+Three fixes, landing together: the parked vehicle's west face ("Hulls" above), the crowd rule ("Pushed back by its own
+side") and the slab ("Off a slab in time"). Parked on 20 December because no build was "not worse than main" on every
+map measured; measured again on 23 December on `wip/lane-b-next-4` 5addbd92f, same seeds in each arm
+(docs/core-feel/2026-12-23-footing.md on the notes branch has every table).
+
+**Sky Islands, 8-minute TDMs, 10 bots, seeds 1-16** (`tools/bots/walkoffs.ts`):
+
+| Build | Kills a match | Falls | on a floor that gives way | Stuck | Loops |
+|---|---|---|---|---|---|
+| before | 112.3 ± 13.6 | 663 | 332 | 759 | 67 |
+| hull + crowd | 117.3 ± 17.3 | 600 | 298 | 335 | 18 |
+| + slab | 109.6 ± 13.8 | 374 | 93 | 279 | 16 |
+
+The slab against hull + crowd over 32 seeds: falls -12.9 a match (± 3.4, 95 % of the paired difference), kills -3.5
+(± 6.2): no loss shown, up to about 8 % not ruled out. The 20 December drop in kills was seeds 1-16 only.
+**Erosion** (140 such floors), 8 seeds: the slab changes nothing measurable (falls 92.9 -> 92.6, kills 480 -> 485).
+**Flag maps** (Diamond Park 24 seeds of 90 s, Iron Maw 24 of 240 s): kills, captures and stuck within chance of before;
+the slab changes nothing there (no such floors).
+
+**The two open causes of 20 December are closed.** (1) Bots stuck at Iron Maw's (-168, 0, 128) and (40, -35, -56): not
+seen again with the fixes; stuck there 1,587 before and 1,586 after over 24 seeds. That table's Iron Maw "stuck" added
+up each match's 12 worst places, not all of them. (2) The slab's lost kills: above.
+
+**Still open:** falls with no such floor under them (281 of the 374), most by the bot's own step in a fight, a dodge or
+with no way; 135 of them at the west island's corner (x -46 to -31, z 4 to 16).
+
+Tried and dropped for the crowd rule (Diamond Park, seeds 1-12, captures; 18 on main of 20 December): waiting up to a
+second, 2; letting every push that turns a bot back go, 3; the kept rule, 15.
+

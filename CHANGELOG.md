@@ -10,6 +10,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: Zombies and Horde: a wave could never end, because one of its enemies had risen outside the walls with no way in. They rise only where they can get to you, and one that gets lost comes up elsewhere.
 - Fixed: the ring under a gun waiting on the map no longer sinks into the floor each time the gun bobs down.
 - Fixed: every match on Medium or High left one small picture (the clouds' shade on the ground) in memory until the page was closed.
+- Bots keep their footing better: they get off a crumbling bridge in time (on Sky Islands, falls down by about 40%), go round parked vehicles instead of pushing against them, and no longer get stuck behind teammates in a crowd.
 - MapMaker: a map's file keeps its sections in one order, so a file saved after one small change (a walk's point moved, a set piece placed) differs from the last only where the change is. It had moved the whole section to the end of the file.
 - Fixed: the shower's curtain and the small houseplant's leaves are there from behind too (they were drawn on one side only).
 - Fixed: ten of our own pieces had faces turned inside out: the Pediment's roof slopes (Capitol Mall), one shoulder of the Ornate Arch and the Market Canopy's cloth tips (Qasr Medina), the landing craft's port side, the temple banners' points, the gilded eagle's wing, the amphorae's handles.
@@ -17,6 +18,8 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in MapMaker, the cliffs, forest, skyline, fence or shore outside a map now follow when you sculpt the map's edge, or move or raise the sea there; they stayed where they were until the map was opened again.
 - Fixed: a shot or swing made at the very moment you switch to third person now shows on your character.
 - Fixed: the Crossbow, Scorpio Carbine, Harpoon Bolter, Heart Taser and Repulsion Cannon no longer show a gun's muzzle flash when they fire.
+- On Medium and High, a pickup casts its shadow only when a player is within about 20 m, so maps with many pickups draw far less into the shadows each frame (most in split screen).
+- Fixed: shop, office and station fronts on 14 maps (Riot Junction, Diamond Park, St. Jasper's, Neon Spire, Halcyon Station and others), and the city round six more, are no longer drawn inside out: they catch the sun, no longer turn black on High, and the neon and orbital ones show their outside.
 - Fixed: in split screen, player 1's knife swings, punches, kicks, throws and shield plants now show on their character for the other players on the screen; in third person, player 1 sees them on their own character too.
 - Fixed: in MapMaker, the Structure Designer's Save writes the structure as you see it there. A roof chosen there went back to the old one, a new name was lost, and props ended up in the wrong place when you had turned the structure.
 - Fixed: in MapMaker, a mirrored copy of a structure stays where it stands when you change the structure. It moved, by 8 m or more, when the structure got wider or narrower.
@@ -54,6 +57,7 @@ made only on a commit that passed CI on a check branch.
 - When a game's map has something new that your open page doesn't know yet, the menu now says to reload the page, at once. Before, it said "invalid map", or tried again for a minute or two.
 - Fixed: on Iron Coast, the shore past the map's east and west sides meets the map's edge with no gap to see through, and the dark slab over the trees by the beach is gone.
 - Fixed: players no longer start on top of each other when a side has more players than free spawn points (Pantry Raid's Capture the Flag at every start; now and then on 28 maps with twelve a side; servers filled past a map's team sizes).
+- Fixed: players no longer start on top of each other when a side has more players than free spawn points (Pantry Raid's Capture the Flag at every start; now and then on 28 maps with twelve a side).
 - Fixed: the tall buildings of the city outside six maps (Apex Ring, Serene City, Capitol Mall, Diamond Park, Express Lobby and Mercy Ward) are lit by the sky and the sun again; on High they stood there black, by day too. And an electric fence's warning sign shows its bolt from both sides.
 - Fixed: on High and Medium, thin lines of sunlight no longer come through solid walls into rooms where a ledge, sill or other trim meets the wall outside.
 - **No pale rim round painted parking bays:** where a painted ground meets another, its soft edge now carries on its own pattern; the bays at St. Jasper's had a light band about a metre wide all round them.
