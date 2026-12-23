@@ -2082,7 +2082,8 @@ the two, by pack: 695 on 2026-12-23 (544 props, 50 character files, 46 weapon, v
   pieces don't bring one back; the inspector's Model list and "Replace all" don't offer one, and a step list run without
   the browser stops at one with the reason (`MapActions.placeProp`). They read the list through the table it writes,
   `packages/shared/src/content/legacyPacks.generated.ts` (`RETIRED_PROPS`, `editor/paletteCatalog.ts`). A map that has one
-  opens, draws, plays, saves and copies it as before.
+  opens, draws, plays, saves and copies it as before. The 14 stock set pieces that hold some, and "Explode to tiles" on
+  one of them, are the one way an old piece still gets onto a map anew, until each is rebuilt.
 - Quaternius's own licence (QAL, the Bestiary creatures) is accepted only for creatures on the list.
 
 `node tools/content/build.mjs --check --files` checks the shipped files alone (who made each, its licence, size and
