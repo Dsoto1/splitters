@@ -12,11 +12,11 @@ const yard = () => {
 };
 
 /** A team match the old host ran: the host, two friends (Ann, Bo) and bots, with scores and a clock running. */
-function hostMatch() {
+function hostMatch(party?: string) {
   const match = new Match(yard(), { ...DEFAULT_RULES['core.tdm'], teamSizes: [3, 3], timeLimitSeconds: 600 }, 5);
   const bots = new BotFiller(match);
-  const host = bots.join('Hosty', undefined, 6)!;
-  const ann = bots.join('Ann', undefined, 6)!;
+  const host = bots.join('Hosty', undefined, 6, party)!;
+  const ann = bots.join('Ann', undefined, 6, party)!;
   const bo = bots.join('Bo', undefined, 6)!;
   const control = new HostControl(match, bots, 6);
   for (let i = 0; i < 40; i++) match.step();
@@ -175,23 +175,34 @@ describe('host handoff checkpoints', () => {
   });
 
   it('the successor restores each party (team modes: still on one side)', () => {
-    const { cp, match, ann, host } = hostMatch();
-    ann.party = 'PARTY01';
-    host.party = 'PARTY01';
-    const restored = { ...cp, players: match.checkpointPlayers(() => null, ann.slot) };
-    const next = new Match(yard(), restored.rules, 9);
-    const bots = new BotFiller(next);
+    const { cp, ann, host } = hostMatch('PARTY01');
+    // (A party that joined together is on one side: Match.takeOverBot.)
+    expect(host.faction).toBe(ann.faction);
+    const next = new Match(yard(), cp.rules, 9);
     const placed = new Map<number, ReturnType<typeof next.combatants>[number]>();
-    const me = bots.restore(restored, restored.fill, { name: 'Ann' }, placed)!;
-    expect(me.party).toBe('PARTY01');
-    expect(placed.size).toBe(restored.players.length);
-    const oldHost = placed.get(restored.players.findIndex((p) => p.name === 'Hosty'))!;
-    expect(oldHost.party).toBe('PARTY01');
-    // Each on the side the checkpoint had them (a party that joined together is on one: Match.takeOverBot).
-    expect(oldHost.faction).toBe(restored.players.find((p) => p.name === 'Hosty')!.team);
-    expect(me.faction).toBe(restored.players.find((p) => p.name === 'Ann')!.team);
-    // So a member who joins the successor later goes where most of the party is.
-    expect(next.partyTeam('PARTY01')).toBe(next.combatants().filter((c) => c.party === 'PARTY01')[0]!.faction);
+    const me = new BotFiller(next).restore(cp, cp.fill, { name: 'Ann' }, placed)!;
+    expect(placed.size).toBe(cp.players.length);
+    expect(me).toMatchObject({ party: 'PARTY01', faction: ann.faction });
+    // The old host's place stands in the match and waits for them, their party with it.
+    const oldHost = placed.get(cp.players.findIndex((p) => p.name === 'Hosty'))!;
+    expect(next.slots[oldHost.slot]).toBe(oldHost);
+    expect(oldHost).toMatchObject({ party: 'PARTY01', faction: ann.faction, away: { name: 'Hosty', why: 'dropped' } });
+    // So a member who joins the successor later goes where the party is.
+    expect(next.partyTeam('PARTY01')).toBe(ann.faction);
+  });
+
+  it('a place with no key (a second player at the old host\'s screen) is a bot\'s for good: its side and score, no party', () => {
+    const { cp, match, ann, bo } = hostMatch('PARTY01');
+    bo.party = 'PARTY01';
+    const record = { ...cp, players: match.checkpointPlayers((c) => cp.players.find((p) => p.name === c.name && c !== bo)?.key ?? null, ann.slot) };
+    const next = new Match(yard(), cp.rules, 9);
+    const placed = new Map<number, ReturnType<typeof next.combatants>[number]>();
+    new BotFiller(next).restore(record, cp.fill, { name: 'Ann' }, placed);
+    const gone = placed.get(record.players.findIndex((p) => p.name === 'Bo'))!;
+    expect(next.slots[gone.slot]).toBe(gone);
+    expect(gone).toMatchObject({ kind: 'bot', kills: 3, faction: bo.faction });
+    expect([gone.party, gone.away]).toEqual([undefined, undefined]);
+    expect(next.combatants()).toHaveLength(6);
   });
 
   it('a friend can only answer a standby request with a join code', () => {
