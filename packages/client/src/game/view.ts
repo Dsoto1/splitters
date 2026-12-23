@@ -2204,7 +2204,7 @@ export class GameView {
     const floors = doc.paths?.length ? new FloorsOverWalks(boxes) : undefined;
     buildRoadMeshes(this.scene, doc, styler, 'road', { floors });
     mergePathMeshes(buildPathMeshes(this.scene, doc, doc.terrain, styler, 'path', undefined, floors));
-    this.impacts.drawnOver = pathLifts(doc.paths, doc.terrain);
+    this.impacts.drawnOver = pathLifts(doc.paths, doc.terrain, floors);
     this.scenario.rivers(doc, doc.terrain);
     // The match's day cycle (setDayCycle, before the build): the sky, its city and the border are built at the clock's
     // start time, ready to move (dayCycleView.ts).

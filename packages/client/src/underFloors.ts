@@ -145,6 +145,14 @@ export class FloorsOverWalks {
     return out;
   }
 
+  /** Whether a floor hides a walk that lies at this place: a mark there is on the floor, not on the walk. */
+  over(x: number, y: number, z: number): boolean {
+    return (this.squares.get(square(along(x, FLOORS), along(z, FLOORS))) ?? []).some((f) => {
+      const [dx, dz] = [x - f.x, z - f.z];
+      return y < f.top && y > f.foot && Math.abs(dx * f.cos - dz * f.sin) < f.hx && Math.abs(dx * f.sin + dz * f.cos) < f.hz;
+    });
+  }
+
   /** The floors a triangle may run into (by its bounds), null for none. */
   private near(p: readonly number[], a: number, b: number, c: number, up: number): Floor[] | null {
     const x0 = Math.min(p[a]!, p[b]!, p[c]!);
