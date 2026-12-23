@@ -350,6 +350,9 @@ opened. With the change there are, besides, the basement rooms from the level be
 between two sessions of main) and the rooms behind the lower windows with every level shown (9,247, against 1,378).
 
 To be put right on `wip/fix-hidden-lamps`: a lamp that is not shown does not shine, with a test that looks at the light.
+(Done 2026-12-23: `EditorView.lightLamp` takes a kept lamp out of the container. A tool's preview is put away and brought
+back the same way, `showPreview`: the Light tool's, and a set piece's or a structure's with lamps in it, went on lighting
+the place it was last shown at.)
 
 ### Two faults found in review
 

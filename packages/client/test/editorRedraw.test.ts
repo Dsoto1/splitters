@@ -10,6 +10,7 @@ import type { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import {
   EditHistory,
@@ -509,6 +510,56 @@ describe('a lamp kept for an undo gives no light', () => {
     expect(await shine(ground), 'its layer hidden').toEqual(before);
     await shine({ level: -1, showAll: false });
     expect(await shine(ground), 'back from another level').toEqual(before);
+  }, 120_000);
+});
+
+/**
+ * A tool's preview is only put away, not thrown away, as the pointer leaves the map or another tool is taken; its lamp
+ * shone on where it was last (until 2026-12-23, LAMP-PREVIEW: a hall in a slightly wrong light).
+ */
+describe("a preview's lamp lights only while the preview is shown", () => {
+  const lamp = (at: number, e: object = {}) => ({ id: 'new', kind: 'light', position: [at, 3.3, 4], yaw: 0, color: '#fff1d6', intensity: 0.8, range: 10, fixture: 'ceiling', ...e }) as unknown as MapEntity;
+  /** How far east a lamp stands (worked out from its topmost parent down, as a frame drawn does it). */
+  const east = (l: PointLight): number => {
+    const over: TransformNode[] = [];
+    for (let n = l.parent as TransformNode | null; n; n = n.parent as TransformNode | null) over.unshift(n);
+    for (const n of over) n.computeWorldMatrix(true);
+    l.computeTransformedInformation();
+    return Math.round(l.transformedPosition.x);
+  };
+  /** Each step's lamps on top of the map's own, by how far east they stand. */
+  const steps = async (tool: (view: View, doc: MapDocument, key: string | null, at: number) => void) => {
+    const doc = campus();
+    const view = newView();
+    await draw(view, doc, { level: 0, showAll: false });
+    const own = new Set(lamps(view));
+    const inScene = view.scene.lights.length;
+    const step = (what: string | null, act: () => void) => {
+      act();
+      expect(view.scene.lights.length, 'none is left to the scene').toBe(inScene);
+      return [what, ...lamps(view).filter((l) => !own.has(l)).map(east)];
+    };
+    const show = (key: string | null, at = 0) => step(key, () => tool(view, doc, key, at));
+    const photo = (on: boolean) => step(`photo ${on}`, () => view.photoMode(on));
+    return [
+      ...[show('first', 4), show('first', 8), show(null), show(null), show('first', 12), show('first', 12), show('another', 16), show(null), show('another', 20)],
+      // (A picture of the map, for its thumbnail, is without them too; a tool may show its preview again meanwhile.)
+      ...[photo(true), photo(false), photo(true), show('another', 24), photo(false), show(null), photo(true), photo(false), show('third', 28), show(null)],
+    ];
+  };
+  const expected = [
+    ...[['first', 4], ['first', 8], [null], [null], ['first', 12], ['first', 12], ['another', 16], [null], ['another', 20]],
+    ...[['photo true'], ['photo false', 20], ['photo true'], ['another', 24], ['photo false', 24], [null], ['photo true'], ['photo false'], ['third', 28], [null]],
+  ];
+
+  it("the Light tool's", async () => {
+    expect(await steps((view, doc, key, at) => view.setEntityGhost(doc, key, key ? [lamp(at)] : []))).toEqual(expected);
+  }, 120_000);
+
+  it('a set piece’s or a structure’s with a lamp in it', async () => {
+    // (Moved by whole cells of 8 m, the lamp 4 m into its own.)
+    const cell = (view: View, doc: MapDocument, key: string | null, at: number) => view.setPieceGhost(doc, key, () => ({ tiles: [], entities: [lamp(4)] }), key ? [(at - 4) / 8, 0, 0] : null, true, null);
+    expect(await steps(cell)).toEqual(expected);
   }, 120_000);
 });
 
