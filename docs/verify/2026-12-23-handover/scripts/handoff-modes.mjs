@@ -572,18 +572,40 @@ async function reloads(s, host) {
 }
 const tickOf = (s) => sim(s.page, (m) => m.tick);
 
+/** As many stand as at tick `since`: nobody has a life more or less for what happened since. */
+function asMany(t, r, since, how) {
+  const before = r.log.filter(([tick]) => tick <= since).at(-1)[1].up;
+  const now = r.log.at(-1)[1].up;
+  check(t, `${how}: as many stand as before (${before.join(', ')}; now ${now.join(', ')})`, now.length, before.length);
+}
 /** `s` still waits, `how` having happened since tick `since`: never up, the score they had, and the words on their screen (one of `banner`). */
 async function waits(t, host, s, how, since, score, ...banner) {
   await sleep(6000);
   const r = await recorded(host.page);
+  asMany(t, r, since, how);
   const up = r.log.filter(([tick, x]) => tick > since && x.up.includes(s.name)).map(([tick]) => tick);
   check(t, `${how}: ${s.name} never stood in the ${((r.tick - since) / 60).toFixed(0)} s since`, up, []);
   check(t, `${how}: ${s.name}'s place and score`, await sim(host.page, scoreOf, s.name), { ...score, up: false });
   check(t, `${how}: ${s.name}'s screen`, (await says(s, (w) => banner.includes(w.banner))).banner, (b) => banner.includes(b), banner.map((b) => `"${b}"`).join(' or '));
 }
+/** Standing, with a bot of the side down (if it has one): Spectate, then Join game. */
+async function standingAgain(t, host, ann) {
+  const bot = await sim(host.page, (m) => {
+    const b = m.combatants().find((c) => c.kind === 'bot' && c.faction === who(m, 'Ann').faction);
+    fall(m, b);
+    return b ? nameOf(b) : null;
+  });
+  await sleep(300);
+  const since = await tickOf(host);
+  await watches(ann, host);
+  await joinsAgain(ann, host);
+  await sleep(6000);
+  asMany(t, await recorded(host.page), since, `Ann standing, ${bot ?? 'nobody'} down: Spectate, then Join game`);
+}
 /** The three ways out and back in while down: Spectate and Join game, a reload, a reload while watching. */
 async function comingBack(t, host, ann, score, banner, after = async () => {}) {
   const line = [banner].flat();
+  await sleep(300);
   let since = await tickOf(host);
   await watches(ann, host);
   await joinsAgain(ann, host);
@@ -626,6 +648,7 @@ async function lifeZombies(t) {
   await sleep(1000);
   check(t, 'wave 4 brings Ann back, with their score', await sim(host.page, scoreOf, 'Ann'), { ...score, up: true });
   check(t, "Ann's screen, back", (await says(ann, (w) => w.banner === '')).banner, '');
+  await standingAgain(t, host, ann);
 }
 
 async function lifeElim(t) {
@@ -645,6 +668,7 @@ async function lifeElim(t) {
   check(t, 'the next round: everybody is back', r.log.find(([, x]) => x.round === 2)[1].down, []);
   check(t, 'Ann, with their score, and Bo', [await sim(host.page, scoreOf, 'Ann'), await sim(host.page, scoreOf, 'Bo')], [{ ...score, up: true }, { person: true, up: true, kills: 0, deaths: 0 }]);
   check(t, "Bo's screen, in play", (await says(bo, (w) => w.banner === '')).banner, '');
+  await standingAgain(t, host, ann);
 }
 
 async function lifeBreakthrough(t) {
@@ -705,6 +729,8 @@ async function lifeBreakthrough(t) {
   await simUntil(host.page, (m) => m.mode.active === 1 && who(m, 'Ann').alive, null, 30_000);
   check(t, `the sector falls (${gain} reinforcements): the ${n} who were out are back, one each`, [await poolIs(), await out()], [gain - n, []]);
   check(t, "Ann's score", await sim(host.page, scoreOf, 'Ann'), { ...score, up: true });
+  await sim(host.page, (m) => void (m.mode.pool = 0));
+  await standingAgain(t, host, ann);
 }
 
 /** Ann falls, watches and closes the page; the host leaves and Bo takes over; Ann comes back by Bo's code. */

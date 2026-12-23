@@ -56,6 +56,9 @@ know starts as it does today, everybody's score stays.
 - Elimination: somebody who fell and joins again reads "You join at the next round", as a newcomer does, not "Out until
   the next round": their page has had no body of theirs since (`Hud.setStatus`, `newcomer`). Both are true; the script
   expected the other line in that run and has taken either since.
+- Zombies with a bot down: a player who stands, watches and joins again brings it back (3 standing become 4). Seen
+  against the match itself, not in pages yet, on a1f6f1b500 and 95910c728f; the script counts who stands before and after
+  since. Being mended (`wip/fix-join-places`).
 - Main today (04b5b43ac8), Bomb, seen against the match itself, not in pages: a side wiped out in a round, the host
   leaves in the break after it, and the next host starts the following round with that side still down, so it is lost at
   once. With a1f6f1b500 as the next host everybody is back in.
