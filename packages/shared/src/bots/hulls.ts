@@ -54,6 +54,17 @@ export function insideHull(hulls: readonly MountView[], p: Vec3, skip = -1, pad:
 }
 
 /**
+ * For findCover (BotBrain.inHull): whether a cover spot `p` is where a body can't stand by a still hull: on a vehicle's
+ * or a wreck's footprint or within a body's room of its side (TOUCH: a spot 0.05-0.4 m off a parked skyfighter's face
+ * had bots pushing at it for seconds, its centre never getting there), and on a turret's or a sentry's footprint
+ * itself (behind one is where its gunner stands).
+ */
+export function coverBlocked(hulls: readonly MountView[], p: Vec3, skip = -1): boolean {
+  for (const m of hulls) if (m.index !== skip && insideHull([m], p, -1, m.kind === 'vehicle' ? TOUCH : 0)) return true;
+  return false;
+}
+
+/**
  * Whether the segment (ax, az) → (bx, bz) passes through the open rectangle |x| < ex, |z| < ez (Liang-Barsky);
  * the parameter where it enters, or -1.
  */
@@ -76,6 +87,16 @@ export function segmentEntersBox(ax: number, az: number, bx: number, bz: number,
   };
   if (!clip(-dx, ax + ex) || !clip(dx, ex - ax) || !clip(-dz, az + ez) || !clip(dz, ez - az)) return -1;
   return t1 - t0 > 1e-6 ? t0 : -1;
+}
+
+/**
+ * The point just outside a hull's TOUCH margin nearest (gx, gz) (in the hull's frame, `half` its half extents), for a
+ * goal within that margin but off the hull itself: out through the nearer side.
+ */
+function outside(gx: number, gz: number, half: readonly number[]): [number, number] {
+  const ox = half[0]! + TOUCH + 0.05;
+  const oz = half[2]! + TOUCH + 0.05;
+  return ox - Math.abs(gx) < oz - Math.abs(gz) ? [Math.sign(gx || 1) * ox, gz] : [gx, Math.sign(gz || 1) * oz];
 }
 
 /** What hullDetour needs besides the hulls and the way. */
@@ -119,6 +140,8 @@ export function hullDetour(hulls: readonly MountView[], me: Vec3, to: Vec3, w: H
   let best: MountView | null = null;
   let bestT = Infinity;
   let under = false;
+  // The goal moved to just outside the hull's margin, when it is beside the hull (within TOUCH of its side, not under it).
+  let bestBeside: [number, number] | null = null;
   for (const m of hulls) {
     const half = m.half;
     if (!half || m.index === w.boarding || !stillHull(m)) continue;
@@ -140,16 +163,23 @@ export function hullDetour(hulls: readonly MountView[], me: Vec3, to: Vec3, w: H
     const gx = (to.x - m.pos.x) * c - (to.z - m.pos.z) * s;
     const gz = (to.x - m.pos.x) * s + (to.z - m.pos.z) * c;
     const inside = Math.abs(gx) < half[0] + TOUCH && Math.abs(gz) < half[2] + TOUCH;
+    // Beside it (within TOUCH of its side, not under it: a cover spot up against a parked skyfighter): it is gone round
+    // to the nearest point just outside that margin, from where the last step in doesn't cross it. (Before, such a goal
+    // counted as under the hull and the hull was left out: bots on Sky Islands' west island walked into its corner.)
+    const beside: [number, number] | null = inside && !w.beyond && !(Math.abs(gx) < half[0] && Math.abs(gz) < half[2]) ? outside(gx, gz, half) : null;
     // (Under it, and nothing beyond: the goal itself is under a hull, nothing to go round to.)
-    if (inside && !w.beyond) continue;
-    const bx = (ex - m.pos.x) * c - (ez - m.pos.z) * s;
-    const bz = (ex - m.pos.x) * s + (ez - m.pos.z) * c;
+    if (inside && !w.beyond && !beside) continue;
+    let bx = (ex - m.pos.x) * c - (ez - m.pos.z) * s;
+    let bz = (ex - m.pos.x) * s + (ez - m.pos.z) * c;
+    // (Beside it and within the look: the way to that point outside the margin.)
+    if (beside && len <= HULL_LOOK) [bx, bz] = beside;
     const near = nearMargin(ax, az, half);
     const t = segmentEntersBox(ax, az, bx, bz, half[0] + near, half[2] + near);
     if (t >= 0 && t < bestT) {
       bestT = t;
       best = m;
-      under = inside;
+      under = inside && !beside;
+      bestBeside = beside;
     }
   }
   if (!best) return null;
@@ -164,7 +194,7 @@ export function hullDetour(hulls: readonly MountView[], me: Vec3, to: Vec3, w: H
   const near = nearMargin(ax, az, half);
   const blockedFromMe = (x1: number, z1: number) => segmentEntersBox(ax, az, x1, z1, half[0] + near, half[2] + near) >= 0;
   // The route's corner under the hull: round it to the first corner beyond; straight there when nothing's in the way.
-  const goal = under ? w.beyond! : to;
+  const goal = under ? w.beyond! : bestBeside ? world(bestBeside[0], bestBeside[1]) : to;
   const [gx, gz] = local(goal);
   if (under && !blockedFromMe(gx, gz) && w.ok(me, goal)) return 'beyond';
   const hx = half[0] + ROUND;
