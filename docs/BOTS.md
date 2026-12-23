@@ -790,18 +790,20 @@ why). Narrow passages are Phase C's; the bots' hops (below) get them over a step
 
 **Winding stairs: 0.6 m on their treads** (STAIR-SPIRAL-GRID, 2026-12-23, for St. Jasper's chapel). Whether bots could
 climb a spiral stair went by where it lay on the navmesh's 20 cm grid, which starts at the lowest corner of the map's
-built geometry: a wall moved at the far end of a map could cut a stair nobody had touched. Tried at every place, up and
-down: the kit's Spiral Stair was cut on 562 of 3,200 ways, MapMaker's own (ordinary blocks) on 40 of 200, the one in the
-library's end bays on 24 of 128, the chapel's narthexes at some places too. A bot sent up such a stair stayed on the
-ground floor for good. Two causes. Near the newel the treads are too narrow for a cell to count, 0.8 m off those and 0.8
-m off the wall left a lane of one to three cells, and one cell wide it could break at a corner. And one region ran all
-the way round the flight and over its own foot, whose outline can't be cut into polygons (Recast's own notes warn of
-spirals). Now the navmesh keeps 0.6 m on a winding flight's treads, begins where a tread is 0.6 m deep, and is built a
-quarter of a turn at a time there (`treadSpans`, `TREAD_CLEARANCE`, `TREAD_DEPTH`, `nav/solo.ts`). A flight is told by
-its shape: five boxes or more, each a riser up and the same turn on round one middle (`windingTreads`,
-`nav/winding.ts`), so the kit's stairs, MapMaker's and those built by hand all have it and no map carries a mark. None
-of those places is cut now, a real bot goes up and down in 4 to 10 s wherever the stair lies, and the maps without a
-winding stair (88 of our 90) have the navmesh they had, byte for byte. Tests: `windingStairs.test.ts`.
+built geometry: a wall moved at the far end of a map could cut a stair nobody had touched. As a match builds it, jump
+links and all, there was no way up at 12 of 100 places on the kit's Spiral Stair, at 8 of 100 on MapMaker's own
+(ordinary blocks) and at 20 of 100 on two storeys of it. A bot sent up the kit's stayed on the ground floor for good; up
+MapMaker's in an open hall it hopped, half as often. (The walked way alone, at every centimetre: cut on 562 of 3,200
+ways on the kit's, up and down; 40 of 200 on MapMaker's, 24 of 128 on the library's.) Two causes. Near the newel the
+treads are too narrow for a cell to count, and 0.8 m off those and 0.8 m off the wall left a lane of one to three cells;
+one cell wide it could break at a corner. And one region ran all the way round the flight and over its own foot, whose
+outline can't be cut into polygons (Recast's own notes warn of spirals). Now the navmesh keeps 0.6 m on a winding
+flight's treads, begins where a tread is 0.6 m deep, and is built a quarter of a turn at a time there (`treadSpans`,
+`TREAD_CLEARANCE`, `TREAD_DEPTH`, `nav/solo.ts`). A flight is told by its shape: five boxes or more, each a riser up and
+the same turn on round one middle (`windingTreads`, `nav/winding.ts`), so the kit's stairs, MapMaker's and those built
+by hand all have it and no map carries a mark. None of those places is cut now, a real bot goes up and down in 4 to 10 s
+wherever the stair lies, and the maps without a winding stair (88 of our 90) have the navmesh they had, byte for byte.
+Tests: `windingStairs.test.ts`.
 
 ## Never standing still on a failed route (Phase A)
 

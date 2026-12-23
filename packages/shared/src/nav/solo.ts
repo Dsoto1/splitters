@@ -80,7 +80,7 @@ export const TREAD_CLEARANCE = 3;
 /**
  * How deep a winding flight's treads are where the bots' lane begins (m). Nearer the newel a body walked straight from
  * corner to corner ran into the inner treads (from 0.5 m down); further out the lane is too narrow again (from 0.7 m up).
- * Measured at every 2 cm of the grid: 0.55 to 0.65 is right for the kit's stairs (22.5° a tread) and MapMaker's (16.9°).
+ * Measured at 100 places of the grid: 0.55 to 0.65 is right for the kit's stairs (22.5° a tread) and MapMaker's (16.9°).
  */
 export const TREAD_DEPTH = 0.6;
 /**
@@ -167,8 +167,8 @@ const DZ = [0, 1, 0, -1];
  * A winding flight needs it (STAIR-SPIRAL-GRID): where a tread is under two cells deep, out to about 1.1 m from the
  * newel, a cell has a step up on one side and a step down on the other, which Recast's ledge filter drops as a steep
  * slope. 0.8 m off those and 0.8 m off the wall round a flight 3 m wide leave a lane of one to three cells, and where
- * it was one cell wide two of its cells could meet in a corner only, which joins nothing. So bots had no way up at one
- * place of the grid in six on the kit's spiral stair and at one in five on MapMaker's (docs/BOTS.md, "Winding stairs").
+ * it was one cell wide two of its cells could meet in a corner only, which joins nothing. So bots had no way up at 12 of
+ * 100 places of the grid on the kit's spiral stair and at 8 on MapMaker's own (docs/BOTS.md, "Winding stairs").
  * The inner treads are no drop: a body's own room is enough there.
  */
 function treadSpans(chf: RecastCompactHeightfield, treads: readonly NavTread[], clear: number): Map<number, { area: number; room: boolean }> {

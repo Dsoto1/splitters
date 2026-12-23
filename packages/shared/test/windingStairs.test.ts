@@ -1,7 +1,7 @@
 // Bots climb a winding stair wherever it lies on the navmesh's 20 cm grid (STAIR-SPIRAL-GRID; the owner, 2026-12-23, for
 // St. Jasper's chapel). The grid starts at the lowest corner of the map's built geometry, so any piece set down further
-// out moves it under the stair: at 12 of 100 places the kit's spiral stair was cut in two on its way up, at one in five
-// MapMaker's own. A small box past the map's corner stands for that piece here.
+// out moves it under the stair, and at some places the walked way up was cut in two: 12 of 100 on the kit's spiral stair,
+// one in five on MapMaker's own. A small box past the map's corner stands for that piece here.
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   applyCommand,
