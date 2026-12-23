@@ -162,6 +162,7 @@ import { ImpactVisuals } from './impactVisuals.ts';
 import { ThrowArc } from './throwArc.ts';
 import { createBoomRing, warmBoomRing } from './boomRing.ts';
 import { OwnStar, createStarFlash, kickFlash, starFlashOn, warmStarFlash } from './muzzleVisuals.ts';
+import { createRocketFlame, plants, stretchAsPlanted, warmRocketFlame } from './stretchedWarm.ts';
 import { MuzzleFlashRig, loadMuzzleFlashes, muzzleEffectFor, noMuzzleFlash } from './muzzleFlash.ts';
 import { landStyle } from './projectileLand.ts';
 import { BLAST_FADE_IN, SAFE_MUZZLE, blastSize, blastStrength, ease, indicator, reduceFlashing } from './reduceFlashing.ts';
@@ -182,6 +183,7 @@ import { landed, type OwnRound } from './ownRounds.ts';
 import type { HoleRef } from './impactVisuals.ts';
 import { ACCENT_RANGE, arcFx, explosionFor, splashSpecOf, farFxSize, gameplayFx, impactStyle, lastingFx, lastingKeys, mappedEffects, mappedPacks, meleeImpact, splashFor, surfaceMap, surfaceOfFace, weaponImpact, type FxRef, type Surface, type SurfaceMap } from './fxMap.ts';
 import { buildPathMeshes, mergePathMeshes } from '../pathMeshes.ts';
+import { pathLifts } from '../pathLift.ts';
 
 /** Seconds a physics debris chunk lies around before shrinking away. */
 const DEBRIS_LIFE = 6;
@@ -194,6 +196,7 @@ const DEBRIS_MAX = 160;
 const TURRET_TURN = 2.5;
 import { MapStyler } from '../mapMeshes.ts';
 import { buildRoadMeshes } from '../roadMeshes.ts';
+import { FloorsOverWalks } from '../underFloors.ts';
 import { ModelLibrary } from '../content/models.ts';
 import { disposeTree } from '../content/disposeTree.ts';
 import { BLAST_HAZE, blastHazeDepth, type BlastSmoke } from './blastHaze.ts';
@@ -213,6 +216,7 @@ import { WeatherVisuals } from '../weatherVisuals.ts';
 import { DayCycleView, dayCycleChange, type DayCycleParts } from './dayCycleView.ts';
 
 import { LoadOrder, useLoadOrder } from '../content/loadOrder.ts';
+import { madeLater } from '../content/retryLoad.ts';
 import { bodyDrawable, contextLossCount, contextLossLine, noteBodiesBack, noteContextLost, noteContextRestored, refillThinInstances } from './contextLosses.ts';
 import { CharacterLibrary, setCharacterLodCrowd, setInstanceWrap, setCharacterLodZoom, type CharacterInstance } from '../content/characters.ts';
 import { freshMaterials, installMaterialWalk } from '../content/freshMaterials.ts';
@@ -2195,9 +2199,12 @@ export class GameView {
       });
       void this.levelMerge.then((r) => (this.levelDraws = r));
     }
-    buildRoadMeshes(this.scene, doc, styler);
-    // Paths (MapMaker's roads, streets and trails), on the ground as played (loadMap laid them in).
-    mergePathMeshes(buildPathMeshes(this.scene, doc, doc.terrain, styler));
+    // Roads and paths (MapMaker's roads, streets and trails), on the ground as played (loadMap laid them in), up to the
+    // floors they run in under.
+    const floors = doc.paths?.length ? new FloorsOverWalks(boxes) : undefined;
+    buildRoadMeshes(this.scene, doc, styler, 'road', { floors });
+    mergePathMeshes(buildPathMeshes(this.scene, doc, doc.terrain, styler, 'path', undefined, floors));
+    this.impacts.drawnOver = pathLifts(doc.paths, doc.terrain, floors);
     this.scenario.rivers(doc, doc.terrain);
     // The match's day cycle (setDayCycle, before the build): the sky, its city and the border are built at the clock's
     // start time, ready to move (dayCycleView.ts).
@@ -2442,6 +2449,53 @@ export class GameView {
     return this.scene.isDisposed ? 0 : this.shaderCount();
   }
 
+  /** Each gun the match can hold, copied onto the warm-up's stage in every way play draws it (prewarm). */
+  private warmGuns(guns: readonly string[], stage: TransformNode, spot: (n: TransformNode, i: number, row: number) => void): Promise<TransformNode | undefined>[] {
+    return guns.flatMap((path, i) => [
+      ...[true, false].map((instanced, k) =>
+        // As a crowd's hands and the pickups hold them (merged instances), and as a copy of its own.
+        (instanced ? this.models.instantiateWhole(path, `prewarm_gun_${i}_${k}`) : this.models.instantiate(path, `prewarm_gun_${i}_${k}`)).then(
+          (node) => {
+            if (stage.isDisposed()) return void node.dispose();
+            node.parent = stage;
+            spot(node, i * 2 + k, 4.5);
+            node.position.y = 1.2;
+            return node;
+          },
+          () => undefined,
+        ),
+      ),
+      // And as your own first-person gun: under the view root, drawn over the world and catching no shadows (another
+      // program than a copy in the world; the first gun of a kind in your hands built its own mid-match).
+      this.models.instantiate(path, `prewarm_gun_${i}_view`).then(
+        (node) => {
+          if (stage.isDisposed()) return void node.dispose();
+          node.parent = this.viewRoot;
+          node.position.set(0, -10000, 0);
+          for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
+          return node;
+        },
+        () => undefined,
+      ),
+      // A shield you can plant, once more as it stands planted: stretched, another program (stretchedWarm.ts).
+      ...(plants(path)
+        ? [
+            this.models.instantiate(path, `prewarm_gun_${i}_planted`).then(
+              (node) => {
+                if (stage.isDisposed()) return void node.dispose();
+                node.parent = stage;
+                spot(node, i * 2, 4.5);
+                node.position.y = 1.2;
+                stretchAsPlanted(node);
+                return node;
+              },
+              () => undefined,
+            ),
+          ]
+        : []),
+    ]);
+  }
+
   /**
    * The loading gate's shader warm-up (session.prepareMatch waits for it): a character of each look in the
    * match is built out of sight, every effect the map can play plays once out of sight, and the scene waits
@@ -2488,33 +2542,7 @@ export class GameView {
       stage.rotation.y = Math.atan2(f.x, f.z) + Math.PI;
     });
     const spot = (n: TransformNode, i: number, row: number) => n.position.set(((i % 8) - 3.5) * 0.9, 0, row + Math.floor(i / 8) * 1.2);
-    const gunCopies = guns.flatMap((path, i) => [
-      ...[true, false].map((instanced, k) =>
-        // As a crowd's hands and the pickups hold them (merged instances), and as a copy of its own.
-        (instanced ? this.models.instantiateWhole(path, `prewarm_gun_${i}_${k}`) : this.models.instantiate(path, `prewarm_gun_${i}_${k}`)).then(
-          (node) => {
-            if (stage.isDisposed()) return void node.dispose();
-            node.parent = stage;
-            spot(node, i * 2 + k, 4.5);
-            node.position.y = 1.2;
-            return node;
-          },
-          () => undefined,
-        ),
-      ),
-      // And as your own first-person gun: under the view root, drawn over the world and catching no shadows (another
-      // program than a copy in the world; the first gun of a kind in your hands built its own mid-match).
-      this.models.instantiate(path, `prewarm_gun_${i}_view`).then(
-        (node) => {
-          if (stage.isDisposed()) return void node.dispose();
-          node.parent = this.viewRoot;
-          node.position.set(0, -10000, 0);
-          for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
-          return node;
-        },
-        () => undefined,
-      ),
-    ]);
+    const gunCopies = this.warmGuns(guns, stage, spot);
     // A shot's tracer (a line: its own shader, first built by the first tracer drawn in view).
     const tracer = CreateLines('prewarm_tracer', { points: [new Vector3(0, 1, 0), new Vector3(0, 1.5, 3)] }, this.scene);
     tracer.color = Color3.White();
@@ -4144,8 +4172,11 @@ export class GameView {
     root.parent = this.camera;
     const arms = { look, anim: null as CharacterAnimator | null, root };
     this.fpArms = arms;
-    void this.characters.create({ look: armsLookFor(look), armsOnly: true }, 'fpArmsChar').then(this.forSeat((ch) => {
-      if (this.seat.gone || this.fpArms !== arms) return ch.dispose();
+    const seat = this.seat;
+    const wanted = () => !seat.gone && seat.fpArms === arms;
+    void madeLater(() => this.characters.create({ look: armsLookFor(look), armsOnly: true }, 'fpArmsChar'), wanted).then(this.forSeat((ch) => {
+      if (!ch) return;
+      if (!wanted()) return ch.dispose();
       fitFirstPersonArms(ch, root);
       for (const m of ch.meshes) {
         m.renderingGroupId = 1;
@@ -4472,8 +4503,11 @@ export class GameView {
     root.parent = this.pairRoot;
     const arms = { look, anim: null as CharacterAnimator | null, root };
     this.fpArms2 = arms;
-    void this.characters.create({ look: armsLookFor(look), armsOnly: true }, 'fpArms2Char').then(this.forSeat((ch) => {
-      if (this.seat.gone || this.fpArms2 !== arms) return ch.dispose();
+    const seat = this.seat;
+    const wanted = () => !seat.gone && seat.fpArms2 === arms;
+    void madeLater(() => this.characters.create({ look: armsLookFor(look), armsOnly: true }, 'fpArms2Char'), wanted).then(this.forSeat((ch) => {
+      if (!ch) return;
+      if (!wanted()) return ch.dispose();
       fitFirstPersonArms(ch, root);
       for (const m of ch.meshes) {
         m.renderingGroupId = 1;
@@ -4555,8 +4589,11 @@ export class GameView {
     root.parent = this.shieldRoot;
     const arms = { look, anim: null as CharacterAnimator | null, root };
     this.fpArms3 = arms;
-    void this.characters.create({ look: armsLookFor(look), armsOnly: true }, 'fpArms3Char').then(this.forSeat((ch) => {
-      if (this.seat.gone || this.fpArms3 !== arms) return ch.dispose();
+    const seat = this.seat;
+    const wanted = () => !seat.gone && seat.fpArms3 === arms;
+    void madeLater(() => this.characters.create({ look: armsLookFor(look), armsOnly: true }, 'fpArms3Char'), wanted).then(this.forSeat((ch) => {
+      if (!ch) return;
+      if (!wanted()) return ch.dispose();
       fitFirstPersonArms(ch, root);
       for (const m of ch.meshes) {
         m.renderingGroupId = 1;
@@ -5861,9 +5898,13 @@ export class GameView {
     placeholder.material = mat;
     placeholder.isPickable = false;
     const a: Avatar = { slot, root, placeholder, mat, weaponSlot: -1, specKey, standAt: performance.now(), vel: { x: 0, z: 0 }, blood: lookBlood(spec.look ?? (spec.creature ? `${NPC_LOOK_PREFIX}${spec.creature}` : undefined)), ...(spec.npc?.zombie ? { unarmed: true } : {}) };
-    if (spec.creature) {
-      void this.creatures.create(spec.creature, `creature_${slot}`).then((ch) => {
-        if (a.retired || root.isDisposed()) return ch.dispose();
+    // (A file that didn't come: the body is made again a while later, as long as it is wanted. retryLoad.ts madeLater.)
+    const wanted = () => !a.retired && !root.isDisposed();
+    const { creature } = spec;
+    if (creature) {
+      void madeLater(() => this.creatures.create(creature, `creature_${slot}`), wanted).then((ch) => {
+        if (!ch) return;
+        if (!wanted()) return ch.dispose();
         ch.root.parent = root;
         if (spec.size && spec.size !== 1) ch.root.scaling.setAll(spec.size);
         if (spec.armed) {
@@ -5899,9 +5940,10 @@ export class GameView {
       return a;
     }
     bodyPoolStats.built++;
-    void this.characters.create(spec, `char_${slot}`, () => !a.retired && !root.isDisposed()).then((ch) => {
+    void madeLater(() => this.characters.create(spec, `char_${slot}`, wanted), wanted).then((ch) => {
+      if (!ch) return;
       // Gone, or going (its cleanup may be past the animator step already): the new body goes, skeleton, clips and all.
-      if (a.retired || root.isDisposed()) return ch.dispose();
+      if (!wanted()) return ch.dispose();
       ch.root.parent = root;
       fitCharacter(ch);
       if (spec.size && spec.size !== 1) ch.root.scaling.scaleInPlace(spec.size);
@@ -6538,10 +6580,8 @@ export class GameView {
       tip.position.z = 0.3;
       tip.material = this.projMat('rocketTipMat', '#c8342a');
       tip.parent = node;
-      const flame = CreateSphere(`rocketFlame_${id}`, { diameter: 0.28, segments: 6 }, this.scene);
+      const flame = createRocketFlame(this.scene, `rocketFlame_${id}`, this.projMat('rocketFlameMat', '#ffb347', 1));
       flame.position.z = -0.38;
-      flame.scaling.z = 2;
-      flame.material = this.projMat('rocketFlameMat', '#ffb347', 1);
       flame.parent = node;
       // The owner's PG-7V round (0.7 m, centred, its nose along +z) replaces the coded body once it loads; the flame
       // moves back behind its fins.
@@ -7053,11 +7093,14 @@ export class GameView {
     const endRing = warmBoomRing(this.scene, stage);
     // The ring under the first weapon a fallen player drops (pickupVisuals.ts).
     const endDrop = warmDropRing(this.scene, stage);
+    // The first rocket's flame (stretchedWarm.ts).
+    const endFlame = warmRocketFlame(this.scene, stage, this.projMat('rocketFlameMat', '#ffb347', 1));
     return () => {
       endStar();
       endOwnStar();
       endRing();
       endDrop();
+      endFlame();
       casings.remove(shell);
       this.debrisBatch?.remove(chunk);
       for (const b of batches) {

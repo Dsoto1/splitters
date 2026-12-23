@@ -1,5 +1,5 @@
 import type { EditorApp } from './editorApp.ts';
-import { $ } from './editorDom.ts';
+import { $, listsSayAll } from './editorDom.ts';
 import {
   clampDockWidth,
   DEFAULT_TILE_SNAP,
@@ -68,6 +68,7 @@ export class RightDock {
     if (this.prefs.width) this.applyWidth(this.prefs.width);
     this.set(startingDockState(this.prefs.right, innerWidth), false);
     this.mountResize();
+    listsSayAll($('ed-right'));
   }
 
   /**

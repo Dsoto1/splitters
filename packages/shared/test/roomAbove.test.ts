@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyCommand,
+  bayName,
   buildingAt,
   buildingDefinition,
   buildingsOn,
@@ -231,6 +232,75 @@ describe('a room drawn on an upper level', () => {
     const up = supportsHereCommand(high, [[6, 6]], 2, true, lib);
     expect(drawn(high, up)).toMatchObject(onPosts(2));
     expect(air(run(high, up))).toEqual([]);
+  });
+
+  describe('a building whose own ground floor hangs in the air is named too (AIR-WORD)', () => {
+    /** What the card says of floors in the air, on any building of the map. */
+    const air = (d: MapDocument) => mapBuildingChecks(d, lib).filter((c) => c.check === 'air').map((c) => `${c.message} · ${c.at}`);
+    const hill = (doc: MapDocument, top: number, from = -Infinity): MapDocument => {
+      const t = doc.terrain!;
+      return { ...doc, terrain: { ...t, heights: t.heights.map((_, i) => (t.origin[0] + (i % t.cols) * t.spacing >= from ? top * 100 : 0)) } };
+    };
+    /** The L-shaped house as a copy with its ground floor at `datum` (m): map bays 6 to 8 on row 6, and 6 on rows 7 and 8. */
+    const at = (datum: number, on: MapDocument = blank(), mirror = false): MapDocument => {
+      const base: MapDocument = { ...on, setPieceDefs: [...(on.setPieceDefs ?? []), HOUSE] };
+      const r = ok(placeStructureCommand(base, HOUSE, { x: 3, y: 3, rotation: 0, seat: { mode: 'free' }, ground: 'none', datum }, lib));
+      const doc = applyCommand(base, r.command);
+      return mirror ? run(doc, mirrorSetPieceCommand(doc, doc.setPieces!.at(-1)!.id, undefined, lib)) : doc;
+    };
+    const names = (doc: MapDocument, bays: [number, number][]) => bays.map(([x, y]) => bayName(doc, x, y)).join(', ');
+
+    it('a room drawn from Level 8 up, which stands at that level: over a house, and over open ground', () => {
+      const house = run(blank(), roomCommand(blank(), rect(0, 0, 5, 5), 0, 'room', lib));
+      for (const level of [8, 9, 12])
+        for (const on of [house, blank()]) {
+          const { b, after } = room(on, rect(2, 2, 3, 3), level);
+          expect(b.placement.z).toBe(level);
+          expect(air(after)).toEqual([`Level ${level}: 4 bays stand in the air (nothing right under them) · ${names(after, [[2, 2], [3, 2], [2, 3], [3, 3]])}`]);
+        }
+      expect(air(room(blank(), rect(2, 2), 8).after)).toEqual([expect.stringMatching(/^Level 8: 1 bay stands in the air \(nothing right under it\) · /)]);
+      // On posts from the ground (up to Level 7), and right on another room up there, it doesn't hang.
+      expect(air(room(blank(), rect(2, 2, 3, 3), 7).after)).toEqual([]);
+      expect(air(at(36, room(blank(), rect(6, 6, 9, 9), 8).after)).map((t) => t.split(':')[0])).toEqual(['Level 8']);
+    });
+
+    it('a copy placed on a level: over open ground, not on a roof, a mirrored one with its own bays', () => {
+      const bays: [number, number][] = [[6, 6], [7, 6], [8, 6], [6, 7]];
+      for (const level of [1, 2, 5]) expect(air(at(level * 4))).toEqual([`Level ${level}: 5 bays stand in the air (nothing right under them) · ${names(blank(), bays)} +1`]);
+      // (Read from what is drawn of it: its roof, a storey over its floor.)
+      const mirrored = at(8, blank(), true);
+      const [line, ...more] = air(mirrored);
+      expect([line!.split(' · ')[0], more]).toEqual(['Level 2: 5 bays stand in the air (nothing right under them)', []]);
+      const roof = baysOf(mirrored, 12).map(([x, y]) => bayName(mirrored, x, y));
+      expect(roof).toHaveLength(5);
+      expect(roof).toEqual(expect.arrayContaining(line!.split(' · ')[1]!.replace(' +1', '').split(', ')));
+      const big = run(blank(), roomCommand(blank(), rect(4, 4, 11, 11), 0, 'room', lib));
+      for (const mirror of [false, true]) {
+        expect(air(at(4, big, mirror)), String(mirror)).toEqual([]);
+        // A level higher there is a level's gap between.
+        expect(air(at(8, big, mirror)), String(mirror)).toHaveLength(1);
+      }
+    });
+
+    it('on the ground it doesn’t hang: on Ground, on a hill as high as it stands, on Fit ground, raised by less than a level', () => {
+      expect(air(at(0))).toEqual([]);
+      expect(air(at(2.5))).toEqual([]);
+      expect(air(at(32, hill(blank(), 32)))).toEqual([]);
+      expect(air(at(32.4, hill(blank(), 31)))).toEqual([]);
+      const fit = at(32);
+      expect(air({ ...fit, setPieces: fit.setPieces!.map((p) => ({ ...p, ground: 'fit' as const })) })).toEqual([]);
+      // Half off the edge of the hill: the bays past it.
+      expect(air(at(32, hill(blank(), 32, 24)))).toEqual([`Level 8: 3 bays stand in the air (nothing right under them) · ${names(blank(), [[6, 6], [6, 7], [6, 8]])}`]);
+    });
+
+    it('nor on blocks or a prop put under it', () => {
+      const block = (id: string, position: [number, number, number], size: [number, number, number]) => ({ id, kind: 'block', position, size, yaw: 0, material: null, tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120 }) as MapDocument['entities'][number];
+      const with_ = (e: MapDocument['entities'][number]): MapDocument => ({ ...blank(), entities: [...blank().entities, e] });
+      expect(air(at(12, with_(block('plaza', [28, 0, 28], [40, 12, 40]))))).toEqual([]);
+      // (A block that ends a level lower holds nothing; one under a single bay holds that bay.)
+      expect(air(at(12, with_(block('low', [28, 0, 28], [40, 8, 40]))))).toHaveLength(1);
+      expect(air(at(12, with_(block('pier', [22, 0, 22], [2, 12, 2]))))).toEqual([expect.stringMatching(/^Level 3: 4 bays stand/)]);
+    });
   });
 
   it('is one undo step, saves and opens, and its door over the house’s roof is no sill to mend', () => {

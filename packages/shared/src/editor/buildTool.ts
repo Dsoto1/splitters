@@ -110,6 +110,8 @@ function ownBay({ placement: p, def }: PlacedBuilding, bx: number, by: number): 
   const [x, y] = toFrame(p, bx, by);
   return [p.mirror ? 2 * mirrorWidth(def) + 1 - x : x, y];
 }
+/** A bay of a building's own frame on the map, a mirrored one's too (toMap leaves the mirror out). */
+export const bayOnMap = ({ placement: p, def }: PlacedBuilding, fx: number, fy: number): [number, number] => toMap(p, p.mirror ? 2 * mirrorWidth(def) + 1 - fx : fx, fy);
 
 /**
  * The mirrored building with one of these map bays on a level, and that bay in its frame. The Build tools work in a

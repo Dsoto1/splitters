@@ -166,6 +166,15 @@ node's extras (the cabin kit), normalised with the model. `scale` instead of
 modelled as one sheet isn't there from behind. `backs` names the materials whose faces get a copy turned the other way
 round (tools/content/backs.mjs), lit as the side it is; collision, material and draws stay as they were.
 
+**Faces that have no place in the game (a prop from a `convert` pack).** A CC0 model may still carry a real maker's
+name, and CC0 covers the model, not the name. Lettering that is faces of its own (not paint: that is `paintOut`) goes
+with `leaveOut` (tools/content/leave-out.mjs): `{ "part", "box", "what" }`, the download's object the faces belong to,
+the box they lie in (same frame as `cut`), and what they are, for the provenance. Whole faces go, of that part only, so
+the sheet behind stays closed. It works on a prop kept as built too: no download needed. Collision taken from the
+model (`voxel`) can come out a little different without them; the parked pickup, whose tailgate had such a name until
+23 December 2026, keeps the boxes it had (`collide: "boxes"`), so nothing in play changed. Look at a new pack's models
+from all sides for names and logos before it goes in.
+
 **Normal maps (shape kept past the cut).** The cut mesh alone shades as flat,
 lumpy facets: the download's 10k–1.8M triangles become a few thousand. So
 `bakeNormals` (meshy-mesh.mjs) bakes a tangent-space normal map onto the cut
