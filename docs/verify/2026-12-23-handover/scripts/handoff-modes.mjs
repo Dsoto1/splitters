@@ -39,6 +39,10 @@ function names(list) {
 function fall(m, c) {
   if (c?.alive) m.kill(c, null, 'core.knife');
 }
+/** Everybody in the match: "name kills deaths", people and bots. */
+function everybody(m) {
+  return m.combatants().map((c) => `${nameOf(c)} ${c.kills} ${c.deaths}`).sort();
+}
 /** Bots stand still and hold their fire, and nobody is hurt: who falls is up to this script. */
 function still(m) {
   for (const c of m.combatants()) {
@@ -49,7 +53,7 @@ function still(m) {
     q.still = true;
   }
 }
-const LIB = [nameOf, who, names, fall, still].map(String).join('\n');
+const LIB = [nameOf, who, names, fall, everybody, still].map(String).join('\n');
 
 /**
  * From here on, every tick of the match: `look(m)` is written down when it changes, what the match says is kept, and
@@ -58,7 +62,7 @@ const LIB = [nameOf, who, names, fall, still].map(String).join('\n');
 function record(m, me, { lib, look, keep, clock }) {
   const make = (src) => new Function(`${lib}; return (${src})`)();
   const [see, each] = [make(look), make(keep)];
-  const r = (m.__rec = { from: m.tick, at: Date.now(), clock: clock ? make(clock)(m) : null, log: [], said: [], do: {} });
+  const r = (m.__rec = { from: m.tick, at: Date.now(), clock: clock ? make(clock)(m) : null, all: make('everybody')(m), log: [], said: [], do: {} });
   let last = '';
   const note = () => {
     const now = see(m);
@@ -285,8 +289,9 @@ async function changeOfHost(t, host, heir, game, says) {
   const leftAt = Date.now();
   const late = new Promise((r) => setTimeout(r, T(90_000)).unref());
   if (!(await Promise.race([watched.then(() => true), late]))) throw new Error(`${heir.name} hosts nothing 90 s after ${host.name} left: ${show(await words(heir.page).catch(String))}`);
-  const { from, at, clock: left } = await recorded(heir.page);
+  const { from, at, clock: left, all } = await recorded(heir.page);
   note(t, `${heir.name}'s match runs ${((at - leftAt) / 1000).toFixed(1)} s after ${host.name} left (watched from tick ${from})`);
+  sameEverybody(t, last ?? cp, all);
   const up = await until(
     () => heir.page.evaluate((id) => window.__cs?.transport?.label === 'local' && window.__cs.map === id && !!window.__cs.local && document.getElementById('loading-screen')?.hidden !== false, game.id).then(async (ok) => ok && codeOf(heir.page)),
     180_000,
@@ -298,6 +303,12 @@ async function changeOfHost(t, host, heir, game, says) {
   const kept = known && next;
   if (!kept) note(t, `the ${known ? "next host's" : "old host's"} build doesn't know the record's new fields: as before, and the match goes on`);
   return { cp: last ?? cp, kept, next, had, left, passed: (at - hadAt) / 1000 };
+}
+/** Whoever the record `cp` holds is in the next host's match, people and bots, with their kills and deaths, and nobody else (`all`: everybody in its first tick). */
+function sameEverybody(t, cp, all) {
+  const held = cp.players.map((p) => `${p.name} ${p.k} ${p.d}`).sort();
+  const [gone, new_] = [held.filter((x) => !all.includes(x)), all.filter((x) => !held.includes(x))];
+  check(t, `the ${held.length} of the record (name, kills, deaths) are the next host's: missing, and not in the record`, [gone, new_], [[], []]);
 }
 /** The mode's clock with the next host: no more than the old host had, and no less than that less the time gone by (a match still loading doesn't count it). */
 function goesOn(t, what, { had, left, passed }) {
