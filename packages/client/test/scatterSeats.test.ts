@@ -33,7 +33,6 @@ async function forest(views: number) {
   const trees = new EnvScatter(scene, { prefix: 'border_tree' });
   await trees.set([0, 1, 2].map((i) => ({ model: 'env.broadleaf.oak', x: 300 + i * 6, y: 0, z: 0, yaw: 0, scale: 1 })));
   const frame = () => {
-    for (const e of eyes) e.computeWorldMatrix(true);
     // (A camera's place in the world is taken when its view is worked out.)
     for (const e of eyes) e.getViewMatrix(true);
     scene.onBeforeRenderObservable.notifyObservers(scene);
