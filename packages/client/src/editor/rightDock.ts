@@ -1,5 +1,5 @@
 import type { EditorApp } from './editorApp.ts';
-import { $ } from './editorDom.ts';
+import { $, listsSayAll } from './editorDom.ts';
 import {
   clampDockWidth,
   DEFAULT_TILE_SNAP,
@@ -68,24 +68,7 @@ export class RightDock {
     if (this.prefs.width) this.applyWidth(this.prefs.width);
     this.set(startingDockState(this.prefs.right, innerWidth), false);
     this.mountResize();
-    this.mountLists();
-  }
-
-  /**
-   * A list on a card is as wide as its row lets it be and cuts what it is on (editor.css): pointed at, its title says
-   * that in full, before what the list is for.
-   */
-  private mountLists(): void {
-    const own = new WeakMap<HTMLSelectElement, { about: string; title: string }>();
-    $('ed-right').addEventListener('pointerover', (e) => {
-      const list = (e.target as Element).closest('select');
-      const chosen = list?.selectedOptions[0]?.text;
-      if (!list || !chosen) return;
-      const last = own.get(list);
-      const about = last?.title === list.title ? last.about : list.title;
-      list.title = !about ? chosen : about.includes(chosen) ? about : `${chosen} · ${about}`;
-      own.set(list, { about, title: list.title });
-    });
+    listsSayAll($('ed-right'));
   }
 
   /**

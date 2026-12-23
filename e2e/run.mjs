@@ -3387,6 +3387,23 @@ async function editorAssetsFitChecks(browser) {
       if (shots && pane === 'paint') await page.screenshot({ path: `${shots}/editorux-assets-fit-${width}.png` }).catch(() => {});
     }
     check(bad.length === 0, `at ${width} px every item in the Assets panel lies inside it (${bad.join('; ') || seen.join(', ')})`);
+    // A Style Pack picked: its name has the picker's whole row (Use theme goes under it) and is said in full when pointed at,
+    // and what stands over the cards lies inside the panel too.
+    const pick = (pack) =>
+      page.evaluate((pack) => {
+        const list = document.getElementById('ed-pack');
+        list.value = pack;
+        list.dispatchEvent(new Event('change'));
+        list.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+        return { wide: list.offsetWidth, name: list.selectedOptions[0].text, title: list.title };
+      }, pack);
+    const none = await pick('@themes');
+    const picked = await pick('military');
+    const over = (await outside('ed-palette', ':is(.ed-pal-head, #ed-pal-quick) *')).out;
+    if (shots) await page.screenshot({ path: `${shots}/editorux-pack-picked-${width}.png` }).catch(() => {});
+    await pick('@themes');
+    check(picked.wide === none.wide && picked.title.startsWith(picked.name), `at ${width} px a picked Style Pack's name has the picker's whole row, and its title says it (${picked.wide} of ${none.wide} px; "${picked.name}": "${picked.title.slice(0, 60)}")`);
+    check(over.length === 0, `at ${width} px what stands over the cards lies inside the Assets panel (${over.join('; ')})`);
     // Taking a prop moves no card: Randomise has its place above the props from the moment the tab opens.
     if (width === 1100) {
       await page.click('#ed-modes [data-ws="props"]');

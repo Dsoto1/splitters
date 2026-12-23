@@ -31,7 +31,7 @@ select, #editor input[type='number'] { font: inherit; padding: 5px 6px; border-r
 /* A setting picked from chips (mapProperties.ts chips()): its name over the chips, which wrap; small in the narrow dock. */
 :is(#ed-inspector, #ed-ms-body) .row.stack { flex-direction: column; align-items: stretch; gap: 4px; }
 /* What a row holds stays inside the panel, however long: a list or a field of words gives way (a list then cuts what it
-   is on, and its title says it: rightDock.ts), chips and several numbers in a row go on to a second line. */
+   is on, and its title says it: listsSayAll in editorDom.ts), chips and several numbers in a row go on to a second line. */
 :is(#ed-inspector, #ed-ms-body) .row > :is(select, input:not([type]), input[type='text']) { min-width: 0; text-overflow: ellipsis; }
 :is(#ed-inspector, #ed-ms-body) .row > :is(.tabs, .route-point) { flex-wrap: wrap; }
 :is(#ed-inspector, #ed-ms-body) .tabs .tab { padding: 4px 8px; font-size: 11px; border-color: var(--line); }
@@ -334,9 +334,10 @@ button.danger { border-color: rgba(231, 76, 60, 0.6); color: #ff8a7a; }
 .ed-pal-tabs .tab { flex: 1; padding: 7px 2px; font-size: 11px; letter-spacing: 0.06em; }
 .ed-pal-tabs .tab[hidden] { display: none; }
 #ed-search { box-sizing: border-box; margin-bottom: 4px; }
-.ed-pack-row { display: flex; gap: 4px; margin-bottom: 4px; }
-.ed-pack-row select { flex: 1; min-width: 0; font: inherit; padding: 5px 6px; border-radius: 6px; border: 1px solid rgba(142, 162, 192, 0.28); background: var(--deep-space); color: var(--fg); }
-.ed-pack-row button { font: inherit; font-size: 12px; padding: 4px 8px; border-radius: 6px; }
+/* The Style Pack picker has the row to itself, so the pack's name can be read; Use theme goes under it. */
+.ed-pack-row { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+.ed-pack-row select { flex: 1 0 100%; min-width: 0; font: inherit; padding: 5px 6px; border-radius: 6px; border: 1px solid rgba(142, 162, 192, 0.28); background: var(--deep-space); color: var(--fg); }
+.ed-pack-row button { flex: 1; font: inherit; font-size: 12px; padding: 4px 8px; border-radius: 6px; }
 #ed-pack-note { margin: 0 0 6px; }
 
 /* Cards: three to a row, a big thumbnail over the name. */
@@ -436,7 +437,7 @@ button.danger { border-color: rgba(231, 76, 60, 0.6); color: #ff8a7a; }
 /* Favourites and recent: one compact row of the pieces. */
 #ed-pal-quick { margin: 6px 0 2px; padding: 4px; background: var(--deep-space); border: 1px solid var(--line); border-radius: 4px; }
 #ed-palette.searching #ed-pal-quick { display: none; }
-.ed-quick-tabs { display: flex; gap: 3px; margin-bottom: 4px; }
+.ed-quick-tabs { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 4px; }
 .ed-quick-tabs button { flex: 1; padding: 3px 4px; font-size: 10px; letter-spacing: 0.06em; color: var(--muted); background: transparent; border-color: transparent; }
 .ed-quick-tabs button.on { color: var(--text); background: var(--surface-2); border-color: var(--line); }
 .ed-quick-tabs small { color: var(--muted); font: 600 10px var(--font-body); }

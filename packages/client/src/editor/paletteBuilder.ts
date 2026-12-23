@@ -45,7 +45,7 @@ import {
 import { materialThumbnail } from '../materials/patterns.ts';
 import type { EditorApp } from './editorApp.ts';
 import { paneMode } from './editorModes.ts';
-import { $, escapeHtml, small } from './editorDom.ts';
+import { $, escapeHtml, listsSayAll, small } from './editorDom.ts';
 import { edgeIcon, itemIcon, npcIcon, SCENARIO_ICONS, type BuildToolState } from './editorParts.ts';
 import { DEFAULT_HEIGHT_GRID_SMOOTHING, HEIGHT_GRID_SMOOTHING, MAX_HEIGHT_GRID_BYTES, parseAsciiGrid, terrainFromHeightGrid } from './heightGrid.ts';
 import { Palette } from './palette.ts';
@@ -314,6 +314,7 @@ export class PaletteBuilder {
       sel.append(o);
     }
     sel.value = this.view;
+    listsSayAll($('ed-pack-row'));
     const themeBtn = $<HTMLButtonElement>('ed-pack-theme');
     sel.addEventListener('change', () => {
       this.view = sel.value;
