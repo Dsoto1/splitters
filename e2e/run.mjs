@@ -28221,6 +28221,34 @@ async function cardAboveVote(page, w, h, who = '') {
   }).catch((e) => String(e));
   check(!!seen && seen.room[0] === seen.room[1] && seen.card[0] >= 0 && seen.card[1] <= seen.vote[0] && seen.vote[1] <= h && Object.values(seen.buttons).every((x) => x === 'itself'),
     `${who}${w}×${h}: the card stands above the vote, and each of its choices can be seen and clicked (${JSON.stringify(seen ?? { why })})`);
+  // What the match unlocked is on the card without scrolling, clear of the choices at its foot, however many: the most a
+  // card shows for one, and five (CARD-ON-A-PHONE: at 844×390 none was seen, at 1280×720 the fifth was cut). Laid in as
+  // the card draws them (progressScreen.ts unlockCard), and taken out again.
+  const news = await page.evaluate(() => {
+    const card = document.getElementById('match-progress');
+    const [box, list] = [card.querySelector('.mp-unlocks'), card.querySelector('.mp-cards')];
+    const was = [box.className, [...list.childNodes], card.scrollTop];
+    const out = {};
+    card.scrollTop = 0;
+    for (const n of [1, 5]) {
+      box.classList.add('some');
+      list.replaceChildren(...Array.from({ length: n }, () => {
+        const c = document.createElement('div');
+        c.className = 'mp-unlock character shown';
+        c.style.transition = 'none';
+        c.innerHTML = '<span class="up-pic"></span><small>Character</small><b>Kris Kringleton</b>';
+        return c;
+      }));
+      const [r, foot] = [card.getBoundingClientRect(), card.querySelector('.mp-actions').getBoundingClientRect()];
+      const seen = [box.querySelector('h4'), ...list.children, card.querySelector('.mp-gain'), card.querySelector('.mp-lvl')].map((e) => e.getBoundingClientRect());
+      out[n] = seen.every((c) => c.height > 0 && c.top >= r.top && c.bottom <= foot.top + 0.5 && c.left >= r.left && c.right <= r.right) || { foot: Math.round(foot.top), ends: seen.map((c) => Math.round(c.bottom)) };
+    }
+    box.className = was[0];
+    list.replaceChildren(...was[1]);
+    card.scrollTop = was[2];
+    return out;
+  });
+  check(news[1] === true && news[5] === true, `${who}${w}×${h}: one new thing and five are whole on the card, with your XP and level, above its choices (${JSON.stringify(news)})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/vote-card-${who ? 'two-' : ''}${w}x${h}.png`, timeout: T(60000) }).catch(() => {});
 }
 
