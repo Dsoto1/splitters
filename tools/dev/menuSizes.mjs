@@ -1,6 +1,7 @@
 // menuSizes.mjs: our menu screens at the sizes the reference pictures don't show (docs/design/MENU_REDESIGN.md, "Sizes the pictures don't show").
 //
 //   node tools/dev/menuSizes.mjs <url of a served client build> <out folder> [--screens match-setup,bots,…] [--sizes phone-320,tablet,…]
+// (a size is one of the names below, or any other: 900x700, with a t behind it on a touch screen: 820x1180t)
 //
 // It opens each screen as menuCompare.mjs does and says for each size, with a picture of it:
 //   sideways    a label that sticks out of the window
@@ -28,6 +29,12 @@ const SIZES = {
   full: { width: 1920, height: 1080 },
   ultrawide: { width: 2560, height: 1080 },
   '4k': { width: 3840, height: 2160 },
+};
+
+const sizeOf = (s) => {
+  const m = /^(\d+)x(\d+)(t?)$/.exec(s);
+  if (!SIZES[s] && !m) throw new Error(`No size ${s}: ${Object.keys(SIZES).join(', ')}, or one like 900x700 (820x1180t: a touch screen)`);
+  return SIZES[s] ?? { width: Number(m[1]), height: Number(m[2]), touch: !!m[3] };
 };
 
 /** In the page: what is wrong at this size. */
@@ -135,7 +142,7 @@ const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executableP
 const lines = [];
 let faults = 0;
 for (const size of flag('--sizes', Object.keys(SIZES).join())) for (const screen of flag('--screens', Object.keys(SCREENS).join())) {
-  const v = SIZES[size];
+  const v = sizeOf(size);
   const { context, page, errors } = await openScreen(browser, base, screen, v);
   await page.screenshot({ path: `${out}/${size}-${screen}.png` });
   const r = await page.evaluate(look, !!v.touch);

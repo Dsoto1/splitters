@@ -133,7 +133,7 @@ written as `calc(var(--u) * N)`, with `--u: clamp(0.64px, min(100vw / 1600, 100v
 | What | Colour |
 |---|---|
 | Page | navy with a lighter, bluish middle (`#1f293c` at the top centre, `#161f30` between the columns, navy at the sides and the bottom), over its left part a fine dot grid: 2 × 2 every 6 units, `#e6f0ff` at 8 %, fading out along 120° until about the middle |
-| Header, footer | `#0b0f1a`, a line `#1b2333` under the header, `#272b38` over the footer |
+| Header, footer | `#0b0f1a`, a line `#1b2333` under the header, `#272b38` over the footer. On a phone the header is `#07111d`, its line `#1e2a3a` |
 | Panel | from `#1a2d45` (upper left) to `#121828` (lower right), line `#2c3544` |
 | Tab bar | `#0b0f1a`; the open tab runs from `#0c131f` to `#0a2433`, a 3-unit cyan line under it, its name cyan |
 | Mode row | `#1a2234`, line `#3c4b5f`, a 4-unit cyan bar on its left |
@@ -149,35 +149,45 @@ colours above are the real ones, read from the phone's picture, which is full si
 window, 0.8 and 1 on larger ones, 1 on the phone. Since no screen draws less than a pixel, a box with a line round it grows by `--d-hair` on
 every side, so that the line's middle stays where the design has it.
 
+**Edges.** For the same reason the picture's edges lie between two pixels and its lines are spread over two rows, while its lettering stands
+on whole ones. Ours can only stand on whole pixels: every edge is the one nearest to the picture's. At 1024 × 576 a hundredth of a unit can
+decide which that is, so a place in `menuDesign.css` changes only with a look at the comparison.
+
 ## Type
 
-Barlow Condensed 900 italic for titles, 700 for controls, Barlow 600 for body, IBM Plex Mono 600 for labels. Fitted to the pictures with
-the real fonts (size and letter spacing at 1600 × 900; the last column is the worst miss in width, in design pixels):
+Barlow Condensed 900 italic for titles, 700 for controls, Barlow 600 for body, IBM Plex Mono 600 for labels. Size and letter spacing at
+1600 × 900. First fitted by each word's width; then, on the finished page, **by likeness**: sizes and spacings were tried until the word
+looked most like the picture's. The last column says how alike it is now (1 would be the same pixel for pixel; the pictures are compressed,
+which leaves 0.9 to 0.99, less over a map's picture).
 
-| Label | Font | Size | Spacing | Miss |
+| Label | Font | Size | Spacing | Alike |
 |---|---|---|---|---|
-| MATCH SETUP, GAME MODES | 900 italic | 72 | 0.016 em | 0 |
-| Map name on the big picture | 900 italic | 54 | 0.02 em | 0 |
-| 8V8 there | 900 italic | 37 | 0.02 em | 0 |
-| Mode name | 900 italic | 34 | 0 | 0.3 |
-| START MATCH | 900 italic | 33 | 0.012 em | 0 |
-| CUSTOM MATCH, CHOOSE MAP, TEAMS & PLAYERS | 700, amber | 20 | 0.108 em | 0.6 |
-| HOME, PLAYER 1 | 700 | 20 | 0.117 em | 0.1 |
-| Tabs | 700 | 21 | 0.074 em | 0.9 |
-| Chips, SPECTATE | 700 | 21 | 0.03 em | 0.5 |
-| Map cards' names | 700 | 20 | 0.073 em | 0.4 |
-| CHANGE MODE | 700, cyan | 18 | 0.055 em | 0 |
-| 8V8 / SANDGATE on Start Match | 700 | 17 | 0.10 em | 0 |
-| CHARACTER | 700, cyan | 17 | 0.063 em | 0 |
-| BALAM | 700 | 24 | 0 | 0.5 |
-| SELECTED MAP | 700 | 18 | 0.06 em | 0 |
-| 9 IN PREVIEW, 16 SLOTS | 700 | 18 | 0.03 em | 0.6 |
-| Footer's keys | 700 | 19 | 0.068 em | 1.2 |
-| 120, 15 min, 2, 8 | 700 | 24 | 0 | 0.4 |
-| Team score, Your team … | Barlow 600 | 23 | 0 | 0.9 |
-| 15 bots · Normal · 48 max; Map by … | Barlow 600 | 20.5 | 0 | |
-| LEVEL 04 | mono 600, cyan | 15 | 0 | 0 |
-| OFFLINE · TEAM DEATHMATCH | mono 600, cyan | 17 | 0.072 em | 0 |
+| MATCH SETUP (the title) | 900 italic | 73 | 0.008 em | 0.99 |
+| Map name on the big picture | 900 italic | 55 | 0.01 em | 0.98 |
+| 8V8 there | 900 italic | 37.7 | 0.008 em | 0.98 |
+| Mode name | 900 italic | 34.7 | -0.01 em | 0.98 |
+| START MATCH | 900 italic | 33.7 | 0.008 em | 0.99 |
+| CUSTOM MATCH | 700, amber | 18 | 0.17 em | 0.93 |
+| CHOOSE MAP, TEAMS & PLAYERS | 700, amber | 20 | 0.108 em | 0.98 |
+| HOME, PLAYER 1 | 700 | 20 | 0.108 em | 0.96 to 0.97 |
+| Tabs | 700 | 20.2 | 0.09 em | 0.92 to 0.98 |
+| Chips | 700 | 20.2 | 0.046 em | 0.97 to 1 |
+| SPECTATE | 700 | 19.8 | 0.054 em | 0.98 |
+| Map cards' names | 700 | 20 | 0.073 em | 0.85 to 0.98 |
+| CHANGE MODE | 700, cyan | 18 | 0.055 em | 0.99 |
+| 8V8 / SANDGATE on Start Match | 700 | 17.85 | 0.082 em | 0.89 to 0.98 |
+| CHARACTER | 700, cyan | 15.6 | 0.11 em | 0.97 |
+| BALAM | 700 | 24 | 0 | 0.95 |
+| SELECTED MAP | 700 | 18 | 0.06 em | 0.97 |
+| 16 SLOTS, 15 BOTS, the count of maps | 700 | 17.6 | 0.046 em | 0.91 to 0.92 |
+| Footer's keys; the letters on their caps | 700; mono 600 | 17.9; 15 | 0.095 em; 0 | 0.93 to 0.98 |
+| 120, 15 min, 2, 8 | 700 | 24 | 0 | 0.87 to 0.98 |
+| Team score, Your team … | Barlow 600 | 23.5 | -0.01 em | 0.91 to 0.98 |
+| 15 bots · Normal · 48 max; Map by … | Barlow 600 | 21.1 | -0.01 em; -0.002 em | 0.91 to 0.97 |
+| LEVEL 04 | mono 600, cyan | 15 | 0 | 0.92 |
+| OFFLINE · TEAM DEATHMATCH | mono 600, cyan | 17.35 | 0.06 em | 0.93 |
+
+Change Mode's own (GAME MODES, the filters, the tiles, its card) stand in its section below; they get the same treatment when it is built.
 
 ## Match Setup, desktop (units of 1600 × 900: left–right, top–bottom)
 
@@ -262,14 +272,15 @@ Header 44 high: mark 14–46, divider 58, ← 73, HOME 95; portrait 283–315, n
 character card 273–378 × 65–112. Big picture 12–378 × 128–276. CHOOSE MAP 293–302. Cards 3 across, 119 × 58, 4 between, from 313, pitch 63.5.
 Panel 12–378 from 516: tabs 516–561; mode row 23–367 × 571–618; label over stepper, two columns (23–191, 199–367), labels 636–647,
 steppers 48 high from 655; TEAMS & PLAYERS 720; second pair 744 and 763; size chips 819–864, three across; Your team 875–920; Even teams
-926–971; line 975; Offline, Host online 983–1028; Start Match 1036–1090. Footer from 1123.
+926–971; line 974; Offline, Host online 983–1028; Start Match 1036–1090. Footer from 1123.
 
 On a real phone (844 high) the page scrolls as a whole; while Start Match is out of view a slim bar with it stands at the lower edge, as today.
 
-Type there, in pixels (same fonts as on the desktop; spacing in `tools/dev/menu-standin/compact.css`): title 33, map name 26.6, 8V8 22.3,
-START MATCH 20.7, mode name 18, stepper numbers 15.4, row labels 14.95, facts and creator 14.9, BALAM and HOME 13.6, kicker 13.4, CHOOSE MAP
-and TEAMS & PLAYERS 13.2, the count 13, chips 12.7, SPECTATE 12.4, tabs 12.2. **Everything smaller in the picture is 12 with us** (listed
-below). Start Match's cut corner is 14.5 × 13.5 there, the tab's cyan line 3, the mode row's cyan bar 4.
+Type there, in pixels (same fonts as on the desktop, fitted by likeness too; spacing in `menuDesign.css`): title 34.2, map name 28.2, 8V8
+22.75, START MATCH 21.1, mode name 18.4, creator 15.5, stepper numbers 15.4, row labels 15.25, facts and HOME 15.2, BALAM 13.6, kicker 13.4,
+CHOOSE MAP and TEAMS & PLAYERS 13.2, chips 12.95, tabs, SPECTATE and PLAYER 1 12.9, map cards' names 12.8. **Everything smaller in the
+picture is 12 with us** (listed below). Start Match's cut corner is 14.5 × 13.5 there, the tab's cyan line 3, the mode row's cyan bar 4, the
+chosen card's line 4 (its corner 22.6 × 16).
 
 The picture shows three size chips, "16 max" and Per team at its limit: that is what that device may play, so ours says what the player's own
 device holds.
@@ -294,7 +305,8 @@ nothing out of reach, no letter under 12 px and nothing to press under 40 px on 
 | Size | What changes |
 |---|---|
 | A touch screen wider than 680 px (`html.touch`; tried at 1024 × 768) | Two floors, `--d-min: 12px` for letters and `--d-hit: 44px` for the height of tabs, chips, steppers, the mode row, filters and buttons; chips and filters at least 44 wide, a stepper 132 (44, the number, 44). The mark, ← HOME and the player are 44 px high to the finger. The key caps in the footer go. The extra height of 4 : 3 pays for it: every tab still fits without scrolling. |
-| Two narrow columns, 680 to 899 px (an upright tablet, a narrow window; tried at 768 × 1024 and 700 × 900) | A stepper stands under its label, full width; the six sizes in two rows of three; title 34 px beside the phone's small character card; facts and creator 12.2 px; map names 12.2 px; Change Mode shows three tiles a row, all alike, names 15 px. |
+| Two narrow columns, 680 to 899 px (an upright tablet, a narrow window; tried at 768 × 1024 and 700 × 900) | A stepper stands under its label, full width; the six sizes in two rows of three; title 34 px (4.5 % of the width under 756 px) beside the phone's small character card; facts and creator 12.2 px; map names 12.2 px; Change Mode shows three tiles a row, all alike, names 15 px. |
+| A window 900 to 967 px wide | The picture's page at its smallest unit. The title follows the width (4.83 % of it), so that it keeps clear of the character card. |
 | Low and wide, under 560 px high (a phone on its side; tried at 844 × 390) | The phone's sizes in two columns (46 : 54), 14 px from the sides or the notch's own distance. The left column scrolls as a whole, the panel's middle by itself. No footer. **The foot is one line:** Offline, Host online, Spectate, Start Match (which leaves out "8V8 / SANDGATE": both stand on the picture beside it), so the middle keeps 209 px, four rows. Change Mode: three tiles a row, the tiles scroll, the card stays. |
 | 667 × 375 (a small phone on its side) | Under 680 px wide, so the compact layout: one column that scrolls. |
 | 320 px wide | As the phone; facts and creator 12.4 px so both stay on one line; map names' spacing 0.02 em. |
@@ -302,7 +314,9 @@ nothing out of reach, no letter under 12 px and nothing to press under 40 px on 
 
 `CHROMIUM=… node tools/dev/menuSizes.mjs <url> <out folder>` opens the five screens at the eleven sizes (70 s on the stand-in), makes a
 picture of each and lists what it finds: a label out of the window, cut off or over another one, a control covered or out of reach, too small
-to read or to press, and whether Start Match is in view. The real pages have to come out with "0 to look at" as well.
+to read or to press, and whether Start Match is in view. `--sizes` also takes any other size (`900x700`; `820x1180t` is a touch screen).
+**The real page, 23 Dec 2026:** the four tabs of Match Setup at the eleven sizes (21:00 UTC) and at sixteen more between them, among them 360 × 800,
+1366 × 768, 1440 × 900 and an iPad both ways (21:24 and 21:33 UTC): 0 to look at.
 
 **Names longer than the sample's** (a map's, an author's, a player's, a mode's in another language) end in "…" inside their own box and are
 read out whole (tooltip, `aria-label`, the sheet behind the "i"); they never push a neighbour. The creator's line has at most 40 % of the
@@ -318,7 +332,8 @@ CHROMIUM=… node tools/dev/menuCompare.mjs http://127.0.0.1:5399 <out folder> -
 
 It opens each screen with the reference's own choice at both sizes and writes the two pictures, one beside the other, one over the other at
 half strength, and a report: how far every label, edge and ink colour stands from the reference. On 23 Dec 2026, before any work, 0 of 82
-labels of today's Match Setup stood right.
+labels of today's Match Setup stood right. An edge is measured by the brightness across it, averaged along its middle and slid over the
+reference's until the two look alike, to a tenth of a pixel; within 0.75 px counts as right (the reference's own lie between two pixels).
 
 **Done means:** every label the reference and ours share within 1.25 px at 1024 × 576 and on the phone, or the difference explained in the
 table below; the pictures looked at by the one who built it and by lane A's lead; and besides the pictures 320 px and 1024 × 768 touch, a
@@ -349,25 +364,27 @@ Known before the build (the rest is filled in before the landing):
 - **Rules:** the picture's foot stands 3 units (2 px at 1024) lower than on the other three tabs. Ours stays where it is on all four.
 - **Capture the Flag's tile** shows one of our maps, not the painted banner.
 - **Small lettering on phones:** 12 px is the least on a touch screen (docs/MOBILE_AUDIT.md; the browser test `smallText` holds it). In the
-  phone picture CHARACTER is 10 px high, CHANGE MODE 10.8, SELECTED MAP, 8V8 / SANDGATE, PLAYER 1, LEVEL 04, the map cards' names and the
-  footer 11 to 11.4. Ours are 12, so those labels are 5 to 20 % wider; their left (or right) ends stay where the picture has them. The
-  steppers' signs keep 40 × 40 px to press, more than they look.
+  phone picture CHARACTER and LEVEL 04 are 10 to 10.4 px high, SELECTED MAP, 16 SLOTS, 8V8 / SANDGATE, CHANGE MODE and the footer 11.3 to
+  11.8. Ours are 12 with a little less space between the letters, so that the words are as wide as in the picture (CHARACTER alone is 4 to 5
+  px wider); their left (or right) ends stay where the picture has them. The steppers' signs keep 40 × 40 px to press, more than they look.
 - **Words of the sample:** "9 IN PREVIEW" and "SAVED IN THIS PREVIEW" become our real count and "SAVED SETUPS"; "Team assignments shown as an
   example." goes; numbers, names and unlocks are the game's own.
 
-**The real page, 23 Dec 2026** (labels within 1.25 px of the picture; the furthest of the others 0.6 px, "MATCH SETUP" on the phone 1 px):
+**The real page, 23 Dec 2026, 21:15 UTC** (labels within 1.25 px of the picture, edges within 0.75; the labels
+that count as right are 0.13 px off on average, the furthest 0.5 on the desktop and 0.6 on the phone):
 
-| Screen | Right | The rest |
-|---|---|---|
-| Match Setup, desktop | 69 of 70 | our count of maps |
-| Bots & AI | 62 of 69 | what stands below the picture's rows (Bot types) |
-| Rules | 66 of 74 | the foot, by choice (seven labels, above); our count of maps |
-| Presets | 49 of 58 | what stands below (Party presets); "SAVED SETUPS" for the picture's longer words |
-| Match Setup, phone | 57 of 63 | LEVEL 04 and CHARACTER at 12 px; our count of maps; MORE under the setup and the footer below it |
+| Screen | Labels | Edges | The rest |
+|---|---|---|---|
+| Match Setup, desktop | 69 of 70 | 157 of 160 | our count of maps; the right side of two map cards, 1.2 px (half covered in the picture) |
+| Bots & AI | 62 of 69 | 132 of 152 | what stands below the picture's rows (Bot types) |
+| Rules | 66 of 74 | 166 of 180 | the foot, by choice (seven labels, above); our count of maps |
+| Presets | 49 of 58 | 93 of 96 | what stands below (Party presets); "SAVED SETUPS" for the picture's longer words |
+| Match Setup, phone | 58 of 63 | 133 of 139 | CHARACTER at 12 px; our count of maps; MORE under the setup and the footer below it; the second row of cards, 1.2 px (the picture's three rows aren't evenly spaced) |
 
 On Match Setup as it stands (desktop):
 
 - **CHOOSE MAP's line** has two more signs before the count, search and filter: every map of the game is listed under it, not nine.
+- **At a limit − and + are grey**, as in the picture, and still answer: pressed there, a line under the sizes says whose limit it is.
 - **The order of the maps** is the player's (Featured first unless they choose another). Only `menuCompare.mjs` moves the picture's nine to
   the front, so that the cards can be compared.
 - **A soft shade over the foot's line** while the tab holds more than it shows (light enough that Ballistics' lower line stays to be seen).
@@ -377,7 +394,28 @@ On Match Setup as it stands (desktop):
 - **The character card** shows as much of the name as fits, at a word's end ("Balam" for "Balam Nightclaw"); the whole name is its tooltip and is read out.
 - **"Map by …"** is missing where the map's file names nobody (Iron Coast, Breakyard, Ironworks, The Spillway).
 - **Heights are rounded by the browser.** A line of text, a picture and a sign start on a whole pixel, so the same place can round one way at
-  one window size and the other way at the next. The offsets in `menuDesign.css` (most of them in `--d-low`) were fitted over eight sizes
-  from 1024 × 576 to 2560 × 1440 at once: at 1024 × 576 every label shared with the picture stands within half a pixel of its height, at
-  the others a third to half a pixel off on average, the furthest 1 px up to 1600 × 900 and 1.7 px at 2560 × 1440. Change one only with a
-  look at both 1024 × 576 and 1600 × 900.
+  one window size and the other way at the next. The offsets in `menuDesign.css` (most of them in `--d-low`) were fitted so that at
+  1024 × 576 every label shared with the picture stands within a third of a pixel of its height (0.07 on average). Against the picture scaled
+  up, the labels are a third of a pixel off on average from 1280 × 720 to 1600 × 900 (the furthest 1.5 px), 0.7 at 1920 × 1080 (2 px) and 1 at
+  2560 × 1440 (3 px, in lettering two and a half times as large). Change one only with a look at both 1024 × 576 and 1600 × 900.
+
+## Tried on the real page
+
+23 Dec 2026, Match Setup and its other three tabs, in Chromium with the game's own maps and modes. (Real phones and tablets, Safari, a screen
+reader, 200 % zoom, reduced motion, locked maps and maps of other players, split screen: still to come.)
+
+| What | Where | What came out |
+|---|---|---|
+| Controller | 1024 × 576, 390 × 844, 768 × 1024, 844 × 390; every tab, folds open, Deathmatch, a co-op mode | Every control in use can be reached and none is a dead end; up and down pass no row (the one-line foot at 844 × 390 is left and right). Played once with real presses at 1024 × 576. |
+| Keyboard | 1024 × 576, 390 × 844, 768 × 1024; every tab | Each stop of Tab (154 to 215 a tab, 134 of them on the maps) has its ring, whole, in view and uncovered. Q, E, F, Enter, Space, Escape and typed numbers work as before. |
+| Finger | 390 × 844, 1024 × 768, 844 × 390; every tab, about 160 controls each | Each answers (by today's rules the last bot type stays on and says why, and None clears the boxes until one is ticked). The maps scroll inside their three rows; at the end of the list the page goes on. |
+| Search | 1024 × 576, 390 × 844 | Focus, typing (Q, E and F too), no hits, Escape once out of the box and twice Home, a pick from what was found. |
+| Sandgate, Iron Coast, Sandgate | clicked at once, 60 ms apart, and with the first map's file held back | What shows and what starts is the last pick. Start pressed three times while a file loads starts once, when it is there; not at all if one has left for Home. |
+| Spectate | mouse, Enter on the page and on the button, the controller's Menu and A, a finger | One start each, as a spectator; without the tick as a player. |
+| Names | a creator's normal, missing and 30-letter name at three sizes; long map names at seven | The creator's line is right for the map picked, or not there. Two lines, then dots; the whole name is read out. |
+| A long line in `#menu-status` | nine sizes | Nothing stays hidden under it for good: what it covers can be scrolled out, or it is closed. At 768 × 1024 it lies over Offline, Host Online and half of Start Match until then. |
+| Leaving the screen | ten times, also with the map's sheet open | Nothing of it is kept. |
+| The pause menu's Host tab | 23 setups, 3,819 presses | The same as before this work, letter for letter; two presses roll a random team. |
+
+**Known:** Spectate's explanation (`tooltip.ts`, the card beside its mark) lies over START MATCH's words while the pointer or the focus is on
+Spectate; it takes no press. "Your bots" still opens its window in the old look.

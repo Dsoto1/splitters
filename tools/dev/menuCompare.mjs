@@ -8,7 +8,7 @@
 //   ref/, ours/            the two pictures (the reference comes out of git, from the pinned commit: it is never changed)
 //   side/, overlay/        one beside the other; one over the other at half strength
 //   report.txt, .json      label by label how far ours stands from the reference's: the shift, the width, the ink colour; box by box
-//                          the edges; what isn't there in the reference
+//                          how far each edge stands from the reference's; what isn't there in the reference
 // The pictures are the specification, so the report only says where to look: a label it can't find is new, reworded or far off.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -39,6 +39,8 @@ const CARDS = ['sandgate', 'neon_spire', 'cinder_foundry', 'halcyon_station', 'r
 /** How far a label may stand from the reference's and still be found, and what the report calls right. */
 const REACH = 14;
 const RIGHT = 1.25;
+/** The same for a box's edge. (The reference was drawn at a fraction of its size, so its lines lie between two pixels: half of one is as near as ours can come.) */
+const EDGE = 0.75;
 
 /** In the page: every line of text on screen with its box and type, and every box that draws an edge. */
 function describePage() {
@@ -166,22 +168,42 @@ function ink(p, box) {
 }
 const hex = (c) => `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 
-/** Where a clear line parallel to one side of a box lies near it, and how strong it is. */
-function edge(p, box, side, reach) {
+/** How far one side of a box of ours has to move to lie on the reference's, to a tenth of a pixel. The brightness across it, averaged along
+ *  its middle, is slid over the reference's until the two look alike. Nothing drawn there by us: null; nothing like it in reach: by is null. */
+function edge(ours, ref, box, side) {
   const along = side === 'left' || side === 'right';
-  const at = { left: box.x, right: box.x + box.w, top: box.y, bottom: box.y + box.h }[side];
-  const from = Math.round(along ? box.y + box.h * 0.15 : box.x + box.w * 0.15);
-  const to = Math.round(along ? box.y + box.h * 0.85 : box.x + box.w * 0.85);
-  const lines = [];
-  for (let q = Math.round(at) - reach; q <= Math.round(at) + reach; q++) {
-    if (q < 1 || q >= (along ? p.w : p.h)) continue;
-    let s = 0;
-    for (let i = from; i < to; i++) s += along ? p.grey[i * p.w + q] - p.grey[i * p.w + q - 1] : p.grey[q * p.w + i] - p.grey[(q - 1) * p.w + i];
-    lines.push({ at: q, by: Math.abs(s / Math.max(1, to - from)) });
-  }
-  // (Of the lines nearly as strong as the strongest, the nearest: a neighbour's edge is often a little stronger.)
-  const most = Math.max(0, ...lines.map((l) => l.by));
-  return lines.filter((l) => l.by >= most * 0.6).sort((m, n) => Math.abs(m.at - at) - Math.abs(n.at - at))[0] ?? { at: 0, by: 0 };
+  const at = Math.round({ left: box.x, right: box.x + box.w, top: box.y, bottom: box.y + box.h }[side]);
+  const [start, long] = along ? [box.y, box.h] : [box.x, box.w];
+  const from = Math.round(start + long * 0.15);
+  const to = Math.round(start + long * 0.85);
+  const across = (p) => {
+    if (at < 8 || at + 8 >= (along ? p.w : p.h) || from < 0 || to > (along ? p.h : p.w) || to - from < 6) return null;
+    return Array.from({ length: 17 }, (_, k) => {
+      let s = 0;
+      for (let i = from; i < to; i++) s += along ? p.grey[i * p.w + at - 8 + k] : p.grey[(at - 8 + k) * p.w + i];
+      return s / (to - from);
+    });
+  };
+  const a = across(ours);
+  const b = across(ref);
+  if (!a) return null;
+  // (Nine pixels across; ours moved by a fraction lies between two of its own.)
+  const like = (move) => {
+    const m = Array.from({ length: 9 }, (_, k) => { const t = k + 4 - move; const f = t - Math.floor(t); return a[Math.floor(t)] * (1 - f) + (f ? a[Math.floor(t) + 1] * f : 0); });
+    const r = b.slice(4, 13);
+    const mid = (l) => l.reduce((s, v) => s + v, 0) / 9;
+    const [mm, mr] = [mid(m), mid(r)];
+    const sum = (f) => m.reduce((s, v, k) => s + f(v - mm, r[k] - mr), 0);
+    const [vm, vr] = [sum((x) => x * x), sum((_, y) => y * y)];
+    return vm < 18 || vr < 18 ? 0 : sum((x, y) => x * y) / Math.sqrt(vm * vr);
+  };
+  if (Math.max(...a.slice(4, 13)) - Math.min(...a.slice(4, 13)) < 6) return null;
+  if (!b) return { at, by: null, like: 0 };
+  const stays = like(0);
+  let best = { by: 0, like: stays };
+  for (let k = -30; k <= 30; k++) { const v = like(k / 10); if (v > best.like) best = { by: k / 10, like: v }; }
+  if (best.like < 0.8) return { at, by: null, like: best.like };
+  return { at, by: best.like - stays < 0.05 ? 0 : best.by, like: best.like };
 }
 
 /** Two pictures as one, half and half; and beside each other. */
@@ -264,10 +286,8 @@ export function compare(ours, ref, found) {
   });
   const edges = [];
   for (const b of found.boxes) for (const side of ['left', 'right', 'top', 'bottom']) {
-    const o = edge(ours, b, side, 1);
-    if (o.by < 3) continue;
-    const r = edge(ref, b, side, 9);
-    edges.push({ name: b.name, side, at: o.at, by: r.by < 3 ? null : r.at - o.at, box: [b.x, b.y, b.w, b.h].map(Math.round) });
+    const e = edge(ours, ref, b, side);
+    if (e) edges.push({ name: b.name, side, ...e, box: [b.x, b.y, b.w, b.h].map(Math.round) });
   }
   return { labels, edges };
 }
@@ -277,16 +297,16 @@ function report(name, { labels, edges }, mean, errors) {
   const off = labels.filter((l) => !l.missing && (Math.hypot(l.dx, l.dy) > RIGHT || Math.abs(l.wide) > RIGHT)).sort((a, b) => Math.hypot(b.dx, b.dy) + Math.abs(b.wide) - Math.hypot(a.dx, a.dy) - Math.abs(a.wide));
   const tint = labels.filter((l) => !l.missing && l.colour > 40).sort((a, b) => b.colour - a.colour);
   const lost = labels.filter((l) => l.missing);
-  const badEdges = edges.filter((e) => e.by !== null && Math.abs(e.by) > 1).sort((a, b) => Math.abs(b.by) - Math.abs(a.by));
+  const badEdges = edges.filter((e) => e.by !== null && Math.abs(e.by) > EDGE).sort((a, b) => Math.abs(b.by) - Math.abs(a.by));
   const right = labels.filter((l) => !l.missing && !off.includes(l)).length;
   return [
-    `== ${name}: ${right} of ${labels.length} labels stand right (within ${RIGHT} px), ${off.length} are off, ${lost.length} not found there; ${edges.filter((e) => e.by !== null && Math.abs(e.by) <= 1).length} of ${edges.length} edges right; mean difference of a colour value ${mean.toFixed(1)} of 255${errors.length ? `; PAGE ERRORS: ${errors.join(' | ')}` : ''}`,
+    `== ${name}: ${right} of ${labels.length} labels stand right (within ${RIGHT} px), ${off.length} are off, ${lost.length} not found there; ${edges.filter((e) => e.by !== null && Math.abs(e.by) <= EDGE).length} of ${edges.length} edges right (within ${EDGE} px), ${edges.filter((e) => e.by === null).length} with nothing like them there; mean difference of a colour value ${mean.toFixed(1)} of 255${errors.length ? `; PAGE ERRORS: ${errors.join(' | ')}` : ''}`,
     ...(off.length ? ['-- to move (where the reference has it, from ours): right/down are +, the last number is how much wider the reference is'] : []),
     ...off.map((l) => `   ${f(l.dx)}, ${f(l.dy)}, ${f(l.wide)}   "${l.text}" at ${Math.round(l.x)},${Math.round(l.y)} (${l.font} ${l.weight} ${l.size.toFixed(1)} px, ${(l.like * 100).toFixed(0)} % alike)`),
     ...(tint.length ? ['-- ink colour: ours, the reference'] : []),
     ...tint.map((l) => `   ${l.ours} ${l.ref}   "${l.text}" at ${Math.round(l.x)},${Math.round(l.y)}`),
-    ...(badEdges.length ? ['-- edges: how far the reference\'s nearest line is from ours'] : []),
-    ...badEdges.slice(0, 40).map((e) => `   ${e.by > 0 ? '+' : ''}${e.by}   ${e.side} of ${e.name} (${e.box.join(', ')})`),
+    ...(badEdges.length ? ['-- edges to move (where the reference has them, from ours)'] : []),
+    ...badEdges.slice(0, 40).map((e) => `   ${f(e.by)}   ${e.side} of ${e.name} (${e.box.join(', ')})`),
     ...(lost.length ? [`-- not found in the reference: ${lost.map((l) => `"${l.text}"`).join(', ')}`] : []),
   ].join('\n');
 }
