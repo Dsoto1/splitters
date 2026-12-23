@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: Spectate and then Join game no longer brings you back from a death: in Elimination, Bomb, Hostage Rescue and Zombies you wait for the next round or wave, elsewhere for the respawn time; in Breakthrough it costs a reinforcement.
 - Fixed: when the host left between rounds of Elimination, Bomb or Hostage Rescue, the side that had just won got the next round too; the new host now starts that round with everyone in it.
 - Fixed: on a map with a co-op mission, the mission's end no longer ends a team match, a deathmatch or a Zombies game played there.
 - Fixed: Roulette: a third kill that landed just after your own death promised a pick of three characters that never came; now you choose for that respawn.

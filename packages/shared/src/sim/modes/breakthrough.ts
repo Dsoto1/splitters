@@ -758,6 +758,27 @@ export class BreakthroughMode implements ModeLogic {
     for (const o of this.objectives) if (o.action?.slot === c.slot) o.action = null;
   }
 
+  private get playing(): boolean {
+    return this.outcome === BT_ROUND_PLAYING && this.restartAt === null;
+  }
+
+  /** On an empty pool whoever joins the attack waits with the fallen for the next refill. */
+  livesFixed(team: string): boolean {
+    return team === this.attackers && this.playing && this.pool <= 0;
+  }
+
+  sitsOut(c: Combatant): void {
+    this.fallen.push(c.slot);
+  }
+
+  /** Leaving play and joining again is a death's worth: an attacker costs a reinforcement, a defender waits as long. */
+  comesBack(c: Combatant, paid: boolean): number {
+    const delay = this.host.rules.respawnDelayTicks;
+    if (c.faction !== this.attackers) return Math.round(delay * BT_DEFENDER_RESPAWN);
+    if (this.playing && !paid) this.spend();
+    return delay;
+  }
+
   /**
    * The playbook's smoke (BreakthroughRoles.smoke): an attacking bot that moves up cover to cover (every style but
    * Arena's and the berserkers', who rush and never bound) carries smoke grenades instead of its frags, so bounding up
