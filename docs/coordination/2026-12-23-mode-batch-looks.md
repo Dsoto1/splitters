@@ -8,8 +8,11 @@ looked at on the **joined** commit, not on a branch alone. Software rendering un
 **The joined states (`wip/lane-b-modes`, no hub file):** 1482d6902 (06:34 UTC), all six branches on LANE-B-NEXT-5's check commit; the whole local
 test passes on it (07:01 UTC: types, content check, 852 test files, 9,404 tests, none failed; the branches' own 31 files had passed on the rehearsal a682b4a86). a1f6f1b50 (06:43 UTC): the same with lane A's
 LIFE-BY-COMING-BACK (2c9a4489f); rows 8, 13, 14 and `handoff` in row 21 need this one, for the others both will do.
-**cf7b5f189 (07:19 UTC): the state that goes up,** a1f6f1b50 with split-screen's last styles (41b51e8db: every seat's own row in view), SQUAD-RADAR
-(4971e5b23), lane A's HOST-KEY-KEPT (fc038aec8) and main 04b5b43ac; types clean, no hub file; the whole local test runs on it since 07:20 UTC.
+**cf7b5f189 (07:19 UTC):** a1f6f1b50 with split-screen's last styles (41b51e8db: every seat's own row in view), SQUAD-RADAR
+(4971e5b23), lane A's HOST-KEY-KEPT (fc038aec8) and main 04b5b43ac; types clean, no hub file; the whole local test passes on it (07:46 UTC: 848 test files, 9,327 tests, none failed).
+**7f8e49a92 (08:01 UTC): the state that goes up,** cf7b5f189 with the repairs a second reader's findings asked for (`wip/fix-mode-review` 3d1de72fb: QUEUE, MODE-REVIEW), lane A's HOST-BY-ACCOUNT (66fe8f574) and split-screen's last two points
+(9d0b6e2fe: the next map of a chain on the final board; a new match starts without the last one's lines); the whole local test runs on it since 08:01 UTC. What was seen on cf7b5f189 counts, but for joining on Breakthrough's empty pool, a hit on a
+vehicle and a change of host with two players at the old host's screen.
 
 How to report: one line a row, **right** or **wrong** with what was seen; pictures on one sheet a block. A fault goes to the
 branch's owner and is mended there, never on the joined commit; the lead joins again.
@@ -38,10 +41,10 @@ branch's owner and is mended there, never on the joined commit; the lead joins a
 | 15 | Story won: the card's character beside the list's promise | the same name and picture | `story` flow, picture lead | right on the branch, cb49c71b1 (06:25 UTC, docs/verify/2026-12-23-story-reward/card.jpg) **and on 1482d6902 (06:46 UTC, the session)** |
 | 16 | The five characters reached in Zombies | seen on the branch (docs/verify/2026-12-23-zombies-rewards); once in Collection | St. Jasper's session | **right** on a1f6f1b50 (07:05 UTC): all five in Characters, locked one short of the step with the count in words, open at it, Choose takes them |
 | 17 | A hosted match with a signed-in friend who downed more than 500 | the hub takes the report for everybody in it | lead | right on GitHub's build of main (06:35 UTC, docs/verify/2026-12-23-over-500): 620 downed counts as 500, the other friend's and the host's match are there |
-| 18 | `pnpm host` asked for 24 through three maps | 24 on each | lead | |
+| 18 | `pnpm host` asked for 24 through three maps | 24 on each | lead | **right** on cf7b5f189 (07:52 UTC): Ironworks 24, Pump Tower 14 (its own limit), Razor Edge 24, Ironworks again 24 |
 | **F** | **The browser flows that play these modes, on the joined build, before the check** (added 06:04 UTC: core-feel says of `wip/fix-mode-rules` that only `splitscreen` and an older `zombies` have been played on it) | | | |
 | 19 | `breakthrough`, `forts`, `roulette`, `horde`, `zombies`, `splitscreen` | every check passes at the first try, CI's clock (`CI=1`), `--trace off` | core-feel | **right** on 1482d6902 (07:11 UTC): 89, 90, 132, 108, 51 and 203 s, every check at the first try |
-| 20 | `splitscreen10`, `splitscreen11`, `intermissionvote`, `ctf`, `teams`, `newplayer` | the same | split-screen | |
+| 20 | `splitscreen10`, `splitscreen11`, `intermissionvote`, `ctf`, `teams`, `newplayer` | the same | split-screen | on cf7b5f189 with 07ed9a5e5 (07:51 UTC): `intermissionvote` 13 of 13, `splitscreen11` 27 of 27, `splitscreen10` 8 of 8, **right** at the first try; `ctf`, `teams`, `newplayer` running. The `null` in `intermissionvote` was the test's own: a failed check's picture gave the page its old size back; mended (bc83fbd8a) |
 | 21 | `story`, `unlocks`, `hostgame`, `handoff` | the same | St. Jasper's session | **right** on a1f6f1b50 (07:05 UTC): 128, 87, 109 and 76 s, every check at the first try; `story` also on 1482d6902 with the vote and the rewards both on (06:46 UTC) |
 | 22 | `hostcontrols`, `dedicatedhost` | the same | lead | **right** on a1f6f1b50 (07:17 UTC): 318 and 89 s, every check at the first try |
 | **G** | **Once more on the state that goes up (cf7b5f189)** (GPT, 07:27 UTC) | | | |
