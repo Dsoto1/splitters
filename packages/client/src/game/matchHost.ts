@@ -627,10 +627,10 @@ export class MatchHost {
     const people = this.mod!.placesTaken(match);
     const most = Math.max(this.cap, control.fill);
     if (people >= most) return refuse(`The match is full (${this.map.metadata.name} takes ${most} players in this mode)`);
-    // The screen's players start on one team (the owner's answer to question 6): a party of their own, unless the
-    // page's player came with one.
+    // The screen's players start on one team (the owner's answer to question 6), that of the page's own player: friends
+    // of the same party may stand on the other one. A party of their own, unless the page's player came with one.
     me.party ??= COUCH_PARTY;
-    const c = bots.join(cleanSeatName(name, i), look, control.fill, me.party);
+    const c = bots.join(cleanSeatName(name, i), look, control.fill, me.party, [], me.faction ?? undefined);
     if (!c) return refuse('The match is full');
     this.seats.set(i, c);
     // Their sights (the couch card's: optics.ts sightPicks), checked as anyone's.

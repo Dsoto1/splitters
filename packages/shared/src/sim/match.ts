@@ -2135,7 +2135,7 @@ export class Match {
    * else, at a spawn point, never in the bot's place. Null when there is no bot
    * to remove or no free slot after.
    */
-  takeOverBot(name: string, look?: string, party?: string, team?: string, left?: Spectator): Combatant | null {
+  takeOverBot(name: string, look?: string, party?: string, team?: string, left?: Spectator, beside?: string): Combatant | null {
     const all = this.combatants();
     // An away player's place is held for them: never given to someone else.
     const bots = all.filter((c) => c.kind === 'bot' && !c.away);
@@ -2148,8 +2148,8 @@ export class Match {
     const forced = team !== undefined && this.teams?.some((t) => t.id === team) ? team : undefined;
     const want = forced ?? (this.teams && this.rules.teamAssign && this.rules.teamAssign !== 'balanced' ? this.factionFor('human') : undefined);
     const mine = (c: Combatant) => (want !== undefined && c.faction === want ? 0 : 1);
-    // A party stays together: the team most of the joiner's party is on, while it has a bot to give way.
-    const with_ = party ? this.partyTeam(party) : undefined;
+    // A party stays together: the team most of the joiner's party is on (`beside`: the one asked for), while it has a bot to give way.
+    const with_ = beside ?? (party ? this.partyTeam(party) : undefined);
     const near = (c: Combatant) => (with_ !== undefined && c.faction === with_ ? 0 : 1);
     // Someone back: a bot that sits out makes room first, so their side loses nobody, or one that stands where its place is theirs (as in BotFiller.rejoin).
     const room = left && (this.roomFrom(left, want) ?? 'down');
@@ -2223,6 +2223,21 @@ export class Match {
     let best: string | undefined;
     for (const t of this.teams) if ((n.get(t.id) ?? 0) > (best === undefined ? 0 : (n.get(best) ?? 0))) best = t.id;
     return best;
+  }
+
+  /**
+   * The side a member of `party` joins on when no bot makes room for them (BotFiller.join), where it isn't simply the
+   * usual one (factionFor): their party's, as long as no other side is filled less, each against its own size. So friends
+   * who come to a match without bots play each other rather than nobody. Undefined: the usual side, as for a stranger,
+   * and always so with random or fixed sides.
+   */
+  partySide(party: string): string | undefined {
+    const with_ = this.partyTeam(party);
+    if (with_ === undefined || (this.rules.teamAssign && this.rules.teamAssign !== 'balanced')) return undefined;
+    const targets = this.teamTargets();
+    const fill = (id: string) => this.combatants().filter((c) => c.faction === id).length / targets.get(id)!;
+    const theirs = fill(with_);
+    return this.teams!.some((t) => fill(t.id) < theirs - 1e-9) ? undefined : with_;
   }
 
   /**
@@ -10692,14 +10707,17 @@ export class BotFiller {
   /**
    * A player joins: the worst-scoring bot on the team that needs them is removed
    * to make room (Match.takeOverBot) and they spawn normally, or they get a slot
-   * of their own when there is no bot. Then the fill is kept.
+   * of their own when there is no bot (Match.partySide: their side then). Then the
+   * fill is kept. `beside`: another player at one screen, who belongs on this side,
+   * that of its first player: a bot there makes room first, and with no bot at all
+   * they stand there whatever the sides look like.
    */
-  join(name: string, look: string | undefined, fill: number, party?: string, keys: readonly string[] = []): Combatant | null {
+  join(name: string, look: string | undefined, fill: number, party?: string, keys: readonly string[] = [], beside?: string): Combatant | null {
     // Back in a match they left (Match.leavers): their team, their score and their wait, as for a spectator who joins again.
     const left = this.match.leaver(keys);
-    let c = this.match.takeOverBot(name, look, party, left?.team, left);
+    let c = this.match.takeOverBot(name, look, party, left?.team, left, beside);
     if (!c) {
-      c = this.match.addHuman(name, look, left?.team ?? (party ? this.match.partyTeam(party) : undefined), left);
+      c = this.match.addHuman(name, look, left?.team ?? beside ?? (party ? this.match.partySide(party) : undefined), left);
       if (c && party) c.party = party;
     }
     this.rebalance(fill);
