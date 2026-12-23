@@ -16,6 +16,8 @@ import type { VoteState } from './sim/mapVote.ts';
 /** 5 (performance round 4): NPC actor IDs from 1000 (they were from 100), so a dedicated host's 128 player slots don't run into them. */
 /** The death recap (the `recap` event) covers the damage taken this long before going down (s). */
 export const RECAP_SECONDS = 10;
+/** The respawn key does nothing until this many seconds after an enemy's last hit: it doesn't take their kill from them. */
+export const RESPAWN_KEY_CALM_SECONDS = 5;
 
 /** What broke a tie at the end of a match (round_end `why`): CTF after overtime, flag time then kills. */
 export type RoundWinWhy = 'flag' | 'kills';
@@ -385,6 +387,8 @@ export interface PrivateState {
   uv?: number;
   /** Seconds your minimap stays jammed by an enemy Counter-UAV. */
   jm?: number;
+  /** Seconds until the respawn key works again (an enemy hit you: RESPAWN_KEY_CALM_SECONDS), while it doesn't. Older clients ignore it. */
+  rw?: number;
   /** Your kill streak (kills since you last died), when above zero. */
   ks?: number;
   /** Stamina for sprinting, when not full: [stamina ×1000, rest ticks, winded 0/1]. */

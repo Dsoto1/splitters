@@ -52,6 +52,13 @@ nobody else's damage gets through until it runs out or you fire, throw or strike
 `content/match-play.json` (`node tools/content/match-play.mjs` checks them and writes
 `packages/shared/src/content/matchPlay.generated.ts`).
 
+**The respawn key** (K, down on the D-pad, Respawn in the pause menu; for whoever is stuck) does nothing for 5 s after an
+enemy's last hit (owner, 2026-12-23), in every mode: pressed at 5 health it took the kill, the point and the assist from
+the enemy. A hit of your own, a teammate's or the surroundings' neither starts the five seconds nor makes them longer; a
+refused press isn't kept for later. Who gets a kill or an assist is as before. The seconds left are sent to that player
+alone (`PrivateState` `rw`); after a change of host they are forgotten (`RESPAWN_KEY_CALM_SECONDS`;
+`packages/shared/test/respawnUnderFire.test.ts`).
+
 **A new round** of Elimination, Bomb, Hostage Rescue or Breakthrough, and each Fort Wars phase, starts everyone at their
 own spawns, last round's survivors too, as the match does: all leave the field before the first comes back
 (sim/modes/roundStart.ts), so no squad spawn puts a player beside a teammate where the last round left them
