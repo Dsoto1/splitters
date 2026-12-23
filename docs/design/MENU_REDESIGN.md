@@ -191,6 +191,25 @@ steppers 48 high from 655; TEAMS & PLAYERS 720; second pair 744 and 763; size ch
 
 On a real phone (844 high) the page scrolls as a whole; while Start Match is out of view a slim bar with it stands at the lower edge, as today.
 
+Type there, in pixels (same fonts and spacing as on the desktop): title 33, map name 26.6, 8V8 22.3, START MATCH 20.3, mode name 17.8,
+stepper numbers 15.4, row labels and BALAM 14.6, facts and creator 14.2, HOME 13.6, kicker 13.4, CHOOSE MAP and TEAMS & PLAYERS 13.1, the
+count 13, chips 12.7, OFFLINE and SPECTATE 12.5, tabs 12.2. **Everything smaller in the picture is 12 with us** (listed below).
+
+The picture shows three size chips, "16 max" and Per team at its limit: that is what that device may play, so ours says what the player's own
+device holds.
+
+## Change Mode, phone (390 wide, plain pixels)
+
+| Part | Across | Down |
+|---|---|---|
+| Kicker; title | from 39; from 12 | capitals 70–79; 94–118 |
+| Filters, three across in two rows, ALL MODES on its cyan tile | 13–377 | 45 high each, from 134 |
+| Tiles, two across; Capture the Flag takes the whole width in the second row | 13–192, 198–377 | 66 high, pitch 72.5, from 233 |
+| Card, corner cut 25; its picture fades out at 893 | 13–377 | 745–1090 |
+| its mono line; name; sentence (two lines 21 apart) | from 27 | 898–910; capitals 927–948; 970–1003 |
+| MATCH SETUP → | 27–363 | 1023–1074 |
+| Footer | 0–390 | from 1108 |
+
 ## Comparing
 
 ```
@@ -216,5 +235,9 @@ Known before the build (the rest is filled in before the landing):
 
 - **Rules:** the picture's foot stands 3 units (2 px at 1024) lower than on the other three tabs. Ours stays where it is on all four.
 - **Capture the Flag's tile** shows one of our maps, not the painted banner.
+- **Small lettering on phones:** 12 px is the least on a touch screen (docs/MOBILE_AUDIT.md; the browser test `smallText` holds it). In the
+  phone picture CHARACTER is 10 px high, CHANGE MODE 10.8, SELECTED MAP, 8V8 / SANDGATE, PLAYER 1, LEVEL 04, the map cards' names and the
+  footer 11 to 11.4. Ours are 12, so those labels are 5 to 20 % wider; their left (or right) ends stay where the picture has them. The
+  steppers' signs keep 40 × 40 px to press, more than they look.
 - **Words of the sample:** "9 IN PREVIEW" and "SAVED IN THIS PREVIEW" become our real count and "SAVED SETUPS"; "Team assignments shown as an
   example." goes; numbers, names and unlocks are the game's own.
