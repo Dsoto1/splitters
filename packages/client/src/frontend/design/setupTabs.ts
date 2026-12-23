@@ -156,7 +156,7 @@ function botsPane(p: SetupParts): HTMLElement[] {
   own.edit.className = 'd-chip';
   return [
     stack('', row('Bot skill', p.bots.skill, { tip: p.bots.skillTip }), row(style.label, style.control, { tip: style.tip }), row(names.label, onOff(names.on, names.set, names.id), { tip: names.tip })),
-    heading('Bot roster', botsWords(p.players - 1)),
+    heading('Bot roster', botsWords(p.players - 1), { cls: 's-roster' }),
     ...(p.teams ? [roster(p.teams), note(`Bots fill the remaining slots.${random ? ' One less wherever you land.' : ''}`)] : [note(p.solo!.line)]),
     more('Bot types', `${types!.querySelectorAll('input:checked').length} of ${BOT_TYPES.length}`, p.bots.castTip),
     asChecks(types!),
@@ -201,7 +201,7 @@ function presetsPane(p: SetupParts, state: TabsState): HTMLElement[] {
     if (e.key === 'Escape') (e.stopPropagation(), ask(false));
   });
   const naming = el('div', { class: 'd-line s-naming', hidden: !state.naming }, name, save);
-  const keep = el('button', { type: 'button', class: 'd-go', id: 'setup-keep' }, 'Save this setup', sign('copy'));
+  const keep = el('button', { type: 'button', class: 'd-go', id: 'setup-keep' }, el('span', { textContent: 'Save this setup' }), sign('copy'));
   /** Ask for a name, or no longer. */
   const ask = (on: boolean) => {
     state.naming = on;

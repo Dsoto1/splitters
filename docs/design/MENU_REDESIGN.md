@@ -218,10 +218,10 @@ The part between the tab bar and the line at 627 scrolls when a tab holds more; 
 | Bot style: MIXED, ARENA, TACTICAL | 1206–1294, 1300–1394, 1400–1517 | 269–314 |
 | Themed names: OFF, ON | 1378–1448, 1455–1517 | 325–372 |
 | BOT ROSTER, line, 15 BOTS | 820–1517 | capitals 402–416 |
-| Two side cards (navy; a bar 8 × 19 in the side's colour, name 700 at 21, count at the right, both 14 in from the ends) | 819–1164, 1172–1517 | 430–475 |
-| A line of quiet text (Barlow 600, 20.5, `#a9b6cc`) | from 820 | 495–514 |
+| Two side cards (navy; a bar 8 × 19 in the side's colour, name 700 at 20 (0.018 em), count at the right 700 at 20, both 14 in from the ends) | 819–1164, 1172–1517 | 430–475 |
+| A line of quiet text (Barlow 600, 21, `#bec9dd`) | from 820 | 495–514 |
 
-**Rules.** Eight rows 53 apart, chips from 209: Friendly fire (OFF, HALF, FULL), Respawn delay (a stepper, 1355–1517), Team leaders (OFF, ON,
+**Rules.** Eight rows 53 apart, chips from 209: Friendly fire (OFF, HALF, FULL), Respawn delay (a stepper, 1355–1517, 45 high like the chips beside it), Team leaders (OFF, ON,
 LEADER HUNT 1367–1517), Spawn on teammates, Kill streaks, Gravity (MAP, LOW, NORMAL, HEAVY from 1153), Lethality (ARCADE from 1163,
 STANDARD, TACTICAL), Ballistics (ARCADE from 1156, STANDARD, ADVANCED). The eight rows are 3 units higher than the space, so in that one
 picture the foot stands 3 units lower than on the other tabs. **Ours stays put:** Start Match doesn't move when a tab is opened (listed below).
@@ -231,9 +231,9 @@ picture the foot stands 3 units lower than on the other tabs. **Ours stays put:*
 | Part | Across | Down |
 |---|---|---|
 | CURRENT SETUP and a line | 819–1517 | capitals 230–244 |
-| The map's name, 900 italic, 44 | 820–992 | capitals 267–298 |
+| The map's name, 900 italic, 45, no extra spacing | 820–992 | capitals 267–298 |
 | What is set, in one quiet line ("Team Deathmatch · 8v8 · 15 bots · Normal · 120 points · 15 min") | 819–1366 | 323–342 |
-| SAVE THIS SETUP: cyan, corner cut 14, 900 italic 29, the copy sign after it | 819–1088, text from 842, sign 1039–1063 | 362–417 |
+| SAVE THIS SETUP: cyan, corner cut 14, 900 italic 28 (0.02 em), the copy sign after it | 819–1088, text from 842, sign 1039–1063 | 362–417 |
 | SAVED … and a line ("SAVED SETUPS": the picture says "in this preview") | 819–1517 | capitals 452–466 |
 | "No presets yet.", quiet text | from 820 | 489–508 |
 
@@ -355,12 +355,22 @@ Known before the build (the rest is filled in before the landing):
 - **Words of the sample:** "9 IN PREVIEW" and "SAVED IN THIS PREVIEW" become our real count and "SAVED SETUPS"; "Team assignments shown as an
   example." goes; numbers, names and unlocks are the game's own.
 
-On Match Setup as it stands since M2 (desktop):
+**The real page, 23 Dec 2026** (labels within 1.25 px of the picture; the furthest of the others 0.6 px, "MATCH SETUP" on the phone 1 px):
+
+| Screen | Right | The rest |
+|---|---|---|
+| Match Setup, desktop | 69 of 70 | our count of maps |
+| Bots & AI | 62 of 69 | what stands below the picture's rows (Bot types) |
+| Rules | 66 of 74 | the foot, by choice (seven labels, above); our count of maps |
+| Presets | 49 of 58 | what stands below (Party presets); "SAVED SETUPS" for the picture's longer words |
+| Match Setup, phone | 57 of 63 | LEVEL 04 and CHARACTER at 12 px; our count of maps; MORE under the setup and the footer below it |
+
+On Match Setup as it stands (desktop):
 
 - **CHOOSE MAP's line** has two more signs before the count, search and filter: every map of the game is listed under it, not nine.
 - **The order of the maps** is the player's (Featured first unless they choose another). Only `menuCompare.mjs` moves the picture's nine to
   the front, so that the cards can be compared.
-- **A soft shade over the foot's line** while the tab holds more than it shows.
+- **A soft shade over the foot's line** while the tab holds more than it shows (light enough that Ballistics' lower line stays to be seen).
 - **What the pictures leave out** stands under the drawn rows of the same tab, in the design's own parts (the list above says where).
 - **A map's name that doesn't fit its tile** takes a second line above it ("St. Jasper's Military Academy"), and ends in dots only after that.
 - **The modes' signs** are our own line drawings after the pictures (`design/modeSigns.ts`); the rest of the game keeps the signs it has.

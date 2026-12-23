@@ -101,7 +101,8 @@
 
 /* ---- a section's heading: amber, a thin line, a count */
 #menu .tt-design .d-sec { flex: none; display: flex; flex-wrap: nowrap; align-items: center; gap: calc(var(--u) * 16); font: 700 calc(var(--u) * 20) / 1 var(--d-cond); letter-spacing: 0.108em; text-transform: uppercase; color: var(--d-amber); }
-#menu .tt-design .d-sec::after { content: ''; order: 1; flex: 1; height: 1px; margin-top: calc(var(--d-low) * 0.6); background: rgb(45 58 78 / var(--d-line)); }
+#menu .tt-design .d-sec::after { content: ''; order: 1; flex: 1; height: 1px; margin: calc(var(--d-low) * 0.6) 0 0 calc(var(--u) * 1.2); background: rgb(45 58 78 / var(--d-line)); }
+#menu .tt-design .d-sec:has(small)::after { margin-right: calc(var(--u) * 2.8); }
 #menu .tt-design .d-sec small { order: 3; font: 700 max(var(--d-min), calc(var(--u) * 18)) / 1 var(--d-cond); letter-spacing: 0.03em; margin-right: -0.03em; color: var(--d-quiet); }
 #menu .tt-design .d-sec h4 { flex: none; }
 #menu .tt-design .d-sec :is(h4, small) { position: relative; top: calc(var(--d-low) * 0.19); }
@@ -176,9 +177,9 @@
 #menu .tt-design .d-tab.on { color: var(--d-cyan); background: linear-gradient(180deg, var(--d-navy), #0b2837); }
 #menu .tt-design .d-tab.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--u) * 3); background: var(--d-cyan); }
 #menu .tt-design .d-body { display: block; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: calc(var(--u) * 16) calc(var(--u) * 28) 0; scroll-padding: calc(var(--u) * 14) 0 calc(var(--u) * 34); }
-/* More below than shows: a soft shade over the foot's line. */
+/* More below than shows: a soft shade over the foot's line (light: the Rules tab's last drawn row ends right there, its lower line stays to be seen). */
 #menu .tt-design .d-body { position: relative; }
-#menu .tt-design .d-body::after { content: ''; display: none; position: sticky; bottom: 0; height: calc(var(--u) * 11); margin: calc(var(--u) * -11) calc(var(--u) * -28) 0; background: linear-gradient(180deg, rgba(13, 19, 32, 0), rgba(13, 19, 32, 0.9)); pointer-events: none; }
+#menu .tt-design .d-body::after { content: ''; display: none; position: sticky; bottom: 0; height: calc(var(--u) * 11); margin: calc(var(--u) * -11) calc(var(--u) * -28) 0; background: linear-gradient(180deg, rgba(13, 19, 32, 0), rgba(13, 19, 32, 0.5)); pointer-events: none; }
 #menu .tt-design .d-body.more::after { display: block; }
 #menu .tt-design .d-foot { flex: none; margin: 0 calc(var(--u) * 28) calc(var(--u) * 23); border-top: 1px solid rgb(46 55 72 / var(--d-line)); padding-top: calc(var(--u) * 10.5); }
 
@@ -258,16 +259,18 @@
 :root:not([data-input='pad']) #menu .tt-design kbd.g-pad, :root[data-input='pad'] #menu .tt-design kbd.g-kbm { display: none; }
 
 /* ---- lines of text, teams, the smaller main button */
-#menu .tt-design .d-note { font: 600 calc(var(--u) * 20.5) / 1.3 var(--d-body); color: #a9b6cc; }
+#menu .tt-design .d-note { font: 600 calc(var(--u) * 21) / 1.3 var(--d-body); color: var(--d-quiet); }
 /* (Something to say about what was just pressed, or about where the match runs.) */
 #menu .tt-design .d-say { margin-top: calc(var(--u) * 12); font-size: max(var(--d-min), calc(var(--u) * 19)); color: var(--d-text); }
-#menu .tt-design .d-name { font: italic 900 calc(var(--u) * 45) / 1 var(--d-cond); letter-spacing: 0.02em; text-transform: uppercase; }
+#menu .tt-design .d-name { font: italic 900 calc(var(--u) * 45) / 1 var(--d-cond); text-transform: uppercase; }
 #menu .tt-design .d-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 220), 1fr)); gap: calc(var(--u) * 8); }
-#menu .tt-design .d-team { display: flex; align-items: center; height: calc(var(--u) * 45); padding: 0 calc(var(--u) * 14); background: var(--d-navy); font: 700 calc(var(--u) * 21) / 1 var(--d-cond); }
-#menu .tt-design .d-team i { flex: none; width: calc(var(--u) * 8); height: calc(var(--u) * 19); margin-right: calc(var(--u) * 8); }
+#menu .tt-design .d-team { display: flex; align-items: center; height: calc(var(--u) * 45); padding: 0 calc(var(--u) * 14); background: var(--d-navy); font: 700 calc(var(--u) * 20) / 1 var(--d-cond); }
+#menu .tt-design .d-team i { flex: none; width: calc(var(--u) * 8); height: calc(var(--u) * 19); margin-right: calc(var(--u) * 7.4); }
+#menu .tt-design .d-team :is(b, span:not(.team-emb)) { position: relative; top: calc(var(--d-low) * 0.8); }
 #menu .tt-design .d-team > span:not(.team-emb) { flex: none; margin-left: auto; padding-left: calc(var(--u) * 10); color: var(--d-quiet); }
-#menu .tt-design .d-go { position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: calc(var(--u) * 17); height: max(var(--d-hit), calc(var(--u) * 55)); padding: 0 calc(var(--u) * 24); color: var(--d-navy); font: italic 900 calc(var(--u) * 28) / 1 var(--d-cond); text-transform: uppercase; }
-#menu .tt-design .d-go svg { width: calc(var(--u) * 24); height: calc(var(--u) * 24); }
+#menu .tt-design .d-go { position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: calc(var(--u) * 17); height: max(var(--d-hit), calc(var(--u) * 55)); padding: 0 calc(var(--u) * 25.8) 0 calc(var(--u) * 23); color: var(--d-navy); font: italic 900 calc(var(--u) * 28) / 1 var(--d-cond); letter-spacing: 0.02em; text-transform: uppercase; }
+#menu .tt-design .d-go svg { width: calc(var(--u) * 22.2); height: calc(var(--u) * 22.2); }
+#menu .tt-design .d-go > span { position: relative; top: calc(var(--d-low) * 1.75); }
 #menu .tt-design .d-tile.on .tick, #menu .tt-design .d-corner { position: absolute; right: 0; top: 0; }
 
 /* ---- what stands under the drawn rows (docs/design/MENU_REDESIGN.md, "Today → where it goes"), in the same parts */
@@ -311,10 +314,10 @@
 #menu .tt-design .d-fold > summary + * { padding-top: 0; }
 /* The teams' cards to press, and the open one's settings under them. */
 #menu .tt-design .d-roster { margin-top: calc(var(--u) * 14); }
-#menu .tt-design button.d-team { width: 100%; height: max(var(--d-hit), calc(var(--u) * 45)); text-align: left; font: 700 calc(var(--u) * 21) / 1 var(--d-cond); background: var(--d-navy); padding: 0 calc(var(--u) * 14); }
+#menu .tt-design button.d-team { width: 100%; height: max(var(--d-hit), calc(var(--u) * 45)); text-align: left; font: 700 calc(var(--u) * 20) / 1 var(--d-cond); background: var(--d-navy); padding: 0 calc(var(--u) * 14); }
 #menu .tt-design button.d-team:hover { box-shadow: inset 0 0 0 1px #2f87a8; }
 #menu .tt-design button.d-team.on { box-shadow: inset 0 0 0 1px var(--d-cyan); }
-#menu .tt-design .d-team b { min-width: 0; font: inherit; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
+#menu .tt-design .d-team b { min-width: 0; font: inherit; letter-spacing: 0.0185em; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
 #menu .tt-design .d-team > svg { flex: none; width: calc(var(--u) * 13); height: calc(var(--u) * 8); margin-left: calc(var(--u) * 12); color: var(--d-cyan); }
 #menu .tt-design .d-team.on > svg { rotate: 180deg; }
 #menu .tt-design .team-emb { flex: none; width: calc(var(--u) * 31); height: calc(var(--u) * 31); margin: 0 calc(var(--u) * 8) 0 0; box-shadow: none; }
@@ -440,15 +443,19 @@
 #menu .tt-design .r-yours { margin-top: calc(var(--u) * 17.5); } #menu .tt-design .r-even { margin-top: calc(var(--u) * 10.5); }
 #menu .tt-design .p-teams .d-label { padding-bottom: calc(var(--u) * 3 - var(--d-low) * 1.12); } #menu .tt-design .r-yours .d-label { padding: calc(var(--d-low) * 0.87) 0 0; }
 #menu .tt-design .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--u) * 10.5); padding-top: calc(var(--u) * 5.5); } #menu .tt-design .stack.tight { gap: calc(var(--u) * 6.4); padding-top: calc(var(--u) * 3); }
-#menu .tt-design .pane-bots .d-sec { margin-top: calc(var(--u) * 26); }
-#menu .tt-design .pane-bots .d-teams { margin-top: calc(var(--u) * 12); } #menu .tt-design .pane-bots .d-note { margin-top: calc(var(--u) * 16); }
+#menu .tt-design .pane-bots > .stack:first-child { padding-top: calc(var(--u) * 6.22); }
+#menu .tt-design .pane-bots .d-sec { margin-top: calc(var(--u) * 25.3); } #menu .tt-design .s-roster::after { margin-top: calc(var(--d-low) * -1); } #menu .tt-design .s-roster small { top: 0; margin-top: calc(var(--d-low) * -1.5); }
+#menu .tt-design .pane-bots .d-teams { margin-top: calc(var(--u) * 12); } #menu .tt-design .pane-bots .d-note { margin-top: calc(var(--u) * 14.5); }
 #menu .tt-design .pane-bots .s-more + :is(.d-checks, .stack) { margin-top: 0; padding-top: 0; }
+#menu .tt-design .pane-rules > .stack:first-child { padding-top: calc(var(--u) * 4.05); }
+#menu .tt-design .pane-rules .d-row > .d-chips { top: calc(var(--d-low) * -0.48); }
+#menu .tt-design .pane-rules .d-step { top: calc(var(--d-low) * -0.73); margin-block: calc(var(--d-low) * 0.625 - var(--d-hair)); height: max(var(--d-hit), calc(var(--u) * 45 + var(--d-hair) * 2)); }
 #menu .tt-design .pane-rules .s-more { margin-top: calc(var(--u) * 20); }
-#menu .tt-design .pane-presets .s-current { margin-top: calc(var(--u) * 19.5); }
-#menu .tt-design .pane-presets .d-name { margin-top: calc(var(--u) * 13); }
-#menu .tt-design .pane-presets .d-name + .d-note { margin-top: calc(var(--u) * 8.5); }
-#menu .tt-design .pane-presets .d-go { margin-top: calc(var(--u) * 14); }
-#menu .tt-design .pane-presets .d-go + * + .d-sec { margin-top: calc(var(--u) * 31); }
+#menu .tt-design .pane-presets .s-current { margin-top: calc(var(--u) * 21); } #menu .tt-design .pane-presets .d-sec::after { margin-top: calc(var(--d-low) * -1.27); }
+#menu .tt-design .pane-presets .d-name { margin-top: calc(var(--u) * 12.85); }
+#menu .tt-design .pane-presets .d-name + .d-note { margin-top: calc(var(--u) * 12.7); }
+#menu .tt-design .pane-presets .d-go { margin-top: calc(var(--u) * 17); }
+#menu .tt-design .pane-presets .d-go + * + .d-sec { margin-top: calc(var(--u) * 31.3); }
 #menu .tt-design .s-naming { margin-top: calc(var(--u) * 12); }
 #menu .tt-design .d-sec + .d-saves { margin-top: calc(var(--u) * 15); }
 #menu .tt-design .s-playlist { margin-top: calc(var(--u) * 14); }
