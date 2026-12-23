@@ -178,7 +178,8 @@ describe('host handoff checkpoints', () => {
     const { cp, match, ann, host } = hostMatch();
     ann.party = 'PARTY01';
     host.party = 'PARTY01';
-    const restored = { ...cp, players: match.checkpointPlayers(() => null, ann.slot) };
+    // (The old host's place waits for them by their key: without one a bot has it for good, and is in no party.)
+    const restored = { ...cp, players: match.checkpointPlayers((c) => (c === host ? handoffKey('pk:p_hostkey123') : null), ann.slot) };
     const next = new Match(yard(), restored.rules, 9);
     const bots = new BotFiller(next);
     const placed = new Map<number, ReturnType<typeof next.combatants>[number]>();
