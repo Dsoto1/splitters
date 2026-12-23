@@ -28033,8 +28033,15 @@ async function winnerOnBoard(page, who) {
         hud.style.setProperty('--awards-h', a ? `${(awards.offsetHeight || 90) + 8}px` : '0px');
         const line = board.querySelector('.sb-result');
         const r = line?.getBoundingClientRect();
+        // (Nothing of the HUD's own over the board: with four the score stood on its rows, and "Click to fight" on its top line.)
+        const over = (hud.classList.contains('hud-quads') ? ['#scorebar', '#feed', '.fight-hint'] : ['.fight-hint']).filter((q) => {
+          const el = hud.querySelector(q);
+          if (!el || !el.offsetHeight || getComputedStyle(el).visibility === 'hidden') return false;
+          const [e, b] = [el.getBoundingClientRect(), board.getBoundingClientRect()];
+          return e.bottom > b.top && e.top < b.bottom && e.right > b.left && e.left < b.right;
+        });
         const clear = (el, on) => !on || !el || el.hidden || !el.offsetHeight || r.bottom <= el.getBoundingClientRect().top;
-        out[`${v ? 'vote' : 'no vote'}, ${a ? 'awards' : 'no awards'}`] = !board.hidden && !!r && r.height > 0 && line.textContent === banner.textContent && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && line.scrollWidth <= line.clientWidth && clear(vote, v) && clear(awards, a) && getComputedStyle(banner).visibility === 'hidden';
+        out[`${v ? 'vote' : 'no vote'}, ${a ? 'awards' : 'no awards'}`] = !board.hidden && !!r && r.height > 0 && line.textContent === banner.textContent && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && line.scrollWidth <= line.clientWidth && clear(vote, v) && clear(awards, a) && getComputedStyle(banner).visibility === 'hidden' && !over.length;
       }
       [hud.className, hud.style.cssText] = was;
       done({ says: banner.textContent, ...out });
