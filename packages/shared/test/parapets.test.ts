@@ -275,9 +275,9 @@ describe('a way onto the roof opens the parapet, in the picture and for whoever 
   });
 
   it.each(FRONTS)('%s: the ends beside a way are closed: along the wall, from in the opening, a look and a round end at the same place', (facade) => {
-    const way = WAYS['a plank a step up']!;
+    const way = WAYS['a plank a step down']!;
     const w = both(mapOf(facade, way));
-    const { edge, bracket } = loose(facade);
+    const { edge } = loose(facade);
     let [stopped, off] = [0, [] as string[]];
     for (const s of [1, -1]) {
       const look = (v: number, y: number) => {
@@ -290,10 +290,11 @@ describe('a way onto the roof opens the parapet, in the picture and for whoever 
         return a === b || Math.abs(a - b) <= 0.08;
       };
       for (let v = -0.6; v < 0.8; v += 0.045) {
-        for (let y = way.rise + 0.03; y < 1.5; y += 0.06) {
+        for (let y = 0.03; y < 1.5; y += 0.06) {
           const [a, b] = look(v, y);
           if (b < Infinity) stopped++;
-          if (same(v, y) || (bracket(y) && a < b) || [[-edge, 0], [edge, 0], [0, -0.02], [0, 0.02]].some(([dv, dy]) => same(v + dv!, y + dy!))) continue;
+          // (The plaster's brackets stand out from the wall.)
+          if (same(v, y) || (facade === 'plaster' && v > 0.08 && y < 0.86 && a < b) || [[-edge, 0], [edge, 0], [0, -0.02], [0, 0.02]].some(([dv, dy]) => same(v + dv!, y + dy!))) continue;
           off.push(`${s > 0 ? 'one' : 'the other'} end, ${v.toFixed(2)} out, ${y.toFixed(2)} up: seen ${a.toFixed(2)}, met ${b.toFixed(2)}`);
         }
       }
