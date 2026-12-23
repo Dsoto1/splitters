@@ -25,3 +25,23 @@ about who holds it (and 2 "The hill has moved!").
 **Seen, not changed:** while the message is up it covers objective markers that lie behind it (view 3 of the four-view
 hostage picture), and the "spotted" eye lies behind it for one player. The dark shapes in the hill picture come from my
 script, which held the players on one spot.
+
+## The final board, the waiting lines and overtime (`wip/fix-mode-screen` ba61ee2ed)
+
+| Picture | What it shows |
+|---|---|
+| [final-board-vote.jpg](final-board-vote.jpg) | The final board with the vote up: one, two and four views at 1280 x 720 and 844 x 390, twelve players. Every seat's own row is in view |
+| [final-board-no-vote.jpg](final-board-no-vote.jpg) | Without a vote: a tie-break's end with one, two and four views and four at 844 x 390; Zombies' "Overrun on wave 1" as the board's top line, its title whole |
+| [waiting-lines.jpg](waiting-lines.jpg) | Elimination with two and four views, Player 2 a newcomer ("You join at the next round"), the fallen "Out until the next round"; Zombies "Down: back at the next wave" |
+| [overtime-ctf-four.jpg](overtime-ctf-four.jpg) | Capture the Flag's overtime, four views, the flag times in the status |
+| [overtime-forts.jpg](overtime-forts.jpg) | Fort Wars: "Overtime" with its clock on the panel |
+| [respawn-controller.jpg](respawn-controller.jpg) | The respawn line with a controller |
+
+**Hidden on purpose:** under 520 px of height, while the vote is up, the board leaves out the profile card and "Voting on
+the next map". With four players, the vote and the awards up, the profile card is one line.
+
+**Awards:** no sheet has the awards panel up; its room with and without the vote is covered by the checks in
+`intermissionvote` and `splitscreen11`.
+
+**Seen, not changed:** a newcomer who has to wait still reads "Back in the game" for a moment; the kill cam's box lies over
+the round's status in four views.
