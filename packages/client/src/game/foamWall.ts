@@ -58,6 +58,10 @@ export function slump(t: number): [number, number, number] {
   return [1 + 0.08 * k, 1 - 0.95 * k, 1 + 0.3 * k];
 }
 
+/** The deepest dent, and how far behind the broad faces the dark core lies (shares of the depth): a dent never reaches it, so no cell looks open. */
+export const DENT = 0.07;
+export const CORE_IN = 0.11;
+
 interface Kit {
   smooth: Mesh;
   crazed: Mesh;
@@ -70,36 +74,38 @@ const noise = (x: number, y: number, seed: number) => {
   return v - Math.floor(v);
 };
 
-/** The two surfaces: fine pores; and the same darker with a net of cracks. Drawn here once a scene, `n` px a cell. */
+/** The two surfaces: fine pores; and the same grubby, torn by cracks that branch out from where it was hit. Drawn here once a scene, `n` px a cell. */
 function foamTexture(scene: Scene, crazed: boolean, n = 128): RawTexture {
   const px = new Uint8Array(n * n * 4);
-  // Cracks: the borders between scattered points' cells, wrapped so the picture tiles.
-  const grid = 5;
-  const point = (gx: number, gy: number): [number, number] => {
-    const wx = (gx + grid) % grid;
-    const wy = (gy + grid) % grid;
-    return [gx + 0.15 + 0.7 * noise(wx, wy, 1), gy + 0.15 + 0.7 * noise(wx, wy, 2)];
+  // How deep the crack is at each point, 0 to 1.
+  const torn = new Float32Array(crazed ? n * n : 0);
+  let draw = 0;
+  const rnd = () => noise(draw++, 7, 9);
+  const tear = (x: number, y: number, heading: number, length: number, width: number) => {
+    let h = heading;
+    for (let at = 0; at < length; at++) {
+      // Jagged: it keeps its way and jerks to one side now and then; it thins to its end.
+      if (at % 5 === 0) h = heading + (rnd() - 0.5) * 1.5;
+      x += Math.cos(h);
+      y += Math.sin(h);
+      const w = width * (1 - 0.75 * (at / length));
+      for (let j = Math.floor(y - w - 1); j <= y + w + 1; j++)
+        for (let i = Math.floor(x - w - 1); i <= x + w + 1; i++) {
+          if (i < 0 || j < 0 || i >= n || j >= n) continue;
+          torn[j * n + i] = Math.max(torn[j * n + i]!, Math.min(1, w + 0.8 - Math.hypot(i - x, j - y)));
+        }
+      if (width > 1.2 && at > 8 && rnd() < 0.045) tear(x, y, h + (rnd() < 0.5 ? -1 : 1) * (0.6 + rnd() * 0.6), length * 0.45, width * 0.6);
+    }
   };
+  if (crazed)
+    for (const [cx, cy, rays] of [[0.42, 0.55, 7], [0.78, 0.24, 4]] as const)
+      for (let k = 0; k < rays; k++) tear(cx * n, cy * n, ((k + 0.6 * rnd()) / rays) * Math.PI * 2, n * (0.3 + 0.3 * rnd()), 2.2);
   for (let y = 0; y < n; y++)
     for (let x = 0; x < n; x++) {
       const pore = noise(x, y, 3);
       const soft = noise(x >> 3, y >> 3, 4);
       let k = 1 - 0.05 * soft - (pore > 0.93 ? 0.14 : 0.04 * pore);
-      if (crazed) {
-        const gx = (x / n) * grid;
-        const gy = (y / n) * grid;
-        let a = 9;
-        let b = 9;
-        for (let j = Math.floor(gy) - 1; j <= Math.floor(gy) + 1; j++)
-          for (let i = Math.floor(gx) - 1; i <= Math.floor(gx) + 1; i++) {
-            const p = point(i, j);
-            const d = Math.hypot(p[0] - gx, p[1] - gy);
-            if (d < a) [a, b] = [d, a];
-            else if (d < b) b = d;
-          }
-        const crack = Math.max(0, 1 - (b - a) / 0.16);
-        k = k * 0.66 * (1 - 0.72 * crack);
-      }
+      if (crazed) k = k * (0.8 - 0.08 * soft) * (1 - 0.74 * Math.max(0, torn[y * n + x]!));
       const i = (y * n + x) * 4;
       px[i] = 232 * k;
       px[i + 1] = 226 * k;
@@ -138,13 +144,13 @@ function pillow(scene: Scene, dented: boolean): Mesh {
           c[axis] = sign;
           c[u] = (i / N) * 2 - 1;
           c[v] = (j / N) * 2 - 1;
-          const r = (Math.abs(c[0]!) ** 7 + Math.abs(c[1]!) ** 7 + Math.abs(c[2]!) ** 7) ** (1 / 7);
+          const r = (Math.abs(c[0]!) ** 6 + Math.abs(c[1]!) ** 6 + Math.abs(c[2]!) ** 6) ** (1 / 6);
           const p = c.map((q) => (q / r) * 0.5);
           if (axis === 2) {
             // Broad faces: a little lumpy, or beaten in towards the middle.
             const rim = Math.max(Math.abs(c[0]!), Math.abs(c[1]!));
             const lump = noise(i, j, sign + 5);
-            p[2]! -= sign * (dented ? (1 - rim ** 3) * (0.07 + 0.1 * lump) : (1 - rim ** 3) * 0.02 * lump);
+            p[2]! -= sign * (dented ? (1 - rim ** 3) * (DENT * (0.4 + 0.6 * lump)) : (1 - rim ** 3) * 0.02 * lump);
           }
           const at = pos.length / 3;
           pos.push(p[0]!, p[1]!, p[2]!);
@@ -157,7 +163,7 @@ function pillow(scene: Scene, dented: boolean): Mesh {
           const a = first + j * (N + 1) + i;
           const quad = [a, a + 1, a + N + 2, a, a + N + 2, a + N + 1];
           // Outward: turned round where the two axes across run the other way.
-          const flip = (axis === 2 ? sign > 0 : sign < 0) !== (axis === 0);
+          const flip = axis === 2 ? sign > 0 : sign < 0;
           idx.push(...(flip ? quad.reverse() : quad));
         }
     }
@@ -226,7 +232,7 @@ export class FoamWall {
     const core = kit.core.createInstance(`foamcore_${id}`);
     core.isPickable = false;
     core.parent = node;
-    core.scaling.set(half[0] * 2 - 0.05, half[1] * 2 - 0.05, half[2] * 2 - 0.14);
+    core.scaling.set(half[0] * 2 - 0.05, half[1] * 2 - 0.05, half[2] * 2 * (1 - 2 * CORE_IN));
     core.position.y = half[1];
     this.smooth = smoothCells(percent);
     for (let i = 0; i < CELLS; i++) this.cells.push(this.cell(i, this.order.indexOf(i) < CELLS - this.smooth));

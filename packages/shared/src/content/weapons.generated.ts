@@ -4329,7 +4329,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       tracer: '#e6e2d2',
       hold: { style: 'long', grip: [0, -0.075, -0.125], support: [0, -0.08, 0.17], shoulder: [0, 0.03, -0.38] },
       muzzleAt: [0, 0.062, 0.4],
-      sound: 'fire.repulsion',
+      sound: 'fire.foam',
       muzzle: { effect: 'none' },
     },
   },

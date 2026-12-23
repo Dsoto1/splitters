@@ -15,6 +15,7 @@ interface ClientCover {
   node: TransformNode;
   bodies: ReturnType<PhysicsWorld['createBox']>[];
   pos: Vec3;
+  yaw: number;
   /** Half its height (m). */
   hy: number;
   /** A planted weapon's code and its planter's slot (sandbags: none). */
@@ -59,8 +60,8 @@ export class CoverState {
   constructor(
     private readonly scene: Scene,
     private readonly physics: PhysicsWorld,
-    /** Something comes off: a whole cover breaking, foam's or not, or the crumbs of a foam cell. */
-    private readonly broke: (at: Vec3, what: 'cover' | 'foam' | 'crumbs') => void,
+    /** Something comes off (a whole cover breaking, foam's or not, or the crumbs of a foam cell), or foam sets (`set`). */
+    private readonly broke: (at: Vec3, what: 'cover' | 'foam' | 'crumbs' | 'set') => void,
     private readonly models?: ModelLibrary,
   ) {}
 
@@ -81,7 +82,8 @@ export class CoverState {
       const node = shape.foam ? this.stand(id, pos, yaw) : this.build(id, pos, yaw, shape);
       const foam = shape.foam && new FoamWall(this.scene, id, node, shape.half, percent, !this.first);
       set ||= !!foam;
-      this.covers.set(id, { node, bodies, pos, hy: shape.half[1], kind, owner, ...(foam ? { foam } : {}) });
+      if (foam && !this.first) this.broke({ x, y: y + shape.half[1], z }, 'set');
+      this.covers.set(id, { node, bodies, pos, yaw, hy: shape.half[1], kind, owner, ...(foam ? { foam } : {}) });
       changed = true;
     }
     for (const [id, c] of this.covers) {
@@ -99,6 +101,21 @@ export class CoverState {
     }
     this.first = false;
     if (changed) this.physics.commit();
+  }
+
+  /** Whether a round that stopped at `p` stopped in foam. */
+  foamAt(p: Vec3): boolean {
+    for (const c of this.covers.values()) {
+      if (!c.foam) continue;
+      const half = coverShape(c.kind).half;
+      const dx = p.x - c.pos.x;
+      const dz = p.z - c.pos.z;
+      const sin = Math.sin(c.yaw);
+      const cos = Math.cos(c.yaw);
+      // (A few centimetres past its faces: where a round stopped is sent rounded.)
+      if (Math.abs(dx * cos - dz * sin) < half[0] + 0.05 && Math.abs(dx * sin + dz * cos) < half[2] + 0.05 && p.y > c.pos.y - 0.05 && p.y < c.pos.y + half[1] * 2 + 0.05) return true;
+    }
+    return false;
   }
 
   /** Your own planted shield within reach of `feet` (Use takes it back: the server's rule, Match.takeShield). */

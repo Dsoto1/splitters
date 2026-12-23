@@ -298,7 +298,7 @@ import { TriggerLatch, shotDelay } from './triggerLatch.ts';
 import { OwnRounds, settleLate, shotStops } from './ownRounds.ts';
 import { drawOwnShot, hitKickOf, nearness } from './ownShot.ts';
 import { VehiclePrediction, predictVehicles } from './vehiclePrediction.ts';
-import { SessionAudio } from './sessionAudio.ts';
+import { FOAM_SOUNDS, SessionAudio } from './sessionAudio.ts';
 import type { Ear } from '../audio/ears.ts';
 import { topScorer } from '../audio/announcer.ts';
 import { ownLine, streakLine } from './ownLines.ts';
@@ -1601,6 +1601,7 @@ export class GameSession {
     window.addEventListener(ROOM_LIGHTS_EVENT, () => (roomBox.checked = roomLightsOn()), { signal });
     // A round landing in the level sounds like what it struck (its surface type's sound family: bark knocks, metal rings).
     this.sfx.worldImpact = (from, to) => {
+      if (this.covers?.foamAt(to)) return FOAM_SOUNDS.hit;
       const struck = this.view.surfaceStruck(from, to);
       return impactSoundId(struck ? impactStyle(struck).sound : 'hard');
     };
@@ -3361,9 +3362,10 @@ export class GameSession {
         if (this.local.portals.length) this.local.portalOn = this.scenario.portalOn;
         this.mounts = new MountState(loaded.map, physics);
         this.covers = new CoverState(this.view.scene, physics, (at, what) => {
+          if (what === 'foam' || what === 'set') this.sfx.foam(what, at);
           if (what === 'cover') this.view.debris(at, '#b39b6b', 0.7);
           else if (what === 'foam') this.view.debris(at, FOAM_COLOR, 0.7, 16, 0.7);
-          else this.view.debris(at, FOAM_COLOR, 0.25, 3, 0.4);
+          else if (what === 'crumbs') this.view.debris(at, FOAM_COLOR, 0.25, 3, 0.4);
         }, this.view.models);
         // (The cannon lies on this map: whoever shoots it, the first wall is ready to be drawn.)
         if (loaded.map.entities.some((e) => e.kind === 'pickup' && e.item === 'core.weapon_barrier_foam')) this.covers.warmFoam();

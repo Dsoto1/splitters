@@ -1433,6 +1433,52 @@
       "label": "Freeze: synthesised",
       "variants": 3
     },
+    "fire.foam": {
+      "label": "Barrier Foam: hollow wet thoomp (synthesised)",
+      "synth": "foamshot",
+      "gain": 0.6,
+      "range": "mid",
+      "jitter": 0.05,
+      "variants": 2
+    },
+    "foam.set": {
+      "label": "Barrier Foam: squeaks as it sets (synthesised)",
+      "synth": "foamset",
+      "gain": 0.32,
+      "range": "mid",
+      "jitter": 0.06,
+      "variants": 3
+    },
+    "foam.hit": {
+      "label": "Barrier Foam: a round stopped, a dull pock (synthesised)",
+      "synth": "foamhit",
+      "gain": 0.5,
+      "range": "mid",
+      "jitter": 0.1,
+      "variants": 3
+    },
+    "foam.break": {
+      "label": "Barrier Foam: a dry crunch as it breaks (synthesised)",
+      "synth": "foambreak",
+      "gain": 0.7,
+      "range": "mid",
+      "jitter": 0.05,
+      "variants": 3
+    },
+    "pickup.barrier_foam": {
+      "label": "Barrier Foam: picked up (Designed Mega Steam Lever-001, SoundMorph)",
+      "gain": 0.53,
+      "range": "mid",
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "SoundMorph - MECHANISM/Mechanism -  Designed Mega Steam Lever-001.wav",
+          "start": 0,
+          "length": 1.1,
+          "fade": 0.5
+        }
+      ]
+    },
     "pickup.uav": {
       "synth": "beep",
       "gain": 0.45,

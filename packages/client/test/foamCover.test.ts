@@ -6,7 +6,7 @@ import { PhysicsWorld, getWeapon, initPhysics, weaponCode, type CoverSnapshot } 
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { showCharges } from '../src/game/foamPucks.ts';
 import { CoverState, coverShape } from '../src/game/coverState.ts';
-import { SKIN_SECONDS, SWELL_SECONDS, crazeOrder, smoothCells, swell } from '../src/game/foamWall.ts';
+import { CORE_IN, foamKit, SKIN_SECONDS, SWELL_SECONDS, crazeOrder, smoothCells, swell } from '../src/game/foamWall.ts';
 
 beforeAll(() => initPhysics());
 
@@ -65,6 +65,40 @@ describe('a foam wall on the page', () => {
     expect(out()).toBe(0);
   });
 
+  it('no dent reaches the dark core: a crazed cell never looks open', () => {
+    const scene = new Scene(new NullEngine());
+    const kit = foamKit(scene);
+    for (const m of [kit.smooth, kit.crazed]) {
+      const p = m.getVerticesData('position')!;
+      // The front's points well inside its rim.
+      let least = 1;
+      for (let i = 0; i < p.length; i += 3) if (Math.abs(p[i]!) < 0.35 && Math.abs(p[i + 1]!) < 0.35) least = Math.min(least, Math.abs(p[i + 2]!));
+      expect(least).toBeGreaterThan(0.5 - CORE_IN + 0.02);
+    }
+  });
+
+  it('every face of a cell is seen from outside: its corners run the way its light does', () => {
+    const kit = foamKit(new Scene(new NullEngine()));
+    for (const m of [kit.smooth, kit.crazed]) {
+      const p = m.getVerticesData('position')!;
+      const idx = m.getIndices()!;
+      const box = kit.core.getVerticesData('position')!;
+      const boxIdx = kit.core.getIndices()!;
+      // Which way round a triangle runs, seen from the middle: the box built by Babylon says which is right.
+      const turn = (q: ArrayLike<number>, at: ArrayLike<number>, i: number) => {
+        const [a, b, c] = [0, 1, 2].map((k) => [0, 1, 2].map((d) => q[at[i + k]! * 3 + d]!)) as [number[], number[], number[]];
+        const e = b.map((x, d) => x - a[d]!);
+        const f = c.map((x, d) => x - a[d]!);
+        const n = [e[1]! * f[2]! - e[2]! * f[1]!, e[2]! * f[0]! - e[0]! * f[2]!, e[0]! * f[1]! - e[1]! * f[0]!];
+        return Math.sign(n[0]! * (a[0]! + b[0]! + c[0]!) + n[1]! * (a[1]! + b[1]! + c[1]!) + n[2]! * (a[2]! + b[2]! + c[2]!));
+      };
+      const right = turn(box, boxIdx, 0);
+      let wrong = 0;
+      for (let i = 0; i < idx.length; i += 3) if (turn(p, idx, i) !== right) wrong++;
+      expect(wrong).toBe(0);
+    }
+  });
+
   it('is seen at once, at its full face after 0.15 s, fat after 0.4 s', () => {
     for (const k of swell(0)) expect(k).toBeGreaterThan(0.3);
     expect(swell(SKIN_SECONDS).slice(0, 2)).toEqual([1, 1]);
@@ -75,7 +109,7 @@ describe('a foam wall on the page', () => {
     const scene = new Scene(new NullEngine());
     const physics = new PhysicsWorld([{ min: [-20, -1, -20], max: [20, 0, 20] }] as never);
     const broke: string[] = [];
-    const covers = new CoverState(scene, physics, (_at, what) => broke.push(what));
+    const covers = new CoverState(scene, physics, (_at, what) => what !== 'set' && broke.push(what));
     const cells = (id: number, source: string) => scene.meshes.filter((m) => m.name === `foamcell_${id}` && (m as unknown as { sourceMesh: { name: string } }).sourceMesh.name === source).length;
     return { scene, covers, broke, smooth: (id: number) => cells(id, 'foamSmooth'), crazed: (id: number) => cells(id, 'foamCrazed') };
   };
