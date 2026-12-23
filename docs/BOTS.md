@@ -32,8 +32,10 @@ a cheap score:
 
 A little randomness (0-3) separates near-equal points (a round's first spawns spread over all of them). Then the
 best eight are checked for enemies within 50 m with a clear sight line to the spawn (the four nearest
-each): −35 for every one that can see it (at most 32 rays a spawn). One is then picked **at random among the best
-three within 8 of the best**, so nobody can learn where the next spawn will be and a few points share the load.
+each): −35 for every one that can see it (32 rays). Where that puts a point in front that hasn't been checked, it is
+checked too, and so on down the list: no start is ever at a point nobody looked at (SPAWN-UNSEEN; before, an open map
+gave a worse point, beside an enemy, because the best eight were all in view). One is then picked **at random among the
+best three within 8 of the best**, so nobody can learn where the next spawn will be and a few points share the load.
 **Squad spawn** (team modes, 70 % of spawns, beside a teammate out of the fight with no enemy within 20 m): of up to
 four such teammates at random, the one nearest the fight that no enemy can see (the three nearest within 50 m
 checked), else the spawn point.
