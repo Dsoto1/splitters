@@ -215,6 +215,38 @@ time in the source log and `analyse.mjs` counts it as 60 s; CI's own plan had th
 **So far:** the reserve does what it was built for, at no visible runner cost. Not known yet: the queue cost on a busy
 evening, and a real retry running inside the reserve.
 
+## The window so far: 21 full runs, measured 00:30 UTC, 23 Dec 2026
+
+Every full run planned on the trial from 21 Dec 22:12 UTC to 23 Dec 00:01 UTC, both lanes' and all flows, beside the six
+full runs on 16 shards (the baseline's five and the 0.12.0 release's first check). First attempts only: a re-run repeats
+just what failed. All rows: `window-so-far.md`.
+
+| | 20 shards, 21 runs | 16 shards, 6 runs |
+|---|---|---|
+| Flows with a result (lane B's) | 2,706 (771) | 733 (195) |
+| Needed a second attempt, or failed | 10 (8 passed on the second; `story` and `splitscreen6` failed) | 6 |
+| **Retries not started** | **1** | **3** |
+| **Deadline overruns** | **0** | **2** |
+| **Flows left out because the time was up** | **0** | **2** |
+| Flows a repeat would not have fitted for, after their shard's last one | 47 (1.7 %) | 78 (10.6 %) |
+| Longest e2e job, min / median / max | 29 / 32 / 40 min | 36 / 41 / 41 min |
+| Whole run, min / median / max | 42 / 50 / 104 min | 46 / 71 / 145 min |
+| Runner minutes, min / median / max | 519 / 557 / 621 | 499 / 543 / 562 |
+
+- **The one retry that wasn't started:** `splitscreen6` on the first fixes-b check (50975105983, shard 15). Its attempt took
+  852 s, twice the 7 minutes the shard kept in reserve for it, and 867 s were left; run.mjs wants 60 s to spare. So the
+  reserve holds for a flow that takes as long as planned, not for one that fails slowly.
+- **The queue still decides how long a run takes.** The three longest (85, 94 and 104 minutes) ran beside each other on
+  22 Dec from 04:47 UTC, up to four runs at once. The other 18 took 42 to 60 minutes. The old runs had the same trouble
+  (145 minutes in the worst), so the two whole-run rows don't compare the plans by themselves.
+- **Runner minutes:** the median is 14 higher; the suite has also grown (127 to 131 flows).
+- **`splitpose`, lane B's longest flow, varies most:** 595 s in the trial's first run, 1,036 s in the last (618 planned).
+  SPLITPOSE-TIME is in QUEUE.
+
+To repeat it, with the newer runs added to `window-runs.tsv`: `node jobs.mjs window-runs.tsv jobs.json && node logs.mjs
+jobs.json e2e.json && node trial.mjs window-runs.tsv jobs.json e2e.json`. The closeout is due when the window ends, 28 Dec
+22:11 UTC.
+
 ## Next
 
 The same tables for each further full run inside the window, to 28 December.
