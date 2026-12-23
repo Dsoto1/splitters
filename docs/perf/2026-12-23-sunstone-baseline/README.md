@@ -1,6 +1,6 @@
 # Sunstone Crag before the in-house rocks and debris
 
-Perf session, 23 Dec 2026, 03:35 UTC. Main 0405fcfc8. **Counts only, software drawing**: nothing here says how fast the map runs.
+Perf session, 23 Dec 2026, 03:31 UTC. Main 0405fcfc8. **Counts only, software drawing**: nothing here says how fast the map runs.
 
 The "before" for lane A's families: run the same command after each one and lay the two files side by side.
 
