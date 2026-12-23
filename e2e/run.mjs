@@ -17467,6 +17467,20 @@ async function arsenalFlow(browser) {
     for (const p of m.projectiles) if (p.spec.float) p.popped = true;
   });
   await simWait(page, (m) => !m.projectiles.some((p) => p.spec.float), null, T(10000));
+  // The Barrier Foam Cannon: fired at the ground a few metres out, its wall is drawn as foam (eight cells), and gone from
+  // the picture once shot to pieces. (The trigger held until a wall stands: with a bot in the way the charge comes back.)
+  await page.evaluate(() => (window.__give('core.barrier_foam'), (window.__cs.input.pitch = -0.3), (window.__autoInput = { buttons: 2 })));
+  const foamStands = await simWait(page, (m, me) => m.covers.some((c) => c.by === me), null, T(15000));
+  await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
+  const foamCells = () => window.__cs.view.scene.meshes.filter((m) => /^foamcell_\d+$/.test(m.name) && m.isEnabled()).length;
+  const foamDrawn = await page.waitForFunction(`(${foamCells})() >= 8`, null, { timeout: T(8000) }).then(() => true, () => false);
+  // (Nothing of it stays for the checks below: the globs still flying go too.)
+  await simWait(page, (m, me) => {
+    for (const c of [...m.covers]) if (c.by === me) m.damageCover(c, 999);
+    return !m.projectiles.some((p) => p.spec.cover) && !m.covers.some((c) => c.by === me);
+  }, null, T(10000));
+  const foamGone = await page.waitForFunction(`(${foamCells})() === 0`, null, { timeout: T(8000) }).then(() => true, () => false);
+  check(foamStands && foamDrawn && foamGone, `the Barrier Foam Cannon's wall is drawn as foam where it lands and gone once shot to pieces (${foamStands}, ${foamDrawn}, ${foamGone})`);
   await page.waitForFunction(() => window.__zonesSeen.size > 0 || window.__cs.view.scene.transformNodes.some((n) => n.name.startsWith('zone_')), null, { timeout: T(4000) }).catch(() => {});
   const zones = await page.evaluate(() => [...window.__zonesSeen, ...window.__cs.view.scene.transformNodes.filter((n) => n.name.startsWith('zone_')).map((n) => n.name.slice(5))]);
   check(zones.length > 0, `hazards are drawn on the ground (${[...new Set(zones)].join(', ')})`);

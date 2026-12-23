@@ -29,7 +29,7 @@ zooms.
 **How it is built.** The rule is the projectile's `cover` (`{ half, health, each }`, content/weapons/barrier_foam.json; `Match.deployCover`): the sandbags' own path with an owner's count. On the wire a cover row's kind is the weapon's code. A page that doesn't know the code draws sandbags.
 
 **How it looks.**
-- `game/foamWall.ts`: eight cells round a dark core, all copies of two shared shapes. The skin is there in 0.15 s, full size in 0.4 s. Damage crazes cells one at a time in an order made from the wall's id, the same on every page; a crazed cell is dented and torn, never open (a test measures that no dent reaches the core), because the wall still stops everything. Shot down, it breaks into the game's own debris in foam's colour; an oldest wall that makes room sinks instead.
+- `game/foamWall.ts`: eight cells round a dark core, all copies of two shared shapes. The whole face is there from its first picture, as it stops shots from its first tick; only its depth grows, over 0.4 s. Damage crazes cells one at a time in an order made from the wall's id, the same on every page; a crazed cell is dented and torn, never open (a test measures that no dent reaches the core), because the wall still stops everything. Shot down, it breaks into the game's own debris in foam's colour; an oldest wall that makes room sinks instead.
 - `game/foamPucks.ts`: four pucks on the gun show its charges, on your own gun; the HUD shows them as pips.
 - No flash and no light anywhere in it.
 - `CoverState.warmFoam` builds shapes and surfaces when the match loads (the pickup is on the map) or somebody carries the gun, so the first wall costs nothing mid-fight.

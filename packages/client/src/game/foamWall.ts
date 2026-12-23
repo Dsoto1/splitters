@@ -22,8 +22,7 @@ export const FOAM_CELLS = [4, 2] as const;
 const CELLS = FOAM_CELLS[0] * FOAM_CELLS[1];
 /** Foam's colour, for its glob, its crumbs and its debris. */
 export const FOAM_COLOR = '#ddd8c9';
-/** The skin stands at its full height and width after this long, the cells are fat after the second (s). */
-export const SKIN_SECONDS = 0.15;
+/** The skin has its full height and width at once; the cells are fat after this long (s). */
 export const SWELL_SECONDS = 0.4;
 /** An oldest wall that makes room for a third sinks this long (s). */
 export const SLUMP_SECONDS = 0.5;
@@ -45,11 +44,12 @@ export function crazeOrder(id: number): number[] {
   return order;
 }
 
-/** A setting wall's size `t` seconds in, across, up and in depth: a thin skin over the whole face first, then it fattens. */
+/**
+ * A setting wall's size `t` seconds in, across, up and in depth. It stops shots over its whole face from its first tick, so
+ * the whole face is there in its first picture, as a thin skin: only the depth grows.
+ */
 export function swell(t: number): [number, number, number] {
-  const ease = (k: number) => 1 - (1 - Math.max(0, Math.min(1, k))) ** 2;
-  const skin = ease(t / SKIN_SECONDS);
-  return [0.6 + 0.4 * skin, 0.45 + 0.55 * skin, 0.35 + 0.65 * ease((t - SKIN_SECONDS / 2) / (SWELL_SECONDS - SKIN_SECONDS / 2))];
+  return [1, 1, 0.35 + 0.65 * (1 - (1 - Math.max(0, Math.min(1, t / SWELL_SECONDS))) ** 2)];
 }
 
 /** An oldest wall going: it sinks and spreads a little. */
