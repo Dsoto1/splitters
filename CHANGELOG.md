@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Added: MapMaker's Problems list names a pickup or a player start that lies under the ground, and how deep. A click on the line selects it.
 - Fixed: in MapMaker, the preview of a light (or of a set piece or structure with lamps) gives no light once it is put away, as the pointer leaves the map or you take another tool. It went on lighting the place you pointed at last.
 - Fixed: in MapMaker, a building's card says when its ground floor hangs in the air: a room drawn from Level 8 up, or a structure placed on an upper level, with nothing right under it. It said so only of upper floors with their supports off.
 - Fixed: in MapMaker, the question before a change of Structure theme says that "Keep current look" doesn't keep the frames of doors and windows in built walls: they take the new theme's trim.

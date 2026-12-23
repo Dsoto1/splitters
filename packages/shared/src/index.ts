@@ -215,6 +215,7 @@ export * from './editor/supports.ts';
 export * from './editor/ceilings.ts';
 export * from './editor/buildUp.ts';
 export * from './editor/issueFixes.ts';
+export * from './editor/buried.ts';
 export * from './editor/tunnelRun.ts';
 export * from './editor/templates.ts';
 export * from './editor/changeGrid.ts';

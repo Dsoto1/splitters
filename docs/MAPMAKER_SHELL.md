@@ -75,6 +75,11 @@ frames it, as the list's row does (`problemPins.ts`). Map-wide problems have a n
 and below, not in Plan view or the Structure Designer, at most 40. They are steady badges (Reduce flashing: nothing
 blinks or pulses), editor-only, never in play. View → Problems as pins turns them off (remembered in this browser).
 
+**In the ground.** A pickup or a player start more than 5 cm under the ground is a problem of its own, with how deep it
+lies ("Pickup 26 lies 38 cm under the ground"; `pickup.buried`, `spawn.buried`, shared `editor/buried.ts`). The check goes
+by the ground as MapMaker shows it, so it also names what the ground was raised over later. What stands in a tunnel or a
+cellar isn't named: the ground is cut away there, or a floor right under it carries it.
+
 ## Tests
 
 The e2e flow `editorshell` checks the new map's start, the bay names (status bar and view), the File menu's Save

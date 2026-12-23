@@ -1,4 +1,5 @@
 import {
+  buriedIssues,
   coreCatalog,
   ctfSpawnIssues,
   initPhysics,
@@ -141,7 +142,7 @@ export class MapChecks {
   settle(): void {
     if (!this.stale) return;
     this.stale = false;
-    this.app.issues = [...validateMap(this.app.doc), ...ctfSpawnIssues(this.app.doc), ...this.portIssues()];
+    this.app.issues = [...validateMap(this.app.doc), ...this.placeIssues()];
   }
 
   private sendCheck(token: number): void {
@@ -199,7 +200,7 @@ export class MapChecks {
   /** The checks of the document as it is now came back: the issues list, the overlaps, and navigation next. */
   private checked(token: number, issues: ValidationIssue[], spots: CoplanarSpot[], zIssues: ValidationIssue[]): void {
     this.stale = false;
-    this.app.issues = [...issues, ...ctfSpawnIssues(this.app.doc), ...this.portIssues()];
+    this.app.issues = [...issues, ...this.placeIssues()];
     if (this.app.issues.some((i) => i.severity === 'error')) {
       this.navIssues = [];
       this.padIssues = [];
@@ -393,6 +394,12 @@ export class MapChecks {
     }
     clearNavCheck();
     this.renderIssues();
+  }
+
+  /** MapMaker's own warnings, on the page: a CTF start far from its flag, a port with a wall in it, and what lies in the ground as it is shown. */
+  private placeIssues(): ValidationIssue[] {
+    const { viewDoc, shownGround } = this.app;
+    return [...ctfSpawnIssues(this.app.doc), ...this.portIssues(), ...buriedIssues({ ...viewDoc, terrain: shownGround }, this.app.mapBoxes())];
   }
 
   /** A set piece's port with a wall in it (MapMaker's warning; the outline shows it red): one per port. */
