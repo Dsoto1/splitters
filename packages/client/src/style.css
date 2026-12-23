@@ -3127,7 +3127,7 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 /* The box about your last death: under that line and the one that says who you watch (a short view has no room for it; the feed says it). */
 #hud.hud-split #death-recap { bottom: 44px; }
 @media (max-height: 520px) { #hud.hud-split #death-recap { display: none; } }
-#hud:has(#loading-screen:not([hidden])) ~ #hud.hud-seat { visibility: hidden; }
+#hud:not(.hud-seat):has(#loading-screen:not([hidden])) ~ #hud.hud-seat { visibility: hidden; }
 /* A player's wheels open in their own view, sized to it. */
 #hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) { position: absolute; }
 #hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-ring, #hud.hud-split > #weapon-wheel .ww-ring.ww-cats { width: auto; height: min(98%, 480px); }
