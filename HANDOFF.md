@@ -5,7 +5,10 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
-## Claim (2026-12-23 00:56 UTC, a helper of lane B's lead): MODE-02, a read-only study of Capture the Flag first, then Fort Wars and King of the Hill
+## Claim RELEASED (01:01 UTC 2026-12-23, lane B's lead; written here 01:15 UTC): MODE-02 is `claude/focused-noether-w2thij`'s
+- The helper that claimed it at 00:56 UTC was stopped before it wrote anything: the owner gives the four studies out themselves. Nobody of lane B holds MODE-02; the session on `claude/focused-noether-w2thij` can take its claim again and go on in its own docs/reviews/mode-02.md. This branch never lands.
+
+## (Released) Claim of 2026-12-23 00:56 UTC, a helper of lane B's lead: MODE-02, a read-only study of Capture the Flag first, then Fort Wars and King of the Hill
 - One file, `docs/reviews/mode-02.md`, on `wip/review-mode-02` from main 0405fcfc8 (owner's decision of 00:49 UTC 23 Dec, GPT's MASTER 0097077e3, "Mode worker briefs").
 - From the source, results and pictures that exist: nothing built, played, measured, checked or landed; the mode fixes 1 to 6 (docs/bots/) stay as they are.
 
