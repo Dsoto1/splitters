@@ -28262,6 +28262,23 @@ async function cardAboveVote(page, w, h, who = '') {
     return out;
   });
   check(news[1] === true && news[5] === true, `${who}${w}×${h}: one new thing and five are whole on the card, with your XP, level and level-up, above its choices and clear of the Next line (${JSON.stringify(news)})`);
+  // Every number's name stays in its own tile, with a wave mode's as well ("Waves survived" ran into the next one).
+  const names = await page.evaluate(() => {
+    const stats = document.querySelector('#match-progress .mp-stats');
+    const tile = document.createElement('div');
+    tile.innerHTML = '<b>7</b><span>Waves survived</span>';
+    stats.insertBefore(tile, stats.lastElementChild);
+    const out = [...stats.children].flatMap((d) => {
+      const text = document.createRange();
+      text.selectNodeContents(d.lastElementChild);
+      const past = text.getBoundingClientRect().right - d.getBoundingClientRect().right;
+      return past > 0 ? [`${d.lastElementChild.textContent} ${past.toFixed(1)} px`] : [];
+    });
+    const n = stats.children.length;
+    tile.remove();
+    return { n, out };
+  });
+  check(names.n === 8 && names.out.length === 0, `${who}${w}×${h}: each of the card's numbers has its name inside its tile (${JSON.stringify(names)})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/vote-card-${who ? 'two-' : ''}${w}x${h}.png`, timeout: T(60000) }).catch(() => {});
 }
 
