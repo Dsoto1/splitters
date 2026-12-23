@@ -137,6 +137,13 @@ bot (its route refreshed every half second) climbed back to that end and dithere
 (Iron Maw's pit ladder: one bot for 111 s). A squad's single file doesn't hold at a ladder (spacing never did: bodies
 don't block each other). A bot going for a pickup whose next leg is a ladder with two or more teammates at its end or
 on it leaves that pickup for 20 s (`ladderBusy`). `tools/bots/ladders.ts` measures waits and crowds per ladder.
+**Ladders behind a rail (2026-12-23, LADDER-HOP).** A ladder's foot or top can be a ledge too small for the navmesh, with
+a rail between it and the floor (Express Lobby's lift shafts). Its link still starts and ends on that floor, but where
+something solid stands between (0.6 or 0.9 m up), the ledge is kept with the link (`NavWorld.ledges`, in the export too)
+and a route over it goes by the ledge: hop the rail (`overRail`), stand on it to within 0.2 m (`LEDGE_RADIUS`), climb. A
+route asked for from the ledge itself starts there (`fromLedge`). Before, bots walked at the rail under the ceiling and
+hopped on the spot. A bot held on any ladder's rungs by the edge of the floor above for a third of a second pushes itself
+off the wall with a press of jump (`underSlab`).
 On a ladder's rungs, or at its end with the ladder as the leg ahead (`onSteepLeg`), a bot looks straight the way the
 ladder goes: no glances, pre-aims, corner checks or room clearing (2026-12-11). A ladder takes a body from the ground
 only when it walks in facing it (`LADDER_FACING`, within 60°: docs/GUNPLAY_SPEC.md, "Ladders"), and on the rungs a look

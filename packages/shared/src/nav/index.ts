@@ -222,6 +222,13 @@ export interface NavEscape {
 }
 const NO_ESCAPE: readonly NavEscape[] = [];
 
+/** A ladder's link whose foot or top is behind something solid from the ground it joins (NavWorld.ledges): the places between. */
+export interface LedgeLink {
+  start: Vec3;
+  end: Vec3;
+  via: readonly Vec3[];
+}
+
 /**
  * A built navmesh as data (NavWorld.export): Detour's tile with the build's polygon flags and areas in it, and what the
  * build worked out beside it. NavWorld.import makes the same NavWorld again without building: MapMaker's navigation
@@ -237,6 +244,8 @@ export interface NavExport {
   exposedArea: number;
   parkour: ParkourLink[];
   walkReach: Uint8Array | null;
+  /** NavWorld.ledges (none in an export kept from before them). */
+  ledges?: LedgeLink[];
 }
 
 const boxes = new WeakMap<NavGraph, Float32Array>();
@@ -286,6 +295,16 @@ function outside(p: readonly Vec3[], discs: readonly Disc[]): boolean {
   return true;
 }
 
+/** Something solid between two places on one level, at a height a body walks into and doesn't step over. */
+function shutOff(physics: PhysicsWorld, a: Vec3, b: Vec3): boolean {
+  const d = { x: b.x - a.x, y: 0, z: b.z - a.z };
+  const len = hypot(d.x, d.z);
+  if (len < 0.05) return false;
+  const y = Math.max(a.y, b.y);
+  const dir = { x: d.x / len, y: 0, z: d.z / len };
+  return [0.6, 0.9].some((h) => physics.moveRay({ x: a.x, y: y + h, z: a.z }, dir, len) !== null);
+}
+
 /**
  * Navigation mesh generated from map geometry, so bots work on any Classic
  * Grid layout without authored waypoints (MASTER_SPEC_V2 §7, MULTIPLAYER_AI_SCALE).
@@ -302,7 +321,7 @@ export class NavWorld {
    * scaffold, a roof bots land on), as many as they need (audit.ts trapExits; a map without such patches gets none,
    * and its navmesh is the same as without).
    */
-  static build(boxes: readonly WorldBox[], extra: { positions: Float32Array; indices: Uint32Array } | null = null, links: readonly { start: Vec3; end: Vec3; reach?: Vec3 }[] = [], snapped = false, drops: DropOptions | null = null): NavWorld {
+  static build(boxes: readonly WorldBox[], extra: { positions: Float32Array; indices: Uint32Array } | null = null, links: readonly { start: Vec3; end: Vec3; reach?: Vec3; ladder?: true }[] = [], snapped = false, drops: DropOptions | null = null): NavWorld {
     // The ground round a built map is for players to stand on, not somewhere bots go; an open door's leaf is not kept
     // off 0.8 m like a wall (WorldBox.navThrough), but cut out with a body's room round it (navThroughCarves).
     const box = boxesToTriangles(boxes.filter((b) => b.sourceId !== 'ground' && !b.navThrough));
@@ -339,11 +358,17 @@ export class NavWorld {
       };
       if (!relink) return done(world);
       // Jump links must start and end on the mesh: snap them to it, then build again with the links in.
+      const ledges: LedgeLink[] = [];
       const onMesh = links.flatMap((l) => {
         // Lift links say how far to look (level with the platform's stop, so the far end isn't snapped back onto the platform below).
         const start = world.closestPoint(l.start, l.reach ?? { x: 1.5, y: 2, z: 1.5 });
         const end = world.closestPoint(l.end, l.reach ?? { x: 2.5, y: 3, z: 2.5 });
-        return start && end ? [{ start, end }] : [];
+        if (!start || !end) return [];
+        if (l.ladder && drops) {
+          const via = [...(shutOff(drops.physics, l.start, start) ? [l.start] : []), ...(shutOff(drops.physics, l.end, end) ? [l.end] : [])];
+          if (via.length) ledges.push({ start, end, via });
+        }
+        return [{ start, end }];
       });
       // Parkour (nav/parkour.ts): drops, gap jumps and jumps up a player makes, played through the movement code.
       const parkour = drops && !drops.noParkour ? parkourLinks(world, drops.physics, drops, drops.gravity ?? 1, linkPairs(world, onMesh), drops.spawns) : [];
@@ -360,6 +385,7 @@ export class NavWorld {
         built.disableInsideSolid(drops.physics, drops.solids);
       }
       built.drops = exits.length;
+      built.ledges = ledges;
       built.setParkour(parkour, walkOnly);
       return done(built);
     } finally {
@@ -382,6 +408,7 @@ export class NavWorld {
       exposedArea: this.exposedArea,
       parkour: this.parkour.map((l) => ({ ...l, start: { ...l.start }, end: { ...l.end } })),
       walkReach: this.walkReach ? this.walkReach.slice() : null,
+      ledges: this.ledges.map((l) => ({ start: { ...l.start }, end: { ...l.end }, via: l.via.map((v) => ({ ...v })) })),
     };
   }
 
@@ -393,6 +420,7 @@ export class NavWorld {
     world.lowSpans = data.lowSpans;
     world.drops = data.drops;
     world.insideSolid = data.insideSolid;
+    world.ledges = data.ledges ?? [];
     world.exposed = data.exposed;
     world.exposedArea = data.exposedArea;
     world.setParkour(
@@ -400,6 +428,46 @@ export class NavWorld {
       data.walkReach ? data.walkReach.slice() : null,
     );
     return world;
+  }
+
+  /**
+   * Ladders whose foot or top is a ledge behind a rail, too small for the navmesh (LADDER-HOP; Express Lobby's lift
+   * shafts): their links start and end on the floor behind the rail, and a route over one goes by the ledge itself
+   * (`via`), or a body sent up through the ceiling from behind the rail would hop there on the spot.
+   */
+  ledges: readonly LedgeLink[] = [];
+
+  /** The ledge of `ledges` that `p` stands on. */
+  ledgeAt(p: Vec3): Vec3 | null {
+    for (const l of this.ledges) for (const v of l.via) if (hypot(v.x - p.x, v.z - p.z) < 0.75 && Math.abs(v.y - p.y) < 0.6) return v;
+    return null;
+  }
+
+  /** The corners of a route, the ledges it goes by put in. */
+  private byLedges(out: Vec3[]): Vec3[] {
+    const same = (a: Vec3, b: Vec3) => hypot(a.x - b.x, a.z - b.z) < 0.3 && Math.abs(a.y - b.y) < 0.5;
+    for (let i = out.length - 2; i >= 0; i--) {
+      const l = this.ledges.find((k) => same(k.start, out[i]!) && same(k.end, out[i + 1]!));
+      if (l) out.splice(i + 1, 0, ...l.via.map((v) => ({ ...v })));
+    }
+    return out;
+  }
+
+  /** A route from a ledge itself (off the navmesh): on by its ladder or back over its rail, whichever is shorter. */
+  private fromLedge(a: Vec3, at: Vec3, find: (from: Vec3) => Vec3[] | null): Vec3[] | null {
+    let best: Vec3[] | null = null;
+    let len = Infinity;
+    for (const l of this.ledges) {
+      const i = l.via.indexOf(at);
+      if (i < 0) continue;
+      const rest = find(l.end);
+      if (!rest) continue;
+      const way = [{ ...a }, ...l.via.slice(i).map((v) => ({ ...v })), ...rest];
+      let d = 0;
+      for (let k = 1; k < way.length; k++) d += hypot(way[k]!.x - way[k - 1]!.x, way[k]!.y - way[k - 1]!.y, way[k]!.z - way[k - 1]!.z);
+      if (d < len) [best, len] = [way, d];
+    }
+    return best;
   }
 
   /** Ledge-drop links the build added (NavWorld.build `drops`). */
@@ -687,6 +755,8 @@ export class NavWorld {
    * back as far as the search got, Detour's partial route: walk it, and ask again from its end.
    */
   private findPathNow(a: Vec3, b: Vec3, shut = 0, partial = false, open = 0, agile = false, tall = false): Vec3[] | null {
+    const ledge = this.ledges.length ? this.ledgeAt(a) : null;
+    if (ledge) return this.fromLedge(a, ledge, (from) => this.findPathNow(from, b, shut, partial, open, agile, tall));
     this.lastLow = false;
     const ext = { x: 2, y: 3, z: 2 };
     let s = this.query.findNearestPoly(a, { halfExtents: ext });
@@ -781,7 +851,7 @@ export class NavWorld {
     sp.straightPathRefs.destroy();
     const last = out[out.length - 1];
     if (!last || hypot(last.x - end.x, last.z - end.z) > 0.5 || Math.abs(last.y - end.y) > 1) return null;
-    return out;
+    return this.ledges.length ? this.byLedges(out) : out;
   }
 
   /**
@@ -1627,6 +1697,7 @@ export class NavWorld {
    * `p` is on the navmesh (or nothing is near).
    */
   wayOnto(p: Vec3, clear?: (a: Vec3, b: Vec3) => boolean): Vec3 | null {
+    if (this.ledges.length && this.ledgeAt(p)) return null;
     const near = this.query.findNearestPoly(p, { halfExtents: { x: 2, y: 3, z: 2 } });
     if (near.nearestRef) {
       // On it, or beside it with nothing in the way. A nearest point behind a wall is not a way on (a bot on a sill
