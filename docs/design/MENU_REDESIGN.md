@@ -27,7 +27,7 @@ behind one small button, built from the design's own parts.** Nothing the game c
 | Favourite star, lock with its reason, story rows | Small, on the card: the star shows on hover, focus and when set; a lock as in the *modes* picture (upper right corner). |
 | About the map, facts, Edit a copy, community byline with Report, plan | An "i" at the big picture's upper right, beside a star. It opens a small sheet over the picture. |
 | Fit ("Fits", "Tight", "Too big"), Graphics | Shown on the big picture only when it isn't a plain fit; the details stay behind it. |
-| Mode tiles | Change Mode. Today's ids stay on its tiles. |
+| Mode tiles | Change Mode. Today's ids stay on its tiles. Its card says how the mode is won, how many maps play it, and what it needs: a lock and how it opens, or that it wants a host online. |
 | Variants, a mode's own numbers (flags, hill, build and combat time, flag return) | Under Even teams, amber headings, same rows. A mode whose number replaces "Team score" shows it in that place. |
 | Suggested score and time | A small cyan line under them only when they differ from the suggestion ("BACK TO 120 · 15 MIN"). |
 | Info tips | On the label itself (hover, focus, press); no extra sign. |
@@ -42,8 +42,20 @@ behind one small button, built from the design's own parts.** Nothing the game c
 | Hosting note, why a start is refused | The line between the foot and Start Match, only when there is something to say. |
 | Q/E, F, F11 and the controller's keys | They go on working; the footer names the three keys the picture names. |
 
-Questions to Astra about these places stand in `docs/QUEUE.md`, *GPT review requests* (MENU-DESIGN). Until an answer says otherwise this
-table holds.
+**Astra's side has answered (GPT, 23 Dec, 04:33 UTC, MASTER cfbfd1a81, *Lane coordination*): the table holds, with these terms.**
+
+1. *Finding a map:* the count is the true one of what the filter leaves; search and filter sit on the map heading; three rows show, scrolled
+   inside the column; collection headings, favourites, locks and their reasons stay. Each can be reached by touch, keys and controller.
+2. *The big picture:* one creator's line, under the team size. Star and sheet hold favourite, details, copy and Report. A fit warning only
+   when it is needed. The author's name is cleared at every change of map.
+3. *Team sizes:* six shortcuts that fit where possible. 1v1, 2v2, the map's own pick and every other valid size stay reachable through the
+   steppers; the map's suggestion is marked. Free for all stands with the modes. The map's and the device's limits hold.
+4. *Spectate* chooses the role one starts in. Start Match, Enter and the controller's confirm each start once, in that role. The limits for
+   playlists and for a match without anyone in it stay, and a button that is off says why.
+5. *What the drawn tabs leave out* goes below the drawn rows of the same tabs. The reset shows when something was changed. Suggestions are the
+   live ones: Disc Arena's score follows the number of players (lane B's repair). The pause menu's Host screen stays as it is.
+6. *Order:* Phase 0 of the in-house replacements first, then this; one feature at a time. The phone's overlays are made once more after
+   lane B's two repairs (`#menu-status`, the menu's buttons), and 1024 × 768 is looked at with them.
 
 ## Size: one unit
 
