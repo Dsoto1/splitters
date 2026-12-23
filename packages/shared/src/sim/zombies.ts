@@ -44,9 +44,11 @@ export const ZOMBIE_BREAK_SECONDS = 12;
 const SPAWN_CLEAR = 16;
 /** ...nor so far away that they take ages to arrive. */
 const SPAWN_REACH = 70;
+/** Further up or down than this, a player isn't on their floor: near is no longer with them. */
+const SAME_FLOOR = 2.5;
 /**
- * One that comes no nearer to anybody for this long, out of everybody's sight and further than SPAWN_CLEAR, is lost
- * (stuck, or on ground it can't leave): it rises again elsewhere, so a wave can always be beaten.
+ * One that comes no nearer to anybody for this long, out of everybody's sight and further than SPAWN_CLEAR (or a floor
+ * up or down), is lost (stuck, or on ground it can't leave): it rises again elsewhere, so a wave can always be beaten.
  */
 export const ZOMBIE_LOST_SECONDS = 30;
 
@@ -194,7 +196,8 @@ export class ZombieSurvival {
     for (const [id, z] of this.alive) {
       const at = this.host.zombieAt(id)!;
       const near = nearest(players, at);
-      if (near < z.near - 1 || near < SPAWN_CLEAR) Object.assign(z, { near: Math.min(z.near, near), since: tick });
+      const by = players.some((p) => horizontalDistance(p.pos, at) < SPAWN_CLEAR && Math.abs(p.pos.y - at.y) < SAME_FLOOR);
+      if (near < z.near - 1 || by) Object.assign(z, { near: Math.min(z.near, near), since: tick });
       if (tick - z.since < ZOMBIE_LOST_SECONDS * TICK_RATE) continue;
       if (this.inSight(players, at)) Object.assign(z, { near, since: tick });
       else {

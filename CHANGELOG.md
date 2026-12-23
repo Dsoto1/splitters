@@ -8,12 +8,6 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Fixed: Zombies and Horde: a wave could never end, because one of its enemies had risen outside the walls with no way in. They rise only where they can get to you, and one that gets lost comes up elsewhere.
-- Disc Arena: the knock-offs to win follow the number of players (30 with 6, 40 with 12). They were 10 for everyone, over in two minutes.
-- Bomb and Breakthrough: pressing Use at a bomb a bot is already defusing now makes the defuse yours, with the time the bot has done. Your press did nothing. The same goes for planting in Breakthrough.
-- Fort Wars: level after the last combat phase, the match goes to overtime as in Capture the Flag (the next capture wins, then flag time, then kills). It ended in a draw.
-- Breakthrough: taking a sector now brings back the attackers who fell after the reinforcements had run out, in the order they fell, one new reinforcement each. They stayed out for the rest of the round.
-- The respawn key does nothing for five seconds after an enemy last hit you, in every mode: it took the kill from them. Stuck and not under fire, it works as before.
-- Bomb and Hostage Rescue: when the match time runs out during a round, that round now plays to its end before the match is decided. It was cut off, even with the bomb about to blow.
 - MapMaker: a map's file keeps its sections in one order, so a file saved after one small change (a walk's point moved, a set piece placed) differs from the last only where the change is. It had moved the whole section to the end of the file.
 - Fixed: the shower's curtain and the small houseplant's leaves are there from behind too (they were drawn on one side only).
 - Fixed: ten of our own pieces had faces turned inside out: the Pediment's roof slopes (Capitol Mall), one shoulder of the Ornate Arch and the Market Canopy's cloth tips (Qasr Medina), the landing craft's port side, the temple banners' points, the gilded eagle's wing, the amphorae's handles.

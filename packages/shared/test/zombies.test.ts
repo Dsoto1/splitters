@@ -130,6 +130,14 @@ describe('zombie survival director', () => {
     }
     expect([state.zombies.has(stuck), state.zombies.has(coming), state.zombies.has(near)]).toEqual([false, true, true]);
     expect(z.left).toBe(left);
+    // Right under somebody, on a floor with no way up, is as lost as far away.
+    const under = fakeHost(1);
+    const z3 = new ZombieSurvival(under.host);
+    run(z3, under.state, ZOMBIE_FIRST_BREAK_SECONDS + 20);
+    const low = [...under.state.zombies.keys()][0]!;
+    under.state.at.set(low, { x: 1, y: -3.6, z: 0 });
+    run(z3, under.state, ZOMBIE_LOST_SECONDS + 2);
+    expect(under.state.zombies.has(low)).toBe(false);
     // In somebody's sight it stays: it can be shot.
     const s2 = fakeHost(1);
     s2.state.seen = true;
@@ -152,7 +160,7 @@ function yard(): MapDocument {
 
 describe('zombies mode', () => {
   it.each(['core.zombies', 'core.horde'] as const)('%s on a map with a cut-off rim: every one rises where it can get out', (mode) => {
-    // Four places in five of Atomic Court's floor are ground outside its walls.
+    // Four places in five of Atomic Court's floor are ground outside its walls, or under it (more of it than of the map).
     const r = loadMap(readFileSync(new URL('../../../maps/atomic_court.json', import.meta.url), 'utf8'));
     if (!r.ok) throw new Error('atomic_court');
     const match = new Match(r.map, DEFAULT_RULES[mode], 2);
@@ -165,7 +173,7 @@ describe('zombies mode', () => {
       for (const z of match.actors()) {
         if (!z.npc || seen.has(z.slot)) continue;
         seen.add(z.slot);
-        if (!match.inPlay(z.move.pos)) out.push({ ...z.move.pos });
+        if (!match.inPlay(z.move.pos, true)) out.push({ ...z.move.pos });
       }
     }
     expect(seen.size).toBeGreaterThan(5);
