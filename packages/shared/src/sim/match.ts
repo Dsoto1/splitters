@@ -8739,8 +8739,8 @@ export class Match {
     const pick = pickSpawn(choice);
     let best: SpawnSpot | undefined = candidates[pick];
     // Every spawn point taken (more players than points): beside the chosen one, clear of whoever is on it; with no room
-    // there, beside the next best that has some (SPAWN-DOUBLE); failing that a body's width from the others will do,
-    // and only when there isn't even that, on the chosen one itself.
+    // there, beside the next best that has some (SPAWN-DOUBLE); failing that a body's width from the others will do;
+    // then the same beside a less safe point; and only when there isn't even that, on the chosen one itself.
     if (best && spawnTaken(best, { occupants, lastUsed: this.spawnUsed, tick: this.tick })) {
       const chosen = best;
       const beside = (by: SpawnSpot, apart: number): boolean => {
@@ -8753,7 +8753,10 @@ export class Match {
       if (!beside(chosen, SPAWN_TAKEN)) {
         // (The chosen one had no room at the full distance just now: it is asked again only for a body's width.)
         const others = otherSpawns(choice, chosen);
-        if (!others.some((by) => beside(by, SPAWN_TAKEN))) [chosen, ...others].some((by) => beside(by, PLAYER.radius * 2));
+        if (!others.some((by) => beside(by, SPAWN_TAKEN)) && ![chosen, ...others].some((by) => beside(by, PLAYER.radius * 2))) {
+          // Full to the last place (a server filled past the map's sizes): a less safe point before a teammate's body.
+          otherSpawns(choice, chosen, false).some((by) => !others.includes(by) && beside(by, PLAYER.radius * 2));
+        }
       }
     }
     // Team modes: usually beside a teammate who's out of the fight and out of enemy sight, else the safest spawn point.

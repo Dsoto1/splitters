@@ -252,9 +252,10 @@ function seenBy(sp: SpawnSpot, c: Pick<SpawnChoice, 'enemies' | 'sees'>, range: 
 /**
  * Every point taken and no room beside the one pickSpawn chose (SPAWN-DOUBLE: a shelf's corner): the other points to
  * look for room beside, best first by spawnScore. Only ones as safe as the chosen (no enemy much nearer; out of
- * every enemy's sight, at whatever distance, where the chosen is). Draws no random numbers, so every other spawn of the match stays where it was.
+ * every enemy's sight, at whatever distance, where the chosen is), or with `safe` false every one of them. Draws no random numbers, so every other spawn of the match stays where it was.
  */
-export function otherSpawns(c: SpawnChoice, chosen: SpawnSpot): SpawnSpot[] {
+export function otherSpawns(c: SpawnChoice, chosen: SpawnSpot, safe = true): SpawnSpot[] {
+  if (!safe) return c.candidates.filter((sp) => sp !== chosen).map((sp) => ({ sp, s: spawnScore(sp, c) })).sort((a, b) => b.s - a.s).map((x) => x.sp);
   const safeAt = Math.min(W.enemyRange, nearestEnemy(chosen, c)) * 0.7;
   const hidden = seenBy(chosen, c, Infinity) === 0;
   return c.candidates
