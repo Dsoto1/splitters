@@ -67,7 +67,7 @@
 #menu .tt-design .d-kicker { --d-bar: calc(var(--u) * 4); position: relative; top: calc(var(--u) * -0.35); display: flex; align-items: center; gap: calc(var(--u) * 11.7); font: 700 max(var(--d-min), calc(var(--u) * 18)) / calc(var(--u) * 20) var(--d-cond); letter-spacing: 0.17em; text-transform: uppercase; color: var(--d-amber); }
 #menu .tt-design .d-kicker::before { content: ''; flex: none; width: calc(var(--u) * 26); height: calc(var(--u) * 14); margin-top: calc(var(--u) * -0.7); background: repeating-linear-gradient(-60deg, var(--d-amber) 0.5px calc(var(--d-bar) - 0.5px), transparent calc(var(--d-bar) + 0.5px) calc(var(--d-bar) * 2 - 0.5px), var(--d-amber) calc(var(--d-bar) * 2 + 0.5px)); }
 #menu .tt-design .d-titlerow { display: flex; justify-content: space-between; align-items: flex-start; height: calc(var(--u) * 104); }
-#menu .tt-design .d-title { margin-top: calc(var(--u) * 7.5); font: italic 900 calc(var(--u) * 73) / 1 var(--d-cond); letter-spacing: 0.0078em; text-transform: uppercase; white-space: nowrap; }
+#menu .tt-design .d-title { margin-top: calc(var(--u) * 7.5); font: italic 900 min(calc(var(--u) * 73), 4.83vw) / 1 var(--d-cond); letter-spacing: 0.0078em; text-transform: uppercase; white-space: nowrap; } /* (vw: clear of the character card in a window under 970 px) */
 #menu .tt-design .d-char { --d-cut: calc(var(--u) * 16); flex: none; position: relative; isolation: isolate; overflow: hidden; width: calc(var(--u) * 241.25); height: calc(var(--u) * 74); margin-top: calc(var(--u) * -7.5); text-align: left; }
 #menu .tt-design .d-char::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #324962, #142235); box-shadow: inset 0 0 0 1px rgb(54 69 92 / var(--d-line)); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--d-cut)), calc(100% - var(--d-cut)) 100%, 0 100%); }
 #menu .tt-design .d-char img { position: absolute; translate: 0 calc(var(--d-low) * 0.51); left: calc(var(--u) * 0.25); bottom: calc(var(--u) * 1.35); width: calc(var(--u) * 84); height: calc(var(--u) * 84); object-fit: cover; object-position: top; }
@@ -114,6 +114,7 @@
 #menu .tt-design .d-icon:is(:hover, .on) { color: var(--d-cyan); }
 #menu .tt-design .d-find { order: 2; display: flex; margin: 0 calc(var(--u) * -9) 0 calc(var(--u) * -10); }
 #menu .tt-design .d-search { position: relative; z-index: 1; order: 1; flex: 1 1 0; height: max(26px, var(--d-hit), calc(var(--u) * 38)); margin: -14px 0; padding: 0 calc(var(--u) * 12); background: #0d1625; box-shadow: inset 0 0 0 1px #3e4d60; color: var(--d-text); font: 600 max(var(--d-min), calc(var(--u) * 20)) / 1 var(--d-body); cursor: text; }
+#menu .tt-design .d-search:focus-visible, :root[data-input='pad'] #menu .tt-design .d-search:focus { outline-offset: -2px; } /* (inside: the maps begin right under it) */
 #menu .tt-design .d-search::placeholder { color: #93a1b8; }
 #menu .tt-design .d-sec:has(.d-search:not([hidden]))::after { content: none; }
 
@@ -628,12 +629,13 @@ html.touch #menu .tt-design .d-step input { align-self: stretch; }
 html.touch #menu .tt-design .d-link { position: relative; }
 html.touch #menu .tt-design .d-link::before { content: ''; position: absolute; inset: 0 -8px; }
 html.touch #menu .tt-design .d-find .d-icon { margin: -21px 0 -7px; padding-top: 14px; }
-html.touch #menu .tt-design .d-search { margin: -21px 0 -7px; border-top: 13px solid transparent; background-clip: padding-box; }
-html.touch #menu .tt-design .d-search:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--d-cyan); } /* (the ring on what is drawn) */
+html.touch #menu .tt-design .d-search { margin: -21px 0 -7px; border: solid transparent; border-width: 15px 0 2px; background-clip: padding-box; }
+html.touch #menu .tt-design .d-search:focus-visible, :root[data-input='pad'].touch #menu .tt-design .d-search:focus { outline-color: transparent; box-shadow: inset 0 0 0 2px var(--d-cyan); } /* (the ring on what is drawn) */
 html.touch #menu .tt-design input { -webkit-user-select: text; user-select: text; }
 html.touch #menu .tt-design :is(.d-chip, .d-filter) { min-width: 44px; }
 html.touch #menu .tt-design .d-keys { display: none; }
 html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
+@media (min-width: 900px) and (max-width: 1229.98px) { html.touch #menu .tt-design .d-char small { letter-spacing: 0.04em; } } /* (12 px here: clear of the arrow) */
 
 /* ---- A narrow panel (a phone, two narrow columns): the colour's wheel is smaller, and its steppers go under it when there is no room beside it. */
 @media (max-width: 899.98px) {
@@ -656,7 +658,7 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
   #menu .tt-design .d-look .d-start svg { display: block; }
   /* Title and character card, the map's facts and its creator: side by side in half the room. */
   #menu .tt-design .d-titlerow { height: 62px; }
-  #menu .tt-design .d-title { font-size: 34px; }
+  #menu .tt-design .d-title { font-size: min(34px, 4.5vw); }
   #menu .tt-design .d-char { width: 113px; height: 47px; margin-top: -8px; }
   #menu .tt-design .d-char img { left: 2px; top: 0.5px; width: 43px; height: 43px; }
   #menu .tt-design .d-char span { left: 50px; right: 4px; top: 8.5px; }
@@ -794,8 +796,8 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
 }
 
 /* ---- The narrowest phones (320 px): facts and creator still on one line, the cards' names whole. */
+@media (max-width: 374.98px) { #menu .tt-design .d-facts { gap: 5px; } }
 @media (max-width: 359.98px) {
-  #menu .tt-design .d-facts { gap: 5px; }
   #menu .tt-design .d-map :is(.d-facts, .d-by) { font-size: 12.4px; }
   #menu .tt-design .d-card b { font-size: 12px; letter-spacing: 0.02em; }
 }
