@@ -3256,6 +3256,8 @@ export class FrontEnd {
    * plays your place; J joins the game). Once, however often it is pressed while the map is still on its way.
    */
   private start(): void {
+    // (One has started: the menu is hidden, but until the next frame the button keeps the focus, and Enter held down presses it again.)
+    if (this.root.hidden) return;
     const m = this.currentMap();
     // It can't be hosted here: the line over Start match says why (footParts), so that comes into view.
     const refused = this.startRefusal();

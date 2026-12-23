@@ -1,10 +1,13 @@
 import { getEventListeners } from 'node:events';
+import { readFileSync } from 'node:fs';
+import type { MapDocument } from '@tiletrigger/shared';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import type { ArcadeMap, FootParts, FrontEnd, SetupParts } from '../src/frontend/frontEnd.ts';
 import type { MatchSetupView } from '../src/frontend/design/matchSetup.ts';
+import { mapDefaultSetup } from '../src/frontend/quickPlay.ts';
 import { FakeElement } from './fakeDom.ts';
 
-/** What Match Setup's page leaves behind as it goes, and what it says while a map loads (design/matchSetup.ts, frontEnd.ts go). */
+/** Match Setup's page beyond its looks: what it leaves behind as it goes, what it says while a map loads, how often it starts (design/matchSetup.ts, frontEnd.ts). */
 
 /** fakeDom's element with what the page asks beyond it: ids, attributes, simple selectors, a place in the page, windows. */
 class El extends FakeElement {
@@ -66,11 +69,13 @@ const redraw = vi.fn();
 let view: MatchSetupView;
 /** The front end with what going from screen to screen touches; its Match Setup is the page's frame, without the maps and the settings. */
 let front: { go(screen: 'home' | 'play'): void; screenGone: AbortController } & Pick<FrontEnd, 'mapsChanged'>;
+let screens: typeof FrontEnd.prototype;
 let sheetOver: typeof import('../src/frontend/design/mapSheet.ts').mapSheet;
 let startButton: typeof import('../src/frontend/design/setupTabs.ts').startButton;
 
 beforeAll(async () => {
   const { FrontEnd } = await import('../src/frontend/frontEnd.ts');
+  screens = FrontEnd.prototype;
   const { matchSetup } = await import('../src/frontend/design/matchSetup.ts');
   sheetOver = (await import('../src/frontend/design/mapSheet.ts')).mapSheet;
   startButton = (await import('../src/frontend/design/setupTabs.ts')).startButton;
@@ -166,4 +171,25 @@ it('maps that join the list while a window is open are drawn once, as it shuts',
   sheet.onclose?.();
   expect(go).toHaveBeenCalledTimes(1);
   go.mockRestore();
+});
+
+it('Start match starts once and in its role, though Enter is held down or pressed twice', () => {
+  // (The menu is hidden at once, main.ts showMatchLoading; the button has the focus until the next frame, and Enter still presses it.)
+  const doc = JSON.parse(readFileSync(new URL('../../../maps/sandgate.json', import.meta.url), 'utf8')) as MapDocument;
+  const root = { hidden: false };
+  const starts: unknown[] = [];
+  const menu = Object.assign(Object.create(screens), {
+    root,
+    browse: { recent: [] },
+    setup: mapDefaultSetup('sandgate', ['core.tdm'], 15, 'normal'),
+    watching: true,
+    currentMap: () => ({ ...map('sandgate'), map: doc }),
+    startRefusal: () => null,
+    saveSetup: none,
+    device: () => ({ max: 64, name: 'this device' }),
+    footParts: () => ({ watch: { on: menu.watching } }),
+    hooks: { playLocal: (...given: unknown[]) => ((root.hidden = true), starts.push(given[6])) },
+  });
+  for (let i = 0; i < 3; i++) menu.start();
+  expect(starts).toEqual([true]);
 });

@@ -75,10 +75,11 @@ Shared components: `.panel`/`.panel-title`, `.tabs` with `.bumper` keys,
     - **Controller** (owner, 2026-11-23; `frontend/padNav.ts`, `inputMode.ts`): the d-pad or left stick moves a
       cyan focus ring over the cards in two dimensions (held, it repeats after a short delay), up from the top row
       onto the heading's signs and the header, right off the grid into the settings and left off them back to the
-      grid; a focused stepper's value takes left and right. A selects, B goes back, Menu starts the match from
-      anywhere, Y stars the focused card, X opens Filter maps, LB / RB step the collections, LT / RT the settings'
-      tabs, the right stick scrolls the grid or the settings. The footer names the controller's keys while one was
-      used last. e2e flow `padsetup` plays it with a stubbed gamepad.
+      grid. The settings are walked row by row with up and down, so none is passed over (`design/padRows.ts`); a
+      focused stepper's value takes left and right, and steppers side by side follow each other. A selects, B goes
+      back, Menu starts the match from anywhere, Y stars the focused card, X opens Filter maps, LB / RB step the
+      collections, LT / RT the settings' tabs, the right stick scrolls the grid or the settings. The footer names
+      the controller's keys while one was used last. e2e flow `padsetup` plays it with a stubbed gamepad.
     The featured map, the host's Change map picker and the game browser (listings on built-in maps) show the
     picture and plan the same way. See CONTENT_PIPELINE.md, Official maps.
   - **Character Select** (from Profile → Change character, or Online → Character → Change): one portrait
