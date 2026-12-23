@@ -3146,6 +3146,101 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-split #vehicle-hp { left: auto; right: 18px; bottom: 118px; transform: none; align-items: flex-end; padding: 5px 12px; }
 #hud.hud-split #vehicle-hp i { width: 150px; }
 
+/* Exactly four on one screen (docs/SPLIT_SCREEN.md, "Four players: the compact HUD"; couch.ts .hud-four): the match's own
+   numbers and news once, where the views meet (#four-strip, #four-alert, in the first view's HUD), and in each view a
+   small badge, health and rounds. --fs grows with the window; nothing here blinks and no text is under 12 px. */
+#hud.hud-four { --fs: clamp(12.8px, 1vw, 20px); --half: calc(var(--fs) * 1.75); }
+#hud.hud-four #scorebar { display: none; }
+#four-strip { position: fixed; z-index: 6; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: stretch; height: calc(var(--half) * 2); max-width: 74vw; padding: 0 calc(var(--fs) * 0.9); font: 600 var(--fs)/1.15 var(--font-display); font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+#four-strip:empty { display: none; }
+/* The panels' shape (owner, 2026-12-23): navy with slanted ends and a thin cyan edge. Two layers of one shape behind the
+   text, the edge and the navy inside it, so a slant never cuts a letter. */
+#hud.hud-four :is(#four-strip, #four-alert, #vitals, #ammo), #hud.hud-four > .seat-role { isolation: isolate; border: 0; border-radius: 0; background: none; }
+#hud.hud-four :is(#four-strip, #four-alert, #vitals, #ammo)::before, #hud.hud-four :is(#four-strip, #four-alert, #vitals, #ammo)::after, #hud.hud-four > .seat-role::before, #hud.hud-four > .seat-role::after { content: ''; position: absolute; z-index: -1; inset: 0; background: rgba(0, 209, 255, 0.75); clip-path: var(--shape); }
+#hud.hud-four :is(#four-strip, #four-alert, #vitals, #ammo)::after, #hud.hud-four > .seat-role::after { inset: 1.5px; background: #0b0f1a; }
+#four-strip { --shape: polygon(calc(var(--fs) * 1.2) 0, calc(100% - var(--fs) * 1.2) 0, 100% 50%, calc(100% - var(--fs) * 1.2) 100%, calc(var(--fs) * 1.2) 100%, 0 50%); }
+#four-alert { --shape: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 10px 100%); }
+#hud.hud-four #vitals { --shape: polygon(8px 0, calc(100% - 9px) 0, 100% 38%, calc(100% - 15px) 100%, 0 100%, 0 8px); }
+#hud.hud-four #ammo { --shape: polygon(9px 0, calc(100% - 9px) 0, 100% 38%, calc(100% - 15px) 100%, 0 100%, 0 9px); }
+#hud.hud-four > .seat-role { --shape: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+#four-strip > div { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 0 calc(var(--fs) * 0.9); min-width: 0; }
+#four-strip > div + div { border-left: 1px solid rgba(255, 255, 255, 0.14); }
+#four-strip small { font-size: max(12px, calc(var(--fs) * 0.8)); line-height: 1.15; color: #b9c2d3; }
+#four-strip .fs-top { min-height: 1.6em; display: flex; align-items: center; gap: 0.4em; text-transform: uppercase; letter-spacing: 0.04em; min-width: 0; max-width: 100%; }
+#four-strip .fs-top b { font-size: 1.45em; line-height: 1; font-weight: 700; color: var(--c, var(--text)); }
+#four-strip .fs-top > i:not(.bt-sec) { font-style: normal; color: var(--c); }
+#four-strip .fs-name { max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
+#four-strip .fs-seat { padding: 0 0.4em; border-radius: 3px; background: var(--c); color: #0b0f1a; font-weight: 700; }
+#four-strip .fs-mid { min-width: calc(var(--fs) * 6.5); }
+#four-strip .fs-clock { font-size: 1.6em; line-height: 1; font-weight: 700; }
+#four-strip .fs-mid.last small { color: #ffc14d; }
+#four-strip .fs-mid.urgent .fs-clock { color: #ff7a6a; }
+#four-strip .fs-goal { max-width: 27em; }
+#four-strip .fs-goal small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+#four-strip .fs-flag { display: flex; align-items: center; align-self: flex-start; gap: 0.4em; font-size: max(12px, calc(var(--fs) * 0.9)); }
+#four-strip .fs-flag i { font-style: normal; color: var(--c); }
+#four-strip .fs-flag span { max-width: 15em; overflow: hidden; text-overflow: ellipsis; }
+#four-strip .bt-sec { min-width: 1.3em; font-style: normal; text-align: center; color: #8a93a6; border: 1px solid #3a4256; }
+#four-strip .bt-sec.done { color: #0b0f1a; background: #8a93a6; }
+#four-strip .bt-sec.on { color: #0b0f1a; background: #f2f2f2; }
+#four-alert { position: fixed; z-index: 6; left: 50%; top: calc(50% + var(--half)); transform: translateX(-50%); padding: 2px 20px 3px; max-width: 60vw; font: 600 calc(var(--fs) * 1.1)/1.3 var(--font-display); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity 0.25s ease-out; }
+#four-alert.on { opacity: 1; }
+#hud.hud-four.sb-final :is(#four-strip, #four-alert) { visibility: hidden; }
+/* The feed under the strip, its lines ending at the seam: centred they would lie on player 4's badge. */
+#hud.hud-four:not(.hud-seat) #feed { top: calc(50% + var(--half) + var(--fs) * 2); right: calc(50% + 8px); left: auto; transform: none; align-items: flex-end; gap: 2px; max-width: 34vw; }
+#hud.hud-four:not(.hud-seat) #feed div { padding: 2px 10px; line-height: 16px; }
+/* The badge: the seat's number in its colour, and what they are now. The fourth view's stands clear of the strip and its news. */
+#hud.hud-four > .seat-tag { left: 8px !important; right: auto !important; top: 8px; width: 24px; min-width: 0; height: 24px; padding: 0 0 0 6px; box-sizing: border-box; isolation: isolate; background: none; font: 700 15px/24px var(--font-display); }
+/* (Its colour runs on under the slant of the role beside it.) */
+#hud.hud-four > .seat-tag::before { content: ''; position: absolute; z-index: -1; inset: 0 -8px 0 0; background: var(--seat-color, var(--cyan)); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+#hud.hud-four > .seat-role { position: absolute; z-index: 2; left: 32px; top: 8px; display: flex; align-items: center; gap: 5px; max-width: 34%; height: 24px; padding: 0 14px; font: 600 13px/24px var(--font-display); letter-spacing: 0.05em; text-transform: uppercase; color: #f2f2f2; white-space: nowrap; overflow: hidden; }
+#hud.hud-four > .seat-role:empty { display: none; }
+#hud.hud-four[data-seat='3'] > :is(.seat-tag, .seat-role) { top: calc(var(--half) + var(--fs) * 2); }
+#hud.hud-four #minimap { top: 40px; }
+#hud.hud-four[data-seat='3'] #minimap { top: calc(var(--half) + var(--fs) * 2 + 32px); }
+#hud.hud-four #mode-status { top: 10px; }
+#hud.hud-four:is([data-seat='2'], [data-seat='3']) #mode-status { top: calc(var(--half) + var(--fs) * 2); }
+#hud.hud-four #message { top: max(68px, calc(var(--under, 0px) + 8px)); }
+/* (The third view's message under the feed, which hangs in its corner: three lines of it.) */
+#hud.hud-four[data-seat='2'] #message { top: max(calc(var(--half) + var(--fs) * 2 + 70px), calc(var(--under, 0px) + 8px)); }
+#hud.hud-four[data-seat='3'] #message { top: max(calc(var(--half) + var(--fs) * 2 + 34px), calc(var(--under, 0px) + 8px)); }
+/* Health, about half as wide: the portrait and HP as readable as before, armour and stamina thin lines. */
+#hud.hud-four #vitals { left: 10px; bottom: 12px; gap: 7px; padding: 4px 12px 4px 4px; }
+#hud.hud-four #hud-portrait { width: 38px; height: 38px; }
+#hud.hud-four .vit { gap: 3px; }
+#hud.hud-four .vit-row { gap: 6px; }
+#hud.hud-four .vit-row b { min-width: 40px; font-size: 22px; }
+#hud.hud-four .vit-row.hp b::before { font-size: 12px; }
+/* (30 and below: the number red with its bar, as the rounds are; the bar alone is a few pixels then.) */
+#hud.hud-four .vit-row.hp:has(#health-bar.low) b { color: var(--error); }
+#hud.hud-four .vit-row.ar b { font-size: 14px; }
+#hud.hud-four #vitals .bar { width: 50px; }
+/* Rounds: loaded, reserve, grenades and the second trigger's on one row; the gun's name and its modes as it changes. */
+#hud.hud-four #ammo { right: 10px; bottom: 12px; padding: 4px 17px 4px 9px; display: grid; grid-template-columns: 1fr auto; justify-items: end; align-items: baseline; }
+#hud.hud-four #ammo > :is(#weapon-name, #fire-mode, #plant-hint, #shield-wear), #hud.hud-four #ammo.named > #ammo-alt { grid-column: 1 / -1; white-space: nowrap; }
+#hud.hud-four #ammo:not(.named) #ammo-alt[data-left]:not([data-left='']) { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--line); line-height: 18px; }
+#hud.hud-four #ammo:has(#weapon-name:empty) { display: none; }
+#hud.hud-four #ammo-count { font-size: 28px; }
+#hud.hud-four #ammo-count.reloading { font-size: 17px; }
+#hud.hud-four #ammo-reserve { font-size: 15px; }
+#hud.hud-four #throwable { margin-left: 4px; padding-left: 8px; font-size: 15px; }
+#hud.hud-four #ammo:not(.named) :is(#weapon-name, #fire-mode) { display: none; }
+#hud.hud-four :is(#ammo-alt, #weapon-name, #fire-mode, #fire-mode kbd, #plant-hint, #plant-hint kbd, #shield-wear small) { font-size: 12px; }
+#hud.hud-four #ammo:not(.named) #ammo-alt { font-size: 0; letter-spacing: 0; }
+#hud.hud-four #ammo:not(.named) #ammo-alt[data-left]:not([data-left=''])::after { content: 'ALT ' attr(data-left); font-size: 12px; letter-spacing: 0.06em; }
+#hud.hud-four #weapon-bar { display: none; }
+/* A wheel keeps clear of the strip above or below it. */
+#hud.hud-four > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-ring, #hud.hud-four > #weapon-wheel .ww-ring.ww-cats { height: min(calc(100% - 2 * var(--half) - 12px), 480px); }
+/* Fort Wars: the list of pieces stands above the crosshair, four to a row, without the phase and clock the strip has. */
+#hud.hud-four #fort-panel { top: 38px; bottom: auto; gap: 2px; width: max-content; max-width: min(400px, 92%); }
+#hud.hud-four #fort-panel .fp-phase { display: none; }
+#hud.hud-four #fort-panel .fp-pieces { display: grid; grid-template-columns: repeat(4, auto); gap: 2px; }
+#hud.hud-four #fort-panel .fp-pieces span { padding: 1px 6px; white-space: nowrap; }
+#hud.hud-four #fort-panel .fp-help { font-size: 12px; white-space: nowrap; }
+/* The two upper views' lower corners stand clear of the strip. */
+#hud.hud-four:is(:not([data-seat]), [data-seat='1']) :is(#vitals, #ammo) { bottom: calc(var(--half) + 8px); }
+#hud.hud-four:is(:not([data-seat]), [data-seat='1']) #death-recap { bottom: calc(var(--half) + 24px); }
+
 /* Match setup → Players: who plays on this screen and with what. */
 /* The couch screen (split screen: four seat cards; frontend/couchScreen.ts). */
 .couch-wrap { display: flex; flex-direction: column; gap: 10px; max-width: 1100px; margin: 0 auto; padding: 16px; overflow: auto; max-height: 100%; }
