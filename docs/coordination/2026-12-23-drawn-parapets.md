@@ -43,7 +43,7 @@ go from today to that trial. Ground is what bots can walk to and back from.
 
 (A map keeps at most 50 ways down and 80 ways up for bots, so 50 means "50 or more".)
 
-Three things follow:
+Four things follow:
 
 1. **Six ladders need an opening.** Five on Riot Junction (`ladder_059`, `_075`, `_091`, `_107`, `_123`) and one on Maple
    Court (`ladder_056`) end against a parapet. Today one climbs through the drawn wall. With solid walls and no gap a
@@ -52,12 +52,41 @@ Three things follow:
    without an opening it cuts off both roofs, with the hill and two pickups on them: 438 m² of bots' ground, 18 of the
    334 places they go to. The drawing leaves a parapet out only where the room next door stands on the same level; a
    bridge arrives on the level above.
-3. **Otherwise bots lose jumps, not places.** They no longer drop off a roof over a wall 1.33 m high. Every roof they can
+3. **Two more kinds of way run through a drawn parapet** (found 20:00 UTC by walking a player's body inward over every
+   20 cm of every parapet of every map, with each mover at each of its stops): Neon Spire's sky tram stops at both roofs
+   (`mover_tram`), and two planks on Riot Junction lead from roof to roof (`block_126`, `block_127`, 1.3 m wide). The
+   raised road beside Neon Spire's roof is no way: it has its own railing. Nothing on the other maps.
+4. **Otherwise bots lose jumps, not places.** They no longer drop off a roof over a wall 1.33 m high. Every roof they can
    reach today they still reach, and leave again.
 
 Looked at in pictures (Medium, 23 December, 19:08 to 19:20 UTC): both of Neon Spire's bridge mouths, Riot Junction's
 `ladder_059` from outside, from the ladder and from the roof, and Maple Court's `ladder_056`. In each the wall is drawn
 straight across the way people take.
+
+## As built (`wip/parapet-solid`, not landed)
+
+`packages/shared/src/map/parapets.ts`. The picture and the collision take the same list of stretches and the same
+openings, so they can't drift apart.
+
+- **What is solid:** each front's parapet by a few boxes along the model's own outline (one to four a stretch), its corner
+  columns, and the wall's top out to the front (there was a slit 32 cm wide behind the three city fronts, where things
+  fell down). Compared with the models' own triangles, from outside and from the roof, straight and askew: a look and a
+  round end at the same place, within 8 cm (the shop front's and the plaster's mouldings, seen askew, within 23 and
+  38 cm). The plaster's small brackets are only drawn.
+- **Rounds:** the three city fronts are skins a few centimetres thick, so a round takes them for the wall they stand for
+  (`WorldBox.thick`: brick 0.32 m, shop front 0.36, plaster 0.27; hull, glass and neon are as thick as they look, 0.46 to
+  0.48). Pistols, SMGs, rifles and light machine guns stop, as at St. Jasper's merlons; a revolver, a battle rifle, a
+  marksman or precision rifle gets through, weakened. Under Arcade ballistics nothing does.
+- **Openings:** where a floor, a block or a prop ends at the roof line (within a step up or down, at most 42 cm before the
+  front) and goes on outward, at least 0.9 m wide; where a stair or ramp comes up to it; at every stop of a mover; 1.3 m
+  at a ladder's top. Never where a rail, a wall or a crate stands in between. The cut ends are closed (brick and shop
+  front get a post). At a corner the column stops at the roof line if it would leave too little room.
+- **Every old way still opens** (walked again on the new code on the three maps that have them: Neon Spire, Riot Junction,
+  Maple Court); nothing is drawn across any of them.
+- **One fault left (21:30 UTC):** where a neighbour's wall top of the same height runs on beside a parapet, the half metre of
+  it next to that wall opens although nobody walks in there: Glasswork Office twice, Serene City once. It is being closed;
+  then the picture on all 90 maps differs from today's at the ways above only (it is compared map by map).
+- **Tests:** `packages/shared/test/parapets.test.ts`.
 
 ## The plan
 
@@ -84,4 +113,6 @@ Deathmatch, Deathmatch and, where they have it, Capture the Flag. 166 matches. T
 same maps, modes, seeds and settings (`bot-report --compare`), and reports stuck bots, failed routes and the matches'
 outcomes by map.
 
-Results: running since 19:12 UTC.
+All 166 were played by 19:33 UTC. Lane B's play round (d776f57f8, 20:37 UTC) has changed how bots move since, so both
+sides are played anew on the same main before this lands: "before" on main itself, "after" on the candidate with that main
+in it. The first ones stay as a cross-check.
