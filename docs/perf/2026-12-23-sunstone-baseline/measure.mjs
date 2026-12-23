@@ -49,19 +49,25 @@ for (const quality of QUALITIES)
       for (const g of [v.atmosphere.shadows, ...(v.atmosphere.seatShadows?.values?.() ?? [])]) { const map = g?.getShadowMap(); map?.onBeforeRenderObservable.add(() => self.__n.shadow++); map?.onAfterRenderObservable.add(() => self.__n.shadow--); }
       // Nobody in the picture but the ground, the pieces and your own gun.
       v.scene.onBeforeRenderObservable.add(() => { for (const a of v.avatars.values()) a.root.setEnabled(false); });
+      // The eye is pinned: a player held in the air sinks a little between two holds, never twice the same.
+      v.scene.onBeforeRenderObservable.add(() => { const cams = v.scene.activeCameras?.length ? v.scene.activeCameras : [v.scene.activeCamera]; self.__spots?.forEach((L, k) => cams[k]?.position.set(L.x, L.y + 1.64, L.z)); });
       const mats = (self.__mats = new Set()); v.scene.onAfterCameraRenderObservable.add(() => { if (!self.__n.on) return; const l = v.scene.getActiveMeshes(); for (let i = 0; i < l.length; i++) if (l.data[i]?.material) mats.add(l.data[i].material); });
-      self.__at = (list) => { clearInterval(self.__hold); self.__hold = setInterval(() => list.forEach((L, k) => { if (!L) return; const c = m.slots[k ? window.__couch.seats[0].slot : window.__cs.slot]; c.health = 100; c.move = { ...c.move, vel: { x: 0, y: 0, z: 0 }, pos: { x: L.x, y: L.y, z: L.z } }; const i = k ? window.__couch.seats[0].seat.input : window.__cs.input; i.yaw = L.yaw; i.pitch = L.pitch; }), 8); };
+      self.__at = (list) => { clearInterval(self.__hold); self.__hold = setInterval(() => list.forEach((L, k) => { if (!L) return; const c = m.slots[k ? window.__couch.seats[0].slot : window.__cs.slot]; c.health = 100; c.move = { ...c.move, velY: 0, grounded: true, pos: { x: L.x, y: L.y, z: L.z } }; const i = k ? window.__couch.seats[0].seat.input : window.__cs.input; i.yaw = L.yaw; i.pitch = L.pitch; }), 8); };
     });
     for (const [i, view] of VIEWS.entries()) {
       const put = seats === 2 ? [view, VIEWS[(i + 1) % VIEWS.length]] : [view];
       const r = await page.evaluate(async (put) => {
         const v = window.__cs.view, s = v.scene, st = self.__n, frames = (n) => new Promise((done) => { let k = 0; const o = s.onAfterRenderObservable.add(() => { if (++k >= n) { s.onAfterRenderObservable.remove(o); done(); } }); });
-        self.__at(put.map((p) => { const g = v.raycastLevel({ x: p.x, y: 60, z: p.z }, { x: 0, y: -1, z: 0 }, 120); const y = typeof g === 'number' ? 60 - g : (g?.point?.y ?? 60 - (g?.distance ?? g?.dist ?? 60)); return { x: p.x, y: y + (p.up ?? 0.02), z: p.z, yaw: (p.yaw * Math.PI) / 180, pitch: (-(p.down ?? 3) * Math.PI) / 180 }; }));
+        const spots = put.map((p) => { const g = v.raycastLevel({ x: p.x, y: 60, z: p.z }, { x: 0, y: -1, z: 0 }, 120); const y = typeof g === 'number' ? 60 - g : (g?.point?.y ?? 60 - (g?.distance ?? g?.dist ?? 60)); return { x: p.x, y: y + (p.up ?? 0.02), z: p.z, yaw: (p.yaw * Math.PI) / 180, pitch: (-(p.down ?? 3) * Math.PI) / 180 }; }); self.__at(spots); self.__spots = spots;
+        const eyesNow = () => (s.activeCameras?.length ? s.activeCameras : [s.activeCamera]).slice(0, spots.length).map((c) => c.globalPosition.asArray().map((x) => +x.toFixed(1)));
+        const there = () => { const eyes = eyesNow(); return eyes.length === spots.length && eyes.every(([x, y, z], k) => Math.hypot(x - spots[k].x, y - spots[k].y - 1.64, z - spots[k].z) < 0.3); };
+        // The eye itself must be there, and still there after the count.
+        for (let k = 0; k < 600 && !there(); k++) await frames(1);
         // Levels of detail, the plants' rings and the shadow cache catch up first.
         await frames(40); await new Promise((r) => setTimeout(r, 4000)); await frames(20);
-        const N = 24; Object.assign(st, { main: 0, mainT: 0, sh: 0, shT: 0 }); st.programs.clear(); self.__mats.clear(); st.on = true; await frames(N); st.on = false;
-        const e = s.getEngine(), tex = e.getLoadedTexturesCache(), c = s.activeCamera.globalPosition;
-        return { eye: [c.x, c.y, c.z].map((x) => +x.toFixed(1)), draws: Math.round(st.main / N), triangles: Math.round(st.mainT / N), shadowDraws: Math.round(st.sh / N), shadowTriangles: Math.round(st.shT / N), materials: self.__mats.size, programsUsed: st.programs.size, programs: Object.keys(e._compiledEffects).length, pictures: tex.length, picturesMiB: +tex.reduce((a, t) => a + (t.width * t.height * 4 * Math.max(1, t.depth || 1) * (t.isCube ? 6 : 1)) / 1048576, 0).toFixed(1) };
+        const N = 24, before = there(); Object.assign(st, { main: 0, mainT: 0, sh: 0, shT: 0 }); st.programs.clear(); self.__mats.clear(); st.on = true; await frames(N); st.on = false; const after = there();
+        const e = s.getEngine(), tex = e.getLoadedTexturesCache();
+        return { eyes: eyesNow(), inPlace: before && after, draws: Math.round(st.main / N), triangles: Math.round(st.mainT / N), shadowDraws: Math.round(st.sh / N), shadowTriangles: Math.round(st.shT / N), materials: self.__mats.size, programsUsed: st.programs.size, programs: Object.keys(e._compiledEffects).length, pictures: tex.length, picturesMiB: +tex.reduce((a, t) => a + (t.width * t.height * 4 * Math.max(1, t.depth || 1) * (t.isCube ? 6 : 1)) / 1048576, 0).toFixed(1) };
       }, put);
       all.push({ quality, seats, view: view.name, ...r }); console.log(JSON.stringify(all.at(-1)));
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/${quality}-${seats}-${i}.png` });
