@@ -2,7 +2,7 @@
 // files). Most of its panels are skins that stand 32 cm in front of our wall, so they need an end where the dressed wall
 // ends (St. Jasper's Gym Front, 2026-12-22: a pale strip beside the last window). Checked on the models' own triangles.
 import { describe, expect, it } from 'vitest';
-import { MODEL_FACADES, buildFacades, buildMapDecor, buildMapGeometry, type Facade, type FacadePiece, type MapDocument } from '../src/index.ts';
+import { MODEL_FACADES, buildFacades, buildMapDecor, buildMapGeometry, isDrawnBox, type Facade, type FacadePiece, type MapDocument } from '../src/index.ts';
 import { drawn, near, reach, type P3 } from './facadeTriangles.ts';
 import { makeMap } from './helpers.ts';
 
@@ -128,7 +128,8 @@ describe('a facade drawn from models is shut where it ends', () => {
     // A courtyard's own wall stands behind the facade to the north, and ends with it where the open part begins.
     const yard = (id: string, x: number, edges?: Edges): Tile => ({ id, tile: 'core.yard', x, y: 1, z: 0, rotation: 0, ...(edges ? { edges } : {}) });
     const map = makeMap([room('a', 0, 0, 0, facade), room('b', 1, 0, 0), yard('c', 0), yard('d', 1, { '0,0,0:S': 'open' })]);
-    const boxes = [...buildMapGeometry(map), ...buildMapDecor(map)];
+    // (What is only solid, as the parapets' own boxes are, is never drawn.)
+    const boxes = [...buildMapGeometry(map), ...buildMapDecor(map)].filter(isDrawnBox);
     const panels = ends(map);
     expect(panels.length).toBeGreaterThan(1);
     for (const f of panels) {
