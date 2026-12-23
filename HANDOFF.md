@@ -5,7 +5,7 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
-## Claim (2026-12-24 00:40 UTC, lane B weapons session): MOUNT-EAR, bots hear a roof gun (the lead's order 23:15 UTC 12-23; QUEUE, Bugs)
+## Claim (2026-12-23 23:58 UTC, lane B weapons session): MOUNT-EAR, bots hear a roof gun (the lead's order 23:15 UTC 12-23; QUEUE, Bugs)
 - `wip/fix-mount-ear` from main b1ba2126a, failing tests first. Files: `packages/shared/src/bots/brain.ts` (`NoiseView`, the hearing block, `hearsThrough`), `sim/physics.ts` (`lineOfSight`: one body it may pass), `sim/match.ts` (the line that notes a shot's noise), `packages/shared/test/mountHeard.test.ts`, a comment in `projectileHeard.test.ts`, docs/BOTS.md. Its own scorecard.
 
 ## Claim (2026-12-23 23:43 UTC, lane B's lead): RAIL-WAY-DOWN, a way down onto ground in play counts as in play
