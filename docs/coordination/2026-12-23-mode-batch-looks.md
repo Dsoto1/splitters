@@ -5,6 +5,11 @@ One batch: `wip/fix-mode-rules`, `wip/fix-mode-screen`, `wip/fix-menu-status-nar
 landed. The unit tests of every rule are on the branches; this page is about what only a running match shows. Everything is
 looked at on the **joined** commit, not on a branch alone. Software rendering unless a line says otherwise.
 
+**The joined states (`wip/lane-b-modes`, no hub file):** 1482d6902 (06:34 UTC), all six branches on LANE-B-NEXT-5's check commit; the branches'
+own 31 test files pass on it, 427 tests, and the whole local test runs on it. a1f6f1b50 (06:43 UTC): the same with lane A's
+LIFE-BY-COMING-BACK (2c9a4489f); rows 8, 13, 14 and `handoff` in row 21 need this one, for the others both will do. Split-screen's last pictures
+may still bring a commit.
+
 How to report: one line a row, **right** or **wrong** with what was seen; pictures on one sheet a block. A fault goes to the
 branch's owner and is mended there, never on the joined commit; the lead joins again.
 
@@ -31,7 +36,7 @@ branch's owner and is mended there, never on the joined commit; the lead joins a
 | **E** | **Career and server** | | | |
 | 15 | Story won: the card's character beside the list's promise | the same name and picture | `story` flow, picture lead | right on the branch, cb49c71b1 (06:25 UTC, docs/verify/2026-12-23-story-reward/card.jpg); once more with row 21 |
 | 16 | The five characters reached in Zombies | seen on the branch (docs/verify/2026-12-23-zombies-rewards); once in Collection | St. Jasper's session | |
-| 17 | A hosted match with a signed-in friend who downed more than 500 | the hub takes the report for everybody in it | lead | |
+| 17 | A hosted match with a signed-in friend who downed more than 500 | the hub takes the report for everybody in it | lead | right on GitHub's build of main (06:35 UTC, docs/verify/2026-12-23-over-500): 620 downed counts as 500, the other friend's and the host's match are there |
 | 18 | `pnpm host` asked for 24 through three maps | 24 on each | lead | |
 | **F** | **The browser flows that play these modes, on the joined build, before the check** (added 06:04 UTC: core-feel says of `wip/fix-mode-rules` that only `splitscreen` and an older `zombies` have been played on it) | | | |
 | 19 | `breakthrough`, `forts`, `roulette`, `horde`, `zombies`, `splitscreen` | every check passes at the first try, CI's clock (`CI=1`), `--trace off` | core-feel | |
