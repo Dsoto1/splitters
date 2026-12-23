@@ -10,7 +10,7 @@
 
 **3. Two players** (`two-players.jpg`): both views show the same fire. `flashingSplit` on High passes (blast and muzzle).
 
-**Flicker check once more on this version, High, thresholds untouched: all nine moments pass** (flashing, 9, 10, 11, 12 and flashingSplit). 0 flashes and 0 red flashes with Reduce flashing on. Saturated red, most of the screen at any moment: with it on 4.1 % (oil fire), all others 1.1 % or less; with it off the blast 14.1 % (4.6 % the round before, 9.3 % in split screen; today's look 0.0 %), oil fire 2.9 %. No red flash was counted in any run, on or off.
+**Flicker check once more on this version, High, thresholds untouched: all eight moments pass, and both in split screen** (flashing, 9, 10, 11, 12; flashingSplit). 0 flashes and 0 red flashes with Reduce flashing on. Saturated red, most of the screen at any moment: with it on 4.1 % (oil fire), all others 1.1 % or less; with it off the blast 14.1 % (4.6 % the round before, 9.3 % in split screen; today's look 0.0 %), oil fire 2.9 %. No red flash was counted in any run, on or off.
 
 **Who can be seen:** as the round before. 18 of 20 within 4 points of today; at night with the fighter before the blast 60 to 53 and 66 to 59 %.
 
