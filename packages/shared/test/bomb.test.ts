@@ -95,6 +95,70 @@ describe('Bomb mode', () => {
     expect(win && win.e === 'elim' && win.team).toBe(def.faction);
   });
 
+  describe("a person's press takes the defuse from a bot (MODE-03 F4)", () => {
+    /** A bomb down at the site, a bot defusing it since `held` ticks, and a person beside it. */
+    const beside = (held: number) => {
+      const match = new Match(yard(), { ...DEFAULT_RULES['core.bomb'], teamSizes: [1, 2] });
+      match.addHuman('p0');
+      match.addHuman('p1');
+      const bot = match.addBot('bot', CORE_BOT_PROFILES[0]!)!;
+      bot.bot!.think = () => ({ seq: 0, forward: 0, right: 0, yaw: 0, pitch: 0, buttons: 0 });
+      const mode = match.mode as unknown as { defenders: string; state: number; pos: { x: number; y: number; z: number }; site: number; carrier: number | null; blowAt: number; action: { slot: number; start: number } | null };
+      const me = match.combatants().find((c) => c.kind === 'human' && c.faction === mode.defenders)!;
+      const att = match.combatants().find((c) => c.kind === 'human' && c !== me)!;
+      expect(bot.faction).toBe(me.faction);
+      match.step();
+      const put = (c: Combatant, x: number, z: number) => (c.move = { pos: { x, y: 0, z }, velY: 0, grounded: true });
+      put(att, 2, 4);
+      put(bot, 20.8, 8);
+      put(me, 19.2, 8);
+      Object.assign(mode, { state: BOMB_PLANTED, pos: { x: 20, y: 0, z: 8 }, site: 0, carrier: null, blowAt: match.tick + 30 * 60 });
+      let seq = 0;
+      const events: GameEvent[] = [];
+      const step = (n: number, use = false) => {
+        for (let i = 0; i < n; i++) {
+          match.queueInputs(me.slot, [{ seq: ++seq, forward: 0, right: 0, yaw: 0, pitch: 0, buttons: use && i === 0 ? BUTTON_USE : 0 }]);
+          events.push(...match.step());
+        }
+      };
+      step(held);
+      expect(mode.action?.slot).toBe(bot.slot);
+      return { match, mode, me, bot, put, step, defused: () => events.find((e) => e.e === 'bomb' && e.a === 'defuse') };
+    };
+
+    it('with the time already done, and it is theirs', () => {
+      const s = beside(4 * 60);
+      s.step(1, true);
+      expect(s.mode.action?.slot).toBe(s.me.slot);
+      // The bot going, or standing there still, changes nothing.
+      s.put(s.bot, 34, 4);
+      s.step(40);
+      expect(s.defused()).toBeUndefined();
+      s.step(30);
+      expect(s.defused()).toMatchObject({ s: s.me.slot });
+    });
+
+    it('from nothing when the bot has just walked off', () => {
+      const s = beside(4 * 60);
+      s.put(s.bot, 34, 4);
+      s.step(1, true);
+      expect(s.mode.action?.slot).toBe(s.me.slot);
+      s.step(4 * 60);
+      expect(s.defused()).toBeUndefined();
+      s.step(62);
+      expect(s.defused()).toMatchObject({ s: s.me.slot });
+    });
+
+    it('not without a press, nor out of reach', () => {
+      const s = beside(60);
+      s.step(30);
+      expect(s.mode.action?.slot).toBe(s.bot.slot);
+      s.put(s.me, 28, 8);
+      s.step(1, true);
+      expect(s.mode.action?.slot).toBe(s.bot.slot);
+    });
+  });
+
   it('bots play rounds on Sandgate (the round always ends)', () => {
     const r = loadMap(JSON.parse(readFileSync(new URL('../../../maps/sandgate.json', import.meta.url), 'utf8')));
     expect(r.ok).toBe(true);

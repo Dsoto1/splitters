@@ -112,7 +112,16 @@ The characters put away, eight looks round at each place, a frame's average. Sof
 | -124, -2 | 282 → 286 → 289 | 455,246 → 118,949 → 119,657 | -74 % |
 | -128, 10 | 281 → 275 → 295 | 463,507 → 129,155 → 103,354 | -72 % |
 
-Main's 381 draws at 47, -13 are 17 % over v0.12.0's, with triangles up 1 %; one count, not repeated, and not explained.
+**The 381 at 47, -13 did not come back.** Counted again at 02:03 UTC 23 Dec, twice a build, the same way for both (a fresh
+page each, High, one view, the older map file 380aa6d3161b, characters put away, `draws47.mjs`):
+
+| Main draws at 47, -13 | First | Second |
+|---|---:|---:|
+| v0.12.0 (d9a44c17c) | 323 | 330 |
+| Main 0405fcfc8 | 323 | 329 |
+
+The two builds are equal; between two loads of one build it moves by 6 or 7, most of it puffs of smoke. Shadow draws 33 and
+36 against 35 and 31. The table's main is 1b88e1e70, which was not counted again; what made its one count high is not known.
 
 The last two rows were counted in a run of their own on v0.11.0 and v0.12.0, because the first run got no frame there on v0.12.0.
 v0.11.0's shadows at those two places read about 307,000 in the first run and about 460,000 in the second, so take the size

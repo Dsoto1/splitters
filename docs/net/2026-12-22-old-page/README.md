@@ -23,6 +23,12 @@ After the reload the friend who came by the link, and the one who had been playi
 
 The older page is the same build with one piece missing from its list: its scripts are served with the name of Ravenscroft Hall's wing chair changed, so the chair in the host's map is a piece this page has never heard of. A reload gets the scripts as they are, which stands for the update.
 
+## Once more, on the build that is on main
+
+23 Dec, 06:24 to 06:29 UTC, GitHub's own build of LANE-B-NEXT-4 (7bae9a9d3; main has had its code since 06:12 UTC), the same script
+(`record-next4.jsonl`). The friend who was playing reads the sentence after 23 s, the one who comes by the link after 9 s, the one who types
+the code after 9 s; one try each, none more in the next 20 s, and after a reload all three are in play again (19, 39 and 28 s).
+
 ## What it doesn't show
 
 - A page of a real older release. The case is the one the asset work makes (a new piece in an old page); an older map format is another one (`FORMAT_TOO_NEW` in `rejoinPolicy.ts`, unit tests only).

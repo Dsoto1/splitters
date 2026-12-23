@@ -92,6 +92,8 @@ function modelLength(model: TransformNode): number {
 
 /** Height of a pickup's centre above the floor. */
 export const PICKUP_HOVER = 0.55;
+/** A waiting pickup bobs this far (m) up and down: its ring stays above the floor at the bottom of it (pickupRings.test.ts). */
+export const PICKUP_BOB = 0.08;
 /** A dropped weapon lies on its side: its centre this high above the ground. */
 export const DROP_LIE_HEIGHT = 0.08;
 /** A dropped weapon falls to the ground under where its owner died at this (m/s²): a short fall, a few tenths of a second. */
@@ -175,8 +177,11 @@ export function createPickupVisual(scene: Scene, models: ModelLibrary, itemId: s
       // At its drawn size in a hand (view.modelScale / modelScale3p: a shield grown with its hit shape, the Spear's shaft thinned).
       scaleWeaponModel(model, getWeapon(fx.weapon));
     });
-    if (lying) part(CreateCylinder(`${name}_ring`, { diameter: 0.6, height: 0.02, tessellation: 20 }, scene), mat(scene, '#ffb03b', 0.5)).position.y = -DROP_LIE_HEIGHT + 0.01;
-    else part(CreateCylinder(`${name}_ring`, { diameter: 0.9, height: 0.03, tessellation: 24 }, scene), mat(scene, '#ffb03b', 0.5)).position.y = -0.5;
+    if (lying) {
+      const ring = dropRing(scene, name);
+      ring.parent = root;
+      ring.position.y = -DROP_LIE_HEIGHT + 0.01;
+    } else part(CreateCylinder(`${name}_ring`, { diameter: 0.9, height: 0.03, tessellation: 24 }, scene), mat(scene, '#ffb03b', 0.5)).position.y = -0.45;
   } else if (fx.kind === 'health') {
     // Small health is the medkit (the owner's Meshy medkit); large health is the medical bag, or a bigger medkit
     // when the bag can't load.
@@ -485,6 +490,29 @@ export function createLootOutline(scene: Scene, inner: number, outer: number, na
   return mesh;
 }
 
+/** The ring under a weapon dropped by the fallen. */
+function dropRing(scene: Scene, name: string): Mesh {
+  const ring = CreateCylinder(`${name}_ring`, { diameter: 0.6, height: 0.02, tessellation: 20 }, scene);
+  ring.material = mat(scene, '#ffb03b', 0.5);
+  ring.isPickable = false;
+  return ring;
+}
+
+/**
+ * The loading gate's warm-up (GameView.warmBatches): the ring under a dropped weapon, made as play makes it. No map holds
+ * one, so the first player to fall built its program in the middle of the fight. A speck on `stage` until the returned
+ * end; the shape and its material stay for play's rings.
+ */
+export function warmDropRing(scene: Scene, stage: TransformNode): () => void {
+  const root = new TransformNode('prewarm_drop', scene);
+  root.parent = stage;
+  root.scaling.setAll(0.002);
+  dropRing(scene, 'prewarm_drop').parent = root;
+  instanceParts(scene, root);
+  for (const m of root.getChildMeshes()) m.alwaysSelectAsActiveMesh = true;
+  return () => root.dispose(false, false);
+}
+
 const sources = new WeakMap<Scene, Map<string, Mesh>>();
 
 /**
@@ -512,6 +540,8 @@ function instanceParts(scene: Scene, root: TransformNode): void {
       src.rotation.setAll(0);
       src.scaling.setAll(1);
       src.isPickable = false;
+      // From its first frame, not a frame later (the atmosphere's sweep of new meshes): one program, not two.
+      src.receiveShadows = true;
       src.freezeWorldMatrix();
       cache.set(key, src);
     }

@@ -796,8 +796,9 @@ export class PaletteBuilder {
       // the camera's direction from the structure, from the designer's yaw and pitch.
       const t = def.building?.thumb;
       const dir = t ? ([-Math.sin(t.yaw) * Math.cos(t.pitch), -Math.sin(t.pitch), -Math.cos(t.yaw) * Math.cos(t.pitch)] as const) : undefined;
-      // The player's pieces change as they save over them: the picture is keyed by their content.
-      return this.app.thumbs.getMap(id.startsWith('local.') ? `${id}:${JSON.stringify(def).length}:${def.building?.rev ?? 0}:${this.app.pieces.myPiecesRev}` : id, doc, models, size, dir);
+      // The player's pieces change as they save over them, or edit this map's version: the picture is keyed by their content.
+      const version = def.building ? `${JSON.stringify(def).length}:${def.building.rev ?? 0}:${this.app.pieces.myPiecesRev}` : this.app.pieces.versionOf(def);
+      return this.app.thumbs.getMap(id.startsWith('local.') ? `${id}:${version}` : id, doc, models, size, dir);
     }
     return null;
   }

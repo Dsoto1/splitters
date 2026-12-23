@@ -32,9 +32,14 @@ export class AwardsHud {
     this.panel.id = 'match-awards';
     this.panel.hidden = true;
     host.append(this.panel);
+    window.addEventListener('resize', this.measure);
   }
 
+  /** The room the board leaves for the panel, as it opens or closes and as the window changes size. */
+  private readonly measure = (): void => this.panel.parentElement?.style.setProperty('--awards-h', this.panel.hidden ? '0px' : `${this.panel.offsetHeight + 8}px`);
+
   dispose(): void {
+    window.removeEventListener('resize', this.measure);
     this.panel.parentElement?.classList.remove('awards-on');
     this.panel.remove();
   }
@@ -84,7 +89,7 @@ export class AwardsHud {
     const hud = this.panel.parentElement;
     if (hud && hud.classList.contains('awards-on') !== show) {
       hud.classList.toggle('awards-on', show);
-      hud.style.setProperty('--awards-h', show ? `${this.panel.offsetHeight + 8}px` : '0px');
+      this.measure();
     }
     if (phase !== 'intermission' && phase !== 'playing') {
       if (this.aw.length) this.hud.setSquadAwards([]);

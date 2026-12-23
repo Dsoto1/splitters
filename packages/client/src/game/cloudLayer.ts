@@ -1,4 +1,5 @@
 import type { Scene } from '@babylonjs/core/scene';
+import type { RenderTargetWrapper } from '@babylonjs/core/Engines/renderTargetWrapper';
 import type { Observer } from '@babylonjs/core/Misc/observable';
 import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import type { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
@@ -332,6 +333,9 @@ export class CloudLayer {
     this.mat = null;
     if (shadowsToo) {
       if (this.shade) disableCloudShadows(this.scene);
+      // Its render target first: Babylon's ProceduralTexture lets go of its picture only, and the engine, which outlives
+      // every match, kept the target with the picture on it.
+      (this.shade as unknown as { _rtWrapper: RenderTargetWrapper | null } | null)?._rtWrapper?.dispose(true);
       this.shade?.dispose();
       this.shade = null;
       this.sunOff = null;

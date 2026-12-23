@@ -544,6 +544,8 @@ export class ImpactVisuals {
       const mesh = CreateDisc(`${body.name}_holes`, { radius: 0.05, tessellation: 10 }, this.scene);
       mesh.material = this.holeMaterial(look.key, look.tint);
       mesh.isPickable = false;
+      // From its first frame (the atmosphere's sweep of new meshes comes a frame later: holeOnProp).
+      mesh.receiveShadows = true;
       mesh.parent = body;
       const buf = new Float32Array(MAX_BLOCK_HOLES * 16);
       mesh.thinInstanceSetBuffer('matrix', buf, 16, false);
@@ -596,6 +598,9 @@ export class ImpactVisuals {
       const mesh = CreateDisc(`${node.name}_holes`, { radius: 0.05, tessellation: 10 }, this.scene);
       mesh.material = this.holeMaterial(look.key, look.tint);
       mesh.isPickable = false;
+      // It catches shadows from its first frame: the atmosphere marks new meshes a frame later, and that one frame drew
+      // it sunlit in the shade, with a program of its own, built in the middle of the fight.
+      mesh.receiveShadows = true;
       mesh.parent = node;
       // Holes on a prop cast no shadow and stay out of the merged shadow proxies (a broken prop's would stay).
       mesh.metadata = { castsNoShadow: true, breakable: true };
@@ -733,6 +738,7 @@ export class ImpactVisuals {
     const wood = holeLook('wood');
     prop.material = this.holeMaterial(wood.key, wood.tint);
     prop.isPickable = false;
+    prop.receiveShadows = true;
     prop.alwaysSelectAsActiveMesh = true;
     prop.metadata = { castsNoShadow: true };
     prop.thinInstanceSetBuffer('matrix', new Float32Array(16), 16, true);

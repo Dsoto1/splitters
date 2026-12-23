@@ -16,6 +16,7 @@ import { applySkyGrade } from './skyGradeView.ts';
 import type { ModelLibrary } from './content/models.ts';
 import { createPropNode } from './game/propVisuals.ts';
 import { PropBatches } from './game/propBatches.ts';
+import { cloudReady } from './game/cloudShadows.ts';
 import { perfOn } from './game/perfSwitches.ts';
 import type { Observer } from '@babylonjs/core/Misc/observable';
 import { EnvScatter, type EnvCopy } from './environment/envScatter.ts';
@@ -113,7 +114,9 @@ export class BackdropVisuals {
         return backdrop;
       }
     }
-    this.dispose();
+    // (All but the sky: applySky makes it anew only when it is another one. Its picture thrown away and loaded again left
+    // the whole sky blank for a picture or more, whenever a stroke dug the map's lowest ground.)
+    this.disposeScenery();
     this.key = key;
     this.dim = dim;
     const sky = this.applySky(backdrop, doc, dim);
@@ -282,6 +285,11 @@ export class BackdropVisuals {
 
   dispose(): void {
     this.disposeSky();
+    this.disposeScenery();
+  }
+
+  /** Everything past the edge but the sky. */
+  private disposeScenery(): void {
     for (const n of this.nodes) n.dispose();
     this.nodes = [];
     if (this.batchObserver) this.scene.onBeforeRenderObservable.remove(this.batchObserver);
@@ -449,6 +457,7 @@ export class BackdropVisuals {
       mat.diffuseColor = Color3.FromHexString('#2f5f7a');
       mat.specularColor = new Color3(0.5, 0.55, 0.6);
       mat.specularPower = 64;
+      cloudReady(mat);
       this.materials.push(mat);
       mesh.material = mat;
     } else mesh.material = this.styler.groundMaterial(ground);
@@ -586,12 +595,19 @@ export class BackdropVisuals {
     const w = (8 + rand() * 10) * Math.min(1.6, far);
     const dpt = 8 + rand() * 8;
     const h = (6 + rand() * 16) * Math.min(1.8, far);
-    const tile = 4;
-    const uv = (a: number, b: number) => new Vector4(0, 0, a / tile, b / tile);
-    const box = CreateBox(`backdrop_block_${this.meshes.length}`, { width: w, height: h, depth: dpt, faceUV: [uv(w, h), uv(w, h), uv(dpt, h), uv(dpt, h), uv(w, dpt), uv(w, dpt)], wrap: true }, this.scene);
+    const paint = pick3(rand, squarePaints(doc, this.profile.paints ?? BLOCK_PAINTS, x, z));
+    let uv = (a: number, b: number) => new Vector4(0, 0, a / 4, b / 4);
+    let roof = uv(w, dpt);
+    if (paint === 'core.pbr_glass_facade') {
+      // Its picture is a whole front, eight storeys of fourteen windows: a storey about 3.5 m and a window about 2 m, always a
+      // whole number of both on a wall (stretched to fit), and the roof plain, the middle of one dark pane.
+      uv = (a, b) => new Vector4(0, 0, Math.max(1, Math.round(a / 2)) / 14, Math.max(1, Math.round(b / 3.5)) / 8);
+      roof = new Vector4(10 / 512, 402 / 512, 26 / 512, 422 / 512);
+    }
+    const box = CreateBox(`backdrop_block_${this.meshes.length}`, { width: w, height: h, depth: dpt, faceUV: [uv(w, h), uv(w, h), uv(dpt, h), uv(dpt, h), roof, roof], wrap: true }, this.scene);
     box.position.set(x, y + h / 2 - 0.3, z);
     box.rotation.y = yaw;
-    box.material = this.styler.surfaceMaterial(doc, pick3(rand, ['pbr_glass_facade', 'pbr_brick_red', 'pbr_concrete', 'pbr_plaster', 'pbr_siding', 'pbr_brick_old']), null);
+    box.material = this.styler.surfaceMaterial(doc, paint, null);
     box.isPickable = false;
     box.freezeWorldMatrix();
     if (perfOn('propbatch')) this.blocks.push(box);
@@ -938,6 +954,7 @@ export class BackdropVisuals {
     mat.specularColor = Color3.Black();
     mat.backFaceCulling = false;
     mat.emissiveColor = new Color3(0.12, 0.12, 0.12);
+    cloudReady(mat);
     mesh.material = mat;
     mesh.isPickable = false;
     mesh.freezeWorldMatrix();
@@ -1222,6 +1239,8 @@ interface BeltProfile {
   props: readonly string[];
   buildings: boolean;
   density: number;
+  /** What the city blocks past the border are painted with (BLOCK_PAINTS). */
+  paints?: readonly string[];
 }
 
 /**
@@ -1251,11 +1270,16 @@ const BELTS: Record<string, BeltProfile> = {
   // Rocks only: no trees or bushes from the props (owner, 2026-11-08: our generated foliage only on new maps).
   volcano: { berm: 5, hills: 12, props: ['rock_large', 'rocks_tall', 'rock_flat', 'rock_large', 'debris'], buildings: false, density: 0.45 },
 };
+const NEON_PAINTS: readonly string[] = ['core.pbr_glass_facade', 'core.pbr_concrete_dark'];
+
 /** Themes whose surroundings are their own, whatever the scenery past them. */
 const THEME_BELTS: Record<string, Partial<BeltProfile>> = {
   'core.factory': { props: ['container', 'container_wide', 'container_tall', 'barrier_high', 'tank_car', 'kit.crate.factory_long', 'skip', 'kit.sign.cone'], buildings: true },
   'core.industrial': { props: ['kit.container.shipping', 'kit.crate.factory_long', 'kit.barrier.concrete', 'kit.drum.steel', 'kit.crate.framed', 'kit.pipe.valve'], buildings: true },
   'core.castle': { props: [PINE, OAK, SPRUCE, MAPLE, 'rock_large', 'kit.wall.stone_broken', LAUREL, OAK] },
+  // Cool glass and concrete: no brick on the neon maps (owner, 2026-12-23).
+  'core.neon': { paints: NEON_PAINTS },
+  'core.neon_megacity': { paints: NEON_PAINTS },
   'core.ruins': { props: ['kit.wall.stone_broken', 'pillar', 'rocks_tall', OAK, MAPLE, LAUREL] },
   'core.manor': { props: ['kit.fence.iron', 'kit.fence.iron_broken', PINE, 'gravestone_round', OAK, 'env.hedge.yew'] },
   'core.saloon': { props: [SAGUARO, `${SAGUARO}#1`, 'rock_large', 'cart', 'kit.fence.town', 'rocks_tall'] },
@@ -1268,6 +1292,15 @@ const THEME_BELTS: Record<string, Partial<BeltProfile>> = {
  * instances drew every copy of a model in one draw.
  */
 export const BELT_SQUARES = 4;
+/** What the city blocks past the border are painted with: few, as most maps load each only for these blocks (about 2.7 MB a paint on High). */
+const BLOCK_PAINTS: readonly string[] = ['core.pbr_brick_red', 'core.pbr_glass_facade', 'core.pbr_concrete_dark'];
+/** The two paints the city blocks of one square wear (each paint in a square is a mesh and a draw of its own). */
+function squarePaints(doc: MapDocument, paints: readonly string[], x: number, z: number): readonly string[] {
+  if (paints.length <= 2) return paints;
+  const without = Math.floor(seeded(`${doc.metadata.id} ${blockGroup(x, z, 0)}`)() * paints.length);
+  return paints.filter((_, i) => i !== without);
+}
+
 /** City blocks are merged per material and square of this many metres (as wide as the belt's batches). */
 export const BLOCK_CELL = 128 * BELT_SQUARES;
 /** The merge group of a block at (x, z) in material `material`. */

@@ -1,8 +1,9 @@
 // SPAWN-STACK (Ancient Suns study AS-B4, 2026-12-20): the squad spawn put two teammates respawning on one tick on the
 // very same spot beside a calm teammate (1.0–6.1 % of respawns on the Dynasty maps landed on a living teammate). The
-// spot beside a teammate now skips places someone already stands; a full squad still always gets a spot.
+// spot beside a teammate now skips places someone already stands; since SPAWN-DOUBLE (2026-12-22) nobody is put inside
+// another there either.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CORE_BOT_PROFILES, DEFAULT_RULES, initPhysics } from '../src/index.ts';
+import { CORE_BOT_PROFILES, DEFAULT_RULES, PLAYER, initPhysics } from '../src/index.ts';
 import { SPAWN_TAKEN } from '../src/sim/spawns.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
@@ -54,17 +55,34 @@ describe('respawning beside a teammate', () => {
     expect(flat(team[0]!, team[1]!)).toBeGreaterThanOrEqual(SPAWN_TAKEN);
   });
 
-  it('a full squad still always gets a spot beside the teammate', () => {
+  // (Before SPAWN-DOUBLE all nine had to be within 2 m of the teammate, the last of them inside each other: there are
+  // six places, not all of them SPAWN_TAKEN apart. Now nobody starts inside another; who finds no place beside the
+  // teammate starts at a spawn point.)
+  it('a full squad: as many beside the teammate as there is room for, the rest at their own spawn points, nobody inside another', () => {
     const { match, me, team, here } = squad(9);
     for (const b of team) kill(match, b);
-    for (let i = 0; i < 5 && !team.every((b) => b.alive); i++) {
+    const placed = new Set<Combatant>();
+    const beside: Combatant[] = [];
+    let nearest = Infinity;
+    for (let i = 0; i < 5 && placed.size < team.length; i++) {
       here();
       match.step();
+      // As each one comes in: how near anyone alive is, and where.
+      for (const b of team) {
+        if (!b.alive || placed.has(b)) continue;
+        placed.add(b);
+        for (const o of [me, ...team]) if (o !== b && o.alive) nearest = Math.min(nearest, flat(o, b));
+        if (flat(b, me) < 2) beside.push(b);
+        else {
+          // On a spawn point of their side's or its rings (besideSpot: out to 6 m).
+          const own = match.spawnPoints.filter((s) => s.team === null || s.team === b.faction);
+          expect(Math.min(...own.map((s) => Math.hypot(s.pos.x - b.move.pos.x, s.pos.z - b.move.pos.z)))).toBeLessThan(6.2);
+        }
+      }
     }
-    expect(team.every((b) => b.alive)).toBe(true);
-    for (const b of team) expect(flat(b, me)).toBeLessThan(2);
-    // Six places round a teammate: the first few apart, the rest where the squad spawn put them before.
-    const apart = team.filter((b, i) => team.slice(0, i).every((o) => flat(o, b) >= SPAWN_TAKEN)).length;
+    expect(placed.size).toBe(9);
+    expect(nearest).toBeGreaterThanOrEqual(PLAYER.radius * 2);
+    const apart = beside.filter((b, i) => beside.slice(0, i).every((o) => flat(o, b) >= SPAWN_TAKEN)).length;
     expect(apart).toBeGreaterThanOrEqual(3);
   });
 });

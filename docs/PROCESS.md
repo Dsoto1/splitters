@@ -311,6 +311,8 @@ GPT's CI audit (CI01): on a branch that merged main, the plan compares against t
 - Only e2e flows are compared: unit tests, perf, bots and MapMaker always follow the real plan. The step never fails the job (`continue-on-error`).
 - **What decides it:** a week of these lines beside the runs' results (docs/ci/2026-12-15-throughput-trial.md). A flow that fails in a run but is missing from the alternative is a missed failure and stops adoption.
 
+- **Until it is decided, build a candidate from main:** check out `origin/main`, then `git merge --no-ff <branch>`. The content is the same as with main merged into the branch, but main's green commit is now the first parent, so the plan holds only what the branch changes. Built the other way round, two small repairs got the whole suite (22 and 23 December: 128 flows instead of 1, 130 instead of 22).
+
 Tested in tools/ci/test/altBase.test.mjs (both parent orders of a merge of main, competing green shas, renames, rule changes, fallbacks).
 
 ## The plan job's checkout
@@ -345,6 +347,15 @@ gh api -H "Accept: application/octet-stream" "repos/Dsoto1/splitters/releases/as
 ```
 
 About 970 MB to fetch, 1.3 GB unpacked; the checksum is in the asset beside it. `vite preview` serves it, and `e2e/run.mjs` takes it as the worktree's build: check out the same commit there first, or the flows and the site don't belong together.
+
+## A flow that fails only on GitHub: play it with GitHub's browser version
+
+GitHub's machines run the Chromium that comes with Playwright (141 with 1.56.1); a cloud session's own is newer (158 on 23 Dec 2026), and they differ in small things a page test can lean on: 141 tells the page of a new window size only with the next frame, 158 before a script's next question (docs/verify/2026-12-23-vote-room/). The version stands in `node_modules/.pnpm/playwright-core@<version>/node_modules/playwright-core/browsers.json` (`chromium`, `browserVersion`); the same one from Google's store of test builds, unpacked into a folder of its own:
+
+```
+curl -o chrome.zip https://storage.googleapis.com/chrome-for-testing-public/141.0.7390.37/linux64/chrome-linux64.zip   # 176 MB
+CHROMIUM=<folder>/chrome-linux64/chrome CI=1 E2E_ONLY=<flow> node e2e/run.mjs --trace off
+```
 
 ## The daily flake list: `tools/ci/flakes.mjs`
 

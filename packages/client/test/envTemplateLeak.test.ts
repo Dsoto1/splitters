@@ -28,7 +28,7 @@ function scene(): Scene {
 /** One level, one part: a box in bark. */
 function model(): EnvModel {
   const data = CreateBoxVertexData({ size: 1 });
-  return { levels: [{ distance: 0, crossed: false, parts: [{ material: 'env.bark', data, wind: null, sideOrientation: 0, texture: null }] }], triangles: [12] };
+  return { levels: [{ distance: 0, crossed: false, parts: [{ material: 'env.bark', data, wind: null, sideOrientation: 0, texture: null }] }], triangles: [12], dispose: () => {} };
 }
 
 const templates = (s: Scene) => s.meshes.filter((m) => (m.metadata as { envTemplate?: boolean } | null)?.envTemplate);

@@ -93,6 +93,15 @@ Record a week with the changes in place and compare with the baseline above, one
 | CI01: flows the alternative would leave out, and any that failed in the same run | the "CI01 pilot" summary lines against the run's failures | no missed failure over a week; then the owner decides |
 | Holds | trains, `--ready` and Autoland output; `Dropped:` lines in the lock | no held tip in any train |
 
+**CI01, runs noted by hand** (the plan as it ran, and what the pilot's line says for the newest green main):
+
+| Run | What it held | As it ran | Against the newest green main |
+|---|---|---|---|
+| 50984027692 (22 Dec, lane B; cancelled before a shard ended) | one test file | 128 flows, 20 shards, 26,281 s | 1 flow, 687 s |
+| 51218525107 (23 Dec, HIDDEN-LAMPS) | two code files, one changelog line, documents | 196 files, 130 flows, 20 shards, 27,495 s | 35 files, 22 flows, 6 shards, 4,520 s |
+
+Both had merged main into the branch, so main's green commits stood behind the second parent.
+
 Separate urgent work, code-equivalent (fast path) trains and stacked branches. GPT's baseline exact-match submission →
 main p90 is 327.5 min; it omits time held before submission and unlanded work, which the ready times now record.
 

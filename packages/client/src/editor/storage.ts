@@ -1,4 +1,4 @@
-import { MAP_FORMAT_VERSION, MAX_FACTIONS, RESOURCE_BUDGETS, SetPieceLookDef, loadMap, logicFormatProblem, mapFormatIssues, newId, utf8Length, parseSetPiece, playableModes, serializeMap, stampMapRelease, type MapDocument, type SetPieceDefinition, type ValidationIssue } from '@tiletrigger/shared';
+import { MAP_FORMAT_VERSION, MAX_FACTIONS, MAX_MAP_LOOK_DEFS, RESOURCE_BUDGETS, SetPieceLookDef, buildingStyles, loadMap, logicFormatProblem, looksOf, mapFormatIssues, newId, utf8Length, parseSetPiece, playableModes, serializeMap, stampMapRelease, type MapDocument, type SetPieceDefinition, type ValidationIssue } from '@tiletrigger/shared';
 import {
   deleteDraft,
   deleteLocalMap,
@@ -7,6 +7,7 @@ import {
   listLocalMaps,
   listVersions,
   readDraftText,
+  readLocalMap,
   readLocalMapResult,
   readVersionText,
   saveLocalMapChecked,
@@ -70,6 +71,27 @@ export async function readDraft(id: string): Promise<{ map: MapDocument } | { is
   if (!text) return { issues: [{ severity: 'error', code: 'storage.missing', message: "draft not found in this browser's storage" }] };
   const r = loadMap(text, undefined, { forEditing: true, openWithErrors: true });
   return r.ok ? { map: r.map } : { issues: r.issues };
+}
+
+/**
+ * Whether map `id`'s saved copy is this very draft's file, `mine` (its save time aside): the draft holds nothing unsaved
+ * (DRAFT-AFTER-SAVE: a quick Save could leave one). The two files as they stand, read or not: anything that differs, a
+ * section this build doesn't know included, makes it a draft like any other; only the order of their fields says nothing.
+ */
+export async function savedAsItIs(id: string, mine: string): Promise<boolean> {
+  const saved = await readLocalMap(id);
+  if (!saved) return false;
+  // (In one order: a save writes its sections in the file's order (serializeMap), a draft as the document holds them.)
+  const ordered = (_key: string, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v);
+  const bare = (text: string) => {
+    const m = JSON.parse(text) as MapDocument;
+    return JSON.stringify({ ...m, metadata: { ...m.metadata, updatedAt: '' } }, ordered);
+  };
+  try {
+    return bare(mine) === bare(saved);
+  } catch {
+    return false;
+  }
 }
 
 /** A write refused because the file would not open again (audit E01): nothing was written, the last readable copy stays. */
@@ -336,31 +358,44 @@ export function officialSetPiece(def: SetPieceDefinition): Record<string, unknow
 }
 
 /**
- * Download a piece as a JSON file: the player's definition as it is (Import reads it back, in any browser), or with
- * `official` (the owner) as a family file for content/setpieces/<family>.json (docs/CONTENT_PIPELINE.md, "Set pieces").
+ * A piece's own file: the definition as it is and, beside its fields (`looks`), the styles of your own it names, so it
+ * looks the same in another browser. `looks` are the ones there are, the map's before your library's: the first of an
+ * id is the one. (A build from before 2026-12-22 reads the piece and leaves them.)
  */
-export function exportSetPiece(def: SetPieceDefinition, official?: { family: string }): void {
+export function setPieceFile(def: SetPieceDefinition, looks: Iterable<SetPieceLookDef> = []): string {
+  const own = [...new Map([...looksOf(def, looks)].reverse().map((l) => [l.id, l])).values()].reverse();
+  return `${JSON.stringify(own.length ? { ...def, looks: own } : def, null, 2)}\n`;
+}
+
+/**
+ * Download a piece as a JSON file: the player's, with the styles it wears (setPieceFile; Import reads it back, in any
+ * browser), or with `family` (the owner) as a family file for content/setpieces/<family>.json (docs/CONTENT_PIPELINE.md,
+ * "Set pieces").
+ */
+export function exportSetPiece(def: SetPieceDefinition, opts: { family?: string; looks?: Iterable<SetPieceLookDef> } = {}): void {
   const name = def.id.slice(def.id.indexOf('.') + 1);
-  if (official) download(`${JSON.stringify({ family: official.family, pieces: [officialSetPiece(def)] }, null, 2)}\n`, `${official.family}.json`);
-  else download(`${JSON.stringify(def, null, 2)}\n`, `${name}.setpiece.json`);
+  if (opts.family) download(`${JSON.stringify({ family: opts.family, pieces: [officialSetPiece(def)] }, null, 2)}\n`, `${opts.family}.json`);
+  else download(setPieceFile(def, opts.looks), `${name}.setpiece.json`);
 }
 
 /**
  * Read set pieces from a file: one definition, a list of them, or a family file ({ family, pieces }, as in
  * content/setpieces/). Each is checked as untrusted data (parseSetPiece); a shipped id (setpiece.*) comes in as local.*.
+ * `looks`: the styles that came with the pieces that wear them (setPieceFile), checked the same way.
  */
-export async function importSetPieceFile(file: File): Promise<{ defs: SetPieceDefinition[]; problems: string[]; total: number }> {
-  if (file.size > 2 * 1024 * 1024) return { defs: [], problems: ['the file is larger than 2 MB'], total: 0 };
+export async function importSetPieceFile(file: File): Promise<{ defs: SetPieceDefinition[]; looks: SetPieceLookDef[]; problems: string[]; total: number }> {
+  if (file.size > 2 * 1024 * 1024) return { defs: [], looks: [], problems: ['the file is larger than 2 MB'], total: 0 };
   let raw: unknown;
   try {
     raw = JSON.parse(await file.text());
   } catch (e) {
-    return { defs: [], problems: [`not a JSON file: ${(e as Error).message}`], total: 0 };
+    return { defs: [], looks: [], problems: [`not a JSON file: ${(e as Error).message}`], total: 0 };
   }
   const family = raw && typeof raw === 'object' && !Array.isArray(raw) && typeof (raw as { family?: unknown }).family === 'string' ? (raw as { family: string }).family : undefined;
   const pieces = (raw as { pieces?: unknown } | null)?.pieces;
   const list: unknown[] = Array.isArray(raw) ? raw : Array.isArray(pieces) ? pieces : [raw];
   const defs: SetPieceDefinition[] = [];
+  const looks = new Map<string, SetPieceLookDef>();
   const problems: string[] = [];
   // CL01: a file holds at most a full library's worth; the rest is named, not dropped quietly.
   if (list.length > SET_PIECE_LIBRARY_MAX) problems.push(`pieces ${SET_PIECE_LIBRARY_MAX + 1}–${list.length} left out: one file brings in at most ${SET_PIECE_LIBRARY_MAX}`);
@@ -368,24 +403,28 @@ export async function importSetPieceFile(file: File): Promise<{ defs: SetPieceDe
     const o = item && typeof item === 'object' ? (item as Record<string, unknown>) : null;
     const local = o && typeof o.id === 'string' ? { ...o, id: o.id.replace(/^setpiece\./, 'local.'), family: o.family ?? family ?? 'custom' } : item;
     const r = parseSetPiece(local);
-    if (r.ok) defs.push(r.def);
-    else problems.push(`piece ${i + 1}: ${r.problems.slice(0, 3).join('; ')}`);
+    if (!r.ok) return void problems.push(`piece ${i + 1}: ${r.problems.slice(0, 3).join('; ')}`);
+    defs.push(r.def);
+    const came = (Array.isArray(o?.looks) ? o.looks.slice(0, MAX_MAP_LOOK_DEFS) : []).map((l) => SetPieceLookDef.safeParse(l));
+    for (const l of looksOf(r.def, came.flatMap((l) => (l.success ? [l.data] : [])))) if (!looks.has(l.id)) looks.set(l.id, l);
+    const bad = came.filter((l) => !l.success).length;
+    if (bad) problems.push(`${r.def.displayName}: ${bad} of its styles can’t be read`);
   });
-  return { defs, problems, total: list.length };
+  return { defs, looks: [...looks.values()], problems, total: list.length };
 }
 
 /**
  * Import's saving (CL01): each piece `check` lets through goes into the library while it has room; a full library
- * takes no more and drops nothing. `saved` is what was really written; the note says it out of the file's `total`.
+ * takes no more and drops nothing. `saved` is what was really written (`ids`); the note says it out of the file's `total`.
  */
 export function saveImportedSetPieces(
   defs: readonly SetPieceDefinition[],
   total: number,
   problems: readonly string[] = [],
   check: (def: SetPieceDefinition) => string | null = () => null,
-): { saved: number; full: number; problems: string[]; note: string; ok: boolean } {
+): { saved: number; ids: string[]; full: number; problems: string[]; note: string; ok: boolean } {
   const out = [...problems];
-  let saved = 0;
+  const ids: string[] = [];
   let full = 0;
   for (const def of defs) {
     const wrong = check(def);
@@ -397,15 +436,16 @@ export function saveImportedSetPieces(
       full++;
       continue;
     }
-    if (saveSetPiece(def)) saved++;
+    if (saveSetPiece(def)) ids.push(def.id);
     else out.push(`${def.displayName}: browser storage refused it`);
   }
+  const saved = ids.length;
   if (full) out.unshift(`${full} didn't fit: ${SET_PIECES_FULL}`);
   const more = out.length > 1 ? `; ${out.length - 1} more problem${out.length === 2 ? '' : 's'}` : '';
   const note = saved
     ? `Imported ${saved} of ${total} set piece${total === 1 ? '' : 's'} into My set pieces${out.length ? ` (${out[0]}${more})` : ''}`
     : `Import failed: ${out[0] ?? 'no set pieces in the file'}`;
-  return { saved, full, problems: out, note, ok: saved > 0 && !full };
+  return { saved, ids, full, problems: out, note, ok: saved > 0 && !full };
 }
 
 // ---------------------------------------------------------------- looks of your own (painting Phase 5)
@@ -464,6 +504,45 @@ export function saveLook(look: SetPieceLookDef): boolean {
 
 /** What to say when a new style won't fit. */
 export const LOOKS_FULL = `My styles is full (${LOOK_LIBRARY_MAX}): delete one to make room`;
+
+/** Up to three names in quotes; of more, the first two and how many others. */
+const quoted = (names: readonly string[]): string => {
+  const q = names.map((n) => `"${n}"`);
+  if (q.length > 3) return `${q.slice(0, 2).join(', ')} and ${q.length - 2} more`;
+  return q.length > 1 ? `${q.slice(0, -1).join(', ')} and ${q[q.length - 1]!}` : (q[0] ?? '');
+};
+
+/**
+ * Pieces kept in your library (Save to my pieces, the Structure Designer's Save, Import) take the styles of your own
+ * they wear there too (`looks`: those at hand, in `where`), where your library hasn't got them: they came with a map
+ * or a file of someone else's. One of yours stays as it is. `note` is what to add to the toast: what came along, what
+ * found no room, and a style of yours that is another one under the same id ('' when there is nothing to say).
+ */
+export function keepLooksOf(defs: readonly SetPieceDefinition[], looks: Iterable<SetPieceLookDef>, where = 'this map'): { kept: number; note: string } {
+  const at = [...looks];
+  const yours = new Map(listLooks().map((l) => [l.look.id, l.look]));
+  const worn = [...new Map(defs.flatMap((d) => looksOf(d, at)).map((l) => [l.id, l])).values()];
+  const fresh = worn.filter((l) => !yours.has(l.id));
+  const kept = fresh.filter((l) => saveLook(l));
+  const left = fresh.filter((l) => !kept.includes(l));
+  const values = (l: SetPieceLookDef) => JSON.stringify(SetPieceLookDef.parse(l).roles);
+  const other = worn.filter((l) => yours.has(l.id) && values(yours.get(l.id)!) !== values(l));
+  const its = (l: readonly SetPieceLookDef[]) => `${defs.length > 1 ? 'their' : 'its'} style${l.length > 1 ? 's' : ''} ${quoted(l.map((x) => x.displayName))}`;
+  const note = [
+    kept.length ? `, ${its(kept)} in My styles` : '',
+    left.length ? ` · ${its(left)} stay${left.length > 1 ? '' : 's'} in ${where} only: ${LOOKS_FULL}` : '',
+    other.length ? ` · ${its(other)} ${other.length > 1 ? 'aren’t the ones' : 'isn’t the one'} in My styles: yours stay${other.length > 1 ? '' : 's'}` : '',
+  ];
+  return { kept: kept.length, note: note.join('') };
+}
+
+/** What Delete asks about one of your styles: maps keep their copy of it, but your structures (among `pieces`) only name it. */
+export function deleteLookQuestion(look: SetPieceLookDef, pieces: Iterable<SetPieceDefinition>): string {
+  const wear = [...pieces].filter((d) => buildingStyles(d).includes(look.id)).map((d) => d.displayName);
+  const one = wear.length === 1;
+  const mine = wear.length ? ` ${quoted(wear)} in My structures wear${one ? 's' : ''} it too: placed on another map ${one ? 'it takes' : 'they take'} the theme's look.` : '';
+  return `Delete your style "${look.displayName}" from this browser? Maps whose pieces wear it keep their copy.${mine}`;
+}
 
 /** Rename a look in your library (its id and place in the list stay). */
 export function renameLook(id: string, displayName: string): boolean {

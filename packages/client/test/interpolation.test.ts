@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SNAPSHOT_INTERVAL_TICKS, TICK_RATE, type PlayerSnapshot } from '@tiletrigger/shared';
-import { Interpolator } from '../src/game/interpolation.ts';
+import { Interpolator, waitsForBody } from '../src/game/interpolation.ts';
 
 const SPEED = 5.2;
 const snap = (tick: number): PlayerSnapshot => ({ s: 1, p: [(tick / TICK_RATE) * SPEED, 0, 0], yaw: 0, pitch: 0, alive: 1, g: 1, w: 1, pu: 0 }) as unknown as PlayerSnapshot;
@@ -95,5 +95,11 @@ describe('snapshot interpolation', () => {
     const poses = interp.sample(400);
     expect(poses.find((p) => p.slot === 1)?.pair).toBe(true);
     expect(poses.find((p) => p.slot === 2)?.pair).toBeUndefined();
+  });
+});
+
+describe('waitsForBody', () => {
+  it('only someone down with health left: not the living, not the fallen, not a record without health', () => {
+    expect([waitsForBody({ alive: false, hp: 100 }), waitsForBody({ alive: true, hp: 100 }), waitsForBody({ alive: false, hp: 0 }), waitsForBody({ alive: false })]).toEqual([true, false, false, false]);
   });
 });

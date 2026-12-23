@@ -882,7 +882,7 @@ export class TileViewPanel {
     // A building (a set piece made of parts): Tile View is its bay inspector (MapMaker phase 1 step 3).
     const def = f.kind === 'setpiece' && f.id ? app.pieceDef(app.placementOf(f.id)?.piece ?? '') : undefined;
     if (f.id && isBuilding(def)) {
-      line(`${f.name}: a building of parts. Pick a storey and a bay, then set each of its sides; the Build tool (Shift+O) draws rooms, walls and stairs.`);
+      if (!app.placementOf(f.id)?.mirror) line(`${f.name}: a building of parts. Pick a storey and a bay, then set each of its sides; the Build tool (Shift+O) draws rooms, walls and stairs.`);
       renderBayInspector(app, el, f.id, def.building, this.bayPick, (p) => (this.bayPick = p), () => {
         this.detailKey = '';
         this.renderDetail();

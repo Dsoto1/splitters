@@ -47,7 +47,7 @@ import { withStructuresReseated } from './structures.ts';
 import { newId as newEntityId } from './ids.ts';
 import { deleteCommand, newScenarioEntities, paintCommand, placeTileCommand, SCENARIO_PALETTE, setThemeCommand, type PaintScope, type ScenarioPaletteKey, type Selection } from './operations.ts';
 import { entityRow } from './entityRows.ts';
-import { emptyPaint, materialRefusal, paintLabel, structurePaintCommand, structurePaintTarget, targetName, type PieceScope, type StructureTarget } from './paintTargets.ts';
+import { changeRefusal, emptyPaint, materialRefusal, paintLabel, structurePaintCommand, structurePaintTarget, targetName, type PieceScope, type StructureTarget } from './paintTargets.ts';
 import { PATH_GRAB_M, pathStretchAt, pathWithLength, setPathsCommand, withoutPathPoint, withPathPoint, withPathPointAdded } from './pathEdit.ts';
 import { setDayCycleCommand, setTimeOfDayCommand } from './skyWeather.ts';
 import { placePresetCommand } from './presets.ts';
@@ -362,7 +362,7 @@ export class MapActions {
    * ground on a wall, as the tool does. Returns the step's name, as the undo list would show it.
    */
   paintOn(t: StructureTarget, style: SurfaceStyle | null, scope: PaintScope | PieceScope): string {
-    const why = style ? materialRefusal(t, style.material) : null;
+    const why = (style && materialRefusal(t, style.material)) ?? changeRefusal(this.doc, t);
     if (why) throw new Error(`Can't paint: ${why}`);
     const piece = scope === 'part' || scope === 'piece';
     if ((t.kind === 'part') !== piece) throw new Error(t.kind === 'part' ? "a set piece's paint goes on the `part` or across the `piece`" : `no scope ${scope} for a ${t.kind} (surface, sameType, level, all)`);
@@ -893,7 +893,7 @@ export class MapActions {
       case 'ramp': {
         const num = (v: unknown) => (v === undefined || v === null ? undefined : Number(v));
         const i = this.ramp({ from: need(s.from, 'from') as [number, number], to: need(s.to, 'to') as [number, number], width: Number(s.width ?? 8), fromY: num(s.fromY), toY: num(s.toY), blend: num(s.blend) });
-        return `ramp ${i.length} m long, ${i.rise} m up, ${i.slopeDegrees}°${i.walkable ? '' : ' (too steep to walk)'}${i.vehiclesStopped.length ? ` (${rampVehicleVerdict(i)})` : ''}`;
+        return `ramp ${i.length} m long, ${i.rise} m up, ${i.slopeDegrees}°${i.bots ? '' : i.walkable ? ' (bots may find no way up)' : ' (too steep to walk)'}${i.vehiclesStopped.length ? ` (${rampVehicleVerdict(i)})` : ''}`;
       }
       case 'plateau': {
         const num = (v: unknown) => (v === undefined || v === null ? undefined : Number(v));

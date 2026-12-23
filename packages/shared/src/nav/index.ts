@@ -1435,14 +1435,16 @@ export class NavWorld {
    * fence, a pit. Only a patch smaller than the main area counts: the main area is the bulk of a map's play, and when
    * the navmesh leaves the spawns on a little island of their own (MapMaker's blank starter: one tile on open terrain
    * the navmesh doesn't join it to), the rest is where play is, not a place nobody should be. False off the navmesh
-   * (on a prop, in the air) and when the navmesh has no main area to speak of.
+   * (on a prop, in the air) and when the navmesh has no main area to speak of. `strict`: whatever doesn't route back,
+   * however large (bare ground under and round a raised map) and with breakable planks in its way or not.
    */
-  stranded(p: Vec3): boolean {
+  stranded(p: Vec3, strict = false): boolean {
     const r = this.routesNow();
     if (r.main < 0) return false;
     // The polygon under the feet, as a squad spawn's walkable test finds it.
     const s = this.nearestPoly({ x: p.x, y: p.y + 0.5, z: p.z }, { x: 0.6, y: 1.2, z: 0.6 });
     if (!s || this.toMainNow()[s.index] === 1) return false;
+    if (strict) return true;
     // (NAV-PLANKS: ground cut off only by something you can break your way through is in play.)
     if (this.joinedNow()[r.comp[s.index]!] === 1) return false;
     const size = this.compSizesNow();
@@ -1711,7 +1713,7 @@ export class NavWorld {
    * it too (onto a dais the navmesh doesn't climb, never down into a pit). `clear`: a body gets straight across
    * from one to the other (nothing in the way). Empty when nothing is near enough, or a route reaches the goal.
    * Cached per polygon and the goal's component of routes, and per `kind` of `clear` (a caller with its own test
-   * names it, so its answers and the bots' never mix: Match.inPlay's 'body').
+   * names it, so its answers and the bots' never mix: Match.inPlay's 'body'); with a `kind`, "none" per metre.
    */
   escapes(from: Vec3, goal: Vec3, clear: (a: Vec3, b: Vec3) => boolean, kind = ''): readonly NavEscape[] {
     const ext = { x: 2, y: 3, z: 2 };
@@ -1739,8 +1741,12 @@ export class NavWorld {
     }
     const landing = (poly: number) => poly >= 0 && toGoal[poly] === 1 && (!safe || toMain[poly] === 1);
     const goalComp = this.routesNow().comp[goalIdx]!;
-    const key = `${on ? s.nearestRef : `${Math.round(from.x)},${Math.round(from.y)},${Math.round(from.z)}`}>${goalComp}${kind ? `:${kind}` : ''}`;
-    const known = this.escapeCache.get(key);
+    const spot = `${Math.round(from.x)},${Math.round(from.y)},${Math.round(from.z)}`;
+    const key = `${on ? s.nearestRef : spot}>${goalComp}${kind ? `:${kind}` : ''}`;
+    // (Only places near `from` are looked at, and a polygon can be far larger: for a caller with a `kind`, "none" is kept
+    // for the metre asked about and not for the polygon, or whoever stood first in its far corner answered for all of it.)
+    const noneKey = on && kind ? `${key}@${spot}` : key;
+    const known = this.escapeCache.get(key) ?? this.escapeCache.get(noneKey);
     if (known) return known;
     const places = this.places();
     const placePolys = this.placePolysNow();
@@ -1799,7 +1805,7 @@ export class NavWorld {
       }
     }
     if (this.escapeCache.size >= 2048) this.escapeCache.clear();
-    this.escapeCache.set(key, out);
+    this.escapeCache.set(out.length ? key : noneKey, out);
     return out;
   }
 
