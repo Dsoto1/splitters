@@ -8751,8 +8751,9 @@ export class Match {
         return true;
       };
       if (!beside(chosen, SPAWN_TAKEN)) {
-        const all = [chosen, ...otherSpawns(choice, chosen)];
-        for (const apart of [SPAWN_TAKEN, PLAYER.radius * 2]) if (all.some((by) => beside(by, apart))) break;
+        // (The chosen one had no room at the full distance just now: it is asked again only for a body's width.)
+        const others = otherSpawns(choice, chosen);
+        if (!others.some((by) => beside(by, SPAWN_TAKEN))) [chosen, ...others].some((by) => beside(by, PLAYER.radius * 2));
       }
     }
     // Team modes: usually beside a teammate who's out of the fight and out of enemy sight, else the safest spawn point.
@@ -9671,6 +9672,9 @@ export class Match {
       for (let k = 0; k < 8; k++) {
         const a = yaw + Math.PI + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 4);
         const pos = { x: at.x + Math.sin(a) * r, y: at.y, z: at.z + Math.cos(a) * r };
+        // Somebody there already: no need to look at the place. Only where the check below would say so whatever the
+        // floor's height turns out to be (from 1 m under the point to 0.5 m over it, 2 m either way): same places, sooner.
+        if (occupants.some((o) => o.y - pos.y >= -1.5 && o.y - pos.y <= 1 && horizontalDistance(o, pos) < apart)) continue;
         if (!this.physics.headroom({ x: pos.x, y: pos.y + 0.05, z: pos.z }, PLAYER.height)) continue;
         const floor = this.physics.raycastWorld({ x: pos.x, y: pos.y + 0.5, z: pos.z }, { x: 0, y: -1, z: 0 }, 1.5);
         if (floor === null) continue;
