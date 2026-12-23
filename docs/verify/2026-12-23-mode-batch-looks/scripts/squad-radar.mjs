@@ -23,11 +23,23 @@ const browser = await chromium.launch({ ...(CHROMIUM ? { executablePath: CHROMIU
 const errors = [];
 for (const [address, mode, who] of CASES) {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+  // Every line the feed gets, as it comes: one stays six seconds, and a page that still loads can be busy for longer.
+  await page.addInitScript(() => {
+    window.__feedLines = [];
+    const watch = () => {
+      const feed = document.getElementById('feed');
+      if (!feed) return void setTimeout(watch, 50);
+      new MutationObserver((list) => list.forEach((r) => r.addedNodes.forEach((n) => window.__feedLines.push(n.textContent.trim())))).observe(feed, { childList: true });
+    };
+    watch();
+  });
   page.on('pageerror', (e) => errors.push(`${mode}: ${e.message.slice(0, 200)}`));
   const label = `${mode}, ${who === 'mate' ? 'one of yours' : 'an enemy'}`;
   await page.goto(`${BASE}/?test=1&god=1&name=Tester&${address}`, { waitUntil: 'domcontentloaded' });
   const up = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__cs.rules?.()?.mode, null, { timeout: 150000, polling: 200 }).then((h) => h.jsonValue(), () => null);
   if (!up) { want(false, `${label}: the match starts`); await page.context().close(); continue; }
+  // (The shaders and figures are ready: before that a frame can take seconds.)
+  await page.waitForFunction(() => window.__cs.view?.prewarmed, null, { timeout: 240000, polling: 500 }).catch(() => say(label, 'still warming up'));
   const ran = await page.evaluate(() => (window.__sim ? 'worker' : window.__match ? 'page' : null));
   // In the match: a bot's third kill in a row, then its Counter-UAV streak, by the match's own rule.
   const earn = (reward, who) => page.evaluate(({ reward, who }) => {
@@ -37,17 +49,17 @@ for (const [address, mode, who] of CASES) {
     return window.__sim.eval(src, { reward, who, kills });
   }, { reward, who });
   const mine = () => page.evaluate(() => window.__sim.eval('(m, me) => { const p = m.privateState(me.slot); return { uv: p.uv ?? 0, jm: p.jm ?? 0 }; }'));
-  const feed = (name) => page.evaluate((name) => [...document.querySelectorAll('#feed > *')].map((x) => x.textContent.trim()).filter((t) => t.includes(name)), name);
+  const feed = (name) => page.evaluate((name) => window.__feedLines.filter((t) => t.includes(name)), name);
   const jamWord = () => page.evaluate(() => /MINIMAP JAMMED/.test(document.body.innerText));
   const kills = await page.evaluate(() => window.__sim.eval('() => 1').then(() => null, (e) => String(e)));
   if (kills) say(label, 'match in', ran, kills);
   const a = await earn('uav', who);
   if (!a) { want(false, `${label}: a bot of that side is in the match`, up); await page.context().close(); continue; }
-  await page.waitForFunction((n) => [...document.querySelectorAll('#feed > *')].some((x) => x.textContent.includes(n)), a.name, { timeout: 10000 }).catch(() => {});
+  await page.waitForFunction((n) => window.__feedLines.some((t) => t.includes(n) && /UAV/.test(t)), a.name, { timeout: 10000, polling: 100 }).catch(() => {});
   const one = { ...(await mine()), feed: (await feed(a.name)).filter((t) => /UAV/.test(t)) };
   await page.screenshot({ path: join(OUT, `${mode.toLowerCase().replace(/ /g, '-')}-${who}-uav.png`) });
   const b = await earn('counter_uav', who);
-  await page.waitForFunction((n) => [...document.querySelectorAll('#feed > *')].some((x) => x.textContent.includes(n) && /Counter/.test(x.textContent)), b?.name ?? '', { timeout: 10000 }).catch(() => {});
+  await page.waitForFunction((n) => window.__feedLines.some((t) => t.includes(n) && /Counter/.test(t)), b?.name ?? '', { timeout: 10000, polling: 100 }).catch(() => {});
   const two = { ...(await mine()), word: await jamWord(), feed: b ? (await feed(b.name)).filter((t) => /Counter/.test(t)) : [] };
   await page.screenshot({ path: join(OUT, `${mode.toLowerCase().replace(/ /g, '-')}-${who}-counter.png`) });
   const enemy = who === 'enemy';
