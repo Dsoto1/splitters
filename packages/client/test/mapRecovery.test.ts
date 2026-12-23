@@ -483,6 +483,58 @@ describe('MR01: a slow Save and a later draft', () => {
     expect([found.saved, found.drafts]).toEqual(['Mine', ['Newer']]);
   });
 
+  /**
+   * Another tab saves map_x as "Theirs" while this page opens the map: started as this page's `nth` read of the library
+   * from now is made, stored right after it, before the page's next one. Resolves to whether it was saved.
+   */
+  async function savedByAnotherTab(nth: number): Promise<() => Promise<unknown> | undefined> {
+    vi.resetModules();
+    const other = await import('../src/localMaps.ts');
+    const card = (await other.readLocalMapEntry('map_x'))!;
+    const doc = JSON.parse((await other.readLocalMap('map_x'))!) as MapDocument;
+    const updatedAt = new Date(Date.parse(card.updatedAt) + 1000).toISOString();
+    const text = JSON.stringify({ ...doc, metadata: { ...doc.metadata, name: 'Theirs', updatedAt } });
+    let saving: Promise<unknown> | undefined;
+    const hook = (n: number) => void (onRead = { store: 'files', run: () => (n > 1 ? hook(n - 1) : void (saving = other.saveLocalMapChecked({ id: 'map_x', name: 'Theirs', updatedAt }, text, { base: { updatedAt: card.updatedAt, bytes: card.bytes }, maxFormat: MAP_FORMAT_VERSION }))) });
+    hook(nth);
+    return () => saving;
+  }
+
+  // GPT's case (23 Dec 2026): the draft is held against the save, then the save is read again to open it. Another tab's
+  // Save in between: what opened was that tab's map, and the draft was cleared as if the save held it.
+  it.each([
+    ['its card is read', 2],
+    ['its file is read', 3],
+  ])('a reload while another tab saves, just before %s to open: the draft opens, still unsaved, and stays', async (_when, nth) => {
+    const again = await withDraftLeft();
+    const theirs = await savedByAnotherTab(nth);
+    expect(await again.s.resume({ id: 'map_x', name: 'Mine' })).toBe(true);
+    expect(await theirs(), 'the other tab saved meanwhile').toEqual({ ok: true });
+    expect([again.history.doc.metadata.name, again.s.isDirty()]).toEqual(['Mine', true]);
+    expect(again.toasts).toHaveLength(1);
+    expect(again.toasts[0]).toContain('your unsaved changes are here, and a newer save');
+    await settle();
+    const found = await whatAFreshPageFinds('map_x');
+    expect([found.saved, found.drafts]).toEqual(['Theirs', ['Mine']]);
+  });
+
+  it.each([
+    ['its card is read', 1],
+    ['its file is read', 2],
+  ])('Open… on a draft while another tab saves, just before %s to open: the draft opens, still unsaved, and stays', async (_when, nth) => {
+    const same = await withDraftLeft();
+    same.s.openDialog();
+    await settle(); // (the dialog's own reads, for its small pictures, are through)
+    const theirs = await savedByAnotherTab(nth);
+    clickOpen('Unsaved draft (Mine');
+    await until(() => same.history.doc.metadata.id === 'map_x');
+    expect(await theirs(), 'the other tab saved meanwhile').toEqual({ ok: true });
+    expect([same.history.doc.metadata.name, same.s.isDirty(), same.toasts.at(-1)]).toEqual(['Mine', true, 'Opened the unsaved draft of "Mine"']);
+    await settle();
+    const found = await whatAFreshPageFinds('map_x');
+    expect([found.saved, found.drafts]).toEqual(['Theirs', ['Mine']]);
+  });
+
   it('control: Open… on a draft that differs from the save opens it as unsaved changes, and keeps it', async () => {
     const differs = await withDraftLeft('Not saved');
     differs.s.openDialog();

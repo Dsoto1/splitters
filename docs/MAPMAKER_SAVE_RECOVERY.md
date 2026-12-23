@@ -49,7 +49,9 @@ save opens its newest readable version).
   or Open… opens a draft, the two files are compared as they stand (their save time aside, and the order of their fields:
   a save writes its sections in the file's order, a draft as the document holds them). Equal: the save opens and the
   draft goes, if it is still the row that was compared (another tab's newer write of it stays). Anything that differs, a
-  section this build doesn't know included, is a draft like any other. (`savedAsItIs`, `clearDraftAsRead`;
+  section this build doesn't know included, is a draft like any other. The save is held against the draft once more when
+  it has been read to open: another tab may have saved in between, and then the draft opens, still unsaved, and stays.
+  (`MapSaving.saveInPlaceOf`, `savedAsItIs`, `clearDraftAsRead`;
   `mapRecovery.test.ts`, "MR01: a slow Save and a later draft")
 - **A Save that lands after the maker switched maps** saves, says so, and leaves the new map's state alone; a refused
   one says it wasn't saved (its changes are the draft kept on the way out).
