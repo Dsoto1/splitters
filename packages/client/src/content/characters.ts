@@ -643,8 +643,9 @@ export class CharacterLibrary {
     let p = this.dyes.get(key);
     if (!p) {
       p = dyeTexture(versioned(`${CHARACTER_BASE}textures/${tex}.jpg`), family, cloth, trim).then(
-        (url) => (url ? new Texture(url, this.scene, false, false) : null),
-        () => null,
+        (url) => (url && !this.scene.isDisposed ? new Texture(url, this.scene, false, false) : null),
+        // (Its picture never came: this body stays undyed, and the next one with these dyes asks again.)
+        () => (this.dyes.delete(key), null),
       );
       this.dyes.set(key, p);
     }
