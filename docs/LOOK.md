@@ -180,9 +180,16 @@ depth bias is chosen for what else lies near:
   stands on it, under a bridge, a ramp or a grating, or under what may break or move. New corners are rounded to
   1/65536 m and put into every triangle whose edge they lie on, so no gap opens. MapMaker draws walks whole: a floor
   there can be hidden or moved at any moment.
+- **Nothing of it is drawn in a buried tunnel** (map/pathTunnels.ts), in a match and in MapMaker. Where its line runs
+  through what the tunnel cuts out of the ground, more than 2 m under the hill (the same rule by which laying it leaves
+  that hill alone, paths.ts), it ends in the plane of the tunnel's mouth, each edge, line and kerb where it meets that
+  plane; inside, the tunnel's own floor is the road. Drawn all the way, a road wider than the mouth climbed from the
+  tunnel's floor to the banks beside it, a wall of earth across the mouth (Iron Maw's south rim, until December 2026).
+  In MapMaker it ends anew when the tunnel's pieces move or go.
 
 `pathDepth.test.ts` works out from the built meshes what hides what: 1 to 400 m off, over the brow of a slope, and from 3
-to 400 m above; `underFloors.test.ts` checks that the cut takes what lies under a floor, nothing else, and leaves no seam.
+to 400 m above; `underFloors.test.ts` checks that the cut takes what lies under a floor, nothing else, and leaves no seam;
+`pathTunnels.test.ts`, `pathsRedraw.test.ts` and `editorRedraw.test.ts` that a road ends at a tunnel's mouths and follows them.
 
 ## No pop: props between their far and near looks (game/propLod.ts, game/propFade.ts)
 

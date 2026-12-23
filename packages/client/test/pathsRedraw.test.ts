@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { newMapDocument, newTerrain, type MapDocument, type MapPath } from '@tiletrigger/shared';
+import { layPathsIntoTerrain, mapGroundBores, newMapDocument, newTerrain, terrainHeightAt, terrainUnderFloors, type MapDocument, type MapPath, type TilePlacement } from '@tiletrigger/shared';
 import { MapStyler } from '../src/mapMeshes.ts';
-import { buildPathMeshes, movePathMeshes, pathOfMesh } from '../src/pathMeshes.ts';
+import { buildPathMeshes, disposePathMeshes, movePathMeshes, pathOfMesh } from '../src/pathMeshes.ts';
 
 const path = (id: string, z: number, style: MapPath['style'], width: number): MapPath => ({ id, points: [[-30, 0, z], [0, 0, z + 4], [30, 0, z]], closed: false, uses: ['road'], width, style, lay: true });
 
@@ -17,6 +17,8 @@ function doc(): MapDocument {
   return { ...newMapDocument('Paths'), terrain: t, paths: [path('a', -20, 'dirt', 3), path('b', 0, 'asphalt', 6), path('c', 20, 'cobble', 4)] };
 }
 
+/** Every ribbon with something to draw: its corners, normals, texture places and triangles. */
+const full = (ms: readonly Mesh[]) => ms.filter((m) => m.getTotalVertices()).map((m) => [m.name, m.material?.name, ...['position', 'normal', 'uv'].map((k) => Array.from(m.getVerticesData(k) ?? [])), Array.from(m.getIndices() ?? []), m.getBoundingInfo().boundingBox.maximum.y]);
 const shape = (ms: readonly Mesh[]) => ms.map((m) => `${m.name}:${Array.from(m.getVerticesData('position') ?? []).map((v) => v.toFixed(3)).join(',')}`).sort();
 
 describe('paths drawn again after a ground change', () => {
@@ -51,8 +53,66 @@ describe('paths drawn again after a ground change', () => {
     movePathMeshes(ribbons, ground, inside);
     expect(ribbons.map((m) => m.uniqueId)).toEqual(before);
     const fresh = buildPathMeshes(new Scene(new NullEngine()), d, ground, styler, 'p');
-    const full = (ms: readonly Mesh[]) => ms.map((m) => [m.name, ...['position', 'normal', 'uv'].map((k) => Array.from(m.getVerticesData(k) ?? [])), Array.from(m.getIndices() ?? []), m.getBoundingInfo().boundingBox.maximum.y]);
     expect(full(ribbons)).toEqual(full(fresh));
     expect(shape(ribbons)).not.toEqual(shape(buildPathMeshes(new Scene(new NullEngine()), d, t, styler, 'p')));
+  });
+});
+
+/**
+ * A road through a buried tunnel (map/pathTunnels.ts): the hill stays over it, so nothing of the road is drawn there.
+ * Drawn on the ground all the way it stood in the tunnel's mouth like a wall of earth.
+ */
+describe('a road through a tunnel', () => {
+  const road: MapPath = { ...path('r', 0, 'asphalt', 6), points: [[0, 0, -60], [0, 0, 60]] };
+  /** An 8 m hill, the road running north through it, and a road tunnel from cell `south` to cell `north` (8 m each; none: no tunnel). */
+  const hill = (south = 0, north = -1): MapDocument => {
+    const map = newMapDocument('Tunnel');
+    const terrain = newTerrain(160, 2);
+    terrain.heights.fill(800);
+    const tiles = Array.from({ length: Math.max(0, north - south + 1) }, (_, i) => ({ id: `tile_${i}`, tile: `core.tunnel_road_wide_${i && south + i !== north ? 'straight' : 'portal'}`, x: 0, y: south + i, z: 0, rotation: south + i === north ? 2 : 0 }) as TilePlacement);
+    return { ...map, terrain, paths: [road], classicStructure: { ...map.classicStructure, tiles } };
+  };
+  /** Its ground as played: lowered to the road up to the tunnel's mouths, untouched over it. */
+  const ground = (map: MapDocument) => terrainUnderFloors({ ...map, terrain: layPathsIntoTerrain(map.terrain!, map.paths!, mapGroundBores(map).cuts) })!;
+  const drawn = (map: MapDocument) => buildPathMeshes(new Scene(new NullEngine()), map, ground(map), new MapStyler(new Scene(new NullEngine())), 'p');
+  const points = (m: Mesh) => Array.from({ length: m.getTotalVertices() }, (_, i) => Array.from(m.getVerticesData('position')!.slice(i * 3, i * 3 + 3)) as [number, number, number]);
+
+  it('is drawn up to its mouths, its paint too: on the ground, none of it on the hill, none missing before', () => {
+    const map = hill(-3, 2);
+    expect(terrainHeightAt(ground(map), 0, -4)).toBeCloseTo(8, 1);
+    const ribbons = drawn(map);
+    expect(ribbons.map((m) => m.name)).toEqual(['p_r', 'p_r_edge_l', 'p_r_edge_r', 'p_r_centre']);
+    for (const m of ribbons) {
+      const all = points(m);
+      const dashed = m.name.endsWith('centre') ? 3 : 0;
+      const [south, north] = [Math.max(...all.filter(([, , z]) => z < -4).map(([, , z]) => z)), Math.min(...all.filter(([, , z]) => z > -4).map(([, , z]) => z))];
+      expect(south, m.name).toBeLessThan(-28 + 1e-4);
+      expect(south, m.name).toBeGreaterThan(-28 - 1e-4 - dashed);
+      expect(north, m.name).toBeGreaterThan(20 - 1e-4);
+      expect(north, m.name).toBeLessThan(20 + 1e-4 + dashed);
+      // Level with the tunnel's floor there (4 cm over the road's own height, its paint 2 cm more), no step up in front of it.
+      expect(Math.max(...all.filter(([, , z]) => z > -30.5 && z < 22.5).map(([, y]) => y)), m.name).toBeLessThan(0.07);
+    }
+  });
+
+  it('ends anew where the tunnel is moved, taken away or put back, or swallows it whole: the same meshes as building them again', () => {
+    const scene = new Scene(new NullEngine());
+    const styler = new MapStyler(scene);
+    const first = hill(-3, 2);
+    const ribbons = buildPathMeshes(scene, first, ground(first), styler, 'p');
+    const before = ribbons.map((m) => m.uniqueId);
+    for (const [south, north] of [[-2, 3], [0, -1], [-3, 2], [-9, 9], [-8, 0], [-3, 2]] as const) {
+      const map = hill(south, north);
+      movePathMeshes(ribbons, ground(map), () => true);
+      expect(full(ribbons), `${south} to ${north}`).toEqual(full(drawn(map)));
+      expect(full(ribbons).length, `${south} to ${north}`).toBe(north === 9 ? 0 : 4);
+    }
+    expect(ribbons.map((m) => m.uniqueId)).toEqual(before);
+    // All in the tunnel when it goes: its material goes too.
+    movePathMeshes(ribbons, ground(hill(-9, 9)), () => true);
+    const kept = scene.materials.length;
+    disposePathMeshes(ribbons);
+    expect(scene.materials.map((m) => m.name).filter((n) => n.includes('_ribbon_'))).toEqual([]);
+    expect(scene.materials.length).toBe(kept - 1);
   });
 });
