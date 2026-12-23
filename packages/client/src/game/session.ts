@@ -1167,14 +1167,14 @@ export class GameSession {
     this.showStats = opts.showStats || loadPerfOverlay();
     this.input.onToggle.set('F3', () => this.setShowStats(!this.showStats));
     // The big map (M): the whole map, larger, in the middle of the screen (again to put it away).
-    // In a quarter view (three or four players on one screen) the corner minimap starts hidden and M steps through
-    // minimap, big map, nothing (mapToggle.ts).
+    // With more than one player on this screen M steps through minimap, big map, nothing (three and four start with
+    // nothing: mapToggle.ts).
     this.input.onAction.set('bigMap', () => {
       if (!this.bigMap) return;
-      const next = nextMaps({ mini: this.hud.minimap.shown, big: !this.bigMap.hidden }, this.quarter);
+      const next = nextMaps({ mini: this.hud.minimap.shown, big: !this.bigMap.hidden }, this.others.length > 0);
       this.hud.minimap.show(next.mini);
       this.bigMap.hidden = !next.big;
-      const hint = mapsHint(next, this.quarter, hintKey('bigMap'));
+      const hint = mapsHint(next, this.others.length > 0, hintKey('bigMap'));
       if (hint) this.hud.pickup(hint);
     });
     if (opts.exitOnF5) this.input.onToggle.set('F5', () => this.exit());
@@ -3946,7 +3946,7 @@ export class GameSession {
             ownLine(ev, this.slot, this.hud);
           } else if (ev.e === 'msg') {
             // A message for one player (the drop route's "not over the drop zone") only shows for them.
-            if (ev.s === undefined && this.hud.four) this.hud.matchAlert(ev.text, ev.secs);
+            if (ev.s === undefined && this.hud.compact) this.hud.matchAlert(ev.text, ev.secs);
             else if (ev.s === undefined || ev.s === this.slot) this.hud.showMessage(ev.text, ev.secs);
           } else if (ev.e === 'obj') {
             this.objectiveChanged.set(ev.i, performance.now());
@@ -4738,7 +4738,7 @@ export class GameSession {
     this.hud.setModeLabel(wave === 0 ? `${name} · first wave in ${wait}s` : wait > 0 ? `${name} · wave ${wave + 1} in ${wait}s${record}` : `${name} · wave ${wave} · ${left} left${record}`);
   }
 
-  /** Four players on this screen: the strip where their views meet, and the first one's role (fourStrip.ts). */
+  /** Two or four players on this screen: the strip where their views meet, and the first one's role (fourStrip.ts). */
   private drawStrip(): void {
     const rules = this.rules;
     if (!rules) return;
@@ -6021,7 +6021,7 @@ export class GameSession {
       this.updatePause();
     }
     this.hud.renderScoreboard(!progressUp && (this.input.scoreboardShown || this.phase === 'intermission' || (this.stagedAt > 0 && (this.loadingUp || performance.now() < this.boardUntil))), this.scores, this.slot, this.phase === 'intermission');
-    if (this.hud.four) this.drawStrip();
+    if (this.hud.compact) this.drawStrip();
     else this.hud.setTeamScore(this.scores, this.slot, this.rules?.scoreLimit ?? 0, this.allied);
     if (local) {
       const blips = this.minimapBlips(this.slot, this.hud, poses, this.uav > 0);

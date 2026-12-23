@@ -27,9 +27,12 @@ export function splitHud(n: number): { boxes: HTMLElement[]; panel: HTMLCanvasEl
   // Three and four (quarters): the scores where the views meet, one kill feed (style.css, .hud-quads).
   hud.classList.toggle('hud-quads', n >= 3);
   hud.classList.toggle('hud-three', n === 3);
-  // Exactly four: the compact HUD (style.css, .hud-four): the match's own numbers and news once, where the views meet.
+  // Two and four: the compact HUD (style.css, .hud-compact): the match's own numbers and news once, where the views meet.
+  const compact = n === 2 || n === 4;
+  hud.classList.toggle('hud-compact', compact);
+  hud.classList.toggle('hud-two', n === 2);
   hud.classList.toggle('hud-four', n === 4);
-  if (n === 4) {
+  if (compact) {
     for (const id of ['four-strip', 'four-alert']) {
       const el = document.createElement('div');
       el.id = id;
@@ -43,7 +46,7 @@ export function splitHud(n: number): { boxes: HTMLElement[]; panel: HTMLCanvasEl
     const box = pristine.cloneNode(true) as HTMLElement;
     box.classList.add('hud-seat', 'hud-split');
     if (n >= 3) box.classList.add('hud-quads');
-    if (n === 4) box.classList.add('hud-four');
+    if (compact) box.classList.add('hud-compact', n === 2 ? 'hud-two' : 'hud-four');
     // (The page's HUD may have been copied with the loading screen already up: it is the first view's to show.)
     const loading = box.querySelector<HTMLElement>('#loading-screen');
     if (loading) loading.hidden = true;
@@ -86,7 +89,7 @@ export function splitHud(n: number): { boxes: HTMLElement[]; panel: HTMLCanvasEl
       for (const b of boxes) b.remove();
       panelBox?.remove();
       hud.style.inset = was;
-      hud.classList.remove('hud-split', 'hud-quads', 'hud-three', 'hud-four');
+      hud.classList.remove('hud-split', 'hud-quads', 'hud-three', 'hud-compact', 'hud-two', 'hud-four');
       for (const el of hud.querySelectorAll(':scope > :is(.seat-tag, .seat-role, #four-strip, #four-alert)')) el.remove();
       hud.style.removeProperty('--seat-color');
       delete hud.dataset.side;
@@ -97,17 +100,17 @@ export function splitHud(n: number): { boxes: HTMLElement[]; panel: HTMLCanvasEl
 /** Each seat's colour (docs/SPLIT_SCREEN.md, "Seams"): cyan, orange, pink, green. */
 export const SEAT_COLORS = ['#00d1ff', '#ff9f1c', '#ff5fa2', '#5be37d'] as const;
 
-/** Three and four: seat `i`'s view framed in its colour, with its number in its outer top corner (style.css, .hud-quads). */
+/** Seat `i`'s view framed in its colour, with its number in its outer top corner (style.css, .hud-quads and .hud-compact). */
 function frame(box: HTMLElement, i: number, n: number): void {
-  if (n < 3) return;
+  if (n < 2) return;
   box.style.setProperty('--seat-color', SEAT_COLORS[i]!);
   box.dataset.side = i % 2 ? 'right' : 'left';
   const tag = document.createElement('span');
   tag.className = 'seat-tag';
   tag.textContent = String(i + 1);
   box.prepend(tag);
-  if (n !== 4) return;
-  // Four: what they are now stands beside the number (Hud.showRole).
+  if (n === 3) return;
+  // Two and four: what they are now stands beside the number (Hud.showRole).
   const role = document.createElement('span');
   role.className = 'seat-role';
   tag.after(role);

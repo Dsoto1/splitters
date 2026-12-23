@@ -610,12 +610,12 @@ export class Hud {
     if (line.textContent !== text) line.textContent = text;
   }
 
-  /** Exactly four on this screen (couch.ts): the compact HUD, with the match's own numbers and news once at the seam. */
-  get four(): boolean {
-    return this.root.classList.contains('hud-four');
+  /** Two or four on this screen (couch.ts): the compact HUD, with the match's own numbers and news once at the seam. */
+  get compact(): boolean {
+    return this.root.classList.contains('hud-compact');
   }
 
-  /** Four players: the strip where the views meet (the first view's HUD holds it; fourStrip.ts). */
+  /** Two and four players: the strip where the views meet (the first view's HUD holds it; fourStrip.ts). */
   private lastStrip = '';
   setStrip(strip: Strip): void {
     const el = this.$('four-strip');
@@ -626,7 +626,7 @@ export class Hud {
     el.innerHTML = html;
   }
 
-  /** Four players: news of the match itself, once for everyone, under the strip (the first view's HUD holds it). */
+  /** Two and four players: news of the match itself, once for everyone, under the strip (the first view's HUD holds it). */
   private alertTimer = 0;
   matchAlert(text: string, seconds: number): void {
     const el = this.$('four-alert');
@@ -637,10 +637,10 @@ export class Hud {
     this.alertTimer = window.setTimeout(() => el.classList.remove('on'), seconds * 1000);
   }
 
-  /** Four players: beside the seat's number, its role this round (`role`), else its team, else its player's name. */
+  /** Two and four players: beside the seat's number, its role this round (`role`), else its team, else its player's name. */
   private lastRole = '';
   showRole(role: string | null): void {
-    if (!this.four) return;
+    if (!this.compact) return;
     const me = this.roster.get(this.self);
     const team = this.team(this.self);
     const html = me?.sp || (this.teams && !this.coop && !team) ? 'Watching' : role ? escapeHtml(role) : team && !this.coop ? `${teamSymbolSvg(this.teamIndex(this.self), team.color)}${escapeHtml(team.name)}` : escapeHtml(me?.name ?? '');
@@ -650,7 +650,7 @@ export class Hud {
     el.innerHTML = html;
   }
 
-  /** Four players: the teams in the match's order, with their points and how many of each are up (null: no teams). */
+  /** Two and four players: the teams in the match's order, with their points and how many of each are up (null: no teams). */
   stripTeams(scores: readonly ScoreEntry[]): StripTeam[] | null {
     if (!this.teams) return null;
     const totals = this.teamTotals(scores);
@@ -660,13 +660,13 @@ export class Hud {
     });
   }
 
-  /** Four players: how many of everybody playing are up, of how many. */
+  /** Two and four players: how many of everybody playing are up, of how many. */
   stripUp(): [number, number] {
     const on = [...this.roster.values()].filter((p) => !p.sp);
     return [on.filter((p) => this.alive.get(p.slot)).length, on.length];
   }
 
-  /** Four players: this screen's player in `slot`, for the strip of a mode without teams. */
+  /** Two and four players: this screen's player in `slot`, for the strip of a mode without teams. */
   stripSeat(slot: number, scores: readonly ScoreEntry[], color: string): StripSeat {
     return { name: this.rosterName(slot), color, kills: scores.find((s) => s.s === slot)?.k ?? 0, alive: !!this.alive.get(slot) };
   }
@@ -866,7 +866,7 @@ export class Hud {
     setTitle(this.throwEl, t ? `${t.kind === 'mine' ? 'Proximity mines' : 'Grenades'} (hold ${hintKey('throw')} to aim, let go to throw)` : '');
   }
 
-  /** The name over the count. Four players show it, and the fire mode, only for a moment after either changes (`.named`; style.css, .hud-four). */
+  /** The name over the count. Two and four players show it, and the fire mode, only for a moment after either changes (`.named`; style.css, .hud-compact). */
   private namedTimer = 0;
   private nameWeapon(name: string): void {
     if (this.weaponName.textContent === name) return;
@@ -874,7 +874,7 @@ export class Hud {
     this.openNamed();
   }
   private openNamed(): void {
-    if (!this.four) return;
+    if (!this.compact) return;
     const box = this.$('ammo');
     box.classList.add('named');
     clearTimeout(this.namedTimer);
@@ -956,7 +956,7 @@ export class Hud {
     // (A second trigger that comes first, the Battle Axe's blunderbuss: right mouse does the weapon's own fire, named so.)
     const altText = alive && altDef ? (altDef.first ? `RMB ${altDef.first}` : altDef.ammo === 'own' && !barrel ? `RMB ${altDef.label} · ${owned.get(held)?.[2] ?? 0}` : `RMB ${altDef.label}`) : '';
     if (this.altEl.textContent !== altText) this.altEl.textContent = altText;
-    // (Four players: its rounds stay up, as a small number; what the second trigger does comes with the weapon's name.)
+    // (Two and four players: its rounds stay up, as a small number; what the second trigger does comes with the weapon's name.)
     const altLeft = alive && altDef?.ammo === 'own' && !barrel && !altDef.first ? String(owned.get(held)?.[2] ?? 0) : '';
     if ((this.altEl.dataset.left ?? '') !== altLeft) this.altEl.dataset.left = altLeft;
     const ammo = owned.get(held);

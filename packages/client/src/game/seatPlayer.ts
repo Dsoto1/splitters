@@ -265,11 +265,10 @@ export class SeatPlayer {
     this.seat.hud.minimap.show(mapsAtStart(host.quarter()).mini);
     input.onAction.set('bigMap', () => {
       if (!this.bigMap) return;
-      const quarter = host.quarter();
-      const next = nextMaps({ mini: this.seat.hud.minimap.shown, big: !this.bigMap.hidden }, quarter);
+      const next = nextMaps({ mini: this.seat.hud.minimap.shown, big: !this.bigMap.hidden }, true);
       this.seat.hud.minimap.show(next.mini);
       this.bigMap.hidden = !next.big;
-      const hint = mapsHint(next, quarter, 'tap View');
+      const hint = mapsHint(next, true, 'tap View');
       if (hint) this.seat.hud.pickup(hint);
     });
     // R3 in a vehicle: the driver's cockpit or chase camera (as the first player's H: session.ts), theirs alone.
@@ -559,8 +558,8 @@ export class SeatPlayer {
     else if (ev.e === 'streak' || ev.e === 'heal') ownLine(ev, me, hud);
     // (The match's own line, or one for this player alone: the first player's rule, session.ts.)
     else if (ev.e === 'msg') {
-      // (Four on this screen: the match's own line stands once at the seam, from the first.)
-      if (ev.s === me || (ev.s === undefined && !hud.four)) hud.showMessage(ev.text, ev.secs);
+      // (Two or four on this screen: the match's own line stands once at the seam, from the first.)
+      if (ev.s === me || (ev.s === undefined && !hud.compact)) hud.showMessage(ev.text, ev.secs);
     }
     else if (ev.e === 'pickup') {
       if (ev.s === me) hud.pickup(getItem(ev.item)?.displayName ?? 'Item');
