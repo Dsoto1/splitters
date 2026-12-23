@@ -38,6 +38,7 @@ made only on a commit that passed CI on a check branch.
 - Split screen: while you wait for the next round, wave or respawn, your own view says so (only the first player had the line, across the whole screen). Come in during a round and it says "You join at the next round".
 - Fixed: the final scoreboard covered the line that says who won and why; now it stands at the top of the board, a draw too, also with several players on one screen, each of whom sees their own row; and turning a phone during the vote no longer leaves the card over it.
 - Fixed: "Waves survived" ran out of its box on the results card.
+- Fixed: on a slow computer the results card could take the final scoreboard's place for the whole vote on the next map; the board stays up while everyone votes.
 - Fixed: Breakthrough said "Out of reinforcements" to an attacker who was about to come back.
 - What a match unlocked for you is in sight on the results card on a phone and with the map vote up, up to five things at once.
 - Fixed: Roulette: a third kill that landed just after your own death promised a pick of three characters that never came; now you choose for that respawn.
