@@ -31,3 +31,32 @@ Sandfall Colosseum (the most copies) and St. Jasper's: frame, draws, triangles, 
 **Old pieces in the belt that are neither rock nor log, not in this list:** container, container_wide, container_tall, barrier, barrier_high, skip,
 tank_car, lightpost, pillar and gravestone_round: 2,773 copies. Some have a relative of ours (`kit.container.shipping`,
 `kit.barrier.concrete`, `kit.bin.waste`); they need an owner on lane A's list.
+
+## Built and measured (11:01 UTC): `wip/belt-rocks`
+
+All old rocks, cliffs, debris and logs in the belt are replaced, entry for entry, with the same seeds, places (x, z) and about the same sizes.
+Two things beyond the lists and scales, both in `backdrop.ts`: a rock sinks 12 % of its scale (it was 10 cm for all, and large boulders,
+which curve in at the foot, perched on slopes), and the rocks draw in 512 m squares like the belt's props (200 m squares gave Sandfall 6 more draws).
+Pictures, before left and after right, from spawns and flags: `proto/belt-rocks-looks`, `docs/coordination/2026-12-23-belt-rocks/`.
+
+One reading a view on a software renderer (counts, not frame times), before → after:
+
+| Map | Draws, High | Triangles, High (thousands) | Draws, Low | Triangles, Low (thousands) |
+|---|---|---|---|---|
+| Sandfall Colosseum | 87 → 97, 103 → 112 | 890 → 854, 700 → 651 | 55 → 59, 45 → 51 | 747 → 710, 569 → 520 |
+| St. Jasper's | 206 → 216, 206 → 214 | 267 → 272, 455 → 458 | 70 → 74, 81 → 83 | 143 → 157, 352 → 352 |
+| Whiteout Station | 120 → 130, 189 → 198 | 140 → 132, 239 → 230 | 53 → 56, 76 → 73 | 95 → 105, 123 → 122 |
+| Step Temple | 359 → 361, 514 → 511 | 785 → 765, 1338 → 1302 | 153 → 164, 283 → 301 | 248 → 282, 695 → 742 |
+| Jungle Steps | 263 → 268, 290 → 283 | 864 → 822, 915 → 848 | | |
+| Bunker Cross | 673 → 686, 331 → 344 | 914 → 862, 706 → 658 | | |
+| Pump Tower | 221 → 250, 190 → 222 | 154 → 128, 182 → 147 | | |
+
+Memory: Sandfall's textures 384.2 → 381.2 MB on High (202.7 → 198.7 on Low), St. Jasper's 681.7 → 683 (467.5 both on Low); geometry within 0.2 MB on both.
+
+Detail levels switch at a fixed distance whatever the copy's size (boulders 30 and 80 m, outcrop 40 and 100 m, spires 50 and 130 m; Low 0.6 of
+that), so large far rocks show their 60-triangle level: they read as angular rock, no fault seen in the still pictures. The switch in motion was not watched.
+
+**For the material's owner, on main today for every rock of ours:**
+- On Low, rocks are about three times too dark. `envMaterials.ts`: the plugin of Medium and High brightens the rock picture by `ROCK_GAIN` (3.1), and
+  Low uses the picture without it. With `albedoColor` at 3.1 on Low they are stone grey again (`low-gain.jpg`, set in the page only).
+- The rock picture repeats every 2.6 m, which shows as dark spots on large rocks (`close.jpg`, the red spires).
