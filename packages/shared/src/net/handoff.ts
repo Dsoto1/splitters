@@ -25,7 +25,7 @@ import type { TallyRow } from '../sim/squadScores.ts';
  * Breakthrough (`fp` in `bt`), the wave of Zombies and Horde (`zo`), King of the Hill's hill (`kh`), a round mode's
  * round (`rn`), Fort Wars' phase, cycle and forts (`fw`), who left play and may be back (`lf`); 6, what each player
  * carries besides their weapons' magazines and reserves (`kit`), and a round of Breakthrough that has begun, or waits
- * with nobody on one side (`b`, `e` in `bt`).
+ * with nobody on one side (`b`, `e` in `bt`, `g` in `lf`).
  * An older successor carries the match on all the same, from what it reads (docs/MULTIPLAYER_PROTOCOL.md, "Host leaves").
  */
 export const CHECKPOINT_READS = 6;
@@ -123,6 +123,12 @@ export interface CheckpointLeaver {
   out?: 1;
   /** 1: a life of their own waits for them: their respawn was running, and paid for, as they left, or they left the wave standing (Spectator.due). */
   due?: 1;
+  /**
+   * With `due` in Breakthrough: how long they had been gone from the match (whole seconds, at most the minute a spent
+   * attack waits for them), so the next host waits only for what is left of it. Absent: they were still watching, or an
+   * older host. CHECKPOINT_READS 6.
+   */
+  g?: number;
   /** The score they had, as in CheckpointPlayer. */
   k?: number;
   d?: number;
@@ -617,7 +623,7 @@ function parseLeavers(v: unknown): CheckpointLeaver[] | null {
       if (o[f] !== undefined && o[f] !== 1) return null;
       if (o[f]) l[f] = 1;
     }
-    for (const f of ['k', 'd', 'x', 'o', 'a'] as const) {
+    for (const f of ['g', 'k', 'd', 'x', 'o', 'a'] as const) {
       const n = o[f] === undefined ? 0 : whole(o[f], 100_000);
       if (n === null) return null;
       if (n) l[f] = n;
