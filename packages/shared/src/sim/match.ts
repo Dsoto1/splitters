@@ -9727,9 +9727,11 @@ export class Match {
     };
     const clear = (a: Vec3, b: Vec3) => {
       const y = Math.max(a.y, b.y);
-      return moveRay({ ...a, y }, { ...b, y }, 0.5) && moveRay({ ...a, y }, { ...b, y }, 1.6);
+      if (!moveRay({ ...a, y }, { ...b, y }, 0.5) || !moveRay({ ...a, y }, { ...b, y }, 1.6)) return false;
+      // (`strict`, a way down: nothing between the ledge's height and the ground below, or it is a floor under the feet.)
+      return !strict || a.y - b.y < 1 || this.physics.moveRay({ x: b.x, y: a.y + 0.5, z: b.z }, { x: 0, y: -1, z: 0 }, a.y - b.y) === null;
     };
-    return this.nav.escapes(p, goal, clear, 'body').length > 0;
+    return this.nav.escapes(p, goal, clear, strict ? 'fall' : 'body').length > 0;
   }
 
   /**
