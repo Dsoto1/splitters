@@ -50,6 +50,10 @@ Counted with the chapel's draft in place:
 **Props are the tight one.** The next halls have to swap furniture, not add it. DeVarne's 14 hall bays hold 150
 props and 342 solid blocks today, so rebuilding them gives the room the others need.
 
+**Harlan Pryce, tried on top of the chapel (23 December):** the officers' floor with lane A's in-house furniture, the west
+wing, the windows on both ends and that hall's doubled walls taken out run as one list of 105 steps. The map then has 3,003
+solid blocks and 1,509 props, so that draft has to give up 3 blocks and 9 props before it is shown.
+
 ## The order I propose
 
 1. The chapel.

@@ -376,5 +376,8 @@ The mean way from a start to a flag or hill grows by 0.5 m. Eight of the 205 gro
 (starts north-east of the chapel that now walk round its longer side). `validate-map` gives one warning, the two kinds of
 prop; the warning about solid blocks that today's map has is gone.
 
+The ways, the traps and the counts are from the final draft, on main `a749d4fb7`. The three matches were played before its
+last mends (the ground and the walk before the porch, the walk at the north-east corner, the aisles' west ends).
+
 **Not checked yet, for after the owner's yes:** the list replayed in the browser's MapMaker, night and noon, Medium and
 Low, a phone's cost, collision by hand along the new walls, and the unit tests that name every piece.
