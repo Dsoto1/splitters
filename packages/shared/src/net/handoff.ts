@@ -21,7 +21,7 @@ import type { TallyRow } from '../sim/squadScores.ts';
  * What a successor of this build reads in a checkpoint beyond its first form (hello `hv`; absent: 0), so a host can
  * prefer a successor that keeps everything it sends: 1, Team Deathmatch's ledger in `teams` and the team lock (`tl`);
  * 2, CTF overtime (`ot`); 3, CTF's side kills (`kt`); 4, Breakthrough's round and sector (`bt`); 5, who is out in
- * Breakthrough (`fp` in `bt`), and the wave of Zombies and Horde (`zo`).
+ * Breakthrough (`fp` in `bt`), the wave of Zombies and Horde (`zo`), King of the Hill's hill (`kh`).
  * An older successor carries the match on all the same, from what it reads (docs/MULTIPLAYER_PROTOCOL.md, "Host leaves").
  */
 export const CHECKPOINT_READS = 5;
@@ -104,8 +104,8 @@ export interface MatchCheckpoint {
   /** Seconds left of the phase (0: untimed; in an untimed match, a mode's own countdown while it has one: `c`). */
   timeLeft: number;
   /**
-   * With `zo`: `timeLeft` as the host sent it. The successor's page moves `timeLeft` on by the checkpoint's age and
-   * leaves this, so what `timeLeft` lacks of it is that age (checkpointAge).
+   * With `zo` or `kh`: `timeLeft` as the host sent it. The successor's page moves `timeLeft` on by the checkpoint's age
+   * and leaves this, so what `timeLeft` lacks of it is that age (checkpointAge).
    */
   c?: number;
   /** Players to keep (bots included) and bot skill. */
@@ -157,6 +157,11 @@ export interface MatchCheckpoint {
    * ignore it and start again before the first wave: CHECKPOINT_READS 5.
    */
   zo?: WaveCheckpoint;
+  /**
+   * King of the Hill, in play: the hill in play (KothMode.khState). Older successors ignore it and start at the map's
+   * first hill with its whole time: CHECKPOINT_READS 5.
+   */
+  kh?: HillCheckpoint;
 }
 
 /** How old a checkpoint is (seconds) as its match is restored, from what the page took off `timeLeft`; 0 where it doesn't say. */
@@ -164,6 +169,9 @@ export const checkpointAge = (cp: Pick<MatchCheckpoint, 'c' | 'timeLeft'>): numb
 
 /** The wave in a checkpoint (`zo`): its number, the best wave, how many are left of it (up and still to come), and the seconds of the break before the next (0: in a wave). */
 export type WaveCheckpoint = [wave: number, best: number, left: number, seconds: number];
+
+/** The hill in play in a checkpoint (`kh`): its place among the map's hills, the seconds before it moves on, and how many hills the map has. */
+export type HillCheckpoint = [place: number, seconds: number, hills: number];
 
 /**
  * Breakthrough in a checkpoint (`bt`): the round (1 or 2), the sector in play (`s`), the attackers' reinforcements
@@ -451,6 +459,8 @@ export function parseCheckpoint(raw: unknown): MatchCheckpoint | null {
   const zo = parseWholes(o.zo, [10_000, 10_000, 1_000_000, 600]) as WaveCheckpoint | null;
   // (Before the first wave nobody is left of one.)
   if (zo && (zo[0] > 0 || zo[2] === 0)) cp.zo = zo;
+  const kh = parseWholes(o.kh, [1023, 3600, 1024]) as HillCheckpoint | null;
+  if (kh && kh[0] < kh[2]) cp.kh = kh;
   const c = whole(o.c, 7 * 24 * 3600);
   if (c !== null) cp.c = c;
   const l = o.listing as Record<string, unknown> | undefined;

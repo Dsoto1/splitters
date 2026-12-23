@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { BOT_DIFFICULTIES, DEFAULT_RULES, SnapshotStream, TICK_RATE, initPhysics, parseCheckpoint, type GameEvent, type MapDocument, type MatchCheckpoint, type MatchRules } from '@tiletrigger/shared';
-import { BotFiller, Match, initNavigation, type BreakthroughMode, type Combatant } from '@tiletrigger/shared/match';
+import { BotFiller, Match, initNavigation, type BreakthroughMode, type Combatant, type KothMode } from '@tiletrigger/shared/match';
 import { makeMap } from '../../shared/test/helpers.ts';
 import { MatchHost, restoreCheckpoint, type MatchHostSink } from '../src/game/matchHost.ts';
 
@@ -381,5 +381,71 @@ describe.each(['core.zombies', 'core.horde'] as const)('%s: the wave goes on wit
     } finally {
       h.stop();
     }
+  });
+});
+
+// ------------------------------------------------------------------------------------ King of the Hill: the hill
+
+describe('King of the Hill: the hill stays where it is with the next host', () => {
+  /** A row of five yards with `n` hills along it. */
+  const row = (n = 3): MapDocument => {
+    const tiles = [];
+    for (let x = 0; x < 5; x++) for (let y = 0; y < 2; y++) tiles.push({ id: `y${x}_${y}`, tile: 'core.yard', x, y, z: 0, rotation: 0 as const });
+    const map = makeMap(tiles, [[0, 0, 0], [34, 0, 0]]);
+    map.metadata.supportedModes = ['core.koth'];
+    for (let i = 0; i < n; i++) map.entities.push({ id: `hill_${i}`, kind: 'hill', position: [4 + 12 * i, 0, 6], radius: 3 } as Entity);
+    return map;
+  };
+  const modeOf = (h: Hosting) => h.m.mode as unknown as KothMode;
+  /** [which hill, the seconds it stays, the sides' points]. */
+  const hill = (h: Hosting) => [modeOf(h).active, h.m.snapshot([]).md!.hl![2], ...h.m.teamScores().values()];
+  /** Ann (hosting) and Bea, a side each, `secs` into a match whose hill moves every 30 s; Ann stands on whichever is in play. */
+  const holding = (secs: number, rules: Partial<MatchRules> = {}): Hosting => {
+    const map = row();
+    const m = new Match(map, { ...DEFAULT_RULES['core.koth'], hillSeconds: 30, ...rules }, SEED);
+    const h = { map, m, bots: new BotFiller(m), fill: 2, me: m.addHuman('Ann')! };
+    m.addHuman('Bea');
+    hold(h, secs);
+    return h;
+  };
+  const hold = (h: Hosting, secs: number) => run(h.m, secs * TICK_RATE, () => put(who(h.m, 'Ann'), modeOf(h).hill.pos.x, 6));
+
+  it.each([600, 0])('the second hill for the 20 s it has left, less the age of the record; then the third for its whole time (time limit %s)', (timeLimitSeconds) => {
+    const old = holding(40, { timeLimitSeconds });
+    const [, , a] = hill(old) as [number, number, number];
+    expect(hill(old)).toEqual([1, 20, a, 0]);
+    const { cp } = recordOf(old, 'Bea');
+    const next = takeOver(old.map, cp, { age: 3 });
+    expect(hill(next)).toEqual([1, 17, a, 0]);
+    hold(next, 16);
+    expect(hill(next)).toEqual([1, 1, a + 16, 0]);
+    hold(next, 1);
+    // As with the old host, had it stayed.
+    hold(old, 20);
+    expect([hill(next).slice(0, 2), hill(old).slice(0, 2)]).toEqual([[2, 30], [2, 30]]);
+  });
+
+  it('a hill whose time ran out on the way moves on by itself', () => {
+    const old = holding(57);
+    expect(hill(old).slice(0, 2)).toEqual([1, 3]);
+    const next = takeOver(old.map, recordOf(old, 'Bea').cp, { age: 8 });
+    const ev = run(next.m, 1);
+    expect([ev.filter((e) => e.e === 'hill' && e.a === 'move').length, ...hill(next).slice(0, 2)]).toEqual([1, 2, 30]);
+  });
+
+  it('two changes of host in a row say the same as one', () => {
+    const old = holding(40);
+    const first = recordOf(old, 'Bea').cp;
+    const second = recordOf(takeOver(old.map, first), 'Ann').cp;
+    expect(second.kh).toEqual(first.kh);
+    expect(hill(takeOver(old.map, second))).toEqual(hill(old));
+  });
+
+  it('a map with other hills, and a record that says nothing of it (an older host): the first hill for its whole time, as before', () => {
+    const { cp } = recordOf(holding(40), 'Bea');
+    const points = hill(takeOver(row(), cp)).slice(2);
+    for (const n of [2, 4]) expect(hill(takeOver(row(n), cp))).toEqual([0, 30, ...points]);
+    const { kh: _kh, c: _c, ...older } = cp;
+    expect(hill(takeOver(row(), older))).toEqual([0, 30, ...points]);
   });
 });

@@ -95,6 +95,13 @@ describe('host handoff checkpoints', () => {
     for (const c of [-1, 1.5, '40', 1e12, null, [40]]) expect(read({ c })).toEqual(read({}));
   });
 
+  it("King of the Hill's hill (`kh`): one of the map's, with its seconds; anything else is left out alone", () => {
+    const { cp } = hostMatch();
+    const read = (more: object) => parseCheckpoint(JSON.parse(JSON.stringify({ ...cp, ...more })))!;
+    for (const kh of [[0, 60, 1], [2, 0, 3], [1, 300, 2]]) expect(read({ kh })).toEqual({ ...read({}), kh });
+    for (const kh of [[1, 20], [1, 20, 3, 0], [3, 20, 3], [-1, 20, 3], [0.5, 20, 3], ['1', 20, 3], [1, null, 3], [1, 1e9, 3], [1e6, 20, 1e7], [0, 20, 0], [], 'one', 1, null, { 0: 1 }]) expect(read({ kh })).toEqual(read({}));
+  });
+
   it('parties and an open vote round-trip; bad tags, ballots and votes are dropped', () => {
     const { cp, match, ann, host } = hostMatch();
     ann.party = 'PARTY01';

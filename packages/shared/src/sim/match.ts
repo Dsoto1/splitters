@@ -9272,8 +9272,8 @@ export class Match {
   handedMode: BreakthroughCheckpoint | null = null;
   /** The round the checkpoint says to play (the old host's `mode.roundToPlay()`), used the same way; null: counted from the rounds won. */
   handedRound: number | null = null;
-  /** The wave as the checkpoint has it (`zo`), and how old it is (seconds), used the same way. */
-  handedState: (Pick<MatchCheckpoint, 'zo'> & { age: number }) | null = null;
+  /** The wave or the hill as the checkpoint has it (`zo`, `kh`), and how old it is (seconds), used the same way. */
+  handedState: (Pick<MatchCheckpoint, 'zo' | 'kh'> & { age: number }) | null = null;
 
   /**
    * Host handoff: everyone in the match as they stand now (people, away players and Player Bots), for a
@@ -9427,8 +9427,9 @@ export class Match {
       this.liveFrom = this.rules.timeLimitSeconds > 0 ? this.tick - Math.max(0, this.rules.timeLimitSeconds - (ot ? 0 : timeLeft)) * TICK_RATE : this.tick;
       for (const c of this.combatants()) c.spawnedAt = this.tick;
       this.mode?.reset();
-      // A mode's own state the checkpoint carried (Breakthrough's round and sector, `bt`), back after the reset.
+      // A mode's own state the checkpoint carried (Breakthrough's round and sector, `bt`; the hill, `kh`), back after the reset.
       if (this.handedMode) this.mode?.restoreBtState?.(this.handedMode, timeLeft);
+      if (this.handedState?.kh && this.mode instanceof KothMode) this.mode.restoreKhState(this.handedState.kh, this.handedState.age);
       this.zombies?.reset();
       this.phaseEndTick = this.rules.timeLimitSeconds > 0 ? (ot ? this.tick : this.tick + Math.max(1, timeLeft) * TICK_RATE) : Infinity;
       if (ot) this.mode!.resumeOvertime!(timeLeft);
@@ -10593,7 +10594,7 @@ export class BotFiller {
       return c && this.match.slots[c.slot] === c ? [c.slot] : [];
     };
     this.match.handedMode = cp.bt ? { ...cp.bt, f: (cp.bt.fp ?? []).flatMap(slotOf) } : null;
-    this.match.handedState = { ...(cp.zo ? { zo: cp.zo } : {}), age: checkpointAge(cp) };
+    this.match.handedState = { ...(cp.zo ? { zo: cp.zo } : {}), ...(cp.kh ? { kh: cp.kh } : {}), age: checkpointAge(cp) };
     return mine;
   }
 

@@ -31,6 +31,7 @@ import {
   type HostCommand,
   type RotationCommand,
   type HostState,
+  type HillCheckpoint,
   type MapDocument,
   type CheckpointVote,
   type MatchCheckpoint,
@@ -1215,9 +1216,11 @@ export class MatchHost {
     const kt = match.mode?.sideKills?.();
     // (The order of `players`: checkpointPlayers goes through them the same way.)
     const slots = match.combatants().map((c) => c.slot);
+    const playing = match.phase === 'playing';
     const zo = match.zombies?.zoState();
+    const kh = playing ? (match.mode as { khState?(): HillCheckpoint } | null)?.khState?.() : undefined;
     // In play, what a mode counts down itself: sent as the clock in an untimed match, so the checkpoint's age can be told (`c`).
-    const own = match.phase === 'playing' ? zo?.[3] : undefined;
+    const own = playing ? (zo?.[3] ?? kh?.[1]) : undefined;
     const timeLeft = match.timeLeftSeconds() || own || 0;
     return {
       v: 1,
@@ -1237,6 +1240,7 @@ export class MatchHost {
       ...((squads) => (squads ? { squads } : {}))(match.checkpointSquads()),
       ...((bt) => (bt ? { bt: breakthroughToSend(bt, slots) } : {}))(match.mode?.btState?.()),
       ...(zo ? { zo } : {}),
+      ...(kh ? { kh } : {}),
       ...((vote) => (vote ? { vote } : {}))(this.voteCheckpoint(match, slots)),
       ...(this.banned.size ? { banned: [...this.banned].map((k) => (k.startsWith('h:') ? k : handoffKey(`pk:${k}`))) } : {}),
       ...(this.listing ? { listing: { name: this.listing.name } } : {}),
