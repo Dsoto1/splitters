@@ -3212,8 +3212,8 @@ async function editorThemeViewChecks(browser) {
   await settle();
   const back = await palette();
   check(back.runsLead && back.marked.length === mil.marked.length, `back to This map's themes: the theme's pieces lead again (${back.marked.length} marked)`);
-  // A pack picked shows the species of the environment it lists too, in the Cover tab (Harbor District's boulders,
-  // outcrop and cliff, Gothic Academy's bare tree), and no other.
+  // A pack picked shows the species of the environment it lists too, in the Cover tab (Coastal Harbor's boulders,
+  // outcrop and cliff, Gothic Estate's dead tree), and no other.
   const packSpecies = {};
   for (const pack of ['harbor', 'gothic']) {
     await page.selectOption('#ed-pack', pack);
