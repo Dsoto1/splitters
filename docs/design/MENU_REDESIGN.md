@@ -74,15 +74,22 @@ written as `calc(var(--u) * N)`, with `--u: clamp(0.64px, min(100vw / 1600, 100v
 
 | What | Colour |
 |---|---|
-| Page | navy with a lighter, bluish middle (`#1f293c` at the top centre, `#161f30` between the columns, navy at the sides and the bottom), a fine dot grid over its left part |
-| Header, footer | `#0b0f1a`, a line `#232b3e` under the header, `#1d212d` over the footer |
-| Panel | from `#1a2d45` (upper left) to `#121828` (lower right), a 1 px line `#1b2839` |
+| Page | navy with a lighter, bluish middle (`#1f293c` at the top centre, `#161f30` between the columns, navy at the sides and the bottom), over its left part a fine dot grid: 2 × 2 every 6 units, `#e6f0ff` at 8 %, fading out along 120° until about the middle |
+| Header, footer | `#0b0f1a`, a line `#1b2333` under the header, `#272b38` over the footer |
+| Panel | from `#1a2d45` (upper left) to `#121828` (lower right), line `#2c3544` |
 | Tab bar | `#0b0f1a`; the open tab runs from `#0c131f` to `#0a2433`, a 3-unit cyan line under it, its name cyan |
-| Mode row | `#1a2234`, line `#283548`, a 5-unit cyan bar on its left |
-| Stepper | `#0d1625`; signs cyan, grey (`#6a7384`) at the limit |
-| Chip | `#111d2f`, line `#3e4d60`, text `#bcc9dd`; chosen: `#14384e`, line `#2c6986` to cyan, text cyan |
+| Mode row | `#1a2234`, line `#3c4b5f`, a 4-unit cyan bar on its left |
+| Stepper | `#0d1625`, line `#222f40`; signs cyan, grey (`#6a7384`) at the limit |
+| Chip | `#101e2f`, line `#58677c`, text `#bcc9dd`; chosen: cyan at 13 % over the panel, line and text cyan |
+| A heading's line; the line over the foot; the box of SPECTATE | `#2d3a4e`; `#2e3748`; the quiet text's colour |
+| Lettering over a picture | a soft, nearly black shadow just below it |
 | Quiet text (counts, tabs, hints) | `#bec9dd` |
 | Start Match | cyan, lettering `#0b0f1a` |
+
+**Thin lines.** They are one unit thick, and the desktop pictures show the page at 0.64: there a line has only 64 % of its colour. The
+colours above are the real ones, read from the phone's picture, which is full size. Ours take that share too: `--d-line` is 0.64 on a small
+window, 0.8 and 1 on larger ones, 1 on the phone. Since no screen draws less than a pixel, a box with a line round it grows by `--d-hair` on
+every side, so that the line's middle stays where the design has it.
 
 ## Type
 
@@ -118,32 +125,32 @@ the real fonts (size and letter spacing at 1600 × 900; the last column is the w
 
 | Part | Across | Down |
 |---|---|---|
-| Header | 0–1600 | 0–84, line at 85 |
+| Header | 0–1600 | 0–85, line at 85 |
 | TT mark; divider; ← ; HOME | 52–105; 134; 162–178; from 195 | 17–69 |
-| Portrait; name and level | 1401–1453; from 1468 | 17–69 |
-| Kicker: three slanted amber bars, then CUSTOM MATCH | 55–81; from 94 | capitals 128–141 |
+| Portrait; name and level | 1402–1454; from 1468 | 17–69 |
+| Kicker: slanted amber bars (26 × 14; 4 on, 4 off, at −60°), then CUSTOM MATCH | 55–81; from 94 | 127–141; capitals 128–141 |
 | Title | from 55 | capitals 166–217 |
-| Character card (lower right corner cut 16) | 503–745 | 137–211 |
-| Big map picture (cyan line 3 on top, lower right corner cut 16) | 55–745 | 248–483 |
-| its tag; name; facts; 8V8 and the creator, both ending at 720 | 71–222; from 81; from 82 | 266–299; capitals 388–427; 445–459; 392–419 |
+| Character card (lower right corner cut 16) | 504–745 | 137–211 |
+| Big map picture (cyan line 2 on top, lower right corner cut 16) | 55–745 | 248–483 |
+| its tag; name; facts; 8V8 and the creator, both ending at 720 | 71–222; from 81; from 82 | 265–299; capitals 388–427; 445–459; 392–419 |
 | CHOOSE MAP, a thin line, the count | 55–745 | capitals 506–520 |
 | Map cards, 3 across | 225 wide, 8 between | 81 high, pitch 90, from 536; three rows end at 798 |
-| Panel (lower right corner cut 16) | 791–1545 | 122–798 |
-| Tab bar | the four share it by the width of their words (220, 191, 156, 180) | 122–189 |
-| Mode row | 819–1517 | 206–272 |
-| Label; stepper; label; stepper | from 819; 995–1156; from 1180; 1355–1517 | 286–333, second row 388–436 |
+| Panel (lower right corner cut 14) | 791–1545 | 122–798 |
+| Tab bar | the four share it by the width of their words, 2 between: 792–1012, 1014–1204, 1206–1363, 1365–1544 | 122–189 |
+| Mode row | 819–1517 | 206–271 |
+| Label; stepper; label; stepper | from 819; 994–1157; from 1179; 1354–1517 | 285–334, second row 387–436 |
 | TEAMS & PLAYERS, line, 16 SLOTS | 819–1517 | capitals 357–372 |
-| Six size chips | 110 wide, 7 between | 450–497 |
-| Your team: chips end at 1517, 21 to each side of the word | 123, 106, 86 wide, 7 between | 512–558 |
-| Even teams | | 570–616 |
+| Six size chips | 110.5 wide, 7 between | 451–496 |
+| Your team: chips end at 1517, 21 to each side of the word | 123, 105, 86 wide, 7 between | 513–558 |
+| Even teams | | 570–615 |
 | Line | 819–1517 | 627 |
-| OFFLINE, HOST ONLINE; box 27, SPECTATE ends at 1517 | 819–925, 931–1077; 1401–1428 | 639–684 |
+| OFFLINE, HOST ONLINE; box 25, SPECTATE ends at 1517 | 819–924, 931–1076; 1402–1427 | 639–684; the box 649–674 |
 | Start Match (lower right corner cut 16) | 819–1517 | 702–775 |
-| Footer | 0–1600 | 836–900, line at 835 |
+| Footer; its key caps, 29 high | 0–1600; 1135–1178, 1293–1354, 1453–1496 | 837–900, line at 836; 855–884 |
 
 The part between the tab bar and the line at 627 scrolls when a tab holds more; a soft shade at its lower edge says so.
 
-## The other three tabs, desktop (same units; labels begin at 819, everything on the right ends at 1517, chips 46 high, 6 between)
+## The other three tabs, desktop (same units; labels begin at 819, everything on the right ends at 1517, chips 45 high, 7 between)
 
 **Bots & AI.** Rows 57 apart, chips from 213, 269 and 325.
 
@@ -289,3 +296,14 @@ Known before the build (the rest is filled in before the landing):
   steppers' signs keep 40 × 40 px to press, more than they look.
 - **Words of the sample:** "9 IN PREVIEW" and "SAVED IN THIS PREVIEW" become our real count and "SAVED SETUPS"; "Team assignments shown as an
   example." goes; numbers, names and unlocks are the game's own.
+
+On Match Setup as it stands since M2 (desktop):
+
+- **CHOOSE MAP's line** has two more signs before the count, search and filter: every map of the game is listed under it, not nine.
+- **The order of the maps** is the player's (Featured first unless they choose another). Only `menuCompare.mjs` moves the picture's nine to
+  the front, so that the cards can be compared.
+- **A soft shade over the foot's line** while the tab holds more than it shows.
+- **What the pictures leave out** stands under the drawn rows of the same tab, still in today's look (`.d-old`) until its own turn.
+- **The modes' signs** are our own line drawings after the pictures (`design/modeSigns.ts`); the rest of the game keeps the signs it has.
+- **The character card** shows as much of the name as fits, at a word's end ("Balam" for "Balam Nightclaw"); the whole name is its tooltip and is read out.
+- **"Map by …"** is missing where the map's file names nobody (Iron Coast, Breakyard, Ironworks, The Spillway).
