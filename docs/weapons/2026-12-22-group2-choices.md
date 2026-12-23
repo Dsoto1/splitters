@@ -224,6 +224,8 @@ another file is named; "page" is a real browser page of the built game, driven b
 | B18 | Holds; nothing of it is drawn afterwards | Test "a new round"; pages over the hub: a match's end and the next map, the host's restart, the host's change of map |
 | B19 | Holds | Test "a bot walks into it and is stopped" |
 
+Pictures: `docs/verify/2026-12-23-barrier-foam/` (`screens.jpg` two and four players, `hub.jpg` host and friends, `person-vehicle.jpg`).
+
 **Also shown on pages.** After 40 more walls the scene holds exactly the foam objects it held before. The pickup gives the cannon and its own
 sound once. Each of the five sounds is asked for by its own id once for each thing that happens, one time for a shared screen (in one earlier hub run a
 friend's page didn't ask for the shot's own sound, only for the wall's; not seen again in the last run). When the host leaves,
@@ -232,6 +234,7 @@ what a new host takes over from holds no placed cover. No page error in any of t
 
 **The flicker check** has a moment for it, `foam` in `flashing11`: three walls 2.3 m off in the dark, set as fast as one player can fire, each
 crazed and shot to pieces within the same second. No flash at all, with Reduce flashing on or off; the whole flow passes.
+`arsenal` (27 checks, the wall drawn and gone among them) and `warmvariants` pass too, each once with `CI=1`, on this machine.
 
 **Seen, not changed.** When a new round on the same map clears a wall that stands, every page plays its break (sound and pieces) though nobody
 shot it; sandbags break the same way.
