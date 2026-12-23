@@ -5,6 +5,7 @@ import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { CascadedShadowGenerator } from '@babylonjs/core/Lights/Shadows/cascadedShadowGenerator';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import '@babylonjs/core/Meshes/instancedMesh';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -116,6 +117,21 @@ describe('split screen at High: each seat its own cascades', () => {
     expect(drawnIn(farSet)).toEqual([1, 2]);
     expect(drawnIn(door)).toEqual([0]);
     expect(drawnIn(others)).toEqual([]);
+  });
+
+  it("the seat's map keeps the low levels of instanced props: they stand for copies, parked under the map as their source is", () => {
+    const { scene, first, second, sun, atmosphere } = high();
+    scene.activeCameras = [first, second];
+    atmosphere.setCameras([first, second]);
+    const source = CreateBox('crate', { size: 1 }, scene);
+    const low = CreateBox('crate_lod2', { size: 1 }, scene);
+    source.position.y = low.position.y = -10000;
+    source.addLODLevel(20, low);
+    source.createInstance('crate_1').position.set(205, 0.5, 0);
+    (sun.getShadowGenerator() as CascadedShadowGenerator).getShadowMap()!.renderList!.push(source);
+    scene.render();
+    const own = sun.getShadowGenerator(second) as CascadedShadowGenerator;
+    for (const m of [source, low]) expect(own.customAllowRendering(m.subMeshes[0]!)).toBe(true);
   });
 
   it("a mesh first drawn in the second seat's view compiles with its shadows", () => {

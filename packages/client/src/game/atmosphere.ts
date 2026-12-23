@@ -271,7 +271,9 @@ export class Atmosphere {
           // Instanced meshes always draw (their copies' visibility is kept per pass). A thin-instanced batch is one mesh
           // whose bounds cover its copies (the environment's and the props' batches by square), so it is tested as any
           // other caster: each cascade draws only the batches in its square, not all of them three times.
-          if (m.hasInstances) {
+          // (A level of detail of an instanced mesh draws the copies too, but only its source says it has any; it stands
+          // parked far under the map, as the source does. The first map judges it by that place, as it always has.)
+          if (m.hasInstances || (!first && (m as { _masterMesh?: Mesh | null })._masterMesh?.hasInstances)) {
             if (first) this.casterCount++;
             return true;
           }
