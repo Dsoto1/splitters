@@ -22,7 +22,7 @@ for (let i = 0; i < 240 && !(await fetch(BASE).then((r) => r.ok, () => false)); 
 const b = await chromium.launch({ executablePath: E.CHROMIUM ?? '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
 const page = async (name) => {
   const ctx = await b.newContext({ viewport: { width: 480, height: 270 } }), o = { name, sub: `over500-${name.toLowerCase()}`, sent: [], errors: [] }; o.t = tokens(o.sub);
-  await ctx.addInitScript(({ name, t }) => { localStorage.setItem('cs.name', name); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.graphics', 'low'); sessionStorage.setItem('tiletrigger.auth', JSON.stringify(t)); }, { name, t: o.t });
+  await ctx.addInitScript(({ name, t }) => { localStorage.setItem('cs.name', name); localStorage.setItem('tiletrigger.hub', location.host); /* (GitHub's site knows its hub, VITE_HUB=self; a local build has none.) */ localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.graphics', 'low'); sessionStorage.setItem('tiletrigger.auth', JSON.stringify(t)); }, { name, t: o.t });
   o.page = await ctx.newPage(); o.page.on('pageerror', (e) => o.errors.push(e.message.slice(0, 200)));
   o.page.on('response', async (r) => { const u = new URL(r.url()).pathname; if (r.request().method() === 'POST' && /profile\/(match|vouch)$/.test(u)) o.sent.push({ to: u.split('/').at(-1), status: r.status(), body: r.request().postDataJSON(), answer: await r.json().catch(() => null) }); });
   return o;
