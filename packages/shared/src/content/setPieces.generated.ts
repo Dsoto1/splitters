@@ -5053,7 +5053,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { kind: 'tile', tile: 'core.hatch_corner', x: 1, y: 0, z: 1, rotation: 3 },
       { kind: 'tile', tile: 'core.hatch_corner', x: 1, y: 1, z: 1, rotation: 2 },
       { kind: 'tile', tile: 'core.hatch_corner', x: 0, y: 1, z: 1, rotation: 1 },
-      { kind: 'ladder', position: [4, 0, 2.9], yaw: 3.141593, height: 4, width: 0.9 },
+      { kind: 'ladder', position: [4, 0, 2.9], yaw: 0, height: 4, width: 0.9 },
       { kind: 'light', position: [4, 3, 8.5], fixture: 'chandelier', color: '#ffb070', intensity: 1.1, range: 10 },
     ],
   },

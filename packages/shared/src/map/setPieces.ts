@@ -22,6 +22,7 @@
 import { edgesLeftToNeighbours, withEdgesLeft } from '../editor/buildingJoins.ts';
 import { coreCatalog, type LocalBox, type Side, type TileCatalog, type TileDefinition } from './catalog.ts';
 import { blockBox, boxCorners, cellKey, rotateSide, rotateXZ, type PlayedTrim, type WorldBox } from './geometry.ts';
+import { doorwaysReversed } from './blockDoorways.ts';
 import { deriveStored } from '../editor/building.ts';
 import { MAX_TRIM_PIECES, buildingTrim, shadeTint, type BuildingTrimStyle } from '../editor/buildingTrim.ts';
 import {
@@ -566,6 +567,16 @@ function placeTilePart(
   return out;
 }
 
+/**
+ * Whether a wall's long side (map/blockDoorways.ts blockRun: +x, or +z on a block deeper than wide) runs the other way
+ * once its piece is turned and mirrored: half a turn gives the same box, a quarter turn swaps its width and depth.
+ */
+function runReversed(size: readonly [number, number, number], p: Pick<SetPiecePlacement, 'rotation' | 'mirror'>): boolean {
+  const alongX = size[0] >= size[2];
+  const turned = alongX ? p.rotation === 1 || p.rotation === 2 : p.rotation === 2 || p.rotation === 3;
+  return alongX && p.mirror ? !turned : turned;
+}
+
 function placeEntityPart(
   p: SetPiecePlacement,
   def: SetPieceDefinition,
@@ -596,6 +607,7 @@ function placeEntityPart(
       ...(pitch ? { pitch } : {}),
       ...(roll ? { roll: p.mirror ? -roll : roll } : {}),
     };
+    if (block.doorways && runReversed(size, p)) block.doorways = doorwaysReversed(block.doorways);
     const kind = g === undefined ? undefined : glass(g);
     if (kind) block.glass = kind;
     else delete block.glass;
