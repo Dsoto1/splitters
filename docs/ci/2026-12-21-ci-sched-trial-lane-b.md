@@ -229,9 +229,9 @@ just what failed. All rows: `window-so-far.md`.
 | **Deadline overruns** | **0** | **2** |
 | **Flows left out because the time was up** | **0** | **2** |
 | Flows a repeat would not have fitted for, after their shard's last one | 47 (1.7 %) | 78 (10.6 %) |
-| Longest e2e job, min / median / max | 29 / 32 / 40 min | 36 / 41 / 41 min |
-| Whole run, min / median / max | 42 / 50 / 104 min | 46 / 71 / 145 min |
-| Runner minutes, min / median / max | 519 / 557 / 621 | 499 / 543 / 562 |
+| Longest e2e job, min / median / max | 29 / 32 / 40 min | 36 / 39 / 41 min |
+| Whole run, min / median / max | 42 / 50 / 104 min | 46 / 70 / 145 min |
+| Runner minutes, min / median / max | 519 / 557 / 621 | 499 / 536 / 562 |
 
 - **The one retry that wasn't started:** `splitscreen6` on the first fixes-b check (50975105983, shard 15). Its attempt took
   852 s, twice the 7 minutes the shard kept in reserve for it, and 867 s were left; run.mjs wants 60 s to spare. So the
@@ -239,7 +239,7 @@ just what failed. All rows: `window-so-far.md`.
 - **The queue still decides how long a run takes.** The three longest (85, 94 and 104 minutes) ran beside each other on
   22 Dec from 04:47 UTC, up to four runs at once. The other 18 took 42 to 60 minutes. The old runs had the same trouble
   (145 minutes in the worst), so the two whole-run rows don't compare the plans by themselves.
-- **Runner minutes:** the median is 14 higher; the suite has also grown (127 to 131 flows).
+- **Runner minutes:** the median is 21 higher; the suite has also grown (127 to 131 flows).
 - **`splitpose`, lane B's longest flow, varies most:** 595 s in the trial's first run, 1,036 s in the last (618 planned).
   SPLITPOSE-TIME is in QUEUE.
 

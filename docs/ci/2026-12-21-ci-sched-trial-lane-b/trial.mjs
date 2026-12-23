@@ -13,7 +13,12 @@ const log = (id, file) => {
   return clean(readFileSync(file, 'utf8'));
 };
 const sec = (a, b) => (Date.parse(b) - Date.parse(a)) / 1000;
-const mid = (a) => (a.length ? [...a].sort((x, y) => x - y)[a.length >> 1] : 0);
+// (An even count: the mean of the two in the middle.)
+const mid = (a) => {
+  const s = [...a].sort((x, y) => x - y);
+  const h = Math.floor(s.length / 2);
+  return s.length % 2 ? s[h] : Math.round((s[h - 1] + s[h]) / 2);
+};
 const laneB = (f) => /^(split|flashing|warmvariants)/.test(f);
 const n = (x) => Math.round(x).toLocaleString('en-US');
 const rows = [], misses = [], tight = [], none = () => ({ runs: 0, flows: 0, b: 0, second: 0, notStarted: 0, over: 0, notRun: 0, noRoom: 0, whole: [], min: [], longest: [] });
