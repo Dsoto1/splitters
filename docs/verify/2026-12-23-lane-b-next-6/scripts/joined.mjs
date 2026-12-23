@@ -6,7 +6,7 @@
 //          never   the pictures NEVER (a pattern of their addresses) are never served, those of LATE from 8 s after their first request on;
 //                  after the first pictures the line goes and comes back, everything served, and the pictures are taken again
 //          leave   as never, but left by Escape and Leave match LEAVE ms after the first refusal, the loading screen still up; then the same match again, everything served
-//          merge   the requests by fetch for the pictures NEVER are never served: the level's merging gives up
+//          merge   the requests by fetch for the pictures NEVER are never served: the level's merging gives up; looked at once more 30 s later
 //          maker   MapMaker first, NEVER never served until its six tries are over; then everything served, MapMaker left, and the match started from the menu
 //   SWAP   a file served in place of the page's own of the same name: a change of one built file tried without a build
 //   PLACES a file: { "me": [x, y, z], "look": [x, y, z], "figure": [x, y, z], "views": [{ "name", "eye": [x, y, z], "at": [x, y, z] }] }
@@ -77,7 +77,10 @@ const state = () => page.evaluate(() => {
   const walks = Object.fromEntries(s.materials.filter((m) => /^(path|road)_|_curb_|_chq_/.test(m.name) && m.getBindedMeshes().length).map((m) => [m.name, [m.zOffset, m.zOffsetUnits, ...maps(m)]]));
   const standIns = s.materials.filter((m) => maps(m).some((t) => /STAND-IN|NOT READY/.test(t ?? ''))).map((m) => `${m.name}: ${maps(m).join(', ')} on ${m.getBindedMeshes().length}`);
   const merged = s.meshes.filter((m) => m.metadata?.levelMerged).length, arrays = s.textures.filter((t) => /^level(Colors|Normals)_/.test(t.name)).map((t) => t.name);
-  return { draws: v.levelDraws && [v.levelDraws.before, v.levelDraws.after], merged, arrays, walks, standIns, materials: s.materials.length, textures: s.textures.length, onCard: s.getEngine().getLoadedTexturesCache().length, timers: [...window.__pictureTimers.values()] };
+  // What a count of pieces doesn't say: are they drawn? A mesh whose material waits for something is left out of the picture without a word.
+  const seen = s.getActiveMeshes(), shown = seen.data.slice(0, seen.length).filter((m) => m.material && m.subMeshes?.length), waiting = shown.filter((m) => !m.isReady(true)).length;
+  const clouds = s.materials.map((m) => m.pluginManager?.getPlugin('CloudShadow')?.state()?.shade).find(Boolean);
+  return { inView: shown.length, waiting, cloudShade: clouds ? (clouds.isReady() ? 'there' : 'GONE') : 'none', draws: v.levelDraws && [v.levelDraws.before, v.levelDraws.after], merged, arrays, walks, standIns, materials: s.materials.length, textures: s.textures.length, onCard: s.getEngine().getLoadedTexturesCache().length, timers: [...window.__pictureTimers.values()] };
 });
 
 /** The player held at one place, one other player in front, everybody else far over the map; and the camera wherever `__hold.eye` says. */
@@ -192,6 +195,12 @@ if (CASE === 'maker') {
     const t = Date.now(); do await sleep(1000); while (Date.now() - t < 30000 && (Date.now() - t < 3000 || (await state()).standIns.length));
     report('back online', { waited: Math.round((Date.now() - t) / 1000), asked: counts(n), names: asked.slice(n).map((a) => `${a.how} ${a.name}`), ...(await state()) });
     if (places) await shoot('online');
+  }
+  if (CASE === 'merge') {
+    await sleep(30000);
+    const { inView, waiting, cloudShade } = await state();
+    report('30 s later', { inView, waiting, cloudShade });
+    await page.screenshot({ path: join(OUT, `${CASE}-live-later.png`) });
   }
   report('left', await leave());
   report('MapMaker', await mapMaker());
