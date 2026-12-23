@@ -1,3 +1,4 @@
+import { OwnSwings, eventClip, isSwing, type ActedEvent } from './eventClip.ts';
 import { endedReaders } from './endedHooks.ts';
 import { attachPropShots } from './propShotMeshes.ts';
 import { tapPropModels } from './propShotModels.ts';
@@ -174,7 +175,7 @@ import {
   inHand,
   weaponCode,
   NPC_LOOKS as CARD_NPC_LOOKS,
-  MATCH_LIMITS,
+  vouchLine,
   MATCH_MIN_SECONDS,
   getLook as cardLook,
   DEFAULT_LOOK,
@@ -188,6 +189,7 @@ import { myParty } from './party.ts';
 import { GameplayFxWatch } from './gameplayFxWatch.ts';
 import type { AudioSystem } from '../audio/audio.ts';
 import { BLOOD_PREF_KEY } from './bloodVisuals.ts';
+import { badMapExit } from './rejoinPolicy.ts';
 import { REDUCE_FLASHING_EVENT, reduceFlashing, reduceFlashingSetting, saveReduceFlashing, setCalmViews } from './reduceFlashing.ts';
 import { visionTeams } from './teamColours.ts';
 import { setTeamEmblems } from './teamSymbols.ts';
@@ -427,6 +429,8 @@ export interface SessionOptions {
     /** The host's "Vote on the next map" setting (on by default; kept by the page). */
     vote: { get(): boolean; set(on: boolean): void };
   };
+  /** A Story stage (main.ts storyRun): played alone it ends on the post-match card, with no vote on ordinary maps. */
+  story?: boolean;
   /** A suite map's picture by ID (the vote's cards), or null. */
   mapPicture?: (id: string) => string | null;
   /** P5: MapMaker on the map played, from the post-match card (Edit a copy in MapMaker; your own map: Edit). */
@@ -841,6 +845,13 @@ export class GameSession {
     const jab = this.punches.get(slot) ?? true;
     this.punches.set(slot, !jab);
     return jab ? 'jab' : 'melee';
+  }
+  /** Your own swings drawn on your body as you made them, until the match's word on each. */
+  private readonly ownSwings = new OwnSwings();
+  /** The motion of a swing, punch, kick, throw or shield plant on the body of the one who did it (eventClip.ts). */
+  private actOut(ev: ActedEvent): void {
+    const clip = eventClip(ev, this.slot, this.ownSwings, performance.now(), (slot) => this.nextPunch(slot));
+    if (clip) this.view.avatarAction(ev.s, clip);
   }
   /** Quick melee, as you see it: the key held last input, when the next strike is ready, the last punch (ms), and jab or cross next. */
   private meleeHeld = false;
@@ -2507,8 +2518,11 @@ export class GameSession {
    * A match ended with nowhere else to go, the host's vote is on: two or three of our maps that fit the people here
    * (the rotation's next first; sim/mapVote.ts), and the match holds the scoreboard while everyone votes. False when
    * there's no vote to have (off, not this browser's match, fewer than two maps fit): the rotation goes on as before.
+   * Nor after a Story stage with nobody hosted, played or watched: any of those maps leads out of Story, so the card
+   * waits for your choice (the stage you only watched plays again).
    */
   private openVote(): boolean {
+    if (this.opts.story && !this.peerHost) return false;
     const r = this.ownRotation;
     const t = this.opts.transport;
     if (!r || !(t instanceof LocalTransport) || !r.vote.get() || !this.rules || !this.map) return false;
@@ -2901,7 +2915,7 @@ export class GameSession {
       const s = this.scores.find((x) => x.s === slot);
       const seconds = Math.round((now - Math.max(from, roundFrom)) / 1000);
       if (!s || seconds < MATCH_MIN_SECONDS) return [];
-      return [{ sub, result: matchResult(ev, slot, this.hud.team(slot)?.id ?? null), kills: s.k, deaths: s.d, seconds: Math.min(seconds, MATCH_LIMITS.seconds) }];
+      return [vouchLine(sub, matchResult(ev, slot, this.hud.team(slot)?.id ?? null), s.k, s.d, seconds)];
     });
     sendVouch({ code, mode: this.rules?.mode ?? 'core.deathmatch', lines });
   }
@@ -3108,7 +3122,10 @@ export class GameSession {
         // (The map as played: its structures' ground cuts come with it.)
         const loaded = loadMap(withTrackVehicles(msg.map), undefined, { played: true });
         if (!loaded.ok) {
-          this.exit(`invalid map: ${loaded.issues[0]?.message}`);
+          // What this page doesn't know goes to the console; the menu says it plainly (rejoinPolicy.ts).
+          const why = badMapExit(loaded.issues);
+          console.warn(why);
+          this.exit(why);
           return;
         }
         this.slot = msg.slot;
@@ -3703,8 +3720,7 @@ export class GameSession {
           } else if (ev.e === 'melee') {
             // (On a shield's face: the shield marker, as for a round.)
             if (ev.s === this.slot && ev.hit !== null) this.hud.hit(ev.bl ? 'shield' : undefined);
-            // Punches alternate jab and cross; a kick is the legs' own motion.
-            if (ev.s !== this.slot) this.view.avatarAction(ev.s, ev.u === 2 ? 'kick' : ev.u === 1 ? this.nextPunch(ev.s) : 'melee');
+            this.actOut(ev);
             const at = ev.hit !== null ? this.view.chestOf(ev.hit) : null;
             const from = this.view.chestOf(ev.s) ?? (ev.s === this.slot ? this.view.cameraPosition() : null);
             if (at && from) {
@@ -3843,6 +3859,9 @@ export class GameSession {
               }, at, false);
             if (ev.hs && !ev.tk && ev.killer === this.slot) this.hud.headshot();
           } else if (ev.e === 'round_end') {
+            // Downed by the match's last hit: death and end come in one step, so you are never "out of play" (which
+            // takes the recap away below) and it would lie over the results and the next match.
+            this.hideRecap();
             if (ev.outcome === 'victory') this.chainOn(ev.next);
             // Nowhere else to go: this browser's rotation moves on after the scoreboard.
             // Or, with the vote on, everyone votes on where it goes (the page picks the maps: openVote).
@@ -3962,10 +3981,8 @@ export class GameSession {
             else this.hud.say(ev.s, `${team?.name ?? 'Team'} leader down!${ev.n ? ` (+${ev.n} to the other side)` : ''}`);
           } else if (ev.e === 'takeover') {
             this.hud.takeover(ev.s, ev.to, ev.from, !!ev.bot);
-          } else if (ev.e === 'throw') {
-            if (ev.s !== this.slot) this.view.avatarAction(ev.s, 'throw');
-          } else if (ev.e === 'plant') {
-            if (ev.s !== this.slot) this.view.avatarAction(ev.s, 'interact');
+          } else if (ev.e === 'throw' || ev.e === 'plant') {
+            this.actOut(ev);
           } else if (ev.e === 'shield' && ev.k === 3) {
             // A shield broke: its debris (no flash; docs/GUNPLAY_SPEC.md, "Shields wear down and break").
             const at = { x: ev.p[0], y: ev.p[1], z: ev.p[2] };
@@ -5598,6 +5615,7 @@ export class GameSession {
             const len = Math.hypot(d.x, d.y, d.z);
             if (len > 0.01) this.spray.shot(shot.def.id, { x: d.x / len, y: d.y / len, z: d.z / len }, (cmd.seq * 1000) / TICK_RATE);
           }
+          if (isSwing(shot.def, shot.alt)) this.ownSwings.drawn(now);
           this.view.kick(shot.def, shot.alt, this.slot, { off: !!shot.off, tick: cmd.seq, paired: local.paired || !!shot.off, together: !!shot1 && !!shot2 });
           // Your rounds, drawn at once from your gun's muzzle as drawn (the viewmodel's in first person, the second
           // gun's for its own rounds, your character's in third) and kept for the match's word; a big single kick
