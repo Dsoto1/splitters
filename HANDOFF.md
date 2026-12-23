@@ -6,6 +6,7 @@ A briefing for the next Claude session or agent picking up this repo. Read
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
 ## Claim (2026-12-23 10:58 UTC, lane B weapons session): MODE-BOTS (1), Deathmatch bots stop using start points as places to go
+- **Closed 11:16 UTC, not for landing:** deaths within 5 s of a start 5.7 to 6.1 %, wanted a third less. docs/bots/2026-12-23-dm-roam.md. The files are free again.
 - Branch `wip/fix-dm-bots` from `wip/lane-b-next-7` 0278b9d15, on lane B's lead's order of 10:54 UTC. Study: MODE-01, M1-D1.
 - Files: `packages/shared/src/bots/brain.ts` (only the last choice in the roaming pick), `packages/shared/src/sim/match.ts` (only the bots' view, where `spawnPoints:` is set), a new test in `packages/shared/test`, docs/BOTS.md, CHANGELOG.
 - Not touched: bots with a team, Zombies, NPCs, `pickSpawn` and `spawns.ts`, `coastBot`, `runBots`' think count, `linkClock`, `watchLink`, `parkourMove`, the joining functions, anything under `packages/server`. Measuring stays in a checkout of its own. No merge, prepush or check before the lead says so.
