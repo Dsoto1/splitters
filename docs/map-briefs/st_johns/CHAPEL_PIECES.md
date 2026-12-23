@@ -1,38 +1,68 @@
 # New pieces for a wide chapel: what they are, for lane A's review
 
-23 December 2026. Written by the campus session. **Nothing of this is in the game.** The pieces stand in a throwaway
-checkout, and the owner has yet to say whether the chapel is built. `patches/chapel-pieces.patch` holds their sources
-(it applies to main `a749d4fb7`, where Phase 0 is in); after applying it, `pnpm content:rebuild` makes the models, the tables and the locks again.
+23 December 2026, second version. Written by the campus session. **Nothing of this is in the game.** The pieces stand in
+a throwaway checkout, and the owner has yet to say whether the chapel is built. `patches/chapel-pieces.patch` holds their
+sources and tests (it applies to main `dadd1891d`), `patches/chapel-pieces-changes.diff` only what changed since the
+version lane A read; after applying the patch, `pnpm content:rebuild` makes the models, the tables and the locks again.
 Requests 13 (tall windows with stepped buttresses) and 14 (chapel lamps, flags, hymn boards) of `MAPMAKER_REQUESTS.md`
-are what they answer. They need no map format number and no change in the engine, and every piece works on any map.
-Lane A agreed on 23 December, 13:58 UTC, that the campus session builds both requests; it reads this patch before it goes
-on a branch that lands. All of it is our own work: nothing of Kenney's or Quaternius', no downloaded model or picture.
+are what they answer. They need no map format number and no change in the engine, and every piece works on any map. All of it is our own work: nothing of Kenney's or Quaternius', no downloaded model or picture.
+
+**Where it stands.** Lane A read the first version whole on 23 December, 15:05 UTC: sound, and yes to every file it
+touches. What it asked for before a landing, and what this version does:
+
+| Asked | Now |
+|---|---|
+| (a) the great window as two pieces, each with a collision box of its own | done: `kit.window.great` and `kit.window.great_front` |
+| (b) the three lists that name every piece, the turret's climbing case | done, in the patch |
+| (b) one of each on the coverage map | as a MapMaker list, `steps-chapel-coverage.json`; it is applied when the pieces land |
+| (b) the palette's pictures, a look in MapMaker | with the landing |
+| (c) `pnpm content:rebuild` last | with the landing |
+
+**What changed since the first version,** beside that: the front's window is 7.2 × 7 m instead of 5.1 × 5.8 m, softly
+pointed, with its own stonework, and clear of the porch's battlements; the aisles' west ends have a window; the
+battlements are one block a side; the hanging behind the altar is a truer green; walls and piers start 25 cm in the
+ground; the flat-roofed ends have a ceiling of their own, so no strip of its wood shows outside.
+
+**Three faults of my own, found by measuring and closed:**
+
+| Fault | How it was found | Closed by |
+|---|---|---|
+| Beside, under and over the front window's glass 3 to 6 cm of the wall's opening stayed open to shots | 671,540 shots along the edges of all eleven windows, from both sides, straight and slanted; 8,938 passed | the opening starts at the glass's foot, the glass's box is 5 cm wider than it on each side and 13 cm higher; none passes now. A test in the patch |
+| Behind each stair tower a shaft 1.7 m wide ran from the roof to the ground, between the tower's slanted side, the landing's wall and the nave. Nobody comes there on foot; whoever came over the roof fell in for good | bodies moving at random for minutes, one of them off the roof; then a search from above over the whole chapel | the landing's roof runs on to the nave, no block more; no such place is left. A test in the patch |
+| The gallery's two corners were cut off for bots by its pews | a map of every place one can stand | the pews stand against the side walls |
 
 ## The files the patch touches
 
 It only adds: no existing piece changes. The two lines it alters in `tools/content/kitprops.mjs` grow by one name each.
 
-| File | What | In lane A's yes |
-|---|---|---|
-| `tools/content/kit/campus.mjs` | the shapes: great window, truss bay, arched leaves | yes |
-| `content/kitprops/window.json` | the great window, two looks | yes |
-| `content/setpieces/campus.json` | the bay and the front | yes |
-| `content/kitprops/roof.json` | the truss bay | **asked for now** |
-| `content/kitprops/door.json` | the arched leaves | **asked for now** |
-| `content/tiles/core.json` | the stair turret | **asked for now** |
-| `content/kitprops.json` | the triangle limits of the arched leaves, one entry | **asked for now** |
-| `tools/content/kitprops.mjs` | the arched leaves' generator by name, two lines | **asked for now** |
+| File | What |
+|---|---|
+| `tools/content/kit/campus.mjs` | the shapes: great window (and its stonework), truss bay, arched leaves |
+| `content/kitprops/window.json` | the great window, the great front window |
+| `content/kitprops/roof.json` | the truss bay |
+| `content/kitprops/door.json` | the arched leaves |
+| `content/tiles/core.json` | the stair turret |
+| `content/setpieces/campus.json` | the bay and the front |
+| `content/kitprops.json` | the triangle limits of the arched leaves, one entry |
+| `tools/content/kitprops.mjs` | the arched leaves' generator by name, two lines |
+| `packages/shared/test/`: `kit`, `kitProps`, `setPiecePlay`, `setPiecesCampus` | the new names in the lists, the turret's climb, walks through both set pieces, the windows' edges, the roof behind the towers |
+
+If lane A's stone kit is on main first, both grow the same two lines of `tools/content/kitprops.mjs` and the limits in
+`content/kitprops.json`; whoever lands second joins them.
 
 `content/kitprops/wall.json` isn't needed, nor a file of its own for lights and hangings: the chandelier, wall lamps and
-lanterns MapMaker has are enough, and the flags are blocks. The generated tables stay out of the patch. They are made
-again with `pnpm content:rebuild`, last, once Phase 0 is on main.
+lanterns MapMaker has are enough, and the flags are blocks. What is generated stays out of the patch: the tables,
+models and locks come from `pnpm content:rebuild`, last, and the tile test's fixture
+(`packages/shared/test/fixtures/tiles-resolved.json`, which only gains the turret) from
+`UPDATE_TILE_FIXTURE=1 pnpm vitest run packages/shared/test/tilesData.test.ts`.
 
-## The six pieces
+## The seven pieces
 
 | Piece | What it is | Made from | Size | Solid |
 |---|---|---|---|---|
 | tile `core.stair_turret` | an eight-sided battlemented tower, four storeys, a spiral stair inside; doorways at the ground and one floor up | the tile format's own boxes, the Spiral Stair's flight (16 steps of 0.25 m) | one cell; 7.1 m across, 17.5 m high | 109 boxes |
-| `kit.window.great` (two looks: nave, front) | a tall round-headed window with stained glass seen from inside, dark leaded glass from outside | a new shape, `great`, of the window generator | 4.5 × 6.8 m, or 5.1 × 5.75 m; 0.36 m deep | its box; the set pieces mark it as unbreakable |
+| `kit.window.great` | a tall round-headed window with stained glass seen from inside, dark leaded glass from outside; fills a wall block's Grand arch doorway | a new shape, `great`, of the window generator | 4.5 × 6.8 m, 0.36 m deep | its box, a little wider than the opening; the set pieces mark it as unbreakable |
+| `kit.window.great_front` | the same glass, wider, with a soft point and its own stonework: a smooth splay through a wall 0.8 m thick and a band of dressed stones on both faces. A wall block's widest round doorway is 5 m; here the wall stands round the opening in steps, and the band covers them | the same shape with its `ring` | opening 7.2 × 7 m, 8.7 × 7.8 m with its stones | its box, 7.3 × 7.15 m, reaching into the wall all round |
 | `kit.roof.truss_bay` | one 8 m bay of a low timber roof 24 m across: boards, purlins, rafters, one truss on stone corbels | a new shape, `truss`, of the vault bay generator | 23.4 × 6 × 8 m | nothing |
 | `kit.door.arched_leaves` (red, oak) | two arched leaves folded back beside an open doorway | a new small generator, `archleaves` | 6.2 × 3.7 × 0.4 m | nothing (they lie 14 cm off the wall) |
 | `setpiece.chapel_great_bay` | one bay of a great chapel, five cells across: a nave of three cells, an aisle of one on either side | blocks, `core.hall_tall_3`, `core.room`, the pieces above, pews, altar, organ, lectern, rose window, chandelier | 8 × 40 m, 14.5 m to the ridge | see below |
@@ -47,18 +77,18 @@ Any number of bays stand side by side; the front stands before a gallery bay, on
 
 | Piece and options | Blocks | Tiles | Props | Lights | Solid and drawn boxes |
 |---|---|---|---|---|---|
-| front | 25 | 3 | 2 | 4 | 298 |
-| bay, pews | 30 | 3 | 7 | 3 | 165 |
-| bay, gallery, both aisles closed | 38 | 6 | 8 | 4 | 198 |
-| bay, altar, one door outside, one door east | 71 | 5 | 7 | 5 | 197 |
-| bay, clear | 30 | 3 | 3 | 3 | 137 |
+| front | 28 | 3 | 3 | 4 | 305 |
+| bay, pews | 28 | 3 | 7 | 3 | 175 |
+| bay, gallery, both aisles closed at the west | 36 | 6 | 8 | 4 | 248 |
+| bay, altar, one door outside, one door east | 68 | 5 | 7 | 5 | 212 |
+| bay, clear | 28 | 3 | 3 | 3 | 147 |
 
-A front and five bays (gallery, three of pews, altar): 224 blocks, 23 tiles, 38 props, 22 lights.
+A front and five bays (gallery, three of pews, altar): 216 blocks, 23 tiles, 39 props, 22 lights.
 
 | Model | Triangles near, middle, far | File |
 |---|---|---|
-| `kit.window.great`, nave | 957, 366, 66 | 133,212 B |
-| `kit.window.great`, front | 837, 326, 66 | 116,936 B |
+| `kit.window.great` | 961, 368, 66 | 133,828 B |
+| `kit.window.great_front` | 984, 486, 136 | 137,860 B |
 | `kit.roof.truss_bay` | 398, 218, 28 | 48,040 B |
 | `kit.door.arched_leaves`, each colour | 172, 92, 16 | 24,532 B |
 
@@ -68,27 +98,32 @@ Nothing glows, flickers or moves. The chandelier is the one the game has, with i
 ## What was checked
 
 - `node tools/content/kitprops.mjs`, `tiles.mjs` and `setpieces.mjs` pass.
+- **The tests that name every piece are in the patch,** with the new names, the turret's climb, the walks through both
+  set pieces and the two new ones named above: `kit`, `kitProps`, `tilesData`, `setPiecesCampus`, `setPiecePlay` and
+  `coverageMap`, 203 of 203. Each of the two new ones fails on the version before its cure.
 - **Bots climb the turret's stair:** in four turns at six places on the ground's grid, up and down, 48 of 48 ways.
 - On a scratch copy of the campus with a front and five bays, bots reach both towers, the gallery, the nave, both aisles,
   the altar and every room behind it. The navigation audit finds no trap.
-- `kit.test.ts`, `kitProps.test.ts`, `tilesData.test.ts`, `setPiecesCampus.test.ts`: 172 of 175 pass. The other three
-  are lists that name every piece and want the new names (two set pieces, one tile, the two models that nothing
-  collides with).
+- **Players' own bodies, small, standard and large, by the game's own movement:**
+  - 1,440 walks between 16 places (forecourt, entrance, nave, both aisles, both towers, landing, gallery, altar, the rooms
+    behind it, the office below), walking and running: every one arrives.
+  - 216 bodies moving at random for half a minute each, set down all over the chapel, and 96 more set down on its roofs:
+    asked 2,086 times in all whether they can still walk out, every one can, and none falls out of the world.
+  - 9,504 times pressed against a window from both sides, running and jumping, straight and slanted: nobody gets through.
+- **Shots:** 3.78 million, from every room in every direction, come out only by the doors, the aisles' and end rooms' open
+  windows, the arrow slits and between the towers' battlements.
+- The coverage map with one front and one bay (`steps-chapel-coverage.json`, two steps) loads with the same four notices as
+  before.
 
-**Not done yet:** those three lists, a climbing case for the turret in `kit.test.ts`, the coverage map, palette
-pictures, and MapMaker's own look at the pieces in a browser.
+**Not done yet:** the palette's pictures and a look at the pieces in MapMaker's own window.
 
 ## Two things found on the way, for the stairs you have
+
+(None of the draft's own stairs stands at a bad place: it places two Stair Turrets, in step 37 of `draft-chapel.json`,
+and one straight stair, in step 50; no Spiral Stair.)
 
 1. **A spiral's steps must stay clear of the shaft's wall.** With the wall's inner face at 3.15 m, a stair of radius 3.05
    or 3.10 m can be climbed; at 3.14, 3.16 and 3.20 m it cannot, for bots: the first step's corner reaches into the
    doorway.
 2. **The Spiral Stair (`core.stair_spiral`) fails for bots at one place of the ground's grid:** unturned, 16 cm off the
    grid both ways, they come neither up nor down. The other 46 of 48 ways are right. No map is known to have one there.
-
-## Which choices are yours
-
-- Where the two set pieces belong: now they are in the campus family, category Chapel, for the collegiate and gothic
-  looks.
-- Whether the window's two looks should be two pieces.
-- Names and blurbs.

@@ -9,7 +9,7 @@ lists). Each building is a landing of its own, with pictures to the owner first.
 
 | Building | Can start now | Waits |
 |---|---|---|
-| **The Sentinel Chapel** | drafted on a scratch copy, `draft-chapel.json` | the owner's yes; lane A's review of six new pieces (`CHAPEL_PIECES.md`) |
+| **The Sentinel Chapel** | drafted on a scratch copy, `draft-chapel.json`; lane A has read its new pieces and said yes (`CHAPEL_PIECES.md`) | lane A's reading of the last changes, then corrected pictures and the owner's yes |
 | **Harlan Pryce and Ravelstone** | the officers' floor on all three floors, with offices, washrooms and showers (74 steps, drafted); the low west wing with its arches (18 steps, drafted); windows on both blank ends (2 steps, tried) | the middle of the front: band of small windows, wide bay window (a new piece, request 11) |
 | **DeVarne** | the brick walk across its court (drafted); paired windows on the north end; portraits, stands, name plates (small new pieces) | new offices inside, on three floors: 15 rooms |
 | **Wexcombe, clock tower, Coldbrook Gate** | windows on the blank east end (1 step, tried); a mended edge at the clock tower's landing; planting along the street | nothing that matters: the sunk mess hall is there already, with its piers, timber ceiling, long tables and fireplace |
@@ -27,8 +27,11 @@ fit-outs, which are not begun, and which need map format numbers nobody has appr
 1. **As choices of the hall bays (recommended).** The bays already work this way: Dorm Bay End has *Room: dorm,
    washroom, closed*, the Refectory Bay has eight choices, the chapel's new bay has *Inside: pews, gallery, altar*. A
    *Room* choice on the Classroom Bay (history with a map, science with a bench, drill manual) and on the Admin Bay
-   (commandant, adjutant, records) is content, not engine: no format number, and every map gets it. Lane A keeps those
-   files, so it builds or reviews each one. Old maps look the same, because the first choice is today's room.
+   (commandant, adjutant, records) is content, not engine: no format number, and every map gets it. Old maps look the
+   same, because the first choice is today's room. **Lane A agreed on 23 December:** the campus session builds it and lane A
+   reads it, after the chapel, in a landing of its own. Its conditions: today's room stays the first choice to the last
+   block; no choice takes more props or solid blocks than today's room; our own pieces only; a 2 m lane to every doorway and
+   nothing within 1.5 m of a door; a test that bots reach every room in every choice.
 2. **Wait for the fit-outs.** Best for MapMaker in the long run: any room anywhere can be furnished in one click. Nothing
    inside the halls moves until then.
 3. **Furnish by hand.** Possible today, about 70 steps for four rooms on three floors (the officers' floor), too many for
@@ -42,9 +45,9 @@ Counted with the chapel's draft in place:
 
 | | Now | With the chapel | Limit |
 |---|---|---|---|
-| Solid blocks | 3,074 | 2,997 | 3,000 |
-| Props | 1,464 | 1,495 | 1,500 |
-| Kinds of prop | 120 | 122 | 120 |
+| Solid blocks | 3,074 | 2,995 | 3,000 |
+| Props | 1,464 | 1,494 | 1,500 |
+| Kinds of prop | 120 | 120 | 120 |
 | Lights | 171 | 191 | 256 |
 
 **Props are the tight one.** The next halls have to swap furniture, not add it. DeVarne's 14 hall bays hold 150
@@ -53,7 +56,8 @@ props and 342 solid blocks today, so rebuilding them gives the room the others n
 **Harlan Pryce, tried on top of the chapel (23 December):** the officers' floor with lane A's in-house furniture, the west
 wing, the windows on both ends and that hall's doubled walls taken out, as one list. It was 3 solid blocks and 9 props over, so
 four bays upstairs give up what nobody can reach: the closets, the desks and the inner wall of their shut rooms. With that,
-109 steps, the map has 2,999 solid blocks and 1,493 props.
+109 steps, the map has 2,997 solid blocks and 1,492 props. It is still four kinds of prop over (124 of 120), so its
+furniture is chosen again before anybody sees it.
 
 ## The order I propose
 

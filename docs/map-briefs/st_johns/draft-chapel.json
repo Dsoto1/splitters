@@ -1,5 +1,5 @@
 {
- "$comment": "DRAFT, NOT APPLIED: the wide Sentinel Chapel, tried on a scratch copy on 2026-12-23. Nothing of it is on the map; it waits for the owner's yes. Today's chapel comes out and a new one stands in its place: a front with two stair towers and a porch, five bays with a nave of three cells and an aisle of one on either side, and behind the altar a hall of one cell with a room of two by two in each back corner, a stair down to a small office and a store. The ground is levelled, two walks lead round it, the cannon, some trees and laurels, two starts and three pickups move with it. Needs the pieces in patches/chapel-pieces.patch first (CHAPEL_PIECES.md; the campus session builds them, lane A reads them first). Replay, with that patch in and pnpm content:rebuild run: SEED=6 node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts maps/st_johns.json <out.json> docs/map-briefs/st_johns/draft-chapel.json",
+ "$comment": "DRAFT, NOT APPLIED: the wide Sentinel Chapel, tried on a scratch copy on 2026-12-23 (second version). Nothing of it is on the map; it waits for the owner's yes. Today's chapel comes out and a new one stands in its place: a front with two stair towers and a porch, five bays with a nave of three cells and an aisle of one on either side, and behind the altar a hall of one cell with a room of two by two in each back corner, a stair down to a small office and a store. The ground is levelled, two walks lead round it, the cannon, some trees and laurels, two starts and three pickups move with it. Needs the pieces in patches/chapel-pieces.patch first (CHAPEL_PIECES.md; the campus session builds them, lane A reads them first). Replay, with that patch in and pnpm content:rebuild run: SEED=6 node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts maps/st_johns.json <out.json> docs/map-briefs/st_johns/draft-chapel.json",
  "steps": [
   {
    "op": "delpiece",
@@ -780,16 +780,6 @@
     29.6
    ],
    "what": "the cannon out on the lawn"
-  },
-  {
-   "op": "move",
-   "id": "prop_073",
-   "to": [
-    5.9,
-    null,
-    31.4
-   ],
-   "what": "its balls"
   },
   {
    "op": "move",
@@ -2511,21 +2501,22 @@
    "op": "place",
    "pick": "scenario:block:solid",
    "x": -42.2,
-   "z": 41.9,
+   "z": 41.71,
    "pos": [
     -42.2,
     -0.1,
-    41.9
+    41.71
    ],
+   "facing": 0.0,
    "fields": {
     "Width": 0.5,
     "Thickness": 1.05,
-    "Depth": 5.4
+    "Depth": 5.58
    },
    "rowSelects": {
     "Material": "core.pbr_collegiate_rubble"
    },
-   "what": "a low wall from the tower along the lawn"
+   "what": "a low wall from the south tower"
   },
   {
    "op": "paint",
@@ -2533,33 +2524,34 @@
     "kind": "block",
     "near": [
      -42.2,
-     41.9
+     41.71
     ],
-    "r": 0.3
+    "r": 0.05
    },
    "material": "core.pbr_collegiate_rubble",
    "tint": "#c8cad2",
-   "what": "a low wall from the tower along the lawn: the chapel's own stone"
+   "what": "a low wall from the south tower: the chapel's own stone"
   },
   {
    "op": "place",
    "pick": "scenario:block:solid",
    "x": -42.2,
-   "z": 41.9,
+   "z": 41.68,
    "pos": [
     -42.2,
     0.95,
-    41.9
+    41.68
    ],
+   "facing": 0.0,
    "fields": {
     "Width": 0.66,
     "Thickness": 0.12,
-    "Depth": 5.6
+    "Depth": 5.64
    },
    "rowSelects": {
     "Material": "core.stone_trim"
    },
-   "what": "its coping"
+   "what": "a low wall from the south tower: its coping"
   },
   {
    "op": "paint",
@@ -2567,13 +2559,425 @@
     "kind": "block",
     "near": [
      -42.2,
-     41.9
+     41.68
     ],
-    "r": 0.3
+    "r": 0.05
    },
    "material": "core.stone_trim",
    "tint": "#d8d3c6",
-   "what": "its coping: the chapel's own stone"
+   "what": "a low wall from the south tower: its coping, pale"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": -39.13,
+   "z": 38.08,
+   "pos": [
+    -39.13,
+    -0.1,
+    38.08
+   ],
+   "facing": 108.46,
+   "fields": {
+    "Width": 0.5,
+    "Thickness": 1.04,
+    "Depth": 6.82
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "the low wall goes on to the south aisle's corner"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -39.13,
+     38.08
+    ],
+    "r": 0.05
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "the low wall goes on to the south aisle's corner: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": -39.16,
+   "z": 38.09,
+   "pos": [
+    -39.16,
+    0.94,
+    38.09
+   ],
+   "facing": 108.46,
+   "fields": {
+    "Width": 0.66,
+    "Thickness": 0.12,
+    "Depth": 6.88
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   },
+   "what": "the low wall goes on to the south aisle's corner: its coping"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -39.16,
+     38.09
+    ],
+    "r": 0.05
+   },
+   "material": "core.stone_trim",
+   "tint": "#d8d3c6",
+   "what": "the low wall goes on to the south aisle's corner: its coping, pale"
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.laurel",
+   "x": -40.7,
+   "z": 40.4,
+   "pos": [
+    -40.7,
+    -0.06,
+    40.4
+   ],
+   "facing": 40,
+   "fields": {
+    "Scale": 0.95
+   },
+   "what": "laurels behind the south low wall"
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.laurel",
+   "x": -38.4,
+   "z": 39.4,
+   "pos": [
+    -38.4,
+    -0.06,
+    39.4
+   ],
+   "facing": 40,
+   "fields": {
+    "Scale": 0.8
+   },
+   "what": "laurels behind the south low wall"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": -42.2,
+   "z": 70.29,
+   "pos": [
+    -42.2,
+    -0.1,
+    70.29
+   ],
+   "facing": 0.0,
+   "fields": {
+    "Width": 0.5,
+    "Thickness": 1.05,
+    "Depth": 5.58
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "a low wall from the north tower"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -42.2,
+     70.29
+    ],
+    "r": 0.05
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "a low wall from the north tower: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": -42.2,
+   "z": 70.32,
+   "pos": [
+    -42.2,
+    0.95,
+    70.32
+   ],
+   "facing": 0.0,
+   "fields": {
+    "Width": 0.66,
+    "Thickness": 0.12,
+    "Depth": 5.64
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   },
+   "what": "a low wall from the north tower: its coping"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -42.2,
+     70.32
+    ],
+    "r": 0.05
+   },
+   "material": "core.stone_trim",
+   "tint": "#d8d3c6",
+   "what": "a low wall from the north tower: its coping, pale"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": -39.13,
+   "z": 73.92,
+   "pos": [
+    -39.13,
+    -0.1,
+    73.92
+   ],
+   "facing": 71.54,
+   "fields": {
+    "Width": 0.5,
+    "Thickness": 1.04,
+    "Depth": 6.82
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "the low wall goes on to the north aisle's corner"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -39.13,
+     73.92
+    ],
+    "r": 0.05
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "the low wall goes on to the north aisle's corner: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": -39.16,
+   "z": 73.91,
+   "pos": [
+    -39.16,
+    0.94,
+    73.91
+   ],
+   "facing": 71.54,
+   "fields": {
+    "Width": 0.66,
+    "Thickness": 0.12,
+    "Depth": 6.88
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   },
+   "what": "the low wall goes on to the north aisle's corner: its coping"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -39.16,
+     73.91
+    ],
+    "r": 0.05
+   },
+   "material": "core.stone_trim",
+   "tint": "#d8d3c6",
+   "what": "the low wall goes on to the north aisle's corner: its coping, pale"
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.laurel",
+   "x": -40.7,
+   "z": 71.6,
+   "pos": [
+    -40.7,
+    -0.06,
+    71.6
+   ],
+   "facing": 200,
+   "fields": {
+    "Scale": 0.95
+   },
+   "what": "laurels behind the north low wall"
+  },
+  {
+   "op": "place",
+   "pick": "prop:env.shrub.laurel",
+   "x": -38.4,
+   "z": 72.6,
+   "pos": [
+    -38.4,
+    -0.06,
+    72.6
+   ],
+   "facing": 200,
+   "fields": {
+    "Scale": 0.8
+   },
+   "what": "laurels behind the north low wall"
+  },
+  {
+   "op": "delete",
+   "ids": [
+    "prop_070",
+    "prop_073"
+   ],
+   "what": "no heaps of cannonballs beside the guns (an old pack's piece)"
+  },
+  {
+   "op": "hide",
+   "find": {
+    "piece": "setpiece.dorm_corner_bay",
+    "at": [
+     6,
+     4,
+     0
+    ]
+   },
+   "parts": [
+    51,
+    55
+   ],
+   "what": "Aldergrove's lounge, ground floor: the old pack's fireplace and round rug out"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.wall.fireplace",
+   "x": 56,
+   "z": 43.16,
+   "pos": [
+    56,
+    0,
+    43.16
+   ],
+   "facing": 180,
+   "fields": {
+    "Scale": 0.85
+   },
+   "what": "Aldergrove's lounge, ground floor: a stone fireplace between the windows"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.library.rug",
+   "x": 56.7,
+   "z": 35.6,
+   "pos": [
+    56.7,
+    0,
+    35.6
+   ],
+   "facing": 90,
+   "fields": {
+    "Scale": 1.2
+   },
+   "what": "Aldergrove's lounge, ground floor: a worn rug under the seats"
+  },
+  {
+   "op": "move",
+   "find": {
+    "model": "kit.wall.fireplace",
+    "near": [
+     56,
+     43.16
+    ],
+    "r": 0.3
+   },
+   "to": [
+    null,
+    0,
+    null
+   ],
+   "what": "Aldergrove's lounge, ground floor: down onto the floor"
+  },
+  {
+   "op": "move",
+   "find": {
+    "model": "kit.library.rug",
+    "near": [
+     56.7,
+     35.6
+    ],
+    "r": 0.3
+   },
+   "to": [
+    null,
+    0,
+    null
+   ],
+   "what": "Aldergrove's lounge, ground floor: down onto the floor"
+  },
+  {
+   "op": "hide",
+   "find": {
+    "piece": "setpiece.dorm_corner_bay",
+    "at": [
+     6,
+     4,
+     1
+    ]
+   },
+   "parts": [
+    51,
+    55
+   ],
+   "what": "Aldergrove's lounge, upper floor: the old pack's fireplace and round rug out"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.wall.fireplace",
+   "x": 56,
+   "z": 43.16,
+   "pos": [
+    56,
+    4,
+    43.16
+   ],
+   "facing": 180,
+   "fields": {
+    "Scale": 0.85
+   },
+   "what": "Aldergrove's lounge, upper floor: a stone fireplace between the windows"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.library.rug",
+   "x": 56.7,
+   "z": 35.6,
+   "pos": [
+    56.7,
+    4,
+    35.6
+   ],
+   "facing": 90,
+   "fields": {
+    "Scale": 1.2
+   },
+   "what": "Aldergrove's lounge, upper floor: a worn rug under the seats"
   }
  ]
 }
