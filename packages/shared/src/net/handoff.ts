@@ -23,10 +23,12 @@ import type { TallyRow } from '../sim/squadScores.ts';
  * prefer a successor that keeps everything it sends: 1, Team Deathmatch's ledger in `teams` and the team lock (`tl`);
  * 2, CTF overtime (`ot`); 3, CTF's side kills (`kt`); 4, Breakthrough's round and sector (`bt`); 5, who is out in
  * Breakthrough (`fp` in `bt`), the wave of Zombies and Horde (`zo`), King of the Hill's hill (`kh`), a round mode's
- * round (`rn`), Fort Wars' phase, cycle and forts (`fw`), who left play and may be back (`lf`).
+ * round (`rn`), Fort Wars' phase, cycle and forts (`fw`), who left play and may be back (`lf`); 6, what each player
+ * carries besides their weapons' magazines and reserves (`kit`), and a round of Breakthrough that has begun, or waits
+ * with nobody on one side (`b`, `e` in `bt`, `g` in `lf`).
  * An older successor carries the match on all the same, from what it reads (docs/MULTIPLAYER_PROTOCOL.md, "Host leaves").
  */
-export const CHECKPOINT_READS = 5;
+export const CHECKPOINT_READS = 6;
 
 /** How often the host sends its successor a checkpoint (seconds). */
 export const CHECKPOINT_EVERY_SECONDS = 3;
@@ -81,13 +83,35 @@ export interface CheckpointPlayer {
   /** Weapons as [id, magazine, reserve], and the one in hand. */
   w?: [string, number, number][];
   cur?: string;
+  /** What else they carry. Absent (an older host): full second magazines and a new life's grenades. CHECKPOINT_READS 6. */
+  kit?: CheckpointKit;
   /** Fireteams: their own squad points as a tally (sim/squadScores.ts TallyRow: points, kills, assists, objectives, hill s). */
   sp?: TallyRow;
 }
 
 /**
+ * What a player carries besides their weapons' magazines and reserves, so a change of host neither gives nor takes any of
+ * it. Weapons by their id, as in `w`; what they don't have is left out (a second magazine that isn't named is empty).
+ */
+export interface CheckpointKit {
+  /** Second triggers with a magazine of their own (the rifle's underbarrel grenades): [weapon, rounds]. */
+  a?: [string, number][];
+  /** Pairs (dual wielding): [weapon, rounds in the second gun]. */
+  p?: [string, number][];
+  /** Worn shields: [weapon, the share of its health left]. */
+  s?: [string, number][];
+  /** Grenades or mines in hand: [kind, how many]. */
+  g?: [string, number];
+  /** A jetpack, with its fuel. */
+  j?: number;
+  /** A glider. */
+  gl?: 1;
+}
+
+/**
  * Someone in a checkpoint who left play in this match and may be back in it (Match.leavers): whoever is watching, and
- * whoever is gone and has no place kept any more, as long as they have a wait or a score. A 0 is left out.
+ * whoever is gone and has no place kept any more, as long as they have a wait or a score (in Zombies and Horde everybody).
+ * A 0 is left out.
  */
 export interface CheckpointLeaver {
   key: string;
@@ -97,8 +121,14 @@ export interface CheckpointLeaver {
   team?: string;
   /** 1: they fell in the wave in play (`zo`) and sit it out. */
   out?: 1;
-  /** 1: their respawn was running, and paid for, as they left. */
+  /** 1: a life of their own waits for them: their respawn was running, and paid for, as they left, or they left the wave standing (Spectator.due). */
   due?: 1;
+  /**
+   * With `due` in Breakthrough: how long they had been gone from the match (whole seconds, at most the minute a spent
+   * attack waits for them), so the next host waits only for what is left of it. Absent: they were still watching, or an
+   * older host. CHECKPOINT_READS 6.
+   */
+  g?: number;
   /** The score they had, as in CheckpointPlayer. */
   k?: number;
   d?: number;
@@ -245,6 +275,10 @@ export interface BreakthroughCheckpoint {
   c: number;
   w?: 1;
   q?: 1;
+  /** Both sides have had somebody in this round: with nobody on one of them it waits, and warms up no more. */
+  b?: 1;
+  /** It waits so: the clock stands at `c`. The ticks nobody has been on a spent attack, a defender there (0: that isn't so). */
+  e?: number;
   res: [string, number, number][];
   ob: [number, number, number][];
   /**
@@ -418,9 +452,40 @@ function parsePlayer(v: unknown): CheckpointPlayer | null {
   }
   const cur = id(o.cur);
   if (cur) p.cur = cur;
+  const kit = parseKit(o.kit);
+  if (kit) p.kit = kit;
   const sp = parseTally(o.sp);
   if (sp) p.sp = sp;
   return p;
+}
+
+/** What they carry besides, each thing checked by itself: one that is off is left out and the rest stands. */
+function parseKit(v: unknown): CheckpointKit | null {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  const byWeapon = (x: unknown, read: (n: unknown) => number | null): [string, number][] =>
+    (Array.isArray(x) ? x.slice(0, 16) : []).flatMap((e): [string, number][] => {
+      if (!Array.isArray(e) || e.length !== 2) return [];
+      const wid = id(e[0]);
+      const n = read(e[1]);
+      return wid && n !== null ? [[wid, n]] : [];
+    });
+  const kit: CheckpointKit = {};
+  const a = byWeapon(o.a, (n) => int(n, 0, 10_000));
+  if (a.length) kit.a = a;
+  const p = byWeapon(o.p, (n) => int(n, 0, 10_000));
+  if (p.length) kit.p = p;
+  const s = byWeapon(o.s, (n) => num(n, 0.01, 1));
+  if (s.length) kit.s = s;
+  if (Array.isArray(o.g) && o.g.length === 2) {
+    const kind = id(o.g[0]);
+    const count = int(o.g[1], 0, 100);
+    if (kind && count) kit.g = [kind, count];
+  }
+  const j = num(o.j, 0, 10_000);
+  if (j !== null) kit.j = j;
+  if (o.gl === 1) kit.gl = 1;
+  return kit;
 }
 
 /** A tally row (points, kills, assists, objectives, hill seconds), bounded, or null. */
@@ -558,7 +623,7 @@ function parseLeavers(v: unknown): CheckpointLeaver[] | null {
       if (o[f] !== undefined && o[f] !== 1) return null;
       if (o[f]) l[f] = 1;
     }
-    for (const f of ['k', 'd', 'x', 'o', 'a'] as const) {
+    for (const f of ['g', 'k', 'd', 'x', 'o', 'a'] as const) {
       const n = o[f] === undefined ? 0 : whole(o[f], 100_000);
       if (n === null) return null;
       if (n) l[f] = n;
@@ -616,7 +681,8 @@ function parseBreakthrough(v: unknown, players: number): BreakthroughCheckpoint 
     ob.push([st, pr, fuse]);
   }
   const fp = parsePlaces(o.fp, players);
-  return { r, s, p, o: out, c, ...(o.w === 1 ? { w: 1 as const } : {}), ...(o.q === 1 ? { q: 1 as const } : {}), res, ob, ...(fp ? { fp } : {}) };
+  const e = int(o.e, 0, 3600);
+  return { r, s, p, o: out, c, ...(o.w === 1 ? { w: 1 as const } : {}), ...(o.q === 1 ? { q: 1 as const } : {}), ...(o.b === 1 ? { b: 1 as const } : {}), ...(e !== null ? { e } : {}), res, ob, ...(fp ? { fp } : {}) };
 }
 
 /** A checkpoint's vote, checked (`players`: how many players the checkpoint has), or null. */

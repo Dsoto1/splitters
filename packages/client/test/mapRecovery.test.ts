@@ -141,6 +141,7 @@ async function asked(pending?: Promise<unknown>): Promise<void> {
   await until(() => done || page.get('ed-ask-dialog')?.open === true);
   expect(page.get('ed-ask-dialog')?.open, 'the editor asked before it finished').toBe(true);
 }
+const LET_GO = '(what was kept for an undo let go)';
 const LIBRARY = ['meta', 'files'];
 const DRAFTS = ['draftMeta', 'draftFiles'];
 
@@ -162,6 +163,8 @@ async function tab(doc: MapDocument, session: Storage = memoryStorage()) {
   await lib.initLocalMaps();
   const history = new EditHistory(doc);
   const toasts: string[] = [];
+  /** What the view did, in order: the maps it drew, by name, and LET_GO when it let go of what it keeps for an undo. */
+  const drawn: string[] = [];
   const app = {
     history,
     get doc() {
@@ -174,13 +177,13 @@ async function tab(doc: MapDocument, session: Storage = memoryStorage()) {
     plan: { exit() {} },
     adoptSelection() {},
     setLevel() {},
-    view: { focus() {} },
-    refresh() {},
+    view: { focus() {}, dropRetired: () => void drawn.push(LET_GO) },
+    refresh: () => void drawn.push(history.doc.metadata.name),
   };
   const s = new MapSaving(app as never);
   /** An edit: the map's name (what the checks below look for). */
   const rename = (name: string) => history.execute('Rename', { kind: 'setMetadata', before: { name: history.doc.metadata.name }, after: { name } });
-  return { s, lib, storage, history, toasts, rename, session };
+  return { s, lib, storage, history, toasts, drawn, rename, session };
 }
 
 /** Answer the editor's question (MapSaving.ask) with the choice `value`; false when none is asked. */
@@ -748,6 +751,30 @@ describe('MR02: switching maps when the draft write fails', () => {
     expect(t.history.undoLabel).toBe('Rename');
     t.history.undo();
     expect(t.history.doc.metadata.name).toBe('Kept');
+  });
+
+  // BLANK-MAP-KEEP: the view puts aside what the next map no longer has, for an undo (EditorView.retire). With another map
+  // Undo starts anew, so up to 1,024 pieces of the last one stayed for as long as the page was open.
+  it('another map opened: what the view kept of the last one is let go, once the new one is drawn', async () => {
+    const t = await tab(await starter('map_x', 'Alpha'));
+    t.s.replaceDocument(await starter('map_y', 'Beta'));
+    expect(t.drawn).toEqual(['Beta', LET_GO]);
+  });
+
+  it('New: what the view kept stays until the map left is stored as its draft, and for that map when it is put back', async () => {
+    const t = await editingWithAnother();
+    const next = await starter('map_new', 'Fresh');
+    abortStores = DRAFTS;
+    const refused = t.s.switchTo(() => t.s.replaceDocument(next));
+    await asked(refused);
+    abortStores = [];
+    expect(answer('stay')).toBe(true);
+    expect(await refused).toBe(false);
+    expect(t.drawn, 'not stored, and put back').toEqual(['Fresh', 'Newest']);
+    const switching = t.s.switchTo(() => t.s.replaceDocument(next));
+    expect(t.drawn.slice(2), 'while its draft is written').toEqual(['Fresh']);
+    expect(await switching).toBe(true);
+    expect(t.drawn.slice(2), 'stored').toEqual(['Fresh', LET_GO]);
   });
 });
 

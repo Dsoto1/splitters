@@ -2454,7 +2454,7 @@ async function editorSelectionSyncChecks(browser) {
   await page.click(lift);
   await frames(page, 3);
   s = await state();
-  check(s.sel.length === 2 && s.sel.includes('e2e_mover') && /moving build/i.test(await page.textContent('#ed-inspector')), `a moving build's part clicked in the outliner selects the whole build (${JSON.stringify(s.sel)})`);
+  check(s.sel.length === 2 && s.sel.includes('e2e_mover') && /moving build: the mover and the part it carries/i.test(await page.textContent('#ed-inspector')), `a moving build's part clicked in the outliner selects the whole build (${JSON.stringify(s.sel)})`);
   await page.click(lift, { modifiers: ['Alt'] });
   await frames(page, 3);
   s = await state();
@@ -3340,7 +3340,8 @@ async function editorInspectorKeepChecks(page, { doc, clickAt, settle }) {
 /**
  * The Assets panel fits its window (owner, 2026-11-16: Structure paint's third column was cut off at 1440-2000 px with
  * no scrollbar): at a few window widths (the panel is 175-275 px inside), every piece, material, ground and swatch on
- * every tab (Structure paint in both its views) lies wholly inside the panel's width.
+ * every tab (Structure paint in both its views) lies wholly inside the panel's width. The side panel's cards too
+ * (2026-12-23: a building's Name and Posts ran out of the window), at the narrowest.
  */
 async function editorAssetsFitChecks(browser) {
   const shots = process.env.E2E_SHOTS;
@@ -3354,21 +3355,22 @@ async function editorAssetsFitChecks(browser) {
     await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
     page.once('dialog', (d) => d.accept());
     await newMap(page, 96);
-    const outside = () =>
-      page.evaluate(() => {
-        const pal = document.getElementById('ed-palette');
+    /** The items of a panel (`id`) that lie past its sides, and how many it has. */
+    const outside = (id, items) =>
+      page.evaluate(([id, items]) => {
+        const pal = document.getElementById(id);
         const box = pal.getBoundingClientRect();
         const right = box.left + pal.clientLeft + pal.clientWidth;
         const out = [];
         let n = 0;
-        for (const el of pal.querySelectorAll('.ed-pane:not([hidden]) :is(.mat-btn, .tile-btn, .swatch, [data-material], [data-ground])')) {
+        for (const el of pal.querySelectorAll(items)) {
           const b = el.getBoundingClientRect();
           if (!b.width || !el.offsetParent) continue;
           n++;
-          if (b.left < box.left - 0.5 || b.right > right + 0.5) out.push(`${el.dataset.material ?? el.dataset.ground ?? el.textContent.trim().slice(0, 24)} (${Math.round(b.left)}-${Math.round(b.right)} of ${Math.round(box.left)}-${Math.round(right)})`);
+          if (b.left < box.left - 0.5 || b.right > right + 0.5) out.push(`${el.dataset.material ?? el.dataset.ground ?? (el.id || el.textContent.trim().slice(0, 24))} (${Math.round(b.left)}-${Math.round(b.right)} of ${Math.round(box.left)}-${Math.round(right)})`);
         }
         return { n, out };
-      });
+      }, [id, items]);
     const seen = [];
     const bad = [];
     for (const [ws, pane] of [['build', 'tiles'], ['build', 'setpieces'], ['props', 'props'], ['props', 'lights'], ['entities', 'entities'], ['entities', 'npcs'], ['entities', 'vehicles'], ['entities', 'scenario'], ['props', 'paint'], ['props', 'paint:all'], ['environment', 'cover'], ['environment', 'terrain'], ['environment', 'sky']]) {
@@ -3379,12 +3381,95 @@ async function editorAssetsFitChecks(browser) {
         await page.click('#ed-mat-view [data-mv="all"]');
       } else await page.click(`#ed-pal-tabs [data-pane="${pane}"]`);
       await frames(page, 3);
-      const r = await outside();
+      const r = await outside('ed-palette', '.ed-pane:not([hidden]) :is(.mat-btn, .tile-btn, .swatch, [data-material], [data-ground])');
       seen.push(`${pane} ${r.n}`);
       if (r.out.length) bad.push(`${pane}: ${r.out.slice(0, 4).join(', ')}${r.out.length > 4 ? ` +${r.out.length - 4}` : ''}`);
       if (shots && pane === 'paint') await page.screenshot({ path: `${shots}/editorux-assets-fit-${width}.png` }).catch(() => {});
     }
     check(bad.length === 0, `at ${width} px every item in the Assets panel lies inside it (${bad.join('; ') || seen.join(', ')})`);
+    // A Style Pack picked: its name has the picker's whole row (Use theme goes under it) and is said in full when pointed at,
+    // and what stands over the cards lies inside the panel too.
+    const pick = (pack) =>
+      page.evaluate((pack) => {
+        const list = document.getElementById('ed-pack');
+        list.value = pack;
+        list.dispatchEvent(new Event('change'));
+        list.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+        return { wide: list.offsetWidth, name: list.selectedOptions[0].text, title: list.title };
+      }, pack);
+    const none = await pick('@themes');
+    const picked = await pick('military');
+    const over = (await outside('ed-palette', ':is(.ed-pal-head, #ed-pal-quick) *')).out;
+    if (shots) await page.screenshot({ path: `${shots}/editorux-pack-picked-${width}.png` }).catch(() => {});
+    await pick('@themes');
+    check(picked.wide === none.wide && picked.title.startsWith(picked.name), `at ${width} px a picked Style Pack's name has the picker's whole row, and its title says it (${picked.wide} of ${none.wide} px; "${picked.name}": "${picked.title.slice(0, 60)}")`);
+    check(over.length === 0, `at ${width} px what stands over the cards lies inside the Assets panel (${over.join('; ')})`);
+    // Taking a prop moves no card: Randomise has its place above the props from the moment the tab opens.
+    if (width === 1100) {
+      await page.click('#ed-modes [data-ws="props"]');
+      await page.click('#ed-pal-tabs [data-pane="props"]');
+      const card = page.locator('#ed-props .tile-btn:visible').first();
+      const top = () => card.evaluate((c) => c.getBoundingClientRect().top);
+      const rest = await top();
+      await card.click();
+      const taken = await top();
+      check(taken === rest && (await page.evaluate(() => window.__editor.tool.kind)) === 'prop' && (await page.isVisible('#ed-prop-random')), `the first prop's card stays under the pointer as it is taken, Randomise in view (${rest} → ${taken} px)`);
+      if (shots) await page.screenshot({ path: `${shots}/editorux-prop-taken.png` }).catch(() => {});
+      // Nor does it stand over nothing: the Gothic pack has no parked vehicles.
+      await page.click('#ed-modes [data-ws="entities"]');
+      await page.click('#ed-pal-tabs [data-pane="vehicles"]');
+      const parked = await page.isVisible('#ed-prop-random');
+      await pick('gothic');
+      const gothic = await page.isVisible('#ed-prop-random');
+      await pick('@themes');
+      check(parked && !gothic, `Randomise stands over the parked vehicles, and goes with them where a Style Pack has none (${parked}, ${gothic})`);
+    }
+    // The side panel, once, as narrow as it gets: the cards of a building, a prop (the longest lists), a moving build (four
+    // numbers in a row) and the map, every section open.
+    if (width === 1100) {
+      const building = await page.evaluate(() => {
+        const ed = window.__editor;
+        const at = (x, z) => ((ed.hoverPoint = { x, y: 0, z }), ed.build.update());
+        ed.setTool({ kind: 'build', part: 'room', style: 'door', stair: 'straight' });
+        at(9, 9);
+        ed.build.pointerDown(false);
+        at(15, 15);
+        ed.build.pointerUp();
+        ed.setTool({ kind: 'select' });
+        ed.run('Add', { kind: 'addEntities', entities: [
+          { id: 'fit_crate', kind: 'prop', model: 'kit.crate.wood', position: [-8, 0, 0], yaw: 0, scale: 1, solid: true },
+          { id: 'fit_block', kind: 'block', position: [-8, 0, 8], size: [2, 0.5, 2], yaw: 0, texture: 'concrete' },
+          { id: 'fit_lift', kind: 'mover', position: [-8, 0, 8], yaw: 0, blocks: ['fit_block'], points: [[0, 0, 0], [0, 4, 0]], mode: 'pingpong', speed: 3, turnSpeed: 45, wait: 2, startActive: true },
+        ] });
+        return ed.doc.setPieces.at(-1).id;
+      });
+      const past = [];
+      const unsaid = [];
+      const cards = [];
+      for (const [name, sel] of [['building', { setPieces: [building] }], ['prop', { entities: ['fit_crate'] }], ['moving build', { entities: ['fit_lift'] }], ['map', null]]) {
+        const id = sel ? 'ed-inspector' : 'ed-ms-body';
+        await page.evaluate(([id, sel]) => {
+          const ed = window.__editor;
+          ed.setSelection({ tiles: [], entities: [], setPieces: [], ...sel });
+          if (!sel) ed.mapSettings.open();
+          for (const d of document.querySelectorAll(`#${id} details`)) d.open = true;
+        }, [id, sel]);
+        await frames(page, 1);
+        const r = await outside(id, '*');
+        cards.push(`${name} ${r.n}`);
+        if (r.n < 30) past.push(`${name}: no card (${r.n} things)`);
+        if (r.out.length) past.push(`${name}: ${r.out.slice(0, 6).join(', ')}${r.out.length > 6 ? ` +${r.out.length - 6}` : ''}`);
+        // (A list may cut what it is on: pointed at, its title says it in full.)
+        unsaid.push(...(await page.$$eval(`#${id} select`, (lists) => {
+          const words = (l) => l.selectedOptions[0]?.text ?? '';
+          for (const l of lists) l.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+          return lists.filter((l) => !l.title.includes(words(l))).map((l) => `${words(l)}: "${l.title}"`);
+        })));
+        if (shots) await page.screenshot({ path: `${shots}/editorux-card-fit-${name.replace(' ', '-')}.png` }).catch(() => {});
+      }
+      check(past.length === 0, `at ${width} px everything on a card lies inside the side panel (${past.join('; ') || cards.join(', ')})`);
+      check(unsaid.length === 0, `a list on a card says all of what it is on, pointed at (${unsaid.join('; ')})`);
+    }
     check(errors.length === 0, `no page errors (${errors.join('; ')})`);
     livePages.delete(page);
     await context.close();
@@ -12451,7 +12536,8 @@ async function iphoneRejoin(browser) {
   const banner = await page.waitForFunction(() => document.getElementById('reconnect')?.textContent ?? '', null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => null);
   check(/Rejoining your match/.test(banner ?? '') && /Cancel/.test(banner ?? ''), `the reload goes straight to "Rejoining your match…" with Cancel (${banner})`);
   await page.screenshot({ path: `${ARTIFACTS}/iphone-rejoining.png` });
-  const back = await page.waitForFunction(() => window.__cs?.local && window.__cs.roster()?.length && !document.getElementById('reconnect'), null, { timeout: T(45000) }).then(() => true, () => false);
+  // (With your own line on the board: the scores come with the first snapshot, after the roster; read before it, they are none.)
+  const back = await page.waitForFunction(() => window.__cs?.local && window.__cs.roster()?.length && window.__cs.scores().some((x) => x.s === window.__cs.slot) && !document.getElementById('reconnect'), null, { timeout: T(45000) }).then(() => true, () => false);
   const after = back ? await mine() : null;
   check(back && after.slot === before.slot && after.name === before.name && after.kills >= before.kills && after.deaths >= before.deaths, `after page.reload() the player is back in the same match, in the same place with the score kept (${JSON.stringify({ before, after })})`);
   await page.screenshot({ path: `${ARTIFACTS}/iphone-rejoined.png` });
@@ -14134,6 +14220,9 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
   await page.goto(`${CLIENT}/?offline=${map}&test=1&god=1&bots=${bots}&sim=main`);
   await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing' && window.__match, null, { timeout: T(180000) });
+  // (A slow runner needs longer than the match's ten minutes: it was over by the star step at the end, its results card
+  // held the next one back, and the trigger fired nothing for 90 s. CI runs 51328274907 and 51354270751.)
+  await noTimeLimit(page);
   // The warm-up done (on a slow page it finishes after the match shows), and the scene's own late programs in (none
   // new for 3 s): what is built from here on is the fight's.
   const warmed = await page.waitForFunction(() => !!window.__cs.view.prewarmed, null, { timeout: T(240000), polling: 500 }).then(() => true, () => false);
@@ -14440,12 +14529,35 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
     const built = () => page.evaluate(() => window.__warmTap.made.map((r) => `${r.shaders} [${r.key}] ${r.users.slice(0, 3).join(',')}`));
     await hold('core.railgun');
     const hip = await page.evaluate(() => window.__cs.view.opticRoot.scaling.asArray().map((x) => +x.toFixed(2)));
-    await page.evaluate(() => (window.__autoInput = { buttons: 2 }));
+    // (The gun's rounds and the longest frame beside it: a red line then says whether nothing was fired or the shot was
+    // fired and its star never drawn. A star lives 60 to 80 ms; a slow machine's frame is longer.)
+    await page.evaluate(() => {
+      const c = window.__cs;
+      const mag = () => c.local.inventory.get(c.local.held)?.[0] ?? null;
+      const s = (window.__starStep = { from: mag(), now: mag(), longest: 0, at: performance.now(), on: true });
+      const look = () => {
+        if (!s.on) return;
+        const t = performance.now();
+        s.longest = Math.max(s.longest, t - s.at);
+        s.at = t;
+        s.now = Math.min(s.now, mag() ?? s.now);
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+      window.__autoInput = { buttons: 2 };
+    });
     const fired = await page.waitForFunction(() => window.__cs.view.flash?.isEnabled(), null, { timeout: T(30000), polling: 'raf' }).then(() => true, () => false);
+    const shot = await page.evaluate(() => {
+      const s = window.__starStep;
+      s.on = false;
+      const c = window.__cs;
+      return { rounds: s.from - s.now, longest: Math.round(s.longest), gun: c.view.viewWeapon, raising: c.local.raiseTicks, phase: c.phase(), alive: !!c.local.alive };
+    });
+    const seen = fired ? 'the star was drawn' : shot.rounds > 0 ? `${shot.rounds} fired and the star never drawn` : 'no shot was fired';
     await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
     await drawn(30);
     const star = await built();
-    check(fired && star.length === 0, `your own star from the hip (the railgun's shot, under a non-uniformly scaled view root ${JSON.stringify(hip)}) builds no program the warm-up didn't (${star.length}: ${star.join('; ') || 'none'})`);
+    check(fired && star.length === 0, `your own star from the hip (the railgun's shot, under a non-uniformly scaled view root ${JSON.stringify(hip)}) builds no program the warm-up didn't (${seen}; longest frame ${shot.longest} ms; ${shot.gun} in hand${shot.raising ? `, still ${shot.raising} ticks from up` : ''}, ${shot.alive ? '' : 'not alive, '}match ${shot.phase}; ${star.length} built: ${star.join('; ') || 'none'})`);
     await hold('core.pistol');
     await page.evaluate(() => (window.__autoInput = { buttons: 8, zoom: true }));
     const aimed = await page.waitForFunction(() => Math.abs(window.__cs.view.opticRoot.scaling.x - 1) < 0.001, null, { timeout: T(30000), polling: 'raf' }).then(() => true, () => false);
@@ -20847,7 +20959,7 @@ const FLASHING_FALL = {
 const FLASHING_PARTS = {
   flashing: { night: ['arc', 'fence', 'blast'] },
   flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint', 'portal09'] },
-  flashing3: { night: ['rain', 'snow', 'loot', 'fixtures'] },
+  flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'stormown'] },
   // (flashing10 to flashing13 since 2026-12-19 (FLAKES.md CI03): flashing3's twelve night moments ran 495 and 790 s
   // on CI, flashing4 406 and 536 s, flashing 324 and 418 s (runs 50460852984, 50479023166), over a shard's 400 s a
   // flow; their moments moved, unchanged, into flows of 200-250 s of moments on the slower of those runs. pairtp went
@@ -20856,7 +20968,7 @@ const FLASHING_PARTS = {
   // (`dusk` from flashing5 since 2026-12-20 (CI03): flashing5 ran 407-437 s on shards of normal speed and 417 s at the
   // median of the 15 runs after the split (11 over 400); dusk sets its own sunset in its `before`, so it plays alone in
   // a day scene the same; flashing11 was the shortest flicker flow, 158 s at the median.)
-  flashing11: { night: ['shotlight', 'fireball', 'binbunfx'], day: ['dusk'] },
+  flashing11: { night: ['shotlight', 'nailseen', 'fireball', 'binbunfx'], day: ['dusk'] },
   flashing12: { night: ['chemburst', 'cookoff', 'pairtp'] },
   flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['scope', 'clouds', 'cloudsun'] },
   flashing13: { day: ['lowhealth', 'frozen', 'shelffade', 'eyeout'] },
@@ -20882,6 +20994,8 @@ const FLASHING_PARTS = {
   // (Four players on the page, docs/SPLIT_SCREEN.md step 3: the calm effects with the setting off too, so both runs
   // are held to the limit.)
   flashingSplit4: { quadNight: ['blast', 'muzzle'] },
+  // (A flow of its own: with it either of the 290 s ones went past 400 s.)
+  flashingSplit5: { splitNight: ['nailsplit'] },
 };
 
 /**
@@ -21918,6 +22032,32 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
       b.queue.yaw = Math.PI / 4;
       return true;
     }, on);
+  /** The first two bots hold `id` (kept full, never too hot), half turned to you, the trigger down (`on`) or up; `null`: as they were. */
+  const botsHold = (id, on) =>
+    sim(page, (m, me, [id, on]) => {
+      clearInterval(self.__botsHoldPin);
+      const bots = m.combatants().filter((c) => c.bot).slice(0, 2);
+      for (const b of bots) b.queue.fire = 0;
+      if (!id) return void bots.forEach((b) => delete b.queue.yaw);
+      const [code, def] = globalThis.__guns[id];
+      const pin = () => bots.forEach((b) => {
+        const w = b.weapons.get(code);
+        w.mag = def.magazine;
+        w.heat = 0;
+      });
+      bots.forEach((b, i) => {
+        if (!b.weapons.has(code)) b.weapons.set(code, { def, mag: def.magazine, reserve: def.reserveMax, alt: 0, heat: 0 });
+        if (b.current !== code) b.raiseTicks = 0;
+        b.current = code;
+        // (Past you on either side: their rounds don't hit you.)
+        b.queue.yaw = i ? 0.45 : -0.45;
+        // (The second half a Nailgun shot after the first.)
+        if (on) b.fireCooldown = i ? 2 : 0;
+        b.queue.fire = on ? 2 : 0;
+      });
+      self.__botsHoldPin = setInterval(pin, 1000 / 60);
+      return code;
+    }, [id, on]);
   // The setting as the pause menu's Settings switch changes it (the menu itself stays shut).
   const setFlashing = (on) =>
     page.evaluate((on) => {
@@ -21967,7 +22107,7 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
         // (Split screen: the second player 0.9 m to your side, as hard to kill and as low on health as you.)
         const two = mo.second >= 0 ? m.slots[mo.second] : null;
         if (two) {
-          put(two, [mo.me[0] + 0.9, mo.me[1], mo.me[2]]);
+          put(two, mo.two ?? [mo.me[0] + 0.9, mo.me[1], mo.me[2]]);
           two.maxHealth = me.maxHealth;
           two.health = me.health;
           for (const w of two.weapons.values()) if (w.def.magazine) w.mag = w.def.magazine;
@@ -21975,7 +22115,7 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
       };
       pin();
       self.__flashPin = setInterval(pin, 1000 / 60);
-    }, { me: mo.me, bots: mo.bots, second });
+    }, { me: mo.me, bots: mo.bots, two: mo.two, second });
   /** Aim from your eye (1.6 m up) at a point. */
   const aim = (from, to) => {
     const d = [to[0] - from[0], to[1] - from[1] - 1.6, to[2] - from[2]];
@@ -22168,6 +22308,88 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
       seen: () => page.evaluate(() => ({ ...window.__cs.view.flashLights.stats })),
       // Its lamps lit (Low's two at once: your gun's and the bot's or the blast's).
       sees: (_on, s) => s.peak >= 2 && s.made >= 2,
+    },
+    {
+      // Guns that launch a projectile, fired by others (CQ01-PROJ-SHOT, 2026-12-23): their flash and its light on the
+      // walls were never shown to an onlooker before. The two fastest: the Nailgun (12 a second without a pause, two of
+      // them half a shot apart), then the Stormvolt's bursts of three. Your own gun is quiet.
+      name: 'nailseen',
+      label: 'two bots 3 m in front in the dark room, half turned to you, firing Nailguns half a shot apart, then Stormvolt bursts',
+      weapon: 'core.arc_caster',
+      me: [0, 0, -21.5],
+      look: aim([0, 0, -21.5], [0, 1.2, -24.5]),
+      bots: [[-0.9, 0, -24.5], [0.9, 0, -24.5]],
+      before: async () => {
+        // (Drawn in their hands first: a shot shows on the gun that fired it only.)
+        const code = await botsHold('core.nailgun', false);
+        const drawn = () => page.evaluate((code) => [...window.__cs.view.avatars.values()].filter((a) => a.weaponSlot === code).length, code);
+        for (let i = 0; i < 6 && (await drawn()) < 2; i++) await step(3);
+        await botsHold('core.nailgun', true);
+        await page.evaluate(() => {
+          const v = window.__cs.view;
+          v.flashLights.stats.peak = 0;
+          window.__seen = {};
+          if (!window.__remoteFlash) {
+            window.__remoteFlash = v.remoteFlash;
+            v.remoteFlash = (slot, def, ...rest) => {
+              if (def) window.__seen[def.id] = (window.__seen[def.id] ?? 0) + 1;
+              return window.__remoteFlash.call(v, slot, def, ...rest);
+            };
+          }
+        });
+      },
+      at: {
+        38: () => botsHold('core.stormvolt', false),
+        // (A burst a press: pressed again as soon as the gun takes it, every 22 ticks.)
+        ...Object.fromEntries([42, 53].flatMap((f) => [[f, () => botsHold('core.stormvolt', true)], [f + 2, () => botsHold('core.stormvolt', false)]])),
+      },
+      after: async () => {
+        await botsHold(null, false);
+        await page.evaluate(() => { delete window.__cs.view.remoteFlash; delete window.__remoteFlash; });
+      },
+      seen: () => page.evaluate(() => ({ ...window.__seen, lamps: window.__cs.view.flashLights.stats.peak })),
+      sees: (_on, s) => s['core.nailgun'] >= 20 && s['core.stormvolt'] >= 6 && s.lamps >= 1,
+    },
+    {
+      // Your own Stormvolt, burst after burst (STORMVOLT-BURST, 2026-12-23): all three bolts of a burst flash and light the
+      // room in your own view; until then only the first did.
+      name: 'stormown',
+      label: 'your Stormvolt Blaster at a wall 3.5 m off in the dark room, a burst of three as often as it takes one',
+      weapon: 'core.stormvolt',
+      me: [0, 0, -25.5],
+      look: aim([0, 0, -25.5], [0, 1.2, -29]),
+      bots: [],
+      before: () => page.evaluate(() => (window.__ownBefore = { ...window.__cs.view.ownFlashes })),
+      at: Object.fromEntries(Array.from({ length: 60 }, (_, f) => [f, () => page.evaluate((b) => (window.__autoInput = { buttons: b }), f % 11 < 3 ? 2 : 0)])),
+      after: () => page.evaluate(() => (window.__autoInput = { buttons: 0 })),
+      seen: () => page.evaluate(() => { const f = window.__cs.view.ownFlashes; const b = window.__ownBefore; return { drawn: f.right - b.right, skipped: f.skipped - b.skipped }; }),
+      // (Five bursts of three fit in the 2 s.)
+      sees: (_on, s) => s.drawn + s.skipped >= 12,
+    },
+    {
+      // Split screen: one gun's flash on the screen twice, at the gun in one view and on the body in the other
+      // (CQ01-PROJ-SHOT). The first player's Nailgun, seen by the second from 3 m.
+      name: 'nailsplit',
+      label: "the first player's Nailgun held down, seen by the second player from 3 m in front, in the dark room",
+      weapon: 'core.nailgun',
+      me: [0, 0, -21.5],
+      look: aim([0, 0, -21.5], [1.6, 1.2, -25]),
+      two: [0, 0, -24.5],
+      look2: aim([0, 0, -24.5], [0, 1.2, -21.5]),
+      bots: [],
+      before: () =>
+        page.evaluate(() => {
+          window.__autoInput = { buttons: 2 };
+          const v = window.__cs.view;
+          window.__bodyFlashes = 0;
+          if (!window.__remoteFlash) {
+            window.__remoteFlash = v.remoteFlash;
+            v.remoteFlash = (...a) => (window.__bodyFlashes++, window.__remoteFlash.apply(v, a));
+          }
+        }),
+      after: () => page.evaluate(() => { window.__autoInput = { buttons: 0 }; delete window.__cs.view.remoteFlash; delete window.__remoteFlash; }),
+      seen: () => page.evaluate(() => ({ body: window.__bodyFlashes })),
+      sees: (on, s) => s.body >= (on ? 1 : 20),
     },
     {
       // The Stormvolt Blaster (new kinds, group 1, 2026-12-14: docs/weapons/2026-12-14-group1-plan.md): its cyan bolts
@@ -22669,6 +22891,17 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
       check(theirs, `the second player's ${id} is in their hands, in their view`);
     }
   }
+  // The guns only the bots hold (`nailseen`), their models in and the match's own record of each kept for botsHold.
+  if (moments.some((mo) => mo.name === 'nailseen')) {
+    for (const id of ['core.nailgun', 'core.stormvolt']) {
+      await page.evaluate((w) => window.__give(w), id);
+      await page.waitForFunction((w) => window.__cs.view.viewWeapon === w && !!window.__cs.view.viewmodel, id, { timeout: T(30000) }).catch(() => {});
+      await sim(page, (m, me, id) => {
+        const [code, w] = [...me.weapons.entries()].find(([, w]) => w.def.id === id);
+        (globalThis.__guns ??= {})[id] = [code, w.def];
+      }, id);
+    }
+  }
   // The `pair` moment's second gun and its arm too: a pair of machine pistols made and unmade.
   if (moments.some((mo) => mo.name === 'pair')) {
     await page.evaluate(() => window.__give('core.machine_pistol'));
@@ -22689,7 +22922,7 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
     await page.evaluate((w) => window.__give(w), mo.weapon);
     await stage(mo);
     await sameGun();
-    await page.evaluate((look) => { Object.assign(window.__cs.input, look); for (const s of window.__couch?.seats ?? []) Object.assign(s.seat.input, look); }, mo.look);
+    await page.evaluate(([look, look2]) => { Object.assign(window.__cs.input, look); for (const s of window.__couch?.seats ?? []) Object.assign(s.seat.input, look2 ?? look); }, [mo.look, mo.look2]);
     await page.evaluate(() => (window.__autoInput1 = { buttons: 0 }));
     clockErrors.push(...(await step(15)));
     const runs = {};
@@ -25920,7 +26153,9 @@ async function splitlampsFlow(browser) {
  * then single rounds; the match's own trace says what each round hit.
  */
 async function splitposeFlow(browser) {
-  const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound', { assist: 'off', gamemode: 'core.deathmatch', stepped: true });
+  // (A small page: nothing here reads the picture, and the drawing is most of the flow's time. In one page the positions
+  // drawn and what the rounds struck are the same at 1280 x 720 and at this size: docs/perf/2026-12-23-splitpose-time/.)
+  const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound', { assist: 'off', gamemode: 'core.deathmatch', stepped: true, size: { width: 640, height: 360 } });
   const first = await page.evaluate(() => window.__cs.slot);
   // Open level ground on Iron Compound: a 20 m lane along +x for the first player, the second 9 m to its side.
   const lane = [2, 0.2, 66];
@@ -26045,7 +26280,8 @@ async function splitposeFlow(browser) {
  * First person isn't run again here (splitpose's last run covers it, and either seat draws a first-person player alike).
  */
 async function splitposereverseFlow(browser) {
-  const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound', { assist: 'off', gamemode: 'core.deathmatch', stepped: true });
+  // (A small page, as splitpose's.)
+  const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound', { assist: 'off', gamemode: 'core.deathmatch', stepped: true, size: { width: 640, height: 360 } });
   const first = await page.evaluate(() => window.__cs.slot);
   const lane = [2, 0.2, 66];
   const side = [12, 0.2, 57];
@@ -27173,7 +27409,11 @@ async function splitscreen11Flow(browser) {
       // (A match too short to count, however long this machine took to come this far: with no vote on, one that counts
       // gives the board's place to the results card 4 s after its end, sooner than a slow machine looks. CI, 2026-12-23.)
       await page.evaluate(() => void (window.__cs.career().startedAt = performance.now()));
-      await sim(page, (m) => m.endMatch());
+      // (Its end is held in the same step: six seconds later the next match would be running, and no board.)
+      await sim(page, (m) => {
+        m.endMatch();
+        m.phaseEndTick = m.tick + 1200;
+      });
       await winnerOnBoard(page, 'four players');
     }
     check(errs.length === 0, `${n} players: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
@@ -27302,19 +27542,26 @@ async function splitscreen10Flow(browser) {
     const proto = Object.getPrototypeOf(v.avatars.get(slot).anim);
     const trigger = proto.trigger;
     window.__acted = [];
+    window.__shotBy = {};
     proto.trigger = function (act) {
+      if (act === 'shoot') for (const [s, a] of v.avatars) if (a.anim === this) window.__shotBy[s] = (window.__shotBy[s] ?? 0) + 1;
       if (v.avatars.get(slot)?.anim === this && ['melee', 'jab', 'kick', 'throw', 'interact', 'shoot'].includes(act)) window.__acted.push(act);
       return trigger.call(this, act);
     };
   });
   await sim(page, (m, me) => {
     globalThis.__did = { melee: 0, throw: 0, plant: 0, grapple: 0 };
+    // (Everyone's `shot` events, by who fired.)
+    globalThis.__shots = {};
     const push = m.pendingEvents.push;
     const count = (list) => {
       // (Not enumerable: the list is copied to the page.)
       return Object.defineProperty(list, 'push', {
         value(...ev) {
-          for (const e of ev) if (e.s === me.slot && e.e in globalThis.__did) globalThis.__did[e.e]++;
+          for (const e of ev) {
+            if (e.s === me.slot && e.e in globalThis.__did) globalThis.__did[e.e]++;
+            if (e.e === 'shot') globalThis.__shots[e.s] = (globalThis.__shots[e.s] ?? 0) + 1;
+          }
           return push.apply(this, ev);
         },
       });
@@ -27329,6 +27576,46 @@ async function splitscreen10Flow(browser) {
   });
   // (A small picture: this part looks at none, and a frame of both views takes a slow runner a while.)
   await page.setViewportSize({ width: 480, height: 270 });
+  // Guns that launch a projectile (CQ01-PROJ-SHOT, 2026-12-23): the shooter's body plays the shot for the other view once
+  // for each one the match says was fired, however many rounds it launched. Before, it stood still.
+  const launchers = async (who, whose) => {
+    const slot = who ?? (await page.evaluate(() => window.__cs.slot));
+    const got = [];
+    for (const id of ['core.rockets', 'core.swarm', 'core.nailgun']) {
+      await put(who, who === null ? ahead : spot.at);
+      await page.evaluate((id) => window.__give(id), id);
+      const code = await simWait(page, (m, me, id) => [...me.weapons.values()].some((w) => w.def.id === id), id, T(4000)) && (await sim(page, (m, me, [id, who]) => {
+        const [code, w] = [...me.weapons.entries()].find(([, w]) => w.def.id === id);
+        const c = who === null ? me : m.slots[who];
+        if (c !== me && !c.weapons.has(code)) c.weapons.set(code, { def: w.def, mag: w.def.magazine, reserve: w.def.reserveMax, alt: 0, heat: 0 });
+        c.current = code;
+        return code;
+      }, [id, who]));
+      // (Up into the open: no blast of theirs near anyone.)
+      await look(who === null ? 0 : 1, spot.yaw, 0.7);
+      const ready = await page.waitForFunction(([id, who, code]) => {
+        const l = who === null ? window.__cs.local : window.__couch.seats[0].seat.local;
+        return l.weapon?.id === id && l.raiseTicks === 0 && l.fireCooldown === 0 && l.reloadTicks === 0 && window.__cs.view.avatars.get(who ?? window.__cs.slot)?.weaponSlot === code;
+      }, [id, who, code], { timeout: T(8000) }).then(() => true, () => false);
+      const had = { shots: await sim(page, (_m, _me, s) => globalThis.__shots[s] ?? 0, slot), clips: await page.evaluate((s) => window.__shotBy[s] ?? 0, slot) };
+      const input = who === null ? '__autoInput' : '__autoInput1';
+      await page.evaluate((k) => void (window[k] = { forward: 0, right: 0, buttons: 2 }), input);
+      const fired = await simWait(page, (_m, _me, [s, n]) => (globalThis.__shots[s] ?? 0) > n, [slot, had.shots], T(8000));
+      await page.evaluate((k) => void (window[k] = { forward: 0, right: 0, buttons: 0 }), input);
+      // Every one of them shown, and none more for a while after.
+      let shots = 0;
+      let clips = -1;
+      for (let i = 0; i < 40; i++) {
+        const now = [await sim(page, (_m, _me, s) => globalThis.__shots[s] ?? 0, slot), await page.evaluate((s) => window.__shotBy[s] ?? 0, slot)];
+        const still = now[0] - had.shots === shots && now[1] - had.clips === clips;
+        [shots, clips] = [now[0] - had.shots, now[1] - had.clips];
+        if (still && shots === clips && shots > 0 && i > 2) break;
+        await page.evaluate(() => new Promise((ok) => { let n = 0; const f = () => (++n >= 8 ? ok() : requestAnimationFrame(f)); requestAnimationFrame(f); }));
+      }
+      got.push({ id, ready, fired, shots, clips });
+    }
+    check(got.every((g) => g.ready && g.fired && g.shots === g.clips && (g.id === 'core.nailgun' ? g.shots >= 1 : g.shots === 1)), `${whose}: a rocket launcher, a swarm of four and a nailgun play the shot on their body once a discharge, for the other view (${JSON.stringify(got)})`);
+  };
   // On the second player's open ground, between them and the wall, their back to them.
   const ahead = [spot.at[0] + Math.sin(spot.yaw) * 1.8, spot.at[1], spot.at[2] + Math.cos(spot.yaw) * 1.8];
   await look(0, spot.yaw, 0);
@@ -27364,7 +27651,9 @@ async function splitscreen10Flow(browser) {
       view && acted.join() === `melee,${third ? 'melee' : 'jab'},kick,throw,interact`,
       `the first player in ${third ? 'third' : 'first'} person: their katana swing, punch, kick, throw and shield plant each play once on their body for the second player's view, a grapple none (${JSON.stringify({ did, acted })})`,
     );
+    await launchers(null, `the first player in ${third ? 'third' : 'first'} person`);
   }
+  await launchers(second, 'the second player');
   // The match ends while the second player runs (N04, 2026-12-15): every seat's prediction stops on the end signal,
   // not only the first's (before, theirs ran on through the intermission), and they come to rest where the match ended
   // them, however their stick is held.
@@ -28302,6 +28591,64 @@ async function cardAboveVote(page, w, h, who = '') {
   }).catch((e) => String(e));
   check(!!seen && seen.room[0] === seen.room[1] && seen.card[0] >= 0 && seen.card[1] <= seen.vote[0] && seen.vote[1] <= h && Object.values(seen.buttons).every((x) => x === 'itself'),
     `${who}${w}×${h}: the card stands above the vote, and each of its choices can be seen and clicked (${JSON.stringify(seen ?? { why })})`);
+  // What the match unlocked is on the card without scrolling, clear of the choices at its foot, however many: the most a
+  // card shows for one, and five (CARD-ON-A-PHONE: at 844×390 none was seen, at 1280×720 the fifth was cut). Laid in as
+  // the card draws them (progressScreen.ts unlockCard), and taken out again.
+  const news = await page.evaluate(() => {
+    const card = document.getElementById('match-progress');
+    const [box, list] = [card.querySelector('.mp-unlocks'), card.querySelector('.mp-cards')];
+    const up = card.querySelector('.mp-up');
+    const was = [box.className, [...list.childNodes], card.scrollTop, up.textContent];
+    up.textContent = 'Level up: level 3';
+    // (A Next line of three rows, so the card holds more than it shows: the cards must not run into it then either.)
+    const next = card.querySelector('.mp-next');
+    const nextWas = [next.hidden, [...next.childNodes]];
+    const rows = document.createElement('div');
+    rows.style.height = '60px';
+    next.replaceChildren(rows);
+    next.hidden = false;
+    const out = {};
+    card.scrollTop = 0;
+    for (const n of [1, 5]) {
+      box.classList.add('some');
+      list.replaceChildren(...Array.from({ length: n }, () => {
+        const c = document.createElement('div');
+        c.className = 'mp-unlock character shown';
+        c.style.transition = 'none';
+        c.innerHTML = '<span class="up-pic"></span><small>Character</small><b>Kris Kringleton</b>';
+        return c;
+      }));
+      const [r, foot] = [card.getBoundingClientRect(), card.querySelector('.mp-actions').getBoundingClientRect()];
+      const seen = [box.querySelector('h4'), ...list.children, card.querySelector('.mp-gain'), card.querySelector('.mp-lvl'), up].map((e) => e.getBoundingClientRect());
+      out[n] = seen.every((c) => c.height > 0 && c.top >= r.top && c.bottom <= foot.top + 0.5 && c.left >= r.left && c.right <= r.right) && list.lastElementChild.getBoundingClientRect().bottom <= next.getBoundingClientRect().top + 0.5
+        || { foot: Math.round(foot.top), next: Math.round(next.getBoundingClientRect().top), ends: seen.map((c) => Math.round(c.bottom)) };
+    }
+    box.className = was[0];
+    list.replaceChildren(...was[1]);
+    card.scrollTop = was[2];
+    up.textContent = was[3];
+    next.replaceChildren(...nextWas[1]);
+    next.hidden = nextWas[0];
+    return out;
+  });
+  check(news[1] === true && news[5] === true, `${who}${w}×${h}: one new thing and five are whole on the card, with your XP, level and level-up, above its choices and clear of the Next line (${JSON.stringify(news)})`);
+  // Every number's name stays in its own tile, with a wave mode's as well ("Waves survived" ran into the next one).
+  const names = await page.evaluate(() => {
+    const stats = document.querySelector('#match-progress .mp-stats');
+    const tile = document.createElement('div');
+    tile.innerHTML = '<b>7</b><span>Waves survived</span>';
+    stats.insertBefore(tile, stats.lastElementChild);
+    const out = [...stats.children].flatMap((d) => {
+      const text = document.createRange();
+      text.selectNodeContents(d.lastElementChild);
+      const past = text.getBoundingClientRect().right - d.getBoundingClientRect().right;
+      return past > 0 ? [`${d.lastElementChild.textContent} ${past.toFixed(1)} px`] : [];
+    });
+    const n = stats.children.length;
+    tile.remove();
+    return { n, out };
+  });
+  check(names.n === 8 && names.out.length === 0, `${who}${w}×${h}: each of the card's numbers has its name inside its tile (${JSON.stringify(names)})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/vote-card-${who ? 'two-' : ''}${w}x${h}.png`, timeout: T(60000) }).catch(() => {});
 }
 

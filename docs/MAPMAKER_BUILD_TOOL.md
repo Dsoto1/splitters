@@ -652,7 +652,7 @@ doors, a stair, PgUp, build, PgDn), and what it does now:**
 - **Props landed on the roof**: on a building's storey a prop went onto the storey above or its roof (drawn
   see-through, but still in what props land on), or off a parapet to the ground outside. What props land on now leaves
   out a set piece's parts on the levels above the one being edited, as the tiles there are left out
-  (`SurfaceBoxes`, client `editor/surfaceBoxes.ts`, `boxLevel` as the view draws levels); with every level shown they
+  (`SurfaceBoxes`, client `editor/surfaceBoxes.ts`, `boxLevels` as the view draws levels); with every level shown they
   count again.
 - **A stair in the stairwell** of the stair from below was allowed (a flight standing in the hole): refused, "This is
   the stairwell of the stair from below".

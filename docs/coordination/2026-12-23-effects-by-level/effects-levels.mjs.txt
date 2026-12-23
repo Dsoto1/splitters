@@ -1,0 +1,64 @@
+// By hand, not for main (BLAST-DARK's study): each kind of effect at the same frozen moment of its life, per graphics level, as today and as
+// proposed (the proposal is patched into the served script, so one build shows both). FX_DIST FX_OUT FX_JOBS="noon:high,…" FX_KINDS=regexp
+import { spawn } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { chromium } from 'playwright';
+const E = process.env, PORT = E.FX_PORT ?? '4898', CLIENT = `http://127.0.0.1:${PORT}`, OUT = E.FX_OUT, MAP = E.FX_MAP ?? 'sandgate';
+if (await fetch(CLIENT).then(() => true, () => false)) { console.error('port taken'); process.exit(2); }
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--outDir', E.FX_DIST, '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore', detached: true });
+process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 240 && !(await fetch(CLIENT).then((r) => r.ok, () => false)); i++) await sleep(250);
+const fxMap = JSON.parse(readFileSync(new URL('../../content/vfx.json', import.meta.url), 'utf8')).map, L = fxMap.lasting, X = fxMap.explosions;
+const one = (f, t, o = {}) => ({ ...f, times: t, ...o });
+const KINDS = {
+  grenade: { blast: 'core.launcher', radius: 4.5, times: [0.12, 0.35, 1.1] }, vehicle: { ...X.vehicle, scale: 1.3, times: [0.12, 0.35, 1.1] },
+  behind: { blast: 'core.launcher', radius: 4.5, times: [0.7, 1.1, 1.5], man: true },
+  barrel: { ...X.barrel, scale: 1.6, times: [0.12, 0.6] }, plasma: { ...X.plasma, scale: 1, times: [0.12] }, bighit: { ...fxMap.gameplay['hit.big'], scale: 0.9, times: [0.1] },
+  zap: { ...fxMap.arcs.default.hit, scale: 1, times: [0.1] }, wreckfire: { ...L['fire.wreck'], scale: 1, loop: true, times: [2] }, campfire: { ...L['flame.campfire'], loop: true, times: [2] },
+  wrecksmoke: { ...L['smoke.wreck'], scale: 0.6, loop: true, times: [2.5] }, toxic: { ...L['cloud.toxic'], loop: true, times: [2.5] }, portal: { ...L.portal, loop: true, times: [2] },
+  pad: { ...L.pad, loop: true, times: [2] }, aura: { ...L['aura.overdrive'], loop: true, times: [2] }, auradark: { ...L['aura.damage'], loop: true, times: [2] }, burn: { ...L['status.burn'], loop: true, times: [2] }, loot: { ...L['loot.weapon'], loop: true, times: [2] },
+};
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'], executablePath: E.CHROMIUM ?? '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome' });
+const report = {};
+for (const job of E.FX_JOBS.split(',')) {
+  const [hour, level, calm] = job.split(':'), t0 = Date.now(), ctx = await browser.newContext({ viewport: { width: +(E.FX_W ?? 480), height: +(E.FX_W ?? 480) * 9 / 16 } });
+  await ctx.addInitScript(([g, c]) => { localStorage.setItem('tiletrigger.graphics', g); localStorage.setItem('cs.mapVote', '0'); if (c === 'flash') localStorage.setItem('tiletrigger.reduceFlashing', '0'); }, [level, calm]);
+  let patched = 0;
+  if (E.FX_RAW) await ctx.route(/\/assets\/weatherVisuals-[^/]+\.js$/, (r) => { let s = readFileSync(`${E.FX_DIST}/assets/${new URL(r.request().url()).pathname.split('/').pop()}`, 'utf8'); const sub = (a, b) => { if (!s.includes(a)) throw new Error('not found: ' + a); s = s.replaceAll(a, b); patched++; };
+    sub('#define SMOKE_LIFT 3.5', 'uniform float u_lift;\n#define SMOKE_LIFT u_lift'); sub('"u_gain","u_frame",', '"u_gain","u_frame","u_lift",'); if (E.FX_SUB) { const a = s.indexOf('    vec3 kept = mix('), b = s.indexOf('    toned = kept;', a); if (a < 0 || b < 0) throw new Error('no lines to swap'); s = s.slice(0, a) + readFileSync(E.FX_SUB, 'utf8') + s.slice(b); } return r.fulfill({ status: 200, contentType: 'text/javascript', body: s }); });
+  if (!E.FX_RAW) await ctx.route(/\/assets\/weatherVisuals-[^/]+\.js$/, (r) => { let s = readFileSync(`${E.FX_DIST}/assets/${new URL(r.request().url()).pathname.split('/').pop()}`, 'utf8'); const sub = (a, b) => { if (!s.includes(a)) throw new Error('not found: ' + a); s = s.replaceAll(a, b); patched++; };
+    sub('uniform float u_gain;\nuniform vec3 u_sunDir;', 'uniform float u_gain;\nuniform vec3 u_mode;\nvec3 forFrame(vec3 t) { t = clamp(t, 0.0, 1.0); return min(vec3(1.0), 0.56 * pow(t, vec3(1.26)) / (1.0 - 0.69 * pow(t, vec3(3.2)))); }\nuniform vec3 u_sunDir;'); sub('"u_bright","u_gain","u_sunDir"', '"u_bright","u_gain","u_mode","u_sunDir"');
+sub('outColor = albedo * (u_ambient + u_sunColor * light) + albedo * nv * u_emission;', 'outColor = albedo * (u_ambient + u_sunColor * light) + albedo * nv * u_emission; if (u_mode.z > 1.0) outColor = max(outColor, u_tertiary_color * u_mode.z * (u_ambient + u_sunColor * light));');
+    sub('outColor = u_tertiary_color * (u_ambient + u_sunColor * 0.6);', 'outColor = u_tertiary_color * u_mode.z * (u_ambient + u_sunColor * 0.6);');
+    sub('  float keep = 1.0;\n#ifdef NEAR_FADE', '  if (u_mode.x > 8.5) {\n#ifdef ADDITIVE\n vec3 was = toned; toned = min(toned, forFrame(toned + u_mode.y) - forFrame(vec3(u_mode.y)));\n#else\n vec3 was = toned; toned = forFrame(toned);\n#endif\n toned = min(was, max(vec3(0.0), mix(vec3(dot(toned, vec3(0.2126, 0.7152, 0.0722))), toned, u_mode.x - 8.0))); }\n  else if (u_mode.x > 0.5) toned = pow(toned, vec3(u_mode.x)) * u_mode.y; else if (u_mode.x < -0.5) toned = vec3(u_mode.y);\n  float keep = 1.0;\n#ifdef NEAR_FADE');
+    return r.fulfill({ status: 200, contentType: 'text/javascript', body: s }); });
+  await ctx.route(new RegExp(`/assets/${MAP}-[^/]+\\.js$`), (r) => { const m = JSON.parse(readFileSync(new URL(`../../maps/${MAP}.json`, import.meta.url), 'utf8')); m.timeOfDay = hour === 'night' ? 22 : 12; m.dayCycle = 0; return r.fulfill({ status: 200, contentType: 'text/javascript', body: `export default ${JSON.stringify(m)};` }); });
+  try {
+    const page = await ctx.newPage(); page.on('pageerror', (e) => console.log('  page error', e.message.slice(0, 200))); page.on('console', (m) => /error/i.test(m.type()) && /shader|compile|uniform/i.test(m.text()) && console.log('  console', m.text().slice(0, 300)));
+    await page.goto(`${CLIENT}/?offline=${MAP}&gamemode=core.tdm&bots=2&test=1&sim=main&god=1`);
+    await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing', null, { timeout: 600000, polling: 1000 });
+    await page.addStyleTag({ content: '#hud, .hud, #crosshair, #viewmodel { visibility: hidden !important; }' }); await sleep(8000);
+    const info = await page.evaluate(async ([kinds, RAW]) => { const v = window.__cs.view, m = window.__match; m.phaseEndTick = Infinity; await v.vfx.constructor.preload(...new Set(['explosion_fx', ...kinds.map((k) => k.pack).filter(Boolean)])); const me = m.combatants().find((c) => c.kind === 'human'); const p = me.move.pos; let best = null;
+      for (let i = 0; i < 32; i++) { const a = (i / 16) * Math.PI, d = { x: Math.sin(a), y: 0, z: Math.cos(a) }, h = m.physics.moveRay({ x: p.x, y: p.y + 1.6, z: p.z }, d, 60), l = typeof h === 'number' ? h : (h?.distance ?? h?.dist ?? h?.toi ?? h?.t ?? 60); if (!best || l > best.l) best = { a, l }; }
+      const orig = v.setCamera.bind(v), at = { x: p.x + Math.sin(best.a) * 8, z: p.z + Math.cos(best.a) * 8 }; const g = m.physics.moveRay({ x: at.x, y: p.y + 1.5, z: at.z }, { x: 0, y: -1, z: 0 }, 6); at.y = p.y + 1.5 - (typeof g === 'number' ? g : (g?.distance ?? g?.dist ?? g?.toi ?? g?.t ?? 1.5)); const eye = { x: p.x, y: p.y + 1.65, z: p.z };
+      v.setViewmodel(undefined); v.setViewmodel = () => {}; v.setCamera = () => orig(eye, best.a, -0.02, 0.95, 0); v.vfx.update = () => {}; window.__at = at; window.__fx = { V: v.scene.activeCamera.position.constructor }; const C = v.scene.clearColor;
+      window.__shot = () => new Promise((r) => { let n = 3; const o = v.scene.onAfterRenderObservable.add(() => { if (--n) return; v.scene.onAfterRenderObservable.remove(o); r(v.scene.getEngine().getRenderingCanvas().toDataURL('image/png')); }); });
+      window.__tick = (ms, clock) => { v.vfx.timeFrom = performance.now() - clock * 1000; v.vfx.frame(ms); }; window.__mode = (a) => { window.__m = a; const ao = v.atmosphere?.ssao; if (ao) ao.totalStrength = a[1] ? 1.15 : 0; for (const mt of v.vfx.materials.values()) { if (RAW) { mt.__f ??= mt._vectors2.u_frame.x; mt._vectors2.u_frame.x = a[0] ? mt.__f : 0; mt.setVector2('u_frame', mt._vectors2.u_frame); mt.setFloat('u_lift', a[2]); } else mt.setVector3('u_mode', new window.__fx.V(...a)); } };
+      return { best, at, eye, post: v.scene.imageProcessingConfiguration.applyByPostProcess, sun: v.sunLight && [v.sunLight.intensity, v.sunLight.diffuse.asArray()], sky: v.hemi && [v.hemi.intensity, v.hemi.diffuse.asArray()] }; }, [Object.values(KINDS), !!E.FX_RAW]);
+    console.log(job, 'patched', patched, JSON.stringify(info)); report[job] = { info };
+    if (E.FX_ASK) { console.log(await page.evaluate(() => { const v = window.__cs.view, ip = v.scene.imageProcessingConfiguration, at = window.__at; v.vfx.start('flame_fx', 'vfx_basic_bonfire', new window.__fx.V(at.x, at.y, at.z), { scale: 1 }); const r = []; const snap = (l) => { const mt = [...v.vfx.materials.values()].at(-1); const f = mt?._vectors2.u_frame; r.push(l, f?.constructor?.name, JSON.stringify(f), JSON.stringify(mt?._vectors4.u_frameMid), JSON.stringify(mt?._vectors4.u_frameHigh), JSON.stringify(v.vfx.framed)); }; snap('made'); v.vfx.frame(16); snap('framed'); r.push(ip.exposure, ip.contrast, ip.toneMappingEnabled, ip.applyByPostProcess, ip.colorCurvesEnabled, !!ip.colorCurves); return r.join('\n'); })); throw new Error('asked'); }
+    const save = (n, u) => writeFileSync(`${OUT}/${hour}-${level}${calm ? '-' + calm : ''}-${n}.png`, Buffer.from(u.split(',')[1], 'base64'));
+    const MODES = E.FX_MODES ? JSON.parse(E.FX_MODES)[info.post ? 'high' : 'other'] : info.post ? { today: [0, 1, 1], new: [2.2, 0.7, 3.5], full: [2.2, 1, 3.5] } : { today: [0, 1, 1], new: [0, 1, 3.5] };
+    for (const [name, k] of Object.entries(KINDS)) { if (E.FX_KINDS && !new RegExp(`^(${E.FX_KINDS})$`).test(name)) continue;
+      if (k.man) await page.evaluate(() => { const m = window.__match, c = m.combatants().find((c) => c.kind === 'bot'), a = window.__at, e = window.__cs.view.scene.activeCamera.globalPosition; if (!c) return console.log('error uniform: nobody to stand there'); const dx = a.x - e.x, dz = a.z - e.z, l = Math.hypot(dx, dz), at = { x: a.x + (dx / l) * 3.5, y: a.y + 0.05, z: a.z + (dz / l) * 3.5 }; const o = m.step.bind(m); m.step = (...x) => { if (!c.alive) m.spawn(c); c.move = { pos: { ...at }, velY: 0, grounded: true }; if (c.bot) c.bot.think = () => ({ seq: 0, forward: 0, right: 0, yaw: Math.atan2(-dx, -dz), pitch: 0, buttons: 0 }); c.invulnerable = true; return o(...x); }; });
+      if (k.man) await sleep(3000); save(`${name}-none`, await page.evaluate(() => window.__shot()));
+      const ok = await page.evaluate(async (k) => { const v = window.__cs.view, f = v.vfx, at = window.__at; f.seedDraws(7); if (k.blast) { const fl = v.flashLights.blast, bm = v.blastMarks.blast; v.flashLights.blast = () => {}; v.blastMarks.blast = () => {}; v.explosion(at, k.radius, k.blast); v.flashLights.blast = fl; v.blastMarks.blast = bm; v.blastHaze.length = 0; } else { const p = new window.__fx.V(at.x, at.y, at.z), o = { scale: k.scale, blast: true, ...(k.tint ? { tint: k.tint } : {}) }; window.__h = k.loop ? f.start(k.pack, k.effect, p, o) : null; if (!k.loop) f.play(k.pack, k.effect, p, o); if (k.loop && !window.__h) return 'no start'; }
+        window.__clock = 1; return f.playing.length; }, k); if (!ok || ok === 'no start') console.log('  not started', name, ok);
+      let t = 0; for (const [i, want] of k.times.entries()) { t = await page.evaluate(async ({ want, t }) => { while (t < want - 1e-6) { const d = Math.min(0.03, want - t); t += d; window.__clock += d; window.__tick(d * 1000, window.__clock); } return t; }, { want, t });
+        for (const [mn, a] of Object.entries(MODES)) { await page.evaluate((a) => window.__mode(a), a); if (mn === 'today') await sleep(1500); save(`${name}-${i}-${mn}`, await page.evaluate(() => window.__shot())); } }
+      await page.evaluate(() => { window.__h?.stop(); for (let i = 0; i < 400 && window.__cs.view.vfx.playing.length; i++) { window.__clock += 0.05; window.__tick(50, window.__clock); } }); }
+  } catch (e) { console.log(`  FAILED ${job}: ${e.message.slice(0, 400)}`); }
+  await ctx.close(); console.log(`${job} ${Math.round((Date.now() - t0) / 1000)} s`);
+}
+writeFileSync(`${OUT}/report.json`, JSON.stringify(report, null, 1)); await browser.close(); process.exit(0);

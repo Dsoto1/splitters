@@ -43,6 +43,7 @@ import {
   placementCells,
   playFromHereSpot,
   propBoxes,
+  refusalWords,
   ringStep,
   SCENARIO_PALETTE,
   setPieceFootprint,
@@ -88,7 +89,7 @@ import type { WallPick } from './wallCardPanel.ts';
 import type { PartPick } from './partPick.ts';
 import { BotHintTool } from './botHintTool.ts';
 import { BudgetBar } from './budgetBar.ts';
-import { $, escapeHtml, isTyping, parkEditor, unparkEditor } from './editorDom.ts';
+import { $, escapeHtml, isTyping, parkEditor, plural, unparkEditor } from './editorDom.ts';
 import { rememberShowAll } from './showAllSetting.ts';
 import { EditorInput } from './editorInput.ts';
 import { fitTopBar, FLY_SPEED, PLACING, STARTER_TERRAIN, starterMap, toolKey, type BuildToolState, type Hit, type Tool } from './editorParts.ts';
@@ -835,7 +836,7 @@ export class EditorApp {
 
   run(label: string, cmd: EditCommand | { error: string }): boolean {
     if ('error' in cmd) {
-      this.toast(`Can't ${label.toLowerCase()}: ${cmd.error}`, true);
+      this.toast(refusalWords(label, cmd.error), true);
       return false;
     }
     try {
@@ -851,7 +852,7 @@ export class EditorApp {
       this.setPartPick(null);
       return true;
     } catch (e) {
-      this.toast(`Can't ${label.toLowerCase()}: ${(e as Error).message}`, true);
+      this.toast(refusalWords(label, (e as Error).message), true);
       return false;
     }
   }
@@ -898,7 +899,6 @@ export class EditorApp {
     const card = document.querySelector<HTMLElement>(`#ed-palette .ed-pane [data-tool="${CSS.escape(toolKey(tool))}"]`);
     const at = card?.closest<HTMLElement>('.ed-pane')?.dataset.pane ?? pane[tool.kind];
     if (at) this.showPane(at);
-    if (tool.kind === 'prop') this.propOpts.mount(card?.closest('.ed-pane') ?? null);
     if (tool.kind !== 'terrain') {
       this.terrain.terrainHover = null;
       this.view.setBrushRing(null, 0, 0, 0);
@@ -1234,7 +1234,7 @@ export class EditorApp {
       const b = document.createElement('button');
       b.className = `lv-btn${l === this.level ? ' on' : ''}${counts.has(l) ? ' used' : ''}`;
       b.dataset.level = String(l);
-      b.title = `${levelName(l)}: ${l * this.doc.classicStructure.levelHeight} m · ${counts.get(l) ?? 0} things on it`;
+      b.title = `${levelName(l)}: ${l * this.doc.classicStructure.levelHeight} m · ${plural(counts.get(l) ?? 0, 'thing')} on it`;
       b.innerHTML = `<span>${escapeHtml(levelName(l))}</span><small>${counts.get(l) ?? ''}</small>`;
       b.addEventListener('click', () => this.setLevel(l));
       list.append(b);

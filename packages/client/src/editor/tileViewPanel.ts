@@ -1,5 +1,6 @@
 import {
   blockBoxes,
+  deckPartLevels,
   EDGE_STYLE_LABELS,
   EDGE_STYLES,
   edgeChoiceAt,
@@ -32,7 +33,7 @@ import { fillBox } from '../frontend/mapPlan.ts';
 import { DEFAULT_TILE_SNAP, TILE_SNAP_STEPS } from './dockPrefs.ts';
 import type { EditorApp } from './editorApp.ts';
 import { numberInput } from './editorDom.ts';
-import { boxLevel } from './minimapModel.ts';
+import { planBoxes } from './surfaceBoxes.ts';
 import {
   breadcrumbs,
   buildFocus,
@@ -439,12 +440,11 @@ export class TileViewPanel {
     const z0 = v.cz - v.halfH;
     const z1 = v.cz + v.halfH;
     const doc = app.viewDoc;
-    const lh = doc.classicStructure.levelHeight;
     const cell = doc.classicStructure.cellSize;
     const level = f.level;
     // The level as MapMaker draws it, in view (its cached boxes, and the breakable props and moving blocks): sorted
     // into floors, solids and walls once per map, level and hidden set (levelBoxes), only culled to the view here.
-    const lb = this.levelBoxes(doc, level, lh);
+    const lb = this.levelBoxes(doc, level);
     const inView = (b: WorldBox) => !(b.max[0] < x0 || b.min[0] > x1 || b.max[2] < z0 || b.min[2] > z1);
     g.fillStyle = '#26365a';
     for (const b of lb.floors) if (inView(b)) fillBox(g, b, px, py);
@@ -599,23 +599,14 @@ export class TileViewPanel {
    */
   private levelBoxCache: { doc: MapDocument; level: number; flags: number; floors: WorldBox[]; solids: WorldBox[]; walls: WorldBox[] } | null = null;
 
-  private levelBoxes(doc: MapDocument, level: number, lh: number): { floors: WorldBox[]; solids: WorldBox[]; walls: WorldBox[] } {
+  private levelBoxes(doc: MapDocument, level: number): { floors: WorldBox[]; solids: WorldBox[]; walls: WorldBox[] } {
     const app = this.app;
     const flags = app.outliner.flagsRev;
     const c = this.levelBoxCache;
     if (c && c.doc === doc && c.level === level && c.flags === flags) return c;
-    const floors: WorldBox[] = [];
-    const solids: WorldBox[] = [];
-    const walls: WorldBox[] = [];
-    for (const list of [app.mapBoxes(), propBoxes(doc, true), blockBoxes(doc, true)])
-      for (const b of list) {
-        if (b.kind === 'barrier' || boxLevel(b, lh) !== level) continue;
-        if (app.view.outlinerHidden(b.sourceId)) continue;
-        if (b.kind === 'floor') floors.push(b);
-        else if (b.kind === 'wall' || b.kind === 'trim') walls.push(b);
-        else solids.push(b);
-      }
-    this.levelBoxCache = { doc, level, flags, floors, solids, walls };
+    const { floors, solids, walls } = planBoxes(doc, [...app.mapBoxes(), ...propBoxes(doc, true), ...blockBoxes(doc, true)], level, deckPartLevels(app.doc));
+    const shown = (b: WorldBox) => !app.view.outlinerHidden(b.sourceId);
+    this.levelBoxCache = { doc, level, flags, floors: floors.filter(shown), solids: solids.filter(shown), walls: walls.filter(shown) };
     return this.levelBoxCache;
   }
 

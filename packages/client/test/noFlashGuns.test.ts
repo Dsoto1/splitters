@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CORE_WEAPONS } from '@tiletrigger/shared';
+import { OwnStar } from '../src/game/muzzleVisuals.ts';
 import { GameView } from '../src/game/view.ts';
 
 /**
@@ -11,7 +12,7 @@ const NONE = Object.values(CORE_WEAPONS).filter((w) => w.view.muzzle?.effect ===
 type How = 'own view' | 'own view, another player on the screen' | 'third person' | 'an onlooker';
 const HOWS: How[] = ['own view', 'own view, another player on the screen', 'third person', 'an onlooker'];
 
-/** One shot of `id`: the stars and pack flashes drawn and the lights lit. `pack`: the pack's flashes are loaded. */
+/** One shot of `id`: the stars and pack flashes drawn, the lights lit, and your own star lit for the next frame. `pack`: the pack's flashes are loaded. */
 function shot(id: string, how: How, pack: boolean) {
   const seen = { stars: 0, rigs: 0, lights: 0 };
   const flash = () => ({ scaling: { setAll: () => void seen.stars++ }, rotation: {}, material: {}, setEnabled: () => {} });
@@ -20,7 +21,7 @@ function shot(id: string, how: How, pack: boolean) {
   // (The onlooker is far: the pack's flash there needs a scene; the star is what a far or unloaded one falls back to.)
   const body = { anim: { trigger: () => {} }, root: { name: 'body', position: { x: 0, y: 0, z: 0 } }, muzzle, flash: flash(), hiddenSelf: how === 'own view' };
   const first = how !== 'third person';
-  const seat = { index: 0, viewRoot: { isEnabled: () => first }, flashGate: { allow: () => true }, kickAmount: 0, kickAmount2: 0, flashRig: rig(), flashRig2: rig(), flash: flash(), flash2: flash(), flashUntil: 0 };
+  const seat = { index: 0, viewRoot: { isEnabled: () => first }, flashGate: { allow: () => true }, kickAmount: 0, kickAmount2: 0, flashRig: rig(), flashRig2: rig(), flash: flash(), flash2: flash(), ownStar: new OwnStar(), ownStar2: new OwnStar() };
   const view = Object.create(GameView.prototype) as GameView;
   Object.assign(view, {
     seat, seats: how === 'own view, another player on the screen' ? [seat, { index: 1 }] : [seat], seatOfSlot: (s: number) => (s === 0 ? 0 : -1),
@@ -31,7 +32,7 @@ function shot(id: string, how: How, pack: boolean) {
   const def = CORE_WEAPONS[id]!;
   if (how === 'an onlooker') view.remoteFlash(0, def);
   else view.kick(def, false, 0, { off: false, tick: 1, paired: false });
-  return { ...seen, kicked: seat.kickAmount > 0 };
+  return { ...seen, lit: seat.ownStar.draws(performance.now()), kicked: seat.kickAmount > 0 };
 }
 
 describe('a gun set to no muzzle flash shows none', () => {
@@ -45,7 +46,7 @@ describe('a gun set to no muzzle flash shows none', () => {
     for (const how of HOWS)
       for (const pack of [true, false])
         it(`${id}, ${how}${pack ? '' : ', the flash pack not in'}`, () => {
-          expect(shot(id, how, pack)).toEqual({ stars: 0, rigs: 0, lights: 0, kicked: how !== 'an onlooker' });
+          expect(shot(id, how, pack)).toEqual({ stars: 0, rigs: 0, lights: 0, lit: false, kicked: how !== 'an onlooker' });
         });
 
   it('and a gun that has one still flashes, with its light, in all of them', () => {
@@ -55,6 +56,7 @@ describe('a gun set to no muzzle flash shows none', () => {
           const s = shot(id, how, pack);
           expect(s.lights, `${id}, ${how}`).toBe(1);
           expect(s.stars + s.rigs, `${id}, ${how}`).toBeGreaterThan(0);
+          if (how.startsWith('own view')) expect(s.lit, `${id}, ${how}`).toBe(!pack);
         }
   });
 });

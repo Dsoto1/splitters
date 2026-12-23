@@ -615,19 +615,44 @@ describe.each(['core.zombies', 'core.horde'] as const)('%s: the wave goes on wit
     expect(backAt(takeOver(old.map, older), ['Dee', 'Fay'])).toEqual([['Dee', true, 0, 0], ['Fay', true, 0, 0]]);
   });
 
-  it('who has no key, or neither a wait nor a score, is not in the record', () => {
+  it('who has no key is not in the record; everybody else who left is, with a life of their own as long as no bot has it', () => {
     const old = inWave(9, 7);
     for (const name of ['Dee', 'Eve']) old.m.addHuman(name)!.invulnerable = true;
     const links = linksOf(old, ['Dee']);
     kill(old.m, who(old.m, 'Dee'));
     run(old.m, 1);
     for (const name of ['Dee', 'Eve']) links.watch(name);
-    expect(links.text('Bea')).not.toContain('"lf"');
+    const eve = [{ key: expect.any(String), due: 1 }];
+    expect(links.record('Bea').lf).toEqual(eve);
     for (const name of ['Dee', 'Eve']) links.close(name);
-    // A successor watching, with neither: in play at once, as before.
+    expect(links.record('Bea').lf).toEqual(eve);
+    // A successor watching who left standing: in play at once.
     links.watch('Bea');
-    expect(links.text('Bea')).not.toContain('"lf"');
+    expect(links.record('Bea').lf).toEqual([{ ...eve[0], succ: 1 }, eve[0]]);
     expect(takeOver(old.map, links.record('Bea'), { as: 'Bea' }).me.alive).toBe(true);
+  });
+
+  it.each(['still stands', 'has fallen since'])("who left the wave standing and is back with the next host: the bot that has their life %s, and no fallen one stands up", (bot) => {
+    const old = inWave(9, 7);
+    old.fill = 4;
+    old.bots.rebalance(old.fill);
+    const bots = () => old.m.combatants().filter((c) => c.kind === 'bot');
+    for (const c of bots()) kill(old.m, c);
+    run(old.m, 1);
+    const links = linksOf(old);
+    links.watch('Cid');
+    old.bots.rebalance(old.fill);
+    run(old.m, 1);
+    expect(up(old)).toHaveLength(3);
+    if (bot !== 'still stands') for (const c of bots().filter((x) => x.alive)) kill(old.m, c);
+    run(old.m, 1);
+    const next = takeOver(old.map, links.record('Bea'));
+    run(next.m, 1);
+    const before = up(next).length;
+    const cid = linksOf(next).hello('Cid');
+    run(next.m, 2);
+    expect([before, up(next).length, cid.alive]).toEqual(bot === 'still stands' ? [3, 3, true] : [2, 2, false]);
+    expect(next.m.combatants()).toHaveLength(4);
   });
 
   it('who fell in the same wave of the last game, and only watches since, is not in the record either', () => {
@@ -838,6 +863,8 @@ describe('who left play goes back to their side at the next host, with their sco
       links.watch(name);
     }
     links.close('Eve');
+    // (Cid has neither a wait nor a score: not in the record.)
+    links.watch('Cid');
     const cp = links.record('Bea');
     expect(cp.lf!.map((l) => [l.team, l.out, l.k, l.d])).toEqual([[b, undefined, 3, 1], [b, undefined, 2, 1]]);
     const next = takeOver(map, cp);
