@@ -15,9 +15,9 @@ import { FOAM_COLOR } from './foamWall.ts';
  * know what others have left. (The model's own canister has no window.)
  */
 const PUCKS = 4;
-const PUCK = 0.034;
+const PUCK = 0.027;
 /** The gauge's middle in the gun's space (m; content/weapons/barrier_foam.json's model, +z forward). */
-const AT = [-0.092, 0.062, -0.02] as const;
+const AT = [-0.085, 0.07, -0.02] as const;
 /** How long a puck takes to go or come (s). */
 const MOVE_SECONDS = 0.25;
 
