@@ -6,7 +6,7 @@
  *   node --experimental-transform-types --no-warnings tools/content/compare-pieces.mts prop.bench kit.seat.bench [another pair …]
  *   … kit.table.dining#1       a variant (from 0); kit.table.dining#1@0.9 the same at 0.9 of its size
  *   … --pairs <file.json>      pairs from a file, written as an alias is: [{ "from": "prop.table", "model": "kit.table.dining", "variant": 1, "scale": 1 }]
- *   … --replaced               every piece of the two old packs that ours takes the place of already (about 5 minutes on one core)
+ *   … --replaced               every piece of the two old packs that ours takes the place of already (about 3 minutes)
  *   … --table                  print the table for a page (Markdown) as well
  *   … --out <file.json>        write every number, to compare two runs
  *
