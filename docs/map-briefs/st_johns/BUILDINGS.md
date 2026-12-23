@@ -9,7 +9,8 @@ lists). Each building is a landing of its own, with pictures to the owner first.
 
 | Building | Can start now | Waits |
 |---|---|---|
-| **The Sentinel Chapel** | the final draft stands on a scratch copy, `draft-chapel.json`; lane A has read its new pieces and said yes (`CHAPEL_PIECES.md`) | **the owner's yes** |
+| **The Sentinel Chapel** | **approved by the owner as pictured** (recorded 23 December, 20:40 UTC); the final draft stands on a scratch copy, `draft-chapel.json`; lane A has read its new pieces and said yes (`CHAPEL_PIECES.md`) | lane A's cure for turned openings, then the pieces' own landing, then the map's |
+| **The map's first buildings:** the old red church, the hall and the health centre south of Tamarack Street, the neighbourhood houses (owner, 23 December, 20:14 UTC: a simple refresh, with room for touches that serve play) | drafted on scratch copies with MapMaker's Build tool; no new piece is needed | pictures and the owner's yes |
 | **Harlan Pryce and Ravelstone** | a new middle as one set piece, drafted: round arch, band of small windows, bay window, two round towers, straight stairs, and on every floor an officer's home, an office and a washroom; the low west wing with its arches; windows on both blank ends. All of it is one list of 71 steps, on top of the chapel's | lane A's reading of the new middle, then pictures and the owner's yes |
 | **DeVarne** | the brick walk across its court (drafted); paired windows on the north end; portraits, stands, name plates (small new pieces) | new offices inside, on three floors: 15 rooms |
 | **Wexcombe, clock tower, Coldbrook Gate** | windows on the blank east end (1 step, tried); a mended edge at the clock tower's landing; planting along the street | nothing that matters: the sunk mess hall is there already, with its piers, timber ceiling, long tables and fireplace |

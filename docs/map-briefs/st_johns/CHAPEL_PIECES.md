@@ -1,8 +1,9 @@
 # New pieces for a wide chapel: what they are, for lane A's review
 
-23 December 2026, final version. Written by the campus session. **Nothing of this is in the game.** The pieces stand in
-a throwaway checkout, and the owner has yet to say whether the chapel is built. `patches/chapel-pieces.patch` holds their
-sources and tests (it applies to main `e9ebcaad6`, `b65b78b92` and `f97425a37`), `patches/chapel-pieces-changes.diff` only what changed
+23 December 2026, final version. Written by the campus session. **The owner approved the chapel as pictured, both winding stairs
+in fieldstone included** (recorded in the oversight list, 23 December, 20:40 UTC). **Nothing of this is in the game yet:** first
+lane A's cure for turned openings lands, then these pieces on their own, then the map. `patches/chapel-pieces.patch` holds their
+sources and tests (it applies to main `e9ebcaad6`, `b65b78b92`, `f97425a37` and `d776f57f8`), `patches/chapel-pieces-changes.diff` only what changed
 since the version lane A said yes to; after applying the patch, `pnpm content:rebuild` makes the
 models, the tables and the locks again. Requests 13 (tall windows with stepped buttresses) and 14 (chapel lamps, flags,
 hymn boards) of `MAPMAKER_REQUESTS.md` are what they answer. They need no map format number and no change in the engine

@@ -10,7 +10,9 @@ was measured, is in `AUDIT_2026-12-21.md`; the live checklist is `STATUS.md`.
 
 - **"Leave as is for most part… heavily inspired not perfection remake… fun to play not just remind me of it"** (owner,
   2026-11-30). The layout stays, the mirrored corner included. Where a reference and play disagree, play wins.
-- **Main campus only.** The houses, the church and everything south of Tamarack Street are not touched.
+- **Main campus only, until 23 December 2026.** That day, 20:14 UTC, the owner lifted it for the map's first buildings: the old
+  red church, the hall and the health centre south of Tamarack Street and all the neighbourhood houses get a simple refresh
+  with today's pieces, with room for extra touches that serve play. Drafts on a scratch copy, pictures to the owner first.
 - **Shells apart from interiors** (owner, 2026-11-30): the halls become shells; dorm rooms, washrooms, the mess and
   the classrooms come from room fit-outs and prop groups. What those have to hold, counted room by room: `ROOMS.md`.
 - **The chapel's widths** are the owner's of 2026-12-02: nave 3 to 4 tiles, aisles about 1, back hallway 1, perhaps a
@@ -334,6 +336,11 @@ The campus was finished on 2 December. These came after it, and each has a place
 7. Performance comparisons keep the map revision they started on (blob `380aa6d3161b`).
 
 ## 11. The Sentinel Chapel, as drafted (2026-12-23)
+
+**Approved by the owner as pictured, both winding stairs in fieldstone included** (recorded in the oversight list on 23 December
+2026, 20:40 UTC). Not on the map yet. Still open, in this order: lane A's cure for turned openings lands; the seven pieces land
+on their own; the 212 steps are run once more in MapMaker in a browser, the walks and a phone's cost are measured again; then the
+map lands by itself. Only the owner publishes.
 
 Tried on a scratch copy only. `draft-chapel.json` holds the 212 MapMaker steps, `CHAPEL_PIECES.md` the seven pieces it needs.
 This is the final draft, the third version; what changed since the first is at the end of this section.
