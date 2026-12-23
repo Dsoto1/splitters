@@ -313,11 +313,14 @@ export class ScoreBoard {
     columns.forEach((rows, i) => {
       const ge = this.groups[i]!;
       const want: HTMLElement[] = [ge.hd];
+      const own: HTMLElement[] = [];
       const squads = data.kind === 'teams' ? data.groups[i]?.squads : undefined;
       const add = (r: BoardRow) => {
         rank++;
         seen.add(r.slot);
-        want.push(this.row(r, data.kind === 'ffa' ? rank : 0).el);
+        const el = this.row(r, data.kind === 'ffa' ? rank : 0).el;
+        want.push(el);
+        if (r.me || r.hl === 'you') own.push(el);
       };
       if (squads) {
         for (const q of squads) {
@@ -327,6 +330,14 @@ export class ScoreBoard {
           for (const r of q.rows) add(r);
         }
       } else for (const r of rows) add(r);
+      // (Split screen: several rows of yours in one list keep to its edges side by side, not one on the other.)
+      own.forEach((el, k) => {
+        const at = `${k} ${own.length - 1 - k}`;
+        if (el.dataset.own === at) return;
+        el.dataset.own = at;
+        el.style.setProperty('--own-above', String(k));
+        el.style.setProperty('--own-below', String(own.length - 1 - k));
+      });
       const have = ge.list.children;
       let same = have.length === want.length;
       for (let j = 0; same && j < want.length; j++) same = have[j] === want[j];
