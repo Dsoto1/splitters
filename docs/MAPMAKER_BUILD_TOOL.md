@@ -100,13 +100,25 @@ The data format is settled in phase 1 so that phases 2–4 add rules, never a se
    **Plinth and porch steps (map format v68).** The building card's **Plinth** (None, or 0.25 to 1.5 m in 0.25 m
    steps) raises the whole building: a solid base under the ground floor, and steps (0.25 m risers, 0.5 m treads)
    from every ground-floor door (3 m wide), arch and open side (the whole 4 m edge) down to the ground. Every copy
-   rises by the plinth, so the ground outside stays where it is; Snap seats a copy with its floor a plinth over the
-   ground, and Fit levels the ground under the base, not the floor. The steps come down in the bay outside the wall,
-   so that bay belongs to the building (another piece there is refused, with the reason). A drawn building on a
-   plinth is still the map's own: rooms drawn against it join it. Not with a basement: digging one under a plinth, or
-   a plinth over one, is refused with the reason. Stored as `building.plinth`; `plinthCommand` (shared
+   rises by the plinth, so the ground outside stays where it is; a structure's own props and lights go up with its
+   floor, and one that stands on the ground outside stays on it. Snap seats a copy with its floor a plinth over the
+   ground, and Fit levels the ground under the base, not the floor. The steps come down in the bay outside the wall.
+   (That bay isn't claimed: a building claims its storeys' own bays only, `setPieceFootprint`, so a tile or a wall
+   there isn't refused and the steps run into it.) A drawn building on a plinth is still the map's own: rooms drawn
+   against it join it. Buildings joined, one of them on a plinth, all stand on it, whichever was drawn first: the
+   first one's own, else the highest of the others' (`mergeCommand`). So does a room, a floor or a preset drawn
+   against one (the preset's loose blocks stand on the raised floor), a structure pasted beside another in the
+   Structure Designer, and every linked copy when one is edited in place. Paint on the base and the steps stays, the
+   base's by place, as a roof's (docs/MAPMAKER_DRESS.md). Props and lights of the map's own stay at their height, as
+   when you set the Plinth. (Until 2026-12-22 only the first one's plinth stayed, without a word.) Not with a
+   basement: digging one under a plinth, a
+   plinth over one, and whatever would join a building on a plinth with one that has a basement (whichever was drawn
+   first; on the map and in the Structure Designer) are refused with the reason: set its Plinth to None first. (Until
+   2026-12-22 the two joined: the building then refused every step, or its plinth went without a word. One joined so
+   before takes no change until its Plinth is None, and every tool says so, Paint too.) Stored as
+   `building.plinth`; `plinthCommand` (shared
    editor/buildTool.ts), `porchSteps` in `deriveBuilding`. Tests: packages/shared/test/plinth.test.ts (bots walk up
-   the steps and in at the door).
+   the steps and in at the door), structureDesign.test.ts (the same plinth from the designer).
 10. **Basement.** On level −1 under a building, Room or Floor digs the ground out (groundCut; see-through ground turns
     on by itself). A basement's outer walls are retaining walls, no windows offered.
 11. **Style for the whole building.** With a building selected, the inspector's first row is **Style** (Collegiate
@@ -300,8 +312,20 @@ tool: hover card, green ghost of the building as it will be, red marks where ref
   floor slot: themes have no roof slot), so set-piece looks re-theme them as any piece.
 - **No linked copies yet** (phase 4): editing a building whose definition another copy (or the library) shares gives
   this copy its own `local.building_N`. **Save as set piece** on a building alone keeps it a building (family
-  `building`, category My buildings), so the Build tool edits every copy placed from it.
-- A Room touching two buildings joins the first (since `wip/mapmaker-join`: it merges them all, section 11); a mirrored building is not edited by the Build tool (it says so).
+  `building`, category My buildings), so the Build tool edits every copy placed from it, and saves it in the look that
+  copy has (`withCopyLook`), with the style of your own it wears.
+- A Room touching two buildings joins the first (since `wip/mapmaker-join`: it merges them all, section 11).
+- **A mirrored building** (M on one, or a mirrored copy) takes none of the Build tools: they work in a building's own
+  bays, and its run the other way round. Pointed at its bays or its walls, from inside or outside, each says so on its
+  card and on a click: "the Gatehouse is mirrored, and no Build tool works on a mirrored building: select it and press M
+  to turn it back, or Open in designer" (`mirroredWords`). **Edit in place** says the same and doesn't open, and ends
+  when its copy is turned over; the bay inspector says it in place of the sides. A Room or Floor beside or on top of one
+  is a building of its own, "next to Gatehouse (mirrored), not joined: …", where its 8 m cells are free, and refused with
+  the same words where they aren't; in the Structure Designer, where all is one structure, nothing goes up beside it.
+  Roof, Plinth, style and paint work as on any building. (Until 2026-12-22 most tools blamed its footprint, "pick a free
+  spot, or move the Building", and Erase found no building; a wall, window or post pointed at from outside was built
+  loose in front of its wall where its cells were free; a side chosen in the bay inspector went into the building next to
+  it, or was built loose beside it.) `packages/shared/test/mirroredTools.test.ts`, `packages/client/test/editInPlace.test.ts`.
 - **The bay inspector** is in the building's inspector: a tab per storey, the storey's bays as a plan (north up),
   and the picked bay's four sides, each a choice (wall, no wall / left open, an opening at the bay's middle). The
   Tile View stays for tiles until they leave the palette.
@@ -574,7 +598,7 @@ went into one building's wall and the other wall still stood behind it, so it wa
   ("joins 2 buildings into one", "takes in the building's bays (one room)").
 - **The looks of buildings joined into one** (2026-12-22; `dressAlong` in `editor/buildTool.ts`): the building has the
   first one's style and Materials. Paint and parts left out go along with the others' parts, and so does what their
-  copies hold of their own ("Keep current look", older maps: paint by number, Materials), put on part by part, as paint.
+  copies hold of their own ("Keep current look", older maps: a style, Materials, paint by number), put on part by part, as paint.
   Where both have a part (the wall between two that touch, the post they share) the first one's look stays. A base or a
   deck that becomes one piece over both has the look of the building its south-west bay came from. Roofs go along by
   place (`roofsKept`; docs/MAPMAKER_DRESS.md, "A roof's paint"): where a side of the parapet or a sloped roof goes on over
@@ -632,8 +656,8 @@ doors, a stair, PgUp, build, PgDn), and what it does now:**
 - **A stair in the stairwell** of the stair from below was allowed (a flight standing in the hole): refused, "This is
   the stairwell of the stair from below".
 - **The hover card** names a stairwell ("Stairwell: the stair from Ground arrives here (open, no floor)"), a room on
-  the level above a building ("a storey on Building, over its roof", not "one wall between"), and a room on an upper
-  level with no building under it ("no building under it: a storey standing in the air").
+  the level above a building ("a storey on Building, over its roof", not "one wall between"), and how a room on an
+  upper level is carried ("Drawn on an upper level", below).
 
 **A selected building's outline (owner, 2026-12-11: "what are the yellow lines that outline a tile … seems visually
 noisy").** A selected set piece (a building) was drawn as a wire box on every cell of every level, a grid of yellow boxes
@@ -847,6 +871,23 @@ same way; Save runs the format's check too.
 | Decks and steps on a storey | 256 bays | Too many decks and steps: a storey has at most 256 bays of them |
 | Floor holes on a storey | 256 bays | Too many floor holes: a storey has at most 256 |
 
-A room drawn over open ground from level 8 up stands at its own level: on supports from the ground it would be too tall.
-The Room tool's card says so (`ownLevel` in what `roomCommand` returns).
 Checks: `packages/shared/test/longBuildings.test.ts`.
+
+**Drawn on an upper level.** A room (or any other part) on an upper level is carried by what lies under its bays, from
+Ground up to it (`builtUnder` in `editor/buildTool.ts`; the building it joins doesn't count):
+
+| Under it | What carries it | The card says |
+| --- | --- | --- |
+| Open ground, paving too: a street, yard or other open tile with nothing in it over a step high, a Floor with nothing on it or round it | posts from the ground (the Supports rule) | no building under it: it stands on the ground level, supports carry it down |
+| Something built under any one of its bays: a building's bay (turned, mirrored and linked copies too), another set piece's cell or a tile's | nothing: its supports are off (until 2026-12-22 the posts went down through the house). "Supports here" on a bay's card turns them on | it stands at its own level, with no supports under it |
+| Open ground, from level 8 up | nothing: on posts it would be too tall | the same |
+
+Below level 8 its datum is Ground all the same: what is drawn under it or beside it later is its ground floor, not a
+basement. The Problems list names a floor that stands in the air; one right on the roof of another building, or on a set
+piece or a tile, isn't in the air. Right over the roof of a building it joins it is a storey of that building, as before.
+In the Structure Designer everything drawn is one structure, so a room there joins it on its supports ("part of the
+structure: supports carry it down"): inside one building the posts stand on the roof of the room under them, never in it
+(docs/MAPMAKER_SHELL.md, "Supports"). The doors of a copy placed on a level over a house are an upper floor's: the check
+of door sills against the ground outside passes them over (`map/doorSills.ts`; its "Fit ground to it" would bury the
+house). Checks: `packages/shared/test/roomAbove.test.ts`, `supportsBays.test.ts` (what a post stands on),
+`doorSills.test.ts`, `packages/client/test/buildToolDrag.test.ts` (the card).

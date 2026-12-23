@@ -322,8 +322,15 @@ export interface RampSpec {
 }
 
 /**
- * A ramp's numbers, and who can take it: players and bots walk up to PLAYER.maxSlopeDegrees (the navmesh's limit too);
- * vehicles drive up to their measured limits (sim/mountSlopes.ts).
+ * The steepest ground bots are sure to find a way up (degrees). Measured on their navmesh (groundShapes.test.ts): it
+ * takes no place where the ground rises more than a step (30 cm) over two of its cells (40 cm), 36.9° straight along the
+ * ground's grid and up to 46° across it, less than the 50° a player's body walks.
+ */
+export const BOT_SLOPE_DEGREES = 36;
+
+/**
+ * A ramp's numbers, and who can take it: players walk up to PLAYER.maxSlopeDegrees, bots find their way up to
+ * BOT_SLOPE_DEGREES; vehicles drive up to their measured limits (sim/mountSlopes.ts).
  */
 export interface RampInfo {
   fromY: number;
@@ -332,8 +339,10 @@ export interface RampInfo {
   length: number;
   rise: number;
   slopeDegrees: number;
-  /** Players and bots can walk it. */
+  /** Players can walk it. */
   walkable: boolean;
+  /** Bots are sure to find their way up it. */
+  bots: boolean;
   /** The ground vehicles it is too steep to drive up (their names; none: every one drives it), and whether that is all of them (sim/mountSlopes.ts). */
   vehiclesStopped: string[];
   noVehicles: boolean;
@@ -351,7 +360,14 @@ export function rampInfo(t: TerrainData, spec: RampSpec): RampInfo | null {
   const rise = Math.round((toY - fromY) * 100) / 100;
   const slopeDegrees = Math.round(((Math.atan(Math.abs(rise) / length) * 180) / Math.PI) * 10) / 10;
   const stopped = vehiclesStoppedBy(slopeDegrees);
-  return { fromY, toY, length: Math.round(length * 100) / 100, rise, slopeDegrees, walkable: slopeDegrees <= PLAYER.maxSlopeDegrees, vehiclesStopped: stopped.names, noVehicles: stopped.all };
+  return { fromY, toY, length: Math.round(length * 100) / 100, rise, slopeDegrees, walkable: slopeDegrees <= PLAYER.maxSlopeDegrees, bots: slopeDegrees <= BOT_SLOPE_DEGREES, vehiclesStopped: stopped.names, noVehicles: stopped.all };
+}
+
+/** A ramp's verdict for who walks, in words: for MapMaker's line. */
+export function rampWalkVerdict(i: Pick<RampInfo, 'walkable' | 'bots'>): string {
+  if (i.bots) return 'players and bots can walk it';
+  if (i.walkable) return `players can walk it, bots may find no way up (over ${BOT_SLOPE_DEGREES}°): make it longer`;
+  return `too steep to walk (over ${PLAYER.maxSlopeDegrees}°): make it longer`;
 }
 
 /** A ramp's verdict for vehicles, in words: for MapMaker's line and the `ramp` step's log. */

@@ -102,7 +102,7 @@ export function changeStyleHover(doc: MapDocument, placementId: string, style: s
   if (scope === 'storey' && t.building && storey !== undefined) {
     const own = storeyStyleOf(doc, placementId, storey, library);
     if (own === null) return null;
-    const building = styleName(def?.building?.style ?? '', doc, lib);
+    const building = styleName(p.pack ?? def?.building?.style ?? '', doc, lib);
     const words = (s: string) => (s ? styleName(s, doc, lib) : `the building's (${building})`);
     const what = `${name}, ${storeyName(storey)}${copies}`;
     const same = own === style && !lostStyle(doc, style);

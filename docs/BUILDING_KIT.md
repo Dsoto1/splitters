@@ -585,7 +585,10 @@ lights; in MapMaker it stays one thing you place, select, turn and theme until y
   map's themes** (the looks of the packs for the map's Structure theme), **My looks**, **All looks** (those made for the
   piece first). **Save as my look…** (under Look) names the piece's look as it shows, your paint across the piece
   included, and keeps it in this browser; the piece then wears it and looks exactly the same (a role no layer gives is
-  left out, so it keeps following the theme). On a piece wearing one of your looks the dialog offers **Update** it:
+  left out, so it keeps following the theme). A building in a style that gives more than materials doesn't: its trim, its
+  posts' look and its upper storeys' own materials aren't held by a style of your own, and the dialog names those that go
+  before you save (2026-12-22; `lookLossNote`, shared `editor/myLooks.ts`; docs/MAPMAKER_DRESS.md, 3.3 "Left out"). On a
+  piece wearing one of your looks the dialog offers **Update** it:
   every piece wearing it changes with it. **My looks** (Set pieces tab) lists your looks and the map's own: **Apply**
   puts the selected set pieces in one (with none selected, **Place in it** makes it the look new pieces are placed in),
   **Rename…**, **Delete** (maps keep their copy), and **Save to my looks** for a look that came with a map. Several
@@ -610,8 +613,18 @@ lights; in MapMaker it stays one thing you place, select, turn and theme until y
     group **Off** (removable ornament: one switch per copy instead of a tick per part). The option's name in the file
     is the label in camelCase (`ornament`, then `ornament2`…); the parts get `when: { "ornament": "on" }`. A part
     already under an option is under both. At least one part stays out of it, and a piece has at most 8 options.
-  These edit the map's copy only: the one in My set pieces stays as it was, and placing the piece again from My set
-  pieces puts that copy back in the map (MapMaker says so). Place more copies with Duplicate (Ctrl+D) instead.
+  These edit the map's version only: the one in My set pieces stays as it was.
+- **Which version of your own piece counts:** the map's, once the map has the piece. Placing it again from My set pieces
+  shows, checks and places the map's version, and the copies that stand keep it (until 2026-12-22 your library's went
+  into the map with it, under every copy). Only a piece the map doesn't have yet brings the one in My set pieces with it.
+  Where the two differ, **Use your library's version (3 copies)** gives every copy the one in My set pieces, as one undo
+  step: it stands over the Set pieces tab while the piece is in hand, and in a copy's inspector. MapMaker compares what
+  the two are, not which is newer (a fixed piece has no rev, as a structure has). Each copy stays where it stands and
+  keeps its style, its materials, and its paint and left-out parts on the parts that stand in the same place in the
+  other version; what sat on a part that is gone, and a choice of an option it hasn't got, goes. Where a copy wouldn't
+  fit, nothing changes, and MapMaker names the copy and what is in its way (`setPieceAuthor.ts` `otherInLibrary`,
+  `useLibraryPieceCommand`). The other way round: **Export…** writes the version you place here, this map's, and
+  **Import…** puts that file in your library.
 - **Ports** (where a piece meets what's round it: its doors and openings) are drawn on the ghost's and the selected
   piece's outline: a door frame and an arrow out, blue for a door, green for an opening, **red and crossed where a wall
   stands in it** (a tile's wall or window, a block: MapMaker looks just outside the port, at waist to chest height),
@@ -646,9 +659,9 @@ lights; in MapMaker it stays one thing you place, select, turn and theme until y
   materials matched a look (then they become roles and the piece re-themes). It goes into **My set pieces**, kept in
   this browser next to your maps (`cs.setpieces`, at most 64). Placed in a map, the map carries its definition
   (`setPieceDefs`), so the map plays anywhere.
-- **Your library:** pick one of your pieces to **Export…** it (a `.setpiece.json` file) or **Delete** it; **Import…**
-  (under My set pieces) adds pieces from a file, checked first (a piece naming a tile, prop or material the game
-  hasn't got is refused). A piece that came with a map can be saved to your library from the panel. Nothing is
+- **Your library:** pick one of your pieces to **Export…** it (a `.setpiece.json` file, with the styles of your own it
+  wears) or **Delete** it; **Import…** (under My set pieces) adds pieces from a file, checked first (a piece naming a
+  tile, prop or material the game hasn't got is refused), and their styles to My styles. A piece that came with a map can be saved to your library from the panel. Nothing is
   uploaded.
 - **The owner** also sees **Export for content/setpieces/**: the piece as a family file (its id `setpiece.<name>`) to
   add to `content/setpieces/` and ship, the way official maps are files (docs/CONTENT_PIPELINE.md, "Set pieces").
