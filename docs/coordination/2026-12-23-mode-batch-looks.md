@@ -44,6 +44,9 @@ branch's owner and is mended there, never on the joined commit; the lead joins a
 | 20 | `splitscreen10`, `splitscreen11`, `intermissionvote`, `ctf`, `teams`, `newplayer` | the same | split-screen | |
 | 21 | `story`, `unlocks`, `hostgame`, `handoff` | the same | St. Jasper's session | **right** on a1f6f1b50 (07:05 UTC): 128, 87, 109 and 76 s, every check at the first try; `story` also on 1482d6902 with the vote and the rewards both on (06:46 UTC) |
 | 22 | `hostcontrols`, `dedicatedhost` | the same | lead | **right** on a1f6f1b50 (07:17 UTC): 318 and 89 s, every check at the first try |
+| **G** | **Once more on the state that goes up (cf7b5f189)** (GPT, 07:27 UTC) | | | |
+| 23 | SQUAD-RADAR in the page: a squadmate's UAV and Counter-UAV in Zombies, Horde and Co-op, a teammate's and an enemy's in Team Deathmatch, another player's in Deathmatch | shared radar, no jamming by your own side, "enemy" in the feed only for an enemy's; teams and Deathmatch as before | lead | |
+| 24 | Two waves of Zombies on Sandgate again, the script of row 7 | as row 7 | lead | |
 
 Elimination, Bomb and Hostage Rescue have no flow of their own: rows 4, 8 and 13 are the only times a page plays them.
 Not in this batch: MODE-BOTS (after CQ01-PROJ-SHOT's scorecards), CARD-ON-A-PHONE (its own branch), anything that changes a map.
