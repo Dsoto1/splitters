@@ -14371,12 +14371,34 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
     const built = () => page.evaluate(() => window.__warmTap.made.map((r) => `${r.shaders} [${r.key}] ${r.users.slice(0, 3).join(',')}`));
     await hold('core.railgun');
     const hip = await page.evaluate(() => window.__cs.view.opticRoot.scaling.asArray().map((x) => +x.toFixed(2)));
-    await page.evaluate(() => (window.__autoInput = { buttons: 2 }));
+    // (The gun's rounds and the longest frame beside it: a red line then says whether nothing was fired or the shot was
+    // fired and its star never drawn. A star lives 60 to 80 ms; a slow machine's frame is longer.)
+    await page.evaluate(() => {
+      const c = window.__cs;
+      const mag = () => c.local.inventory.get(c.local.held)?.[0] ?? null;
+      const s = (window.__starStep = { from: mag(), now: mag(), longest: 0, at: performance.now(), on: true });
+      const look = () => {
+        if (!s.on) return;
+        const t = performance.now();
+        s.longest = Math.max(s.longest, t - s.at);
+        s.at = t;
+        s.now = Math.min(s.now, mag() ?? s.now);
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+      window.__autoInput = { buttons: 2 };
+    });
     const fired = await page.waitForFunction(() => window.__cs.view.flash?.isEnabled(), null, { timeout: T(30000), polling: 'raf' }).then(() => true, () => false);
+    const shot = await page.evaluate(() => {
+      const s = window.__starStep;
+      s.on = false;
+      return { rounds: s.from - s.now, longest: Math.round(s.longest) };
+    });
+    const seen = fired ? 'the star was drawn' : shot.rounds > 0 ? `${shot.rounds} fired and the star never drawn` : 'no shot was fired';
     await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
     await drawn(30);
     const star = await built();
-    check(fired && star.length === 0, `your own star from the hip (the railgun's shot, under a non-uniformly scaled view root ${JSON.stringify(hip)}) builds no program the warm-up didn't (${star.length}: ${star.join('; ') || 'none'})`);
+    check(fired && star.length === 0, `your own star from the hip (the railgun's shot, under a non-uniformly scaled view root ${JSON.stringify(hip)}) builds no program the warm-up didn't (${seen}; longest frame ${shot.longest} ms; ${star.length} built: ${star.join('; ') || 'none'})`);
     await hold('core.pistol');
     await page.evaluate(() => (window.__autoInput = { buttons: 8, zoom: true }));
     const aimed = await page.waitForFunction(() => Math.abs(window.__cs.view.opticRoot.scaling.x - 1) < 0.001, null, { timeout: T(30000), polling: 'raf' }).then(() => true, () => false);
