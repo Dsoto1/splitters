@@ -3551,6 +3551,7 @@ export class GameSession {
         // The match's time of this message (ms): a stream's small splashes are merged by it (splashMerge.ts), not by arrival.
         const simMs = (msg.tick * 1000) / TICK_RATE;
         for (const ev of msg.ev) {
+          if (ev.e === 'spawn') this.riderPlacement.forget(ev.s);
           // Random characters: this life's look (the roster has the one they had when it was sent).
           if (ev.e === 'spawn' && this.rouletteHud) {
             // Roulette: this life's roll (a tiny body is drawn and predicted smaller), and the cards it is dealt next,

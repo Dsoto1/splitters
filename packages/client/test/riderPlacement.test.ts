@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { mountToWorld, type MapDocument, type MountSnapshot } from '@tiletrigger/shared';
+import { TICK_RATE, mountToWorld, type MapDocument, type MountSnapshot, type PlayerSnapshot } from '@tiletrigger/shared';
 import { MountState } from '../src/game/mountState.ts';
 import { HIP_TURN_MAX, RIDER_BLEND_SECONDS, RiderPlacement, seatDrawnYaw } from '../src/game/riderPlacement.ts';
 import { SessionAudio } from '../src/game/sessionAudio.ts';
 import { EngineSounds } from '../src/game/loopAudio.ts';
-import type { RemotePose } from '../src/game/interpolation.ts';
+import { Interpolator, type RemotePose } from '../src/game/interpolation.ts';
 import type { AudioSystem } from '../src/audio/audio.ts';
 
 const physics = { createBox: () => ({}), setBoxEnabled: () => {}, setBoxPose: () => {}, commit: () => {} } as never;
@@ -91,6 +91,61 @@ describe('riders drawn on their seats', () => {
     const q = pose(5, 2, 0, 0);
     place.place([q], riders, () => null, 1);
     expect(q.x).toBe(2);
+  });
+});
+
+/**
+ * Slot 5 sits in a parked vehicle at x 0; at tick 60 the seat is empty and `after` says where slot 5 is from then on
+ * (and whether a `spawn` event came with it). Drawn 60 times a second as session.ts does: the x of every frame, by the
+ * tick it was drawn at.
+ */
+function leaveSeat(after: (tick: number) => { x: number; alive?: boolean }, spawnAt?: number): { tick: number; x: number; alive: boolean }[] {
+  const interp = new Interpolator();
+  const place = new RiderPlacement();
+  const out: { tick: number; x: number; alive: boolean }[] = [];
+  let latest = 0;
+  for (let tick = 0; tick < 150; tick++) {
+    const now = (tick * 1000) / TICK_RATE;
+    if (tick % 2 === 0) {
+      const at = tick < 60 ? { x: 0 } : after(tick);
+      const spawned = spawnAt === tick ? [5] : undefined;
+      interp.push(tick, [{ s: 5, p: [at.x, 0, 0], yaw: 0, pitch: 0, alive: 'alive' in at && at.alive === false ? 0 : 1, g: 1, w: 1, pu: 0 } as unknown as PlayerSnapshot], [], undefined, now, spawned);
+      for (const slot of spawned ?? []) place.forget(slot);
+      latest = tick;
+    }
+    const poses = interp.sample(now);
+    place.place(poses, latest < 60 ? new Map([[5, { mount: 0, offset: [0, 0, 0] as const }]]) : new Map(), () => ({ x: 0, y: 0, z: 0 }), 1 / 60);
+    for (const p of poses) out.push({ tick: interp.renderTick(now), x: p.x, alive: p.alive });
+  }
+  return out;
+}
+
+describe('a slot whose rider is replaced', () => {
+  it('the newcomer is drawn at their own place from the first frame, never on the way there from the seat', () => {
+    const drawn = leaveSeat(() => ({ x: 90 }), 60);
+    expect(drawn.filter((d) => Math.abs(d.x) > 0.01 && Math.abs(d.x - 90) > 0.01)).toEqual([]);
+    expect(drawn.find((d) => d.tick >= 60)!.x).toBeCloseTo(90, 6);
+    expect(drawn.filter((d) => d.tick < 58).every((d) => Math.abs(d.x) < 0.01)).toBe(true);
+  });
+
+  it('the same for a newcomer a few steps from the seat', () => {
+    const drawn = leaveSeat(() => ({ x: 4 }), 60);
+    expect(drawn.find((d) => d.tick >= 60)!.x).toBeCloseTo(4, 6);
+    expect(drawn.filter((d) => d.x > 0.01 && d.x < 3.99)).toEqual([]);
+  });
+
+  it('a rider who gets out by themselves still eases off the seat', () => {
+    const drawn = leaveSeat(() => ({ x: 2 }));
+    const between = drawn.filter((d) => d.x > 0.01 && d.x < 1.99);
+    expect(between.length).toBeGreaterThan(5);
+    for (let i = 1; i < drawn.length; i++) expect(drawn[i]!.x).toBeGreaterThanOrEqual(drawn[i - 1]!.x - 1e-9);
+    expect(drawn.at(-1)!.x).toBe(2);
+  });
+
+  it('a rider who dies in the vehicle lies where they fell and comes back at their start', () => {
+    const drawn = leaveSeat((tick) => (tick < 100 ? { x: 0, alive: false } : { x: 90 }), 100);
+    expect(drawn.filter((d) => Math.abs(d.x) > 0.01 && Math.abs(d.x - 90) > 0.01)).toEqual([]);
+    expect(drawn.find((d) => d.alive && d.tick >= 100)!.x).toBeCloseTo(90, 6);
   });
 });
 
