@@ -77,7 +77,7 @@ The study policy allows design alongside fixes. [UX-back](MASTER.md#lane-coordin
 | Decision or milestone | Evidence and next action |
 |---|---|
 | 23 Dec 2026 · 00:49 UTC · BELT-PAINT | [Owner approved all 19 maps](MASTER.md#city-edges). B core-feel checks the remaining two views and Low memory, then implements after B4. |
-| 23 Dec · Mode polish | [Four proposed studies](MASTER.md#mode-worker-briefs) can proceed in free slots. Keep B’s projectile work and A’s replacement work in order. The leads own implementation. |
+| 23 Dec · 01:10 UTC · Mode polish | [A has MODE-01 and 02, B has MODE-03 and 04](MASTER.md#mode-worker-briefs). Resume 02 in its original session if still unclaimed. Preserve the projectile and replacement priorities. The leads own implementation. |
 | 23 Dec · 00:59 UTC · Menu design | The owner chose Astra for [Home, Play, Story, Collection and MapMaker](MASTER.md#menu-design). Review Quick Match versus direct start and choosing a mode by its objective first. Keep MODE-01 through MODE-04 independent. |
 | **CI05 · 091309** | [B records the owner’s direction](https://github.com/Dsoto1/splitters/blob/0fbcca1b36e547671762438e3f30bae0f292767d/HANDOFF.md#L77-L80) to keep the gun-report tool on main. Preserve hub approval and backup requirements. |
 | **FLICK-gate · owner decision** | [B’s scope comparison](MASTER.md#flick-dim). Keep rapid zoom coverage. If zoom alone exceeds the limit, consider testing a 100 ms visual transition with Reduce flashing on. Check clarity and input timing before any product change. |
