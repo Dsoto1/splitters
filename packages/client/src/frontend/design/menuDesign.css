@@ -272,7 +272,7 @@
 
 /* What still has the old menu's look, under the design's rows: its own type again. */
 /* (On a window of 900 px and under style.css makes `.setup` a sheet at its lower edge and hides what it holds: here it stays a part of its tab.) */
-#menu .tt-design .d-old { position: static; z-index: auto; height: auto; overflow: visible; border-radius: 0; background: none; transform: none; transition: none; margin: calc(var(--u) * 26) 0 calc(var(--u) * 20); padding-top: calc(var(--u) * 18); border-top: 1px solid #2a3649; display: flex; flex-direction: column; gap: 10px; color: var(--text); font: 400 15px / 1.45 var(--font-body); }
+#menu .tt-design .d-old { position: static; z-index: auto; height: auto; overflow: visible; border-radius: 0; background: none; transform: none; margin: calc(var(--u) * 26) 0 calc(var(--u) * 20); padding-top: calc(var(--u) * 18); border-top: 1px solid #2a3649; display: flex; flex-direction: column; gap: 10px; color: var(--text); font: 400 15px / 1.45 var(--font-body); }
 #menu .tt-design .d-old > * { visibility: visible; }
 #menu .tt-design .d-old > .fit-chip { align-self: flex-start; }
 #menu .tt-design .d-old :is(h3, h4, p) { margin: 0; }
