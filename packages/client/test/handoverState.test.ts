@@ -256,7 +256,8 @@ describe('Breakthrough: whoever is out stays out with the next host', () => {
     mode.pool = 0;
     const old: Hosting = { map, m, bots, fill: 6, me: who(m, 'Ann') };
     const [low, down] = m.combatants().filter((c) => c.kind === 'bot' && c.faction === mode.attackers) as [Combatant, Combatant];
-    Object.assign(who(m, 'Bo'), { kills: 4, deaths: 1 });
+    // (Bo plays the character one of the bots plays: the bot that takes over gets another name.)
+    Object.assign(who(m, 'Bo'), { kills: 4, deaths: 1, look: low.look });
     low.deaths = 3;
     down.deaths = 5;
     fell(old, down.name);
@@ -267,6 +268,7 @@ describe('Breakthrough: whoever is out stays out with the next host', () => {
     expect(lines(next)).toEqual(was[0]);
     expect(names(next)).toEqual(expect.arrayContaining(was[1]));
     expect([names(next).length, names(next).includes('Bo'), out(next)]).toEqual([was[1].length + 1, false, [down.name]]);
+    expect(new Set(names(next)).size).toBe(names(next).length);
     wait(next);
     expect(lines(next)).toEqual(was[0]);
   });

@@ -10674,6 +10674,7 @@ export class BotFiller {
     const forts = cp.fw && cp.phase === 'playing' && this.match.mode instanceof FortsMode;
     if (forts) (this.match.mode as FortsMode).restoreFwState(cp.fw!, age);
     let mine: Combatant | null = null;
+    const keyless: Combatant[] = [];
     // People first (their teams as they were), then the bots. `placed`: each checkpoint player's index → their new place.
     const order = cp.players.map((p, i) => ({ p, i })).sort((a, b) => (a.p.kind === b.p.kind ? 0 : a.p.kind === 'human' ? -1 : 1));
     for (const { p, i } of order) {
@@ -10692,12 +10693,13 @@ export class BotFiller {
       this.match.restoreCombatant(c, p);
       placed.set(i, c);
       if (self) mine = c;
-      // Their place waits for them (twice the usual hold: everyone is reconnecting at once, some on slow machines);
-      // with no key (a second player at the old host's screen), a bot takes it over for good, as it stands: the match
-      // isn't filled up before everyone in the record is in it.
+      // Their place waits for them (twice the usual hold: everyone is reconnecting at once, some on slow machines).
       else if (p.key) this.hold(c.slot, 'dropped', p.key, fill, AWAY.holdSeconds * 2);
-      else this.match.handToBot(c.slot, this.nameFor(c.look), this.nextProfile(c.faction), this.difficulty, true);
+      else keyless.push(c);
     }
+    // With no key (a second player at the old host's screen) a bot takes their place over for good, as it stands, once
+    // everyone in the record is in the match: it isn't filled up before that, and no two bots get one name.
+    for (const c of keyless) this.match.handToBot(c.slot, this.nameFor(c.look), this.nextProfile(c.faction), this.difficulty, true);
     this.match.restoreLeavers(cp.lf ?? [], cp.zo?.[0]);
     if (!cp.lf?.some((l) => l.succ)) mine ??= this.match.addHuman(me.name, me.look);
     // Fireteams: the squads and their points as the old host had them (follow-ups).
