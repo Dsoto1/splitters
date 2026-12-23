@@ -233,3 +233,61 @@ describe("MapMaker's Test, which hands the match its own faces", () => {
     expect(strips(facesFromHanded(rest, whole))).toEqual(strips(visibleFaces(rest)));
   });
 });
+
+// SUN-STRIP-ENDS: a strip that only touched its faces left hair cracks between them (one strip lies along several faces, and
+// their corners don't meet its own): now and then a point of the shadow map fell through, a dot of sun on the floor inside.
+describe('a strip laps over its face', () => {
+  type Face = Pick<RenderFace, 'corners' | 'normal'>;
+  /** Each strip: its four corners (the first two on its face's side), its normal. */
+  const quads = (faces: readonly Face[]) => {
+    const s = sunSkirts(faces);
+    return Array.from({ length: s.positions.length / 12 }, (_, i) => ({ c: [0, 1, 2, 3].map((k) => s.positions.slice(i * 12 + k * 3, i * 12 + k * 3 + 3) as V), n: s.normals.slice(i * 12, i * 12 + 3) as V, triangles: s.indices.length / 6 }));
+  };
+  /** How far inside a face a point lies in the face's plane (below 0: outside it), or -1 off its plane. */
+  const inside = (p: V, f: Face): number => {
+    const [n, c] = [f.normal as V, f.corners as V[]];
+    if (Math.abs(dot(sub(p, c[0]!), n)) > 1e-9) return -1;
+    const mid = c.reduce((q, v) => [q[0] + v[0] / c.length, q[1] + v[1] / c.length, q[2] + v[2] / c.length] as V, [0, 0, 0] as V);
+    return Math.min(...c.map((a, i) => { const b = c[(i + 1) % c.length]!; const side = unit(cross(n, sub(b, a))); const sign = dot(sub(mid, a), side) < 0 ? -1 : 1; return sign * dot(sub(p, a), side); }));
+  };
+  const lap = (q: { c: V[]; n: V }, faces: readonly Face[]) => [q.c[0]!, q.c[1]!].map((p) => Math.max(...faces.filter((f) => dot(f.normal as V, q.n) > 0.9999).map((f) => inside(p, f))));
+  /** How wide a strip is across its line. */
+  const width = (c: V[]) => { const along = unit(sub(c[2]!, c[3]!)); const d = sub(c[3]!, c[0]!); const l = dot(d, along); return Math.sqrt(dot(d, d) - l * l); };
+
+  it('by 5 mm, in its very plane, with no more triangles', () => {
+    const faces = visibleFaces(room(box([-3, 3.1, -0.2], [-1, 3.3, 0.01], 'trim'), box([-1, 3.1, -0.2], [1, 3.3, 0.01], 'trim'), box([1, 3.1, -0.2], [3, 3.3, 0.01], 'trim'), box([-3, 3.3, 0], [3, 4, 0.35], 'wall')));
+    const all = quads(faces);
+    expect(all.length).toBeGreaterThan(0);
+    expect(all[0]!.triangles).toBe(all.length);
+    for (const q of all) {
+      expect(width(q.c)).toBeCloseTo(SKIRT + 0.005, 6);
+      for (const d of lap(q, faces)) expect(d).toBeGreaterThan(-1e-6);
+      expect(new Set(q.c.map((p) => dot(p, q.n).toFixed(9))).size).toBe(1);
+    }
+  });
+
+  // A wall over a ledge: the ledge's top as given, its back edge on the wall.
+  const wall: Face = { normal: [0, 0, -1], corners: [[0, 1, 0], [0, 2, 0], [2, 2, 0], [2, 1, 0]] };
+  const floor: Face = { normal: [0, 1, 0], corners: [[-9, 0, -9], [-9, 0, 9], [9, 0, 9], [9, 0, -9]] };
+  const top = (...c: [number, number][]): Face => ({ normal: [0, 1, 0], corners: c.map(([x, z]) => [x, 1, z] as V) });
+  it('never out over the other edge of a narrow one, nor past a slanted end', () => {
+    for (const [name, ledge] of [
+      ['3 mm deep', top([0, -0.003], [0, 0], [2, 0], [2, -0.003])],
+      ['ends cut at a sharp angle', top([1, -0.1], [0, 0], [2, 0])],
+      ['a sliver of 0.5 mm, 12 cm long', top([0, -0.0005], [0, 0], [0.12, 0], [0.12, -0.0005])],
+    ] as [string, Face][]) {
+      const faces = [wall, ledge, floor];
+      const own = quads(faces).filter((q) => q.n[1] > 0.9);
+      expect(own.length, name).toBe(1);
+      for (const d of lap(own[0]!, [ledge])) expect(d, name).toBeGreaterThan(-1e-6);
+      expect(width(own[0]!.c), name).toBeGreaterThan(SKIRT + 1e-4);
+      expect(width(own[0]!.c), name).toBeLessThan(SKIRT + 0.005 + 1e-6);
+      // And its ends are its faces': nothing past the wall's outside corner.
+      expect(Math.min(...own[0]!.c.map((p) => p[0])), name).toBeGreaterThan(-1e-6);
+      expect(Math.max(...own[0]!.c.map((p) => p[0])), name).toBeLessThan(2 + 1e-6);
+    }
+  });
+  it('too short for a strip, too short for a lap: under 10 cm there is none', () => {
+    expect(quads([{ ...wall, corners: [[0, 1, 0], [0, 2, 0], [0.009, 2, 0], [0.009, 1, 0]] }, top([0, -0.1], [0, 0], [0.009, 0], [0.009, -0.1]), floor])).toHaveLength(0);
+  });
+});
