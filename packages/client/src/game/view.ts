@@ -1,5 +1,6 @@
 // Ray's side effect (scene picking, camera.getForwardRay): Babylon's pointer handling can pick on any scene, and
 // only the MapMaker imported it before it loaded on demand.
+import { installLampFade } from './lampFade.ts';
 import { BuildTurns } from './buildTurns.ts';
 import { isSwing } from './eventClip.ts';
 import { currentCap, heldQuality, installDeviceBudget } from './deviceBudget.ts';
@@ -1487,6 +1488,7 @@ export class GameView {
     installAnimationPatches();
     // A material's dirty mark walks only the meshes it is drawn on, not the whole scene (content/freshMaterials.ts).
     installMaterialWalk();
+    installLampFade();
     this.scene = new Scene(engine);
     // iPads, iPhones and small-memory browsers: the 1024 texture tier and a GPU memory budget (deviceBudget.ts).
     installDeviceBudget(engine);
