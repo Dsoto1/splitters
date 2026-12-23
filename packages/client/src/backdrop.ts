@@ -1260,13 +1260,16 @@ const BELTS: Record<string, BeltProfile> = {
   // Rocks only: no trees or bushes from the props (owner, 2026-11-08: our generated foliage only on new maps).
   volcano: { berm: 5, hills: 12, props: ['rock_large', 'rocks_tall', 'rock_flat', 'rock_large', 'debris'], buildings: false, density: 0.45 },
 };
+const NEON_PAINTS: readonly string[] = ['core.pbr_glass_facade', 'core.pbr_concrete_dark'];
+
 /** Themes whose surroundings are their own, whatever the scenery past them. */
 const THEME_BELTS: Record<string, Partial<BeltProfile>> = {
   'core.factory': { props: ['container', 'container_wide', 'container_tall', 'barrier_high', 'tank_car', 'kit.crate.factory_long', 'skip', 'kit.sign.cone'], buildings: true },
   'core.industrial': { props: ['kit.container.shipping', 'kit.crate.factory_long', 'kit.barrier.concrete', 'kit.drum.steel', 'kit.crate.framed', 'kit.pipe.valve'], buildings: true },
   'core.castle': { props: [PINE, OAK, SPRUCE, MAPLE, 'rock_large', 'kit.wall.stone_broken', LAUREL, OAK] },
-  // Cool glass and concrete: no brick among the neon.
-  'core.neon_megacity': { paints: ['core.pbr_glass_facade', 'core.pbr_concrete_dark'] },
+  // Cool glass and concrete: no brick on the neon maps (owner, 2026-12-23).
+  'core.neon': { paints: NEON_PAINTS },
+  'core.neon_megacity': { paints: NEON_PAINTS },
   'core.ruins': { props: ['kit.wall.stone_broken', 'pillar', 'rocks_tall', OAK, MAPLE, LAUREL] },
   'core.manor': { props: ['kit.fence.iron', 'kit.fence.iron_broken', PINE, 'gravestone_round', OAK, 'env.hedge.yew'] },
   'core.saloon': { props: [SAGUARO, `${SAGUARO}#1`, 'rock_large', 'cart', 'kit.fence.town', 'rocks_tall'] },

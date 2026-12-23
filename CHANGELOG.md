@@ -22,7 +22,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: split screen: a map's indoor sound (a hall, a cellar) plays when any player is inside, not only the first; one inside and one out hear a doorway's mix of both.
 - Fixed: the first gun put in a hand during a match no longer makes the game build a shader for it on the spot, which could cost a slow frame on Medium and High.
 - Fixed: no thin bright line of sky shows any more under the land where a map's own ground ends (St. Jasper's, Iron Maw, Step Temple and others); in MapMaker the land outside now follows when you sculpt or paint the map's edge.
-- The buildings past a map's edge wear real walls again, brick, dark concrete and office windows with glass fronts, instead of the theme's plain blocks, warning stripes and black walls (19 maps; no brick round a neon city).
+- The buildings past a map's edge wear real walls again, brick, dark concrete and office windows with glass fronts, instead of the theme's plain blocks, warning stripes and black walls (19 maps; no brick on neon maps).
 
 ## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.

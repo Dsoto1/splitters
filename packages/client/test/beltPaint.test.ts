@@ -62,7 +62,7 @@ describe('the city blocks past the border', () => {
     expect(faults(blocks)).toEqual([]);
   });
 
-  it('wear at most two paints a square on every map we ship, and no brick in a neon megacity', { timeout: 120_000 }, () => {
+  it('wear at most two paints a square on every map we ship, and no brick on a neon one', { timeout: 120_000 }, () => {
     const dir = new URL('../../../maps/', import.meta.url);
     const wrong: Record<string, string[]> = {};
     let cities = 0;
@@ -76,7 +76,7 @@ describe('the city blocks past the border', () => {
       if (!blocks.length) continue;
       cities++;
       const bad = faults(blocks);
-      if (read.map.classicStructure.theme === 'core.neon_megacity') {
+      if (read.map.classicStructure.theme.startsWith('core.neon')) {
         neon++;
         if (blocks.some((b) => b.paint.includes('brick'))) bad.push('brick among the neon');
       }
@@ -84,6 +84,6 @@ describe('the city blocks past the border', () => {
     }
     expect(wrong).toEqual({});
     expect(cities).toBeGreaterThan(10);
-    expect(neon).toBeGreaterThan(0);
+    expect(neon).toBeGreaterThan(1);
   });
 });
