@@ -53,7 +53,7 @@ Without Express Lobby a changed match has 4.7 more stuck moments, give or take 8
 | | without | with it |
 |---|---|---|
 | Four bots: games that ended | **0 of 6** | **6 of 6**, after 1.1 to 11.9 minutes |
-| waves cleared in all | 16 in 180 minutes | 14 in 37 minutes |
+| waves cleared in all | 15 in 180 minutes | 15 in 37 minutes |
 | time a cleared wave took | 47 to 1,117 s | 67 to 297 s |
 | zombies taken back as lost, the wave that never ended | 46 to 424 | none such |
 | One bot: games that ended | 6 of 6, 0.4 to 5.8 minutes | 6 of 6, 0.4 to 3.9 minutes |
