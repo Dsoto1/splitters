@@ -81,6 +81,9 @@ end with no winner (`packages/shared/test/roundHandover.test.ts`).
 - **Breakthrough** besides: an attacker who joins again costs a reinforcement, but a respawn paid for before they left is
   theirs, unless a bot has used it. On an empty pool they go behind the last of those who fell on it, and so does a
   newcomer to the attack nobody standing makes room for. Defenders wait their own, longer delay.
+- **On a new connection** the same holds: whoever's link closed while they watched, or whose held place ran out, joins
+  again under their key and is no newcomer (`Match.leavers`: the latest 64 to go, until the next match; a change of host
+  takes them along). A place that ran out stays with the bot in it, with its score: the player starts a new one.
 - **At once, as ever:** the first on an empty side, the warm-up, the break, between matches. A change of host is no
   joining. Whoever waits without having had a body yet looks from their side's first spawn point.
 
@@ -902,8 +905,9 @@ the teams stay even (a random bot on the team joined moves the other way, at the
 - **Coming back keeps your side.** A spectator joining play again goes back to the team they left in that match (a
   bot there makes room; a team full of people keeps them watching until a place opens), with their own score. A
   dropped player reconnecting in time takes back their place; after the hold runs out, they join their old team again
-  in that match. Mode-directed changes are unaffected: Bomb's and Hostage Rescue's side swap at half, Breakthrough's
-  attack and defence roles, new players' team assignment and the bot fill.
+  in that match, and so does a spectator whose connection closed, with their score. Mode-directed changes are
+  unaffected: Bomb's and Hostage Rescue's side swap at half, Breakthrough's attack and defence roles, new players'
+  team assignment and the bot fill.
 
 ## Big matches, taking over bots, team leaders
 
