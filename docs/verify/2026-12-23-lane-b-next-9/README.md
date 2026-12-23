@@ -14,8 +14,11 @@ Lane B's lead, 20:50 to 21:09 UTC. `wip/lane-b-next-9` e56aa89af: main d776f57f8
 | Canyon, High | a boulder of 3.4 m, 24 m away, two small ones near it | [canyon.jpg](canyon.jpg) |
 
 - The pale plate under the gun at the player's feet in Canyon is the pad every waiting gun has (`pickupVisuals.ts`), not a fault of this round.
-- **Not looked at here:** the trees outside the map beside the second player: neither map has any; the pictures for that are in
-  docs/perf/2026-12-23-seat-shadows/ (St. Jasper's, on the part's own branch), and nothing joined since touches that code.
+- **The trees outside the map with two players on one screen** (St. Jasper's, High, `scripts/seats.mjs`; [trees.jpg](trees.jpg)): one player stands at the
+  western wall, the other 375 m away among the spruces in the east, then the other way round. Whoever stands among them sees full trees with their
+  shade (14 full, 68 and 263 simpler, 544 flat ones in both orders); no page error.
 - **Missing pieces** (a refused file, exit, a change of guns, city fronts, Medium and High) were played on 4ab9ae168, this round's first two parts
   joined: docs/verify/2026-12-23-piece-refused/.
-- **Still to come:** the sun strips in a real room (the performance session).
+- **The sun strips in real rooms** (the performance session, looked at by the lead at 21:26 UTC): docs/perf/2026-12-23-sun-dots/, Maple Court, Medium and
+  High, noon and a low sun: no new dark line on a house wall, nothing lighter.
+- **On lane A's small set-piece batch** (c2641a290) it joins without a conflict; the whole local test runs on that commit before the check goes out.
