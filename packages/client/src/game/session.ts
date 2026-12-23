@@ -175,7 +175,7 @@ import {
   inHand,
   weaponCode,
   NPC_LOOKS as CARD_NPC_LOOKS,
-  MATCH_LIMITS,
+  vouchLine,
   MATCH_MIN_SECONDS,
   getLook as cardLook,
   DEFAULT_LOOK,
@@ -2915,7 +2915,7 @@ export class GameSession {
       const s = this.scores.find((x) => x.s === slot);
       const seconds = Math.round((now - Math.max(from, roundFrom)) / 1000);
       if (!s || seconds < MATCH_MIN_SECONDS) return [];
-      return [{ sub, result: matchResult(ev, slot, this.hud.team(slot)?.id ?? null), kills: s.k, deaths: s.d, seconds: Math.min(seconds, MATCH_LIMITS.seconds) }];
+      return [vouchLine(sub, matchResult(ev, slot, this.hud.team(slot)?.id ?? null), s.k, s.d, seconds)];
     });
     sendVouch({ code, mode: this.rules?.mode ?? 'core.deathmatch', lines });
   }

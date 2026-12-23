@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Fixed: Zombies and Horde: a wave could never end, because one of its enemies had risen outside the walls with no way in. They rise only where they can get to you, and one that gets lost comes up elsewhere.
+- Fixed: a match in which you down more than 500 enemies (a long Zombies match) counts in your career, up to 500 of them. Signed in, the whole match was lost.
 - MapMaker: a map's file keeps its sections in one order, so a file saved after one small change (a walk's point moved, a set piece placed) differs from the last only where the change is. It had moved the whole section to the end of the file.
 - Fixed: the shower's curtain and the small houseplant's leaves are there from behind too (they were drawn on one side only).
 - Fixed: ten of our own pieces had faces turned inside out: the Pediment's roof slopes (Capitol Mall), one shoulder of the Ornate Arch and the Market Canopy's cloth tips (Qasr Medina), the landing craft's port side, the temple banners' points, the gilded eagle's wing, the amphorae's handles.
