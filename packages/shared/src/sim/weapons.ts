@@ -253,8 +253,12 @@ export interface ProjectileSpec {
   retrievable?: boolean;
   /** Where it bursts, calls in `count` bombs falling from `height` m in a line `spacing` m apart along the thrower's facing. */
   airstrike?: { count: number; spacing: number; height: number; bomb: ProjectileSpec };
-  /** Deployable cover: where it lands it becomes a solid wall (half extents, metres) facing the thrower, with its own health. */
-  cover?: { half: [number, number, number]; health: number };
+  /**
+   * Deployable cover: where it lands it becomes a solid wall (half extents, metres) facing the thrower, with its own
+   * health. `each` (a weapon's, the Barrier Foam Cannon): how many of one player's stand at once; one more takes their
+   * oldest away. A weapon's cover is its own kind (its code) and gives its charge back where it can't set.
+   */
+  cover?: { half: [number, number, number]; health: number; each?: number };
   /** An Ammo Box Kit: where it lands it becomes an ammo box (sim/resupply.ts DEPLOYED_BOX), square to the thrower. */
   ammoBox?: boolean;
   /**
