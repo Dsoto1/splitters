@@ -1,0 +1,11 @@
+#!/bin/bash
+# CRADLE-5: browser runs one after another, each through the shared lock on its own (others get a turn in between).
+# usage: chain.sh "<name> <BUILD> <CLIENT> <script> [ENV=VAL ...]" ...
+cd /tmp/claude-0/s/846626614838/scratchpad/cradle5
+for job in "$@"; do
+  set -- $job
+  name=$1; build=$2; client=$3; script=$4; shift 4
+  echo "[chain] $(date -u +%H:%M:%S) queue $name" >> out/chain.log
+  env CHROMIUM=/opt/pw-browsers/chromium BUILD=$build CLIENT=$client "$@" /home/user/bin/heavy timeout 840 node scripts/$script > out/$name.log 2>&1
+  echo "[chain] $(date -u +%H:%M:%S) done $name exit $?" >> out/chain.log
+done

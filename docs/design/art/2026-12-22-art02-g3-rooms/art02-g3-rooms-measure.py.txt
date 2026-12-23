@@ -1,0 +1,583 @@
+# PROTO ART02-G3 (g3-rooms, 22 Dec 2026; evidence only): numbers from the pictures of
+# tools/proto/art02-g3-rooms-pictures.mjs. Each picture has a .json beside it with the screen places of wall regions
+# (worked out from the camera's own matrices); this reads the pixels inside them.
+#   python3 tools/proto/art02-g3-rooms-measure.py stats <raw dir> <out.json>
+#   python3 tools/proto/art02-g3-rooms-measure.py slit <raw dir> <out.json> [<crop dir>]
+# Grey level: 0.2126 R + 0.7152 G + 0.0722 B of the picture's own 8-bit values (0 to 255), as a greyscale copy shows it.
+# Luminance: the same weights on the values made linear (sRGB), 0 to 1; contrast = (L1 + 0.05) / (L2 + 0.05), WCAG's.
+import glob, json, math, os, sys
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+OUTDOOR = ('near', 'far')
+
+
+def project(j, P):
+    """A point of the map (m) on the picture (pixels; the third number is its depth in m): the camera rebuilt from the
+    picture's .json (its place, the stop's yaw and pitch, its field of view). Agrees with what the page itself worked
+    out through the camera's matrices to 0.05 px (`check` below)."""
+    C, yaw, pitch, fov = j['cam'], j['stop']['yaw'], j['stop']['pitch'], j['fov']
+    W, H = j['size']
+    f = (math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch))
+    r = (math.cos(yaw), 0, -math.sin(yaw))
+    u = (-math.sin(yaw) * math.sin(pitch), math.cos(pitch), -math.cos(yaw) * math.sin(pitch))
+    v = [P[i] - C[i] for i in range(3)]
+    X, Y, Z = (sum(v[i] * a[i] for i in range(3)) for a in (r, u, f))
+    if Z <= 0.05:
+        return (0, 0, Z)
+    t = math.tan(fov / 2)
+    return ((0.5 + 0.5 * X / (Z * t * W / H)) * W, (0.5 - 0.5 * Y / (Z * t)) * H, Z)
+
+
+def regions(door):
+    """The wall regions of a house (m), from its door's middle on the south wall line. The house: 12 x 8 m outside,
+    walls 0.5 m, floor at 0, ceiling at 3.5 m, the roof slab's edge 3.5 to 4 m, a parapet to 5 m and its coping.
+    South wall: the window's hole 0.7 to 3.3 m from the west face (0.9 to 2.5 m up), the door 4.5 to 7.5 m (3 m),
+    the arch 8.3 to 11.7 m (3.4 m)."""
+    dx, _, dz = door
+    xW, xE, zS, zN = dx - 6, dx + 6, dz, dz + 8
+    R = {}
+    onX = lambda x0, x1, y0, y1, z: [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)]
+    onZ = lambda z0, z1, y0, y1, x: [(x, y0, z0), (x, y0, z1), (x, y1, z1), (x, y1, z0)]
+    flat = lambda x0, x1, z0, z1, y: [(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)]
+    # Outside, the south wall. The stretch west of the door (0.6 to 4.3 m from the west face, 3.7 m: 7.4 repeats of the band).
+    a, b = xW + 0.6, xW + 4.3
+    R['S-wall'] = onX(a, b, 2.6, 2.95, zS)          # the wall right under the band, over the window
+    R['S-band'] = onX(a, b, 3.02, 3.48, zS - 0.03)  # the band (in a house without one: the wall's top half metre)
+    R['S-bandlow'] = onX(a, b, 3.03, 3.27, zS - 0.03)
+    R['S-bandtop'] = onX(a, b, 3.36, 3.48, zS - 0.03)
+    R['S-footW'] = onX(a, b, 0.05, 0.35, zS)        # the foot under the window: the damp band's full shade
+    R['S-tideW'] = onX(a, b, 0.42, 0.6, zS)         # its fade
+    R['S-dryW'] = onX(a, b, 0.66, 0.86, zS)         # the dry wall over it, under the window's sill
+    # Lane B's strip: the pier between the window and the door, 4 m from the west face, 0.6 m wide (the join of two wall pieces runs down its middle).
+    for k, y0, y1 in (('foot', 0.05, 0.35), ('tide', 0.42, 0.6), ('above', 0.7, 1.0), ('mid', 1.4, 2.4), ('under', 2.6, 2.95)):
+        R[f'S-pier-{k}'] = onX(xW + 3.7, xW + 4.3, y0, y1, zS)
+    # Over the band: the roof slab's edge (plain), or the cornice's band and cap standing before it; the parapet; its coping.
+    c, d = xW + 0.6, xE - 0.6
+    R['S-slab'] = onX(c, d, 3.55, 3.8, zS)
+    R['S-slabtop'] = onX(c, d, 3.86, 3.98, zS)
+    R['S-cornice'] = onX(c, d, 3.55, 3.8, zS - 0.1)
+    R['S-cap'] = onX(c, d, 3.87, 4.01, zS - 0.21)
+    R['S-parapet'] = onX(c, d, 4.2, 4.8, zS)
+    R['S-coping'] = onX(c, d, 5.02, 5.08, zS)
+    # Inside: each wall's inner face. The south wall west of the door (over the window) and over the door.
+    for k, y0, y1 in (('mid', 1.2, 2.4), ('under', 2.55, 2.95), ('band', 3.02, 3.48), ('join', 3.42, 3.5)):
+        R[f'inN-{k}'] = onX(xW + 0.8, xE - 0.8, y0, y1, zN - 0.5)
+        R[f'inE-{k}'] = onZ(zS + 0.8, zN - 0.8, y0, y1, xE - 0.5)
+        R[f'inW-{k}'] = onZ(zS + 0.8, zN - 0.8, y0, y1, xW + 0.5)
+        if k != 'mid':
+            R[f'inS-{k}'] = onX(xW + 0.8, xW + 4.2, y0, y1, zS + 0.5)
+    R['inS-mid'] = onX(xW + 3.7, xW + 4.3, 1.2, 2.4, zS + 0.5)
+    R['inS-banddoor'] = onX(xW + 4.6, xW + 7.4, 3.02, 3.48, zS + 0.5)
+    # The floor in strips a metre deep from the south wall northwards, the whole floor, the ceiling.
+    for i in range(7):
+        R[f'floor-z{i}'] = flat(xW + 0.7, xE - 0.7, zS + 0.5 + i, zS + 1.5 + i, 0)
+    R['floor'] = flat(xW + 0.7, xE - 0.7, zS + 0.7, zN - 0.7, 0)
+    R['ceiling'] = flat(xW + 1, xE - 1, zS + 1, zN - 1, 3.5)
+    return R
+
+
+def load(png):
+    rgb = np.asarray(Image.open(png).convert('RGB')).astype(np.float64)
+    grey = rgb @ np.array([0.2126, 0.7152, 0.0722])
+    c = rgb / 255.0
+    lin = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    lum = lin @ np.array([0.2126, 0.7152, 0.0722])
+    return rgb, grey, lum
+
+
+def camera_space(j, P):
+    """A point of the map in the camera's frame: right, up, forward (m)."""
+    C, yaw, pitch = j['cam'], j['stop']['yaw'], j['stop']['pitch']
+    f = (math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch))
+    r = (math.cos(yaw), 0, -math.sin(yaw))
+    u = (-math.sin(yaw) * math.sin(pitch), math.cos(pitch), -math.cos(yaw) * math.sin(pitch))
+    v = [P[i] - C[i] for i in range(3)]
+    return tuple(sum(v[i] * a[i] for i in range(3)) for a in (r, u, f))
+
+
+def region_mask(j, world, w, h, shrink=1, least=40):
+    """The pixels of a flat region of the house (its corners in m) on the picture, a pixel in from its edge: the part
+    of it in front of the camera (cut at 0.3 m before the eye), as far as it lies on the picture. None under `least` pixels."""
+    pts = [camera_space(j, p) for p in world]
+    near = 0.3
+    cut = []
+    for i, a in enumerate(pts):
+        b = pts[(i + 1) % len(pts)]
+        if a[2] >= near:
+            cut.append(a)
+        if (a[2] >= near) != (b[2] >= near):
+            t = (near - a[2]) / (b[2] - a[2])
+            cut.append(tuple(a[k] + t * (b[k] - a[k]) for k in range(3)))
+    if len(cut) < 3:
+        return None
+    t = math.tan(j['fov'] / 2)
+    W, H = j['size']
+    scr = [((0.5 + 0.5 * X / (Z * t * W / H)) * W, (0.5 - 0.5 * Y / (Z * t)) * H) for X, Y, Z in cut]
+    im = Image.new('L', (w, h), 0)
+    ImageDraw.Draw(im).polygon(scr, fill=255)
+    on = np.asarray(im) > 0
+    if shrink and on.sum() > 60:
+        small = np.asarray(im.filter(ImageFilter.MinFilter(3))) > 0
+        if small.sum() >= least:
+            on = small
+    return on if on.sum() >= least else None
+
+
+def stats(grey, lum, rgb, m):
+    g = grey[m]
+    out = {
+        'n': int(m.sum()), 'mean': round(float(g.mean()), 2), 'std': round(float(g.std()), 2),
+        'p05': round(float(np.percentile(g, 5)), 1), 'p50': round(float(np.percentile(g, 50)), 1), 'p95': round(float(np.percentile(g, 95)), 1),
+        'p99': round(float(np.percentile(g, 99)), 1), 'max': round(float(g.max()), 1), 'min': round(float(g.min()), 1),
+        'lum': round(float(lum[m].mean()), 5), 'rgb': [round(float(v), 1) for v in rgb[m].mean(axis=0)],
+    }
+    # Along the region (its columns): the means of its columns, for a pattern's swing and for a dark hairline.
+    ys, xs = np.nonzero(m)
+    cols = np.array([grey[ys[xs == x], x].mean() for x in range(xs.min(), xs.max() + 1) if (xs == x).sum() >= 2])
+    if len(cols) >= 6:
+        med = float(np.median(cols))
+        out['cols'] = {'n': len(cols), 'p05': round(float(np.percentile(cols, 5)), 1), 'p95': round(float(np.percentile(cols, 95)), 1), 'median': round(med, 1), 'min': round(float(cols.min()), 1), 'argmin': int(xs.min() + int(cols.argmin()))}
+    return out
+
+
+def cmd_stats(raw, out):
+    res = {}
+    worst = 0.0
+    for js in sorted(glob.glob(os.path.join(raw, '*.json'))):
+        j = json.load(open(js))
+        png = js[:-5] + '.png'
+        if not os.path.exists(png) or 'regions' not in j:
+            continue
+        rgb, grey, lum = load(png)
+        h, w = grey.shape
+        outdoor = j['stop']['name'] in OUTDOOR
+        # (The check: the page's own projection of the band against this file's.)
+        dx, _, dz = j['door']
+        for key, pts in (('S-band', [(dx - 5.4, 3.02, dz - 0.03), (dx + 2, 3.48, dz - 0.03)]), ('inS-band', [(dx - 5.2, 3.02, dz + 0.5), (dx + 2, 3.48, dz + 0.5)])):
+            for a, b in zip((j['regions'][key][0], j['regions'][key][2]), (project(j, p) for p in pts)):
+                if a[2] > 0.3 and b[2] > 0.3:
+                    worst = max(worst, abs(a[0] - b[0]), abs(a[1] - b[1]))
+        regs = {}
+        for k, world in regions(j['door']).items():
+            # Outside the south wall's regions; inside the inner faces', the floor's and the ceiling's (the room is empty: nothing hides them).
+            if outdoor != k.startswith('S-'):
+                continue
+            m = region_mask(j, world, w, h)
+            if m is None:
+                continue
+            regs[k] = stats(grey, lum, rgb, m)
+            # Its size on the screen: how wide and how high (pixels), along its lower edge and its west edge (when all of it is before the eye).
+            quad = [project(j, p) for p in world]
+            if all(q[2] > 0.3 for q in quad):
+                regs[k]['px'] = [round(math.hypot(quad[1][0] - quad[0][0], quad[1][1] - quad[0][1]), 1), round(math.hypot(quad[3][0] - quad[0][0], quad[3][1] - quad[0][1]), 1)]
+        res[os.path.basename(png)] = {
+            'house': j['house'], 'stop': j['stop']['name'], 'quality': j['quality'], 'tag': j['tag'], 'light': j.get('light'), 'query': j.get('query'),
+            'exposure': j['exposure'], 'cam': j['cam'], 'sun': j['scene']['sun']['direction'] if j['scene'].get('sun') else None,
+            'shadows': j['scene']['shadows']['kind'] if j['scene'].get('shadows') else None, 'skirts': j['scene']['skirts']['triangles'],
+            'whole': {'mean': round(float(grey.mean()), 2), 'p99': round(float(np.percentile(grey, 99)), 1)}, 'regions': regs,
+        }
+    json.dump(res, open(out, 'w'), indent=1)
+    print('pictures', len(res), '->', out, '· the page\'s projection against this file\'s: worst', round(worst, 2), 'px')
+
+
+# ---- The sun slit (TRIM-SUN-SLIT): the same house at the same stop with the strips off (the control) and on. ----
+SURFACES = ('floor', 'ceiling', 'south', 'north', 'east', 'west')
+
+
+def room_hits(j):
+    """For every pixel of an indoor picture: which face of the room the eye's ray meets (an index into SURFACES; -1:
+    the outdoors, seen through the window, the door or the arch, or the camera is not in the room) and where (m):
+    `along`: east of the door's middle (north of the south wall's inner face for the east and west walls), `up`: over
+    the floor (for the floor and the ceiling: north of the south wall's inner face)."""
+    W, H = j['size']
+    C, yaw, pitch, t = j['cam'], j['stop']['yaw'], j['stop']['pitch'], math.tan(j['fov'] / 2)
+    f = np.array([math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch)])
+    r = np.array([math.cos(yaw), 0, -math.sin(yaw)])
+    u = np.array([-math.sin(yaw) * math.sin(pitch), math.cos(pitch), -math.cos(yaw) * math.sin(pitch)])
+    xs, ys = np.meshgrid(np.arange(W) + 0.5, np.arange(H) + 0.5)
+    d = ((xs / W - 0.5) * 2 * t * W / H)[..., None] * r + (-(ys / H - 0.5) * 2 * t)[..., None] * u + f
+    dx, _, dz = j['door']
+    lo = np.array([dx - 5.5, 0.0, dz + 0.5])
+    hi = np.array([dx + 5.5, 3.5, dz + 7.5])
+    c = np.array(C, dtype=float)
+    surf = np.full((H, W), -1)
+    if not (np.all(c > lo) and np.all(c < hi)):
+        return surf, np.zeros((H, W)), np.zeros((H, W))
+    best = np.full((H, W), np.inf)
+    # (axis, at, name): the six faces of the room's inside.
+    for axis, at, name in ((1, lo[1], 'floor'), (1, hi[1], 'ceiling'), (2, lo[2], 'south'), (2, hi[2], 'north'), (0, hi[0], 'east'), (0, lo[0], 'west')):
+        with np.errstate(divide='ignore', invalid='ignore'):
+            k = (at - c[axis]) / d[..., axis]
+        ok = (k > 1e-6) & (k < best)
+        best = np.where(ok, k, best)
+        surf = np.where(ok, SURFACES.index(name), surf)
+    P = c + best[..., None] * d
+    east, up, north = P[..., 0] - dx, P[..., 1], P[..., 2] - (dz + 0.5)
+    s = SURFACES.index
+    along = np.where((surf == s('east')) | (surf == s('west')), north, east)
+    upv = np.where((surf == s('floor')) | (surf == s('ceiling')), north, up)
+    # The outdoors: the south wall's openings (the window 0.9 to 2.5 m, the door with its frame to 3.16 m, the arch to 3.4 m), 6 cm round each.
+    south = surf == s('south')
+    hole = ((east > -5.36) & (east < -2.64) & (up > 0.84) & (up < 2.56)) | ((east > -1.72) & (east < 1.72) & (up < 3.22)) | ((east > 2.69) & (east < 5.31) & (up < 3.46))
+    surf = np.where(south & hole, -1, surf)
+    return surf, along, upv
+
+
+def cmd_slit(raw, out, crops=None):
+    """
+    For each indoor picture <q>-noskirts-<stop>-<house>.png with its twin <q>-<stop>-<house>.png, on the room's own
+    faces only (what shows through the window, the door and the arch is left out: far trees differ from run to run):
+    `gone`: pixels the strips make darker by 8 grey levels or more (the sun the strips keep out), by face, and where on
+    the face they lie; `new`: pixels the strips make brighter by 8 or more (a strip only casts shadow: none expected).
+    `line`: the gone pixels against the pixels 3 to 6 away from them on the same face, in the control, with the strips
+    on, and in the plain house with the strips on: a line left over would stand out in the second as it does not in the third.
+    """
+    res = {}
+    for off in sorted(glob.glob(os.path.join(raw, '*-noskirts-*.png'))):
+        base = os.path.basename(off)
+        on = os.path.join(raw, base.replace('-noskirts', ''))
+        if not os.path.exists(on):
+            continue
+        j = json.load(open(off[:-4] + '.json'))
+        jo = json.load(open(on[:-4] + '.json'))
+        _, g_off, _ = load(off)
+        _, g_on, _ = load(on)
+        surf, along, up = room_hits(j)
+        if j['stop']['name'] == 'inN':
+            # (At inN the player stands 1.1 m from the plank door, which swings open by itself: its leaf shows at the
+            # picture's right edge in some takes and not in others. Those columns are left out.)
+            surf[:, 830:] = -1
+        room = surf >= 0
+        d = np.where(room, g_off - g_on, 0.0)
+        gone = d >= 8
+        new = d <= -8
+        entry = {
+            'house': j['house'], 'stop': j['stop']['name'], 'quality': j['quality'], 'light': j.get('light'),
+            'exposure': [j['exposure'], jo['exposure']], 'skirtTriangles': [j['scene']['skirts']['triangles'], jo['scene']['skirts']['triangles']],
+            'roomPixels': int(room.sum()),
+            'gone': {'pixels': int(gone.sum()), 'mean': round(float(d[gone].mean()), 1) if gone.any() else 0, 'max': round(float(d.max()), 1), 'over16': int((d >= 16).sum()), 'over32': int((d >= 32).sum())},
+            'new': {'pixels': int(new.sum()), 'min': round(float(d.min()), 1)},
+            'noise': {'over2': int((np.abs(d) >= 2).sum()), 'over4': int((np.abs(d) >= 4).sum())},
+            'faces': {},
+        }
+        for i, name in enumerate(SURFACES):
+            m = gone & (surf == i)
+            if m.sum() < 4:
+                continue
+            a, b = along[m], up[m]
+            e = {'pixels': int(m.sum()), 'mean': round(float(d[m].mean()), 1), 'max': round(float(d[m].max()), 1)}
+            if name == 'floor':
+                # By the place a line through each sunlit wall's top would fall (sun_lines): the pixels within 15 cm of it.
+                e['lines'] = {}
+                near = np.zeros_like(m)
+                for wall, at in sun_lines(j).items():
+                    across = up if wall == 'south' else (5.5 - along if wall == 'east' else along + 5.5)
+                    run = along if wall == 'south' else up
+                    mm = m & (np.abs(across - at) < 0.15)
+                    near |= m & (np.abs(across - at) < 0.25)
+                    if mm.sum() >= 4:
+                        e['lines'][wall] = {'predicted': at, 'pixels': int(mm.sum()), 'across': [round(float(np.percentile(across[mm], q)), 2) for q in (25, 50, 75)],
+                                            'run': [round(float(run[mm].min()), 2), round(float(run[mm].max()), 2)], 'mean': round(float(d[mm].mean()), 1), 'max': round(float(d[mm].max()), 1)}
+                e['elsewhere'] = int((m & ~near).sum())
+            if name in ('floor', 'ceiling'):
+                # How far north of the south wall's inner face (m): the middle half of the pixels, and the run east-west.
+                e['northOfSouthWall'] = [round(float(np.percentile(b, q)), 2) for q in (5, 25, 50, 75, 95)]
+                e['eastOfDoor'] = [round(float(a.min()), 2), round(float(a.max()), 2)]
+                # The stretches of it east-west (m east of the door's middle), in quarter metres with 3 pixels or more.
+                bins = np.bincount(np.floor((a + 5.5) * 4).astype(int).clip(0, 43), minlength=44) >= 3
+                runs, start = [], None
+                for q in range(45):
+                    if q < 44 and bins[q]:
+                        start = q if start is None else start
+                    elif start is not None:
+                        runs.append([start / 4 - 5.5, q / 4 - 5.5])
+                        start = None
+                e['stretches'] = runs
+                if name == 'floor':
+                    # Across the line: the floor's grey in strips 3 cm deep, 1.35 to 1.95 m north of the south wall, over
+                    # the stretches above (the control, the strips on): the line is the bump in the first.
+                    med = float(np.percentile(b, 50))
+                    cols = np.zeros_like(gone)
+                    for r0, r1 in runs:
+                        cols |= (along >= r0) & (along < r1)
+                    prof = {}
+                    shots = [('off', g_off), ('on', g_on)]
+                    # (And the plain house of the same wall at this stop, strips on: the same floor with no trim over it.)
+                    plain = os.path.join(raw, base.replace('-noskirts', '').replace(f"-{j['house']}.png", f"-{j['house'][0]}0.png"))
+                    if os.path.exists(plain) and j['house'][1] != '0':
+                        shots.append(('plain', load(plain)[1]))
+                    for key, g in shots:
+                        row = []
+                        for q in range(-10, 11):
+                            mm = (surf == i) & cols & (up >= med + q * 0.03 - 0.015) & (up < med + q * 0.03 + 0.015)
+                            row.append(round(float(g[mm].mean()), 1) if mm.sum() >= 5 else None)
+                        prof[key] = row
+                    e['across'] = {'middle': round(med, 2), 'step': 0.03, **prof}
+                    # The line's height: the most a strip within 6 cm of the middle stands over the strips 9 to 15 cm
+                    # either side of it; and the same against the plain house's floor, strip by strip.
+                    side = lambda row: float(np.mean([v for q, v in enumerate(row) if v is not None and 3 <= abs(q - 10) <= 5]))
+                    peak = lambda row: max(v for q, v in enumerate(row) if v is not None and abs(q - 10) <= 2)
+                    e['bump'] = {key: round(peak(prof[key]) - side(prof[key]), 2) for key in prof}
+                    if 'plain' in prof:
+                        e['overPlain'] = {key: round(max(v - w for q, (v, w) in enumerate(zip(prof[key], prof['plain'])) if v is not None and w is not None and abs(q - 10) <= 2), 2) for key in ('off', 'on')}
+            else:
+                e['up'] = [round(float(np.percentile(b, q)), 2) for q in (5, 50, 95)]
+                e['along'] = [round(float(a.min()), 2), round(float(a.max()), 2)]
+            entry['faces'][name] = e
+        if gone.sum() >= 6:
+            ys, xs = np.nonzero(gone)
+            entry['gone']['box'] = [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())]
+            im = Image.fromarray((gone * 255).astype(np.uint8))
+            near = np.asarray(im.filter(ImageFilter.MaxFilter(5))) > 0
+            wide = np.asarray(im.filter(ImageFilter.MaxFilter(13))) > 0
+            ring = wide & ~near & room
+            line = lambda g: round(float(g[gone].mean() - g[ring].mean()), 2)
+            entry['line'] = {'pixels': int(gone.sum()), 'ringPixels': int(ring.sum()), 'off': line(g_off), 'on': line(g_on)}
+            # The plain house of the same wall at the same stop: what "no line at all" reads on these pixels (strips on, and off).
+            for key, tagged in (('plain', base.replace('-noskirts', '')), ('plainOff', base)):
+                plain = os.path.join(raw, tagged.replace(f"-{j['house']}.png", f"-{j['house'][0]}0.png"))
+                if os.path.exists(plain) and j['house'][1] != '0':
+                    _, g_p, _ = load(plain)
+                    entry['line'][key] = line(g_p)
+        res[base] = entry
+    json.dump(res, open(out, 'w'), indent=1)
+    for k, e in res.items():
+        print(k, 'gone', e['gone'], 'new', e['new'], 'noise', e['noise'], e.get('line', ''))
+        for n, f in e['faces'].items():
+            print('    ', n, f)
+
+
+# ---- What is left of the line with the strips on: the trimmed house against the plain house with the same floor. ----
+def same_floor_plain(house):
+    """The plain house whose floor is pixel for pixel this house's (same material at the same place in its pattern), or None.
+    The houses stand 40 m apart: the limestone floor repeats every 3 m, so only houses 3 places apart match (j3 and j0,
+    p3 and p0, t3 and t0); the sandstone tiles of the q houses repeat every 0.5 m, so all three match."""
+    return {'j3': 'j0', 'p3': 'p0', 't3': 't0', 'q3': 'q0', 'qc': 'q0'}.get(house)
+
+
+def sun_lines(j):
+    """Where a line of sun through the top of a sunlit wall falls on the room's floor, from the scene's own sun
+    direction: the corner of the cornice's cap (its top 4.04 m up) and the parapet's face lets it through, and it lands
+    4.04 m lower. For the south wall: m north of its inner face. For the east wall (lit when the light travels west):
+    m west of its inner face. The walls are 0.5 m thick. None for a wall whose line would fall inside the wall."""
+    dx, dy, dz = j['scene']['sun']['direction']
+    out = {}
+    if dz > 0 and 4.04 * dz / -dy - 0.5 > 0.05:
+        out['south'] = round(4.04 * dz / -dy - 0.5, 3)
+    if dx < 0 and 4.04 * -dx / -dy - 0.5 > 0.05:
+        out['east'] = round(4.04 * -dx / -dy - 0.5, 3)
+    if dx > 0 and 4.04 * dx / -dy - 0.5 > 0.05:
+        out['west'] = round(4.04 * dx / -dy - 0.5, 3)
+    return out
+
+
+def cmd_left(raw, out):
+    """
+    For each indoor picture <q>-<stop>-<house>.png taken with the strips on (as shipped) whose house has such a plain
+    twin: the floor pixels within 15 cm of the line's place (sun_lines; at hour 12.25: 1.655 m north of the south
+    wall's inner face) that are 6 grey levels or more brighter than the plain house's, grouped into dots (pixels less
+    than 15 cm apart along the line). The rest of the floor is counted too: there the two houses differ only along the
+    edges of the sun's own patches (window, door, arch), which a cornice or a damp foot shifts by a pixel.
+    """
+    res = {}
+    for png in sorted(glob.glob(os.path.join(raw, '*.png'))):
+        base = os.path.basename(png)
+        j = json.load(open(png[:-4] + '.json'))
+        if 'noskirts' in j['tag'] or j['stop']['name'] in ('near', 'far', 'corner'):
+            continue
+        twin = same_floor_plain(j['house'])
+        tpng = os.path.join(raw, base.replace(f"-{j['house']}.png", f'-{twin}.png')) if twin else None
+        if not tpng or not os.path.exists(tpng):
+            continue
+        g, gp = load(png)[1], load(tpng)[1]
+        surf, along, up = room_hits(j)
+        fl = surf == 0
+        d = np.where(fl, g - gp, 0.0)
+        lines = sun_lines(j)
+        entry = {'house': j['house'], 'twin': twin, 'stop': j['stop']['name'], 'quality': j['quality'], 'light': j.get('light'), 'lines': lines, 'inView': False, 'dots': [], 'runInView': {}}
+        near_any = np.zeros_like(fl)
+        band_any = np.zeros_like(fl)
+        for wall, at in lines.items():
+            # across: the distance from the wall's inner face; run: the place along the line.
+            across = up if wall == 'south' else (5.5 - along if wall == 'east' else along + 5.5)
+            run = along if wall == 'south' else up
+            band = fl & (np.abs(across - at) < 0.15)
+            near_any |= fl & (np.abs(across - at) < 0.25)
+            band_any |= band
+            if band.sum() < 50:
+                continue
+            entry['inView'] = True
+            entry['runInView'][wall] = np.unique(np.floor(run[band] * 10).astype(int)).size / 10
+            m = band & (d >= 6)
+            if not m.any():
+                continue
+            order = np.argsort(run[m])
+            al, ac, dd = run[m][order], across[m][order], d[m][order]
+            start = 0
+            for i in range(1, len(al) + 1):
+                if i == len(al) or al[i] - al[i - 1] > 0.15:
+                    seg = slice(start, i)
+                    if i - start >= 3:
+                        entry['dots'].append({'line': wall, 'along': [round(float(al[seg].min()), 2), round(float(al[seg].max()), 2)], 'across': [round(float(ac[seg].min()), 2), round(float(ac[seg].max()), 2)],
+                                              'pixels': i - start, 'most': round(float(dd[seg].max()), 1), 'mean': round(float(dd[seg].mean()), 1)})
+                    start = i
+        if entry['inView']:
+            rest = fl & ~near_any
+            entry['restOver8'] = int((rest & (np.abs(d) >= 8)).sum())
+            entry['plainBrighter'] = int((band_any & (d <= -6)).sum())
+        res[base] = entry
+    json.dump(res, open(out, 'w'), indent=1)
+    for k, e in res.items():
+        print(k, e)
+
+
+# ---- The numbers of the write-up, as tables (markdown), from the two files above. ----
+def cmd_tables(stats_file, slit_file=None, left_file=None):
+    d = json.load(open(stats_file))
+
+    def reg(tag, stop, house, key):
+        return d.get(f'{tag}-{stop}-{house}.png', {}).get('regions', {}).get(key)
+
+    def g(tag, stop, house, key, what='mean'):
+        r = reg(tag, stop, house, key)
+        return None if r is None else r[what]
+
+    def f1(v):
+        return '–' if v is None else f'{v:.1f}'
+
+    def ratio(a, b):
+        """WCAG contrast of two regions, from their mean linear luminance: (lighter + 0.05) / (darker + 0.05)."""
+        if a is None or b is None:
+            return None
+        hi, lo = max(a['lum'], b['lum']), min(a['lum'], b['lum'])
+        return (hi + 0.05) / (lo + 0.05)
+
+    def pct(a, b):
+        """How much darker a is than b, in per cent of b's grey level."""
+        return None if a is None or b is None else (1 - a / b) * 100
+
+    def table(head, rows):
+        print('| ' + ' | '.join(head) + ' |')
+        print('|' + '|'.join(['---'] + ['---:'] * (len(head) - 1)) + '|')
+        for r in rows:
+            print('| ' + ' | '.join(str(c) for c in r) + ' |')
+        print()
+
+    tags = [t for t in ('high', 'medium', 'low') if any(k.startswith(t + '-near-') for k in d)]
+    walls = [w for w in 'jqpt' if f'high-near-{w}0.png' in d]
+    name = {'j': 'ochre', 'q': 'ivory (lane B\'s house)', 'p': 'ivory wall, ochre house\'s trim', 't': 'ivory tile wall'}
+
+    print('### Outdoors: the south wall, grey levels (0 to 255, mean of the region)\n')
+    for tag in tags:
+        for stop, dist in (('near', '6 m'), ('far', '18 m')):
+            houses = [w + v for w in walls for v in ('0', 'c', '3') if f'{tag}-{stop}-{w}{v}.png' in d]
+            if not houses:
+                continue
+            print(f'{tag.capitalize()}, {dist}:\n')
+            rows = []
+            for label, key, what in (
+                ('wall under the band (2.6 to 2.95 m)', 'S-wall', 'mean'), ('the band\'s place (3.02 to 3.48 m)', 'S-band', 'mean'),
+                ('· its darkest 5 %', 'S-band', 'p05'), ('· its lightest 5 %', 'S-band', 'p95'), ('· its lower half (3.03 to 3.27 m)', 'S-bandlow', 'mean'),
+                ('· its top (3.36 to 3.48 m)', 'S-bandtop', 'mean'), ('roof slab\'s edge or cornice band (3.55 to 3.8 m)', 'S-slab', 'mean'),
+                ('slab\'s edge top or cornice cap (3.87 to 4 m)', 'S-slabtop', 'mean'), ('parapet (4.2 to 4.8 m)', 'S-parapet', 'mean'), ('coping (5.02 to 5.08 m)', 'S-coping', 'mean'),
+                ('foot (0.05 to 0.35 m)', 'S-footW', 'mean'), ('fade (0.42 to 0.6 m)', 'S-tideW', 'mean'), ('wall over the foot (0.66 to 0.86 m)', 'S-dryW', 'mean'),
+            ):
+                # (A cornice stands 10 cm and its cap 21 cm before the wall: its regions are taken on its own faces.)
+                swap = {'S-slab': 'S-cornice', 'S-slabtop': 'S-cap'}
+                rows.append([label] + [f1(g(tag, stop, h, swap.get(key, key) if h[1] != '0' else key, what)) for h in houses])
+            table(['region'] + houses, rows)
+
+    print('### The band against the wall under it (look D houses)\n')
+    rows = []
+    for tag in tags:
+        for stop, dist in (('near', '6 m'), ('far', '18 m')):
+            for w in walls:
+                h = w + '3'
+                b, wl = reg(tag, stop, h, 'S-band'), reg(tag, stop, h, 'S-wall')
+                if b is None or wl is None:
+                    continue
+                px = b.get('px', [0, 0])
+                rows.append([f'{tag.capitalize()}, {dist}, {h} ({name[w]})', f1(wl['mean']), f1(b['mean']), f1(wl['mean'] - b['mean']), f1(pct(b['mean'], wl['mean'])) + ' %', f'{ratio(b, wl):.2f}', f1(b['p05']), f1(b['p95']), f1(b['p95'] - wl['mean']), f'{px[1]:.1f}', f'{px[0] / 7.4:.1f}'])
+    table(['picture', 'wall', 'band (mean)', 'difference', 'band darker by', 'contrast (WCAG)', 'band\'s dark', 'band\'s light', 'band\'s light minus wall', 'band\'s height (px)', 'one repeat (px)'], rows)
+
+    print('### The damp foot against the dry wall (under the window)\n')
+    rows = []
+    for tag in tags:
+        for stop, dist in (('near', '6 m'), ('far', '18 m')):
+            for w in walls:
+                d3, d0 = w + '3', w + '0'
+                a, b, c0, e0 = reg(tag, stop, d3, 'S-footW'), reg(tag, stop, d3, 'S-dryW'), reg(tag, stop, d0, 'S-footW'), reg(tag, stop, d0, 'S-dryW')
+                if None in (a, b, c0, e0):
+                    continue
+                rows.append([f'{tag.capitalize()}, {dist}, {name[w]}', f1(e0['mean']), f1(c0['mean']), f1(pct(c0['mean'], e0['mean'])) + ' %', f1(b['mean']), f1(a['mean']), f1(pct(a['mean'], b['mean'])) + ' %', f'{ratio(a, b):.2f}', f1(c0['mean'] - a['mean']), f1(pct(a['mean'], c0['mean'])) + ' %', f1(g(tag, stop, d3, 'S-tideW'))])
+    table(['picture', 'plain: wall over the foot', 'plain: foot', 'plain: foot darker by', 'D: wall over the foot', 'D: damp foot', 'D: foot darker by', 'D: contrast (WCAG)', 'damp foot against the plain foot', 'in per cent', 'D: the fade'], rows)
+
+    print('### The roof slab\'s edge (the stripe) and the cornice\n')
+    rows = []
+    for tag in tags:
+        for stop, dist in (('near', '6 m'), ('far', '18 m')):
+            for w in walls:
+                for v, what in (('0', 'plain'), ('c', 'cornice alone'), ('3', 'look D')):
+                    h = w + v
+                    wl, sl, cap, par = reg(tag, stop, h, 'S-wall'), reg(tag, stop, h, 'S-slab' if v == '0' else 'S-cornice'), reg(tag, stop, h, 'S-slabtop' if v == '0' else 'S-cap'), reg(tag, stop, h, 'S-parapet')
+                    if None in (wl, sl, cap, par):
+                        continue
+                    rows.append([f'{tag.capitalize()}, {dist}, {h} ({name[w]}, {what})', f1(wl['mean']), f1(sl['mean']), f1(sl['mean'] - wl['mean']), f'{ratio(sl, wl):.2f}', f1(cap['mean']), f1(par['mean']), f1(sl['mean'] - par['mean'])])
+    table(['picture', 'wall', 'slab\'s edge / cornice band', 'minus wall', 'contrast (WCAG)', 'slab\'s edge top / cap', 'parapet', 'edge minus parapet'], rows)
+
+    print('### Indoors: the band against the wall under it, each wall from the stop that faces it\n')
+    rows = []
+    for tag in [t for t in ('high', 'medium', 'low')]:
+        for w in walls:
+            for v in ('0', 'c', '3'):
+                h = w + v
+                for stop, wall in (('inside', 'inS'), ('inN', 'inN'), ('inE', 'inE'), ('inW', 'inW')):
+                    b, u, jn, md = reg(tag, stop, h, wall + '-band'), reg(tag, stop, h, wall + '-under'), reg(tag, stop, h, wall + '-join'), reg(tag, stop, h, wall + '-mid')
+                    if b is None or u is None:
+                        continue
+                    e = d[f'{tag}-{stop}-{h}.png']
+                    rows.append([f'{tag.capitalize()}, {h}, {stop}: {wall[2]} wall', f1(u['mean']), f1(b['mean']), f1(u['mean'] - b['mean']), f'{ratio(b, u):.2f}', f1(b['p05']), f1(b['p95']), f1(jn['mean']) if jn else '–', f1(md['mean']) if md else '–', f1(g(tag, stop, h, 'floor')), f1(g(tag, stop, h, 'ceiling')), e['exposure']])
+    table(['picture', 'wall under the band', 'the band\'s place', 'difference', 'contrast (WCAG)', 'its dark', 'its light', 'its top 8 cm', 'wall, middle', 'floor', 'ceiling', 'exposure'], rows)
+
+    if slit_file and os.path.exists(slit_file):
+        sl = json.load(open(slit_file))
+        print('### The sun slit: the strips off (the control) against on, the same house at the same stop\n')
+        print('Only the room\'s own faces are counted (not what shows through the window, the door and the arch). "Darkened": pixels 8 grey levels or more darker with the strips on.\n')
+        rows = []
+        for k, e in sl.items():
+            f = e['faces'].get('floor', {})
+            others = ', '.join(f"{n} {v['pixels']}" for n, v in e['faces'].items() if n != 'floor') or 'none'
+            north = f.get('northOfSouthWall')
+            line = north and north[2] > 1.2
+            rows.append([k.replace('.png', ''), e.get('light') or '', f"{e['skirtTriangles'][0]} / {e['skirtTriangles'][1]}", e['gone']['pixels'], e['gone']['max'], e['new']['pixels'],
+                         f.get('pixels', 0), f"{north[1]} to {north[3]}" if north else '–',
+                         '; '.join(f'{a:g} to {b:g}' for a, b in f.get('stretches', [])) or '–',
+                         f"{f['bump']['off']:.1f}" if line and 'bump' in f else '–', f"{f['bump']['on']:.1f}" if line and 'bump' in f else '–',
+                         f"{f['bump']['plain']:.1f}" if line and 'plain' in f.get('bump', {}) else '–', others])
+        table(['control picture', 'light', 'strip triangles off / on', 'pixels darkened', 'most (grey levels)', 'pixels brightened by 8 or more', 'of them on the floor',
+               'm north of the south wall (middle half)', 'stretches (m east of the door\'s middle)', 'line over the floor beside it: strips off', 'strips on', 'plain house', 'on other faces'], rows)
+    if left_file:
+        lf = json.load(open(left_file))
+        print('### What is left of the line with the strips on (as shipped): the trimmed house against the plain house with the same floor\n')
+        print('Floor pixels within 15 cm of the line\'s place that are 6 grey levels or more brighter than the plain house\'s, grouped into dots. "Along": m east of the door\'s middle (the south wall\'s line) or m north of the south wall (the east wall\'s line, default light only).\n')
+        rows = []
+        for k, e in lf.items():
+            where = ', '.join(f'{w} wall\'s at {v:g} m' for w, v in e['lines'].items())
+            if not e.get('inView'):
+                rows.append([k.replace('.png', ''), e.get('light') or '', e['twin'], where, 'not in view', '', '', '', ''])
+                continue
+            dots = '; '.join(f"{d['line']}: {d['along'][0]:g} to {d['along'][1]:g} m ({round((d['along'][1] - d['along'][0]) * 100)} cm), {d['pixels']} px, +{d['most']:g} (mean +{d['mean']:g})" for d in e['dots']) or 'none'
+            rows.append([k.replace('.png', ''), e.get('light') or '', e['twin'], where, ', '.join(f'{w} {v:g}' for w, v in e['runInView'].items()), len(e['dots']), dots, e['plainBrighter'], e['restOver8']])
+        table(['picture (strips on)', 'light', 'plain twin', 'the line\'s place', 'run in view (m)', 'dots', 'each: along (length), pixels, most over the plain floor', 'pixels there where the plain house is brighter by 6 or more', 'pixels 8 or more apart on the rest of the floor'], rows)
+
+
+if __name__ == '__main__':
+    if sys.argv[1] == 'tables':
+        cmd_tables(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None, sys.argv[4] if len(sys.argv) > 4 else None)
+    elif sys.argv[1] == 'stats':
+        cmd_stats(sys.argv[2], sys.argv[3])
+    elif sys.argv[1] == 'slit':
+        cmd_slit(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else None)
+    elif sys.argv[1] == 'left':
+        cmd_left(sys.argv[2], sys.argv[3])

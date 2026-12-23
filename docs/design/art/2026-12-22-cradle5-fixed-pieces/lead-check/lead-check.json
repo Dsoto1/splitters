@@ -1,0 +1,95 @@
+{
+  "room2x1": {
+    "hasBuildingData": true,
+    "trimBoxes": 48,
+    "kinds": {
+      "frieze": 12,
+      "damp": 24,
+      "cornice": 12
+    },
+    "parts": 20
+  },
+  "roomPlain": {
+    "trimBoxes": 0
+  },
+  "roomInSavedLook": {
+    "packHasBuilding": false,
+    "trimBoxes": 0
+  },
+  "fixedDefinition": {
+    "hasBuildingData": false,
+    "family": "custom",
+    "parts": 4,
+    "partMaterials": [
+      {
+        "role": "stone"
+      },
+      {
+        "role": "stone"
+      },
+      {
+        "role": "stone"
+      },
+      {
+        "role": "stone"
+      }
+    ],
+    "packMatched": "lead_d",
+    "problems": []
+  },
+  "fixedWallInD": {
+    "trimBoxes": 0,
+    "blocks": 4,
+    "materials": [
+      "core.plaster #e8c078"
+    ]
+  },
+  "asPlayed": {
+    "trimBoxes": 48
+  },
+  "shippedStylesWithTrim": [
+    {
+      "id": "collegiate",
+      "kinds": [
+        "course",
+        "plinth",
+        "skirting",
+        "sills",
+        "cornice",
+        "pilasters"
+      ]
+    },
+    {
+      "id": "medieval",
+      "kinds": [
+        "course",
+        "plinth",
+        "skirting",
+        "sills"
+      ]
+    },
+    {
+      "id": "imperial",
+      "kinds": [
+        "course",
+        "plinth",
+        "skirting",
+        "sills",
+        "lintels",
+        "cornice",
+        "pilasters"
+      ]
+    },
+    {
+      "id": "urban",
+      "kinds": [
+        "course",
+        "skirting",
+        "sills",
+        "lintels",
+        "cornice"
+      ]
+    }
+  ],
+  "shippedStylesWithFriezeDampSalt": []
+}

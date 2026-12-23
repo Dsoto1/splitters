@@ -1,0 +1,1517 @@
+{
+ "j0": [
+  {
+   "name": "near",
+   "pos": [
+    1,
+    0,
+    -10
+   ],
+   "yaw": 0,
+   "pitch": 0.14,
+   "note": "6 m from the south wall: window, door and arch, the band over them"
+  },
+  {
+   "name": "far",
+   "pos": [
+    2,
+    0,
+    -22
+   ],
+   "yaw": 0,
+   "pitch": 0.02,
+   "note": "18 m from the south wall: the whole front"
+  },
+  {
+   "name": "inside",
+   "pos": [
+    2,
+    0,
+    3.2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.2,
+   "note": "inside, by the north wall, looking at the door: the band repeated inside"
+  },
+  {
+   "name": "inN",
+   "pos": [
+    2,
+    0,
+    -2.4
+   ],
+   "yaw": 0,
+   "pitch": 0.2,
+   "note": "inside, by the door, looking north: the north wall (in shade outside), its top and both top corners"
+  },
+  {
+   "name": "inE",
+   "pos": [
+    1,
+    0,
+    0
+   ],
+   "yaw": 1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking east: the east wall (sunlit outside), its top and both top corners"
+  },
+  {
+   "name": "inW",
+   "pos": [
+    3,
+    0,
+    0
+   ],
+   "yaw": -1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking west: the west wall (in shade outside); where a line of sun from the south wall would fall"
+  },
+  {
+   "name": "out",
+   "pos": [
+    3,
+    0,
+    2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0,
+   "note": "inside, looking out through the door and the arch"
+  },
+  {
+   "name": "heads",
+   "pos": [
+    4,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.35,
+   "note": "inside, 4 m from the south wall: the band at the door head and the arch"
+  },
+  {
+   "name": "win",
+   "pos": [
+    -2,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.3,
+   "note": "inside, 4 m from the south wall: the band over the window"
+  }
+ ],
+ "j1": [
+  {
+   "name": "near",
+   "pos": [
+    41,
+    0,
+    -10
+   ],
+   "yaw": 0,
+   "pitch": 0.14,
+   "note": "6 m from the south wall: window, door and arch, the band over them"
+  },
+  {
+   "name": "far",
+   "pos": [
+    42,
+    0,
+    -22
+   ],
+   "yaw": 0,
+   "pitch": 0.02,
+   "note": "18 m from the south wall: the whole front"
+  },
+  {
+   "name": "inside",
+   "pos": [
+    42,
+    0,
+    3.2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.2,
+   "note": "inside, by the north wall, looking at the door: the band repeated inside"
+  },
+  {
+   "name": "inN",
+   "pos": [
+    42,
+    0,
+    -2.4
+   ],
+   "yaw": 0,
+   "pitch": 0.2,
+   "note": "inside, by the door, looking north: the north wall (in shade outside), its top and both top corners"
+  },
+  {
+   "name": "inE",
+   "pos": [
+    41,
+    0,
+    0
+   ],
+   "yaw": 1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking east: the east wall (sunlit outside), its top and both top corners"
+  },
+  {
+   "name": "inW",
+   "pos": [
+    43,
+    0,
+    0
+   ],
+   "yaw": -1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking west: the west wall (in shade outside); where a line of sun from the south wall would fall"
+  },
+  {
+   "name": "out",
+   "pos": [
+    43,
+    0,
+    2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0,
+   "note": "inside, looking out through the door and the arch"
+  },
+  {
+   "name": "heads",
+   "pos": [
+    44,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.35,
+   "note": "inside, 4 m from the south wall: the band at the door head and the arch"
+  },
+  {
+   "name": "win",
+   "pos": [
+    38,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.3,
+   "note": "inside, 4 m from the south wall: the band over the window"
+  }
+ ],
+ "j2": [
+  {
+   "name": "near",
+   "pos": [
+    81,
+    0,
+    -10
+   ],
+   "yaw": 0,
+   "pitch": 0.14,
+   "note": "6 m from the south wall: window, door and arch, the band over them"
+  },
+  {
+   "name": "far",
+   "pos": [
+    82,
+    0,
+    -22
+   ],
+   "yaw": 0,
+   "pitch": 0.02,
+   "note": "18 m from the south wall: the whole front"
+  },
+  {
+   "name": "inside",
+   "pos": [
+    82,
+    0,
+    3.2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.2,
+   "note": "inside, by the north wall, looking at the door: the band repeated inside"
+  },
+  {
+   "name": "inN",
+   "pos": [
+    82,
+    0,
+    -2.4
+   ],
+   "yaw": 0,
+   "pitch": 0.2,
+   "note": "inside, by the door, looking north: the north wall (in shade outside), its top and both top corners"
+  },
+  {
+   "name": "inE",
+   "pos": [
+    81,
+    0,
+    0
+   ],
+   "yaw": 1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking east: the east wall (sunlit outside), its top and both top corners"
+  },
+  {
+   "name": "inW",
+   "pos": [
+    83,
+    0,
+    0
+   ],
+   "yaw": -1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking west: the west wall (in shade outside); where a line of sun from the south wall would fall"
+  },
+  {
+   "name": "out",
+   "pos": [
+    83,
+    0,
+    2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0,
+   "note": "inside, looking out through the door and the arch"
+  },
+  {
+   "name": "heads",
+   "pos": [
+    84,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.35,
+   "note": "inside, 4 m from the south wall: the band at the door head and the arch"
+  },
+  {
+   "name": "win",
+   "pos": [
+    78,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.3,
+   "note": "inside, 4 m from the south wall: the band over the window"
+  }
+ ],
+ "j3": [
+  {
+   "name": "near",
+   "pos": [
+    121,
+    0,
+    -10
+   ],
+   "yaw": 0,
+   "pitch": 0.14,
+   "note": "6 m from the south wall: window, door and arch, the band over them"
+  },
+  {
+   "name": "far",
+   "pos": [
+    122,
+    0,
+    -22
+   ],
+   "yaw": 0,
+   "pitch": 0.02,
+   "note": "18 m from the south wall: the whole front"
+  },
+  {
+   "name": "inside",
+   "pos": [
+    122,
+    0,
+    3.2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.2,
+   "note": "inside, by the north wall, looking at the door: the band repeated inside"
+  },
+  {
+   "name": "inN",
+   "pos": [
+    122,
+    0,
+    -2.4
+   ],
+   "yaw": 0,
+   "pitch": 0.2,
+   "note": "inside, by the door, looking north: the north wall (in shade outside), its top and both top corners"
+  },
+  {
+   "name": "inE",
+   "pos": [
+    121,
+    0,
+    0
+   ],
+   "yaw": 1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking east: the east wall (sunlit outside), its top and both top corners"
+  },
+  {
+   "name": "inW",
+   "pos": [
+    123,
+    0,
+    0
+   ],
+   "yaw": -1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking west: the west wall (in shade outside); where a line of sun from the south wall would fall"
+  },
+  {
+   "name": "out",
+   "pos": [
+    123,
+    0,
+    2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0,
+   "note": "inside, looking out through the door and the arch"
+  },
+  {
+   "name": "heads",
+   "pos": [
+    124,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.35,
+   "note": "inside, 4 m from the south wall: the band at the door head and the arch"
+  },
+  {
+   "name": "win",
+   "pos": [
+    118,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.3,
+   "note": "inside, 4 m from the south wall: the band over the window"
+  }
+ ],
+ "jc": [
+  {
+   "name": "near",
+   "pos": [
+    161,
+    0,
+    -10
+   ],
+   "yaw": 0,
+   "pitch": 0.14,
+   "note": "6 m from the south wall: window, door and arch, the band over them"
+  },
+  {
+   "name": "far",
+   "pos": [
+    162,
+    0,
+    -22
+   ],
+   "yaw": 0,
+   "pitch": 0.02,
+   "note": "18 m from the south wall: the whole front"
+  },
+  {
+   "name": "inside",
+   "pos": [
+    162,
+    0,
+    3.2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.2,
+   "note": "inside, by the north wall, looking at the door: the band repeated inside"
+  },
+  {
+   "name": "inN",
+   "pos": [
+    162,
+    0,
+    -2.4
+   ],
+   "yaw": 0,
+   "pitch": 0.2,
+   "note": "inside, by the door, looking north: the north wall (in shade outside), its top and both top corners"
+  },
+  {
+   "name": "inE",
+   "pos": [
+    161,
+    0,
+    0
+   ],
+   "yaw": 1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking east: the east wall (sunlit outside), its top and both top corners"
+  },
+  {
+   "name": "inW",
+   "pos": [
+    163,
+    0,
+    0
+   ],
+   "yaw": -1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking west: the west wall (in shade outside); where a line of sun from the south wall would fall"
+  },
+  {
+   "name": "out",
+   "pos": [
+    163,
+    0,
+    2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0,
+   "note": "inside, looking out through the door and the arch"
+  },
+  {
+   "name": "heads",
+   "pos": [
+    164,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.35,
+   "note": "inside, 4 m from the south wall: the band at the door head and the arch"
+  },
+  {
+   "name": "win",
+   "pos": [
+    158,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.3,
+   "note": "inside, 4 m from the south wall: the band over the window"
+  }
+ ],
+ "p0": [
+  {
+   "name": "near",
+   "pos": [
+    201,
+    0,
+    -10
+   ],
+   "yaw": 0,
+   "pitch": 0.14,
+   "note": "6 m from the south wall: window, door and arch, the band over them"
+  },
+  {
+   "name": "far",
+   "pos": [
+    202,
+    0,
+    -22
+   ],
+   "yaw": 0,
+   "pitch": 0.02,
+   "note": "18 m from the south wall: the whole front"
+  },
+  {
+   "name": "inside",
+   "pos": [
+    202,
+    0,
+    3.2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.2,
+   "note": "inside, by the north wall, looking at the door: the band repeated inside"
+  },
+  {
+   "name": "inN",
+   "pos": [
+    202,
+    0,
+    -2.4
+   ],
+   "yaw": 0,
+   "pitch": 0.2,
+   "note": "inside, by the door, looking north: the north wall (in shade outside), its top and both top corners"
+  },
+  {
+   "name": "inE",
+   "pos": [
+    201,
+    0,
+    0
+   ],
+   "yaw": 1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking east: the east wall (sunlit outside), its top and both top corners"
+  },
+  {
+   "name": "inW",
+   "pos": [
+    203,
+    0,
+    0
+   ],
+   "yaw": -1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking west: the west wall (in shade outside); where a line of sun from the south wall would fall"
+  },
+  {
+   "name": "out",
+   "pos": [
+    203,
+    0,
+    2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0,
+   "note": "inside, looking out through the door and the arch"
+  },
+  {
+   "name": "heads",
+   "pos": [
+    204,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.35,
+   "note": "inside, 4 m from the south wall: the band at the door head and the arch"
+  },
+  {
+   "name": "win",
+   "pos": [
+    198,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.3,
+   "note": "inside, 4 m from the south wall: the band over the window"
+  }
+ ],
+ "pc": [
+  {
+   "name": "near",
+   "pos": [
+    241,
+    0,
+    -10
+   ],
+   "yaw": 0,
+   "pitch": 0.14,
+   "note": "6 m from the south wall: window, door and arch, the band over them"
+  },
+  {
+   "name": "far",
+   "pos": [
+    242,
+    0,
+    -22
+   ],
+   "yaw": 0,
+   "pitch": 0.02,
+   "note": "18 m from the south wall: the whole front"
+  },
+  {
+   "name": "inside",
+   "pos": [
+    242,
+    0,
+    3.2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.2,
+   "note": "inside, by the north wall, looking at the door: the band repeated inside"
+  },
+  {
+   "name": "inN",
+   "pos": [
+    242,
+    0,
+    -2.4
+   ],
+   "yaw": 0,
+   "pitch": 0.2,
+   "note": "inside, by the door, looking north: the north wall (in shade outside), its top and both top corners"
+  },
+  {
+   "name": "inE",
+   "pos": [
+    241,
+    0,
+    0
+   ],
+   "yaw": 1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking east: the east wall (sunlit outside), its top and both top corners"
+  },
+  {
+   "name": "inW",
+   "pos": [
+    243,
+    0,
+    0
+   ],
+   "yaw": -1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking west: the west wall (in shade outside); where a line of sun from the south wall would fall"
+  },
+  {
+   "name": "out",
+   "pos": [
+    243,
+    0,
+    2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0,
+   "note": "inside, looking out through the door and the arch"
+  },
+  {
+   "name": "heads",
+   "pos": [
+    244,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.35,
+   "note": "inside, 4 m from the south wall: the band at the door head and the arch"
+  },
+  {
+   "name": "win",
+   "pos": [
+    238,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.3,
+   "note": "inside, 4 m from the south wall: the band over the window"
+  }
+ ],
+ "p2": [
+  {
+   "name": "near",
+   "pos": [
+    281,
+    0,
+    -10
+   ],
+   "yaw": 0,
+   "pitch": 0.14,
+   "note": "6 m from the south wall: window, door and arch, the band over them"
+  },
+  {
+   "name": "far",
+   "pos": [
+    282,
+    0,
+    -22
+   ],
+   "yaw": 0,
+   "pitch": 0.02,
+   "note": "18 m from the south wall: the whole front"
+  },
+  {
+   "name": "inside",
+   "pos": [
+    282,
+    0,
+    3.2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.2,
+   "note": "inside, by the north wall, looking at the door: the band repeated inside"
+  },
+  {
+   "name": "inN",
+   "pos": [
+    282,
+    0,
+    -2.4
+   ],
+   "yaw": 0,
+   "pitch": 0.2,
+   "note": "inside, by the door, looking north: the north wall (in shade outside), its top and both top corners"
+  },
+  {
+   "name": "inE",
+   "pos": [
+    281,
+    0,
+    0
+   ],
+   "yaw": 1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking east: the east wall (sunlit outside), its top and both top corners"
+  },
+  {
+   "name": "inW",
+   "pos": [
+    283,
+    0,
+    0
+   ],
+   "yaw": -1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking west: the west wall (in shade outside); where a line of sun from the south wall would fall"
+  },
+  {
+   "name": "out",
+   "pos": [
+    283,
+    0,
+    2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0,
+   "note": "inside, looking out through the door and the arch"
+  },
+  {
+   "name": "heads",
+   "pos": [
+    284,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.35,
+   "note": "inside, 4 m from the south wall: the band at the door head and the arch"
+  },
+  {
+   "name": "win",
+   "pos": [
+    278,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.3,
+   "note": "inside, 4 m from the south wall: the band over the window"
+  }
+ ],
+ "p3": [
+  {
+   "name": "near",
+   "pos": [
+    321,
+    0,
+    -10
+   ],
+   "yaw": 0,
+   "pitch": 0.14,
+   "note": "6 m from the south wall: window, door and arch, the band over them"
+  },
+  {
+   "name": "far",
+   "pos": [
+    322,
+    0,
+    -22
+   ],
+   "yaw": 0,
+   "pitch": 0.02,
+   "note": "18 m from the south wall: the whole front"
+  },
+  {
+   "name": "inside",
+   "pos": [
+    322,
+    0,
+    3.2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.2,
+   "note": "inside, by the north wall, looking at the door: the band repeated inside"
+  },
+  {
+   "name": "inN",
+   "pos": [
+    322,
+    0,
+    -2.4
+   ],
+   "yaw": 0,
+   "pitch": 0.2,
+   "note": "inside, by the door, looking north: the north wall (in shade outside), its top and both top corners"
+  },
+  {
+   "name": "inE",
+   "pos": [
+    321,
+    0,
+    0
+   ],
+   "yaw": 1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking east: the east wall (sunlit outside), its top and both top corners"
+  },
+  {
+   "name": "inW",
+   "pos": [
+    323,
+    0,
+    0
+   ],
+   "yaw": -1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking west: the west wall (in shade outside); where a line of sun from the south wall would fall"
+  },
+  {
+   "name": "out",
+   "pos": [
+    323,
+    0,
+    2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0,
+   "note": "inside, looking out through the door and the arch"
+  },
+  {
+   "name": "heads",
+   "pos": [
+    324,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.35,
+   "note": "inside, 4 m from the south wall: the band at the door head and the arch"
+  },
+  {
+   "name": "win",
+   "pos": [
+    318,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.3,
+   "note": "inside, 4 m from the south wall: the band over the window"
+  }
+ ],
+ "t0": [
+  {
+   "name": "near",
+   "pos": [
+    361,
+    0,
+    -10
+   ],
+   "yaw": 0,
+   "pitch": 0.14,
+   "note": "6 m from the south wall: window, door and arch, the band over them"
+  },
+  {
+   "name": "far",
+   "pos": [
+    362,
+    0,
+    -22
+   ],
+   "yaw": 0,
+   "pitch": 0.02,
+   "note": "18 m from the south wall: the whole front"
+  },
+  {
+   "name": "inside",
+   "pos": [
+    362,
+    0,
+    3.2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.2,
+   "note": "inside, by the north wall, looking at the door: the band repeated inside"
+  },
+  {
+   "name": "inN",
+   "pos": [
+    362,
+    0,
+    -2.4
+   ],
+   "yaw": 0,
+   "pitch": 0.2,
+   "note": "inside, by the door, looking north: the north wall (in shade outside), its top and both top corners"
+  },
+  {
+   "name": "inE",
+   "pos": [
+    361,
+    0,
+    0
+   ],
+   "yaw": 1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking east: the east wall (sunlit outside), its top and both top corners"
+  },
+  {
+   "name": "inW",
+   "pos": [
+    363,
+    0,
+    0
+   ],
+   "yaw": -1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking west: the west wall (in shade outside); where a line of sun from the south wall would fall"
+  },
+  {
+   "name": "out",
+   "pos": [
+    363,
+    0,
+    2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0,
+   "note": "inside, looking out through the door and the arch"
+  },
+  {
+   "name": "heads",
+   "pos": [
+    364,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.35,
+   "note": "inside, 4 m from the south wall: the band at the door head and the arch"
+  },
+  {
+   "name": "win",
+   "pos": [
+    358,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.3,
+   "note": "inside, 4 m from the south wall: the band over the window"
+  }
+ ],
+ "tc": [
+  {
+   "name": "near",
+   "pos": [
+    401,
+    0,
+    -10
+   ],
+   "yaw": 0,
+   "pitch": 0.14,
+   "note": "6 m from the south wall: window, door and arch, the band over them"
+  },
+  {
+   "name": "far",
+   "pos": [
+    402,
+    0,
+    -22
+   ],
+   "yaw": 0,
+   "pitch": 0.02,
+   "note": "18 m from the south wall: the whole front"
+  },
+  {
+   "name": "inside",
+   "pos": [
+    402,
+    0,
+    3.2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.2,
+   "note": "inside, by the north wall, looking at the door: the band repeated inside"
+  },
+  {
+   "name": "inN",
+   "pos": [
+    402,
+    0,
+    -2.4
+   ],
+   "yaw": 0,
+   "pitch": 0.2,
+   "note": "inside, by the door, looking north: the north wall (in shade outside), its top and both top corners"
+  },
+  {
+   "name": "inE",
+   "pos": [
+    401,
+    0,
+    0
+   ],
+   "yaw": 1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking east: the east wall (sunlit outside), its top and both top corners"
+  },
+  {
+   "name": "inW",
+   "pos": [
+    403,
+    0,
+    0
+   ],
+   "yaw": -1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking west: the west wall (in shade outside); where a line of sun from the south wall would fall"
+  },
+  {
+   "name": "out",
+   "pos": [
+    403,
+    0,
+    2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0,
+   "note": "inside, looking out through the door and the arch"
+  },
+  {
+   "name": "heads",
+   "pos": [
+    404,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.35,
+   "note": "inside, 4 m from the south wall: the band at the door head and the arch"
+  },
+  {
+   "name": "win",
+   "pos": [
+    398,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.3,
+   "note": "inside, 4 m from the south wall: the band over the window"
+  }
+ ],
+ "t3": [
+  {
+   "name": "near",
+   "pos": [
+    441,
+    0,
+    -10
+   ],
+   "yaw": 0,
+   "pitch": 0.14,
+   "note": "6 m from the south wall: window, door and arch, the band over them"
+  },
+  {
+   "name": "far",
+   "pos": [
+    442,
+    0,
+    -22
+   ],
+   "yaw": 0,
+   "pitch": 0.02,
+   "note": "18 m from the south wall: the whole front"
+  },
+  {
+   "name": "inside",
+   "pos": [
+    442,
+    0,
+    3.2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.2,
+   "note": "inside, by the north wall, looking at the door: the band repeated inside"
+  },
+  {
+   "name": "inN",
+   "pos": [
+    442,
+    0,
+    -2.4
+   ],
+   "yaw": 0,
+   "pitch": 0.2,
+   "note": "inside, by the door, looking north: the north wall (in shade outside), its top and both top corners"
+  },
+  {
+   "name": "inE",
+   "pos": [
+    441,
+    0,
+    0
+   ],
+   "yaw": 1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking east: the east wall (sunlit outside), its top and both top corners"
+  },
+  {
+   "name": "inW",
+   "pos": [
+    443,
+    0,
+    0
+   ],
+   "yaw": -1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking west: the west wall (in shade outside); where a line of sun from the south wall would fall"
+  },
+  {
+   "name": "out",
+   "pos": [
+    443,
+    0,
+    2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0,
+   "note": "inside, looking out through the door and the arch"
+  },
+  {
+   "name": "heads",
+   "pos": [
+    444,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.35,
+   "note": "inside, 4 m from the south wall: the band at the door head and the arch"
+  },
+  {
+   "name": "win",
+   "pos": [
+    438,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.3,
+   "note": "inside, 4 m from the south wall: the band over the window"
+  }
+ ],
+ "q0": [
+  {
+   "name": "near",
+   "pos": [
+    481,
+    0,
+    -10
+   ],
+   "yaw": 0,
+   "pitch": 0.14,
+   "note": "6 m from the south wall: window, door and arch, the band over them"
+  },
+  {
+   "name": "far",
+   "pos": [
+    482,
+    0,
+    -22
+   ],
+   "yaw": 0,
+   "pitch": 0.02,
+   "note": "18 m from the south wall: the whole front"
+  },
+  {
+   "name": "inside",
+   "pos": [
+    482,
+    0,
+    3.2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.2,
+   "note": "inside, by the north wall, looking at the door: the band repeated inside"
+  },
+  {
+   "name": "inN",
+   "pos": [
+    482,
+    0,
+    -2.4
+   ],
+   "yaw": 0,
+   "pitch": 0.2,
+   "note": "inside, by the door, looking north: the north wall (in shade outside), its top and both top corners"
+  },
+  {
+   "name": "inE",
+   "pos": [
+    481,
+    0,
+    0
+   ],
+   "yaw": 1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking east: the east wall (sunlit outside), its top and both top corners"
+  },
+  {
+   "name": "inW",
+   "pos": [
+    483,
+    0,
+    0
+   ],
+   "yaw": -1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking west: the west wall (in shade outside); where a line of sun from the south wall would fall"
+  },
+  {
+   "name": "out",
+   "pos": [
+    483,
+    0,
+    2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0,
+   "note": "inside, looking out through the door and the arch"
+  },
+  {
+   "name": "heads",
+   "pos": [
+    484,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.35,
+   "note": "inside, 4 m from the south wall: the band at the door head and the arch"
+  },
+  {
+   "name": "win",
+   "pos": [
+    478,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.3,
+   "note": "inside, 4 m from the south wall: the band over the window"
+  }
+ ],
+ "qc": [
+  {
+   "name": "near",
+   "pos": [
+    521,
+    0,
+    -10
+   ],
+   "yaw": 0,
+   "pitch": 0.14,
+   "note": "6 m from the south wall: window, door and arch, the band over them"
+  },
+  {
+   "name": "far",
+   "pos": [
+    522,
+    0,
+    -22
+   ],
+   "yaw": 0,
+   "pitch": 0.02,
+   "note": "18 m from the south wall: the whole front"
+  },
+  {
+   "name": "inside",
+   "pos": [
+    522,
+    0,
+    3.2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.2,
+   "note": "inside, by the north wall, looking at the door: the band repeated inside"
+  },
+  {
+   "name": "inN",
+   "pos": [
+    522,
+    0,
+    -2.4
+   ],
+   "yaw": 0,
+   "pitch": 0.2,
+   "note": "inside, by the door, looking north: the north wall (in shade outside), its top and both top corners"
+  },
+  {
+   "name": "inE",
+   "pos": [
+    521,
+    0,
+    0
+   ],
+   "yaw": 1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking east: the east wall (sunlit outside), its top and both top corners"
+  },
+  {
+   "name": "inW",
+   "pos": [
+    523,
+    0,
+    0
+   ],
+   "yaw": -1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking west: the west wall (in shade outside); where a line of sun from the south wall would fall"
+  },
+  {
+   "name": "out",
+   "pos": [
+    523,
+    0,
+    2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0,
+   "note": "inside, looking out through the door and the arch"
+  },
+  {
+   "name": "heads",
+   "pos": [
+    524,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.35,
+   "note": "inside, 4 m from the south wall: the band at the door head and the arch"
+  },
+  {
+   "name": "win",
+   "pos": [
+    518,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.3,
+   "note": "inside, 4 m from the south wall: the band over the window"
+  }
+ ],
+ "q3": [
+  {
+   "name": "near",
+   "pos": [
+    561,
+    0,
+    -10
+   ],
+   "yaw": 0,
+   "pitch": 0.14,
+   "note": "6 m from the south wall: window, door and arch, the band over them"
+  },
+  {
+   "name": "far",
+   "pos": [
+    562,
+    0,
+    -22
+   ],
+   "yaw": 0,
+   "pitch": 0.02,
+   "note": "18 m from the south wall: the whole front"
+  },
+  {
+   "name": "inside",
+   "pos": [
+    562,
+    0,
+    3.2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.2,
+   "note": "inside, by the north wall, looking at the door: the band repeated inside"
+  },
+  {
+   "name": "inN",
+   "pos": [
+    562,
+    0,
+    -2.4
+   ],
+   "yaw": 0,
+   "pitch": 0.2,
+   "note": "inside, by the door, looking north: the north wall (in shade outside), its top and both top corners"
+  },
+  {
+   "name": "inE",
+   "pos": [
+    561,
+    0,
+    0
+   ],
+   "yaw": 1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking east: the east wall (sunlit outside), its top and both top corners"
+  },
+  {
+   "name": "inW",
+   "pos": [
+    563,
+    0,
+    0
+   ],
+   "yaw": -1.5707963267948966,
+   "pitch": 0.2,
+   "note": "inside, looking west: the west wall (in shade outside); where a line of sun from the south wall would fall"
+  },
+  {
+   "name": "out",
+   "pos": [
+    563,
+    0,
+    2
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0,
+   "note": "inside, looking out through the door and the arch"
+  },
+  {
+   "name": "heads",
+   "pos": [
+    564,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.35,
+   "note": "inside, 4 m from the south wall: the band at the door head and the arch"
+  },
+  {
+   "name": "win",
+   "pos": [
+    558,
+    0,
+    0.5
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.3,
+   "note": "inside, 4 m from the south wall: the band over the window"
+  }
+ ]
+}

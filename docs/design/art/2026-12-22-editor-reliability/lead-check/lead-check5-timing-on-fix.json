@@ -1,0 +1,509 @@
+{
+ "build": "b002f55c6 (wip/fix-draft-after-save), built here, served on 127.0.0.1:4835",
+ "script": "the helper's relia-c8c.mjs unchanged (CASES=N,A,B,C0,C200,C395)",
+ "when": "2026-12-22 21:18 to 21:24 UTC",
+ "rows": [
+  {
+   "check": "8N",
+   "step": "a new map, a room, 3 s, the first Ctrl+S (name, OK), 5 s, reload",
+   "expected": "back as saved, nothing unsaved",
+   "observed": {
+    "said": "Saved \"Relia Eight\"",
+    "draftListedBeforeTheSave": 1,
+    "storageOrder": [
+     {
+      "op": "put meta",
+      "editRev": null,
+      "asked": 268,
+      "done": 1250
+     },
+     {
+      "op": "delete draftMeta",
+      "editRev": null,
+      "asked": 656,
+      "done": 1250
+     },
+     {
+      "op": "put draftMeta",
+      "editRev": 4,
+      "asked": 655,
+      "done": 1660
+     },
+     {
+      "op": "delete draftMeta",
+      "editRev": null,
+      "asked": 2055,
+      "done": 2651
+     }
+    ],
+    "saveWriteMs": 982,
+    "saveWriteDoneAfterPress": 1250,
+    "beforeReload": {
+     "dirty": false,
+     "listed": 0,
+     "rowsInStorage": 0
+    },
+    "after": {
+     "toast": "Back to \"Relia Eight\" after the reload",
+     "dirty": false,
+     "listed": 0,
+     "rows": [],
+     "saveUpdatedAt": "2026-12-22T21:18:49.898Z"
+    },
+    "onScreen": {
+     "name": "Relia Eight",
+     "copies": 1,
+     "bays": 9,
+     "roof": "flat",
+     "posts": "style"
+    },
+    "saved": {
+     "name": "Relia Eight",
+     "copies": 1,
+     "bays": 9,
+     "roof": "flat",
+     "posts": "style"
+    },
+    "screenSameAsSaved": true,
+    "draftSameAsSaved": null,
+    "hit": false
+   },
+   "pass": true,
+   "pageErrors": []
+  },
+  {
+   "check": "8A",
+   "step": "edit, 1 s, Save, 5 s, reload",
+   "expected": "back as saved, nothing unsaved",
+   "observed": {
+    "editsMade": {
+     "rev1": 5,
+     "cleanRev": 4
+    },
+    "before": {
+     "firstSave": "Saved \"Relia Eight\"",
+     "listed": 0,
+     "rows": 0
+    },
+    "draftListedBeforeTheLastEdit": 1,
+    "pressedAfterLastEdit": 1362,
+    "timerPendingAtPress": false,
+    "storageOrder": [
+     {
+      "op": "put draftMeta",
+      "editRev": 5,
+      "asked": -682,
+      "done": 5
+     },
+     {
+      "op": "put meta",
+      "editRev": null,
+      "asked": 441,
+      "done": 1449
+     },
+     {
+      "op": "delete draftMeta",
+      "editRev": null,
+      "asked": 850,
+      "done": 1449
+     }
+    ],
+    "saveWriteMs": 1008,
+    "saveWriteDoneAfterPress": 1449,
+    "toastAfterPress": 1633,
+    "beforeReload": {
+     "dirty": false,
+     "listed": 0,
+     "rowsInStorage": 0
+    },
+    "atPagehide": {
+     "timerPending": false,
+     "revision": 5,
+     "savedRevision": 5,
+     "listed": 0
+    },
+    "after": {
+     "toast": "Back to \"Relia Eight\" after the reload",
+     "dirty": false,
+     "listed": 0,
+     "rows": [],
+     "saveUpdatedAt": "2026-12-22T21:19:52.339Z"
+    },
+    "onScreen": {
+     "name": "Relia Eight",
+     "copies": 1,
+     "bays": 9,
+     "roof": "gable",
+     "posts": "style"
+    },
+    "saved": {
+     "name": "Relia Eight",
+     "copies": 1,
+     "bays": 9,
+     "roof": "gable",
+     "posts": "style"
+    },
+    "screenSameAsSaved": true,
+    "draftSameAsSaved": null,
+    "hit": false
+   },
+   "pass": true,
+   "pageErrors": []
+  },
+  {
+   "check": "8B",
+   "step": "one edit on a map just saved, Save at once, 5 s, reload",
+   "expected": "back as saved, nothing unsaved",
+   "observed": {
+    "editsMade": {
+     "rev2": 5,
+     "cleanRev": 4
+    },
+    "before": {
+     "firstSave": "Saved \"Relia Eight\"",
+     "listed": 0,
+     "rows": 0
+    },
+    "draftListedBeforeTheLastEdit": null,
+    "pressedAfterLastEdit": 0,
+    "timerPendingAtPress": false,
+    "storageOrder": [
+     {
+      "op": "put meta",
+      "editRev": null,
+      "asked": 261,
+      "done": 898
+     },
+     {
+      "op": "put draftMeta",
+      "editRev": 5,
+      "asked": 677,
+      "done": 1268
+     },
+     {
+      "op": "delete draftMeta",
+      "editRev": null,
+      "asked": 1657,
+      "done": 2274
+     }
+    ],
+    "saveWriteMs": 637,
+    "saveWriteDoneAfterPress": 898,
+    "toastAfterPress": 1087,
+    "beforeReload": {
+     "dirty": false,
+     "listed": 0,
+     "rowsInStorage": 0
+    },
+    "atPagehide": {
+     "timerPending": false,
+     "revision": 5,
+     "savedRevision": 5,
+     "listed": 0
+    },
+    "after": {
+     "toast": "Back to \"Relia Eight\" after the reload",
+     "dirty": false,
+     "listed": 0,
+     "rows": [],
+     "saveUpdatedAt": "2026-12-22T21:20:54.829Z"
+    },
+    "onScreen": {
+     "name": "Relia Eight",
+     "copies": 1,
+     "bays": 9,
+     "roof": "flat",
+     "posts": "timber"
+    },
+    "saved": {
+     "name": "Relia Eight",
+     "copies": 1,
+     "bays": 9,
+     "roof": "flat",
+     "posts": "timber"
+    },
+    "screenSameAsSaved": true,
+    "draftSameAsSaved": null,
+    "hit": false
+   },
+   "pass": true,
+   "pageErrors": []
+  },
+  {
+   "check": "8C0",
+   "step": "edit, 1 s, one more edit, Save 0 ms after it, 5 s, reload",
+   "expected": "back as saved, nothing unsaved",
+   "observed": {
+    "editsMade": {
+     "rev1": 5,
+     "rev2": 6,
+     "cleanRev": 4
+    },
+    "before": {
+     "firstSave": "Saved \"Relia Eight\"",
+     "listed": 0,
+     "rows": 0
+    },
+    "draftListedBeforeTheLastEdit": 1,
+    "pressedAfterLastEdit": 0,
+    "timerPendingAtPress": false,
+    "storageOrder": [
+     {
+      "op": "put draftMeta",
+      "editRev": 5,
+      "asked": -1051,
+      "done": -483
+     },
+     {
+      "op": "put meta",
+      "editRev": null,
+      "asked": 319,
+      "done": 1493
+     },
+     {
+      "op": "delete draftMeta",
+      "editRev": null,
+      "asked": 825,
+      "done": 1493
+     },
+     {
+      "op": "put draftMeta",
+      "editRev": 6,
+      "asked": 825,
+      "done": 1870
+     },
+     {
+      "op": "delete draftMeta",
+      "editRev": null,
+      "asked": 2275,
+      "done": 2888
+     }
+    ],
+    "saveWriteMs": 1174,
+    "saveWriteDoneAfterPress": 1493,
+    "toastAfterPress": 1682,
+    "beforeReload": {
+     "dirty": false,
+     "listed": 0,
+     "rowsInStorage": 0
+    },
+    "atPagehide": {
+     "timerPending": false,
+     "revision": 6,
+     "savedRevision": 6,
+     "listed": 0
+    },
+    "after": {
+     "toast": "Back to \"Relia Eight\" after the reload",
+     "dirty": false,
+     "listed": 0,
+     "rows": [],
+     "saveUpdatedAt": "2026-12-22T21:21:57.725Z"
+    },
+    "onScreen": {
+     "name": "Relia Eight",
+     "copies": 1,
+     "bays": 9,
+     "roof": "gable",
+     "posts": "timber"
+    },
+    "saved": {
+     "name": "Relia Eight",
+     "copies": 1,
+     "bays": 9,
+     "roof": "gable",
+     "posts": "timber"
+    },
+    "screenSameAsSaved": true,
+    "draftSameAsSaved": null,
+    "hit": false
+   },
+   "pass": true,
+   "pageErrors": []
+  },
+  {
+   "check": "8C200",
+   "step": "edit, 1 s, one more edit, Save 200 ms after it, 5 s, reload",
+   "expected": "back as saved, nothing unsaved",
+   "observed": {
+    "editsMade": {
+     "rev1": 5,
+     "rev2": 6,
+     "cleanRev": 4
+    },
+    "before": {
+     "firstSave": "Saved \"Relia Eight\"",
+     "listed": 0,
+     "rows": 0
+    },
+    "draftListedBeforeTheLastEdit": 1,
+    "pressedAfterLastEdit": 413,
+    "timerPendingAtPress": true,
+    "storageOrder": [
+     {
+      "op": "put draftMeta",
+      "editRev": 5,
+      "asked": -1133,
+      "done": -601
+     },
+     {
+      "op": "put meta",
+      "editRev": null,
+      "asked": 200,
+      "done": 1110
+     },
+     {
+      "op": "delete draftMeta",
+      "editRev": null,
+      "asked": 561,
+      "done": 1110
+     },
+     {
+      "op": "put draftMeta",
+      "editRev": 6,
+      "asked": 383,
+      "done": 1463
+     },
+     {
+      "op": "delete draftMeta",
+      "editRev": null,
+      "asked": 1830,
+      "done": 2380
+     }
+    ],
+    "saveWriteMs": 910,
+    "saveWriteDoneAfterPress": 1110,
+    "toastAfterPress": 1462,
+    "beforeReload": {
+     "dirty": false,
+     "listed": 0,
+     "rowsInStorage": 0
+    },
+    "atPagehide": {
+     "timerPending": false,
+     "revision": 6,
+     "savedRevision": 6,
+     "listed": 0
+    },
+    "after": {
+     "toast": "Back to \"Relia Eight\" after the reload",
+     "dirty": false,
+     "listed": 0,
+     "rows": [],
+     "saveUpdatedAt": "2026-12-22T21:23:00.652Z"
+    },
+    "onScreen": {
+     "name": "Relia Eight",
+     "copies": 1,
+     "bays": 9,
+     "roof": "gable",
+     "posts": "timber"
+    },
+    "saved": {
+     "name": "Relia Eight",
+     "copies": 1,
+     "bays": 9,
+     "roof": "gable",
+     "posts": "timber"
+    },
+    "screenSameAsSaved": true,
+    "draftSameAsSaved": null,
+    "hit": false
+   },
+   "pass": true,
+   "pageErrors": []
+  },
+  {
+   "check": "8C395",
+   "step": "edit, 1 s, one more edit, Save 395 ms after it, 5 s, reload",
+   "expected": "back as saved, nothing unsaved",
+   "observed": {
+    "editsMade": {
+     "rev1": 5,
+     "rev2": 6,
+     "cleanRev": 4
+    },
+    "before": {
+     "firstSave": "Saved \"Relia Eight\"",
+     "listed": 0,
+     "rows": 0
+    },
+    "draftListedBeforeTheLastEdit": 1,
+    "pressedAfterLastEdit": 741,
+    "timerPendingAtPress": true,
+    "storageOrder": [
+     {
+      "op": "put draftMeta",
+      "editRev": 5,
+      "asked": -1684,
+      "done": -1105
+     },
+     {
+      "op": "put meta",
+      "editRev": null,
+      "asked": 188,
+      "done": 1134
+     },
+     {
+      "op": "delete draftMeta",
+      "editRev": null,
+      "asked": 574,
+      "done": 1134
+     },
+     {
+      "op": "put draftMeta",
+      "editRev": 6,
+      "asked": 5,
+      "done": 1504
+     },
+     {
+      "op": "delete draftMeta",
+      "editRev": null,
+      "asked": 1890,
+      "done": 2439
+     }
+    ],
+    "saveWriteMs": 946,
+    "saveWriteDoneAfterPress": 1134,
+    "toastAfterPress": 1503,
+    "beforeReload": {
+     "dirty": false,
+     "listed": 0,
+     "rowsInStorage": 0
+    },
+    "atPagehide": {
+     "timerPending": false,
+     "revision": 6,
+     "savedRevision": 6,
+     "listed": 0
+    },
+    "after": {
+     "toast": "Back to \"Relia Eight\" after the reload",
+     "dirty": false,
+     "listed": 0,
+     "rows": [],
+     "saveUpdatedAt": "2026-12-22T21:24:01.676Z"
+    },
+    "onScreen": {
+     "name": "Relia Eight",
+     "copies": 1,
+     "bays": 9,
+     "roof": "gable",
+     "posts": "timber"
+    },
+    "saved": {
+     "name": "Relia Eight",
+     "copies": 1,
+     "bays": 9,
+     "roof": "gable",
+     "posts": "timber"
+    },
+    "screenSameAsSaved": true,
+    "draftSameAsSaved": null,
+    "hit": false
+   },
+   "pass": true,
+   "pageErrors": []
+  }
+ ]
+}
