@@ -87,6 +87,14 @@ describe('host handoff checkpoints', () => {
     expect(read({ f: [0, 1] })).toEqual(bt);
   });
 
+  it('the wave of Zombies and Horde (`zo`), and the clock as it was sent (`c`): whole numbers in range; anything else is left out alone', () => {
+    const { cp } = hostMatch();
+    const read = (more: object) => parseCheckpoint(JSON.parse(JSON.stringify({ ...cp, ...more })))!;
+    for (const zo of [[0, 0, 0, 8], [0, 12, 0, 8], [9, 12, 7, 0], [9, 9, 0, 4], [9, 9, 0, 0]]) expect(read({ zo, c: 40 })).toEqual({ ...read({}), zo, c: 40 });
+    for (const zo of [[9, 12, 7], [9, 12, 7, 0, 1], [-1, 0, 0, 8], [1.5, 2, 3, 0], ['9', 12, 7, 0], [null, 12, 7, 0], [1e9, 1e9, 7, 0], [9, 12, 1e12, 0], [9, 12, 0, 1e9], [0, 0, 7, 0], [], 'nine', 9, null, { 0: 9 }]) expect(read({ zo })).toEqual(read({}));
+    for (const c of [-1, 1.5, '40', 1e12, null, [40]]) expect(read({ c })).toEqual(read({}));
+  });
+
   it('parties and an open vote round-trip; bad tags, ballots and votes are dropped', () => {
     const { cp, match, ann, host } = hostMatch();
     ann.party = 'PARTY01';

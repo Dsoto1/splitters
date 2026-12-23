@@ -236,3 +236,150 @@ describe('Breakthrough: whoever is out stays out with the next host', () => {
     }
   });
 });
+
+// ------------------------------------------------------------------------------------ Zombies and Horde: the wave
+
+describe.each(['core.zombies', 'core.horde'] as const)('%s: the wave goes on with the next host', (mode) => {
+  const yard = () => {
+    const tiles = [];
+    for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) tiles.push({ id: `y${x}_${y}`, tile: 'core.yard', x, y, z: 0, rotation: 0 as const });
+    return makeMap(tiles, [[4, 0, 4], [8, 0, 4], [12, 0, 4]]);
+  };
+  const enemies = (h: Hosting) => h.m.actors().filter((c) => c.npc && c.alive);
+  const said = (ev: GameEvent[], text: string | RegExp) => ev.filter((e) => e.e === 'msg' && (typeof text === 'string' ? e.text === text : text.test(e.text))).length;
+  const waveOf = (h: Hosting) => [h.m.zombies!.wave, h.m.zombies!.best, h.m.zombies!.left, h.m.zombies!.breakSeconds];
+  const up = (h: Hosting) => h.m.combatants().filter((c) => c.alive).map((c) => c.away?.name ?? c.name);
+  /** Until the wave in play is beaten (every one of them dies as it rises); returns how many that took and what was said. */
+  const beat = (h: Hosting): { n: number; ev: GameEvent[] } => {
+    const ev: GameEvent[] = [];
+    let n = 0;
+    for (let t = 0; t < 90 * TICK_RATE && h.m.zombies!.fought !== null; t++) {
+      for (const c of enemies(h)) {
+        kill(h.m, c);
+        n++;
+      }
+      ev.push(...run(h.m, 1));
+    }
+    return { n, ev };
+  };
+  /** Ann (hosting), Bea and Cid, whom nothing hurts, in wave `n` with `left` to beat, three of them up. */
+  const inWave = (n: number, left: number, rules: Partial<MatchRules> = {}): Hosting => {
+    const map = yard();
+    const m = new Match(map, { ...DEFAULT_RULES[mode], ...rules }, SEED);
+    for (const name of ['Ann', 'Bea', 'Cid']) m.addHuman(name)!.invulnerable = true;
+    const h = { map, m, bots: new BotFiller(m), fill: 3, me: who(m, 'Ann') };
+    const z = m.zombies!;
+    for (let t = 0; t < 30 * TICK_RATE && enemies(h).length < 3; t++) run(m, 1);
+    Object.assign(z, { wave: n, best: n, toSpawn: left - 3 });
+    expect([enemies(h).length, z.left]).toEqual([3, left]);
+    return h;
+  };
+  /** The same, the wave beaten and `secs` of the break to go. */
+  const inBreak = (n: number, secs: number, rules: Partial<MatchRules> = {}): Hosting => {
+    const h = inWave(n, 3, rules);
+    beat(h);
+    run(h.m, (h.m.zombies!.breakSeconds - secs) * TICK_RATE);
+    expect(waveOf(h)).toEqual([n, n, 0, secs]);
+    return h;
+  };
+
+  it('wave 9 with 7 left: seven rise anew, the first after 5 s, the wave is beaten once, and whoever was down waits for the next', () => {
+    const old = inWave(9, 7);
+    kill(old.m, who(old.m, 'Cid'));
+    const next = takeOver(old.map, recordOf(old, 'Bea').cp, { age: 2 });
+    expect([waveOf(next), up(next)]).toEqual([[9, 9, 7, 0], ['Ann', 'Bea']]);
+    const ev = run(next.m, 5 * TICK_RATE - 1);
+    expect(enemies(next)).toHaveLength(0);
+    ev.push(...run(next.m, 1));
+    expect(enemies(next)).toHaveLength(1);
+    const done = beat(next);
+    ev.push(...done.ev);
+    expect([done.n, said(ev, 'Wave 9 cleared'), said(ev, /^Wave \d+$/), up(next)]).toEqual([7, 1, 0, ['Ann', 'Bea']]);
+    const more = run(next.m, 16 * TICK_RATE);
+    expect([next.m.zombies!.wave, said(more, 'Wave 10'), up(next)]).toEqual([10, 1, ['Ann', 'Bea', 'Cid']]);
+  });
+
+  it.each([0, 600])('a break goes on, less the age of the record, a second at least; the beaten wave is not beaten again (time limit %s)', (timeLimitSeconds) => {
+    const old = inBreak(9, 4, { timeLimitSeconds });
+    kill(old.m, who(old.m, 'Cid'));
+    const { cp } = recordOf(old, 'Bea');
+    for (const [age, secs] of [[0, 4], [1, 3], [4, 1], [25, 1]] as const) {
+      const next = takeOver(old.map, cp, { age });
+      expect(waveOf(next)).toEqual([9, 9, 0, secs]);
+      const ev = run(next.m, secs * TICK_RATE - 1);
+      expect([ev.filter((e) => e.e === 'msg'), next.m.zombies!.wave, up(next)]).toEqual([[], 9, ['Ann', 'Bea']]);
+      ev.push(...run(next.m, 1));
+      expect([said(ev, 'Wave 10'), next.m.zombies!.wave, up(next)]).toEqual([1, 10, ['Ann', 'Bea', 'Cid']]);
+    }
+    // A break with nothing left of it.
+    const last = takeOver(old.map, { ...cp, zo: [9, 9, 0, 0] });
+    expect(waveOf(last)).toEqual([9, 9, 0, 1]);
+  });
+
+  it('everyone down in the record: the match ends, once, on that wave', () => {
+    const old = inWave(9, 7);
+    for (const c of old.m.combatants()) kill(old.m, c);
+    const { cp } = recordOf(old, 'Bea');
+    expect(cp.phase).toBe('playing');
+    const next = takeOver(old.map, cp);
+    const ev = run(next.m, 3 * TICK_RATE);
+    expect([ev.filter((e) => e.e === 'round_end'), said(ev, /^Overrun on wave 9/), next.m.phase]).toEqual([[expect.objectContaining({ outcome: 'defeat' })], 1, 'intermission']);
+  });
+
+  it('two changes of host in a row say the same as one, in a wave and in a break', () => {
+    for (const old of [inWave(9, 7), inBreak(9, 4)]) {
+      const first = recordOf(old, 'Bea').cp;
+      const second = recordOf(takeOver(old.map, first), 'Cid').cp;
+      expect(second.zo).toEqual(first.zo);
+      expect(waveOf(takeOver(old.map, second))).toEqual(waveOf(old));
+    }
+  });
+
+  it('between matches the best wave comes over, and the next game starts before its first wave', () => {
+    const old = inWave(9, 7);
+    old.m.zombies!.best = 12;
+    for (const c of old.m.combatants()) kill(old.m, c);
+    run(old.m, 5);
+    const { cp } = recordOf(old, 'Bea');
+    expect(cp.phase).toBe('intermission');
+    const next = takeOver(old.map, cp);
+    expect(waveOf(next).slice(0, 3)).toEqual([0, 12, 0]);
+    for (let t = 0; t < 60 * TICK_RATE && next.m.phase !== 'playing'; t++) run(next.m, 1);
+    expect([next.m.phase, ...waveOf(next).slice(0, 3), up(next).length]).toEqual(['playing', 0, 12, 0, 3]);
+  });
+
+  it('a record that says nothing of the wave (an older host): from before the first wave, as before', () => {
+    const { cp } = recordOf(inWave(9, 7), 'Bea');
+    const { zo: _zo, c: _c, ...older } = cp;
+    const next = takeOver(yard(), older);
+    const fresh = new Match(yard(), DEFAULT_RULES[mode], SEED);
+    expect(waveOf(next)).toEqual([0, 0, 0, fresh.zombies!.breakSeconds]);
+  });
+
+  it('a wave starting, being cleared, and somebody falling in it go out in that tick', () => {
+    fakeTimers();
+    const old = inWave(9, 3);
+    const h = hosting(old, 'Bea');
+    const last = () => h.records().at(-1)!;
+    try {
+      h.tick(3);
+      expect(h.records()).toHaveLength(1);
+      kill(old.m, who(old.m, 'Cid'));
+      h.tick();
+      expect([h.records().length, last().players.filter((p) => !p.alive).map((p) => p.name)]).toEqual([2, ['Cid']]);
+      for (const c of enemies(old)) kill(old.m, c);
+      h.tick();
+      expect([h.records().length, last().zo]).toEqual([3, [9, 9, 0, old.m.zombies!.breakSeconds]]);
+      // Lost right after it, and everyone hurt since: what the clearing gave (Horde's resupply) isn't given again.
+      const next = takeOver(old.map, last());
+      for (const c of next.m.combatants()) c.health = Math.min(c.health, 40);
+      const ev = run(next.m, 5 * TICK_RATE);
+      expect([ev.filter((e) => e.e === 'msg'), who(next.m, 'Ann').health]).toEqual([[], 40]);
+      (old.m.zombies as unknown as { breakUntil: number }).breakUntil = old.m.tick + 1;
+      h.tick();
+      expect([h.records().length, last().zo!.slice(0, 2)]).toEqual([4, [10, 10]]);
+    } finally {
+      h.stop();
+    }
+  });
+});

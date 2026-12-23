@@ -112,7 +112,7 @@ import { BREATH_SECONDS, JET, LIQUID_SPECS, floatSurface, liquidAt, mapLiquids, 
 import { combatRulesOf, feedMagazine, headMultiple, headshotsCount, ammoGiven, type CombatPlay } from './combatRules.ts';
 import { DEFAULT_DEATHMATCH_RULES, akimboAllowed, akimboReady, dropsInPlay, isTeamMode, matchPhysics, powerupOff, restrictedWeapons, rouletteOn, type MatchRules } from './rules.ts';
 import type { CarryOver } from './playlist.ts';
-import type { BreakthroughCheckpoint, CheckpointPlayer, CheckpointSquad, MatchCheckpoint } from '../net/handoff.ts';
+import { checkpointAge, type BreakthroughCheckpoint, type CheckpointPlayer, type CheckpointSquad, type MatchCheckpoint } from '../net/handoff.ts';
 import { AssistTracker, tallied, tallyOf, tallyRow } from './squadScores.ts';
 import { CLASS_DEFS, ClassPlay, classFromSay, classIndex, classesInPlay, type ClassState } from './classes.ts';
 import { ARENA_DISC, DISC_KNOCK_CREDIT_SECONDS, DISC_SPAWN_GUARD_SECONDS, DISC_POWERS, DISC_POWER_SHOTS, discThrows, dodgeDisc, keepOnDeck, splitVelocities, type DiscPower } from './discs.ts';
@@ -9272,6 +9272,8 @@ export class Match {
   handedMode: BreakthroughCheckpoint | null = null;
   /** The round the checkpoint says to play (the old host's `mode.roundToPlay()`), used the same way; null: counted from the rounds won. */
   handedRound: number | null = null;
+  /** The wave as the checkpoint has it (`zo`), and how old it is (seconds), used the same way. */
+  handedState: (Pick<MatchCheckpoint, 'zo'> & { age: number }) | null = null;
 
   /**
    * Host handoff: everyone in the match as they stand now (people, away players and Player Bots), for a
@@ -9434,10 +9436,13 @@ export class Match {
       this.phase = 'intermission';
       this.phaseEndTick = this.tick + Math.max(1, timeLeft) * TICK_RATE;
     }
+    // Zombies and Horde: the wave as the old host had it (`zo`); between matches the best wave.
+    if (this.handedState?.zo) this.zombies?.restoreZoState(this.handedState.zo, phase === 'playing' ? this.handedState.age : null);
     // Used in play only (a checkpoint between matches has no round to carry on); never left for a later resume.
     const round = this.handedRound ?? undefined;
     this.handedMode = null;
     this.handedRound = null;
+    this.handedState = null;
     if (teams?.length && this.mode) {
       // (Before play there is no score or round to carry on: play starts as a new match's does.)
       if (phase === 'playing' || phase === 'intermission') this.mode.restoreScores?.(new Map(teams), round);
@@ -10588,6 +10593,7 @@ export class BotFiller {
       return c && this.match.slots[c.slot] === c ? [c.slot] : [];
     };
     this.match.handedMode = cp.bt ? { ...cp.bt, f: (cp.bt.fp ?? []).flatMap(slotOf) } : null;
+    this.match.handedState = { ...(cp.zo ? { zo: cp.zo } : {}), age: checkpointAge(cp) };
     return mine;
   }
 

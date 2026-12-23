@@ -21,7 +21,7 @@ import type { TallyRow } from '../sim/squadScores.ts';
  * What a successor of this build reads in a checkpoint beyond its first form (hello `hv`; absent: 0), so a host can
  * prefer a successor that keeps everything it sends: 1, Team Deathmatch's ledger in `teams` and the team lock (`tl`);
  * 2, CTF overtime (`ot`); 3, CTF's side kills (`kt`); 4, Breakthrough's round and sector (`bt`); 5, who is out in
- * Breakthrough (`fp` in `bt`).
+ * Breakthrough (`fp` in `bt`), and the wave of Zombies and Horde (`zo`).
  * An older successor carries the match on all the same, from what it reads (docs/MULTIPLAYER_PROTOCOL.md, "Host leaves").
  */
 export const CHECKPOINT_READS = 5;
@@ -101,8 +101,13 @@ export interface MatchCheckpoint {
   /** The rules as they play now (the host may have changed teams or bot style since the welcome). */
   rules: MatchRules;
   phase: MatchPhase;
-  /** Seconds left of the phase (0: untimed). */
+  /** Seconds left of the phase (0: untimed; in an untimed match, a mode's own countdown while it has one: `c`). */
   timeLeft: number;
+  /**
+   * With `zo`: `timeLeft` as the host sent it. The successor's page moves `timeLeft` on by the checkpoint's age and
+   * leaves this, so what `timeLeft` lacks of it is that age (checkpointAge).
+   */
+  c?: number;
   /** Players to keep (bots included) and bot skill. */
   fill: number;
   skill: (typeof HOST_BOT_SKILLS)[number];
@@ -147,7 +152,18 @@ export interface MatchCheckpoint {
    * CHECKPOINT_READS 4.
    */
   bt?: BreakthroughCheckpoint;
+  /**
+   * Zombies and Horde: the wave as it stands (ZombieSurvival.zoState), so the successor fights on in it. Older successors
+   * ignore it and start again before the first wave: CHECKPOINT_READS 5.
+   */
+  zo?: WaveCheckpoint;
 }
+
+/** How old a checkpoint is (seconds) as its match is restored, from what the page took off `timeLeft`; 0 where it doesn't say. */
+export const checkpointAge = (cp: Pick<MatchCheckpoint, 'c' | 'timeLeft'>): number => Math.max(0, (cp.c ?? 0) - cp.timeLeft);
+
+/** The wave in a checkpoint (`zo`): its number, the best wave, how many are left of it (up and still to come), and the seconds of the break before the next (0: in a wave). */
+export type WaveCheckpoint = [wave: number, best: number, left: number, seconds: number];
 
 /**
  * Breakthrough in a checkpoint (`bt`): the round (1 or 2), the sector in play (`s`), the attackers' reinforcements
@@ -432,6 +448,11 @@ export function parseCheckpoint(raw: unknown): MatchCheckpoint | null {
   if (squads) cp.squads = squads;
   const bt = parseBreakthrough(o.bt, cp.players.length);
   if (bt) cp.bt = bt;
+  const zo = parseWholes(o.zo, [10_000, 10_000, 1_000_000, 600]) as WaveCheckpoint | null;
+  // (Before the first wave nobody is left of one.)
+  if (zo && (zo[0] > 0 || zo[2] === 0)) cp.zo = zo;
+  const c = whole(o.c, 7 * 24 * 3600);
+  if (c !== null) cp.c = c;
   const l = o.listing as Record<string, unknown> | undefined;
   if (typeof l === 'object' && l !== null && typeof l.name === 'string') {
     // (An older host may still send the listing's ID and secret: they're dropped.)
@@ -440,10 +461,16 @@ export function parseCheckpoint(raw: unknown): MatchCheckpoint | null {
   return cp;
 }
 
-/** A list of places in a checkpoint's `players` (`players`: how many it has): whole, in range, none twice; null if anything is off, or empty. */
+/** A whole number from 0 to `most`, else null: what a mode has besides is left out when it is off, not bent into range. */
+const whole = (v: unknown, most: number): number | null => (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= most ? (v as number) : null);
+
+/** As many whole numbers as `most` has, each up to its own there, else null. */
+const parseWholes = (v: unknown, most: readonly number[]): number[] | null => (Array.isArray(v) && v.length === most.length && v.every((n, i) => whole(n, most[i]!) !== null) ? (v as number[]) : null);
+
+/** Places in a checkpoint's `players` (`players`: how many it has), none twice; null if any is off, or there are none. */
 function parsePlaces(v: unknown, players: number): number[] | null {
   if (!Array.isArray(v) || !v.length || v.length > players || new Set(v).size !== v.length) return null;
-  return v.every((i) => Number.isInteger(i) && i >= 0 && i < players) ? (v as number[]) : null;
+  return v.every((i) => whole(i, players - 1) !== null) ? (v as number[]) : null;
 }
 
 /** A checkpoint's Breakthrough state (`bt`), checked and bounded, or null (the successor then starts the round again). */
