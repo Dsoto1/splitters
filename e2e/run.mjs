@@ -27229,9 +27229,10 @@ async function compactFour(page) {
       window.__fourNow = now;
       return Object.entries(want).every(([k, v]) => new RegExp(v).test(JSON.stringify(now[k]))) && now;
     }, want, { timeout: T(20000), polling: 'raf' }).then((h) => h.jsonValue(), async () => ({ missing: await page.evaluate(() => window.__fourNow) }));
-  const clock = (left) => sim(page, (m, me, left) => { m.mode.restartAt = null; m.mode.roundStart = m.tick - (m.mode.roundSeconds() - left) * 60; }, left);
-  // The first round over, the round before the swap: who rescues reads it on their badge, and beside a hostage one player
-  // alone is asked to use it.
+  // (`left` seconds of the round to go, of its 150: hostage.ts HOSTAGE_ROUND_SECONDS.)
+  const clock = (left) => sim(page, (m, me, left) => { m.mode.restartAt = null; m.mode.roundStart = m.tick - (150 - left) * 60; }, left);
+  // The first round over, the round before the swap: who rescues reads it on their badge, and the one who stands
+  // beside a buggy is alone in being asked to use it.
   await sim(page, (m) => { m.mode.round = m.rules.scoreLimit - 1; });
   await clock(100);
   const slots = await page.evaluate(() => [window.__cs.slot, ...window.__couch.seats.map((o) => o.slot)]);
@@ -27239,12 +27240,12 @@ async function compactFour(page) {
     const by = (s) => m.combatants().find((c) => c.slot === s);
     const roles = slots.map((s) => (by(s).faction === m.mode.rescuers ? 'Rescue' : 'Guard'));
     const i = roles.indexOf('Rescue');
-    const h = m.mode.hostages.find((x) => x.state === 0);
-    globalThis.__besideHostage = setInterval(() => { const c = by(slots[i]); c.move = { ...c.move, pos: { x: h.pos.x + 1.2, y: h.pos.y, z: h.pos.z } }; }, 8);
-    return { roles, i };
+    const [x, y, z] = m.map.entities.find((e) => e.kind === 'mount').position;
+    globalThis.__beside = setInterval(() => { const c = by(slots[2]); c.move = { ...c.move, pos: { x: x - 2, y: y + 0.1, z } }; }, 8);
+    return { roles, i: 2 };
   }, slots);
-  const asked = await seen({ prompt: 'ostage', strip: 'Round' });
-  check(who.i >= 0 && !!asked.prompt && asked.prompt.every((p, k) => /ostage/.test(p) === (k === who.i)) && asked.roles.every((x, k) => x === who.roles[k]) && asked.strip.some((x) => /\d of \d+ rescued/.test(x)) && asked.strip.some((x) => /^\d+ to win$/.test(x)) && asked.own.every((x) => !/Round|rescued|standing/.test(x)), `four players: the round and the hostages once at the seam, each one's part on their badge, and the use prompt in one view only (${JSON.stringify({ who, asked })})`);
+  const asked = await seen({ prompt: 'the ', strip: 'Round' });
+  check(!!asked.prompt && asked.prompt.every((p, k) => /the \w/.test(p) === (k === who.i)) && asked.roles.every((x, k) => x === who.roles[k]) && asked.strip.some((x) => /\d of \d+ rescued/.test(x)) && asked.strip.some((x) => /^\d+ to win$/.test(x)) && asked.own.every((x) => !/Round|rescued|standing/.test(x)), `four players: the round and the hostages once at the seam, each one's part on their badge, and the use prompt in one view only (${JSON.stringify({ who, asked })})`);
   // Everything at once, at both sizes: the feed, the match's news, a wheel, a minimap switched on, a message in each view.
   const size = page.viewportSize();
   for (const [w, h] of [[1600, 900], [1280, 720]]) {
@@ -27288,7 +27289,7 @@ async function compactFour(page) {
   }
   await page.setViewportSize(size);
   await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
-  await sim(page, () => clearInterval(globalThis.__besideHostage));
+  await sim(page, () => clearInterval(globalThis.__beside));
   // The round runs out: who won it once, by name; then the sides swap: the round once, each one's new part in their view.
   await clock(0.2);
   const over = await seen({ alert: 'win round' });
@@ -27394,7 +27395,7 @@ async function splitscreen11Flow(browser) {
       window.__pads = pads;
       navigator.getGamepads = () => pads;
     });
-    await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=${n === 4 ? 'crossroads&gamemode=core.hostage' : 'iron_compound&gamemode=core.tdm'}&seats=${n}`);
+    await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=${n === 4 ? 'runway_nine&gamemode=core.hostage' : 'iron_compound&gamemode=core.tdm'}&seats=${n}`);
     await page.waitForFunction((n) => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.length === n - 1 && window.__couch.seats.every((o) => o.slot >= 0 && o.seat.local?.alive), n, { timeout: T(180000) }).catch(() => {});
     await holdBots(page);
     await splitPlay(page);

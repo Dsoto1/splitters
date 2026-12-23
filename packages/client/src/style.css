@@ -3128,6 +3128,24 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-split #death-recap { bottom: 44px; }
 @media (max-height: 520px) { #hud.hud-split #death-recap { display: none; } }
 #hud:has(#loading-screen:not([hidden])) ~ #hud.hud-seat { visibility: hidden; }
+/* A player's wheels open in their own view, sized to it. */
+#hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) { position: absolute; }
+#hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-ring, #hud.hud-split > #weapon-wheel .ww-ring.ww-cats { width: auto; height: min(98%, 480px); }
+#hud.hud-split > #weapon-wheel .ww-slice-tag b { font-size: 9px; letter-spacing: 0; }
+#hud.hud-split > #weapon-wheel .ww-slice-tag small { font-size: 8px; }
+#hud.hud-split > #weapon-wheel .ww-slice-tag .ww-icon { height: 16px; }
+#hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-centre b { font-size: 12px; }
+#hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-centre small { font-size: 10px; }
+/* The message line sits under the mode's status strip (20% of a half-height view is on top of it). */
+#hud.hud-split #message { top: max(104px, calc(var(--under, 0px) + 8px)); max-width: 92%; }
+/* Sound captions in a split view: just under the Use prompt (bottom: 96px put them on it in a half-height box), a size smaller. */
+#hud.hud-split #captions { bottom: auto; top: calc(50% + 64px); }
+#hud.hud-split #captions .cap { font-size: 14px; padding: 2px 9px; }
+/* A ride's health sits over the weapon panel, at the side: in the middle of a half-height view it would lie on the
+   vehicle itself as the chase camera shows it. */
+#hud.hud-split #vehicle-hp { left: auto; right: 18px; bottom: 118px; transform: none; align-items: flex-end; padding: 5px 12px; }
+#hud.hud-split #vehicle-hp i { width: 150px; }
+
 /* Exactly four on one screen (docs/SPLIT_SCREEN.md, "Four players: the compact HUD"; couch.ts .hud-four): the match's own
    numbers and news once, where the views meet (#four-strip, #four-alert, in the first view's HUD), and in each view a
    small badge, health and rounds. --fs grows with the window; nothing here blinks and no text is under 12 px. */
@@ -3159,7 +3177,8 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #four-alert.on { opacity: 1; }
 #hud.hud-four.sb-final :is(#four-strip, #four-alert) { visibility: hidden; }
 /* The feed under the strip, its lines ending at the seam: centred they would lie on player 4's badge. */
-#hud.hud-four:not(.hud-seat) #feed { top: calc(50% + var(--half) + var(--fs) * 2); right: calc(50% + 8px); left: auto; transform: none; align-items: flex-end; max-width: 34vw; }
+#hud.hud-four:not(.hud-seat) #feed { top: calc(50% + var(--half) + var(--fs) * 2); right: calc(50% + 8px); left: auto; transform: none; align-items: flex-end; gap: 2px; max-width: 34vw; }
+#hud.hud-four:not(.hud-seat) #feed div { padding: 2px 10px; line-height: 16px; }
 /* The badge: the seat's number in its colour, and what they are now. The fourth view's stands clear of the strip and its news. */
 #hud.hud-four > .seat-tag { left: 8px !important; right: auto !important; top: 8px; padding: 1px 0; min-width: 24px; height: 22px; font: 700 15px/22px var(--font-display); border-radius: 3px 0 0 3px; }
 #hud.hud-four > .seat-role { position: absolute; z-index: 2; left: 32px; top: 8px; display: flex; align-items: center; gap: 5px; max-width: 34%; height: 24px; padding: 0 10px 0 8px; background: rgba(11, 15, 26, 0.88); border-radius: 0 3px 3px 0; font: 600 13px/24px var(--font-display); letter-spacing: 0.05em; text-transform: uppercase; color: #f2f2f2; white-space: nowrap; overflow: hidden; }
@@ -3170,6 +3189,9 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-four #mode-status { top: 10px; }
 #hud.hud-four:is([data-seat='2'], [data-seat='3']) #mode-status { top: calc(var(--half) + var(--fs) * 2); }
 #hud.hud-four #message { top: max(68px, calc(var(--under, 0px) + 8px)); }
+/* (The third view's message under the feed, which hangs in its corner: three lines of it.) */
+#hud.hud-four[data-seat='2'] #message { top: max(calc(var(--half) + var(--fs) * 2 + 70px), calc(var(--under, 0px) + 8px)); }
+#hud.hud-four[data-seat='3'] #message { top: max(calc(var(--half) + var(--fs) * 2 + 34px), calc(var(--under, 0px) + 8px)); }
 /* Health, about half as wide: the portrait and HP as readable as before, armour and stamina thin lines. */
 #hud.hud-four #vitals { left: 10px; bottom: 12px; gap: 7px; padding: 4px 9px 4px 4px; }
 #hud.hud-four #hud-portrait { width: 38px; height: 38px; }
@@ -3178,9 +3200,11 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-four .vit-row b { min-width: 40px; font-size: 22px; }
 #hud.hud-four .vit-row.hp b::before { font-size: 12px; }
 #hud.hud-four .vit-row.ar b { font-size: 14px; }
-#hud.hud-four #vitals .bar { width: 62px; }
+#hud.hud-four #vitals .bar { width: 50px; }
 /* Rounds: loaded, reserve, grenades and the second trigger's on one row; the gun's name and its modes as it changes. */
-#hud.hud-four #ammo { right: 10px; bottom: 12px; padding: 4px 9px 4px 12px; }
+#hud.hud-four #ammo { right: 10px; bottom: 12px; padding: 4px 9px 4px 12px; flex-flow: row wrap; justify-content: flex-end; align-items: baseline; column-gap: 8px; }
+#hud.hud-four #ammo > :is(#weapon-name, #fire-mode, #plant-hint, #shield-wear) { flex: 0 0 100%; justify-content: flex-end; text-align: right; }
+#hud.hud-four #ammo:not(.named) #ammo-alt[data-left]:not([data-left='']) { padding-left: 8px; border-left: 1px solid var(--line); line-height: 18px; }
 #hud.hud-four #ammo-count { font-size: 28px; }
 #hud.hud-four #ammo-count.reloading { font-size: 17px; }
 #hud.hud-four #ammo-reserve { font-size: 15px; }
@@ -3195,23 +3219,6 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 /* The two upper views' lower corners stand clear of the strip. */
 #hud.hud-four:is(:not([data-seat]), [data-seat='1']) :is(#vitals, #ammo) { bottom: calc(var(--half) + 8px); }
 #hud.hud-four:is(:not([data-seat]), [data-seat='1']) #death-recap { bottom: calc(var(--half) + 24px); }
-/* A player's wheels open in their own view, sized to it. */
-#hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) { position: absolute; }
-#hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-ring, #hud.hud-split > #weapon-wheel .ww-ring.ww-cats { width: auto; height: min(98%, 480px); }
-#hud.hud-split > #weapon-wheel .ww-slice-tag b { font-size: 9px; letter-spacing: 0; }
-#hud.hud-split > #weapon-wheel .ww-slice-tag small { font-size: 8px; }
-#hud.hud-split > #weapon-wheel .ww-slice-tag .ww-icon { height: 16px; }
-#hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-centre b { font-size: 12px; }
-#hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-centre small { font-size: 10px; }
-/* The message line sits under the mode's status strip (20% of a half-height view is on top of it). */
-#hud.hud-split #message { top: max(104px, calc(var(--under, 0px) + 8px)); max-width: 92%; }
-/* Sound captions in a split view: just under the Use prompt (bottom: 96px put them on it in a half-height box), a size smaller. */
-#hud.hud-split #captions { bottom: auto; top: calc(50% + 64px); }
-#hud.hud-split #captions .cap { font-size: 14px; padding: 2px 9px; }
-/* A ride's health sits over the weapon panel, at the side: in the middle of a half-height view it would lie on the
-   vehicle itself as the chase camera shows it. */
-#hud.hud-split #vehicle-hp { left: auto; right: 18px; bottom: 118px; transform: none; align-items: flex-end; padding: 5px 12px; }
-#hud.hud-split #vehicle-hp i { width: 150px; }
 
 /* Match setup → Players: who plays on this screen and with what. */
 /* The couch screen (split screen: four seat cards; frontend/couchScreen.ts). */
