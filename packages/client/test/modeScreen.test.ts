@@ -105,10 +105,11 @@ describe('Capture the Flag: your own flag has to be home for you to score', () =
 
 describe('Breakthrough: who waits for a respawn, and who waits for reinforcements (BT-WAIT-LINE)', () => {
   /** The player (slot 0) attacks, with slots 1 and 2 beside them; 7 defends. */
-  function attacker(me = TEAMS[0]!) {
-    const s = seat('core.breakthrough', me);
-    const hud = (s.m as unknown as { hud: { waitLabel: string; team: (slot: number) => Faction } }).hud;
-    hud.team = (slot) => (slot === 0 ? me : slot === 7 ? TEAMS[1]! : TEAMS[0]!);
+  function attacker(mine: Faction | (() => Faction | undefined) = TEAMS[0]!) {
+    const side = typeof mine === 'function' ? mine : () => mine;
+    const s = seat('core.breakthrough', TEAMS[0]!);
+    const hud = (s.m as unknown as { hud: { waitLabel: string; team: (slot: number) => Faction | undefined } }).hud;
+    hud.team = (slot) => (slot === 0 ? side() : slot === 7 ? TEAMS[1]! : TEAMS[0]!);
     /** One message as the session reads it: the snapshot, what happened in it, the frame. */
     const msg = (pool: number, evs: object[] = [], outcome = 0) => {
       s.m.snapshot({ ts: [0, 0], bt: [1, 2, 0, 0, pool, 90, 8, outcome] } as unknown as ModeSnapshot);
@@ -116,7 +117,7 @@ describe('Breakthrough: who waits for a respawn, and who waits for reinforcement
       s.m.frame([], null, 0, 0);
       return hud.waitLabel;
     };
-    return { msg };
+    return { msg, frame: () => s.m.frame([], null, 0, 0) };
   }
   const dies = (victim: number) => ({ e: 'kill', killer: 7, victim, weapon: 'core.rifle' });
   const sector = { e: 'bt', a: 'sector', n: 0, team: 'a' };
@@ -182,6 +183,33 @@ describe('Breakthrough: who waits for a respawn, and who waits for reinforcement
     later.msg(0);
     later.msg(0, [{ e: 'spawn', s: 0 }]);
     expect(later.msg(0, [dies(0)])).toBe(OUT);
+  });
+
+  it('Spectate, then Join game: the last death says nothing about the wait that follows', () => {
+    const WAIT = 'Waiting to come back';
+    let me: Faction | undefined = TEAMS[0]!;
+    const { msg, frame } = attacker(() => me);
+    msg(1);
+    expect(msg(0, [dies(0)])).toBe(BACK);
+    me = undefined;
+    // (The line the first picture after Join game shows, before the match's next word.)
+    expect(msg(0)).toBe(WAIT);
+    // Back on the side, behind the others on the empty pool.
+    me = TEAMS[0]!;
+    expect(msg(0)).toBe(WAIT);
+    expect(msg(2, [sector])).toBe(BACK);
+    // Reinforcements seen while they watched aren't theirs, though the page learns of its side before the pool.
+    me = undefined;
+    msg(1);
+    me = TEAMS[0]!;
+    frame();
+    expect(msg(0)).toBe(WAIT);
+    // One left after they joined: their place was paid.
+    me = undefined;
+    msg(3);
+    me = TEAMS[0]!;
+    msg(2);
+    expect(msg(0)).toBe(BACK);
   });
 
   it('defenders always come back', () => {

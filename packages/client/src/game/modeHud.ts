@@ -164,7 +164,7 @@ export class ModeHud {
    * Breakthrough: the pool at this point of the message being read (null: not known, or no round on), and whether the
    * respawn you wait for is certain (the pool paid for it, a refill reached you, or a new round comes). The pool alone
    * can't say: whoever's death took the last reinforcement comes back, and the next to fall doesn't. Null: nothing has
-   * said yet (a page that came in while they were down).
+   * said yet (a page that came in while they were down, or a side joined again).
    */
   private btLeft: number | null = null;
   private btPaid: boolean | null = null;
@@ -203,6 +203,10 @@ export class ModeHud {
     // (Read before what happened in the same message: event() goes on from the pool as it was.)
     this.btLeft = this.md?.bt?.[7] === BT_ROUND_PLAYING ? this.md.bt[4]! : null;
     this.md = md;
+    // Whoever only watches starts afresh when they join a side again: their last death says nothing about that wait. On a
+    // side with reinforcements there: a refill goes to the fallen first, and joining takes one, so one of them was yours.
+    if (md.bt && !this.myTeam) this.btPaid = null;
+    else if (this.btPaid === null && md.bt?.[7] === BT_ROUND_PLAYING && md.bt[4]! > 0) this.btPaid = true;
     this.hud.setModeScores(md.ts);
   }
 
@@ -587,9 +591,7 @@ export class ModeHud {
         this.warning.classList.toggle('hurting', behind[1] === 0);
       }
     }
-    // (Reinforcements there and you still down: a refill goes to the fallen first, so one of them is yours.)
-    if (this.btPaid === null && pool > 0) this.btPaid = true;
-    this.hud.waitLabel = !attacking || pool > 0 || this.btPaid ? 'Respawning…' : this.btPaid === null ? 'Waiting to come back' : 'Out of reinforcements';
+    this.hud.waitLabel = (!attacking && !watching) || pool > 0 || this.btPaid ? 'Respawning…' : this.btPaid === null ? 'Waiting to come back' : 'Out of reinforcements';
   }
 
   dispose(): void {
