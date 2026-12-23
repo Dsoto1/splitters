@@ -973,9 +973,17 @@ of the repo).
   12 cm past the cornices over the roof line. The facade
   stands 0.32 m proud of the wall (past a neighbouring courtyard's own wall;
   the corner's column stands there too, and the wall round the corner is
-  dressed up to it) with frames round the openings; it is only visual, so doorways and windows
+  dressed up to it) with frames round the openings; up to the roof line it is only visual, so doorways and windows
   are exactly our own. Stack rooms with the same facade for taller buildings.
   Downtown (`maps/downtown.json`) shows all of it.
+- **Rooftop walls** (owner, 2026-12-23; `map/parapets.ts`; the orbital hull, glass and neon facades too): what a facade
+  puts over the roof line, its parapet and the corner columns, is solid. It stops rounds, sight and somebody lying flat,
+  by a few boxes along the model's own outline. The city kit's are sheets a few centimetres thick, and a round takes them
+  for the wall they stand for (`WorldBox.thick`): pistols, SMGs, rifles and light machine guns stop, heavier rounds get
+  through weakened. The wall opens, in the picture and the collision alike, where a way leads onto the roof: 1.3 m at a
+  ladder's top; as wide as the floor, block or prop (a bridge, a plank, a stair or ramp; 0.9 m at least) that meets the
+  roof line from outside with nothing standing in between; at each stop of a mover. In MapMaker there is nothing to set:
+  put the ladder or the plank there, and the opening comes and goes with it.
 
 ## Style Packs (`editor/stylePacks.ts`, `map/packTiles.ts`, `map/packTiles2.ts`, `map/packTilesAncient.ts`, `map/packTilesMedieval.ts`, `map/packTilesHarbor.ts`, `map/packTilesSnow.ts`, `map/packTilesDesert.ts`, `map/packTilesJungle.ts`, `map/packTilesIndustrial.ts`, `map/packTilesOrbital.ts`)
 

@@ -1,5 +1,7 @@
 import { blockBox, boxCorners, boxFootprint, carriedBox, dynamicBlockIds, worldBoxBounds, type WorldBox } from './geometry.ts';
+import { isDrawnBox, outranks } from './faces.ts';
 import type { MapDocument } from './schema.ts';
+import { faceSlot } from './surfaces.ts';
 import { SIDE_DIRS, type Facade, type Side } from './tileOptions.ts';
 
 /**
@@ -52,7 +54,7 @@ export interface Parapets {
   low: ReadonlySet<string>;
   /** What is solid over the roof lines: for physics and navigation, never drawn. */
   solid: readonly WorldBox[];
-  /** What is drawn with them: the wall's top as far as the front, a post at each end that a way cuts. */
+  /** What is drawn with them: the roof as far as the front, a post at each end that a way cuts. */
   trim: readonly WorldBox[];
 }
 
@@ -78,8 +80,12 @@ interface ParapetShape {
 }
 
 const paint = (material: string, tint: string | null = null): NonNullable<WorldBox['surface']> => ({ material, tint });
-const STONE = paint('core.stone_trim');
-const SHEET = paint('core.pbr_grey_corrugated');
+// (Tinted to the models' own colours: what is drawn beside them, a post or a plate, and the marks of rounds.)
+const STONE = paint('core.stone_trim', '#c6c3a3');
+const SHOP_METAL = paint('core.pbr_grey_corrugated', '#7f7266');
+const HULL = paint('core.pbr_grey_corrugated');
+const GLASS_FRAME = paint('core.pbr_grey_corrugated', '#535e6e');
+const NEON_CONCRETE = paint('core.pbr_concrete_dark', '#9897bd');
 
 const SHAPES: Partial<Record<Facade, ParapetShape>> = {
   brick: {
@@ -92,9 +98,9 @@ const SHAPES: Partial<Record<Facade, ParapetShape>> = {
   storefront: {
     solid: [[0.02, 0.133, 0, 0.11], [0.02, 0.067, 0.11, 0.8], [-0.133, 0.067, 0.8, 1.22], [-0.133, 0.133, 1.22, 1.333]],
     thick: 0.36,
-    surface: SHEET,
-    post: { section: [-0.16, 0.16, -0.02, 1.4], surface: paint('core.pbr_steel', '#5a5650') },
-    head: [{ out: 0.332, from: 0, to: 1.393, surface: SHEET }, { out: 0.448, from: 1.393, to: 1.513, surface: STONE }],
+    surface: SHOP_METAL,
+    post: { section: [-0.16, 0.16, -0.02, 1.4], surface: paint('core.pbr_steel', '#93857b') },
+    head: [{ out: 0.332, from: 0, to: 1.393, surface: SHOP_METAL }, { out: 0.448, from: 1.393, to: 1.513, surface: STONE }],
   },
   plaster: {
     solid: [[0.04, 0.09, 0, 0.6], [0.04, 0.2, 0.6, 0.8], [-0.133, 0.42, 0.8, 0.97], [-0.133, 0.667, 0.97, 1.331]],
@@ -103,9 +109,9 @@ const SHAPES: Partial<Record<Facade, ParapetShape>> = {
     end: [-0.133, 0.09, 0, 0.8],
     head: [{ out: 0.448, from: 0, to: 1.453, surface: STONE }],
   },
-  hull: { solid: [[-0.4, 0.08, 0, 0.45]], thick: 0.48, surface: SHEET, head: [{ out: 0.36, from: 0, to: 0.57, surface: SHEET }] },
-  glass: { solid: [[-0.4, 0.06, 0, 0.6]], thick: 0.46, surface: SHEET, head: [{ out: 0.34, from: 0, to: 0.72, surface: SHEET }] },
-  neon: { solid: [[-0.4, 0.06, 0, 0.7]], thick: 0.46, surface: SHEET, head: [{ out: 0.34, from: 0, to: 0.82, surface: SHEET }] },
+  hull: { solid: [[-0.4, 0.08, 0, 0.45]], thick: 0.48, surface: HULL, head: [{ out: 0.36, from: 0, to: 0.57, surface: HULL }] },
+  glass: { solid: [[-0.4, 0.06, 0, 0.6]], thick: 0.46, surface: GLASS_FRAME, head: [{ out: 0.34, from: 0, to: 0.72, surface: GLASS_FRAME }] },
+  neon: { solid: [[-0.4, 0.06, 0, 0.7]], thick: 0.46, surface: NEON_CONCRETE, head: [{ out: 0.34, from: 0, to: 0.82, surface: NEON_CONCRETE }] },
 };
 
 /** A way in is at least this wide: a large body is 0.94 m. */
@@ -229,14 +235,8 @@ function besideLines(lines: Iterable<Line>, boxes: readonly WorldBox[]): Map<Lin
   return found;
 }
 
-/**
- * Where the top of a box can be stood on `out` metres before the front, no more than `reach` off the roof line. (A
- * tile's own walls end level with the roofs beside them: their half-metre tops are no floor, or a yard's wall would open
- * the parapet of the house behind it.)
- */
+/** Where the top of a box lies `out` metres before the front, no more than `reach` off the roof line. */
 function top(l: Line, b: WorldBox, out: number, reach: number): Span[] {
-  if (b.kind === 'wall' || b.kind === 'trim' || b.kind === 'barrier' || b.bodyOnly) return [];
-  if ((b.pitch || b.roll) && Math.cos(b.pitch ?? 0) * Math.cos(b.roll ?? 0) < LEVEL) return [];
   const corners = boxCorners(b);
   const edge = TOP.map((i) => seen(l, ...corners[i]!));
   const cut: (readonly [number, number])[] = [];
@@ -257,6 +257,30 @@ function top(l: Line, b: WorldBox, out: number, reach: number): Span[] {
     return meet([[p[0], q[0]]], [[Math.min(c, d), Math.max(c, d)]]);
   }
   return Math.abs(p[1]) <= reach + 1e-6 ? [[p[0], q[0]]] : [];
+}
+
+/**
+ * Where somebody can stand on it. (A tile's own walls end level with the roofs beside them: their half-metre tops are no
+ * floor, or a yard's wall would open the parapet of the house behind it.)
+ */
+function footing(l: Line, b: WorldBox, out: number, reach: number): Span[] {
+  if (b.kind === 'wall' || b.kind === 'trim' || b.kind === 'barrier' || b.bodyOnly) return [];
+  if ((b.pitch || b.roll) && Math.cos(b.pitch ?? 0) * Math.cos(b.roll ?? 0) < LEVEL) return [];
+  return top(l, b, out, reach);
+}
+
+type Look = Pick<WorldBox, 'paint' | 'surface'> & Partial<Pick<WorldBox, 'sourceId'>>;
+
+/**
+ * What the roof looks like right behind a line's fronts, stretch by stretch: the top that shows there, in its own paint
+ * (first the one that shows where several end at one height). Where a yard's wall stands between house and front it is
+ * that.
+ */
+function beds(l: Line, still: readonly WorldBox[]): { span: Span; look: Look }[] {
+  return still
+    .flatMap((b, i) => (isDrawnBox(b) ? top(l, b, -GAP - 0.05, 0.02).map((span) => ({ b, i, span })) : []))
+    .sort((p, q) => (outranks(still, p.i, q.i, true) ? -1 : 1))
+    .map(({ b, span }) => ({ span, look: { sourceId: b.sourceId, paint: faceSlot(b, [0, 1, 0]), ...(b.surface ? { surface: b.surface } : {}) } }));
 }
 
 /** Where a box stands in the way of whoever walks in over the line. */
@@ -310,8 +334,8 @@ function levelOf(map: MapDocument): Level {
 /** The ways in over a line, and what must stay clear of a corner column whatever it costs (a ladder's top); `still`: what stands beside the line. */
 function waysIn(l: Line, still: readonly WorldBox[], level: Level): { ways: Span[]; clear: Span[] } {
   const loose = level.loose.filter((b) => beside(l, b));
-  const nearTops = (boxes: readonly WorldBox[]) => boxes.flatMap((b) => NEAR.flatMap((out) => top(l, b, out, STEP)));
-  const farTops = (boxes: readonly WorldBox[]) => boxes.flatMap((b) => top(l, b, FAR, FLIGHT));
+  const nearTops = (boxes: readonly WorldBox[]) => boxes.flatMap((b) => NEAR.flatMap((out) => footing(l, b, out, STEP)));
+  const farTops = (boxes: readonly WorldBox[]) => boxes.flatMap((b) => footing(l, b, FAR, FLIGHT));
   const inTheWay = still.flatMap((b) => across(l, b));
   const far = farTops([...still, ...loose]);
   const ways = less(meet(join(nearTops([...still, ...loose])), join(far)), inTheWay).filter(long(WAY));
@@ -416,21 +440,28 @@ export function parapetsOf(crowns: readonly Crown[], heads: readonly CrownHead[]
     // (What is left of a stretch and too short to stand goes with the opening.)
     const gaps = ways.length ? join([...ways, ...l.crowns.flatMap((c) => less([[c.a, c.b]], ways).filter((s) => !long(REST)(s) && s[1] - s[0] < c.b - c.a - 1e-6))], 1e-6) : ways;
     const cut = (at: number, end: 0 | 1) => gaps.some((g) => Math.abs(g[end] - at) < 1e-6);
-    const box = (c: Crown, [a, b]: Span, [v0, v1, y0, y1]: Section, rest: Pick<WorldBox, 'kind' | 'surface' | 'thick' | 'paint'>): WorldBox => {
+    const box = (c: Crown, [a, b]: Span, [v0, v1, y0, y1]: Section, rest: Pick<WorldBox, 'kind' | 'thick'> & Look): WorldBox => {
       const [dx, dz] = SIDE_DIRS[l.side];
       const [lo, hi] = dx + dz > 0 ? [l.face + v0, l.face + v1] : [l.face - v1, l.face - v0];
       return { min: dx ? [lo, l.y + y0, a] : [a, l.y + y0, lo], max: dx ? [hi, l.y + y1, b] : [b, l.y + y1, hi], sourceId: c.id, ...rest };
     };
+    const bed = beds(l, boxes.get(l)!);
     for (const c of l.crowns) {
       const shape = SHAPES[c.front]!;
       const left = gaps.length ? less([[c.a, c.b]], gaps) : [[c.a, c.b] as Span];
       const whole = left.length === 1 && left[0]![0] === c.a && left[0]![1] === c.b;
       for (const [a, b] of left) for (const s of shape.solid) solid.push(box(c, [a, b], s, { kind: 'prop', surface: shape.surface, thick: shape.thick }));
-      // The wall's top goes on as far as the front, behind a skin and in every opening: nobody steps, and nothing dropped
-      // falls, down behind the front.
+      // The roof goes on as far as the front, behind a skin and in every opening: nobody steps, and nothing dropped falls,
+      // down behind the front. (1 cm under the roof line: a plank or a deck may lie across it.)
       for (const s of skin(shape) ? [[c.a, c.b] as Span] : meet(gaps, [[c.a, c.b]])) {
         solid.push(box(c, s, [-GAP, 0, -0.06, 0], { kind: 'prop', surface: shape.surface, thick: shape.thick }));
-        trim.push(box(c, s, [-GAP, -0.005, -0.06, -0.01], { kind: 'trim', paint: 'walls' }));
+        const lay = (at: Span, look: Look) => trim.push(box(c, at, [-GAP, -0.005, -0.06, -0.01], { kind: 'trim', ...look }));
+        let bare: Span[] = [s];
+        for (const { span, look } of bed) {
+          for (const at of meet(bare, [span])) lay(at, look);
+          bare = less(bare, [span]);
+        }
+        for (const at of bare) lay(at, { paint: 'roof' });
       }
       if (whole && !cut(c.a, 1) && !cut(c.b, 0)) continue;
       parts.set(

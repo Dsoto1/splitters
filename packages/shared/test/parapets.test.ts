@@ -179,7 +179,7 @@ describe('a drawn parapet stops what it looks as if it stops', () => {
       match.destroy();
       return lost;
     }
-    it.each(FRONTS)('%s: it stops the pistol, the SMG and the rifle; the precision rifle gets through, weakened', (facade) => {
+    it.each(FRONTS)('%s: it stops the pistol, the SMG and the rifle; the precision rifle gets through, weakened (but not through the neon block\'s concrete)', (facade) => {
       const h = Math.min(0.73, TALL[facade]! * 0.6);
       const stand = block('stand', [0, 0, 13], [4, ROOF + h - PLAYER.eyeHeight, 4]);
       const shut = hall(facade, [stand]);
@@ -188,8 +188,10 @@ describe('a drawn parapet stops what it looks as if it stops', () => {
         expect(hit(open, h, gun), `${gun}, no front`).toBeGreaterThan(0);
         expect(hit(shut, h, gun), gun).toBe(0);
       }
-      expect(hit(shut, h, 'core.sniper')).toBeGreaterThan(0);
-      expect(hit(shut, h, 'core.sniper')).toBeLessThan(hit(open, h, 'core.sniper') * 0.8);
+      const through = hit(shut, h, 'core.sniper');
+      if (facade === 'neon') return expect(through).toBe(0);
+      expect(through).toBeGreaterThan(0);
+      expect(through).toBeLessThan(hit(open, h, 'core.sniper') * 0.8);
     });
   });
 });
@@ -381,6 +383,22 @@ describe('a way onto the roof opens the parapet, in the picture and for whoever 
 });
 
 describe('what else the parapets stand beside', () => {
+  it('the roof goes on to the front in the look of what lies beside it: the roof, a yard\'s wall, a block laid there', () => {
+    const yard: Tile = { id: 'yard', tile: 'core.yard', x: 1, y: 0, z: 0, rotation: 0, options: {} };
+    const slab = block('slab', [0, ROOF - 0.1, 3.5], [2, 0.1, 1], { material: 'core.pbr_steel', tint: '#445566' });
+    const strips = buildMapDecor(hall('brick', [slab], [yard])).filter((b) => b.kind === 'trim' && b.paint);
+    const at = (x: number, z: number) => strips.filter((b) => x > b.min[0] && x < b.max[0] && z > b.min[2] && z < b.max[2]).map(({ sourceId, paint, surface }) => [sourceId, paint, surface?.material]);
+    expect(at(-3, 4.1)).toEqual([['hall', 'roof', undefined]]);
+    expect(at(0, 4.1)).toEqual([['slab', 'floor', 'core.pbr_steel']]);
+    expect(at(-4.1, 0)).toEqual([['hall', 'roof', undefined]]);
+    // (The yard builds the wall between the two: the front stands before that.)
+    expect(at(4.6, 0)).toEqual([['yard', 'walls', undefined]]);
+    expect(at(4.25, 4.1)).toEqual([['yard', 'walls', undefined]]);
+    // All round, no gap and nothing twice (the two fronts beside the yard go on over its wall, half a metre each).
+    const length = strips.reduce((sum, b) => sum + Math.max(b.max[0] - b.min[0], b.max[2] - b.min[2]), 0);
+    expect(length).toBeCloseTo(4 * 8 + 2 * 0.5, 2);
+  });
+
   it('boxes joined for physics keep how thick a round takes them for', () => {
     const at = (x: number, more: Partial<WorldBox> = {}): WorldBox => ({ min: [x, 4, 0], max: [x + 1, 5, 0.04], kind: 'prop', sourceId: 'hall', ...more });
     expect(mergeBoxes([at(0, { thick: 0.32 }), at(1, { thick: 0.32 })])).toMatchObject([{ min: [0, 4, 0], max: [2, 5, 0.04], thick: 0.32 }]);

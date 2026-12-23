@@ -1,6 +1,7 @@
 import { PLAYER } from '../sim/constants.ts';
 import { MODEL_FACADES, SIDES, SIDE_DIRS, TILE_DIMENSIONS, coreCatalog, floorInsertBoxes, footprintSize, roomLayoutBoxes, seededRandom, vault, type Corner, type EdgeStyle, type Facade, type LocalBox, type Side, type TileCatalog, type TileDefinition } from './catalog.ts';
 import type { MapDocument, MapEntity, TilePlacement } from './schema.ts';
+import type { SurfaceSlot } from './materials.ts';
 import { BREAK_WALL_HEALTH } from './mapKeys.ts';
 import { logicTargets } from './logic.ts';
 import { getProp } from '../content/props.ts';
@@ -56,8 +57,11 @@ export interface WorldBox {
   surface?: { material: string; tint: string | null };
   /** A room's roof slab (room option Ceiling): its top is painted as the tile's `roof` surface. */
   roof?: true;
-  /** A trim box drawn in the walls' paint (LocalBox.paint: a plain arch's spandrels); `metal`: a bar or barred gate (EdgeShape.paint). */
-  paint?: 'walls' | 'metal';
+  /**
+   * A trim box drawn in the walls' paint (LocalBox.paint: a plain arch's spandrels), or in that of the roof it goes on
+   * from (map/parapets.ts); `metal`: a bar or barred gate (EdgeShape.paint).
+   */
+  paint?: SurfaceSlot;
   /** A bar, post or rail of a see-through edge (edgeLattice): it stops bodies and shots, never sight lines. */
   lattice?: true;
   /**
