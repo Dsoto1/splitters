@@ -56,7 +56,19 @@ Same place, seat 1 against seat 2 (both orders), exposure equal in every pair (1
   - **On the ground D hides nobody.** The band is above every head; the damp foot takes 12 to 15 % off dark and green legs and leaves them four to six times over the line; a light body loses nothing.
   - **At the band's height a green head runs into the jade triangles.** The plain wall has a pale strip at that height (the floor slab's edge), and against it all three bodies read well (37, 69, 55). Against D's band the light body keeps 32, the dark one halves to 35 and is still plain to see, the green one falls to 17 at 6 m and 12 at 18 m, where a third of those outline pixels are under 10. By eye: the green helmet merges with the triangles, the body below stays clear. It is the top 20 cm of a figure whose head is between 3.0 and 3.5 m.
   - **How often can that happen (by reading only):** I took `maps/jade_sanctum.json` as the Jade Empire placeholder. It is built from tiles and has no styled building, so no wall there gets D today. If its walls did: feet must be 1.2 to 1.7 m above a storey's floor. No crate, barrel or pedestal there reaches (tops 1.0 to 1.1 m: head under the band); four broken columns stand 1.8 to 1.9 m (head just over the band, shoulders in it); the six stairs pass through that height for about a metre of their run. So: no standing spot found with the head in the band, four near it, and stairs in passing.
-  - Medium, High and two views: below as they come in.
+  - **Medium** is Low again within 3 (on the crate, green 52 / 16 at 6 m and 54 / 14 at 18 m; dark 71 / 35).
+  - **High**, plain / D:
+
+| High, 6 m | light body | dark body | green body |
+|---|---|---|---|
+| Standing: legs against the wall's foot (18 m) | 33 / 33 | 57 / 48 (72 / 60) | 38 / 34 (51 / 40) |
+| Crouched: legs against the wall's foot | 34 / 36 | 57 / 46 | 38 / 29 |
+| Standing or crouched: body against the wall | 38 / 37 | 67 / 67 | 48 / 48 |
+| On the crate: head against the band's height (18 m) | 35 / 33 (31 / 36) | 68 / 33 (75 / 33) | 50 / **18** (57 / **12**) |
+
+    One cell stands on a faulty picture: crouched at 6 m before the plain house, the fighter had not yet crouched in the first of the three pictures (its outline has twice the pairs), so that cell's plain numbers are a standing fighter's. At 18 m on the crate only 4 outline pairs fall in the band's height; for the green body 2 of the 4 are under 10.
+  - **Two views on High** (standing, 6 m, both seats at the same spot): the same as one view, and the two seats agree within 1 everywhere (body against the wall: light 40 / 40, dark 74 / 74, green 55 / 55; legs against the foot: light 41 / 38, dark 70 / 61, green 49 / 43). Two views on Low and Medium: in the queue when this was written.
+  - **Readability, in one line:** on every setting, at 6 and 18 m, in one view and two, D costs a fighter on the ground nothing that matters (the lowest number anywhere is 29, three times the line). The one place where D hides something is the band itself, for a green or teal head that is at 3.0 to 3.5 m, on Low, Medium and High alike. That is a thing to say when D is proposed, with where it can happen on the map it is proposed for; I do not hold it against D.
 
 ## Cost
 
