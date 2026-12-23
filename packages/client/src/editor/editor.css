@@ -438,7 +438,7 @@ button.danger { border-color: rgba(231, 76, 60, 0.6); color: #ff8a7a; }
 #ed-pal-quick { margin: 6px 0 2px; padding: 4px; background: var(--deep-space); border: 1px solid var(--line); border-radius: 4px; }
 #ed-palette.searching #ed-pal-quick { display: none; }
 .ed-quick-tabs { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 4px; }
-.ed-quick-tabs button { flex: 1; padding: 3px 4px; font-size: 10px; letter-spacing: 0.06em; color: var(--muted); background: transparent; border-color: transparent; }
+.ed-quick-tabs button { flex: 1; padding: 3px; font-size: 10px; letter-spacing: 0.06em; color: var(--muted); background: transparent; border-color: transparent; }
 .ed-quick-tabs button.on { color: var(--text); background: var(--surface-2); border-color: var(--line); }
 .ed-quick-tabs small { color: var(--muted); font: 600 10px var(--font-body); }
 .ed-quick-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; max-height: 82px; overflow: hidden; }
