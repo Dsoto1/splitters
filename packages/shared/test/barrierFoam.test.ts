@@ -3,7 +3,7 @@
  * as a wall on the sandbags' code, neutral, two standing for each player, its charge back when it can't set.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BOMB_PLANTED, BUTTON_FIRE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_USE, CORE_BOT_PROFILES, CORE_WEAPONS, DEFAULT_RULES, THROWABLE_DEFS, DEFAULT_CTF_RULES, DEFAULT_TDM_RULES, DEFAULT_TEAMS, getWeapon, initPhysics, weaponCode, type CoverSnapshot, type MapDocument, type MapEntity, type SnapshotMessage } from '../src/index.ts';
+import { BOMB_PLANTED, BUTTON_FIRE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_USE, CORE_BOT_PROFILES, CORE_WEAPONS, DEFAULT_RULES, MOUNT_DEFS, THROWABLE_DEFS, DEFAULT_CTF_RULES, DEFAULT_TDM_RULES, DEFAULT_TEAMS, getWeapon, initPhysics, weaponCode, type CoverSnapshot, type MapDocument, type MapEntity, type SnapshotMessage } from '../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
 import { SnapshotBinaryDecoder, SnapshotBinaryEncoder } from '../src/net/snapshotBinary.ts';
 import type { Vec3 } from '../src/math.ts';
@@ -543,6 +543,36 @@ describe('the Barrier Foam Cannon beside what a match has', () => {
     at(a, 20, 7.2);
     steps(m, 130);
     expect(m.teamScores().get(a.faction!)).toBe(2);
+  });
+
+  it('coming up against a vehicle\'s nose it moves neither, and the vehicle drives off and over it, as with sandbags', () => {
+    const truck: MapEntity = { id: 'car', kind: 'mount', model: 'troop_truck', position: [12, 0, 8], yaw: Math.PI / 2, respawnSeconds: null } as never;
+    const nose = 12 + MOUNT_DEFS.troop_truck.half[2];
+    const drive = (cover: object): number[] => {
+      const { match, me } = yardWith([truck]);
+      steps(match, 60);
+      const car = (match as unknown as { mounts: { pos: Vec3 }[] }).mounts[0]!;
+      const stood = { ...car.pos };
+      at(me, 30, 2);
+      (match as unknown as { deployCover(p: unknown, at: Vec3, cover: unknown): void }).deployCover({ by: me, side: me.faction, owner: me.slot, weapon: FOAM, spec: {}, vel: { x: 1, y: 0, z: 0 } }, { x: nose + 0.45, y: 0.1, z: 8 }, cover);
+      expect(inner(match).covers).toHaveLength(1);
+      steps(match, 30);
+      expect(Math.hypot(car.pos.x - stood.x, car.pos.y - stood.y, car.pos.z - stood.z)).toBeLessThan(0.02);
+      at(me, 12, 8 + MOUNT_DEFS.troop_truck.half[0] + 0.6);
+      expect((match as unknown as { enterMount(c: Combatant): boolean }).enterMount(me)).toBe(true);
+      const way: number[] = [];
+      for (let i = 0; i < 150; i++) {
+        match.queueInputs(me.slot, [{ seq: ++seq, buttons: 0, forward: 1, right: 0, yaw: Math.PI / 2, pitch: 0 } as never]);
+        match.step();
+        way.push(car.pos.x);
+      }
+      expect(inner(match).covers).toHaveLength(1);
+      return way;
+    };
+    const foam = drive(getWeapon(FOAM).projectile!.cover!);
+    const bags = drive(THROWABLE_DEFS.sandbag.projectile!.cover!);
+    expect(foam.at(-1)! - 12).toBeGreaterThan(5);
+    expect(foam.at(-1)!).toBeCloseTo(bags.at(-1)!, 1);
   });
 
   it('a bot walks into it and is stopped, as by sandbags, with nothing thrown (B19)', () => {
