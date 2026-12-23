@@ -3415,6 +3415,14 @@ async function editorAssetsFitChecks(browser) {
       const taken = await top();
       check(taken === rest && (await page.evaluate(() => window.__editor.tool.kind)) === 'prop' && (await page.isVisible('#ed-prop-random')), `the first prop's card stays under the pointer as it is taken, Randomise in view (${rest} → ${taken} px)`);
       if (shots) await page.screenshot({ path: `${shots}/editorux-prop-taken.png` }).catch(() => {});
+      // Nor does it stand over nothing: the Gothic pack has no parked vehicles.
+      await page.click('#ed-modes [data-ws="entities"]');
+      await page.click('#ed-pal-tabs [data-pane="vehicles"]');
+      const parked = await page.isVisible('#ed-prop-random');
+      await pick('gothic');
+      const gothic = await page.isVisible('#ed-prop-random');
+      await pick('@themes');
+      check(parked && !gothic, `Randomise stands over the parked vehicles, and goes with them where a Style Pack has none (${parked}, ${gothic})`);
     }
     // The side panel, once, as narrow as it gets: the cards of a building, a prop (the longest lists), a moving build (four
     // numbers in a row) and the map, every section open.

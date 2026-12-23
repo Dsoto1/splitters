@@ -702,6 +702,8 @@ dialog.ed-keys { pointer-events: auto; width: min(1040px, 94vw); max-height: 86v
 /* The prop tool's placing options (propPlaceOptions.ts): Randomise and its ranges. */
 .ed-prop-place { display: flex; flex-direction: column; gap: 4px; margin: 0 0 8px; padding: 6px 8px; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 4px; }
 .ed-prop-place > .check { margin: 0; }
+/* A Style Pack can leave a tab without props (no parked vehicles): then there is nothing to randomise either. */
+.ed-prop-place:not(:has(~ .ed-group [data-tool^='prop:']:not([hidden]))) { display: none; }
 .ed-prop-random-opts { display: none; flex-wrap: wrap; align-items: end; gap: 6px 10px; }
 .ed-prop-place.on .ed-prop-random-opts { display: flex; }
 #editor > .ed-measure-label.live { opacity: 0.8; border-style: dashed; }
