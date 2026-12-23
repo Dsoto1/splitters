@@ -8648,7 +8648,7 @@ function farthest(points: readonly Vec3[], from: Vec3): Vec3 | undefined {
  * and minePop (an enemy's gone round, or shot from outside its blast; both off: it stops at it).
  * looseRoam: without a team, roaming to the map's places instead of its start points (docs/BOTS.md, "Roaming without a team").
  */
-export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true, fightRead: true, quietHunt: true, gunCache: true, moreChoices: true, darkness: true, quietGuns: true, glass: true, travelRun: true, holdTarget: true, longShots: true, npcCloseIn: true, npcFewShells: true, minePass: true, mineRound: true, minePop: true, looseRoam: true };
+export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true, fightRead: true, quietHunt: true, gunCache: true, moreChoices: true, darkness: true, quietGuns: true, glass: true, travelRun: true, holdTarget: true, longShots: true, npcCloseIn: true, npcFewShells: true, minePass: true, mineRound: true, minePop: true, looseRoam: (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.LOOSE_ROAM !== 'off' };
 
 /**
  * A corridor (not the shortest) of the side's trip to `goal` whose via lies on `side` of the way from `me` (-1 left,

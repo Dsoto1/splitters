@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BOT_DIFFICULTIES, CHARACTER_PROFILES, bodyClass, getLook, getMountDef, CORE_BOT_PROFILES, CORE_WEAPONS, THROWABLE_DEFS, TICK_RATE, WEAPON_SET_IDS, getItem, getWeaponSet, hasTag, initPhysics, isGameMode, isWeaponSetId, loadMap, mapCanRun, matchWeaponSet, rulesForMap, rulesForMode, setThrowables, setWeaponIds, throwableWeaponId, type BotProfile, type GameEvent, type GameMode, type MapDocument } from '@tiletrigger/shared';
 import { BOT_SWITCHES, BotTrace, BreakthroughMode, CtfMode, FortsMode, KothMode, Match, ctfRoleOf, initNavigation, placeOn, simProfile } from '@tiletrigger/shared/match';
-import { Behaviour } from './botMeasures.ts';
+import { Behaviour, Trail } from './botMeasures.ts';
 import { paceLines, type Pace } from './paceCompare.ts';
 import { SquadMeter, squadScoreText, squadText, squadTotals, type SquadRow } from './squadMeasures.ts';
 import { drawNavPictures } from './navPictures.ts';
@@ -216,6 +216,9 @@ export interface MatchRow {
   pace?: { betweenFights: number; firstFight: number; fights: number; engagement: number; hits: number; killSpread: number; killTop10: number };
   /** Bots' rounds by weapon (botMeasures.ts Behaviour.weaponUse): [rounds, hits on enemies, mean hit distance m]. */
   weaponUse?: Record<string, [number, number, number]>;
+  /** Projectiles launched by weapon, by anyone, and the match's fingerprint (botMeasures.ts Trail). */
+  launched?: Record<string, number>;
+  print?: string;
   /** King of the Hill: seconds the hill was held by one team alone, contested, empty. */
   hill?: { held: number; contested: number; empty: number };
   /** Rounds (Elimination, Bomb, Hostage): how long each finished one lasted (s). */
@@ -520,6 +523,7 @@ function play(map: MapDocument, mode: GameMode, seed: number, seconds: number, s
   const trace = new BotTrace();
   const stuckAt = new Map<string, number>();
   const behaviour = new Behaviour(match);
+  const trail = new Trail();
   const squads = match.teams ? new SquadMeter(match, scriptOrders, fireteamsArg ?? 5) : null;
   type WedgeMount = { def: { id: string; vehicle?: unknown; seats: { role: string }[]; half: [number, number, number] }; pos: { x: number; y: number; z: number }; seats: (number | null)[]; drive: { forward: number }; wedged?: unknown; alive: boolean; body: unknown };
   const wedgeMounts = ((match as unknown as { mounts: WedgeMount[] }).mounts ?? []).filter((m) => m.def.vehicle);
@@ -584,6 +588,7 @@ function play(map: MapDocument, mode: GameMode, seed: number, seconds: number, s
     if (bt && btRow && btRow.poolStart === 0 && bt.pool > 0) btRow.poolStart = bt.pool;
     if (bt && btRow) btRow.poolLeft = bt.pool;
     behaviour.events(match, events);
+    trail.step(match);
     if (k % TICK_RATE === 0)
       for (const wm of wedgeMounts) {
         if (!wm.alive || !insideNow(wm)) continue;
@@ -971,6 +976,8 @@ function play(map: MapDocument, mode: GameMode, seed: number, seconds: number, s
   out.deaths = behaviour.deaths;
   out.pace = behaviour.pace();
   out.weaponUse = behaviour.weaponUse();
+  out.launched = trail.launched;
+  out.print = trail.print;
   // The end-of-match awards as they stand (sim/awards.ts; these matches have no end of their own).
   const awardPlayers = match.combatants().filter((c) => c.kind !== 'npc');
   out.awards = Object.fromEntries([...match.awards.awards(awardPlayers.map((c) => c.slot)), ...(match.roulette ? match.roulette.awards(awardPlayers) : [])].map((a) => [a[0], `${match.actor(a[1])?.name ?? a[1]} ${a[2]}${a[0] === 'nemesis' && typeof a[3] === 'number' ? ` of ${match.actor(a[3])?.name ?? a[3]}` : a[0] === 'accurate' ? `% of ${a[3]}` : ''}`]));
