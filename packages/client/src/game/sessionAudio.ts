@@ -215,8 +215,6 @@ export class SessionAudio {
   /** Recent blasts (who, with what, when; `key` tells them apart), for the announcer's explosive kills. */
   private blasts: { s: number; w: string; at: number; key: string }[] = [];
   private blastCount = 0;
-  /** Breakthrough: the team attacking this round. */
-  private btAttackers: string | null = null;
   /** The announcer's "3, 2, 1, FIGHT!" is under way (the countdown's beeps give way). */
   private countingDown = false;
 
@@ -242,8 +240,8 @@ export class SessionAudio {
   /** At the match's end: whether you top the board (most kills, nobody level with you). */
   topScorer: () => boolean = () => false;
 
-  /** Bomb mode: the attacking team this round (the first team, the second after the sides swap at half), else null. */
-  bombAttackers: () => string | null = () => null;
+  /** Bomb and Breakthrough: the attacking team this round, as the snapshot has it (ModeHud.attackTeam), else null. */
+  attackers: () => string | null = () => null;
 
   /** The low-health warning's heartbeat (lowHealth.ts): louder as it gets worse, never loud. */
   heartbeat(level: number, who = this.mine): void {
@@ -886,18 +884,15 @@ export class SessionAudio {
         else if (ev.a === 'capture' || ev.a === 'destroy' || ev.a === 'defuse') this.audio.play(ours === (ev.a !== 'defuse') ? 'objective.complete' : 'cue.buzzer');
         else if (ev.a === 'sector') this.audio.play(ours ? 'objective.new' : 'cue.alarm');
         // A round's end by side (`team`: the winners), "Attackers win" or "Defenders win"; the start, "3, 2, 1, FIGHT!".
-        else if (ev.a === 'round') this.announcer.sideWon(ev.team === this.btAttackers, now / 1000);
-        else if (ev.a === 'start') {
-          this.btAttackers = ev.team ?? null;
-          this.announcer.started(now / 1000);
-        }
+        else if (ev.a === 'round') this.announcer.sideWon(ev.team === this.attackers(), now / 1000);
+        else if (ev.a === 'start') this.announcer.started(now / 1000);
         else if (ev.a === 'pool' && ours) this.audio.play('cue.alarm');
         if (ev.a === 'plant' || ev.a === 'defuse') this.announcer.bomb(ev.a, now / 1000);
         break;
       }
       case 'elim': {
         const t = now / 1000;
-        const attackers = this.bombAttackers();
+        const attackers = this.attackers();
         if (ev.a === 'start') this.announcer.started(t);
         // Bomb mode's rounds by side; Elimination's by your team.
         else if (attackers && ev.team !== null) this.announcer.sideWon(ev.team === attackers, t);

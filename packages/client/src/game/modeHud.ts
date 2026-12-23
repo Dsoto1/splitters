@@ -81,10 +81,10 @@ export class ModeHud {
 
   /**
    * Bomb and Hostage Rescue: the attacking (rescuing) team this round: the first team, the second once the sides have
-   * swapped at half (ModeSnapshot.sd).
+   * swapped at half (ModeSnapshot.sd). Breakthrough: this round's attackers (ModeSnapshot.bt).
    */
   get attackTeam(): string | null {
-    return this.teams[this.md?.sd ?? 0]?.id ?? null;
+    return this.teams[this.md?.bt?.[2] ?? this.md?.sd ?? 0]?.id ?? null;
   }
 
   /** Breakthrough: is my team attacking this round? */

@@ -94,3 +94,40 @@ describe('Capture the Flag: your own flag has to be home for you to score', () =
     expect(s.marker('base')).toBeUndefined();
   });
 });
+
+describe('Breakthrough: the voice says which side won the round', () => {
+  const voice = () => {
+    const said: string[] = [];
+    const audio = { play: () => 1, speak: (id: string) => (said.push(id), 1), duration: () => 1 } as unknown as AudioSystem;
+    const s = seat('core.breakthrough', TEAMS[0]!);
+    const sfx = new SessionAudio(audio, () => 0);
+    sfx.attackers = () => s.m.attackTeam;
+    let now = 1000;
+    /** The snapshot, then its event, as the page reads them; what the voice says of it. */
+    const round = (attackers: 0 | 1, n: number, winner: 0 | 1) => {
+      s.m.snapshot({ ts: [0, 0], bt: [n, 2, attackers, 0, 20, 0, 8, winner === attackers ? 1 : 2] } as unknown as ModeSnapshot);
+      said.length = 0;
+      now += 20000;
+      sfx.event({ e: 'bt', a: 'round', n, team: TEAMS[winner]!.id } as GameEvent, () => [], now);
+      for (let t = 0; t < 40; t++) sfx.tick((now += 100));
+      return said.filter((l) => /_win$/.test(l));
+    };
+    return { round, sfx };
+  };
+
+  it('a win and a hold, in the first round and with the sides swapped', () => {
+    const { round } = voice();
+    expect(round(0, 1, 0)).toEqual(['attackers_win']);
+    expect(round(0, 1, 1)).toEqual(['defenders_win']);
+    expect(round(1, 2, 1)).toEqual(['attackers_win']);
+    expect(round(1, 2, 0)).toEqual(['defenders_win']);
+  });
+
+  it('for someone who joined in the second round, and in the first round of the next match', () => {
+    const { round, sfx } = voice();
+    expect(round(1, 2, 1)).toEqual(['attackers_win']);
+    sfx.event({ e: 'bt', a: 'start', n: 2, team: TEAMS[1]!.id } as GameEvent, () => [], 100000);
+    expect(round(0, 1, 1)).toEqual(['defenders_win']);
+    expect(round(0, 1, 0)).toEqual(['attackers_win']);
+  });
+});
