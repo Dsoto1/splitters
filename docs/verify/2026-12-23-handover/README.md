@@ -34,9 +34,20 @@ so a life given back, or a line said twice, for a moment shows too. Bots stand s
 
 ## What it found
 
-`wip/lane-b-modes` a1f6f1b500 on both sides, 2026-12-23, software rendering, one case at a time; every picture looked at
-([one sheet](cases.jpg)). `zombies.break`, and `bomb` with main taking over, read WRONG in their first run through the
-script's own set-up (it took a record from before the state it had set); mended, and the counts are of the runs since.
+2026-12-23, software rendering, one part at a time; every picture looked at ([one sheet](cases.jpg): the hill, the bomb
+and the forts from a1f6f1b500, the others from 959bde75e9). No page error, no reload, nobody left on "The host left".
+
+**`wip/fix-join-places` 959bde75e9 on both sides** (joining again mended; the build's log and both pages name that
+commit): 155 checks, all right.
+
+| Case | Checks | Seen |
+| --- | --- | --- |
+| `zombies`, `breakthrough` | 24 and 12 right | as in the next table |
+| `life` | 119 right, in its seven parts | in Zombies, whoever stands, watches and joins again with a bot down: 3 stand, three times over, never 4; whoever left the wave standing and whose bot has fallen waits for the next wave and is up in it; the same with the next host, whose record names whoever left |
+
+**`wip/lane-b-modes` a1f6f1b500 on both sides**, before that. `zombies.break`, and `bomb` with main taking over, read
+WRONG in their first run through the script's own set-up (it took a record from before the state it had set); mended, and
+the counts are of the runs since.
 
 | Case | Checks | Seen |
 | --- | --- | --- |
@@ -62,9 +73,9 @@ does today, everybody's score stays, no page reloads.
 - Elimination: somebody who fell and joins again reads "You join at the next round", as a newcomer does, not "Out until
   the next round": their page has had no body of theirs since (`Hud.setStatus`, `newcomer`). Both are true; the script
   expected the other line in that run and has taken either since.
-- Zombies with a bot down: a player who stands, watches and joins again brings it back (3 standing become 4). Seen
-  against the match itself, not in pages yet, on a1f6f1b500 and 95910c728f; the script counts who stands before and after
-  since. Being mended (`wip/fix-join-places`).
+- Zombies on a1f6f1b500, against the match itself: with a bot down, a player who stood, watched and joined again brought
+  it back (3 standing became 4), and one whose bot had fallen meanwhile came back standing, with the next host too.
+  Mended in `wip/fix-join-places`; `life.standing` and `life.left` hold it (there 14 of their 31 checks read WRONG).
 - Main today (04b5b43ac8), Bomb: a side wiped out in a round, the host leaves in the break after it, and the next host
   starts the following round with that side still down, so it is lost at once (2 to 3 became 2 to 4). With a1f6f1b500 as
   the next host everybody is back in, also when main was the host.
