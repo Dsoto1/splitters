@@ -14,7 +14,8 @@ Owner: "i would think per tile would also be helpful". Today Supports is one swi
 1. **Two ways to switch, one stored thing.** Select a bay, or drag an area, of a raised floor: its card has
    "Supports here: on / off". Erase on a support post turns supports off for the bays that post carries.
 2. **Shared posts.** A post stands on a corner shared by up to 4 bays: it and its beam go only when every hanging bay
-   they carry is off, so the rest never loses a post.
+   they carry is off, so the rest never loses a post. (What it stands on: docs/MAPMAKER_SHELL.md, "Supports"; Erase
+   finds it on the levels from there up.)
 3. **The Air check** names only the hanging bays whose supports are off ("Level 1: 3 bays stand in the air"), a
    warning as today, never a block.
 4. **The building's switch** stays as "all off"; per-bay choices are kept under it and come back when it is turned on.
