@@ -799,11 +799,11 @@ const roundLines = (r, first) => {
   return said[0] === `start ${first}` ? said.slice(1) : said;
 };
 
-/** First to 4 (the sides swap after round 3), 2 to 2 in round 5, the first side defending now; `inBreak`: round 5 won by the second side. */
+/** First to 5 (the sides swap after round 4), 2 to 2 in round 5, the first side defending now; `inBreak`: round 5 won by the second side. */
 async function bomb(t, inBreak) {
   const { host, ann } = await pair(t, BOMB);
   await sim(host.page, (m) => {
-    m.rules.scoreLimit = 4;
+    m.rules.scoreLimit = 5;
     m.mode.wins.set(m.teams[0].id, 2);
     m.mode.round = 3;
   });
@@ -820,15 +820,15 @@ async function bomb(t, inBreak) {
   } else await sim(host.page, twoFall, 'Ann');
   const won = inBreak ? [2, 3] : [2, 2];
   const round = inBreak ? 6 : 5;
-  const change = await changeOfHost(t, host, ann, BOMB, (cp) => cp.teams?.map(([, n]) => n).join() === won.join() && cp.players.some((p) => !p.alive));
+  // (Two down in the round, the whole side in the break after it: in the break before this round the score is the same.)
+  const change = await changeOfHost(t, host, ann, BOMB, (cp) => cp.teams?.map(([, n]) => n).join() === won.join() && cp.players.filter((p) => !p.alive).length === (inBreak ? 4 : 2));
   await sleep(2000);
   let r = await recorded(ann.page);
   if (inBreak && !change.next) {
     // (An older build doesn't bring back who had fallen before the break: the side that lost the last round to a man loses this one at once.)
-    const now = r.log.at(-1)[1];
-    check(t, 'as before: the round the break led to, lost at once by the side still down', { ...now, down: now.down.length }, { round, won: [2, 4], attack: 2, break: false, down: 4 });
-    const on = await simUntil(ann.page, (m) => m.phase === 'playing' && m.mode.round === 1 && m.combatants().every((c) => c.alive), null, 60_000);
-    check(t, 'that was the fourth win: the next match starts, everybody in it', on, true);
+    await simUntil(ann.page, (m) => m.mode.round === 7 && m.mode.restartAt === null, null, 30_000);
+    r = await recorded(ann.page);
+    check(t, 'as before: the round the break led to is lost at once by the side still down, and everybody is in the next one', r.log.at(-1)[1], { round: 7, won: [2, 4], attack: 2, break: false, down: [] });
     await sound(t, ann);
     return picture(ann, 'the-next-host-as-before');
   }

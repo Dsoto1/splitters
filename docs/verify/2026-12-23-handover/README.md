@@ -26,7 +26,7 @@ so a life given back, or a line said twice, for a moment shows too. Bots stand s
 | `life.zombies`, `.elim`, `.breakthrough` | Arena, Arena, Breakthrough Range | the friend falls and comes back by Spectate and Join game, by a reload while down, by a reload while watching; somebody new joins; then the next wave, round or sector |
 | `life.handover` | Arena | the friend falls, watches, closes the page; the host leaves, a third page takes over, the friend comes back by its code |
 | `koth` | Skyward | the second hill with 20 s to go, 31 to 12: the host leaves |
-| `bomb.round`, `.break` | Obsidian Orb | first to 4, 2 to 2, the sides swapped: the host leaves in round 5, or in the break after it |
+| `bomb.round`, `.break` | Obsidian Orb | first to 5, 2 to 2, the sides swapped: the host leaves in round 5, or in the break after it |
 | `forts` | Skyward | the last fight's overtime at 1 to 1, 12 pieces up, 4 damaged: the host leaves; then overtime runs out |
 
 ## What it found
@@ -42,6 +42,16 @@ so a life given back, or a line said twice, for a moment shows too. Bots stand s
 | `bomb` | 16 right | round 5 again at 2 to 2, round 6 after the break at 2 to 3, everybody in it, sides right, no round counted twice |
 | `forts` | 10 right | the fight, its overtime and the clock go on, 12 pieces where they stood with their health; the match ends once, on kills |
 | `life` | 60 right, 3 WRONG (one line's words, below) | nobody stood up by coming back, whichever way, nor with the next host; the score stays theirs |
+
+The same with today's main (04b5b43ac8) as the friends' page, so main takes over: the match goes on, what main doesn't
+know starts as it does today, everybody's score stays.
+
+| Case | Checks | Seen |
+| --- | --- | --- |
+| `zombies` | 13 right | the first break, then wave 1 with everybody up |
+| `breakthrough` | 6 right | the same sector, pool and clock; the two who were out are back |
+| `koth` | 8 right | the first hill with its 60 s, 31 to 12 |
+| `forts` | 7 right | the first build phase, nothing built, 1 to 1 |
 
 - Elimination: somebody who fell and joins again reads "You join at the next round", as a newcomer does, not "Out until
   the next round": their page has had no body of theirs since (`Hud.setStatus`, `newcomer`). Both are true; the script
