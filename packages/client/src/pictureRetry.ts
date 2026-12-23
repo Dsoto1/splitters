@@ -86,6 +86,9 @@ function keepAsking(url: string, texture: InternalTexture, ask: (loaded: Loaded,
     EngineStore.FallbackTexture = standInFor(url);
     onError(...why);
     EngineStore.FallbackTexture = GREY;
+    // (Its own address again, not the stand-in's: a copy of a material made meanwhile finds its picture by it, and would
+    // otherwise take the first other one that is missing. A lost graphics context asks for the picture by it, too.)
+    texture.url = url;
   };
   const loaded: Loaded = (img) => {
     if (failures) {

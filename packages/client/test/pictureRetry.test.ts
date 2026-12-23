@@ -229,6 +229,21 @@ describe('a plain picture that does not load (pictureRetry.ts)', () => {
     expect(point(url)).toEqual([0, 0, 0, 0]);
   });
 
+  it('is found by a copy of its material made while its stand-in shows, not another one that is missing too', async () => {
+    // MapMaker builds every road and walk anew when a path changes, each with its own copy of its surface's material.
+    const { engine, picture } = world();
+    served = () => false;
+    picture('/textures/Grass001_color.jpg?v=dev');
+    const road = picture('/textures/Asphalt031_color.jpg?v=dev');
+    await after(5_000);
+    const copy = road.tex.clone();
+    served = () => true;
+    online.dispatchEvent(new Event('online'));
+    await after(100);
+    expect(road.shows()).toContain('Asphalt031');
+    expect(engine.shows.get(copy.getInternalTexture()!)).toContain('Asphalt031'); // (Grass, so far.)
+  });
+
   it('is left alone where it is no file of its own, or where the engine asks again by itself (WebGPU)', async () => {
     const { picture, engine } = world();
     served = () => false;
