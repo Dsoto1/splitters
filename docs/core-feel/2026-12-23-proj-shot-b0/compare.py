@@ -4,9 +4,11 @@
   python3 compare.py T b0.marks.json <rows.json ...>            must be the same match for match, but for shot counts
   python3 compare.py A b0.marks.json <rows.json ...>            matches without a projectile gun's fire must be the same; per mode, kills a minute and captures with 95 % intervals
 """
-import json, math, re, sys
+import json, math, pathlib, sys
 
-THROWN = re.compile(r'\.(frag|smoke|flash|flashbang|molotov|sticky|c4|decoy|throwing_\w+|\w*grenade\w*|\w*mine\w*|\w*inverter\w*)$')
+# The guns whose main trigger launches a projectile (what sends the new event), from the game's own weapon files.
+GUNS = {d['id'] for d in map(lambda f: json.load(open(f)), sorted(pathlib.Path(__file__).resolve().parents[3].glob('content/weapons/*.json'))) if d.get('kind') == 'projectile'}
+assert len(GUNS) == 29, len(GUNS)
 # May differ between equal matches: this machine's clock, and what counts `shot` events.
 LOOSE = {'tickMs', 'tickP95', 'thinkMs', 'weaponUse', 'postShots'}
 
@@ -19,7 +21,7 @@ def strip(v):
 
 def mark(r):
     import hashlib
-    guns = {w: n for w, n in r['launched'].items() if not THROWN.search(w)}
+    guns = {w: n for w, n in r['launched'].items() if w in GUNS}
     return dict(key=f"{r['mode']} {r['map']} {r['seed']}", print=r['print'], row=hashlib.sha256(json.dumps(strip(r), sort_keys=True).encode()).hexdigest()[:16],
                 seconds=r['seconds'], kills=r['kills'], byBots=sum(r['weaponKills'].values()), deaths=r['deaths'], captures=r['captures'], guns=guns)
 
