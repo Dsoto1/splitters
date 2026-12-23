@@ -48,7 +48,8 @@ differently from the structure's own list, and several tools still look a part u
   shared wall is moved or deleted, since the numbers after it shift. Addresses (section 1.3) end that. None of our maps has any.
   Tried 22 Dec 2026, on main and with the kept looks of `wip/fix-kept-looks-join`, two linked rooms side by side: with paint on
   one numbered part of the second, moving the first away sent it to another part for 13 of 18. Today's way to get there
-  is "Keep current look" as the theme changes, which stores by number (18 to 22 numbers on such a room): then 6 of the 18
+  is "Keep current look" as the theme changes, which stores by number (18 to 22 numbers on such a room; since that evening
+  only from a theme without a style of its own, 8 of 36: a style is kept as the copy's style): then 6 of the 18
   parts of the copy that stayed change their look when its neighbour is moved away, 4 of 18 when one is moved up to it.
   Landing 3 brings both as tests that fail first, and "Keep current look" stores addresses from then on. The two tests are
   written (`wip/fix-kept-looks-join` d5e99ba2b, marked as known to fail). **A cure without addresses was tried and left out**

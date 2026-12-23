@@ -52,14 +52,15 @@ import {
   type PostLook,
   lookAsPack,
   lookIdFor,
+  lookLossNote,
   lookUses,
-  looksOf,
   renameLookCommand,
   saveLookCommand,
   GLASS_KIND_LABELS,
   GLASS_KINDS,
   levelName,
   mirrorSetPieceCommand,
+  mirroredWords,
   placementCells,
   placementPack,
   placementOptions,
@@ -67,6 +68,8 @@ import {
   placeSetPieceCommand,
   placementWithOption,
   placementWithPart,
+  otherInLibrary,
+  useLibraryPieceCommand,
   replaceTilesWithSetPieceCommand,
   SET_PIECE_MATERIAL_ROLES,
   roleTakesGround,
@@ -76,6 +79,7 @@ import {
   setPieceParts,
   setPiecePortStates,
   updateSetPieceCommand,
+  withCopyLook,
   withMapLooks,
   DEFAULT_GROUND,
   DEFAULT_SEAT,
@@ -126,9 +130,11 @@ import {
 } from './paletteCatalog.ts';
 import {
   deleteLook,
+  deleteLookQuestion,
   deleteSetPiece,
   exportSetPiece,
   importSetPieceFile,
+  keepLooksOf,
   listLooks,
   listSetPieces,
   renameLook,
@@ -278,22 +284,20 @@ export class SetPieceTools {
     if (!def) return this.app.toast(`Unknown set piece ${piece}`, true);
     if (isBuilding(def)) return this.placeStructure(def);
     const look = this.lookFor();
-    // A piece of the player's own goes into the map with it: the map carries its definition, so it plays anywhere.
+    // A piece of the player's own goes into the map with it: the map carries its definition, so it plays anywhere. One
+    // the map has already stays as it is there, whatever your library holds by now (as a structure does): that version
+    // is the one shown, checked and placed, and the copies that stand keep it.
     const own = this.myPieces.get(piece);
     const inMap = this.app.doc.setPieceDefs?.find((d) => d.id === piece);
-    const defCmd = own && JSON.stringify(inMap ?? null) !== JSON.stringify(own) ? addSetPieceDefCommand(this.app.doc, own) : null;
+    const defCmd = own && !inMap ? addSetPieceDefCommand(this.app.doc, own) : null;
     if (defCmd && 'error' in defCmd) return this.app.toast(defCmd.error, true);
-    // (Whether it fits: with the version the map takes, your library's.)
-    const r = placeSetPieceCommand(defCmd ? applyCommand(this.app.doc, defCmd) : this.app.doc, piece, x, y, z, this.app.rotation, { mirror: this.app.pieceMirror, ...(look ? { pack: look } : {}), library: this.app.placeLib });
+    const r = placeSetPieceCommand(this.app.doc, piece, x, y, z, this.app.rotation, { mirror: this.app.pieceMirror, ...(look ? { pack: look } : {}), library: this.app.placeLib });
     if ('error' in r) return this.app.toast(`Can't place ${def.displayName}: ${r.error}`, true);
     // A look of your own goes into the map with it (your library's copy), as the piece's definition does.
     const lookCmd = isMyLook(look) ? applyLookCommand(applyCommand(this.app.doc, r.command), [r.placement.id], look, { look: this.myLooks.get(look), library: this.app.setPieceLib }) : null;
     if (lookCmd && 'error' in lookCmd) return this.app.toast(lookCmd.error, true);
     const commands = [...(defCmd ? [defCmd] : []), r.command, ...(lookCmd ? [lookCmd] : [])];
-    if (this.app.run(`Place ${def.displayName}`, commands.length > 1 ? { kind: 'batch', commands } : r.command)) {
-      this.app.setSelection({ tiles: [], entities: [], setPieces: [r.placement.id] });
-      if (inMap && defCmd) this.app.toast(`Placed ${def.displayName}; this map's copy of it now matches your library's`);
-    }
+    if (this.app.run(`Place ${def.displayName}`, commands.length > 1 ? { kind: 'batch', commands } : r.command)) this.app.setSelection({ tiles: [], entities: [], setPieces: [r.placement.id] });
   }
 
   /**
@@ -397,8 +401,8 @@ export class SetPieceTools {
     const ports = this.ghostPorts.states;
     this.app.pieceHover = { def, placement, ok: check.ok, reason: check.ok ? '' : check.reason, short: check.ok ? '' : check.short, blocked: ports.filter((s) => s.blockedBy).length };
     const theme = this.app.doc.classicStructure.theme;
-    // Built once per piece, turn, mirror and look (at the grid's origin) and moved with the pointer.
-    const key = `${t.piece}:${this.app.rotation}:${this.app.pieceMirror}:${look}:${theme}:${this.myPiecesRev}:${this.myLooksRev}`;
+    // Built once per piece (as this map has it now), turn, mirror and look (at the grid's origin) and moved with the pointer.
+    const key = `${t.piece}:${this.versionOf(def)}:${this.app.rotation}:${this.app.pieceMirror}:${look}:${theme}:${this.myLooksRev}`;
     const atOrigin = { ...placement, x: 0, y: 0, z: 0 };
     this.app.view.setPieceGhost(this.app.doc, key, () => setPieceParts(atOrigin, def, theme, this.pickLib), [cell[0], cell[1], this.app.level], check.ok, {
       cells: setPieceFootprint(placement, def),
@@ -436,6 +440,17 @@ export class SetPieceTools {
 
   /** The ghost's ports, and the cell, turn and document version they were worked out for. */
   ghostPorts: { at: string; states: ReturnType<typeof setPiecePortStates> } | null = null;
+
+  /** Each definition's number (versionOf). */
+  private versions = new WeakMap<SetPieceDefinition, number>();
+  private lastVersion = 0;
+
+  /** A number for a piece's definition as it stands: an edit makes another one, and undo brings back the one before, with its number. */
+  versionOf(def: SetPieceDefinition): number {
+    const n = this.versions.get(def) ?? ++this.lastVersion;
+    this.versions.set(def, n);
+    return n;
+  }
 
   // ---------------------------------------------------------------- set pieces: the palette tab and your library
 
@@ -503,7 +518,7 @@ export class SetPieceTools {
     const span = (i: 0 | 1) => Math.max(...def.footprint.cells.map((c) => c[i])) - Math.min(...def.footprint.cells.map((c) => c[i])) + 1;
     const levels = def.footprint.levels[1] - def.footprint.levels[0] + 1;
     const looks = def.packs.map((id) => this.app.setPieceLib.packs.get(id)?.displayName ?? id);
-    const whose = where === 'mine' ? '\nYours (this browser)' : where === 'map' ? "\nThis map's own (not in your library)" : '';
+    const whose = where === 'mine' ? `\nYours (this browser)${this.libraryOffer(def.id) ? "\nThis map has its own version of it: the one you place here" : ''}` : where === 'map' ? "\nThis map's own (not in your library)" : '';
     b.title = `${def.displayName}\n${def.blurb ?? ''}\n${span(0)} × ${span(1)} cells · ${levels} level${levels === 1 ? '' : 's'} · ${def.ports.length} ports${def.mirror === 'none' ? ' · turns, no mirror' : ''}${looks.length ? `\nStyles: ${looks.join(', ')}` : ''}${whose}`.replace(/\n+/g, '\n').trim();
     b.append(document.createTextNode(def.displayName));
     b.addEventListener('click', () => this.app.setTool({ kind: 'setpiece', piece: def.id }));
@@ -655,15 +670,24 @@ export class SetPieceTools {
   renderMyPieces(force = false): void {
     this.renderMyLooks();
     this.renderStructures(force);
+    const held = this.heldPiece();
+    if (this.infoKeyOf(held) !== this.infoKey) {
+      // (Another version of it now: one that can't be mirrored is placed unmirrored, as when it is picked.)
+      if (held && setPieceMirrorRefusal(held)) this.app.pieceMirror = false;
+      this.renderPieceInfo();
+    }
     const grid = this.mineGrid;
     if (!grid) return;
-    const inMap = (this.app.doc.setPieceDefs ?? []).filter((d) => !this.myPieces.has(d.id));
-    const key = `${this.myPiecesRev}|${inMap.map((d) => `${d.id}:${JSON.stringify(d).length}`).join(',')}`;
+    const here = new Map((this.app.doc.setPieceDefs ?? []).map((d) => [d.id, d]));
+    const inMap = [...here.values()].filter((d) => !this.myPieces.has(d.id));
+    // A fixed piece of yours that this map has already: the card is this map's version, the one a click places here.
+    const mine = [...this.myPieces.values()].map((d) => (isBuilding(d) ? d : (here.get(d.id) ?? d)));
+    const key = `${this.myPiecesRev}|${mine.map((d) => (isBuilding(d) ? '' : this.versionOf(d))).join()}|${inMap.map((d) => `${d.id}:${JSON.stringify(d).length}`).join(',')}`;
     if (!force && key === this.mineKey) return;
     this.mineKey = key;
     for (const k of this.mineKeys) this.app.palette.unregister(k);
     grid.replaceChildren();
-    this.mineKeys = [...this.myPieces.values()].map((def) => this.setPieceButton(grid, def, 'mine').dataset.key!);
+    this.mineKeys = mine.map((def) => this.setPieceButton(grid, def, 'mine').dataset.key!);
     for (const def of inMap) {
       const b = this.setPieceButton(grid, def, 'map');
       b.classList.add('in-map');
@@ -672,6 +696,48 @@ export class SetPieceTools {
     for (const b of grid.querySelectorAll<HTMLElement>('[data-tool]')) b.classList.toggle('active', this.app.tool.kind === 'setpiece' && b.dataset.tool === `setpiece:${this.app.tool.piece}`);
     this.app.palette.refresh();
     if (this.app.palettes.stylePack) this.app.palettes.filterPalette();
+  }
+
+  /**
+   * Your library's version of a fixed piece of your own, where this map has another one of it (which of the two is newer
+   * nothing says: a fixed piece has no rev, as a structure has), and the copies that would take it. Null where the two
+   * are the same or one is missing, and in the Structure Designer, whose ground isn't the map.
+   */
+  private libraryOffer(id: string): { def: SetPieceDefinition; copies: string } | null {
+    const def = this.app.designer.on ? undefined : otherInLibrary(this.app.doc, this.myPieces).get(id);
+    if (!def) return null;
+    const n = (this.app.doc.setPieces ?? []).filter((p) => p.piece === id).length;
+    return { def, copies: n ? ` (${n} cop${n === 1 ? 'y' : 'ies'})` : '' };
+  }
+
+  /** The offer as a button: over the Set pieces tab while the piece is in hand, and in a copy's inspector. */
+  private libraryButton(id: string, elId: string): HTMLButtonElement | null {
+    const offer = this.libraryOffer(id);
+    if (!offer) return null;
+    const b = button(`Use your library's version${offer.copies}`, () => this.useLibraryVersion(id));
+    b.id = elId;
+    b.title = `Every copy on this map becomes ${offer.def.displayName} as it is in your library (one undo step). Each stays where it is and keeps its own style, paint and left-out parts`;
+    return b;
+  }
+
+  /** "Use your library's version" of a fixed piece of your own: every copy on this map takes it, one undo step; refused, with the reason, where a copy wouldn't fit. */
+  useLibraryVersion(id: string): void {
+    const offer = this.libraryOffer(id);
+    if (!offer) return;
+    const name = `${offer.def.displayName}${offer.copies}`;
+    if (this.app.run(`Use your library's version of ${name}`, useLibraryPieceCommand(this.app.doc, offer.def, coreCatalog, this.app.placeLib))) this.app.toast(`${name} is your library's version now · Ctrl+Z puts this map's own back`);
+  }
+
+  /** The piece in hand: what it is on this map. */
+  private heldPiece(): SetPieceDefinition | undefined {
+    const t = this.app.tool;
+    return t.kind === 'setpiece' ? this.app.pieceDef(t.piece) : undefined;
+  }
+
+  /** What the panel of the piece in hand shows that an edit, an undo or your library changes, and what it was drawn for. */
+  private infoKey = '';
+  private infoKeyOf(def: SetPieceDefinition | undefined): string {
+    return def ? `${this.versionOf(def)}:${this.myPieces.has(def.id)}:${this.libraryOffer(def.id)?.copies}` : '';
   }
 
   /**
@@ -747,8 +813,8 @@ export class SetPieceTools {
     const el = document.getElementById('ed-sp-info');
     if (!el) return;
     el.replaceChildren();
-    const t = this.app.tool;
-    const def = t.kind === 'setpiece' ? this.app.pieceDef(t.piece) : undefined;
+    const def = this.heldPiece();
+    this.infoKey = this.infoKeyOf(def);
     if (!def) {
       el.append(small('Pick a set piece, then click the map: a ghost of the whole piece shows where it goes, green where it fits, red (and why) where not. R turns it, M mirrors it.'));
       return;
@@ -759,6 +825,13 @@ export class SetPieceTools {
     head.querySelector('b')!.textContent = def.displayName;
     head.querySelector('small')!.textContent = `${setPieceFamilyLabel(def.family)} · ${def.category}`;
     el.append(head);
+    const library = this.libraryButton(def.id, 'ed-sp-library');
+    if (library) {
+      const bar = document.createElement('div');
+      bar.className = 'buttons';
+      bar.append(library);
+      el.append(small("This map has its own version of it, not the same as your library's: this map's is the one you place."), bar);
+    }
     if (isBuilding(def)) {
       // Placing a structure (section 4): Snap or Free, and how the ground meets it; R turns it.
       el.append(small('Click the map to place a linked copy (keep clicking for more; Esc stops). Every copy changes together.'));
@@ -814,9 +887,9 @@ export class SetPieceTools {
     if (def.id.startsWith('local.')) {
       const acts = document.createElement('div');
       acts.className = 'buttons';
-      const exp = button('Export…', () => exportSetPiece(def));
+      const exp = button('Export…', () => exportSetPiece(def, { looks: [...(this.app.doc.lookDefs ?? []), ...this.myLooks.values()] }));
       exp.id = 'ed-sp-export';
-      exp.title = 'Download it as a .setpiece.json file (Import adds it in another browser)';
+      exp.title = 'Download it, with the styles of your own it wears, as a .setpiece.json file (Import adds it in another browser)';
       acts.append(exp);
       if (mine) {
         const del = button('Delete from my pieces', () => {
@@ -832,7 +905,7 @@ export class SetPieceTools {
         const keep = button('Save to my pieces', () => {
           if (!setPieceLibraryHasRoom(def.id)) return this.app.toast(SET_PIECES_FULL, true);
           if (!saveSetPiece(def)) return this.app.toast('Could not save to browser storage: Export it to keep a copy', true);
-          const style = this.keepLooksOf(def, this.app.doc.lookDefs ?? []);
+          const style = this.keepLooksOf([def], this.app.doc.lookDefs ?? []);
           this.loadMyPieces();
           this.app.toast(`"${def.displayName}" is in your set pieces now${style}`);
         });
@@ -965,7 +1038,7 @@ export class SetPieceTools {
     const edit = button(inPlace ? 'Done editing in place (Esc)' : 'Edit in place', () => this.app.editInPlace(inPlace ? null : p.id));
     edit.id = 'ed-struct-inplace';
     edit.classList.toggle('on', inPlace);
-    edit.title = 'The Build tool on this copy, with the map round it: every change goes to all its linked copies';
+    edit.title = p.mirror ? `Not now: ${mirroredWords(this.app.doc, def.displayName)}` : 'The Build tool on this copy, with the map round it: every change goes to all its linked copies';
     const design = button('Open in designer', () => this.app.designer.open(def));
     design.id = 'ed-struct-designer';
     design.title = 'The structure on its own in the Structure Designer: storeys, basements, the inside; Save updates every copy';
@@ -999,7 +1072,11 @@ export class SetPieceTools {
       return missing[0] ?? null;
     });
     this.loadMyPieces();
-    this.app.toast(done.note, !done.ok);
+    // The styles of your own a piece wears came in its file: the saved ones' go into My styles.
+    const styles = this.keepLooksOf(r.defs.filter((d) => done.ids.includes(d.id)), r.looks, 'the file');
+    // (A selected copy's inspector offers the version a file brought.)
+    this.app.inspector.renderInspector();
+    this.app.toast(`${done.note}${styles}`, !done.ok);
   }
 
   /** The cell a piece saved from a selection is anchored at: the selection's south-west corner, on its lowest level. */
@@ -1040,11 +1117,11 @@ export class SetPieceTools {
     const problems = $('ed-sp-save-problems');
     const ok = $<HTMLButtonElement>('ed-sp-save-ok');
     if (!name.value.trim()) name.value = 'My set piece';
-    // One building alone saves as a building (its bays, edges and stairs kept, so the Build tool edits each copy);
-    // anything else as its parts.
+    // One building alone saves as a building (its bays, edges and stairs kept, so the Build tool edits each copy), in the
+    // look this copy has; anything else as its parts.
     const only = !sel.tiles.length && !sel.entities.length && sel.setPieces?.length === 1 ? this.app.doc.setPieces?.find((p) => p.id === sel.setPieces![0]) : undefined;
     const bdef = only && this.app.pieceDef(only.piece);
-    const building = bdef && isBuilding(bdef) ? bdef.building : undefined;
+    const building = only && bdef && isBuilding(bdef) ? withCopyLook(this.app.doc, bdef, this.app.placeLib, [only]).building : undefined;
     if (building && name.value === 'My set piece') name.value = bdef!.displayName;
     const make = (): ReturnType<typeof setPieceFromSelection> => {
       const displayName = name.value.trim() || 'My set piece';
@@ -1086,12 +1163,13 @@ export class SetPieceTools {
       const def = { ...r.definition, id: this.freeLocalId(r.definition.id) };
       if (!setPieceLibraryHasRoom(def.id)) return this.app.toast(SET_PIECES_FULL, true);
       if (!saveSetPiece(def)) return this.app.toast('Could not save to browser storage: free some space, or Export your maps', true);
+      const style = this.keepLooksOf([def], this.app.doc.lookDefs ?? []);
       dialog.close();
       this.loadMyPieces();
       this.app.showPane('setpieces');
       const card = document.querySelector<HTMLElement>(`#ed-setpieces [data-tool="${CSS.escape(`setpiece:${def.id}`)}"]`);
       if (card) this.app.palette.reveal(card);
-      this.app.toast(`Saved "${def.displayName}" to My set pieces: pick it there to place it in any map`);
+      this.app.toast(`Saved "${def.displayName}" to My set pieces: pick it there to place it in any map${style}`);
     };
     $('ed-sp-save-cancel').onclick = () => dialog.close();
     dialog.showModal();
@@ -1134,7 +1212,7 @@ export class SetPieceTools {
     const look = this.myLooks.get(id);
     if (!look) return;
     const n = lookUses(this.app.doc, id);
-    if (!confirm(`Delete your style "${look.displayName}" from this browser? Maps whose pieces wear it keep their copy.`)) return;
+    if (!confirm(deleteLookQuestion(look, this.myPieces.values()))) return;
     deleteLook(id);
     if (this.pieceLook === id && !this.app.doc.lookDefs?.some((l) => l.id === id)) this.pieceLook = '';
     this.loadMyLooks();
@@ -1151,18 +1229,11 @@ export class SetPieceTools {
     this.app.toast(`"${look.displayName}" is in your styles now`);
   }
 
-  /**
-   * A structure kept in your library takes the styles of your own it wears there too (`looks`: where they are, the
-   * map's), where your library hasn't got them: they came with a map someone else made. One of yours stays as it is.
-   * Returns what to add to the toast ('' when nothing came along).
-   */
-  keepLooksOf(def: SetPieceDefinition, looks: readonly SetPieceLookDef[]): string {
-    const names = (l: readonly SetPieceLookDef[]) => l.map((x) => `"${x.displayName}"`).join(' and ');
-    const wanted = looksOf(def, looks).filter((l) => !this.myLooks.has(l.id));
-    const kept = wanted.filter((l) => saveLook(l));
-    const left = wanted.filter((l) => !kept.includes(l));
-    if (kept.length) this.loadMyLooks();
-    return `${kept.length ? `, its style ${names(kept)} in My styles` : ''}${left.length ? ` · its style ${names(left)} stays in this map only: ${LOOKS_FULL}` : ''}`;
+  /** Pieces kept in your library take the styles of your own they wear along (storage.ts keepLooksOf): what to add to the toast. */
+  keepLooksOf(defs: readonly SetPieceDefinition[], looks: readonly SetPieceLookDef[], where?: string): string {
+    const r = keepLooksOf(defs, looks, where);
+    if (r.kept) this.loadMyLooks();
+    return r.note;
   }
 
   /** The look dialog's parts. */
@@ -1175,6 +1246,7 @@ export class SetPieceTools {
       swatches: $('ed-look-swatches'),
       updateRow: $('ed-look-update-row'),
       update: $<HTMLInputElement>('ed-look-update'),
+      loses: $('ed-look-loses'),
       ok: $<HTMLButtonElement>('ed-look-ok'),
       cancel: $<HTMLButtonElement>('ed-look-cancel'),
     };
@@ -1182,8 +1254,9 @@ export class SetPieceTools {
 
   /**
    * Save as my look… (painting plan, "Saved looks"): the piece's look as it shows, named; kept in your looks and worn
-   * by the piece (its paint across the piece folded in, so nothing changes on screen). When it wears a look of yours
-   * already, Update it is offered: every piece wearing it changes with it.
+   * by the piece (its paint across the piece folded in, so nothing changes on screen, but for what a building's style
+   * gives that yours can't hold: said before you save). When it wears a look of yours already, Update it is offered:
+   * every piece wearing it changes with it.
    */
   saveLookDialog(id: string): void {
     const p = this.app.placementOf(id);
@@ -1199,6 +1272,9 @@ export class SetPieceTools {
     d.name.value = current ? current.displayName : `${pack?.displayName ?? def.displayName} (mine)`;
     const preview = take(current?.id ?? 'my_preview');
     d.swatches.replaceChildren('error' in preview ? small(preview.error) : this.lookSwatches(preview.look.roles));
+    const loses = 'error' in preview ? null : lookLossNote(this.app.doc, id, preview, this.app.setPieceLib);
+    d.loses.textContent = loses;
+    d.loses.hidden = !loses;
     d.updateRow.hidden = !current;
     d.update.checked = false;
     if (current) {
@@ -1237,6 +1313,7 @@ export class SetPieceTools {
     d.note.textContent = 'Pieces wearing it keep it: only its name changes, in your library and in this map.';
     d.swatches.replaceChildren(this.lookSwatches(look.roles));
     d.updateRow.hidden = true;
+    d.loses.hidden = true;
     d.name.value = look.displayName;
     d.ok.textContent = 'Rename';
     d.ok.disabled = false;
@@ -1269,8 +1346,10 @@ export class SetPieceTools {
     const head = document.createElement('h3');
     head.textContent = 'Storey styles';
     el.append(head);
-    if (p.pack) el.append(small('This copy wears a style of its own (from an older map): set its Style above to have its storeys follow these.'));
-    const building = this.pickLib.packs.get(def.building.style ?? '')?.displayName ?? (def.building.style ? def.building.style : placementPack({}, this.app.doc.classicStructure.theme, this.pickLib)?.displayName ?? "the map theme's");
+    // (A style its copies all hold, as "Keep current look" leaves it, is the building's as soon as a storey gets its own: dressBuildingCommand.)
+    if (p.pack && this.app.doc.setPieces!.some((q) => q.piece === p.piece && q.pack !== p.pack)) el.append(small("This copy wears a style of its own, its linked copies another: set its Style above to have its storeys follow these."));
+    const style = p.pack ?? def.building.style;
+    const building = this.pickLib.packs.get(style ?? '')?.displayName ?? (style ? style : placementPack({}, this.app.doc.classicStructure.theme, this.pickLib)?.displayName ?? "the map theme's");
     for (const st of storeys) {
       const sel = this.lookSelect(def, st.style ?? '', (v) => this.storeyStyle(p.id, st.z, v));
       const first = sel.querySelector<HTMLOptionElement>('option[value=""]');
@@ -1316,6 +1395,8 @@ export class SetPieceTools {
     }
     const update = (label: string, after: SetPiecePlacement) => this.app.run(label, updateSetPieceCommand(this.app.doc, p, after, coreCatalog, this.app.placeLib));
     el.append(row('Piece', text(`${setPieceFamilyLabel(def.family)} · ${def.id.startsWith('local.') ? 'your own' : 'shipped'}`)));
+    const library = this.libraryButton(def.id, 'ed-sp-insp-library');
+    if (library) el.append(library);
     const look = this.lookSelect(def, p.pack ?? def.building?.style ?? '', (v) => this.applyLook([p.id], v));
     look.id = 'ed-sp-insp-look';
     el.append(row('Style', look));
@@ -1580,7 +1661,7 @@ export class SetPieceTools {
           el.append(card);
         });
       // The Walkable and headroom checks (MapMaker 2b).
-      const found = placedChecks(this.app.doc, { placement, def });
+      const found = placedChecks(this.app.doc, { placement, def }, this.app.placeLib);
       const checks = document.createElement('div');
       checks.id = 'ed-bld-checks';
       checks.className = found.length ? 'ed-bld-checks bad' : 'ed-bld-checks';

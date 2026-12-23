@@ -875,6 +875,8 @@ async function editorFlow(browser) {
   check(await thumbLoaded(page, `${tplRow} .map-thumbs .pic img`), "the Open list shows a template's picture");
   check(await planDrawn(page, `${tplRow} .map-thumbs .plan canvas`), 'and its plan beside it, drawn separately');
   await page.click('#ed-library li.draft > button:first-of-type');
+  // (The draft is compared with its map's save before it opens: DRAFT-AFTER-SAVE.)
+  await page.waitForFunction((id) => window.__editor.doc.metadata.id === id, id, { timeout: T(10000) }).catch(() => {});
   d = await doc();
   check(d.metadata.id === id && d.metadata.name === 'Draft Edit' && d.classicStructure.tiles.length === 3 && d.classicStructure.tiles[0].surfaces?.floor?.material === 'core.checker', 'opening the draft brings back the painted map with the edit');
   check(await page.evaluate(() => document.getElementById('ed-dirty').classList.contains('on')), 'an opened draft still counts as unsaved');
@@ -4745,6 +4747,35 @@ async function editordressFlow(browser) {
   const windows = h.building.storeys.find((s) => s.z === 0)?.edges ? Object.values(h.building.storeys.find((s) => s.z === 0).edges).filter((v) => (typeof v === 'string' ? v : v.style) === 'window').length : 0;
   check(windows === 1 && JSON.stringify(Object.keys(h.building.paint ?? {})) === JSON.stringify(painted) && JSON.stringify(after) === JSON.stringify(before), `the paint stays on its wall through the edit (${JSON.stringify({ windows, paint: Object.keys(h.building.paint ?? {}), before, after })})`);
 
+  // ---- Reset says what it does: brick painted across the house takes the wall's own paint along; "This surface only"
+  // then has nothing to take off a wall, the card says so and a right-click changes nothing. Undo: the wall's paint again.
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.setTool({ kind: 'paint' });
+    ed.paint.pieceScope = 'piece';
+    ed.paint.paintStyle = { material: 'core.pbr_brick_old', tint: null };
+  });
+  await look([6, 6, -14], [6, 2, 4]);
+  const south = await spots(hid, 0, (e) => Math.abs(e.position[2]) < 0.6 && e.size[0] > 2);
+  await clickWhere(south, /across this .*Right-click resets to the style\./, 'paint across the house');
+  const across = await rev();
+  await page.evaluate(() => (window.__editor.paint.pieceScope = 'part'));
+  let resetSays = '';
+  for (const s of south.slice(0, 24)) {
+    await page.mouse.move(s.x + 1, s.y);
+    await settle();
+    resetSays = await status();
+    if (!/Right-click changes nothing/.test(resetSays)) continue;
+    await page.mouse.click(s.x + 1, s.y, { button: 'right' });
+    await settle();
+    break;
+  }
+  const resetToast = (await page.textContent('#ed-toast')) ?? '';
+  check(/Right-click changes nothing: .+ is painted across the piece/.test(resetSays) && /Nothing is painted on this surface only: .+Across the piece/.test(resetToast) && (await rev()) === across, `with "This surface only" the card says a right-click changes nothing there, and it says why (${JSON.stringify({ resetSays, resetToast })})`);
+  await page.evaluate(() => window.__editor.undo());
+  await settle();
+  check(JSON.stringify(await paintedAt()) === JSON.stringify(before), "undo: the wall's own paint is back");
+
   // ---- Pictures of the storey mix: MapMaker's view from above (the upper storey edited, so drawn solid; the ground
   // storey half see-through under it) and top-down, then as played (Test from here, both storeys solid) from the street.
   if (shots) {
@@ -4871,6 +4902,45 @@ async function editordressFlow(browser) {
   const taken = await worn();
   check(wears(taken, 1) && taken.parts[0] === saved.parts[0], `another map takes your style with the structure (${JSON.stringify(taken)})`);
   await shot('own-style-other-map');
+  // ---- Its file takes your style along: exported, both gone from this browser, imported and placed on an empty map.
+  page.removeAllListeners('dialog');
+  const asked = [];
+  page.on('dialog', (d) => {
+    asked.push(d.message());
+    return d.accept();
+  });
+  await clickTool(page, '[data-tool="setpiece:local.storey_mix"]');
+  const [download] = await Promise.all([page.waitForEvent('download', { timeout: T(10000) }), tap('#ed-sp-export')]);
+  const file = join(mkdtempSync(join(tmpdir(), 'tt-style-')), download.suggestedFilename());
+  await download.saveAs(file);
+  const inFile = (JSON.parse(readFileSync(file, 'utf8')).looks ?? []).map((l) => l.id);
+  check(inFile.join() === 'my_harbour_brick', `Export writes your style into the structure's file (${download.suggestedFilename()}: ${JSON.stringify(inFile)})`);
+  const mine = () => page.evaluate(() => ({ pieces: JSON.parse(localStorage.getItem('cs.setpieces') ?? '[]').map((s) => s.def.id), looks: JSON.parse(localStorage.getItem('cs.looks') ?? '[]').map((s) => s.look.id) }));
+  await newMap(page, 96);
+  await page.evaluate(() => window.__editor.showPane('paint'));
+  await tap('#ed-my-looks [data-look="my_harbour_brick"] [data-act="delete"]');
+  check(/"Storey Mix" in My structures wears it too/.test(asked.at(-1) ?? ''), `Delete names the structure that wears the style (${asked.at(-1)})`);
+  await clickTool(page, '[data-tool="setpiece:local.storey_mix"]');
+  await tap('#ed-sp-delete');
+  await settle();
+  const gone = await mine();
+  await page.setInputFiles('#ed-sp-import-file', file);
+  await page.waitForFunction(() => (localStorage.getItem('cs.setpieces') ?? '').includes('local.storey_mix'), null, { timeout: T(10000) }).catch(() => {});
+  await settle();
+  const back = await mine();
+  const said = await page.textContent('#ed-toast');
+  check(!gone.pieces.includes('local.storey_mix') && !gone.looks.length && back.pieces.includes('local.storey_mix') && back.looks.join() === 'my_harbour_brick' && /its style "Harbour Brick" in My styles/.test(said), `Import brings the structure and its style back (${said}; ${JSON.stringify({ gone, back })})`);
+  await page.evaluate(() => window.__editor.setTool({ kind: 'setpiece', piece: 'local.storey_mix' }));
+  await look([30, 40, -20], [30, 0, 4]);
+  const o = await at(30, 0, 4);
+  await pointAt([30, 0, 4], o);
+  r0 = await rev();
+  await page.mouse.click(o.x, o.y);
+  check(await changed(r0), `the imported structure placed (${await status()})`);
+  await settle();
+  const imported = await worn();
+  check(wears(imported, 1) && imported.parts[0] === saved.parts[0], `it stands in your style (${JSON.stringify(imported)})`);
+  await shot('own-style-imported');
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
 }
@@ -8242,7 +8312,8 @@ async function editorThemeWarningChecks(browser) {
   await settle();
   check(changed.theme === 'core.industrial' && changed.undo === 'Change theme' && changed.painted === 'core.pbr_brick_old' && changed.plain === null && (await json()) === before, `Change changes the theme (your paint stays), one undo step (${JSON.stringify(changed)})`);
 
-  // ---- Keep current look: the theme changes, what is built is pinned as paint (nothing left to change back), one undo step.
+  // ---- Keep current look: the theme changes; the kit piece keeps the style it wears, the rest is pinned as paint (nothing left
+  // to change back), one undo step.
   await openMapSettings(page);
   await page.selectOption('#ed-prop-theme', 'core.industrial');
   await waitDialog();
@@ -8251,11 +8322,11 @@ async function editorThemeWarningChecks(browser) {
   const kept = await page.evaluate(() => {
     const ed = window.__editor;
     const back = ed.themeImpact('core.imperial');
-    return { theme: ed.doc.classicStructure.theme, undo: ed.history.undoLabel, plain: !!ed.doc.classicStructure.tiles.find((t) => t.id === 'tw_plain').surfaces, block: ed.doc.entities.find((e) => e.id === 'tw_blk').material, cage: !!ed.doc.setPieces.find((p) => p.id === 'cage').overrides, back: back.surfacesChange + back.piecesChange };
+    return { theme: ed.doc.classicStructure.theme, undo: ed.history.undoLabel, plain: !!ed.doc.classicStructure.tiles.find((t) => t.id === 'tw_plain').surfaces, block: ed.doc.entities.find((e) => e.id === 'tw_blk').material, cage: ed.doc.setPieces.find((p) => p.id === 'cage').pack, back: back.surfacesChange + back.piecesChange };
   });
   await page.click('#ed-undo');
   await settle();
-  check(kept.theme === 'core.industrial' && kept.undo === 'Change theme, keep the look' && kept.plain && kept.block && kept.cage && kept.back === 0 && (await json()) === before, `Keep current look changes the theme and pins today's look as paint (nothing would change going back), one undo step (${JSON.stringify(kept)})`);
+  check(kept.theme === 'core.industrial' && kept.undo === 'Change theme, keep the look' && kept.plain && kept.block && kept.cage === 'imperial' && kept.back === 0 && (await json()) === before, `Keep current look changes the theme and keeps today's look, the kit piece its style and the rest as paint (nothing would change going back), one undo step (${JSON.stringify(kept)})`);
 
   // ---- Dress → Styles' theme line (MapMaker 3.2: the top bar's chip went there) opens the Map card at the theme, so the
   // same dialog; Esc is Cancel.
@@ -10624,6 +10695,39 @@ async function editorSetPieceChecks(browser) {
   await page.mouse.click((await at(32, 0, 24)).x, (await at(32, 0, 24)).y);
   d = await doc();
   check(d.setPieces.some((p) => p.piece === 'local.guard_room') && d.setPieceDefs?.some((x) => x.id === 'local.guard_room'), 'your piece places like any other, and the map carries its definition');
+  // Your library gets another version of it (a file with a gold block more): the next copy is still this map's version,
+  // and Use your library's version gives it to both, as a step of its own.
+  writeFileSync(file, JSON.stringify({ ...exported, parts: [...exported.parts, { kind: 'block', position: [0, 0, 0], size: [1, 2, 1], yaw: 0, material: 'core.gold_leaf', tint: null }] }));
+  await page.setInputFiles('#ed-sp-import-file', file);
+  await page.waitForSelector('#ed-sp-library', { timeout: T(10000) }).catch(() => {});
+  const own = () => page.evaluate(() => {
+    const ed = window.__editor;
+    const text = (id) => document.getElementById(id)?.textContent ?? null;
+    return { copies: ed.doc.setPieces.filter((p) => p.piece === 'local.guard_room').length, gold: ed.expansion.map.entities.filter((e) => e.material === 'core.gold_leaf').length, parts: ed.doc.setPieceDefs.find((x) => x.id === 'local.guard_room').parts.length, panel: text('ed-sp-library'), inspector: text('ed-sp-insp-library') };
+  });
+  const versions = [await own()];
+  await page.evaluate(() => window.__editor.view.focus({ x: 40, y: 0, z: 24 }));
+  await settle();
+  await hover(40, 0, 24);
+  await page.mouse.click((await at(40, 0, 24)).x, (await at(40, 0, 24)).y);
+  // (The inspector says so with the click, the panel of the piece in hand with the next frame.)
+  await page.waitForFunction(() => ['ed-sp-library', 'ed-sp-insp-library'].every((id) => /2 copies/.test(document.getElementById(id)?.textContent ?? '')), null, { timeout: T(10000) }).catch(() => {});
+  versions.push(await own());
+  await shot('own-other-version');
+  await page.click('#ed-sp-library', { timeout: T(10000) }).catch(() => {});
+  await page.waitForFunction(() => !document.getElementById('ed-sp-library') && !document.getElementById('ed-sp-insp-library'), null, { timeout: T(10000) }).catch(() => {});
+  versions.push(await own());
+  await shot('own-library-version');
+  await page.keyboard.press('Control+KeyZ');
+  await page.waitForSelector('#ed-sp-library', { timeout: T(10000) }).catch(() => {});
+  versions.push(await own());
+  await page.keyboard.press('Control+KeyZ');
+  const [one, two] = ['(1 copy)', '(2 copies)'].map((n) => `Use your library's version ${n}`);
+  const parts = exported.parts.length;
+  check(
+    JSON.stringify(versions.map((v) => [v.copies, v.gold, v.parts, v.panel])) === JSON.stringify([[1, 0, parts, one], [2, 0, parts, two], [2, 2, parts + 1, null], [2, 0, parts, two]]) && versions[0].inspector === one && versions[1].inspector === two && (await own()).copies === 1,
+    `one more copy of your piece is this map's version of it, whatever your library holds; Use your library's version changes both, and one undo takes it back (${JSON.stringify(versions)})`,
+  );
 
   // Ports: a room with a solid wall against the carriageway's west door: a warning, and the port red on its outline.
   await page.evaluate(() => {
@@ -13030,7 +13134,7 @@ async function canyonFlow(browser) {
   const rampHeld = await shapeState();
   await page.mouse.up();
   const rampMade = await shapeState();
-  check(rampBefore.shape === 'ramp' && rampHeld.dragging && /^Ramp · [\d.]+ m long · up [\d.]+ m · [\d.]+° · (players and bots can walk it|too steep to walk[^·]*) · (vehicles can drive it|too steep for )/.test(rampHeld.status) && rampMade.steps === rampBefore.steps + 1 && !rampMade.dragging, `Ramp: a drag from the foot to the pad lays a grade and says how long and steep, one undo step (${JSON.stringify({ held: rampHeld.status, steps: [rampBefore.steps, rampMade.steps] })})`);
+  check(rampBefore.shape === 'ramp' && rampHeld.dragging && /^Ramp · [\d.]+ m long · up [\d.]+ m · [\d.]+° · (players and bots can walk it|players can walk it, bots may[^·]*|too steep to walk[^·]*) · (vehicles can drive it|too steep for )/.test(rampHeld.status) && rampMade.steps === rampBefore.steps + 1 && !rampMade.dragging, `Ramp: a drag from the foot to the pad lays a grade and says how long and steep, one undo step (${JSON.stringify({ held: rampHeld.status, steps: [rampBefore.steps, rampMade.steps] })})`);
   await page.keyboard.press('Control+z');
   await page.keyboard.press('Control+z');
   const shapesUndone = await shapeState();
@@ -31958,7 +32062,7 @@ async function handoffFlow(browser) {
   // others; that wait was the "frozen friend" the host dropped as silent.
   const own = [];
   const separate = async () => {
-    const b = await browser.browserType().launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], ...(process.env.E2E_CHROMIUM ? { executablePath: process.env.E2E_CHROMIUM } : {}) });
+    const b = await browser.browserType().launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], ...(process.env.E2E_CHROMIUM || CHROMIUM ? { executablePath: process.env.E2E_CHROMIUM || CHROMIUM } : {}) });
     instrumentBrowser(b);
     own.push(b);
     return b;

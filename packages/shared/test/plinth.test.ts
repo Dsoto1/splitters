@@ -4,15 +4,20 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  EditHistory,
   MAP_FORMAT_VERSION,
   PhysicsWorld,
   applyCommand,
   buildMapGeometry,
+  buildingAt,
   buildingChecks,
+  buildingDefinition,
   buildingsOn,
+  builtInSetPieces,
   checkSetPieceDefinition,
   coplanarOverlaps,
   digBasementCommand,
+  expandSetPieces,
   initPhysics,
   loadMap,
   mapBayCentre,
@@ -21,11 +26,14 @@ import {
   newMapDocument,
   newTerrain,
   openingCommand,
+  placePresetCommand,
   plinthCommand,
   roomCommand,
   serializeMap,
   type EditCommand,
   type MapDocument,
+  type SetPieceDefinition,
+  type SetPiecePlacement,
   type Vec3,
 } from '../src/index.ts';
 import { NavWorld, initNavigation } from '../src/match.ts';
@@ -136,5 +144,129 @@ describe('plinth and porch steps (v68)', () => {
     const snap = snapHeight(up.terrain!, b.placement, b.def as never, 'average')!;
     // (A new map's flat ground is caught on the level: Ground, and the plinth over it.)
     expect(snap.datum).toBeCloseTo(0.5, 5);
+  });
+});
+
+describe('a building on a plinth joined to one without', () => {
+  const room = (x: number, y: number, w = 2, h = 2) => ({ x0: x, y0: y, x1: x + w - 1, y1: y + h - 1 });
+  const draw = (doc: MapDocument, x: number, y: number): MapDocument => run(doc, roomCommand(doc, room(x, y), 0));
+  const at = (doc: MapDocument, x: number, y: number) => buildingAt(doc, x, y, 0)!.b;
+  /** Rooms of 2 × 2 bays at these map bays in the order they are drawn, each with a door to the south and a plinth this high (0: none). */
+  const town = (...rooms: [x: number, y: number, plinth: number][]): MapDocument =>
+    rooms.reduce((was, [x, y, plinth]) => {
+      const doc = draw(was, x, y);
+      const door = run(doc, openingCommand(doc, { bay: [x, y], side: 'S' }, 0, 'door'));
+      return plinth ? run(door, plinthCommand(door, at(door, x, y).placement.id, plinth)) : door;
+    }, blank());
+  /** Every box a map's buildings draw. */
+  const boxes = (doc: MapDocument): string[] =>
+    buildMapGeometry(played(doc))
+      .filter((b) => b.kind !== 'barrier')
+      .map((b) => [...b.min, ...b.max].map((v) => v.toFixed(2)).join(' '))
+      .sort();
+  const JOINS: [string, (doc: MapDocument) => { command: EditCommand } | { error: string }][] = [
+    ['a Room between them', (doc) => roomCommand(doc, room(4, 2), 0)],
+    ['a Floor between them', (doc) => roomCommand(doc, room(4, 2), 0, 'floor')],
+    ['a corridor preset between them', (doc) => placePresetCommand(doc, 'core.corridor', 2, 1, 0, 1)],
+  ];
+
+  it.each(JOINS)('%s: all of it stands on the plinth, whichever was drawn first; one undo step; saved and opened', (_, join) => {
+    for (const height of [0.5, 1]) {
+      const [first, second] = [town([2, 2, height], [6, 2, 0]), town([6, 2, 0], [2, 2, height])].map((doc) => {
+        const h = new EditHistory(doc);
+        h.execute('Room', ok(join(doc)).command);
+        const { placement, def } = only(h.doc);
+        expect(h.doc.setPieces).toHaveLength(1);
+        expect([def.building.plinth, structureDatum(placement)]).toEqual([height, height]);
+        // (The corridor's block of cover stands on its floor.)
+        expect(h.doc.entities.flatMap((e) => (e.kind === 'block' && e.position[1] !== height ? [e] : []))).toEqual([]);
+        // It is the map's own building still: the next room joins it, and takes no plinth of its own.
+        expect(only(draw(h.doc, 8, 2)).def.building).toMatchObject({ plinth: height, storeys: [{ bays: { length: 16 } }] });
+        const after = h.doc;
+        const opened = loadMap(serializeMap(after), undefined, { forEditing: true });
+        expect(opened.ok && opened.map).toEqual(after);
+        expect(coplanarOverlaps(buildMapGeometry(played(after)))).toEqual([]);
+        h.undo();
+        expect(h.doc).toEqual(doc);
+        return after;
+      }) as [MapDocument, MapDocument];
+      expect(boxes(second), String(height)).toEqual(boxes(first));
+      // Both doors have their steps down to the ground, which stayed where it was.
+      expect(boxes(first).filter((b) => b.split(' ')[1] === '-0.25' && Number(b.split(' ')[4]) < height).length).toBeGreaterThanOrEqual(height * 8);
+    }
+  });
+
+  it('more than two: its own plinth where the first has one, else the highest of the others', () => {
+    // A room drawn between three of them.
+    for (const [heights, plinth] of [[[0, 0.5, 1], 1], [[0, 1, 0.5], 1], [[0.25, 0.5, 1], 0.25], [[0.25, 0, 0], 0.25], [[0, 0, 0], undefined]] as const) {
+      const doc = town([2, 2, heights[0]], [6, 2, heights[1]], [4, 4, heights[2]]);
+      const { placement, def } = only(draw(doc, 4, 2));
+      expect([heights, def.building.plinth, placement.id, structureDatum(placement)]).toEqual([heights, plinth, doc.setPieces![0]!.id, plinth ?? 0]);
+    }
+  });
+
+  it('linked copies, one edited in place: every copy comes up onto the plinth, a mirrored one where it stood', () => {
+    const house: SetPieceDefinition = { ...buildingDefinition('local.house', 'House', { roof: 'flat', storeys: [{ z: 0, bays: ['1,1', '2,1', '1,2', '2,2'], edges: { '1,1:W': 'door', '1,2:N': 'window' } }] }), category: 'My structures' };
+    const copy = (id: string, x: number, more: Partial<SetPiecePlacement> = {}): SetPiecePlacement => ({ id, piece: 'local.house', x, y: 1, z: 0, rotation: 0, mirror: false, seat: { mode: 'free' }, ...more });
+    const start: MapDocument = { ...blank(), setPieceDefs: [house], setPieces: [copy('here', 3), copy('raised', 9, { lift: 1.5 }), copy('mirrored', -3, { mirror: true, rotation: 1 })] };
+    /** The doors of a copy, as they stand over its floor: where it is, whichever way it has grown. */
+    const doors = (doc: MapDocument, id: string) => {
+      const e = expandSetPieces(doc, builtInSetPieces());
+      const { placement } = buildingsOn(doc).find((b) => b.placement.id === id)!;
+      return e.map.entities.flatMap((q) => (q.kind === 'door' && e.partOf.get(q.id) === id ? [[q.position[0], q.position[1] - structureDatum(placement), q.position[2], q.yaw].map((v) => v.toFixed(2)).join()] : []));
+    };
+    // The house beside the copy on a plinth, drawn after the copies: it goes into the structure.
+    const beside = run(start, roomCommand(start, room(11, 3), 0));
+    const doc = run(beside, plinthCommand(beside, at(beside, 11, 3).placement.id, 1));
+    const after = run(doc, roomCommand(doc, room(9, 3), 0, 'room', undefined, { inPlace: 'here' }));
+    expect(after.setPieces!.map((p) => [p.id, structureDatum(p)])).toEqual([['here', 1], ['raised', 2.5], ['mirrored', 1]]);
+    expect(after.setPieceDefs).toHaveLength(1);
+    expect(after.setPieceDefs![0]!.building).toMatchObject({ plinth: 1, storeys: [{ bays: { length: 12 } }] });
+    for (const { id } of start.setPieces!) {
+      expect(doors(start, id), id).toHaveLength(1);
+      expect(doors(after, id), id).toEqual(doors(start, id));
+    }
+  });
+});
+
+describe('a building on a plinth and one with a basement, joined', () => {
+  // Until 2026-12-22 they joined: every step on the building was refused after that, or (the one with the basement drawn first) the plinth went without a word.
+  const REFUSED = { error: 'A building on a plinth has no basement: set its Plinth to None first (the building card)' };
+  const room = (x: number, y: number) => ({ x0: x, y0: y, x1: x + 1, y1: y + 1 });
+  /** Rooms of 2 × 2 bays round a gap of the same size (bays 4 and 5 × 2 and 3), touching it and not each other. */
+  const ROOMS = { raised: room(2, 2), dug: room(6, 2), plain: room(4, 4) };
+  const town = (order: readonly (keyof typeof ROOMS)[]) => {
+    const ids: Partial<Record<keyof typeof ROOMS, string>> = {};
+    let doc = blank();
+    for (const w of order) {
+      doc = run(doc, roomCommand(doc, ROOMS[w], 0));
+      const id = (ids[w] = doc.setPieces!.at(-1)!.id);
+      if (w === 'raised') doc = run(doc, plinthCommand(doc, id, 1));
+      if (w === 'dug') doc = run(doc, digBasementCommand(doc, id));
+    }
+    return { doc, raised: ids.raised! };
+  };
+  const JOINS: [string, (doc: MapDocument) => { command: EditCommand } | { error: string }][] = [
+    ['a Room between them', (doc) => roomCommand(doc, room(4, 2), 0)],
+    ['a Floor between them', (doc) => roomCommand(doc, room(4, 2), 0, 'floor')],
+    ['a corridor preset between them', (doc) => placePresetCommand(doc, 'core.corridor', 2, 1, 0, 1)],
+    ['a Room in the basement, out under the other', (doc) => roomCommand(doc, { x0: 3, y0: 2, x1: 5, y1: 2 }, -1)],
+  ];
+
+  it.each([
+    ['the one on the plinth first', ['raised', 'dug']],
+    ['the one with the basement first', ['dug', 'raised']],
+    ['another before both', ['plain', 'raised', 'dug']],
+  ] as const)('%s: refused in words, and joined once the Plinth is None', (_, order) => {
+    const { doc, raised } = town(order);
+    for (const [how, join] of JOINS) expect(join(doc), how).toEqual(REFUSED);
+    const flat = run(doc, plinthCommand(doc, raised, null));
+    for (const [how, join] of JOINS) {
+      const one = run(flat, join(flat));
+      expect(one.setPieces!.length, how).toBeLessThan(doc.setPieces!.length);
+      // (Their next steps are theirs, on the one with the basement: a window in the wall of what stood on the plinth.)
+      const lit = run(one, openingCommand(one, { bay: [2, 2], side: 'S' }, 0, 'window'));
+      expect(buildingsOn(lit).filter((b) => b.def.building.storeys.some((s) => s.z === -1) && Object.values(b.def.building.storeys.find((s) => s.z === 0)?.edges ?? {}).includes('window')), how).toHaveLength(1);
+    }
   });
 });

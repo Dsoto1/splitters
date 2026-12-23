@@ -36,6 +36,7 @@ import {
   handPackedFaces,
   mapAsPlayed,
   mapTeams,
+  mirroredWords,
   MOUNT_DEFS,
   NPC_PALETTE,
   piecesFor,
@@ -818,6 +819,7 @@ export class EditorApp {
       this.env.updateStatus();
       // (The designer's scratch map is never kept as a draft: its Save writes the map, kept on Back to map.)
       if (!force && !this.designer.on) this.saving.scheduleAutosave();
+      this.keepInPlace();
     }
   }
 
@@ -970,6 +972,7 @@ export class EditorApp {
   /**
    * Edit in place (docs/STRUCTURE_DESIGNER.md section 5): the Build tool on one structure copy, with the map round it;
    * a Room drawn against it joins it, and every change goes to all its linked copies (each one undo step). Null ends it.
+   * Not on a mirrored copy: no Build tool works on one, so it says that and how to go on.
    */
   editInPlace(id: string | null): void {
     const p = id ? this.placementOf(id) : undefined;
@@ -984,6 +987,7 @@ export class EditorApp {
       this.inspector.renderInspector();
       return;
     }
+    if (p.mirror) return this.toast(`Can't edit in place: ${mirroredWords(this.doc, def.displayName)}`, true);
     this.inPlace = id;
     // The other copies and buildings drawn half see-through (section 5); the level strip is the structure's.
     const mine = `sp_${id}_`;
@@ -1017,6 +1021,14 @@ export class EditorApp {
       times.push(performance.now() - t0);
     }
     return Math.round(times.sort((a, b) => a - b)[1]! * 10) / 10;
+  }
+
+  /** Editing in place ends when its copy is gone from the map or was turned over (M, an undo): no Build tool works on it then. */
+  private keepInPlace(): void {
+    const p = this.inPlace ? this.placementOf(this.inPlace) : undefined;
+    if (!this.inPlace || (p && !p.mirror)) return;
+    this.editInPlace(null);
+    if (p) this.toast(`Done editing in place: ${mirroredWords(this.doc, this.pieceDef(p.piece)?.displayName ?? p.piece)}`, true);
   }
 
   /** "Editing in place: Gatehouse · every change goes to all 3 linked copies · Done (Esc)", or '' when not. */

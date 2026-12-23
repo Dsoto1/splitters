@@ -28,12 +28,13 @@ import {
   readDraft,
   readVersion,
   renameInLibrary,
+  savedAsItIs,
   saveToLibraryChecked,
   writeDraft,
   type Draft,
   type RefusedSave
 } from './storage.ts';
-import { clearCoveredDraft, draftKey, localMapEntry, localMapsInDatabase, MAX_DRAFTS, onLocalMapsChanged, readLocalMapEntry, refreshLocalMaps, type LocalMapEntry, type SaveBase } from '../localMaps.ts';
+import { clearCoveredDraft, clearDraftAsRead, draftKey, localMapEntry, localMapsInDatabase, MAX_DRAFTS, onLocalMapsChanged, readDraftText, readLocalMapEntry, refreshLocalMaps, type LocalMapEntry, type SaveBase } from '../localMaps.ts';
 import { templatePicker } from './templatePicker.ts';
 import { sayFormatIssue } from './saveProblems.ts';
 import { rememberEditorMap, type EditorResume } from '../editorResume.ts';
@@ -233,11 +234,17 @@ export class MapSaving {
     if (draft && entry) {
       const stored = await readLocalMapEntry(r.id);
       const base = this.draftBase(entry, stored);
+      const newer = stored && (!base || stored.updatedAt !== base.updatedAt);
+      // That newer save may be these very changes: nothing is unsaved then.
+      const save = newer ? await this.saveInPlaceOf(entry, `Back to "${draft.metadata.name}" after the reload`) : null;
+      if (save) {
+        save();
+        return true;
+      }
       this.replaceDocument(draft, { base, adopted: entry });
       this.savedRevision = -1;
       this.app.topBar.updateTopBar();
       // (MR01) A save newer than the edit these changes started from: said; Save asks before replacing it.
-      const newer = stored && (!base || stored.updatedAt !== base.updatedAt);
       this.app.toast(
         newer
           ? `Back to "${draft.metadata.name}" after the reload: your unsaved changes are here, and a newer save (${new Date(stored.updatedAt).toLocaleString()}) is in your maps. Save asks before replacing it`
@@ -261,6 +268,22 @@ export class MapSaving {
       return true;
     }
     return false;
+  }
+
+  /**
+   * (DRAFT-AFTER-SAVE) For a draft that holds nothing its map's save hasn't (a quick Save could leave one): what opens the
+   * save in its place, the draft going with it. Null for any other draft: that one opens. Asked once more when the save
+   * has been read: another tab may have saved in between, and then the draft is where these changes are.
+   */
+  private async saveInPlaceOf(draft: Draft, said: string): Promise<(() => void) | null> {
+    const held = await readDraftText(draft.key);
+    if (!held || !(await savedAsItIs(draft.id, held))) return null;
+    const put = await this.readSaved(draft.id, draft.name, said);
+    if (!put || !(await savedAsItIs(draft.id, held))) return null;
+    return () => {
+      put();
+      void clearDraftAsRead(draft);
+    };
   }
 
   /** A draft's base: its own (since drafts had sessions); one from before them is taken as on the save it is newer than. */
@@ -468,6 +491,9 @@ export class MapSaving {
     this.adopted = undefined;
     this.draftFailed = false;
     this.savedRevision = revision;
+    // (DRAFT-BASE) A later edit's draft the autosave already wrote names the save before this one as its start: written
+    // once more, on this save, or a reload would speak of "a newer save" that is this tab's own, and Save would ask.
+    if (this.isDirty() && this.autosaveTimer === undefined) this.flushDraft();
     this.app.topBar.updateTopBar();
     this.app.toast(`Saved "${stored.metadata.name}"`);
     // A draft the autosave wrote while this Save waited lands after its cleanup: cleared, once draft writes in flight
@@ -759,8 +785,10 @@ export class MapSaving {
       // (MR06-LD: `<id>~legacy-<n>`, the second of two drafts an older MapMaker left at the very same time: both kept.)
       const from = draft.note ? ` · ${draft.note}` : /~legacy-\d+$/.test(draft.key) ? ' · another unsaved copy an older MapMaker left at the same moment' : draft.session && draft.session !== this.session ? ' · another tab or an earlier visit' : '';
       add(`Unsaved draft (${draft.name}, ${when})`, `${inLibrary(draft.id) ? 'Changes not saved to your saved copy' : 'Never saved'}${from}`, () =>
-        load().then((map) => {
+        load().then(async (map) => {
           if (!map) return void this.app.toast(`Could not open the draft of "${draft.name}"${why ? `: ${why}` : ''}`, true);
+          const save = await this.saveInPlaceOf(draft, `Opened "${map.metadata.name}": your save already holds what this draft held`);
+          if (save) return save;
           return () => {
             this.replaceDocument(map, { base: this.draftBase(draft, localMapEntry(draft.id)), adopted: draft });
             // Still unsaved: the dirty dot stays on and Quit asks to save.

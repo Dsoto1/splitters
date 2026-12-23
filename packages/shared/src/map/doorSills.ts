@@ -81,6 +81,13 @@ export function doorSills(doc: MapDocument, ex: Pick<SetPieceExpansion, 'map' | 
   const tileSize = doc.classicStructure.cellSize;
   const built = (x: number, z: number, level: number) =>
     pieceCells.has(`${Math.round(x / cellSize)},${Math.round(z / cellSize)},${level}`) || tiles.has(`${Math.round(x / tileSize)},${Math.round(z / tileSize)},${level}`);
+  // A copy placed on an upper level, with something else built under it: where the ground lies most of a storey down, its
+  // doors are an upper floor's, no sill.
+  const overBuilt = (id: string) => {
+    const own = ex.footprints.get(id) ?? [];
+    const mine = new Set(own.map(String));
+    return own.some(([x, y, z]) => Array.from({ length: Math.max(z, 0) }, (_, k) => `${x},${y},${k}`).some((k) => !mine.has(k) && (pieceCells.has(k) || tiles.has(k))));
+  };
   let ground: TerrainData | null = null;
   const levels = pathDrawLevels(played.paths);
   const drawn = (played.paths ?? []).filter((q) => pathDrawn(q) && q.points.length >= 2).map((q) => ({ id: q.id, half: q.width / 2, g: pathGeometry(q), lift: levels.get(q.id)?.lift ?? 0 }));
@@ -113,6 +120,7 @@ export function doorSills(doc: MapDocument, ex: Pick<SetPieceExpansion, 'map' | 
       }
       if (!worst || past(g, way) > past(worst.top, way)) worst = { top: g, path, lift, at: [c.x, c.z] };
     }
+    if (worst && way - worst.top > levelHeight - 1 && overBuilt(p.id)) continue;
     if (worst && past(worst.top, way) > 0) out.push({ door: e.id, placement: p.id, sill: way, top: worst.top, path: worst.path, lift: worst.lift, at: worst.at });
   }
   return out;
