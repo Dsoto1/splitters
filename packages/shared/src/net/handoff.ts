@@ -24,7 +24,8 @@ import type { TallyRow } from '../sim/squadScores.ts';
  * 2, CTF overtime (`ot`); 3, CTF's side kills (`kt`); 4, Breakthrough's round and sector (`bt`); 5, who is out in
  * Breakthrough (`fp` in `bt`), the wave of Zombies and Horde (`zo`), King of the Hill's hill (`kh`), a round mode's
  * round (`rn`), Fort Wars' phase, cycle and forts (`fw`), who left play and may be back (`lf`); 6, what each player
- * carries besides their weapons' magazines and reserves (`kit`).
+ * carries besides their weapons' magazines and reserves (`kit`), and a round of Breakthrough that has begun, or waits
+ * with nobody on one side (`b`, `e` in `bt`).
  * An older successor carries the match on all the same, from what it reads (docs/MULTIPLAYER_PROTOCOL.md, "Host leaves").
  */
 export const CHECKPOINT_READS = 6;
@@ -268,6 +269,10 @@ export interface BreakthroughCheckpoint {
   c: number;
   w?: 1;
   q?: 1;
+  /** Both sides have had somebody in this round: with nobody on one of them it waits, and warms up no more. */
+  b?: 1;
+  /** It waits so: the clock stands at `c`. The ticks nobody has been on a spent attack, a defender there (0: that isn't so). */
+  e?: number;
   res: [string, number, number][];
   ob: [number, number, number][];
   /**
@@ -670,7 +675,8 @@ function parseBreakthrough(v: unknown, players: number): BreakthroughCheckpoint 
     ob.push([st, pr, fuse]);
   }
   const fp = parsePlaces(o.fp, players);
-  return { r, s, p, o: out, c, ...(o.w === 1 ? { w: 1 as const } : {}), ...(o.q === 1 ? { q: 1 as const } : {}), res, ob, ...(fp ? { fp } : {}) };
+  const e = int(o.e, 0, 3600);
+  return { r, s, p, o: out, c, ...(o.w === 1 ? { w: 1 as const } : {}), ...(o.q === 1 ? { q: 1 as const } : {}), ...(o.b === 1 ? { b: 1 as const } : {}), ...(e !== null ? { e } : {}), res, ob, ...(fp ? { fp } : {}) };
 }
 
 /** A checkpoint's vote, checked (`players`: how many players the checkpoint has), or null. */

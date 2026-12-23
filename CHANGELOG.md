@@ -24,6 +24,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: when a match's host leaves, more of the match goes on where it was. Fort Wars keeps its forts, phase and cycle (it started again on an open field), Zombies its wave, King of the Hill its hill and Elimination the round's number, and whoever is out in Breakthrough stays out.
 - Fixed: Spectate and then Join game no longer brings you back from a death: in Elimination, Bomb, Hostage Rescue and Zombies you wait for the next round or wave, elsewhere for the respawn time; in Breakthrough it costs a reinforcement, or with none left a standing bot's place.
 - Fixed: in Zombies, Spectate and then Join game no longer brings a fallen bot back each time.
+- Fixed: Breakthrough without bots: when one side is left empty the clock now waits and the reinforcements stay as they are (leaving and joining again filled them up). Once they are spent, the defenders win after ten seconds with nobody attacking.
 - Fixed: Breakthrough: switching to the attack once its reinforcements are spent no longer brings it an extra player and leaves the defence a bot that never comes back.
 - Fixed: when the host left between rounds of Elimination, Bomb or Hostage Rescue, the side that had just won got the next round too; the new host now starts that round with everyone in it.
 - Fixed: when a match's host leaves, everyone keeps the grenades and underbarrel rounds they had: no refills, and none lost. A second pistol, a worn shield, a jetpack and a glider come along too.

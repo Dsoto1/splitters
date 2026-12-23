@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   CHECKPOINT_READS,
+  BT_IN_NOBODY,
   MAP_FORMAT_VERSION,
   loadMap,
   migrateMapDocument,
@@ -23,6 +24,7 @@ import {
   breakthroughIssues,
   breakthroughMinutesFor,
   breakthroughPoolFor,
+  handoffKey,
   initPhysics,
   mapCanRun,
   modeOptions,
@@ -752,6 +754,325 @@ describe('Breakthrough', () => {
  * sends (MatchHost.checkpoint's fields, the mode's own `bt` among them), through JSON and the successor's parser, and a
  * fresh Match restored from it as MatchHost.start restores one, `age` seconds later (the page moves the clock on).
  */
+/**
+ * Nobody on one side (owner, 2026-12-23; docs/GAME_MODES.md, "Nobody on one side"). Until both sides have had somebody a
+ * round warms up. From then on an empty side stops its clock and changes nothing else; an attack nobody is on and that
+ * has nothing left to come back with is lost after ten seconds with a defender there.
+ */
+describe('Breakthrough: nobody on one side', () => {
+  const DELAY = DEFAULT_RULES['core.breakthrough'].respawnDelayTicks;
+  /** One attacker and one defender, no bots, teams of three (a whole attack has 18 reinforcements); 20 s in, `pool` left. */
+  const duel = (pool: number, rules: Partial<MatchRules> = {}) => {
+    const match = new Match(range(), { ...DEFAULT_RULES['core.breakthrough'], teamSizes: [3, 3], ...rules }, 4);
+    const filler = new BotFiller(match);
+    const mode = match.mode as unknown as BreakthroughMode;
+    const two = ['one', 'two'].map((name) => filler.join(name, undefined, 0, undefined, [name])!);
+    const att = two.find((c) => c.faction === mode.attackers)!;
+    const def = two.find((c) => c !== att)!;
+    const events: GameEvent[] = [];
+    const ticks = (n: number, each?: () => void) => {
+      for (let i = 0; i < n; i++) {
+        each?.();
+        events.push(...match.step());
+        if (match.tick % TICKS === 0) filler.watch(0, new Set());
+      }
+    };
+    const run = (seconds: number, each?: () => void) => ticks(Math.round(seconds * TICKS), each);
+    const put = (c: Combatant, x: number, z: number) => (c.move = { pos: { x, y: 0, z }, velY: 0, grounded: true });
+    const kill = (c: Combatant) => (match as unknown as { damage(v: Combatant, n: number, a: Combatant | null, w: string): void }).damage(c, 10_000, null, 'core.fall');
+    const watch = (c: Combatant) => expect(filler.spectate(c.slot, 0)).toBe(true);
+    const back = (c: Combatant) => filler.rejoin(c.slot, 0)!;
+    /** Their link closes; back on a new one by their key. */
+    const drop = (c: Combatant) => filler.hold(c.slot, 'dropped', c.name, 0);
+    const dropWatching = (slot: number, key: string) => filler.hold(slot, 'dropped', key, 0);
+    const reconnect = (key: string) => filler.reclaim(key, key) ?? filler.join(key, undefined, 0, undefined, [key])!;
+    /** Ticks left on the clock. */
+    const left = () => mode.clockEnd - match.tick;
+    const over = () => mode.outcome === BT_ROUND_DEFENDERS;
+    const zone = (id: string) => mode.objectives.find((o) => match.map.entities[o.index]!.id === id)!;
+    run(20);
+    mode.pool = pool;
+    return { match, filler, mode, att, def, events, ticks, run, put, kill, watch, back, drop, dropWatching, reconnect, left, over, zone };
+  };
+  const TEN = 10 * TICKS;
+
+  it('until both sides have had somebody the round warms up: its clock waits, the pool fills to the team, the fallen come back', () => {
+    const match = new Match(range(), { ...DEFAULT_RULES['core.breakthrough'], teamSizes: [3, 3] }, 4);
+    const mode = match.mode as unknown as BreakthroughMode;
+    const c = match.addHuman('early', undefined, mode.attackers)!;
+    const run = (n: number) => {
+      for (let i = 0; i < n; i++) match.step();
+    };
+    run(TICKS);
+    const left = mode.timeLeft;
+    (match as unknown as { damage(v: Combatant, n: number, a: Combatant | null, w: string): void }).damage(c, 10_000, null, 'core.fall');
+    run(30 * TICKS);
+    expect([mode.timeLeft, mode.pool, c.alive]).toEqual([left, 18, true]);
+    match.addHuman('late', undefined, mode.defenders);
+    run(10 * TICKS);
+    expect(mode.timeLeft).toBe(left - 10);
+  });
+
+  it('an attack nobody is on keeps its reinforcements and its captures, and the clock waits', () => {
+    const g = duel(5);
+    g.run(2.5, () => g.put(g.att, 2, 16));
+    const taken = g.zone('obj_a1').progress;
+    expect(taken).toBeGreaterThan(0.4);
+    const left = g.left();
+    g.watch(g.att);
+    g.run(90, () => g.put(g.def, 2, 16));
+    expect([g.left(), g.mode.pool, g.over()]).toEqual([left, 5, false]);
+    expect(g.zone('obj_a1').progress).toBe(taken);
+    // Nobody takes the zone, and nobody holds it, while the round waits.
+    expect(g.match.snapshot([]).md!.bo![0]![3]).toBe(BT_IN_NOBODY);
+    g.put(g.def, 8, 74);
+    // Back in it is a death's worth: a reinforcement and the respawn's wait, and the clock runs again.
+    const c = g.back(g.att);
+    expect([g.mode.pool, c.alive, c.respawnTick - g.match.tick]).toEqual([4, false, DELAY]);
+    g.run(5);
+    expect([g.left(), g.mode.pool, c.alive]).toEqual([left - 5 * TICKS, 4, true]);
+  });
+
+  it('somebody new comes to an attack nobody is on: at once and for nothing, as long as it has reinforcements', () => {
+    const g = duel(5);
+    g.watch(g.att);
+    g.run(3);
+    const c = g.match.addHuman('new', undefined, g.mode.attackers)!;
+    g.run(1);
+    expect([c.alive, g.mode.pool]).toEqual([true, 5]);
+  });
+
+  it('with no reinforcements left the defenders hold after ten seconds, not before', () => {
+    const g = duel(0);
+    g.watch(g.att);
+    g.ticks(TEN - 1);
+    expect([g.over(), g.mode.pool, g.match.phase]).toEqual([false, 0, 'playing']);
+    g.ticks(1);
+    expect([g.over(), g.match.phase]).toEqual([true, 'intermission']);
+    const end = g.events.find((e) => e.e === 'round_end');
+    expect(end && end.e === 'round_end' && end.team).toBe(g.def.faction);
+  });
+
+  it('the ten seconds start again when the defenders go too, and with nobody there nobody wins', () => {
+    const g = duel(0);
+    const left = g.left();
+    g.watch(g.att);
+    g.ticks(TEN - 1);
+    g.watch(g.def);
+    g.run(90);
+    expect([g.over(), g.mode.pool, g.left()]).toEqual([false, 0, left]);
+    g.back(g.def);
+    g.ticks(TEN - 1);
+    expect(g.over()).toBe(false);
+    g.ticks(1);
+    expect(g.over()).toBe(true);
+  });
+
+  it('a respawn paid for is waited for as long as its owner watches', () => {
+    const g = duel(1);
+    g.kill(g.att);
+    g.ticks(5);
+    expect([g.mode.pool, g.att.respawnTick < Infinity]).toEqual([0, true]);
+    const left = g.left();
+    g.watch(g.att);
+    g.run(90);
+    expect([g.over(), g.left(), g.mode.pool]).toEqual([false, left, 0]);
+    const c = g.back(g.att);
+    g.ticks(DELAY + 2);
+    expect([c.alive, g.mode.pool, g.over()]).toEqual([true, 0, false]);
+    // Used once: gone again, and nothing waits for them.
+    g.watch(c);
+    g.ticks(TEN);
+    expect(g.over()).toBe(true);
+  });
+
+  it.each([['59 s', 59, false], ['a minute and nine seconds', 69, false], ['a minute and eleven seconds', 71, true]] as const)('and for a minute after their link has closed: gone for %s', (_, seconds, over) => {
+    const g = duel(1);
+    g.kill(g.att);
+    g.ticks(5);
+    const { slot, name } = g.att;
+    g.watch(g.att);
+    g.run(20);
+    g.dropWatching(slot, name);
+    g.run(seconds);
+    expect(g.over()).toBe(over);
+    if (over) return;
+    const c = g.reconnect(name);
+    g.ticks(DELAY + 2);
+    expect([c.faction, c.alive, g.mode.pool, g.over()]).toEqual([g.mode.attackers, true, 0, false]);
+    // Used once, here too.
+    g.watch(c);
+    g.ticks(TEN);
+    expect(g.over()).toBe(true);
+  });
+
+  it('a broken link keeps its place for a minute, and the clock runs: only then do the ten seconds start', () => {
+    const g = duel(0);
+    const left = g.left();
+    g.drop(g.att);
+    g.run(30);
+    // (A bot plays their place meanwhile: out of the zones and out of harm's way.)
+    g.run(30, () => {
+      const c = g.match.slots[g.att.slot];
+      if (c) g.put(c, 4, 2);
+    });
+    expect(g.over()).toBe(false);
+    expect(left - g.left()).toBeGreaterThanOrEqual(59 * TICKS);
+    const stood = g.left();
+    g.run(8);
+    expect(g.over()).toBe(false);
+    expect(stood - g.left()).toBeLessThanOrEqual(TICKS);
+    g.run(4);
+    expect(g.over()).toBe(true);
+  });
+
+  it.each(['the one who left', 'the one who left, on a new link', 'somebody new'])('a spent attack nobody is on: %s joins, gets no life, and the defenders hold', (who) => {
+    const g = duel(0);
+    const { slot, name } = g.att;
+    g.watch(g.att);
+    g.run(5);
+    if (who.endsWith('link')) g.dropWatching(slot, name);
+    const c = who === 'somebody new' ? g.match.addHuman('new', undefined, g.mode.attackers)! : who.endsWith('link') ? g.reconnect(name) : g.back(g.att);
+    expect([c.faction, g.match.hasLife(c), g.mode.pool, g.over()]).toEqual([g.mode.attackers, false, 0, false]);
+    g.ticks(1);
+    expect([g.over(), g.mode.pool]).toEqual([true, 0]);
+  });
+
+  it('back in the very tick they left: the place they gave up, after the respawn\'s wait, and for no more than that', () => {
+    const g = duel(0);
+    g.watch(g.att);
+    const c = g.back(g.att);
+    expect([g.mode.pool, c.alive, c.respawnTick - g.match.tick]).toEqual([0, false, DELAY]);
+    g.ticks(DELAY + 2);
+    expect([g.mode.pool, c.alive, g.over()]).toEqual([0, true, false]);
+  });
+
+  it('somebody new doesn\'t end a round that waits for a respawn paid for', () => {
+    const g = duel(1);
+    g.kill(g.att);
+    g.ticks(5);
+    g.watch(g.att);
+    g.run(3);
+    const n = g.match.addHuman('new', undefined, g.mode.attackers)!;
+    const left = g.left();
+    g.run(20);
+    // The attack has somebody again: the clock runs. They wait for a refill, as whoever falls on the empty pool.
+    expect([g.over(), g.match.hasLife(n), left - g.left()]).toEqual([false, false, 20 * TICKS]);
+    const c = g.back(g.att);
+    g.ticks(DELAY + 2);
+    expect([c.alive, n.alive, g.mode.pool, g.over()]).toEqual([true, false, 0, false]);
+    // Their life spent too, nothing is left.
+    g.kill(c);
+    g.ticks(1);
+    expect(g.over()).toBe(true);
+  });
+
+  it('with no defender there the attack gains nothing: no reinforcements, no ground, no time', () => {
+    const g = duel(2);
+    const left = g.left();
+    g.watch(g.def);
+    g.run(20, () => g.put(g.att, 2, 16));
+    expect([g.mode.pool, g.left(), g.zone('obj_a1').progress]).toEqual([2, left, 0]);
+    // A death costs what it always does.
+    g.kill(g.att);
+    g.ticks(DELAY + 2);
+    expect([g.mode.pool, g.att.alive]).toEqual([1, true]);
+    g.back(g.def);
+    g.run(5);
+    expect([g.mode.pool, g.left()]).toEqual([1, left - 5 * TICKS]);
+  });
+
+  it('its last one falls on the empty pool with no defender there: the round is over, nobody is left waiting in it', () => {
+    const g = duel(0);
+    g.watch(g.def);
+    g.run(20);
+    expect(g.over()).toBe(false);
+    g.kill(g.att);
+    g.ticks(1);
+    expect([g.over(), g.match.phase]).toEqual([true, 'intermission']);
+  });
+
+  it('a charge waits with the round: its fuse, and a defuse half done as long as they hold still', () => {
+    const g = duel(6);
+    g.run(5.2, () => g.put(g.att, 2, 16));
+    g.run(5.2, () => g.put(g.att, 14, 16));
+    expect(g.mode.active).toBe(1);
+    const use = (c: Combatant) => (c.useTick = g.match.tick + 1);
+    g.put(g.def, 8, 74);
+    g.put(g.att, 0, 42);
+    g.ticks(1, () => use(g.att));
+    g.run(3.1);
+    const b1 = g.zone('obj_b1');
+    expect(b1.state).toBe(BT_OBJ_PLANTED);
+    g.put(g.att, 4, 24);
+    g.put(g.def, 0, 42);
+    g.ticks(1, () => use(g.def));
+    g.run(2);
+    expect(b1.action?.slot).toBe(g.def.slot);
+    const fuse = () => b1.blowAt - g.match.tick;
+    const [burning, done, left] = [fuse(), g.match.tick - b1.action!.start, g.left()];
+    g.watch(g.att);
+    g.run(60);
+    expect([b1.state, fuse(), g.match.tick - b1.action!.start, g.left(), g.over()]).toEqual([BT_OBJ_PLANTED, burning, done, left, false]);
+    // The attack has somebody again: three seconds more and it is defused.
+    const c = g.back(g.att);
+    g.run(2.9);
+    expect(b1.state).toBe(BT_OBJ_PLANTED);
+    g.run(0.2);
+    expect(b1.state).toBe(BT_OBJ_ACTIVE);
+    // Whoever walks off while the round waits has stopped.
+    g.run(3);
+    g.put(c, 0, 42);
+    g.ticks(1, () => use(c));
+    g.run(1);
+    expect(b1.action?.slot).toBe(c.slot);
+    g.watch(g.def);
+    g.ticks(2);
+    expect(b1.action?.slot).toBe(c.slot);
+    g.put(c, 4, 24);
+    g.ticks(1);
+    expect(b1.action).toBeNull();
+  });
+
+  it('a defender behind the line isn\'t hurt while nobody attacks', () => {
+    const g = duel(6);
+    g.put(g.def, 8, 8);
+    g.run(5.2, () => g.put(g.att, 2, 16));
+    g.run(5.2, () => g.put(g.att, 14, 16));
+    expect([g.mode.active, g.mode.behind.has(g.def.slot)]).toEqual([1, true]);
+    g.watch(g.att);
+    const hp = g.def.health;
+    g.run(30);
+    expect([g.def.health, g.match.snapshot([]).md!.bf]).toEqual([hp, undefined]);
+    // The warning starts anew with the attack.
+    g.back(g.att);
+    g.run(9);
+    expect(g.def.health).toBe(hp);
+    g.run(2);
+    expect(g.def.health).toBeLessThan(hp);
+  });
+
+  it('the second round warms up as the first did, until both sides have somebody in it', () => {
+    const g = duel(0, { breakthroughSwap: true });
+    g.watch(g.att);
+    g.run(10);
+    expect(g.over()).toBe(true);
+    g.run(9);
+    expect([g.mode.round, g.mode.attackers, g.mode.pool]).toEqual([2, g.def.faction, 18]);
+    const left = g.left();
+    g.kill(g.def);
+    g.run(30);
+    expect([g.left(), g.mode.pool, g.def.alive]).toEqual([left, 18, true]);
+    // The team that left the first round is back: from here on what is spent stays spent.
+    g.back(g.att);
+    g.run(5);
+    g.mode.pool = 3;
+    g.watch(g.match.slots[g.att.slot]!);
+    g.run(30);
+    expect([g.mode.pool, g.over()]).toEqual([3, false]);
+  });
+});
+
 describe('Breakthrough: host handoff', () => {
   const checkpointOf = (s: Setup, bt = true): MatchCheckpoint => {
     const m = s.match;
@@ -928,6 +1249,92 @@ describe('Breakthrough: host handoff', () => {
     expect(old.mode.active).toBe(0);
     // The round starts again: a fresh sector clock, not the old one's.
     expect(old.mode.timeLeft).toBeGreaterThan(clock);
+  });
+
+  describe('nobody on one side', () => {
+    /** The lone attacker has gone to watch, `pool` left, `seconds` ago; the record of it, as `change` sent it. */
+    const alone = (pool: number, seconds: number, change: (bt: NonNullable<MatchCheckpoint['bt']>) => object = (bt) => bt) => {
+      const s = setup({ teamSizes: [3, 3] });
+      s.step(20 * TICKS);
+      s.mode.pool = pool;
+      s.match.spectate(s.att.slot);
+      s.step(seconds * TICKS);
+      const { bt, ...rest } = checkpointOf(s);
+      const cp = { ...rest, fill: 0, bt: change(bt!) } as MatchCheckpoint;
+      const next = successorOf(cp, 3);
+      const run = (ticks: number) => {
+        for (let i = 0; i < ticks; i++) next.match.step();
+      };
+      return { ...s, cp, next, run, clock: s.mode.timeLeft };
+    };
+
+    it('the round goes on waiting: no reinforcements, and no time gone', () => {
+      const g = alone(3, 30);
+      expect([g.cp.bt!.b, g.cp.bt!.e]).toEqual([1, 0]);
+      g.run(30 * TICKS);
+      expect([g.next.mode.pool, g.next.mode.timeLeft, g.next.mode.outcome]).toEqual([3, g.clock, 0]);
+      // Somebody comes to the attack: the clock runs.
+      expect(g.next.match.addHuman('new', undefined, g.next.mode.attackers)!.alive).toBe(true);
+      g.run(5 * TICKS);
+      expect([g.next.mode.pool, g.next.mode.timeLeft]).toEqual([3, g.clock - 5]);
+    });
+
+    it('the ten seconds of a spent attack are counted on, neither from the start nor by the time the change took', () => {
+      const g = alone(0, 6);
+      expect(g.cp.bt!.e).toBe(6 * TICKS);
+      g.run(4 * TICKS - 1);
+      expect(g.next.mode.outcome).toBe(0);
+      g.run(1);
+      expect(g.next.mode.outcome).toBe(BT_ROUND_DEFENDERS);
+    });
+
+    it('a respawn paid for is still theirs, and waited for: for a minute, as nobody has a link yet', () => {
+      const s = setup({ teamSizes: [3, 3] });
+      s.step(20 * TICKS);
+      s.mode.pool = 1;
+      s.kill(s.att);
+      s.step(5);
+      s.match.spectate(s.att.slot);
+      s.step(30 * TICKS);
+      const key = handoffKey('pk:att');
+      const lf = s.match.checkpointLeavers((slot) => (slot === s.att.slot ? key : null), null);
+      expect(lf.map((l) => [l.team, l.due])).toEqual([[s.att.faction, 1]]);
+      const cp = parseCheckpoint(JSON.stringify({ ...checkpointOf(s), fill: 0, lf }))!;
+      for (const seconds of [59, 69, 71]) {
+        const next = successorOf(cp, 3);
+        for (let i = 0; i < seconds * TICKS; i++) next.match.step();
+        expect([seconds, next.mode.outcome, next.mode.pool]).toEqual([seconds, seconds > 70 ? BT_ROUND_DEFENDERS : 0, 0]);
+        if (seconds > 70) continue;
+        const c = next.match.addHuman('att', undefined, s.att.faction!, next.match.leaver(['pk:att']))!;
+        for (let i = 0; i < DEFAULT_RULES['core.breakthrough'].respawnDelayTicks + 2; i++) next.match.step();
+        expect([c.alive, next.mode.pool, next.mode.outcome]).toEqual([true, 0, 0]);
+      }
+    });
+
+    it('both sides there: the round has begun for the next host too, whoever is missing at its first moment', () => {
+      const s = setup({ teamSizes: [3, 3] });
+      s.step(20 * TICKS);
+      s.mode.pool = 3;
+      const bt = checkpointOf(s).bt!;
+      expect([bt.b, bt.e]).toEqual([1, undefined]);
+      // (The attacker had no key: a bot has their place, and with none wanted in the match it goes.)
+      const next = successorOf({ ...checkpointOf(s), fill: 0 }, 0);
+      expect(next.match.combatants().map((c) => c.faction)).toEqual([s.def.faction]);
+      for (let i = 0; i < 5 * TICKS; i++) next.match.step();
+      expect(next.mode.pool).toBe(3);
+    });
+
+    it('an older host says nothing of it: the round warms up, as it would there; what isn\'t a number is left out', () => {
+      const older = alone(3, 6, ({ b: _b, e: _e, ...bt }) => bt);
+      older.run(TICKS);
+      expect(older.next.mode.pool).toBe(18);
+      const parsed = (o: object) => {
+        const cp = checkpointOf(older);
+        const bt = parseCheckpoint(JSON.stringify({ ...cp, bt: { ...cp.bt, ...o } }))!.bt!;
+        return [bt.b, bt.e];
+      };
+      expect([parsed({ b: 1, e: 0 }), parsed({ b: 2, e: -1 }), parsed({ b: 'x', e: 'y' }), parsed({ b: 1, e: 1e9 })]).toEqual([[1, 0], [undefined, 0], [undefined, undefined], [1, 3600]]);
+    });
   });
 
   it('a checkpoint between matches (intermission) with `bt` restores no round, and leaves nothing for a later resume', () => {

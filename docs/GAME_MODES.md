@@ -94,8 +94,9 @@ end with no winner (`packages/shared/test/roundHandover.test.ts`).
 - **On a new connection** the same holds: whoever's link closed while they watched, or whose held place ran out, joins
   again under their key and is no newcomer (`Match.leavers`: the latest 64 to go, until the next match; a change of host
   takes them along). A place that ran out stays with the bot in it, with its score: the player starts a new one.
-- **At once, as ever:** the first on an empty side, the warm-up, the break, between matches. A change of host is no
-  joining. Whoever waits without having had a body yet looks from their side's first spawn point.
+- **At once, as ever:** the first on an empty side, the warm-up, the break, between matches. (Not on Breakthrough's empty
+  pool: an attack with nobody on it gets no life from whoever joins it, see its "Nobody on one side".) A change of host is
+  no joining. Whoever waits without having had a body yet looks from their side's first spawn point.
 
 **Awards** (sim/awards.ts), on the scoreboard at the end of every match (any mode), each to one player still in it
 (ties to the lower slot; an award nobody earned isn't given):
@@ -741,6 +742,23 @@ v29).
   else the match's *Sector time*, 4 min by default). Out of time, the
   defenders win; a charge still burning plays on until it goes off or is
   defused (overtime).
+- **Nobody on one side** (a match without bots; owner, 2026-12-23). A round
+  warms up until both sides have had somebody in it: the clock waits, the
+  pool fills to the attacking team, the fallen come back. From then on a
+  side with nobody on it stops the round as it stands: the clock, a burning
+  fuse, a plant or defuse under way (as long as they hold still), the
+  captures. Reinforcements, respawns paid for and the order of the fallen
+  stay as they are: nobody's leaving ever refills the pool. A player whose
+  link broke keeps their place for 60 s and is there as long, with the clock
+  running. The defenders win an attack nobody is on after 10 s in a row with
+  a defender there and nothing left to attack with: no attacker, no
+  reinforcement, no respawn paid for (it counts for as long as its owner
+  watches, and for a minute once they are gone from the match). The 10 s
+  start again as soon as one of these changes. A spent attack that somebody
+  joins in vain, or whose last one falls with no defender there, is over at
+  once. A change of host changes none of this
+  (`packages/shared/test/breakthrough.test.ts`, and at random in
+  `joinRandom.test.ts`).
 - **Second round** (optional): the sides swap after an 8 s break. Each
   team scores the sectors it took (a full breakthrough counts every
   sector); more sectors wins, then the team that took its last with more
