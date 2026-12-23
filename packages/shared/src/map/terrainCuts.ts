@@ -30,9 +30,9 @@ export function groundCutAt(cuts: readonly GroundCut[], x: number, y: number, z:
 const cutsOf = new WeakMap<object, readonly GroundCut[]>();
 const NO_CUTS: readonly GroundCut[] = [];
 
-/** Remember the cuts a ground as played was worked out with (settle.ts terrainUnderFloors). */
+/** Remember the cuts a ground as played was worked out with (settle.ts terrainUnderFloors), in the place of what it had: the same ground may lose its last tunnel. */
 export function rememberTerrainCuts(t: TerrainData, cuts: readonly GroundCut[]): void {
-  if (cuts.length) cutsOf.set(t, cuts);
+  cutsOf.set(t, cuts);
 }
 
 /**
