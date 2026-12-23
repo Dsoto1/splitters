@@ -1435,14 +1435,16 @@ export class NavWorld {
    * fence, a pit. Only a patch smaller than the main area counts: the main area is the bulk of a map's play, and when
    * the navmesh leaves the spawns on a little island of their own (MapMaker's blank starter: one tile on open terrain
    * the navmesh doesn't join it to), the rest is where play is, not a place nobody should be. False off the navmesh
-   * (on a prop, in the air) and when the navmesh has no main area to speak of.
+   * (on a prop, in the air) and when the navmesh has no main area to speak of. `strict`: whatever doesn't route back,
+   * however large (bare ground under and round a raised map) and with breakable planks in its way or not.
    */
-  stranded(p: Vec3): boolean {
+  stranded(p: Vec3, strict = false): boolean {
     const r = this.routesNow();
     if (r.main < 0) return false;
     // The polygon under the feet, as a squad spawn's walkable test finds it.
     const s = this.nearestPoly({ x: p.x, y: p.y + 0.5, z: p.z }, { x: 0.6, y: 1.2, z: 0.6 });
     if (!s || this.toMainNow()[s.index] === 1) return false;
+    if (strict) return true;
     // (NAV-PLANKS: ground cut off only by something you can break your way through is in play.)
     if (this.joinedNow()[r.comp[s.index]!] === 1) return false;
     const size = this.compSizesNow();

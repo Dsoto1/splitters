@@ -1552,6 +1552,12 @@ export class Match {
     return true;
   }
 
+  /** Zombies and Horde: where one of a wave stands, null once it is down. */
+  private waveNpcAt(id: number): Vec3 | null {
+    const c = this.npcs.get(id);
+    return c?.alive ? c.move.pos : null;
+  }
+
   /** Zombies: the horde spawner the director raises zombies through, and its link to the match. */
   private zombieDirector(): ZombieSurvival {
     const horde = EncounterSchema.parse({ id: 'zombie_horde', kind: 'encounter', position: [0, 0, 0], yaw: 0, faction: mapFactions(this.map)[0]?.id ?? 'syndicate' });
@@ -1568,6 +1574,7 @@ export class Match {
           ...this.map.entities.filter((e) => e.kind === 'encounter' || e.kind === 'spawn').map((e) => ({ x: e.position[0], y: e.position[1], z: e.position[2] })),
           ...this.nav.places(),
         ]),
+      inPlay: (p) => this.inPlay(p, true),
       sees: (a, b) => this.physics.lineOfSight(a, b),
       spawnZombie: (pos, health, speed) => {
         const id = this.spawnNpc(horde, 'zombie', pos, this.rng() * Math.PI * 2);
@@ -1577,7 +1584,8 @@ export class Match {
         c.speedMul *= speed;
         return id;
       },
-      zombieAlive: (id) => !!this.npcs.get(id)?.alive,
+      zombieAt: (id) => this.waveNpcAt(id),
+      takeAway: (id) => this.removeNpc(id),
       revive: (slot) => {
         const c = this.slots[slot];
         if (c && !c.alive) this.spawn(c);
@@ -1608,6 +1616,7 @@ export class Match {
             ...this.map.entities.filter((e) => e.kind === 'spawn' || e.kind === 'encounter').map((e) => ({ x: e.position[0], y: e.position[1], z: e.position[2] })),
             ...this.nav.places(),
           ]),
+        inPlay: (p) => this.inPlay(p, true),
         sees: (a, b) => this.physics.lineOfSight(a, b),
         spawnZombie: (pos, health, speed, wave) => {
           const id = this.spawnNpc(horde, hordeRole(wave, this.rng()), pos, this.rng() * Math.PI * 2);
@@ -1617,7 +1626,8 @@ export class Match {
           c.speedMul *= speed;
           return id;
         },
-        zombieAlive: (id) => !!this.npcs.get(id)?.alive,
+        zombieAt: (id) => this.waveNpcAt(id),
+        takeAway: (id) => this.removeNpc(id),
         revive: (slot) => {
           const c = this.slots[slot];
           if (c && !c.alive) this.spawn(c);
@@ -9720,13 +9730,14 @@ export class Match {
    * In the play area: inside the boundary, and not on ground that can't get back to the spawns' area: none that routes
    * back (NavWorld.stranded), nor the step or hop bots take off a cut-off patch (NavWorld.escapes: a sunken court, a
    * pool) with nothing a body bumps into in the way (a fence's posts and its body-only box count; sight lines don't).
-   * Where a squad may spawn beside a teammate, and where nobody is moved from.
+   * Where a squad may spawn beside a teammate, and where nobody is moved from. `strict` (where a wave rises: it must get
+   * to the players by itself): NavWorld.stranded's.
    */
-  inPlay(p: Vec3): boolean {
+  inPlay(p: Vec3, strict = false): boolean {
     if (!this.insideBounds(p)) return false;
     // (A lean match, a solo range: its bounds are the play area; no navmesh made for its patches.)
     if (this.lean && !this.navNow) return true;
-    if (!this.nav.stranded(p)) return true;
+    if (!this.nav.stranded(p, strict)) return true;
     const goal = (this.homeGoal ??= this.nav.mainPlaces()[0] ?? null);
     if (!goal) return true;
     const moveRay = (a: Vec3, b: Vec3, h: number): boolean => {
