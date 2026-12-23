@@ -61,6 +61,11 @@ export class ModelLibrary {
 
   constructor(private readonly scene: Scene) {}
 
+  /** The scene its models are for has gone: nothing more is made (retryLoad.ts madeLater). */
+  get over(): boolean {
+    return this.scene.isDisposed;
+  }
+
   /** `path` is relative to public/models, or to public itself for placeable props, kit props, creatures and the city kit ("props/…", "kit/…", "creatures/…", "city/…"). */
   /**
    * `soon`: the match's own guns, before the other guns and vehicles (rank 0, with the map's pieces); `'spawn'`: a

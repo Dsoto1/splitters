@@ -27,15 +27,16 @@ export const LATE_MS: readonly number[] = [10_000, 30_000, 60_000];
 const fileFailed = (e: unknown): boolean => ((e as { errorCode?: number } | null)?.errorCode ?? 0) >= 2000;
 
 /**
- * What is made once and stays for the match (a character's body, your own arms), made again after LATE_MS as long as it
- * is `wanted` and only a file of it is missing; null when it never came. One lost connection used to leave a capsule
- * standing there until the match ended, and offered the player a crash report for it (CHARACTER-REFUSED, 2026-12-23). Any
- * other error is thrown at once.
+ * What is made once and stays for the match (a character's body, your own arms, a piece of the map, a vehicle, a gun in
+ * a hand), made again after LATE_MS as long as it is `wanted` and only a file of it is missing; null when it never came.
+ * One lost connection used to leave a capsule standing there until the match ended, or a hole you couldn't walk through,
+ * and offered the player a crash report for it (CHARACTER-REFUSED, PIECE-REFUSED, 2026-12-23). Any other error is thrown
+ * at once. (`make` is told how often it was made before.)
  */
-export async function madeLater<T>(make: () => Promise<T>, wanted: () => boolean, delays: readonly number[] = LATE_MS, wait = pause): Promise<T | null> {
+export async function madeLater<T>(make: (n: number) => Promise<T>, wanted: () => boolean, delays: readonly number[] = LATE_MS, wait = pause): Promise<T | null> {
   for (let n = 0; ; n++) {
     try {
-      return await make();
+      return await make(n);
     } catch (e) {
       if (!fileFailed(e)) throw e;
       const ms = delays[n];
