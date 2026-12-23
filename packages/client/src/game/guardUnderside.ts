@@ -113,14 +113,42 @@ const GUARD_SKIP = 0.08;
 /** Steps of guard at the support point itself that make it the guard (fewer: a longer run just behind is looked for). */
 const GUARD_RUN = 3;
 
+/** Room (m) round a triangle's own bounds in trianglesOver: far more than rounding can move a crossing in undersideAt. */
+const OVER_ROOM = 1e-3;
+
+/**
+ * The triangles that can lie over or under the line at `x` from `z0` to `z1` (by their bounds on the ground plane), in
+ * their own order: the guard is read at a step every centimetre along that line, and going through all of a gun's
+ * triangles at each step took 10 to 23 ms in the frame a body first held it (docs/perf/2026-12-22-jasper-chrome).
+ */
+export function trianglesOver(positions: ArrayLike<number>, indices: ArrayLike<number>, x: number, z0: number, z1: number): number[] {
+  const out: number[] = [];
+  for (let t = 0; t + 2 < indices.length; t += 3) {
+    const i = indices[t]!;
+    const j = indices[t + 1]!;
+    const k = indices[t + 2]!;
+    const ax = positions[i * 3]!;
+    const bx = positions[j * 3]!;
+    const cx = positions[k * 3]!;
+    if (Math.min(ax, bx, cx) > x + OVER_ROOM || Math.max(ax, bx, cx) < x - OVER_ROOM) continue;
+    const az = positions[i * 3 + 2]!;
+    const bz = positions[j * 3 + 2]!;
+    const cz = positions[k * 3 + 2]!;
+    if (Math.min(az, bz, cz) > z1 + OVER_ROOM || Math.max(az, bz, cz) < z0 - OVER_ROOM) continue;
+    out.push(i, j, k);
+  }
+  return out;
+}
+
 /**
  * The handguard round a long gun's support point, from triangles in model space: its underside there, and how far
  * back toward `minZ` it runs at about the same height (a magazine, a trigger guard or a vertical grip's end is not the
  * handguard: a support hand slid back onto them hung under the gun, 2026-11-20).
  */
 export function guardFrom(positions: ArrayLike<number>, indices: ArrayLike<number>, support: readonly [number, number, number], minZ: number): Guard | null {
-  const at = (z: number) => undersideAt(positions, indices, support[0], support[1], z);
   const steps = Math.max(0, Math.floor((support[2] - minZ) / GUARD_STEP + 1e-6));
+  const near = trianglesOver(positions, indices, support[0], support[2] - steps * GUARD_STEP, support[2]);
+  const at = (z: number) => undersideAt(positions, near, support[0], support[1], z);
   const unders = Array.from({ length: steps + 1 }, (_, k) => at(support[2] - k * GUARD_STEP));
   /** The guard's run back from step `k`: its undersides at about that one's height, a vertical grip's end not one. */
   const run = (k: number): number[] => {

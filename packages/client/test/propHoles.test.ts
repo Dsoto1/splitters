@@ -148,6 +148,14 @@ describe('holes on breakable props (owner, 2026-11-24)', () => {
     fx.dispose();
   });
 
+  it('a hole catches shadows from the moment it is made (its first frame drew it sunlit in the shade, with a program of its own)', () => {
+    const s = scene();
+    const fx = new ImpactVisuals(s, () => null);
+    const root = crate(s, 'prop_a', 0, 0);
+    fx.holeOnProp(root, { x: -0.5, y: 0.5, z: 0 }, { x: -1, y: 0, z: 0 }, 1, 'wood');
+    expect(root.getChildMeshes().find((m) => m.name === 'prop_a_holes')!.receiveShadows).toBe(true);
+  });
+
   it('keeps at most PROP_HOLED_MAX props holed, giving up the one holed longest ago', () => {
     const s = scene();
     const fx = new ImpactVisuals(s, () => null);

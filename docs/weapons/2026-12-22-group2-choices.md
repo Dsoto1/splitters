@@ -60,6 +60,7 @@ The owner's rule of 22 December 2026 (CLAUDE.md, "Content rules"): neither pack 
 | Sounds: firing, setting, breaking, arming, rewinding, the pulse, switched off and on again | Sonniss, or made in-house, each with its provenance | The 37 Kenney sounds still shipping, `impact.thud`, `use.denied`, `cue.chime` and the `powerup.` ones above all |
 
 **Pickup sounds (owner, 22 December, 23:20 UTC):** each of the three gets a pickup sound of its own with its own id, original, nothing bought and nothing generated; the sounds that exist stay as they are.
+Candidates, three each: [2026-12-23-group2-pickup-sounds.md](2026-12-23-group2-pickup-sounds.md).
 So group 2 doesn't wait for the common pickup sounds (`pickup.weapon`, `pickup.throwable`, Kenney's today) to be replaced.
 
 **Looks (owner, 22 December, 23:20 UTC):** settled as the review has them (docs/reviews/g2-presentation.md on `claude/upbeat-wozniak-vx0rhp` c2719dca4); its lists of what is seen and heard are the picture cases. In short:

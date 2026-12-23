@@ -148,6 +148,14 @@ host's `MAP_FORMAT_REASON`. `afterLinkEnds` returns `menu` for it before the `fo
 retrying, and N07's replaced and full rules are unchanged. main.ts needs no change, because `leaveMessage` is already
 consulted.
 
+**Widened (OLD-PAGE-PIECE, 2026-12-22): any map this page can't open is final.** A new prop, kit piece or tile comes
+without a format step, so a page opened before that release reads the map's format but not the piece: `invalid map: prop
+… uses unknown model "…"`. That was retried like a lost link (seated and gone again each time), and a first join said
+just that. `badMapReason` (it was `formatReason`) now covers every `invalid map: …` of the welcome, and `leaveMessage`
+says "This game's map has something your page doesn't know yet. Reload the page to update."; a newer format keeps its
+own line with both numbers. What was unknown goes to the console. No protocol change. It only helps pages that have it,
+so it ships a release before the first new pieces.
+
 ## 5. Shared files and lane A
 
 - `packages/shared/src/sim/match.ts` belongs to lane A (BT03's tie-break and score ledger near `remove` and team

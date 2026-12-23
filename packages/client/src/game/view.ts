@@ -1,6 +1,7 @@
 // Ray's side effect (scene picking, camera.getForwardRay): Babylon's pointer handling can pick on any scene, and
 // only the MapMaker imported it before it loaded on demand.
 import { BuildTurns } from './buildTurns.ts';
+import { isSwing } from './eventClip.ts';
 import { currentCap, heldQuality, installDeviceBudget } from './deviceBudget.ts';
 import { BreakWallVisuals } from './breakWallVisuals.ts';
 import { IndoorFill } from './indoorFill.ts';
@@ -159,8 +160,9 @@ import { castSmall } from './shadowFlags.ts';
 import { shadowOnly, shadowOnlyEnd, wantsShadowSelf } from './shadowSelf.ts';
 import { ImpactVisuals } from './impactVisuals.ts';
 import { ThrowArc } from './throwArc.ts';
+import { createBoomRing, warmBoomRing } from './boomRing.ts';
 import { createStarFlash, kickFlash, starFlashOn, warmStarFlash } from './muzzleVisuals.ts';
-import { MuzzleFlashRig, loadMuzzleFlashes, muzzleEffectFor } from './muzzleFlash.ts';
+import { MuzzleFlashRig, loadMuzzleFlashes, muzzleEffectFor, noMuzzleFlash } from './muzzleFlash.ts';
 import { landStyle } from './projectileLand.ts';
 import { BLAST_FADE_IN, SAFE_MUZZLE, blastSize, blastStrength, ease, indicator, reduceFlashing } from './reduceFlashing.ts';
 import { EyeAdaptation, eyeFor } from './eyeAdaptation.ts';
@@ -195,7 +197,7 @@ import { buildRoadMeshes } from '../roadMeshes.ts';
 import { ModelLibrary } from '../content/models.ts';
 import { disposeTree } from '../content/disposeTree.ts';
 import { BLAST_HAZE, blastHazeDepth, type BlastSmoke } from './blastHaze.ts';
-import { DROP_LIE_HEIGHT, PICKUP_HOVER, dropFall, createLootOutline, createPickupVisual, pickupRoom } from './pickupVisuals.ts';
+import { DROP_LIE_HEIGHT, PICKUP_BOB, PICKUP_HOVER, dropFall, createLootOutline, createPickupVisual, pickupRoom, warmDropRing } from './pickupVisuals.ts';
 import { PickupBatch } from './pickupBatch.ts';
 import { setGlow } from './glow.ts';
 import { LOOT_GLOW_RANGE, airGlowLevel, lootGlowKey, lootGlowLevel, lootOutlineAlpha, lootOutlineRadii } from './lootGlow.ts';
@@ -522,6 +524,8 @@ interface Avatar {
   culled?: boolean;
   /** Your own body while you look through your own eyes: kept loaded, not drawn. */
   hiddenSelf?: boolean;
+  /** The last motion asked of it while hidden, this frame's only: played if this very frame draws it again (avatarAction). */
+  heldAction?: OneShot;
   /** Its bind pose's size, for the box a camera leaves it out by (meshSelection.ts BodyCull), measured once loaded. */
   cullExt?: BodyExtents;
   /** Your own hidden body drawn into the shadow map only, animated (shadowSelf.ts; showShadowSelf). */
@@ -2478,6 +2482,8 @@ export class GameView {
       this.propBatches.live = true;
       await this.afterFrames(2, 1500);
     }
+    // Left while it waited: what it made from here on would belong to a scene already gone, and stay on the graphics card.
+    if (this.scene.isDisposed) return 0;
     const ready = () => (this.scene.isDisposed ? Promise.resolve() : Promise.race([this.scene.whenReadyAsync(), new Promise((r) => setTimeout(r, 8000))]));
     // Water's splash rings and drops (made on the first splash) draw a copy out of sight meanwhile.
     this.scenario.liquids.fx.warm(4000);
@@ -2545,11 +2551,11 @@ export class GameView {
     // One body of each kind of surface first (their shaders), your own look among them, 32 in all (game/charWarmup.ts:
     // a match of more looks than that still builds every program); every look's maps are on the card by then either way
     // (CharacterLibrary.texturesIn). `?perfoff=charwarm`: the first 32 looks, as they come.
-    // A fight's own pieces as play draws them (bullet holes, splats, a smoke cloud, an arc beam, a sight's glass, a crack in a pane): their
+    // A fight's own pieces as play draws them (bullet holes, splats, a smoke cloud, an arc beam, a sight's glass, a crack in a pane, the still water's mirror): their
     // warm hooks built other variants or none, and the first shots of a match built these (docs/perf/2026-12-18-r03-
     // shaders-after-gate.md; e2e warmvariants). Each draws nothing to see (zero-size instances, near-zero visibility,
     // under the loading screen) until `ready` below has built them.
-    const warmDraws = [this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), warmOpticGlass(this.scene, stage), this.warmBatches(stage), this.skyEffects.warmDraw(), this.scenario.glass.warmDraw()];
+    const warmDraws = [this.impacts.warmDraw(), this.splats.warmDraw(stage), this.zoneVisuals.warmDraw(), this.steadyArcs.warmDraw(stage), warmOpticGlass(this.scene, stage), this.warmBatches(stage), this.skyEffects.warmDraw(), this.scenario.glass.warmDraw(), this.scenario.liquids.warmDraw()];
     const warmOn = perfOn('charwarm');
     const chosen = Promise.resolve(warmOn ? warmupList(specs, (s) => this.characters.surfaceKind(s), WARMUP_BODIES, (s) => !!o.own && s.look === o.own) : specs.slice(0, WARMUP_BODIES));
     const making = chosen.then((chosenList) => {
@@ -3449,6 +3455,8 @@ export class GameView {
   remoteFlash(slot: number, def?: WeaponDefinition, alt = false, off = false, gated = false, together = false): void {
     const a = this.avatars.get(slot);
     if (!a?.muzzle) return;
+    const barrel = alt ? def?.view.altShot : undefined;
+    if (def && !barrel && noMuzzleFlash(def)) return;
     // A pair's second gun flashes at its own muzzle; with Reduce flashing on the pair shares one flash (PairFlashGate:
     // never both at once, never more often than one gun's rounds). `gated`: the caller's gate already chose (yours).
     const pair = a.pair?.muzzle && a.pair.up > 0 ? a.pair : null;
@@ -3460,7 +3468,6 @@ export class GameView {
     }
     if (pair) this.remotePairFlashes[off ? 'left' : 'right']++;
     const set: GunFx = off && pair ? pair : a;
-    const barrel = alt ? def?.view.altShot : undefined;
     // A muzzle attachment's flash (game/attachments.ts): a flash hider's none, a suppressor's small; a brake's bigger
     // only with Reduce flashing off.
     const fm = def && !alt ? (attachmentModsFor(def, slot).flash ?? 1) : 1;
@@ -4211,16 +4218,15 @@ export class GameView {
     // Third person: the flash is on your character's gun as drawn (followMuzzles keeps it there), as everyone sees it
     // (a pair's second gun's on the gun in your left hand).
     const thirdPerson = slot !== undefined && !this.viewRoot.isEnabled(false);
-    // Your own swing in third person plays its clip on your character, as others see it (the melee event's
-    // avatarAction; your own event is left out there): it never did, with or without a shield worn.
-    // (Split screen: a further player's swing comes with the match's word, as their punches do; here it would play twice.)
-    if (thirdPerson && def.kind === 'melee' && !barrel && this.seat.index === 0) this.avatars.get(slot)?.anim?.trigger('melee');
-    // The first player's own shot plays the firing clip on their character, once a round, while that body is drawn for
-    // somebody (alone in first person it isn't: hiddenSelf; in split screen it always is, for the others), as the match's
-    // shot event plays it on everyone else's (session.ts leaves your own event out): a gun's rounds, beams and any second
-    // trigger; a launcher's own round and a grapple send others no clip either. Not tied to the flash below.
-    // (A further player's comes with the match's word, as their swings do.)
-    if (slot !== undefined && (alt || def.kind === 'hitscan') && this.seat.index === 0 && !this.avatars.get(slot)?.hiddenSelf) this.avatarAction(slot, 'shoot');
+    // The first player's own swing or shot plays its clip on their character as they make it, once each, while that body
+    // is drawn for somebody (avatarAction), as the match's word plays it on everyone else's: a swing the swing alone (its
+    // word then plays nothing more, eventClip.ts); a gun's rounds, beams and any second trigger, a thrown spear's too, the
+    // shot; a launcher's own round and a grapple send others no clip either. Not tied to the flash below.
+    // (Split screen: a further player's come with the match's word; here they would play twice.)
+    if (slot !== undefined && this.seat.index === 0) {
+      if (alt || def.kind === 'hitscan') this.avatarAction(slot, 'shoot');
+      else if (isSwing(def)) this.avatarAction(slot, 'melee');
+    }
     if (thirdPerson && (def.kind !== 'melee' || alt) && !def.view.beam) {
       const a = this.avatars.get(slot);
       if (a?.muzzle && !a.hiddenSelf && (barrel || def.kind === 'melee' || flashes())) this.remoteFlash(slot, def, alt, !!gun?.off, true);
@@ -4264,7 +4270,9 @@ export class GameView {
       return;
     }
     if (def.kind === 'melee' || def.view.beam) return;
-    if (!flashes() || size <= 0) this.ownFlashes.skipped++;
+    if (noMuzzleFlash(def)) {
+      // (It kicks, and that's all: no flash, no light, for you or for the other players on the screen.)
+    } else if (!flashes() || size <= 0) this.ownFlashes.skipped++;
     else {
       this.ownFlashes[left ? 'left' : 'right']++;
       // Its light (flashLights.ts): first person from your gun's muzzle (third person: remoteFlash's, above).
@@ -4854,6 +4862,7 @@ export class GameView {
         }
         if (!a) this.avatars.set(p.slot, (a = this.createAvatar(p.slot, want, key)));
         a.hiddenSelf = true;
+        a.heldAction = undefined;
         a.wasAlive = true;
         // Full-body first person (from your own eyes; in a vehicle its view keeps the arms): your own character,
         // seen from its eyes, holding the gun.
@@ -4933,6 +4942,10 @@ export class GameView {
           // Your rider's body (hidden in the cockpit, shown in the chase view) appears in its pose, not standing up.
           a.anim.settleSeat(sitting.has(p.slot));
         }
+        // A shot or swing made this very frame, after the view changed and before the body was drawn again.
+        const held = a.heldAction;
+        a.heldAction = undefined;
+        if (held && p.alive) this.avatarAction(p.slot, held);
       }
       // A creature plays its own death and is left lying where it fell (no ragdoll).
       if (a.wasAlive && !p.alive && a.anim instanceof CreatureAnimator) {
@@ -5431,10 +5444,18 @@ export class GameView {
     this.physics?.setGravityScale(scale);
   }
 
-  /** Play an upper-body action on a remote avatar (shooting, melee). */
+  /**
+   * Play an action (a shot, a swing, a throw…) on a player's body as others see it. Not on your own while nobody sees it
+   * (alone in first person: hiddenSelf), but kept for the frame, which may be the one that draws it again (updateAvatars);
+   * in split screen it is drawn for the others whatever your own view is.
+   */
   avatarAction(slot: number, action: OneShot): void {
     const a = this.avatars.get(slot);
     if (!a?.anim) return;
+    if (a.hiddenSelf) {
+      a.heldAction = action;
+      return;
+    }
     // A far shot's recoil twitch is a pixel or two: left out (each shot restarts a clip on every joint of the arms).
     const eye = this.scene.activeCamera?.globalPosition;
     if (action === 'shoot' && eye && Math.hypot(a.root.position.x - eye.x, a.root.position.z - eye.z) > SHOT_OVERLAY_REACH) return;
@@ -6272,7 +6293,7 @@ export class GameView {
       } else p.glow = 0;
       this.placeLootOutline(id, p, calm);
       p.root.rotation.y = now * 0.0015 + p.phase;
-      p.root.position.y = p.baseY + Math.sin(now * 0.003 + p.phase) * 0.08;
+      p.root.position.y = p.baseY + Math.sin(now * 0.003 + p.phase) * PICKUP_BOB;
     }
     // Far pickups' spin and bob are copied into the batch less often (pickupBatch.ts update): every seat's eye counts.
     this.pickupBatch?.update(this.eyesNow(), this.lodZoom);
@@ -6881,21 +6902,9 @@ export class GameView {
       ball('boomBurst', i % 2 ? '#ff8a2a' : '#ffcf5a', { x: at.x + Math.cos(a) * d, y: at.y + Math.random() * radius * 0.5, z: at.z + Math.sin(a) * d }, radius * (0.6 + Math.random() * 0.4), 80 + i * 55, 520, 0.85);
     }
     // Shockwave: a flat ring racing out along the ground.
-    const ring = CreateTorus('boomRing', { diameter: 1, thickness: 0.06, tessellation: 40 }, this.scene);
-    const ringMat = glow(this.scene, 'boomRingMat', '#fff1d6', 1);
-    ring.material = ringMat;
-    ring.isPickable = false;
+    const { ring, grow } = createBoomRing(this.scene);
     ring.position.set(at.x, at.y - 0.3, at.z);
-    this.effects.push({
-      mesh: ring,
-      born: now,
-      ttl: 480,
-      update: (f) => {
-        const r = radius * 0.5 + radius * 3 * Math.sqrt(f);
-        ring.scaling.set(r, 1 + 6 * (1 - f), r);
-        ringMat.alpha = 0.7 * strength * (1 - f);
-      },
-    });
+    this.effects.push({ mesh: ring, born: now, ttl: 480, update: (f) => grow(f, radius, strength) });
     this.impacts.sparkBurst(at, 40, 9);
     vehicleDebris(radius).forEach((b, i) => this.debris(at, i ? '#6b2a12' : '#26221f', b.size, b.count, b.speed));
     for (let i = 0; i < 10; i++) {
@@ -7044,9 +7053,15 @@ export class GameView {
     // Your own star (createMuzzleFlash's, under the view root): at the hip the view root is GUN_LENS larger across the
     // view axis only, so it draws non-uniformly scaled, a program of its own; the uniform one is the far star's above.
     const endOwnStar = warmStarFlash(this.scene, stage, 'prewarm_own_star', 0.32, [GUN_LENS, GUN_LENS, 1]);
+    // A vehicle's blast ring, stretched as it is in play (boomRing.ts).
+    const endRing = warmBoomRing(this.scene, stage);
+    // The ring under the first weapon a fallen player drops (pickupVisuals.ts).
+    const endDrop = warmDropRing(this.scene, stage);
     return () => {
       endStar();
       endOwnStar();
+      endRing();
+      endDrop();
       casings.remove(shell);
       this.debrisBatch?.remove(chunk);
       for (const b of batches) {

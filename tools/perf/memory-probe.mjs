@@ -90,9 +90,11 @@ async function heapObjects(cdp) {
     gpuTextures: [`Object.getPrototypeOf(window.__editor.view.scene.getEngine().getLoadedTexturesCache()[0])`, `function () { const live = new Set(window.__editor.view.scene.getEngine().getLoadedTexturesCache()); return [this.length, this.filter((t) => !live.has(t)).length]; }`],
     materials: [`(() => { let p = Object.getPrototypeOf(window.__editor.view.scene.materials[0]); while (Object.getPrototypeOf(p) !== Object.prototype) p = Object.getPrototypeOf(p); return p; })()`, `function () { return [this.length, this.filter((m) => !m.getScene() || m.getScene().isDisposed).length]; }`],
     // Every element in the heap, and those not in the page (detached: held by something, or garbage the collection missed).
-    elements: ['Element.prototype', `function () { return [this.length, this.filter((e) => !e.isConnected).length]; }`],
+    // (The query also returns the browser's own prototypes, HTMLElement.prototype and the rest: asking one of those throws,
+    // and it isn't counted.)
+    elements: ['Element.prototype', `function () { let n = 0, off = 0; for (const e of this) { try { if (!e.isConnected) off++; n++; } catch {} } return [n, off]; }`],
     // Web Audio nodes: all, and those of a closed context.
-    audioNodes: ['AudioNode.prototype', `function () { return [this.length, this.filter((n) => n.context?.state === 'closed').length]; }`],
+    audioNodes: ['AudioNode.prototype', `function () { let n = 0, closed = 0; for (const a of this) { try { if (a.context.state === 'closed') closed++; n++; } catch {} } return [n, closed]; }`],
     // Babylon's observers: all, and those whose observable's owner is gone (an observer left on a disposed thing is a leak).
     observers: [`Object.getPrototypeOf(window.__editor.view.scene.onBeforeRenderObservable.observers[0] ?? window.__editor.view.scene.onDisposeObservable.add(() => {}))`, `function () { return [this.length, this.filter((o) => o._willBeUnregistered).length]; }`],
   };

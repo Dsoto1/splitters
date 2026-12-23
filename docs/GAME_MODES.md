@@ -46,7 +46,10 @@ among the safest few. **Everyone gets a point of their own** (owner, 2026-11-18:
 point someone stands on (within 1.5 m) or one given out this tick is never picked while another is free; free-for-all
 uses every spawn point on the map, team bases included, when the shared ones are fewer than the players; and once every
 point is taken the player starts beside the chosen one, 3 m out (then 1.6 or 4.5 m, up to 6 m) on walkable floor, clear
-of everyone (sim/spawns.ts `spawnTaken`, Match `besideSpot`; `packages/shared/test/dmSpawns.test.ts`). Team modes keep to
+of everyone (sim/spawns.ts `spawnTaken`, Match `besideSpot`; `packages/shared/test/dmSpawns.test.ts`). A server filled past
+the map's team sizes gets extra points for the players who are there, in the play area only; when even those are full, a
+less safe point is used before anyone starts inside a teammate (`spawnDouble.test.ts`; four small Capture the Flag bases
+can still run out of room from 40 players on: Cinder Foundry, Diamond Park, Void Yard, Bunker Cross). Team modes keep to
 their own sets the same way. Deathmatch and Team Deathmatch give every respawn 3 s of **spawn protection** (Roulette 2 s):
 nobody else's damage gets through until it runs out or you fire, throw or strike. The numbers are data:
 `content/match-play.json` (`node tools/content/match-play.mjs` checks them and writes
@@ -169,8 +172,10 @@ ended (12 s vote, 3 s winner, the map's load and the start countdown). Nobody is
   and admins switch it in game (`{ c: "rotation", vote }`), kept for the next start by the Host Service.
 - **On screen** (`game/mapVoteHud.ts`, `#map-vote`): the scoreboard moves up, the awards sit between it and the vote;
   a card per map (its picture, name, mode, votes, a bar), the seconds left. **1-3** (keyboard), a click or a tap
-  votes; your card is lit cyan, the winner orange. The mouse is free while it's up (the pause menu waits for Esc).
-- Not for chains and playlists (a won co-op map goes where its "Next map" says) or MapMaker TEST.
+  votes; your card is lit cyan, the winner orange. The mouse is free while it's up (the pause menu waits for Esc). The
+  card with your XP stands above it too, for the last five seconds; where it has to scroll, its buttons stay in sight.
+- Not for chains and playlists (a won co-op map goes where its "Next map" says), MapMaker TEST, or a Story match
+  played alone (its card waits for your choice; docs/CAMPAIGN.md).
 
 **Party presets** (Match setup, under the size presets; `PARTY_PRESETS`): Lunar Roulette, Spear Fight and **Fireteams**
 (Team Deathmatch where every person leads a squad of bots, squads sized to the map's teams; on a map without Team
@@ -432,7 +437,12 @@ of zombies (`sim/zombies.ts`).
   left, the countdown between waves and your best wave this session.
 - **Where they come from.** Out of sight, 16–70 m from the nearest player:
   the map's NPC spawners first (so a vent, hatch, burrow or breach spawner
-  makes them climb out of it), then spawn points, then open floor anywhere.
+  makes them climb out of it), then spawn points, then open floor; only places
+  in play (`Match.inPlay`, strict: a way to the spawns; not the ground outside
+  the walls or under the map, however large).
+- **A wave can always be beaten.** One that comes no nearer to anybody for 30 s
+  (`ZOMBIE_LOST_SECONDS`), out of everybody's sight and over 16 m away or on
+  another floor, rises again elsewhere. Horde goes by both rules too.
 - **Zombies** are an NPC kind on the soldiers' rig with Quaternius' zombie
   clips (UAL2): they shamble at the nearest living player and claw (no
   weapon). They always know where you are. They are also an encounter

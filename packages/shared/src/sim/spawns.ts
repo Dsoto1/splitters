@@ -210,21 +210,9 @@ export function pickSpawn(c: SpawnChoice): number {
   scored.sort((a, b) => b.s - a.s || a.i - b.i);
   const checked = Math.min(scored.length, W.sightCandidates);
   if (c.sees) {
-    const near: { p: Vec3; d: number }[] = [];
     for (const s of scored.slice(0, checked)) {
-      const sp = c.candidates[s.i]!;
-      near.length = 0;
-      for (const e of c.enemies) {
-        const d = horizontalDistance(e, sp.pos);
-        if (d < W.sightRange) near.push({ p: e, d });
-      }
-      near.sort((a, b) => a.d - b.d);
-      const head = { x: sp.pos.x, y: sp.pos.y + 1.6, z: sp.pos.z };
-      for (const e of near.slice(0, W.sightEnemies))
-        if (c.sees({ x: e.p.x, y: e.p.y + 1.6, z: e.p.z }, head)) {
-          s.s -= W.seenPenalty;
-          s.seen++;
-        }
+      s.seen = seenBy(c.candidates[s.i]!, c);
+      s.s -= s.seen * W.seenPenalty;
     }
     scored.sort((a, b) => b.s - a.s || a.i - b.i);
   }
@@ -244,6 +232,39 @@ export function pickSpawn(c: SpawnChoice): number {
   }
   const few = scored.slice(0, Math.min(W.safeFew, checked)).filter((s) => safe(s, W.margin));
   return few[Math.min(few.length - 1, Math.floor(c.rng() * few.length))]!.i;
+}
+
+/** How many of a point's `sightEnemies` nearest enemies within `range` have a clear line to it (a ray each). */
+function seenBy(sp: SpawnSpot, c: Pick<SpawnChoice, 'enemies' | 'sees'>, range: number = W.sightRange): number {
+  if (!c.sees) return 0;
+  const near: { p: Vec3; d: number }[] = [];
+  for (const e of c.enemies) {
+    const d = horizontalDistance(e, sp.pos);
+    if (d < range) near.push({ p: e, d });
+  }
+  near.sort((a, b) => a.d - b.d);
+  const head = { x: sp.pos.x, y: sp.pos.y + 1.6, z: sp.pos.z };
+  let seen = 0;
+  for (const e of near.slice(0, W.sightEnemies)) if (c.sees({ x: e.p.x, y: e.p.y + 1.6, z: e.p.z }, head)) seen++;
+  return seen;
+}
+
+/**
+ * Every point taken and no room beside the one pickSpawn chose (SPAWN-DOUBLE: a shelf's corner): the other points to
+ * look for room beside, best first by spawnScore. Only ones as safe as the chosen (no enemy much nearer; out of
+ * every enemy's sight, at whatever distance, where the chosen is), or with `safe` false every one of them. Draws no random numbers, so every other spawn of the match stays where it was.
+ */
+export function otherSpawns(c: SpawnChoice, chosen: SpawnSpot, safe = true): SpawnSpot[] {
+  if (!safe) return c.candidates.filter((sp) => sp !== chosen).map((sp) => ({ sp, s: spawnScore(sp, c) })).sort((a, b) => b.s - a.s).map((x) => x.sp);
+  const safeAt = Math.min(W.enemyRange, nearestEnemy(chosen, c)) * 0.7;
+  const hidden = seenBy(chosen, c, Infinity) === 0;
+  return c.candidates
+    .filter((sp) => sp !== chosen && Math.min(W.enemyRange, nearestEnemy(sp, c)) >= safeAt)
+    .map((sp) => ({ sp, s: spawnScore(sp, c) }))
+    .sort((a, b) => b.s - a.s)
+    .slice(0, W.sightCandidates)
+    .filter((x) => !hidden || seenBy(x.sp, c, Infinity) === 0)
+    .map((x) => x.sp);
 }
 
 /** Someone standing this close to a spawn point (m, on its floor) has it: the next player gets another. */
