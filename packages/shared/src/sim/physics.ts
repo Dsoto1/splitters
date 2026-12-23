@@ -141,7 +141,7 @@ export function mergeBoxes(boxes: readonly WorldBox[], sources?: Map<WorldBox, W
     const other = axis === 0 ? 2 : 0;
     const groups = new Map<string, WorldBox[]>();
     for (const b of flat) {
-      const key = `${k(b.min[1])},${k(b.max[1])},${k(b.min[other])},${k(b.max[other])}${b.lattice ? ',l' : ''}${b.bodyOnly ? ',b' : ''}`;
+      const key = `${k(b.min[1])},${k(b.max[1])},${k(b.min[other])},${k(b.max[other])}${b.lattice ? ',l' : ''}${b.bodyOnly ? ',b' : ''}${b.thick ? `,${k(b.thick)}` : ''}`;
       let g = groups.get(key);
       if (!g) groups.set(key, (g = []));
       g.push(b);

@@ -69,6 +69,8 @@ interface ParapetShape {
   surface: NonNullable<WorldBox['surface']>;
   /** One whose ends are open gets a post beside an opening: its section and material. */
   post?: { section: Section; surface: NonNullable<WorldBox['surface']> };
+  /** A skin that closes its own ends: the part of its end that `solid` leaves hollow. */
+  end?: Section;
   /** The corner column over the roof line, and its cap: how far out from its middle, from and to what height. */
   head: readonly { out: number; from: number; to: number; surface: NonNullable<WorldBox['surface']> }[];
 }
@@ -96,6 +98,7 @@ const SHAPES: Partial<Record<Facade, ParapetShape>> = {
     solid: [[0.04, 0.09, 0, 0.6], [0.04, 0.2, 0.6, 0.8], [-0.133, 0.42, 0.8, 0.97], [-0.133, 0.667, 0.97, 1.331]],
     thick: 0.27,
     surface: STONE,
+    end: [-0.133, 0.09, 0, 0.8],
     head: [{ out: 0.448, from: 0, to: 1.453, surface: STONE }],
   },
   hull: { solid: [[-0.4, 0.08, 0, 0.45]], thick: 0.48, surface: SHEET, head: [{ out: 0.36, from: 0, to: 0.57, surface: SHEET }] },
@@ -109,8 +112,8 @@ const WAY = 0.9;
 const ROOM = 1.3;
 /** Less than this left standing of a stretch goes too. */
 const REST = 0.4;
-/** A way's floor is looked for this far out from the front, no more than a step off the roof line... */
-const NEAR = 0.15;
+/** A way's floor is looked for this far out from the front (one may end a little before it: people walk over such a gap), no more than a step off the roof line... */
+const NEAR = [0.15, 0.42] as const;
 const STEP = 0.3;
 /** ...and again this far out, where a stair or a ramp has gone down (or up) some more. */
 const FAR = 0.55;
@@ -123,6 +126,7 @@ const BEFORE = 0.6;
 /** An opening is this much wider at each end than its way, so that no post or wall end lies in one plane with a rail. */
 const PAST = 0.015;
 const POST = 0.2;
+const SHEET_END = 0.05;
 /** A front stands this far out from the wall behind it (geometry.ts FACADE_OUT). */
 const GAP = 0.32;
 /** The corners of a box's top, in order round its edge (geometry.ts boxCorners). */
@@ -270,14 +274,15 @@ function levelOf(map: MapDocument, still: readonly WorldBox[]): Level {
 function waysIn(l: Line, level: Level): { ways: Span[]; clear: Span[] } {
   const still = level.still.filter((b) => beside(l, b));
   const loose = level.loose.filter((b) => beside(l, b));
-  const tops = (boxes: readonly WorldBox[], out: number, reach: number) => boxes.flatMap((b) => top(l, b, out, reach));
+  const nearTops = (boxes: readonly WorldBox[]) => boxes.flatMap((b) => NEAR.flatMap((out) => top(l, b, out, STEP)));
+  const farTops = (boxes: readonly WorldBox[]) => boxes.flatMap((b) => top(l, b, FAR, FLIGHT));
   const inTheWay = still.flatMap((b) => across(l, b));
-  const far = tops([...still, ...loose], FAR, FLIGHT);
-  const ways = less(meet(join(tops([...still, ...loose], NEAR, STEP)), join(far)), inTheWay).filter(long(WAY));
+  const far = farTops([...still, ...loose]);
+  const ways = less(meet(join(nearTops([...still, ...loose])), join(far)), inTheWay).filter(long(WAY));
   for (const stop of level.stops) {
     const here = stop.filter((b) => beside(l, b));
-    const near = tops(here, NEAR, STEP);
-    if (near.length) ways.push(...less(meet(join(near), join([...tops(here, FAR, FLIGHT), ...far])), [...inTheWay, ...here.flatMap((b) => across(l, b))]).filter(long(WAY)));
+    const near = nearTops(here);
+    if (near.length) ways.push(...less(meet(join(near), join([...farTops(here), ...far])), [...inTheWay, ...here.flatMap((b) => across(l, b))]).filter(long(WAY)));
   }
   const clear: Span[] = [];
   const [dx, dz] = SIDE_DIRS[l.side];
@@ -390,9 +395,10 @@ export function parapetsOf(crowns: readonly Crown[], heads: readonly CrownHead[]
       parts.set(
         crownKey(c),
         left.map(([a, b]): Span => {
-          const post = shape.post;
-          if (!post) return [a, b];
+          const { post, end } = shape;
           const [from, to] = [cut(a, 1), cut(b, 0)];
+          if (end) for (const at of [...(from ? [a] : []), ...(to ? [b - SHEET_END] : [])]) solid.push(box(c, [at, at + SHEET_END], end, { kind: 'prop', surface: shape.surface, thick: shape.thick }));
+          if (!post) return [a, b];
           for (const at of [...(from ? [a] : []), ...(to ? [b - POST] : [])]) {
             solid.push(box(c, [at, at + POST], post.section, { kind: 'prop', surface: post.surface }));
             trim.push(box(c, [at, at + POST], post.section, { kind: 'trim', surface: post.surface }));

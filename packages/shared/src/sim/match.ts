@@ -6210,7 +6210,8 @@ export class Match {
         const exit = this.exitPoint(at, u);
         if (exit) {
           const thick = distance(at, exit);
-          const left = penetrate(b.energy, mat, thick);
+          // (A skin takes as much out of a round as the wall it stands for: WorldBox.thick.)
+          const left = penetrate(b.energy, mat, Math.max(thick, this.physics.boxAt(wall.handle)?.thick ?? 0));
           if (left !== null) {
             const kept = left / b.energy;
             b.energy = left;

@@ -1,0 +1,373 @@
+// The wall a front drawn from models puts over its roof line is as solid as it looks (map/parapets.ts; owner, 2026-12-23,
+// PARAPET-SOLID: rounds went through it and a body lying flat slid off the roof), and it is open, in the picture and for
+// whoever walks there alike, where a way comes onto the roof. St. Jasper's own stone is the control: facadeCover.test.ts.
+import { readFileSync, readdirSync } from 'node:fs';
+import { beforeAll, describe, expect, it } from 'vitest';
+import {
+  BODY_SIZES,
+  BUTTON_FIRE,
+  DEFAULT_DEATHMATCH_RULES,
+  MODEL_FACADES,
+  MapEntity,
+  PLAYER,
+  PhysicsWorld,
+  buildFacades,
+  buildMapDecor,
+  buildMapGeometry,
+  getWeapon,
+  initPhysics,
+  isDrawnBox,
+  loadMap,
+  weaponCode,
+  type Facade,
+  type FacadePiece,
+  type MapDocument,
+  type WorldBox,
+} from '../src/index.ts';
+import { underCover } from '../src/map/indoors.ts';
+import { Match, initNavigation, type Combatant } from '../src/match.ts';
+import { emptyInput, mapLadders, stepMovement } from '../src/sim/movement.ts';
+import { mergeBoxes } from '../src/sim/physics.ts';
+import { drawn, reach, type P3 } from './facadeTriangles.ts';
+import { makeMap } from './helpers.ts';
+
+beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
+
+const FRONTS = [...MODEL_FACADES];
+type Tile = MapDocument['classicStructure']['tiles'][number];
+type Side = 'N' | 'E' | 'S' | 'W';
+const room = (facade: Facade): Tile => ({ id: 'hall', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0, options: { facade, ceiling: 'roof' } });
+/** A room with this front, its roof line at 4 m, and what stands beside it. */
+const hall = (facade: Facade, entities: object[] = [], tiles: Tile[] = []): MapDocument => {
+  const map = makeMap([room(facade), ...tiles]);
+  return { ...map, entities: [...map.entities, ...entities.map((e) => MapEntity.parse(e))] };
+};
+const block = (id: string, position: P3, size: P3, more: object = {}) => ({ id, kind: 'block', position, size, yaw: 0, behaviour: 'solid', ...more });
+const ROOF = 4;
+/** Where the fronts' faces stand, out from the room's middle, and how high each one's parapet goes over the roof line. */
+const FACE = 4.32;
+const TALL: Partial<Record<Facade, number>> = { brick: 1.333, storefront: 1.333, plaster: 1.331, hull: 0.45, glass: 0.6, neon: 0.7 };
+const OUT: Record<Side, readonly [number, number]> = { N: [0, 1], E: [1, 0], S: [0, -1], W: [-1, 0] };
+/** A place seen from the front on one side: along its wall, out from the room's middle, up from the roof line. */
+const place = (side: Side, u: number, v: number, y: number): P3 => {
+  const [ox, oz] = OUT[side];
+  return [ox * v + Math.abs(oz) * u, ROOF + y, oz * v + Math.abs(ox) * u];
+};
+
+/** A map as one looks at it (the fronts' models, the boxes that are drawn) and as a round meets it. */
+function both(map: MapDocument) {
+  const geometry = buildMapGeometry(map);
+  // (Only what stands over the roof line is looked at here.)
+  const triangles = drawn(map).filter((t) => t.some((p) => p[1] > ROOF - 0.05));
+  const shown = new PhysicsWorld([...geometry.filter(isDrawnBox), ...buildMapDecor(map)], null);
+  const solid = new PhysicsWorld(geometry, null);
+  const v = ([x, y, z]: P3) => ({ x, y, z });
+  return {
+    solid,
+    sees: (from: P3, dir: P3) => Math.min(reach(triangles, from, dir), shown.raycastWorld(v(from), v(dir), 30) ?? Infinity),
+    meets: (from: P3, dir: P3) => solid.raycastWorld(v(from), v(dir), 30) ?? Infinity,
+    free: () => (shown.free(), solid.free()),
+  };
+}
+
+/**
+ * Looks at the parapets on these sides, from outside and from the roof, straight on and askew, all along them and round
+ * their corners: where a look ends and a round flies on, or the other way round, or the two end apart.
+ */
+function apart(map: MapDocument, facade: Facade, sides: readonly Side[], step: readonly [number, number]): { looks: number; stopped: number; off: string[] } {
+  const w = both(map);
+  const off: string[] = [];
+  let [looks, stopped] = [0, 0];
+  // (The shop front and the plaster are mouldings, told by a few boxes: seen askew, a hand's or two between them. The
+  // plaster's brackets, between 0.25 and 0.86 m, are only drawn: they hang under what is solid.)
+  const far = facade === 'plaster' ? 0.38 : facade === 'storefront' ? 0.23 : 0.08;
+  const edge = facade === 'plaster' ? 0.14 : 0.02;
+  const bracket = (y: number) => facade === 'plaster' && y > 0.25 && y < 0.86;
+  for (const side of sides) {
+    const [ox, oz] = OUT[side];
+    for (const from of [FACE + 3.2, 1]) {
+      for (const turn of [0, 35, -50]) {
+        const s = from > FACE ? -1 : 1;
+        const [c, n] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
+        const dir: P3 = [s * (ox * c - oz * n), 0, s * (oz * c + ox * n)];
+        // (Each look crosses the line of the front's face at u.)
+        const back = Math.abs(from - FACE) / c;
+        const start = (u: number, y: number): P3 => {
+          const p = place(side, u, FACE, y);
+          return [p[0] - dir[0] * back, p[1], p[2] - dir[2] * back];
+        };
+        const look = (u: number, y: number) => {
+          const [a, b] = [w.sees(start(u, y), dir), w.meets(start(u, y), dir)];
+          return [a > back + 1.2 ? Infinity : a, b > back + 1.2 ? Infinity : b] as const;
+        };
+        const same = (u: number, y: number) => {
+          const [a, b] = look(u, y);
+          return a === b || Math.abs(a - b) <= far;
+        };
+        for (let y = 0.04; y < 1.6; y += step[1]) {
+          for (let u = -4.7; u <= 4.7; u += step[0]) {
+            const at = start(u, y);
+            if (from < FACE && Math.max(Math.abs(at[0]), Math.abs(at[2])) > 3.4) continue;
+            const [a, b] = look(u, y);
+            looks++;
+            if (b < Infinity) stopped++;
+            if (a === b || Math.abs(a - b) <= far || (bracket(y) && a < b)) continue;
+            // (Right at an outline a look and a round may differ.)
+            if ([[-edge, 0], [edge, 0], [0, -0.02], [0, 0.02]].some(([du, dy]) => same(u + du!, y + dy!))) continue;
+            off.push(`side ${side} from ${from.toFixed(1)} turned ${turn}, ${u.toFixed(2)} along, ${y.toFixed(2)} up: seen ${a.toFixed(2)}, met ${b.toFixed(2)}`);
+          }
+        }
+      }
+    }
+  }
+  w.free();
+  return { looks, stopped, off };
+}
+
+describe('a drawn parapet stops what it looks as if it stops', () => {
+  it.each(FRONTS)('%s: looks and rounds end at the same place, from outside and from the roof, all along it and round its corners', (facade) => {
+    const { looks, stopped, off } = apart(hall(facade), facade, ['N', 'E', 'S', 'W'], [0.29, 0.13]);
+    expect(off).toEqual([]);
+    expect(looks).toBeGreaterThan(6000);
+    // (Its share of the 1.6 m looked at.)
+    expect(stopped / looks).toBeGreaterThan(TALL[facade]! / 1.6 - 0.12);
+  });
+
+  it.each(FRONTS)('%s: a body lying flat stays on the roof, wherever it crawls to', (facade) => {
+    const physics = new PhysicsWorld(buildMapGeometry(hall(facade)), null);
+    const body = physics.createPlayerCollider();
+    for (const side of ['N', 'E', 'S', 'W'] as const) {
+      const [ox, oz] = OUT[side];
+      for (let u = -3.5; u <= 3.5; u += 0.7) {
+        const [x, y, z] = place(side, u, 2.5, 0.02);
+        let pos = { x, y, z };
+        for (let i = 0; i < 60; i++) pos = physics.moveCharacter(body, pos, { x: ox * 0.05, y: -0.05, z: oz * 0.05 }, 0.8, 0.4).feet;
+        expect(pos.y, `${side} ${u.toFixed(1)}`).toBeGreaterThan(ROOF - 0.1);
+        expect(ox * pos.x + oz * pos.z, `${side} ${u.toFixed(1)}`).toBeLessThan(FACE);
+      }
+    }
+    physics.free();
+  });
+
+  // A skin is a few centimetres of model: a round takes it for the wall it stands for (WorldBox.thick).
+  describe('in a match', () => {
+    const arm = (c: Combatant, id: string) => {
+      const def = getWeapon(id);
+      c.weapons.set(weaponCode(def), { def, mag: 1000, reserve: 0, alt: 0 });
+      c.current = weaponCode(def);
+      c.raiseTicks = 0;
+      c.fireCooldown = 0;
+    };
+    /** Damage one level round, `h` over the roof line, does to somebody standing on the roof behind the parapet. */
+    function hit(map: MapDocument, h: number, gun: string): number {
+      const match = new Match(map, { ...DEFAULT_DEATHMATCH_RULES, respawnDelayTicks: 100_000 });
+      const a = match.addHuman('a')!;
+      const b = match.addHuman('b')!;
+      a.move = { pos: { x: 0.3, y: ROOF + h - PLAYER.eyeHeight, z: 13 }, velY: 0, grounded: true };
+      b.move = { pos: { x: 0.3, y: ROOF, z: 3 }, velY: 0, grounded: true };
+      arm(a, gun);
+      match.queueInputs(a.slot, [{ seq: 1, forward: 0, right: 0, yaw: Math.PI, pitch: 0, buttons: BUTTON_FIRE }]);
+      for (let i = 0; i < 9; i++) match.step();
+      const lost = 100 - b.health;
+      match.destroy();
+      return lost;
+    }
+    it.each(FRONTS)('%s: it stops the pistol, the SMG and the rifle; the precision rifle gets through, weakened', (facade) => {
+      const h = Math.min(0.73, TALL[facade]! * 0.6);
+      const stand = block('stand', [0, 0, 13], [4, ROOF + h - PLAYER.eyeHeight, 4]);
+      const shut = hall(facade, [stand]);
+      const open = hall('none', [stand]);
+      for (const gun of ['core.pistol', 'core.smg', 'core.rifle']) {
+        expect(hit(open, h, gun), `${gun}, no front`).toBeGreaterThan(0);
+        expect(hit(shut, h, gun), gun).toBe(0);
+      }
+      expect(hit(shut, h, 'core.sniper')).toBeGreaterThan(0);
+      expect(hit(shut, h, 'core.sniper')).toBeLessThan(hit(open, h, 'core.sniper') * 0.8);
+    });
+  });
+});
+
+/** Walks somebody in over the front's line from 1.2 m outside: where they end, in from there and over the roof line. */
+function walkIn(boxes: WorldBox[], side: Side, u: number, scale = 1, ladders: Parameters<typeof stepMovement>[7] = {}): { in: number; up: number } {
+  const physics = new PhysicsWorld(boxes, null);
+  const [ox, oz] = OUT[side];
+  const [x, , z] = place(side, u, FACE + 1.2, 0);
+  const ground = 1.2 - (physics.raycastWorld({ x, y: ROOF + 1.2, z }, { x: 0, y: -1, z: 0 }, 3) ?? 1.2);
+  const body = physics.createPlayerCollider();
+  let me: ReturnType<typeof stepMovement> = { pos: { x, y: ROOF + ground + 0.02, z }, velY: 0, grounded: true };
+  for (let i = 0; i < 70; i++) {
+    me = stepMovement(physics, body, me, { ...emptyInput(i), forward: 1, yaw: Math.atan2(-ox, -oz) }, 1, 1 / 60, 1, { ...ladders, scale });
+    if (ox * me.pos.x + oz * me.pos.z < 2.5) break;
+  }
+  physics.free();
+  return { in: ox * me.pos.x + oz * me.pos.z, up: me.pos.y - ROOF };
+}
+
+describe('a way onto the roof opens the parapet, in the picture and for whoever walks there alike', () => {
+  interface Way {
+    side: Side;
+    /** Its middle along the wall, and how high it comes in over the roof line. */
+    at: number;
+    rise: number;
+    entities?: object[];
+    tiles?: Tile[];
+    /** What the way is made of while it is there (a mover at its stop, a block that is no part of the level). */
+    there?: object[];
+  }
+  const ride = (y: number) => block('cabin', [1, y, 6.1], [2.4, 0.3, 3.2]);
+  const WAYS: Record<string, Way> = {
+    'a bridge': { side: 'N', at: 0, rise: 0, tiles: [{ id: 'deck', tile: 'core.bridge', x: 0, y: 1, z: 1, rotation: 0 }] },
+    'open stairs': { side: 'W', at: 0, rise: 0, tiles: [{ id: 'steps', tile: 'core.stairs_open', x: -1, y: 0, z: 0, rotation: 0 }] },
+    'a plank a step up': { side: 'E', at: -1.5, rise: 0.2, entities: [block('plank', [6.2, 3.9, -1.5], [4, 0.3, 1.4])] },
+    'a plank a step down': { side: 'E', at: 1, rise: -0.2, entities: [block('plank', [6.2, 3.5, 1], [4, 0.3, 1.4])] },
+    'a plank that breaks': { side: 'S', at: 0.5, rise: 0, entities: [block('plank', [0.5, 3.7, -6.2], [1.4, 0.3, 4], { behaviour: 'breakable' })], there: [block('plank', [0.5, 3.7, -6.2], [1.4, 0.3, 4])] },
+    'a block ramp': { side: 'S', at: 0, rise: -0.05, entities: [block('ramp', [0, 2.52, -6.5], [2, 0.3, 5], { pitch: 0.5 })] },
+    'a lift’s stop': { side: 'N', at: 1, rise: 0, entities: [ride(-0.3), { id: 'lift', kind: 'mover', position: [1, 0, 6.1], yaw: 0, blocks: ['cabin'], points: [[0, 0, 0], [0, 4, 0]] }], there: [ride(3.7)] },
+  };
+  const NAMES = Object.keys(WAYS);
+  const mapOf = (facade: Facade, w: Way) => hall(facade, w.entities, w.tiles);
+
+  describe.each(NAMES)('%s', (name) => {
+    const way = WAYS[name]!;
+    it.each(FRONTS)('%s: people of every size walk in, and nothing is seen across it', (facade) => {
+      const map = mapOf(facade, way);
+      const there = way.there ? buildMapGeometry({ ...makeMap([]), entities: way.there.map((e) => MapEntity.parse(e)) }) : [];
+      for (const scale of [1, BODY_SIZES.large.scale]) {
+        const end = walkIn([...buildMapGeometry(map), ...there], way.side, way.at, scale);
+        expect(end.in, `${scale} of a body, ends ${JSON.stringify(end)}`).toBeLessThan(3);
+        expect(end.up).toBeCloseTo(0, 1);
+      }
+      const w = both(map);
+      const [ox, oz] = OUT[way.side];
+      for (const u of [-0.42, 0, 0.42]) {
+        for (let y = Math.max(way.rise, 0) + 0.06; y < 1.5; y += 0.12) {
+          const from = place(way.side, way.at + u, FACE + 0.9, y);
+          expect(Math.min(w.sees(from, [-ox, 0, -oz]), 2), `seen ${u} along, ${y.toFixed(2)} up`).toBe(2);
+          expect(Math.min(w.meets(from, [-ox, 0, -oz]), 2), `met ${u} along, ${y.toFixed(2)} up`).toBe(2);
+        }
+      }
+      w.free();
+    });
+
+    it.each(FRONTS)('%s: beside it the parapet stands as it did, and is as solid as it looks', (facade) => {
+      const map = mapOf(facade, way);
+      const w = both(map);
+      const [ox, oz] = OUT[way.side];
+      const beside = way.at > 0 ? way.at - 2.6 : way.at + 2.6;
+      for (const u of [beside, beside - 0.2, beside + 0.2]) {
+        const from = place(way.side, u, 1, TALL[facade]! * 0.5);
+        expect(w.sees(from, [ox, 0, oz]), `seen at ${u}`).toBeLessThan(3.6);
+        expect(w.meets(from, [ox, 0, oz]), `met at ${u}`).toBeLessThan(3.6);
+      }
+      w.free();
+      expect(apart(map, facade, [way.side], [0.13, 0.13]).off).toEqual([]);
+      // The other three sides: what was drawn before, piece for piece.
+      const on = (pieces: readonly FacadePiece[]) => pieces.filter((p) => ox * p.at[0] + oz * p.at[2] < 3.9).map((p) => JSON.stringify(p));
+      expect(on(buildFacades(map))).toEqual(on(buildFacades(hall(facade))));
+    });
+  });
+
+  it.each(FRONTS)('a ladder up the front: %s: whoever climbs it steps onto the roof, and nothing is drawn across its top', (facade) => {
+    // Against the front's face, its top a little over the roof line, as the maps have them.
+    const ladder = { id: 'ladder', kind: 'ladder', position: [-1, 0, FACE + 0.08], yaw: 0, height: 4.1, width: 0.9 };
+    const map = hall(facade, [ladder]);
+    const physics = new PhysicsWorld(buildMapGeometry(map), null);
+    const ladders = mapLadders(map.entities as Parameters<typeof mapLadders>[0]);
+    for (const scale of [1, BODY_SIZES.large.scale]) {
+      const body = physics.createPlayerCollider();
+      let me: ReturnType<typeof stepMovement> = { pos: { x: -1, y: 0.02, z: FACE + 0.9 }, velY: 0, grounded: true };
+      for (let i = 0; i < 240 && me.pos.z > 1; i++) me = stepMovement(physics, body, me, { ...emptyInput(i), forward: 1, yaw: Math.PI }, 1, 1 / 60, 1, { ladders, scale });
+      expect(me.pos.z, `${scale} of a body ends ${JSON.stringify(me.pos)}`).toBeLessThan(1.1);
+      expect(me.pos.y).toBeCloseTo(ROOF, 1);
+    }
+    physics.free();
+    const w = both(map);
+    for (let y = 0.06; y < 1.5; y += 0.12) for (const u of [-1.45, -1, -0.55]) expect(Math.min(w.sees(place('N', u, FACE + 0.9, y), [0, 0, -1]), w.meets(place('N', u, FACE + 0.9, y), [0, 0, -1]), 2), `${u} along, ${y.toFixed(2)} up`).toBe(2);
+    w.free();
+    expect(apart(map, facade, ['N'], [0.13, 0.13]).off).toEqual([]);
+    // A ladder that ends over the parapet needs no opening: it goes past it.
+    expect(buildFacades(hall(facade, [{ ...ladder, height: 4 + TALL[facade]! + 0.3 }]))).toEqual(buildFacades(hall(facade)));
+    // Nor does one that stands with its back to the front.
+    expect(buildFacades(hall(facade, [{ ...ladder, yaw: Math.PI }]))).toEqual(buildFacades(hall(facade)));
+  });
+
+  it.each(FRONTS)('at a corner: %s: the column stops at the roof line where it would leave too little room, else it stays beside the way', (facade) => {
+    const plank = (x: number) => [block('plank', [x, 3.7, 6.2], [1.4, 0.3, 4])];
+    const columns = (map: MapDocument) => buildFacades(map).filter((f) => f.at[1] >= 0 && f.at[1] < 0.1 && Math.abs(f.at[0]) > 4.1 && Math.abs(f.at[2]) > 4.1 && f.yaw === 0 && f.sx === 1 && !/Cornice/.test(f.piece));
+    const tops = (map: MapDocument) => columns(map).map((f) => `${Math.sign(f.at[0])} ${Math.sign(f.at[2])}: ${(f.at[1] + f.sy * 4).toFixed(2)}`).sort();
+    const plain = tops(hall(facade));
+    expect(plain).toHaveLength(4);
+    // Up to the corner: less than a large body's width would be left beside the column.
+    const near = hall(facade, plank(3.7));
+    const cut = tops(near).filter((c) => !plain.includes(c));
+    expect(cut).toEqual(['1 1: 4.00']);
+    expect(walkIn(buildMapGeometry(near), 'N', 3.7).in).toBeLessThan(3);
+    expect(apart(near, facade, ['N', 'E'], [0.13, 0.13]).off).toEqual([]);
+    // Further along: the column stays, and the way beside it is as wide as the plank leaves it.
+    const far = hall(facade, plank(2.2));
+    expect(tops(far)).toEqual(plain);
+    expect(walkIn(buildMapGeometry(far), 'N', 2.2).in).toBeLessThan(3);
+    expect(apart(far, facade, ['N', 'E'], [0.13, 0.13]).off).toEqual([]);
+  });
+
+  it('stays shut where nobody walks in: past a rail, behind a crate, at a floor half a storey off, at a ledge', () => {
+    const shut = buildFacades(hall('brick'));
+    const deck = block('deck', [0, 3.5, 7.4], [8, 0.5, 6]);
+    expect(buildFacades(hall('brick', [deck]))).not.toEqual(shut);
+    expect(walkIn(buildMapGeometry(hall('brick', [deck])), 'N', 0).in).toBeLessThan(3);
+    const rail = block('rail', [0, 4, 4.7], [8, 1.1, 0.1]);
+    expect(buildFacades(hall('brick', [deck, rail]))).toEqual(shut);
+    expect(buildFacades(hall('brick', [deck, block('crate', [0, 4, 4.7], [7.2, 1.2, 0.8])]))).toEqual(shut);
+    expect(buildFacades(hall('brick', [{ ...deck, position: [0, 1.7, 7.4] }]))).toEqual(shut);
+    expect(buildFacades(hall('brick', [block('ledge', [0, 3.8, 4.5], [8, 0.2, 0.35])]))).toEqual(shut);
+    // A crate that leaves room beside it: the way goes round it.
+    const past = hall('brick', [deck, block('crate', [1.5, 4, 4.7], [2, 1.2, 0.8])]);
+    expect(walkIn(buildMapGeometry(past), 'N', -1.5).in).toBeLessThan(3);
+    expect(apart(past, 'brick', ['N'], [0.13, 0.13]).off).toEqual([]);
+  });
+});
+
+describe('what else the parapets stand beside', () => {
+  it('boxes joined for physics keep how thick a round takes them for', () => {
+    const at = (x: number, more: Partial<WorldBox> = {}): WorldBox => ({ min: [x, 4, 0], max: [x + 1, 5, 0.04], kind: 'prop', sourceId: 'hall', ...more });
+    expect(mergeBoxes([at(0, { thick: 0.32 }), at(1, { thick: 0.32 })])).toMatchObject([{ min: [0, 4, 0], max: [2, 5, 0.04], thick: 0.32 }]);
+    expect(mergeBoxes([at(0, { thick: 0.32 }), at(1)])).toHaveLength(2);
+    expect(mergeBoxes([at(0, { thick: 0.32 }), at(1, { thick: 0.27 })])).toHaveLength(2);
+  });
+
+  it.each(FRONTS)('%s: a lamp on the front hangs in the open: the parapet over it is no roof', (facade) => {
+    const map = hall(facade);
+    const under = underCover(map, buildMapGeometry(map));
+    for (const x of [-3, 0, 2.5]) for (const y of [1, 2.5, 3.5]) expect(under([x, y, FACE + 0.3]), `${x} ${y}`).toBe(false);
+    expect(under([0, 2, 0]), 'in the hall').toBe(true);
+  });
+
+  // Every shipped map with such fronts and a ladder.
+  it('the shipped maps: every ladder still brings whoever climbs it up and off at its top', () => {
+    const dir = new URL('../../../maps/', import.meta.url);
+    let climbed = 0;
+    for (const file of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
+      const text = readFileSync(new URL(file, dir), 'utf8');
+      if (!text.includes('"kind": "ladder"') || !FRONTS.some((f) => text.includes(`"facade": "${f}"`))) continue;
+      const r = loadMap(text);
+      if (!r.ok) continue;
+      const crowns = buildFacades(r.map).filter((f) => /Cornice/.test(f.piece));
+      const ladders = mapLadders(r.map.entities as Parameters<typeof mapLadders>[0]);
+      const atRoof = ladders.filter((l) => crowns.some((c) => Math.abs(l.pos.y + l.height - c.at[1]) < 0.4 && Math.hypot(l.pos.x - c.at[0], l.pos.z - c.at[2]) < 3));
+      if (!atRoof.length) continue;
+      const physics = new PhysicsWorld(buildMapGeometry(r.map), null);
+      for (const l of atRoof) {
+        const [ox, oz] = [Math.sin(l.yaw), Math.cos(l.yaw)];
+        const body = physics.createPlayerCollider();
+        let me: ReturnType<typeof stepMovement> = { pos: { x: l.pos.x + ox * 0.7, y: l.pos.y + 0.3, z: l.pos.z + oz * 0.7 }, velY: 0, grounded: false };
+        const inward = () => (l.pos.x - me.pos.x) * ox + (l.pos.z - me.pos.z) * oz;
+        for (let i = 0; i < 700 && inward() < 0.9; i++) me = stepMovement(physics, body, me, { ...emptyInput(i), forward: 1, yaw: l.yaw + Math.PI }, 1, 1 / 60, 1, { ladders });
+        expect(inward(), `${file}: ladder at ${JSON.stringify(l.pos)} ends ${JSON.stringify(me.pos)}`).toBeGreaterThan(0.85);
+        expect(me.pos.y).toBeGreaterThan(l.pos.y + l.height - 0.5);
+        climbed++;
+      }
+      physics.free();
+    }
+    expect(climbed).toBeGreaterThan(5);
+  });
+});
