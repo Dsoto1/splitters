@@ -5,6 +5,7 @@ import { Match, initNavigation } from '@tiletrigger/shared/match';
 import { makeMap } from '../../shared/test/helpers.ts';
 import { OwnSwings, eventClip, isSwing } from '../src/game/eventClip.ts';
 import { LocalPlayer } from '../src/game/prediction.ts';
+import { OwnStar } from '../src/game/muzzleVisuals.ts';
 import { GameView } from '../src/game/view.ts';
 
 /**
@@ -24,7 +25,7 @@ function rig(own: number, other: number, screen: Screen) {
   const mine = body(screen.players === 1 && screen.view === 'first');
   const theirs = body(false);
   const flash = { scaling: { setAll: () => {} }, rotation: {}, material: {} };
-  const seat = { index: 0, firstPersonEye: screen.view === 'first', viewRoot: { isEnabled: () => screen.view === 'first' }, flashGate: { allow: () => true }, kickAmount: 0, kickAmount2: 0, flashRig: { fire: () => true }, flashRig2: { fire: () => true }, flash, flash2: flash, boot: {} };
+  const seat = { index: 0, firstPersonEye: screen.view === 'first', viewRoot: { isEnabled: () => screen.view === 'first' }, flashGate: { allow: () => true }, kickAmount: 0, kickAmount2: 0, flashRig: { fire: () => true }, flashRig2: { fire: () => true }, flash, flash2: flash, ownStar: new OwnStar(), ownStar2: new OwnStar(), boot: {} };
   const view = Object.create(GameView.prototype) as GameView;
   Object.assign(view, {
     seat, seats: Array.from({ length: screen.players }, (_, index) => (index ? { index } : seat)), seatOfSlot: (s: number) => (s === own ? 0 : -1),

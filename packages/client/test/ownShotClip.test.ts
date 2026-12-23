@@ -4,6 +4,7 @@ import { Match, initNavigation } from '@tiletrigger/shared/match';
 import { makeMap } from '../../shared/test/helpers.ts';
 import { SHOT_OVERLAY_REACH } from '../src/game/animLod.ts';
 import { LocalPlayer } from '../src/game/prediction.ts';
+import { OwnStar } from '../src/game/muzzleVisuals.ts';
 import { GameView } from '../src/game/view.ts';
 
 // Reduce flashing, and the muzzle attachment's flash (null: the loadout's own), as each case sets them.
@@ -27,7 +28,7 @@ function rig(seats = 1) {
   const clips: string[] = [];
   const avatar = { anim: { trigger: (c: string) => clips.push(c) }, root: { position: { x: 0, y: 0, z: 0 } }, muzzle: {}, hiddenSelf: false };
   const flash = { scaling: { setAll: () => {} }, rotation: {}, material: {} };
-  const seat = { index: 0, firstPersonEye: false, viewRoot: { isEnabled: () => false }, flashGate: { allow: vi.fn(() => true) }, kickAmount: 0, kickAmount2: 0, flashRig: { fire: () => true }, flashRig2: { fire: () => true }, flash, flash2: flash };
+  const seat = { index: 0, firstPersonEye: false, viewRoot: { isEnabled: () => false }, flashGate: { allow: vi.fn(() => true) }, kickAmount: 0, kickAmount2: 0, flashRig: { fire: () => true }, flashRig2: { fire: () => true }, flash, flash2: flash, ownStar: new OwnStar(), ownStar2: new OwnStar() };
   const view = Object.create(GameView.prototype) as GameView;
   const remoteFlash = vi.fn();
   Object.assign(view, {
