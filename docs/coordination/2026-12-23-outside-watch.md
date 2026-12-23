@@ -87,3 +87,20 @@ with the watch's question every half second (walk.mts.txt; b77150a0a). The watch
 
 So nobody walking the right way is put back. **Closed by the lead: the watch's rule stays.** Not walked: 26 standing points at Crossroads and 2 at
 Sunken Kingdom (block tops with a drop of more than 0.6 m), at most 4.3 m in a straight line from a point with a way off.
+
+## The sheet of the 11 grounds with no way off (09:00 UTC): a question for GPT, nothing built on it
+
+`docs/coordination/2026-12-23-looks/outside-11-grounds.jpg` on `proto/mode-rows-looks`. One row a ground: the plan (red: the watch says outside; green: in play;
+white squares: start places; pink ring: where the pictures stand), from above, and from the player's eyes both ways. By eye only:
+
+| Ground | Looks like |
+|---|---|
+| 1, 2 Canyon (36, 16, -114), (37, 16, 114) | past the edge: a shelf in the rock wall above the bases |
+| 3 Iron Coast (187, 2, 87) | past the edge: a strip between the bank and the border forest |
+| 11 The Spillway (137, 19, -93) | past the edge: a notch high in the rock wall |
+| 4 Rail Stockyard (82, 0, 51) | part of the map: a hall round the station, with openings into it (its picture from above is blocked by the roof: see the plan) |
+| 5 to 8 Step Temple (119, 33, -58), (126, 34, -48), (17, 28, -96), (17, 24, -90) | part of the map: the same terraces as the ones in play beside them |
+| 9 Sunken Kingdom (83, 4, 62) | part of the map: a small painted room in the middle of play |
+| 10 Sushi Belt Sumo (-31, 0, 3) | part of the map: one dish among the others |
+
+Where it is part of the map the watch is wrong to send people back, and the ground wants a way off when that map is reworked.
