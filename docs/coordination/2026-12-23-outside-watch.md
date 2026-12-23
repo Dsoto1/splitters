@@ -47,3 +47,60 @@ ziplines and jump pads not tried. No browser.
 **Smallest cure for 1 (not built):** keep an answer "there is a way off" for the polygon, but "none" only for the spot asked. It
 costs more searches on ground with no way off; to be measured. `strict` (where waves rise) and the bots go through the same
 kept answers, so they have the fault too (read in the code, not measured).
+
+## Does any point of a patch have a way off? (06:28 UTC)
+
+b77150a0a, headless, nothing changed. The whole connected ground (navmesh polygons that all route to each other) under the
+place first reached was asked the watch's own question every metre, each time fresh. A point counts where a body can stand.
+
+**Yes, 11 of 27:** Crossroads (63, 1, 19), Dustwater (-93, 0, 53), Express Lobby (-9, 32, 3) and (9, 40, 3), Iron Maw (158, 8, -202) and
+(201, 7, -196), Step Temple (84, 17, -63), Sunken Kingdom (-88, 4, -23); retired: Citadel, Reactor (29, 0, 52); and the coverage map.
+
+**No, 16 of 27:** Canyon (36, 16, -114) and (37, 16, 114), Iron Coast (187, 2, 87) and (188, 3, 90) (the same ground), Rail Stockyard (82, 0, 51),
+Step Temple (119, 33, -58), (17, 28, -96), (123, 33, -49), (126, 34, -48), (17, 24, -90), (121, 33, -52) (four grounds), Sunken Kingdom (83, 4, 62),
+Sushi Belt Sumo (-31, 0, 3), The Spillway (137, 19, -93); retired: Dead Reel, Reactor (47, -4, 5).
+Without the retired maps: 14 patches, 11 grounds, 7 maps.
+
+Express Lobby's two are ledges too small for the metre grid on the polygon itself; their yes comes from the first pass (points
+round the patch that stand on it: 1 of 26 and 7 of 26; patches-first.txt).
+
+**Cost, fresh, this machine:** Rail Stockyard's ground is 1,386 m², 49 polygons, 1,663 points: 458 ms for all of it (591 ms in the first
+pass), 0.3 ms a point, the longest 3.1 ms; nobody there has a way off, so the full price is paid. Where there is one, the
+first yes came after 0.1 to 14 ms on the maps in the game. Asking only the polygons' middles costs 15 ms on Rail Stockyard but misses
+Iron Maw's second patch and Sunken Kingdom's.
+
+## How far is it to a point with a way off? (06:35 UTC)
+
+The 8 grounds in the game, standing points every half metre, the walk over standing ground, then a player's own body running it
+with the watch's question every half second (walk.mts.txt; b77150a0a). The watch puts a player back after 6 s.
+
+| Ground | From the place first reached | From the farthest point | Body from the farthest |
+|---|---|---|---|
+| Crossroads (63, 1, 19) | on a block 1.1 m high: running off it, 7 of 8 directions are in play within 1 s | 8.9 m | 1.5 s |
+| Dustwater (-93, 0, 53) | 0.5 m | 5.0 m | 1.0 s |
+| Express Lobby (-9, 32, 3) | 3.0 m | 12.4 m | 2.0 s |
+| Express Lobby (9, 40, 3) | 1.0 m | 4.7 m | 1.0 s |
+| Iron Maw (158, 8, -202) | 0.3 m | 5.2 m | 1.0 s |
+| Iron Maw (201, 7, -196) | 0 m | 4.8 m | 1.0 s |
+| Step Temple (84, 17, -63) | 2.0 m | 4.3 m | 1.0 s |
+| Sunken Kingdom (-88, 4, -23) | 1.0 m | 3.5 m | 0.5 s |
+
+So nobody walking the right way is put back. **Closed by the lead: the watch's rule stays.** Not walked: 26 standing points at Crossroads and 2 at
+Sunken Kingdom (block tops with a drop of more than 0.6 m), at most 4.3 m in a straight line from a point with a way off.
+
+## The sheet of the 11 grounds with no way off (09:00 UTC): a question for GPT, nothing built on it
+
+`docs/coordination/2026-12-23-looks/outside-11-grounds.jpg` on `proto/mode-rows-looks`. One row a ground: the plan (red: the watch says outside; green: in play;
+white squares: start places; pink ring: where the pictures stand), from above, and from the player's eyes both ways. By eye only:
+
+| Ground | Looks like |
+|---|---|
+| 1, 2 Canyon (36, 16, -114), (37, 16, 114) | past the edge: a shelf in the rock wall above the bases |
+| 3 Iron Coast (187, 2, 87) | past the edge: a strip between the bank and the border forest |
+| 11 The Spillway (137, 19, -93) | past the edge: a notch high in the rock wall |
+| 4 Rail Stockyard (82, 0, 51) | part of the map: a hall round the station, with openings into it (its picture from above is blocked by the roof: see the plan) |
+| 5 to 8 Step Temple (119, 33, -58), (126, 34, -48), (17, 28, -96), (17, 24, -90) | part of the map: the same terraces as the ones in play beside them |
+| 9 Sunken Kingdom (83, 4, 62) | part of the map: a small painted room in the middle of play |
+| 10 Sushi Belt Sumo (-31, 0, 3) | part of the map: one dish among the others |
+
+Where it is part of the map the watch is wrong to send people back, and the ground wants a way off when that map is reworked.

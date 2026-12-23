@@ -1,0 +1,32 @@
+// The second view's shadows with and without the first map's rule (castsInSeat), the very same frame drawn three times on a made
+// clock: with, without, with again (the control). node seat-look.mjs <map> <site dir> <pictures prefix>
+import { spawn } from 'node:child_process'; import { writeFileSync } from 'node:fs'; import { setTimeout as sleep } from 'node:timers/promises'; import { chromium } from 'playwright';
+const [MAP, SITE, OUT] = process.argv.slice(2), PORT = String(4700 + Math.floor(Math.random() * 90));
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--outDir', SITE, '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore', detached: true }); process.on('exit', () => { try { process.kill(-server.pid); } catch {} });
+for (let i = 0; i < 240 && !(await fetch(`http://127.0.0.1:${PORT}`).then((r) => r.ok, () => false)); i++) await sleep(250);
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], executablePath: process.env.CHROMIUM }); const ctx = await b.newContext({ viewport: { width: 960, height: 1080 } });
+await ctx.addInitScript(() => { localStorage.setItem('tiletrigger.graphics', 'high'); localStorage.setItem('cs.mapVote', '0'); localStorage.setItem('tiletrigger.sim', 'main'); localStorage.setItem('tiletrigger.frameCap', '0'); });
+const p = await ctx.newPage(); p.on('pageerror', (e) => console.log('page error', e.message)); await p.goto(`http://127.0.0.1:${PORT}/?offline=${MAP}&gamemode=core.tdm&bots=1&test=1&seed=1&god=1&govern=0&seats=2`);
+await p.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing' && window.__cs.view.prewarmed && window.__couch?.seats?.[0]?.seat.local?.alive, null, { timeout: 1500000, polling: 500 }); await sleep(5000);
+await p.evaluate(async () => { const v = window.__cs.view, s = v.scene, m = window.__match; m.phaseEndTick = Infinity; let now = performance.now(); const d0 = Date.now() - now; performance.now = () => now; Date.now = () => Math.round(d0 + now); let queue = []; window.requestAnimationFrame = (f) => (queue.push(f), queue.length); window.cancelAnimationFrame = () => {}; await new Promise((r) => setTimeout(r, 500));
+  s.onBeforeRenderObservable.add(() => { for (const a of v.avatars.values()) a.root.setEnabled(false); self.__spots?.forEach((L, k) => s.activeCameras[k]?.position.set(L.x, L.y + 1.64, L.z)); });
+  const put = () => self.__spots?.forEach((L, k) => { const c = m.slots[k ? window.__couch.seats[0].slot : window.__cs.slot]; c.health = 100; c.move = { ...c.move, velY: 0, grounded: true, pos: { x: L.x, y: L.y, z: L.z } }; const i = k ? window.__couch.seats[0].seat.input : window.__cs.input; i.yaw = L.yaw; i.pitch = L.pitch; });
+  self.__step = (ms) => { put(); now += ms; const q = queue; queue = []; for (const f of q) f(now); };
+  self.__rule = (on) => { for (const g of v.atmosphere.seatShadows.values()) { g.__rule ??= g.customAllowRendering; g.customAllowRendering = on ? g.__rule : undefined; } };
+  self.__sun0 = v.atmosphere.sun.direction.clone(); });
+const spawns = await p.evaluate(() => window.__match.map.entities.filter((e) => e.kind === 'spawn').map((e) => ({ x: e.position[0], y: e.position[1] + 0.02, z: e.position[2], yaw: e.yaw ?? 0 })));
+const pick = [0, 1, 2, 3].map((i) => spawns[Math.floor((i + 0.5) * spawns.length / 4)]); const rows = [];
+for (const sun of ['as it is', 'low']) for (const [i, a] of pick.entries()) for (const swap of i < 2 ? [false, true] : [false]) {
+  const o = pick[(i + 1) % 4], two = swap ? [a, o] : [o, a];
+  const r = await p.evaluate(async ({ two, sun }) => { const v = window.__cs.view, s = v.scene, at = v.atmosphere, cv = s.getEngine().getRenderingCanvas(); self.__spots = two.map((L) => ({ ...L, pitch: -0.12 })); const d = self.__sun0.clone(); if (sun === 'low') { d.y = -0.22 * Math.hypot(d.x, d.z); d.normalize(); } at.sun.direction.copyFrom(d);
+    self.__rule(true); for (let k = 0; k < 90; k++) { self.__step(16.67); if (k % 4 === 0) await new Promise((r) => setTimeout(r, 0)); }
+    const shots = [], seen = []; for (const on of [true, false, true]) { self.__rule(on); self.__step(0); const url = cv.toDataURL('image/png'); shots.push(url); seen.push(on); }
+    const px = await Promise.all(shots.map(async (u) => { const im = await createImageBitmap(await (await fetch(u)).blob()); const c = new OffscreenCanvas(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0); return x.getImageData(0, 0, im.width, im.height); }));
+    const diff = (A, B) => { const H = A.height >> 1, out = [0, 1].map(() => ({ n: 0, max: 0, over8: 0 })); for (let i = 0; i < A.data.length; i += 4) { const y = Math.floor(i / 4 / A.width), q = out[y < H ? 0 : 1], e = Math.max(Math.abs(A.data[i] - B.data[i]), Math.abs(A.data[i + 1] - B.data[i + 1]), Math.abs(A.data[i + 2] - B.data[i + 2])); if (e) q.n++; if (e > 8) q.over8++; q.max = Math.max(q.max, e); } return out; };
+    // The first map's own rule asked about a level of detail of an instanced prop: does the FIRST view lack its shadow today?
+    self.__rule(true); const main = at.shadows, was = main.customAllowRendering, take = async () => { at.cache?.invalidate(); self.__step(0); const im = await createImageBitmap(await (await fetch(cv.toDataURL('image/png'))).blob()), c = new OffscreenCanvas(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0); return x.getImageData(0, 0, im.width, im.height); };
+    const today = await take(); main.customAllowRendering = (sub) => was(sub) || !!sub.getRenderingMesh()._masterMesh?.hasInstances; const kept = await take(); const url = cv.toDataURL('image/png'); main.customAllowRendering = was; const again = await take(); shots.splice(2, 1, url); px.push(today, kept, again);
+    const firstMap = { missing: diff(today, kept)[0], control: diff(today, again)[0] };
+    return { size: [px[0].width, px[0].height], rule: diff(px[0], px[1]), control: diff(px[0], px[2]), firstMap, shots, eyes: s.activeCameras.map((c) => c.globalPosition.asArray().map((x) => +x.toFixed(1))) }; }, { two, sun });
+  const name = `${sun === 'low' ? 'low' : 'day'}-${i}${swap ? 's' : ''}`; r.shots.forEach((u, k) => writeFileSync(`${OUT}-${name}-${['with', 'without', 'firstkept'][k]}.png`, Buffer.from(u.split(',')[1], 'base64'))); delete r.shots; rows.push({ name, ...r }); console.log(MAP, name, JSON.stringify(r)); }
+writeFileSync(`${OUT}.json`, JSON.stringify(rows, null, 1)); await b.close(); process.exit(0);
