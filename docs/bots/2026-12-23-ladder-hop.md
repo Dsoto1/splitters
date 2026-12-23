@@ -44,15 +44,39 @@ The ladder commits alone on 9d670cb84 (8406f5263), against 9d670cb84 itself, sam
 
 Without Express Lobby a changed match has 4.7 more stuck moments, give or take 8.8: not distinguishable from chance. Vinefall Sanctum's rise is six matches, all of it unproven either way; it is the one to look at if anybody sees bots stick there.
 
-**Vinefall Sanctum again, on fresh seeds (19:00 UTC): the rise does not repeat.** Seeds 3 to 10 in the same three modes, 180 s, 24 pairs: stuck 4850 → 4227 (−26.0 ± 26.1 a match, fewer in 19), idle out of a fight 5774 → 5091 s (−28.5 ± 23.5, less in 18), downed 2517 → 2461 (−2.3 ± 5.8). By mode, stuck: TDM −38.9 ± 63.6, KOTH +2.4 ± 53.7, CTF −41.4 ± 29.0. Around −12, 0, −12 more got stuck (80 → 186 of the listed moments) while the total fell; not looked into.
+**Vinefall Sanctum again, on fresh seeds (19:00 UTC): the rise does not repeat.** Seeds 3 to 10 in the same three modes, 180 s, 24 pairs: stuck 4850 → 4227 (−26.0 ± 26.1 a match, fewer in 19), idle out of a fight 5774 → 5091 s (−28.5 ± 23.5, less in 18), downed 2517 → 2461 (−2.3 ± 5.8). By mode, stuck: TDM −38.9 ± 63.6, KOTH +2.4 ± 53.7, CTF −41.4 ± 29.0. Around −12, 0, −12 more got stuck (80 → 186 of the listed moments) while the total fell: one bot in one match, with and without the ladders' change (next section).
 
 ## The other ladders
 
 Only Express Lobby (10 ladders), the coverage map (1) and Vinefall Sanctum (2 one-way links) have such a ledge. The ladders with no walkable ground at one end are unchanged, bots simply have no route over them: Iron Tide 6 (their feet are in the sea),
 Vinefall Sanctum 2 tops, the coverage map 2 tops.
 
-## Seen on the way
+## Vinefall Sanctum, −12, 0, −12: a gap one body wide
 
-Already on main, 19 of 31 places on Express Lobby's 24 m floor count as out of play and cut off. The cure doesn't change that. Its cause is not looked into.
+The 24 pairs again with every stuck moment kept (the list above keeps only a match's twelve worst places): 246 → 359 there, +4.7 ± 9.4 a match. **100 of the 113 more are one bot**, King of the Hill seed 6, bot 12: it stood at
+−11.17, 0.05, −11.62 for 70 s before the change and to the end of the match (167 s) with it, on the very same spot from second 13. The ladders didn't put it there. The others there (77 and 79 visits) mostly got away within seconds, the longest 17 s.
 
-How: `hop.ts <map> <seeds>`, `in.ts <map>`, `zombies.ts`, run from packages/server.
+- **What it is:** the end of a Relief Wall and a corner column of the Ruined Court beside it leave 0.80 m. A body is 0.80 m wide.
+- **A player can be held there too, seldom.** With a player's keys from the bot's spot: walking, sprinting, jumping and lying down in 16 directions, 2 s each: nothing moves. Crouched and walking, two of four directions got out, after 4 and 8 s.
+  Of 294 approaches on the ground (walk, sprint, jump) one ended held (walking and jumping 16 ways, 1 s each); nearly all others stop at the gap and can step back. Of 768 runs off the landing above, 5 came down in the gap and none was held.
+- Vinefall Sanctum is the only shipped map with the Ruined Court beside such walls; it has 18 of the courts and 4 Relief Walls. Only this one gap was tried.
+- **Not built.** Smallest cure: the court's columns 10 cm further in, or that corner of the map. The tile would also change in players' own maps. Freeing a held body in the movement code would help everywhere, but both sides of an online match must agree on it.
+
+## Express Lobby: the 19 places are roofs outside the map; the walkways are the real finding
+
+**The first note here was wrong.** "19 of 31 places on the 24 m floor out of play" came from my script rounding heights to 8 m. The 24 m floor has 11 places and all are in play. The 19 are at 20 m, on the roofs of the buildings around the tower,
+outside the map's boundary: out of play is right there.
+
+**What a player does notice:** a steel walkway crosses the atrium on five floors (8, 16, 24, 32, 40 m). On main:
+
+| | 16 and 32 m | 8 and 40 m | 24 m |
+|---|---|---|---|
+| Standing on it | out of play, all along, always | out at first; in for good once somebody stood near its end | in play |
+
+- Out of play means: after 1 s "Outside the play area", after 6 s you are put back in the hallway. Merely crossing (2 s) shows the message on 16 and 32 m.
+- You get there by one jump over the hallway's 1 m glass rail, which runs across most of the walkway's end (0.54 m stays open, a body needs 0.80). Walking, you stop at it. So the navmesh has the walkway cut off, and bots have no route over it.
+- Why 8, 24 and 40 m can count as in play and 16 and 32 m never do isn't worked out. That the answer hangs on where somebody stood first comes from `NavWorld.escapes` keeping "found" for a whole polygon and "none" for a metre.
+- **Cure tried on a copy of the map, not built:** the ten rails end where the walkway begins (2.8 m long instead of 4.6). Then you walk on from both sides on all five floors, all 25 spots tried are in play for good, and the only places out of play are the roofs outside.
+  How bots then play the map isn't measured.
+
+How: `hop.ts <map> <seeds>`, `in.ts <map>` (rounds heights to 8 m), `zombies.ts`, `wedge.ts`, `bridge.ts <folder with maps/>`, run from packages/server.
