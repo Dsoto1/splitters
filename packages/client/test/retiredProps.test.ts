@@ -105,6 +105,10 @@ describe("the two old asset packs' props", () => {
     expect(ids('env.broadleaf.oak')).toEqual(usual);
   });
 
+  it('are named by no Dress room recipe', () => {
+    expect(ROOM_TYPES.flatMap((t) => recipeModels(t).filter((m) => old.has(m)).map((m) => `${t}: ${m}`))).toEqual([]);
+  });
+
   it('come from no gameplay card, plants brush or starter layout', () => {
     const gone = (model: string) => old.has(model) || RETIRED_PROPS.has(model);
     const doc = newMapDocument('Cards');

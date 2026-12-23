@@ -2010,10 +2010,10 @@ how many per cell of floor (49 m²), a minimum and a maximum.
 
 | Slot | What goes there | Examples |
 |---|---|---|
-| wall | Backs to a wall, facing in; far from the doors, near them, centred on the front wall (opposite the main door) or anywhere | Bed between nightstands, a run of kitchen units, bookcases, lockers, computer banks, the altar |
+| wall | Backs to a wall, facing in; far from the doors, near them, centred on the front wall (opposite the main door) or anywhere | Bed between nightstands, a run of kitchen units, bookcases, closets, control consoles, the altar |
 | centre | Groups that share one turn and one lattice, nearest the middle (or in rows facing the front) | Table and chairs, sofa and armchairs round a coffee table on a rug, rows of desks or pews, back-to-back shelving |
-| corner | Inside corners, turned to face into the room | Plants, lamps, bins, urns, drums |
-| decor | On the wall above what stands in front of it | Shelves, banners, sword mounts |
+| corner | Inside corners, turned to face into the room | Plants, lamps, bins, vases, drums |
+| decor | On the wall above what stands in front of it | Shelves, portraits, wall torches |
 
 Placement is seeded (same seed, same room) on a 0.2 m occupancy grid of the
 room's floor:
@@ -2023,6 +2023,9 @@ room's floor:
   the edges of an upper floor's stair hole or mezzanine stay clear too.
 - Pieces never overlap each other or what the room already has (its own
   pillars, cover and furniture, props, free blocks).
+- A piece that needs its open floor claims its whole rectangle (`whole`, `apart`): nothing
+  stands beside the chair behind a desk, against a mantelpiece, in the ends of a screen
+  wider than its cabinet or in front of a weapon rack.
 - After every solid piece, every doorway that had a **2 m walking lane** to
   the others still has one, and most of the room's open floor stays reachable
   (sparse 60 %, normal 45 %, full 35 %). 2 m, not 1 m: bots' navmesh keeps
@@ -2030,6 +2033,9 @@ room's floor:
   and the bots can follow.
 - Recipes mix in waist-high solid pieces (counters, desks, tables, crates):
   every room type leaves cover to fight round.
+- Recipes name our own pieces and the CC0 sets we keep, never one by Kenney or Quaternius
+  (`content/legacy-packs.json`; CONTENT_PIPELINE.md, "Who made it"). What went, what stands
+  there now and what is still wanted: coordination/2026-12-23-old-packs-out-of-building.md.
 - **Density** (sparse, normal, full) scales the counts (×0.55, ×1, ×1.5).
   **Budgets**: at most 48 props a room (`max`), and with `models` it only
   picks models the map already uses once it is at its budget of different
