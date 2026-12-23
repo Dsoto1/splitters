@@ -293,6 +293,11 @@ export class SeatPlayer {
     return this.ride ? this.host.mounts()?.get(this.ride[0]!) : undefined;
   }
 
+  /** This seat's own mode HUD (its flags, its side). */
+  get mode(): ModeHud | null {
+    return this.modeHud;
+  }
+
   /** The mode's HUD for this seat (the session makes it when the mode has one and the seat is in the match). */
   setModeHud(m: ModeHud | null): void {
     this.modeHud?.dispose();

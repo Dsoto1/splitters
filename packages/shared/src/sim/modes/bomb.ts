@@ -4,7 +4,7 @@ import { BOMB_CARRIED, BOMB_DEFUSED, BOMB_DROPPED, BOMB_EXPLODED, BOMB_PLANTED, 
 import { TICK_RATE } from '../constants.ts';
 import type { Combatant } from '../match.ts';
 import { attackIndexIn } from './sides.ts';
-import { LAST_ROUND_TEXT, respawnEveryone } from './roundStart.ts';
+import { LAST_ROUND_TEXT, respawnEveryone, roundSecondsLeft } from './roundStart.ts';
 import { teamHome, type BotGoal, type BotTripSpec, type ModeHost, type ModeLogic } from './types.ts';
 
 /** Seconds to plant (attackers, inside a site) and to defuse (defenders, at the bomb). */
@@ -45,6 +45,8 @@ export class BombMode implements ModeLogic {
   private readonly wins = new Map<string, number>();
   private restartAt: number | null = null;
   private roundStart = 0;
+  /** The last tick the round was in play and undecided (its clock is in the snapshot only then). */
+  private liveAt = -Infinity;
   /** The match clock ran out during this round: it is the match's last (overtime). */
   private lastRound = false;
   state = BOMB_CARRIED;
@@ -155,7 +157,8 @@ export class BombMode implements ModeLogic {
     if (def === 0) return this.winRound(this.attackers);
     // With the bomb down, the attackers dying doesn't save the defenders: they still have to defuse.
     if (att === 0 && this.state !== BOMB_PLANTED) return this.winRound(this.defenders);
-    if (this.state !== BOMB_PLANTED && host.tick - this.roundStart >= BOMB_ROUND_SECONDS * TICK_RATE) return this.winRound(this.defenders);
+    if (this.state !== BOMB_PLANTED && host.tick - this.roundStart >= BOMB_ROUND_SECONDS * TICK_RATE) return this.winRound(this.defenders, 'time');
+    this.liveAt = host.tick;
   }
 
   /** The bomb follows its carrier; a dropped one goes to the first attacker who walks over it. */
@@ -247,10 +250,10 @@ export class BombMode implements ModeLogic {
     return true;
   }
 
-  private winRound(team: string): void {
+  private winRound(team: string, why?: 'time'): void {
     const host = this.host;
     this.wins.set(team, (this.wins.get(team) ?? 0) + 1);
-    host.emit({ e: 'elim', a: 'win', round: this.round, team });
+    host.emit({ e: 'elim', a: 'win', round: this.round, team, ...(why ? { why } : {}) });
     if (host.rules.scoreLimit > 0 && this.wins.get(team)! >= host.rules.scoreLimit) return host.endRound();
     this.restartAt = host.tick + BOMB_BREAK_SECONDS * TICK_RATE;
   }
@@ -299,6 +302,7 @@ export class BombMode implements ModeLogic {
     return {
       ts: host.teams.map((t) => this.wins.get(t.id) ?? 0),
       el: [this.round, this.restartAt === null ? 0 : Math.max(0, Math.ceil((this.restartAt - host.tick) / TICK_RATE)), ...this.alive()],
+      ...(this.state === BOMB_PLANTED ? {} : roundSecondsLeft(host.tick, this.liveAt, this.roundStart, BOMB_ROUND_SECONDS)),
       ...(this.attackIndex ? { sd: this.attackIndex } : {}),
       bm: [
         this.state,

@@ -566,7 +566,7 @@ export type GameEvent =
   /** King of the Hill: the hill moved to entity `i`, or `team` took it (null: nobody holds it, or it is contested). */
   | { e: 'hill'; a: 'move' | 'hold'; i: number; team: string | null }
   /** Elimination: `team` won round `round` (null: a draw), or round `round` started. */
-  | { e: 'elim'; a: 'win' | 'start'; round: number; team: string | null }
+  | { e: 'elim'; a: 'win' | 'start'; round: number; team: string | null; /** The round was decided by its clock running out (absent from older hosts). */ why?: 'time' }
   /** Bomb and Hostage Rescue: the sides swapped at half, before round `round`; `team` attacks (rescues) from now on. */
   | { e: 'sides'; a: 'swap'; round: number; team: string }
   /** Bomb mode: picked up, dropped, planted (at site entity `i`), defused or exploded; `s` who did it (null: nobody). */
@@ -754,6 +754,11 @@ export interface ModeSnapshot {
   hl?: [number, number, number];
   /** Elimination: [round, seconds until the next round starts (0 while in play), ...players alive per team]. */
   el?: number[];
+  /**
+   * Elimination, Bomb, Hostage Rescue: seconds left of the round's own clock, the one that decides it. Absent between
+   * rounds, while a side is empty, once the bomb is planted, and from older hosts: nothing is shown.
+   */
+  rs?: number;
   /** Zombies: [wave, zombies left this wave, seconds until the next wave (0 during one), best wave]. */
   zb?: [number, number, number, number];
   /**
