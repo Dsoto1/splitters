@@ -333,6 +333,42 @@ describe('Breakthrough: joining again', () => {
     expect([g.mode.fallen.length, g.mode.fallen.at(-1)]).toEqual([2, c.slot]);
   });
 
+  /** Who has a life on the attack, and whoever watches with a respawn paid for: nobody's coming or going makes them more. */
+  const lives = (g: ReturnType<typeof push>) => g.attackers().filter((c) => g.m.hasLife(c)).length;
+
+  it('someone who is out and someone whose respawn is running watch in the same tick: the bot that waited has that respawn, nobody else', () => {
+    const g = push('attack', 5);
+    const pal = g.m.takeOverBot('pal', undefined, undefined, g.mode.attackers)!;
+    kill(g.m, pal);
+    g.mode.pool = 0;
+    kill(g.m, g.me);
+    g.step(2);
+    expect([lives(g), g.mode.fallen]).toEqual([2, [g.me.slot]]);
+    g.filler.spectate(g.me.slot, FILL);
+    g.filler.spectate(pal.slot, FILL);
+    g.step(2);
+    expect(lives(g)).toBe(2);
+    g.filler.rejoin(pal.slot, FILL);
+    g.step(g.delay + 2);
+    expect([lives(g), g.attackers().length, g.mode.fallen.length]).toEqual([2, 3, 1]);
+  });
+
+  it.each(['someone else joins', 'they are back at once, then someone else joins'])('no bots, a respawn is running as its player leaves, and in the same tick %s: one life', (how) => {
+    const g = push('attack', 5, false);
+    const pal = g.m.takeOverBot('pal', undefined, undefined, g.mode.attackers)!;
+    kill(g.m, pal);
+    g.mode.pool = 0;
+    g.m.spectate(g.me.slot);
+    g.step(2);
+    expect(lives(g)).toBe(2);
+    g.m.spectate(pal.slot);
+    if (how.startsWith('they')) g.m.joinFromSpectating(pal.slot);
+    g.m.joinFromSpectating(g.me.slot);
+    if (!how.startsWith('they')) g.m.joinFromSpectating(pal.slot);
+    g.step(g.delay + 2);
+    expect([lives(g), g.up(), g.mode.fallen.length]).toEqual([2, 2, 1]);
+  });
+
   it('a respawn paid for in one round is none in the next, the sides changed', () => {
     const g = push('defend', 10, false);
     kill(g.m, g.me);
