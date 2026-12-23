@@ -2143,7 +2143,7 @@ export class GameSession {
     this.hideRecap();
     this.specCam.reset();
     if (on && this.local) this.local.alive = false;
-    this.hud.showMessage(on ? `Spectating · ${hintKey('joinGame')} to join the game` : 'Back in the game', 3);
+    this.hud.showMessage(on ? `Spectating · ${hintKey('joinGame')} to join the game` : 'You joined the game', 3);
     this.drawSpectateButton();
   }
 
