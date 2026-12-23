@@ -28026,8 +28026,13 @@ async function cardAboveVote(page, w, h, who = '') {
     const room = [parseFloat(document.getElementById('hud').style.getPropertyValue('--vote-h')), vote.offsetHeight + 16];
     return { room, card: [Math.round(c.top), Math.round(c.bottom)], vote: [Math.round(v.top), Math.round(v.bottom)], buttons: Object.fromEntries(bs.map((b) => [b.id, under(b)])) };
   }, w, { timeout: T(30000) }).then((x) => x.jsonValue(), () => null);
+  // (Nothing to measure in time: which of the conditions it was.)
+  const why = seen ? null : await page.evaluate(() => {
+    const [card, vote] = ['match-progress', 'map-vote'].map((id) => document.getElementById(id));
+    return { width: innerWidth, card: card ? { hidden: card.hidden, done: card.dataset.done ?? null, buttons: card.querySelectorAll('.mp-actions button').length } : null, vote: vote ? { hidden: vote.hidden } : null, phase: window.__cs.phase(), timeLeft: window.__cs.timeLeft() };
+  }).catch((e) => String(e));
   check(!!seen && seen.room[0] === seen.room[1] && seen.card[0] >= 0 && seen.card[1] <= seen.vote[0] && seen.vote[1] <= h && Object.values(seen.buttons).every((x) => x === 'itself'),
-    `${who}${w}×${h}: the card stands above the vote, and each of its choices can be seen and clicked (${JSON.stringify(seen)})`);
+    `${who}${w}×${h}: the card stands above the vote, and each of its choices can be seen and clicked (${JSON.stringify(seen ?? { why })})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/vote-card-${who ? 'two-' : ''}${w}x${h}.png`, timeout: T(60000) }).catch(() => {});
 }
 
