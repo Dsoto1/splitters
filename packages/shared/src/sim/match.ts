@@ -945,6 +945,8 @@ function* carriedDefs(c: { weapons: Map<number, { def: WeaponDefinition }> }): I
   for (const w of c.weapons.values()) yield w.def;
 }
 
+const ARM_T = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.PROJ_SHOT_ARM === 'T';
+
 export class Match {
   readonly geometry: WorldBox[];
   /** The map's environment colliders (map/environment.ts): physics and navigation. */
@@ -3714,6 +3716,8 @@ export class Match {
         continue;
       }
       if (ev.e !== 'shot' || ev.s < 0) continue;
+      // Measuring only (arm T of CQ01-PROJ-SHOT, never on the branch): the new events are sent but nobody hears them.
+      if (ARM_T && !ev.to.length && !ev.alt && !CORE_WEAPONS[ev.w]?.cone) continue;
       const from = { x: ev.from[0], y: ev.from[1], z: ev.from[2] };
       // A suppressed shot is heard over a shorter distance, a muzzle brake's further (content/attachments.json `heard`);
       // and by the gun's own loudness (bots/notice.ts LOUD: a machine gun's or a shotgun's further, a pistol's less far).
