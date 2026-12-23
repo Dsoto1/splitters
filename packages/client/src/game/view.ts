@@ -196,7 +196,7 @@ import { buildRoadMeshes } from '../roadMeshes.ts';
 import { ModelLibrary } from '../content/models.ts';
 import { disposeTree } from '../content/disposeTree.ts';
 import { BLAST_HAZE, blastHazeDepth, type BlastSmoke } from './blastHaze.ts';
-import { DROP_LIE_HEIGHT, PICKUP_HOVER, dropFall, createLootOutline, createPickupVisual, pickupRoom, warmDropRing } from './pickupVisuals.ts';
+import { DROP_LIE_HEIGHT, PICKUP_BOB, PICKUP_HOVER, dropFall, createLootOutline, createPickupVisual, pickupRoom, warmDropRing } from './pickupVisuals.ts';
 import { PickupBatch } from './pickupBatch.ts';
 import { setGlow } from './glow.ts';
 import { LOOT_GLOW_RANGE, airGlowLevel, lootGlowKey, lootGlowLevel, lootOutlineAlpha, lootOutlineRadii } from './lootGlow.ts';
@@ -6275,7 +6275,7 @@ export class GameView {
       } else p.glow = 0;
       this.placeLootOutline(id, p, calm);
       p.root.rotation.y = now * 0.0015 + p.phase;
-      p.root.position.y = p.baseY + Math.sin(now * 0.003 + p.phase) * 0.08;
+      p.root.position.y = p.baseY + Math.sin(now * 0.003 + p.phase) * PICKUP_BOB;
     }
     // Far pickups' spin and bob are copied into the batch less often (pickupBatch.ts update): every seat's eye counts.
     this.pickupBatch?.update(this.eyesNow(), this.lodZoom);

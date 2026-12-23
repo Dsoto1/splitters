@@ -92,6 +92,8 @@ function modelLength(model: TransformNode): number {
 
 /** Height of a pickup's centre above the floor. */
 export const PICKUP_HOVER = 0.55;
+/** A waiting pickup bobs this far (m) up and down: its ring stays above the floor at the bottom of it (pickupRings.test.ts). */
+export const PICKUP_BOB = 0.08;
 /** A dropped weapon lies on its side: its centre this high above the ground. */
 export const DROP_LIE_HEIGHT = 0.08;
 /** A dropped weapon falls to the ground under where its owner died at this (m/s²): a short fall, a few tenths of a second. */
@@ -179,7 +181,7 @@ export function createPickupVisual(scene: Scene, models: ModelLibrary, itemId: s
       const ring = dropRing(scene, name);
       ring.parent = root;
       ring.position.y = -DROP_LIE_HEIGHT + 0.01;
-    } else part(CreateCylinder(`${name}_ring`, { diameter: 0.9, height: 0.03, tessellation: 24 }, scene), mat(scene, '#ffb03b', 0.5)).position.y = -0.5;
+    } else part(CreateCylinder(`${name}_ring`, { diameter: 0.9, height: 0.03, tessellation: 24 }, scene), mat(scene, '#ffb03b', 0.5)).position.y = -0.45;
   } else if (fx.kind === 'health') {
     // Small health is the medkit (the owner's Meshy medkit); large health is the medical bag, or a bigger medkit
     // when the bag can't load.
