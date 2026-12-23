@@ -788,9 +788,9 @@ export class FrontEnd {
    */
   mapsChanged(): void {
     if (this.root.hidden || this.screen !== 'play') return;
-    // (A window open over it, the filter or the map's sheet: once that shuts, not from under it.)
-    const open = this.body.querySelector('dialog[open]');
-    if (open) return void open.addEventListener('close', () => this.mapsChanged(), { once: true });
+    // (A window open over it, the filter or the map's sheet: once that shuts, not from under it; once, however often they changed.)
+    const open = this.body.querySelector<HTMLDialogElement>('dialog[open]');
+    if (open) return void (open.onclose = () => this.mapsChanged());
     const focused = document.activeElement instanceof HTMLElement && this.body.contains(document.activeElement) ? document.activeElement.id : '';
     this.go('play');
     if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
@@ -2061,6 +2061,7 @@ export class FrontEnd {
       tab: () => this.setupTab,
       openTab: (t) => this.showSetupTab(t),
       redraw: () => this.refreshSetup(),
+      gone: this.screenGone.signal,
       scroll: { at: () => this.setupScroll, to: (y) => (this.setupScroll = y) },
       folds: { open: (id) => this.folds.has(id), set: (id, open) => void (open ? this.folds.add(id) : this.folds.delete(id)) },
       query: this.mapQuery,

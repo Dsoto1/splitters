@@ -21,6 +21,8 @@ export interface MatchSetupOptions extends HeaderOptions {
   openTab(tab: SetupTab): void;
   /** Draw the setup again as it stands. */
   redraw(): void;
+  /** Ends as this screen goes: what the page puts on the window listens for as long as that. */
+  gone: AbortSignal;
   /** How far the open tab is scrolled: kept by the front end, over redraws and visits. */
   scroll: { at(): number; to(y: number): void };
   /** Which of the Rules tab's folds are open. */
@@ -62,7 +64,7 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
   about.setAttribute('aria-haspopup', 'dialog');
   const map = el('div', { class: 'd-map', id: 'setup-map', role: 'group' }, el('span', { class: 'd-tag' }, sign('pin'), 'Selected map'), name, facts, size, by, el('div', { class: 'd-marks' }, fit, star, about));
   map.setAttribute('aria-label', 'Selected map');
-  const sheet = mapSheet(() => root, map);
+  const sheet = mapSheet(() => root, map, o.gone);
   /** The key of the map shown, and what its picture was made from. */
   let at = '';
   let shown = '';
@@ -169,9 +171,7 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
   );
 
   // (A phone turned, a window made as narrow as one: what stands in the first tab and what stands under it change places.)
-  const narrow = typeof matchMedia === 'function' ? matchMedia(UPRIGHT) : null;
-  const turned = () => (root.isConnected ? o.redraw() : narrow!.removeEventListener('change', turned));
-  narrow?.addEventListener('change', turned);
+  if (typeof matchMedia === 'function') matchMedia(UPRIGHT).addEventListener('change', () => o.redraw(), { signal: o.gone });
 
   return {
     root,
@@ -189,6 +189,8 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
       foot?.querySelector('#arcade-refused')?.remove();
       for (const start of root.querySelectorAll('.d-start')) {
         start.classList.remove('off');
+        start.removeAttribute('aria-disabled');
+        start.removeAttribute('aria-describedby');
         start.querySelector('span')?.replaceChildren(m.metadata.name);
       }
       panel.replaceChildren(tabs(0), body, ...(foot ? [foot] : []));

@@ -1,0 +1,169 @@
+import { getEventListeners } from 'node:events';
+import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import type { ArcadeMap, FootParts, FrontEnd, SetupParts } from '../src/frontend/frontEnd.ts';
+import type { MatchSetupView } from '../src/frontend/design/matchSetup.ts';
+import { FakeElement } from './fakeDom.ts';
+
+/** What Match Setup's page leaves behind as it goes, and what it says while a map loads (design/matchSetup.ts, frontEnd.ts go). */
+
+/** fakeDom's element with what the page asks beyond it: ids, attributes, simple selectors, a place in the page, windows. */
+class El extends FakeElement {
+  id = '';
+  style: Record<string, string> = {};
+  private attrs = new Map<string, string>();
+  setAttribute(k: string, v: string): void {
+    this.attrs.set(k, v);
+  }
+  getAttribute(k: string): string | null {
+    return this.attrs.get(k) ?? null;
+  }
+  removeAttribute(k: string): void {
+    this.attrs.delete(k);
+  }
+  querySelectorAll(s: string): El[] {
+    return (this.all() as El[]).filter((e) => (s[0] === '.' ? e.classList.contains(s.slice(1)) : s[0] === '#' ? e.id === s.slice(1) : e.tagName === s));
+  }
+  override querySelector(s = ''): El | null {
+    return this.querySelectorAll(s)[0] ?? null;
+  }
+  getBoundingClientRect() {
+    return { left: 0, top: 0, width: 640, height: 360 };
+  }
+  prepend(e: El): void {
+    e.parent = this;
+    this.children.unshift(e);
+  }
+  remove(): void {
+    if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this);
+    this.parent = null;
+  }
+  get isConnected(): boolean {
+    return this.parent ? this.parent.children.includes(this) && (this.parent as El).isConnected : this === body;
+  }
+  showModal(): void {}
+  close(): void {
+    this.dispatch('close');
+  }
+}
+const body: El = new El('div');
+/** The window, and its question whether it is as narrow as a phone held upright: who listens to them can be counted. */
+const win = new EventTarget();
+const media = new EventTarget();
+const listening = (to: EventTarget, type: string) => getEventListeners(to, type).length;
+const none = () => undefined;
+
+vi.stubGlobal('document', { createElement: (t: string) => new El(t), createElementNS: (_: string, t: string) => new El(t), getElementById: () => null, activeElement: null });
+vi.stubGlobal('HTMLElement', El);
+vi.stubGlobal('window', win);
+vi.stubGlobal('addEventListener', win.addEventListener.bind(win));
+vi.stubGlobal('removeEventListener', win.removeEventListener.bind(win));
+vi.stubGlobal('innerHeight', 900);
+vi.stubGlobal('requestAnimationFrame', none);
+vi.stubGlobal('matchMedia', () => media);
+
+const map = (name: string) => ({ key: name, metadata: { id: name, name, author: 'Somebody' }, modes: ['core.tdm'] }) as unknown as ArcadeMap;
+const redraw = vi.fn();
+let view: MatchSetupView;
+/** The front end with what going from screen to screen touches; its Match Setup is the page's frame, without the maps and the settings. */
+let front: { go(screen: 'home' | 'play'): void; screenGone: AbortController } & Pick<FrontEnd, 'mapsChanged'>;
+let sheetOver: typeof import('../src/frontend/design/mapSheet.ts').mapSheet;
+let startButton: typeof import('../src/frontend/design/setupTabs.ts').startButton;
+
+beforeAll(async () => {
+  const { FrontEnd } = await import('../src/frontend/frontEnd.ts');
+  const { matchSetup } = await import('../src/frontend/design/matchSetup.ts');
+  sheetOver = (await import('../src/frontend/design/mapSheet.ts')).mapSheet;
+  startButton = (await import('../src/frontend/design/setupTabs.ts')).startButton;
+  const picture = Promise.resolve('');
+  const build = (screen: string) => {
+    if (screen !== 'play') return new El('div');
+    view = matchSetup({
+      home: none,
+      back: { label: 'Home', tip: '', go: none },
+      player: { name: 'Player', level: 1, picture, open: none },
+      character: { name: 'Ash', picture, open: none },
+      tabs: [{ id: 'match', label: 'Match', pane: 'setup-pane-match' }],
+      tab: () => 'match',
+      openTab: none,
+      redraw,
+      gone: front.screenGone.signal,
+      scroll: { at: () => 0, to: none },
+      folds: { open: () => false, set: none },
+      query: '',
+      favourite: { on: () => false, flip: none },
+    });
+    return view.root;
+  };
+  front = Object.assign(Object.create(FrontEnd.prototype), {
+    root: { hidden: false },
+    body,
+    footer: { dataset: {} },
+    footerHints: new El('div'),
+    scene: { setLook: none, setShot: none, setLoadBar: none },
+    starting: { leave: none },
+    screenGone: new AbortController(),
+    followSkill: none,
+    hints: () => [],
+    build,
+  });
+}, 60000);
+beforeEach(() => {
+  front.go('home');
+  redraw.mockClear();
+});
+
+it('visits to Match Setup leave nothing listening for a turned phone, and a turn draws the setup again once', () => {
+  for (let i = 0; i < 5; i++) {
+    front.go('home');
+    front.go('play');
+  }
+  expect(listening(media, 'change')).toBe(1);
+  media.dispatchEvent(new Event('change'));
+  expect(redraw).toHaveBeenCalledTimes(1);
+  front.go('home');
+  expect(listening(media, 'change')).toBe(0);
+});
+
+it("the map's sheet follows the window's size while it is open, not after its screen went from under it", () => {
+  const p = { current: map('Sand Gate'), map: map('Sand Gate'), description: '', made: '', facts: new El('p'), fit: { label: 'Fits', items: [] } } as unknown as SetupParts;
+  const open = () => {
+    const sheet = sheetOver(() => view.root, view.root, front.screenGone.signal);
+    sheet.refresh(p, { inspired: null, community: null, edit: [] });
+    sheet.open();
+    return view.root.querySelector('#map-about') as HTMLDialogElement;
+  };
+  front.go('play');
+  open().close();
+  expect(listening(win, 'resize')).toBe(0);
+  open();
+  expect(listening(win, 'resize')).toBe(1);
+  front.go('home');
+  expect(listening(win, 'resize')).toBe(0);
+});
+
+it('what kept the last map from starting is not said of the next one while it loads', () => {
+  front.go('play');
+  const refused = { start: { press: none, tip: '' }, refused: 'Reach level 5 to host on this map.' } as unknown as FootParts;
+  const starts = ['arcade-start', 'setup-peek-start'].map((id) => startButton(refused, '8 v 8', 'Vinefall Sanctum', id));
+  const says = () => starts.map((b) => [b.classList.contains('off'), b.getAttribute('aria-disabled'), b.getAttribute('aria-describedby')]);
+  view.panel.append(starts[0]!);
+  view.root.querySelector('#setup-bar')!.append(starts[1]!);
+  expect(says()).toEqual(Array(2).fill([true, 'true', 'arcade-refused']));
+  view.loading(map('Sand Gate'), true);
+  expect(says()).toEqual(Array(2).fill([false, null, null]));
+});
+
+it('maps that join the list while a window is open are drawn once, as it shuts', () => {
+  front.go('play');
+  const page = view.root;
+  const sheet = Object.assign(new EventTarget(), { onclose: null as (() => void) | null });
+  const open = vi.spyOn(body, 'querySelector').mockImplementation((s) => (s === 'dialog[open]' ? (sheet as unknown as El) : null));
+  const go = vi.spyOn(front, 'go');
+  for (let i = 0; i < 3; i++) front.mapsChanged();
+  expect(view.root).toBe(page);
+  open.mockRestore();
+  sheet.dispatchEvent(new Event('close'));
+  sheet.onclose?.();
+  expect(go).toHaveBeenCalledTimes(1);
+  go.mockRestore();
+});

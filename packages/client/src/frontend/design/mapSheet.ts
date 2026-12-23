@@ -26,8 +26,8 @@ export interface MapSheet {
   refresh(p: SetupParts, about: AboutMap): void;
 }
 
-/** `over`: the big picture it lies on; `host`: the screen it belongs to. */
-export function mapSheet(host: () => HTMLElement, over: HTMLElement): MapSheet {
+/** `over`: the big picture it lies on; `host`: the screen it belongs to; `gone`: ends as that goes, even with the sheet open (then nothing says it closes). */
+export function mapSheet(host: () => HTMLElement, over: HTMLElement, gone: AbortSignal): MapSheet {
   let sheet: HTMLDialogElement | null = null;
   let now: { p: SetupParts; about: AboutMap } | null = null;
   const box = el('div', { class: 'd-scroll' });
@@ -46,7 +46,7 @@ export function mapSheet(host: () => HTMLElement, over: HTMLElement): MapSheet {
     open(at) {
       if (sheet || !now) return;
       fill();
-      addEventListener('resize', place);
+      addEventListener('resize', place, { signal: gone });
       sheet = openWindow({ id: 'map-about', cls: 'd-sheet', label: `About ${now.p.map.metadata.name}`, host: host(), closed: () => (removeEventListener('resize', place), (sheet = null)) }, box);
       place();
       box.scrollTop = 0;
