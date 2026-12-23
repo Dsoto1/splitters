@@ -49,3 +49,9 @@ The same build with the repair (4ab9ae168), software drawing, one page each, [re
 ![Medium just after the line is back, High two minutes later](medium-high.jpg)
 
 In the first picture on Medium the own rifle hasn't been drawn up yet; in the last row somebody has taken the launcher.
+
+## On the landing round's own build (23:26 to 23:30 UTC)
+
+LANE-B-NEXT-9 as it was checked and landed (37acf60bd), Medium, missing.mjs once more: line back at 93.2 s; the files of the tires, the rifle, the
+launcher, the turrets and the jeep come within 1.5 s of it, the container's at 122.1 s (its next try was the one after 30 s). At the look at 123.6 s and
+at both later ones everything is drawn, for you and for the player in front of you. No error, no report on offer.

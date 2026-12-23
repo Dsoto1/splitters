@@ -7,6 +7,7 @@ import type { StandardMaterial } from '@babylonjs/core/Materials/standardMateria
 import type { Material } from '@babylonjs/core/Materials/material';
 import { envModelFile, getProp, kitModelFile, groundNormal, propTilts, terrainHeightAt, type PropEntity, type TerrainData } from '@tiletrigger/shared';
 import type { ModelLibrary } from '../content/models.ts';
+import { madeLater } from '../content/retryLoad.ts';
 import type { PropBatches } from './propBatches.ts';
 
 /**
@@ -34,12 +35,9 @@ export function createPropNode(scene: Scene, models: ModelLibrary, e: PropEntity
   const file = propFile(e, def.file) ?? def.file;
   // The game's static props (not carried): copies in their square's batch (propBatches.ts), tint and all. A `breakable`
   // one (the caller's call: shared isBreakableProp) draws there only while `root` is enabled.
-  const batched = batches && frozen ? batches.add(file, root, small, e.tint ?? null, indoor, breakable, copies) : Promise.resolve(false);
-  const model = batched.then((ok) => (ok ? null : instanced && !e.tint ? models.instantiateStatic(file, `${name}_model`) : models.instantiate(file, `${name}_model`, false)));
-  // One result for the prop: its model in (or failed, with the reason, for whoever waits: propLoaded), always observed
-  // here, so a failed file is no unhandled rejection however many copies share it (the file's own retries and
-  // ModelLibrary.loadStats keep the record).
-  const done = model.then((node) => {
+  const model = (): Promise<TransformNode | null> =>
+    (batches && frozen ? batches.add(file, root, small, e.tint ?? null, indoor, breakable, copies) : Promise.resolve(false)).then((ok) => (ok ? null : instanced && !e.tint ? models.instantiateStatic(file, `${name}_model`) : models.instantiate(file, `${name}_model`, false)));
+  const place = (node: TransformNode | null): void => {
     if (!node) return;
     if (root.isDisposed()) return node.dispose();
     node.parent = root;
@@ -62,9 +60,14 @@ export function createPropNode(scene: Scene, models: ModelLibrary, e: PropEntity
       // would keep a broken prop's shadow; on its own its shadow goes with it.
       if (breakable) m.metadata = { ...(m.metadata as object | null), breakable: true };
     }
-  });
-  done.catch(() => undefined);
-  loaded.set(root, done);
+  };
+  // One result for the prop: its model in (or failed, with the reason, for whoever waits: propLoaded), always observed
+  // here, so a failed file is no unhandled rejection however many copies share it (the file's own retries and
+  // ModelLibrary.loadStats keep the record). A file that didn't come is asked for again later, as long as the prop stands
+  // (a wall or a container nobody saw stopped you until the match ended); nobody waits for that.
+  const first = model().then(place);
+  loaded.set(root, first);
+  madeLater((n) => (n ? model().then(place) : first), () => !root.isDisposed()).catch(() => undefined);
   return root;
 }
 
