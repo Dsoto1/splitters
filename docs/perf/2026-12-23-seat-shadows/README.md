@@ -1,6 +1,6 @@
 # The second view's shadows in split screen on High: a caster only where it can show
 
-Perf session, 23 Dec 2026, last added to 08:47 UTC. Branch `wip/fix-seat-cascade-rule` 3ccb683f1, from main 10138c591.
+Perf session, 23 Dec 2026, last added to 08:57 UTC. Branch `wip/fix-seat-cascade-rule` 3ccb683f1, from main 10138c591.
 **Software drawing:** pictures and counts, nothing about frame rate.
 
 ## In short
@@ -22,8 +22,8 @@ The very same frame on a made clock: with the rule, without, and with it again a
 | 1 and 2 swapped: 112, 12 | 4 / 1 | 15 / 6 |
 | 2: 112, 12, the first player elsewhere | 4 / 0 | 8 / 0 |
 | 2, swapped: 20, 0 | 0 / 0 | 0 / 0 |
-| 3: 20, 0 | 0 / 0 | to come |
-| 4: 108.7, -12.1 | 65 / 10 | to come |
+| 3: 20, 0 | 0 / 0 | 0 / 0 |
+| 4: 108.7, -12.1 | 65 / 10 | 79 / 4 |
 
 The map's own sun stands about 9 degrees up, the second one about 12: the day is the harder case here.
 
