@@ -28091,7 +28091,8 @@ async function intermissionvoteFlow(browser) {
   await sim(page, (m) => void (globalThis.__lastSeconds = setInterval(() => (m.phaseEndTick = m.tick + 290), 100)));
   await cardAboveVote(page, 1280, 720);
   await cardAboveVote(page, 844, 390);
-  await page.setViewportSize({ width: 1280, height: 720 });
+  // (Back again: the card has its room in the first frame of the new size, not only when the vote next counts.)
+  await cardAboveVote(page, 1280, 720, 'made larger again, ');
   await page.keyboard.press('1');
   await sim(page, () => clearInterval(globalThis.__lastSeconds));
   const moved = await page.waitForFunction((was) => window.__cs?.ended || (window.__cs?.map && window.__cs.map !== was) || window.__cs?.phase?.() === 'countdown' ? true : null, before, { timeout: T(60000) }).then(() => true, () => false);
