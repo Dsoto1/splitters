@@ -16,7 +16,7 @@ that a bot match reaches its end by its own score or clock is the match tests' m
 | Won once more: the career counts it, Story stays as it was, so each win counts once | `story`; `recordStoryWin` writes nothing when nothing new is completed | main |
 | The next map opens and the sector reads In Progress | `story` | main |
 | The last map repairs the sector and gives its reward once | `campaignProgress.test.ts` | main |
-| After the match the card waits for the player; no vote carries them to an ordinary map | `story` with the vote on, 100 s, passes | `wip/fix-after-match` 10f6e5ea5, in LANE-B-NEXT-4 (STORY-VOTE; with GPT) |
+| After the match the card waits for the player; no vote carries them to an ordinary map | `story` with the vote on, 100 s, passes | main since 21defc169 (23 Dec, 06:12 UTC; STORY-VOTE) |
 | Won without a connection, on two devices, or with the save or its answer lost on the way | `storyOffline.test.ts` | main |
 | The browser's storage full or blocked | `storyStorageFull.test.ts` | main |
 | Each account and the guest keep their own; an old device's copy brings nothing back | `storyOwners.test.ts` (SV10) | main |
