@@ -163,10 +163,11 @@ export class ModeHud {
   /**
    * Breakthrough: the pool at this point of the message being read (null: not known, or no round on), and whether the
    * respawn you wait for is certain (the pool paid for it, a refill reached you, or a new round comes). The pool alone
-   * can't say: whoever's death took the last reinforcement comes back, and the next to fall doesn't.
+   * can't say: whoever's death took the last reinforcement comes back, and the next to fall doesn't. Null: nothing has
+   * said yet (a page that came in while they were down, or a side joined again).
    */
   private btLeft: number | null = null;
-  private btPaid = false;
+  private btPaid: boolean | null = null;
 
   /** What an event says about your next life in Breakthrough. */
   private btWait(ev: GameEvent): void {
@@ -176,7 +177,7 @@ export class ModeHud {
     if (ev.e === 'spawn' && ev.s === me) this.btPaid = false;
     else if (ev.e === 'kill') {
       const paid = this.btLeft !== null && this.btLeft > 0;
-      if (ev.victim === me) this.btPaid = paid;
+      if (ev.victim === me) this.btPaid = this.btLeft === null ? null : paid;
       if (paid && this.hud.team(ev.victim)?.id === this.teams[bt[2]!]?.id) this.btLeft!--;
     } else if (ev.e === 'bt') {
       // A refill goes to the fallen first: only one with something left over has surely reached you.
@@ -202,6 +203,10 @@ export class ModeHud {
     // (Read before what happened in the same message: event() goes on from the pool as it was.)
     this.btLeft = this.md?.bt?.[7] === BT_ROUND_PLAYING ? this.md.bt[4]! : null;
     this.md = md;
+    // Whoever only watches starts afresh when they join a side again: their last death says nothing about that wait. On a
+    // side with reinforcements there: a refill goes to the fallen first, and joining takes one, so one of them was yours.
+    if (md.bt && !this.myTeam) this.btPaid = null;
+    else if (this.btPaid === null && md.bt?.[7] === BT_ROUND_PLAYING && md.bt[4]! > 0) this.btPaid = true;
     this.hud.setModeScores(md.ts);
   }
 
@@ -324,8 +329,9 @@ export class ModeHud {
 
   /** Breakthrough's announcer: the same news worded for each side. */
   private btLine(ev: Extract<GameEvent, { e: 'bt' }>, mine: string | undefined): string {
-    const attacker = ev.team === mine;
     const o = ev.i !== undefined ? this.btObjective(ev.i) : null;
+    if (!mine) return this.btWatcherLine(ev, o);
+    const attacker = ev.team === mine;
     const me = this.slot();
     switch (ev.a) {
       case 'capture':
@@ -353,6 +359,31 @@ export class ModeHud {
       case 'pool':
         if (ev.n === 0) return attacker ? 'Out of reinforcements: last stand!' : 'Their reinforcements are spent!';
         return attacker ? 'Reinforcements running low!' : '';
+    }
+    return '';
+  }
+
+  /** The same for somebody who only watches: on no side. */
+  private btWatcherLine(ev: Extract<GameEvent, { e: 'bt' }>, o: { label: string; kind: string } | null): string {
+    const n = ev.n ?? 0;
+    const team = this.teamName(ev.team ?? null);
+    switch (ev.a) {
+      case 'capture':
+        return o?.kind === 'final' ? `${o.label} has fallen!` : `Zone ${o?.label} captured!`;
+      case 'plant':
+        return `Charge planted on ${o?.label}!`;
+      case 'defuse':
+        return `Charge on ${o?.label} defused!`;
+      case 'destroy':
+        return `Target ${o?.label} destroyed!`;
+      case 'sector':
+        return n + 1 >= this.sectors.length ? '' : `${this.sectors[n]?.name ?? `Sector ${sectorLetter(n)}`} taken!`;
+      case 'round':
+        return ev.team !== null && this.attackTeam === ev.team ? `${team} broke through!` : 'The line held!';
+      case 'start':
+        return `Round ${ev.n}: sides swapped. ${team} attack`;
+      case 'pool':
+        return ev.n === 0 ? `${team} are out of reinforcements!` : '';
     }
     return '';
   }
@@ -512,8 +543,10 @@ export class ModeHud {
       .join('');
     const current = this.sectors[active];
     const where = outcome !== BT_ROUND_PLAYING ? (outcome === BT_ROUND_ATTACKERS ? 'Broken through' : 'The line held') : current ? escapeHtml(current.name) : '';
-    const side = attacking ? 'Attack' : 'Defend';
-    parts.push(`<span class="ms bt-strip" data-bt-sector="${active}" data-bt-side="${attacking ? 'attack' : 'defend'}" style="color:${attacking ? '#ff8a3a' : '#5ab0ff'}"><b>${side}</b>${strip}<em>${where}${rounds > 1 ? ` · round ${round}/${rounds}` : ''}${next ? ` · next round in ${next}s` : ''}</em></span>`);
+    // (Whoever only watches is on neither side: who attacks, in no side's colour.)
+    const watching = !this.myTeam;
+    const [side, tone, words] = watching ? ['watch', '#f2f2f2', `Attacking: ${escapeHtml(this.teamName(this.attackTeam))}`] : attacking ? ['attack', '#ff8a3a', 'Attack'] : ['defend', '#5ab0ff', 'Defend'];
+    parts.push(`<span class="ms bt-strip" data-bt-sector="${active}" data-bt-side="${side}" style="color:${tone}"><b>${words}</b>${strip}<em>${where}${rounds > 1 ? ` · round ${round}/${rounds}` : ''}${next ? ` · next round in ${next}s` : ''}</em></span>`);
     parts.push(`<span class="ms bt-pool" data-bt-pool="${pool}" style="color:${pool === 0 ? '#ff4a3a' : pool < 10 ? '#ffb03b' : '#f2f2f2'}"><b>⚑</b><em>Reinforcements ${pool}</em></span>`);
     // The objectives in play.
     const near = (p: Vec3, r: number) => !!eye && Math.hypot(p.x - eye.x, p.z - eye.z) <= r && Math.abs(eye.y - 1.6 - p.y) < 2;
@@ -536,14 +569,18 @@ export class ModeHud {
       else word = `${progress}%${extra === BT_IN_BOTH ? ' · contested' : extra === BT_IN_ATTACKERS ? ' · taking' : extra === BT_IN_DEFENDERS ? ' · held' : ''}`;
       parts.push(`<span class="ms bt-obj" data-bt-obj="${escapeHtml(o.label)}" data-state="${state}" style="color:${state === BT_OBJ_DONE ? '#8a93a6' : color}"><b>${o.kind === 'target' ? '✱' : '◆'}</b><em>${escapeHtml(o.label)} ${word}</em></span>`);
       if (state === BT_OBJ_DONE) continue;
-      const label = o.kind === 'target' ? (state === BT_OBJ_PLANTED ? (attacking ? 'Defend' : 'Defuse') : attacking ? 'Plant' : 'Guard') : attacking ? (o.kind === 'final' ? 'Take' : 'Capture') : 'Hold';
+      const label = watching ? (o.kind !== 'target' ? 'Zone' : state === BT_OBJ_PLANTED ? 'Charge' : 'Target') : o.kind === 'target' ? (state === BT_OBJ_PLANTED ? (attacking ? 'Defend' : 'Defuse') : attacking ? 'Plant' : 'Guard') : attacking ? (o.kind === 'final' ? 'Take' : 'Capture') : 'Hold';
       mark(`bt_${i}`, at, color, o.label, label);
       if (actor === me && progress >= 0) parts.push(`<span class="ms me"><em>${state === BT_OBJ_PLANTED ? 'Defusing' : 'Planting'} ${progress}% — hold still</em></span>`);
-      else if (o.kind === 'target' && near(at, (e.kind === 'objective' ? e.radius : 2) + 0.2) && ((attacking && state === BT_OBJ_ACTIVE) || (!attacking && state === BT_OBJ_PLANTED))) {
+      else if (o.kind === 'target' && near(at, (e.kind === 'objective' ? e.radius : 2) + 0.2) && ((attacking && state === BT_OBJ_ACTIVE) || (!attacking && !watching && state === BT_OBJ_PLANTED))) {
         parts.push(`<span class="ms me"><em>${escapeHtml(this.hud.useKey())}: ${attacking ? 'plant a charge' : 'defuse'}, then hold still</em></span>`);
       }
     }
     if (current && need > (current.need ?? need) && outcome === BT_ROUND_PLAYING) parts.push(`<span class="ms" style="color:#ff7a5a"><em>Targets: ${gone} of ${current.need} destroyed (${need} to choose from)</em></span>`);
+    // One side has nobody: the clock stands (breakthrough.ts, wait), and this says why until somebody comes.
+    const [attackers, defenders] = [this.attackTeam, this.teams.find((t) => t.id !== this.attackTeam)?.id];
+    const empty = outcome !== BT_ROUND_PLAYING ? null : attackers && !this.hud.hasTeam(attackers) ? 'attacks' : defenders && !this.hud.hasTeam(defenders) ? 'defends' : null;
+    if (empty) parts.push(`<span class="ms bt-empty" style="color:#f2f2f2"><em>Nobody ${empty}: the clock waits</em></span>`);
     // Left behind the line: the warning, then it hurts.
     const behind = md.bf?.find(([slot]) => slot === me);
     if (this.warning) {
@@ -554,7 +591,7 @@ export class ModeHud {
         this.warning.classList.toggle('hurting', behind[1] === 0);
       }
     }
-    this.hud.waitLabel = attacking && pool === 0 && !this.btPaid ? 'Out of reinforcements' : 'Respawning…';
+    this.hud.waitLabel = (!attacking && !watching) || pool > 0 || this.btPaid ? 'Respawning…' : this.btPaid === null ? 'Waiting to come back' : 'Out of reinforcements';
   }
 
   dispose(): void {

@@ -65,6 +65,11 @@ export class MapVoteHud {
     return !!this.state && !this.panel.hidden;
   }
 
+  /** Seconds until the vote on the screen closes, as the host last said (0 once it has; null: there is none). */
+  get left(): number | null {
+    return this.open ? this.state!.left : null;
+  }
+
   /** The vote as the host sends it (null: over). */
   update(v: VoteState | null): void {
     const fresh = !!v && (!this.state || this.state.o.map((o) => o.map).join() !== v.o.map((o) => o.map).join());
