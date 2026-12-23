@@ -332,6 +332,65 @@ describe('the view after edits is what a fresh view draws', () => {
     ]), 180_000);
 });
 
+/**
+ * A road through a buried road tunnel ends at its mouths (map/pathTunnels.ts), and those move with the tunnel's tiles:
+ * the ground's heights often stay as they are, only what is cut out of it changes.
+ */
+describe('a road through a tunnel, as the tunnel is edited', () => {
+  /** An 8 m hill, a road through it (laid into the ground or not) in a tunnel over cells -3 to 2 (8 m each), and a road up on it. */
+  const hill = (lay: boolean): MapDocument => {
+    const d = newMapDocument('Tunnel');
+    const terrain = newTerrain(160, 2);
+    terrain.heights.fill(800);
+    const path = (id: string, points: [number, number, number][], lay: boolean) => ({ id, points, closed: false, uses: ['road'], width: 6, style: 'asphalt', lay });
+    return {
+      ...d,
+      terrain,
+      paths: [path('road', [[0, 0, -60], [0, 0, 60]], lay), path('over', [[-60, 8, 40], [60, 8, 40]], true)] as MapDocument['paths'],
+      classicStructure: { ...d.classicStructure, tiles: tunnel(-3, 2) },
+    };
+  };
+  const tunnel = (south: number, north: number) =>
+    Array.from({ length: north - south + 1 }, (_, i) => ({ id: `tile_${i}`, tile: `core.tunnel_road_wide_${i && south + i !== north ? 'straight' : 'portal'}`, x: 0, y: south + i, z: 0, rotation: south + i === north ? 2 : 0 }) as MapDocument['classicStructure']['tiles'][number]);
+  /** Where the road is drawn along it: [from, to] for each stretch. */
+  const stretches = (view: View): number[][] => {
+    const m = view.scene.meshes.find((x) => x.name === 'edpath_road')!;
+    const at = m.getVerticesData('position') ?? [];
+    const rows = [...new Set(Array.from({ length: at.length / 3 }, (_, i) => Math.round(at[i * 3 + 2]! * 100) / 100))].sort((a, b) => a - b);
+    const out: number[][] = [];
+    for (const z of rows) out.length && z - out[out.length - 1]![1]! < 4 ? (out[out.length - 1]![1] = z) : out.push([z, z]);
+    return out;
+  };
+
+  it.each([true, false])('moved, a piece out of its middle, its far end off, all of it gone, each undone: the road ends where the tunnel does (laid into the ground: %s)', async (lay) => {
+    const h = new EditHistory(hill(lay));
+    const view = newView();
+    const ground: Show = { level: 0, showAll: false };
+    await draw(view, h.doc, ground);
+    expect(stretches(view)).toEqual([[-60, -28], [20, 60]]);
+    const tiles = () => h.doc.classicStructure.tiles;
+    const steps: [string, () => void, number[][]][] = [
+      ['one cell on', () => h.execute('Move', { kind: 'updateTiles', before: tiles(), after: tiles().map((x) => ({ ...x, y: x.y + 1 })) }), [[-60, -20], [28, 60]]],
+      ['undone', () => void h.undo(), [[-60, -28], [20, 60]]],
+      // (Under a road that isn't laid no height changes here, only what is cut out of the ground.)
+      ['a piece taken out of its middle', () => h.execute('Delete', { kind: 'removeTiles', tiles: tiles().slice(2, 3) }), [[-60, -28], [-12, -4], [20, 60]]],
+      ['undone too', () => void h.undo(), [[-60, -28], [20, 60]]],
+      ['its far end taken off', () => h.execute('Delete', { kind: 'removeTiles', tiles: tiles().slice(-2) }), [[-60, -28], [4, 60]]],
+      ['undone again', () => void h.undo(), [[-60, -28], [20, 60]]],
+      ['all of it gone', () => h.execute('Delete', { kind: 'removeTiles', tiles: tiles() }), [[-60, 60]]],
+      ['and back', () => void h.undo(), [[-60, -28], [20, 60]]],
+    ];
+    for (const [name, step, want] of steps) {
+      step();
+      await draw(view, h.doc, ground);
+      expect(stretches(view), name).toEqual(want);
+      const fresh = newView();
+      await draw(fresh, h.doc, ground);
+      expect(shown(view), name).toEqual(shown(fresh));
+    }
+  }, 120_000);
+});
+
 describe('what a thing is drawn from', () => {
   const thing = (e: object): MapEntity => ({ yaw: 0, ...e }) as unknown as MapEntity;
   const things = [

@@ -1,4 +1,4 @@
-import { terrainHeightAt, type TerrainData } from '@tiletrigger/shared';
+import { terrainHeightAt, type RibbonPlan, type TerrainData } from '@tiletrigger/shared';
 
 /**
  * The triangles of a ribbon laid on the ground (a walk, a road, its paint): rows of points across it, each a hair over
@@ -9,11 +9,8 @@ import { terrainHeightAt, type TerrainData } from '@tiletrigger/shared';
  * triangle is as it was: on even ground the ribbon is the one it always was.
  */
 
-/** Points across a ribbon, x, y, z for each from its left edge to its right, row by row, and how far along it each row is. */
-export interface RibbonRows {
-  rows: number[][];
-  s: number[];
-}
+/** Points across a ribbon, x, y, z for each from its left edge to its right, row by row, and how far along it each row is (pathTunnels.ts). */
+export type RibbonRows = RibbonPlan;
 
 /** The ground a ribbon lies on, and how far over it. */
 export interface RibbonGround {
@@ -44,10 +41,10 @@ interface Corner {
 }
 
 export function ribbonTriangles(road: RibbonRows, uv?: (col: number, s: number) => [number, number], keep?: (s: number) => boolean, ground?: RibbonGround | null): RibbonTriangles {
-  const { rows, s } = road;
+  const { rows, s, along, gaps } = road;
   const cols = (rows[0]?.length ?? 3) / 3 - 1;
   const out: RibbonTriangles = { positions: [], uvs: [], indices: [] };
-  const kept = (r: number) => !keep || keep((s[r]! + s[r + 1]!) / 2);
+  const kept = (r: number) => !gaps?.has(r) && (!keep || keep((s[r]! + s[r + 1]!) / 2));
   const folds = ground && rows.length > 1 ? new Folds(rows, cols, ground, kept) : null;
   for (let r = 0; r + 1 < rows.length; r++) {
     if (!kept(r)) continue;
@@ -56,7 +53,8 @@ export function ribbonTriangles(road: RibbonRows, uv?: (col: number, s: number) 
       const row = rows[at]!;
       for (let c = 0; c <= cols; c++) {
         out.positions.push(row[c * 3]!, row[c * 3 + 1]!, row[c * 3 + 2]!);
-        const [u, v] = uv ? uv(c, s[at]!) : [c / cols, s[at]! / 4];
+        const far = along?.[at]![c] ?? s[at]!;
+        const [u, v] = uv ? uv(c, far) : [c / cols, far / 4];
         out.uvs.push(u, v);
       }
     }
