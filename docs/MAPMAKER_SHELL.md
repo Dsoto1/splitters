@@ -231,6 +231,8 @@ of C4", the storey) and its cover ("full: bullets stop"), and the wall gets a st
   - A tile's doorway holds a **door entity**, as before: "Hang a door" places one fitted to the doorway; the card edits
     it (kind, opened by, starts open, the same button rule).
 - **Linked copies** share the wall (and its door's options); a button's rule names the copy that was clicked.
+- **A mirrored building's** wall shows its place, its cover and what it is built as, and why nothing changes it there: no
+  Build tool works on a mirrored building (M turns it back, or Open in designer).
 
 ## What retired
 
