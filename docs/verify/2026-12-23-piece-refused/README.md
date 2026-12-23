@@ -33,4 +33,19 @@ Columns: the red container, the jeep, a turret, the launcher waiting on the map,
   somebody has taken it, so its glow is gone too.
 - 13 unit tests (`packages/client/test/pieceRefused.test.ts`) cover each kind, a gun changed there and back during the wait and a city's
   fronts; each fails without the repair.
-- **Not played:** leaving the match while a file is still being asked for, a city's fronts and streets, Medium and High.
+
+## The rest, the same evening (20:12 to 20:39 UTC)
+
+The same build with the repair (4ab9ae168), software drawing, one page each, [rest.mjs](rest.mjs) and, for the levels, missing.mjs.
+
+| Played | Found |
+|---|---|
+| Another gun taken up while the rifle's files are refused | the shotgun comes into both hands; a rifle that arrives late doesn't take its place in the 75 s we watched; the rifle is there when it's taken up again (6 of 6 checks) |
+| City fronts refused, Halcyon Station and Glasswork Office | none stand; 4 s after the line is back they come by themselves (4 of 4 on each) |
+| Medium | container, jeep, turrets, tires, launcher and both players' rifles are there within 5 s of the line |
+| High | the same, all within 12 s of the line; the red container and the tires come last |
+| Errors, a crash report on offer | none in any of them |
+
+![Medium just after the line is back, High two minutes later](medium-high.jpg)
+
+In the first picture on Medium the own rifle hasn't been drawn up yet; in the last row somebody has taken the launcher.

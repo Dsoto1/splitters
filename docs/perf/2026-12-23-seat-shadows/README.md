@@ -162,3 +162,11 @@ trees' levels change all along the way (at most 3 of 890 at full detail and 65 t
 frame and more than 1 ms in 7 of 121 frames; without the cure 0.1 ms, since nothing changes. Whole frames on this machine:
 median 48 ms with, 44 without; the longest 240 and 260. These times are this machine's, not a player's. (A first try had a
 fault in the script, every tree at full detail, and counts for nothing.)
+
+## A square of grass on St. Jasper's road (seen in the pictures above; 20:09 UTC)
+
+`slab.jpg` (left two players, right one; main f97425a37, High, software), `slab.mjs`: looking west from `spawn_2910`, eye at 182.41, -0.61,
+-15.73, pitch -0.05, a flat dark green square lies on the road at the lower left. It is there with one player and with two, on main
+a749d4fb7 and on f97425a37 alike, so neither split screen nor the last two drawing rounds make or cure it. Hiding the merged level mesh
+`map_merged_512_1:-1` takes it away and shows the road's grey. By its edges it is one cell of the ground, x 180 to 182.5, z -17.5 to -20. The lead stood there
+with one player on a local build and saw none; why isn't known. Not looked into further.
