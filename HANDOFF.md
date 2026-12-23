@@ -50,7 +50,11 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - **Known so far (28 recorded runs):** late in 3 of 3 runs where seat 2 fires in the first phase after the probe freezes the page clock, main included; in 0 of the other 25. Only the first round, then 1 frame.
 - **To test first:** whether it is the probe (seat 2's lead over the match, built up while the page ran slowly before the freeze) or happens in play on a slow device.
 
-## Claim (2026-12-22 23:45 UTC, lane B core-feel session): ART01-SILT-FLOW, second round, pictures and numbers only (lead's order 23:02; lane A's request in `proto/art01-silt-flow` 1fab957e1)
+## Claim (2026-12-23 00:15 UTC, lane B core-feel session): LAMP-FADE option A, isolated pictures only (GPT MASTER 221ffc9c49; lead's order 23:02 UTC)
+- `proto/lamp-fade` from `wip/lane-b-next-4` e0d4c59d3: one new file and one call in view.ts, `?lampfade=old` for today's look. Never merges. No material table, no threshold, no bot sight, no map changed.
+- Diamond Park, Cormorant Isle and Mercy Ward at night, Bunker Cross by day; dark and light characters with the enemy marker, held guns, props, plants; Low too; both seats; Reduce flashing with muzzle and blast light near characters; shader warm-up counts and frame cost.
+
+## Done, claim released (00:00 UTC 2026-12-23; result: docs/core-feel/2026-12-22-silt-flow.md, "Second round"). Claim (2026-12-22 23:45 UTC, lane B core-feel session): ART01-SILT-FLOW, second round, pictures and numbers only (lead's order 23:02; lane A's request in `proto/art01-silt-flow` 1fab957e1)
 - The same bank, cameras and base (4032b904c) as docs/core-feel/2026-12-22-silt-flow.md, with lane A's second `patterns.ts`. Work on `proto/art01-silt-flow-b`, never landed; no lane A file changed, and no line of `waterVisuals.ts` (perf's `wip/fix-warm-rest`) touched.
 - Before it, the same session: how often bots stop (docs/core-feel/2026-12-22-still-open.md, row 5), measurement only.
 
