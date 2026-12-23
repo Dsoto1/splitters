@@ -3,7 +3,7 @@
 // every body, squad spawns refuse a teammate outside the play area, and nobody stays outside it.
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUTTON_CROUCH, BUTTON_PRONE, DEFAULT_RULES, buildMapGeometry, initPhysics, loadMap, type GameEvent, type MapDocument } from '../src/index.ts';
+import { BUTTON_CROUCH, BUTTON_PRONE, DEFAULT_RULES, buildMapGeometry, initPhysics, loadMap, type GameEvent, type MapDocument, type MapEntity } from '../src/index.ts';
 import { Match, OUT_OF_BOUNDS, initNavigation, type Combatant } from '../src/match.ts';
 import { TICK_RATE } from '../src/sim/constants.ts';
 import { makeMap } from './helpers.ts';
@@ -83,6 +83,37 @@ describe('outside the play area', () => {
     expect(match.inPlay({ x: 8, y: 0, z: 8 })).toBe(true);
     expect(match.inPlay({ x: -7, y: 0, z: 8 })).toBe(false);
     match.destroy();
+  });
+
+  /** A walled yard 32 by 8 m on open ground; its only way out is a gap at the east end, too narrow for the navmesh, not for a body. */
+  function longYard(gap: number): MapDocument {
+    const map = makeMap(Array.from({ length: 30 }, (_, i) => ({ id: `y${i}`, tile: 'core.yard', x: i % 6, y: Math.floor(i / 6), z: 0, rotation: 0 as const })), [[20, 0, 32]]);
+    const end = (8 - gap) / 2;
+    const walls: [number, number, number, number][] = [[20, 3.8, 32.8, 0.4], [20, 12.2, 32.8, 0.4], [3.8, 8, 0.4, 8], [36.2, 4 + end / 2, 0.4, end], [36.2, 12 - end / 2, 0.4, end]];
+    walls.forEach(([x, z, w, d], i) => map.entities.push({ id: `wall${i}`, kind: 'block', position: [x, 0, z], size: [w, 3, d], yaw: 0, pitch: 0, material: null, tint: null, behaviour: 'solid', trigger: null } as unknown as MapEntity));
+    return map;
+  }
+
+  it('the answer on a spot does not depend on who asked first', () => {
+    const spots = [6, 10, 14, 18, 22, 26, 30, 34];
+    const ask = (gap: number, xs: number[], strict: boolean) => {
+      const match = new Match(longYard(gap), DEFAULT_RULES['core.deathmatch']);
+      const out = new Map(xs.map((x) => [x, match.inPlay({ x, y: 0.05, z: 8 }, strict)]));
+      match.destroy();
+      return out;
+    };
+    for (const strict of [false, true]) {
+      const alone = new Map(spots.map((x) => [x, ask(0.9, [x], strict).get(x)!]));
+      const near = spots.filter((x) => alone.get(x));
+      expect([near.length > 0, near.length < spots.length]).toEqual([true, true]);
+      // From the far end to the gap: a spot with a way out keeps it, whoever stood far from the gap before.
+      const farFirst = ask(0.9, spots, strict);
+      expect(near.filter((x) => !farFirst.get(x))).toEqual([]);
+      const nearFirst = ask(0.9, [...spots].reverse(), strict);
+      expect(near.filter((x) => !nearFirst.get(x))).toEqual([]);
+      // No gap: outside, everywhere and each time.
+      expect([...ask(0, [...spots, ...spots], strict).values()].some(Boolean)).toBe(false);
+    }
   });
 
   it('a squad never spawns beside a teammate outside it', () => {

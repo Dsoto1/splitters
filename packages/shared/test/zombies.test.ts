@@ -180,6 +180,34 @@ describe('zombies mode', () => {
     expect(out).toEqual([]);
   });
 
+  /**
+   * Open ground, 40 m a side, with two decks 3.5 m up: a closed room (walls all round, a sill 1.2 m high under its one
+   * window) and an open ledge. Neither has stairs.
+   */
+  function decks(): MapDocument {
+    const map = makeMap(Array.from({ length: 25 }, (_, i) => ({ id: `y${i}`, tile: 'core.yard', x: i % 5, y: Math.floor(i / 5), z: 0, rotation: 0 as const })), [[16, 0, 30]]);
+    map.metadata.supportedModes = ['core.zombies'];
+    const block = (id: string, position: Vec3, size: [number, number, number]) => map.entities.push({ id, kind: 'block', position: [position.x, position.y, position.z], size, yaw: 0, pitch: 0, material: null, tint: null, behaviour: 'solid', trigger: null } as unknown as MapDocument['entities'][number]);
+    for (const [id, x] of [['room', 6], ['ledge', 26]] as const) block(id, { x, y: 3.1, z: 6 }, [8, 0.4, 8]);
+    for (const dx of [-3.8, 3.8]) block(`wall${dx}`, { x: 6 + dx, y: 3.5, z: 6 }, [0.4, 3, 8]);
+    block('back', { x: 6, y: 3.5, z: 2.2 }, [8, 3, 0.4]);
+    block('sill', { x: 6, y: 3.5, z: 9.8 }, [8, 1.2, 0.4]);
+    return map;
+  }
+
+  it('a wave never rises in a closed room upstairs: the ground under its floor is no way down', () => {
+    const match = new Match(decks(), DEFAULT_ZOMBIES_RULES, 3);
+    match.addHuman('me');
+    match.step();
+    const up = match.nav.places().filter((p) => Math.abs(p.y - 3.5) < 0.5);
+    const room = up.filter((p) => p.x < 12);
+    const ledge = up.filter((p) => p.x > 20);
+    expect([room.length > 0, ledge.length > 0]).toEqual([true, true]);
+    expect(room.filter((p) => match.inPlay(p, true))).toEqual([]);
+    // (An open ledge as high as the room still counts: there they only have to step off.)
+    expect(ledge.filter((p) => !match.inPlay(p, true))).toEqual([]);
+  });
+
   it('is offered on every map', () => {
     expect(playableModes(yard())).toContain('core.zombies');
   });
