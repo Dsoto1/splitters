@@ -67,6 +67,11 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - Parked on 20 December until save safety and the M01 chain were on main; both are. Base `wip/lane-b-next-4` 5addbd92f; the arms are that base, base with hull and crowd (`wip/fix-bot-hull-west-face` ead785929), base with the slab as well (`wip/fix-bot-fall-rest` cc6495774). Sky Islands 16 seeds, Diamond Park 24, Iron Maw 12: kills in all and by bot-minute alive, captures, stuck, loops, falls.
 - No product file is written. If a repair is worth it, its functions in `packages/shared/src/bots/brain.ts` and `hulls.ts` are named here first (lane A's `linkClock`, `watchLink` and `parkourMove` stay lane A's); no check without the lead's word; CQ01-PROJ-SHOT goes first at any moment.
 
+## Claim (2026-12-23 09:15 UTC, lane B core-feel session, by the lead): BELT-ROCKS, our own rocks and logs past the border
+
+- Branch `wip/belt-rocks` from main 04b5b43ac. **Files:** `packages/client/src/backdrop.ts` only (`BELTS`, `THEME_BELTS`, the scale of each kind) and its own tests. Same seeds, number and places of copies.
+- Kit list: docs/coordination/2026-12-23-belt-kit-list.md. Pictures and cost to the lead, then the owner, before it lands. No merge of main, no prepush, no check before the lead says so.
+
 ## Claim (2026-12-23 00:56 UTC, lane B core-feel session, by the lead): BELT-PAINT, new walls for the buildings outside 19 maps (owner's yes, 00:49 UTC)
 - `wip/fix-belt-paint`: `packages/client/src/backdrop.ts` (`cityBlock`, `THEME_BELTS`), `packages/client/test/beltPaint.test.ts`, CHANGELOG. As pictured (`proto/belt-paint-dark-concrete` 909faafdc); no map file, no map format number, no hub file.
 - First the two views and Low's memory that GPT asks for, then the change with its failing test; it lands after LANE-B-NEXT-4.
