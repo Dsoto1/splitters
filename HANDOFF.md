@@ -8,6 +8,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 ## Claim (2026-12-23 06:21 UTC, lane B weapons session): CQ01-PROJ-SHOT, Option A (owner's approval 22 Dec; the lead's word 06:21 UTC)
 - Branch `wip/cq01-proj-shot` from `check/lane-b-next-5-20261223` 9180632a4. Order of work: docs/core-feel/2026-12-23-proj-shot-order.md. No prepush and no check before the lead says so.
 - `packages/shared/src/sim/match.ts`: only `fireNow` and a new helper beside `shotSeq`. `packages/client/src/game/view.ts`: only `remoteFlash`, `kick` and a new `holds`. `packages/client/src/game/session.ts`: only the `shot` handler. `packages/client/src/game/ownRounds.ts`: `OwnRounds.shot`. `tools/bots/feel.ts`; `e2e/run.mjs` (`splitscreen10`, `flashing11`, the split-screen flicker moment) with its flow lists; tests of these; CHANGELOG, GUNPLAY_SPEC, BOTS.md, LOOK.md.
+- **STORMVOLT-BURST rides on the same branch as a commit pair of its own** (the lead's word 06:45 UTC): `packages/client/src/game/prediction.ts`, only the burst part of the trigger rules; `packages/client/test/burstPrediction.test.ts`.
 - Other writers in the first three files keep their own functions (core-feel, lane A, split-screen). Nothing under `packages/server`, `maps` or `content`.
 - With the lead's word (06:58 UTC): `heard` in `content/weapons/tank_cannon.json`, `mount_rockets.json` and `speeder_guns.json` with the generated table (MOUNT-HEARD), and STORMVOLT-BURST (06:44 UTC): `packages/client/src/game/prediction.ts`, only the burst part of `trigger()`. No other content file.
 
