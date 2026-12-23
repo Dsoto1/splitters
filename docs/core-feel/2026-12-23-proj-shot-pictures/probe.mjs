@@ -13,8 +13,8 @@ console.log('playing', Date.now() % 1e7);
 await sim((m) => { m.phaseEndTick = Infinity; m.rules.scoreLimit = 0; for (const c of m.combatants()) if (c?.bot) { const t = c.bot.think.bind(c.bot); c.bot.nextMountTick = 1e15; c.bot.think = (v) => ({ ...t(v), buttons: 0, forward: 0, right: 0 }); } });
 
 // The rider and gunman: a bot whose inputs we write. `who` = its slot.
-const who = await sim((m) => { const b = m.slots.find((c) => c?.bot); b.queue.push = (...a) => Array.prototype.push.apply(b.queue, a.map((i) => ({ ...i, forward: 0, right: 0, buttons: b.queue.fire ?? 0, yaw: b.queue.yaw ?? 0, pitch: 0.05 })));
-  setInterval(() => { b.health = b.maxHealth; b.spawnShield = 0; if (globalThis.__w) { b.current = globalThis.__w; b.raiseTicks = 0; } if (globalThis.__at) { const a = globalThis.__at; const me = m.slots.find((c) => c && !c.bot); if (!me.mount) me.move = { pos: { ...a.me }, velY: 0, grounded: true }; if (!b.mount && a.bot) b.move = { pos: { ...a.bot }, velY: 0, grounded: true }; } }, 16);
+const who = await sim((m) => { const b = m.slots.find((c) => c?.bot); b.queue.push = (...a) => Array.prototype.push.apply(b.queue, a.map((i) => ({ ...i, forward: 0, right: 0, buttons: b.queue.fire ?? 0, yaw: b.queue.yaw ?? 0, pitch: 0.05, ...(globalThis.__w ? { weapon: globalThis.__w } : {}) })));
+  setInterval(() => { for (const x of m.mounts) if (x.alive && x.def.health) x.health = x.def.health; b.health = b.maxHealth; b.spawnShield = 0; if (globalThis.__w) { b.current = globalThis.__w; b.raiseTicks = 0; } if (globalThis.__at) { const a = globalThis.__at; const me = m.slots.find((c) => c && !c.bot); if (!me.mount) me.move = { pos: { ...a.me }, velY: 0, grounded: true }; if (!b.mount && a.bot) b.move = { pos: { ...a.bot }, velY: 0, grounded: true }; } }, 16);
   for (const c of m.slots) if (c?.bot && c !== b) c.move = { pos: { x: 120, y: 1, z: 40 + c.slot * 2 }, velY: 0, grounded: false };
   return b.slot; });
 await page.evaluate((who) => {
@@ -28,7 +28,8 @@ await page.evaluate((who) => {
 async function shoot(name, mine, yaw) {
   await page.evaluate((mine) => { window.__log = []; window.__pics = []; window.__arm = true; if (mine) window.__autoInput = { forward: 0, right: 0, buttons: 2 }; }, mine);
   if (!mine) await sim((m, me, who) => void (m.slots[who].queue.fire = 2), who);
-  await page.waitForFunction((k) => window.__log.some((l) => l[0] === k), mine ? 'kick' : 'holds', { timeout: 40000 }).catch(() => console.log(name, 'NO SHOT'));
+  await page.waitForFunction((k) => window.__log.some((l) => l[0] === k), mine ? 'kick' : 'holds', { timeout: 40000 }).catch(() => null);
+  if (!mine) console.log(name, JSON.stringify(await sim((m, me, who) => { const b = m.slots[who]; const w = b.weapons.get(b.current); return { alive: b.alive, cur: w?.def.id, mag: w?.mag, res: w?.reserve, raise: b.raiseTicks, cd: b.fireCooldown, rel: b.reloadTicks, q: b.queue.length, fire: b.queue.fire, mount: b.mount, pos: b.move.pos }; }, who)));
   await page.waitForFunction(() => window.__pics.length >= 2, null, { timeout: 20000 }).catch(() => {});
   await sim((m, me, who) => void (m.slots[who].queue.fire = 0), who);
   const r = await page.evaluate(() => { window.__autoInput = { forward: 0, right: 0, buttons: 0 }; window.__arm = false; return { log: window.__log, pics: window.__pics }; });
@@ -39,7 +40,7 @@ const face = (l) => page.evaluate((l) => Object.assign(window.__cs.input, l), l)
 const only = process.argv[4]?.split(',');
 for (const [id, seat] of [['tank', 1], ['hauler', 1], ['turret_rocket', 0], ['speeder', 0], ['skyfighter', 0], ['gunship', 0]]) {
   if (only && !only.includes(id)) continue;
-  for (const mine of [false, true]) {
+  for (const mine of process.argv[5] === 'seat' ? [true] : [false, true]) {
     const at = await sim((m, me, [id, seat, who, mine]) => {
       const bot = m.slots[who]; for (const c of [me, bot]) if (c.mount) m.leaveMount(c, false);
       const b = m.mounts.find((x) => x.def.id === id && x.alive); if (!b) return null;
