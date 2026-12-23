@@ -50,6 +50,7 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: deleting one of My styles names the structures in My structures that wear it; without it they take the theme's look on another map.
 - Fixed: MapMaker's Ramp tool says when a ramp is walkable for players but too steep for bots (over 36°); it promised bots up to 50°.
 - Fixed: on a server with more places than the map's team sizes (Frost Basin set to 48 v 48, say), one player joining or leaving no longer replaces most of the bots; only the one bot makes room or comes back, and the others keep their lives and scores.
+- Fixed: a player who takes the place of a bot sitting in a vehicle appears at their own start at once; they were drawn gliding there from the vehicle's seat for a quarter of a second.
 - Fixed: a friend joining a game you host in your browser is no longer thrown out now and then just as they get in ("lost the connection to the host").
 - When a game's map has something new that your open page doesn't know yet, the menu now says to reload the page, at once. Before, it said "invalid map", or tried again for a minute or two.
 - Fixed: on Iron Coast, the shore past the map's east and west sides meets the map's edge with no gap to see through, and the dark slab over the trees by the beach is gone.
