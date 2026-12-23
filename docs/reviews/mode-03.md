@@ -4,7 +4,7 @@
 
 - **Base:** main `0405fcfc89a9b94b91d0a89c85c539079dafe481`; every line number is that commit's. Brief: GPT's MASTER `0097077e3`, "Mode worker briefs".
 - **Method:** source, tests, stored results and docs, read only. No build, game, test, measurement or picture was made for this. **"Demonstrated" means the code path is complete in source; none of it has been reproduced in a running match.** Each fix should start with the failing test named in its acceptance case.
-- **Kept as decided:** the swap after round N − 1, rounds won staying with the team, no respawns within a round, Classes as a setting, unlocks, the full final tick, the timers.
+- **Kept as decided:** the swap after round N − 1, rounds won staying with the team, no respawns within a round, Classes as a setting, unlocks, the full final tick, the round timers. Added 2026-12-23: the last round finishes (D1).
 
 ## Ranked findings
 
@@ -108,7 +108,7 @@ No live claim or planned fix for these turned up in QUEUE, HANDOFF, either lane'
 - **Scoring:** one point a round. The board, banner and career agree, and a level score at time is a draw. Plants and defuses are credited to the player.
 - **Bots:** all attackers go for one site a round and take turns by round number, so the choice is predictable. Defenders split by slot. The bomb goes to the first person on the attacking side, so with one person among bots it is always them.
 - **HUD:** the live fuse is there ("Planted at A · 32s"). Missing: the round clock (F6), who is defusing and a Use hint (F4).
-- **Edge cases:** the match clock can end the match with a bomb burning. The existing `overtime()` hook could let that round finish, but that is a rule change (D1).
+- **Edge cases:** the match clock can end the match with a bomb burning. The existing `overtime()` hook could let that round finish, and the owner has approved that (D1).
 - **Planned:** nothing queued on defusing. Shingle Point (attackers won 20 % of the first four rounds) waits for its map rework.
 
 ### Hostage Rescue
@@ -141,9 +141,23 @@ No live claim or planned fix for these turned up in QUEUE, HANDOFF, either lane'
 
 A successor that is an older build restarts Breakthrough from sector A, as designed (`docs/core-feel/2026-12-21-mixed-versions.md`).
 
-## Design ideas for the owner (not faults)
+## Approved by the owner: D1, the last round finishes
 
-- **D1. Let the last round finish** when the match clock runs out in Bomb and Hostage. Recommended: a burning bomb and led hostages are the best moments to cut off. Cost: up to one more round.
+**Owner, 2026-12-23: "let the last Bomb or Hostage round finish".** Not built yet. Likely lead: A, shared rules. Size: S.
+
+- **Rule.** When the match clock runs out during a Bomb or Hostage Rescue round, that round plays to its normal end, and then the match ends on the rounds won. This holds whatever the score. No new round starts. If time runs out in the break between rounds, the match ends then, as now. A level score is still a draw. Elimination is unchanged.
+- **How long.** The round's own clock still applies: at most 115 s more in Bomb, or about 155 s with a late plant, and 150 s in Hostage Rescue.
+- **Smallest change.** Both modes get the existing `overtime()` hook (`modes/types.ts:168`, asked every tick at `match.ts:2888`). It returns true while a round is live and both sides have someone. Winning the round starts the break, so the hook turns false and the match ends in the same tick.
+- **Tell players once:** "Time's up: last round", a `msg` event like CTF's overtime line. The HUD's timer is blank at 0 (`hud.ts:1151`), so F6's round clock should land with this, or the last round has no clock at all.
+- **Traps.**
+  - Return false when a side is empty. The warm-up branch keeps restarting the round's clock, so the match would never end.
+  - Don't add `clock()` or `inOvertime()`. The checkpoint then carries 0 s left, and a successor reaches the last round again by itself 1 s later. With `clock()` alone it would take the round's seconds as match time.
+- **Handoff.** In the last round it starts that round afresh, as any handoff does today, and players may see the message twice. No checkpoint or wire change.
+- **Accept when,** in both modes: time runs out mid-round and the round plays on, then the match ends on the tick it is won, with that round counted; a bomb burning at time up can still blow or be defused; time up in the break ends the match at once; 3-2 can become a 3-3 draw; a side leaving in the last round ends the match; a handoff in the last round plays one more round and no further; no time limit and Elimination play as before.
+- **Docs in the same commit:** GAME_MODES, "Bomb and Hostage Rescue", and a CHANGELOG line.
+
+## Design ideas for the owner (not faults, not decided)
+
 - **D2. Two rounds by default in Breakthrough,** so both teams attack. The 12-12 review suggested it. Cost: a match about twice as long. Alternative: keep one round and offer the swap as a rematch.
 - **D3. End Breakthrough's round 2** once the second team has taken more sectors than the first. Cost: the finish at the fort is sometimes skipped.
 - **D4. Vary Bomb:** the attacking bots pick a site at random from the match's seed, and the bomb goes to a different player each round.
@@ -155,7 +169,8 @@ Cheapest first; F4 ranks highest for players but needs bot matches to compare.
 1. **F1 and F3:** client only, no wire or rule change, one menu/HUD fix batch.
 2. **F4:** with before and after bot matches on two maps.
 3. **F2, then F5:** lane A, separate commits. Both touch how people come back into a round.
-4. **F6 and F7:** together, as one HUD pass.
+4. **D1 with F6:** the approved last round, and the clock it needs.
+5. **F7.**
 
 F2 and F5 also apply to Elimination, which is MODE-01's; one fix should cover all three modes.
 
