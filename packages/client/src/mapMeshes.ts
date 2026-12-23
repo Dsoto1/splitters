@@ -438,6 +438,12 @@ export class MapStyler {
   /** The surface style each level and terrain mesh is drawn in (for merging, levelMerge.ts). */
   private readonly styleOf = new Map<Mesh, ResolvedStyle>();
 
+  /** A level or terrain mesh thrown away: out of `styleOf` too, or it stays in memory (every edit in MapMaker throws some away). */
+  private drop(m: Mesh): void {
+    this.styleOf.delete(m);
+    m.dispose();
+  }
+
   /** `share`: reuse another styler's textures and materials (a second mesh set in the same scene, e.g. MapMaker's ghosted levels). */
   constructor(
     private readonly scene: Scene,
@@ -509,7 +515,7 @@ export class MapStyler {
     this.meshes = [...groups.entries()].map(([key, g]) => this.groupMesh(key, g, name, keep, kept));
     this.built = keep === false ? [...groups.values()].map((g, i) => ({ faces: g.faces, solid: (this.meshes[i]!.material?.alpha ?? 1) >= 0.99 })) : [];
     const staying = new Set(this.meshes);
-    for (const m of old) if (!staying.has(m)) m.dispose();
+    for (const m of old) if (!staying.has(m)) this.drop(m);
     this.boxMeshes = kept;
     this.groups = keep !== false ? groups : null;
     return this.meshes;
@@ -554,14 +560,14 @@ export class MapStyler {
       const old = this.boxMeshes.get(key);
       if (!faces.length) {
         groups.delete(key);
-        old?.mesh.dispose();
+        if (old) this.drop(old.mesh);
         this.boxMeshes.delete(key);
         continue;
       }
       const g: BoxGroup = { style: had?.style ?? t.style, faces, h1: ((had?.h1 ?? 0) + t.da) | 0, h2: ((had?.h2 ?? 0) + t.dc) | 0 };
       groups.set(key, g);
       const mesh = this.groupMesh(key, g, name, keep, this.boxMeshes);
-      if (old && old.mesh !== mesh) old.mesh.dispose();
+      if (old && old.mesh !== mesh) this.drop(old.mesh);
     }
     this.meshes = [...this.boxMeshes.values()].map((x) => x.mesh);
     return this.meshes;
@@ -653,7 +659,7 @@ export class MapStyler {
   private terrainKept: TerrainKept | null = null;
 
   buildTerrain(doc: MapDocument, name = 'map'): void {
-    for (const m of this.terrainMeshes) m.dispose();
+    for (const m of this.terrainMeshes) this.drop(m);
     this.terrainMeshes = [];
     this.terrainKept = null;
     const t = doc.terrain;
@@ -807,10 +813,7 @@ export class MapStyler {
   private drawCutPieces(k: TerrainKept): void {
     if (k.pieces.length) {
       const gone = new Set(k.pieces);
-      for (const m of k.pieces) {
-        this.styleOf.delete(m);
-        m.dispose();
-      }
+      for (const m of k.pieces) this.drop(m);
       this.terrainMeshes = this.terrainMeshes.filter((m) => !gone.has(m));
       k.pieces = [];
     }
@@ -1140,10 +1143,7 @@ export class MapStyler {
     if (!result || this.scene.isDisposed) return null;
     const names = result.merged.map((m) => m.name);
     // The merged styles' meshes go (a style alone at its texture size stays as it was).
-    for (const m of result.merged) {
-      this.styleOf.delete(m);
-      m.dispose();
-    }
+    for (const m of result.merged) this.drop(m);
     this.meshes = [...this.meshes.filter((m) => !m.isDisposed()), ...result.meshes];
     this.terrainMeshes = this.terrainMeshes.filter((m) => !m.isDisposed());
     this.dropUnused();
