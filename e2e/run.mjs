@@ -28227,7 +28227,16 @@ async function cardAboveVote(page, w, h, who = '') {
   const news = await page.evaluate(() => {
     const card = document.getElementById('match-progress');
     const [box, list] = [card.querySelector('.mp-unlocks'), card.querySelector('.mp-cards')];
-    const was = [box.className, [...list.childNodes], card.scrollTop];
+    const up = card.querySelector('.mp-up');
+    const was = [box.className, [...list.childNodes], card.scrollTop, up.textContent];
+    up.textContent = 'Level up: level 3';
+    // (A Next line of three rows, so the card holds more than it shows: the cards must not run into it then either.)
+    const next = card.querySelector('.mp-next');
+    const nextWas = [next.hidden, [...next.childNodes]];
+    const rows = document.createElement('div');
+    rows.style.height = '60px';
+    next.replaceChildren(rows);
+    next.hidden = false;
     const out = {};
     card.scrollTop = 0;
     for (const n of [1, 5]) {
@@ -28240,15 +28249,19 @@ async function cardAboveVote(page, w, h, who = '') {
         return c;
       }));
       const [r, foot] = [card.getBoundingClientRect(), card.querySelector('.mp-actions').getBoundingClientRect()];
-      const seen = [box.querySelector('h4'), ...list.children, card.querySelector('.mp-gain'), card.querySelector('.mp-lvl')].map((e) => e.getBoundingClientRect());
-      out[n] = seen.every((c) => c.height > 0 && c.top >= r.top && c.bottom <= foot.top + 0.5 && c.left >= r.left && c.right <= r.right) || { foot: Math.round(foot.top), ends: seen.map((c) => Math.round(c.bottom)) };
+      const seen = [box.querySelector('h4'), ...list.children, card.querySelector('.mp-gain'), card.querySelector('.mp-lvl'), up].map((e) => e.getBoundingClientRect());
+      out[n] = seen.every((c) => c.height > 0 && c.top >= r.top && c.bottom <= foot.top + 0.5 && c.left >= r.left && c.right <= r.right) && list.lastElementChild.getBoundingClientRect().bottom <= next.getBoundingClientRect().top + 0.5
+        || { foot: Math.round(foot.top), next: Math.round(next.getBoundingClientRect().top), ends: seen.map((c) => Math.round(c.bottom)) };
     }
     box.className = was[0];
     list.replaceChildren(...was[1]);
     card.scrollTop = was[2];
+    up.textContent = was[3];
+    next.replaceChildren(...nextWas[1]);
+    next.hidden = nextWas[0];
     return out;
   });
-  check(news[1] === true && news[5] === true, `${who}${w}×${h}: one new thing and five are whole on the card, with your XP and level, above its choices (${JSON.stringify(news)})`);
+  check(news[1] === true && news[5] === true, `${who}${w}×${h}: one new thing and five are whole on the card, with your XP, level and level-up, above its choices and clear of the Next line (${JSON.stringify(news)})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/vote-card-${who ? 'two-' : ''}${w}x${h}.png`, timeout: T(60000) }).catch(() => {});
 }
 

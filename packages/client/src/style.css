@@ -2428,6 +2428,11 @@ html.tc-left #touch-ui .tc-pad { left: auto; right: calc(18px + env(safe-area-in
 #touch-ui .tc-orders[hidden] { display: none; }
 #touch-ui .tc-chat { left: calc(60px + env(safe-area-inset-left)); top: 8px; width: 52px; height: 44px; border-radius: 8px; font-size: 12px; }
 #touch-ui .tc-chat[hidden] { display: none; }
+/* After the match on a short screen: beside the final board (top right), not on its title; away for the results card, which is as wide as the screen. */
+@media (max-height: 520px) {
+  :root:has(#hud.sb-final) #touch-ui .tc-chat { left: auto; right: calc(8px + env(safe-area-inset-right)); }
+  :root:has(#hud.progress-on) #touch-ui .tc-chat { visibility: hidden; }
+}
 /* Ping (the ping wheel), under the pause button: team and co-op matches only. */
 #touch-ui .tc-ping { left: calc(8px + env(safe-area-inset-left)); top: 60px; width: 44px; height: 44px; border-radius: 8px; font-size: 11px; }
 #touch-ui .tc-ping[hidden] { display: none; }
@@ -2751,12 +2756,10 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
 /* What the match unlocked, in sight with the vote under the card (CARD-ON-A-PHONE): on a short screen it stands beside the
    XP and the level, three to a row; on a taller one five cards or more take one row of a wider card. */
 @media (max-height: 520px) and (min-width: 640px) {
-  #hud.vote-on #match-progress:not([hidden]):has(.mp-unlocks.some) { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 5fr); grid-template-rows: auto auto auto 1fr; column-gap: 14px; }
-  #hud.vote-on #match-progress:has(.mp-unlocks.some) > * { grid-column: 1 / -1; }
-  #hud.vote-on #match-progress:has(.mp-unlocks.some) > :is(.mp-head, .mp-lines, .mp-level, .mp-up) { grid-column: 1; }
-  #hud.vote-on #match-progress:has(.mp-unlocks.some) > .mp-unlocks { grid-column: 2; grid-row: 1 / span 4; margin: 0; padding: 0; border-top: 0; }
-  #hud.vote-on #match-progress:has(.mp-unlocks.some) .mp-level { grid-template-columns: auto 1fr; }
-  #hud.vote-on #match-progress:has(.mp-unlocks.some) .mp-num { grid-column: 1 / -1; justify-self: end; font-size: 11px; line-height: 1; }
+  #hud.vote-on #match-progress:not([hidden]) { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 5fr); grid-template-rows: auto auto auto minmax(min-content, 1fr); column-gap: 14px; }
+  #hud.vote-on #match-progress > * { grid-column: 1 / -1; }
+  #hud.vote-on #match-progress > :is(.mp-head, .mp-lines, .mp-level, .mp-up) { grid-column: 1; }
+  #hud.vote-on #match-progress > .mp-unlocks { grid-column: 2; grid-row: 1 / span 4; margin: 0 0 4px; padding: 0; border-top: 0; }
 }
 @media (min-height: 521px) and (min-width: 780px) {
   #hud.vote-on #match-progress:has(.mp-unlock:nth-child(5)) { width: min(740px, calc(100vw - 32px)); }
@@ -2785,7 +2788,7 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
 }
 /* (Beside the XP, above the vote: smaller pictures, so two rows of cards end above the choices.) */
 @media (max-height: 520px) and (min-width: 640px) {
-  #hud.vote-on #match-progress .mp-unlock { padding: 2px 6px 2px 2px; }
+  #hud.vote-on #match-progress .mp-unlock { max-width: calc(50% - 3px); padding: 2px 6px 2px 2px; }
   #hud.vote-on #match-progress .mp-unlock .up-pic { width: 48px; height: 30px; }
   #hud.vote-on #match-progress .mp-unlock .up-pic.atlas .spr { inset: 0 9px; }
 }
