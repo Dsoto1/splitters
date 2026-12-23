@@ -674,6 +674,8 @@ const PAD_TAKEOFF_REACH = PAD_RADIUS + 0.6;
 const PAD_FLIGHT_MAX_S = 6;
 /** Come down this close (m, and on its level) to a corner of its route still ahead: on from there; else it plans again. */
 const PAD_ROUTE_REACH = 3;
+/** A ladder's ledge (NavWorld.ledges) counts as reached this near its middle (m). */
+const LEDGE_RADIUS = 0.2;
 /** A path corner counts as reached this close (m), or once passed and within PASS_RADIUS. */
 const CORNER_RADIUS = 0.45;
 /** How strongly teammates close by push a bot going somewhere out of a fight aside, at most (the way itself is 1). */
@@ -1001,6 +1003,9 @@ export class BotBrain {
   pathFailures = 0;
   /** Route searches for where it was going (followPathNow; measuring), found or not. */
   pathSearches = 0;
+  /** How high it has got on a ladder's rungs, and since when (underSlab). */
+  private rungY = 0;
+  private rungTick = 0;
   /** Re-plans held back while on a ladder's rungs (finished the climb first: onLadderLeg). */
   ladderHolds = 0;
   /** Pickups left because a ladder on the way was busy with teammates (ladderBusy; measuring). */
@@ -4108,6 +4113,11 @@ export class BotBrain {
         this.tuckHop = this.escape.across.y - me.pos.y > 1;
       }
     }
+    // Over the rail before a ladder's ledge, or back from it (NavWorld.ledges): a hop as soon as the rail holds it up.
+    if (view.nav.ledges.length && moveYaw !== null && this.meantToMove && me.grounded && !this.escape && this.speed < 1.5 && tick - this.hopAt > 18 && this.overRail(view)) {
+      this.jumpNext = true;
+      this.hopAt = tick;
+    }
     if (me.grounded) {
       if (tick - this.hopAt > 2) this.tuckHop = false;
     } else if (this.tuckHop) buttons = (buttons & ~(BUTTON_SPRINT | BUTTON_PRONE)) | BUTTON_CROUCH;
@@ -4120,6 +4130,7 @@ export class BotBrain {
       buttons |= BUTTON_JUMP;
       this.jumpNext = false;
     }
+    if (this.underSlab(view)) buttons |= BUTTON_JUMP;
     // A parkour link's own presses only (no shot, scope, stance or stray hop while it runs and jumps).
     if (pk) buttons = (buttons & ~(BUTTON_JUMP | BUTTON_CROUCH | BUTTON_PRONE | BUTTON_SPRINT | BUTTON_FIRE | BUTTON_ZOOM | BUTTON_ALT)) | pk.buttons;
     // Peeking round tall cover this tick: lean out that way (sim/moves.ts; the match keeps it off walls).
@@ -7111,6 +7122,35 @@ export class BotBrain {
     return (steep(c, this.path[i + 1]) && horizontalDistance(me, c) < 4) || steep(i > 0 ? this.path[i - 1] : undefined, c);
   }
 
+  /**
+   * Going up a ladder and no higher for a third of a second, the edge of the floor above over its head: it got on too
+   * close to the wall, and the rungs hold a body at the distance it got on. A press of jump on the rungs pushes it off
+   * them a hand's breadth; pressed until it clears the edge.
+   */
+  private underSlab(view: BotWorldView): boolean {
+    const me = view.self;
+    const c = this.path[this.pathIndex];
+    if (!me.climbing || !c || c.y < me.pos.y + 1 || me.pos.y > this.rungY + 0.02 || me.pos.y < this.rungY - 0.5) {
+      this.rungY = me.pos.y;
+      this.rungTick = view.tick;
+      return false;
+    }
+    if (view.tick - this.rungTick < 20 || view.tick % 4) return false;
+    const d = horizontalDistance(me.pos, c);
+    if (d < 0.2 || d > 3) return false;
+    const at = { x: me.pos.x + ((c.x - me.pos.x) / d) * 0.35, y: me.pos.y + 1.4, z: me.pos.z + ((c.z - me.pos.z) / d) * 0.35 };
+    return !!view.physics.raycastWorld(at, { x: 0, y: 1, z: 0 }, 0.8);
+  }
+
+  /** On the level leg between a ladder's ledge and the floor behind its rail (NavWorld.ledges), at the rail. */
+  private overRail(view: BotWorldView): boolean {
+    const c = this.path[this.pathIndex];
+    const me = view.self.pos;
+    if (!c || Math.abs(c.y - me.y) > 1 || horizontalDistance(me, c) > 3) return false;
+    const p = this.pathIndex > 0 ? this.path[this.pathIndex - 1]! : null;
+    return view.nav.ledgeAt(c) !== null || (!!p && view.nav.ledgeAt(p) !== null);
+  }
+
   /** The leg to the corner it heads for is too steep to walk (a ladder, up or down). */
   private onSteepLeg(): boolean {
     const i = this.pathIndex;
@@ -7301,6 +7341,9 @@ export class BotBrain {
           this.lastNoRoute = this.noPath;
         }
       }
+      // On a ladder's rungs, planned from the floor just over (or under) it: up to that floor first. (Its first corner counts
+      // as where the bot stands: it pushed sideways after the second one and hung there under the floor.)
+      if (found?.length && me.climbing && Math.abs(found[0]!.y - me.pos.y) > 1.2) found = [{ ...me.pos }, ...found];
       this.path = found ?? [];
       // No route to the goal: cut off on a patch of navmesh players walk off (a step or a hop from the goal's part)?
       // Then off it first. Else as near the goal as a route gets (the stand-in), rather than standing.
@@ -7371,7 +7414,9 @@ export class BotBrain {
       // Reached, or already past it (beyond the corner along the way in): on to the next, no circling back.
       const prev = this.pathIndex > 0 ? this.path[this.pathIndex - 1]! : null;
       const past = !!prev && this.pathIndex < this.path.length - 1 && d < PASS_RADIUS && (me.pos.x - c.x) * (c.x - prev.x) + (me.pos.z - c.z) * (c.z - prev.z) > 0;
-      if (d < CORNER_RADIUS || past) this.pathIndex++;
+      // (A ladder's ledge: on it, clear of the rail behind. Turned up the ladder from over the rail, a body climbs in
+      // under the floor above and hangs there.)
+      if (view.nav.ledges.length && view.nav.ledgeAt(c) ? d < LEDGE_RADIUS : d < CORNER_RADIUS || past) this.pathIndex++;
       else break;
     }
     const corner = this.path[this.pathIndex];
