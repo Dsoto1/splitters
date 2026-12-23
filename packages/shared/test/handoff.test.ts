@@ -102,6 +102,13 @@ describe('host handoff checkpoints', () => {
     for (const kh of [[1, 20], [1, 20, 3, 0], [3, 20, 3], [-1, 20, 3], [0.5, 20, 3], ['1', 20, 3], [1, null, 3], [1, 1e9, 3], [1e6, 20, 1e7], [0, 20, 0], [], 'one', 1, null, { 0: 1 }]) expect(read({ kh })).toEqual(read({}));
   });
 
+  it("a round mode's round (`rn`): a whole number from 1; anything else is left out alone", () => {
+    const { cp } = hostMatch();
+    const read = (more: object) => parseCheckpoint(JSON.parse(JSON.stringify({ ...cp, ...more })))!;
+    for (const rn of [1, 3, 250]) expect(read({ rn })).toEqual({ ...read({}), rn });
+    for (const rn of [0, -1, 1.5, '3', 1e9, null, [3], { round: 3 }]) expect(read({ rn })).toEqual(read({}));
+  });
+
   it('parties and an open vote round-trip; bad tags, ballots and votes are dropped', () => {
     const { cp, match, ann, host } = hostMatch();
     ann.party = 'PARTY01';

@@ -10595,6 +10595,7 @@ export class BotFiller {
     };
     this.match.handedMode = cp.bt ? { ...cp.bt, f: (cp.bt.fp ?? []).flatMap(slotOf) } : null;
     this.match.handedState = { ...(cp.zo ? { zo: cp.zo } : {}), ...(cp.kh ? { kh: cp.kh } : {}), age: checkpointAge(cp) };
+    this.match.handedRound = cp.rn ?? null;
     return mine;
   }
 

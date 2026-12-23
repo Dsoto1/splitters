@@ -85,15 +85,21 @@ function hosting(h: Hosting, successor: string) {
   };
 }
 const fakeTimers = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+/** `w` by `h` open yards (8 m each) with these spawns, for `mode`. */
+function yards(mode: string, w: number, h: number, spawns: [number, number, number][], extra: object[] = []): MapDocument {
+  const tiles = [];
+  for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) tiles.push({ id: `y${x}_${y}`, tile: 'core.yard', x, y, z: 0, rotation: 0 as const });
+  const map = makeMap(tiles, spawns);
+  map.metadata.supportedModes = [mode];
+  map.entities.push(...(extra as Entity[]));
+  return map;
+}
 
 // ------------------------------------------------------------------------------------- Breakthrough: who is out
 
 /** Breakthrough along +z in two sectors, a zone each (5 s for one attacker), both sides' spawns either side of each line. */
 function twoSectors(): MapDocument {
-  const tiles = [];
-  for (let x = 0; x < 3; x++) for (let y = 0; y < 8; y++) tiles.push({ id: `y${x}_${y}`, tile: 'core.yard', x, y, z: 0, rotation: 0 as const });
-  const map = makeMap(tiles, []);
-  map.metadata.supportedModes = ['core.breakthrough'];
+  const map = yards('core.breakthrough', 3, 8, []);
   const add = (e: object) => map.entities.push(e as Entity);
   for (const [n, z] of [[1, 0], [2, 28]] as const) {
     add({ id: `sec_${n}`, kind: 'sector', position: [8, 0, z], yaw: 0, order: n, name: `Sector ${n}` });
@@ -240,11 +246,7 @@ describe('Breakthrough: whoever is out stays out with the next host', () => {
 // ------------------------------------------------------------------------------------ Zombies and Horde: the wave
 
 describe.each(['core.zombies', 'core.horde'] as const)('%s: the wave goes on with the next host', (mode) => {
-  const yard = () => {
-    const tiles = [];
-    for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) tiles.push({ id: `y${x}_${y}`, tile: 'core.yard', x, y, z: 0, rotation: 0 as const });
-    return makeMap(tiles, [[4, 0, 4], [8, 0, 4], [12, 0, 4]]);
-  };
+  const yard = () => yards(mode, 5, 5, [[4, 0, 4], [8, 0, 4], [12, 0, 4]]);
   const enemies = (h: Hosting) => h.m.actors().filter((c) => c.npc && c.alive);
   const said = (ev: GameEvent[], text: string | RegExp) => ev.filter((e) => e.e === 'msg' && (typeof text === 'string' ? e.text === text : text.test(e.text))).length;
   const waveOf = (h: Hosting) => [h.m.zombies!.wave, h.m.zombies!.best, h.m.zombies!.left, h.m.zombies!.breakSeconds];
@@ -388,14 +390,7 @@ describe.each(['core.zombies', 'core.horde'] as const)('%s: the wave goes on wit
 
 describe('King of the Hill: the hill stays where it is with the next host', () => {
   /** A row of five yards with `n` hills along it. */
-  const row = (n = 3): MapDocument => {
-    const tiles = [];
-    for (let x = 0; x < 5; x++) for (let y = 0; y < 2; y++) tiles.push({ id: `y${x}_${y}`, tile: 'core.yard', x, y, z: 0, rotation: 0 as const });
-    const map = makeMap(tiles, [[0, 0, 0], [34, 0, 0]]);
-    map.metadata.supportedModes = ['core.koth'];
-    for (let i = 0; i < n; i++) map.entities.push({ id: `hill_${i}`, kind: 'hill', position: [4 + 12 * i, 0, 6], radius: 3 } as Entity);
-    return map;
-  };
+  const row = (n = 3): MapDocument => yards('core.koth', 5, 2, [[0, 0, 0], [34, 0, 0]], Array.from({ length: n }, (_, i) => ({ id: `hill_${i}`, kind: 'hill', position: [4 + 12 * i, 0, 6], radius: 3 })));
   const modeOf = (h: Hosting) => h.m.mode as unknown as KothMode;
   /** [which hill, the seconds it stays, the sides' points]. */
   const hill = (h: Hosting) => [modeOf(h).active, h.m.snapshot([]).md!.hl![2], ...h.m.teamScores().values()];
@@ -447,5 +442,91 @@ describe('King of the Hill: the hill stays where it is with the next host', () =
     for (const n of [2, 4]) expect(hill(takeOver(row(n), cp))).toEqual([0, 30, ...points]);
     const { kh: _kh, c: _c, ...older } = cp;
     expect(hill(takeOver(row(), older))).toEqual([0, 30, ...points]);
+  });
+});
+
+// ------------------------------------------------------------------------------------ Round modes: the round's number
+
+describe('Elimination, Bomb and Hostage Rescue: the round keeps its number with the next host', () => {
+  type Mode = 'core.elim' | 'core.bomb' | 'core.hostage';
+  /** Ann (hosting) and Bea, a side each, in round 1. */
+  const inRound = (mode: Mode = 'core.elim', rules: Partial<MatchRules> = {}): Hosting => {
+    const map = yards(mode, 3, 1, [[0, 0, 0], [18, 0, 0]], [
+      { id: 'site_a', kind: 'bombsite', position: [8, 0, 0], label: 'A', radius: 3 },
+      { id: 'hostage_1', kind: 'hostage', position: [12, 0, 0], yaw: 0 },
+      { id: 'rescue_1', kind: 'rescue', position: [0, 0, 0], radius: 2 },
+    ]);
+    const m = new Match(map, { ...DEFAULT_RULES[mode], scoreLimit: 5, timeLimitSeconds: 600, teamSizes: [1, 1], ...rules }, SEED);
+    const h = { map, m, bots: new BotFiller(m), fill: 2, me: m.addHuman('Ann')! };
+    m.addHuman('Bea');
+    run(m, 5);
+    return h;
+  };
+  /** [the round, the rounds each side won]. */
+  const at = (h: Hosting) => [h.m.mode!.snapshot().el![0], ...h.m.teamScores().values()];
+  /** The round is over, `names` down; `secs` later. */
+  const down = (h: Hosting, names: string[], secs = 0) => {
+    for (const n of names) kill(h.m, who(h.m, n));
+    return run(h.m, 1 + secs * TICK_RATE);
+  };
+  const starts = (ev: GameEvent[]) => ev.flatMap((e) => (e.e === 'elim' && e.a === 'start' ? [e.round] : []));
+
+  it('a round nobody won counts, in the break after it and in the round that follows', () => {
+    const old = inRound();
+    down(old, ['Bea'], 4);
+    down(old, ['Ann', 'Bea']);
+    for (const secs of [0, 5]) {
+      run(old.m, secs * TICK_RATE);
+      const next = takeOver(old.map, recordOf(old, 'Bea').cp);
+      const ev = run(next.m, 5 * TICK_RATE);
+      expect([at(next), starts(ev), next.m.handedRound]).toEqual([[3, 1, 0], [3], null]);
+      expect(next.m.combatants().every((c) => c.alive)).toBe(true);
+      // And again from there, at once or a while later.
+      expect(at(takeOver(old.map, recordOf(next, 'Ann').cp))).toEqual([3, 1, 0]);
+    }
+    expect(at(old)).toEqual([3, 1, 0]);
+  });
+
+  it.each(['core.elim', 'core.bomb', 'core.hostage'] as const)('%s: after a won round, the next one', (mode) => {
+    const old = inRound(mode);
+    down(old, ['Bea']);
+    const { cp } = recordOf(old, 'Bea');
+    expect(cp.rn).toBe(2);
+    const next = takeOver(old.map, cp);
+    expect([starts(run(next.m, TICK_RATE)), at(next)]).toEqual([[2], [2, 1, 0]]);
+  });
+
+  it('a record that says nothing of it (an older host): counted from the rounds won, as before', () => {
+    const old = inRound();
+    down(old, ['Ann', 'Bea'], 4);
+    down(old, ['Bea']);
+    const { rn: _, ...older } = recordOf(old, 'Bea').cp;
+    expect(at(takeOver(old.map, older))).toEqual([2, 1, 0]);
+  });
+
+  it('between matches it says nothing, and the next match starts with round 1', () => {
+    const old = inRound('core.elim', { scoreLimit: 1 });
+    down(old, ['Ann', 'Bea'], 4);
+    down(old, ['Bea']);
+    const { cp } = recordOf(old, 'Bea');
+    expect([cp.phase, cp.rn]).toEqual(['intermission', undefined]);
+    const next = takeOver(old.map, cp);
+    for (let t = 0; t < 60 * TICK_RATE && next.m.phase !== 'playing'; t++) run(next.m, 1);
+    expect([next.m.phase, at(next)]).toEqual(['playing', [1, 0, 0]]);
+  });
+
+  it('a round nobody won goes out in the tick it ends', () => {
+    fakeTimers();
+    const old = inRound();
+    const h = hosting(old, 'Bea');
+    try {
+      h.tick(3);
+      expect(h.records().map((r) => r.rn)).toEqual([1]);
+      for (const c of old.m.combatants()) kill(old.m, c);
+      h.tick();
+      expect(h.records().map((r) => r.rn)).toEqual([1, 2]);
+    } finally {
+      h.stop();
+    }
   });
 });

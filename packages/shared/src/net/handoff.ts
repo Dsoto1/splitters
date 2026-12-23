@@ -21,7 +21,8 @@ import type { TallyRow } from '../sim/squadScores.ts';
  * What a successor of this build reads in a checkpoint beyond its first form (hello `hv`; absent: 0), so a host can
  * prefer a successor that keeps everything it sends: 1, Team Deathmatch's ledger in `teams` and the team lock (`tl`);
  * 2, CTF overtime (`ot`); 3, CTF's side kills (`kt`); 4, Breakthrough's round and sector (`bt`); 5, who is out in
- * Breakthrough (`fp` in `bt`), the wave of Zombies and Horde (`zo`), King of the Hill's hill (`kh`).
+ * Breakthrough (`fp` in `bt`), the wave of Zombies and Horde (`zo`), King of the Hill's hill (`kh`), a round mode's
+ * round (`rn`).
  * An older successor carries the match on all the same, from what it reads (docs/MULTIPLAYER_PROTOCOL.md, "Host leaves").
  */
 export const CHECKPOINT_READS = 5;
@@ -162,6 +163,11 @@ export interface MatchCheckpoint {
    * first hill with its whole time: CHECKPOINT_READS 5.
    */
   kh?: HillCheckpoint;
+  /**
+   * Elimination, Bomb and Hostage Rescue, in play: the round to play (ModeLogic.roundToPlay), the next one once this one
+   * is over. Absent: counted from the rounds won, which leaves out Elimination's rounds nobody won. CHECKPOINT_READS 5.
+   */
+  rn?: number;
 }
 
 /** How old a checkpoint is (seconds) as its match is restored, from what the page took off `timeLeft`; 0 where it doesn't say. */
@@ -461,6 +467,8 @@ export function parseCheckpoint(raw: unknown): MatchCheckpoint | null {
   if (zo && (zo[0] > 0 || zo[2] === 0)) cp.zo = zo;
   const kh = parseWholes(o.kh, [1023, 3600, 1024]) as HillCheckpoint | null;
   if (kh && kh[0] < kh[2]) cp.kh = kh;
+  const rn = whole(o.rn, 100_000);
+  if (rn) cp.rn = rn;
   const c = whole(o.c, 7 * 24 * 3600);
   if (c !== null) cp.c = c;
   const l = o.listing as Record<string, unknown> | undefined;

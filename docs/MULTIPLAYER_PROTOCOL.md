@@ -446,7 +446,7 @@ A browser-hosted match with friends in no longer has to end with its host
 - **Checkpoint**: every 3 s, to the successor only (and, December 2026, at
   once, in the same tick, whenever what decides the match changes: a team
   score, the leading player's kills in free-for-all, overtime starting, the
-  round ending, who is out in Breakthrough, a wave starting or cleared or
+  round ending (one nobody won too), who is out in Breakthrough, a wave starting or cleared or
   somebody falling in it; `MatchHost.standing`, at most once per wake of the host's
   loop; about 0.05-0.12 ms and 2-7 KB for 8-32 players, so a host lost right
   after a capture doesn't take it along, audit HC04. What happened after the
@@ -494,6 +494,9 @@ A browser-hosted match with friends in no longer has to end with its host
     the map has]` (`KothMode.khState`, `restoreKhState`): it stays for the time it had left, less the checkpoint's age; one
     whose time ran out meanwhile moves on at once. A map with another number of hills takes no notice of it. Without it the
     successor starts at the first hill, with its whole time.
+  - `rn`: Elimination, Bomb and Hostage Rescue: the round to play (`ModeLogic.roundToPlay`), the next one once this one is
+    over. The successor plays it from its start with everyone in it, as it did before; without it the number is counted
+    from the rounds won, which leaves out Elimination's rounds nobody won.
   - `c`: beside `zo` or `kh`, `timeLeft` as it was sent. The successor's page moves `timeLeft` on by the checkpoint's age
     and leaves `c`, so the difference is that age (`checkpointAge`; `bt` has its own). In a match with no time limit
     `timeLeft` is then the mode's own countdown (the break's seconds, the hill's) where it has one; older successors take
@@ -934,7 +937,7 @@ browser host and offline matches (`game/matchHost.ts`).
 | `msg` event with `s` | events | The host's answer, for the sender only: "Switching to Blue when you next respawn", "Staying on Red", "Wait 6 s to switch team again", "Blue has more players: switching would leave the teams uneven", "You're on Blue now", "Teams are locked for this match", "Teams are locked for this match: your switch was called off" |
 | `tw` | snapshot | Team modes (not Zombies), December 2026: `{ tl?: 1, ts?: number[] }`. `tl` 1: the teams are locked for the rest of the match (the pause menu shows "Teams locked for this match"); `ts`: Team Deathmatch's points per team in team order, from the host's ledger (`Match.teamScores`), for the board and scorebar to show instead of adding up who is on each team now. Older clients ignore it |
 | `teams`, `tl` | handoff checkpoint | `teams` now carries Team Deathmatch's ledger too (an older successor ignores it there and adds up who is on each team now, so a switch moves points); `tl: 1` keeps the lock with the successor |
-| `hv` | `hello` | What the client's build reads in a checkpoint (`net/handoff.ts` `CHECKPOINT_READS`; absent: 0). 1: the ledger and `tl`; 2: CTF overtime (`ot`, section 14); 3: CTF's side kills (`kt`, section 14); 4: Breakthrough's round and sector (`bt`, section 14); 5: who is out in Breakthrough (`bt.fp`), the wave of Zombies and Horde (`zo`), King of the Hill's hill (`kh`, all section 14). A browser host names a successor among the friends with the highest `hv` first (section 14), so an older one is named only when it's the only friend in, and is replaced as soon as a newer one is; it is not refused (a successor that keeps less beats the match ending with its host). Older hosts ignore it |
+| `hv` | `hello` | What the client's build reads in a checkpoint (`net/handoff.ts` `CHECKPOINT_READS`; absent: 0). 1: the ledger and `tl`; 2: CTF overtime (`ot`, section 14); 3: CTF's side kills (`kt`, section 14); 4: Breakthrough's round and sector (`bt`, section 14); 5: who is out in Breakthrough (`bt.fp`), the wave of Zombies and Horde (`zo`), King of the Hill's hill (`kh`), a round mode's round (`rn`; all section 14). A browser host names a successor among the friends with the highest `hv` first (section 14), so an older one is named only when it's the only friend in, and is replaced as soon as a newer one is; it is not refused (a successor that keeps less beats the match ending with its host). Older hosts ignore it |
 
 The rules (`Match.switchTeam`): team modes only, people only (not a bot playing an away player's place); the move is
 made at the player's next spawn (a death they take as usual, or the next round in Elimination, Bomb and Hostage, where

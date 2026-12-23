@@ -1174,18 +1174,18 @@ export class MatchHost {
 
   /**
    * What decides the match, as a successor must not miss it (audit HC04): the phase, overtime, the team scores (team
-   * modes), else the leading player's kills; and Breakthrough's round, how it stands (defenders holding a round and
-   * the next round starting change no score) and who is out (a change of host gives nobody a life); in Zombies and Horde
-   * the wave, whether it is on or cleared, and how many are down in it. A change sends a checkpoint in that wake; other
-   * changes (positions, health, ammo, the other players' kills in free-for-all) wait for the next 3 s one. Cheap: a few
-   * numbers a wake.
+   * modes), else the leading player's kills; a round mode's round (one nobody won changes no score); Breakthrough's
+   * round, how it stands (defenders holding a round and the next round starting change no score) and who is out (a change
+   * of host gives nobody a life); in Zombies and Horde the wave, whether it is on or cleared, and how many are down in it.
+   * A change sends a checkpoint in that wake; other changes (positions, health, ammo, the other players' kills in
+   * free-for-all) wait for the next 3 s one. Cheap: a few numbers a wake.
    */
   private standing(match: MatchT): string {
     if (match.teams) {
       let s = '';
       for (const n of match.teamScores().values()) s += `${n},`;
       const bt = match.rules.mode === 'core.breakthrough' ? (match.mode as { round?: number; outcome?: number; fallen?: readonly number[] } | null) : null;
-      return `${match.phase}|${match.inOvertime() ? 1 : 0}|${s}${bt ? `|${bt.round},${bt.outcome},${bt.fallen}` : ''}`;
+      return `${match.phase}|${match.inOvertime() ? 1 : 0}|${s}|${match.mode?.roundToPlay?.() ?? ''}${bt ? `|${bt.round},${bt.outcome},${bt.fallen}` : ''}`;
     }
     let top = 0;
     let down = 0;
@@ -1221,6 +1221,7 @@ export class MatchHost {
     const kh = playing ? (match.mode as { khState?(): HillCheckpoint } | null)?.khState?.() : undefined;
     // In play, what a mode counts down itself: sent as the clock in an untimed match, so the checkpoint's age can be told (`c`).
     const own = playing ? (zo?.[3] ?? kh?.[1]) : undefined;
+    const rn = playing ? match.mode?.roundToPlay?.() : undefined;
     const timeLeft = match.timeLeftSeconds() || own || 0;
     return {
       v: 1,
@@ -1241,6 +1242,7 @@ export class MatchHost {
       ...((bt) => (bt ? { bt: breakthroughToSend(bt, slots) } : {}))(match.mode?.btState?.()),
       ...(zo ? { zo } : {}),
       ...(kh ? { kh } : {}),
+      ...(rn ? { rn } : {}),
       ...((vote) => (vote ? { vote } : {}))(this.voteCheckpoint(match, slots)),
       ...(this.banned.size ? { banned: [...this.banned].map((k) => (k.startsWith('h:') ? k : handoffKey(`pk:${k}`))) } : {}),
       ...(this.listing ? { listing: { name: this.listing.name } } : {}),
