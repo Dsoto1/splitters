@@ -244,13 +244,13 @@ export function ladderAt(ladders: readonly Ladder[], feet: Vec3, on = false): La
  * Navmesh links up and down each ladder (for bots): from just in front of
  * its foot to the floor at its top, and back.
  */
-export function ladderLinks(ladders: readonly Ladder[]): { start: Vec3; end: Vec3 }[] {
+export function ladderLinks(ladders: readonly Ladder[]): { start: Vec3; end: Vec3; ladder: true }[] {
   return ladders.flatMap((l) => {
     const fx = Math.sin(l.yaw);
     const fz = Math.cos(l.yaw);
     const bottom = { x: l.pos.x + fx * 0.7, y: l.pos.y, z: l.pos.z + fz * 0.7 };
     const top = { x: l.pos.x - fx * 0.9, y: l.pos.y + l.height, z: l.pos.z - fz * 0.9 };
-    return [{ start: bottom, end: top }, { start: top, end: bottom }];
+    return [{ start: bottom, end: top, ladder: true }, { start: top, end: bottom, ladder: true }];
   });
 }
 
@@ -828,6 +828,6 @@ export function padLandings(pads: readonly JumpPad[], physics: PhysicsWorld, gra
 }
 
 /** Every one-way navmesh link a map needs for bots: jump pad flights, ladders up and down, portal pairs both ways and zipline rides. */
-export function navLinks(entities: Parameters<typeof mapPads>[0] & Parameters<typeof mapLadders>[0] & Parameters<typeof mapGravityZones>[0] & Parameters<typeof mapPortals>[0] & Parameters<typeof mapZiplines>[0] & Parameters<typeof passageLinks>[0], physics: PhysicsWorld, gravity = 1, extra?: ExtraRay): { start: Vec3; end: Vec3; reach?: Vec3 }[] {
+export function navLinks(entities: Parameters<typeof mapPads>[0] & Parameters<typeof mapLadders>[0] & Parameters<typeof mapGravityZones>[0] & Parameters<typeof mapPortals>[0] & Parameters<typeof mapZiplines>[0] & Parameters<typeof passageLinks>[0], physics: PhysicsWorld, gravity = 1, extra?: ExtraRay): { start: Vec3; end: Vec3; reach?: Vec3; ladder?: true }[] {
   return [...padLandings(mapPads(entities), physics, gravity, mapGravityZones(entities), extra), ...ladderLinks(mapLadders(entities)), ...portalLinks(mapPortals(entities)), ...ziplineLinks(mapZiplines(entities), physics), ...passageLinks(entities)];
 }

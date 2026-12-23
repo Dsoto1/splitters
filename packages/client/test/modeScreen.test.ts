@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOMB_DEFUSED, BOMB_DROPPED, BOMB_EXPLODED, FLAG_CARRIED, FLAG_DROPPED, FLAG_HOME, HOSTAGE_RESCUED, type Faction, type GameEvent, type MapDocument, type ModeSnapshot } from '@tiletrigger/shared';
+import { BOMB_DEFUSED, BOMB_DROPPED, BOMB_EXPLODED, BT_OBJ_ACTIVE, BT_OBJ_PLANTED, FLAG_CARRIED, FLAG_DROPPED, FLAG_HOME, HOSTAGE_RESCUED, type Faction, type GameEvent, type MapDocument, type ModeSnapshot } from '@tiletrigger/shared';
 import { ModeHud } from '../src/game/modeHud.ts';
 import { SessionAudio } from '../src/game/sessionAudio.ts';
 import type { AudioSystem } from '../src/audio/audio.ts';
@@ -22,6 +22,7 @@ function seat(mode: string, team: Faction, entities: unknown[] = []) {
     waitLabel: '',
     useKey: () => 'F',
     team: () => team,
+    hasTeam: () => true,
     name: (s: number | null) => `P${s}`,
     size: () => ({ w: 1280, h: 720 }),
     showMessage: (text: string) => messages.push(text),
@@ -104,10 +105,11 @@ describe('Capture the Flag: your own flag has to be home for you to score', () =
 
 describe('Breakthrough: who waits for a respawn, and who waits for reinforcements (BT-WAIT-LINE)', () => {
   /** The player (slot 0) attacks, with slots 1 and 2 beside them; 7 defends. */
-  function attacker(me = TEAMS[0]!) {
-    const s = seat('core.breakthrough', me);
-    const hud = (s.m as unknown as { hud: { waitLabel: string; team: (slot: number) => Faction } }).hud;
-    hud.team = (slot) => (slot === 0 ? me : slot === 7 ? TEAMS[1]! : TEAMS[0]!);
+  function attacker(mine: Faction | (() => Faction | undefined) = TEAMS[0]!) {
+    const side = typeof mine === 'function' ? mine : () => mine;
+    const s = seat('core.breakthrough', TEAMS[0]!);
+    const hud = (s.m as unknown as { hud: { waitLabel: string; team: (slot: number) => Faction | undefined } }).hud;
+    hud.team = (slot) => (slot === 0 ? side() : slot === 7 ? TEAMS[1]! : TEAMS[0]!);
     /** One message as the session reads it: the snapshot, what happened in it, the frame. */
     const msg = (pool: number, evs: object[] = [], outcome = 0) => {
       s.m.snapshot({ ts: [0, 0], bt: [1, 2, 0, 0, pool, 90, 8, outcome] } as unknown as ModeSnapshot);
@@ -115,7 +117,7 @@ describe('Breakthrough: who waits for a respawn, and who waits for reinforcement
       s.m.frame([], null, 0, 0);
       return hud.waitLabel;
     };
-    return { msg };
+    return { msg, frame: () => s.m.frame([], null, 0, 0) };
   }
   const dies = (victim: number) => ({ e: 'kill', killer: 7, victim, weapon: 'core.rifle' });
   const sector = { e: 'bt', a: 'sector', n: 0, team: 'a' };
@@ -167,15 +169,89 @@ describe('Breakthrough: who waits for a respawn, and who waits for reinforcement
     expect(msg(0, [dies(0)])).toBe(OUT);
   });
 
-  it('a page that comes in while they are down has only the pool to go by', () => {
-    expect(attacker().msg(0)).toBe(OUT);
-    expect(attacker().msg(3)).toBe(BACK);
+  it('a page that comes in while they are down on an empty pool says only that they wait, until something settles it', () => {
+    const WAIT = 'Waiting to come back';
+    expect(attacker().msg(0)).toBe(WAIT);
+    // (The first message it reads may hold their fall: whether that one was paid isn't known either.)
+    expect(attacker().msg(0, [dies(0)])).toBe(WAIT);
+    // Reinforcements there, and they still down: one of them is theirs, also once the rest are spent.
+    const { msg } = attacker();
+    expect(msg(3)).toBe(BACK);
+    expect(msg(0)).toBe(BACK);
+    // A life seen from its start is known again.
+    const later = attacker();
+    later.msg(0);
+    later.msg(0, [{ e: 'spawn', s: 0 }]);
+    expect(later.msg(0, [dies(0)])).toBe(OUT);
+  });
+
+  it('Spectate, then Join game: the last death says nothing about the wait that follows', () => {
+    const WAIT = 'Waiting to come back';
+    let me: Faction | undefined = TEAMS[0]!;
+    const { msg, frame } = attacker(() => me);
+    msg(1);
+    expect(msg(0, [dies(0)])).toBe(BACK);
+    me = undefined;
+    // (The line the first picture after Join game shows, before the match's next word.)
+    expect(msg(0)).toBe(WAIT);
+    // Back on the side, behind the others on the empty pool.
+    me = TEAMS[0]!;
+    expect(msg(0)).toBe(WAIT);
+    expect(msg(2, [sector])).toBe(BACK);
+    // Reinforcements seen while they watched aren't theirs, though the page learns of its side before the pool.
+    me = undefined;
+    msg(1);
+    me = TEAMS[0]!;
+    frame();
+    expect(msg(0)).toBe(WAIT);
+    // One left after they joined: their place was paid.
+    me = undefined;
+    msg(3);
+    me = TEAMS[0]!;
+    msg(2);
+    expect(msg(0)).toBe(BACK);
   });
 
   it('defenders always come back', () => {
     const { msg } = attacker(TEAMS[1]!);
     msg(0);
     expect(msg(0, [dies(0)])).toBe(BACK);
+  });
+});
+
+describe('Breakthrough: one side left empty, and somebody who only watches', () => {
+  const zone = { kind: 'objective', objective: 'zone', label: 'A1', sector: 0, position: [5, 0, 0], radius: 3 };
+  const target = { kind: 'objective', objective: 'target', label: 'A2', sector: 0, position: [-5, 0, 0], radius: 2 };
+  const sectors = ['The gate', 'The keep'].map((name, order) => ({ kind: 'sector', order, name, position: [0, 0, 10 * order], yaw: 0 }));
+  /** `me`: the player's side (none: they watch); `on`: the sides with somebody on them. */
+  function look(me: Faction | undefined, on: string[], outcome = 0, planted = false) {
+    const s = seat('core.breakthrough', me as Faction, [zone, target, ...sectors]);
+    (s.m as unknown as { hud: { hasTeam: (id: string) => boolean } }).hud.hasTeam = (id) => on.includes(id);
+    s.see({ bt: [1, 2, 0, 0, 5, 90, outcome ? 8 : 0, outcome], bo: [[0, BT_OBJ_ACTIVE, 40, 0, -1], [1, planted ? BT_OBJ_PLANTED : BT_OBJ_ACTIVE, 0, planted ? 20 : 0, -1]] });
+    return s;
+  }
+
+  it('the clock stands: whoever is left reads why, and no longer once both sides have somebody', () => {
+    expect(look(TEAMS[1], ['b']).status()).toContain('Nobody attacks: the clock waits');
+    expect(look(TEAMS[0], ['a']).status()).toContain('Nobody defends: the clock waits');
+    for (const me of [TEAMS[0], TEAMS[1], undefined]) expect(look(me, ['a', 'b']).status()).not.toContain('the clock waits');
+    // (A round that is over waits for the next one, not for anybody.)
+    expect(look(TEAMS[1], ['b'], 2).status()).not.toContain('the clock waits');
+  });
+
+  it('who watches is on no side: the strip, the markers and the messages say so', () => {
+    expect(look(TEAMS[0], ['a', 'b']).status()).toMatch(/^Attack/);
+    expect(look(TEAMS[1], ['a', 'b']).status()).toMatch(/^Defend/);
+    const sided = /\b(attack!|defend|defuse|guard|hold|capture|plant|take|our|ours|we|you|your|they|their|lost)\b/i;
+    for (const planted of [false, true]) {
+      const s = look(undefined, ['a', 'b'], 0, planted);
+      expect(s.status()).toMatch(/^Attacking: Alpha/);
+      expect(s.marker('bt_0')).toMatch(/^Zone/);
+      expect(s.marker('bt_1')).toMatch(planted ? /^Charge/ : /^Target/);
+      s.say(...['capture', 'plant', 'defuse', 'destroy'].map((a) => ({ e: 'bt', a, i: a === 'capture' ? 0 : 1, s: 3, team: 'a' })), { e: 'bt', a: 'sector', n: 0, team: 'a' }, { e: 'bt', a: 'round', n: 1, team: 'a' }, { e: 'bt', a: 'round', n: 1, team: 'b' }, { e: 'bt', a: 'start', n: 2, team: 'b' }, { e: 'bt', a: 'pool', n: 0, team: 'a' });
+      expect(s.messages).toEqual(['Zone A1 captured!', 'Charge planted on A2!', 'Charge on A2 defused!', 'Target A2 destroyed!', 'The gate taken!', 'Alpha broke through!', 'The line held!', 'Round 2: sides swapped. Bravo attack', 'Alpha are out of reinforcements!']);
+      for (const line of s.messages) expect(line).not.toMatch(sided);
+    }
   });
 });
 
