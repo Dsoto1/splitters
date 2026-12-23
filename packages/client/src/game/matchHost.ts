@@ -74,6 +74,8 @@ export interface LocalMatchOptions {
   rules?: MatchRules;
   /** Scenario chains: the score and weapons the local player brings from the previous map. */
   carry?: CarryOver;
+  /** Split screen: this screen's other players (couchSeats.ts couchOthers), who sit down as the match starts, before any friend is back. */
+  seats?: { i: number; name: string; look?: string }[];
   /** Browser tests' deterministic mode (testMode.ts): a fixed seed, optionally an invulnerable player. Offline only. */
   test?: { seed: number; god: boolean };
   /** Host handoff: carry on the match this checkpoint describes (the host left; this browser was its successor). */
@@ -397,6 +399,9 @@ export class MatchHost {
     // A vote carried over from the old host: on screen here at once (closed: the page travels to its winner).
     this.voteToAll();
     this.sendFacts();
+    // This screen's other players, before the friends below: beside its first player, and nobody takes their place
+    // (after a map change the friends are back long before this page has built the map and asks: seatJoin's `had`).
+    if (!cp) for (const s of this.opts.seats ?? []) this.seatJoin(s.i, s.name, s.look);
     // Friends who connected before the match had loaded (after a map change, they come straight back).
     for (const r of this.remotes.values()) {
       const early = r.early ?? [];
@@ -623,7 +628,12 @@ export class MatchHost {
     const refuse = (reason: string) => this.sink.local({ t: 'seat', i, slot: null, reason });
     if (!Number.isInteger(i) || i < 1 || i >= MAX_SEATS) return refuse('No such seat');
     const had = this.seats.get(i);
-    if (had) return this.sink.local({ t: 'seat', i, slot: had.slot });
+    if (had) {
+      // Sat down as the match started (`opts.seats`): their sights come now, with the page's own request.
+      if (op) match.setOptics(had.slot, op);
+      this.sink.local({ t: 'seat', i, slot: had.slot });
+      return op ? this.rosterToAll() : undefined;
+    }
     const people = this.mod!.placesTaken(match);
     const most = Math.max(this.cap, control.fill);
     if (people >= most) return refuse(`The match is full (${this.map.metadata.name} takes ${most} players in this mode)`);

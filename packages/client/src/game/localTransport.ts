@@ -1,5 +1,6 @@
 import { BROWSER_HOST_MAX_GUESTS, MAX_PLAYER_SLOTS, SNAPSHOT_BINARY_VERSION, SnapshotBinaryDecoder, type CarryOver, type GameMode, type HostCommand, type HostState, type MapDocument, type MatchRules, type PlayerInput, type RotationCommand, type ServerMessage, type VoteOption } from '@tiletrigger/shared';
 import { watchPropMeshes } from './propShotMeshes.ts';
+import { couchOthers } from '../couchSeats.ts';
 import { deviceMaxPlayers } from '../touchDevice.ts';
 import { noteDelivery } from './deliveryAge.ts';
 import { MatchHost, dispatchToHost, sinkTo, type FromSimHost, type HostFacts, type HostListing, type LocalMatchOptions, type ToSimHost } from './matchHost.ts';
@@ -329,7 +330,9 @@ export class LocalTransport implements Transport {
     // `?akimbo=1` (a dev server, a test-hooks build or this machine only, as test mode): dual wielding in play in
     // this browser's own matches while it is being built (docs/GUNPLAY_SPEC.md, "Akimbo / Dual Wield").
     const akimbo = typeof location !== 'undefined' && new URLSearchParams(location.search).get('akimbo') === '1' && allowedHere();
-    const start: ToSimHost = { k: 'start', map: this.map, opts: { selfKey: account ? `sub:${account.sub}` : `pk:${playerKey()}`, maxPlayers: deviceMaxPlayers(), ...(opticsHello().op ? { optics: opticsHello().op } : {}), ...(drive === 'classic' || drive === 'rigid' || drive === 'own' ? { drive } : {}), ...(akimbo ? { akimbo: true } : {}), ...(perfOn('splashnet') ? {} : { splashNet: false }), ...this.opts }, hidden: document.hidden };
+    // Split screen: the session asks for the same seats once it has built the map (sitCouch).
+    const seats = couchOthers();
+    const start: ToSimHost = { k: 'start', map: this.map, opts: { selfKey: account ? `sub:${account.sub}` : `pk:${playerKey()}`, maxPlayers: deviceMaxPlayers(), ...(opticsHello().op ? { optics: opticsHello().op } : {}), ...(drive === 'classic' || drive === 'rigid' || drive === 'own' ? { drive } : {}), ...(akimbo ? { akimbo: true } : {}), ...(perfOn('splashnet') ? {} : { splashNet: false }), ...(seats.length ? { seats } : {}), ...this.opts }, hidden: document.hidden };
     if (!(simThreadWanted() === 'worker' && this.startWorker(start))) this.startHere(start);
     if (this.onBotDebug) this.toHost({ k: 'botdebug', on: true });
     // Bullets' shot shapes: the prop models this page's renderer has loaded, and loads from now on, to the match's

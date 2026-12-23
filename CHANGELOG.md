@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Fixed: in a match without bots, friends who came by your invite link all landed on your side, with nobody to play against. The sides stay even now, and Breakthrough begins with your first friend.
+- Fixed: with two or more players at the host's screen, a change of map could set them against each other, or leave one of them without a place, when a friend was back first. They sit down first now, together.
 - Fixed: with three or four players on one screen, the lower views sometimes had no health, rounds or frame for the whole match.
 - Fixed: in MapMaker, a picked Style Pack's name can be read, in full when pointed at: Use theme stands under it now, not beside it. In a narrow window, This mode only above the cards is no longer cut off.
 - Fixed: in MapMaker, taking a prop from Dress → Props no longer pushes the cards down under the pointer. Randomise stands above them from the start.

@@ -230,7 +230,8 @@ where no other is filled less, each against its own size** (`partySide`): four f
 against two, and in Breakthrough the first friend comes against the host, so the round begins. Random and fixed sides
 (Match setup) are drawn as for anyone then. The players of one screen stand beside its first player as long as there
 is a bot there to make room, or no bot at all (docs/SPLIT_SCREEN.md, question 6). Travelling (the vote, the rotation,
-Change map) everyone rejoins the next match with the same tag, by the same rule. Bots fill and leave as people join and leave, as
+Change map) everyone rejoins the next match with the same tag, by the same rule; the host's own screen sits down first,
+all its players together, however early the friends are back (`MatchHost.start`, `seats`). Bots fill and leave as people join and leave, as
 before; **a join beyond the map's player cap for the mode is refused** ("match full: <map> takes N players"), a
 player coming back to a kept place excepted. Online → Join a friend's game takes a code or a pasted invite link, and
 offers **Rejoin your last friend's game** for six hours.
