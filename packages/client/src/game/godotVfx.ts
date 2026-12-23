@@ -10,8 +10,8 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { Matrix, Quaternion, Vector2, Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { ColorCurves } from '@babylonjs/core/Materials/colorCurves';
 import { versioned } from '../assetUrl.ts';
+import { TABLE_SIDE, frameOf, frameTable } from './frameTable.ts';
 import { sampleCurve } from './muzzleFlash.ts';
 import { GOVERN_NEAR, farBlastAmount, farBlastShare, governed, governedStride, governor } from './frameGovernor.ts';
 import { Frustum } from '@babylonjs/core/Maths/math.frustum';
@@ -1705,41 +1705,14 @@ varying vec3 vNormal;
 varying vec3 vView;
 varying vec3 vWorld;
 #define SMOKE_LIFT 3.5
+#define TABLE ${TABLE_SIDE.toFixed(1)}
 uniform float u_time;
 uniform float u_bright;
 uniform float u_gain;
-// How the whole frame is tone mapped after this (High; frameOf): exposure and contrast, then the grade's three curves.
-// Exposure 0: it isn't, and what is written here is what one sees.
-uniform vec2 u_frame;
-uniform vec4 u_frameMid;
-uniform vec4 u_frameHigh;
-uniform vec4 u_frameLow;
-// The frame's tone map (Babylon's imageProcessingFunctions: exposure, ACES, power 2.2, contrast, colour curves) turned
-// round: the colour to write so that the frame shows 'c'.
-vec3 beforeFrame(vec3 c) {
-  float y = dot(c, vec3(0.2126, 0.7152, 0.0722));
-  // The curves go by the light before them (l): twice round is close enough.
-  float l = y;
-  vec4 g = u_frameMid;
-  for (int i = 0; i < 2; i++) {
-    vec2 m = clamp(vec2(l * 3.0 - 1.5, l * -3.0 + 1.5), 0.0, 1.0);
-    g = u_frameMid + m.x * u_frameHigh - m.y * u_frameLow;
-    l = y / max(1.0 + (dot(g.rgb, vec3(0.2126, 0.7152, 0.0722)) - 1.0) * g.a, 0.2);
-  }
-  c = clamp((l + (c - l) / max(g.a, 0.2)) / max(g.rgb, vec3(0.2)), 0.0, 1.0);
-  // Contrast x + k(3x^2 - 2x^3 - x): two Newton steps back.
-  float k = u_frame.y - 1.0;
-  vec3 x = c;
-  for (int i = 0; i < 2; i++) x -= (x + k * (3.0 * x * x - 2.0 * x * x * x - x) - c) / (1.0 + k * (6.0 * x - 6.0 * x * x - 1.0));
-  c = pow(clamp(x, 0.0, 1.0), vec3(2.2));
-  // (Both matrices are ACESFitted's, inverted.)
-  c = clamp(mat3(0.643038, 0.059269, 0.005962, 0.311187, 0.931436, 0.063929, 0.045775, 0.009295, 0.930118) * c, 0.0, 0.99);
-  vec3 qa = 0.983729 * c - 1.0;
-  vec3 qb = 0.4329510 * c - 0.0245786;
-  vec3 qc = 0.238081 * c + 0.000090537;
-  c = (-qb - sqrt(max(qb * qb - 4.0 * qa * qc, 0.0))) / (2.0 * qa);
-  return max(vec3(0.0), mat3(1.764741, -0.147028, -0.036337, -0.675778, 1.160252, -0.162436, -0.088963, -0.013224, 1.198773) * c) / u_frame.x;
-}
+// The frame is tone mapped after this (High): the colour to write for the colour to show (frameTable.ts). 0: it isn't,
+// and what is written here is what one sees.
+uniform float u_framed;
+uniform sampler2D u_frameTable;
 uniform vec3 u_sunDir;
 uniform vec3 u_sunColor;
 uniform vec3 u_ambient;
@@ -1782,50 +1755,26 @@ void main(void) {
 #ifdef CUT
   if (outAlpha < CUT) discard;
 #endif
-  if (u_frame.x > 0.0) {
-    // The same colour as on the levels without the frame's tone map. How see-through this is is known, what lies behind
-    // isn't: a mid-dark grey is assumed. Where one channel would have to be written brighter than the effect was, the
-    // colour aimed at is made darker as a whole, which keeps its hue (cutting that channel alone turned orange olive).
-#ifdef CUT
-    float a = keep;
-#else
-#ifdef ADDITIVE
-    float a = clamp(outAlpha, 0.0, 1.0);
-#else
-    float a = clamp(outAlpha, 0.0, 1.0) * keep;
-#endif
-#endif
-    a = max(a, 0.05);
-#ifdef ADDITIVE
-    float behind = 1.0;
-#else
-    float behind = 1.0 - a;
-#endif
-    float was = max(max(toned.r, toned.g), toned.b);
-    vec3 under = behind * beforeFrame(vec3(0.2));
-    vec3 aim = toned * (1.0 - 0.07 * was * was);
-    vec3 put = vec3(0.0);
-    float top = 0.0;
-    for (int i = 0; i < 4; i++) {
-      put = max(vec3(0.0), beforeFrame(min(a * aim + behind * 0.2, vec3(1.0))) - under) / a;
-      top = max(max(put.r, put.g), put.b);
-      if (top <= was) break;
-      aim *= pow(was / top, 0.18);
-    }
-    if (top > was) put *= was / top;
-    // (White has no hue to keep: it stays as bright as it was.)
-    float pale = min(min(toned.r, toned.g), toned.b) / max(was, 0.001);
-    vec3 kept = mix(put, toned, smoothstep(0.8, 1.0, pale) * smoothstep(0.5, 0.9, was));
+  if (u_framed > 0.5) {
+    // The same colour as on the levels without the frame's tone map: two blue slices of the table, and between them.
+    vec3 at = clamp(toned, 0.0, 1.0) * (TABLE - 1.0);
+    float slice = min(floor(at.b), TABLE - 2.0);
+    vec2 uv = vec2((at.r + 0.5) / TABLE + slice, (at.g + 0.5) / TABLE) / vec2(TABLE, 1.0);
+    vec3 kept = mix(texture2D(u_frameTable, uv).rgb, texture2D(u_frameTable, uv + vec2(1.0 / TABLE, 0.0)).rgb, at.b - slice);
+    kept *= kept;
     // Added light, and a layer one sees through, is as bright as it was, whatever floor it falls on: a cloud that
-    // warns must not get fainter. (A solid one hides what is behind it, and keeps the colour worked out above.)
+    // warns must not get fainter. (A solid one hides what is behind it, and keeps the table's colour.)
 #ifdef ADDITIVE
     float light = 1.0;
 #else
-    float light = 1.0 - smoothstep(0.6, 1.0, a);
+#ifdef CUT
+    float light = 1.0 - smoothstep(0.6, 1.0, keep);
+#else
+    float light = 1.0 - smoothstep(0.6, 1.0, clamp(outAlpha, 0.0, 1.0) * keep);
+#endif
 #endif
     const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
-    kept *= mix(1.0, dot(toned, LUM) / max(dot(kept, LUM), 0.0001), light);
-    toned = kept;
+    toned = kept * mix(1.0, dot(toned, LUM) / max(dot(kept, LUM), 0.0001), light);
   }
 #ifdef CUT
   gl_FragColor = vec4(toned, keep);
@@ -1865,25 +1814,6 @@ function registerShaders(): void {
   }
 }
 
-/**
- * How the whole frame is tone mapped after the effects are drawn (High): exposure and contrast, then the grade's curves
- * (middle, highlights, shadows: four each), as the frame's own shader gets them; all 0 where each material does its own.
- */
-function frameOf(scene: Scene): number[] {
-  const ip = scene.imageProcessingConfiguration;
-  if (!ip.applyByPostProcess || !ip.toneMappingEnabled) return new Array<number>(14).fill(0);
-  const v: Record<string, number[]> = { mid: [1, 1, 1, 1], high: [0, 0, 0, 0], low: [0, 0, 0, 0] };
-  if (ip.colorCurves && ip.colorCurvesEnabled) ColorCurves.Bind(ip.colorCurves, { setFloat4: (k: string, ...x: number[]) => void (v[k] = x) } as unknown as Effect, 'high', 'mid', 'low');
-  return [ip.exposure, ip.contrast, ...v.mid!, ...v.high!, ...v.low!];
-}
-
-function setFrame(m: ShaderMaterial, f: number[]): void {
-  m.setVector2('u_frame', new Vector2(f[0]!, f[1]!));
-  m.setVector4('u_frameMid', new Vector4(f[2]!, f[3]!, f[4]!, f[5]!));
-  m.setVector4('u_frameHigh', new Vector4(f[6]!, f[7]!, f[8]!, f[9]!));
-  m.setVector4('u_frameLow', new Vector4(f[10]!, f[11]!, f[12]!, f[13]!));
-}
-
 /** Uniform values from the Godot material (and the effect root's shared colours), falling back to the shader's defaults. */
 function materialFor(scene: Scene, mat: Json, root: Json, set: string | undefined, billboardAlign: boolean, key: string, cache: Map<string, ShaderMaterial>, gain = 1, tint?: string): ShaderMaterial | null {
   const portKey = portName(set, String((mat.shader as Json | undefined)?.shader ?? ''));
@@ -1895,11 +1825,11 @@ function materialFor(scene: Scene, mat: Json, root: Json, set: string | undefine
   registerShaders();
   const billboard = billboardAlign || port.billboard === true || (port.billboardUniform === true && bool(mat['shader_parameter/billboard'], false));
   const defines = [...(billboard ? ['#define BILLBOARD'] : []), ...(port.blend === 'cut' || (port.cut !== undefined && port.blend !== 'add') ? [`#define CUT ${(port.cut ?? 0.5) < 0 ? '-1.0' : (port.cut ?? 0.5).toFixed(3)}`] : []), ...(port.lit ? ['#define WORLD_NORMAL'] : []), ...(port.blend === 'add' ? ['#define ADDITIVE'] : []), ...(port.near ? ['#define NEAR_FADE', `#define NEAR_IN ${NEAR_FADE[0].toFixed(2)}`, `#define NEAR_OUT ${NEAR_FADE[1].toFixed(2)}`] : [])];
-  const uniforms = ['world', 'view', 'viewProjection', 'eye', 'u_time', 'u_bright', 'u_gain', 'u_frame', 'u_frameMid', 'u_frameHigh', 'u_frameLow', 'u_sunDir', 'u_sunColor', 'u_ambient', ...Object.keys(port.uniforms).map((k) => `u_${k}`)];
+  const uniforms = ['world', 'view', 'viewProjection', 'eye', 'u_time', 'u_bright', 'u_gain', 'u_framed', 'u_sunDir', 'u_sunColor', 'u_ambient', ...Object.keys(port.uniforms).map((k) => `u_${k}`)];
   const m = new ShaderMaterial(`gv_${key}`, scene, { vertex: `gv_${shaderName}`, fragment: `gv_${shaderName}` }, {
     attributes: ['position', 'normal', 'uv', 'pcolor', 'pextra'],
     uniforms,
-    samplers: port.samplers ?? [],
+    samplers: [...(port.samplers ?? []), 'u_frameTable'],
     defines,
     // (A blast's cut-out pieces are blended too: they fade near the camera, NEAR_FADE.)
     needAlphaBlending: !!port.near || (port.blend !== 'cut' && !(port.cut !== undefined && port.blend === 'mix')),
@@ -1941,7 +1871,9 @@ function materialFor(scene: Scene, mat: Json, root: Json, set: string | undefine
   }
   m.setFloat('u_bright', 0.55);
   m.setFloat('u_gain', gain);
-  setFrame(m, frameOf(scene));
+  const table = frameTable(scene);
+  m.setTexture('u_frameTable', table.texture);
+  m.setFloat('u_framed', table.follow(frameOf(scene)) ? 1 : 0);
   cache.set(key, m);
   return m;
 }
@@ -3049,7 +2981,7 @@ export class GodotVfx {
     this.updateMs += performance.now() - t0;
   }
 
-  private framed: number[] = [];
+  private framed: number = -1;
 
   private frame(dtMs: number): void {
     const wall = Math.min(0.05, dtMs / 1000);
@@ -3058,12 +2990,12 @@ export class GodotVfx {
     // each set is a lookup through the material's uniform list, five a material a frame for every effect material made;
     // docs/PERF_DRAWS_2026-11-23.md). The time and the eye change every frame.
     const lit = this.litNow();
-    // (The graphics level, the hour or the sky's grade changed.)
-    const toneMap = frameOf(this.scene);
-    const reframed = toneMap.some((x, i) => x !== this.framed[i]);
-    if (reframed) this.framed = toneMap;
+    // (The graphics level or the sky's grade may have changed.)
+    const framed = frameTable(this.scene).follow(frameOf(this.scene)) ? 1 : 0;
+    const reframed = framed !== this.framed;
+    this.framed = framed;
     for (const m of this.materials.values()) {
-      if (reframed) setFrame(m, toneMap);
+      if (reframed) m.setFloat('u_framed', framed);
       m.setFloat('u_time', this.still.has(m) ? 0 : (now % 1000) * (this.slowed.get(m) ?? 1));
       if (!lit || !this.lit.has(m)) {
         m.setVector3('u_sunDir', this.sun.dir);
