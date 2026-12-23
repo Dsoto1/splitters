@@ -3,9 +3,12 @@
 The campus session, for lane B's lead. The memory comparison the audit still asks for: MapMaker with St. Jasper's Military Academy, and
 three rounds of a small edit, a Test with 16 bots and Back to MapMaker. One run moves a set piece a cell and back, the other, as the
 control, a prop a metre and back. Main's own build of the client (8ed2699c5; main 1b88e1e70 differs only in documents). Nothing changed.
+On 23 December the same rounds on the performance session's repair (`wip/fix-moved-wall-keep` 9d875b094).
 
 ## In short
 
+- **Repaired on 9d875b094:** 5 thrown-away nodes after every round, with the set piece as with the prop, where main left 96, 108 and 120
+  (last part but one). The points below are main as it was.
 - **In everything the page draws: no.** After every round both runs hold the same meshes, materials, geometries, textures, nodes and
   scene observers as the freshly opened map. Their script heap differs by 0.5 to 2 MB.
 - **One count climbs, and only with the set piece: thrown-away wall meshes that stay in the script's memory.** 96, 108 and 120 after
@@ -15,7 +18,7 @@ control, a prop a metre and back. Main's own build of the client (8ed2699c5; mai
   piece added 16 MB to the heap, about 11 of them these meshes. A hundred moves of the prop added nothing.
 - **What holds them: the list of which finish each mesh wears** (`styleOf`, `packages/client/src/mapMeshes.ts:439`). `patchBoxes` and
   `buildBoxes` throw the old mesh away without taking it off that list. Taken off by hand in the running page after 60 moves, 736 of
-  them became 6, and the heap fell from 403.5 to 396.8 MB. The cure is perf's; none was made here.
+  them became 6, and the heap fell from 403.5 to 396.8 MB. The repair does just that in the six places where such a mesh is thrown away.
 - **Two things grow in both runs, so the edit doesn't cause them:** eight small pictures on the graphics card after the round that was
   left before its warm-up had ended (LEFT-EARLY-TEXTURES, known), and one picture a round that has left the card but is still held
   in the script's memory (1, 2, 3).
@@ -62,10 +65,37 @@ the heap grew by 6.8 MB with the piece and 6.2 MB with the prop.
 In a second page, 60 moves: 736 in the heap, 730 of them on the two `styleOf` lists (370 of the level being edited, 360 of the levels
 drawn faint). Off the lists: 6, and 6.7 MB less, so 9 KB each.
 
+## With the repair
+
+The client built from `wip/fix-moved-wall-keep` 9d875b094 as it is (from main 1b88e1e70), the same rounds with the same settings.
+
+| Thrown-away nodes still in the heap, set piece \| prop | Map open | Round 1 | Round 2 (cold) | Round 3 |
+|---|---:|---:|---:|---:|
+| Main | 16 \| 16 | **96** \| 15 | **108** \| 15 | **120** \| 15 |
+| With the repair | 6 \| 6 | **5** \| 5 | **5** \| 5 | **5** \| 5 |
+| Script heap with the repair, MB | 391.7 \| 391.1 | 472.2 \| 470.4 | 538.4 \| 537.8 | 480.1 \| 478.5 |
+
+- **Everything the page draws is as in the first table,** number for number: meshes, materials, geometries, textures, nodes, scene
+  observers and what is on the graphics card. The heap still grows by about 8 MB from round 1 to round 3, in both runs, so that isn't
+  these meshes. Once, after the cold round 2 with the piece, the match's own scene was still in the heap; after round 3 it was gone.
+- **What the 15 were:** ten walls and ground meshes of the blank map MapMaker starts with, thrown away as the campus opened (gone now),
+  and five empty roots of loaded models, which stay.
+- **Undo, redo and delete, which the unit test doesn't take:** 6 thrown-away nodes when the map is open, and 6 after each of ten moves,
+  their undo, their redo, their undo again, the piece deleted, brought back, deleted again and brought back again. None of them on a
+  `styleOf` list. The heap stayed between 397.2 and 397.8 MB.
+- **A ground paint stroke gains more than a move.** One of 100 frames (a little over three seconds) leaves 2 nodes with the repair, and
+  no more after a second one; thrown away main's way in the same page it left 256 on the lists, about 2 MB.
+- **Changing maps leaves about 650 nodes of the map before, once, not again with every map:** 646, 648 and 650 with a blank map open
+  after the campus, three times over, and 9 while the campus is open again. None of them is on the lists, so they are another matter; what
+  holds them wasn't looked for.
+- A test of the campus session's own (ten moves, a style, a theme, a level, painted ground, a turned ghost, another map) is red on main
+  and green on 9d875b094. It catches nothing that `packages/client/test/mapStylerHeld.test.ts` doesn't, so it isn't kept.
+
 ## How, and what it doesn't say
 
 - `tools/perf/memory-probe.mjs` as on main, with `PROBE_ROUNDS=3 PROBE_MATCHES=0 PROBE_TEST_S=4 PROBE_BOTS=16 PROBE_COLD=1` and
-  `PROBE_EDIT=piece` or `prop`; both runs side by side, 22:56 to 23:15 UTC. The moves alone: a small script of its own that isn't kept.
+  `PROBE_EDIT=piece` or `prop`; both runs side by side, 22:56 to 23:15 UTC, and with the repair 00:17 to 00:36 UTC on 23 December. The
+  moves alone, undo, redo, delete, the paint stroke and the change of maps: small scripts of their own that aren't kept.
 - Software drawing, no graphics card, four processors: the counts hold, times and frame rates say nothing.
 - One map, one set piece, three rounds. Another piece should leave as many meshes a move as there are finishes in
   the ground squares it touches; that wasn't counted.
