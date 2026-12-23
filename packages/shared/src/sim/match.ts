@@ -10113,9 +10113,10 @@ export class Match {
    * inPlay for somebody standing there (the out-of-play watch): also ground amid the play area that a body jumps onto
    * from it and back, over whatever is no higher than a standing jump clears (Express Lobby's walkways, behind the
    * hallways' 1 m glass rail). Not the ground outside a low fence at the map's edge, nor a roof (NavWorld.hopsBack).
+   * Null while it is still being worked out, the first time somebody stands on that ground: a few ticks.
    * Only there: bots have no way over it, so starts, squad starts and waves keep to inPlay.
    */
-  private standsInPlay(p: Vec3): boolean {
+  private standsInPlay(p: Vec3): boolean | null {
     if (this.inPlay(p)) return true;
     if (!this.insideBounds(p)) return false;
     // Feet, waist and head of a body at the top of its jump (as `a` stands: a ledge it can't get its feet onto is a wall).
@@ -10151,6 +10152,7 @@ export class Match {
    * OUT_OF_BOUNDS.every ticks, players and bots on foot; draws no random numbers.
    */
   private stepOutOfBounds(): void {
+    this.nav.stepHops();
     if (this.tick % OUT_OF_BOUNDS.every !== 0) return;
     for (const c of this.combatants()) {
       if (!c.alive || c.mount || c.move.zip !== undefined || c.move.chute) {
@@ -10159,10 +10161,13 @@ export class Match {
       }
       // In the air: neither in nor out (a jump, a fall); the count waits for the ground.
       if (!c.move.grounded) continue;
-      if (this.standsInPlay(c.move.pos) || this.inOpenWater(c.move.pos)) {
+      const stands = this.standsInPlay(c.move.pos);
+      if (stands || this.inOpenWater(c.move.pos)) {
         c.outsideTicks = 0;
         continue;
       }
+      // (Not known yet: the count waits for the answer.)
+      if (stands === null) continue;
       const was = c.outsideTicks ?? 0;
       const now = was + OUT_OF_BOUNDS.every;
       c.outsideTicks = now;

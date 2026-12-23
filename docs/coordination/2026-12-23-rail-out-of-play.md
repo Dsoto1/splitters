@@ -15,7 +15,7 @@ polygon). One answer for a whole piece of ground, whoever stood where first.
 | Reactor, Jungle Steps, Blackout, Dustwater | 749, 933, 114, 8 | 0 | outside the map's low fence, 1 m from its border |
 | Underdrain | 458 | 0 | roofs one can drop off, and side ground |
 | Crossroads, Step Temple, St. John's, Iron Maw | 46, 8, 6, 1 | 0 | tops and ledges with no way up by a jump |
-| Sunken Kingdom | 133 | 133 | two rooms, walled in by the play area, 9 m inside the border |
+| Sunken Kingdom | 133 | 133 | two corners of the floor behind a diagonal railing 1.1 m high, 9 m inside the border: the same bug as Express Lobby. A player jumps in and out again (tried on both) |
 | Whiteout Station | 11 | 11 | rooms in the middle building |
 | Flatpack Depot, Iron Coast, Citadel | 2, 2, 2 | 2, 2, 2 | a shut room; a building's rooms; a ledge along a wall |
 | Coverage map (tests only) | 72 | 64 | its closed trial rooms |
@@ -26,8 +26,9 @@ the play area round it. Canyon, Dead Reel, Rail Stockyard and Iron Coast's groun
 **Express Lobby in the real match.** Four spots on each of the five walkways, 8 s each in a match of its own: nobody is told or moved. On main's rule
 14 of the 20 spots are told and put back, on the 8, 16, 32 and 40 m walkways.
 
-**Cost.** The first question about a piece of ground walks it once: at most 4.2 ms on any map (first cut: 147 ms); after that it is a look-up. A
-tick is 16.7 ms.
+**Cost.** The first question about a piece of ground is spread over ticks, a fixed share of work each (counted, not timed, so matches repeat):
+at most 2.8 ms in one tick over all 90 maps (Sandgate; the first cut took 147 ms at once), most of it code running for the first time. An answer
+takes 140 ticks at most, and until it is there nobody is warned. After that it is a look-up.
 
 **Its limit.** A walkway or balcony at the very edge of a map, with the play area on one side of it alone, stays out as before.
 
