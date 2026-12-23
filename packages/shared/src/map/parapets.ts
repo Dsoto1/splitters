@@ -1,0 +1,417 @@
+import { blockBox, boxCorners, boxFootprint, carriedBox, dynamicBlockIds, worldBoxBounds, type WorldBox } from './geometry.ts';
+import type { MapDocument } from './schema.ts';
+import { SIDE_DIRS, type Facade, type Side } from './tileOptions.ts';
+
+/**
+ * The wall that a front drawn from models puts over its roof line (a parapet: FACADE_SETS' `cornice` in geometry.ts), as
+ * solid as it looks: rounds and a body lying flat stop at it (owner, 2026-12-23, PARAPET-SOLID: they went through, on
+ * 145 roofs of 13 maps). It is open where there is a way onto the roof, in the picture and for everyone who walks
+ * alike: where a floor, a block or a prop ends at the roof line, a stair or a ramp comes up to it, a mover stops at it, or a
+ * ladder's top stands there. Where nothing arrives a front looks as it always did.
+ *
+ * The box-built Style Pack fronts have parapets of their own (packFacadeBoxes).
+ */
+
+/** A stretch along a wall, from one end to the other (m). */
+export type Span = readonly [from: number, to: number];
+
+/** A straight stretch of parapet as the front has it: over one wall of a cell (or one side of a doorway in it). */
+export interface Crown {
+  /** The placement that wears the front. */
+  id: string;
+  front: Facade;
+  side: Side;
+  /** Where the front's face stands: world z on a north or south side, x on an east or west one. */
+  face: number;
+  /** The roof line's height. */
+  y: number;
+  /** Its ends along the wall: world x on a north or south side, z on an east or west one. */
+  a: number;
+  b: number;
+}
+
+/** A corner column that goes on over the roof line, round the ends of the two parapets that meet there. */
+export interface CrownHead {
+  id: string;
+  front: Facade;
+  x: number;
+  z: number;
+  y: number;
+  /** The two parapets: their side, where their face stands, and which end of theirs is the corner (`way`: toward it). */
+  ends: readonly { side: Side; face: number; at: number; way: 1 | -1 }[];
+}
+
+export interface Parapets {
+  /** What a way leaves of a stretch (crownKey), to be drawn. A stretch that isn't in here is whole. */
+  parts: ReadonlyMap<string, readonly Span[]>;
+  /** Ends of stretches where nothing is left standing (endKey). */
+  gone: ReadonlySet<string>;
+  /** Corner columns that stop at the roof line: a way comes in at the corner (headKey). */
+  low: ReadonlySet<string>;
+  /** What is solid over the roof lines: for physics and navigation, never drawn. */
+  solid: readonly WorldBox[];
+  /** What is drawn with them: the wall's top as far as the front, a post at each end that a way cuts. */
+  trim: readonly WorldBox[];
+}
+
+/** A box of a parapet seen from the side: out from the front's face (behind it below 0) and up from the roof line (m). */
+type Section = readonly [v0: number, v1: number, y0: number, y1: number];
+
+interface ParapetShape {
+  /** Its model from the side (public/city/facades.glb, public/packs/facades_*.glb: test/parapets.test.ts holds them together). */
+  solid: readonly Section[];
+  /**
+   * The city kit's are skins: a round takes them for a wall this thick (WorldBox.thick), which stops a rifle's and a light
+   * machine gun's as the stone parapets do. The packs' are closed: as thick as they are.
+   */
+  thick: number;
+  /** What it is made of, for rounds, their marks and footsteps. */
+  surface: NonNullable<WorldBox['surface']>;
+  /** One whose ends are open gets a post beside an opening: its section and material. */
+  post?: { section: Section; surface: NonNullable<WorldBox['surface']> };
+  /** The corner column over the roof line, and its cap: how far out from its middle, from and to what height. */
+  head: readonly { out: number; from: number; to: number; surface: NonNullable<WorldBox['surface']> }[];
+}
+
+const paint = (material: string, tint: string | null = null): NonNullable<WorldBox['surface']> => ({ material, tint });
+const STONE = paint('core.stone_trim');
+const SHEET = paint('core.pbr_grey_corrugated');
+
+const SHAPES: Partial<Record<Facade, ParapetShape>> = {
+  brick: {
+    solid: [[-0.04, 0, 0, 1.067], [-0.533, 0, 1.067, 1.333]],
+    thick: 0.32,
+    surface: paint('core.pbr_brick_red'),
+    post: { section: [-0.56, 0.04, -0.02, 1.4], surface: STONE },
+    head: [{ out: 0.448, from: 0, to: 1.453, surface: STONE }],
+  },
+  storefront: {
+    solid: [[0.02, 0.133, 0, 0.11], [0.02, 0.067, 0.11, 0.8], [-0.133, 0.067, 0.8, 1.22], [-0.133, 0.133, 1.22, 1.333]],
+    thick: 0.36,
+    surface: SHEET,
+    post: { section: [-0.16, 0.16, -0.02, 1.4], surface: paint('core.pbr_steel', '#5a5650') },
+    head: [{ out: 0.332, from: 0, to: 1.393, surface: SHEET }, { out: 0.448, from: 1.393, to: 1.513, surface: STONE }],
+  },
+  plaster: {
+    solid: [[0.04, 0.09, 0, 0.6], [0.04, 0.2, 0.6, 0.8], [-0.133, 0.42, 0.8, 0.97], [-0.133, 0.667, 0.97, 1.331]],
+    thick: 0.27,
+    surface: STONE,
+    head: [{ out: 0.448, from: 0, to: 1.453, surface: STONE }],
+  },
+  hull: { solid: [[-0.4, 0.08, 0, 0.45]], thick: 0.48, surface: SHEET, head: [{ out: 0.36, from: 0, to: 0.57, surface: SHEET }] },
+  glass: { solid: [[-0.4, 0.06, 0, 0.6]], thick: 0.46, surface: SHEET, head: [{ out: 0.34, from: 0, to: 0.72, surface: SHEET }] },
+  neon: { solid: [[-0.4, 0.06, 0, 0.7]], thick: 0.46, surface: SHEET, head: [{ out: 0.34, from: 0, to: 0.82, surface: SHEET }] },
+};
+
+/** A way in is at least this wide: a large body is 0.94 m. */
+const WAY = 0.9;
+/** An opening for a ladder, and at a corner: room to turn off the last step. */
+const ROOM = 1.3;
+/** Less than this left standing of a stretch goes too. */
+const REST = 0.4;
+/** A way's floor is looked for this far out from the front, no more than a step off the roof line... */
+const NEAR = 0.15;
+const STEP = 0.3;
+/** ...and again this far out, where a stair or a ramp has gone down (or up) some more. */
+const FAR = 0.55;
+const FLIGHT = 0.7;
+/** What stands in a way: a rail, a post, a wall between these heights over the roof line, this near to the front (behind it, before it). */
+const RAIL = 0.75;
+const HEAD = 1.7;
+const BEHIND = 0.45;
+const BEFORE = 0.6;
+/** An opening is this much wider at each end than its way, so that no post or wall end lies in one plane with a rail. */
+const PAST = 0.015;
+const POST = 0.2;
+/** A front stands this far out from the wall behind it (geometry.ts FACADE_OUT). */
+const GAP = 0.32;
+/** The corners of a box's top, in order round its edge (geometry.ts boxCorners). */
+const TOP = [2, 3, 7, 6] as const;
+/** Steeper than this no top of a box is walked on (cosine; sim PLAYER.maxSlopeDegrees). */
+const LEVEL = Math.cos((50 * Math.PI) / 180);
+
+const round = (n: number): number => Math.round(n * 1000);
+const lineKey = (c: Pick<Crown, 'side' | 'face' | 'y'>): string => `${c.side} ${round(c.face)} ${round(c.y)}`;
+export const crownKey = (c: Pick<Crown, 'side' | 'face' | 'y' | 'a'>): string => `${lineKey(c)} ${round(c.a)}`;
+export const endKey = (c: Pick<Crown, 'side' | 'face' | 'y'>, at: number): string => `${lineKey(c)} ${round(at)}`;
+export const headKey = (h: Pick<CrownHead, 'x' | 'y' | 'z'>): string => `${round(h.x)} ${round(h.y)} ${round(h.z)}`;
+
+// ---------------------------------------------------------------- Stretches
+
+/** Stretches in order, those that touch (or lie within `gap`) made one. */
+function join(spans: readonly Span[], gap = 1e-3): Span[] {
+  const out: [number, number][] = [];
+  for (const [a, b] of [...spans].sort((p, q) => p[0] - q[0])) {
+    const last = out[out.length - 1];
+    if (last && a <= last[1] + gap) last[1] = Math.max(last[1], b);
+    else if (b > a) out.push([a, b]);
+  }
+  return out;
+}
+
+/** What lies in both. */
+function meet(p: readonly Span[], q: readonly Span[]): Span[] {
+  const out: Span[] = [];
+  for (const [a, b] of p) for (const [c, d] of q) if (Math.min(b, d) > Math.max(a, c)) out.push([Math.max(a, c), Math.min(b, d)]);
+  return join(out);
+}
+
+/** What `off` leaves of `spans`. */
+function less(spans: readonly Span[], off: readonly Span[]): Span[] {
+  let out: Span[] = [...spans];
+  for (const [c, d] of off) out = out.flatMap(([a, b]): Span[] => (d <= a || c >= b ? [[a, b]] : [...(c > a ? [[a, c] as Span] : []), ...(d < b ? [[d, b] as Span] : [])]));
+  return out;
+}
+
+const long = (w: number) => ([a, b]: Span): boolean => b - a >= w - 1e-6;
+
+// ---------------------------------------------------------------- Ways onto a roof
+
+/** One line of parapets: the same face at the same height, however many cells and doorways it runs over. */
+interface Line extends Pick<Crown, 'side' | 'face' | 'y'> {
+  crowns: Crown[];
+  /** Its parapets, joined. */
+  runs: Span[];
+}
+
+/** A point of the world as a line sees it: along its wall, out from its face, up from its roof line. */
+const seen = (l: Line, x: number, y: number, z: number): readonly [number, number, number] => {
+  const [dx, dz] = SIDE_DIRS[l.side];
+  return dx ? [z, dx * (x - l.face), y - l.y] : [x, dz * (z - l.face), y - l.y];
+};
+
+/** Whether a box is anywhere near a line's ways. (Asked of every box of a map, line by line: plain sums only.) */
+function beside(l: Line, b: WorldBox): boolean {
+  const { min, max } = worldBoxBounds(b);
+  if (max[1] < l.y - FLIGHT || min[1] > l.y + HEAD) return false;
+  const [dx, dz] = SIDE_DIRS[l.side];
+  const [out, along] = dx ? [0, 2] : [2, 0];
+  const [near, far] = dx + dz > 0 ? [min[out]! - l.face, max[out]! - l.face] : [l.face - max[out]!, l.face - min[out]!];
+  return far > -BEHIND && near < BEFORE && max[along]! > l.runs[0]![0] - ROOM && min[along]! < l.runs[l.runs.length - 1]![1] + ROOM;
+}
+
+/** Where the top of a box can be stood on `out` metres before the front, no more than `reach` off the roof line. */
+function top(l: Line, b: WorldBox, out: number, reach: number): Span[] {
+  if (b.kind === 'trim' || b.kind === 'barrier' || b.bodyOnly) return [];
+  if ((b.pitch || b.roll) && Math.cos(b.pitch ?? 0) * Math.cos(b.roll ?? 0) < LEVEL) return [];
+  const corners = boxCorners(b);
+  const edge = TOP.map((i) => seen(l, ...corners[i]!));
+  const cut: (readonly [number, number])[] = [];
+  for (let i = 0; i < 4; i++) {
+    const p = edge[i]!;
+    const q = edge[(i + 1) % 4]!;
+    if ((p[1] < out) === (q[1] < out)) continue;
+    const t = (out - p[1]) / (q[1] - p[1]);
+    cut.push([p[0] + (q[0] - p[0]) * t, p[2] + (q[2] - p[2]) * t]);
+  }
+  if (cut.length < 2) return [];
+  const [p, q] = cut[0]![0] < cut[1]![0] ? [cut[0]!, cut[1]!] : [cut[1]!, cut[0]!];
+  if (q[0] - p[0] < 1e-6) return [];
+  const rise = (q[1] - p[1]) / (q[0] - p[0]);
+  // (A top that slopes along the wall: as far as it lies within reach.)
+  if (Math.abs(rise) > 1e-6) {
+    const [c, d] = [p[0] + (-reach - p[1]) / rise, p[0] + (reach - p[1]) / rise];
+    return meet([[p[0], q[0]]], [[Math.min(c, d), Math.max(c, d)]]);
+  }
+  return Math.abs(p[1]) <= reach + 1e-6 ? [[p[0], q[0]]] : [];
+}
+
+/** Where a box stands in the way of whoever walks in over the line. */
+function across(l: Line, b: WorldBox): Span[] {
+  const { min, max } = worldBoxBounds(b);
+  if (b.kind === 'trim' || max[1] <= l.y + RAIL || min[1] >= l.y + HEAD) return [];
+  // (A tilted box counts as its bounds, a turned one as its outline.)
+  const outline: (readonly [number, number])[] = b.pitch || b.roll || !b.yaw ? [[min[0], min[2]], [max[0], min[2]], [max[0], max[2]], [min[0], max[2]]] : boxFootprint(b);
+  const edge = outline.map(([x, z]) => seen(l, x, 0, z));
+  let a = Infinity;
+  let e = -Infinity;
+  const take = (u: number) => {
+    a = Math.min(a, u);
+    e = Math.max(e, u);
+  };
+  for (let i = 0; i < 4; i++) {
+    const p = edge[i]!;
+    const q = edge[(i + 1) % 4]!;
+    if (p[1] > -BEHIND && p[1] < BEFORE) take(p[0]);
+    for (const v of [-BEHIND, BEFORE]) if ((p[1] < v) !== (q[1] < v)) take(p[0] + ((q[0] - p[0]) * (v - p[1])) / (q[1] - p[1]));
+  }
+  return e > a ? [[a, e]] : [];
+}
+
+/** Everything a way can be made of, once a map. */
+interface Level {
+  /** What stands still: floors, walls, blocks and solid props. */
+  still: readonly WorldBox[];
+  /** Blocks that come, break or fall (map/geometry.ts dynamicBlockIds): a floor while they are there, never in the way. */
+  loose: readonly WorldBox[];
+  /** Each mover's blocks at each of its stops. */
+  stops: readonly (readonly WorldBox[])[];
+  ladders: readonly { x: number; y: number; z: number; fx: number; fz: number; top: number; width: number }[];
+}
+
+function levelOf(map: MapDocument, still: readonly WorldBox[]): Level {
+  const blocks = new Map(map.entities.flatMap((e) => (e.kind === 'block' ? [[e.id, e] as const] : [])));
+  const carried = new Set<string>();
+  const stops: WorldBox[][] = [];
+  const ladders: Level['ladders'][number][] = [];
+  for (const e of map.entities) {
+    if (e.kind === 'ladder') ladders.push({ x: e.position[0], y: e.position[1], z: e.position[2], fx: Math.sin(e.yaw), fz: Math.cos(e.yaw), top: e.position[1] + e.height, width: e.width });
+    if (e.kind !== 'mover') continue;
+    const rides = e.blocks.flatMap((id) => blocks.get(id) ?? []);
+    for (const b of rides) carried.add(b.id);
+    e.points.forEach((offset, i) => stops.push(rides.map((b) => carriedBox(b, { pivot: e.position, offset, angle: e.angles?.[i] ?? 0, yaw: e.yaw }))));
+  }
+  const dynamic = dynamicBlockIds(map);
+  const loose = [...blocks.values()].filter((b) => dynamic.has(b.id) && !carried.has(b.id) && !b.field).map(blockBox);
+  return { still, loose, stops, ladders };
+}
+
+/** The ways in over a line, and what must stay clear of a corner column whatever it costs (a ladder's top). */
+function waysIn(l: Line, level: Level): { ways: Span[]; clear: Span[] } {
+  const still = level.still.filter((b) => beside(l, b));
+  const loose = level.loose.filter((b) => beside(l, b));
+  const tops = (boxes: readonly WorldBox[], out: number, reach: number) => boxes.flatMap((b) => top(l, b, out, reach));
+  const inTheWay = still.flatMap((b) => across(l, b));
+  const far = tops([...still, ...loose], FAR, FLIGHT);
+  const ways = less(meet(join(tops([...still, ...loose], NEAR, STEP)), join(far)), inTheWay).filter(long(WAY));
+  for (const stop of level.stops) {
+    const here = stop.filter((b) => beside(l, b));
+    const near = tops(here, NEAR, STEP);
+    if (near.length) ways.push(...less(meet(join(near), join([...tops(here, FAR, FLIGHT), ...far])), [...inTheWay, ...here.flatMap((b) => across(l, b))]).filter(long(WAY)));
+  }
+  const clear: Span[] = [];
+  const [dx, dz] = SIDE_DIRS[l.side];
+  for (const r of level.ladders) {
+    // Up the front itself: against its face (or the wall behind it), and no higher than the parapet, which it would clear.
+    if (r.fx * dx + r.fz * dz < 0.7) continue;
+    const [u, v, foot] = seen(l, r.x, r.y, r.z);
+    const over = r.top - l.y;
+    if (v < -GAP - 0.05 || v > 0.45 || foot > -0.5 || over < -STEP || over > height(l) + 0.1) continue;
+    const half = Math.max(ROOM, r.width + 0.4) / 2;
+    const room = less([[u - half, u + half]], inTheWay).filter(([a, b]) => a < u && b > u).filter(long(WAY));
+    ways.push(...room);
+    clear.push(...room.map((): Span => [u - 0.5, u + 0.5]));
+  }
+  return { ways: join(ways.map(([a, b]): Span => [a - PAST, b + PAST]), REST), clear };
+}
+
+/** A skin stands clear of the wall behind it; a closed parapet covers the gap itself. */
+const skin = (s: ParapetShape): boolean => s.solid.every(([v0, , y0]) => y0 > 0 || v0 > -GAP);
+
+const height = (l: Line): number => Math.max(...l.crowns.map((c) => Math.max(...SHAPES[c.front]!.solid.map((s) => s[3]))));
+
+// ---------------------------------------------------------------- The parapets
+
+const NONE: Parapets = { parts: new Map(), gone: new Set(), low: new Set(), solid: [], trim: [] };
+
+/**
+ * A map's model-drawn parapets: what is solid of them, and where a way opens them. `crowns` and `heads` are the stretches
+ * and corner columns as the fronts have them (geometry.ts crownsOf), `still` the level's own boxes (tiles, static blocks,
+ * solid props).
+ */
+export function parapetsOf(crowns: readonly Crown[], heads: readonly CrownHead[], map: MapDocument, still: readonly WorldBox[]): Parapets {
+  if (!crowns.length) return NONE;
+  const lines = new Map<string, Line>();
+  for (const c of crowns) {
+    const key = lineKey(c);
+    const l = lines.get(key);
+    if (l) l.crowns.push(c);
+    else lines.set(key, { side: c.side, face: c.face, y: c.y, crowns: [c], runs: [] });
+  }
+  for (const l of lines.values()) l.runs = join(l.crowns.map((c): Span => [c.a, c.b]));
+
+  const level = levelOf(map, still);
+  const open = new Map<string, Span[]>();
+  const clear = new Map<string, Span[]>();
+  for (const [key, l] of lines) {
+    const found = waysIn(l, level);
+    const ways = meet(found.ways, l.runs).filter(long(REST / 2));
+    if (!ways.length) continue;
+    open.set(key, ways);
+    clear.set(key, found.clear);
+  }
+
+  // A corner column beside a way stays, and the opening ends at it; where that would leave no way (or it stands at a
+  // ladder's top) it stops at the roof line, and the corner is open on both its sides.
+  const low = new Set<string>();
+  const corners: [string, Span][] = [];
+  const taken = (h: CrownHead, side: Side): Span => {
+    const r = Math.max(...SHAPES[h.front]!.head.map((p) => p.out));
+    const at = SIDE_DIRS[side][0] ? h.z : h.x;
+    return [at - r, at + r];
+  };
+  for (const h of open.size ? heads : []) {
+    for (const { side, face } of h.ends) {
+      const key = lineKey({ side, face, y: h.y });
+      const mine = taken(h, side);
+      for (const way of open.get(key) ?? []) {
+        if (!meet([way], [mine]).some(long(0.01))) continue;
+        if (meet(clear.get(key)!, [mine]).length || !less([way], [mine]).some(long(WAY))) low.add(headKey(h));
+      }
+    }
+    if (low.has(headKey(h))) for (const { side, face, at, way } of h.ends) corners.push([lineKey({ side, face, y: h.y }), way > 0 ? [at - ROOM, at] : [at, at + ROOM]]);
+  }
+  for (const [key, span] of corners) open.set(key, join([...(open.get(key) ?? []), ...meet([span], lines.get(key)?.runs ?? [])], REST));
+  for (const h of heads) {
+    if (low.has(headKey(h))) continue;
+    for (const { side, face } of h.ends) {
+      const key = lineKey({ side, face, y: h.y });
+      const ways = open.get(key);
+      if (ways) open.set(key, less(ways, [taken(h, side)]));
+    }
+  }
+
+  const parts = new Map<string, Span[]>();
+  const gone = new Set<string>();
+  const solid: WorldBox[] = [];
+  const trim: WorldBox[] = [];
+  for (const [key, l] of lines) {
+    const ways = open.get(key) ?? [];
+    // (What is left of a stretch and too short to stand goes with the opening.)
+    const gaps = ways.length ? join([...ways, ...l.crowns.flatMap((c) => less([[c.a, c.b]], ways).filter((s) => !long(REST)(s) && s[1] - s[0] < c.b - c.a - 1e-6))], 1e-6) : ways;
+    const cut = (at: number, end: 0 | 1) => gaps.some((g) => Math.abs(g[end] - at) < 1e-6);
+    const box = (c: Crown, [a, b]: Span, [v0, v1, y0, y1]: Section, rest: Pick<WorldBox, 'kind' | 'surface' | 'thick' | 'paint'>): WorldBox => {
+      const [dx, dz] = SIDE_DIRS[l.side];
+      const [lo, hi] = dx + dz > 0 ? [l.face + v0, l.face + v1] : [l.face - v1, l.face - v0];
+      return { min: dx ? [lo, l.y + y0, a] : [a, l.y + y0, lo], max: dx ? [hi, l.y + y1, b] : [b, l.y + y1, hi], sourceId: c.id, ...rest };
+    };
+    for (const c of l.crowns) {
+      const shape = SHAPES[c.front]!;
+      const left = gaps.length ? less([[c.a, c.b]], gaps) : [[c.a, c.b] as Span];
+      const whole = left.length === 1 && left[0]![0] === c.a && left[0]![1] === c.b;
+      for (const [a, b] of left) for (const s of shape.solid) solid.push(box(c, [a, b], s, { kind: 'prop', surface: shape.surface, thick: shape.thick }));
+      // The wall's top goes on as far as the front, behind a skin and in every opening: nobody steps, and nothing dropped
+      // falls, down behind the front.
+      for (const s of skin(shape) ? [[c.a, c.b] as Span] : meet(gaps, [[c.a, c.b]])) {
+        solid.push(box(c, s, [-GAP, 0, -0.06, 0], { kind: 'prop', surface: shape.surface, thick: shape.thick }));
+        trim.push(box(c, s, [-GAP, -0.005, -0.06, -0.01], { kind: 'trim', paint: 'walls' }));
+      }
+      if (whole && !cut(c.a, 1) && !cut(c.b, 0)) continue;
+      parts.set(
+        crownKey(c),
+        left.map(([a, b]): Span => {
+          const post = shape.post;
+          if (!post) return [a, b];
+          const [from, to] = [cut(a, 1), cut(b, 0)];
+          for (const at of [...(from ? [a] : []), ...(to ? [b - POST] : [])]) {
+            solid.push(box(c, [at, at + POST], post.section, { kind: 'prop', surface: post.surface }));
+            trim.push(box(c, [at, at + POST], post.section, { kind: 'trim', surface: post.surface }));
+          }
+          return [a + (from ? POST / 2 : 0), b - (to ? POST / 2 : 0)];
+        }),
+      );
+      for (const at of [c.a, c.b]) if (!left.some(([a, b]) => a === at || b === at)) gone.add(endKey(c, at));
+    }
+  }
+  for (const h of heads) {
+    const at = (out: number, from: number, to: number): Pick<WorldBox, 'min' | 'max' | 'sourceId'> => ({ min: [h.x - out, h.y + from, h.z - out], max: [h.x + out, h.y + to, h.z + out], sourceId: h.id });
+    const head = SHAPES[h.front]!.head;
+    if (!low.has(headKey(h))) for (const p of head) solid.push({ ...at(p.out, p.from, p.to), kind: 'prop', surface: p.surface });
+    else {
+      // (A column cut at the roof line is open at its top.)
+      solid.push({ ...at(head[0]!.out, -0.06, 0), kind: 'prop', surface: head[0]!.surface });
+      trim.push({ ...at(head[0]!.out + 0.01, -0.06, -0.005), kind: 'trim', surface: head[0]!.surface });
+    }
+  }
+  return { parts, gone, low, solid, trim };
+}
