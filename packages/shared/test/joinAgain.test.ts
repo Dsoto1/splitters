@@ -76,6 +76,22 @@ describe.each(['core.elim', 'core.bomb', 'core.hostage'] as const)('coming into 
     expect([g.m.slots[g.slot]!.alive, g.up(), g.up(g.other)]).toEqual([true, 3, 3]);
   });
 
+  it('whoever fell has the place of a bot that stands, if no bot of theirs is out to make room: their side loses nobody', () => {
+    const g = game(mode);
+    kill(g.m, g.me);
+    g.step(5);
+    g.filler.spectate(g.slot, FILL);
+    g.step(5);
+    // A friend comes in where the bot that sat out for them was.
+    g.team().find((c) => !c.alive)!.deaths = 5;
+    const pal = g.m.takeOverBot('pal', undefined, undefined, g.side)!;
+    g.step(5);
+    expect([pal.alive, g.team().length, g.up()]).toEqual([false, 3, 2]);
+    g.filler.rejoin(g.slot, FILL);
+    g.step(5);
+    expect([pal.alive, g.team().length, g.up()]).toEqual([false, 3, 2]);
+  });
+
   it('the last one standing who watches leaves nobody more behind', () => {
     const g = game(mode);
     for (const c of g.team()) if (c !== g.me) kill(g.m, c);
@@ -184,6 +200,106 @@ describe('coming back in modes with respawns', () => {
     expect([c.alive, g.up() <= up]).toEqual([false, true]);
     expect(g.m.addHuman('new')!.alive).toBe(true);
   });
+
+  /** Zombies in its first wave, with nobody hurt by it: "me" and `bots` bots. */
+  const wave = (bots = FILL - 1) => {
+    const g = game('core.zombies');
+    const fill = bots + 1;
+    g.filler.rebalance(fill);
+    for (const c of g.m.combatants()) c.invulnerable = true;
+    for (let t = 0; t < 60 * TICK_RATE && g.m.zombies!.fought === null; t++) g.step(1);
+    const all = () => g.m.combatants();
+    const standing = () => all().filter((c) => c.alive).length;
+    const down = (c: Combatant) => {
+      kill(g.m, c);
+      g.step(1);
+    };
+    const watch = () => {
+      g.filler.spectate(g.slot, fill);
+      g.step(1);
+      for (const c of all()) c.invulnerable = true;
+    };
+    const back = () => {
+      const c = g.filler.rejoin(g.slot, fill)!;
+      g.step(1);
+      return c;
+    };
+    return { ...g, fill, all, standing, down, watch, back };
+  };
+
+  it('Zombies: whoever stands, watches and joins again brings no fallen bot back', () => {
+    const g = wave();
+    for (const c of g.all().filter((x) => x.kind === 'bot').slice(0, 4)) g.down(c);
+    expect(g.standing()).toBe(2);
+    for (let i = 0; i < 3; i++) {
+      g.watch();
+      expect(g.standing()).toBe(2);
+      expect([g.back().alive, g.standing(), g.all().length]).toEqual([true, 2, FILL]);
+    }
+  });
+
+  it('Zombies: a bot that has fallen with the life they left had it: they wait for the next wave, and are in it', () => {
+    const g = wave(1);
+    g.down(g.all().find((c) => c.kind === 'bot')!);
+    g.watch();
+    expect(g.standing()).toBe(1);
+    // (Somebody else keeps the wave going.)
+    const pal = g.m.addHuman('pal')!;
+    pal.invulnerable = true;
+    g.down(g.all().find((c) => c.kind === 'bot' && c.alive)!);
+    const c = g.back();
+    expect([c.alive, g.standing()]).toEqual([false, 1]);
+    for (let t = 0; t < 90 * TICK_RATE && g.m.zombies!.fought !== 2; t++) {
+      for (const z of g.m.actors()) if (z.npc) kill(g.m, z);
+      g.step(1);
+    }
+    expect([g.m.zombies!.fought, c.alive, g.standing()]).toEqual([2, true, 2]);
+  });
+
+  it.each(['joins again', 'is back on a new link'])('Zombies with no bots: whoever left standing and %s has their own life', (how) => {
+    const g = wave(0);
+    const pal = g.m.addHuman('pal')!;
+    pal.invulnerable = true;
+    if (how === 'joins again') {
+      g.m.spectate(g.slot);
+      g.step(1);
+      expect(g.m.joinFromSpectating(g.slot)!.alive).toBe(true);
+    } else {
+      g.filler.hold(g.slot, 'dropped', 'mine', 2, 0.05);
+      g.step(4);
+      g.filler.watch(1, new Set());
+      expect(g.all().map((c) => c.name)).toEqual(['pal']);
+      g.step(1);
+      expect(g.filler.join('me', undefined, 2, undefined, ['mine'])!.alive).toBe(true);
+    }
+    expect(g.standing()).toBe(2);
+  });
+
+  it.each(['watches', 'watches, and is gone at once', 'was gone, and their held place runs out'].flatMap((how) => ['before', 'after'].map((order) => [how, order])))(
+    'Zombies with no bots: whoever stands %s; a fallen friend who joins again in that tick, %s it, has their life: they wait for the next wave',
+    (how, order) => {
+      const g = wave(0);
+      const pal = g.m.addHuman('pal')!;
+      g.down(pal);
+      g.filler.spectate(pal.slot, 1);
+      const held = how.startsWith('was gone');
+      if (held) g.filler.hold(g.slot, 'dropped', 'mine', 1, 0.05);
+      g.step(4);
+      const leaves = () => {
+        if (held) return g.filler.watch(1, new Set());
+        g.filler.spectate(g.slot, 1);
+        if (how !== 'watches') g.filler.hold(g.slot, 'dropped', 'mine', 1);
+      };
+      if (order === 'after') leaves();
+      g.filler.rejoin(pal.slot, 1);
+      if (order === 'before') leaves();
+      g.step(1);
+      expect(g.all().map((c) => [c.name, c.alive])).toEqual([['pal', true]]);
+      const c = how === 'watches' ? g.filler.rejoin(g.slot, 1)! : g.filler.join('me', undefined, 1, undefined, ['mine'])!;
+      g.step(1);
+      expect([c.alive, g.standing()]).toEqual([false, 1]);
+    },
+  );
 });
 
 /** Breakthrough on three yards in a row: one sector, its zone in the middle; "me" on `role`'s side of three, the rest bots that stand still (`bots` false: none takes their place while they watch). */

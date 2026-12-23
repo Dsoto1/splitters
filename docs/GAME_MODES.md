@@ -72,14 +72,17 @@ came over down before, so a side that had just lost a round lost the next on its
 rounds won plus one, or the checkpoint's own (`ModeLogic.roundToPlay`, `Match.handedRound`), as an Elimination round can
 end with no winner (`packages/shared/test/roundHandover.test.ts`).
 
-**Joining while it plays** (`Match.comeIn`; `packages/shared/test/joinAgain.test.ts`): joining never gives a side a life.
+**Joining while it plays** (`Match.comeIn`; `packages/shared/test/joinAgain.test.ts`, and played at random in
+`joinRandom.test.ts`): joining never gives a side a life.
 
 - **Elimination, Bomb, Hostage Rescue**, a round in play: whoever joins, person or bot, waits for the next round, unless
-  somebody of that side who stands makes room in the same moment; a place is taken as it is, standing or fallen. Whoever
-  fell in the round and joins again (Spectate, then Join game) stays out in any case, and a bot that is out makes room
-  for them first.
-- **Zombies, Horde:** whoever fell in the wave and joins again waits for the next, and so does a bot in their place; a
-  first join plays at once.
+  somebody of that side who stands makes room in the same moment; a place is taken as it is, standing or fallen. For
+  whoever fell in the round and joins again (Spectate, then Join game) a bot that is out makes room first; one that
+  stands goes only when their side has no other, and leaves them its place.
+- **Zombies, Horde:** the same in a wave, but a first join plays at once. Whoever fell in the wave and joins again waits
+  for the next, and so does a bot in their place. Whoever left it standing left their life to the bot in their place:
+  joining again they get the place of a bot that stands, or wait for the next wave when all of them have fallen. With no
+  bot in their place it is still theirs, unless a fallen friend joined again in the very moment they left and has it.
 - **Modes with respawns:** a person who left play and joins again in the same match waits the respawn delay, with no
   death counted; a first join, and the bot that fills a place, come in at once. Whoever has watched since before play
   began (Match setup, the countdown) hasn't played yet: theirs is a first join.

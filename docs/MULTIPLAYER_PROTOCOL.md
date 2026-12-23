@@ -515,9 +515,10 @@ A browser-hosted match with friends in no longer has to end with its host
   - `lf`: who left play in this match and may be back in it, `[{ key, succ?: 1, team?, out?: 1, due?: 1, k?, d?, x?, o?,
     a? }…]`, by the same hashed key as in `players`: those watching now, then the latest to go (their link closed while
     they watched, or the place held for them ran out: `Match.leavers`), 64 at most, and only whoever has a wait or a
-    score. `out`: they fell in the wave in play and sit it out; `due`: their respawn was running (Breakthrough: paid for);
-    the score as in `players`, a 0 left out; `succ`: the successor itself, watching. The successor remembers them
-    (`Match.restoreLeavers`) and takes them back as the old host would have: their side, score and wait
+    score, in Zombies and Horde everybody (a bot may have the life they left). `out`: they fell in the wave in play and
+    sit it out; `due`: their respawn was running (Breakthrough: paid for), or they left the wave standing and nobody has
+    their place; the score as in `players`, a 0 left out; `succ`: the successor itself, watching. The successor
+    remembers them (`Match.restoreLeavers`) and takes them back as the old host would have: their side, score and wait
     (docs/GAME_MODES.md, "Joining while it plays"). Eight of them add 0.65 KB, 0.3 KB as sent. Without it they are
     newcomers: in play at once, with no score.
   - `c`: beside `zo`, `kh` or `fw`, `timeLeft` as it was sent. The successor's page moves `timeLeft` on by the checkpoint's
