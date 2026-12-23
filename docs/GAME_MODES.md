@@ -754,9 +754,13 @@ v29).
   a defender there and nothing left to attack with: no attacker, no
   reinforcement, no respawn paid for (it counts for as long as its owner
   watches, and for a minute once they are gone from the match). The 10 s
-  start again as soon as one of these changes. A spent attack that somebody
-  joins in vain, or whose last one falls with no defender there, is over at
-  once. A change of host changes none of this
+  start again as soon as one of these changes. As long as such a respawn is
+  waited for, an attack whose people are there but all out goes on too, its
+  clock running. A spent attack that somebody joins in vain, or whose last
+  one falls with no defender there, is over at once. A change of host
+  changes none of this and starts neither the 10 s nor that minute again;
+  as everybody has to find the new host first, whoever was still watching
+  has a whole minute from it on, and places are held for two
   (`packages/shared/test/breakthrough.test.ts`, and at random in
   `joinRandom.test.ts`).
 - **Second round** (optional): the sides swap after an 8 s break. Each

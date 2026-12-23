@@ -65,7 +65,7 @@ interface Person {
   at: 'in' | 'watching' | 'gone';
   /** Their side as they left play, as long as the match knows it. */
   side?: string | null | undefined;
-  /** The tick they were gone from the match altogether, if they watched before (or from the change of host on). */
+  /** The tick they were gone from the match altogether, if they watched before (the change of host's, if they were in it until then). */
   goneAt?: number;
 }
 
@@ -183,6 +183,7 @@ function play(mode: Mode, seed: number, empties = false): string | null {
       ...(bt ? { bt: breakthroughToSend(bt, m.combatants().map((c) => c.slot)) } : {}),
       ...(zo ? { zo } : {}), ...(rn ? { rn } : {}), ...(lf.length ? { lf } : {}),
     }))!;
+    const gone = new Map(people.filter((p) => p.at === 'gone').map((p) => [p, Math.floor((m.tick - p.goneAt!) / TICK_RATE) * TICK_RATE]));
     for (const p of people) {
       // (Whoever isn't in it is new to the next host if they had neither a score nor a wait: the record doesn't name them.)
       p.side = p.at === 'in' ? m.slots[p.slot]!.faction : cp.lf?.find((l) => l.key === handoffKey(keyOf(p.name)))?.team;
@@ -194,7 +195,7 @@ function play(mode: Mode, seed: number, empties = false): string | null {
     next.resume(cp.phase, cp.timeLeft, cp.teams);
     m.destroy();
     m = next;
-    for (const p of people) p.goneAt = m.tick;
+    for (const p of people) p.goneAt = m.tick - (gone.get(p) ?? 0);
     Object.assign(to, { slot: me.slot, at: 'in' });
     if (empties) step(1);
     else m.step();

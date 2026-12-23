@@ -512,15 +512,16 @@ A browser-hosted match with friends in no longer has to end with its host
     there may be, whatever the points) 16.7 and 4.0 KB, all damaged 20.1 and 5.6 KB. The largest of the other modes with
     32 players, Breakthrough with Fireteams on, is 9.5 and 2.0 KB. A piece placed or hit sends none by itself: it goes with
     the next one, up to 3 s later.
-  - `lf`: who left play in this match and may be back in it, `[{ key, succ?: 1, team?, out?: 1, due?: 1, k?, d?, x?, o?,
-    a? }…]`, by the same hashed key as in `players`: those watching now, then the latest to go (their link closed while
+  - `lf`: who left play in this match and may be back in it, `[{ key, succ?: 1, team?, out?: 1, due?: 1, g?, k?, d?, x?,
+    o?, a? }…]`, by the same hashed key as in `players`: those watching now, then the latest to go (their link closed while
     they watched, or the place held for them ran out: `Match.leavers`), 64 at most, and only whoever has a wait or a
     score, in Zombies and Horde everybody (a bot may have the life they left). `out`: they fell in the wave in play and
     sit it out; `due`: their respawn was running (Breakthrough: paid for), or they left the wave standing and nobody has
-    their place; the score as in `players`, a 0 left out; `succ`: the successor itself, watching. The successor
-    remembers them (`Match.restoreLeavers`) and takes them back as the old host would have: their side, score and wait
-    (docs/GAME_MODES.md, "Joining while it plays"). Eight of them add 0.65 KB, 0.3 KB as sent. Without it they are
-    newcomers: in play at once, with no score.
+    their place; `g` (`hv` 6): with `due` in Breakthrough, the seconds since they were gone from the match, 60 at most,
+    absent for whoever was still watching; the score as in `players`, a 0 left out; `succ`: the successor itself,
+    watching. The successor remembers them (`Match.restoreLeavers`) and takes them back as the old host would have: their
+    side, score and wait (docs/GAME_MODES.md, "Joining while it plays"). Eight of them add 0.65 KB, 0.3 KB as sent.
+    Without it they are newcomers: in play at once, with no score.
   - `c`: beside `zo`, `kh` or `fw`, `timeLeft` as it was sent. The successor's page moves `timeLeft` on by the checkpoint's
     age and leaves `c`, so the difference is that age (`checkpointAge`; `bt` has its own). In a match with no time limit
     `timeLeft` is then the mode's own countdown (the break's seconds, the hill's, the phase's) where it has one; older
@@ -528,9 +529,10 @@ A browser-hosted match with friends in no longer has to end with its host
   Breakthrough with nobody on one side (docs/GAME_MODES.md; `hv` 6, 2026-12-23), in `bt`: `b` 1 once both sides have had
   somebody in the round, so it warms up no more; `e` while one of them has nobody: the round waits, and `e` counts the ticks
   (60 a second) that nobody has been on a spent attack with a defender there, 0 when that isn't so. With `e` the successor
-  takes clock and fuses as they were (`c`), not moved on by the checkpoint's age, and counts on from it. Whoever watches with
-  a respawn paid for (`due` in `lf`) has a minute from the change on to be back before the ten seconds of a spent attack
-  start: nobody has a link yet. Without them the round warms up until both sides have somebody, as an older host's does.
+  takes clock and fuses as they were (`c`), not moved on by the checkpoint's age, and counts on from it. Whoever was gone
+  with a respawn paid for (`due` in `lf`) has what was left of their minute (`g`) to be back before the ten seconds of a
+  spent attack start; whoever was still watching has a whole one from the change on, as nobody has a link yet. Without `b`
+  and `e` the round warms up until both sides have somebody, as an older host's does.
   What a player carries besides their weapons' magazines and reserves (`kit` in each of `players`, `hv` 6, 2026-12-23), so
   that a change of host neither gives nor takes any of it (before, everyone had full underbarrel magazines and a new
   life's grenades again, and lost a second pistol, a jetpack or a glider): `{ a?: [[weapon, rounds]…] }`, second triggers
@@ -983,7 +985,7 @@ browser host and offline matches (`game/matchHost.ts`).
 | `msg` event with `s` | events | The host's answer, for the sender only: "Switching to Blue when you next respawn", "Staying on Red", "Wait 6 s to switch team again", "Blue has more players: switching would leave the teams uneven", "You're on Blue now", "Teams are locked for this match", "Teams are locked for this match: your switch was called off", "Switch called off: Blue has more players" (or "has no reinforcements left") |
 | `tw` | snapshot | Team modes (not Zombies), December 2026: `{ tl?: 1, ts?: number[] }`. `tl` 1: the teams are locked for the rest of the match (the pause menu shows "Teams locked for this match"); `ts`: Team Deathmatch's points per team in team order, from the host's ledger (`Match.teamScores`), for the board and scorebar to show instead of adding up who is on each team now. Older clients ignore it |
 | `teams`, `tl` | handoff checkpoint | `teams` now carries Team Deathmatch's ledger too (an older successor ignores it there and adds up who is on each team now, so a switch moves points); `tl: 1` keeps the lock with the successor |
-| `hv` | `hello` | What the client's build reads in a checkpoint (`net/handoff.ts` `CHECKPOINT_READS`; absent: 0). 1: the ledger and `tl`; 2: CTF overtime (`ot`, section 14); 3: CTF's side kills (`kt`, section 14); 4: Breakthrough's round and sector (`bt`, section 14); 5: who is out in Breakthrough (`bt.fp`), the wave of Zombies and Horde (`zo`), King of the Hill's hill (`kh`), a round mode's round (`rn`), Fort Wars' phase, cycle and forts (`fw`), who left play and may be back (`lf`; all section 14); 6: what each player carries besides their weapons' magazines and reserves (`kit`) and Breakthrough's round with nobody on one side (`bt.b`, `bt.e`; both section 14). A browser host names a successor among the friends with the highest `hv` first (section 14), so an older one is named only when it's the only friend in, and is replaced as soon as a newer one is; it is not refused (a successor that keeps less beats the match ending with its host). Older hosts ignore it |
+| `hv` | `hello` | What the client's build reads in a checkpoint (`net/handoff.ts` `CHECKPOINT_READS`; absent: 0). 1: the ledger and `tl`; 2: CTF overtime (`ot`, section 14); 3: CTF's side kills (`kt`, section 14); 4: Breakthrough's round and sector (`bt`, section 14); 5: who is out in Breakthrough (`bt.fp`), the wave of Zombies and Horde (`zo`), King of the Hill's hill (`kh`), a round mode's round (`rn`), Fort Wars' phase, cycle and forts (`fw`), who left play and may be back (`lf`; all section 14); 6: what each player carries besides their weapons' magazines and reserves (`kit`) and Breakthrough's round with nobody on one side (`bt.b`, `bt.e`, `lf`'s `g`; both section 14). A browser host names a successor among the friends with the highest `hv` first (section 14), so an older one is named only when it's the only friend in, and is replaced as soon as a newer one is; it is not refused (a successor that keeps less beats the match ending with its host). Older hosts ignore it |
 
 The rules (`Match.switchTeam`): team modes only, people only (not a bot playing an away player's place); the move is
 made at the player's next spawn (a death they take as usual, or the next round in Elimination, Bomb and Hostage, where

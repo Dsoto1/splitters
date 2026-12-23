@@ -2195,10 +2195,11 @@ export class Match {
     return keys.map((k) => this.leavers.get(handoffKey(k))).find((s) => s !== undefined);
   }
 
-  private remember(id: string, s: Spectator): void {
+  /** `seconds`: how long they had been gone already as an earlier host's record was made. */
+  private remember(id: string, s: Spectator, seconds = 0): void {
     this.leavers.delete(id);
     this.leavers.set(id, s);
-    s.gone = this.tick;
+    s.gone = this.tick - seconds * TICK_RATE;
     if (this.leavers.size > LEAVERS_KEPT) this.leavers.delete(this.leavers.keys().next().value!);
   }
 
@@ -9534,9 +9535,12 @@ export class Match {
     const out = new Map<string, CheckpointLeaver>();
     const wave = this.zombies ? this.satOut() : null;
     const add = (key: string | null, s: Spectator, succ = false) => {
+      // (How long the attack has waited for them: ModeHost.owed.)
+      const gone = s.due && !this.zombies && s.gone !== undefined ? Math.min(AWAY.holdSeconds, Math.floor((this.tick - s.gone) / TICK_RATE)) : 0;
       const had = {
         ...(wave !== null && s.out === wave ? { out: 1 as const } : {}),
         ...(s.due ? { due: 1 as const } : {}),
+        ...(gone ? { g: gone } : {}),
         ...(s.kills ? { k: s.kills } : {}),
         ...(s.deaths ? { d: s.deaths } : {}),
         ...(s.selfKills ? { x: s.selfKills } : {}),
@@ -9554,7 +9558,7 @@ export class Match {
   /** Host handoff: who may be back (checkpointLeavers), in a match that goes on in `wave` (Zombies, Horde). */
   restoreLeavers(lf: readonly CheckpointLeaver[], wave: number | undefined): void {
     for (const l of [...lf].reverse()) {
-      this.remember(l.key, this.leftWith({ team: l.team, out: l.out ? wave : undefined, due: !!l.due, kills: l.k ?? 0, deaths: l.d ?? 0, selfKills: l.x ?? 0, objective: l.o ?? 0, assists: l.a ?? 0 }));
+      this.remember(l.key, this.leftWith({ team: l.team, out: l.out ? wave : undefined, due: !!l.due, kills: l.k ?? 0, deaths: l.d ?? 0, selfKills: l.x ?? 0, objective: l.o ?? 0, assists: l.a ?? 0 }), l.g);
     }
   }
 
