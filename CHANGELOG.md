@@ -11,6 +11,7 @@ made only on a commit that passed CI on a check branch.
 - Split screen: every player now sees their own kill streaks and healing; only Player 1 did.
 - Split screen: every player now sees the match's messages ("Time's up: last round", overtime, the barrier coming down); only Player 1 did.
 - The respawn key does nothing for five seconds after an enemy last hit you, in every mode: it took the kill from them. Press it then and the screen says how long is left. Stuck and not under fire, it works as before.
+- Fixed: Spectate and then Join game no longer brings you back from a death: in Elimination, Bomb, Hostage Rescue and Zombies you wait for the next round or wave, elsewhere for the respawn time; in Breakthrough it costs a reinforcement.
 - Fixed: when the host left between rounds of Elimination, Bomb or Hostage Rescue, the side that had just won got the next round too; the new host now starts that round with everyone in it.
 - Fixed: on a map with a co-op mission, the mission's end no longer ends a team match, a deathmatch or a Zombies game played there.
 - Fixed: the final scoreboard covered the line that says who won and why; now it stands at the top of the board, also with several players on one screen.

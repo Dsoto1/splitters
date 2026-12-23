@@ -144,6 +144,11 @@ export class ZombieSurvival {
     return this.toSpawn + this.alive.size;
   }
 
+  /** The wave being fought (whoever fell in it waits for the next), null in a break or once the game is over. */
+  get fought(): number | null {
+    return this.phase === 'wave' && !this.over ? this.wave : null;
+  }
+
   /** Seconds until the next wave starts (0 during a wave). */
   get breakSeconds(): number {
     return this.phase === 'break' ? Math.max(0, Math.ceil((this.breakUntil - this.host.tick) / TICK_RATE)) : 0;

@@ -258,7 +258,7 @@ import { levelMipBias } from '../levelMerge.ts';
 import { CreatureLibrary, fitPlayerSkin, type AvatarSpec } from '../content/creatures.ts';
 import { BodyHitbox, hitboxForSpec } from './hitboxOverlay.ts';
 import { CreatureAnimator } from './creatureAnimator.ts';
-import type { RemotePose } from './interpolation.ts';
+import { waitsForBody, type RemotePose } from './interpolation.ts';
 import { COUNT, SYS, perfProbe } from './perfProbe.ts';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { scrubCompiledEffects } from '../effectScrub.ts';
@@ -4887,7 +4887,7 @@ export class GameView {
       seen.add(p.slot);
       // Their body is lying as a corpse; they come back as a new avatar when they respawn.
       if (p.alive) this.lyingDead.delete(p.slot);
-      else if (this.lyingDead.has(p.slot) && !this.avatars.has(p.slot)) continue;
+      else if ((this.lyingDead.has(p.slot) || waitsForBody(p)) && !this.avatars.has(p.slot)) continue;
       let a = this.avatars.get(p.slot);
       const want = spec(p.slot);
       const key = JSON.stringify(want);

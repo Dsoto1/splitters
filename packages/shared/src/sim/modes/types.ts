@@ -110,6 +110,15 @@ export interface ModeLogic {
    * its start with everyone in it; `round`: its number (roundToPlay), where the checkpoint carries one.
    */
   restoreScores?(scores: ReadonlyMap<string, number>, round?: number): void;
+  /**
+   * Coming into the match while it plays gives `team` nobody more to fight with now (Match.comeIn): a round mode's round
+   * in play, Breakthrough's attackers on an empty pool. Absent: joining is always open.
+   */
+  livesFixed?(team: string): boolean;
+  /** Someone sits out until the mode brings them in (Breakthrough: behind the others who fell on the empty pool). */
+  sitsOut?(c: Combatant): void;
+  /** Someone who left play in this match is coming back, `paid`: their respawn was paid for as they left. The ticks they wait (absent: the respawn delay). */
+  comesBack?(c: Combatant, paid: boolean): number;
   /** Round modes: the round a successor host would play, the next one once this one is won (for the checkpoint). */
   roundToPlay?(): number;
   snapshot(): ModeSnapshot;

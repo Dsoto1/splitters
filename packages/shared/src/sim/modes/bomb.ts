@@ -313,6 +313,11 @@ export class BombMode implements ModeLogic {
     this.again = true;
   }
 
+  /** The round is in play and undecided: its fallen, and whoever joins, wait for the next. */
+  livesFixed(): boolean {
+    return this.restartAt === null && this.liveAt >= this.host.tick - 1;
+  }
+
   roundToPlay(): number {
     return this.restartAt === null ? this.round : this.round + 1;
   }

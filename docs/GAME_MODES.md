@@ -68,6 +68,22 @@ came over down before, so a side that had just lost a round lost the next on its
 rounds won plus one, or the checkpoint's own (`ModeLogic.roundToPlay`, `Match.handedRound`), as an Elimination round can
 end with no winner (`packages/shared/test/roundHandover.test.ts`).
 
+**Joining while it plays** (`Match.comeIn`; `packages/shared/test/joinAgain.test.ts`): joining never gives a side a life.
+
+- **Elimination, Bomb, Hostage Rescue**, a round in play: whoever joins, person or bot, waits for the next round, unless
+  somebody of that side who stands makes room in the same moment; a place is taken as it is, standing or fallen. Whoever
+  fell in the round and joins again (Spectate, then Join game) stays out in any case, and a bot that is out makes room
+  for them first.
+- **Zombies, Horde:** whoever fell in the wave and joins again waits for the next, and so does a bot in their place; a
+  first join plays at once.
+- **Modes with respawns:** a person who left play and joins again in the same match waits the respawn delay, with no
+  death counted; a first join, and the bot that fills a place, come in at once.
+- **Breakthrough** besides: an attacker who joins again costs a reinforcement, but a respawn paid for before they left is
+  theirs, unless a bot has used it. On an empty pool they go behind the last of those who fell on it, and so does a
+  newcomer to the attack nobody standing makes room for. Defenders wait their own, longer delay.
+- **At once, as ever:** the first on an empty side, the warm-up, the break, between matches. A change of host is no
+  joining. Whoever waits without having had a body yet looks from their side's first spawn point.
+
 **Awards** (sim/awards.ts), on the scoreboard at the end of every match (any mode), each to one player still in it
 (ties to the lower slot; an award nobody earned isn't given):
 
