@@ -1,0 +1,43 @@
+// CRADLE-5, headless, on main's shared sources: what "Save as my style…" does to the trim of a building in a SHIPPED
+// style that gives trim today (a neutral room of 2 x 1 bays), and what a free-standing wall gets from each such style.
+//   node --experimental-transform-types --no-warnings h7-shipped-savelook.mts [out.json]
+import { writeFileSync } from 'node:fs';
+const S = process.env.SHARED ?? '/home/user/splitters/packages/shared/src';
+const idx = await import(`${S}/index.ts`);
+const { newMapDocument, applyCommand, expandSetPieces, builtInSetPieces, roomCommand, wallCommand, dressBuildingCommand, saveLookCommand, buildingsOn, deriveBuilding, buildingTrim, withMapLooks } = idx;
+const lib = builtInSetPieces();
+const run = (doc: any, r: any, what: string) => {
+  if (!r || 'error' in r) throw new Error(`${what}: ${r?.error ?? 'no result'}`);
+  return { doc: applyCommand(doc, r.command ?? r), placement: r.placement as string, look: r.look };
+};
+const kinds = (doc: any, id: string) => {
+  const b = buildingsOn(doc, lib).find((x: any) => x.placement.id === id);
+  const l = withMapLooks(doc, lib);
+  const style = (z: number) => {
+    const own = b.placement.pack ? undefined : b.def.building.storeys.find((s: any) => s.z === z)?.style;
+    const sid = own ?? b.placement.pack ?? b.def.building.style;
+    return sid ? l.packs.get(sid)?.building?.trim : undefined;
+  };
+  const out: Record<string, number> = {};
+  for (const t of buildingTrim(b.def.building, deriveBuilding(b.def.building), style)) out[t.kind] = (out[t.kind] ?? 0) + 1;
+  return out;
+};
+const played = (doc: any) => (expandSetPieces(doc, lib).map.setPieceTrim ?? []).length;
+const out: Record<string, unknown> = { shared: S, styles: {} };
+for (const p of lib.packs.values()) {
+  if (!p.building?.trim) continue;
+  let doc = newMapDocument('cradle5 neutral');
+  const a = run(doc, roomCommand(doc, { x0: 2, y0: 2, x1: 3, y1: 2 }, 0, 'room', lib), 'room');
+  doc = run(a.doc, dressBuildingCommand(a.doc, a.placement, { style: p.id }, lib), 'style').doc;
+  const before = { kinds: kinds(doc, a.placement), played: played(doc) };
+  const s = saveLookCommand(doc, a.placement, 'Neutral copy', 'my_neutral_copy', lib);
+  if ('error' in s) throw new Error(s.error);
+  const doc2 = applyCommand(doc, s.command);
+  const after = { style: buildingsOn(doc2, lib)[0].def.building.style, kinds: kinds(doc2, a.placement), played: played(doc2), lookKeys: Object.keys(s.look) };
+  let w = newMapDocument('cradle5 neutral');
+  const wa = run(w, wallCommand(w, [{ bay: [2, 2], side: 'N' }, { bay: [3, 2], side: 'N' }], 0, 'wall', lib), 'wall');
+  w = run(wa.doc, dressBuildingCommand(wa.doc, wa.placement, { style: p.id }, lib), 'style').doc;
+  (out.styles as Record<string, unknown>)[p.id] = { gives: Object.keys(p.building.trim), room2x1: before, afterSaveAsMyStyle: after, freeWall2Edges: { kinds: kinds(w, wa.placement), played: played(w) } };
+}
+if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify(out, null, 1) + '\n');
+console.log(JSON.stringify(out, null, 1));

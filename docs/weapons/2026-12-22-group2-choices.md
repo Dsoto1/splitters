@@ -51,15 +51,38 @@ The owner's rule of 22 December 2026 (CLAUDE.md, "Content rules"): neither pack 
 
 | Piece | What it is made from | What it must not borrow |
 |---|---|---|
-| Foam Cannon, in hand | An unassigned launcher of the owner's own (Meshy, owned), if one fits. Else built in-house, or one model asked of the owner | `models/weapons/launcher.glb` and `disc_launcher.glb` (Quaternius) |
+| Foam Cannon, in hand | The owner's Barrier Foam Cannon from Drive: it fits (below), once its origin is recorded | `models/weapons/launcher.glb` and `disc_launcher.glb` (Quaternius) |
 | The foam: glob, slab, cracks | Our own shapes and our own procedural texture | |
 | Foam breaking | The game's own debris (`View.debris`, as sandbags use), in foam's colour | `props/debris.glb` (Kenney) |
 | Rewind Mine | Our own flat disc with a clock face, drawn in code; the trail and tint too | |
-| EMP launcher, orb, ring, sparks | Launcher as the foam's. Orb, ring and sparks drawn in code, as the Repulsion Cannon's haze | `models/weapons/plasma.glb` (Quaternius) |
+| EMP launcher, orb, ring, sparks | The owner's EMP Pulse Disruptor from Drive as the gun (below), once its origin is recorded. Orb, ring and sparks drawn in code, as the Repulsion Cannon's haze | `models/weapons/plasma.glb` (Quaternius) |
 | Turrets and vehicles switched off | Only a state and an effect that fit any model. No part or pose made for today's: the three turrets and nine of the vehicle models are from the two packs and will be replaced | "Turrets droop their barrel" (G2-DESIGN) only if the new turrets have a barrel of their own to move |
 | Sounds: firing, setting, breaking, arming, rewinding, the pulse, switched off and on again | Sonniss, or made in-house, each with its provenance | The 37 Kenney sounds still shipping, `impact.thud`, `use.denied`, `cue.chime` and the `powerup.` ones above all |
 
-The common pickup sounds (`pickup.weapon`, `pickup.throwable`) are Kenney's today. New pickups would play them like every other one, so their replacement should land before group 2 does.
+**Pickup sounds (owner, 22 December, 23:20 UTC):** each of the three gets a pickup sound of its own with its own id, original, nothing bought and nothing generated; the sounds that exist stay as they are.
+So group 2 doesn't wait for the common pickup sounds (`pickup.weapon`, `pickup.throwable`, Kenney's today) to be replaced.
+
+**Looks (owner, 22 December, 23:20 UTC):** settled as the review has them (docs/reviews/g2-presentation.md on `claude/upbeat-wozniak-vx0rhp` c2719dca4); its lists of what is seen and heard are the picture cases. In short:
+foam in eight cells that craze but never open, neutral, seen as soon as it stops shots, its charge display dim while jammed; the mine with three marks, a hand that runs backwards and three afterimages when it works, the
+"rewind-safe" ring only in matches that hold the mine; the EMP with a draining broken ring on what is switched off and a steady JAMMED countdown, no static in either flashing mode. All three checked in a quarter view and without relying on colour.
+
+### The owner's three models, opened (22 December, 23:45 UTC; read only, nothing taken into the game)
+![Foam cannon, mine, EMP: side, front, three quarters, from above](2026-12-22-group2-models.jpg)
+
+From the owner's Drive (audit lines 86, 139 and 141). Each is one mesh with one material, no skeleton, three 4096 px textures. The files have no true scale: the longest side is always 1.90, so the game sets the size. The picture is
+a quick point drawing of mine: right for shape and place of colour, not for surface.
+
+| Model | Triangles | Length : height : width | Fit |
+|---|---|---|---|
+| Barrier Foam Cannon | 796,826 | 1.90 : 0.82 : 0.32 | **Fits.** A stocked launcher with the wide soft-edged muzzle the review asks for, a clear pistol grip and an underslung canister for the other hand. The canister is two solid tanks (orange, cyan), with no window for four pucks: the charge display has to be drawn on or beside it |
+| EMP Pulse Disruptor | 948,428 | 1.90 : 0.76 : 0.27 | **Fits as the gun, not as the shape.** A stocked coil gun, clear grip, dark metal with blue lines. Its muzzle is a small closed barrel, not a ring you can see through, so the broken ring has to be drawn in code before the muzzle. Same outline as the foam cannon from afar (stock, grip, box below): the ring and the wide muzzle must tell them apart |
+| Temporal Rewind Mine | 4,549,718 | 1.90 : 1.53 : 0.79 high | **Doesn't fit on the ground.** Not a flat disc: a round machine on eight clamp feet, two fifths as high as it is long, with an open bowl of gears and a blue sphere. No dial, no hand, no iris. At 30 cm across it would stand 12 cm high and its gears would be a blur. Recommended: our own flat disc in the world, as the review says for this case; brass gears and the blue core are worth borrowing as an idea |
+
+All three need the usual cutting down to the game's budgets; the mine's four and a half million triangles most of all. Our earlier models from the same source went through the same step.
+
+**Where they come from, as recorded.** The files sit in the owner's own Drive, uploaded 27, 21 and 22 November; the names of the first two say Meshy, with a prompt-like title and a date, the third is only `Meshy_AI_model.glb`. The files
+themselves carry no author, licence or link. The audit has no record for the foam cannon and "parked" for the other two, no licence for any. **Not recorded: whether the owner made them.** The owner's words "I made them in Meshy"
+(14 December) are written down for group 1's models only. Until it is answered, CLAUDE.md's default holds: community CC0.
 
 ## Engineering, not the owner's
 - Fire burning foam twice as fast waits for lane A's zone damage; the foam can ship without it.
@@ -104,7 +127,7 @@ How time is counted. A second is 60 ticks, so 3 s is 180. In a tick, players mov
 | F12h | They leave, take it again and score | It counts, with nothing left over for the next flag | Approved |
 | F12i | They stand on the edge: 1.3 m level and 2 m in height, as a touch is measured today | Inside is inside for both: what lets you take it is what you must leave | Proposed |
 | F13 | Dropped over the void or in lava | Home at once, as any drop today | Today's rule |
-| F14 | No valid place to go back to, so no move | The flag stays with the carrier, a short carry too: nobody gained any ground. (Read to the letter, "a shorter carry drops it at the trigger" would drop it here; to be agreed before building) | Proposed |
+| F14 | No valid place to go back to, so no move | Nothing changes: position, health, ammunition and the flag stay as they are, on a short carry too. The flag isn't dropped and F12's rule doesn't start. A short cue and a sound say it failed; no trail | Approved, 22 December, 23:20 UTC |
 | F15 | Died and came back within the 3 s | The memory begins again with each life: nobody goes back into a life that ended | Proposed |
 | F16 | Two mines within 3 s | The second counts from the memory as it is. A carrier who kept the flag through the first is still carrying without a break; the rewind itself doesn't lengthen the carry | Proposed |
 | F17 | Overtime's tie-break (time with the flag) | Time already counted stays | Proposed |
@@ -193,7 +216,7 @@ Foam uses the sandbags' code (`deployCover`): a solid box, square to the shooter
 | R15 | A door has shut there since | The same: never inside the door. Behind it, on the other side, is allowed: they were there | Engineering, the last part proposed |
 | R16 | Another player or a bot stands there now | The same: never one inside the other (a body is 0.8 m wide) | Engineering |
 | R17 | The floor there has gone, or a lift has left | The same: never into the air | Engineering |
-| R18 | No free place at all | No move. **Not said by anybody yet:** whether health still goes back. Proposed: no, a rewind happens whole or not at all | Proposed |
+| R18 | No free place at all in their last 3 s | Nothing changes: position, health, ammunition and flag stay (a rewind happens whole or not at all). A short cue and a sound of its own, no trail | Approved, 22 December, 23:20 UTC |
 | R19 | Alive for less than 3 s | Back to the start of this life, and its health | Proposed |
 | R20 | In a vehicle, on a zipline, frozen in ice | It isn't triggered, as the Gravity Inverter isn't in a vehicle or in ice today; the zipline is mine | Proposed |
 | R21 | In a vehicle 3 s ago, on foot now | The vehicle's place counts as not free while it stands there, then as R13; nobody is put back in a seat | Proposed |

@@ -1,0 +1,17 @@
+#!/bin/bash
+# Runs the picture jobs listed in queue.txt one after another, each its own turn behind /home/user/bin/heavy.
+# A line: <name> <arguments of art02-g3-rooms-pictures.mjs>. Lines may be appended while it runs. Done names go to done.txt.
+R=/tmp/claude-0/s/846626614838/scratchpad/g3-rooms
+export CHROMIUM=/opt/pw-browsers/chromium
+cd /home/user/wt/g3
+touch $R/done.txt
+while true; do
+  line=$(grep -v '^#' $R/queue.txt | grep -v '^\s*$' | while read -r name rest; do grep -qx "$name" $R/done.txt || { echo "$name $rest"; break; }; done)
+  [ -z "$line" ] && break
+  name=${line%% *}; args=${line#* }
+  echo "== $name: $args" >> $R/logs/queue.log
+  /home/user/bin/heavy node tools/proto/art02-g3-rooms-pictures.mjs --base http://127.0.0.1:4877 --out $R/raw $args > $R/logs/$name.log 2>&1
+  echo "== $name exit $? $(date -u +%H:%M:%S)" >> $R/logs/queue.log
+  echo "$name" >> $R/done.txt
+done
+echo "QUEUE EMPTY $(date -u +%H:%M:%S)" >> $R/logs/queue.log

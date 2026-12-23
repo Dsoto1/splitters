@@ -1,0 +1,13 @@
+// CRADLE-5, headless: the drawn boxes of jungle.terrace and jungle.terrace_stair (where each lies, fixed finish or paint slot).
+const S = process.env.SHARED ?? '/home/user/splitters/packages/shared/src';
+const { newMapDocument, buildMapDecor, buildMapGeometry, coreCatalog } = await import(`${S}/index.ts`);
+const r2 = (v: number) => Math.round(v * 100) / 100;
+for (const id of ['jungle.terrace', 'jungle.terrace_stair']) {
+  const def: any = coreCatalog.get(id);
+  console.log(id, JSON.stringify({ name: def.displayName, cells: def.cells, ports: def.ports?.length, size: def.size }));
+  const doc = newMapDocument('n');
+  doc.classicStructure.tiles = [{ id: 't', tile: id, x: 2, y: 2, z: 0, rotation: 0 }];
+  const geo = buildMapGeometry(doc).filter((b: any) => b.sourceId === 't');
+  const dec = buildMapDecor(doc).filter((b: any) => b.sourceId === 't');
+  for (const [tag, list] of [['solid', geo], ['look', dec]] as const) for (const b of list as any[]) console.log(' ', tag, b.kind, `min ${b.min.map(r2)} max ${b.max.map(r2)}`, b.surface?.material ? `FIXED ${b.surface.material}` : `paint:${b.paint ?? ''}${b.roof ? ' roof' : ''}`);
+}

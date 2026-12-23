@@ -1,0 +1,16 @@
+// CRADLE-5, headless: where each of the six fixtures of the exported map stands (the bounding box of its blocks).
+//   node --experimental-transform-types --no-warnings h11-fixture-boxes.mts <map.json> <ids.json>
+import { readFileSync } from 'node:fs';
+const S = process.env.SHARED ?? '/home/user/wt/g3/packages/shared/src';
+const { loadMap, mapAsPlayed, builtInSetPieces } = await import(`${S}/index.ts`);
+const [mapFile, idsFile] = process.argv.slice(2);
+const ids = JSON.parse(readFileSync(idsFile, 'utf8'));
+const res = loadMap(readFileSync(mapFile, 'utf8'), undefined, { forEditing: true });
+const played = mapAsPlayed(res.map, builtInSetPieces());
+for (const [k, id] of Object.entries(ids)) {
+  const bs = played.entities.filter((e: any) => e.id.startsWith(`sp_${id}_`) && e.kind === 'block');
+  const lo = [99, 99, 99], hi = [-99, -99, -99];
+  for (const b of bs) { const h = [b.size[0] / 2, 0, b.size[2] / 2]; for (const i of [0, 1, 2]) { lo[i] = Math.min(lo[i], i === 1 ? b.position[1] : b.position[i] - h[i]); hi[i] = Math.max(hi[i], i === 1 ? b.position[1] + b.size[1] : b.position[i] + h[i]); } }
+  const p = res.map.setPieces.find((x: any) => x.id === id); if (!p) { console.log(k, id, "(no copy)"); continue; }
+  console.log(k, 'cell', [p.x, p.y, p.z], 'blocks', bs.length, 'x', lo[0].toFixed(2), hi[0].toFixed(2), 'y', lo[1].toFixed(2), hi[1].toFixed(2), 'z', lo[2].toFixed(2), hi[2].toFixed(2));
+}
