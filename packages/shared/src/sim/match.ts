@@ -1304,7 +1304,7 @@ export class Match {
       },
       endRound: (winner, outcome, next) => {
         // A map that offers co-op tells its mission there: its "players win" or "lose" is no end of a team match or a wave game played on it.
-        if (outcome && !next && this.rules.mode !== 'core.coop' && this.map.metadata.supportedModes.includes('core.coop')) return;
+        if (outcome && !next && !this.rules.missionEnds && this.rules.mode !== 'core.coop' && this.map.metadata.supportedModes.includes('core.coop')) return;
         this.endRound(winner, outcome, next);
       },
       encounter: (id, op, order) => {

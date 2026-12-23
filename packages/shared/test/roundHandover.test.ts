@@ -110,6 +110,18 @@ describe.each(MODES)('a change of host in %s', (mode) => {
     expect([wins(m), round(m), standing(m)]).toEqual([[1, 0], 2, [2, 1]]);
   });
 
+  it('between two matches: the results stay, and the next match starts from nothing', () => {
+    const old = before(mode, 2, [2, 1]);
+    expect([old.phase, wins(old)]).toEqual(['intermission', [3, 1]]);
+    const m = make(mode);
+    m.resume('intermission', 5, [...old.mode!.teamScores!()]);
+    run(m, TICK_RATE);
+    expect([m.phase, wins(m)]).toEqual(['intermission', [3, 1]]);
+    const ev = run(m, 10 * TICK_RATE);
+    expect([m.phase, wins(m), round(m), standing(m)]).toEqual(['playing', [0, 0], 1, [2, 2]]);
+    expect(ev.filter((e) => e.e === 'elim' && e.a === 'start')).toEqual([]);
+  });
+
   it('a record from before play: the first round starts once, as in a new match', () => {
     const old = make(mode);
     const m = after(old, mode, { phase: 'countdown' });

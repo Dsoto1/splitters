@@ -115,13 +115,13 @@ describe('encounters', () => {
   });
 
   it("a co-op mission's end ends co-op matches only; a map without co-op ends whatever it is played as", () => {
-    const ends = (mode: GameMode, listed: GameMode[], state: string) => {
+    const ends = (mode: GameMode, listed: GameMode[], state: string, story = false) => {
       const map = hall([]);
       map.metadata.supportedModes = listed;
       map.logic.rules.push(rule({ when: { event: 'match_start', target: null }, do: [act('wait', { value: 1 }), act('end_round', { state })] }));
       const loaded = loadMap(map);
       if (!loaded.ok) throw new Error(JSON.stringify(loaded.issues));
-      const match = new Match(loaded.map, DEFAULT_RULES[mode], 3);
+      const match = new Match(loaded.map, { ...DEFAULT_RULES[mode], ...(story ? { missionEnds: true } : {}) }, 3);
       match.addHuman('me');
       match.addHuman('you');
       const events: GameEvent[] = [];
@@ -136,6 +136,11 @@ describe('encounters', () => {
       expect(ends(mode, both, 'players lose')).toBe('playing');
       // The map's own mission in that mode.
       expect(ends(mode, [mode], 'players win')).toBe('victory');
+    }
+    // A Story stage is played in its own mode, and its mission ends it whatever the map offers besides.
+    for (const mode of ['core.tdm', 'core.deathmatch'] as const) {
+      expect(ends(mode, ['core.coop', mode], 'players win', true)).toBe('victory');
+      expect(ends(mode, ['core.coop', mode], 'players lose', true)).toBe('defeat');
     }
     // A winner named (or nobody) is a match's end, in any mode.
     expect(ends('core.tdm', both, 'nobody wins')).toBe('intermission');
