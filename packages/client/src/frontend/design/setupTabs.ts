@@ -62,7 +62,8 @@ const stack = (cls: string, ...rows: HTMLElement[]): HTMLElement => el('div', { 
 const more = (text: string, end?: string | HTMLElement, tip?: string): HTMLElement => heading(text, end, { cls: 's-more', tip });
 
 /** A phone held upright (the design's compact page). */
-const upright = (): boolean => typeof matchMedia === 'function' && matchMedia('(max-width: 679.98px)').matches;
+export const UPRIGHT = '(max-width: 679.98px)';
+const upright = (): boolean => typeof matchMedia === 'function' && matchMedia(UPRIGHT).matches;
 
 /** Match setup: the mode, what wins, who plays on which side (`drawn`); then, by name, the teams' cards, the mode's own numbers, its variants, who shares this screen (`rest`). */
 function matchPane(p: SetupParts, { modes, couch }: Besides, state: TabsState): { drawn: HTMLElement[]; rest: [string, HTMLElement[]][] } {

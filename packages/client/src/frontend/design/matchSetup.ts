@@ -4,7 +4,7 @@ import { mapThumbs, pictureSource, shippedCardPicture } from '../mapThumbs.ts';
 import { el } from '../setupControls.ts';
 import { mapSheet, type AboutMap } from './mapSheet.ts';
 import { footer, header, kicker, lightStar, note, portrait, sign, signButton, tabBar, title, type HeaderOptions } from './parts.ts';
-import { botsWords, setupFoot, setupTabs, sizeWords, startButton, type Besides, type TabsState } from './setupTabs.ts';
+import { botsWords, setupFoot, setupTabs, sizeWords, startButton, UPRIGHT, type Besides, type TabsState } from './setupTabs.ts';
 
 /**
  * Match Setup as the owner's pictures draw it (docs/design/MENU_REDESIGN.md): the map picked and the maps to pick from at the
@@ -19,6 +19,8 @@ export interface MatchSetupOptions extends HeaderOptions {
   /** The tab that is open, and opening another. */
   tab(): SetupTab;
   openTab(tab: SetupTab): void;
+  /** Draw the setup again as it stands. */
+  redraw(): void;
   /** How far the open tab is scrolled: kept by the front end, over redraws and visits. */
   scroll: { at(): number; to(y: number): void };
   /** Which of the Rules tab's folds are open. */
@@ -165,6 +167,11 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
     el('div', { class: 'd-page' }, header(o), el('main', { class: 'd-cols d-inner' }, maps, panel), footer(place, [['TAB', '✛', 'Navigate'], ['ENTER', 'A', 'Choose'], ['ESC', 'B', 'Home']])),
     el('div', { class: 'd-low' }, bar),
   );
+
+  // (A phone turned, a window made as narrow as one: what stands in the first tab and what stands under it change places.)
+  const narrow = typeof matchMedia === 'function' ? matchMedia(UPRIGHT) : null;
+  const turned = () => (root.isConnected ? o.redraw() : narrow!.removeEventListener('change', turned));
+  narrow?.addEventListener('change', turned);
 
   return {
     root,

@@ -570,6 +570,8 @@
   #menu .tt-design .d-step b { padding-top: 2px; }
   #menu .tt-design .d-step button { width: 46px; }
   #menu .tt-design .d-step button::before { width: 11px; height: 11px; }
+  #menu .tt-design .pane-rules .d-step { height: 45px; }
+  html.touch #menu .tt-design .d-pair [role='note'][data-tip]::after { top: -21px; }
   #menu .tt-design .s-teams { margin-top: 14.6px; }
   #menu .tt-design .pane-match .p-teams { margin-top: 10.7px; }
   #menu .tt-design .d-chips { gap: 3px; }
@@ -629,6 +631,15 @@ html.touch #menu .tt-design :is(.d-back, .d-who, .d-tick) { min-height: 44px; }
 html.touch #menu .tt-design .d-mark { position: relative; }
 html.touch #menu .tt-design .d-mark::after { content: ''; position: absolute; inset: -6px; }
 html.touch #menu .tt-design .d-step { min-width: 132px; }
+/* (What a finger finds around something small is more than what it looks like: a name that says what it stands for, a link; the two signs over the maps and the search have it above them, as the tiles begin right below.) */
+html.touch #menu .tt-design [role='note'][data-tip] { position: relative; }
+html.touch #menu .tt-design [role='note'][data-tip]::after { content: ''; position: absolute; inset: -13px 0; }
+html.touch #menu .tt-design .d-sec [role='note'][data-tip]::after { top: -20px; }
+html.touch #menu .tt-design .d-step input { align-self: stretch; }
+html.touch #menu .tt-design .d-link { position: relative; }
+html.touch #menu .tt-design .d-link::before { content: ''; position: absolute; inset: 0 -8px; }
+html.touch #menu .tt-design .d-find .d-icon { margin: -21px 0 -7px; padding-top: 14px; }
+html.touch #menu .tt-design .d-search { margin: -21px 0 -7px; border-top: 13px solid transparent; background-clip: padding-box; }
 html.touch #menu .tt-design :is(.d-chip, .d-filter) { min-width: 44px; }
 html.touch #menu .tt-design .d-keys { display: none; }
 html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
@@ -646,6 +657,7 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
   #menu .tt-design .d-pair { gap: 10px; }
   #menu .tt-design .d-pair .d-row { display: block; min-height: 0; }
   #menu .tt-design .d-pair .d-label { display: block; padding: 0 0 7px; }
+  html.touch #menu .tt-design .d-pair [role='note'][data-tip]::after { top: -21px; }
   #menu .tt-design .d-pair .d-step { width: 100%; }
   #menu .tt-design .d-chips.six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #menu .tt-design .d-card b { letter-spacing: 0; }
@@ -731,7 +743,7 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
   #menu .tt-design .d-pair { margin-top: 11px; }
   #menu .tt-design .d-row { min-height: 45px; }
   #menu .tt-design .d-row > .d-label { font-size: 14.95px; }
-  #menu .tt-design .d-step { width: 132px; height: 45px; font-size: 15.4px; }
+  #menu .tt-design :is(.d-step, .pane-rules .d-step) { height: 45px; } #menu .tt-design .d-step { width: 132px; font-size: 15.4px; }
   #menu .tt-design .d-step button { width: 44px; }
   #menu .tt-design .d-step button::before { width: 11px; height: 11px; }
   #menu .tt-design .s-teams { margin-top: 14px; } #menu .tt-design .pane-match .p-teams { margin-top: 10px; }

@@ -2056,6 +2056,7 @@ export class FrontEnd {
       tabs: SETUP_TABS.map(([id, label]) => ({ id, label, pane: SETUP_PANES[id] })),
       tab: () => this.setupTab,
       openTab: (t) => this.showSetupTab(t),
+      redraw: () => this.refreshSetup(),
       scroll: { at: () => this.setupScroll, to: (y) => (this.setupScroll = y) },
       folds: { open: (id) => this.folds.has(id), set: (id, open) => void (open ? this.folds.add(id) : this.folds.delete(id)) },
       query: this.mapQuery,

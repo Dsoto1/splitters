@@ -9,6 +9,8 @@
 //   out of reach  a control that no scrolling brings into the window, or that something else covers
 //   small       on a touch screen: letters under 12 px, controls less than 40 px high or wide to the finger
 //   start       whether Start Match is in view without scrolling
+// (What isn't drawn doesn't count: a line below its box's edge, a − or + that a drawn sign stands for. A bar that keeps its
+// place at the window's edge lies over what scrolls under it, as it should.)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { SCREENS, openScreen } from './menuCompare.mjs';
@@ -42,6 +44,20 @@ async function look(isTouch) {
   };
   const out = { sideways: [], cut: [], over: [], reach: [], small: [] };
   const labels = [];
+  /** Whether a line at this height shows: no box around it ends above it or begins below it. */
+  const inBoxes = (p, y) => {
+    for (let e = p; e && e !== document.body; e = e.parentElement) {
+      if (!/hidden|clip/.test(getComputedStyle(e).overflowY)) continue;
+      const box = e.getBoundingClientRect();
+      if (y < box.top || y > box.bottom) return false;
+    }
+    return true;
+  };
+  /** The box a label belongs to that keeps its place in the window (a bar over the page), if any. */
+  const layer = (p) => {
+    for (let e = p; e && e !== document.body; e = e.parentElement) if (/fixed|sticky/.test(getComputedStyle(e).position)) return e;
+    return null;
+  };
   const walk = document.createTreeWalker(document.getElementById('menu'), NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
     const p = n.parentElement;
@@ -49,10 +65,11 @@ async function look(isTouch) {
     const range = document.createRange();
     range.selectNodeContents(n);
     const st = getComputedStyle(p);
-    if (isTouch && parseFloat(st.fontSize) < 11.95) out.small.push(`${name(p)} letters ${parseFloat(st.fontSize).toFixed(1)} px`);
-    if (st.overflowX !== 'visible' && p.scrollWidth > p.clientWidth + 1) out.cut.push(`${name(p)} ${p.clientWidth} of ${p.scrollWidth} px`);
-    for (const r of range.getClientRects()) {
-      if (r.width < 2 || r.height < 4) continue;
+    if (isTouch && parseFloat(st.fontSize) < 11.95 && /[\p{L}\p{N}]/u.test(n.textContent)) out.small.push(`${name(p)} letters ${parseFloat(st.fontSize).toFixed(1)} px`);
+    const lines = [...range.getClientRects()].filter((r) => r.width >= 2 && r.height >= 4 && inBoxes(p, (r.top + r.bottom) / 2));
+    const own = p.getBoundingClientRect();
+    if (st.overflowX !== 'visible' && p.scrollWidth > p.clientWidth + 1 && lines.some((r) => r.right > own.right + 1)) out.cut.push(`${name(p)} ${p.clientWidth} of ${p.scrollWidth} px`);
+    for (const r of lines) {
       if (r.left < -1 || r.right > innerWidth + 1) out.sideways.push(`${name(p)} ${Math.round(r.left)} to ${Math.round(r.right)}`);
       // (A box further out that cuts it off: a card, a panel.)
       for (let e = p.parentElement; e && e !== document.body; e = e.parentElement) {
@@ -64,12 +81,12 @@ async function look(isTouch) {
       // (The capitals only: a line's box is taller than its letters.)
       const middle = (r.top + r.bottom) / 2;
       const half = parseFloat(st.fontSize) * 0.36;
-      labels.push({ p, l: r.left, r: r.right, t: Math.max(r.top, middle - half), b: Math.min(r.bottom, middle + half), in: scroller(p) });
+      labels.push({ p, l: r.left, r: r.right, t: Math.max(r.top, middle - half), b: Math.min(r.bottom, middle + half), in: scroller(p), over: layer(p) });
     }
   }
   for (let i = 0; i < labels.length; i++) for (let j = i + 1; j < labels.length; j++) {
     const [a, b] = [labels[i], labels[j]];
-    if (a.p !== b.p && a.in === b.in && Math.min(a.r, b.r) - Math.max(a.l, b.l) > 2 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 2) out.over.push(`${name(a.p)} and ${name(b.p)}`);
+    if (a.p !== b.p && a.in === b.in && a.over === b.over && Math.min(a.r, b.r) - Math.max(a.l, b.l) > 2 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 2) out.over.push(`${name(a.p)} and ${name(b.p)}`);
   }
   const start = document.getElementById('arcade-start') ?? [...root.querySelectorAll('button')].find((b) => /^start match/i.test(b.textContent.trim()));
   const s = start?.getBoundingClientRect();
@@ -99,12 +116,12 @@ async function look(isTouch) {
     if (!isTouch) continue;
     const far = (dx, dy) => {
       let n = 0;
-      while (n < 24 && mine(x + dx * (n + 1), y + dy * (n + 1))) n++;
+      while (n < 44 && mine(x + dx * (n + 1), y + dy * (n + 1))) n++;
       return n;
     };
     const wide = far(-1, 0) + far(1, 0) + 1;
     const high = far(0, -1) + far(0, 1) + 1;
-    if (wide < 40 || high < 40) out.small.push(`${name(c)} ${wide >= 49 ? 'wide enough' : `${wide} wide`}, ${high} high to press`);
+    if (wide < 40 || high < 40) out.small.push(`${name(c)} ${wide >= 40 ? 'wide enough' : `${wide} wide`}, ${high} high to press`);
   }
   return out;
 }
