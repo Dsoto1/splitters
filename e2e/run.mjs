@@ -20163,6 +20163,18 @@ async function newplayerFlow(browser) {
   await frames(page, 5);
   const phoneOnline = await onlineAt();
   check(phoneOnline.lanRight <= phoneOnline.w && phoneOnline.sw <= phoneOnline.w && phoneOnline.scrolls, `on a phone the Online screen is one column that scrolls, nothing off the side (${JSON.stringify({ ...phoneOnline, text: phoneOnline.text.length })})`);
+  // The menu's status line there (MENU-STATUS-NARROW): a panel over the page, whole and on top, and a tap closes it.
+  const line = await page.evaluate(() => {
+    window.__front.setStatus("Couldn't get back into the match: the host closed it, or the connection was lost for too long.");
+    const el = document.getElementById('menu-status');
+    const r = el.getBoundingClientRect();
+    const alpha = Number(/^rgba\(.*, ([\d.]+)\)$/.exec(getComputedStyle(el).backgroundColor)?.[1] ?? 1);
+    const top = [0.1, 0.5, 0.9].every((x) => document.elementFromPoint(r.left + r.width * x, r.top + r.height / 2) === el);
+    return { alpha, top, box: [r.left, r.top, r.right, r.bottom].map(Math.round), page: [innerWidth, innerHeight] };
+  });
+  await page.click('#menu-status', { timeout: T(5000) }).catch(() => {});
+  const lineClosed = await page.evaluate(() => document.getElementById('menu-status').textContent === '');
+  check(line.alpha === 1 && line.top && line.box[0] >= 0 && line.box[1] >= 0 && line.box[2] <= line.page[0] && line.box[3] <= line.page[1] && lineClosed, `on a phone the menu's status line is a panel of its own over the page, and a tap closes it (${JSON.stringify({ ...line, closed: lineClosed })})`);
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(`${CLIENT}/?test=1&name=Tester&newplayer=1`);
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
