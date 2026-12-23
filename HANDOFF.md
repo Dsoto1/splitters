@@ -14,6 +14,10 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - **Counted, closed:** docs/bots/2026-12-23-dm-starts.md. `pickSpawn` can give a point it never looked at (21 % of starts). No repair claimed: the lead writes the item.
 - What each Deathmatch start was like against the best one free (lane B's lead, 11:17 UTC). `proto/dm-starts` (`tools/bots/starts.ts`, `modes.ts --starts`), a page in docs/bots/. No rule changes, no product file.
 
+## Claim (2026-12-23 12:28 UTC, lane B weapons session): SPAWN-UNSEEN, no start at a point nobody looked at
+- Branch `wip/fix-spawn-unseen` from main 2e7eb438f, on lane B's lead's order of 12:16 UTC. What it mends: docs/bots/2026-12-23-dm-starts.md.
+- Files: `packages/shared/src/sim/spawns.ts` (`pickSpawn` only), its test in `packages/shared/test`, one line in docs/GAME_MODES.md "Spawns", CHANGELOG. No weight, no `content/match-play.json`, no `match.ts`; not `otherSpawns`. Lands with a later play round. No merge, prepush or check before the lead says so.
+
 ## Claim (2026-12-23 11:15 UTC, lane B weapons session): SIDESTEP-EDGE, a bot's sidestep in a fight looks for the edge too
 - Branch `wip/fix-sidestep-edge` from `wip/lane-b-next-7` 0278b9d15 (lane B's lead's order of 10:54 UTC, QUEUE "SIDESTEP-EDGE").
 - Files: `packages/shared/src/bots/brain.ts` (only the sidestep in a fight and, if they don't look either, the dodges; one entry in `BOT_SWITCHES`), a new test in `packages/shared/test`, docs/BOTS.md, CHANGELOG. Not the parked footing set. No merge, prepush or check before the lead says so.
