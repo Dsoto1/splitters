@@ -23,7 +23,7 @@ import { BOX_SLACK, ShadowCache, isStaticCaster, snapAcrossLight } from './shado
 import { perfOn } from './perfSwitches.ts';
 import { highEffects, isRenderTargetFailure, supportedSamples, thisDevice, type HighEffects } from './deviceBudget.ts';
 import { keepStillCasterBounds, stillCaster } from './shadowBounds.ts';
-import { SMALL_REACH_IN, castsAtDepth, castsInLayer, shadowReach, smallCasts } from './shadowCasters.ts';
+import { SMALL_REACH_IN, castsAtDepth, castsInLayer, shadowReach, smallCasts, stillReach } from './shadowCasters.ts';
 import { EyesMoved, nearestDist, sharedShadowBox } from './viewSeats.ts';
 import { type ViewBudget, viewBudget } from './viewBudget.ts';
 
@@ -42,6 +42,8 @@ const BOX_SHARED_MAX = 135;
 const BOX_STEP = 10;
 /** A caster smaller across than this many texels of its shadow map is left out of that map. */
 const MIN_TEXELS = 6;
+/** A mesh further down than this (m) is a source parked out of sight, not ground. */
+const PARKED = 5000;
 
 /**
  * Lighting polish for a match scene: tone mapping and colour grading, sun
@@ -305,7 +307,10 @@ export class Atmosphere {
           if (Math.abs(at.x) - r * square.kx > 1 || Math.abs(at.y) - r * square.ky > 1) return false;
           // `cascadedepth`: a moving caster (a character, a held gun, a door) is left out of a cascade the picture reads
           // only beyond where its shadow can land (shadowCasters.ts castsAtDepth); still ones keep the cache's whole square.
-          if (csm && layer > 0 && this.casterDepthTest && !(cache ? cache.isStatic(m) : isStaticCaster(m))) {
+          // `seatdepth`: a further seat's map keeps nothing from frame to frame, so its still casters are asked too, with
+          // the reach of their own height over the lowest ground.
+          const still = csm && layer > 0 && this.casterDepthTest ? (cache ? cache.isStatic(m) : isStaticCaster(m)) : false;
+          if (csm && layer > 0 && this.casterDepthTest && (!still || (!first && seatDepth))) {
             if (view.frame !== frame) {
               view.frame = frame;
               eye.getDirectionToRef(view.ahead, view.fwd);
@@ -319,13 +324,16 @@ export class Atmosphere {
             if (far !== undefined && len !== undefined) {
               const c = b.centerWorld;
               const depth = (c.x - view.eye.x) * view.fwd.x + (c.y - view.eye.y) * view.fwd.y + (c.z - view.eye.z) * view.fwd.z;
-              if (!castsAtDepth(depth, r, shadowReach(r, view.lightY), far, len, csm.cascadeBlendPercentage)) return false;
+              const reach = still ? stillReach(m.getBoundingInfo().boundingBox.maximumWorld.y, this.lowestGround, view.lightY) : shadowReach(r, view.lightY);
+              // (Bounds without an end, as the bullet holes': drawn.)
+              if (!castsAtDepth(depth, r, reach, far, len, csm.cascadeBlendPercentage) && !(still && Number.isNaN(depth))) return false;
             }
           }
           if (first) this.casterCount++;
           return true;
         };
       };
+      const seatDepth = perfOn('seatdepth');
       s.customAllowRendering = castsIn(s, this.camera, true);
       if (perfOn('seatcasters')) this.castsInSeat = (gen, eye) => castsIn(gen, eye, false);
     }
@@ -433,6 +441,8 @@ export class Atmosphere {
   private cameras: Camera[] = [];
   /** This frame's shadow casters, as the first view's map draws them (High: a further seat's cascades take them). */
   private castersNow: () => readonly AbstractMesh[] = () => [];
+  /** The foot of the lowest thing that catches shadows (world y): how far down a still caster's shadow can fall. */
+  private lowestGround = 0;
   /** Which casters a further seat's map draws into which cascade: the first map's rule, on that seat's own view. */
   private castsInSeat: ((gen: ShadowGenerator, eye: Camera) => (sub: SubMesh) => boolean) | null = null;
   /** High, split screen: each further seat's own cascades, fitted to its own view (setCameras). */
@@ -704,6 +714,10 @@ export class Atmosphere {
       if (!this.worldly(m)) continue;
       // Instances take it from their source mesh (setting it on one only logs a warning: thousands in a match).
       if (!m.isAnInstance && !(m.metadata as { shadowOnly?: boolean } | null)?.shadowOnly) m.receiveShadows = true;
+      // (Not what is parked far under the map, a model's source: its copies are drawn from there.)
+      m.computeWorldMatrix(true);
+      const foot = m.getBoundingInfo().boundingBox.minimumWorld.y;
+      if (foot > -PARKED && foot < this.lowestGround) this.lowestGround = foot;
       const mat = m.material as { alpha?: number } | null;
       // See-through things (glass, water, effects) catch shadows but don't cast them.
       if (mat && mat.alpha !== undefined && mat.alpha < 0.99) continue;
