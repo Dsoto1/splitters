@@ -12,7 +12,7 @@
  * tiles the Stair part draws are covered too (`STAIR_TILES` in buildTool.ts: the tile's stair standing free on its cells).
  */
 import { coreCatalog, type TileCatalog, type TileDefinition } from '../map/catalog.ts';
-import type { MapDocument, Rotation } from '../map/schema.ts';
+import type { MapDocument, MapEntity, Rotation } from '../map/schema.ts';
 import type { SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { isTileOptionTwin } from './tileVariants.ts';
@@ -67,8 +67,12 @@ export function placePresetCommand(
   const without = partsOnly ? all.reduce((n, c) => n + (c.kind === 'addEntities' ? c.entities.length : 0), 0) : 0;
   const command: EditCommand = steps.length === 1 ? steps[0]! : { kind: 'batch', commands: steps };
   // Placed against buildings, it joins them: one building, one wall on each edge they share (the same step).
-  const join = joinTouchingCommand(applyCommand(doc, command), conv.placement, library);
+  const alone = applyCommand(doc, command);
+  const join = joinTouchingCommand(alone, conv.placement, library);
   if (join && 'error' in join) return join;
-  if (join) return { command: { kind: 'batch', commands: [command, join.command] }, placement: join.placement, without };
-  return { command, placement: conv.placement, without };
+  if (!join) return { command, placement: conv.placement, without };
+  // (Joined to a building on a plinth, its floor is that much higher: so are its loose blocks.)
+  const rise = applyCommand(alone, join.command).setPieces?.find((p) => p.id === join.placement)?.lift ?? 0;
+  const raised = rise ? steps.map((c) => (c.kind === 'addEntities' ? { ...c, entities: c.entities.map((e) => ({ ...e, position: [e.position[0], e.position[1] + rise, e.position[2]] }) as MapEntity) } : c)) : steps;
+  return { command: { kind: 'batch', commands: [...raised, join.command] }, placement: join.placement, without };
 }

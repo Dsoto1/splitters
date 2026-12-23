@@ -58,6 +58,10 @@ export class CareerTally {
     this.done = false;
   }
 
+  /**
+   * Counted at most up to what the hub keeps of one match (MATCH_LIMITS): over it, it refuses the whole match. A long
+   * Zombies match, which has no time limit, can get there.
+   */
   event(ev: GameEvent): void {
     if (this.done) return;
     const me = this.me();
@@ -66,7 +70,7 @@ export class CareerTally {
       if (ev.s !== me || !gunRound(ev.w)) return;
       const flying = ev.fl?.length ? new Set(ev.fl) : null;
       const r = this.roundsOf(ev.w);
-      for (let i = 0; i < ev.to.length; i++) {
+      for (let i = 0; i < ev.to.length && this.shots < MATCH_LIMITS.shots; i++) {
         this.shots++;
         r[0]++;
         const h = ev.hit[i];
@@ -76,14 +80,13 @@ export class CareerTally {
         }
       }
     } else if (ev.e === 'impact') {
-      if (ev.s === me && gunRound(ev.w) && ev.hit !== null && ev.hit !== me && this.enemies(me, ev.hit)) {
+      if (ev.s === me && this.shots < MATCH_LIMITS.shots && gunRound(ev.w) && ev.hit !== null && ev.hit !== me && this.enemies(me, ev.hit)) {
         this.hits++;
         const r = this.roundsOf(ev.w);
         // (A hit counted here was a round fired; a gun's hits never pass its rounds.)
         r[1] = Math.min(r[0], r[1] + 1);
       }
     } else if (ev.e === 'kill') {
-      // (At most what the hub keeps of one match: over it, it refuses the whole match. Zombies has no time limit.)
       if (ev.victim === me) {
         this.deaths = Math.min(MATCH_LIMITS.deaths, this.deaths + 1);
         this.streak = 0;

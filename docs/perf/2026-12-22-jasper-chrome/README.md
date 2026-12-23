@@ -47,6 +47,26 @@ not drawing time. The match runs in its worker, as it does for players. Tool: `r
 - I ran unit tests on the same machine during part of the first runs of v0.11.0 and v0.12.0, so their timing is the weaker of the two. The
   program counts don't depend on that.
 
+## What the long frames have that their neighbours don't (from the same logs)
+
+Frames of 100 ms and more that are mostly drawing step, against frames under 50 ms. Software, two runs a build.
+
+| | v0.12.0 | main |
+|---|---:|---:|
+| How many in 198 s | 44 and 48 | 33 and 35 |
+| Middle one's drawing step, ms (short frames) | 492 and 375 (13.8 and 14.6) | 492 and 542 (15.9 and 14.2) |
+| Of it, shadow maps, ms (short frames) | 4.9 and 7.3 (3.0 and 3.2) | 7.2 and 6.8 (3.6 and 3.3) |
+| Of it, choosing what is in view, ms (short frames) | 3.5 and 3.9 (2.3) | 3.1 and 3.2 (2.6 and 2.3) |
+
+- **The time is in none of the parts the game measures.** Shadow maps, post-processing, choosing meshes and characters stay
+  near their usual few milliseconds; the rest of the drawing step holds the hundreds.
+- **They come at a steady beat.** From about 150 s on there is one roughly every two seconds, on every build and on
+  `wip/fix-warm-rest`; before that only a few, mostly near 14, 80 and 115 s. The one at 14 s is the pool's mirror
+  (programs). A beat like that looks like this machine's graphics process being waited on, not like something on the
+  route. That is a guess.
+- **The log can't say** how many buffers or pictures such a frame uploaded or how much it drew: it did not record them.
+  So these frames are no evidence about the owner's five.
+
 ## Programs still built after the warm-up
 
 | Program | Builds | What is missing |
@@ -92,7 +112,16 @@ The characters put away, eight looks round at each place, a frame's average. Sof
 | -124, -2 | 282 → 286 → 289 | 455,246 → 118,949 → 119,657 | -74 % |
 | -128, 10 | 281 → 275 → 295 | 463,507 → 129,155 → 103,354 | -72 % |
 
-Main's 381 draws at 47, -13 are 17 % over v0.12.0's, with triangles up 1 %; one count, not repeated, and not explained.
+**The 381 at 47, -13 did not come back.** Counted again at 02:03 UTC 23 Dec, twice a build, the same way for both (a fresh
+page each, High, one view, the older map file 380aa6d3161b, characters put away, `draws47.mjs`):
+
+| Main draws at 47, -13 | First | Second |
+|---|---:|---:|
+| v0.12.0 (d9a44c17c) | 323 | 330 |
+| Main 0405fcfc8 | 323 | 329 |
+
+The two builds are equal; between two loads of one build it moves by 6 or 7, most of it puffs of smoke. Shadow draws 33 and
+36 against 35 and 31. The table's main is 1b88e1e70, which was not counted again; what made its one count high is not known.
 
 The last two rows were counted in a run of their own on v0.11.0 and v0.12.0, because the first run got no frame there on v0.12.0.
 v0.11.0's shadows at those two places read about 307,000 in the first run and about 460,000 in the second, so take the size

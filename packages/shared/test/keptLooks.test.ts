@@ -2,12 +2,17 @@
 // is held on each copy by the parts' numbers, and moves to the building, by address, the first time the building is
 // edited (editor/buildTool.ts adoptCopyPaint). The move came after the edit and covered it: the first click with Paint
 // showed nothing, Reset never did anything, and "Clear its paint too" left the kept walls as they were.
+// A house in the theme's style keeps that style as its own instead (`pack`), with what a style gives besides materials.
 import { describe, expect, it } from 'vitest';
 import {
   applyCommand,
+  buildingDefinition,
   buildingPartDress,
   buildingsOn,
+  buildMapGeometry,
   builtInSetPieces,
+  changeStyleCommand,
+  changeStyleHover,
   clearPaintCommand,
   deckCommand,
   derivationOf,
@@ -31,16 +36,21 @@ import {
   setPostsCommand,
   setRoofCommand,
   setRuleCommand,
+  setThemeCommand,
   stepsCommand,
   structurePaintCommand,
   structurePaintTarget,
+  withCopyLook,
+  type BuildingData,
   type BuildingDress,
   type EditCommand,
   type MapDocument,
   type MapEntity,
   type PartRule,
   type PieceScope,
+  type PlayedTrim,
   type Rotation,
+  type SetPieceDefinition,
   type SetPiecePlacement,
   type SurfaceStyle,
 } from '../src/index.ts';
@@ -50,6 +60,7 @@ const lib = builtInSetPieces();
 const BRICK: SurfaceStyle = { material: 'core.pbr_brick_red', tint: '#123456' };
 const BOARDS: SurfaceStyle = { material: 'core.pbr_floorboards', tint: null };
 type Block = Extract<MapEntity, { kind: 'block' }>;
+type Built = SetPieceDefinition & { building: BuildingData };
 
 const ok = <T,>(r: T | { error: string }): T => {
   if (r && typeof r === 'object' && 'error' in r) throw new Error(r.error);
@@ -312,15 +323,33 @@ describe('a room drawn between two buildings joins them, and each keeps its look
     }
   });
 
-  it('kept as Materials (a theme with a style): on the parts of the second where the first has others; nothing is painted where both have the same', () => {
+  it('kept in a style of their own (a theme with a style): on the parts of the second where the first has another; nothing is painted where both have the same', () => {
     const was = two(0, 'core.medieval');
     const neon = run(was, dressBuildingCommand(was, at(was, 0).id, { style: 'neon' }));
     for (const map of [was, neon]) {
       const doc = applyCommand(map, keepCurrentLookCommand(map, lib, 'core.snow_outpost').command);
-      expect(at(doc, 1).overrides).toEqual({ roles: expect.anything() });
+      expect(at(doc, 1)).toEqual({ ...at(map, 1), pack: 'medieval' });
       const after = joined(doc);
       expect(changed(doc, after)).toEqual([]);
       expect(!!buildingsOn(after)[0]!.def.building.paint).toBe(map === neon);
+    }
+  });
+
+  it('kept in a style of its own, and the first built after the theme changed: the first is in the new theme, the second as kept, its upper storeys too', () => {
+    const start = blank();
+    const medieval: MapDocument = { ...start, classicStructure: { ...start.classicStructure, theme: 'core.medieval' } };
+    const upper = (doc: MapDocument): MapDocument => run(doc, roomCommand(doc, { x0: 4, y0: 0, x1: 5, y1: 1 }, 1));
+    for (const storeys of [1, 2]) {
+      const house = room(medieval, 4, 0, 5, 1);
+      const kept = applyCommand(storeys > 1 ? upper(house) : house, keepCurrentLookCommand(storeys > 1 ? upper(house) : house, lib, 'core.snow_outpost').command);
+      const two = room(kept, 0, 0, 1, 1);
+      // (The new one is first on the map: the joined building is it.)
+      const doc: MapDocument = { ...two, setPieces: [at(two, 1), at(two, 0)] };
+      const walls = (i: number): string[] => [...new Set(made(doc, at(doc, i)).flatMap((q) => (q.rule === 'wall' ? [look(q.e)] : [])))].sort();
+      expect(walls(0)).toEqual([look(lib.packs.get('snow')!.roles.stone as SurfaceStyle)]);
+      // (Timber frame over castle stone: the Medieval style's rule for upper storeys.)
+      expect(walls(1)).toEqual([lib.packs.get('medieval')!.roles.stone, ...(storeys > 1 ? [lib.packs.get('medieval')!.building!.upper!.stone] : [])].map((v) => look(v as SurfaceStyle)).sort());
+      expect(changed(doc, joined(doc)), `${storeys} storeys`).toEqual([]);
     }
   });
 
@@ -373,6 +402,49 @@ describe('a room drawn between two buildings joins them, and each keeps its look
     // The second one long, joined by a room drawn between.
     const far = keep(room(room(blank(), 0, 0, 1, 1), 4, 0, 23, 1));
     expect(changed(far, joined(far))).toEqual([]);
+  });
+
+  describe('one of them on a plinth', () => {
+    /** The base under a building's floor (a plinth of 1 m: 0.75 m high, and nothing else under the floor is). */
+    const base = (doc: MapDocument, i: number): Block[] => made(doc, at(doc, i)).filter((q) => q.rule === 'floor' && q.e.size[1] === 0.75).map((q) => q.e);
+    const raise = (doc: MapDocument, i: number): MapDocument => run(doc, plinthCommand(doc, at(doc, i).id, 1));
+    const paintBase = (doc: MapDocument, i: number, style: SurfaceStyle): MapDocument => {
+      const t = structurePaintTarget(doc, expandSetPieces(doc, lib), lib, { box: { kind: 'wall', sourceId: base(doc, i)[0]!.id }, normal: [1, 0, 0] });
+      if (t.kind !== 'part') throw new Error(t.kind);
+      return applyCommand(doc, structurePaintCommand(doc, t, style, 'surface', 'part'));
+    };
+
+    it('the second: the first comes up onto it, and every part of both looks as it did, the base and the steps too', () => {
+      for (const rotation of [0, 1, 2, 3] as const) {
+        const doc = keep(raise(two(rotation), 1));
+        const after = joined(doc);
+        // (Turned once, its door leads into the room between: no steps there now.)
+        const steps = Array(rotation === 1 ? 4 : 0).fill(expect.stringMatching(/^second: stair .* gone$/));
+        expect(changed({ ...doc, setPieces: [{ ...at(doc, 0), lift: 1 }, at(doc, 1)] }, after), `turned ${rotation}`).toEqual(steps);
+        expect(base(after, 0).filter((e) => look(e) === look(base(doc, 1)[0]!)).length).toBeGreaterThan(0);
+      }
+    });
+
+    it('its base painted by hand: the joined one’s is, whichever of them had it and wherever its corner is now', () => {
+      for (const i of [0, 1])
+        for (const rotation of [0, 1, 2, 3] as const) {
+          const after = joined(paintBase(raise(two(rotation), i), i, BRICK));
+          // (One slab under all three rooms.)
+          expect(base(after, 0).map((e) => [e.size[0], look(e)]), `${i}, turned ${rotation}`).toEqual([[24, look(BRICK)]]);
+        }
+      // The same alone, a room drawn to its west and its south: until 2026-12-22 the base went back to its stone.
+      const one = paintBase(raise(room(blank(), 2, 2, 3, 3), 0), 0, BRICK);
+      expect(base(room(room(one, 0, 2, 1, 3), 0, 0, 3, 1), 0).map(look)).toEqual([look(BRICK)]);
+    });
+
+    it('its base left out: under the first, which had none, there is one; its own stays out', () => {
+      const out = (doc: MapDocument, i: number): MapDocument => {
+        const { def, placement } = buildingsOn(doc)[i]!;
+        return run(doc, dressBuildingCommand(doc, placement.id, { hide: [{ at: derivationOf(def)!.addresses.flat().filter((a) => a.includes(':plinth:')), hidden: true }] }));
+      };
+      expect(base(joined(out(raise(two(0), 1), 1)), 0)).toHaveLength(1);
+      expect(base(joined(out(raise(two(0), 0), 0)), 0)).toHaveLength(0);
+    });
   });
 
   it('a part left out of the second one by its number stays out', () => {
@@ -444,4 +516,129 @@ describe('two linked copies of a room, one of them moved', () => {
   it.fails('their look kept, the first moved away: every part of the second keeps its look', () => expect(lost[0]).toEqual([]));
   it.fails('their look kept, the first moved up to the second: every part of the second keeps its look', () => expect(lost[1]).toEqual([]));
   it('(those two, as they are today: 6 and 4 parts look otherwise)', () => expect(lost.map((parts) => parts.length)).toEqual([6, 4]));
+});
+
+describe('a house in the theme\'s style keeps it as its own: its materials, and its columns, ledges and skirting', () => {
+  /** A house of 2 × 2 bays and two storeys with a door, in a theme: `copies` of it 16 m apart, linked. */
+  const house = (theme: string, copies = 1): MapDocument => {
+    const start = blank();
+    let doc: MapDocument = { ...start, classicStructure: { ...start.classicStructure, theme } };
+    for (const z of [0, 1]) doc = run(doc, roomCommand(doc, { x0: 0, y0: 0, x1: 1, y1: 1 }, z));
+    doc = run(doc, openingCommand(doc, { bay: [0, 0], side: 'S' }, 0, 'door'));
+    const p = doc.setPieces![0]!;
+    return { ...doc, setPieces: Array.from({ length: copies }, (_, i) => ({ ...p, id: `copy${i}`, x: p.x + 2 * i })) };
+  };
+  const kept = (doc: MapDocument, to: string): MapDocument => applyCommand(doc, keepCurrentLookCommand(doc, lib, to).command);
+  const themed = (doc: MapDocument, to: string): MapDocument => applyCommand(doc, setThemeCommand(doc, to));
+  /** Every part of every copy, and every piece of its trim, by where it stands, and its look. */
+  const all = (doc: MapDocument): Record<string, string> => Object.assign({}, ...doc.setPieces!.map((p) => looks(doc, p.id)));
+  const trim = (doc: MapDocument): string[] => ((expandSetPieces(doc, lib).map as MapDocument & PlayedTrim).setPieceTrim ?? []).map((b) => JSON.stringify([b.min, b.max, b.paint ?? null, b.surface ?? null])).sort();
+  const solid = (doc: MapDocument): string[] => buildMapGeometry(doc).map((b) => JSON.stringify([b.min, b.max])).sort();
+  const wall = (doc: MapDocument, id: string, z: number): Block => {
+    const { rules, addresses } = derivationOf(pieceAsItStands(doc, piecesFor(doc, lib), doc.setPieces!.find((p) => p.id === id)!)!)!;
+    return drawn(doc, id).find((e) => {
+      const i = Number(e.id.slice(e.id.lastIndexOf('_') + 1));
+      return rules[i] === 'wall' && addresses[i]![0]!.startsWith(`${z}:`);
+    })!;
+  };
+  const styled = ['core.medieval', 'core.castle', 'core.temple', 'core.saloon', 'core.snow_outpost'];
+
+  it('from a theme with a style to any other: every part, every piece of trim and every solid shape is as it was', () => {
+    for (const from of styled) {
+      const was = house(from);
+      // (Castle, Medieval and Temple houses have trim; the others none, and get none from the new theme.)
+      expect(trim(was).length > 0, from).toBe(['core.medieval', 'core.castle', 'core.temple'].includes(from));
+      for (const to of [...styled, 'core.tomb', 'core.imperial']) {
+        if (to === from) continue;
+        const doc = kept(was, to);
+        expect(all(doc), `${from} → ${to}`).toEqual(all(was));
+        expect(trim(doc), `${from} → ${to}: trim`).toEqual(trim(was));
+        expect(solid(doc), `${from} → ${to}: solid`).toEqual(solid(was));
+      }
+    }
+  });
+
+  it('a house with a storey in a style of its own keeps every material (its other storeys\' trim is the new theme\'s: no copy can hold that)', () => {
+    const plain = house('core.medieval');
+    const was = run(plain, dressBuildingCommand(plain, 'copy0', { storeys: { 1: 'frontier' } }));
+    for (const to of ['core.castle', 'core.tomb']) {
+      const doc = kept(was, to);
+      expect(all(doc), to).toEqual(all(was));
+      expect(solid(doc), to).toEqual(solid(was));
+      expect(doc.setPieces![0]!.pack, to).toBeUndefined();
+    }
+  });
+
+  it('Change style on one of its linked copies changes them all, as the line on the cursor says; the map theme\'s too', () => {
+    const was = house('core.castle', 3);
+    const doc = kept(was, 'core.medieval');
+    expect(all(doc)).toEqual(all(was));
+    expect(changeStyleHover(doc, 'copy1', 'neon', 'copy', lib)!.text).toMatch(/\(3 copies\) → Neon .*\(now Collegiate/);
+    for (const [style, like] of [['neon', run(was, changeStyleCommand(was, 'copy1', 'neon'))], ['', was]] as const) {
+      const after = run(doc, changeStyleCommand(doc, 'copy1', style));
+      expect(all(after), style).toEqual(all(themed(like, 'core.medieval')));
+      expect(trim(after), style).toEqual(trim(themed(like, 'core.medieval')));
+      expect(after.setPieces!.map((p) => p.pack), style).toEqual([undefined, undefined, undefined]);
+    }
+    // A copy in another style of its own (an older map) is let be.
+    const mixed: MapDocument = { ...doc, setPieces: doc.setPieces!.map((p) => (p.id === 'copy2' ? { ...p, pack: 'desert' } : p)) };
+    expect(run(mixed, changeStyleCommand(mixed, 'copy1', 'neon')).setPieces!.map((p) => p.pack)).toEqual([undefined, undefined, 'desert']);
+  });
+
+  it('a storey put in another style shows on every copy; the rest of the house, its posts and its shape stay', () => {
+    const was = house('core.castle', 2);
+    const doc = kept(was, 'core.medieval');
+    const set = { scope: 'storey', storey: 1, library: lib } as const;
+    const after = run(doc, changeStyleCommand(doc, 'copy0', 'neon', set));
+    // As the same step on the house before the theme changed.
+    const like = run(was, changeStyleCommand(was, 'copy0', 'neon', set));
+    expect(all(after)).toEqual(all(like));
+    expect(trim(after)).toEqual(trim(like));
+    expect(solid(after)).toEqual(solid(was));
+    // Copies in different styles of their own: each stays in its own, over the storey's.
+    const mixed: MapDocument = { ...doc, setPieces: doc.setPieces!.map((p) => (p.id === 'copy1' ? { ...p, pack: 'desert' } : p)) };
+    const still = run(mixed, changeStyleCommand(mixed, 'copy0', 'neon', set));
+    expect(still.setPieces!.map((p) => p.pack)).toEqual(['collegiate', 'desert']);
+    expect(all(still)).toEqual(all(mixed));
+  });
+
+  it('Save as set piece: the piece has the look of the copy it is made from', () => {
+    for (const [from, to] of [['core.castle', 'core.neon'], ['core.prototype', 'core.imperial'], ['core.saloon', 'core.medieval']] as const) {
+      const doc = kept(house(from, 2), to);
+      const def = doc.setPieceDefs![0]! as Built;
+      const { pack: _pack, overrides: _overrides, ...copy } = doc.setPieces![1]!;
+      const placed = (building: BuildingData): MapDocument => ({ ...doc, setPieceDefs: [buildingDefinition('local.saved', 'Saved', building)], setPieces: [{ ...copy, piece: 'local.saved' }] });
+      const saved = placed(withCopyLook(doc, def, lib, [doc.setPieces![1]!]).building);
+      expect(all(saved), from).toEqual(looks(doc, copy.id));
+      expect(trim(saved).length, from).toBe(trim(doc).length / 2);
+      // (The definition alone, as it was saved until 2026-12-22, is in the new theme's look.)
+      expect(all(placed(def.building)), from).not.toEqual(looks(doc, copy.id));
+    }
+  });
+
+  it('Paint goes on it as on any house: on the part clicked, or on every wall of every copy; Reset shows the style again', () => {
+    const doc = kept(house('core.castle', 2), 'core.medieval');
+    const click = (m: MapDocument, style: SurfaceStyle | null, scope: PieceScope): MapDocument => {
+      const t = structurePaintTarget(m, expandSetPieces(m, lib), lib, { box: { kind: 'wall', sourceId: wall(m, 'copy1', 0).id }, normal: [0, 0, 1] });
+      if (t.kind === 'refused') throw new Error(t.reason);
+      return applyCommand(m, structurePaintCommand(m, t, style, 'surface', scope));
+    };
+    const one = click(doc, BRICK, 'part');
+    expect(looks(one, 'copy1')).toEqual({ ...looks(doc, 'copy1'), [place(wall(doc, 'copy1', 0))]: look(BRICK) });
+    expect(all(click(one, null, 'part'))).toEqual(all(doc));
+    const across = click(doc, BOARDS, 'piece');
+    for (const id of ['copy0', 'copy1']) for (const z of [0, 1]) expect(look(wall(across, id, z)), `${id}, storey ${z}`).toBe(look(BOARDS));
+    expect(trim(across).length).toBe(trim(doc).length);
+    expect(all(click(across, null, 'piece'))).toEqual(all(doc));
+    // With a storey in a style of its own each copy holds Materials of its own instead: every wall of every copy all the same.
+    const plain = house('core.castle', 2);
+    const pinned = kept(run(plain, dressBuildingCommand(plain, 'copy0', { storeys: { 1: 'frontier' } })), 'core.imperial');
+    expect(pinned.setPieces!.every((p) => p.overrides?.roles?.stone)).toBe(true);
+    const both = click(pinned, BOARDS, 'piece');
+    for (const id of ['copy0', 'copy1']) expect(look(wall(both, id, 0)), id).toBe(look(BOARDS));
+    // (A copy in others of its own keeps them.)
+    const other: MapDocument = { ...pinned, setPieces: pinned.setPieces!.map((p) => (p.id === 'copy0' ? { ...p, overrides: { ...p.overrides, roles: { ...p.overrides!.roles, stone: BRICK } } } : p)) };
+    const apart = click(other, BOARDS, 'piece');
+    expect([look(wall(apart, 'copy0', 0)), look(wall(apart, 'copy1', 0))]).toEqual([look(BRICK), look(BOARDS)]);
+  });
 });

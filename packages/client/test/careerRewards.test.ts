@@ -53,30 +53,17 @@ describe.each([
   });
 });
 
-describe('Zombies: more than 500 downed in one match (it has no time limit)', () => {
-  /** The match as the page counts it: 620 downed in one life. */
-  const long = (): MatchSummary => {
-    const t = new CareerTally(() => 0, () => true, 0);
-    for (let i = 0; i < 620; i++) t.event({ e: 'kill', killer: 0, victim: 1000 + i, weapon: 'core.rifle' });
-    return t.finish({ e: 'round_end', winner: null, outcome: 'defeat' }, 'core.zombies', null, 1_500_000, 'Maple Court')!;
-  };
-
-  it("an account's match reaches the hub, whole but for what is over its limit", async () => {
+describe('Zombies: more than 500 downed in one match (it has no time limit; careerOver500.test.ts has the rest)', () => {
+  it('signed in, such a match counts for the characters too: Chilly Flakes (250 downed)', async () => {
+    const tally = new CareerTally(() => 0, () => true, 0);
+    for (let i = 0; i < 620; i++) tally.event({ e: 'kill', killer: 0, victim: 1000 + i, weapon: 'core.rifle' });
+    const long = tally.finish({ e: 'round_end', winner: null, outcome: 'defeat' }, 'core.zombies', null, 1_500_000, 'Maple Court')!;
     const hub = makeHub();
     const t = await openTab(hub, new Device(), 'acctA');
     await signIn(t);
-    t.now((m) => m.career.recordMatch(long()));
+    t.now((m) => m.career.recordMatch(long));
     await settle();
     expect(careerOnHub(hub, 'acctA').modes['core.zombies']).toMatchObject({ matches: 1, kills: 500 });
     expect(t.now((m) => m.career.myLock('character', id('Chilly Flakes')))).toBeNull();
-  });
-
-  it("a guest's career with such a match still moves onto an account", async () => {
-    const hub = makeHub();
-    const dev = new Device();
-    const guest = await openTab(hub, dev, null);
-    guest.now((m) => m.career.recordMatch(long()));
-    await signIn(await openTab(hub, dev, 'acctA'));
-    expect(careerOnHub(hub, 'acctA')).toMatchObject({ matches: 1, kills: 500, bestStreak: 500 });
   });
 });

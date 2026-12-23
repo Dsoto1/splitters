@@ -9,26 +9,30 @@
  * or under it) joins it (the shared wall stays one wall), else starts a new building. The same commands serve the
  * browser's tool and an agent's step (the queued "MapMaker's actions without the browser").
  */
-import { SIDE_DIRS, type LocalBox, type Side } from '../map/catalog.ts';
+import { SIDE_DIRS, type LocalBox, type Side, type TileDefinition } from '../map/catalog.ts';
 import { rotateSide, rotateXZ } from '../map/geometry.ts';
-import { SET_PIECE_GRID, mirrorWidth, piecesFor, placePoint, setPieceDoorId, setPiecePartId, type SetPieceLibrary } from '../map/setPieces.ts';
+import { SET_PIECE_GRID, copyLook, mirrorWidth, piecesFor, placePoint, setPieceDoorId, setPieceFootprint, setPiecePartId, withMapLooks, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
-import { ADAPT_RULES, BlockEntity, type MapEntity, type AdaptRule, type BuildingData, type BuildingDeck, type BuildingFloorHole, type FloorQuarter, FLOOR_QUARTERS, type SetPieceRoleValues, type SurfaceStyle, type BuildingDoor, type BuildingEdge, type BuildingEdgeStyle, type BuildingStair, type BuildingStorey, type MapDocument, type PostLook, type Rotation, type SetPieceDefinition, type SetPiecePlacement, type TilePlacement } from '../map/schema.ts';
+import { ADAPT_RULES, BlockEntity, SET_PIECE_ROLES, type MapEntity, type AdaptRule, type BuildingData, type BuildingDeck, type BuildingFloorHole, type FloorQuarter, FLOOR_QUARTERS, type SetPieceRoleValues, type SurfaceStyle, type BuildingDoor, type BuildingEdge, type BuildingEdgeStyle, type BuildingStair, type BuildingStorey, type MapDocument, type PostLook, type Rotation, type SetPieceDefinition, type SetPiecePlacement, type SetPieceRole, type TilePlacement } from '../map/schema.ts';
 import { buildingChecks } from './adapting.ts';
 import { LADDER_MAX_STOREYS, LONG_STAIRS, SIDE_EXIT_STAIRS, STACKING_STAIRS, TURNING_STAIRS, WIDE_STAIRS, sameExitKinds, stairApproach, stairExits, wellBays as wellBaysOf, wideExit } from './buildingShapes.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { DECK_HEIGHTS, type SeatKind } from '../map/schema.ts';
 import { STEPS_MAX_RISE, buildingRefusal } from './building.ts';
-import { STOREY } from './buildingShapes.ts';
+import { STOREY, type BlockPart } from './buildingShapes.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
 import { seatAt, structureDatum } from '../map/structureGround.ts';
-import { BAY, OPPOSITE, PLINTH_HEIGHTS, bayKey, blocksAlone, passable, buildingDefinition, buildingPartDress, canonicalEdgeKey, ceilingBays, cornerBays, derivationOf, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
+import { PLAYER } from '../sim/constants.ts';
+import { BAY, OPPOSITE, PLINTH_HEIGHTS, bayCell, bayKey, blocksAlone, passable, buildingDefinition, buildingPartDress, canonicalEdgeKey, ceilingBays, cornerBays, derivationOf, deriveBuilding, hangingBays, ruleOn, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, storeyStyled, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
-import { checkLayout, levelName } from './operations.ts';
+import { checkLayout, levelName, placementCells } from './operations.ts';
 import { EDGE_STYLE_LABELS } from '../map/tileOptions.ts';
 
 const SIDES: readonly Side[] = ['N', 'E', 'S', 'W'];
+
+/** The id of the Structure Designer's scratch map (editor/structureDesign.ts designerMap): all that is drawn there is one structure. */
+export const DESIGN_MAP = 'structure-designer';
 
 /** The parts the Build tool places (the Parts tab). */
 export const BUILD_PARTS = ['room', 'floor', 'wall', 'opening', 'stair', 'deck', 'steps', 'seats', 'hole', 'ceiling', 'roof', 'post', 'erase'] as const;
@@ -101,6 +105,37 @@ export function buildingAt(doc: MapDocument, bx: number, by: number, level: numb
   return null;
 }
 
+/** A map bay in a building's own frame, a mirrored one's too (turned over about the middle of its footprint, which toFrame leaves out). */
+function ownBay({ placement: p, def }: PlacedBuilding, bx: number, by: number): [number, number] {
+  const [x, y] = toFrame(p, bx, by);
+  return [p.mirror ? 2 * mirrorWidth(def) + 1 - x : x, y];
+}
+
+/**
+ * The mirrored building with one of these map bays on a level, and that bay in its frame. The Build tools work in a
+ * building's frame as toFrame gives it, so they pass a mirrored one by (buildingAt); where one stands they say so
+ * (mirroredWords).
+ */
+export function mirroredAt(doc: MapDocument, bays: readonly (readonly [number, number])[], level: number, library?: SetPieceLibrary): { b: PlacedBuilding; bay: [number, number]; storey: BuildingStorey } | null {
+  if (!doc.setPieces?.some((p) => p.mirror)) return null;
+  for (const b of buildingsOn(doc, library)) {
+    const st = b.placement.mirror ? storeyAt(b, level) : undefined;
+    const bay = st && bays.map(([x, y]) => ownBay(b, x, y)).find((f) => st.bays.includes(bayKey(...f)));
+    if (st && bay) return { b, bay, storey: st };
+  }
+  return null;
+}
+
+/** Why no Build tool works on a mirrored building, and the two ways out (in the Structure Designer one: it is open there already). */
+export const mirroredWords = (doc: MapDocument, name: string): string =>
+  `the ${name} is mirrored, and no Build tool works on a mirrored building: select it and press M to turn it back${doc.metadata.id === DESIGN_MAP ? '' : ', or Open in designer'}`;
+
+/** The refusal of a part at map bays where a mirrored building stands; null where none does. */
+function mirroredRefusal(doc: MapDocument, bays: readonly (readonly [number, number])[], level: number, library: SetPieceLibrary): { error: string } | null {
+  const hit = mirroredAt(doc, bays, level, library);
+  return hit && { error: mirroredWords(doc, hit.b.def.displayName) };
+}
+
 // ---------------------------------------------------------------- writing a building back
 
 /**
@@ -150,6 +185,9 @@ export function copyInPlace(p: SetPiecePlacement, was: Pick<SetPieceDefinition, 
   return atAnchor(p, ax + rx, ay + ry);
 }
 
+/** (v68) A plinth's base is solid ground under the floor: no basement under it, dug there or joined to it. */
+export const PLINTH_ON_BASEMENT = 'A building on a plinth has no basement: set its Plinth to None first (the building card)';
+
 /**
  * The command that writes a building's new choices: its definition re-derived, one undo step. Linked copies
  * (docs/STRUCTURE_DESIGNER.md section 6): every copy naming the definition takes the change (1.5 replaces phase 1's
@@ -161,8 +199,7 @@ function writeBuilding(doc: MapDocument, b: PlacedBuilding, building: BuildingDa
   // (Tidied first: a bay with nothing left on it goes, v62.)
   const storeys = building.storeys.map(tidyStorey).filter((s) => s.bays.length).sort((p, q) => p.z - q.z);
   if (!storeys.length) return removeBuilding(doc, b);
-  // (v68) A plinth's base is solid ground under the floor: no basement under it.
-  if (building.plinth && storeys.some((s) => s.z < 0)) return { error: 'A building on a plinth has no basement: set its Plinth to None first (the building card)' };
+  if (building.plinth && storeys.some((s) => s.z < 0)) return { error: PLINTH_ON_BASEMENT };
   const copies = structureCopies(doc, b.def.id);
   const before = copies.length ? copies : [b.placement];
   // (v69) Paint and parts left out that a copy holds by part number move to the building, by address, while the
@@ -238,6 +275,56 @@ export function withCopyPaint(doc: MapDocument, def: PlacedBuilding['def'], libr
   return copies.length ? adoptCopyPaint(doc, piecesFor(doc, library), { placement: copies[0]!, def }, copies, building) : { building, copies };
 }
 
+/** A copy without a style of its own (`pack`), without Materials of its own for these roles; the same object where it holds none. */
+export function ownLookOff(p: SetPiecePlacement, pack: boolean, roles: readonly string[]): SetPiecePlacement {
+  const { pack: own, overrides, ...bare } = p;
+  const held = Object.entries(overrides?.roles ?? {});
+  const left = held.filter(([r]) => !roles.includes(r));
+  if (!(pack && own) && left.length === held.length) return p;
+  const { roles: _r, ...rest } = overrides ?? {};
+  void _r;
+  const o = { ...rest, ...(left.length ? { roles: Object.fromEntries(left) as SetPieceRoleValues } : {}) };
+  return { ...bare, ...(own && !pack ? { pack: own } : {}), ...(Object.keys(o).length ? { overrides: o } : {}) };
+}
+
+/**
+ * A style of its own that all of a structure's copies hold ("Keep current look", maps from before v69) made the
+ * structure's, and the copies without it: nothing looks different. The posts stay as they are (they follow a structure's
+ * style, never a copy's); a storey's own style, which a copy's covers, showed on none of them and goes.
+ */
+function adoptCopyStyle(copies: readonly SetPiecePlacement[], building: BuildingData): { building: BuildingData; copies: SetPiecePlacement[] } {
+  const pack = copies[0]?.pack;
+  if (!pack || copies.some((p) => p.pack !== pack)) return { building, copies: [...copies] };
+  const bare = (st: BuildingStorey): BuildingStorey => {
+    const { style: _s, ...rest } = st;
+    void _s;
+    return rest;
+  };
+  const next: BuildingData = { ...building, style: pack, storeys: building.storeys.map((st) => (st.style ? bare(st) : st)) };
+  const posts = buildingPostLook(building);
+  if (buildingPostLook(next) !== posts) next.posts = posts;
+  return { building: next, copies: copies.map((p) => ownLookOff(p, true, [])) };
+}
+
+/**
+ * A structure as its copies show it, for what takes it off the map (the Structure Designer, "Save as set piece"): with
+ * what they hold by part number (withCopyPaint), and the style and Materials that all of them hold alike of their own.
+ * And the copies without all that, which is how the designer's Save leaves them. `copies`: only these of them.
+ */
+export function withCopyLook(doc: MapDocument, def: PlacedBuilding['def'], library: SetPieceLibrary = builtInSetPieces(), copies: readonly SetPiecePlacement[] = structureCopies(doc, def.id)): { building: BuildingData; copies: SetPiecePlacement[] } {
+  if (!copies.length) return { building: def.building, copies: [] };
+  const held = adoptCopyPaint(doc, piecesFor(doc, library), { placement: copies[0]!, def }, copies, def.building);
+  const styled = adoptCopyStyle(held.copies, held.building);
+  const first = styled.copies[0]!.overrides?.roles ?? {};
+  const alike = SET_PIECE_ROLES.filter((r) => first[r] && styled.copies.every((p) => sameLook(p, styled.copies[0]!, r)));
+  if (!alike.length) return styled;
+  const roles = { ...styled.building.roles, ...Object.fromEntries(alike.map((r) => [r, first[r]])) } as SetPieceRoleValues;
+  return { building: { ...styled.building, roles }, copies: styled.copies.map((p) => ownLookOff(p, false, alike)) };
+}
+
+/** Whether two copies hold the same Materials of their own for a role (or both none). */
+const sameLook = (p: SetPiecePlacement, q: SetPiecePlacement, role: SetPieceRole): boolean => JSON.stringify(p.overrides?.roles?.[role] ?? null) === JSON.stringify(q.overrides?.roles?.[role] ?? null);
+
 const sortedPaint = (paint: Record<string, SurfaceStyle>): Record<string, SurfaceStyle> => Object.fromEntries(Object.entries(paint).sort(([p], [q]) => (p < q ? -1 : p > q ? 1 : 0)));
 
 /** (v69) What `dressBuildingCommand` changes on a building: each field left out stays as it is. */
@@ -258,25 +345,21 @@ export interface BuildingDress {
  * (v69; docs/MAPMAKER_DRESS.md sections 4 and 6) Dress a building: its style, its Materials and the paint on its
  * parts, stored with the building, so every linked copy wears them and a saved structure keeps them; paint is held by
  * the part's address, so it stays on its part through any later edit. The copy clicked gives up what it held of its
- * own for the same thing (its `pack` for a style, its role for a Materials change), so the change shows on it. One
- * undo step.
+ * own for the same thing (its `pack` for a style, its role for a Materials change), so the change shows on it, and so
+ * do its linked copies that hold the same as it ("Keep current look" leaves it on each). One undo step.
  */
 export function dressBuildingCommand(doc: MapDocument, placementId: string, change: BuildingDress, library: SetPieceLibrary = builtInSetPieces()): Result {
   const b = buildingsOn(doc, library).find((x) => x.placement.id === placementId);
   if (!b) return { error: 'Not a building' };
   // Paint and parts left out its copies hold by number move to the building first: the change is made on top of them.
   // (Moved after it, as with any other edit, they covered it: the first click after "Keep current look" showed nothing.)
-  const held = adoptCopyPaint(doc, piecesFor(doc, library), b, structureCopies(doc, b.def.id), b.def.building);
+  const painted = adoptCopyPaint(doc, piecesFor(doc, library), b, structureCopies(doc, b.def.id), b.def.building);
+  // A storey's style, where the copies all hold one of their own, which would cover it: that one is the building's first.
+  const held = change.storeys && change.style === undefined ? adoptCopyStyle(painted.copies, painted.building) : painted;
   const building = cloneBuilding(held.building);
   const copy = held.copies.find((p) => p.id === placementId)!;
-  let placement = copy;
-  if (change.style !== undefined) {
-    if (change.style) building.style = change.style;
-    else delete building.style;
-    const { pack: _old, ...rest } = placement;
-    void _old;
-    placement = rest;
-  }
+  if (change.style) building.style = change.style;
+  else if (change.style !== undefined) delete building.style;
   for (const [z, style] of Object.entries(change.storeys ?? {})) {
     const st = building.storeys.find((s) => s.z === Number(z));
     if (!st) return { error: `It has no storey ${z}` };
@@ -285,22 +368,12 @@ export function dressBuildingCommand(doc: MapDocument, placementId: string, chan
   }
   if (change.roles) {
     const roles: Record<string, unknown> = { ...(building.roles ?? {}) };
-    const own: Record<string, unknown> = { ...(placement.overrides?.roles ?? {}) };
     for (const [role, v] of Object.entries(change.roles)) {
       if (v === null || v === undefined) delete roles[role];
       else roles[role] = v;
-      delete own[role];
     }
     if (Object.keys(roles).length) building.roles = roles as SetPieceRoleValues;
     else delete building.roles;
-    if (placement.overrides?.roles) {
-      const { roles: _r, ...o } = placement.overrides;
-      void _r;
-      const overrides = { ...o, ...(Object.keys(own).length ? { roles: own as SetPieceRoleValues } : {}) };
-      const { overrides: _o, ...bare } = placement;
-      void _o;
-      placement = Object.keys(overrides).length ? { ...bare, overrides } : bare;
-    }
   }
   if (change.paint?.length) {
     const paint = { ...(building.paint ?? {}) };
@@ -319,15 +392,34 @@ export function dressBuildingCommand(doc: MapDocument, placementId: string, chan
     if (hide.size) building.hide = [...hide].sort();
     else delete building.hide;
   }
-  if (JSON.stringify(building) === JSON.stringify(held.building) && placement === copy) return { error: 'It is dressed that way already' };
-  return writeBuilding(doc, b, building, library, held.copies.map((p) => (p === copy ? placement : p)));
+  const roles = Object.keys(change.roles ?? {}) as SetPieceRole[];
+  const copies = held.copies.map((p) => ownLookOff(p, change.style !== undefined && p.pack === copy.pack, p === copy ? roles : roles.filter((r) => sameLook(p, copy, r))));
+  if (JSON.stringify(building) === JSON.stringify(held.building) && copies.includes(copy)) return { error: 'It is dressed that way already' };
+  return writeBuilding(doc, b, building, library, copies);
+}
+
+/**
+ * (v68) Whether a prop or light of a building stands on the ground, at `at` in its frame (the height over its ground
+ * floor): beside it, or in a ground-storey bay without a floor. What stands on its floors or hangs on its walls (within
+ * 1.5 m of a bay, 1.2 m up or more) goes up onto a plinth with them; this stays on the ground.
+ */
+export function onGroundOutside(b: Pick<BuildingData, 'storeys'>, [x, y, z]: readonly [number, number, number]): boolean {
+  return !b.storeys.some((s) =>
+    s.bays.some((k) => {
+      const [bx, by] = parseBay(k);
+      const off = Math.hypot(Math.max((bx - 1) * BAY - x, 0, x - bx * BAY), Math.max((by - 1) * BAY - z, 0, z - by * BAY));
+      if (s.z === 0 && off === 0 && !s.noFloor?.includes(k)) return true;
+      return off <= 1.5 && y > s.z * STOREY + (s.z === 0 ? 1.2 : -1);
+    }),
+  );
 }
 
 /**
  * (v68) A building's plinth (the building card): its ground floor raised that far over the ground on a solid base,
  * steps from every ground-storey way out down to it. Every copy rises (or comes down) by the change, so the ground
- * outside stays where it was; `null` or 0 takes the plinth away. Refused with a basement, and where the steps' cells
- * are taken by another piece (the layout check says which).
+ * outside stays where it was, and so do the props and lights of its own that stand on it (`onGroundOutside`); `null` or
+ * 0 takes the plinth away. Refused with a basement. (The bay the steps come down
+ * in isn't claimed, setPieceFootprint: what stands there isn't asked.)
  */
 export function plinthCommand(doc: MapDocument, placementId: string, plinth: number | null, library: SetPieceLibrary = builtInSetPieces()): Result {
   const b = buildingsOn(doc, library).find((x) => x.placement.id === placementId);
@@ -339,6 +431,7 @@ export function plinthCommand(doc: MapDocument, placementId: string, plinth: num
   if (to && b.def.building.storeys.some((s) => s.z < 0 && s.bays.length)) return { error: 'A building with a basement can’t stand on a plinth' };
   const { plinth: _old, ...rest } = b.def.building;
   void _old;
+  if (rest.things) rest.things = rest.things.map((t) => (onGroundOutside(rest, t.position) ? { ...t, position: [t.position[0], Math.round((t.position[1] + was - to) * 1e6) / 1e6, t.position[2]] } : t));
   const copies = structureCopies(doc, b.def.id);
   const raised = (copies.length ? copies : [b.placement]).map((p) => seatAt(p, structureDatum(p) + to - was));
   return writeBuilding(doc, b, to ? { ...rest, plinth: to } : rest, library, raised);
@@ -360,6 +453,21 @@ function commandFor(doc: MapDocument, def: SetPieceDefinition, before: readonly 
   const commands: EditCommand[] = [{ kind: 'setSetPieceDefs', before: defsBefore, after: defsAfter }];
   commands.push(before.length ? { kind: 'updateSetPieces', before: [...before], after: [...after] } : { kind: 'addSetPieces', setPieces: [...after] });
   return { command: { kind: 'batch', commands }, placement: main };
+}
+
+/**
+ * Why no change to a building can be written as it stands, or null when one can: what writeBuilding and commandFor answer
+ * whatever the change, for a tool whose own answer is only that nothing changed (Paint). It holds both a plinth and a
+ * basement (joined so before 2026-12-22), or a copy of it stands in something else: a Snap copy goes up with ground
+ * raised under it, also into what stands on the level above (structures.ts withStructuresReseated doesn't ask).
+ */
+export function buildingStuck(doc: MapDocument, placementId: string, library: SetPieceLibrary = builtInSetPieces()): string | null {
+  const b = buildingsOn(doc, library).find((x) => x.placement.id === placementId);
+  if (!b) return null;
+  if (b.def.building.plinth && b.def.building.storeys.some((s) => s.z < 0)) return PLINTH_ON_BASEMENT;
+  const copies = structureCopies(doc, b.def.id);
+  const check = checkLayout(doc, { setPieces: copies }, copies.map((p) => p.id), coreCatalog, library);
+  return check.ok ? null : `This building can't be changed where ${copies.length > 1 ? 'its copies stand' : 'it stands'}: ${check.reason}`;
 }
 
 /** A building's last bay gone: every copy of it goes (the structure is empty), and its definition. */
@@ -510,10 +618,10 @@ export function rectSize(r: BayRect): string {
 export function buildingsToJoin(doc: MapDocument, bays: readonly (readonly [number, number])[], level: number, library?: SetPieceLibrary, skip: ReadonlySet<string> = new Set(), inPlace?: string, structures = false): { b: PlacedBuilding; overlaps: boolean; onTop: boolean }[] {
   const out: { b: PlacedBuilding; overlaps: boolean; onTop: boolean }[] = [];
   for (const b of buildingsOn(doc, library)) {
-    if (b.placement.mirror || skip.has(b.placement.id)) continue;
-    // A structure's copy is joined only while it is edited in place (question 5a). `structures`: only the copies it
-    // touches and doesn't join (MapMaker's hover card names them).
-    if ((b.placement.id !== inPlace && isStructureCopy(doc, b)) !== structures) continue;
+    if (skip.has(b.placement.id)) continue;
+    // A structure's copy is joined only while it is edited in place (question 5a), a mirrored building never.
+    // `structures`: only what it touches and doesn't join (MapMaker's hover card names it).
+    if ((b.placement.mirror || (b.placement.id !== inPlace && isStructureCopy(doc, b))) !== structures) continue;
     let touches = false;
     let overlaps = false;
     // (Only over the storey below: the new bays are a storey built on it.)
@@ -525,8 +633,7 @@ export function buildingsToJoin(doc: MapDocument, bays: readonly (readonly [numb
       for (const [x, y] of bays) {
         const near: [number, number][] = dz === 0 ? [[x, y], ...(['N', 'E', 'S', 'W'] as Side[]).map((s): [number, number] => [x + SIDE_DIRS[s][0], y + SIDE_DIRS[s][1]])] : [[x, y]];
         for (const [nx, ny] of near) {
-          const f = toFrame(b.placement, nx, ny);
-          if (!set.has(bayKey(f[0], f[1]))) continue;
+          if (!set.has(bayKey(...ownBay(b, nx, ny)))) continue;
           touches = true;
           if (dz !== -1) beside = true;
           if (dz === 0 && nx === x && ny === y) overlaps = true;
@@ -577,38 +684,97 @@ export function roomCommand(doc: MapDocument, rect: BayRect, level: number, kind
   return placePiece(doc, building, minX, minY, bays, level, library, { inPlace: opts.inPlace, clearCeiling: kind === 'room' });
 }
 
+/** Ground to walk on and nothing else: a street, yard or other open tile with nothing in it over a step high. */
+const isPavingTile = (def: TileDefinition): boolean => !!def.open && ![...(def.solids ?? []), ...(def.extraFloors ?? [])].some((b) => b.kind !== 'trim' && b.max[1] > PLAYER.maxStepHeight);
+/** The same of a building's bays (a Floor drawn on open ground): under the sky, no wall round them, no stair or deck on them. */
+function isPavingFloor(st: BuildingStorey, bays: readonly string[], roofed: boolean): boolean {
+  const set = new Set(st.bays);
+  const taken = new Set([...ceilingBays(st, set, roofed), ...(st.decks ?? []).map((d) => d.bay), ...(st.stairs ?? []).flatMap((s) => stairBays(s).map(([x, y]) => bayKey(x, y)))]);
+  return bays.every((k) => !taken.has(k) && SIDES.every((side) => edgeAt(st, set, gridEdgeOf(...parseBay(k), side)).style === 'none'));
+}
+
+/**
+ * Whether something is built under these map bays, between Ground (or `from`) and an upper level: a building's bay (every
+ * copy's, turned and mirrored ones too; not of the copies in `but`), or the cell of another set piece or of a tile.
+ * Paving on Ground is ground like any other: posts stand on it.
+ */
+export function builtUnder(doc: MapDocument, bays: readonly (readonly [number, number])[], level: number, library: SetPieceLibrary, but: ReadonlySet<string> = new Set(), from = 0): boolean {
+  const cells = new Set(bays.map(([x, y]) => `${bayCell(x, y)}`));
+  for (const t of doc.classicStructure.tiles) {
+    const def = coreCatalog.get(t.tile);
+    if (def && placementCells(t)!.some(([x, y, z]) => z >= from && z < level && cells.has(`${x},${y}`) && !(z === 0 && isPavingTile(def)))) return true;
+  }
+  const pieces = piecesFor(doc, library);
+  for (const p of doc.setPieces ?? []) {
+    const def = pieces.get(p.piece);
+    if (!def || but.has(p.id)) continue;
+    // (Raised over the level under it, it stands over that one all the same.)
+    const between = (z: number) => z < level && z >= ((p.lift ?? 0) > 0 ? from - 1 : from);
+    if (!isBuilding(def)) {
+      if (setPieceFootprint(p, def).some(([x, y, z]) => between(z) && cells.has(`${x},${y}`))) return true;
+      continue;
+    }
+    const over = new Set(bays.map(([x, y]) => bayKey(...ownBay({ placement: p, def }, x, y))));
+    for (const s of def.building.storeys) {
+      const under = between(p.z + s.z) ? s.bays.filter((k) => over.has(k)) : [];
+      if (under.length && (p.z + s.z > 0 || !isPavingFloor(s, under, def.building.roof !== 'none'))) return true;
+    }
+  }
+  return false;
+}
+
 /**
  * A new small building (its storey 0 in frame bays from map bay (minX, minY): an unturned placement anchored there) on a
  * level: it joins every building it touches or is drawn over (mergeCommand: one wall on each shared edge), else it is a
  * building of its own. Room and Floor, and (free building, v62) a Wall, Opening, Ceiling, Roof or Stair on open ground.
- * `ownLevel`: it stands on that upper level itself, not on the ground level with supports under it.
+ * `ownLevel`: no supports carry it down from that upper level.
  */
 function placePiece(doc: MapDocument, building: BuildingData, minX: number, minY: number, bays: readonly (readonly [number, number])[], level: number, library: SetPieceLibrary, opts: { inPlace?: string; clearCeiling?: boolean } = {}): Result<{ command: EditCommand; placement: string; ownLevel?: true }> {
+  const r = placeOrJoin(doc, building, minX, minY, bays, level, library, opts);
+  // A mirrored building takes nothing in: said where that is why it can't be. In the Structure Designer all that is
+  // drawn is one structure, so nothing goes up beside a mirrored one; on the map, what a mirrored building it touches
+  // leaves no room for (a set piece holds its 8 m cells).
+  const cells = new Set(bays.map(([x, y]) => `${bayCell(x, y)},${level}`));
+  const holds = (b: PlacedBuilding) => b.placement.mirror && setPieceFootprint(b.placement, b.def).some((c) => cells.has(`${c}`));
+  const b =
+    doc.metadata.id === DESIGN_MAP ? buildingsOn(doc, library).find((x) => x.placement.mirror)
+    : 'error' in r ? buildingsToJoin(doc, bays, level, library, new Set(), undefined, true).find((x) => holds(x.b))?.b
+    : undefined;
+  return b ? { error: mirroredWords(doc, b.def.displayName) } : r;
+}
+
+/** What placePiece makes, or why it can't, whatever stands in the way. */
+function placeOrJoin(doc: MapDocument, building: BuildingData, minX: number, minY: number, bays: readonly (readonly [number, number])[], level: number, library: SetPieceLibrary, opts: { inPlace?: string; clearCeiling?: boolean } = {}): Result<{ command: EditCommand; placement: string; ownLevel?: true }> {
   const ax = Math.floor(minX / 2);
   const ay = Math.floor(minY / 2);
   const ox = minX - 2 * ax;
   const oy = minY - 2 * ay;
   const joins = buildingsToJoin(doc, bays, level, library, new Set(), opts.inPlace);
+  // Nothing goes down through what stands under an upper level (until 2026-12-22 posts did): the supports of its new bays
+  // are off, as their card's switch has it. (In the Structure Designer all is one structure, which carries its own floors.)
+  const over = level > 0 && !opts.inPlace && doc.metadata.id !== DESIGN_MAP && builtUnder(doc, bays, level, library, new Set(joins.map((j) => j.b.placement.id)));
+  const isNew = (z: number) => (k: string) => !buildingAt(doc, minX + parseBay(k)[0], minY + parseBay(k)[1], level + z, library);
+  const piece: BuildingData = over ? { ...building, storeys: building.storeys.map((s) => ({ ...s, noSupports: s.bays.filter(isNew(s.z)) })) } : building;
   if (joins.length) {
     // The piece as a building of its own, in map bays (an unturned placement at its south-west bay), merged.
     const room: PlacedBuilding = {
       placement: { id: '', piece: '', x: ax, y: ay, z: level, rotation: 0 as Rotation, mirror: false, bay: [ox, oy] },
-      def: { ...buildingDefinition('local.room', 'Room', building), building },
+      def: { ...buildingDefinition('local.room', 'Room', piece), building: piece },
     };
     const overlapped = new Set(joins.filter((j) => j.overlaps).map((j) => j.b.placement.id));
     return mergeCommand(doc, joins[0]!.b, [...joins.slice(1).map((j) => j.b), room], library, overlapped, opts.clearCeiling);
   }
   // A new building: anchored at its south-west bay.
   const id = uniqueDefId(doc, 'local.building');
-  // (MapMaker 2b, 1d's open point (b)) Drawn on an upper level over open ground (nothing under it), it stands on the
-  // ground level: its storey is that many over its datum, so the Supports rule carries it down. Where something stands
-  // under it, or it would be too tall that way, as before (at its level).
+  // (MapMaker 2b, 1d's open point (b)) Drawn on an upper level, it stands on the ground level: its storey is that many
+  // over its datum, so the Supports rule carries it down over open ground, and what is drawn under it or beside it later
+  // is its ground floor (no basement). Too tall that way: it stands on the level itself.
   if (level > 0 && !opts.inPlace) {
-    const up: BuildingData = { ...building, storeys: building.storeys.map((s) => ({ ...s, z: s.z + level })) };
+    const up: BuildingData = { ...piece, storeys: piece.storeys.map((s) => ({ ...s, z: s.z + level })) };
     const def = buildingDefinition(id, 'Building', up);
     const placement: SetPiecePlacement = { id: newId('bld'), piece: id, x: ax, y: ay, z: 0, rotation: 0 as Rotation, mirror: false, ...(ox || oy ? { bay: [ox, oy] as [number, number] } : {}) };
     const r = commandFor(doc, def, [], [placement], library);
-    if (!('error' in r)) return { command: r.command, placement: placement.id };
+    if (!('error' in r)) return { command: r.command, placement: placement.id, ...(over ? { ownLevel: true as const } : {}) };
   }
   const def = buildingDefinition(id, 'Building', building);
   const placement: SetPiecePlacement = { id: newId('bld'), piece: id, x: ax, y: ay, z: level, rotation: 0 as Rotation, mirror: false, ...(ox || oy ? { bay: [ox, oy] as [number, number] } : {}) };
@@ -719,12 +885,13 @@ const cornerThrough = (k: string, map: (k: string) => string): string => {
 /**
  * (v69) What goes along with the parts of buildings merged into `target`: their paint and the parts left out, at their
  * addresses in its frame. So does what their copies hold of their own ("Keep current look", older maps): paint and
- * parts left out by number, and Materials where the target's copy has others, as paint on the parts that wear them.
+ * parts left out by number, and Materials and a style where the target's copy has others, as paint on the parts that
+ * wear them (`copyLook`; a style's trim has no such place: the joined building's is the target's).
  * A part the target has there on the map keeps its look: the wall between two that touch, the post they share. The
- * roofs go along as they were dressed (`roofs`), and are matched by place: roofsKept. Not the rails round a stairwell,
- * which are counted along all of a storey's: those are others now.
+ * roofs and the base of a plinth go along as they were dressed (`roofs`), and are matched by place: roofsKept. Not the
+ * rails round a stairwell, which are counted along all of a storey's: those are others now.
  */
-function dressAlong(stood: Pick<MapDocument, 'setPieces'>, pieces: ReadonlyMap<string, SetPieceDefinition>, target: PlacedBuilding, sources: readonly PlacedBuilding[]): { paint: Record<string, SurfaceStyle>; hide: Set<string>; roofs: DressedRoofs[] } {
+function dressAlong(stood: Pick<MapDocument, 'setPieces'>, pieces: ReadonlyMap<string, SetPieceDefinition>, library: SetPieceLibrary, target: PlacedBuilding, sources: readonly PlacedBuilding[]): { paint: Record<string, SurfaceStyle>; hide: Set<string>; roofs: DressedRoofs[] } {
   const T = target.placement;
   const paint: Record<string, SurfaceStyle> = {};
   const hide = new Set<string>();
@@ -733,20 +900,25 @@ function dressAlong(stood: Pick<MapDocument, 'setPieces'>, pieces: ReadonlyMap<s
     const P = src.placement;
     const own = adoptCopyPaint(stood, pieces, src, [P], src.def.building).building;
     const worn: Record<string, SurfaceStyle> = { ...own.paint };
-    const roles = P.overrides?.roles;
-    const def = roles && pieceAsItStands(stood, pieces, P);
-    if (roles && def) {
-      def.parts.forEach((_, i) => {
+    const def = P.overrides?.roles || P.pack ? pieceAsItStands(stood, pieces, P) : undefined;
+    const rules = def && derivationOf(def)?.rules;
+    if (def && rules) {
+      def.parts.forEach((q, i) => {
         const d = buildingPartDress(def, i);
-        const style = d?.role && roles[d.role];
-        if (style && JSON.stringify(style) !== JSON.stringify(T.overrides?.roles?.[d.role!])) for (const at of d.addresses) worn[at] ??= style;
+        const role = d?.role;
+        const style = role && copyLook(P, def, { role, storey: q.kind === 'block' && q.material && typeof q.material === 'object' ? q.material.storey : undefined }, library);
+        if (!style) return;
+        // (What the target's copy holds for the same part: on its storey there, where such a part names one.)
+        const there = copyLook(T, target.def, { role, storey: storeyStyled(rules[i]!, role) ? P.z + Number(d.addresses[0]!.split(':')[0]) - T.z : undefined }, library);
+        if (!there || style.material !== there.material || (style.tint ?? null) !== (there.tint ?? null)) for (const at of d.addresses) worn[at] ??= { material: style.material, tint: style.tint ?? null };
       });
     }
     // (The room being drawn, no placement yet, had no roof before.)
-    if (P.id) roofs.push({ b: src, paint: worn, hide: own.hide });
+    // (A base left out was under it alone: the joined building's isn't.)
+    if (P.id) roofs.push({ b: src, paint: worn, hide: own.hide?.filter((at) => !at.includes(':plinth:')) });
     const carry = (at: string): string | null => {
       const [, z, what, side, where, n] = /^(-?\d+):([a-z]+):([hv]?)(-?\d+,-?\d+)(#\d+)?$/.exec(at) ?? [];
-      if (!where || what === 'roof') return null;
+      if (!where || what === 'roof' || what === 'plinth') return null;
       const there = (k: string) => bayBetween(P, T, k);
       const to = side ? gridEdgeKey(edgeBetween(P, T, parseGridEdgeKey(side + where))) : what === 'post' ? cornerThrough(where, there) : there(where);
       return `${P.z + Number(z) - T.z}:${what}:${to}${n ?? ''}`;
@@ -756,8 +928,8 @@ function dressAlong(stood: Pick<MapDocument, 'setPieces'>, pieces: ReadonlyMap<s
       if (to) paint[to] ??= style;
     }
     for (const at of own.hide ?? []) {
-      // (A base or a deck may go on over both now: it isn't left out.)
-      const to = /:(plinth|deck):/.test(at) ? null : carry(at);
+      // (A deck may go on over both now: it isn't left out.)
+      const to = at.includes(':deck:') ? null : carry(at);
       if (to) hide.add(to);
     }
   }
@@ -769,31 +941,37 @@ function dressAlong(stood: Pick<MapDocument, 'setPieces'>, pieces: ReadonlyMap<s
   return { paint, hide, roofs };
 }
 
-/** A building's roofs as they stood before an edit: the paint on them and the parts left out, by address. */
+/** A building's roofs (and its plinth's base) as they stood before an edit: the paint on them and the parts left out, by address. */
 type DressedRoofs = { b: PlacedBuilding } & Pick<BuildingData, 'paint' | 'hide'>;
-/** The parts of a roof are held by their number along all of it: `0:parapet:0#3`, `0:roof:0,0#8`. */
-const ON_ROOF = /^(-?\d+):(parapet|roof):/;
+/** The parts of a roof are held by their number along all of it: `0:parapet:0#3`, `0:roof:0,0#8`; a slab of the base by its south-west bay: `0:plinth:0,0`. */
+const ON_ROOF = /^(-?\d+):(parapet|roof|plinth):/;
 
 /**
  * The roofs of a building placed as `p`, as they lie on the map: each side of a flat one's parapet (its coping is
- * another), a sloped one whole. `on`: its level and what it is; `lo`, `hi`: from and to, along x and z (m; a sloped
- * one's whole rectangle of bays). Its parts: the address, the kind of part, and `place`: which way from the roof's
- * middle (0, 0: over it), and how high among its kind (0 to 1). A longer or higher roof has the same part there.
+ * another), a sloped one whole; and each slab of its plinth's base. `on`: its level and what it is; `lo`, `hi`: from and
+ * to, along x and z (m; a sloped one's whole rectangle of bays). Its parts: the address, the kind of part, and `place`:
+ * which way from the roof's middle (0, 0: over it), and how high among its kind (0 to 1). A longer or higher roof has
+ * the same part there.
  */
-function roofsOf(p: SetPiecePlacement, def: SetPieceDefinition, building: BuildingData) {
+function roofsOf(p: SetPiecePlacement, def: SetPieceDefinition, building: BuildingData, base: boolean) {
   const onMap = (x: number, z: number): number[] => {
     const at = placePoint(p, def, [x, 0, z]);
     return [at[0], at[2]];
   };
-  return [...blocksAlone(building)].flatMap(([site, blocks]) => {
+  // (The base's slabs lie as the floor's do, which paint on the floor divides: read with it, and with none left out.)
+  const { hide: _h, ...all } = building;
+  void _h;
+  const d = base && building.plinth ? deriveBuilding(all) : null;
+  const slabs = d?.addresses.flatMap(([at], i): [string, BlockPart[]][] => (at!.includes(':plinth:') ? [[at!, [d.parts[i] as BlockPart]]] : [])) ?? [];
+  return [...blocksAlone(building), ...slabs].flatMap(([site, blocks]) => {
     const [head, storey, what] = ON_ROOF.exec(site) ?? [];
     if (!head) return [];
-    const parts = blocks.map((q, n) => ({ ...q, at: n ? `${site}#${n}` : site, kind: [(q.material as { role: string }).role, q.yaw, !!(q.pitch || q.roll)].join() }));
+    const parts = blocks.map((q, n) => ({ ...q, at: n ? `${site}#${n}` : site, kind: what === 'plinth' ? what : [(q.material as { role: string }).role, q.yaw, !!(q.pitch || q.roll)].join() }));
     return (what === 'parapet' ? parts.map((q) => [q]) : [parts]).map((own) => {
       const [x, z] = ([0, 2] as const).map((k) => {
         const ends = own.filter((q) => !q.pitch && !q.roll).flatMap((q) => [q.position[k] - q.size[k] / 2, q.position[k] + q.size[k] / 2]);
         const [from, to] = [Math.min(...ends), Math.max(...ends)];
-        if (what === 'parapet') return [from, to];
+        if (what !== 'roof') return [from, to];
         // (roofShape: from the south-west bay in its address; a dome stands on its rectangle's middle, a lean-to's wall on its high side.)
         const start = (parseBay(site.slice(head.length))[k / 2]! - 1) * BAY;
         return [start, building.roof === 'lean_to' ? to : from + to - start];
@@ -814,19 +992,20 @@ function roofsOf(p: SetPiecePlacement, def: SetPieceDefinition, building: Buildi
 }
 
 /**
- * The paint on a building's roofs, and what is left out there, after an edit. With other bays the numbers there are
- * other parts: a parapet is counted side by side round the outline, a sloped roof's parts from its rectangle's
- * south-west bay. So each roof takes, part for part, what the one in its place had: the one it covers the most of,
- * where it goes on over several (`others`: those of buildings merged into `b`). A part stays left out where all of
- * them had it left out.
+ * The paint on a building's roofs and on its plinth's base, and what is left out there, after an edit. With other bays
+ * the numbers there are other parts: a parapet is counted side by side round the outline, a sloped roof's parts from its
+ * rectangle's south-west bay, and the base's slabs are others. So each takes, part for part, what the one in its place
+ * had: the one it covers the most of, where it goes on over several (`others`: those of buildings merged into `b`). A
+ * part stays left out where all of them had it left out.
  */
 function roofsKept(building: BuildingData, b: PlacedBuilding, others: readonly DressedRoofs[]): BuildingData {
   const stood: DressedRoofs[] = [{ b, paint: building.paint, hide: building.hide }, ...others];
   if (!stood.some((s) => [...Object.keys(s.paint ?? {}), ...(s.hide ?? [])].some((at) => ON_ROOF.test(at)))) return building;
   // (Another kind of roof tried on: what is held stays as it is, for the way back.)
   if (building.roof !== b.def.building.roof) return building;
-  const was = stood.flatMap((s) => roofsOf(s.b.placement, s.b.def, s.b.def.building).map((r) => ({ ...r, s })));
-  const now = roofsOf(b.placement, b.def, building).filter((r) => was.some((o) => o.on === r.on));
+  const base = stood.some((s) => [...Object.keys(s.paint ?? {}), ...(s.hide ?? [])].some((at) => at.includes(':plinth:')));
+  const was = stood.flatMap((s) => roofsOf(s.b.placement, s.b.def, s.b.def.building, base).map((r) => ({ ...r, s })));
+  const now = roofsOf(b.placement, b.def, building, base).filter((r) => was.some((o) => o.on === r.on));
   // What the parts that stood here had goes to the ones here now. The rest stays held, for the roof it is for: a storey's
   // that has none now, or numbers past the last part (a gable's, while a lean-to is tried).
   const moved = new Set([...was.filter((o) => o.s === stood[0] && now.some((r) => r.on === o.on)), ...now].flatMap((r) => r.parts.map((q) => q.at)));
@@ -1001,11 +1180,14 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
     }
   }
   const mine = cloneBuilding(target.def.building);
-  const along = dressAlong(stood, piecesFor(doc, library), target, sources);
+  const along = dressAlong(stood, piecesFor(doc, library), withMapLooks(doc, library), target, sources);
   const paint = { ...mine.paint, ...along.paint };
   const hide = [...new Set([...along.hide, ...(mine.hide ?? [])])].sort();
+  // (v68) On a plinth where any of them stands on one: its own, else the highest of theirs.
+  const plinth = mine.plinth ?? Math.max(0, ...sources.map((s) => s.def.building.plinth ?? 0));
   const building: BuildingData = {
     ...mine,
+    ...(plinth ? { plinth } : {}),
     ...(Object.keys(paint).length ? { paint: sortedPaint(paint) } : {}),
     ...(hide.length ? { hide } : {}),
     storeys: [...storeys].map(([z, w]) => {
@@ -1030,6 +1212,8 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
 function writeMerged(doc: MapDocument, b: PlacedBuilding, building: BuildingData, gone: readonly PlacedBuilding[], library: SetPieceLibrary, stood: Pick<MapDocument, 'setPieces'>, roofs: readonly DressedRoofs[]): Result {
   if (!gone.length) return writeBuilding(doc, b, building, library, undefined, roofs);
   const storeys = building.storeys.map(tidyStorey).filter((s) => s.bays.length).sort((p, q) => p.z - q.z);
+  // (Whichever of them stands on a plinth. Its ground storey is the joined one's: on another level there is a storey under it.)
+  if ([b, ...gone].some((g) => g.def.building.plinth && (g.placement.z !== b.placement.z || storeys.some((s) => s.z < 0)))) return { error: PLINTH_ON_BASEMENT };
   const goneIds = new Set(gone.map((g) => g.placement.id));
   const staying = (doc.setPieces ?? []).filter((p) => !goneIds.has(p.id) && p.id !== b.placement.id);
   // (Linked copies, docs/STRUCTURE_DESIGNER.md section 6: the target's other copies take the merge too.)
@@ -1040,7 +1224,9 @@ function writeMerged(doc: MapDocument, b: PlacedBuilding, building: BuildingData
   const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, next), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}), family: b.def.family, category: b.def.category };
   const linked = staying.filter((p) => p.piece === b.def.id);
   const before = [b.placement, ...linked];
-  const after = adopted.copies.map((p) => ({ ...copyInPlace(p, b.def, def), piece: id }));
+  // (Onto a plinth it takes over: every copy rises by it, as plinthCommand has it.)
+  const rise = (building.plinth ?? 0) - (b.def.building.plinth ?? 0);
+  const after = adopted.copies.map((p) => ({ ...copyInPlace(rise ? seatAt(p, structureDatum(p) + rise) : p, b.def, def), piece: id }));
   const dropped = new Set([b.def.id, ...gone.map((g) => g.def.id)].filter((d) => d !== id && !staying.some((p) => p.piece === d)));
   const defsBefore = doc.setPieceDefs ?? null;
   const defsAfter = [...(defsBefore ?? []).filter((d) => d.id !== id && !dropped.has(d.id)), def];
@@ -1094,6 +1280,9 @@ export function ownEdge(doc: MapDocument, e: MapEdge, level: number, library: Se
   return buildingAt(doc, across[0], across[1], level, library) ? { bay: across, side: OPPOSITE[e.side] } : e;
 }
 
+/** The two map bays an edge is between, its own first. */
+const edgeBays = ({ bay: [x, y], side }: MapEdge): [number, number][] => [[x, y], [x + SIDE_DIRS[side][0], y + SIDE_DIRS[side][1]]];
+
 /** The building an edge is on (one of its two bays is the building's on that level), and the edge in its frame. */
 function edgeOn(doc: MapDocument, e: MapEdge, level: number, library: SetPieceLibrary): { b: PlacedBuilding; st: BuildingStorey; bay: [number, number]; side: Side } | null {
   const [dx, dy] = SIDE_DIRS[e.side];
@@ -1142,6 +1331,8 @@ export function wallCommand(doc: MapDocument, edges: readonly MapEdge[], level: 
     st.edges = sortRecord(edgesNow);
     changed++;
   }
+  const turned = mirroredRefusal(doc, free.flatMap(edgeBays), level, library);
+  if (turned) return turned;
   const standing = (d: MapDocument) => freeWalls(d, free, level, library, opts.inPlace);
   if (!b || !building || !changed) return style === 'wall' && free.length ? standing(doc) : { error: style === 'wall' ? 'Nothing to build here' : 'No building wall here' };
   const r = writeBuilding(doc, b, building, library);
@@ -1234,10 +1425,12 @@ export function openingCommand(doc: MapDocument, e: MapEdge, level: number, styl
  * corner opening: its two bays along), no floor or ceiling, joining any building it touches.
  */
 function freeOpening(doc: MapDocument, e: MapEdge, level: number, style: BuildingEdgeStyle, corner: boolean, library: SetPieceLibrary, inPlace?: string): Result {
-  if (style === 'open') return { error: 'Leave open takes out a building’s outer wall: there is none here' };
-  if (!styleFits(style, corner ? BAY : BAY / 2)) return { error: corner ? 'Too wide for two bays of wall' : 'Too wide for one bay: put it at a bay corner (it then spans two bays)' };
   const along: [number, number] = e.side === 'N' || e.side === 'S' ? [1, 0] : [0, 1];
   const next: MapEdge = { bay: [e.bay[0] + along[0], e.bay[1] + along[1]], side: e.side };
+  const turned = mirroredRefusal(doc, [...edgeBays(e), ...(corner ? edgeBays(next) : [])], level, library);
+  if (turned) return turned;
+  if (style === 'open') return { error: 'Leave open takes out a building’s outer wall: there is none here' };
+  if (!styleFits(style, corner ? BAY : BAY / 2)) return { error: corner ? 'Too wide for two bays of wall' : 'Too wide for one bay: put it at a bay corner (it then spans two bays)' };
   if (corner && edgeOn(doc, next, level, library)) return { error: 'At a bay corner an opening spans two bays, and a building’s wall already stands in the second: point at the middle of the bay for a one-bay opening' };
   const bays: [number, number][] = corner ? [[e.bay[0], e.bay[1]], [next.bay[0], next.bay[1]]] : [[e.bay[0], e.bay[1]]];
   const walls = new Map<string, BuildingEdge>([[mapEdgeKey(e), corner ? { style, anchor: 'corner' } : style]]);
@@ -1629,27 +1822,18 @@ export function digBasementCommand(doc: MapDocument, placementId: string, librar
 /**
  * The support post at a map grid corner on a level (docs/MAPMAKER_SUPPORTS_LADDERS.md part A): the building it
  * belongs to, the storey it holds up and that storey's hanging bays round the corner whose supports are on (the bays
- * the post carries). A post passes every level from its foot to the floor it carries.
+ * the post carries). A post passes every level from the one its foot stands on to the floor it carries.
  */
 export function supportAt(doc: MapDocument, X: number, Y: number, level: number, library: SetPieceLibrary = builtInSetPieces()): { b: PlacedBuilding; z: number; bays: string[] } | null {
   for (const b of buildingsOn(doc, library)) {
     const data = b.def.building;
-    if (!ruleOn(data, 'supports')) continue;
     const rel = level - b.placement.z;
-    const quad = cornerBays(...cornerToFrame(b.placement, X, Y));
-    for (const st of [...data.storeys].sort((p, q) => p.z - q.z)) {
-      if (st.z <= rel) continue;
-      // (A storey of the building round the corner between here and there: the post, if any, stands on it, above.)
-      if (data.storeys.some((s) => s.z > rel && s.z < st.z && quad.some((q) => s.bays.includes(q)))) break;
-      const bare = new Set(st.noSupports ?? []);
-      const hang = new Set(hangingBays(data, st.z));
-      const bays = quad.filter((q) => hang.has(q) && !bare.has(q));
-      if (!bays.length) continue;
-      // (A corner inside the carried floor, or one the storey below carries, has no post.)
-      const below = new Set(data.storeys.find((s) => s.z === st.z - 1)?.bays ?? []);
-      if (bays.length === 4 || quad.some((q) => below.has(q))) continue;
-      return { b, z: st.z, bays };
-    }
+    const corner = cornerToFrame(b.placement, X, Y);
+    const [post] = derivationOf(b.def)!.supports.filter((q) => q.key === bayKey(...corner) && q.z > rel && Math.round(q.foot / STOREY) <= rel).sort((p, q) => p.z - q.z);
+    if (!post) continue;
+    const bare = new Set(data.storeys.find((s) => s.z === post.z)!.noSupports ?? []);
+    const hang = new Set(hangingBays(data, post.z));
+    return { b, z: post.z, bays: cornerBays(...corner).filter((q) => hang.has(q) && !bare.has(q)) };
   }
   return null;
 }
@@ -1713,7 +1897,7 @@ export function eraseCommand(doc: MapDocument, target: EraseTarget, level: numbe
   }
   if (target.kind === 'edge') {
     const hit = edgeOn(doc, target.edge, level, library);
-    if (!hit) return { error: 'No building wall here' };
+    if (!hit) return mirroredRefusal(doc, edgeBays(target.edge), level, library) ?? { error: 'No building wall here' };
     const building = cloneBuilding(hit.b.def.building);
     const st = storeyFor(building, hit.st.z);
     const set = new Set(st.bays);
@@ -1732,7 +1916,7 @@ export function eraseCommand(doc: MapDocument, target: EraseTarget, level: numbe
     return writeBuilding(doc, hit.b, building, library);
   }
   const hit = buildingAt(doc, target.bay[0], target.bay[1], level, library);
-  if (!hit) return { error: 'Nothing of a building here' };
+  if (!hit) return mirroredRefusal(doc, [target.bay], level, library) ?? { error: 'Nothing of a building here' };
   const building = cloneBuilding(hit.b.def.building);
   const st = storeyFor(building, hit.storey.z);
   const k = bayKey(hit.bay[0], hit.bay[1]);
@@ -2001,7 +2185,7 @@ export function holeAt(doc: MapDocument, bx: number, by: number, level: number, 
 export function holeCommand(doc: MapDocument, hx: number, hy: number, level: number, library: SetPieceLibrary = builtInSetPieces()): Result {
   const at = floorQuarterAt(hx, hy);
   const hit = buildingAt(doc, at.bay[0], at.bay[1], level, library);
-  if (!hit) return { error: 'No floor here: a hole is cut in a building’s floor (a Floor or a Room first)' };
+  if (!hit) return mirroredRefusal(doc, [at.bay], level, library) ?? { error: 'No floor here: a hole is cut in a building’s floor (a Floor or a Room first)' };
   const building = cloneBuilding(hit.b.def.building);
   const st = storeyFor(building, hit.storey.z);
   const k = bayKey(hit.bay[0], hit.bay[1]);
@@ -2052,8 +2236,10 @@ export function postAt(doc: MapDocument, X: number, Y: number, level: number, li
 export function postCommand(doc: MapDocument, X: number, Y: number, level: number, look: PostLook | 'none', library: SetPieceLibrary = builtInSetPieces(), opts: { bay?: readonly [number, number]; inPlace?: string } = {}): Result {
   const hit = postAt(doc, X, Y, level, library);
   if (!hit) {
-    if (look === 'none') return { error: 'No post here' };
     const quads = cornerBays(X, Y).map(parseBay);
+    const turned = mirroredRefusal(doc, quads, level, library);
+    if (turned) return turned;
+    if (look === 'none') return { error: 'No post here' };
     const bay = opts.bay && quads.some((q) => q[0] === opts.bay![0] && q[1] === opts.bay![1]) ? opts.bay : quads[3]!;
     return freePiece(doc, [bay], level, library, { floor: false, inPlace: opts.inPlace, posts: new Map([[bayKey(X, Y), look]]) });
   }

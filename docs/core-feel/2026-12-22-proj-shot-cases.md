@@ -55,7 +55,19 @@ A list of the guns is made from the content (`kind: projectile`), so a gun added
 | B4 | In a bush, the same | Hidden again after 2 s | yes |
 | B5 | A cloaked Shade | As with any gun today | guard |
 | B6 | Tank cannon | Heard at 45 m; written down, not tuned here | yes |
-| B7 | Four Nailguns at once | With ten bots about: the share of footsteps that drops out of the list of 48. Measured early; a real share goes to the lead before the scorecard | measure |
+| B7 | Four Nailguns at once, ten bots about: does anything bots should hear drop out of the match's list of 48? | **Measured, no loss** (below). Footsteps can't: they have a list of their own | measured 23 Dec |
+
+**B7, measured on e0d4c59d3 with the event put in by the script** (60 s each, two maps, two seeds; `2026-12-22-proj-shot-b7/noises.mts`). The list keeps a sound for a second (60 ticks), at most 48: shots, explosions, engines, pings.
+
+| Case | Fullest | Sounds pushed out before their second was up | The youngest pushed out | Typical |
+|---|---|---|---|---|
+| Four people holding a Nailgun's trigger, ten bots, today | 15 to 27 | 0 | | |
+| The same with the event | 48 | 76 to 81 % | 35 to 40 ticks | 50 to 54 |
+| 24 bots, all with Nailguns, with the event | 48 | 29 to 64 % | 30 to 33 | 47 to 50 |
+| **For comparison: four light machine guns, ten bots, today's code** | 48 | 99 % | 24 to 27 | 33 to 36 |
+
+A bot listens every 5, 8 or 12 ticks (by difficulty), so each sound still meets it at least twice before it goes; "gave himself away" looks back 30 ticks, and nothing younger went in the Nailgun cases.
+The light machine gun does more than this today. No change to the list is needed for PROJ-SHOT.
 
 ## 4. Measuring tools (unit)
 
@@ -88,3 +100,24 @@ B0, T and A as the lead wrote them in QUEUE. All modes, seeds 1 and 2, 180 s; Ca
 | Phantom, and the three guns without a kill in the old rows (Arena Disc, Harpoon Bolter, Heart Taser) | Not shown by the matches at all: sections 1 to 3 carry them |
 
 The lead's answers of 23:53 UTC are in. Recoil stays at 1×; camera and crosshair are not touched.
+
+## The flicker moment (E2), written 23 December; nothing measured yet
+
+**What is new:** an onlooker sees these guns' flash and its light on the walls for the first time (`remoteFlash`). The shooter has had both all along; nothing changes there but the four guns that lose a star.
+All use the `projectile` flash (`big_flash_04`); of those the fast ones matter:
+
+| Gun | Between shots | Flashes a second |
+|---|---|---|
+| Stormvolt | 4 ticks within a pull of three | 15, in threes |
+| **Nailgun** | 5 | **12, without a pause for 50 rounds** |
+| Blaster X-42 | 6 | 10 |
+| Plasma, the Speeder's blasters | 7 | 8 to 9 |
+
+The Nailgun is the hardest case: fastest without a pause. Stormvolt second, for its rhythm. The other two have the same flash, slower: no moment of their own.
+
+1. **One view, dark room: `nailseen`.** Two bots 3 m in front, facing you, each holding a Nailgun's trigger, half a shot apart; you hold a gun that doesn't fire. It shows their flashes and the light on the walls round you, nothing of your own. Measured with Reduce flashing on and off as the others are; on, it must pass.
+   **Where:** `flashing11`, the shortest today (210 s in e2e/timings.json; next `flashing3`, 230), beside `shotlight`, the same room with bullet guns. A moment is 35 to 100 s on CI, so it stays under 5 min or close to it.
+2. **Two views: the same moment in split screen,** measured over the whole screen: player 1 fires the Nailgun 3 m from player 2, so one flash is on the screen twice, at the gun in one half and on the body in the other. **Where:** `flashingSplit2` or `flashingSplit` (290 s each); with 85 to 170 s more either goes past 5 min, so more likely a flow of its own.
+3. **Then Stormvolt's three bolts in 1.,** in the same moment after the Nailgun, not as another moment.
+
+If Reduce flashing on doesn't pass: the cure is to let a body's flash skip shots, as a pair's shared flash does (`PairFlashGate`), not to make it dimmer still. Not built before it is measured.

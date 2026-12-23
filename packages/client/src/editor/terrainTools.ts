@@ -2,9 +2,9 @@ import {
   applyBrush,
   applyCommand,
   plateauCommand,
-  PLAYER,
   rampCommand,
   rampVehicleVerdict,
+  rampWalkVerdict,
   blockBox,
   boxFootprint,
   brushCarry,
@@ -135,7 +135,7 @@ export class TerrainTools {
       else {
         const i = r.info;
         d.made = r.command;
-        d.note = `Ramp · ${i.length} m long · ${i.rise >= 0 ? 'up' : 'down'} ${Math.abs(i.rise)} m · ${i.slopeDegrees}° · ${i.walkable ? 'players and bots can walk it' : `too steep to walk (over ${PLAYER.maxSlopeDegrees}°): make it longer`} · ${rampVehicleVerdict(i)}`;
+        d.note = `Ramp · ${i.length} m long · ${i.rise >= 0 ? 'up' : 'down'} ${Math.abs(i.rise)} m · ${i.slopeDegrees}° · ${rampWalkVerdict(i)} · ${rampVehicleVerdict(i)}`;
       }
     } else {
       const r = plateauCommand(doc, { from, to, y: this.typedHeight() ?? undefined });

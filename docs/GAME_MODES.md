@@ -380,7 +380,8 @@ the forts (`sim/modes/forts.ts`, pieces and placement rules in
 
 - Round-based Team Deathmatch. The dead stay out until the next round starts.
   A round goes to the last team with anyone standing. A round that runs 120 s
-  goes to the team with more players alive; a tie is a draw.
+  (150 s when the largest team has 12 or more) goes to the team with more
+  players alive; a tie is a draw.
 - There is a 3 s pause, then everyone respawns for the next round. The score
   limit counts rounds won.
 - While only one team has players (warm-up), the dead respawn as normal.
@@ -419,9 +420,10 @@ Survival on any map: you and your bot squad hold out against endless waves
 of zombies (`sim/zombies.ts`).
 
 - **Waves.** An 8 s wait, then wave 1. Each wave raises more zombies
-  (4 + 3 × wave, × 1.5 per extra human; Player Bots count as a third of a
-  human), with 15% more health and a little more speed each time. Only so
-  many are up at once (6 + 2 × wave, more with more players); the rest wait
+  (6 + 4 × wave, and half as many again for every player after the first; a
+  Player Bot counts as half a player), with 15% more health and a little more speed each time. Only so
+  many are up at once (10 + 3 × wave, 3 more for every player after the first,
+  64 at the most); the rest wait
   their turn. A wave is beaten when every zombie in it is down, then there is
   a 12 s break.
 - **The fallen** stay down until the next wave starts, then come back. When
@@ -531,7 +533,7 @@ someone, a disc **drops where it is**, and anyone short of three picks it up by
 walking over it, like ammo (not the player it just hit, for 0.4 s). One that
 falls into the void goes back to its thrower, and so does one left lying 15 s. Discs do **no damage**: a hit shoves the player away (and a little
 up). Fall into the void within 6 s of an enemy's hit and it's **their point**;
-fall on your own and you lose one. Your own discs never hit you, and discs
+fall on your own and it is a death and nobody's point. Your own discs never hit you, and discs
 glance off anyone who spawned (or started the round) in the last 2 s.
 
 - **Power discs** (pickups, `core.disc_fast`/`triple`/`split`/`freeze`) are
@@ -892,7 +894,8 @@ Co-op maps can be played back to back:
   `carry: { score, loadout }`, `loop`). Win a map and everyone goes on to the
   next; lose and the map restarts. `carry` keeps your score and your weapons
   (with their ammo) into the next map. The first one is **Night Shift**:
-  Outpost Siege → Creature Lab → Blackout → Dead Reel.
+  Outpost Siege → Creature Lab → Blackout → Dead Reel. (These maps are retired, so the menu offers no playlist
+  today; a server can still play it.)
   Play one from Arcade → a co-op map → Playlist, or on a server with
   `PLAYLIST=maps/playlists/night_shift.json`.
 - **MapMaker "Next map"** (Logic → DO → "Next map (wins, then loads it)",

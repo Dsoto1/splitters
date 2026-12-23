@@ -48,6 +48,18 @@ describe('career tally', () => {
     expect(matchProblem(t.finish({ e: 'round_end', winner: 5 }, 'core.deathmatch', null, 9_000_000))).toBeNull();
   });
 
+  it("a long match with more rounds fired than the hub keeps of one match stays one it takes too (a shotgun's pellets count one by one)", () => {
+    const t = tally();
+    const pellets = Array.from({ length: 9 }, (_, i) => (i % 3 ? 5 : null));
+    for (let i = 0; i * pellets.length < MATCH_LIMITS.shots + 900; i++) t.event(shot(ME, i % 2 ? 'core.shotgun' : 'core.rifle', pellets));
+    // Rounds that were still flying land after the count is full.
+    for (let i = 0; i < 40; i++) t.event({ e: 'impact', s: ME, w: 'core.rifle', from: [0, 0, 0], to: [1, 1, 1], hit: 6 });
+    const s = t.finish({ e: 'round_end', winner: null, outcome: 'defeat' }, 'core.zombies', null, 9_000_000)!;
+    expect(matchProblem(s)).toBeNull();
+    expect(s.shots).toBe(MATCH_LIMITS.shots);
+    expect(s.hits / s.shots).toBeCloseTo(2 / 3, 3);
+  });
+
   it("a host's report about such a match stays one the hub takes, for every friend in it", () => {
     const report = { code: 'ABC123', mode: 'core.zombies', lines: [vouchLine('a', 'loss', 620, 1, 1500), vouchLine('b', 'loss', 12, 700, 5 * 3600)] };
     expect(vouchProblem(report)).toBeNull();
