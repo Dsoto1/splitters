@@ -279,7 +279,7 @@ import { WeaponRequest } from './weaponRequest.ts';
 import { CategoryPicks, WHEEL_CATEGORIES, type WheelCategory, byCategory, categoryKeyPick, categoryOrder } from './wheelCategories.ts';
 import { isTouchDevice } from '../touchDevice.ts';
 import { CoachHud } from './coachHud.ts';
-import { TipBook, type TipId } from './tips.ts';
+import { TipBook, waitsForRound, type TipId } from './tips.ts';
 import { KeyCardHud, KeyCardTimer, keyCardDue, loadKeyCard, saveKeyCard } from './keyCard.ts';
 import { Tutorial, setTutorialState } from './tutorial.ts';
 import { zoomLookScale } from './lookFilter.ts';
@@ -319,7 +319,7 @@ import { FLOOR_RATIO, FloorWatch } from './floorScale.ts';
 import { bothGunsFired, gunPan, reloadDipAmount, shotGun } from './pairView.ts';
 import { VehicleCamera } from './vehicleCamera.ts';
 import { rideCast, rideFrame, seatHands, vehicleBars } from './rideSeat.ts';
-import { matchGoal } from './matchGoal.ts';
+import { defeatLine, matchGoal } from './matchGoal.ts';
 import { TAB_SLOWING_TEXT, TabToll } from './tabToll.ts';
 import { KILL_CAM_SECONDS, SpectatorCam, followable, freeCamBounds, spectateRule, type CameraPose, type FreeBounds, type SpectateRule } from './spectatorCam.ts';
 
@@ -3852,6 +3852,7 @@ export class GameSession {
             this.hud.nextMap = ev.up ? nextMapLine(ev.up.map, ev.up.mode) : '';
             this.winner = ev.team !== undefined ? (this.hud.teamById(ev.team)?.name ?? null) : ev.winner === null ? null : this.hud.name(ev.winner);
             this.outcome = ev.outcome ?? null;
+            this.hud.defeatLabel = defeatLine(this.rules?.mode, msg.md?.zb ?? this.lastWaves);
             this.winWhy = ev.why ?? null;
             // Your career: this match, summed in (not while spectating; a match you were in under half a minute doesn't count).
             const summary = this.careerTally?.finish(ev, this.rules?.mode ?? 'core.deathmatch', this.hud.team(this.slot)?.id ?? null, performance.now(), this.map?.metadata.name ?? '');
@@ -5415,7 +5416,7 @@ export class GameSession {
         }
       }
     }
-    this.coach.setTip(tips.update(t));
+    this.coach.setTip(tips.update(t), waitsForRound(this.rules?.mode));
   }
 
   frame(): void {

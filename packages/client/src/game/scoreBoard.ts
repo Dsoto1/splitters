@@ -110,8 +110,15 @@ export interface BoardData {
   cls: boolean;
   obj: string | null;
   ping: boolean;
+  /** The kills column's head and what it means (killsColumn); absent: K, Kills. */
+  kills?: [string, string];
   /** Fireteams: a points column (squad points). */
   pts?: boolean;
+}
+
+/** The column of a player's score: kills, but Roulette's has its bonuses in it. */
+export function killsColumn(mode: string): [string, string] {
+  return mode === 'core.roulette' ? ['Pts', 'Points: a kill 1, and 1 for each bonus'] : ['K', 'Kills'];
 }
 
 export interface BoardLayout {
@@ -260,7 +267,7 @@ export class ScoreBoard {
     const width = Math.min(this.opts.maxWidth, (window.innerWidth || this.opts.maxWidth) * 0.96 - 24);
     const layout = boardLayout(data, width);
     const columns = data.kind === 'ffa' ? ffaColumns(data.groups[0]?.rows ?? [], layout.cols) : data.groups.map((g) => g.rows);
-    const flags = `${data.cls ? 1 : 0}${data.obj ?? '-'}${data.ping ? 1 : 0}${data.pts ? 1 : 0}`;
+    const flags = `${data.kills?.[0] ?? 'K'}${data.cls ? 1 : 0}${data.obj ?? '-'}${data.ping ? 1 : 0}${data.pts ? 1 : 0}`;
     const shape = `${layout.name}|${layout.cols}|${layout.dense}|${layout.tall}|${flags}|${data.kind === 'ffa' ? columns.length : data.groups.map((g) => g.id).join(',')}`;
     if (shape !== this.shape || !this.body || this.body.parentNode !== this.root) this.build(data, layout, columns.length, shape);
     if (this.head!.textContent !== data.head) this.head!.textContent = data.head;
@@ -410,7 +417,7 @@ export class ScoreBoard {
       if (data.kind === 'ffa') th('sb-rank', '#', 'Rank');
       th('sb-name', data.kind === 'teams' ? 'Player' : data.kind === 'coop' ? 'Squad' : 'Player');
       if (data.cls) th('sb-cls', 'Class');
-      th('sb-n', 'K', 'Kills');
+      th('sb-n', ...(data.kills ?? killsColumn('')));
       th('sb-n sb-a', 'A', 'Assists: enemies you hurt that someone else downed (your own score, not the team\'s)');
       th('sb-n', 'D', 'Deaths');
       if (data.obj) th('sb-n', data.obj);
