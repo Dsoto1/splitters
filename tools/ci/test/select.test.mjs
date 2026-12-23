@@ -1,7 +1,7 @@
 // Change-based selection (e2e/flowMap.mjs) and shard balancing (e2e/shards.mjs).
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CHARACTER_FLOWS, COLOURVISION_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAP_FLOWS, MAP_PARTS, MAX_NAMED_MAPS, mapPartOf, selectForPaths, unitJobs, unitTestPaths } from '../../../e2e/flowMap.mjs';
+import { CHARACTER_FLOWS, COLOURVISION_FLOWS, COVERAGE_MAP, COVERED_MAPS, FLASHING_FLOWS, FLOWS, MAPS_OF_CODE, MAP_FLOWS, MAP_PARTS, MAX_NAMED_MAPS, mapPartOf, selectForPaths, unitJobs, unitTestPaths } from '../../../e2e/flowMap.mjs';
 import { assignShards, durationOf, loadTimings, planShards, shardCount, withNamedMaps, MAX_SHARDS, PER_MAP_S, TARGET_SHARD_S, UNKNOWN_FLOW_S } from '../../../e2e/shards.mjs';
 import { mergeTimings } from '../timings.mjs';
 
@@ -218,6 +218,43 @@ describe('change-based selection', () => {
     for (const p of ['docs/MAPMAKER_BUILD_TOOL.md', 'packages/client/src/game/view.ts', 'packages/client/src/game/perfRecorder.ts']) expect(sel(p).mapmaker, p).toBe(false);
     expect(sel('package.json').mapmaker).toBe(true);
     expect(sel('packages/client/src/editor/palette.ts')).toMatchObject({ perf: false, mapmaker: true, docsOnly: false });
+  });
+
+  describe('three small files that ran everything until they had a rule (FLOWMAP-GAPS)', () => {
+    it('what a page does when its link ends (rejoinPolicy.ts) runs the join flows, as the links themselves do', () => {
+      const s = sel('packages/client/src/game/rejoinPolicy.ts');
+      expect(s).toMatchObject({ full: false, unit: ['client'], maps: [] });
+      expect(s.flows).toEqual(sel('packages/client/src/game/peerLink.ts').flows);
+      expect(s.flows).toEqual(expect.arrayContaining(['online', 'iphone', 'hostgame', 'hostcontrols', 'party', 'handoff', 'dedicatedhost']));
+    });
+
+    it('the borders run the flows that show a map\'s surroundings and MapMaker\'s choice of them; the coast tours the map that has one', () => {
+      const s = sel('packages/client/src/borderCoast.ts');
+      expect(s).toMatchObject({ full: false, unit: ['client'], maps: ['iron_coast'] });
+      expect(s.flows).toEqual(expect.arrayContaining(['editorenv', 'canyon', 'scenery', 'coverage', 'visual', 'maps', ...FLASHING_FLOWS]));
+      const borders = sel('packages/client/src/borderVisuals.ts');
+      expect(borders).toMatchObject({ full: false, maps: [] });
+      expect(s.flows.filter((f) => f !== 'maps')).toEqual(borders.flows);
+      // Their neighbours show the same but for MapMaker's choice.
+      expect(borders.flows.filter((f) => f !== 'editorenv')).toEqual(sel('packages/client/src/backdrop.ts').flows);
+      // Once, however many ways the map is named; nightly it is in its tour part anyway.
+      expect(sel('packages/client/src/borderCoast.ts', 'maps/iron_coast.json').maps).toEqual(['iron_coast']);
+      expect(tourSel('packages/client/src/borderCoast.ts')).toMatchObject({ maps: [], flows: expect.arrayContaining(MAP_FLOWS) });
+    });
+
+    it('the maps toured for a piece of drawing code are the ones that show it', () => {
+      const coasts = mapIds.filter((id) => Object.values(JSON.parse(readFileSync(new URL(`../../../maps/${id}.json`, import.meta.url), 'utf8')).backdrop?.borderSides ?? {}).includes('coast'));
+      const coast = MAPS_OF_CODE.find(([re]) => re.test('packages/client/src/borderCoast.ts'));
+      expect(coast?.[1]).toEqual(coasts);
+      for (const [, ids] of MAPS_OF_CODE) for (const id of ids) expect(COVERED_MAPS.has(id), id).toBe(false);
+    });
+
+    it('letting go of an ended match (effectScrub.ts) runs the flows that count ended matches, and those that play on after one', () => {
+      const s = sel('packages/client/src/effectScrub.ts');
+      expect(s).toMatchObject({ full: false, unit: ['client'], maps: [] });
+      expect(s.flows).toEqual(expect.arrayContaining(['sceneretention', 'setupscreens', 'editortools', 'editor', 'practicerange', 'hostcontrols', 'party']));
+      expect(s.flows.length).toBe(10);
+    });
   });
 
   it('combines rules: the union of flows, units widened to all by a full change', () => {

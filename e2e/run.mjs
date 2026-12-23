@@ -78,6 +78,8 @@ const MAIN_THREAD_FLOWS = new Set(['setpieces', 'physicsfx', 'beams', 'tracers',
 /** Run `fn(match, me, arg)` where the page's match runs (its worker, or the page), and return what it returns. */
 /** The Gravity Inverter's projectile (content/throwables.json), for the flicker check's `inverter` moment to plant one. */
 const INVERTER_SPEC = JSON.parse(readFileSync(new URL('../content/throwables.json', import.meta.url), 'utf8')).throwables.find((t) => t.kind === 'inverter').projectile;
+/** The props by Kenney and Quaternius (content/legacy-packs.json): on maps that have one, never offered for a new placement. */
+const LEGACY_PROPS = Object.values(JSON.parse(readFileSync(new URL('../content/legacy-packs.json', import.meta.url), 'utf8')).packs).flat().flatMap((f) => (f.startsWith('props/') ? [`prop.${f.slice(6, -4)}`] : []));
 
 async function sim(page, fn, arg) {
   return page.evaluate(([src, a]) => window.__sim.eval(src, a), [fn.toString(), arg]);
@@ -1248,13 +1250,15 @@ async function editoruxFlow(browser) {
     rendered: window.__editor.thumbs.rendered - [...window.__editor.thumbs.cache.keys()].filter((k) => k.startsWith('map:')).length,
   }));
   check(/\/thumbs\/tiles-[a-z]+\.[0-9a-f]+\.webp/.test(tilePics.bg), `tile cards show pictures from a tiles atlas (${tilePics.bg.slice(0, 80)})`);
-  check(!tilePics.loaded.includes('props-lowpolyassets-wild-west') && !tilePics.loaded.includes('props-quaternius-modular-scifi-megakit') && tilePics.rendered === 0, `only the shown groups' atlases load, nothing is rendered at runtime (${tilePics.loaded.join(', ')}; ${tilePics.rendered} rendered)`);
+  check(!tilePics.loaded.includes('props-lowpolyassets-wild-west') && !tilePics.loaded.includes('props-sigilsvault-modular-dungeon') && tilePics.rendered === 0, `only the shown groups' atlases load, nothing is rendered at runtime (${tilePics.loaded.join(', ')}; ${tilePics.rendered} rendered)`);
   // A piece the atlas lacks (new or user content) falls back to the runtime renderer. (The Props tab's crate and drum are the kit families: the Kenney ones are retired, content/kitprops.json.)
   await page.evaluate(async () => {
     const m = await window.__editor.paletteAtlas.manifest;
     delete m.items['prop:kit.drum.steel'];
   });
   await clickTool(page, '[data-tool="prop:kit.crate.wood"]');
+  // (A picture is made once its card is in view: the drum's is below the crate's, which can be picked without scrolling.)
+  await page.locator('[data-tool="prop:kit.drum.steel"]').scrollIntoViewIfNeeded();
   await page.waitForFunction(() => document.querySelector('[data-tool="prop:kit.drum.steel"] .thumb img')?.src.startsWith('data:image/png'), null, { timeout: T(30000) }).catch(() => {});
   const propPics = await page.evaluate(() => ({ barrel: !!document.querySelector('[data-tool="prop:kit.drum.steel"] .thumb img')?.src.startsWith('data:image/png'), crate: document.querySelector('[data-tool="prop:kit.crate.wood"] .thumb')?.dataset.atlas, loaded: [...window.__editor.paletteAtlas.loaded] }));
   check(propPics.barrel && propPics.crate === 'kitprops', `a prop missing from the atlas is rendered at runtime, the rest come from its pack's atlas (${JSON.stringify(propPics)})`);
@@ -1269,9 +1273,17 @@ async function editoruxFlow(browser) {
     panes: [...document.querySelectorAll('#ed-palette .ed-pane')].filter((p) => p.offsetParent !== null).length,
   }));
   check(found.picks.includes('prop:prop.sandbag_wall') && found.panes === 0, `search with a typo finds the sandbag wall and shows only results (${found.picks.slice(0, 4).join(', ')})`);
-  await page.fill('#ed-search', 'kenney barrel');
-  await page.waitForFunction(() => !!document.querySelector('#ed-pal-results [data-pick="prop:prop.dungeon_barrel"]'), null, { timeout: T(5000) }).catch(() => {});
-  check((await page.$$eval('#ed-pal-results [data-pick]', (b) => b.map((x) => x.dataset.pick))).includes('prop:prop.dungeon_barrel'), 'search matches the pack a prop comes from');
+  await page.fill('#ed-search', 'lowpolyassets barrel');
+  await page.waitForFunction(() => !!document.querySelector('#ed-pal-results [data-pick="prop:prop.ww_barrel_a"]'), null, { timeout: T(5000) }).catch(() => {});
+  check((await page.$$eval('#ed-pal-results [data-pick]', (b) => b.map((x) => x.dataset.pick))).includes('prop:prop.ww_barrel_a'), 'search matches the pack a prop comes from');
+  // The two old packs' pieces (content/legacy-packs.json) are offered nowhere: no card in any tab, so no search finds one.
+  const oldCards = await page.evaluate((old) => {
+    const gone = new Set([...old.map((id) => `prop:${id}`), 'mover:train']);
+    const cards = [...document.querySelectorAll('#ed-palette [data-tool]')].map((b) => b.dataset.tool);
+    const found = ['kenney', 'quaternius', 'oak barrel', 'steam train', 'locomotive'].flatMap((q) => window.__editor.palette.find(q));
+    return { cards: cards.length, props: cards.filter((k) => k.startsWith('prop:')).length, old: [...new Set([...cards, ...found])].filter((k) => gone.has(k)) };
+  }, LEGACY_PROPS);
+  check(LEGACY_PROPS.length > 0 && oldCards.props > 500 && oldCards.old.length === 0, `no card and no search offers a piece of the two old packs (${oldCards.props} props in ${oldCards.cards} cards; old: ${oldCards.old.slice(0, 5).join(', ') || 'none'} of ${LEGACY_PROPS.length})`);
   await page.fill('#ed-search', 'jump pad');
   await page.press('#ed-search', 'Enter');
   check(await page.evaluate(() => window.__editor.tool.kind === 'scenario' && window.__editor.tool.key === 'pad'), 'Enter in the search box picks the best match');
@@ -1407,10 +1419,10 @@ async function editoruxFlow(browser) {
   await clickTool(page, '[data-tool="prop:prop.ww_barrel_a"]');
   await clickAt(-14, 0, 10);
   const placedBarrel = (await doc()).entities.find((e) => e.kind === 'prop' && e.model === 'prop.ww_barrel_a');
-  await clickTool(page, '[data-tool="prop:prop.sf_barrel"]');
+  await clickTool(page, '[data-tool="prop:prop.cargo_ibc_tank"]');
   const away = await at(-19, 0, 14);
   await page.mouse.move(away.x, away.y);
-  await page.waitForFunction(() => window.__editor.view.propGhost?.model === 'prop.sf_barrel', null, { timeout: T(10000) }).catch(() => {});
+  await page.waitForFunction(() => window.__editor.view.propGhost?.model === 'prop.cargo_ibc_tank', null, { timeout: T(10000) }).catch(() => {});
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await page.mouse.move(10, 400);
@@ -1434,6 +1446,39 @@ async function editoruxFlow(browser) {
   await page.keyboard.press('Control+KeyZ');
   await page.keyboard.press('Control+KeyZ');
   await page.evaluate(() => window.__editor.view.focus({ x: 6, y: 0, z: 0 }));
+
+  // A piece of the two old packs on a map from before (here its barrel, added by command: no card offers it): it is
+  // drawn, its card names it, its Model list has it and no other of theirs, "Replace all" offers ours and none of
+  // theirs, and it moves, turns and duplicates like any piece, one undo step each.
+  const oldPiece = { id: 'prop_e2e_old', kind: 'prop', position: [14, 0, 2], model: 'prop.dungeon_barrel', yaw: 0, scale: 1, solid: true, tint: null };
+  await page.evaluate((e) => {
+    window.__editor.history.execute('Add', { kind: 'addEntities', entities: [e] });
+    window.__editor.setSelection({ tiles: [], entities: [e.id] });
+  }, oldPiece);
+  await page.waitForFunction((id) => !!window.__editor.view.scene.getTransformNodeByName(`edprop_${id}`)?.getChildMeshes().length, oldPiece.id, { timeout: T(30000) }).catch(() => {});
+  await settle();
+  const oldCard = await page.evaluate(([id, old]) => {
+    const list = [...document.querySelectorAll('#ed-inspector select')].find((x) => x.value === 'prop.dungeon_barrel');
+    const withs = document.getElementById('ed-replace-with');
+    // (The lists fill as they are opened.)
+    for (const l of [list, withs]) l?.dispatchEvent(new Event('focus'));
+    const [models, news] = [list, withs].map((l) => [...(l?.options ?? [])].map((o) => o.value));
+    return { drawn: !!window.__editor.view.scene.getTransformNodeByName(`edprop_${id}`)?.getChildMeshes().length, title: document.querySelector('#ed-inspector h2')?.textContent, model: list?.selectedOptions[0]?.textContent, models: models.length, old: models.filter((m) => old.includes(m)), news: news.length, ours: news.includes('kit.drum.steel'), newOld: news.filter((m) => old.includes(m)) };
+  }, [oldPiece.id, LEGACY_PROPS]);
+  await shot('old-piece');
+  check(oldCard.drawn && /Oak Barrel/.test(oldCard.title ?? '') && oldCard.model === 'Oak Barrel' && oldCard.models > 500 && oldCard.old.join() === 'prop.dungeon_barrel' && oldCard.ours && oldCard.newOld.length === 0, `a piece of the old packs on a map: its card names it, its Model list holds it and no other of theirs, Replace all offers ours and none of theirs (${JSON.stringify(oldCard)})`);
+  const oldOnes = () => page.evaluate(() => window.__editor.doc.entities.filter((e) => e.kind === 'prop' && e.model === 'prop.dungeon_barrel').map((e) => ({ x: e.position[0], yaw: e.yaw })));
+  // (The palette's card in hand before has the arrows until something else is picked.)
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('KeyR');
+  await page.keyboard.press('Control+KeyD');
+  await settle();
+  const oldEdited = await oldOnes();
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Control+KeyZ');
+  const oldBack = await oldOnes();
+  check(oldEdited.length === 2 && oldEdited[0].x > 14 && oldEdited[0].yaw !== 0 && oldBack.length === 1 && oldBack[0].x === 14 && oldBack[0].yaw === 0, `and it moves (→), turns (R) and duplicates (Ctrl+D), undone one by one (${JSON.stringify({ oldEdited, oldBack })})`);
+  await page.keyboard.press('Control+KeyZ');
 
   // Select + Delete, and Rotate from the tool bar.
   await page.click('#ed-tb-select');
@@ -2736,7 +2781,11 @@ async function editorInterfaceChecks(browser) {
   await page.fill('#ed-ol-search', '');
 
   // ---- Favourites and recent follow the mode: its own pieces first, then the rest (or only its own).
-  await page.evaluate(() => localStorage.setItem('tt.palette.favs', JSON.stringify(['prop:kit.drum.steel', 'tile:core.room', 'spawn'])));
+  // (A star and a recent pick of an old pack's barrel, kept in this browser from before it left the palette, show nothing.)
+  await page.evaluate(() => {
+    localStorage.setItem('tt.palette.favs', JSON.stringify(['prop:prop.dungeon_barrel', 'prop:kit.drum.steel', 'tile:core.room', 'spawn']));
+    localStorage.setItem('tt.palette.recent', JSON.stringify(['prop:prop.dungeon_barrel', 'prop:kit.crate.wood']));
+  });
   await page.reload();
   await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
   const firstFav = async (ws) => {
@@ -2745,7 +2794,11 @@ async function editorInterfaceChecks(browser) {
     return page.evaluate(() => [...document.querySelectorAll('#ed-pal-quick .ed-quick-row [data-pick]')].map((c) => c.dataset.pick));
   };
   const favs = { build: await firstFav('build'), props: await firstFav('props'), entities: await firstFav('entities') };
-  check(favs.build[0] === 'tile:core.room' && favs.props[0] === 'prop:kit.drum.steel' && favs.entities[0] === 'spawn' && favs.build.length === 3, `each mode's favourites come first in the quick row (${JSON.stringify(favs)})`);
+  check(favs.build[0] === 'tile:core.room' && favs.props[0] === 'prop:kit.drum.steel' && favs.entities[0] === 'spawn' && favs.build.length === 3, `each mode's favourites come first in the quick row, a star on a piece the palette no longer has left out (${JSON.stringify(favs)})`);
+  await page.click('#ed-pal-quick [data-q="recent"]');
+  const recent = await firstFav('props');
+  await page.click('#ed-pal-quick [data-q="favs"]');
+  check(JSON.stringify(recent) === '["prop:kit.crate.wood"]', `and the same in Recent (${JSON.stringify(recent)})`);
   await page.click('#ed-pal-quick [data-q="only"]');
   check(JSON.stringify(await firstFav('props')) === '["prop:kit.drum.steel"]', 'This mode only shows just the mode\'s own');
   await shot('favourites');
@@ -3159,6 +3212,22 @@ async function editorThemeViewChecks(browser) {
   await settle();
   const back = await palette();
   check(back.runsLead && back.marked.length === mil.marked.length, `back to This map's themes: the theme's pieces lead again (${back.marked.length} marked)`);
+  // A pack picked shows the species of the environment it lists too, in the Cover tab (Coastal Harbor's boulders,
+  // outcrop and cliff, Gothic Estate's dead tree), and no other.
+  const packSpecies = {};
+  for (const pack of ['harbor', 'gothic']) {
+    await page.selectOption('#ed-pack', pack);
+    await settle();
+    packSpecies[pack] = await page.evaluate(() => [...document.querySelectorAll('#ed-nature [data-tool^="prop:env."]')].filter((c) => !c.hidden).map((c) => c.dataset.tool.slice(5)).sort());
+    await page.evaluate(() => {
+      window.__editor.showPane('cover');
+      document.querySelector('#ed-nature [data-tool^="prop:env."]:not([hidden])')?.scrollIntoView({ block: 'center' });
+    });
+    await shot(`pack-${pack}`);
+  }
+  await page.selectOption('#ed-pack', '@themes');
+  await settle();
+  check(packSpecies.harbor.join() === 'env.cliff.face,env.rock.boulder_angular,env.rock.boulder_round,env.rock.outcrop' && packSpecies.gothic.join() === 'env.broadleaf.dead', `a Style Pack shows the species it lists (${JSON.stringify(packSpecies)})`);
   await shot('chip');
 
   // Structure paint (Dress → Styles, MapMaker 3.2): This map's themes (the theme's slot materials, its packs', Recent), All a tab away.
@@ -12382,7 +12451,8 @@ async function iphoneRejoin(browser) {
   const banner = await page.waitForFunction(() => document.getElementById('reconnect')?.textContent ?? '', null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => null);
   check(/Rejoining your match/.test(banner ?? '') && /Cancel/.test(banner ?? ''), `the reload goes straight to "Rejoining your match…" with Cancel (${banner})`);
   await page.screenshot({ path: `${ARTIFACTS}/iphone-rejoining.png` });
-  const back = await page.waitForFunction(() => window.__cs?.local && window.__cs.roster()?.length && !document.getElementById('reconnect'), null, { timeout: T(45000) }).then(() => true, () => false);
+  // (With your own line on the board: the scores come with the first snapshot, after the roster; read before it, they are none.)
+  const back = await page.waitForFunction(() => window.__cs?.local && window.__cs.roster()?.length && window.__cs.scores().some((x) => x.s === window.__cs.slot) && !document.getElementById('reconnect'), null, { timeout: T(45000) }).then(() => true, () => false);
   const after = back ? await mine() : null;
   check(back && after.slot === before.slot && after.name === before.name && after.kills >= before.kills && after.deaths >= before.deaths, `after page.reload() the player is back in the same match, in the same place with the score kept (${JSON.stringify({ before, after })})`);
   await page.screenshot({ path: `${ARTIFACTS}/iphone-rejoined.png` });
@@ -14065,6 +14135,9 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
   await page.goto(`${CLIENT}/?offline=${map}&test=1&god=1&bots=${bots}&sim=main`);
   await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing' && window.__match, null, { timeout: T(180000) });
+  // (A slow runner needs longer than the match's ten minutes: it was over by the star step at the end, its results card
+  // held the next one back, and the trigger fired nothing for 90 s. CI runs 51328274907 and 51354270751.)
+  await noTimeLimit(page);
   // The warm-up done (on a slow page it finishes after the match shows), and the scene's own late programs in (none
   // new for 3 s): what is built from here on is the fight's.
   const warmed = await page.waitForFunction(() => !!window.__cs.view.prewarmed, null, { timeout: T(240000), polling: 500 }).then(() => true, () => false);
@@ -26004,7 +26077,9 @@ async function splitlampsFlow(browser) {
  * then single rounds; the match's own trace says what each round hit.
  */
 async function splitposeFlow(browser) {
-  const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound', { assist: 'off', gamemode: 'core.deathmatch', stepped: true });
+  // (A small page: nothing here reads the picture, and the drawing is most of the flow's time. In one page the positions
+  // drawn and what the rounds struck are the same at 1280 x 720 and at this size: docs/perf/2026-12-23-splitpose-time/.)
+  const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound', { assist: 'off', gamemode: 'core.deathmatch', stepped: true, size: { width: 640, height: 360 } });
   const first = await page.evaluate(() => window.__cs.slot);
   // Open level ground on Iron Compound: a 20 m lane along +x for the first player, the second 9 m to its side.
   const lane = [2, 0.2, 66];
@@ -26129,7 +26204,8 @@ async function splitposeFlow(browser) {
  * First person isn't run again here (splitpose's last run covers it, and either seat draws a first-person player alike).
  */
 async function splitposereverseFlow(browser) {
-  const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound', { assist: 'off', gamemode: 'core.deathmatch', stepped: true });
+  // (A small page, as splitpose's.)
+  const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound', { assist: 'off', gamemode: 'core.deathmatch', stepped: true, size: { width: 640, height: 360 } });
   const first = await page.evaluate(() => window.__cs.slot);
   const lane = [2, 0.2, 66];
   const side = [12, 0.2, 57];
@@ -27254,7 +27330,14 @@ async function splitscreen11Flow(browser) {
       const stepped = await page.waitForFunction(() => Math.abs(window.__eng.getHardwareScalingLevel() - 1 / 0.75) < 0.01, null, { timeout: T(20000) }).then(() => true, () => false);
       const after = { floor: await page.evaluate(() => window.__cs.floor()), scale: await scale() };
       check(before.floor.watching && !before.floor.stepped && before.scale === 1 && stepped && after.floor.stepped, `4 players: missing the floor with every cut made steps the screen to 75 % render scale (${JSON.stringify({ before, stepped, after })})`);
-      await sim(page, (m) => m.endMatch());
+      // (A match too short to count, however long this machine took to come this far: with no vote on, one that counts
+      // gives the board's place to the results card 4 s after its end, sooner than a slow machine looks. CI, 2026-12-23.)
+      await page.evaluate(() => void (window.__cs.career().startedAt = performance.now()));
+      // (Its end is held in the same step: six seconds later the next match would be running, and no board.)
+      await sim(page, (m) => {
+        m.endMatch();
+        m.phaseEndTick = m.tick + 1200;
+      });
       await winnerOnBoard(page, 'four players');
     }
     check(errs.length === 0, `${n} players: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
@@ -28536,7 +28619,7 @@ async function winnerOnBoard(page, who) {
           return e.bottom > b.top && e.top < b.bottom && e.right > b.left && e.left < b.right;
         });
         const clear = (el, on) => !on || !el || el.hidden || !el.offsetHeight || r.bottom <= el.getBoundingClientRect().top;
-        out[`${v ? 'vote' : 'no vote'}, ${a ? 'awards' : 'no awards'}`] = !board.hidden && !!r && r.height > 0 && line.textContent === banner.textContent && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && line.scrollWidth <= line.clientWidth && clear(vote, v) && clear(awards, a) && getComputedStyle(banner).visibility === 'hidden' && !over.length && (rows || 'an own row is cut or covered');
+        out[`${v ? 'vote' : 'no vote'}, ${a ? 'awards' : 'no awards'}`] = board.hidden ? `no board${hud.classList.contains('progress-on') ? ', the results card in its place' : ''}` : !!r && r.height > 0 && line.textContent === banner.textContent && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && line.scrollWidth <= line.clientWidth && clear(vote, v) && clear(awards, a) && getComputedStyle(banner).visibility === 'hidden' && !over.length && (rows || 'an own row is cut or covered');
       }
       [hud.className, hud.style.cssText] = was;
       done({ says: banner.textContent, ...out });

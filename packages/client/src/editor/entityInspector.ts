@@ -13,7 +13,6 @@ import {
   CORE_ITEMS,
   isWeaponHidden,
   type ItemDefinition,
-  CORE_PROPS,
   CORE_WEAPONS,
   coreMaterials,
   DESTRUCTIBLE_MODELS,
@@ -61,7 +60,6 @@ import {
   NPC_ROLE_SPECS,
   NPC_ROLES,
   PLAYER,
-  PROP_CATEGORIES,
   rosterSize,
   sectorOrders,
   SQUAD_ORDERS,
@@ -103,6 +101,7 @@ import { PORTAL_LOOKS } from '../game/fixtureFx.ts';
 import { LIQUID_LOOKS } from '../game/scenarioVisuals.ts';
 import type { EditorApp } from './editorApp.ts';
 import { button, fillWhenOpened, h2, numberInput, row, small, type ChoiceGroups } from './editorDom.ts';
+import { offeredProps } from './paletteCatalog.ts';
 import { pathLabel } from './pathTool.ts';
 import { ruleStarter } from './ruleStarter.ts';
 
@@ -176,7 +175,8 @@ export class EntityInspector {
     switch (e.kind) {
       case 'prop': {
         const model = document.createElement('select');
-        const models: ChoiceGroups = PROP_CATEGORIES.map((category) => [category, CORE_PROPS.filter((d) => d.category === category).map((def) => [def.displayName, def.id])]);
+        // What the palette offers, and this piece's own model (it may be a retired one).
+        const models: ChoiceGroups = offeredProps(e.model).map(([category, props]) => [category, props.map((def) => [def.displayName, def.id])]);
         // Environment species (the procedural environment's preview): listed when the map has one or with ?env=1.
         const species = getEnvSpecies(e.model);
         if (species || envRendererOn()) models.push(['Environment (preview)', ENV_SPECIES.map((s) => [s.displayName, s.id])]);

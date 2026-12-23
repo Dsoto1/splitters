@@ -183,7 +183,7 @@ Arcade and MapMaker:
 - [ ] Terrain tab → Plants: paint Overgrown and Bare patches; **Plants follow the ground** resets them.
 - [ ] Props tab → Scatter brush: plant a pine forest, bushes and flowers; Alt-click clears; one undo per click.
 - [ ] Entities tab: place a Sky Block high up, a Crumbling Floor, a Trapdoor, Water and Lava; resize them in the inspector; TEST them.
-- [ ] Props tab: the new Castle & Siege, Town & Market, Trains & Rail, Shop and Industrial sets.
+- [ ] Props tab: the Town & Market, Shop, Industrial, Coastal Harbor and Medieval Village sets; no piece by Kenney or Quaternius, and no heading with nothing under it.
 - [ ] Map properties → Backdrop: switch sky, scenery, ground beyond and haze; the view updates at once.
 - [ ] Open one of the new maps as a template, change something, TEST, return with F5.
 

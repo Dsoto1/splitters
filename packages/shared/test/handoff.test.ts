@@ -134,7 +134,7 @@ describe('host handoff checkpoints', () => {
     const { cp } = hostMatch();
     const read = (more: object) => parseCheckpoint(JSON.parse(JSON.stringify({ ...cp, ...more })))!;
     const key = (i: number) => handoffKey(`pk:${i}`);
-    const all = { key: key(0), succ: 1, team: 'embers', out: 1, due: 1, k: 7, d: 2, x: 1, o: 3, a: 4 };
+    const all = { key: key(0), succ: 1, team: 'embers', out: 1, due: 1, g: 30, k: 7, d: 2, x: 1, o: 3, a: 4 };
     const many = Array.from({ length: 64 }, (_, i) => ({ key: key(i), k: 1 }));
     for (const lf of [[all], [{ key: key(1), out: 1 }, all, { key: key(2), due: 1 }], many]) expect(read({ lf })).toEqual({ ...read({}), lf });
     // (What a newer host may add is passed over.)
@@ -145,7 +145,7 @@ describe('host handoff checkpoints', () => {
       ...[null, 3, 'Ann', [], {}, [key(2), 1, 7]].map(beside),
       ...['pk:p_annkey1234', key(2).slice(0, 20), 'h:no such key', 7, null].map((k) => beside({ key: k, k: 1 })),
       ...[{ team: null }, { team: '' }, { team: 1 }, { team: 'a team' }, { out: 0 }, { out: true }, { out: 9 }, { due: 'yes' }, { succ: 2 }].map((o) => beside({ key: key(2), ...o })),
-      ...['k', 'd', 'x', 'o', 'a'].flatMap((f) => [-1, 1.5, '7', 1e9, null, [7]].map((n) => beside({ key: key(2), [f]: n }))),
+      ...['g', 'k', 'd', 'x', 'o', 'a'].flatMap((f) => [-1, 1.5, '7', 1e9, null, [7]].map((n) => beside({ key: key(2), [f]: n }))),
       beside({ key: key(1), d: 1 }),
       [{ key: key(1), succ: 1 }, all],
       [...many, { key: key(64), k: 1 }],

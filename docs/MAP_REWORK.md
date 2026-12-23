@@ -250,7 +250,7 @@ Inside a wave: brief → owner's sign-off → build in MapMaker → report card 
 | Silo Complex | T54 | Arenas | Reimagine | GoldenEye Complex, like Concrete Annex: one of the two is enough |
 | Apex Ring | B1859, no tiles | Arcade | wait | needs a race-car vehicle class before it can be reworked |
 | Diamond Park | B1204 | Arcade | Refresh | the most hand blocks after Apex Ring |
-| Erosion | B182 | Arcade | keep | the crumbling floor works; its temple look suits a Jade Empire challenge |
+| Erosion | B182 | Arcade | keep | the crumbling floor works; its temple look suits a Jade Empire challenge. Seen in bot matches (12-23): 22 of 137 falls are a flight from one of its jump pads that ends in nothing; look at where the pads throw |
 | Flatpack Depot | T240 B355 (v66) | Arcade | Polish | |
 | Capitol Mall | T105 B582 | Battlegrounds | ask | a real place; owner, 2026-11-03: "it feels strange"; rework batch 3 was pushed, never merged |
 | Norman Shores | T157, 956 props | Battlegrounds | Polish | a real place; bot snipers bunch up; stuck spots at 64 bots |

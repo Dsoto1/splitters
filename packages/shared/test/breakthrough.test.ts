@@ -1311,6 +1311,47 @@ describe('Breakthrough: host handoff', () => {
       }
     });
 
+    it('who had gone before the change keeps what was left of their minute: it starts no new one, at a second change either', () => {
+      const s = setup({ teamSizes: [3, 3] });
+      s.step(20 * TICKS);
+      s.mode.pool = 1;
+      s.kill(s.att);
+      s.step(5);
+      s.match.spectate(s.att.slot);
+      s.step(5 * TICKS);
+      new BotFiller(s.match).hold(s.att.slot, 'dropped', 'pk:att', 0);
+      s.step(30 * TICKS);
+      const lfOf = (m: Match) => m.checkpointLeavers(() => null, null);
+      expect(lfOf(s.match).map((l) => [l.key, l.due, l.g])).toEqual([[handoffKey('pk:att'), 1, 30]]);
+      const handed = (m: Match, record: object) => successorOf(parseCheckpoint(JSON.stringify({ ...record, fill: 0, lf: lfOf(m) }))!, 3);
+      const run = (m: Match, seconds: number) => {
+        for (let i = 0; i < seconds * TICKS; i++) m.step();
+      };
+      // 30 s of the minute are left, then the ten seconds.
+      for (const seconds of [29, 39, 41]) {
+        const next = handed(s.match, checkpointOf(s));
+        run(next.match, seconds);
+        expect([seconds, next.mode.outcome, next.mode.pool]).toEqual([seconds, seconds > 40 ? BT_ROUND_DEFENDERS : 0, 0]);
+        if (seconds > 40) continue;
+        const c = next.match.addHuman('att', undefined, s.att.faction!, next.match.leaver(['pk:att']))!;
+        run(next.match, DEFAULT_RULES['core.breakthrough'].respawnDelayTicks / TICKS + 1);
+        expect([c.alive, next.mode.pool, next.mode.outcome]).toEqual([true, 0, 0]);
+      }
+      // Ten seconds on, that host goes too: 20 s are left.
+      const second = handed(s.match, checkpointOf(s));
+      run(second.match, 10);
+      expect(lfOf(second.match).map((l) => l.g)).toEqual([40]);
+      const third = handed(second.match, { ...checkpointOf(s), bt: second.mode.btState() });
+      run(third.match, 29);
+      expect(third.mode.outcome).toBe(0);
+      run(third.match, 2);
+      expect(third.mode.outcome).toBe(BT_ROUND_DEFENDERS);
+      // Long gone, from an attack that waits with reinforcements: the record says no more than that the minute is over.
+      s.mode.pool = 3;
+      s.step(300 * TICKS);
+      expect(lfOf(s.match).map((l) => [l.due, l.g])).toEqual([[1, 60]]);
+    });
+
     it('both sides there: the round has begun for the next host too, whoever is missing at its first moment', () => {
       const s = setup({ teamSizes: [3, 3] });
       s.step(20 * TICKS);

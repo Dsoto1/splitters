@@ -3927,6 +3927,7 @@
     "pickupAmmo": 0,
     "reloadTicks": 0,
     "raiseTicks": 0,
+    "heard": 1.6,
     "botDesirability": 0,
     "botRange": [
      0,
@@ -4008,6 +4009,7 @@
     "pickupAmmo": 0,
     "reloadTicks": 0,
     "raiseTicks": 0,
+    "heard": 1.6,
     "botDesirability": 0,
     "botRange": [
      0,
@@ -4088,6 +4090,7 @@
     "pickupAmmo": 0,
     "reloadTicks": 0,
     "raiseTicks": 0,
+    "heard": 1,
     "botDesirability": 0,
     "botRange": [
      0,

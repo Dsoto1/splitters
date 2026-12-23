@@ -15,6 +15,13 @@ Neon Spire's glass elevator, Hollowmere's trap manor, Primeval Park, Runway
 Nine, Midnight Keel, Cormorant Isle and the rest were checked). Where an idea is
 close to one of them, it says what makes it different.
 
+**Since 23 December 2026** the pieces by Kenney and Quaternius are off the
+palette, and with them the headings Pirate & Coast, Castle & Siege and Trains &
+Rail and the Steam Train's card, which some ideas below name. Take pieces of ours
+in their place (Coastal Harbor, Medieval Village, Frontier); a train of our own is
+first on the list of what is wanted
+([coordination/2026-12-23-old-packs-out-of-building.md](coordination/2026-12-23-old-packs-out-of-building.md)).
+
 **How to read an entry.** *Kit* lists the features that make the signature
 moment work. *Gap* lists a small thing the kit lacks; every concept works
 without it, and the gap says what it would add. Complexity: **S** is about a
