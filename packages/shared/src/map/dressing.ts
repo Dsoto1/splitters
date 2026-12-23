@@ -519,8 +519,8 @@ export const DRESS_RECIPES: Record<RoomType, DressItem[]> = {
   ],
   workshop: [
     wall(ones(['kit.table.workbench', 'kit.shelf.gondola', 'kit.crate.framed', 'kit.machine.heavy', 'kit.pipe.valve']), 2, 6, { min: 1 }),
-    centre([piece([part('kit.table.workbench', -0.6), part('kit.table.workbench', 0.6)]), cluster(['sb_propane_tank', 'kit.drum.steel']), one('kit.crate.factory_long')], 0.7, 2, { face: 'axis', gap: 0.9 }),
-    corner(ones(['street_fuel_can', 'sb_propane_tank', 'kit.drum.steel', 'kit.sign.cone', 'street_trash_can_classic']), 2, 4),
+    centre([piece([part('kit.table.workbench', -0.6), part('kit.table.workbench', 0.6)]), cluster(['cargo_ibc_tank', 'kit.drum.steel']), one('kit.crate.factory_long')], 0.7, 2, { face: 'axis', gap: 0.9 }),
+    corner(ones(['street_fuel_can', 'cargo_ibc_tank', 'kit.drum.steel', 'kit.sign.cone', 'street_trash_can_classic']), 2, 4),
   ],
   chapel: [
     wall([one('kit.table.altar')], 1, 1, { min: 1, place: 'front' }),

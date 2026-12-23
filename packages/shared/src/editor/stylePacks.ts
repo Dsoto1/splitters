@@ -24,7 +24,7 @@ export interface StylePack {
   themes: readonly string[];
   /** Tile IDs, the pack's own first, then core tiles that suit it. */
   tiles: readonly string[];
-  /** Prop IDs (`prop.*`, kit families `kit.*`), the pack's own first. */
+  /** Prop IDs (`prop.*`, kit families `kit.*`, species `env.*`), the pack's own first. */
   props: readonly string[];
   /** Library materials made for the pack (full IDs). */
   materials: readonly string[];
@@ -42,8 +42,9 @@ export interface StylePack {
 }
 
 /**
- * Prop IDs: a pack prop by its short name (`sandbag_wall`), a kit family by its full id (`kit.crate.wood`). Never a
- * retired prop a family replaces (content/kitprops.json `aliases`): MapMaker's palette doesn't offer those.
+ * Prop IDs: a pack prop by its short name (`sandbag_wall`), a kit family or a species of the environment by its full id
+ * (`kit.crate.wood`, `env.rock.boulder_round`). Never a retired prop: neither one a family replaces (content/kitprops.json
+ * `aliases`) nor one of the two old asset packs (content/legacy-packs.json); MapMaker's palette doesn't offer those.
  * (Pure: the menu, which imports the shared barrel, leaves STYLE_PACKS out of its bundle.)
  */
 const props = (...ids: string[]) => ids.map((id) => (id.includes('.') ? id : `prop.${id}`));
@@ -72,11 +73,9 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'lcvp_beached',
       // The owner's Meshy barriers and parked vehicles (Drive, 2026-10-31).
       'kit.barrier.jersey_hazard', 'kit.barrier.hazard_block', 'kit.barrier.water', 'vehicle_raider_buggy', 'vehicle_armored_truck',
-      'kit.barrier.concrete', 'jersey_barrier_broken', 'road_barrier', 'concrete_block', 'brick_rubble',
-      'ammo_crate', 'ammo_stack', 'kit.crate.ammo_ww2', 'fuel_drum', 'fuel_tank', 'storage_tank', 'steel_water_tower',
-      'kit.container.shipping', 'kit.container.shipping_40', 'container', 'container_tall', 'kit.crate.framed',
-      'floodlight', 'yard_lamp', 'pallet', 'supply_truck', 'flatbed_truck', 'dumpster',
-      'sv_tent', 'sv_radio', 'sv_gas_can', 'kit.sign.warning', 'kit.sign.cone', 'kit.bed.bunk',
+      'kit.barrier.concrete', 'ammo_crate', 'ammo_stack', 'kit.crate.ammo_ww2', 'fuel_drum',
+      'kit.container.shipping', 'kit.container.shipping_40', 'kit.crate.cargo', 'kit.crate.cargo_stack', 'kit.crate.framed',
+      'hs_lamppost', 'street_dumpster', 'mv_tarp_tent', 'so_radio_console', 'street_fuel_can', 'kit.sign.warning', 'kit.sign.cone', 'kit.bed.bunk',
     ),
     materials: ['core.pbr_bunker_panels', 'core.pbr_olive_corrugated', 'core.pbr_grey_corrugated', 'core.pbr_burlap'],
     facades: ['concrete', 'corrugated'],
@@ -90,7 +89,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
     number: '02',
     displayName: 'Frontier Dust',
     style: 'Wild West',
-    blurb: 'A saloon, bank, jail, general store, chapel, livery, rail station, water tower, a mine and the railroad; a moving train, mine carts, dynamite and breakable wood.',
+    blurb: 'A saloon, bank, jail, general store, chapel, livery, rail station, water tower, a mine and the railroad; mine carts, dynamite and breakable wood.',
     themes: ['core.frontier', 'core.adobe', 'core.saloon', 'core.desert'],
     tiles: [
       'frontier.saloon', 'frontier.bank', 'frontier.jail', 'frontier.store', 'frontier.church', 'frontier.livery', 'frontier.station',
@@ -98,11 +97,11 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'frontier.main_street', 'frontier.boardwalk_street', 'frontier.rail_line', 'frontier.rail_crossing', 'frontier.corral', 'core.yard',
     ],
     props: /* @__PURE__ */ props(
-      'mine_cart', 'ore_cart', 'dynamite_crate', 'dynamite_bundle', 'powder_keg', 'mine_frame', 'mine_rails', 'rail_buffer',
-      'locomotive', 'locomotive_red', 'passenger_car', 'ore_wagon', 'hopper_wagon', 'timber_wagon', 'flatbed_wagon', 'coal_car', 'lumber_car', 'railroad', 'railroad_broken',
+      'mine_cart', 'ore_cart', 'dynamite_crate', 'dynamite_bundle', 'mine_frame', 'rail_buffer',
       'hitching_post', 'water_trough', 'wagon_wheel', 'wanted_board', 'outhouse', 'tumbleweed', 'covered_wagon', 'wind_pump', 'rustic_market_stall',
-      'kit.drum.steel', 'kit.drum.steel_open', 'kit.crate.wood', 'kit.crate.wood_long', 'hay_bale', 'cart', 'woodpile', 'planks_stack', 'signpost', 'bucket',
-      'coffin', 'gravestone_cross', 'bar_stool', 'kit.table.dining', 'kit.seat.chair', 'dg_coin_pile', 'dg_coin_bag',
+      'kit.drum.steel', 'kit.drum.steel_open', 'kit.crate.wood', 'kit.crate.wood_long', 'straw_bale', 'timber_stack', 'ge_headstone_tall', 'kit.table.dining', 'kit.seat.chair',
+      // From the Low Poly Wild West set (LowPolyAssets, CC0): the track, a barrel and a bucket, the hand cart, the saloon's chair, the bank's gold.
+      'ww_rail', 'ww_barrel_a', 'ww_bucket', 'ww_cart_a', 'ww_chair', 'ww_gold_bar',
       // loafbrr's Mines and Caves set (CC0).
       'mc_cart', 'mc_cart_empty', 'mc_cart_tipper', 'mc_rail', 'mc_rail_curve', 'mc_rail_end', 'mc_ladder', 'mc_support_frame', 'mc_support_post', 'mc_beam',
       'mc_mine_wall', 'mc_mine_entrance', 'mc_mine_tunnel', 'mc_cave_wall', 'mc_cave_entrance', 'mc_cave_rock_wall', 'mc_cave_rocks_a', 'mc_cave_rocks_b',
@@ -133,8 +132,8 @@ export const STYLE_PACKS: readonly StylePack[] = [
     props: /* @__PURE__ */ props(
       'im_column_ionic', 'im_brazier', 'im_statue_emperor', 'im_amphorae', 'im_weapon_rack', 'im_training_post', 'im_aquila', 'im_vexillum', 'im_chariot',
       'im_lift_cage', 'im_stakes', 'im_altar', 'im_bench', 'im_fountain', 'im_velarium', 'im_bust', 'im_throne', 'im_capitol_dome', 'im_copper_dome', 'im_pediment',
-      // Quaternius Ultimate Modular Ruins, already in the game.
-      'rn_column_round', 'rn_column_square', 'rn_column_broken', 'rn_arch_round', 'rn_wall', 'rn_wall_broken', 'rn_wall_half', 'rn_stairs', 'rn_urn', 'rn_urn_broken', 'rn_cart', 'rn_buttress',
+      // Already in the game: arches, a broken column, ruined steps, a hand cart.
+      'kit.wall.arcade', 'jt_broken_column', 'temple_ruin_stair', 'ww_cart_a',
     ),
     materials: ['core.pbr_limestone', 'core.pbr_white_marble', 'core.pbr_opus_incertum', 'core.mosaic', 'core.gold_leaf'],
     facades: ['roman'],
@@ -170,11 +169,10 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'core.room', 'core.room_long', 'core.room_large', 'core.atrium', 'core.stairwell', 'core.catwalk', 'core.bridge',
     ],
     props: /* @__PURE__ */ props(
-      'os_airlock_frame', 'os_bulkhead', 'os_bulkhead_window', 'os_laser_gate', 'os_field_emitter', 'os_viewport', 'os_reactor_core', 'os_cryo_pod', 'os_holo_globe',
-      'os_cargo_crate', 'os_generator', 'os_power_unit', 'os_transmitter', 'os_satellite_dish', 'os_comms_dish', 'os_truss', 'os_frame_module', 'kit.pipe.coolant',
-      'kit.pipe.junction', 'os_console_corner', 'os_terminal', 'os_canister_rack', 'os_floor_cables', 'os_wall_column', 'os_wall_panel',
-      // From the Modular SciFi MegaKit and the Space Station Kit, already in the game.
-      'sf_computer', 'sf_wall_astra_window', 'sf_glass_floor', 'sf_round_platform', 'sf_crate_large', 'sf_fan', 'sf_light_wide', 'holo_table', 'computer_bank', 'container_tall', 'space_bed', 'space_chair',
+      'os_field_emitter', 'os_viewport', 'os_reactor_core', 'os_cryo_pod', 'os_holo_globe', 'os_cargo_crate', 'kit.pipe.coolant', 'kit.pipe.junction',
+      // Already in the game: white wall sections with a window, a doorway and a pillar, a console and machines, the dish, a crate, a bed, a seat, a light.
+      'hp_wall', 'hp_wall_window', 'hp_doorway', 'hp_pillar', 'kit.console.panel', 'mp_control_cabinet', 'kit.machine.heavy', 'nc_ac_unit', 'so_satellite_dish',
+      'cargo_scifi_crate', 'hp_bed', 'kit.seat.office', 'mt_light',
     ),
     materials: ['core.orbital_panel', 'core.glow_trim'],
     facades: ['hull'],
@@ -207,9 +205,8 @@ export const STYLE_PACKS: readonly StylePack[] = [
     props: /* @__PURE__ */ props(
       'ge_bookcase_tall', 'ge_chandelier', 'ge_candelabra', 'ge_grandfather_clock', 'ge_wingback_chair', 'ge_grand_piano', 'ge_portrait', 'ge_suit_of_armour', 'ge_four_poster_bed', 'ge_writing_desk',
       'ge_sarcophagus', 'ge_angel_statue', 'ge_headstone_tall', 'ge_iron_fence', 'ge_iron_gate', 'ge_hedge_wall', 'ge_hedge_arch', 'ge_topiary', 'ge_gas_lamp',
-      // Already in the game: graveyard, house interior, ruins and dungeon pieces.
-      'gravestone_cross', 'gravestone_round', 'gravestone_broken', 'grave', 'coffin', 'coffin_old', 'crypt', 'kit.fence.iron', 'kit.fence.iron_broken', 'lightpost', 'lantern', 'candles', 'urn', 'pumpkin',
-      'rn_candles', 'rn_arch_gothic', 'rn_door_gothic', 'rn_dead_tree', 'hm_fireplace', 'hm_chandelier', 'hm_bed_king', 'hm_dresser', 'hm_armchair', 'fountain', 'dg_skull',
+      // Already in the game: railings, the crypt's coffin, archway and pot, a lantern, house interior pieces, a fountain and a dead tree for the grounds.
+      'kit.fence.iron', 'kit.fence.iron_broken', 'sd_coffin', 'sd_coffin_lid', 'sd_door_arched_01', 'sd_pot', 'ww_lantern', 'kit.wall.fireplace', 'kit.door.oak', 'hh_chest_drawers', 'town_fountain', 'env.broadleaf.dead',
     ),
     materials: ['core.wallpaper_damask', 'core.pbr_slate_roof', 'core.pbr_mossy_cobble'],
     facades: ['gothic_stone', 'manor_brick'],
@@ -257,10 +254,8 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'temple_fire_statue', 'temple_spear_statue', 'temple_monk_statue',
       'jg_stone_idol', 'jg_serpent_statue', 'jg_carved_pillar', 'jg_altar_stone', 'jg_stele', 'jg_vine_curtain', 'jg_liana', 'jg_bridge_post', 'jg_waterfall', 'jg_giant_root', 'jg_banana_plant',
       'jg_giant_fern', 'jg_monstera', 'jg_bamboo', 'jg_brazier', 'jg_rubble_blocks', 'jg_gold_idol',
-      // Already in the game: ruins, rocks, jungle plants and an expedition camp.
-      'rn_column_round', 'rn_column_broken', 'rn_wall_arch_ivy', 'rn_wall_broken', 'rn_stairs', 'rn_urn', 'rn_urn_broken',
-      'cliff', 'cliff_corner', 'cliff_steps',
-      'sv_tent', 'sv_backpack', 'sv_radio', 'campfire', 'dg_skull', 'dg_coin_pile', 'kit.crate.wood', 'kit.crate.wood_long', 'kit.drum.steel',
+      // Already in the game: an expedition camp.
+      'mv_tarp_tent', 'so_radio_console', 'kit.crate.wood', 'kit.crate.wood_long', 'kit.drum.steel',
     ),
     materials: [
       'core.pbr_jungle_rock', 'core.pbr_mossy_cobble',
@@ -299,18 +294,16 @@ export const STYLE_PACKS: readonly StylePack[] = [
     number: '07',
     displayName: 'Neon Megacity',
     style: 'Futuristic city',
-    blurb: 'Wet asphalt streets and alleys between glass towers, neon trim, holographic billboards, signage and an elevated skytrain. Elevators up the towers, rooftop traversal and transit.',
+    blurb: 'Wet asphalt streets and alleys between glass towers, neon trim, holographic billboards and signs. Elevators up the towers, sky trams between the roofs and rooftop traversal.',
     themes: ['core.neon_megacity'],
     tiles: [
       'neon.tower_a', 'neon.tower_b', 'neon.tower_c', 'neon.tower_e', 'neon.shop_a', 'neon.block_n',
       'city.street', 'city.crossroads', 'core.yard', 'core.room', 'core.room_tall', 'core.stairwell', 'core.platform', 'core.platform_rail', 'core.bridge', 'core.terrace',
     ],
     props: /* @__PURE__ */ props(
-      'nc_streetlight', 'nc_streetlight_double', 'nc_traffic_light', 'nc_traffic_light_hanging', 'nc_highway_sign', 'nc_street_sign', 'nc_dumpster', 'nc_road_barrier',
-      'kit.sign.cone_slim', 'nc_neon_barrier', 'nc_elevated_pillar', 'nc_power_pole', 'nc_monorail_track', 'nc_monorail_pylon', 'nc_skytrain_car', 'nc_skytrain_front',
-      'nc_skytrain_end', 'nc_vending', 'nc_holo_kiosk', 'nc_food_stall', 'nc_ac_unit', 'nc_water_tank', 'nc_antenna',
-      // Already in the game.
-      'container', 'barrier_high',
+      'nc_neon_barrier', 'kit.sign.cone_slim', 'nc_vending', 'nc_holo_kiosk', 'nc_food_stall', 'nc_ac_unit', 'nc_water_tank', 'nc_antenna',
+      // Already in the game: a street lamp, a sign, a barrier, a dumpster and a crate.
+      'hs_lamppost', 'kit.street.bus_stop', 'kit.barrier.water', 'gs_dumpster', 'cargo_scifi_crate',
     ),
     materials: ['core.pbr_wet_asphalt', 'core.neon_tube'],
     facades: ['neon', 'glass'],
@@ -344,8 +337,8 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'sb_microwave', 'sb_fridge', 'sb_bbq_grill', 'sb_propane_tank', 'sb_washing_machine', 'sb_tv_flat', 'sb_mailbox', 'sb_wheelie_bin', 'sb_lawnmower', 'sb_garden_gnome',
       'sb_picket_fence', 'sb_swing_set', 'sb_slide', 'sb_trampoline', 'sb_basketball_hoop', 'sb_gas_pump', 'sb_sedan', 'sb_patio_set', 'sb_sun_lounger', 'sb_fire_hydrant',
       // Already in the game: furniture, shop fittings, garden and street pieces.
-      'hm_couch', 'hm_armchair', 'hm_kitchen_counter', 'hm_oven', 'hm_bed_king', 'hm_bathtub', 'hm_toilet', 'hm_houseplant_tall', 'tv', 'kit.appliance.washer', 'sv_propane',
-      'kit.shelf.gondola', 'kit.shop.checkout', 'kit.appliance.freezer_chest', 'kit.shop.cart', 'kit.box.carton', 'kit.bin.waste', 'dumpster', 'kit.sign.cone', 'parasol', 'potted_plant',
+      'hh_sofa', 'hh_armchair', 'hh_cupboard', 'hh_oven', 'hh_bed_double', 'hh_bath', 'hh_toilet', 'hh_plant', 'kit.appliance.washer',
+      'kit.shelf.gondola', 'kit.shop.checkout', 'kit.appliance.freezer_chest', 'kit.shop.cart', 'kit.box.carton', 'kit.bin.waste', 'gs_dumpster', 'kit.sign.cone',
     ),
     materials: ['core.pbr_clapboard', 'core.pbr_slate_roof', 'core.pbr_pool_tiles'],
     facades: ['clapboard', 'suburban_brick'],
@@ -399,14 +392,14 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'kit.dome.hall_ruin_12',
       // The owner's Meshy pieces (the market stall, well and crane above are the owner's too): a stall, temple statues, fountains.
       'rustic_market_stall', 'temple_spear_statue', 'temple_monk_statue', 'eagle_fountain', 'lion_head_fountain', 'town_fountain',
-      // Already in the game: crates, barrels, sandbags, palms, lanterns, pots, carts, ladders and water troughs.
-      'kit.crate.wood', 'kit.crate.wood_long', 'kit.drum.steel', 'kit.drum.steel_open', 'sandbag_wall', 'sandbag_wall_low', 'lantern', 'ww_lantern', 'pot', 'urn',
-      'cart', 'rn_cart', 'ww_ladder', 'water_trough', 'im_velarium', 'kit.stall.market', 'awning', 'rug', 'hm_potted_palm',
+      // Already in the game: crates, barrels, sandbags, a lantern, a cart, a ladder, a water trough, a stall.
+      'kit.crate.wood', 'kit.crate.wood_long', 'kit.drum.steel', 'kit.drum.steel_open', 'sandbag_wall', 'sandbag_wall_low', 'ww_lantern',
+      'ww_cart_a', 'ww_ladder', 'water_trough', 'im_velarium', 'kit.stall.market',
       // Sands of Egypt (the pack this one replaced).
       'eg_obelisk', 'eg_sphinx', 'eg_statue_pharaoh', 'eg_anubis', 'eg_sarcophagus', 'eg_canopic_jars', 'eg_column_papyrus', 'eg_felucca', 'eg_reed_boat',
       'eg_palm', 'eg_papyrus', 'eg_torch', 'eg_chest', 'eg_stele', 'eg_cat_statue', 'eg_pyramidion',
-      // Shared with 03 Imperial Arena and the game's ruins.
-      'im_amphorae', 'im_brazier', 'im_altar', 'rn_column_broken', 'rn_urn', 'rn_urn_broken', 'dg_coin_pile', 'dg_coin_bag',
+      // Shared with 03 Imperial Arena and 06 Jungle Ruins.
+      'im_amphorae', 'im_brazier', 'im_altar', 'jt_broken_column',
     ),
     materials: [
       'core.ashlar', 'core.stucco', 'core.dome_tiles', 'core.zellige', 'core.worn_paving', 'core.sandstone_tiles', 'core.rug_red', 'core.mashrabiya', 'core.canopy_red', 'core.cedar',
@@ -460,11 +453,9 @@ export const STYLE_PACKS: readonly StylePack[] = [
       // The owner's Meshy pieces (mv_well above is the owner's wishing well): market stalls and fountains.
       'mv_market_stall', 'rustic_market_stall', 'town_fountain', 'lion_head_fountain', 'eagle_fountain',
       'tiled_well', 'smithy_workbench',
-      // Already in the game: castle and siege pieces, the market, carts and barrels, banners, lanterns, fences and trees.
-      'castle_gate', 'castle_tower', 'castle_tower_round', 'castle_wall', 'castle_wall_door', 'castle_wall_corner', 'castle_stairs', 'siege_tower', 'portcullis',
-      'kit.stall.market', 'kit.stall.counter', 'cart', 'cart_high', 'hay_bale', 'kit.tool.anvil', 'kit.drum.steel', 'kit.drum.steel_open', 'kit.crate.wood', 'kit.crate.wood_long', 'woodpile', 'log_stack', 'bucket',
-      'fountain', 'fountain_square', 'lantern', 'lantern_post', 'banner', 'banner_red', 'banner_green', 'banner_long', 'pennant', 'signpost', 'awning', 'water_wheel',
-      'lf_wooden_fence_closed', 'lf_wooden_fence_open', 'lf_drystone_wall', 'kit.seat.bench', 'sv_tent', 'dg_woodfire',
+      // Already in the game: the market, a cart, barrels, crates, straw and timber, banners, a lantern, fences and walls.
+      'kit.stall.market', 'kit.stall.counter', 'ww_cart_a', 'straw_bale', 'kit.tool.anvil', 'kit.drum.steel', 'kit.drum.steel_open', 'kit.crate.wood', 'kit.crate.wood_long', 'timber_stack', 'ww_bucket',
+      'kit.lamp.lantern_hanging', 'jt_banner_red', 'jt_banner_teal', 'lf_wooden_fence_closed', 'lf_wooden_fence_open', 'lf_drystone_wall', 'kit.seat.bench',
     ),
     materials: ['core.cobblestones', 'core.road_setts', 'core.market_tiles', 'core.roof_tiles_red', 'core.timber_frame', 'core.wattle', 'core.packed_dirt', 'core.whitewash', 'core.oak_beam'],
     facades: ['timber_frame', 'village_plaster'],
@@ -510,11 +501,11 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'hb_anchor', 'hb_rope_coil', 'hb_lamp_post', 'hb_life_ring', 'hb_net_pile', 'hb_gull', 'hb_tide_board', 'hb_dolphin', 'hb_fenders',
       // The owner's Meshy pieces: a market stall and fountains for the harbour square.
       'rustic_market_stall', 'eagle_fountain', 'lion_head_fountain', 'town_fountain',
-      // Already in the game: boats and masts, cargo and crates, barrels, the gantry crane, lamps and rocks.
-      'rowboat', 'dory', 'eg_felucca', 'mast', 'flag', 'cargo_gantry_crane', 'kit.container.dry_50', 'kit.container.dry_57', 'kit.container.open_doors', 'cargo_ibc_tank',
-      'kit.crate.cargo', 'kit.crate.cargo_stack', 'kit.crate.bin', 'kit.crate.wood', 'kit.crate.wood_long', 'pallet', 'kit.drum.steel', 'kit.drum.steel_open', 'street_barrel', 'street_rusty_barrel', 'fuel_drum',
-      'mv_sacks', 'mv_tarp_crates', 'planks_stack', 'woodpile', 'lantern', 'lantern_post', 'lightpost', 'yard_lamp', 'kit.seat.bench',
-      'rock_large', 'rock_medium', 'rock_pile', 'boulder_jagged', 'boulder_flat', 'cliff', 'cliff_steps',
+      // Already in the game: boats, cargo and crates, barrels, the gantry crane, timber, a lantern and rocks.
+      'dory', 'eg_felucca', 'cargo_gantry_crane', 'kit.container.dry_50', 'kit.container.dry_57', 'kit.container.open_doors', 'cargo_ibc_tank',
+      'kit.crate.cargo', 'kit.crate.cargo_stack', 'kit.crate.bin', 'kit.crate.wood', 'kit.crate.wood_long', 'kit.drum.steel', 'kit.drum.steel_open', 'street_barrel', 'street_rusty_barrel', 'fuel_drum',
+      'mv_sacks', 'mv_tarp_crates', 'timber_stack', 'ww_lantern', 'kit.seat.bench',
+      'rock_pile', 'env.rock.boulder_round', 'env.rock.boulder_angular', 'env.rock.outcrop', 'env.cliff.face',
     ),
     materials: ['core.pier_decking', 'core.quay_granite', 'core.harbour_setts', 'core.shingle', 'core.sea_bed', 'core.rusty_corrugated', 'core.blue_corrugated', 'core.tarred_boards', 'core.harbour_render', 'core.lighthouse_bands', 'core.harbour_paint', 'core.lamp_glow'],
     facades: ['harbour_render', 'tarred_timber'],
@@ -548,11 +539,11 @@ export const STYLE_PACKS: readonly StylePack[] = [
     props: /* @__PURE__ */ props(
       'so_satellite_dish', 'so_antenna_mast', 'so_heater', 'so_generator', 'so_snowmobile', 'so_tarp_crates', 'so_lamp_post', 'so_flagpole',
       'so_chainlink_fence', 'so_snow_fence', 'so_pipe_run', 'so_drums', 'so_radio_console', 'so_ski_rack', 'so_supply_sled', 'so_snow_pile',
-      // Already in the game: sandbags and barriers, containers, crates, barrels and tanks, lights.
+      // Already in the game: sandbags and barriers, containers, crates, barrels and a gas tank.
       'sandbag_wall', 'sandbag_wall_low', 'sandbag_corner', 'sandbag_nest', 'hesco_wall', 'hedgehog', 'razor_wire', 'camo_net', 'kit.barrier.concrete',
-      'ammo_crate', 'ammo_stack', 'fuel_drum', 'fuel_tank', 'storage_tank', 'kit.container.dry_58', 'kit.container.site_office', 'kit.crate.army', 'kit.crate.cargo_stack',
-      'kit.container.shipping', 'kit.container.shipping_40', 'kit.crate.framed', 'floodlight', 'yard_lamp', 'pallet', 'supply_truck', 'street_barrel', 'street_rusty_barrel', 'sv_radio', 'sv_propane',
-      'kit.bed.bunk', 'os_satellite_dish', 'lf_wooden_fence_closed',
+      'ammo_crate', 'ammo_stack', 'fuel_drum', 'kit.container.dry_58', 'kit.container.site_office', 'kit.crate.army', 'kit.crate.cargo_stack',
+      'kit.container.shipping', 'kit.container.shipping_40', 'kit.crate.framed', 'street_barrel', 'street_rusty_barrel', 'sb_propane_tank',
+      'kit.bed.bunk', 'lf_wooden_fence_closed',
     ),
     materials: ['core.packed_snow', 'core.drift_snow', 'core.lake_ice', 'core.glacier_ice', 'core.prefab_red', 'core.prefab_white', 'core.snowy_concrete', 'core.frozen_rock', 'core.steel_grating', 'core.beacon_red'],
     facades: ['prefab', 'snow_bunker'],
@@ -588,9 +579,9 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'kit.conveyor.belt', 'kit.crate.factory', 'kit.crate.factory_long', 'kit.crate.wood', 'kit.crate.wood_long', 'kit.crate.bin', 'kit.crate.framed', 'kit.drum.steel', 'kit.drum.steel_open',
       'kit.container.shipping', 'kit.barrier.concrete', 'kit.sign.warning', 'kit.console.panel', 'kit.pipe.valve', 'kit.fence.iron', 'kit.shelf.gondola', 'kit.shelf.end', 'kit.box.carton', 'kit.bin.waste', 'kit.table.desk', 'kit.seat.office',
       // Already in the game: machines, pipes, tanks, the gantry crane, yard pieces.
-      'kit.machine.heavy', 'kit.machine.window', 'kit.hopper.round', 'kit.hopper.tall', 'kit.machine.piston', 'kit.machine.scanner', 'kit.machine.lever', 'kit.machine.cog', 'kit.pipe.riser', 'kit.table.workbench', 'mp_control_cabinet', 'sf_pipe_rack', 'so_pipe_run',
-      'fuel_tank', 'storage_tank', 'steel_water_tower', 'cargo_ibc_tank', 'cargo_gantry_crane', 'kit.crate.cargo_stack', 'so_generator', 'so_chainlink_fence',
-      'kit.sign.cone', 'fuel_drum', 'pallet', 'floodlight', 'yard_lamp', 'dumpster', 'street_rusty_barrel', 'street_fuel_can', 'sv_propane',
+      'kit.machine.heavy', 'kit.machine.window', 'kit.hopper.round', 'kit.hopper.tall', 'kit.machine.piston', 'kit.machine.scanner', 'kit.machine.lever', 'kit.machine.cog', 'kit.pipe.riser', 'kit.table.workbench', 'mp_control_cabinet', 'so_pipe_run',
+      'cargo_ibc_tank', 'cargo_gantry_crane', 'kit.crate.cargo_stack', 'so_generator', 'so_chainlink_fence',
+      'kit.sign.cone', 'fuel_drum', 'hs_lamppost', 'street_dumpster', 'street_rusty_barrel', 'street_fuel_can', 'sb_propane_tank',
     ),
     materials: ['core.steel_grating', 'core.pbr_tread_plate', 'core.pbr_rusted_plate', 'core.hazard', 'core.pbr_grey_corrugated', 'core.rusty_corrugated', 'core.pbr_concrete', 'core.pbr_concrete_dark', 'core.pbr_steel'],
     facades: ['corrugated', 'concrete', 'brick'],
@@ -617,7 +608,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
     number: '14',
     displayName: 'Urban & Civilian',
     style: 'Present-day town',
-    blurb: 'An ordinary town from pieces the game already has: houses and garages, shops and a gas station, brownstones and office blocks, streets and crossings, a warehouse and factory yard, a plaza. Street lights, traffic lights, signs, benches, bins, barriers, fences, parked cars, metro and shop fittings. Residential, downtown, parking and transit, warehouses, building sites and public squares.',
+    blurb: 'An ordinary town from pieces the game already has: houses and garages, shops and a gas station, brownstones and office blocks, streets and crossings, a warehouse and factory yard, a plaza. Street lights, signs, benches, bins, barriers, fences, parked cars, metro and shop fittings. Residential, downtown, parking and transit, warehouses, building sites and public squares.',
     themes: ['core.city', 'core.suburban', 'core.factory'],
     tiles: [
       // Residential and shops.
@@ -634,20 +625,20 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'core.fire_escape', 'core.scaffold_bay',
     ],
     props: /* @__PURE__ */ props(
-      // The street: lights, signals, signs.
-      'nc_streetlight', 'nc_streetlight_double', 'hs_lamppost', 'lightpost', 'yard_lamp', 'nc_traffic_light', 'nc_traffic_light_hanging', 'nc_street_sign', 'nc_highway_sign', 'nc_power_pole', 'kit.sign.warning', 'street_panel',
+      // The street: lights and signs.
+      'hs_lamppost', 'kit.lamp.post_banner', 'kit.sign.warning', 'street_panel',
       // Benches, bins and dumpsters.
       'kit.seat.bench', 'mt_bench', 'kit.bin.waste', 'street_trash_can', 'street_trash_can_classic', 'street_city_trash', 'sb_wheelie_bin', 'gs_trash_bags', 'street_trash_pile',
-      'dumpster', 'nc_dumpster', 'gs_dumpster', 'street_dumpster',
+      'gs_dumpster', 'street_dumpster',
       // Barriers, cones and fences.
-      'kit.barrier.concrete', 'kit.barrier.jersey_hazard', 'kit.barrier.water', 'road_barrier', 'nc_road_barrier', 'kit.sign.cone', 'kit.sign.cone_slim',
+      'kit.barrier.concrete', 'kit.barrier.jersey_hazard', 'kit.barrier.water', 'kit.sign.cone', 'kit.sign.cone_slim',
       'kit.fence.board', 'kit.fence.iron', 'kit.fence.rail', 'sb_picket_fence', 'so_chainlink_fence', 'lf_metal_fence_gate',
       // Street furniture and rooftops.
-      'sb_fire_hydrant', 'sb_mailbox', 'nc_vending', 'mt_vending_machine', 'mp_control_cabinet', 'nc_ac_unit', 'nc_water_tank', 'nc_antenna', 'potted_plant', 'parasol', 'awning', 'sb_patio_set', 'sb_basketball_hoop',
+      'sb_fire_hydrant', 'sb_mailbox', 'nc_vending', 'mt_vending_machine', 'mp_control_cabinet', 'nc_ac_unit', 'nc_water_tank', 'nc_antenna', 'hh_plant', 'sb_patio_set', 'sb_basketball_hoop',
       // Parked cars.
-      'sb_sedan', 'car_beetle', 'car_pickup', 'car_offroader', 'car_racer', 'flatbed_truck',
+      'sb_sedan', 'car_beetle', 'car_pickup', 'car_offroader', 'car_racer',
       // Metro and transit.
-      'mt_ticket_gate', 'mt_ticket_machine', 'mt_bin', 'mt_light', 'mt_subway_car', 'subway_car',
+      'mt_ticket_gate', 'mt_ticket_machine', 'mt_bin', 'mt_light', 'mt_subway_car',
       // The gas station and the shop.
       'gs_fuel_pump', 'gs_fuel_pump_slim', 'sb_gas_pump', 'gs_shop_counter', 'gs_shop_shelving', 'gs_ice_chest', 'gs_drinks_fridge', 'gs_coffee_machine', 'gs_slush_machine',
       'kit.shelf.gondola', 'kit.shop.checkout', 'kit.shop.cart', 'kit.box.carton',
@@ -657,7 +648,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'kit.barrier.bollard', 'kit.street.bike_rack', 'kit.street.mailbox', 'kit.street.newsbox', 'kit.street.bus_stop', 'kit.spool.cable',
       'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.site_panel',
       // Warehouses and building sites.
-      'kit.crate.wood', 'kit.drum.steel', 'kit.container.shipping', 'pallet', 'cargo_gantry_crane', 'dc_scaffold',
+      'kit.crate.wood', 'kit.drum.steel', 'kit.container.shipping', 'cargo_gantry_crane', 'dc_scaffold',
     ),
     materials: [
       'core.pbr_asphalt', 'core.pbr_wet_asphalt', 'core.pbr_concrete', 'core.pbr_concrete_dark', 'core.pbr_hex_paving', 'core.pbr_flagstone', 'core.pbr_walkway', 'core.white_tiles',

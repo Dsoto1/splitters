@@ -66,8 +66,7 @@ describe('retired props', () => {
   // listed one would count a piece its picker can't show. Maps that place them still load; only the lists changed.
   it('are listed by no Style Pack, whatever retired them', () => {
     for (const id of retired) expect(RETIRED_PROPS.has(id), id).toBe(true);
-    // (The two old asset packs' props leave the Style Packs with Dress's recipes, in the next step.)
-    const hits = STYLE_PACKS.flatMap((p) => p.props.filter((id) => RETIRED_PROPS.has(id) && (retired.has(id) || !LEGACY_PACK_PROPS.includes(id))).map((id) => `${p.id}: ${id}`));
+    const hits = STYLE_PACKS.flatMap((p) => p.props.filter((id) => RETIRED_PROPS.has(id)).map((id) => `${p.id}: ${id}`));
     expect(hits).toEqual([]);
     // Retired, not removed: each still resolves for the maps that place it.
     for (const id of ['prop.cactus', 'prop.hedge', 'prop.palm', 'prop.fern', 'prop.tree_round']) {
