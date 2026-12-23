@@ -3,13 +3,14 @@
  * as a wall on the sandbags' code, neutral, two standing for each player, its charge back when it can't set.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUTTON_FIRE, BUTTON_JUMP, BUTTON_USE, DEFAULT_CTF_RULES, DEFAULT_TDM_RULES, DEFAULT_TEAMS, getWeapon, initPhysics, weaponCode, type CoverSnapshot, type MapDocument, type MapEntity, type SnapshotMessage } from '../src/index.ts';
+import { BOMB_PLANTED, BUTTON_FIRE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_USE, CORE_BOT_PROFILES, CORE_WEAPONS, DEFAULT_RULES, THROWABLE_DEFS, DEFAULT_CTF_RULES, DEFAULT_TDM_RULES, DEFAULT_TEAMS, getWeapon, initPhysics, weaponCode, type CoverSnapshot, type MapDocument, type MapEntity, type SnapshotMessage } from '../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
 import { SnapshotBinaryDecoder, SnapshotBinaryEncoder } from '../src/net/snapshotBinary.ts';
 import type { Vec3 } from '../src/math.ts';
 import { WEAPON_SET_DEFS, setCategoryPool, setMainGuns } from '../src/sim/weaponSets.ts';
 import { WEAPON_CATEGORIES } from '../src/sim/weapons.ts';
 import { makeMap } from './helpers.ts';
+import { EAST, twoRooms } from './kit20.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
@@ -380,5 +381,180 @@ describe('the Barrier Foam Cannon', () => {
       expect(setMainGuns(set).map((w) => w.id), `${set.id}: random main guns`).not.toContain(FOAM);
       for (const c of WEAPON_CATEGORIES) expect(setCategoryPool(set, c).map((i) => i.id), `${set.id}: ${c} pickups`).not.toContain('core.weapon_barrier_foam');
     }
+  });
+});
+
+/** Nothing pushes or moves them, nothing kills them: only what reaches them counts. */
+const reached = (id: string, cover: 'none' | 'foam' | 'bags'): number => {
+  const w = yardWith();
+  const { match, me, foe } = w;
+  const def = getWeapon(id);
+  const melee = def.kind === 'melee';
+  // Lying right behind a wall 10 m along the yard, out of any shot's way but one straight through it.
+  const wall = 14;
+  const spec = getWeapon(FOAM).projectile!.cover!;
+  const box = cover === 'bags' ? THROWABLE_DEFS.sandbag.projectile!.cover! : spec;
+  at(me, 30, 2);
+  if (cover !== 'none') (match as unknown as { deployCover(p: unknown, at: Vec3, cover: unknown): void }).deployCover({ by: me, side: me.faction, owner: me.slot, weapon: FOAM, spec: {}, vel: { x: 1, y: 0, z: 0 } }, { x: wall + 0.35, y: 0, z: 8 }, { ...box, health: 1e9 });
+  const from = wall - (melee ? 0.75 : 4);
+  const to = wall + (melee ? 0.75 : 0.85);
+  me.weapons.clear();
+  give(me, id);
+  me.yaw = Math.PI / 2;
+  me.pitch = -Math.atan2(1.6 - 0.25, to - from);
+  let took = 0;
+  for (let i = 0; i < 150; i++) {
+    at(me, from, 8);
+    at(foe, to, 8);
+    foe.move.stance = 2;
+    match.queueInputs(foe.slot, [{ seq: ++seq, buttons: BUTTON_PRONE, forward: 0, right: 0, yaw: 0, pitch: 0 } as never]);
+    me.health = foe.health = 1000;
+    match.queueInputs(me.slot, [{ seq: ++seq, buttons: i % 50 < 40 ? BUTTON_FIRE : 0, forward: 0, right: 0, yaw: me.yaw, pitch: me.pitch } as never]);
+    match.step();
+    took += Math.max(0, 1000 - foe.health);
+  }
+  match.destroy();
+  return took;
+};
+
+describe('the Barrier Foam Cannon beside what a match has', () => {
+  it('no weapon in the game reaches somebody lying behind it, except where it reaches them behind sandbags (B5)', () => {
+    const rows = Object.keys(CORE_WEAPONS).filter((id) => id !== FOAM).map((id) => ({ id, open: reached(id, 'none'), foam: reached(id, 'foam'), bags: reached(id, 'bags') }));
+    // (The trial says something: with nothing between them nearly every weapon that hurts does.)
+    expect(rows.filter((r) => r.open > 0).length).toBeGreaterThan(80);
+    expect(rows.filter((r) => r.foam > 0 && !(r.bags > 0))).toEqual([]);
+    // What goes through both: the rifle made to, and the push.
+    expect(rows.filter((r) => r.foam > 0).map((r) => r.id).sort()).toEqual(['core.anti_materiel', 'core.repulsion']);
+  }, 120_000);
+
+  it('one more than sixteen of everybody\'s cover: the oldest of all goes, whoever\'s it is (B9)', () => {
+    const { match, me, mate } = yardWith();
+    fire(match, me);
+    const first = foams(match)[0]!;
+    while (inner(match).covers.length < 16) inner(match).covers.push({ ...first, id: 1000 + inner(match).covers.length, kind: 0, bodies: [] } as never);
+    give(mate, FOAM);
+    at(mate, 4, 13);
+    mate.yaw = Math.PI / 2;
+    fire(match, mate);
+    expect(inner(match).covers).toHaveLength(16);
+    expect(inner(match).covers).not.toContain(first);
+    expect(foams(match)).toHaveLength(1);
+  });
+
+  const doorway = (startOpen: boolean): MapDocument =>
+    twoRooms([{ id: 'door_1', kind: 'door', position: [4, 0, 0], yaw: EAST, startOpen, locked: false, auto: !startOpen }]);
+  /** Two people in the rooms either side of the door, a cannon in the first one's hands. */
+  const byDoor = (startOpen: boolean) => {
+    const match = new Match(doorway(startOpen), rules);
+    const me = match.addHuman('me')!;
+    const other = match.addHuman('b')!;
+    steps(match, 3);
+    inner(match).spreadDir = (d) => d;
+    for (const c of [me, other]) c.weapons.clear(), give(c, 'core.pistol');
+    give(me, FOAM);
+    at(me, 0, 0);
+    at(other, 9, 0);
+    me.yaw = Math.PI / 2;
+    other.yaw = -Math.PI / 2;
+    return { match, me, other };
+  };
+
+  it('in an open doorway it stands, and is shot down from either room (B10)', () => {
+    for (const from of ['me', 'other'] as const) {
+      const w = byDoor(true);
+      steps(w.match, 60);
+      landOn(w.match, w.me, { x: 4.35, y: 0.1, z: 0 });
+      const f = foams(w.match)[0]!;
+      expect(Math.abs(f.pos.x - 4)).toBeLessThan(0.4);
+      const c = w[from];
+      c.weapons.delete(code());
+      c.current = weaponCode(getWeapon('core.pistol'));
+      c.pitch = -Math.atan2(1.62 - 0.6, Math.abs(c.move.pos.x - f.pos.x));
+      for (let i = 0; i < 40 && foams(w.match).length; i++) {
+        c.weapons.get(c.current)!.mag = 5;
+        press(w.match, c, BUTTON_FIRE, 1);
+        press(w.match, c, 0, 25);
+      }
+      expect(foams(w.match), from).toHaveLength(0);
+    }
+  });
+
+  it('against a shut door: the door still opens for whoever walks up, and nobody ends up in a wall (B11)', () => {
+    const w = byDoor(false);
+    steps(w.match, 60);
+    landOn(w.match, w.me, { x: 3.4, y: 0.1, z: 0 });
+    expect(foams(w.match)).toHaveLength(1);
+    expect(w.match.scenario.doorOpen('door_1') ?? 0).toBeLessThan(0.1);
+    // From the far room, walking at the door, jumping: it opens, and they get over the wall behind it.
+    w.other.yaw = -Math.PI / 2;
+    let open = 0;
+    for (let i = 0; i < 240; i++) {
+      w.match.queueInputs(w.other.slot, [{ seq: ++seq, buttons: i % 30 < 3 ? BUTTON_JUMP : 0, forward: 1, right: 0, yaw: w.other.yaw, pitch: 0 } as never]);
+      w.match.step();
+      open = Math.max(open, w.match.scenario.doorOpen('door_1') ?? 0);
+      const p = w.other.move.pos;
+      expect((w.match as unknown as { physics: { headroom(p: Vec3, h: number): boolean } }).physics.headroom({ x: p.x, y: p.y + 0.05, z: p.z }, 1.7), `${p.x.toFixed(2)} ${p.y.toFixed(2)}`).toBe(true);
+    }
+    expect(open).toBeGreaterThan(0.9);
+    expect(w.other.move.pos.x).toBeLessThan(2.5);
+    expect(foams(w.match)).toHaveLength(1);
+  });
+
+  it('on a bomb site the bomb is planted and defused beside it (B12)', () => {
+    const doc = yard([{ id: 'site_a', kind: 'bombsite', position: [20, 0, 8], label: 'A', radius: 4 } as never, { id: 'spawn_far', kind: 'spawn', position: [34, 0, 4], yaw: 0, faction: null }]);
+    const m = new Match(doc, { ...DEFAULT_RULES['core.bomb'], teamSizes: [1, 1] });
+    const a = m.addHuman('a')!;
+    const b = m.addHuman('b')!;
+    steps(m, 5);
+    const md = () => m.snapshot([]).md!.bm!;
+    const att = [a, b].find((c) => c.slot === md()[4])!;
+    const def = att === a ? b : a;
+    at(def, 34, 4);
+    at(att, 2, 4);
+    give(att, FOAM);
+    landOn(m, att, { x: 20.35, y: 0.1, z: 8 });
+    expect(foams(m)).toHaveLength(1);
+    // Right against it, from either side of it.
+    const hold = (c: Combatant, x: number, z: number, n: number) => {
+      at(c, x, z);
+      steps(m, 1);
+      press(m, c, BUTTON_USE, 1);
+      press(m, c, 0, n);
+    };
+    hold(att, 20, 7.25, 3 * 60 + 5);
+    expect(md()[0]).toBe(BOMB_PLANTED);
+    at(att, 2, 4);
+    hold(def, 20, 8.75, 5 * 60 + 5);
+    expect(md()[0]).not.toBe(BOMB_PLANTED);
+  });
+
+  it('on a hill the hill is held beside it (B12)', () => {
+    const doc = yard([{ id: 'hill_1', kind: 'hill', position: [20, 0, 8], radius: 3 } as never]);
+    doc.metadata.supportedModes = ['core.koth'];
+    const m = new Match(doc, { ...DEFAULT_RULES['core.koth'], hillSeconds: 600, scoreLimit: 0 });
+    const a = m.addHuman('a')!;
+    const b = m.addHuman('b')!;
+    steps(m, 3);
+    at(a, 30, 2);
+    at(b, 34, 2);
+    give(a, FOAM);
+    landOn(m, a, { x: 20.35, y: 0.1, z: 8 });
+    expect(foams(m)).toHaveLength(1);
+    at(a, 20, 7.2);
+    steps(m, 130);
+    expect(m.teamScores().get(a.faction!)).toBe(2);
+  });
+
+  it('a bot walks into it and is stopped, as by sandbags, with nothing thrown (B19)', () => {
+    const { match, me } = yardWith();
+    const bot = match.addBot('bot', CORE_BOT_PROFILES[0]!)!;
+    bot.bot!.think = () => ({ seq: 0, forward: 1, right: 0, yaw: Math.PI / 2, pitch: 0, buttons: 0 });
+    landOn(match, me, { x: 20.35, y: 0.1, z: 8 });
+    at(bot, 17, 8);
+    bot.yaw = Math.PI / 2;
+    steps(match, 120);
+    expect(foams(match)).toHaveLength(1);
+    expect(bot.move.pos.x).toBeGreaterThan(17.5);
+    expect(bot.move.pos.x).toBeLessThan(20);
   });
 });
