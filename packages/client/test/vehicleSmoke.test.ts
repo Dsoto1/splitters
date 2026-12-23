@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import '@babylonjs/core/Meshes/instancedMesh';
+import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -29,7 +31,7 @@ function visuals(): { scene: Scene; impacts: ImpactVisuals } {
   engines.push(engine);
   const scene = new Scene(engine);
   scene.activeCamera = new FreeCamera('cam', new Vector3(0, 1, -5), scene);
-  return { scene, impacts: new ImpactVisuals(scene) };
+  return { scene, impacts: new ImpactVisuals(scene, () => null) };
 }
 const shown = (scene: Scene) => scene.meshes.filter((m) => m.name.startsWith('smokePuff') && m.isEnabled() && m.visibility > 0);
 
