@@ -174,6 +174,29 @@ describe('outside the play area', () => {
     for (const map of [railedStrip(3), railedStrip(1, 2)]) for (const x of [5.5, 24]) expect(watchedAt(map, x), `${x}`).toEqual({ told: true, back: true });
   });
 
+  it('over a low fence at the edge of the map it stays outside: the play area lies on one side of it alone', () => {
+    // The same yard, its south 6 m cut off from end to end by a 1 m fence a player jumps.
+    const map = railedStrip(1);
+    map.entities = map.entities.filter((e) => !e.id.startsWith('rail'));
+    map.entities.push({ id: 'fence', kind: 'block', position: [28, 0, 10], size: [58, 1, 0.2], yaw: 0, pitch: 0, material: null, tint: null, behaviour: 'solid', trigger: null } as unknown as MapEntity);
+    for (const x of [5.5, 24, 42.5]) expect(watchedAt(map, x), `${x}`).toEqual({ told: true, back: true });
+  });
+
+  it('on a roof a player can only drop off, never jump onto, it stays outside', () => {
+    const map = railedStrip(1);
+    map.entities = map.entities.filter((e) => !e.id.startsWith('rail'));
+    map.entities.push({ id: 'house', kind: 'block', position: [24, 0, 8], size: [12, 3, 6], yaw: 0, pitch: 0, material: null, tint: null, behaviour: 'solid', trigger: null } as unknown as MapEntity);
+    const match = new Match(map, DEFAULT_RULES['core.deathmatch']);
+    const me = match.addHuman('me')!;
+    me.move = { ...me.move, pos: { x: 24, y: 3.02, z: 8 }, velY: 0, grounded: true };
+    me.outsideTicks = 0;
+    let told = false;
+    for (let i = 0; i < (OUT_OF_BOUNDS.back - 1) * TICK_RATE; i++) told = match.step().some((e: GameEvent) => e.e === 'msg' && /Outside the play area/.test(e.text)) || told;
+    expect(me.move.pos.y).toBeGreaterThan(2.9);
+    expect(told).toBe(true);
+    match.destroy();
+  });
+
   it('starts, squad starts and waves still keep out of it (bots have no way over the rail)', () => {
     const match = new Match(railedStrip(1), DEFAULT_RULES['core.deathmatch']);
     for (const x of alongStrip) for (const strict of [false, true]) expect(match.inPlay({ x, y: 0.05, z: 8 }, strict), `${x} ${strict}`).toBe(false);
