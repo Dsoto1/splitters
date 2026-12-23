@@ -85,7 +85,9 @@ and **Sky Tram** (a car with a roof on posts, 24 m along its facing).
 **Steam Train** and **Mine Cart** (Style Packs, see BUILDING_KIT.md) are
 movers whose blocks are hidden inside models that ride along
 (`MoverEntity.props`): a locomotive and two flatbeds running 60 m and back
-at 8 m/s, a mine cart running 12 m and back at 3 m/s. Stand on a carried
+at 8 m/s, a mine cart running 12 m and back at 3 m/s. (The Steam Train left
+the palette on 2026-12-23 until we have a train of our own: its locomotive and
+wagons are Kenney's. Trains on maps run as before.) Stand on a carried
 block to ride. Movers set to **4 m/s or more** run over whoever their blocks
 sweep into (`Movers.strike`, the "was run over" kill), so stay off the line
 or ride on top. Doors take a look (*Blast*, *Saloon*, *Vault*); **Alarm Light**,

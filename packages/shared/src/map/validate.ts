@@ -68,7 +68,7 @@ export type LoadResult =
  * `opts.forEditing`: the map as made, for MapMaker and publishing (see below). `opts.openWithErrors` (MapMaker's
  * Import and drafts): a map that reads and fits the format opens even when validation finds errors (no spawn point
  * yet, an unfinished mode): MapMaker lists them and is where they get fixed; play and publishing still refuse it.
- * `opts.played`: the JSON is a map as played, sent by a match (a welcome): its structures' ground cuts are kept.
+ * `opts.played`: the JSON is a map as played, sent by a match (a welcome): it is taken as its host plays it (mapAsSent).
  */
 export function loadMap(json: string | unknown, catalog: TileCatalog = coreCatalog, opts: { forEditing?: boolean; openWithErrors?: boolean; library?: SetPieceLibrary; played?: boolean } = {}): LoadResult {
   const read = readMapFormat(json);
@@ -103,15 +103,8 @@ export function loadMap(json: string | unknown, catalog: TileCatalog = coreCatal
   // unchanged), set pieces' props included; MapMaker keeps it as made.
   // A retired Meshy plant plays as its species (natureAliases.ts NATURE_PLAYED_AS); MapMaker keeps it as made.
   // A retired vehicle plays as the one that replaced it (mountAliases.ts); MapMaker keeps it as made.
-  // A map as played read again (a joining player's welcome: its set pieces already expanded) keeps the ground cuts its
-  // structures made (terrainCuts.ts StructureGroundCuts): the schema knows nothing of them, and without them the
-  // player's own view drew the ground across basements and rooms the match had cut it out of.
-  // Only where the caller says so (`opts.played`: the welcome): a map file never carries them.
-  const cuts = !opts.played || opts.forEditing || parsed.data.setPieces !== undefined ? null : playedGroundCuts(raw);
-  // (MapMaker 3b) Its buildings' trim too (map/geometry.ts PlayedTrim): drawn only, worked out where the map expanded.
-  const trim = !opts.played || opts.forEditing || parsed.data.setPieces !== undefined ? null : playedTrim(raw);
-  const played = { ...parsed.data, ...(cuts ? { basementCuts: cuts } : {}), ...(trim ? { setPieceTrim: trim } : {}) } as MapDocument;
-  const map = opts.forEditing ? parsed.data : mapAsPlayed(cuts || trim ? played : parsed.data, library, catalog);
+  // Only where the caller says so (`opts.played`: a joining player's welcome) is it a map as played read again.
+  const map = opts.forEditing ? parsed.data : opts.played && parsed.data.setPieces === undefined ? mapAsSent(parsed.data, raw) : mapAsPlayed(parsed.data, library, catalog);
   return { ok: true, map, issues, migratedFrom: migrated.fromVersion };
 }
 
@@ -212,6 +205,22 @@ function playedTrim(raw: unknown): WorldBox[] | null {
  */
 export function mapAsPlayed(doc: MapDocument, library: SetPieceLibrary = builtInSetPieces(), catalog: TileCatalog = coreCatalog): MapDocument {
   return withGroundAsPlayed(withMountAliases(withPlayedAsNature(withPropAliases(expandSetPieces(withTileAliases(doc), library, catalog).map))), catalog);
+}
+
+/**
+ * A match's map as a joining player's page takes it (ALIAS-ON-JOIN): as its host plays it, set pieces expanded, retired
+ * things replaced and its ground laid there already. Nothing of that is done again. The host may run an older build:
+ * a piece this one plays as its replacement, or ground it would lower under a floor, stops that host's players and
+ * rounds as it is, and this player's own movement and shots have to meet the same. So a retired prop or tile stays
+ * while this build has it. A retired vehicle becomes its replacement here too: this build has none of it any more.
+ * `raw` also carries what the schema knows nothing of: the ground cuts its structures made (terrainCuts.ts
+ * StructureGroundCuts: without them this player's view drew the ground across basements the match had cut it out of)
+ * and its buildings' trim (map/geometry.ts PlayedTrim: drawn only, worked out where the map expanded).
+ */
+function mapAsSent(doc: MapDocument, raw: unknown): MapDocument {
+  const cuts = playedGroundCuts(raw);
+  const trim = playedTrim(raw);
+  return withMountAliases({ ...doc, ...(cuts ? { basementCuts: cuts } : {}), ...(trim ? { setPieceTrim: trim } : {}) });
 }
 
 /**

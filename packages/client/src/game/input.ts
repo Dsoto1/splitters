@@ -99,6 +99,8 @@ export class InputState {
   private crouchHold: 'down' | 'read' | 'tap' | null = null;
   /** Respawn asked for (K, or the pause menu): sent with the next input. */
   respawnQueued = false;
+  /** The key was sent since the HUD last looked (respawnWait.ts). */
+  respawnAsked = false;
   /** The quick-message menu is open (B): digits pick a message instead of a weapon. */
   msgMenu = false;
   /**
@@ -1232,7 +1234,10 @@ export class InputState {
     // The lean keys (Q and E), held (both: upright).
     if (this.active('leanLeft') || this.pad.leanL) buttons |= BUTTON_LEAN_LEFT;
     if (this.active('leanRight') || this.pad.leanR) buttons |= BUTTON_LEAN_RIGHT;
-    if (this.respawnQueued) buttons |= BUTTON_RESPAWN;
+    if (this.respawnQueued) {
+      buttons |= BUTTON_RESPAWN;
+      this.respawnAsked = true;
+    }
     this.respawnQueued = false;
     this.jumpQueued = this.jumpNext;
     this.jumpNext = false;

@@ -1,6 +1,7 @@
 import { sha256Hex } from '../map/identity.ts';
 import { HOST_BOT_SKILLS, type MatchPhase } from '../protocol.ts';
 import { MAX_PLAYER_SLOTS } from '../sim/constants.ts';
+import { FORT_COMBAT, FORT_MAX_PIECES, FORT_PIECES, FORT_PIECE_KINDS } from '../sim/forts.ts';
 import { isGameMode, type MatchRules } from '../sim/rules.ts';
 import type { VoteOption, VoteWin } from '../sim/mapVote.ts';
 import { sanitizeName } from './clientMessages.ts';
@@ -20,10 +21,12 @@ import type { TallyRow } from '../sim/squadScores.ts';
 /**
  * What a successor of this build reads in a checkpoint beyond its first form (hello `hv`; absent: 0), so a host can
  * prefer a successor that keeps everything it sends: 1, Team Deathmatch's ledger in `teams` and the team lock (`tl`);
- * 2, CTF overtime (`ot`); 3, CTF's side kills (`kt`); 4, Breakthrough's round and sector (`bt`).
+ * 2, CTF overtime (`ot`); 3, CTF's side kills (`kt`); 4, Breakthrough's round and sector (`bt`); 5, who is out in
+ * Breakthrough (`fp` in `bt`), the wave of Zombies and Horde (`zo`), King of the Hill's hill (`kh`), a round mode's
+ * round (`rn`), Fort Wars' phase, cycle and forts (`fw`), who left play and may be back (`lf`).
  * An older successor carries the match on all the same, from what it reads (docs/MULTIPLAYER_PROTOCOL.md, "Host leaves").
  */
-export const CHECKPOINT_READS = 4;
+export const CHECKPOINT_READS = 5;
 
 /** How often the host sends its successor a checkpoint (seconds). */
 export const CHECKPOINT_EVERY_SECONDS = 3;
@@ -45,6 +48,8 @@ export const HANDOFF_FOLLOW_SECONDS = 90;
 export const STANDBY_ANSWER_SECONDS = 30;
 /** The biggest checkpoint a successor accepts (characters of JSON). */
 export const MAX_CHECKPOINT_CHARS = 96 * 1024;
+/** How many of those who left a match it remembers by their keys (Match.leavers), and a checkpoint carries (`lf`): the latest. */
+export const LEAVERS_KEPT = 64;
 
 /** One player in a checkpoint: a person (playing, or away) or a Player Bot, as they stand. */
 export interface CheckpointPlayer {
@@ -81,6 +86,28 @@ export interface CheckpointPlayer {
 }
 
 /**
+ * Someone in a checkpoint who left play in this match and may be back in it (Match.leavers): whoever is watching, and
+ * whoever is gone and has no place kept any more, as long as they have a wait or a score. A 0 is left out.
+ */
+export interface CheckpointLeaver {
+  key: string;
+  /** The successor itself, watching. */
+  succ?: 1;
+  /** The team they were on (team modes). */
+  team?: string;
+  /** 1: they fell in the wave in play (`zo`) and sit it out. */
+  out?: 1;
+  /** 1: their respawn was running, and paid for, as they left. */
+  due?: 1;
+  /** The score they had, as in CheckpointPlayer. */
+  k?: number;
+  d?: number;
+  x?: number;
+  o?: number;
+  a?: number;
+}
+
+/**
  * Fireteams in a checkpoint (follow-ups): a squad as the old host had it, its members by their index in the
  * checkpoint's `players` (so they follow people to their new slots), its leader's index (-1: none), its tally, and
  * whether a person led it.
@@ -100,8 +127,13 @@ export interface MatchCheckpoint {
   /** The rules as they play now (the host may have changed teams or bot style since the welcome). */
   rules: MatchRules;
   phase: MatchPhase;
-  /** Seconds left of the phase (0: untimed). */
+  /** Seconds left of the phase (0: untimed; in an untimed match, a mode's own countdown while it has one: `c`). */
   timeLeft: number;
+  /**
+   * With `zo`, `kh` or `fw`: `timeLeft` as the host sent it. The successor's page moves `timeLeft` on by the checkpoint's
+   * age and leaves this, so what `timeLeft` lacks of it is that age (checkpointAge).
+   */
+  c?: number;
   /** Players to keep (bots included) and bot skill. */
   fill: number;
   skill: (typeof HOST_BOT_SKILLS)[number];
@@ -119,12 +151,12 @@ export interface MatchCheckpoint {
    */
   ot?: 1;
   /**
-   * CTF: each team's kills this match as the mode kept them (the tie-break's last step, ModeLogic.sideKills), so a
+   * CTF, Fort Wars: each team's kills this match as the mode kept them (the tie-break's last step, ModeLogic.sideKills), so a
    * person who took a bot's place doesn't take the bot's kills away. Older successors ignore it and add up the
    * restored players' kills: CHECKPOINT_READS 3.
    */
   kt?: [string, number][];
-  /** CTF: each team's seconds carrying the enemy flag (the tie-break after overtime), by team ID. */
+  /** CTF, Fort Wars: each team's seconds carrying the enemy flag (the tie-break after overtime), by team ID. */
   carry?: [string, number][];
   players: CheckpointPlayer[];
   /** Keys the host banned (hashed), so they stay out. */
@@ -146,7 +178,56 @@ export interface MatchCheckpoint {
    * CHECKPOINT_READS 4.
    */
   bt?: BreakthroughCheckpoint;
+  /**
+   * Zombies and Horde: the wave as it stands (ZombieSurvival.zoState), so the successor fights on in it. Older successors
+   * ignore it and start again before the first wave: CHECKPOINT_READS 5.
+   */
+  zo?: WaveCheckpoint;
+  /**
+   * King of the Hill, in play: the hill in play (KothMode.khState). Older successors ignore it and start at the map's
+   * first hill with its whole time: CHECKPOINT_READS 5.
+   */
+  kh?: HillCheckpoint;
+  /**
+   * Elimination, Bomb and Hostage Rescue, in play: the round to play (ModeLogic.roundToPlay), the next one once this one
+   * is over. Absent: counted from the rounds won, which leaves out Elimination's rounds nobody won. CHECKPOINT_READS 5.
+   */
+  rn?: number;
+  /**
+   * Fort Wars, in play: the phase, the cycle and the forts (FortsMode.fwState). Older successors ignore it and start with
+   * the first cycle's build phase and no forts: CHECKPOINT_READS 5.
+   */
+  fw?: FortsCheckpoint;
+  /**
+   * Who left play in this match and may be back in it, those watching now first, then the latest to go. Older
+   * successors ignore it and take them for newcomers: CHECKPOINT_READS 5.
+   */
+  lf?: CheckpointLeaver[];
 }
+
+/** How old a checkpoint is (seconds) as its match is restored, from what the page took off `timeLeft`; 0 where it doesn't say. */
+export const checkpointAge = (cp: Pick<MatchCheckpoint, 'c' | 'timeLeft'>): number => Math.max(0, (cp.c ?? 0) - cp.timeLeft);
+
+/** The wave in a checkpoint (`zo`): its number, the best wave, how many are left of it (up and still to come), and the seconds of the break before the next (0: in a wave). */
+export type WaveCheckpoint = [wave: number, best: number, left: number, seconds: number];
+
+/** The hill in play in a checkpoint (`kh`): its place among the map's hills, the seconds before it moves on, and how many hills the map has. */
+export type HillCheckpoint = [place: number, seconds: number, hills: number];
+
+/**
+ * Fort Wars in a checkpoint (`fw`): the phase (`p`, FORT_BUILD or FORT_COMBAT), the cycle (`n`, from 1), the phase's
+ * seconds left (`s`; with `ot`, overtime's) and the pieces that stand (`b`).
+ */
+export interface FortsCheckpoint {
+  p: number;
+  n: number;
+  s: number;
+  ot?: 1;
+  b: FortPieceCheckpoint[];
+}
+
+/** A piece in it: its kind (its place in FORT_PIECE_KINDS), the side's index, the middle of its foot, its quarter turns, and the health it has left (absent: all of it). */
+export type FortPieceCheckpoint = [kind: number, side: number, x: number, y: number, z: number, turns: number, health?: number];
 
 /**
  * Breakthrough in a checkpoint (`bt`): the round (1 or 2), the sector in play (`s`), the attackers' reinforcements
@@ -166,6 +247,20 @@ export interface BreakthroughCheckpoint {
   q?: 1;
   res: [string, number, number][];
   ob: [number, number, number][];
+  /**
+   * Attackers who fell on the empty pool and wait for its next filling, the first to fall first: their places in the
+   * checkpoint's `players`; left out while nobody is out. Older successors ignore it, and those who are out come back
+   * a moment later: CHECKPOINT_READS 5.
+   */
+  fp?: number[];
+  /** The same by slot, as the mode gives and takes them (BreakthroughMode.fallen): a host's own slots, never sent (breakthroughToSend) nor read. */
+  f?: number[];
+}
+
+/** Breakthrough's state (BreakthroughMode.btState) as a checkpoint carries it: who is out by place in its `players` (`slots`: theirs, in that order). */
+export function breakthroughToSend({ f, ...bt }: BreakthroughCheckpoint, slots: readonly number[]): BreakthroughCheckpoint {
+  const fp = (f ?? []).map((slot) => slots.indexOf(slot)).filter((i) => i >= 0);
+  return fp.length ? { ...bt, fp } : bt;
 }
 
 /**
@@ -415,8 +510,21 @@ export function parseCheckpoint(raw: unknown): MatchCheckpoint | null {
   if (vote) cp.vote = vote;
   const squads = parseCheckpointSquads(o.squads, cp.players.length);
   if (squads) cp.squads = squads;
-  const bt = parseBreakthrough(o.bt);
+  const bt = parseBreakthrough(o.bt, cp.players.length);
   if (bt) cp.bt = bt;
+  const zo = parseWholes(o.zo, [10_000, 10_000, 1_000_000, 600]) as WaveCheckpoint | null;
+  // (Before the first wave nobody is left of one.)
+  if (zo && (zo[0] > 0 || zo[2] === 0)) cp.zo = zo;
+  const kh = parseWholes(o.kh, [1023, 3600, 1024]) as HillCheckpoint | null;
+  if (kh && kh[0] < kh[2]) cp.kh = kh;
+  const rn = whole(o.rn, 100_000);
+  if (rn) cp.rn = rn;
+  const fw = parseForts(o.fw);
+  if (fw) cp.fw = fw;
+  const lf = parseLeavers(o.lf);
+  if (lf) cp.lf = lf;
+  const c = whole(o.c, 7 * 24 * 3600);
+  if (c !== null) cp.c = c;
   const l = o.listing as Record<string, unknown> | undefined;
   if (typeof l === 'object' && l !== null && typeof l.name === 'string') {
     // (An older host may still send the listing's ID and secret: they're dropped.)
@@ -425,8 +533,66 @@ export function parseCheckpoint(raw: unknown): MatchCheckpoint | null {
   return cp;
 }
 
+/** A whole number from 0 to `most`, else null: what a mode has besides is left out when it is off, not bent into range. */
+const whole = (v: unknown, most: number): number | null => (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= most ? (v as number) : null);
+
+/** As many whole numbers as `most` has, each up to its own there, else null. */
+const parseWholes = (v: unknown, most: readonly number[]): number[] | null => (Array.isArray(v) && v.length === most.length && v.every((n, i) => whole(n, most[i]!) !== null) ? (v as number[]) : null);
+
+/** Places in a checkpoint's `players` (`players`: how many it has), none twice; null if any is off, or there are none. */
+function parsePlaces(v: unknown, players: number): number[] | null {
+  if (!Array.isArray(v) || !v.length || v.length > players || new Set(v).size !== v.length) return null;
+  return v.every((i) => whole(i, players - 1) !== null) ? (v as number[]) : null;
+}
+
+/** Who left play and may be back (`lf`), checked: nobody twice, one successor at most; null if anything is off, or there is nobody. */
+function parseLeavers(v: unknown): CheckpointLeaver[] | null {
+  if (!Array.isArray(v) || !v.length || v.length > LEAVERS_KEPT) return null;
+  const out: CheckpointLeaver[] = [];
+  for (const e of v as unknown[]) {
+    if (typeof e !== 'object' || e === null) return null;
+    const { key, team, ...o } = e as Record<string, unknown>;
+    if (typeof key !== 'string' || !KEY_RE.test(key) || (team !== undefined && !id(team))) return null;
+    const l: CheckpointLeaver = { key, ...(team !== undefined ? { team: team as string } : {}) };
+    for (const f of ['succ', 'out', 'due'] as const) {
+      if (o[f] !== undefined && o[f] !== 1) return null;
+      if (o[f]) l[f] = 1;
+    }
+    for (const f of ['k', 'd', 'x', 'o', 'a'] as const) {
+      const n = o[f] === undefined ? 0 : whole(o[f], 100_000);
+      if (n === null) return null;
+      if (n) l[f] = n;
+    }
+    out.push(l);
+  }
+  return new Set(out.map((l) => l.key)).size === out.length && out.filter((l) => l.succ).length <= 1 ? out : null;
+}
+
+/** A checkpoint's Fort Wars state (`fw`), checked, or null (the successor then starts the first build phase again). */
+function parseForts(v: unknown): FortsCheckpoint | null {
+  if (typeof v !== 'object' || v === null) return null;
+  const o = v as Record<string, unknown>;
+  const p = whole(o.p, FORT_COMBAT);
+  const n = whole(o.n, 1000);
+  const s = whole(o.s, 3600);
+  if (p === null || !n || s === null || !Array.isArray(o.b) || o.b.length > 2 * FORT_MAX_PIECES) return null;
+  const feet = new Set<string>();
+  for (const e of o.b as unknown[]) {
+    if (!Array.isArray(e) || e.length < 6 || e.length > 7) return null;
+    const [kind, side, x, y, z, turns, health] = e as unknown[];
+    const k = whole(kind, FORT_PIECE_KINDS.length - 1);
+    if (k === null || whole(side, 1) === null || whole(turns, 3) === null) return null;
+    if (![x, y, z].every((at) => typeof at === 'number' && Number.isFinite(at) && Math.abs(at) <= POS_LIMIT)) return null;
+    if (e.length === 7 && !(typeof health === 'number' && health > 0 && health <= FORT_PIECES[FORT_PIECE_KINDS[k]!].health)) return null;
+    feet.add(`${x},${y},${z}`);
+  }
+  // (No two pieces stand in the same place.)
+  if (feet.size !== o.b.length) return null;
+  return { p, n, s, ...(o.ot === 1 && p === FORT_COMBAT ? { ot: 1 as const } : {}), b: o.b as FortPieceCheckpoint[] };
+}
+
 /** A checkpoint's Breakthrough state (`bt`), checked and bounded, or null (the successor then starts the round again). */
-function parseBreakthrough(v: unknown): BreakthroughCheckpoint | null {
+function parseBreakthrough(v: unknown, players: number): BreakthroughCheckpoint | null {
   if (typeof v !== 'object' || v === null) return null;
   const o = v as Record<string, unknown>;
   const r = int(o.r, 1, 2);
@@ -449,7 +615,8 @@ function parseBreakthrough(v: unknown): BreakthroughCheckpoint | null {
     if (st === null || pr === null || fuse === null) return null;
     ob.push([st, pr, fuse]);
   }
-  return { r, s, p, o: out, c, ...(o.w === 1 ? { w: 1 as const } : {}), ...(o.q === 1 ? { q: 1 as const } : {}), res, ob };
+  const fp = parsePlaces(o.fp, players);
+  return { r, s, p, o: out, c, ...(o.w === 1 ? { w: 1 as const } : {}), ...(o.q === 1 ? { q: 1 as const } : {}), res, ob, ...(fp ? { fp } : {}) };
 }
 
 /** A checkpoint's vote, checked (`players`: how many players the checkpoint has), or null. */

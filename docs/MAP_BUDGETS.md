@@ -197,6 +197,10 @@ to run are low-poly kits that share one small colour texture:
 | Poly Haven (polyhaven.com) | CC0 | Photo-real; use sparingly (heavier textures) | Sky photos |
 | ambientCG (ambientcg.com) | CC0 | Scanned materials, downscaled to 512 px | All wall and floor materials |
 
+Nothing new comes from the first two rows (owner, 2026-12-22: a gap gets a
+modular piece of our own; CONTENT_PIPELINE.md, "Who made it"): they say what
+still ships.
+
 For a new prop, prefer: under 1,500 triangles, sharing an existing kit's
 texture, and a simple collision box (`collide: box`, `trunk` or `none` in
 `content/props/<pack>.json`).

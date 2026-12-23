@@ -5,7 +5,9 @@ Each item is tagged **[bug]**, **[feel]**, **[feature]**, **[content]** or
 **[platform]**. Items marked ✅ partly exist already; the note says what's left.
 
 Ground rules that still apply: no generative-AI assets, only CC0 / credit-only
-human-made assets (plus the approved Quaternius packs), no ripped game assets.
+human-made assets, nothing new by Kenney or Quaternius (owner, 2026-12-22: a gap
+gets a modular piece of our own; CONTENT_PIPELINE.md, "Who made it"), no ripped
+game assets.
 Recreations of famous maps are layout homages built from our own kit, shipped
 under our own names (as in `HOMAGES_FPS.md`).
 
@@ -66,7 +68,7 @@ sounds (needs new CC0 sounds and a grip pose).
 | 7 | ✅ **[feature]** Medical tool: heal yourself and teammates (Medkit pickup: aim at a hurt teammate, or use on yourself) |
 | 8 | ✅ **[feature]** Deployable cover: sandbags (throwable, lands as a waist-high wall that can be shot or blown apart) |
 | 9 | ✅ **[feature]** Hit boxes scale with the character (big skins bigger, small "oddjob" types smaller) — Small / Standard / Large with speed and health trade-offs; arcade setting to turn off |
-| 10 | ⏳ **[content]** More character variety: police, army, animal skins, tuxedo and Siamese cats (our monkey slot) — needs licensed human-made models (Quaternius / CC0); none in hand yet |
+| 10 | ⏳ **[content]** More character variety: police, army, animal skins, tuxedo and Siamese cats (our monkey slot) — needs our own or licensed human-made models (not by Quaternius or Kenney); none in hand yet |
 | 11 | ✅ **[feature]** NPC characters selectable as player skins — NPCs tab in Character Select (soldiers and creatures; looks only) |
 | 12 | ✅ **[feature]** NPCs: custom health/attack values and scalable sizes in MapMaker — Health / Damage / Size % on each encounter |
 | 13 | ✅ **[feature]** Clan tags on names (Options) |
@@ -84,7 +86,7 @@ sounds (needs new CC0 sounds and a grip pose).
 | 1 | ✅ Cover, crouching, sniping, hanging back (shipped in the AI rework) — tune so **better bots use it more** — cover chance now scales steeply with skill (easy ≈ 60%, normal/hard always); crouching at range needs some skill; top tactical bots go prone on long scoped sightlines |
 | 2 | ✅ **[feature]** Per-character stats/tendencies drive strategy and weapon choice — every preset character has its own bot profile (traits, style, favourite weapons); Character Select shows "As a bot: …" |
 | 3 | ✅ **[feature]** Alternative bot "personalities": arena-style (Quake 3 feel: strafe-jump, item timing) and tactical (Counter-Strike feel: objectives, economy-free rush/hold) — arcade "Bot style": Mixed / Arena / Tactical |
-| 4 | 🟡 **[feature]** NPC/dino/orc roamers for themed maps — new "roam" squad order + "Roaming Monsters" MapMaker preset (works with every NPC); dino/orc models still needed (Quaternius packs) |
+| 4 | 🟡 **[feature]** NPC/dino/orc roamers for themed maps — new "roam" squad order + "Roaming Monsters" MapMaker preset (works with every NPC); dino/orc models still needed (not from the Quaternius packs) |
 | 5 | ✅ **[tune]** Audit pass (Oct 25, `packages/shared/test/botAudit.test.ts`, 8-bot TDM on 12 maps): bots give up on noises and chases they can't reach (stuck stands 47 → 2); with only a sidearm they fetch a gun within 30 m first (armed 14–35% → 37–78% of the time); they see and shoot hostile sentries (Canyon sentry deaths halved); they take a vehicle parked beside them for the push to the far side (Frost Basin 0 → 8 rides, St. John's 1 → 7) |
 
 ## Sprint 4 — Modes, matches and servers
@@ -166,15 +168,17 @@ sounds (needs new CC0 sounds and a grip pose).
 ## Sprint 7 — Asset library: MapMaker Style Packs, Set 1 "Foundation"
 
 Eight mix-and-match packs (from the notes, pages 5–11). Every piece is shared
-across packs where sensible. Sourcing per pack: CC0 kits first (Kenney,
-Quaternius, Poly Pizza CC0, ambientCG textures), then pieces we model ourselves.
+across packs where sensible. Sourcing per pack: pieces we model ourselves first,
+then CC0 ones (Poly Pizza CC0, ambientCG textures). The packs began on Kenney's
+and Quaternius's kits; since 2026-12-23 none lists a prop of theirs, and nothing
+new of theirs comes in.
 
 | Pack | Style | First pieces | Gameplay pieces |
 |---|---|---|---|
 | ✅ 01 Military Compound | Modern industrial | concrete walls, bunkers, barracks, guard towers, trenches (**modular**), sandbags, containers, catwalks | security/blast doors, mounted guns, destructible barriers |
 | ✅ 02 Frontier Dust | Wild West | saloon, bank, jail, store, mine, train station, water tower, rail pieces | moving train, mine carts, dynamite, breakable wood |
 | ✅ 03 Imperial Arena | Roman | arena walls/seating, columns, arches, forum, aqueduct, tunnels | gates, cages, spike traps, portcullis |
-| 04 Orbital Station | Clean sci-fi | corridors, labs, hangars, airlocks, control rooms (partly covered by the new Quaternius sci-fi kit) | force fields, low gravity, auto doors |
+| 04 Orbital Station | Clean sci-fi | corridors, labs, hangars, airlocks, control rooms (first partly covered by Quaternius's sci-fi kit, off the palette since 2026-12-23) | force fields, low gravity, auto doors |
 | ✅ 05 Gothic Estate | Victorian horror | mansion rooms, library, crypt, cemetery, gardens | secret doors, moving bookshelves, breakable floors |
 | ✅ 06 Jungle Ruins | Lost civilization | jungle terrain, cliffs, caves, waterfalls, temples, giant trees | rope bridges, climbable vines, falling rocks |
 | 07 Neon Megacity | Futuristic city | streets, alleys, rooftops, neon signs, billboards, transit | elevators, transit, rooftop traversal |

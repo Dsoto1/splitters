@@ -22,7 +22,7 @@ import {
   type MapDocument,
   type MatchRules,
 } from '../src/index.ts';
-import { FortsMode, Match, initNavigation, type Combatant } from '../src/match.ts';
+import { CTF_OVERTIME_TEXT, FortsMode, Match, initNavigation, type Combatant } from '../src/match.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
@@ -85,9 +85,152 @@ describe('Fort Wars', () => {
     expect(forts.cycle).toBe(2);
     steps(match, 20 * TICK_RATE);
     expect(forts.phase).toBe(FORT_COMBAT);
+    // (One side ahead: level, it would go to overtime, below.)
+    forts.ctf.captures.set(a.faction!, 1);
     const ev = steps(match, 20 * TICK_RATE + 2);
     expect(ev.some((e) => e.e === 'round_end')).toBe(true);
     expect(match.phase).toBe('intermission');
+  });
+
+  describe('level after the last combat phase (MODE-02 F1)', () => {
+    const SHORT: MatchRules = { ...RULES, fortBuildSeconds: 10, fortCombatSeconds: 10, fortCycles: 1 };
+    const C = 10 * TICK_RATE;
+    const ended = (ev: GameEvent[]) => ev.find((e): e is Extract<GameEvent, { e: 'round_end' }> => e.e === 'round_end');
+    const kill = (m: Match, v: Combatant, by: Combatant) => (m as unknown as { kill(v: Combatant, k: Combatant | null, w: string): void }).kill(v, by, 'core.pistol');
+    /** To the tick the last combat phase runs out; `hold`: every tick, before it. */
+    const run = (m: Match, n: number, hold?: () => void) => {
+      const out: GameEvent[] = [];
+      for (let i = 0; i < n; i++) {
+        hold?.();
+        out.push(...m.step());
+      }
+      return out;
+    };
+    const toCombat = (g: ReturnType<typeof humans>) => {
+      for (let i = 0; i < 2 * C && g.forts.phase !== FORT_COMBAT; i++) g.match.step();
+      expect(g.forts.phase).toBe(FORT_COMBAT);
+    };
+    const toOvertime = (g: ReturnType<typeof humans>) => {
+      const ev: GameEvent[] = [];
+      for (let i = 0; i < C + 2 && !g.forts.ctf.inOvertime(); i++) ev.push(...g.match.step());
+      expect(ended(ev)).toBeUndefined();
+      expect(g.match.phase).toBe('playing');
+      expect(g.forts.ctf.inOvertime()).toBe(true);
+      return ev;
+    };
+    const at = (g: ReturnType<typeof humans>, c: Combatant, team: number) => {
+      const b = g.forts.bases[team]!;
+      c.move = { pos: { ...b }, velY: 0, grounded: true };
+    };
+
+    it("goes to Capture the Flag's overtime: the message once, its clock on the panel, the next capture wins", () => {
+      const g = humans(SHORT);
+      toCombat(g);
+      const ev = toOvertime(g);
+      expect(g.forts.snapshot().ft).toEqual([0, 0]); // (flag time, for the players' screens)
+      expect(ev.filter((e) => e.e === 'msg' && e.text === CTF_OVERTIME_TEXT).length).toBe(1);
+      expect(g.match.mode!.snapshot().fo!.slice(0, 2)).toEqual([FORT_COMBAT, 120]);
+      expect(ended(run(g.match, TICK_RATE))).toBeUndefined();
+      expect(g.match.mode!.snapshot().fo![1]).toBe(119);
+      at(g, g.a, g.tb);
+      expect(ended(run(g.match, 2))).toBeUndefined();
+      at(g, g.a, g.ta);
+      const end = ended(run(g.match, 2));
+      expect(end?.team).toBe(g.a.faction);
+      expect(end?.why).toBeUndefined();
+      expect(g.match.phase).toBe('intermission');
+    });
+
+    it('a capture on the last tick decides it, with no overtime', () => {
+      const g = humans(SHORT);
+      toCombat(g);
+      at(g, g.a, g.tb);
+      run(g.match, 2);
+      place(g.match, g.a, 0, 0);
+      while (g.match.tick < g.forts.phaseEnd - 1) g.match.step();
+      at(g, g.a, g.ta);
+      const ev = g.match.step();
+      expect(ev.some((e) => e.e === 'flag' && e.a === 'capture')).toBe(true);
+      expect(ended(ev)?.team).toBe(g.a.faction);
+      expect(ev.some((e) => e.e === 'msg' && e.text === CTF_OVERTIME_TEXT)).toBe(false);
+    });
+
+    it('overtime running out: more time with the enemy flag wins, then more kills, else a draw', () => {
+      const play = (before: (g: ReturnType<typeof humans>) => void) => {
+        const g = humans(SHORT);
+        toCombat(g);
+        before(g);
+        toOvertime(g);
+        const end = ended(run(g.match, 120 * TICK_RATE + 2));
+        expect(end).toBeDefined();
+        return { end: end!, g };
+      };
+      const flag = play((g) => {
+        kill(g.match, g.a, g.b);
+        run(g.match, 5 * TICK_RATE);
+        at(g, g.a, g.tb);
+        run(g.match, 30);
+        kill(g.match, g.a, g.b);
+      });
+      expect([flag.end.team, flag.end.why]).toEqual([flag.g.a.faction, 'flag']);
+      const kills = play((g) => kill(g.match, g.a, g.b));
+      expect([kills.end.team, kills.end.why]).toEqual([kills.g.b.faction, 'kills']);
+      const none = play(() => {});
+      expect(none.end.team ?? null).toBeNull();
+    });
+
+    it('counts flag time, then kills, over every cycle, as it does captures', () => {
+      const cycles = (first: (g: ReturnType<typeof humans>) => void) => {
+        const g = humans({ ...SHORT, fortCycles: 2 });
+        toCombat(g);
+        first(g);
+        for (let i = 0; i < 2 * C && g.forts.cycle < 2; i++) g.match.step();
+        // Level after the first cycle: the next build phase, no overtime.
+        expect(g.forts.phase).toBe(FORT_BUILD);
+        expect(g.forts.ctf.inOvertime()).toBe(false);
+        toCombat(g);
+        return g;
+      };
+      const over = (g: ReturnType<typeof humans>) => {
+        toOvertime(g);
+        const end = ended(run(g.match, 120 * TICK_RATE + 2))!;
+        return [end.team, end.why];
+      };
+      // The first cycle's second with the flag decides, against a kill in the last one.
+      const flag = cycles((g) => {
+        at(g, g.a, g.tb);
+        run(g.match, 60);
+        kill(g.match, g.a, g.b);
+      });
+      kill(flag.match, flag.a, flag.b);
+      expect(over(flag)).toEqual([flag.a.faction, 'flag']);
+      // Flag time level: the first cycle's kill, with none in the last one.
+      const kills = cycles((g) => kill(g.match, g.b, g.a));
+      expect(over(kills)).toEqual([kills.a.faction, 'kills']);
+      const led = cycles((g) => {
+        at(g, g.a, g.tb);
+        run(g.match, 2);
+        at(g, g.a, g.ta);
+        run(g.match, 2);
+      });
+      expect(ended(run(led.match, C + 2))?.team).toBe(led.a.faction);
+      expect(led.forts.ctf.inOvertime()).toBe(false);
+    });
+
+    it('a match after it starts afresh', () => {
+      const g = humans(SHORT);
+      toCombat(g);
+      toOvertime(g);
+      at(g, g.a, g.tb);
+      run(g.match, 2);
+      at(g, g.a, g.ta);
+      run(g.match, 2);
+      for (let i = 0; i < 60 * TICK_RATE && !(g.match.phase === 'playing' && g.forts.phase === FORT_BUILD); i++) g.match.step();
+      expect(g.forts.phase).toBe(FORT_BUILD);
+      expect(g.forts.ctf.inOvertime()).toBe(false);
+      expect([...g.forts.teamScores().values()]).toEqual([0, 0]);
+      expect([g.forts.ctf.carryTicks.size, g.forts.ctf.teamKills.size]).toEqual([0, 0]);
+    });
   });
 
   it('walls the teams apart while they build, and nobody can hurt anybody', () => {

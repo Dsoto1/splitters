@@ -440,7 +440,7 @@ export function applyServerRules(rules: MatchRules, sr: ServerRules, map: MapDoc
   if (count === teams && out.teamSizes?.length === teams) return { rules: out, fill };
   const size = Math.max(1, Math.min(Math.floor(MAX_PLAYER_SLOTS / count), Math.round(fill / count)));
   out.teamSizes = Array.from({ length: count }, () => size);
-  return { rules: out, fill: size * count };
+  return { rules: out, fill: fill > 0 ? size * count : fill };
 }
 
 /** The MatchRules fields each "next match" rule writes, put back to the base's. */

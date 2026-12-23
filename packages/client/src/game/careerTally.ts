@@ -1,4 +1,4 @@
-import { CORE_WEAPONS, MATCH_LIMITS, cleanMapName, MATCH_MIN_SECONDS, MATCH_WEAPONS, type GameEvent, type MatchSummary } from '@tiletrigger/shared';
+import { CORE_WEAPONS, MATCH_LIMITS, cleanMapName, MATCH_MIN_SECONDS, MATCH_WEAPONS, type GameEvent, type MatchSummary, type RoundWinWhy } from '@tiletrigger/shared';
 
 /** Rounds that count towards accuracy: guns' rounds (not melee, not projectiles), as the Most Accurate award counts them (sim/awards.ts). */
 const gunRound = (w: string): boolean => {
@@ -13,6 +13,13 @@ export function matchResult(ev: RoundEnd, slot: number, team: string | null): Ma
   if (ev.outcome) return ev.outcome === 'victory' ? 'win' : 'loss';
   if ('team' in ev) return !team ? 'none' : ev.team === null || ev.team === undefined ? 'draw' : ev.team === team ? 'win' : 'loss';
   return ev.winner === null ? 'draw' : ev.winner === slot ? 'win' : 'loss';
+}
+
+/** Why it ended so, for the final board's top line: what broke the tie, or nobody won (not where everyone is on one side, `allied`). */
+export type EndReason = RoundWinWhy | 'draw';
+export function endReason(ev: RoundEnd, allied: boolean): EndReason | null {
+  if (ev.why) return ev.why;
+  return !ev.outcome && !allied && (ev.team === undefined ? ev.winner : ev.team) === null ? 'draw' : null;
 }
 
 /**

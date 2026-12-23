@@ -1,5 +1,5 @@
 import { takeLifeFacing } from './lifeFacing.ts';
-import { BUTTON_AUTO_RELOAD, BUTTON_FIRE, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, CLASS_IDS, CORE_WEAPONS, HOLD_CANCEL_TEXT, HOLD_KINDS, HOLD_LABEL, NPC_ID_BASE, PLAYER, QUICK_MESSAGES, REFUSALS, REFUSAL_TEXT, SPEED_BOOST, getItem, orderSay, type HoldKind, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, type WeaponDefinition, akimboOf, akimboRaise, fireModeCount, mountDamageState, rigidOf, thirdPersonCamera, type RoundWinWhy } from '@tiletrigger/shared';
+import { BUTTON_AUTO_RELOAD, BUTTON_FIRE, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, CLASS_IDS, CORE_WEAPONS, HOLD_CANCEL_TEXT, HOLD_KINDS, HOLD_LABEL, NPC_ID_BASE, PLAYER, QUICK_MESSAGES, REFUSALS, REFUSAL_TEXT, SPEED_BOOST, getItem, orderSay, type HoldKind, type GameEvent, type PlayerInput, type MatchPhase, type MatchRules, type PlayerSnapshot, type RosterEntry, type ScoreEntry, type SeatState, type ServerMessage, TICK_DT, TICK_RATE, type Vec3, type WeaponDefinition, akimboOf, akimboRaise, fireModeCount, mountDamageState, rigidOf, thirdPersonCamera } from '@tiletrigger/shared';
 import { mapsAtStart, mapsHint, nextMaps } from './mapToggle.ts';
 import { DamageNumbers, autoReloadOn } from './combatReadouts.ts';
 import { CRASH_REACH, blastReach, blastShake, crashShake } from './cameraShake.ts';
@@ -8,6 +8,8 @@ import type { CaptionEar, SoundCaptions } from './soundCaptions.ts';
 import { drawOwnShot, hitKickOf, nearness } from './ownShot.ts';
 import { blastRumble, fireRumble, hitRumble, rumble } from './rumble.ts';
 import { reduceFlashing } from './reduceFlashing.ts';
+import { ownLine } from './ownLines.ts';
+import { RespawnWait } from './respawnWait.ts';
 import { LowHealthWarning } from './lowHealth.ts';
 import type { MinimapBlip } from './minimap.ts';
 import { PingBoard } from './pings.ts';
@@ -16,6 +18,7 @@ import { chatHears } from '@tiletrigger/shared/chat';
 import { SquadHud, type SquadMate } from './squadHud.ts';
 import type { ModeHud } from './modeHud.ts';
 import { loadFirstPersonMode } from './graphicsSettings.ts';
+import type { EndReason } from './careerTally.ts';
 import type { Hud } from './hud.ts';
 import { InputState } from './input.ts';
 import { loadSeatStickPrefs } from './mousePrefs.ts';
@@ -56,8 +59,8 @@ export interface SeatHost {
   phase(): MatchPhase;
   timeLeft(): number;
   winner(): string | null;
-  /** What broke the tie, when a tie-break decided the match. */
-  winWhy?(): RoundWinWhy | null;
+  /** What broke the tie, when a tie-break decided the match, or that nobody won. */
+  winWhy?(): EndReason | null;
   rules(): MatchRules | null;
   scores(): ScoreEntry[];
   allied(): boolean;
@@ -157,6 +160,9 @@ export class SeatPlayer {
   private readonly damageNumbers: DamageNumbers;
   private uav = 0;
   private jam = 0;
+  /** Seconds until their respawn key works again (PrivateState `rw`), 0: it does; the line says so once it is pressed. */
+  respawnIn = 0;
+  private readonly respawnWait = new RespawnWait();
   private modeHud: ModeHud | null = null;
   /** Their own weapon wheel, in their view's HUD (Y held, the right stick points, letting go picks). */
   private readonly wheel: CategoryWheel;
@@ -291,6 +297,11 @@ export class SeatPlayer {
     return this.ride ? this.host.mounts()?.get(this.ride[0]!) : undefined;
   }
 
+  /** This seat's own mode HUD (its flags, its side). */
+  get mode(): ModeHud | null {
+    return this.modeHud;
+  }
+
   /** The mode's HUD for this seat (the session makes it when the mode has one and the seat is in the match). */
   setModeHud(m: ModeHud | null): void {
     this.modeHud?.dispose();
@@ -370,7 +381,7 @@ export class SeatPlayer {
       const hud = this.seat.hud;
       hud.setSpectating(null);
       hud.setWatching(watching);
-      hud.showMessage(watching ? 'Spectating · Menu, then Join game, to play again' : 'Back in the game', 3);
+      hud.showMessage(watching ? 'Spectating · Menu, then Join game, to play again' : 'You joined the game', 3);
       if (watching && this.seat.local) this.seat.local.alive = false;
     }
     const look = mine?.look;
@@ -434,6 +445,7 @@ export class SeatPlayer {
     this.myClass = s.me?.cl ?? null;
     this.uav = s.me?.uv ?? 0;
     this.jam = s.me?.jm ?? 0;
+    this.respawnIn = s.me?.rw ?? 0;
     this.damageNumbers.take(s.me?.dd, performance.now());
     if (!me.alive && local.alive && this.host.classesOn()) input.classMenu = true;
     this.toReconcile = [me, s.ack, s.me, tick];
@@ -544,6 +556,11 @@ export class SeatPlayer {
     this.modeHud?.event(ev);
     if (ev.e === 'ping') this.pings.event(ev, me, hud);
     else if (ev.e === 'squad') this.squadEvent(ev);
+    else if (ev.e === 'streak' || ev.e === 'heal') ownLine(ev, me, hud);
+    // (The match's own line, or one for this player alone: the first player's rule, session.ts.)
+    else if (ev.e === 'msg') {
+      if (ev.s === undefined || ev.s === me) hud.showMessage(ev.text, ev.secs);
+    }
     else if (ev.e === 'pickup') {
       if (ev.s === me) hud.pickup(getItem(ev.item)?.displayName ?? 'Item');
     } else if (ev.e === 'hold') {
@@ -972,7 +989,9 @@ export class SeatPlayer {
     const modeShown = pairMode ? { label: pairMode === 'pair' ? 'Pair' : 'One gun', mode: 'semi', burst: pairMode === 'pair' ? { count: 2 } : null } : local.fireMode();
     hud.setFireMode(local.alive && !handsBusy && !onGun ? modeShown : null, pairMode ? 2 : local.weapon ? fireModeCount(local.weapon) : 1);
     hud.setThrowable(local.throwable, local.alive);
-    hud.setStatus(phase, host.timeLeft(), local.alive, host.winner(), null, host.winWhy?.() ?? null);
+    hud.setCountMessage(this.respawnWait.text(input.respawnAsked, this.respawnIn, local.alive, now));
+    input.respawnAsked = false;
+    hud.setStatus(phase, host.timeLeft(), local.alive || this.spectator, host.winner(), null, host.winWhy?.() ?? null, local.health > 0);
     // (No scorebar: a further seat's is hidden in every layout, the first view's shows the score for everyone, so its
     // team totals aren't worked out each frame: HU06. style.css `#hud.hud-seat #scorebar`.)
     hud.tickHurt();

@@ -1,4 +1,5 @@
 import { horizontalDistance, type Vec3 } from '../../math.ts';
+import type { HillCheckpoint } from '../../net/handoff.ts';
 import type { ModeSnapshot } from '../../protocol.ts';
 import { TICK_RATE } from '../constants.ts';
 import type { Combatant } from '../match.ts';
@@ -92,6 +93,22 @@ export class KothMode implements ModeLogic {
   /** Host handoff: the team scores a checkpoint carried (as teamScores gives them). */
   restoreScores(scores: ReadonlyMap<string, number>): void {
     for (const t of this.host.teams) this.held.set(t.id, (scores.get(t.id) ?? 0) * TICK_RATE);
+  }
+
+  /** Host handoff: the hill in play, for the checkpoint (`kh`; net/handoff.ts HillCheckpoint). */
+  khState(): HillCheckpoint {
+    return [this.active, Math.max(0, Math.ceil((this.moveAt - this.host.tick) / TICK_RATE)), this.hills.length];
+  }
+
+  /**
+   * Host handoff: the hill a checkpoint `age` seconds old had in play, for the time it had left (Match.resume, after its
+   * reset); one whose time ran out meanwhile moves on at the first step. From a map with other hills: left as it is.
+   */
+  restoreKhState([place, seconds, hills]: HillCheckpoint, age: number): void {
+    if (hills !== this.hills.length || place >= hills) return;
+    this.active = place;
+    this.moveAt = this.host.tick + Math.min(this.moveTicks, Math.max(0, seconds - age) * TICK_RATE);
+    this.keepersAt = -1;
   }
 
   teamScores(): Map<string, number> {

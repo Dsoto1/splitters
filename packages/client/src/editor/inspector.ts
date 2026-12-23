@@ -8,7 +8,6 @@ import {
   sideBreaks,
   CEILING_LABELS,
   CEILINGS,
-  CORE_PROPS,
   coreCatalog,
   coreMaterials,
   CORNER_LABELS,
@@ -35,7 +34,6 @@ import {
   moverGroupOf,
   paintCommand,
   piecesFor,
-  PROP_CATEGORIES,
   replacePropsCommand,
   resolveSurface,
   ROOM_LAYOUT_LABELS,
@@ -75,10 +73,7 @@ import { $, button, fillWhenOpened, h2, numberInput, row, small, text, type Choi
 import { dressable, dressTag } from './editorParts.ts';
 import { groupSection, type GroupHost } from './groupPanel.ts';
 import { rebuildKeepingEdit } from './inspectorKeep.ts';
-import {
-  REPLACEMENTS,
-  RETIRED_PROPS
-} from './paletteCatalog.ts';
+import { REPLACEMENTS, offeredProps } from './paletteCatalog.ts';
 import { quickFacings } from './quickFacings.ts';
 import { buildPartsSection, groundFitSection } from './groundFitPanel.ts';
 import { replaceTilePanel } from './retiredTiles.ts';
@@ -358,9 +353,9 @@ export class Inspector {
         if (value !== model) species.push([`${s.displayName} (${v.name})`, value]);
       }
     groups.push(['Our species', species]);
-    for (const category of PROP_CATEGORIES) {
+    for (const [category, props] of offeredProps()) {
       const group: [string, string][] = [];
-      for (const def of CORE_PROPS.filter((d) => d.category === category && d.id !== model && !RETIRED_PROPS.has(d.id))) {
+      for (const def of props.filter((d) => d.id !== model)) {
         group.push([def.displayName, def.id]);
         // A kit family's other looks (content/kitProps.ts), each its own choice: a retired piece's replacement can
         // be one of them (the striped barrier, the blue container).

@@ -208,6 +208,21 @@ button.cta:hover { background: #ffc46e; }
 #menu-status { position: absolute; left: 44px; bottom: 56px; color: var(--error); font-weight: 600; min-height: 1.2em; }
 #menu-status:empty { display: none; }
 #menu-status.note { color: var(--muted); font-weight: 500; }
+/* Where it would lie over the page (a narrow or low window, and any screen but the main menu, all lists and panels) it's
+   a panel of its own over them, Match Setup's sheet included; a tap closes it (frontEnd.ts). */
+#menu-status:has(+ .menu-footer:not([data-screen='home'])) { z-index: 41; box-sizing: border-box; max-width: min(460px, calc(100% - 32px)); margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-left: 3px solid currentColor; background: #0e1421; line-height: 1.3; cursor: pointer; }
+#menu-status:has(+ .menu-footer:not([data-screen='home']))::before { content: '×'; float: right; margin-left: 12px; color: var(--muted); font-size: 18px; line-height: 1; }
+@media (max-width: 1180px), (max-height: 600px) {
+  #menu-status { z-index: 41; box-sizing: border-box; max-width: min(460px, calc(100% - 32px)); margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-left: 3px solid currentColor; background: #0e1421; line-height: 1.3; cursor: pointer; }
+  #menu-status::before { content: '×'; float: right; margin-left: 12px; color: var(--muted); font-size: 18px; line-height: 1; }
+}
+@media (max-width: 700px) {
+  #menu-status { left: 16px; }
+}
+/* (Match Setup's strip stands taller than the bar: above it.) */
+@media (max-width: 900px) {
+  #menu-status:has(+ .menu-footer[data-screen='play']) { bottom: 72px; }
+}
 /* Reconnecting after a lost connection (main.ts): a strip over the menu, with Cancel. */
 #reconnect { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 101; display: flex; align-items: center; gap: 14px; padding: 10px 14px 10px 18px; background: var(--glass); border: 1px solid var(--orange); border-radius: 4px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5); font: 600 15px var(--font-display); letter-spacing: 0.03em; color: var(--orange); }
 #reconnect button { padding: 5px 10px; font-size: 12px; }
@@ -1473,9 +1488,14 @@ html.touch .sb-box .sb-long { display: none; }
 #objectives div.complete::before { content: '✓ '; }
 #objectives div.failed { border-color: #e23b3b; color: #f19a9a; text-decoration: line-through; }
 #objectives div.gone { opacity: 0; }
-#message { position: absolute; top: 20%; left: 50%; transform: translateX(-50%); max-width: 70vw; padding: 10px 22px 10px 18px; background: linear-gradient(90deg, rgba(18, 24, 39, 0.94), rgba(18, 24, 39, 0.75)); border-left: 4px solid var(--orange); font: 600 22px var(--font-display); text-align: center; opacity: 0; transition: opacity 0.4s; box-sizing: border-box; }
+/* (Under the mode's status line where that reaches lower: Hud.fitModeStatus. Centred by its margins: at left 50% a line
+   got half the view at most, and in a quarter view a long one stood three rows deep over the crosshair.) */
+#message { position: absolute; top: max(20%, calc(var(--under, 0px) + 8px)); left: 0; right: 0; width: fit-content; margin: 0 auto; max-width: 70vw; padding: 10px 22px 10px 18px; background: linear-gradient(90deg, rgba(18, 24, 39, 0.94), rgba(18, 24, 39, 0.75)); border-left: 4px solid var(--orange); font: 600 22px var(--font-display); text-align: center; opacity: 0; transition: opacity 0.4s; box-sizing: border-box; }
 #message:empty { display: none; }
 #message.on { opacity: 1; transition: none; }
+/* A short page and a quarter view: smaller, so that two rows end above the crosshair. */
+@media (max-height: 420px) { #message { font-size: 18px; padding: 6px 16px 6px 12px; } }
+#hud.hud-quads #message { font-size: 18px; padding: 6px 16px 6px 12px; }
 /* The use prompt ("[E] Drive the Dropship"): white text and a light green key cap on a dark backing, each with a soft
    dark outline, so it reads on sand, snow and sky alike (the key's letter took the global kbd's dark ink on a dark cap).
    Refused ("Locked", "The Dropship is full"): a light red, on the same dark outline, with no key. */
@@ -1675,7 +1695,8 @@ img.wicon.large { height: 26px; margin: 0 6px 0 0; }
 #bt-warning.hurting { animation: ms-blink 0.6s steps(2) infinite; }
 @keyframes ms-blink { 50% { opacity: 0.45; } }
 #mode-markers, #ping-markers, #hint-markers { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.mode-marker { position: absolute; transform: translate(-50%, -100%); text-align: center; font: 700 12px var(--font-display); text-shadow: 0 1px 3px #000; }
+/* (Its own width: near the right edge the label had only the room to it, and "32" and "m" stood on two rows.) */
+.mode-marker { position: absolute; width: max-content; max-width: 140px; transform: translate(-50%, -100%); text-align: center; font: 700 12px var(--font-display); text-shadow: 0 1px 3px #000; }
 .mode-marker b { display: block; font-size: 20px; line-height: 22px; }
 .mode-marker span { color: #f2f2f2; }
 .mode-marker i { display: none; }
@@ -1983,8 +2004,13 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 #profile-card .pc-match { color: var(--cyan); }
 #profile-card .pc-level { padding: 0 6px; border: 1px solid rgba(255, 201, 60, 0.6); border-radius: 3px; color: #ffc93c; font: 700 11px var(--font-display); font-style: normal; letter-spacing: 0.06em; text-transform: uppercase; }
 #profile-card .pc-where { margin-left: 6px; font-size: 11px; }
+/* Four players with the vote and the awards up: your profile on one line, so all four rows fit above them. */
+#hud.hud-quads.vote-on.awards-on #profile-card { margin-top: 4px; padding: 3px 6px; font-size: 11px; }
+#hud.hud-quads.vote-on.awards-on #profile-card img { display: none; }
+#hud.hud-quads.vote-on.awards-on #profile-card .pc-text { flex-direction: row; flex-wrap: wrap; column-gap: 10px; }
 .sb { --sb-row: 26px; --sb-font: 14px; font-family: var(--font-display); font-variant-numeric: tabular-nums; min-width: 0; }
 .sb.sb-dense { --sb-row: 20px; --sb-font: 12.5px; }
+.sb-result { flex: none; margin: 0 2px 4px; font: italic 700 22px/1.15 var(--font-display); letter-spacing: 0.03em; color: var(--text); text-transform: uppercase; }
 .sb-head { flex: none; margin: 0 2px 8px; font: 600 13px var(--font-display); letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sb-body { flex: 0 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(var(--sb-cols, 1), minmax(0, 1fr)); grid-auto-rows: minmax(0, auto); gap: 10px 14px; overflow: hidden; }
 /* Free-for-all and co-op: the whole list scrolls as one (columns stay aligned). */
@@ -2054,8 +2080,9 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 .sb-row.dead .sb-nm, .sb-row.dead .sb-mark { opacity: 0.45; }
 .sb-row.dead .sb-nm { text-decoration: line-through; text-decoration-color: rgba(230, 240, 255, 0.35); }
 /* You: highlighted, and sticky at the list's top or bottom edge when it would scroll away. */
-.sb-row.me { position: sticky; top: calc(var(--sb-row) - 4px); bottom: 0; z-index: 1; background: linear-gradient(90deg, rgba(0, 209, 255, 0.28), rgba(0, 209, 255, 0.12)) , var(--surface-1); box-shadow: inset 3px 0 0 var(--cyan); color: var(--cyan); }
-.sb-ffa .sb-row.me, .sb-coop .sb-row.me { top: 0; }
+.sb-row:is(.me, .who-you) { position: sticky; top: calc(var(--sb-row) * (1 + var(--own-above, 0)) - 4px); bottom: calc(var(--sb-row) * var(--own-below, 0)); z-index: 1; }
+.sb-row.me { background: linear-gradient(90deg, rgba(0, 209, 255, 0.28), rgba(0, 209, 255, 0.12)) , var(--surface-1); box-shadow: inset 3px 0 0 var(--cyan); color: var(--cyan); }
+:is(.sb-ffa, .sb-coop) .sb-row:is(.me, .who-you) { top: calc(var(--sb-row) * var(--own-above, 0)); }
 .sb-row.me .sb-nm { font-weight: 700; }
 /* You (each split-screen seat) and the other people (owner, 2026-12-13: the awards' highlight, game/awardWho.ts): bright green, darker green, a tag; bots plain. */
 .sb-row.who-you { background: linear-gradient(90deg, rgba(62, 232, 106, 0.26), rgba(62, 232, 106, 0.1)), var(--surface-1); box-shadow: inset 3px 0 0 #3ee86a; color: #3ee86a; }
@@ -2083,18 +2110,21 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
   #profile-card .pc-who b { font-size: 12px; }
   .sb { --sb-row: 18px; --sb-font: 12px; }
   .sb.sb-dense { --sb-row: 16px; --sb-font: 11px; }
+  .sb-result { margin-bottom: 2px; font-size: 16px; }
   .sb-head { margin-bottom: 4px; font-size: 11px; }
   .sb-body { gap: 6px 8px; }
   .sb-ghead { padding: 2px 6px 1px; }
   .sb-gname { font-size: 12px; }
   .sb-gscore { font-size: 16px; }
   .sb-row { padding: 0 5px; column-gap: 4px; }
+  /* With the vote under it: the rows before your profile and the line that says there's a vote. */
+  #hud.vote-on #scoreboard :is(#profile-card, .sb-note) { display: none; }
 }
 /*
  * In the pause menu: the menu's width, shrinking to the room left under the
  * buttons (so its lists scroll and your row stays in view) before the menu scrolls.
  */
-#pause .pause-scores .sb-head { display: none; }
+#pause .pause-scores :is(.sb-result, .sb-head) { display: none; }
 #pause .pause-body:has(> .pause-sec[data-sec='match']:not([hidden])) { display: flex; flex-direction: column; }
 #pause .pause-sec[data-sec='match'] { flex: 0 1 auto; min-height: 0; }
 #pause .pause-scores.sb:not(:empty) { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 92px; max-height: 56vh; }
@@ -2598,6 +2628,7 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
 #map-vote .mv-hint { margin: 6px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
 /* The awards up without the vote: the board sits above them (awardsHud.ts sets --awards-h). */
 #hud.awards-on:not(.vote-on) #scoreboard { top: 10px; transform: translateX(-50%); max-height: calc(93vh - var(--awards-h, 0px) - 18px); }
+#hud.sb-final .sb-head { white-space: normal; }
 #hud.vote-on #scoreboard { top: 10px; transform: translateX(-50%); max-height: calc(100vh - var(--vote-h, 250px) - var(--awards-h, 0px) - 24px); }
 #hud.vote-on #match-awards { bottom: calc(var(--vote-h, 250px) + 4px); top: auto; width: min(860px, calc(100vw - 32px)); padding: 6px 10px 8px; gap: 6px 8px; }
 #hud.vote-on #match-awards .award { min-width: 150px; padding: 4px 8px 4px 4px; }
@@ -2625,12 +2656,14 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
   #map-vote .mv-hint { display: none; }
   #map-vote .mv-card { padding-bottom: 5px; }
   #hud.vote-on #match-awards { display: none; }
+  /* (Their room goes with them: it was measured before the vote opened.) */
+  #hud.vote-on { --awards-h: 0px !important; }
 }
 #match-awards h3 { flex-basis: 100%; margin: 0 0 2px; text-align: center; font: 700 15px var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: #ffc93c; }
 /* The post-match screen (game/progressScreen.ts; owner, 2026-11-28): after the scoreboard, your XP and level. A
    level-up warms the panel's edge to gold once, eased in (Reduce flashing: slower and dimmer); nothing blinks. */
 #match-progress { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 24px); overflow: auto; box-sizing: border-box; padding: 14px 18px 16px; background: rgba(12, 16, 26, 0.94); border: 1px solid var(--line); border-top: 3px solid var(--cyan); font: 500 14px var(--font-display); color: #e8eef7; box-shadow: 0 0 0 0 rgba(255, 201, 60, 0); transition: box-shadow 0.9s ease-in, border-color 0.9s ease-in; }
-#hud.progress-on #match-awards, #hud.progress-on #banner { visibility: hidden; }
+#hud.progress-on #match-awards, #hud.progress-on #banner, #hud.sb-final :is(#banner, #death-recap) { visibility: hidden; }
 #match-progress .mp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 #match-progress h3, #match-progress h4 { margin: 0; font: 700 15px var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--cyan); }
 #match-progress .mp-gain { font: 700 26px var(--font-display); color: #ffc93c; }
@@ -3027,7 +3060,7 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-split { overflow: hidden; }
 #hud.hud-seat { border-top: 2px solid #05080a; }
 #hud.hud-seat #loading-screen, #hud.hud-seat #scoreboard, #hud.hud-seat #perf,
-#hud.hud-seat #countdown, #hud.hud-seat #countdown-info, #hud.hud-seat #banner, #hud.hud-seat #scorebar,
+#hud.hud-seat #countdown, #hud.hud-seat #countdown-info, #hud.hud-seat #banner:not(.own), #hud.hud-seat #scorebar,
 #hud.hud-seat #objectives, #hud.hud-seat #sc-timers { display: none !important; }
 /* Three and four (quarters; docs/SPLIT_SCREEN.md, "Seams" and "The HUD"): each view framed in its seat's colour with
    its number in its outer top corner (couch.ts SEAT_COLORS: the number and the corner say the same for players who
@@ -3046,6 +3079,8 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-quads.hud-seat #feed { display: none; }
 #hud.hud-quads:not(.hud-seat) #feed { position: fixed; z-index: 6; top: calc(50% + 36px); right: auto; left: 50%; transform: translateX(-50%); align-items: center; font-size: 12px; }
 #hud.hud-quads:not(.hud-seat) #feed div:nth-child(n + 4) { display: none; }
+/* (The final board lies where they are, and carries the scores itself.) */
+#hud.hud-quads.sb-final :is(#scorebar, #feed), #hud.sb-final .fight-hint, :root:has(#hud.sb-final) #message { visibility: hidden; }
 #hud.hud-three:not(.hud-seat) #feed { top: calc(50% + 40px); left: auto; right: 12px; transform: none; align-items: flex-end; }
 #couch-panel { position: fixed; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 24px; padding: 10px 12px; background: #0b0f1a; box-shadow: inset 0 0 0 2px #1d2536; pointer-events: none; }
 #couch-panel-map { height: 100%; max-width: 62%; aspect-ratio: 4 / 3; border-radius: 4px; }
@@ -3060,7 +3095,12 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 /* What is the whole screen's, not one view's (the loading screen and its board, the scoreboard, the countdown, the
    match's banner; after a match its card, the awards and the vote on the next map), stays over the whole screen, centred
    on it; the other views' HUDs wait under the loading screen. */
-#hud.hud-split:not(.hud-seat) :is(#loading-screen, #scoreboard, #countdown, #countdown-info, #banner, #match-progress, #match-awards, #map-vote) { position: fixed; }
+#hud.hud-split:not(.hud-seat) :is(#loading-screen, #scoreboard, #countdown, #countdown-info, #banner:not(.own), #match-progress, #match-awards, #map-vote) { position: fixed; }
+/* Your own wait ("Out until the next round") stands in your own view, under its messages. */
+#hud.hud-split #banner.own { top: 42%; font-size: 24px; }
+/* The box about your last death: under that line and the one that says who you watch (a short view has no room for it; the feed says it). */
+#hud.hud-split #death-recap { bottom: 44px; }
+@media (max-height: 520px) { #hud.hud-split #death-recap { display: none; } }
 #hud:has(#loading-screen:not([hidden])) ~ #hud.hud-seat { visibility: hidden; }
 /* A player's wheels open in their own view, sized to it. */
 #hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) { position: absolute; }
@@ -3071,7 +3111,7 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-centre b { font-size: 12px; }
 #hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-centre small { font-size: 10px; }
 /* The message line sits under the mode's status strip (20% of a half-height view is on top of it). */
-#hud.hud-split #message { top: 104px; }
+#hud.hud-split #message { top: max(104px, calc(var(--under, 0px) + 8px)); max-width: 92%; }
 /* Sound captions in a split view: just under the Use prompt (bottom: 96px put them on it in a half-height box), a size smaller. */
 #hud.hud-split #captions { bottom: auto; top: calc(50% + 64px); }
 #hud.hud-split #captions .cap { font-size: 14px; padding: 2px 9px; }
@@ -3178,6 +3218,10 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   /* (Not while the first visit's line is up: it sits where the card would.) */
   #menu:has(#setup-note) .home .featured { display: none; }
   .home .featured .featured-pic { height: 120px; }
+  /* Its buttons are below the fold here: the page scrolls to them. */
+  #menu .screen.home { overflow: hidden auto; }
+  /* (No room for the key hints; a touch screen never has them.) */
+  .menu-footer .hintbar { display: none; }
   #menu .screen-head h2 { white-space: nowrap; font-size: clamp(18px, 6.2vw, 26px); }
   #menu .screen-head h2 br { display: none; }
   #menu .screen-head { flex-wrap: nowrap; }
