@@ -3211,6 +3211,8 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-four .vit-row { gap: 6px; }
 #hud.hud-four .vit-row b { min-width: 40px; font-size: 22px; }
 #hud.hud-four .vit-row.hp b::before { font-size: 12px; }
+/* (30 and below: the number red with its bar, as the rounds are; the bar alone is a few pixels then.) */
+#hud.hud-four .vit-row.hp:has(#health-bar.low) b { color: var(--error); }
 #hud.hud-four .vit-row.ar b { font-size: 14px; }
 #hud.hud-four #vitals .bar { width: 50px; }
 /* Rounds: loaded, reserve, grenades and the second trigger's on one row; the gun's name and its modes as it changes. */
@@ -3222,7 +3224,7 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-four #ammo-reserve { font-size: 15px; }
 #hud.hud-four #throwable { margin-left: 4px; padding-left: 8px; font-size: 15px; }
 #hud.hud-four #ammo:not(.named) :is(#weapon-name, #fire-mode) { display: none; }
-#hud.hud-four #ammo-alt { font-size: 12px; }
+#hud.hud-four :is(#ammo-alt, #weapon-name, #fire-mode, #fire-mode kbd) { font-size: 12px; }
 #hud.hud-four #ammo:not(.named) #ammo-alt { font-size: 0; letter-spacing: 0; }
 #hud.hud-four #ammo:not(.named) #ammo-alt[data-left]:not([data-left=''])::after { content: 'ALT ' attr(data-left); font-size: 12px; letter-spacing: 0.06em; }
 #hud.hud-four #weapon-bar { display: none; }

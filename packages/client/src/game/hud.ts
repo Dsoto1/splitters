@@ -866,11 +866,14 @@ export class Hud {
     setTitle(this.throwEl, t ? `${t.kind === 'mine' ? 'Proximity mines' : 'Grenades'} (hold ${hintKey('throw')} to aim, let go to throw)` : '');
   }
 
-  /** The name over the count. Four players show it only for a moment after it changes (`.named`; style.css, .hud-four). */
+  /** The name over the count. Four players show it, and the fire mode, only for a moment after either changes (`.named`; style.css, .hud-four). */
   private namedTimer = 0;
   private nameWeapon(name: string): void {
     if (this.weaponName.textContent === name) return;
     this.weaponName.textContent = name;
+    this.openNamed();
+  }
+  private openNamed(): void {
     if (!this.four) return;
     const box = this.$('ammo');
     box.classList.add('named');
@@ -929,6 +932,7 @@ export class Hud {
       this.fireModeEl.classList.remove('switched');
       void this.fireModeEl.offsetWidth;
       this.fireModeEl.classList.add('switched');
+      this.openNamed();
     }
   }
 

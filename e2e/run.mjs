@@ -27331,6 +27331,9 @@ async function compactFour(page) {
   }, slots);
   const asked = await seen({ prompt: 'the ', strip: 'Round' });
   check(!!asked.prompt && asked.prompt.every((p, k) => /the \w/.test(p) === (k === who.i)) && asked.roles.every((x, k) => x === who.roles[k]) && asked.strip.some((x) => /\d of \d+ rescued/.test(x)) && asked.strip.some((x) => /^\d+ to win$/.test(x)) && asked.own.every((x) => !/Round|rescued|standing/.test(x)), `four players: the round and the hostages once at the seam, each one's part on their badge, and the use prompt in one view only (${JSON.stringify({ who, asked })})`);
+  // (View 3 takes up a gun with more than one fire mode, for the look below.)
+  await sim(page, (m, me, slot) => m.give(m.combatants().find((c) => c.slot === slot), 'core.battle_rifle'), slots[2]);
+  await page.waitForFunction(() => { const s = window.__couch.seats[1].seat; const c = [...s.local.inventory.keys()].find((k) => k === 49); if (c && s.local.held !== c) s.ask(c); return s.local.held === 49 && !!s.local.fireMode() && !!s.hud.$('fire-mode').textContent; }, null, { timeout: T(20000), polling: 'raf' }).catch(() => {});
   // Everything at once, at both sizes: the feed, the match's news, a wheel, a minimap switched on, a message in each view.
   const size = page.viewportSize();
   for (const [w, h] of [[1600, 900], [1280, 720]]) {
@@ -27348,6 +27351,8 @@ async function compactFour(page) {
       window.__couch.seats[0].seat.input.openWheelFrom('pad', 'weapon');
       seats[3].minimap.show(true);
       seats[2].minimap.show(true);
+      // (View 3 switches its fire mode: the mode and the gun's name come up over the rounds for a moment.)
+      window.__couch.seats[1].seat.local.cycleFireMode();
       requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => {
         const rect = (e) => { const b = e?.getBoundingClientRect(); return b && b.width && b.height ? [b.left, b.top, b.right, b.bottom].map(Math.round) : null; };
         const hit = (a, b) => !!a && !!b && a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1;
@@ -27366,12 +27371,12 @@ async function compactFour(page) {
         }
         const inView = huds.every((h) => { const v = rect(h); return [...h.querySelectorAll('.seat-tag, .seat-role, #vitals, #ammo')].every((e) => { const b = rect(e); return !!b && b[0] >= v[0] && b[1] >= v[1] && b[2] <= v[2] && b[3] <= v[3]; }); });
         window.__couch.seats[0].seat.input.closeWheel(false);
-        const there = { ring: !!ring, map: !!rect(huds[3].querySelector('#minimap')), feed: !!all[2][1], strip: all[0][1] };
+        const there = { ring: !!ring, map: !!rect(huds[3].querySelector('#minimap')), feed: !!all[2][1], strip: all[0][1], mode: rect(huds[2].querySelector('#fire-mode')) && huds[2].querySelector('#fire-mode').textContent };
         done({ over, small: [...new Set(small)], inView, there, vitals: huds.map((h) => rect(h.querySelector('#vitals'))).map((b) => b[2] - b[0]) });
       })));
     }));
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-four-hud-${w}.png` });
-    check(r.there.ring && r.there.map && r.there.feed && !!r.there.strip && r.over.length === 0 && r.inView && r.small.length === 0 && r.vitals.every((x) => x < 170), `four players, ${w}×${h}: the strip, its news, the feed, a wheel, the minimaps, badges, health and rounds lie clear of one another, no text under 12 px (${JSON.stringify(r)})`);
+    check(r.there.ring && r.there.map && r.there.feed && !!r.there.mode && !!r.there.strip && r.over.length === 0 && r.inView && r.small.length === 0 && r.vitals.every((x) => x < 170), `four players, ${w}×${h}: the strip, its news, the feed, a wheel, the minimaps, badges, health, rounds and a fire mode just switched lie clear of one another, no text under 12 px (${JSON.stringify(r)})`);
     await page.evaluate(() => { for (const s of [window.__couch.seats[1], window.__couch.seats[2]]) s.seat.hud.minimap.show(false); });
   }
   await page.setViewportSize(size);
