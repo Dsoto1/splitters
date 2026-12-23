@@ -27,6 +27,7 @@ import { reduceFlashing } from './reduceFlashing.ts';
 import { inLake, lakeAsBox, lakeOf, pathGeometry, riverDepth, terrainHeightAt, type RiverLine, type LakeFlood, type Liquid, type MapDocument, type TerrainData, type Vec3, type WaterEntity, type WorldBox } from '@tiletrigger/shared';
 import { loadGraphicsQuality, type GraphicsQuality } from './atmosphere.ts';
 import { wholeSceneDepth } from './sceneDepth.ts';
+import { shoreDistances } from './shoreDistance.ts';
 
 /**
  * Better liquids. Water (and swamp, and tinted water) is one small shader:
@@ -50,10 +51,14 @@ import { wholeSceneDepth } from './sceneDepth.ts';
 
 const PI = Math.PI;
 
+/** How far from a shore its foam lies whole, and where it has gone (m). */
+const SHORE_FOAM = [2.5, 5] as const;
+
 Effect.ShadersStore.ttLiquidVertexShader = `
 precision highp float;
 attribute vec3 position;
 attribute float depth;
+attribute float shore;
 #ifdef FALLS
 attribute vec2 uv;
 attribute vec2 fall;
@@ -65,12 +70,14 @@ uniform mat4 view;
 uniform mat4 viewProjection;
 varying vec3 vWorld;
 varying float vDepth;
+varying float vShore;
 varying float vViewZ;
 varying vec4 vClip;
 void main(void) {
   vec4 w = world * vec4(position, 1.0);
   vWorld = w.xyz;
   vDepth = depth;
+  vShore = shore;
 #ifdef FALLS
   vUv = uv;
   vFall = fall;
@@ -84,6 +91,7 @@ Effect.ShadersStore.ttLiquidFragmentShader = `
 precision highp float;
 varying vec3 vWorld;
 varying float vDepth;
+varying float vShore;
 varying float vViewZ;
 varying vec4 vClip;
 uniform vec3 eye;
@@ -120,6 +128,14 @@ uniform sampler2D mirrorSampler;
 #endif
 #ifdef SCENE_DEPTH
 uniform sampler2D depthSampler;
+uniform mat4 viewProjection;
+// 1 where something stands up through the water at 'p' (on its surface): the scene there is nearer than the water, but
+// not by so much that it is only something in front of it.
+float standing(vec3 p) {
+  vec4 c = viewProjection * vec4(p, 1.0);
+  float z = texture2D(depthSampler, c.xy / c.w * 0.5 + 0.5).r;
+  return z > 0.0 && z < c.w && z > c.w - 1.2 ? 1.0 : 0.0;
+}
 #endif
 #if defined(MIRROR) || defined(SCENE_DEPTH)
 // 1 with one view; 0 with more (split screen): the mirror and the scene depth are drawn for the first seat's eye only,
@@ -216,6 +232,16 @@ void main(void) {
   // Soft foam along the shore and round anything standing in the water.
   float shore = 1.0 - smoothstep(0.0, foamWidth, depthHere);
   float lace = texture2D(waveSampler, vWorld.xz * 0.45 + vec2(time * 0.03, -time * 0.02)).a;
+  // Only near a shore: a wide sheet of shallow water was foam from edge to edge (SHALLOW-WHITE).
+  float near = 1.0 - smoothstep(${SHORE_FOAM[0].toFixed(1)}, ${SHORE_FOAM[1].toFixed(1)}, vShore);
+#ifdef SCENE_DEPTH
+  // (Away from one, round what stands in it: a boat's side, a wader. The lace varies how far, so its edge is ragged.)
+  if (oneEye > 0.5 && near < 1.0 && shore > 0.0) {
+    float r = 0.2 + 0.5 * lace;
+    near = max(near, min(1.0, standing(vWorld + vec3(r, 0.0, 0.0)) + standing(vWorld - vec3(r, 0.0, 0.0)) + standing(vWorld + vec3(0.0, 0.0, r)) + standing(vWorld - vec3(0.0, 0.0, r))));
+  }
+#endif
+  shore *= near;
   float foam = shore * smoothstep(0.55, 0.8, lace + shore * 0.45 + 0.1 * sin(time * 1.3 + vWorld.x * 0.7));
   col = mix(col, vec3(0.92, 0.95, 0.96) * ambient, foam);
   alpha = max(alpha, foam * 0.92);
@@ -368,6 +394,8 @@ export class WaterVisuals {
       return mesh;
     }
     mesh.setVerticesData('depth', depths, false, 1);
+    // (A river's banks are never far: its foam goes by its depth alone.)
+    mesh.setVerticesData('shore', depths.map(() => 0), false, 1);
     if (r.falls.length) mesh.setVerticesData('fall', falls, false, 2);
     // Downstream: from its first point to its last.
     const a = g.samples[0]!, b = g.samples[g.samples.length - 1]!;
@@ -455,6 +483,7 @@ export class WaterVisuals {
     vd.normals = normals;
     vd.applyToMesh(mesh);
     mesh.setVerticesData('depth', depths, false, 1);
+    mesh.setVerticesData('shore', shoreDistances(depths, nx + 1, nz + 1, w / nx, d / nz, SURFACE[e.liquid].foam), false, 1);
     mesh.isPickable = false;
     const material = this.material(e.liquid, color, top, w * d);
     mesh.material = material;
@@ -512,7 +541,7 @@ export class WaterVisuals {
     const defines = [...(emissive ? ['#define EMISSIVE'] : []), ...(sky ? ['#define SKY'] : []), ...(mirror ? ['#define MIRROR'] : []), ...(sceneDepth ? ['#define SCENE_DEPTH'] : []), ...(river?.falls ? ['#define FALLS'] : [])];
     const samplers = ['waveSampler', ...(sky ? ['skySampler'] : []), ...(mirror ? ['mirrorSampler'] : []), ...(sceneDepth ? ['depthSampler'] : [])];
     const m = new ShaderMaterial(`liquid_${liquid}_${this.materials.length}`, this.scene, { vertex: 'ttLiquid', fragment: 'ttLiquid' }, {
-      attributes: ['position', 'depth', ...(river?.falls ? ['uv', 'fall'] : [])],
+      attributes: ['position', 'depth', 'shore', ...(river?.falls ? ['uv', 'fall'] : [])],
       uniforms: ['world', 'view', 'viewProjection', 'eye', 'time', 'shallowColor', 'deepColor', 'sunDir', 'sunColor', 'ambient', 'horizon', 'clarity', 'reflectivity', 'flow', 'flowDir', 'waveScale', 'foamWidth', 'alphaMax', 'glow', 'fog', 'fogColor', 'toneMap', 'skyLevel', 'falls', ...(mirror || sceneDepth ? ['oneEye'] : [])],
       samplers,
       defines,
