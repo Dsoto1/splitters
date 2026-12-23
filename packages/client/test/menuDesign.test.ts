@@ -70,10 +70,11 @@ describe("the design's sheet (frontend/design/menuDesign.css)", () => {
 });
 
 describe("Match Setup's words (frontend/design/matchSetup.ts, setupTabs.ts)", () => {
-  it('names whose map it is, our own by the name of the game, nobody when the map names nobody', () => {
+  it('names whose map it is as the map has it, nobody when the map names nobody', () => {
     expect(creatorLine('Tile Trigger')).toBe('Map by Tile Trigger');
-    expect(creatorLine('ChronoSplit')).toBe('Map by Tile Trigger');
     expect(creatorLine('  Ana Mapper ')).toBe('Map by Ana Mapper');
+    // (Whatever they call themselves, the game's own old name too: nobody's author line is rewritten.)
+    expect(creatorLine('ChronoSplit')).toBe('Map by ChronoSplit');
     expect(creatorLine('  ')).toBe('');
     expect(creatorLine(undefined)).toBe('');
   });

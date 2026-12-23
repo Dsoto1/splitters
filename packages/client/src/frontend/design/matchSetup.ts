@@ -43,8 +43,8 @@ export interface MatchSetupView {
   draw(p: SetupParts, shipped: boolean, foot: FootParts, besides: Besides & { about: AboutMap }): void;
 }
 
-/** Whose map it is, in a line. (Our own maps were signed with the game's old name once.) */
-export const creatorLine = (author: string | undefined): string => (author?.trim() ? `Map by ${author.trim() === 'ChronoSplit' ? 'Tile Trigger' : author.trim()}` : '');
+/** Whose map it is, in a line: the author as the map's file has it, or nothing where the file names nobody. */
+export const creatorLine = (author: string | undefined): string => (author?.trim() ? `Map by ${author.trim()}` : '');
 
 export function matchSetup(o: MatchSetupOptions): MatchSetupView {
   // ---- the map picked: its picture, name, who plays there, the size, whose map it is
