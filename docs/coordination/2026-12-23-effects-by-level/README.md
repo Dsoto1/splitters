@@ -1,6 +1,6 @@
 # BLAST-DARK: effects by graphics level (a study, nothing to land before the owner has chosen)
 
-## Third round (16:05 UTC): what warns is never fainter. This is the proposal now
+## Third round (15:50 UTC): what warns is never fainter. This is the proposal now
 
 `owner-sheet.jpg` (made again), `toxic-night.jpg` (Medium today, High today, High proposed); code `proto/effects-by-level` ae1a15a5b, real build. Below it the second round, whose code is the same but for this rule; its figures for the toxic cloud and for High's darker fire no longer hold.
 
@@ -22,7 +22,7 @@ It also lifts the see-through parts of the fires: wreck fire at night 164 94 33 
 **Reduce flashing on and off, High, noon and night** (58 pairs of pictures): the brightest pixel rises by at most 0.6 of 255, the 99th percentile by 0, the mean by 0.3. Single smoke pixels gain up to 24. Low and Medium are as in the second round. The flicker flows have not run.
 
 ---
-## Second round (14:50 UTC): the hue is kept. what follows below it is the first round
+## Second round (14:50 UTC): the hue is kept. What follows below it is the first round
 
 `owner-sheet.jpg`, code `proto/effects-by-level` fd8d5a0a8, every picture from a real build of it ("today" is the same build with the change switched off).
 
