@@ -934,8 +934,8 @@ export function optionSwitch(id: string, label: string, tip: string, on: boolean
  * drop-downs). `value`: undefined the map's own; `mapLabel`: the map's weather in a few words (on the "Map" chip).
  * IDs: `${id}` the row, each chip's data-value ('map' for the map's own).
  */
-export function weatherSelect(value: string | undefined, mapLabel: string, onChange: (v: string | undefined) => void, id?: string): HTMLElement {
-  const box = choice([['map', `Map (${mapLabel})`], ...WEATHER_CHOICES.map((w) => [w, WEATHER_PRESETS[w].label] as const)], isWeatherChoice(value) ? value : 'map', (v) => onChange(v === 'map' ? undefined : v), id);
+export function weatherSelect(value: string | undefined, mapLabel: string, onChange: (v: string | undefined) => void, id?: string, make: SetupKit['choice'] = choice): HTMLElement {
+  const box = make([['map', `Map (${mapLabel})`], ...WEATHER_CHOICES.map((w) => [w, WEATHER_PRESETS[w].label] as const)], isWeatherChoice(value) ? value : 'map', (v) => onChange(v === 'map' ? undefined : v), id);
   box.classList.add('wrap');
   return box;
 }
@@ -945,9 +945,9 @@ export function weatherSelect(value: string | undefined, mapLabel: string, onCha
  * map's own, 0 off; `mapMinutes`: the map's own (0 off; a map that names none cycles over 24 min), on the "Map" chip. IDs: `${id}` the row, each chip's
  * data-value ('map', 'off' or the minutes).
  */
-export function dayCycleSelect(value: number | undefined, mapMinutes: number, onChange: (v: number | undefined) => void, id?: string): HTMLElement {
+export function dayCycleSelect(value: number | undefined, mapMinutes: number, onChange: (v: number | undefined) => void, id?: string, make: SetupKit['choice'] = choice): HTMLElement {
   const label = (m: number) => (m > 0 ? `${m} min` : 'Off');
-  const box = choice([['map', `Map (${label(mapMinutes)})`], ['off', 'Off (fixed time)'], ...DAY_CYCLE_LENGTHS.map((m) => [String(m), label(m)] as const)], value === undefined ? 'map' : value === 0 ? 'off' : String(value), (v) => onChange(v === 'map' ? undefined : v === 'off' ? 0 : Number(v)), id);
+  const box = make([['map', `Map (${label(mapMinutes)})`], ['off', 'Off (fixed time)'], ...DAY_CYCLE_LENGTHS.map((m) => [String(m), label(m)] as const)], value === undefined ? 'map' : value === 0 ? 'off' : String(value), (v) => onChange(v === 'map' ? undefined : v === 'off' ? 0 : Number(v)), id);
   box.classList.add('wrap');
   return box;
 }
@@ -960,10 +960,22 @@ export const dayCycleLabel = (v: number | null | undefined): string => (v === nu
  * the map's default; `mapSet`: the map's own (its name on the "Map" chip, so the setup shows what it is).
  * IDs: `${id}` the row, each chip's data-value ('map' for the map's default).
  */
-export function weaponSetSelect(value: string | undefined, mapSet: string, onChange: (v: string | undefined) => void, id?: string, disabled?: string | null): HTMLElement {
+export function weaponSetSelect(value: string | undefined, mapSet: string, onChange: (v: string | undefined) => void, id?: string, disabled?: string | null, make: SetupKit['choice'] = choice): HTMLElement {
   const own = getWeaponSet(mapSet);
-  const box = choice([['map', `Map (${own.name})`], ...weaponSetList().map((w) => [w.id, w.name] as const)], isWeaponSetId(value) ? value : 'map', (v) => onChange(v === 'map' ? undefined : v), id, disabled);
+  const box = make([['map', `Map (${own.name})`], ...weaponSetList().map((w) => [w.id, w.name] as const)], isWeaponSetId(value) ? value : 'map', (v) => onChange(v === 'map' ? undefined : v), id, disabled);
   box.classList.add('wrap');
   for (const b of box.querySelectorAll<HTMLElement>('button')) if (!b.title) b.title = (b.dataset.value === 'map' ? own : getWeaponSet(b.dataset.value!)).blurb;
   return box;
 }
+
+/**
+ * The controls a setup is drawn with (frontEnd.ts setupParts): today's look, below, or another layout's own. They take the
+ * same arguments, so a setting's id, tip and what it does are written once.
+ */
+export interface SetupKit {
+  stepper(o: StepperOptions): HTMLElement;
+  choice<T extends string>(options: readonly ChoiceOption<T>[], value: T, onChange: (v: T) => void, id?: string, disabled?: string | null): HTMLElement;
+  ruleSwitch(id: string, label: string, on: boolean, onToggle: (on: boolean) => void, disabled?: string | null): HTMLElement;
+}
+
+export const TODAYS_KIT: SetupKit = { stepper, choice, ruleSwitch };
