@@ -1210,9 +1210,14 @@ export class MatchHost {
       if (key) keys.set(r.slot!, key);
     }
     const hashed = (key: string | null | undefined) => (key ? handoffKey(key) : null);
-    const keyOf = (c: Combatant) => hashed(keys.get(c.slot) ?? (c === me ? this.opts.selfKey : c.away?.key));
+    // One account on two devices, this one and a friend's: its key brings the friend back to their own place (among friends
+    // an account has one), so this page's player goes without. Where that friend takes over, they need no key.
+    const hosts = hashed(this.opts.selfKey);
+    const theirs = [...[...keys].flatMap(([slot, k]) => (slot === successor ? [] : [k])), ...match.combatants().map((c) => c.away?.key)];
+    const mine = theirs.some((k) => hashed(k) === hosts) ? null : hosts;
+    const keyOf = (c: Combatant) => (c === me ? mine : hashed(keys.get(c.slot) ?? c.away?.key));
     // Who left play in the match and may be back in it (this browser's own player keeps its slot while it watches).
-    const lf = match.checkpointLeavers((slot) => hashed(keys.get(slot) ?? (slot === me?.slot ? this.opts.selfKey : null)), successor);
+    const lf = match.checkpointLeavers((slot) => (slot === me?.slot ? mine : hashed(keys.get(slot))), successor);
     // Team scores: an objective mode's, or Team Deathmatch's ledger (Match.teamScores), so the successor keeps them as earned.
     const teams = match.teams ? [...match.teamScores()] : undefined;
     const carry = match.mode?.carryTimes?.().filter(([, s]) => s > 0);
