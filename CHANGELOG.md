@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: in MapMaker, a building's card says when its ground floor hangs in the air: a room drawn from Level 8 up, or a structure placed on an upper level, with nothing right under it. It said so only of upper floors with their supports off.
 - Fixed: in MapMaker, the question before a change of Structure theme says that "Keep current look" doesn't keep the frames of doors and windows in built walls: they take the new theme's trim.
 - Fixed: in MapMaker, a change that can't be made is refused in a right sentence. "Can't building plinth: …" reads "Building plinth: nothing changed. …" now, and so for every name of a thing (Stair type, Weapon set, Clouds, a wall or a room you draw…).
 - MapMaker: a map's file keeps its sections in one order, so a file saved after one small change (a walk's point moved, a set piece placed) differs from the last only where the change is. It had moved the whole section to the end of the file.

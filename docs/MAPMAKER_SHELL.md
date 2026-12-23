@@ -163,7 +163,10 @@ The switches are stored per building in v65's `building.off` (`ceilings`, `suppo
 - **Checks** on the card: **Walkable** (every floor can be walked to from the ground storey's doorways and open sides,
   through doorways and open edges, up and down the stairs from where you step onto them; a flight whose first step is
   against a wall says so), **Headroom** (a stair whose stairwell is closed over it, or with no floor at its top) and
-  **Air** (a storey in the air with Supports off). In bay names: "Level 1: 3 bays can't be walked to … (C4, C5, D4)".
+  **Air** (a floor in the air: an upper storey's with its supports off, or the building's own ground floor on an upper
+  level, as a room drawn from Level 8 up has it, with nothing within the level under it: no ground, roof, set piece,
+  tile, block or prop). In bay names: "Level 1: 3 bays can't be walked to … (C4, C5, D4)". They are on the card only:
+  the Problems list doesn't run them (`placedChecks`, `editor/adapting.ts`; a card on St. Jasper's takes 1 to 2 ms).
 - **More's** Add supports, Add ceiling and Build up are hidden while only buildings of parts are selected (they adapt by
   themselves; asked anyway, a toast says how), and stay for tiles, blocks and set pieces of tiles.
 
