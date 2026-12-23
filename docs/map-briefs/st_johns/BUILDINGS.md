@@ -51,8 +51,9 @@ Counted with the chapel's draft in place:
 props and 342 solid blocks today, so rebuilding them gives the room the others need.
 
 **Harlan Pryce, tried on top of the chapel (23 December):** the officers' floor with lane A's in-house furniture, the west
-wing, the windows on both ends and that hall's doubled walls taken out run as one list of 105 steps. The map then has 3,003
-solid blocks and 1,509 props, so that draft has to give up 3 blocks and 9 props before it is shown.
+wing, the windows on both ends and that hall's doubled walls taken out, as one list. It was 3 solid blocks and 9 props over, so
+four bays upstairs give up what nobody can reach: the closets, the desks and the inner wall of their shut rooms. With that,
+109 steps, the map has 2,999 solid blocks and 1,493 props.
 
 ## The order I propose
 

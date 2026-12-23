@@ -368,16 +368,16 @@ nor hill moves.
 | Kinds of prop (limit 120) | 120 | 122 |
 | Lights (limit 256) | 171 | 191 |
 | Draws | 131 | 133 |
-| Three matches of Capture the Flag with 24 bots, 4 minutes each: kills | 441 | 434 |
-| … flags taken, brought home | 2, 2 | 4, 1 |
-| … killed on arriving | 4 | 0 |
+| Eleven matches of Capture the Flag with 24 bots, 4 minutes each: kills | 1,663 | 1,620 |
+| … flags taken, brought home | 19, 5 | 12, 2 |
+| … killed on arriving | 10 | 4 |
 
 The mean way from a start to a flag or hill grows by 0.5 m. Eight of the 205 grow by more than 5 m, the longest by 20 m
 (starts north-east of the chapel that now walk round its longer side). `validate-map` gives one warning, the two kinds of
 prop; the warning about solid blocks that today's map has is gone.
 
-The ways, the traps and the counts are from the final draft, on main `a749d4fb7`. The three matches were played before its
-last mends (the ground and the walk before the porch, the walk at the north-east corner, the aisles' west ends).
+All of it is from the final draft, on main `a749d4fb7`. No route search failed in any match, and the server's work a tick is
+the same. Flags are taken so rarely that eleven matches can't tell 19 from 12: today's map had 7 of its 19 in one match.
 
 **Not checked yet, for after the owner's yes:** the list replayed in the browser's MapMaker, night and noon, Medium and
 Low, a phone's cost, collision by hand along the new walls, and the unit tests that name every piece.
