@@ -56,6 +56,13 @@ const HAZARD_DEATHS: Record<string, string> = {
   'core.wreck': 'went up with a vehicle',
   'core.roadkill': 'was run over',
 };
+/** What the banner says while you are down, by mode (the round modes and Breakthrough: modeHud.ts sets it). */
+export const waitLabelOf = (mode: string): string => (mode === 'core.zombies' || mode === 'core.horde' ? 'Down: back at the next wave' : 'Respawning…');
+/** In the modes of rounds. */
+export const OUT_THIS_ROUND = 'Out until the next round';
+/** The same for whoever came in during the round and has had no body yet. */
+const JOINS_NEXT_ROUND = 'You join at the next round';
+
 /** The result banner's reason when a tie-break decided the match (round_end `why`: CTF after overtime). */
 const WIN_WHY: Record<RoundWinWhy, string> = { flag: ' on flag time', kills: ' on kills' };
 
@@ -1150,10 +1157,11 @@ export class Hud {
     }
   }
 
+  private bannerOwn = false;
   /** How the match ended, between matches (the banner, and the final board's top line). */
   private result = '';
 
-  setStatus(phase: MatchPhase, timeLeft: number, alive: boolean, winner: string | null, outcome: 'victory' | 'defeat' | null = null, why: RoundWinWhy | null = null): void {
+  setStatus(phase: MatchPhase, timeLeft: number, alive: boolean, winner: string | null, outcome: 'victory' | 'defeat' | null = null, why: RoundWinWhy | null = null, newcomer = false): void {
     const m = Math.floor(timeLeft / 60);
     const s = String(timeLeft % 60).padStart(2, '0');
     setText(this.timer, phase === 'intermission' ? 'Intermission' : phase === 'waiting' || phase === 'countdown' ? '' : timeLeft ? `${m}:${s}` : '');
@@ -1173,7 +1181,10 @@ export class Hud {
     if (phase === 'waiting') setText(this.banner, 'Waiting for players…');
     else if (phase === 'countdown') setText(this.banner, '');
     else if (phase === 'intermission') setText(this.banner, this.result);
-    else setText(this.banner, alive ? '' : this.waitLabel);
+    else setText(this.banner, alive ? '' : newcomer && this.waitLabel === OUT_THIS_ROUND ? JOINS_NEXT_ROUND : this.waitLabel);
+    // Your own wait stands in your own view; the rest is the whole screen's (split screen: style.css `#banner.own`).
+    const own = phase === 'playing' && !alive;
+    if (this.bannerOwn !== own) this.banner.classList.toggle('own', (this.bannerOwn = own));
   }
 
   /** "Go!" as the countdown ends. */

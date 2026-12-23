@@ -14,6 +14,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: Spectate and then Join game no longer brings you back from a death: in Elimination, Bomb, Hostage Rescue and Zombies you wait for the next round or wave, elsewhere for the respawn time; in Breakthrough it costs a reinforcement.
 - Fixed: when the host left between rounds of Elimination, Bomb or Hostage Rescue, the side that had just won got the next round too; the new host now starts that round with everyone in it.
 - Fixed: on a map with a co-op mission, the mission's end no longer ends a team match, a deathmatch or a Zombies game played there.
+- Split screen: while you wait for the next round, wave or respawn, your own view says so (only the first player had the line, across the whole screen). Come in during a round and it says "You join at the next round".
 - Fixed: the final scoreboard covered the line that says who won and why; now it stands at the top of the board, also with several players on one screen; and turning a phone during the vote no longer leaves the card over it.
 - Fixed: Roulette: a third kill that landed just after your own death promised a pick of three characters that never came; now you choose for that respawn.
 - Fixed: Zombies and Horde: a wave could never end, because one of its enemies had risen outside the walls with no way in. They rise only where they can get to you, and one that gets lost comes up elsewhere.

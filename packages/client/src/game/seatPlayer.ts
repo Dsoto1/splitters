@@ -990,7 +990,7 @@ export class SeatPlayer {
     hud.setThrowable(local.throwable, local.alive);
     hud.setCountMessage(this.respawnWait.text(input.respawnAsked, this.respawnIn, local.alive, now));
     input.respawnAsked = false;
-    hud.setStatus(phase, host.timeLeft(), local.alive, host.winner(), null, host.winWhy?.() ?? null);
+    hud.setStatus(phase, host.timeLeft(), local.alive || this.spectator, host.winner(), null, host.winWhy?.() ?? null, local.health > 0);
     // (No scorebar: a further seat's is hidden in every layout, the first view's shows the score for everyone, so its
     // team totals aren't worked out each frame: HU06. style.css `#hud.hud-seat #scorebar`.)
     hud.tickHurt();

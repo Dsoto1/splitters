@@ -3035,7 +3035,7 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-split { overflow: hidden; }
 #hud.hud-seat { border-top: 2px solid #05080a; }
 #hud.hud-seat #loading-screen, #hud.hud-seat #scoreboard, #hud.hud-seat #perf,
-#hud.hud-seat #countdown, #hud.hud-seat #countdown-info, #hud.hud-seat #banner, #hud.hud-seat #scorebar,
+#hud.hud-seat #countdown, #hud.hud-seat #countdown-info, #hud.hud-seat #banner:not(.own), #hud.hud-seat #scorebar,
 #hud.hud-seat #objectives, #hud.hud-seat #sc-timers { display: none !important; }
 /* Three and four (quarters; docs/SPLIT_SCREEN.md, "Seams" and "The HUD"): each view framed in its seat's colour with
    its number in its outer top corner (couch.ts SEAT_COLORS: the number and the corner say the same for players who
@@ -3070,7 +3070,9 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 /* What is the whole screen's, not one view's (the loading screen and its board, the scoreboard, the countdown, the
    match's banner; after a match its card, the awards and the vote on the next map), stays over the whole screen, centred
    on it; the other views' HUDs wait under the loading screen. */
-#hud.hud-split:not(.hud-seat) :is(#loading-screen, #scoreboard, #countdown, #countdown-info, #banner, #match-progress, #match-awards, #map-vote) { position: fixed; }
+#hud.hud-split:not(.hud-seat) :is(#loading-screen, #scoreboard, #countdown, #countdown-info, #banner:not(.own), #match-progress, #match-awards, #map-vote) { position: fixed; }
+/* Your own wait ("Out until the next round") stands in your own view, under its messages. */
+#hud.hud-split #banner.own { top: 42%; font-size: 24px; }
 #hud:has(#loading-screen:not([hidden])) ~ #hud.hud-seat { visibility: hidden; }
 /* A player's wheels open in their own view, sized to it. */
 #hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) { position: absolute; }

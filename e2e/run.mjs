@@ -26886,6 +26886,24 @@ async function splitscreen11Flow(browser) {
     );
     check(said.length === n && said.every((v) => v.label > 0 && v.label < 24), `${n} players: a marker's distance stays on one row at the view's edge (${said.map((v) => v.label)} px)`);
     check(said.length === n && said.every((v) => v.msg[1] >= v.status && v.msg[3] <= v.view[1] / 2 - 12 && v.msg[0] >= 0 && v.msg[2] <= v.view[0]), `${n} players: a mode's longest message stands under the status line and above the crosshair in every view (${JSON.stringify(said)})`);
+    // Down until the next round: each player's own line, in their own view, on one row (a guest had none, and the first
+    // player's lay across the whole screen).
+    const waits = await page.evaluate(() => {
+      const seats = [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)];
+      return seats.map((hud, i) => {
+        const h = i ? document.querySelectorAll('.hud-seat')[i - 1] : document.getElementById('hud');
+        const was = hud.waitLabel;
+        hud.waitLabel = 'Out until the next round';
+        hud.setStatus('playing', 60, false, null);
+        const b = h.querySelector('#banner');
+        const [r, v] = [b.getBoundingClientRect(), h.getBoundingClientRect()];
+        const out = { says: b.textContent, inView: getComputedStyle(b).display !== 'none' && r.height > 0 && r.height < 40 && r.left >= v.left - 1 && r.right <= v.right + 1 && r.top >= v.top && r.bottom <= v.bottom };
+        hud.waitLabel = was;
+        hud.setStatus('playing', 60, true, null);
+        return out;
+      });
+    });
+    check(waits.length === n && waits.every((w) => w.says === 'Out until the next round' && w.inView), `${n} players: whoever is out reads why in their own view (${JSON.stringify(waits.map((w) => w.inView))})`);
     if (n === 4) {
       // The render scale step (floorScale.ts): watched with four, not stepped here (a test page holds the governor at 0).
       // Made to step, the screen draws at 75 % (leaving the match loads the page again: the setting's scale).

@@ -30,7 +30,7 @@ import {
 } from '@tiletrigger/shared';
 import { BT_COLORS, ModeVisuals } from './flagVisuals.ts';
 import { HillCalls } from './hillCalls.ts';
-import type { Hud } from './hud.ts';
+import { OUT_THIS_ROUND, type Hud } from './hud.ts';
 import { teamSymbolSvg } from './teamSymbols.ts';
 import type { RemotePose } from './interpolation.ts';
 import type { MinimapBlip } from './minimap.ts';
@@ -73,7 +73,7 @@ export class ModeHud {
   ) {
     this.visuals = first?.visuals ?? new ModeVisuals(view.scene, map, teams, mode);
     if (!first) this.visuals.lasting = view.scenario.lasting;
-    hud.waitLabel = mode === 'core.elim' || mode === 'core.bomb' || mode === 'core.hostage' ? 'Out until the next round' : 'Respawning…';
+    hud.waitLabel = mode === 'core.elim' || mode === 'core.bomb' || mode === 'core.hostage' ? OUT_THIS_ROUND : 'Respawning…';
     this.sectors = mode === 'core.breakthrough' ? breakthroughSectors(map) : [];
     if (mode === 'core.breakthrough') {
       this.warning = document.createElement('div');
@@ -534,6 +534,5 @@ export class ModeHud {
     this.hud.setModeScores(null);
     this.hud.setModeStatus('');
     this.hud.setModeMarkers([]);
-    this.hud.waitLabel = 'Respawning…';
   }
 }
