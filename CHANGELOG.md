@@ -24,6 +24,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: when the host left between rounds of Elimination, Bomb or Hostage Rescue, the side that had just won got the next round too; the new host now starts that round with everyone in it.
 - Fixed: on a map with a co-op mission, the mission's end no longer ends a team match, a deathmatch or a Zombies game played there.
 - Split screen: while you wait for the next round, wave or respawn, your own view says so (only the first player had the line, across the whole screen). Come in during a round and it says "You join at the next round".
+- Fixed: Breakthrough said "Out of reinforcements" to an attacker who was about to come back.
 - What a match unlocked for you is in sight on the results card on a phone and with the map vote up, up to five things at once.
 - Fixed: the final scoreboard covered the line that says who won and why; now it stands at the top of the board, also with several players on one screen, each of whom sees their own row; and turning a phone during the vote no longer leaves the card over it.
 - Fixed: Roulette: a third kill that landed just after your own death promised a pick of three characters that never came; now you choose for that respawn.
