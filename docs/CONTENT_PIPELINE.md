@@ -2078,6 +2078,11 @@ the two, by pack: 695 on 2026-12-23 (544 props, 50 character files, 46 weapon, v
   `packs.json` …), and in its licence's text, so a second creator field or a renamed pack doesn't get past it.
 - **The list only shrinks.** When a file goes, take its line off, lower the count in
   `tools/content/test/legacy-packs.test.mjs` and run `pnpm content:rebuild`. Only the owner may add to it.
+- **Nobody places one anew.** The 544 props have no card in MapMaker's palette, so its searches, favourites and recent
+  pieces don't bring one back; the inspector's Model list and "Replace all" don't offer one, and a step list run without
+  the browser stops at one with the reason (`MapActions.placeProp`). They read the list through the table it writes,
+  `packages/shared/src/content/legacyPacks.generated.ts` (`RETIRED_PROPS`, `editor/paletteCatalog.ts`). A map that has one
+  opens, draws, plays, saves and copies it as before.
 - Quaternius's own licence (QAL, the Bestiary creatures) is accepted only for creatures on the list.
 
 `node tools/content/build.mjs --check --files` checks the shipped files alone (who made each, its licence, size and

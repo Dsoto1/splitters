@@ -1031,9 +1031,10 @@ Materials: Weathered Planks, Weathered Siding, Adobe, Dusty Road (ambientCG).
 Props can ride movers (`MoverEntity.props`, map format v20, optional): they
 are drawn following the mover and never collide (the validator makes them
 non-solid; the mover's blocks are what you stand on and bump into). The
-Steam Train and Mine Cart palette entries place the blocks, the models and
-the mover in one step; the mover inspector lists nearby props under *Props
-riding along*. Doors take a *Look* (`DoorEntity.style`: sliding, blast,
+Mine Cart palette entry places the blocks, the model and the mover in one
+step (the Steam Train did too; it is off the palette since 2026-12-23, until
+we have a train of our own); the mover inspector lists nearby props under
+*Props riding along*. Doors take a *Look* (`DoorEntity.style`: sliding, blast,
 saloon or vault); the look never changes how a door opens, locks or blocks.
 
 **Doors that fit themselves** (owner, 2026-11-18, "1a"; map format v52;

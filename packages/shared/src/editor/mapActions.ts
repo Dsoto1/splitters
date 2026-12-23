@@ -36,6 +36,7 @@ import type { MapPath } from '../map/schema.ts';
 import { serializeMap } from '../map/validate.ts';
 import { getEnvSpecies } from '../content/environment.ts';
 import { getKitFamily } from '../content/kitProps.ts';
+import { LEGACY_PACK_PROPS } from '../content/legacyPacks.generated.ts';
 import { getProp } from '../content/props.ts';
 import { ceilingCommand, doorCommand, eraseCommand, openingCommand, postCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, wallCommand, type BayRect, type EraseTarget, type MapEdge } from './buildTool.ts';
 import type { BuildingData, BuildingEdgeStyle, BuildingStair, DoorStyle, PostLook } from '../map/schema.ts';
@@ -390,10 +391,15 @@ export class MapActions {
     this.run('Delete', deleteCommand(this.doc, sel));
   }
 
-  /** The palette's prop clicked looking straight down on (x, z): where it lands, the prop tool's facing; returns its id. */
+  /**
+   * The palette's prop clicked looking straight down on (x, z): where it lands, the prop tool's facing; returns its id.
+   * A piece of the two old asset packs is refused, as the palette has no card for one (content/legacy-packs.json); those a
+   * map has already can be moved, turned, scaled and copied like any other.
+   */
   placeProp(model: string, x: number, z: number): string {
     const def = getProp(model);
     if (!def) throw new Error(`unknown prop ${model}`);
+    if (LEGACY_PACK_PROPS.includes(model)) throw new Error(`${def.displayName} (${model}) comes from an old asset pack we no longer build with: take a piece of ours (maps that have one keep it)`);
     const at = this.propSpot(model, x, z);
     const id = newEntityId('prop');
     this.run(`Place ${def.displayName}`, { kind: 'addEntities', entities: [{ id, kind: 'prop', position: at, model, yaw: this.propYaw, scale: 1, solid: true, tint: null }] });
