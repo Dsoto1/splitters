@@ -55,7 +55,19 @@ A list of the guns is made from the content (`kind: projectile`), so a gun added
 | B4 | In a bush, the same | Hidden again after 2 s | yes |
 | B5 | A cloaked Shade | As with any gun today | guard |
 | B6 | Tank cannon | Heard at 45 m; written down, not tuned here | yes |
-| B7 | Four Nailguns at once | With ten bots about: the share of footsteps that drops out of the list of 48. Measured early; a real share goes to the lead before the scorecard | measure |
+| B7 | Four Nailguns at once, ten bots about: does anything bots should hear drop out of the match's list of 48? | **Measured, no loss** (below). Footsteps can't: they have a list of their own | measured 23 Dec |
+
+**B7, measured on e0d4c59d3 with the event put in by the script** (60 s each, two maps, two seeds; `2026-12-22-proj-shot-b7/noises.mts`). The list keeps a sound for a second (60 ticks), at most 48: shots, explosions, engines, pings.
+
+| Case | Fullest | Sounds pushed out before their second was up | The youngest pushed out | Typical |
+|---|---|---|---|---|
+| Four people holding a Nailgun's trigger, ten bots, today | 15 to 27 | 0 | | |
+| The same with the event | 48 | 76 to 81 % | 35 to 40 ticks | 50 to 54 |
+| 24 bots, all with Nailguns, with the event | 48 | 29 to 64 % | 30 to 33 | 47 to 50 |
+| **For comparison: four light machine guns, ten bots, today's code** | 48 | 99 % | 24 to 27 | 33 to 36 |
+
+A bot listens every 5, 8 or 12 ticks (by difficulty), so each sound still meets it at least twice before it goes; "gave himself away" looks back 30 ticks, and nothing younger went in the Nailgun cases.
+The light machine gun does more than this today. No change to the list is needed for PROJ-SHOT.
 
 ## 4. Measuring tools (unit)
 
