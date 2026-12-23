@@ -110,6 +110,14 @@ describe('a walk that runs in under a floor', () => {
     expect(area(low.cut(paint, 0.02))).toBeCloseTo(64 - 16, 3);
   });
 
+  it('leaves no hair of itself where it only comes up to a floor\'s top', () => {
+    // A ridge along its middle, down 2 cm a metre to both sides: under a floor as high as the ridge, then 1 cm lower.
+    const ridge = walk((x) => -0.02 * Math.abs(x));
+    const under = (top: number) => area(new FloorsOverWalks([floor([-3, -0.2, -4], [3, top, 4])]).cut(ridge));
+    expect(under(0)).toBeCloseTo(64 - 6 * 4, 5);
+    expect(under(-0.01)).toBeCloseTo(64 - 5 * 4, 1);
+  });
+
   it('is the very same where nothing covers it: a floor under it or level with it, one well over it, a wall, what may go or can be seen through', () => {
     const whole = walk();
     const over = (max: number, more: Partial<WorldBox> = {}, min = -0.2) => new FloorsOverWalks([floor([-3, min, -1], [3, max, 1], more)]).cut(whole);

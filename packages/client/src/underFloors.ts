@@ -198,7 +198,9 @@ function beside(piece: Corner[], floor: Floor, up: number): Corner[][] | null {
       }
     });
     if (!real(rest)) return null;
-    if (real(past)) out.push(past);
+    // (What only comes up to its top, and nowhere over it, would lie on the floor as a hair of the walk.)
+    const hair = way === 4 && Math.max(...past.map((c) => c.at[1]!)) - up < floor.top + 2 * SAME;
+    if (real(past) && !hair) out.push(past);
     within = rest;
   }
   return floor.top + up - Math.max(...within.map((c) => c.at[1]!)) > FLOOR_OVER ? null : out;
