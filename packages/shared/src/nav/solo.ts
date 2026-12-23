@@ -77,7 +77,7 @@ export interface NavTread extends NavCarve {
  */
 export const TREAD_CLEARANCE = 3;
 /** How deep a winding flight's treads are where the bots' lane begins (m): further in, a straight way from corner to corner ran a body into the inner treads. */
-export const TREAD_DEPTH = 0.7;
+export const TREAD_DEPTH = 0.6;
 /**
  * The treads' own areas while the navmesh is built, by turns every quarter turn: Recast makes no region across two areas.
  * Without them one region ran all the way round a flight and over its own foot, and the outline of a region lying over
