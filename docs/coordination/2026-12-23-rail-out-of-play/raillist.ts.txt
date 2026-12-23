@@ -1,0 +1,42 @@
+/** Every map: places (each 1 or 2 m) the out-of-play watch counted as out and now counts as in; and what the first question costs. */
+import { readFileSync, readdirSync } from 'node:fs';
+import { DEFAULT_RULES, initPhysics, loadMap } from '/home/user/wt-rail/packages/shared/src/index.ts';
+import { Match, initNavigation } from '/home/user/wt-rail/packages/shared/src/match.ts';
+await initPhysics(); await initNavigation();
+const only = process.argv[2]?.split(','); const dir = process.argv[3] ?? '/home/user/wt-rail/maps'; const G = +(process.argv[4] ?? 1.5);
+let maps = 0;
+const f = (p: any) => [p.x, p.y, p.z].map((v: number) => v.toFixed(1)).join(',');
+for (const file of readdirSync(dir).filter((x) => x.endsWith('.json') && (!only || only[0] === 'all' || only.includes(x.slice(0, -5))))) {
+  const t0 = performance.now(); const id = file.slice(0, -5);
+  try {
+    const r = loadMap(readFileSync(`${dir}/${file}`, 'utf8')); if (!r.ok) continue; maps++;
+    const m = new Match(r.map, { ...DEFAULT_RULES['core.deathmatch'] } as any, 1) as any;
+    const all = m.nav.places() as any[]; const B = r.map.bounds;
+    const mm = (k: string, g: any) => g(...all.map((q) => q[k]));
+    const lo = B ? [B.min[0], B.min[1]] : [mm('x', Math.min) - 6, mm('z', Math.min) - 6], hi = B ? [B.max[0], B.max[1]] : [mm('x', Math.max) + 6, mm('z', Math.max) + 6];
+    let top = 0; for (const q of all) top = Math.max(top, q.y); top += 30;
+    const span = Math.max(hi[0]! - lo[0]!, hi[1]! - lo[1]!); const g = span > 260 ? Math.max(G, span / 170) : G;
+    const hops = m.nav.hopsBack.bind(m.nav); let worst = 0, sum = 0, asks = 0; const cost = new Set<number>();
+    m.nav.hopsBack = (p: any, c: any) => { const n = m.nav.hopCache.size; const t = performance.now(); const v = hops(p, c); const d = performance.now() - t; if (m.nav.hopCache.size > n) { asks++; sum += d; worst = Math.max(worst, d); } return v; };
+    let out = 0, seen = 0; const now: any[] = [];
+    for (let x = lo[0]! + 0.5; x < hi[0]!; x += g) for (let z = lo[1]! + 0.5; z < hi[1]!; z += g) {
+      let y = top;
+      for (let k = 0; k < 8; k++) {
+        const d = m.physics.raycastWorld({ x, y, z }, { x: 0, y: -1, z: 0 }, 200); if (typeof d !== 'number' || d >= 200) break;
+        const p = { x, y: y - d + 0.05, z }; y = y - d - 0.4;
+        if (!m.physics.headroom(p, 1.8)) continue; seen++;
+        m.nav.escapeCache.clear();
+        if (m.inPlay(p) || m.inOpenWater(p)) continue; out++;
+        if (m.standsInPlay(p)) now.push(p);
+      }
+    }
+    const left = new Set(now), groups: any[][] = [];
+    for (const s of now) { if (!left.has(s)) continue; left.delete(s); const q = [s], a: any[] = []; while (q.length) { const c = q.pop(); a.push(c); for (const o of left) if (Math.abs(o.x - c.x) < g * 1.6 && Math.abs(o.z - c.z) < g * 1.6 && Math.abs(o.y - c.y) < 1.5) { left.delete(o); q.push(o); } } groups.push(a); }
+    groups.sort((a, b) => b.length - a.length);
+    const box = (a: any[]) => { const v = (k: string, h: any) => h(...a.map((q) => q[k])).toFixed(1); return `${v('x', Math.min)}..${v('x', Math.max)} y ${v('y', Math.min)}..${v('y', Math.max)} z ${v('z', Math.min)}..${v('z', Math.max)}`; };
+    console.log(`${id}: ${seen} places every ${g.toFixed(1)} m, ${out} out before, ${now.length} of them in now, in ${groups.length} patches; asked ${asks} grounds, longest ${worst.toFixed(1)} ms, all ${sum.toFixed(1)} ms; bounds ${lo.map((v) => v!.toFixed(0))}..${hi.map((v) => v!.toFixed(0))} [${((performance.now() - t0) / 1000).toFixed(0)} s]`);
+    for (const a of groups.slice(0, 14)) console.log(`   ${a.length} places, x ${box(a)}; e.g. ${f(a[a.length >> 1])}`);
+    m.destroy?.();
+  } catch (e) { console.log(id, String(e).slice(0, 200)); }
+}
+console.log('DONE', maps);

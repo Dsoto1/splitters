@@ -20,12 +20,15 @@ polygon). One answer for a whole piece of ground, whoever stood where first.
 | Flatpack Depot, Iron Coast, Citadel | 2, 2, 2 | 2, 2, 2 | a shut room; a building's rooms; a ledge along a wall |
 | Coverage map (tests only) | 72 | 64 | its closed trial rooms |
 
-On the other 76 maps nothing changes. Everything that comes in was looked at on a plan of its surroundings: each piece lies inside its map with
+On the other 74 maps nothing changes. Everything that comes in on a map people play was looked at on a plan of its surroundings: each piece lies inside its map with
 the play area round it. Canyon, Dead Reel, Rail Stockyard and Iron Coast's ground at (187, 2, 87) stay out, as they must.
 
-**Express Lobby in the real match.** Four spots on each of the five walkways, 8 s each in a match of its own: nobody is told or moved.
+**Express Lobby in the real match.** Four spots on each of the five walkways, 8 s each in a match of its own: nobody is told or moved. On main's rule
+14 of the 20 spots are told and put back, on the 8, 16, 32 and 40 m walkways.
 
 **Cost.** The first question about a piece of ground walks it once: at most 4.2 ms on any map (first cut: 147 ms); after that it is a look-up. A
 tick is 16.7 ms.
 
 **Its limit.** A walkway or balcony at the very edge of a map, with the play area on one side of it alone, stays out as before.
+
+The scripts and both lists: `docs/coordination/2026-12-23-rail-out-of-play/`.
