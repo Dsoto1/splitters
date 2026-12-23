@@ -52,8 +52,8 @@ export function buildRoadMeshes(scene: Scene, doc: MapDocument, styler: MapStyle
     const surfaceId = path.style === 'dirt' ? 'core.pbr_forest' : path.style === 'asphalt' ? 'core.pbr_asphalt' : look.surface;
     const tint = path.style === 'dirt' ? '#b49a74' : path.style === 'asphalt' ? null : look.tint;
     const scale = coreMaterials.get(surfaceId)?.scale ?? 4;
-    // The road's own copy of the ground material, with its depth bias.
-    const roadMat = styler.surfaceMaterial(doc, surfaceId, tint).clone(`${name}_surface`) as StandardMaterial;
+    // The ground material as the road's own, with its depth bias.
+    const roadMat = styler.ownSurfaceMaterial(doc, surfaceId, tint, `${name}_surface`);
     roadMat.zOffset = bias.factor;
     roadMat.zOffsetUnits = bias.units;
     out.push(strip(scene, `${name}_surface`, roadStrip(doc, -half, half, cols, 0.04 + up), roadMat, (c, s) => [((c / cols) * t.width) / scale, s / scale], undefined, on(0.04 + up), ends()));

@@ -128,7 +128,7 @@ export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: Terrain
     const rank = level.rank;
     let mat = mats.get(`${p.style}|${rank}`);
     if (!mat) {
-      mat = styler.surfaceMaterial(doc, look.surface, look.tint).clone(`${name}_ribbon_${p.style}${rank ? `_${rank}` : ''}`) as StandardMaterial;
+      mat = styler.ownSurfaceMaterial(doc, look.surface, look.tint, `${name}_ribbon_${p.style}${rank ? `_${rank}` : ''}`);
       const bias = pathDepthBias(rank);
       mat.zOffset = bias.factor;
       mat.zOffsetUnits = bias.units;

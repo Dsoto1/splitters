@@ -8,6 +8,7 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { layPathsIntoTerrain, mapGroundBores, newMapDocument, newTerrain, terrainHeightAt, terrainUnderFloors, type MapDocument, type MapPath, type TilePlacement } from '@tiletrigger/shared';
 import { MapStyler } from '../src/mapMeshes.ts';
 import { buildPathMeshes, disposePathMeshes, movePathMeshes, pathOfMesh } from '../src/pathMeshes.ts';
+import { buildRoadMeshes, disposeRoadMeshes } from '../src/roadMeshes.ts';
 
 const path = (id: string, z: number, style: MapPath['style'], width: number): MapPath => ({ id, points: [[-30, 0, z], [0, 0, z + 4], [30, 0, z]], closed: false, uses: ['road'], width, style, lay: true });
 
@@ -55,6 +56,29 @@ describe('paths drawn again after a ground change', () => {
     const fresh = buildPathMeshes(new Scene(new NullEngine()), d, ground, styler, 'p');
     expect(full(ribbons)).toEqual(full(fresh));
     expect(shape(ribbons)).not.toEqual(shape(buildPathMeshes(new Scene(new NullEngine()), d, t, styler, 'p')));
+  });
+
+  // (On St. Jasper's 28 picture objects as laid, 102 after twelve moves of a structure beside its roads.)
+  it('leave no picture, material or mesh behind in the scene, however often they are drawn again', () => {
+    const d = doc();
+    const race = { curbs: true, laps: 3, gridSlots: 4, checkpoints: 6, startIndex: 0, ambient: 0, ambientSpeed: 20, ambientVehicle: 'speeder' };
+    const track = { ...path('t', 0, 'concrete', 8), points: [[-60, 0, -60], [60, 0, -60], [60, 0, 60], [-60, 0, 60]], closed: true, uses: ['road', 'race'], race } as unknown as MapPath;
+    d.paths!.push(track);
+    const scene = new Scene(new NullEngine());
+    const styler = new MapStyler(scene);
+    const counts = [1, 2, 3, 4].map(() => {
+      const ribbons = buildPathMeshes(scene, d, d.terrain!, styler, 'p');
+      const drawn = buildRoadMeshes(scene, d, styler);
+      expect([ribbons.length, drawn.length > 4]).toEqual([6, true]);
+      const now = [scene.textures.length, scene.materials.length, scene.meshes.length];
+      disposePathMeshes(ribbons);
+      disposeRoadMeshes(drawn);
+      return now;
+    });
+    expect(counts.map(String)).toEqual(counts.map(() => String(counts[0])));
+    // The pictures are the map's own: what is drawn next has them still.
+    expect(styler.surfaceMaterial(d, 'core.pbr_asphalt', null).diffuseTexture).toBe(scene.textures.find((x) => x.name.includes('Asphalt') && x.name.includes('color')));
+    expect(scene.meshes).toEqual([]);
   });
 });
 

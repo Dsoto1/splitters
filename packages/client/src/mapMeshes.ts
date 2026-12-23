@@ -137,6 +137,12 @@ export function boxVertexData(boxes: readonly WorldBox[]): VertexData {
   return buf.toVertexData();
 }
 
+/** A library material with a tint as a look (null: the theme's solids). */
+const surfaceStyle = (doc: MapDocument, material: string | null, tint: string | null): ResolvedStyle => {
+  const def = material ? coreMaterials.get(material) : undefined;
+  return def ? { material: def, tint } : resolveSurface(doc, undefined, 'solids');
+};
+
 /**
  * Builds painted map meshes: every box face is assigned its tile's surface
  * style (override or theme default), and faces sharing a style merge into one
@@ -1201,8 +1207,16 @@ export class MapStyler {
 
   /** A library material with a tint (null: the theme's solids), for blocks drawn outside the level mesh. */
   surfaceMaterial(doc: MapDocument, material: string | null, tint: string | null): StandardMaterial {
-    const def = material ? coreMaterials.get(material) : undefined;
-    return this.material(def ? { material: def, tint } : resolveSurface(doc, undefined, 'solids'));
+    return this.material(surfaceStyle(doc, material, tint));
+  }
+
+  /**
+   * The same look as a material of its own on the shared pictures, for a path's ribbon with its own depth bias: whoever
+   * asks for it throws it away. (Not a clone: Babylon copies a material's textures with it, and those stayed in the
+   * scene when the material went, two for every change to a road in MapMaker.)
+   */
+  ownSurfaceMaterial(doc: MapDocument, material: string | null, tint: string | null, name: string): StandardMaterial {
+    return this.styled(surfaceStyle(doc, material, tint), name);
   }
 
   /** The material a ground (a material id) is drawn in on the terrain (the backdrop's ground past the border uses it too). */
