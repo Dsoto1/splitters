@@ -86,6 +86,13 @@ function linksOf(h: Hosting, keyless: string[] = []) {
   let last = 100;
   const say = (name: string, m: object) => host.message(ids.get(name)!, JSON.stringify(m));
   const text = (successor: string) => JSON.stringify(host.checkpoint(inner.remotes.get(ids.get(successor)!)!.slot));
+  const hello = (name: string, account?: string): Combatant => {
+    ids.set(name, ++last);
+    host.open(last);
+    if (account) host.verified(last, account, name);
+    say(name, { t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name, pk: pk(name) });
+    return h.m.slots[inner.remotes.get(last)!.slot!]!;
+  };
   return {
     /** They choose to spectate. */
     watch: (name: string) => (name === h.me.name ? host.spectate(true) : say(name, { t: 'spectate', on: true })),
@@ -97,12 +104,9 @@ function linksOf(h: Hosting, keyless: string[] = []) {
       h.bots.watch(h.fill, new Set());
     },
     /** A new link says hello: the player it gets. */
-    hello: (name: string): Combatant => {
-      ids.set(name, ++last);
-      host.open(last);
-      say(name, { t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name, pk: pk(name) });
-      return h.m.slots[inner.remotes.get(last)!.slot!]!;
-    },
+    hello: (name: string) => hello(name),
+    /** The same, signed in: the page has checked their account's ticket. */
+    signedIn: (name: string) => hello(name, `account-${name}`),
     /** The record for `successor` now: as it goes out, and as they read it. */
     text,
     record: (successor: string) => parseCheckpoint(text(successor))!,
@@ -485,6 +489,20 @@ describe.each(['core.zombies', 'core.horde'] as const)('%s: the wave goes on wit
     run(next.m, 2);
     expect([next.me.name, next.me.alive, ...scoreOf(next.me)]).toEqual(['Bea', !fell, 6, fell ? 1 : 0]);
     expect(backAt(next, ['Ann'])).toEqual([['Ann', !fell, 4, fell ? 1 : 0]]);
+    expect(next.m.combatants()).toHaveLength(3);
+  });
+
+  it.each([true, false])('the old host back signed in: the record has them by their browser alone (watching: %s)', (watching) => {
+    const old = inWave(9, 7);
+    const links = linksOf(old);
+    who(old.m, 'Ann').kills = 4;
+    kill(old.m, who(old.m, 'Ann'));
+    run(old.m, 1);
+    if (watching) links.watch('Ann');
+    const next = takeOver(old.map, links.record('Bea'), { absent: ['Ann'] });
+    const ann = linksOf(next).signedIn('Ann');
+    run(next.m, 2);
+    expect([ann.name, ann.alive, ...scoreOf(ann)]).toEqual(['Ann', false, 4, 1]);
     expect(next.m.combatants()).toHaveLength(3);
   });
 
