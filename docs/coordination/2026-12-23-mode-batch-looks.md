@@ -29,7 +29,7 @@ branch's owner and is mended there, never on the joined commit; the lead joins a
 | 13 | The host leaves (each match brought to its moment by the host's clock and scores in the page; the row says what was set): attackers waiting in Breakthrough; Zombies wave 3; King of the Hill on its second hill; a tied Bomb round; Fort Wars in overtime with forts standing | same wave, hill, round, phase, forts and scores; nobody gets a life or a reward twice; the friend's page goes on without a reload | St. Jasper's session with lane A's `handoff` steps | |
 | 14 | The same with one page on today's main: as friend, and as the one who takes over | the match goes on; what the old page doesn't know starts as it does today | St. Jasper's session | |
 | **E** | **Career and server** | | | |
-| 15 | Story won: the card's character beside the list's promise | the same name and picture | `story` flow, picture lead | |
+| 15 | Story won: the card's character beside the list's promise | the same name and picture | `story` flow, picture lead | right on the branch, cb49c71b1 (06:25 UTC, docs/verify/2026-12-23-story-reward/card.jpg); once more with row 21 |
 | 16 | The five characters reached in Zombies | seen on the branch (docs/verify/2026-12-23-zombies-rewards); once in Collection | St. Jasper's session | |
 | 17 | A hosted match with a signed-in friend who downed more than 500 | the hub takes the report for everybody in it | lead | |
 | 18 | `pnpm host` asked for 24 through three maps | 24 on each | lead | |
