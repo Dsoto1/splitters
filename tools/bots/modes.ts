@@ -9,6 +9,7 @@
  *
  *   packages/server/node_modules/.bin/tsx tools/bots/modes.ts --mode=core.ctf <map id…> [--seeds=1,2,3]
  *     [--players=N (free-for-all and co-op; default: the middle of the map's size, 6 to 12)] [--cap=minutes] [--out=dir]
+ *     [--quick (Quick Play's own maps for the mode when none are named, at its sizes: quickPlay.ts quickSetup, on a computer)]
  *     [--carrier-armour=0.35 (CTF: the flag carrier's armour instead of FLAG_CARRIER_ARMOUR; the one thing it changes)]
  *
  * One JSON file per map and seed: <out>/<mode>-<map>-<seed>.json. Tables: `node tools/bots/modeTables.mjs <out>`.
@@ -18,6 +19,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BOT_DIFFICULTIES, ProfileDealer, TICK_RATE, initPhysics, isGameMode, isTeamMode, loadMap, mapCanRun, normalizeSetup, playableModes, rulesFromSetup, type GameEvent, type GameMode, type Vec3 } from '../../packages/shared/src/index.ts';
 import { Match, initNavigation } from '../../packages/shared/src/match.ts';
+import { QUICK_MAPS, QUICK_MODES, quickSetup, type QuickMode } from '../../packages/client/src/frontend/quickPlay.ts';
 import { readPropMesh } from '../../packages/server/src/propMeshes.ts';
 
 const flags = process.argv.slice(2).filter((a) => a.startsWith('--'));
@@ -26,6 +28,11 @@ const opt = (k: string, d: string) => flags.find((f) => f.startsWith(`--${k}=`))
 const modeArg = opt('mode', 'core.tdm');
 if (!isGameMode(modeArg)) throw new Error(`unknown mode ${modeArg}`);
 const mode = modeArg as GameMode;
+const quick = flags.includes('--quick');
+if (quick && !(QUICK_MODES as readonly string[]).includes(mode)) throw new Error(`Quick Play doesn't offer ${mode}`);
+if (quick && !ids.length) ids.push(...QUICK_MAPS[mode as QuickMode]);
+/** The most players a computer runs (the client's touchDevice.ts deviceMaxPlayers). */
+const DEVICE_MAX = 64;
 const seeds = opt('seeds', '1,2,3').split(',').filter(Boolean).map(Number);
 const playersArg = Number(opt('players', '0'));
 const armourArg = opt('carrier-armour', '');
@@ -73,7 +80,7 @@ function play(id: string, text: string, seed: number): Any {
   const size = (map.metadata as Any).size as { min: number; max: number } | undefined;
   const ffaPlayers = playersArg || Math.max(6, Math.min(12, Math.round(((size?.min ?? 4) + (size?.max ?? 8)) / 2)));
   // As Match Setup starts it: the suggested score and time for the size (scoreAuto, timeAuto), the map's teams.
-  const setup = normalizeSetup({ map: id, mode, bots: ffaPlayers - 1, scoreAuto: true, timeAuto: true }, playableModes(map))!;
+  const setup = quick ? quickSetup(mode as QuickMode, map, id, DEVICE_MAX) : normalizeSetup({ map: id, mode, bots: ffaPlayers - 1, scoreAuto: true, timeAuto: true }, playableModes(map))!;
   const { rules, fill } = rulesFromSetup(setup, map);
   const match = new Match(map, rules, seed, { propMeshes: readPropMesh });
   const m = match as Any;
@@ -116,7 +123,21 @@ function play(id: string, text: string, seed: number): Any {
     if (last !== undefined && tick - last > FIGHT_GAP * TICK_RATE) lulls.push((tick - last) / TICK_RATE);
     lastContact.set(slot, tick);
   };
+  // Every life as it starts (MODE-01's regroup numbers): from a spawn point or beside a teammate, how near the nearest
+  // teammate was then and 10 s on, the first contact and how it ended.
+  const points = map.entities.filter((e) => e.kind === 'spawn').map((e) => v3(e.position as number[]));
+  const lives: Any[] = [];
+  const lifeRow = new Map<number, Any>();
   const beginLife = (slot: number, tick: number) => {
+    const c = match.actor(slot)!;
+    const near = (ps: Vec3[]) => ps.filter((p) => Math.abs(p.y - c.move.pos.y) < 2.5).reduce((d, p) => Math.min(d, dist(p, c.move.pos)), Infinity);
+    const mate = nearestMate(match, slot);
+    const point = near(points);
+    // (match.ts besideMate: 1.4 m from the teammate, who has moved at most one tick since.)
+    const from = mate !== null && Math.abs(mate - 1.4) < 0.35 && point > 0.3 ? 'mate' : point < 0.75 ? 'point' : point < 5 ? 'nearPoint' : 'other';
+    const row = { slot, at: r1((tick - start) / TICK_RATE), first: !lives.some((l) => l.slot === slot && l.end === 'killed'), from, mate, mate10: null, contact: null, life: null, end: 'open' };
+    lives.push(row);
+    lifeRow.set(slot, row);
     lifeStart.set(slot, tick);
     firstContact.delete(slot);
     lastContact.delete(slot);
@@ -128,6 +149,12 @@ function play(id: string, text: string, seed: number): Any {
     if (f !== undefined) walks.push((f - s) / TICK_RATE);
     else if (killed) noContactDeaths.push((tick - s) / TICK_RATE);
     lifeLens.push((tick - s) / TICK_RATE);
+    const row = lifeRow.get(slot);
+    if (row) {
+      row.contact = f !== undefined ? r1((f - s) / TICK_RATE) : null;
+      row.life = r1((tick - s) / TICK_RATE);
+      row.end = killed ? 'killed' : 'moved';
+    }
     lifeStart.delete(slot);
   };
 
@@ -147,6 +174,7 @@ function play(id: string, text: string, seed: number): Any {
   let roundInfo: Any = { plants: 0, defuses: 0, pickups: 0, drops: 0, follows: 0, rescues: 0, stops: 0, explode: false, defused: false };
   let btSector = { n: 0, at: start };
 
+  let lastProjectile = m.nextProjectileId - 1;
   let tick = start;
   for (; tick - start < capTicks; ) {
     const evs: GameEvent[] = match.step();
@@ -248,6 +276,10 @@ function play(id: string, text: string, seed: number): Any {
           break;
       }
     }
+    // A projectile gun's fire is contact too, whether or not its `shot` event is sent (CQ01-PROJ-SHOT adds it): read from
+    // what is newly in the air, so matches from before and after that change count alike.
+    for (const f of m.projectiles as { id: number; owner: number }[]) if (f.id > lastProjectile) contact(f.owner, tick);
+    lastProjectile = m.nextProjectileId - 1;
     // Lives: spawns (back alive, or put back at a spawn while alive: a new round), health lost, time alive.
     for (const c of match.combatants()) {
       const was = wasAlive.get(c.slot) ?? false;
@@ -262,6 +294,7 @@ function play(id: string, text: string, seed: number): Any {
       hp.set(c.slot, h);
       wasAlive.set(c.slot, c.alive);
       lastPos.set(c.slot, { x: p.x, y: p.y, z: p.z });
+      if (c.alive && tick - (lifeStart.get(c.slot) ?? tick) === 10 * TICK_RATE) lifeRow.get(c.slot)!.mate10 = nearestMate(match, c.slot);
       if (c.alive) {
         aliveTicks++;
         const lc = lastContact.get(c.slot);
@@ -319,9 +352,18 @@ function play(id: string, text: string, seed: number): Any {
     noContactDeaths: noContactDeaths.map(r1),
     lulls: lulls.map(r1),
     lifeLens: lifeLens.map(r1),
+    lives,
     fightShare: aliveTicks ? r1((100 * fightTicks) / aliveTicks) : 0,
     obj,
   };
+}
+
+/** How far the nearest living teammate is (m, to 1 cm); null: free-for-all, or nobody left. */
+function nearestMate(match: Match, slot: number): number | null {
+  const me = match.actor(slot)!;
+  if (!me.faction) return null;
+  const d = match.combatants().filter((o) => o.slot !== slot && o.alive && o.faction === me.faction).reduce((n, o) => Math.min(n, Math.hypot(o.move.pos.x - me.move.pos.x, o.move.pos.y - me.move.pos.y, o.move.pos.z - me.move.pos.z)), Infinity);
+  return Number.isFinite(d) ? Math.round(d * 100) / 100 : null;
 }
 
 /** Once a second: where the bots are against the mode's objectives. */
