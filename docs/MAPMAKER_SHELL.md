@@ -78,7 +78,8 @@ blinks or pulses), editor-only, never in play. View → Problems as pins turns t
 **In the ground.** A pickup or a player start more than 5 cm under the ground is a problem of its own, with how deep it
 lies ("Pickup 26 lies 38 cm under the ground"; `pickup.buried`, `spawn.buried`, shared `editor/buried.ts`). The check goes
 by the ground as MapMaker shows it, so it also names what the ground was raised over later. What stands in a tunnel or a
-cellar isn't named: the ground is cut away there, or a floor right under it carries it.
+cellar isn't named: the ground is cut away there, or a floor right under it carries it. Our own maps' list, with what lies
+in floors and walls (the check doesn't ask about those): docs/reviews/2026-12-23-buried-things.md.
 
 ## Tests
 
