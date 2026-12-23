@@ -1,6 +1,6 @@
 import { getEventListeners } from 'node:events';
 import { readFileSync } from 'node:fs';
-import type { MapDocument } from '@tiletrigger/shared';
+import { setTeamSize, type MapDocument, type PlayerCap } from '@tiletrigger/shared';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import type { ArcadeMap, FootParts, FrontEnd, SetupParts } from '../src/frontend/frontEnd.ts';
 import type { MatchSetupView } from '../src/frontend/design/matchSetup.ts';
@@ -73,14 +73,14 @@ let view: MatchSetupView;
 let front: { go(screen: 'home' | 'play'): void; screenGone: AbortController } & Pick<FrontEnd, 'mapsChanged'>;
 let screens: typeof FrontEnd.prototype;
 let sheetOver: typeof import('../src/frontend/design/mapSheet.ts').mapSheet;
-let startButton: typeof import('../src/frontend/design/setupTabs.ts').startButton;
+let tabs: typeof import('../src/frontend/design/setupTabs.ts');
 
 beforeAll(async () => {
   const { FrontEnd } = await import('../src/frontend/frontEnd.ts');
   screens = FrontEnd.prototype;
   const { matchSetup } = await import('../src/frontend/design/matchSetup.ts');
   sheetOver = (await import('../src/frontend/design/mapSheet.ts')).mapSheet;
-  startButton = (await import('../src/frontend/design/setupTabs.ts')).startButton;
+  tabs = await import('../src/frontend/design/setupTabs.ts');
   const picture = Promise.resolve('');
   const build = (screen: string) => {
     if (screen !== 'play') return new El('div');
@@ -153,7 +153,7 @@ it('nothing of the last map is left while the next one loads: what kept it from 
   const under = made.filter((e) => e.id === 'setup-under').at(-1)!;
   (view.panel as unknown as El).parent!.append(under);
   const refused = { start: { press: none, tip: '' }, refused: 'Reach level 5 to host on this map.' } as unknown as FootParts;
-  const starts = ['arcade-start', 'setup-peek-start'].map((id) => startButton(refused, '8 v 8', 'Vinefall Sanctum', id));
+  const starts = ['arcade-start', 'setup-peek-start'].map((id) => tabs.startButton(refused, '8 v 8', 'Vinefall Sanctum', id));
   const says = () => starts.map((b) => [b.classList.contains('off'), b.getAttribute('aria-disabled'), b.getAttribute('aria-describedby')]);
   view.panel.append(starts[0]!);
   view.root.querySelector('#setup-bar')!.append(starts[1]!);
@@ -197,4 +197,23 @@ it('Start match starts once and in its role, though Enter is held down or presse
   });
   for (let i = 0; i < 3; i++) menu.start();
   expect(starts).toEqual([true]);
+});
+
+it('+ looks used up exactly where pressing it is stopped: at the most players the map, the mode or this device takes', () => {
+  const seen = new Set<string>();
+  for (const max of [2, 7, 16, 24, 48, 64]) {
+    for (const sizes of [[1, 1], [8, 8], [8, 7], [12, 4], [24, 24], [5, 5, 5], [5, 5, 6], [4, 4, 4, 4], [31, 31]]) {
+      const cap = { max } as PlayerCap;
+      const people = sizes.map(() => 0);
+      const room = tabs.noRoom({ sizes, players: sizes.reduce((a, b) => a + b, 0), cap });
+      const each = setTeamSize(sizes, 0, Math.max(...sizes) + 1, { people, cap, even: true });
+      expect(room.each, `one more on each team, ${sizes.join(' v ')} of ${max}`).toBe(each.stopped !== null);
+      for (const [i, size] of sizes.entries()) {
+        const any = setTeamSize(sizes, i, size + 1, { people, cap, even: false });
+        expect(room.any, `one more on team ${i + 1}, ${sizes.join(' v ')} of ${max}`).toBe(any.stopped !== null);
+      }
+      seen.add(`${room.each} ${room.any}`);
+    }
+  }
+  expect([...seen].sort()).toEqual(['false false', 'true false', 'true true']);
 });

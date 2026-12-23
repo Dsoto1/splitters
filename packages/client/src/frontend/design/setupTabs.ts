@@ -18,6 +18,9 @@ export const sizeWords = (p: Pick<SetupParts, 'team' | 'coop' | 'sizes' | 'playe
 
 export const botsWords = (n: number): string => (n ? many(n, 'bot') : 'No bots');
 
+/** Whether the cap the steppers stop at leaves no room: for one more on `each` team, for one more anywhere (`any`). */
+export const noRoom = (p: Pick<SetupParts, 'sizes' | 'players' | 'cap'>) => ({ each: (Math.max(...p.sizes) + 1) * p.sizes.length > p.cap.max, any: p.players >= p.cap.max });
+
 /** The rules the Rules tab draws, in the pictures' order; the others stand under them. */
 export const DRAWN_RULES = ['ff', 'respawn', 'leaders', 'squad', 'streaks', 'gravity', 'lethality', 'ballistics'] as const;
 
@@ -80,9 +83,10 @@ function matchPane(p: SetupParts, { modes, couch }: Besides, state: TabsState): 
   if (p.timeRowOff && !p.coop) out.push(note(p.timeRowOff));
 
   out.push(heading(p.team ? 'Teams & players' : p.coop ? 'Squad' : 'Players', many(p.players, 'slot'), { cls: 's-teams' }));
+  const full = noRoom(p);
   if (p.teams) {
-    out.push(pair(' p-teams', row('Teams', asStep(p.teams.count()), { tip: p.teams.countTip }), row('Per team', p.teams.perTeam, { tip: "Players on each team, you among them. Bots fill every place; hosting online, friends who join take bots' places." })));
-  } else if (p.solo) out.push(pair(' p-teams', el('div', { class: 'd-row' }, el('span', { class: 'd-label', textContent: p.solo.total })), row(p.solo.label, p.solo.control, { tip: p.solo.tip })));
+    out.push(pair(' p-teams', row('Teams', asStep(p.teams.count()), { tip: p.teams.countTip }), row('Per team', asStep(p.teams.perTeam, full.each), { tip: "Players on each team, you among them. Bots fill every place; hosting online, friends who join take bots' places." })));
+  } else if (p.solo) out.push(pair(' p-teams', el('div', { class: 'd-row' }, el('span', { class: 'd-label', textContent: p.solo.total })), row(p.solo.label, asStep(p.solo.control, full.any), { tip: p.solo.tip })));
   out.push(sizeRow(p));
   // Why the last change stopped short (a limit), beside what was pressed.
   if (p.stopped) out.push(el('p', { class: 'd-note d-say', id: p.team ? 'arcade-team-stopped' : 'arcade-bots-stopped', role: 'status', textContent: p.stopped }));
@@ -102,7 +106,7 @@ function matchPane(p: SetupParts, { modes, couch }: Besides, state: TabsState): 
   }
 
   const rest: [string, HTMLElement[]][] = [];
-  if (p.teams) rest.push(['Teams', [rosterEditor(p.teams, state.card)]]);
+  if (p.teams) rest.push(['Teams', [rosterEditor(p.teams, state.card, full.any)]]);
   const own = [...rows(p.win.filter((w) => w.own)), ...rows(p.modeRows)];
   if (own.length) rest.push([mode, [more(mode), ...pairs(own)]]);
   if (p.variants.length) {

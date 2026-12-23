@@ -9,7 +9,7 @@ const SIGNS: Partial<Record<GameMode, string>> = {
   // A crosshair.
   'core.deathmatch': 'M21 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0zM13 1v8M13 17v8M1 13h8M17 13h8',
   // Two swords crossed.
-  'core.tdm': 'M1.5 1.5l7.3 1.7L10 10 3.2 8.8zM24.5 1.5l-7.3 1.7L16 10l6.8-1.2zM1.5 1.5l22.8 22.8M24.5 1.5 1.7 24.3M3 14.2l9.4 9.4M23 14.2l-9.4 9.4',
+  'core.tdm': 'M1.5 1.5l7.3 1.7L10 10 3.2 8.8zM24.5 1.5l-7.3 1.7L16 10l6.8-1.2zM1.5 1.5l22.8 22.8M24.5 1.5 1.7 24.3M3 14.2l9.4 9.4M23 14.2l-9.4 9.4M5.2 3.5l2.6.7.4 2.4M3.5 5.2l.7 2.6 2.4.4M20.8 3.5l-2.6.7-.4 2.4M22.5 5.2l-.7 2.6-2.4.4',
   // A flag in the wind.
   'core.ctf': 'M5 24V3c5-3 9 3 16 0v12c-7 3-11-3-16 0',
   // A crown.

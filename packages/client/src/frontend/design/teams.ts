@@ -30,8 +30,8 @@ export function roster(teams: Teams): HTMLElement {
   return el('div', { class: 'd-teams' }, ...teams.sides.map((t) => el('p', { class: 'd-team' }, bar(t.color), el('b', { textContent: t.name, title: t.name }), el('span', { textContent: who(t.size, t.you) }))));
 }
 
-/** The sides, each to open and change (Match setup). */
-export function rosterEditor(teams: Teams, open: OpenCard): HTMLElement {
+/** The sides, each to open and change (Match setup); `full`: no more players fit in all. */
+export function rosterEditor(teams: Teams, open: OpenCard, full: boolean): HTMLElement {
   const box = el('div', { class: 'd-roster', id: 'arcade-team-cards' });
   const p = teams.pieces();
   if (open.team !== null && open.team >= teams.sides.length) open.team = null;
@@ -57,7 +57,7 @@ export function rosterEditor(teams: Teams, open: OpenCard): HTMLElement {
     const links = [...(swap ? [swap] : []), ...(p.randomAll ? [asLink(p.randomAll, 'dice')] : [])];
     box.replaceChildren(
       el('div', { class: 'd-teams' }, ...cards),
-      ...(open.team === null ? [] : [card(teams, p, open.team)]),
+      ...(open.team === null ? [] : [card(teams, p, open.team, full)]),
       el('div', { class: 'd-links' }, ...links),
       ...(p.clashing ? [asNote(p.clashing)] : []),
     );
@@ -67,14 +67,14 @@ export function rosterEditor(teams: Teams, open: OpenCard): HTMLElement {
 }
 
 /** An open card: its team's name, colour, size (while the teams needn't be even) and, on another side than yours, a way over. */
-function card(teams: Teams, p: ReturnType<Teams['pieces']>, i: number): HTMLElement {
+function card(teams: Teams, p: ReturnType<Teams['pieces']>, i: number, full: boolean): HTMLElement {
   const t = p.teams[i]!;
   if (t.dice) {
     // (Random: another of the game's team identities. The design's sign for it.)
     t.dice.className = 'd-icon';
     t.dice.replaceChildren(sign('dice'));
   }
-  const edit = el('div', { class: 'd-edit', id: 'arcade-team-edit', role: 'group' }, row('Name', el('div', { class: 'd-line' }, asField(t.name), ...(t.dice ? [t.dice] : []))), colour(t.swatch), ...(teams.even ? [] : [row('Players', asStep(t.size))]));
+  const edit = el('div', { class: 'd-edit', id: 'arcade-team-edit', role: 'group' }, row('Name', el('div', { class: 'd-line' }, asField(t.name), ...(t.dice ? [t.dice] : []))), colour(t.swatch), ...(teams.even ? [] : [row('Players', asStep(t.size, full))]));
   edit.setAttribute('aria-label', teams.sides[i]!.name);
   if (t.join) {
     t.join.className = 'd-chip';
