@@ -19223,10 +19223,17 @@ async function arcTurretChecks(browser) {
     return m ? { charging: !!m.charging, arcing: m.arcing, orb: window.__cs.view.chargeOrb(m.index) } : null;
   });
   await page.waitForFunction(() => [...window.__cs.mounts.mounts.values()].some((x) => x.def.id === 'sentry_arc' && x.alive && !x.charging && !x.arcing), null, { timeout: T(20000) }).catch(() => {});
-  // Step in 11 m in front of it and count the arcs this page is sent.
+  // Step in 11 m in front of it and count the arcs this page is sent; and its charge orb, the largest size of any frame
+  // that shows it winding up. (A wait for the orb on the clock ran out on a slow page before the turret had begun: it
+  // starts on you 275 to 370 match ticks after the step in, and that page ran 148 of them in 20 s.)
   await page.evaluate(() => {
     window.__arcs = 0;
+    window.__orb = 0;
     const s = window.__cs;
+    s.view.scene.onAfterRenderObservable.add(() => {
+      const m = [...s.mounts.mounts.values()].find((x) => x.def.id === 'sentry_arc' && x.charging);
+      if (m) window.__orb = Math.max(window.__orb, s.view.chargeOrb(m.index) ?? 0);
+    });
     const draw = s.view.addArc.bind(s.view);
     s.view.addArc = (pts, color) => {
       if (color === '#8f7bff') window.__arcs++;
@@ -19236,7 +19243,7 @@ async function arcTurretChecks(browser) {
   // The wind-up is judged in match ticks, where the match runs: every tick from the step in logs the turret's charge
   // and your health. (Reading your health once this page draws it charging raced the match: a page drawing a frame
   // every quarter second runs 15 ticks a frame and draws a snapshot behind, so the 45-tick wind-up could be over, and
-  // the first hit in, before the read. `seen`: match ticks into the wind-up by the time this page showed it.)
+  // the first hit in, before the read.)
   const start = await sim(page, (m, me, a) => {
     me.move = { pos: { x: a[0] + 11, y: 0.5, z: a[2] }, velY: 0, grounded: false };
     const turret = m.mounts.find((x) => x.def.id === 'sentry_arc');
@@ -19259,25 +19266,17 @@ async function arcTurretChecks(browser) {
     };
     return me.health;
   }, at);
-  // Its charge orb is drawn while this page shows it winding up.
-  const orb = await page
-    .waitForFunction(() => {
-      const m = [...window.__cs.mounts.mounts.values()].find((x) => x.def.id === 'sentry_arc' && x.charging);
-      const orb = m ? window.__cs.view.chargeOrb(m.index) : 0;
-      return orb > 0 ? orb : null;
-    }, null, { timeout: T(20000) })
-    .then((h) => h.jsonValue(), () => 0);
-  // (How far the match was by the time this page showed it: the old check read your health here.)
-  const seen = await sim(page, (m) => m.__arcLog.ticks - m.__arcLog.first);
   const locked = await meWait(page, (m, me, s) => me.health < s, start, 4, T(60000));
   const wind = await sim(page, (m) => {
     m.step = m.__arcStep;
     return m.__arcLog;
   });
   // Charging began on you, ran the whole wind-up, and the first hit came only after it.
-  check(wind.first >= 0 && wind.full >= wind.first + wind.windUp - 1 && (wind.hit < 0 || wind.hit >= wind.full), `it winds up on you first: charging, no damage yet (${JSON.stringify({ ...wind, seen })})`);
-  check(orb > 0, `its charge orb is drawn while it winds up (${orb})`);
+  check(wind.first >= 0 && wind.full >= wind.first + wind.windUp - 1 && (wind.hit < 0 || wind.hit >= wind.full), `it winds up on you first: charging, no damage yet (${JSON.stringify(wind)})`);
   await page.waitForFunction(() => window.__arcs > 0, null, { timeout: T(10000) }).catch(() => {});
+  // (The page draws behind the match: by the first arc it has drawn, the wind-up before it is drawn too.)
+  const orb = await page.evaluate(() => window.__orb);
+  check(orb > 0, `its charge orb is drawn while it winds up (${orb})`);
   const fired = { ...(await arcState()), arcs: await page.evaluate(() => window.__arcs), health: await sim(page, (m, me) => me.health) };
   check(locked && fired.arcs > 0, `then its arc locks on: you take hits, and the arc is drawn in its colour (${JSON.stringify(fired)})`);
   // Out of its reach: the lock drops.
