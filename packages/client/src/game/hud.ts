@@ -208,6 +208,8 @@ export class Hud {
   reset(): void {
     this.feed.replaceChildren();
     this.banner.textContent = '';
+    this.banner.classList.remove('own');
+    this.bannerOwn = false;
     this.timer.textContent = '';
     this.modeLabel.textContent = '';
     this.sbLeft.innerHTML = '';
@@ -232,7 +234,7 @@ export class Hud {
     this.scopeLevel = 0;
     this.optic.hidden = true;
     this.scoreboard.hidden = true;
-    this.scoreboard.parentElement?.classList.remove('sb-up');
+    this.scoreboard.parentElement?.classList.remove('sb-up', 'sb-final');
     this.board.clear();
     this.boardOpen = false;
     this.pauseBoard?.clear();

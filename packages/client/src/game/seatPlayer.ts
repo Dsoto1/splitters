@@ -380,7 +380,7 @@ export class SeatPlayer {
       const hud = this.seat.hud;
       hud.setSpectating(null);
       hud.setWatching(watching);
-      hud.showMessage(watching ? 'Spectating · Menu, then Join game, to play again' : 'Back in the game', 3);
+      hud.showMessage(watching ? 'Spectating · Menu, then Join game, to play again' : 'You joined the game', 3);
       if (watching && this.seat.local) this.seat.local.alive = false;
     }
     const look = mine?.look;
