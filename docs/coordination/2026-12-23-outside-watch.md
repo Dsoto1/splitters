@@ -47,3 +47,24 @@ ziplines and jump pads not tried. No browser.
 **Smallest cure for 1 (not built):** keep an answer "there is a way off" for the polygon, but "none" only for the spot asked. It
 costs more searches on ground with no way off; to be measured. `strict` (where waves rise) and the bots go through the same
 kept answers, so they have the fault too (read in the code, not measured).
+
+## Does any point of a patch have a way off? (06:32 UTC)
+
+b77150a0a, headless, nothing changed. The whole connected ground (navmesh polygons that all route to each other) under the
+place first reached was asked the watch's own question every metre, each time fresh. A point counts where a body can stand.
+
+**Yes, 11 of 27:** Crossroads (63, 1, 19), Dustwater (-93, 0, 53), Express Lobby (-9, 32, 3) and (9, 40, 3), Iron Maw (158, 8, -202) and
+(201, 7, -196), Step Temple (84, 17, -63), Sunken Kingdom (-88, 4, -23); retired: Citadel, Reactor (29, 0, 52); and the coverage map.
+
+**No, 16 of 27:** Canyon (36, 16, -114) and (37, 16, 114), Iron Coast (187, 2, 87) and (188, 3, 90) (the same ground), Rail Stockyard (82, 0, 51),
+Step Temple (119, 33, -58), (17, 28, -96), (123, 33, -49), (126, 34, -48), (17, 24, -90), (121, 33, -52) (four grounds), Sunken Kingdom (83, 4, 62),
+Sushi Belt Sumo (-31, 0, 3), The Spillway (137, 19, -93); retired: Dead Reel, Reactor (47, -4, 5).
+Without the retired maps: 14 patches, 11 grounds, 7 maps.
+
+Express Lobby's two are ledges too small for the metre grid on the polygon itself; their yes comes from the first pass (points
+round the patch that stand on it: 1 of 26 and 7 of 26; patches-first.txt).
+
+**Cost, fresh, this machine:** Rail Stockyard's ground is 1,386 m², 49 polygons, 1,663 points: 458 ms for all of it (591 ms in the first
+pass), 0.3 ms a point, the longest 3.1 ms; nobody there has a way off, so the full price is paid. Where there is one, the
+first yes came after 0.1 to 14 ms on the maps in the game. Asking only the polygons' middles costs 15 ms on Rail Stockyard but misses
+Iron Maw's second patch and Sunken Kingdom's.

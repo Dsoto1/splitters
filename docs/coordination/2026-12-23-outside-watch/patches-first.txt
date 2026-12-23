@@ -1,0 +1,45 @@
+  PATCH canyon 36,16,-114 jump back true points 152 comps 1 (hit comp 584/0) polygons 10 asked 584 yes 0  comps with yes 0 first yes after 23.9 ms, all 24 ms
+  PATCH canyon 37,16,114 jump back true points 152 comps 1 (hit comp 596/0) polygons 8 asked 596 yes 0  comps with yes 0 first yes after 23.2 ms, all 23 ms
+canyon: outside 803 places in 15 patches; reached 2 patches, 304 places, way back from 2; order decides in 0 polygons (0 places in play); largest 152; e.g. 36,16,-114 jump (152) | 37,16,114 jump (152) [7 s]
+  PATCH citadel -7,0,-40 walk back true points 1 comps 1 (hit comp 11/7) polygons 2 asked 11 yes 7 at -10,0,-40 comps with yes 1 first yes after 1.1 ms, all 3 ms
+citadel: outside 181 places in 25 patches; reached 1 patches, 1 places, way back from 1; order decides in 1 polygons (1 places in play) -8,0,-40; largest 1; e.g. -7,0,-40 walk (1) [6 s]
+  PATCH crossroads 63,1,19 jump back false points 1 comps 1 (hit comp 251/158) polygons 41 asked 251 yes 158 at 62,0,26 comps with yes 1 first yes after 10.9 ms, all 72 ms
+crossroads: outside 1328 places in 4 patches; reached 1 patches, 1 places, way back from 0; order decides in 4 polygons (4 places in play) 63,4,23; largest 1; e.g. 63,1,19 jump NO WAY BACK (1) [5 s]
+  PATCH dead_reel 5,0,51 jump back true points 512 comps 1 (hit comp 1776/0) polygons 76 asked 1776 yes 0  comps with yes 0 first yes after 424.8 ms, all 425 ms
+dead_reel: outside 512 places in 1 patches; reached 1 patches, 512 places, way back from 1; order decides in 0 polygons (0 places in play); largest 512; e.g. 5,0,51 jump (512) [15 s]
+  PATCH dustwater -93,-0,53 walk back true points 4 comps 1 (hit comp 60/49) polygons 5 asked 60 yes 49 at -93,-0,42 comps with yes 1 first yes after 0.1 ms, all 4 ms
+dustwater: outside 63 places in 4 patches; reached 1 patches, 4 places, way back from 1; order decides in 1 polygons (1 places in play) -91,-0,53; largest 4; e.g. -93,-0,53 walk (4) [8 s]
+  PATCH express_lobby -9,32,3 jump back true points 6 comps 1 (hit comp 26/1) polygons 1 asked 26 yes 1 at -9,32,6 comps with yes 1 first yes after 2.6 ms, all 3 ms
+  PATCH express_lobby 9,40,3 jump back true points 3 comps 1 (hit comp 26/7) polygons 1 asked 26 yes 7 at 9,40,-6 comps with yes 1 first yes after 0.2 ms, all 4 ms
+express_lobby: outside 17 places in 4 patches; reached 2 patches, 9 places, way back from 2; order decides in 2 polygons (2 places in play) 9,40,3; largest 6; e.g. -9,32,3 jump (6) | 9,40,3 jump (3) [3 s]
+  PATCH iron_coast 187,2,87 walk back true points 20 comps 1 (hit comp 90/0) polygons 11 asked 90 yes 0  comps with yes 0 first yes after 5.6 ms, all 6 ms
+  PATCH iron_coast 188,3,90 walk back true points 1 comps 1 (hit comp 60/0) polygons 11 asked 60 yes 0  comps with yes 0 first yes after 3.5 ms, all 4 ms
+iron_coast: outside 95 places in 13 patches; reached 2 patches, 21 places, way back from 2; order decides in 2 polygons (2 places in play) 94,0,-40; largest 20; e.g. 187,2,87 walk (20) | 188,3,90 walk (1) [33 s]
+  PATCH iron_maw 158,8,-202 walk back true points 16 comps 1 (hit comp 93/45) polygons 4 asked 93 yes 45 at 151,8,-203 comps with yes 1 first yes after 0.3 ms, all 10 ms
+  PATCH iron_maw 201,7,-196 walk back true points 8 comps 1 (hit comp 36/7) polygons 6 asked 36 yes 7 at 198,8,-201 comps with yes 1 first yes after 0.8 ms, all 4 ms
+iron_maw: outside 75 places in 7 patches; reached 2 patches, 24 places, way back from 2; order decides in 9 polygons (21 places in play) -171,0,127; largest 16; e.g. 158,8,-202 walk (16) | 201,7,-196 walk (8) [40 s]
+  PATCH rail_stockyard 82,0,51 walk back true points 485 comps 1 (hit comp 1687/0) polygons 49 asked 1687 yes 0  comps with yes 0 first yes after 590.6 ms, all 591 ms
+rail_stockyard: outside 491 places in 7 patches; reached 1 patches, 485 places, way back from 1; order decides in 0 polygons (0 places in play); largest 485; e.g. 82,0,51 walk (485) [8 s]
+  PATCH reactor 29,-0,52 walk back true points 3 comps 1 (hit comp 481/132) polygons 78 asked 481 yes 132 at 14,-0,53 comps with yes 1 first yes after 60.3 ms, all 215 ms
+  PATCH reactor 47,-4,5 jump back true points 2 comps 1 (hit comp 21/0) polygons 2 asked 21 yes 0  comps with yes 0 first yes after 9.5 ms, all 9 ms
+reactor: outside 416 places in 8 patches; reached 2 patches, 5 places, way back from 2; order decides in 5 polygons (31 places in play) 13,-0,55; largest 3; e.g. 29,-0,52 walk (3) | 47,-4,5 jump (2) [14 s]
+  PATCH step_temple 119,33,-58 jump back true points 87 comps 3 (hit comp 166/0) polygons 44 asked 415 yes 18 at 70,32,-80 comps with yes 1 first yes after 0.2 ms, all 18 ms
+  PATCH step_temple 17,28,-96 jump back true points 42 comps 1 (hit comp 175/0) polygons 14 asked 175 yes 0  comps with yes 0 first yes after 17.2 ms, all 17 ms
+  PATCH step_temple 123,33,-49 jump back true points 39 comps 1 (hit comp 0/0) polygons 16 asked 164 yes 0  comps with yes 0 first yes after 9.7 ms, all 10 ms
+  PATCH step_temple 126,34,-48 jump back true points 20 comps 1 (hit comp 0/0) polygons 7 asked 88 yes 0  comps with yes 0 first yes after 5.2 ms, all 5 ms
+  PATCH step_temple 84,17,-63 walk back true points 4 comps 1 (hit comp 0/0) polygons 1 asked 18 yes 0  comps with yes 0 first yes after 1.2 ms, all 1 ms
+  PATCH step_temple 17,24,-90 jump back true points 3 comps 1 (hit comp 18/0) polygons 1 asked 18 yes 0  comps with yes 0 first yes after 0.9 ms, all 1 ms
+  PATCH step_temple 121,33,-52 jump back true points 3 comps 1 (hit comp 125/0) polygons 24 asked 125 yes 0  comps with yes 0 first yes after 4.6 ms, all 5 ms
+step_temple: outside 708 places in 59 patches; reached 7 patches, 198 places, way back from 7; order decides in 3 polygons (6 places in play) -78,20,60; largest 87; e.g. 119,33,-58 jump (87) | 17,28,-96 jump (42) | 123,33,-49 jump (39) [5 s]
+  PATCH sunken_kingdom 83,4,62 walk back true points 10 comps 1 (hit comp 33/0) polygons 3 asked 33 yes 0  comps with yes 0 first yes after 12.5 ms, all 13 ms
+  PATCH sunken_kingdom -88,4,-23 walk back false points 1 comps 1 (hit comp 16/6) polygons 4 asked 16 yes 6 at -91,4,-23 comps with yes 1 first yes after 0.3 ms, all 3 ms
+sunken_kingdom: outside 106 places in 6 patches; reached 2 patches, 11 places, way back from 1; order decides in 3 polygons (7 places in play) -87,4,-23; largest 10; e.g. 83,4,62 walk (10) | -88,4,-23 walk NO WAY BACK (1) [7 s]
+  PATCH sushi_belt_sumo -31,0,3 walk back false points 7 comps 1 (hit comp 15/0) polygons 4 asked 15 yes 0  comps with yes 0 first yes after 0.6 ms, all 1 ms
+sushi_belt_sumo: outside 7 places in 1 patches; reached 1 patches, 7 places, way back from 0; order decides in 0 polygons (0 places in play); largest 7; e.g. -31,0,3 walk NO WAY BACK (7) [1 s]
+  PATCH the_spillway 137,19,-93 jump back true points 4 comps 1 (hit comp 10/0) polygons 5 asked 10 yes 0  comps with yes 0 first yes after 1.0 ms, all 1 ms
+the_spillway: outside 4162 places in 18 patches; reached 1 patches, 4 places, way back from 1; order decides in 0 polygons (0 places in play); largest 4; e.g. 137,19,-93 jump (4) [11 s]
+DONE 14
+  PATCH test_coverage 28,0,-148 walk back true points 85 comps 1 (hit comp 402/60) polygons 11 asked 402 yes 60 at 20,0,-142 comps with yes 1 first yes after 0.3 ms, all 102 ms
+test_coverage: outside 9485 places in 421 patches; reached 1 patches, 85 places, way back from 1; order decides in 13 polygons (54 places in play) -142,3,-95; largest 85; e.g. 28,0,-148 walk (85) [192 s]
+DONE 1
+ALLDONE
