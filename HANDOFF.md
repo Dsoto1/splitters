@@ -114,7 +114,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 ## Claim (2026-12-23 22:12 UTC, lane B core-feel session, by the lead): the core fight on main d776f57f8, then SEAT-SMOKE-BALLS, then SHALLOW-WHITE
 - **The core fight:** evidence only, no product file. Result in docs/core-feel/2026-12-23-core-fight/.
 - **SEAT-SMOKE-BALLS:** `packages/client/src/game/impactVisuals.ts` (the smoke of a damaged vehicle), on `wip/fix-seat-smoke` from main; `smokePuff.ts` read.
-- **SHALLOW-WHITE:** `packages/client/src/game/environment/waterVisuals.ts` (the foam only), perf's claim on it has ended; on `wip/fix-shallow-white` from main. Its pictures go to the owner. No map edited.
+- **SHALLOW-WHITE:** `packages/client/src/game/waterVisuals.ts` (the foam only), perf's claim on it has ended; on `wip/fix-shallow-white` from main. Its pictures go to the owner. No map edited.
 
 ## Claim (2026-12-23 11:16 UTC, lane B core-feel session, by the lead): ROCK-LOW now, then BLAST-DARK's study
 - **ROCK-LOW** (QUEUE, Bugs): `packages/client/src/environment/envMaterials.ts`, only the rock material's gain, `wip/fix-rock-low` from main 04b5b43ac, with a test and a changelog line.
