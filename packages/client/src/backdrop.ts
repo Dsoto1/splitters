@@ -16,6 +16,7 @@ import { applySkyGrade } from './skyGradeView.ts';
 import type { ModelLibrary } from './content/models.ts';
 import { createPropNode } from './game/propVisuals.ts';
 import { PropBatches } from './game/propBatches.ts';
+import { cloudReady } from './game/cloudShadows.ts';
 import { perfOn } from './game/perfSwitches.ts';
 import type { Observer } from '@babylonjs/core/Misc/observable';
 import { EnvScatter, type EnvCopy } from './environment/envScatter.ts';
@@ -113,7 +114,9 @@ export class BackdropVisuals {
         return backdrop;
       }
     }
-    this.dispose();
+    // (All but the sky: applySky makes it anew only when it is another one. Its picture thrown away and loaded again left
+    // the whole sky blank for a picture or more, whenever a stroke dug the map's lowest ground.)
+    this.disposeScenery();
     this.key = key;
     this.dim = dim;
     const sky = this.applySky(backdrop, doc, dim);
@@ -282,6 +285,11 @@ export class BackdropVisuals {
 
   dispose(): void {
     this.disposeSky();
+    this.disposeScenery();
+  }
+
+  /** Everything past the edge but the sky. */
+  private disposeScenery(): void {
     for (const n of this.nodes) n.dispose();
     this.nodes = [];
     if (this.batchObserver) this.scene.onBeforeRenderObservable.remove(this.batchObserver);
@@ -449,6 +457,7 @@ export class BackdropVisuals {
       mat.diffuseColor = Color3.FromHexString('#2f5f7a');
       mat.specularColor = new Color3(0.5, 0.55, 0.6);
       mat.specularPower = 64;
+      cloudReady(mat);
       this.materials.push(mat);
       mesh.material = mat;
     } else mesh.material = this.styler.groundMaterial(ground);
@@ -938,6 +947,7 @@ export class BackdropVisuals {
     mat.specularColor = Color3.Black();
     mat.backFaceCulling = false;
     mat.emissiveColor = new Color3(0.12, 0.12, 0.12);
+    cloudReady(mat);
     mesh.material = mat;
     mesh.isPickable = false;
     mesh.freezeWorldMatrix();

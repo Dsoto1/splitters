@@ -20,6 +20,7 @@ import { ENV_TEXTURES } from '../content/environment.generated.ts';
 import { loadGraphicsQuality } from '../game/graphicsSettings.ts';
 import { reduceFlashing } from '../game/reduceFlashing.ts';
 import { perfOn } from '../game/perfSwitches.ts';
+import { cloudReady } from '../game/cloudShadows.ts';
 import { BEND, BEND_TIERS, grassBendFor, type BendTier, type GrassBend } from './grassBend.ts';
 import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 
@@ -828,6 +829,8 @@ export class EnvMaterials {
     // Several looks in one mesh (environment/envLooks.ts): the copy's own colours.
     if (looks > 0) new EnvLooksPlugin(m, looks);
     if (fade) new EnvFadePlugin(m);
+    // (A forest border's trees are made anew with every stroke on the edge: with the clouds' shade in their first picture.)
+    cloudReady(m);
     this.cache.set(key, m);
     return m;
   }

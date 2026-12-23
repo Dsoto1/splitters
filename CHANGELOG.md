@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: in MapMaker, the whole sky no longer blinks grey when a stroke digs the map's lowest ground (every deeper stroke of a pond did it), and what stands past the map's edge no longer looks lighter for a moment after a stroke there.
 - Fixed: in MapMaker, the cliffs, forest, skyline, fence or shore outside a map now follow when you sculpt the map's edge, or move or raise the sea there; they stayed where they were until the map was opened again.
 - Fixed: on Iron Coast, the shore past the map's east and west sides meets the map's edge with no gap to see through, and the dark slab over the trees by the beach is gone.
 - On Medium and High, a pickup casts its shadow only when a player is within about 20 m, so maps with many pickups draw far less into the shadows each frame (most in split screen).

@@ -7,6 +7,7 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { buildMapGeometry, newTerrain, type MapDocument, type TerrainData } from '@tiletrigger/shared';
 import { BorderVisuals } from '../src/borderVisuals.ts';
 import { EnvScatter } from '../src/environment/envScatter.ts';
+import { watchCloudShadows } from '../src/game/cloudShadows.ts';
 import type { MapStyler } from '../src/mapMeshes.ts';
 import type { ModelLibrary } from '../src/content/models.ts';
 import { makeMap } from '../../shared/test/helpers.ts';
@@ -269,5 +270,21 @@ describe("sculpting a map's edge in MapMaker", () => {
     const now = meshes();
     expect(now.length).toBe(was.length);
     expect(now.every((m, i) => m === was[i])).toBe(true);
+  });
+});
+
+describe("the border drawn anew has the clouds' shade in its first picture", () => {
+  // Babylon tells of a new material a task later (Scene.addMaterial), when that picture is drawn already: for that one
+  // picture the border stood in full light (game/cloudShadows.ts, cloudReady).
+  it.each<Style>(['cliffs', 'skyline', 'forest', 'fence', 'water', 'coast'])('%s', async (style) => {
+    const doc = flat(style);
+    const { s, border } = await open(doc);
+    watchCloudShadows(s);
+    const before = new Set(s.meshes);
+    const up = edited(doc, west);
+    border.update(up, buildMapGeometry(up));
+    const lit = s.meshes.flatMap((m) => (!before.has(m) && m.material instanceof StandardMaterial && m.material.name.startsWith('border_') && !m.material.disableLighting ? [m.material] : []));
+    expect(lit.length).toBeGreaterThan(0);
+    expect(lit.filter((m) => !m.pluginManager?.getPlugin('CloudShadow')).map((m) => m.name)).toEqual([]);
   });
 });

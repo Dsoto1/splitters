@@ -36,6 +36,7 @@ import { windows } from './backdrop.ts';
 import { loadGraphicsQuality } from './game/graphicsSettings.ts';
 import { reduceFlashing } from './game/reduceFlashing.ts';
 import { buildCoast } from './borderCoast.ts';
+import { cloudReady } from './game/cloudShadows.ts';
 import { EnvScatter, type EnvCopy } from './environment/envScatter.ts';
 
 type V3 = [number, number, number];
@@ -219,6 +220,8 @@ export class BorderVisuals {
     // Two-sided: generated surfaces are seen from the play area and from above.
     m.backFaceCulling = false;
     m.twoSidedLighting = true;
+    // (With the clouds' shade in its first picture: MapMaker draws the border anew after a stroke on the edge.)
+    cloudReady(m);
     this.materials.push(m);
     return m;
   }
@@ -898,6 +901,7 @@ export function buildFence(scene: Scene, name: string, runs: readonly FenceRun[]
   const postMat = new StandardMaterial(`${name}_postMat`, scene);
   postMat.diffuseColor = Color3.White();
   postMat.specularColor = new Color3(0.2, 0.2, 0.2);
+  cloudReady(postMat);
   const wireMat = new StandardMaterial(`${name}_wireMat`, scene);
   wireMat.diffuseColor = Color3.Black();
   wireMat.specularColor = Color3.Black();
