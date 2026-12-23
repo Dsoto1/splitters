@@ -1,0 +1,884 @@
+[
+ {
+  "quality": "low",
+  "seats": 1,
+  "view": "-36, 42",
+  "eyes": [
+   [
+    -36,
+    1.7,
+    42
+   ]
+  ],
+  "inPlace": true,
+  "draws": 93,
+  "triangles": 424037,
+  "shadowDraws": 0,
+  "shadowTriangles": 0,
+  "materials": 55,
+  "programsUsed": 32,
+  "programs": 160,
+  "pictures": 303,
+  "picturesMiB": 233
+ },
+ {
+  "quality": "low",
+  "seats": 1,
+  "view": "-66, 90",
+  "eyes": [
+   [
+    -66,
+    5.6,
+    90
+   ]
+  ],
+  "inPlace": true,
+  "draws": 257,
+  "triangles": 844175,
+  "shadowDraws": 0,
+  "shadowTriangles": 0,
+  "materials": 88,
+  "programsUsed": 39,
+  "programs": 160,
+  "pictures": 303,
+  "picturesMiB": 233
+ },
+ {
+  "quality": "low",
+  "seats": 1,
+  "view": "-90, 36",
+  "eyes": [
+   [
+    -90,
+    2.7,
+    36
+   ]
+  ],
+  "inPlace": true,
+  "draws": 124,
+  "triangles": 484880,
+  "shadowDraws": 0,
+  "shadowTriangles": 0,
+  "materials": 57,
+  "programsUsed": 27,
+  "programs": 160,
+  "pictures": 303,
+  "picturesMiB": 233
+ },
+ {
+  "quality": "low",
+  "seats": 1,
+  "view": "-24, 84",
+  "eyes": [
+   [
+    -24,
+    3.2,
+    84
+   ]
+  ],
+  "inPlace": true,
+  "draws": 157,
+  "triangles": 684935,
+  "shadowDraws": 0,
+  "shadowTriangles": 0,
+  "materials": 68,
+  "programsUsed": 37,
+  "programs": 160,
+  "pictures": 303,
+  "picturesMiB": 233
+ },
+ {
+  "quality": "low",
+  "seats": 1,
+  "view": "102, 48",
+  "eyes": [
+   [
+    102,
+    7,
+    48
+   ]
+  ],
+  "inPlace": true,
+  "draws": 274,
+  "triangles": 824492,
+  "shadowDraws": 0,
+  "shadowTriangles": 0,
+  "materials": 89,
+  "programsUsed": 38,
+  "programs": 160,
+  "pictures": 303,
+  "picturesMiB": 233
+ },
+ {
+  "quality": "low",
+  "seats": 1,
+  "view": "from above",
+  "eyes": [
+   [
+    -60,
+    57.1,
+    20
+   ]
+  ],
+  "inPlace": true,
+  "draws": 130,
+  "triangles": 565811,
+  "shadowDraws": 0,
+  "shadowTriangles": 0,
+  "materials": 60,
+  "programsUsed": 27,
+  "programs": 160,
+  "pictures": 303,
+  "picturesMiB": 233
+ },
+ {
+  "quality": "low",
+  "seats": 2,
+  "view": "-36, 42",
+  "eyes": [
+   [
+    -36,
+    1.7,
+    42
+   ],
+   [
+    -66,
+    5.6,
+    90
+   ]
+  ],
+  "inPlace": true,
+  "draws": 390,
+  "triangles": 1462747,
+  "shadowDraws": 0,
+  "shadowTriangles": 0,
+  "materials": 99,
+  "programsUsed": 40,
+  "programs": 167,
+  "pictures": 309,
+  "picturesMiB": 245
+ },
+ {
+  "quality": "low",
+  "seats": 2,
+  "view": "-66, 90",
+  "eyes": [
+   [
+    -66,
+    5.6,
+    90
+   ],
+   [
+    -90,
+    2.7,
+    36
+   ]
+  ],
+  "inPlace": true,
+  "draws": 422,
+  "triangles": 1484561,
+  "shadowDraws": 0,
+  "shadowTriangles": 0,
+  "materials": 98,
+  "programsUsed": 39,
+  "programs": 167,
+  "pictures": 309,
+  "picturesMiB": 245
+ },
+ {
+  "quality": "low",
+  "seats": 2,
+  "view": "-90, 36",
+  "eyes": [
+   [
+    -90,
+    2.7,
+    36
+   ],
+   [
+    -24,
+    3.2,
+    84
+   ]
+  ],
+  "inPlace": true,
+  "draws": 348,
+  "triangles": 1295183,
+  "shadowDraws": 0,
+  "shadowTriangles": 0,
+  "materials": 81,
+  "programsUsed": 35,
+  "programs": 167,
+  "pictures": 309,
+  "picturesMiB": 245
+ },
+ {
+  "quality": "low",
+  "seats": 2,
+  "view": "-24, 84",
+  "eyes": [
+   [
+    -24,
+    3.2,
+    84
+   ],
+   [
+    102,
+    7,
+    48
+   ]
+  ],
+  "inPlace": true,
+  "draws": 496,
+  "triangles": 1619217,
+  "shadowDraws": 0,
+  "shadowTriangles": 0,
+  "materials": 94,
+  "programsUsed": 40,
+  "programs": 167,
+  "pictures": 309,
+  "picturesMiB": 245
+ },
+ {
+  "quality": "low",
+  "seats": 2,
+  "view": "102, 48",
+  "eyes": [
+   [
+    102,
+    7,
+    48
+   ],
+   [
+    -60,
+    57.1,
+    20
+   ]
+  ],
+  "inPlace": true,
+  "draws": 434,
+  "triangles": 1361534,
+  "shadowDraws": 0,
+  "shadowTriangles": 0,
+  "materials": 93,
+  "programsUsed": 39,
+  "programs": 167,
+  "pictures": 309,
+  "picturesMiB": 245
+ },
+ {
+  "quality": "low",
+  "seats": 2,
+  "view": "from above",
+  "eyes": [
+   [
+    -60,
+    57.1,
+    20
+   ],
+   [
+    -36,
+    1.7,
+    42
+   ]
+  ],
+  "inPlace": true,
+  "draws": 239,
+  "triangles": 1000815,
+  "shadowDraws": 0,
+  "shadowTriangles": 0,
+  "materials": 70,
+  "programsUsed": 34,
+  "programs": 167,
+  "pictures": 309,
+  "picturesMiB": 245
+ },
+ {
+  "quality": "medium",
+  "seats": 1,
+  "view": "-36, 42",
+  "eyes": [
+   [
+    -36,
+    1.7,
+    42
+   ]
+  ],
+  "inPlace": true,
+  "draws": 105,
+  "triangles": 546754,
+  "shadowDraws": 7,
+  "shadowTriangles": 15812,
+  "materials": 64,
+  "programsUsed": 37,
+  "programs": 242,
+  "pictures": 323,
+  "picturesMiB": 291.5
+ },
+ {
+  "quality": "medium",
+  "seats": 1,
+  "view": "-66, 90",
+  "eyes": [
+   [
+    -66,
+    5.6,
+    90
+   ]
+  ],
+  "inPlace": true,
+  "draws": 262,
+  "triangles": 963748,
+  "shadowDraws": 6,
+  "shadowTriangles": 2024,
+  "materials": 95,
+  "programsUsed": 47,
+  "programs": 242,
+  "pictures": 323,
+  "picturesMiB": 291.5
+ },
+ {
+  "quality": "medium",
+  "seats": 1,
+  "view": "-90, 36",
+  "eyes": [
+   [
+    -90,
+    2.7,
+    36
+   ]
+  ],
+  "inPlace": true,
+  "draws": 138,
+  "triangles": 606719,
+  "shadowDraws": 5,
+  "shadowTriangles": 2422,
+  "materials": 64,
+  "programsUsed": 32,
+  "programs": 242,
+  "pictures": 323,
+  "picturesMiB": 291.5
+ },
+ {
+  "quality": "medium",
+  "seats": 1,
+  "view": "-24, 84",
+  "eyes": [
+   [
+    -24,
+    3.2,
+    84
+   ]
+  ],
+  "inPlace": true,
+  "draws": 166,
+  "triangles": 820043,
+  "shadowDraws": 6,
+  "shadowTriangles": 2550,
+  "materials": 75,
+  "programsUsed": 43,
+  "programs": 242,
+  "pictures": 323,
+  "picturesMiB": 291.5
+ },
+ {
+  "quality": "medium",
+  "seats": 1,
+  "view": "102, 48",
+  "eyes": [
+   [
+    102,
+    7,
+    48
+   ]
+  ],
+  "inPlace": true,
+  "draws": 290,
+  "triangles": 950477,
+  "shadowDraws": 9,
+  "shadowTriangles": 5890,
+  "materials": 96,
+  "programsUsed": 46,
+  "programs": 242,
+  "pictures": 323,
+  "picturesMiB": 291.5
+ },
+ {
+  "quality": "medium",
+  "seats": 1,
+  "view": "from above",
+  "eyes": [
+   [
+    -60,
+    57.1,
+    20
+   ]
+  ],
+  "inPlace": true,
+  "draws": 161,
+  "triangles": 690421,
+  "shadowDraws": 21,
+  "shadowTriangles": 48387,
+  "materials": 68,
+  "programsUsed": 35,
+  "programs": 242,
+  "pictures": 323,
+  "picturesMiB": 291.5
+ },
+ {
+  "quality": "medium",
+  "seats": 2,
+  "view": "-36, 42",
+  "eyes": [
+   [
+    -36,
+    1.7,
+    42
+   ],
+   [
+    -66,
+    5.6,
+    90
+   ]
+  ],
+  "inPlace": true,
+  "draws": 413,
+  "triangles": 1721970,
+  "shadowDraws": 6,
+  "shadowTriangles": 15556,
+  "materials": 110,
+  "programsUsed": 46,
+  "programs": 197,
+  "pictures": 329,
+  "picturesMiB": 303.5
+ },
+ {
+  "quality": "medium",
+  "seats": 2,
+  "view": "-66, 90",
+  "eyes": [
+   [
+    -66,
+    5.6,
+    90
+   ],
+   [
+    -90,
+    2.7,
+    36
+   ]
+  ],
+  "inPlace": true,
+  "draws": 457,
+  "triangles": 1745865,
+  "shadowDraws": 7,
+  "shadowTriangles": 3210,
+  "materials": 108,
+  "programsUsed": 47,
+  "programs": 197,
+  "pictures": 329,
+  "picturesMiB": 303.5
+ },
+ {
+  "quality": "medium",
+  "seats": 2,
+  "view": "-90, 36",
+  "eyes": [
+   [
+    -90,
+    2.7,
+    36
+   ],
+   [
+    -24,
+    3.2,
+    84
+   ]
+  ],
+  "inPlace": true,
+  "draws": 371,
+  "triangles": 1585594,
+  "shadowDraws": 5,
+  "shadowTriangles": 2190,
+  "materials": 88,
+  "programsUsed": 40,
+  "programs": 197,
+  "pictures": 329,
+  "picturesMiB": 303.5
+ },
+ {
+  "quality": "medium",
+  "seats": 2,
+  "view": "-24, 84",
+  "eyes": [
+   [
+    -24,
+    3.2,
+    84
+   ],
+   [
+    102,
+    7,
+    48
+   ]
+  ],
+  "inPlace": true,
+  "draws": 523,
+  "triangles": 1911096,
+  "shadowDraws": 10,
+  "shadowTriangles": 4674,
+  "materials": 103,
+  "programsUsed": 47,
+  "programs": 197,
+  "pictures": 329,
+  "picturesMiB": 303.5
+ },
+ {
+  "quality": "medium",
+  "seats": 2,
+  "view": "102, 48",
+  "eyes": [
+   [
+    102,
+    7,
+    48
+   ],
+   [
+    -60,
+    57.1,
+    20
+   ]
+  ],
+  "inPlace": true,
+  "draws": 456,
+  "triangles": 1612757,
+  "shadowDraws": 9,
+  "shadowTriangles": 7134,
+  "materials": 102,
+  "programsUsed": 46,
+  "programs": 197,
+  "pictures": 329,
+  "picturesMiB": 303.5
+ },
+ {
+  "quality": "medium",
+  "seats": 2,
+  "view": "from above",
+  "eyes": [
+   [
+    -60,
+    57.1,
+    20
+   ],
+   [
+    -36,
+    1.7,
+    42
+   ]
+  ],
+  "inPlace": true,
+  "draws": 269,
+  "triangles": 1259695,
+  "shadowDraws": 6,
+  "shadowTriangles": 15556,
+  "materials": 77,
+  "programsUsed": 38,
+  "programs": 197,
+  "pictures": 329,
+  "picturesMiB": 303.5
+ },
+ {
+  "quality": "high",
+  "seats": 1,
+  "view": "-36, 42",
+  "eyes": [
+   [
+    -36,
+    1.7,
+    42
+   ]
+  ],
+  "inPlace": true,
+  "draws": 188,
+  "triangles": 1024259,
+  "shadowDraws": 53,
+  "shadowTriangles": 116701,
+  "materials": 63,
+  "programsUsed": 64,
+  "programs": 283,
+  "pictures": 350,
+  "picturesMiB": 414.9
+ },
+ {
+  "quality": "high",
+  "seats": 1,
+  "view": "-66, 90",
+  "eyes": [
+   [
+    -66,
+    5.6,
+    90
+   ]
+  ],
+  "inPlace": true,
+  "draws": 463,
+  "triangles": 1815210,
+  "shadowDraws": 14,
+  "shadowTriangles": 11996,
+  "materials": 96,
+  "programsUsed": 78,
+  "programs": 283,
+  "pictures": 350,
+  "picturesMiB": 414.9
+ },
+ {
+  "quality": "high",
+  "seats": 1,
+  "view": "-90, 36",
+  "eyes": [
+   [
+    -90,
+    2.7,
+    36
+   ]
+  ],
+  "inPlace": true,
+  "draws": 271,
+  "triangles": 1114124,
+  "shadowDraws": 15,
+  "shadowTriangles": 12036,
+  "materials": 65,
+  "programsUsed": 59,
+  "programs": 283,
+  "pictures": 350,
+  "picturesMiB": 414.9
+ },
+ {
+  "quality": "high",
+  "seats": 1,
+  "view": "-24, 84",
+  "eyes": [
+   [
+    -24,
+    3.2,
+    84
+   ]
+  ],
+  "inPlace": true,
+  "draws": 271,
+  "triangles": 1370504,
+  "shadowDraws": 20,
+  "shadowTriangles": 16276,
+  "materials": 77,
+  "programsUsed": 67,
+  "programs": 283,
+  "pictures": 350,
+  "picturesMiB": 414.9
+ },
+ {
+  "quality": "high",
+  "seats": 1,
+  "view": "102, 48",
+  "eyes": [
+   [
+    102,
+    7,
+    48
+   ]
+  ],
+  "inPlace": true,
+  "draws": 482,
+  "triangles": 1528668,
+  "shadowDraws": 29,
+  "shadowTriangles": 21302,
+  "materials": 99,
+  "programsUsed": 72,
+  "programs": 283,
+  "pictures": 350,
+  "picturesMiB": 414.9
+ },
+ {
+  "quality": "high",
+  "seats": 1,
+  "view": "from above",
+  "eyes": [
+   [
+    -60,
+    57.1,
+    20
+   ]
+  ],
+  "inPlace": true,
+  "draws": 279,
+  "triangles": 1253761,
+  "shadowDraws": 12,
+  "shadowTriangles": 10628,
+  "materials": 66,
+  "programsUsed": 58,
+  "programs": 283,
+  "pictures": 350,
+  "picturesMiB": 414.9
+ },
+ {
+  "quality": "high",
+  "seats": 2,
+  "view": "-36, 42",
+  "eyes": [
+   [
+    -36,
+    1.7,
+    42
+   ],
+   [
+    -66,
+    5.6,
+    90
+   ]
+  ],
+  "inPlace": true,
+  "draws": 426,
+  "triangles": 1739035,
+  "shadowDraws": 1171,
+  "shadowTriangles": 2694919,
+  "materials": 110,
+  "programsUsed": 55,
+  "programs": 269,
+  "pictures": 340,
+  "picturesMiB": 501.4
+ },
+ {
+  "quality": "high",
+  "seats": 2,
+  "view": "-66, 90",
+  "eyes": [
+   [
+    -66,
+    5.6,
+    90
+   ],
+   [
+    -90,
+    2.7,
+    36
+   ]
+  ],
+  "inPlace": true,
+  "draws": 467,
+  "triangles": 1768707,
+  "shadowDraws": 1009,
+  "shadowTriangles": 2194621,
+  "materials": 108,
+  "programsUsed": 55,
+  "programs": 269,
+  "pictures": 340,
+  "picturesMiB": 501.4
+ },
+ {
+  "quality": "high",
+  "seats": 2,
+  "view": "-90, 36",
+  "eyes": [
+   [
+    -90,
+    2.7,
+    36
+   ],
+   [
+    -24,
+    3.2,
+    84
+   ]
+  ],
+  "inPlace": true,
+  "draws": 389,
+  "triangles": 1628587,
+  "shadowDraws": 1124,
+  "shadowTriangles": 2567131,
+  "materials": 90,
+  "programsUsed": 49,
+  "programs": 269,
+  "pictures": 340,
+  "picturesMiB": 501.4
+ },
+ {
+  "quality": "high",
+  "seats": 2,
+  "view": "-24, 84",
+  "eyes": [
+   [
+    -24,
+    3.2,
+    84
+   ],
+   [
+    102,
+    7,
+    48
+   ]
+  ],
+  "inPlace": true,
+  "draws": 540,
+  "triangles": 1956589,
+  "shadowDraws": 1157,
+  "shadowTriangles": 2548380,
+  "materials": 103,
+  "programsUsed": 55,
+  "programs": 269,
+  "pictures": 340,
+  "picturesMiB": 501.4
+ },
+ {
+  "quality": "high",
+  "seats": 2,
+  "view": "102, 48",
+  "eyes": [
+   [
+    102,
+    7,
+    48
+   ],
+   [
+    -60,
+    57.1,
+    20
+   ]
+  ],
+  "inPlace": true,
+  "draws": 526,
+  "triangles": 1645350,
+  "shadowDraws": 1233,
+  "shadowTriangles": 2674066,
+  "materials": 103,
+  "programsUsed": 55,
+  "programs": 269,
+  "pictures": 340,
+  "picturesMiB": 501.4
+ },
+ {
+  "quality": "high",
+  "seats": 2,
+  "view": "from above",
+  "eyes": [
+   [
+    -60,
+    57.1,
+    20
+   ],
+   [
+    -36,
+    1.7,
+    42
+   ]
+  ],
+  "inPlace": true,
+  "draws": 278,
+  "triangles": 1278965,
+  "shadowDraws": 1142,
+  "shadowTriangles": 2622810,
+  "materials": 75,
+  "programsUsed": 47,
+  "programs": 269,
+  "pictures": 340,
+  "picturesMiB": 501.4
+ }
+]

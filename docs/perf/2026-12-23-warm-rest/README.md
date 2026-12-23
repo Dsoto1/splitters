@@ -1,6 +1,6 @@
 # WARM-REST: the programs still built in the middle of a match
 
-Perf session, 23 Dec 2026, 00:25 UTC, last added to 02:14. Branch `wip/fix-warm-rest` from main 1b88e1e70. **Software drawing** throughout;
+Perf session, 23 Dec 2026, 00:25 UTC, last added to 04:02. Branch `wip/fix-warm-rest` from main 1b88e1e70. **Software drawing** throughout;
 nothing here is a forecast for a real graphics card.
 
 ## The answer
@@ -75,7 +75,9 @@ Main 0405fcfc8, Maple Court, a heap snapshot after two visits, software:
   is disposed.
 - **Cost:** 0.26 MB a match until the page is closed. The probe counts it as deleted, but its framebuffer isn't, and by
   WebGL's rules a picture attached to one stays on the card. Not measured.
-- **Cure, not built:** `cloudLayer.ts`, where the shade is let go: free its render target first. One line and a test.
+- **Cure, built (`wip/fix-cloud-shade` 6cc0c60fd, from main 10138c591):** `cloudLayer.ts` frees the shade's render target
+  first. In a browser, Maple Court left early three times in one page (04:01 UTC, software): **0 held at the menu before
+  and after every match**; main held 1 at the menu and 2 after the first match.
 
 ## The first weapon a fallen player drops (PICKUP-FIRST-DRAW), reproduced
 
@@ -91,8 +93,12 @@ warm-up, 14 frames followed each time. Nobody fell: the drops were handed to the
 - **First of the match only:** the two programs are the ring's (without, then with shadows on it). No later drop built any.
 - **Nothing goes missing because of them.** The gun comes one frame after its ring at every drop, first or not.
 - **Cost:** the two frames were no longer than the others here (about 0.65 s each, software); a real card was not measured.
-- **Cure, not built:** the ring catches shadows from the moment it is made, and the warm-up draws one: as for the bullet
-  hole. It belongs with WARM-REST.
+- **Cure, built (`wip/fix-warm-rest` 93a787f5e):** a pickup's shapes catch shadows from the moment they are made, and the
+  warm-up draws the ring. The same script twice on it: **0 programs at the first drop**, and none at the later ones.
+- **The look is the same:** `drop-ring.jpg`, the 2nd and 16th frame after the drop, main above, the branch below. What
+  differs is the grass, which sways, and the held gun's bob. The bright disc is the ring with its glow.
+- **Beside the point, on both builds:** an ammo box handed to the view the same way builds one program of its own. Fallen
+  players drop weapons only, so play doesn't meet it.
 
 ## Tools
 
