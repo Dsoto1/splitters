@@ -58,7 +58,12 @@ export interface Unlock {
   how: UnlockHow;
   /** Where it comes from (absent: placed by hand). */
   src?: UnlockSource;
+  /** The look the Story campaign promised for it, where that's one of the character's others (a variant): its card shows this one. */
+  look?: { id: string; name: string };
 }
+
+/** What an unlock's card shows, picture and name: the thing itself, or the look a Story win promised (Unlock.look). */
+export const unlockShown = (u: Unlock): { id: string; name: string } => u.look ?? { id: u.id, name: u.name };
 
 /** An unlock's key: `<kind>:<id>` (what a prize bubble names, and what a find stores). */
 export const unlockKey = (u: Pick<Unlock, 'kind' | 'id'>): string => `${u.kind}:${u.id}`;
@@ -261,7 +266,8 @@ export function characterUnlocks(campaign: UnlockCampaign | null): Unlock[] {
     const c = byId.get(id);
     if (!c || taken.has(id)) return;
     taken.add(id);
-    out.push({ kind: 'character', id, name: c.name, how, src });
+    const variant = look === id ? undefined : CORE_LOOKS.find((l) => l.id === look);
+    out.push({ kind: 'character', id, name: c.name, how, src, ...(variant && { look: { id: look, name: variant.name } }) });
   };
   // Story: the campaign's own characters, then its periods' (on late rungs meanwhile), to a third of the roster.
   const cap = Math.round(unlockRosterSize() * STORY_SHARE);

@@ -36,6 +36,7 @@ import {
   xpAtLevel,
   unlockHint,
   unlockKey,
+  unlockShown,
   type Career,
   type MatchSummary,
 } from '../src/index.ts';
@@ -154,6 +155,13 @@ describe('unlocks (owner, 2026-11-29: LittleBigPlanet-style)', () => {
     // Every character the campaign names is earned there (a variant's base: Aztec Ziggy unlocks Ziggy).
     const base = (id: string) => CORE_LOOKS.find((l) => l.id === id)?.variantOf ?? id;
     for (const s of CAMPAIGN.sectors) for (const m of s.maps) expect(UNLOCKS.find((u) => u.id === base(m.unlock))?.how, m.unlock).toEqual({ story: `${s.id}/${m.map}` });
+    // What its card after the match shows is the look the campaign promised, name and all (the Story list says that one).
+    for (const s of CAMPAIGN.sectors) for (const id of [...s.maps.map((m) => m.unlock), ...s.rewards]) {
+      const u = UNLOCKS.find((x) => x.id === base(id))!;
+      if ('story' in u.how) expect(unlockShown(u), id).toEqual({ id, name: CORE_LOOKS.find((l) => l.id === id)!.name });
+    }
+    // Everything else shows as what it is.
+    for (const u of UNLOCKS) if (!('story' in u.how)) expect(unlockShown(u), u.id).toEqual({ id: u.id, name: u.name });
     // A Story win unlocks it (the campaign's progress lists the variant it named).
     const ziggy = CAMPAIGN.sectors[0]!.maps[0]!.unlock;
     expect(lockOf('character', base(ziggy), progress(emptyCareer()))).not.toBeNull();
