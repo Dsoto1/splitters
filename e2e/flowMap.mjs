@@ -35,7 +35,7 @@ export const EDITOR_UX_FLOWS = ['editorux', 'editorpieces', 'editortools', 'edit
 export const FLOWS = [
   'editor', ...EDITOR_UX_FLOWS, 'mapmakerRecovery', 'offline', 'mobile', 'iphone', 'ipad', 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'physicsfx', 'blastview', 'beams', 'tracers', 'tracers2', 'tracers3', 'ownholes', 'warmvariants', 'warmvariants2',
   'teams', ...COLOURVISION_FLOWS, 'weaponsets', 'ctf', 'forts', 'breakthrough', 'roulette', 'arsenal', 'vehicles', 'traffic', 'zombies', 'classes', 'coverage', ...MAP_FLOWS,
-  'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'charactermanager', 'profiles', 'padsetup', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitdrive', 'splitscreen7', 'splitscreen8', 'splitlamps', 'splitpose', 'splitposereverse', 'splitposeshadow', 'splitwater', 'splitbeds', 'splitsun', 'splitscreen9', 'splitscreen10', 'splitscreen11', 'testrange', 'progression', 'intermissionvote', 'unlocks', 'pingrecap', 'firstlaunch', 'practicerange', 'armory', 'crashreport', 'captions', 'chat', 'chathost', 'horde', 'oneplay', 'setupscreens', 'sceneretention',
+  'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'charactermanager', 'profiles', 'padsetup', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitdrive', 'splitscreen7', 'splitscreen8', 'splitlamps', 'splitpose', 'splitposereverse', 'splitposeshadow', 'splitwater', 'splitbeds', 'splitbedsapart', 'splitsun', 'splitscreen9', 'splitscreen10', 'splitscreen11', 'testrange', 'progression', 'intermissionvote', 'unlocks', 'pingrecap', 'firstlaunch', 'practicerange', 'armory', 'crashreport', 'captions', 'chat', 'chathost', 'horde', 'oneplay', 'setupscreens', 'sceneretention',
 ];
 
 /** The runner, and the flow lists its `flows` table spreads by name (tools/ci/runFlows.mjs reads the table). */
@@ -211,6 +211,8 @@ const RULES = [
   // (A second player's own rounds, drawn as they fire and settled by the same rule: `splitscreen10`; ownShot.ts is the
   // one rule for every player on the screen.)
   [/^packages\/client\/src\/game\/(ownRounds|ownShot)\.ts$/, ['ownholes', 'physicsfx', 'tracers', 'splitscreen10'], ['client']],
+  // (The motions of a swing, punch, kick, throw and plant on the body of whoever did it.)
+  [/^packages\/client\/src\/game\/eventClip\.ts$/, ['splitscreen10'], ['client']],
   [/^packages\/client\/src\/game\/view\.ts$/, FLOWS.filter((f) => ![...EDITOR_UX_FLOWS, 'hostpage', 'webgpu'].includes(f)), ['client']],
 
   // The rest of the client, by area.
@@ -263,7 +265,7 @@ const RULES = [
   [/^packages\/client\/src\/firstLaunch\.ts$/, ['firstlaunch'], ['client']],
   [/^packages\/client\/src\/game\/rangePicker\.(ts|css)$/, ['armory', 'testrange', 'practicerange'], ['client']],
   // (`splitscreen8`: a shared screen's ears, audio/ears.ts: a sound is heard by the nearest local player.)
-  [/^packages\/client\/src\/audio\//, ['offline', 'captions', 'splitscreen8', 'splitbeds'], ['client']],
+  [/^packages\/client\/src\/audio\//, ['offline', 'captions', 'splitscreen8', 'splitbeds', 'splitbedsapart'], ['client']],
   // Layered explosions: which recordings each layer plays (tools/content/explosion-layers.mjs measures and sorts them).
   [/^content\/explosion-layers\.json$/, ['offline'], ['client']],
   [/^tools\/content\/explosion-layers\.mjs$/, [], ['content']],

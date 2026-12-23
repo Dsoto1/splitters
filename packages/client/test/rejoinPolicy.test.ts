@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAP_FORMAT_VERSION, REPLACED_REASON, loadMap } from '@tiletrigger/shared';
 import { makeMap } from '../../shared/test/helpers.ts';
-import { FOLLOW_TRAVEL_MS, RECONNECT_FOR_MS, afterLinkEnds, leaveMessage } from '../src/game/rejoinPolicy.ts';
+import { FOLLOW_TRAVEL_MS, RECONNECT_FOR_MS, afterLinkEnds, badMapExit, leaveMessage } from '../src/game/rejoinPolicy.ts';
 
 describe('what an online page does when its link ends', () => {
   const gone = 'no game open with code ABC234 — check the code, and that the host still has the match open (Esc → Host game)';
@@ -79,7 +79,7 @@ describe('MV03: a welcome whose map format this build cannot read (GPT audit MIX
     const doc = { ...makeMap(tiles), formatVersion: MAP_FORMAT_VERSION + 1 };
     const r = loadMap(doc, undefined, { played: true });
     if (r.ok) throw new Error('a newer format loaded');
-    return `invalid map: ${r.issues[0]?.message}`;
+    return badMapExit(r.issues);
   };
 
   it('control: the exit reason is the reader limit, and a first join with it goes to the menu', () => {
@@ -102,5 +102,51 @@ describe('MV03: a welcome whose map format this build cannot read (GPT audit MIX
 
   it('the menu keeps the specific reason: this host runs a newer map format, update the game', () => {
     expect(leaveMessage(newer(), true) ?? '(no line of its own)').toMatch(/newer map format.*update/i);
+  });
+});
+
+describe("a map this page can't open for any other reason: the host runs a newer build (OLD-PAGE-PIECE)", () => {
+  // The same exit (session.ts welcome → loadMap → "invalid map: …") in the same map format: a piece or a tile this build
+  // doesn't know yet. The host plays the map, so it is right there; every new try gets the same map.
+  const room = { id: 'room1', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 as const };
+  const said = (doc: unknown) => {
+    const r = loadMap(doc, undefined, { played: true });
+    if (r.ok) throw new Error('the map opened');
+    return badMapExit(r.issues);
+  };
+  const map = makeMap([room]);
+  const reasons: Record<string, () => string> = {
+    'a prop': () => said({ ...map, entities: [...map.entities, { id: 'new1', kind: 'prop', model: 'kit.from_next_week', position: [2, 0, 2], yaw: 0, scale: 1 }] }),
+    'a tile': () => said(makeMap([room, { ...room, id: 'room2', x: 1, tile: 'core.from_next_week' }])),
+  };
+
+  it('control: the same map without the new piece opens', () => {
+    expect(loadMap(map, undefined, { played: true }).ok).toBe(true);
+  });
+
+  for (const [what, reason] of Object.entries(reasons)) {
+    it(`${what} from a newer build: the exit names it (for the console and a report)`, () => {
+      expect(reason()).toMatch(/^invalid map: .*from_next_week/);
+    });
+    it(`${what}: final at once on a first join, while getting back in and while following the host`, () => {
+      for (const o of [
+        { rejoining: false, following: false },
+        { rejoining: true, following: false },
+        { rejoining: true, following: true },
+      ])
+        expect(afterLinkEnds({ reason: reason(), how: undefined, ...o })).toBe('menu');
+    });
+    it(`${what}: the menu says plainly to reload the page`, () => {
+      for (const rejoining of [false, true]) expect(leaveMessage(reason(), rejoining)).toBe("This game's map has something your page doesn't know yet. Reload the page to update.");
+    });
+  }
+
+  it('the exit names what stopped the map, not a warning that came before it', () => {
+    expect(badMapExit([{ severity: 'warning', message: 'no flag stands' }, { severity: 'error', message: 'unknown tile "core.x"' }])).toBe('invalid map: unknown tile "core.x"');
+  });
+
+  it('a map format that is too new keeps its own line, with both numbers', () => {
+    const line = leaveMessage(said({ ...map, formatVersion: MAP_FORMAT_VERSION + 1 }), false);
+    expect(line).toBe(`This game runs a newer map format (v${MAP_FORMAT_VERSION + 1}; yours reads up to v${MAP_FORMAT_VERSION}). Reload the page to update.`);
   });
 });

@@ -79,6 +79,15 @@ Main 0405fcfc8, Maple Court, a heap snapshot after two visits, software:
   first. In a browser, Maple Court left early three times in one page (04:01 UTC, software): **0 held at the menu before
   and after every match**; main held 1 at the menu and 2 after the first match.
 
+## The ring under a waiting gun (RING-UNDER-FLOOR)
+
+`wip/fix-warm-rest` d9e770523: the ring sits 5 cm higher (-0.45, as the discs'), so it clears the floor at the bottom of the
+bob. The test puts every item's ring there: before, 90 failed, all weapons; now none.
+
+`bob-ring.jpg`: Canyon, High, a rifle held at the bottom of its bob, main 0405fcfc8 left, the branch right (`bob-look.mjs`).
+On the gravel the yellow disc is gone before and there after. On the dark plate it is hidden in both: this rifle is placed
+across the plate's edge, at the gravel's height, and the plate stands higher. That is the placement, not the ring.
+
 ## The first weapon a fallen player drops (PICKUP-FIRST-DRAW), reproduced
 
 `drop.mjs`: main 0405fcfc8, St. Jasper's, High, one bot, software; dropped weapons put 3 m in front of the player after the
@@ -97,6 +106,9 @@ warm-up, 14 frames followed each time. Nobody fell: the drops were handed to the
   warm-up draws the ring. The same script twice on it: **0 programs at the first drop**, and none at the later ones.
 - **The look is the same:** `drop-ring.jpg`, the 2nd and 16th frame after the drop, main above, the branch below. What
   differs is the grass, which sways, and the held gun's bob. The bright disc is the ring with its glow.
+- **Loading time: no difference shown.** Page opened to playing and warmed on St. Jasper's, High, three loads each taken in
+  turn, the same map file on both, software: before the ring (a0dc8f381) 131.8, 120.3 and 118.7 s; with it (d9e770523) 131.4,
+  118.8 and 120.2 s. Load to load it differs by 13 s. The same 500 pictures.
 - **Beside the point, on both builds:** an ammo box handed to the view the same way builds one program of its own. Fallen
   players drop weapons only, so play doesn't meet it.
 

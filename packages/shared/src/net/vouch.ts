@@ -39,6 +39,18 @@ export interface Vouched {
   seconds: number;
 }
 
+/**
+ * One line of a report, at most what the hub takes of one match (MATCH_LIMITS): over it, it would refuse the whole
+ * report, every friend's line with it.
+ */
+export const vouchLine = (sub: string, result: VouchLine['result'], kills: number, deaths: number, seconds: number): VouchLine => ({
+  sub,
+  result,
+  kills: Math.min(kills, MATCH_LIMITS.kills),
+  deaths: Math.min(deaths, MATCH_LIMITS.deaths),
+  seconds: Math.min(seconds, MATCH_LIMITS.seconds),
+});
+
 export const VOUCH_MAX_LINES = 96;
 export const emptyVouched = (): Vouched => ({ matches: 0, wins: 0, kills: 0, deaths: 0, seconds: 0 });
 
