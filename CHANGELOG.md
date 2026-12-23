@@ -7,6 +7,9 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Breakthrough: when nobody is left on one side, the screen says why the clock stands ("Nobody attacks: the clock waits").
+- Breakthrough: whoever only watches reads who attacks and what happened, in no side's words; they read "Defend".
+- Fixed: Breakthrough: coming back to a match while down with no reinforcements left no longer says "Out of reinforcements" when your return was already paid for.
 - Fixed: on a phone or in a small window, the line that says when you are back ("Down: back at the next wave") stays on one row and no longer lies behind the box that says who you watch.
 - Fixed: guns that launch what they fire (rocket and grenade launchers, the Nailgun, the Plasma Rifle, bows and more) are now seen and heard when others fire them: their gun flashes, sounds and kicks once a shot, and bots hear it. You hear others fire the tank's cannon, mounted rockets and the speeder's blasters too.
 - Fixed: Stormvolt Blaster: you now see, hear and feel all three bolts of your own burst; only the first showed.

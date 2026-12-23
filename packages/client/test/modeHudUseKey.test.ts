@@ -22,6 +22,7 @@ function fakeHud(key: string, team: Faction) {
     waitLabel: '',
     useKey: () => key,
     team: () => team,
+    hasTeam: () => true,
     name: (s: number | null) => `P${s}`,
     size: () => ({ w: 1280, h: 720 }),
     showMessage: (text: string) => messages.push(text),
