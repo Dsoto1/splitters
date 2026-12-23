@@ -26,7 +26,7 @@ above (it got on too close to the wall) pushes itself off with a press of jump; 
 - **Own deaths in Team Deathmatch, one by one (12 → 20):** the map's lifts run over 11 of the 12 on main and 17 of the 20 with the cure; the rest are own blasts and mines. Nobody dies of a fall. Two of the 17 had come off a ladder's rungs just before
   (they dropped into the shaft, onto or under a lift); the others stood in or beside a lift. Bots now ride and cross the shafts more, since they reach more floors.
 - What is left on Express Lobby are single bots hanging or meeting on a ladder, 11 to 66 s a match.
-- Zombies: the count is of the bots; whether a wave that never ended now ends isn't measured (all eight games ran their full 8 minutes).
+- Zombies: the count is of the bots (all eight games ran their full 8 minutes). Games played to the end are below.
 
 ## The 368 matches
 
@@ -45,6 +45,22 @@ The ladder commits alone on 9d670cb84 (8406f5263), against 9d670cb84 itself, sam
 Without Express Lobby a changed match has 4.7 more stuck moments, give or take 8.8: not distinguishable from chance. Vinefall Sanctum's rise is six matches, all of it unproven either way; it is the one to look at if anybody sees bots stick there.
 
 **Vinefall Sanctum again, on fresh seeds (19:00 UTC): the rise does not repeat.** Seeds 3 to 10 in the same three modes, 180 s, 24 pairs: stuck 4850 → 4227 (−26.0 ± 26.1 a match, fewer in 19), idle out of a fight 5774 → 5091 s (−28.5 ± 23.5, less in 18), downed 2517 → 2461 (−2.3 ± 5.8). By mode, stuck: TDM −38.9 ± 63.6, KOTH +2.4 ± 53.7, CTF −41.4 ± 29.0. Around −12, 0, −12 more got stuck (80 → 186 of the listed moments) while the total fell: one bot in one match, with and without the ladders' change (next section).
+
+## Zombies on Express Lobby, played to the end (20:37 UTC)
+
+9d670cb84 without and 8406f5263 with the ladders' change, normal bots, seeds 1 to 6, no end by the clock, stopped after 30 minutes if still on:
+
+| | without | with it |
+|---|---|---|
+| Four bots: games that ended | **0 of 6** | **6 of 6**, after 1.1 to 11.9 minutes |
+| waves cleared in all | 16 in 180 minutes | 14 in 37 minutes |
+| time a cleared wave took | 47 to 1,117 s | 67 to 297 s |
+| zombies taken back as lost, the wave that never ended | 46 to 424 | none such |
+| One bot: games that ended | 6 of 6, 0.4 to 5.8 minutes | 6 of 6, 0.4 to 3.9 minutes |
+
+- Without it one or two bots stand at a ladder on the 16, 24 or 32 m floor to the end, and in three of the six games the last one or two zombies never reach them. **So waves do finish now.**
+- They are still slower than on a flat map: Riot Junction's four-bot games cleared a wave in 31 to 80 s and lost one zombie in all (three games). On Express Lobby each cleared wave still had 1 to 18 taken back.
+- Bots only; people who climb by themselves weren't tried.
 
 ## The other ladders
 
@@ -79,4 +95,4 @@ outside the map's boundary: out of play is right there.
 - **Cure tried on a copy of the map, not built:** the ten rails end where the walkway begins (2.8 m long instead of 4.6). Then you walk on from both sides on all five floors, all 25 spots tried are in play for good, and the only places out of play are the roofs outside.
   How bots then play the map isn't measured.
 
-How: `hop.ts <map> <seeds>`, `in.ts <map>` (rounds heights to 8 m), `zombies.ts`, `wedge.ts`, `bridge.ts <folder with maps/>`, run from packages/server.
+How: `hop.ts <map> <seeds>`, `in.ts <map>` (rounds heights to 8 m), `zombies.ts`, `waves.ts <map> <bots> <minutes> <seeds>`, `wedge.ts`, `bridge.ts <folder with maps/>`, run from packages/server.
