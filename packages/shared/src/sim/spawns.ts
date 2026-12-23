@@ -219,6 +219,13 @@ export function pickSpawn(c: SpawnChoice): number {
   // The safest few: within `margin` of the best (and checked for sight lines when there were any to check), none
   // with an enemy much nearer than the best's nearest (a random pick never puts anyone in someone's lap), none seen
   // when the best isn't.
+  if (SPAWN_PROBE.on) {
+    // Measuring only: which points were looked at for enemies in sight, and which would lead had all of them been.
+    const order = scored.map((x) => ({ i: x.i, cheap: x.s + x.seen * W.seenPenalty }));
+    order.sort((a, b) => b.cheap - a.cheap || a.i - b.i);
+    const full = order.map((x) => ({ i: x.i, s: x.cheap - seenBy(c.candidates[x.i]!, c) * W.seenPenalty })).sort((a, b) => b.s - a.s || a.i - b.i);
+    SPAWN_PROBE.last = { looked: new Set(c.sees ? order.slice(0, checked).map((x) => c.candidates[x.i]!) : c.candidates), all: order.length, full: c.candidates[full[0]!.i]! };
+  }
   const top = scored[0]!;
   const safeAt = Math.min(W.enemyRange, nearestEnemy(c.candidates[top.i]!, c)) * 0.7;
   const safe = (s: { i: number; s: number; seen: number }, margin: number) => s.s >= top.s - margin && Math.min(W.enemyRange, nearestEnemy(c.candidates[s.i]!, c)) >= safeAt && s.seen <= top.seen;
@@ -233,6 +240,9 @@ export function pickSpawn(c: SpawnChoice): number {
   const few = scored.slice(0, Math.min(W.safeFew, checked)).filter((s) => safe(s, W.margin));
   return few[Math.min(few.length - 1, Math.floor(c.rng() * few.length))]!.i;
 }
+
+/** Measuring only (tools/bots/starts.ts). */
+export const SPAWN_PROBE: { on: boolean; last: { looked: Set<SpawnSpot>; all: number; full: SpawnSpot } | null } = { on: false, last: null };
 
 /** How many of a point's `sightEnemies` nearest enemies within `range` have a clear line to it (a ray each). */
 function seenBy(sp: SpawnSpot, c: Pick<SpawnChoice, 'enemies' | 'sees'>, range: number = W.sightRange): number {
