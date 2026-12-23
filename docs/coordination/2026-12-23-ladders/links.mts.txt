@@ -1,0 +1,16 @@
+// Every ladder's navmesh link: which ground its ends are joined to, and whether a body can walk from the end to where the ladder takes it.
+import { readFileSync, readdirSync } from 'node:fs';
+import { DEFAULT_RULES, initPhysics, loadMap, mapLadders } from '/home/user/wt/rules/packages/shared/src/index.ts';
+import { ladderLinks } from '/home/user/wt/rules/packages/shared/src/index.ts';
+import { Match, initNavigation } from '/home/user/wt/rules/packages/shared/src/match.ts';
+await initPhysics(); await initNavigation(); const w = (p: any) => [p.x, p.y, p.z].map((v: number) => v.toFixed(1)).join(','); let L = 0, B = 0, M = 0;
+for (const f of (process.argv[2] ? process.argv[2].split(',') : readdirSync('/home/user/wt/rules/maps').filter((q) => q.endsWith('.json')).map((q) => q.slice(0, -5)))) { const map = (loadMap(readFileSync(`/home/user/wt/rules/maps/${f}.json`, 'utf8'), undefined, { played: true }) as any).map; const ladders = mapLadders(map.entities) as any[]; if (!ladders.length) continue;
+  const m = new Match(map, DEFAULT_RULES['core.deathmatch'], 1) as any; m.addHuman('me'); m.step(); const nav = m.nav; const bad: string[] = []; const links = ladderLinks(ladders as any) as any[];
+  for (const [i, l] of ladders.entries()) { L++; const fx = Math.sin(l.yaw), fz = Math.cos(l.yaw), foot = links[i * 2].start, top = links[i * 2].end;
+    const near = (p: any) => { const r = nav.query.findNearestPoly(p, { halfExtents: { x: 1.5, y: 2, z: 1.5 } }); return r.success && r.nearestRef ? r.nearestPoint : null; };
+    const wall = (a: any, b: any) => { const d = { x: b.x - a.x, y: 0, z: b.z - a.z }, len = Math.hypot(d.x, d.z); if (len < 0.05) return null; return m.physics.moveRay({ x: a.x, y: a.y + 0.7, z: a.z }, { x: d.x / len, y: 0, z: d.z / len }, len); };
+    const a = near(foot), b = near(top); const out = (p: any) => (p.x - l.pos.x) * fx + (p.z - l.pos.z) * fz; const why = !a ? 'no ground at foot' : out(a) < -0.1 ? `foot behind the ladder (${out(a).toFixed(1)} m)` + (wall(a, foot) !== null ? ', something between' : '') : wall(a, foot) !== null ? 'something between' : ''; const whyTop = !b ? 'no ground at top' : out(b) > 0.3 ? `top on the near side (${out(b).toFixed(1)} m)` : '';
+    let own = ''; if (why && a) for (const o of [0.7, 1.0, 1.3, 1.6, 2.0, 2.5, 3.0]) { const q = { x: l.pos.x + fx * o, y: l.pos.y, z: l.pos.z + fz * o }; const r = nav.query.findNearestPoly(q, { halfExtents: { x: 0.6, y: 1.5, z: 0.6 } }); if (r.success && r.nearestRef && out(r.nearestPoint) > 0 && wall(r.nearestPoint, q) === null) { own = ` [own side: from ${o} m out, ground at ${out(r.nearestPoint).toFixed(1)} m, main ${nav.inMain(r.nearestPoint)}]`; break; } } if (why && !own) own = ' [no ground on its own side]';
+    if (why || whyTop) bad.push(`${w(l.pos)}: ${[why && why + (a ? ' at ' + w(a) : ''), whyTop && whyTop + (b ? ' at ' + w(b) : '')].filter(Boolean).join('; ')}${own}`); }
+  B += bad.length; if (bad.length) M++; console.log(f, ladders.length, 'ladders,', bad.length, 'joined wrong', bad.slice(0, process.argv[2] ? 99 : 3).join(' | ')); m.destroy(); }
+console.log('all', L, 'ladders,', B, 'wrong on', M, 'maps');
