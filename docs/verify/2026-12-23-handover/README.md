@@ -38,11 +38,14 @@ so a life given back, or a line said twice, for a moment shows too. Bots stand s
 | `zombies.wave` | 11 right | wave 3 and its 6 go on, the two down wait, wave 4 brings them back; "Wave 3 cleared" said once |
 | `zombies.break` | 12 right | the break goes on where it was, nobody up before wave 4, "Wave 3 cleared" not said again |
 | `breakthrough` | 12 right | sector, pool, clock and the two out in their order; the sector falls and each costs one reinforcement |
-| `life` | 63 right | nobody stood up by coming back, whichever way, nor with the next host; the score stays theirs |
+| `koth` | 9 right | the second hill keeps its seconds and moves on when they are up; 31 to 12 |
+| `bomb` | 16 right | round 5 again at 2 to 2, round 6 after the break at 2 to 3, everybody in it, sides right, no round counted twice |
+| `forts` | 10 right | the fight, its overtime and the clock go on, 12 pieces where they stood with their health; the match ends once, on kills |
+| `life` | 60 right, 3 WRONG (one line's words, below) | nobody stood up by coming back, whichever way, nor with the next host; the score stays theirs |
 
 - Elimination: somebody who fell and joins again reads "You join at the next round", as a newcomer does, not "Out until
   the next round": their page has had no body of theirs since (`Hud.setStatus`, `newcomer`). Both are true; the script
-  takes either.
+  expected the other line in that run and has taken either since.
 - Main today (04b5b43ac8), Bomb, seen against the match itself, not in pages: a side wiped out in a round, the host
   leaves in the break after it, and the next host starts the following round with that side still down, so it is lost at
   once. With a1f6f1b500 as the next host everybody is back in.
