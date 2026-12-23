@@ -3,9 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
+import type { InternalTexture } from '@babylonjs/core/Materials/Textures/internalTexture';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { applyBrush, groundIndex, mapGroundBores, mapTerrainMesh, newMapDocument, newTerrain, resampleTerrain, terrainHeightAt, terrainLowest, type MapDocument } from '@tiletrigger/shared';
 import { MapStyler } from '../src/mapMeshes.ts';
+import { GroundGlass } from '../src/editor/groundGlass.ts';
 
 function doc(spacing: number): MapDocument {
   const t = newTerrain(40, 2, [0, 0], 'grass', 30);
@@ -208,6 +213,171 @@ describe('a sculpt stroke moves the ground in place', () => {
     expect(styler.patchTerrainHeights({ ...d, terrain: null })).toBe(false);
     // The same ground again, or a copy of it, is nothing to do.
     expect(styler.patchTerrainHeights({ ...d, terrain: { ...d.terrain!, materials: d.terrain!.materials.slice() } })).toBe(true);
+  });
+});
+
+// MapMaker: the first deep dig since the page was opened (its slopes turn to rock), or the first stroke of a paint the map
+// didn't have. The new ground's pictures still load then, and a mesh that isn't ready isn't drawn: the sky showed through.
+describe('a ground the map had none of is there from its first picture', () => {
+  const ROCK = 'core.pbr_rock';
+  /** A page whose pictures of rock take their time (`loaded` ends it): 40 × 30 m of grass round 0, 0, seen from high above it. */
+  async function page(keep = true) {
+    const engine = new NullEngine();
+    const waiting: InternalTexture[] = [];
+    let slow = true;
+    const make = engine.createTexture.bind(engine);
+    engine.createTexture = (...args) => {
+      const it = make(...args);
+      if (slow && /rock/i.test(String(args[0]))) {
+        it.isReady = false;
+        waiting.push(it);
+      }
+      return it;
+    };
+    const scene = new Scene(engine);
+    const camera = new FreeCamera('c', new Vector3(0, 60, 0), scene);
+    camera.setTarget(new Vector3(0, 0, 0.01));
+    const styler = new MapStyler(scene);
+    styler.terrainKeep = keep;
+    const plain = { ...doc(2), terrain: newTerrain(40, 2, [0, 0], 'grass', 30) };
+    styler.buildTerrain(plain, 'edmap');
+    await scene.whenReadyAsync();
+    const loaded = () => {
+      slow = false;
+      for (const it of waiting) it.isReady = true;
+    };
+    return { scene, camera, styler, plain, loaded, waiting };
+  }
+  const dig = (d: MapDocument, x: number, z: number, ground = ROCK): MapDocument => {
+    const low = applyBrush(d.terrain!, { brush: 'lower', x, z, radius: 6, strength: 8 });
+    return { ...d, terrain: applyBrush(low, { brush: 'paint', x, z, radius: 5, strength: 1, ground }) };
+  };
+  /** One picture: the ground meshes drawn in it (soft borders apart, see-through at their edge), with the look each wore. */
+  const picture = (scene: Scene) => {
+    const drawn: { mesh: Mesh; look: string }[] = [];
+    const seen = (scene.meshes as Mesh[])
+      .filter((m) => m.name.startsWith('edmap_terrain') && !m.name.startsWith('edmap_terrainblend'))
+      .map((m) => m.onAfterRenderObservable.add(() => drawn.push({ mesh: m, look: m.material!.name })));
+    scene.render();
+    for (const o of seen) o.remove();
+    return { drawn, cells: drawn.reduce((n, d) => n + d.mesh.getTotalIndices() / 6, 0), looks: drawn.map((d) => d.look).sort() };
+  };
+  const grounds = (scene: Scene) => scene.meshes.filter((m) => m.name.startsWith('edmap_terrain')).map((m) => m.name).sort();
+  const standIns = (scene: Scene) => grounds(scene).filter((n) => n.startsWith('edmap_terrainwait_'));
+  const fresh = (d: MapDocument): string[] => {
+    const scene = new Scene(new NullEngine());
+    new MapStyler(scene).buildTerrain(d, 'edmap');
+    return grounds(scene);
+  };
+
+  it.each(['a deep dig', 'a paint'])('%s: no hole, the new ground in the look that lay there, then in its own', async (what) => {
+    const { scene, styler, plain, loaded, waiting } = await page();
+    const all = (plain.terrain!.cols - 1) * (plain.terrain!.rows - 1);
+    const before = picture(scene);
+    expect(before.cells).toBe(all);
+    const grass = before.looks[0]!;
+    const dug = what === 'a paint' ? { ...plain, terrain: applyBrush(plain.terrain!, { brush: 'paint', x: 0, z: 0, radius: 5, strength: 1, ground: ROCK }) } : dig(plain, 0, 0);
+    styler.buildTerrain(dug, 'edmap');
+    expect(waiting.length).toBeGreaterThan(0);
+    for (let frame = 0; frame < 3; frame++) {
+      const now = picture(scene);
+      expect(now.cells, `picture ${frame}`).toBe(all);
+      expect(now.looks, `picture ${frame}`).toEqual([grass, grass]);
+    }
+    loaded();
+    const then = picture(scene);
+    expect(then.cells).toBe(all);
+    expect(new Set(then.looks).size).toBe(2);
+    expect(grounds(scene)).toEqual(fresh(dug));
+    // Nothing goes on looking for it either.
+    expect(scene.onBeforeRenderObservable.observers).toHaveLength(0);
+  });
+
+  it('a stroke that goes on while the pictures load moves what stands in too, and leaves one of it', async () => {
+    const { scene, camera, styler, plain, loaded } = await page();
+    const all = (plain.terrain!.cols - 1) * (plain.terrain!.rows - 1);
+    let now = dig(plain, -6, 0);
+    styler.buildTerrain(now, 'edmap');
+    for (const x of [-4, -2, 0, 2]) {
+      now = dig(now, x, 0);
+      styler.buildTerrain(now, 'edmap');
+      expect(standIns(scene)).toEqual(['edmap_terrainwait_stone']);
+      expect(picture(scene).cells).toBe(all);
+    }
+    // Heights alone: the vertices move where they are, those of what stands in with them.
+    const deeper = { ...now, terrain: applyBrush(now.terrain!, { brush: 'lower', x: 0, z: 0, radius: 3, strength: 2 }) };
+    expect(styler.patchTerrainHeights(deeper)).toBe(true);
+    const low = (meshes: Mesh[]) => Math.min(...meshes.map((m) => Math.min(...(m.getVerticesData('position') as Float32Array).filter((_, i) => i % 3 === 1))));
+    const lowest = Math.min(...deeper.terrain!.heights) / 100 + deeper.terrain!.baseY;
+    expect(low(picture(scene).drawn.map((d) => d.mesh))).toBeCloseTo(lowest, 3);
+    // A hundred metres below where it was made, seen from down there: still drawn.
+    const pit = { ...deeper, terrain: { ...deeper.terrain!, heights: deeper.terrain!.heights.map((h) => h - 10000) } };
+    expect(styler.patchTerrainHeights(pit)).toBe(true);
+    camera.position.y = -60;
+    expect(picture(scene).cells).toBe(all);
+    loaded();
+    expect(picture(scene).cells).toBe(all);
+    expect(grounds(scene)).toEqual(fresh(pit));
+  });
+
+  it('where a basement cuts through it: what is left of its cells is there too', async () => {
+    const { scene, styler, plain, loaded } = await page();
+    // The ground its triangles cover, seen from above (m²).
+    const covered = () =>
+      picture(scene).drawn.reduce((sum, { mesh }) => {
+        const p = mesh.getVerticesData('position')!;
+        const idx = mesh.getIndices()!;
+        const [x, z] = [(i: number) => p[idx[i]! * 3]!, (i: number) => p[idx[i]! * 3 + 2]!];
+        for (let i = 0; i < idx.length; i += 3) sum += Math.abs((x(i + 1) - x(i)) * (z(i + 2) - z(i)) - (x(i + 2) - x(i)) * (z(i + 1) - z(i))) / 2;
+        return sum;
+      }, 0);
+    expect(covered()).toBeCloseTo(40 * 30, 3);
+    const dug = { ...dig(plain, 0, 0), basementCuts: [{ min: [-7, -20, -4], max: [-1, 20, 2] }] } as MapDocument;
+    styler.buildTerrain(dug, 'edmap');
+    expect(standIns(scene).filter((n) => n.endsWith('_cut'))).toHaveLength(1);
+    expect(covered()).toBeCloseTo(40 * 30 - 6 * 6, 3);
+    loaded();
+    expect(covered()).toBeCloseTo(40 * 30 - 6 * 6, 3);
+    // (A full build draws what is left of a cut cell in the ground's own mesh.)
+    expect(grounds(scene).filter((n) => !n.endsWith('_cut'))).toEqual(fresh(dug));
+  });
+
+  it('a ground of another size (another map) has no look to lend', async () => {
+    const { scene, styler, plain } = await page();
+    const other = dig({ ...plain, terrain: newTerrain(60, 2, [0, 0], 'grass', 30) }, 0, 0);
+    styler.buildTerrain(other, 'edmap');
+    expect(grounds(scene)).toEqual(fresh(other));
+  });
+
+  it('with the ground turned to glass meanwhile: glass all the way, and the ground in its own look when it is back', async () => {
+    const { scene, styler, plain, loaded } = await page();
+    const all = (plain.terrain!.cols - 1) * (plain.terrain!.rows - 1);
+    const glass = new GroundGlass(scene);
+    const below = { floorY: -4, levelHeight: 4, min: [-20, -15] as [number, number], max: [20, 15] as [number, number] };
+    const dug = dig(plain, 0, 0);
+    styler.buildTerrain(dug, 'edmap');
+    glass.set(below);
+    // (The glass's own shader is built meanwhile; the rock's pictures still load.)
+    await new Promise((r) => setTimeout(r, 30));
+    const through = picture(scene);
+    expect(through.cells).toBe(all);
+    expect(through.looks.every((l) => l.endsWith('_glass'))).toBe(true);
+    loaded();
+    expect(picture(scene).looks.every((l) => l.endsWith('_glass'))).toBe(true);
+    glass.set(null);
+    const back = picture(scene);
+    expect(back.cells).toBe(all);
+    expect(back.looks.filter((l) => l.endsWith('_glass'))).toEqual([]);
+    expect(new Set(back.looks).size).toBe(2);
+    expect(grounds(scene)).toEqual(fresh(dug));
+  });
+
+  it('in a match nothing stands in: the level is behind its loading screen until it is ready', async () => {
+    const { scene, styler, plain } = await page(false);
+    const dug = dig(plain, 0, 0);
+    styler.buildTerrain(dug, 'edmap');
+    picture(scene);
+    expect(grounds(scene)).toEqual(fresh(dug));
   });
 });
 

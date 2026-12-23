@@ -42,7 +42,7 @@ import { ceilingCommand, doorCommand, eraseCommand, openingCommand, postCommand,
 import type { BuildingData, BuildingEdgeStyle, BuildingStair, DoorStyle, PostLook } from '../map/schema.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { openerLogicCommand } from './wallCard.ts';
-import { applyCommand, isEmptyCommand, type EditCommand } from './commands.ts';
+import { applyCommand, isEmptyCommand, refusalWords, type EditCommand } from './commands.ts';
 import { withGroupsTidied } from './groups.ts';
 import { withStructuresReseated } from './structures.ts';
 import { newId as newEntityId } from './ids.ts';
@@ -133,7 +133,7 @@ export class MapActions {
   /** Run a command as MapMaker's `run` does (groups tidied in the same step); throws with MapMaker's wording when refused. */
   run(label: string, r: EditCommand | { error: string } | { command: EditCommand }): void {
     const cmd = 'command' in r ? r.command : r;
-    if ('error' in cmd) throw new Error(`Can't ${label.toLowerCase()}: ${cmd.error}`);
+    if ('error' in cmd) throw new Error(refusalWords(label, cmd.error));
     if (isEmptyCommand(cmd)) return;
     // Auto-paint follows sculpting: the ground an edit moved is repainted by the terrain's rules in the same undo step.
     const painted = this.autoPaint ? commandWithTerrainRules(cmd) : cmd;
@@ -241,7 +241,7 @@ export class MapActions {
       const v = to[axis];
       if (v === null || v === undefined) continue;
       const why = this.try(label, transformCommand(this.doc, this.sel(id), { set: { id, axis, value: v } } as Transform, this.catalog, this.placeLib));
-      if (why && why !== 'no move') throw new Error(`Can't ${label.toLowerCase()}: ${why}`);
+      if (why && why !== 'no move') throw new Error(refusalWords(label, why));
     }
   }
 

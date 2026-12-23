@@ -234,6 +234,8 @@ describe('MapActions', () => {
     const m = new MapActions(blank());
     m.placeSetPiece('setpiece.chapel_aisle', 10, 10, 0);
     expect(() => m.placeSetPiece('setpiece.chapel_aisle', 10, 10, 0)).toThrow(/overlaps/);
+    // (In MapMaker's own sentence, refusalWords: not "Can't no wall: …".)
+    expect(() => m.wall([{ bay: [3, 3], side: 'N' }], 0, 'none')).toThrow(/^No wall: nothing changed\. \S/);
     expect(() => m.step({ op: 'explode' })).toThrow(/unknown step op "explode"/);
     expect(() => m.step({ op: 'option', find: { piece: 'setpiece.chapel_aisle', at: [9, 9, 0] }, name: 'form', value: 'enclosed' })).toThrow(/nothing matches/);
   });

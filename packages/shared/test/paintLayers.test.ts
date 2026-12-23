@@ -15,11 +15,13 @@ import {
   drawnSlots,
   emptyPaint,
   expandSetPieces,
+  faceSlot,
   groundLayerAt,
   impactChanges,
   keepCurrentLookCommand,
   loadMap,
   newTerrain,
+  openingCommand,
   resetWords,
   resolveSurface,
   roomCommand,
@@ -240,6 +242,59 @@ describe('keepCurrentLookCommand: the theme changes, what is built looks the sam
     const floor = (t: string) => styleKey(resolveSurface({ ...doc, classicStructure: { ...doc.classicStructure, theme: t } }, undefined, 'floor'));
     const under = (t: string) => styleKey(resolveSurface({ ...doc, classicStructure: { ...doc.classicStructure, theme: t } }, undefined, 'underside'));
     expect(approximate.includes('blk_plain')).toBe(floor('core.imperial') !== under('core.imperial'));
+  });
+});
+
+describe('KEEP-FRAMES: the frame round an opening in a built wall is always in the theme\'s trim', () => {
+  const empty = (theme: string): MapDocument => {
+    const blank = { ...makeMap([], [[-60, 0, -60]]), entities: [], setPieces: [] } as MapDocument;
+    return { ...blank, classicStructure: { ...blank.classicStructure, theme } };
+  };
+  const run = (doc: MapDocument, r: ReturnType<typeof openingCommand>): MapDocument => {
+    if ('error' in r) throw new Error(r.error);
+    return applyCommand(doc, r.command);
+  };
+  /** A room of the Build tool, two bays by two, with a door and a window, or with whole walls. */
+  const house = (theme: string, open: boolean): MapDocument => {
+    let doc = run(empty(theme), roomCommand(empty(theme), { x0: 0, y0: 0, x1: 1, y1: 1 }, 0));
+    if (open) for (const [x, kind] of [[0, 'door'], [1, 'window']] as const) doc = run(doc, openingCommand(doc, { bay: [x, 0], side: 'S' }, 0, kind));
+    return doc;
+  };
+  /** Every box the map draws, by where it stands, with what its faces are drawn in (client mapMeshes.ts, infoOf). */
+  const faces = (doc: MapDocument): Map<string, { look: string; box: WorldBox }> => {
+    const map = expandSetPieces(doc, library).map;
+    const tiles = new Map(map.classicStructure.tiles.map((t) => [t.id, t]));
+    const out = new Map<string, { look: string; box: WorldBox }>();
+    for (const box of [...buildMapGeometry(map), ...buildMapDecor(map)]) {
+      if (box.kind === 'barrier') continue;
+      const look = ([[0, 1, 0], [1, 0, 0]] as const).map((n) => (box.surface ? `${box.surface.material}|${box.surface.tint ?? '-'}` : styleKey(resolveSurface(map, tiles.get(box.sourceId), faceSlot(box, n)))));
+      out.set(`${box.sourceId} ${box.kind} ${[...box.min, ...box.max].map((n) => n.toFixed(3)).join()}`, { look: look.join(' / '), box });
+    }
+    return out;
+  };
+  /** The boxes drawn in something else after "Keep current look". */
+  const lost = (doc: MapDocument, to: string): WorldBox[] => {
+    const { command, approximate } = keepCurrentLookCommand(doc, library, to);
+    const [was, now] = [faces(doc), faces(applyCommand(doc, command))];
+    return [...was].filter(([k, f]) => !approximate.includes(f.box.sourceId) && now.get(k)?.look !== f.look).map(([, f]) => f.box);
+  };
+
+  it('a house with a door and a window: its frames, and nothing else, take the new theme\'s trim, and the impact says so', () => {
+    for (const [from, to] of [['core.prototype', 'core.tomb'], ['core.medieval', 'core.orbital'], ['core.temple', 'core.canyon']] as const) {
+      const doc = house(from, true);
+      const changed = lost(doc, to);
+      expect(changed.length, `${from} to ${to}`).toBeGreaterThan(4);
+      expect(new Set(changed.map((b) => `${b.kind} ${!!b.surface}`)), `${from} to ${to}`).toEqual(new Set(['trim false']));
+      expect(themeChangeImpact(doc, library, to).framesFollow, `${from} to ${to}`).toBe(true);
+    }
+  });
+
+  it('nothing to say: no opening, a new theme with the same trim, or a tile\'s own doorway (its trim is kept as paint)', () => {
+    const tile: MapDocument = { ...empty('core.prototype'), classicStructure: { ...empty('core.prototype').classicStructure, tiles: [{ id: 'r', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0, edges: { '0,0,0:S': 'door' } } as TilePlacement] } };
+    for (const [doc, to] of [[house('core.prototype', false), 'core.tomb'], [house('core.factory', true), 'core.lab'], [tile, 'core.tomb']] as const) {
+      expect(lost(doc, to)).toEqual([]);
+      expect(themeChangeImpact(doc, library, to).framesFollow).toBe(false);
+    }
   });
 });
 

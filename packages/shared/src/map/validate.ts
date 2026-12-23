@@ -10,7 +10,7 @@ import { getProp } from '../content/props.ts';
 import { getEnvSpecies, isEnvModel } from '../content/environment.ts';
 import { MAX_BREAK_WALLS, breakWallEdges, buildOccupancy, isBuriedPassage, cellHasFloor, cellKey, cellSides, dynamicBlockIds, edgeSegments, edgeStoreys, propBoxes, resolveEdge, rotateSide, tallEdgeBlock, tunnelEndsFace, yawXZ, type CellOccupant, type WorldBox } from './geometry.ts';
 import { mapGroundBores } from './groundBore.ts';
-import type { GroundCut } from './terrainCuts.ts';
+import { rememberTerrainCuts, type GroundCut } from './terrainCuts.ts';
 import { pathRiver, withPathsLaid } from './paths.ts';
 import { riverUphill } from './rivers.ts';
 import { EDGE_STYLE_LABELS, SIDE_DIRS } from './tileOptions.ts';
@@ -215,12 +215,15 @@ export function mapAsPlayed(doc: MapDocument, library: SetPieceLibrary = builtIn
  * while this build has it. A retired vehicle becomes its replacement here too: this build has none of it any more.
  * `raw` also carries what the schema knows nothing of: the ground cuts its structures made (terrainCuts.ts
  * StructureGroundCuts: without them this player's view drew the ground across basements the match had cut it out of)
- * and its buildings' trim (map/geometry.ts PlayedTrim: drawn only, worked out where the map expanded).
+ * and its buildings' trim (map/geometry.ts PlayedTrim: drawn only, worked out where the map expanded). Its ground
+ * remembers those cuts as one laid here does (settle.ts terrainUnderFloors): plants ask it, and grew in the cellars.
  */
 function mapAsSent(doc: MapDocument, raw: unknown): MapDocument {
   const cuts = playedGroundCuts(raw);
   const trim = playedTrim(raw);
-  return withMountAliases({ ...doc, ...(cuts ? { basementCuts: cuts } : {}), ...(trim ? { setPieceTrim: trim } : {}) });
+  const map = withMountAliases({ ...doc, ...(cuts ? { basementCuts: cuts } : {}), ...(trim ? { setPieceTrim: trim } : {}) });
+  if (map.terrain) rememberTerrainCuts(map.terrain, mapGroundBores(map).cuts);
+  return map;
 }
 
 /**

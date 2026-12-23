@@ -532,6 +532,28 @@ export interface HistorySnapshot {
   readonly redo: readonly HistoryEntry[];
 }
 
+/** What a label starts with when it says what is done ("Move", "Add team"). Any other names a thing ("Building plinth"). */
+const DEEDS = new Set(
+  (
+    'Add Also Bake Build Carry Change Clear Close Colour Convert Create Cut Delete Dig Disable Draw Dress Drop Duplicate ' +
+    'Edit Enable Erase Explode Face Fill Fit Flip Group Hang Hide Join Lay Make Mark Mirror Move Nudge Open Order Paint ' +
+    'Pair Paste Pin Place Promote Recolour Remove Rename Reorder Repaint Replace Reset Resize Restore Retake Reverse ' +
+    'Rotate Save Set Settle Show Smooth Stop Swap Take Tint Turn Ungroup Unmark Update Use'
+  ).split(' '),
+);
+
+/**
+ * A refused edit in a sentence, whatever its label: "Can't move: it would stand in a wall", and where the label names a
+ * thing "Building plinth: nothing changed. This building is mirrored…". A first word not listed above is taken for a name,
+ * which reads right for a deed too. What a label says after a colon ("Erase: Stair", "Wall: Window") is left out.
+ */
+export function refusalWords(label: string, reason: string): string {
+  const what = label.split(': ', 1)[0]!;
+  const deed = DEEDS.has(what.split(' ', 1)[0]!) && !what.startsWith('Set piece ');
+  if (deed) return `Can't ${what.charAt(0).toLowerCase()}${what.slice(1)}: ${reason}`;
+  return `${what}: nothing changed. ${reason.charAt(0).toUpperCase()}${reason.slice(1)}`;
+}
+
 /** Undo/redo history over an immutable MapDocument. */
 export class EditHistory {
   private undoStack: HistoryEntry[] = [];

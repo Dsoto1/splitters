@@ -66,6 +66,9 @@ export function small(t: string): HTMLElement {
   return e;
 }
 
+/** "1 prop", "2 props", "2 entities" (`many`: where the word doesn't just take an s). */
+export const plural = (n: number, one: string, many = `${one}s`): string => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
+
 export function row(label: string, control: HTMLElement): HTMLElement {
   const r = document.createElement('div');
   r.className = 'row';
@@ -166,4 +169,21 @@ export function numberInput(value: number, step: number, onCommit: (v: number) =
 
 export function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+/**
+ * A list in `panel` is as wide as its row lets it be and cuts what it is on (editor.css): pointed at, its title says
+ * that in full, before what the list is for.
+ */
+export function listsSayAll(panel: HTMLElement): void {
+  const own = new WeakMap<HTMLSelectElement, { about: string; title: string }>();
+  panel.addEventListener('pointerover', (e) => {
+    const list = (e.target as Element).closest('select');
+    const chosen = list?.selectedOptions[0]?.text;
+    if (!list || !chosen) return;
+    const last = own.get(list);
+    const about = last?.title === list.title ? last.about : list.title;
+    list.title = !about ? chosen : about.includes(chosen) ? about : `${chosen} · ${about}`;
+    own.set(list, { about, title: list.title });
+  });
 }
