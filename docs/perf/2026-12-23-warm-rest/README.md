@@ -1,6 +1,6 @@
 # WARM-REST: the programs still built in the middle of a match
 
-Perf session, 23 Dec 2026, 00:25 UTC, last added to 02:14. Branch `wip/fix-warm-rest` from main 1b88e1e70. **Software drawing** throughout;
+Perf session, 23 Dec 2026, 00:25 UTC, last added to 04:02. Branch `wip/fix-warm-rest` from main 1b88e1e70. **Software drawing** throughout;
 nothing here is a forecast for a real graphics card.
 
 ## The answer
@@ -75,7 +75,9 @@ Main 0405fcfc8, Maple Court, a heap snapshot after two visits, software:
   is disposed.
 - **Cost:** 0.26 MB a match until the page is closed. The probe counts it as deleted, but its framebuffer isn't, and by
   WebGL's rules a picture attached to one stays on the card. Not measured.
-- **Cure, not built:** `cloudLayer.ts`, where the shade is let go: free its render target first. One line and a test.
+- **Cure, built (`wip/fix-cloud-shade` 6cc0c60fd, from main 10138c591):** `cloudLayer.ts` frees the shade's render target
+  first. In a browser, Maple Court left early three times in one page (04:01 UTC, software): **0 held at the menu before
+  and after every match**; main held 1 at the menu and 2 after the first match.
 
 ## The first weapon a fallen player drops (PICKUP-FIRST-DRAW), reproduced
 
