@@ -20175,6 +20175,32 @@ async function newplayerFlow(browser) {
   await page.click('#menu-status', { timeout: T(5000) }).catch(() => {});
   const lineClosed = await page.evaluate(() => document.getElementById('menu-status').textContent === '');
   check(line.alpha === 1 && line.top && line.box[0] >= 0 && line.box[1] >= 0 && line.box[2] <= line.page[0] && line.box[3] <= line.page[1] && lineClosed, `on a phone the menu's status line is a panel of its own over the page, and a tap closes it (${JSON.stringify({ ...line, closed: lineClosed })})`);
+  // Every button on the home screen can be reached at these sizes: nothing lies over its middle, or the page scrolls to it.
+  await page.evaluate(() => window.__front.go('home'));
+  const hidden = {};
+  for (const [width, height] of [[390, 844], [844, 390], [1024, 768], [1280, 720]]) {
+    await page.setViewportSize({ width, height });
+    await frames(page, 5);
+    hidden[`${width}x${height}`] = await page.evaluate(() => {
+      const under = [];
+      let seen = 0;
+      for (const b of document.querySelectorAll('#menu button, #menu a')) {
+        if (!b.checkVisibility({ visibilityProperty: true })) continue;
+        seen++;
+        b.scrollIntoView({ block: 'center' });
+        const r = b.getBoundingClientRect();
+        // (Only by a scroll a player can make: a clipped box moves for scrollIntoView too.)
+        let clipped = false;
+        for (let e = b.parentElement; e; e = e.parentElement) if (e.scrollTop && /hidden|clip/.test(getComputedStyle(e).overflowY)) [clipped, e.scrollTop] = [true, 0];
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        if (clipped || !top || !(top === b || b.contains(top))) under.push(`${(b.id || b.textContent).trim().slice(0, 24)} under ${top ? top.id || top.className || top.tagName : 'the edge'}`);
+      }
+      const home = document.querySelector('#menu .screen.home');
+      if (home) home.scrollTop = 0;
+      return seen > 8 ? under : ['no home screen'];
+    });
+  }
+  check(Object.values(hidden).every((u) => u.length === 0), `every button on the home screen can be reached, on a phone either way up and on two desktop sizes (${JSON.stringify(hidden)})`);
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(`${CLIENT}/?test=1&name=Tester&newplayer=1`);
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });

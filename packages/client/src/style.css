@@ -3186,6 +3186,10 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   /* (Not while the first visit's line is up: it sits where the card would.) */
   #menu:has(#setup-note) .home .featured { display: none; }
   .home .featured .featured-pic { height: 120px; }
+  /* Its buttons are below the fold here: the page scrolls to them. */
+  #menu .screen.home { overflow: hidden auto; }
+  /* (No room for the key hints; a touch screen never has them.) */
+  .menu-footer .hintbar { display: none; }
   #menu .screen-head h2 { white-space: nowrap; font-size: clamp(18px, 6.2vw, 26px); }
   #menu .screen-head h2 br { display: none; }
   #menu .screen-head { flex-wrap: nowrap; }
