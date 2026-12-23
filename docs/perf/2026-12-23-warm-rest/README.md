@@ -106,6 +106,9 @@ warm-up, 14 frames followed each time. Nobody fell: the drops were handed to the
   warm-up draws the ring. The same script twice on it: **0 programs at the first drop**, and none at the later ones.
 - **The look is the same:** `drop-ring.jpg`, the 2nd and 16th frame after the drop, main above, the branch below. What
   differs is the grass, which sways, and the held gun's bob. The bright disc is the ring with its glow.
+- **Loading time: no difference shown.** Page opened to playing and warmed on St. Jasper's, High, three loads each taken in
+  turn, the same map file on both, software: before the ring (a0dc8f381) 131.8, 120.3 and 118.7 s; with it (d9e770523) 131.4,
+  118.8 and 120.2 s. Load to load it differs by 13 s. The same 500 pictures.
 - **Beside the point, on both builds:** an ammo box handed to the view the same way builds one program of its own. Fallen
   players drop weapons only, so play doesn't meet it.
 

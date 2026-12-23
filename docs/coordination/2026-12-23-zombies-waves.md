@@ -44,3 +44,42 @@ with three bots, you unhurt and downing whatever comes within 4 m: the match was
 - The one in sight: knee, chest or head seen by my test; the game asks for the head only. Not new.
 - Sandgate's 18 were all at 4 to 5 m height, several at the same places: (10, 5, 2), (26, 5, 42), (51, 4, 16).
 - Pictures: the last ones of wave 2, `2026-12-23-zombies-waves/`.
+
+## SANDGATE-LOST: why Sandgate takes so many back (04:52 UTC, headless, dd3f531bf, 4 bots, seeds 1 to 3)
+
+**It is the rule for where they rise, not the map and not the players' places.** Of 709 that rose, 115 rose on closed upper
+floors (4.1 m) with no way down. None of the 115 came down: 95 were taken back, the rest were still up there when the game
+ended. They walk to a window sill above ground they want to reach and stand there.
+
+Cause: `Match.inPlay(…, strict)` lets a cut-off place count when there is a "step or hop" off it (`NavWorld.escapes`). For
+a drop it asks only whether anything stands in the way sideways. The ground right under the room, 4 m below at the same spot,
+passes: straight down through the floor. Bots use the same list (`brain.ts`), so one up there would stand the same way
+(read, not tried).
+
+A cure on trial, `proto/zombies-floor` 7b572d995 (one condition, only for where a wave rises; the out-of-play watch, squad
+spawns and bots as they are): a way down counts only when nothing solid lies between.
+- Sandgate: 139 places to rise become 116; 0 of 339 rose up there, 0 taken back.
+- All 87 maps with the mode: 13 change, by 1 to 42 places each; no spawner or start of a map's own is lost.
+- **The waves press harder there:** wave 9, 5, 5 (315, 108, 121 downed; 18, 10, 9 min) becomes 6, 4, 3 (162, 85, 58; 6, 4, 3 min),
+  which is what the other maps give. Before, a part of each wave stood upstairs and came late.
+- **Built on `wip/fix-mode-rules` 9cf8fc67e** (lead, 05:00 UTC: with the mode batch, not in LANE-B-NEXT-4). Its test, a closed room upstairs beside an
+  open ledge as high, fails without it; 27 tests in 4 files pass. Bots with the same list are an item of their own.
+- **Sandgate gets harder with it, by the numbers above. That is meant:** it is what the other maps give.
+
+Places to rise, before and after, on the 13 maps that change; the fewest left are Ravenscroft Hall's 113:
+
+| Map | Before | After |
+|---|---|---|
+| Citadel | 1793 | 1785 |
+| Express Lobby | 164 | 162 |
+| Iron Coast | 3210 | 3175 |
+| Iron Maw | 4235 | 4206 |
+| Market Town | 633 | 624 |
+| Ravenscroft Hall | 114 | 113 |
+| Saltmarsh Harbor | 423 | 417 |
+| Sandfall Colosseum | 3582 | 3540 |
+| Sandgate | 139 | 116 |
+| Serpent Gorge | 345 | 342 |
+| St. John's | 3371 | 3364 |
+| test_coverage | 2417 | 2406 |
+| Underdrain | 536 | 513 |

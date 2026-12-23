@@ -123,11 +123,52 @@ band for that one picture, between its new upper part and its old front.
 
 ![The first four pictures after a stroke in a city: 3c31ab1b3 above, f658f2161 below](2026-12-23-border-sculpt/first-pictures.jpg)
 
+## Why that first picture is lighter, and a sky that blinks
+
+The lead's next question. Two things are missing in the first picture, both on main too. A small mend for each, tried on 753eed2bf in a
+throwaway build, takes both away: [the patch](2026-12-23-border-sculpt/shade-and-sky.patch), with its tests.
+
+![The first picture after a stroke: as it is, with the mends, and from then on](2026-12-23-border-sculpt/first-shade.jpg)
+
+- **The clouds' shade.** Babylon tells the game of a new material a task later, and only then does it get the clouds' shade. What is made
+  and drawn in the same picture stands in full light for that one picture (1.2 to 1.3 times as much), and its shader is made twice. The
+  game has a call for exactly this, `cloudReady(material)`; the border's own pieces, the electric fence's posts and signs, the coast, the
+  far ridge outside and a forest's newly drawn trees don't use it.
+- **The sky.** When a stroke digs the map's lowest ground, at the edge or anywhere else, everything outside is thrown away and made again,
+  the sky and its picture file too. Until that file is loaded again the whole sky is plain pale grey: one or two pictures here. A pond dug
+  stroke by stroke blinks at every stroke that goes deeper. `applySky` already leaves a sky alone that is the same; `build` threw it away
+  just before. With the mend it stays.
+
+How much of the view is off in the first picture (by more than 6 of 255 from the settled one), and in how many pictures the sky is missing:
+
+| Stroke | Border | As it is | Sky missing | With the mends | Sky missing |
+|---|---|---|---|---|---|
+| on the edge | cliffs | 44.6 % | 0 | 3.3 % | 0 |
+| | water | 9.2 % | 0 | 2.9 % | 0 |
+| | forest | 8.3 % | 0 | 7.1 % | 0 |
+| | city | 5.3 % | 0 | 4.0 % | 0 |
+| | electric fence | 3.8 % | 0 | 3.0 % | 0 |
+| | none; brick wall | 2.5 %; 3.1 % | 0 | 3.1 %; 3.4 % | 0 |
+| a new lowest ground | cliffs | 43.1 % | 1 | 7.8 % | 0 |
+| | water | 41.4 % | 2 | 7.4 % | 0 |
+| | brick wall | 36.8 % | 2 | 8.3 % | 0 |
+| | electric fence | 36.3 % | 2 | 7.3 % | 0 |
+| | none | 36.1 % | 2 | 7.7 % | 0 |
+| | city | 5.7 % | 1 | 10.1 % | 0 |
+
+What is left with the mends is the grass growing again on the changed ground and, in a city, the one old house front that stands a picture
+longer until the new one is there; that is also why the city's last row is no smaller, with its sky back. (Strokes follow one another on the
+same map, so the second hill in the picture is higher.) Nothing lit is drawn without the clouds' shade any more, in any picture, on any of
+these. In play the border is drawn once, as the map loads.
+
+The patch: four files of the client, 21 lines more and one less; `cloudReadyLint`'s list of exceptions gets shorter by six. Eleven new
+tests (six kinds of border, the four materials of its trees, the sky on a new lowest ground) fail without it and pass with it, and so do the
+126 others about borders, backdrop, trees and clouds; types pass. Not run: the browser flows and the other maps.
+
 ## Seen on the way, nothing that stands in the way
 
-- **A border drawn anew is a little lighter for one picture:** a city's upper storeys go from grey 45 to 66 and back to 45, cliffs from
-  112 to 115 and back. Main does the same whenever it draws the border; with the repair that is after every edge stroke. No flash by the
-  measure the game uses: under 1 % of the view changes by a tenth of full brightness. I haven't looked for the cause.
+- **A border drawn anew is a little lighter for one picture,** on main too: a city's upper storeys go from grey 45 to 66 and back to 45,
+  cliffs from 112 to 115 and back. The cause and a small mend: the section above.
 - **The first steep slope made on a freshly loaded page has a hole for two pictures:** houses and sky show through the ground. The same on
   main, and only the first time; in the picture above it is there on both rows.
 - **A city or wall left standing in MapMaker keeps its last set of thrown-away pieces in memory** (8 fronts, 4 panels) once it is

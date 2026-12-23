@@ -1,0 +1,271 @@
+diff --git a/packages/client/src/backdrop.ts b/packages/client/src/backdrop.ts
+index 3ca1bc2ec..b3a80a21d 100644
+--- a/packages/client/src/backdrop.ts
++++ b/packages/client/src/backdrop.ts
+@@ -16,6 +16,7 @@ import { applySkyGrade } from './skyGradeView.ts';
+ import type { ModelLibrary } from './content/models.ts';
+ import { createPropNode } from './game/propVisuals.ts';
+ import { PropBatches } from './game/propBatches.ts';
++import { cloudReady } from './game/cloudShadows.ts';
+ import { perfOn } from './game/perfSwitches.ts';
+ import type { Observer } from '@babylonjs/core/Misc/observable';
+ import { EnvScatter, type EnvCopy } from './environment/envScatter.ts';
+@@ -113,7 +114,9 @@ export class BackdropVisuals {
+         return backdrop;
+       }
+     }
+-    this.dispose();
++    // (All but the sky: applySky makes it anew only when it is another one. Its picture thrown away and loaded again left
++    // the whole sky blank for a picture or more, whenever a stroke dug the map's lowest ground.)
++    this.disposeScenery();
+     this.key = key;
+     this.dim = dim;
+     const sky = this.applySky(backdrop, doc, dim);
+@@ -282,6 +285,11 @@ export class BackdropVisuals {
+ 
+   dispose(): void {
+     this.disposeSky();
++    this.disposeScenery();
++  }
++
++  /** Everything past the edge but the sky. */
++  private disposeScenery(): void {
+     for (const n of this.nodes) n.dispose();
+     this.nodes = [];
+     if (this.batchObserver) this.scene.onBeforeRenderObservable.remove(this.batchObserver);
+@@ -449,6 +457,7 @@ export class BackdropVisuals {
+       mat.diffuseColor = Color3.FromHexString('#2f5f7a');
+       mat.specularColor = new Color3(0.5, 0.55, 0.6);
+       mat.specularPower = 64;
++      cloudReady(mat);
+       this.materials.push(mat);
+       mesh.material = mat;
+     } else mesh.material = this.styler.groundMaterial(ground);
+@@ -938,6 +947,7 @@ export class BackdropVisuals {
+     mat.specularColor = Color3.Black();
+     mat.backFaceCulling = false;
+     mat.emissiveColor = new Color3(0.12, 0.12, 0.12);
++    cloudReady(mat);
+     mesh.material = mat;
+     mesh.isPickable = false;
+     mesh.freezeWorldMatrix();
+diff --git a/packages/client/src/borderCoast.ts b/packages/client/src/borderCoast.ts
+index d1421bc35..bf5f7067b 100644
+--- a/packages/client/src/borderCoast.ts
++++ b/packages/client/src/borderCoast.ts
+@@ -5,6 +5,7 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+ import { Color3 } from '@babylonjs/core/Maths/math.color';
+ import { COAST_BEACH, COAST_DEPTH, borderNoise, coastHeight, coastHeightAt, type BorderEdge, type BorderStyle, type CoastSide, type TerrainData } from '@tiletrigger/shared';
+ import type { MapStyler } from './mapMeshes.ts';
++import { cloudReady } from './game/cloudShadows.ts';
+ 
+ /**
+  * The "coast" border side drawn (map format v32; the layout: shared map/borderCoast.ts): one mesh of land past each
+@@ -227,12 +228,14 @@ export function buildCoast(scene: Scene, styler: MapStyler, sides: readonly Coas
+   sand.diffuseTexture = styler.groundMaterial('sand').diffuseTexture;
+   sand.specularColor = new Color3(0.06, 0.06, 0.06);
+   sand.backFaceCulling = false;
++  cloudReady(sand);
+   materials.push(sand);
+   make('border_coast', land, sand);
+   const water = new StandardMaterial('border_coast_sea', scene);
+   water.specularColor = new Color3(0.6, 0.6, 0.6);
+   water.specularPower = 96;
+   water.backFaceCulling = false;
++  cloudReady(water);
+   materials.push(water);
+   make('border_coast_sea', sea, water);
+   return { meshes, materials, forest, ground: (x, z) => coastHeightAt(sides, x, z) ?? opts.ground(x, z) };
+diff --git a/packages/client/src/borderVisuals.ts b/packages/client/src/borderVisuals.ts
+index 335e84f06..324ca65f7 100644
+--- a/packages/client/src/borderVisuals.ts
++++ b/packages/client/src/borderVisuals.ts
+@@ -36,6 +36,7 @@ import { windows } from './backdrop.ts';
+ import { loadGraphicsQuality } from './game/graphicsSettings.ts';
+ import { reduceFlashing } from './game/reduceFlashing.ts';
+ import { buildCoast } from './borderCoast.ts';
++import { cloudReady } from './game/cloudShadows.ts';
+ import { EnvScatter, type EnvCopy } from './environment/envScatter.ts';
+ 
+ type V3 = [number, number, number];
+@@ -219,6 +220,8 @@ export class BorderVisuals {
+     // Two-sided: generated surfaces are seen from the play area and from above.
+     m.backFaceCulling = false;
+     m.twoSidedLighting = true;
++    // (With the clouds' shade in its first picture: MapMaker draws the border anew after a stroke on the edge.)
++    cloudReady(m);
+     this.materials.push(m);
+     return m;
+   }
+@@ -898,6 +901,7 @@ export function buildFence(scene: Scene, name: string, runs: readonly FenceRun[]
+   const postMat = new StandardMaterial(`${name}_postMat`, scene);
+   postMat.diffuseColor = Color3.White();
+   postMat.specularColor = new Color3(0.2, 0.2, 0.2);
++  cloudReady(postMat);
+   const wireMat = new StandardMaterial(`${name}_wireMat`, scene);
+   wireMat.diffuseColor = Color3.Black();
+   wireMat.specularColor = Color3.Black();
+diff --git a/packages/client/src/environment/envMaterials.ts b/packages/client/src/environment/envMaterials.ts
+index 58bff1141..734fadc5a 100644
+--- a/packages/client/src/environment/envMaterials.ts
++++ b/packages/client/src/environment/envMaterials.ts
+@@ -20,6 +20,7 @@ import { ENV_TEXTURES } from '../content/environment.generated.ts';
+ import { loadGraphicsQuality } from '../game/graphicsSettings.ts';
+ import { reduceFlashing } from '../game/reduceFlashing.ts';
+ import { perfOn } from '../game/perfSwitches.ts';
++import { cloudReady } from '../game/cloudShadows.ts';
+ import { BEND, BEND_TIERS, grassBendFor, type BendTier, type GrassBend } from './grassBend.ts';
+ import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
+ 
+@@ -828,6 +829,8 @@ export class EnvMaterials {
+     // Several looks in one mesh (environment/envLooks.ts): the copy's own colours.
+     if (looks > 0) new EnvLooksPlugin(m, looks);
+     if (fade) new EnvFadePlugin(m);
++    // (A forest border's trees are made anew with every stroke on the edge: with the clouds' shade in their first picture.)
++    cloudReady(m);
+     this.cache.set(key, m);
+     return m;
+   }
+diff --git a/packages/client/test/backdropEdge.test.ts b/packages/client/test/backdropEdge.test.ts
+index cb07d8807..684803186 100644
+--- a/packages/client/test/backdropEdge.test.ts
++++ b/packages/client/test/backdropEdge.test.ts
+@@ -5,6 +5,7 @@ import { Scene } from '@babylonjs/core/scene';
+ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+ import { buildMapGeometry, groundKind, loadMap, newTerrain, terrainHeightAt, withPathsLaid, type MapDocument, type TerrainData } from '@tiletrigger/shared';
+ import { BackdropVisuals } from '../src/backdrop.ts';
++import { watchCloudShadows } from '../src/game/cloudShadows.ts';
+ import type { MapStyler } from '../src/mapMeshes.ts';
+ import { makeMap } from '../../shared/test/helpers.ts';
+ 
+@@ -296,6 +297,36 @@ describe('sculpting at the edge in MapMaker', () => {
+     for (const m of kept) expect(m.isDisposed(), m.name).toBe(false);
+   });
+ 
++  it('a new lowest ground, anywhere, draws all of it again but the sky: it stays, its picture with it', () => {
++    const { doc, s, show, land } = open('core.industrial');
++    watchCloudShadows(s);
++    const sky = s.getMeshByName('backdrop_sky')!;
++    const picture = (sky.material as StandardMaterial).reflectionTexture!;
++    const [was, names] = [land(), s.meshes.map((m) => m.name).sort()];
++    show(edited(doc, (t) => {
++      t.heights[30 * t.cols + 30] = -3000;
++    }));
++    expect(land()).not.toBe(was);
++    expect(s.meshes.map((m) => m.name).sort()).toEqual(names);
++    expect(s.getMeshByName('backdrop_sky')).toBe(sky);
++    expect((sky.material as StandardMaterial).reflectionTexture).toBe(picture);
++    expect(s.textures).toContain(picture);
++    // (What stands far out is made anew: with the clouds' shade in its first picture.)
++    const far = s.meshes.filter((m) => /^backdrop_(ridge|city)$/.test(m.name)).map((m) => m.material as StandardMaterial);
++    expect(far.length).toBeGreaterThan(0);
++    for (const m of far) expect(!!m.pluginManager?.getPlugin('CloudShadow'), m.name).toBe(true);
++  });
++
++  it('another sky takes the old one and its picture with it', () => {
++    const { doc, s, show } = open('core.industrial');
++    const sky = s.getMeshByName('backdrop_sky')!;
++    const pictures = s.textures.length;
++    show({ ...doc, backdrop: { ...doc.backdrop!, sky: 'sunset' } });
++    expect(sky.isDisposed()).toBe(true);
++    expect(s.meshes.filter((m) => m.name.startsWith('backdrop_sky'))).toHaveLength(1);
++    expect(s.textures.length).toBe(pictures);
++  });
++
+   it('takes the edge\'s new ground too, on a map whose land outside is the theme\'s', () => {
+     const { doc, show, land } = open();
+     // (From snow to ice, both the snow kind: a different kind of ground changes the backdrop itself, and all of it is built again.)
+diff --git a/packages/client/test/borderSculpt.test.ts b/packages/client/test/borderSculpt.test.ts
+index 155614138..16467179a 100644
+--- a/packages/client/test/borderSculpt.test.ts
++++ b/packages/client/test/borderSculpt.test.ts
+@@ -7,6 +7,7 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+ import { buildMapGeometry, newTerrain, type MapDocument, type TerrainData } from '@tiletrigger/shared';
+ import { BorderVisuals } from '../src/borderVisuals.ts';
+ import { EnvScatter } from '../src/environment/envScatter.ts';
++import { watchCloudShadows } from '../src/game/cloudShadows.ts';
+ import type { MapStyler } from '../src/mapMeshes.ts';
+ import type { ModelLibrary } from '../src/content/models.ts';
+ import { makeMap } from '../../shared/test/helpers.ts';
+@@ -271,3 +272,19 @@ describe("sculpting a map's edge in MapMaker", () => {
+     expect(now.every((m, i) => m === was[i])).toBe(true);
+   });
+ });
++
++describe("the border drawn anew has the clouds' shade in its first picture", () => {
++  // Babylon tells of a new material a task later (Scene.addMaterial), when that picture is drawn already: for that one
++  // picture the border stood in full light (game/cloudShadows.ts, cloudReady).
++  it.each<Style>(['cliffs', 'skyline', 'forest', 'fence', 'water', 'coast'])('%s', async (style) => {
++    const doc = flat(style);
++    const { s, border } = await open(doc);
++    watchCloudShadows(s);
++    const before = new Set(s.meshes);
++    const up = edited(doc, west);
++    border.update(up, buildMapGeometry(up));
++    const lit = s.meshes.flatMap((m) => (!before.has(m) && m.material instanceof StandardMaterial && m.material.name.startsWith('border_') && !m.material.disableLighting ? [m.material] : []));
++    expect(lit.length).toBeGreaterThan(0);
++    expect(lit.filter((m) => !m.pluginManager?.getPlugin('CloudShadow')).map((m) => m.name)).toEqual([]);
++  });
++});
+diff --git a/packages/client/test/cloudReadyLint.test.ts b/packages/client/test/cloudReadyLint.test.ts
+index 60d4e841a..5ec89f322 100644
+--- a/packages/client/test/cloudReadyLint.test.ts
++++ b/packages/client/test/cloudReadyLint.test.ts
+@@ -24,9 +24,8 @@ import { join, relative } from 'node:path';
+  * lit, are WARM-CLOUD-2 (docs/QUEUE.md).
+  */
+ const PINNED: Record<string, number> = {
+-  'backdrop.ts': 3,
+-  'borderCoast.ts': 2,
+-  'borderVisuals.ts': 6,
++  'backdrop.ts': 1,
++  'borderVisuals.ts': 4,
+   'content/gear.ts': 1,
+   'content/mergeParts.ts': 1,
+   'content/models.ts': 1,
+@@ -41,6 +40,7 @@ const PINNED: Record<string, number> = {
+   'editor/routeTool.ts': 1,
+   'editor/smallIcons.ts': 1,
+   'editor/walkableOverlay.ts': 1,
++  // (Calls cloudReady after its own plugins, further down than the 30 lines looked at: test/cloudReadyTrees.test.ts.)
+   'environment/envMaterials.ts': 1,
+   'foliage.ts': 2,
+   'frontend/menuScene.ts': 2,
+diff --git a/packages/client/test/cloudReadyTrees.test.ts b/packages/client/test/cloudReadyTrees.test.ts
+new file mode 100644
+index 000000000..accc571a2
+--- /dev/null
++++ b/packages/client/test/cloudReadyTrees.test.ts
+@@ -0,0 +1,32 @@
++import { afterEach, describe, expect, it } from 'vitest';
++import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
++import { Scene } from '@babylonjs/core/scene';
++import { ENV_TIERS, EnvMaterials } from '../src/environment/envMaterials.ts';
++import { watchCloudShadows } from '../src/game/cloudShadows.ts';
++
++// MapMaker makes a forest border's trees anew with every stroke on the edge, their materials too: they take the clouds'
++// shade before their first picture (game/cloudShadows.ts, cloudReady), with the define names (so the programs) the
++// watch's own loop gives materials made before it.
++const engines: NullEngine[] = [];
++afterEach(() => {
++  for (const e of engines.splice(0)) e.dispose();
++});
++const scene = () => {
++  const engine = new NullEngine();
++  engines.push(engine);
++  return new Scene(engine);
++};
++const names = (m: { pluginManager?: unknown }) => Object.keys((m.pluginManager as { _defineNamesFromPlugins?: object } | undefined)?._defineNamesFromPlugins ?? {});
++
++describe("a border's trees have the clouds' shade in their first picture", () => {
++  it.each(['env.leaf', 'env.bark', 'env.rock', 'env.grass'])('%s', (name) => {
++    const s = scene();
++    watchCloudShadows(s);
++    const late = new EnvMaterials(s, ENV_TIERS['medium']!).get(name);
++    expect(late.pluginManager?.getPlugin('CloudShadow')).toBeTruthy();
++    const other = scene();
++    const early = new EnvMaterials(other, ENV_TIERS['medium']!).get(name);
++    watchCloudShadows(other);
++    expect(names(late)).toEqual(names(early));
++  });
++});

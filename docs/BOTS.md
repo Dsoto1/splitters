@@ -2269,3 +2269,9 @@ CTF attackers standing off: Diamond Park captured in 2 of seeds 1-6 against 6 (d
 Guns without a measurement keep `botRange`. After a weapon change, run
 `pnpm gun-report --json=docs/gunplay-audit.json --bands`, then `pnpm bot-report --check`. bot-report prints each
 gun's rounds, hit rate and hit distance (`weapon use`), and `--compare` shows the spread of weapon use.
+
+## The bot footing set (parked, 2026-12-23)
+
+Three repairs on `wip/fix-bot-footing` (no walking against a parked hull; no shoving a teammate over an edge; no stepping onto a hole where a
+floor gave way): **parked, measured on 368 matches, no gain on a map in play.** On Sky Islands (retired) falls went from 663 to 374 over 16
+matches. All 20 scorecard limits hold with it. Numbers and causes: docs/core-feel/2026-12-23-footing.md.
