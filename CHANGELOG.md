@@ -49,7 +49,6 @@ made only on a commit that passed CI on a check branch.
 - Fixed: a friend joining a game you host in your browser is no longer thrown out now and then just as they get in ("lost the connection to the host").
 - When a game's map has something new that your open page doesn't know yet, the menu now says to reload the page, at once. Before, it said "invalid map", or tried again for a minute or two.
 - Fixed: players no longer start on top of each other when a side has more players than free spawn points (Pantry Raid's Capture the Flag at every start; now and then on 28 maps with twelve a side; servers filled past a map's team sizes).
-- Fixed: players no longer start on top of each other when a side has more players than free spawn points (Pantry Raid's Capture the Flag at every start; now and then on 28 maps with twelve a side).
 - Fixed: the tall buildings of the city outside six maps (Apex Ring, Serene City, Capitol Mall, Diamond Park, Express Lobby and Mercy Ward) are lit by the sky and the sun again; on High they stood there black, by day too. And an electric fence's warning sign shows its bolt from both sides.
 - Fixed: on High and Medium, thin lines of sunlight no longer come through solid walls into rooms where a ledge, sill or other trim meets the wall outside.
 - **No pale rim round painted parking bays:** where a painted ground meets another, its soft edge now carries on its own pattern; the bays at St. Jasper's had a light band about a metre wide all round them.
@@ -115,7 +114,6 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in MapMaker, blocks show a new Structure theme at once, and a light, a portal or a team's vehicle its new colour; they kept the old look until something else about them changed.
 - Fixed: in MapMaker, a prop standing on a floor no longer sinks into it when you move it sideways (18 cm on most maps); it keeps its height, goes to the ground outside the door and stands on the floor again back inside.
 - MapMaker: a block can be made as thin as 5 cm by hand (its width or depth; it stopped at 20 cm unless it was glass), for partitions and panels.
-- Fixed: no thin bright line of sky shows any more under the land where a map's own ground ends (St. Jasper's, Iron Maw, Step Temple and others; Iron Coast's two sea sides still show some); in MapMaker the land outside now follows when you sculpt or paint the map's edge.
 - **Matches no longer pile up in memory:** each match played from the menu stayed in the browser's memory after you left it, until the page was closed; it now goes with the match.
 - Fixed: a match left while its characters were still loading no longer keeps its memory for up to a minute and a half.
 - Fixed: a match left while its graphics were still being prepared no longer stays in the browser's memory at the menu; it stayed until the next match ended.
