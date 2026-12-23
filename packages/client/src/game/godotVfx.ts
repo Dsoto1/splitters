@@ -1815,7 +1815,17 @@ void main(void) {
     if (top > was) put *= was / top;
     // (White has no hue to keep: it stays as bright as it was.)
     float pale = min(min(toned.r, toned.g), toned.b) / max(was, 0.001);
-    toned = mix(put, toned, smoothstep(0.8, 1.0, pale) * smoothstep(0.5, 0.9, was));
+    vec3 kept = mix(put, toned, smoothstep(0.8, 1.0, pale) * smoothstep(0.5, 0.9, was));
+    // Added light, and a layer one sees through, is as bright as it was, whatever floor it falls on: a cloud that
+    // warns must not get fainter. (A solid one hides what is behind it, and keeps the colour worked out above.)
+#ifdef ADDITIVE
+    float light = 1.0;
+#else
+    float light = 1.0 - smoothstep(0.6, 1.0, a);
+#endif
+    const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
+    kept *= mix(1.0, dot(toned, LUM) / max(dot(kept, LUM), 0.0001), light);
+    toned = kept;
   }
 #ifdef CUT
   gl_FragColor = vec4(toned, keep);
