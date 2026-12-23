@@ -54,8 +54,10 @@ const win = new EventTarget();
 const media = new EventTarget();
 const listening = (to: EventTarget, type: string) => getEventListeners(to, type).length;
 const none = () => undefined;
+/** Every element made, also those not in the page (yet). */
+const made: El[] = [];
 
-vi.stubGlobal('document', { createElement: (t: string) => new El(t), createElementNS: (_: string, t: string) => new El(t), getElementById: () => null, activeElement: null });
+vi.stubGlobal('document', { createElement: (t: string) => (made.push(new El(t)), made.at(-1)!), createElementNS: (_: string, t: string) => new El(t), getElementById: () => null, activeElement: null });
 vi.stubGlobal('HTMLElement', El);
 vi.stubGlobal('window', win);
 vi.stubGlobal('addEventListener', win.addEventListener.bind(win));
@@ -146,8 +148,10 @@ it("the map's sheet follows the window's size while it is open, not after its sc
   expect(listening(win, 'resize')).toBe(0);
 });
 
-it('what kept the last map from starting is not said of the next one while it loads', () => {
+it('nothing of the last map is left while the next one loads: what kept it from starting, and on a phone its teams under the setup', () => {
   front.go('play');
+  const under = made.filter((e) => e.id === 'setup-under').at(-1)!;
+  (view.panel as unknown as El).parent!.append(under);
   const refused = { start: { press: none, tip: '' }, refused: 'Reach level 5 to host on this map.' } as unknown as FootParts;
   const starts = ['arcade-start', 'setup-peek-start'].map((id) => startButton(refused, '8 v 8', 'Vinefall Sanctum', id));
   const says = () => starts.map((b) => [b.classList.contains('off'), b.getAttribute('aria-disabled'), b.getAttribute('aria-describedby')]);
@@ -156,6 +160,7 @@ it('what kept the last map from starting is not said of the next one while it lo
   expect(says()).toEqual(Array(2).fill([true, 'true', 'arcade-refused']));
   view.loading(map('Sand Gate'), true);
   expect(says()).toEqual(Array(2).fill([false, null, null]));
+  expect(view.root.querySelectorAll('#setup-under').length).toBe(0);
 });
 
 it('maps that join the list while a window is open are drawn once, as it shuts', () => {

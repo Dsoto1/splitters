@@ -194,6 +194,7 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
         start.querySelector('span')?.replaceChildren(m.metadata.name);
       }
       panel.replaceChildren(tabs(0), body, ...(foot ? [foot] : []));
+      under.remove();
     },
     draw(p, shipped, f, besides) {
       showMap(p.current, shipped);
