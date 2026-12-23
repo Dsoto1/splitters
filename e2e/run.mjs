@@ -25765,7 +25765,9 @@ async function splitlampsFlow(browser) {
  * then single rounds; the match's own trace says what each round hit.
  */
 async function splitposeFlow(browser) {
-  const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound', { assist: 'off', gamemode: 'core.deathmatch', stepped: true });
+  // (A small page: nothing here reads the picture, and the drawing is most of the flow's time. In one page the positions
+  // drawn and what the rounds struck are the same at 1280 x 720 and at this size: docs/perf/2026-12-23-splitpose-time/.)
+  const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound', { assist: 'off', gamemode: 'core.deathmatch', stepped: true, size: { width: 640, height: 360 } });
   const first = await page.evaluate(() => window.__cs.slot);
   // Open level ground on Iron Compound: a 20 m lane along +x for the first player, the second 9 m to its side.
   const lane = [2, 0.2, 66];
@@ -25890,7 +25892,8 @@ async function splitposeFlow(browser) {
  * First person isn't run again here (splitpose's last run covers it, and either seat draws a first-person player alike).
  */
 async function splitposereverseFlow(browser) {
-  const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound', { assist: 'off', gamemode: 'core.deathmatch', stepped: true });
+  // (A small page, as splitpose's.)
+  const { context, page, errs, second, put, look } = await splitRide(browser, 'iron_compound', { assist: 'off', gamemode: 'core.deathmatch', stepped: true, size: { width: 640, height: 360 } });
   const first = await page.evaluate(() => window.__cs.slot);
   const lane = [2, 0.2, 66];
   const side = [12, 0.2, 57];
