@@ -4,20 +4,20 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { LEVEL_DEPTH_BIAS, PATH_LOOKS, coreMaterials, pathBaseLift, pathDrawLevels, pathDrawn, racePath, roadStrip, roadSurfaceY, trackGeometry, type MapDocument } from '@tiletrigger/shared';
+import { PATH_LOOKS, coreMaterials, pathBaseLift, pathDrawLevels, pathDrawn, racePath, roadStrip, roadSurfaceY, trackGeometry, type MapDocument } from '@tiletrigger/shared';
 import type { MapStyler } from './mapMeshes.ts';
 import { ribbonTriangles, type RibbonGround, type RibbonRows } from './ribbonTriangles.ts';
 
 /**
  * The depth bias (polygon offset) a walk or road of this draw rank is drawn with (docs/LOOK.md, "No flicker: walks and
  * roads"); `on` it: 1 its painted lines and kerbs, 2 the start line.
- * - Along the view its height (pathDrawLevels) keeps it over the ground. The slope share is that of the soft paint
- *   borders (mapMeshes.ts blendMaterial): with less, a walk shows through the floor laid over it from a few metres off;
- *   with more, a border under it shows through the walk far off.
+ * - Along the view its height (pathDrawLevels) keeps it over the ground, and there is no slope share: pulled towards the
+ *   eye, a walk shows through the floor laid over it from a few metres off; pushed away, it goes behind what lies under it
+ *   where it is seen edge-on, over the brow of a slope (the share has no limit there).
  * - From high above a depth step is thicker than that height: there the units keep it over the ground, and each rank over
  *   the one below and what is painted on that.
  */
-export const pathDepthBias = (rank: number, on: 0 | 1 | 2 = 0) => ({ factor: LEVEL_DEPTH_BIAS.factor / 2, units: -2 - 8 * rank - 3 * on });
+export const pathDepthBias = (rank: number, on: 0 | 1 | 2 = 0) => ({ factor: 0, units: -2 - 8 * rank - 3 * on });
 
 /**
  * The race track (the map's race path) drawn: the road ribbon (in its style, laid on

@@ -163,16 +163,19 @@ frame by frame (the flicker).
 A walk or road is a ribbon a few centimetres over the ground (`pathDrawLevels`: 4 cm, a boardwalk 12, each rank 3 cm
 more), cut where the ground folds (ribbonTriangles.ts). Along the view that height alone keeps it over the ground; its
 depth bias is chosen for what else lies near:
-- **Slope share 0.5**, that of the soft borders of painted ground, half of the level's. Until December 2026 it was -2
-  (lines and kerbs -4), and a walk running on under a floor came through it from 2 m off where the floor lies 1 cm over
-  it, from 9 m at 5 cm (a porch on St. Jasper's; on Iron Maw a trail over a tunnel's asphalt), and a road's lines through
-  the road crossing over it. Now from 11 m and 55 m (1280 x 720; half as far again at 1080p). With the level's whole
-  share a border under a walk came through the walk far off.
+- **No slope share.** Such a share grows the more edge-on a surface is seen, without a limit. Until December 2026 it was
+  -2 (lines and kerbs -4), towards the eye, and a walk running on under a floor came through it from 2 m off where the
+  floor lies 1 cm over it, from 9 m at 5 cm (a porch on St. Jasper's; on Iron Maw a trail over a tunnel's asphalt), and a
+  road's lines through the road crossing over it. Now from 5 m and 27 m, and from 55 m at 10 cm (1280 x 720; half as far
+  again at 1080p). A share away from the eye (0.5, that of the soft borders of painted ground) hides it twice as far, but
+  over the brow of a slope what lies under the walk then comes through in the last row it is seen in: a line one pixel
+  high that comes and goes as you walk, in a quarter of the views along St. Jasper's walks.
 - **Units -2, 8 less a rank, 3 less for each thing painted on it** (lines and kerbs, then the start line): from high above
   (MapMaker) a step of the depth buffer is thicker than the ribbon's height, and only they keep the order.
 
-A floor 5 cm or more over a walk hides it as far as anyone sees; nearer than that, end the walk at the floor's edge.
-`pathDepth.test.ts` works out from the built meshes what hides what, 1 to 400 m off and from 3 to 400 m above.
+A floor 10 cm or more over a walk hides it as far as it matters; nearer than that, end the walk at the floor's edge.
+`pathDepth.test.ts` works out from the built meshes what hides what: 1 to 400 m off, over the brow of a slope, and from 3
+to 400 m above.
 
 ## No pop: props between their far and near looks (game/propLod.ts, game/propFade.ts)
 
