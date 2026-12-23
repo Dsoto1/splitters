@@ -60,3 +60,22 @@ that), so large far rocks show their 60-triangle level: they read as angular roc
 - On Low, rocks are about three times too dark. `envMaterials.ts`: the plugin of Medium and High brightens the rock picture by `ROCK_GAIN` (3.1), and
   Low uses the picture without it. With `albedoColor` at 3.1 on Low they are stone grey again (`low-gain.jpg`, set in the page only).
 - The rock picture repeats every 2.6 m, which shows as dark spots on large rocks (`close.jpg`, the red spires).
+
+## Two short checks on the belt (core-feel, 11:36 UTC 12-23; `wip/belt-rocks` 91b60b54b, no code changed)
+
+**1. The change of detail doesn't jump.** St. Jasper's, the largest rocks, each pair drawn from one spot with only the
+detail level changed (`2026-12-23-belt-rocks/detail-change.jpg`; top High at 73 m, bottom Low at 16 m; left the coarser
+level, right the finer). At 73 m the moss line on top moves a little and the outline stays; at 16 m on Low no difference
+to see. 1.5 % and 0.4 % of the cropped picture's points change by more than 12 of 255. Not seen well: High near 30 m and
+Low near 45 m, where trees and a wall stood in front of the rock the script had picked. They are still pictures of both states, not
+a run past the rock.
+
+**2. Pump Tower's extra draws are rock shadows.** On High, view a: 251 draws, of them 31 rock draws into the shadow maps
+(shard 7, outcrop 8, slab 8, round 8) and 11 on the screen. View b: 220, of them 26 shadow and 9 screen draws. With the
+rocks out of the shadow lists: **218 and 198** (before the belt change 221 and 190). St. Jasper's view a: 210 against
+216 (before 206). The old belt cast no shadows at all (`backdrop.ts`: "the backdrop casts none"); the new rocks cast
+because they go through the environment renderer, whose near levels cast by default.
+Looks without the rock shadows: view a of both maps has no difference I can see (0.07 % and 0.35 % of points brighter by
+more than 12, as many darker: moving grass and noise). View b of Pump Tower can't be compared by number, a fighter stood in the
+picture; the rocks in it look alike. **Recommended: the belt's rocks cast no shadows, the old rule**, a few lines (an option
+on the environment renderer, set by the belt). Not built; waits for the lead's word. Low sun (evening) not looked at.
