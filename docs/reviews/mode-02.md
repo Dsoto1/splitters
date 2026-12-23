@@ -1,6 +1,6 @@
 # MODE-02: Capture the Flag, Fort Wars and King of the Hill
 
-**Status: IN PROGRESS.** First finding published 2026-12-23 01:05 UTC; the rest follows in this file.
+**Status: PAUSED at the first finding, 2026-12-23.** `wip/review-mode-02` (a helper of lane B's lead) claimed this report first, at 00:56 UTC. The full MODE-02 report is that writer's unless the owner decides otherwise. This page is not the complete review.
 
 - Base: `main` 0405fcfc8. Brief: `docs/audits/gpt/MASTER.md` on `wip/gpt-engine-audit` at 0097077e3 ("Game mode polish", "Mode worker briefs").
 - Method: source, stored results and existing notes only. No game, test, build or bot run was made for this review.
