@@ -899,7 +899,6 @@ export class EditorApp {
     const card = document.querySelector<HTMLElement>(`#ed-palette .ed-pane [data-tool="${CSS.escape(toolKey(tool))}"]`);
     const at = card?.closest<HTMLElement>('.ed-pane')?.dataset.pane ?? pane[tool.kind];
     if (at) this.showPane(at);
-    if (tool.kind === 'prop') this.propOpts.mount(card?.closest('.ed-pane') ?? null);
     if (tool.kind !== 'terrain') {
       this.terrain.terrainHover = null;
       this.view.setBrushRing(null, 0, 0, 0);

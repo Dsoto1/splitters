@@ -250,6 +250,7 @@ export class PaletteBuilder {
         b.setAttribute('aria-selected', String(b === btn));
       }
       for (const p of document.querySelectorAll<HTMLElement>('#ed-palette .ed-pane')) p.hidden = p.dataset.pane !== pane;
+      this.app.propOpts.mount(document.querySelector('#ed-palette .ed-pane:not([hidden])'));
       palette.dataset.cat = btn.dataset.cat ?? '';
       if (leaving !== pane && !palette.classList.contains('searching')) palette.scrollTop = this.app.paneMemory.scrollOf(pane);
       // Structure paint's This map's themes list shows what was painted lately (built as the tab opens, never under the pointer).

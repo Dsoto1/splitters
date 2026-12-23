@@ -3387,6 +3387,18 @@ async function editorAssetsFitChecks(browser) {
       if (shots && pane === 'paint') await page.screenshot({ path: `${shots}/editorux-assets-fit-${width}.png` }).catch(() => {});
     }
     check(bad.length === 0, `at ${width} px every item in the Assets panel lies inside it (${bad.join('; ') || seen.join(', ')})`);
+    // Taking a prop moves no card: Randomise has its place above the props from the moment the tab opens.
+    if (width === 1100) {
+      await page.click('#ed-modes [data-ws="props"]');
+      await page.click('#ed-pal-tabs [data-pane="props"]');
+      const card = page.locator('#ed-props .tile-btn:visible').first();
+      const top = () => card.evaluate((c) => c.getBoundingClientRect().top);
+      const rest = await top();
+      await card.click();
+      const taken = await top();
+      check(taken === rest && (await page.evaluate(() => window.__editor.tool.kind)) === 'prop' && (await page.isVisible('#ed-prop-random')), `the first prop's card stays under the pointer as it is taken, Randomise in view (${rest} → ${taken} px)`);
+      if (shots) await page.screenshot({ path: `${shots}/editorux-prop-taken.png` }).catch(() => {});
+    }
     // The side panel, once, as narrow as it gets: the cards of a building, a prop (the longest lists), a moving build (four
     // numbers in a row) and the map, every section open.
     if (width === 1100) {
