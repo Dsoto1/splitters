@@ -14,6 +14,10 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - **Counted, closed:** docs/bots/2026-12-23-dm-starts.md. `pickSpawn` can give a point it never looked at (21 % of starts). No repair claimed: the lead writes the item.
 - What each Deathmatch start was like against the best one free (lane B's lead, 11:17 UTC). `proto/dm-starts` (`tools/bots/starts.ts`, `modes.ts --starts`), a page in docs/bots/. No rule changes, no product file.
 
+## Claim (2026-12-23 12:28 UTC, lane B weapons session): SPAWN-UNSEEN, no start at a point nobody looked at
+- Branch `wip/fix-spawn-unseen` from main 2e7eb438f, on lane B's lead's order of 12:16 UTC. What it mends: docs/bots/2026-12-23-dm-starts.md.
+- Files: `packages/shared/src/sim/spawns.ts` (`pickSpawn` only), its test in `packages/shared/test`, one line in docs/GAME_MODES.md "Spawns", CHANGELOG. No weight, no `content/match-play.json`, no `match.ts`; not `otherSpawns`. Lands with a later play round. No merge, prepush or check before the lead says so.
+
 ## Claim (2026-12-23 11:15 UTC, lane B weapons session): SIDESTEP-EDGE, a bot's sidestep in a fight looks for the edge too
 - Branch `wip/fix-sidestep-edge` from `wip/lane-b-next-7` 0278b9d15 (lane B's lead's order of 10:54 UTC, QUEUE "SIDESTEP-EDGE").
 - Files: `packages/shared/src/bots/brain.ts` (only the sidestep in a fight and, if they don't look either, the dodges; one entry in `BOT_SWITCHES`), a new test in `packages/shared/test`, docs/BOTS.md, CHANGELOG. Not the parked footing set. No merge, prepush or check before the lead says so.
@@ -586,6 +590,8 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - **Files:** `e2e/run.mjs` (`splitbedsFlow` only, and a page-size option on `splitRide` whose default is today's), `e2e/flowMap.mjs` (the new flow's name beside `splitbeds`), `e2e/timings.json` (these two flows' own entries). Not shards.mjs, the planner or timings.mjs (lane A's).
 - **What:** two flows, both players in the same place and one in/one out. Every assertion kept; the same-room one asserts `bothIn.settled` too; the solo, reversed-seats and first-player-echo controls kept; both together no longer than today's one.
 - Branch `wip/fix-splitbeds-split`. No check without the lead's word. After it, one at a time: SPLITPOSE-TIME, N09-R2, VEHICLES-STEP, N01/N02's ordered events.
+- **Claim (12-23, split-screen session): VEHICLES-STEP**, branch `wip/fix-vehicles-step` on `wip/fix-splitpose-time`, `e2e/run.mjs` only: the `vehicles` flow's drive (from the throttle to "rigid body and predicted") stepped at 20 frames a second, every correction against the unchanged 1.5 m; a real-time drive beside it, its corrections printed.
+- **Claim (12:27 UTC 12-23, split-screen session; the lead, 12:16): DOWN-LINE-WRAPS**, branch `wip/fix-down-line` from `wip/lane-b-next-7` b96a99778: `packages/client/src/game/session.ts` (the "Down: back at the next wave" line only), `packages/client/src/style.css` (`#banner`), a check in `e2e/run.mjs`, one CHANGELOG line. Before it, the looks at the joined play round (docs/verify/2026-12-23-play-round-looks). VEHICLES-STEP waits behind both.
 
 ## Claim, DONE (report e55b94dca, 2026-12-22 16:40 UTC) (2026-12-21 18:10 UTC, split-screen session): LAGCOMP-ROUND B1, isolated prototype, **never merges** (owner approval relayed by the lead 16:45; GPT MASTER d8ef7aaf62 "LAGCOMP-ROUND")
 - **Branch** `proto/lagcomp-b1` from origin/main 3dcd041de7. Never merges, no check push, no candidate, no landing or deployment.
