@@ -10,8 +10,9 @@ test passes on it (07:01 UTC: types, content check, 852 test files, 9,404 tests,
 LIFE-BY-COMING-BACK (2c9a4489f); rows 8, 13, 14 and `handoff` in row 21 need this one, for the others both will do.
 **cf7b5f189 (07:19 UTC):** a1f6f1b50 with split-screen's last styles (41b51e8db: every seat's own row in view), SQUAD-RADAR
 (4971e5b23), lane A's HOST-KEY-KEPT (fc038aec8) and main 04b5b43ac; types clean, no hub file; the whole local test passes on it (07:46 UTC: 848 test files, 9,327 tests, none failed).
-**7f8e49a92 (08:01 UTC): the state that goes up,** cf7b5f189 with the repairs a second reader's findings asked for (`wip/fix-mode-review` 3d1de72fb: QUEUE, MODE-REVIEW), lane A's HOST-BY-ACCOUNT (66fe8f574) and split-screen's last two points
-(9d0b6e2fe: the next map of a chain on the final board; a new match starts without the last one's lines); the whole local test runs on it since 08:01 UTC. What was seen on cf7b5f189 counts, but for joining on Breakthrough's empty pool, a hit on a
+**d06060037 (08:14 UTC): the state that goes up,** 7f8e49a92 and one repair more (0e1ae146b: a split-screen host leaves, and the bot in the second player's place gets a name of its own); the whole local test runs on it since 08:14 UTC.
+**7f8e49a92 (08:01 UTC):** cf7b5f189 with the repairs a second reader's findings asked for (`wip/fix-mode-review` 3d1de72fb: QUEUE, MODE-REVIEW), lane A's HOST-BY-ACCOUNT (66fe8f574) and split-screen's last two points
+(9d0b6e2fe: the next map of a chain on the final board; a new match starts without the last one's lines). What was seen on cf7b5f189 counts, but for joining on Breakthrough's empty pool, a hit on a
 vehicle and a change of host with two players at the old host's screen.
 
 How to report: one line a row, **right** or **wrong** with what was seen; pictures on one sheet a block. A fault goes to the
@@ -35,7 +36,7 @@ branch's owner and is mended there, never on the joined commit; the lead joins a
 | 11 | Countdowns and messages with two and four players | each in its own view | split-screen | on the branch: **right** (`waiting-lines.jpg`, `respawn-*.jpg`, `last-round-*.jpg`, the lead 07:10 UTC); once more on the joined build |
 | 12 | The menu on an upright phone and a narrow window | status line whole; featured map's buttons reachable by scrolling | split-screen (seen on the branch; one picture) | |
 | **D** | **A change of host, real pages, own hub** | | | |
-| 13 | The host leaves (each match brought to its moment by the host's clock and scores in the page; the row says what was set): attackers waiting in Breakthrough; Zombies wave 3; King of the Hill on its second hill; a tied Bomb round; Fort Wars in overtime with forts standing | same wave, hill, round, phase, forts and scores; nobody gets a life or a reward twice; the friend's page goes on without a reload | St. Jasper's session with lane A's `handoff` steps | |
+| 13 | The host leaves (each match brought to its moment by the host's clock and scores in the page; the row says what was set): attackers waiting in Breakthrough; Zombies wave 3; King of the Hill on its second hill; a tied Bomb round; Fort Wars in overtime with forts standing | same wave, hill, round, phase, forts and scores; nobody gets a life or a reward twice; the friend's page goes on without a reload | St. Jasper's session with lane A's `handoff` steps | on cf7b5f189 (08:09 UTC), two pages, the host's page closed: Zombies in the wave and in the break, Breakthrough with an attacker waiting: 33 of 33 checks **right**; the rest on 7f8e49a92, playing |
 | 14 | The same with one page on today's main: as friend, and as the one who takes over | the match goes on; what the old page doesn't know starts as it does today | St. Jasper's session | |
 | **E** | **Career and server** | | | |
 | 15 | Story won: the card's character beside the list's promise | the same name and picture | `story` flow, picture lead | right on the branch, cb49c71b1 (06:25 UTC, docs/verify/2026-12-23-story-reward/card.jpg) **and on 1482d6902 (06:46 UTC, the session)** |
