@@ -4,7 +4,7 @@ import { BOMB_CARRIED, BOMB_DEFUSED, BOMB_DROPPED, BOMB_EXPLODED, BOMB_PLANTED, 
 import { TICK_RATE } from '../constants.ts';
 import type { Combatant } from '../match.ts';
 import { attackIndexIn } from './sides.ts';
-import { respawnEveryone, roundSecondsLeft } from './roundStart.ts';
+import { LAST_ROUND_TEXT, respawnEveryone, roundSecondsLeft } from './roundStart.ts';
 import { teamHome, type BotGoal, type BotTripSpec, type ModeHost, type ModeLogic } from './types.ts';
 
 /** Seconds to plant (attackers, inside a site) and to defuse (defenders, at the bomb). */
@@ -47,6 +47,8 @@ export class BombMode implements ModeLogic {
   private roundStart = 0;
   /** The last tick the round was in play and undecided (its clock is in the snapshot only then). */
   private liveAt = -Infinity;
+  /** The match clock ran out during this round: it is the match's last (overtime). */
+  private lastRound = false;
   state = BOMB_CARRIED;
   pos: Vec3 = { x: 0, y: 0, z: 0 };
   carrier: number | null = null;
@@ -99,6 +101,7 @@ export class BombMode implements ModeLogic {
 
   private startRound(): void {
     this.restartAt = null;
+    this.lastRound = false;
     this.roundStart = this.host.tick;
     this.state = BOMB_CARRIED;
     this.site = -1;
@@ -230,6 +233,21 @@ export class BombMode implements ModeLogic {
         }
       }
     }
+  }
+
+  /**
+   * The match clock ran out (owner, 2026-12-23: "let the last Bomb or Hostage round finish"): a round in play goes on to
+   * its own end, which starts the break, and the match ends there on the rounds won. In the break, or in a round only
+   * starting this tick (a side with nobody in it starts over every tick: step), it ends at once. No `inOvertime` or
+   * `clock`: a checkpoint then says 0 s left, and the successor comes back here by itself.
+   */
+  overtime(): boolean {
+    if (this.restartAt !== null || this.roundStart >= this.host.tick) return false;
+    if (!this.lastRound) {
+      this.lastRound = true;
+      this.host.emit({ e: 'msg', text: LAST_ROUND_TEXT, secs: 5 });
+    }
+    return true;
   }
 
   private winRound(team: string, why?: 'time'): void {

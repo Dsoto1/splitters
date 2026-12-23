@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_RULES, TICK_RATE, initPhysics, type GameEvent, type MapDocument } from '../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
+import { LAST_ROUND_TEXT } from '../src/sim/modes/roundStart.ts';
 import { makeMap } from './helpers.ts';
 
 /** MODE-SCREEN 4: the seconds left of a round in the snapshot (ModeSnapshot.rs), for the modes a clock decides. */
@@ -83,6 +84,26 @@ describe('the clock that decides a round is in the snapshot', () => {
       const plain = new Match(yard(), { ...DEFAULT_RULES['core.tdm'], timeLimitSeconds: 0, teamSizes: [1, 1] });
       for (let i = 0; i < 5; i++) plain.step();
       expect(match.timeLeftSeconds()).toBe(plain.timeLeftSeconds());
+    });
+  }
+
+  for (const mode of ['core.bomb', 'core.hostage'] as const) {
+    it(`${mode}: still there and counting down in the last round, with the match's own clock at 0, until that round ends`, () => {
+      const match = new Match(yard(), { ...DEFAULT_RULES[mode], scoreLimit: 4, timeLimitSeconds: 60, teamSizes: [1, 1] });
+      match.addHuman('a');
+      match.addHuman('b');
+      const events: GameEvent[] = [];
+      while (!events.some((e) => e.e === 'msg' && e.text === LAST_ROUND_TEXT) && match.tick < 100 * TICK_RATE) events.push(...match.step());
+      expect(match.timeLeftSeconds()).toBe(0);
+      const at = rs(match)!;
+      expect(at).toBeGreaterThan(SECONDS[mode] - 62);
+      expect(at).toBeLessThanOrEqual(SECONDS[mode] - 58);
+      for (let i = 0; i < 10 * TICK_RATE; i++) events.push(...match.step());
+      expect(match.timeLeftSeconds()).toBe(0);
+      expect(rs(match)).toBe(at - 10);
+      while (!events.some((e) => e.e === 'round_end') && match.tick < 200 * TICK_RATE) events.push(...match.step());
+      expect(events.filter((e) => e.e === 'elim' && e.a === 'win')).toEqual([expect.objectContaining({ round: 1, why: 'time' })]);
+      expect(rs(match)).toBeUndefined();
     });
   }
 
