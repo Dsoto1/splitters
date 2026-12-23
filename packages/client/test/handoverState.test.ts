@@ -69,14 +69,17 @@ function takeOver(map: MapDocument, cp: MatchCheckpoint, o: { age?: number; abse
   return { map, m, bots, fill: restore.fill, me };
 }
 
-/** `h`'s MatchHost with everybody else in it by a link, each with a browser key of its own (none for those in `keyless`), and what their links and keys do. */
-function linksOf(h: Hosting, keyless: string[] = []) {
+/**
+ * `h`'s MatchHost with everybody else in it by a link, each with a browser key of its own (none for those in `keyless`), and what their links and keys do.
+ * `signedInHost`: the host's own page is signed in (localTransport.ts gives its account as `selfKey`), else the host is known by its browser.
+ */
+function linksOf(h: Hosting, keyless: string[] = [], signedInHost = false) {
   const { host } = hostOf(h);
   const inner = host as unknown as { remotes: Map<number, { slot: number | null; pk?: string }>; opts: { selfKey: string }; control: { bots?: BotFiller }; mod: object };
   const pk = (name: string) => (keyless.includes(name) ? undefined : `p_browser_${name}`);
   inner.mod = { placesTaken };
   inner.control.bots = h.bots;
-  inner.opts.selfKey = `pk:${pk(h.me.name)}`;
+  inner.opts.selfKey = signedInHost ? `sub:account-${h.me.name}` : `pk:${pk(h.me.name)}`;
   const ids = new Map<string, number>();
   for (const [id, r] of inner.remotes) {
     const { name } = h.m.slots[r.slot!]!;
@@ -86,11 +89,11 @@ function linksOf(h: Hosting, keyless: string[] = []) {
   let last = 100;
   const say = (name: string, m: object) => host.message(ids.get(name)!, JSON.stringify(m));
   const text = (successor: string) => JSON.stringify(host.checkpoint(inner.remotes.get(ids.get(successor)!)!.slot));
-  const hello = (name: string, account?: string): Combatant => {
+  const hello = (name: string, account?: string, browser = name): Combatant => {
     ids.set(name, ++last);
     host.open(last);
     if (account) host.verified(last, account, name);
-    say(name, { t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name, pk: pk(name) });
+    say(name, { t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name, pk: pk(browser) });
     return h.m.slots[inner.remotes.get(last)!.slot!]!;
   };
   return {
@@ -105,8 +108,8 @@ function linksOf(h: Hosting, keyless: string[] = []) {
     },
     /** A new link says hello: the player it gets. */
     hello: (name: string) => hello(name),
-    /** The same, signed in: the page has checked their account's ticket. */
-    signedIn: (name: string) => hello(name, `account-${name}`),
+    /** The same, signed in: the page has checked their account's ticket. (`browser`: whose browser they sit at, if not their own.) */
+    signedIn: (name: string, browser = name) => hello(name, `account-${name}`, browser),
     /** The record for `successor` now: as it goes out, and as they read it. */
     text,
     record: (successor: string) => parseCheckpoint(text(successor))!,
@@ -531,6 +534,44 @@ describe.each(['core.zombies', 'core.horde'] as const)('%s: the wave goes on wit
     run(next.m, 2);
     expect([ann.name, ann.alive, ...scoreOf(ann)]).toEqual(['Ann', false, 4, 1]);
     expect(next.m.combatants()).toHaveLength(3);
+  });
+
+  // Somebody else signs in on the same computer: a place, its score and its wait are an account's own.
+  it.each(['held', 'run out'])("another account at a signed-in friend's browser gets nothing of theirs (their place: %s)", (place) => {
+    const old = inWave(9, 7);
+    const links = linksOf(old);
+    links.close('Cid');
+    const cid = links.signedIn('Cid');
+    cid.kills = 5;
+    kill(old.m, cid);
+    run(old.m, 1);
+    if (place === 'held') links.close('Cid');
+    else links.lapse('Cid');
+    const cp = links.record('Bea');
+    const next = takeOver(old.map, cp, { absent: ['Cid'] });
+    for (const [h, l] of [[old, links], [next, linksOf(next)]] as const) {
+      const dee = l.signedIn('Dee', 'Cid');
+      run(h.m, 2);
+      expect([dee.name, dee.alive, ...scoreOf(dee)]).toEqual(['Dee', true, 0, 0]);
+      const back = l.signedIn('Cid');
+      run(h.m, 2);
+      expect(back).not.toBe(dee);
+      expect([back.name, back.alive, ...scoreOf(back)]).toEqual(['Cid', false, ...(place === 'held' ? [5, 1] : [0, 0])]);
+    }
+  });
+
+  it.each([true, false])("another account at the old host's browser gets nothing of theirs, the host itself all of it (watching: %s)", (watching) => {
+    const old = inWave(9, 7);
+    const links = linksOf(old, [], true);
+    who(old.m, 'Ann').kills = 4;
+    kill(old.m, who(old.m, 'Ann'));
+    run(old.m, 1);
+    if (watching) links.watch('Ann');
+    const next = takeOver(old.map, links.record('Bea'), { absent: ['Ann'] });
+    const at = linksOf(next);
+    const [dee, ann] = [at.signedIn('Dee', 'Ann'), at.signedIn('Ann')];
+    run(next.m, 2);
+    expect([dee, ann].map((c) => [c.name, c.alive, ...scoreOf(c)])).toEqual([['Dee', true, 0, 0], ['Ann', false, 4, 1]]);
   });
 
   it('a record that says nothing of who left (an older host): they play at once, as before', () => {

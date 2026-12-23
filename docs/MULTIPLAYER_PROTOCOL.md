@@ -552,9 +552,11 @@ A browser-hosted match with friends in no longer has to end with its host
   taking over…" and joins the successor's code with the usual hello, ticket
   and join checks; their places wait for them as away players held 120 s by
   hashed key (`reclaim` tries the key and its hash), so they get back their
-  slot's team, score and weapons. Someone signed in is looked up by their
-  account and then by their browser's `pk`: the old host has itself in the
-  record by its `pk` alone, signed in or not. They keep trying
+  slot's team, score and weapons. Someone signed in is held by their account,
+  a guest by their browser's `pk`, the old host itself included; signed in
+  since, they are found by the `pk` after their account (an older host's page
+  had itself in the record by its `pk` either way). Another account in the
+  same browser has no claim to a signed-in player's place. They keep trying
   (`keepJoining`: tries of 10 s, or a minute once linked, for up to 90 s, as
   the successor is busy starting the match at that very moment) until let in;
   refused, the successor's code gone, the time up, or no successor: the

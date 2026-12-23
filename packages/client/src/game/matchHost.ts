@@ -78,7 +78,7 @@ export interface LocalMatchOptions {
   test?: { seed: number; god: boolean };
   /** Host handoff: carry on the match this checkpoint describes (the host left; this browser was its successor). */
   restore?: MatchCheckpoint;
-  /** This browser's own key (`pk:…`): if the match is handed on, the next host keeps this player's place for it. */
+  /** This player's own key (their account, `sub:…`, or this browser's, `pk:…`): if the match is handed on, the next host keeps their place for it. */
   selfKey?: string;
   /** Most players the host may set (the page's deviceMaxPlayers: a phone hosts fewer); default BROWSER_MAX_PLAYERS. */
   maxPlayers?: number;
@@ -968,8 +968,8 @@ export class MatchHost {
         this.sink.close(old.id, 0);
       }
       // A place kept by a handoff is held under the hashed key (the old host's checkpoint never carried keys themselves).
-      // Signed in, they may still be in it by their browser's: the old host has itself in it by that one (`selfKey`), and
-      // so has anyone who has signed in since.
+      // Signed in, they may still be in it by their browser's: they were a guest then. (A host's page older than 23
+      // December 2026 had itself in it by that one, signed in or not.)
       const keys = [key, r.account && r.pk ? `pk:${r.pk}` : null].flatMap((k) => (k ? [k, handoffKey(k)] : []));
       const back = keys.reduce<Combatant | null>((c, k) => c ?? bots.reclaim(k, name), null);
       // The map's player cap for this mode (or the match's size, when the host set more): people fill up to it, as
