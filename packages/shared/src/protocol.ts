@@ -750,6 +750,11 @@ export interface ModeSnapshot {
   ts: number[];
   /** Flags as [team index, state (FLAG_*), x, y, z, carrier slot (-1 none), seconds until it goes home (dropped)]. */
   fl?: [number, number, number, number, number, number, number][];
+  /**
+   * Capture the Flag and Fort Wars, in overtime only: whole seconds each team has carried the enemy flag, in team order:
+   * what decides it if nobody captures (sim/modes/ctf.ts ctfTieBreak counts ticks). Absent before it and from older hosts.
+   */
+  ft?: number[];
   /** The hill: [entity index, holder team index (-1 nobody, -2 contested), seconds until it moves]. */
   hl?: [number, number, number];
   /** Elimination: [round, seconds until the next round starts (0 while in play), ...players alive per team]. */

@@ -1168,6 +1168,7 @@ ignores. `SNAPSHOT_BINARY_VERSION` unchanged (the mode state is parsed afresh).
 | Field | Where | |
 |---|---|---|
 | `sd: 1` | `ModeSnapshot` (Bomb, Hostage Rescue) | The second team attacks (rescues) this round: the sides have swapped at half. Absent: the first team does (the first half, and every older host) |
+| `ft` | `ModeSnapshot` (Capture the Flag, Fort Wars) | Whole seconds each team has carried the enemy flag, in team order; in overtime only. Absent before it and from older hosts: nothing is shown |
 | `rs` | `ModeSnapshot` (Elimination, Bomb, Hostage Rescue) | Seconds left of the round's own clock. Absent between rounds, with a side empty, once the bomb is planted, and from older hosts: nothing is shown. Not the match's time left (a checkpoint carries that) |
 | `why: 'time'` | `elim` event, `a: 'win'` | The round was decided by its clock. Absent otherwise and from older hosts: the line then gives no reason |
 | `{ e: 'sides', a: 'swap', round, team }` | event | The sides swapped before round `round`; `team` attacks (rescues) from now on. Receivers show "Sides swap: you are now …" |

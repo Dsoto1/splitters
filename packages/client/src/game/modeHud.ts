@@ -30,7 +30,7 @@ import {
 } from '@tiletrigger/shared';
 import { BT_COLORS, ModeVisuals } from './flagVisuals.ts';
 import { HillCalls } from './hillCalls.ts';
-import type { Hud } from './hud.ts';
+import { OUT_THIS_ROUND, type Hud } from './hud.ts';
 import { teamSymbolSvg } from './teamSymbols.ts';
 import type { RemotePose } from './interpolation.ts';
 import type { MinimapBlip } from './minimap.ts';
@@ -51,6 +51,9 @@ const ELIM_TELL_SECONDS = 30;
 /** Hostages are drawn as avatars with slots from here up. */
 export const HOSTAGE_SLOT_BASE = 900_000;
 
+/** Seconds as 1:07. */
+const clockText = (s: number): string => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
 export class ModeHud {
   private md: ModeSnapshot | undefined;
   private readonly visuals: ModeVisuals;
@@ -70,7 +73,7 @@ export class ModeHud {
   ) {
     this.visuals = first?.visuals ?? new ModeVisuals(view.scene, map, teams, mode);
     if (!first) this.visuals.lasting = view.scenario.lasting;
-    hud.waitLabel = mode === 'core.elim' || mode === 'core.bomb' || mode === 'core.hostage' ? 'Out until the next round' : 'Respawning…';
+    hud.waitLabel = mode === 'core.elim' || mode === 'core.bomb' || mode === 'core.hostage' ? OUT_THIS_ROUND : 'Respawning…';
     this.sectors = mode === 'core.breakthrough' ? breakthroughSectors(map) : [];
     if (mode === 'core.breakthrough') {
       this.warning = document.createElement('div');
@@ -380,7 +383,7 @@ export class ModeHud {
       const t = this.teams[ti];
       if (!t) continue;
       const ours = t.id === mine;
-      const word = state === FLAG_CARRIED ? (carrier === this.slot() ? (this.ownFlagAway ? 'You have it, get yours back first' : 'You have it') : `Taken · ${escapeHtml(this.hud.name(carrier))}`) : state === FLAG_DROPPED ? `Dropped · ${secs}s` : 'Home';
+      const word = state === FLAG_CARRIED ? (carrier === this.slot() ? 'You have it' : `Taken · ${escapeHtml(this.hud.name(carrier))}`) : state === FLAG_DROPPED ? `Dropped · ${secs}s` : 'Home';
       const cls = `ms${state === FLAG_CARRIED ? ' taken' : ''}${carrier === this.slot() && state === FLAG_CARRIED ? ' me' : ''}`;
       parts.push(`<span class="${cls}" data-flag="${t.id}" data-state="${['home', 'taken', 'dropped'][state]}" style="color:${t.color}"><b>⚑</b><em>${teamSymbolSvg(ti)}${escapeHtml(ours ? 'Your flag' : `${t.name} flag`)}: ${word}</em></span>`);
       // Markers: the enemy flag (go get it), your flag when it's away; your base while you carry theirs.
@@ -394,6 +397,11 @@ export class ModeHud {
       }
       if (state !== FLAG_HOME && carrier !== this.slot()) this.flagsAway.push({ x: at.x, z: at.z, color: t.color, label: '⚑' });
       if (carrier !== this.slot() && (!ours || state !== 0)) mark(`flag_${t.id}`, at, t.color, '⚑', ours ? (state === FLAG_CARRIED ? 'Stop them' : 'Return') : state === FLAG_CARRIED ? 'Escort' : 'Take');
+    }
+    // Overtime: what decides it if nobody captures (nobody could see it before).
+    if (md.ft) {
+      const times = this.teams.map((t, i) => `<span style="color:${t.color}">${teamSymbolSvg(i)}${clockText(md.ft![i] ?? 0)}</span>`).join(' v ');
+      parts.push(`<span class="ms" data-flag-time style="color:#f2f2f2"><em>If level: flag time ${times}</em></span>`);
     }
     if (md.fl) {
       const base = this.map.entities.find((e) => e.kind === 'flag' && e.team === mine);
@@ -526,6 +534,5 @@ export class ModeHud {
     this.hud.setModeScores(null);
     this.hud.setModeStatus('');
     this.hud.setModeMarkers([]);
-    this.hud.waitLabel = 'Respawning…';
   }
 }

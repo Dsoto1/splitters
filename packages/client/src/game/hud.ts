@@ -56,6 +56,13 @@ const HAZARD_DEATHS: Record<string, string> = {
   'core.wreck': 'went up with a vehicle',
   'core.roadkill': 'was run over',
 };
+/** What the banner says while you are down, by mode (the round modes and Breakthrough: modeHud.ts sets it). */
+export const waitLabelOf = (mode: string): string => (mode === 'core.zombies' || mode === 'core.horde' ? 'Down: back at the next wave' : 'Respawning…');
+/** In the modes of rounds. */
+export const OUT_THIS_ROUND = 'Out until the next round';
+/** The same for whoever came in during the round and has had no body yet. */
+const JOINS_NEXT_ROUND = 'You join at the next round';
+
 /** The result banner's reason when a tie-break decided the match (round_end `why`: CTF after overtime). */
 const WIN_WHY: Record<RoundWinWhy, string> = { flag: ' on flag time', kills: ' on kills' };
 
@@ -509,6 +516,7 @@ export class Hud {
     const line = this.modeStatus;
     if (!line.firstChild) {
       this.modeStatusEnd = 0;
+      this.message.style.removeProperty('--under');
       // (No line, nothing to fit: the watch goes, so it doesn't outlive the match on the page's #hud: M01f.)
       this.release();
       return;
@@ -522,6 +530,8 @@ export class Hud {
     if (map && map.width > 0 && map.bottom > box.top + line.offsetTop) clear += map.left < box.left + box.width / 2 ? map.right - box.left : box.right - map.left;
     line.style.maxWidth = `${Math.max(200, Math.round(box.width - 2 * clear))}px`;
     this.modeStatusEnd = line.getBoundingClientRect().bottom - box.top;
+    // The message line stays under it (style.css #message): in a short view the status wraps to two rows.
+    this.message.style.setProperty('--under', `${Math.round(this.modeStatusEnd)}px`);
   }
 
   /** Where the mode's status line ends (px down this HUD; 0 with none). */
@@ -1147,7 +1157,11 @@ export class Hud {
     }
   }
 
-  setStatus(phase: MatchPhase, timeLeft: number, alive: boolean, winner: string | null, outcome: 'victory' | 'defeat' | null = null, why: RoundWinWhy | null = null): void {
+  private bannerOwn = false;
+  /** How the match ended, between matches (the banner, and the final board's top line). */
+  private result = '';
+
+  setStatus(phase: MatchPhase, timeLeft: number, alive: boolean, winner: string | null, outcome: 'victory' | 'defeat' | null = null, why: RoundWinWhy | null = null, newcomer = false): void {
     const m = Math.floor(timeLeft / 60);
     const s = String(timeLeft % 60).padStart(2, '0');
     setText(this.timer, phase === 'intermission' ? 'Intermission' : phase === 'waiting' || phase === 'countdown' ? '' : timeLeft ? `${m}:${s}` : '');
@@ -1163,10 +1177,14 @@ export class Hud {
       setHidden(this.countdown, true);
       setHidden(this.countdownInfo, true);
     }
+    this.result = phase !== 'intermission' ? '' : outcome === 'victory' ? 'Mission complete' : outcome === 'defeat' ? this.defeatLabel : winner ? `${winner} wins the match${why ? WIN_WHY[why] : ''}` : 'Match over';
     if (phase === 'waiting') setText(this.banner, 'Waiting for players…');
     else if (phase === 'countdown') setText(this.banner, '');
-    else if (phase === 'intermission') setText(this.banner, outcome === 'victory' ? 'Mission complete' : outcome === 'defeat' ? this.defeatLabel : winner ? `${winner} wins the round${why ? WIN_WHY[why] : ''}` : 'Round over');
-    else setText(this.banner, alive ? '' : this.waitLabel);
+    else if (phase === 'intermission') setText(this.banner, this.result);
+    else setText(this.banner, alive ? '' : newcomer && this.waitLabel === OUT_THIS_ROUND ? JOINS_NEXT_ROUND : this.waitLabel);
+    // Your own wait stands in your own view; the rest is the whole screen's (split screen: style.css `#banner.own`).
+    const own = phase === 'playing' && !alive;
+    if (this.bannerOwn !== own) this.banner.classList.toggle('own', (this.bannerOwn = own));
   }
 
   /** "Go!" as the countdown ends. */
@@ -1323,6 +1341,22 @@ export class Hud {
     this.lastObjectives = key;
     this.objectives.innerHTML = list.map((o) => `<div class="${o.state}">${escapeHtml(o.text)}</div>`).join('');
   }
+
+  /**
+   * A message that counts down (null: over). It gives way: while another message is on the line (a flag taken, the last
+   * round) it waits, and one that comes takes the line from it.
+   */
+  setCountMessage(text: string | null): void {
+    if (text === this.countText) return;
+    const on = this.message.classList.contains('on');
+    const ours = on && this.countText !== null && this.message.textContent === this.countText;
+    this.countText = text;
+    if (text === null) {
+      if (ours) this.message.classList.remove('on');
+    } else if (ours || !on) this.showMessage(text, 3);
+  }
+
+  private countText: string | null = null;
 
   showMessage(text: string, seconds: number): void {
     this.message.textContent = text;
@@ -1639,6 +1673,8 @@ export class Hud {
       // (Fireteams: the squad panel gives way to the board, style.css #hud.sb-up.)
       this.scoreboard.parentElement?.classList.toggle('sb-up', visible);
     }
+    // (The final board carries the result: the banner, behind it, stays away.)
+    this.scoreboard.parentElement?.classList.toggle('sb-final', visible && final);
     if (!visible) {
       this.boardOpen = false;
       return;
@@ -1736,7 +1772,8 @@ export class Hud {
     const spectators = watching.length ? `Spectating: ${watching.join(', ')}` : '';
     const note = [final && this.nextMap ? this.nextMap : '', this.onlineNote, spectators].filter(Boolean).join(' · ');
     const head = `${final ? 'Final · ' : ''}${this.mapName} · ${this.modeLabel.textContent ?? ''}${final ? '' : clock}`;
-    const flags = { cls: this.classes.size > 0, obj: this.objLabel, ping: this.pings.size > 0, ...(this.killsCol ? { kills: this.killsCol } : {}), ...(squads ? { pts: true } : {}) };
+    const result = final && this.result ? { result: this.result } : {};
+    const flags = { ...result, cls: this.classes.size > 0, obj: this.objLabel, ping: this.pings.size > 0, ...(this.killsCol ? { kills: this.killsCol } : {}), ...(squads ? { pts: true } : {}) };
     if (!this.teams) {
       return { head, note, kind: this.coop ? 'coop' : 'ffa', groups: [{ id: 'all', name: '', color: '', score: 0, lead: false, rows: sorted.map(row) }], ...flags };
     }

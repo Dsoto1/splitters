@@ -127,6 +127,7 @@ describe('Fort Wars', () => {
       const g = humans(SHORT);
       toCombat(g);
       const ev = toOvertime(g);
+      expect(g.forts.snapshot().ft).toEqual([0, 0]); // (flag time, for the players' screens)
       expect(ev.filter((e) => e.e === 'msg' && e.text === CTF_OVERTIME_TEXT).length).toBe(1);
       expect(g.match.mode!.snapshot().fo!.slice(0, 2)).toEqual([FORT_COMBAT, 120]);
       expect(ended(run(g.match, TICK_RATE))).toBeUndefined();

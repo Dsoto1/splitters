@@ -281,6 +281,7 @@ export class CtfMode implements ModeLogic {
         f.carrier ?? -1,
         f.state === FLAG_DROPPED ? Math.max(0, Math.ceil((f.returnAt - this.host.tick) / TICK_RATE)) : 0,
       ]),
+      ...(this.overtimeEnd !== null && { ft: teams.map((t) => Math.floor((this.carryTicks.get(t.id) ?? 0) / TICK_RATE)) }),
     };
   }
 

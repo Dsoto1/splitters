@@ -27009,6 +27009,39 @@ async function splitscreen11Flow(browser) {
     const own = r.portraits.map((src, i) => !!src && !!r.looks[i] && src.split('?')[0].endsWith(`${r.looks[i].split('.').pop()}.webp`));
     check(own.every(Boolean), `${n} players: each view's HUD shows its own player's portrait (${JSON.stringify({ portraits: r.portraits.map((p) => p?.split('?')[0].split('/').pop()), looks: r.looks })})`);
     check(n === 3 ? !!r.panel && r.panel.box[0] >= 638 && r.panel.box[1] >= 358 && r.panel.lit > 500 : r.panel === null, `${n} players: ${n === 3 ? 'the fourth quarter is the shared panel, its map drawn' : 'no shared panel'} (${JSON.stringify(r.panel)})`);
+    // The longest message a mode shows, under a status line of two rows: it ends above the crosshair in every view.
+    const said = await page.evaluate(() =>
+      [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)].map((hud, i) => {
+        hud.setModeStatus('<span class="ms"><em>Round 4 · Guard · 5 v 5 standing · 2:30</em></span><span class="ms"><em>Hostages: 2 of 4 to rescue · 1 rescued</em></span>');
+        hud.showMessage('Round 4 · Sides swap: you are now guarding the hostages', 4);
+        const h = i ? document.querySelectorAll('.hud-seat')[i - 1] : document.getElementById('hud');
+        const [msg, status, box] = [h.querySelector('#message'), h.querySelector('#mode-status'), h].map((e) => e.getBoundingClientRect());
+        // (A marker at the right edge: its label on one row.)
+        hud.setModeMarkers([{ id: 'e2e', x: box.width - 70, y: box.height / 2, color: '#fff', icon: '⚑', label: 'Return · 32 m', edge: 1.5 }]);
+        const label = Math.round(h.querySelector('#mode-markers [data-id="e2e"] span').getBoundingClientRect().height);
+        return { label, msg: [msg.left - box.left, msg.top - box.top, msg.right - box.left, msg.bottom - box.top].map(Math.round), status: Math.round(status.bottom - box.top), view: [Math.round(box.width), Math.round(box.height)] };
+      }),
+    );
+    check(said.length === n && said.every((v) => v.label > 0 && v.label < 24), `${n} players: a marker's distance stays on one row at the view's edge (${said.map((v) => v.label)} px)`);
+    check(said.length === n && said.every((v) => v.msg[1] >= v.status && v.msg[3] <= v.view[1] / 2 - 12 && v.msg[0] >= 0 && v.msg[2] <= v.view[0]), `${n} players: a mode's longest message stands under the status line and above the crosshair in every view (${JSON.stringify(said)})`);
+    // Down until the next round: each player's own line, in their own view, on one row (a guest had none, and the first
+    // player's lay across the whole screen).
+    const waits = await page.evaluate(() => {
+      const seats = [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)];
+      return seats.map((hud, i) => {
+        const h = i ? document.querySelectorAll('.hud-seat')[i - 1] : document.getElementById('hud');
+        const was = hud.waitLabel;
+        hud.waitLabel = 'Out until the next round';
+        hud.setStatus('playing', 60, false, null);
+        const b = h.querySelector('#banner');
+        const [r, v] = [b.getBoundingClientRect(), h.getBoundingClientRect()];
+        const out = { says: b.textContent, inView: getComputedStyle(b).display !== 'none' && r.height > 0 && r.height < 40 && r.left >= v.left - 1 && r.right <= v.right + 1 && r.top >= v.top && r.bottom <= v.bottom };
+        hud.waitLabel = was;
+        hud.setStatus('playing', 60, true, null);
+        return out;
+      });
+    });
+    check(waits.length === n && waits.every((w) => w.says === 'Out until the next round' && w.inView), `${n} players: whoever is out reads why in their own view (${JSON.stringify(waits.map((w) => w.inView))})`);
     if (n === 4) {
       // The render scale step (floorScale.ts): watched with four, not stepped here (a test page holds the governor at 0).
       // Made to step, the screen draws at 75 % (leaving the match loads the page again: the setting's scale).
@@ -27019,6 +27052,8 @@ async function splitscreen11Flow(browser) {
       const stepped = await page.waitForFunction(() => Math.abs(window.__eng.getHardwareScalingLevel() - 1 / 0.75) < 0.01, null, { timeout: T(20000) }).then(() => true, () => false);
       const after = { floor: await page.evaluate(() => window.__cs.floor()), scale: await scale() };
       check(before.floor.watching && !before.floor.stepped && before.scale === 1 && stepped && after.floor.stepped, `4 players: missing the floor with every cut made steps the screen to 75 % render scale (${JSON.stringify({ before, stepped, after })})`);
+      await sim(page, (m) => m.endMatch());
+      await winnerOnBoard(page, 'four players');
     }
     check(errs.length === 0, `${n} players: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
     await context.close();
@@ -28133,6 +28168,47 @@ async function cardAboveVote(page, w, h, who = '') {
 }
 
 /**
+ * Who won, and why, can be read over the final scoreboard (WINNER-BEHIND-BOARD: the banner stood behind the board): the
+ * board's top line says it, whole, on the screen and clear of the awards and the vote, with and without either (the
+ * board moves up for them), and the banner stays away while the board is up. The match's end is held for the look.
+ */
+async function winnerOnBoard(page, who) {
+  const size = page.viewportSize();
+  await sim(page, (m) => void (globalThis.__boardHold = setInterval(() => m.phase === 'intermission' && (m.phaseEndTick = m.tick + 1200), 50)));
+  await page.waitForFunction(() => window.__cs.phase() === 'intermission' && !document.getElementById('scoreboard').hidden, null, { timeout: T(30000) }).catch(() => {});
+  for (const [w, h] of [[1280, 720], [844, 390]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction((w) => innerWidth === w && document.getElementById('banner').textContent, w, { timeout: T(20000) }).catch(() => {});
+    const seen = await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const [hud, board, banner, vote, awards] = ['hud', 'scoreboard', 'banner', 'map-vote', 'match-awards'].map((id) => document.getElementById(id));
+      const was = [hud.className, hud.style.cssText];
+      const out = {};
+      for (const v of [false, true]) for (const a of [false, true]) {
+        hud.classList.toggle('vote-on', v);
+        hud.classList.toggle('awards-on', a);
+        hud.style.setProperty('--awards-h', a ? `${(awards.offsetHeight || 90) + 8}px` : '0px');
+        const line = board.querySelector('.sb-result');
+        const r = line?.getBoundingClientRect();
+        // (Nothing of the HUD's own over the board: with four the score stood on its rows, and "Click to fight" on its top line.)
+        const over = (hud.classList.contains('hud-quads') ? ['#scorebar', '#feed', '.fight-hint'] : ['.fight-hint']).filter((q) => {
+          const el = hud.querySelector(q);
+          if (!el || !el.offsetHeight || getComputedStyle(el).visibility === 'hidden') return false;
+          const [e, b] = [el.getBoundingClientRect(), board.getBoundingClientRect()];
+          return e.bottom > b.top && e.top < b.bottom && e.right > b.left && e.left < b.right;
+        });
+        const clear = (el, on) => !on || !el || el.hidden || !el.offsetHeight || r.bottom <= el.getBoundingClientRect().top;
+        out[`${v ? 'vote' : 'no vote'}, ${a ? 'awards' : 'no awards'}`] = !board.hidden && !!r && r.height > 0 && line.textContent === banner.textContent && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && line.scrollWidth <= line.clientWidth && clear(vote, v) && clear(awards, a) && getComputedStyle(banner).visibility === 'hidden' && !over.length;
+      }
+      [hud.className, hud.style.cssText] = was;
+      done({ says: banner.textContent, ...out });
+    }))));
+    check(!!seen.says && Object.values(seen).every(Boolean), `${who}, ${w}×${h}: the final scoreboard says who won, clear of the awards and the vote (${JSON.stringify(seen)})`);
+  }
+  await page.setViewportSize(size);
+  await sim(page, () => clearInterval(globalThis.__boardHold));
+}
+
+/**
  * The vote with the post-match card (owner, 2026-12-11: "the countdown/intermission for next map never completed …
  * the 120s still shows"): offline, a match that counts ends with the vote on. The post-match card doesn't hold the
  * intermission while the vote is on (a held scoreboard kept the vote open as long: up to 10 minutes, shown as 120 s),
@@ -28167,10 +28243,12 @@ async function intermissionvoteFlow(browser) {
   check(!!open && open.left <= 20, `the vote opens counting down from about 12 s, not held to 120 (${JSON.stringify(open)})`);
   // The card with your XP stands above the vote, every choice of it in sight (VOTE-OVER-CARD: the vote lay over all
   // four). The match's last five seconds, when the card is up, are held for the look: the end moves on with the clock.
+  await winnerOnBoard(page, 'one player');
   await sim(page, (m) => void (globalThis.__lastSeconds = setInterval(() => (m.phaseEndTick = m.tick + 290), 100)));
   await cardAboveVote(page, 1280, 720);
   await cardAboveVote(page, 844, 390);
-  await page.setViewportSize({ width: 1280, height: 720 });
+  // (Back again: the card has its room in the first frame of the new size, not only when the vote next counts.)
+  await cardAboveVote(page, 1280, 720, 'made larger again, ');
   await page.keyboard.press('1');
   await sim(page, () => clearInterval(globalThis.__lastSeconds));
   const moved = await page.waitForFunction((was) => window.__cs?.ended || (window.__cs?.map && window.__cs.map !== was) || window.__cs?.phase?.() === 'countdown' ? true : null, before, { timeout: T(60000) }).then(() => true, () => false);
@@ -28188,8 +28266,9 @@ async function intermissionvoteFlow(browser) {
   check(both, 'two players on one screen: a match starts (the vote on)');
   if (both) {
     await two.evaluate(() => void (window.__cs.career().startedAt -= 60_000));
+    await sim(two, (m) => m.endMatch());
+    await winnerOnBoard(two, 'two players');
     await sim(two, (m) => {
-      m.endMatch();
       globalThis.__lastSeconds = setInterval(() => (m.phaseEndTick = m.tick + 290), 100);
     });
     await cardAboveVote(two, 1280, 720, 'two players, ');

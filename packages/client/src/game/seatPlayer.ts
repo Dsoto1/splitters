@@ -8,6 +8,8 @@ import type { CaptionEar, SoundCaptions } from './soundCaptions.ts';
 import { drawOwnShot, hitKickOf, nearness } from './ownShot.ts';
 import { blastRumble, fireRumble, hitRumble, rumble } from './rumble.ts';
 import { reduceFlashing } from './reduceFlashing.ts';
+import { ownLine } from './ownLines.ts';
+import { RespawnWait } from './respawnWait.ts';
 import { LowHealthWarning } from './lowHealth.ts';
 import type { MinimapBlip } from './minimap.ts';
 import { PingBoard } from './pings.ts';
@@ -157,8 +159,9 @@ export class SeatPlayer {
   private readonly damageNumbers: DamageNumbers;
   private uav = 0;
   private jam = 0;
-  /** Seconds until their respawn key works again (PrivateState `rw`), 0: it does. */
+  /** Seconds until their respawn key works again (PrivateState `rw`), 0: it does; the line says so once it is pressed. */
   respawnIn = 0;
+  private readonly respawnWait = new RespawnWait();
   private modeHud: ModeHud | null = null;
   /** Their own weapon wheel, in their view's HUD (Y held, the right stick points, letting go picks). */
   private readonly wheel: CategoryWheel;
@@ -552,6 +555,11 @@ export class SeatPlayer {
     this.modeHud?.event(ev);
     if (ev.e === 'ping') this.pings.event(ev, me, hud);
     else if (ev.e === 'squad') this.squadEvent(ev);
+    else if (ev.e === 'streak' || ev.e === 'heal') ownLine(ev, me, hud);
+    // (The match's own line, or one for this player alone: the first player's rule, session.ts.)
+    else if (ev.e === 'msg') {
+      if (ev.s === undefined || ev.s === me) hud.showMessage(ev.text, ev.secs);
+    }
     else if (ev.e === 'pickup') {
       if (ev.s === me) hud.pickup(getItem(ev.item)?.displayName ?? 'Item');
     } else if (ev.e === 'hold') {
@@ -980,7 +988,9 @@ export class SeatPlayer {
     const modeShown = pairMode ? { label: pairMode === 'pair' ? 'Pair' : 'One gun', mode: 'semi', burst: pairMode === 'pair' ? { count: 2 } : null } : local.fireMode();
     hud.setFireMode(local.alive && !handsBusy && !onGun ? modeShown : null, pairMode ? 2 : local.weapon ? fireModeCount(local.weapon) : 1);
     hud.setThrowable(local.throwable, local.alive);
-    hud.setStatus(phase, host.timeLeft(), local.alive, host.winner(), null, host.winWhy?.() ?? null);
+    hud.setCountMessage(this.respawnWait.text(input.respawnAsked, this.respawnIn, local.alive, now));
+    input.respawnAsked = false;
+    hud.setStatus(phase, host.timeLeft(), local.alive || this.spectator, host.winner(), null, host.winWhy?.() ?? null, local.health > 0);
     // (No scorebar: a further seat's is hidden in every layout, the first view's shows the score for everyone, so its
     // team totals aren't worked out each frame: HU06. style.css `#hud.hud-seat #scorebar`.)
     hud.tickHurt();
