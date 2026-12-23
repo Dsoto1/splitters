@@ -368,12 +368,69 @@ describe('the Barrier Foam Cannon', () => {
     }
   });
 
+  it('whoever is shut in behind it brings it down: with a knife, and with every main gun but those sandbags shrug off too (B7)', () => {
+    /** The seconds `id`, held on a wall of 120 health from 3 m (a knife from arm's length), takes to break it; null: never took anything off it in 15 s. */
+    const breaks = (id: string, cover: 'foam' | 'bags'): number | null => {
+      const { match, me, mate } = yardWith();
+      const bags = THROWABLE_DEFS.sandbag.projectile!.cover!;
+      if (cover === 'foam') fire(match, me);
+      else (match as unknown as { deployCover(p: unknown, at: Vec3, cover: unknown): void }).deployCover({ by: me, side: me.faction, owner: me.slot, weapon: FOAM, spec: {}, vel: { x: 1, y: 0, z: 0 } }, { x: 16, y: 0, z: 8 }, { ...bags, health: 120 });
+      const wall = inner(match).covers[0]!;
+      const far = getWeapon(id).kind === 'melee' ? 0.9 : 3;
+      mate.weapons.clear();
+      give(mate, id);
+      [mate.yaw, mate.pitch] = [Math.PI / 2, -Math.atan2(1.1, far - 0.3)];
+      let i = 0;
+      for (; i < 900 && inner(match).covers.length; i++) {
+        at(mate, wall.pos.x - far, wall.pos.z);
+        mate.health = 100;
+        press(match, mate, i % 60 < 50 ? BUTTON_FIRE : 0, 1);
+      }
+      const left = inner(match).covers.length ? wall.health : 0;
+      match.destroy();
+      return left === 0 ? i / 60 : left === 120 ? null : Infinity;
+    };
+    const knife = breaks('core.knife', 'foam')!;
+    expect(knife).toBeLessThan(5);
+    const guns = [...new Set(Object.values(WEAPON_SET_DEFS).flatMap((s) => setMainGuns(s).map((d) => d.id)))];
+    expect(guns.length).toBeGreaterThan(50);
+    const took = guns.map((id) => ({ id, foam: breaks(id, 'foam') }));
+    // Nothing off it: oil and the push hurt nothing, and what sticks or bounces off a surface (Match.stepProjectiles)
+    // has never damaged what it struck.
+    const none = took.filter((t) => t.foam === null).map((t) => t.id);
+    expect(none.sort()).toEqual(['core.crossbow', 'core.flak', 'core.flechette_launcher', 'core.frost_bore', 'core.harpoon_bolter', 'core.nailgun', 'core.oil_slicker', 'core.repulsion', 'core.scorpio_carbine']);
+    expect(none.map((id) => breaks(id, 'bags'))).toEqual(none.map(() => null));
+    // Every other one breaks it.
+    expect(took.filter((t) => t.foam === Infinity)).toEqual([]);
+  }, 60_000);
+
   it('stays when its shooter leaves (B17)', () => {
     const { match, me } = yardWith();
     fire(match, me);
     match.remove(me.slot);
     steps(match, 5);
     expect(foams(match)).toHaveLength(1);
+  });
+
+  it('stays when its shooter changes team, still theirs of two (B17)', () => {
+    const { match, me, foe } = yardWith();
+    fire(match, me);
+    const first = foams(match)[0]!;
+    const was = me.faction;
+    // (One fewer over there, so the switch is allowed; it is made when they next come up.)
+    match.remove(foe.slot);
+    expect(match.switchTeam(me.slot)).toBe(true);
+    (match as unknown as { spawn(c: Combatant): void }).spawn(me);
+    expect(me.faction).not.toBe(was);
+    steps(match, 5);
+    expect(foams(match)).toEqual([first]);
+    expect(first.health).toBe(120);
+    // Two more from the other team: the first is the oldest of theirs still.
+    give(me, FOAM);
+    landOn(match, me, { x: 20, y: 0, z: 4 });
+    landOn(match, me, { x: 20, y: 0, z: 12 });
+    expect(foams(match)).toHaveLength(2);
+    expect(foams(match)).not.toContain(first);
   });
 
   it('comes from a pickup placed on a map alone: no weapon set starts you with it or rolls it', () => {
