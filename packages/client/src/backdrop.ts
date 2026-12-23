@@ -502,6 +502,7 @@ export class BackdropVisuals {
     let placed = 0;
     const budget = Math.round(900 * p.density);
     const copies: EnvCopy[] = [];
+    const rocks: EnvCopy[] = [];
     const props: PropEntity[] = [];
     g.per.forEach(([x, z], i) => {
       // Cliffs, city blocks, forest and sea along the border stand where the belt would; fences and walls are low enough to see it over.
@@ -535,8 +536,11 @@ export class BackdropVisuals {
           // Clusters mix in a neighbour or two from the same set.
           const m = c === 0 || rand() < 0.6 ? model : pick(p.props);
           if (m.startsWith('env.')) {
+            const yaw = rand() * Math.PI * 2;
             const fit = rockFit(m);
-            copies.push({ model: m, x: px, y: y - 0.1, z: pz, yaw: rand() * Math.PI * 2, scale: fit ? (1 + rand() * 0.7) * far * fit : (0.85 + rand() * 0.5) * Math.min(1.6, far) });
+            const scale = fit ? (1 + rand() * 0.7) * far * fit : (0.85 + rand() * 0.5) * Math.min(1.6, far);
+            // Rocks curve in at the foot: the larger, the deeper they sit, or they'd perch on a slope.
+            (fit ? rocks : copies).push({ model: m, x: px, y: y - (fit ? 0.12 * scale : 0.1), z: pz, yaw, scale });
             continue;
           }
           const e: PropEntity = { id: `belt_${i}_${d0}_${c}`, kind: 'prop', model: beltModel(m), position: [px, y - 0.1, pz], yaw: rand() * Math.PI * 2, scale: (1 + rand() * 0.7) * far * 1.2, solid: false, tint: null };
@@ -545,6 +549,8 @@ export class BackdropVisuals {
       }
     });
     this.scatter(copies, false);
+    // In squares as wide as the belt's props: few species, seen all round, so narrow squares only add draws.
+    this.scatter(rocks, false, BLOCK_CELL);
     this.placeProps(props);
     this.mergeBlocks();
   }
@@ -584,9 +590,9 @@ export class BackdropVisuals {
   }
 
   /** Our species as backdrop scenery (environment/envScatter.ts): the belt's with levels of detail, the far forest's as stand-ins only. */
-  private scatter(copies: EnvCopy[], farOnly: boolean): void {
+  private scatter(copies: EnvCopy[], farOnly: boolean, sector = farOnly ? 400 : 200): void {
     if (!copies.length) return;
-    const sc = new EnvScatter(this.scene, { sector: farOnly ? 400 : 200, farOnly, prefix: farOnly ? 'backdrop_far' : 'backdrop_belt' });
+    const sc = new EnvScatter(this.scene, { sector, farOnly, prefix: farOnly ? 'backdrop_far' : 'backdrop_belt' });
     this.scatters.push(sc);
     this.scatterLoads.push(sc.set(copies));
   }
