@@ -315,7 +315,7 @@ nothing out of reach, no letter under 12 px and nothing to press under 40 px on 
 `CHROMIUM=… node tools/dev/menuSizes.mjs <url> <out folder>` opens the five screens at the eleven sizes (70 s on the stand-in), makes a
 picture of each and lists what it finds: a label out of the window, cut off or over another one, a control covered or out of reach, too small
 to read or to press, and whether Start Match is in view. `--sizes` also takes any other size (`900x700`; `820x1180t` is a touch screen).
-**The real page, 23 Dec 2026:** the four tabs of Match Setup at the eleven sizes (21:00 UTC) and at sixteen more between them, among them 360 × 800,
+**The real page, 23 Dec 2026:** the four tabs of Match Setup at the eleven sizes (22:10 UTC) and at sixteen more between them, among them 360 × 800,
 1366 × 768, 1440 × 900 and an iPad both ways (21:24 and 21:33 UTC): 0 to look at.
 
 **Names longer than the sample's** (a map's, an author's, a player's, a mode's in another language) end in "…" inside their own box and are
@@ -370,7 +370,7 @@ Known before the build (the rest is filled in before the landing):
 - **Words of the sample:** "9 IN PREVIEW" and "SAVED IN THIS PREVIEW" become our real count and "SAVED SETUPS"; "Team assignments shown as an
   example." goes; numbers, names and unlocks are the game's own.
 
-**The real page, 23 Dec 2026, 21:15 UTC** (labels within 1.25 px of the picture, edges within 0.75; the labels
+**The real page, 23 Dec 2026, 22:02 UTC** (labels within 1.25 px of the picture, edges within 0.75; the labels
 that count as right are 0.13 px off on average, the furthest 0.5 on the desktop and 0.6 on the phone):
 
 | Screen | Labels | Edges | The rest |
@@ -419,7 +419,7 @@ reader, 200 % zoom, reduced motion, locked maps and maps of other players, split
 | Names | a creator's normal, missing and 30-letter name at three sizes; long map names at seven | The creator's line is right for the map picked, or not there. Two lines, then dots; the whole name is read out. |
 | A long line in `#menu-status` | nine sizes | Nothing stays hidden under it for good: what it covers can be scrolled out, or it is closed. At 768 × 1024 it lies over Offline, Host Online and half of Start Match until then. |
 | Leaving the screen | ten times, also with the map's sheet open | Nothing of it is kept. |
-| The pause menu's Host tab | 23 setups, 3,819 presses | The same as before this work, letter for letter; two presses roll a random team. |
+| The pause menu's Host tab | 23 setups, 3,819 presses | The same as before this work, letter for letter; only the dice of Random teams fall as they like. |
 
 **Known:** Spectate's explanation (`tooltip.ts`, the card beside its mark) lies over START MATCH's words while the pointer or the focus is on
 Spectate; it takes no press. "Your bots" still opens its window in the old look.
