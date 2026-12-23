@@ -138,12 +138,13 @@ export class CtfMode implements ModeLogic {
   /**
    * The match clock ran out. With the captures level (two teams) the round goes to overtime: true, and the mode ends
    * it itself (step: the next capture, or overtime's own clock running out). False: the match ends as usual.
+   * `seconds`: the time played, which sets overtime's length (Fort Wars: its combat phase, having no match clock).
    */
-  overtime(): boolean {
+  overtime(seconds = this.host.rules.timeLimitSeconds): boolean {
     if (this.overtimeEnd !== null) return true;
     const [a, b] = this.host.teams;
     if (!a || !b || this.flags.length < 2 || (this.captures.get(a.id) ?? 0) !== (this.captures.get(b.id) ?? 0)) return false;
-    this.overtimeEnd = this.host.tick + ctfOvertimeSeconds(this.host.rules.timeLimitSeconds) * TICK_RATE;
+    this.overtimeEnd = this.host.tick + ctfOvertimeSeconds(seconds) * TICK_RATE;
     this.host.emit({ e: 'msg', text: CTF_OVERTIME_TEXT, secs: 5 });
     return true;
   }

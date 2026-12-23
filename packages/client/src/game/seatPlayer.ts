@@ -158,8 +158,8 @@ export class SeatPlayer {
   private readonly damageNumbers: DamageNumbers;
   private uav = 0;
   private jam = 0;
-  /** Seconds the respawn key still waits after an enemy's hit, and the line that says so once it is pressed. */
-  private respawnIn = 0;
+  /** Seconds until their respawn key works again (PrivateState `rw`), 0: it does; the line says so once it is pressed. */
+  respawnIn = 0;
   private readonly respawnWait = new RespawnWait();
   private modeHud: ModeHud | null = null;
   /** Their own weapon wheel, in their view's HUD (Y held, the right stick points, letting go picks). */
@@ -442,8 +442,8 @@ export class SeatPlayer {
     this.shieldLeft = me.sw;
     this.myClass = s.me?.cl ?? null;
     this.uav = s.me?.uv ?? 0;
-    this.respawnIn = s.me?.rw ?? 0;
     this.jam = s.me?.jm ?? 0;
+    this.respawnIn = s.me?.rw ?? 0;
     this.damageNumbers.take(s.me?.dd, performance.now());
     if (!me.alive && local.alive && this.host.classesOn()) input.classMenu = true;
     this.toReconcile = [me, s.ack, s.me, tick];
