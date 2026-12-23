@@ -1,6 +1,7 @@
 // Ray's side effect (scene picking, camera.getForwardRay): Babylon's pointer handling can pick on any scene, and
 // only the MapMaker imported it before it loaded on demand.
 import { BuildTurns } from './buildTurns.ts';
+import { isSwing } from './eventClip.ts';
 import { currentCap, heldQuality, installDeviceBudget } from './deviceBudget.ts';
 import { BreakWallVisuals } from './breakWallVisuals.ts';
 import { IndoorFill } from './indoorFill.ts';
@@ -4211,16 +4212,15 @@ export class GameView {
     // Third person: the flash is on your character's gun as drawn (followMuzzles keeps it there), as everyone sees it
     // (a pair's second gun's on the gun in your left hand).
     const thirdPerson = slot !== undefined && !this.viewRoot.isEnabled(false);
-    // Your own swing in third person plays its clip on your character, as others see it (the melee event's
-    // avatarAction; your own event is left out there): it never did, with or without a shield worn.
-    // (Split screen: a further player's swing comes with the match's word, as their punches do; here it would play twice.)
-    if (thirdPerson && def.kind === 'melee' && !barrel && this.seat.index === 0) this.avatars.get(slot)?.anim?.trigger('melee');
-    // The first player's own shot plays the firing clip on their character, once a round, while that body is drawn for
-    // somebody (alone in first person it isn't: hiddenSelf; in split screen it always is, for the others), as the match's
-    // shot event plays it on everyone else's (session.ts leaves your own event out): a gun's rounds, beams and any second
-    // trigger; a launcher's own round and a grapple send others no clip either. Not tied to the flash below.
-    // (A further player's comes with the match's word, as their swings do.)
-    if (slot !== undefined && (alt || def.kind === 'hitscan') && this.seat.index === 0 && !this.avatars.get(slot)?.hiddenSelf) this.avatarAction(slot, 'shoot');
+    // The first player's own swing or shot plays its clip on their character as they make it, once each, while that body
+    // is drawn for somebody (avatarAction), as the match's word plays it on everyone else's: a swing the swing alone (its
+    // word then plays nothing more, eventClip.ts); a gun's rounds, beams and any second trigger, a thrown spear's too, the
+    // shot; a launcher's own round and a grapple send others no clip either. Not tied to the flash below.
+    // (Split screen: a further player's come with the match's word; here they would play twice.)
+    if (slot !== undefined && this.seat.index === 0) {
+      if (alt || def.kind === 'hitscan') this.avatarAction(slot, 'shoot');
+      else if (isSwing(def)) this.avatarAction(slot, 'melee');
+    }
     if (thirdPerson && (def.kind !== 'melee' || alt) && !def.view.beam) {
       const a = this.avatars.get(slot);
       if (a?.muzzle && !a.hiddenSelf && (barrel || def.kind === 'melee' || flashes())) this.remoteFlash(slot, def, alt, !!gun?.off, true);
@@ -5431,10 +5431,13 @@ export class GameView {
     this.physics?.setGravityScale(scale);
   }
 
-  /** Play an upper-body action on a remote avatar (shooting, melee). */
+  /**
+   * Play an action (a shot, a swing, a throw…) on a player's body as others see it. Not on your own while nobody sees it
+   * (alone in first person: hiddenSelf); in split screen it is drawn for the others whatever your own view is.
+   */
   avatarAction(slot: number, action: OneShot): void {
     const a = this.avatars.get(slot);
-    if (!a?.anim) return;
+    if (!a?.anim || a.hiddenSelf) return;
     // A far shot's recoil twitch is a pixel or two: left out (each shot restarts a clip on every joint of the arms).
     const eye = this.scene.activeCamera?.globalPosition;
     if (action === 'shoot' && eye && Math.hypot(a.root.position.x - eye.x, a.root.position.z - eye.z) > SHOT_OVERLAY_REACH) return;
