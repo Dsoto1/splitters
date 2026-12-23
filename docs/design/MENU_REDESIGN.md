@@ -133,12 +133,53 @@ the real fonts (size and letter spacing at 1600 × 900; the last column is the w
 
 The part between the tab bar and the line at 627 scrolls when a tab holds more; a soft shade at its lower edge says so.
 
+## The other three tabs, desktop (same units; labels begin at 819, everything on the right ends at 1517, chips 46 high, 6 between)
+
+**Bots & AI.** Rows 57 apart, chips from 213, 269 and 325.
+
+| Part | Across | Down |
+|---|---|---|
+| Bot skill: EASY, NORMAL, HARD | 1236–1317, 1323–1428, 1434–1517 | 213–258 |
+| Bot style: MIXED, ARENA, TACTICAL | 1206–1294, 1300–1394, 1400–1517 | 269–314 |
+| Themed names: OFF, ON | 1378–1448, 1455–1517 | 325–372 |
+| BOT ROSTER, line, 15 BOTS | 820–1517 | capitals 402–416 |
+| Two side cards (navy; a bar 8 × 19 in the side's colour, name 700 at 21, count at the right, both 14 in from the ends) | 819–1164, 1172–1517 | 430–475 |
+| A line of quiet text (Barlow 600, 20.5, `#a9b6cc`) | from 820 | 495–514 |
+
+**Rules.** Eight rows 53 apart, chips from 209: Friendly fire (OFF, HALF, FULL), Respawn delay (a stepper, 1355–1517), Team leaders (OFF, ON,
+LEADER HUNT 1367–1517), Spawn on teammates, Kill streaks, Gravity (MAP, LOW, NORMAL, HEAVY from 1153), Lethality (ARCADE from 1163,
+STANDARD, TACTICAL), Ballistics (ARCADE from 1156, STANDARD, ADVANCED). The eight rows are 3 units higher than the space, so in that one
+picture the foot stands 3 units lower than on the other tabs. **Ours stays put:** Start Match doesn't move when a tab is opened (listed below).
+
+**Presets.**
+
+| Part | Across | Down |
+|---|---|---|
+| CURRENT SETUP and a line | 819–1517 | capitals 230–244 |
+| The map's name, 900 italic, 44 | 820–992 | capitals 267–298 |
+| What is set, in one quiet line ("Team Deathmatch · 8v8 · 15 bots · Normal · 120 points · 15 min") | 819–1366 | 323–342 |
+| SAVE THIS SETUP: cyan, corner cut 14, 900 italic 29, the copy sign after it | 819–1088, text from 842, sign 1039–1063 | 362–417 |
+| SAVED … and a line ("SAVED SETUPS": the picture says "in this preview") | 819–1517 | capitals 452–466 |
+| "No presets yet.", quiet text | from 820 | 489–508 |
+
 ## Change Mode, desktop
 
-Left column 55–944: kicker, title and filters as above (the open filter is a slanted cyan tile, dark lettering, 53–197 × 239–283); tiles
-117 high, 11 between across, 13 down, from 303: two wide (438), then wide and two (214), then four, then four. Icon at the tile's upper
-left, name in 900 italic (28, the first row 31) at its lower left, lock at the upper right. Right card 981–1545 × 127–800, corner cut 25:
-the picture fades into the panel at 550; mono "COMBAT / 63 MAPS" at 530, name 58, a sentence, the cyan button 1013–1514 × 705–767.
+Left column 53–944. Kicker (CUSTOM MATCH / SELECT MODE) and title as on Match Setup, the header says ← MATCH SETUP, the footer GAME MODES and
+the keys ← → MODE, ENTER SETUP, ESC BACK.
+
+| Part | Across | Down |
+|---|---|---|
+| Filters (700, 19): ALL MODES 13 on a slanted cyan tile, dark lettering | tile 50–197 | tile 239–283, capitals 255–269 |
+| COMBAT, OBJECTIVES, ATTACK & DEFEND, CO-OP, ARCADE | 266–323, 397–488, 559–694, 767–813, 886–944 | capitals 255–269 |
+| Four rows of tiles | wide 53–492, 505–944; narrow 53–267, 280–492, 505–719, 731–944 | 303–420, 433–550, 563–680, 692–809 |
+| What stands there | row 1 two wide; row 2 one wide, two narrow; rows 3 and 4 four narrow | |
+| A tile: sign 30 wide; name 900 italic (31 in row 1 and on Capture the Flag, 28 elsewhere); lock | sign 20 in, name 12 in, lock 13 from the right | sign 17 down, name's capitals end 17 above the lower edge |
+| Card at the right, corner cut 25 | 981–1545 | 127–800; its picture fades into the panel at 550 |
+| COMBAT / 63 MAPS (mono 600, 16); name (900 italic, 58); a sentence (Barlow 600, 24, two lines 31 apart) | from 1013 | capitals 523–535; 558–599; 621–673 |
+| The cyan button MATCH SETUP → | 1013–1514 | 705–767 |
+
+The pictures on the tiles are our own map pictures (`maps/cards`). The banner on the reference's Capture the Flag tile isn't one of our
+assets and nothing new is painted: that tile takes a map picture too (listed below).
 
 ## Match Setup, phone (390 wide, plain pixels)
 
@@ -166,6 +207,14 @@ table below; the pictures looked at by the one who built it and by lane A's lead
 phone on its side, keyboard, controller, reduced motion, larger text, a long map name and a long author's name, a locked map, a community
 map, Sandgate → Iron Coast → Sandgate.
 
+**The sheet has been tried.** A stand-in page outside the game, written only from these sizes, has 69 of the 70 labels of Match Setup's
+first view within 1.25 px of the picture at 1024 × 576 (23 Dec 2026, 03:57 UTC).
+
 ## What still differs, and why
 
-(Filled in before the landing.)
+Known before the build (the rest is filled in before the landing):
+
+- **Rules:** the picture's foot stands 3 units (2 px at 1024) lower than on the other three tabs. Ours stays where it is on all four.
+- **Capture the Flag's tile** shows one of our maps, not the painted banner.
+- **Words of the sample:** "9 IN PREVIEW" and "SAVED IN THIS PREVIEW" become our real count and "SAVED SETUPS"; "Team assignments shown as an
+  example." goes; numbers, names and unlocks are the game's own.
