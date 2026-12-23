@@ -13,7 +13,9 @@ import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { RawTexture2DArray } from '@babylonjs/core/Materials/Textures/rawTexture2DArray';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Constants } from '@babylonjs/core/Engines/constants';
+import { retrying } from './content/retryLoad.ts';
 import { perfOn } from './game/perfSwitches.ts';
+import { SOON_MS } from './pictureRetry.ts';
 
 /**
  * Level draw merging (docs/PERF_96.md, "Performance round 2"). The level (tiles, free blocks, trim and terrain) is
@@ -311,11 +313,18 @@ export async function mergeLevel(scene: Scene, sources: readonly MergeSource[], 
   return out.length ? { meshes: out, merged } : null;
 }
 
-/** A JPEG's pixels as WebGL samples a Texture made with invertY (rows bottom first), at `size` px square. */
-export async function jpegPixels(url: string, size: number): Promise<Uint8Array> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url}: ${res.status}`);
-  const bitmap = await createImageBitmap(await res.blob());
+/**
+ * A JPEG's pixels as WebGL samples a Texture made with invertY (rows bottom first), at `size` px square. One that fails is
+ * asked for again when the wall's own picture would be (pictureRetry.ts), while the scene is `alive`: without all of its
+ * pictures the level isn't merged at all.
+ */
+export async function jpegPixels(url: string, size: number, alive: () => boolean): Promise<Uint8Array> {
+  const ask = async () => {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`${url}: ${res.status}`);
+    return createImageBitmap(await res.blob());
+  };
+  const bitmap = await retrying(ask, alive, SOON_MS);
   const canvas = new OffscreenCanvas(size, size);
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('no 2d context');
