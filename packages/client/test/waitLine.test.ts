@@ -47,4 +47,12 @@ describe('the line for whoever waits', () => {
     hud.setStatus('intermission', 10, false, 'Tide', null, 'flag');
     expect([banner.textContent, banner.own]).toEqual(['Tide wins the match on flag time', false]);
   });
+
+  it('a draw says so; a page that came in after the end, and knows no result, says only that it is over', () => {
+    const { hud, banner } = bare();
+    hud.setStatus('intermission', 10, true, null, null, 'draw');
+    expect(banner.textContent).toBe('Match over: a draw');
+    hud.setStatus('intermission', 10, true, null);
+    expect(banner.textContent).toBe('Match over');
+  });
 });

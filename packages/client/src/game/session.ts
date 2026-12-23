@@ -182,7 +182,7 @@ import {
   raisableShield,
 } from '@tiletrigger/shared';
 import { uavEnemyBlips } from './uavBlips.ts';
-import { type RoundWinWhy, LEAN, PROJECTILE_VISUALS, leanShift, dodgeTicks } from '@tiletrigger/shared';
+import { LEAN, PROJECTILE_VISUALS, leanShift, dodgeTicks } from '@tiletrigger/shared';
 import { targetReadout } from './targetReadout.ts';
 import { MapVoteHud } from './mapVoteHud.ts';
 import { myParty } from './party.ts';
@@ -256,7 +256,7 @@ import { RouletteHud } from './rouletteHud.ts';
 import { AwardsHud } from './awardsHud.ts';
 import { ProgressScreen, type AfterAction } from './progressScreen.ts';
 import { afterChoices, nextPoolMap, type AfterChoice } from './afterMatch.ts';
-import { CareerTally, matchResult } from './careerTally.ts';
+import { CareerTally, endReason, matchResult, type EndReason } from './careerTally.ts';
 import { ProfileCard, type ProfileCardData } from './profileCard.ts';
 import { PlayerCardView, type PlayerCardAction, type PlayerCardSubject } from './playerCard.ts';
 import { loadCard, sendVouch } from '../profile.ts';
@@ -599,8 +599,8 @@ export class GameSession {
   private scores: ScoreEntry[] = [];
   private serverStats: ServerStats | null = null;
   private winner: string | null = null;
-  /** What broke the tie, when a tie-break decided the match (round_end `why`). */
-  private winWhy: RoundWinWhy | null = null;
+  /** What broke the tie, when a tie-break decided the match (round_end `why`), or that nobody won. */
+  private winWhy: EndReason | null = null;
   /** Last known health fraction of every player and NPC, for the target bar. */
   private readonly hp = new Map<number, number>();
   private rules: MatchRules | null = null;
@@ -3894,7 +3894,7 @@ export class GameSession {
             this.winner = ev.team !== undefined ? (this.hud.teamById(ev.team)?.name ?? null) : ev.winner === null ? null : this.hud.name(ev.winner);
             this.outcome = ev.outcome ?? null;
             this.hud.defeatLabel = defeatLine(this.rules?.mode, msg.md?.zb ?? this.lastWaves);
-            this.winWhy = ev.why ?? null;
+            this.winWhy = endReason(ev, this.allied);
             // Your career: this match, summed in (not while spectating; a match you were in under half a minute doesn't count).
             const summary = this.careerTally?.finish(ev, this.rules?.mode ?? 'core.deathmatch', this.hud.team(this.slot)?.id ?? null, performance.now(), this.map?.metadata.name ?? '');
             if (summary && !this.spectator) {
