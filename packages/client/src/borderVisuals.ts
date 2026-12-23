@@ -646,8 +646,10 @@ function edgeKey(doc: MapDocument, edges: readonly BorderEdge[]): string {
   for (const e of edges) {
     const axis = e.out[0] === 0 ? 1 : 0;
     const at = (e.a[axis] - t.origin[axis]) / t.spacing;
-    if (e.out[axis] > 0) max[axis] = Math.floor(at - 1 / t.spacing) - 1;
-    else min[axis] = Math.ceil(at + 1 / t.spacing) + 1;
+    // (A line past the end of the ground stands on its outermost row, borderGround: that one is never left out.)
+    const last = (axis === 0 ? t.cols : t.rows) - 1;
+    if (e.out[axis] > 0) max[axis] = Math.min(last, Math.floor(at - 1 / t.spacing)) - 1;
+    else min[axis] = Math.max(0, Math.ceil(at + 1 / t.spacing)) + 1;
   }
   let h = 0x811c9dc5;
   let g = 0;
