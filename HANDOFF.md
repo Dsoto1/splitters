@@ -5,9 +5,9 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
-## Claim (2026-12-23 00:58 UTC, an independent review worker the owner started): MODE-03, a read-only study of Bomb, Hostage Rescue and Breakthrough
-- One file, `docs/reviews/mode-03.md`, on `claude/youthful-galileo-x04ssj` from main 0405fcfc8 (owner's decision of 00:49 UTC 23 Dec, GPT's MASTER 0097077e3, "Mode worker briefs").
-- From the source, results and pictures that exist: nothing built, played, measured, checked or landed; shared QUEUE and notes branches not touched.
+## Claim closed (2026-12-23, the independent review worker the owner started): MODE-03, Bomb, Hostage Rescue and Breakthrough
+
+**Complete: `docs/reviews/mode-03.md`** (branch `claude/youthful-galileo-x04ssj`, base main 0405fcfc8). Read-only: nothing built, run or changed in code, so nothing is reproduced yet. No files are held. In rank order: F4 a bot at the bomb locks a person out of the defuse; F2 a host handoff in the round break awards the round twice (Elimination too); F5 Spectate then Join game brings a dead player back in the same round (Elimination too); F1 Breakthrough's announcer says "Defenders win" when the attackers win; F3 the "Sides swap" line is overwritten; F6 no round clock; F7 the escort's legibility.
 
 ## St. Jasper's pool exit and chapel ground tear, `wip/stj-pool-chapel` (helper of lane B's lead, 2026-12-12; owner's live TDM report on St. Jasper's: bots stay in the pool; a torn edge round the paving by the chapel)
 - **Claim: no map format number, no protocol change, no hand edits to maps/*.json.** Expected files: shared bot movement / navmesh (`bots/` nav links, ladders, water, `sim/` movement only where the cause is), the ground/floor sealing code in client or shared terrain (only where the cause is), unit tests under `packages/shared/test/` (or the client's), docs (a note in docs/BOTS.md or docs/LOOK.md, CHANGELOG, QUEUE), pictures `docs/pictures/stj-chapel-tear-*.jpg`, `docs/pictures/stj-pool-exit*.jpg`. If the map's data needs a change it is reported for MapMaker, not edited. Not touched: lane A's files (frameGovernor, godotVfx, eventFx, splatDecals, splatSurfaces, blastMarks, freshMaterials, vfx.json, `editor/`, the Structure Designer).
