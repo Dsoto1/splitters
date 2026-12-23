@@ -458,10 +458,11 @@ of zombies (`sim/zombies.ts`).
 - **Where they come from.** Out of sight, 16–70 m from the nearest player:
   the map's NPC spawners first (so a vent, hatch, burrow or breach spawner
   makes them climb out of it), then spawn points, then open floor; only places
-  in play (`Match.inPlay`: not the ground outside the walls).
+  in play (`Match.inPlay`, strict: a way to the spawns; not the ground outside
+  the walls or under the map, however large).
 - **A wave can always be beaten.** One that comes no nearer to anybody for 30 s
-  (`ZOMBIE_LOST_SECONDS`), out of everybody's sight and over 16 m away, rises
-  again elsewhere. Horde goes by both rules too.
+  (`ZOMBIE_LOST_SECONDS`), out of everybody's sight and over 16 m away or on
+  another floor, rises again elsewhere. Horde goes by both rules too.
 - **Zombies** are an NPC kind on the soldiers' rig with Quaternius' zombie
   clips (UAL2): they shamble at the nearest living player and claw (no
   weapon). They always know where you are. They are also an encounter
