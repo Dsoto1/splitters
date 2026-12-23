@@ -40,6 +40,13 @@ import { EnvScatter, type EnvCopy } from './environment/envScatter.ts';
 
 type V3 = [number, number, number];
 
+/** The parts whose models are placed a moment after the rest of a build, and the borders that have them. */
+type LatePart = 'fronts' | 'walls';
+const LATE: readonly (readonly [LatePart, (s: BorderStyle) => boolean])[] = [
+  ['fronts', (s) => s === 'skyline'],
+  ['walls', (s) => !!PROP_FENCES[s]],
+];
+
 /**
  * Borders that blend in: what stands just outside the boundary (see
  * shared/map/border.ts). Every style is a handful of draw calls however long
@@ -61,10 +68,16 @@ export class BorderVisuals {
   private pulse: Observer<Scene> | null = null;
   /** The forest's species (environment/envScatter.ts). */
   private scatters: EnvScatter[] = [];
-  /** The last trees that stood, kept until the latest build's do: trees load, and a sculpted edge would be bare meanwhile. */
+  /**
+   * The last trees that stood, kept until the latest build's do: trees load, and a sculpted edge would be bare meanwhile.
+   * (Should a tree file fail to load, they stay: better the old forest than none.)
+   */
   private leaving: EnvScatter[] = [];
   /** The latest build's trees are up. */
   private standing = false;
+  /** The models that stand a moment after their build (LATE): the latest build's once they do, and the last ones that stood, kept until then. */
+  private late = new Map<LatePart, Mesh[]>();
+  private leavingLate = new Map<LatePart, Mesh[]>();
   /** The map the last build was for. */
   private map = '';
   /** Settles once the instanced models (trees, facades) of the latest build are in. */
@@ -107,8 +120,18 @@ export class BorderVisuals {
     const keep = !wooded ? [] : this.standing ? this.scatters : this.leaving;
     if (keep === this.scatters) this.scatters = [];
     else if (keep === this.leaving) this.leaving = [];
+    const same = doc.metadata.id === this.map;
+    const stay = new Map<LatePart, Mesh[]>();
+    for (const [part, has] of LATE) {
+      const old = same && edges.some((e) => has(e.style)) ? (this.late.get(part) ?? this.leavingLate.get(part)) : undefined;
+      if (old) stay.set(part, old);
+    }
+    const kept = new Set([...stay.values()].flat());
+    this.meshes = this.meshes.filter((m) => !kept.has(m));
+    for (const part of stay.keys()) this.leavingLate.delete(part);
     this.dispose();
     this.leaving = keep;
+    this.leavingLate = stay;
     this.key = key;
     this.map = doc.metadata.id;
     if (!edges.length) return;
@@ -155,7 +178,10 @@ export class BorderVisuals {
     for (const n of this.nodes) n.dispose();
     for (const m of this.materials) m.dispose();
     for (const t of this.textures) t.dispose();
+    for (const m of [...this.leavingLate.values()].flat()) m.dispose();
     for (const sc of [...this.scatters, ...this.leaving]) sc.dispose();
+    this.late.clear();
+    this.leavingLate.clear();
     this.scatters = [];
     this.leaving = [];
     this.standing = false;
@@ -170,7 +196,7 @@ export class BorderVisuals {
 
   /** Show or hide the whole border (the fps comparison in the bench hides it). */
   setEnabled(on: boolean): void {
-    for (const m of this.meshes) m.setEnabled(on);
+    for (const m of [...this.meshes, ...[...this.leavingLate.values()].flat()]) m.setEnabled(on);
     for (const sc of [...this.scatters, ...this.leaving]) sc.setVisible(on);
   }
 
@@ -206,6 +232,15 @@ export class BorderVisuals {
       this.meshes.push(m);
     }
     return mesh;
+  }
+
+  /** A part's models are placed: they stand from now on, and the ones kept for them go. */
+  private stand(part: LatePart, meshes: readonly Mesh[]): void {
+    const from = this.meshes.length;
+    for (const m of meshes) this.add(m);
+    this.late.set(part, this.meshes.slice(from));
+    for (const m of this.leavingLate.get(part) ?? []) m.dispose();
+    this.leavingLate.delete(part);
   }
 
   // ---------------------------------------------------------------- cliffs
@@ -356,10 +391,10 @@ export class BorderVisuals {
       mat.emissiveColor = new Color3(1, 0.85, 0.6);
     } else mat.emissiveColor = new Color3(0.08, 0.08, 0.08);
     this.add(g.mesh('border_skyline', this.scene, mat, false));
-    if (!this.models || !pieces.length) return;
+    if (!this.models || !pieces.length) return this.stand('fronts', []);
     const meshes = await thinFacades(this.models, pieces, 'border_facade').catch(() => [] as Mesh[]);
     if (build !== this.build) return meshes.forEach((m) => m.dispose());
-    for (const m of meshes) this.add(m);
+    this.stand('fronts', meshes);
   }
 
   // ---------------------------------------------------------------- forest
@@ -522,7 +557,7 @@ export class BorderVisuals {
       }),
     );
     if (build !== this.build) return made.flat().forEach((m) => m.dispose());
-    for (const m of made.flat()) this.add(m);
+    this.stand('walls', made.flat());
   }
 
   // ---------------------------------------------------------------- coast

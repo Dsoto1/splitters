@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { buildMapGeometry, newTerrain, type MapDocument, type TerrainData } from '@tiletrigger/shared';
 import { BorderVisuals } from '../src/borderVisuals.ts';
@@ -18,7 +20,10 @@ afterEach(() => {
   for (const e of engines.splice(0)) e.dispose();
 });
 
-type Style = 'cliffs' | 'skyline' | 'forest' | 'fence' | 'water' | 'coast';
+/** Some of the city kit's pieces a skyline's front row is made of. */
+const FRONTS = ['Cornice_Brick_Center','Cornice_Metal_Center','Cornice_Trim_Center'];
+
+type Style = 'cliffs' | 'skyline' | 'forest' | 'fence' | 'water' | 'coast' | 'brick_wall';
 
 /** A flat map 160 m across, `style` on its west side; with `bounds`, the line lies 20 m inside the ground. */
 function flat(style: Style, bounds = false): MapDocument {
@@ -46,11 +51,11 @@ const east = raise((t) => t.cols - 1);
 const middle = raise(() => 50);
 
 /** `trees`: with a model library, so a forest's near rows are trees that load; called once they are asked for. */
-async function open(doc: MapDocument, trees?: () => void) {
+async function open(doc: MapDocument, trees?: () => void, models: (s: Scene) => ModelLibrary = () => ({}) as ModelLibrary) {
   const engine = new NullEngine();
   engines.push(engine);
   const s = new Scene(engine);
-  const border = new BorderVisuals(s, { groundMaterial: () => new StandardMaterial('g', s), groundScale: () => 8, surfaceMaterial: () => new StandardMaterial('m', s) } as unknown as MapStyler, trees && ({} as ModelLibrary));
+  const border = new BorderVisuals(s, { groundMaterial: () => new StandardMaterial('g', s), groundScale: () => 8, surfaceMaterial: () => new StandardMaterial('m', s) } as unknown as MapStyler, trees && models(s));
   const show = async (d: MapDocument) => {
     border.update(d, buildMapGeometry(d));
     await border.ready;
@@ -156,6 +161,64 @@ describe("sculpting a map's edge in MapMaker", () => {
     expect(gone().slice(5)).toEqual([false, false]);
     border.dispose();
     expect(gone().every(Boolean)).toBe(true);
+  });
+
+  it.each<Style>(['skyline', 'brick_wall'])("keep the %s's models standing until the new ones do", async (style) => {
+    // (House fronts and wall panels come from model files, placed a moment after the rest: when the test says so.)
+    const placing: (() => void)[] = [];
+    const library = (s: Scene) =>
+      ({
+        load: () =>
+          new Promise((there) =>
+            placing.push(() =>
+              there({
+                instantiateModelsToScene: (named: (n: string) => string) => {
+                  const root = new TransformNode('root', s);
+                  for (const piece of style === 'brick_wall' ? ['panel'] : FRONTS) CreateBox(named(piece), {}, s).parent = root;
+                  return { rootNodes: [root] };
+                },
+              }),
+            ),
+          ),
+      }) as unknown as ModelLibrary;
+    const there = async () => {
+      for (const p of placing.splice(0)) p();
+      await new Promise((r) => setTimeout(r));
+    };
+    const doc = flat(style);
+    const { border, s } = await open(doc, () => placing.splice(0).forEach((p) => p()), library);
+    const models = () => s.meshes.filter((m) => /^border_(wall|facade)_/.test(m.name));
+    const draw = (d: MapDocument) => border.update(d, buildMapGeometry(d));
+    const first = models();
+    expect(first.length).toBeGreaterThan(0);
+    const up = edited(doc, west);
+    draw(up);
+    expect(models()).toEqual(first);
+    // Again before those are placed: the first still stand, and an overtaken build places nothing.
+    const late = placing.splice(0);
+    draw(edited(up, raise(() => 1)));
+    late.forEach((p) => p());
+    await new Promise((r) => setTimeout(r));
+    expect(models()).toEqual(first);
+    // The new ones placed: only they stand.
+    await there();
+    expect(models().length).toBe(first.length);
+    expect(models().some((m) => first.includes(m))).toBe(false);
+    // Another kind of border, another map, or none: they go at once.
+    draw(up);
+    draw({ ...flat('cliffs') });
+    expect(models()).toEqual([]);
+    draw(up);
+    await there();
+    draw({ ...doc, metadata: { ...doc.metadata, id: 'another' } });
+    expect(models()).toEqual([]);
+    await there();
+    draw({ ...up, metadata: { ...doc.metadata, id: 'another' } });
+    expect(models().length).toBeGreaterThan(0);
+    border.dispose();
+    expect(models()).toEqual([]);
+    await there();
+    expect(models()).toEqual([]);
   });
 
   it('are left alone when water moves that no shore stands on', async () => {
