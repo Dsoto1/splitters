@@ -4,6 +4,8 @@ import { Scene } from '@babylonjs/core/scene';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { CascadedShadowGenerator } from '@babylonjs/core/Lights/Shadows/cascadedShadowGenerator';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import '@babylonjs/core/Meshes/instancedMesh';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -80,6 +82,56 @@ describe('split screen at High: each seat its own cascades', () => {
     // Beside the second seat, past the first seat's reach: it casts, and both maps have it.
     expect(seatList).toContain(box);
     expect([...seatList]).toEqual([...mainList]);
+  });
+
+  it("the seat's map leaves out of each cascade what the first map would: outside its square, a speck, another cascade's set", () => {
+    const { scene, first, second, sun, atmosphere } = high();
+    scene.activeCameras = [first, second];
+    atmosphere.setCameras([first, second]);
+    const main = (sun.getShadowGenerator() as CascadedShadowGenerator).getShadowMap()!;
+    const box = (name: string, size: number, x: number, layers?: number, moves = false) => {
+      const m = CreateBox(name, { size }, scene);
+      m.position.set(x, 1, 0);
+      m.metadata = { staticCaster: !moves, ...(layers !== undefined ? { shadowLayers: layers } : {}) };
+      main.renderList!.push(m);
+      return m;
+    };
+    const own = sun.getShadowGenerator(second) as CascadedShadowGenerator;
+    // At the second seat's feet; 60 m off (the far cascade's); a crumb; and a tree's far set (cascades 1 and 2), at its feet.
+    const beside = box('beside', 2, 202);
+    const far = box('far', 4, 260);
+    const crumb = box('crumb', 0.1, 202);
+    const farSet = box('farSet', 2, 202, 0b110);
+    // A door at its feet: the picture reads the far cascades only beyond where its shadow lands.
+    const door = box('door', 2, 202, undefined, true);
+    // Beside the first seat, out of every square of the second's.
+    const others = box('others', 2, 2);
+    scene.render();
+    const drawnIn = (m: Mesh) => [0, 1, 2].filter((layer) => {
+      (own as unknown as { _currentLayer: number })._currentLayer = layer;
+      return own.customAllowRendering(m.subMeshes[0]!);
+    });
+    expect(drawnIn(beside)).toEqual([0, 1, 2]);
+    expect(drawnIn(far)).toEqual([2]);
+    expect(drawnIn(crumb)).not.toContain(2);
+    expect(drawnIn(farSet)).toEqual([1, 2]);
+    expect(drawnIn(door)).toEqual([0]);
+    expect(drawnIn(others)).toEqual([]);
+  });
+
+  it("the seat's map keeps the low levels of instanced props: they stand for copies, parked under the map as their source is", () => {
+    const { scene, first, second, sun, atmosphere } = high();
+    scene.activeCameras = [first, second];
+    atmosphere.setCameras([first, second]);
+    const source = CreateBox('crate', { size: 1 }, scene);
+    const low = CreateBox('crate_lod2', { size: 1 }, scene);
+    source.position.y = low.position.y = -10000;
+    source.addLODLevel(20, low);
+    source.createInstance('crate_1').position.set(205, 0.5, 0);
+    (sun.getShadowGenerator() as CascadedShadowGenerator).getShadowMap()!.renderList!.push(source);
+    scene.render();
+    const own = sun.getShadowGenerator(second) as CascadedShadowGenerator;
+    for (const m of [source, low]) expect(own.customAllowRendering(m.subMeshes[0]!)).toBe(true);
   });
 
   it("a mesh first drawn in the second seat's view compiles with its shadows", () => {

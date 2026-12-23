@@ -9,11 +9,15 @@ import type { MapStyler } from './mapMeshes.ts';
 import { ribbonTriangles, type RibbonGround, type RibbonRows } from './ribbonTriangles.ts';
 
 /**
- * Depth-buffer steps (polygon offset units) a path of this draw rank is pulled toward the camera, on top of its
- * height step: overlapping ribbons at the same height on flat ground are exactly coplanar, and only this keeps
- * the later one on top at any distance. Rank 0 is as before (none).
+ * The depth bias (polygon offset) a walk or road of this draw rank is drawn with (docs/LOOK.md, "No flicker: walks and
+ * roads"); `on` it: 1 its painted lines and kerbs, 2 the start line.
+ * - Along the view its height (pathDrawLevels) keeps it over the ground, and there is no slope share: pulled towards the
+ *   eye, a walk shows through the floor laid over it from a few metres off; pushed away, it goes behind what lies under it
+ *   where it is seen edge-on, over the brow of a slope (the share has no limit there).
+ * - From high above a depth step is thicker than that height: there the units keep it over the ground, and each rank over
+ *   the one below and what is painted on that.
  */
-export const pathRankUnits = (rank: number): number => -8 * rank;
+export const pathDepthBias = (rank: number, on: 0 | 1 | 2 = 0) => ({ factor: 0, units: -2 - 8 * rank - 3 * on });
 
 /**
  * The race track (the map's race path) drawn: the road ribbon (in its style, laid on
@@ -37,7 +41,7 @@ export function buildRoadMeshes(scene: Scene, doc: MapDocument, styler: MapStyle
   const level = pathDrawLevels(doc.paths).get(path.id) ?? { rank: 0, lift: pathBaseLift(path) };
   const rank = level.rank;
   const up = level.lift - 0.04;
-  const units = pathRankUnits(rank);
+  const [bias, paint, startLine] = [pathDepthBias(rank), pathDepthBias(rank, 1), pathDepthBias(rank, 2)];
   const on = (lift: number): RibbonGround | null => (doc.terrain ? { terrain: doc.terrain, lift } : null);
   if (road) {
     const cols = Math.max(2, Math.ceil(t.width / 3));
@@ -46,21 +50,21 @@ export function buildRoadMeshes(scene: Scene, doc: MapDocument, styler: MapStyle
     const surfaceId = path.style === 'dirt' ? 'core.pbr_forest' : path.style === 'asphalt' ? 'core.pbr_asphalt' : look.surface;
     const tint = path.style === 'dirt' ? '#b49a74' : path.style === 'asphalt' ? null : look.tint;
     const scale = coreMaterials.get(surfaceId)?.scale ?? 4;
-    // The road's own copy of the ground material, pulled toward the camera so it never fights the terrain under it.
+    // The road's own copy of the ground material, with its depth bias.
     const roadMat = styler.surfaceMaterial(doc, surfaceId, tint).clone(`${name}_surface`) as StandardMaterial;
-    roadMat.zOffset = -2;
-    roadMat.zOffsetUnits = units;
+    roadMat.zOffset = bias.factor;
+    roadMat.zOffsetUnits = bias.units;
     out.push(strip(scene, `${name}_surface`, roadStrip(doc, -half, half, cols, 0.04 + up), roadMat, (c, s) => [((c / cols) * t.width) / scale, s / scale], undefined, on(0.04 + up)));
     if (path.style === 'asphalt') {
-      const white = flat(scene, `${name}_paint`, '#e8e8e2', -4, 0, units);
+      const white = flat(scene, `${name}_paint`, '#e8e8e2', paint.factor, 0, paint.units);
       out.push(strip(scene, `${name}_edge_l`, roadStrip(doc, -half + 0.5, -half + 0.8, 1, 0.06 + up), white, undefined, undefined, on(0.06 + up)));
       out.push(strip(scene, `${name}_edge_r`, roadStrip(doc, half - 0.8, half - 0.5, 1, 0.06 + up), white, undefined, undefined, on(0.06 + up)));
       out.push(strip(scene, `${name}_centre`, roadStrip(doc, -0.15, 0.15, 1, 0.06 + up), white, undefined, (s) => Math.floor(s / 3) % 2 === 0, on(0.06 + up)));
     }
   }
   if (road && t.curbs) {
-    const red = flat(scene, `${name}_curb_red`, '#c8322a', -4, 0, units);
-    const white = flat(scene, `${name}_curb_white`, '#ecebe6', -4, 0, units);
+    const red = flat(scene, `${name}_curb_red`, '#c8322a', paint.factor, 0, paint.units);
+    const white = flat(scene, `${name}_curb_white`, '#ecebe6', paint.factor, 0, paint.units);
     for (const [side, from, to] of [['l', -half - 1.1, -half + 0.1], ['r', half - 0.1, half + 1.1]] as const) {
       const rows = roadStrip(doc, from, to, 1, 0.1 + up);
       out.push(strip(scene, `${name}_curb_${side}_r`, rows, red, undefined, (s) => Math.floor(s / 2) % 2 === 0, on(0.1 + up)));
@@ -74,8 +78,8 @@ export function buildRoadMeshes(scene: Scene, doc: MapDocument, styler: MapStyle
     if (!gate) continue;
     const squares = Math.max(6, Math.round(t.width));
     const size = t.width / squares;
-    const black = flat(scene, `${name}_chq_b`, '#141414', -5, 0, units);
-    const whiteSq = flat(scene, `${name}_chq_w`, '#f2f2f2', -5, 0, units);
+    const black = flat(scene, `${name}_chq_b`, '#141414', startLine.factor, 0, startLine.units);
+    const whiteSq = flat(scene, `${name}_chq_w`, '#f2f2f2', startLine.factor, 0, startLine.units);
     for (const [colour, mat] of [[0, black], [1, whiteSq]] as const) {
       const vd = new QuadBuffer();
       for (let row = 0; row < 2; row++) {
