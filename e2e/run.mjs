@@ -20033,6 +20033,17 @@ async function storyFlow(browser) {
   check(!!saved && saved.on && saved.counted && saved.wins === 1 && JSON.stringify(saved.maps) === '["jade_empire/jungle_steps"]' && JSON.stringify(saved.characters) === '["core.chimp_aztec"]', `won on the card's Play again, it completes the map and unlocks its character (${JSON.stringify(saved)})`);
   const again = playing && (await playOut(9, 3, 3, 'restart'));
   check(!!again && again.on && again.counted && again.wins === 2 && JSON.stringify([again.maps, again.characters]) === JSON.stringify([saved.maps, saved.characters]), `won once more, it counts in the career and Story stays as it was (${JSON.stringify(again)})`);
+  // Watched, not played (the pause menu's Spectate): its end asks nobody for another map either; the stage plays again.
+  const watched = playing && (await (async () => {
+    await next.restart();
+    await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.timeLeft() > 0, null, { timeout: T(60000) });
+    await page.evaluate(() => document.getElementById('pause-spectate').click());
+    await page.waitForFunction(() => window.__cs.spec().spectator, null, { timeout: T(15000) });
+    await sim(page, (m) => m.endMatch());
+    await page.waitForFunction(() => window.__cs.phase() === 'intermission', null, { timeout: T(30000) });
+    return page.waitForFunction(() => (document.getElementById('map-vote')?.hidden === false ? 'a vote' : window.__cs.phase() === 'playing' ? window.__cs.map : null), null, { timeout: T(60000) }).then((x) => x.jsonValue());
+  })().catch((e) => e.message.split('\n')[0]));
+  check(watched === 'jungle_steps', `a Story match you only watch ends without a vote too, and the stage plays again (then: ${watched})`);
   await menu();
   await page.click('#nav-story');
   await page.click('#story-sector-jade_empire');
