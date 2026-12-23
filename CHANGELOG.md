@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - The rocks and fallen logs past the edge of 24 maps are our own now: stone, snow and sandstone in place of lilac blocks and red boxes.
+- Big rocks no longer show their dark spots as a repeating pattern (Medium and High).
 - In split screen the props past a map's edge are drawn in full for the player standing by them, not only for the first player.
 - Fixed: on Low graphics our rocks and boulders are stone grey, as on Medium and High; they were nearly black.
 - Fixed: Zombies and Horde: a wave could never end, because one of its enemies had risen outside the walls with no way in. They rise only where they can get to you, and one that gets lost comes up elsewhere.
