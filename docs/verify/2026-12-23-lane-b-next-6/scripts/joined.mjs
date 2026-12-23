@@ -7,10 +7,12 @@
 //                  after the first pictures the line goes and comes back, everything served, and the pictures are taken again
 //          leave   as never, but left by Escape and Leave match LEAVE ms after the first refusal, the loading screen still up; then the same match again, everything served
 //          merge   the requests by fetch for the pictures NEVER are never served: the level's merging gives up
+//          maker   MapMaker first, NEVER never served until its six tries are over; then everything served, MapMaker left, and the match started from the menu
+//   SWAP   a file served in place of the page's own of the same name: a change of one built file tried without a build
 //   PLACES a file: { "me": [x, y, z], "look": [x, y, z], "figure": [x, y, z], "views": [{ "name", "eye": [x, y, z], "at": [x, y, z] }] }
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { chromium } from 'playwright';
 import { installFrameClock } from '../../../../e2e/frameClock.mjs';
 
@@ -26,6 +28,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const browser = await chromium.launch({ executablePath: E.CHROMIUM ?? '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--mute-audio', '--disable-component-update', '--disable-background-networking'] });
 const ctx = await browser.newContext({ viewport: { width: 480, height: 270 } });
+if (E.SWAP) await ctx.route((u) => basename(u.pathname) === basename(E.SWAP), (r) => r.fulfill({ path: E.SWAP, contentType: 'text/javascript' }));
 await ctx.addInitScript((g) => {
   if (location.origin === 'null') return;
   for (const [k, v] of [['tiletrigger.graphics', g], ['tiletrigger.sim', 'main'], ['tiletrigger.firstPerson', 'arms'], ['cs.look', 'core.afropi'], ['cs.mapVote', '0']]) localStorage.setItem(k, v);
@@ -68,9 +71,10 @@ const playing = () => page.waitForFunction(() => window.__match && window.__cs?.
 /** What the level is drawn with: its merging, the walks' materials with their depth settings, and every material a stand-in is on. */
 const state = () => page.evaluate(() => {
   const v = window.__cs.view, s = v.scene;
-  const of = (t) => { const i = t?.getInternalTexture?.(); return i ? `${/^data:/.test(i.url) ? `STAND-IN ${i.url.length}` : i.url.replace(/^.*\//, '').replace(/\?.*/, '')} ${i.width}x${i.height}${i.isReady ? '' : ' NOT READY'}` : null; };
+  // (A stand-in is a single point in a plain picture's place; a model's own pictures carry addresses like `data:<file>`.)
+  const of = (t) => { const i = t?.getInternalTexture?.(); if (!i) return null; const u = i.url ?? '', plain = /\.(jpg|jpeg|png|webp)(\?|$)/.test(u), point = i.width === 1 && i.height === 1; const name = plain ? u.replace(/^.*\//, '').replace(/\?.*/, '') : u.startsWith('data:image') ? 'made here' : u.startsWith('data:') ? 'in its model' : 'no file'; return `${point && (plain || u.startsWith('data:image')) ? 'STAND-IN ' : ''}${name} ${i.width}x${i.height}${i.isReady ? '' : ' NOT READY'}`; };
   const maps = (m) => [m.diffuseTexture ?? m.albedoTexture, m.bumpTexture].map(of);
-  const walks = Object.fromEntries(s.materials.filter((m) => /_ribbon_|_paint|_surface$|_curb_|_chq_/.test(m.name) && m.getBindedMeshes().length).map((m) => [m.name, [m.zOffset, m.zOffsetUnits, ...maps(m)]]));
+  const walks = Object.fromEntries(s.materials.filter((m) => /^(path|road)_|_curb_|_chq_/.test(m.name) && m.getBindedMeshes().length).map((m) => [m.name, [m.zOffset, m.zOffsetUnits, ...maps(m)]]));
   const standIns = s.materials.filter((m) => maps(m).some((t) => /STAND-IN|NOT READY/.test(t ?? ''))).map((m) => `${m.name}: ${maps(m).join(', ')} on ${m.getBindedMeshes().length}`);
   const merged = s.meshes.filter((m) => m.metadata?.levelMerged).length, arrays = s.textures.filter((t) => /^level(Colors|Normals)_/.test(t.name)).map((t) => t.name);
   return { draws: v.levelDraws && [v.levelDraws.before, v.levelDraws.after], merged, arrays, walks, standIns, materials: s.materials.length, textures: s.textures.length, onCard: s.getEngine().getLoadedTexturesCache().length, timers: [...window.__pictureTimers.values()] };
@@ -81,27 +85,30 @@ const hold = () => page.evaluate((p) => {
   const m = window.__match, v = window.__cs.view, me = m.slots[window.__cs.slot], others = m.slots.filter((c) => c && c.slot !== me.slot), fig = others.find((c) => c.faction !== me.faction) ?? others[0];
   const at = ([x, y, z]) => ({ x, y, z }), yaw = Math.atan2(p.look[0] - p.me[0], p.look[2] - p.me[2]);
   m.chooseLook(fig, 'core.paladin'); m.swapLook?.(fig, fig.look);
-  window.__hold = { eye: null, look: yaw, pitch: Math.atan2(p.me[1] + 1.62 - p.look[1], Math.hypot(p.look[0] - p.me[0], p.look[2] - p.me[2])) };
+  window.__hold = { eye: null, look: yaw, pitch: Math.atan2(p.look[1] - p.me[1] - 1.62, Math.hypot(p.look[0] - p.me[0], p.look[2] - p.me[2])), fig: fig.slot };
   for (const c of others) if (c.bot) c.bot.think = () => ({ seq: 0, forward: 0, right: 0, yaw: yaw + Math.PI, pitch: 0, buttons: 0 });
   const put = (c, where) => { c.move.pos = at(where); c.move.velY = 0; c.health = 100; };
   const all = () => { put(me, p.me); me.alive = true; for (const c of others) { put(c, c === fig ? p.figure : [p.me[0], p.me[1] + 90, p.me[2]]); if (c === fig) c.alive = true; } if (fig.bot) fig.bot.yaw = yaw + Math.PI; };
   const step = m.step.bind(m); m.step = (...a) => { all(); const r = step(...a); all(); return r; };
+  // The time of day stands at the map's own start, so that every run is lit alike.
+  const d = v.dayCycle; if (d) { const update = d.update.bind(d); d.snapNext = true; d.update = (_, now) => update(0, now); }
   const set = v.setCamera; v.setCamera = (e, y, q, fov) => { const h = window.__hold; return set.call(v, h.eye ?? e, h.look, h.pitch, h.eye ? 0.95 : fov); };
 }, places);
+/** Until the one in front stands there as itself and not as the plain shape it has while its model is on the way. */
+const dressed = () => page.waitForFunction(() => { const a = window.__cs.view.avatars.get(window.__hold.fig); return a?.specKey.includes('paladin') && a.anim && !a.placeholder.isEnabled(); }, null, { timeout: 90000, polling: 300 }).then(() => true, () => false);
 const scale = (k) => page.evaluate((k) => { const e = window.__cs.view.scene.getEngine(); e.setHardwareScalingLevel(k); e.resize(true); }, k);
 /** Frames on the page's own stopped clock; `own`: the player's arms and gun are drawn. */
-const frames = (n, own) => page.evaluate(([n, own]) => { for (let i = 0; i < n; i++) { window.__frameClock.step(33); if (!own) for (const q of window.__cs.view.scene.meshes) if (q.renderingGroupId === 1) q.isVisible = false; } }, [n, own]);
+const frames = (n, own) => page.evaluate(([n, own]) => { const mine = (window.__mineHidden ??= new Set()), meshes = window.__cs.view.scene.meshes; if (own) { for (const q of mine) q.isVisible = true; mine.clear(); } for (let i = 0; i < n; i++) { window.__frameClock.step(33); if (!own) for (const q of meshes) if (q.renderingGroupId === 1 && q.isVisible) { q.isVisible = false; mine.add(q); } } }, [n, own]);
 const shoot = async (when) => {
   await page.setViewportSize({ width: W, height: H });
   await page.addStyleTag({ content: '#hud, #pause, #crosshair, #toast, .toast { visibility: hidden !important; }' });
   await page.evaluate(() => window.__frameClock.freeze());
   for (const v of [{ name: 'own' }, ...places.views]) {
     const own = !v.eye;
-    await page.evaluate((v) => { const h = window.__hold; h.own ??= [h.look, h.pitch]; if (!v.eye) return Object.assign(h, { eye: null, look: h.own[0], pitch: h.own[1] }); const [dx, dy, dz] = v.at.map((q, i) => q - v.eye[i]); Object.assign(h, { eye: { x: v.eye[0], y: v.eye[1], z: v.eye[2] }, look: Math.atan2(dx, dz), pitch: -Math.atan2(dy, Math.hypot(dx, dz)) }); }, v);
+    await page.evaluate((v) => { const h = window.__hold; h.own ??= [h.look, h.pitch]; if (!v.eye) return Object.assign(h, { eye: null, look: h.own[0], pitch: h.own[1] }); const [dx, dy, dz] = v.at.map((q, i) => q - v.eye[i]); Object.assign(h, { eye: { x: v.eye[0], y: v.eye[1], z: v.eye[2] }, look: Math.atan2(dx, dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) }); }, v);
     await scale(4); await frames(own ? 45 : 12, own); await sleep(300); await scale(1); await frames(2, own);
     const png = await page.evaluate(() => { const v = window.__cs.view, e = v.scene.getEngine(), cv = e.getRenderingCanvas(), c = document.createElement('canvas'); v.eye?.settle(v.scene.activeCamera); e.beginFrame(); v.render(); e.endFrame(); c.width = cv.width; c.height = cv.height; c.getContext('2d').drawImage(cv, 0, 0); return c.toDataURL('image/png').split(',')[1]; });
     writeFileSync(join(OUT, `${CASE}-${v.name}-${when}.png`), Buffer.from(png, 'base64'));
-    if (own) await page.evaluate(() => { for (const q of window.__cs.view.scene.meshes) if (q.renderingGroupId === 1 && !q.isVisible) q.isVisible = true; });
   }
   await scale(4);
   await page.evaluate(() => window.__frameClock.resume());
@@ -121,13 +128,14 @@ const leave = async () => {
   await sleep(33000); // (The latest of a picture's waits is 30 s.)
   return Object.assign(out, { later: await now(), askedAfter: asked.length - n - out.left });
 };
-/** MapMaker opened from the menu, its blank map drawn, and left again without saving. */
-const mapMaker = async () => {
+/** MapMaker opened from the menu, its blank map drawn, and left again without saving; `meanwhile` runs while it is open. */
+const mapMaker = async (meanwhile = async () => {}) => {
   const n = asked.length;
   await page.evaluate(() => document.getElementById('nav-mapmaker').click());
   await page.waitForFunction(() => window.__editor && document.getElementById('menu').hidden && window.__editor.renderedRevision === window.__editor.history.revision, null, { timeout: 120000 });
   await sleep(6000);
   const open = await page.evaluate(() => { const s = window.__editor.view.scene; return { meshes: s.meshes.length, textures: s.textures.length, notReady: s.textures.filter((t) => !t.isReady()).length }; });
+  await meanwhile();
   await page.evaluate(() => window.__editor.saving.quit());
   await sleep(300);
   if (await page.evaluate(() => document.getElementById('ed-quit-dialog')?.open)) await page.click('#ed-quit-discard');
@@ -135,34 +143,54 @@ const mapMaker = async () => {
   return { ...open, asked: asked.length - n };
 };
 
+/** The match on MAP started by the menu's own Play. */
+const playFromMenu = async () => {
+  await page.evaluate(() => document.getElementById('nav-play').click());
+  await page.waitForSelector(`#map-cards .map-card[data-map="${MAP}"]`, { state: 'attached', timeout: 60000 });
+  await page.evaluate((m) => document.querySelector(`#map-cards .map-card[data-map="${m}"]`).click(), MAP);
+  await page.waitForFunction((m) => document.getElementById('arcade-map')?.value === m, MAP, { timeout: 30000 });
+  await page.locator('#arcade-start:visible, #setup-peek-start:visible').first().click({ timeout: 60000 });
+  await playing();
+};
+
 const out = {};
 const report = (k, v) => { out[k] = v; say(k, JSON.stringify(v)); };
 const query = `offline=${MAP}&test=1&bots=3&gamemode=core.tdm`;
-await page.goto(`${BASE}/?${query}`, { timeout: 60000 });
-if (CASE === 'leave') {
+await page.goto(`${BASE}/?${CASE === 'maker' ? 'test=1' : query}`, { timeout: 60000 });
+if (CASE === 'maker') {
+  await page.waitForFunction(() => document.getElementById('nav-mapmaker') && !document.getElementById('menu').hidden, null, { timeout: 120000 });
+  const missing = () => page.evaluate(() => window.__editor.view.scene.textures.filter((t) => t.getInternalTexture()?.width === 1 && /\.(jpg|webp|png)/.test(t.name)).map((t) => t.name.replace(/^.*\//, '').replace(/\?.*/, '')));
+  report('MapMaker first', await mapMaker(async () => { await sleep(60000); report('missing in MapMaker after its tries', { pictures: await missing(), asked: counts() }); serve = true; }));
+  const n = asked.length;
+  await playFromMenu();
+  await sleep(4000);
+  report('the match after it', { ...(await state()), asked: counts(n), again: asked.slice(n).filter((a) => NEVER.test(a.name)).map((a) => `${a.how} ${a.name}`) });
+  if (places) { await hold(); report('the one in front has its model', await dressed()); await shoot('start'); }
+  await sleep(35000);
+  report('35 s later', { standIns: (await state()).standIns, asked: counts(n) });
+} else if (CASE === 'leave') {
   while (!asked.some((a) => a.no)) await sleep(10);
   await sleep(LEAVE);
   report('left while the loading screen is up', { screen: await page.evaluate(() => !document.getElementById('loading-screen').hidden), ...(await leave()), asked: counts() });
   serve = true;
   const n = asked.length;
-  await page.evaluate((q) => history.replaceState(null, '', `/?${q}`), query);
   report('MapMaker', await mapMaker());
-  // The same match again in the same page, by the menu's own Play.
-  await page.evaluate(() => document.getElementById('nav-play').click());
-  await page.locator('#arcade-start:visible, #setup-peek-start:visible').first().click({ timeout: 60000 });
-  await playing();
+  // The same map again in the same page, by the menu's own Play: what failed before has to come now.
+  await playFromMenu();
   report('the next match', { map: await page.evaluate(() => window.__cs.map?.id ?? window.__match.map.metadata.id), ...(await state()), asked: counts(n) });
 } else {
   await playing();
   await sleep(4000);
   report('playing', { after: Math.round((Date.now() - T0) / 1000), asked: counts(), said: [...said] });
   report('start', await state());
-  if (places) { await hold(); await shoot('start'); }
+  if (places) { await hold(); report('the one in front has its model', await dressed()); await page.screenshot({ path: join(OUT, `${CASE}-live.png`) }); await shoot('start'); }
   if (CASE === 'never') {
     const n = asked.length;
     serve = true;
-    await ctx.setOffline(true); await sleep(400); await ctx.setOffline(false); await sleep(3000);
-    report('back online', { asked: counts(n), names: asked.slice(n).map((a) => `${a.how} ${a.name}`), ...(await state()) });
+    await ctx.setOffline(true); await sleep(400); await ctx.setOffline(false);
+    // (In play a late picture waits for a frame's turn to go to the card, game/lateUploads.ts: seconds on a slow page.)
+    const t = Date.now(); do await sleep(1000); while (Date.now() - t < 30000 && (Date.now() - t < 3000 || (await state()).standIns.length));
+    report('back online', { waited: Math.round((Date.now() - t) / 1000), asked: counts(n), names: asked.slice(n).map((a) => `${a.how} ${a.name}`), ...(await state()) });
     if (places) await shoot('online');
   }
   report('left', await leave());

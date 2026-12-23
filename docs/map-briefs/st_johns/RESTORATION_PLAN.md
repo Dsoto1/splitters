@@ -113,7 +113,10 @@ already do:
 - **`draft-pryce-officers.json`, 74 steps:** the officers' floor in the middle of the hall, on all three floors. Of the
   four cadet rooms by the stair one becomes a washroom, one a shower room, and two together an office, so 48 of the 60
   cadet rooms stay. The empty front room on the third floor becomes the officer's quarters, behind a door of its own. A
-  wall with shut double doors crosses the corridor; the way on leads round it over the open landing.
+  wall with shut double doors crosses the corridor; the way on leads round it over the open landing. 21 of its steps are
+  skipped since 22 December (they placed pieces the owner wants out of the game). Lane A has written the same list with pieces of our
+  own for them (23 December, `docs/coordination/2026-12-23-pryce-draft.md` on `wip/notes-b`): all 74 steps go through on a scratch
+  copy, not yet looked at in a page. When the hall is taken up, that list is the one to start from.
 - **`draft-pryce-wing.json`, 18 steps:** the low west wing before the hall's end door, with the Build tool: one room of 8
   by 8 m, two round arches to the lawn, a dark double door, a parapet round its roof. The ground is levelled first, and the
   two walks lead to the arches.
