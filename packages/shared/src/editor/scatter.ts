@@ -37,7 +37,7 @@ export const SCATTER_SETS = {
   meadow: { label: 'Flowers & grass', models: [['env.flower.meadow', 2], ['env.flower.meadow#1', 2], ['env.flower.meadow#2', 2], ['env.grass.clump', 4], ['env.grass.clump#1', 1]], spacing: 1.2, scale: [0.8, 1.3] },
   desert: { label: 'Desert scrub', models: [['env.cactus.saguaro', 3], ['env.shrub.laurel#1', 1], ['env.grass.clump#1', 3], ['env.rock.pebbles#1', 2], ['env.palm.leaning#1', 0.5]], spacing: 3.5, scale: [0.8, 1.2] },
   water: { label: 'Water plants', models: [['env.water.eelgrass', 3], ['env.water.eelgrass#1', 1]], spacing: 1.1, scale: [0.8, 1.3] },
-  rocks: { label: 'Rocks', models: [['prop.boulder_round', 2], ['prop.boulder_jagged', 2], ['prop.boulder_flat', 2], ['prop.rock_medium', 2], ['env.rock.pebbles', 3]], spacing: 3, scale: [0.6, 1.3] },
+  rocks: { label: 'Rocks', models: [['env.rock.outcrop', 2], ['env.rock.boulder_round', 2], ['env.rock.boulder_angular', 2], ['env.rock.boulder_shard', 2], ['env.rock.pebbles', 3]], spacing: 3, scale: [0.6, 1.3] },
   envForest: { label: 'Procedural forest (preview)', models: [['env.broadleaf.oak', 3], ['env.broadleaf.oak#1', 1], ['env.conifer.pine_tall', 4]], spacing: 3, scale: [0.8, 1.25], preview: true },
   envShrubs: { label: 'Procedural shrubs (preview)', models: [['env.shrub.broadleaf', 3], ['env.shrub.broadleaf#1', 1]], spacing: 2.4, scale: [0.75, 1.3], preview: true },
   envRocks: { label: 'Procedural boulders (preview)', models: [['env.rock.boulder_angular', 2], ['env.rock.boulder_angular#1', 1]], spacing: 6, scale: [0.6, 1.4], preview: true },

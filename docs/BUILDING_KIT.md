@@ -1000,6 +1000,13 @@ furniture its solid paint); the parts that must look the part in any theme
 material of their own (`LocalBox.surface`). Every climbable pack piece is
 tested for bot paths in all four rotations (`test/stylePacks.test.ts`).
 
+**No pack lists a piece by Kenney or Quaternius** (owner, 2026-12-22; done 2026-12-23): 247 of the packs' 788 prop
+entries were theirs. Where a piece of ours does the same job it took the place (80 entries), else the piece went, and
+is on the wanted list: [2026-12-23-old-packs-out-of-building.md](coordination/2026-12-23-old-packs-out-of-building.md).
+A pack may list a species of the environment (`env.*`: the harbour's rocks, the estate's dead tree) besides props and
+kit families. The packs' own building tiles are as they were, Neon Megacity's six Kenney towers among them: they are a
+later step.
+
 ### 01 Military Compound (modern industrial)
 
 Theme **Military Compound** (`core.military`: dark concrete floor, bunker
@@ -1012,8 +1019,8 @@ Corrugated, Burlap (ambientCG).
 | Tiles (16 new) | Barracks (2 × 1: bunks, lockers, corrugated roof), Guard Tower (stairs to a sandbagged 3 m lookout under a roof: sees over the 4 m wall), Pillbox (slits all round), Vehicle Shed (2 × 1, open front), Compound Wall, Compound Wall Corner, Compound Gate (a 3 m gateway for a blast door), Catwalk Gantry (1 × 2: stairs to a railed deck 4 m up meeting the level above), Helipad (2 × 2); plus core Bunker, Warehouse, Catwalk |
 | Trenches (modular) | Trench, Trench Corner, Trench Junction, Trench Crossing, Trench Mouth (opens out; steps down the berm ends), Trench Fire Step (plank steps up through the berm), Trench Dugout (roofed): 3 m channels between 1.25 m earth berms (a step short of a jump) with a 0.3 m sandbag lip, so a standing player just sees over; open tiles, so they join into networks |
 | Facades | Bunker concrete (plinth and cap), Corrugated sheet (flashing) |
-| Props (39: 30 new) | Sandbag Wall, Low Sandbags, Sandbag Corner, Sandbag Nest, Blast Wall (gabions), Steel Hedgehog, Concrete Tank Trap, Razor Wire, Camouflage Net, Ammo Crate(s), Fuel Drum, Concrete / Striped / Broken Barrier, Road Barrier, Concrete Block, Brick Rubble, Floodlight Mast, Yard Lamp, Pallet, Supply Truck, Flatbed Truck, Dumpster, Shipping Containers (red, blue, green), Fuel Tank, Storage Tank, Steel Water Tower; plus supply containers, metal crate, tents, radio, gas can, warning sign, cone, bunk bed |
-| Gameplay | **Blast Door** (a door variant: thick, chevroned, in a heavy frame, slower; E or logic opens it), **Alarm Light** (a red bulb that starts off and blinks when a rule switches it on), **Destructible Barrier** (a breakable concrete block, 400 HP, back after 30 s); concrete barriers, gabions, razor wire and ammo crates break, fuel drums and tanks explode; mounted guns are the turret mounts (MG, rockets, sentry, arc turret); jeep, rover, tank; breakable walls, gas cylinders, laser fences and mines |
+| Props (39) | Sandbag Wall, Low Sandbags, Sandbag Corner, Nest and Stack, Blast Wall (gabions), Steel and Czech Hedgehog, Concrete Tank Trap, Razor Wire, Camouflage Net, Landing Craft (three), Timber Baulk and Stack, Ammo Crate(s), Fuel Drum, Concrete, Jersey and Water-filled Barrier, Hazard Block, Shipping Containers (20 and 40 ft), a parked buggy and armoured truck; plus cargo crates, steel-framed crate, street lamp, dumpster, tent, radio, fuel can, warning sign, cone, bunk bed |
+| Gameplay | **Blast Door** (a door variant: thick, chevroned, in a heavy frame, slower; E or logic opens it), **Alarm Light** (a red bulb that starts off and blinks when a rule switches it on), **Destructible Barrier** (a breakable concrete block, 400 HP, back after 30 s); concrete barriers, gabions, razor wire and ammo crates break, fuel drums explode; mounted guns are the turret mounts (MG, rockets, sentry, arc turret); jeep, rover, tank; breakable walls, gas cylinders, laser fences and mines |
 
 ### 02 Frontier Dust (Wild West)
 
@@ -1025,15 +1032,16 @@ Materials: Weathered Planks, Weathered Siding, Adobe, Dusty Road (ambientCG).
 |---|---|
 | Tiles (15 new) | Saloon (2 × 2, two storeys: porch and false front, a double-height bar room, stairs to a gallery and rooms over the street), Bank (barred teller counter, a thick-walled vault with a 3 m doorway for a vault door), Jail (office, three barred cells off a corridor), General Store, Chapel (1 × 2: pews, dais, bell tower), Livery Stable (2 × 2: stalls, hay loft up the stairs), Rail Station (ticket office, covered platform), Water Tower (three storeys tall), Mine Entrance and Mine Tunnel (timbered, with cart rails), Main Street, Boardwalk Street, Rail Line, Rail Crossing, Corral (2 × 2) |
 | Facades | Frontier false front (siding; a plank front over the street door, stepped up in the middle, with an awning and boardwalk), Adobe (vigas under a rounded parapet) |
-| Props (48: 23 new) | Mine Cart, Ore Cart, Dynamite Crate, Dynamite Bundle, Mine Timber Frame, Mine Rails, Buffer Stop, Steam Locomotive (Red), Passenger Car, Ore / Hopper / Timber Wagons, Wooden Flatbed, Railroad, Broken Railroad, Hitching Post, Water Trough, Wagon Wheel, Wanted Board, Outhouse, Tumbleweed, Covered Wagon, Wind Pump; plus barrels, crates, powder keg, hay, cart, woodpile, signpost, cacti, coffin, gravestones, saloon furniture, gold |
-| Gameplay | **Saloon Doors** and **Vault Door** (door variants: louvred half-doors swinging on both posts; a round steel door swinging on one hinge, locked), **Steam Train** (a locomotive and two flatbeds riding chassis blocks on a mover; ride the flatbed, and get out of its way: movers set to 4 m/s or more run over whoever they sweep into), **Mine Cart** (a cart on a block you can stand on, rolling along its rails and back), **Breakable Planks** (a breakable block in weathered planks), **Dynamite** (a throwable: 3 s fuse, 6 m blast; pick it up as an item), dynamite crates, bundles and powder kegs that go up when shot; board barricades, crates |
+| Props (56) | Mine Cart, Ore Cart, Dynamite Crate, Dynamite Bundle, Mine Timber Frame, Buffer Stop, Rail, Hitching Post, Water Trough, Wagon Wheel, Wanted Board, Outhouse, Tumbleweed, Covered Wagon, Wind Pump; plus barrels, crates, straw, a timber stack, a bucket, a hand cart, a headstone, tables and chairs, gold bars, and the *Mines & Caves* pieces |
+| Gameplay | **Saloon Doors** and **Vault Door** (door variants: louvred half-doors swinging on both posts; a round steel door swinging on one hinge, locked), **Steam Train** (on the maps that have one, off the palette until we have a train of our own: a locomotive and two flatbeds riding chassis blocks on a mover; ride the flatbed, and get out of its way: movers set to 4 m/s or more run over whoever they sweep into), **Mine Cart** (a cart on a block you can stand on, rolling along its rails and back), **Breakable Planks** (a breakable block in weathered planks), **Dynamite** (a throwable: 3 s fuse, 6 m blast; pick it up as an item), dynamite crates and bundles that go up when shot; board barricades, crates |
 
 Props can ride movers (`MoverEntity.props`, map format v20, optional): they
 are drawn following the mover and never collide (the validator makes them
 non-solid; the mover's blocks are what you stand on and bump into). The
-Steam Train and Mine Cart palette entries place the blocks, the models and
-the mover in one step; the mover inspector lists nearby props under *Props
-riding along*. Doors take a *Look* (`DoorEntity.style`: sliding, blast,
+Mine Cart palette entry places the blocks, the model and the mover in one
+step (the Steam Train did too; it is off the palette since 2026-12-23, until
+we have a train of our own); the mover inspector lists nearby props under
+*Props riding along*. Doors take a *Look* (`DoorEntity.style`: sliding, blast,
 saloon or vault); the look never changes how a door opens, locks or blocks.
 
 **Doors that fit themselves** (owner, 2026-11-18, "1a"; map format v52;
@@ -1077,26 +1085,24 @@ vault (or work the combination) to open it.
 
 | Pack | Theme | Room options | Own tiles | Own props | Demo map |
 |---|---|---|---|---|---|
-| 04 Orbital Station (clean sci-fi) | `core.orbital`: grated floors, white Station Panels, white panel cover, Glow Trim | Facade **Station hull (viewports)**, roof | Hangar Bay, Reactor Hall (kit tiles); the research base's eight (`map/packTilesOrbital.ts`, below) | 25 (category *Orbital Station*) | Halcyon Station |
-| 07 Neon Megacity (futuristic city) | `core.neon_megacity`: Wet Asphalt, dark concrete, glass, Neon Tube trim | Facades **Glass tower** and **Neon block**, roof | Glass Tower, Spire Tower, Stepped Tower, Twin-Block Tower, Corner Shop Block, Apartment Block | 23 (category *Neon Megacity*) | Neon Spire |
+| 04 Orbital Station (clean sci-fi) | `core.orbital`: grated floors, white Station Panels, white panel cover, Glow Trim | Facade **Station hull (viewports)**, roof | Hangar Bay, Reactor Hall (kit tiles); the research base's eight (`map/packTilesOrbital.ts`, below) | 8 (category *Orbital Station*; 25 before 2026-12-23) | Halcyon Station |
+| 07 Neon Megacity (futuristic city) | `core.neon_megacity`: Wet Asphalt, dark concrete, glass, Neon Tube trim | Facades **Glass tower** and **Neon block**, roof | Glass Tower, Spire Tower, Stepped Tower, Twin-Block Tower, Corner Shop Block, Apartment Block | 8 (category *Neon Megacity*; 23 before 2026-12-23) | Neon Spire |
 
-Orbital Station also lists the Modular SciFi MegaKit and Space Station Kit
-props already in the game (consoles, glass floors, round platforms, crates,
-beds), and the core corridors, atrium, stairwell and catwalks; Neon Megacity
-lists the city streets and crossroads, courtyards, platforms, bridges and
-terraces.
+Orbital Station also lists white wall sections (plain, with a window, a
+doorway, a pillar), a control console and cabinet, a heavy machine, a
+satellite dish, a sci-fi crate, a bed, a seat and a strip light already in the
+game, and the core corridors, atrium, stairwell and catwalks; Neon Megacity
+lists a street lamp, a sign, a barrier, a dumpster and a sci-fi crate, and the
+city streets and crossroads, courtyards, platforms, bridges and terraces.
 
 **Orbital Station pieces.** *Hangar Bay* (3 × 3 cells, two storeys): a
 landing pad under a gantry along the back wall, stairs up the west side;
 open its front (edge style *No wall* on both storeys) and seal it with a
 force field. *Reactor Hall* (2 × 2, two storeys): a catwalk all round with
 glowing edge trim, stairs up, coolant pylons, room in the middle for the
-**Reactor Core** prop; pair it with a low-gravity zone. Props: airlock frame,
-sealed bulkheads, laser gate frame, field emitter, space viewport (a round
-window onto stars for any wall), reactor core, cryo pod, holo globe, cargo
-crate, generators, transmitter, satellite and comms dishes, trusses, frame
-module, coolant pipes, consoles and terminals, canister rack, floor cables,
-station columns and wall sections. The **Station hull** facade dresses a
+**Reactor Core** prop; pair it with a low-gravity zone. Props: field emitter,
+space viewport (a round window onto stars for any wall), reactor core, cryo
+pod, holo globe, cargo crate, coolant pipes. The **Station hull** facade dresses a
 room's outside in white panels with round viewports, a glowing trim line,
 cornices and lit corner columns.
 
@@ -1130,11 +1136,9 @@ code tile of every pack that has any).
 
 **Neon Megacity pieces.** Towers from Kenney's City Kit (Commercial) fitted
 to whole cells (solid, their street face local north, roofs walkable at the
-height measured from the model: 31, 49, 39, 47, 9.5 and 13 m). Props: street
-lights, traffic lights, an overhead sign gantry, street signs, dumpsters,
-barriers, cones, neon barriers, elevated pillars, power poles, skytrain
-track, pylon and cars (cab, car, tail), vending machine, holo kiosk, noodle
-stall, rooftop AC units, water tanks and antennas. The **Glass tower** facade
+height measured from the model: 31, 49, 39, 47, 9.5 and 13 m). Props: neon
+barrier, slim cone, vending machine, holo kiosk, noodle stall, rooftop AC
+unit, water tank and antenna. The **Glass tower** facade
 is a dark curtain wall with every other bay lit and a neon cornice; **Neon
 block** is dark concrete with lit windows and AC units, sign blades, magenta
 neon bands and shopfronts with half-raised shutters.
@@ -1193,7 +1197,9 @@ tall bookcase, candle chandelier, floor candelabra, grandfather clock,
 wingback chair, grand piano, portrait, suit of armour, four-poster bed,
 writing desk, sarcophagus, weeping angel, tall headstone, wrought-iron
 railing and gates, box hedge, hedge arch, topiary, gas lamp; the pack also
-lists the graveyard, house, ruins and dungeon props already in the game.
+lists iron fences, a stone coffin and its lid, an arched dungeon doorway, a
+clay pot, a lantern, a fireplace, an oak door, a chest of drawers, a fountain
+and a dead tree already in the game.
 
 **Jungle Ruins tiles.** *Stepped Temple* (3 × 3: terraces 2, 4 and 6 m up
 round a stair of 24 steps to the shrine on top), *Temple Gateway*, *Ruined
@@ -1276,7 +1282,7 @@ end of the Desert City pack (and under All pieces, and the props' "Sands of Egyp
 
 | Pack | Theme | Facade | Own tiles (`map/packTilesAncient.ts`) | Own props | Demo map |
 |---|---|---|---|---|---|
-| 03 Imperial Arena | `core.imperial`: sand floor, Dressed Limestone walls, travertine, Roman Rubblework, White Marble trim (ambientCG Tiles139, Marble012, Bricks075A); also Marble Temple and Desert Town | **Roman limestone** (plinth, marble pilasters, cornice) | 15 | 17 (category *Imperial Arena*) plus the Quaternius ruins already in the game (columns, arches, walls, urns, cart) | Sandfall Colosseum |
+| 03 Imperial Arena | `core.imperial`: sand floor, Dressed Limestone walls, travertine, Roman Rubblework, White Marble trim (ambientCG Tiles139, Marble012, Bricks075A); also Marble Temple and Desert Town | **Roman limestone** (plinth, marble pilasters, cornice) | 15 | 17 (category *Imperial Arena*) plus an arcade, a broken column, ruined steps and a hand cart already in the game | Sandfall Colosseum |
 | 09 Sands of Egypt | `core.egypt`: sand, Sandstone Blocks walls, Rough Sandstone, lapis ceilings, Gold Leaf trim (ambientCG Tiles142, Bricks083); also Desert Tomb | **Egyptian temple** (a painted hieroglyph band under a gilded cavetto cornice) | 11 | 15 (category *Sands of Egypt*) | Pharaoh's Reach |
 
 Procedural materials of our own (`client/materials/patterns.ts`, painted at
@@ -1398,8 +1404,8 @@ Workbench, Flower Planter, Tarpaulined Crates, Tarp Tent, Chimney Stack, Wattle 
 Bell, Market Cross, The Stocks, Oak Post, Grain Sacks, Bay Window, Shuttered Window. The Forge, Hay Cart,
 Well and Tarp Tent are simple stand-ins under stable ids (`mv_forge`, `mv_hay_cart`, `mv_well`,
 `mv_tarp_tent`): community downloads can replace them later through `content/props/<pack>.json` without touching
-a map. The pack also lists the castle, siege, market, cart, barrel, banner, lantern, fence and tree props
-already in the game.
+a map. The pack also lists market stalls, fountains, a hand cart, straw, a timber stack, a bucket, an anvil,
+barrels, crates, two banners, a hanging lantern, fences, a drystone wall and a bench already in the game.
 
 **Materials** (procedural, `client/materials/patterns.ts`; ambientCG was not reachable from the build
 container, so no new scans): Cobblestones (rounded stones in mortar), Granite Setts (running bond), Market
@@ -1443,8 +1449,8 @@ crane rails).
 **Props** (`tools/content/prepare-harbor.mjs`, licence Owned, category and palette group Coastal Harbor):
 bollard, capstan, lobster pots, mooring and channel-marker buoys, net rack, fish stall, fish boxes, fishing
 boat (a stand-in under a stable id), anchor, rope coils, harbour lamp post, life ring, heap of nets, herring
-gull, tide board, mooring dolphin, tyre fenders. The pack also lists the rowing boat, felucca, mast, cargo
-containers and crates, barrels, lamps and rocks already in the game.
+gull, tide board, mooring dolphin, tyre fenders. The pack also lists the wooden dory, felucca, gantry crane, cargo
+containers and crates, barrels, a timber stack, a lantern, a bench, rocks and a cliff face already in the game.
 
 **Gameplay.** Harbour Water, Ladders (out of the water up a quay, up the crane), drawbridge/lift/slider movers,
 doors, breakable and rotten planks; boats are vehicles placed with *Rides on water* (hover bike, speeder).
@@ -1492,8 +1498,8 @@ Jars (both break), Market Rug, Timber Crane, Cloth Line, Scaffold, Awning Window
 Window, Spice Baskets, Floor Cushions, Rug Rack, Sandstone Column, Ornate Arch (collides as a frame: walk
 through it). The Market Stall, Water Well and Timber Crane are simple in-house versions under stable ids
 (`dc_market_stall`, `dc_well`, `dc_crane`): a hero model can take the same id later in `content/props/<pack>.json`
-without touching a map. The pack also lists the crates, barrels, sandbags, palms, lanterns, pots, carts,
-ladders and troughs already in the game, then every Sands of Egypt prop.
+without touching a map. The pack also lists crates, barrels, sandbags, a lantern, a hand cart, a ladder, a
+trough, market stalls and fountains already in the game, then every Sands of Egypt prop.
 
 **Materials** (procedural, `client/materials/patterns.ts`; ambientCG is not reachable from the build
 container): Sandstone Ashlar (coursed blocks, tooled faces), Weathered Plaster (flaked to the stone in
@@ -1569,9 +1575,9 @@ mezzanine, catwalk and cliff top in all four rotations.
 Satellite Dish, Antenna Mast, Diesel Heater, Diesel Generator, Snowmobile, Crates under a Tarp, Arctic Lamp
 Post, Flagpole, Chain-link Fence, Snow Fence, Insulated Pipe Run, Oil Drums, Radio Console, Ski Rack, Supply
 Sled, Snow Pile. Snowmobile, Satellite Dish and Generator are stand-ins under stable ids (`so_snowmobile`,
-`so_satellite_dish`, `so_generator`) for Meshy or community hero versions later. The pack also lists the
-snowy trees and rocks, sandbags, barriers, containers, crates, barrels, tanks and lights already in the game;
-the drivable snowmobile is the `snow_sled` mount.
+`so_satellite_dish`, `so_generator`) for Meshy or community hero versions later. The pack also lists
+sandbags, barriers, containers, crates, barrels, a propane tank, a bunk bed and a wooden fence already in the
+game; the drivable snowmobile is the `snow_sled` mount.
 
 **Materials** (procedural, `client/materials/patterns.ts`): Packed Snow and Snow Drift (wind ripples,
 glints), Lake Ice and Glacier Ice (cracks, bubbles), Red and White Prefab Panels (seams, ribs, rivets; one
@@ -1616,9 +1622,9 @@ control room onto a catwalk, in all four rotations, and checks each tile draws n
 
 **Props**: none of its own. It lists our kit families (conveyor belt, factory, wooden and framed crates, steel
 drums, shipping container, concrete barrier, warning sign, console panel, pipe valve, iron fence, shelves) and
-pieces already in the game (machines, hoppers, piston, cog, pipes and pipe racks, tanks, the gantry crane, the
-generator, cones, pallets, lamps). So the earlier packs' "25–40 props of its own category" rule does not apply to
-it: the test asks for seven tiles of its own and 25 or more pieces in all.
+pieces already in the game (machines, hoppers, piston, cog, pipes, an IBC and a propane tank, the gantry crane, the
+generator, cones, a street lamp, a dumpster). So the earlier packs' "25–40 props of its own category" rule does not
+apply to it: the test asks for seven tiles of its own and 25 or more pieces in all.
 
 **Materials**: no new ones (Steel Grating, tread plate, rusted plate, hazard stripes, grey and rusty corrugated
 sheet, concrete, steel). **Facades**: *Corrugated sheet*, *Bunker concrete*, *City brick*. **Set pieces**: role pack
@@ -1633,8 +1639,8 @@ Tileset 11, from the owner's universal tileset guide (`docs/map-briefs/urban/`; 
 applied to what we have"). **A list, not a kit**: it has no tiles of its own and copies nothing. It names pieces
 the game already has (the eight Suburban tiles, the five city buildings and streets, the Neon shop and block, the
 seven Industrial tiles, the core house, shop, gas station, street, intersection, warehouse and plaza, rooms, stairs,
-the ramp and the platforms; street lights, traffic lights, signs, benches, bins, dumpsters, barriers, cones, fences,
-the hydrant, vending machines, rooftop units, parked cars, metro and gas station props, shop fittings), and those
+the ramp and the platforms; street lights, signs, benches, bins, dumpsters, barriers, cones, fences, the hydrant,
+vending machines, rooftop units, parked cars, metro and gas station props, shop fittings), and those
 packs keep their lists: a piece in two packs is one piece. Themes: City Block, Suburban Chaos, Factory. Facades:
 *City brick*, *Storefront*, *Plaster*, *Clapboard*, *Suburban brick*, *Glass* and *Corrugated sheet*.
 **It has no demo map yet** (owner, 2026-11-13), so `StylePack.demo` is optional and the picker's note leaves the demo
@@ -1721,8 +1727,7 @@ Trunk, Jungle Plant Cluster, Stone Planter, Temple Pottery, Rubble Pile, Collaps
 Sarcophagus, Spike Row, Chain Rail, Rope Rail, Temple Altar, Overgrown Beam. Temple Guardian (Large), Crane and
 Pulley and Zipline Post are simple stand-ins under stable ids (`jt_statue_large`, `jt_crane`,
 `jt_zipline_post`): a hero model (Meshy, with the owner's approval) can take the same id later. The pack also
-lists the 17 earlier `jg_*` props, the ruins, rocks, jungle plants, expedition camp, crates and barrels already
-in the game.
+lists the 17 earlier `jg_*` props, and a tent, a radio, crates and a drum already in the game for an expedition camp.
 
 **Materials** (procedural, `client/materials/patterns.ts`; ambientCG is not reachable from the build
 container): Mossy Stone Slab (`slabs`), Carved Temple Stone (`fret`: step-fret courses), Relief Carving
@@ -1748,12 +1753,15 @@ trim).
 
 ## Props (`content/props/<pack>.json`)
 
-145 props from eight Kenney kits (CC0), prepared by
+1,557 props (23 December 2026), one file per pack (how to add one:
+docs/CONTENT_PIPELINE.md, "Adding a prop pack"), prepared by
 `node tools/content/prepare-props.mjs`: centred, stood on the floor, scaled to
-real size, texture embedded. The script also writes
+real size, texture embedded. The library began with 145 from eight Kenney kits;
+the 544 by Kenney and Quaternius are off the palette now, and stay on the maps
+that have them ("Who made it", same paper). The script also writes
 `packages/shared/src/content/props.generated.ts` with each prop's size,
-collision (box, trunk or none) and, for 84 of them, health and an optional
-explosion. Solid props collide for players, shots and bots; breakable ones are
+collision (box, trunk or none) and, for the breakable ones, health and an
+optional explosion. Solid props collide for players, shots and bots; breakable ones are
 scenario colliders that disappear when destroyed (and fire the `destroyed`
 logic event). Props can be turned freely, scaled 0.25–4×, tinted and made
 walk-through in the inspector.
@@ -2009,10 +2017,10 @@ how many per cell of floor (49 m²), a minimum and a maximum.
 
 | Slot | What goes there | Examples |
 |---|---|---|
-| wall | Backs to a wall, facing in; far from the doors, near them, centred on the front wall (opposite the main door) or anywhere | Bed between nightstands, a run of kitchen units, bookcases, lockers, computer banks, the altar |
+| wall | Backs to a wall, facing in; far from the doors, near them, centred on the front wall (opposite the main door) or anywhere | Bed between nightstands, a run of kitchen units, bookcases, closets, control consoles, the altar |
 | centre | Groups that share one turn and one lattice, nearest the middle (or in rows facing the front) | Table and chairs, sofa and armchairs round a coffee table on a rug, rows of desks or pews, back-to-back shelving |
-| corner | Inside corners, turned to face into the room | Plants, lamps, bins, urns, drums |
-| decor | On the wall above what stands in front of it | Shelves, banners, sword mounts |
+| corner | Inside corners, turned to face into the room | Plants, lamps, bins, vases, drums |
+| decor | On the wall above what stands in front of it | Shelves, portraits, wall torches |
 
 Placement is seeded (same seed, same room) on a 0.2 m occupancy grid of the
 room's floor:
@@ -2022,6 +2030,9 @@ room's floor:
   the edges of an upper floor's stair hole or mezzanine stay clear too.
 - Pieces never overlap each other or what the room already has (its own
   pillars, cover and furniture, props, free blocks).
+- A piece that needs its open floor claims its whole rectangle (`whole`, `apart`): nothing
+  stands beside the chair behind a desk, against a mantelpiece, in the ends of a screen
+  wider than its cabinet or in front of a weapon rack.
 - After every solid piece, every doorway that had a **2 m walking lane** to
   the others still has one, and most of the room's open floor stays reachable
   (sparse 60 %, normal 45 %, full 35 %). 2 m, not 1 m: bots' navmesh keeps
@@ -2029,6 +2040,9 @@ room's floor:
   and the bots can follow.
 - Recipes mix in waist-high solid pieces (counters, desks, tables, crates):
   every room type leaves cover to fight round.
+- Recipes name our own pieces and the CC0 sets we keep, never one by Kenney or Quaternius
+  (`content/legacy-packs.json`; CONTENT_PIPELINE.md, "Who made it"). What went, what stands
+  there now and what is still wanted: coordination/2026-12-23-old-packs-out-of-building.md.
 - **Density** (sparse, normal, full) scales the counts (×0.55, ×1, ×1.5).
   **Budgets**: at most 48 props a room (`max`), and with `models` it only
   picks models the map already uses once it is at its budget of different

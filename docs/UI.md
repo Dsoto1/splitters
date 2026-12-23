@@ -134,8 +134,10 @@ Shared components: `.panel`/`.panel-title`, `.tabs` with `.bumper` keys,
       destructibles, traps), **Lights** (lights, liquids); Environment: **Paint**, **Nature**, **Terrain**.
     - **Groups** fold open and closed (remembered per browser) and show how many pieces they hold.
       Props are sorted into themes (Industrial & Military, Home & Town, Sci-Fi, Medieval & Gothic,
-      Dungeons & Caves, Wild West, Ancient & Jungle), then by their own category; only the first
-      theme starts open. Trees, rocks and plants are under Nature with the scatter brush.
+      Dungeons & Caves, Wild West, Desert, Ancient & Jungle, Coastal Harbor, Airport & Airliner), then
+      by their own category; only the first theme starts open. A category without a piece to offer has
+      no heading: eleven went with the pieces by Kenney and Quaternius (2026-12-23; CONTENT_PIPELINE.md,
+      "Who made it"). Trees, rocks and plants are under Nature with the scatter brush.
     - **Search** (`/` focuses it) ranks matches from every tab (`paletteSearch.ts`): each word must
       match the name, the tags (category, theme, what it is, the Style Packs that use it) or the pack
       the piece comes from, as a word start, inside a word, with one typo, or as an abbreviation of
