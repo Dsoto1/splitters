@@ -144,8 +144,8 @@ that plane, by which way they face (or both, for a double-sided material).
   depth bias (`LEVEL_DEPTH_BIAS`: polygon offset factor 1, units 2): the level draws a hair behind anything lying in
   its planes, so the prop always wins. The bias is in depth-buffer steps, so it holds at any range and on any depth
   buffer (a phone's too); a slope factor of 1 is about one pixel's depth, nothing shows through a wall. Level faces
-  never share a plane with each other (visibleFaces above), so it changes nothing else; decals (bullet holes, blood,
-  roads) keep their own negative offsets and only gain margin.
+  never share a plane with each other (visibleFaces above), so it changes nothing else; decals (bullet holes, blood)
+  keep their own negative offsets and only gain margin. Walks and roads: below.
 - **Props against props**: `propFlushLifts` draws the later prop of each flush pair FLUSH_LIFT (4 mm) away from the
   other along the shared plane's normal (onto, or into itself), alternating along chains so lifts never pile up (the
   most on any map: 11 mm). Drawn only, in the game and in MapMaker (worked out again when props change): collision, the
@@ -157,6 +157,25 @@ that plane, by which way they face (or both, for a double-sided material).
 Not seen in the container: SwiftShader's float depth buffer draws an exact tie the same way every frame, so these
 spots looked steady here; a phone's or a desktop GPU's 24-bit buffer breaks the tie differently pixel by pixel and
 frame by frame (the flicker).
+
+## No flicker: walks and roads (`pathDepthBias`, roadMeshes.ts)
+
+A walk or road is a ribbon a few centimetres over the ground (`pathDrawLevels`: 4 cm, a boardwalk 12, each rank 3 cm
+more), cut where the ground folds (ribbonTriangles.ts). Along the view that height alone keeps it over the ground; its
+depth bias is chosen for what else lies near:
+- **No slope share.** Such a share grows the more edge-on a surface is seen, without a limit. Until December 2026 it was
+  -2 (lines and kerbs -4), towards the eye, and a walk running on under a floor came through it from 2 m off where the
+  floor lies 1 cm over it, from 9 m at 5 cm (a porch on St. Jasper's; on Iron Maw a trail over a tunnel's asphalt), and a
+  road's lines through the road crossing over it. Now from 5 m and 27 m, and from 55 m at 10 cm (1280 x 720; half as far
+  again at 1080p). A share away from the eye (0.5, that of the soft borders of painted ground) hides it twice as far, but
+  over the brow of a slope what lies under the walk then comes through in the last row it is seen in: a line one pixel
+  high that comes and goes as you walk, in a quarter of the views along St. Jasper's walks.
+- **Units -2, 8 less a rank, 3 less for each thing painted on it** (lines and kerbs, then the start line): from high above
+  (MapMaker) a step of the depth buffer is thicker than the ribbon's height, and only they keep the order.
+
+A floor 10 cm or more over a walk hides it as far as it matters; nearer than that, end the walk at the floor's edge.
+`pathDepth.test.ts` works out from the built meshes what hides what: 1 to 400 m off, over the brow of a slope, and from 3
+to 400 m above.
 
 ## No pop: props between their far and near looks (game/propLod.ts, game/propFade.ts)
 

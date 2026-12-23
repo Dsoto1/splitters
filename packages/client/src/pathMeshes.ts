@@ -7,7 +7,7 @@ import { CreateDashedLines, CreateLineSystem } from '@babylonjs/core/Meshes/Buil
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { PATH_LOOKS, coreMaterials, pathBaseLift, pathDrawLevels, pathDrawn, pathGeometry, racePath, terrainHeightAt, type MapDocument, type MapPath, type TerrainData } from '@tiletrigger/shared';
 import type { MapStyler } from './mapMeshes.ts';
-import { flat, layStrip, pathRankUnits, strip } from './roadMeshes.ts';
+import { flat, layStrip, pathDepthBias, strip } from './roadMeshes.ts';
 import type { RibbonRows } from './ribbonTriangles.ts';
 
 /** Height of a path's surface at (x, z): on the ground wherever there is ground (a path drapes over it), the curve's own height elsewhere. */
@@ -53,11 +53,11 @@ function pathStrip(terrain: TerrainData | null, p: MapPath, from: number, to: nu
 
 /**
  * The map's paths (paths.ts): each a ribbon of its style's surface laid on
- * the ground it follows (drawn just above it, pulled toward the camera so it
+ * the ground it follows (a few centimetres above it, with a depth bias so it
  * never fights the terrain), asphalt roads with white edge lines and a dashed
  * centre line. Where drawn paths overlap, a road lies over a footpath or trail
- * and otherwise the later one in the map's list lies on top (pathDrawLevels:
- * each rank a little higher and pulled further toward the camera), never
+ * and otherwise the later one in the map's list lies on top (pathDrawLevels,
+ * pathDepthBias: each rank a little higher and some depth steps nearer), never
  * fighting the other in jagged patches. Shared by the game
  * and MapMaker; `terrain` is the ground as played (with the paths laid in).
  */
@@ -113,12 +113,12 @@ export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: Terrain
     const look = PATH_LOOKS[p.style];
     const level = levels.get(p.id) ?? { rank: 0, lift: pathLift(p) };
     const rank = level.rank;
-    const units = pathRankUnits(rank);
     let mat = mats.get(`${p.style}|${rank}`);
     if (!mat) {
       mat = styler.surfaceMaterial(doc, look.surface, look.tint).clone(`${name}_ribbon_${p.style}${rank ? `_${rank}` : ''}`) as StandardMaterial;
-      mat.zOffset = -2;
-      mat.zOffsetUnits = units;
+      const bias = pathDepthBias(rank);
+      mat.zOffset = bias.factor;
+      mat.zOffsetUnits = bias.units;
       mats.set(`${p.style}|${rank}`, mat);
     }
     const half = p.width / 2;
@@ -135,7 +135,8 @@ export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: Terrain
     };
     lay(`${name}_${p.id}`, -half, half, cols, lift, mat, (c, s) => [((c / cols) * p.width) / scale, s / scale]);
     if (look.lines && p.width >= 5) {
-      const white = flat(scene, `${name}_paint`, '#e8e8e2', -4, 0, units);
+      const paint = pathDepthBias(rank, 1);
+      const white = flat(scene, `${name}_paint`, '#e8e8e2', paint.factor, 0, paint.units);
       lay(`${name}_${p.id}_edge_l`, -half + 0.3, -half + 0.5, 1, lift + 0.02, white);
       lay(`${name}_${p.id}_edge_r`, half - 0.5, half - 0.3, 1, lift + 0.02, white);
       lay(`${name}_${p.id}_centre`, -0.1, 0.1, 1, lift + 0.02, white, undefined, (s) => Math.floor(s / 3) % 2 === 0);
