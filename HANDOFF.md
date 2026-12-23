@@ -148,6 +148,11 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - Branch `wip/fix-character-refused` from main 2e7eb438f, for the drawing round (beside PICTURE-REFUSED).
 - Files: `packages/client/src/content/retryLoad.ts` (a new function), `packages/client/src/content/creatures.ts` (its `load`), `packages/client/src/game/view.ts` only where a body or your own arms are asked for (`createAvatar`, `buildFpArms`, `buildFpArms2`, `buildFpArms3`), a new client test, CHANGELOG. Since 13:35 UTC also `content/characters.ts`, only `create` and `attach` (what a half built body leaves behind when a later file of it fails, and the 70 joints of every female soldier); campus' line there is in `dyed()`. Built: 0dc1e764b, in the drawing round.
 
+## Claim (2026-12-23 14:56 UTC, the perf session): SCENERY-SECOND-EYE, the trees outside a map judged by the nearest player, not only the first
+- **What is wrong (on main, split screen only; read in the code, and it fits what was measured on St. Jasper's):** the trees outside a map (`EnvScatter`: the forest border and the backdrop's belt) choose their level of detail from `scene.activeCamera`, which is the first player's camera (`environment/envScatter.ts:49`). The map's own trees use the nearest of all players. So a second player at the edge, with the first far away, gets the far stand-ins there, and those cast no shadow. This is the shade that differed between the two views: three batches of oak, maple and spruce, switched off when the second player stood at the same place.
+- **Files:** `packages/client/src/environment/envScatter.ts` and a test. Branch `wip/fix-scenery-second-eye`, from main. One player: nothing changes.
+- **Not mine:** `backdrop.ts:557` has the same line for the belt's rocks and logs (`PropBatches`); core-feel is that file's one writer.
+
 ## Claim (2026-12-23 13:05 UTC, the perf session): SEAT-DEPTH, still scenery out of the second seat's far shadow parts (lead's yes 12:59)
 - `wip/fix-seat-depth` 812e8f4b4 from 3ccb683f1: `atmosphere.ts` (`castsIn`, `sortPending`), `shadowCasters.ts` (`stillReach`), `perfSwitches.ts` (`seatdepth`), `seatCascades.test.ts`. Test failed first, 68 shadow tests pass. Pictures and counts to come; for the drawing round after LANE-B-NEXT-6. Read by the lead line by line, accepted (13:35 UTC).
 
