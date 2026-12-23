@@ -10,6 +10,7 @@
  *   packages/server/node_modules/.bin/tsx tools/bots/modes.ts --mode=core.ctf <map id…> [--seeds=1,2,3]
  *     [--players=N (free-for-all and co-op; default: the middle of the map's size, 6 to 12)] [--cap=minutes] [--out=dir]
  *     [--quick (Quick Play's own maps for the mode when none are named, at its sizes: quickPlay.ts quickSetup, on a computer)]
+ *     [--starts (one row per start given: starts.ts)]
  *     [--carrier-armour=0.35 (CTF: the flag carrier's armour instead of FLAG_CARRIER_ARMOUR; the one thing it changes)]
  *
  * One JSON file per map and seed: <out>/<mode>-<map>-<seed>.json. Tables: `node tools/bots/modeTables.mjs <out>`.
@@ -20,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { BOT_DIFFICULTIES, ProfileDealer, TICK_RATE, initPhysics, isGameMode, isTeamMode, loadMap, mapCanRun, normalizeSetup, playableModes, rulesFromSetup, type GameEvent, type GameMode, type Vec3 } from '../../packages/shared/src/index.ts';
 import { Match, initNavigation } from '../../packages/shared/src/match.ts';
 import { QUICK_MAPS, QUICK_MODES, quickSetup, type QuickMode } from '../../packages/client/src/frontend/quickPlay.ts';
+import { watchStarts } from './starts.ts';
 import { readPropMesh } from '../../packages/server/src/propMeshes.ts';
 
 const flags = process.argv.slice(2).filter((a) => a.startsWith('--'));
@@ -94,6 +96,7 @@ function play(id: string, text: string, seed: number): Any {
   const capMin = Number(opt('cap', '0')) || (rules.timeLimitSeconds > 0 ? rules.timeLimitSeconds / 60 + 4 : mode === 'core.breakthrough' ? 45 : mode === 'core.forts' ? 15 : 20);
   const capTicks = Math.round(capMin * 60 * TICK_RATE);
   const start = match.tick;
+  const startRows = flags.includes('--starts') ? watchStarts(match) : null;
 
   // --- per life: spawn, first contact, contacts
   const lifeStart = new Map<number, number>();
@@ -353,6 +356,7 @@ function play(id: string, text: string, seed: number): Any {
     lulls: lulls.map(r1),
     lifeLens: lifeLens.map(r1),
     lives,
+    ...(startRows ? { starts: startRows } : {}),
     fightShare: aliveTicks ? r1((100 * fightTicks) / aliveTicks) : 0,
     obj,
   };
