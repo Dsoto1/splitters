@@ -174,6 +174,33 @@ const WALKS: Record<string, Walk[]> = {
   // The lean-to aisle (step 9): along its covered walk end to end; in between the piers.
   'setpiece.chapel_aisle': [{ chains: [[[-7, 0, 2.2], [0, 0, 2.2], [7, 0, 2.2]], [[-1.9, 0, -5], [-1.9, 0, 2.2]]] }],
   'setpiece.chapel_west_front': [{ chains: [[[-7, 0, 4], [0, 0, 4], [3.0, 0, 4]], [[-2, 0, -1], [-2, 0, 9]]] }],
+  // The great chapel, five cells across: down the middle between the pews, along both aisles, from the nave into each.
+  'setpiece.chapel_great_bay': [
+    { chains: [[[-7, 0, 16], [0, 0, 16], [7, 0, 16]], [[-7, 0, 0.8], [0, 0, 0.8], [7, 0, 0.8]], [[-7, 0, 31.2], [0, 0, 31.2], [7, 0, 31.2]], [[0, 0, 16], [-0.7, 0, 0.8]], [[0, 0, 16], [-0.7, 0, 31.2]]] },
+    // Its west end: in under the gallery and on by the arch either side of the screen, never straight; along the gallery.
+    {
+      options: { inside: 'gallery', south: 'west_end', north: 'west_end' },
+      chains: [[[-7, 0, 16], [0, 0, 16], [7, 0, 24]], [[0, 0, 16], [7, 0, 8]], [[-3, 4, 9], [0, 4, 16], [-3, 4, 23]]],
+      closed: { from: [0, 0, 16], to: [6.5, 0, 16], min: 11 },
+    },
+    // An aisle closed at the west: into it from the nave only.
+    { options: { south: 'west_end' }, chains: [[[0, 0, 16], [-0.7, 0, 0.8], [7, 0, 0.8]]], closed: { from: [-2, 0, 0.8], to: [-7, 0, 0.8], min: 10 } },
+    // The altar's end: up onto the raised floor; from there into both flat-roofed ends; out of the south one's door, on
+    // east through the north one's.
+    { options: { inside: 'altar', south: 'side_door', north: 'east_door' }, chains: [[[-7, 0, 16], [1, 0.4, 16], [0, 0, 0], [0, 0, -7]], [[1, 0.4, 16], [0, 0, 32], [7, 0, 32]], [[-7, 0, 0.8], [0, 0, 0]]] },
+    { options: { inside: 'clear', south: 'east_door', north: 'side_door' }, chains: [[[-7, 0, 16], [7, 0, 16]], [[0, 0, 16], [0, 0, 0], [7, 0, 0]], [[0, 0, 16], [0, 0, 32], [0, 0, 39]]] },
+  ],
+  // Its front: in under the porch and through the doorway into the entrance and on east; into each stair tower and up its
+  // spiral stair to the landing over the way in, and down again.
+  'setpiece.chapel_great_front': [
+    {
+      chains: [
+        [[-7, 0, 8], [0.5, 0, 8], [7, 0, 8]],
+        [[0.5, 0, 8], [0.3, 0, 2.3], [0.3, 4, 2.3], [1.5, 4, 8]],
+        [[0.5, 0, 8], [0.3, 0, 13.7], [0.3, 4, 13.7], [1.5, 4, 8], [0.5, 0, 8]],
+      ],
+    },
+  ],
   // The gym (step 10): across the court; up the bleachers; a closed end.
   'setpiece.gym_bay': [
     { chains: [hall().map(([x, y]): P3 => [x, y, 8]), [[0, 0, -2], [0, 0, 18]]] },
@@ -360,6 +387,58 @@ describe("a whole chapel in a row (St. Jasper's step 9): west front, narthex, th
     expect(miss(nav, v([-14, 0, 4]), v([2.5, 4, 4])), 'up to the gallery').toBeLessThan(1.2);
     expect(miss(nav, v([4, 0, -5.8]), v([30, 0, -5.8])), 'along the lean-to aisle by the nave').toBeLessThan(1.2);
     nav.destroy();
+  });
+});
+
+describe("the great chapel's front before its gallery bay: no shot passes beside a window, no shaft lies behind a tower", () => {
+  // As a map places them: the front one cell in from the corner of the bay with the gallery, a bay of pews after it.
+  const at = (id: string, piece: string, x: number, y: number, options?: Record<string, string>): SetPiecePlacement => ({ id, piece, x, y, z: 0, rotation: 0, mirror: false, pack: 'collegiate', ...(options ? { overrides: { options } } : {}) });
+  const row = (): MapDocument =>
+    mapOf([at('front', 'setpiece.chapel_great_front', 0, 1), at('west', 'setpiece.chapel_great_bay', 1, 0, { inside: 'gallery', south: 'west_end', north: 'west_end' }), at('pews', 'setpiece.chapel_great_bay', 2, 0)]);
+
+  it('shots along the edge of every great window, from both sides, straight and slanted: the glass and its wall leave no slit', { timeout: 120_000 }, () => {
+    const map = row();
+    const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+    // How wide and high the glass is in its wall's opening.
+    const SIZE: Record<string, [number, number]> = { 'kit.window.great': [4.5, 6.8], 'kit.window.great_front': [7.2, 7] };
+    let windows = 0;
+    const through: string[] = [];
+    for (const e of map.entities) {
+      if (e.kind !== 'prop' || !SIZE[e.model]) continue;
+      windows++;
+      const [w, h] = SIZE[e.model]!;
+      const [right, ahead] = [[Math.cos(e.yaw), -Math.sin(e.yaw)], [Math.sin(e.yaw), Math.cos(e.yaw)]] as const;
+      // A shot through the window's own point (across, up) from 1.2 m before it to 1.2 m behind.
+      const shoot = (across: number, up: number, side: number, lean: number, rise: number) => {
+        const d = { x: ahead[0]! * side + right[0]! * lean, y: rise, z: ahead[1]! * side + right[1]! * lean };
+        const n = Math.hypot(d.x, d.y, d.z);
+        const o = { x: e.position[0] + right[0]! * across - d.x * 1.2, y: e.position[1] + up - d.y * 1.2, z: e.position[2] + right[1]! * across - d.z * 1.2 };
+        if (physics.raycastWorld(o, { x: d.x / n, y: d.y / n, z: d.z / n }, 2.4 * n) === null) through.push(`${e.id} across ${across.toFixed(2)} up ${up.toFixed(2)}`);
+      };
+      for (const side of [1, -1]) {
+        for (const [lean, rise] of [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.4], [0, -0.4]] as const)
+          for (let off = -0.053; off < 0.06; off += 0.02) {
+            for (let up = -0.103; up < h + 0.5; up += 0.05) for (const edge of [-1, 1]) shoot((edge * w) / 2 + off, up, side, lean, rise);
+            for (let across = -w / 2 - 0.103; across < w / 2 + 0.1; across += 0.05) shoot(across, off, side, lean, rise);
+          }
+        for (let across = -w / 2 + 0.013; across < w / 2; across += 0.07) for (let up = h * 0.55; up < h + 0.6; up += 0.031) shoot(across, up, side, 0, 0);
+      }
+    }
+    physics.free();
+    expect(windows).toBe(5);
+    expect(through.slice(0, 5), `${through.length} shots pass`).toEqual([]);
+  });
+
+  it("whoever comes over the roof can't fall in behind a stair tower: the landing's roof runs on to the nave", () => {
+    const map = row();
+    const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+    let lowest = Infinity;
+    for (const [z0, z1] of [[9, 11.2], [20.8, 23]] as const)
+      for (let x = 1.9; x <= 3.95; x += 0.1)
+        for (let z = z0; z <= z1; z += 0.1) lowest = Math.min(lowest, 24 - (physics.raycastWorld({ x, y: 24, z }, { x: 0, y: -1, z: 0 }, 40) ?? 40));
+    physics.free();
+    // (13.4 m where the roof meets the nave; 12 m the top of the bay's own wall beside it, a slot too narrow for a body)
+    expect(lowest).toBeGreaterThan(11.9);
   });
 });
 

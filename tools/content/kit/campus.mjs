@@ -147,6 +147,7 @@ export function pewMesh(seed, size, g, look, level) {
  * Collides as nothing (the wall it is set in does).
  */
 export function stainedGlassMesh(seed, size, g, look, level) {
+  if (g.shape === 'great') return greatWindowMesh(seed, size, g, look, level);
   if (g.shape === 'rose' && g.ring === 'deep') return deepRoseMesh(seed, size, g, look, level);
   const [w, hs, d] = size;
   // The shape stops a little under the size's top (its surround stands proud of the outline).
@@ -318,6 +319,178 @@ function deepRoseMesh(seed, size, g, look, level) {
   }
   return m;
 }
+
+// >>> great window
+/**
+ * The Great Window (`shape: "great"`, St. Jasper's chapel: one tall round-headed window a bay between the buttresses,
+ * and the great window of the front): it fills a real opening in a thick wall (a wall block's Grand arch or Gate arch
+ * doorway raised to the sill), so its glass sits deep in the stone. A stone frame round the light, `lights` tall lights
+ * between dark mullions, and pieced glass: from outside (+z) dark pieces of glass in a pale matrix, from inside (−z)
+ * the same pieces bright between dark leading. The light: `light` ([width, height, spring]; absent, the family's size),
+ * straight jambs to `spring` and a round head over them; `depth`: the frame's, where the family is deeper.
+ *
+ * `point`: a soft point to the light, its two arcs struck that far past the middle; the frame fills the round head of
+ * the opening. With a `ring` the whole window has the point: light, frame, splay and stones run side by side.
+ *
+ * `ring` ({ open, wall, band, proud }): the opening's own stonework, for one wider than a wall block can cut round: a
+ * smooth splay from the wall's faces (`wall` apart) in to the frame, `open` metres from the middle at the faces, and a
+ * band of dressed stones round it on both faces, `band` wide, a keystone at the top. The wall itself may then stand in
+ * steps round the head: the band covers every step whose corners lie between the opening's edge and the band's.
+ *
+ * Collides as one box as deep as the glass, as wide and high as the light (`solid`: another width and height).
+ */
+function greatWindowMesh(seed, size, g, look, level) {
+  const [sw, sh] = size;
+  const d = g.depth ?? size[2];
+  const [w, h, spring] = g.light ?? [sw, sh, sh - sw / 2];
+  const m = new Mesh();
+  const r = rng(seed);
+  const jewel = (look.glass ?? '#f2b84b,#ffd978,#c8322c,#3f9e58,#2f5fd0,#7b56c4').split(',').map((c) => hex(c.trim()));
+  const matrix = hex(look.matrix ?? '#b3a78f');
+  const lead = hex(look.lead ?? '#1c1a1b');
+  const stone = hex(look.stone ?? '#cfc5b0');
+  const bar_ = hex(look.bar ?? '#33261f');
+  const X = w / 2;
+  const band = g.frame ?? 0.2;
+  const ix = X - band;
+  const y0 = band * 0.7;
+  const seg = level === 0 ? 18 : level === 1 ? 10 : 6;
+  // The light's outline inside the frame, and the frame's outer edge: jambs, then the head.
+  const pt = g.point ?? 0;
+  const R = ix + pt;
+  const outline = (half, y, p) => {
+    const lift = Math.acos(p / (half + p));
+    return [[-half, y], [half, y], ...arcPts(-p, spring, half + p, 0, lift, seg / 2), ...arcPts(p, spring, half + p, Math.PI - lift, Math.PI, seg / 2).slice(1)];
+  };
+  const inner = outline(ix, y0, pt);
+  const outer = outline(X, 0, g.ring ? pt : 0);
+  const zf = d / 2;
+  const zg = d * 0.12;
+  for (const dir of [1, -1]) {
+    // The frame's face, and its splay in to the glass.
+    for (let i = 0; i < inner.length; i++) {
+      const j = (i + 1) % inner.length;
+      const [a, b, A, B] = [inner[i], inner[j], outer[i], outer[j]];
+      quadN(m, [A[0], A[1], dir * zf], [B[0], B[1], dir * zf], [b[0], b[1], dir * zf], [a[0], a[1], dir * zf], [0, 0, dir], stone);
+      if (level < 2) {
+        const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        quadN(m, [a[0], a[1], dir * zf], [b[0], b[1], dir * zf], [b[0], b[1], dir * zg], [a[0], a[1], dir * zg], [-mid[0], h * 0.45 - mid[1], 0], scale3(stone, 0.8));
+      }
+    }
+    // The glass's ground: the pale matrix outside, dark leading inside.
+    wallPoly(m, inner, dir * zg, dir, level === 2 ? (dir > 0 ? mix3(matrix, lead, 0.5) : mix3(jewel[0], lead, 0.45)) : dir > 0 ? matrix : lead);
+  }
+  // The pieces: each light cut in two again and again, unevenly, until its pieces are small; the same cut both sides.
+  const n = g.lights ?? 3;
+  const mull = 0.1;
+  const lw = (2 * ix - (n - 1) * mull) / n;
+  const small = (g.piece ?? [0.3, 0.38]).map((v) => v * (level === 0 ? 1 : 1.7));
+  const pieces = [];
+  const cut = (x0, z0, x1, z1) => {
+    const [pw, ph] = [x1 - x0, z1 - z0];
+    const wide = pw / small[0];
+    const tall = ph / small[1];
+    if (Math.max(wide, tall) <= 1) return void pieces.push([x0, z0, x1, z1]);
+    const t = 0.34 + r.next() * 0.32;
+    if (tall >= wide) cut(x0, z0, x1, z0 + ph * t), cut(x0, z0 + ph * t, x1, z1);
+    else cut(x0, z0, x0 + pw * t, z1), cut(x0 + pw * t, z0, x1, z1);
+  };
+  if (level < 2) for (let k = 0; k < n; k++) cut(-ix + k * (lw + mull), y0, -ix + k * (lw + mull) + lw, h - band);
+  const [gapOut, gapIn] = level === 0 ? [0.05, 0.024] : [0.08, 0.045];
+  for (const [x0, a0, x1, a1] of pieces) {
+    const c = jewel[Math.floor(r.next() * r.next() * jewel.length)];
+    const tone = 0.75 + r.next() * 0.4;
+    const piece = (gap) => clipConvex([[x0 + gap, a0 + gap], [x1 - gap, a0 + gap], [x1 - gap, a1 - gap], [x0 + gap, a1 - gap]], inner);
+    const [out, within] = [piece(gapOut), piece(gapIn)];
+    if (out.length > 2) wallPoly(m, out, zg + 0.004, 1, mix3(scale3(c, 0.12), hex('#1d2026'), 0.6));
+    if (within.length > 2) wallPoly(m, within, -zg - 0.004, -1, scale3(c, tone));
+  }
+  if (g.ring) greatWindowRing(m, r, { ...g.ring, point: pt, spring, frame: X, zf }, stone, level);
+  // The mullions, right through.
+  for (let k = 1; k < n; k++) {
+    const x = -ix + k * (lw + mull) - mull / 2;
+    const top = spring + Math.sqrt(Math.max(0, R * R - (Math.abs(x) + pt) * (Math.abs(x) + pt)));
+    box(m, [x - mull / 2, y0, -zg - 0.07], [x + mull / 2, top, zg + 0.07], bar_, ['ny', 'py']);
+  }
+  const [cw, ch] = g.solid ?? [w, h];
+  if (level === 0) m.boxes = [[-cw / 2, 0, -zg - 0.02, cw / 2, ch, zg + 0.02]];
+  return m;
+}
+
+/** The Great Window's own stonework (`ring`): the splay from both faces of the wall in to the frame, and a band of dressed stones round the opening on each face. */
+function greatWindowRing(m, r, { open, wall, band, proud, point, spring, frame, zf }, stone, level) {
+  // The head's corners from the right spring over the top to the left one, `top` stones a side, the last one half the keystone.
+  const top = [7, 5, 4][level];
+  const n = 2 * top;
+  const at = (R, i) => {
+    const lift = Math.acos(point / (R + point));
+    const j = Math.min(i, n - i);
+    const a = j === top ? lift : (lift * j) / (top - 0.5);
+    return [(i <= top ? 1 : -1) * ((R + point) * Math.cos(a) - point), spring + (R + point) * Math.sin(a)];
+  };
+  const [R, zw, back] = [open + band, wall / 2 + proud, wall / 2 - 0.02];
+  const edge = scale3(stone, 0.8);
+  const joint = scale3(stone, 0.5);
+  const courses = level === 0 ? 5 : 1;
+  const tone = () => scale3(stone, 0.93 + r.next() * 0.12);
+  // (From more than 110 m only its outside is ever seen.)
+  for (const dir of level === 2 ? [1] : [1, -1]) {
+    const flat = (pts, z, colour) => quadN(m, ...pts.map(([x, y]) => [x, y, dir * z]), [0, 0, dir], colour);
+    // The splay: the sill, the jambs, the head (it ends a little inside the frame's edge, so no crack shows).
+    const [fx, fz] = [frame - 0.02, dir * (zf - 0.01)];
+    quadN(m, [-open, 0.03, dir * zw], [open, 0.03, dir * zw], [fx, 0.16, fz], [-fx, 0.16, fz], [0, 1, 0], scale3(stone, 0.95));
+    for (const s of [-1, 1]) quadN(m, [s * open, 0, dir * zw], [s * open, spring, dir * zw], [s * fx, spring, fz], [s * fx, 0, fz], [-s, 0, 0], scale3(stone, 0.86));
+    let own = stone;
+    for (let i = 0; i < n; i++) {
+      const [a, b, A, B, C, D] = [at(fx, i), at(fx, i + 1), at(open, i), at(open, i + 1), at(R, i + 1), at(R, i)];
+      const [mx, my] = [A[0] + B[0], A[1] + B[1] - 2 * spring];
+      const [ux, uy] = [mx / Math.hypot(mx, my), my / Math.hypot(mx, my)];
+      quadN(m, [...A, dir * zw], [...B, dir * zw], [...b, fz], [...a, fz], [-ux, -uy, 0], scale3(stone, 0.88 - 0.1 * uy));
+      // The band's stones (the keystone's two halves one tone), and its edge back to the wall.
+      if (i !== top) own = tone();
+      flat([A, B, C, D], zw, own);
+      quadN(m, [...D, dir * zw], [...C, dir * zw], [...C, dir * back], [...D, dir * back], [ux, uy, 0], edge);
+    }
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < courses; k++) flat([[s * open, (spring * k) / courses], [s * R, (spring * k) / courses], [s * R, (spring * (k + 1)) / courses], [s * open, (spring * (k + 1)) / courses]], zw, tone());
+      quadN(m, [s * R, 0, dir * zw], [s * R, spring, dir * zw], [s * R, spring, dir * back], [s * R, 0, dir * back], [s, 0, 0], edge);
+    }
+    // Dark joints between the stones.
+    if (level > 0) continue;
+    for (let i = 0; i <= n; i++) {
+      if (i === top) continue;
+      const [A, D] = [at(open, i), at(R, i)];
+      const [tx, ty] = [(A[1] - D[1]) * (0.016 / band), (D[0] - A[0]) * (0.016 / band)];
+      flat([[A[0] - tx, A[1] - ty], [D[0] - tx, D[1] - ty], [D[0] + tx, D[1] + ty], [A[0] + tx, A[1] + ty]], zw + 0.004, joint);
+    }
+    for (const s of [-1, 1]) for (let k = 1; k < courses; k++) {
+      const y = (spring * k) / courses;
+      flat([[s * open, y - 0.016], [s * R, y - 0.016], [s * R, y + 0.016], [s * open, y + 0.016]], zw + 0.004, joint);
+    }
+  }
+}
+
+/** The part of the polygon `pts` inside the convex polygon `by` (both counter-clockwise). */
+function clipConvex(pts, by) {
+  let out = pts;
+  for (let i = 0; i < by.length && out.length; i++) {
+    const [ax, ay] = by[i];
+    const [bx, bZ] = by[(i + 1) % by.length];
+    const side = ([x, y]) => (bx - ax) * (y - ay) - (bZ - ay) * (x - ax);
+    if (Math.hypot(bx - ax, bZ - ay) < 1e-9) continue;
+    const next = [];
+    for (let k = 0; k < out.length; k++) {
+      const p = out[k];
+      const q = out[(k + 1) % out.length];
+      const [sp, sq] = [side(p), side(q)];
+      if (sp >= 0) next.push(p);
+      if (sp > 0 !== sq > 0 && sp !== sq) next.push([p[0] + ((q[0] - p[0]) * sp) / (sp - sq), p[1] + ((q[1] - p[1]) * sp) / (sp - sq)]);
+    }
+    out = next;
+  }
+  return out;
+}
+// <<< great window
 
 /** A flat ring in the plane z round (cx, cy), radii r0 to r1, facing `dir` along z. */
 function annulus2(m, cx, cy, z, r0, r1, seg, dir, colour) {
@@ -725,6 +898,7 @@ export function honoursMesh(seed, size, g, look, level) {
  * with a wall (the gable over a hall's end wall, `gable` colour). Collides as nothing.
  */
 export function vaultBayMesh(seed, size, g, look, level) {
+  if (g.shape === 'truss') return trussBayMesh(seed, size, g, look, level);
   const [w, h, d] = size;
   const m = new Mesh();
   const boards = hex(look.boards ?? '#c9a77a');
@@ -850,6 +1024,115 @@ export function vaultBayMesh(seed, size, g, look, level) {
   }
   return m;
 }
+
+// >>> truss bay
+/**
+ * The Timber Truss Bay (`shape: "truss"`, St. Jasper's chapel: a dark timber roof on trusses over a nave 24 m across):
+ * one bay of a low open roof seen from inside. Two boarded slopes from the walls' top (`eaves` m over the foot) up to
+ * the ridge (`ridge`), purlins along the bay and rafters under them, and one truss at `at` along the bay (a bay's
+ * buttress stands on the same line): a tie beam, a king post with raking struts, posts down the walls onto stone
+ * corbels at the foot, and curved braces from the posts to the tie. The boards face down only: the roof over them (two
+ * tilted blocks) is the piece's own. Collides as nothing.
+ */
+function trussBayMesh(seed, size, g, look, level) {
+  const [w, , d] = size;
+  const m = new Mesh();
+  const boards = hex(look.boards ?? '#5b3f29');
+  const beam = hex(look.beam ?? '#35241a');
+  const stone = hex(look.stone ?? '#b8ad98');
+  const X = w / 2;
+  const Z = d / 2;
+  const [ye, yr] = [g.eaves ?? 3.6, g.ridge ?? 5.7];
+  const at = g.at ?? 0;
+  const y = (x) => yr - ((yr - ye) * Math.abs(x)) / X;
+  const r = rng(seed);
+  // The boards: strips along the bay, of a few tones.
+  const n = level === 0 ? 14 : level === 1 ? 5 : 1;
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < n; i++) {
+      const [x0, x1] = [(s * X * i) / n, (s * X * (i + 1)) / n];
+      quadN(m, [x0, y(x0), -Z], [x1, y(x1), -Z], [x1, y(x1), Z], [x0, y(x0), Z], [0, -1, 0], scale3(boards, level === 0 ? 0.82 + r.next() * 0.3 : 0.95));
+    }
+  }
+  const post = 0.36;
+  const tie = ye - 0.5;
+  // A beam in the plane of the truss, from (x0, y0) to (x1, y1), `t` across.
+  const timber = (x0, a, x1, b, t = 0.3, z = at) => bar(m, [x0, a, z], [x1, b, z], t, beam);
+  timber(-X, tie, X, tie, 0.42);
+  for (const s of [-1, 1]) timber(s * (X - 0.06), ye - 0.28, 0, yr - 0.26, 0.34);
+  if (level < 2) {
+    // The king post and the raking struts.
+    timber(0, tie, 0, yr - 0.2, 0.34);
+    for (const s of [-1, 1]) {
+      timber(s * 0.3, tie + 0.15, s * X * 0.4, y(X * 0.4) - 0.3, 0.24);
+      timber(s * X * 0.66, tie, s * X * 0.66, y(X * 0.66) - 0.3, 0.24);
+      // The wall post on its corbel, and the curved brace up to the tie.
+      box(m, [Math.min(s * X, s * (X - post)), 0.5, at - post / 2], [Math.max(s * X, s * (X - post)), tie, at + post / 2], beam, ['py', s > 0 ? 'px' : 'nx']);
+      box(m, [Math.min(s * X, s * (X - 0.55)), 0.18, at - 0.28], [Math.max(s * X, s * (X - 0.55)), 0.5, at + 0.28], stone, [s > 0 ? 'px' : 'nx']);
+      box(m, [Math.min(s * X, s * (X - 0.32)), 0, at - 0.2], [Math.max(s * X, s * (X - 0.32)), 0.18, at + 0.2], stone, [s > 0 ? 'px' : 'nx']);
+      const k = level === 0 ? 6 : 3;
+      const [bx, by] = [X - post, 0.75];
+      const [rx, ry] = [4.2, tie - 0.15 - by];
+      const p = Array.from({ length: k + 1 }, (_, i) => [s * (bx - rx + rx * Math.cos((i / k) * (Math.PI / 2))), by + ry * Math.sin((i / k) * (Math.PI / 2))]);
+      for (let i = 0; i < k; i++) timber(p[i][0], p[i][1], p[i + 1][0], p[i + 1][1], 0.28);
+    }
+    // Purlins the length of the bay, the ridge piece, and rafters across the slopes.
+    for (const x of [-0.72 * X, -0.4 * X, 0.4 * X, 0.72 * X]) box(m, [x - 0.12, y(x) - 0.34, -Z], [x + 0.12, y(x) - 0.04, Z], beam, ['py', 'pz', 'nz']);
+    box(m, [-0.14, yr - 0.36, -Z], [0.14, yr - 0.02, Z], beam, ['py', 'pz', 'nz']);
+    if (level === 0) {
+      const k = 6;
+      for (let i = 0; i < k; i++) {
+        const z = -Z + (d * (i + 0.5)) / k;
+        for (const s of [-1, 1]) bar(m, [s * (X - 0.03), ye - 0.06, z], [0, yr - 0.06, z], 0.12, scale3(beam, 1.15));
+      }
+    }
+  }
+  return m;
+}
+// <<< truss bay
+
+// >>> arched leaves
+/**
+ * The Arched Double Door standing open (`archleaves`, St. Jasper's chapel: red double doors under a round head): the two
+ * leaves of a 3 m wide, 3.6 m high round-headed doorway folded right back against the wall either side of it, so the
+ * doorway is clear and the red shows from across the lawn. Boards, black strap hinges and a ring on each leaf. Its back
+ * (−z) is the wall's face. Collides as nothing: the leaves lie 14 cm off the wall.
+ */
+export function archLeavesMesh(seed, size, g, look, level) {
+  const [, , d] = size;
+  const m = new Mesh();
+  const r = rng(seed);
+  const wood = hex(look.wood ?? '#a3281f');
+  const iron = hex(look.iron ?? '#1f1d1d');
+  const [half, spring] = [g.half ?? 1.5, g.spring ?? 2.1];
+  const x0 = half + 0.05;
+  const zb = -d / 2 + 0.05;
+  const zf = zb + 0.08;
+  const top = (u) => spring + Math.sqrt(Math.max(0, half * half - (half - u) * (half - u)));
+  const n = level === 0 ? 6 : level === 1 ? 3 : 2;
+  for (const s of [-1, 1]) {
+    const X = (u) => s * (x0 + u);
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [(half * i) / n, (half * (i + 1)) / n];
+      const c = scale3(wood, level === 0 ? 0.88 + r.next() * 0.22 : 1);
+      const k = level === 0 ? 2 : 1;
+      const pts = [[X(a), 0.03], [X(b), 0.03]];
+      for (let j = 0; j <= k; j++) pts.push([X(b + ((a - b) * j) / k), top(b + ((a - b) * j) / k)]);
+      wallPoly(m, s > 0 ? pts : pts.slice().reverse(), zf, 1, c);
+      for (let j = 0; j < k; j++) {
+        const [u0, u1] = [a + ((b - a) * j) / k, a + ((b - a) * (j + 1)) / k];
+        if (level < 2) quadN(m, [X(u0), top(u0), zb], [X(u1), top(u1), zb], [X(u1), top(u1), zf], [X(u0), top(u0), zf], [-s * 0.6, 1, 0], scale3(wood, 0.8));
+      }
+    }
+    for (const u of [0, half]) quadN(m, [X(u), 0.03, zb], [X(u), top(u), zb], [X(u), top(u), zf], [X(u), 0.03, zf], [u ? s : -s, 0, 0], scale3(wood, 0.75));
+    if (level < 2) {
+      for (const y of [0.45, 1.3, 2.05]) box(m, [Math.min(X(0.02), X(1.12)), y, zf], [Math.max(X(0.02), X(1.12)), y + 0.1, zf + 0.02], iron, ['nz']);
+      if (level === 0) box(m, [Math.min(X(1.28), X(1.42)), 1.0, zf], [Math.max(X(1.28), X(1.42)), 1.22, zf + 0.04], iron, ['nz']);
+    }
+  }
+  return m;
+}
+// <<< arched leaves
 
 // ---------------------------------------------------------------- bleachers
 
