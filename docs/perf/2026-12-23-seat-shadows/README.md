@@ -105,6 +105,20 @@ From a worktree with a build of the branch, `CHROMIUM=<path>`:
     SITE=<site dir> node seat-shadows.mjs <map> high <off|on> 2
     node lodshadow.mjs <map> <site dir> <pictures prefix>
 
+### LOD-SHADOW on Market Town and St. Jasper's (18:09 UTC)
+
+High, one player, software, `lodshadow2.mjs`: only props the sun reaches, from a place with a clear line to their top. (A first
+try, `lodshadow.mjs`, had no prop in sight in any of its eight pictures and counts for nothing.)
+
+| | such props | no sun on them | looked at | pixels lost (control) | more shadow draws with the cure, at most |
+|---|---:|---:|---|---|---:|
+| Market Town | 5 | 3 | a drum, 23 m, its foot hidden by a wall | 0 (0): shows nothing either way | 9 |
+| St. Jasper's | 16 | 14 | notice board 45 m; bin 23 m | 5 (0); 0 (0) | 6 |
+
+The smallest cure is one condition in `castsIn` (`atmosphere.ts`): the first map keeps a lower level of an instanced prop as the
+second player's maps do. The draws are for every such shape in every part, without a test of its place, so they don't grow with
+the number of copies.
+
 ## Still scenery too high above a far part (SEAT-DEPTH), finished (17:54 UTC)
 
 `wip/fix-seat-depth` 812e8f4b4: a still caster is left out of a part of the second player's shadow when its shadow comes
