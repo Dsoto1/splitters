@@ -87,6 +87,10 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 ## Released (2026-12-21 14:20 UTC; dropped, lead 12:29: no measurable saving once correct, docs/perf/2026-12-21-r03-items-1-2.md): R03 item 2, frozen meshes outside the evaluating camera's frustum off its candidate list, `wip/fix-r03-cull-candidates` from main (lead's go 10:39)
 - Core-feel's R03-CULL (i): ~340 of ~566 candidates a frame, −0.33 ms of cull (V8 headless), identical evaluation output. Built where meshSelection.ts already culls bodies per camera: only while a camera's active-mesh evaluation runs, against that camera's own frustum. Each seat is tested on its own, and render targets that read the candidates outside the evaluation (mirror, probe) still get every mesh. Test-first unit (one camera, two cameras, outside the evaluation); identical-output proof incl. two seats; core-feel reviews. Files: meshSelection.ts (one writer until it lands), perfSwitches.ts (an off switch for the A/B), a unit test.
 
+## Claim (2026-12-23 02:42 UTC, the perf session): two small cures, lead's go 02:26
+- **The clouds' shade let go whole** (the rest of MM-TEST-TEXTURE), `wip/fix-cloud-shade` from main 10138c591: `layerOff` in `cloudLayer.ts`, its test, one changelog line.
+- **The first dropped weapon's ring** (PICKUP-FIRST-DRAW), on `wip/fix-warm-rest` after a0dc8f381: the ring in `createPickupVisual` (`pickupVisuals.ts`) and the warm-up in `view.ts`, with a test.
+
 ## Claim (2026-12-23 01:52 UTC, the perf session): the memory probe's two empty counts, `wip/fix-memory-probe` 7c1e4956c from main 0c05cf848
 - `tools/perf/memory-probe.mjs` only: page elements and sound nodes are counted again (both counts failed on the browser's own prototypes). A tool, no game code, no changelog line. Built; for the lead to put in a round.
 
