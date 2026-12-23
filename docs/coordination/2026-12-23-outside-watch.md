@@ -68,3 +68,22 @@ round the patch that stand on it: 1 of 26 and 7 of 26; patches-first.txt).
 pass), 0.3 ms a point, the longest 3.1 ms; nobody there has a way off, so the full price is paid. Where there is one, the
 first yes came after 0.1 to 14 ms on the maps in the game. Asking only the polygons' middles costs 15 ms on Rail Stockyard but misses
 Iron Maw's second patch and Sunken Kingdom's.
+
+## How far is it to a point with a way off? (06:35 UTC)
+
+The 8 grounds in the game, standing points every half metre, the walk over standing ground, then a player's own body running it
+with the watch's question every half second (walk.mts.txt; b77150a0a). The watch puts a player back after 6 s.
+
+| Ground | From the place first reached | From the farthest point | Body from the farthest |
+|---|---|---|---|
+| Crossroads (63, 1, 19) | on a block 1.1 m high: running off it, 7 of 8 directions are in play within 1 s | 8.9 m | 1.5 s |
+| Dustwater (-93, 0, 53) | 0.5 m | 5.0 m | 1.0 s |
+| Express Lobby (-9, 32, 3) | 3.0 m | 12.4 m | 2.0 s |
+| Express Lobby (9, 40, 3) | 1.0 m | 4.7 m | 1.0 s |
+| Iron Maw (158, 8, -202) | 0.3 m | 5.2 m | 1.0 s |
+| Iron Maw (201, 7, -196) | 0 m | 4.8 m | 1.0 s |
+| Step Temple (84, 17, -63) | 2.0 m | 4.3 m | 1.0 s |
+| Sunken Kingdom (-88, 4, -23) | 1.0 m | 3.5 m | 0.5 s |
+
+So nobody walking the right way is put back. **Closed by the lead: the watch's rule stays.** Not walked: 26 standing points at Crossroads and 2 at
+Sunken Kingdom (block tops with a drop of more than 0.6 m), at most 4.3 m in a straight line from a point with a way off.
