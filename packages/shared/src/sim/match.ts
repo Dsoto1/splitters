@@ -2453,6 +2453,7 @@ export class Match {
         else if (w && w.faction === c.faction) {
           this.wantPlace.delete(slot);
           this.mode?.sitsIn?.(w);
+          this.placeUsed = true;
           return this.comeInAfter(w, after);
         }
       }
@@ -2486,12 +2487,17 @@ export class Match {
     } else if (c.faction && this.mode?.livesFixed?.(c.faction) && !(left?.due && !this.mode.roundToPlay) && this.combatants().some((o) => o !== c && o.faction === c.faction)) {
       // (Breakthrough's empty pool: whoever is back has a place someone standing gives up too, but no sooner than after a death.)
       const after = left && sitting === null ? this.rules.respawnDelayTicks : 0;
-      if (!fell && this.takePlace(c.faction, 'up')) return this.comeInAfter(c, after);
+      if (!fell && this.takePlace(c.faction, 'up')) {
+        if (c.kind !== 'bot') this.useDue(c.faction);
+        return this.comeInAfter(c, after);
+      }
       if (!fell) this.wantPlace.set(c.slot, { tick: this.tick, after });
       this.sitOut(c);
       return this.mode.sitsOut?.(c);
     }
     if (!left || this.mode?.roundToPlay || this.zombies) return this.comeInNow(c);
+    // (Back in the tick they left: nobody else has the place they gave up.)
+    if (left.due && left.since === this.tick) this.takePlace(c.faction, 'up');
     this.sitOut(c);
     c.respawnTick = this.tick + (this.mode?.comesBack?.(c, !!left.due) ?? this.rules.respawnDelayTicks);
   }
@@ -2509,10 +2515,17 @@ export class Match {
     c.respawnTick = this.tick + ticks;
   }
 
-  private comeInNow(c: Combatant): void {
-    // A bot in the place of someone whose respawn was running has used it (Spectator.due).
-    const s = c.kind === 'bot' ? [...this.spectators.values()].find((o) => o.due && o.since === this.tick && o.team === (c.faction ?? undefined)) : undefined;
+  /** Somebody has the place of a player of `side` who left this tick with their respawn running: it is used (Spectator.due). */
+  private useDue(side: string | null): void {
+    const s = [...this.spectators.values()].find((o) => o.due && o.since === this.tick && o.team === (side ?? undefined));
     if (s) s.due = false;
+  }
+
+  /** The place given up last went to somebody who waited for it (vacate). */
+  private placeUsed = false;
+
+  private comeInNow(c: Combatant): void {
+    if (c.kind === 'bot') this.useDue(c.faction);
     this.spawnOrQueue(c);
   }
 
@@ -2798,7 +2811,9 @@ export class Match {
     }
     // Their client stays loaded: a spectator counts for the start gate as a player does.
     const loaded = this.readySlots.has(slot);
+    this.placeUsed = false;
     this.remove(slot);
+    if (this.placeUsed) delete s.due;
     this.spectators.set(slot, s);
     if (loaded) this.readySlots.add(slot);
     // Watching counts as being there (camera input: noteActivity); the clock starts now.
