@@ -81,6 +81,14 @@ const fire = (m: Match, c: Combatant) => {
   press(m, c, 0, 60);
 };
 
+/** A charge spent, its glob landing just there (a shot aimed there would strike what stands before it). */
+const landOn = (m: Match, c: Combatant, p: Vec3) => {
+  const w = c.weapons.get(code())!;
+  w.mag--;
+  const spec = w.def.projectile!;
+  (m as unknown as { deployCover(p: unknown, at: Vec3, cover: unknown): void }).deployCover({ by: c, side: c.faction, owner: c.slot, weapon: FOAM, spec, vel: { x: 1, y: 0, z: 0 } }, p, spec.cover);
+};
+
 describe('the Barrier Foam Cannon', () => {
   it('sets a wall 2 by 1 m with 120 health where the glob lands, square to the shooter, with its own kind and no planter', () => {
     const { match, me } = yardWith();
@@ -192,42 +200,30 @@ describe('the Barrier Foam Cannon', () => {
   });
 
   it('gives the charge back over the void and on what moves, and doesn\'t set there (B16)', () => {
-    const { match, me } = yardWith();
-    fire(match, me);
-    const spot = { ...foams(match)[0]!.pos };
-    // On a parked vehicle's roof.
-    const v = yardWith([{ id: 'car', kind: 'mount', model: 'troop_truck', position: [spot.x, 0, spot.z], yaw: 0, respawnSeconds: null } as never]);
-    fire(v.match, v.me);
+    const block: MapEntity = { id: 'lift', kind: 'block', position: [20, 0, 8], size: [4, 0.5, 4], yaw: 0, material: 'core.concrete', behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120 } as never;
+    const mover: MapEntity = { id: 'mv', kind: 'mover', position: [20, 0, 8], yaw: 0, blocks: ['lift'], points: [[0, 0, 0], [0, 1.7, 0]], mode: 'pingpong', speed: 1.5, turnSpeed: 45, wait: 1.5, startActive: true } as never;
+    const truck: MapEntity = { id: 'car', kind: 'mount', model: 'troop_truck', position: [20, 0, 8], yaw: 0, respawnSeconds: null } as never;
+    for (const [what, entities, sets] of [['a block', [block], 1], ['a block a mover carries', [block, mover], 0], ['a vehicle', [truck], 0]] as const) {
+      const v = yardWith([...entities]);
+      landOn(v.match, v.me, { x: 20, y: 4, z: 8 });
+      expect(foams(v.match), what).toHaveLength(sets);
+      expect(mag(v.me), what).toBe(sets ? 3 : 4);
+    }
+    // Past the map's edge, nothing under it.
+    const v = yardWith();
+    landOn(v.match, v.me, { x: 5000, y: 2, z: 0 });
     expect(foams(v.match)).toHaveLength(0);
     expect(mag(v.me)).toBe(4);
-    // Off the edge, nothing under it.
-    const tiles = [{ id: 'p', tile: 'core.platform', x: 0, y: 0, z: 0, rotation: 0 as const }];
-    const deck = new Match(makeMap(tiles, [[0, 0, 0]]), rules);
-    const c = deck.addHuman('me')!;
-    steps(deck, 3);
-    c.weapons.clear();
-    give(c, FOAM);
-    c.yaw = Math.PI / 2;
-    c.pitch = 0.2;
-    press(deck, c, BUTTON_FIRE, 1);
-    expect(mag(c)).toBe(3);
-    steps(deck, 200);
-    expect(foams(deck)).toHaveLength(0);
-    expect(mag(c)).toBe(4);
   });
 
   it('doesn\'t set on a start point (B13)', () => {
-    const { match, me } = yardWith();
-    const start = (match as unknown as { spawnPoints: { pos: Vec3 }[] }).spawnPoints[0]!.pos;
-    for (const c of match.combatants()) if (c !== me) at(c, 30, 12);
-    at(me, start.x + 5, start.z);
-    me.yaw = -Math.PI / 2;
-    me.pitch = -0.32;
-    fire(match, me);
-    for (const f of foams(match)) expect(Math.hypot(f.pos.x - start.x, f.pos.z - start.z)).toBeGreaterThan(1.3);
-    // (Aimed so that it lands on it.)
-    expect(foams(match)).toHaveLength(0);
-    expect(mag(me)).toBe(4);
+    for (const [off, sets] of [[0, 0], [1.2, 0], [2, 1]] as const) {
+      const { match, me } = yardWith();
+      const start = (match as unknown as { spawnPoints: { pos: Vec3 }[] }).spawnPoints[0]!.pos;
+      landOn(match, me, { x: start.x + off + 0.35, y: start.y + 1, z: start.z });
+      expect(foams(match), `${off} m from it`).toHaveLength(sets);
+      expect(mag(me)).toBe(sets ? 3 : 4);
+    }
   });
 
   it('can\'t be taken back with Use', () => {
