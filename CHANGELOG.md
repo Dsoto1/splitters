@@ -73,7 +73,8 @@ made only on a commit that passed CI on a check branch.
 - MapMaker: the Gable Annex's bare west wall can have a blind stone arch or the tall leaded window of its other side (option **West wall**).
 - MapMaker: when the browser refuses a Save, the message now says whether your changes are safe in Open… as a draft, and after a refused Save as a copy, that you're now editing the copy.
 - Fixed: small and large bots now throw grenades and smoke, and shoot a Gravity Inverter in their way, as accurately as medium ones (they aimed from a medium body's height).
-- MapMaker: a big map shows an edit sooner. On St. Jasper's (some 5,000 pieces), undoing the Save of a structure with ten linked copies, or doing it again, takes about half as long as before; with one copy, or moving a set piece, about 30% less.
+- MapMaker: a big map shows an edit sooner. On St. Jasper's (some 5,000 pieces), undoing the Save of a structure with ten linked copies, or doing it again, takes about half as long as before; with one copy, or moving a set piece, about 40% less.
+- Fixed: in MapMaker, dimming a light made its room brighter, because the old light stayed on. A light you change, delete or hide in the outliner now goes out at once, and so do a higher level's lights when you go back down.
 - Fixed: in MapMaker, a ceiling light no longer hangs a few centimetres under its ceiling after you go up a level (until its next edit).
 - Fixed: a thin bright upright line no longer comes and goes in the sky due west (strongest at dusk).
 - Fixed: split screen: a map's indoor sound (a hall, a cellar) plays when any player is inside, not only the first; one inside and one out hear a doorway's mix of both.
