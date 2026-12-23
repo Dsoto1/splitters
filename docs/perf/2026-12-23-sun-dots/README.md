@@ -24,8 +24,24 @@ more, brighter than the reference by over 6 grey levels, in houses j3, q3 and qc
 66 → 0 pixels, Medium 551 and 553 → 0). In the other views what moves behind the window and the arch differs from picture to
 picture, so only solid spots are counted there.
 
-**The cure proposed:** in `sunSkirts.ts` a strip's quad starts at -5 mm instead of 0. No more triangles, no more draws, nothing the
-camera sees. Not built; waits for the lead's word. Not looked at: other hours, real maps, a real graphics card, the open ends the
+**The cure proposed (built since, below):** in `sunSkirts.ts` a strip's quad starts at -5 mm instead of 0. No more triangles, no more draws, nothing the
+camera sees.  Not looked at: other hours, real maps, a real graphics card, the open ends the
 tracer finds on Citadel, Qasr Medina and St. Jasper's (0.1 to 0.8 m each; this doesn't close them).
+
+## Built, and on a real map (21:23 UTC)
+
+`wip/fix-sun-strip-ends` 551c5d0e4, from main f97425a37. A strip laps 5 mm back over its face; on a narrow or slanted face less, so that
+it never leaves the face. The number of strips is main's on six maps; the full 5 mm on 94 % of their length on St. Jasper's, 96 to 98 % on the
+others, under 0.5 mm on 0 to 1 % (a hair crack can still be there).
+
+Maple Court, High and Medium, noon and a low sun (turned by hand), 25 places, 100 frames: ten rooms, five open places, ten
+places 5 m before a strip on a sunlit house wall. Today's strips and the new ones are switched inside one frozen frame, so nothing
+else can differ (the same frame drawn again: 0 pixels in all 100). `maple-court.jpg`, `strip-map.mjs`.
+
+- **Spots of stray sun gone:** in 3 of 40 room frames (81 to 107 pixels, up to 17 grey levels) and in 2 frames of the
+  house walls, inside the room or window seen through the opening (23 and 37 pixels, 10 levels). A further 4 frames change by 1 to 3 pixels.
+- **No new dark line on an outside wall** in any of the 60 outside frames, and nothing gets lighter anywhere (at most 2 levels).
+
+It shows what the lap changes, not whether any spot is left. Software, one player.
 
 To repeat: the houses as in lane A's README, a build, then `node slit-weld.mjs art02_g3 <site dir> <pictures prefix> high|medium`.
