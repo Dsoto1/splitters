@@ -75,6 +75,8 @@ export const BT_ZONE_SECONDS = 20;
 export const BT_FINAL_SECONDS = 40;
 /** Seconds between the two rounds (sides swapped). */
 export const BT_BREAK_SECONDS = 8;
+/** Seconds in a row that an attack nobody is on, with nothing left to come back with, waits before it is lost (a defender there). */
+export const BT_EMPTY_SECONDS = 10;
 /** Defenders respawn this many times slower than the match's respawn delay (attackers take it as it is). */
 export const BT_DEFENDER_RESPAWN = 1.5;
 /** Most attackers counted for capture speed: one alone at 1×, two at 1.5×, three or more at 2×. */
@@ -161,6 +163,8 @@ export function inObjective(o: Pick<BtObjectiveRt, 'kind' | 'pos' | 'radius'>, p
  *   down. The defenders respawn without limit, BT_DEFENDER_RESPAWN times slower.
  * - **Time:** each sector puts its seconds on the clock (its own, else `breakthroughSectorSeconds`). A charge still
  *   burning when the clock runs out plays on (overtime).
+ * - **Nobody on one side:** a round warms up until both sides have had somebody in it; from then on an empty side stops
+ *   its clock and changes nothing else (wait).
  * - **Winning:** the attackers win the round when the last sector falls; the defenders when the clock runs out, or
  *   the pool is spent and the last attacker is down. With `breakthroughSwap` a second round follows with the sides
  *   swapped; a team's score is the sectors it took, and of two teams that took as many, the one that took its last
@@ -178,6 +182,10 @@ export class BreakthroughMode implements ModeLogic {
   readonly fallen: number[] = [];
   /** The tick the clock runs out. */
   clockEnd = 0;
+  /** Both sides have had somebody in this round: it no longer warms up (step). */
+  private begun = false;
+  /** Ticks in a row that nobody has been on an attack with nothing left, a defender there (wait). */
+  private emptyFor = 0;
   /** How the round stands (BT_ROUND_*), and when the next one starts (between rounds). */
   outcome = BT_ROUND_PLAYING;
   restartAt: number | null = null;
@@ -508,6 +516,8 @@ export class BreakthroughMode implements ModeLogic {
     this.behind.clear();
     this.fallen.length = 0;
     this.warnedQuarter = false;
+    this.begun = false;
+    this.emptyFor = 0;
     this.focus = null;
     for (const o of this.objectives) {
       o.state = o.sector === 0 ? BT_OBJ_ACTIVE : BT_OBJ_WAITING;
@@ -534,7 +544,9 @@ export class BreakthroughMode implements ModeLogic {
     }
     if (this.outcome !== BT_ROUND_PLAYING) return;
     const all = host.combatants();
-    if (!all.some((c) => c.faction === this.attackers) || !all.some((c) => c.faction === this.defenders)) {
+    const [attack, defence] = [this.manned(this.attackers), this.manned(this.defenders)];
+    if (!attack || !defence) {
+      if (this.begun) return this.wait(attack, defence);
       // Warm-up until both sides have someone: the clock waits, the pool fills to the team, the fallen come back.
       this.clockEnd++;
       this.pool = Math.max(this.pool, this.perAttacker * this.attackerCount());
@@ -542,6 +554,8 @@ export class BreakthroughMode implements ModeLogic {
       this.fallen.length = 0;
       return;
     }
+    this.begun = true;
+    this.emptyFor = 0;
     const sector = this.sector;
     if (!sector) return;
     for (const o of sector.objectives) {
@@ -555,7 +569,43 @@ export class BreakthroughMode implements ModeLogic {
     // Out of time (a charge still burning plays on), or out of reinforcements with the last attacker down.
     const burning = sector.objectives.some((o) => o.state === BT_OBJ_PLANTED);
     if (host.tick >= this.clockEnd && !burning) return this.endAttack(false);
-    if (this.pool <= 0 && !all.some((c) => c.faction === this.attackers && (c.alive || c.respawnTick < Infinity))) this.endAttack(false);
+    if (this.spent()) this.endAttack(false);
+  }
+
+  /** Somebody is on this side: standing, down or out, or gone with their place still held. */
+  private manned(team: string): boolean {
+    return this.host.combatants().some((c) => c.faction === team);
+  }
+
+  /**
+   * Nothing is left to attack with: no reinforcement, no attacker with a life, and none who watches with a respawn that
+   * was paid for (ModeHost.owed).
+   */
+  private spent(): boolean {
+    const life = (c: Combatant) => c.faction === this.attackers && (c.alive || c.respawnTick < Infinity);
+    return this.pool <= 0 && !this.host.combatants().some(life) && !this.host.owed?.(this.attackers);
+  }
+
+  /**
+   * Both sides have had somebody in this round, and one has nobody now, not even a place still held (owner, 2026-12-23):
+   * it waits as it stands, with its clock, its fuses, its captures, the reinforcements and who waits for one. A spent
+   * attack is over all the same: at once if its last one falls or somebody joins it in vain, and once nobody has been on
+   * it for BT_EMPTY_SECONDS with a defender there.
+   */
+  private wait(attack: boolean, defence: boolean): void {
+    this.clockEnd++;
+    this.behind.clear();
+    for (const o of this.sector?.objectives ?? []) {
+      if (o.state === BT_OBJ_PLANTED) o.blowAt++;
+      o.presence = BT_IN_NOBODY;
+      // A plant or a defuse under way waits too, for as long as they hold still.
+      const c = o.action && this.player(o.action.slot);
+      if (c?.alive && horizontalDistance(c.move.pos, o.action!.from) <= STEADY) o.action!.start++;
+      else o.action = null;
+    }
+    const spent = this.spent();
+    this.emptyFor = spent && !attack && defence ? this.emptyFor + 1 : 0;
+    if (spent && (attack || this.emptyFor >= BT_EMPTY_SECONDS * TICK_RATE)) this.endAttack(false);
   }
 
   /** A zone: attackers alone capture it, a defender in it holds it, defenders alone push it back. */
@@ -823,6 +873,8 @@ export class BreakthroughMode implements ModeLogic {
       c: this.clock() ?? 0,
       ...(this.restartAt !== null ? { w: 1 as const } : {}),
       ...(this.warnedQuarter ? { q: 1 as const } : {}),
+      ...(this.begun ? { b: 1 as const } : {}),
+      ...(this.begun && this.playing && !(this.manned(this.attackers) && this.manned(this.defenders)) ? { e: this.emptyFor } : {}),
       res: [...this.results].map(([team, r]): [string, number, number] => [team, r.sectors, r.timeLeft]),
       ob: this.objectives.map((o): [number, number, number] => [o.state, Math.round(o.progress * 1000), o.state === BT_OBJ_PLANTED ? Math.max(0, o.blowAt - tick) : 0]),
       ...(this.fallen.length ? { f: [...this.fallen] } : {}),
@@ -833,13 +885,15 @@ export class BreakthroughMode implements ModeLogic {
    * Host handoff: carry the round on from a checkpoint's `bt` (Match.resume, after its reset): the round, the sector in
    * play, the pool, each team's attack, the objectives (a burning charge's fuse moved on by the checkpoint's age, its
    * planter unknown), and the clock (or the break between the rounds) from `timeLeft`, the checkpoint's moved on by its
-   * age. A state that doesn't fit this match (another map's objectives, a second round with one) is left out: the
+   * age. (With nobody on one side the round waited, `e`: no time has gone, and the seconds an empty attack has are
+   * counted on.) A state that doesn't fit this match (another map's objectives, a second round with one) is left out: the
    * round starts again, as from an older host. Who fell on the empty pool (`f`, their slots here) waits on: a change of
    * host gives nobody a life.
    */
   restoreBtState(bt: BreakthroughCheckpoint, timeLeft: number): void {
     if (bt.ob.length !== this.objectives.length || bt.r > this.rounds || bt.s > this.sectors.length) return;
     const tick = this.host.tick;
+    if (bt.e !== undefined) timeLeft = bt.c;
     const age = Math.max(0, bt.c - timeLeft) * TICK_RATE;
     this.round = bt.r;
     this.results.clear();
@@ -849,6 +903,8 @@ export class BreakthroughMode implements ModeLogic {
     this.pool = bt.p;
     this.outcome = bt.o;
     this.warnedQuarter = bt.q === 1;
+    this.begun = bt.b === 1;
+    this.emptyFor = bt.e ?? 0;
     bt.ob.forEach(([state, progress, fuse], i) => {
       const o = this.objectives[i]!;
       o.state = state;

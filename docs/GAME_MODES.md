@@ -72,14 +72,17 @@ came over down before, so a side that had just lost a round lost the next on its
 rounds won plus one, or the checkpoint's own (`ModeLogic.roundToPlay`, `Match.handedRound`), as an Elimination round can
 end with no winner (`packages/shared/test/roundHandover.test.ts`).
 
-**Joining while it plays** (`Match.comeIn`; `packages/shared/test/joinAgain.test.ts`): joining never gives a side a life.
+**Joining while it plays** (`Match.comeIn`; `packages/shared/test/joinAgain.test.ts`, and played at random in
+`joinRandom.test.ts`): joining never gives a side a life.
 
 - **Elimination, Bomb, Hostage Rescue**, a round in play: whoever joins, person or bot, waits for the next round, unless
-  somebody of that side who stands makes room in the same moment; a place is taken as it is, standing or fallen. Whoever
-  fell in the round and joins again (Spectate, then Join game) stays out in any case, and a bot that is out makes room
-  for them first.
-- **Zombies, Horde:** whoever fell in the wave and joins again waits for the next, and so does a bot in their place; a
-  first join plays at once.
+  somebody of that side who stands makes room in the same moment; a place is taken as it is, standing or fallen. For
+  whoever fell in the round and joins again (Spectate, then Join game) a bot that is out makes room first; one that
+  stands goes only when their side has no other, and leaves them its place.
+- **Zombies, Horde:** the same in a wave, but a first join plays at once. Whoever fell in the wave and joins again waits
+  for the next, and so does a bot in their place. Whoever left it standing left their life to the bot in their place:
+  joining again they get the place of a bot that stands, or wait for the next wave when all of them have fallen. With no
+  bot in their place it is still theirs, unless a fallen friend joined again in the very moment they left and has it.
 - **Modes with respawns:** a person who left play and joins again in the same match waits the respawn delay, with no
   death counted; a first join, and the bot that fills a place, come in at once. Whoever has watched since before play
   began (Match setup, the countdown) hasn't played yet: theirs is a first join.
@@ -91,8 +94,9 @@ end with no winner (`packages/shared/test/roundHandover.test.ts`).
 - **On a new connection** the same holds: whoever's link closed while they watched, or whose held place ran out, joins
   again under their key and is no newcomer (`Match.leavers`: the latest 64 to go, until the next match; a change of host
   takes them along). A place that ran out stays with the bot in it, with its score: the player starts a new one.
-- **At once, as ever:** the first on an empty side, the warm-up, the break, between matches. A change of host is no
-  joining. Whoever waits without having had a body yet looks from their side's first spawn point.
+- **At once, as ever:** the first on an empty side, the warm-up, the break, between matches. (Not on Breakthrough's empty
+  pool: an attack with nobody on it gets no life from whoever joins it, see its "Nobody on one side".) A change of host is
+  no joining. Whoever waits without having had a body yet looks from their side's first spawn point.
 
 **Awards** (sim/awards.ts), on the scoreboard at the end of every match (any mode), each to one player still in it
 (ties to the lower slot; an award nobody earned isn't given):
@@ -738,6 +742,27 @@ v29).
   else the match's *Sector time*, 4 min by default). Out of time, the
   defenders win; a charge still burning plays on until it goes off or is
   defused (overtime).
+- **Nobody on one side** (a match without bots; owner, 2026-12-23). A round
+  warms up until both sides have had somebody in it: the clock waits, the
+  pool fills to the attacking team, the fallen come back. From then on a
+  side with nobody on it stops the round as it stands: the clock, a burning
+  fuse, a plant or defuse under way (as long as they hold still), the
+  captures. Reinforcements, respawns paid for and the order of the fallen
+  stay as they are: nobody's leaving ever refills the pool. A player whose
+  link broke keeps their place for 60 s and is there as long, with the clock
+  running. The defenders win an attack nobody is on after 10 s in a row with
+  a defender there and nothing left to attack with: no attacker, no
+  reinforcement, no respawn paid for (it counts for as long as its owner
+  watches, and for a minute once they are gone from the match). The 10 s
+  start again as soon as one of these changes. As long as such a respawn is
+  waited for, an attack whose people are there but all out goes on too, its
+  clock running. A spent attack that somebody joins in vain, or whose last
+  one falls with no defender there, is over at once. A change of host
+  changes none of this and starts neither the 10 s nor that minute again;
+  as everybody has to find the new host first, whoever was still watching
+  has a whole minute from it on, and places are held for two
+  (`packages/shared/test/breakthrough.test.ts`, and at random in
+  `joinRandom.test.ts`).
 - **Second round** (optional): the sides swap after an 8 s break. Each
   team scores the sectors it took (a full breakthrough counts every
   sector); more sectors wins, then the team that took its last with more
@@ -907,6 +932,9 @@ the teams stay even (a random bot on the team joined moves the other way, at the
   checkpoint keeps the lock). A new match (the next one, a restart) opens them again. The host checks the lock when a
   request comes and again when the move would be made; a switch still waiting at the lock, or at the match's end,
   expires with a message, and nobody (player or bot) moves. The pause menu shows "Teams locked for this match".
+- **A switch brings no side a life.** To a side with no reinforcements left (Breakthrough) it is made only for a bot of
+  theirs that stands or is coming back (another one if the bot set aside for it has fallen since); with none it is
+  called off: "Switch called off: Blue has no reinforcements left".
 - **Points stay where they were earned.** Team Deathmatch's score is a ledger (`Match.teamScores`): each kill (and
   Roulette's bonus kills, the Leader variant's bounties) is credited to the killer's team as it happens. A switch,
   spectating, leaving, coming back or a bot taking a place never moves points between teams; a new match starts 0-0.

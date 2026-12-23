@@ -1,0 +1,107 @@
+diff --git a/packages/shared/src/sim/spawns.ts b/packages/shared/src/sim/spawns.ts
+index 09df0e0c6..205b39154 100644
+--- a/packages/shared/src/sim/spawns.ts
++++ b/packages/shared/src/sim/spawns.ts
+@@ -136,7 +136,7 @@ export function leaderSpotSafe(pos: Vec3, c: Pick<SpawnChoice, 'tick' | 'enemies
+   }
+   near.sort((a, b) => a.d - b.d);
+   const head = { x: pos.x, y: pos.y + 1.6, z: pos.z };
+-  for (const e of near.slice(0, W.sightEnemies)) if (c.sees({ x: e.p.x, y: e.p.y + 1.6, z: e.p.z }, head)) return false;
++  for (const e of near.slice(0, W.sightEnemies)) if (SPAWN_PROBE.rays++ >= 0 && c.sees({ x: e.p.x, y: e.p.y + 1.6, z: e.p.z }, head)) return false;
+   return true;
+ }
+ 
+@@ -195,7 +195,9 @@ export function spawnScore(sp: SpawnSpot, c: SpawnChoice): number {
+ export function pickSpawn(c: SpawnChoice): number {
+   const n = c.candidates.length;
+   if (n === 0) return -1;
+-  const scored: { i: number; s: number; seen: number }[] = [];
++  const began = SPAWN_PROBE.count ? performance.now() : 0;
++  const rays0 = SPAWN_PROBE.rays;
++  const scored: { i: number; s: number; seen: number; looked?: boolean }[] = [];
+   // Every player their own spawn point (owner, 2026-11-18: "not all clumped on one another"): a point someone stands on,
+   // or one given out this tick, is never picked while a free one is left. (Before, the sight check below ran on the best
+   // few only, so on a small map where every free point was in someone's view, an occupied point that was never
+@@ -210,21 +212,30 @@ export function pickSpawn(c: SpawnChoice): number {
+   scored.sort((a, b) => b.s - a.s || a.i - b.i);
+   const checked = Math.min(scored.length, W.sightCandidates);
+   if (c.sees) {
+-    for (const s of scored.slice(0, checked)) {
++    const look = (s: (typeof scored)[number]) => {
+       s.seen = seenBy(c.candidates[s.i]!, c);
+       s.s -= s.seen * W.seenPenalty;
++      s.looked = true;
++    };
++    for (const s of scored.slice(0, checked)) look(s);
++    const [few, margin] = c.party?.length ? [checked, W.partyMargin] : [W.safeFew, W.margin];
++    for (;;) {
++      scored.sort((a, b) => b.s - a.s || a.i - b.i);
++      const next = LOOK_ON ? scored.slice(0, few).find((s) => !s.looked && s.s >= scored[0]!.s - margin) : null;
++      if (!next) break;
++      look(next);
+     }
+-    scored.sort((a, b) => b.s - a.s || a.i - b.i);
+   }
+   // The safest few: within `margin` of the best (and checked for sight lines when there were any to check), none
+   // with an enemy much nearer than the best's nearest (a random pick never puts anyone in someone's lap), none seen
+   // when the best isn't.
++  if (SPAWN_PROBE.count) SPAWN_PROBE.picks.push([c.tick, n, SPAWN_PROBE.rays - rays0, performance.now() - began, scored.filter((x) => x.looked).length, c.sees ? +!scored[0]!.looked : 0]);
+   if (SPAWN_PROBE.on) {
+     // Measuring only: which points were looked at for enemies in sight, and which would lead had all of them been.
+     const order = scored.map((x) => ({ i: x.i, cheap: x.s + x.seen * W.seenPenalty }));
+     order.sort((a, b) => b.cheap - a.cheap || a.i - b.i);
+     const full = order.map((x) => ({ i: x.i, s: x.cheap - seenBy(c.candidates[x.i]!, c) * W.seenPenalty })).sort((a, b) => b.s - a.s || a.i - b.i);
+-    SPAWN_PROBE.last = { looked: new Set(c.sees ? order.slice(0, checked).map((x) => c.candidates[x.i]!) : c.candidates), all: order.length, full: c.candidates[full[0]!.i]! };
++    SPAWN_PROBE.last = { looked: new Set(c.sees ? scored.filter((x) => x.looked).map((x) => c.candidates[x.i]!) : c.candidates), all: order.length, full: c.candidates[full[0]!.i]! };
+   }
+   const top = scored[0]!;
+   const safeAt = Math.min(W.enemyRange, nearestEnemy(c.candidates[top.i]!, c)) * 0.7;
+@@ -242,7 +253,9 @@ export function pickSpawn(c: SpawnChoice): number {
+ }
+ 
+ /** Measuring only (tools/bots/starts.ts). */
+-export const SPAWN_PROBE: { on: boolean; last: { looked: Set<SpawnSpot>; all: number; full: SpawnSpot } | null } = { on: false, last: null };
++export const SPAWN_PROBE: { on: boolean; last: { looked: Set<SpawnSpot>; all: number; full: SpawnSpot } | null; count: boolean; rays: number; picks: number[][] } = { on: false, last: null, count: false, rays: 0, picks: [] };
++/** SPAWN_LOOK=off: as today, the best few only. */
++const LOOK_ON = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.SPAWN_LOOK !== 'off';
+ 
+ /** How many of a point's `sightEnemies` nearest enemies within `range` have a clear line to it (a ray each). */
+ function seenBy(sp: SpawnSpot, c: Pick<SpawnChoice, 'enemies' | 'sees'>, range: number = W.sightRange): number {
+@@ -255,7 +268,7 @@ function seenBy(sp: SpawnSpot, c: Pick<SpawnChoice, 'enemies' | 'sees'>, range:
+   near.sort((a, b) => a.d - b.d);
+   const head = { x: sp.pos.x, y: sp.pos.y + 1.6, z: sp.pos.z };
+   let seen = 0;
+-  for (const e of near.slice(0, W.sightEnemies)) if (c.sees({ x: e.p.x, y: e.p.y + 1.6, z: e.p.z }, head)) seen++;
++  for (const e of near.slice(0, W.sightEnemies)) if (SPAWN_PROBE.rays++ >= 0 && c.sees({ x: e.p.x, y: e.p.y + 1.6, z: e.p.z }, head)) seen++;
+   return seen;
+ }
+ 
+diff --git a/tools/bots/modes.ts b/tools/bots/modes.ts
+index adba0149a..1df919953 100644
+--- a/tools/bots/modes.ts
++++ b/tools/bots/modes.ts
+@@ -22,6 +22,7 @@ import { BOT_DIFFICULTIES, ProfileDealer, TICK_RATE, initPhysics, isGameMode, is
+ import { Match, initNavigation } from '../../packages/shared/src/match.ts';
+ import { QUICK_MAPS, QUICK_MODES, quickSetup, type QuickMode } from '../../packages/client/src/frontend/quickPlay.ts';
+ import { watchStarts } from './starts.ts';
++import { SPAWN_PROBE } from '../../packages/shared/src/sim/spawns.ts';
+ import { readPropMesh } from '../../packages/server/src/propMeshes.ts';
+ 
+ const flags = process.argv.slice(2).filter((a) => a.startsWith('--'));
+@@ -96,6 +97,8 @@ function play(id: string, text: string, seed: number): Any {
+   const capMin = Number(opt('cap', '0')) || (rules.timeLimitSeconds > 0 ? rules.timeLimitSeconds / 60 + 4 : mode === 'core.breakthrough' ? 45 : mode === 'core.forts' ? 15 : 20);
+   const capTicks = Math.round(capMin * 60 * TICK_RATE);
+   const start = match.tick;
++  if (flags.includes('--picks')) SPAWN_PROBE.count = true;
++  SPAWN_PROBE.picks = [];
+   const startRows = flags.includes('--starts') ? watchStarts(match) : null;
+ 
+   // --- per life: spawn, first contact, contacts
+@@ -357,6 +360,7 @@ function play(id: string, text: string, seed: number): Any {
+     lifeLens: lifeLens.map(r1),
+     lives,
+     ...(startRows ? { starts: startRows } : {}),
++    ...(SPAWN_PROBE.count ? { picks: SPAWN_PROBE.picks } : {}),
+     fightShare: aliveTicks ? r1((100 * fightTicks) / aliveTicks) : 0,
+     obj,
+   };

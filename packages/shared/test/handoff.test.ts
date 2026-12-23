@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DEFAULT_RULES, FORT_MAX_PIECES, HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MAX_CHECKPOINT_CHARS, handoffKey, initPhysics, keepJoining, parseCheckpoint, parseClientMessage, type JoinTry, type MatchCheckpoint } from '../src/index.ts';
-import { BotFiller, HostControl, Match, initNavigation } from '../src/match.ts';
+import { DEFAULT_RULES, FORT_MAX_PIECES, HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, JET, MAX_CHECKPOINT_CHARS, getWeapon, handoffKey, initPhysics, keepJoining, parseCheckpoint, parseClientMessage, weaponCode, type JoinTry, type MatchCheckpoint } from '../src/index.ts';
+import { BotFiller, HostControl, Match, initNavigation, type Combatant } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -134,7 +134,7 @@ describe('host handoff checkpoints', () => {
     const { cp } = hostMatch();
     const read = (more: object) => parseCheckpoint(JSON.parse(JSON.stringify({ ...cp, ...more })))!;
     const key = (i: number) => handoffKey(`pk:${i}`);
-    const all = { key: key(0), succ: 1, team: 'embers', out: 1, due: 1, k: 7, d: 2, x: 1, o: 3, a: 4 };
+    const all = { key: key(0), succ: 1, team: 'embers', out: 1, due: 1, g: 30, k: 7, d: 2, x: 1, o: 3, a: 4 };
     const many = Array.from({ length: 64 }, (_, i) => ({ key: key(i), k: 1 }));
     for (const lf of [[all], [{ key: key(1), out: 1 }, all, { key: key(2), due: 1 }], many]) expect(read({ lf })).toEqual({ ...read({}), lf });
     // (What a newer host may add is passed over.)
@@ -145,7 +145,7 @@ describe('host handoff checkpoints', () => {
       ...[null, 3, 'Ann', [], {}, [key(2), 1, 7]].map(beside),
       ...['pk:p_annkey1234', key(2).slice(0, 20), 'h:no such key', 7, null].map((k) => beside({ key: k, k: 1 })),
       ...[{ team: null }, { team: '' }, { team: 1 }, { team: 'a team' }, { out: 0 }, { out: true }, { out: 9 }, { due: 'yes' }, { succ: 2 }].map((o) => beside({ key: key(2), ...o })),
-      ...['k', 'd', 'x', 'o', 'a'].flatMap((f) => [-1, 1.5, '7', 1e9, null, [7]].map((n) => beside({ key: key(2), [f]: n }))),
+      ...['g', 'k', 'd', 'x', 'o', 'a'].flatMap((f) => [-1, 1.5, '7', 1e9, null, [7]].map((n) => beside({ key: key(2), [f]: n }))),
       beside({ key: key(1), d: 1 }),
       [{ key: key(1), succ: 1 }, all],
       [...many, { key: key(64), k: 1 }],
@@ -240,6 +240,125 @@ describe('host handoff checkpoints', () => {
     // And it plays on.
     for (let i = 0; i < 20; i++) match.step();
     expect(match.phase).toBe('playing');
+  });
+
+  describe('what each player carries comes over as it was (`kit`)', () => {
+    /** Ann (who hosts next) and Bo (whose place is kept) as the old host had them after `set`, and the same two with the next host. */
+    function over(set: (c: Combatant, name: 'Ann' | 'Bo') => void, o: { rules?: Partial<MatchCheckpoint['rules']>; record?: (cp: MatchCheckpoint) => void } = {}) {
+      const { match, ann, bo, host, cp } = hostMatch();
+      if (o.rules) match.setRules(o.rules);
+      set(ann, 'Ann');
+      set(bo, 'Bo');
+      const keys = new Map([[host.slot, 'pk:p_hostkey123'], [ann.slot, 'pk:p_annkey1234'], [bo.slot, 'sub:bo-account']]);
+      const record = (m: Match, k: Map<number, string>, successor: number) => {
+        const sent = { ...cp, rules: m.rules, players: m.checkpointPlayers((c) => (k.has(c.slot) ? handoffKey(k.get(c.slot)!) : (c.away?.key ?? null)), successor) };
+        o.record?.(sent);
+        return parseCheckpoint(JSON.stringify(sent))!;
+      };
+      const next = (sent: MatchCheckpoint) => {
+        const m = new Match(yard(), sent.rules, 9, { startGate: true });
+        const bots = new BotFiller(m);
+        const me = bots.restore(sent, sent.fill, { name: 'Ann' })!;
+        m.resume(sent.phase, sent.timeLeft, sent.teams);
+        return { m, me, bo: bots.reclaim(handoffKey('sub:bo-account'), 'Bo')! };
+      };
+      const first = next(record(match, keys, ann.slot));
+      // Ann's page goes on hosting, then hands over to a page that plays her place again: the same once more.
+      const second = next(record(first.m, new Map([[first.me.slot, 'pk:p_annkey1234'], [first.bo.slot, 'sub:bo-account']]), first.me.slot));
+      return { before: { ann, bo }, after: first, twice: second };
+    }
+    const holds = (c: Combatant, id: string) => c.weapons.get(weaponCode(getWeapon(id)));
+    const hold = (c: Combatant, id: string, extra: object = {}) => {
+      const def = getWeapon(id);
+      c.weapons.set(weaponCode(def), { def, mag: def.magazine, reserve: 0, alt: 0, ...extra });
+      c.current = weaponCode(def);
+    };
+
+    it('underbarrel grenades and the axe\'s blunderbuss: none, some, all', () => {
+      for (const [id, max] of [['core.rifle', 4], ['core.battle_axe', 2]] as const) {
+        expect(getWeapon(id).alt).toMatchObject({ ammo: 'own', max });
+        for (const n of [0, 1, max]) {
+          const { after, twice } = over((c) => hold(c, id, { alt: n }));
+          for (const c of [after.me, after.bo, twice.me, twice.bo]) expect(holds(c, id)!.alt, `${id} ${n} of ${max}`).toBe(n);
+        }
+      }
+    });
+
+    it('grenades in hand: none stays none, more than a new life has stays more, of their kind', () => {
+      expect(DEFAULT_RULES['core.tdm'].startingGrenades).toBe(1);
+      for (const t of [null, { kind: 'frag', count: 1 }, { kind: 'frag', count: 4 }, { kind: 'mine', count: 2 }] as const) {
+        const { after, twice } = over((c) => (c.throwable = t && { ...t }));
+        for (const c of [after.me, after.bo, twice.me, twice.bo]) expect(c.throwable, JSON.stringify(t)).toEqual(t);
+      }
+    });
+
+    it('a pair keeps its second gun and that magazine, an empty one too; one gun stays one', () => {
+      for (const mag of [5, 0]) {
+        const { after, twice } = over((c) => hold(c, 'core.pistol', { off: { mag } }));
+        for (const c of [after.me, after.bo, twice.me, twice.bo]) expect(holds(c, 'core.pistol')!.off, String(mag)).toEqual({ mag });
+      }
+      const { after } = over((c) => hold(c, 'core.pistol'));
+      expect(holds(after.me, 'core.pistol')!.off).toBeUndefined();
+      // Where the match allows no pairs there is none to bring.
+      const one = over((c) => hold(c, 'core.pistol', { off: { mag: 5 } }), { rules: { akimbo: false } });
+      expect(holds(one.after.me, 'core.pistol')!.off).toBeUndefined();
+    });
+
+    it('a worn shield stays worn, a whole one whole', () => {
+      const { after, twice } = over((c, name) => hold(c, 'core.riot_shield', name === 'Ann' ? { wear: 0.4 } : {}));
+      for (const c of [after.me, twice.me]) expect(holds(c, 'core.riot_shield')!.wear).toBe(0.4);
+      for (const c of [after.bo, twice.bo]) expect(holds(c, 'core.riot_shield')!.wear).toBeUndefined();
+    });
+
+    it('a jetpack with the fuel it had, and a glider; who has none gets none', () => {
+      const { after, twice } = over((c, name) => {
+        if (name === 'Ann') c.jetFuel = 100;
+        else c.glider = true;
+      });
+      for (const c of [after.me, twice.me]) expect([c.jetFuel, c.glider]).toEqual([100, undefined]);
+      for (const c of [after.bo, twice.bo]) expect([c.jetFuel, c.glider]).toEqual([null, true]);
+    });
+
+    it('an older host says nothing of it: full second magazines and a new life\'s grenades, as before', () => {
+      const old = (cp: MatchCheckpoint) => cp.players.forEach((p) => delete p.kit);
+      const { after } = over((c) => {
+        hold(c, 'core.rifle', { alt: 1 });
+        hold(c, 'core.pistol', { off: { mag: 5 } });
+        c.throwable = null;
+        c.glider = true;
+      }, { record: old });
+      for (const c of [after.me, after.bo]) {
+        expect(holds(c, 'core.rifle')!.alt).toBe(4);
+        expect(holds(c, 'core.pistol')!.off).toBeUndefined();
+        expect(c.throwable).toEqual({ kind: 'frag', count: 1 });
+        expect(c.glider).toBeUndefined();
+      }
+    });
+
+    it('each thing is checked by itself: one that is off is left out alone, too much is cut to what the weapon holds', () => {
+      const { cp } = hostMatch();
+      const read = (kit: unknown) => parseCheckpoint({ ...cp, players: [{ ...cp.players[0], kit }] })!.players[0]!.kit;
+      expect(read('junk')).toBeUndefined();
+      expect(read([])).toBeUndefined();
+      expect(read({})).toEqual({});
+      expect(read({ a: [['core.rifle', 2], ['core.rifle'], 'x', [5, 5], ['core.smg', 'y']], p: {}, s: [['core.riot_shield', 7]], g: ['frag', 0], j: 'full', gl: 2 })).toEqual({ a: [['core.rifle', 2]], s: [['core.riot_shield', 1]] });
+      expect(read({ g: ['frag', 2], j: 50, gl: 1, p: [['core.pistol', 0]] })).toEqual({ g: ['frag', 2], j: 50, gl: 1, p: [['core.pistol', 0]] });
+      const { after } = over((c) => hold(c, 'core.rifle'), {
+        record: (sent) => sent.players.forEach((p) => {
+          p.w = [['core.rifle', 30, 0], ['core.pistol', 5, 0]];
+          p.kit = { a: [['core.rifle', 99], ['core.pistol', 3]], p: [['core.pistol', 99], ['core.rifle', 3]], s: [['core.pistol', 0.5]], g: ['frag', 99], j: 9999 };
+        }),
+      });
+      expect(holds(after.me, 'core.rifle')).toMatchObject({ alt: 4 });
+      expect(holds(after.me, 'core.rifle')!.off).toBeUndefined();
+      expect(holds(after.me, 'core.pistol')).toMatchObject({ alt: 0, off: { mag: getWeapon('core.pistol').magazine } });
+      expect(holds(after.me, 'core.pistol')!.wear).toBeUndefined();
+      expect(after.me.throwable).toEqual({ kind: 'frag', count: 4 });
+      expect(after.me.jetFuel).toBe(JET.max);
+      // A kind of grenade this build doesn't have: none.
+      const odd = over(() => undefined, { record: (sent) => sent.players.forEach((p) => (p.kit = { g: ['kazoo', 2] })) });
+      expect(odd.after.me.throwable).toBeNull();
+    });
   });
 
   it('objective modes get their team scores back', () => {

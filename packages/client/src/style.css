@@ -2428,6 +2428,11 @@ html.tc-left #touch-ui .tc-pad { left: auto; right: calc(18px + env(safe-area-in
 #touch-ui .tc-orders[hidden] { display: none; }
 #touch-ui .tc-chat { left: calc(60px + env(safe-area-inset-left)); top: 8px; width: 52px; height: 44px; border-radius: 8px; font-size: 12px; }
 #touch-ui .tc-chat[hidden] { display: none; }
+/* After the match on a short screen: beside the final board (top right), not on its title; away for the results card, which is as wide as the screen. */
+@media (max-height: 520px) {
+  :root:has(#hud.sb-final) #touch-ui .tc-chat { left: auto; right: calc(8px + env(safe-area-inset-right)); }
+  :root:has(#hud.progress-on) #touch-ui .tc-chat { visibility: hidden; }
+}
 /* Ping (the ping wheel), under the pause button: team and co-op matches only. */
 #touch-ui .tc-ping { left: calc(8px + env(safe-area-inset-left)); top: 60px; width: 44px; height: 44px; border-radius: 8px; font-size: 11px; }
 #touch-ui .tc-ping[hidden] { display: none; }
@@ -2678,7 +2683,7 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
 #match-progress .mp-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; margin: 8px 0 10px; }
 #match-progress .mp-stats div { display: flex; flex-direction: column; padding: 6px 8px; background: rgba(255, 255, 255, 0.04); border-radius: 3px; }
 #match-progress .mp-stats b { font-size: 18px; }
-#match-progress .mp-stats span { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+#match-progress .mp-stats span { color: var(--muted); font-size: 10px; line-height: 1.15; text-transform: uppercase; letter-spacing: 0.04em; }
 #match-progress .mp-unlocks { display: flex; flex-direction: column; gap: 6px; margin: 2px 0 8px; padding: 8px 0 0; border-top: 1px solid var(--line); }
 #match-progress .mp-unlocks h4 { color: #ffc93c; }
 #match-progress .mp-unlocks.some h4 { font-size: 17px; }
@@ -2748,6 +2753,19 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
   #match-progress .mp-next { margin-bottom: 4px; padding: 3px 6px; gap: 2px; }
   #match-progress .mp-next-item .up-pic { width: 32px; height: 20px; }
 }
+/* What the match unlocked, in sight with the vote under the card (CARD-ON-A-PHONE): on a short screen it stands beside the
+   XP and the level, three to a row; on a taller one five cards or more take one row of a wider card. */
+@media (max-height: 520px) and (min-width: 640px) {
+  #hud.vote-on #match-progress:not([hidden]) { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 5fr); grid-template-rows: auto auto auto minmax(min-content, 1fr); column-gap: 14px; }
+  #hud.vote-on #match-progress > * { grid-column: 1 / -1; }
+  #hud.vote-on #match-progress > :is(.mp-head, .mp-lines, .mp-level, .mp-up) { grid-column: 1; }
+  #hud.vote-on #match-progress > .mp-unlocks { grid-column: 2; grid-row: 1 / span 4; margin: 0 0 4px; padding: 0; border-top: 0; }
+}
+@media (min-height: 521px) and (min-width: 780px) {
+  #hud.vote-on #match-progress:has(.mp-unlock:nth-child(5)) { width: min(740px, calc(100vw - 32px)); }
+  #hud.vote-on #match-progress:has(.mp-unlock:nth-child(5)) .mp-cards { flex-wrap: nowrap; }
+  #hud.vote-on #match-progress:has(.mp-unlock:nth-child(5)) .mp-unlock { flex: 1 1 0; min-width: 0; }
+}
 /* A phone upright: the level line wraps, the number under the bar. */
 @media (max-width: 520px) {
   #match-progress .mp-level { grid-template-columns: auto 1fr; }
@@ -2767,6 +2785,12 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
   #match-progress .mp-unlock b { align-self: start; font-size: 12px; }
   #match-progress .mp-unlock.mp-more { flex: 0 1 auto; padding: 3px 10px; }
   #match-progress .mp-unlock.mp-more b { grid-row: 1 / span 2; font-size: 18px; }
+}
+/* (Beside the XP, above the vote: smaller pictures, so two rows of cards end above the choices.) */
+@media (max-height: 520px) and (min-width: 640px) {
+  #hud.vote-on #match-progress .mp-unlock { max-width: calc(50% - 3px); padding: 2px 6px 2px 2px; }
+  #hud.vote-on #match-progress .mp-unlock .up-pic { width: 48px; height: 30px; }
+  #hud.vote-on #match-progress .mp-unlock .up-pic.atlas .spr { inset: 0 9px; }
 }
 .award { display: flex; align-items: center; gap: 8px; min-width: 180px; padding: 6px 10px 6px 6px; background: #1c2333; text-align: left; border-left: 4px solid transparent; }
 .award b { display: block; font: 700 15px var(--font-display); }

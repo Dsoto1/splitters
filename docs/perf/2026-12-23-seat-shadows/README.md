@@ -1,6 +1,6 @@
 # The second view's shadows in split screen on High: a caster only where it can show
 
-Perf session, 23 Dec 2026, last added to 08:57 UTC. Branch `wip/fix-seat-cascade-rule` 3ccb683f1, from main 10138c591.
+Perf session, 23 Dec 2026, last added to 12:56 UTC. Branch `wip/fix-seat-cascade-rule` 3ccb683f1, from main 10138c591.
 **Software drawing:** pictures and counts, nothing about frame rate.
 
 ## In short
@@ -9,7 +9,8 @@ Perf session, 23 Dec 2026, last added to 08:57 UTC. Branch `wip/fix-seat-cascade
   shadow can't show. The second view's had no such rule and drew every caster into all three. Now it asks the same rule.
 - **Sunstone Crag: no shadow is missing with the rule.** Far trees look different, and there the rule is right: they now match
   the first view's own picture.
-- St. Jasper's and Market Town: to come. How much it saves: being counted again (below).
+- **St. Jasper's and Market Town, as far as drawn: the same.** What changes most is the edges of trees' shadows (below).
+- **The second map draws 45 to 74 % less:** 63 % fewer draws on Sunstone Crag, 74 % on St. Jasper's, 45 % on Market Town.
 
 ## The pictures, Sunstone Crag
 
@@ -33,20 +34,73 @@ The map's own sun stands about 9 degrees up, the second one about 12: the day is
   sets of each tree are drawn over each other and its crown is too dark.
 - `sunstone-low-sun.jpg`: place 1 under the second sun, laid out as the first two rows of the day sheet.
 
+## St. Jasper's and Market Town
+
+The run ended at its time limit: 9 of 12 frames on St. Jasper's, 3 of 12 on Market Town. Control 0 to 6 pixels everywhere.
+
+- **Market Town by day:** 0, 3,902 and 4,186 pixels. The 3,902 are the edge of a tree's shadow on the cobbles
+  (`market-town-day.jpg`: without, with, the first view, the difference). There 270 pixels differ from the first view's own
+  picture with the rule, 2,501 without it.
+- **St. Jasper's by day:** 47 to 197 pixels in each of six frames; not looked at one by one.
+- **St. Jasper's, the sun lowered:** 60, 3,260 and 3,259 pixels. The larger ones are a strip of road and a spot by a door
+  (`st-jaspers-strip.jpg`, enlarged: without left, with right). Letting the left-out shapes back in by halves named them:
+  five, each a tree's shadow set for another part of the map (maple, oak, pine). No building or prop among them.
+
 ## A fault the pictures caught
 
 The first version (2ae6ca98d) lost a crate's shadow near the second player: 23,522 pixels at place 1. A prop placed many times
 draws its copies through a low-detail shape parked far under the map; only its source says it has copies, so the rule judged it
 by its parked place. Cured in 3ccb683f1, with a test that failed first. Whether the first view's own rule loses such shadows on
-main (LOD-SHADOW) is a question of its own: in these pictures letting those shapes in changed nothing.
+main is the next part.
+
+## LOD-SHADOW: the first view's own rule, on main
+
+Main 04b5b43ac, Sunstone Crag, High, one player, looked at only; nothing is changed. The view stands 4 m beyond the distance where
+such a prop goes to its lower level; the same frame as it is, with the parked shapes let in, and as it is again.
+
+| Prop | Distance | Pixels that change | Control |
+|---|---:|---:|---:|
+| Red steel drum | 24 m | 352 | 1 |
+| Pine crate | 24 m | 136 | 0 |
+| Long pine crate | 38 m | 65 | 1 |
+
+**So main loses these shadows, for one player too.** They are small in the picture (`lod-shadow-sunstone.jpg`: drum above, crate
+below; today left, let in right). On this map 8 placed props in 3 kinds can have it. Letting them in cost 3 more shadow draws
+in the frame. Market Town and St. Jasper's: to come.
 
 ## How much it saves
 
-**Written off:** 62 % of the second map's draws on Sunstone Crag, 72 % on St. Jasper's, 39 % on Market Town. They counted the
-parked shapes as droppable, so they are too high. To be counted again on 3ccb683f1.
+The same 30 s of walking on a made clock, High, two players, one build (3ccb683f1) with `?perfoff=seatcasters` and without. The
+second view's shadow map, a frame's average:
+
+| | Draws: rule off | on | Saved | Million triangles: off | on | Saved |
+|---|---:|---:|---:|---:|---:|---:|
+| Sunstone Crag | 1,185 | 444 | 63 % | 2.84 | 1.08 | 62 % |
+| St. Jasper's | 1,157 | 300 | 74 % | 4.29 | 1.49 | 65 % |
+| Market Town | 636 | 349 | 45 % | 1.62 | 1.24 | 23 % |
+
+The first view's map is the same with it off and on. The earlier numbers from main (62, 72 and 39 % of the draws) were written
+off as too high; they were close, and a little low, because the rule also leaves near moving things out of the far parts.
+
+**What is left, and what could go next** (nothing built). Still scenery left out by how far off it is, its reach taken from its
+top down to the lowest ground, without the 16 m limit:
+
+| With the rule on | Still scenery, draws | Would go: reach all round | Or along the light only | Scenery left then, million triangles |
+|---|---:|---:|---:|---:|
+| Sunstone Crag | 427 | 45 | 146 | 0.60 |
+| St. Jasper's | 255 | 90 | 100 | 0.84 |
+| Market Town | 189 | 55 | 64 | 0.19 |
+
+So it needs no memory and takes 11 to 35 % of the remaining scenery's draws even the careful way, but it doesn't replace kept
+shadows for the second view: on Sunstone Crag and St. Jasper's more than half of the triangles would still be scenery. On
+Market Town they wouldn't gain much: four fifths of its triangles are not scenery the cache keeps.
+
+The script also counts 420 to 646 draws a frame it can't give to either shadow map, the same off and on. Left out here.
 
 ## To repeat
 
 From a worktree with a build of the branch, `CHROMIUM=<path>`:
 
     node seat-look.mjs <map> <site dir> <pictures prefix>
+    SITE=<site dir> node seat-shadows.mjs <map> high <off|on> 2
+    node lodshadow.mjs <map> <site dir> <pictures prefix>
