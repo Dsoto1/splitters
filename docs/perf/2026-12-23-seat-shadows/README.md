@@ -1,6 +1,6 @@
 # The second view's shadows in split screen on High: a caster only where it can show
 
-Perf session, 23 Dec 2026, last added to 12:08 UTC. Branch `wip/fix-seat-cascade-rule` 3ccb683f1, from main 10138c591.
+Perf session, 23 Dec 2026, last added to 12:56 UTC. Branch `wip/fix-seat-cascade-rule` 3ccb683f1, from main 10138c591.
 **Software drawing:** pictures and counts, nothing about frame rate.
 
 ## In short
@@ -10,7 +10,7 @@ Perf session, 23 Dec 2026, last added to 12:08 UTC. Branch `wip/fix-seat-cascade
 - **Sunstone Crag: no shadow is missing with the rule.** Far trees look different, and there the rule is right: they now match
   the first view's own picture.
 - **St. Jasper's and Market Town, as far as drawn: the same.** What changes most is the edges of trees' shadows (below).
-- How much it saves: being counted again (below).
+- **The second map draws 45 to 74 % less:** 63 % fewer draws on Sunstone Crag, 74 % on St. Jasper's, 45 % on Market Town.
 
 ## The pictures, Sunstone Crag
 
@@ -70,11 +70,37 @@ in the frame. Market Town and St. Jasper's: to come.
 
 ## How much it saves
 
-**Written off:** 62 % of the second map's draws on Sunstone Crag, 72 % on St. Jasper's, 39 % on Market Town. They counted the
-parked shapes as droppable, so they are too high. To be counted again on 3ccb683f1.
+The same 30 s of walking on a made clock, High, two players, one build (3ccb683f1) with `?perfoff=seatcasters` and without. The
+second view's shadow map, a frame's average:
+
+| | Draws: rule off | on | Saved | Million triangles: off | on | Saved |
+|---|---:|---:|---:|---:|---:|---:|
+| Sunstone Crag | 1,185 | 444 | 63 % | 2.84 | 1.08 | 62 % |
+| St. Jasper's | 1,157 | 300 | 74 % | 4.29 | 1.49 | 65 % |
+| Market Town | 636 | 349 | 45 % | 1.62 | 1.24 | 23 % |
+
+The first view's map is the same with it off and on. The earlier numbers from main (62, 72 and 39 % of the draws) were written
+off as too high; they were close, and a little low, because the rule also leaves near moving things out of the far parts.
+
+**What is left, and what could go next** (nothing built). Still scenery left out by how far off it is, its reach taken from its
+top down to the lowest ground, without the 16 m limit:
+
+| With the rule on | Still scenery, draws | Would go: reach all round | Or along the light only | Scenery left then, million triangles |
+|---|---:|---:|---:|---:|
+| Sunstone Crag | 427 | 45 | 146 | 0.60 |
+| St. Jasper's | 255 | 90 | 100 | 0.84 |
+| Market Town | 189 | 55 | 64 | 0.19 |
+
+So it needs no memory and takes 11 to 35 % of the remaining scenery's draws even the careful way, but it doesn't replace kept
+shadows for the second view: on Sunstone Crag and St. Jasper's more than half of the triangles would still be scenery. On
+Market Town they wouldn't gain much: four fifths of its triangles are not scenery the cache keeps.
+
+The script also counts 420 to 646 draws a frame it can't give to either shadow map, the same off and on. Left out here.
 
 ## To repeat
 
 From a worktree with a build of the branch, `CHROMIUM=<path>`:
 
     node seat-look.mjs <map> <site dir> <pictures prefix>
+    SITE=<site dir> node seat-shadows.mjs <map> high <off|on> 2
+    node lodshadow.mjs <map> <site dir> <pictures prefix>
