@@ -508,9 +508,10 @@ A browser-hosted match with friends in no longer has to end with its host
     share a place, or there are more than both sides may have. Without it the successor starts the first build phase again,
     with no forts and the captures kept. The whole checkpoint with 32 players, as JSON and as sent (packed by the link;
     pieces at random places, which pack worst; measured 2026-12-23): no pieces 7.5 KB, 1.6 KB sent; 210 pieces (walls only,
-    all that both sides' points buy) 12.5 and 2.9 KB, all of them damaged 14.6 and 3.8 KB; 400 pieces (the most there may
-    be) 16.7 and 4.0 KB, all damaged 20.1 and 5.6 KB. The largest of the other modes with 32 players, Breakthrough with
-    Fireteams on, is 9.5 and 2.0 KB. A piece placed or hit sends none by itself: it goes with the next one, up to 3 s later.
+    all that the usual 420 points a side buy) 12.5 and 2.9 KB, all of them damaged 14.6 and 3.8 KB; 400 pieces (the most
+    there may be, whatever the points) 16.7 and 4.0 KB, all damaged 20.1 and 5.6 KB. The largest of the other modes with
+    32 players, Breakthrough with Fireteams on, is 9.5 and 2.0 KB. A piece placed or hit sends none by itself: it goes with
+    the next one, up to 3 s later.
   - `c`: beside `zo`, `kh` or `fw`, `timeLeft` as it was sent. The successor's page moves `timeLeft` on by the checkpoint's
     age and leaves `c`, so the difference is that age (`checkpointAge`; `bt` has its own). In a match with no time limit
     `timeLeft` is then the mode's own countdown (the break's seconds, the hill's, the phase's) where it has one; older
