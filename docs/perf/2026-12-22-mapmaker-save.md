@@ -639,6 +639,7 @@ First what a map maker would notice most, then what each would give a moved set 
 | Every map drawn (4) | `4032b904c` | `2848ce527`; six maps again at `5df0065e5` |
 | What the view itself holds, in Node (6) | `ab42c360f` | `e15482852` |
 | The pictures, and the lamps that shine, in Node (4) | `ab42c360f` | `e15482852` |
+| Hidden lamps put out: counted, and the level changes timed (10) | `1b88e1e70` | `9f1a60780` |
 
 `ab42c360f` is the main this change landed on, `e15482852` that main with it: nothing else differs between them but
 notes. The two clients are CI's own builds of those commits (release page `main-latest`, their checksums compared),
@@ -709,5 +710,52 @@ and to 71 with the fix.
 itself, they would take 1.5 s to leave: each mesh is told that its lights changed. A kept lamp that is thrown away did
 that on main: 655,887 notices when Every level goes off, 159 with the fix.
 
-**How long a change of level takes, before and after: still to be measured** (GPT's ask): Ground to the level below and
-back, Every level on and off, on Low, both builds in turn.
+### How long a change of level takes
+
+GPT's ask, timed on 23 December, 04:05 to 04:21 UTC: St. Jasper's on Low, 1280 × 720, the camera as the map opens.
+"Main" is the build of `1b88e1e70`, "the fix" that of `9f1a60780`: in the client's code they differ in `editorView.ts`
+alone, in the shared code in the bots, their paths and the match. One browser each, both open and one at rest; seven
+rounds of the four steps, the builds in turn, the order turned round each time, the first round left out. Given is the
+middle of the other six (least to most). It was run twice:
+
+- **First run:** 3 s between the steps, the page awake, so it draws its few frames a second meanwhile.
+- **Clean run:** garbage collected before each step, the page at rest between the steps.
+
+| In ms | First run, main | First run, the fix | Clean run, main | Clean run, the fix |
+|---|---|---|---|---|
+| **The redraw** | | | | |
+| Ground to the level below | 850 (656 to 1,205) | 480 (315 to 808) | 765 (700 to 1,105) | 346 (330 to 424) |
+| Back to Ground | 1,452 (1,213 to 1,898) | 1,737 (1,419 to 2,063) | 1,687 (1,439 to 2,238) | 1,527 (1,324 to 1,800) |
+| Every level on | 3,854 (3,086 to 4,956) | 3,741 (3,405 to 4,734) | 3,437 (2,972 to 5,125) | 3,709 (3,074 to 4,935) |
+| Every level off | 1,265 (871 to 1,856) | 448 (401 to 775) | 916 (795 to 1,513) | 572 (441 to 671) |
+| All four | 7,503 (6,446 to 8,661) | 6,676 (6,019 to 7,826) | 7,041 (6,093 to 9,003) | 6,227 (5,664 to 7,354) |
+| **Until the next frame is drawn** | | | | |
+| Ground to the level below | 1,080 (852 to 1,468) | 719 (499 to 1,061) | 1,202 (1,097 to 1,730) | 810 (744 to 979) |
+| Back to Ground | 1,506 (1,253 to 1,942) | 1,783 (1,454 to 2,111) | 1,770 (1,498 to 2,325) | 1,617 (1,382 to 1,895) |
+| Every level on | 3,913 (3,126 to 5,011) | 3,807 (3,480 to 4,815) | 3,522 (3,027 to 5,192) | 3,786 (3,144 to 5,042) |
+| Every level off | 1,312 (901 to 1,895) | 480 (431 to 838) | 962 (832 to 1,563) | 623 (477 to 713) |
+| All four | 7,847 (6,770 to 9,073) | 7,059 (6,352 to 8,238) | 7,782 (6,692 to 9,867) | 6,919 (6,271 to 8,012) |
+
+- **Quicker with the fix: the level below and Every level off**, by 370 and 817 ms in the first run, by 419 and 344 in
+  the clean one, and in 23 of the 24 pairs of rounds.
+- **No difference shown: Back to Ground and Every level on.** In the first run Back to Ground was 285 ms slower with
+  the fix (5 rounds of 6). The clean run did not repeat it: 160 ms quicker, slower in 3 rounds of 6. Every level on was
+  113 ms quicker, then 272 slower, while one build's own rounds lie up to 2.2 s apart. Rounds that spread so far cannot
+  show a difference of some tens of ms, so what the fix costs was timed by itself (below).
+- The call itself (`setLevel`, `setShowAll`) takes 4 ms at most on both: it only notes the change, and the redraw comes
+  with the next frame. "Drawn" is when that frame's drawing is given out; the software renderer has it finished 210 to
+  270 ms later, at the level below 570 to 950.
+
+**What the lamps themselves take**, timed inside the same redraws (first run and clean run):
+
+- **What the fix adds** (`lightLamp`): 7.5 and 8.9 ms Back to Ground (5 to 16 in single rounds), where 36 kept lamps
+  come back, 0.2 to 0.25 ms each. 4.9 and 4.2 ms at Every level off (101 lamps out, 4 back), under 1 ms in the other two
+  steps.
+- **What it saves:** the kept lamps that are thrown away took main 253 and 264 ms at the level below (72 lamps), 492 and
+  272 at Every level off (59); with the fix under 1 ms. That is 60 to 80% of what those two steps gained. The rest was
+  not taken apart.
+- Lamps made new take about what they took: the 101 of Every level on 311 and 267 ms on main, 280 and 289 with the fix.
+
+**The machine:** 4 cores and 15 GB, drawing in software (SwiftShader), so a graphics card will give other times. Nothing
+else was at work: 85 to 98% idle just before each build's turn, the one-minute load 1.1 to 2.5, this measurement's own
+work in it.
