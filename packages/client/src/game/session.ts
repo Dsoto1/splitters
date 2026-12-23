@@ -246,6 +246,7 @@ import { PingBoard } from './pings.ts';
 import { CHAT_WHEEL_TYPE, LATCHED_HINT, chatEntries, orderEntries, orderOfPick, pingEntries, squadCallout } from './sayWheels.ts';
 import type { BoardData } from './scoreBoard.ts';
 import { CoverState } from './coverState.ts';
+import { FOAM_COLOR } from './foamWall.ts';
 import { IceBlocks } from './iceBlocks.ts';
 import { AmmoBoxState } from './ammoBoxState.ts';
 import { FortsClient } from './fortsClient.ts';
@@ -298,7 +299,7 @@ import { TriggerLatch, shotDelay } from './triggerLatch.ts';
 import { OwnRounds, settleLate, shotStops } from './ownRounds.ts';
 import { drawOwnShot, hitKickOf, nearness } from './ownShot.ts';
 import { VehiclePrediction, predictVehicles } from './vehiclePrediction.ts';
-import { SessionAudio } from './sessionAudio.ts';
+import { FOAM_SOUNDS, SessionAudio } from './sessionAudio.ts';
 import type { Ear } from '../audio/ears.ts';
 import { topScorer } from '../audio/announcer.ts';
 import { ownLine, streakLine } from './ownLines.ts';
@@ -838,7 +839,10 @@ export class GameSession {
     if (this.carriedDefsOf?.inv !== inv) {
       this.carriedDefsOf = { inv, defs: [...inv.keys()].map((c) => weaponByCode(c)).filter((d): d is WeaponDefinition => !!d) };
       // A shield that plants: its planted model loaded ahead, so it stands drawn the moment it goes down.
-      for (const d of this.carriedDefsOf.defs) if (d.deploy) this.covers?.warm(d.deploy.model);
+      for (const d of this.carriedDefsOf.defs) {
+        if (d.deploy) this.covers?.warm(d.deploy.model);
+        if (d.projectile?.cover) this.covers?.warmFoam();
+      }
     }
     return this.carriedDefsOf.defs;
   }
@@ -1595,6 +1599,7 @@ export class GameSession {
     window.addEventListener(ROOM_LIGHTS_EVENT, () => (roomBox.checked = roomLightsOn()), { signal });
     // A round landing in the level sounds like what it struck (its surface type's sound family: bark knocks, metal rings).
     this.sfx.worldImpact = (from, to) => {
+      if (this.covers?.foamAt(to)) return FOAM_SOUNDS.hit;
       const struck = this.view.surfaceStruck(from, to);
       return impactSoundId(struck ? impactStyle(struck).sound : 'hard');
     };
@@ -3354,7 +3359,14 @@ export class GameSession {
         if (this.scenario.movers.defs.length) this.local.platforms = this.scenario;
         if (this.local.portals.length) this.local.portalOn = this.scenario.portalOn;
         this.mounts = new MountState(loaded.map, physics);
-        this.covers = new CoverState(this.view.scene, physics, (at) => this.view.debris(at, '#b39b6b', 0.7), this.view.models);
+        this.covers = new CoverState(this.view.scene, physics, (at, what) => {
+          if (what === 'foam' || what === 'set') this.sfx.foam(what, at);
+          if (what === 'cover') this.view.debris(at, '#b39b6b', 0.7);
+          else if (what === 'foam') this.view.debris(at, FOAM_COLOR, 0.7, 16, 0.7);
+          else if (what === 'crumbs') this.view.debris(at, FOAM_COLOR, 0.25, 3, 0.4);
+        }, this.view.models);
+        // (The cannon lies on this map: whoever shoots it, the first wall is ready to be drawn.)
+        if (loaded.map.entities.some((e) => e.kind === 'pickup' && e.item === 'core.weapon_barrier_foam')) this.covers.warmFoam();
         this.ammoBoxes = new AmmoBoxState(this.view.scene, physics, this.view.models);
         this.ice = new IceBlocks(this.view.scene, physics, (at, size) => this.view.debris(at, '#d6f1ff', size, 12, 0.8));
         // The last map's Forts client goes with its world (M01e): disposed once (its pieces' and barrier's colliders come
@@ -5795,6 +5807,7 @@ export class GameSession {
         const second = local.paired ? local.offs.get(local.held) : undefined;
         const [busy, busy2] = second ? local.pairReloading() : [local.reloadTicks > 0, false];
         this.hud.setWeapons(local.inventory, local.held, busy, local.alive, handsBusy, second ? { mag: second.mag, reloading: busy2 } : null);
+        if (local.weapon?.projectile?.cover) this.view.foamCharges(local.inventory.get(local.held)?.[0] ?? 0);
       }
       // (With a second gun of the held weapon, the fire-mode key is "both guns" or "one gun".)
       const pairMode = local.pairMode();

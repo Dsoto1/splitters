@@ -11,9 +11,9 @@
 
 export const SYNTH_RATE = 44100;
 
-export type SynthRecipe = 'pistol' | 'rifle' | 'smg' | 'shotgun' | 'sniper' | 'launcher' | 'plasma' | 'swing' | 'dryfire' | 'flame' | 'beep' | 'alarm' | 'laser' | 'railgun' | 'arc' | 'bubble' | 'splat' | 'disc' | 'nail' | 'vortex' | 'freeze' | 'hitmark' | 'hum' | 'hithead' | 'hitarmor' | 'killconfirm' | 'splash' | 'crack' | 'engine' | 'rain' | 'wind' | 'heartbeat' | 'servo' | 'purr' | 'eyehum';
+export type SynthRecipe = 'pistol' | 'rifle' | 'smg' | 'shotgun' | 'sniper' | 'launcher' | 'plasma' | 'swing' | 'dryfire' | 'flame' | 'beep' | 'alarm' | 'laser' | 'railgun' | 'arc' | 'bubble' | 'splat' | 'disc' | 'nail' | 'vortex' | 'freeze' | 'hitmark' | 'hum' | 'hithead' | 'hitarmor' | 'killconfirm' | 'splash' | 'crack' | 'engine' | 'rain' | 'wind' | 'heartbeat' | 'servo' | 'purr' | 'eyehum' | 'foamshot' | 'foamset' | 'foamhit' | 'foambreak';
 
-export const SYNTH_RECIPES: readonly SynthRecipe[] = ['pistol', 'rifle', 'smg', 'shotgun', 'sniper', 'launcher', 'plasma', 'swing', 'dryfire', 'flame', 'beep', 'alarm', 'laser', 'railgun', 'arc', 'bubble', 'splat', 'disc', 'nail', 'vortex', 'freeze', 'hitmark', 'hum', 'hithead', 'hitarmor', 'killconfirm', 'splash', 'crack', 'engine', 'rain', 'wind', 'heartbeat', 'servo', 'purr', 'eyehum'];
+export const SYNTH_RECIPES: readonly SynthRecipe[] = ['pistol', 'rifle', 'smg', 'shotgun', 'sniper', 'launcher', 'plasma', 'swing', 'dryfire', 'flame', 'beep', 'alarm', 'laser', 'railgun', 'arc', 'bubble', 'splat', 'disc', 'nail', 'vortex', 'freeze', 'hitmark', 'hum', 'hithead', 'hitarmor', 'killconfirm', 'splash', 'crack', 'engine', 'rain', 'wind', 'heartbeat', 'servo', 'purr', 'eyehum', 'foamshot', 'foamset', 'foamhit', 'foambreak'];
 
 /** Small seeded PRNG (mulberry32) returning [-1, 1). */
 function noiseSource(seed: number): () => number {
@@ -628,6 +628,84 @@ function renderEyeHum(seed: number): Float32Array<ArrayBuffer> {
   });
 }
 
+/** Foam cannon: a hollow "thoomp" out of a wide tube, wet at its edges. */
+function renderFoamShot(seed: number): Float32Array<ArrayBuffer> {
+  const tube = osc();
+  const ring = osc();
+  const drip = osc();
+  const lp = new Biquad('lowpass');
+  const wet = new Biquad('bandpass');
+  let pitch: number | null = null;
+  return render(0.5, seed, (t, _u, rnd) => {
+    pitch ??= 1 + rnd() * 0.05;
+    const n = rnd();
+    lp.set(1500 * Math.exp(-t * 14) + 180, 1.1);
+    wet.set(900 + 500 * Math.sin(t * 70), 3);
+    // The tube's own note falls as the glob leaves it, and rings on, hollow, a twelfth above.
+    const thump = tube((62 + 150 * Math.exp(-t * 22)) * pitch) * env(t, 0.006, 0.085) * 0.85;
+    const hollow = ring((250 + 190 * Math.exp(-t * 18)) * pitch) * env(t, 0.004, 0.075) * 0.95;
+    // Two late bubbles: what clings to the muzzle.
+    const b = t > 0.24 ? t - 0.24 : t > 0.15 ? t - 0.15 : -1;
+    const bubble = b < 0 ? 0 : drip(380 + 5200 * b) * env(b, 0.006, 0.018) * 0.3;
+    return thump + hollow + lp.run(n) * env(t, 0.003, 0.05) * 1.6 + wet.run(n) * env(t, 0.02, 0.09) * 2.6 + bubble;
+  });
+}
+
+/** Foam setting: it swells with a breath of air and squeaks as it stiffens, three rubs, each shorter and higher. */
+function renderFoamSet(seed: number): Float32Array<ArrayBuffer> {
+  const air = new Biquad('bandpass');
+  const body = new Biquad('bandpass').set(1500, 1.6);
+  const saw = osc();
+  const saw2 = osc();
+  const RUBS = [[0.05, 0.17, 620], [0.25, 0.12, 840], [0.4, 0.07, 1120]] as const;
+  let pitch: number | null = null;
+  return render(0.52, seed, (t, u, rnd) => {
+    pitch ??= 1 + rnd() * 0.07;
+    const n = rnd();
+    air.set(500 + 900 * u, 0.8);
+    let squeak = 0;
+    for (const [from, long, hz] of RUBS) {
+      const w = (t - from) / long;
+      if (w < 0 || w > 1) continue;
+      // Stick and slip: the note climbs, shivers and is rough.
+      const f = hz * pitch * (1 + 0.45 * w + 0.03 * Math.sin(t * 520)) * (1 + 0.22 * n);
+      squeak = (saw(f) + 0.5 * saw2(f * 2.02)) * Math.sin(Math.PI * w) ** 0.7 * (0.6 + 0.4 * Math.sin(t * 410 + 3 * Math.sin(t * 97)));
+    }
+    return body.run(squeak) * 0.8 + squeak * 0.25 + air.run(n) * 0.9 * Math.sin(Math.PI * Math.min(1, u * 1.15)) ** 2;
+  });
+}
+
+/** A shot into foam: a dull "pock", no ring and no top. */
+function renderFoamHit(seed: number): Float32Array<ArrayBuffer> {
+  const o = osc();
+  const lp = new Biquad('lowpass').set(1100, 0.8);
+  let pitch: number | null = null;
+  return render(0.12, seed, (t, _u, rnd) => {
+    pitch ??= 1 + rnd() * 0.12;
+    return o((210 + 260 * Math.exp(-t * 90)) * pitch) * env(t, 0.0015, 0.022) + lp.run(rnd()) * env(t, 0.001, 0.014) * 1.3;
+  });
+}
+
+/** Foam breaking: a dry crunch, hundreds of small cells snapping, thick at first and thinning out. */
+function renderFoamBreak(seed: number): Float32Array<ArrayBuffer> {
+  const mid = new Biquad('bandpass').set(1500, 0.8);
+  const top = new Biquad('bandpass').set(3400, 1.1);
+  const o = osc();
+  let grain = 0;
+  let left = 0;
+  let decay = 1;
+  return render(0.6, seed, (t, _u, rnd) => {
+    // Each snap is a few milliseconds of noise; how often they come falls away.
+    if ((rnd() + 1) / 2 < (650 * Math.exp(-t / 0.13) + 18) / SYNTH_RATE) {
+      left = 0.35 + 0.65 * Math.abs(rnd());
+      decay = Math.exp(-1 / (SYNTH_RATE * (0.0012 + 0.003 * Math.abs(rnd()))));
+    }
+    left *= decay;
+    grain = rnd() * left;
+    return mid.run(grain) * 2.4 + top.run(grain) * 1.1 + o(120 * Math.exp(-t * 6) + 50) * env(t, 0.003, 0.05) * 0.4;
+  });
+}
+
 /** Soft-clip, normalise to a fixed peak and fade the last few ms to avoid a pop. */
 function finish(buf: Float32Array<ArrayBuffer>): Float32Array<ArrayBuffer> {
   let peak = 0;
@@ -714,5 +792,13 @@ export function synthesize(recipe: SynthRecipe, variant: number): Float32Array<A
       return renderPurr(seed);
     case 'eyehum':
       return renderEyeHum(seed);
+    case 'foamshot':
+      return renderFoamShot(seed);
+    case 'foamset':
+      return renderFoamSet(seed);
+    case 'foamhit':
+      return renderFoamHit(seed);
+    case 'foambreak':
+      return renderFoamBreak(seed);
   }
 }

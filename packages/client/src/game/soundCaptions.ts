@@ -53,6 +53,8 @@ export const CAPTION_RULES: readonly CaptionRule[] = [
   { prefix: 'door.', text: 'Door', rank: 0 },
   { prefix: 'break.glass', text: 'Glass breaks', rank: 0 },
   { prefix: 'break.wall', text: 'Wall breaks', rank: 1 },
+  { prefix: 'foam.set', text: 'Foam setting', rank: 1 },
+  { prefix: 'foam.break', text: 'Foam breaks', rank: 1 },
   { prefix: 'trap.warn', text: 'Warning beep', rank: 2 },
   { prefix: 'trap.', text: 'Trap', rank: 1 },
   { prefix: 'water.splash', text: 'Splash', rank: 0 },
