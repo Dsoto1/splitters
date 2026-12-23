@@ -1,0 +1,29 @@
+// D3b: the same with everything selected, so the crate and the light turn with the structure.
+// D3: a crate and a light against a wall of the structure, which is turned (R) and mirrored (M) in the designer; Save; where they stand on the map's copies.
+import { session, makeHouse } from './lib.mjs';
+import { openD, saveD, back, cur, corner, key, geom, scratch, against, off, brief, prop, lightKey, shift } from './dlib.mjs';
+const s = await session('d3b-turned-together');
+try {
+  await s.open(); const { copies } = await makeHouse(s);
+  // The second copy turned once and mirrored on the map, so both kinds are looked at.
+  await s.select(copies[1]); await key(s, 'KeyR'); await key(s, 'KeyM');
+  await openD(s, copies[0]); let [ox, oz] = await corner(s);
+  const south = () => s.look([ox + 6, 20, oz - 18], [ox + 6, 0, oz + 1]);
+  await south(); await s.part('buildopen:door'); const d = await s.click([ox + 2, 0, oz + 0.4]);
+  const lk = await lightKey(s); const a = await prop(s, [ox + 9, 0, oz - 1]); const l = await prop(s, [ox + 5.5, 0, oz - 1.5], lk);
+  const g0 = await scratch(s); const t0 = await saveD(s); let m = await geom(s); await back(s); m = await geom(s);
+  const say = (id, how, sc, m, extra, before) => { const w = against(sc); const o = m.map((c) => { const c2 = against(c); return { copy: `rotation ${c.at.rotation}${c.at.mirror ? ', mirrored' : ''}`, things: brief(c2), offByMetres: c2.length === w.length ? off(w, c2) : `things ${c2.length}/${w.length}` }; }); const moved = before ? m.map((c, i) => shift(before[i].blocks, c.blocks)) : null;
+    const good = o.every((c) => Array.isArray(c.offByMetres) && c.offByMetres.length === 2 && c.offByMetres.every((v) => typeof v === 'number' && v < 0.02)) && o.every((c) => c.things.every((t, i) => t.facesDoor === null || Math.abs(t.facesDoor - brief(w)[i].facesDoor) < 0.03)) && (!moved || moved.every((v) => !v.east && !v.north));
+    s.row(id, how, 'each thing as far from every wall as in the designer, facing the same way; no copy moves', { designer: brief(w), copies: o, copiesMoved: moved, ...extra }, good); };
+  s.row('d3b', 'door, a crate and a light placed in front of the south wall', 'all three there', { door: d.ok, crate: a, light: l, lightCard: lk, things: g0.things, toasts: t0 }, d.ok && a && l);
+  say('d3b', 'not turned: Ctrl+S, Back to map', g0, m, {});
+  await s.look([20, 26, -26], [18, 0, 6]); await s.pic('d3b-0');
+  const turns = [['R', ['KeyR']], ['R R', ['KeyR', 'KeyR']], ['M', ['KeyM']], ['R M', ['KeyR', 'KeyM']]];
+  for (const [n, ks] of turns) {
+    const was = await geom(s); await openD(s, copies[0]); const sel = await s.page.evaluate(() => { const ed = window.__editor; ed.setTool({ kind: 'select' }); ed.setSelection({ tiles: [], entities: ed.doc.entities.filter((e) => e.kind === 'prop' || e.kind === 'light').map((e) => e.id), setPieces: [ed.doc.setPieces[0].id] }); return { pieces: ed.selPieces().length, things: ed.selection.entities.length }; }); await s.frames(3); const w0 = brief(against(await scratch(s))); for (const k of ks) { await key(s, k); }
+    const sc = await scratch(s); const t = await saveD(s); await back(s); say('d3b', `structure, crate and light selected together in the designer, then ${n}; Ctrl+S, Back to map`, sc, await geom(s), { selected: sel, beforeTheTurn: w0, turned: sc.at, toasts: t }, was);
+    if (n === 'R') { await s.look([20, 26, -26], [18, 0, 6]); await s.pic('d3b-R'); }
+  }
+  const last = await geom(s); const said = await s.save('Relia Together'); await s.reload(); const r = await geom(s); s.row('d3b', `map saved (${said}), page reloaded`, 'as before', { same: JSON.stringify(r) === JSON.stringify(last) }, JSON.stringify(r) === JSON.stringify(last));
+  await s.openInNewTab('Relia Together'); const n = await geom(s); s.row('d3b', 'a new tab, File, Open…', 'as before', { same: JSON.stringify(n) === JSON.stringify(last) }, JSON.stringify(n) === JSON.stringify(last));
+} catch (e) { s.row('d3b', 'the script', 'runs to the end', String(e.stack).slice(0, 700), false); await s.pic('d3-crash').catch(() => {}); } finally { await s.end(); }

@@ -45,6 +45,45 @@ Mine takes anyone who steps on it.
 The limit of 2 barriers matters more than it looks: sandbags and planted shields share one limit of 16 for the whole match, so without it one player's foam would remove other
 players' cover.
 
+## Models and sounds: nothing from Kenney or Quaternius
+The owner's rule of 22 December 2026 (CLAUDE.md, "Content rules"): neither pack anywhere in the game, nothing new from either, nothing new built on what still ships. Looked through this page and
+[G2-DESIGN](2026-12-20-group2-design.md) for it: **neither names a model or sound of the two, so no named one had to be replaced.** What the design leaves open is settled here so none slips in:
+
+| Piece | What it is made from | What it must not borrow |
+|---|---|---|
+| Foam Cannon, in hand | The owner's Barrier Foam Cannon from Drive: it fits (below), once its origin is recorded | `models/weapons/launcher.glb` and `disc_launcher.glb` (Quaternius) |
+| The foam: glob, slab, cracks | Our own shapes and our own procedural texture | |
+| Foam breaking | The game's own debris (`View.debris`, as sandbags use), in foam's colour | `props/debris.glb` (Kenney) |
+| Rewind Mine | Our own flat disc with a clock face, drawn in code; the trail and tint too | |
+| EMP launcher, orb, ring, sparks | The owner's EMP Pulse Disruptor from Drive as the gun (below), once its origin is recorded. Orb, ring and sparks drawn in code, as the Repulsion Cannon's haze | `models/weapons/plasma.glb` (Quaternius) |
+| Turrets and vehicles switched off | Only a state and an effect that fit any model. No part or pose made for today's: the three turrets and nine of the vehicle models are from the two packs and will be replaced | "Turrets droop their barrel" (G2-DESIGN) only if the new turrets have a barrel of their own to move |
+| Sounds: firing, setting, breaking, arming, rewinding, the pulse, switched off and on again | Sonniss, or made in-house, each with its provenance | The 37 Kenney sounds still shipping, `impact.thud`, `use.denied`, `cue.chime` and the `powerup.` ones above all |
+
+**Pickup sounds (owner, 22 December, 23:20 UTC):** each of the three gets a pickup sound of its own with its own id, original, nothing bought and nothing generated; the sounds that exist stay as they are.
+So group 2 doesn't wait for the common pickup sounds (`pickup.weapon`, `pickup.throwable`, Kenney's today) to be replaced.
+
+**Looks (owner, 22 December, 23:20 UTC):** settled as the review has them (docs/reviews/g2-presentation.md on `claude/upbeat-wozniak-vx0rhp` c2719dca4); its lists of what is seen and heard are the picture cases. In short:
+foam in eight cells that craze but never open, neutral, seen as soon as it stops shots, its charge display dim while jammed; the mine with three marks, a hand that runs backwards and three afterimages when it works, the
+"rewind-safe" ring only in matches that hold the mine; the EMP with a draining broken ring on what is switched off and a steady JAMMED countdown, no static in either flashing mode. All three checked in a quarter view and without relying on colour.
+
+### The owner's three models, opened (22 December, 23:45 UTC; read only, nothing taken into the game)
+![Foam cannon, mine, EMP: side, front, three quarters, from above](2026-12-22-group2-models.jpg)
+
+From the owner's Drive (audit lines 86, 139 and 141). Each is one mesh with one material, no skeleton, three 4096 px textures. The files have no true scale: the longest side is always 1.90, so the game sets the size. The picture is
+a quick point drawing of mine: right for shape and place of colour, not for surface.
+
+| Model | Triangles | Length : height : width | Fit |
+|---|---|---|---|
+| Barrier Foam Cannon | 796,826 | 1.90 : 0.82 : 0.32 | **Fits.** A stocked launcher with the wide soft-edged muzzle the review asks for, a clear pistol grip and an underslung canister for the other hand. The canister is two solid tanks (orange, cyan), with no window for four pucks: the charge display has to be drawn on or beside it |
+| EMP Pulse Disruptor | 948,428 | 1.90 : 0.76 : 0.27 | **Fits as the gun, not as the shape.** A stocked coil gun, clear grip, dark metal with blue lines. Its muzzle is a small closed barrel, not a ring you can see through, so the broken ring has to be drawn in code before the muzzle. Same outline as the foam cannon from afar (stock, grip, box below): the ring and the wide muzzle must tell them apart |
+| Temporal Rewind Mine | 4,549,718 | 1.90 : 1.53 : 0.79 high | **Doesn't fit on the ground.** Not a flat disc: a round machine on eight clamp feet, two fifths as high as it is long, with an open bowl of gears and a blue sphere. No dial, no hand, no iris. At 30 cm across it would stand 12 cm high and its gears would be a blur. Recommended: our own flat disc in the world, as the review says for this case; brass gears and the blue core are worth borrowing as an idea |
+
+All three need the usual cutting down to the game's budgets; the mine's four and a half million triangles most of all. Our earlier models from the same source went through the same step.
+
+**Where they come from, as recorded.** The files sit in the owner's own Drive, uploaded 27, 21 and 22 November; the names of the first two say Meshy, with a prompt-like title and a date, the third is only `Meshy_AI_model.glb`. The files
+themselves carry no author, licence or link. The audit has no record for the foam cannon and "parked" for the other two, no licence for any. **Not recorded: whether the owner made them.** The owner's words "I made them in Meshy"
+(14 December) are written down for group 1's models only. Until it is answered, CLAUDE.md's default holds: community CC0.
+
 ## Engineering, not the owner's
 - Fire burning foam twice as fast waits for lane A's zone damage; the foam can ship without it.
 - The rewind needs its own 3 s memory of places and health: today's shot history is 18 ticks (0.3 s) and stays as it is. A place that is gone or shut: the newest one that is still good, else no move.
@@ -56,8 +95,8 @@ players' cover.
 On paper only, against main d9a44c17c. Nothing is built: all five choices are approved, and building still waits for the core gameplay work and the feature conditions, one feature at a time. Every case is **written, not played**. **Approved** means the case follows from the
 owner's words; **proposed** means it's my reading, for the lead and GPT to agree or change.
 
-**Settled:** F2 (exactly 3 s stays), F5 (one unbroken hold; MASTER now says "continuously") and F6 (the teammate's own hold). **Open with the owner, so written as the game does it today:** F12 (taking the
-dropped flag again) and E18 (the big map). Damage numbers stay as they are.
+**Settled by the owner at 21:49 UTC** ([MASTER](https://github.com/Dsoto1/splitters/blob/f12f38a941/docs/audits/gpt/MASTER.md), "Group 2 gameplay"): F12 (taking the dropped flag again), E18 (the big map), and rule 3's words: "Keep
+the same flag after at least 3 s of continuous possession. A shorter carry drops it at the trigger. Never restore a lost flag." No question of these pages is open with the owner. "Proposed" rows stay proposed.
 
 ## Cases for choice 3: the flag
 
@@ -67,21 +106,30 @@ How time is counted. A second is 60 ticks, so 3 s is 180. In a tick, players mov
 | # | Case | Expected | Basis |
 |---|---|---|---|
 | F1 | Taken 179 ticks before the mine triggers | It drops where the mine triggered; the player goes back without it | Approved |
-| F2 | Taken exactly 180 ticks before | The player goes back with it | Approved ("held 3 s ago") |
+| F2 | Taken exactly 180 ticks before | The player goes back with it | Approved ("at least 3 s") |
 | F3 | Taken 181 ticks before, or long ago | The player goes back with it | Approved |
-| F4 | Held 3 s ago, lost since, not carrying now | The player goes back without it. The flag stays where it is: lying, home or with somebody else | Approved ("never restore") |
-| F5 | Held 3 s ago, lost, taken again 1 s ago | It drops: what counts is one unbroken hold of 3 s | Approved |
-| F6 | Passed to a teammate. There is no key for it: the carrier loses it and a teammate touches it | The teammate's own hold counts, from their own touch. The first carrier's time is never handed on | Approved ("they also held") |
+| F4 | Held for 3 s or more, lost since, not carrying now | The player goes back without it. The flag stays where it is: lying, home or with somebody else | Approved ("never restore") |
+| F5 | Held 3 s ago, lost, taken again 1 s ago, even by the same player and the same flag | It drops. Losing it ends the carry; the new touch starts a new one from 0 | Approved ("continuous") |
+| F6 | Passed to a teammate. There is no key for it: the carrier loses it and a teammate touches it | The teammate's own hold counts, from their own touch. The first carrier's time is never handed on | Approved ("continuous possession") |
 | F7 | The first carrier steps on a mine while the teammate carries it | Only the first carrier moves; the teammate keeps the flag | Approved |
 | F8 | Scored in between, then the mine | The point stays, the flag stays home, the player goes back without it | Approved |
 | F9 | The mine at the scoring base, carrier for 3 s or more, stepped on before the touch that would score | Back with the flag, no point. The mine acts before scoring in the same tick | Proposed |
 | F10 | The carrier's place 3 s ago is their own base and their own flag is home by now | It scores at once in the same tick, by today's rule | Proposed |
 | F11 | The mine at the enemy flag's stand: taken and triggered at once | The flag drops there, lying (not home), with its usual return timer. A defender's touch sends it home, an attacker's takes it | Approved |
-| F12 | As F11, but the player stood still for 3 s, so their old place is within the 1.3 m touch | As today: the touch hands them the flag again in the same tick. **Open with the owner:** must they first leave the 1.3 m once? The lead and GPT recommend yes | **Open** |
+| F12 | As F11, but the rewind ends within 1.3 m of the dropped flag (the player hardly moved) | They don't get it in the same tick. Only they must leave the pickup radius once before they can take it again. No cooldown | Approved |
+| F12a | They step out of the radius and straight back in | They take it on the first tick back inside | Approved |
+| F12b | They stay inside, however long | They never get it that way | Approved |
+| F12c | The rewind already ends outside the radius | Nothing more to leave: walking to it takes it at once | Approved |
+| F12d | A teammate touches it, in the same tick too | Theirs at once, whatever the slot order | Approved |
+| F12e | A defender touches it while the first carrier stands there | It goes home as today. Dropped at its stand, it then stands within that player's reach again: they must still leave once | The first part today's rule, the second proposed |
+| F12f | A teammate took it and lost it again, right beside the first carrier, who hasn't left the radius since | They must still leave once; "left" is measured from wherever that flag now is | Proposed |
+| F12g | They leave, take it again, and trigger a second mine 179 or 180 ticks after that touch | 179: it drops, and the radius counts again. 180: it goes back with them | Approved |
+| F12h | They leave, take it again and score | It counts, with nothing left over for the next flag | Approved |
+| F12i | They stand on the edge: 1.3 m level and 2 m in height, as a touch is measured today | Inside is inside for both: what lets you take it is what you must leave | Proposed |
 | F13 | Dropped over the void or in lava | Home at once, as any drop today | Today's rule |
-| F14 | No valid place to go back to, so no move | The flag stays with the carrier: nobody gained any ground | Proposed |
+| F14 | No valid place to go back to, so no move | Nothing changes: position, health, ammunition and the flag stay as they are, on a short carry too. The flag isn't dropped and F12's rule doesn't start. A short cue and a sound say it failed; no trail | Approved, 22 December, 23:20 UTC |
 | F15 | Died and came back within the 3 s | The memory begins again with each life: nobody goes back into a life that ended | Proposed |
-| F16 | Two mines within 3 s | The second counts from the memory as it is; a rewind doesn't lengthen a hold | Proposed |
+| F16 | Two mines within 3 s | The second counts from the memory as it is. A carrier who kept the flag through the first is still carrying without a break; the rewind itself doesn't lengthen the carry | Proposed |
 | F17 | Overtime's tie-break (time with the flag) | Time already counted stays | Proposed |
 | F18 | Forts, which runs the same flags inside it | The same cases F1, F2 and F11 once more there | Proposed |
 | F19 | The host leaves and another player's machine takes over | The checkpoint keeps scores and carry times, not flag places. The 3 s memory starts empty; with no memory there is no move (F14) | Proposed |
@@ -99,7 +147,7 @@ The match decides who is affected and until when, and tells only that player, as
 | E3 | A gun without backup sights (Laser Rifle, Flak Cannon, Sawed-Off) and a scoped gun, aimed | Optic, scope and reticle exactly as without the EMP | Approved |
 | E4 | A second EMP after 1 s | 3 s from the second: 4 s in all, not 6. No display comes back in between, not for one frame | Engineering (above) |
 | E5 | Two EMPs in the same tick | 3 s | Engineering |
-| E6 | The end: ticks 179, 180 and 181 | Hidden, then all three back in the same frame, never one by one | Approved |
+| E6 | The end: ticks 179, 180 and 181 | Hidden, then everything back in the same frame, the big map's markers too, never one by one | Approved |
 | E7 | What comes back | The ammo count of now, after shots, a reload or a change of gun in between; no old hit marker; the minimap as the player had set it (off stays off, as in four-player split) | Proposed |
 | E8 | Death during it | It ends with the life; the new life starts with all three | Proposed |
 | E9 | The match or round ends | Ended | Proposed |
@@ -111,8 +159,15 @@ The match decides who is affected and until when, and tells only that player, as
 | E15 | A bot is hit | Bots read no display, so nothing changes for them. To be said plainly on the weapon's page | Proposed |
 | E16 | Reduce flashing on | The displays just go and return: no flicker, no static, no flash. A moment in the flicker check | CLAUDE.md |
 | E17 | Someone watching the affected player | The watcher's own display stays whole | Proposed |
-| E18 | The big map (M) opened meanwhile | As today: it opens and shows its dots, the same ones as the minimap. **Open with the owner:** does it lose them too for the 3 s? The lead and GPT recommend yes | **Open** |
-| E19 | Damage numbers, the kill mark, the sound of a hit | Damage numbers and sound stay (approved: "only" the three). The kill mark is drawn by the hit marker itself, so it goes with it | Approved, the kill mark proposed |
+| E18 | The big map (M) opened meanwhile | It opens, with its fixed layout readable, and no live player markers | Approved |
+| E18a | It is already open when the EMP hits | It stays open; the markers go in the same frame as the minimap | Approved |
+| E18b | Closed and opened again half-way, several times | No marker at any opening, not for one frame. (Today the map draws again only when something on it changed: the hiding must count as a change) | Approved |
+| E18c | Open when it ends | The markers come back in the same frame as the minimap, hit markers and ammo count | Approved |
+| E18d | A teammate's big map, and the shooter's | Every marker as always, the affected player's too | Approved |
+| E18e | Which markers are "live player markers" | Teammates, squadmates and the enemies a UAV shows. Also a ping that follows an enemy, and your own arrow, since it is a live marker as well | The first three approved, the last two proposed |
+| E18f | Objectives, and pings on a place | They stay. An objective that a player carries (a flag) moves with them and so gives them away: its marker goes while it is carried | Proposed |
+| E18g | Split screen's shared panel, one seat hit | It belongs to all seats: only the affected seat's own arrow goes | Proposed |
+| E19 | Damage numbers, sights and scopes, the kill mark, the sound of a hit | Damage numbers, sights and scopes stay usable. The hit's sound stays. The kill mark is drawn by the hit marker itself, so it goes with it | Approved, the sound and the kill mark proposed |
 
 ## Cases for choice 1: Barrier Foam
 
@@ -161,7 +216,7 @@ Foam uses the sandbags' code (`deployCover`): a solid box, square to the shooter
 | R15 | A door has shut there since | The same: never inside the door. Behind it, on the other side, is allowed: they were there | Engineering, the last part proposed |
 | R16 | Another player or a bot stands there now | The same: never one inside the other (a body is 0.8 m wide) | Engineering |
 | R17 | The floor there has gone, or a lift has left | The same: never into the air | Engineering |
-| R18 | No free place at all | No move. **Not said by anybody yet:** whether health still goes back. Proposed: no, a rewind happens whole or not at all | Proposed |
+| R18 | No free place at all in their last 3 s | Nothing changes: position, health, ammunition and flag stay (a rewind happens whole or not at all). A short cue and a sound of its own, no trail | Approved, 22 December, 23:20 UTC |
 | R19 | Alive for less than 3 s | Back to the start of this life, and its health | Proposed |
 | R20 | In a vehicle, on a zipline, frozen in ice | It isn't triggered, as the Gravity Inverter isn't in a vehicle or in ice today; the zipline is mine | Proposed |
 | R21 | In a vehicle 3 s ago, on foot now | The vehicle's place counts as not free while it stands there, then as R13; nobody is put back in a seat | Proposed |

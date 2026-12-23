@@ -1,0 +1,146 @@
+// Shared steps for the editor-reliability replay (22 Dec 2026). BUILD=main|own|cand|next3 picks the preview and the results folder.
+import { createRequire } from 'node:module';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+const require = createRequire('/home/user/splitters/package.json');
+const { chromium } = require('playwright');
+export const BUILD = process.env.BUILD ?? 'main';
+export const CLIENT = process.env.CLIENT ?? ({ main: 'http://127.0.0.1:4830', cand: 'http://127.0.0.1:4831', own: 'http://127.0.0.1:4832', next3: 'http://127.0.0.1:4833', dsave: 'http://127.0.0.1:4834' })[BUILD];
+export const DIR = process.env.DIR ?? '/tmp/claude-0/s/846626614838/scratchpad/relia/out';
+mkdirSync(`${DIR}/${BUILD}`, { recursive: true });
+export async function session(name, { storage } = {}) {
+  const rows = [];
+  const errors = [];
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM ?? '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const ctx = await browser.newContext({ viewport: { width: 1400, height: 820 }, acceptDownloads: true, ...(storage ? { storageState: storage } : {}) });
+  await ctx.addInitScript(() => {
+    try { localStorage.setItem('tiletrigger.graphics', 'low'); localStorage.setItem('tiletrigger.setup', '1'); } catch {}
+    window.__toasts = [];
+    addEventListener('DOMContentLoaded', () => {
+      const el = document.getElementById('ed-toast');
+      if (el) new MutationObserver(() => { const t = (el.classList.contains('err') ? '[red] ' : '') + el.textContent; if (window.__toasts.at(-1) !== t) window.__toasts.push(t); }).observe(el, { childList: true, attributes: true, attributeFilter: ['class'] });
+    });
+  });
+  const s = { browser, ctx, rows, errors, page: null, name };
+  s.newPage = async () => {
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(60000);
+    page.on('pageerror', (e) => errors.push(e.message.slice(0, 600)));
+    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(`console: ${m.text().slice(0, 400)}`); });
+    page.on('dialog', (d) => { (s.dialogs ??= []).push(d.message()); d.accept(); });
+    s.page = page;
+    return page;
+  };
+  s.open = async (url = `${CLIENT}/?mode=editor&test=1`) => { for (let i = 0; i < 60; i++) { if (await fetch(CLIENT).then((r) => r.ok, () => false)) break; await new Promise((r) => setTimeout(r, 500)); } await s.page.goto(url); await s.page.waitForFunction(() => window.__editor, null, { timeout: 240000 }); await s.frames(3); };
+  s.frames = (n = 3) => s.page.evaluate((n) => new Promise((r) => { let k = 0; setTimeout(r, 5000); const f = () => (++k >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
+  s.row = (id, step, expected, observed, pass) => {
+    const errs = errors.splice(0);
+    rows.push({ check: id, step, expected, observed, pass: pass === null ? null : !!pass, pageErrors: errs });
+    console.log(`${pass === null ? 'NOTE' : pass ? 'PASS' : 'FAIL'} [${BUILD}] ${id} ${step}\n      expected: ${expected}\n      observed: ${typeof observed === 'string' ? observed : JSON.stringify(observed)}${errs.length ? `\n      page errors (${errs.length}): ${errs[0].slice(0, 300)}` : ''}`);
+  };
+  s.end = async () => { writeFileSync(`${DIR}/${BUILD}/${name}.json`, JSON.stringify(rows, null, 1)); await browser.close(); };
+  s.file = async (id) => { if ((await s.page.getAttribute('#ed-file-btn', 'aria-expanded')) !== 'true') await s.page.click('#ed-file-btn'); await s.page.click(`#${id}`); };
+  s.newMap = async (size = 96) => {
+    await s.file('ed-new'); await s.page.click(`#ed-new-sizes [data-size="${size}"]`); await s.page.selectOption('#ed-new-start', 'empty'); await s.page.click('#ed-new-create');
+    await s.page.waitForFunction(() => window.__editor.doc.terrain?.cols > 1); await s.frames(3);
+  };
+  s.look = async (from, to) => { await s.page.evaluate(([f, t]) => { const v = window.__editor.view; v.camera.position.set(...f); v.yaw = Math.atan2(t[0] - f[0], t[2] - f[2]); v.pitch = Math.atan2(t[1] - f[1], Math.hypot(t[0] - f[0], t[2] - f[2])); v.applyCamera(); }, [from, to]); await s.frames(3); };
+  s.at = (p) => s.page.evaluate((p) => { const v = window.__editor.view; v.scene?.updateTransformMatrix?.(true); return v.project({ x: p[0], y: p[1], z: p[2] }); }, p);
+  s.rev = () => s.page.evaluate(() => window.__editor.history.revision);
+  s.changed = (r, ms = 4000) => s.page.waitForFunction((r) => window.__editor.history.revision !== r, r, { timeout: ms }).then(() => true, () => false);
+  s.point = async (p) => {
+    const q = await s.at(p);
+    for (let i = 0; i < 12; i++) {
+      await s.page.mouse.move(q.x + (i % 2), q.y); await s.frames(3);
+      if (await s.page.evaluate(([x, z]) => { const h = window.__editor.hoverPoint; return !!h && Math.abs(h.x - x) < 2.1 && Math.abs(h.z - z) < 2.1; }, [p[0], p[2]])) return q;
+    }
+    console.log('  (pointer never settled at', p, ')'); return q;
+  };
+  // A real press and release with the mouse. Returns whether the document changed, with the hover card's text.
+  s.click = async (p, opts = {}) => { const q = await s.point(p); const card = await s.status(); const r = await s.rev(); await s.page.mouse.click(q.x, q.y, opts); const ok = await s.changed(r, opts.wait ?? 4000); await s.frames(3); return { ok, card }; };
+  s.drag = async (a, b) => { const qb = await s.at(b); const qa = await s.point(a); const r = await s.rev(); await s.page.mouse.down(); await s.page.mouse.move((qa.x + qb.x) / 2, (qa.y + qb.y) / 2, { steps: 4 }); await s.page.mouse.move(qb.x, qb.y, { steps: 4 }); await s.point(b); await s.page.mouse.up(); const ok = await s.changed(r); await s.frames(3); return ok; };
+  s.status = () => s.page.evaluate(() => document.getElementById('ed-target')?.textContent ?? '');
+  // A part's card in the Parts tab, clicked.
+  s.part = async (key) => { await s.page.evaluate((key) => { window.__editor.showPane('parts'); const b = document.querySelector(`#ed-parts [data-tool="${key}"]`); if (!b) throw new Error(`no card ${key}: ${[...document.querySelectorAll('#ed-parts [data-tool]')].map((x) => x.dataset.tool)}`); b.click(); }, key); await s.frames(2); };
+  s.tap = async (sel) => { await s.page.waitForSelector(sel, { state: 'attached', timeout: 15000 }); await s.page.$eval(sel, (e) => e.click()); await s.frames(3); };
+  s.choose = async (sel, v) => { await s.page.waitForSelector(sel, { state: 'attached', timeout: 15000 }); const r = await s.rev(); await s.page.selectOption(sel, v); const ok = await s.changed(r); await s.frames(3); return ok; };
+  s.select = async (id) => { await s.page.evaluate((id) => { const ed = window.__editor; ed.setTool({ kind: 'select' }); ed.setSelection({ tiles: [], entities: [], setPieces: [id] }); }, id); await s.frames(3); };
+  s.toasts = () => s.page.evaluate(() => window.__toasts.splice(0));
+  s.copies = () => s.page.evaluate(() => (window.__editor.doc.setPieces ?? []).map((p) => ({ id: p.id, piece: p.piece })));
+  // The map's own version of a structure or piece, and My structures' (as stored in this browser).
+  s.def = (id) => s.page.evaluate((id) => JSON.parse(JSON.stringify(window.__editor.doc.setPieceDefs?.find((d) => d.id === id) ?? null)), id);
+  s.lib = (id) => s.page.evaluate((id) => { const l = JSON.parse(localStorage.getItem('cs.setpieces') ?? '[]'); return id ? (l.find((x) => x.def.id === id)?.def ?? null) : l.map((x) => x.def.id); }, id);
+  // What is drawn of each copy: blocks, doors, and a short hash of all its parts (positions, sizes, materials).
+  s.drawn = () => s.page.evaluate(() => { const ed = window.__editor; const out = {}; for (const p of ed.doc.setPieces ?? []) { const es = ed.viewDoc.entities.filter((e) => e.id.startsWith(`sp_${p.id}_`)); let h = 0; const t = JSON.stringify(es.map((e) => ({ ...e, id: 0 }))); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; out[p.id] = { parts: es.length, doors: es.filter((e) => e.kind === 'door').length, hash: (h >>> 0).toString(16) }; } return out; });
+  s.save = async (name) => {
+    await s.toasts(); await s.page.evaluate(() => document.activeElement?.blur?.()); await s.page.keyboard.press('Control+KeyS');
+    if (name) { await s.page.waitForSelector('#ed-save-dialog[open]', { timeout: 15000 }); await s.page.fill('#ed-save-name', name); await s.page.click('#ed-save-ok'); }
+    await s.page.waitForFunction(() => window.__toasts.some((t) => /Saved "|Not saved|not saved/.test(t)), null, { timeout: 20000 }).catch(() => {});
+    return (await s.toasts()).filter((t) => /aved/.test(t)).join(' | ');
+  };
+  s.reload = async (wait = 3000) => { await s.page.waitForTimeout(wait); await s.page.reload(); await s.page.waitForFunction(() => window.__editor, null, { timeout: 240000 }); await s.page.waitForFunction(() => window.__toasts?.some((t) => /after the reload/.test(t)), null, { timeout: 20000 }).catch(() => {}); await s.frames(4); return (await s.toasts()).join(' | '); };
+  // A new tab, File, Open…, the saved map's row.
+  s.openInNewTab = async (mapName) => {
+    const old = s.page; await s.newPage(); await s.open(); await old.close(); await s.file('ed-open'); await s.page.waitForSelector('#ed-open-dialog[open]');
+    const row = s.page.locator('#ed-library li button').filter({ hasText: new RegExp(`^${mapName}`) }).first(); await row.waitFor({ timeout: 20000 }); await s.toasts(); await row.click();
+    await s.page.waitForFunction((n) => window.__editor.doc.metadata.name === n, mapName, { timeout: 20000 }).catch(() => {}); await s.frames(4); return (await s.toasts()).join(' | ');
+  };
+  s.exportText = async () => { const [d] = await Promise.all([s.page.waitForEvent('download'), s.file('ed-export')]); return readFileSync(await d.path(), 'utf8'); };
+  s.importText = async (text, name = 'relia.cmap.json') => { await s.toasts(); await s.page.setInputFiles('#ed-import-file', { name, mimeType: 'application/json', buffer: Buffer.from(text) }); await s.page.waitForFunction(() => window.__toasts.length, null, { timeout: 15000 }).catch(() => {}); await s.frames(5); return (await s.toasts()).join(' | '); };
+  s.pic = async (n) => { await s.page.mouse.move(1000, 300); await s.frames(4); await s.page.screenshot({ path: `${DIR}/${BUILD}/${n}.jpg`, type: 'jpeg', quality: 78 }); };
+  s.undo = async () => { await s.page.evaluate(() => document.activeElement?.blur?.()); const r = await s.rev(); await s.page.keyboard.press('Control+KeyZ'); await s.changed(r); await s.frames(2); };
+  s.redo = async () => { await s.page.evaluate(() => document.activeElement?.blur?.()); const r = await s.rev(); await s.page.keyboard.press('Control+KeyY'); await s.changed(r); await s.frames(2); };
+  await s.newPage();
+  return s;
+}
+// A structure's features in short: opening styles counted, bays, roof, posts, plinth, stairs.
+export const feats = (d) => { if (!d?.building) return null; const b = d.building; const o = {}; let bays = 0, stairs = 0; for (const st of b.storeys) { bays += st.bays.length; stairs += st.stairs?.length ?? 0; for (const v of Object.values(st.edges ?? {})) { const k = typeof v === 'string' ? v : v.style; o[k] = (o[k] ?? 0) + 1; } } return { bays, openings: o, roof: b.roof, posts: b.posts ?? 'style', plinth: b.plinth ?? 0, stairs, paint: Object.keys(b.paint ?? {}).length, rev: b.rev ?? null }; };
+// A document without the fields that change by themselves (dates, the release stamp).
+export const plain = (d) => { const c = structuredClone(d); if (c.metadata) { delete c.metadata.updatedAt; delete c.metadata.release; } return JSON.stringify(c); };
+// Make a 3 x 3 bay structure with the Build tool, save it in the Structure Designer (map and My structures), place a second copy from My structures.
+export async function makeHouse(s, name = 'Relia House', copies = 2) {
+  await s.newMap(96);
+  await s.look([6, 34, -14], [6, 0, 6]);
+  await s.part('build:room');
+  const drew = await s.drag([2, 0, 2], [10, 0, 10]);
+  let cs = await s.copies();
+  if (!drew || !cs.length) throw new Error('no room drawn');
+  await s.select(cs[0].id);
+  await s.tap('#ed-struct-designer');
+  await s.page.waitForFunction(() => window.__editor.designer.on);
+  await s.tap('#ed-design-save');
+  await s.page.waitForSelector('#ed-design-name-dialog[open]'); await s.page.fill('#ed-design-name-input', name); await s.tap('#ed-design-name-ok');
+  await s.tap('#ed-design-back');
+  cs = await s.copies();
+  const id = cs[0].piece;
+  if (copies > 1) {
+    await s.page.evaluate(() => window.__editor.showPane('setpieces')); await s.tap(`.ed-struct-card[data-structure="${id}"]`);
+    await s.look([18, 50, -24], [18, 0, 6]);
+    const r = await s.click([32, 0, 6]); if (!r.ok) console.log('  second copy not placed', r);
+    await s.page.keyboard.press('Escape');
+    cs = await s.copies();
+  }
+  return { id, copies: cs.map((c) => c.id) };
+}
+// Undo every step of `trail` (documents before the first edit and after each one) back to the start, then Redo forward: each stop compared.
+export async function undoRedo(s, id, trail) {
+  const now = async () => plain(await s.page.evaluate(() => JSON.parse(JSON.stringify(window.__editor.doc))));
+  const back = [], fwd = [];
+  for (let i = trail.length - 2; i >= 0; i--) { await s.undo(); back.push((await now()) === trail[i]); }
+  for (let i = 1; i < trail.length; i++) { await s.redo(); fwd.push((await now()) === trail[i]); }
+  s.row(id, `Ctrl+Z ${trail.length - 1} times, then Ctrl+Y ${trail.length - 1} times`, 'every stop equals the document as it was there', { back, forward: fwd }, back.every(Boolean) && fwd.every(Boolean));
+}
+export const snap = async (s) => plain(await s.page.evaluate(() => JSON.parse(JSON.stringify(window.__editor.doc))));
+// PLAY TEST, and what a ray hits (north, from `p`): distance to the first solid thing within `max` m, or null.
+export async function playTest(s, id, probes, expected, ok, pic) {
+  await s.page.evaluate(() => document.activeElement?.blur?.());
+  await s.page.click('#ed-test');
+  const up = await s.page.waitForFunction(() => window.__cs?.local && window.__cs.view?.surfaces, null, { timeout: 200000 }).then(() => true, () => false);
+  const clear = up && (await s.page.waitForFunction(() => { const e = document.getElementById('loading-screen'); return !e || e.hidden || !e.checkVisibility(); }, null, { timeout: 90000 }).then(() => true, () => false));
+  if (up) await s.frames(6);
+  const hits = up ? await s.page.evaluate((pr) => pr.map(([n, p]) => { const h = window.__cs.view.raycastLevel({ x: p[0], y: p[1], z: p[2] }, { x: 0, y: 0, z: 1 }, p[3] ?? 6); return [n, h ? Math.round(h.dist * 100) / 100 : null]; }), probes) : [];
+  const o = Object.fromEntries(hits);
+  s.row(id, 'PLAY TEST', `starts; ${expected}`, { started: up, loadingScreenGone: clear, hits: o }, up && clear && ok(o));
+  if (up && pic) await s.pic(pic);
+}
+// The same content whatever the order of its fields.
+export const canon = (v) => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));

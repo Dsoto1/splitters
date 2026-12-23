@@ -65,6 +65,8 @@ made only on a commit that passed CI on a check branch.
 - Fixed: the Pool Locker Wing's outside walls and the Gym Front's two side walls are the gym's dark brick; they showed patches of the orange brick kept for indoors.
 - Changed: the wall under the Pool Locker Wing's stair, beside its way in, is brick like the walls round it; it wore the floor's terrazzo.
 - Fixed: the two-storey library set pieces are plaster indoors from floor to roof upstairs, and the Faceted Hall End's spiral stair is stone; the outside's roof shingles no longer show round the windows, in the corners or on the steps.
+- Fixed: a building's brick, shop or plaster front (the Facade option) no longer shows its hollow inside, in a strip 32 cm wide, where it ends beside a plain wall, or through a gap before its corner column beside a yard or a street (Riot Junction, Hollowmere Manor, St. Jasper's gym and seven more maps).
+- Fixed: at a building's corners the parapet of a front from the Facade option (brick, shop, plaster, hull, glass, neon) no longer has a notch in it: the corner column goes on past the roof line (Riot Junction, Halcyon Station, St. Jasper's gym and nine more maps).
 - Fixed: the small leaded windows of the Gable Annex and the Small Stucco Wing show their glass; the stucco stood in front of it.
 - MapMaker: the Stair End Bay (3 floors) can have windows in its end wall (option **End front**): on every floor, in pairs, or over the lobby's door only. The one with the roof stair has the paired set too.
 - MapMaker: the Basement Stair Bay can end a hall (option **End**, Stone wall): a stone wall with a round-arched doorway to the outside.
@@ -100,6 +102,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: a match left while its graphics were still being prepared no longer stays in the browser's memory at the menu; it stayed until the next match ended.
 - Fixed: in Story, a match won after **Play again** now counts: the map is won, its character unlocked and the next map open. Only a win on the first try, or after the host's Restart, did.
 - Fixed: MapMaker, opened again after a Save with an edit right before or right after it, could say a newer save was in your maps when it was your own, call saved changes unsaved, and list that save as an unsaved draft in Open…. Drafts left like that now go by themselves.
+- Bots no longer stop dead at a Proximity Mine: they walk over their own side's, and go round an enemy's or shoot it from outside its blast when nobody is there to fight.
 
 ## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.

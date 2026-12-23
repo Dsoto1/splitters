@@ -1,0 +1,1064 @@
+{
+ "renderer": "headless Chromium, SwiftShader (software)",
+ "runs": {
+  "main since 16:35 UTC (f6962206d), tested as 587b97e1e": {
+   "8c-C200": [
+    {
+     "check": "8C200",
+     "step": "edit, 1 s, one more edit, Save 200 ms after it, 5 s, reload",
+     "expected": "back as saved, nothing unsaved",
+     "observed": {
+      "editsMade": {
+       "rev1": 5,
+       "rev2": 6,
+       "cleanRev": 4
+      },
+      "before": {
+       "firstSave": "Saved \"Relia Eight\"",
+       "listed": 0,
+       "rows": 0
+      },
+      "draftListedBeforeTheLastEdit": 1,
+      "pressedAfterLastEdit": 476,
+      "timerPendingAtPress": true,
+      "storageOrder": [
+       {
+        "op": "put draftMeta",
+        "editRev": 5,
+        "asked": -1253,
+        "done": -659
+       },
+       {
+        "op": "put meta",
+        "editRev": null,
+        "asked": 218,
+        "done": 1238
+       },
+       {
+        "op": "delete draftMeta",
+        "editRev": null,
+        "asked": 602,
+        "done": 1238
+       },
+       {
+        "op": "put draftMeta",
+        "editRev": 6,
+        "asked": 217,
+        "done": 1640
+       }
+      ],
+      "saveWriteMs": 1020,
+      "saveWriteDoneAfterPress": 1238,
+      "toastAfterPress": 1640,
+      "beforeReload": {
+       "dirty": false,
+       "listed": 0,
+       "rowsInStorage": 1
+      },
+      "atPagehide": {
+       "timerPending": false,
+       "revision": 6,
+       "savedRevision": 6,
+       "listed": 0
+      },
+      "after": {
+       "toast": "[red] Back to \"Relia Eight\" after the reload: your unsaved changes are here, and a newer save (time) is in your maps. Save asks before replacing it",
+       "dirty": true,
+       "listed": 1,
+       "rows": [
+        {
+         "editRev": 6,
+         "savedAt": "2026-12-22T20:04:51.948Z"
+        }
+       ],
+       "saveUpdatedAt": "2026-12-22T20:04:51.732Z"
+      },
+      "onScreen": {
+       "name": "Relia Eight",
+       "copies": 1,
+       "bays": 9,
+       "roof": "gable",
+       "posts": "timber"
+      },
+      "saved": {
+       "name": "Relia Eight",
+       "copies": 1,
+       "bays": 9,
+       "roof": "gable",
+       "posts": "timber"
+      },
+      "screenSameAsSaved": true,
+      "draftSameAsSaved": true,
+      "hit": true
+     },
+     "pass": false,
+     "pageErrors": []
+    },
+    {
+     "check": "8E",
+     "step": "after that: Ctrl+S, Cancel",
+     "expected": "nothing written",
+     "observed": {
+      "asks": {
+       "title": "Saved somewhere else",
+       "text": "\"Relia Eight\" was saved somewhere else since you opened it (time): in another tab, or a file with the same map was imported.",
+       "choices": [
+        "Save as a copy",
+        "Replace it",
+        "Cancel"
+       ]
+      },
+      "savedUnchanged": true,
+      "dirty": true,
+      "rowsInStorage": 1,
+      "toasts": [
+       "[red] Back to \"Relia Eight\" after the reload: your unsaved changes are here, and a newer save (12/22/2026, 8:04:51 PM) is in your maps. Save asks before replacing it"
+      ]
+     },
+     "pass": null,
+     "pageErrors": []
+    }
+   ]
+  },
+  "wip/fix-designer-save 92d212543": {
+   "8c-A": [
+    {
+     "check": "8A",
+     "step": "edit, 1 s, Save, 5 s, reload",
+     "expected": "back as saved, nothing unsaved",
+     "observed": {
+      "editsMade": {
+       "rev1": 5,
+       "cleanRev": 4
+      },
+      "before": {
+       "firstSave": "Saved \"Relia Eight\"",
+       "listed": 0,
+       "rows": 0
+      },
+      "draftListedBeforeTheLastEdit": 1,
+      "pressedAfterLastEdit": 1354,
+      "timerPendingAtPress": false,
+      "storageOrder": [
+       {
+        "op": "put draftMeta",
+        "editRev": 5,
+        "asked": -628,
+        "done": 3
+       },
+       {
+        "op": "put meta",
+        "editRev": null,
+        "asked": 421,
+        "done": 1345
+       },
+       {
+        "op": "delete draftMeta",
+        "editRev": null,
+        "asked": 796,
+        "done": 1345
+       }
+      ],
+      "saveWriteMs": 924,
+      "saveWriteDoneAfterPress": 1345,
+      "toastAfterPress": 1523,
+      "beforeReload": {
+       "dirty": false,
+       "listed": 0,
+       "rowsInStorage": 0
+      },
+      "atPagehide": {
+       "timerPending": false,
+       "revision": 5,
+       "savedRevision": 5,
+       "listed": 0
+      },
+      "after": {
+       "toast": "Back to \"Relia Eight\" after the reload",
+       "dirty": false,
+       "listed": 0,
+       "rows": [],
+       "saveUpdatedAt": "2026-12-22T20:06:57.703Z"
+      },
+      "onScreen": {
+       "name": "Relia Eight",
+       "copies": 1,
+       "bays": 9,
+       "roof": "gable",
+       "posts": "style"
+      },
+      "saved": {
+       "name": "Relia Eight",
+       "copies": 1,
+       "bays": 9,
+       "roof": "gable",
+       "posts": "style"
+      },
+      "screenSameAsSaved": true,
+      "draftSameAsSaved": null,
+      "hit": false
+     },
+     "pass": true,
+     "pageErrors": []
+    }
+   ],
+   "8c-B": [
+    {
+     "check": "8B",
+     "step": "one edit on a map just saved, Save at once, 5 s, reload",
+     "expected": "back as saved, nothing unsaved",
+     "observed": {
+      "editsMade": {
+       "rev2": 5,
+       "cleanRev": 4
+      },
+      "before": {
+       "firstSave": "Saved \"Relia Eight\"",
+       "listed": 0,
+       "rows": 0
+      },
+      "draftListedBeforeTheLastEdit": null,
+      "pressedAfterLastEdit": 0,
+      "timerPendingAtPress": false,
+      "storageOrder": [
+       {
+        "op": "put meta",
+        "editRev": null,
+        "asked": 256,
+        "done": 852
+       },
+       {
+        "op": "put draftMeta",
+        "editRev": 5,
+        "asked": 657,
+        "done": 1258
+       },
+       {
+        "op": "delete draftMeta",
+        "editRev": null,
+        "asked": 1688,
+        "done": 2275
+       }
+      ],
+      "saveWriteMs": 596,
+      "saveWriteDoneAfterPress": 852,
+      "toastAfterPress": 1076,
+      "beforeReload": {
+       "dirty": false,
+       "listed": 0,
+       "rowsInStorage": 0
+      },
+      "atPagehide": {
+       "timerPending": false,
+       "revision": 5,
+       "savedRevision": 5,
+       "listed": 0
+      },
+      "after": {
+       "toast": "Back to \"Relia Eight\" after the reload",
+       "dirty": false,
+       "listed": 0,
+       "rows": [],
+       "saveUpdatedAt": "2026-12-22T20:07:58.821Z"
+      },
+      "onScreen": {
+       "name": "Relia Eight",
+       "copies": 1,
+       "bays": 9,
+       "roof": "flat",
+       "posts": "timber"
+      },
+      "saved": {
+       "name": "Relia Eight",
+       "copies": 1,
+       "bays": 9,
+       "roof": "flat",
+       "posts": "timber"
+      },
+      "screenSameAsSaved": true,
+      "draftSameAsSaved": null,
+      "hit": false
+     },
+     "pass": true,
+     "pageErrors": []
+    }
+   ],
+   "8c-C0": [
+    {
+     "check": "8C0",
+     "step": "edit, 1 s, one more edit, Save 0 ms after it, 5 s, reload",
+     "expected": "back as saved, nothing unsaved",
+     "observed": {
+      "editsMade": {
+       "rev1": 5,
+       "rev2": 6,
+       "cleanRev": 4
+      },
+      "before": {
+       "firstSave": "Saved \"Relia Eight\"",
+       "listed": 0,
+       "rows": 0
+      },
+      "draftListedBeforeTheLastEdit": 1,
+      "pressedAfterLastEdit": 0,
+      "timerPendingAtPress": false,
+      "storageOrder": [
+       {
+        "op": "put draftMeta",
+        "editRev": 5,
+        "asked": -755,
+        "done": -221
+       },
+       {
+        "op": "put meta",
+        "editRev": null,
+        "asked": 251,
+        "done": 1237
+       },
+       {
+        "op": "delete draftMeta",
+        "editRev": null,
+        "asked": 697,
+        "done": 1237
+       },
+       {
+        "op": "put draftMeta",
+        "editRev": 6,
+        "asked": 697,
+        "done": 1609
+       }
+      ],
+      "saveWriteMs": 986,
+      "saveWriteDoneAfterPress": 1237,
+      "toastAfterPress": 1421,
+      "beforeReload": {
+       "dirty": false,
+       "listed": 0,
+       "rowsInStorage": 1
+      },
+      "atPagehide": {
+       "timerPending": false,
+       "revision": 6,
+       "savedRevision": 6,
+       "listed": 0
+      },
+      "after": {
+       "toast": "[red] Back to \"Relia Eight\" after the reload: your unsaved changes are here, and a newer save (time) is in your maps. Save asks before replacing it",
+       "dirty": true,
+       "listed": 1,
+       "rows": [
+        {
+         "editRev": 6,
+         "savedAt": "2026-12-22T20:08:59.904Z"
+        }
+       ],
+       "saveUpdatedAt": "2026-12-22T20:08:59.209Z"
+      },
+      "onScreen": {
+       "name": "Relia Eight",
+       "copies": 1,
+       "bays": 9,
+       "roof": "gable",
+       "posts": "timber"
+      },
+      "saved": {
+       "name": "Relia Eight",
+       "copies": 1,
+       "bays": 9,
+       "roof": "gable",
+       "posts": "timber"
+      },
+      "screenSameAsSaved": true,
+      "draftSameAsSaved": true,
+      "hit": true
+     },
+     "pass": false,
+     "pageErrors": []
+    },
+    {
+     "check": "8E",
+     "step": "after that: Ctrl+S, Cancel",
+     "expected": "nothing written",
+     "observed": {
+      "asks": {
+       "title": "Saved somewhere else",
+       "text": "\"Relia Eight\" was saved somewhere else since you opened it (time): in another tab, or a file with the same map was imported.",
+       "choices": [
+        "Save as a copy",
+        "Replace it",
+        "Cancel"
+       ]
+      },
+      "savedUnchanged": true,
+      "dirty": true,
+      "rowsInStorage": 1,
+      "toasts": [
+       "[red] Back to \"Relia Eight\" after the reload: your unsaved changes are here, and a newer save (12/22/2026, 8:08:59 PM) is in your maps. Save asks before replacing it"
+      ]
+     },
+     "pass": null,
+     "pageErrors": []
+    }
+   ],
+   "8c-C200": [
+    {
+     "check": "8C200",
+     "step": "edit, 1 s, one more edit, Save 200 ms after it, 5 s, reload",
+     "expected": "back as saved, nothing unsaved",
+     "observed": {
+      "editsMade": {
+       "rev1": 5,
+       "rev2": 6,
+       "cleanRev": 4
+      },
+      "before": {
+       "firstSave": "Saved \"Relia Eight\"",
+       "listed": 0,
+       "rows": 1
+      },
+      "draftListedBeforeTheLastEdit": 1,
+      "pressedAfterLastEdit": 417,
+      "timerPendingAtPress": true,
+      "storageOrder": [
+       {
+        "op": "put draftMeta",
+        "editRev": 5,
+        "asked": -1164,
+        "done": -598
+       },
+       {
+        "op": "put meta",
+        "editRev": null,
+        "asked": 215,
+        "done": 1121
+       },
+       {
+        "op": "delete draftMeta",
+        "editRev": null,
+        "asked": 577,
+        "done": 1121
+       },
+       {
+        "op": "put draftMeta",
+        "editRev": 6,
+        "asked": 215,
+        "done": 1478
+       }
+      ],
+      "saveWriteMs": 906,
+      "saveWriteDoneAfterPress": 1121,
+      "toastAfterPress": 1478,
+      "beforeReload": {
+       "dirty": false,
+       "listed": 0,
+       "rowsInStorage": 1
+      },
+      "atPagehide": {
+       "timerPending": false,
+       "revision": 6,
+       "savedRevision": 6,
+       "listed": 0
+      },
+      "after": {
+       "toast": "[red] Back to \"Relia Eight\" after the reload: your unsaved changes are here, and a newer save (time) is in your maps. Save asks before replacing it",
+       "dirty": true,
+       "listed": 1,
+       "rows": [
+        {
+         "editRev": 6,
+         "savedAt": "2026-12-22T19:58:28.773Z"
+        }
+       ],
+       "saveUpdatedAt": "2026-12-22T19:58:28.560Z"
+      },
+      "onScreen": {
+       "name": "Relia Eight",
+       "copies": 1,
+       "bays": 9,
+       "roof": "gable",
+       "posts": "timber"
+      },
+      "saved": {
+       "name": "Relia Eight",
+       "copies": 1,
+       "bays": 9,
+       "roof": "gable",
+       "posts": "timber"
+      },
+      "screenSameAsSaved": true,
+      "draftSameAsSaved": true,
+      "hit": true
+     },
+     "pass": false,
+     "pageErrors": []
+    }
+   ],
+   "8c-C350": [
+    {
+     "check": "8C350",
+     "step": "edit, 1 s, one more edit, Save 350 ms after it, 5 s, reload",
+     "expected": "back as saved, nothing unsaved",
+     "observed": {
+      "editsMade": {
+       "rev1": 5,
+       "rev2": 6,
+       "cleanRev": 4
+      },
+      "before": {
+       "firstSave": "Saved \"Relia Eight\"",
+       "listed": 0,
+       "rows": 1
+      },
+      "draftListedBeforeTheLastEdit": 1,
+      "pressedAfterLastEdit": 702,
+      "timerPendingAtPress": true,
+      "storageOrder": [
+       {
+        "op": "put draftMeta",
+        "editRev": 5,
+        "asked": -1687,
+        "done": -1123
+       },
+       {
+        "op": "put meta",
+        "editRev": null,
+        "asked": 191,
+        "done": 1194
+       },
+       {
+        "op": "delete draftMeta",
+        "editRev": null,
+        "asked": 642,
+        "done": 1194
+       },
+       {
+        "op": "put draftMeta",
+        "editRev": 6,
+        "asked": 3,
+        "done": 1562
+       }
+      ],
+      "saveWriteMs": 1003,
+      "saveWriteDoneAfterPress": 1194,
+      "toastAfterPress": 1562,
+      "beforeReload": {
+       "dirty": false,
+       "listed": 0,
+       "rowsInStorage": 1
+      },
+      "atPagehide": {
+       "timerPending": false,
+       "revision": 6,
+       "savedRevision": 6,
+       "listed": 0
+      },
+      "after": {
+       "toast": "[red] Back to \"Relia Eight\" after the reload: your unsaved changes are here, and a newer save (time) is in your maps. Save asks before replacing it",
+       "dirty": true,
+       "listed": 1,
+       "rows": [
+        {
+         "editRev": 6,
+         "savedAt": "2026-12-22T19:59:25.812Z"
+        }
+       ],
+       "saveUpdatedAt": "2026-12-22T19:59:25.809Z"
+      },
+      "onScreen": {
+       "name": "Relia Eight",
+       "copies": 1,
+       "bays": 9,
+       "roof": "gable",
+       "posts": "timber"
+      },
+      "saved": {
+       "name": "Relia Eight",
+       "copies": 1,
+       "bays": 9,
+       "roof": "gable",
+       "posts": "timber"
+      },
+      "screenSameAsSaved": true,
+      "draftSameAsSaved": true,
+      "hit": true
+     },
+     "pass": false,
+     "pageErrors": []
+    },
+    {
+     "check": "8E",
+     "step": "after that: Ctrl+S, Cancel",
+     "expected": "nothing written",
+     "observed": {
+      "asks": {
+       "title": "Saved somewhere else",
+       "text": "\"Relia Eight\" was saved somewhere else since you opened it (time): in another tab, or a file with the same map was imported.",
+       "choices": [
+        "Save as a copy",
+        "Replace it",
+        "Cancel"
+       ]
+      },
+      "savedUnchanged": true,
+      "dirty": true,
+      "rowsInStorage": 1,
+      "toasts": [
+       "[red] Back to \"Relia Eight\" after the reload: your unsaved changes are here, and a newer save (12/22/2026, 7:59:25 PM) is in your maps. Save asks before replacing it"
+      ]
+     },
+     "pass": null,
+     "pageErrors": []
+    }
+   ],
+   "8c-C380": [
+    {
+     "check": "8C380",
+     "step": "edit, 1 s, one more edit, Save 380 ms after it, 5 s, reload",
+     "expected": "back as saved, nothing unsaved",
+     "observed": {
+      "editsMade": {
+       "rev1": 5,
+       "rev2": 6,
+       "cleanRev": 4
+      },
+      "before": {
+       "firstSave": "Saved \"Relia Eight\"",
+       "listed": 0,
+       "rows": 1
+      },
+      "draftListedBeforeTheLastEdit": 1,
+      "pressedAfterLastEdit": 687,
+      "timerPendingAtPress": true,
+      "storageOrder": [
+       {
+        "op": "put draftMeta",
+        "editRev": 5,
+        "asked": -1626,
+        "done": -1087
+       },
+       {
+        "op": "put meta",
+        "editRev": null,
+        "asked": 246,
+        "done": 1364
+       },
+       {
+        "op": "delete draftMeta",
+        "editRev": null,
+        "asked": 624,
+        "done": 1364
+       },
+       {
+        "op": "put draftMeta",
+        "editRev": 6,
+        "asked": 5,
+        "done": 1835
+       }
+      ],
+      "saveWriteMs": 1118,
+      "saveWriteDoneAfterPress": 1364,
+      "toastAfterPress": 1835,
+      "beforeReload": {
+       "dirty": false,
+       "listed": 0,
+       "rowsInStorage": 1
+      },
+      "atPagehide": {
+       "timerPending": false,
+       "revision": 6,
+       "savedRevision": 6,
+       "listed": 0
+      },
+      "after": {
+       "toast": "[red] Back to \"Relia Eight\" after the reload: your unsaved changes are here, and a newer save (time) is in your maps. Save asks before replacing it",
+       "dirty": true,
+       "listed": 1,
+       "rows": [
+        {
+         "editRev": 6,
+         "savedAt": "2026-12-22T20:00:35.808Z"
+        }
+       ],
+       "saveUpdatedAt": "2026-12-22T20:00:35.804Z"
+      },
+      "onScreen": {
+       "name": "Relia Eight",
+       "copies": 1,
+       "bays": 9,
+       "roof": "gable",
+       "posts": "timber"
+      },
+      "saved": {
+       "name": "Relia Eight",
+       "copies": 1,
+       "bays": 9,
+       "roof": "gable",
+       "posts": "timber"
+      },
+      "screenSameAsSaved": true,
+      "draftSameAsSaved": true,
+      "hit": true
+     },
+     "pass": false,
+     "pageErrors": []
+    }
+   ],
+   "8c-C395": [
+    {
+     "check": "8C395",
+     "step": "edit, 1 s, one more edit, Save 395 ms after it, 5 s, reload",
+     "expected": "back as saved, nothing unsaved",
+     "observed": {
+      "editsMade": {
+       "rev1": 5,
+       "rev2": 6,
+       "cleanRev": 4
+      },
+      "before": {
+       "firstSave": "Saved \"Relia Eight\"",
+       "listed": 0,
+       "rows": 1
+      },
+      "draftListedBeforeTheLastEdit": 1,
+      "pressedAfterLastEdit": 631,
+      "timerPendingAtPress": true,
+      "storageOrder": [
+       {
+        "op": "put draftMeta",
+        "editRev": 5,
+        "asked": -1568,
+        "done": -1000
+       },
+       {
+        "op": "put meta",
+        "editRev": null,
+        "asked": 191,
+        "done": 1103
+       },
+       {
+        "op": "delete draftMeta",
+        "editRev": null,
+        "asked": 567,
+        "done": 1103
+       },
+       {
+        "op": "put draftMeta",
+        "editRev": 6,
+        "asked": 5,
+        "done": 1471
+       }
+      ],
+      "saveWriteMs": 912,
+      "saveWriteDoneAfterPress": 1103,
+      "toastAfterPress": 1471,
+      "beforeReload": {
+       "dirty": false,
+       "listed": 0,
+       "rowsInStorage": 1
+      },
+      "atPagehide": {
+       "timerPending": false,
+       "revision": 6,
+       "savedRevision": 6,
+       "listed": 0
+      },
+      "after": {
+       "toast": "[red] Back to \"Relia Eight\" after the reload: your unsaved changes are here, and a newer save (time) is in your maps. Save asks before replacing it",
+       "dirty": true,
+       "listed": 1,
+       "rows": [
+        {
+         "editRev": 6,
+         "savedAt": "2026-12-22T20:01:34.970Z"
+        }
+       ],
+       "saveUpdatedAt": "2026-12-22T20:01:34.966Z"
+      },
+      "onScreen": {
+       "name": "Relia Eight",
+       "copies": 1,
+       "bays": 9,
+       "roof": "gable",
+       "posts": "timber"
+      },
+      "saved": {
+       "name": "Relia Eight",
+       "copies": 1,
+       "bays": 9,
+       "roof": "gable",
+       "posts": "timber"
+      },
+      "screenSameAsSaved": true,
+      "draftSameAsSaved": true,
+      "hit": true
+     },
+     "pass": false,
+     "pageErrors": []
+    }
+   ],
+   "8c-D0": [
+    {
+     "check": "8D0",
+     "step": "40 copies: edit, 1 s, one more edit, Save 0 ms after it, 5 s, reload",
+     "expected": "back as saved, nothing unsaved",
+     "observed": {
+      "editsMade": {
+       "rev1": 6,
+       "rev2": 7,
+       "cleanRev": 5
+      },
+      "before": {
+       "firstSave": "Saved \"Relia Eight\"",
+       "listed": 1,
+       "rows": 1
+      },
+      "draftListedBeforeTheLastEdit": 2,
+      "pressedAfterLastEdit": 0,
+      "timerPendingAtPress": false,
+      "storageOrder": [
+       {
+        "op": "put draftMeta",
+        "editRev": 6,
+        "asked": -686,
+        "done": -178
+       },
+       {
+        "op": "put meta",
+        "editRev": null,
+        "asked": 504,
+        "done": 1504
+       },
+       {
+        "op": "delete draftMeta",
+        "editRev": null,
+        "asked": 917,
+        "done": 1504
+       },
+       {
+        "op": "put draftMeta",
+        "editRev": 7,
+        "asked": 916,
+        "done": 1950
+       }
+      ],
+      "saveWriteMs": 1000,
+      "saveWriteDoneAfterPress": 1504,
+      "toastAfterPress": 1697,
+      "beforeReload": {
+       "dirty": false,
+       "listed": 1,
+       "rowsInStorage": 2
+      },
+      "atPagehide": {
+       "timerPending": false,
+       "revision": 7,
+       "savedRevision": 7,
+       "listed": 1
+      },
+      "after": {
+       "toast": "[red] Back to \"Relia Eight\" after the reload: your unsaved changes are here, and a newer save (time) is in your maps. Save asks before replacing it",
+       "dirty": true,
+       "listed": 2,
+       "rows": [
+        {
+         "editRev": 3,
+         "savedAt": "2026-12-22T20:02:24.444Z"
+        },
+        {
+         "editRev": 7,
+         "savedAt": "2026-12-22T20:02:40.126Z"
+        }
+       ],
+       "saveUpdatedAt": "2026-12-22T20:02:39.211Z"
+      },
+      "onScreen": {
+       "name": "Relia Eight",
+       "copies": 40,
+       "bays": 9,
+       "roof": "gable",
+       "posts": "timber"
+      },
+      "saved": {
+       "name": "Relia Eight",
+       "copies": 40,
+       "bays": 9,
+       "roof": "gable",
+       "posts": "timber"
+      },
+      "screenSameAsSaved": true,
+      "draftSameAsSaved": false,
+      "hit": true
+     },
+     "pass": false,
+     "pageErrors": []
+    }
+   ],
+   "8c-D200": [
+    {
+     "check": "8D200",
+     "step": "40 copies: edit, 1 s, one more edit, Save 200 ms after it, 5 s, reload",
+     "expected": "back as saved, nothing unsaved",
+     "observed": {
+      "editsMade": {
+       "rev1": 6,
+       "rev2": 7,
+       "cleanRev": 5
+      },
+      "before": {
+       "firstSave": "Saved \"Relia Eight\"",
+       "listed": 1,
+       "rows": 1
+      },
+      "draftListedBeforeTheLastEdit": 2,
+      "pressedAfterLastEdit": 701,
+      "timerPendingAtPress": true,
+      "storageOrder": [
+       {
+        "op": "put draftMeta",
+        "editRev": 6,
+        "asked": -1736,
+        "done": -1132
+       },
+       {
+        "op": "put meta",
+        "editRev": null,
+        "asked": 258,
+        "done": 1432
+       },
+       {
+        "op": "delete draftMeta",
+        "editRev": null,
+        "asked": 725,
+        "done": 1432
+       },
+       {
+        "op": "put draftMeta",
+        "editRev": 7,
+        "asked": 257,
+        "done": 1846
+       }
+      ],
+      "saveWriteMs": 1174,
+      "saveWriteDoneAfterPress": 1432,
+      "toastAfterPress": 1655,
+      "beforeReload": {
+       "dirty": false,
+       "listed": 1,
+       "rowsInStorage": 2
+      },
+      "atPagehide": {
+       "timerPending": false,
+       "revision": 7,
+       "savedRevision": 7,
+       "listed": 1
+      },
+      "after": {
+       "toast": "[red] Back to \"Relia Eight\" after the reload: your unsaved changes are here, and a newer save (time) is in your maps. Save asks before replacing it",
+       "dirty": true,
+       "listed": 2,
+       "rows": [
+        {
+         "editRev": 3,
+         "savedAt": "2026-12-22T20:03:29.528Z"
+        },
+        {
+         "editRev": 7,
+         "savedAt": "2026-12-22T20:03:46.332Z"
+        }
+       ],
+       "saveUpdatedAt": "2026-12-22T20:03:46.076Z"
+      },
+      "onScreen": {
+       "name": "Relia Eight",
+       "copies": 40,
+       "bays": 9,
+       "roof": "gable",
+       "posts": "timber"
+      },
+      "saved": {
+       "name": "Relia Eight",
+       "copies": 40,
+       "bays": 9,
+       "roof": "gable",
+       "posts": "timber"
+      },
+      "screenSameAsSaved": true,
+      "draftSameAsSaved": false,
+      "hit": true
+     },
+     "pass": false,
+     "pageErrors": []
+    }
+   ],
+   "8c-N": [
+    {
+     "check": "8N",
+     "step": "a new map, a room, 3 s, the first Ctrl+S (name, OK), 5 s, reload",
+     "expected": "back as saved, nothing unsaved",
+     "observed": {
+      "said": "Saved \"Relia Eight\"",
+      "draftListedBeforeTheSave": 1,
+      "storageOrder": [
+       {
+        "op": "put meta",
+        "editRev": null,
+        "asked": 246,
+        "done": 1193
+       },
+       {
+        "op": "delete draftMeta",
+        "editRev": null,
+        "asked": 656,
+        "done": 1193
+       },
+       {
+        "op": "put draftMeta",
+        "editRev": 4,
+        "asked": 656,
+        "done": 1590
+       }
+      ],
+      "saveWriteMs": 947,
+      "saveWriteDoneAfterPress": 1193,
+      "beforeReload": {
+       "dirty": false,
+       "listed": 0,
+       "rowsInStorage": 1
+      },
+      "after": {
+       "toast": "[red] Back to \"Relia Eight\" after the reload: your unsaved changes are here, and a newer save (time) is in your maps. Save asks before replacing it",
+       "dirty": true,
+       "listed": 1,
+       "rows": [
+        {
+         "editRev": 4,
+         "savedAt": "2026-12-22T20:05:57.720Z"
+        }
+       ],
+       "saveUpdatedAt": "2026-12-22T20:05:57.074Z"
+      },
+      "onScreen": {
+       "name": "Relia Eight",
+       "copies": 1,
+       "bays": 9,
+       "roof": "flat",
+       "posts": "style"
+      },
+      "saved": {
+       "name": "Relia Eight",
+       "copies": 1,
+       "bays": 9,
+       "roof": "flat",
+       "posts": "style"
+      },
+      "screenSameAsSaved": true,
+      "draftSameAsSaved": true,
+      "hit": true
+     },
+     "pass": false,
+     "pageErrors": []
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,39 @@
+# CRADLE-5: the before/after pictures of b2-kit-tiles.mjs compared pixel by pixel (the same view). A pixel counts as
+# changed when any channel differs by more than 24 of 255.
+# The Paint tool tints the surface under the pointer (its hover highlight, which stays on the surface last pointed at),
+# so the pair of one click shows the highlight, not paint. The clean comparison is the picture before any paint against
+# the picture after all the paint with the Select tool in hand (no highlight): in three regions of the piece.
+#   python3 b2-diff.py <raw dir> <build name> <out.json>
+import json, sys, warnings
+from PIL import Image, ImageChops
+warnings.simplefilter('ignore')
+RAW, BUILD, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
+P = f'{RAW}/b2-{BUILD}-'
+
+def changed(x, y, box=None):
+    if box:
+        x, y = x.crop(box), y.crop(box)
+    r, g, b = ImageChops.difference(x, y).split()
+    m = ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda v: 255 if v > 24 else 0)
+    return sum(1 for v in m.getdata() if v), x.width * x.height
+
+pairs = json.load(open(P + 'pairs.json'))
+out = {'threshold': 24, 'perClick': [], 'clean': []}
+for p in pairs:
+    a, b = Image.open(p['before']).convert('RGB'), Image.open(p['after']).convert('RGB')
+    n, t = changed(a, b)
+    out['perClick'].append({'label': p['label'], 'changed': n, 'of': t, 'stored': p['stored'], 'statusLine': p.get('statusLine')})
+    print(f"{p['label']:22} {n:6d} of {t} px (with the pointer's highlight)   stored: {json.dumps(p['stored'])[:130]}")
+REGIONS = {'whole picture': None, 'terrace top': (190, 175, 400, 250), 'terrace south face': (135, 255, 310, 360), 'stair': (450, 230, 600, 430)}
+first = Image.open(pairs[0]['before']).convert('RGB')
+for label, why in [('style', 'before any paint against after all six paints (Select tool, no highlight)')]:
+    q = next(p for p in pairs if p['label'].startswith(label))
+    for which, file in [('before the style row', q['before']), ('after the style row (Imperial Arena on the copy)', q['after'])]:
+        im = Image.open(file).convert('RGB')
+        row = {'what': f'{why}, {which}', 'regions': {}}
+        for name, box in REGIONS.items():
+            n, t = changed(first, im, box)
+            row['regions'][name] = {'changed': n, 'of': t}
+        out['clean'].append(row)
+        print(row['what'], json.dumps(row['regions']))
+json.dump(out, open(OUT, 'w'), indent=1)

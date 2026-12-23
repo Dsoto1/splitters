@@ -1,0 +1,17 @@
+// D6 (found on the way in d3b): a) the structure moved in the designer (an arrow key), Save: do the copies on the map move? b) turned (R) and then grown there; c) on the map: a structure and a crate selected together, R.
+import { session, makeHouse } from './lib.mjs';
+import { openD, saveD, back, corner, cur, key, geom, scratch, shift, prop, against, brief } from './dlib.mjs';
+const s = await session('d6-moved-in-designer');
+const flat = (q) => [q[0], 0, q[2]];
+try {
+  await s.open(); const { copies } = await makeHouse(s); await openD(s, copies[0]); const [ox, oz] = await corner(s); await s.look([ox + 6, 20, oz - 18], [ox + 6, 0, oz + 1]); await s.part('buildopen:door'); await s.click([ox + 2, 0, oz + 0.4]); await saveD(s); await back(s);
+  let was = await geom(s);
+  const say = async (how, extra) => { const now = await geom(s); const m = now.map((g, i) => ({ doorwayBefore: was[i].doorway, doorwayAfter: g.doorway, moved: shift(was[i].blocks.map(flat), g.blocks.map(flat)) })); s.row('d6', how, 'no copy on the map moves', { copies: m, ...extra }, m.every((x) => !x.moved.east && !x.moved.north)); was = now; };
+  await openD(s, copies[0]); await s.select((await cur(s)).p.id); const p0 = (await cur(s)).p; await key(s, 'ArrowRight'); const p1 = (await cur(s)).p; const t = await saveD(s); await back(s); await say('designer: the structure moved one step with the right arrow, Ctrl+S, Back to map', { inDesigner: [p0, p1].map((p) => ({ x: p.x, y: p.y, bay: p.bay })), toasts: t });
+  await openD(s, copies[0]); await s.select((await cur(s)).p.id); await key(s, 'KeyR'); const g = await scratch(s); const xs = g.blocks.map((b) => b[0]), zs = g.blocks.map((b) => b[2]); const [x0, z0, z1] = [Math.min(...xs), Math.min(...zs), Math.max(...zs)]; const n = (await cur(s)).def.building.storeys[0].bays.length; await s.look([x0 + 4, 40, z0 - 14], [x0 + 4, 0, z0 + 6]); await s.part('build:room'); const dr = await s.drag([x0 - 2, 0, z0 + 2], [x0 - 2, 0, z1 - 2]); const n2 = (await cur(s)).def.building.storeys[0].bays.length; const t2 = await saveD(s); await back(s); await say(`designer: turned (R), then a room against the west side there (${n} to ${n2} bays), Ctrl+S, Back to map`, { drew: dr, toasts: t2 });
+  // On the map: a crate beside the first copy, both selected, R.
+  const w = (await geom(s))[0]; const zz = Math.min(...w.blocks.map((b) => b[2])); await s.look([6, 20, zz - 18], [6, 0, zz + 1]); const ok = await prop(s, [6, 0, zz - 2]);
+  const rel = async () => { const c = (await geom(s))[0]; c.things = await s.page.evaluate(() => window.__editor.doc.entities.filter((e) => e.kind === 'prop').map((e) => ({ kind: 'prop', at: e.position, yaw: e.yaw }))); return brief(against(c)); };
+  const r0 = await rel(); await s.page.evaluate((id) => { const ed = window.__editor; ed.setTool({ kind: 'select' }); ed.setSelection({ tiles: [], entities: ed.doc.entities.filter((e) => e.kind === 'prop').map((e) => e.id), setPieces: [id] }); }, copies[0]); await key(s, 'KeyR'); const r1 = await rel(); await s.look([6, 34, -34], [6, 0, 0]); await s.pic('d6-together');
+  s.row('d6', 'on the map: a crate beside a structure, both selected, R', 'they turn as one: the crate as far from the doorway as before', { placed: ok, bayOffset: (await geom(s))[0].at, before: r0, after: r1 }, Math.abs(r0[0].toDoor - r1[0].toDoor) < 0.02);
+} catch (e) { s.row('d6', 'the script', 'runs to the end', String(e.stack).slice(0, 700), false); await s.pic('d6-crash').catch(() => {}); } finally { await s.end(); }

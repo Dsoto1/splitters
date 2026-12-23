@@ -1,0 +1,76 @@
+// PROTO ART02-G3 (pictures only, never merged): the picture fixture of the frieze (ART02-G2) and the damp band (ART03-G1).
+// Puts in, and takes out again, the picture-only styles (content/styles/proto_g3_*.json) and the map maps/art02_g3.json
+// (identical houses in one row, tools/proto/art02-g3-map.test.ts), then the generated set-piece table. Never committed.
+//   node tools/proto/art02-g3-fixture.mjs on     (then pnpm build, a preview, tools/proto/art02-g3-pictures.mjs)
+//   node tools/proto/art02-g3-fixture.mjs off
+// (g3-rooms, 22 Dec 2026) The neutral comparison for lane A: ochre plaster against ivory plaster (and ivory tile), each
+// plain, with a cornice alone and with look D (jade band, damp foot, cornice). The eight styles of the first sheets
+// (proto_g3_j0..j3, s0..s3) keep their ids and their meaning; the s styles stay as files but have no house in the map.
+// Two ivories: p = the ivory wall with every other role as the ochre house's (one thing changed); q = the ivory house
+// as lane B's fixture has it (lane A's first `ivoryPlaster`: sandstone trim and floor), for laying the lanes side by side.
+import { execFileSync } from 'node:child_process';
+import { existsSync, rmSync, writeFileSync } from 'node:fs';
+const ROOT = new URL('../../', import.meta.url).pathname;
+const MAP = `${ROOT}maps/art02_g3.json`;
+const GEN = 'packages/shared/src/content/setPieces.generated.ts';
+// The approved study's colours (GPT PLAN.md, "One courtyard, two looks"): ochre plaster, matte limestone, the jade band;
+// ivory tile, sandstone, the lapis fan.
+const jade = {
+  stone: { material: 'core.plaster', tint: '#e8c078' }, trim: { material: 'core.pbr_limestone' }, floor: { material: 'core.pbr_limestone' },
+  paving: { material: 'core.pbr_limestone' }, roof: { material: 'core.plaster' }, wood: { material: 'core.cedar' }, metal: { material: 'core.brass' },
+  facade: 'temple', door: 'oak', glass: 'none',
+};
+const ivoryTile = { ...jade, stone: { material: 'core.white_tiles', tint: '#ffeec7' }, trim: { material: 'core.temple_sandstone' }, floor: { material: 'core.sandstone_tiles' }, paving: { material: 'core.sandstone_tiles' }, roof: { material: 'core.white_tiles', tint: '#ffeec7' } };
+const ivoryPlaster = { ...ivoryTile, stone: { material: 'core.plaster', tint: '#f1dab2' }, roof: { material: 'core.plaster', tint: '#f1dab2' } };
+const JB = { frieze: { material: 'core.jade_band' } };
+const LB = { frieze: { material: 'core.lapis_fan' } };
+const DAMP = { damp: { role: 'stone' } };
+const EDGE = { cornice: { role: 'trim' } };
+const SALT_T = { salt: { material: 'core.whitewash', tint: '#fff6e0' } };
+const SALT_P = { salt: { material: 'core.plaster', tint: '#fbeccd' } };
+// (g3-rooms) Only the wall's colour changes: the wall and the roof (the roof slab's edge shows over the wall) as in
+// ivoryPlaster or ivoryTile, every other role as in `jade`.
+const ivoryWall = { ...jade, stone: ivoryPlaster.stone, roof: ivoryPlaster.roof };
+const tileWall = { ...jade, stone: ivoryTile.stone, roof: ivoryTile.roof };
+/** Look D, the owner's pick for the Jade Empire look only: jade frieze, damp foot, cornice. */
+const LOOK_D = { ...JB, ...DAMP, ...EDGE };
+export const STYLES = {
+  proto_g3_j0: ['PROTO G3 Jade Empire: as today', jade, {}],
+  proto_g3_j1: ['PROTO G3 Jade Empire: band', jade, { ...JB }],
+  proto_g3_j2: ['PROTO G3 Jade Empire: band and damp', jade, { ...JB, ...DAMP }],
+  proto_g3_j3: ['PROTO G3 Jade Empire: band, damp and cornice', jade, { ...JB, ...DAMP, ...EDGE }],
+  proto_g3_s0: ['PROTO G3 Sunken Dynasty: as today', ivoryTile, {}],
+  proto_g3_s1: ['PROTO G3 Sunken Dynasty: band', ivoryTile, { ...LB }],
+  proto_g3_s2: ['PROTO G3 Sunken Dynasty: band, damp and salt', ivoryTile, { ...LB, ...DAMP, ...SALT_T }],
+  proto_g3_s3: ['PROTO G3 Sunken Dynasty: the same on plain ivory plaster, with a cornice', ivoryPlaster, { ...LB, ...DAMP, ...SALT_P, ...EDGE }],
+  // (g3-rooms) The neutral comparison.
+  proto_g3_jc: ['PROTO G3 ochre plaster: cornice alone', jade, { ...EDGE }],
+  proto_g3_p0: ['PROTO G3 ivory plaster: plain', ivoryWall, {}],
+  proto_g3_pc: ['PROTO G3 ivory plaster: cornice alone', ivoryWall, { ...EDGE }],
+  proto_g3_p2: ['PROTO G3 ivory plaster: jade band and damp, no cornice', ivoryWall, { ...JB, ...DAMP }],
+  proto_g3_p3: ['PROTO G3 ivory plaster: D (jade band, damp, cornice)', ivoryWall, LOOK_D],
+  proto_g3_t0: ['PROTO G3 ivory tile: plain', tileWall, {}],
+  proto_g3_tc: ['PROTO G3 ivory tile: cornice alone', tileWall, { ...EDGE }],
+  proto_g3_t3: ['PROTO G3 ivory tile: D (jade band, damp, cornice)', tileWall, LOOK_D],
+  // (g3-rooms) The ivory house as lane B has it (proto/as-b5-jade-d, proto_jd_i0/ic/id): exactly `ivoryPlaster`, so its
+  // trim role (the cornice) is sandstone and its floor sandstone tiles. The two lanes' ivory pictures lie side by side.
+  proto_g3_q0: ['PROTO G3 ivory house as lane B has it: plain', ivoryPlaster, {}],
+  proto_g3_qc: ['PROTO G3 ivory house as lane B has it: cornice alone', ivoryPlaster, { ...EDGE }],
+  proto_g3_q3: ['PROTO G3 ivory house as lane B has it: D (jade band, damp, cornice)', ivoryPlaster, LOOK_D],
+};
+const file = (id) => `${ROOT}content/styles/${id}.json`;
+const run = (cmd, args) => execFileSync(cmd, args, { cwd: ROOT, stdio: 'inherit' });
+if (process.argv[2] === 'on') {
+  let order = 990;
+  for (const [id, [displayName, roles, trim]] of Object.entries(STYLES)) {
+    writeFileSync(file(id), JSON.stringify({ order: order++, id, displayName, themes: [], roles, building: { trim } }, null, 2) + '\n');
+  }
+  run('node', ['tools/content/setpieces.mjs']);
+  run('npx', ['vitest', 'run', '--config', 'tools/proto/art02-g3.vitest.config.ts']);
+  console.log('FIXTURE_ON', existsSync(MAP));
+} else if (process.argv[2] === 'off') {
+  for (const id of Object.keys(STYLES)) rmSync(file(id), { force: true });
+  rmSync(MAP, { force: true });
+  run('git', ['checkout', '--', GEN]);
+  console.log('FIXTURE_OFF');
+} else console.log('usage: node tools/proto/art02-g3-fixture.mjs on|off');

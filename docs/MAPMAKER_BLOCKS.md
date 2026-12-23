@@ -269,6 +269,8 @@ The saved room, and what the map keeps. `[0, 0, 0]` is the middle of the floor, 
 
 ## 5. Format numbers and order of work
 
+**None of these numbers is reserved** (owner, 22 Dec 2026, 17:42 and 23:35 UTC: v80 stays free). They only say which landings need one and in what order; the next approved format change takes the next free number, whichever it is, and these move up.
+
 - **v80** (landing 3): `overrides.edges`; addresses in `overrides.paint` and `overrides.hide`.
 - **v81** (landing 8): `in` and `from` on a group, a group with no things of its own, 1,024 groups a map; `room` and the
   marker kind `group` on a definition.
