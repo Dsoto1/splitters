@@ -1,6 +1,6 @@
 # WARM-REST: the programs still built in the middle of a match
 
-Perf session, 23 Dec 2026, 00:25 UTC. Branch `wip/fix-warm-rest` from main 1b88e1e70. **Software drawing** throughout;
+Perf session, 23 Dec 2026, 00:25 UTC, last added to 01:52. Branch `wip/fix-warm-rest` from main 1b88e1e70. **Software drawing** throughout;
 nothing here is a forecast for a real graphics card.
 
 ## The answer
@@ -30,7 +30,9 @@ the first of the match (PICKUP-FIRST-DRAW, filed, nothing built). v0.11.0 had it
   the moment it is made, and so does the warm-up's sample.
 - **A scorch mark's glow.** The warm-up built another variant of it. It now draws the glow as the first fire makes it.
 - **A vehicle's blast ring.** Stretched as it grows, it draws with a program of its own. It is now warmed stretched.
-  Not yet looked at in a browser.
+  Looked at in a browser at 01:49 UTC (`ring.jpg`, St. Jasper's, High, the branch only): drawn as it should be, and the
+  first blast after the warm-up built no program (8 frames in 9 s, software). `boomRing` is the only ring a vehicle's
+  blast makes, so "the vehicle's ring" is this mesh.
 
 ## A fresh bullet hole, first frame
 
@@ -40,6 +42,32 @@ three and the same in the second; in the third, on both builds, something thin a
 of the frames (not looked into), so that place is left out. With the change that place's first frame looks like its third. The turn and size
 of each hole are random, so compare along a row, not down a column.
 
+## A match left before the warm-up is over (LEFT-EARLY-TEXTURES)
+
+MapMaker's Test, High, 8 bots, three Tests a run, software. Pictures on the graphics card back in MapMaker:
+
+| | Before any Test | After Test 1 | After 2 | After 3 | Left behind by Test 1, by name |
+|---|---:|---:|---:|---:|---:|
+| Maple Court, left early, no cure | 136 | 136 | 145 | 145 | 9 |
+| Iron Maw, left early, no cure | 200 | 200 | 208 | 208 | 8 |
+| Maple Court, left early, with the cure | 136 | 136 | 136 | 136 | 0 |
+| Iron Maw, left early, with the cure | 200 | 200 | 200 | 200 | 0 |
+| Maple Court, left after the warm-up, with the cure | 136 | 136 | 136 | 136 | 0 |
+
+- "No cure" is this branch before a74e935c9, not main. One of the 9 and one of the 8 (1 x 1) is this branch's own; main
+  would leave 8 and 7, as the lead counted.
+- All were made by the warm-up: six of the splats (128 x 128), the smoke's (64 x 64), the 1 x 1, and on Maple Court the
+  glass's cracks (128 x 128): that is the eighth on maps with glass.
+- They are made after the match is left, so the count shows them one Test later. In these runs only the first Test left
+  any that were counted; the lead's runs lost some every time. What the third Test left was not listed.
+- One run of each. Memory for these pictures: about 0.6 MB a time.
+- One more picture a Test, on both builds and after warmed Tests too, is off the card but still held by the script. Its
+  holder is not known yet.
+
 ## Tools
+
+`ring.mjs` (the blast ring). `probe-names.patch` names what a round leaves behind; it goes on `tools/perf/memory-probe.mjs`
+of `wip/fix-memory-probe`.
+
 
 `gate.mjs` (loads, memory, the pool), `hole-first.mjs` (the pictures), and `../2026-12-22-jasper-chrome/route.mjs`.

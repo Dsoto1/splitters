@@ -24,13 +24,16 @@ describe('city kit', () => {
     expect(validateMap(map).filter((i) => i.severity === 'error')).toEqual([]);
     const pieces = buildFacades(map);
     expect(pieces.length).toBeGreaterThan(0);
-    // Nothing on the side shared with the next room (x = 4).
-    expect(pieces.filter((p) => Math.abs(p.at[0] - 4) < 0.6 && p.piece !== 'Trim_Column_Center')).toEqual([]);
+    // On the side shared with the next room (x = 4), only what shuts the north and south facades' ends there: a storey's
+    // panel as deep as the facade, and its cornice's.
+    const shared = pieces.filter((p) => Math.abs(p.at[0] - 4) < 0.6 && p.piece !== 'Trim_Column_Center');
+    expect(shared.map((p) => [p.piece, p.at[1], Math.sign(p.at[2]), Number((p.sx * (8 / 3)).toFixed(3))])).toEqual([['Brick_Plain_3', 0, 1, 0.32], ['Brick_Plain_1', 4, 1, 0.533], ['Brick_Plain_3', 0, -1, 0.32], ['Brick_Plain_1', 4, -1, 0.533]]);
     // The west side is solid wall: three bays, windows either end.
     const west = pieces.filter((p) => p.at[0] < -4 && p.at[1] === 0 && p.piece !== 'Trim_Column_Center');
     expect(west.map((p) => p.piece)).toEqual(['Brick_Window_Trim_Single', 'Brick_BottomTrim', 'Brick_Window_Trim_Single']);
     expect(pieces.some((p) => p.piece === 'Cornice_Brick_Center' && p.at[1] === 4)).toBe(true);
-    expect(pieces.filter((p) => p.piece === 'Trim_Column_Center').length).toBe(2);
+    // Two outer corners: a column from the ground to 12 cm past the cornices over the roof line.
+    expect(pieces.filter((p) => p.piece === 'Trim_Column_Center').map((p) => [p.at[1], Number((p.sy * 4).toFixed(2))])).toEqual([[0, 5.45], [0, 5.45]]);
     // Upstairs gets the upper-floor pieces, and the ground floor no cornice once something is built on top.
     const two = buildFacades(makeMap([t('a', 'core.room', 0, 0, 0, 0, { options: { facade: 'brick' } }), t('b', 'core.room', 0, 0, 1, 0, { options: { facade: 'brick' } })]));
     expect(two.some((p) => p.at[1] === 4 && p.piece === 'Brick_Plain_3')).toBe(true);
