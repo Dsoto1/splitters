@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CORE_LOOKS, emptyCareer, type Career, type MatchSummary } from '@tiletrigger/shared';
-import { Device, careerOnHub, makeHub, openTab, signIn, until } from './saveHarness.ts';
+import { CareerTally } from '../src/game/careerTally.ts';
+import { Device, careerOnHub, makeHub, openTab, settle, signIn, until } from './saveHarness.ts';
 
 /**
  * The five characters whose challenges could not be met (a win in Zombies, a match of Horde), now earned in Zombies
@@ -49,5 +50,33 @@ describe.each([
     const there = await openTab(hub, new Device(), 'acctA');
     await signIn(there);
     expect(has(there)).toEqual(all);
+  });
+});
+
+describe('Zombies: more than 500 downed in one match (it has no time limit)', () => {
+  /** The match as the page counts it: 620 downed in one life. */
+  const long = (): MatchSummary => {
+    const t = new CareerTally(() => 0, () => true, 0);
+    for (let i = 0; i < 620; i++) t.event({ e: 'kill', killer: 0, victim: 1000 + i, weapon: 'core.rifle' });
+    return t.finish({ e: 'round_end', winner: null, outcome: 'defeat' }, 'core.zombies', null, 1_500_000, 'Maple Court')!;
+  };
+
+  it("an account's match reaches the hub, whole but for what is over its limit", async () => {
+    const hub = makeHub();
+    const t = await openTab(hub, new Device(), 'acctA');
+    await signIn(t);
+    t.now((m) => m.career.recordMatch(long()));
+    await settle();
+    expect(careerOnHub(hub, 'acctA').modes['core.zombies']).toMatchObject({ matches: 1, kills: 500 });
+    expect(t.now((m) => m.career.myLock('character', id('Chilly Flakes')))).toBeNull();
+  });
+
+  it("a guest's career with such a match still moves onto an account", async () => {
+    const hub = makeHub();
+    const dev = new Device();
+    const guest = await openTab(hub, dev, null);
+    guest.now((m) => m.career.recordMatch(long()));
+    await signIn(await openTab(hub, dev, 'acctA'));
+    expect(careerOnHub(hub, 'acctA')).toMatchObject({ matches: 1, kills: 500, bestStreak: 500 });
   });
 });
