@@ -954,9 +954,11 @@ of the repo).
   painted plaster; the Style Pack facades are below): the outside of a room's walls is dressed bay by bay,
   windows and plain wall in turn on upper floors (a shopfront or brick base
   on the ground floor), bands over doorways and under windows, a cornice
-  where nothing is built above and columns on the outer corners. The facade
-  stands 0.32 m proud of the wall (past a neighbouring courtyard's own wall)
-  with frames round the openings; it is only visual, so doorways and windows
+  where nothing is built above and columns on the outer corners, which go on
+  12 cm past the cornices over the roof line. The facade
+  stands 0.32 m proud of the wall (past a neighbouring courtyard's own wall;
+  the corner's column stands there too, and the wall round the corner is
+  dressed up to it) with frames round the openings; it is only visual, so doorways and windows
   are exactly our own. Stack rooms with the same facade for taller buildings.
   Downtown (`maps/downtown.json`) shows all of it.
 
