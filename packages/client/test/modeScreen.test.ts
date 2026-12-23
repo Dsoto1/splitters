@@ -53,19 +53,16 @@ describe('Capture the Flag: your own flag has to be home for you to score', () =
   });
 
   for (const mine of [0, 1] as const) {
-    it(`team ${mine + 1}: the marker at your base and your flag's line say so while it is away, and "Home" again the moment it is back`, () => {
+    it(`team ${mine + 1}: the marker at your base says so while it is away, and "Home" again the moment it is back`, () => {
       const s = seat('core.ctf', TEAMS[mine]!, flags);
       s.see(carrying(mine, FLAG_HOME));
       expect(s.marker('base')).toMatch(/^Home · /);
-      expect(s.status()).not.toContain('back first');
       for (const away of [FLAG_CARRIED, FLAG_DROPPED]) {
         s.see(carrying(mine, away));
         expect(s.marker('base')).toMatch(/^Get your flag back first · /);
-        expect(s.status()).toContain('You have it, get yours back first');
         s.see(carrying(mine, FLAG_HOME));
         expect(s.marker('base')).toMatch(/^Home · /);
-        expect(s.status()).not.toContain('back first');
-      }
+        }
     });
 
     it(`team ${mine + 1}: the messages as you take theirs, lose yours and get it back`, () => {

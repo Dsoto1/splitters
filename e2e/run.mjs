@@ -26832,6 +26832,17 @@ async function splitscreen11Flow(browser) {
     const own = r.portraits.map((src, i) => !!src && !!r.looks[i] && src.split('?')[0].endsWith(`${r.looks[i].split('.').pop()}.webp`));
     check(own.every(Boolean), `${n} players: each view's HUD shows its own player's portrait (${JSON.stringify({ portraits: r.portraits.map((p) => p?.split('?')[0].split('/').pop()), looks: r.looks })})`);
     check(n === 3 ? !!r.panel && r.panel.box[0] >= 638 && r.panel.box[1] >= 358 && r.panel.lit > 500 : r.panel === null, `${n} players: ${n === 3 ? 'the fourth quarter is the shared panel, its map drawn' : 'no shared panel'} (${JSON.stringify(r.panel)})`);
+    // The longest message a mode shows, under a status line of two rows: it ends above the crosshair in every view.
+    const said = await page.evaluate(() =>
+      [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)].map((hud, i) => {
+        hud.setModeStatus('<span class="ms"><em>Round 4 · Guard · 5 v 5 standing · 2:30</em></span><span class="ms"><em>Hostages: 2 of 4 to rescue · 1 rescued</em></span>');
+        hud.showMessage('Round 4 · Sides swap: you are now guarding the hostages', 4);
+        const h = i ? document.querySelectorAll('.hud-seat')[i - 1] : document.getElementById('hud');
+        const [msg, status, box] = [h.querySelector('#message'), h.querySelector('#mode-status'), h].map((e) => e.getBoundingClientRect());
+        return { msg: [msg.left - box.left, msg.top - box.top, msg.right - box.left, msg.bottom - box.top].map(Math.round), status: Math.round(status.bottom - box.top), view: [Math.round(box.width), Math.round(box.height)] };
+      }),
+    );
+    check(said.length === n && said.every((v) => v.msg[1] >= v.status && v.msg[3] <= v.view[1] / 2 - 12 && v.msg[0] >= 0 && v.msg[2] <= v.view[0]), `${n} players: a mode's longest message stands under the status line and above the crosshair in every view (${JSON.stringify(said)})`);
     if (n === 4) {
       // The render scale step (floorScale.ts): watched with four, not stepped here (a test page holds the governor at 0).
       // Made to step, the screen draws at 75 % (leaving the match loads the page again: the setting's scale).

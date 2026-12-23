@@ -509,6 +509,7 @@ export class Hud {
     const line = this.modeStatus;
     if (!line.firstChild) {
       this.modeStatusEnd = 0;
+      this.message.style.removeProperty('--under');
       // (No line, nothing to fit: the watch goes, so it doesn't outlive the match on the page's #hud: M01f.)
       this.release();
       return;
@@ -522,6 +523,8 @@ export class Hud {
     if (map && map.width > 0 && map.bottom > box.top + line.offsetTop) clear += map.left < box.left + box.width / 2 ? map.right - box.left : box.right - map.left;
     line.style.maxWidth = `${Math.max(200, Math.round(box.width - 2 * clear))}px`;
     this.modeStatusEnd = line.getBoundingClientRect().bottom - box.top;
+    // The message line stays under it (style.css #message): in a short view the status wraps to two rows.
+    this.message.style.setProperty('--under', `${Math.round(this.modeStatusEnd)}px`);
   }
 
   /** Where the mode's status line ends (px down this HUD; 0 with none). */

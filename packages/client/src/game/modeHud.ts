@@ -380,7 +380,7 @@ export class ModeHud {
       const t = this.teams[ti];
       if (!t) continue;
       const ours = t.id === mine;
-      const word = state === FLAG_CARRIED ? (carrier === this.slot() ? (this.ownFlagAway ? 'You have it, get yours back first' : 'You have it') : `Taken · ${escapeHtml(this.hud.name(carrier))}`) : state === FLAG_DROPPED ? `Dropped · ${secs}s` : 'Home';
+      const word = state === FLAG_CARRIED ? (carrier === this.slot() ? 'You have it' : `Taken · ${escapeHtml(this.hud.name(carrier))}`) : state === FLAG_DROPPED ? `Dropped · ${secs}s` : 'Home';
       const cls = `ms${state === FLAG_CARRIED ? ' taken' : ''}${carrier === this.slot() && state === FLAG_CARRIED ? ' me' : ''}`;
       parts.push(`<span class="${cls}" data-flag="${t.id}" data-state="${['home', 'taken', 'dropped'][state]}" style="color:${t.color}"><b>⚑</b><em>${teamSymbolSvg(ti)}${escapeHtml(ours ? 'Your flag' : `${t.name} flag`)}: ${word}</em></span>`);
       // Markers: the enemy flag (go get it), your flag when it's away; your base while you carry theirs.
