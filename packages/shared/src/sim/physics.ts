@@ -768,11 +768,20 @@ export class PhysicsWorld {
   /**
    * Distance along a normalised ray to the first thing a body walks into or stands on (the level, terrain, glass,
    * force fields: what moves collide with), or null within maxDist. The navigation audit's falls and drop links.
+   * `past`: the level's boxes it goes through (the parapet a body climbs over).
    */
-  moveRay(origin: Vec3, dir: Vec3, maxDist: number): number | null {
+  moveRay(origin: Vec3, dir: Vec3, maxDist: number, past?: (b: WorldBox) => boolean): number | null {
     if (this.dirty) this.commit();
-    const hit = this.world.castRay(this.rayFrom(origin, dir), maxDist, true, undefined, MOVE_QUERY);
+    const hit = this.world.castRay(this.rayFrom(origin, dir), maxDist, true, undefined, MOVE_QUERY, undefined, undefined, past && this.notPast(past));
     return hit ? hit.timeOfImpact : null;
+  }
+
+  /** Every collider but the level's boxes `past` says yes to. */
+  private notPast(past: (b: WorldBox) => boolean): (c: RAPIER.Collider) => boolean {
+    return (c) => {
+      const b = this.staticBoxes.get(c.handle);
+      return !b || !past(b);
+    };
   }
 
   /**
@@ -1210,12 +1219,13 @@ export class PhysicsWorld {
   /**
    * True when no world collider (level, door, crate, built piece; not `skip`) overlaps the upright box. `levelOnly`:
    * only the level itself counts (its boxes, environment shapes and terrain; not vehicles, doors or built pieces).
-   * `yaw` turns the box about the vertical (a vehicle's hull along its heading: bots/vehicles.ts hullFits).
+   * `yaw` turns the box about the vertical (a vehicle's hull along its heading: bots/vehicles.ts hullFits). `past`: the
+   * level's boxes that don't count (moveRay).
    */
-  boxClear(center: Vec3, half: Vec3, skip?: RAPIER.Collider, levelOnly = false, yaw = 0): boolean {
+  boxClear(center: Vec3, half: Vec3, skip?: RAPIER.Collider, levelOnly = false, yaw = 0, past?: (b: WorldBox) => boolean): boolean {
     if (this.dirty) this.commit();
     const shape = new RAPIER.Cuboid(Math.max(0.01, half.x), Math.max(0.01, half.y), Math.max(0.01, half.z));
-    const level = levelOnly ? (c: RAPIER.Collider) => this.staticBoxes.has(c.handle) || this.staticShapes.has(c.handle) || c.collisionGroups() >>> 16 === GROUP_TERRAIN : undefined;
+    const level = levelOnly ? (c: RAPIER.Collider) => this.staticBoxes.has(c.handle) || this.staticShapes.has(c.handle) || c.collisionGroups() >>> 16 === GROUP_TERRAIN : past && this.notPast(past);
     const rot = yaw ? { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) } : { x: 0, y: 0, z: 0, w: 1 };
     return !this.world.intersectionWithShape(center, rot, shape, undefined, WORLD_ONLY_QUERY, skip, undefined, level);
   }

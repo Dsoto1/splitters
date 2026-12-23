@@ -61,6 +61,7 @@ export function dropOptions(map: MapDocument, physics: PhysicsWorld, geometry: r
     solids: [...propBoxes(map, true), ...blockBoxes(map, true)],
     // The map's jump links (bot hints): parkour candidates first, played through like the rest.
     jumps: hintJumps(map),
+    parapets: geometry.some((b) => b.thick !== undefined),
   };
 }
 

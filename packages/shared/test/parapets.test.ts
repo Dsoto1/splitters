@@ -5,7 +5,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   BODY_SIZES,
+  BOT_DIFFICULTIES,
   BUTTON_FIRE,
+  CORE_BOT_PROFILES,
   DEFAULT_DEATHMATCH_RULES,
   MODEL_FACADES,
   MapEntity,
@@ -18,6 +20,7 @@ import {
   initPhysics,
   isDrawnBox,
   loadMap,
+  rulesForMode,
   weaponCode,
   type Facade,
   type FacadePiece,
@@ -25,7 +28,8 @@ import {
   type WorldBox,
 } from '../src/index.ts';
 import { underCover } from '../src/map/indoors.ts';
-import { Match, initNavigation, type Combatant } from '../src/match.ts';
+import { Match, initNavigation, mapNavigation, type Combatant } from '../src/match.ts';
+import { parkourInput, type ParkourLink } from '../src/nav/parkour.ts';
 import { emptyInput, mapLadders, stepMovement } from '../src/sim/movement.ts';
 import { mergeBoxes } from '../src/sim/physics.ts';
 import { drawn, reach, type P3 } from './facadeTriangles.ts';
@@ -379,6 +383,79 @@ describe('a way onto the roof opens the parapet, in the picture and for whoever 
     const past = hall('brick', [deck, block('crate', [1.5, 4, 4.7], [2, 1.2, 0.8])]);
     expect(walkIn(buildMapGeometry(past), 'N', -1.5).in).toBeLessThan(3);
     expect(apart(past, 'brick', ['N'], [0.13, 0.13]).off).toEqual([]);
+  });
+});
+
+describe('a roof no way leads onto keeps its way down: over the parapet, as a player climbs it', () => {
+  /** The hall on a lawn, everybody starting out there: its roof is out of anybody's way, and one gets there only through the air. */
+  const alone = (facade: Facade, more: object[] = []): MapDocument => {
+    const map = hall(facade, [block('lawn', [0, -0.5, 0], [40, 0.5, 40]), ...more]);
+    return { ...map, entities: map.entities.map((e) => (e.kind === 'spawn' ? { ...e, position: [10, 0, 0] } : e)) };
+  };
+  const over = (l: ParkourLink): boolean => l.kind === 'drop' && l.takeoff >= 0;
+  const BODIES = [{ scale: 1, speed: 1 }, { scale: 0.78, speed: 1.06 }, { scale: 1.18, speed: 0.94 }];
+
+  it.each(FRONTS)('%s: there are ways over it, and every body lands behind it that jumps at the wall', (facade) => {
+    const { nav, physics } = mapNavigation(alone(facade));
+    expect(nav.stranded({ x: 0, y: ROOF, z: 0 })).toBe(false);
+    const ways = nav.parkour.filter(over);
+    expect(ways.length).toBeGreaterThan(1);
+    const collider = physics.createPlayerCollider();
+    for (const l of ways) {
+      for (const { scale, speed } of BODIES) {
+        for (const early of [0, 0.1, -0.07]) {
+          let me: ReturnType<typeof stepMovement> = { pos: { ...l.start, y: l.start.y + 0.1 }, velY: 0, grounded: false };
+          const env = { scale, autoChute: true };
+          for (let i = 0; i < 12 && !me.grounded; i++) me = stepMovement(physics, collider, me, { ...emptyInput(i), yaw: l.yaw }, speed, 1 / 60, 1, env);
+          let jumped = false;
+          for (let i = 0; i < 240 && !(me.grounded && me.pos.y < 0.5); i++) {
+            const c = parkourInput({ ...l, takeoff: Math.max(0, l.takeoff - early) }, me.pos, me.grounded, jumped, scale);
+            jumped ||= c.jump;
+            me = stepMovement(physics, collider, me, { ...emptyInput(i), forward: c.forward, yaw: c.yaw, buttons: c.buttons }, speed, 1 / 60, 1, env);
+          }
+          const what = `body ${scale}, ${early} m early, ended ${JSON.stringify(me.pos)}`;
+          expect(me.pos.y, what).toBeLessThan(0.5);
+          expect(Math.hypot(me.pos.x - l.end.x, me.pos.z - l.end.z), what).toBeLessThan(4);
+        }
+      }
+    }
+    nav.destroy();
+    physics.free();
+  });
+
+  it('none where another way leads off the roof: a ladder, a ramp', () => {
+    const ladder = { id: 'ladder', kind: 'ladder', position: [0, 0, 4.45], yaw: 0, height: 4.1 };
+    const ramp = block('ramp', [0, 1.7, -8.44], [2, 0.3, 9.2], { pitch: 0.45 });
+    for (const more of [ladder, ramp]) {
+      const { nav, physics } = mapNavigation(alone('brick', [more]));
+      const [lawn, roof] = [{ x: 10, y: 0, z: 0 }, { x: 0, y: ROOF, z: 0 }];
+      expect(nav.findPath(lawn, roof), `${more.kind}: up`).not.toBeNull();
+      expect(nav.findPath(roof, lawn), `${more.kind}: down`).not.toBeNull();
+      expect(nav.parkour.filter(over), more.kind).toEqual([]);
+      nav.destroy();
+      physics.free();
+    }
+  });
+
+  it.each(FRONTS)('%s: a bot that lands up there is down again soon, and whoever stands there is in play', (facade) => {
+    const map = alone(facade);
+    const match = new Match(map, { ...rulesForMode(map, 'core.deathmatch'), scoreLimit: 0, timeLimitSeconds: 0 }, 1);
+    const me = match.addHuman('me')!;
+    match.addBot('bot', CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.normal, true);
+    for (let i = 0; i < 700; i++) match.step();
+    expect(match.inPlay({ x: 0, y: ROOF, z: 0 }, true)).toBe(true);
+    const bot = match.combatants().find((c) => c.kind !== 'human')!;
+    bot.move = { pos: { x: 0, y: ROOF + 0.1, z: 0 }, velY: 0, grounded: false };
+    // (Somebody to go for, out on the lawn.)
+    me.move = { pos: { x: 14, y: 0.05, z: 14 }, velY: 0, grounded: true };
+    let ticks = 0;
+    while (ticks < 60 * 15 && bot.move.pos.y > 1) {
+      match.step();
+      ticks++;
+    }
+    expect(bot.move.pos.y, `after ${ticks} ticks at ${JSON.stringify(bot.move.pos)}`).toBeLessThan(1);
+    expect(bot.alive).toBe(true);
+    match.destroy();
   });
 });
 
