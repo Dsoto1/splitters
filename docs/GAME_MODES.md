@@ -910,6 +910,9 @@ the teams stay even (a random bot on the team joined moves the other way, at the
   checkpoint keeps the lock). A new match (the next one, a restart) opens them again. The host checks the lock when a
   request comes and again when the move would be made; a switch still waiting at the lock, or at the match's end,
   expires with a message, and nobody (player or bot) moves. The pause menu shows "Teams locked for this match".
+- **A switch brings no side a life.** To a side with no reinforcements left (Breakthrough) it is made only for a bot of
+  theirs that stands or is coming back (another one if the bot set aside for it has fallen since); with none it is
+  called off: "Switch called off: Blue has no reinforcements left".
 - **Points stay where they were earned.** Team Deathmatch's score is a ledger (`Match.teamScores`): each kill (and
   Roulette's bonus kills, the Leader variant's bounties) is credited to the killer's team as it happens. A switch,
   spectating, leaving, coming back or a bot taking a place never moves points between teams; a new match starts 0-0.

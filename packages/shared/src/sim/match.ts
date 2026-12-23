@@ -2786,6 +2786,8 @@ export class Match {
    * At the player's spawn: their waiting switch takes effect, together with the bot moving the other way (one moment,
    * both or neither: HU07). Checked again first: the teams not locked, the player still theirs to move, a bot still
    * there to keep the teams even (another one if that one has gone); otherwise it is called off and nobody moves.
+   * To a side with no reinforcements left (Breakthrough) they go only for a bot of theirs that has a life: joining never
+   * gives a side one.
    */
   private commitTeamMove(c: Combatant): void {
     const m = this.teamMoves.get(c.slot);
@@ -2797,10 +2799,12 @@ export class Match {
     const tell = (text: string): void => void this.pendingEvents.push({ e: 'msg', text, secs: 4, s: c.slot });
     if (this.phase === 'intermission' || this.teamsLocked()) return tell('Teams are locked for this match: your switch was called off');
     let bot: Combatant | undefined;
-    if (m.bot !== undefined || this.switchNeedsBot(c, m.to)) {
+    const spent = !this.mode?.roundToPlay && !!this.mode?.livesFixed?.(m.to);
+    if (m.bot !== undefined || spent || this.switchNeedsBot(c, m.to)) {
       const kept = m.bot !== undefined ? this.slots[m.bot] : null;
-      bot = this.canBalance(kept, m.to) ? kept : this.balancingBot(m.to);
-      if (!bot) return tell(`Switch called off: ${teams.find((t) => t.id === m.to)!.name} has more players`);
+      bot = this.canBalance(kept, m.to) && (!spent || this.hasLife(kept)) ? kept : this.balancingBot(m.to);
+      const off = spent && !(bot && this.hasLife(bot)) ? 'has no reinforcements left' : !bot ? 'has more players' : null;
+      if (off) return tell(`Switch called off: ${teams.find((t) => t.id === m.to)!.name} ${off}`);
     }
     this.joinTeam(c, m.to);
     if (bot) {

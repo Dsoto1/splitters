@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BT_ROUND_PLAYING, DEFAULT_RULES, DEFAULT_TEAMS, TICK_RATE, initPhysics, type Faction, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules } from '../src/index.ts';
+import { BT_ROUND_PLAYING, DEFAULT_RULES, DEFAULT_TEAMS, TICK_RATE, initPhysics, type Faction, type GameEvent, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules } from '../src/index.ts';
 import { BotFiller, Match, initNavigation, type BreakthroughMode, type Combatant } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
@@ -320,10 +320,12 @@ function push(role: 'attack' | 'defend', pool: number, bots = true) {
   const filler = new BotFiller(m);
   filler.rebalance(FILL);
   const step = (n: number) => {
+    const events: GameEvent[] = [];
     for (let i = 0; i < n; i++) {
       for (const c of m.combatants()) if (c.bot) c.bot.think = () => ({ seq: 0, forward: 0, right: 0, yaw: 0, pitch: 0, buttons: 0 });
-      m.step();
+      events.push(...m.step());
     }
+    return events;
   };
   step(TICK_RATE);
   mode.pool = pool;
@@ -508,6 +510,38 @@ describe('Breakthrough: joining again', () => {
     g.step(2 * g.delay + 5);
     expect([g.me.faction, g.me.alive, out!.faction, g.mode.fallen]).toEqual([g.mode.attackers, true, g.mode.attackers, [out!.slot]]);
     expect([g.attackers().length, g.up()]).toEqual([3, 2]);
+  });
+
+  it('a team switch to an empty pool: the bot set aside for it has fallen since, so another one goes', () => {
+    const g = push('defend', 0);
+    expect(g.m.switchTeam(g.me.slot)).toBe(true);
+    kill(g.m, g.me);
+    const aside = g.m.slots[(g.m as unknown as { teamMoves: Map<number, { bot: number }> }).teamMoves.get(g.me.slot)!.bot]!;
+    kill(g.m, aside);
+    g.step(5);
+    expect(g.up()).toBe(2);
+    g.step(2 * g.delay + 5);
+    expect([g.me.faction, g.me.alive, aside.faction, g.mode.fallen]).toEqual([g.mode.attackers, true, g.mode.attackers, [aside.slot]]);
+    expect([g.attackers().length, g.up()]).toEqual([3, 2]);
+  });
+
+  it.each(['no bot of theirs has a life', 'they have a player fewer, and no bot'])('a team switch to an empty pool is called off: %s', (why) => {
+    const g = push('defend', 0);
+    const bots = g.attackers();
+    const pal = g.m.takeOverBot('pal', undefined, undefined, g.mode.attackers)!;
+    const left = bots.filter((c) => g.m.slots[c.slot] === c);
+    if (why.startsWith('no bot')) for (const c of left) kill(g.m, c);
+    else {
+      g.m.remove(left[0]!.slot);
+      expect(g.m.takeOverBot('mate', undefined, undefined, g.mode.attackers)!.alive).toBe(true);
+    }
+    g.step(5);
+    const up = g.up();
+    expect(g.m.switchTeam(g.me.slot)).toBe(true);
+    kill(g.m, g.me);
+    const said = g.step(2 * g.delay + 5).flatMap((e) => (e.e === 'msg' && e.s === g.me.slot ? [e.text] : []));
+    expect([g.me.faction === g.mode.attackers, g.me.alive, pal.alive, g.up()]).toEqual([false, true, true, up]);
+    expect(said.at(-1)).toMatch(/^Switch called off: .+ has no reinforcements left$/);
   });
 
   it('a defender waits as long as after a death, and costs the attack nothing', () => {
