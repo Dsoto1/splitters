@@ -50,6 +50,8 @@ export interface ModeHost {
   rebuildNav(extra: readonly WorldBox[]): boolean;
   /** The mode's trips (botTrips) have changed (Bomb and Hostage: the sides swapped): work out their corridors again. */
   retrip?(): void;
+  /** Breakthrough's second round starts, the sides changed: a respawn paid for in the first is worth nothing in it. */
+  forgetDue?(): void;
 }
 
 /** Where a Player Bot should go when it is not fighting, how close counts as there, and how it goes about it (bots/brain.ts OrderGoal). */
@@ -117,6 +119,8 @@ export interface ModeLogic {
   livesFixed?(team: string): boolean;
   /** Someone sits out until the mode brings them in (Breakthrough: behind the others who fell on the empty pool). */
   sitsOut?(c: Combatant): void;
+  /** Someone who sat out has a place after all: a bot that stood gave it up for them. */
+  sitsIn?(c: Combatant): void;
   /** Someone who left play in this match is coming back, `paid`: their respawn was paid for as they left. The ticks they wait (absent: the respawn delay). */
   comesBack?(c: Combatant, paid: boolean): number;
   /** Round modes: the round a successor host would play, the next one once this one is won (for the checkpoint). */

@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   BUTTON_RESPAWN,
+  BUTTON_USE,
   DEFAULT_CTF_RULES,
   DEFAULT_DEATHMATCH_RULES,
   DEFAULT_TDM_RULES,
@@ -22,8 +23,8 @@ const tiles = Array.from({ length: 6 }, (_, x) => ({ id: `y${x}`, tile: 'core.ya
 type Inner = { damage(v: Combatant, amount: number, a: Combatant | null, w: string): void; kill(v: Combatant, k: Combatant | null, w: string): void };
 
 /** Two people playing, neither moving; `press` is one tick with the respawn key down. */
-function duel(rules: MatchRules = { ...DEFAULT_DEATHMATCH_RULES, respawnDelayTicks: 30 }) {
-  const match = new Match(makeMap(tiles, [[0, 0, 4], [30, 0, 4], [10, 0, 6], [40, 0, 6]]), rules, 7);
+function duel(rules: MatchRules = { ...DEFAULT_DEATHMATCH_RULES, respawnDelayTicks: 30 }, map = makeMap(tiles, [[0, 0, 4], [30, 0, 4], [10, 0, 6], [40, 0, 6]])) {
+  const match = new Match(map, rules, 7);
   const me = match.addHuman('me')!;
   const foe = match.addHuman('foe')!;
   for (let i = 0; i < TICK_RATE * 20 && (match.phase !== 'playing' || !me.alive || !foe.alive); i++) match.step();
@@ -127,5 +128,39 @@ describe('the respawn key under fire', () => {
     expect(match.privateState(me.slot)!.rw).toBeUndefined();
     press();
     expect(me.alive).toBe(false);
+  });
+});
+
+describe('the respawn key in a vehicle under fire', () => {
+  type Mounts = { mounts: { health: number; seats: (number | null)[] }[]; damageMount(m: object, amount: number, by: Combatant | null, raw?: boolean): void };
+  /** The duel with `me` in the first seat of a vehicle. */
+  function riding(model: 'tank' | 'troop_buggy') {
+    const map = makeMap(tiles, [[0, 0, 4], [30, 0, 4], [10, 0, 6], [40, 0, 6]]);
+    map.entities.push({ id: 'mount_0', kind: 'mount', position: [20, 0, 4], model, yaw: 0, faction: null, respawnSeconds: null } as (typeof map.entities)[number]);
+    const d = duel({ ...DEFAULT_DEATHMATCH_RULES, respawnDelayTicks: 30 }, map);
+    d.me.move = { pos: { x: 22.4, y: 0.3, z: 4 }, velY: 0, grounded: true };
+    d.match.queueInputs(d.me.slot, [{ seq: 1, forward: 0, right: 0, yaw: 0, pitch: 0, buttons: BUTTON_USE }]);
+    d.match.step();
+    expect(d.me.mount?.seat).toBe(0);
+    const inner = d.match as unknown as Mounts;
+    return { ...d, hitRide: (by: Combatant | null, raw = false) => inner.damageMount(inner.mounts[0]!, 5, by, raw) };
+  }
+
+  it.each(['tank', 'troop_buggy'] as const)("an enemy's hit on it is a hit on everyone in it: %s", (model) => {
+    const { match, me, foe, press, wait, hitRide } = riding(model);
+    hitRide(foe);
+    expect(match.privateState(me.slot)!.rw).toBe(5);
+    press();
+    expect(me.alive).toBe(true);
+    wait(CALM - 1);
+    press();
+    expect(me.alive).toBe(false);
+  });
+
+  it('its own fire, or one of theirs, is not', () => {
+    const { match, me, hitRide } = riding('tank');
+    hitRide(null, true);
+    hitRide(me);
+    expect(match.privateState(me.slot)!.rw).toBeUndefined();
   });
 });

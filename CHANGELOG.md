@@ -16,11 +16,11 @@ made only on a commit that passed CI on a check branch.
 - Split screen: every player now sees their own kill streaks and healing; only Player 1 did.
 - Fixed: in Zombies and co-op a squadmate's radar (UAV) now shows on everyone's minimap, and their Counter-UAV no longer jams yours or reads as an enemy's.
 - Split screen: every player now sees the match's messages ("Time's up: last round", overtime, the barrier coming down); only Player 1 did.
-- The respawn key does nothing for five seconds after an enemy last hit you, in every mode: it took the kill from them. Press it then and the screen says how long is left. Stuck and not under fire, it works as before.
+- The respawn key does nothing for five seconds after an enemy last hit you, in every mode: it took the kill from them. Press it then and the screen says how long is left; a hit on the vehicle you are in counts too. Stuck and not under fire, it works as before.
 - Fixed: if you hosted a match signed in, left it to a friend and came back, your place, score and wait are yours again. You came in as a new player, in play at once.
 - Fixed: reconnecting no longer brings you back from a death. If you fell and then left while spectating, or stayed away until your place was given up, you return to your side and wait for the next round, wave or respawn, even if the match's host has changed. Spectators who reconnect get their score back.
 - Fixed: when a match's host leaves, more of the match goes on where it was. Fort Wars keeps its forts, phase and cycle (it started again on an open field), Zombies its wave, King of the Hill its hill and Elimination the round's number, and whoever is out in Breakthrough stays out.
-- Fixed: Spectate and then Join game no longer brings you back from a death: in Elimination, Bomb, Hostage Rescue and Zombies you wait for the next round or wave, elsewhere for the respawn time; in Breakthrough it costs a reinforcement.
+- Fixed: Spectate and then Join game no longer brings you back from a death: in Elimination, Bomb, Hostage Rescue and Zombies you wait for the next round or wave, elsewhere for the respawn time; in Breakthrough it costs a reinforcement, or with none left a standing bot's place.
 - Fixed: when the host left between rounds of Elimination, Bomb or Hostage Rescue, the side that had just won got the next round too; the new host now starts that round with everyone in it.
 - Fixed: on a map with a co-op mission, the mission's end no longer ends a team match, a deathmatch or a Zombies game played there.
 - Split screen: while you wait for the next round, wave or respawn, your own view says so (only the first player had the line, across the whole screen). Come in during a round and it says "You join at the next round".

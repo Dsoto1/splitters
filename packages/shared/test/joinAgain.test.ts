@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { DEFAULT_RULES, DEFAULT_TEAMS, TICK_RATE, initPhysics, type Faction, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules } from '../src/index.ts';
+import { BT_ROUND_PLAYING, DEFAULT_RULES, DEFAULT_TEAMS, TICK_RATE, initPhysics, type Faction, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules } from '../src/index.ts';
 import { BotFiller, Match, initNavigation, type BreakthroughMode, type Combatant } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
@@ -289,6 +289,75 @@ describe('Breakthrough: joining again', () => {
     expect([e.faction, e.alive, d.up(), d.mode.fallen]).toEqual([d.mode.attackers, true, 3, []]);
   });
 
+  /** Both ways back into the match: Spectate and Join game, or a new link once the held place ran out. */
+  const backBy = { 'they watched': (g: ReturnType<typeof push>) => g.again(), 'their link was gone': (g: ReturnType<typeof push>) => {
+    g.filler.hold(g.me.slot, 'dropped', 'my key', FILL, 1);
+    g.step(TICK_RATE + 1);
+    g.filler.watch(FILL, new Set());
+    g.step(5);
+    const c = g.filler.join('me', undefined, FILL, undefined, ['my key'])!;
+    g.step(5);
+    return c;
+  } };
+
+  it.each(Object.keys(backBy) as (keyof typeof backBy)[])('on an empty pool with no bot down, who comes back (%s) has the place a standing bot gives up, after the respawn delay', (how) => {
+    const g = push('attack', 0);
+    const c = backBy[how](g);
+    expect([c.faction, c.alive, g.attackers().length, g.up(), g.mode.fallen]).toEqual([g.mode.attackers, false, 3, 2, []]);
+    g.step(g.delay);
+    expect([c.alive, g.up(), g.mode.pool]).toEqual([true, 3, 0]);
+  });
+
+  it('that bot was the last one standing: the attack goes on', () => {
+    const g = push('attack', 0);
+    for (const name of ['pal', 'mate']) kill(g.m, g.m.takeOverBot(name, undefined, undefined, g.mode.attackers)!);
+    g.step(2);
+    expect([g.up(), g.mode.fallen.length]).toEqual([1, 2]);
+    const c = backBy['their link was gone'](g);
+    expect([g.mode.outcome, c.alive]).toEqual([BT_ROUND_PLAYING, false]);
+    g.step(g.delay);
+    expect([g.mode.outcome, c.alive, g.up(), g.mode.fallen.length]).toEqual([BT_ROUND_PLAYING, true, 1, 2]);
+  });
+
+  it('who got a place after all is on the list of the fallen no more, and falls once', () => {
+    const g = push('attack', 0);
+    g.filler.spectate(g.me.slot, FILL);
+    // They have watched since an earlier match: new to this one.
+    (g.m as unknown as { spectators: Map<number, { match: number }> }).spectators.get(g.me.slot)!.match--;
+    g.step(5);
+    const c = g.filler.rejoin(g.me.slot, FILL)!;
+    expect([c.alive, g.attackers().length, g.up(), g.mode.fallen]).toEqual([true, 3, 3, []]);
+    kill(g.m, g.attackers().find((x) => x !== c)!);
+    kill(g.m, c);
+    g.step(2);
+    expect([g.mode.fallen.length, g.mode.fallen.at(-1)]).toEqual([2, c.slot]);
+  });
+
+  it('a respawn paid for in one round is none in the next, the sides changed', () => {
+    const g = push('defend', 10, false);
+    kill(g.m, g.me);
+    g.step(2);
+    g.m.spectate(g.me.slot);
+    (g.mode as unknown as { nextRound(): void }).nextRound();
+    g.step(2);
+    g.mode.pool = 0;
+    const c = g.m.joinFromSpectating(g.me.slot)!;
+    g.step(2 * g.delay);
+    expect([c.faction, c.alive, g.mode.fallen]).toEqual([g.mode.attackers, false, [c.slot]]);
+  });
+
+  it('a team switch moves a bot that fights, not one that is out', () => {
+    const g = push('defend', 0);
+    const [out] = g.attackers();
+    kill(g.m, out!);
+    g.step(2);
+    expect(g.m.switchTeam(g.me.slot)).toBe(true);
+    kill(g.m, g.me);
+    g.step(2 * g.delay + 5);
+    expect([g.me.faction, g.me.alive, out!.faction, g.mode.fallen]).toEqual([g.mode.attackers, true, g.mode.attackers, [out!.slot]]);
+    expect([g.attackers().length, g.up()]).toEqual([3, 2]);
+  });
+
   it('a defender waits as long as after a death, and costs the attack nothing', () => {
     const g = push('defend', 0);
     const c = g.again();
@@ -296,6 +365,52 @@ describe('Breakthrough: joining again', () => {
     expect(c.alive).toBe(false);
     g.step(g.delay);
     expect([c.alive, g.mode.pool]).toEqual([true, 0]);
+  });
+});
+
+describe('watching from before play began (Match setup, Spectate; the countdown)', () => {
+  const early = (mode: 'core.tdm' | 'core.breakthrough') => {
+    const m = new Match(mode === 'core.tdm' ? sidedMap(mode) : push('attack', 10).m.map, { ...DEFAULT_RULES[mode], teamSizes: [3, 3] }, 4, { startGate: true });
+    const filler = new BotFiller(m);
+    const me = filler.join('me', undefined, FILL)!;
+    filler.spectate(me.slot, FILL);
+    m.ready(me.slot);
+    for (let i = 0; i < 30 * TICK_RATE && m.phase !== 'playing'; i++) m.step();
+    expect(m.phase).toBe('playing');
+    for (let i = 0; i < 5; i++) m.step();
+    return { m, filler, slot: me.slot, pool: () => (m.mode as unknown as BreakthroughMode | null)?.pool };
+  };
+
+  it.each(['core.tdm', 'core.breakthrough'] as const)('%s: the first Join is a first join, at once and for nothing', (mode) => {
+    const { m, filler, slot, pool } = early(mode);
+    const was = pool();
+    const c = filler.rejoin(slot, FILL)!;
+    m.step();
+    expect([c.alive, pool()]).toEqual([true, was]);
+    // From then on they have played: watching and joining again is coming back.
+    filler.spectate(slot, FILL);
+    m.step();
+    expect(filler.rejoin(slot, FILL)!.alive).toBe(false);
+  });
+
+  it('their link closes and they come back by their key: new to the match as well', () => {
+    const { m, filler, slot } = early('core.tdm');
+    filler.hold(slot, 'dropped', 'my key', FILL);
+    m.step();
+    expect(m.leaver(['my key'])).toBeUndefined();
+    expect(filler.join('me', undefined, FILL, undefined, ['my key'])!.alive).toBe(true);
+  });
+
+  it('watching from the results on is no such thing: back before the next match, they have their score', () => {
+    const { m, filler, slot } = early('core.tdm');
+    Object.assign(filler.rejoin(slot, FILL)!, { kills: 6, deaths: 2 });
+    m.endMatch();
+    m.step();
+    expect(m.phase).toBe('intermission');
+    filler.spectate(slot, FILL);
+    m.step();
+    const c = filler.rejoin(slot, FILL)!;
+    expect([c.kills, c.deaths]).toEqual([6, 2]);
   });
 });
 
