@@ -52,6 +52,16 @@ describe('Capture the Flag: your own flag has to be home for you to score', () =
     fl: [0, 1].map((i) => (i === mine ? [i, state, state === FLAG_HOME ? 20 * i - 10 : 25, 0, 0, state === FLAG_CARRIED ? 7 : -1, state === FLAG_DROPPED ? 20 : 0] : [i, FLAG_CARRIED, 0, 0, 0, 0, 0])),
   });
 
+  it('overtime: the flag times that decide it if nobody captures; nothing before it', () => {
+    for (const mode of ['core.ctf', 'core.forts']) {
+      const s = seat(mode, TEAMS[0]!, flags);
+      s.see(carrying(0, FLAG_HOME));
+      expect(s.status()).not.toContain('flag time');
+      s.see({ ...carrying(0, FLAG_HOME), ft: [42, 107] });
+      expect(s.status()).toContain('If level: flag time 0:42 v 1:47');
+    }
+  });
+
   for (const mine of [0, 1] as const) {
     it(`team ${mine + 1}: the marker at your base says so while it is away, and "Home" again the moment it is back`, () => {
       const s = seat('core.ctf', TEAMS[mine]!, flags);

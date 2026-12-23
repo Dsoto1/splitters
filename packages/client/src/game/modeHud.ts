@@ -51,6 +51,9 @@ const ELIM_TELL_SECONDS = 30;
 /** Hostages are drawn as avatars with slots from here up. */
 export const HOSTAGE_SLOT_BASE = 900_000;
 
+/** Seconds as 1:07. */
+const clockText = (s: number): string => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
 export class ModeHud {
   private md: ModeSnapshot | undefined;
   private readonly visuals: ModeVisuals;
@@ -394,6 +397,11 @@ export class ModeHud {
       }
       if (state !== FLAG_HOME && carrier !== this.slot()) this.flagsAway.push({ x: at.x, z: at.z, color: t.color, label: '⚑' });
       if (carrier !== this.slot() && (!ours || state !== 0)) mark(`flag_${t.id}`, at, t.color, '⚑', ours ? (state === FLAG_CARRIED ? 'Stop them' : 'Return') : state === FLAG_CARRIED ? 'Escort' : 'Take');
+    }
+    // Overtime: what decides it if nobody captures (nobody could see it before).
+    if (md.ft) {
+      const times = this.teams.map((t, i) => `<span style="color:${t.color}">${teamSymbolSvg(i)}${clockText(md.ft![i] ?? 0)}</span>`).join(' v ');
+      parts.push(`<span class="ms" data-flag-time style="color:#f2f2f2"><em>If level: flag time ${times}</em></span>`);
     }
     if (md.fl) {
       const base = this.map.entities.find((e) => e.kind === 'flag' && e.team === mine);
