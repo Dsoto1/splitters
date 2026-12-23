@@ -281,6 +281,8 @@ const RULES = [
   [/^packages\/client\/src\/roadMeshes\.ts$/, ['traffic'], ['client']],
   // Drawn paths (roads, trails), shared with MapMaker's path tool.
   [/^packages\/client\/src\/pathMeshes\.ts$/, ['traffic', 'editorux'], ['client']],
+  // What both draw with: how a ribbon lies on the ground, and where a floor over a walk cuts it (the coverage map has five such walks).
+  [/^packages\/client\/src\/(ribbonTriangles|underFloors)\.ts$/, ['traffic', 'coverage', 'editorux'], ['client']],
   [/^packages\/client\/src\/game\/fortsClient\.ts$/, ['forts'], ['client']],
   // Fireteams' squad HUD (the order line, its CTF role, the squadmates' cards).
   [/^packages\/client\/src\/game\/squadHud\.ts$/, ['fireteams', 'ctf'], ['client']],
