@@ -58,7 +58,7 @@ A tick has 16.7 ms. The worst case needs a Deathmatch of 64 on a map with 64 or 
 
 ## The 368 matches
 
-On the play round's 9d670cb84 with this alone (68d77a35d), beside a control (17:05 UTC): **all 20 limits hold in both.** This suite has **no Deathmatch**, the mode the rule is for: it shows that the other modes stay well, not that
+On the play round's 9d670cb84 with this alone (68d77a35d), beside a control (16:58 UTC): **all 20 limits hold in both.** This suite has **no Deathmatch**, the mode the rule is for: it shows that the other modes stay well, not that
 Deathmatch does (that is the table above).
 
 - 338 of the 368 matches have the same kills, deaths after a start and stuck time as the control's; 30 differ (12 Team Deathmatch, 8 Capture the Flag, 8 King of the Hill, 2 Elimination).
