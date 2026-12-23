@@ -792,6 +792,7 @@ export class BreakthroughMode implements ModeLogic {
       ...(this.warnedQuarter ? { q: 1 as const } : {}),
       res: [...this.results].map(([team, r]): [string, number, number] => [team, r.sectors, r.timeLeft]),
       ob: this.objectives.map((o): [number, number, number] => [o.state, Math.round(o.progress * 1000), o.state === BT_OBJ_PLANTED ? Math.max(0, o.blowAt - tick) : 0]),
+      ...(this.fallen.length ? { f: [...this.fallen] } : {}),
     };
   }
 
@@ -800,7 +801,8 @@ export class BreakthroughMode implements ModeLogic {
    * play, the pool, each team's attack, the objectives (a burning charge's fuse moved on by the checkpoint's age, its
    * planter unknown), and the clock (or the break between the rounds) from `timeLeft`, the checkpoint's moved on by its
    * age. A state that doesn't fit this match (another map's objectives, a second round with one) is left out: the
-   * round starts again, as from an older host.
+   * round starts again, as from an older host. Who fell on the empty pool (`f`, their slots here) waits on: a change of
+   * host gives nobody a life.
    */
   restoreBtState(bt: BreakthroughCheckpoint, timeLeft: number): void {
     if (bt.ob.length !== this.objectives.length || bt.r > this.rounds || bt.s > this.sectors.length) return;
@@ -822,6 +824,13 @@ export class BreakthroughMode implements ModeLogic {
     });
     if (bt.w === 1) this.restartAt = tick + Math.max(1, timeLeft) * TICK_RATE;
     else this.clockEnd = tick + timeLeft * TICK_RATE;
+    if (this.pool > 0) return;
+    for (const slot of bt.f ?? []) {
+      const c = this.player(slot);
+      if (!c || c.alive || c.faction !== this.attackers || this.fallen.includes(slot)) continue;
+      c.respawnTick = Infinity;
+      this.fallen.push(slot);
+    }
   }
 
   /** Each team's score: the sectors it took attacking. */

@@ -373,6 +373,36 @@ describe('Breakthrough', () => {
     expect(g.mode.pool).toBe(3);
   });
 
+  it('a change of host keeps who is out waiting, in the order they fell, and gives nobody a life', () => {
+    const old = four(1);
+    const [, b, c] = old.side as [Combatant, Combatant, Combatant];
+    old.run(5 * TICKS + 10, 2);
+    // The first death is paid for; the next two fell on the empty pool.
+    for (const x of [old.side[0]!, c, b]) old.kill(x);
+    const bt = old.mode.btState!();
+    expect(bt.f).toEqual([c.slot, b.slot]);
+    // The new host: the same people (here in the same slots), the dead about to come back as it puts them back.
+    const g = four(1);
+    const [a2, b2, c2, d2] = g.side as [Combatant, Combatant, Combatant, Combatant];
+    for (const x of [a2, b2, c2]) {
+      x.alive = false;
+      x.respawnTick = g.match.tick + 60;
+    }
+    // (Someone alive, a defender, a slot nobody has and one named twice are passed over.)
+    const def = g.match.combatants().find((x) => x.faction !== g.mode.attackers)!;
+    g.mode.restoreBtState!({ ...bt, f: [c.slot, d2.slot, def.slot, 99, b.slot, c.slot] }, bt.c);
+    expect(g.mode.fallen).toEqual([c.slot, b.slot]);
+    expect(g.mode.btState!().f).toEqual(bt.f);
+    g.run(6 * TICKS);
+    expect([a2, b2, c2, d2].map((x) => x.alive)).toEqual([true, false, false, true]);
+    expect(g.mode.pool).toBe(0);
+    g.run(5 * TICKS + 10, 14);
+    expect(g.mode.active).toBe(1);
+    expect(g.mode.pool).toBe(2);
+    // Nobody out: no field.
+    expect(g.mode.btState!().f).toBeUndefined();
+  });
+
   it('who fell and left the game is not paid for', () => {
     const g = four(0);
     const [a, b] = g.side as [Combatant, Combatant];
