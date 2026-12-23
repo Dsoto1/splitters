@@ -44,6 +44,9 @@ const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt
  * line under the scorebar, markers pointing to the objectives and the
  * announcer's lines. The session feeds it snapshots, events and frames.
  */
+/** Elimination: with this much of a round left, the screen says once who wins it on time (s). */
+const ELIM_TELL_SECONDS = 30;
+
 /** Hostages are drawn as avatars with slots from here up. */
 export const HOSTAGE_SLOT_BASE = 900_000;
 
@@ -131,6 +134,9 @@ export class ModeHud {
 
   /** The sides swapped before this round, until its start says so. */
   private swapped: { round: number; text: string } | null = null;
+
+  /** Elimination: the line about a round that runs out has been shown. */
+  private toldTime = false;
 
   private get myTeam(): Faction | undefined {
     return this.hud.team(this.slot());
@@ -360,7 +366,12 @@ export class ModeHud {
       // Bomb and Hostage: your side this round (it changes when the sides swap at half).
       const sided = (this.mode === 'core.bomb' || this.mode === 'core.hostage') && mine;
       const side = sided ? (mine === this.attackTeam ? (this.mode === 'core.hostage' ? 'Rescue' : 'Attack') : this.mode === 'core.hostage' ? 'Guard' : 'Defend') : '';
-      parts.push(`<span class="ms" data-round="${round}"${sided ? ` data-side="${mine === this.attackTeam ? 'attack' : 'defend'}"` : ''} style="color:#f2f2f2"><em>Round ${round}${side ? ` · ${side}` : ''} · ${next ? `next round in ${next}s` : `${counts} standing`}</em></span>`);
+      parts.push(`<span class="ms" data-round="${round}"${sided ? ` data-side="${mine === this.attackTeam ? 'attack' : 'defend'}"` : ''} style="color:#f2f2f2"><em>Round ${round}${side ? ` · ${side}` : ''} · ${next ? `next round in ${next}s` : `${counts} standing${md.rs === undefined ? '' : ` · ${Math.floor(md.rs / 60)}:${String(md.rs % 60).padStart(2, '0')}`}`}</em></span>`);
+      // Elimination: once a match, before the first round that may run out, who it goes to then.
+      if (this.mode === 'core.elim' && !next && !this.toldTime && md.rs !== undefined && md.rs <= ELIM_TELL_SECONDS && md.rs > 0) {
+        this.toldTime = true;
+        this.hud.showMessage(`${md.rs} seconds left: the side with more standing wins the round`, 4);
+      }
     }
     if (md.hg) {
       const rescuer = mine === this.attackTeam;

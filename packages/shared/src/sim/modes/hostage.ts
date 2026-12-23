@@ -4,7 +4,7 @@ import { HOSTAGE_FOLLOWING, HOSTAGE_RESCUED, HOSTAGE_WAITING, type ModeSnapshot 
 import { TICK_DT, TICK_RATE } from '../constants.ts';
 import type { Combatant } from '../match.ts';
 import { attackIndexIn } from './sides.ts';
-import { respawnEveryone } from './roundStart.ts';
+import { respawnEveryone, roundSecondsLeft } from './roundStart.ts';
 import { teamHome, type BotGoal, type BotTripSpec, type ModeHost, type ModeLogic } from './types.ts';
 
 export const HOSTAGE_ROUND_SECONDS = 150;
@@ -45,6 +45,8 @@ export class HostageMode implements ModeLogic {
   private readonly wins = new Map<string, number>();
   private restartAt: number | null = null;
   private roundStart = 0;
+  /** The last tick the round was in play and undecided (its clock is in the snapshot only then). */
+  private liveAt = -Infinity;
   hostages: Hostage[] = [];
 
   constructor(private readonly host: ModeHost) {
@@ -123,7 +125,8 @@ export class HostageMode implements ModeLogic {
     const grd = alive[1 - this.attackIndex]!;
     if (grd === 0) return this.winRound(this.rescuers);
     if (res === 0) return this.winRound(this.guards);
-    if (host.tick - this.roundStart >= HOSTAGE_ROUND_SECONDS * TICK_RATE) this.winRound(this.guards, 'time');
+    if (host.tick - this.roundStart >= HOSTAGE_ROUND_SECONDS * TICK_RATE) return this.winRound(this.guards, 'time');
+    this.liveAt = host.tick;
   }
 
   /** Rescuers start a waiting hostage following them: Use beside it (bots: just walking up). */
@@ -233,6 +236,7 @@ export class HostageMode implements ModeLogic {
     return {
       ts: host.teams.map((t) => this.wins.get(t.id) ?? 0),
       el: [this.round, this.restartAt === null ? 0 : Math.max(0, Math.ceil((this.restartAt - host.tick) / TICK_RATE)), ...this.alive()],
+      ...roundSecondsLeft(host.tick, this.liveAt, this.roundStart, HOSTAGE_ROUND_SECONDS),
       ...(this.attackIndex ? { sd: this.attackIndex } : {}),
       hg: this.hostages.map((h) => [r2(h.pos.x), r2(h.pos.y), r2(h.pos.z), r2(h.yaw), h.state, h.leader ?? -1]),
     };

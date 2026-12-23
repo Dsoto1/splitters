@@ -178,3 +178,40 @@ describe('Bomb, Hostage Rescue, Elimination: one line says why a round ended, an
     }
   });
 });
+
+describe('the clock that decides the round is on the status line', () => {
+  const el = { el: [3, 0, 5, 3] };
+  it('Elimination, Bomb and Hostage Rescue show it as minutes and seconds', () => {
+    const s = seat('core.elim', TEAMS[0]!);
+    s.see({ ...el, rs: 41 });
+    expect(s.status()).toContain('Round 3 · 5 v 3 standing · 0:41');
+    s.see({ ...el, rs: 120 });
+    expect(s.status()).toContain('standing · 2:00');
+    const b = seat('core.bomb', TEAMS[0]!);
+    b.see({ ...el, rs: 9 });
+    expect(b.status()).toContain('Round 3 · Attack · 5 v 3 standing · 0:09');
+    const h = seat('core.hostage', TEAMS[1]!);
+    h.see({ ...el, rs: 150 });
+    expect(h.status()).toContain('Round 3 · Guard · 5 v 3 standing · 2:30');
+  });
+
+  it('nothing from a host that sends none, or between rounds', () => {
+    const s = seat('core.elim', TEAMS[0]!);
+    s.see(el);
+    expect(s.status()).toMatch(/standing$/);
+    s.see({ el: [3, 2, 5, 0], rs: 9 });
+    expect(s.status()).toMatch(/next round in 2s$/);
+  });
+
+  it('Elimination says once, with half a minute left, who a round goes to on time; the other modes never', () => {
+    const s = seat('core.elim', TEAMS[0]!);
+    s.see({ ...el, rs: 31 });
+    expect(s.messages).toEqual([]);
+    for (const rs of [30, 29, 28]) s.see({ ...el, rs });
+    s.see({ el: [4, 0, 5, 5], rs: 30 });
+    expect(s.messages).toEqual(['30 seconds left: the side with more standing wins the round']);
+    const b = seat('core.bomb', TEAMS[0]!);
+    b.see({ ...el, rs: 20 });
+    expect(b.messages).toEqual([]);
+  });
+});

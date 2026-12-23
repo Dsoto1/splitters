@@ -750,6 +750,11 @@ export interface ModeSnapshot {
   hl?: [number, number, number];
   /** Elimination: [round, seconds until the next round starts (0 while in play), ...players alive per team]. */
   el?: number[];
+  /**
+   * Elimination, Bomb, Hostage Rescue: seconds left of the round's own clock, the one that decides it. Absent between
+   * rounds, while a side is empty, once the bomb is planted, and from older hosts: nothing is shown.
+   */
+  rs?: number;
   /** Zombies: [wave, zombies left this wave, seconds until the next wave (0 during one), best wave]. */
   zb?: [number, number, number, number];
   /**
