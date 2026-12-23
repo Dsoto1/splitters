@@ -1,0 +1,6 @@
+{
+ "$comment": "NOT APPLIED: one of each of the barracks hall's new pieces on the coverage map (maps/test_coverage.json), in the same commit as the pieces. Runs with SEED=22 on the coverage map that has the chapel's pieces (steps-chapel-coverage.json).",
+ "steps": [
+  {"op": "piece", "search": "barracks centre", "pick": "setpiece:setpiece.barracks_centre", "x": 14, "y": -40, "z": 0, "what": "A Barracks Centre (3 floors), with the Hall Front and the Side Stair"}
+ ]
+}

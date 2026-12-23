@@ -338,8 +338,8 @@ The campus was finished on 2 December. These came after it, and each has a place
 ## 11. The Sentinel Chapel, as drafted (2026-12-23)
 
 **Approved by the owner as pictured, both winding stairs in fieldstone included** (recorded in the oversight list on 23 December
-2026, 20:40 UTC). Not on the map yet. Still open, in this order: lane A's cure for turned openings lands; the seven pieces land
-on their own; the 212 steps are run once more in MapMaker in a browser, the walks and a phone's cost are measured again; then the
+2026, 20:40 UTC). Not on the map yet. Lane A's cure for turned openings is on main (23 December, 22:16 UTC). Still open, in this
+order: the seven pieces land on their own; the 212 steps are run once more in MapMaker in a browser, the walks and a phone's cost are measured again; then the
 map lands by itself. Only the owner publishes.
 
 Tried on a scratch copy only. `draft-chapel.json` holds the 212 MapMaker steps, `CHAPEL_PIECES.md` the seven pieces it needs.

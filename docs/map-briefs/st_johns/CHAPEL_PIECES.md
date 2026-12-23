@@ -1,8 +1,9 @@
 # New pieces for a wide chapel: what they are, for lane A's review
 
 23 December 2026, final version. Written by the campus session. **The owner approved the chapel as pictured, both winding stairs
-in fieldstone included** (recorded in the oversight list, 23 December, 20:40 UTC). **Nothing of this is in the game yet:** first
-lane A's cure for turned openings lands, then these pieces on their own, then the map. `patches/chapel-pieces.patch` holds their
+in fieldstone included** (recorded in the oversight list, 23 December, 20:40 UTC). **Nothing of this is in the game yet:** lane A's
+cure for turned openings is on main (`3d618377f`, 23 December, 22:16 UTC); these pieces are joined to it with the coverage map
+(commit `3ef8e8dd3`) and land next, on their own; then the map. `patches/chapel-pieces.patch` holds their
 sources and tests (it applies to main `e9ebcaad6`, `b65b78b92`, `f97425a37` and `d776f57f8`), `patches/chapel-pieces-changes.diff` only what changed
 since the version lane A said yes to; after applying the patch, `pnpm content:rebuild` makes the
 models, the tables and the locks again. Requests 13 (tall windows with stepped buttresses) and 14 (chapel lamps, flags,

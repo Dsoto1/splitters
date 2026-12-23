@@ -9,9 +9,9 @@ lists). Each building is a landing of its own, with pictures to the owner first.
 
 | Building | Can start now | Waits |
 |---|---|---|
-| **The Sentinel Chapel** | **approved by the owner as pictured** (recorded 23 December, 20:40 UTC); the final draft stands on a scratch copy, `draft-chapel.json`; lane A has read its new pieces and said yes (`CHAPEL_PIECES.md`) | lane A's cure for turned openings, then the pieces' own landing, then the map's |
-| **The map's first buildings:** the old red church, the hall and the health centre south of Tamarack Street, the neighbourhood houses (owner, 23 December, 20:14 UTC: a simple refresh, with room for touches that serve play) | drafted on scratch copies with MapMaker's Build tool; no new piece is needed | pictures and the owner's yes |
-| **Harlan Pryce and Ravelstone** | a new middle as one set piece, drafted: round arch, band of small windows, bay window, two round towers, straight stairs, and on every floor an officer's home, an office and a washroom; the low west wing with its arches; windows on both blank ends. All of it is one list of 71 steps, on top of the chapel's | lane A's reading of the new middle, then pictures and the owner's yes |
+| **The Sentinel Chapel** | **approved by the owner as pictured** (recorded 23 December, 20:40 UTC); the final draft stands on a scratch copy, `draft-chapel.json`; lane A has read its new pieces and said yes (`CHAPEL_PIECES.md`) | the pieces' own landing (joined to lane A's cure, which is on main since 23 December, 22:16 UTC), then the map's |
+| **The map's first buildings:** the old red church, the hall and the health centre south of Tamarack Street, the neighbourhood houses (owner, 23 December, 20:14 UTC: a simple refresh, with room for touches that serve play) | drafted, checked and photographed: nine buildings and a belfry with MapMaker's Build tool, no new piece (`OLD_BUILDINGS.md`) | the owner's yes to the pictures; four small step kinds for the list runner (lane A) |
+| **Harlan Pryce and Ravelstone** | a new middle as one set piece, drafted: round arch, band of small windows, bay window, two round towers, straight stairs, and on every floor an officer's home, an office and a washroom; the low west wing with its arches; windows on both blank ends. All of it is one list of 71 steps, on top of the chapel's (`draft-pryce-hall.json`, `HALL_PIECES.md`), checked and photographed | lane A's reading of the new middle, then the owner's yes to the pictures |
 | **DeVarne** | the brick walk across its court (drafted); paired windows on the north end; portraits, stands, name plates (small new pieces) | new offices inside, on three floors: 15 rooms |
 | **Wexcombe, clock tower, Coldbrook Gate** | windows on the blank east end (1 step, tried); a mended edge at the clock tower's landing; planting along the street | nothing that matters: the sunk mess hall is there already, with its piers, timber ceiling, long tables and fireplace |
 | **Brennock** | windows on both ends (2 steps, tried) | classrooms that differ: 23 near-identical rooms today |
@@ -42,14 +42,17 @@ The first does not shut out the second: a room chosen this way can become a fit-
 
 ## What the map can still carry
 
-Counted with the chapel's draft in place:
+Counted with the drafts in place, one after the other:
 
-| | Now | With the chapel | Limit |
-|---|---|---|---|
-| Solid blocks | 3,074 | 2,995 | 3,000 |
-| Props | 1,464 | 1,494 | 1,500 |
-| Kinds of prop | 120 | 120 | 120 |
-| Lights | 171 | 191 | 256 |
+| | Now | With the chapel | And the first buildings | And Harlan Pryce | Limit |
+|---|---|---|---|---|---|
+| Solid blocks | 3,074 | 2,995 | 2,988 | 2,985 | 3,000 |
+| Props | 1,464 | 1,494 | 1,498 | 1,499 | 1,500 |
+| Kinds of prop | 120 | 120 | 118 | 115 | 120 |
+| Lights | 171 | 191 | 208 | 214 | 256 |
+
+The first buildings need 102 blocks more than they free; the doubled partitions in the halls (96) and 13 blocks nobody can
+see make room for them.
 
 **Props are the tight one.** The next halls have to swap furniture, not add it. DeVarne's 14 hall bays hold 150
 props and 342 solid blocks today, so rebuilding them gives the room the others need.
@@ -63,8 +66,9 @@ six pot plants without a replacement.
 ## The order I propose
 
 1. The chapel.
-2. Harlan Pryce and Ravelstone, with the windows on the blank ends of the other halls: all of it is drafted or tried.
-3. DeVarne: court, front and offices together, once the Admin Bay has its room choices.
-4. Aldergrove's long front, with the chapel's window.
-5. Brennock's classrooms.
-6. Gym and pool, Wexcombe, Lantern Hall, the grounds.
+2. The map's first buildings: drafted, checked and photographed (`OLD_BUILDINGS.md`).
+3. Harlan Pryce and Ravelstone, with the windows on the blank ends of the other halls: all of it is drafted or tried.
+4. DeVarne: court, front and offices together, once the Admin Bay has its room choices.
+5. Aldergrove's long front, with the chapel's window.
+6. Brennock's classrooms.
+7. Gym and pool, Wexcombe, Lantern Hall, the grounds.
