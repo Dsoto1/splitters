@@ -27436,6 +27436,17 @@ async function splitscreen11Flow(browser) {
     const own = r.portraits.map((src, i) => !!src && !!r.looks[i] && src.split('?')[0].endsWith(`${r.looks[i].split('.').pop()}.webp`));
     check(own.every(Boolean), `${n} players: each view's HUD shows its own player's portrait (${JSON.stringify({ portraits: r.portraits.map((p) => p?.split('?')[0].split('/').pop()), looks: r.looks })})`);
     check(n === 3 ? !!r.panel && r.panel.box[0] >= 638 && r.panel.box[1] >= 358 && r.panel.lit > 500 : r.panel === null, `${n} players: ${n === 3 ? 'the fourth quarter is the shared panel, its map drawn' : 'no shared panel'} (${JSON.stringify(r.panel)})`);
+    // A guest's HUD is a copy of the page's: made with the loading screen up, it carried an open one, and the first guest's
+    // hid every guest's after it for the whole match (views 3 and 4 with no HUD at all, one start in a few).
+    const open = await page.evaluate(() => {
+      const boxes = [...document.querySelectorAll('.hud-seat')];
+      const own = boxes.map((h) => h.querySelector('#loading-screen').hidden);
+      boxes[0].querySelector('#loading-screen').hidden = false;
+      const seen = boxes.map((h) => getComputedStyle(h).visibility);
+      boxes[0].querySelector('#loading-screen').hidden = true;
+      return { own, seen };
+    });
+    check(open.own.every(Boolean) && open.seen.every((v) => v === 'visible'), `${n} players: no guest's own loading screen is up, and one that is hides nobody's HUD (${JSON.stringify(open)})`);
     // The longest message a mode shows, under a status line of two rows: it ends above the crosshair in every view.
     const said = await page.evaluate(() =>
       [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)].map((hud, i) => {
