@@ -43,6 +43,7 @@ import {
   placementCells,
   playFromHereSpot,
   propBoxes,
+  refusalWords,
   ringStep,
   SCENARIO_PALETTE,
   setPieceFootprint,
@@ -835,7 +836,7 @@ export class EditorApp {
 
   run(label: string, cmd: EditCommand | { error: string }): boolean {
     if ('error' in cmd) {
-      this.toast(`Can't ${label.toLowerCase()}: ${cmd.error}`, true);
+      this.toast(refusalWords(label, cmd.error), true);
       return false;
     }
     try {
@@ -851,7 +852,7 @@ export class EditorApp {
       this.setPartPick(null);
       return true;
     } catch (e) {
-      this.toast(`Can't ${label.toLowerCase()}: ${(e as Error).message}`, true);
+      this.toast(refusalWords(label, (e as Error).message), true);
       return false;
     }
   }

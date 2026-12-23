@@ -663,7 +663,7 @@ export class SetPieceTools {
     const lib = this.myPieces.get(id);
     if (!isBuilding(lib)) return;
     const n = (this.app.doc.setPieces ?? []).filter((p) => p.piece === id).length;
-    this.app.run(`${lib.displayName}: update to rev ${lib.building.rev ?? 0}${n ? ` (${n} cop${n === 1 ? 'y' : 'ies'})` : ''}`, updateStructureCommand(this.app.doc, lib, this.myLooks.values()));
+    this.app.run(`Update ${lib.displayName} to rev ${lib.building.rev ?? 0}${n ? ` (${n} cop${n === 1 ? 'y' : 'ies'})` : ''}`, updateStructureCommand(this.app.doc, lib, this.myLooks.values()));
   }
 
   /** "My set pieces": your library, then the map's own pieces that aren't in it (they came with the map). */
@@ -1008,11 +1008,12 @@ export class SetPieceTools {
       list.append(li);
     }
     el.append(list);
-    const label = `${def.displayName} copy`;
+    // (A label starts with a word of ours, never with a name from the map: refusalWords reads its first word.)
+    const label = `Copy of ${def.displayName}`;
     this.placeControls(el, 'ed-struct-insp', { seat: p.seat ?? { mode: 'free' }, ground: p.ground ?? 'none', datum: structureDatum(p) }, {
       seat: (seat) => this.app.run(`${label}: ${seatLabel(seat)}`, seatCommand(this.app.doc, p.id, seat, undefined, this.app.placeLib)),
-      datum: (v) => this.app.run(`${label} height`, seatCommand(this.app.doc, p.id, { mode: 'free' }, v, this.app.placeLib)),
-      ground: (g) => this.app.run(`${label} ground: ${GROUND_LABELS[g]}`, groundCommand(this.app.doc, p.id, g, this.app.placeLib)),
+      datum: (v) => this.app.run(`${label}: height`, seatCommand(this.app.doc, p.id, { mode: 'free' }, v, this.app.placeLib)),
+      ground: (g) => this.app.run(`${label}: ground ${GROUND_LABELS[g].toLowerCase()}`, groundCommand(this.app.doc, p.id, g, this.app.placeLib)),
     });
     const issue = structureIssues({ terrain: this.app.doc.terrain, setPieces: [p] }, piecesFor(this.app.doc, this.app.placeLib)).find((i) => i.code === 'structure.ground');
     if (issue) {
@@ -1022,7 +1023,7 @@ export class SetPieceTools {
       const fixes = document.createElement('div');
       fixes.className = 'buttons';
       for (const g of ['cut', 'fit'] as const) {
-        const fix = button(GROUND_LABELS[g], () => this.app.run(`${label} ground: ${GROUND_LABELS[g]}`, groundCommand(this.app.doc, p.id, g, this.app.placeLib)));
+        const fix = button(GROUND_LABELS[g], () => this.app.run(`${label}: ground ${GROUND_LABELS[g].toLowerCase()}`, groundCommand(this.app.doc, p.id, g, this.app.placeLib)));
         fix.id = `ed-struct-fix-${g}`;
         fixes.append(fix);
       }

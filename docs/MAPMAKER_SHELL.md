@@ -58,6 +58,14 @@ fields, moved into five folding sections (each remembered in this browser; About
 4. **Look**: Structure and Ground themes, sky, time of day and weather, blood.
 5. **Saves and publishing**: Versions, Export, Play with friends, Publish (owner); the map ID, tier and test map.
 
+## A refused edit, in words
+Every edit has a label, the one the undo list shows: something done ("Move", "Add team") or the name of a thing ("Building
+plinth", "Stair type"). When an edit is refused the message is a right sentence for both: "Can't move: …", and "Building
+plinth: nothing changed. …". What a label says after a colon ("Wall: Window") is left out. One function makes the words
+(shared `editor/commands.ts` `refusalWords`; `EditorApp.run` and the Paths tool use it). A new label starts with a word of
+our own, never with a name out of the map ("Turn House"). `packages/client/test/refusalWords.test.ts` reads every label out
+of the sources, and says where a new first word goes.
+
 ## Problems as pins
 
 Each problem with a place on the map (its tile, thing or structure) is a **numbered pin** over the view, the number it

@@ -409,7 +409,7 @@ describe('your library’s version, a step of its own', () => {
     const before = m.app.doc;
     m.inspect('copya').byId('ed-sp-insp-library')!.click();
     m.redraw();
-    expect(m.now.said).toBe("Can't use your library's version of shrine (2 copies): the copy at 5, 2 on Ground wouldn't fit: its footprint overlaps Room on Ground: pick a free spot, or move or delete the Room first");
+    expect(m.now.said).toBe("Can't use your library's version of Shrine (2 copies): the copy at 5, 2 on Ground wouldn't fit: its footprint overlaps Room on Ground: pick a free spot, or move or delete the Room first");
     expect(m.app.doc).toBe(before);
     expect(m.history.undoLabels()).toEqual([]);
     expect(m.offer()!.textContent).toBe("Use your library's version (2 copies)");
