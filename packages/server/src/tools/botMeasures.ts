@@ -67,6 +67,8 @@ export class Behaviour {
   private readonly byWeapon = new Map<string, { shots: number; hits: number; dist: number }>();
 
   private weaponShot(match: Match, e: Extract<GameEvent, { e: 'shot' }>): void {
+    // No rounds of its own (the Repulsion Cannon's wave, a launched second trigger): nothing here to hit or miss with.
+    if (!e.to.length) return;
     if (match.actor(e.s)?.kind !== 'bot') return;
     const w = this.byWeapon.get(e.w) ?? { shots: 0, hits: 0, dist: 0 };
     this.byWeapon.set(e.w, w);
