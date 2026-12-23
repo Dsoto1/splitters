@@ -3400,7 +3400,7 @@ async function editorAssetsFitChecks(browser) {
         ed.build.pointerUp();
         ed.setTool({ kind: 'select' });
         ed.run('Add', { kind: 'addEntities', entities: [
-          { id: 'fit_crate', kind: 'prop', model: 'prop.crate_large', position: [-8, 0, 0], yaw: 0, scale: 1, solid: true },
+          { id: 'fit_crate', kind: 'prop', model: 'kit.crate.wood', position: [-8, 0, 0], yaw: 0, scale: 1, solid: true },
           { id: 'fit_block', kind: 'block', position: [-8, 0, 8], size: [2, 0.5, 2], yaw: 0, texture: 'concrete' },
           { id: 'fit_lift', kind: 'mover', position: [-8, 0, 8], yaw: 0, blocks: ['fit_block'], points: [[0, 0, 0], [0, 4, 0]], mode: 'pingpong', speed: 3, turnSpeed: 45, wait: 2, startActive: true },
         ] });
