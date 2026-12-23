@@ -556,6 +556,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - **Files:** `e2e/run.mjs` (`splitbedsFlow` only, and a page-size option on `splitRide` whose default is today's), `e2e/flowMap.mjs` (the new flow's name beside `splitbeds`), `e2e/timings.json` (these two flows' own entries). Not shards.mjs, the planner or timings.mjs (lane A's).
 - **What:** two flows, both players in the same place and one in/one out. Every assertion kept; the same-room one asserts `bothIn.settled` too; the solo, reversed-seats and first-player-echo controls kept; both together no longer than today's one.
 - Branch `wip/fix-splitbeds-split`. No check without the lead's word. After it, one at a time: SPLITPOSE-TIME, N09-R2, VEHICLES-STEP, N01/N02's ordered events.
+- **Claim (12-23, split-screen session): VEHICLES-STEP**, branch `wip/fix-vehicles-step` on `wip/fix-splitpose-time`, `e2e/run.mjs` only: the `vehicles` flow's drive (from the throttle to "rigid body and predicted") stepped at 20 frames a second, every correction against the unchanged 1.5 m; a real-time drive beside it, its corrections printed.
 
 ## Claim, DONE (report e55b94dca, 2026-12-22 16:40 UTC) (2026-12-21 18:10 UTC, split-screen session): LAGCOMP-ROUND B1, isolated prototype, **never merges** (owner approval relayed by the lead 16:45; GPT MASTER d8ef7aaf62 "LAGCOMP-ROUND")
 - **Branch** `proto/lagcomp-b1` from origin/main 3dcd041de7. Never merges, no check push, no candidate, no landing or deployment.
