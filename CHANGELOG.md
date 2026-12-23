@@ -18,6 +18,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in MapMaker, the question before a change of Structure theme says that "Keep current look" doesn't keep the frames of doors and windows in built walls: they take the new theme's trim.
 - Fixed: in MapMaker, a change that can't be made is refused in a right sentence. "Can't building plinth: …" reads "Building plinth: nothing changed. …" now, and so for every name of a thing (Stair type, Weapon set, Clouds, a wall or a room you draw…).
 - Fixed: in MapMaker, the first deep dig after a page is opened, or the first stroke of a paint the map didn't have yet, no longer shows the sky through the ground for up to a second.
+- The parked red pickup no longer has a real car maker's name on its tailgate.
 - Fixed: Zombies and Horde: a wave could never end, because one of its enemies had risen outside the walls with no way in. They rise only where they can get to you, and one that gets lost comes up elsewhere.
 - Fixed: after you win a map in Story, the card shows the look the Story list promised, not the character's usual name and picture.
 - Fixed: a match in which you down more than 500 enemies (a long Zombies match) counts in your career, up to 500 of them. Signed in, the whole match was lost.
