@@ -1,0 +1,37 @@
+# The mode batch: what is looked at in the page before its check (lane B's lead, 23 Dec 2026)
+
+One batch: `wip/fix-mode-rules`, `wip/fix-mode-screen`, `wip/fix-menu-status-narrow`, `wip/fix-rewards-reach`,
+`wip/fix-server-shrink` and lane A's `wip/fix-handover-state` (HC04-ALONE in it). It is joined after LANE-B-NEXT-5 has
+landed. The unit tests of every rule are on the branches; this page is about what only a running match shows. Everything is
+looked at on the **joined** commit, not on a branch alone. Software rendering unless a line says otherwise.
+
+How to report: one line a row, **right** or **wrong** with what was seen; pictures on one sheet a block. A fault goes to the
+branch's owner and is mended there, never on the joined commit; the lead joins again.
+
+| # | What | Right when | Who | State |
+|---|---|---|---|---|
+| **A** | **Rules** | | | |
+| 1 | Respawn under fire (M1-X1): pause menu and key, keyboard and controller, one and two players on a screen | five seconds after the last hit by an enemy, counting down in the view that asked; own grenades and falls don't start it; free at zero; kills and assists as before | core-feel | |
+| 2 | Breakthrough: two and more attackers down on an empty pool when the sector falls, the refill smaller than their number | they come back in the order they fell, one reinforcement each, the rest wait; a respawn paid before isn't paid again | core-feel | |
+| 3 | Fort Wars level at the end of the last fight, one and two cycles | overtime, forts stay up; a capture ends it at once; else flag time over all cycles, then kills; none after a first cycle; banner, announcer, final board and career line name the same winner and reason | core-feel, pictures split-screen | |
+| 4 | The clock runs out in a Bomb and in a Hostage Rescue round | that round plays to its end, then the match ends on rounds won; in a break it ends at once | split-screen (seen on the branch, 03:33 UTC; once more) | |
+| 5 | Disc Arena with 6 and 12 | goal 20 and 30, the same in the setup, on the board and at the end | core-feel | |
+| 6 | Roulette: a third kill just after your own death | the pick of three comes for that respawn | core-feel | |
+| 7 | Zombies on Sandgate, setup as it comes, three bots | nobody rises in a closed upper room; how many are brought back; wave 1 ends, wave 2 starts | St. Jasper's session | |
+| **B** | **Joining and watching** | | | |
+| 8 | Elimination, Breakthrough, Zombies: fall, Spectate, Join game; a first join in the same moment; a page reloaded while down (LIFE-BY-COMING-BACK, if it is in) | no free life; the words say why somebody waits; a newcomer plays, or reads "You join at the next round" | St. Jasper's session (two pages), words split-screen | |
+| **C** | **The screen** | | | |
+| 9 | Capture the Flag: the own flag away, then back | the marker follows it; the lines are right by seat | split-screen | |
+| 10 | Final board: one, two, four views, with and without awards and vote, 1280 x 720 and 844 x 390, Zombies too | one winner, one reason, every player of the screen has their row in view, nothing lies on it | split-screen | |
+| 11 | Countdowns and messages with two and four players | each in its own view | split-screen | |
+| 12 | The menu on an upright phone and a narrow window | status line whole; featured map's buttons reachable by scrolling | split-screen (seen on the branch; one picture) | |
+| **D** | **A change of host, real pages, own hub** | | | |
+| 13 | The host leaves: attackers waiting in Breakthrough; Zombies wave 3; King of the Hill on its second hill; a tied Bomb round; Fort Wars in overtime with forts standing | same wave, hill, round, phase, forts and scores; nobody gets a life or a reward twice; the friend's page goes on without a reload | St. Jasper's session with lane A's `handoff` steps | |
+| 14 | The same with one page on today's main: as friend, and as the one who takes over | the match goes on; what the old page doesn't know starts as it does today | St. Jasper's session | |
+| **E** | **Career and server** | | | |
+| 15 | Story won: the card's character beside the list's promise | the same name and picture | `story` flow, picture lead | |
+| 16 | The five characters reached in Zombies | seen on the branch (docs/verify/2026-12-23-zombies-rewards); once in Collection | St. Jasper's session | |
+| 17 | A hosted match with a signed-in friend who downed more than 500 | the hub takes the report for everybody in it | lead | |
+| 18 | `pnpm host` asked for 24 through three maps | 24 on each | lead | |
+
+Not in this batch: MODE-BOTS (after CQ01-PROJ-SHOT's scorecards), CARD-ON-A-PHONE (its own branch), anything that changes a map.
