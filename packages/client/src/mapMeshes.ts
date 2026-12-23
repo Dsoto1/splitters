@@ -1216,8 +1216,8 @@ export class MapStyler {
       const lift = def.shadeLift ?? 0;
       if (def.texture) {
         const id = def.texture;
-        const url = (map: string) => versioned(`${import.meta.env.BASE_URL}textures/${id}_${map}.jpg`);
-        sources.push({ mesh, key: `img:${id}`, size: 512, color: () => jpegPixels(url('color'), 512), normal: () => jpegPixels(url('normal'), 512), tint, specular, power, lift });
+        const pixels = (map: string) => () => jpegPixels(versioned(`${import.meta.env.BASE_URL}textures/${id}_${map}.jpg`), 512, () => !this.scene.isDisposed);
+        sources.push({ mesh, key: `img:${id}`, size: 512, color: pixels('color'), normal: pixels('normal'), tint, specular, power, lift });
       } else {
         const size = patternSize(def);
         sources.push({ mesh, key: `pat:${def.id}`, size, color: async () => materialPixels(def, size), normal: null, tint, specular, power, lift });
