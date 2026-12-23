@@ -1,12 +1,14 @@
 /** The Barrier Foam Cannon's wall as a page has it: as big as the host's, nobody's to take, broken when it goes. */
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Ray } from '@babylonjs/core/Culling/ray';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Scene } from '@babylonjs/core/scene';
 import { PhysicsWorld, getWeapon, initPhysics, weaponCode, type CoverSnapshot } from '@tiletrigger/shared';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { showCharges } from '../src/game/foamPucks.ts';
 import { CoverState, coverShape } from '../src/game/coverState.ts';
-import { CORE_IN, foamKit, SKIN_SECONDS, SWELL_SECONDS, crazeOrder, smoothCells, swell } from '../src/game/foamWall.ts';
+import { CORE_IN, foamKit, SWELL_SECONDS, crazeOrder, smoothCells, swell } from '../src/game/foamWall.ts';
 
 beforeAll(() => initPhysics());
 
@@ -99,10 +101,12 @@ describe('a foam wall on the page', () => {
     }
   });
 
-  it('is seen at once, at its full face after 0.15 s, fat after 0.4 s', () => {
-    for (const k of swell(0)) expect(k).toBeGreaterThan(0.3);
-    expect(swell(SKIN_SECONDS).slice(0, 2)).toEqual([1, 1]);
-    expect(swell(SWELL_SECONDS)).toEqual([1, 1, 1]);
+  it('has its whole face from the first frame, only its depth grows', () => {
+    for (let t = 0; t <= SWELL_SECONDS; t += 1 / 60) expect(swell(t).slice(0, 2)).toEqual([1, 1]);
+    const depth = [0, 0.1, 0.2, 0.3, SWELL_SECONDS].map((t) => swell(t)[2]);
+    expect(depth[0]).toBeGreaterThan(0.3);
+    for (let i = 1; i < depth.length; i++) expect(depth[i]!).toBeGreaterThan(depth[i - 1]!);
+    expect(depth.at(-1)).toBe(1);
   });
 
   const page = () => {
@@ -114,6 +118,30 @@ describe('a foam wall on the page', () => {
     return { scene, covers, broke, smooth: (id: number) => cells(id, 'foamSmooth'), crazed: (id: number) => cells(id, 'foamCrazed') };
   };
   const wall = (id: number, percent: number, x = 0): CoverSnapshot => [id, x, 0, 5, 0, percent, foam()];
+
+  it('a shot near its edge in the first 150 ms is stopped only where foam is drawn', () => {
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    try {
+      const { scene, covers } = page();
+      covers.apply([]);
+      covers.apply([wall(1, 100)]);
+      const [hx, hy] = coverShape(foam()).half;
+      // 4 cm inside each end and the top, clear of the rounded corners.
+      const shots = [...[0.25, 0.4].flatMap((y) => [[-hx + 0.04, y], [hx - 0.04, y]]), ...[-0.75, -0.25, 0.25, 0.75].map((x) => [x, hy * 2 - 0.04])] as [number, number][];
+      const physics = (covers as unknown as { physics: PhysicsWorld }).physics;
+      for (const ms of [0, 17, 50, 100, 149, 400]) {
+        clock.mockReturnValue(1000 + ms);
+        scene.onBeforeRenderObservable.notifyObservers(scene);
+        for (const [x, y] of shots) {
+          expect(physics.raycastWorld({ x, y, z: 0 }, { x: 0, y: 0, z: 1 }, 10), `the box at ${x}, ${y}`).toBeLessThan(5);
+          const seen = scene.pickWithRay(new Ray(new Vector3(x, y, 0), new Vector3(0, 0, 1), 10), (m) => /^foam(cell|core)_1$/.test(m.name));
+          expect(seen?.hit, `drawn at ${x}, ${y} after ${ms} ms`).toBe(true);
+        }
+      }
+    } finally {
+      clock.mockRestore();
+    }
+  });
 
   it('crazes a cell at a time, with crumbs, and never has one less', () => {
     const { covers, broke, smooth, crazed } = page();
