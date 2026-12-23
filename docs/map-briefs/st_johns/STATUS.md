@@ -1,9 +1,18 @@
 # St. Jasper's: the live checklist
 
-Kept by the campus session (lane B, under the splitters22 lead). Newest state: 2026-12-23, morning. Priority first in each list.
+Kept by the campus session (lane B, under the splitters22 lead). Newest state: 2026-12-23, afternoon. Priority first in each list.
 Details: `AUDIT_2026-12-21.md` (what and where), `RESTORATION_PLAN.md` (order and dependencies),
 `MAPMAKER_REQUESTS.md` (lane A), `RECHECK_2026-12-21_POOL_AND_CHAPEL.md` (the two shared fixes),
-`EVIDENCE_2026-12-22.md` (the measurements behind C2, C3 and the held lists).
+`EVIDENCE_2026-12-22.md` (the measurements behind C2, C3 and the held lists), `BUILDINGS.md` (what each building can take now,
+and the order), `CHAPEL_PIECES.md` (the chapel's new pieces, for lane A).
+
+## The order now (owner, 2026-12-23): the main buildings first, the chapel at their head, the polish afterwards
+
+| # | Building | State |
+|---|---|---|
+| 1 | **The Sentinel Chapel** | **Drafted, not on the map; waits for the owner's yes.** `draft-chapel.json`, 188 steps, tried on a scratch copy: a nave three cells wide between aisles of one, five tall windows a side, two stair towers, gallery, great arch, a hall and two rooms behind the altar. Every way arrives, no trap for bots, 77 solid blocks fewer than today, so under the limit again. Pictures: `pictures/chapel-draft-outside.jpg`, `chapel-draft-inside.jpg`; numbers: RESTORATION_PLAN.md, section 11. It needs six new pieces: the campus session builds them (lane A's yes of 23 December), lane A reads the patch before it goes on a branch that lands (`CHAPEL_PIECES.md`, `patches/chapel-pieces.patch`) |
+| 2 | **Harlan Pryce and Ravelstone,** with windows on the blank ends of the other halls | drafted (`draft-pryce-officers.json`, `draft-pryce-wing.json`, `draft-campus-pieces.json`); next, once the chapel is decided |
+| 3 to 6 | DeVarne; Aldergrove's long front; Brennock's classrooms; gym and pool, Wexcombe, Lantern Hall, grounds | `BUILDINGS.md`: what can start and what waits. The rooms are best made as choices of the hall bays: content, with no map format number |
 
 ## Landed
 
@@ -59,6 +68,8 @@ Details: `AUDIT_2026-12-21.md` (what and where), `RESTORATION_PLAN.md` (order an
 
 ## C. Needs the owner
 
+**First: the chapel's yes** (the order above). C2 to C5 are polish and wait until the main buildings stand (owner, 2026-12-23).
+
 | # | Decision | My recommendation |
 |---|---|---|
 | C2 | The stone: today's, the same rubble lighter, or a dressed limestone | **The same rubble, lighter, and its trim lifted with it.** It keeps your pattern and reads in sun and shade, on Low and High (EVIDENCE_2026-12-22.md; `pictures/c2-stone-18m.jpg`, `c2-stone-6m.jpg`). **Players are clearly easier to see in front of it:** a dark or a green one in the shade stands out two and a half times as much; a light one loses a quarter and still stands out as well as they do (`pictures/c2-stone-players.jpg`). **At night it stays too pale,** because the lift in the shade doesn't follow the hour (`pictures/c2-stone-hours.jpg`). It takes three new front kinds, so a step of the map format, and about 260 steps on the map. The limestone burns out to white in the sun. |
@@ -74,6 +85,7 @@ corner stays (2026-11-30).
 
 ## Holds that stay in force
 
-- No new construction, shell conversions or route changes before the wave 3 rebuild.
+- Nothing goes on the map before the owner has seen its pictures and said yes. (The old hold, "no new construction before the
+  wave 3 rebuild", gave way to the owner's order of 2026-12-23: main buildings first.)
 - One building a landing, with pictures to the owner first. Only the owner publishes.
 - Performance comparisons keep map blob `380aa6d3161b`.

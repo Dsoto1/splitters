@@ -34,6 +34,10 @@ was measured, is in `AUDIT_2026-12-21.md`; the live checklist is `STATUS.md`.
 
 ## 3. The order
 
+**Changed by the owner on 2026-12-23: the main buildings first, the chapel at their head, the polish afterwards** (rows 0
+to 10 below are the first proposal). What each building can take with today's tools, what waits, and the new order:
+`BUILDINGS.md`. The chapel is drafted; the halls after it are planned without repeat rules and fit-outs where that works.
+
 One landing each. The reasons are what the owner asked for first, what frees budget, and what other halls lean on.
 
 | # | Landing | Why here |
@@ -137,6 +141,10 @@ Still missing for the rest of this hall's list: request 11 (the arch in the midd
 the wide bay window) and the cadet room, washroom and office fit-outs (20).
 
 ### The Sentinel Chapel
+
+**Drafted on a scratch copy on 2026-12-23** (`draft-chapel.json`, 188 steps; `pictures/chapel-draft-outside.jpg`,
+`chapel-draft-inside.jpg`). Not on the map: it waits for the owner's yes and for lane A's review of six new pieces
+(`CHAPEL_PIECES.md`). Section 11 says what stands in it and what was checked. The plan it follows:
 
 - **Keep:** place, the west front with its two turrets, the way in round each side, both spirals, the gallery, the
   organ, the altar, the back rooms and basement, every door.
@@ -324,3 +332,49 @@ The campus was finished on 2 December. These came after it, and each has a place
 5. Pictures from the hall's viewpoints above: from the air, from the ground, from inside, at 12:30 and 17:00.
 6. The unit tests that read this map, `pnpm prepush`, and the browser flows CI picks.
 7. Performance comparisons keep the map revision they started on (blob `380aa6d3161b`).
+
+## 11. The Sentinel Chapel, as drafted (2026-12-23)
+
+Tried on a scratch copy only. `draft-chapel.json` holds the 188 MapMaker steps, `CHAPEL_PIECES.md` the six pieces it needs.
+
+**What stands there.** The nave is three cells wide (24 m) with an aisle of one cell (8 m) on either side, five bays long.
+
+- **The front:** two eight-sided stair towers with battlements, a porch between them with red doors, a great window over it.
+- **Way in:** through the porch into an entrance hall. The nave is entered left and right of a wall, as today, and a tower
+  with a cobbled spiral stair stands on either side.
+- **Upstairs:** a landing behind the great window joins both stairs to the gallery, with two blocks of seats.
+- **The nave:** five tall coloured windows a side between buttresses, a timber roof on trusses, two blocks of pews with
+  gaps across them every 8 m, low arches into both aisles.
+- **The altar end:** a great arch, a raised floor, the altar under the round window, organ, lectern, pulpit, two groups of
+  three flags.
+- **Behind the altar:** a hall one cell wide straight across, a room of two by two cells in each back corner, and from the hall
+  a stair down to a small office and a store.
+- **Doors:** the porch; out of the south aisle by the altar; the back door of the hall. The north aisle leads on into the
+  office.
+
+**What moves with it.** 20 old pieces go. The chapel reaches 8 m further onto the south lawn and is 8 m longer to the west.
+Two walks lead round it, and the cannon, five trees, the laurels, two starts, three pickups and a prize move. Neither flag
+nor hill moves.
+
+**What was checked on the scratch copy, beside today's map:**
+
+| | Today | With the chapel |
+|---|---|---|
+| Ways from every start to flags, hills, pickups and mounts | 1,888 of 1,888 | 1,888 of 1,888 |
+| Flag to flag | 257.7 m | 257.7 m |
+| Traps for bots (`nav-audit`) | 0 | 0 |
+| Solid blocks (limit 3,000) | 3,074 | 2,997 |
+| Props (limit 1,500) | 1,464 | 1,495 |
+| Kinds of prop (limit 120) | 120 | 122 |
+| Lights (limit 256) | 171 | 191 |
+| Draws | 131 | 133 |
+| Three matches of Capture the Flag with 24 bots, 4 minutes each: kills | 441 | 434 |
+| … flags taken, brought home | 2, 2 | 4, 1 |
+| … killed on arriving | 4 | 0 |
+
+The mean way from a start to a flag or hill grows by 0.5 m. Eight of the 205 grow by more than 5 m, the longest by 20 m
+(starts north-east of the chapel that now walk round its longer side). `validate-map` gives one warning, the two kinds of
+prop; the warning about solid blocks that today's map has is gone.
+
+**Not checked yet, for after the owner's yes:** the list replayed in the browser's MapMaker, night and noon, Medium and
+Low, a phone's cost, collision by hand along the new walls, and the unit tests that name every piece.

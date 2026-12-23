@@ -1,0 +1,2579 @@
+{
+ "$comment": "DRAFT, NOT APPLIED: the wide Sentinel Chapel, tried on a scratch copy on 2026-12-23. Nothing of it is on the map; it waits for the owner's yes. Today's chapel comes out and a new one stands in its place: a front with two stair towers and a porch, five bays with a nave of three cells and an aisle of one on either side, and behind the altar a hall of one cell with a room of two by two in each back corner, a stair down to a small office and a store. The ground is levelled, two walks lead round it, the cannon, some trees and laurels, two starts and three pickups move with it. Needs the pieces in patches/chapel-pieces.patch first (CHAPEL_PIECES.md; the campus session builds them, lane A reads them first). Replay, with that patch in and pnpm content:rebuild run: SEED=6 node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts maps/st_johns.json <out.json> docs/map-briefs/st_johns/draft-chapel.json",
+ "steps": [
+  {
+   "op": "delpiece",
+   "id": "setpiece_loub3e0qnv",
+   "what": "today's chapel, its rear stair and cellar out"
+  },
+  {
+   "op": "delpiece",
+   "id": "setpiece_6bob2ih0ua",
+   "what": "today's chapel, its rear stair and cellar out"
+  },
+  {
+   "op": "delpiece",
+   "id": "setpiece_b6190kxgp6",
+   "what": "today's chapel, its rear stair and cellar out"
+  },
+  {
+   "op": "delpiece",
+   "id": "setpiece_upolgmuucu",
+   "what": "today's chapel, its rear stair and cellar out"
+  },
+  {
+   "op": "delpiece",
+   "id": "setpiece_6qlnu2erzg",
+   "what": "today's chapel, its rear stair and cellar out"
+  },
+  {
+   "op": "delpiece",
+   "id": "setpiece_zvydn2opvx",
+   "what": "today's chapel, its rear stair and cellar out"
+  },
+  {
+   "op": "delpiece",
+   "id": "setpiece_ifuwex3nvy",
+   "what": "today's chapel, its rear stair and cellar out"
+  },
+  {
+   "op": "delpiece",
+   "id": "setpiece_etu8yuhufq",
+   "what": "today's chapel, its rear stair and cellar out"
+  },
+  {
+   "op": "delpiece",
+   "id": "setpiece_99ym92ntj8",
+   "what": "today's chapel, its rear stair and cellar out"
+  },
+  {
+   "op": "delpiece",
+   "id": "setpiece_bguj0t5le1",
+   "what": "today's chapel, its rear stair and cellar out"
+  },
+  {
+   "op": "delpiece",
+   "id": "setpiece_ti4uvpsiqf",
+   "what": "today's chapel, its rear stair and cellar out"
+  },
+  {
+   "op": "delpiece",
+   "id": "setpiece_namdhh8upw",
+   "what": "today's chapel, its rear stair and cellar out"
+  },
+  {
+   "op": "delpiece",
+   "id": "setpiece_jggop8ryxp",
+   "what": "today's chapel, its rear stair and cellar out"
+  },
+  {
+   "op": "delpiece",
+   "id": "setpiece_r0ydvhcsik",
+   "what": "today's chapel, its rear stair and cellar out"
+  },
+  {
+   "op": "delpiece",
+   "id": "setpiece_dmi02csvnn",
+   "what": "today's chapel, its rear stair and cellar out"
+  },
+  {
+   "op": "delpiece",
+   "id": "setpiece_a5tsxg0gts",
+   "what": "today's chapel, its rear stair and cellar out"
+  },
+  {
+   "op": "delpiece",
+   "id": "setpiece_il913w57qa",
+   "what": "today's chapel, its rear stair and cellar out"
+  },
+  {
+   "op": "delpiece",
+   "id": "setpiece_zyp6hafkkr",
+   "what": "today's chapel, its rear stair and cellar out"
+  },
+  {
+   "op": "delpiece",
+   "id": "setpiece_no4w7k02dt",
+   "what": "today's chapel, its rear stair and cellar out"
+  },
+  {
+   "op": "delpiece",
+   "id": "setpiece_184pwv0rae",
+   "what": "today's chapel, its rear stair and cellar out"
+  },
+  {
+   "op": "plateau",
+   "from": [
+    -47,
+    33
+   ],
+   "to": [
+    23,
+    79
+   ],
+   "y": -0.06,
+   "blend": 4,
+   "snap": false,
+   "what": "level ground under and round the chapel"
+  },
+  {
+   "op": "plateau",
+   "from": [
+    -49.8,
+    51.2
+   ],
+   "to": [
+    -46,
+    60.8
+   ],
+   "y": -0.06,
+   "blend": 2.4,
+   "snap": false,
+   "what": "level ground under the forecourt"
+  },
+  {
+   "op": "plateau",
+   "from": [
+    24.5,
+    46
+   ],
+   "to": [
+    37,
+    73
+   ],
+   "y": 0.1,
+   "blend": 3,
+   "snap": false,
+   "what": "lawn again where the old cellar's roof lay"
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_992045160_18",
+   "point": 2,
+   "to": [
+    -10.4,
+    22.7
+   ],
+   "what": "the walk from the quad comes round the new south-west tower to the porch"
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_992045160_18",
+   "point": 3,
+   "to": [
+    -19.5,
+    29.6
+   ],
+   "what": "the walk from the quad comes round the new south-west tower to the porch"
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_992045160_18",
+   "point": 4,
+   "to": [
+    -30.5,
+    32.0
+   ],
+   "what": "the walk from the quad comes round the new south-west tower to the porch"
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_992045160_18",
+   "point": 5,
+   "to": [
+    -40.0,
+    34.6
+   ],
+   "what": "the walk from the quad comes round the new south-west tower to the porch"
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_992045160_18",
+   "point": 6,
+   "to": [
+    -46.4,
+    39.8
+   ],
+   "what": "the walk from the quad comes round the new south-west tower to the porch"
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_992045160_18",
+   "point": 7,
+   "to": [
+    -49.2,
+    46.0
+   ],
+   "what": "the walk from the quad comes round the new south-west tower to the porch"
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_992045160_18",
+   "point": 8,
+   "to": [
+    -50.2,
+    53.4
+   ],
+   "what": "the walk from the quad comes round the new south-west tower to the porch"
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_992045160_18",
+   "point": 9,
+   "to": [
+    -52.8,
+    56.0
+   ],
+   "what": "the walk from the quad comes round the new south-west tower to the porch"
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_992045160_18",
+   "point": 10,
+   "to": [
+    -61.5,
+    56.2
+   ],
+   "what": "the walk from the quad comes round the new south-west tower to the porch"
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_992045155_15",
+   "point": 1,
+   "to": [
+    17.4,
+    79.6
+   ],
+   "what": "the walk between the chapel and its neighbour runs along the rear rooms"
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_992045155_15",
+   "point": 2,
+   "to": [
+    22.1,
+    72.0
+   ],
+   "what": "the walk between the chapel and its neighbour runs along the rear rooms"
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_992045155_15",
+   "point": 3,
+   "to": [
+    22.0,
+    56.0
+   ],
+   "what": "the walk between the chapel and its neighbour runs along the rear rooms"
+  },
+  {
+   "op": "pathmove",
+   "id": "osm_992045155_15",
+   "point": 4,
+   "to": [
+    23.6,
+    45.0
+   ],
+   "what": "the walk between the chapel and its neighbour runs along the rear rooms"
+  },
+  {
+   "op": "piece",
+   "piece": "setpiece.chapel_great_front",
+   "x": -5,
+   "y": 6,
+   "z": 0,
+   "rot": 0,
+   "options": {},
+   "what": "the front: two stair towers, the porch, the great window"
+  },
+  {
+   "op": "piece",
+   "piece": "setpiece.chapel_great_bay",
+   "x": -4,
+   "y": 5,
+   "z": 0,
+   "rot": 0,
+   "options": {
+    "inside": "gallery",
+    "south": "west_end",
+    "north": "west_end"
+   },
+   "what": "the entrance hall with the gallery over it"
+  },
+  {
+   "op": "piece",
+   "piece": "setpiece.chapel_great_bay",
+   "x": -3,
+   "y": 5,
+   "z": 0,
+   "rot": 0,
+   "options": {},
+   "what": "the nave, pews and aisles"
+  },
+  {
+   "op": "piece",
+   "piece": "setpiece.chapel_great_bay",
+   "x": -2,
+   "y": 5,
+   "z": 0,
+   "rot": 0,
+   "options": {},
+   "what": "the nave, pews and aisles"
+  },
+  {
+   "op": "piece",
+   "piece": "setpiece.chapel_great_bay",
+   "x": -1,
+   "y": 5,
+   "z": 0,
+   "rot": 0,
+   "options": {},
+   "what": "the nave, pews and aisles"
+  },
+  {
+   "op": "piece",
+   "piece": "setpiece.chapel_great_bay",
+   "x": 0,
+   "y": 5,
+   "z": 0,
+   "rot": 0,
+   "options": {
+    "inside": "altar",
+    "south": "side_door",
+    "north": "east_door"
+   },
+   "what": "the altar end"
+  },
+  {
+   "op": "room",
+   "rect": [
+    2,
+    16,
+    5,
+    19
+   ],
+   "level": -1,
+   "what": "the cellar under the office"
+  },
+  {
+   "op": "room",
+   "rect": [
+    2,
+    14,
+    5,
+    15
+   ],
+   "level": 0,
+   "what": "the hall behind the altar"
+  },
+  {
+   "op": "room",
+   "rect": [
+    2,
+    10,
+    5,
+    13
+   ],
+   "level": 0,
+   "what": "the room in the south corner"
+  },
+  {
+   "op": "room",
+   "rect": [
+    2,
+    16,
+    5,
+    19
+   ],
+   "level": 0,
+   "what": "the office in the north corner"
+  },
+  {
+   "op": "wall",
+   "edges": [
+    [
+     2,
+     10,
+     "W"
+    ],
+    [
+     2,
+     11,
+     "W"
+    ],
+    [
+     2,
+     12,
+     "W"
+    ],
+    [
+     2,
+     13,
+     "W"
+    ],
+    [
+     2,
+     14,
+     "W"
+    ],
+    [
+     2,
+     15,
+     "W"
+    ],
+    [
+     2,
+     16,
+     "W"
+    ],
+    [
+     2,
+     17,
+     "W"
+    ],
+    [
+     2,
+     18,
+     "W"
+    ],
+    [
+     2,
+     19,
+     "W"
+    ]
+   ],
+   "level": 0,
+   "style": "none",
+   "what": "no walls of their own on the chapel's side: its own stand there"
+  },
+  {
+   "op": "wall",
+   "edges": [
+    [
+     5,
+     16,
+     "W"
+    ],
+    [
+     5,
+     17,
+     "W"
+    ],
+    [
+     5,
+     17,
+     "N"
+    ]
+   ],
+   "level": 0,
+   "style": "wall",
+   "what": "the stair's own walls"
+  },
+  {
+   "op": "wall",
+   "edges": [
+    [
+     4,
+     18,
+     "W"
+    ],
+    [
+     4,
+     19,
+     "W"
+    ],
+    [
+     2,
+     17,
+     "N"
+    ],
+    [
+     3,
+     17,
+     "N"
+    ],
+    [
+     4,
+     17,
+     "N"
+    ],
+    [
+     5,
+     16,
+     "W"
+    ],
+    [
+     5,
+     17,
+     "W"
+    ]
+   ],
+   "level": -1,
+   "style": "wall",
+   "what": "the cellar: a landing, an office, a store"
+  },
+  {
+   "op": "stair",
+   "bay": [
+    5,
+    17
+   ],
+   "level": -1,
+   "kind": "straight",
+   "dir": "S",
+   "what": "down to the cellar"
+  },
+  {
+   "op": "opening",
+   "edge": [
+    5,
+    15,
+    "N"
+   ],
+   "style": "arch_round",
+   "level": 0,
+   "what": "onto the stair"
+  },
+  {
+   "op": "opening",
+   "edge": [
+    5,
+    14,
+    "E"
+   ],
+   "style": "door_arched",
+   "level": 0,
+   "what": "the rear door"
+  },
+  {
+   "op": "opening",
+   "edge": [
+    3,
+    15,
+    "N"
+   ],
+   "style": "door",
+   "level": 0,
+   "what": "hall to office"
+  },
+  {
+   "op": "opening",
+   "edge": [
+    3,
+    14,
+    "S"
+   ],
+   "style": "door",
+   "level": 0,
+   "what": "hall to the south room"
+  },
+  {
+   "op": "opening",
+   "edge": [
+    2,
+    19,
+    "N"
+   ],
+   "style": "window_arched",
+   "level": 0,
+   "what": "windows to the road"
+  },
+  {
+   "op": "opening",
+   "edge": [
+    4,
+    19,
+    "N"
+   ],
+   "style": "window_arched",
+   "level": 0,
+   "what": "windows to the road"
+  },
+  {
+   "op": "opening",
+   "edge": [
+    5,
+    19,
+    "N"
+   ],
+   "style": "window_arched",
+   "level": 0,
+   "what": "windows to the road"
+  },
+  {
+   "op": "opening",
+   "edge": [
+    5,
+    18,
+    "E"
+   ],
+   "style": "window_arched",
+   "level": 0,
+   "what": "window"
+  },
+  {
+   "op": "opening",
+   "edge": [
+    5,
+    19,
+    "E"
+   ],
+   "style": "window_arched",
+   "level": 0,
+   "what": "window"
+  },
+  {
+   "op": "opening",
+   "edge": [
+    5,
+    16,
+    "E"
+   ],
+   "style": "window_arched",
+   "level": 0,
+   "what": "a window over the stair"
+  },
+  {
+   "op": "opening",
+   "edge": [
+    2,
+    10,
+    "S"
+   ],
+   "style": "window_arched",
+   "level": 0,
+   "what": "windows to the lawn"
+  },
+  {
+   "op": "opening",
+   "edge": [
+    3,
+    10,
+    "S"
+   ],
+   "style": "window_arched",
+   "level": 0,
+   "what": "windows to the lawn"
+  },
+  {
+   "op": "opening",
+   "edge": [
+    5,
+    10,
+    "S"
+   ],
+   "style": "window_arched",
+   "level": 0,
+   "what": "windows to the lawn"
+  },
+  {
+   "op": "opening",
+   "edge": [
+    5,
+    11,
+    "E"
+   ],
+   "style": "window_arched",
+   "level": 0,
+   "what": "window"
+  },
+  {
+   "op": "opening",
+   "edge": [
+    5,
+    12,
+    "E"
+   ],
+   "style": "window_arched",
+   "level": 0,
+   "what": "window"
+  },
+  {
+   "op": "opening",
+   "edge": [
+    4,
+    18,
+    "W"
+   ],
+   "style": "door",
+   "level": -1,
+   "what": "landing to the cellar office"
+  },
+  {
+   "op": "opening",
+   "edge": [
+    4,
+    17,
+    "N"
+   ],
+   "style": "door",
+   "level": -1,
+   "what": "landing to the store"
+  },
+  {
+   "op": "opening",
+   "edge": [
+    5,
+    17,
+    "N"
+   ],
+   "style": "arch_round",
+   "level": -1,
+   "what": "open to the stair"
+  },
+  {
+   "op": "move",
+   "id": "prop_y5bvdg1erx",
+   "to": [
+    -34.4,
+    null,
+    34.5
+   ],
+   "what": "the laurels along the new south wall, between its piers"
+  },
+  {
+   "op": "move",
+   "id": "prop_fiygypvjc0",
+   "to": [
+    -26.4,
+    null,
+    34.5
+   ],
+   "what": "the same"
+  },
+  {
+   "op": "move",
+   "id": "prop_dr0d83ta8c",
+   "to": [
+    -18.4,
+    null,
+    34.5
+   ],
+   "what": "the same"
+  },
+  {
+   "op": "move",
+   "id": "prop_adcuasc4t5",
+   "to": [
+    -10.4,
+    null,
+    34.5
+   ],
+   "what": "the same"
+  },
+  {
+   "op": "move",
+   "id": "prop_qa7ssv9k9q",
+   "to": [
+    6.2,
+    null,
+    34.3
+   ],
+   "what": "by the rear rooms"
+  },
+  {
+   "op": "move",
+   "id": "prop_072",
+   "to": [
+    4.6,
+    null,
+    29.6
+   ],
+   "what": "the cannon out on the lawn"
+  },
+  {
+   "op": "move",
+   "id": "prop_073",
+   "to": [
+    5.9,
+    null,
+    31.4
+   ],
+   "what": "its balls"
+  },
+  {
+   "op": "move",
+   "id": "prop_wdka1x98gt",
+   "to": [
+    -14.6,
+    null,
+    31.6
+   ],
+   "what": "the marker, on the lawn by the walk"
+  },
+  {
+   "op": "move",
+   "id": "prop_3286",
+   "to": [
+    -12.4,
+    null,
+    32.4
+   ],
+   "what": "its laurels"
+  },
+  {
+   "op": "move",
+   "id": "prop_3287",
+   "to": [
+    -16.6,
+    null,
+    33.0
+   ],
+   "what": "its laurels"
+  },
+  {
+   "op": "move",
+   "id": "prop_3288",
+   "to": [
+    -12.8,
+    null,
+    30.4
+   ],
+   "what": "its laurels"
+  },
+  {
+   "op": "move",
+   "id": "prop_2762",
+   "to": [
+    -29.0,
+    null,
+    25.2
+   ],
+   "what": "the maple, south of the walk"
+  },
+  {
+   "op": "move",
+   "id": "prop_2763",
+   "to": [
+    13.2,
+    null,
+    28.6
+   ],
+   "what": "the oak, clear of the rear rooms"
+  },
+  {
+   "op": "move",
+   "id": "prop_street_044",
+   "to": [
+    0.0,
+    null,
+    81.6
+   ],
+   "what": "the street oak, clear of the aisle"
+  },
+  {
+   "op": "move",
+   "id": "prop_street_046",
+   "to": [
+    -16.0,
+    null,
+    81.9
+   ],
+   "what": "the street oak, clear of the aisle"
+  },
+  {
+   "op": "move",
+   "id": "prop_street_048",
+   "to": [
+    -32.1,
+    null,
+    82.0
+   ],
+   "what": "the street oak, clear of the aisle"
+  },
+  {
+   "op": "move",
+   "id": "spawn_2919",
+   "to": [
+    -8.0,
+    null,
+    56.0
+   ],
+   "what": "in the middle aisle"
+  },
+  {
+   "op": "move",
+   "id": "spawn_2933",
+   "to": [
+    9.0,
+    null,
+    31.5
+   ],
+   "what": "on the lawn south of the rear rooms"
+  },
+  {
+   "op": "move",
+   "id": "pickup_2867",
+   "to": [
+    -16.0,
+    null,
+    56.0
+   ],
+   "what": "in the middle aisle"
+  },
+  {
+   "op": "move",
+   "id": "pickup_2868",
+   "to": [
+    -31.0,
+    null,
+    56.0
+   ],
+   "what": "on the gallery"
+  },
+  {
+   "op": "move",
+   "id": "prize_rjf1ygdbb9",
+   "to": [
+    -5.6,
+    null,
+    56.0
+   ],
+   "what": "before the altar steps"
+  },
+  {
+   "op": "move",
+   "id": "pickup_2892",
+   "to": [
+    8.0,
+    -3.6,
+    72.0
+   ],
+   "what": "in the cellar office"
+  },
+  {
+   "op": "move",
+   "id": "prop_mtf2hxlequ",
+   "to": [
+    6.4,
+    -4,
+    62.0
+   ],
+   "what": "shelves in the store"
+  },
+  {
+   "op": "move",
+   "id": "prop_uqzhcuep0f",
+   "to": [
+    10.2,
+    -4,
+    62.0
+   ],
+   "what": "shelves in the store"
+  },
+  {
+   "op": "posts",
+   "find": {
+    "piece": "local.building_1",
+    "at": [
+     1,
+     8,
+     -1
+    ]
+   },
+   "look": "none",
+   "what": "plain stone corners"
+  },
+  {
+   "op": "hide",
+   "find": {
+    "piece": "local.building_1",
+    "at": [
+     1,
+     8,
+     -1
+    ]
+   },
+   "parts": [
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121
+   ],
+   "what": "no pillars in the earth under the rooms that have no cellar"
+  },
+  {
+   "op": "role",
+   "find": {
+    "piece": "local.building_1",
+    "at": [
+     1,
+     8,
+     -1
+    ]
+   },
+   "role": "trim",
+   "value": {
+    "material": "core.pbr_collegiate_rubble",
+    "tint": "#b0b2bb"
+   },
+   "what": "its strips, bands and copings in the wall's own stone, a shade darker"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 11.84,
+   "z": 56,
+   "pos": [
+    11.84,
+    3.4,
+    56
+   ],
+   "fields": {
+    "Width": 15.72,
+    "Thickness": 0.08,
+    "Depth": 39.4
+   },
+   "rowSelects": {
+    "Material": "core.oak_planks"
+   },
+   "what": "an oak ceiling under the rear rooms' roof"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 20.22,
+   "z": 36.45,
+   "pos": [
+    20.22,
+    0,
+    36.45
+   ],
+   "fields": {
+    "Width": 0.5,
+    "Thickness": 5.7,
+    "Depth": 0.9
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "a stone pier on the rear wall"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     20.22,
+     36.45
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "a stone pier on the rear wall: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 20.22,
+   "z": 44,
+   "pos": [
+    20.22,
+    0,
+    44
+   ],
+   "fields": {
+    "Width": 0.5,
+    "Thickness": 5.7,
+    "Depth": 0.9
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "a stone pier on the rear wall"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     20.22,
+     44
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "a stone pier on the rear wall: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 20.22,
+   "z": 50,
+   "pos": [
+    20.22,
+    0,
+    50
+   ],
+   "fields": {
+    "Width": 0.5,
+    "Thickness": 5.7,
+    "Depth": 0.9
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "a stone pier on the rear wall"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     20.22,
+     50
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "a stone pier on the rear wall: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 20.22,
+   "z": 58,
+   "pos": [
+    20.22,
+    0,
+    58
+   ],
+   "fields": {
+    "Width": 0.5,
+    "Thickness": 5.7,
+    "Depth": 0.9
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "a stone pier on the rear wall"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     20.22,
+     58
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "a stone pier on the rear wall: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 20.22,
+   "z": 66,
+   "pos": [
+    20.22,
+    0,
+    66
+   ],
+   "fields": {
+    "Width": 0.5,
+    "Thickness": 5.7,
+    "Depth": 0.9
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "a stone pier on the rear wall"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     20.22,
+     66
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "a stone pier on the rear wall: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 20.22,
+   "z": 72,
+   "pos": [
+    20.22,
+    0,
+    72
+   ],
+   "fields": {
+    "Width": 0.5,
+    "Thickness": 5.7,
+    "Depth": 0.9
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "a stone pier on the rear wall"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     20.22,
+     72
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "a stone pier on the rear wall: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 20.22,
+   "z": 75.55,
+   "pos": [
+    20.22,
+    0,
+    75.55
+   ],
+   "fields": {
+    "Width": 0.5,
+    "Thickness": 5.7,
+    "Depth": 0.9
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "a stone pier on the rear wall"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     20.22,
+     75.55
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "a stone pier on the rear wall: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 14.0,
+   "z": 35.78,
+   "pos": [
+    14.0,
+    0,
+    35.78
+   ],
+   "fields": {
+    "Width": 0.9,
+    "Thickness": 5.7,
+    "Depth": 0.5
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "a stone pier on the end wall"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     14.0,
+     35.78
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "a stone pier on the end wall: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 19.55,
+   "z": 35.78,
+   "pos": [
+    19.55,
+    0,
+    35.78
+   ],
+   "fields": {
+    "Width": 0.9,
+    "Thickness": 5.7,
+    "Depth": 0.5
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "a stone pier on the end wall"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     19.55,
+     35.78
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "a stone pier on the end wall: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 10.0,
+   "z": 76.22,
+   "pos": [
+    10.0,
+    0,
+    76.22
+   ],
+   "fields": {
+    "Width": 0.9,
+    "Thickness": 5.7,
+    "Depth": 0.5
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "a stone pier on the end wall"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     10.0,
+     76.22
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "a stone pier on the end wall: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 16.0,
+   "z": 76.22,
+   "pos": [
+    16.0,
+    0,
+    76.22
+   ],
+   "fields": {
+    "Width": 0.9,
+    "Thickness": 5.7,
+    "Depth": 0.5
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "a stone pier on the end wall"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     16.0,
+     76.22
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "a stone pier on the end wall: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 19.55,
+   "z": 76.22,
+   "pos": [
+    19.55,
+    0,
+    76.22
+   ],
+   "fields": {
+    "Width": 0.9,
+    "Thickness": 5.7,
+    "Depth": 0.5
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "a stone pier on the end wall"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     19.55,
+     76.22
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "a stone pier on the end wall: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 19.85,
+   "z": 38,
+   "pos": [
+    19.85,
+    5.0,
+    38
+   ],
+   "fields": {
+    "Width": 0.46,
+    "Thickness": 0.75,
+    "Depth": 2.9
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "battlement"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     19.85,
+     38
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "battlement: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 19.85,
+   "z": 42,
+   "pos": [
+    19.85,
+    5.0,
+    42
+   ],
+   "fields": {
+    "Width": 0.46,
+    "Thickness": 0.75,
+    "Depth": 2.9
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "battlement"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     19.85,
+     42
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "battlement: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 19.85,
+   "z": 46,
+   "pos": [
+    19.85,
+    5.0,
+    46
+   ],
+   "fields": {
+    "Width": 0.46,
+    "Thickness": 0.75,
+    "Depth": 2.9
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "battlement"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     19.85,
+     46
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "battlement: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 19.85,
+   "z": 50,
+   "pos": [
+    19.85,
+    5.0,
+    50
+   ],
+   "fields": {
+    "Width": 0.46,
+    "Thickness": 0.75,
+    "Depth": 2.9
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "battlement"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     19.85,
+     50
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "battlement: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 19.85,
+   "z": 54,
+   "pos": [
+    19.85,
+    5.0,
+    54
+   ],
+   "fields": {
+    "Width": 0.46,
+    "Thickness": 0.75,
+    "Depth": 2.9
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "battlement"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     19.85,
+     54
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "battlement: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 19.85,
+   "z": 58,
+   "pos": [
+    19.85,
+    5.0,
+    58
+   ],
+   "fields": {
+    "Width": 0.46,
+    "Thickness": 0.75,
+    "Depth": 2.9
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "battlement"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     19.85,
+     58
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "battlement: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 19.85,
+   "z": 62,
+   "pos": [
+    19.85,
+    5.0,
+    62
+   ],
+   "fields": {
+    "Width": 0.46,
+    "Thickness": 0.75,
+    "Depth": 2.9
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "battlement"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     19.85,
+     62
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "battlement: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 19.85,
+   "z": 66,
+   "pos": [
+    19.85,
+    5.0,
+    66
+   ],
+   "fields": {
+    "Width": 0.46,
+    "Thickness": 0.75,
+    "Depth": 2.9
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "battlement"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     19.85,
+     66
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "battlement: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 19.85,
+   "z": 70,
+   "pos": [
+    19.85,
+    5.0,
+    70
+   ],
+   "fields": {
+    "Width": 0.46,
+    "Thickness": 0.75,
+    "Depth": 2.9
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "battlement"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     19.85,
+     70
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "battlement: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 19.85,
+   "z": 74,
+   "pos": [
+    19.85,
+    5.0,
+    74
+   ],
+   "fields": {
+    "Width": 0.46,
+    "Thickness": 0.75,
+    "Depth": 2.9
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "battlement"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     19.85,
+     74
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "battlement: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 6,
+   "z": 36.15,
+   "pos": [
+    6,
+    5.0,
+    36.15
+   ],
+   "fields": {
+    "Width": 2.9,
+    "Thickness": 0.75,
+    "Depth": 0.46
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "battlement"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     6,
+     36.15
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "battlement: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 10,
+   "z": 36.15,
+   "pos": [
+    10,
+    5.0,
+    36.15
+   ],
+   "fields": {
+    "Width": 2.9,
+    "Thickness": 0.75,
+    "Depth": 0.46
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "battlement"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     10,
+     36.15
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "battlement: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 14,
+   "z": 36.15,
+   "pos": [
+    14,
+    5.0,
+    36.15
+   ],
+   "fields": {
+    "Width": 2.9,
+    "Thickness": 0.75,
+    "Depth": 0.46
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "battlement"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     14,
+     36.15
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "battlement: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 18,
+   "z": 36.15,
+   "pos": [
+    18,
+    5.0,
+    36.15
+   ],
+   "fields": {
+    "Width": 2.9,
+    "Thickness": 0.75,
+    "Depth": 0.46
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "battlement"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     18,
+     36.15
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "battlement: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 6,
+   "z": 75.85,
+   "pos": [
+    6,
+    5.0,
+    75.85
+   ],
+   "fields": {
+    "Width": 2.9,
+    "Thickness": 0.75,
+    "Depth": 0.46
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "battlement"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     6,
+     75.85
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "battlement: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 10,
+   "z": 75.85,
+   "pos": [
+    10,
+    5.0,
+    75.85
+   ],
+   "fields": {
+    "Width": 2.9,
+    "Thickness": 0.75,
+    "Depth": 0.46
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "battlement"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     10,
+     75.85
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "battlement: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 14,
+   "z": 75.85,
+   "pos": [
+    14,
+    5.0,
+    75.85
+   ],
+   "fields": {
+    "Width": 2.9,
+    "Thickness": 0.75,
+    "Depth": 0.46
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "battlement"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     14,
+     75.85
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "battlement: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": 18,
+   "z": 75.85,
+   "pos": [
+    18,
+    5.0,
+    75.85
+   ],
+   "fields": {
+    "Width": 2.9,
+    "Thickness": 0.75,
+    "Depth": 0.46
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "battlement"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     18,
+     75.85
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "battlement: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:light:wall",
+   "x": 4.02,
+   "z": 54.2,
+   "pos": [
+    4.02,
+    2.35,
+    54.2
+   ],
+   "facing": 90,
+   "fields": {
+    "Brightness": 0.7,
+    "Reach": 9,
+    "Colour": "#ffe0b0"
+   },
+   "what": "a wall lamp behind the altar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:light:wall",
+   "x": 14.0,
+   "z": 59.68,
+   "pos": [
+    14.0,
+    2.35,
+    59.68
+   ],
+   "facing": 180,
+   "fields": {
+    "Brightness": 0.7,
+    "Reach": 9,
+    "Colour": "#ffe0b0"
+   },
+   "what": "a wall lamp behind the altar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:light:wall",
+   "x": 4.02,
+   "z": 48.6,
+   "pos": [
+    4.02,
+    2.35,
+    48.6
+   ],
+   "facing": 90,
+   "fields": {
+    "Brightness": 0.7,
+    "Reach": 9,
+    "Colour": "#ffe0b0"
+   },
+   "what": "a wall lamp behind the altar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:light:wall",
+   "x": 19.68,
+   "z": 48.0,
+   "pos": [
+    19.68,
+    2.35,
+    48.0
+   ],
+   "facing": 270,
+   "fields": {
+    "Brightness": 0.7,
+    "Reach": 9,
+    "Colour": "#ffe0b0"
+   },
+   "what": "a wall lamp behind the altar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:light:wall",
+   "x": 15.6,
+   "z": 36.35,
+   "pos": [
+    15.6,
+    2.35,
+    36.35
+   ],
+   "facing": 0,
+   "fields": {
+    "Brightness": 0.7,
+    "Reach": 9,
+    "Colour": "#ffe0b0"
+   },
+   "what": "a wall lamp behind the altar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:light:wall",
+   "x": 4.02,
+   "z": 66.0,
+   "pos": [
+    4.02,
+    2.35,
+    66.0
+   ],
+   "facing": 90,
+   "fields": {
+    "Brightness": 0.7,
+    "Reach": 9,
+    "Colour": "#ffe0b0"
+   },
+   "what": "a wall lamp behind the altar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:light:wall",
+   "x": 15.68,
+   "z": 62.2,
+   "pos": [
+    15.68,
+    2.35,
+    62.2
+   ],
+   "facing": 270,
+   "fields": {
+    "Brightness": 0.7,
+    "Reach": 9,
+    "Colour": "#ffe0b0"
+   },
+   "what": "a wall lamp behind the altar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:light:wall",
+   "x": 12.0,
+   "z": 75.65,
+   "pos": [
+    12.0,
+    2.35,
+    75.65
+   ],
+   "facing": 180,
+   "fields": {
+    "Brightness": 0.7,
+    "Reach": 9,
+    "Colour": "#ffe0b0"
+   },
+   "what": "a wall lamp behind the altar"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:light:wall",
+   "x": 12.0,
+   "z": 75.65,
+   "pos": [
+    12.0,
+    -1.6,
+    75.65
+   ],
+   "facing": 180,
+   "fields": {
+    "Brightness": 0.7,
+    "Reach": 9,
+    "Colour": "#ffe0b0"
+   },
+   "what": "a wall lamp in the cellar office"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:light:wall",
+   "x": 19.68,
+   "z": 72.0,
+   "pos": [
+    19.68,
+    -1.6,
+    72.0
+   ],
+   "facing": 270,
+   "fields": {
+    "Brightness": 0.7,
+    "Reach": 9,
+    "Colour": "#ffe0b0"
+   },
+   "what": "a wall lamp at the foot of the stair"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:light:wall",
+   "x": 4.35,
+   "z": 63.6,
+   "pos": [
+    4.35,
+    -1.6,
+    63.6
+   ],
+   "facing": 90,
+   "fields": {
+    "Brightness": 0.7,
+    "Reach": 9,
+    "Colour": "#ffe0b0"
+   },
+   "what": "a wall lamp in the store"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.bookcase.wide",
+   "x": 4.35,
+   "z": 56,
+   "pos": [
+    4.35,
+    0,
+    56
+   ],
+   "facing": 90,
+   "rowSelects": {
+    "Variant": "library"
+   },
+   "what": "the hall: a case of hymn books"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.cabinet.trophy",
+   "x": 14.0,
+   "z": 52.45,
+   "pos": [
+    14.0,
+    0,
+    52.45
+   ],
+   "facing": 0,
+   "what": "the hall: a cabinet of cups"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.table.desk",
+   "x": 16.6,
+   "z": 72.6,
+   "pos": [
+    16.6,
+    0,
+    72.6
+   ],
+   "facing": 270,
+   "what": "the office: a desk by the east windows"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.seat.office",
+   "x": 17.8,
+   "z": 72.6,
+   "pos": [
+    17.8,
+    0,
+    72.6
+   ],
+   "facing": 270,
+   "what": "the office: its chair"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.library.rug",
+   "x": 14.9,
+   "z": 72.6,
+   "pos": [
+    14.9,
+    0,
+    72.6
+   ],
+   "facing": 0,
+   "what": "the office: a rug"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.table.mess_small",
+   "x": 10.4,
+   "z": 68.2,
+   "pos": [
+    10.4,
+    0,
+    68.2
+   ],
+   "facing": 0,
+   "what": "the office: a table to meet at"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.bookcase.wide",
+   "x": 6.4,
+   "z": 60.55,
+   "pos": [
+    6.4,
+    0,
+    60.55
+   ],
+   "facing": 0,
+   "what": "the office: books"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.bookcase.wide",
+   "x": 15.45,
+   "z": 65.2,
+   "pos": [
+    15.45,
+    0,
+    65.2
+   ],
+   "facing": 270,
+   "what": "the office: books by the stair's wall"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.seat.office",
+   "x": 14.6,
+   "z": 72.6,
+   "pos": [
+    14.6,
+    0,
+    72.6
+   ],
+   "facing": 90,
+   "what": "the office: a chair for a visitor"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.bookcase.press_tall",
+   "x": 5.05,
+   "z": 41.0,
+   "pos": [
+    5.05,
+    0,
+    41.0
+   ],
+   "facing": 90,
+   "what": "the south room: a tall case of books"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.table.mess_small",
+   "x": 12,
+   "z": 43.2,
+   "pos": [
+    12,
+    0,
+    43.2
+   ],
+   "facing": 0,
+   "what": "the south room: a table"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.table.mess_small",
+   "x": 12,
+   "z": 46.0,
+   "pos": [
+    12,
+    0,
+    46.0
+   ],
+   "facing": 0,
+   "what": "the south room: a second table"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.bookcase.wide",
+   "x": 15.5,
+   "z": 51.45,
+   "pos": [
+    15.5,
+    0,
+    51.45
+   ],
+   "facing": 180,
+   "what": "the south room: books"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.table.desk",
+   "x": 8,
+   "z": 74.0,
+   "pos": [
+    8,
+    -4,
+    74.0
+   ],
+   "facing": 180,
+   "what": "the cellar office: a desk"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.seat.office",
+   "x": 8,
+   "z": 75.1,
+   "pos": [
+    8,
+    -4,
+    75.1
+   ],
+   "facing": 180,
+   "what": "the cellar office: its chair"
+  },
+  {
+   "op": "place",
+   "pick": "prop:kit.bookcase.tall",
+   "x": 4.6,
+   "z": 70.4,
+   "pos": [
+    4.6,
+    -4,
+    70.4
+   ],
+   "facing": 90,
+   "rowSelects": {
+    "Variant": "ledgers"
+   },
+   "what": "the cellar office: ledgers"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": -46.4,
+   "z": 56,
+   "pos": [
+    -46.4,
+    -0.2,
+    56
+   ],
+   "fields": {
+    "Width": 5.6,
+    "Thickness": 0.2,
+    "Depth": 8.4
+   },
+   "rowSelects": {
+    "Material": "core.pbr_brick_old"
+   },
+   "what": "the forecourt before the porch"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": -42.2,
+   "z": 41.9,
+   "pos": [
+    -42.2,
+    -0.1,
+    41.9
+   ],
+   "fields": {
+    "Width": 0.5,
+    "Thickness": 1.05,
+    "Depth": 5.4
+   },
+   "rowSelects": {
+    "Material": "core.pbr_collegiate_rubble"
+   },
+   "what": "a low wall from the tower along the lawn"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -42.2,
+     41.9
+    ],
+    "r": 0.3
+   },
+   "material": "core.pbr_collegiate_rubble",
+   "tint": "#c8cad2",
+   "what": "a low wall from the tower along the lawn: the chapel's own stone"
+  },
+  {
+   "op": "place",
+   "pick": "scenario:block:solid",
+   "x": -42.2,
+   "z": 41.9,
+   "pos": [
+    -42.2,
+    0.95,
+    41.9
+   ],
+   "fields": {
+    "Width": 0.66,
+    "Thickness": 0.12,
+    "Depth": 5.6
+   },
+   "rowSelects": {
+    "Material": "core.stone_trim"
+   },
+   "what": "its coping"
+  },
+  {
+   "op": "paint",
+   "find": {
+    "kind": "block",
+    "near": [
+     -42.2,
+     41.9
+    ],
+    "r": 0.3
+   },
+   "material": "core.stone_trim",
+   "tint": "#d8d3c6",
+   "what": "its coping: the chapel's own stone"
+  }
+ ]
+}
