@@ -21,6 +21,8 @@ made only on a commit that passed CI on a check branch.
 - Fixed: reconnecting no longer brings you back from a death. If you fell and then left while spectating, or stayed away until your place was given up, you return to your side and wait for the next round, wave or respawn, even if the match's host has changed. Spectators who reconnect get their score back.
 - Fixed: when a match's host leaves, more of the match goes on where it was. Fort Wars keeps its forts, phase and cycle (it started again on an open field), Zombies its wave, King of the Hill its hill and Elimination the round's number, and whoever is out in Breakthrough stays out.
 - Fixed: Spectate and then Join game no longer brings you back from a death: in Elimination, Bomb, Hostage Rescue and Zombies you wait for the next round or wave, elsewhere for the respawn time; in Breakthrough it costs a reinforcement, or with none left a standing bot's place.
+- Fixed: in Zombies, Spectate and then Join game no longer brings a fallen bot back each time.
+- Fixed: Breakthrough: switching to the attack once its reinforcements are spent no longer brings it an extra player and leaves the defence a bot that never comes back.
 - Fixed: when the host left between rounds of Elimination, Bomb or Hostage Rescue, the side that had just won got the next round too; the new host now starts that round with everyone in it.
 - Fixed: on a map with a co-op mission, the mission's end no longer ends a team match, a deathmatch or a Zombies game played there.
 - Split screen: while you wait for the next round, wave or respawn, your own view says so (only the first player had the line, across the whole screen). Come in during a round and it says "You join at the next round".

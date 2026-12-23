@@ -515,9 +515,10 @@ A browser-hosted match with friends in no longer has to end with its host
   - `lf`: who left play in this match and may be back in it, `[{ key, succ?: 1, team?, out?: 1, due?: 1, k?, d?, x?, o?,
     a? }…]`, by the same hashed key as in `players`: those watching now, then the latest to go (their link closed while
     they watched, or the place held for them ran out: `Match.leavers`), 64 at most, and only whoever has a wait or a
-    score. `out`: they fell in the wave in play and sit it out; `due`: their respawn was running (Breakthrough: paid for);
-    the score as in `players`, a 0 left out; `succ`: the successor itself, watching. The successor remembers them
-    (`Match.restoreLeavers`) and takes them back as the old host would have: their side, score and wait
+    score, in Zombies and Horde everybody (a bot may have the life they left). `out`: they fell in the wave in play and
+    sit it out; `due`: their respawn was running (Breakthrough: paid for), or they left the wave standing and nobody has
+    their place; the score as in `players`, a 0 left out; `succ`: the successor itself, watching. The successor
+    remembers them (`Match.restoreLeavers`) and takes them back as the old host would have: their side, score and wait
     (docs/GAME_MODES.md, "Joining while it plays"). Eight of them add 0.65 KB, 0.3 KB as sent. Without it they are
     newcomers: in play at once, with no score.
   - `c`: beside `zo`, `kh` or `fw`, `timeLeft` as it was sent. The successor's page moves `timeLeft` on by the checkpoint's
@@ -964,7 +965,7 @@ browser host and offline matches (`game/matchHost.ts`).
 | `ts: 1` | `welcome` | The host takes `team` messages. Absent from older hosts: the client offers no Switch team |
 | `{ t: 'team', i? }` | `ClientMessage` | Switch to team `i` (index into the match's teams, 0-7; absent: the next one round; -1: call off a waiting switch) at the sender's next spawn. An older host ignores it |
 | `tm` | `PrivateState` (`me`) | The team (index) the player moves to at their next spawn, while that waits |
-| `msg` event with `s` | events | The host's answer, for the sender only: "Switching to Blue when you next respawn", "Staying on Red", "Wait 6 s to switch team again", "Blue has more players: switching would leave the teams uneven", "You're on Blue now", "Teams are locked for this match", "Teams are locked for this match: your switch was called off" |
+| `msg` event with `s` | events | The host's answer, for the sender only: "Switching to Blue when you next respawn", "Staying on Red", "Wait 6 s to switch team again", "Blue has more players: switching would leave the teams uneven", "You're on Blue now", "Teams are locked for this match", "Teams are locked for this match: your switch was called off", "Switch called off: Blue has more players" (or "has no reinforcements left") |
 | `tw` | snapshot | Team modes (not Zombies), December 2026: `{ tl?: 1, ts?: number[] }`. `tl` 1: the teams are locked for the rest of the match (the pause menu shows "Teams locked for this match"); `ts`: Team Deathmatch's points per team in team order, from the host's ledger (`Match.teamScores`), for the board and scorebar to show instead of adding up who is on each team now. Older clients ignore it |
 | `teams`, `tl` | handoff checkpoint | `teams` now carries Team Deathmatch's ledger too (an older successor ignores it there and adds up who is on each team now, so a switch moves points); `tl: 1` keeps the lock with the successor |
 | `hv` | `hello` | What the client's build reads in a checkpoint (`net/handoff.ts` `CHECKPOINT_READS`; absent: 0). 1: the ledger and `tl`; 2: CTF overtime (`ot`, section 14); 3: CTF's side kills (`kt`, section 14); 4: Breakthrough's round and sector (`bt`, section 14); 5: who is out in Breakthrough (`bt.fp`), the wave of Zombies and Horde (`zo`), King of the Hill's hill (`kh`), a round mode's round (`rn`), Fort Wars' phase, cycle and forts (`fw`), who left play and may be back (`lf`; all section 14). A browser host names a successor among the friends with the highest `hv` first (section 14), so an older one is named only when it's the only friend in, and is replaced as soon as a newer one is; it is not refused (a successor that keeps less beats the match ending with its host). Older hosts ignore it |
@@ -977,7 +978,8 @@ switch still waiting and against their sizes (uneven team sizes), would be furth
 they are now), unless a random bot on the team joined can move the other way: that bot moves with the player, at the player's spawn
 (one moment, both or neither; a bot alive in the fight goes to its new side's spawn, no death counted), never on its
 own. Before play begins (waiting, countdown) a switch is made at once. The host checks again as it makes the move (the
-lock, the player, a bot still there to keep the teams even) and otherwise calls it off; switches still waiting expire
+lock, the player, a bot still there to keep the teams even; to a side of Breakthrough's with no reinforcements left, a
+bot of theirs with a life) and otherwise calls it off; switches still waiting expire
 at the team lock and at the match's end. Teams lock for the rest of a match (docs/GAME_MODES.md, "Switching team"):
 requests are then refused. Team Deathmatch's score is a ledger: each point is credited to the team that earned it when
 it is earned and never moves with the roster. The roster goes to everyone again when a switch takes effect

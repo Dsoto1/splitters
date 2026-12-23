@@ -87,7 +87,8 @@ export interface CheckpointPlayer {
 
 /**
  * Someone in a checkpoint who left play in this match and may be back in it (Match.leavers): whoever is watching, and
- * whoever is gone and has no place kept any more, as long as they have a wait or a score. A 0 is left out.
+ * whoever is gone and has no place kept any more, as long as they have a wait or a score (in Zombies and Horde everybody).
+ * A 0 is left out.
  */
 export interface CheckpointLeaver {
   key: string;
@@ -97,7 +98,7 @@ export interface CheckpointLeaver {
   team?: string;
   /** 1: they fell in the wave in play (`zo`) and sit it out. */
   out?: 1;
-  /** 1: their respawn was running, and paid for, as they left. */
+  /** 1: a life of their own waits for them: their respawn was running, and paid for, as they left, or they left the wave standing (Spectator.due). */
   due?: 1;
   /** The score they had, as in CheckpointPlayer. */
   k?: number;
