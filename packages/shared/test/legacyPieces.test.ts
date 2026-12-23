@@ -178,9 +178,10 @@ describe('a saved Steam Train', () => {
     h.execute('Add mover point', update({ points: [...mover(h.doc).points, [60, 0, 20]] }));
     // 12 m across, all eight together (each beds itself in the ground by a few centimetres, as whatever is moved does).
     for (const id of parts(h.doc)) {
-      const [was, now] = [before, h.doc].map((m) => byId<MapEntity>(m, id).position) as [number[], number[]];
-      expect([now[0], now[2]], id).toEqual([was[0], was[2]! + 12]);
-      expect(Math.abs(now[1]! - was[1]!), id).toBeLessThan(0.05);
+      const was = byId<MapEntity>(before, id).position;
+      const now = byId<MapEntity>(h.doc, id).position;
+      expect([now[0], now[2]], id).toEqual([was[0], was[2] + 12]);
+      expect(Math.abs(now[1] - was[1]), id).toBeLessThan(0.05);
     }
     const saved = serializeMap(h.doc);
     const again = open(saved);
