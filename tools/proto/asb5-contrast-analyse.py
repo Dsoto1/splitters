@@ -10,7 +10,7 @@
 #   against   every pixel of the thing against the same pixel of the picture without it (what stands behind it):
 #             median dE. For a pickup's floor ring this is "the ring against the floor under and beside it".
 # Zones: fighter all / legs (under 0.9 m) / body; flag all / cloth (over 1.7 m) / pole (0.3 to 1.7 m) / base (under
-# 0.3 m); pickup all / ring (the floor ring's place) / model (the rest).
+# 0.3 m); pickup all / ring (the floor ring, painted apart) / model (the rest). A fighter's tag is its own zone.
 import csv, glob, json, os, sys
 import numpy as np
 from PIL import Image
@@ -57,9 +57,12 @@ for jf in sorted(glob.glob(f'{RAW}/c-*.json')):
     j = json.load(open(jf))
     A = load(base + '-a.png'); M = load(base + '-m.png'); B = load(base + '-b.png')
     LA = lab(A); LB = lab(B); YA = luma(A)
-    painted = np.abs(M - A).sum(-1) > 0.30
-    # (Magenta where the paint took: red and blue high, green low.)
-    painted &= (M[..., 0] > 0.6) & (M[..., 2] > 0.6) & (M[..., 1] < 0.45)
+    diff = np.abs(M - A).sum(-1) > 0.30
+    # Where the flat paint took: magenta the things, cyan the floor rings, yellow the fighters' tags.
+    hi = lambda c: M[..., c] > 0.6
+    lo = lambda c: M[..., c] < 0.45
+    P_thing = diff & hi(0) & hi(2) & lo(1); P_ring = diff & hi(1) & hi(2) & lo(0); P_tag = diff & hi(0) & hi(1) & lo(2)
+    painted = P_thing | P_ring
     for vi, v in enumerate(j['views']):
         rx, ry, rw, rh = [int(round(x)) for x in v['rect']]
         boxes = {b['id']: b for b in v['boxes']}
@@ -70,28 +73,28 @@ for jf in sorted(glob.glob(f'{RAW}/c-*.json')):
             x0 = b['x0']; x1 = b['x1']; y0 = b['y0']; y1 = b['y1']
             if KIND(name) == 'pickup' and fl and not fl.get('behind'):
                 x0 = min(x0, fl['x0']); x1 = max(x1, fl['x1']); y0 = min(y0, fl['y0']); y1 = max(y1, fl['y1'])
+            if KIND(name) == 'fighter': y0 -= 0.35 * (y1 - y0)   # the tag floats over the head
+            # (A thing cut by the view's edge is left out.)
+            if x0 < rx + 2 or x1 > rx + rw - 2 or y0 < ry or y1 > ry + rh - 2: continue
             X0 = max(rx, int(x0) - 3); X1 = min(rx + rw, int(x1) + 4); Y0 = max(ry, int(y0) - 3); Y1 = min(ry + rh, int(y1) + 4)
             if X1 - X0 < 4 or Y1 - Y0 < 4: continue
             mask = painted[Y0:Y1, X0:X1]
-            head = [j['tag'], j['quality'], j['seats'], j['hour'], j['wall'], j['shot'], j['dist'], vi + 1, name, KIND(name), t['floor']]
+            ringm = P_ring[Y0:Y1, X0:X1]; tagm = P_tag[Y0:Y1, X0:X1]
+            head = [j['tag'], j['quality'], j['seats'], j['hour'], j['wall'], j['shot'], j['dist'], vi + 1, name, KIND(name), t['floor'], j.get('looks', {}).get(name, '')]
             if mask.sum() < 6:
                 rows.append(head + ['all', int(mask.sum()), 0, '', '', '', '', '']); continue
             la = LA[Y0:Y1, X0:X1]; lb = LB[Y0:Y1, X0:X1]; ya = YA[Y0:Y1, X0:X1]
             yy = np.arange(mask.shape[0])[:, None] * np.ones((1, mask.shape[1]))
             hh = t['h'] - (yy + Y0 - b['y0']) / max(1e-6, b['y1'] - b['y0']) * (t['h'] + 0.05)
-            if KIND(name) == 'fighter': zones = {'all': mask, 'legs': mask & (hh < 0.9), 'body': mask & (hh >= 0.9)}
+            if KIND(name) == 'fighter': zones = {'all': mask, 'legs': mask & (hh < 0.9), 'body': mask & (hh >= 0.9), 'tag': tagm}
             elif KIND(name) == 'flag': zones = {'all': mask, 'cloth': mask & (hh > 1.7), 'pole': mask & (hh > 0.3) & (hh <= 1.7), 'base': mask & (hh <= 0.3)}
             else:
-                ring = np.zeros_like(mask)
-                if fl and not fl.get('behind'):
-                    ring[max(0, int(fl['y0']) - Y0):max(0, int(fl['y1']) + 1 - Y0), max(0, int(fl['x0']) - X0):max(0, int(fl['x1']) + 1 - X0)] = True
-                # (The model hangs above the ring: the ring is what lies in the ring's place and under the model's rows.)
-                zones = {'all': mask, 'ring': mask & ring, 'model': mask & ~ring}
+                zones = {'all': mask, 'ring': ringm, 'model': mask & ~ringm}
             for z, zm in zones.items():
                 n = int(zm.sum())
                 if n < 4:
                     rows.append(head + [z, n, 0, '', '', '', '', '']); continue
-                pairs = [p for p in edge_pairs(zm) if not mask[p[2], p[3]]]
+                pairs = [p for p in edge_pairs(zm) if not (mask | tagm)[p[2], p[3]]]
                 de = np.array([float(np.linalg.norm(la[yi, xi] - la[yo, xo])) for (yi, xi, yo, xo) in pairs]) if pairs else np.array([])
                 against = np.linalg.norm(la[zm] - lb[zm], axis=-1)
                 rows.append(head + [z, n, len(pairs),
@@ -100,6 +103,6 @@ for jf in sorted(glob.glob(f'{RAW}/c-*.json')):
                                     round(float(np.mean([ya[yo, xo] for (_, _, yo, xo) in pairs])), 3) if pairs else ''])
 with open(f'{OUT}/contrast.csv', 'w', newline='') as f:
     w = csv.writer(f)
-    w.writerow(['tag', 'quality', 'seats', 'hour', 'wall', 'shot', 'dist', 'view', 'thing', 'kind', 'floor', 'zone', 'px', 'pairs', 'dE_outline_median', 'weak_share(dE<10)', 'dE_against_behind_median', 'luma_thing', 'luma_outside'])
+    w.writerow(['tag', 'quality', 'seats', 'hour', 'wall', 'shot', 'dist', 'view', 'thing', 'kind', 'floor', 'look', 'zone', 'px', 'pairs', 'dE_outline_median', 'weak_share(dE<10)', 'dE_against_behind_median', 'luma_thing', 'luma_outside'])
     w.writerows(rows)
 print(f'contrast.csv: {len(rows)} rows')

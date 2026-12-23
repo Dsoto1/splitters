@@ -2,7 +2,7 @@
 // and pickups in front of four plain walls, as a match draws them.
 //
 //   node tools/proto/asb5-contrast-run.mjs --out <dir> [--q low|high] [--seats 1|2] [--walls ochre,clay,ivory,lapis]
-//        [--hours 12.25,7.5,23] [--port 4348]
+//        [--hours 12.25,7.5,23] [--looks own,core.astronaut] [--port 4348]
 //
 // Needs the client built with tools/proto/asb5-jaded-fixture.mjs on (the same build as asb5-jaded-run.mjs). No new
 // build and no map file: the built review map's chunk is served with other contents for the length of the run (one
@@ -17,8 +17,11 @@
 //   flags     the orange team's at x = 3, the blue team's at x = 6, 1.3 m before the wall (Capture the Flag's own)
 //   pickups   a rifle and a small health pack on each floor, 3 m before the wall (x = -7.5, -2, 2, 7.5)
 // Pictures per wall and hour: the west half at 6 m, the east half at 6 m, everything at 18 m; with two seats both
-// seats stand at the same place. Each picture three times in one task (no game frame between): a as it is, m with
-// every solid piece of the things painted flat magenta (their outline to the pixel), b with the things gone.
+// seats stand at the same place. --looks: 'own' is the body the match gave each bot; any other id (a look of the
+// game's, e.g. core.astronaut) is put on both fighters for a second set of the west and the far picture.
+// Each picture three times in one task (no game frame between): a as it is, m with every solid piece of the things
+// painted flat (magenta; the floor rings cyan, the fighters' tags yellow: their outlines to the pixel), b with the
+// things gone.
 // Reduce flashing is left at its default (on). Software rendering: pictures and counts, never a frame rate.
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -35,6 +38,7 @@ const WALLS = {
 };
 const WANT = String(a.walls ?? 'ochre,clay,ivory,lapis').split(',');
 const HOURS = String(a.hours ?? '12.25').split(',');
+const LOOKS = String(a.looks ?? 'own').split(',');
 const [W, H] = [1280, 720];
 const EYE = 1.6;
 const ROOT = new URL('../../', import.meta.url).pathname;
@@ -51,7 +55,7 @@ mkdirSync(OUT, { recursive: true });
 // ---- The stage ----
 const block = (id, position, size, material, tint) => ({ ...base.entities.find((e) => e.kind === 'block'), id, position, size, material, tint });
 const THINGS = {
-  orange: { x: -6, z: -0.6, w: 1.2, h: 2.4, floor: 'pale' }, blue: { x: -3.5, z: -0.6, w: 1.2, h: 2.4, floor: 'pale' },
+  orange: { x: -6, z: -0.6, w: 2.2, h: 2.4, floor: 'pale' }, blue: { x: -3.5, z: -0.6, w: 2.2, h: 2.4, floor: 'pale' },
   flagOrange: { x: 3, z: -1.3, w: 2.6, h: 2.9, floor: 'dark' }, flagBlue: { x: 6, z: -1.3, w: 2.6, h: 2.9, floor: 'dark' },
   riflePale: { x: -7.5, z: -3, w: 1.6, h: 1.2, floor: 'pale' }, healthPale: { x: -2, z: -3, w: 1.2, h: 1.0, floor: 'pale' },
   rifleDark: { x: 2, z: -3, w: 1.6, h: 1.2, floor: 'dark' }, healthDark: { x: 7.5, z: -3, w: 1.2, h: 1.0, floor: 'dark' },
@@ -124,17 +128,18 @@ async function pageStage([slots, regions, grabSrc]) {
   if (!window.__flat) {
     const Std = sc.materials.find((m) => m.getClassName?.() === 'StandardMaterial')?.constructor;
     if (!Std) return { seen, error: 'no StandardMaterial in the scene' };
-    const f = new Std('asb5-contrast-flat', sc);
-    f.disableLighting = true; f.emissiveColor.set(1, 0, 1); f.diffuseColor.set(0, 0, 0); f.specularColor.set(0, 0, 0); f.fogEnabled = false;
-    window.__flat = f;
+    const flat = (name, r, g, b) => { const f = new Std(name, sc); f.disableLighting = true; f.emissiveColor.set(r, g, b); f.diffuseColor.set(0, 0, 0); f.specularColor.set(0, 0, 0); f.fogEnabled = false; return f; };
+    window.__flat = { thing: flat('asb5-contrast-flat', 1, 0, 1), ring: flat('asb5-contrast-ring', 0, 1, 1), tag: flat('asb5-contrast-tag', 1, 1, 0) };
   }
-  for (const m of solid) await window.__flat.forceCompilationAsync(m, { useInstances: !!(m.hasInstances || m.hasThinInstances) }).catch(() => {});
+  // A pickup's floor ring (pickupVisuals.ts: its batched shapes) and a flag base's ring; a fighter's tag.
+  const paint = (m) => (/_tag$/.test(m.name) ? window.__flat.tag : /pickupShape_\d+$|_ring$/.test(m.name) ? window.__flat.ring : window.__flat.thing);
+  for (const m of solid) await paint(m).forceCompilationAsync(m, { useInstances: !!(m.hasInstances || m.hasThinInstances) }).catch(() => {});
   // From here on nothing is awaited between the three pictures.
   const saved = things.map((m) => [m, m.material, m.isVisible]);
   const out = {};
   try {
     out.a = await grab([regions, true]);
-    for (const m of solid) m.material = window.__flat;
+    for (const m of solid) m.material = paint(m);
     // (What is see-through, a glow or a tag, is not part of an outline: off for this one.)
     for (const m of things) if (!solid.includes(m)) m.isVisible = false;
     out.m = await grab([null, true]);
@@ -209,7 +214,9 @@ for (const wall of WANT) for (const hour of HOURS) {
       });
     }, [Q, slots]);
     const shots = [];
-    for (const s of SHOTS) {
+    for (const look of LOOKS) for (const s of look === 'own' ? SHOTS : SHOTS.filter((x) => x.name !== 'east-6')) {
+      if (look !== 'own') { await sim((m, _me, [slots, look]) => { for (const sl of slots) m.swapLook(m.slots[sl], look); return 1; }, [slots, look]); await sleep(1500); }
+      const NAME = look === 'own' ? s.name : `${s.name}-${look.replace(/^core\./, '')}`;
       for (let i = 0; i < SEATS; i++) await page.evaluate(new Function(`return (${SRC.place})`)(), [i, { pos: s.pos, ...aim(s) }]);
       await sleep(800);
       await page.evaluate(new Function(`return (${SRC.settle})`)(), false);
@@ -223,11 +230,11 @@ for (const wall of WANT) for (const hour of HOURS) {
         last = r.seen?.things ?? -1;
         await sleep(700);
       }
-      if (!r.a) { log(`${s.name}: no picture ${JSON.stringify(r).slice(0, 300)}`); continue; }
-      for (const x of ['a', 'm', 'b']) writeFileSync(`${OUT}/${TAG}-${s.name}-${x}.png`, Buffer.from(r[x].png, 'base64'));
-      writeFileSync(`${OUT}/${TAG}-${s.name}.json`, JSON.stringify({ tag: TAG, quality: Q, seats: SEATS, hour, wall, paint: WALLS[wall], shot: s.name, dist: s.name.endsWith('18') ? 18 : 6, things: THINGS, seen: r.seen, info, ...r.a.meta }));
-      shots.push({ shot: s.name, seen: r.seen });
-      log(`${s.name} ${JSON.stringify(r.seen).slice(0, 700)}`);
+      if (!r.a) { log(`${NAME}: no picture ${JSON.stringify(r).slice(0, 300)}`); continue; }
+      for (const x of ['a', 'm', 'b']) writeFileSync(`${OUT}/${TAG}-${NAME}-${x}.png`, Buffer.from(r[x].png, 'base64'));
+      writeFileSync(`${OUT}/${TAG}-${NAME}.json`, JSON.stringify({ tag: TAG, quality: Q, seats: SEATS, hour, wall, paint: WALLS[wall], shot: s.name, look, looks: look === 'own' ? info.looks : { orange: look, blue: look }, dist: s.name.endsWith('18') ? 18 : 6, things: THINGS, seen: r.seen, info, ...r.a.meta }));
+      shots.push({ shot: NAME, seen: r.seen });
+      log(`${NAME} ${JSON.stringify(r.seen).slice(0, 700)}`);
     }
     const prog = await page.evaluate(() => ({ exposure: window.__cs.view.scene.imageProcessingConfiguration.exposure, reduceFlashing: (() => { try { return localStorage.getItem('tiletrigger.reduceFlashing'); } catch { return 'unread'; } })() }));
     log(`done ${JSON.stringify(prog)}`);
