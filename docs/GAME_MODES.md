@@ -474,7 +474,7 @@ of zombies (`sim/zombies.ts`).
 - **Where they come from.** Out of sight, 16–70 m from the nearest player:
   the map's NPC spawners first (so a vent, hatch, burrow or breach spawner
   makes them climb out of it), then spawn points, then open floor; only places
-  in play (`Match.inPlay`, strict: a way to the spawns; not the ground outside
+  in play (`Match.inPlay`, strict: a way to the spawns, or a step or drop off with no floor in between; not the ground outside
   the walls or under the map, however large).
 - **A wave can always be beaten.** One that comes no nearer to anybody for 30 s
   (`ZOMBIE_LOST_SECONDS`), out of everybody's sight and over 16 m away or on
