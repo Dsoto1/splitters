@@ -80,9 +80,31 @@ openings, so they can't drift apart.
   marksman or precision rifle gets through, weakened. Neon's ledge is concrete: nothing gets through it. Under Arcade
   ballistics nothing gets through any of them.
 - **Openings:** where a floor, a block or a prop ends at the roof line (within a step up or down, at most 42 cm before the
-  front) and goes on outward, at least 0.9 m wide; where a stair or ramp comes up to it; at every stop of a mover; 1.3 m
-  at a ladder's top. Never where a rail, a wall or a crate stands in between. The cut ends are closed (brick and shop
-  front get a post). At a corner the column stops at the roof line if it would leave too little room.
+  front) and goes on outward, at least 0.9 m wide; where a stair or ramp comes up to it; at every stop of a mover; at a
+  ladder's top its own width and 45 cm more on either side (1.8 m on the maps). Never where a rail, a wall or a crate
+  stands in between. The cut ends are closed (brick and shop front get a post). At a corner the column stops at the roof
+  line if it would leave too little room.
+- **Whoever climbs close to the wall gets up as well** (found and mended 24 December, 01:05 to 02:00 UTC). On a ladder one
+  keeps the distance at which one took hold, so whoever walked along the wall, was pushed in or came out of a window hangs
+  behind the front's face, and there the wall's new top was solid across the opening: they bumped their head under it, on
+  every one of the six ladders. Inside a ladder's opening the strip (and the plate on a corner column cut off there) is
+  only drawn now, and the opening is 1.8 m wide instead of 1.3. A test climbs from every place a body can hang on it, in all
+  three sizes, up each of the six fronts, in the middle and beside a corner; it fails on the code before. On the maps,
+  places from which a body holding forward does not get up, of all it can hang at (three sizes; every 50 cm of height, 15 cm
+  along and 10 cm out):
+
+  | Ladder | Before (main) | First version (b1ba70750) | Now |
+  |---|---|---|---|
+  | Riot Junction `ladder_059` | 72 of 3,708 | 789 of 3,438 | 72 of 3,676 |
+  | `ladder_075` | 9 of 3,627 | 718 of 3,357 | 9 of 3,595 |
+  | `ladder_091` | 9 of 3,627 | 720 of 3,357 | 9 of 3,595 |
+  | `ladder_107` | 345 of 3,444 | 945 of 3,174 | 345 of 3,412 |
+  | `ladder_123` | 279 of 3,363 | 873 of 3,093 | 279 of 3,331 |
+  | Maple Court `ladder_056` | 0 of 945 | 243 of 689 | 0 of 919 |
+
+  The places left are the very same ones as on main, one by one (things beside `ladder_107` and `ladder_123`; the small
+  body at one height in each storey); the few places less are those where the wall's ends now stand. No other map changes
+  (every map's boxes and fronts compared).
 - **Every old way still opens** (walked again on the new code on the three maps that have them: Neon Spire, Riot Junction,
   Maple Court); nothing is drawn across any of them.
 - **Nothing opens where nobody walks:** a wall's top is no floor, so a neighbour's wall of the same height leaves the

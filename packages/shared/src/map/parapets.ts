@@ -116,10 +116,12 @@ const SHAPES: Partial<Record<Facade, ParapetShape>> = {
 
 /** A way in is at least this wide: a large body is 0.94 m. */
 const WAY = 0.9;
-/** An opening for a ladder, and at a corner: room to turn off the last step. */
+/** An opening at a corner: room to turn off the last step. */
 const ROOM = 1.3;
+/** A ladder's opening goes this far past each of its stiles, about a large body's radius: whoever hangs on it comes up between the ends of the wall. */
+const BESIDE = 0.45;
 /** Less than this left standing of a stretch goes too. */
-const REST = 0.4;
+const REST = 0.35;
 /** A way's floor is looked for this far out from the front (one may end a little before it: people walk over such a gap), no more than a step off the roof line... */
 const NEAR = [0.15, 0.42] as const;
 const STEP = 0.3;
@@ -337,8 +339,11 @@ function levelOf(map: MapDocument): Level {
   return { loose, stops, ladders };
 }
 
-/** The ways in over a line, and what must stay clear of a corner column whatever it costs (a ladder's top); `still`: what stands beside the line. */
-function waysIn(l: Line, still: readonly WorldBox[], level: Level): { ways: Span[]; clear: Span[] } {
+/**
+ * The ways in over a line; which of them a ladder comes up (`shafts`); and what must stay clear of a corner column whatever
+ * it costs (a ladder's top). `still`: what stands beside the line.
+ */
+function waysIn(l: Line, still: readonly WorldBox[], level: Level): { ways: Span[]; shafts: Span[]; clear: Span[] } {
   const loose = level.loose.filter((b) => beside(l, b));
   const nearTops = (boxes: readonly WorldBox[]) => boxes.flatMap((b) => NEAR.flatMap((out) => footing(l, b, out, STEP)));
   const farTops = (boxes: readonly WorldBox[]) => boxes.flatMap((b) => footing(l, b, FAR, FLIGHT));
@@ -350,26 +355,25 @@ function waysIn(l: Line, still: readonly WorldBox[], level: Level): { ways: Span
     const near = nearTops(here);
     if (near.length) ways.push(...less(meet(join(near), join([...farTops(here), ...far])), [...inTheWay, ...here.flatMap((b) => across(l, b))]).filter(long(WAY)));
   }
+  const shafts: Span[] = [];
   const clear: Span[] = [];
   const [dx, dz] = SIDE_DIRS[l.side];
   for (const r of level.ladders) {
-    // Up the front itself: against its face (or the wall behind it), and no higher than the parapet, which it would clear.
+    // Up the front itself: against its face (or the wall behind it), to the roof or on past it.
     if (r.fx * dx + r.fz * dz < 0.7) continue;
     const [u, v, foot] = seen(l, r.x, r.y, r.z);
-    const over = r.top - l.y;
-    if (v < -GAP - 0.05 || v > 0.45 || foot > -0.5 || over < -STEP || over > height(l) + 0.1) continue;
-    const half = Math.max(ROOM, r.width + 0.4) / 2;
+    if (v < -GAP - 0.05 || v > 0.45 || foot > -0.5 || r.top < l.y - STEP) continue;
+    const half = r.width / 2 + BESIDE;
     const room = less([[u - half, u + half]], inTheWay).filter(([a, b]) => a < u && b > u).filter(long(WAY));
     ways.push(...room);
+    shafts.push(...room.map(([a, b]): Span => [a - PAST, b + PAST]));
     clear.push(...room.map((): Span => [u - 0.5, u + 0.5]));
   }
-  return { ways: join(ways.map(([a, b]): Span => [a - PAST, b + PAST]), REST), clear };
+  return { ways: join(ways.map(([a, b]): Span => [a - PAST, b + PAST]), REST), shafts, clear };
 }
 
 /** A skin stands clear of the wall behind it; a closed parapet covers the gap itself. */
 const skin = (s: ParapetShape): boolean => s.solid.every(([v0, , y0]) => y0 > 0 || v0 > -GAP);
-
-const height = (l: Line): number => Math.max(...l.crowns.map((c) => Math.max(...SHAPES[c.front]!.solid.map((s) => s[3]))));
 
 // ---------------------------------------------------------------- The parapets
 
@@ -397,6 +401,7 @@ export function parapetsOf(crowns: readonly Crown[], heads: readonly CrownHead[]
   const level = levelOf(map);
   const boxes = besideLines(lines.values(), still);
   const open = new Map<string, Span[]>();
+  const shafts = new Map<string, Span[]>();
   const clear = new Map<string, Span[]>();
   for (const [key, l] of lines) {
     const found = waysIn(l, boxes.get(l)!, level);
@@ -404,12 +409,14 @@ export function parapetsOf(crowns: readonly Crown[], heads: readonly CrownHead[]
     const ways = meet(found.ways.filter((way) => meet([way], l.roofs).some(long(REST / 2))), l.runs).filter(long(REST / 2));
     if (!ways.length) continue;
     open.set(key, ways);
+    shafts.set(key, meet(found.shafts, ways));
     clear.set(key, found.clear);
   }
 
   // A corner column beside a way stays, and the opening ends at it; where that would leave no way (or it stands at a
   // ladder's top) it stops at the roof line, and the corner is open on both its sides.
   const low = new Set<string>();
+  const atLadder = new Set<string>();
   const corners: [string, Span][] = [];
   const taken = (h: CrownHead, side: Side): Span => {
     const r = Math.max(...SHAPES[h.front]!.head.map((p) => p.out));
@@ -422,7 +429,8 @@ export function parapetsOf(crowns: readonly Crown[], heads: readonly CrownHead[]
       const mine = taken(h, side);
       for (const way of open.get(key) ?? []) {
         if (!meet([way], [mine]).some(long(0.01))) continue;
-        if (meet(clear.get(key)!, [mine]).length || !less([way], [mine]).some(long(WAY))) low.add(headKey(h));
+        if (meet(clear.get(key)!, [mine]).length) atLadder.add(headKey(h));
+        if (atLadder.has(headKey(h)) || !less([way], [mine]).some(long(WAY))) low.add(headKey(h));
       }
     }
     if (low.has(headKey(h))) for (const { side, face, at, way } of h.ends) corners.push([lineKey({ side, face, y: h.y }), way > 0 ? [at - ROOM, at] : [at, at + ROOM]]);
@@ -462,8 +470,10 @@ export function parapetsOf(crowns: readonly Crown[], heads: readonly CrownHead[]
       // down behind the front. (1 cm under the roof line: a plank may lie across it. But over a deck that ends level with
       // the roof: the front's own walls end in that very plane, and models are drawn before the level's surfaces there
       // (LEVEL_DEPTH_BIAS), so a dark bar would lie across the way. 2 cm keep it covered as far off as it could be seen.)
+      // Only drawn where a ladder comes up: whoever hangs on it right at the wall, behind the front's face (one keeps the
+      // distance one took hold at), would come up under it.
       for (const s of skin(shape) ? [[c.a, c.b] as Span] : meet(gaps, [[c.a, c.b]])) {
-        solid.push(box(c, s, [-GAP, 0, -0.06, 0], { kind: 'prop', surface: shape.surface, thick: shape.thick }));
+        for (const p of less([s], shafts.get(key) ?? [])) solid.push(box(c, p, [-GAP, 0, -0.06, 0], { kind: 'prop', surface: shape.surface, thick: shape.thick }));
         const lay = (at: Span, look: Look) => {
           for (const p of meet([at], deck)) trim.push(box(c, p, [-GAP, -0.005, -0.06, 0.02], { kind: 'trim', ...look }));
           for (const p of deck.length ? less([at], deck) : [at]) trim.push(box(c, p, [-GAP, -0.005, -0.06, -0.01], { kind: 'trim', ...look }));
@@ -498,8 +508,8 @@ export function parapetsOf(crowns: readonly Crown[], heads: readonly CrownHead[]
     const head = SHAPES[h.front]!.head;
     if (!low.has(headKey(h))) for (const p of head) solid.push({ ...at(p.out, p.from, p.to), kind: 'prop', surface: p.surface });
     else {
-      // (A column cut at the roof line is open at its top.)
-      solid.push({ ...at(head[0]!.out, -0.06, 0), kind: 'prop', surface: head[0]!.surface });
+      // (A column cut at the roof line is open at its top: a plate, only drawn at a ladder's top.)
+      if (!atLadder.has(headKey(h))) solid.push({ ...at(head[0]!.out, -0.06, 0), kind: 'prop', surface: head[0]!.surface });
       trim.push({ ...at(head[0]!.out + 0.01, -0.06, -0.005), kind: 'trim', surface: head[0]!.surface });
     }
   }

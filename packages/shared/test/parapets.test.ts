@@ -310,6 +310,33 @@ describe('a way onto the roof opens the parapet, in the picture and for whoever 
     expect(stopped).toBeGreaterThan(30);
   });
 
+  /**
+   * Climbs the ladder at `u` along the north front from every place a body can hang on it, in all three sizes: right at the
+   * wall, behind the front's face (who walked along the wall, was pushed in or comes out of a window hangs there: on a
+   * ladder one keeps the distance one took hold at), out to where one lets go; off its middle to both sides. Who doesn't get up?
+   */
+  function climbs(map: MapDocument, u: number): string[] {
+    const physics = new PhysicsWorld(buildMapGeometry(map), null);
+    const ladders = mapLadders(map.entities as Parameters<typeof mapLadders>[0]);
+    const stuck: string[] = [];
+    let tried = 0;
+    for (const { scale } of Object.values(BODY_SIZES)) {
+      const collider = physics.createPlayerCollider();
+      for (const height of [0.5, 1.6]) for (const out of [-0.3, -0.15, 0, 0.15, 0.4, 0.7]) for (const side of [-0.6, -0.3, 0, 0.3, 0.6]) {
+        const from = { x: u + side, y: height, z: ladders[0]!.pos.z + out };
+        if (!physics.headroom(from, 1.8 * scale, PLAYER.radius * scale)) continue;
+        tried++;
+        let me: ReturnType<typeof stepMovement> = { pos: { ...from }, velY: 0, grounded: false };
+        const up = () => me.pos.z < 3.4 && me.pos.y > ROOF - 0.1;
+        for (let i = 0; i < 200 && !up(); i++) me = stepMovement(physics, collider, me, { ...emptyInput(i), forward: 1, yaw: Math.PI }, 1, 1 / 60, 1, { ladders, scale });
+        if (!up()) stuck.push(`${scale} of a body from ${side} along, ${out} out, ${height} up ends ${Object.values(me.pos).map((n) => n.toFixed(2))}`);
+      }
+    }
+    physics.free();
+    expect(tried).toBeGreaterThan(80);
+    return stuck;
+  }
+
   it.each(FRONTS)('a ladder up the front: %s: whoever climbs it steps onto the roof, and nothing is drawn across its top', (facade) => {
     // Against the front's face, its top a little over the roof line, as the maps have them.
     const ladder = { id: 'ladder', kind: 'ladder', position: [-1, 0, FACE + 0.08], yaw: 0, height: 4.1, width: 0.9 };
@@ -324,14 +351,18 @@ describe('a way onto the roof opens the parapet, in the picture and for whoever 
       expect(me.pos.y).toBeCloseTo(ROOF, 1);
     }
     physics.free();
+    expect(climbs(map, -1)).toEqual([]);
     const w = both(map);
     for (let y = 0.06; y < 1.5; y += 0.12) for (const u of [-1.45, -1, -0.55]) expect(Math.min(w.sees(place('N', u, FACE + 0.9, y), [0, 0, -1]), w.meets(place('N', u, FACE + 0.9, y), [0, 0, -1]), 2), `${u} along, ${y.toFixed(2)} up`).toBe(2);
     w.free();
     expect(apart(map, facade, ['N'], [0.13, 0.13]).off).toEqual([]);
-    // A ladder that ends over the parapet needs no opening: it goes past it.
-    expect(buildFacades(hall(facade, [{ ...ladder, height: 4 + TALL[facade]! + 0.3 }]))).toEqual(buildFacades(hall(facade)));
-    // Nor does one that stands with its back to the front.
+    // One that goes on past the roof opens it as well (its top leans out over whoever climbs); one with its back to it doesn't.
+    const past = hall(facade, [{ ...ladder, height: 4 + TALL[facade]! + 0.3 }]);
+    expect(climbs(past, -1)).toEqual([]);
+    expect(buildFacades(past)).toEqual(buildFacades(map));
     expect(buildFacades(hall(facade, [{ ...ladder, yaw: Math.PI }]))).toEqual(buildFacades(hall(facade)));
+    // Beside a corner the column ends at the roof line, and whoever comes up right under it gets past it too.
+    expect(climbs(hall(facade, [{ ...ladder, position: [3.6, 0, FACE + 0.08] }]), 3.6)).toEqual([]);
   });
 
   it.each(FRONTS)('at a corner: %s: the column stops at the roof line where it would leave too little room, else it stays beside the way', (facade) => {
