@@ -79,6 +79,14 @@ export function segmentEntersBox(ax: number, az: number, bx: number, bz: number,
   return t1 - t0 > 1e-6 ? t0 : -1;
 }
 
+/** How far a hull reaches to either side of its middle, seen along the way (x, z), a unit vector. */
+export function hullReach(h: MountView, x: number, z: number): number {
+  const c = Math.cos(h.yaw);
+  const s = Math.sin(h.yaw);
+  const half = h.half ?? [1, 1, 1];
+  return Math.abs(z * c + x * s) * half[0]! + Math.abs(z * s - x * c) * half[2]!;
+}
+
 /** What hullDetour needs besides the hulls and the way. */
 export interface HullWay {
   /** The side chosen last time for a hull, kept unless the other is clearly shorter. */

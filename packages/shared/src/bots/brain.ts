@@ -23,7 +23,7 @@ import type { ViewGrid } from './grid.ts';
 import { MapMemory, laneWaypoint, pickExploreGoal } from './explore.ts';
 import { EnemyMemory, type EnemySpot } from './memory.ts';
 import { chokesNear } from './hints.ts';
-import { HULL_TOUCH, hullDetour, insideHull, type HullPass } from './hulls.ts';
+import { HULL_TOUCH, hullDetour, hullReach, insideHull, type HullPass } from './hulls.ts';
 import type { BotPlan, BotRole, ClusterView } from './director.ts';
 import { CLAIMS_PER_PICKUP } from './pickupClaims.ts';
 import type { PricedTrip } from './teamBrain.ts';
@@ -459,6 +459,9 @@ const CONCEAL_SPOT = 4;
 const CONCEAL_TRACK = 9;
 const FOV_COS = Math.cos((110 / 2) * (Math.PI / 180));
 const STUCK_WINDOW_TICKS = TICK_RATE;
+/** How long a place where a bot jammed again and again is closed to it (s), and how wide when nothing it knows of stands there (m). */
+const JAM_SHUT = 30;
+const JAM_R = 1.1;
 /** Moved less than this (m) over a stuck check's window while pushing: held where it stands, not only slow (planUnwedge). */
 const UNWEDGE_STILL_M = 0.05;
 /** Stuck checks in a row (a second each) held like that before it backs off the way it can move. */
@@ -1098,6 +1101,8 @@ export class BotBrain {
   private roamRoute: { c: Corridor; goal: Vec3 } | null = null;
   /** A few steps aside after getting stuck on the same spot again and again (planSidestep). */
   private sidestep: { pos: Vec3; until: number; mine?: boolean } | null = null;
+  /** Places where it jammed again and again, closed to it alone for JAM_SHUT s (closePlace). */
+  private jams: { pos: Vec3; r: number; until: number }[] = [];
   /** Waiting for a lift since (-1: not waiting), and until when routes keep off lifts after waiting too long. */
   private liftWaitSince = -1;
   private offLiftsUntil = -Infinity;
@@ -1777,6 +1782,7 @@ export class BotBrain {
     this.escape = null;
     this.lane = null;
     this.sidestep = null;
+    this.jams.length = 0;
     this.route = null;
     this.roamRoute = null;
     this.pickCand = null;
@@ -7375,6 +7381,7 @@ export class BotBrain {
           this.lowRoute = tall && !!found && view.nav.lastLow;
         }
       }
+      if (found && this.jams.length && !this.sidestep && !onto && !round) found = this.pastJams(view, to, found);
       if (!backedOff && !onto && !round) {
         this.pathFails = found ? 0 : Math.min(this.pathFails + 1, 6);
         this.pathSearches++;
@@ -7894,6 +7901,43 @@ export class BotBrain {
     }
   }
 
+  /**
+   * Jammed again and again on the way to `corner`: that place is closed to this bot for JAM_SHUT s, so its next route
+   * goes another way if there is one (pastJams). A still hull ahead (a tank filling a passage: hullDetour finds no way
+   * round it) with its width across the way; else a body's width just ahead. Never where it is going (the hill, a flag,
+   * a bomb). Everybody else's routes stay as they are.
+   */
+  private closePlace(view: BotWorldView, corner: Vec3, goal: Vec3): void {
+    const me = view.self.pos;
+    const d = horizontalDistance(me, corner);
+    if (d < 0.3) return;
+    const x = (corner.x - me.x) / d;
+    const z = (corner.z - me.z) / d;
+    const boarding = this.mountPlan?.index ?? -1;
+    let jam = { pos: { x: me.x + x * JAM_R * 1.1, y: me.y, z: me.z + z * JAM_R * 1.1 }, r: JAM_R };
+    const hull = view.hulls?.find((h) => h.index !== boarding && [0.5, 1, 1.5, 2].some((a) => insideHull([h], { x: me.x + x * a, y: me.y, z: me.z + z * a })));
+    if (hull) jam = { pos: { ...hull.pos }, r: hullReach(hull, x, z) + 2 * PLAYER.radius };
+    if (this.atJam(jam, goal)) return;
+    this.jams = this.jams.filter((j) => horizontalDistance(j.pos, jam.pos) > jam.r).slice(-3);
+    this.jams.push({ ...jam, until: view.tick + TICK_RATE * JAM_SHUT });
+  }
+
+  /** `p` lies in the closed place, or a body's width off it: no reason to keep away from where it is going. */
+  private atJam(j: { pos: Vec3; r: number }, p: Vec3): boolean {
+    return horizontalDistance(j.pos, p) < j.r + 1 && Math.abs(j.pos.y - p.y) < 3;
+  }
+
+  /** `route` to `to`, or, when it leads through a place closed to this bot (closePlace), one that doesn't. None: the old way, and the places are open again. */
+  private pastJams(view: BotWorldView, to: Vec3, route: Vec3[]): Vec3[] {
+    this.jams = this.jams.filter((j) => view.tick < j.until);
+    const shut = this.jams.filter((j) => !this.atJam(j, to));
+    if (!shut.length || !route.some((b, i) => i > 0 && shut.some((j) => crosses(route[i - 1]!, b, j)))) return route;
+    const round = view.nav.findPathClear(view.self.pos, to, shut, view.shut ?? 0, this.coverRoutes, this.agile(view), this.tall(view));
+    if (round && round.length > 1) return round;
+    this.jams.length = 0;
+    return route;
+  }
+
   /** The portal surface to walk into when the path's next leg is a portal link (from in front of one portal to out of the other). */
   private portalFace(view: BotWorldView, corner: Vec3, prev: Vec3 | null): Vec3 | null {
     if (!prev) return null;
@@ -8402,6 +8446,8 @@ export class BotBrain {
     this.stuckCheck = { tick: view.tick, pos: { ...pos } };
     if (progressed) return false;
     this.stuckCount++;
+    const corner = this.path[this.pathIndex];
+    const heading = this.goal;
     this.path = [];
     this.goal = null;
     this.lastPathTick = -Infinity;
@@ -8413,6 +8459,7 @@ export class BotBrain {
     if (log.length >= 3 && log.every((l) => hypot(l.x - pos.x, l.z - pos.z) < 4)) {
       log.length = 0;
       this.stuckLoops++;
+      if (corner && heading && this.state !== 'engage') this.closePlace(view, corner, heading);
       // Sent somewhere (a mode goal: nothing to give up), or after anything else: a few steps aside first, round
       // what's in the way that the navmesh doesn't know of (a vehicle parked on the route, a crowd in a doorway).
       // Before, a bot walking into a parked dropship on Fernwood Moon jumped and walked into it again for minutes.
@@ -8927,4 +8974,12 @@ function trimRouteEnd(path: readonly Vec3[], d: number): Vec3[] {
     out.pop();
   }
   return out;
+}
+
+/** Whether the straight way from `a` to `b` leads through the disc `j`, at about its height. */
+function crosses(a: Vec3, b: Vec3, j: { pos: Vec3; r: number }): boolean {
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  const t = clamp(((j.pos.x - a.x) * dx + (j.pos.z - a.z) * dz) / (dx * dx + dz * dz || 1e-9), 0, 1);
+  return Math.hypot(a.x + dx * t - j.pos.x, a.z + dz * t - j.pos.z) < j.r && Math.abs(a.y + (b.y - a.y) * t - j.pos.y) < 2;
 }
