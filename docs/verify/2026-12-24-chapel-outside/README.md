@@ -108,6 +108,7 @@ bay. Four patches hold them with their tests:
 - **Tests:** the pieces' own tests pass, with new ones for the corner in all four directions (its walls in line with a plain
   room's beside it, the curve closed to shots, one line of roof), the walks, the roofs, climbing, the closed side and the one
   door. The four patches were put on the pieces' newest state one after another and gave the same files.
+- **In MapMaker itself:** the 41 steps ran in the browser's MapMaker too and gave the same map as the step tool (19:48 UTC).
 
 The scripts are in [scripts/](../../map-briefs/st_johns/scripts/README.md).
 

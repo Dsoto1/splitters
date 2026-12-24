@@ -153,6 +153,10 @@ layout those two rooms are one office, 8 m wide: the wall would cut it in two, b
 picture](../../verify/2026-12-24-pryce-middle/7-three-walls.jpg)). No other wall takes its part: the office's own two walls, at x −104 and −112, stand there
 today as well, single and 12 cm thick. To a bullet they are what a pair is: one surface, 12 cm of plaster, measured on all three floors on both maps.
 
+**The owner has decided** (24 December, about 19:17 UTC, through lane B's lead): the wide offices stay, on all three floors, with 93 of the 96 double walls.
+That is an exception for this hall alone; everywhere else all pairs stay. In the same answer they asked for the hall to "look good and work": what looks good
+and plays well comes before being true to the reference. What follows from it is being built (`STATUS.md`, row 2).
+
 | Checked with the walls back | Result |
 |---|---|
 | Double partitions, by the Capacity session's own script | 93 of 96, no half left over |

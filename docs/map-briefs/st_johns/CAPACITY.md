@@ -8,23 +8,24 @@ stay. DeVarne changes only in one piece, with all its furnishings, never as an e
 
 ## The result, and in which order they land
 
-Counted on copies after every landing (24 December, 17:36 UTC, on lane B's `wip/campus-pieces` `06f1e4e028` with the chapel's outside and Harlan Pryce's
-end walls on it), **every room furnished at every step and nothing hidden anywhere**. The 96 double partitions (A8) all stand up to landing 2; from Harlan
+Counted on copies after every landing (24 December, 19:41 UTC, on lane B's `wip/campus-pieces` `de656d9cd6` with the chapel's outside, its rounded corners
+among it), **every room furnished at every step and nothing hidden anywhere**. The 96 double partitions (A8) all stand up to landing 2; from Harlan
 Pryce on it is 93, because three stood where the layout the owner approved has one wide office on each floor ([one
-picture](../../verify/2026-12-24-pryce-middle/7-three-walls.jpg); the owner's word is asked for by lane B's lead). *An earlier version of this page said
+picture](../../verify/2026-12-24-pryce-middle/7-three-walls.jpg)). The owner keeps the wide offices (24 December, about 19:17 UTC, through lane B's lead): an
+exception for this hall alone, everywhere else all pairs stay. *An earlier version of this page said
 that every partition stands at every step; that was wrong by fifteen from Harlan Pryce on. The Capacity session found it, and twelve are back.*
 
 | | Today, with the chapel | **1.** The first buildings, furnished, with the lighter cadet rooms | **2.** The chapel's new layout and outside | **3.** Harlan Pryce | **4.** DeVarne | Limit | Left at the end |
 |---|---|---|---|---|---|---|---|
-| Solid blocks | 2,997 | **2,840** | **2,834** | **2,835** | **2,777** | 3,000 | 223 |
+| Solid blocks | 2,997 | **2,841** | **2,821** | **2,822** | **2,764** | 3,000 | 236 |
 | Props | 1,494 | **1,415** | **1,414** | **1,444** | **1,491** | 1,500 | 9 |
 | Kinds of prop | 120 | **120** | **120** | **120** | **117** | 120 | 3 |
 | Lights | 191 | **210** | **210** | **216** | **216** | 256 | 40 |
 | Double partitions of the 96 | 96 | **96** | **96** | **93** | **93** | | |
 | Tiles | 255 | **255** | **263** | **258** | **258** | 1,500 | |
-| Solid boxes once the physics has joined them | 13,713 | **14,519** | **14,620** | **14,719** | **14,762** | | |
+| Solid boxes once the physics has joined them | 13,713 | **14,520** | **14,616** | **14,715** | **14,758** | | |
 | Draws, MapMaker's estimate | 131 | **131** | **131** | **131** | **128** | 136 | 8 |
-| Size of the file | 631 KB | **834 KB** | **807 KB** | **820 KB** | **821 KB** | 3 MB | |
+| Size of the file | 631 KB | **834 KB** | **800 KB** | **813 KB** | **814 KB** | 3 MB | |
 
 | Landing | Lists, in this order | What they do |
 |---|---|---|
@@ -34,7 +35,7 @@ that every partition stands at every step; that was wrong by fifteen from Harlan
 | | `draft-old-pieces-out.json` (48, `SEED=111`) | the last old plants, rugs, toilets, couches and armchairs from another pack leave five halls: the furniture for our own, the toilets for those of LowPolyAssets, which the campus has already; five kinds fewer ([sheet](../../verify/2026-12-24-front-rooms/15-old-pieces-out-high.jpg)) |
 | | `draft-front-rooms.json` (168, `SEED=91`) | the rooms of the first buildings, each equipped for what it is: 153 pieces of furniture |
 | **2** | `draft-chapel-layout.json` (162, `SEED=8`) | the chapel after the owner's playtest: pews one can walk between, the rear half as deep with its stair on the left ([page](../../verify/2026-12-24-chapel-layout/README.md)). It may as well come first: the same map either way |
-| | `draft-chapel-outside.json` (25, `SEED=9`) | its outside after the picture the owner approved: corner turrets, tiled roofs, the rose window over the rear door, bars in the window where the side door was ([page](../../verify/2026-12-24-chapel-outside/README.md)); 18 blocks, one kind, no prop |
+| | `draft-chapel-outside.json` (41, `SEED=9`) | its outside after the picture the owner approved: rounded corners that belong to the building, tiled roofs, the rose window over the rear door, bars in the window where the side door was ([page](../../verify/2026-12-24-chapel-outside/README.md)); 4 blocks, one kind, no prop |
 | **3** | `draft-pryce-hall.json` (31, `SEED=11`) | Harlan Pryce's new middle, its low wing, its windows (`HALL_PIECES.md`) |
 | **4** | `draft-devarne-rooms.json` (18, `SEED=71`) | DeVarne's 14 hall bays in one change: thirteen rooms furnished for their work, paintings in six halls' frames, its cadet rooms in their lighter pieces. The last four steps are the tile's, and can be left out like the list above |
 
@@ -213,7 +214,7 @@ Said plainly:
 
 ## 5. How much the next halls need
 
-223 blocks, 9 props, 3 kinds and 40 lights are free with the four landings in place, the chapel's outside and Harlan Pryce's end walls among them (231, 12 and 2
+236 blocks, 9 props, 3 kinds and 40 lights are free with the four landings in place, the chapel's outside and Harlan Pryce's end walls among them (231, 12 and 2
 when the table below was counted, before the chapel's new layout and the swaps; Aldergrove's row still has its two lounges in it, which land earlier now, so it
 takes no kind away any more). To be counted again with them. **The other halls fit,
 drafted and counted one after the other on one copy,** as long as Brennock, which gives 17 props back, comes before Aldergrove. (An earlier version of this page counted Ravelstone as a hall of its own. It
@@ -267,7 +268,7 @@ and the Athletics session's solid roof for the gym; the five newest come on top 
 | `pew-pairs.patch`, 4 files (**new, 24 December, 13:45 UTC; not read yet**) | the Pew Pair and the Long Pew Pair, two rows 1.8 m apart as one prop, 3.6 and 7.2 m long (`kitprops/seat.json`, `campus.mjs`, the kit's list of ids, one line of `CONTENT_PIPELINE.md`). The old pews' files stay the same to the last byte. The first buildings' church and the chapel's new layout both need it, so it goes with the other pieces | |
 | `aldergrove-rooms.patch` | Aldergrove's large rooms behind arched windows; its own landing. It also lets `setPieceLighter.test.ts` accept a later choice's parts behind the lighter ones: with these rooms on the tree the test failed twice on its own wording, not on a box | |
 | `porch-slots.patch` | two blocks close the slots beside the chapel's porch arch, where a large body got stuck | |
-| `chapel-roof-tiles.patch`, `chapel-rose-arch.patch`, `chapel-bay-ends.patch`, `chapel-rear.patch` (**new, 24 December, 16:50 UTC**), in this order | the chapel's approved outside: three tiles in `core.json`, the rose window in its arch in `window.json`, choices on the Great Chapel Bay, the rear roof and the rear building ([page](../../verify/2026-12-24-chapel-outside/README.md)) | `steps-chapel-outside-coverage.json` (`SEED=25`) |
+| `chapel-roof-tiles.patch`, `chapel-rose-arch.patch`, `chapel-bay-ends.patch`, `chapel-rear.patch` (**the first and the last new, 24 December, 19:41 UTC**), in this order | the chapel's approved outside: seven tiles in `core.json`, among them the rounded building corner and its two tops, the rose window in its arch in `window.json`, choices on the Great Chapel Bay, the rear roof and the rear building ([page](../../verify/2026-12-24-chapel-outside/README.md)) | `steps-chapel-outside-coverage.json` (`SEED=25`) |
 | `barracks-end-walls.patch` (**new, 24 December, 17:05 UTC**), two files, with or without the four above | twelve end walls at the end of Harlan Pryce's middle, three wash basins 5 cm further in, a test (`HALL_PIECES.md`, "Its double walls") | |
 
 After them `node tools/content/kitprops.mjs` once, until lane A's repair of `rebuild.mjs` is on main, then `pnpm content:rebuild` and the tiles' test fixture (`UPDATE_TILE_FIXTURE=1`, `tilesData.test.ts`). They apply without a conflict to main
