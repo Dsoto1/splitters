@@ -1,0 +1,7 @@
+// Jump pads, matched seeds: deaths without a killer by cause, flights, times stuck, kills. <worktree> <map> <seeds> <out.json>
+import { readFileSync, writeFileSync } from 'node:fs'; const [, , W, id, seeds, out] = process.argv; const I = await import(`${W}/packages/shared/src/index.ts`); const { Match, initNavigation } = await import(`${W}/packages/shared/src/match.ts`); await I.initPhysics(); await initNavigation();
+const map = (I.loadMap(readFileSync(`${W}/maps/${id}.json`, 'utf8')) as any).map; const modes = I.playableModes(map); const mode = modes.includes('core.tdm') ? 'core.tdm' : modes[0]; const rows: any[] = [];
+for (const seed of seeds!.split(',').map(Number)) { const rules = { ...I.rulesForMode(map, mode), scoreLimit: 0, timeLimitSeconds: 0 }; const m = new Match(map, rules, seed) as any; const n = rules.teamSizes ? rules.teamSizes.reduce((a: number, b: number) => a + b, 0) : 12; const d = new I.ProfileDealer(); for (let i = 0; i < n; i++) m.addBot(`bot${i}`, d.deal(m.nextBotTeam()), I.BOT_DIFFICULTIES.normal, true);
+  const r: any = { id, mode, seed, kills: 0, none: {}, stuck: 0, flights: 0 }; for (let t = 0; t < 180 * 60; t++) for (const e of m.step() ?? []) if (e.e === 'kill') { if (e.killer == null || e.killer === e.victim) r.none[e.weapon] = (r.none[e.weapon] ?? 0) + 1; else r.kills++; }
+  for (const c of m.combatants()) { r.stuck += c.bot.stuckCount ?? 0; r.flights += c.bot.padFlights ?? 0; } rows.push(r); m.destroy(); }
+writeFileSync(out!, JSON.stringify(rows));

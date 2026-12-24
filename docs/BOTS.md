@@ -970,6 +970,12 @@ run turns by the least that keeps it on the floor (up to 126 degrees either way)
 other way, during a hop as well. A lower floor it lands on unhurt is no edge. Void Yard: 87 falls became 11, all but one of
 them knocked off. `botEdge.test.ts`; `BOT_SWITCHES.edges` turns it off.
 
+- **Not thrown yet (24 December 2026):** a pad's corner of its route counts as passed only once the pad has thrown the bot
+  (`padStillToTake`: the next corner is where the pad lands, with no walking to it). A bot that hopped over its pad or
+  passed it wide ticked it off and walked straight at the landing, off Void Yard's edge.
+- **Come down on a pad out of the air:** the pad throws in the same step, so the bot is never seen standing on it. Falling and
+  then rising, from a pad, is a flight too. Numbers: docs/bots/2026-12-24-pad-hop.md.
+
 ## The Repulsion Cannon (December 2026)
 The group-1 plan's bots line (docs/weapons/2026-12-14-group1-plan.md, "Repulsion"; lane B's lead, 2026-12-18).
 - **Where a shove ends** (`bots/shove.ts` `shoveOutcome`): the blast's throw played forward from where the target
