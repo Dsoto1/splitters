@@ -362,6 +362,20 @@
               "item": "banner",
               "front": "true"
             }
+          },
+          {
+            "index": 12,
+            "name": "showers",
+            "seed": 36113,
+            "look": {
+              "body": "#c9cdc6",
+              "plate": "#e2e4e0",
+              "metal": "#b6bbc1",
+              "cloth": "#2a3a58"
+            },
+            "set": {
+              "item": "showers"
+            }
           }
       ]
     }
