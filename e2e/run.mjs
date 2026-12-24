@@ -12961,7 +12961,11 @@ async function mobilePowerupChecks(page, label) {
  */
 async function mobileAmmoChecks(page, label) {
   const size = page.viewportSize();
-  const said = await page.evaluate(() => document.getElementById('ammo-alt').textContent);
+  // (The Assault Rifle's: 3 on the wire. Written and read in one step.)
+  const said = await page.evaluate(() => {
+    window.__cs.hud.setWeapons(new Map([[3, [30, 60, 2, 0]]]), 3, false, true);
+    return document.getElementById('ammo-alt').textContent;
+  });
   const bad = [];
   for (const [w, h] of [[1280, 720], [932, 430], [844, 390], [740, 360], [667, 375], [568, 320]]) {
     await page.setViewportSize({ width: w, height: h });
@@ -13012,7 +13016,7 @@ async function mobileAmmoChecks(page, label) {
   await page.setViewportSize(size);
   await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
   check(bad.length === 0, `${label}: the ammo panel stands clear of the buttons, the feed and the panels at every size, with every button size, in both hands (${JSON.stringify(bad)})`);
-  check(said.length > 0 && !/MB|mouse/i.test(said), `${label}: the second trigger's line names no mouse button ("${said}")`);
+  check(said === 'Underbarrel grenade · 2', `${label}: the second trigger's line names no mouse button ("${said}")`);
 }
 
 /**
