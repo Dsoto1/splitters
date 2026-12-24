@@ -1147,6 +1147,7 @@ export class GameSession {
     // A soldier's marker is their rank badge (insignia.ts), players only (the roster has their look and name).
     // With Ranks & badges on, a player's marker is their rank badge (hud.rank; the roster has their look and name).
     this.view.insigniaOf = (slot) => (slot < NPC_ID_BASE ? this.hud.insignia(slot) : null);
+    this.view.sideColorOf = (slot) => this.hud.team(slot)?.color;
     this.hud.onRankUp = (slot) => this.view.rankUp(slot);
     this.hud.rankPoints = () => opts.career?.points?.() ?? 0;
     // The bot debug view (`?botdebug=1`): only where the match runs in this browser (offline, MapMaker TEST, Host game).

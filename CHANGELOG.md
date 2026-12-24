@@ -15,6 +15,7 @@ made only on a commit that passed CI on a check branch.
 - In split screen the kill cam's box stands under the mode's line and clear of your health and rounds, and a player's number no longer lies on the scoreboard.
 - With a controller the fire mode no longer shows the U key, which a controller doesn't have; in split screen each player's weapon hints name their own buttons.
 - In a small window the kill feed, the map, the health panel and the weapon bar no longer lie over the score or each other; a long kill line shortens its names.
+- While a character still loads, the plain shape standing in for them wears their team's colour, so a team mate no longer looks like an enemy for a moment.
 - Signed in while our server can't be reached: your level and everything you unlocked stay, instead of showing as a new player's until the next visit.
 - A Story mission won without a connection reaches your account as soon as there is one again, so your other devices have the next mission too.
 - Custom Match has a new look: the map you picked stands large over the maps to choose from, the setup beside them in four tabs, and Change Mode opens a page with all thirteen modes: how each is won, the maps that play it, how a locked one opens. On a phone held upright it is one page to scroll, with Start Match always at hand. Everything you could set before is still there; Spectate is a box to tick now.

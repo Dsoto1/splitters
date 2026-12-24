@@ -5437,6 +5437,8 @@ export class GameView {
   auraOf: ((slot: number) => { outline: string | null; glow: string | null } | null) | null = null;
   /** A player's rank badge (Options → Ranks & badges; insignia.ts): their marker is drawn as it, in the marker's colour; null keeps the arrow. */
   insigniaOf: ((slot: number) => InsigniaId | null) | null = null;
+  /** A player's side's colour (none: no sides), for the capsule that stands in until their character has loaded. */
+  sideColorOf: ((slot: number) => string | undefined) | null = null;
   /** Rank-ups being shown over heads: when each began (ms). */
   private readonly rankUps = new Map<number, number>();
 
@@ -5931,7 +5933,7 @@ export class GameView {
     const placeholder = CreateCapsule(`avatarcap_${slot}`, { height: PLAYER.height, radius: PLAYER.radius, tessellation: 12, subdivisions: 2 }, this.scene);
     placeholder.parent = root;
     placeholder.position.y = PLAYER.height / 2;
-    const mat = solid(this.scene, `avatar_${slot}_mat`, spec.npc?.color ?? slotColor(slot));
+    const mat = solid(this.scene, `avatar_${slot}_mat`, spec.npc?.color ?? this.sideColorOf?.(slot) ?? slotColor(slot));
     placeholder.material = mat;
     placeholder.isPickable = false;
     const a: Avatar = { slot, root, placeholder, mat, weaponSlot: -1, specKey, standAt: performance.now(), vel: { x: 0, z: 0 }, blood: lookBlood(spec.look ?? (spec.creature ? `${NPC_LOOK_PREFIX}${spec.creature}` : undefined)), ...(spec.npc?.zombie ? { unarmed: true } : {}) };
