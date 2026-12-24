@@ -183,8 +183,8 @@ the other maps' are the tool's four and the four where the most breakable furnit
 On the furnished copy the pieces drawn one by one fall from 42.5 to 3.9 draws and their own batches from 19.8 to 2.4;
 the merged squares rise from 53.9 to 64.6. Triangles rise by 0.3 %, since a square is drawn whole. On High the shadows
 get cheaper too: a piece drawn as a GPU instance drew its shadow again in every frame (`stillable`, game/shadowCache.ts),
-now it is in the still-shadow cache. The two that rise on Low have no rooms: a few kinds spread over several squares, where
-one draw for all copies of a kind becomes one for each square.
+now it is in the still-shadow cache. The two that rise on Low have no rooms: a few kinds spread over several squares,
+where one draw for all copies of a kind becomes one for each square.
 
 **What a break costs** in the frame it shows in (`shown` and `stepBroken`: the new index lists and their upload), in the
 densest square of each map, 60 times, software rendering (the graphics card's own part isn't in it):
@@ -196,6 +196,16 @@ densest square of each map, 60 times, software rendering (the graphics card's ow
 | Breakyard: 16 copies, all can break, 27,000 indices | under 0.1 ms, 1 list, 24 KB | under 0.1 ms, 1 list, 4 KB |
 
 It was under 0.1 ms before. A copy changing its level of detail runs the same code and costs the same, as it did.
+
+**The picture is the same** whole, in the frame a piece breaks and the two after it, with it lying broken, after a lost
+graphics context and in the next round: the camera held, Low and High, the furnished copy with 37 pieces broken and
+Breakyard with 18, at most 0.11 % of pixels more than 24 steps apart, all of them the hands in front and leaves in the
+wind. (Right after a lost context a wall's shadow can be missing for up to 240 frames: in one picture before this change,
+in one after it.) Two differences, both the merged look's:
+
+- A piece with fewer than eight copies on the map used to jump to its simpler look; it dithers over now.
+- It keeps its shadow then. The simpler look of a GPU instance cast none in the player's own shadow map (`castsIn`,
+  game/atmosphere.ts), so a drum's shadow went out some 24 m away.
 
 **Memory and loading**, the furnished copy on Low, three loads each: 257 → 267 MB of vertex and index buffers (each copy
 has vertices of its own), 317 → 320 MB of arrays in the page, the script heap the same (390, 388 MB), the time to play
