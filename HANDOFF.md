@@ -73,6 +73,12 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - No check and no prepush before the lead says so. Rides a gameplay round after the next.
 - **Built: c0f104a26** (f5f8fc972 with two test cases moved onto a slope of their own). Result: docs/coordination/2026-12-24-parked-creep/.
 
+## Claim (2026-12-24 14:46 UTC, lane B core-feel session, by the owner): STJ-FLAGS-2, the gym's court with Tide's starts nearer to it, on copies only
+
+- **The owner's answer to the first comparison** (asked in the core-feel session whether to keep today's flags or to try the gym's court with Tide's starts moved nearer): "Try gym with new starts". So for this trial Tide's starts may move, on the copy.
+- **What:** layout B of docs/bots/2026-12-24-st-jaspers-flags/ (Tide's flag in the gym at (132, 16), Embers' where it is) with Tide's starts moved nearer to the gym, in two strengths; the same seeds and rules, whole sides swapped, then fresh seeds for the better one. Also what the moved starts do to the other modes, since every mode shares them.
+- **Files:** only docs/bots/2026-12-24-st-jaspers-flags/ on this branch. **No map and no product code is edited; nothing lands;** the owner decides.
+
 ## Claim (2026-12-24 13:19 UTC, lane B core-feel session, by the lead): STJ-FLAGS, three flag layouts on St. Jasper's compared, on copies only · finished 14:37 UTC: docs/bots/2026-12-24-st-jaspers-flags/README.md (keep today's flags; the owner decides)
 
 - **What:** GPT's MASTER, STJ-RESTORE-PLAN ("CTF: comparison approved only"). (A) today's flags; (B) one flag in the centre court, the other where it is; (C) the centre court against Harlan Pryce's third floor. Same seeds, sides swapped, bots dealt per side.
