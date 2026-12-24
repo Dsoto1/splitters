@@ -13134,10 +13134,17 @@ async function mobileAltChecks(page, label) {
           const a = ring(alt);
           for (const e of document.querySelectorAll('#touch-ui .tc-cluster > .tc-btn')) {
             const b = ring(e);
-            if (e !== alt && Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r) hits.push(`Alt / ${e.textContent}`);
+            // (5 px apart at least, for a thumb to tell them; and Orders, moved to make room, over none.)
+            const gap = Math.hypot(a.x - b.x, a.y - b.y) - a.r - b.r;
+            if (e !== alt && gap < 5) hits.push(`Alt / ${e.textContent}, ${gap.toFixed(1)} px`);
+            const o = ring(orders);
+            if (e !== orders && Math.hypot(o.x - b.x, o.y - b.y) < o.r + b.r) hits.push(`Orders / ${e.textContent}`);
           }
           const A = { l: a.x - a.r, r: a.x + a.r, t: a.y - a.r, b: a.y + a.r };
           hits.push(...shown('#sb-left, #scorebar .sb-mid, #sb-right, #minimap, #vitals, #crosshair, #ammo, #feed, #touch-ui .tc-pad, #touch-ui .tc-pause, #touch-ui .tc-chat').filter((e) => meet(A, box(e))).map((e) => `Alt / ${e.id || e.className}`));
+          const o = ring(orders);
+          const O = { l: o.x - o.r, r: o.x + o.r, t: o.y - o.r, b: o.y + o.r };
+          hits.push(...shown('#sb-left, #scorebar .sb-mid, #sb-right, #minimap, #vitals, #crosshair, #ammo, #feed, #touch-ui .tc-pad, #touch-ui .tc-pause, #touch-ui .tc-chat').filter((e) => meet(O, box(e))).map((e) => `Orders / ${e.id || e.className}`));
           for (const [word, under] of [['Grenade', '2'], ['Igniter', ''], ['Volley', ''], ['Blast', '6 s']]) {
             alt.children[0].textContent = word;
             alt.children[1].textContent = under;

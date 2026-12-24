@@ -4696,8 +4696,8 @@ export class FrontEnd {
       ['Pause menu (Menu again, or B, resumes)', 'Menu'],
       ['Scoreboard (while held)', 'View'],
       ['Whole map (a quick tap)', 'View'],
-      ['Third person / vehicle camera', 'R3'],
-      ['Respawn (not while aiming)', 'D-pad down'],
+      ['Third person / vehicle camera', 'Tap R3'],
+      ['Respawn / class screen (not while aiming)', 'D-pad down'],
     ];
     const bindingList = (rows: [string, string][]) => el('div', { class: 'controls' }, ...rows.map(([a, k]) => el('div', {}, el('span', { textContent: a }), kbd(k))));
     // Phones and tablets (game/touchControls.ts).
