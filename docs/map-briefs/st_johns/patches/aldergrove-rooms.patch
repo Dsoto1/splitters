@@ -272,7 +272,7 @@ index 0000000000..1dc67cd124
 +
 +    it('is a choice beside the two rooms as first built, which stay to the last part', () => {
 +      expect(def.options!.find((o) => o.name === 'south')!.choices.map((c) => c.value)).toEqual(['cadets', ...ROOMS]);
-+      for (const base of [{}, { roomDoors: 'slim' }, LIGHT]) expect(bay(piece, { ...base, south: 'cadets' }).entities).toEqual(bay(piece, base).entities);
++      for (const base of [{}, { roomDoors: 'slim' }, LIGHT] as Record<string, string>[]) expect(bay(piece, { ...base, south: 'cadets' }).entities).toEqual(bay(piece, base).entities);
 +    });
 +
 +    for (const room of ROOMS) {

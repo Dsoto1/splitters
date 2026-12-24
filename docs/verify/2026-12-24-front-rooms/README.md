@@ -29,5 +29,15 @@ The walls, windows, doors and lamps are those of the approved draft, except thes
   clear: one runs straight out, and one sees through the door.
 - The iron fence beside the old red church stood up to half a metre too deep in the lawn. It stands on its stone foot again, as today.
 
-Known: small notches show under the white boards of the gables, dark on High, and white on Low where the sun falls on them (sheet 8, the farmhouse). They come
-from MapMaker's Build tool, whose board is 26 cm too narrow for its own steps (`OLD_BUILDINGS.md`, "Known"). It is a wish to lane A.
+**The roof ends, before and after.** Under the white boards of the gables small notches stood open, dark on High and white on Low where the sun fell in:
+daylight, because the Build tool's roofs end in steps wider than their boards. Lane A closed them on 24 December (`wip/tools-batch`, `6e6dc73b6`): under
+each slope lies a lining of the wall's own material, two blocks a roof. The buildings stay as they were drawn, boards and courses included.
+
+| On High | On Low | What it shows |
+|---|---|---|
+| [11-roof-ends-high.jpg](11-roof-ends-high.jpg) | [12-roof-ends-low.jpg](12-roof-ends-low.jpg) | farmhouse, cottage, long house, gable house and health centre, right under the roof's end and from further off |
+
+Ten roofs have twenty ends. I looked at seventeen from the ground, near and far, old beside new, on High and Low: none stands open any more. Two can hardly be
+seen from the ground (the east ends of the belfry and of the rectory) and get a picture from the air; the last lies inside the farmhouse's other roof. Of 100,802
+level shots along the ten ridges none goes through under a roof (5,152 did before). The outside sheets above are taken with the closed ends. Left, and small: right under a whitewashed end a seam as
+thin as a hair shows along the lining's lower edge (sheet 11, first row); from the street it can't be seen.
