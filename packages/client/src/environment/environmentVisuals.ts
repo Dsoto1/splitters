@@ -375,7 +375,8 @@ export class EnvironmentVisuals {
    * group's own, or its shared looks' (every look of the set in the square).
    */
   private batch(g: Group, level: number, c: Copy): Batch {
-    const size = sectorSize(this.sector, level);
+    // (A plant with one light level at every distance, a flower or a tuft, is batched by the wide squares from the start.)
+    const size = sectorSize(this.sector, this.loaded.get(g.file)?.levels.length === 1 ? 2 : level);
     const sx = Math.floor(c.x / size);
     const sz = Math.floor(c.z / size);
     const sector = `${sx}:${sz}`;
