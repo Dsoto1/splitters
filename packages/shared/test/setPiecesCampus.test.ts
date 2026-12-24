@@ -6,8 +6,10 @@
 // piece shares (ports, turns, packs, the z-fight audit) is setPieceExpand.test.ts and setPiecePlay.test.ts.
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  BODY_SIZES,
   PLAYER,
   PhysicsWorld,
+  TICK_RATE,
   blockBoxes,
   boxBounds,
   buildFacades,
@@ -554,6 +556,28 @@ describe("the great chapel's front before its gallery bay: no shot passes beside
     physics.free();
     // (13.4 m where the roof meets the nave; 12 m the top of the bay's own wall beside it, a slot too narrow for a body)
     expect(lowest).toBeGreaterThan(11.9);
+  });
+
+  it('a large player who walks into either end of the porch walks out again: no slot is left there as wide as a body', () => {
+    // (Between the porch's front and the doors' wall 0.95 m were open behind each jamb. A large body is 0.944 m wide: at the
+    // mouth it was lifted half a metre off the floor, and further in one in four jammed for good.)
+    const map = row();
+    const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+    const body = physics.createPlayerCollider();
+    const walk = (from: MoveState, yaw: number, seconds: number): MoveState => {
+      let s = from;
+      for (let k = 0; k < seconds * TICK_RATE; k++) s = stepMovement(physics, body, s, { ...emptyInput(k), forward: 1, yaw }, 1, undefined, 1, { scale: BODY_SIZES.large.scale });
+      return s;
+    };
+    const held: string[] = [];
+    for (const [end, there, back] of [['north', 0, Math.PI], ['south', Math.PI, 0]] as const)
+      for (let x = -2.36; x < -2.285; x += 0.005) {
+        const into = walk({ pos: { x, y: 0.05, z: 16 }, velY: 0, grounded: true }, there, 3);
+        const out = walk(into, back, 1.5);
+        if (into.pos.y > 0.2 || Math.abs(out.pos.z - into.pos.z) < 1) held.push(`${end}, x ${x.toFixed(3)}: in to ${into.pos.z.toFixed(2)} at height ${into.pos.y.toFixed(2)}, back ${Math.abs(out.pos.z - into.pos.z).toFixed(2)} m`);
+      }
+    physics.free();
+    expect(held).toEqual([]);
   });
 });
 

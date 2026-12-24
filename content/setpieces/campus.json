@@ -1627,7 +1627,9 @@
         {"kind":"light","position":[0.6,2.4,8.0],"fixture":"none","color":"#ffe9c4","intensity":0.8,"range":9},
         {"kind":"light","position":[0.6,8.6,8.0],"fixture":"none","color":"#ffe9c4","intensity":0.7,"range":11},
         {"kind":"light","position":[-3.42,2.7,4.4],"yaw":-1.5708,"fixture":"wall","color":"#ffe9c4","intensity":0.6,"range":6},
-        {"kind":"light","position":[-3.42,2.7,11.6],"yaw":-1.5708,"fixture":"wall","color":"#ffe9c4","intensity":0.6,"range":6}
+        {"kind":"light","position":[-3.42,2.7,11.6],"yaw":-1.5708,"fixture":"wall","color":"#ffe9c4","intensity":0.6,"range":6},
+        {"kind":"block","name":"Porch, stone behind the south jamb","position":[-2.325,-0.25,4.33],"size":[0.95,4.85,2.34],"material":{"role":"stone"}},
+        {"kind":"block","name":"Porch, stone behind the north jamb","position":[-2.325,-0.25,11.67],"size":[0.95,4.85,2.34],"material":{"role":"stone"}}
       ]
     },
     {

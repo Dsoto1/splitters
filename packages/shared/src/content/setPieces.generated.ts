@@ -4436,6 +4436,8 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { kind: 'light', position: [0.6, 8.6, 8], fixture: 'none', color: '#ffe9c4', intensity: 0.7, range: 11 },
       { kind: 'light', position: [-3.42, 2.7, 4.4], yaw: -1.5708, fixture: 'wall', color: '#ffe9c4', intensity: 0.6, range: 6 },
       { kind: 'light', position: [-3.42, 2.7, 11.6], yaw: -1.5708, fixture: 'wall', color: '#ffe9c4', intensity: 0.6, range: 6 },
+      { kind: 'block', name: 'Porch, stone behind the south jamb', position: [-2.325, -0.25, 4.33], size: [0.95, 4.85, 2.34], material: { role: 'stone' } },
+      { kind: 'block', name: 'Porch, stone behind the north jamb', position: [-2.325, -0.25, 11.67], size: [0.95, 4.85, 2.34], material: { role: 'stone' } },
     ],
   },
   // design: A great chapel: a nave three cells wide with an aisle of one cell along either side. Stone walls 0.6 m thick to 12.6 m, battlements to 13.45 m; a window opening 4.4 m wide from 4.9 to 11.7 m with a Great Window in it; a buttress with a set-off at 8 m that ends as a pier in the battlement; aisles 5.7 m clear under a lean-to of 12 degrees, their piers standing up through it; a low arch 5 m wide from every bay into its aisle. The roof is two slabs behind the battlements over a Timber Truss Bay.
