@@ -133,7 +133,8 @@ function clockOf(s: StripInput): Pick<Strip, 'clock' | 'urgent' | 'line' | 'last
 }
 
 /** The objective's part: how far it is, and what it takes. */
-function goalPart(s: StripInput): string {
+/** `named`: the mode's name stands over it (three players' quarter), so a goal of the same name says only how it is. */
+function goalPart(s: StripInput, named = ''): string {
   const { md } = s;
   if (md?.hg) {
     const total = md.hg.length;
@@ -146,7 +147,8 @@ function goalPart(s: StripInput): string {
     const at = e?.kind === 'bombsite' ? ` at ${escapeHtml(e.label)}` : '';
     // (Never who carries it: a defender may be one of the four.)
     const under = state === BOMB_PLANTED ? `Planted${at}` : state === BOMB_DROPPED ? 'Dropped' : state === BOMB_CARRIED ? 'With the attackers' : state === BOMB_DEFUSED ? 'Defused' : state === BOMB_EXPLODED ? 'Exploded' : '';
-    return goalOf('<i>✱</i>Bomb', under, state === BOMB_PLANTED ? '#ff6a5a' : '#ffb03b', ` data-bomb="${state}"`);
+    const own = !!under && /\bBomb$/.test(named);
+    return goalOf(`<i>✱</i>${own ? under : 'Bomb'}`, own ? '' : under, state === BOMB_PLANTED ? '#ff6a5a' : '#ffb03b', ` data-bomb="${state}"`);
   }
   if (md?.fl && !(md.fo && md.fo[0] === FORT_BUILD)) {
     const rows = md.fl.map(([ti, state, , , , carrier, secs]) => {
@@ -217,7 +219,7 @@ export interface ThreePanel {
 export function threeStrip(s: StripInput, title: string): { strip: Strip; panel: ThreePanel } {
   const { md } = s;
   const strip = fourStrip({ ...s, limit: 0 });
-  let goal = strip.goal;
+  let goal = goalPart(s, title);
   if (md?.zb) {
     goal = goalOf(md.zb[0] ? `Wave <b>${md.zb[0]}</b>` : 'First wave', md.zb[3] > 0 ? `Best ${md.zb[3]}` : '', '#f2f2f2');
     strip.left = '';

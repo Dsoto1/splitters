@@ -271,8 +271,12 @@ export class Minimap {
     g.textAlign = 'left';
     g.textBaseline = 'middle';
     g.lineJoin = 'round';
-    g.strokeText('N ↑', 9, 14);
-    g.fillText('N ↑', 9, 14);
+    g.strokeText('N', 9, 14);
+    g.fillText('N', 9, 14);
+    // (Its arrow is drawn: a font's own differs from system to system.)
+    g.translate(28, 14);
+    g.lineWidth = 1.5;
+    arrowPath(g, 5, 7, 6, 3);
     g.restore();
   }
 

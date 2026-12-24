@@ -3274,6 +3274,8 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #couch-panel #feed div { display: flex; align-items: center; gap: 6px; padding: 2px 8px; line-height: 18px; white-space: nowrap; overflow: hidden; clip-path: none; background: rgba(230, 240, 255, 0.07); border-right: 0; }
 #couch-panel #feed div > * { flex: none; margin: 0; }
 #couch-panel #feed div > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* (The guns as light shapes: a dark one can't be seen on this ground, small as they are.) */
+#couch-panel #feed div > img { filter: brightness(0) invert(0.86); }
 #couch-panel #feed div.say { display: block; text-overflow: ellipsis; }
 #couch-panel #feed div:nth-child(n + 4) { display: none; }
 /* (A low window: the feed goes first, then the mode's name.) */

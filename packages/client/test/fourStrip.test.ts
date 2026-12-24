@@ -164,4 +164,11 @@ describe('three players: the goal stands once, in the fourth quarter', () => {
   it('a mission says its name once', () => {
     expect(three({ mode: 'core.coop', teams: null, allied: true, timed: false }, 'Co-op Mission')).toEqual({ strip: '3 of 4 up', panel: 'Co-op Mission' });
   });
+
+  it('Bomb: where it is stands for its name, which is the mode\'s', () => {
+    const input = { mode: 'core.bomb', map: { entities: [{ kind: 'bombsite', label: 'A' }] } as unknown as MapDocument };
+    const bomb = (state: number, site = -1) => md({ ts: [0, 0], el: [1, 0, 2, 2], rs: 90, bm: [state, 0, 0, 0, -1, 0, -1, -1, site] });
+    expect(three({ ...input, md: bomb(BOMB_CARRIED) }, 'Bomb').panel).toBe('Bomb ✱ With the attackers First to 4 rounds');
+    expect(three({ ...input, md: bomb(BOMB_PLANTED, 0) }, 'Roulette: Bomb').panel).toBe('Roulette: Bomb ✱ Planted at A First to 4 rounds');
+  });
 });
