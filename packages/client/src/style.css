@@ -2339,8 +2339,8 @@ html.touch #powerups { left: calc(var(--by-pad) + env(safe-area-inset-left)); bo
   html.touch #powerups { flex-flow: row wrap; align-items: baseline; gap: 0 10px; width: 200px; bottom: max(10px, env(safe-area-inset-bottom)); font-size: 12px; line-height: 14px; }
   html.touch #powerups .pu-line { align-self: auto; padding-bottom: 2px; }
 }
-/* The ammo panel sits by the fire buttons, above Reload and Throw, clearing the lower centre (where targets' feet are). */
-html.touch #ammo { right: calc(14px + env(safe-area-inset-right)); bottom: calc(212px * var(--tc-scale, 1)); padding: 3px 10px 3px 14px; }
+/* The ammo panel sits by the fire buttons, above all of them, clearing the lower centre (where targets' feet are). */
+html.touch #ammo { right: calc(14px + env(safe-area-inset-right)); bottom: calc(232px * var(--tc-scale, 1)); padding: 3px 10px 3px 14px; }
 html.touch #ammo-count { font-size: 26px; }
 html.touch #ammo-count.reloading { font-size: 15px; }
 html.touch #ammo-reserve, html.touch #throwable { font-size: 14px; }
@@ -2359,6 +2359,18 @@ html.touch #mode-label, html.touch .sb-box small { font-size: 12px; letter-spaci
   html.touch #feed { max-width: calc(50vw - 140px); }
   html.touch #feed div { max-width: 100%; box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+/* A phone sideways, buttons at Medium or bigger: no room for it above the Weapons button, so it stands beside that one, above
+   Reload, no wider than the room there: a second trigger's own rounds as "ALT 2" (as in split screen), without its name. */
+@media (max-height: 500px) {
+  html.touch:not(.tc-small) #ammo { bottom: calc(212px * var(--tc-scale, 1)); max-width: calc(158px * var(--tc-scale, 1) - 18px); padding: 2px 8px; box-sizing: border-box; }
+  html.touch:not(.tc-small) .ammo-line { white-space: nowrap; }
+  html.touch:not(.tc-small) #weapon-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.touch:not(.tc-small) #ammo-alt[data-left]:not([data-left='']) { font-size: 0; letter-spacing: 0; }
+  html.touch:not(.tc-small) #ammo-alt[data-left]:not([data-left=''])::after { content: 'ALT ' attr(data-left); font-size: 12px; letter-spacing: 0.06em; }
+  /* Bigger than Medium: they reach higher, so the weapon's name goes (the feed is right above). */
+  html.touch.tc-big #ammo { bottom: calc(206px * var(--tc-scale, 1)); }
+  html.touch.tc-big #weapon-name { display: none; }
+}
 /* Short phones (~320 px tall): the minimap and vitals end above the move pad (they overlapped its top). */
 @media (max-height: 360px) {
   html.touch #minimap { width: 88px; height: 88px; }
@@ -2366,7 +2378,7 @@ html.touch #mode-label, html.touch .sb-box small { font-size: 12px; letter-spaci
   /* The ammo panel just above Reload, without the weapon's name (the feed keeps 3 lines above it: feedLimit.ts). */
   html.touch #feed { gap: 2px; }
   html.touch #feed div { padding: 1px 10px; }
-  html.touch #ammo { bottom: calc(206px * var(--tc-scale, 1)); padding: 1px 10px 1px 12px; }
+  html.touch #ammo, html.touch:not(.tc-small) #ammo { bottom: calc(206px * var(--tc-scale, 1)); padding-block: 1px; }
   html.touch #weapon-name { display: none; }
   html.touch #ammo-count { font-size: 22px; }
 }
@@ -2487,6 +2499,12 @@ html.tc-left #touch-ui .tc-pad { left: auto; right: calc(18px + env(safe-area-in
 #touch-ui .tc-pause { left: calc(8px + env(safe-area-inset-left)); top: 8px; width: 44px; height: 44px; border-radius: 8px; font-size: 15px; }
 /* A range's Guns button, under the pause button (clear of the minimap): its weapon picker (game/rangePicker.ts). */
 #touch-ui .tc-guns { left: calc(8px + env(safe-area-inset-left)); top: 60px; width: 44px; height: 44px; padding: 0; border-radius: 8px; font-size: 11px; }
+/* Left-handed: these beside the minimap (top right), as the feed and the ammo panel come to the left. */
+html.tc-left #touch-ui :is(.tc-chat, .tc-ping, .tc-guns) { left: auto; right: calc(120px + env(safe-area-inset-right)); }
+@media (max-height: 360px) {
+  html.tc-left #touch-ui :is(.tc-chat, .tc-ping, .tc-guns) { right: calc(104px + env(safe-area-inset-right)); }
+  html.tc-left #touch-ui :is(.tc-ping, .tc-guns) { top: 54px; }
+}
 /* Held upright: ask for landscape (the controls are laid out for it). */
 #touch-rotate { display: none; }
 @media (orientation: portrait) {

@@ -12917,11 +12917,6 @@ function smallText(page, root) {
 const overlaps = (a, b) => !!a && !!b && Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1;
 
 /**
- * The touch HUD in a match on a phone sideways (docs/MOBILE_AUDIT.md, proposals 5, 6, 10 and 12): the ammo panel sits
- * by the fire buttons (above Reload, clear of the lower centre and of every button), a tap on the scorebar shows the
- * scoreboard and another hides it, HUD text is at least 12 px, and the kill feed keeps 3 lines, clear of the ammo.
- */
-/**
  * Power-ups, the streak, the jetpack: all of them at once, from a small phone to a tablet and in both hands. They stood
  * under the move pad (left-handed: under Fire and its neighbours).
  */
@@ -12959,6 +12954,72 @@ async function mobilePowerupChecks(page, label) {
   check(bad.length === 0, `${label}: power-ups, streak and jetpack stand clear of the move pad, the buttons and the panels at every size, in both hands (${JSON.stringify(bad)})`);
 }
 
+/**
+ * The ammo panel with its longest lines and three lines in the feed: clear of every button, the feed and the panels, from
+ * a small phone to a tablet, with each button size, in both hands. It lay half under Weapons from Medium up (left-handed:
+ * under Ping too). And what it says of the second trigger names no mouse button.
+ */
+async function mobileAmmoChecks(page, label) {
+  const size = page.viewportSize();
+  const said = await page.evaluate(() => document.getElementById('ammo-alt').textContent);
+  const bad = [];
+  for (const [w, h] of [[1280, 720], [932, 430], [844, 390], [740, 360], [667, 375], [568, 320]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
+    bad.push(...(await page.evaluate(() => new Promise((done) => {
+      const root = document.documentElement;
+      const was = { cls: root.className, scale: root.style.getPropertyValue('--tc-scale') };
+      const out = [];
+      // (A drawn frame at this size first. Then written, read and put back in one step: the game writes the panel every frame.)
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const el = (id) => document.getElementById(id);
+        const box = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+        const kept = ['weapon-name', 'ammo-count', 'ammo-reserve', 'ammo-alt'].map((id) => [el(id), el(id).innerHTML]);
+        const left2 = el('ammo-alt').dataset.left;
+        el('weapon-name').textContent = 'Barrier Foam Cannon';
+        el('ammo-count').textContent = '200';
+        el('ammo-reserve').textContent = '600';
+        el('ammo-alt').textContent = 'Underbarrel grenade · 2';
+        el('ammo-alt').dataset.left = '2';
+        el('feed').replaceChildren();
+        for (let i = 0; i < 3; i++) window.__cs.hud.note(`Line ${i}: Newt Calloway took over for Elder Tomo`);
+        for (const size of [0.85, 1, 1.2]) {
+          // (touchLayout.ts touchScale: Large is held back on a short screen.)
+          const scale = size <= 1 ? size : Math.max(1, Math.min(size, (innerHeight - 90) / 230));
+          root.style.setProperty('--tc-scale', String(scale));
+          root.classList.toggle('tc-small', scale < 1);
+          root.classList.toggle('tc-big', scale > 1);
+          for (const left of [false, true]) {
+            root.classList.toggle('tc-left', left);
+            const mine = box(el('ammo'));
+            const on = [...document.querySelectorAll('#touch-ui .tc-btn, #feed, #vitals, #minimap, #scorebar, #crosshair')].filter((e) => {
+              const o = box(e);
+              return !e.closest('[hidden]') && o.r > o.l && Math.min(mine.r, o.r) - Math.max(mine.l, o.l) > 1 && Math.min(mine.b, o.b) - Math.max(mine.t, o.t) > 1;
+            }).map((e) => e.id || e.className);
+            if (on.length || mine.l < 0 || mine.r > innerWidth || mine.r <= mine.l) out.push({ at: `${innerWidth}x${innerHeight} x${scale.toFixed(2)}${left ? ' left-handed' : ''}`, on });
+          }
+        }
+        for (const [e, html] of kept) e.innerHTML = html;
+        if (left2 === undefined) delete el('ammo-alt').dataset.left;
+        else el('ammo-alt').dataset.left = left2;
+        el('feed').replaceChildren();
+        root.className = was.cls;
+        root.style.setProperty('--tc-scale', was.scale);
+        done(out);
+      }));
+    }))));
+  }
+  await page.setViewportSize(size);
+  await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
+  check(bad.length === 0, `${label}: the ammo panel stands clear of the buttons, the feed and the panels at every size, with every button size, in both hands (${JSON.stringify(bad)})`);
+  check(said.length > 0 && !/MB|mouse/i.test(said), `${label}: the second trigger's line names no mouse button ("${said}")`);
+}
+
+/**
+ * The touch HUD in a match on a phone sideways (docs/MOBILE_AUDIT.md, proposals 5, 6, 10 and 12): the ammo panel sits
+ * by the fire buttons (above Reload, clear of the lower centre and of every button), a tap on the scorebar shows the
+ * scoreboard and another hides it, HUD text is at least 12 px, and the kill feed keeps 3 lines, clear of the ammo.
+ */
 async function mobileHudChecks(page, touch, label) {
   const box = await touchHudBoxes(page);
   const hit = box.buttons.filter((b) => overlaps(box.ammo, b)).map((b) => b.name);
@@ -12985,6 +13046,7 @@ async function mobileHudChecks(page, touch, label) {
   const hidden = await page.waitForFunction(() => document.getElementById('scoreboard').hidden, null, { timeout: T(5000) }).then(() => true, () => false);
   check(shown && hidden, `${label}: a tap on the scorebar shows the scoreboard, another hides it (shown ${shown}, hidden ${hidden})`);
   await mobilePowerupChecks(page, label);
+  await mobileAmmoChecks(page, label);
 }
 
 /**
