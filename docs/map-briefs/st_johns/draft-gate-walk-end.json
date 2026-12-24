@@ -1,6 +1,0 @@
-{
- "$comment": "HELD, NOT APPROVED, NOT APPLIED: the dark walk to the main gate ends 30 cm inside the hall, 0 to 7 mm under its light floor. From close by the floor shows as a light bar between the walk and its own end (docs/verify/2026-12-23-walk-repair-look). It ends at the floor's edge instead. For the next map edit that is approved for its own reasons. Applies to today's map (after step 19). Replay: SEED=6 node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map in> <map out> docs/map-briefs/st_johns/draft-gate-walk-end.json",
- "steps": [
-  {"op": "pathmove", "id": "path_sguy17mghr", "point": "first", "to": [-112, -60.02], "what": "The flagstone walk to the main gate ends at the hall floor's edge, no longer 30 cm under it"}
- ]
-}

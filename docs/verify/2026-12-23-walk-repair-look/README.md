@@ -105,7 +105,8 @@ uncovers how the walk was laid. It is the one place of the campus's ten where 0 
 eye.
 
 The cure is one map step: the walk ends at the floor's edge. Tried on a scratch copy (last row of the sheet): no bar in any
-setting from 2 and 4 m, and in the count up to 8 m only one thin line, with +0.5. The step is **held, not applied**: `docs/map-briefs/st_johns/draft-gate-walk-end.json`.
+setting from 2 and 4 m, and in the count up to 8 m only one thin line, with +0.5. The step was held and never applied. **It isn't needed any more**
+(24 December): on main with lane A's repair the walk ends exactly at the floor's edge, looked at on High from 2 and 6 m, from the side and from inside.
 
 ## The map's own, the same before and after
 
