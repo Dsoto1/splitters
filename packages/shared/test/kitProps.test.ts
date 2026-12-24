@@ -4,32 +4,44 @@
 // ballistic class, footing and paths. Every official map that places a retired prop plays with the same prop
 // collision as before.
 import { readdirSync, readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  BODY_SIZES,
   CORE_PROPS,
   KIT_ALIASES,
   KIT_FAMILIES,
   KIT_PROPS,
+  PhysicsWorld,
+  PropShotShapes,
   aliasedProp,
   breakableOf,
+  buildMapGeometry,
   builtInSetPieces,
   coreCatalog,
+  emptyInput,
   expandSetPieces,
   getKitFamily,
   getProp,
+  glbShotMesh,
+  initPhysics,
   isKitModel,
   kitModelFile,
   loadMap,
+  mapTerrainMesh,
+  newTerrain,
   propAlias,
   propBoxes,
   propSurface,
+  stepMovement,
   withGroundAsPlayed,
   withPropAliases,
   withTileAliases,
   type MapDocument,
+  type MoveState,
   type PropEntity,
 } from '../src/index.ts';
 import { propMaterial } from '../src/sim/gunplay.ts';
+import { makeMap } from './helpers.ts';
 
 const MAPS = new URL('../../../maps/', import.meta.url);
 const mapIds = readdirSync(MAPS).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort();
@@ -46,7 +58,7 @@ const NO_COLLISION = new Set([
   'kit.window.leaded', 'kit.window.leaded_band', 'kit.wall.arch_parabola', 'kit.lamp.lantern_hanging', 'kit.library.rug', 'kit.library.runner',
   // St. John's steps 7-10 (tools/content/kit/campus.mjs): drawn on a wall or a floor, or hung high (the wall, floor or
   // water does the colliding).
-  'kit.window.stained', 'kit.window.rose', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.honours', 'kit.roof.vault_bay', 'kit.sport.court_lines', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes',
+  'kit.window.stained', 'kit.window.rose', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.honours', 'kit.sport.court_lines', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes',
   // St. Jasper's step 14: the gym and pool's fittings collide as nothing (the set pieces lay a block where a body should
   // stop: a locker bank, the diving board).
   'kit.sport.fittings',
@@ -286,5 +298,117 @@ describe('kit aliases', () => {
   });
   it('checks collision on maps that do place the replaced props', () => {
     expect(mapsWithRetired).toBeGreaterThan(10);
+  });
+});
+
+describe("the gym's curved roof (kit.roof.vault_bay) is solid where it is drawn", () => {
+  // St. Jasper's, 2026-12-24: it was only drawn, so shots, falling bodies and a bot's sight went through it. Three bays in a
+  // row over plain ground, their foot 6.4 m up as the gym has them (the vault springs from the walls' top at 8 m). What is
+  // drawn is read from the models themselves.
+  const FOOT = 6.4;
+  const VARIANTS = getKitFamily('kit.roof.vault_bay')!.variants;
+  const bytes = (file: string): Uint8Array => readFileSync(new URL(`../../client/public/${file}`, import.meta.url));
+  const bays = (variant: number): MapDocument => {
+    const map = makeMap([]);
+    map.terrain = newTerrain(120, 2, [0, 0], 'grass');
+    map.entities = [-8, 0, 8].map((z, i) => prop({ id: `bay${i}`, model: 'kit.roof.vault_bay', variant: variant || undefined, position: [0, FOOT, z], yaw: 0 }));
+    return map;
+  };
+  /** The heights of the boards and of the sheet over them at (x, z): the two highest faces a plumb line meets in the model. */
+  const drawnAt = (file: string): ((x: number, z: number) => [number, number]) => {
+    const { positions: p, indices } = glbShotMesh(bytes(file))!;
+    return (x, z) => {
+      const lz = z - 8 * Math.round(z / 8);
+      const ys: number[] = [];
+      for (let i = 0; i < indices.length; i += 3) {
+        const [a, b, c] = [indices[i]! * 3, indices[i + 1]! * 3, indices[i + 2]! * 3] as [number, number, number];
+        const area = (p[b]! - p[a]!) * (p[c + 2]! - p[a + 2]!) - (p[c]! - p[a]!) * (p[b + 2]! - p[a + 2]!);
+        if (Math.abs(area) < 1e-9) continue;
+        const u = ((x - p[a]!) * (p[c + 2]! - p[a + 2]!) - (p[c]! - p[a]!) * (lz - p[a + 2]!)) / area;
+        const w = ((p[b]! - p[a]!) * (lz - p[a + 2]!) - (x - p[a]!) * (p[b + 2]! - p[a + 2]!)) / area;
+        if (u < -1e-6 || w < -1e-6 || u + w > 1 + 1e-6) continue;
+        ys.push(FOOT + p[a + 1]! + u * (p[b + 1]! - p[a + 1]!) + w * (p[c + 1]! - p[a + 1]!));
+      }
+      const sheet = Math.max(...ys);
+      return [Math.max(...ys.filter((y) => y < sheet - 0.03)), sheet];
+    };
+  };
+  beforeAll(() => initPhysics());
+
+  it('a body of each size dropped on it stands on its sheet, and walks over the crown and off the far edge', () => {
+    const map = bays(2);
+    const world = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+    const at = drawnAt(VARIANTS[2]!.file);
+    for (const [size, { scale }] of Object.entries(BODY_SIZES)) {
+      const body = world.createPlayerCollider();
+      const go = (s: MoveState, ticks: number, input: Partial<ReturnType<typeof emptyInput>>): MoveState => {
+        for (let i = 0; i < ticks; i++) s = stepMovement(world, body, s, { ...emptyInput(i), ...input }, 1, undefined, 1, { scale });
+        return s;
+      };
+      for (let x = -11.2; x < 11.3; x += 0.7) {
+        const s = go({ pos: { x, y: 12, z: x / 2 }, velY: 0, grounded: false }, 100, {});
+        const over = s.pos.y - at(s.pos.x, s.pos.z)[1];
+        // (A slab's step, 0.1 m, and what a foot 0.4 m wide leans over the edge of the next one.)
+        expect(over, `${size} dropped at x ${x.toFixed(1)}: feet over the sheet`).toBeGreaterThan(-0.03);
+        expect(over, `${size} dropped at x ${x.toFixed(1)}: feet over the sheet`).toBeLessThan(0.17);
+      }
+      const end = go(go({ pos: { x: 11, y: 9, z: 1 }, velY: 0, grounded: false }, 60, {}), 600, { forward: 1, yaw: -Math.PI / 2 });
+      expect(end.pos.x, `${size} walks off the far edge`).toBeLessThan(-12);
+      expect(end.pos.y, `${size} is on the ground`).toBeLessThan(0.5);
+      world.removeCollider(body);
+    }
+    world.free();
+  });
+
+  it.each(VARIANTS.map((v) => [v.name, v] as const))('%s: shots from above, below, aslant and level stop on the boards as drawn, and none stops beside them', (_, v) => {
+    const map = bays(v.index);
+    const world = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+    const shapes = PropShotShapes.build(map, bytes);
+    world.usePropShots(shapes, map); // as a match does: a round that strikes a prop's box is tested against its model
+    const at = drawnAt(v.file);
+    type P = readonly [number, number, number];
+    const shoot = (a: P, b: P, sight = false): P | null => {
+      const d = b.map((q, k) => q - a[k]!) as unknown as P;
+      const len = Math.hypot(...d);
+      const dir = { x: d[0] / len, y: d[1] / len, z: d[2] / len };
+      const from = { x: a[0], y: a[1], z: a[2] };
+      const t = sight ? world.raycastWorld(from, dir, len) : (world.raycastHit(from, dir, len)?.dist ?? null);
+      return t === null ? null : [a[0] + dir.x * t, a[1] + dir.y * t, a[2] + dir.z * t];
+    };
+    const wrong: string[] = [];
+    const on = (what: string, a: P, b: P, off = 0.01, sight = false): void => {
+      const hit = shoot(a, b, sight);
+      const [boards, sheet] = hit ? at(hit[0], hit[2]) : [0, 0];
+      if (!hit || hit[1] < boards - off || hit[1] > sheet + off) wrong.push(`${what} from (${a}) to (${b}): ${hit ? `stops at (${hit.map((q) => q.toFixed(3))}), boards ${boards.toFixed(3)}, sheet ${sheet.toFixed(3)}` : 'goes through'}`);
+    };
+    const free = (what: string, a: P, b: P): void => {
+      const hit = shoot(a, b);
+      if (hit) wrong.push(`${what} from (${a}) to (${b}) stops at (${hit.map((q) => q.toFixed(3))})`);
+    };
+    // (Clear of the ribs and trusses, which hang under the boards in each bay's middle: z -8, 0 and 8.)
+    for (const z of [-11.6, -9.3, -6.7, -4.1, -2.9, -1.2, 1.4, 3.7, 5.1, 6.6, 9.7, 11.6]) {
+      for (let x = -11.4; x < 11.5; x += 0.3) {
+        on('down', [x, 14, z], [x, 2, z]);
+        on('up', [x, 2, z], [x, 14, z]);
+        on('aslant', [x * 0.6, 2, z], [x * 0.6 + 6, 14, z]);
+        on("a bot's sight down", [x, 14, z], [x, 2, z], 0.12, true);
+        on("a bot's sight up", [x, 2, z], [x, 14, z], 0.12, true);
+      }
+      for (let y = FOOT + 1.65; y < FOOT + 3.88; y += 0.06) {
+        for (const side of [-1, 1]) {
+          on('level, from inside', [0, y, z], [14 * side, y, z]);
+          on('level, from outside', [14 * side, y, z], [0, y, z]);
+        }
+      }
+    }
+    for (let x = -11.4; x < 11.5; x += 0.3) {
+      const [boards, sheet] = at(x, 2);
+      free('4 cm over the sheet', [x, sheet + 0.04, -3.9], [x, sheet + 0.04, 3.9]);
+      free('4 cm under the boards', [x, boards - 0.04, 1], [x, boards - 0.04, 3.9]);
+    }
+    free('over the crown', [-14, FOOT + 4, 2], [14, FOOT + 4, 2]);
+    shapes.free();
+    world.free();
+    expect(wrong.length, wrong.slice(0, 5).join('\n')).toBe(0);
   });
 });

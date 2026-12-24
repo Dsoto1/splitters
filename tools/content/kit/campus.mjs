@@ -942,7 +942,8 @@ export function honoursMesh(seed, size, g, look, level) {
  * Open, is roofed by it); a steel bowstring truss across the bay's middle (a curved top chord under the boards, a
  * straight tie at the springing, a zigzag of webs, plates where it bears on the walls); `lamps` pendant lamp shades
  * hung from the tie (looks only: a set piece's light gives the light). `ends: "back"` also fills the vault's end on −z
- * with a wall (the gable over a hall's end wall, `gable` colour). Collides as nothing.
+ * with a wall (the gable over a hall's end wall, `gable` colour). Collides as steps of slabs along the bay, 0.1 m each
+ * from the crown out to the walls (the gable, the ribs and the lamps are drawn only).
  */
 export function vaultBayMesh(seed, size, g, look, level) {
   if (g.shape === 'truss') return trussBayMesh(seed, size, g, look, level);
@@ -1018,6 +1019,21 @@ export function vaultBayMesh(seed, size, g, look, level) {
       box(m, [x - 0.06, s0 + 0.3, -Z + 0.0], [x + 0.06, top, -Z + 0.04], frame, []);
     }
     box(m, [-X + 0.4, s0 + 0.25, -Z], [X - 0.4, s0 + 0.37, -Z + 0.06], frame, []);
+  }
+  if (level === 0) {
+    // Each slab holds its whole stretch of the boards and of the sheet over them: a shot that strikes a prop's box is tested
+    // against what is drawn inside that box (shared sim/propShotShapes.ts), so boards outside it would let the shot by.
+    // (A millimetre inside its size: a set piece's quarter turn is rounded, and what collides stays inside its footprint.)
+    const steps = Math.max(1, Math.round(rise / 0.1));
+    const down = (i) => (rise * i) / steps;
+    const out = (i) => (i === steps ? X - 0.001 : Math.sqrt(R * R - (R - down(i)) ** 2));
+    const [z0, z1] = [-Z + 0.001, Z - 0.001];
+    m.boxes = [];
+    for (let i = 0; i < steps; i++) {
+      const [y0, y1] = [Math.max(s0, s0 + rise - down(i + 1) - 0.01), Math.min(h, s0 + rise - down(i) + 0.07)];
+      if (i === 0) m.boxes.push([-out(1), y0, z0, out(1), y1, z1]);
+      else m.boxes.push([-out(i + 1), y0, z0, -out(i), y1, z1], [out(i), y0, z0, out(i + 1), y1, z1]);
+    }
   }
   if (level >= 2) return m;
   if (g.rib === 'arch') {
