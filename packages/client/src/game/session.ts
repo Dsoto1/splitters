@@ -3199,8 +3199,6 @@ export class GameSession {
         this.applyWeather(msg.rules, loaded.map);
         this.canSpectate = msg.spectate === 1;
         this.knowsShoulder = msg.sh === 1;
-        this.shoulder.start();
-        for (const o of this.others) o.shoulder.start();
         this.drawSpectateButton();
         this.freeBounds = freeCamBounds(loaded.map);
         if (msg.lan?.length) this.showLanAddresses(msg.lan);
@@ -3469,6 +3467,9 @@ export class GameSession {
         // (Every seat on this screen: the further seats' players stop and start with the first. N04.)
         if (msg.phase === 'intermission') for (const l of this.seatLocals()) l.halt();
         else if (phaseWas === 'intermission') for (const l of this.seatLocals()) l.resume();
+        // The next match here: each player's third-person shoulder starts on their own side (a welcome alone, such as a
+        // reconnect's or a new host's, is the same match and leaves it).
+        if (phaseWas === 'intermission' && msg.phase !== 'intermission') for (const p of [this, ...this.others]) p.shoulder.start();
         // The match starts without us (its start gate stopped waiting on a slow load): the countdown is shown, not hidden
         // under the loading screen; what is still loading comes in during play.
         if (msg.phase === 'countdown' && phaseWas === 'waiting' && this.loadingUp && this.map) this.endLoading();
