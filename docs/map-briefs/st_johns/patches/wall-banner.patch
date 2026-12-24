@@ -1,0 +1,193 @@
+diff --git a/content/kitprops/wall.json b/content/kitprops/wall.json
+index 5c30219d8e..47bc91ffe8 100644
+--- a/content/kitprops/wall.json
++++ b/content/kitprops/wall.json
+@@ -661,2 +661,70 @@
+       ]
++    },
++    {
++      "id": "kit.wall.banner",
++      "displayName": "Wall Banner",
++      "category": "Gothic",
++      "assetVersion": 1,
++      "notes": {
++        "1": "First version (St. Jasper's step 21): a cloth banner 1.26 m wide and 2.4 m long for a wall, in folds over a wooden pole on two brackets, a broad stripe down its middle, a band and a tassel at its pointed foot. The size and the origin of the old dungeon banner (1.55 × 2.5 × 0.144 m, its back on −z), so it can take that one's place. Plain colours, no crest and no letters: the academy's purple and white, a deep red, undyed linen. Collides as nothing."
++      },
++      "size": [
++        1.55,
++        2.5,
++        0.144
++      ],
++      "collide": "none",
++      "bounds": "within",
++      "surface": "fabric",
++      "detail": "fabric",
++      "generator": {
++        "kind": "fittings",
++        "item": "wall_banner"
++      },
++      "lods": [
++        {
++          "distance": 0
++        },
++        {
++          "distance": 16
++        },
++        {
++          "distance": 45
++        }
++      ],
++      "variants": [
++        {
++          "index": 0,
++          "name": "academy",
++          "seed": 41311,
++          "look": {
++            "cloth": "#4b2a84",
++            "middle": "#e4e0d4",
++            "metal": "#c9a23a",
++            "wood": "#5a3a24"
++          }
++        },
++        {
++          "index": 1,
++          "name": "red",
++          "seed": 41312,
++          "look": {
++            "cloth": "#6c1f26",
++            "middle": "#6c1f26",
++            "metal": "#b8923a",
++            "wood": "#5a3a24"
++          }
++        },
++        {
++          "index": 2,
++          "name": "linen",
++          "seed": 41313,
++          "look": {
++            "cloth": "#cfc4a8",
++            "middle": "#cfc4a8",
++            "metal": "#9c8a68",
++            "wood": "#8a6a44"
++          }
++        }
++      ]
+     }
+diff --git a/docs/CONTENT_PIPELINE.md b/docs/CONTENT_PIPELINE.md
+index 5cd2ae2297..3c2142f645 100644
+--- a/docs/CONTENT_PIPELINE.md
++++ b/docs/CONTENT_PIPELINE.md
+@@ -1365,3 +1365,4 @@
+ 5.6 × 3.7 m, its opening 4.5 m wide at the ground; collides as nothing: the wall it stands in is stepped inside its
+-band), `kit.lamp.lantern_hanging`, `kit.library.globe`, `kit.library.rug`, `kit.library.runner`, `kit.monument.bird`
++band), `kit.wall.banner` (a cloth banner in folds on a pole, 1.55 × 2.5 m, its back at the wall: purple and white, deep red or undyed linen; no crest, no
++letters; the size and origin of the old dungeon banner; collides as nothing), `kit.lamp.lantern_hanging`, `kit.library.globe`, `kit.library.rug`, `kit.library.runner`, `kit.monument.bird`
+ (a bronze bird on a stone pedestal). Tiles (`content/tiles/core.json`): `core.hall_end_faceted` and
+diff --git a/packages/shared/test/kitProps.test.ts b/packages/shared/test/kitProps.test.ts
+index 62c212b3c5..9ffcae0ceb 100644
+--- a/packages/shared/test/kitProps.test.ts
++++ b/packages/shared/test/kitProps.test.ts
+@@ -96,3 +96,3 @@
+   'kit.board.flags',
+-  'kit.wall.panel_window',
++  'kit.wall.banner', 'kit.wall.panel_window',
+   'kit.door.walk_in',
+diff --git a/tools/content/kit/campus.mjs b/tools/content/kit/campus.mjs
+index dbc2c8ea3d..8f0a0950ab 100644
+--- a/tools/content/kit/campus.mjs
++++ b/tools/content/kit/campus.mjs
+@@ -1586,3 +1586,4 @@
+  * crest, its rod at the top); `storage` (a wire shelving unit with balls, cones and boxes at the back); `showers` (two
+- * shower stalls side by side at the back: partitions, trays, heads and taps, their curtains drawn aside).
++ * shower stalls side by side at the back: partitions, trays, heads and taps, their curtains drawn aside);
++ * `wall_banner` (a cloth banner in folds on a pole at a wall, plain colours: `kit.wall.banner`).
+  */
+@@ -1820,2 +1821,79 @@
+   }
++  if (item === 'wall_banner') {
++    // A plain cloth banner on a wall: a turned pole on two brackets, the cloth hung over it in folds that deepen
++    // toward the foot, a broad stripe down its middle (`look.middle`), a band along the pointed foot and a tassel (`look.metal`).
++    // No crest, no letters. Both faces are drawn; normals follow the folds, so it reads as cloth from near and far.
++    const cloth = hex(look.cloth ?? '#4b2a84');
++    const middle = hex(look.middle ?? look.cloth ?? '#4b2a84');
++    const trim = hex(look.metal ?? '#c9a23a');
++    const wood = hex(look.wood ?? '#5a3a24');
++    const W = 0.63;
++    const top = h - 0.075;
++    const zp = -Z + 0.078;
++    const cols = level === 0 ? 30 : level === 1 ? 18 : 6;
++    const rows = level === 0 ? 7 : level === 1 ? 3 : 1;
++    const FOLDS = 5;
++    const lean = Array.from({ length: FOLDS + 1 }, () => r.range(-0.5, 0.5));
++    const deep = level === 2 ? 0 : 1;
++    const phase = (u) => {
++      const k = Math.min(FOLDS - 1e-9, ((u + 1) / 2) * FOLDS);
++      const i = Math.floor(k);
++      return Math.PI * 2 * k + lean[i] + (lean[i + 1] - lean[i]) * (k - i);
++    };
++    const foot = (u) => 0.17 + 0.32 * Math.abs(u);
++    const depth = (t) => deep * (0.008 + 0.026 * t);
++    const BAND = 0.075;
++    // A point of the cloth: `u` −1..1 across, `t` 0 (pole) to 1 (the band's upper edge), `down` metres below that.
++    const at = (u, t, down = 0) => {
++      const f = Math.sin(phase(u));
++      const y0 = foot(u) + BAND;
++      return [W * u * (1 - 0.035 * t), top + (y0 - top) * t - down, zp + 0.03 - 0.012 * t + depth(t) * f, f];
++    };
++    const normalAt = (u, t) => {
++      const e = 0.004;
++      const [a, b] = [at(Math.max(-1, u - e), t), at(Math.min(1, u + e), t)];
++      const [c, q] = [at(u, Math.max(0, t - 0.02)), at(u, Math.min(1, t + 0.02))];
++      const [ux, uy, uz] = [b[0] - a[0], 0, b[2] - a[2]];
++      const [vx, vy, vz] = [0, c[1] - q[1], c[2] - q[2]];
++      const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
++      const L = Math.hypot(...n) || 1;
++      return n.map((v) => v / L);
++    };
++    // One piece of cloth between two edges of the grid, in one colour, its folds lighter on their crests.
++    const sheet = (us, ts, colour, { out = 0, faces = [1, -1] } = {}) => {
++      for (const dir of faces) {
++        const ids = ts.map(([t, down]) => us.map((u) => {
++          const [x, y, z, f] = at(u, t, down);
++          const n = normalAt(u, t).map((v) => v * dir);
++          const shade = (level === 2 ? 0.95 : 0.93 + 0.11 * f * dir) * (dir > 0 ? 1 : 0.85);
++          return m.vertex([x, y, z + (dir > 0 ? out : -0.004)], n, [0, 0], scale3(colour, shade));
++        }));
++        for (let k = 0; k + 1 < ts.length; k++) for (let i = 0; i + 1 < us.length; i++) {
++          const [a, b, c, q] = [ids[k + 1][i], ids[k + 1][i + 1], ids[k][i + 1], ids[k][i]];
++          if (dir > 0) m.quad(a, b, c, q);
++          else m.quad(b, a, q, c);
++        }
++      }
++    };
++    const T = Array.from({ length: rows + 1 }, (_, k) => [k / rows, 0]);
++    const U = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => -1 + (2 * (from + i)) / cols);
++    const third = cols / 3;
++    for (let s = 0; s < 3; s++) sheet(U(s * third, (s + 1) * third), T, s === 1 ? middle : cloth);
++    sheet(U(0, cols), [[1, 0], [1, BAND]], trim);
++    if (level < 2) for (const s of [-1, 1]) sheet([s / 3 - 0.02, s / 3 + 0.02], T, trim, { out: 0.003, faces: [1] });
++    // The cloth's sleeve over the pole, the pole with a knob at either end, its brackets, the tassel at the tip.
++    const round = level === 0 ? 12 : level === 1 ? 8 : 4;
++    for (let s = 0; s < 3; s++) cyl(m, 0, top, zp, -W + (s * 2 * W) / 3, -W + ((s + 1) * 2 * W) / 3, 0.03, round, scale3(s === 1 ? middle : cloth, 0.98), { caps: s === 0 ? '0' : s === 2 ? '1' : '' });
++    cyl(m, 0, top, zp, -X + 0.05, X - 0.05, 0.02, round, wood, { caps: '01' });
++    if (level === 2) return m;
++    for (const s of [-1, 1]) {
++      knob(m, s * (X - 0.035), top, zp, 0.034, round, trim);
++      box(m, [s * 0.68 - 0.012, top - 0.032, -Z], [s * 0.68 + 0.012, top - 0.008, zp + 0.012], steel, ['nz']);
++      box(m, [s * 0.68 - 0.03, top - 0.06, -Z], [s * 0.68 + 0.03, top + 0.045, -Z + 0.01], steel, ['nz']);
++    }
++    const tip = at(0, 1, BAND);
++    cyl(m, 1, tip[2], tip[0], tip[1] - 0.045, tip[1] + 0.004, 0.014, round, trim, { caps: '0' });
++    cyl(m, 1, tip[2], tip[0], tip[1] - 0.15, tip[1] - 0.045, 0.024, round, scale3(trim, 0.86), { caps: '01' });
++    return m;
++  }
+   if (item === 'storage') {
+diff --git a/tools/content/test/kitprops.test.mjs b/tools/content/test/kitprops.test.mjs
+index 5f6f38fffa..5aa670c02d 100644
+--- a/tools/content/test/kitprops.test.mjs
++++ b/tools/content/test/kitprops.test.mjs
+@@ -24,3 +24,3 @@
+     expect(problems).toEqual([]);
+-    expect(families.map((f) => f.id).sort()).toEqual(['kit.appliance.freezer_chest', 'kit.appliance.freezer_upright', 'kit.appliance.fridge', 'kit.appliance.stove', 'kit.appliance.washer', 'kit.barrier.bollard', 'kit.barrier.concrete', 'kit.barrier.hazard_block', 'kit.barrier.jersey_hazard', 'kit.barrier.water', 'kit.bed.bunk', 'kit.bed.bunk_chest', 'kit.bed.double', 'kit.bin.waste', 'kit.board.chalk', 'kit.board.flags', 'kit.board.notice', 'kit.board.pennants', 'kit.board.screen', 'kit.bookcase.double', 'kit.bookcase.double_tall', 'kit.bookcase.press', 'kit.bookcase.press_tall', 'kit.bookcase.tall', 'kit.bookcase.wide', 'kit.booth.guard_post', 'kit.box.carton', 'kit.cabinet.closet', 'kit.cabinet.closet_front', 'kit.cabinet.closet_front_pair', 'kit.cabinet.kitchen', 'kit.cabinet.media', 'kit.cabinet.mirror_wall', 'kit.cabinet.organ', 'kit.cabinet.sink_mirror', 'kit.cabinet.trophy', 'kit.console.panel', 'kit.container.dry_50', 'kit.container.dry_57', 'kit.container.dry_58', 'kit.container.open_doors', 'kit.container.shipping', 'kit.container.shipping_40', 'kit.container.site_office', 'kit.conveyor.belt', 'kit.crate.ammo_ww2', 'kit.crate.army', 'kit.crate.bin', 'kit.crate.cargo', 'kit.crate.cargo_cube', 'kit.crate.cargo_low', 'kit.crate.cargo_stack', 'kit.crate.factory', 'kit.crate.factory_long', 'kit.crate.framed', 'kit.crate.wood', 'kit.crate.wood_long', 'kit.dome.arch_2way', 'kit.dome.arch_3way', 'kit.dome.arch_4way', 'kit.dome.cap', 'kit.dome.closed_12', 'kit.dome.closed_8', 'kit.dome.drum_arch', 'kit.dome.drum_solid', 'kit.dome.drum_window', 'kit.dome.hall_12', 'kit.dome.hall_8', 'kit.dome.hall_ruin_12', 'kit.dome.panel_12', 'kit.dome.panel_12_broken', 'kit.dome.panel_12_window', 'kit.dome.panel_4', 'kit.dome.panel_4_broken', 'kit.dome.panel_4_window', 'kit.dome.panel_6', 'kit.dome.panel_6_broken', 'kit.dome.panel_6_window', 'kit.dome.panel_8', 'kit.dome.panel_8_broken', 'kit.dome.panel_8_window', 'kit.dome.ruin_12', 'kit.dome.ruin_8', 'kit.dome.trim_bottom', 'kit.dome.trim_middle', 'kit.dome.trim_top', 'kit.dome.whole_12', 'kit.dome.whole_8', 'kit.door.arched_leaves', 'kit.door.oak', 'kit.door.oak_ajar', 'kit.door.oak_open', 'kit.door.oak_slim', 'kit.door.oak_slim_ajar', 'kit.door.oak_slim_open', 'kit.door.oak_slim_open_pair', 'kit.door.oak_slim_open_pair_left', 'kit.door.painted', 'kit.door.painted_open', 'kit.door.walk_in', 'kit.drum.steel', 'kit.drum.steel_open', 'kit.fence.board', 'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.iron', 'kit.fence.iron_broken', 'kit.fence.palisade', 'kit.fence.rail', 'kit.fence.site_panel', 'kit.fence.stair_rail', 'kit.fence.town', 'kit.hopper.round', 'kit.hopper.tall', 'kit.lamp.chandelier_bowl', 'kit.lamp.lantern_hanging', 'kit.lamp.post_banner', 'kit.library.globe', 'kit.library.rug', 'kit.library.runner', 'kit.machine.cog', 'kit.machine.heavy', 'kit.machine.lever', 'kit.machine.piston', 'kit.machine.scanner', 'kit.machine.window', 'kit.monument.bell_stand', 'kit.monument.bird', 'kit.monument.cairn', 'kit.monument.cairn_arch', 'kit.monument.chain_posts', 'kit.monument.island_bed', 'kit.monument.marker', 'kit.pipe.coolant', 'kit.pipe.glass', 'kit.pipe.junction', 'kit.pipe.riser', 'kit.pipe.valve', 'kit.plant.potted', 'kit.roof.cone', 'kit.roof.gable_swept', 'kit.roof.hip_round', 'kit.roof.ridge_bay', 'kit.roof.spire_faceted', 'kit.roof.spire_round', 'kit.roof.timber_bay', 'kit.roof.truss_bay', 'kit.roof.vault_bay', 'kit.room.cadet', 'kit.room.cadet_mirrored', 'kit.room.office', 'kit.school.cabinet', 'kit.school.desk_group', 'kit.school.pictures', 'kit.school.table', 'kit.school.table_group', 'kit.school.wall', 'kit.seat.bench', 'kit.seat.bench_stone', 'kit.seat.bleacher', 'kit.seat.chair', 'kit.seat.chair_cushion', 'kit.seat.office', 'kit.seat.pew', 'kit.seat.pew_pair', 'kit.seat.pew_pair_long', 'kit.seat.pew_rows', 'kit.shelf.end', 'kit.shelf.gondola', 'kit.shelf.gondola_snack', 'kit.shelf.wall', 'kit.shop.awning', 'kit.shop.bakery_stand', 'kit.shop.bottle_return', 'kit.shop.cart', 'kit.shop.checkout', 'kit.shop.drink_station', 'kit.shop.produce_stand', 'kit.shop.serving_line', 'kit.sign.clock_face', 'kit.sign.cone', 'kit.sign.cone_slim', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.honours', 'kit.sign.warning', 'kit.sofa.armchair', 'kit.sofa.corner', 'kit.sofa.two_seat', 'kit.spool.cable', 'kit.sport.court_lines', 'kit.sport.court_sand', 'kit.sport.fittings', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes', 'kit.sport.volleyball_net', 'kit.stall.counter', 'kit.stall.market', 'kit.street.bike_rack', 'kit.street.bus_stop', 'kit.street.mailbox', 'kit.street.newsbox', 'kit.table.altar', 'kit.table.console', 'kit.table.desk', 'kit.table.desk_hutch', 'kit.table.desk_hutch_pair', 'kit.table.dining', 'kit.table.lectern', 'kit.table.mess', 'kit.table.mess_small', 'kit.table.round', 'kit.table.school_desks', 'kit.table.school_desks_three_left', 'kit.table.school_desks_three_right', 'kit.table.workbench', 'kit.tool.anvil', 'kit.wall.arcade', 'kit.wall.arch_parabola', 'kit.wall.fieldstone', 'kit.wall.fieldstone_short', 'kit.wall.fireplace', 'kit.wall.panel_window', 'kit.wall.pier', 'kit.wall.pier_lamp', 'kit.wall.stone', 'kit.wall.stone_broken', 'kit.window.great', 'kit.window.great_front', 'kit.window.leaded', 'kit.window.leaded_band', 'kit.window.rose', 'kit.window.rose_arch', 'kit.window.stained']);
++    expect(families.map((f) => f.id).sort()).toEqual(['kit.appliance.freezer_chest', 'kit.appliance.freezer_upright', 'kit.appliance.fridge', 'kit.appliance.stove', 'kit.appliance.washer', 'kit.barrier.bollard', 'kit.barrier.concrete', 'kit.barrier.hazard_block', 'kit.barrier.jersey_hazard', 'kit.barrier.water', 'kit.bed.bunk', 'kit.bed.bunk_chest', 'kit.bed.double', 'kit.bin.waste', 'kit.board.chalk', 'kit.board.flags', 'kit.board.notice', 'kit.board.pennants', 'kit.board.screen', 'kit.bookcase.double', 'kit.bookcase.double_tall', 'kit.bookcase.press', 'kit.bookcase.press_tall', 'kit.bookcase.tall', 'kit.bookcase.wide', 'kit.booth.guard_post', 'kit.box.carton', 'kit.cabinet.closet', 'kit.cabinet.closet_front', 'kit.cabinet.closet_front_pair', 'kit.cabinet.kitchen', 'kit.cabinet.media', 'kit.cabinet.mirror_wall', 'kit.cabinet.organ', 'kit.cabinet.sink_mirror', 'kit.cabinet.trophy', 'kit.console.panel', 'kit.container.dry_50', 'kit.container.dry_57', 'kit.container.dry_58', 'kit.container.open_doors', 'kit.container.shipping', 'kit.container.shipping_40', 'kit.container.site_office', 'kit.conveyor.belt', 'kit.crate.ammo_ww2', 'kit.crate.army', 'kit.crate.bin', 'kit.crate.cargo', 'kit.crate.cargo_cube', 'kit.crate.cargo_low', 'kit.crate.cargo_stack', 'kit.crate.factory', 'kit.crate.factory_long', 'kit.crate.framed', 'kit.crate.wood', 'kit.crate.wood_long', 'kit.dome.arch_2way', 'kit.dome.arch_3way', 'kit.dome.arch_4way', 'kit.dome.cap', 'kit.dome.closed_12', 'kit.dome.closed_8', 'kit.dome.drum_arch', 'kit.dome.drum_solid', 'kit.dome.drum_window', 'kit.dome.hall_12', 'kit.dome.hall_8', 'kit.dome.hall_ruin_12', 'kit.dome.panel_12', 'kit.dome.panel_12_broken', 'kit.dome.panel_12_window', 'kit.dome.panel_4', 'kit.dome.panel_4_broken', 'kit.dome.panel_4_window', 'kit.dome.panel_6', 'kit.dome.panel_6_broken', 'kit.dome.panel_6_window', 'kit.dome.panel_8', 'kit.dome.panel_8_broken', 'kit.dome.panel_8_window', 'kit.dome.ruin_12', 'kit.dome.ruin_8', 'kit.dome.trim_bottom', 'kit.dome.trim_middle', 'kit.dome.trim_top', 'kit.dome.whole_12', 'kit.dome.whole_8', 'kit.door.arched_leaves', 'kit.door.oak', 'kit.door.oak_ajar', 'kit.door.oak_open', 'kit.door.oak_slim', 'kit.door.oak_slim_ajar', 'kit.door.oak_slim_open', 'kit.door.oak_slim_open_pair', 'kit.door.oak_slim_open_pair_left', 'kit.door.painted', 'kit.door.painted_open', 'kit.door.walk_in', 'kit.drum.steel', 'kit.drum.steel_open', 'kit.fence.board', 'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.iron', 'kit.fence.iron_broken', 'kit.fence.palisade', 'kit.fence.rail', 'kit.fence.site_panel', 'kit.fence.stair_rail', 'kit.fence.town', 'kit.hopper.round', 'kit.hopper.tall', 'kit.lamp.chandelier_bowl', 'kit.lamp.lantern_hanging', 'kit.lamp.post_banner', 'kit.library.globe', 'kit.library.rug', 'kit.library.runner', 'kit.machine.cog', 'kit.machine.heavy', 'kit.machine.lever', 'kit.machine.piston', 'kit.machine.scanner', 'kit.machine.window', 'kit.monument.bell_stand', 'kit.monument.bird', 'kit.monument.cairn', 'kit.monument.cairn_arch', 'kit.monument.chain_posts', 'kit.monument.island_bed', 'kit.monument.marker', 'kit.pipe.coolant', 'kit.pipe.glass', 'kit.pipe.junction', 'kit.pipe.riser', 'kit.pipe.valve', 'kit.plant.potted', 'kit.roof.cone', 'kit.roof.gable_swept', 'kit.roof.hip_round', 'kit.roof.ridge_bay', 'kit.roof.spire_faceted', 'kit.roof.spire_round', 'kit.roof.timber_bay', 'kit.roof.truss_bay', 'kit.roof.vault_bay', 'kit.room.cadet', 'kit.room.cadet_mirrored', 'kit.room.office', 'kit.school.cabinet', 'kit.school.desk_group', 'kit.school.pictures', 'kit.school.table', 'kit.school.table_group', 'kit.school.wall', 'kit.seat.bench', 'kit.seat.bench_stone', 'kit.seat.bleacher', 'kit.seat.chair', 'kit.seat.chair_cushion', 'kit.seat.office', 'kit.seat.pew', 'kit.seat.pew_pair', 'kit.seat.pew_pair_long', 'kit.seat.pew_rows', 'kit.shelf.end', 'kit.shelf.gondola', 'kit.shelf.gondola_snack', 'kit.shelf.wall', 'kit.shop.awning', 'kit.shop.bakery_stand', 'kit.shop.bottle_return', 'kit.shop.cart', 'kit.shop.checkout', 'kit.shop.drink_station', 'kit.shop.produce_stand', 'kit.shop.serving_line', 'kit.sign.clock_face', 'kit.sign.cone', 'kit.sign.cone_slim', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.honours', 'kit.sign.warning', 'kit.sofa.armchair', 'kit.sofa.corner', 'kit.sofa.two_seat', 'kit.spool.cable', 'kit.sport.court_lines', 'kit.sport.court_sand', 'kit.sport.fittings', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes', 'kit.sport.volleyball_net', 'kit.stall.counter', 'kit.stall.market', 'kit.street.bike_rack', 'kit.street.bus_stop', 'kit.street.mailbox', 'kit.street.newsbox', 'kit.table.altar', 'kit.table.console', 'kit.table.desk', 'kit.table.desk_hutch', 'kit.table.desk_hutch_pair', 'kit.table.dining', 'kit.table.lectern', 'kit.table.mess', 'kit.table.mess_small', 'kit.table.round', 'kit.table.school_desks', 'kit.table.school_desks_three_left', 'kit.table.school_desks_three_right', 'kit.table.workbench', 'kit.tool.anvil', 'kit.wall.arcade', 'kit.wall.arch_parabola', 'kit.wall.banner', 'kit.wall.fieldstone', 'kit.wall.fieldstone_short', 'kit.wall.fireplace', 'kit.wall.panel_window', 'kit.wall.pier', 'kit.wall.pier_lamp', 'kit.wall.stone', 'kit.wall.stone_broken', 'kit.window.great', 'kit.window.great_front', 'kit.window.leaded', 'kit.window.leaded_band', 'kit.window.rose', 'kit.window.rose_arch', 'kit.window.stained']);
+   });

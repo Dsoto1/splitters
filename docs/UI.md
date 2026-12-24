@@ -108,12 +108,22 @@ Shared components: `.panel`/`.panel-title`, `.tabs` with `.bumper` keys,
   - top centre: the scorebar (TDM team totals, or you vs the leader in Deathmatch);
   - top right: the kill feed;
   - bottom left: your portrait with health and armour bars;
-  - bottom right: the weapon with magazine and reserve ammo;
+  - bottom right: the weapon with magazine and reserve ammo, the fire mode and the second trigger, each with the player's own
+    button (on a phone the panel is the fire mode's button, and Alt stands by Weapons while the gun has a second trigger:
+    `src/game/touchControls.ts`);
   - centre: a target name and health bar after a hit.
-  - with two or four players on one screen, the compact HUD: one strip where the views meet (score, clock, round, players
+  - with two to four players on one screen, the compact HUD: one strip where the views meet (score, clock, round, players
     alive, objective: `src/game/fourStrip.ts`), with the match's alerts once under it; each view keeps a seat badge with its
     role, half-width health, one row of rounds, and no minimap until it is switched on (two: on as they start; docs/SPLIT_SCREEN.md,
-    "The compact HUD").
+    "The compact HUD"). With three, the free quarter is for all of them (`#couch-panel`, `src/game/sharedMap.ts`): a map with
+    north up, their numbered arrows and only what both sides may see of the goals, then the mode's goal and one kill feed;
+  - in a window under 1,200 px across the kill feed keeps three lines and shortens names (`src/game/feedLimit.ts`), so it stays
+    clear of the score down to 640 x 360; on a touch screen the power-ups, the streak and the jetpack stand beside the move pad,
+    for either hand.
+- **The card after a match** (`src/game/progressScreen.ts`; its choices: `src/game/afterMatch.ts`): your level, what the match
+  unlocked as cards with their pictures, what comes next, and the choices: Play again, Next map (Vote while it is open), a copy
+  in MapMaker, the menu; online Ready instead. A Story match's card says first how the mission ended, with the scoreboard's own
+  numbers, and offers Back to Story (first and in focus once it is won; docs/CAMPAIGN.md). A card taller than its window scrolls.
 - **Pause menu** (`index.html` `#pause`, `src/game/pauseMenu.ts`, the host's panel `src/game/hostPanel.ts`):
   tabs Match / Host / Settings, `min(1400px, 92vw)` wide. From 1000 px wide, Host is two columns
   (Online and teams & bots | rules, Apply, Change map / Restart / End, rotation, people; the Online block

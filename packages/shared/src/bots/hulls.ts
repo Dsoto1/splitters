@@ -17,7 +17,8 @@ export const HULL_STILL = 1;
 /** How far ahead (m) along its way a bot looks for a hull in the way. */
 export const HULL_LOOK = 7;
 /** A body this far off a hull's side touches it: the way is blocked when it comes nearer. */
-const TOUCH = PLAYER.radius + 0.1;
+export const HULL_TOUCH = PLAYER.radius + 0.1;
+const TOUCH = HULL_TOUCH;
 /** Corners to go round by, this far off the hull's sides (m). */
 const ROUND = PLAYER.radius + 0.55;
 /** Keeping to the side chosen for a hull: the other side has to be this much (m) shorter to switch. */

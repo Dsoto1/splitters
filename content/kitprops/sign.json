@@ -478,6 +478,32 @@
             "hair": "#b9b2a4",
             "sitter": 2
           }
+        },
+        {
+          "index": 2,
+          "name": "captain",
+          "seed": 34023,
+          "look": {
+            "gilt": "#b08d3e",
+            "bronze": "#7d5c33",
+            "ground": "#75694a",
+            "coat": "#3d4a38",
+            "hair": "#5a4030",
+            "sitter": 1
+          }
+        },
+        {
+          "index": 3,
+          "name": "navigator",
+          "seed": 34024,
+          "look": {
+            "gilt": "#b08d3e",
+            "bronze": "#7d5c33",
+            "ground": "#4c5f6c",
+            "coat": "#cdc7b6",
+            "hair": "#4a3324",
+            "sitter": 0
+          }
         }
       ]
     },

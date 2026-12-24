@@ -424,6 +424,71 @@
           }
         }
       ]
+    },
+    {
+      "id": "kit.window.rose_arch",
+      "displayName": "Rose Window in an Arch",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (a great chapel's end wall, over the one door at its back): the Rose Window, 4 m across, its panes in the same places. From inside it is that window as it was; from outside it is a wider wheel, 5 m across, its spokes standing out, with a round moulding and a ring of dressed stones, and a tall pointed arch of pale stone, 8.7 m wide and 8.9 m high, frames it on straight legs that stand on the roof below. The wall is solid behind it, 0.5 m thick. Its front (+z) is the outside. Steady colours, nothing glows. Collides as nothing."
+      },
+      "size": [
+        8.8,
+        9,
+        0.9
+      ],
+      "collide": "none",
+      "bounds": "within",
+      "surface": "glass",
+      "detail": "glass",
+      "generator": {
+        "kind": "stainedglass",
+        "shape": "rose_arch",
+        "radius": 2,
+        "outer": 2.5,
+        "centre": 3.05,
+        "outerCentre": 4.25,
+        "spokes": 12,
+        "pane": [
+          0.225,
+          0.225
+        ],
+        "surround": 0.25,
+        "flecks": 0.12,
+        "wall": 0.5,
+        "pattern": 32011,
+        "arch": {
+          "inside": 3.9,
+          "band": 0.45,
+          "spring": 3.05,
+          "rise": 5.4
+        }
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 40
+        },
+        {
+          "distance": 110
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "blue",
+          "seed": 42111,
+          "look": {
+            "glass": "#1f3f8f,#27509e,#173273,#2d5fb0",
+            "fleck": "#b8862b,#8e2a2a,#3d7a46",
+            "lead": "#26282c",
+            "stone": "#d6d0c2"
+          }
+        }
+      ]
     }
   ]
 }

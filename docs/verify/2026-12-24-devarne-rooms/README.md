@@ -13,8 +13,9 @@ and what changes in play: `docs/map-briefs/st_johns/CAPACITY.md`, section 2.
 | [5-outside-low.jpg](5-outside-low.jpg) | sheet 1's six places on Low, a phone's setting |
 | [6-offices-low.jpg](6-offices-low.jpg) | sheet 2's six rooms on Low |
 
-Sheets 1 to 4 on High (1 and 2 taken again with the two mends in), 5 and 6 on Low, all from the same places in the same light. The draws and
-triangles follow here.
+Sheets 1 to 4 on High (1 and 2 taken again with the two mends in), 5 and 6 on Low, all from the same places in the same light. What
+it costs to draw is counted for the finished campus, DeVarne in it: 266 draws against today's 215 and 0.99 M triangles against 0.90 M, the mean of 34
+views on a phone's setting (`docs/map-briefs/st_johns/CAPACITY.md`, section 3).
 
 **The furled flag** in the commandant's office and the meeting rooms shows purple and silver. That is the piece as it stands today; which colours the
 academy's flags get is still the owner's choice, so these pictures decide nothing about it.

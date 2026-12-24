@@ -14,6 +14,9 @@ import { JUMP_FEEL, MANTLE, MOVE_CARRY, SLIDE, canStartMove, stepLean, dodgeDire
 import { BUTTON_JUMP, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_USE, BUTTON_ALT, BUTTON_THROW, BUTTON_SPRINT, BUTTON_CROUCH, BUTTON_PRONE, ADS_SPEED, BUTTON_RESPAWN, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, BUTTON_AUTO_RELOAD, BUTTON_USE_HOLD, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, BUTTON_DODGE, QUICK_MESSAGES, QUICK_MESSAGE_KEYS, SAY_FOLLOW, SAY_HOLD, PING, PING_KINDS, PING_KIND_BASE, pingKindOf, EMOTE_DANCE, ALL_BUTTONS, type PlayerInput, type PingKind } from './inputs.ts';
 export { BUTTON_JUMP, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_USE, BUTTON_ALT, BUTTON_THROW, BUTTON_SPRINT, BUTTON_CROUCH, BUTTON_PRONE, ADS_SPEED, BUTTON_RESPAWN, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, BUTTON_AUTO_RELOAD, BUTTON_USE_HOLD, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, BUTTON_DODGE, QUICK_MESSAGES, QUICK_MESSAGE_KEYS, SAY_FOLLOW, SAY_HOLD, PING, PING_KINDS, PING_KIND_BASE, pingKindOf, EMOTE_DANCE, type PlayerInput, type PingKind };
 
+/** Room over the head (m) that tells a wall that leans out from a ceiling, on the way up a ledge. */
+const CLIMB_ROOM = 0.1;
+
 export interface MoveState {
   /** Feet position. */
   pos: Vec3;
@@ -578,6 +581,7 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   // On the way up a mantle (rising, a ledge in reach ahead): nothing into the wall until the feet clear its lip (the
   // character controller would turn that into sliding on a too-steep slope and stop the climb). The push is kept for
   // the tick they do.
+  let climbing = mantled || mantleHeld;
   let mx = wx + vx;
   let mz = wz + vz;
   // A river's current (map/rivers.ts) carries whoever wades or swims in it.
@@ -591,13 +595,18 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
     if (into > 0 && mantleLedge(physics, state.pos, input.yaw, true, radius, STANCES[stance].height * k, k)) {
       mx -= sin * into;
       mz -= cos * into;
+      climbing = true;
     }
   }
   const moved = physics.moveCharacter(collider, state.pos, { x: mx * dt, y: desiredY, z: mz * dt }, STANCES[stance].height * k, radius, env.ground);
   let grounded = moved.grounded;
   if (grounded && velY < 0) velY = 0;
-  // Bumped a ceiling while rising.
-  if (velY > 0 && moved.movedY < desiredY - 1e-4) velY = 0;
+  // Bumped a ceiling while rising. (Climbing onto a ledge, a wall that leans out makes the body slide along it and rise a
+  // little short of its step: with room over the head that is no ceiling, and the climb goes on.)
+  if (velY > 0 && moved.movedY < desiredY - 1e-4) {
+    const height = STANCES[stance].height * k;
+    if (!climbing || !physics.headroom({ x: moved.feet.x, y: moved.feet.y + CLIMB_ROOM, z: moved.feet.z }, height, radius)) velY = 0;
+  }
   if (velY > 0) grounded = false;
 
   if (slide) {

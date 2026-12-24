@@ -1,0 +1,1125 @@
+diff --git a/content/kitprops/room.json b/content/kitprops/room.json
+index e90936da8f..9c3e3265bd 100644
+--- a/content/kitprops/room.json
++++ b/content/kitprops/room.json
+@@ -223,2 +223,185 @@
+       ]
++    },
++    {
++      "id": "kit.room.office",
++      "displayName": "Office Set (officer's desk, long table)",
++      "category": "Furniture",
++      "assetVersion": 1,
++      "notes": {
++        "1": "First version (St. Jasper's, 2026-12; owner: \"make it look good and work\"): the furniture of an office 7.9 m wide as one prop. At one end an officer's desk with its chairs, an honours board or the crest on the wall behind it; at the other a long table with six chairs under a chalkboard; 2.1 m free between them. Three variants, the same pieces in the same places: walnut and green with papers, oak and blue with a chart, dark wood and red with books. Turned by half a turn the desk stands at the other end, so three offices over one another are three different rooms. Hung things have their backs at the set's two ends (x -3.94 and 3.94): it wants a room that wide inside."
++      },
++      "size": [
++        7.88,
++        2.75,
++        3.0
++      ],
++      "bounds": "within",
++      "surface": "wood",
++      "detail": "wood",
++      "generator": {
++        "kind": "set"
++      },
++      "lods": [
++        {
++          "distance": 0
++        },
++        {
++          "distance": 12
++        },
++        {
++          "distance": 35
++        }
++      ],
++      "variants": [
++        {
++          "index": 0,
++          "name": "orders",
++          "seed": 42021,
++          "look": {},
++          "set": {
++            "of": [
++              {
++                "prop": "kit.school.desk_group",
++                "variant": 0,
++                "at": [
++                  -1.8,
++                  0,
++                  0
++                ],
++                "turn": 1
++              },
++              {
++                "prop": "kit.school.table_group",
++                "variant": 0,
++                "at": [
++                  2.1,
++                  0,
++                  0
++                ],
++                "turn": 1
++              },
++              {
++                "prop": "kit.board.chalk",
++                "variant": 0,
++                "at": [
++                  3.89,
++                  1.05,
++                  0
++                ],
++                "turn": 3
++              },
++              {
++                "prop": "kit.sign.honours",
++                "variant": 0,
++                "at": [
++                  -3.89,
++                  1.1,
++                  0
++                ],
++                "turn": 1
++              }
++            ]
++          }
++        },
++        {
++          "index": 1,
++          "name": "charts",
++          "seed": 42022,
++          "look": {},
++          "set": {
++            "of": [
++              {
++                "prop": "kit.school.desk_group",
++                "variant": 1,
++                "at": [
++                  -1.8,
++                  0,
++                  0
++                ],
++                "turn": 1
++              },
++              {
++                "prop": "kit.school.table_group",
++                "variant": 1,
++                "at": [
++                  2.1,
++                  0,
++                  0
++                ],
++                "turn": 1
++              },
++              {
++                "prop": "kit.board.chalk",
++                "variant": 1,
++                "at": [
++                  3.89,
++                  1.05,
++                  0
++                ],
++                "turn": 3
++              },
++              {
++                "prop": "kit.sign.honours",
++                "variant": 1,
++                "at": [
++                  -3.89,
++                  1.1,
++                  0
++                ],
++                "turn": 1
++              }
++            ]
++          }
++        },
++        {
++          "index": 2,
++          "name": "books",
++          "seed": 42023,
++          "look": {},
++          "set": {
++            "of": [
++              {
++                "prop": "kit.school.desk_group",
++                "variant": 2,
++                "at": [
++                  -1.8,
++                  0,
++                  0
++                ],
++                "turn": 1
++              },
++              {
++                "prop": "kit.school.table_group",
++                "variant": 2,
++                "at": [
++                  2.1,
++                  0,
++                  0
++                ],
++                "turn": 1
++              },
++              {
++                "prop": "kit.board.chalk",
++                "variant": 0,
++                "at": [
++                  3.89,
++                  1.05,
++                  0
++                ],
++                "turn": 3
++              },
++              {
++                "prop": "kit.sign.crest_wall",
++                "variant": 0,
++                "at": [
++                  -3.91,
++                  1.15,
++                  0
++                ],
++                "turn": 1
++              }
++            ]
++          }
++        }
++      ]
+     }
+diff --git a/content/kitprops/school.json b/content/kitprops/school.json
+index 5aa7a0c576..9d6da62851 100644
+--- a/content/kitprops/school.json
++++ b/content/kitprops/school.json
+@@ -294,2 +294,172 @@
+       ]
++    },
++    {
++      "id": "kit.school.desk_group",
++      "displayName": "Officer's Desk with Chairs",
++      "category": "Furniture",
++      "assetVersion": 1,
++      "notes": {
++        "1": "First version (St. Jasper's, 2026-12; owner: \"make it look good and work\"): a pedestal desk 1.7 m long with a leather inlay, a swivel armchair behind it and two side chairs before it, as one prop. Three variants with the same pieces in the same places: 'orders' (walnut and green: a lamp, a telephone, trays, a cap), 'charts' (oak and blue: rolled charts, an ink stand, a cap) and 'books' (dark wood and red). Its sitter faces +z. Solid as the desk and each chair's seat and back."
++      },
++      "size": [
++        1.7,
++        1.2,
++        2.12
++      ],
++      "bounds": "within",
++      "surface": "wood",
++      "detail": "wood",
++      "generator": {
++        "kind": "schoolfittings"
++      },
++      "lods": [
++        {
++          "distance": 0
++        },
++        {
++          "distance": 12
++        },
++        {
++          "distance": 35
++        }
++      ],
++      "variants": [
++        {
++          "index": 0,
++          "name": "orders",
++          "seed": 44041,
++          "look": {
++            "wood": "#6b4a30",
++            "jitter": 0.08,
++            "grime": 0.25,
++            "seat": "#4f6b4a",
++            "inlay": "#2f4a36",
++            "leather": "#4a2f22",
++            "shade": "#2f5a3c",
++            "metal": "#b59a55",
++            "cap": "#2f3a2c"
++          },
++          "set": {
++            "item": "desk_group",
++            "things": "orders"
++          }
++        },
++        {
++          "index": 1,
++          "name": "charts",
++          "seed": 44042,
++          "look": {
++            "wood": "#a67c4e",
++            "jitter": 0.08,
++            "grime": 0.25,
++            "seat": "#46607c",
++            "inlay": "#2c3a5a",
++            "leather": "#5a3a28",
++            "shade": "#23262b",
++            "metal": "#b08d4a",
++            "cap": "#2c3350"
++          },
++          "set": {
++            "item": "desk_group",
++            "things": "charts"
++          }
++        },
++        {
++          "index": 2,
++          "name": "books",
++          "seed": 44043,
++          "look": {
++            "wood": "#4e382a",
++            "jitter": 0.08,
++            "grime": 0.25,
++            "seat": "#7c2f2b",
++            "inlay": "#5a2420",
++            "leather": "#6e4a34",
++            "shade": "#d8cfae",
++            "metal": "#b59a55"
++          },
++          "set": {
++            "item": "desk_group",
++            "things": "books"
++          }
++        }
++      ]
++    },
++    {
++      "id": "kit.school.table_group",
++      "displayName": "Long Table with Six Chairs",
++      "category": "Furniture",
++      "assetVersion": 1,
++      "notes": {
++        "1": "First version (St. Jasper's, 2026-12; owner: \"make it look good and work\"): a table 2.1 m long with three chairs pushed in on either long side, as one prop. Three variants with the same pieces in the same places: 'papers' (walnut and green: a sheet at every place, a jug and glasses), 'chart' (oak and blue: a chart of islands nobody will find, with markers of two sides, a rule and dividers) and 'books' (dark wood and red: stacks and open books). Solid as the table and what stands of each chair outside it."
++      },
++      "size": [
++        2.1,
++        1.05,
++        1.66
++      ],
++      "bounds": "within",
++      "surface": "wood",
++      "detail": "wood",
++      "generator": {
++        "kind": "schoolfittings"
++      },
++      "lods": [
++        {
++          "distance": 0
++        },
++        {
++          "distance": 12
++        },
++        {
++          "distance": 35
++        }
++      ],
++      "variants": [
++        {
++          "index": 0,
++          "name": "papers",
++          "seed": 44051,
++          "look": {
++            "wood": "#6b4a30",
++            "jitter": 0.08,
++            "grime": 0.25,
++            "seat": "#4f6b4a"
++          },
++          "set": {
++            "item": "table_group",
++            "things": "papers"
++          }
++        },
++        {
++          "index": 1,
++          "name": "chart",
++          "seed": 44052,
++          "look": {
++            "wood": "#a67c4e",
++            "jitter": 0.08,
++            "grime": 0.25,
++            "seat": "#46607c"
++          },
++          "set": {
++            "item": "table_group",
++            "things": "chart"
++          }
++        },
++        {
++          "index": 2,
++          "name": "books",
++          "seed": 44053,
++          "look": {
++            "wood": "#4e382a",
++            "jitter": 0.08,
++            "grime": 0.25,
++            "seat": "#7c2f2b"
++          },
++          "set": {
++            "item": "table_group",
++            "things": "books"
++          }
++        }
++      ]
+     }
+diff --git a/content/setpieces/campus.json b/content/setpieces/campus.json
+index 36480195b1..8a33e6f947 100644
+--- a/content/setpieces/campus.json
++++ b/content/setpieces/campus.json
+@@ -85,3 +85,3 @@
+         {"kind":"prop","model":"kit.bookcase.wide","position":[0.0,0.0,-3.1],"yaw":0.0,"scale":1,"variant":1,"when":{"south":"registrar"}},
+-        {"kind":"prop","model":"kit.school.cabinet","position":[3.29,0.0,-2.2],"yaw":-1.570796,"scale":1,"variant":0,"unbreakable":true,"when":{"south":"registrar"}},
++        {"kind":"prop","model":"kit.school.cabinet","position":[3.29,0.0,-2.2],"yaw":-1.570796,"scale":1,"variant":0,"unbreakable":true,"when":{"south":"registrar","end":"open"}},
+         {"kind":"prop","model":"kit.seat.bench","position":[-0.6,0.0,-1.3],"yaw":-1.570796,"scale":1,"variant":2,"when":{"south":"registrar"}},
+@@ -95,3 +95,3 @@
+         {"kind":"prop","model":"kit.bookcase.wide","position":[0.0,0.0,-3.1],"yaw":0.0,"scale":1,"variant":1,"when":{"south":"commandant"}},
+-        {"kind":"prop","model":"kit.cabinet.trophy","position":[3.69,0.0,-2.2],"yaw":-1.570796,"scale":1,"when":{"south":"commandant"}},
++        {"kind":"prop","model":"kit.cabinet.trophy","position":[3.69,0.0,-2.2],"yaw":-1.570796,"scale":1,"when":{"south":"commandant","end":"open"}},
+         {"kind":"prop","model":"kit.school.wall","position":[-3.74,1.25,-0.5],"yaw":1.570796,"scale":1,"variant":3,"unbreakable":true,"when":{"south":"commandant"}},
+@@ -102,3 +102,3 @@
+         {"kind":"prop","model":"kit.school.cabinet","position":[-0.45,0.0,-2.4],"yaw":1.570796,"scale":1,"variant":0,"unbreakable":true,"when":{"south":"records"}},
+-        {"kind":"prop","model":"kit.bookcase.wide","position":[3.624,0.0,-1.79],"yaw":-1.570796,"scale":1,"variant":3,"when":{"south":"records"}},
++        {"kind":"prop","model":"kit.bookcase.wide","position":[3.624,0.0,-1.79],"yaw":-1.570796,"scale":1,"variant":3,"when":{"south":"records","end":"open"}},
+         {"kind":"prop","model":"kit.table.desk","position":[-2.2,0.0,1.6],"yaw":1.570796,"scale":1,"variant":3,"when":{"south":"records"}},
+@@ -106,3 +106,3 @@
+         {"kind":"prop","model":"kit.bin.waste","position":[-2.2,0.0,0.6],"yaw":0.0,"scale":1,"variant":2,"when":{"south":"records"}},
+-        {"kind":"prop","model":"kit.sign.honours","position":[3.89,1.0,0.7],"yaw":-1.570796,"scale":1,"variant":1,"unbreakable":true,"when":{"south":"records"}},
++        {"kind":"prop","model":"kit.sign.honours","position":[3.89,1.0,0.7],"yaw":-1.570796,"scale":1,"variant":1,"unbreakable":true,"when":{"south":"records","end":"open"}},
+         {"kind":"prop","model":"kit.library.rug","position":[-1.97,0.0,-0.46],"yaw":1.570796,"scale":1,"variant":1,"when":{"south":"meeting"}},
+@@ -112,4 +112,4 @@
+         {"kind":"prop","model":"kit.bookcase.wide","position":[0.0,0.0,-3.1],"yaw":0.0,"scale":1,"variant":1,"when":{"south":"meeting"}},
+-        {"kind":"prop","model":"kit.school.wall","position":[3.74,1.25,-1.1],"yaw":-1.570796,"scale":1,"variant":2,"unbreakable":true,"when":{"south":"meeting"}},
+-        {"kind":"prop","model":"kit.school.wall","position":[3.74,1.25,0.5],"yaw":-1.570796,"scale":1,"variant":3,"unbreakable":true,"when":{"south":"meeting"}},
++        {"kind":"prop","model":"kit.school.wall","position":[3.74,1.25,-1.1],"yaw":-1.570796,"scale":1,"variant":2,"unbreakable":true,"when":{"south":"meeting","end":"open"}},
++        {"kind":"prop","model":"kit.school.wall","position":[3.74,1.25,0.5],"yaw":-1.570796,"scale":1,"variant":3,"unbreakable":true,"when":{"south":"meeting","end":"open"}},
+         {"kind":"prop","model":"kit.school.wall","position":[-3.6,0.0,-2.65],"yaw":1.570796,"scale":1,"variant":4,"unbreakable":true,"when":{"south":"meeting"}},
+@@ -120,5 +120,5 @@
+         {"kind":"prop","model":"kit.cabinet.trophy","position":[0.28,0.0,-3.17],"yaw":0.0,"scale":1,"when":{"south":"waiting"}},
+-        {"kind":"prop","model":"kit.school.pictures","position":[3.905,1.46,-1.25],"yaw":-1.570796,"scale":1,"variant":1,"unbreakable":true,"when":{"south":"waiting"}},
++        {"kind":"prop","model":"kit.school.pictures","position":[3.905,1.46,-1.25],"yaw":-1.570796,"scale":1,"variant":1,"unbreakable":true,"when":{"south":"waiting","end":"open"}},
+         {"kind":"prop","model":"kit.school.wall","position":[-3.74,1.25,-0.9],"yaw":1.570796,"scale":1,"variant":2,"unbreakable":true,"when":{"south":"waiting"}},
+-        {"kind":"prop","model":"kit.seat.bench","position":[3.74,0.0,-2.6],"yaw":-1.570796,"scale":1,"variant":2,"when":{"south":"waiting"}},
++        {"kind":"prop","model":"kit.seat.bench","position":[3.74,0.0,-2.6],"yaw":-1.570796,"scale":1,"variant":2,"when":{"south":"waiting","end":"open"}},
+         {"kind":"prop","model":"kit.bin.waste","position":[-3.7,0.0,0.4],"yaw":0.0,"scale":1,"variant":2,"when":{"south":"waiting"}},
+@@ -129,5 +129,5 @@
+         {"kind":"prop","model":"kit.school.cabinet","position":[0.0,0.0,-2.77],"yaw":0.0,"scale":1,"variant":2,"unbreakable":true,"when":{"south":"duty"}},
+-        {"kind":"prop","model":"kit.school.wall","position":[3.74,1.0,-0.9],"yaw":-1.570796,"scale":1,"variant":0,"unbreakable":true,"when":{"south":"duty"}},
+-        {"kind":"prop","model":"kit.seat.bench","position":[3.74,0.0,-1.3],"yaw":-1.570796,"scale":1,"variant":2,"when":{"south":"duty"}},
+-        {"kind":"prop","model":"kit.seat.bench","position":[3.74,0.0,-2.4],"yaw":-1.570796,"scale":1,"variant":2,"when":{"south":"duty"}},
++        {"kind":"prop","model":"kit.school.wall","position":[3.74,1.0,-0.9],"yaw":-1.570796,"scale":1,"variant":0,"unbreakable":true,"when":{"south":"duty","end":"open"}},
++        {"kind":"prop","model":"kit.seat.bench","position":[3.74,0.0,-1.3],"yaw":-1.570796,"scale":1,"variant":2,"when":{"south":"duty","end":"open"}},
++        {"kind":"prop","model":"kit.seat.bench","position":[3.74,0.0,-2.4],"yaw":-1.570796,"scale":1,"variant":2,"when":{"south":"duty","end":"open"}},
+         {"kind":"prop","model":"kit.bin.waste","position":[-1.2,0.0,1.05],"yaw":0.0,"scale":1,"variant":2,"when":{"south":"duty"}},
+@@ -138,3 +138,3 @@
+         {"kind":"prop","model":"kit.bookcase.wide","position":[0.0,0.0,11.1],"yaw":3.141593,"scale":1,"variant":1,"when":{"offices":"open","north":"registrar"}},
+-        {"kind":"prop","model":"kit.school.cabinet","position":[3.29,0.0,10.2],"yaw":-1.570797,"scale":1,"variant":0,"unbreakable":true,"when":{"offices":"open","north":"registrar"}},
++        {"kind":"prop","model":"kit.school.cabinet","position":[3.29,0.0,10.2],"yaw":-1.570797,"scale":1,"variant":0,"unbreakable":true,"when":{"offices":"open","north":"registrar","end":"open"}},
+         {"kind":"prop","model":"kit.seat.bench","position":[-0.6,0.0,9.3],"yaw":-1.570797,"scale":1,"variant":2,"when":{"offices":"open","north":"registrar"}},
+@@ -148,3 +148,3 @@
+         {"kind":"prop","model":"kit.bookcase.wide","position":[0.0,0.0,11.1],"yaw":3.141593,"scale":1,"variant":1,"when":{"offices":"open","north":"commandant"}},
+-        {"kind":"prop","model":"kit.cabinet.trophy","position":[3.69,0.0,10.2],"yaw":-1.570797,"scale":1,"when":{"offices":"open","north":"commandant"}},
++        {"kind":"prop","model":"kit.cabinet.trophy","position":[3.69,0.0,10.2],"yaw":-1.570797,"scale":1,"when":{"offices":"open","north":"commandant","end":"open"}},
+         {"kind":"prop","model":"kit.school.wall","position":[-3.74,1.25,8.5],"yaw":1.570797,"scale":1,"variant":3,"unbreakable":true,"when":{"offices":"open","north":"commandant"}},
+@@ -155,3 +155,3 @@
+         {"kind":"prop","model":"kit.school.cabinet","position":[-0.45,0.0,10.4],"yaw":1.570797,"scale":1,"variant":0,"unbreakable":true,"when":{"offices":"open","north":"records"}},
+-        {"kind":"prop","model":"kit.bookcase.wide","position":[3.624,0.0,9.79],"yaw":-1.570797,"scale":1,"variant":3,"when":{"offices":"open","north":"records"}},
++        {"kind":"prop","model":"kit.bookcase.wide","position":[3.624,0.0,9.79],"yaw":-1.570797,"scale":1,"variant":3,"when":{"offices":"open","north":"records","end":"open"}},
+         {"kind":"prop","model":"kit.table.desk","position":[-2.2,0.0,6.4],"yaw":1.570797,"scale":1,"variant":3,"when":{"offices":"open","north":"records"}},
+@@ -159,3 +159,3 @@
+         {"kind":"prop","model":"kit.bin.waste","position":[-2.2,0.0,7.4],"yaw":3.141593,"scale":1,"variant":2,"when":{"offices":"open","north":"records"}},
+-        {"kind":"prop","model":"kit.sign.honours","position":[3.89,1.0,7.3],"yaw":-1.570797,"scale":1,"variant":1,"unbreakable":true,"when":{"offices":"open","north":"records"}},
++        {"kind":"prop","model":"kit.sign.honours","position":[3.89,1.0,7.3],"yaw":-1.570797,"scale":1,"variant":1,"unbreakable":true,"when":{"offices":"open","north":"records","end":"open"}},
+         {"kind":"prop","model":"kit.library.rug","position":[-1.97,0.0,8.46],"yaw":1.570797,"scale":1,"variant":1,"when":{"offices":"open","north":"meeting"}},
+@@ -165,4 +165,4 @@
+         {"kind":"prop","model":"kit.bookcase.wide","position":[0.0,0.0,11.1],"yaw":3.141593,"scale":1,"variant":1,"when":{"offices":"open","north":"meeting"}},
+-        {"kind":"prop","model":"kit.school.wall","position":[3.74,1.25,9.1],"yaw":-1.570797,"scale":1,"variant":2,"unbreakable":true,"when":{"offices":"open","north":"meeting"}},
+-        {"kind":"prop","model":"kit.school.wall","position":[3.74,1.25,7.5],"yaw":-1.570797,"scale":1,"variant":3,"unbreakable":true,"when":{"offices":"open","north":"meeting"}},
++        {"kind":"prop","model":"kit.school.wall","position":[3.74,1.25,9.1],"yaw":-1.570797,"scale":1,"variant":2,"unbreakable":true,"when":{"offices":"open","north":"meeting","end":"open"}},
++        {"kind":"prop","model":"kit.school.wall","position":[3.74,1.25,7.5],"yaw":-1.570797,"scale":1,"variant":3,"unbreakable":true,"when":{"offices":"open","north":"meeting","end":"open"}},
+         {"kind":"prop","model":"kit.school.wall","position":[-3.6,0.0,10.65],"yaw":1.570797,"scale":1,"variant":4,"unbreakable":true,"when":{"offices":"open","north":"meeting"}},
+@@ -173,5 +173,5 @@
+         {"kind":"prop","model":"kit.cabinet.trophy","position":[0.28,0.0,11.17],"yaw":3.141593,"scale":1,"when":{"offices":"open","north":"waiting"}},
+-        {"kind":"prop","model":"kit.school.pictures","position":[3.905,1.46,9.25],"yaw":-1.570797,"scale":1,"variant":1,"unbreakable":true,"when":{"offices":"open","north":"waiting"}},
++        {"kind":"prop","model":"kit.school.pictures","position":[3.905,1.46,9.25],"yaw":-1.570797,"scale":1,"variant":1,"unbreakable":true,"when":{"offices":"open","north":"waiting","end":"open"}},
+         {"kind":"prop","model":"kit.school.wall","position":[-3.74,1.25,8.9],"yaw":1.570797,"scale":1,"variant":2,"unbreakable":true,"when":{"offices":"open","north":"waiting"}},
+-        {"kind":"prop","model":"kit.seat.bench","position":[3.74,0.0,10.6],"yaw":-1.570797,"scale":1,"variant":2,"when":{"offices":"open","north":"waiting"}},
++        {"kind":"prop","model":"kit.seat.bench","position":[3.74,0.0,10.6],"yaw":-1.570797,"scale":1,"variant":2,"when":{"offices":"open","north":"waiting","end":"open"}},
+         {"kind":"prop","model":"kit.bin.waste","position":[-3.7,0.0,7.6],"yaw":3.141593,"scale":1,"variant":2,"when":{"offices":"open","north":"waiting"}},
+@@ -182,5 +182,5 @@
+         {"kind":"prop","model":"kit.school.cabinet","position":[0.0,0.0,10.77],"yaw":3.141593,"scale":1,"variant":2,"unbreakable":true,"when":{"offices":"open","north":"duty"}},
+-        {"kind":"prop","model":"kit.school.wall","position":[3.74,1.0,8.9],"yaw":-1.570797,"scale":1,"variant":0,"unbreakable":true,"when":{"offices":"open","north":"duty"}},
+-        {"kind":"prop","model":"kit.seat.bench","position":[3.74,0.0,9.3],"yaw":-1.570797,"scale":1,"variant":2,"when":{"offices":"open","north":"duty"}},
+-        {"kind":"prop","model":"kit.seat.bench","position":[3.74,0.0,10.4],"yaw":-1.570797,"scale":1,"variant":2,"when":{"offices":"open","north":"duty"}},
++        {"kind":"prop","model":"kit.school.wall","position":[3.74,1.0,8.9],"yaw":-1.570797,"scale":1,"variant":0,"unbreakable":true,"when":{"offices":"open","north":"duty","end":"open"}},
++        {"kind":"prop","model":"kit.seat.bench","position":[3.74,0.0,9.3],"yaw":-1.570797,"scale":1,"variant":2,"when":{"offices":"open","north":"duty","end":"open"}},
++        {"kind":"prop","model":"kit.seat.bench","position":[3.74,0.0,10.4],"yaw":-1.570797,"scale":1,"variant":2,"when":{"offices":"open","north":"duty","end":"open"}},
+         {"kind":"prop","model":"kit.bin.waste","position":[-1.2,0.0,6.95],"yaw":3.141593,"scale":1,"variant":2,"when":{"offices":"open","north":"duty"}},
+@@ -189,3 +189,25 @@
+         {"kind":"block","name":"Framed picture","position":[-3.2,1.61,5.165],"size":[0.5,0.63,0.05],"material":"core.pbr_plaster_white","tint":"#d9cfb4","when":{"fit":"fronts","hall":"reception","pictures":["officers","scenes"]}},
+-        {"kind":"block","name":"Framed picture","position":[0.55,1.61,5.165],"size":[0.4,0.53,0.05],"material":"core.pbr_plaster_white","tint":"#8a9a8c","when":{"fit":"fronts","hall":"reception","pictures":["officers","scenes"]}}
++        {"kind":"block","name":"Framed picture","position":[0.55,1.61,5.165],"size":[0.4,0.53,0.05],"material":"core.pbr_plaster_white","tint":"#8a9a8c","when":{"fit":"fronts","hall":"reception","pictures":["officers","scenes"]}},
++        {"kind":"prop","model":"kit.school.cabinet","position":[2.85,0.0,-2.2],"yaw":-1.570796,"scale":1,"variant":0,"unbreakable":true,"when":{"south":"registrar","end":"east"}},
++        {"kind":"prop","model":"kit.cabinet.trophy","position":[3.25,0.0,-2.2],"yaw":-1.570796,"scale":1,"when":{"south":"commandant","end":"east"}},
++        {"kind":"prop","model":"kit.bookcase.wide","position":[3.184,0.0,-1.79],"yaw":-1.570796,"scale":1,"variant":3,"when":{"south":"records","end":"east"}},
++        {"kind":"prop","model":"kit.sign.honours","position":[3.45,1.0,0.7],"yaw":-1.570796,"scale":1,"variant":1,"unbreakable":true,"when":{"south":"records","end":"east"}},
++        {"kind":"prop","model":"kit.school.wall","position":[3.3,1.25,-1.1],"yaw":-1.570796,"scale":1,"variant":2,"unbreakable":true,"when":{"south":"meeting","end":"east"}},
++        {"kind":"prop","model":"kit.school.wall","position":[3.3,1.25,0.5],"yaw":-1.570796,"scale":1,"variant":3,"unbreakable":true,"when":{"south":"meeting","end":"east"}},
++        {"kind":"prop","model":"kit.school.pictures","position":[3.465,1.46,-1.25],"yaw":-1.570796,"scale":1,"variant":1,"unbreakable":true,"when":{"south":"waiting","end":"east"}},
++        {"kind":"prop","model":"kit.seat.bench","position":[3.3,0.0,-2.6],"yaw":-1.570796,"scale":1,"variant":2,"when":{"south":"waiting","end":"east"}},
++        {"kind":"prop","model":"kit.school.wall","position":[3.3,1.0,-0.9],"yaw":-1.570796,"scale":1,"variant":0,"unbreakable":true,"when":{"south":"duty","end":"east"}},
++        {"kind":"prop","model":"kit.seat.bench","position":[3.3,0.0,-1.3],"yaw":-1.570796,"scale":1,"variant":2,"when":{"south":"duty","end":"east"}},
++        {"kind":"prop","model":"kit.seat.bench","position":[3.3,0.0,-2.4],"yaw":-1.570796,"scale":1,"variant":2,"when":{"south":"duty","end":"east"}},
++        {"kind":"prop","model":"kit.school.cabinet","position":[2.85,0.0,10.2],"yaw":-1.570797,"scale":1,"variant":0,"unbreakable":true,"when":{"offices":"open","north":"registrar","end":"east"}},
++        {"kind":"prop","model":"kit.cabinet.trophy","position":[3.25,0.0,10.2],"yaw":-1.570797,"scale":1,"when":{"offices":"open","north":"commandant","end":"east"}},
++        {"kind":"prop","model":"kit.bookcase.wide","position":[3.184,0.0,9.79],"yaw":-1.570797,"scale":1,"variant":3,"when":{"offices":"open","north":"records","end":"east"}},
++        {"kind":"prop","model":"kit.sign.honours","position":[3.45,1.0,7.3],"yaw":-1.570797,"scale":1,"variant":1,"unbreakable":true,"when":{"offices":"open","north":"records","end":"east"}},
++        {"kind":"prop","model":"kit.school.wall","position":[3.3,1.25,9.1],"yaw":-1.570797,"scale":1,"variant":2,"unbreakable":true,"when":{"offices":"open","north":"meeting","end":"east"}},
++        {"kind":"prop","model":"kit.school.wall","position":[3.3,1.25,7.5],"yaw":-1.570797,"scale":1,"variant":3,"unbreakable":true,"when":{"offices":"open","north":"meeting","end":"east"}},
++        {"kind":"prop","model":"kit.school.pictures","position":[3.465,1.46,9.25],"yaw":-1.570797,"scale":1,"variant":1,"unbreakable":true,"when":{"offices":"open","north":"waiting","end":"east"}},
++        {"kind":"prop","model":"kit.seat.bench","position":[3.3,0.0,10.6],"yaw":-1.570797,"scale":1,"variant":2,"when":{"offices":"open","north":"waiting","end":"east"}},
++        {"kind":"prop","model":"kit.school.wall","position":[3.3,1.0,8.9],"yaw":-1.570797,"scale":1,"variant":0,"unbreakable":true,"when":{"offices":"open","north":"duty","end":"east"}},
++        {"kind":"prop","model":"kit.seat.bench","position":[3.3,0.0,9.3],"yaw":-1.570797,"scale":1,"variant":2,"when":{"offices":"open","north":"duty","end":"east"}},
++        {"kind":"prop","model":"kit.seat.bench","position":[3.3,0.0,10.4],"yaw":-1.570797,"scale":1,"variant":2,"when":{"offices":"open","north":"duty","end":"east"}}
+       ],
+@@ -1887,2 +1909,3 @@
+       "ports": [{"side":"W","cell":[0,0],"level":0,"kind":"opening"},{"side":"W","cell":[0,1],"level":0,"kind":"opening"},{"side":"E","cell":[1,0],"level":0,"kind":"opening"},{"side":"E","cell":[1,1],"level":0,"kind":"opening"},{"side":"W","cell":[0,0],"level":1,"kind":"opening"},{"side":"W","cell":[0,1],"level":1,"kind":"opening"},{"side":"E","cell":[1,0],"level":1,"kind":"opening"},{"side":"E","cell":[1,1],"level":1,"kind":"opening"},{"side":"W","cell":[0,0],"level":2,"kind":"opening"},{"side":"W","cell":[0,1],"level":2,"kind":"opening"},{"side":"E","cell":[1,0],"level":2,"kind":"opening"},{"side":"E","cell":[1,1],"level":2,"kind":"opening"},{"side":"S","cell":[0,-1],"level":0,"kind":"door"},{"side":"S","cell":[1,-1],"level":0,"kind":"door"}],
++      "options": [{"name":"offices","label":"Offices and landings","choices":[{"value":"single","label":"One door, one desk","blurb":"Each office has one door, a desk, a bookcase and a board; the landings are bare."},{"value":"double","label":"Two doors, furnished","blurb":"Each office has two doors, an officer's desk at one end and a long table at the other, another office on every floor; trophies and pictures on the landings."}]}],
+       "notes": {"design":"The middle of a long barracks hall (docs/map-briefs/st_johns, BUILDINGS.md). It fits where the Hall Centre (3 floors) fits: the same cells, the same mouths to the Dorm Bays beside it on every floor; a Round Corner Turret goes in the cell either side of its front. The front is one Hall Front tile. Behind it on every floor: the hall, shut fire doors across it (they cut its line of sight; the way on leads through the stair's landing), the stair along its front side (a Side Stair, one straight flight over the other), a washroom beside the stair, and across from the stair the officer's office between two cadets' rooms. The front block's ground floor is the entrance hall with a duty room and a visitors' room; its upper floors are an officer's home each, its door beside the stair: a living room behind the band of small windows or in the bay, a bedroom, a kitchen. Its ends have no walls of their own: the Dorm Bays beside it close them."},
+@@ -1900,3 +1923,3 @@
+         {"kind":"tile","tile":"core.room","x":1,"y":1,"z":2,"rotation":0,"edges":{"0,0,0:N":"windows_sash","0,0,0:S":"open","0,0,0:E":"open","0,0,0:W":"open"},"glass":{"0,0,0:N":{"role":"glass"}},"surfaces":{"floor":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"walls":{"material":"core.pbr_plaster_white"},"solids":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"underside":{"material":"core.pbr_plaster_white"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"facade":{"role":"facade"},"ceiling":"roof"}},
+-        {"kind":"block","name":"Rooms' wall, ground floor","position":[4.0,0.0,5.56],"size":[16.0,3.5,0.72],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":-6.0},{"style":"door_room","at":0.0},{"style":"door_room","at":6.0}]},
++        {"kind":"block","name":"Rooms' wall, ground floor","position":[4.0,0.0,5.56],"size":[16.0,3.5,0.72],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":-6.0},{"style":"door_room","at":0.0},{"style":"door_room","at":6.0}],"when":{"offices":"single"}},
+         {"kind":"block","name":"Hall wall, ground floor","position":[4.0,0.0,2.44],"size":[16.0,3.5,0.72],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":-6.9},{"style":"arch_segmental","at":-0.6},{"style":"door_room","at":5.2}]},
+@@ -1910,3 +1933,3 @@
+         {"kind":"block","name":"Room wall","position":[7.65,0.0,-7.8],"size":[0.2,3.5,7.4],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":-1.2}]},
+-        {"kind":"block","name":"Rooms' wall, first floor","position":[4.0,4.0,5.56],"size":[16.0,3.5,0.72],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":-6.0},{"style":"door_room","at":0.0},{"style":"door_room","at":6.0}]},
++        {"kind":"block","name":"Rooms' wall, first floor","position":[4.0,4.0,5.56],"size":[16.0,3.5,0.72],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":-6.0},{"style":"door_room","at":0.0},{"style":"door_room","at":6.0}],"when":{"offices":"single"}},
+         {"kind":"block","name":"Hall wall, first floor","position":[4.0,4.0,2.44],"size":[16.0,3.5,0.72],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":-6.9},{"style":"arch_segmental","at":-0.6},{"style":"door_room","at":5.2}]},
+@@ -1920,3 +1943,3 @@
+         {"kind":"block","name":"Room wall","position":[7.65,4.0,-7.8],"size":[0.2,3.5,7.4],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":1.9}]},
+-        {"kind":"block","name":"Rooms' wall, top floor","position":[4.0,8.0,5.56],"size":[16.0,3.5,0.72],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":-6.0},{"style":"door_room","at":0.0},{"style":"door_room","at":6.0}]},
++        {"kind":"block","name":"Rooms' wall, top floor","position":[4.0,8.0,5.56],"size":[16.0,3.5,0.72],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":-6.0},{"style":"door_room","at":0.0},{"style":"door_room","at":6.0}],"when":{"offices":"single"}},
+         {"kind":"block","name":"Hall wall, top floor","position":[4.0,8.0,2.44],"size":[16.0,3.5,0.72],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":-6.9},{"style":"arch_segmental","at":-0.6},{"style":"door_room","at":5.2}]},
+@@ -1948,7 +1971,7 @@
+         {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[8.39,0.0,7.3],"yaw":1.570796,"scale":1,"variant":0},
+-        {"kind":"prop","model":"kit.door.oak_open","position":[4.0,0.0,6.18],"yaw":0.0,"scale":1,"variant":0},
+-        {"kind":"prop","model":"kit.table.desk","position":[4.0,0.0,9.5],"yaw":3.141593,"scale":1,"variant":1},
+-        {"kind":"prop","model":"kit.seat.office","position":[4.0,0.0,10.5],"yaw":3.141593,"scale":1,"variant":1},
+-        {"kind":"prop","model":"kit.bookcase.wide","position":[0.38,0.0,8.4],"yaw":1.570796,"scale":1,"variant":3},
+-        {"kind":"prop","model":"kit.board.chalk","position":[7.89,1.0,8.6],"yaw":-1.570796,"scale":1,"variant":0},
++        {"kind":"prop","model":"kit.door.oak_open","position":[4.0,0.0,6.18],"yaw":0.0,"scale":1,"variant":0,"when":{"offices":"single"}},
++        {"kind":"prop","model":"kit.table.desk","position":[4.0,0.0,9.5],"yaw":3.141593,"scale":1,"variant":1,"when":{"offices":"single"}},
++        {"kind":"prop","model":"kit.seat.office","position":[4.0,0.0,10.5],"yaw":3.141593,"scale":1,"variant":1,"when":{"offices":"single"}},
++        {"kind":"prop","model":"kit.bookcase.wide","position":[0.38,0.0,8.4],"yaw":1.570796,"scale":1,"variant":3,"when":{"offices":"single"}},
++        {"kind":"prop","model":"kit.board.chalk","position":[7.89,1.0,8.6],"yaw":-1.570796,"scale":1,"variant":0,"when":{"offices":"single"}},
+         {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[11.61,0.0,-0.6],"yaw":-1.570796,"scale":1,"variant":0},
+@@ -1970,7 +1993,7 @@
+         {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[8.39,4.0,7.3],"yaw":1.570796,"scale":1,"variant":0},
+-        {"kind":"prop","model":"kit.door.oak_open","position":[4.0,4.0,6.18],"yaw":0.0,"scale":1,"variant":0},
+-        {"kind":"prop","model":"kit.table.desk","position":[4.0,4.0,9.5],"yaw":3.141593,"scale":1,"variant":1},
+-        {"kind":"prop","model":"kit.seat.office","position":[4.0,4.0,10.5],"yaw":3.141593,"scale":1,"variant":1},
+-        {"kind":"prop","model":"kit.bookcase.wide","position":[0.38,4.0,8.4],"yaw":1.570796,"scale":1,"variant":2},
+-        {"kind":"prop","model":"kit.board.chalk","position":[7.89,5.0,8.6],"yaw":-1.570796,"scale":1,"variant":0},
++        {"kind":"prop","model":"kit.door.oak_open","position":[4.0,4.0,6.18],"yaw":0.0,"scale":1,"variant":0,"when":{"offices":"single"}},
++        {"kind":"prop","model":"kit.table.desk","position":[4.0,4.0,9.5],"yaw":3.141593,"scale":1,"variant":1,"when":{"offices":"single"}},
++        {"kind":"prop","model":"kit.seat.office","position":[4.0,4.0,10.5],"yaw":3.141593,"scale":1,"variant":1,"when":{"offices":"single"}},
++        {"kind":"prop","model":"kit.bookcase.wide","position":[0.38,4.0,8.4],"yaw":1.570796,"scale":1,"variant":2,"when":{"offices":"single"}},
++        {"kind":"prop","model":"kit.board.chalk","position":[7.89,5.0,8.6],"yaw":-1.570796,"scale":1,"variant":0,"when":{"offices":"single"}},
+         {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[11.61,4.0,-0.6],"yaw":-1.570796,"scale":1,"variant":0},
+@@ -1992,7 +2015,7 @@
+         {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[8.39,8.0,7.3],"yaw":1.570796,"scale":1,"variant":0},
+-        {"kind":"prop","model":"kit.door.oak_open","position":[4.0,8.0,6.18],"yaw":0.0,"scale":1,"variant":0},
+-        {"kind":"prop","model":"kit.table.desk","position":[4.0,8.0,9.5],"yaw":3.141593,"scale":1,"variant":1},
+-        {"kind":"prop","model":"kit.seat.office","position":[4.0,8.0,10.5],"yaw":3.141593,"scale":1,"variant":1},
+-        {"kind":"prop","model":"kit.bookcase.wide","position":[0.38,8.0,8.4],"yaw":1.570796,"scale":1,"variant":3},
+-        {"kind":"prop","model":"kit.board.chalk","position":[7.89,9.0,8.6],"yaw":-1.570796,"scale":1,"variant":0},
++        {"kind":"prop","model":"kit.door.oak_open","position":[4.0,8.0,6.18],"yaw":0.0,"scale":1,"variant":0,"when":{"offices":"single"}},
++        {"kind":"prop","model":"kit.table.desk","position":[4.0,8.0,9.5],"yaw":3.141593,"scale":1,"variant":1,"when":{"offices":"single"}},
++        {"kind":"prop","model":"kit.seat.office","position":[4.0,8.0,10.5],"yaw":3.141593,"scale":1,"variant":1,"when":{"offices":"single"}},
++        {"kind":"prop","model":"kit.bookcase.wide","position":[0.38,8.0,8.4],"yaw":1.570796,"scale":1,"variant":3,"when":{"offices":"single"}},
++        {"kind":"prop","model":"kit.board.chalk","position":[7.89,9.0,8.6],"yaw":-1.570796,"scale":1,"variant":0,"when":{"offices":"single"}},
+         {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[11.61,8.0,-0.6],"yaw":-1.570796,"scale":1,"variant":0},
+@@ -2044,5 +2067,5 @@
+         {"kind":"prop","model":"kit.library.rug","position":[-1.65,8.0,-7.7],"yaw":0.0,"scale":1,"variant":0},
+-        {"kind":"prop","model":"kit.school.cabinet","position":[1.5,0.0,6.58],"yaw":0.0,"scale":1,"variant":0},
+-        {"kind":"prop","model":"kit.school.cabinet","position":[1.5,4.0,6.58],"yaw":0.0,"scale":1,"variant":0},
+-        {"kind":"prop","model":"kit.school.cabinet","position":[1.5,8.0,6.58],"yaw":0.0,"scale":1,"variant":0},
++        {"kind":"prop","model":"kit.school.cabinet","position":[1.5,0.0,6.58],"yaw":0.0,"scale":1,"variant":0,"when":{"offices":"single"}},
++        {"kind":"prop","model":"kit.school.cabinet","position":[1.5,4.0,6.58],"yaw":0.0,"scale":1,"variant":0,"when":{"offices":"single"}},
++        {"kind":"prop","model":"kit.school.cabinet","position":[1.5,8.0,6.58],"yaw":0.0,"scale":1,"variant":0,"when":{"offices":"single"}},
+         {"kind":"prop","model":"kit.school.cabinet","position":[-1.6,0.0,-4.76],"yaw":3.141593,"scale":1,"variant":0},
+@@ -2069,3 +2092,34 @@
+         {"kind":"block","name":"End partition","position":[11.97,8.0,8.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
+-        {"kind":"block","name":"End partition","position":[11.97,8.0,-0.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"}
++        {"kind":"block","name":"End partition","position":[11.97,8.0,-0.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
++        {"kind":"block","name":"Rooms' wall, ground floor","position":[4.0,0.0,5.56],"size":[16.0,3.5,0.72],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":-6.0},{"style":"door_room","at":-2.0},{"style":"door_room","at":2.0},{"style":"door_room","at":6.0}],"when":{"offices":"double"}},
++        {"kind":"prop","model":"kit.door.oak_open","position":[2.0,0.0,6.18],"yaw":0.0,"scale":1,"variant":0,"when":{"offices":"double"}},
++        {"kind":"prop","model":"kit.door.oak_open","position":[6.0,0.0,6.18],"yaw":0.0,"scale":1,"variant":0,"when":{"offices":"double"}},
++        {"kind":"prop","model":"kit.room.office","position":[4.0,0.0,9.25],"yaw":0.0,"scale":1,"variant":0,"when":{"offices":"double"}},
++        {"kind":"prop","model":"kit.library.rug","position":[2.2,0.0,9.25],"yaw":0.0,"scale":1,"variant":0,"when":{"offices":"double"}},
++        {"kind":"light","position":[4.0,3.3,8.7],"fixture":"ceiling","color":"#ffe9c4","intensity":0.9,"range":9,"when":{"offices":"double"}},
++        {"kind":"block","name":"Rooms' wall, first floor","position":[4.0,4.0,5.56],"size":[16.0,3.5,0.72],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":-6.0},{"style":"door_room","at":-2.0},{"style":"door_room","at":2.0},{"style":"door_room","at":6.0}],"when":{"offices":"double"}},
++        {"kind":"prop","model":"kit.door.oak_open","position":[2.0,4.0,6.18],"yaw":0.0,"scale":1,"variant":0,"when":{"offices":"double"}},
++        {"kind":"prop","model":"kit.door.oak_open","position":[6.0,4.0,6.18],"yaw":0.0,"scale":1,"variant":0,"when":{"offices":"double"}},
++        {"kind":"prop","model":"kit.room.office","position":[4.0,4.0,9.25],"yaw":3.141593,"scale":1,"variant":1,"when":{"offices":"double"}},
++        {"kind":"prop","model":"kit.library.rug","position":[5.8,4.0,9.25],"yaw":0.0,"scale":1,"variant":1,"when":{"offices":"double"}},
++        {"kind":"light","position":[4.0,7.3,8.7],"fixture":"ceiling","color":"#ffe9c4","intensity":0.9,"range":9,"when":{"offices":"double"}},
++        {"kind":"block","name":"Rooms' wall, top floor","position":[4.0,8.0,5.56],"size":[16.0,3.5,0.72],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":-6.0},{"style":"door_room","at":-2.0},{"style":"door_room","at":2.0},{"style":"door_room","at":6.0}],"when":{"offices":"double"}},
++        {"kind":"prop","model":"kit.door.oak_open","position":[2.0,8.0,6.18],"yaw":0.0,"scale":1,"variant":0,"when":{"offices":"double"}},
++        {"kind":"prop","model":"kit.door.oak_open","position":[6.0,8.0,6.18],"yaw":0.0,"scale":1,"variant":0,"when":{"offices":"double"}},
++        {"kind":"prop","model":"kit.room.office","position":[4.0,8.0,9.25],"yaw":0.0,"scale":1,"variant":2,"when":{"offices":"double"}},
++        {"kind":"prop","model":"kit.library.rug","position":[2.2,8.0,9.25],"yaw":0.0,"scale":1,"variant":0,"when":{"offices":"double"}},
++        {"kind":"light","position":[4.0,11.3,8.7],"fixture":"ceiling","color":"#ffe9c4","intensity":0.9,"range":9,"when":{"offices":"double"}},
++        {"kind":"prop","model":"kit.bookcase.tall","position":[4.0,0.0,11.2],"yaw":3.141593,"scale":1,"variant":2,"when":{"offices":"double"}},
++        {"kind":"prop","model":"kit.school.wall","position":[0.5,0.0,11.0],"yaw":3.141593,"scale":1,"variant":4,"when":{"offices":"double"}},
++        {"kind":"prop","model":"kit.school.wall","position":[4.0,5.35,11.295],"yaw":3.141593,"scale":1,"variant":0,"unbreakable":true,"when":{"offices":"double"}},
++        {"kind":"prop","model":"kit.bookcase.tall","position":[4.0,8.0,11.2],"yaw":3.141593,"scale":1,"variant":1,"when":{"offices":"double"}},
++        {"kind":"prop","model":"kit.sign.honours","position":[-3.885,5.1,-2.2],"yaw":1.570796,"scale":1,"variant":0,"when":{"offices":"double"}},
++        {"kind":"prop","model":"kit.cabinet.trophy","position":[6.39,4.0,-0.7],"yaw":-1.570796,"scale":1,"variant":0,"when":{"offices":"double"}},
++        {"kind":"prop","model":"kit.school.pictures","position":[6.61,9.45,-0.7],"yaw":-1.570796,"scale":1,"variant":0,"unbreakable":true,"when":{"offices":"double"}},
++        {"kind":"prop","model":"kit.seat.bench","position":[6.42,8.0,-1.11],"yaw":-1.570796,"scale":1,"variant":2,"when":{"offices":"double"}},
++        {"kind":"prop","model":"kit.seat.bench","position":[6.42,8.0,-0.29],"yaw":-1.570796,"scale":1,"variant":2,"when":{"offices":"double"}},
++        {"kind":"prop","model":"kit.sign.crest_wall","position":[-3.91,9.15,-2.2],"yaw":1.570796,"scale":1,"variant":0,"when":{"offices":"double"}},
++        {"kind":"prop","model":"kit.library.rug","position":[9.6,0.0,-7.7],"yaw":0.0,"scale":1,"variant":0,"when":{"offices":"double"}},
++        {"kind":"light","position":[9.6,3.3,-7.8],"fixture":"ceiling","color":"#ffe9c4","intensity":0.9,"range":8,"when":{"offices":"double"}},
++        {"kind":"light","position":[-1.6,3.3,-7.8],"fixture":"ceiling","color":"#ffe9c4","intensity":0.9,"range":8,"when":{"offices":"double"}}
+       ]
+diff --git a/docs/CONTENT_PIPELINE.md b/docs/CONTENT_PIPELINE.md
+index 92318a98e7..5cd2ae2297 100644
+--- a/docs/CONTENT_PIPELINE.md
++++ b/docs/CONTENT_PIPELINE.md
+@@ -1305,2 +1305,9 @@
+ format change.
++Rooms as one model (`content/kitprops/room.json`, `tools/content/kit/set.mjs`): a family of the generator `set` is other
++kit pieces put together, each with its place in the room, so a furnished room is one prop and one draw; its pieces share
++one material, and all its variants collide as the first one's boxes. `kit.room.cadet` (a cadets' room) and
++`kit.room.office` (an office 8 m wide: a desk with two chairs before it and a long table with six, the chalkboard over
++its end; variants duty desk, planning, registry, each with its own wall behind the desk). Every body size walks round
++both. Its two groups stand by themselves too: `kit.school.desk_group`, `kit.school.table_group`
++(`tools/content/kit/office.mjs`). The Barracks Centre's option Offices and landings uses them.
+ 
+diff --git a/packages/shared/test/setPieceRooms.test.ts b/packages/shared/test/setPieceRooms.test.ts
+index 880eabef10..2df7e26554 100644
+--- a/packages/shared/test/setPieceRooms.test.ts
++++ b/packages/shared/test/setPieceRooms.test.ts
+@@ -178,2 +178,22 @@
+ 
++describe('setpiece.admin_bay: its east end closed', () => {
++  // (The bookcases, benches and boards of six rooms stood 44 cm in the wall that closes it: they were placed for a hall that runs on.)
++  it.each(['office', ...BAYS['setpiece.admin_bay'].rooms])('%s: no furniture stands in that wall', (room) => {
++    const map = bay('setpiece.admin_bay', { south: room, north: room, end: 'east' });
++    const things = new Set(props(map).map((p) => p.id));
++    const walls = buildMapGeometry(map).filter((b) => b.kind !== 'prop' && !things.has(b.sourceId ?? '')).map((b) => boxBounds(b)).filter((b) => b.min[0] > 3.4 && b.max[0] - b.min[0] < 0.6 && b.max[1] > 0.3);
++    expect(walls.length).toBeGreaterThan(0);
++    const inside: string[] = [];
++    for (const b of [...propBoxes(map), ...propBoxes(map, true)]) {
++      const model = props(map).find((p) => p.id === b.sourceId)?.model ?? '';
++      if (model.startsWith('kit.door.')) continue;
++      const box = boxBounds(b);
++      for (const w of walls) if ([0, 1, 2].every((k) => Math.min(box.max[k]!, w.max[k]!) - Math.max(box.min[k]!, w.min[k]!) > 0.02)) inside.push(`${model} at x ${box.min[0].toFixed(2)} to ${box.max[0].toFixed(2)}, z ${box.min[2].toFixed(2)} to ${box.max[2].toFixed(2)}`);
++    }
++    expect(inside).toEqual([]);
++    // What hangs on it hangs before it: on the open bay's own wall it would be out of sight behind this one.
++    for (const p of props(map)) if (!p.model.startsWith('kit.door.')) expect(p.position[0], p.model).toBeLessThan(3.5);
++  });
++});
++
+ describe('setpiece.admin_bay: the corridor\'s pictures', () => {
+diff --git a/packages/shared/test/setPiecesCampus.test.ts b/packages/shared/test/setPiecesCampus.test.ts
+index 300088adff..643b5122e5 100644
+--- a/packages/shared/test/setPiecesCampus.test.ts
++++ b/packages/shared/test/setPiecesCampus.test.ts
+@@ -246,2 +246,4 @@
+     },
++    // Its offices with two doors: in at one, between desk and table to the windows, out at the other; the landings furnished.
++    { options: { offices: 'double' }, chains: [0, 4, 8].flatMap((y): P3[][] => [[[1, y, 4], [2, y, 7.2], [4.25, y, 7.7], [4.25, y, 10.3], [6, y, 7.2], [6.2, y, 4]], [[1, y, 4], [5.3, y, 0.4], [9.6, y, 1.2]]]) },
+   ],
+@@ -380,3 +382,3 @@
+ describe("the barracks hall's front (core.hall_front)", () => {
+-  const front = (rotation: Rotation = 0) => withPiece('setpiece.barracks_centre', rotation);
++  const front = (rotation: Rotation = 0, options?: Record<string, string>) => withPiece('setpiece.barracks_centre', rotation, false, options);
+ 
+@@ -396,5 +398,7 @@
+     const places: P3[] = [[-2.6, 0, -9], [10.6, 0, -9], ...rooms(0), ...rooms(4), ...home(4), ...rooms(8), ...home(8)];
+-    for (const shift of [0, 0.05, 0.1, 0.15]) {
+-      const nav = navOf(front(), shift);
+-      for (const p of places) for (const [a, b] of [[[4, 0, 4], p], [p, [4, 0, 4]]] as [P3, P3][]) expect(miss(nav, v(a), v(b)), `the grid moved by ${shift}: ${a} → ${b}`).toBeLessThan(1);
++    // (With two doors an office has its desk where the last spot but two lies: before it, at both doors and by the windows.)
++    const furnished: P3[] = [...places.filter(([x, , z]) => !(x === 2.2 && z === 8.4) && !(x === 4 && z === 7.2)), ...[0, 4, 8].flatMap((y): P3[] => [[2, y, 7.2], [6, y, 7.2], [4.25, y, 10.3], [5.3, y, 0.4]])];
++    for (const [options, spots] of [[undefined, places], [{ offices: 'double' }, furnished]] as [Record<string, string> | undefined, P3[]][]) for (const shift of [0, 0.05, 0.1, 0.15]) {
++      const nav = navOf(front(0, options), shift);
++      for (const p of spots) for (const [a, b] of [[[4, 0, 4], p], [p, [4, 0, 4]]] as [P3, P3][]) expect(miss(nav, v(a), v(b)), `the grid moved by ${shift}: ${a} → ${b}`).toBeLessThan(1);
+       nav.destroy();
+@@ -403,4 +407,30 @@
+ 
+-  it('brings its own end walls: two stand back to back where the next bay begins, and no furniture stands in them', () => {
+-    const map = front();
++  it("with two doors an office is no dead end: a body of any size walks in at one door and out at the other, round the desk and round the table, both ways", { timeout: 60_000 }, () => {
++    // (x and z of the piece; the first floor's furniture stands the other way round.)
++    const rounds: [string, [number, number][]][] = [
++      ['round the desk', [[4.27, 7.75], [2, 7.72], [0.62, 7.9], [0.62, 10.6], [2.6, 10.64], [3.5, 10.35], [4.27, 10], [4.27, 7.75]]],
++      ['round the table', [[4.27, 7.75], [4.27, 10], [4.75, 10.4], [5.5, 10.88], [7.38, 10.9], [7.41, 7.9], [6.4, 7.66], [4.27, 7.66]]],
++      ['through both doors', [[1.9, 4.2], [1.9, 6.6], [2.35, 7.72], [4.27, 7.72], [5.9, 7.2], [5.9, 4.2]]],
++    ];
++    const map = front(0, { offices: 'double' });
++    const physics = new PhysicsWorld([...buildMapGeometry(map), ...propBoxes(map, true), ...blockBoxes(map, true)], mapTerrainMesh(map));
++    const body = physics.createPlayerCollider();
++    const held: string[] = [];
++    for (const [size, { scale }] of Object.entries(BODY_SIZES)) for (const floor of [0, 1, 2]) for (const [name, round] of rounds) for (const way of [round, [...round].reverse()]) {
++      const points = way.map(([x, z]) => [floor === 1 && name !== 'through both doors' ? 8 - x : x, z] as const);
++      let s: MoveState = { pos: { x: points[0]![0], y: 4 * floor + 0.05, z: points[0]![1] }, velY: 0, grounded: true };
++      let next = 1;
++      for (let k = 0; k < 25 * TICK_RATE && next < points.length; k++) {
++        const [x, z] = points[next]!;
++        s = stepMovement(physics, body, s, { ...emptyInput(k), forward: 1, yaw: Math.atan2(x - s.pos.x, z - s.pos.z) }, 1, undefined, 1, { scale });
++        if (Math.hypot(s.pos.x - x, s.pos.z - z) < 0.12) next++;
++      }
++      if (next < points.length) held.push(`${size}, floor ${floor}, ${name}${way === round ? '' : ' the other way'}: held at ${s.pos.x.toFixed(2)}, ${s.pos.z.toFixed(2)}`);
++    }
++    physics.free();
++    expect(held).toEqual([]);
++  });
++
++  it.each([undefined, { offices: 'double' }])('brings its own end walls: two stand back to back where the next bay begins, and no furniture stands in them (%j)', (options) => {
++    const map = front(0, options);
+     const walls = map.entities.filter((e): e is Extract<MapDocument['entities'][number], { kind: 'block' }> => e.kind === 'block' && e.name === 'End partition');
+diff --git a/tools/content/kit/campus.mjs b/tools/content/kit/campus.mjs
+index 6a0d6a4301..dbc2c8ea3d 100644
+--- a/tools/content/kit/campus.mjs
++++ b/tools/content/kit/campus.mjs
+@@ -16,2 +16,3 @@
+ import { woodTone } from './crate.mjs';
++import { deskGroup, tableGroup } from './office.mjs';
+ import { detailCoords } from './glb.mjs';
+@@ -2582,2 +2583,7 @@
+   }
++  if (item === 'desk_group' || item === 'table_group') {
++    // An office's desk with its chairs, a long table with six: kit/office.mjs.
++    (item === 'desk_group' ? deskGroup : tableGroup)(m, seed, g, look, level, solids);
++    return done();
++  }
+   throw new Error(`school fittings: no item ${item}`);
+diff --git a/tools/content/kit/office.mjs b/tools/content/kit/office.mjs
+new file mode 100644
+index 0000000000..08de04454e
+--- /dev/null
++++ b/tools/content/kit/office.mjs
+@@ -0,0 +1,378 @@
++// An office's furniture in two groups (St. Jasper's, 2026-12; the owner: "make it look good and work"): kit families
++// `kit.school.desk_group` and `kit.school.table_group`, items of the generator `schoolfittings` (kit/campus.mjs). Each is
++// one piece because a room of single desks and chairs costs one of a map's props a chair, and because nine chairs keep
++// more triangles from afar than a whole room should: here the far levels are drawn for the group.
++//
++// `desk_group`: a pedestal desk 1.7 m long with a leather inlay, a swivel armchair behind it (at -z, its sitter faces
++// +z) and two side chairs before it (at +z, facing the desk). `table_group`: a table 2.4 m long (along x) with three
++// chairs pushed in on either long side. On the tops lies what the variant names (`g.things`): a desk's `orders` (lamp,
++// telephone, trays, a cap), `charts` (lamp, rolled charts, a cap, an ink stand) or `books`; a table's `papers`, `chart`
++// (a chart of islands nobody will find, with markers) or `books`. No writing, no mark, no real place; nothing glows.
++//
++// Every variant stands in the same places, so a family has one collision: the desk or the table to its top, a chair as
++// its seat and its back (a chair pushed in: what is left of it outside the table).
++//
++// Level 1 keeps the tops, the chairs' outline and the largest things; level 2 keeps the tops, the seats and the backs.
++
++import { rng } from '../env/rng.mjs';
++import { Mesh, bar, box, cyl, hex, lathe, pad, quadN, scale3, triN } from './geom.mjs';
++import { woodTone } from './crate.mjs';
++
++/** How high a desk's and a table's top lies (m). */
++const TOP = 0.78;
++const DESK = [0.85, 0.43];
++const LONG = [1.05, 0.475];
++/** How far a chair's top rail stands out past its posts (m): their ends in one plane would shimmer. */
++const RAIL = 0.004;
++/** Where a pushed-in chair's back ends, from the table's middle line (m), and where the three stand along it. */
++const TUCKED = 0.805;
++const THREE = [-0.66, 0, 0.66];
++
++/** `sub`, turned by `yaw` about y and moved, added to `m`. */
++function put(m, sub, x, y, z, yaw = 0) {
++  const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
++  const o = m.vertexCount;
++  for (let i = 0; i < sub.P.length; i += 3) {
++    const [px, py, pz, nx, ny, nz] = [sub.P[i], sub.P[i + 1], sub.P[i + 2], sub.N[i], sub.N[i + 1], sub.N[i + 2]];
++    m.vertex([px * c + pz * s + x, py + y, -px * s + pz * c + z], [nx * c + nz * s, ny, -nx * s + nz * c], [0, 0], [sub.C[i], sub.C[i + 1], sub.C[i + 2]]);
++  }
++  for (const i of sub.I) m.I.push(i + o);
++}
++
++/** A side chair facing +z, its seat's middle over the origin; `tucked`: its front stands under a table. */
++function sideChair(wood, seat, level, tucked = false) {
++  const m = new Mesh();
++  const [w, d] = [0.205, 0.2];
++  const back = scale3(wood, 1.05);
++  if (level >= 2) {
++    box(m, [-w, tucked ? 0.3 : 0.44, -d - 0.02], [w, 0.95, -d + 0.02], back, tucked ? ['ny', 'pz'] : ['ny', 'px', 'nx']);
++    if (!tucked) box(m, [-w, 0.36, -d + 0.02], [w, 0.48, d], seat, ['ny', 'nz']);
++    return m;
++  }
++  if (level === 1) {
++    box(m, [-w, 0.4, -d + 0.02], [w, 0.48, d], seat, ['ny', 'nz']);
++    box(m, [-w - RAIL, 0.66, -d - 0.03], [w + RAIL, 0.95, -d], back, ['ny']);
++    for (const s of [-1, 1]) {
++      bar(m, [s * (w - 0.017), 0, -d], [s * (w - 0.017), 0.7, -d - 0.012], 0.034, wood);
++      if (!tucked) bar(m, [s * (w - 0.02), 0, d - 0.02], [s * (w - 0.02), 0.4, d - 0.02], 0.034, wood);
++    }
++    return m;
++  }
++  // Two posts from the floor to the top rail, leaning back; two slats between them; the seat's frame and its cushion.
++  for (const s of [-1, 1]) {
++    bar(m, [s * (w - 0.017), 0, -d + 0.01], [s * (w - 0.017), 0.93, -d - 0.03], 0.034, wood);
++    bar(m, [s * (w - 0.02), 0, d - 0.02], [s * (w - 0.02), 0.41, d - 0.02], 0.034, wood);
++  }
++  box(m, [-w - RAIL, 0.88, -d - 0.046], [w + RAIL, 0.955, -d - 0.014], back);
++  for (const y of [0.62, 0.75]) box(m, [-w + 0.034, y, -d - 0.032], [w - 0.034, y + 0.05, -d - 0.012], back, ['px', 'nx']);
++  box(m, [-w, 0.4, -d + 0.012], [w, 0.45, d], wood, ['ny', 'py']);
++  pad(m, [-w + 0.005, 0.45, -d + 0.02], [w - 0.005, 0.485, d - 0.005], 0.02, seat);
++  return m;
++}
++
++/** The desk's armchair on its turning foot, facing +z, its seat's middle over the origin. */
++function armchair(wood, leather, level) {
++  const m = new Mesh();
++  const [w, d] = [0.25, 0.23];
++  if (level >= 2) {
++    box(m, [-w, 0.38, -d + 0.03], [w, 0.5, d], leather, ['ny', 'nz']);
++    box(m, [-w, 0.5, -d - 0.05], [w, 1.08, -d + 0.03], leather, ['ny', 'px', 'nx']);
++    return m;
++  }
++  const dark = scale3(wood, 0.85);
++  // Four feet, a post, the seat, the padded back on its bracket, two arms on their posts.
++  if (level === 0) for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) bar(m, [0, 0.1, 0], [x * 0.2, 0.03, z * 0.2], 0.045, dark, { ends: true });
++  else for (const s of [-1, 1]) bar(m, [-0.2, 0.05, -0.2 * s], [0.2, 0.05, 0.2 * s], 0.045, dark);
++  if (level === 0) cyl(m, 1, 0, 0, 0.08, 0.42, 0.032, 6, hex('#2b2c2e'));
++  else bar(m, [0, 0.05, 0], [0, 0.42, 0], 0.05, hex('#2b2c2e'));
++  box(m, [-w, 0.41, -d], [w, 0.455, d], dark, level === 0 ? ['py'] : ['py', 'ny']);
++  pad(m, [-w + 0.01, 0.455, -d + 0.01], [w - 0.01, 0.51, d - 0.01], 0.03, leather);
++  box(m, [-w + 0.02, 0.6, -d - 0.05], [w - 0.02, 1.08, -d + 0.02], leather);
++  if (level === 0) {
++    box(m, [-w, 1.04, -d - 0.06], [w, 1.1, -d + 0.03], dark, ['ny']);
++    for (const s of [-1, 1]) bar(m, [s * 0.16, 0.43, -d + 0.01], [s * 0.16, 0.66, -d - 0.03], 0.035, dark);
++  }
++  for (const s of [-1, 1]) {
++    box(m, [s * (w + 0.01) - 0.025, 0.66, -d], [s * (w + 0.01) + 0.025, 0.695, d - 0.08], dark, level === 0 ? [] : ['ny']);
++    if (level === 0) bar(m, [s * (w + 0.005), 0.43, d - 0.13], [s * (w + 0.005), 0.66, d - 0.13], 0.032, dark);
++  }
++  return m;
++}
++
++/** A sheet lying at (x, z), `w` by `d`, turned by `a`, `y` above the top. */
++function sheet(m, x, z, w, d, a, y, colour) {
++  const [c, s] = [Math.cos(a), Math.sin(a)];
++  const at = (u, v) => [x + u * c + v * s, y, z - u * s + v * c];
++  quadN(m, at(-w / 2, -d / 2), at(w / 2, -d / 2), at(w / 2, d / 2), at(-w / 2, d / 2), [0, 1, 0], colour);
++}
++
++/** A desk lamp with a long shade along x, unlit: its foot at (x, z). */
++function lamp(m, x, z, shade, metal, level) {
++  if (level >= 2) return;
++  const y = TOP;
++  if (level === 1) {
++    box(m, [x - 0.15, y + 0.3, z - 0.07], [x + 0.15, y + 0.39, z + 0.07], shade, ['ny']);
++    return;
++  }
++  cyl(m, 1, z, x, y, y + 0.022, 0.085, 8, metal, { caps: '1' });
++  bar(m, [x, y + 0.02, z], [x, y + 0.36, z], 0.018, metal);
++  // The shade: half a tube, seen from inside too.
++  const pts = [0, 1, 2, 3, 4].map((i) => {
++    const a = (i / 4) * Math.PI;
++    return [Math.cos(a) * 0.075, y + 0.3 + Math.sin(a) * 0.09];
++  });
++  for (let i = 0; i < 4; i++) {
++    const [[z0, y0], [z1, y1]] = [pts[i], pts[i + 1]];
++    const n = [0, y0 + y1 - 2 * (y + 0.3), z0 + z1];
++    const [a, b, c, d] = [[x - 0.15, y0, z + z0], [x + 0.15, y0, z + z0], [x + 0.15, y1, z + z1], [x - 0.15, y1, z + z1]];
++    quadN(m, a, b, c, d, n, shade);
++    quadN(m, a, b, c, d, [0, -n[1], -n[2]], hex('#e3dfcf'));
++  }
++  for (const s of [-1, 1]) quadN(m, [x + s * 0.15, pts[0][1], z + pts[0][0]], [x + s * 0.15, pts[1][1], z + pts[1][0]], [x + s * 0.15, pts[3][1], z + pts[3][0]], [x + s * 0.15, pts[4][1], z + pts[4][0]], [s, 0, 0], scale3(shade, 0.85));
++}
++
++/** A telephone with its receiver on it, its dial toward `a`. */
++function telephone(m, x, z, a, level) {
++  if (level >= 1) return;
++  const black = hex('#1d1e20');
++  const t = new Mesh();
++  pad(t, [-0.11, 0, -0.09], [0.11, 0.09, 0.09], 0.035, black);
++  // The dial leans on the front.
++  quadN(t, [-0.05, 0.03, 0.085], [0.05, 0.03, 0.085], [0.05, 0.082, 0.064], [-0.05, 0.082, 0.064], [0, 0.5, 1], hex('#c9c6b8'));
++  box(t, [-0.12, 0.105, -0.022], [0.12, 0.135, 0.022], scale3(black, 1.5));
++  for (const s of [-1, 1]) box(t, [s * 0.1 - 0.028, 0.08, -0.03], [s * 0.1 + 0.028, 0.115, 0.03], black, ['ny', 'py']);
++  put(m, t, x, TOP, z, a);
++}
++
++/** An officer's peaked cap lying on the top, its peak toward `a`; no badge. */
++function cap(m, x, z, a, cloth, level) {
++  if (level >= 1) return;
++  const t = new Mesh();
++  const band = scale3(cloth, 0.55);
++  lathe(t, [[0.095, 0], [0.098, 0.05], [0.142, 0.088], [0.12, 0.108], [0.001, 0.112]], 8, (p, n, row) => (row === 0 ? band : cloth), { hard: [1] });
++  const [r0, r1] = [0.094, 0.15];
++  const ring = [-0.9, -0.3, 0.3, 0.9];
++  for (let i = 0; i < 3; i++) {
++    const [p, q] = [ring[i], ring[i + 1]];
++    quadN(t, [Math.sin(p) * r0, 0.03, Math.cos(p) * r0], [Math.sin(q) * r0, 0.03, Math.cos(q) * r0], [Math.sin(q) * r1, 0.008, Math.cos(q) * r1], [Math.sin(p) * r1, 0.008, Math.cos(p) * r1], [0, 1, 0.4], hex('#17181a'));
++  }
++  put(m, t, x, TOP, z, a);
++}
++
++/** Books lying on one another at (x, z), the lowest first: [width, depth, thickness, colour, turn]. */
++function stack(m, x, z, books, level) {
++  let y = TOP;
++  if (level === 1) {
++    const h = books.reduce((s, b) => s + b[2], 0);
++    box(m, [x - books[0][0] / 2, y, z - books[0][1] / 2], [x + books[0][0] / 2, y + h, z + books[0][1] / 2], hex(books[0][3]), ['ny']);
++    return;
++  }
++  if (level >= 2) return;
++  for (const [w, d, t, c, a] of books) {
++    const b = new Mesh();
++    // The covers' colour, the pages on three sides.
++    box(b, [-w / 2, 0, -d / 2], [w / 2, t, d / 2], hex(c), ['ny', 'px', 'pz']);
++    quadN(b, [w / 2, 0, -d / 2], [w / 2, 0, d / 2], [w / 2, t, d / 2], [w / 2, t, -d / 2], [1, 0, 0], hex('#d9d0b8'));
++    quadN(b, [-w / 2, 0, d / 2], [w / 2, 0, d / 2], [w / 2, t, d / 2], [-w / 2, t, d / 2], [0, 0, 1], hex('#d9d0b8'));
++    put(m, b, x, y, z, a);
++    y += t;
++  }
++}
++
++/** An open book at (x, z), turned by `a`: two leaves rising to the fold, a few grey lines. */
++function openBook(m, x, z, a, level) {
++  if (level >= 1) return;
++  const t = new Mesh();
++  const [w, d] = [0.17, 0.12];
++  for (const s of [-1, 1]) {
++    quadN(t, [0, 0.03, -d], [s * w, 0.008, -d], [s * w, 0.008, d], [0, 0.03, d], [s * 0.1, 1, 0], hex(s > 0 ? '#ece5d1' : '#e6dec8'));
++    for (const v of [-0.06, 0, 0.06]) quadN(t, [s * 0.03, 0.0295, v - 0.008], [s * (w - 0.03), 0.0145, v - 0.008], [s * (w - 0.03), 0.0145, v + 0.008], [s * 0.03, 0.0295, v + 0.008], [s * 0.1, 1, 0], hex('#b9b09a'));
++  }
++  put(m, t, x, TOP, z, a);
++}
++
++const PAPER = hex('#e9e4d4');
++const INK = hex('#a9a797');
++
++/** A written sheet: the paper and two blocks of grey lines on it. */
++function written(m, x, z, a, y = TOP + 0.003) {
++  sheet(m, x, z, 0.21, 0.297, a, y, PAPER);
++  const [c, s] = [Math.cos(a), Math.sin(a)];
++  for (const [v, h] of [[-0.06, 0.1], [0.07, 0.08]]) sheet(m, x + v * s, z + v * c, 0.15, h, a, y + 0.0015, INK);
++}
++
++/** What lies on the desk. */
++function deskThings(m, what, look, level) {
++  const metal = hex(look.metal ?? '#b08d4a');
++  const shade = hex(look.shade ?? '#2f5a3c');
++  if (level < 2) sheet(m, 0, -0.17, 0.62, 0.42, 0, TOP + 0.004, scale3(hex(look.inlay ?? '#2f4a36'), 0.6));
++  if (level === 0) written(m, -0.02, -0.17, 0.08, TOP + 0.006);
++  if (level === 1) sheet(m, -0.02, -0.17, 0.21, 0.297, 0.08, TOP + 0.007, PAPER);
++  lamp(m, -0.58, 0.08, shade, metal, level);
++  if (what === 'orders') {
++    telephone(m, 0.62, -0.18, 2.7, level);
++    // Two trays over one another on four pins, papers in both.
++    const tray = hex('#4a4038');
++    for (const y of [0, 0.085]) {
++      box(m, [0.46, TOP + y, 0.1], [0.76, TOP + y + (level ? 0.05 : 0.018), 0.34], tray, level ? ['ny'] : []);
++      if (!level) sheet(m, 0.61, 0.22, 0.27, 0.21, 0.03 - y, TOP + y + 0.03, PAPER);
++      if (level) break;
++    }
++    cap(m, 0.08, 0.24, 0.5, hex(look.cap ?? '#2f3a2c'), level);
++  } else if (what === 'charts') {
++    const paper = hex('#dccfae');
++    if (level === 0) {
++      for (const [z, y, r, t] of [[0.1, 0.028, 0.028, 0], [0.165, 0.026, 0.026, 0.01], [0.13, 0.072, 0.025, -0.02]]) cyl(m, 0, TOP + y, z + t, 0.22, 0.8, r, 5, paper, { caps: '01' });
++      box(m, [0.5, TOP, -0.24], [0.7, TOP + 0.03, -0.14], scale3(hex(look.wood), 0.8), ['ny']);
++      cyl(m, 1, -0.19, 0.56, TOP + 0.03, TOP + 0.075, 0.022, 6, hex('#20242c'), { caps: '1' });
++      bar(m, [0.63, TOP + 0.03, -0.19], [0.69, TOP + 0.2, -0.17], 0.012, metal);
++    } else if (level === 1) box(m, [0.22, TOP, 0.07], [0.8, TOP + 0.08, 0.19], paper, ['ny']);
++    cap(m, -0.12, 0.26, -0.4, hex(look.cap ?? '#2c3350'), level);
++  } else {
++    stack(m, 0.6, 0.12, [[0.3, 0.22, 0.05, '#5a2420', 0.05], [0.27, 0.2, 0.045, '#2c4f6b', -0.12], [0.24, 0.18, 0.035, '#6b6547', 0.2]], level);
++    stack(m, 0.2, 0.27, [[0.25, 0.18, 0.04, '#24543a', -0.1], [0.23, 0.17, 0.05, '#7a5a30', 0.12]], level);
++    openBook(m, 0.55, -0.2, 0.25, level);
++  }
++}
++
++/** What lies on the long table. */
++function tableThings(m, what, look, level) {
++  const wood = hex(look.wood);
++  if (what === 'papers') {
++    // A sheet at every place, some with a pencil; a jug and two glasses, a ledger.
++    if (level === 0) {
++      THREE.forEach((x, i) => {
++        written(m, x + 0.02, -0.28, 0.06 - i * 0.07);
++        written(m, x - 0.03, 0.28, Math.PI + 0.09 * (i - 1));
++        if (i !== 1) bar(m, [x + 0.15, TOP + 0.006, -0.36], [x + 0.19, TOP + 0.006, -0.2], 0.01, hex('#b8862f'));
++      });
++      const jug = new Mesh();
++      lathe(jug, [[0.05, 0], [0.066, 0.05], [0.06, 0.12], [0.034, 0.18], [0.044, 0.22]], 7, () => hex('#a9bcc0'));
++      put(m, jug, 0.36, TOP, 0.02);
++      for (const [x, z] of [[0.5, 0.06], [0.47, -0.06]]) cyl(m, 1, z, x, TOP, TOP + 0.1, 0.028, 6, hex('#c3d0d2'), { caps: '1' });
++    } else if (level === 1) for (const x of THREE) for (const s of [-1, 1]) sheet(m, x, s * 0.28, 0.21, 0.297, 0, TOP + 0.006, PAPER);
++    stack(m, -0.38, 0.0, [[0.34, 0.24, 0.045, '#4b2a2a', 0.1]], level);
++  } else if (what === 'chart') {
++    if (level >= 2) return;
++    // One large chart: sea, two islands with their hills, a border; its ends rolled.
++    const y = TOP + 0.004;
++    const sea = hex('#9fb3b0');
++    const land = hex('#c9b684');
++    sheet(m, 0, 0, 1.76, 0.8, 0, y, hex('#e0d6ba'));
++    sheet(m, 0, 0, 1.66, 0.72, 0, y + 0.002, sea);
++    const isle = (pts, h, c) => {
++      const [cx, cz] = pts.reduce(([a, b], p) => [a + p[0] / pts.length, b + p[1] / pts.length], [0, 0]);
++      for (let i = 0; i < pts.length; i++) {
++        const [p, q] = [pts[i], pts[(i + 1) % pts.length]];
++        triN(m, [cx, h, cz], [p[0], h, p[1]], [q[0], h, q[1]], [0, 1, 0], c);
++      }
++    };
++    const west = [[-0.72, -0.1], [-0.5, -0.27], [-0.16, -0.2], [-0.05, 0.02], [-0.22, 0.22], [-0.56, 0.18]];
++    const east = [[0.2, -0.24], [0.52, -0.3], [0.7, -0.08], [0.58, 0.16], [0.3, 0.1]];
++    isle(west, y + 0.004, land);
++    isle(east, y + 0.004, land);
++    if (level === 0) {
++      isle(west.map(([x, z]) => [-0.36 + (x + 0.36) * 0.45, -0.02 + (z + 0.02) * 0.45]), y + 0.006, hex('#a3895a'));
++      isle(east.map(([x, z]) => [0.46 + (x - 0.46) * 0.42, -0.08 + (z + 0.08) * 0.42]), y + 0.006, hex('#a3895a'));
++      for (const s of [-1, 1]) cyl(m, 2, s * 0.89, TOP + 0.022, -0.4, 0.4, 0.022, 5, hex('#d2c6a4'), { caps: '01' });
++      // Markers of the two sides, a rule, dividers.
++      for (const [x, z, c] of [[-0.5, -0.05, '#2f6fa8'], [-0.2, -0.1, '#2f6fa8'], [0.36, -0.12, '#c2562a'], [0.55, -0.02, '#c2562a']]) box(m, [x - 0.024, y, z - 0.012], [x + 0.024, y + 0.03, z + 0.012], hex(c), ['ny']);
++      box(m, [-0.1, y + 0.006, 0.26], [0.5, y + 0.014, 0.3], hex('#c9a878'), ['ny']);
++      const brass = hex('#b08d4a');
++      bar(m, [0.06, y + 0.012, 0.06], [0.16, y + 0.016, -0.12], 0.012, brass);
++      bar(m, [0.22, y + 0.012, 0.05], [0.16, y + 0.016, -0.12], 0.012, brass);
++    }
++  } else {
++    stack(m, -0.8, 0.02, [[0.32, 0.24, 0.05, '#2c4f6b', 0.08], [0.3, 0.22, 0.045, '#7a5a30', -0.1], [0.27, 0.2, 0.05, '#5a2420', 0.15], [0.23, 0.17, 0.035, '#24543a', -0.2]], level);
++    stack(m, 0.08, 0.05, [[0.3, 0.22, 0.05, '#6b6547', -0.06], [0.27, 0.2, 0.045, '#5a2420', 0.16]], level);
++    stack(m, 0.83, -0.05, [[0.3, 0.23, 0.045, '#24543a', 0.1], [0.28, 0.2, 0.05, '#3b3a42', -0.08], [0.24, 0.18, 0.04, '#8c6a2c', 0.22]], level);
++    openBook(m, -0.42, -0.26, 0.1, level);
++    openBook(m, 0.45, 0.27, Math.PI - 0.12, level);
++    if (level === 0) {
++      written(m, 0.62, -0.28, -0.15);
++      written(m, -0.55, 0.28, Math.PI + 0.1);
++      cyl(m, 1, -0.16, 0.34, TOP, TOP + 0.05, 0.026, 6, scale3(wood, 0.6), { caps: '1' });
++    }
++  }
++}
++
++/** The solid boxes of a chair standing free at (x, z), its back toward `dir` along z. */
++const chairBoxes = (x, z, dir, w, d, seat, back, top) => {
++  const lo = (a, b) => [x - w, 0, Math.min(a, b), x + w, 0, Math.max(a, b)];
++  const [b0, b1] = [z + dir * (d + back), z + dir * (d - 0.05)];
++  const [p, q] = [lo(b0, b1), lo(b1, z - dir * d)];
++  p[4] = top;
++  q[4] = seat;
++  return [p, q];
++};
++
++export function deskGroup(m, seed, g, look, level, solids) {
++  const r = rng(seed);
++  const wood = hex(look.wood);
++  const [X, Z] = DESK;
++  solids.push([-X, 0, -Z, X, TOP, Z], ...chairBoxes(0, -0.73, -1, 0.25, 0.23, 0.5, 0.05, 1.08), ...[-0.44, 0.44].flatMap((x) => chairBoxes(x, 0.74, 1, 0.205, 0.2, 0.485, 0.045, 0.95)));
++  if (level >= 2) {
++    box(m, [-X, TOP - 0.06, -Z], [X, TOP, Z], wood, ['ny']);
++    for (const s of [-1, 1]) box(m, [s > 0 ? 0.42 : -0.8, 0, -Z + 0.05], [s > 0 ? 0.8 : -0.42, TOP - 0.06, Z - 0.05], scale3(wood, 0.85), ['ny', 'py', s > 0 ? 'nx' : 'px']);
++  } else {
++    const tone = (c, k) => (level === 0 ? woodTone(c, r, look, seed + k) : c);
++    // The top on two pedestals, its leather inlay, a panel between them on the visitors' side.
++    box(m, [-X, TOP - 0.045, -Z], [X, TOP, Z], tone(wood, 1), level === 0 ? [] : ['ny']);
++    sheet(m, 0, 0, 1.5, 0.68, 0, TOP + 0.002, hex(look.inlay ?? '#2f4a36'));
++    for (const s of [-1, 1]) box(m, [s > 0 ? 0.42 : -0.8, 0, -Z + 0.05], [s > 0 ? 0.8 : -0.42, TOP - 0.045, Z - 0.05], tone(scale3(wood, 0.92), 3 + s), ['ny', 'py']);
++    box(m, [-0.42, 0.12, Z - 0.13], [0.42, TOP - 0.045, Z - 0.1], scale3(wood, 0.8), ['ny', 'py', 'px', 'nx']);
++    if (level === 0) for (const s of [-1, 1]) {
++      const [a, b] = s > 0 ? [0.42, 0.8] : [-0.8, -0.42];
++      // A raised field on the front and the side, three drawers with their pulls behind.
++      quadN(m, [a + 0.05, 0.1, Z - 0.046], [b - 0.05, 0.1, Z - 0.046], [b - 0.05, 0.66, Z - 0.046], [a + 0.05, 0.66, Z - 0.046], [0, 0, 1], scale3(wood, 1.12));
++      const x = s * 0.804;
++      quadN(m, [x, 0.1, -Z + 0.12], [x, 0.1, Z - 0.12], [x, 0.66, Z - 0.12], [x, 0.66, -Z + 0.12], [s, 0, 0], scale3(wood, 1.12));
++      for (const [y0, y1] of [[0.08, 0.32], [0.35, 0.53], [0.56, 0.71]]) {
++        const z = -Z + 0.046;
++        quadN(m, [a + 0.03, y0, z], [b - 0.03, y0, z], [b - 0.03, y1, z], [a + 0.03, y1, z], [0, 0, -1], scale3(wood, 1.14));
++        const cy = (y0 + y1) / 2;
++        const cx = (a + b) / 2;
++        quadN(m, [cx - 0.06, cy - 0.01, z - 0.006], [cx + 0.06, cy - 0.01, z - 0.006], [cx + 0.06, cy + 0.01, z - 0.006], [cx - 0.06, cy + 0.01, z - 0.006], [0, 0, -1], hex(look.metal ?? '#b08d4a'));
++      }
++    }
++  }
++  const chairWood = hex(look.chair ?? look.wood);
++  put(m, armchair(chairWood, hex(look.leather ?? '#4a2f22'), level), 0, 0, -0.73, level === 0 ? 0.12 : 0);
++  const side = sideChair(chairWood, hex(look.seat), level);
++  put(m, side, -0.44, 0, 0.74, Math.PI + (level === 0 ? 0.09 : 0));
++  put(m, side, 0.44, 0, 0.74, Math.PI - (level === 0 ? 0.06 : 0));
++  deskThings(m, g.things, look, level);
++}
++
++export function tableGroup(m, seed, g, look, level, solids) {
++  const r = rng(seed);
++  const wood = hex(look.wood);
++  const [X, Z] = LONG;
++  solids.push([-X, 0, -Z, X, TOP, Z], ...[-1, 1].flatMap((s) => THREE.map((x) => [x - 0.205, 0, s > 0 ? Z : -TUCKED, x + 0.205, 0.955, s > 0 ? TUCKED : -Z])));
++  if (level >= 2) {
++    box(m, [-X, TOP - 0.08, -Z], [X, TOP, Z], wood, ['ny']);
++    box(m, [-X + 0.12, 0, -0.1], [X - 0.12, TOP - 0.08, 0.1], scale3(wood, 0.6), ['ny', 'py']);
++  } else {
++    const tone = (c, k) => (level === 0 ? woodTone(c, r, look, seed + k) : c);
++    if (level === 0) {
++      // Four boards and a breadboard at either end; an apron; four square legs with a foot, a stretcher between the ends.
++      for (let i = 0; i < 4; i++) box(m, [-X + 0.12, TOP - 0.04, -Z + (2 * Z * i) / 4], [X - 0.12, TOP, -Z + (2 * Z * (i + 1)) / 4], tone(wood, i), ['px', 'nx', ...(i ? ['nz'] : []), ...(i < 3 ? ['pz'] : [])]);
++      for (const s of [-1, 1]) box(m, [s > 0 ? X - 0.12 : -X, TOP - 0.04, -Z], [s > 0 ? X : -X + 0.12, TOP, Z], tone(scale3(wood, 0.95), 7 + s));
++    } else box(m, [-X, TOP - 0.05, -Z], [X, TOP, Z], wood, ['ny']);
++    box(m, [-X + 0.1, TOP - 0.14, -Z + 0.07], [X - 0.1, TOP - 0.04, Z - 0.07], scale3(wood, 0.82), ['ny', 'py']);
++    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
++      const [x, z] = [sx * (X - 0.13), sz * (Z - 0.1)];
++      box(m, [x - 0.04, 0, z - 0.04], [x + 0.04, TOP - 0.14, z + 0.04], scale3(wood, 0.9), ['ny', 'py']);
++    }
++  }
++  const chairWood = hex(look.chair ?? look.wood);
++  const seat = hex(look.seat);
++  const chair = sideChair(chairWood, seat, level, true);
++  // The backs end `TUCKED` from the middle; a hand's turn here and there.
++  const z = TUCKED - 0.248;
++  THREE.forEach((x, i) => {
++    put(m, chair, x, 0, -z, level === 0 ? [0.05, -0.04, 0][i] : 0);
++    put(m, chair, x, 0, z, Math.PI + (level === 0 ? [0, 0.06, -0.05][i] : 0));
++  });
++  tableThings(m, g.things, look, level);
++}
+diff --git a/tools/content/kit/school.mjs b/tools/content/kit/school.mjs
+index 3418046955..a871ef73af 100644
+--- a/tools/content/kit/school.mjs
++++ b/tools/content/kit/school.mjs
+@@ -83,4 +83,5 @@
+     const dx = X * 0.45 + r.range(-0.2, 0.2);
+-    box(m, [dx, ly, front + 0.004], [dx + 0.13, ly + 0.035, front + 0.05], tone(hex('#6b4a30'), 3), ['ny']);
+-    box(m, [dx, ly, front + 0.004], [dx + 0.13, ly + 0.012, front + 0.05], hex('#4a4c50'), ['ny']);
++    // The duster's back stands on its felt (one inside the other, their sides would share a plane and shimmer).
++    box(m, [dx, ly + 0.012, front + 0.004], [dx + 0.13, ly + 0.035, front + 0.05], tone(hex('#6b4a30'), 3), ['ny']);
++    box(m, [dx, ly, front + 0.004], [dx + 0.13, ly + 0.012, front + 0.05], hex('#4a4c50'), ['ny', 'py']);
+     const n = g.strokes ?? 0;
+diff --git a/tools/content/test/kitprops.test.mjs b/tools/content/test/kitprops.test.mjs
+index 8de3a699b0..5f6f38fffa 100644
+--- a/tools/content/test/kitprops.test.mjs
++++ b/tools/content/test/kitprops.test.mjs
+@@ -24,3 +24,3 @@
+     expect(problems).toEqual([]);
+-    expect(families.map((f) => f.id).sort()).toEqual(['kit.appliance.freezer_chest', 'kit.appliance.freezer_upright', 'kit.appliance.fridge', 'kit.appliance.stove', 'kit.appliance.washer', 'kit.barrier.bollard', 'kit.barrier.concrete', 'kit.barrier.hazard_block', 'kit.barrier.jersey_hazard', 'kit.barrier.water', 'kit.bed.bunk', 'kit.bed.bunk_chest', 'kit.bed.double', 'kit.bin.waste', 'kit.board.chalk', 'kit.board.flags', 'kit.board.notice', 'kit.board.pennants', 'kit.board.screen', 'kit.bookcase.double', 'kit.bookcase.double_tall', 'kit.bookcase.press', 'kit.bookcase.press_tall', 'kit.bookcase.tall', 'kit.bookcase.wide', 'kit.booth.guard_post', 'kit.box.carton', 'kit.cabinet.closet', 'kit.cabinet.closet_front', 'kit.cabinet.closet_front_pair', 'kit.cabinet.kitchen', 'kit.cabinet.media', 'kit.cabinet.mirror_wall', 'kit.cabinet.organ', 'kit.cabinet.sink_mirror', 'kit.cabinet.trophy', 'kit.console.panel', 'kit.container.dry_50', 'kit.container.dry_57', 'kit.container.dry_58', 'kit.container.open_doors', 'kit.container.shipping', 'kit.container.shipping_40', 'kit.container.site_office', 'kit.conveyor.belt', 'kit.crate.ammo_ww2', 'kit.crate.army', 'kit.crate.bin', 'kit.crate.cargo', 'kit.crate.cargo_cube', 'kit.crate.cargo_low', 'kit.crate.cargo_stack', 'kit.crate.factory', 'kit.crate.factory_long', 'kit.crate.framed', 'kit.crate.wood', 'kit.crate.wood_long', 'kit.dome.arch_2way', 'kit.dome.arch_3way', 'kit.dome.arch_4way', 'kit.dome.cap', 'kit.dome.closed_12', 'kit.dome.closed_8', 'kit.dome.drum_arch', 'kit.dome.drum_solid', 'kit.dome.drum_window', 'kit.dome.hall_12', 'kit.dome.hall_8', 'kit.dome.hall_ruin_12', 'kit.dome.panel_12', 'kit.dome.panel_12_broken', 'kit.dome.panel_12_window', 'kit.dome.panel_4', 'kit.dome.panel_4_broken', 'kit.dome.panel_4_window', 'kit.dome.panel_6', 'kit.dome.panel_6_broken', 'kit.dome.panel_6_window', 'kit.dome.panel_8', 'kit.dome.panel_8_broken', 'kit.dome.panel_8_window', 'kit.dome.ruin_12', 'kit.dome.ruin_8', 'kit.dome.trim_bottom', 'kit.dome.trim_middle', 'kit.dome.trim_top', 'kit.dome.whole_12', 'kit.dome.whole_8', 'kit.door.arched_leaves', 'kit.door.oak', 'kit.door.oak_ajar', 'kit.door.oak_open', 'kit.door.oak_slim', 'kit.door.oak_slim_ajar', 'kit.door.oak_slim_open', 'kit.door.oak_slim_open_pair', 'kit.door.oak_slim_open_pair_left', 'kit.door.painted', 'kit.door.painted_open', 'kit.door.walk_in', 'kit.drum.steel', 'kit.drum.steel_open', 'kit.fence.board', 'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.iron', 'kit.fence.iron_broken', 'kit.fence.palisade', 'kit.fence.rail', 'kit.fence.site_panel', 'kit.fence.stair_rail', 'kit.fence.town', 'kit.hopper.round', 'kit.hopper.tall', 'kit.lamp.chandelier_bowl', 'kit.lamp.lantern_hanging', 'kit.lamp.post_banner', 'kit.library.globe', 'kit.library.rug', 'kit.library.runner', 'kit.machine.cog', 'kit.machine.heavy', 'kit.machine.lever', 'kit.machine.piston', 'kit.machine.scanner', 'kit.machine.window', 'kit.monument.bell_stand', 'kit.monument.bird', 'kit.monument.cairn', 'kit.monument.cairn_arch', 'kit.monument.chain_posts', 'kit.monument.island_bed', 'kit.monument.marker', 'kit.pipe.coolant', 'kit.pipe.glass', 'kit.pipe.junction', 'kit.pipe.riser', 'kit.pipe.valve', 'kit.plant.potted', 'kit.roof.cone', 'kit.roof.gable_swept', 'kit.roof.hip_round', 'kit.roof.ridge_bay', 'kit.roof.spire_faceted', 'kit.roof.spire_round', 'kit.roof.timber_bay', 'kit.roof.truss_bay', 'kit.roof.vault_bay', 'kit.room.cadet', 'kit.room.cadet_mirrored', 'kit.school.cabinet', 'kit.school.pictures', 'kit.school.table', 'kit.school.wall', 'kit.seat.bench', 'kit.seat.bench_stone', 'kit.seat.bleacher', 'kit.seat.chair', 'kit.seat.chair_cushion', 'kit.seat.office', 'kit.seat.pew', 'kit.seat.pew_pair', 'kit.seat.pew_pair_long', 'kit.seat.pew_rows', 'kit.shelf.end', 'kit.shelf.gondola', 'kit.shelf.gondola_snack', 'kit.shelf.wall', 'kit.shop.awning', 'kit.shop.bakery_stand', 'kit.shop.bottle_return', 'kit.shop.cart', 'kit.shop.checkout', 'kit.shop.drink_station', 'kit.shop.produce_stand', 'kit.shop.serving_line', 'kit.sign.clock_face', 'kit.sign.cone', 'kit.sign.cone_slim', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.honours', 'kit.sign.warning', 'kit.sofa.armchair', 'kit.sofa.corner', 'kit.sofa.two_seat', 'kit.spool.cable', 'kit.sport.court_lines', 'kit.sport.court_sand', 'kit.sport.fittings', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes', 'kit.sport.volleyball_net', 'kit.stall.counter', 'kit.stall.market', 'kit.street.bike_rack', 'kit.street.bus_stop', 'kit.street.mailbox', 'kit.street.newsbox', 'kit.table.altar', 'kit.table.console', 'kit.table.desk', 'kit.table.desk_hutch', 'kit.table.desk_hutch_pair', 'kit.table.dining', 'kit.table.lectern', 'kit.table.mess', 'kit.table.mess_small', 'kit.table.round', 'kit.table.school_desks', 'kit.table.school_desks_three_left', 'kit.table.school_desks_three_right', 'kit.table.workbench', 'kit.tool.anvil', 'kit.wall.arcade', 'kit.wall.arch_parabola', 'kit.wall.fieldstone', 'kit.wall.fieldstone_short', 'kit.wall.fireplace', 'kit.wall.panel_window', 'kit.wall.pier', 'kit.wall.pier_lamp', 'kit.wall.stone', 'kit.wall.stone_broken', 'kit.window.great', 'kit.window.great_front', 'kit.window.leaded', 'kit.window.leaded_band', 'kit.window.rose', 'kit.window.rose_arch', 'kit.window.stained']);
++    expect(families.map((f) => f.id).sort()).toEqual(['kit.appliance.freezer_chest', 'kit.appliance.freezer_upright', 'kit.appliance.fridge', 'kit.appliance.stove', 'kit.appliance.washer', 'kit.barrier.bollard', 'kit.barrier.concrete', 'kit.barrier.hazard_block', 'kit.barrier.jersey_hazard', 'kit.barrier.water', 'kit.bed.bunk', 'kit.bed.bunk_chest', 'kit.bed.double', 'kit.bin.waste', 'kit.board.chalk', 'kit.board.flags', 'kit.board.notice', 'kit.board.pennants', 'kit.board.screen', 'kit.bookcase.double', 'kit.bookcase.double_tall', 'kit.bookcase.press', 'kit.bookcase.press_tall', 'kit.bookcase.tall', 'kit.bookcase.wide', 'kit.booth.guard_post', 'kit.box.carton', 'kit.cabinet.closet', 'kit.cabinet.closet_front', 'kit.cabinet.closet_front_pair', 'kit.cabinet.kitchen', 'kit.cabinet.media', 'kit.cabinet.mirror_wall', 'kit.cabinet.organ', 'kit.cabinet.sink_mirror', 'kit.cabinet.trophy', 'kit.console.panel', 'kit.container.dry_50', 'kit.container.dry_57', 'kit.container.dry_58', 'kit.container.open_doors', 'kit.container.shipping', 'kit.container.shipping_40', 'kit.container.site_office', 'kit.conveyor.belt', 'kit.crate.ammo_ww2', 'kit.crate.army', 'kit.crate.bin', 'kit.crate.cargo', 'kit.crate.cargo_cube', 'kit.crate.cargo_low', 'kit.crate.cargo_stack', 'kit.crate.factory', 'kit.crate.factory_long', 'kit.crate.framed', 'kit.crate.wood', 'kit.crate.wood_long', 'kit.dome.arch_2way', 'kit.dome.arch_3way', 'kit.dome.arch_4way', 'kit.dome.cap', 'kit.dome.closed_12', 'kit.dome.closed_8', 'kit.dome.drum_arch', 'kit.dome.drum_solid', 'kit.dome.drum_window', 'kit.dome.hall_12', 'kit.dome.hall_8', 'kit.dome.hall_ruin_12', 'kit.dome.panel_12', 'kit.dome.panel_12_broken', 'kit.dome.panel_12_window', 'kit.dome.panel_4', 'kit.dome.panel_4_broken', 'kit.dome.panel_4_window', 'kit.dome.panel_6', 'kit.dome.panel_6_broken', 'kit.dome.panel_6_window', 'kit.dome.panel_8', 'kit.dome.panel_8_broken', 'kit.dome.panel_8_window', 'kit.dome.ruin_12', 'kit.dome.ruin_8', 'kit.dome.trim_bottom', 'kit.dome.trim_middle', 'kit.dome.trim_top', 'kit.dome.whole_12', 'kit.dome.whole_8', 'kit.door.arched_leaves', 'kit.door.oak', 'kit.door.oak_ajar', 'kit.door.oak_open', 'kit.door.oak_slim', 'kit.door.oak_slim_ajar', 'kit.door.oak_slim_open', 'kit.door.oak_slim_open_pair', 'kit.door.oak_slim_open_pair_left', 'kit.door.painted', 'kit.door.painted_open', 'kit.door.walk_in', 'kit.drum.steel', 'kit.drum.steel_open', 'kit.fence.board', 'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.iron', 'kit.fence.iron_broken', 'kit.fence.palisade', 'kit.fence.rail', 'kit.fence.site_panel', 'kit.fence.stair_rail', 'kit.fence.town', 'kit.hopper.round', 'kit.hopper.tall', 'kit.lamp.chandelier_bowl', 'kit.lamp.lantern_hanging', 'kit.lamp.post_banner', 'kit.library.globe', 'kit.library.rug', 'kit.library.runner', 'kit.machine.cog', 'kit.machine.heavy', 'kit.machine.lever', 'kit.machine.piston', 'kit.machine.scanner', 'kit.machine.window', 'kit.monument.bell_stand', 'kit.monument.bird', 'kit.monument.cairn', 'kit.monument.cairn_arch', 'kit.monument.chain_posts', 'kit.monument.island_bed', 'kit.monument.marker', 'kit.pipe.coolant', 'kit.pipe.glass', 'kit.pipe.junction', 'kit.pipe.riser', 'kit.pipe.valve', 'kit.plant.potted', 'kit.roof.cone', 'kit.roof.gable_swept', 'kit.roof.hip_round', 'kit.roof.ridge_bay', 'kit.roof.spire_faceted', 'kit.roof.spire_round', 'kit.roof.timber_bay', 'kit.roof.truss_bay', 'kit.roof.vault_bay', 'kit.room.cadet', 'kit.room.cadet_mirrored', 'kit.room.office', 'kit.school.cabinet', 'kit.school.desk_group', 'kit.school.pictures', 'kit.school.table', 'kit.school.table_group', 'kit.school.wall', 'kit.seat.bench', 'kit.seat.bench_stone', 'kit.seat.bleacher', 'kit.seat.chair', 'kit.seat.chair_cushion', 'kit.seat.office', 'kit.seat.pew', 'kit.seat.pew_pair', 'kit.seat.pew_pair_long', 'kit.seat.pew_rows', 'kit.shelf.end', 'kit.shelf.gondola', 'kit.shelf.gondola_snack', 'kit.shelf.wall', 'kit.shop.awning', 'kit.shop.bakery_stand', 'kit.shop.bottle_return', 'kit.shop.cart', 'kit.shop.checkout', 'kit.shop.drink_station', 'kit.shop.produce_stand', 'kit.shop.serving_line', 'kit.sign.clock_face', 'kit.sign.cone', 'kit.sign.cone_slim', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.honours', 'kit.sign.warning', 'kit.sofa.armchair', 'kit.sofa.corner', 'kit.sofa.two_seat', 'kit.spool.cable', 'kit.sport.court_lines', 'kit.sport.court_sand', 'kit.sport.fittings', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes', 'kit.sport.volleyball_net', 'kit.stall.counter', 'kit.stall.market', 'kit.street.bike_rack', 'kit.street.bus_stop', 'kit.street.mailbox', 'kit.street.newsbox', 'kit.table.altar', 'kit.table.console', 'kit.table.desk', 'kit.table.desk_hutch', 'kit.table.desk_hutch_pair', 'kit.table.dining', 'kit.table.lectern', 'kit.table.mess', 'kit.table.mess_small', 'kit.table.round', 'kit.table.school_desks', 'kit.table.school_desks_three_left', 'kit.table.school_desks_three_right', 'kit.table.workbench', 'kit.tool.anvil', 'kit.wall.arcade', 'kit.wall.arch_parabola', 'kit.wall.fieldstone', 'kit.wall.fieldstone_short', 'kit.wall.fireplace', 'kit.wall.panel_window', 'kit.wall.pier', 'kit.wall.pier_lamp', 'kit.wall.stone', 'kit.wall.stone_broken', 'kit.window.great', 'kit.window.great_front', 'kit.window.leaded', 'kit.window.leaded_band', 'kit.window.rose', 'kit.window.rose_arch', 'kit.window.stained']);
+   });
+@@ -238,3 +238,3 @@
+   // may join it.
+-  const COPLANAR_KNOWN = new Set(['kit.board.chalk', 'kit.board.notice', 'kit.board.pennants', 'kit.cabinet.trophy', 'kit.console.panel', 'kit.crate.framed', 'kit.door.oak', 'kit.door.oak_ajar', 'kit.door.oak_open', 'kit.door.oak_slim', 'kit.door.oak_slim_ajar', 'kit.door.oak_slim_open', 'kit.door.oak_slim_open_pair', 'kit.door.oak_slim_open_pair_left', 'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.iron', 'kit.fence.iron_broken', 'kit.fence.rail', 'kit.fence.site_panel', 'kit.machine.window', 'kit.monument.island_bed', 'kit.pipe.coolant', 'kit.pipe.junction', 'kit.pipe.valve', 'kit.shelf.gondola', 'kit.shelf.gondola_snack', 'kit.shop.bakery_stand', 'kit.shop.cart', 'kit.shop.checkout', 'kit.shop.produce_stand', 'kit.sign.warning', 'kit.sofa.armchair', 'kit.sofa.two_seat', 'kit.sport.volleyball_net', 'kit.stall.market', 'kit.street.bike_rack', 'kit.street.bus_stop', 'kit.wall.panel_window', 'kit.wall.stone_broken']);
++  const COPLANAR_KNOWN = new Set(['kit.board.notice', 'kit.board.pennants', 'kit.cabinet.trophy', 'kit.console.panel', 'kit.crate.framed', 'kit.door.oak', 'kit.door.oak_ajar', 'kit.door.oak_open', 'kit.door.oak_slim', 'kit.door.oak_slim_ajar', 'kit.door.oak_slim_open', 'kit.door.oak_slim_open_pair', 'kit.door.oak_slim_open_pair_left', 'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.iron', 'kit.fence.iron_broken', 'kit.fence.rail', 'kit.fence.site_panel', 'kit.machine.window', 'kit.monument.island_bed', 'kit.pipe.coolant', 'kit.pipe.junction', 'kit.pipe.valve', 'kit.shelf.gondola', 'kit.shelf.gondola_snack', 'kit.shop.bakery_stand', 'kit.shop.cart', 'kit.shop.checkout', 'kit.shop.produce_stand', 'kit.sign.warning', 'kit.sofa.armchair', 'kit.sofa.two_seat', 'kit.sport.volleyball_net', 'kit.stall.market', 'kit.street.bike_rack', 'kit.street.bus_stop', 'kit.wall.panel_window', 'kit.wall.stone_broken']);
+   it('no family draws coplanar layers of different colours (z-fighting), beyond the known list', () => {
+@@ -364,3 +364,3 @@
+     const sets = families.filter((f) => f.generator.kind === 'set');
+-    expect(sets.map((f) => f.id)).toEqual(['kit.room.cadet', 'kit.room.cadet_mirrored']);
++    expect(sets.map((f) => f.id)).toEqual(['kit.room.cadet', 'kit.room.cadet_mirrored', 'kit.room.office']);
+     for (const f of sets) {
+@@ -374,3 +374,4 @@
+         // (A mirrored bay's room: the same pieces, the other way round.)
+-        const twin = sets.find((x) => x !== f).variants.find((x) => x.index === v.index);
++        if (!f.id.startsWith('kit.room.cadet')) continue;
++        const twin = sets.find((x) => x !== f && x.id.startsWith('kit.room.cadet')).variants.find((x) => x.index === v.index);
+         expect(v.set.of.map((p) => [p.prop, p.variant, p.at[0] || 0, p.at[1], p.at[2]])).toEqual(twin.set.of.map((p) => [p.prop, p.variant, -p.at[0] || 0, p.at[1], p.at[2]]));

@@ -49,7 +49,7 @@ beforeAll(() => {
   for (const k of ['window', 'document', 'requestAnimationFrame', 'localStorage']) saved[k] = g[k];
   const win = Object.assign(new EventTarget(), { innerHeight: 720, setTimeout, clearTimeout });
   g.window = win;
-  g.document = Object.assign(new EventTarget(), { createElement: () => new FakeEl(), documentElement: new FakeEl() });
+  g.document = Object.assign(new EventTarget(), { createElement: () => new FakeEl(), getElementById: () => null, documentElement: new FakeEl() });
   g.requestAnimationFrame = (f: () => void) => setTimeout(f, 0);
   g.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
 });
@@ -70,6 +70,7 @@ function fakeInput() {
     jumpAfterStanding: () => calls.push('jumpAfterStanding'),
     cancelThrow: () => calls.push('cancelThrow'),
     toggleScoreboard: () => {},
+    addTouchLook: (x: number, y: number) => calls.push(`look:${x},${y}`),
   };
   return { input: input as unknown as InputState, calls, move: () => move };
 }
@@ -80,7 +81,7 @@ async function controls() {
   const parent = new FakeEl();
   const tc = new TouchControls(f.input, parent as unknown as HTMLElement, { pause: () => {} });
   const root = parent.children[0]!;
-  return { ...f, tc, pad: root.find('tc-pad')!, thrw: root.find('tc-throw')! };
+  return { ...f, tc, pad: root.find('tc-pad')!, thrw: root.find('tc-throw')!, alt: root.find('tc-alt')! };
 }
 
 const pointer = (el: FakeEl, type: string, x: number, y: number, t: number, id = 1) =>
@@ -131,5 +132,18 @@ describe('BR02: a cancelled touch is not a lift', () => {
     pointer(thrw, 'pointerup', 0, 0, 1400, 7);
     expect(calls).toEqual(['throw:down', 'throw:up']);
     tc.dispose();
+  });
+});
+
+describe("a gun's second trigger on a phone (PAD-ALT)", () => {
+  it('Alt held and dragged fires and aims, as Fire does; lifted or called off it lets go', async () => {
+    for (const end of ['pointerup', 'pointercancel']) {
+      const { alt, calls, tc } = await controls();
+      pointer(alt, 'pointerdown', 10, 10, 1000, 3);
+      pointer(alt, 'pointermove', 22, 5, 1050, 3);
+      pointer(alt, end, 22, 5, 1400, 3);
+      expect(calls).toEqual(['altFire:down', 'look:12,-5', 'altFire:up']);
+      tc.dispose();
+    }
   });
 });

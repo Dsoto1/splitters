@@ -1,6 +1,6 @@
-import { blockBox, boxCorners, boxFootprint, carriedBox, dynamicBlockIds, worldBoxBounds, type WorldBox } from './geometry.ts';
+import { blockBox, blockBoxes, boxCorners, boxFootprint, carriedBox, dynamicBlockIds, propBoxes, worldBoxBounds, type WorldBox } from './geometry.ts';
 import { isDrawnBox, outranks } from './faces.ts';
-import type { MapDocument } from './schema.ts';
+import type { MapDocument, MapEntity } from './schema.ts';
 import { faceSlot } from './surfaces.ts';
 import { SIDE_DIRS, type Facade, type Side } from './tileOptions.ts';
 
@@ -43,6 +43,13 @@ export interface CrownHead {
   y: number;
   /** The two parapets: their side, where their face stands, and which end of theirs is the corner (`way`: toward it). */
   ends: readonly { side: Side; face: number; at: number; way: 1 | -1 }[];
+}
+
+/** The parapets as a map's tiles have them, whole (geometry.ts crownsOf), and the tiles' own boxes: the same object as long as no tile changes. */
+export interface RoofWalls {
+  readonly crowns: readonly Crown[];
+  readonly heads: readonly CrownHead[];
+  readonly tiles: readonly (readonly WorldBox[])[];
 }
 
 export interface Parapets {
@@ -207,27 +214,43 @@ function beside(l: Line, b: WorldBox): boolean {
   return far > -BEHIND && near < BEFORE && max[along]! > l.runs[0]![0] - ROOM && min[along]! < l.runs[l.runs.length - 1]![1] + ROOM;
 }
 
-/**
- * The boxes beside each line. (A map has thousands of boxes and a hundred lines or more, at every edit in MapMaker: the
- * lines are entered in squares of the ground, and each box asks only those of the squares it lies in.)
- */
-function besideLines(lines: Iterable<Line>, boxes: readonly WorldBox[]): Map<Line, WorldBox[]> {
+/** A map's lines, and the squares of the ground beside them: whatever opens or shuts a way lies in one. */
+interface Lines {
+  readonly by: ReadonlyMap<string, Line>;
+  readonly squares: ReadonlyMap<number, readonly Line[]>;
+}
+
+function linesOf(crowns: readonly Crown[]): Lines {
+  const by = new Map<string, Line>();
+  for (const c of crowns) {
+    const key = lineKey(c);
+    const l = by.get(key);
+    if (l) l.crowns.push(c);
+    else by.set(key, { side: c.side, face: c.face, y: c.y, crowns: [c], runs: [], roofs: [] });
+  }
   const squares = new Map<number, Line[]>();
-  const found = new Map<Line, WorldBox[]>();
-  const each = (x0: number, z0: number, x1: number, z1: number, see: (square: number) => void) => {
-    for (let i = Math.floor(x0 / SQUARE); i <= Math.floor(x1 / SQUARE); i++) for (let k = Math.floor(z0 / SQUARE); k <= Math.floor(z1 / SQUARE); k++) see(i * 1e5 + k);
-  };
-  for (const l of lines) {
-    found.set(l, []);
+  for (const l of by.values()) {
+    l.runs = join(l.crowns.map((c): Span => [c.a, c.b]));
+    l.roofs = join(l.crowns.filter((c) => !c.past).map((c): Span => [c.a, c.b]));
     const [from, to] = [l.runs[0]![0] - ROOM, l.runs[l.runs.length - 1]![1] + ROOM];
     const [near, far] = [l.face - Math.max(BEHIND, BEFORE), l.face + Math.max(BEHIND, BEFORE)];
     const enter = (square: number) => void (squares.get(square) ?? squares.set(square, []).get(square)!).push(l);
-    if (SIDE_DIRS[l.side][0]) each(near, from, far, to, enter);
-    else each(from, near, to, far, enter);
+    if (SIDE_DIRS[l.side][0]) eachSquare(near, from, far, to, enter);
+    else eachSquare(from, near, to, far, enter);
   }
+  return { by, squares };
+}
+
+function eachSquare(x0: number, z0: number, x1: number, z1: number, see: (square: number) => void): void {
+  for (let i = Math.floor(x0 / SQUARE); i <= Math.floor(x1 / SQUARE); i++) for (let k = Math.floor(z0 / SQUARE); k <= Math.floor(z1 / SQUARE); k++) see(i * 1e5 + k);
+}
+
+/** The boxes beside each line. (A map has thousands of boxes and a hundred lines or more: each box asks only the lines of the squares it lies in.) */
+function besideLines({ by, squares }: Lines, boxes: readonly WorldBox[]): Map<Line, WorldBox[]> {
+  const found = new Map<Line, WorldBox[]>([...by.values()].map((l) => [l, []]));
   for (const b of boxes) {
     const { min, max } = worldBoxBounds(b);
-    each(min[0], min[2], max[0], max[2], (square) => {
+    eachSquare(min[0], min[2], max[0], max[2], (square) => {
       for (const l of squares.get(square) ?? []) {
         const own = found.get(l)!;
         if (own[own.length - 1] !== b && beside(l, b)) own.push(b);
@@ -235,6 +258,16 @@ function besideLines(lines: Iterable<Line>, boxes: readonly WorldBox[]): Map<Lin
     });
   }
   return found;
+}
+
+/** Whether a box is beside any of them. */
+function besideAny({ squares }: Lines, b: WorldBox): boolean {
+  const { min, max } = worldBoxBounds(b);
+  let any = false;
+  eachSquare(min[0], min[2], max[0], max[2], (square) => {
+    any ||= !!squares.get(square)?.some((l) => beside(l, b));
+  });
+  return any;
 }
 
 /** Where the top of a box lies `out` metres before the front, no more than `reach` off the roof line. */
@@ -313,7 +346,7 @@ function across(l: Line, b: WorldBox): Span[] {
   return e > a ? [[a, e]] : [];
 }
 
-/** Everything a way can be made of but what stands still (floors, walls, blocks and solid props), once a map. */
+/** Everything a way can be made of but what stands still (floors, walls, blocks and solid props). */
 interface Level {
   /** Blocks that come, break or fall (map/geometry.ts dynamicBlockIds): a floor while they are there, never in the way. */
   loose: readonly WorldBox[];
@@ -322,20 +355,19 @@ interface Level {
   ladders: readonly { x: number; y: number; z: number; fx: number; fz: number; top: number; width: number }[];
 }
 
-function levelOf(map: MapDocument): Level {
-  const blocks = new Map(map.entities.flatMap((e) => (e.kind === 'block' ? [[e.id, e] as const] : [])));
+function levelOf(moving: readonly MapEntity[]): Level {
+  const blocks = new Map(moving.flatMap((e) => (e.kind === 'block' ? [[e.id, e] as const] : [])));
   const carried = new Set<string>();
   const stops: WorldBox[][] = [];
   const ladders: Level['ladders'][number][] = [];
-  for (const e of map.entities) {
+  for (const e of moving) {
     if (e.kind === 'ladder') ladders.push({ x: e.position[0], y: e.position[1], z: e.position[2], fx: Math.sin(e.yaw), fz: Math.cos(e.yaw), top: e.position[1] + e.height, width: e.width });
     if (e.kind !== 'mover') continue;
     const rides = e.blocks.flatMap((id) => blocks.get(id) ?? []);
     for (const b of rides) carried.add(b.id);
     e.points.forEach((offset, i) => stops.push(rides.map((b) => carriedBox(b, { pivot: e.position, offset, angle: e.angles?.[i] ?? 0, yaw: e.yaw }))));
   }
-  const dynamic = dynamicBlockIds(map);
-  const loose = [...blocks.values()].filter((b) => dynamic.has(b.id) && !carried.has(b.id) && !b.field).map(blockBox);
+  const loose = [...blocks.values()].filter((b) => !carried.has(b.id)).map(blockBox);
   return { loose, stops, ladders };
 }
 
@@ -379,27 +411,111 @@ const skin = (s: ParapetShape): boolean => s.solid.every(([v0, , y0]) => y0 > 0 
 
 const NONE: Parapets = { parts: new Map(), gone: new Set(), low: new Set(), solid: [], trim: [] };
 
-/**
- * A map's model-drawn parapets: what is solid of them, and where a way opens them. `crowns` and `heads` are the stretches
- * and corner columns as the fronts have them (geometry.ts crownsOf), `still` the level's own boxes (tiles, static blocks,
- * solid props).
- */
-export function parapetsOf(crowns: readonly Crown[], heads: readonly CrownHead[], map: MapDocument, still: readonly WorldBox[]): Parapets {
-  if (!crowns.length) return NONE;
-  const lines = new Map<string, Line>();
-  for (const c of crowns) {
-    const key = lineKey(c);
-    const l = lines.get(key);
-    if (l) l.crowns.push(c);
-    else lines.set(key, { side: c.side, face: c.face, y: c.y, crowns: [c], runs: [], roofs: [] });
-  }
-  for (const l of lines.values()) {
-    l.runs = join(l.crowns.map((c): Span => [c.a, c.b]));
-    l.roofs = join(l.crowns.filter((c) => !c.past).map((c): Span => [c.a, c.b]));
-  }
+/** What of a map stands beside the lines but its tiles. */
+interface Things {
+  /** Static blocks and solid props. */
+  still: readonly WorldBox[];
+  /** Ladders, blocks that come, break or fall, and every mover with the blocks it carries, wherever they rest. */
+  moving: readonly MapEntity[];
+}
 
-  const level = levelOf(map);
-  const boxes = besideLines(lines.values(), still);
+function thingsBeside(on: Lines, map: MapDocument, props: readonly WorldBox[] = propBoxes(map), blocks: readonly WorldBox[] = blockBoxes(map)): Things {
+  const dynamic = dynamicBlockIds(map);
+  const carried = new Set(map.entities.flatMap((e) => (e.kind === 'mover' ? e.blocks : [])));
+  const near = (e: MapEntity): boolean => {
+    if (e.kind === 'mover') return true;
+    if (e.kind === 'block') return carried.has(e.id) || (dynamic.has(e.id) && !e.field && besideAny(on, blockBox(e)));
+    if (e.kind !== 'ladder') return false;
+    const reach = e.width / 2 + BESIDE + PAST;
+    let any = false;
+    eachSquare(e.position[0] - reach, e.position[2] - reach, e.position[0] + reach, e.position[2] + reach, (square) => (any ||= on.squares.has(square)));
+    return any;
+  };
+  return { still: [...props, ...blocks].filter((b) => besideAny(on, b)), moving: map.entities.filter(near) };
+}
+
+/**
+ * Whether a map's things differ from these only in what stands beside none of the lines. (An edit changes things that lie
+ * together in the list, one set piece's or the last ones put down: only what is between the two lists' common beginning
+ * and their common end is looked at.)
+ */
+function sameBeside(on: Lines, map: MapDocument, was: readonly MapEntity[]): boolean {
+  const now = map.entities;
+  const both = Math.min(was.length, now.length);
+  let first = 0;
+  while (first < both && was[first] === now[first]) first++;
+  let last = 0;
+  while (last < both - first && was[was.length - 1 - last] === now[now.length - 1 - last]) last++;
+  const changed = [was.slice(first, was.length - last), now.slice(first, now.length - last)];
+  if (changed[0]!.length + changed[1]!.length > now.length) return false;
+  // (A block that a mover carries counts wherever it rests; the movers are the same, or among the changed.)
+  const carried = new Set<string>();
+  for (const e of now) if (e.kind === 'mover') for (const id of e.blocks) carried.add(id);
+  return changed.every((entities) => {
+    if (!entities.length) return true;
+    const { still, moving } = thingsBeside(on, { ...map, entities });
+    return !still.length && !moving.length && !entities.some((e) => carried.has(e.id));
+  });
+}
+
+/** Whether two things are made alike, value by value (stretches, corner columns, boxes: small plain objects). */
+function alike(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return false;
+  if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length && a.every((v, i) => alike(v, b[i]));
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((k) => k in b && alike((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+}
+
+/** Parapets as they were last, and all they went by. */
+interface Kept {
+  roof: RoofWalls;
+  on: Lines;
+  /** The tiles' own boxes beside the lines, and what else is there. */
+  walls: readonly WorldBox[];
+  things: Things;
+  /** What the things were taken from. */
+  entities: readonly MapEntity[];
+  logic: MapDocument['logic'];
+  destruction: boolean;
+  made: Parapets;
+}
+
+/** The last ones worked out, newest first (a map, and the levels MapMaker shows of it; the picture asks as well as the level). */
+const kept: Kept[] = [];
+const KEPT = 6;
+
+/**
+ * A map's model-drawn parapets: what is solid of them, and where a way opens them. `props` and `blocks`: its static boxes,
+ * where they are at hand.
+ *
+ * They are kept from one edit to the next by what stands beside them: MapMaker asks after every edit, nearly every edit
+ * is nowhere near a roof, and then they stay the very objects they were. (Worked out anew from every box of the map they
+ * took a fifth of an opening's redraw on St. Jasper's.)
+ */
+export function parapetsOf(roof: RoofWalls, map: MapDocument, props?: readonly WorldBox[], blocks?: readonly WorldBox[]): Parapets {
+  if (!roof.crowns.length) return NONE;
+  const { entities, logic } = map;
+  const destruction = !!map.metadata?.destruction;
+  const same = kept.find((k) => k.roof === roof);
+  // (A tile changed: every tile's fronts and boxes are other objects, nearly all of them made as they were.)
+  const last = same ?? kept.find((k) => alike(k.roof.crowns, roof.crowns) && alike(k.roof.heads, roof.heads));
+  const on = last?.on ?? linesOf(roof.crowns);
+  const walls = same?.walls ?? roof.tiles.flatMap((boxes) => boxes.filter((b) => besideAny(on, b)));
+  // (Logic decides which blocks stand still, `destruction` which props.)
+  const things = last && last.logic === logic && last.destruction === destruction && sameBeside(on, map, last.entities) ? last.things : thingsBeside(on, map, props, blocks);
+  const made = last && alike(walls, last.walls) && alike(things.still, last.things.still) && things.moving.length === last.things.moving.length && things.moving.every((e, i) => e === last.things.moving[i]) ? last.made : workOut(on, roof.heads, walls, things);
+  if (same) kept.splice(kept.indexOf(same), 1);
+  kept.unshift({ roof, on, walls, things, entities: [...entities], logic, destruction, made });
+  if (kept.length > KEPT) kept.pop();
+  return made;
+}
+
+/** The parapets on these lines and corner columns, by all that stands beside them. */
+function workOut(on: Lines, heads: readonly CrownHead[], walls: readonly WorldBox[], things: Things): Parapets {
+  const lines = on.by;
+  const level = levelOf(things.moving);
+  const boxes = besideLines(on, [...walls, ...things.still]);
   const open = new Map<string, Span[]>();
   const shafts = new Map<string, Span[]>();
   const clear = new Map<string, Span[]>();

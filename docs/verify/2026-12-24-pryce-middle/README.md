@@ -11,3 +11,4 @@ walls, bots walk into every room, every room is furnished (`docs/map-briefs/st_j
 | [2-upstairs-high.jpg](2-upstairs-high.jpg) | an office, the landings, the officers' homes over the entrance |
 | [3-way-in-low.jpg](3-way-in-low.jpg) | sheet 1's places on Low, a phone's setting |
 | [4-upstairs-low.jpg](4-upstairs-low.jpg) | sheet 2's places on Low |
+| [7-three-walls.jpg](7-three-walls.jpg) | why three of the hall's fifteen double walls can't stand in the approved layout: two plans of the first floor and the office, today and as approved (`HALL_PIECES.md`, "Its double walls") |
