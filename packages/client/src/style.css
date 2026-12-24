@@ -3430,6 +3430,29 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 /* The two upper views' lower corners stand clear of the strip. */
 #hud.hud-quads:is(:not([data-seat]), [data-seat='1']) :is(#vitals, #ammo) { bottom: calc(var(--half) + 8px); }
 #hud.hud-quads:is(:not([data-seat]), [data-seat='1']) #death-recap { bottom: calc(var(--half) + 24px); }
+/* Three and four in a low window (on a phone a quarter is some 195 px high): the second trigger's line takes one word for
+   what it does and the gun's name stays away, so the panel ends below the crosshair; the prompt stands between the
+   crosshair and the lower corners, and beside the rounds while the line shows. */
+@media (max-height: 600px) {
+  #hud.hud-quads #ammo.named > #weapon-name { display: none; }
+  #hud.hud-quads #ammo.named { max-width: none; }
+  #hud.hud-quads #ammo.named > #ammo-alt { font-size: 0; letter-spacing: 0; white-space: nowrap; }
+  #hud.hud-quads #ammo.named > #ammo-alt::after { content: attr(data-short); font-size: 12px; line-height: 14px; }
+  #hud.hud-quads #ammo { padding-block: 2px; line-height: 1.1; }
+  #hud.hud-quads #hud-portrait { width: 26px; height: 26px; }
+  #hud.hud-quads #vitals { padding-block: 2px; }
+  #hud.hud-quads #prompt { top: calc(50% + 10px); font-size: 12px; line-height: 15px; }
+  #hud.hud-quads #prompt:not(:empty) { padding: 0 6px; }
+  #hud.hud-quads:has(> #ammo.named) #prompt { left: 8px; transform: none; }
+}
+/* (A narrow one too: health as its number, smaller rounds.) */
+@media (max-height: 600px) and (max-width: 720px) {
+  #hud.hud-quads #vitals .bar { display: none; }
+  #hud.hud-quads #ammo-count { font-size: 21px; }
+  #hud.hud-quads #ammo { column-gap: 0; padding-block: 1px; }
+  #hud.hud-quads #prompt { line-height: 14px; }
+  #hud.hud-quads:is(:not([data-seat]), [data-seat='1']) :is(#vitals, #ammo) { bottom: calc(var(--half) + 3px); }
+}
 
 /* Three: the fourth quarter is the match's (couch.ts): the map they share, the mode with its goal, and the feed. Its content
    starts under the strip and its news. */

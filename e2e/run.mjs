@@ -28311,11 +28311,12 @@ async function quarters(browser, n) {
     check(still.before > 500 && still.after === still.before, `three players: the shared map stays drawn after a resize that changes nothing, with nobody moving (${JSON.stringify(still)})`);
     await compactLook(page, 3, [[1600, 900], [1280, 720]]);
     await killCamInViews(page, 3);
+    await altLineInViews(page, 3);
   }
   if (n === 4) {
     await compactFour(page);
     await killCamInViews(page, 4);
-    await altLineInViews(page);
+    await altLineInViews(page, 4);
     // The render scale step (floorScale.ts): watched with four, not stepped here (a test page holds the governor at 0).
     // Made to step, the screen draws at 75 % (leaving the match loads the page again: the setting's scale).
     const scale = () => page.evaluate(() => window.__eng.getHardwareScalingLevel());
@@ -29635,11 +29636,11 @@ const holdPause = (page, ticks) =>
     if (ticks) globalThis.__pauseHold = setInterval(() => m.phase === 'intermission' && (m.phaseEndTick = m.tick + ticks), 50);
   }, ticks);
 
-/** The opened rounds panel with the longest second trigger's line, a controller's, in each of four views: clear of health, whole, inside its view. */
-async function altLineInViews(page) {
+/** The opened rounds panel with the longest second trigger's line, a controller's, in each of three or four views: clear of health, whole, inside its view; and the use prompt, with that panel open and closed, clear of both and of the crosshair. */
+async function altLineInViews(page, n) {
   const size = page.viewportSize();
   const bad = [];
-  for (const [w, h] of [[1280, 720], [960, 540], [844, 390]]) {
+  for (const [w, h] of [[1280, 720], [960, 540], [844, 390], [640, 360]]) {
     await page.setViewportSize({ width: w, height: h });
     await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
     // (A drawn frame at this size first. Then written, read and taken back in one step: the game writes the line every frame.)
@@ -29647,24 +29648,35 @@ async function altLineInViews(page) {
       const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
       const out = [];
       for (const root of [document.getElementById('hud'), ...document.querySelectorAll('.hud-seat')]) {
-        const [panel, name, line] = ['#ammo', '#weapon-name', '#ammo-alt'].map((q) => root.querySelector(q));
-        const kept = [panel.className, panel.style.display, name.innerHTML, line.innerHTML];
+        const [panel, name, line, prompt] = ['#ammo', '#weapon-name', '#ammo-alt', '#prompt'].map((q) => root.querySelector(q));
+        const kept = [panel.className, panel.style.display, name.innerHTML, line.innerHTML, prompt.innerHTML, line.dataset.short ?? ''];
         panel.classList.add('named');
         panel.style.display = 'grid';
         name.textContent = 'Assault Rifle';
         line.textContent = 'LT + D-pad down Underbarrel grenade · 2';
+        line.dataset.short = 'LT + D-pad down Grenade · 2';
+        prompt.innerHTML = '<kbd>RB</kbd>Drive the Troop Buggy';
         const [a, l, v, r] = [panel, line, root.querySelector('#vitals'), root].map(box);
         const meets = v[2] > v[0] && Math.min(a[2], v[2]) - Math.max(a[0], v[0]) > 0 && Math.min(a[3], v[3]) - Math.max(a[1], v[1]) > 0;
         const cut = l[0] < a[0] || l[2] > a[2] || l[3] > a[3] || line.scrollWidth > line.clientWidth + 1;
         if (meets || cut || l[2] <= l[0] || v[2] <= v[0] || a[0] < r[0] || a[1] < r[1] || a[3] > r[3]) out.push({ at: `${innerWidth}x${innerHeight}`, panel: a, line: l, health: v, view: r });
-        [panel.className, panel.style.display, name.innerHTML, line.innerHTML] = kept;
+        // (The crosshair's own 20 px in the middle of the view.)
+        const [x, y] = [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
+        const middle = [x - 10, y - 10, x + 10, y + 10];
+        const over = (p, q) => Math.min(p[2], q[2]) - Math.max(p[0], q[0]) > 0 && Math.min(p[3], q[3]) - Math.max(p[1], q[1]) > 0;
+        for (const open of [true, false]) {
+          panel.classList.toggle('named', open);
+          const [rounds, health, said] = [panel, root.querySelector('#vitals'), prompt].map(box);
+          if (said[2] <= said[0] || over(said, rounds) || over(said, health) || over(said, middle) || over(rounds, middle)) out.push({ at: `${innerWidth}x${innerHeight}`, open, prompt: said, rounds, health, view: r });
+        }
+        [panel.className, panel.style.display, name.innerHTML, line.innerHTML, prompt.innerHTML, line.dataset.short] = kept;
       }
       done(out);
     }))))));
   }
   await page.setViewportSize(size);
   await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
-  check(bad.length === 0, `4 players: a controller's second trigger is written out in each view, whole and clear of health (${JSON.stringify(bad)})`);
+  check(bad.length === 0, `${n} players: a controller's second trigger is written out in each view, whole and clear of health, and the use prompt clear of both and of the crosshair (${JSON.stringify(bad)})`);
 }
 
 /** The kill cam's box in each of three or four views: under the mode's line, clear of health and rounds, and of what the views share (it lay on the line in the lower views, on all three on a small window). */
