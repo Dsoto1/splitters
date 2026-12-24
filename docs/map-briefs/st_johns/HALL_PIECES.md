@@ -1,14 +1,15 @@
 # A new middle for the barracks halls: what it is, for lane A's review
 
 23 December 2026. Written by the campus session. **Nothing of this is in the game. The owner has approved the look as pictured**
-(24 December, 00:40 UTC, the oversight list); the pieces wait for lane A's reading, and the placement, changes to other halls and
-publishing are separate decisions. The pieces stand in a throwaway checkout. `patches/hall-pieces.patch` holds their sources and
-tests; it applies to main since the chapel's pieces are there (`9f8429ea4`) and only adds lines. **`patches/hall-rooms.patch` goes with it:**
-it mends rooms no bot could enter and doors that stood out in the corridor (below, "Found on 24 December"). `pnpm content:rebuild` then
-makes the tables and locks. No map format number, no change in the engine, no new model or picture.
+(24 December, 00:40 UTC, the oversight list); the placement, changes to other halls and publishing are separate decisions. Lane A has read
+the pieces, and they stand on lane B's `wip/campus-pieces`, waiting for their landing: `patches/hall-pieces.patch`, the sources and tests;
+**`patches/hall-rooms.patch`,** which mends rooms no bot could enter and doors that stood out in the corridor (below, "Found on 24 December");
+`patches/showers.patch`. **One is newer and not on that branch yet: `patches/barracks-end-walls.patch`** (below, "Its double walls").
+`pnpm content:rebuild` makes the tables and locks. No map format number, no change in the engine, no new model or picture.
 
-The map's side of it is `draft-pryce-hall.json`: 63 MapMaker steps, tried on a scratch copy. They run after the chapel's 212 steps,
-the map's first buildings (`OLD_BUILDINGS.md`) and the lighter cadet rooms (`CAPACITY.md`).
+The map's side of it is `draft-pryce-hall.json`: 31 MapMaker steps, tried on a scratch copy. They run after the chapel's steps, the map's
+first buildings (`OLD_BUILDINGS.md`) and the lighter cadet rooms (`CAPACITY.md`, which gives the whole order). Thirty-three more, the swaps of old
+pieces in other halls, stood in it until 24 December; they land earlier now, in `draft-old-pieces-out.json`.
 
 Pictures, today on the left, the draft on the right, as the owner approved them on 24 December (three sheets: outside, inside, the other halls):
 [the hall from outside](pictures/pryce-middle-front.jpg) ·
@@ -21,7 +22,7 @@ showers,** High and Low: [docs/verify/2026-12-24-pryce-middle](../../verify/2026
 |---|---|---|---|
 | tile `core.hall_front`, "Hall Front (3 floors)" | the middle of a long stone hall's front: a round arch 4.4 m wide, a band of eight small windows over it, a bay window on the top floor, its own higher battlement | two cells wide, one deep, three floors; nothing of it stands past its own two cells, the neighbours' fronts go on from there | 455 |
 | tile `core.stairs_side`, "Side Stair (3 floors)" | two straight flights, one over the other, along one side of a hall; the rest of every floor stays free | one cell, three floors | 201 |
-| `setpiece.barracks_centre`, "Barracks Centre (3 floors)" | the whole middle of a barracks hall: front, entrance hall, stair, and on every floor an office, a washroom and two cadets' rooms; over the entrance two officers' homes | 2 × 3 cells, three floors | 726 as played, of them 236 of its furniture |
+| `setpiece.barracks_centre`, "Barracks Centre (3 floors)" | the whole middle of a barracks hall: front, entrance hall, stair, and on every floor an office, a washroom and two cadets' rooms; over the entrance two officers' homes | 2 × 3 cells, three floors | 747 as played, of them 242 of its furniture |
 
 **It fits where today's `setpiece.hall_centre` fits:** the same six cells on the same three floors, and the same twelve mouths to
 the bays beside it, side, cell and floor alike. The one difference is the front door: today's stands in the right-hand
@@ -33,7 +34,8 @@ front cell, the arch in the middle, across both.
 | the Barracks Centre, as first drawn | 45 | 11 | 86 | 15 |
 | with a cadet room's furniture as one prop (`CAPACITY.md`) | 45 | 11 | 74 | 15 |
 | and every room furnished (`hall-rooms.patch`) | 45 | 11 | 92 | 15 |
-| **and its showers** (`showers.patch`) | 48 | 11 | **95** | 15 |
+| and its showers (`showers.patch`) | 48 | 11 | 95 | 15 |
+| **and its end walls** (`barracks-end-walls.patch`) | **60** | 11 | 95 | 15 |
 
 **Whose furniture:** our own kit, but for six toilets (`prop.hh_toilet`, a household piece the map has already, not made
 in-house). They give way when lane A's toilet comes. **The showers stand since 24 December:** two stalls a washroom, our own,
@@ -134,18 +136,42 @@ The other 130 tests of the campus's and the academy's pieces pass with their fur
 | All ways on the finished map | 1,888 of 1,888 |
 | Every open door of every piece with every option, 406 in all (double doors, which have no posts, left out) | one stands free in a wider opening: the entrance bay's (`BUILDINGS.md`), on the map since November; none of these |
 
+## Its double walls (24 December, 17:00 UTC)
+
+**The case.** Where two bays of a hall meet, each brings a thin wall (6 cm) and the two stand back to back; there are 96 such pairs on the campus, and all
+of them are to stay (owner, oversight list). Today's middle had 15 of them. The Barracks Centre left them out and I hadn't noticed: twelve pairs had one
+half left, against the bays beside it, and three were gone. The Capacity session counted it (`wip/stj-capacity`, `a973595ff`, `pairs.ts`). It
+matters: a bullet through half a wall loses half as much.
+
+**Twelve are back,** `patches/barracks-end-walls.patch`: the middle brings its own end walls, twelve blocks at the end of its parts (169 to 180), in the same places,
+as thick and of the same plaster as today's. The wash basin by the west wall moves 5 cm into its room on each floor, or it would stand in the new wall. A test holds
+it: three floors, both ends, either side of the corridor, each wall on the piece's own edge, no furniture inside one. It fails without the walls and
+fails with the basins at their old place.
+
+**Three can't be without changing what the owner approved.** They stood at x −108, between the two middle cadets' rooms of today, one on each floor. In the approved
+layout those two rooms are one office, 8 m wide: the wall would cut it in two, between its windows and through its desk ([one
+picture](../../verify/2026-12-24-pryce-middle/7-three-walls.jpg)). No other wall takes its part: the office's own two walls, at x −104 and −112, stand there
+today as well, single and 12 cm thick. To a bullet they are what a pair is: one surface, 12 cm of plaster, measured on all three floors on both maps.
+
+| Checked with the walls back | Result |
+|---|---|
+| Double partitions, by the Capacity session's own script | 93 of 96, no half left over |
+| Bodies in three sizes between 49 places in the hall | 14,112 of 14,112 arrive |
+| All ways on the finished map | 1,888 of 1,888, every one as long as without them |
+| Map check, traps for bots | 3 known notes, 0 traps |
+| Tests of the pieces (barracks, part index, rooms, treads, expanding, lighter rooms, slim doors) | 97 of 97 in nine files |
+
 ## What the map's list does, in its order
 
 1. Today's middle out, the new one in its place.
 2. The walk to the door, two spruces and two banner lamps moved 4 m, before the arch.
 3. A low wing on the west end, one floor high, with two round arches to the lawn and a dark double door.
 4. Windows on both blank ends (an option the end bays have).
-5. Three old kinds of prop go from the whole map, to stay inside 120 kinds: see below.
-6. Three panes in the bay window.
+5. Three panes in the bay window.
 
 The shut rooms upstairs keep their furniture and their walls (an earlier list took them out for room; it isn't needed any more).
 
-**Rooms outside this hall that change:** Aldergrove's entry (a rug and two pot plants), its corner lounges on two floors (a pot plant
+**Rooms outside this hall that change** (by `draft-old-pieces-out.json`, which lands first): Aldergrove's entry (a rug and two pot plants), its corner lounges on two floors (a pot plant
 each), its washrooms on two floors (two toilets each); DeVarne's entry halls on the second and third floor (a rug each); the
 gym's washroom and the pool's locker rooms (two toilets each). The pot plants are our own (`kit.plant.potted`, in `patches/capacity-pieces.patch`). Each new piece stands in the old one's place, about as large;
 no way changes by more than 1 cm, and none of them stops a shot today's would let through or the other way round.

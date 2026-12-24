@@ -50,7 +50,7 @@ picture camera). Pictures for the owner: High and Low, the same eye, target, ang
 | `climb.mts` | how high bodies get that run and jump at a building from the ground, and by which path | `RND=<n> … climb.mts <tree> <map> <size> x0 x1 z0 z1 [bodies] [seconds]` | 20 s for 60 bodies |
 | `ledges.mts` | can anybody climb up by a buttress, a sill or a turret: 180 aimed tries at every place | `PLACES=places.json SEEN=1 … ledges.mts <tree> <map> <size> [names …]` (form: `places-chapel-ledges.json`) | 10 to 20 s a place |
 
-`places-chapel-front.json`, `places-chapel-rear.json` and `places-chapel-outside.json` show the form of a places file. A body: small 0.62 m wide, standard 0.80,
+`places-chapel-front.json`, `places-chapel-rear.json`, `places-chapel-outside.json` and `places-pryce.json` (Harlan Pryce, 49 places) show the form of a places file. A body: small 0.62 m wide, standard 0.80,
 large 0.94 (2.12 m tall); a step 0.3 m; bots want 2.0 m clear in a straight gap. Check breakable furniture too: it isn't in
 `buildMapGeometry`, these scripts add it.
 
