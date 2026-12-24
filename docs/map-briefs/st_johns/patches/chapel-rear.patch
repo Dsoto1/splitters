@@ -1,5 +1,5 @@
 diff --git a/content/setpieces/campus.json b/content/setpieces/campus.json
-index 5afdc85a50..c8d302ff22 100644
+index 5afdc85a50..e37ceff376 100644
 --- a/content/setpieces/campus.json
 +++ b/content/setpieces/campus.json
 @@ -1795,2 +1795,83 @@
@@ -49,29 +49,29 @@ index 5afdc85a50..c8d302ff22 100644
 +      "parts": [
 +        {"kind":"tile","tile":"core.corner_turret","x":0,"y":-3,"z":0,"rotation":0,"edges":{},"glass":{},"surfaces":{"floor":{"role":"stone"},"walls":{"role":"stone"},"solids":{"role":"stone"},"underside":{"role":"stone"},"trim":{"role":"trim"},"roof":{"role":"roof"}}},
 +        {"kind":"tile","tile":"core.corner_turret","x":0,"y":3,"z":0,"rotation":3,"edges":{},"glass":{},"surfaces":{"floor":{"role":"stone"},"walls":{"role":"stone"},"solids":{"role":"stone"},"underside":{"role":"stone"},"trim":{"role":"trim"},"roof":{"role":"roof"}}},
-+        {"kind":"block","name":"Buttress 1, foot","position":[-3.65,-0.3,-12.0],"size":[0.7,1.32,0.95],"material":{"role":"stone"}},
++        {"kind":"block","name":"Buttress 1, foot","position":[-3.65,-0.3,-12.0],"size":[0.7,1.28,0.95],"material":{"role":"stone"}},
 +        {"kind":"block","name":"Buttress 1, set-off","position":[-3.5631,0.7872,-12.0],"size":[0.3,0.7495,0.93],"roll":0.547284,"material":{"role":"trim"}},
-+        {"kind":"block","name":"Buttress 1, head","position":[-3.8,1.02,-12.0],"size":[0.4,2.53,0.95],"material":{"role":"stone"}},
++        {"kind":"block","name":"Buttress 1, head","position":[-3.8,0.98,-12.0],"size":[0.4,2.57,0.95],"material":{"role":"stone"}},
 +        {"kind":"block","name":"Buttress 1, cap","position":[-3.7466,3.5234,-12.0],"size":[0.4525,0.16,0.99],"roll":-0.785398,"material":{"role":"trim"}},
-+        {"kind":"block","name":"Buttress 2, foot","position":[-3.65,-0.3,-4.0],"size":[0.7,1.32,0.95],"material":{"role":"stone"}},
++        {"kind":"block","name":"Buttress 2, foot","position":[-3.65,-0.3,-4.0],"size":[0.7,1.28,0.95],"material":{"role":"stone"}},
 +        {"kind":"block","name":"Buttress 2, set-off","position":[-3.5631,0.7872,-4.0],"size":[0.3,0.7495,0.93],"roll":0.547284,"material":{"role":"trim"}},
-+        {"kind":"block","name":"Buttress 2, head","position":[-3.8,1.02,-4.0],"size":[0.4,2.53,0.95],"material":{"role":"stone"}},
++        {"kind":"block","name":"Buttress 2, head","position":[-3.8,0.98,-4.0],"size":[0.4,2.57,0.95],"material":{"role":"stone"}},
 +        {"kind":"block","name":"Buttress 2, cap","position":[-3.7466,3.5234,-4.0],"size":[0.4525,0.16,0.99],"roll":-0.785398,"material":{"role":"trim"}},
-+        {"kind":"block","name":"Buttress 3, foot","position":[-3.65,-0.3,4.0],"size":[0.7,1.32,0.95],"material":{"role":"stone"}},
++        {"kind":"block","name":"Buttress 3, foot","position":[-3.65,-0.3,4.0],"size":[0.7,1.28,0.95],"material":{"role":"stone"}},
 +        {"kind":"block","name":"Buttress 3, set-off","position":[-3.5631,0.7872,4.0],"size":[0.3,0.7495,0.93],"roll":0.547284,"material":{"role":"trim"}},
-+        {"kind":"block","name":"Buttress 3, head","position":[-3.8,1.02,4.0],"size":[0.4,2.53,0.95],"material":{"role":"stone"}},
++        {"kind":"block","name":"Buttress 3, head","position":[-3.8,0.98,4.0],"size":[0.4,2.57,0.95],"material":{"role":"stone"}},
 +        {"kind":"block","name":"Buttress 3, cap","position":[-3.7466,3.5234,4.0],"size":[0.4525,0.16,0.99],"roll":-0.785398,"material":{"role":"trim"}},
-+        {"kind":"block","name":"Buttress 4, foot","position":[-3.65,-0.3,12.0],"size":[0.7,1.32,0.95],"material":{"role":"stone"}},
++        {"kind":"block","name":"Buttress 4, foot","position":[-3.65,-0.3,12.0],"size":[0.7,1.28,0.95],"material":{"role":"stone"}},
 +        {"kind":"block","name":"Buttress 4, set-off","position":[-3.5631,0.7872,12.0],"size":[0.3,0.7495,0.93],"roll":0.547284,"material":{"role":"trim"}},
-+        {"kind":"block","name":"Buttress 4, head","position":[-3.8,1.02,12.0],"size":[0.4,2.53,0.95],"material":{"role":"stone"}},
++        {"kind":"block","name":"Buttress 4, head","position":[-3.8,0.98,12.0],"size":[0.4,2.57,0.95],"material":{"role":"stone"}},
 +        {"kind":"block","name":"Buttress 4, cap","position":[-3.7466,3.5234,12.0],"size":[0.4525,0.16,0.99],"roll":-0.785398,"material":{"role":"trim"}},
-+        {"kind":"block","name":"Buttress, south side, foot","position":[-11.5,-0.3,-20.35],"size":[0.95,1.32,0.7],"material":{"role":"stone"}},
++        {"kind":"block","name":"Buttress, south side, foot","position":[-11.5,-0.3,-20.35],"size":[0.95,1.28,0.7],"material":{"role":"stone"}},
 +        {"kind":"block","name":"Buttress, south side, set-off","position":[-11.5,0.7872,-20.4369],"size":[0.93,0.7495,0.3],"pitch":-0.547284,"material":{"role":"trim"}},
-+        {"kind":"block","name":"Buttress, south side, head","position":[-11.5,1.02,-20.2],"size":[0.95,2.53,0.4],"material":{"role":"stone"}},
++        {"kind":"block","name":"Buttress, south side, head","position":[-11.5,0.98,-20.2],"size":[0.95,2.57,0.4],"material":{"role":"stone"}},
 +        {"kind":"block","name":"Buttress, south side, cap","position":[-11.5,3.5234,-20.2534],"size":[0.99,0.16,0.4525],"pitch":0.785398,"material":{"role":"trim"}},
-+        {"kind":"block","name":"Buttress, north side, foot","position":[-11.5,-0.3,20.35],"size":[0.95,1.32,0.7],"material":{"role":"stone"}},
++        {"kind":"block","name":"Buttress, north side, foot","position":[-11.5,-0.3,20.35],"size":[0.95,1.28,0.7],"material":{"role":"stone"}},
 +        {"kind":"block","name":"Buttress, north side, set-off","position":[-11.5,0.7872,20.4369],"size":[0.93,0.7495,0.3],"pitch":0.547284,"material":{"role":"trim"}},
-+        {"kind":"block","name":"Buttress, north side, head","position":[-11.5,1.02,20.2],"size":[0.95,2.53,0.4],"material":{"role":"stone"}},
++        {"kind":"block","name":"Buttress, north side, head","position":[-11.5,0.98,20.2],"size":[0.95,2.57,0.4],"material":{"role":"stone"}},
 +        {"kind":"block","name":"Buttress, north side, cap","position":[-11.5,3.5234,20.2534],"size":[0.99,0.16,0.4525],"pitch":-0.785398,"material":{"role":"trim"}},
 +        {"kind":"block","name":"Eaves","position":[-3.89,3.82,0],"size":[0.22,0.3,37.6],"material":{"role":"trim"}},
 +        {"kind":"block","name":"Eaves, south side","position":[-7.7,3.82,-20.11],"size":[7.3,0.3,0.22],"material":{"role":"trim"}},

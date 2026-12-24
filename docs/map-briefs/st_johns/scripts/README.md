@@ -47,8 +47,10 @@ picture camera). Pictures for the owner: High and Low, the same eye, target, ang
 | `gaps.mts`, then `gaps-walk.mts` | gaps on the whole map just as wide as a body, and whether that body jams in one | `… gaps.mts <tree> <map> 0 2 > a.jsonl` (part 0 of 2), then `… gaps-walk.mts <tree> <map> a.jsonl 0 2` | 30 s; 8 min in two parts |
 | `wedge.mts` | what stands round a spot, and can a body put there leave | `… wedge.mts <tree> <map> x y z large` | 30 s |
 | `doors.mts` | from which spots a player opens which automatic doors | `… doors.mts <tree> <map> out.json x0 x1 z0 z1 y` | 1 min |
+| `climb.mts` | how high bodies get that run and jump at a building from the ground, and by which path | `RND=<n> … climb.mts <tree> <map> <size> x0 x1 z0 z1 [bodies] [seconds]` | 20 s for 60 bodies |
+| `ledges.mts` | can anybody climb up by a buttress, a sill or a turret: 180 aimed tries at every place | `PLACES=places.json SEEN=1 … ledges.mts <tree> <map> <size> [names …]` (form: `places-chapel-ledges.json`) | 10 to 20 s a place |
 
-`places-chapel-front.json` and `places-chapel-rear.json` show the form of a places file. A body: small 0.62 m wide, standard 0.80,
+`places-chapel-front.json`, `places-chapel-rear.json` and `places-chapel-outside.json` show the form of a places file. A body: small 0.62 m wide, standard 0.80,
 large 0.94 (2.12 m tall); a step 0.3 m; bots want 2.0 m clear in a straight gap. Check breakable furniture too: it isn't in
 `buildMapGeometry`, these scripts add it.
 
@@ -69,6 +71,8 @@ large 0.94 (2.12 m tall); a step 0.3 m; bots want 2.0 m clear in a straight gap.
 | `whatshere.mts` | every solid box in a region and the piece it comes from | `… whatshere.mts <tree> <map> x0 x1 y0 y1 z0 z1` | 5 s |
 | `near.mts` | every entity near a spot, set pieces expanded | `… near.mts <tree> <map> x y z [radius]` | 3 s |
 | `gym-roof.mts` | how many shots fall through the gym's curved roof and go through its high windows | `… gym-roof.mts <tree> <map> …` | 8 s |
+| `chapel-roofs.mts` | the same for the chapel's low rear part, straight down and from all round | `… chapel-roofs.mts <tree> <map> …` | 20 s |
+| `hairlines.mts` | edges that lie within 6 mm of another part's face: they draw as dashed dark lines from near | `NEAR=6 … hairlines.mts <tree> <map> x0 x1 y0 y1 z0 z1 [id pattern]` (`+` stands out of the face, `-` lies behind it) | 5 s |
 | `boxes-of.mts` | a prop's collision boxes in its own frame | `… boxes-of.mts <tree> kit.seat.pew_pair_long[:variant]` | 3 s |
 
 ## 5. What it costs
