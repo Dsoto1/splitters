@@ -23,6 +23,7 @@ All 90 maps, 57,105 of 62,220 walkable places, 16 directions, four distances fro
 
 - The one that is lost: Apex Ring, 6.22, 8.97, -80.70, looking 112.5 degrees, 1 cm from the wall. It is no lost ledge: of 212 more climbs round that spot (other angles, sides and distances) 209 get up by both rules, 1 only now, none only before.
 - Of the 308, 197 are at ledges that no old climb of the same run got onto within 1.5 m. 195 of these are at most 1.2 m high, about a jump. The other two: Sunken Kingdom 1.92 m (66.6, 1.95, -88.3) and The Spillway 1.94 m (25.9, 6.0, 7.8). Both could be reached before too: of 112 and 18 more climbs round them the old rule got up in 3 and 1, the new one in 2 and 0 (a matter of the angle to the centimetre by either rule). So no tall ledge is newly open.
+- **All 197 are in play** (asked 08:00 UTC): `match.inPlay`, strict too, and the out-of-play watch say yes to every one, Sunken Kingdom's 1.92 m and The Spillway's 1.94 m among them. The same question says no at many other places on 19 of these 21 maps. For 115 of the 197 that yes is only the default, as no walkable mesh lies near, so each climb was followed on (`where-they-lead.ts`): from where the body lands, 16 directions, walking, hopping and with jump held, 3 s each. **Nowhere does it come to stand out of play, and nowhere is it caught:** it gets at least 6.6 m away from every one. At 164 of the 197 it goes over the thing and lands behind it; at 18 it stands on top; at 15 (Qasr Medina 8, Market Town 7) it comes down just past the edge and has to turn aside.
 - A climb is tried straight at a grid of angles, not along the wall's own normal, and 3 of the largest maps were sampled at every second place.
 
 | Map | Climbs | Now up | Lost | Of these, no old climb beside it |
@@ -60,3 +61,9 @@ All 90 maps, 57,105 of 62,220 walkable places, 16 directions, four distances fro
 | frost_basin | 43 | 1 | 0 | 1 |
 | ironworks | 51 | 1 | 0 | 0 |
 | shingle_point | 390 | 1 | 0 | 0 |
+
+## The bots' card (368 matches, 75 maps, seeds 1 and 2; 10:58 UTC 12-24)
+
+- **New code: every one of the 20 limits held.** The same 368 were then played on main's `movement.ts` (6dcd0faf2), nothing else changed.
+- **302 of the 368 agree in kills, deaths, weapons, objectives, coverage and failed ways; 66 matches on 27 maps differ.** One climb that now succeeds sends a match down another path, so single matches move either way.
+- **Over all of them nothing leans:** stuck a bot-minute CTF 1.40 -> 1.39, King of the Hill 1.64 -> 1.64, Team Deathmatch 1.06 -> 1.03; idle out of a fight 4.8 -> 4.7, 5.2 -> 5.2, 7.4 -> 7.4 %; kills a minute 36.3 -> 36.3, 43.0 -> 43.1, 25.0 -> 24.9; the hill held 67.5 -> 66.9 %. Fort Wars' cover in fights reads 20.2 -> 13.0 %, from only 4 matches with 1.8 kills a minute: too few to say anything.
