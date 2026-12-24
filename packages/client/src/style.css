@@ -1650,7 +1650,7 @@ img:not([src]) { visibility: hidden; }
 #fire-mode .pips { display: flex; gap: 2px; }
 #fire-mode .pips i { display: block; width: 3px; height: 9px; background: var(--orange); border-radius: 1px; }
 #fire-mode .pips i.auto { width: 14px; }
-#fire-mode kbd { font: 600 9px var(--font-display); padding: 0 4px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 3px; color: var(--muted); }
+#fire-mode kbd { font: 600 9px var(--font-display); min-width: 0; height: auto; padding: 1px 4px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 3px; background: rgba(255, 255, 255, 0.08); color: var(--text); white-space: nowrap; }
 #plant-hint { display: flex; align-items: center; gap: 6px; margin-top: 2px; font: 600 10px var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--cyan); }
 #plant-hint[hidden] { display: none; }
 #plant-hint kbd { min-width: 18px; height: 15px; padding: 0 4px; font-size: 10px; }
@@ -2495,8 +2495,10 @@ html.tc-left #touch-ui .tc-pad { left: auto; right: calc(18px + env(safe-area-in
 #touch-ui .tc-melee { --x: 136px; bottom: 92px; }
 /* The second trigger, with a gun that has one: between Melee, Use and Weapons, near Fire's thumb. What it does, over its own
    rounds or its cooldown; dimmed while it wouldn't fire. */
-#touch-ui .tc-alt { --x: 197px; bottom: 112px; width: 52px; height: 52px; flex-direction: column; border-color: rgba(255, 179, 71, 0.75); line-height: 1.05; text-transform: none; letter-spacing: -0.03em; }
+#touch-ui .tc-alt { --x: 195px; bottom: 110px; width: 56px; height: 56px; flex-direction: column; border-color: rgba(255, 179, 71, 0.75); line-height: 1; text-transform: none; letter-spacing: -0.04em; }
 #touch-ui .tc-alt small { font: 700 13px var(--font-display); color: var(--cyan); }
+html.tc-small #touch-ui .tc-alt small { font-size: 14px; }
+html.tc-small #touch-ui .tc-alt > span { letter-spacing: -0.065em; }
 #touch-ui .tc-alt small:empty { display: none; }
 #touch-ui .tc-alt.out { border-color: rgba(230, 240, 255, 0.25); }
 #touch-ui .tc-alt.out > * { opacity: 0.55; }

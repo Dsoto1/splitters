@@ -13127,7 +13127,7 @@ async function mobileAltChecks(page, label) {
           root.classList.toggle('tc-small', scale < 1);
           root.classList.toggle('tc-big', scale > 1);
           root.classList.toggle('tc-left', left);
-          window.__cs.touch.placeMode();
+          window.__cs.touch().placeMode();
           const hits = [];
           const a = ring(alt);
           for (const e of document.querySelectorAll('#touch-ui .tc-cluster > .tc-btn')) {
