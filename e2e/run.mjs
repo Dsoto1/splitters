@@ -28073,6 +28073,7 @@ async function splitscreen11Flow(browser) {
     check(waits.length === n && waits.every((w) => w.says === 'Out until the next round' && w.inView), `${n} players: whoever is out reads why in their own view (${JSON.stringify(waits.map((w) => w.inView))})`);
     if (n === 4) {
       await compactFour(page);
+      await killCamInViews(page);
       // The render scale step (floorScale.ts): watched with four, not stepped here (a test page holds the governor at 0).
       // Made to step, the screen draws at 75 % (leaving the match loads the page again: the setting's scale).
       const scale = () => page.evaluate(() => window.__eng.getHardwareScalingLevel());
@@ -29377,6 +29378,45 @@ const holdPause = (page, ticks) =>
     if (ticks) globalThis.__pauseHold = setInterval(() => m.phase === 'intermission' && (m.phaseEndTick = m.tick + ticks), 50);
   }, ticks);
 
+/** The kill cam's box in each of four views: under the mode's line, clear of health and rounds (it lay on the line in the lower views, on all three on a small window). */
+async function killCamInViews(page) {
+  const size = page.viewportSize();
+  const bad = [];
+  for (const [w, h] of [[1280, 720], [844, 390]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
+    // (A drawn frame at this size first. Then written, read and taken back in one step: the game writes the line every frame.)
+    bad.push(...(await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+      const out = [];
+      for (const [i, hud] of [window.__cs.hud, ...window.__couch.seats.map((s) => s.seat.hud)].entries()) {
+        const root = i ? document.querySelectorAll('.hud-seat')[i - 1] : document.getElementById('hud');
+        const line = root.querySelector('#mode-status');
+        const was = line.innerHTML;
+        // (With the mode's line and without one.)
+        for (const text of ['<span>Rescue the hostages</span><span>Round 2 of 7</span><span>3 alive</span>', '']) {
+          hud.setModeStatus(text);
+          hud.setKillCam({ name: 'Newt Calloway', color: '#3a8fe6', weapon: 'core.rifle', hp: 62, team: 1 });
+          const cam = root.querySelector('#killcam');
+          const [k, v] = [box(cam), box(root)];
+          const on = ['#mode-status', '#vitals', '#ammo', '#minimap', '.seat-role', '.seat-tag'].filter((q) => {
+            const e = root.querySelector(q);
+            const o = e && box(e);
+            return o && o[2] > o[0] && Math.min(k[2], o[2]) - Math.max(k[0], o[0]) > 1 && Math.min(k[3], o[3]) - Math.max(k[1], o[1]) > 1;
+          });
+          if (on.length || k[2] <= k[0] || k[0] < v[0] || k[2] > v[2] || k[3] > v[3]) out.push({ at: `${innerWidth}x${innerHeight} view ${i + 1}${text ? '' : ', no line'}`, on, k });
+        }
+        hud.setKillCam(null);
+        hud.setModeStatus(was);
+      }
+      done(out);
+    }))))));
+  }
+  await page.setViewportSize(size);
+  await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
+  check(bad.length === 0, `4 players: the kill cam's box is in each view, under the mode's line and clear of health and rounds (${JSON.stringify(bad)})`);
+}
+
 /**
  * Who won, and why, can be read over the final scoreboard (WINNER-BEHIND-BOARD: the banner stood behind the board): the
  * board's top line says it, whole, on the screen and clear of the awards and the vote, with and without either (the
@@ -29414,8 +29454,10 @@ async function winnerOnBoard(page, who) {
         const r = line?.getBoundingClientRect();
         // (Nothing of the HUD's own over the board: with four the score stood on its rows, and "Click to fight" on its top line.)
         // (A message of the end itself: put up for the look, as Zombies' "Overrun on wave 3" was.)
-        const over = (hud.classList.contains('hud-quads') ? ['#scorebar', '#four-strip', '#four-alert', '#feed', '.fight-hint', '#message'] : ['.fight-hint', '#message']).filter((q) => {
+        const over = (hud.classList.contains('hud-quads') ? ['#scorebar', '#four-strip', '#four-alert', '#feed', '.fight-hint', '#message', '.seat-tag', '.seat-role'] : ['.fight-hint', '#message', '.seat-tag', '.seat-role']).filter((q) => {
           const el = hud.querySelector(q);
+          // (A player's number and side may stand there, under the board.)
+          if (q.startsWith('.seat-') && el && Number(getComputedStyle(el).zIndex) < 0) return false;
           if (!el || !el.offsetHeight || getComputedStyle(el).visibility === 'hidden') return false;
           const [e, b] = [el.getBoundingClientRect(), board.getBoundingClientRect()];
           return e.bottom > b.top && e.top < b.bottom && e.right > b.left && e.left < b.right;

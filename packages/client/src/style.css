@@ -2370,6 +2370,8 @@ html.touch #mode-label, html.touch .sb-box small { font-size: 12px; letter-spaci
   /* Bigger than Medium: they reach higher, so the weapon's name goes (the feed is right above). */
   html.touch.tc-big #ammo { bottom: calc(206px * var(--tc-scale, 1)); }
   html.touch.tc-big #weapon-name { display: none; }
+  html.touch.tc-big #feed { gap: 2px; }
+  html.touch.tc-big #feed div { padding: 1px 10px; }
 }
 /* Short phones (~320 px tall): the minimap and vitals end above the move pad (they overlapped its top). */
 @media (max-height: 360px) {
@@ -3312,6 +3314,19 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-compact #mode-status { top: 10px; }
 #hud.hud-four:is([data-seat='2'], [data-seat='3']) #mode-status { top: calc(var(--half) + var(--fs) * 2); }
 #hud.hud-compact #message { top: max(68px, calc(var(--under, 0px) + 8px)); }
+/* The kill cam's box: under the mode's line, a size smaller; in a short view one row, above health and rounds. */
+#hud.hud-compact #killcam { top: max(18%, calc(var(--under, 0px) + 6px)); width: max-content; max-width: 92%; box-sizing: border-box; padding: 4px 12px; gap: 2px 10px; }
+/* (View 4's number and side stand lower, clear of the strip.) */
+#hud.hud-four[data-seat='3'] #killcam { top: max(18%, calc(var(--half) + var(--fs) * 2 + 30px), calc(var(--under, 0px) + 6px)); }
+#hud.hud-compact #killcam b { font-size: 15px; }
+#hud.hud-compact #killcam :is(small, em) { font-size: 12px; letter-spacing: 0.04em; }
+#hud.hud-compact #killcam .kc-w img { height: 18px; }
+@media (max-height: 520px) {
+  #hud.hud-compact #killcam { padding: 2px 8px; gap: 0 8px; }
+  #hud.hud-compact #killcam em { display: none; }
+}
+/* A player's number and side go under the match's board, not on it. */
+#hud.hud-compact:has(#scoreboard:not([hidden])) > :is(.seat-tag, .seat-role) { z-index: -1; }
 /* (The third view's message under the feed, which hangs in its corner: three lines of it.) */
 #hud.hud-four[data-seat='2'] #message { top: max(calc(var(--half) + var(--fs) * 2 + 70px), calc(var(--under, 0px) + 8px)); }
 #hud.hud-four[data-seat='3'] #message { top: max(calc(var(--half) + var(--fs) * 2 + 34px), calc(var(--under, 0px) + 8px)); }
