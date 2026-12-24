@@ -43,7 +43,14 @@ Test's first upload stood behind them. A player's slow graphics card has the sam
 All 90 maps drawn three ways: by the code before, by the new code itself, and handed over by the check. Every number of every
 mesh and strip is the same, and the hand-over was taken on 90 of 90. `packages/client/test/levelDrawing.test.ts` holds it on small
 maps, with breakable walls, turned blocks and own materials, and that a drawing of another map isn't taken;
-`shadowCacheCopy.test.ts` holds that making the cache asks nothing and that a device that says no gets no cache.
+`shadowCacheCopy.test.ts` holds that making the cache asks nothing, that a device that says no gets no cache, and that the "no"
+of a lost graphics context counts only until the context is back.
+
+Looked at on High, main and this branch side by side at the same places of St. Jasper's: MapMaker before a Test, the first Test,
+MapMaker after it, a second Test, and a Test right after an edit (a dormitory bay taken away). Walls, roofs, ceilings and shadows
+are the same in all of them. The second Test took the ready level too; the one right after the edit was drawn by the page, as its
+check wasn't back yet. What differs from picture to picture on both builds is what moves: grass, clouds, smoke, bots. The grain on
+props differed as well, by which prop had loaded first: a fault of main's own, mended by itself (GRAIN-SCALE).
 
 ## The time
 
