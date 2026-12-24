@@ -27348,9 +27348,9 @@ async function compactLook(page, n, sizes, shots = []) {
   const size = page.viewportSize();
   for (const [w, h, layout] of sizes) {
     await Promise.all(shots);
-    // (Two: the choice in Options -> Display, changed in the match under way; automatic is side by side past 2:1.)
+    // (Two: the choice, changed in the match under way from the pause menu's row; automatic is side by side past 2:1.)
     const side = layout === 'side' || (layout === 'auto' && w > h * 2);
-    if (layout) await page.evaluate((l) => { localStorage.setItem('tiletrigger.twoLayout', l); window.dispatchEvent(new Event('tiletrigger:two-layout')); }, layout);
+    if (layout) await page.evaluate((l) => { const sel = document.getElementById('two-layout'); sel.value = l; sel.dispatchEvent(new Event('change')); }, layout);
     await page.setViewportSize({ width: w, height: h });
     await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
     const r = await page.evaluate((k) => new Promise((done) => {
