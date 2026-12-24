@@ -1953,7 +1953,13 @@
         {"kind":"prop","model":"kit.school.wall","position":[0.045,1.35,-6.6],"yaw":-1.570796,"scale":1,"variant":1,"unbreakable":true},
         {"kind":"prop","model":"kit.sofa.armchair","position":[11.05,0.0,-6.4],"yaw":-1.570796,"scale":1,"variant":3},
         {"kind":"prop","model":"kit.plant.potted","position":[10.85,0.0,-10.85],"yaw":0.0,"scale":1,"variant":0},
-        {"kind":"prop","model":"kit.school.wall","position":[9.6,1.25,-4.305],"yaw":3.141593,"scale":1,"variant":0,"unbreakable":true}
+        {"kind":"prop","model":"kit.school.wall","position":[9.6,1.25,-4.305],"yaw":3.141593,"scale":1,"variant":0,"unbreakable":true},
+        {"kind":"prop","model":"kit.sport.fittings","position":[7.82,0,-2.84],"yaw":0,"scale":1,"variant":12},
+        {"kind":"block","name":"Shower partition","position":[7.82,0.12,-2.96],"size":[0.05,1.82,0.94],"material":"core.paint_matte","tint":"#c9cdc6"},
+        {"kind":"prop","model":"kit.sport.fittings","position":[7.82,4,-2.84],"yaw":0,"scale":1,"variant":12},
+        {"kind":"block","name":"Shower partition","position":[7.82,4.12,-2.96],"size":[0.05,1.82,0.94],"material":"core.paint_matte","tint":"#c9cdc6"},
+        {"kind":"prop","model":"kit.sport.fittings","position":[7.82,8,-2.84],"yaw":0,"scale":1,"variant":12},
+        {"kind":"block","name":"Shower partition","position":[7.82,8.12,-2.96],"size":[0.05,1.82,0.94],"material":"core.paint_matte","tint":"#c9cdc6"}
       ]
     }
   ]

@@ -1393,7 +1393,8 @@ function plateX(m, x, y, z, r, t, seg, colour) {
  * `pt_bars` (ROTC-style training bars: three pull-up bars stepping up, a dip station); `mats` (folded wrestling mats in
  * three stacks); `starting_blocks` (two starting blocks 2.5 m apart, their fronts +z); `lifeguard_chair` (a tall chair
  * facing +z); `diving_board` (a springboard along +x on its stand, its foot at −x); `banner` (a hanging banner with our
- * crest, its rod at the top); `storage` (a wire shelving unit with balls, cones and boxes at the back).
+ * crest, its rod at the top); `storage` (a wire shelving unit with balls, cones and boxes at the back); `showers` (two
+ * shower stalls side by side at the back: partitions, trays, heads and taps, their curtains drawn aside).
  */
 export function fittingsMesh(seed, size, g, look, level) {
   const [w, h, d] = size;
@@ -1659,6 +1660,69 @@ export function fittingsMesh(seed, size, g, look, level) {
             bar(m, [cx, y, cz], [cx, y + 0.3, cz], 0.12, hex('#e0702a'));
           } else box(m, [cx - 0.22, y, cz - 0.2], [cx + 0.22, y + 0.3, cz + 0.2], hex('#a8875a'));
         }
+      }
+    }
+    return m;
+  }
+  if (item === 'showers') {
+    // Two shower stalls side by side, 1.9 m wide and 1 m deep at the back, 2.06 m tall: three thin partitions on posts,
+    // a rail with a curtain drawn aside in each stall, so one sees in from the room; behind them a low tray with a
+    // drain, and at the wall a riser with its head, a mixer and a soap dish.
+    const body = hex(look.body ?? '#c9cdc6');
+    const tray = hex(look.plate ?? '#e2e4e0');
+    const chrome = hex(look.metal ?? '#b6bbc1');
+    const cloth = hex(look.cloth ?? '#2a3a58');
+    const W = 0.95;
+    const zb = -Z;
+    const zf = -Z + 1;
+    const top = 2.02;
+    const edges = [-W + 0.035, 0, W - 0.035];
+    const folds = Array.from({ length: 22 }, () => r.range(0, 0.012));
+    for (const x of edges) {
+      box(m, [x - 0.03, 0.12, zb], [x + 0.03, 1.95, zf - 0.04], body, ['nz', 'pz']);
+      box(m, [x - 0.035, 0, zf - 0.04], [x + 0.035, 2.06, zf], chrome, ['ny']);
+    }
+    bar(m, [edges[0], top, zf - 0.02], [edges[2], top, zf - 0.02], 0.024, chrome);
+    for (let s = 0; s < 2; s++) {
+      const x0 = edges[s] + 0.035;
+      const x1 = edges[s + 1] - 0.035;
+      const cx = (x0 + x1) / 2;
+      // The tray: a floor 2 cm up inside a rim 5 cm tall, open to the wall.
+      if (level === 2) box(m, [x0, 0, zb], [x1, 0.04, zf - 0.04], tray, ['ny', 'nz', 'px', 'nx']);
+      else {
+        quadN(m, [x0, 0.02, zb], [x1, 0.02, zb], [x1, 0.02, zf - 0.09], [x0, 0.02, zf - 0.09], [0, 1, 0], scale3(tray, 0.94));
+        box(m, [x0, 0, zf - 0.09], [x1, 0.05, zf - 0.03], tray, ['ny', 'px', 'nx']);
+        cyl(m, 1, zb + 0.45, cx, 0.02, 0.024, 0.05, seg, scale3(chrome, 0.6), { caps: '1' });
+      }
+      // The curtain, gathered at the outer partition: folds in plan, a little wider at the hem, both faces drawn.
+      const n = level === 0 ? 10 : level === 1 ? 5 : 1;
+      const out = s === 0 ? 1 : -1;
+      const from = s === 0 ? x0 + 0.01 : x1 - 0.01;
+      const at = (i, y) => {
+        const wide = y < 1 ? 0.3 : 0.26;
+        const fold = level === 2 ? 0 : (i % 2 === 0 ? 1 : -1) * (0.028 + folds[s * 11 + i]);
+        return [from + out * ((i / n) * wide), y, zf - 0.025 + Math.max(-0.05, Math.min(0.025, fold)) - 0.012];
+      };
+      for (let i = 0; i < n; i++) {
+        const a = at(i, 0.2);
+        const b = at(i + 1, 0.2);
+        const c = at(i + 1, top - 0.02);
+        const d = at(i, top - 0.02);
+        const shade = scale3(cloth, i % 2 === 0 ? 1.06 : 0.82);
+        quadN(m, a, b, c, d, [0, 0, 1], shade);
+        quadN(m, a, b, c, d, [0, 0, -1], scale3(shade, 0.9));
+      }
+      if (level === 2) continue;
+      // The riser with its arm and head, the mixer with two taps, the soap dish.
+      const zw = zb + 0.05;
+      bar(m, [cx, 1.1, zw], [cx, 1.98, zw], 0.022, chrome);
+      bar(m, [cx, 1.97, zw], [cx, 1.93, zw + 0.24], 0.022, chrome);
+      cyl(m, 1, zw + 0.24, cx, 1.885, 1.92, 0.07, seg, chrome, { caps: '01' });
+      box(m, [cx - 0.1, 1.03, zb], [cx + 0.1, 1.13, zb + 0.06], chrome, ['nz']);
+      if (level === 0) {
+        for (const k of [-1, 1]) cyl(m, 2, cx + k * 0.065, 1.08, zb + 0.06, zb + 0.1, 0.022, 10, scale3(chrome, 0.85), { caps: '1' });
+        box(m, [cx + 0.17, 1.2, zb], [cx + 0.33, 1.215, zb + 0.09], chrome, ['nz']);
+        box(m, [cx + 0.21, 1.215, zb + 0.025], [cx + 0.29, 1.24, zb + 0.07], hex('#e9dfc4'), ['ny']);
       }
     }
     return m;
