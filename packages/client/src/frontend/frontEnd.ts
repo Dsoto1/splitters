@@ -2419,7 +2419,7 @@ export class FrontEnd {
       el('span', { class: 'fact-mode', id: 'setup-mode-fact', title: MODE_LABEL[s.mode] }, MODE_SHORT[s.mode]),
       // The mode's player caps on this map (MapMaker's, else from its size and spawn points).
       ...(coop ? [] : [((c) => el('span', { class: 'fact-caps', id: 'setup-caps', title: `${MODE_LABELS[s.mode]} on this map: ${c.recommended} players recommended, ${c.max} at most${c.auto ? ' (worked out from its size and spawn points)' : " (set in the map's properties)"}.` }, capsLine(c)))(mapPlayerCaps(map, s.mode))]),
-      ...(factSet && factSet.id !== 'standard' ? [el('span', { class: 'fact-weapons', id: 'setup-weapons-fact', title: `${factSet.blurb} (${s.weaponSet === undefined ? "the map's default" : 'your choice'}; Advanced rules → Weapons)` }, `${factSet.name} weapons`)] : []),
+      ...(factSet && factSet.id !== 'standard' ? [el('span', { class: 'fact-weapons', id: 'setup-weapons-fact', title: `${factSet.blurb} (${s.weaponSet === undefined ? "the map's default" : 'your choice'}; ${this.pause ? 'Advanced rules → Weapons' : 'Rules → Weapons, pickups & vehicles'})` }, `${factSet.name} weapons`)] : []),
     );
 
     // ---- the fit: its chip, and its details: everything when opened; a real problem shows in red either way

@@ -20570,8 +20570,10 @@ async function storyFlow(browser) {
   await page.click('#nav-play');
   await page.waitForSelector('#map-cards');
   const locked = await page.$$eval('.map-card.locked', (cs) => cs.map((c) => c.querySelector('b')?.textContent));
-  await page.evaluate(() => (window.__front.pickMap('vinefall_sanctum'), window.__front.start()));
-  // (Why not, by the button that would start it.)
+  // (Its tile, then Start Match: why not stands by the button that would start it.)
+  await page.evaluate(() => document.querySelector('#map-cards .map-card[data-map="vinefall_sanctum"]').click());
+  await page.waitForFunction(() => document.getElementById('setup-map-name')?.textContent === 'Vinefall Sanctum' && !document.querySelector('#match-setup.d-wait'), null, { timeout: T(20000) }).catch(() => {});
+  await page.evaluate(() => document.getElementById('arcade-start').click());
   const refused = await page.waitForFunction(() => /Win Vinefall Sanctum in Story/.test(document.getElementById('arcade-refused')?.textContent ?? ''), null, { timeout: T(10000) }).then(() => true, () => false);
   const stillMenu = await page.evaluate(() => !document.getElementById('menu').hidden && !window.__cs);
   check(refused && stillMenu && locked.length >= 5 && !locked.includes('Cradle of Idols'), `Match Setup dims the Story maps not won and won't host one (${JSON.stringify({ refused, stillMenu, locked })})`);
