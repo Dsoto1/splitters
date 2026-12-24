@@ -14,6 +14,7 @@
 import { rng } from '../env/rng.mjs';
 import { Mesh, bar, box, cyl, hex, lathe, mix3, quad, quadN, scale3, tri, triN } from './geom.mjs';
 import { woodTone } from './crate.mjs';
+import { deskGroup, tableGroup } from './office.mjs';
 import { detailCoords } from './glb.mjs';
 
 const TAU = Math.PI * 2;
@@ -2578,6 +2579,11 @@ export function schoolFittingsMesh(seed, size, g, look, level) {
       bar(m, [s * 0.02, 1.98, 0.02], [s * 0.06, 1.5 + s * 0.06, 0.13], 0.012, gold);
       box(m, [s * 0.06 - 0.02, 1.39 + s * 0.06, 0.11], [s * 0.06 + 0.02, 1.51 + s * 0.06, 0.15], gold);
     }
+    return done();
+  }
+  if (item === 'desk_group' || item === 'table_group') {
+    // An office's desk with its chairs, a long table with six: kit/office.mjs.
+    (item === 'desk_group' ? deskGroup : tableGroup)(m, seed, g, look, level, solids);
     return done();
   }
   throw new Error(`school fittings: no item ${item}`);

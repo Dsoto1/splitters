@@ -244,6 +244,8 @@ const WALKS: Record<string, Walk[]> = {
         [[2.4, 8, -11], [2.4, 8, -11.6]],
       ],
     },
+    // Its offices with two doors: in at one, between desk and table to the windows, out at the other; the landings furnished.
+    { options: { offices: 'double' }, chains: [0, 4, 8].flatMap((y): P3[][] => [[[1, y, 4], [2, y, 7.2], [4.25, y, 7.7], [4.25, y, 10.3], [6, y, 7.2], [6.2, y, 4]], [[1, y, 4], [5.3, y, 0.4], [9.6, y, 1.2]]]) },
   ],
   // The gym (step 10): across the court; up the bleachers; a closed end.
   'setpiece.gym_bay': [
@@ -378,7 +380,7 @@ describe('open doors', () => {
 });
 
 describe("the barracks hall's front (core.hall_front)", () => {
-  const front = (rotation: Rotation = 0) => withPiece('setpiece.barracks_centre', rotation);
+  const front = (rotation: Rotation = 0, options?: Record<string, string>) => withPiece('setpiece.barracks_centre', rotation, false, options);
 
   it('is the same left and right of its middle: a shot from the lawn meets the same stone at the mirrored place', () => {
     const map = front();
@@ -394,15 +396,43 @@ describe("the barracks hall's front (core.hall_front)", () => {
     const rooms = (y: number): P3[] => [[10.6, y, -1.4], [4, y, 7.2], [2.2, y, 8.4], [-2, y, 7.6], [10, y, 7.6]];
     const home = (y: number): P3[] => [[4, y, -5.6], [3, y, -9], [2.4, y, -11], [-1.2, y, -6.4], [9, y, -6], [10.8, y, -9.6]];
     const places: P3[] = [[-2.6, 0, -9], [10.6, 0, -9], ...rooms(0), ...rooms(4), ...home(4), ...rooms(8), ...home(8)];
-    for (const shift of [0, 0.05, 0.1, 0.15]) {
-      const nav = navOf(front(), shift);
-      for (const p of places) for (const [a, b] of [[[4, 0, 4], p], [p, [4, 0, 4]]] as [P3, P3][]) expect(miss(nav, v(a), v(b)), `the grid moved by ${shift}: ${a} → ${b}`).toBeLessThan(1);
+    // (With two doors an office has its desk where the last spot but two lies: before it, at both doors and by the windows.)
+    const furnished: P3[] = [...places.filter(([x, , z]) => !(x === 2.2 && z === 8.4) && !(x === 4 && z === 7.2)), ...[0, 4, 8].flatMap((y): P3[] => [[2, y, 7.2], [6, y, 7.2], [4.25, y, 10.3], [5.3, y, 0.4]])];
+    for (const [options, spots] of [[undefined, places], [{ offices: 'double' }, furnished]] as [Record<string, string> | undefined, P3[]][]) for (const shift of [0, 0.05, 0.1, 0.15]) {
+      const nav = navOf(front(0, options), shift);
+      for (const p of spots) for (const [a, b] of [[[4, 0, 4], p], [p, [4, 0, 4]]] as [P3, P3][]) expect(miss(nav, v(a), v(b)), `the grid moved by ${shift}: ${a} → ${b}`).toBeLessThan(1);
       nav.destroy();
     }
   });
 
-  it('brings its own end walls: two stand back to back where the next bay begins, and no furniture stands in them', () => {
-    const map = front();
+  it("with two doors an office is no dead end: a body of any size walks in at one door and out at the other, round the desk and round the table, both ways", { timeout: 60_000 }, () => {
+    // (x and z of the piece; the first floor's furniture stands the other way round.)
+    const rounds: [string, [number, number][]][] = [
+      ['round the desk', [[4.27, 7.75], [2, 7.72], [0.62, 7.9], [0.62, 10.6], [2.6, 10.64], [3.5, 10.35], [4.27, 10], [4.27, 7.75]]],
+      ['round the table', [[4.27, 7.75], [4.27, 10], [4.75, 10.4], [5.5, 10.88], [7.38, 10.9], [7.41, 7.9], [6.4, 7.66], [4.27, 7.66]]],
+      ['through both doors', [[1.9, 4.2], [1.9, 6.6], [2.35, 7.72], [4.27, 7.72], [5.9, 7.2], [5.9, 4.2]]],
+    ];
+    const map = front(0, { offices: 'double' });
+    const physics = new PhysicsWorld([...buildMapGeometry(map), ...propBoxes(map, true), ...blockBoxes(map, true)], mapTerrainMesh(map));
+    const body = physics.createPlayerCollider();
+    const held: string[] = [];
+    for (const [size, { scale }] of Object.entries(BODY_SIZES)) for (const floor of [0, 1, 2]) for (const [name, round] of rounds) for (const way of [round, [...round].reverse()]) {
+      const points = way.map(([x, z]) => [floor === 1 && name !== 'through both doors' ? 8 - x : x, z] as const);
+      let s: MoveState = { pos: { x: points[0]![0], y: 4 * floor + 0.05, z: points[0]![1] }, velY: 0, grounded: true };
+      let next = 1;
+      for (let k = 0; k < 25 * TICK_RATE && next < points.length; k++) {
+        const [x, z] = points[next]!;
+        s = stepMovement(physics, body, s, { ...emptyInput(k), forward: 1, yaw: Math.atan2(x - s.pos.x, z - s.pos.z) }, 1, undefined, 1, { scale });
+        if (Math.hypot(s.pos.x - x, s.pos.z - z) < 0.12) next++;
+      }
+      if (next < points.length) held.push(`${size}, floor ${floor}, ${name}${way === round ? '' : ' the other way'}: held at ${s.pos.x.toFixed(2)}, ${s.pos.z.toFixed(2)}`);
+    }
+    physics.free();
+    expect(held).toEqual([]);
+  });
+
+  it.each([undefined, { offices: 'double' }])('brings its own end walls: two stand back to back where the next bay begins, and no furniture stands in them (%j)', (options) => {
+    const map = front(0, options);
     const walls = map.entities.filter((e): e is Extract<MapDocument['entities'][number], { kind: 'block' }> => e.kind === 'block' && e.name === 'End partition');
     // Three floors, both ends, either side of the corridor; each ends on the piece's own edge, where the neighbour's begins.
     expect(walls.map((w) => `${w.position[1]} ${Math.sign(w.position[0] - 4)} ${Math.sign(w.position[2] - 4)}`).sort()).toEqual([0, 4, 8].flatMap((y) => ['-1 -1', '-1 1', '1 -1', '1 1'].map((s) => `${y} ${s}`)).sort());

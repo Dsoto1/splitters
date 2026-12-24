@@ -1303,6 +1303,13 @@ Admin Bay, Library Bay, Library Porch, Chapel Nave Bay, Chapel Chancel, Chapel N
 gallery), Gym Bay, Gym Entrance, Pool Hall (its water is a set piece part: `water` parts, shipped pieces only;
 MapMaker's Make set piece leaves water out, so maps carry none). Walks in every turn: `setPiecesCampus.test.ts`. No map
 format change.
+Rooms as one model (`content/kitprops/room.json`, `tools/content/kit/set.mjs`): a family of the generator `set` is other
+kit pieces put together, each with its place in the room, so a furnished room is one prop and one draw; its pieces share
+one material, and all its variants collide as the first one's boxes. `kit.room.cadet` (a cadets' room) and
+`kit.room.office` (an office 8 m wide: a desk with two chairs before it and a long table with six, the chalkboard over
+its end; variants duty desk, planning, registry, each with its own wall behind the desk). Every body size walks round
+both. Its two groups stand by themselves too: `kit.school.desk_group`, `kit.school.table_group`
+(`tools/content/kit/office.mjs`). The Barracks Centre's option Offices and landings uses them.
 
 **The mess hall's kit** (`tools/content/kit/messhall.mjs`, set pieces in `content/setpieces/academy.json`; St. John's
 step 7d, built ahead of Welles's mess hall as the owner drew it; `docs/map-briefs/st_johns/MESS_HALL_PLACEMENT.md`

@@ -221,6 +221,189 @@
           }
         }
       ]
+    },
+    {
+      "id": "kit.room.office",
+      "displayName": "Office Set (officer's desk, long table)",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's, 2026-12; owner: \"make it look good and work\"): the furniture of an office 7.9 m wide as one prop. At one end an officer's desk with its chairs, an honours board or the crest on the wall behind it; at the other a long table with six chairs under a chalkboard; 2.1 m free between them. Three variants, the same pieces in the same places: walnut and green with papers, oak and blue with a chart, dark wood and red with books. Turned by half a turn the desk stands at the other end, so three offices over one another are three different rooms. Hung things have their backs at the set's two ends (x -3.94 and 3.94): it wants a room that wide inside."
+      },
+      "size": [
+        7.88,
+        2.75,
+        3.0
+      ],
+      "bounds": "within",
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "set"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 12
+        },
+        {
+          "distance": 35
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "orders",
+          "seed": 42021,
+          "look": {},
+          "set": {
+            "of": [
+              {
+                "prop": "kit.school.desk_group",
+                "variant": 0,
+                "at": [
+                  -1.8,
+                  0,
+                  0
+                ],
+                "turn": 1
+              },
+              {
+                "prop": "kit.school.table_group",
+                "variant": 0,
+                "at": [
+                  2.1,
+                  0,
+                  0
+                ],
+                "turn": 1
+              },
+              {
+                "prop": "kit.board.chalk",
+                "variant": 0,
+                "at": [
+                  3.89,
+                  1.05,
+                  0
+                ],
+                "turn": 3
+              },
+              {
+                "prop": "kit.sign.honours",
+                "variant": 0,
+                "at": [
+                  -3.89,
+                  1.1,
+                  0
+                ],
+                "turn": 1
+              }
+            ]
+          }
+        },
+        {
+          "index": 1,
+          "name": "charts",
+          "seed": 42022,
+          "look": {},
+          "set": {
+            "of": [
+              {
+                "prop": "kit.school.desk_group",
+                "variant": 1,
+                "at": [
+                  -1.8,
+                  0,
+                  0
+                ],
+                "turn": 1
+              },
+              {
+                "prop": "kit.school.table_group",
+                "variant": 1,
+                "at": [
+                  2.1,
+                  0,
+                  0
+                ],
+                "turn": 1
+              },
+              {
+                "prop": "kit.board.chalk",
+                "variant": 1,
+                "at": [
+                  3.89,
+                  1.05,
+                  0
+                ],
+                "turn": 3
+              },
+              {
+                "prop": "kit.sign.honours",
+                "variant": 1,
+                "at": [
+                  -3.89,
+                  1.1,
+                  0
+                ],
+                "turn": 1
+              }
+            ]
+          }
+        },
+        {
+          "index": 2,
+          "name": "books",
+          "seed": 42023,
+          "look": {},
+          "set": {
+            "of": [
+              {
+                "prop": "kit.school.desk_group",
+                "variant": 2,
+                "at": [
+                  -1.8,
+                  0,
+                  0
+                ],
+                "turn": 1
+              },
+              {
+                "prop": "kit.school.table_group",
+                "variant": 2,
+                "at": [
+                  2.1,
+                  0,
+                  0
+                ],
+                "turn": 1
+              },
+              {
+                "prop": "kit.board.chalk",
+                "variant": 0,
+                "at": [
+                  3.89,
+                  1.05,
+                  0
+                ],
+                "turn": 3
+              },
+              {
+                "prop": "kit.sign.crest_wall",
+                "variant": 0,
+                "at": [
+                  -3.91,
+                  1.15,
+                  0
+                ],
+                "turn": 1
+              }
+            ]
+          }
+        }
+      ]
     }
   ]
 }
