@@ -1180,6 +1180,8 @@ html.touch .char-spin .spin-label kbd { display: none; }
 .loadout span { display: block; font: 600 14px var(--font-display); text-transform: uppercase; }
 .controls { display: grid; gap: 6px; }
 .controls div { display: flex; justify-content: space-between; align-items: center; color: var(--text); font-size: 14px; }
+/* (A button's name stays whole in its cap; what it does breaks into lines beside it.) */
+.controls kbd { flex: none; white-space: nowrap; }
 
 /* Pause */
 #pause { position: fixed; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; padding: 8px; box-sizing: border-box; background: radial-gradient(circle at 50% 50%, rgba(11, 15, 26, 0.55), rgba(11, 15, 26, 0.85)); }

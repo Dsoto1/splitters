@@ -12147,6 +12147,13 @@ async function mobileFlow(browser) {
   check(await page.isVisible('.opt-sub:has-text("Touch")'), 'Options → Controls lists the touch controls on a phone');
   const listed = await page.$$eval('.controls > div', (rows) => rows.map((r) => [r.querySelector('span')?.textContent ?? '', r.querySelector('kbd')?.textContent ?? '']).filter(([a]) => /^(Second trigger|Fire mode)/.test(a)).map(([, k]) => k));
   check(['Tap the ammo panel', 'LT + D-pad down', 'Hold R3'].every((k) => listed.includes(k)) && listed.some((k) => k.startsWith('Grenade')), `Options → Controls names the second trigger and the fire mode for the touch buttons and a controller (${listed.join(' | ')})`);
+  const cut = await page.$$eval('.controls kbd', (caps) => caps.filter((k) => k.offsetWidth).filter((k) => {
+    const range = document.createRange();
+    range.selectNodeContents(k);
+    const [t, b, row] = [range.getBoundingClientRect(), k.getBoundingClientRect(), k.parentElement.getBoundingClientRect()];
+    return t.top < b.top - 1 || t.bottom > b.bottom + 1 || t.left < b.left - 1 || t.right > b.right + 1 || b.right > row.right + 1 || b.left < row.left - 1;
+  }).map((k) => k.textContent));
+  check(cut.length === 0, `Options → Controls: every button's name stands whole in its cap (${cut.join(' | ')})`);
   // The touch layout (docs/MOBILE_AUDIT.md, proposal 3): size (Small on a phone until picked: round 3), opacity, left-handed and Aim, which a phone toggles by default.
   const touchOpts = await page.evaluate(() => ({ size: document.getElementById('opt-touch-size')?.value, opacity: document.getElementById('opt-touch-opacity')?.value, left: document.getElementById('opt-touch-left')?.checked, aim: document.getElementById('opt-touch-aim')?.value }));
   check(touchOpts.size === 'small' && touchOpts.opacity === '1' && touchOpts.left === false && touchOpts.aim === 'toggle', `Options → Controls → Touch: button size, opacity, left-handed and Aim (Toggle on a phone) (${JSON.stringify(touchOpts)})`);

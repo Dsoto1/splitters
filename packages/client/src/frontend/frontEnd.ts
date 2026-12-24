@@ -4707,7 +4707,7 @@ export class FrontEnd {
       ['Look', 'Drag anywhere off the buttons'],
       ['Fire (drag it to aim while firing)', 'Fire'],
       ['Aim down sights (hold or toggle: Aim above)', 'Aim'],
-      ['Second trigger (drag it to aim; shows with a gun that has one, named by what it does)', 'Grenade · Blast · Both…'],
+      ['Second trigger (drag it to aim; on guns that have one)', 'Grenade · Blast · Both…'],
       ['Fire mode (a gun with more than one)', 'Tap the ammo panel'],
       ['Quick melee · reload · use · throw (Reload, Use and Throw show when they can act)', 'Melee · Reload · Use · Throw'],
       ['Dodge-step · crouched or sprinting: combat roll', 'Dodge'],
