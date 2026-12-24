@@ -1,0 +1,17 @@
+diff --git a/packages/shared/test/botStairsFacing.test.ts b/packages/shared/test/botStairsFacing.test.ts
+index 0cb33a0215..f13a6fe699 100644
+--- a/packages/shared/test/botStairsFacing.test.ts
++++ b/packages/shared/test/botStairsFacing.test.ts
+@@ -12,3 +12,3 @@
+ // bot walked down. On stairs the look now keeps within STAIR_LOOK_RAD of the way it goes (BotBrain.lookAlongPath).
+-// Every core personality (careful ones check corners, and glance more). St. Jasper's west stairwell: a switchback from the 2nd floor (y 8) down to the 1st (y 4): +z, landing, -z.
++// Every core personality (careful ones check corners, and glance more). The stair at the west end of St. Jasper's Harlan Pryce hall: a switchback from the 2nd floor (y 8) down to the 1st (y 4): +z, landing, -z.
+ it('a bot going down a switchback stair faces the way it walks, both flights', () => {
+@@ -23,5 +23,5 @@
+     for (let i = 0; i < 30; i++) match.step();
+-    c.move.pos = { x: -112.7, y: 8.05, z: -67 };
++    c.move.pos = { x: -137, y: 8.05, z: -75 };
+     c.move.velY = 0;
+-    (match as unknown as { botGoal: () => unknown }).botGoal = () => ({ pos: { x: -110.5, y: 4.05, z: -67 }, radius: 0.8 });
++    (match as unknown as { botGoal: () => unknown }).botGoal = () => ({ pos: { x: -134.5, y: 4.05, z: -75 }, radius: 0.8 });
+     let p = { ...c.move.pos };

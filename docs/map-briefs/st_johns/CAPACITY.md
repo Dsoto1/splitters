@@ -275,6 +275,9 @@ Sources and tests only. Where they are on 24 December, 23:05 UTC:
 - **In lane B's second set** (`wip/campus-pieces-2`, `0a36e498cb`): the five below it, `pryce-offices.patch` and `office-portraits.patch` (two painted officers for the offices; `HALL_PIECES.md`), with the Athletics session's gym and pool and the Architecture session's lighter
   round turret.
 - **New since then:** `pool-ladder-test.patch`, two points of `botPoolLadder.test.ts`. It goes with the landing that puts the rebuilt pool on the map, not before (tried on the joined copy: 2 of 2).
+- **And `bot-stairs-test.patch`,** for `botStairsFacing.test.ts`. That test walks bots down the stair in Harlan Pryce's old middle; the new middle has one straight flight a floor
+  there, so the test would go red with that landing. It now uses the stair at the hall's west end, the same switchback, which stays. It passes on today's map and on
+  everything together, so it can land at any time before Harlan Pryce's step.
 
 | Patch | What it brings | Coverage map's steps, in the same commit |
 |---|---|---|

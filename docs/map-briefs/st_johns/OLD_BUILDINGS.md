@@ -213,6 +213,8 @@ taller church tower, `steps-front-tower.json` (2, `SEED=201`), is a choice of it
   (`UPDATE_PART_INDEX=1`, `packages/shared/test/setPiecePartIndex.test.ts`).
 - `packages/shared/test/indoors.test.ts`, line 43: it wants more than 150 pieces of furniture in Aldergrove, as a sign that it looks at a furnished
   hall. A cadets' room is one piece from this landing on, so there are 105 (101 to 114 after the later ones). The `150` becomes `80`.
+- The map's picture on the menu: today's shows the old red church from the street. `node tools/content/capture-map-shots.mjs <base url> st_johns` on the build
+  with the new map, then `node tools/content/map-cards.mjs` (`packages/client/public/maps/shots/st_johns.jpg`, `cards/st_johns.webp`, `cards/cards.lock.json`).
 - One line in `CHANGELOG.md`, for example: "St. Jasper's Military Academy: the old parish church, the hall, the health center and the six houses are new inside
   and out, with furnished rooms and more ways in."
 
