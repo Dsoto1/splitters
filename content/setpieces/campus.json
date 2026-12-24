@@ -2190,7 +2190,7 @@
         {"kind":"prop","model":"kit.school.wall","position":[0.5,0.0,11.0],"yaw":3.141593,"scale":1,"variant":4,"when":{"offices":"double"}},
         {"kind":"prop","model":"kit.school.wall","position":[4.0,5.35,11.295],"yaw":3.141593,"scale":1,"variant":0,"unbreakable":true,"when":{"offices":"double"}},
         {"kind":"prop","model":"kit.bookcase.tall","position":[4.0,8.0,11.2],"yaw":3.141593,"scale":1,"variant":1,"when":{"offices":"double"}},
-        {"kind":"prop","model":"kit.sign.honours","position":[-3.885,5.1,-2.2],"yaw":1.570796,"scale":1,"variant":0,"when":{"offices":"double"}},
+        {"kind":"prop","model":"kit.sign.honours","position":[-3.885,5.1,-2.2],"yaw":1.570796,"scale":1,"variant":1,"when":{"offices":"double"}},
         {"kind":"prop","model":"kit.cabinet.trophy","position":[6.39,4.0,-0.7],"yaw":-1.570796,"scale":1,"variant":0,"when":{"offices":"double"}},
         {"kind":"prop","model":"kit.school.pictures","position":[6.61,9.45,-0.7],"yaw":-1.570796,"scale":1,"variant":0,"unbreakable":true,"when":{"offices":"double"}},
         {"kind":"prop","model":"kit.seat.bench","position":[6.42,8.0,-1.11],"yaw":-1.570796,"scale":1,"variant":2,"when":{"offices":"double"}},

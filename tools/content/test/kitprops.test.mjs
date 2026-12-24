@@ -336,8 +336,8 @@ describe('kit-prop generator', () => {
   it('painted canvas carries no wood grain, and the Honours Board has a sitter one can make out', () => {
     for (const id of ['kit.school.wall', 'kit.school.pictures']) expect(families.find((f) => f.id === id).detail, id).toBe('fabric');
     const f = families.find((x) => x.id === 'kit.sign.honours');
-    expect(f.variants.map((v) => v.name)).toEqual(['bronze', 'officer']);
-    const [bronze, officer] = f.variants.map((v) => f.lods.map((_, level) => KINDS.honours(v.seed, f.size, f.generator, v.look, level)));
+    expect(f.variants.map((v) => v.name)).toEqual(['bronze', 'officer', 'captain', 'navigator']);
+    const [bronze, ...painted] = f.variants.map((v) => f.lods.map((_, level) => KINDS.honours(v.seed, f.size, f.generator, v.look, level)));
     // Its canvas: the corners in the middle, facing the room. How far apart they read the detail picture (m), and their darkest and lightest tone.
     const middle = (m) => {
       const at = Array.from({ length: m.P.length / 3 }, (_, i) => i).filter((i) => Math.abs(m.P[i * 3]) < 0.3201 && m.P[i * 3 + 1] > 0.3 && m.P[i * 3 + 1] < 1.3 && m.N[i * 3 + 2] > 0.9 && m.P[i * 3 + 2] > 0.031 && Math.abs(m.P[i * 3 + 2] - 0.044) > 1e-6);
@@ -347,11 +347,19 @@ describe('kit-prop generator', () => {
     };
     for (const level of [0, 1]) {
       expect(middle(bronze[level]).reads, 'the first variant is as it was').toBeNull();
-      expect(Math.max(...middle(officer[level]).reads), `level ${level}: the canvas reads one spot of the picture`).toBeLessThan(0.02);
-      expect(officer[level].detail.length).toBe((officer[level].P.length / 3) * 2);
       expect(middle(bronze[level]).tones, 'a figure as dark as its ground').toBeLessThan(0.05);
-      expect(middle(officer[level]).tones).toBeGreaterThan(0.3);
+      for (const [k, officer] of painted.entries()) {
+        const at = `${f.variants[k + 1].name}, level ${level}`;
+        expect(Math.max(...middle(officer[level]).reads), `${at}: the canvas reads one spot of the picture`).toBeLessThan(0.02);
+        expect(officer[level].detail.length, at).toBe((officer[level].P.length / 3) * 2);
+        expect(middle(officer[level]).tones, at).toBeGreaterThan(0.3);
+      }
     }
+    // A furnished office hangs one of the painted ones, and each office another.
+    const hung = families.find((x) => x.id === 'kit.room.office').variants.flatMap((v) => v.set.of.filter((p) => p.prop === f.id).map((p) => p.variant));
+    expect(hung.length).toBeGreaterThan(0);
+    expect(hung).not.toContain(0);
+    expect(new Set(hung).size).toBe(hung.length);
   });
 
   it('never uses Math.random (seeded streams only)', () => {
