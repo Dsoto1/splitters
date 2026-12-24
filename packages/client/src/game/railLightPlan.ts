@@ -5,18 +5,21 @@ import type { GraphicsQuality } from './graphicsSettings.ts';
  * a weapon's Rail Light lights, and what stops it, apart from Babylon (game/railLight.ts draws it).
  *
  * A light without a shadow map shines through walls. So each frame a coarse net of rays goes out from the gun over the
- * beam, against what blocks sight (walls, closed doors, floors, furniture; not glass or bars), and what each ray meets is
- * kept as 1 / how far out it is: across a flat wall that runs in a straight line, so four neighbours give the wall's own
- * distance at any point between them. Where two neighbours meet different things a few more rays find where between them
- * the edge lies: the square keeps the two surfaces and the line between them, so a doorway's light has straight sides. The
- * net's directions stay where they are in the world and only its part round the beam moves on, so turning the gun moves no
- * shadow. The lamps' shader reads it from the lamps' own table (no texture, no draw and no shadow pass more), and `seenAt`
- * is the same sum in TypeScript for the tests.
+ * beam, against what blocks sight (walls, closed doors, floors, furniture; not glass or bars). What a ray meets is kept as
+ * 1 / how far out it is: across a flat thing that runs in a straight line, and the surface's own direction, which comes
+ * with the ray, says how. So of every two neighbouring rays it is known whether they are on one thing, on two that meet
+ * between them (a floor and a wall), or on two apart; there a few more rays find where the edge lies. Each square between
+ * four rays keeps its surfaces and what parts them, so a doorway's light has straight sides. The net's directions stay
+ * where they are in the world and only its part round the beam moves on, so turning the gun moves no shadow. The lamps'
+ * shader reads it from the lamps' own table (no texture, no draw and no shadow pass more), and `seenAt` is the same sum in
+ * TypeScript for the tests.
  */
 const LOOK = {
   /** Beams that light the world at once, by graphics tier; the page's own come first. */
   pool: { low: 2, medium: 2, high: 4 } as Record<GraphicsQuality, number>,
-  /** Beams whose rays go out anew in one frame (each about 200 to 260 rays): with more lit they take turns. */
+  /** Frames between a beam's rays: while its gun moves or turns, and while it is still (a door may open in front of it). */
+  waits: { moving: 2, still: 6 },
+  /** Beams whose rays go out anew in one frame (each about 300 rays): with more lit they take turns. */
   casts: { low: 1, medium: 1, high: 2 } as Record<GraphicsQuality, number>,
   /** A shared screen: at most this many in all. */
   shared: 4,
@@ -64,8 +67,8 @@ export const RAIL = (() => {
 export const RAIL_TAN = Math.tan(RAIL.half);
 const N = RAIL.grid;
 export const RAIL_CELLS = N * N;
-/** Texels a square of the grid takes, four numbers each: a pixel reads one, at an edge both. */
-export const RAIL_TEXELS = 2;
+/** Texels a square of the grid takes, four numbers each: a pixel reads one, where two things meet or part in it all three. */
+export const RAIL_TEXELS = 3;
 /** Texels and numbers a beam takes: its squares, and one for its net. */
 export const RAIL_BLOCK = RAIL_CELLS * RAIL_TEXELS + 1;
 export const RAIL_NUMBERS = RAIL_BLOCK * 4;
@@ -99,8 +102,8 @@ export function beamFrame(o: V3, d: V3): BeamFrame {
   return { o: { x: o.x, y: o.y, z: o.z }, d: f, r, u: { x: f.y * r.z - f.z * r.y, y: f.z * r.x - f.x * r.z, z: f.x * r.y - f.y * r.x } };
 }
 
-/** How far a ray from `o` along `d` (unit) gets, or null within `max`. */
-export type RailCast = (o: V3, d: V3, max: number) => number | null;
+/** How far a ray from `o` along `d` (unit) gets, or null within `max`; `normal` takes the direction the surface it meets faces. */
+export type RailCast = (o: V3, d: V3, max: number, normal?: V3) => number | null;
 
 const smooth = (a: number, b: number, x: number): number => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -110,27 +113,42 @@ const smooth = (a: number, b: number, x: number): number => {
 /** What a ray that meets nothing counts as: a little beyond the light's reach. */
 const NONE = 1 / (RAIL.reach * 1.5);
 /** Halvings that find an edge between two rays. */
-const HALVE = 5;
+const HALVE = 6;
 /** Half the width of a shadow's soft edge, in squares of the grid. */
 export const SOFT = 0.12;
 /**
  * Things (and gaps) narrower than this part of a square throw no shadow (let no light through), and all of it from 1 on:
- * rays that far apart miss a thin post one moment and meet it the next, and its shadow would come and go as the gun turns.
+ * rays that far apart miss a thin post one moment and meet it the next, and its shadow would come and go as you walk by.
  */
 const THIN = 0.75;
+/** Two rays are on one thing if each lies on the other's surface but for this part of its number. */
+const SAME = 0.012;
+/** A step this small (a door's in its frame) is no edge where it ends inside a square. */
+const SMALL = 0.15;
 /** No edge between a ray and the next. (An edge lies 0 to 1 of the way, a vanishing one a little outside.) */
 const NO = -9;
-/** Marks in a square's last number: its edge goes round a corner; it has more than one edge (each ray for itself). */
+/**
+ * What a square's first number says when it is below nought: an edge (EDGE, less by 1 to 4 where a third surface meets the
+ * first side's, the nearer or the further one seen, or the other side's); things that meet, the nearer one seen (NEARER) or
+ * the further one (FURTHER); more than one edge, each ray for itself (CORNERS). ROUND: an edge that goes round a corner.
+ */
+export const EDGE = -1;
+export const NEARER = -6;
+export const FURTHER = -7;
+export const CORNERS = -9;
 export const ROUND = 1e4;
-export const CORNERS = 1e9;
 
-// Between a ray and the next one across (0) and up (1): where the edge lies, how large the step is, and
-// how far a straight line between them stands off a crease (a floor and a wall meeting there). One beam at a time.
 const pair = (): [Float32Array, Float32Array] => [new Float32Array(RAIL_CELLS), new Float32Array(RAIL_CELLS)];
+// What each ray's surface does a step across (0) and up (1): how its number changes. Between a ray and the next one: where the
+// edge lies, how large the step is, and how the two surfaces run up to it if they fall away more than their planes say (a ray
+// on a door frame's narrow side, say, with the wall behind it for the rest). One beam at a time.
+const runs = pair();
 const edges = pair();
 const steps = pair();
-const cuts = pair();
+const before = pair();
+const after = pair();
 const way: V3 = { x: 0, y: 0, z: 0 };
+const normal: V3 = { x: 0, y: 0, z: 0 };
 
 /**
  * Which ways a beam's rays go. The net: headings round the world's up axis `turn` apart, and rises (metres up for each
@@ -159,47 +177,70 @@ export function netFor(f: BeamFrame): RailNet {
   return { yaw: on(Math.atan2(f.d.x, f.d.z) / turn) * turn, rise: on(f.d.y / Math.hypot(f.d.x, f.d.z) / climb) * climb, turn, climb };
 }
 
-/** What a ray meets that goes out at `x`, `y` in the net (in rays from its first): 1 / how far out that is. `only`: null for one outside the round beam. */
-function shoot(f: BeamFrame, net: RailNet, cast: RailCast, x: number, y: number, only = false): number | null {
-  const a = net.yaw === GUN ? (x - MID) * net.turn * RAIL_TAN : net.yaw + (x - MID) * net.turn;
-  const b = net.yaw === GUN ? (y - MID) * net.climb * RAIL_TAN : net.rise + (y - MID) * net.climb;
-  const len = net.yaw === GUN ? Math.sqrt(1 + a * a + b * b) : Math.sqrt(1 + b * b);
-  way.x = net.yaw === GUN ? (f.d.x + a * f.r.x + b * f.u.x) / len : Math.sin(a) / len;
-  way.y = net.yaw === GUN ? (f.d.y + a * f.r.y + b * f.u.y) / len : b / len;
-  way.z = net.yaw === GUN ? (f.d.z + a * f.r.z + b * f.u.z) / len : Math.cos(a) / len;
-  if (only && way.x * f.d.x + way.y * f.d.y + way.z * f.d.z < RIM) return null;
-  const hit = cast(f.o, way, RAIL.reach * len);
-  return hit === null ? NONE : len / Math.max(0.02, hit);
-}
 /** The least a ray looks along the beam: a square and a bit outside its edge. */
 const RIM = 1 / Math.hypot(1, RAIL_TAN * (1 + 2 / N));
 
 /**
- * A beam's rays, and the grid as the shader reads it from `cells` on: two texels a square between four rays, then its net.
+ * What a ray meets that goes out at `x`, `y` in the net (in rays from its first): 1 / how far out that is; null for one
+ * outside the round beam. `k`: a ray of the net itself, whose surface's own run is kept too.
+ */
+function shoot(f: BeamFrame, net: RailNet, cast: RailCast, x: number, y: number, k = -1): number | null {
+  const gun = net.yaw === GUN;
+  const a = gun ? (x - MID) * net.turn * RAIL_TAN : net.yaw + (x - MID) * net.turn;
+  const b = gun ? (y - MID) * net.climb * RAIL_TAN : net.rise + (y - MID) * net.climb;
+  const len = gun ? Math.sqrt(1 + a * a + b * b) : Math.sqrt(1 + b * b);
+  way.x = gun ? (f.d.x + a * f.r.x + b * f.u.x) / len : Math.sin(a) / len;
+  way.y = gun ? (f.d.y + a * f.r.y + b * f.u.y) / len : b / len;
+  way.z = gun ? (f.d.z + a * f.r.z + b * f.u.z) / len : Math.cos(a) / len;
+  if (way.x * f.d.x + way.y * f.d.y + way.z * f.d.z < RIM) return null;
+  const hit = k < 0 ? cast(f.o, way, RAIL.reach * len) : cast(f.o, way, RAIL.reach * len, normal);
+  if (k >= 0) runs[0][k] = runs[1][k] = 0;
+  if (hit === null) return NONE;
+  // A plane's 1 / distance along a way v is (n . v) / (n . a point on it), so a step across the net changes it by its own part of v.
+  const n = normal;
+  const on = (n.x * way.x + n.y * way.y + n.z * way.z) * hit;
+  if (k >= 0 && Math.abs(on) > 1e-3 * hit) {
+    const tx = net.turn * (gun ? RAIL_TAN : 1);
+    const ty = net.climb * (gun ? RAIL_TAN : 1);
+    runs[0][k] = (gun ? n.x * f.r.x + n.y * f.r.y + n.z * f.r.z : n.x * Math.cos(a) - n.z * Math.sin(a)) * (tx / on);
+    runs[1][k] = (gun ? n.x * f.u.x + n.y * f.u.y + n.z * f.u.z : n.y) * (ty / on);
+  }
+  return len / Math.max(0.02, hit);
+}
+
+/**
+ * A beam's rays, and the grid as the shader reads it from `cells` on: three texels a square between four rays, then its net.
  * Returns the rays cast. `grid`: what the rays met (1 / how far out), a number each. `exact`: the surfaces as they are
- * (the sheet), not taken down at a crease (the shader's).
+ * (the sheet), a small step not smoothed over (the shader's).
  */
 export function castGrid(f: BeamFrame, cast: RailCast, grid: Float32Array, cells: Float32Array, at = 0, exact = false): number {
   const net = netFor(f);
   let rays = 0;
   for (let y = 0; y < N; y++)
     for (let x = 0; x < N; x++) {
-      const w = shoot(f, net, cast, x, y, true);
-      grid[y * N + x] = w ?? -1;
+      const k = y * N + x;
+      const w = shoot(f, net, cast, x, y, k);
+      grid[k] = w ?? -1;
       if (w !== null) rays++;
     }
   // Outside the round beam no ray goes out: as if what is beside it ran on there.
   for (let y = 0; y < N; y++)
-    for (let i = N / 2; i < N; i++)
-      for (const [x, in1, in2] of [[i, i - 1, i - 2], [N - 1 - i, N - i, N + 1 - i]] as const) if (grid[y * N + x]! < 0) grid[y * N + x] = Math.max(1e-4, 2 * grid[y * N + in1]! - grid[y * N + in2]!);
+    for (let i = N; i < 2 * N; i++) {
+      // (From the middle out: right, left, right …)
+      const by = i & 1 ? 1 : -1;
+      const k = y * N + (by > 0 ? (i - 1) >> 1 : N - 1 - (i >> 1));
+      if (grid[k]! >= 0) continue;
+      const j = k - by;
+      grid[k] = Math.max(1e-4, grid[j]! + by * runs[0][j]!);
+      runs[0][k] = runs[0][j]!;
+      runs[1][k] = runs[1][j]!;
+    }
   const most = rays + RAIL.edges;
   for (let y = 0; y < N; y++)
     for (let x = 0; x < N; x++) {
-      const k = y * N + x;
-      if (x < N - 1 && judge(grid, k, 1, x, 0) && rays < most) rays += find(f, net, cast, grid, k, 0);
-      if (y < N - 1 && judge(grid, k, N, y, 1) && rays < most) rays += find(f, net, cast, grid, k, 1);
+      if (x < N - 1) rays += between(f, net, cast, grid, y * N + x, 0, rays < most);
+      if (y < N - 1) rays += between(f, net, cast, grid, y * N + x, 1, rays < most);
     }
-  if (exact) for (const c of cuts) c.fill(0);
   thin(grid, 1, 0);
   thin(grid, N, 1);
   for (let y = 0; y < N - 1; y++) for (let x = 0; x < N - 1; x++) rays += square(f, net, cast, grid, x, y, cells, at + (y * N + x) * RAIL_TEXELS * 4, exact);
@@ -208,44 +249,59 @@ export function castGrid(f: BeamFrame, cast: RailCast, grid: Float32Array, cells
 }
 
 /**
- * Whether ray `k` and the next one meet different things, judged by the rays on either side: 1 / depth runs straight on
- * across a flat thing; where two meet (a floor and a wall) its slope changes, and stays between the slopes on both sides;
- * at an edge it jumps.
+ * Ray `k` and the next one across or up: on one thing; on two that meet between them (two rays make sure of it, or a window's
+ * sill would seem to reach the wall behind it); or on two apart: then the edge is looked for, halved a few times, each
+ * ray going with the surface it is nearer to. Returns the rays cast (none if not `more`).
  */
-function judge(g: Float32Array, k: number, step: number, i: number, axis: 0 | 1): boolean {
-  const b = g[k]!;
-  const c = g[k + step]!;
-  const j = c - b;
-  // (No ray beyond the net's rim: level there.)
-  const s1 = i > 0 ? b - g[k - step]! : 0;
-  const s2 = i + 2 < N ? g[k + 2 * step]! - c : 0;
-  const slack = 0.035 * Math.max(b, c) + 0.2 * Math.max(Math.abs(s1), Math.abs(s2));
-  const is = j < Math.min(s1, s2) - slack || j > Math.max(s1, s2) + slack;
-  // Where between them the slope changes from the one side's to the other's, and how far the straight line stands off it there.
-  const t = Math.abs(s1 - s2) < 1e-9 ? 0 : Math.min(1, Math.max(0, (j - s2) / (s1 - s2)));
-  edges[axis][k] = is ? 0.5 : NO;
-  steps[axis][k] = Math.abs(j);
-  cuts[axis][k] = is ? 0 : Math.abs(s1 - s2) * t * (1 - t);
-  return is;
-}
-
-/** Where between ray `k` and the next one the edge lies: halved a few times, each ray going with the one it is more like. */
-function find(f: BeamFrame, net: RailNet, cast: RailCast, g: Float32Array, k: number, axis: 0 | 1): number {
+function between(f: BeamFrame, net: RailNet, cast: RailCast, g: Float32Array, k: number, axis: 0 | 1, more: boolean): number {
+  const n = k + (axis ? N : 1);
+  const run = runs[axis];
+  const a = g[k]!;
+  const b = g[n]!;
   const x = k % N;
   const y = Math.floor(k / N);
-  const next = g[k + (axis ? N : 1)]!;
+  edges[axis][k] = NO;
+  steps[axis][k] = Math.abs(b - a);
+  // This one's surface over the next one's, at this ray and at the next.
+  const here = a - (b - run[n]!);
+  const there = a + run[k]! - b;
+  const same = SAME * Math.max(a, b);
+  if (Math.abs(here) < same || Math.abs(there) < same) return 0;
+  let rays = 0;
+  if (here * there < 0) {
+    const meet = here / (here - there);
+    if (!more || Math.max(Math.abs(here), Math.abs(there)) < 4 * same) return 0;
+    // This one's must go on as far as there, and the next one's come from there.
+    const m = meet * 0.85;
+    const q = meet + (1 - meet) * 0.15;
+    const w = shoot(f, net, cast, x + (axis ? 0 : m), y + (axis ? m : 0));
+    const v = shoot(f, net, cast, x + (axis ? 0 : q), y + (axis ? q : 0));
+    if (w === null || v === null) return 2;
+    if (Math.abs(w - (a + run[k]! * m)) < 2 * same && Math.abs(v - (b - run[n]! * (1 - q))) < 2 * same) return 2;
+    rays = 2;
+  }
   let lo = 0;
   let hi = 1;
-  for (let i = 0; i < HALVE; i++) {
-    const m = (lo + hi) / 2;
-    // (Out beyond the beam's rim nobody sees where it is.)
-    const w = shoot(f, net, cast, x + (axis ? 0 : m), y + (axis ? m : 0), true);
-    if (w === null) return i;
-    if (Math.abs(w - g[k]!) < Math.abs(w - next)) lo = m;
-    else hi = m;
-  }
+  before[axis][k] = run[k]!;
+  after[axis][k] = run[n]!;
+  if (more)
+    for (let i = 0; i < HALVE; i++) {
+      const m = (lo + hi) / 2;
+      // (Out beyond the beam's rim nobody sees where it is.)
+      const w = shoot(f, net, cast, x + (axis ? 0 : m), y + (axis ? m : 0));
+      if (w === null) break;
+      rays++;
+      const [mine, next] = [a + run[k]! * m, b - run[n]! * (1 - m)];
+      if (Math.abs(w - mine) < Math.abs(w - next)) {
+        lo = m;
+        if (w < mine - same) before[axis][k] = Math.min(before[axis][k]!, (w - a) / m);
+      } else {
+        hi = m;
+        if (w < next - same) after[axis][k] = Math.max(after[axis][k]!, (b - w) / (1 - m));
+      }
+    }
   edges[axis][k] = (lo + hi) / 2;
-  return HALVE;
+  return rays;
 }
 
 /** A thing or a gap only one ray wide: its two edges drawn together, the narrower the more, to nothing. */
@@ -255,70 +311,140 @@ function thin(g: Float32Array, step: number, axis: 0 | 1): void {
     for (let x = 0; x < N; x++) {
       const i = axis ? y : x;
       const k = y * N + x;
-      if (i === 0 || i === N - 1 || e[k - step] === NO || e[k] === NO || g[k]! > g[k - step]! !== g[k]! > g[k + step]!) continue;
+      if (i === 0 || i === N - 1 || e[k - step] === NO || e[k] === NO) continue;
+      const one = g[k]! - g[k - step]!;
+      const two = g[k]! - g[k + step]!;
+      // (Off both, and by as much: not the wall behind a window's edge with a door frame in it.)
+      if (one * two <= 0 || Math.min(Math.abs(one), Math.abs(two)) < 0.25 * Math.max(Math.abs(one), Math.abs(two))) continue;
       const s = Math.min(1, Math.max(0, (1 - e[k - step]! + e[k]! - THIN) / (1 - THIN))) ** 3;
       e[k - step] = 1 + SOFT - (1 + SOFT - e[k - step]!) * s;
       e[k] = (e[k]! + SOFT) * s - SOFT;
     }
 }
 
-/** How a surface at ray `k` runs on: from the ray before it (`back`) or after it, if that one is on the same thing. */
-function slope(g: Float32Array, axis: 0 | 1, k: number, i: number, back: boolean): number {
-  const step = axis ? N : 1;
-  if (back) return i > 0 && edges[axis][k - step] === NO ? g[k]! - g[k - step]! : 0;
-  return i < N - 1 && edges[axis][k] === NO ? g[k + step]! - g[k]! : 0;
-}
-
-// A square's four sides: between its lower rays (0, 1), its upper ones (2, 3), its left ones (0, 2) and its right ones (1, 3).
+// The square at hand: its four rays' numbers (lower left, lower right, upper left, upper right) and how their surfaces run;
+// its four sides (between its lower rays, its upper ones, its left ones and its right ones): the edge there and the step.
+const w4 = new Float32Array(4);
+const x4 = new Float32Array(4);
+const y4 = new Float32Array(4);
 const edge4 = new Float32Array(4);
 const step4 = new Float32Array(4);
-const less4 = new Float32Array(4);
+const SIDES = [[0, 1], [2, 3], [0, 2], [1, 3]] as const;
+
+/** Corner `c`'s surface at corner `at`. */
+const level = (c: number, at: number): number => w4[c]! + x4[c]! * ((at & 1) - (c & 1)) + y4[c]! * ((at >> 1) - (c >> 1));
+/** Corner `c`'s surface into three numbers from `o`: what it is at the first corner, and how it runs across and up. */
+function surface(out: Float32Array, o: number, c: number): void {
+  out[o] = level(c, 0);
+  out[o + 1] = x4[c]!;
+  out[o + 2] = y4[c]!;
+}
+/** Each set of corners (a bit each): the corners in it, the pairs of them and the threes. */
+const SETS = Array.from({ length: 16 }, (_, set) => {
+  const of = [0, 1, 2, 3].filter((c) => (set >> c) & 1);
+  const pairs = of.flatMap((p, i) => of.slice(i + 1).map((q) => [p, q, q] as const));
+  const threes = of.length === 4 ? of.map((c) => of.filter((q) => q !== c) as unknown as readonly [number, number, number]) : [];
+  return { of, one: of.map((c) => [c, c, c] as const), more: [...pairs, ...threes] };
+});
+/** What `pick` found: up to three corners whose surfaces make up what a set of rays met (one of them may stand there twice), the nearer of them seen (1) or the further (-1), and whether they do. */
+const got = { use: SETS[1]!.one[0]! as readonly [number, number, number], way: 1 as 1 | -1, whole: true };
+/** How far off what the rays at corners `of` met the surfaces of `use` are at the worst (a part of it). */
+function off(of: readonly number[], use: readonly [number, number, number], way: 1 | -1): number {
+  let worst = 0;
+  for (let i = 0; i < of.length; i++) {
+    const c = of[i]!;
+    const [p, q, r] = [level(use[0], c), level(use[1], c), level(use[2], c)];
+    const made = way > 0 ? Math.max(p, q, r) : Math.min(p, q, r);
+    worst = Math.max(worst, Math.abs(made - w4[c]!) / w4[c]!);
+  }
+  return worst;
+}
+/** The surfaces that make up what the rays of a set of corners met: one, or as few that meet as it takes (three only of all four); else the one that comes nearest to it. */
+function pick(set: number): void {
+  const { of, one, more } = SETS[set]!;
+  let least = Infinity;
+  for (let i = 0; i < one.length; i++) {
+    const e = off(of, one[i]!, 1);
+    if (e < least) {
+      least = e;
+      got.use = one[i]!;
+    }
+  }
+  got.way = 1;
+  got.whole = least < 2 * SAME;
+  if (got.whole) return;
+  for (let i = 0; i < more.length; i++)
+    for (let way: 1 | -1 = 1; ; way = -1) {
+      if (off(of, more[i]!, way) < 2 * SAME) {
+        got.use = more[i]!;
+        got.way = way;
+        got.whole = true;
+        return;
+      }
+      if (way < 0) break;
+    }
+}
+/** The four rays' numbers as they are: one thing all over the square. */
+function numbers(out: Float32Array, o: number): number {
+  for (let c = 0; c < 4; c++) out[o + c] = w4[c]!;
+  return 0;
+}
 
 /**
- * One square between four rays, into its two texels. Without an edge: the four rays' numbers, taken down by as much as a
- * straight line between two rays can cut a crease off (or a dark line ran along it); the second texel is not read. With
- * one: the first ray's surface (its number there, negative as the mark of an edge, and how it runs across and up), the
- * other side's surface the same way, and the edge between them: a line (its angle, and how far on this side of it the first
- * ray is) or a corner standing by itself (ROUND). Returns the rays it cast to tell those two apart.
+ * One square between four rays, into its three texels. One thing all over it: the four rays' numbers, all above nought. Else
+ * the first is a mark (EDGE and the others), then the edge if there is one, a line (its angle, and how far on this side of
+ * it the first ray is) or a corner standing by itself (ROUND), and three surfaces: the first ray's side, the other side, and
+ * a third that meets one of them (a ceiling over the wall behind a window) or both. Returns the rays it cast.
  */
 function square(f: BeamFrame, net: RailNet, cast: RailCast, g: Float32Array, x: number, y: number, out: Float32Array, o: number, exact: boolean): number {
   const k = y * N + x;
-  const w0 = g[k]!;
-  const w1 = g[k + 1]!;
-  const w2 = g[k + N]!;
-  const w3 = g[k + N + 1]!;
   let count = 0;
   let least = -1;
+  for (let c = 0; c < 4; c++) {
+    const at = k + (c & 1) + (c >> 1) * N;
+    w4[c] = g[at]!;
+    x4[c] = runs[0][at]!;
+    y4[c] = runs[1][at]!;
+  }
   for (let i = 0; i < 4; i++) {
     const axis = i < 2 ? 0 : 1;
-    const at = i === 1 ? k + N : i === 3 ? k + 1 : k;
-    edge4[i] = edges[axis][at]!;
-    step4[i] = steps[axis][at]!;
-    less4[i] = cuts[axis][at]!;
+    const side = i === 1 ? k + N : i === 3 ? k + 1 : k;
+    edge4[i] = edges[axis][side]!;
+    step4[i] = steps[axis][side]!;
     if (edge4[i] === NO) continue;
+    const [p, q] = SIDES[i]!;
+    const run = axis ? y4 : x4;
+    run[p] = before[axis][side]!;
+    run[q] = after[axis][side]!;
     count++;
     if (least < 0 || step4[i]! < step4[least]!) least = i;
   }
-  // An edge that goes in and doesn't come out: a small step (a door frame's own depth) beside the real one is no edge.
-  if (count % 2 === 1 && step4[least]! < 0.15 * Math.max(w0, w1, w2, w3)) {
-    less4[least] = exact ? 0 : step4[least]!;
+  // An edge that goes in and doesn't come out: a small step beside the real one is none.
+  if (count % 2 === 1 && step4[least]! < SMALL * Math.max(w4[0]!, w4[1]!, w4[2]!, w4[3]!)) {
     edge4[least] = NO;
     count--;
   }
   if (count === 0) {
-    const less = Math.max(less4[0]!, less4[1]!, less4[2]!, less4[3]!);
-    out[o] = Math.max(1e-4, w0 - less);
-    out[o + 1] = Math.max(1e-4, w1 - less);
-    out[o + 2] = Math.max(1e-4, w2 - less);
-    out[o + 3] = Math.max(1e-4, w3 - less);
+    pick(15);
+    if (!got.whole && least >= 0 && !exact) {
+      // (The nearer side of that small step goes by the further one's: no dark line.)
+      const [p, q] = SIDES[least]!;
+      w4[p] = w4[q] = Math.min(w4[p]!, w4[q]!);
+    }
+    const [p, q, r] = got.use;
+    if (p === q) return numbers(out, o);
+    out[o] = got.way > 0 ? NEARER : FURTHER;
+    third(out, o, r);
+    surface(out, o + 4, p);
+    surface(out, o + 8, q);
     return 0;
   }
   if (count !== 2) {
-    out[o] = -w0;
-    out[o + 1] = w1;
-    out[o + 2] = w2;
-    out[o + 3] = w3;
-    out[o + 7] = CORNERS;
+    out[o] = CORNERS;
+    out[o + 1] = w4[1]!;
+    out[o + 2] = w4[2]!;
+    out[o + 3] = w4[3]!;
+    out[o + 4] = w4[0]!;
     return 0;
   }
   const low = edge4[0] !== NO;
@@ -328,34 +454,33 @@ function square(f: BeamFrame, net: RailNet, cast: RailCast, g: Float32Array, x: 
   const s1 = !low;
   const s2 = !left;
   const s3 = up !== s2;
-  // How each side's surface runs across the square: between its own rays here, or as it comes from the ray beside.
-  const ax = s1 ? w1 - w0 : s2 && s3 ? w3 - w2 : slope(g, 0, k, x, true);
-  const ay = s2 ? w2 - w0 : s1 && s3 ? w3 - w1 : slope(g, 1, k, y, true);
-  out[o] = -Math.max(1e-4, w0 - Math.max(s1 ? less4[0]! : 0, s2 && s3 ? less4[1]! : 0, s2 ? less4[2]! : 0, s1 && s3 ? less4[3]! : 0));
-  out[o + 1] = ax;
-  out[o + 2] = ay;
-  // (The other side's own ray: the one opposite where it has three.)
-  const other = low ? (left ? 3 : 1) : up && !left ? 3 : 2;
-  const ox = other & 1;
-  const oy = other >> 1;
-  const ko = k + ox + oy * N;
-  const bx = !s2 && !s3 ? w3 - w2 : slope(g, 0, ko, x + ox, ox === 0);
-  const by = !s1 && !s3 ? w3 - w1 : slope(g, 1, ko, y + oy, oy === 0);
-  out[o + 4] = g[ko]! - bx * ox - by * oy - Math.max(!s2 && !s3 ? less4[1]! : 0, !s1 && !s3 ? less4[3]! : 0);
-  out[o + 5] = bx;
-  out[o + 6] = by;
+  const mine = 1 | (s1 ? 2 : 0) | (s2 ? 4 : 0) | (s3 ? 8 : 0);
+  pick(mine);
+  const one = got.use;
+  const oneWay = got.way;
+  pick(15 - mine);
+  const two = got.use;
+  const twoWay = got.way;
+  surface(out, o + 4, one[0]);
+  surface(out, o + 8, two[0]);
+  // (Room for one more surface: where the further of two is seen one can't do without it.)
+  const first = one[0] !== one[1] && (two[0] === two[1] || oneWay < 0 || twoWay > 0);
+  const more = first ? one : two;
+  out[o] = EDGE - (more[0] === more[1] ? 0 : (first ? 1 : 3) + ((first ? oneWay : twoWay) > 0 ? 0 : 1));
+  third(out, o, more[1]);
   // Straight across, from the lower side to the upper or from the left to the right.
   if (low === up) {
     const from = low ? edge4[0]! : edge4[2]!;
     const lean = (low ? edge4[1]! : edge4[3]!) - from;
     const l = Math.hypot(1, lean);
-    out[o + 3] = low ? Math.atan2(lean, -1) : Math.atan2(-1, lean);
-    out[o + 7] = from / l;
+    out[o + 1] = low ? Math.atan2(lean, -1) : Math.atan2(-1, lean);
+    out[o + 2] = from / l;
     return 0;
   }
   // One ray by itself on its side of the edge: does that go round a corner there (a doorway's, a box's) or slant across?
-  const ex = low === left ? (low ? 0 : 1) : low ? 1 : 0;
-  const ey = low ? 0 : 1;
+  const alone = low ? (left ? 0 : 1) : left ? 2 : 3;
+  const ex = alone & 1;
+  const ey = alone >> 1;
   const sx = low ? edge4[0]! : edge4[1]!;
   const sy = left ? edge4[2]! : edge4[3]!;
   const px = Math.abs(sx - ex);
@@ -365,24 +490,29 @@ function square(f: BeamFrame, net: RailNet, cast: RailCast, g: Float32Array, x: 
   if (!round) {
     const tx = ex + (sx - ex) * 0.72;
     const ty = ey + (sy - ey) * 0.72;
-    const w = shoot(f, net, cast, x + tx, y + ty)!;
+    const w = shoot(f, net, cast, x + tx, y + ty);
     ray = 1;
-    const first = Math.abs(w - (w0 + ax * tx + ay * ty)) < Math.abs(w - (g[ko]! + bx * (tx - ox) + by * (ty - oy)));
-    round = first === (ex + ey === 0);
+    round = w === null || Math.abs(w - (w4[alone]! + x4[alone]! * (tx - ex) + y4[alone]! * (ty - ey))) < 2 * SAME * w;
   }
   if (round) {
-    out[o + 3] = (ex ? 1 : -1) * (sx + 2);
-    out[o + 7] = (ey ? 1 : -1) * (sy + 2) * ROUND;
+    out[o + 1] = (ex ? 1 : -1) * (sx + 2);
+    out[o + 2] = (ey ? 1 : -1) * (sy + 2) * ROUND;
     return ray;
   }
   // (Towards the first ray: away from the one by itself, unless that is the first.)
-  const way = ex + ey === 0 ? 1 : -1;
-  const l = Math.hypot(px, py) * way;
+  const l = Math.hypot(px, py) * (alone === 0 ? 1 : -1);
   const nx = ((ex ? 1 : -1) * py) / l;
   const ny = ((ey ? 1 : -1) * px) / l;
-  out[o + 3] = Math.atan2(ny, nx);
-  out[o + 7] = -(nx * sx + ny * ey);
+  out[o + 1] = Math.atan2(ny, nx);
+  out[o + 2] = -(nx * sx + ny * ey);
   return ray;
+}
+
+/** The third surface, in what the others leave free. */
+function third(out: Float32Array, o: number, c: number): void {
+  out[o + 3] = level(c, 0);
+  out[o + 7] = x4[c]!;
+  out[o + 11] = y4[c]!;
 }
 
 /** How bright the beam is `r` of the way from its middle to its edge: a bright middle in a wide soft round. */
@@ -417,18 +547,28 @@ export function seenAt(f: BeamFrame, cells: Float32Array, p: V3, at = 0): number
   const k = at + (iy * n + ix) * RAIL_TEXELS * 4;
   const by = (i: number): number => cells[k + i]!;
   if (by(0) >= 0) return behind(by(0) * (1 - fx) * (1 - fy) + by(1) * fx * (1 - fy) + by(2) * (1 - fx) * fy + by(3) * fx * fy, here);
-  if (by(7) >= CORNERS) {
-    const w = [-by(0), by(1), by(2), by(3)];
+  const mark = by(0);
+  if (mark === CORNERS) {
+    const w = [by(4), by(1), by(2), by(3)];
     const m = [(1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy];
     return w.reduce((s, v, i) => s + (here >= v * EDGE_SLACK ? m[i]! : 0), 0);
   }
+  let one = by(4) + by(5) * fx + by(6) * fy;
+  let two = by(8) + by(9) * fx + by(10) * fy;
+  const more = by(3) + by(7) * fx + by(11) * fy;
+  if (mark === NEARER) return behind(Math.max(one, two, more), here);
+  if (mark === FURTHER) return behind(Math.min(one, two, more), here);
+  if (mark === EDGE - 1) one = Math.max(one, more);
+  if (mark === EDGE - 2) one = Math.min(one, more);
+  if (mark === EDGE - 3) two = Math.max(two, more);
+  if (mark === EDGE - 4) two = Math.min(two, more);
   let side: number;
-  if (Math.abs(by(7)) >= ROUND) {
-    const q = Math.min(Math.sign(by(3)) * (fx - Math.abs(by(3)) + 2), Math.sign(by(7)) * (fy - Math.abs(by(7)) / ROUND + 2));
-    side = by(3) < 0 && by(7) < 0 ? q : -q;
-  } else side = Math.cos(by(3)) * fx + Math.sin(by(3)) * fy + by(7);
+  if (Math.abs(by(2)) >= ROUND) {
+    const q = Math.min(Math.sign(by(1)) * (fx - Math.abs(by(1)) + 2), Math.sign(by(2)) * (fy - Math.abs(by(2)) / ROUND + 2));
+    side = by(1) < 0 && by(2) < 0 ? q : -q;
+  } else side = Math.cos(by(1)) * fx + Math.sin(by(1)) * fy + by(2);
   const s = smooth(-SOFT, SOFT, side);
-  return s * behind(-by(0) + by(1) * fx + by(2) * fy, here) + (1 - s) * behind(by(4) + by(5) * fx + by(6) * fy, here);
+  return s * behind(one, here) + (1 - s) * behind(two, here);
 }
 
 /** Whether something at 1 / depth `here` is what the rays met there (`w`) or in front of it (1), or behind it (0). */
@@ -442,11 +582,43 @@ function behind(w: number, here: number): number {
 export const SLACK = [0.015, 0.08] as const;
 export const EDGE_SLACK = 0.86;
 
-/** Points the sheet has room for: two pieces a square, six corners the most. */
-export const SHEET_POINTS = (N - 1) * (N - 1) * 10;
-const flat = new Float32Array(16);
-const v3 = (): V3 => ({ x: 0, y: 0, z: 0 });
-const pts = Array.from({ length: 8 }, v3);
+/** Points the sheet has room for. */
+export const SHEET_POINTS = (N - 1) * (N - 1) * 14;
+/** A flat outline in a square: x, y, x, y … (`count` corners). */
+interface Outline {
+  at: Float32Array;
+  count: number;
+}
+const outline = (): Outline => ({ at: new Float32Array(24), count: 0 });
+const shapes = [outline(), outline(), outline(), outline()];
+const pts = Array.from({ length: 12 }, (): V3 => ({ x: 0, y: 0, z: 0 }));
+
+/** `from` where `a x + b y + d` is above nought, into `to`. */
+function clip(from: Outline, a: number, b: number, d: number, to: Outline): Outline {
+  let n = 0;
+  for (let i = 0; i < from.count && n < 11; i++) {
+    const j = (i + 1) % from.count;
+    const [x0, y0, x1, y1] = [from.at[i * 2]!, from.at[i * 2 + 1]!, from.at[j * 2]!, from.at[j * 2 + 1]!];
+    const d0 = a * x0 + b * y0 + d;
+    const d1 = a * x1 + b * y1 + d;
+    if (d0 >= 0) {
+      to.at[n * 2] = x0;
+      to.at[n++ * 2 + 1] = y0;
+    }
+    if (d0 >= 0 !== d1 >= 0) {
+      const t = d0 / (d0 - d1);
+      to.at[n * 2] = x0 + (x1 - x0) * t;
+      to.at[n++ * 2 + 1] = y0 + (y1 - y0) * t;
+    }
+  }
+  to.count = n;
+  return to;
+}
+function rect(x0: number, y0: number, x1: number, y1: number, to: Outline): Outline {
+  to.count = x1 - x0 < 1e-3 || y1 - y0 < 1e-3 ? 0 : 4;
+  to.at.set([x0, y0, x1, y0, x1, y1, x0, y1]);
+  return to;
+}
 
 /** Times the sheet brightens the picture in its one draw. */
 export const SHEET_TIMES = 3;
@@ -462,13 +634,14 @@ export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, level: nu
   const [yaw, rise, turn, climb] = cells.subarray(at + RAIL_CELLS * RAIL_TEXELS * 4) as unknown as [number, number, number, number];
   let p = 0;
   let c = 0;
-  /** A piece with its corners in `flat` (x, y in the square), `w0`, `wx`, `wy`, `wxy` its surface. */
-  const piece = (count: number, x: number, y: number, w0: number, wx: number, wy: number, wxy: number): void => {
+  /** The part of a square inside `o`, on the surface `w0 + wx x + wy y + wxy x y`. */
+  const piece = (o: Outline, x: number, y: number, w0: number, wx: number, wy: number, wxy = 0): void => {
+    const count = o.count;
     if (count < 3 || p + count > SHEET_POINTS) return;
     let any = false;
     for (let i = 0; i < count; i++) {
-      const fx = flat[i * 2]!;
-      const fy = flat[i * 2 + 1]!;
+      const fx = o.at[i * 2]!;
+      const fy = o.at[i * 2 + 1]!;
       // (Just this side of the surface.)
       const away = 0.997 / Math.max(1e-4, w0 + wx * fx + wy * fy + wxy * fx * fy);
       const a = yaw === GUN ? (x + fx - MID) * turn * RAIL_TAN : yaw + (x + fx - MID) * turn;
@@ -505,61 +678,57 @@ export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, level: nu
     }
     p += count;
   };
-  /** The square cut along `a x + b y + d = 0`: the part where that is above nought (`way` 1) or below (-1). Returns its corners. */
-  const cut = (a: number, b: number, d: number, way: 1 | -1): number => {
-    let count = 0;
-    for (let i = 0; i < 4; i++) {
-      const [x0, y0] = SQUARE[i]!;
-      const [x1, y1] = SQUARE[(i + 1) % 4]!;
-      const d0 = (a * x0 + b * y0 + d) * way;
-      const d1 = (a * x1 + b * y1 + d) * way;
-      if (d0 >= 0) {
-        flat[count * 2] = x0;
-        flat[count++ * 2 + 1] = y0;
-      }
-      if (d0 >= 0 !== d1 >= 0) {
-        const t = d0 / (d0 - d1);
-        flat[count * 2] = x0 + (x1 - x0) * t;
-        flat[count++ * 2 + 1] = y0 + (y1 - y0) * t;
-      }
-    }
-    return count;
-  };
-  const rect = (x0: number, y0: number, x1: number, y1: number): number => {
-    if (x1 - x0 < 1e-3 || y1 - y0 < 1e-3) return 0;
-    flat.set([x0, y0, x1, y0, x1, y1, x0, y1]);
-    return 4;
-  };
   for (let y = 0; y < N - 1; y++)
     for (let x = 0; x < N - 1; x++) {
       const k = at + (y * N + x) * RAIL_TEXELS * 4;
       const by = (i: number): number => cells[k + i]!;
+      const [whole, one, two, three] = [rect(0, 0, 1, 1, shapes[0]!), shapes[1]!, shapes[2]!, shapes[3]!];
       if (by(0) >= 0) {
-        piece(rect(0, 0, 1, 1), x, y, by(0), by(1) - by(0), by(2) - by(0), by(0) - by(1) - by(2) + by(3));
+        piece(whole, x, y, by(0), by(1) - by(0), by(2) - by(0), by(0) - by(1) - by(2) + by(3));
         continue;
       }
+      const mark = by(0);
       // (More than one edge in a square: nothing there.)
-      if (by(7) >= CORNERS) continue;
-      const first = (n: number) => piece(n, x, y, -by(0), by(1), by(2), 0);
-      const other = (n: number) => piece(n, x, y, by(4), by(5), by(6), 0);
-      if (Math.abs(by(7)) < ROUND) {
-        first(cut(Math.cos(by(3)), Math.sin(by(3)), by(7), 1));
-        other(cut(Math.cos(by(3)), Math.sin(by(3)), by(7), -1));
+      if (mark === CORNERS) continue;
+      // The three surfaces: where their three numbers are.
+      const at3 = [[4, 5, 6], [8, 9, 10], [3, 7, 11]] as const;
+      /** `o` where surface `i` is seen beside surface `j`: the nearer (`way` 1) or the further of them (-1). */
+      const over = (o: Outline, i: number, j: number, way: 1 | -1, to: Outline): Outline => {
+        const [p, q] = [at3[i]!, at3[j]!];
+        return clip(o, (by(p[1]) - by(q[1])) * way, (by(p[2]) - by(q[2])) * way, (by(p[0]) - by(q[0])) * way, to);
+      };
+      const on = (o: Outline, i: number): void => piece(o, x, y, by(at3[i]![0]), by(at3[i]![1]), by(at3[i]![2]));
+      if (mark === NEARER || mark === FURTHER) {
+        const way = mark === NEARER ? 1 : -1;
+        const only = at3[1].every((n, i) => by(n) === by(at3[2][i]!));
+        for (const [i, j, l] of only ? [[0, 1, 1], [1, 0, 0]] : [[0, 1, 2], [1, 0, 2], [2, 0, 1]]) on(over(over(whole, i!, j!, way, one), i!, l!, way, two), i!);
+        continue;
+      }
+      /** One side of the edge (surface `i`), and the third one where it meets that. */
+      const side = (o: Outline, i: 0 | 1): void => {
+        const way = mark === EDGE - 1 - i * 2 ? 1 : mark === EDGE - 2 - i * 2 ? -1 : 0;
+        if (!way) return on(o, i);
+        on(over(o, i, 2, way, three), i);
+        on(over(o, 2, i, way, three), 2);
+      };
+      if (Math.abs(by(2)) < ROUND) {
+        const [a, b] = [Math.cos(by(1)), Math.sin(by(1))];
+        side(clip(whole, a, b, by(2), one), 0);
+        side(clip(whole, -a, -b, -by(2), two), 1);
         continue;
       }
       // One corner by itself: its rectangle, and the rest in two.
-      const sx = Math.min(1, Math.max(0, Math.abs(by(3)) - 2));
-      const sy = Math.min(1, Math.max(0, Math.abs(by(7)) / ROUND - 2));
-      const right = by(3) > 0;
-      const top = by(7) > 0;
-      const [alone, rest] = !right && !top ? [first, other] : [other, first];
-      alone(rect(right ? sx : 0, top ? sy : 0, right ? 1 : sx, top ? 1 : sy));
-      rest(rect(0, top ? 0 : sy, 1, top ? sy : 1));
-      rest(rect(right ? 0 : sx, top ? sy : 0, right ? sx : 1, top ? 1 : sy));
+      const sx = Math.min(1, Math.max(0, Math.abs(by(1)) - 2));
+      const sy = Math.min(1, Math.max(0, Math.abs(by(2)) / ROUND - 2));
+      const right = by(1) > 0;
+      const top = by(2) > 0;
+      const alone = !right && !top ? 0 : 1;
+      side(rect(right ? sx : 0, top ? sy : 0, right ? 1 : sx, top ? 1 : sy, one), alone);
+      side(rect(0, top ? 0 : sy, 1, top ? sy : 1, one), alone ? 0 : 1);
+      side(rect(right ? 0 : sx, top ? sy : 0, right ? sx : 1, top ? 1 : sy, one), alone ? 0 : 1);
     }
   return c;
 }
-const SQUARE = [[0, 0], [1, 0], [1, 1], [0, 1]] as const;
 
 /** The light at `p` before the surface's own angle: seen, across and along. */
 export function beamAt(f: BeamFrame, cells: Float32Array, p: V3, at = 0): number {

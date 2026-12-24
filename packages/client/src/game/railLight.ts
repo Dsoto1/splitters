@@ -16,7 +16,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import { reduceFlashing } from './reduceFlashing.ts';
 import type { BlendState } from './shadingVeil.ts';
 import { loadGraphicsQuality } from './graphicsSettings.ts';
-import { CORNERS, EDGE_SLACK, GUN, RAIL, RAIL_BEAMS, RAIL_BLOCK, RAIL_CELLS, RAIL_NUMBERS, RAIL_ROWS, RAIL_TAN, ROUND, RailPlaces, SHEET_POINTS, SHEET_TIMES, SLACK, SOFT, beamFrame, castGrid, nearGain, sheetOf, type BeamFrame, type RailAsk, type RailCast, type V3 } from './railLightPlan.ts';
+import { CORNERS, EDGE, EDGE_SLACK, FURTHER, GUN, NEARER, RAIL, RAIL_BEAMS, RAIL_BLOCK, RAIL_CELLS, RAIL_NUMBERS, RAIL_ROWS, RAIL_TAN, RAIL_TEXELS, ROUND, RailPlaces, SHEET_POINTS, SHEET_TIMES, SLACK, SOFT, beamFrame, castGrid, nearGain, sheetOf, type BeamFrame, type RailAsk, type RailCast, type V3 } from './railLightPlan.ts';
 
 /**
  * RAIL-LIGHT, a prototype (owner, 2026-12-24; railLightPlan.ts has the reasoning): a weapon's Rail Light lights what it
@@ -64,14 +64,18 @@ float railSeen(sampler2D table,int beam,vec2 at,vec3 to,float z){
 const int N=${RAIL.grid};int base=beam*${RAIL_BLOCK};vec4 net=railCell(table,base+${RAIL_BLOCK - 1});float here=1./z;
 if(net.x<${g(GUN - 1)}){float away=length(to.xz);float s=sin(net.x);float c=cos(net.x);here=1./away;at=vec2(atan(to.x*c-to.z*s,to.x*s+to.z*c),to.y/away-net.y);}
 vec2 c=clamp(at/net.zw+${g((RAIL.grid - 1) / 2)},vec2(0.),vec2(float(N)-1.001));ivec2 i=ivec2(c);vec2 f=c-vec2(i);
-int k=base+(i.y*N+i.x)*2;vec4 w=railCell(table,k);vec4 m=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y);
+int k=base+(i.y*N+i.x)*${RAIL_TEXELS};vec4 w=railCell(table,k);vec4 m=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y);
 if(w.x>=0.){return railBehind(dot(w,m),here);}
-vec4 v=railCell(table,k+1);
-if(v.w>=${CORNERS.toExponential(1)}){w.x=-w.x;return dot(step(w*${g(EDGE_SLACK)},vec4(here)),m);}
+vec4 v=railCell(table,k+1);vec4 e=railCell(table,k+2);
+if(w.x<${g(CORNERS + 0.5)}){return dot(step(vec4(v.x,w.yzw)*${g(EDGE_SLACK)},vec4(here)),m);}
+float one=v.x+v.y*f.x+v.z*f.y;float two=e.x+e.y*f.x+e.z*f.y;float more=w.w+v.w*f.x+e.w*f.y;
+if(w.x<${g(FURTHER + 0.5)}){return railBehind(min(min(one,two),more),here);}
+if(w.x<${g(NEARER + 0.5)}){return railBehind(max(max(one,two),more),here);}
+if(w.x<${g(EDGE - 3.5)}){two=min(two,more);}else if(w.x<${g(EDGE - 2.5)}){two=max(two,more);}else if(w.x<${g(EDGE - 1.5)}){one=min(one,more);}else if(w.x<${g(EDGE - 0.5)}){one=max(one,more);}
 float side;
-if(abs(v.w)>=${g(ROUND)}){float q=min(sign(w.w)*(f.x-abs(w.w)+2.),sign(v.w)*(f.y-abs(v.w)/${g(ROUND)}+2.));side=(w.w<0.&&v.w<0.)?q:-q;}
-else{side=cos(w.w)*f.x+sin(w.w)*f.y+v.w;}
-return mix(railBehind(v.x+v.y*f.x+v.z*f.y,here),railBehind(-w.x+w.y*f.x+w.z*f.y,here),smoothstep(-${g(SOFT)},${g(SOFT)},side));}
+if(abs(w.z)>=${g(ROUND)}){float q=min(sign(w.y)*(f.x-abs(w.y)+2.),sign(w.z)*(f.y-abs(w.z)/${g(ROUND)}+2.));side=(w.y<0.&&w.z<0.)?q:-q;}
+else{side=cos(w.y)*f.x+sin(w.y)*f.y+w.z;}
+return mix(railBehind(two,here),railBehind(one,here),smoothstep(-${g(SOFT)},${g(SOFT)},side));}
 ClusteredLight railLit(sampler2D table,ClusteredLight l,vec3 p){
 if(l.vLightSpecular.a>=0.){return l;}
 int beam=int(-l.vLightSpecular.a)-1;vec3 d=l.vLightDirection.xyz;vec3 to=p-l.vLightData.xyz;float z=dot(to,d);float lit=0.;
@@ -142,12 +146,18 @@ interface Beam {
   /** The sheet: how strong it is beside what is there (eased; 0 at first), and whether its middle falls under a roof. */
   strong: number;
   roofed: boolean;
+  /** When its rays last went out, and where the gun was and looked then. */
+  cast: number;
+  castAt: Vector3;
+  castDir: Vector3;
   light: SpotLight | null;
   sheet: Mesh | null;
   cone: Mesh | null;
   lens: Mesh | null;
-  cast: number;
 }
+
+/** Whether a gun has moved since its light's rays went out, or turned by about half the way between two of them. */
+const moved = (b: Beam, now: Vector3): boolean => Vector3.DistanceSquared(b.castAt, now) > 0.015 ** 2 || Vector3.Dot(b.castDir, b.dir) < 0.9993;
 
 export class RailLights {
   /** The map's clustered light container (scenarioVisuals.ts), or null: then the sheet. */
@@ -202,15 +212,20 @@ export class RailLights {
     this.stats.asked = asks.length;
     if (!asks.length && !this.stats.lit) return;
     this.places.update(asks, count, dt);
-    // Whose rays go out anew this frame: those that waited longest. (The rest shine from where they were a frame or two ago, the way they look now.)
-    const due = new Set(
-      this.places.places
-        .map((p, i) => ({ i, lit: p.key !== null && p.level > 0, cast: this.beam(i).cast }))
-        .filter((p) => p.lit)
-        .sort((a, b) => a.cast - b.cast)
-        .slice(0, RAIL.casts[quality])
-        .map((p) => p.i),
-    );
+    // Whose rays go out anew this frame: those that waited longest. (The rest shine from where they were, the way they look now.)
+    let due = 0;
+    for (let n = 0; n < RAIL.casts[quality]; n++) {
+      let next = -1;
+      for (let i = 0; i < this.places.places.length; i++) {
+        const p = this.places.places[i]!;
+        if (p.key === null || p.level <= 0 || (due >> i) & 1) continue;
+        const b = this.beam(i);
+        const q = at.get(p.key as RailSource);
+        if (q && this.frameNo - b.cast >= (moved(b, q) ? RAIL.waits.moving : RAIL.waits.still) && (next < 0 || b.cast < this.beams[next]!.cast)) next = i;
+      }
+      if (next < 0) break;
+      due |= 1 << next;
+    }
     let lit = 0;
     let rays = 0;
     const t0 = performance.now();
@@ -225,7 +240,7 @@ export class RailLights {
       }
       if (!s || place.level <= 0) return this.dark(b);
       const p = at.get(s);
-      if (p) rays += this.aim(b, s, p, dt, calm, !b.frame || due.has(i));
+      if (p) rays += this.aim(b, s, p, dt, calm, !b.frame || ((due >> i) & 1) === 1);
       if (!b.frame) return this.dark(b);
       lit++;
       const level = place.level * place.level * (3 - 2 * place.level) * nearGain(b.ahead, calm) * (calm ? RAIL.calm.gain : 1) * (1 - RAIL.day * day);
@@ -257,6 +272,8 @@ export class RailLights {
       return 0;
     }
     b.cast = this.frameNo;
+    b.castAt.copyFrom(p);
+    b.castDir.copyFrom(b.dir);
     // A gun poked through a wall lights this side of it: from the body to the lamp, no further than what is between.
     const back = { x: p.x - way.x * 0.7, y: p.y - way.y * 0.7, z: p.z - way.z * 0.7 };
     const wall = this.cast!(back, way, 0.7);
@@ -390,7 +407,7 @@ export class RailLights {
 
   private beam(i: number): Beam {
     while (this.beams.length <= i) {
-      const b: Beam = { source: null, frame: null, dir: new Vector3(0, 0, 1), grid: new Float32Array(RAIL_CELLS), ahead: 0, strong: 0, roofed: false, light: null, sheet: null, cone: null, lens: null, cast: 0 };
+      const b: Beam = { source: null, frame: null, dir: new Vector3(0, 0, 1), grid: new Float32Array(RAIL_CELLS), ahead: 0, strong: 0, roofed: false, light: null, sheet: null, cone: null, lens: null, cast: 0, castAt: new Vector3(), castDir: new Vector3(0, 0, 1) };
       this.beams.push(b);
     }
     const b = this.beams[i]!;

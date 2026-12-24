@@ -52,7 +52,7 @@ describe('RAIL-LIGHT in the map\'s lamps', () => {
     railLightOn(gun, 0.05, true);
     lights.host = () => lamps;
     lights.room = () => 4;
-    lights.cast = (o, d, max) => (d.z > 0 && (5 - o.z) / d.z <= max ? (5 - o.z) / d.z : null);
+    lights.cast = (o, d, max, n) => (n && Object.assign(n, { x: 0, y: 0, z: -1 }), d.z > 0 && (5 - o.z) / d.z <= max ? (5 - o.z) / d.z : null);
     for (let k = 0; k < 40; k++) lights.update([{ x: 0, y: 1.6, z: 0 }], k / 60);
     expect(lights.stats.lit).toBe(1);
     const mine = lamps.lights.filter((l) => l.radius < 0);
@@ -83,19 +83,28 @@ describe('RAIL-LIGHT: rays in turns', () => {
     });
     const lights = new RailLights(scene);
     let from = new Set<number>();
-    lights.cast = (o, d, max) => (from.add(Math.round(o.x)), d.z > 0 && (5 - o.z) / d.z <= max ? (5 - o.z) / d.z : null);
+    lights.cast = (o, d, max, n) => (from.add(Math.round(o.x)), n && Object.assign(n, { x: 0, y: 0, z: -1 }), d.z > 0 && (5 - o.z) / d.z <= max ? (5 - o.z) / d.z : null);
     const eyes = guns.map((g) => ({ x: g.position.x, y: 1.6, z: 0 }));
     for (let k = 0; k < 30; k++) lights.update(eyes, k / 60);
     expect(lights.stats.lit).toBe(4);
     const turns: number[][] = [];
     for (let k = 30; k < 38; k++) {
       from = new Set();
+      guns.forEach((g) => (g.position.y += 0.03));
       lights.update(eyes, k / 60);
       turns.push([...from]);
       expect(lights.stats.rays).toBeLessThanOrEqual(RAIL.casts.high * (RAIL_CELLS + RAIL.edges));
     }
     expect(Math.max(...turns.map((t) => t.length))).toBeLessThanOrEqual(RAIL.casts.high);
     for (let k = 0; k + 4 <= turns.length; k += 4) expect(new Set(turns.slice(k, k + 4).flat()).size).toBe(4);
+    // Held still, each only now and then, and one that turns on the spot shines where it looks before its rays are out again.
+    let sent = 0;
+    for (let k = 38; k < 62; k++) {
+      from = new Set();
+      lights.update(eyes, k / 60);
+      sent += from.size;
+    }
+    expect(sent).toBeLessThanOrEqual(4 * (24 / RAIL.waits.still + 1));
     lights.dispose();
     guns.forEach((g) => g.dispose());
     engine.dispose();
@@ -112,10 +121,11 @@ describe('RAIL-LIGHT without lamps (Low on a phone): a sheet on what the light f
     railLightOn(gun, 0.05, false);
     const lights = new RailLights(scene);
     // A wall 5 m ahead, the ground at 0.
-    lights.cast = (o, d, max) => {
+    lights.cast = (o, d, max, n) => {
       const wall = d.z > 0 ? (5 - o.z) / d.z : Infinity;
       const ground = d.y < 0 ? -o.y / d.y : Infinity;
       const t = Math.min(wall, ground);
+      if (n) Object.assign(n, wall < ground ? { x: 0, y: 0, z: -1 } : { x: 0, y: 1, z: 0 });
       return t <= max ? t : null;
     };
     return { engine, scene, gun, lights };

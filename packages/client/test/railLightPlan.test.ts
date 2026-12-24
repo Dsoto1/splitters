@@ -1,24 +1,34 @@
 import { describe, expect, it } from 'vitest';
-import { GUN, RAIL, RAIL_CELLS, RAIL_NUMBERS, RAIL_TEXELS, RailPlaces, SHEET_POINTS, beamAcross, beamAlong, beamAt, beamFrame, castGrid, nearGain, netFor, seenAt, sheetOf, type RailCast, type V3 } from '../src/game/railLightPlan.ts';
+import { EDGE, GUN, RAIL, RAIL_CELLS, RAIL_NUMBERS, RAIL_TEXELS, RailPlaces, SHEET_POINTS, beamAcross, beamAlong, beamAt, beamFrame, castGrid, nearGain, netFor, seenAt, sheetOf, type RailCast, type V3 } from '../src/game/railLightPlan.ts';
 
 /** A box between two corners, for rays. */
 type Box = readonly [V3, V3];
 const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): Box => [{ x: x0, y: y0, z: z0 }, { x: x1, y: y1, z: z1 }];
-const rays = (boxes: readonly Box[]): RailCast => (o, d, max) => {
+const rays = (boxes: readonly Box[]): RailCast => (o, d, max, normal) => {
   let best = Infinity;
+  let face: 'x' | 'y' | 'z' = 'y';
   for (const [a, b] of boxes) {
     let t0 = 0;
     let t1 = Infinity;
+    let on: 'x' | 'y' | 'z' = 'y';
     for (const k of ['x', 'y', 'z'] as const) {
       const p = (a[k] - o[k]) / d[k];
       const q = (b[k] - o[k]) / d[k];
       if (Number.isNaN(p) || Number.isNaN(q)) continue;
-      t0 = Math.max(t0, Math.min(p, q));
+      if (Math.min(p, q) > t0) {
+        t0 = Math.min(p, q);
+        on = k;
+      }
       t1 = Math.min(t1, Math.max(p, q));
     }
-    if (t0 <= t1 && t0 < best) best = t0;
+    if (t0 <= t1 && t0 < best) {
+      best = t0;
+      face = on;
+    }
   }
-  return best <= max ? best : null;
+  if (best > max) return null;
+  if (normal) Object.assign(normal, { x: 0, y: 0, z: 0, [face]: -Math.sign(d[face]) });
+  return best;
 };
 const GROUND = box(-50, -1, -50, 50, 0, 50);
 /** A wall 3 m ahead with a doorway 1 m wide and 2.1 m high, and the next room's far wall at 7 m. */
@@ -182,23 +192,67 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
     }
   });
 
-  it('a square between four rays: their four numbers; at an edge what is on either side and the line between, the first number below nought', () => {
+  it('a square between four rays: their four numbers; at an edge a mark, the line, and the surface on either side of it', () => {
     const n = RAIL.grid;
     const { f, cells } = beam({ x: 0, y: 1.4, z: 0 }, { x: 0, y: 0, z: 1 }, [box(-20, -5, 5, 20, 9, 5.2)]);
     const net = netFor(f);
     const k = (5 * n + 5) * RAIL_TEXELS * 4;
     // A flat wall 5 m ahead: 1 / how far out along each heading.
-    for (const [i, dx] of [[0, -0.5], [1, 0.5], [2, -0.5], [3, 0.5]] as const) expect(cells[k + i]).toBeCloseTo(Math.cos(net.yaw + dx * net.turn) / 5, 2);
+    for (const [i, dx] of [[0, -0.5], [1, 0.5], [2, -0.5], [3, 0.5]] as const) expect(cells[k + i]).toBeCloseTo(Math.cos(net.yaw + dx * net.turn) / 5, 5);
     expect([...cells.slice(-4)].map((v) => +v.toFixed(5))).toEqual([net.yaw, net.rise, net.turn, net.climb].map((v) => +v.toFixed(5)));
     // Something nearer over the right half: in that row only the square it begins in has an edge, upright, where its far corner is.
     const half = beam({ x: 0, y: 1.4, z: 0 }, { x: 0, y: 0, z: 1 }, [box(0.03, -5, 3, 20, 9, 3.2), box(-20, -5, 5, 20, 9, 5.2)]).cells;
     const row = Array.from({ length: n - 1 }, (_, x) => half[(5 * n + x) * RAIL_TEXELS * 4]!);
     expect(row.map((v) => v < 0)).toEqual(row.map((_, x) => x === 5));
-    const [w, , , angle, w2, , , off] = half.slice(k, k + 8) as unknown as number[];
-    expect(-w!).toBeCloseTo(1 / 5, 2);
-    expect(w2!).toBeCloseTo(1 / 3, 2);
+    const [mark, angle, distance, , near, , , , far] = half.slice(k, k + 12) as unknown as number[];
+    expect(mark).toBe(EDGE);
     expect(Math.abs(angle!)).toBeCloseTo(Math.PI, 5);
-    expect(off).toBeCloseTo((Math.atan2(0.03, 3.2) - net.yaw) / net.turn + 0.5, 1);
+    expect(distance).toBeCloseTo((Math.atan2(0.03, 3.2) - net.yaw) / net.turn + 0.5, 1);
+    expect(near).toBeCloseTo(1 / 5, 2);
+    expect(far).toBeCloseTo(1 / 3, 1);
+  });
+
+  it('where a floor and a wall meet it is lit to the corner, and nothing behind either', () => {
+    const { at } = beam({ x: 0, y: 1.4, z: 0 }, { x: 0.2, y: -0.15, z: 1 }, [box(-20, -0.2, -5, 20, 0, 5), box(-20, 0, 5, 20, 6, 5.12)]);
+    for (let x = -0.5; x <= 2.5; x += 0.11) {
+      for (let k = 0; k <= 0.4; k += 0.05) for (const p of [[x, 0, 5 - k], [x, k, 5]] as const) expect(at(p[0], p[1], p[2]), p.join(' ')).toBeGreaterThan(0.9);
+      for (const p of [[x, -0.5, 5], [x, -0.6, 5.5], [x, 0.3, 5.6], [x, 0.05, 5.7]] as const) expect(at(p[0], p[1], p[2]), p.join(' ')).toBe(0);
+    }
+  });
+
+  it('a window seen at a slant: the light on the wall inside has the window\'s shape as somebody walks by outside, and none falls beside it', () => {
+    // The street wall at z 0 with a window from x -3.4 to -1.8, 0.9 to 2.2 m high; the wall it falls on at x 0; a floor, a ceiling, a back wall.
+    const t = 0.12;
+    const room = [box(-40, -0.5, -40, 40, 0, 40), box(-20, 0, -t, -3.4, 3, t), box(-1.8, 0, -t, 20, 3, t), box(-3.4, 0, -t, -1.8, 0.9, t), box(-3.4, 2.2, -t, -1.8, 3, t), box(-t, 0, t, t, 3, 9), box(-20, 3, -t, 20, 3.25, 9), box(-20, 0, 9, 20, 3, 9.2)];
+    const exact = rays(room);
+    let checked = 0;
+    const wrong: string[] = [];
+    for (let gx = -9; gx <= -3; gx += 0.13) {
+      const o = { x: gx, y: 1.42, z: -4.5 };
+      const { f, at } = beam(o, { x: -2.6 - gx, y: 0.1, z: 5 }, room);
+      /** Whether the gun sees the wall there. */
+      const sees = (y: number, z: number) => {
+        const d = { x: -t - o.x, y: y - o.y, z: z - o.z };
+        const l = Math.hypot(d.x, d.y, d.z);
+        return exact(o, { x: d.x / l, y: d.y / l, z: d.z / l }, l * 1.01)! > l * 0.995;
+      };
+      for (let z = 0.4; z < 8.6; z += 0.23)
+        for (let y = 0.15; y < 2.9; y += 0.21) {
+          const d = { x: -t - o.x, y: y - o.y, z: z - o.z };
+          const along = d.x * f.d.x + d.y * f.d.y + d.z * f.d.z;
+          if (along < 1 || Math.sqrt(Math.hypot(d.x, d.y, d.z) ** 2 - along * along) > along * Math.tan(RAIL.half) * 0.8) continue;
+          // (Not near the shape's own edge: that is soft. By as much as its width there: a slanting wall draws it out.)
+          const soft = 0.35 + z * 0.09;
+          const about = [sees(y, z), sees(y + 0.3, z), sees(y - 0.3, z), sees(y, z + soft), sees(y, z - soft)];
+          if (about.some((v) => v !== about[0])) continue;
+          checked++;
+          const got = at(-t, y, z);
+          if (Math.abs(got - (about[0] ? 1 : 0)) > 0.35) wrong.push(`gun at ${gx.toFixed(2)}, wall at ${y.toFixed(2)} ${z.toFixed(2)}: ${got.toFixed(2)}`);
+        }
+    }
+    expect(checked).toBeGreaterThan(3000);
+    // (Three points in ten thousand: where a ray grazes a sill and one square holds three things apart.)
+    expect(wrong.length / checked, wrong.join('\n')).toBeLessThan(3e-4);
   });
 
   it('for phones: pieces that lie on what the light meets, the two sides of a doorway\'s edge too', () => {
