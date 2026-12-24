@@ -20499,10 +20499,10 @@ async function storyFlow(browser) {
   const card = playing && (await page.waitForFunction(() => {
     const el = document.getElementById('match-progress');
     const next = document.getElementById('am-story');
-    return el?.hidden === false && next ? { next: next.textContent, ordinary: !!document.getElementById('am-next') || !!document.getElementById('am-menu'), vote: document.getElementById('map-vote')?.hidden === false } : null;
+    return el?.hidden === false && next ? { next: next.textContent, ordinary: !!document.getElementById('am-next') || !!document.getElementById('am-menu'), says: el.querySelector('.mp-result')?.textContent ?? '', vote: document.getElementById('map-vote')?.hidden === false } : null;
   }, null, { timeout: T(30000) }).then((x) => x.jsonValue(), () => null));
   const waits = card && (await sim(page, (m) => Math.round((m.phaseEndTick - m.tick) / 60)));
-  check(!!card && !card.vote && card.next === 'Back to Story' && !card.ordinary && waits > 60, `a Story match ends on its card, which waits for you: Back to Story, no vote on other maps and no Next map (${JSON.stringify({ ...card, waits })})`);
+  check(!!card && !card.vote && card.next === 'Back to Story' && !card.ordinary && /^Mission lost.* 3.* 9$/.test(card.says) && waits > 60, `a Story match ends on its card, which says it was lost, with the score, and waits for you: Back to Story, no vote on other maps and no Next map (${JSON.stringify({ ...card, waits })})`);
   const saved = playing && (await playOut(9, 3, 2, 'again'));
   check(!!saved && saved.on && saved.counted && saved.wins === 1 && JSON.stringify(saved.maps) === '["jade_empire/jungle_steps"]' && JSON.stringify(saved.characters) === '["core.chimp_aztec"]', `won on the card's Play again, it completes the map and unlocks its character (${JSON.stringify(saved)})`);
   // The card of the win shows what the Story list promised, name and picture. (This one is a look of a character, which
@@ -20571,7 +20571,7 @@ async function storyFlow(browser) {
   const picked = await page.evaluate(() => window.__front.setup?.map ?? JSON.parse(localStorage.getItem('cs.arcade') ?? '{}').map);
   check(picked === 'step_temple', `a locked Story map's card still picks it (${picked})`);
   // Back from a Story match (STORY-RETURN): from the card and from the pause menu to its sector's page, the next mission's
-  // button in focus.
+  // button in focus; the page and the card say what the match was.
   await menu();
   const toSector = async () => {
     await page.click('#nav-story');
@@ -20585,11 +20585,11 @@ async function storyFlow(browser) {
   await page.click('#story-launch-jungle_steps');
   const onAgain = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__story, null, { timeout: T(120000) }).then(() => true, () => false);
   const wonAgain = onAgain && (await playOut(9, 3, 4));
-  await page.waitForFunction(() => (document.getElementById('match-progress')?.hidden === false && document.getElementById('am-story') ) || null, null, { timeout: T(30000) }).catch(() => {});
+  const says = await page.waitForFunction(() => (document.getElementById('match-progress')?.hidden === false && document.getElementById('am-story') && document.querySelector('.mp-result')?.textContent) || null, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => '');
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/story-card-result.png`, timeout: T(60000) }).catch(() => {});
   await page.evaluate(() => document.getElementById('am-story')?.click());
   const fromCard = await isBack();
-  check(!!wonAgain && fromCard?.focus === 'story-launch-vinefall_sanctum' && !fromCard.home, `Back to Story on the card opens its sector with the next mission in focus (${JSON.stringify(fromCard)})`);
+  check(!!wonAgain && /^Mission won.* 9.* 3$/.test(says) && fromCard?.focus === 'story-launch-vinefall_sanctum' && !fromCard.home, `the card says how the mission ended, and Back to Story opens its sector with the next mission in focus (${JSON.stringify({ says, fromCard })})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/story-back.png`, timeout: T(60000) }).catch(() => {});
   await page.evaluate(() => document.getElementById('story-launch-jungle_steps')?.click());
   await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.timeLeft() > 0, null, { timeout: T(120000) }).catch(() => {});

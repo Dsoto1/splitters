@@ -2,6 +2,7 @@ import { unlockShown, type LevelInfo, type MatchProgress, type Unlock } from '@t
 import { reduceFlashing } from './reduceFlashing.ts';
 import { unlockPicture, type PortraitOf } from './unlockPicture.ts';
 import { VotePad } from './votePad.ts';
+import type { CardResult } from './afterMatch.ts';
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const pctOf = (l: LevelInfo) => (l.need ? Math.min(100, (l.into / l.need) * 100) : 100);
@@ -27,6 +28,26 @@ function unlockCard(u: Unlock, portraitOf?: PortraitOf): HTMLElement {
   name.textContent = as.name;
   card.append(unlockPicture(u.kind, as.id, portraitOf), small, name);
   return card;
+}
+
+/** The card's first line: how the match ended, and the score as the scoreboard has it (game/afterMatch.ts cardResult). */
+function resultLine(r: CardResult): HTMLElement {
+  const line = document.createElement('div');
+  line.className = `mp-result ${r.kind}`;
+  const title = document.createElement('h2');
+  title.textContent = r.title;
+  const score = document.createElement('div');
+  score.className = 'mp-score';
+  for (const s of r.score) {
+    const one = document.createElement('span');
+    const n = document.createElement('b');
+    n.textContent = String(s.n);
+    n.style.color = s.color;
+    one.append(s.name, ' ', n);
+    score.append(one);
+  }
+  line.append(title, score);
+  return line;
 }
 
 /** A choice on the card's foot (P5): Play again · Next map · Edit a copy in MapMaker · Menu, or Ready / Vote online. */
@@ -75,8 +96,11 @@ export class ProgressScreen {
     return !this.el.hidden;
   }
 
-  /** Show a match's progress (again, if hidden for the Tab board: the bar stays where it got to), with its choices. */
-  show(p: MatchProgress, actions: readonly AfterAction[] = []): void {
+  /**
+   * Show a match's progress (again, if hidden for the Tab board: the bar stays where it got to), with its choices.
+   * `result`: how the match ended, for the card's first line (asked once, as the card is drawn; null: none).
+   */
+  show(p: MatchProgress, actions: readonly AfterAction[] = [], result: () => CardResult | null = () => null): void {
     const first = this.el.hidden;
     this.el.hidden = false;
     this.el.parentElement?.classList.add('progress-on');
@@ -111,6 +135,8 @@ export class ProgressScreen {
       stat('Time', time(s.seconds)),
     ].join('')}</div>
 <div class="mp-actions" role="group" aria-label="After the match"></div>`;
+    const how = result();
+    if (how) this.el.prepend(resultLine(how));
     const cardsBox = this.el.querySelector<HTMLElement>('.mp-cards')!;
     if (p.unlocked.length) {
       cardsBox.append(...p.unlocked.slice(0, MAX_CARDS).map((u) => unlockCard(u, this.portraitOf)));

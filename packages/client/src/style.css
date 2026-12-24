@@ -2671,6 +2671,11 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
    level-up warms the panel's edge to gold once, eased in (Reduce flashing: slower and dimmer); nothing blinks. */
 #match-progress { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 24px); overflow: auto; box-sizing: border-box; padding: 14px 18px 16px; background: rgba(12, 16, 26, 0.94); border: 1px solid var(--line); border-top: 3px solid var(--cyan); font: 500 14px var(--font-display); color: #e8eef7; box-shadow: 0 0 0 0 rgba(255, 201, 60, 0); transition: box-shadow 0.9s ease-in, border-color 0.9s ease-in; }
 #hud.progress-on #match-awards, #hud.progress-on #banner, #hud.sb-final :is(#banner, #death-recap) { visibility: hidden; }
+#match-progress .mp-result { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 18px; margin: 0 0 10px; padding: 0 0 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+#match-progress .mp-result h2 { margin: 0; font: 700 26px var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; color: #e8eef7; }
+#match-progress .mp-result.win h2 { color: #ffc93c; }
+#match-progress .mp-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; font: 600 15px var(--font-display); color: #e8eef7; }
+#match-progress .mp-score b { font-size: 22px; }
 #match-progress .mp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 #match-progress h3, #match-progress h4 { margin: 0; font: 700 15px var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--cyan); }
 #match-progress .mp-gain { font: 700 26px var(--font-display); color: #ffc93c; }

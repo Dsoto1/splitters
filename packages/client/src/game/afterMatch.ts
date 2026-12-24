@@ -1,7 +1,35 @@
+import type { MatchSummary } from '@tiletrigger/shared';
+import type { BoardData } from './scoreBoard.ts';
+
 /**
  * After the match (P5, docs/EXPERIENCE_REVIEW.md 7.2): what the post-match card offers and where Next map goes. Plain
  * logic, so it is tested without a page (test/afterMatch.test.ts); session.ts draws the card and does the choice.
  */
+
+/** Whether every match's card says how it ended, not a Story match's alone (the owner's to decide). */
+export const RESULT_ON_EVERY_CARD = false;
+
+/** How the match ended, at the card's top: the words, and the score as the scoreboard has it. */
+export interface CardResult {
+  title: string;
+  kind: 'win' | 'loss' | 'draw';
+  score: { name: string; n: number; color: string }[];
+}
+
+/**
+ * The card's first line ("Mission won", 150 : 134), for a Story match: the scoreboard with the result gives way to the
+ * card after a few seconds, and the card alone didn't say. `board`: the final scoreboard's own data, so the two agree:
+ * the teams in its order; everyone for themselves, you and the best of the others.
+ */
+export function cardResult(result: MatchSummary['result'], board: Pick<BoardData, 'kind' | 'groups'>, story: boolean, every = RESULT_ON_EVERY_CARD): CardResult | null {
+  if (result === 'none' || !(story || every)) return null;
+  const title = `${story ? 'Mission' : 'Match'} ${result === 'win' ? 'won' : result === 'loss' ? 'lost' : 'drawn'}`;
+  if (board.kind === 'teams') return { title, kind: result, score: board.groups.map((g) => ({ name: g.name, n: g.score, color: g.color })) };
+  if (board.kind === 'coop') return { title, kind: result, score: [] };
+  const rows = board.groups.flatMap((g) => g.rows);
+  const best = rows.find((r) => !r.me);
+  return { title, kind: result, score: rows.filter((r) => r.me || r === best).map((r) => ({ name: r.me ? 'You' : r.name, n: r.k, color: r.color })) };
+}
 
 /** A choice on the card, by id (the button's) and its words. */
 export interface AfterChoice {

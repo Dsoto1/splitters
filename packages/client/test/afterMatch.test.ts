@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { afterChoices, nextPoolMap } from '../src/game/afterMatch.ts';
+import { afterChoices, cardResult, nextPoolMap } from '../src/game/afterMatch.ts';
+import type { BoardData, BoardRow } from '../src/game/scoreBoard.ts';
 
 const ids = (s: Parameters<typeof afterChoices>[0]) => afterChoices(s).map((c) => c.id);
 
@@ -34,6 +35,27 @@ describe('after a Story match (STORY-RETURN)', () => {
 
   it('online (friends hosted into it): the host card as ever', () => {
     expect(afterChoices({ offline: false, vote: false, edit: null, story: true }).map((x) => x.id)).toEqual(['am-ready', 'am-menu']);
+  });
+
+  const row = (name: string, k: number, me = false) => ({ name, k, me }) as BoardRow;
+  const teams = (a: number, b: number): Pick<BoardData, 'kind' | 'groups'> => ({ kind: 'teams', groups: [{ id: 'response', name: 'Response', color: '#0af', score: a, lead: a >= b, rows: [row('You', 3, true)] }, { id: 'hijackers', name: 'Hijackers', color: '#f60', score: b, lead: b >= a, rows: [] }] });
+
+  it('says how the mission ended, with the numbers of the scoreboard in its order', () => {
+    expect(cardResult('win', teams(150, 134), true)).toEqual({ title: 'Mission won', kind: 'win', score: [{ name: 'Response', n: 150, color: '#0af' }, { name: 'Hijackers', n: 134, color: '#f60' }] });
+    expect(cardResult('loss', teams(131, 150), true)?.title).toBe('Mission lost');
+    expect(cardResult('draw', teams(90, 90), true)?.title).toBe('Mission drawn');
+  });
+
+  it('everyone for themselves: you and the best of the others, in the order of the board', () => {
+    const board: Pick<BoardData, 'kind' | 'groups'> = { kind: 'ffa', groups: [{ id: 'all', name: '', color: '', score: 0, lead: false, rows: [row('Ana', 20), row('Bo', 12), row('Me', 9, true)] }] };
+    expect(cardResult('loss', board, true)?.score.map((x) => [x.name, x.n])).toEqual([['Ana', 20], ['You', 9]]);
+    board.groups[0]!.rows = [row('Me', 21, true), row('Ana', 20)];
+    expect(cardResult('win', board, true)?.score.map((x) => [x.name, x.n])).toEqual([['You', 21], ['Ana', 20]]);
+  });
+
+  it('nothing in an ordinary match, nor for a match without a result', () => {
+    expect(cardResult('win', teams(150, 134), false)).toBeNull();
+    expect(cardResult('none', teams(0, 0), true)).toBeNull();
   });
 });
 
