@@ -1,0 +1,59 @@
+#!/usr/bin/env node
+/**
+ * Plays the phone: opens the address start.mjs printed in a browser of a phone's size with a finger, taps Start, waits for Done.
+ *   node drive.mjs <address> [--device iphone|pixel|tablet] [--shots <folder>] [--reload <seconds>] [--dark <seconds>] [--minutes 90]
+ * --reload loads the page again that long after Start, as a phone does that ran out of memory; --dark lets the screen go dark for 20 s.
+ * Prints what the page said, what it complained of, and every address outside the kit it asked for. Drawing is software here.
+ */
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire('/home/user/splitters/package.json')('playwright');
+const [address, ...rest] = process.argv.slice(2);
+const args = { device: 'iphone', minutes: 90 };
+for (let i = 0; i < rest.length; i += 2) args[rest[i].replace(/^--/, '')] = rest[i + 1];
+const DEVICES = {
+  iphone: { viewport: { width: 393, height: 659 }, screen: { width: 393, height: 852 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1' },
+  pixel: { viewport: { width: 863, height: 360 }, screen: { width: 915, height: 412 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true },
+  tablet: { viewport: { width: 810, height: 1010 }, screen: { width: 810, height: 1080 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+};
+const t0 = Date.now();
+const log = (s) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0).padStart(5)} s] ${s}`);
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM ?? '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--no-proxy-server', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const ctx = await browser.newContext(DEVICES[args.device]);
+const home = new URL(address).origin;
+const outside = new Set();
+ctx.on('request', (r) => { const u = r.url(); if (/^(https?|wss?):/.test(u) && !u.startsWith(home)) outside.add(u); });
+const page = await ctx.newPage();
+const said = new Map();
+page.on('console', (m) => ['error', 'warning'].includes(m.type()) && said.set(m.text().slice(0, 200), (said.get(m.text().slice(0, 200)) ?? 0) + 1));
+page.on('pageerror', (e) => said.set(`page error: ${e.message.slice(0, 200)}`, 1));
+const shot = async (n) => { if (!args.shots) return; fs.mkdirSync(args.shots, { recursive: true }); await page.screenshot({ path: `${args.shots}/${n}.png`, timeout: 120000 }).then(() => log(`picture ${n}`), (e) => log(`no picture ${n}: ${e.message.split('\n')[0]}`)); };
+await page.goto(address);
+log(`opened, secure page: ${await page.evaluate(() => isSecureContext)}`);
+await page.waitForTimeout(3000);
+await shot('1-start');
+await page.tap('#start');
+if (args.reload) setTimeout(() => { log('loading the page again'); page.reload().catch(() => {}); }, args.reload * 1000);
+if (args.dark) setTimeout(async () => {
+  const set = (on) => Promise.all(page.frames().map((f) => f.evaluate((on) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => on }); document.dispatchEvent(new Event('visibilitychange')); }, on).catch(() => {})));
+  log('screen dark'); await set(true); setTimeout(async () => { await set(false); log('screen on'); }, 20000);
+}, args.dark * 1000);
+let last = '';
+let shots = 0;
+const until = Date.now() + args.minutes * 60e3;
+let end = 'too long';
+while (Date.now() < until) {
+  const text = await page.evaluate(() => document.getElementById('sheet')?.innerText ?? '').catch(() => '');
+  const head = text.split('\n')[0];
+  const line = text.split('\n').filter((l) => /round \d|Place|Loading|left/.test(l)).join(' · ').replace(/ If the screen.*/, '');
+  if (line !== last && /Loading|Place 1 of|Place 1[57] of/.test(line)) log(line);
+  if (line !== last && /Place 2 of/.test(line) && shots++ < 1) await shot('2-measuring');
+  last = line;
+  if (head === 'Done' || head === 'Stopped') { end = head; log(text.replace(/\n+/g, '\n')); break; }
+  await new Promise((r) => setTimeout(r, 500));
+}
+await shot('3-end');
+log(`${end}; asked outside the kit: ${outside.size ? [...outside].join(' ') : 'nothing'}`);
+for (const [s, n] of said) console.log(`  the page said ${n} x: ${s}`);
+await browser.close();
+process.exit(end === 'Done' ? 0 : 1);
