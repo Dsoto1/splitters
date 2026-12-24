@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BODY_SIZES, BOT_DIFFICULTIES, CORE_BOT_PROFILES, STANCES, TICK_RATE, createRng, initPhysics, loadMap, rulesForMode, type Vec3 } from '../src/index.ts';
+import { VantageBoard } from '../src/bots/vantage.ts';
 import { BotBrain, Match, initNavigation } from '../src/match.ts';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -58,6 +59,7 @@ function seen(m: Any, ground: readonly Vec3[], pos: Vec3, h: number, yaw: number
 /** Posts of `kind` a body of `size` could be sent to and would see nothing from, and how many it could be sent to. */
 function blind(id: string, kind: 'sniper' | 'camp', size: number): { blind: number; of: number } {
   const { m, board, ground, lanes } = onMap(id);
+  while (!board.ready(kind, size)) board.step();
   let n = 0;
   let of = 0;
   try {
@@ -104,6 +106,7 @@ describe('a camper sees something from its post', () => {
 
 it('a post that sees ground lying down stays as it was found; the others are turned, crouched or left out', () => {
   const { m, board, ground } = onMap('bunker_cross');
+  while (!board.ready('sniper', 1)) board.step();
   try {
     const kinds = { kept: 0, changed: 0 };
     board.spots.forEach((s: Any, i: number) => {
@@ -120,3 +123,30 @@ it('a post that sees ground lying down stays as it was found; the others are tur
     m.destroy();
   }
 }, 60000);
+
+it('posts are asked only for a kind and body size a bot wants, some 150 sight lines a tick', () => {
+  const spots = Array.from({ length: 6 }, (_, i) => ({ pos: { x: i * 20, y: 0, z: 0 }, kind: i % 2 ? 'camp' : 'sniper', yaw: 0, reach: 90, height: 0, score: 1 }) as Any);
+  const board = new VantageBoard(spots);
+  // (No match behind it: nothing to wait for, spots as they were found.)
+  expect(board.ready('sniper', 1)).toBe(true);
+  let lines = 0;
+  // Nothing in sight anywhere: the most there is to look at.
+  const ground = Array.from({ length: 900 }, (_, i) => ({ x: (i % 30) * 4 - 40, y: 0, z: Math.floor(i / 30) * 4 - 60 }));
+  board.watchFrom(ground, [ground.slice(0, 200)], () => (lines++, false));
+  for (let t = 0; t < 100; t++) board.step();
+  expect(lines).toBe(0);
+  let ticks = 0;
+  while (!board.ready('sniper', 1)) {
+    const before = lines;
+    board.step();
+    ticks++;
+    expect(lines - before).toBeLessThanOrEqual(150);
+  }
+  expect(ticks).toBeGreaterThan(10);
+  // All three sniper posts see nothing: none is picked; the camp posts haven't been asked.
+  expect(board.pick('sniper', { x: 0, y: 0, z: 0 }, 0, 200, createRng(1))).toBe(-1);
+  expect(board.lookFrom(1, 1)).toBeNull();
+  const after = lines;
+  for (let t = 0; t < 100; t++) board.step();
+  expect(lines).toBe(after);
+});

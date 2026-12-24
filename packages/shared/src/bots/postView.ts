@@ -34,13 +34,16 @@ const CHEST = 1.2;
 type Sees = (a: Vec3, b: Vec3) => boolean;
 
 /** At most PLACES of them, spread out. */
-function some(places: readonly Vec3[]): Vec3[] {
+export function some(places: readonly Vec3[]): Vec3[] {
   const n = Math.min(PLACES, places.length);
   return Array.from({ length: n }, (_, i) => places[Math.floor((i * places.length) / n)]!);
 }
 
-/** The directions (yaw) of the places in sight from `eye`; only those within SIDE of `yaw`, and only the first, when it is given. */
-function inSight(eye: Vec3, places: readonly Vec3[], sees: Sees, yaw?: number): number[] {
+/**
+ * The directions (yaw) of the places in sight from `eye`; only those within SIDE of `yaw`, and only the first, when it is
+ * given. Yields after each sight line, so the work can be spread over ticks (VantageBoard.step).
+ */
+function* inSight(eye: Vec3, places: readonly Vec3[], sees: Sees, yaw?: number): Generator<void, number[]> {
   const out: number[] = [];
   for (const p of places) {
     const dx = p.x - eye.x;
@@ -48,7 +51,9 @@ function inSight(eye: Vec3, places: readonly Vec3[], sees: Sees, yaw?: number): 
     const d = Math.hypot(dx, dz);
     if (d < NEAR || d > FAR) continue;
     if (yaw !== undefined && (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / d < SIDE) continue;
-    if (!sees(eye, { x: p.x, y: p.y + CHEST, z: p.z })) continue;
+    const seen = sees(eye, { x: p.x, y: p.y + CHEST, z: p.z });
+    yield;
+    if (!seen) continue;
     out.push(Math.atan2(dx, dz));
     if (yaw !== undefined) break;
   }
@@ -57,19 +62,20 @@ function inSight(eye: Vec3, places: readonly Vec3[], sees: Sees, yaw?: number): 
 
 const within = (ways: readonly number[], yaw: number) => ways.reduce((n, w) => n + (Math.cos(w - yaw) >= SIDE ? 1 : 0), 0);
 
-/** How a bot of `size` watches from `spot`: null as it was found, BLIND when it sees nothing from there. */
-export function postLook(spot: VantageSpot, size: number, ground: readonly Vec3[], lines: readonly (readonly Vec3[])[], sees: Sees): PostLook | null {
+/**
+ * How a bot of `size` watches from `spot`: null as it was found, BLIND when it sees nothing from there. `land` and `lanes`:
+ * places of the main area's ground and of the match's lanes (`some`). A step a sight line.
+ */
+export function* postLook(spot: VantageSpot, size: number, land: readonly Vec3[], lanes: readonly Vec3[], sees: Sees): Generator<void, PostLook | null> {
   const eye = (stance: 0 | 1 | 2) => ({ x: spot.pos.x, y: spot.pos.y + STANCES[stance].eye * size, z: spot.pos.z });
   const own = spot.kind === 'sniper' ? 2 : 1;
-  const land = some(ground);
-  if (!land.length || inSight(eye(own), land, sees, spot.yaw).length) return null;
-  const lanes = some(lines.flat());
+  if (!land.length || (yield* inSight(eye(own), land, sees, spot.yaw)).length) return null;
   let best: PostLook | null = null;
   let most: [number, number] = [0, 0];
-  /** The best of the ways `yaws` from `stance`, if it beats what there is. */
-  const look = (stance: 0 | 1 | 2, ways: number) => {
-    const l = inSight(eye(stance), lanes, sees);
-    const g = inSight(eye(stance), land, sees);
+  /** The best of `ways` ways from `stance` (the first: the way it faces), if it beats what there is. */
+  const look = function* (stance: 0 | 1 | 2, ways: number): Generator<void, void> {
+    const l = yield* inSight(eye(stance), lanes, sees);
+    const g = yield* inSight(eye(stance), land, sees);
     for (let k = 0; k < ways; k++) {
       const yaw = spot.yaw + (k / WAYS) * Math.PI * 2;
       const n: [number, number] = [within(l, yaw), within(g, yaw)];
@@ -80,10 +86,10 @@ export function postLook(spot: VantageSpot, size: number, ground: readonly Vec3[
     }
   };
   // Down as it goes there, turned; or, a sniper, crouched and facing as it did.
-  look(own, WAYS);
-  if (own === 2) look(1, 1);
+  yield* look(own, WAYS);
+  if (own === 2) yield* look(1, 1);
   // Else whichever way sees something, crouched, then standing.
-  if (!best && own === 2) look(1, WAYS);
-  if (!best) look(0, WAYS);
+  if (!best && own === 2) yield* look(1, WAYS);
+  if (!best) yield* look(0, WAYS);
   return best ?? BLIND;
 }

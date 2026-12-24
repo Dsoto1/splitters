@@ -1,7 +1,7 @@
 import { horizontalDistance, type Vec3 } from '../math.ts';
 import { laneCover } from './sniper.ts';
 import { climbDistance, groundNear } from './height.ts';
-import { BLIND, postLook, type PostLook } from './postView.ts';
+import { BLIND, postLook, some, type PostLook } from './postView.ts';
 
 /**
  * Vantage spots (docs/BOTS.md "Roles"): places worth holding, worked out once
@@ -57,6 +57,8 @@ const EDGE_LOW = 3.5;
 const EDGE_SHARE = 0.08;
 const EDGE_BAND: readonly [number, number] = [6, 20];
 const EDGE_KEEP = 8;
+/** Sight lines a tick for asking the spots what a body sees from them (VantageBoard.step). */
+const LOOKS = 150;
 
 export type Raycast = (origin: Vec3, dir: Vec3, maxDist: number) => number | null;
 
@@ -186,6 +188,10 @@ export class VantageBoard {
   readonly bonus: Float32Array;
   /** By body size: how a bot that tall watches from each spot (postView.ts); null: as the spot was found. */
   private readonly looks = new Map<number, (PostLook | null)[]>();
+  /** What the spots are asked against (watchFrom); the kinds and sizes asked for (true: done) and those still being asked. */
+  private watch: { land: readonly Vec3[]; lanes: readonly Vec3[]; lines: readonly (readonly Vec3[])[]; sees: (a: Vec3, b: Vec3) => boolean; weight: number } | null = null;
+  private readonly asked = new Map<string, boolean>();
+  private readonly asking: Generator<void, void>[] = [];
 
   constructor(readonly spots: readonly VantageSpot[]) {
     this.holder = new Int32Array(spots.length).fill(-1);
@@ -208,21 +214,42 @@ export class VantageBoard {
   }
 
   /**
-   * How bots of `size` watch from the spots (postView.ts): worked out when the first bot that tall joins, at setup.
-   * `ground`: the main area's places; `lines`: the match's lanes. (A placed spot is the map maker's word: left as it is.)
+   * From here on the spots are asked what a body sees from them (postView.ts), a kind and a body size at a time, when a bot
+   * first wants one (`ready`), LOOKS sight lines a tick (`step`). `ground`: the main area's places; `lines`: the match's lanes.
    */
-  watchFrom(size: number, ground: readonly Vec3[], lines: readonly (readonly Vec3[])[], sees: (a: Vec3, b: Vec3) => boolean, weight = 0.8): void {
-    if (this.looks.has(size)) return;
-    this.looks.set(
-      size,
-      this.spots.map((s) => {
-        if (s.hint) return null;
-        const look = postLook(s, size, ground, lines, sees);
-        // (Turned another way: its worth is how well it covers the lanes that way.)
-        if (look && look !== BLIND && s.kind === 'sniper' && look.yaw !== s.yaw) look.bonus = laneCover({ ...s, yaw: look.yaw, reach: look.reach }, lines, sees) * weight;
-        return look;
-      }),
-    );
+  watchFrom(ground: readonly Vec3[], lines: readonly (readonly Vec3[])[], sees: (a: Vec3, b: Vec3) => boolean, weight = 0.8): void {
+    this.watch = { land: some(ground), lanes: some(lines.flat()), lines, sees, weight };
+  }
+
+  /** Whether the spots of a kind have been asked for a body of `size`; if not, they are next. */
+  ready(kind: VantageKind, size: number): boolean {
+    if (!this.watch) return true;
+    const key = `${kind}:${size}`;
+    if (this.asked.has(key)) return this.asked.get(key)!;
+    this.asked.set(key, false);
+    this.asking.push(this.ask(kind, size, key));
+    return false;
+  }
+
+  /** One tick's share of the asking. */
+  step(): void {
+    for (let n = 0; n < LOOKS && this.asking.length; n++) if (this.asking[0]!.next().done) this.asking.shift();
+  }
+
+  private *ask(kind: VantageKind, size: number, key: string): Generator<void, void> {
+    const { land, lanes, lines, sees, weight } = this.watch!;
+    let looks = this.looks.get(size);
+    if (!looks) this.looks.set(size, (looks = new Array<PostLook | null>(this.spots.length).fill(null)));
+    for (let i = 0; i < this.spots.length; i++) {
+      const s = this.spots[i]!;
+      // (A placed spot is the map maker's word: left as it is.)
+      if (s.hint || s.kind !== kind) continue;
+      const look = yield* postLook(s, size, land, lanes, sees);
+      // (Turned another way: a sniper's spot is worth how well it covers the lanes that way.)
+      if (look && look !== BLIND && kind === 'sniper' && look.yaw !== s.yaw) look.bonus = laneCover({ ...s, yaw: look.yaw, reach: look.reach }, lines, sees) * weight;
+      looks[i] = look;
+    }
+    this.asked.set(key, true);
   }
 
   /** How a bot of `size` watches from spot `i`: null as the spot was found, BLIND when it sees nothing from there. */

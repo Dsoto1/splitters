@@ -348,8 +348,8 @@ camp spots have walls close on 2–5 sides and a 10–55 m view. The best 36 of
 each, 14 m apart. A bot claims a spot while it uses it.
 
 **What a bot sees from its spot** (POST-SEES-NOTHING, `bots/postView.ts`): spots are found from 1.5 m up, but a sniper lies there
-(eyes at 0.42 m) and a camper crouches (1.02 m), less for a small body. When the first bot of a size joins, each spot is asked from the
-height it would really have there (`VantageBoard.watchFrom`). One that sees walkable ground its way stays exactly as found. For the others:
+(eyes at 0.42 m) and a camper crouches (1.02 m), less for a small body. When a bot of a size first wants a kind of spot, those
+spots are asked from the height it would really have there, 150 sight lines a tick (`VantageBoard.ready`, `step`). One that sees walkable ground its way stays exactly as found. For the others:
 turned to the best of 16 ways, or (snipers) crouched and facing as before, whichever has more in view, the match's routes counting first and
 ground second; then crouched or standing any way that sees something. Only a spot that sees nothing from any height is left out. Spots
 placed in MapMaker stay as placed. `BOT_OFF=postView` plays without it. Counts: docs/bots/2026-12-24-post-view.md.

@@ -2353,6 +2353,8 @@ export class BotBrain {
     const kind: VantageKind = role === 'sniper' ? 'sniper' : 'camp';
     // (A goal: only a sniper's or support's, and only one to hold, a CTF defender's flag or a hill: its spot looks over it.)
     if (g && ((kind !== 'sniper' && !support) || !holdsPost(g))) return;
+    // (What a body its size sees from them is worked out a little a tick, once a bot wants to know: in a moment.)
+    if ((kind === 'camp' || this.hasScope(view)) && !board.ready(kind, view.self.size ?? 1)) return;
     if (support && this.routeRng() >= SUPPORT_POST_CHANCE) {
       this.nextPost = tick + TICK_RATE * 10;
       return;
