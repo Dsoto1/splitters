@@ -18,8 +18,16 @@ Mean difference (0 to 255) between the pictures with and without the fighter, ov
 | Medium, noon | 0.098 |
 | High, two players on one screen, noon, each view | 0.012 |
 
-The new blend rule was used 39 times during the pair with one view on High, and never with two views or on Medium. The 5 m pairs are noon only; night at 5 m is in the pictures.
-The cloud was put into the match at the grenade's size; it was not thrown by hand.
+The new blend rule was used 39 times during the pair with one view on High, and never with two views or on Medium. 
+
+**The check fails without the repair.** `highshading` in its final form (5 m cloud, limit 0.3), run once on the built game with only the old last step put back: 1.94, FAIL.
+
+**The 5 m cloud at noon and at night, and a grenade really thrown.** Sand Gate, 960 x 540, each pair one frozen moment drawn with the old and the new last step (`thrown.jpg`: the thrown pair, noon above, night below). The grenade was thrown by the player with the G key; the fighter was then put behind the cloud where it landed.
+
+| | Today | After |
+| --- | --- | --- |
+| Cloud put there, noon / night | 2.28 / 1.07 | 0.000 / 0.000 |
+| Thrown, noon / night | 4.75 / 2.27 | 0.002 / 0.000 |
 
 ## Same moment, today's last step and the new one
 
@@ -34,7 +42,7 @@ The cloud was put into the match at the grenade's size; it was not thrown by han
 | Grenade's blast, three moments, noon | 0.005 % or less | 0.003 % or less | 0 |
 | Grenade's blast, three moments, night | 0.159 % or less | 0.157 % or less | 0 |
 
-The few pixels at the vehicle's blast (about 120 of 518,400) were not traced. The fighter's green bubble is a spawn shield the script froze; it is in both pictures.
+**The few pixels at the vehicle's blast were time passing between the drawings**, not the repair: drawn again with the clock held still, at 0.12, 0.35 and 1.1 s, noon and night, no pixel of 518,400 differs. This is the blast's effect alone; in a match the dust it throws up is drawn as marked smoke, and was not measured with it. The fighter's green bubble is a spawn shield the script froze; it is in both pictures.
 
 **Flicker.** No moment of the flicker check holds a smoke grenade, and none plays a blast on High. The `flashing` flow's blast moment, played on High by a local edit (not committed): 0 flashes with Reduce flashing on, within the limits. The flow's normal moments were not run; they play on Low, which this does not touch.
 
