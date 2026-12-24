@@ -1624,3 +1624,667 @@ export function fittingsMesh(seed, size, g, look, level) {
   }
   throw new Error(`fittings: no item ${item}`);
 }
+
+
+// ---------------------------------------------------------------- school and office fittings
+
+/** `mesh` moved by (x, y, z) and appended to `m`. */
+function shift(m, mesh, x, y, z) {
+  for (let i = 0; i < mesh.P.length; i += 3) {
+    mesh.P[i] += x;
+    mesh.P[i + 1] += y;
+    mesh.P[i + 2] += z;
+  }
+  append(m, mesh);
+}
+
+/** A small ball at (x, y, z). */
+function knob(m, x, y, z, rad, seg, colour) {
+  const b = new Mesh();
+  lathe(b, arcPts(0, 0, rad, -Math.PI / 2, Math.PI / 2, seg > 8 ? 5 : 3).map(([a, c]) => [Math.max(0.001, a), c]), seg, () => colour);
+  shift(m, b, x, y, z);
+}
+
+/** A turned foot (stepped, `rad` across at the floor) at (x, 0, z). */
+function turnedFoot(m, x, z, rad, seg, colour) {
+  const b = new Mesh();
+  lathe(b, [[rad, 0], [rad, 0.025], [rad * 0.72, 0.04], [rad * 0.6, 0.06], [rad * 0.22, 0.085], [0.001, 0.09]], seg, () => colour, { hard: [1, 2, 3, 4] });
+  shift(m, b, x, 0, z);
+}
+
+/**
+ * What makes one room of a school or its offices differ from the next (St. Jasper's: 23 classrooms and 17 offices were
+ * alike): three families, each variant a different thing (`g.item`) drawn inside its family's size [w, h, d], standing on
+ * y = 0. The things of one family share one solid shape (`TABLE`, `CABINET`), so that any of them can stand for another;
+ * what hangs on a wall has none (`collide: "none"`). Things for a wall have their back on −z and their face +z. Our own
+ * shapes: no writing, no real place on the maps, nobody's likeness in the portraits, no school's or maker's mark. Nothing
+ * glows or moves.
+ *
+ * Tables (3 x 1.3 m, 0.92 m high): `lab_bench` (a laboratory island, three stools tucked under either long side:
+ * cupboards, a dark top, a shelf of bottles down its middle, a sink with its tap, gas taps, a microscope, a flask, a rack
+ * of tubes) and `sand_table` (a model landscape for lessons in the field: hills, a river, a village, markers).
+ * Cabinets (2 m wide, 1.35 m high, 0.6 m deep): `filing` (four oak filing cabinets, boxes of papers on them),
+ * `specimens` (jars and minerals behind three doors), `drill_rifles` (seven wooden drill rifles locked in a stand),
+ * `chair_stacks` (four stacks of chairs) and `piano` (an upright, its cabinet of scores beside it, its stool before it).
+ * On a wall: `wall_map` (2.4 m wide, islands nobody will find, on two rods), `key_board` (keys on hooks), `portrait` (an
+ * officer of long ago in a gilt frame, `g.who` 0 or 1), and `flag_stand` (our flag furled on a pole with a turned foot).
+ * Along a corridor's wall: `picture_row`, three paintings in one piece (`g.pictures` officers or scenes), solid as the three
+ * canvases they are.
+ */
+const TABLE = [-1.5, 0, -0.65, 1.5, 0.92, 0.65];
+/** (`z0`: the family's back.) */
+const CABINET = (z0) => [-1, 0, z0, 1, 1.35, z0 + 0.6];
+/** The three canvases along a corridor's wall, seen from in front: [middle x, width, height] (m). */
+const ROW = [[1.85, 0.5, 0.63], [0.25, 0.6, 0.73], [-1.9, 0.4, 0.53]];
+/** A cabinet's plain back: it may stand free in a room. */
+const plainBack = (m, x0, x1, h, z, colour) => quadN(m, [x1, 0, z], [x0, 0, z], [x0, h, z], [x1, h, z], [0, 0, -1], colour);
+/** An officer of long ago on a canvas 2 (X - f) wide from y = f to H - f, painted plainly at depth zc: nobody's likeness. `who` 0 bareheaded, 1 with a cap, 2 older, bearded. */
+function paintOfficer(m, X, H, f, zc, who, look, level) {
+  const fine = level === 0;
+  const plate = (x0, y0, x1, y1, z, c) => quadN(m, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], [0, 0, 1], c);
+  plate(-X + f, f, X - f, H - f, zc, hex(look.ground ?? '#3b3a2c'));
+  if (level >= 2) return;
+  plate(-X + f, H * 0.52, X - f, H - f, zc + 0.002, mix3(hex(look.ground ?? '#3b3a2c'), hex('#7d7350'), 0.35));
+  // A young officer of long ago, painted plainly: shoulders, collar, head, hair or cap.
+  const coat = hex(look.coat ?? '#2c3350');
+  const skin = hex(look.skin ?? '#c99a78');
+  const hair = hex(look.hair ?? '#3a2a1e');
+  wallPoly(m, [[-0.27, f], [0.27, f], [0.27, 0.28], [0.17, 0.39], [-0.17, 0.39], [-0.27, 0.28]], zc + 0.004, 1, coat);
+  wallPoly(m, [[-0.06, 0.34], [0.06, 0.34], [0.055, 0.5], [-0.055, 0.5]], zc + 0.006, 1, scale3(skin, 0.86));
+  wallPoly(m, [[-0.075, 0.33], [0.075, 0.33], [0.07, 0.42], [-0.07, 0.42]], zc + 0.008, 1, scale3(coat, 0.7));
+  const oval = (cx, cy, a, b, n) => Array.from({ length: n }, (_, k) => [cx + a * Math.cos((k / n) * TAU), cy + b * Math.sin((k / n) * TAU)]);
+  wallPoly(m, oval(0, 0.63, 0.13, 0.165, fine ? 16 : 9), zc + 0.0095, 1, hair);
+  wallPoly(m, oval(0, 0.585, 0.103, 0.135, fine ? 16 : 9), zc + 0.0115, 1, skin);
+  if (who === 1) {
+    // A cap with its visor.
+    wallPoly(m, [[-0.14, 0.68], [0.14, 0.68], [0.165, 0.79], [-0.165, 0.79]], zc + 0.0135, 1, coat);
+    wallPoly(m, [[-0.12, 0.655], [0.12, 0.655], [0.14, 0.69], [-0.14, 0.69]], zc + 0.0155, 1, hex('#17150f'));
+  }
+  if (who === 2) {
+    // An older one: a beard and a moustache.
+    wallPoly(m, [[-0.1, 0.56], [-0.075, 0.44], [0, 0.4], [0.075, 0.44], [0.1, 0.56], [0.05, 0.535], [-0.05, 0.535]], zc + 0.0125, 1, scale3(hair, 1.12));
+  }
+  if (!fine) return;
+  // Eyes, brow and mouth as strokes of the brush, two rows of buttons, the shoulder's braid.
+  const line = (x0, y0, x1, y1, t, c) => wallBand(m, [[x0, y0], [x1, y1]], t, zc + 0.0135, 1, c);
+  const shade = scale3(skin, 0.55);
+  for (const s of [-1, 1]) {
+    line(s * 0.022, 0.603, s * 0.062, 0.603, 0.013, scale3(skin, 0.35));
+    line(s * 0.02, 0.63, s * 0.066, 0.633, 0.009, hair);
+    for (let k = 0; k < 4; k++) wallPoly(m, oval(s * 0.075, 0.13 + k * 0.06, 0.011, 0.011, 6), zc + 0.0065, 1, hex('#c9a23a'));
+    wallBand(m, [[s * 0.265, 0.29], [s * 0.17, 0.385]], 0.024, zc + 0.0065, 1, hex('#c9a23a'));
+  }
+  line(0, 0.6, 0.006, 0.553, 0.01, scale3(skin, 0.8));
+  line(-0.032, 0.516, 0.032, 0.516, 0.01, shade);
+}
+
+/** A small painting on the same canvas: `scene` 0 a lake under mountains, 1 a ship under sail, 2 a lighthouse at dusk. No real place. */
+function paintScene(m, X, H, f, zc, scene, level) {
+  const [a, b, lo, hi] = [-X + f, X - f, f, H - f];
+  const plate = (x0, y0, x1, y1, z, c) => quadN(m, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], [0, 0, 1], hex(c));
+  const poly = (pts, k, c) => wallPoly(m, pts, zc + 0.002 * k, 1, hex(c));
+  const [sky, low, sea] = [['#8fa9b8', '#d8cfae', '#4f7480'], ['#7e95a3', '#c9c3ab', '#3a5a68'], ['#4d4a63', '#c08a62', '#2c3a4c']][scene];
+  plate(a, lo, b, hi, zc, sky);
+  plate(a, lo, b, 0.4, zc + 0.002, sea);
+  if (level >= 2) return;
+  plate(a, 0.4, b, 0.56, zc + 0.002, low);
+  if (scene === 0) {
+    poly([[a, 0.4], [-0.05, 0.4], [-0.2, 0.72], [a, 0.55]], 2, '#6d7f78');
+    poly([[-0.14, 0.4], [b, 0.4], [b, 0.52], [0.1, 0.8]], 3, '#56695f');
+    if (level === 0) {
+      poly([[0.045, 0.71], [0.155, 0.71], [0.1, 0.8]], 4, '#e4e2d8');
+      poly([[-0.24, 0.655], [-0.165, 0.655], [-0.2, 0.72]], 4, '#e4e2d8');
+      plate(-0.02, 0.33, 0.24, 0.34, zc + 0.004, '#7f9aa0');
+      plate(-0.2, 0.27, 0.02, 0.278, zc + 0.004, '#7f9aa0');
+    }
+    poly([[a, lo], [b, lo], [b, 0.2], [0.05, 0.13], [a, 0.24]], 3, '#4a5a34');
+    for (const [x, y, h] of level === 0 ? [[-0.25, 0.2, 0.34], [-0.16, 0.18, 0.26], [0.25, 0.17, 0.3]] : [[-0.22, 0.19, 0.32], [0.25, 0.17, 0.3]]) poly([[x - h * 0.22, y], [x + h * 0.22, y], [x, y + h]], 5, '#27382a');
+  } else if (scene === 1) {
+    poly([[-0.2, 0.33], [0.2, 0.33], [0.255, 0.43], [-0.245, 0.43]], 3, '#3a2417');
+    if (level === 0) poly([[-0.235, 0.405], [0.24, 0.405], [0.247, 0.418], [-0.24, 0.418]], 4, '#c9a86a');
+    for (const [x, top] of [[-0.1, 0.8], [0.08, 0.84]]) poly([[x - 0.007, 0.43], [x + 0.007, 0.43], [x + 0.005, top], [x - 0.005, top]], 3, '#2f1e14');
+    poly([[-0.19, 0.46], [-0.02, 0.46], [-0.045, 0.62], [-0.17, 0.62]], 4, '#e8dfc6');
+    poly([[-0.01, 0.46], [0.18, 0.46], [0.155, 0.65], [0.015, 0.65]], 4, '#efe7d0');
+    if (level === 0) {
+      poly([[-0.165, 0.635], [-0.045, 0.635], [-0.06, 0.75], [-0.145, 0.75]], 4, '#dcd2b6');
+      poly([[0.02, 0.665], [0.15, 0.665], [0.13, 0.79], [0.035, 0.79]], 4, '#e2d8bd');
+      poly([[0.19, 0.44], [0.3, 0.46], [0.185, 0.66]], 4, '#dcd2b6');
+      for (const [x, y, w] of [[-0.2, 0.3, 0.2], [0.05, 0.27, 0.22], [-0.28, 0.2, 0.18], [0.0, 0.16, 0.24]]) plate(x, y, x + w, y + 0.008, zc + 0.004, '#8fa5a8');
+    }
+  } else {
+    poly([[a, lo], [0.06, lo], [0.02, 0.3], [-0.06, 0.42], [a, 0.46]], 3, '#2a2523');
+    poly([[-0.2, 0.4], [-0.09, 0.4], [-0.105, 0.74], [-0.185, 0.74]], 4, '#d9d2c2');
+    poly([[-0.195, 0.5], [-0.0945, 0.5], [-0.0975, 0.58], [-0.1915, 0.58]], 5, '#8c3a2c');
+    poly([[-0.175, 0.74], [-0.115, 0.74], [-0.115, 0.8], [-0.175, 0.8]], 4, '#e8c777');
+    poly([[-0.185, 0.8], [-0.105, 0.8], [-0.145, 0.85]], 4, '#3a2f2b');
+    if (level === 0) {
+      plate(-0.19, 0.733, -0.1, 0.743, zc + 0.012, '#3a2f2b');
+      for (const [x, y, w] of [[0.08, 0.36, 0.2], [0.12, 0.3, 0.14], [0.1, 0.22, 0.2]]) plate(x, y, x + w, y + 0.008, zc + 0.004, '#c99b72');
+      plate(-0.05, 0.62, 0.22, 0.632, zc + 0.004, '#a5765f');
+    }
+  }
+}
+
+export function schoolFittingsMesh(seed, size, g, look, level) {
+  const [, , d] = size;
+  const Z = d / 2;
+  const m = new Mesh();
+  const r = rng(seed);
+  const wood = hex(look.wood ?? '#6b4428');
+  const steel = hex(look.steel ?? '#3a3c40');
+  const brass = hex('#b08d4a');
+  const fine = level === 0;
+  const seg = fine ? 12 : level === 1 ? 7 : 5;
+  const solids = [];
+  const done = () => {
+    if (fine && solids.length) m.boxes = solids;
+    return m;
+  };
+  const item = g.item;
+  if (item === 'lab_bench') {
+    const X = 1.5;
+    const D = 0.65;
+    const top = 0.92;
+    const slate = hex(look.top ?? '#24282a');
+    solids.push(TABLE);
+    box(m, [-X, top - 0.045, -D], [X, top, D], slate);
+    // Cupboards down the middle, four legs at the corners.
+    box(m, [-1.4, 0.08, -0.34], [1.4, top - 0.045, 0.34], wood, ['ny', 'py']);
+    if (level < 2) box(m, [-1.36, 0, -0.3], [1.36, 0.08, 0.3], scale3(wood, 0.45), ['ny', 'py']);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(m, [sx * 1.44 - 0.035, 0, sz * 0.59 - 0.035], [sx * 1.44 + 0.035, top - 0.045, sz * 0.59 + 0.035], scale3(wood, 0.85), ['ny', 'py']);
+    if (level >= 2) return done();
+    if (fine) for (const dir of [-1, 1]) for (let i = 0; i < 6; i++) {
+      const [a, b] = [-1.38 + i * 0.46 + 0.015, -1.38 + (i + 1) * 0.46 - 0.015];
+      const z = dir * 0.344;
+      quadN(m, [a, 0.12, z], [b, 0.12, z], [b, top - 0.09, z], [a, top - 0.09, z], [0, 0, dir], scale3(wood, 1.16));
+      const kx = i % 2 ? a + 0.05 : b - 0.05;
+      box(m, [kx - 0.012, 0.5, Math.min(z, z + dir * 0.022)], [kx + 0.012, 0.6, Math.max(z, z + dir * 0.022)], brass);
+    }
+    // A shelf down the middle on three posts, bottles on it.
+    const glassy = ['#a7793f', '#3f8f8a', '#7f9a62', '#b8452f', '#d7b84c', '#cfd8d2'];
+    for (const x of [-1.25, -0.4, 0.45]) box(m, [x - 0.02, top, -0.02], [x + 0.02, top + 0.3, 0.02], steel, ['ny', 'py']);
+    box(m, [-1.3, top + 0.3, -0.09], [0.5, top + 0.325, 0.09], scale3(wood, 1.1));
+    for (let i = 0; i < 7; i++) {
+      const x = -1.18 + i * 0.26;
+      const h = 0.12 + ((i * 5) % 3) * 0.03;
+      const c = hex(glassy[(i * 2 + (i >> 1)) % glassy.length]);
+      if (fine) {
+        cyl(m, 1, (i % 2 ? 1 : -1) * 0.02, x, top + 0.325, top + 0.325 + h, 0.042, 7, c);
+        cyl(m, 1, (i % 2 ? 1 : -1) * 0.02, x, top + 0.325 + h, top + 0.35 + h, 0.026, 5, hex('#2c2a26'), { caps: '1' });
+      } else box(m, [x - 0.036, top + 0.325, -0.036], [x + 0.036, top + 0.34 + h, 0.036], c, ['ny']);
+    }
+    // The sink let into the +x end, its tap; gas taps under the shelf.
+    const s0 = top + 0.003;
+    const plate = (x0, z0, x1, z1, y, c) => quadN(m, [x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], [0, 1, 0], c);
+    plate(0.75, -0.27, 1.3, 0.27, s0, hex('#b9bfc2'));
+    plate(0.8, -0.22, 1.25, 0.22, s0 + 0.003, hex('#5e6569'));
+    if (!fine) {
+      for (const dir of [-1, 1]) for (const x of [-0.95, 0, 0.95]) {
+        box(m, [x - 0.14, 0.59, dir * 0.61 - 0.14], [x + 0.14, 0.64, dir * 0.61 + 0.14], scale3(wood, 1.25));
+        box(m, [x - 0.05, 0, dir * 0.61 - 0.05], [x + 0.05, 0.59, dir * 0.61 + 0.05], steel, ['ny', 'py']);
+      }
+      return done();
+    }
+    const chrome = hex('#c9ced2');
+    bar(m, [0.66, top, 0], [0.66, top + 0.32, 0], 0.026, chrome);
+    bar(m, [0.65, top + 0.31, 0], [0.9, top + 0.31, 0], 0.024, chrome, { ends: true });
+    bar(m, [0.89, top + 0.31, 0], [0.89, top + 0.21, 0], 0.022, chrome, { ends: true });
+    for (const x of [-0.82, 0.02]) {
+      bar(m, [x, top, 0], [x, top + 0.12, 0], 0.028, brass, { ends: true });
+      for (const s of [-1, 1]) bar(m, [x, top + 0.08, 0], [x, top + 0.1, s * 0.1], 0.018, brass, { ends: true });
+    }
+    // A microscope, a flask, a rack of tubes, two books.
+    const mx = -1.12;
+    const mz = 0.36;
+    box(m, [mx - 0.08, top, mz - 0.11], [mx + 0.08, top + 0.03, mz + 0.11], steel, ['ny']);
+    box(m, [mx - 0.025, top + 0.03, mz - 0.1], [mx + 0.025, top + 0.27, mz - 0.05], steel, ['ny']);
+    box(m, [mx - 0.07, top + 0.11, mz - 0.05], [mx + 0.07, top + 0.125, mz + 0.08], hex('#8b9196'));
+    cyl(m, 1, mz + 0.02, mx, top + 0.16, top + 0.36, 0.024, seg, hex('#d9dcdd'), { caps: '01' });
+    box(m, [mx - 0.03, top + 0.22, mz - 0.06], [mx + 0.03, top + 0.27, mz + 0.03], steel);
+    const water = hex(look.liquid ?? '#3f8f8a');
+    for (const [x, z, c] of [[-0.12, 0.34, water], [-0.72, -0.38, hex('#b8452f')]]) {
+      const flask = new Mesh();
+      lathe(flask, [[0.075, 0], [0.075, 0.012], [0.045, 0.09], [0.02, 0.14], [0.02, 0.2], [0.026, 0.205]], 8, (p) => (p[1] < 0.1 ? c : hex('#c7d6d6')), { hard: [2] });
+      shift(m, flask, x, top, z);
+    }
+    const rx = 0.32;
+    const rz = -0.38;
+    box(m, [rx - 0.17, top, rz - 0.04], [rx + 0.17, top + 0.02, rz + 0.04], scale3(wood, 1.3), ['ny']);
+    box(m, [rx - 0.17, top + 0.09, rz - 0.04], [rx + 0.17, top + 0.105, rz + 0.04], scale3(wood, 1.3));
+    for (const s of [-1, 1]) box(m, [rx + s * 0.16 - 0.01, top + 0.02, rz - 0.04], [rx + s * 0.16 + 0.01, top + 0.09, rz + 0.04], scale3(wood, 1.3), ['ny', 'py']);
+    ['#b8452f', '#3f8f8a', '#d7b84c', '#7a57a4', '#5f9a4a'].forEach((c, i) => cyl(m, 1, rz, rx - 0.12 + i * 0.06, top + 0.02, top + 0.16, 0.013, 5, hex(c), { caps: '1' }));
+    box(m, [0.38, top, 0.28], [0.62, top + 0.035, 0.46], hex('#6f2d2a'), ['ny']);
+    box(m, [0.4, top + 0.035, 0.29], [0.61, top + 0.065, 0.44], hex('#2c4f6b'), ['ny']);
+    // Three stools under either long side.
+    for (const dir of [-1, 1]) for (const x of [-0.95, 0, 0.95]) {
+      const z = dir * 0.61;
+      cyl(m, 1, z, x, 0.6, 0.64, 0.165, 9, scale3(wood, 1.25), { caps: '1' });
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) bar(m, [x + sx * 0.09, 0.6, z + sz * 0.09], [x + sx * 0.14, 0.004, z + sz * 0.14], 0.022, steel);
+    }
+    return done();
+  }
+  if (item === 'sand_table') {
+    const X = 1.5;
+    const D = 0.65;
+    const bed = 0.78;
+    const rim = 0.92;
+    solids.push(TABLE);
+    const river = (x) => 0.16 * Math.sin(x * 2.4 + 0.5) + 0.05;
+    const hills = [[-0.95, -0.27, 0.25, 0.33], [-0.35, 0.4, 0.13, 0.27], [0.62, -0.33, 0.2, 0.3], [1.15, 0.36, 0.16, 0.25], [-1.2, 0.35, 0.09, 0.23], [1.25, -0.3, 0.08, 0.24]];
+    const lift = (x, z) => {
+      let y = 0.03;
+      for (const [hx, hz, up, wd] of hills) y += up * Math.exp(-((x - hx) ** 2 + (z - hz) ** 2) / (wd * wd));
+      const off = Math.abs(z - river(x));
+      return bed + (off < 0.13 ? y * (off / 0.13) ** 2 + 0.008 : y + 0.008);
+    };
+    const tint = (x, z, y) => {
+      if (Math.abs(z - river(x)) < 0.06) return hex('#4f7f94');
+      const t = (y - bed) / 0.24;
+      return t > 0.62 ? mix3(hex('#8a7a5a'), hex('#a49a84'), Math.min(1, (t - 0.62) * 2.5)) : mix3(hex('#7d8f4e'), hex('#8a7f4d'), Math.max(0, t * 1.4));
+    };
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(m, [sx * (X - 0.07) - 0.045, 0, sz * (D - 0.07) - 0.045], [sx * (X - 0.07) + 0.045, bed - 0.1, sz * (D - 0.07) + 0.045], wood, ['ny', 'py']);
+    // The tray: four boards and its bottom.
+    box(m, [-X, bed - 0.1, D - 0.05], [X, rim, D], wood);
+    box(m, [-X, bed - 0.1, -D], [X, rim, -D + 0.05], wood);
+    for (const s of [-1, 1]) box(m, [s > 0 ? X - 0.05 : -X, bed - 0.1, -D + 0.05], [s > 0 ? X : -X + 0.05, rim, D - 0.05], scale3(wood, 0.94), ['pz', 'nz']);
+    quadN(m, [-X + 0.05, bed - 0.095, -D + 0.05], [X - 0.05, bed - 0.095, -D + 0.05], [X - 0.05, bed - 0.095, D - 0.05], [-X + 0.05, bed - 0.095, D - 0.05], [0, -1, 0], scale3(wood, 0.6));
+    const [nx, nz] = fine ? [32, 20] : level === 1 ? [13, 7] : [4, 2];
+    const [ix, iz] = [X - 0.05, D - 0.05];
+    const ids = [];
+    for (let k = 0; k <= nz; k++) for (let i = 0; i <= nx; i++) {
+      const x = -ix + (2 * ix * i) / nx;
+      const z = -iz + (2 * iz * k) / nz;
+      const y = lift(x, z);
+      const e = 0.02;
+      const n = [(lift(x - e, z) - lift(x + e, z)) / (2 * e), 1, (lift(x, z - e) - lift(x, z + e)) / (2 * e)];
+      const L = Math.hypot(...n);
+      ids.push(m.vertex([x, y, z], n.map((v) => v / L), [x, z], tint(x, z, y)));
+    }
+    for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
+      const a = ids[k * (nx + 1) + i];
+      const b = ids[k * (nx + 1) + i + 1];
+      const c = ids[(k + 1) * (nx + 1) + i + 1];
+      const e = ids[(k + 1) * (nx + 1) + i];
+      m.tri(a, e, c);
+      m.tri(a, c, b);
+    }
+    if (level >= 2) return done();
+    // A village at the river, woods, the two sides' markers, the teacher's pointer on the rim.
+    for (const [x, z, s] of [[0.05, 0.36, 0.05], [0.18, 0.42, 0.04], [0.12, 0.27, 0.035], [0.3, 0.3, 0.045]]) {
+      const y = lift(x, z) - 0.01;
+      box(m, [x - s, y, z - s * 0.7], [x + s, y + s * 1.1, z + s * 0.7], hex('#d8cdb4'), ['ny']);
+      box(m, [x - s * 1.12, y + s * 1.1, z - s * 0.8], [x + s * 1.12, y + s * 1.55, z + s * 0.8], hex('#8c3b2c'), ['ny']);
+    }
+    if (!fine) return done();
+    for (let i = 0; i < 22; i++) {
+      const x = r.range(-0.65, 0.6) + (i % 2 ? 0.75 : -0.7);
+      const z = r.range(-0.55, 0.55);
+      if (Math.abs(x) > 1.38 || Math.abs(z - river(x)) < 0.13 || (x > -0.05 && x < 0.4 && z > 0.2)) continue;
+      const tree = new Mesh();
+      lathe(tree, [[0.028, 0], [0.001, 0.085]], 6, () => hex('#3f5a34'));
+      shift(m, tree, x, lift(x, z) - 0.006, z);
+    }
+    for (const [x, z, c] of [[-0.95, -0.27, '#2f6fa8'], [-1.2, 0.12, '#2f6fa8'], [-0.5, -0.42, '#2f6fa8'], [0.62, -0.33, '#c2562a'], [1.15, 0.36, '#c2562a'], [0.9, 0.12, '#c2562a']]) {
+      const y = lift(x, z);
+      bar(m, [x, y - 0.01, z], [x, y + 0.13, z], 0.007, hex('#ddd8c8'));
+      box(m, [x, y + 0.085, z - 0.002], [x + 0.07, y + 0.13, z + 0.002], hex(c));
+    }
+    bar(m, [-0.35, rim + 0.009, D - 0.03], [0.55, rim + 0.009, D - 0.02], 0.016, hex('#c9a878'), { ends: true });
+    return done();
+  }
+  if (item === 'filing') {
+    const n = 4;
+    const cw = 0.5;
+    const H = 1.35;
+    const z0 = -Z;
+    const zf = z0 + 0.6;
+    const x0 = (-n * cw) / 2;
+    const paint = hex(look.body ?? '#86592f');
+    solids.push(CABINET(z0));
+    plainBack(m, x0, -x0, H, z0, scale3(paint, 0.9));
+    if (level >= 2) {
+      box(m, [x0, 0, z0], [-x0, H, zf], paint, ['ny', 'nz']);
+      return done();
+    }
+    for (let i = 0; i < n; i++) {
+      const a = x0 + i * cw + 0.004;
+      const b = x0 + (i + 1) * cw - 0.004;
+      const tone = scale3(paint, 0.95 + r.range(0, 0.09));
+      box(m, [a, 0.05, z0], [b, H, zf - 0.02], tone, ['ny', 'nz']);
+      box(m, [a + 0.02, 0, z0 + 0.03], [b - 0.02, 0.05, zf - 0.06], scale3(paint, 0.4), ['ny', 'py']);
+      for (let k = 0; k < 4; k++) {
+        const y = 0.07 + k * 0.318;
+        // One drawer in the row stands a hand's breadth open.
+        const out = i === 2 && k === 2 ? 0.09 : 0;
+        box(m, [a + 0.018, y, zf - 0.02], [b - 0.018, y + 0.3, zf + out], scale3(tone, 1.05), ['nz']);
+        if (!fine) continue;
+        const cx = (a + b) / 2;
+        box(m, [cx - 0.06, y + 0.15, zf + out], [cx + 0.06, y + 0.17, zf + out + 0.025], hex(look.pull ?? '#b8924a'), ['nz']);
+        quadN(m, [cx - 0.045, y + 0.205, zf + out + 0.004], [cx + 0.045, y + 0.205, zf + out + 0.004], [cx + 0.045, y + 0.25, zf + out + 0.004], [cx - 0.045, y + 0.25, zf + out + 0.004], [0, 0, 1], hex('#e6e1d0'));
+      }
+    }
+    // Boxes of papers on top.
+    for (const [x, w2, c] of [[-0.76, 0.3, '#a8875a'], [-0.36, 0.34, '#8d7048'], [0.6, 0.32, '#a8875a']]) box(m, [x - w2 / 2, H, z0 + 0.1], [x + w2 / 2, H + 0.24, z0 + 0.46], hex(c), ['ny']);
+    return done();
+  }
+  if (item === 'specimens') {
+    const X = 1.0;
+    const H = 1.35;
+    const z0 = -Z;
+    const zf = z0 + 0.6;
+    solids.push(CABINET(z0));
+    plainBack(m, -X, X, H, z0, scale3(wood, 0.8));
+    if (level >= 2) {
+      box(m, [-X, 0, z0], [X, H, zf], wood, ['ny', 'nz']);
+      quadN(m, [-X + 0.08, 0.5, zf + 0.004], [X - 0.08, 0.5, zf + 0.004], [X - 0.08, H - 0.12, zf + 0.004], [-X + 0.08, H - 0.12, zf + 0.004], [0, 0, 1], hex('#a9a58f'));
+      return done();
+    }
+    for (const s of [-1, 1]) box(m, [s > 0 ? X - 0.05 : -X, 0, z0], [s > 0 ? X : -X + 0.05, H, zf], wood, ['ny', 'nz']);
+    box(m, [-X + 0.05, H - 0.05, z0], [X - 0.05, H, zf], scale3(wood, 1.06), ['px', 'nx', 'nz']);
+    quadN(m, [-X + 0.05, 0.4, z0 + 0.012], [X - 0.05, 0.4, z0 + 0.012], [X - 0.05, H - 0.07, z0 + 0.012], [-X + 0.05, H - 0.07, z0 + 0.012], [0, 0, 1], hex('#c9c2a8'));
+    // The drawers below, the shelves above, the door's middle stile.
+    box(m, [-X + 0.05, 0, z0 + 0.02], [X - 0.05, 0.4, zf - 0.02], wood, ['px', 'nx', 'nz', 'ny']);
+    const ys = [0.4, 0.86];
+    for (const y of ys.slice(1)) box(m, [-X + 0.05, y - 0.02, z0 + 0.012], [X - 0.05, y, zf - 0.08], scale3(wood, 1.15), ['px', 'nx', 'nz']);
+    for (const x of [-0.32, 0.32]) box(m, [x - 0.025, 0.4, zf - 0.035], [x + 0.025, H - 0.05, zf], wood, ['ny', 'py']);
+    if (fine) for (const [a, b] of [[-X + 0.07, -0.34], [-0.3, 0.3], [0.34, X - 0.07]]) {
+      quadN(m, [a, 0.07, zf - 0.012], [b, 0.07, zf - 0.012], [b, 0.34, zf - 0.012], [a, 0.34, zf - 0.012], [0, 0, 1], scale3(wood, 1.15));
+      box(m, [(a + b) / 2 - 0.05, 0.2, zf - 0.012], [(a + b) / 2 + 0.05, 0.22, zf + 0.012], brass, ['nz']);
+    }
+    const fluids = ['#a7793f', '#7f9a62', '#b5a35a', '#8c5a4a'];
+    const stones = ['#7a57a4', '#8d8f8a', '#b8452f', '#5f8f94', '#c9b277'];
+    for (const [k, y] of ys.entries()) {
+      for (let i = 0; i < 9; i++) {
+        const x = -X + 0.17 + i * 0.207 + r.range(-0.015, 0.015);
+        const z = z0 + 0.34 + r.range(-0.07, 0.07);
+        if ((i + k) % 3 === 2) {
+          // A mineral: a rough turned lump.
+          const lump = new Mesh();
+          const s = 0.06 + r.range(0, 0.025);
+          lathe(lump, [[s * 0.8, 0], [s, s * 0.5], [s * 0.55, s * 1.3], [0.001, s * 1.6]], 5, () => hex(stones[(i * 2 + k) % stones.length]), { hard: [1, 2], phase: i });
+          shift(m, lump, x, y, z);
+        } else {
+          const jh = 0.2 + ((i * 7 + k * 3) % 4) * 0.035;
+          const jr = 0.05 + ((i + k) % 2) * 0.014;
+          cyl(m, 1, z, x, y, y + jh * 0.78, jr, fine ? 9 : 5, hex(fluids[(i + k * 2) % fluids.length]));
+          cyl(m, 1, z, x, y + jh * 0.78, y + jh, jr, fine ? 9 : 5, hex('#cfd8d2'));
+          cyl(m, 1, z, x, y + jh, y + jh + 0.02, jr * 1.06, fine ? 9 : 5, hex('#2c2a26'), { caps: '1' });
+        }
+      }
+    }
+    // On top: a rock with crystals, a jar as tall as a forearm.
+    const rock = new Mesh();
+    lathe(rock, [[0.13, 0], [0.16, 0.06], [0.1, 0.17], [0.001, 0.2]], 6, () => hex('#7a57a4'), { hard: [1, 2] });
+    shift(m, rock, -0.62, H, z0 + 0.3);
+    cyl(m, 1, z0 + 0.32, 0.56, H, H + 0.26, 0.085, fine ? 10 : 6, hex('#b5a35a'));
+    cyl(m, 1, z0 + 0.32, 0.56, H + 0.26, H + 0.32, 0.085, fine ? 10 : 6, hex('#cfd8d2'));
+    cyl(m, 1, z0 + 0.32, 0.56, H + 0.32, H + 0.345, 0.09, fine ? 10 : 6, hex('#2c2a26'), { caps: '1' });
+    return done();
+  }
+  if (item === 'drill_rifles') {
+    const X = 1.0;
+    const H = 1.35;
+    const z0 = -Z;
+    const zf = z0 + 0.6;
+    solids.push(CABINET(z0));
+    plainBack(m, -X, X, H, z0, scale3(wood, 0.8));
+    // A stand open to the front: plinth, back, sides, a top board.
+    box(m, [-X, 0, z0], [X, 0.14, zf], wood, ['ny', 'nz']);
+    box(m, [-X + 0.05, 0.14, z0], [X - 0.05, H - 0.05, z0 + 0.03], scale3(wood, 0.8), ['nz', 'ny', 'py', 'px', 'nx']);
+    for (const s of [-1, 1]) box(m, [s > 0 ? X - 0.05 : -X, 0.14, z0], [s > 0 ? X : -X + 0.05, H - 0.05, zf], scale3(wood, 0.92), ['nz', 'ny', 'py']);
+    box(m, [-X, H - 0.05, z0], [X, H, zf], scale3(wood, 1.06), ['nz']);
+    box(m, [-X + 0.05, 1.0, z0 + 0.16], [X - 0.05, 1.05, z0 + 0.24], scale3(wood, 1.06), ['px', 'nx']);
+    const stock = hex(look.stock ?? '#8a5a32');
+    const iron = hex('#4a4e52');
+    for (let i = 0; i < 7; i++) {
+      const x = -0.78 + i * 0.26;
+      const zc = z0 + 0.3;
+      const tone = scale3(stock, 0.94 + r.range(0, 0.12));
+      if (level >= 2) {
+        box(m, [x - 0.03, 0.14, zc - 0.04], [x + 0.03, 1.2, zc + 0.04], tone, ['ny']);
+        continue;
+      }
+      // Butt, wrist, fore-end, barrel; the lock's plate and the guard; a white sling.
+      box(m, [x - 0.022, 0.14, zc - 0.07], [x + 0.022, 0.42, zc + 0.06], tone, ['ny']);
+      box(m, [x - 0.02, 0.42, zc - 0.02], [x + 0.02, 0.56, zc + 0.045], scale3(tone, 0.95), ['ny', 'py']);
+      box(m, [x - 0.022, 0.56, zc - 0.035], [x + 0.022, 1.02, zc + 0.03], tone);
+      bar(m, [x, 0.6, zc + 0.012], [x, 1.26, zc + 0.012], 0.024, iron, { ends: true });
+      if (!fine) continue;
+      box(m, [x - 0.026, 0.58, zc + 0.0], [x + 0.026, 0.72, zc + 0.034], iron);
+      box(m, [x - 0.007, 0.5, zc + 0.045], [x + 0.007, 0.6, zc + 0.075], iron);
+      bar(m, [x, 0.3, zc + 0.066], [x, 0.98, zc + 0.05], 0.018, hex('#e9e5d8'), { ends: true });
+      // The pegs that hold it.
+      for (const s of [-1, 1]) box(m, [x + s * 0.045 - 0.012, 1.012, z0 + 0.24], [x + s * 0.045 + 0.012, 1.038, z0 + 0.36], scale3(wood, 0.8), ['nz']);
+    }
+    // The bar that locks them in.
+    if (level < 2) bar(m, [-X + 0.05, 0.8, z0 + 0.4], [X - 0.05, 0.8, z0 + 0.4], 0.024, hex('#6d7277'));
+    if (fine) box(m, [0.86, 0.75, z0 + 0.38], [0.94, 0.85, z0 + 0.43], brass);
+    return done();
+  }
+  if (item === 'chair_stacks') {
+    const z0 = -Z;
+    const shell = hex(look.shell ?? '#2f4a7a');
+    solids.push(CABINET(z0));
+    for (let k = 0; k < 4; k++) {
+      const x = -0.75 + k * 0.5;
+      const n = 5 + ((k * 3 + 1) % 3);
+      const tone = scale3(shell, 0.94 + r.range(0, 0.12));
+      if (level >= 2) {
+        box(m, [x - 0.2, 0.4, z0 + 0.08], [x + 0.2, 0.45 + n * 0.085, z0 + 0.5], tone);
+        box(m, [x - 0.2, 0.5, z0 + 0.05], [x + 0.2, 0.8 + n * 0.085, z0 + 0.12], tone);
+        continue;
+      }
+      for (let i = 0; i < n; i++) {
+        const y = 0.44 + i * 0.085;
+        const zz = z0 + 0.1 + i * 0.006;
+        box(m, [x - 0.2, y, zz], [x + 0.2, y + 0.025, zz + 0.38], i % 2 ? scale3(tone, 0.94) : tone);
+        quadN(m, [x - 0.19, y + 0.12, zz + 0.0], [x + 0.19, y + 0.12, zz + 0.0], [x + 0.18, y + 0.4, zz - 0.05], [x - 0.18, y + 0.4, zz - 0.05], [0, 0.18, 1], i % 2 ? scale3(tone, 0.94) : tone);
+        quadN(m, [x - 0.19, y + 0.12, zz - 0.014], [x + 0.19, y + 0.12, zz - 0.014], [x + 0.18, y + 0.4, zz - 0.064], [x - 0.18, y + 0.4, zz - 0.064], [0, -0.18, -1], scale3(tone, 0.8));
+        if (fine) for (const s of [-1, 1]) {
+          bar(m, [x + s * 0.205, y - 0.06, zz + 0.36], [x + s * 0.205, y + 0.02, zz + 0.36], 0.018, steel);
+          bar(m, [x + s * 0.205, y - 0.06, zz + 0.02], [x + s * 0.195, y + 0.34, zz - 0.05], 0.018, steel);
+        }
+      }
+      for (const s of [-1, 1]) for (const zz of [z0 + 0.12, z0 + 0.46]) bar(m, [x + s * 0.205, 0, zz], [x + s * 0.205, 0.46, zz], 0.02, steel);
+    }
+    return done();
+  }
+  if (item === 'piano') {
+    // (Drawn about its own middle, then moved: the piano 1.5 m wide on the −x side, a cabinet of scores beside it.)
+    const whole = m;
+    const p = new Mesh();
+    solids.push(CABINET(-Z));
+    const X = 0.75;
+    const z0 = -Z;
+    const zk = z0 + 0.6;
+    const dark = scale3(wood, 0.72);
+    box(p, [-X, 0.04, z0], [X, 1.25, z0 + 0.34], wood, ['ny', 'py', 'nz']);
+    box(p, [-X - 0.02, 1.25, z0], [X + 0.02, 1.28, z0 + 0.37], wood);
+    box(p, [-X, 0, z0], [X, 0.04, z0 + 0.36], dark, ['ny', 'nz']);
+    box(p, [-X + 0.05, 0.6, z0 + 0.34], [X - 0.05, 0.7, zk], wood, ['nz']);
+    for (const s of [-1, 1]) {
+      const [a, b] = s < 0 ? [-X, -X + 0.05] : [X - 0.05, X];
+      box(p, [a, 0.58, z0 + 0.34], [b, 0.82, zk], wood, ['nz']);
+      box(p, [a, 0, zk - 0.07], [b, 0.58, zk - 0.01], wood, ['ny', 'py']);
+    }
+    // The keys, the fall board behind them.
+    const k0 = -X + 0.06;
+    const k1 = X - 0.06;
+    quadN(p, [k0, 0.715, z0 + 0.42], [k1, 0.715, z0 + 0.42], [k1, 0.715, zk - 0.015], [k0, 0.715, zk - 0.015], [0, 1, 0], hex('#ece8dc'));
+    quadN(p, [k0, 0.7, zk - 0.015], [k1, 0.7, zk - 0.015], [k1, 0.715, zk - 0.015], [k0, 0.715, zk - 0.015], [0, 0, 1], hex('#cfcabb'));
+    quadN(p, [k0, 0.715, z0 + 0.42], [k1, 0.715, z0 + 0.42], [k1, 0.84, z0 + 0.375], [k0, 0.84, z0 + 0.375], [0, 0.35, 1], hex('#17150f'));
+    // The stool.
+    box(p, [-0.28, 0.43, zk + 0.18], [0.28, 0.5, zk + 0.52], hex(look.pad ?? '#5a2a2e'));
+    for (const sx of [-1, 1]) for (const sz of [0.21, 0.49]) box(p, [sx * 0.24 - 0.02, 0, zk + sz - 0.02], [sx * 0.24 + 0.02, 0.43, zk + sz + 0.02], wood, ['ny', 'py']);
+    if (level < 2) {
+    const keys = 35;
+    const kw = (k1 - k0) / keys;
+    for (let i = 0; i < keys; i++) {
+      const x = k0 + i * kw;
+      if (fine && i) quadN(p, [x - 0.0015, 0.7165, z0 + 0.42], [x + 0.0015, 0.7165, z0 + 0.42], [x + 0.0015, 0.7165, zk - 0.016], [x - 0.0015, 0.7165, zk - 0.016], [0, 1, 0], hex('#8d897c'));
+      if ([1, 2, 4, 5, 6].includes(i % 7)) box(p, [x - 0.011, 0.7155, z0 + 0.42], [x + 0.011, 0.735, zk - 0.075], hex('#141311'), ['ny', 'nz']);
+    }
+    // The music desk with a sheet on it, panels, pedals.
+    quadN(p, [-0.42, 0.9, z0 + 0.352], [0.42, 0.9, z0 + 0.352], [0.42, 1.16, z0 + 0.344], [-0.42, 1.16, z0 + 0.344], [0, 0, 1], scale3(wood, 1.2));
+    box(p, [-0.42, 0.88, z0 + 0.34], [0.42, 0.9, z0 + 0.4], wood, ['nz']);
+    for (const [a, b] of [[-0.24, -0.02], [0.02, 0.24]]) quadN(p, [a, 0.902, z0 + 0.375], [b, 0.902, z0 + 0.375], [b, 1.14, z0 + 0.356], [a, 1.14, z0 + 0.356], [0, 0, 1], hex('#ebe6d6'));
+    quadN(p, [-X + 0.09, 0.12, z0 + 0.344], [X - 0.09, 0.12, z0 + 0.344], [X - 0.09, 0.52, z0 + 0.344], [-X + 0.09, 0.52, z0 + 0.344], [0, 0, 1], scale3(wood, 1.14));
+    for (const x of [-0.06, 0.06]) box(p, [x - 0.02, 0.05, z0 + 0.34], [x + 0.02, 0.07, z0 + 0.45], brass, ['nz']);
+    }
+    shift(whole, p, -0.23, 0, 0);
+    plainBack(m, -0.98, 0.52, 1.25, z0, dark);
+    // The cabinet of scores: shelves of thin spines, a metronome on it.
+    const [a0, a1] = [0.56, 1.0];
+    plainBack(m, a0, a1, 1.35, z0, dark);
+    if (level >= 2) {
+      box(m, [a0, 0, z0], [a1, 1.35, z0 + 0.45], wood, ['ny', 'nz']);
+      return done();
+    }
+    for (const s of [-1, 1]) box(m, [s > 0 ? a1 - 0.03 : a0, 0, z0], [s > 0 ? a1 : a0 + 0.03, 1.35, z0 + 0.45], wood, ['ny', 'nz']);
+    quadN(m, [a0 + 0.03, 0.04, z0 + 0.012], [a1 - 0.03, 0.04, z0 + 0.012], [a1 - 0.03, 1.33, z0 + 0.012], [a0 + 0.03, 1.33, z0 + 0.012], [0, 0, 1], dark);
+    for (const y of [0.04, 0.38, 0.72, 1.05, 1.35]) box(m, [a0 + 0.03, y - 0.025, z0], [a1 - 0.03, y, z0 + 0.44], scale3(wood, 1.1), ['px', 'nx', 'nz']);
+    const spines = ['#d9d2bd', '#7a2730', '#2c4f6b', '#c9ba8f', '#4f5f3a', '#d9d2bd', '#4b2a84'];
+    for (const [k, y] of [0.04, 0.38, 0.72, 1.05].entries()) {
+      const nb = fine ? 9 : 3;
+      for (let i = 0; i < nb; i++) {
+        const w = 0.36 / nb;
+        const x = a0 + 0.04 + i * w;
+        const h = 0.22 + ((i * 5 + k * 3) % 4) * 0.018;
+        box(m, [x, y, z0 + 0.06], [x + w * 0.86, y + h, z0 + 0.36], hex(spines[(i * 3 + k * 2) % spines.length]), ['ny', 'nz']);
+      }
+    }
+    const met = new Mesh();
+    lathe(met, [[0.07, 0], [0.03, 0.21], [0.001, 0.225]], 4, () => scale3(wood, 1.3), { hard: [1], phase: 0.5 });
+    shift(m, met, 0.78, 1.35, z0 + 0.22);
+    return done();
+  }
+  if (item === 'wall_map') {
+    const X = 1.2;
+    const H = 1.6;
+    const z = -Z + 0.03;
+    const paper = hex('#e4d8b8');
+    const sea = hex(look.sea ?? '#9fbcc0');
+    const ink = hex('#54493a');
+    const lands = [hex('#b9b27c'), hex('#c7a76c'), hex('#9caf78')];
+    for (const y of [0.03, H - 0.03]) cyl(m, 0, y, z, -X - 0.06, X + 0.06, 0.024, level < 2 ? 8 : 4, wood, { caps: '01' });
+    const plate = (x0, y0, x1, y1, zz, c) => quadN(m, [x0, y0, zz], [x1, y0, zz], [x1, y1, zz], [x0, y1, zz], [0, 0, 1], c);
+    plate(-X, 0.04, X, H - 0.04, z, paper);
+    plate(-X + 0.07, 0.11, X - 0.07, H - 0.11, z + 0.004, sea);
+    // The islands: overlapping convex pieces of one colour each.
+    const isles = [
+      [0, [[-0.92, 0.78], [-0.6, 0.62], [-0.3, 0.74], [-0.34, 1.12], [-0.66, 1.3], [-0.94, 1.14]]],
+      [0, [[-0.5, 0.7], [-0.12, 0.6], [-0.04, 0.86], [-0.34, 1.02]]],
+      [1, [[0.18, 0.84], [0.5, 0.72], [0.82, 0.86], [0.9, 1.16], [0.6, 1.34], [0.28, 1.22]]],
+      [1, [[0.6, 0.5], [0.8, 0.52], [0.86, 0.9], [0.62, 0.9]]],
+      [2, [[-0.5, 0.24], [-0.2, 0.2], [0.02, 0.32], [-0.1, 0.46], [-0.42, 0.44]]],
+      [2, [[0.24, 0.26], [0.4, 0.22], [0.48, 0.36], [0.32, 0.44]]],
+    ];
+    for (const [k, [c, pts]] of isles.entries()) if (level < 2 || k % 2 === 0) wallPoly(m, pts, z + 0.008 + k * 0.0012, 1, lands[c]);
+    if (level >= 2) return done();
+    // Ridges and forests on them, the lines of the grid, a route, a compass star.
+    const shades = [[-0.78, 0.98, 0.2, 0.1], [-0.44, 1.08, 0.12, 0.08], [0.42, 1.06, 0.18, 0.1], [0.73, 0.96, 0.11, 0.12], [-0.26, 0.34, 0.12, 0.05]];
+    shades.forEach(([x, y, a, b], k) => wallPoly(m, [[x - a, y - b * 0.3], [x, y - b], [x + a, y - b * 0.2], [x + a * 0.5, y + b], [x - a * 0.6, y + b * 0.8]], z + 0.0165, 1, k % 2 ? hex('#7f9a62') : hex('#8f7d56')));
+    if (!fine) return done();
+    for (const x of [-0.75, -0.375, 0, 0.375, 0.75]) wallBand(m, [[x, 0.11], [x, H - 0.11]], 0.005, z + 0.019, 1, scale3(sea, 0.78));
+    for (const y of [0.45, 0.8, 1.15]) wallBand(m, [[-X + 0.07, y], [X - 0.07, y]], 0.005, z + 0.0205, 1, scale3(sea, 0.78));
+    const route = [[-0.62, 0.9], [-0.34, 0.8], [-0.1, 0.62], [0.12, 0.6], [0.34, 0.78], [0.54, 0.98]];
+    for (let i = 0; i + 1 < route.length; i++) {
+      const [[ax, ay], [bx, by]] = [route[i], route[i + 1]];
+      for (const [p, q] of [[0.05, 0.4], [0.55, 0.9]]) wallBand(m, [[ax + (bx - ax) * p, ay + (by - ay) * p], [ax + (bx - ax) * q, ay + (by - ay) * q]], 0.018, z + 0.022, 1, hex('#a8322d'));
+    }
+    const star = [0.86, 0.36];
+    for (let k = 0; k < 4; k++) {
+      const a = (k * Math.PI) / 2;
+      const [c, s] = [Math.cos(a), Math.sin(a)];
+      const at = (u, v) => [star[0] + c * u - s * v, star[1] + s * u + c * v];
+      wallPoly(m, [at(0, 0), at(0.022, -0.022), at(0.12, 0), at(0.022, 0.022)], z + 0.022, 1, k % 2 ? ink : hex('#a8322d'));
+    }
+    wallBand(m, [[-X + 0.075, 0.115], [X - 0.075, 0.115], [X - 0.075, H - 0.115], [-X + 0.075, H - 0.115], [-X + 0.075, 0.115]], 0.01, z + 0.024, 1, ink);
+    return done();
+  }
+  if (item === 'key_board') {
+    const X = 0.5;
+    const H = 0.72;
+    const z0 = -Z;
+    box(m, [-X, 0, z0], [X, H, z0 + 0.03], scale3(wood, 1.1), ['nz']);
+    for (const [a, b] of [[[-X, 0], [X, 0.05]], [[-X, H - 0.05], [X, H]]]) box(m, [a[0], a[1], z0 + 0.03], [b[0], b[1], z0 + 0.055], wood, ['nz']);
+    for (const s of [-1, 1]) box(m, [s > 0 ? X - 0.05 : -X, 0.05, z0 + 0.03], [s > 0 ? X : -X + 0.05, H - 0.05, z0 + 0.055], wood, ['nz', 'py', 'ny']);
+    if (level >= 2) return done();
+    for (let k = 0; k < 4; k++) for (let i = 0; i < 9; i++) {
+      if ((i * 5 + k * 7 + seed) % 6 === 0) continue;
+      const x = -0.38 + i * 0.095;
+      const y = 0.6 - k * 0.145;
+      if (fine) box(m, [x - 0.005, y, z0 + 0.03], [x + 0.005, y + 0.01, z0 + 0.05], brass, ['nz']);
+      box(m, [x - 0.014, y - 0.034, z0 + 0.031], [x + 0.014, y - 0.004, z0 + 0.037], hex(['#c9ced2', '#b08d4a', '#a8322d'][(i + k) % 3]), ['nz']);
+      if (fine) box(m, [x - 0.004, y - 0.085, z0 + 0.031], [x + 0.004, y - 0.034, z0 + 0.036], hex('#9a9ea4'), ['nz', 'py']);
+    }
+    return done();
+  }
+  if (item === 'portrait') {
+    const X = 0.4;
+    const H = 1.0;
+    const z0 = -Z;
+    const gilt = hex(look.frame ?? '#a9863f');
+    const f = 0.075;
+    box(m, [-X, 0, z0], [X, f, z0 + 0.05], gilt, ['nz']);
+    box(m, [-X, H - f, z0], [X, H, z0 + 0.05], gilt, ['nz']);
+    for (const s of [-1, 1]) box(m, [s > 0 ? X - f : -X, f, z0], [s > 0 ? X : -X + f, H - f, z0 + 0.05], scale3(gilt, 0.94), ['nz', 'ny', 'py']);
+    paintOfficer(m, X, H, f, z0 + 0.02, g.who, look, level);
+    return done();
+  }
+  if (item === 'picture_row') {
+    // Three paintings along a corridor, each on its canvas with a gilt slip round it, no frame: they lie on the three plain
+    // frames the Admin Bay's corridor was first built with, in the plain canvases' places, as large and as deep (ROW), so
+    // what stops a body or a shot there stays; on a bare wall they hang as they are.
+    const z0 = -Z;
+    const gilt = hex('#a9863f');
+    const coats = look.coats ?? ['#2c3350', '#5a5d62', '#38402c'];
+    const hairs = look.hairs ?? ['#3a2a1e', '#6b5a44', '#b9b2a4'];
+    ROW.forEach(([cx, w, h], i) => {
+      const [x0, x1] = [cx - w / 2, cx + w / 2];
+      solids.push([x0, 0, z0, x1, h, z0 + 0.05]);
+      box(m, [x0, 0, z0], [x1, h, z0 + 0.05], hex('#cbbf9f'), ['nz', 'pz']);
+      if (level < 2) for (const [p, q] of [[[x0, 0], [x1, 0.012]], [[x0, h - 0.012], [x1, h]], [[x0, 0.012], [x0 + 0.012, h - 0.012]], [[x1 - 0.012, 0.012], [x1, h - 0.012]]]) box(m, [p[0], p[1], z0 + 0.05], [q[0], q[1], z0 + 0.068], gilt, ['nz']);
+      // The canvas is painted at the single portrait's size and brought to this one's.
+      const c = new Mesh();
+      if (g.pictures === 'scenes') paintScene(c, 0.4, 1, 0.075, z0 + 0.05, [0, 1, 2][i], level);
+      else paintOfficer(c, 0.4, 1, 0.075, z0 + 0.05, i, { ...look, coat: coats[i], hair: hairs[i], ground: ['#3b3a2c', '#33302a', '#2f3430'][i] }, level);
+      for (let k = 0; k < c.P.length; k += 3) {
+        c.P[k] = cx + (c.P[k] * w) / 0.65;
+        c.P[k + 1] = ((c.P[k + 1] - 0.075) * h) / 0.85;
+      }
+      append(m, c);
+    });
+    return done();
+  }
+  if (item === 'flag_stand') {
+    const cloth = hex(look.cloth ?? '#4b2a84');
+    const silver = hex('#dcdcd4');
+    turnedFoot(m, 0, 0, 0.17, seg, brass);
+    cyl(m, 1, 0, 0, 0.06, 2.06, 0.014, level < 2 ? 8 : 4, scale3(wood, 1.3));
+    knob(m, 0, 2.1, 0, 0.035, seg, brass);
+    // The flag hangs furled from the pole's top in pleats, a gold fringe at its foot, a cord with two tassels.
+    const pleats = level === 0 ? 10 : level === 1 ? 6 : 4;
+    const rows = fine ? 7 : 3;
+    const gold = hex('#c9a23a');
+    const at = (i, t) => {
+      const a = (i / pleats) * TAU;
+      const wide = 0.05 + 0.1 * Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.62);
+      const rad = wide * (i % 2 ? 1 : 0.62);
+      return [Math.cos(a) * rad + 0.02 * t, 1.96 - 1.22 * t - (i % 2 ? 0.03 * t : 0), Math.sin(a) * rad * 0.8];
+    };
+    for (let k = 0; k < rows; k++) for (let i = 0; i < pleats; i++) {
+      const [p, q, s, u] = [at(i, k / rows), at(i + 1, k / rows), at(i + 1, (k + 1) / rows), at(i, (k + 1) / rows)];
+      const mid = ((i + 0.5) / pleats) * TAU;
+      // (Every third pleat shows the flag's silver.)
+      const c = k === rows - 1 && level < 2 ? gold : i % 3 === 1 && level < 2 ? silver : cloth;
+      quadN(m, p, q, s, u, [Math.cos(mid), 0.05, Math.sin(mid)], scale3(c, i % 2 ? 1.06 : 0.84));
+    }
+    if (fine) for (const s of [-1, 1]) {
+      bar(m, [s * 0.02, 1.98, 0.02], [s * 0.06, 1.5 + s * 0.06, 0.13], 0.012, gold);
+      box(m, [s * 0.06 - 0.02, 1.39 + s * 0.06, 0.11], [s * 0.06 + 0.02, 1.51 + s * 0.06, 0.15], gold);
+    }
+    return done();
+  }
+  throw new Error(`school fittings: no item ${item}`);
+}

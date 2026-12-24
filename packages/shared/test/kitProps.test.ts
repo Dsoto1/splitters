@@ -50,6 +50,9 @@ const NO_COLLISION = new Set([
   // St. Jasper's step 14: the gym and pool's fittings collide as nothing (the set pieces lay a block where a body should
   // stop: a locker bank, the diving board).
   'kit.sport.fittings',
+  // St. Jasper's rooms (2026-12): what hangs on a wall (a map, the keys, a portrait, the flag in its stand), and an
+  // indoor plant, as the houseplant it stands for.
+  'kit.school.wall', 'kit.plant.potted',
   // The great chapel's roof timbers hang above head height; its door leaves lie folded back against the wall.
   'kit.roof.truss_bay', 'kit.door.arched_leaves',
   // The dome kit's ring trims: mouldings 0.2 m proud of the drum's wall, which is what collides.
