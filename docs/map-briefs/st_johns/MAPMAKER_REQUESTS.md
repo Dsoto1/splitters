@@ -293,7 +293,7 @@ vehicles have other models; the packs' files are only their backups.
 
 | Piece | Where | How many | In-house today |
 |---|---|---:|---|
-| Gravestones: round 20, cross 10, broken 9 | the cemetery, x 135 to 191, z -64 to -27: 29; inside the old red church: 10 | 39 | none |
+| Gravestones: round 20, cross 10, broken 9 | the cemetery, x 135 to 191, z -64 to -27: 29; inside the old parish church: 10 | 39 | none |
 | Street lantern | the streets and walks | 14 | none like it (request 8) |
 | Light post | along the east side, x 183 to 198 | 6 | none |
 | Shower | the washrooms of Wexcombe and Aldergrove, the pool wing | 12 | none |
@@ -307,12 +307,12 @@ vehicles have other models; the packs' files are only their backups.
 | Rug, square 4 and round 2 | the dorms | 6 | square: `kit.library.rug` fits; none round |
 | Couch, straight 2 and corner 1 | Aldergrove's corner rooms, another house | 3 | `kit.sofa.two_seat`, `kit.sofa.corner`, smaller |
 | Fireplace | Aldergrove's corner rooms | 2 | `kit.wall.fireplace`, far bigger |
-| Altar | the old red church | 1 | `kit.table.altar`, with a wall 3.2 m high behind it |
+| Altar | the old parish church | 1 | `kit.table.altar`, with a wall 3.2 m high behind it |
 | Table, called round, an oval | the same house as the corner couch | 1 | `kit.table.round`, another shape |
 
 - **With lane A's route, an alias at the old piece's size, the campus changes without a map edit.** Of the pieces we have today, only the
   square rug can take that route (next part). It is already on this map, in Lantern Hall.
-- **Found on the way, nothing done:** ten of the gravestones and a spruce stand inside the old red church, between its benches, since the
+- **Found on the way, nothing done:** ten of the gravestones and a spruce stand inside the old parish church, between its benches, since the
   campus was laid out anew (30 October). A replacement by alias leaves them there. The church is one of the buildings that stay as they are.
 - **The held lists place none of them any more.** Two did or built on them, and those steps are marked `skip`, their places kept:
   21 of the 71 things in `draft-pryce-officers.json`, and 20 of the 28 lights in `draft-lamps.json`, which sit in the street lanterns and

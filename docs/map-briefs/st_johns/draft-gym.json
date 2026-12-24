@@ -19,7 +19,7 @@
   {"op": "place", "pick": "scenario:block:solid", "x": 132.0, "z": 22.114, "pos": [132.0, 9.756, 22.114], "facing": 0, "fields": {"Width": 48.1, "Thickness": 0.1, "Depth": 2.478, "Pitch": -10.85}, "rowSelects": {"Material": "core.pbr_grey_corrugated"}},
   {"op": "place", "pick": "scenario:block:solid", "x": 132.0, "z": 24.511, "pos": [132.0, 9.202, 24.511], "facing": 0, "fields": {"Width": 48.1, "Thickness": 0.1, "Depth": 2.478, "Pitch": -15.19}, "rowSelects": {"Material": "core.pbr_grey_corrugated"}},
   {"op": "place", "pick": "scenario:block:solid", "x": 132.0, "z": 26.859, "pos": [132.0, 8.468, 26.859], "facing": 0, "fields": {"Width": 48.1, "Thickness": 0.1, "Depth": 2.478, "Pitch": -19.53}, "rowSelects": {"Material": "core.pbr_grey_corrugated"}},
-  {"op": "pathadd", "what": "The cobbled walk from the old red church ends in the middle of the road before the gym: it goes on over the road and across the lawn to the gym's door", "id": "path_khzxdmyhvo", "at": [102, -2], "end": "start"},
+  {"op": "pathadd", "what": "The cobbled walk from the old parish church ends in the middle of the road before the gym: it goes on over the road and across the lawn to the gym's door", "id": "path_khzxdmyhvo", "at": [102, -2], "end": "start"},
   {"op": "pathadd", "id": "path_khzxdmyhvo", "at": [102.6, 8], "end": "start"},
   {"op": "pathadd", "id": "path_khzxdmyhvo", "at": [104.6, 13.8], "end": "start"},
   {"op": "pathadd", "id": "path_khzxdmyhvo", "at": [108.2, 16], "end": "start"},

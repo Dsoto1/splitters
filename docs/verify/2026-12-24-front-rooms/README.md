@@ -17,7 +17,7 @@ every pair. What stands in which room, what it does to the ways, what it costs: 
 
 | On High | On Low | What it shows |
 |---|---|---|
-| [5-outside-high.jpg](5-outside-high.jpg) | [8-outside-low.jpg](8-outside-low.jpg) | the old red church from three sides, the farmhouse, the brick house |
+| [5-outside-high.jpg](5-outside-high.jpg) | [8-outside-low.jpg](8-outside-low.jpg) | the old parish church from three sides, the farmhouse, the brick house |
 | [6-outside-high.jpg](6-outside-high.jpg) | [9-outside-low.jpg](9-outside-low.jpg) | into the brick house, the cottage and the gable house; the long house's front and its garage; the rectory |
 | [7-outside-high.jpg](7-outside-high.jpg) | [10-outside-low.jpg](10-outside-low.jpg) | the health centre and the hall: coming up, at the door, through a window |
 
@@ -27,7 +27,7 @@ The walls, windows, doors and lamps are those of the approved draft, except thes
 - Over every hearth hangs a landscape; three of them had a portrait that was nearly black.
 - Three porches (gable house, long house, rectory) had a post right in front of the front door. It is two posts now, one on either side, 2.4 m apart in the
   clear: one runs straight out, and one sees through the door.
-- The iron fence beside the old red church stood up to half a metre too deep in the lawn. It stands on its stone foot again, as today.
+- The iron fence beside the old parish church stood up to half a metre too deep in the lawn. It stands on its stone foot again, as today.
 - The health centre's green cross stood in the cornice over each main door, half of it behind the moulding. It hangs in the gable at either end now, clear of it.
 - Three oaks stand 2 to 4 m further off: one grew through the end of the farmhouse's new porch roof, two reached over the eaves of the cottage and the long house.
 - **The old church's pews stand 1.8 m apart, eight rows a side instead of fourteen.** The rows of the approved draft were 0.33 m apart and nobody could get in, which is what the
@@ -35,7 +35,7 @@ The walls, windows, doors and lamps are those of the approved draft, except thes
 
 | Sheet | What it shows |
 |---|---|
-| [14-church-inside.jpg](14-church-inside.jpg) | the old red church inside, as approved and as it is now: from the door, from the altar and between two rows on High, from the door on Low |
+| [14-church-inside.jpg](14-church-inside.jpg) | the old parish church inside, as approved and as it is now: from the door, from the altar and between two rows on High, from the door on Low |
 
 **In the same landing the last old furniture leaves the halls.** The furnished rooms bring five kinds of prop the map doesn't have yet, and it stands at its limit of 120.
 So the last five old kinds of another pack go at the same time (`draft-old-pieces-out.json`, 48 steps): rugs, plants, a sofa and armchairs for our own, the toilets for those

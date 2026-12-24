@@ -11,7 +11,7 @@ was measured, is in `AUDIT_2026-12-21.md`; the live checklist is `STATUS.md`.
 - **"Leave as is for most part… heavily inspired not perfection remake… fun to play not just remind me of it"** (owner,
   2026-11-30). The layout stays, the mirrored corner included. Where a reference and play disagree, play wins.
 - **Main campus only, until 23 December 2026.** That day, 20:14 UTC, the owner lifted it for the map's first buildings: the old
-  red church, the hall and the health centre south of Tamarack Street and all the neighbourhood houses get a simple refresh
+  parish church, the hall and the health centre south of Tamarack Street and all the neighbourhood houses get a simple refresh
   with today's pieces, with room for extra touches that serve play. Drafts on a scratch copy, pictures to the owner first.
 - **Shells apart from interiors** (owner, 2026-11-30): the halls become shells; dorm rooms, washrooms, the mess and
   the classrooms come from room fit-outs and prop groups. What those have to hold, counted room by room: `ROOMS.md`.

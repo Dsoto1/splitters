@@ -1,6 +1,6 @@
 # The map's first buildings, made again: the draft
 
-23 December 2026, campus session. **DRAFT, NOT APPLIED.** The owner asked for a simple refresh of the old red church, the
+23 December 2026, campus session. **DRAFT, NOT APPLIED.** The owner asked for a simple refresh of the old parish church, the
 hall and the health centre south of Tamarack Street and all the neighbourhood houses (23 December, 20:14 UTC), with room for
 extra touches of ours that serve play. **The owner has approved the look of all nine, as on the four picture sheets** (23
 December, 23:49 UTC, recorded in the oversight list). **Still open:** their placement and what changes in play are reviewed
@@ -9,7 +9,7 @@ next; nothing here is on the map. It goes there in a landing of its own, behind 
 ## The pictures
 
 Game pictures, today on the left, the draft on the right, the same camera and the same afternoon light:
-[the old red church](pictures/old-1-church.jpg) · [the neighbourhood houses](pictures/old-2-houses.jpg) ·
+[the old parish church](pictures/old-1-church.jpg) · [the neighbourhood houses](pictures/old-2-houses.jpg) ·
 [the health centre and the hall](pictures/old-3-health-hall.jpg) · [the new rooms from inside](pictures/old-4-inside.jpg)
 
 ## What it is
@@ -31,7 +31,7 @@ what a bullet through it does (the held list A8), and seven of the 13 blocks can
 
 | Building | Was | Now | Blocks that go / come |
 |---|---|---|---|
-| **The old red church** and its belfry (x 92 to 132, z −68 to −52) | painted boxes; inside, shop counters for pews, gravestones and a spruce standing on the floor | red boards with white corners, a slate roof on open trusses, pews one can walk between, altar and lectern, a stained window over the altar, a rose window over the door, lanterns; a belfry with a bell; headstones and two angels in the churchyard | 114 / 87 |
+| **The old parish church** and its belfry (x 92 to 132, z −68 to −52) | painted boxes; inside, shop counters for pews, gravestones and a spruce standing on the floor | red boards with white corners, a slate roof on open trusses, pews one can walk between, altar and lectern, a stained window over the altar, a rose window over the door, lanterns; a belfry with a bell; headstones and two angels in the churchyard | 114 / 87 |
 | **Six houses:** the farmhouse, the brick house, the cottage, the gable house and the long house on the north street, the rectory below the church | closed boxes without a door or a window | whitewash, red brick, blue boards, old brick, green boards, cream boards; porches, chimneys, painted front doors, sash windows; every room furnished (see "The rooms"); the long house has a garage | 36 / 319 |
 | **The health centre** (x −60 to −32, z −148 to −128) | grey boxes, a flat roof, a couch and a media cabinet inside | fieldstone, slate gables, white tiles, a waiting room, a ward and a doctor's room, a green cross in the gable at either end | 85 / 60 |
 | **The hall** (x −96 to −72, z −144 to −112) | grey boxes and a solid tower, five beds and shop shelves inside | fieldstone with battlements to the street, a tower one can enter, a lounge, a snack counter, a dining room, a white ceiling, a dark roof | 177 / 74 |
