@@ -6,6 +6,7 @@ import { DepthCopy, ShadowCache } from '../src/game/shadowCache.ts';
 function fakeGl(complete = true) {
   const calls: string[] = [];
   let fb: unknown = null;
+  let able = complete;
   const C = { FRAMEBUFFER: 1, READ_FRAMEBUFFER: 2, DRAW_FRAMEBUFFER: 3, FRAMEBUFFER_BINDING: 4, READ_FRAMEBUFFER_BINDING: 5, DRAW_FRAMEBUFFER_BINDING: 6, FRAMEBUFFER_COMPLETE: 7, TEXTURE_2D: 8, TEXTURE_2D_ARRAY: 9, TEXTURE_BINDING_2D: 10, TEXTURE_BINDING_2D_ARRAY: 11, TEXTURE_MIN_FILTER: 12, TEXTURE_MAG_FILTER: 13, NEAREST: 14, DEPTH_BUFFER_BIT: 15, STENCIL_BUFFER_BIT: 16, DEPTH_ATTACHMENT: 17, DEPTH_STENCIL_ATTACHMENT: 18, NONE: 0 };
   const gl = {
     ...C,
@@ -21,12 +22,12 @@ function fakeGl(complete = true) {
     framebufferTexture2D: () => {},
     drawBuffers: () => {},
     readBuffer: () => {},
-    checkFramebufferStatus: () => (calls.push('checkFramebufferStatus'), complete ? C.FRAMEBUFFER_COMPLETE : 0),
+    checkFramebufferStatus: () => (calls.push('checkFramebufferStatus'), able ? C.FRAMEBUFFER_COMPLETE : 0),
     blitFramebuffer: () => calls.push('blit'),
     deleteFramebuffer: () => {},
     deleteTexture: () => {},
   };
-  return { gl, calls, bound: () => fb, setBound: (f: unknown) => (fb = f) };
+  return { gl, calls, bound: () => fb, setBound: (f: unknown) => (fb = f), setComplete: (on: boolean) => (able = on) };
 }
 
 describe('DepthCopy.copy (R03-DRAW)', () => {
@@ -111,5 +112,18 @@ describe('whether this device can copy the depth', () => {
     for (let i = 0; i < 4; i++) expect(frame()).toBe(true);
     expect(g.calls).not.toContain('blit');
     expect(g.calls.filter((c) => c === 'checkFramebufferStatus')).toHaveLength(1);
+  });
+
+  it('is asked again when a lost context comes back: the "no" of a lost one, in the frames before the loss is noticed, counts for nothing', () => {
+    const g = fakeGl();
+    const { cache, frame } = boxShadows(g);
+    g.setComplete(false);
+    for (let i = 0; i < 3; i++) expect(frame()).toBe(true);
+    g.setComplete(true);
+    cache.restored();
+    expect(frame()).toBe(true);
+    // Kept again: the static casters aren't drawn every frame for the rest of the match.
+    expect(frame()).toBe(false);
+    expect(frame()).toBe(false);
   });
 });

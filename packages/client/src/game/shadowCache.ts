@@ -482,15 +482,16 @@ export class ShadowCache {
   /**
    * A lost WebGL context came back (Atmosphere): the cached depth copy's texture and framebuffers were the old
    * context's (binding them failed: "object does not belong to this context"), so it is made again on the shadow
-   * map's rebuilt depth, and every layer draws its static casters again. Left off (static casters drawn every frame)
-   * when it can't be made.
+   * map's rebuilt depth, and every layer draws its static casters again. Off (static casters drawn every frame) only
+   * when it can't be made now: a lost context answers "no" to everything, so a first copy asked in the frames before
+   * the loss was noticed says nothing about the device.
    */
   restored(): void {
     const map = this.gen.getShadowMap();
     const rt = map?.renderTarget as unknown as RenderTargetInternals | null;
     const depth = map && rt ? DepthCopy.create(this.scene.getEngine() as unknown as EngineInternals, rt, this.layers, map.getSize().width) : null;
     if (depth) this.depth = depth;
-    else this.off = true;
+    this.off = !depth;
     this.dirtyAll = true;
   }
 
