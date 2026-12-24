@@ -1,0 +1,9 @@
+COST shingle_point:day:medium boat {"draws":100,"programs":262,"median":292,"low":283,"high":312}
+COST shingle_point:day:medium boatside {"draws":51,"programs":262,"median":258,"low":248,"high":317}
+shingle_point:day:medium 95 s
+COST shingle_point:day:high boat {"draws":167,"programs":272,"median":657,"low":609,"high":777}
+COST shingle_point:day:high boatside {"draws":105,"programs":272,"median":678,"low":626,"high":743}
+shingle_point:day:high 150 s
+COST shingle_point:day:high:split boat {"draws":371,"programs":285,"median":725,"low":668,"high":869}
+COST shingle_point:day:high:split boatside {"draws":291,"programs":285,"median":686,"low":563,"high":818}
+shingle_point:day:high:split 201 s
