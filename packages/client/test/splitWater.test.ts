@@ -134,7 +134,8 @@ describe("High's water in split screen (WS01)", () => {
 
   it('a depth read from something in front of the water is not used: neither its depth nor its foam (WATER-EDGE-DOTS)', () => {
     const src = Effect.ShadersStore.ttLiquidFragmentShader!;
-    expect(src).toContain('bool behind = sceneZ > vViewZ - 0.3;');
+    // (0 is no depth at all: a swimmer's eye is nearer than 0.3 m to the water, which would take itself for a shore.)
+    expect(src).toContain('bool behind = sceneZ > 0.0 && sceneZ > vViewZ - 0.3;');
     // (Every place that measures the water by the scene's depth asks first.)
     const uses = src.split('\n').filter((l) => /^\s*if \(oneEye > 0\.5/.test(l) && !/oneEye > 0\.5\) \{/.test(l));
     expect(uses).toHaveLength(2);

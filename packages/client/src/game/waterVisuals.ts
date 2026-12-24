@@ -155,7 +155,8 @@ void main(void) {
   float sceneZ = texture2D(depthSampler, screen).r;
   // (At the edge of something in front, the depth read is that thing's, nearer than the water: it says nothing about the
   // water behind it, which took itself for a shore there and foamed in a dotted line, WATER-EDGE-DOTS.)
-  bool behind = sceneZ > vViewZ - 0.3;
+  // (0: nothing drawn there.)
+  bool behind = sceneZ > 0.0 && sceneZ > vViewZ - 0.3;
   if (oneEye > 0.5 && behind && sceneZ < 3000.0) depthHere = min(depthHere * 4.0 + 0.5, max(0.0, sceneZ - vViewZ));
 #endif
 #ifdef EMISSIVE
