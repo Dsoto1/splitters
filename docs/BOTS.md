@@ -821,6 +821,16 @@ by hand all have it and no map carries a mark. None of those places is cut now, 
 wherever the stair lies, and the maps without a winding stair (88 of our 90) have the navmesh they had, byte for byte.
 Tests: `windingStairs.test.ts`.
 
+## Each storey at its own height (December 2026)
+
+On a stair that turns back above its own foot (Lighthouse, Outside Stair, Watchtower, Bell Tower, Watch Tower) the bots'
+floor mixed the storeys up. Recast makes one region of the whole climb and takes a polygon's inner heights from the first
+floor of that region it meets in a column, so the upper flights lay at the lowest flight's height along their walls. A
+jump meant for the first flight then hung on the third, and a bot up there was sent down through the stair until it gave
+up: always at the same towers, up to 113 stuck moments in one match. `nav/storeyHeights.ts` holds every inner point against
+the polygon's own corners and gives it the floor of its own storey. Floors that don't lie over themselves stay as they
+were, to the last byte: 79 of 87 maps. Numbers, places and the counting script: docs/bots/2026-12-24-storey-heights.md.
+
 ## Never standing still on a failed route (Phase A)
 
 A failed search used to back the bot off 0.2 s, doubling to 4 s, standing still meanwhile (`followPathNow`). Now:

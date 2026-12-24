@@ -43,6 +43,7 @@ import {
   type RecastPolyMeshDetail,
 } from 'recast-navigation';
 import { hypot } from '../math.ts';
+import { ownStoreyHeights } from './storeyHeights.ts';
 
 /**
  * Low headroom (BOT_AI_PLAN.md, "Phase C follow-up, part 2"): the navmesh is built for a standard 1.8 m body, and a
@@ -129,6 +130,8 @@ export interface SoloBuildReport {
   grid: { width: number; height: number };
   /** Spans in the compact heightfield. */
   spans: number;
+  /** Inner points of floor polygons that had another storey's height (ownStoreyHeights). */
+  storeys: number;
   wasm: { before: number; heightfield: number; compact: number; done: number };
 }
 let lastReport: SoloBuildReport | null = null;
@@ -367,7 +370,7 @@ export function generateSolo(
   const trianglesArray = new TrianglesArray();
   trianglesArray.copy(indices as unknown as number[]);
   const { bbMin, bbMax } = boundingBox(positions, indices);
-  const report: SoloBuildReport = { triangles: numTriangles, bbMin, bbMax, grid: { width: 0, height: 0 }, spans: 0, wasm: { before: recastWasmBytes(), heightfield: 0, compact: 0, done: 0 } };
+  const report: SoloBuildReport = { triangles: numTriangles, bbMin, bbMax, grid: { width: 0, height: 0 }, spans: 0, storeys: 0, wasm: { before: recastWasmBytes(), heightfield: 0, compact: 0, done: 0 } };
   lastReport = report;
   const rcConfig = createRcConfig({ ...recastConfigDefaults, ...config });
   rcConfig.minRegionArea = rcConfig.minRegionArea * rcConfig.minRegionArea;
@@ -441,6 +444,7 @@ export function generateSolo(
   const polyMeshDetail = allocPolyMeshDetail();
   inter.polyMeshDetail = polyMeshDetail;
   if (!buildPolyMeshDetail(buildContext, polyMesh, chf, rcConfig.detailSampleDist, rcConfig.detailSampleMaxError, polyMeshDetail)) return fail('Failed to build detail mesh');
+  report.storeys = ownStoreyHeights(chf, polyMesh, polyMeshDetail);
   // (Only the polygon and detail meshes are kept: a build with links makes Detour's data again from them, nav/index.ts withLinks.)
   freeCompactHeightfield(chf);
   inter.compactHeightfield = undefined;
