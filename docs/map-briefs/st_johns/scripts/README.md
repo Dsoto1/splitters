@@ -46,6 +46,7 @@ picture camera). Pictures for the owner: High and Low, the same eye, target, ang
 | `botrows.mts` | the same for the bots' own floor | `… botrows.mts <tree> tag=<map> …` | 15 s |
 | `office-loops.mts` | can a body of each size walk round the desk, round the long table and through a wide office from one door to the other (Harlan Pryce; steered from point to point, for lanes of 1.1 m that the bots' planner leaves out) | `… office-loops.mts <tree> <map>` | 10 s |
 | `stalls.mts` | can a body of each size step into the new shower stalls and out again | `… stalls.mts <tree> <map>` | 10 s |
+| `bare-rooms.mts` | which rooms look empty: indoor floor from which no thing stands or hangs within 3.5 m in sight, room by room with its middle and its area | `… bare-rooms.mts <tree> <map> [metres] [least m²]` | 12 s |
 | `gaps.mts`, then `gaps-walk.mts` | gaps on the whole map just as wide as a body, and whether that body jams in one | `… gaps.mts <tree> <map> 0 2 > a.jsonl` (part 0 of 2), then `… gaps-walk.mts <tree> <map> a.jsonl 0 2` | 30 s; 8 min in two parts |
 | `wedge.mts` | what stands round a spot, and can a body put there leave | `… wedge.mts <tree> <map> x y z large` | 30 s |
 | `doors.mts` | from which spots a player opens which automatic doors | `… doors.mts <tree> <map> out.json x0 x1 z0 z1 y` | 1 min |

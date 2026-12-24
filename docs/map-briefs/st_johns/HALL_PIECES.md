@@ -179,9 +179,9 @@ stand at the piece's end, so no part's number changes.
 |---|---|
 | Every office | two halves: a desk with two chairs before it, on a rug, a board on the wall behind; a long table with six chairs, a chalkboard beside it. Its second door stands at the other end: in at one, out at the other |
 | Ground floor | the duty officer's: orders, a lamp, a telephone, a cap on the desk, papers at every place, the ledgers and our flag furled on its stand |
-| First floor | the chart room, turned about, so that the desk stands at the other end: rolled charts, one large chart of islands nobody will find, a map between the windows, a blue rug |
+| Second floor | the chart room, turned about, so that the desk stands at the other end: rolled charts, one large chart of islands nobody will find, a map between the windows, a blue rug |
 | Top floor | the study: books on desk and table, a walnut bookcase, our crest behind the desk |
-| Landings | first floor an honours board and a trophy case, top floor the officers' pictures over two benches, our crest: one knows the floor by its landing |
+| Landings | second floor an honours board and a trophy case, top floor the officers' pictures over two benches, our crest: one knows the floor by its landing |
 | Entrance | a rug and a lamp in the visitors' room, a lamp in the duty room |
 | Outside | the two spruces stand a window further out: arch, crest and banners are free from the walk |
 
@@ -193,7 +193,7 @@ triangles near, 634 to 699 further off, 188 to 226 from afar; 162 to 182 KB a fi
 closed the way along the windows. The second door costs one leaf, a prop, on each floor and no block: the wall between office and corridor is one block with four doorways now.
 
 **The new kind of prop is paid for by an old one** (`draft-old-showers.json`): the campus's twelve old showers, the last washroom pieces of another pack, make room for six pairs of our own stalls (`kit.sport.fittings`, `showers`),
-two in Aldergrove, two in DeVarne, two in the pool's locker rooms, as Harlan Pryce's washrooms have them already. That family stops nothing by itself, so a thin partition block stands in every
+two in Aldergrove, two in Wexcombe beside the clock tower, two in the pool's locker rooms, as Harlan Pryce's washrooms have them already. That family stops nothing by itself, so a thin partition block stands in every
 drawn one that stands free: a body and a shot are stopped where the old showers stopped them. Six props come free by it.
 
 **Found on the way, mended in the same patch:**
@@ -227,7 +227,7 @@ Then `draft-old-showers.json`: the old showers hidden, our stalls and their part
 The shut rooms upstairs keep their furniture and their walls (an earlier list took them out for room; it isn't needed any more).
 
 **Rooms outside this hall that change** (by `draft-old-pieces-out.json`, which lands first): Aldergrove's entry (a rug and two pot plants), its corner lounges on two floors (a pot plant
-each), its washrooms on two floors (two toilets each); DeVarne's entry halls on the second and third floor (a rug each); the
+each), its washrooms on two floors (two toilets each); Wexcombe's entry halls on the second and third floor (a rug each); the
 gym's washroom and the pool's locker rooms (two toilets each). The pot plants are our own (`kit.plant.potted`, in `patches/capacity-pieces.patch`). Each new piece stands in the old one's place, about as large;
 no way changes by more than 1 cm, and none of them stops a shot today's would let through or the other way round.
 

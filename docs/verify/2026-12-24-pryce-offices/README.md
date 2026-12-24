@@ -10,16 +10,16 @@ offices and asked for a hall that looks good and works (19:17 UTC, through lane 
 | Picture | What it shows |
 |---|---|
 | [1-changed-places.jpg](1-changed-places.jpg) | the places that changed, as approved and now, the same camera and the same afternoon light (15:00), High; the last row on Low |
-| [2-plan.jpg](2-plan.jpg) | the first floor of the middle, as approved and now, with the way in at one door and out at the other |
+| [2-plan.jpg](2-plan.jpg) | the second floor of the middle, as approved and now, with the way in at one door and out at the other |
 | [3-washrooms.jpg](3-washrooms.jpg) | three washrooms elsewhere on the campus: the old showers of another pack and our own stalls |
 
 ## What one meets now
 
 - **Every office has two halves and two doors.** At one end a desk on a rug with two chairs before it, at the other a long table with six chairs and a chalkboard. It was one desk on eight metres of bare
   floor behind one door: a dead end, good only for whoever waited in it. The furniture is cover in the middle of the room, it doesn't break, and one can walk round all of it.
-- **Every floor has another office:** the duty officer's on the ground floor (orders, a telephone, ledgers, our flag furled), the chart room on the first (rolled charts, a large chart of islands nobody will find; the
+- **Every floor has another office:** the duty officer's on the ground floor (orders, a telephone, ledgers, our flag furled), the chart room on the second (rolled charts, a large chart of islands nobody will find; the
   desk stands at the other end), a study on the top floor (books, a walnut bookcase, our crest).
-- **One knows the floor by its landing:** an honours board and a trophy case on the first, the officers' pictures over two benches and our crest on the top one. All of it stands clear of the doorways and the stair.
+- **One knows the floor by its landing:** an honours board and a trophy case on the second, the officers' pictures over two benches and our crest on the third. All of it stands clear of the doorways and the stair.
 - **The visitors' room and the duty room by the entrance have light,** the visitors' room a rug.
 - **The arch stands free:** the two spruces that hid the windows beside it stand one window further out.
 

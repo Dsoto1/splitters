@@ -51,7 +51,7 @@ of LowPolyAssets, a pack the campus uses already.
 
 | Sheet | What it shows |
 |---|---|
-| [15-old-pieces-out-high.jpg](15-old-pieces-out-high.jpg) | the places, today and with the first landing: Aldergrove's entry, two lounges and a washroom, Harlan Pryce's old entrance hall, one of DeVarne's upper landings, the gym's and the pool's washrooms (High) |
+| [15-old-pieces-out-high.jpg](15-old-pieces-out-high.jpg) | the places, today and with the first landing: Aldergrove's entry, two lounges and a washroom, Harlan Pryce's old entrance hall, one of Wexcombe's entry halls upstairs, the gym's and the pool's washrooms (High) |
 
 **The roof ends, before and after.** Under the white boards of the gables small notches stood open, dark on High and white on Low where the sun fell in:
 daylight, because the Build tool's roofs end in steps wider than their boards. Lane A closed them on 24 December (`wip/tools-batch`, `6e6dc73b6`): under
