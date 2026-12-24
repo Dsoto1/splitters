@@ -3347,6 +3347,7 @@ export class GameSession {
         this.sfx.joined();
         const physics = new PhysicsWorld(geometry, mapTerrainMesh(loaded.map), environmentShapes(loaded.map));
         this.local = new LocalPlayer(physics);
+        this.view.railLights.cast = (o, d, max) => (this.predictWorld === physics ? physics.sightDistance(o, d, max) : null);
         this.dropCouch();
         // Your shots' prediction tests props by their real shape as the host does, model by model as they load
         // (game/propShotMeshes.ts); the last map's go.

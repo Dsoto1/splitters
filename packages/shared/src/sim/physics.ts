@@ -1257,6 +1257,12 @@ export class PhysicsWorld {
     return !this.world.castRay(r, len, true, undefined, SIGHT_QUERY, but);
   }
 
+  /** How far along a unit ray sight goes (what lineOfSight asks: through glass and bars, not through doors), or null within maxDist. */
+  sightDistance(origin: Vec3, dir: Vec3, maxDist: number): number | null {
+    const hit = this.world.castRay(this.rayFrom(origin, dir), maxDist, true, undefined, SIGHT_QUERY);
+    return hit ? hit.timeOfImpact : null;
+  }
+
   free(): void {
     this.world.free();
   }

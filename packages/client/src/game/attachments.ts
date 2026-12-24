@@ -10,6 +10,7 @@ import { reduceFlashing } from './reduceFlashing.ts';
 import type { WeaponDefinition, WeaponHold } from '@tiletrigger/shared';
 import { ATTACHMENT_KINDS, WEAPON_ATTACHMENTS, attachmentKeyOf, attachmentMods, attachmentsOn, type AttachmentKind, type AttachmentMods, type GunAttachmentSlot } from '@tiletrigger/shared/attachments';
 import { picksFor } from './optics.ts';
+import { railLightOn, railLook } from './railLight.ts';
 
 /**
  * Weapon attachments on the gun as drawn (QUEUE Features "Weapon attachments"; content/attachments.json; shared
@@ -211,6 +212,8 @@ const LIGHT_LENGTH = 6;
  */
 function beamOn(holder: TransformNode, k: AttachmentKind, own: boolean, scene: Scene): void {
   const laser = k.beam === 'laser';
+  // (RAIL-LIGHT, a prototype: a light that lights; `?rail=cone`: the cone below.)
+  if (!laser && railLook() !== 'cone') return railLightOn(holder, k.half?.[2] ?? 0, own);
   // A light's cone seen from behind your own gun is only a pale haze over the middle of the view: others see it.
   if (!laser && own) return;
   const calm = reduceFlashing();
