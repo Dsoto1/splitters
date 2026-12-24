@@ -168,6 +168,19 @@ describe('a path that ends on the side of another', () => {
     expect(Math.min(...triangles(drawn(paths, end, 'middle')).flatMap((t) => [t[1], t[3], t[5]]))).toBeCloseTo(3.5 + 0.3 * Math.sin((70 * Math.PI) / 180), 1);
   });
 
+  it('a short one from one road to the next has a mouth at each', () => {
+    for (const gap of [1, 3, 5]) {
+      const [low, high] = [path('low', [[-40, 0, 0], [40, 0, 0]], 'asphalt', 7), path('high', [[-40, 0, 3.5 + gap + 2.5], [40, 0, 3.5 + gap + 2.5]], 'concrete', 5)];
+      const link = path('link', [[0, 0, 0], [0.5, 0, 6 + gap]], 'cobble', 3);
+      const paths = [low, high, link];
+      expect(pathJoins(paths).mouths.get('link')!.length, `${gap} m apart`).toBe(2);
+      const seen = over(triangles(drawn(paths, link)));
+      expect(where(seen, (n, x, z) => !n && Math.abs(x - (0.5 * z) / (6 + gap)) < 1.4 && z > 3.5 && z < 3.5 + gap), 'holes').toEqual([]);
+      expect(where(seen, (n, _, z) => n > 0 && (z < 3.3 || z > 3.7 + gap)), 'out on a road').toEqual([]);
+      expect(twice(triangles(drawn(paths, link))), 'drawn twice').toBe(0);
+    }
+  });
+
   it('at the outside of a tight bend it ends at that round edge', () => {
     const round = path('round', [[-28, 0, 7], [0, 0, 0], [-28, 0, -7]], 'cobble', 5);
     const end = path('end', [[24, 0, 1], [1, 0, 0]], 'brick', 4);
