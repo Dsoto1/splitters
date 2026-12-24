@@ -7165,7 +7165,8 @@ export class BotBrain {
     if (view.tick - this.rungTick < 20 || view.tick % 4) return false;
     const d = horizontalDistance(me.pos, c);
     if (d < 0.2 || d > 3) return false;
-    const at = { x: me.pos.x + ((c.x - me.pos.x) / d) * 0.35, y: me.pos.y + 1.4, z: me.pos.z + ((c.z - me.pos.z) / d) * 0.35 };
+    // (From just under its own head: measured from a standard body's, a large one's ceiling was out of reach and it hung there.)
+    const at = { x: me.pos.x + ((c.x - me.pos.x) / d) * 0.35, y: me.pos.y + PLAYER.height * (me.size ?? 1) - 0.4, z: me.pos.z + ((c.z - me.pos.z) / d) * 0.35 };
     return !!view.physics.raycastWorld(at, { x: 0, y: 1, z: 0 }, 0.8);
   }
 
