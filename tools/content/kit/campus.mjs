@@ -14,6 +14,7 @@
 import { rng } from '../env/rng.mjs';
 import { Mesh, bar, box, cyl, hex, lathe, mix3, quad, quadN, scale3, tri, triN } from './geom.mjs';
 import { woodTone } from './crate.mjs';
+import { detailCoords } from './glb.mjs';
 
 const TAU = Math.PI * 2;
 
@@ -832,10 +833,44 @@ export function trophyCaseMesh(seed, size, g, look, level) {
 // ---------------------------------------------------------------- the honours board
 
 /**
+ * A mesh whose corners `from` to `to` are painted canvas: they all read (nearly) one spot of the family's detail picture, so
+ * no wood grain runs over a painted face; every other corner reads it where it lies, as always (kit/glb.mjs).
+ */
+function plainCanvas(m, [from, to]) {
+  m.detail = [];
+  for (let v = 0; v < m.P.length / 3; v++) {
+    const [x, y, z] = [m.P[v * 3], m.P[v * 3 + 1], m.P[v * 3 + 2]];
+    const uv = detailCoords(x, y, z, [m.N[v * 3], m.N[v * 3 + 1], m.N[v * 3 + 2]]);
+    m.detail.push(...(v >= from && v < to ? uv.map((c) => c * 0.02) : uv));
+  }
+  return m;
+}
+
+/** A board, four strips of frame before it, and between them an officer's portrait (paintOfficer, brought to this size); gives the canvas's corners in `m`. */
+function framedOfficer(m, [pw, ph, f], py, back, front, gilt, look, level) {
+  const z = 0.03;
+  box(m, [-pw / 2, py, back], [pw / 2, py + ph, z], gilt, ['nz']);
+  for (const s of [-1, 1]) {
+    box(m, [s > 0 ? pw / 2 - f : -pw / 2, py, z], [s > 0 ? pw / 2 : -pw / 2 + f, py + ph, front], gilt, ['nz']);
+    box(m, [-pw / 2 + f, s > 0 ? py + ph - f : py, z], [pw / 2 - f, s > 0 ? py + ph : py + f, front], gilt, ['nz', 'px', 'nx']);
+  }
+  const c = new Mesh();
+  paintOfficer(c, 0.4, 1, 0.075, z + 0.002, look.sitter, look, level);
+  for (let k = 0; k < c.P.length; k += 3) {
+    c.P[k] *= (pw - 2 * f) / 0.65;
+    c.P[k + 1] = py + f + ((c.P[k + 1] - 0.075) * (ph - 2 * f)) / 0.85;
+  }
+  const from = m.P.length / 3;
+  append(m, c);
+  return [from, m.P.length / 3];
+}
+
+/**
  * An honours board for a corridor wall: a portrait in a gilt frame between two bronze plaques. The portrait is a dark
  * oil of a figure seen as a head-and-shoulders shape against a warm ground (no face, nobody real); the plaques are cast
  * bronze with a raised border and lines of relief standing for lettering (no words). Its back on −z, face +z. Collides
- * as nothing.
+ * as nothing. `look.sitter` (0 bareheaded, 1 with a cap, 2 older, bearded) paints an officer of nobody's likeness there
+ * instead, on a lighter ground one can make out on a white wall, his canvas set back in its frame and without wood grain.
  */
 export function honoursMesh(seed, size, g, look, level) {
   const [w, h, d] = size;
@@ -849,20 +884,26 @@ export function honoursMesh(seed, size, g, look, level) {
   const front = d / 2 - 0.006;
   const [pw, ph] = g.portrait ?? [0.8, 1.05];
   const py = (h - ph) / 2;
-  // The portrait: frame, canvas, the figure (shoulders and a head as plain shapes).
-  box(m, [-pw / 2, py, back], [pw / 2, py + ph, front], gilt, ['nz']);
+  const f = 0.08;
+  const plate = (z, c) => quadN(m, [-pw / 2 + f, py + f, z], [pw / 2 - f, py + f, z], [pw / 2 - f, py + ph - f, z], [-pw / 2 + f, py + ph - f, z], [0, 0, 1], c);
+  const plain = look.sitter === undefined;
+  // The portrait: frame, canvas, the figure (shoulders and a head as plain shapes) or a painted officer.
+  const canvas = plain || level >= 2 ? null : framedOfficer(m, [pw, ph, f], py, back, front, gilt, look, level);
+  if (!canvas) box(m, [-pw / 2, py, back], [pw / 2, py + ph, front], gilt, ['nz']);
   if (level >= 2) {
+    if (!plain) plate(front + 0.002, dark);
     for (const s of [-1, 1]) box(m, [s * (w / 2) - (s > 0 ? 0.5 : 0), py + 0.15, back], [s * (w / 2) + (s < 0 ? 0.5 : 0), py + ph - 0.15, front - 0.02], bronze, ['nz']);
     return m;
   }
-  const f = 0.08;
-  quadN(m, [-pw / 2 + f, py + f, front + 0.002], [pw / 2 - f, py + f, front + 0.002], [pw / 2 - f, py + ph - f, front + 0.002], [-pw / 2 + f, py + ph - f, front + 0.002], [0, 0, 1], dark);
-  const zf = front + 0.004;
-  const cx = 0;
-  const sh = py + f + 0.02;
-  quadN(m, [cx - 0.26, sh, zf], [cx + 0.26, sh, zf], [cx + 0.18, sh + 0.32, zf], [cx - 0.18, sh + 0.32, zf], [0, 0, 1], figure);
-  const head = arcPts(cx, sh + 0.5, 0.13, 0, TAU, level === 0 ? 14 : 8).slice(0, -1);
-  for (let i = 1; i + 1 < head.length; i++) triN(m, [head[0][0], head[0][1], zf], [head[i][0], head[i][1], zf], [head[i + 1][0], head[i + 1][1], zf], [0, 0, 1], scale3(figure, 1.6));
+  if (plain) {
+    plate(front + 0.002, dark);
+    const zf = front + 0.004;
+    const cx = 0;
+    const sh = py + f + 0.02;
+    quadN(m, [cx - 0.26, sh, zf], [cx + 0.26, sh, zf], [cx + 0.18, sh + 0.32, zf], [cx - 0.18, sh + 0.32, zf], [0, 0, 1], figure);
+    const head = arcPts(cx, sh + 0.5, 0.13, 0, TAU, level === 0 ? 14 : 8).slice(0, -1);
+    for (let i = 1; i + 1 < head.length; i++) triN(m, [head[0][0], head[0][1], zf], [head[i][0], head[i][1], zf], [head[i + 1][0], head[i + 1][1], zf], [0, 0, 1], scale3(figure, 1.6));
+  }
   // The plaques either side.
   const qw = g.plaque?.[0] ?? 0.5;
   const qh = g.plaque?.[1] ?? 0.7;
@@ -883,7 +924,7 @@ export function honoursMesh(seed, size, g, look, level) {
       }
     }
   }
-  return m;
+  return canvas ? plainCanvas(m, canvas) : m;
 }
 
 // ---------------------------------------------------------------- the gym's vault bay

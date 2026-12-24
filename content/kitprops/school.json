@@ -162,7 +162,7 @@
       "bounds": "within",
       "collide": "none",
       "surface": "fabric",
-      "detail": "wood",
+      "detail": "fabric",
       "generator": {
         "kind": "schoolfittings"
       },
@@ -255,7 +255,7 @@
       ],
       "bounds": "within",
       "surface": "fabric",
-      "detail": "wood",
+      "detail": "fabric",
       "generator": {
         "kind": "schoolfittings"
       },
