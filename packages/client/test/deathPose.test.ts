@@ -213,6 +213,58 @@ describe('a fallen body lies on the ground', () => {
     }, 60000);
   });
 
+  describe('laid down where something stands', () => {
+    type Box = { min: [number, number, number]; max: [number, number, number] };
+    const FLOOR: Box = { min: [-60, -1, -60], max: [60, 0, 60] };
+    // Walls half a metre and more round where it dies, facing +z (its head falls towards -z).
+    const BEHIND: Box = { min: [-9, 0, -3], max: [9, 3, -0.6] };
+    const LEFT: Box = { min: [-3, 0, -9], max: [-0.6, 3, 9] };
+    const RIGHT: Box = { min: [0.6, 0, -9], max: [3, 3, 9] };
+    const AHEAD: Box = { min: [-9, 0, 0.6], max: [9, 3, 3] };
+    /** Laid down among `walls`, `unseen` or not: the joints that are in one of them, its turn (quarters) and the rays it took. */
+    const lay = async (walls: Box[], unseen: boolean) => {
+      const physics = new EffectsWorld([FLOOR, ...walls] as unknown as ConstructorParameters<typeof EffectsWorld>[0]);
+      const rays = vi.spyOn(physics, 'raycast');
+      const b = await stand('core.ember');
+      call(Object.assign(view(), { physics }), 'layDown', b, { x: 0, y: 0, z: 0 }, unseen);
+      run(b, 1);
+      heights(b);
+      const inside = [...b.anim.ch.joints].filter(([n]) => /^(pelvis|spine|neck|Head|hand|lowerarm|foot|calf)/.test(n)).filter(([, j]) => {
+        const q = j.getAbsolutePosition().asArray();
+        return walls.some((w) => q.every((x, i) => x > w.min[i]! && x < w.max[i]!));
+      });
+      const out = { inside: inside.map(([n]) => n), quarters: Math.round(b.root.rotation.y / (Math.PI / 2)), rays: rays.mock.calls.length };
+      b.root.dispose();
+      return out;
+    };
+    // (One more ray finds the ground under it.)
+    for (const [name, walls, quarters, rays] of [
+      ['nothing: the way it was thrown', [], 0, 2],
+      ['a wall behind it: to its left', [BEHIND], 1, 3],
+      ['a corner: to its right', [BEHIND, LEFT], -1, 4],
+      ['a niche: the other way round', [BEHIND, LEFT, RIGHT], 2, 5],
+    ] as const)
+      it(`${name}, no part of it in a wall`, async () => {
+        const seen = await lay([...walls], false);
+        const r = await lay([...walls], true);
+        // As it was: into the wall. In view it still is, as nobody turns a body one looks at.
+        expect(seen.quarters).toBe(0);
+        if (walls.length) expect(seen.inside.length).toBeGreaterThan(3);
+        expect(r).toEqual({ inside: [], quarters, rays });
+      }, 60000);
+    it('closed in on all sides: the way it was thrown', async () => {
+      expect(await lay([BEHIND, LEFT, RIGHT, AHEAD], true)).toMatchObject({ quarters: 0, rays: 5 });
+    }, 60000);
+    it('a hillside behind it is no wall', async () => {
+      const b = await stand('core.ember');
+      const k = Math.tan((25 * Math.PI) / 180), R = 20;
+      const physics = new EffectsWorld([], { positions: new Float32Array([[-R, -R], [R, -R], [R, R], [-R, R]].flatMap(([x, z]) => [x!, -k * z!, z!])), indices: new Uint32Array([0, 2, 1, 0, 3, 2]) });
+      call(Object.assign(view(), { physics }), 'layDown', b, { x: 0, y: 0, z: 0 }, true);
+      expect(b.root.rotation.y).toBe(0);
+      b.root.dispose();
+    }, 60000);
+  });
+
   it('a death out of view in a crowd: its body is there when you turn round', async () => {
     const b = await stand('core.ember');
     // As a crowd leaves it: switched off, asleep.
