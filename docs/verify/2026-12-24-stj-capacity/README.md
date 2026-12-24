@@ -267,9 +267,11 @@ fails for the large body.
 
 **Handovers checked:** [the chapel's outside and the grounds](handover-1-outside-and-grounds.md), 24 December.
 
-**The office set `kit.room.office`, looked at before its landing** (`wip/campus-pieces-2` cc0d045ec, 24 December, 22:05 UTC; its models built here): it holds.
+**The office set `kit.room.office`, looked at before its landing** (`wip/campus-pieces-2` cc0d045ec, 24 December, 22:05 UTC; its models built here; again at
+22:39 with the campus session's `office-portraits.patch`, which hangs painted officers in it): it holds.
 
-- 162, 182 and 166 KB for its three variants, the limit for a set is 200,000 bytes; 1,377 to 1,579 triangles near, 634 to 699 from 12 m, about 200 from 35 m.
+- 176, 181 and 166 KB for its three variants with the painted officers, the limit for a set is 200,000 bytes; 1,377 to 1,574 triangles near, 686 to 699 from 12 m, about 200 from
+  35 m. The officers change no box and no shot.
 - One surface, and the same 14 boxes for bodies, bullets and bots in all three. The chalkboard and the board or crest on the wall have none, as everything hung.
 - Of the shots that meet something 40 to 42 % stop within 12 cm of what one sees, 41 to 43 % before it (the table is solid down to the floor), 16 to 18 % go farther, most of
   them into the wall behind the boards. The game's own dining table: 33, 67 and 0 %, its chair 32, 68 and 0 %, the cadet set 66, 12 and 22 %.
