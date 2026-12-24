@@ -51,12 +51,17 @@ if (args.asked) {
   }
   kit.absent = [...absent].sort();
   // Big folders go in cut down to what was asked for; the rest whole (Safari may ask for a file the browser here didn't).
+  const kind = (f) => /(\.high|\.medium|_fparms|_plain)?\.glb$/.exec(f)?.[1] ?? '';
   const stem = (f) => f.replace(/\.glb$/, '').replace(/(\.high|\.medium|_fparms|_plain)$/, '');
-  const stems = new Set([...all].filter((f) => /^(characters|models)\/.*\.glb$/.test(f)).map(stem));
+  // (Models: every one asked for, in every fineness that was asked for at all: Low asks for the plain ones, a tablet for others too.)
+  const models = [...all].filter((f) => /^(characters|models)\/.*\.glb$/.test(f));
+  const stems = new Set(models.map(stem));
+  const kinds = new Set(models.map(kind));
+  const wanted = (f) => stems.has(stem(f)) && kinds.has(kind(f));
   const mapIds = new Set(fs.readdirSync(path.join(args.repo ?? path.join(HERE, '../../../..'), 'maps')).map((f) => f.replace(/\.json$/, '')));
   const CUT = {
-    characters: (f) => stems.has(stem(f)),
-    models: (f) => stems.has(stem(f)) || /^models\/guns\/att_/.test(f),
+    characters: wanted,
+    models: (f) => wanted(f) || /^models\/guns\/att_/.test(f),
     props: () => false,
     kit: (f) => /\.webp$/.test(f),
     music: () => false,
