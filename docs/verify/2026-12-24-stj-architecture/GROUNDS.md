@@ -11,6 +11,9 @@ walls of the halls have planting at their foot.** Nine lists; together they cost
 again, and they are done: [the flowers, only beside doors and for fewer draws](#the-flowers-once-more-by-the-doors-and-cheaper), and [the two maples before the gym's street
 door](#the-gyms-street-door-stands-free), a ninth list. The owner sees sheet 41 with the question of placement, because Harlan Pryce was approved without beds.
 
+**The owner likes the mulch strip** (24 December, their words: "i like that mulch strip, fyi"), so it stays as it looks now. That is not yet a yes to placing it; the lead
+asks that with the pictures.
+
 Also here: [every door and every end of a walk](#every-door-and-every-end-of-a-walk) with a drawing, [one bed tried in three ways](#one-bed-three-ways), and
 [what a shrub hides](#rules-i-held-the-beds-to).
 
