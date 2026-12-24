@@ -117,18 +117,24 @@ export function pewMesh(seed, size, g, look, level) {
       box(m, [-X + 0.06, h - 0.32, zb], [X - 0.06, h - 0.29, b0 - 0.1], scale3(wood, 1.05), []);
       box(m, [-X + 0.06, 0.08, zb - 0.28], [X - 0.06, 0.16, zb - 0.12], tone, ['ny']);
     }
-    // Bench ends: a solid board each side, its top rounded into a scroll (a few steps).
-    for (const s of [-1, 1]) {
-      const x0 = s < 0 ? -X : X - 0.06;
+    // Bench ends: a solid board each side, its top rounded into a scroll (a few steps); a long pew stands on one more
+    // about every 3.6 m.
+    const spans = Math.max(1, Math.round(w / 3.6));
+    for (let s = 0; s <= spans; s++) {
+      const x0 = -X + ((w - 0.06) * s) / spans;
       const x1 = x0 + 0.06;
-      box(m, [x0, 0, zb], [x1, h - 0.15, zf], tone, ['ny']);
+      // (A board in the middle stands 1.5 cm back: the ledge and the seat run through it.)
+      const back = s > 0 && s < spans ? 0.015 : 0;
+      const z0 = zb + back;
+      const z1 = zf - back;
+      box(m, [x0, 0, z0], [x1, h - 0.15, z1], tone, ['ny']);
       const steps = level === 0 ? 4 : 1;
       for (let k = 0; k < steps; k++) {
         const t0 = k / steps;
         const t1 = (k + 1) / steps;
         const ya = h - 0.15 + 0.15 * Math.sin((t0 * Math.PI) / 2);
         const yb = h - 0.15 + 0.15 * Math.sin((t1 * Math.PI) / 2);
-        box(m, [x0, h - 0.15, zb + (zf - zb) * (1 - t1) * 0.6], [x1, (ya + yb) / 2 + 0.0001, zb + (zf - zb) * (1 - t0) * 0.6], tone, ['ny']);
+        box(m, [x0, h - 0.15, z0 + (z1 - z0) * (1 - t1) * 0.6], [x1, (ya + yb) / 2 + 0.0001, z0 + (z1 - z0) * (1 - t0) * 0.6], tone, ['ny']);
       }
     }
   }
