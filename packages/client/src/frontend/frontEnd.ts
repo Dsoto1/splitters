@@ -168,6 +168,7 @@ import { matchSetup, type MatchSetupView } from './design/matchSetup.ts';
 import { DESIGN_KIT, lightTile, loadDesignFonts, mapTile, playerButton, type PlayerOptions } from './design/parts.ts';
 import type { ModeBrowser } from './design/modeBrowser.ts';
 import { panelStep, shownOf } from './design/padRows.ts';
+import { sixTeamSizes } from './design/setupTabs.ts';
 import { startGate } from './design/startGate.ts';
 import type { MapMeta } from '../mapIndex.ts';
 import { couchLineup, couchSeats, seatsAfterMenuMove, setCouchLineup, setCouchSeats } from '../couchSeats.ts';
@@ -3171,11 +3172,8 @@ export class FrontEnd {
     const teamModes = current.modes.filter((m) => isTeamMode(m));
     const ffaModes = current.modes.filter((m) => !isTeamMode(m) && !isCoopMode(m));
     const mode = sizes ? this.setup.mode : teamModes.includes('core.tdm') ? 'core.tdm' : (teamModes[0] ?? 'core.tdm');
-    const most = Math.min(this.device().max, mapPlayerCaps(map, mode).max);
     const off = teamModes.length ? null : 'No team mode on this map.';
-    let six: (readonly number[])[] = [1, 2, 4, 6, 8, 12, 16, 24, 32].filter((n) => n * 2 <= most).slice(-6).map((n) => [n, n]);
-    if (own && !six.some((x) => x.join() === own.join())) six = [own, ...six.slice(six.length === 6 ? 1 : 0)].sort((a, b) => a.reduce((x, y) => x + y, 0) - b.reduce((x, y) => x + y, 0));
-    return six.map((teams) => {
+    return sixTeamSizes(Math.min(this.device().max, mapPlayerCaps(map, mode).max), own).map((teams) => {
       const label = teams.length <= 4 ? teams.join('v') : `${teams.length} teams`;
       const value = teams.join(',');
       const on = value === sizes?.join(',');

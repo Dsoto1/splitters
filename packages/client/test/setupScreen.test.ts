@@ -204,6 +204,19 @@ it('+ looks used up exactly where pressing it is stopped: at the most players th
   expect([...seen].sort()).toEqual(['false false', 'true false', 'true true']);
 });
 
+it("six sizes in one press: the largest that fit, the map's own always among them", () => {
+  const offered = (most: number, own?: number[]) => tabs.sixTeamSizes(most, own).map((t) => t.join('v')).join(' ');
+  expect(offered(64)).toBe('6v6 8v8 12v12 16v16 24v24 32v32');
+  expect(offered(48)).toBe('4v4 6v6 8v8 12v12 16v16 24v24');
+  expect(offered(13)).toBe('1v1 2v2 4v4 6v6');
+  // The map's own size takes the place of the smallest, unless there is room.
+  expect(offered(48, [8, 8])).toBe('4v4 6v6 8v8 12v12 16v16 24v24');
+  expect(offered(48, [2, 2])).toBe('2v2 6v6 8v8 12v12 16v16 24v24');
+  expect(offered(48, [10, 10])).toBe('6v6 8v8 10v10 12v12 16v16 24v24');
+  expect(offered(48, [5, 5, 5, 5])).toBe('6v6 8v8 5v5v5v5 12v12 16v16 24v24');
+  expect(offered(12, [3, 3])).toBe('1v1 2v2 3v3 4v4 6v6');
+});
+
 it('a number and what it counts stay on one line, in the words they came in', () => {
   const kept = (text: string) => parts.counted(text).flatMap((p) => (typeof p === 'string' ? [] : [p.textContent]));
   expect(kept('Team Deathmatch · 8v8 · 15 bots · Normal · 120 points · 15 min')).toEqual(['15 bots', '120 points', '15 min']);

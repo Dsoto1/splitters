@@ -21,6 +21,14 @@ export const botsWords = (n: number): string => (n ? many(n, 'bot') : 'No bots')
 /** Whether the cap the steppers stop at leaves no room: for one more on `each` team, for one more anywhere (`any`). */
 export const noRoom = (p: Pick<SetupParts, 'sizes' | 'players' | 'cap'>) => ({ each: (Math.max(...p.sizes) + 1) * p.sizes.length > p.cap.max, any: p.players >= p.cap.max });
 
+/** The team sizes offered in one press, small to large: the six largest of two equal teams among `most` players, the map's `own` among them. */
+export function sixTeamSizes(most: number, own?: readonly number[]): readonly (readonly number[])[] {
+  const six = [1, 2, 4, 6, 8, 12, 16, 24, 32].filter((n) => n * 2 <= most).slice(-6).map((n) => [n, n]);
+  if (!own || six.some((x) => x.join() === own.join())) return six;
+  const players = (teams: readonly number[]) => teams.reduce((a, b) => a + b, 0);
+  return [own, ...six.slice(six.length === 6 ? 1 : 0)].sort((a, b) => players(a) - players(b));
+}
+
 /** The rules the Rules tab draws, in the pictures' order; the others stand under them. */
 export const DRAWN_RULES = ['ff', 'respawn', 'leaders', 'squad', 'streaks', 'gravity', 'lethality', 'ballistics'] as const;
 
