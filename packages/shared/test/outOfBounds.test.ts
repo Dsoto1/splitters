@@ -380,6 +380,21 @@ describe('the unseen floor under a map', () => {
     match.destroy();
   });
 
+  it('Riot Junction, the largest floor of all: the first one down there is back as soon as elsewhere', () => {
+    const match = new Match(map('riot_junction'), DEFAULT_RULES['core.tdm']);
+    const me = match.addHuman('me')!;
+    match.step();
+    me.move = { pos: { x: -4, y: -4, z: 202 }, velY: 0, grounded: true };
+    let back = 0;
+    // (It was 38 s: the search for a way up went over the whole empty floor step by step.)
+    for (let i = 1; i <= (OUT_OF_BOUNDS.back + 3) * TICK_RATE && !back; i++) {
+      match.step();
+      if (me.move.pos.y > -2.5) back = i / TICK_RATE;
+    }
+    expect(back).toBeGreaterThan(OUT_OF_BOUNDS.back - 1);
+    match.destroy();
+  });
+
   it('a step off a map all on one level: that floor is ground like any other, nobody is moved', () => {
     const doc = makeMap([{ id: 'a', tile: 'core.yard', x: 0, y: 0, z: 0, rotation: 0, edges: { '0,0,0:E': 'open' } }], [[0, 0, 0]]);
     doc.bounds = { min: [-20, -20], max: [20, 20], style: 'invisible', height: 8 };
