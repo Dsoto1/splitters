@@ -1,9 +1,10 @@
 import { hintJumps } from '../bots/hints.ts';
-import { blockBoxes, boxesRay, buildMapGeometry, mapKillY, mapTerrainMesh, propBoxes, type WorldBox } from '../map/geometry.ts';
+import { blockBoxes, boxFootprint, boxesRay, buildMapGeometry, mapKillY, mapTerrainMesh, propBoxes, type WorldBox } from '../map/geometry.ts';
 import { environmentNavTriangles, environmentShapes, joinTriangles, type EnvWorldShape } from '../map/environment.ts';
 import type { MapDocument } from '../map/schema.ts';
 import type { Vec3 } from '../math.ts';
 import { NavWorld, navSettingsKey, validateNavigation, type DropOptions, type NavExport } from '../nav/index.ts';
+import type { NavCarve } from '../nav/solo.ts';
 import { auditNavigation, type NavAudit } from '../nav/audit.ts';
 import type { ValidationIssue } from '../map/validate.ts';
 import { LIQUID_SPECS, SWIM_DEPTH, liquidAt, mapLiquids } from './liquids.ts';
@@ -36,6 +37,15 @@ function scenarioBlockers(map: MapDocument): OBox[] {
   return out;
 }
 
+/** The tops of the map's crumbling floors and trapdoors, for the navmesh's build (nav/solo.ts `goes`). */
+function floorsThatGo(map: MapDocument): NavCarve[] {
+  return blockBoxes(map, true).flatMap((b) => {
+    const e = map.entities.find((x) => x.id === b.sourceId);
+    if (e?.kind !== 'block' || (e.behaviour !== 'crumble' && e.behaviour !== 'trapdoor')) return [];
+    return [{ points: boxFootprint(b), hmin: b.max[1] - 0.15, hmax: b.max[1] + 0.15 }];
+  });
+}
+
 /** A ray against boxes physics doesn't hold yet (the scenario's solids), for jump pads' landings; none for none. */
 export const solidsRay = (solids: readonly WorldBox[]): ExtraRay | undefined => (solids.length ? (o, d, max) => boxesRay(solids, o, d, max) : undefined);
 
@@ -62,6 +72,7 @@ export function dropOptions(map: MapDocument, physics: PhysicsWorld, geometry: r
     // The map's jump links (bot hints): parkour candidates first, played through like the rest.
     jumps: hintJumps(map),
     parapets: geometry.some((b) => b.thick !== undefined),
+    goes: floorsThatGo(map),
   };
 }
 

@@ -89,6 +89,12 @@ export const TREAD_DEPTH = 0.6;
  * itself can't be cut into polygons. They are walkable ground like any other in the end.
  */
 const TREAD_AREAS = [61, 62] as const;
+/**
+ * The same for floors that go (generateSolo `goes`: crumbling planks, trapdoors), by turns, so that two side by side are
+ * two: each is a region of its own, with polygons the match can mark while it is gone (NavWorld.setGone). Without them
+ * a bridge of short planks came out as one strip, and routes went on over the gap.
+ */
+const GOES_AREAS = [59, 60] as const;
 
 /** Low headroom's marking (soloNavMesh `low`): the clearance in metres under which ground is low, and how far round it (m). */
 export interface LowHeadroom {
@@ -317,7 +323,8 @@ function markLow(chf: RecastCompactHeightfield, low: LowHeadroom): number {
 /**
  * generateSoloNavMesh (recast-navigation/generators) as it is, step for step, with one step of our own: after the
  * walkable area's erosion, winding flights' `treads` back where a body has room (treadSpans), low headroom to LOW_AREA
- * (`low`; none of the three: the navmesh is the generator's own) and `carve`'s footprints cut out. Polygons of
+ * (`low`; none of the four: the navmesh is the generator's own), floors that go apart from the rest (`goes`) and `carve`'s
+ * footprints cut out. Polygons of
  * LOW_AREA get flags 1, as walkable ones do.
  */
 export function generateSolo(
@@ -328,6 +335,7 @@ export function generateSolo(
   low: LowHeadroom | null,
   carve: readonly NavCarve[] = [],
   treads: readonly NavTread[] = [],
+  goes: readonly NavCarve[] = [],
 ): { success: true; navMesh: NavMesh; intermediates: SoloIntermediates; low: number } | { success: false; error: string; intermediates: SoloIntermediates } {
   const buildContext = new RecastBuildContext();
   const inter: SoloIntermediates = { type: 'solo', buildContext };
@@ -399,12 +407,14 @@ export function generateSolo(
     if (room || chf.raw.get_areas(i) !== Recast.RC_NULL_AREA) chf.raw.set_areas(i, area);
   });
   const lowSpans = low ? markLow(chf, low) : 0;
-  for (const c of carve) {
+  const mark = (c: NavCarve, area: number) => {
     const verts = new VerticesArray();
     verts.copy(c.points.flatMap(([x, z]) => [x, 0, z]));
-    markConvexPolyArea(buildContext, verts, c.points.length, c.hmin, c.hmax, Recast.RC_NULL_AREA, chf);
+    markConvexPolyArea(buildContext, verts, c.points.length, c.hmin, c.hmax, area, chf);
     verts.destroy();
-  }
+  };
+  goes.forEach((c, i) => mark(c, GOES_AREAS[i % 2]!));
+  for (const c of carve) mark(c, Recast.RC_NULL_AREA);
   if (!buildDistanceField(buildContext, chf)) return fail('Failed to build distance field');
   if (!buildRegions(buildContext, chf, rcConfig.borderSize, rcConfig.minRegionArea, rcConfig.mergeRegionArea)) return fail('Failed to build regions');
   const contourSet = allocContourSet();
@@ -422,7 +432,7 @@ export function generateSolo(
   freeContourSet(contourSet);
   inter.contourSet = undefined;
   for (let i = 0; i < polyMesh.npolys(); i++) {
-    if (polyMesh.areas(i) === Recast.RC_WALKABLE_AREA || polyMesh.areas(i) === TREAD_AREAS[0] || polyMesh.areas(i) === TREAD_AREAS[1]) polyMesh.setAreas(i, 0);
+    if (polyMesh.areas(i) === Recast.RC_WALKABLE_AREA || [...TREAD_AREAS, ...GOES_AREAS].some((t) => t === polyMesh.areas(i))) polyMesh.setAreas(i, 0);
     const a = polyMesh.areas(i);
     if (a === 0 || a === LOW_AREA) polyMesh.setFlags(i, 1);
   }
