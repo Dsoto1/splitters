@@ -24,6 +24,7 @@ import { InputState } from './input.ts';
 import { loadSeatStickPrefs } from './mousePrefs.ts';
 import { aimAssistChoice, loadSeatAimAssist } from './aimAssist.ts';
 import { couchLineup } from '../couchSeats.ts';
+import { SEAT_COLORS } from './couch.ts';
 import { zoomLookScale } from './lookFilter.ts';
 import { gunPan, reloadDipAmount, shotGun } from './pairView.ts';
 import type { SeatSounds } from './sessionAudio.ts';
@@ -263,6 +264,8 @@ export class SeatPlayer {
     // Their maps: in a quarter view the corner minimap starts hidden and the button (a tap of View) steps through
     // minimap, big map, nothing (mapToggle.ts).
     this.seat.hud.minimap.show(mapsAtStart(host.quarter()).mini);
+    // Two players: their map's ring in their colour, as their frame and badge.
+    if (this.seat.hud.box.classList.contains('hud-two')) this.seat.hud.minimap.ring = SEAT_COLORS[index] ?? SEAT_COLORS[0];
     input.onAction.set('bigMap', () => {
       if (!this.bigMap) return;
       const next = nextMaps({ mini: this.seat.hud.minimap.shown, big: !this.bigMap.hidden }, true);

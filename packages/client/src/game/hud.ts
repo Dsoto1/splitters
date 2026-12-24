@@ -323,7 +323,7 @@ export class Hud {
       const def = CLASS_DEFS[id];
       const b = document.createElement('button');
       b.className = [i === menu.current ? 'on' : '', i === menu.next && menu.next !== menu.current ? 'next' : '', menu.full[i] ? 'full' : '', i === menu.cursor ? 'cur' : ''].filter(Boolean).join(' ');
-      b.innerHTML = `<kbd>${i + 1}</kbd><b>${escapeHtml(def.name)}</b>${i === menu.fav ? ' <span class="fav" title="Your favourite class (Profile)">★</span>' : ''} · ${def.role} · ${def.health} HP${i === menu.current ? ' · <em>playing</em>' : i === menu.next ? ' · <em>next</em>' : menu.full[i] ? ' · full' : ''}<small>${escapeHtml(def.blurb)}</small>`;
+      b.innerHTML = `<kbd>${i + 1}</kbd><b>${escapeHtml(def.name)}</b>${i === menu.fav ? ' <span class="fav" title="Your favourite class (Profile)">★</span>' : ''}<span class="cl-what"><span class="cl-dot"> · </span>${def.role} · ${def.health} HP${i === menu.current ? ' · <em>playing</em>' : i === menu.next ? ' · <em>next</em>' : menu.full[i] ? ' · full' : ''}</span><small>${escapeHtml(def.blurb)}</small>`;
       b.addEventListener('click', (e) => {
         e.stopPropagation();
         menu.pick(i);

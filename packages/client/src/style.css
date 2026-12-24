@@ -3239,6 +3239,22 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-two #squad-hud { bottom: 70px; }
 #hud:is(.hud-two:not(.hud-seat), .hud-four:not([data-seat]), .hud-four[data-seat='1']) #squad-hud { bottom: calc(var(--half) + 66px); }
 #hud.hud-four[data-seat='3'] #minimap { width: 106px; height: 106px; }
+/* The class screen: under the badge (in the lower views under the strip and its news too) and clear of the strip, all
+   nine classes three to a row, and what the one you are on does in one place under them. */
+#hud.hud-compact > #class-menu { top: 38px; bottom: 8px; width: calc(100% - 20px); max-height: none; box-sizing: border-box; transform: translateX(-50%); padding: 6px 10px; font-size: 13px; line-height: 16px; display: flex; flex-direction: column; gap: 6px; }
+#hud.hud-compact > #class-menu[hidden] { display: none; }
+#hud:is(.hud-two:not(.hud-seat), .hud-four:not([data-seat]), .hud-four[data-seat='1']) > #class-menu { bottom: calc(var(--half) + 6px); }
+#hud:is(.hud-two.hud-seat, .hud-four[data-seat='2']) > #class-menu { top: calc(var(--half) + var(--fs) * 2); }
+#hud.hud-four[data-seat='3'] > #class-menu { top: calc(var(--half) + var(--fs) * 2 + 30px); }
+#hud.hud-compact > #class-menu > b { margin: 0; }
+#hud.hud-compact > #class-menu kbd { font: 700 12px/16px var(--font-display); color: inherit; }
+#hud.hud-compact > #class-menu .cl-what { display: block; white-space: nowrap; }
+#hud.hud-compact > #class-menu .cl-dot { display: none; }
+#hud.hud-compact > #class-menu .grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+#hud.hud-compact > #class-menu button small { display: none; position: absolute; left: 12px; right: 12px; bottom: 44px; margin: 0; font-size: 13px; opacity: 1; }
+#hud.hud-compact > #class-menu :is(button.cur, .grid:not(:has(.cur)) button.on) small { display: block; }
+#hud.hud-compact > #class-menu > small { margin: auto 0 0; font-size: 12px; line-height: 15px; }
+#hud.hud-compact:has(> #class-menu:not([hidden])) .fight-hint { visibility: hidden; }
 /* Fort Wars: the list of pieces stands above the crosshair, four to a row, without the phase and clock the strip has. */
 #hud.hud-compact #fort-panel { top: 38px; bottom: auto; gap: 2px; width: max-content; max-width: min(400px, 92%); }
 #hud.hud-compact #fort-panel .fp-phase { display: none; }
@@ -3278,6 +3294,11 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   #hud.hud-two :is(#ammo-reserve, #throwable) { font-size: 15px; }
   #hud.hud-two #minimap { top: 36px; width: 74px; height: 74px; }
   #hud.hud-two #feed { font-size: 12px; }
+  #hud.hud-two > #class-menu > b, #hud.hud-two > #class-menu > small { display: none; }
+  #hud.hud-two > #class-menu .grid { gap: 4px; }
+  #hud.hud-two > #class-menu button { padding: 2px 8px; font-size: 12px; white-space: nowrap; }
+  #hud.hud-two > #class-menu :is(.cl-what, .cl-dot) { display: inline; }
+  #hud.hud-two > #class-menu button small { bottom: 6px; font-size: 12px; }
   #hud.hud-two #squad-hud { left: 92px; top: 36px; bottom: auto; }
   #hud.hud-two #squad-hud .sq-name { display: none; }
   #hud.hud-two #squad-hud .sq-mate { width: 36px; padding: 2px; }

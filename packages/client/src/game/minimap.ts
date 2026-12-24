@@ -63,6 +63,8 @@ export class Minimap {
   /** The play area, in world metres: what the whole-map view fits (setMap). */
   private focus = { x0: 0, z0: 0, x1: 1, z1: 1 };
   private readonly g: CanvasRenderingContext2D | null;
+  /** The ring's colour (two players on one screen: each their own, seatPlayer.ts; the arrow stays cyan, clear of an orange team's). */
+  ring = '#00d1ff';
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.g = canvas.getContext('2d');
@@ -328,10 +330,12 @@ export class Minimap {
     g.lineTo(r - 6, r + 7);
     g.closePath();
     g.fill();
-    g.strokeStyle = 'rgba(0, 209, 255, 0.55)';
+    g.globalAlpha = 0.55;
+    g.strokeStyle = this.ring;
     g.lineWidth = 2;
     g.beginPath();
     g.arc(r, r, r - 1.5, 0, Math.PI * 2);
     g.stroke();
+    g.globalAlpha = 1;
   }
 }
