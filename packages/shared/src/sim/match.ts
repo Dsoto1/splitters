@@ -10152,7 +10152,8 @@ export class Match {
    * OUT_OF_BOUNDS.every ticks, players and bots on foot; draws no random numbers.
    */
   private stepOutOfBounds(): void {
-    this.nav.stepHops();
+    // (A lean match without a navmesh has no such search under way: none is made for it.)
+    this.navNow?.stepHops();
     if (this.tick % OUT_OF_BOUNDS.every !== 0) return;
     for (const c of this.combatants()) {
       if (!c.alive || c.mount || c.move.zip !== undefined || c.move.chute) {
