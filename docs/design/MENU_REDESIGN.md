@@ -356,11 +356,12 @@ press under 40 px on a touch screen.
 | A touch screen wider than 680 px (`html.touch`; tried at 1024 × 768) | Two floors, `--d-min: 12px` for letters and `--d-hit: 44px` for the height of tabs, chips, steppers, the mode row, filters and buttons; chips and filters at least 44 wide, a stepper 132 (44, the number, 44). The mark, ← HOME and the player are 44 px high to the finger. The key caps in the footer go. The extra height of 4 : 3 pays for it: every tab still fits without scrolling. |
 | Two narrow columns, 680 to 899 px (an upright tablet, a narrow window; tried at 768 × 1024 and 700 × 900) | A stepper stands under its label, full width; the six sizes in two rows of three; title 34 px (4.5 % of the width under 756 px) beside the phone's small character card; facts and creator 12.2 px; map names 12.2 px; Change Mode shows three tiles a row, all alike, names 15 px, the filters without their slant's room between them. |
 | A window 900 to 967 px wide | The picture's page at its smallest unit. The title follows the width (4.83 % of it), so that it keeps clear of the character card. |
+| Under 560 px high and at least 560 wide: a team's colour, open | The wheel (104 px), beside it the steppers two a row with their names in them, then the quick colours in two rows, then Done and the warning: 207 px in all, the height the panel's middle has at 844 × 390. |
 | Low and wide, under 560 px high (a phone on its side; tried at 844 × 390) | The phone's sizes in two columns (46 : 54), 14 px from the sides or the notch's own distance. The left column scrolls as a whole, the panel's middle by itself. No footer. **The foot is one line:** Offline, Host online, Spectate, Start Match (which leaves out "8V8 / SANDGATE": both stand on the picture beside it), so the middle keeps 209 px, four rows. What the foot has to say (how friends join, why a map can't start) stands over that line. Change Mode: three tiles a row, the tiles scroll, the card stays; the longest words scroll inside it and fade out at the lower edge while there are more. |
 | A window taller than 16 : 9 | Change Mode's card keeps the height it has in the picture; where its words need more (the "i" open), it grows. |
 | 667 × 375 (a small phone on its side) | Under 680 px wide, so the compact layout: one column that scrolls. |
 | 320 px wide | As the phone; facts and creator 12.4 px so both stay on one line; map names' spacing 0.02 em. |
-| Under 320 px (a phone set to show everything larger; tried at 300 × 650 and 277 × 616) | What has no room side by side stands one above the other: the two steppers, the facts and the creator. The character's card shows its words alone, the mode's name is 16 px. |
+| Under 320 px (a phone set to show everything larger; tried at 300 × 650 and 277 × 616) | What has no room side by side stands one above the other: the two steppers (19 px between them, so that a finger finds the name of the second), the facts and the creator. The character's card shows its words alone, the mode's name is 16 px. Under 300 px "8V8 / SANDGATE" on Start Match ends in dots. |
 | 1920 × 1080, 2560 × 1080, 3840 × 2160 | The same page larger, at most 2560 px wide (1.6 px a unit), in the middle. |
 
 `CHROMIUM=… node tools/dev/menuSizes.mjs <url> <out folder>` opens the five screens at the eleven sizes, makes a
@@ -369,6 +370,7 @@ to read or to press, and whether Start Match is in view. `--sizes` also takes an
 what to press first (`'#arcade-host'`: the foot with a line in it).
 **The real page, 23 Dec 2026:** the four tabs of Match Setup at the eleven sizes (22:10 UTC) and at sixteen more between them, among them 360 × 800,
 1366 × 768, 1440 × 900 and an iPad both ways (21:24 and 21:33 UTC): 0 to look at. Change Mode at the same twenty-seven (24 Dec, 00:16 UTC): 0.
+The four tabs of the finished build at the eleven sizes (24 Dec, 02:44 UTC): 0.
 
 **Names longer than the sample's** (a map's, an author's, a player's, a mode's in another language) end in "…" inside their own box and are
 read out whole (tooltip, `aria-label`, the sheet behind the "i"); they never push a neighbour. The creator's line has at most 40 % of the
@@ -408,7 +410,7 @@ By choice:
 - **Words of the sample:** "9 IN PREVIEW" and "SAVED IN THIS PREVIEW" become our real count and "SAVED SETUPS"; "Team assignments shown as an
   example." goes; numbers, names and unlocks are the game's own.
 
-**The real page, 24 Dec 2026, 00:03 to 00:06 UTC** (labels within 1.25 px of the picture, edges within 0.75; on
+**The finished build, 24 Dec 2026, 02:43 UTC** (labels within 1.25 px of the picture, edges within 0.75; on
 Match Setup the labels that count as right are 0.13 px off on average, the furthest 0.5 on the desktop and 0.6 on the phone):
 
 | Screen | Labels | Edges | The rest |
@@ -442,6 +444,21 @@ On Match Setup as it stands (desktop):
   up, the labels are a third of a pixel off on average from 1280 × 720 to 1600 × 900 (the furthest 1.5 px), 0.7 at 1920 × 1080 (2 px) and 1 at
   2560 × 1440 (3 px, in lettering two and a half times as large). Change one only with a look at both 1024 × 576 and 1600 × 900.
 
+## What it costs
+
+24 Dec 2026, the finished build beside a build of the day before without this work, both in software rendering on the same machine; the work of
+the page's main thread, the middle of five times.
+
+| | Before | Now |
+|---|---|---|
+| Opening Custom Match, 1280 × 720 | 92 ms (the first time 168) | 18 ms (68) |
+| Opening it, 390 × 844 | 26 ms (67) | 19 ms (64) |
+| One press on a stepper, 1280 × 720 and 390 × 844 | 20 and 14 ms | 9 and 9 ms |
+| Another tab | 21 and 13 ms | 9 and 10 ms |
+| Leaving for Home | 12 and 13 ms | 16 and 16 ms |
+| Elements on the page | 1,660 | 1,065 |
+| The menu's first download, packed | 743.5 kB | 759.1 kB (limit 810) |
+
 ## Tried on the real page
 
 23 and 24 Dec 2026, Match Setup and its other three tabs, then Change Mode, in Chromium with the game's own maps and modes. Not tried: a real
@@ -473,7 +490,7 @@ phone or tablet, Safari, Firefox, a screen reader, a match hosted through the re
 | Phones set to show everything larger | 300 × 650 and 277 × 616 (a 360 px phone at 130 %) | Under 320 px wide the two steppers, and the picture's two lines, stand one above the other, and the character's card shows its words alone. |
 | Larger letters | the browser's least size at 16 and 18 px, its standard size at 32 | The pages hold. What has no more room ends in dots: the character's name, two of the bots' types, on a phone CHARACTER. |
 | What a screen reader is given (the browser's own account of the page) | 1024 × 576, 390 × 844; the four tabs, a team's card and colour, the map's sheet, the filter, Change Mode, "Your bots" | Every control (up to 178 on a tab) has a name. Choices that share their words (Off, On, Normal) stand in a group named after their setting, and the one that is on is said. |
-| A team's colour, open, with its warning and without | thirteen sizes | The wheel, its steppers, the twenty colours, the nudge and Done are whole over the foot. On a phone on its side under 390 px high the last of it has to be scrolled to. |
+| A team's colour, open, with its warning and without | thirteen sizes | The wheel, its steppers, the twenty colours, the nudge and Done are whole over the foot. On a phone on its side under 390 px high (740 × 360) the last of it has to be scrolled to. |
 | Six and eight teams, each with the longest of the game's names and its emblem | thirteen sizes | No name is cut. |
 | Reduced motion | on and off, all five pages | Nothing on them moves by itself, either way. |
 | Maps still to unlock | a new player; 1024 × 576, 390 × 844, 844 × 390 | The tile says how the map opens ("Reach level 5", "Win it in Story"). It can be picked and looked at; Start Match is off, a line says why, and a press, Enter and the phone's bar start nothing. |
