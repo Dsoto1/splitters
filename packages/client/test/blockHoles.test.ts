@@ -94,6 +94,7 @@ describe('holes on breakable and moving blocks (owner: the Training Range boards
     // The holes are the block's own: a disc mesh under its body, drawn as thin instances.
     const holes = strike!.body.getChildMeshes().find((m) => m.name.endsWith('_holes')) as Mesh;
     expect(holes.thinInstanceCount).toBe(2);
+    expect(holes.receiveShadows).toBe(true);
     // Broken, then back: whole again.
     const i = map.entities.findIndex((e) => e.id === 'static_25');
     sv.apply(new Map([[i, [0, 0] as const]]));

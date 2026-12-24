@@ -58,12 +58,13 @@ export class Placing {
       const [x, y, z] = this.app.hoverCell;
       this.app.pieces.placeSetPiece(this.app.tool.piece, x, y, z);
     } else if (this.app.tool.kind === 'tile' && this.app.tool.preset && this.app.hoverCell) {
-      // A tile preset (the Parts tab): the tile's room as a building of parts, one undo step (editor/presets.ts).
+      // A tile preset (the Parts tab): the tile's room as a building of parts, one undo step (editor/presets.ts); in the
+      // Structure Designer without its loose blocks.
       const [x, y, z] = this.app.hoverCell;
-      const r = placePresetCommand(this.app.doc, this.app.tool.tile, x, y, z, this.app.rotation, coreCatalog, this.app.placeLib);
+      const r = placePresetCommand(this.app.doc, this.app.tool.tile, x, y, z, this.app.rotation, coreCatalog, this.app.placeLib, this.app.designer.on);
       if ('error' in r) return this.app.toast(`Can't place: ${r.error}`, true);
       const name = coreCatalog.get(this.app.tool.tile)?.displayName ?? this.app.tool.tile;
-      if (this.app.run(`Place ${name}`, r.command)) this.app.toast(`${name}: placed as a building of parts (the Build tool edits it: Shift+O)`);
+      if (this.app.run(`Place ${name}`, r.command)) this.app.toast(`${name}: placed as a building of parts${r.without ? ', without its loose blocks: a structure holds only its parts, props and lights' : ' (the Build tool edits it: Shift+O)'}`);
     } else if (this.app.tool.kind === 'tile' && this.app.buildUpHover) {
       // Build up (a Room picked, over a piece that can take a storey): that storey, its sides copied from below.
       this.app.edits.buildUp([this.app.buildUpHover.below.id]);

@@ -12,7 +12,7 @@
  * tiles the Stair part draws are covered too (`STAIR_TILES` in buildTool.ts: the tile's stair standing free on its cells).
  */
 import { coreCatalog, type TileCatalog, type TileDefinition } from '../map/catalog.ts';
-import type { MapDocument, Rotation } from '../map/schema.ts';
+import type { MapDocument, MapEntity, Rotation } from '../map/schema.ts';
 import type { SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { isTileOptionTwin } from './tileVariants.ts';
@@ -40,9 +40,20 @@ export function presetTiles(catalog: TileCatalog = coreCatalog): TileDefinition[
 
 /**
  * A preset placed on cell (x, y, z), turned: the tile's building of parts, one undo step. Refused as the tile would be
- * (something in the way) or as Convert to parts would.
+ * (something in the way) or as Convert to parts would. `partsOnly` (the Structure Designer): without the tile's loose
+ * blocks of cover, which a structure can't hold; `without`: how many stayed out.
  */
-export function placePresetCommand(doc: MapDocument, tile: string, x: number, y: number, z: number, rotation: Rotation, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): { command: EditCommand; placement: string } | { error: string } {
+export function placePresetCommand(
+  doc: MapDocument,
+  tile: string,
+  x: number,
+  y: number,
+  z: number,
+  rotation: Rotation,
+  catalog: TileCatalog = coreCatalog,
+  library: SetPieceLibrary = builtInSetPieces(),
+  partsOnly = false,
+): { command: EditCommand; placement: string; without: number } | { error: string } {
   const def = catalog.get(tile);
   if (!isCoveredTile(def, catalog)) return { error: `${def?.displayName ?? tile} is not a parts preset` };
   const placed = placeTileCommand(doc, tile, x, y, z, rotation, catalog);
@@ -51,11 +62,17 @@ export function placePresetCommand(doc: MapDocument, tile: string, x: number, y:
   const conv = convertTileCommand(applyCommand(doc, placed.command), placed.placement.id, catalog, library);
   if ('error' in conv) return conv;
   // The tile added then taken out again: only the building is left, so the step is the building's own.
-  const steps = conv.command.kind === 'batch' ? conv.command.commands.filter((c) => c.kind !== 'removeTiles') : [conv.command];
+  const all = conv.command.kind === 'batch' ? conv.command.commands.filter((c) => c.kind !== 'removeTiles') : [conv.command];
+  const steps = partsOnly ? all.filter((c) => c.kind !== 'addEntities') : all;
+  const without = partsOnly ? all.reduce((n, c) => n + (c.kind === 'addEntities' ? c.entities.length : 0), 0) : 0;
   const command: EditCommand = steps.length === 1 ? steps[0]! : { kind: 'batch', commands: steps };
   // Placed against buildings, it joins them: one building, one wall on each edge they share (the same step).
-  const join = joinTouchingCommand(applyCommand(doc, command), conv.placement, library);
+  const alone = applyCommand(doc, command);
+  const join = joinTouchingCommand(alone, conv.placement, library);
   if (join && 'error' in join) return join;
-  if (join) return { command: { kind: 'batch', commands: [command, join.command] }, placement: join.placement };
-  return { command, placement: conv.placement };
+  if (!join) return { command, placement: conv.placement, without };
+  // (Joined to a building on a plinth, its floor is that much higher: so are its loose blocks.)
+  const rise = applyCommand(alone, join.command).setPieces?.find((p) => p.id === join.placement)?.lift ?? 0;
+  const raised = rise ? steps.map((c) => (c.kind === 'addEntities' ? { ...c, entities: c.entities.map((e) => ({ ...e, position: [e.position[0], e.position[1] + rise, e.position[2]] }) as MapEntity) } : c)) : steps;
+  return { command: { kind: 'batch', commands: [...raised, join.command] }, placement: join.placement, without };
 }

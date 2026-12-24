@@ -6,7 +6,9 @@
 // piece shares (ports, turns, packs, the z-fight audit) is setPieceExpand.test.ts and setPiecePlay.test.ts.
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  PLAYER,
   PhysicsWorld,
+  buildFacades,
   buildMapGeometry,
   builtInSetPieces,
   emptyInput,
@@ -172,6 +174,33 @@ const WALKS: Record<string, Walk[]> = {
   // The lean-to aisle (step 9): along its covered walk end to end; in between the piers.
   'setpiece.chapel_aisle': [{ chains: [[[-7, 0, 2.2], [0, 0, 2.2], [7, 0, 2.2]], [[-1.9, 0, -5], [-1.9, 0, 2.2]]] }],
   'setpiece.chapel_west_front': [{ chains: [[[-7, 0, 4], [0, 0, 4], [3.0, 0, 4]], [[-2, 0, -1], [-2, 0, 9]]] }],
+  // The great chapel, five cells across: down the middle between the pews, along both aisles, from the nave into each.
+  'setpiece.chapel_great_bay': [
+    { chains: [[[-7, 0, 16], [0, 0, 16], [7, 0, 16]], [[-7, 0, 0.8], [0, 0, 0.8], [7, 0, 0.8]], [[-7, 0, 31.2], [0, 0, 31.2], [7, 0, 31.2]], [[0, 0, 16], [-0.7, 0, 0.8]], [[0, 0, 16], [-0.7, 0, 31.2]]] },
+    // Its west end: in under the gallery and on by the arch either side of the screen, never straight; along the gallery.
+    {
+      options: { inside: 'gallery', south: 'west_end', north: 'west_end' },
+      chains: [[[-7, 0, 16], [0, 0, 16], [7, 0, 24]], [[0, 0, 16], [7, 0, 8]], [[-3, 4, 9], [0, 4, 16], [-3, 4, 23]]],
+      closed: { from: [0, 0, 16], to: [6.5, 0, 16], min: 11 },
+    },
+    // An aisle closed at the west: into it from the nave only.
+    { options: { south: 'west_end' }, chains: [[[0, 0, 16], [-0.7, 0, 0.8], [7, 0, 0.8]]], closed: { from: [-2, 0, 0.8], to: [-7, 0, 0.8], min: 10 } },
+    // The altar's end: up onto the raised floor; from there into both flat-roofed ends; out of the south one's door, on
+    // east through the north one's.
+    { options: { inside: 'altar', south: 'side_door', north: 'east_door' }, chains: [[[-7, 0, 16], [1, 0.4, 16], [0, 0, 0], [0, 0, -7]], [[1, 0.4, 16], [0, 0, 32], [7, 0, 32]], [[-7, 0, 0.8], [0, 0, 0]]] },
+    { options: { inside: 'clear', south: 'east_door', north: 'side_door' }, chains: [[[-7, 0, 16], [7, 0, 16]], [[0, 0, 16], [0, 0, 0], [7, 0, 0]], [[0, 0, 16], [0, 0, 32], [0, 0, 39]]] },
+  ],
+  // Its front: in under the porch and through the doorway into the entrance and on east; into each stair tower and up its
+  // spiral stair to the landing over the way in, and down again.
+  'setpiece.chapel_great_front': [
+    {
+      chains: [
+        [[-7, 0, 8], [0.5, 0, 8], [7, 0, 8]],
+        [[0.5, 0, 8], [0.3, 0, 2.3], [0.3, 4, 2.3], [1.5, 4, 8]],
+        [[0.5, 0, 8], [0.3, 0, 13.7], [0.3, 4, 13.7], [1.5, 4, 8], [0.5, 0, 8]],
+      ],
+    },
+  ],
   // The gym (step 10): across the court; up the bleachers; a closed end.
   'setpiece.gym_bay': [
     { chains: [hall().map(([x, y]): P3 => [x, y, 8]), [[0, 0, -2], [0, 0, 18]]] },
@@ -361,6 +390,58 @@ describe("a whole chapel in a row (St. Jasper's step 9): west front, narthex, th
   });
 });
 
+describe("the great chapel's front before its gallery bay: no shot passes beside a window, no shaft lies behind a tower", () => {
+  // As a map places them: the front one cell in from the corner of the bay with the gallery, a bay of pews after it.
+  const at = (id: string, piece: string, x: number, y: number, options?: Record<string, string>): SetPiecePlacement => ({ id, piece, x, y, z: 0, rotation: 0, mirror: false, pack: 'collegiate', ...(options ? { overrides: { options } } : {}) });
+  const row = (): MapDocument =>
+    mapOf([at('front', 'setpiece.chapel_great_front', 0, 1), at('west', 'setpiece.chapel_great_bay', 1, 0, { inside: 'gallery', south: 'west_end', north: 'west_end' }), at('pews', 'setpiece.chapel_great_bay', 2, 0)]);
+
+  it('shots along the edge of every great window, from both sides, straight and slanted: the glass and its wall leave no slit', { timeout: 120_000 }, () => {
+    const map = row();
+    const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+    // How wide and high the glass is in its wall's opening.
+    const SIZE: Record<string, [number, number]> = { 'kit.window.great': [4.5, 6.8], 'kit.window.great_front': [7.2, 7] };
+    let windows = 0;
+    const through: string[] = [];
+    for (const e of map.entities) {
+      if (e.kind !== 'prop' || !SIZE[e.model]) continue;
+      windows++;
+      const [w, h] = SIZE[e.model]!;
+      const [right, ahead] = [[Math.cos(e.yaw), -Math.sin(e.yaw)], [Math.sin(e.yaw), Math.cos(e.yaw)]] as const;
+      // A shot through the window's own point (across, up) from 1.2 m before it to 1.2 m behind.
+      const shoot = (across: number, up: number, side: number, lean: number, rise: number) => {
+        const d = { x: ahead[0]! * side + right[0]! * lean, y: rise, z: ahead[1]! * side + right[1]! * lean };
+        const n = Math.hypot(d.x, d.y, d.z);
+        const o = { x: e.position[0] + right[0]! * across - d.x * 1.2, y: e.position[1] + up - d.y * 1.2, z: e.position[2] + right[1]! * across - d.z * 1.2 };
+        if (physics.raycastWorld(o, { x: d.x / n, y: d.y / n, z: d.z / n }, 2.4 * n) === null) through.push(`${e.id} across ${across.toFixed(2)} up ${up.toFixed(2)}`);
+      };
+      for (const side of [1, -1]) {
+        for (const [lean, rise] of [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.4], [0, -0.4]] as const)
+          for (let off = -0.053; off < 0.06; off += 0.02) {
+            for (let up = -0.103; up < h + 0.5; up += 0.05) for (const edge of [-1, 1]) shoot((edge * w) / 2 + off, up, side, lean, rise);
+            for (let across = -w / 2 - 0.103; across < w / 2 + 0.1; across += 0.05) shoot(across, off, side, lean, rise);
+          }
+        for (let across = -w / 2 + 0.013; across < w / 2; across += 0.07) for (let up = h * 0.55; up < h + 0.6; up += 0.031) shoot(across, up, side, 0, 0);
+      }
+    }
+    physics.free();
+    expect(windows).toBe(5);
+    expect(through.slice(0, 5), `${through.length} shots pass`).toEqual([]);
+  });
+
+  it("whoever comes over the roof can't fall in behind a stair tower: the landing's roof runs on to the nave", () => {
+    const map = row();
+    const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+    let lowest = Infinity;
+    for (const [z0, z1] of [[9, 11.2], [20.8, 23]] as const)
+      for (let x = 1.9; x <= 3.95; x += 0.1)
+        for (let z = z0; z <= z1; z += 0.1) lowest = Math.min(lowest, 24 - (physics.raycastWorld({ x, y: 24, z }, { x: 0, y: -1, z: 0 }, 40) ?? 40));
+    physics.free();
+    // (13.4 m where the roof meets the nave; 12 m the top of the bay's own wall beside it, a slot too narrow for a body)
+    expect(lowest).toBeGreaterThan(11.9);
+  });
+});
+
 describe("a chapel with its side aisles outside (St. Jasper's, the owner, 2026-12-01: the lean-to is the aisle; in by the aisles, the sacristy off the left aisle's end)", () => {
   it('in by each aisle\'s doors, from the aisles through the low arches into the pews, by the narthex down the nave, and from the left aisle into the sacristy', { timeout: 300_000 }, () => {
     const at = (id: string, piece: string, x: number, y = 0, rotation: Rotation = 0, options?: Record<string, string>): SetPiecePlacement => ({ id, piece, x, y, z: 0, rotation, mirror: false, pack: 'collegiate', ...(options ? { overrides: { options } } : {}) });
@@ -446,6 +527,49 @@ describe("St. Jasper's gym and pool in a row (step 14): court, east end, locker 
   });
 });
 
+describe("the Pool Locker Wing's way in to its stair, from outside", () => {
+  const id = 'setpiece.pool_locker_wing';
+  /** In each turn: how far (m) a standing player gets in a second and a half, from one point of the piece straight towards another. */
+  const inEveryTurn = (check: (walked: (from: P3, ahead: P3) => number, turned: string) => void) => {
+    const W = mirrorWidth(library.pieces.get(id)!);
+    for (const rotation of ROTATIONS) {
+      const map = withPiece(id, rotation);
+      const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+      check((a, b) => {
+        const [from, ahead] = [place(v(a), rotation, false, W), place(v(b), rotation, false, W)];
+        const collider = physics.createPlayerCollider();
+        let s: MoveState = { pos: { ...from }, velY: 0, grounded: true };
+        for (let i = 0; i < 90; i++) s = stepMovement(physics, collider, s, { ...emptyInput(i), forward: 1, yaw: Math.atan2(ahead.x - from.x, ahead.z - from.z) });
+        physics.removeCollider(collider);
+        return Math.hypot(s.pos.x - from.x, s.pos.z - from.z);
+      }, `turned ${rotation}`);
+      physics.free();
+    }
+  };
+  // From 2.5 m west of its wall, straight at it.
+  const inAt = (z: number): [P3, P3] => [[-6.5, 0.02, z], [-5.5, 0.02, z]];
+  it('a standing player walks in, in every turn', () => {
+    // At a point that was open before 2026-12-22 too (z 20 to 22.1 then: the Archway's pier wasn't there).
+    inEveryTurn((walked, turned) => expect(walked(...inAt(21.4)), turned).toBeGreaterThan(4.5));
+  });
+  it('it is 2.1 m clear; beside it the wall stands, and nobody gets under the stair behind it; in every turn', () => {
+    inEveryTurn((walked, turned) => {
+      for (const z of [20.75 + PLAYER.radius, 22.85 - PLAYER.radius]) expect(walked(...inAt(z)), `${turned}, in at ${z}`).toBeGreaterThan(4.5);
+      for (const z of [20.3, 26]) expect(walked(...inAt(z)), `${turned}, against the wall at ${z}`).toBeLessThan(2.6);
+      // From inside, north to the stair's side: solid from the wall's end on (z 22.85; its first two steps reach over it).
+      expect(walked([-1.75, 0.02, 21.4], [-1.75, 0.02, 22.4]), `${turned}, at the stair's side`).toBeLessThan(22.85 - PLAYER.radius - 21.4 + 0.02);
+    });
+  });
+  it('its stone corner column stands on the ground, in every turn', () => {
+    for (const rotation of ROTATIONS) {
+      const columns = buildFacades(withPiece(id, rotation)).filter((f) => /Column/.test(f.piece));
+      const above = columns.filter((c) => c.at[1] > 0.05);
+      expect(above.length, `turned ${rotation}`).toBeGreaterThan(0);
+      for (const { at } of above) expect(columns.some((c) => Math.hypot(c.at[0] - at[0], c.at[2] - at[2]) < 0.05 && Math.abs(c.at[1]) < 0.05), `turned ${rotation}: under the column at ${at.map((n) => n.toFixed(2)).join(', ')}`).toBe(true);
+    }
+  });
+});
+
 describe('what the campus pieces are made of, and what they cost', () => {
   const made = (id: string, options?: Record<string, string>) => {
     const def = library.pieces.get(id)!;
@@ -469,7 +593,9 @@ describe('what the campus pieces are made of, and what they cost', () => {
     expect(made('setpiece.chapel_aisle')).toMatchObject({ tiles: 1, props: 0, lights: 0, tileIds: ['core.platform'] });
     expect(made('setpiece.chapel_west_front')).toMatchObject({ tiles: 2, props: 0, lights: 1, tileIds: ['core.platform'] });
     expect(made('setpiece.chapel_narthex')).toMatchObject({ tiles: 2, blocks: 9, props: 2, lights: 2, entities: 13, tileIds: ['core.stair_spiral'] });
-    expect(made('setpiece.chapel_narthex', { height: 'two' })).toMatchObject({ tiles: 2, blocks: 3, props: 2, lights: 2, entities: 7, tileIds: ['core.stair_spiral'] });
+    expect(made('setpiece.chapel_narthex', { height: 'two' })).toMatchObject({ tiles: 2, blocks: 4, props: 2, lights: 2, entities: 8, tileIds: ['core.stair_spiral'] });
+    // (Both its stairs' roofs, and no more blocks than before it had them: the front wall is one, its doorway cut in it.)
+    expect(made('setpiece.chapel_narthex_wide')).toMatchObject({ tiles: 6, blocks: 9, props: 2, lights: 2, entities: 13 });
     expect(made('setpiece.gym_bay')).toMatchObject({ tiles: 3, props: 1, lights: 1, blocks: 8, entities: 10 });
     expect(made('setpiece.gym_bay', { look: 'trusses', court: 'none' })).toMatchObject({ tiles: 3, props: 1, lights: 1, entities: 2 });
     expect(made('setpiece.gym_bay', { scoreboard: 'hung' })).toMatchObject({ blocks: 15, entities: 17 });
@@ -481,8 +607,8 @@ describe('what the campus pieces are made of, and what they cost', () => {
     expect(made('setpiece.pool_hall', { entry: 'west', fit: 'matches' })).toMatchObject({ tiles: 8, blocks: 12, water: 1, ladders: 1, props: 13, lights: 2, entities: 29 });
     expect(made('setpiece.gym_front')).toMatchObject({ tiles: 3, blocks: 118, props: 19, lights: 5, entities: 142 });
     expect(made('setpiece.gym_front', { lights: 'few' })).toMatchObject({ lights: 1, entities: 138 });
-    expect(made('setpiece.pool_locker_wing', { lights: 'few' })).toMatchObject({ lights: 1, entities: 30 });
-    expect(made('setpiece.pool_locker_wing')).toMatchObject({ tiles: 7, blocks: 15, props: 14, lights: 4, entities: 33, tileIds: ['core.room', 'core.stairwell'] });
+    expect(made('setpiece.pool_locker_wing', { lights: 'few' })).toMatchObject({ lights: 1, entities: 33 });
+    expect(made('setpiece.pool_locker_wing')).toMatchObject({ tiles: 7, blocks: 18, props: 14, lights: 4, entities: 36, tileIds: ['core.room', 'core.stairwell_open_under'] });
     expect(made('setpiece.gym_entrance', { upper: 'door' })).toMatchObject({ tiles: 3, blocks: 2, ladders: 2, props: 2, lights: 1, entities: 7 });
   });
   it("the pool's water fills its basin (turned with the piece) and the deck stands over it", () => {

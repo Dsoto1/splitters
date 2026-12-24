@@ -1,0 +1,35 @@
+// CRADLE-5, headless: the map exported from MapMaker by c1-standin.mjs (a throwaway file in the scratch folder), as
+// played: for each of the six neutral fixtures its solid blocks, the collision boxes it puts in the level
+// (buildMapGeometry), the look-only boxes (buildMapDecor) and its trim pieces. Read only.
+//   node --experimental-transform-types --no-warnings h6-collision.mts <map.json> <ids.json> [out.json]
+import { readFileSync, writeFileSync } from 'node:fs';
+const S = process.env.SHARED ?? '/home/user/wt/g3/packages/shared/src';
+const { loadMap, mapAsPlayed, buildMapGeometry, buildMapDecor, builtInSetPieces, withMapLooks } = await import(`${S}/index.ts`);
+const [mapFile, idsFile, outFile] = process.argv.slice(2);
+const ids = JSON.parse(readFileSync(idsFile, 'utf8'));
+const res = loadMap(readFileSync(mapFile, 'utf8'), undefined, { forEditing: true });
+if (!res.ok) throw new Error(`the map did not load: ${JSON.stringify(res.issues ?? res).slice(0, 400)}`);
+const doc = res.map;
+const lib = builtInSetPieces();
+const played = mapAsPlayed(doc, lib);
+const geo = buildMapGeometry(played);
+const decor = buildMapDecor(played);
+const trim = (played as any).setPieceTrim ?? [];
+const out: Record<string, unknown> = { map: mapFile, shared: S, formatVersion: doc.formatVersion, playedEntities: played.entities.length, collisionBoxesMap: geo.length, lookOnlyBoxesMap: decor.length, trimMap: trim.length };
+const table: Record<string, unknown> = {};
+for (const k of ['wallD', 'wallPlain', 'wallStandin', 'roomD', 'roomPlain', 'roomStandin']) {
+  const id = ids[k];
+  if (!id) { table[k] = null; continue; }
+  const mine = (b: any) => (b.sourceId ?? '').startsWith(`sp_${id}_`);
+  const blocks = played.entities.filter((e: any) => e.id.startsWith(`sp_${id}_`) && e.kind === 'block');
+  const g = geo.filter(mine);
+  const t = trim.filter(mine);
+  const kinds: Record<string, number> = {};
+  for (const b of t) { const thick = Math.min(b.max[0] - b.min[0], b.max[2] - b.min[2]); const kind = b.surface?.material === 'core.jade_band' ? 'frieze' : thick < 0.03 ? 'damp' : 'cornice'; kinds[kind] = (kinds[kind] ?? 0) + 1; }
+  const p = doc.setPieces?.find((x: any) => x.id === id);
+  const def = doc.setPieceDefs?.find((d: any) => d.id === p?.piece);
+  table[k] = { copy: id, piece: p?.piece, buildingData: !!def?.building, style: def?.building?.style ?? null, copyStyle: p?.pack ?? null, definitionParts: def?.parts.length ?? null, solidBlocks: blocks.length, collisionBoxes: g.length, collisionKinds: g.reduce((m: any, b: any) => ((m[b.kind] = (m[b.kind] ?? 0) + 1), m), {}), lookOnlyBoxes: decor.filter(mine).length, trimPieces: t.length, trimKinds: kinds };
+}
+out.fixtures = table;
+if (outFile) writeFileSync(outFile, JSON.stringify(out, null, 1) + '\n');
+console.log(JSON.stringify(out, null, 1));

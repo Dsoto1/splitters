@@ -43,7 +43,7 @@ export async function editor(doc?: MapDocument) {
     plan: { exit: () => {} },
     adoptSelection: () => {},
     setLevel: () => {},
-    view: { focus: () => {} },
+    view: { focus: () => {}, dropRetired: () => {} },
     refresh: () => {},
   };
   panel = new LogicPanel({

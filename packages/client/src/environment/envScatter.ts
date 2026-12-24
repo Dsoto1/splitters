@@ -1,8 +1,10 @@
 import type { Scene } from '@babylonjs/core/scene';
+import type { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Observer } from '@babylonjs/core/Misc/observable';
 import type { PropEntity } from '@tiletrigger/shared';
 import type { EnvironmentVisuals } from './environmentVisuals.ts';
 import { loadGraphicsQuality } from '../game/graphicsSettings.ts';
+import { perfOn } from '../game/perfSwitches.ts';
 
 /** A decorative copy of a species: `model` is `env.<family>.<species>`, optionally `#<variant>`. */
 export interface EnvCopy {
@@ -17,7 +19,7 @@ export interface EnvCopy {
 /**
  * Our species as scenery outside the map (Environment Phase 2: the border's forest and the backdrop's belt and far
  * trees, which were Kenney and Quaternius models): an EnvironmentVisuals of their own, so they get the levels of
- * detail, the far stand-ins, wind and per-square batches the map's own species get, updated from the active camera
+ * detail, the far stand-ins, wind and per-square batches the map's own species get, updated from the players' cameras
  * before each frame. Nothing here collides (the border's collision is shared's borderBoxes). The renderer's code is
  * loaded only when a scatter is first made (never with the menu).
  */
@@ -46,10 +48,23 @@ export class EnvScatter {
     await this.env.setPlacements(entities, null);
     if (this.disposed) return;
     const env = this.env;
+    const eyes: Vector3[] = [];
     this.observer ??= this.scene.onBeforeRenderObservable.add(() => {
       const cam = this.scene.activeCamera;
-      if (cam) env.update(cam.globalPosition);
+      if (!cam) return;
+      // Split screen: by the nearest of every player's camera, as the map's own species are (view.ts). By the first
+      // player's alone, a second player at the edge saw the far stand-ins from close by, without a shadow.
+      const views = this.scene.activeCameras;
+      if (!views || views.length < 2 || !perfOn('scatterseats')) return env.update(cam.globalPosition);
+      eyes.length = views.length;
+      for (let i = 0; i < views.length; i++) eyes[i] = views[i]!.globalPosition;
+      env.update(eyes[0]!, eyes);
     });
+  }
+
+  /** Copies were asked for and none stands: not one of their files could be loaded. */
+  get bare(): boolean {
+    return this.env !== null && this.env.stats().copies === 0;
   }
 
   setVisible(on: boolean): void {

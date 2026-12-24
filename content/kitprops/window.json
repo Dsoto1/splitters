@@ -295,6 +295,135 @@
           }
         }
       ]
+    },
+    {
+      "id": "kit.window.great",
+      "displayName": "Great Window",
+      "category": "Gothic",
+      "pictured": "back",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (a great chapel's long sides): one tall round-headed window of pieced glass, set in a real opening through a thick stone wall (a wall block's Grand arch doorway, 4.4 m wide and 6.8 m to the crown, raised to the sill), so it sits deep in the stone. A stone frame, three lights between dark mullions; from outside dark glass in a pale matrix, from inside the same pieces bright between dark leading. Its front (+z) is the outside. Steady colours, nothing glows. Collides as one thin box: it stops players and shots."
+      },
+      "size": [
+        4.5,
+        6.82,
+        0.36
+      ],
+      "bounds": "within",
+      "surface": "glass",
+      "detail": "glass",
+      "generator": {
+        "kind": "stainedglass",
+        "shape": "great",
+        "light": [
+          4.5,
+          6.82,
+          4.55
+        ],
+        "lights": 3,
+        "frame": 0.24,
+        "piece": [
+          0.5,
+          0.62
+        ],
+        "point": 0.22
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 40
+        },
+        {
+          "distance": 110
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "stone",
+          "seed": 42101,
+          "look": {
+            "glass": "#f2b84b,#ffd978,#c8322c,#e58a3a,#3f9e58,#2f5fd0,#7b56c4,#9fd0ee",
+            "matrix": "#a99d86",
+            "lead": "#1c1a1b",
+            "stone": "#cfc5b0",
+            "bar": "#33261f"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.window.great_front",
+      "displayName": "Great Front Window",
+      "category": "Gothic",
+      "pictured": "back",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (a great chapel's front, over its porch): a tall window of pieced glass with a softly pointed head, 7.2 m wide and 7 m high at the wall's face, four lights between dark mullions, with its own stonework: a smooth splay through a wall 0.8 m thick and a band of dressed stones 0.75 m wide round it, a keystone at the top, inside and out. No wall block cuts an opening this wide: the wall is built round it in steps, which the band covers. From outside dark glass in a pale matrix, from inside the same pieces bright between dark leading. Its front (+z) is the outside. Steady colours, nothing glows. Collides as one thin box as wide as the opening: it stops players and shots."
+      },
+      "size": [
+        8.7,
+        7.8,
+        0.96
+      ],
+      "bounds": "within",
+      "surface": "glass",
+      "detail": "glass",
+      "generator": {
+        "kind": "stainedglass",
+        "shape": "great",
+        "light": [
+          6.7,
+          6.77,
+          2.7
+        ],
+        "depth": 0.36,
+        "solid": [
+          7.3,
+          7.15
+        ],
+        "lights": 4,
+        "frame": 0.24,
+        "piece": [
+          0.78,
+          0.96
+        ],
+        "point": 0.8,
+        "ring": {
+          "open": 3.6,
+          "wall": 0.8,
+          "band": 0.75,
+          "proud": 0.07
+        }
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 40
+        },
+        {
+          "distance": 110
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "stone",
+          "seed": 42102,
+          "look": {
+            "glass": "#f2b84b,#ffd978,#c8322c,#e58a3a,#3f9e58,#2f5fd0,#7b56c4,#9fd0ee",
+            "matrix": "#a99d86",
+            "lead": "#1c1a1b",
+            "stone": "#cfc5b0",
+            "bar": "#33261f"
+          }
+        }
+      ]
     }
   ]
 }

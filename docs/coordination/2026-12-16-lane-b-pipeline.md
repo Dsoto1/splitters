@@ -177,3 +177,7 @@ Re-checked 2026-12-16 18:30 UTC, the first check since 2026-12-15.
 - **22:11 UTC 12-21 (lead). A fifth session under lane B: St. Jasper's campus (owner).** Claims, one map writer, holds and the handoff process are in HANDOFF, "St. Jasper's campus session"; QUEUE's older ownership lines are marked superseded. Overlaps: none open; `wip/stj-pool-chapel` (12-12, shared code, red once) had dropped off QUEUE and is back on it. Performance comparisons stay on map blob 380aa6d3161b. Existing priorities unchanged: the campus work takes no check slot from the fixes in hand.
 
 - **23:14 UTC 12-21 (lead).** Lane A's train 221154 landed (main 387b53f15d), the CI trial's first full run: 20 shards, green first attempt. R03-FAR-STAR is on main. GPT's list read at dabf92a071. Next: the test-only batch and the client batch take lane B's two slots; split4 follows. CQ01: solo forearms are drawn at 2048 (5 of 5 loads), R1 final at 0ae6fc352.
+
+- **18:26 UTC 12-22 (lead). Readiness after LANE-B-NEXT-2 landed (main 7518fb984): 3 of 4.** (1) yes, (2) yes, (3) yes, (4) no; the evidence is in QUEUE, "When features resume". No feature.
+  - Stages: landing none (lane A's DESIGNER-SAVE in CI, OWN-LOOKS next); preparing LANE-B-NEXT-3 (eight parts, tried joined); measuring BOT-MINE-NAV (its own check after that); blocked the three hub holds.
+  - Backlog beyond the landing stage: 2 batches (LANE-B-NEXT-3, BOT-MINE-NAV), the target of 2.

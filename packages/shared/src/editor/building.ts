@@ -21,7 +21,7 @@ import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 import { edgeSegments, edgeTrimBoxes } from '../map/edgeShapes.ts';
 import { FLOOR_QUARTERS, type FloorQuarter } from '../map/schema.ts';
 import type { AdaptRule, BuildingData, BuildingDoor, BuildingEdge, BuildingEdgeStyle, BuildingStorey, PostLook, SetPieceDefinition, SetPieceMaterialRole, SurfaceStyle, SetPiecePart, SetPiecePort } from '../map/schema.ts';
-import { BAY, BUILD_SLAB, BUILD_WALL, STOREY, SUPPORT, block, r3, roofShape, slopeSlab, socketBays, stairApproach, stairExits, stairJoins, stairLayout, stairRail, stairTopBay, wellBays, wideExit, type BlockPart } from './buildingShapes.ts';
+import { BAY, BUILD_SLAB, BUILD_WALL, STOREY, SUPPORT, block, blockLengths, r3, roofShape, slopeSlab, socketBays, stairApproach, stairExits, stairJoins, stairLayout, stairRail, stairTopBay, wellBays, wideExit, type BlockPart } from './buildingShapes.ts';
 
 export { BAY, BUILD_SLAB, BUILD_WALL, STAIR, STOREY } from './buildingShapes.ts';
 // ---------------------------------------------------------------- posts and capped wall tops (v63)
@@ -651,7 +651,8 @@ const PORT_KIND: Partial<Record<BuildingEdgeStyle | 'none', 'door' | 'opening'>>
  * step 3.3: the parapet on the top storey's walls, and a pitched roof's walled gable ends, the roof's `stone` parts).
  */
 const STOREY_STYLED: ReadonlySet<string> = new Set(['floor', 'wall', 'opening', 'corner', 'parapet']);
-const storeyStyled = (rule: PartRule, role: string): boolean => STOREY_STYLED.has(rule) || (rule === 'roof' && role === 'stone');
+/** Whether a part of this rule in this role wears its storey's style (and so names its storey, above the ground). */
+export const storeyStyled = (rule: PartRule, role: string): boolean => STOREY_STYLED.has(rule) || (rule === 'roof' && role === 'stone');
 
 /** What deriveBuilding makes: the piece's parts, footprint and ports. */
 export interface DerivedBuilding {
@@ -660,6 +661,8 @@ export interface DerivedBuilding {
   ports: SetPiecePort[];
   /** (v63) Every joint and post, per storey: its corner, the look it is drawn in (null: none), whether one comes there by itself. */
   posts: StoreyPost[];
+  /** The posts under the storeys standing in the air (supportParts). */
+  supports: SupportPost[];
   /** (MapMaker 2b) The rule that made each part, by its index in `parts` ("Why this shape?", the hover card). */
   rules: PartRule[];
   /**
@@ -685,13 +688,74 @@ export interface StoreyPost {
   joint: boolean;
 }
 
+/** A post under a storey standing in the air (DerivedBuilding.supports): the storey it carries, its corner, and how high its foot stands (m over the datum). */
+export interface SupportPost {
+  z: number;
+  key: string;
+  foot: number;
+}
+
+/** The rules whose parts come out differently beside a wall left to a neighbour: the wall across it, the corner's post, the parapet over it. */
+const BESIDE: ReadonlySet<PartRule> = new Set(['wall', 'opening', 'corner', 'parapet']);
+const aloneCache = new WeakMap<BuildingData, ReadonlyMap<string, readonly BlockPart[]>>();
+/** The blocks these rules (and a sloped roof's) make at each site in the structure standing alone, the ones left out by hand too: the nth is `site#n`. */
+export function blocksAlone(b: BuildingData): ReadonlyMap<string, readonly BlockPart[]> {
+  const kept = aloneCache.get(b);
+  if (kept) return kept;
+  const { paint: _p, hide: _h, ...bare } = b;
+  void _p;
+  void _h;
+  const d = deriveBuilding(bare);
+  const sites = new Map<string, BlockPart[]>();
+  d.parts.forEach((q, i) => {
+    if (q.kind !== 'block' || !(BESIDE.has(d.rules[i]!) || d.rules[i] === 'roof')) return;
+    const [site, number] = d.addresses[i]![0]!.split('#') as [string, string?];
+    const n = Number(number ?? 0);
+    const there = sites.get(site) ?? [];
+    // (A parapet over 64 m is laid in several blocks under one number, blockLengths: one again here, as `add` numbers it.)
+    there[n] = there[n] ? together(there[n]!, q) : q;
+    sites.set(site, there);
+  });
+  aloneCache.set(b, sites);
+  return sites;
+}
+type Room = { min: number[]; max: number[] };
+const roomOf = ({ position: [x, y, z], size: [w, h, d] }: BlockPart): Room => ({ min: [x - w / 2, y, z - d / 2], max: [x + w / 2, y + h, z + d / 2] });
+/** Two blocks laid end to end, as the one they were cut from. */
+const together = (p: BlockPart, q: BlockPart): BlockPart => {
+  const [a, b] = [roomOf(p), roomOf(q)];
+  const [x0, y0, z0] = a.min.map((v, k) => Math.min(v, b.min[k]!)) as [number, number, number];
+  const [x1, y1, z1] = a.max.map((v, k) => Math.max(v, b.max[k]!)) as [number, number, number];
+  return { ...p, position: [(x0 + x1) / 2, y0, (z0 + z1) / 2], size: [x1 - x0, y1 - y0, z1 - z0] };
+};
+const volume = (r: Room): number => r.min.reduce((v, lo, k) => v * Math.max(0, r.max[k]! - lo), 1);
+/**
+ * Which of a site's blocks in the structure standing alone (`there`) a block `q` of a copy that leaves walls stands
+ * for: its number, so both answer to one address. The one it shares the most room with, an opening's block before a
+ * plain one (two may stand for one: a parapet with a neighbour along its middle). Nothing there where it stands (the
+ * post at a wall's end that is free only on this copy): it counts on from the last; `i`: how many were made here before it.
+ */
+function numberAlone(there: readonly BlockPart[], q: BlockPart, i: number): number {
+  const a = roomOf(q);
+  let best = there.length + i;
+  let most = 0;
+  there.forEach((w, n) => {
+    const b = roomOf(w);
+    const common = volume({ min: a.min.map((v, k) => Math.max(v, b.min[k]!)), max: a.max.map((v, k) => Math.min(v, b.max[k]!)) });
+    if (common < Math.min(volume(a), volume(b)) / 2) return;
+    const like = common / (volume(a) + volume(b) - common) + (!q.doorways === !w.doorways && (q.yaw ?? 0) === (w.yaw ?? 0) ? 1 : 0);
+    if (like > most + 1e-9) [best, most] = [n, like];
+  });
+  return best;
+}
+
 /**
  * Derive a building's parts, footprint and ports from its stored choices (pure, deterministic, per building). Parts:
  * floor slabs (bays merged into rectangles; stairwells left open), walls on every edge that has one (a block each; an
  * opening is the block's doorway in that style), doors in doorways, the roof slab over every bay with no storey above
- * and its parapet, the stairs' treads (or a ladder).
+ * and its parapet, the stairs' treads (or a ladder). `age`: by the rules of then (deriveStored).
  */
-export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, ReadonlySet<string>>): DerivedBuilding {
+export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, ReadonlySet<string>>, age: RulesAge = 0): DerivedBuilding {
   const parts: SetPiecePart[] = [];
   const rules: PartRule[] = [];
   const addresses: string[][] = [];
@@ -701,11 +765,17 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
   const hidden = new Set(b.hide ?? []);
   const paintAt = b.paint ?? {};
   const styledStoreys = new Set(b.storeys.filter((s) => s.style).map((s) => s.z));
-  const add = (rule: PartRule, site: string | readonly string[], ...ps: SetPiecePart[]) => {
+  // On a copy that leaves walls to its neighbours a part keeps the number it has in the structure standing alone, so
+  // paint and a part left out are on the same part of every copy.
+  const alone = leave?.size ? blocksAlone(b) : null;
+  // (Null: a number no part has.)
+  const add = (rule: PartRule, site: string | readonly string[], ...ps: (SetPiecePart | null)[]) => {
     const [first, ...more] = typeof site === 'string' ? [site] : site;
     for (const q of ps) {
-      const n = made.get(first!) ?? 0;
-      made.set(first!, n + 1);
+      const i = made.get(first!) ?? 0;
+      made.set(first!, i + 1);
+      if (!q) continue;
+      const n = alone && q.kind === 'block' && BESIDE.has(rule) ? numberAlone(alone.get(first!) ?? [], q, i) : i;
       const at = n ? `${first}#${n}` : first!;
       if (hidden.has(at)) continue;
       const paint = paintAt[at];
@@ -719,9 +789,12 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
         const z = Number(first!.slice(0, first!.indexOf(':')));
         if (styledStoreys.has(z) || z > 0) q.material = { role: q.material.role, storey: z };
       }
-      parts.push(q);
-      rules.push(rule);
-      addresses.push(n ? [at] : [at, ...more]);
+      // (A block too long for a map is laid in several: one part still, each of them answering to its addresses.)
+      for (const piece of q.kind === 'block' ? blockLengths(q) : [q]) {
+        parts.push(piece);
+        rules.push(rule);
+        addresses.push(n ? [at] : [at, ...more]);
+      }
     }
   };
   // (v69) Slabs are painted a bay at a time: bays with the same paint merge into rectangles, so a slab splits only
@@ -1005,8 +1078,14 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
         if (atLo && m - p.reach < lo - 1e-3 && m < r.opening.at) cutLo = Math.max(cutLo, Math.min(m + 0.01, r.opening.at));
         if (atHi && m + p.reach > hi + 1e-3 && m > r.opening.at) cutHi = Math.min(cutHi, Math.max(m - 0.01, r.opening.at));
       }
+      // Each of the blocks is 5 cm along at least, the least a map holds (map/schema.ts): a frame that only just ran into
+      // a wall across left one of 6 mm, and the map could be neither drawn nor opened again. The plain block is widened
+      // to that, not left out: what it keeps off that wall would be drawn there.
+      if (cutLo > r.a) cutLo = Math.max(cutLo, r.a + 0.05);
+      if (cutHi < r.b) cutHi = Math.min(cutHi, r.b - 0.05);
       // (On a 2 mm grid, so the blocks' middles and sizes come out whole millimetres and meet with no seam.)
-      if (cutLo > r.a || cutHi < r.b) r.split = [Math.ceil(cutLo * 500 - 1e-6) / 500, Math.floor(cutHi * 500 + 1e-6) / 500];
+      const split: [number, number] = [Math.ceil(cutLo * 500 - 1e-6) / 500, Math.floor(cutHi * 500 + 1e-6) / 500];
+      if ((cutLo > r.a || cutHi < r.b) && split[1] - split[0] >= 0.05) r.split = split;
     }
     for (const r of runs) {
       const len = r.b - r.a;
@@ -1071,7 +1150,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       const pitched = b.roof === 'gable' || b.roof === 'hip' || b.roof === 'lean_to' || b.roof === 'cone' ? b.roof : null;
       if (b.roof !== 'none' && (!pitched || pitched === 'cone')) add('parapet', `${st.z}:parapet:0`, ...parapets(roof, above, top, left));
       if (pitched) {
-        for (const [x0, yy0, x1, yy1] of rects) add('roof', `${st.z}:roof:${bayKey(x0, yy0)}`, ...roofShape(pitched, { x0: (x0 - 1) * BAY, x1: x1 * BAY, z0: (yy0 - 1) * BAY, z1: yy1 * BAY }, top));
+        for (const [x0, yy0, x1, yy1] of rects) add('roof', `${st.z}:roof:${bayKey(x0, yy0)}`, ...roofShape(pitched, { x0: (x0 - 1) * BAY, x1: x1 * BAY, z0: (yy0 - 1) * BAY, z1: yy1 * BAY }, top, age > 0));
       }
     }
     // Stairs from this storey (MapMaker 2b: fitted in their sockets, buildingShapes.ts).
@@ -1087,8 +1166,9 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
   }
   // (v63) The posts, within what a piece may hold: a look of many pieces falls back to a square post, then posts stop.
   postPieces.forEach((q, i) => add('corner', postSites[i]!, q));
-  // (MapMaker 2b) Supports under the storeys standing in the air, down to the floor below or the datum.
-  const props = ruleOn(b, 'supports') ? supportParts(b) : { parts: [], low: Infinity };
+  // (MapMaker 2b) Supports under the storeys standing in the air, down to the floors and ceilings as they are laid here.
+  const slabs = parts.filter((q, i): q is BlockPart => q.kind === 'block' && (rules[i] === 'floor' || rules[i] === 'ceiling'));
+  const props = ruleOn(b, 'supports') ? supportParts(b, slabs, age > 1) : { parts: [], posts: [], low: Infinity };
   add('support', '0:support:0', ...props.parts);
   // (v61) Its props and lights (docs/STRUCTURE_DESIGNER.md section 7): already in the parts' frame, y from the datum;
   // appended after the derived parts, so every copy has them and a parts-only reader plays them.
@@ -1111,6 +1191,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     footprint: { cells: [...cells.values()].sort((p, q) => p[1] - q[1] || p[0] - q[0]), levels: [Math.min(...zs, Math.floor(props.low / STOREY + 1e-6)), Math.max(...zs) + (b.roof === 'none' ? 0 : 1)] },
     ports: [...ports.values()].sort((p, q) => p.level - q.level || p.cell[1] - q.cell[1] || p.cell[0] - q.cell[0] || p.side.localeCompare(q.side)),
     posts: postList,
+    supports: props.posts,
     rules,
     addresses,
   };
@@ -1132,17 +1213,74 @@ export interface PartDress {
   paint: SurfaceStyle | null;
   role: SetPieceMaterialRole | null;
 }
-const dressCache = new WeakMap<BuildingData, { d: DerivedBuilding; bare: DerivedBuilding | null }>();
+/** The derivation behind a definition: the walls it was made without, what it made, and (once asked for) the same with no paint. */
+interface Derivation {
+  of: BuildingData;
+  left?: ReadonlyMap<number, ReadonlySet<string>>;
+  age: RulesAge;
+  d: DerivedBuilding;
+  bare: DerivedBuilding | null;
+}
+/**
+ * How old the rules are a building's stored parts were made by: 0 today's; 1 until 2026-12-24, its gables and lean-tos
+ * open at their ends (roofShape's `older`); 2 until 2026-12-22, the posts under a hanging floor standing lower as well
+ * (supportParts' `older`).
+ */
+export type RulesAge = 0 | 1 | 2;
+/**
+ * A building derived as its stored `parts` were, so that what is held by their numbers finds them. A map saved before one
+ * of those days and not edited since holds the parts as they were made then: it is drawn and numbered with those until
+ * the building's next edit.
+ */
+export function deriveStored(parts: readonly SetPiecePart[], b: BuildingData, left?: ReadonlyMap<number, ReadonlySet<string>>): Pick<Derivation, 'age' | 'd'> {
+  const at = (q: SetPiecePart | undefined): string => (q && 'position' in q ? q.position.join() : '');
+  const solid = (q: SetPiecePart): string => (q.kind === 'block' ? `${at(q)} ${q.size.join()}` : '');
+  const had = new Set(parts.map(solid));
+  const holds = (d: DerivedBuilding): boolean => {
+    // (The posts are a building's last parts but for its props and lights, whichever walls a copy leaves out.)
+    const from = d.addresses.findIndex(([a]) => a?.startsWith('0:support:0'));
+    return d.parts.every((q, i) => (d.rules[i] !== 'roof' || had.has(solid(q))) && (from < 0 || i < from || at(q) === at(parts[parts.length - d.parts.length + i])));
+  };
+  const now = deriveBuilding(b, left);
+  if (holds(now)) return { age: 0, d: now };
+  for (const age of [1, 2] as const) {
+    const d = deriveBuilding(b, left, age);
+    if (holds(d)) return { age, d };
+  }
+  return { age: 0, d: now };
+}
+type Numbered = Pick<SetPieceDefinition, 'building' | 'parts'>;
+/** By the parts they were worked out for (a definition under another name holds the same ones). */
+const derivations = new WeakMap<readonly SetPiecePart[], Derivation>();
+function derivation(def: Numbered): Derivation | null {
+  const b = def.building;
+  if (!b) return null;
+  let c = derivations.get(def.parts);
+  if (c?.of !== b) derivations.set(def.parts, (c = { of: b, ...deriveStored(def.parts, b), bare: null }));
+  return c;
+}
+/** A building's definition derived again without the outline walls a copy leaves to its neighbours (buildingJoins.ts asks for it, and keeps it). */
+export function definitionWithout<D extends SetPieceDefinition>(def: D, building: BuildingData, left: ReadonlyMap<number, ReadonlySet<string>>): D {
+  const made = deriveStored(def.parts, building, left);
+  derivations.set(made.d.parts, { of: building, left, ...made, bare: null });
+  return { ...def, parts: made.d.parts };
+}
+/**
+ * The derivation a building's definition is numbered by: the rule that made each part and the addresses it answers to,
+ * for the structure's own definition and for the piece as a copy stands (buildingJoins.ts pieceAsItStands). Worked out
+ * once a definition. Null: not a building.
+ */
+export const derivationOf = (def: Numbered): DerivedBuilding | null => derivation(def)?.d ?? null;
 /**
  * (v69) A building piece's part `index` as paint sees it: the addresses its paint is stored by, its paint, and the
- * role it wears with no paint. Null: not a building, or its stored parts are not the ones derivation makes now (a map
- * older than the rules, until its next edit).
+ * role it wears with no paint. `def` is the piece the number counts in: for a copy on a map, the piece as it stands.
+ * Null: not a building, or its stored parts are not the ones derivation makes now (a map older than the rules, until
+ * its next edit).
  */
 export function buildingPartDress(def: Pick<SetPieceDefinition, 'parts' | 'building'>, index: number): PartDress | null {
   const b = def.building;
-  if (!b) return null;
-  let c = dressCache.get(b);
-  if (!c) dressCache.set(b, (c = { d: deriveBuilding(b), bare: null }));
+  const c = derivation(def);
+  if (!b || !c) return null;
   const [q, w] = [c.d.parts[index], def.parts[index]];
   if (!q || !w || q.kind !== w.kind || JSON.stringify((q as BlockPart).position) !== JSON.stringify((w as BlockPart).position) || JSON.stringify((q as BlockPart).size ?? null) !== JSON.stringify((w as BlockPart).size ?? null)) return null;
   const addresses = c.d.addresses[index]!;
@@ -1153,7 +1291,7 @@ export function buildingPartDress(def: Pick<SetPieceDefinition, 'parts' | 'build
     if (!c.bare) {
       const { paint: _p, ...rest } = b;
       void _p;
-      c.bare = deriveBuilding(rest);
+      c.bare = deriveBuilding(rest, c.left, c.age);
     }
     under = c.bare.parts[c.bare.addresses.findIndex((a) => a.includes(addresses[0]!))];
   }
@@ -1515,16 +1653,6 @@ function deckParts(b: BuildingData, st: BuildingStorey, bays: ReadonlySet<string
 }
 
 /**
- * Supports (MapMaker 2b; 1d's open point (b): "a room standing in the air has no supports"): under every storey's floor
- * with no storey of the building under it (it hangs: a balcony, an overhang, a room drawn on Level 1 over open ground),
- * a post at each corner of the hanging floor's outline (every bay along it: 4 m), unless the storey below carries that
- * corner, down to the highest floor of the building below it, else the datum (its ground level: the copy's ground step
- * fits the ground there); a footing on the ground; a beam under the outline's edges; knee braces where the drop is over
- * 3 m, never lower than 2.25 m over the post's foot (decision 5: braces stay out of walking space). Thin, on the outer
- * edge only, so the navmesh under the overhang stays open. Timber for a timber building, else stone. `low`: the lowest
- * foot (the footprint's levels reach it).
- */
-/**
  * A storey's hanging bays (building frame): floored, with no storey of the building under them, so Supports carries
  * them unless they are in the storey's `noSupports` (v70).
  */
@@ -1536,9 +1664,30 @@ export function hangingBays(b: BuildingData, z: number): string[] {
   return st.bays.filter((k) => !below.has(k) && flooredOn(st, wells, k));
 }
 
-function supportParts(b: BuildingData): { parts: BlockPart[]; low: number } {
-  const out: BlockPart[] = [];
+/**
+ * Supports (MapMaker 2b; 1d's open point (b): "a room standing in the air has no supports"): under every storey's floor
+ * with no storey of the building under it (it hangs: a balcony, an overhang, a room drawn on Level 1 over open ground),
+ * a post at each corner of the hanging floor's outline (every bay along it: 4 m), unless the storey below carries that
+ * corner. It stands on the highest of the building's `slabs` under it, a floor or a room's ceiling (they are as laid: it
+ * goes down through a stairwell, a hole, or a bay whose slab is taken out), else on the ground (its ground level, under
+ * its plinth: the copy's ground step fits the ground there), on a footing; a beam under the outline's edges; knee braces
+ * where the drop is over 3 m, never lower than 2.25 m over the post's foot (decision 5: braces stay out of walking
+ * space). Thin, on the outer edge only, so the navmesh under the overhang stays open. Timber for a timber building, else
+ * stone. `low`: the lowest foot (the footprint's levels reach it).
+ *
+ * Until 2026-12-22 a post stood on the highest floor in any bay round its corner, else on the datum: it went down through
+ * the ceiling and the room under it, and ended in the air beside a house of several storeys or one on a plinth. Paint and
+ * parts left out are held by the supports' numbers (`0:support:0#n`), so the numbers stay as they were: a footing or a
+ * brace a post had then and hasn't now leaves its number free (null), and one it has only now comes after all the others.
+ * `older`: the posts as then.
+ */
+function supportParts(b: BuildingData, slabs: readonly BlockPart[], older: boolean): { parts: (BlockPart | null)[]; posts: SupportPost[]; low: number } {
+  const out: (BlockPart | null)[] = [];
+  const late: BlockPart[] = [];
+  const posts: SupportPost[] = [];
   let low = Infinity;
+  // (v68: the ground outside, a plinth below the datum.)
+  const ground = b.plinth ? -b.plinth : 0;
   const byZ = new Map(b.storeys.map((s) => [s.z, s] as const));
   const wells = stairwells(b);
   const timber = buildingPostLook(b) === 'timber';
@@ -1572,35 +1721,42 @@ function supportParts(b: BuildingData): { parts: BlockPart[]; low: number } {
       const I = Math.max(P, SUPPORT.footing[0]);
       const px = (X - 1) * BAY + ((east && !west ? 1 : west && !east ? -1 : 0) * I) / 2;
       const pz = (Y - 1) * BAY + ((north && !south ? 1 : south && !north ? -1 : 0) * I) / 2;
-      // Its foot: the highest floor of the building under the corner, else the datum.
-      let foot = 0;
+      // Where it stood until 2026-12-22: on the highest floor of the building round the corner, else the datum.
+      let had = 0;
       for (let z2 = st.z - 2; z2 >= Math.max(0, minZ); z2--) {
         if (quad.some((q) => flooredOn(byZ.get(z2), wells.get(z2), q))) {
-          foot = z2 * STOREY;
+          had = z2 * STOREY;
           break;
         }
       }
+      // Its foot: on the highest floor or ceiling under the post itself, else the ground.
+      const over = (q: BlockPart, k: 0 | 2, p: number) => Math.abs(q.position[k] - p) < (q.size[k] + P) / 2 - 1e-6;
+      const foot = older ? had : Math.max(ground, ...slabs.filter((q) => over(q, 0, px) && over(q, 2, pz)).map((q) => r3(q.position[1] + q.size[1])).filter((top) => top < under));
       const drop = under - foot;
       if (drop < 0.3) continue;
       low = Math.min(low, foot);
+      posts.push({ z: st.z, key: bayKey(X, Y), foot });
+      const put = (then: boolean, now: boolean, part: () => BlockPart) => {
+        if (then) out.push(now ? part() : null);
+        else if (now) late.push(part());
+      };
       out.push(block(px, foot, pz, P, drop, P, role));
-      if (foot === 0) out.push(block(px, 0, pz, SUPPORT.footing[0], 0.15, SUPPORT.footing[0], 'stone'));
+      put(had === 0, foot <= 0, () => block(px, foot, pz, SUPPORT.footing[0], 0.15, SUPPORT.footing[0], 'stone'));
       // Knee braces along the outline's edges from this corner, where the post is tall enough to keep them high.
       const kneeLow = under - SUPPORT.beam[1] - SUPPORT.knee;
-      if (drop > SUPPORT.kneeDrop && kneeLow - foot >= SUPPORT.braceClear) {
-        const arms: [number, number, boolean][] = [
-          [1, 0, hang(X, Y - 1) !== hang(X, Y)],
-          [-1, 0, hang(X - 1, Y - 1) !== hang(X - 1, Y)],
-          [0, 1, hang(X - 1, Y) !== hang(X, Y)],
-          [0, -1, hang(X - 1, Y - 1) !== hang(X, Y - 1)],
-        ];
-        for (const [ax, az, on] of arms) {
-          if (!on) continue;
-          const t = SUPPORT.brace;
-          const a: [number, number, number] = [px + ax * (P / 2), kneeLow, pz + az * (P / 2)];
-          const e: [number, number, number] = [px + ax * (P / 2 + SUPPORT.knee), under - SUPPORT.beam[1], pz + az * (P / 2 + SUPPORT.knee)];
-          out.push(slopeSlab(a, e, t, t, ax ? 'x' : 'z', role));
-        }
+      const braced = (from: number) => under - from > SUPPORT.kneeDrop && kneeLow - from >= SUPPORT.braceClear;
+      const arms: [number, number, boolean][] = [
+        [1, 0, hang(X, Y - 1) !== hang(X, Y)],
+        [-1, 0, hang(X - 1, Y - 1) !== hang(X - 1, Y)],
+        [0, 1, hang(X - 1, Y) !== hang(X, Y)],
+        [0, -1, hang(X - 1, Y - 1) !== hang(X, Y - 1)],
+      ];
+      for (const [ax, az, on] of arms) {
+        if (!on) continue;
+        const t = SUPPORT.brace;
+        const a: [number, number, number] = [px + ax * (P / 2), kneeLow, pz + az * (P / 2)];
+        const e: [number, number, number] = [px + ax * (P / 2 + SUPPORT.knee), under - SUPPORT.beam[1], pz + az * (P / 2 + SUPPORT.knee)];
+        put(braced(had), braced(foot), () => slopeSlab(a, e, t, t, ax ? 'x' : 'z', role));
       }
     }
     // Beams under the hanging floor's outline, one per straight run, inside it.
@@ -1638,7 +1794,7 @@ function supportParts(b: BuildingData): { parts: BlockPart[]; low: number } {
       flush();
     }
   }
-  return { parts: out, low };
+  return { parts: [...out, ...late], posts, low };
 }
 
 // ---------------------------------------------------------------- a building as a set piece
@@ -1659,6 +1815,30 @@ export function buildingDefinition(id: string, displayName: string, building: Bu
     building,
   };
 }
+
+type Held = Pick<SetPieceDefinition, 'footprint' | 'ports' | 'parts' | 'building'>;
+const mostOnAStorey = (of: (s: BuildingStorey) => readonly unknown[] | undefined) => (d: Held) => Math.max(0, ...(d.building?.storeys ?? []).map((s) => of(s)?.length ?? 0));
+/**
+ * What a map holds of one building, and the words a bigger one is refused with. The numbers are the map format's
+ * (map/schema.ts SetPieceDefinition), counted here by hand: this is asked as the pointer moves in a drag, and the
+ * format's whole check takes about 5 ms on a building of 1,000 parts. longBuildings.test.ts holds the two together.
+ */
+export const BUILDING_LIMITS: readonly { most: number; count: (d: Held) => number; refused: string }[] = [
+  { most: 32, count: (d) => Math.max(...d.footprint.cells.map(([x, y]) => Math.max(Math.abs(x), Math.abs(y)))), refused: 'Too long: a building reaches at most 256 m from where it was started' },
+  { most: 256, count: (d) => d.footprint.cells.length, refused: 'Too big: a building covers at most 256 cells (1,024 bays)' },
+  { most: 8, count: (d) => Math.max(-d.footprint.levels[0], d.footprint.levels[1]), refused: 'Too tall: a building goes at most 8 levels up from where it was started, its roof counted, and 8 down' },
+  { most: 16, count: (d) => d.building?.storeys.length ?? 0, refused: 'Too tall: a building has at most 16 storeys' },
+  { most: 256, count: (d) => d.ports.length, refused: 'Too many ways in: a building has at most 256 doors and openings in its outer walls' },
+  { most: MAX_PARTS, count: (d) => d.parts.length, refused: 'Too many parts: a building has at most 1,024 (every wall, floor, post and rail is one)' },
+  { most: 32, count: mostOnAStorey((s) => s.stairs), refused: 'Too many stairs and ladders: a storey has at most 32' },
+  { most: 256, count: mostOnAStorey((s) => s.decks), refused: 'Too many decks and steps: a storey has at most 256 bays of them' },
+  { most: 256, count: mostOnAStorey((s) => s.holes), refused: 'Too many floor holes: a storey has at most 256' },
+];
+/**
+ * Why a map can't hold a building, in plain words; null when it can. The Build tool and the Structure Designer refuse
+ * such a one: it would be drawn, but the map could then be neither saved nor opened again.
+ */
+export const buildingRefusal = (d: Held): string | null => BUILDING_LIMITS.find((l) => l.count(d) > l.most)?.refused ?? null;
 
 /** Whether a set piece is a building made of parts. */
 export const isBuilding = (def: Pick<SetPieceDefinition, 'building'> | undefined): def is SetPieceDefinition & { building: BuildingData } => !!def?.building;

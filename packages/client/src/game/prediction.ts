@@ -41,6 +41,7 @@ import {
   gunplayWith,
   clampFireMode,
   fireModeCount,
+  TICK_RATE,
   firingOf,
   nextFireMode,
   type Firing,
@@ -239,6 +240,21 @@ export class LocalPlayer {
   iced = false;
   /** A second trigger's own cooldown (AltFire.cooldownTicks), by weapon code: the predicted tick it is ready. */
   private readonly altReady = new Map<number, number>();
+
+  /**
+   * The held gun's second trigger now (touch's Alt button): its own rounds (null: it fires from the magazine or the heat),
+   * whether a press would fire it, and the seconds its own cooldown still runs. Null for one without, on a mounted gun, and
+   * for a melee weapon (the aim button swings that).
+   */
+  altState(): { left: number | null; ready: boolean; wait: number } | null {
+    const def = this.seatGun ? undefined : weaponByCode(this.held);
+    const ammo = this.inventory.get(this.held);
+    if (!def?.alt || !ammo || def.kind === 'melee') return null;
+    const { alt } = def;
+    const wait = alt.cooldownTicks ? Math.max(0, (this.altReady.get(this.held) ?? 0) - this.predTick) / TICK_RATE : 0;
+    const loaded = alt.ammo === 'heat' ? ammo[3] < 100 : (alt.ammo === 'own' ? ammo[2] : ammo[0]) >= alt.cost;
+    return { left: alt.ammo === 'own' ? ammo[2] : null, ready: loaded && wait === 0, wait };
+  }
 
   /** Your body's own speed, jump and stamina (size class and character stats; server values). */
   bodySpeed = 1;
@@ -986,12 +1002,16 @@ export class LocalPlayer {
     if (this.unarmed || (this.state.zip !== undefined && !this.seatGun && !oneHanded(def))) return none;
     if (this.burstLeft > 0) {
       if (--this.burstTimer > 0) return none;
-      if (ready(ammo) === 0 || this.reloadTicks > 0 || this.statusSpeed === 0) {
+      // (As Match.spendRound: a gun with no magazine runs on heat, each round of the burst adding its own.)
+      if ((def.magazine > 0 && ready(ammo) === 0) || (def.heat && ammo[3] >= 100) || this.reloadTicks > 0 || this.statusSpeed === 0) {
         this.burstLeft = 0;
         return none;
       }
-      ammo[0]--;
-      if (!this.seatGun) this.logGun(['spend', 0, 1]);
+      if (def.heat) ammo[3] = Math.min(100, ammo[3] + def.heat.perShot * 100);
+      if (def.magazine > 0) {
+        ammo[0]--;
+        if (!this.seatGun) this.logGun(['spend', 0, 1]);
+      }
       this.burstLeft--;
       this.burstTimer = this.burstEvery || (def.burst?.intervalTicks ?? 1);
       return { shot: this.primaryShot(def, input, ammo, firing), fired: true };

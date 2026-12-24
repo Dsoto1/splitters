@@ -1,0 +1,120 @@
+1 640x360 seat1 BAD  {"says":"Down: back at the next wave","lines":2,"w":533,"top":108,"bottom":212,"box":192,"view":[640,360],"font":"40px","over":{"#spectating":20,"#minimap":76}}
+1 640x360 seat1 BAD  {"says":"Out until the next round","lines":1,"w":589,"top":108,"bottom":160,"box":192,"view":[640,360],"font":"40px","over":{"#minimap":52}}
+1 640x360 seat1 BAD  {"says":"You join at the next round","lines":1,"w":627,"top":108,"bottom":160,"box":192,"view":[640,360],"font":"40px","over":{"#minimap":52}}
+1 640x360 seat1 BAD  {"says":"Out of reinforcements","lines":1,"w":536,"top":108,"bottom":160,"box":192,"view":[640,360],"font":"40px","over":{"#minimap":52}}
+1 640x360 seat1 BAD  {"says":"Respawning…","lines":1,"w":299,"top":108,"bottom":160,"box":192,"view":[640,360],"font":"40px","over":{"#minimap":52}}
+1 667x375 seat1 BAD  {"says":"Down: back at the next wave","lines":1,"w":658,"top":113,"bottom":165,"box":207,"view":[667,375],"font":"40px","over":{"#minimap":52}}
+1 667x375 seat1 BAD  {"says":"Out until the next round","lines":1,"w":589,"top":113,"bottom":165,"box":207,"view":[667,375],"font":"40px","over":{"#minimap":52}}
+1 667x375 seat1 BAD  {"says":"You join at the next round","lines":1,"w":627,"top":113,"bottom":165,"box":207,"view":[667,375],"font":"40px","over":{"#minimap":52}}
+1 667x375 seat1 BAD  {"says":"Out of reinforcements","lines":1,"w":536,"top":113,"bottom":165,"box":207,"view":[667,375],"font":"40px","over":{"#minimap":52}}
+1 667x375 seat1 BAD  {"says":"Respawning…","lines":1,"w":299,"top":113,"bottom":165,"box":207,"view":[667,375],"font":"40px","over":{"#minimap":52}}
+1 844x390 seat1 BAD  {"says":"Down: back at the next wave","lines":1,"w":658,"top":117,"bottom":169,"box":222,"view":[844,390],"font":"40px","over":{"#minimap":52}}
+1 844x390 seat1 BAD  {"says":"Out until the next round","lines":1,"w":589,"top":117,"bottom":169,"box":222,"view":[844,390],"font":"40px","over":{"#minimap":52}}
+1 844x390 seat1 BAD  {"says":"You join at the next round","lines":1,"w":627,"top":117,"bottom":169,"box":222,"view":[844,390],"font":"40px","over":{"#minimap":52}}
+1 844x390 seat1 BAD  {"says":"Out of reinforcements","lines":1,"w":536,"top":117,"bottom":169,"box":222,"view":[844,390],"font":"40px","over":{"#minimap":52}}
+1 844x390 seat1 ok   {"says":"Respawning…","lines":1,"w":299,"top":117,"bottom":169,"box":222,"view":[844,390],"font":"40px","over":{}}
+1 915x412 seat1 BAD  {"says":"Down: back at the next wave","lines":1,"w":658,"top":124,"bottom":176,"box":244,"view":[915,412],"font":"40px","over":{"#minimap":52}}
+1 915x412 seat1 BAD  {"says":"Out until the next round","lines":1,"w":589,"top":124,"bottom":176,"box":244,"view":[915,412],"font":"40px","over":{"#minimap":52,"#feed":39}}
+1 915x412 seat1 BAD  {"says":"You join at the next round","lines":1,"w":627,"top":124,"bottom":176,"box":244,"view":[915,412],"font":"40px","over":{"#minimap":52,"#feed":39}}
+1 915x412 seat1 BAD  {"says":"Out of reinforcements","lines":1,"w":536,"top":124,"bottom":176,"box":244,"view":[915,412],"font":"40px","over":{"#feed":39}}
+1 915x412 seat1 ok   {"says":"Respawning…","lines":1,"w":299,"top":124,"bottom":176,"box":244,"view":[915,412],"font":"40px","over":{}}
+1 1280x720 seat1 ok   {"says":"Down: back at the next wave","lines":1,"w":658,"top":216,"bottom":268,"box":552,"view":[1280,720],"font":"40px","over":{}}
+1 1280x720 seat1 ok   {"says":"Out until the next round","lines":1,"w":589,"top":216,"bottom":268,"box":552,"view":[1280,720],"font":"40px","over":{}}
+1 1280x720 seat1 ok   {"says":"You join at the next round","lines":1,"w":627,"top":216,"bottom":268,"box":552,"view":[1280,720],"font":"40px","over":{}}
+1 1280x720 seat1 ok   {"says":"Out of reinforcements","lines":1,"w":536,"top":216,"bottom":268,"box":552,"view":[1280,720],"font":"40px","over":{}}
+1 1280x720 seat1 ok   {"says":"Respawning…","lines":1,"w":299,"top":216,"bottom":268,"box":552,"view":[1280,720],"font":"40px","over":{}}
+1 390x844 seat1 BAD  {"says":"Down: back at the next wave","lines":2,"w":326,"top":253,"bottom":357,"box":645,"view":[390,844],"font":"40px","over":{}}
+1 390x844 seat1 BAD  {"says":"Out until the next round","lines":2,"w":310,"top":253,"bottom":357,"box":645,"view":[390,844],"font":"40px","over":{}}
+1 390x844 seat1 BAD  {"says":"You join at the next round","lines":2,"w":348,"top":253,"bottom":357,"box":645,"view":[390,844],"font":"40px","over":{}}
+1 390x844 seat1 BAD  {"says":"Out of reinforcements","lines":2,"w":373,"top":253,"bottom":357,"box":645,"view":[390,844],"font":"40px","over":{}}
+1 390x844 seat1 ok   {"says":"Respawning…","lines":1,"w":299,"top":253,"bottom":305,"box":645,"view":[390,844],"font":"40px","over":{}}
+1t 640x360 seat1 BAD  {"says":"Down: back at the next wave","lines":2,"w":533,"top":108,"bottom":212,"box":192,"view":[640,360],"font":"40px","over":{"#spectating":20}}
+1t 640x360 seat1 ok   {"says":"Out until the next round","lines":1,"w":589,"top":108,"bottom":160,"box":192,"view":[640,360],"font":"40px","over":{}}
+1t 640x360 seat1 ok   {"says":"You join at the next round","lines":1,"w":627,"top":108,"bottom":160,"box":192,"view":[640,360],"font":"40px","over":{}}
+1t 640x360 seat1 ok   {"says":"Out of reinforcements","lines":1,"w":536,"top":108,"bottom":160,"box":192,"view":[640,360],"font":"40px","over":{}}
+1t 640x360 seat1 ok   {"says":"Respawning…","lines":1,"w":299,"top":108,"bottom":160,"box":192,"view":[640,360],"font":"40px","over":{}}
+1t 667x375 seat1 ok   {"says":"Down: back at the next wave","lines":1,"w":658,"top":113,"bottom":165,"box":207,"view":[667,375],"font":"40px","over":{}}
+1t 667x375 seat1 ok   {"says":"Out until the next round","lines":1,"w":589,"top":113,"bottom":165,"box":207,"view":[667,375],"font":"40px","over":{}}
+1t 667x375 seat1 ok   {"says":"You join at the next round","lines":1,"w":627,"top":113,"bottom":165,"box":207,"view":[667,375],"font":"40px","over":{}}
+1t 667x375 seat1 ok   {"says":"Out of reinforcements","lines":1,"w":536,"top":113,"bottom":165,"box":207,"view":[667,375],"font":"40px","over":{}}
+1t 667x375 seat1 ok   {"says":"Respawning…","lines":1,"w":299,"top":113,"bottom":165,"box":207,"view":[667,375],"font":"40px","over":{}}
+1t 844x390 seat1 ok   {"says":"Down: back at the next wave","lines":1,"w":658,"top":117,"bottom":169,"box":222,"view":[844,390],"font":"40px","over":{}}
+1t 844x390 seat1 ok   {"says":"Out until the next round","lines":1,"w":589,"top":117,"bottom":169,"box":222,"view":[844,390],"font":"40px","over":{}}
+1t 844x390 seat1 ok   {"says":"You join at the next round","lines":1,"w":627,"top":117,"bottom":169,"box":222,"view":[844,390],"font":"40px","over":{}}
+1t 844x390 seat1 ok   {"says":"Out of reinforcements","lines":1,"w":536,"top":117,"bottom":169,"box":222,"view":[844,390],"font":"40px","over":{}}
+1t 844x390 seat1 ok   {"says":"Respawning…","lines":1,"w":299,"top":117,"bottom":169,"box":222,"view":[844,390],"font":"40px","over":{}}
+1t 915x412 seat1 ok   {"says":"Down: back at the next wave","lines":1,"w":658,"top":124,"bottom":176,"box":244,"view":[915,412],"font":"40px","over":{}}
+1t 915x412 seat1 ok   {"says":"Out until the next round","lines":1,"w":589,"top":124,"bottom":176,"box":244,"view":[915,412],"font":"40px","over":{}}
+1t 915x412 seat1 ok   {"says":"You join at the next round","lines":1,"w":627,"top":124,"bottom":176,"box":244,"view":[915,412],"font":"40px","over":{}}
+1t 915x412 seat1 ok   {"says":"Out of reinforcements","lines":1,"w":536,"top":124,"bottom":176,"box":244,"view":[915,412],"font":"40px","over":{}}
+1t 915x412 seat1 ok   {"says":"Respawning…","lines":1,"w":299,"top":124,"bottom":176,"box":244,"view":[915,412],"font":"40px","over":{}}
+1t 1280x720 seat1 ok   {"says":"Down: back at the next wave","lines":1,"w":658,"top":216,"bottom":268,"box":552,"view":[1280,720],"font":"40px","over":{}}
+1t 1280x720 seat1 ok   {"says":"Out until the next round","lines":1,"w":589,"top":216,"bottom":268,"box":552,"view":[1280,720],"font":"40px","over":{}}
+1t 1280x720 seat1 ok   {"says":"You join at the next round","lines":1,"w":627,"top":216,"bottom":268,"box":552,"view":[1280,720],"font":"40px","over":{}}
+1t 1280x720 seat1 ok   {"says":"Out of reinforcements","lines":1,"w":536,"top":216,"bottom":268,"box":552,"view":[1280,720],"font":"40px","over":{}}
+1t 1280x720 seat1 ok   {"says":"Respawning…","lines":1,"w":299,"top":216,"bottom":268,"box":552,"view":[1280,720],"font":"40px","over":{}}
+1t 390x844 seat1 BAD  {"says":"Down: back at the next wave","lines":2,"w":326,"top":253,"bottom":357,"box":645,"view":[390,844],"font":"40px","over":{}}
+1t 390x844 seat1 BAD  {"says":"Out until the next round","lines":2,"w":310,"top":253,"bottom":357,"box":645,"view":[390,844],"font":"40px","over":{}}
+1t 390x844 seat1 BAD  {"says":"You join at the next round","lines":2,"w":348,"top":253,"bottom":357,"box":645,"view":[390,844],"font":"40px","over":{}}
+1t 390x844 seat1 BAD  {"says":"Out of reinforcements","lines":2,"w":373,"top":253,"bottom":357,"box":645,"view":[390,844],"font":"40px","over":{}}
+1t 390x844 seat1 ok   {"says":"Respawning…","lines":1,"w":299,"top":253,"bottom":305,"box":645,"view":[390,844],"font":"40px","over":{}}
+2 1280x720 seat1 BAD  {"says":"Down: back at the next wave","lines":1,"w":395,"top":151,"bottom":182,"box":192,"view":[1280,360],"font":"24px","over":{"#message":2}}
+2 1280x720 seat2 ok   {"says":"Down: back at the next wave","lines":1,"w":395,"top":152,"bottom":183,"box":192,"view":[1280,360],"font":"24px","over":{}}
+2 1280x720 seat1 BAD  {"says":"Out until the next round","lines":1,"w":354,"top":151,"bottom":182,"box":192,"view":[1280,360],"font":"24px","over":{"#message":2}}
+2 1280x720 seat2 BAD  {"says":"Out until the next round","lines":1,"w":354,"top":152,"bottom":183,"box":192,"view":[1280,360],"font":"24px","over":{"#message":3}}
+2 1280x720 seat1 BAD  {"says":"You join at the next round","lines":1,"w":376,"top":151,"bottom":182,"box":192,"view":[1280,360],"font":"24px","over":{"#message":2}}
+2 1280x720 seat2 BAD  {"says":"You join at the next round","lines":1,"w":376,"top":152,"bottom":183,"box":192,"view":[1280,360],"font":"24px","over":{"#message":3}}
+2 1280x720 seat1 BAD  {"says":"Out of reinforcements","lines":1,"w":322,"top":151,"bottom":182,"box":192,"view":[1280,360],"font":"24px","over":{"#message":2}}
+2 1280x720 seat2 BAD  {"says":"Out of reinforcements","lines":1,"w":322,"top":152,"bottom":183,"box":192,"view":[1280,360],"font":"24px","over":{"#message":3}}
+2 1280x720 seat1 BAD  {"says":"Respawning…","lines":1,"w":179,"top":151,"bottom":182,"box":192,"view":[1280,360],"font":"24px","over":{"#message":2}}
+2 1280x720 seat2 BAD  {"says":"Respawning…","lines":1,"w":179,"top":152,"bottom":183,"box":192,"view":[1280,360],"font":"24px","over":{"#message":3}}
+2 844x390 seat1 BAD  {"says":"Down: back at the next wave","lines":1,"w":395,"top":82,"bottom":113,"box":27,"view":[844,195],"font":"24px","over":{"#message":9}}
+2 844x390 seat2 BAD  {"says":"Down: back at the next wave","lines":1,"w":395,"top":83,"bottom":114,"box":27,"view":[844,195],"font":"24px","over":{"#message":8}}
+2 844x390 seat1 BAD  {"says":"Out until the next round","lines":1,"w":354,"top":82,"bottom":113,"box":27,"view":[844,195],"font":"24px","over":{"#message":9}}
+2 844x390 seat2 BAD  {"says":"Out until the next round","lines":1,"w":354,"top":83,"bottom":114,"box":27,"view":[844,195],"font":"24px","over":{"#message":8}}
+2 844x390 seat1 BAD  {"says":"You join at the next round","lines":1,"w":376,"top":82,"bottom":113,"box":27,"view":[844,195],"font":"24px","over":{"#message":9}}
+2 844x390 seat2 BAD  {"says":"You join at the next round","lines":1,"w":376,"top":83,"bottom":114,"box":27,"view":[844,195],"font":"24px","over":{"#message":8}}
+2 844x390 seat1 BAD  {"says":"Out of reinforcements","lines":1,"w":322,"top":82,"bottom":113,"box":27,"view":[844,195],"font":"24px","over":{"#message":9}}
+2 844x390 seat2 BAD  {"says":"Out of reinforcements","lines":1,"w":322,"top":83,"bottom":114,"box":27,"view":[844,195],"font":"24px","over":{"#message":8}}
+2 844x390 seat1 BAD  {"says":"Respawning…","lines":1,"w":179,"top":82,"bottom":113,"box":27,"view":[844,195],"font":"24px","over":{"#message":9}}
+2 844x390 seat2 BAD  {"says":"Respawning…","lines":1,"w":179,"top":83,"bottom":114,"box":27,"view":[844,195],"font":"24px","over":{"#message":8}}
+4 1280x720 seat1 ok   {"says":"Down: back at the next wave","lines":1,"w":395,"top":151,"bottom":182,"box":192,"view":[640,360],"font":"24px","over":{}}
+4 1280x720 seat2 ok   {"says":"Down: back at the next wave","lines":1,"w":395,"top":151,"bottom":182,"box":192,"view":[640,360],"font":"24px","over":{}}
+4 1280x720 seat3 ok   {"says":"Down: back at the next wave","lines":1,"w":395,"top":151,"bottom":182,"box":192,"view":[640,360],"font":"24px","over":{}}
+4 1280x720 seat4 ok   {"says":"Down: back at the next wave","lines":1,"w":395,"top":151,"bottom":182,"box":192,"view":[640,360],"font":"24px","over":{}}
+4 1280x720 seat1 ok   {"says":"Out until the next round","lines":1,"w":354,"top":151,"bottom":182,"box":192,"view":[640,360],"font":"24px","over":{}}
+4 1280x720 seat2 ok   {"says":"Out until the next round","lines":1,"w":354,"top":151,"bottom":182,"box":192,"view":[640,360],"font":"24px","over":{}}
+4 1280x720 seat3 ok   {"says":"Out until the next round","lines":1,"w":354,"top":151,"bottom":182,"box":192,"view":[640,360],"font":"24px","over":{}}
+4 1280x720 seat4 ok   {"says":"Out until the next round","lines":1,"w":354,"top":151,"bottom":182,"box":192,"view":[640,360],"font":"24px","over":{}}
+4 1280x720 seat1 ok   {"says":"You join at the next round","lines":1,"w":376,"top":151,"bottom":182,"box":192,"view":[640,360],"font":"24px","over":{}}
+4 1280x720 seat2 ok   {"says":"You join at the next round","lines":1,"w":376,"top":151,"bottom":182,"box":192,"view":[640,360],"font":"24px","over":{}}
+4 1280x720 seat3 ok   {"says":"You join at the next round","lines":1,"w":376,"top":151,"bottom":182,"box":192,"view":[640,360],"font":"24px","over":{}}
+4 1280x720 seat4 ok   {"says":"You join at the next round","lines":1,"w":376,"top":151,"bottom":182,"box":192,"view":[640,360],"font":"24px","over":{}}
+4 1280x720 seat1 ok   {"says":"Out of reinforcements","lines":1,"w":322,"top":151,"bottom":182,"box":192,"view":[640,360],"font":"24px","over":{}}
+4 1280x720 seat2 ok   {"says":"Out of reinforcements","lines":1,"w":322,"top":151,"bottom":182,"box":192,"view":[640,360],"font":"24px","over":{}}
+4 1280x720 seat3 ok   {"says":"Out of reinforcements","lines":1,"w":322,"top":151,"bottom":182,"box":192,"view":[640,360],"font":"24px","over":{}}
+4 1280x720 seat4 ok   {"says":"Out of reinforcements","lines":1,"w":322,"top":151,"bottom":182,"box":192,"view":[640,360],"font":"24px","over":{}}
+4 1280x720 seat1 ok   {"says":"Respawning…","lines":1,"w":179,"top":151,"bottom":182,"box":192,"view":[640,360],"font":"24px","over":{}}
+4 1280x720 seat2 ok   {"says":"Respawning…","lines":1,"w":179,"top":151,"bottom":182,"box":192,"view":[640,360],"font":"24px","over":{}}
+4 1280x720 seat3 ok   {"says":"Respawning…","lines":1,"w":179,"top":151,"bottom":182,"box":192,"view":[640,360],"font":"24px","over":{}}
+4 1280x720 seat4 ok   {"says":"Respawning…","lines":1,"w":179,"top":151,"bottom":182,"box":192,"view":[640,360],"font":"24px","over":{}}
+4 844x390 seat1 BAD  {"says":"Down: back at the next wave","lines":1,"w":395,"top":82,"bottom":113,"box":-4,"view":[422,195],"font":"24px","over":{"#message":9}}
+4 844x390 seat2 BAD  {"says":"Down: back at the next wave","lines":1,"w":395,"top":82,"bottom":113,"box":-4,"view":[422,195],"font":"24px","over":{"#message":9}}
+4 844x390 seat3 BAD  {"says":"Down: back at the next wave","lines":1,"w":395,"top":82,"bottom":113,"box":-4,"view":[422,195],"font":"24px","over":{"#message":9}}
+4 844x390 seat4 BAD  {"says":"Down: back at the next wave","lines":1,"w":395,"top":82,"bottom":113,"box":-4,"view":[422,195],"font":"24px","over":{"#message":9}}
+4 844x390 seat1 BAD  {"says":"Out until the next round","lines":1,"w":354,"top":82,"bottom":113,"box":-4,"view":[422,195],"font":"24px","over":{"#message":9}}
+4 844x390 seat2 BAD  {"says":"Out until the next round","lines":1,"w":354,"top":82,"bottom":113,"box":-4,"view":[422,195],"font":"24px","over":{"#message":9}}
+4 844x390 seat3 BAD  {"says":"Out until the next round","lines":1,"w":354,"top":82,"bottom":113,"box":-4,"view":[422,195],"font":"24px","over":{"#message":9}}
+4 844x390 seat4 BAD  {"says":"Out until the next round","lines":1,"w":354,"top":82,"bottom":113,"box":-4,"view":[422,195],"font":"24px","over":{"#message":9}}
+4 844x390 seat1 BAD  {"says":"You join at the next round","lines":1,"w":376,"top":82,"bottom":113,"box":-4,"view":[422,195],"font":"24px","over":{"#message":9}}
+4 844x390 seat2 BAD  {"says":"You join at the next round","lines":1,"w":376,"top":82,"bottom":113,"box":-4,"view":[422,195],"font":"24px","over":{"#message":9}}
+4 844x390 seat3 BAD  {"says":"You join at the next round","lines":1,"w":376,"top":82,"bottom":113,"box":-4,"view":[422,195],"font":"24px","over":{"#message":9}}
+4 844x390 seat4 BAD  {"says":"You join at the next round","lines":1,"w":376,"top":82,"bottom":113,"box":-4,"view":[422,195],"font":"24px","over":{"#message":9}}
+4 844x390 seat1 BAD  {"says":"Out of reinforcements","lines":1,"w":322,"top":82,"bottom":113,"box":-4,"view":[422,195],"font":"24px","over":{"#message":9}}
+4 844x390 seat2 BAD  {"says":"Out of reinforcements","lines":1,"w":322,"top":82,"bottom":113,"box":-4,"view":[422,195],"font":"24px","over":{"#message":9}}
+4 844x390 seat3 BAD  {"says":"Out of reinforcements","lines":1,"w":322,"top":82,"bottom":113,"box":-4,"view":[422,195],"font":"24px","over":{"#message":9}}
+4 844x390 seat4 BAD  {"says":"Out of reinforcements","lines":1,"w":322,"top":82,"bottom":113,"box":-4,"view":[422,195],"font":"24px","over":{"#message":9}}
+4 844x390 seat1 BAD  {"says":"Respawning…","lines":1,"w":179,"top":82,"bottom":113,"box":-4,"view":[422,195],"font":"24px","over":{"#message":9}}
+4 844x390 seat2 BAD  {"says":"Respawning…","lines":1,"w":179,"top":82,"bottom":113,"box":-4,"view":[422,195],"font":"24px","over":{"#message":9}}
+4 844x390 seat3 BAD  {"says":"Respawning…","lines":1,"w":179,"top":82,"bottom":113,"box":-4,"view":[422,195],"font":"24px","over":{"#message":9}}
+4 844x390 seat4 BAD  {"says":"Respawning…","lines":1,"w":179,"top":82,"bottom":113,"box":-4,"view":[422,195],"font":"24px","over":{"#message":9}}

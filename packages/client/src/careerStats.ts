@@ -1,6 +1,6 @@
 import { type Profile, addMatch, careerRankPoints, cleanEmblemCode, cleanFinds, emptyCareer, hasTitle, lockOf, readCareer, trackedSummary, unlockByKey, type Career, type MatchSummary, type Unlock, type UnlockKind, type UnlockProgress } from '@tiletrigger/shared';
 import { testMode } from './testMode.ts';
-import { myStoryProgress, syncStoryProgress } from './campaign/storyProgress.ts';
+import { myStoryProgress, sendStory, setStorySender, syncStoryProgress } from './campaign/storyProgress.ts';
 import { currentAccount } from './account.ts';
 import { myOptics, onOpticsChange, replaceMyOptics } from './opticPrefs.ts';
 import { myKeys, onBindingsChange, replaceMyKeys } from './game/keyBindings.ts';
@@ -61,12 +61,30 @@ function write(key: string, v: unknown): boolean {
 /** This browser's (guest) career. */
 export const localCareer = (): Career => readCareer(read(CAREER_KEY)) ?? emptyCareer();
 
-/** Your career and where it's kept: on your account (signed in, once the profile is loaded), else in this browser. */
+/**
+ * Your career and where it's kept: on your account (signed in: the loaded profile's, else the one the hub gave last),
+ * else in this browser.
+ */
 export function myCareer(): { career: Career; where: 'account' | 'browser' } {
-  const p = currentAccount() ? cachedProfile() : null;
-  if (!p) return { career: localCareer(), where: 'browser' };
+  const who = currentAccount();
+  const hubs = who ? (cachedProfile()?.career ?? lastKnown(who.sub)) : null;
+  if (!who || !hubs) return { career: localCareer(), where: 'browser' };
   // Matches still waiting for the hub count already (the hub adds them when it can).
-  return { career: pendingFor(currentAccount()!.sub).reduce((c, w) => addMatch(c, w.m), p.career), where: 'account' };
+  return { career: pendingFor(who.sub).reduce((c, w) => addMatch(c, w.m), hubs), where: 'account' };
+}
+
+/**
+ * The career the hub gave last for an account, kept in this browser (SV13): what counts while the profile can't be
+ * loaded (the page opened with the hub out of reach), so what the account earned isn't locked and shown as a guest's.
+ * Only read here: it is never sent to the hub and never joined into the guest's career.
+ */
+const lastKnown = (sub: string): Career | null => readCareer(read(own(sub).known));
+/** The hub gave this account's career: the page's profile has it, and this browser keeps it. */
+function hubCareer(sub: string, career: Career): void {
+  if (currentAccount()?.sub === sub) setCachedCareer(career);
+  // (Storage full: the copy from before stays; nothing of yours is lost with it, so the profile's note needn't say so.)
+  const key = own(sub).known;
+  if (!write(key, career)) notWritten.delete(key);
 }
 
 /**
@@ -94,9 +112,9 @@ function mirrorFor(sub: string): Career {
  * id inside) move to their account's keys the first time any is read, and again whenever an older page still open
  * writes one: matches appended, finds joined, the mirror with more matches kept. Nothing is dropped.
  */
-function own(sub: string): { pending: string; mirror: string; finds: string; started: string } {
+function own(sub: string): { pending: string; mirror: string; finds: string; started: string; known: string } {
   moveOldKeys();
-  return { pending: `${PENDING_KEY}.${sub}`, mirror: `${MIRROR_KEY}.${sub}`, finds: `${ACCOUNT_FINDS_KEY}.${sub}`, started: `${CAREER_KEY}.started.${sub}` };
+  return { pending: `${PENDING_KEY}.${sub}`, mirror: `${MIRROR_KEY}.${sub}`, finds: `${ACCOUNT_FINDS_KEY}.${sub}`, started: `${CAREER_KEY}.started.${sub}`, known: `${CAREER_KEY}.known.${sub}` };
 }
 function moveOldKeys(): void {
   const pending = read(PENDING_KEY) as { sub?: unknown } | null;
@@ -278,8 +296,11 @@ function sendPending(sub: string): Promise<void> {
 }
 
 async function drain(sub: string): Promise<void> {
+  let storyWaits = false;
   do {
     again.delete(sub);
+    if (currentAccount()?.sub !== sub) return;
+    storyWaits = !(await storySent(sub));
     for (;;) {
       if (currentAccount()?.sub !== sub) return;
       const head = pendingFor(sub)[0];
@@ -292,7 +313,7 @@ async function drain(sub: string): Promise<void> {
       }
       try {
         // With its id (SV03): a hub that has it already answers without counting it again.
-        setCachedCareer(await post('profile/match', { ...head.m, id: head.id, ...(head.since !== undefined ? { since: head.since } : {}) }));
+        hubCareer(sub, await post('profile/match', { ...head.m, id: head.id, ...(head.since !== undefined ? { since: head.since } : {}) }));
         retryStep = 0;
       } catch (e) {
         if (!refused(e)) return retryLater(sub);
@@ -300,7 +321,29 @@ async function drain(sub: string): Promise<void> {
       ackPending(sub, head.id);
     }
   } while (again.has(sub));
+  if (storyWaits) retryLater(sub);
 }
+
+/**
+ * The Story wins the account lacks go with the matches (SV14): false when they still wait (tried again as a match is).
+ * One the hub refuses for good isn't sent again before the next win or page. The matches don't wait for them.
+ */
+async function storySent(sub: string): Promise<boolean> {
+  const known = cachedProfile();
+  try {
+    if (await sendStory(sub)) retryStep = 0;
+  } catch (e) {
+    if (!refused(e)) return false;
+  }
+  // The profile a page opened with the hub away couldn't load: what the hub has counts from here.
+  const p = known ? null : cachedProfile();
+  if (p && currentAccount()?.sub === sub) {
+    keepStart(sub, p.careerResetAt);
+    hubCareer(sub, p.career);
+  }
+  return true;
+}
+setStorySender((sub) => sendPending(sub));
 
 function retryLater(sub: string): void {
   waitFor(sub, RETRY_MS[Math.min(retryStep++, RETRY_MS.length - 1)]!);
@@ -338,7 +381,7 @@ function otherTab(key: string | null, oldValue: string | null, newValue: string 
     }
   };
   const now = new Set(ids(newValue));
-  if (ids(oldValue).some((id) => !now.has(id) && !ackedHere.has(id))) void refreshProfile();
+  if (ids(oldValue).some((id) => !now.has(id) && !ackedHere.has(id))) void refreshProfile().then((p) => p && hubCareer(who.sub, p.career));
 }
 if (typeof addEventListener === 'function') addEventListener('storage', (e: StorageEvent) => otherTab(e.key, e.oldValue, e.newValue));
 
@@ -385,7 +428,7 @@ export async function startFresh(): Promise<void> {
     career = after.career;
     started = after.careerResetAt;
   }
-  setCachedCareer(career);
+  hubCareer(who.sub, career);
   keepStart(who.sub, started);
   // This account's copies only (SV04): another account's waiting matches and finds here stay as they are.
   const keys = own(who.sub);
@@ -418,7 +461,11 @@ export const matchOwner = (): string | null => currentAccount()?.sub ?? null;
  */
 export function startMatch(): string | null {
   const owner = matchOwner();
-  if (owner) void refreshProfile().then((p) => p && currentAccount()?.sub === owner && keepStart(owner, p.careerResetAt));
+  if (owner) void refreshProfile().then((p) => {
+    if (!p || currentAccount()?.sub !== owner) return;
+    keepStart(owner, p.careerResetAt);
+    hubCareer(owner, p.career);
+  });
   return owner;
 }
 
@@ -457,7 +504,7 @@ async function adoptGuestCareer(sub: string, profile: Profile): Promise<void> {
     if (waiting && /career already/.test((e as Error).message) && has.matches >= guest.matches) career = has;
     else return void write(TRANSFER_KEY, null);
   }
-  setCachedCareer(career);
+  hubCareer(sub, career);
   // The guest's prize finds go with their career (kept in this browser for the account: the hub keeps none); off
   // the guest's list only once the account's has them (storage full: both keep them).
   const finds = cleanFinds(read(FINDS_KEY));
@@ -477,8 +524,10 @@ export async function syncCareer(): Promise<void> {
   const who = currentAccount();
   if (!who) return;
   const p = cachedProfile() ?? (await loadProfile());
-  if (!p) return;
+  // Out of reach: what an earlier page left waiting is tried again from here (SV14).
+  if (!p) return void sendPending(who.sub);
   keepStart(who.sub, p.careerResetAt);
+  hubCareer(who.sub, p.career);
   await adoptGuestCareer(who.sub, p);
   await sendPending(who.sub);
   // This browser's Story copy and the account's in step too (a guest's copy moves onto the account once: SV10).

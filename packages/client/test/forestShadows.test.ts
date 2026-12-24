@@ -21,6 +21,7 @@ vi.mock('../src/environment/envModels.ts', async (real) => ({
   loadEnvModel: async (): Promise<EnvModel> => ({
     levels: [0, 30, 70, 140].map((distance, i) => ({ distance, crossed: i === 3, parts: [{ material: 'env.bark', data: CreateBoxVertexData({ size: 1 }), wind: null, sideOrientation: 0, texture: null }] })),
     triangles: [12, 12, 12, 12],
+    dispose: () => {},
   }),
 }));
 const { BorderVisuals } = await import('../src/borderVisuals.ts');

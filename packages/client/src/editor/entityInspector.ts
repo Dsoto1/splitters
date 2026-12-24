@@ -13,7 +13,6 @@ import {
   CORE_ITEMS,
   isWeaponHidden,
   type ItemDefinition,
-  CORE_PROPS,
   CORE_WEAPONS,
   coreMaterials,
   DESTRUCTIBLE_MODELS,
@@ -61,7 +60,6 @@ import {
   NPC_ROLE_SPECS,
   NPC_ROLES,
   PLAYER,
-  PROP_CATEGORIES,
   rosterSize,
   sectorOrders,
   SQUAD_ORDERS,
@@ -100,9 +98,11 @@ import {
 } from '@tiletrigger/shared';
 import { envRendererOn } from '../environment/envFlag.ts';
 import { PORTAL_LOOKS } from '../game/fixtureFx.ts';
+import { keyFor } from '../game/keyBindings.ts';
 import { LIQUID_LOOKS } from '../game/scenarioVisuals.ts';
 import type { EditorApp } from './editorApp.ts';
 import { button, fillWhenOpened, h2, numberInput, row, small, type ChoiceGroups } from './editorDom.ts';
+import { offeredProps } from './paletteCatalog.ts';
 import { pathLabel } from './pathTool.ts';
 import { ruleStarter } from './ruleStarter.ts';
 
@@ -176,7 +176,8 @@ export class EntityInspector {
     switch (e.kind) {
       case 'prop': {
         const model = document.createElement('select');
-        const models: ChoiceGroups = PROP_CATEGORIES.map((category) => [category, CORE_PROPS.filter((d) => d.category === category).map((def) => [def.displayName, def.id])]);
+        // What the palette offers, and this piece's own model (it may be a retired one).
+        const models: ChoiceGroups = offeredProps(e.model).map(([category, props]) => [category, props.map((def) => [def.displayName, def.id])]);
         // Environment species (the procedural environment's preview): listed when the map has one or with ?env=1.
         const species = getEnvSpecies(e.model);
         if (species || envRendererOn()) models.push(['Environment (preview)', ENV_SPECIES.map((s) => [s.displayName, s.id])]);
@@ -285,8 +286,8 @@ export class EntityInspector {
         toggle('Opens by itself', e.auto, (v) => ({ auto: v }));
         toggle('Locked', e.locked, (v) => ({ locked: v }));
         toggle('Starts open', e.startOpen, (v) => ({ startOpen: v }));
-        el.append(small(e.auto ? 'Slides open when a player comes close (unless locked).' : 'Players press E to open it, or logic opens it.'));
-        teamFilter(e.team, 'opens it by walking up or pressing E (logic still opens it for everyone); bots of other teams path round it');
+        el.append(small(e.auto ? 'Slides open when a player comes close (unless locked).' : `Players press ${keyFor('use')} to open it, or logic opens it.`));
+        teamFilter(e.team, `opens it by walking up or pressing ${keyFor('use')} (logic still opens it for everyone); bots of other teams path round it`);
         break;
       }
       case 'button':
@@ -579,7 +580,7 @@ export class EntityInspector {
       }
       case 'hostage':
         number('Facing (°)', Math.round((e.yaw * 180) / Math.PI), 15, (v) => ({ yaw: (v * Math.PI) / 180 }));
-        el.append(small('Hostage Rescue: a hostage waits here each round. Rescuers (the first team) press E beside it and lead it to a Rescue Zone; rescuing half of them wins the round.'));
+        el.append(small(`Hostage Rescue: a hostage waits here each round. Rescuers (the first team) press ${keyFor('use')} beside it and lead it to a Rescue Zone; rescuing half of them wins the round.`));
         break;
       case 'rescue':
         number('Radius (m)', e.radius, 0.5, (v) => ({ radius: clamp(v, 2, 12) }));
@@ -621,7 +622,7 @@ export class EntityInspector {
         const run = Math.hypot(e.end[0], e.end[2]);
         const len = Math.hypot(e.end[0], e.end[1], e.end[2]);
         const slope = Math.round((Math.atan2(e.end[1], run) * 180) / Math.PI);
-        el.append(small(`${len.toFixed(1)} m, ${slope === 0 ? 'level' : slope < 0 ? `${-slope}° downhill` : `${slope}° uphill`}, about ${Math.max(1, Math.round(len / e.speed))} s a ride. Players press E under either post (or the cable) to grab it, ride to the far end${e.twoWay ? ' (or back)' : ''}, and jump or E to let go. Sidearms and blades fire on the way; bots use it as a shortcut.`));
+        el.append(small(`${len.toFixed(1)} m, ${slope === 0 ? 'level' : slope < 0 ? `${-slope}° downhill` : `${slope}° uphill`}, about ${Math.max(1, Math.round(len / e.speed))} s a ride. Players press ${keyFor('use')} under either post (or the cable) to grab it, ride to the far end${e.twoWay ? ' (or back)' : ''}, and jump or press ${keyFor('use')} to let go. Sidearms and blades fire on the way; bots use it as a shortcut.`));
         break;
       }
       case 'ladder':
@@ -702,7 +703,7 @@ export class EntityInspector {
         }
         number('Respawn (s)', e.respawnSeconds ?? def.respawnSeconds, 5, (v) => ({ respawnSeconds: Math.max(5, Math.min(600, v)) }));
         const seats = def.seats.length ? def.seats.map((s) => `${s.label}${s.weapon ? ` (${CORE_WEAPONS[s.weapon]?.displayName})` : ''}`).join(', ') : 'none: it fires on its own';
-        el.append(small(`${def.blurb}. Seats: ${seats}. Health ${def.health}. Players get in and out with E.`));
+        el.append(small(`${def.blurb}. Seats: ${seats}. Health ${def.health}. Players get in and out with ${keyFor('use')}.`));
         break;
       }
       case 'airplane': {

@@ -1,0 +1,26 @@
+import json,sys,glob,math,collections
+import os; S=os.environ['LAB']+'/'
+out=sys.argv[1]; labels=sys.argv[2].split(',') if len(sys.argv)>2 else ['old','new']
+R={v:[json.loads(l) for p in sorted(glob.glob(S+out+'-'+v+'-[0-9].jsonl')) for l in open(p)] for v in labels}
+def pct(rows,f): return 100*sum(1 for r in rows if f(r))/max(1,len(rows))
+def mean(x): x=list(x); return sum(x)/max(1,len(x))
+for v in labels:
+    rows=[r for r in R[v] if not r['cut']]; A=[r for r in rows if 'after' in r]
+    print(f"{v}: {len(rows)} starts, dead within 3 s {pct(rows,lambda r:r['life']<3):.1f} %, 5 s {pct(rows,lambda r:r['life']<5):.1f} % | at the pick: nearest {mean(r['in']['near'] for r in rows if r['in']['near']<90):.1f} m, seen by any {pct(rows,lambda r:r['in']['seen']>0):.0f} % | once all are in: nearest {mean(r['after']['near'] for r in A):.1f} m, under 12 m {pct(A,lambda r:r['after']['near']<12):.0f} %, seen by {mean(r['after']['all'] for r in A):.2f}, by none {pct(A,lambda r:r['after']['all']==0):.0f} %, mates within 10 m {mean(r['after']['mates'] for r in A):.2f} | beside {pct(rows,lambda r:r['how']=='beside'):.0f} %")
+    by=collections.defaultdict(list)
+    for r in A: by[min(3,int(r['after']['near']//10))].append(r)
+    print('   dead within 5 s by nearest enemy once all are in:', ', '.join(f"{k*10}-{k*10+10 if k<3 else ''} m: {pct(x,lambda r:r['life']<5):.0f} % of {len(x)}" for k,x in sorted(by.items())))
+    by=collections.defaultdict(list)
+    for r in A: by[min(6,r['after']['all'])].append(r)
+    print('   by how many see it:', ', '.join(f"{k}: {pct(x,lambda r:r['life']<5):.0f} % of {len(x)}" for k,x in sorted(by.items())))
+    by=collections.defaultdict(list)
+    for r in rows: by[r['order']//2].append(r)
+    print('   by order (pairs):', ', '.join(f"{k*2}: {pct(x,lambda r:r['life']<5):.0f} %/{mean(q['in']['near'] for q in x if q['in']['near']<90):.0f} m/{mean(q['in']['seen'] for q in x):.1f}" for k,x in sorted(by.items())))
+# per match
+if len(labels)>1:
+    ds=[]
+    seeds=sorted({r['seed'] for v in labels for r in R[v]})
+    for sd in seeds:
+        a,b=[[r for r in R[v] if r['seed']==sd and not r['cut']] for v in labels[:2]]
+        if a and b: ds.append(pct(b,lambda r:r['life']<5)-pct(a,lambda r:r['life']<5))
+    m=mean(ds); sd=math.sqrt(sum((x-m)**2 for x in ds)/max(1,len(ds)-1)); print(f"per match, {labels[1]} minus {labels[0]}: {m:+.1f} ± {1.96*sd/math.sqrt(len(ds)):.1f} points over {len(ds)} pairs")

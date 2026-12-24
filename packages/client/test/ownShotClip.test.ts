@@ -4,6 +4,7 @@ import { Match, initNavigation } from '@tiletrigger/shared/match';
 import { makeMap } from '../../shared/test/helpers.ts';
 import { SHOT_OVERLAY_REACH } from '../src/game/animLod.ts';
 import { LocalPlayer } from '../src/game/prediction.ts';
+import { OwnStar } from '../src/game/muzzleVisuals.ts';
 import { GameView } from '../src/game/view.ts';
 
 // Reduce flashing, and the muzzle attachment's flash (null: the loadout's own), as each case sets them.
@@ -27,7 +28,7 @@ function rig(seats = 1) {
   const clips: string[] = [];
   const avatar = { anim: { trigger: (c: string) => clips.push(c) }, root: { position: { x: 0, y: 0, z: 0 } }, muzzle: {}, hiddenSelf: false };
   const flash = { scaling: { setAll: () => {} }, rotation: {}, material: {} };
-  const seat = { index: 0, firstPersonEye: false, viewRoot: { isEnabled: () => false }, flashGate: { allow: vi.fn(() => true) }, kickAmount: 0, kickAmount2: 0, flashRig: { fire: () => true }, flashRig2: { fire: () => true }, flash, flash2: flash };
+  const seat = { index: 0, firstPersonEye: false, viewRoot: { isEnabled: () => false }, flashGate: { allow: vi.fn(() => true) }, kickAmount: 0, kickAmount2: 0, flashRig: { fire: () => true }, flashRig2: { fire: () => true }, flash, flash2: flash, ownStar: new OwnStar(), ownStar2: new OwnStar() };
   const view = Object.create(GameView.prototype) as GameView;
   const remoteFlash = vi.fn();
   Object.assign(view, {
@@ -72,6 +73,31 @@ describe("your own shots' clip on your character in third person", () => {
     expect(r.clips).toEqual(['melee']);
     r.shoot('core.battle_axe', true);
     expect(r.clips).toEqual(['melee', 'shoot']);
+  });
+
+  it("a thrown spear plays the shot alone, as it does on everyone else's body", () => {
+    const r = rig();
+    r.shoot('core.spear', true);
+    expect(r.clips).toEqual(['shoot']);
+  });
+
+  it('a gun that launches a projectile plays the shot, once a pull however many it launches; one on a mount leaves the hand gun alone', () => {
+    for (const id of ['core.rockets', 'core.nailgun', 'core.swarm', 'core.arena_disc']) {
+      const r = rig();
+      for (let i = 0; i < 3; i++) r.shoot(id, false, { off: false, tick: i * 60, paired: false });
+      expect(r.clips, id).toEqual(['shoot', 'shoot', 'shoot']);
+    }
+    for (const id of ['core.tank_cannon', 'core.mount_rockets', 'core.speeder_guns']) {
+      const r = rig();
+      r.shoot(id);
+      expect(r.clips, id).toEqual([]);
+      // (Its flash in third person stays where it is today: MOUNT-FLASH.)
+      expect(r.remoteFlash, id).toHaveBeenCalledTimes(1);
+    }
+    // A mounted gun with bullets as before.
+    const mg = rig();
+    mg.shoot('core.mount_mg');
+    expect(mg.clips).toEqual(['shoot']);
   });
 
   it('none alone in first person, scoped or not, nor by the quick swing with no slot', () => {
@@ -185,6 +211,6 @@ describe("every weapon: your own clips are as many as the match's word plays for
       if (akimboOf(def)) rows[`${def.id} pair`] = fire(def.id, BUTTON_FIRE | BUTTON_ALT, true);
     }
     for (const [id, r] of Object.entries(rows)) expect(r.own, id).toBe(r.others);
-    for (const id of ['core.rifle', 'core.shotgun', 'core.railgun', 'core.lumen', 'core.repulsion', 'core.rifle alt', 'core.battle_axe alt', 'core.pistol pair']) expect(rows[id]!.own, id).toBeGreaterThan(0);
+    for (const id of [...WEAPONS_BY_SLOT.filter((w) => w.kind === 'projectile').map((w) => w.id), 'core.rifle', 'core.shotgun', 'core.railgun', 'core.lumen', 'core.repulsion', 'core.rifle alt', 'core.battle_axe alt', 'core.pistol pair']) expect(rows[id]!.own, id).toBeGreaterThan(0);
   }, 60_000);
 });

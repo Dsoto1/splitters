@@ -1,0 +1,109 @@
+diff --git a/packages/shared/src/sim/match.ts b/packages/shared/src/sim/match.ts
+index c654791c2..a05471f01 100644
+--- a/packages/shared/src/sim/match.ts
++++ b/packages/shared/src/sim/match.ts
+@@ -2453,6 +2453,7 @@ export class Match {
+         else if (w && w.faction === c.faction) {
+           this.wantPlace.delete(slot);
+           this.mode?.sitsIn?.(w);
++          this.placeUsed = true;
+           return this.comeInAfter(w, after);
+         }
+       }
+@@ -2486,12 +2487,17 @@ export class Match {
+     } else if (c.faction && this.mode?.livesFixed?.(c.faction) && !(left?.due && !this.mode.roundToPlay) && this.combatants().some((o) => o !== c && o.faction === c.faction)) {
+       // (Breakthrough's empty pool: whoever is back has a place someone standing gives up too, but no sooner than after a death.)
+       const after = left && sitting === null ? this.rules.respawnDelayTicks : 0;
+-      if (!fell && this.takePlace(c.faction, 'up')) return this.comeInAfter(c, after);
++      if (!fell && this.takePlace(c.faction, 'up')) {
++        if (c.kind !== 'bot') this.useDue(c.faction);
++        return this.comeInAfter(c, after);
++      }
+       if (!fell) this.wantPlace.set(c.slot, { tick: this.tick, after });
+       this.sitOut(c);
+       return this.mode.sitsOut?.(c);
+     }
+     if (!left || this.mode?.roundToPlay || this.zombies) return this.comeInNow(c);
++    // (Back in the tick they left: nobody else has the place they gave up.)
++    if (left.due && left.since === this.tick) this.takePlace(c.faction, 'up');
+     this.sitOut(c);
+     c.respawnTick = this.tick + (this.mode?.comesBack?.(c, !!left.due) ?? this.rules.respawnDelayTicks);
+   }
+@@ -2509,10 +2515,17 @@ export class Match {
+     c.respawnTick = this.tick + ticks;
+   }
+ 
+-  private comeInNow(c: Combatant): void {
+-    // A bot in the place of someone whose respawn was running has used it (Spectator.due).
+-    const s = c.kind === 'bot' ? [...this.spectators.values()].find((o) => o.due && o.since === this.tick && o.team === (c.faction ?? undefined)) : undefined;
++  /** Somebody has the place of a player of `side` who left this tick with their respawn running: it is used (Spectator.due). */
++  private useDue(side: string | null): void {
++    const s = [...this.spectators.values()].find((o) => o.due && o.since === this.tick && o.team === (side ?? undefined));
+     if (s) s.due = false;
++  }
++
++  /** The place given up last went to somebody who waited for it (vacate). */
++  private placeUsed = false;
++
++  private comeInNow(c: Combatant): void {
++    if (c.kind === 'bot') this.useDue(c.faction);
+     this.spawnOrQueue(c);
+   }
+ 
+@@ -2798,7 +2811,9 @@ export class Match {
+     }
+     // Their client stays loaded: a spectator counts for the start gate as a player does.
+     const loaded = this.readySlots.has(slot);
++    this.placeUsed = false;
+     this.remove(slot);
++    if (this.placeUsed) delete s.due;
+     this.spectators.set(slot, s);
+     if (loaded) this.readySlots.add(slot);
+     // Watching counts as being there (camera input: noteActivity); the clock starts now.
+diff --git a/packages/shared/test/joinAgain.test.ts b/packages/shared/test/joinAgain.test.ts
+index c0501d4f9..daee5e812 100644
+--- a/packages/shared/test/joinAgain.test.ts
++++ b/packages/shared/test/joinAgain.test.ts
+@@ -333,6 +333,42 @@ describe('Breakthrough: joining again', () => {
+     expect([g.mode.fallen.length, g.mode.fallen.at(-1)]).toEqual([2, c.slot]);
+   });
+ 
++  /** Who has a life on the attack, and whoever watches with a respawn paid for: nobody's coming or going makes them more. */
++  const lives = (g: ReturnType<typeof push>) => g.attackers().filter((c) => g.m.hasLife(c)).length;
++
++  it('someone who is out and someone whose respawn is running watch in the same tick: the bot that waited has that respawn, nobody else', () => {
++    const g = push('attack', 5);
++    const pal = g.m.takeOverBot('pal', undefined, undefined, g.mode.attackers)!;
++    kill(g.m, pal);
++    g.mode.pool = 0;
++    kill(g.m, g.me);
++    g.step(2);
++    expect([lives(g), g.mode.fallen]).toEqual([2, [g.me.slot]]);
++    g.filler.spectate(g.me.slot, FILL);
++    g.filler.spectate(pal.slot, FILL);
++    g.step(2);
++    expect(lives(g)).toBe(2);
++    g.filler.rejoin(pal.slot, FILL);
++    g.step(g.delay + 2);
++    expect([lives(g), g.attackers().length, g.mode.fallen.length]).toEqual([2, 3, 1]);
++  });
++
++  it.each(['someone else joins', 'they are back at once, then someone else joins'])('no bots, a respawn is running as its player leaves, and in the same tick %s: one life', (how) => {
++    const g = push('attack', 5, false);
++    const pal = g.m.takeOverBot('pal', undefined, undefined, g.mode.attackers)!;
++    kill(g.m, pal);
++    g.mode.pool = 0;
++    g.m.spectate(g.me.slot);
++    g.step(2);
++    expect(lives(g)).toBe(2);
++    g.m.spectate(pal.slot);
++    if (how.startsWith('they')) g.m.joinFromSpectating(pal.slot);
++    g.m.joinFromSpectating(g.me.slot);
++    if (!how.startsWith('they')) g.m.joinFromSpectating(pal.slot);
++    g.step(g.delay + 2);
++    expect([lives(g), g.up(), g.mode.fallen.length]).toEqual([2, 2, 1]);
++  });
++
+   it('a respawn paid for in one round is none in the next, the sides changed', () => {
+     const g = push('defend', 10, false);
+     kill(g.m, g.me);

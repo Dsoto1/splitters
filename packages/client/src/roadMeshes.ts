@@ -6,13 +6,19 @@ import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { PATH_LOOKS, coreMaterials, pathBaseLift, pathDrawLevels, pathDrawn, racePath, roadStrip, roadSurfaceY, trackGeometry, type MapDocument } from '@tiletrigger/shared';
 import type { MapStyler } from './mapMeshes.ts';
+import { ribbonTriangles, type RibbonGround, type RibbonRows, type RibbonTriangles } from './ribbonTriangles.ts';
+import type { FloorsOverWalks, RibbonMesh } from './underFloors.ts';
 
 /**
- * Depth-buffer steps (polygon offset units) a path of this draw rank is pulled toward the camera, on top of its
- * height step: overlapping ribbons at the same height on flat ground are exactly coplanar, and only this keeps
- * the later one on top at any distance. Rank 0 is as before (none).
+ * The depth bias (polygon offset) a walk or road of this draw rank is drawn with (docs/LOOK.md, "No flicker: walks and
+ * roads"); `on` it: 1 its painted lines and kerbs, 2 the start line.
+ * - Along the view its height (pathDrawLevels) keeps it over the ground, and there is no slope share: pulled towards the
+ *   eye, a walk shows through the floor laid over it from a few metres off; pushed away, it goes behind what lies under it
+ *   where it is seen edge-on, over the brow of a slope (the share has no limit there).
+ * - From high above a depth step is thicker than that height: there the units keep it over the ground, and each rank over
+ *   the one below and what is painted on that.
  */
-export const pathRankUnits = (rank: number): number => -8 * rank;
+export const pathDepthBias = (rank: number, on: 0 | 1 | 2 = 0) => ({ factor: 0, units: -2 - 8 * rank - 3 * on });
 
 /**
  * The race track (the map's race path) drawn: the road ribbon (in its style, laid on
@@ -20,9 +26,9 @@ export const pathRankUnits = (rank: number): number => -8 * rank;
  * white curbs, a chequered start/finish line, and an arch over every
  * checkpoint (the start/finish arch is the big one). Shared by the game and
  * MapMaker's preview; geometry comes from the shared track code, so it sits
- * exactly where the simulation's road is.
+ * exactly where the simulation's road is. `floors` (the game): what it runs in under, where it ends.
  */
-export function buildRoadMeshes(scene: Scene, doc: MapDocument, styler: MapStyler, name = 'road', o: { arches?: boolean } = {}): Mesh[] {
+export function buildRoadMeshes(scene: Scene, doc: MapDocument, styler: MapStyler, name = 'road', o: { arches?: boolean; floors?: FloorsOverWalks } = {}): Mesh[] {
   const g = trackGeometry(doc);
   const path = racePath(doc);
   if (!g || !path) return [];
@@ -36,7 +42,9 @@ export function buildRoadMeshes(scene: Scene, doc: MapDocument, styler: MapStyle
   const level = pathDrawLevels(doc.paths).get(path.id) ?? { rank: 0, lift: pathBaseLift(path) };
   const rank = level.rank;
   const up = level.lift - 0.04;
-  const units = pathRankUnits(rank);
+  const [bias, paint, startLine] = [pathDepthBias(rank), pathDepthBias(rank, 1), pathDepthBias(rank, 2)];
+  const on = (lift: number): RibbonGround | null => (doc.terrain ? { terrain: doc.terrain, lift } : null);
+  const ends = (above = 0) => endsAt(o.floors, above);
   if (road) {
     const cols = Math.max(2, Math.ceil(t.width / 3));
     // Asphalt and dirt as race tracks always were; any other path style in its own surface.
@@ -44,25 +52,25 @@ export function buildRoadMeshes(scene: Scene, doc: MapDocument, styler: MapStyle
     const surfaceId = path.style === 'dirt' ? 'core.pbr_forest' : path.style === 'asphalt' ? 'core.pbr_asphalt' : look.surface;
     const tint = path.style === 'dirt' ? '#b49a74' : path.style === 'asphalt' ? null : look.tint;
     const scale = coreMaterials.get(surfaceId)?.scale ?? 4;
-    // The road's own copy of the ground material, pulled toward the camera so it never fights the terrain under it.
-    const roadMat = styler.surfaceMaterial(doc, surfaceId, tint).clone(`${name}_surface`) as StandardMaterial;
-    roadMat.zOffset = -2;
-    roadMat.zOffsetUnits = units;
-    out.push(strip(scene, `${name}_surface`, roadStrip(doc, -half, half, cols, 0.04 + up), roadMat, (c, s) => [((c / cols) * t.width) / scale, s / scale]));
+    // The ground material as the road's own, with its depth bias.
+    const roadMat = styler.ownSurfaceMaterial(doc, surfaceId, tint, `${name}_surface`);
+    roadMat.zOffset = bias.factor;
+    roadMat.zOffsetUnits = bias.units;
+    out.push(strip(scene, `${name}_surface`, roadStrip(doc, -half, half, cols, 0.04 + up), roadMat, (c, s) => [((c / cols) * t.width) / scale, s / scale], undefined, on(0.04 + up), ends()));
     if (path.style === 'asphalt') {
-      const white = flat(scene, `${name}_paint`, '#e8e8e2', -4, 0, units);
-      out.push(strip(scene, `${name}_edge_l`, roadStrip(doc, -half + 0.5, -half + 0.8, 1, 0.06 + up), white));
-      out.push(strip(scene, `${name}_edge_r`, roadStrip(doc, half - 0.8, half - 0.5, 1, 0.06 + up), white));
-      out.push(strip(scene, `${name}_centre`, roadStrip(doc, -0.15, 0.15, 1, 0.06 + up), white, undefined, (s) => Math.floor(s / 3) % 2 === 0));
+      const white = flat(scene, `${name}_paint`, '#e8e8e2', paint.factor, 0, paint.units);
+      out.push(strip(scene, `${name}_edge_l`, roadStrip(doc, -half + 0.5, -half + 0.8, 1, 0.06 + up), white, undefined, undefined, on(0.06 + up), ends(0.02)));
+      out.push(strip(scene, `${name}_edge_r`, roadStrip(doc, half - 0.8, half - 0.5, 1, 0.06 + up), white, undefined, undefined, on(0.06 + up), ends(0.02)));
+      out.push(strip(scene, `${name}_centre`, roadStrip(doc, -0.15, 0.15, 1, 0.06 + up), white, undefined, (s) => Math.floor(s / 3) % 2 === 0, on(0.06 + up), ends(0.02)));
     }
   }
   if (road && t.curbs) {
-    const red = flat(scene, `${name}_curb_red`, '#c8322a', -4, 0, units);
-    const white = flat(scene, `${name}_curb_white`, '#ecebe6', -4, 0, units);
+    const red = flat(scene, `${name}_curb_red`, '#c8322a', paint.factor, 0, paint.units);
+    const white = flat(scene, `${name}_curb_white`, '#ecebe6', paint.factor, 0, paint.units);
     for (const [side, from, to] of [['l', -half - 1.1, -half + 0.1], ['r', half - 0.1, half + 1.1]] as const) {
       const rows = roadStrip(doc, from, to, 1, 0.1 + up);
-      out.push(strip(scene, `${name}_curb_${side}_r`, rows, red, undefined, (s) => Math.floor(s / 2) % 2 === 0));
-      out.push(strip(scene, `${name}_curb_${side}_w`, rows, white, undefined, (s) => Math.floor(s / 2) % 2 === 1));
+      out.push(strip(scene, `${name}_curb_${side}_r`, rows, red, undefined, (s) => Math.floor(s / 2) % 2 === 0, on(0.1 + up), ends()));
+      out.push(strip(scene, `${name}_curb_${side}_w`, rows, white, undefined, (s) => Math.floor(s / 2) % 2 === 1, on(0.1 + up), ends()));
     }
   }
   // Chequered start/finish line: two rows of squares across the road.
@@ -72,8 +80,8 @@ export function buildRoadMeshes(scene: Scene, doc: MapDocument, styler: MapStyle
     if (!gate) continue;
     const squares = Math.max(6, Math.round(t.width));
     const size = t.width / squares;
-    const black = flat(scene, `${name}_chq_b`, '#141414', -5, 0, units);
-    const whiteSq = flat(scene, `${name}_chq_w`, '#f2f2f2', -5, 0, units);
+    const black = flat(scene, `${name}_chq_b`, '#141414', startLine.factor, 0, startLine.units);
+    const whiteSq = flat(scene, `${name}_chq_w`, '#f2f2f2', startLine.factor, 0, startLine.units);
     for (const [colour, mat] of [[0, black], [1, whiteSq]] as const) {
       const vd = new QuadBuffer();
       for (let row = 0; row < 2; row++) {
@@ -91,7 +99,7 @@ export function buildRoadMeshes(scene: Scene, doc: MapDocument, styler: MapStyle
           vd.quad(pt(a0, b0), pt(a1, b0), pt(a1, b1), pt(a0, b1));
         }
       }
-      out.push(vd.mesh(scene, `${name}_chequer${k}_${colour}`, mat));
+      out.push(vd.mesh(scene, `${name}_chequer${k}_${colour}`, mat, ends(0.04)));
     }
   }
   if (o.arches !== false) out.push(...arches(scene, doc, name));
@@ -152,46 +160,33 @@ export function flat(scene: Scene, name: string, hex: string, zOffset: number, g
 }
 
 /**
- * A mesh along the road from rows of points across it (see roadStrip),
- * optionally only the stretches `keep` accepts (dashes, curb stripes).
+ * A mesh along the road from rows of points across it (see roadStrip), optionally only the stretches `keep` accepts
+ * (dashes, curb stripes); `ground`: the ground it lies on, so that it follows it between its points too (ribbonTriangles);
+ * `ends`: what takes away the parts under floors (endsAt).
  */
-export function strip(scene: Scene, name: string, road: { rows: number[][]; s: number[] }, material: StandardMaterial, uv?: (col: number, s: number) => [number, number], keep?: (s: number) => boolean): Mesh {
-  const positions: number[] = [];
-  const uvs: number[] = [];
-  const indices: number[] = [];
-  const cols = (road.rows[0]?.length ?? 3) / 3 - 1;
-  for (let r = 0; r + 1 < road.rows.length; r++) {
-    const s0 = road.s[r]!;
-    const s1 = road.s[r + 1]!;
-    if (keep && !keep((s0 + s1) / 2)) continue;
-    const base = positions.length / 3;
-    for (const [row, s] of [[road.rows[r]!, s0], [road.rows[r + 1]!, s1]] as const) {
-      for (let c = 0; c <= cols; c++) {
-        positions.push(row[c * 3]!, row[c * 3 + 1]!, row[c * 3 + 2]!);
-        const [u, v] = uv ? uv(c, s) : [c / cols, s / 4];
-        uvs.push(u, v);
-      }
-    }
-    for (let c = 0; c < cols; c++) {
-      const a = base + c;
-      const b = a + 1;
-      const d = base + cols + 1 + c;
-      const e = d + 1;
-      indices.push(a, b, e, a, e, d);
-    }
-  }
+export function strip(scene: Scene, name: string, road: RibbonRows, material: StandardMaterial, uv?: (col: number, s: number) => [number, number], keep?: (s: number) => boolean, ground?: RibbonGround | null, ends?: Ends): Mesh {
   const mesh = new Mesh(name, scene);
-  if (!indices.length) return mesh;
-  const vd = new VertexData();
-  vd.positions = positions;
-  vd.uvs = uvs;
-  vd.indices = upward(positions, indices);
-  const normals: number[] = [];
-  VertexData.ComputeNormals(positions, vd.indices, normals);
-  vd.normals = normals;
-  vd.applyToMesh(mesh);
-  mesh.material = material;
+  if (layStrip(mesh, road, uv, keep, ground, ends)) mesh.material = material;
   return mesh;
+}
+
+type Ends = (ribbon: RibbonMesh) => RibbonMesh;
+/** A ribbon `above` its road's surface (its paint: 2 cm), ended where that runs in under a floor (underFloors.ts). */
+export const endsAt = (floors: FloorsOverWalks | undefined, above = 0): Ends | undefined => floors && ((ribbon) => floors.cut(ribbon, above));
+
+/** A strip's corners and triangles put on its mesh, new or drawn before (false: it has none). */
+export function layStrip(mesh: Mesh, road: RibbonRows, uv?: (col: number, s: number) => [number, number], keep?: (s: number) => boolean, ground?: RibbonGround | null, ends?: Ends): boolean {
+  return put(mesh, ribbonTriangles(road, uv, keep, ground), ends);
+}
+
+/** Triangles lying on the ground put on their mesh, facing up, but for what `ends` takes away (false: nothing is left). */
+function put(mesh: Mesh, { positions, uvs, indices }: RibbonTriangles, ends?: Ends): boolean {
+  const whole: RibbonMesh = { positions, uvs, indices: upward(positions, indices), normals: [] };
+  VertexData.ComputeNormals(positions, whole.indices, whole.normals);
+  const drawn = ends ? ends(whole) : whole;
+  if (!drawn.indices.length) return false;
+  Object.assign(new VertexData(), drawn).applyToMesh(mesh);
+  return true;
 }
 
 /** Wind every triangle so it faces up (the road's sides depend on which way the track runs). */
@@ -210,24 +205,18 @@ function upward(p: number[], idx: number[]): number[] {
 }
 
 class QuadBuffer {
-  private readonly positions: number[] = [];
-  private readonly indices: number[] = [];
+  readonly positions: number[] = [];
+  readonly uvs: number[] = [];
+  readonly indices: number[] = [];
   quad(a: [number, number, number], b: [number, number, number], c: [number, number, number], d: [number, number, number]): void {
     const base = this.positions.length / 3;
     this.positions.push(...a, ...b, ...c, ...d);
+    this.uvs.push(0, 0, 0, 0, 0, 0, 0, 0);
     this.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
-  mesh(scene: Scene, name: string, material: StandardMaterial): Mesh {
+  mesh(scene: Scene, name: string, material: StandardMaterial, ends?: Ends): Mesh {
     const mesh = new Mesh(name, scene);
-    if (!this.indices.length) return mesh;
-    const vd = new VertexData();
-    vd.positions = this.positions;
-    vd.indices = upward(this.positions, this.indices);
-    const normals: number[] = [];
-    VertexData.ComputeNormals(this.positions, vd.indices, normals);
-    vd.normals = normals;
-    vd.applyToMesh(mesh);
-    mesh.material = material;
+    if (put(mesh, this, ends)) mesh.material = material;
     return mesh;
   }
 }

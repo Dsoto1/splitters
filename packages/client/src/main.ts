@@ -9,7 +9,7 @@ import '@fontsource/chakra-petch/700-italic.css';
 import '@fontsource/barlow/400.css';
 import '@fontsource/barlow/500.css';
 import '@fontsource/barlow/600.css';
-import { HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, gameIsGone, keepJoining, mayTakeOver, rejoinDroppedHost, type DropRejoin, type JoinTry, isUnlistedMap, isGameMode, isHiddenMode, isMenuMode, MODE_LABELS, mapCanRun, matchProgress, newUnlocks, nextGoals, playableModes, playlistNext, rulesForMap, rulesForMode, newId, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick } from '@tiletrigger/shared';
+import { HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, agedCheckpoint, gameIsGone, keepJoining, mayTakeOver, rejoinDroppedHost, type DropRejoin, type JoinTry, isUnlistedMap, isGameMode, isHiddenMode, isMenuMode, MODE_LABELS, mapCanRun, matchProgress, newUnlocks, nextGoals, playableModes, playlistNext, rulesForMap, rulesForMode, newId, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick } from '@tiletrigger/shared';
 import { AudioSystem } from './audio/audio.ts';
 import type { MusicPlayer, MusicScene } from './audio/music.ts';
 import { createEngine, type RendererKind } from './engine.ts';
@@ -347,6 +347,16 @@ if (params.get('music') === '1' || (params.get('music') !== '0' && !navigator.we
 }
 const MUSIC_SCENES: Record<Mode, MusicScene | null> = { menu: 'menu', editor: 'mapmaker', game: null };
 
+/**
+ * "Leave this game?" before a reload or a closed tab, on the window while a match is on (startSession). It knows nothing
+ * of the match: one made for each match stayed on the window after it, and held the match with its view and scene in
+ * memory until the page was closed.
+ */
+const askToLeave = (e: BeforeUnloadEvent): void => {
+  e.preventDefault();
+  e.returnValue = '';
+};
+
 /** Top-level shell: one Babylon engine shared by the main menu, MapMaker and game sessions. */
 class App {
   private engine!: AbstractEngine;
@@ -467,11 +477,12 @@ class App {
   private readonly frameErrors = new Set<string>();
 
   /** The menu (a route: routeGuard.ts; the menu has nowhere to go Back to, so its panel offers Retry only). */
-  showMenu(status = ''): Promise<void> {
-    return guardRoute((token) => this.showMenuNow(token, status), null);
+  /** `story`: back from a Story match, the menu opens on that sector's page. */
+  showMenu(status = '', story: string | null = null): Promise<void> {
+    return guardRoute((token) => this.showMenuNow(token, status, story), null);
   }
 
-  private async showMenuNow(token: number, status: string): Promise<void> {
+  private async showMenuNow(token: number, status: string, story: string | null = null): Promise<void> {
     // The post-match card's Edit a copy in MapMaker: MapMaker in place of the menu.
     const after = this.afterMatch;
     this.afterMatch = null;
@@ -500,7 +511,7 @@ class App {
     // Out of MapMaker: a reload from here is the menu's.
     forgetEditorMap();
     this.editor?.hide();
-    this.front!.show(status);
+    this.front!.show(status, story);
   }
 
   /**
@@ -677,10 +688,7 @@ class App {
     // a crashed host's is hidden once it misses a check-in (the checkpoint never carries a listing's secret).
     if (old) dropListing(old.id, old.secret);
     this.chain = null;
-    const restore: MatchCheckpoint = { ...cp, timeLeft: cp.timeLeft > 0 ? Math.max(1, Math.round(cp.timeLeft - age)) : 0 };
-    // An open vote's clock moved on too (a closed one keeps its winner).
-    if (cp.vote && cp.vote.w === undefined) restore.vote = { ...cp.vote, left: Math.max(0, Math.round(cp.vote.left - age)) };
-    this.playLocal(end.map, cp.rules, cp.fill, cp.skill, undefined, { peer: standby, ...(cp.listing ? { listing: cp.listing.name } : {}) }, false, { restore, greeting: 'The host left: you host the match now' });
+    this.playLocal(end.map, cp.rules, cp.fill, cp.skill, undefined, { peer: standby, ...(cp.listing ? { listing: cp.listing.name } : {}) }, false, { restore: agedCheckpoint(cp, age), greeting: 'The host left: you host the match now' });
   }
 
   /** Quick start from a URL (?offline=sandgate, &gamemode=core.ctf): the map's own mode (or the one asked for) and a default bot count; `extra` adds rules (Classes). */
@@ -838,7 +846,7 @@ class App {
   private playLocalWith(m: MatchCode, map: Parameters<typeof rulesForMap>[0], rules: MatchRules, botFill: number, difficulty: 'easy' | 'normal' | 'hard', carry: CarryOver | undefined, hosting: Travel['hosting'], autoHost: boolean, extra: { restore?: MatchCheckpoint; greeting?: string; spectate?: boolean }): void {
     // Played in this tab: a reload ends it, and the menu then says it can't be rejoined (liveMatch.ts).
     rememberLiveMatch({ kind: 'local' });
-    this.startSession(m, new m.LocalTransport(map, { name: this.front!.displayName || 'Player', verified: this.front!.verified, look: this.front!.look, botFill, difficulty, botSet: this.botSet, rules, party: myParty(), rankPoints: myRankPoints(), ...((em, tt) => ({ ...(em ? { emblem: em } : {}), ...(tt ? { title: tt } : {}) }))(myEmblem(), myTitle()), ...(carry ? { carry } : {}), ...(extra.restore ? { restore: extra.restore } : {}), ...(extra.spectate ? { spectate: true } : {}), ...(TEST ? { test: TEST } : {}) }), {
+    this.startSession(m, new m.LocalTransport(map, { name: this.front!.displayName || 'Player', verified: this.front!.verified, look: this.front!.look, botFill, difficulty, botSet: this.botSet, rules: this.storyRun ? { ...rules, missionEnds: true } : rules, party: myParty(), rankPoints: myRankPoints(), ...((em, tt) => ({ ...(em ? { emblem: em } : {}), ...(tt ? { title: tt } : {}) }))(myEmblem(), myTitle()), ...(carry ? { carry } : {}), ...(extra.restore ? { restore: extra.restore } : {}), ...(extra.spectate ? { spectate: true } : {}), ...(TEST ? { test: TEST } : {}) }), {
       exitLabel: 'Leave match',
       exitOnF5: false,
       hostable: true,
@@ -846,12 +854,13 @@ class App {
       hosting,
       autoHost,
       rotation: this.rotationOpts(),
+      story: !!this.storyRun,
       ...(extra.greeting ? { greeting: extra.greeting } : {}),
       onExit: (reason, travel) => {
         forgetLiveMatch();
         // The host changed map (or the rotation moved on): the same rules, players and bot skill there (Host game friends follow).
-        // Another map (the host's Change map, a rotation): no longer the Story stage.
-        if (reason === 'travel') this.storyRun = null;
+        // Another map (the host's Change map, a rotation): no longer the Story stage. Play again is: lost, then won there, it is won.
+        if (reason === 'travel' && !travel?.again) this.storyRun = null;
         if (reason === 'travel' && travel?.host) {
           if (travel.host.botSet !== undefined) this.botSet = travel.host.botSet;
           return this.playLocal(travel.host.map, travel.host.rules, travel.host.fill, travel.host.skill, undefined, travel.hosting);
@@ -861,7 +870,7 @@ class App {
         this.chain = null;
         this.rotation = new MapRotation();
         this.botSet = null;
-        void this.showMenu(reason ?? '');
+        void this.showMenu(reason ?? '', this.storyRun?.owner ?? null);
       },
     });
   }
@@ -1187,7 +1196,7 @@ class App {
     reconnectBanner(null);
   }
 
-  private startSession(m: MatchCode, transport: Transport, o: { exitLabel: string; exitOnF5: boolean; hostable?: boolean; chain?: boolean; hosting?: Travel['hosting']; autoHost?: boolean; greeting?: string; rotation?: SessionOptions['rotation']; tutorial?: boolean; range?: boolean; rangeBack?: string; rangeHeld?: (weapon: string | null) => void; rangeHand?: string; joinCode?: string; startLook?: SessionOptions['startLook']; onExit: (reason?: string, travel?: Travel, how?: 'lost' | 'rejected', end?: SessionEnd) => void; onReady?: () => void }): GameSession {
+  private startSession(m: MatchCode, transport: Transport, o: { exitLabel: string; exitOnF5: boolean; hostable?: boolean; chain?: boolean; hosting?: Travel['hosting']; autoHost?: boolean; greeting?: string; rotation?: SessionOptions['rotation']; story?: boolean; tutorial?: boolean; range?: boolean; rangeBack?: string; rangeHeld?: (weapon: string | null) => void; rangeHand?: string; joinCode?: string; startLook?: SessionOptions['startLook']; onExit: (reason?: string, travel?: Travel, how?: 'lost' | 'rejected', end?: SessionEnd) => void; onReady?: () => void }): GameSession {
     // A match has its own loading screen (players, map and weapons).
     finishBoot();
     $('menu').hidden = true;
@@ -1216,6 +1225,7 @@ class App {
       editMap: { kind: (id) => this.mapEditKind(id), open: (id) => void (this.afterMatch = () => void this.editMap(id)) },
       setupPanel: (p) => this.front!.pauseSetup(p),
       ...(o.rotation ? { rotation: o.rotation } : {}),
+      ...(o.story ? { story: true } : {}),
       ...(o.joinCode ? { joinCode: o.joinCode } : {}),
       ...(o.startLook ? { startLook: o.startLook } : {}),
       // The vote's cards: a suite map's own picture, else the shipped one.
@@ -1260,21 +1270,17 @@ class App {
       // The first match's key card (P4): off in browser tests unless asked for (&keycard=1, &newplayer=1).
       keyCard: !o.range && !o.tutorial && ((!TEST && !navigator.webdriver) || params.get('keycard') === '1' || params.get('newplayer') === '1'),
       onExit: (reason, travel, how, end) => {
-        if (this.session === session) this.session = undefined;
+        if (this.session === session) {
+          this.session = undefined;
+          window.removeEventListener('beforeunload', askToLeave);
+        }
         o.onExit(reason, travel, how, end);
       },
     });
     this.session = session;
-    // "Leave this game?" before a reload or a closed tab, while in a match (not MapMaker's Test, which F5 leaves).
-    // Browser tests navigate away mid-match all the time: there only with &leaveprompt=1.
-    if (!o.exitOnF5 && (!navigator.webdriver || params.has('leaveprompt'))) {
-      const ask = (e: BeforeUnloadEvent) => {
-        if (this.session !== session) return void window.removeEventListener('beforeunload', ask);
-        e.preventDefault();
-        e.returnValue = '';
-      };
-      window.addEventListener('beforeunload', ask);
-    }
+    // Not in MapMaker's Test, which F5 leaves. Browser tests navigate away mid-match all the time: there only with
+    // &leaveprompt=1.
+    if (!o.exitOnF5 && (!navigator.webdriver || params.has('leaveprompt'))) window.addEventListener('beforeunload', askToLeave);
     return session;
   }
 }

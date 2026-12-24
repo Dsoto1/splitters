@@ -72,6 +72,7 @@
       "id": "kit.container.dry_57",
       "displayName": "Shipping Container (5.7 m)",
       "category": "Industrial",
+      "pictured": "back",
       "assetVersion": 1,
       "notes": {"1": "First version (2026-12-13): the size of the Meshy Rusty Red Container it plays (5.663 × 2.6 × 2.333 m). Solid: collides as its bounds, as that one did."},
       "size": [5.663, 2.6, 2.333],

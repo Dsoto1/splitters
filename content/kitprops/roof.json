@@ -611,6 +611,7 @@
       "id": "kit.roof.hip_round",
       "displayName": "Rounded Hip End",
       "category": "Gothic",
+      "pictured": "back",
       "assetVersion": 2,
       "notes": {
         "1": "First version (St. John's Memorial Hall pass, owner 2026-11-23: \"round all four corners of the hall, with the roof following\"): a hall's hipped end over rounded corners: the −z half of a shingle pyramid whose point is a Ridge Roof Bay's ridge end at the +z face (same span, rise 5.6 m and flared eave, so the two meet in one line), its corners cones of 4.7 m radius at the eave, its end slope as steep as the sides; panels and rafters inside. 17.4 m across, 5.6 m high, 8.7 m out from the ridge's end. Its foot goes on the walls' top (a Ridge Roof Bay's foot is 1.8 m lower). Collides as nothing.",
@@ -656,6 +657,54 @@
             "rafter": "#3a2a1e",
             "jitter": 0.08,
             "grime": 0.25
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.roof.truss_bay",
+      "displayName": "Timber Truss Bay",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: one 8 m bay of a low open roof 24 m across, seen from inside: boards rising 2.1 m from the walls to the ridge, purlins and rafters under them, and one truss 3.2 m from the bay's middle (over the bay's buttress): a tie beam, a king post with struts, posts down the walls onto stone corbels, curved braces between. The foot is the corbels' foot, 3.6 m under the walls' top. The boards face down only: put a roof over them. Collides as nothing."
+      },
+      "size": [
+        23.4,
+        6.0,
+        8.0
+      ],
+      "collide": "none",
+      "bounds": "within",
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "vaultbay",
+        "shape": "truss",
+        "eaves": 3.65,
+        "ridge": 5.7,
+        "at": 3.2
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 40
+        },
+        {
+          "distance": 110
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "dark",
+          "seed": 35101,
+          "look": {
+            "boards": "#5b3f29",
+            "beam": "#35241a",
+            "stone": "#b8ad98"
           }
         }
       ]

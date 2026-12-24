@@ -14,6 +14,9 @@ import { JUMP_FEEL, MANTLE, MOVE_CARRY, SLIDE, canStartMove, stepLean, dodgeDire
 import { BUTTON_JUMP, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_USE, BUTTON_ALT, BUTTON_THROW, BUTTON_SPRINT, BUTTON_CROUCH, BUTTON_PRONE, ADS_SPEED, BUTTON_RESPAWN, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, BUTTON_AUTO_RELOAD, BUTTON_USE_HOLD, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, BUTTON_DODGE, QUICK_MESSAGES, QUICK_MESSAGE_KEYS, SAY_FOLLOW, SAY_HOLD, PING, PING_KINDS, PING_KIND_BASE, pingKindOf, EMOTE_DANCE, ALL_BUTTONS, type PlayerInput, type PingKind } from './inputs.ts';
 export { BUTTON_JUMP, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_USE, BUTTON_ALT, BUTTON_THROW, BUTTON_SPRINT, BUTTON_CROUCH, BUTTON_PRONE, ADS_SPEED, BUTTON_RESPAWN, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, BUTTON_AUTO_RELOAD, BUTTON_USE_HOLD, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, BUTTON_DODGE, QUICK_MESSAGES, QUICK_MESSAGE_KEYS, SAY_FOLLOW, SAY_HOLD, PING, PING_KINDS, PING_KIND_BASE, pingKindOf, EMOTE_DANCE, type PlayerInput, type PingKind };
 
+/** Room over the head (m) that tells a wall that leans out from a ceiling, on the way up a ledge. */
+const CLIMB_ROOM = 0.1;
+
 export interface MoveState {
   /** Feet position. */
   pos: Vec3;
@@ -244,13 +247,13 @@ export function ladderAt(ladders: readonly Ladder[], feet: Vec3, on = false): La
  * Navmesh links up and down each ladder (for bots): from just in front of
  * its foot to the floor at its top, and back.
  */
-export function ladderLinks(ladders: readonly Ladder[]): { start: Vec3; end: Vec3 }[] {
+export function ladderLinks(ladders: readonly Ladder[]): { start: Vec3; end: Vec3; ladder: true }[] {
   return ladders.flatMap((l) => {
     const fx = Math.sin(l.yaw);
     const fz = Math.cos(l.yaw);
     const bottom = { x: l.pos.x + fx * 0.7, y: l.pos.y, z: l.pos.z + fz * 0.7 };
     const top = { x: l.pos.x - fx * 0.9, y: l.pos.y + l.height, z: l.pos.z - fz * 0.9 };
-    return [{ start: bottom, end: top }, { start: top, end: bottom }];
+    return [{ start: bottom, end: top, ladder: true }, { start: top, end: bottom, ladder: true }];
   });
 }
 
@@ -578,6 +581,7 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   // On the way up a mantle (rising, a ledge in reach ahead): nothing into the wall until the feet clear its lip (the
   // character controller would turn that into sliding on a too-steep slope and stop the climb). The push is kept for
   // the tick they do.
+  let climbing = mantled || mantleHeld;
   let mx = wx + vx;
   let mz = wz + vz;
   // A river's current (map/rivers.ts) carries whoever wades or swims in it.
@@ -591,13 +595,18 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
     if (into > 0 && mantleLedge(physics, state.pos, input.yaw, true, radius, STANCES[stance].height * k, k)) {
       mx -= sin * into;
       mz -= cos * into;
+      climbing = true;
     }
   }
   const moved = physics.moveCharacter(collider, state.pos, { x: mx * dt, y: desiredY, z: mz * dt }, STANCES[stance].height * k, radius, env.ground);
   let grounded = moved.grounded;
   if (grounded && velY < 0) velY = 0;
-  // Bumped a ceiling while rising.
-  if (velY > 0 && moved.movedY < desiredY - 1e-4) velY = 0;
+  // Bumped a ceiling while rising. (Climbing onto a ledge, a wall that leans out makes the body slide along it and rise a
+  // little short of its step: with room over the head that is no ceiling, and the climb goes on.)
+  if (velY > 0 && moved.movedY < desiredY - 1e-4) {
+    const height = STANCES[stance].height * k;
+    if (!climbing || !physics.headroom({ x: moved.feet.x, y: moved.feet.y + CLIMB_ROOM, z: moved.feet.z }, height, radius)) velY = 0;
+  }
   if (velY > 0) grounded = false;
 
   if (slide) {
@@ -828,6 +837,6 @@ export function padLandings(pads: readonly JumpPad[], physics: PhysicsWorld, gra
 }
 
 /** Every one-way navmesh link a map needs for bots: jump pad flights, ladders up and down, portal pairs both ways and zipline rides. */
-export function navLinks(entities: Parameters<typeof mapPads>[0] & Parameters<typeof mapLadders>[0] & Parameters<typeof mapGravityZones>[0] & Parameters<typeof mapPortals>[0] & Parameters<typeof mapZiplines>[0] & Parameters<typeof passageLinks>[0], physics: PhysicsWorld, gravity = 1, extra?: ExtraRay): { start: Vec3; end: Vec3; reach?: Vec3 }[] {
+export function navLinks(entities: Parameters<typeof mapPads>[0] & Parameters<typeof mapLadders>[0] & Parameters<typeof mapGravityZones>[0] & Parameters<typeof mapPortals>[0] & Parameters<typeof mapZiplines>[0] & Parameters<typeof passageLinks>[0], physics: PhysicsWorld, gravity = 1, extra?: ExtraRay): { start: Vec3; end: Vec3; reach?: Vec3; ladder?: true }[] {
   return [...padLandings(mapPads(entities), physics, gravity, mapGravityZones(entities), extra), ...ladderLinks(mapLadders(entities)), ...portalLinks(mapPortals(entities)), ...ziplineLinks(mapZiplines(entities), physics), ...passageLinks(entities)];
 }

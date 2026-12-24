@@ -168,8 +168,9 @@ const SLACK_PROBES = 3;
  * (straight lines through what its old collision filled, now clear: openings, slack a MIN_OPENING square fits in, and
  * lines through the middle of its slack runs along x, z and the diagonals) and points of its model its new collision
  * holds; and a digest of every other prop's collision (unchanged). The fixture is cumulative: a prop it lists already
- * stays as it is while its collision is the same as at `ref`, and is entered again against its own `before` (what it
- * was before every change the fixture records) when it changed since.
+ * stays as it is while its collision is the same as at `ref` (only its collide mode follows the recipe: boxes measured
+ * once and then written down are the same boxes), and is entered again against its own `before` (what it was before
+ * every change the fixture records) when it changed since.
  */
 async function writeFixture(ref) {
   // The table and the collide modes at `ref` (git), and now.
@@ -191,7 +192,7 @@ async function writeFixture(ref) {
     const kept = listed.changed[def.id];
     if (!old && !kept) continue;
     if (old && collisionDigest(old) === collisionDigest(def)) {
-      if (kept) changed[def.id] = kept;
+      if (kept) changed[def.id] = { ...kept, to: modes.get(def.id) };
       else unchanged[def.id] = collisionDigest(def);
       continue;
     }

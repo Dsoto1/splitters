@@ -22,7 +22,8 @@
 import { edgesLeftToNeighbours, withEdgesLeft } from '../editor/buildingJoins.ts';
 import { coreCatalog, type LocalBox, type Side, type TileCatalog, type TileDefinition } from './catalog.ts';
 import { blockBox, boxCorners, cellKey, rotateSide, rotateXZ, type PlayedTrim, type WorldBox } from './geometry.ts';
-import { deriveBuilding } from '../editor/building.ts';
+import { doorwaysReversed } from './blockDoorways.ts';
+import { deriveStored } from '../editor/building.ts';
 import { MAX_TRIM_PIECES, buildingTrim, shadeTint, type BuildingTrimStyle } from '../editor/buildingTrim.ts';
 import {
   MAX_TILE_CELL,
@@ -120,11 +121,15 @@ export function setPiecePartOf(id: string): { placement: string; index: number |
   return m[2] ? { placement: m[1]!, index: null, ref: Number(m[3]) } : { placement: m[1]!, index: Number(m[3]), ref: null };
 }
 
-/** The pieces a map can name: the library's, and the map's own (`setPieceDefs`, which never replace a shipped one). */
+/**
+ * The pieces a map can name: the library's, and the map's own (`setPieceDefs`, which never replace a shipped one). A
+ * piece of the player's own (`local.`) can be in both, in MapMaker, whose library holds My structures too: the map's
+ * version is the one its copies are drawn, played and changed from.
+ */
 export function piecesFor(doc: Pick<MapDocument, 'setPieceDefs'>, library: SetPieceLibrary): ReadonlyMap<string, SetPieceDefinition> {
   if (!doc.setPieceDefs?.length) return library.pieces;
   const out = new Map(library.pieces);
-  for (const d of doc.setPieceDefs) if (!out.has(d.id)) out.set(d.id, d);
+  for (const d of doc.setPieceDefs) if (d.id.startsWith('local.') || !out.has(d.id)) out.set(d.id, d);
   return out;
 }
 
@@ -430,6 +435,18 @@ function placementLooks(p: SetPiecePlacement, def: SetPieceDefinition, theme: st
   return { pack, storeyPack, material };
 }
 
+/**
+ * The look a copy holds of its own for a material role, on the storey its part names: its Materials, else its own style's
+ * (`pack`: "Keep current look", maps from before v69) where the building's Materials don't cover that. Undefined: what
+ * shows there is the building's or the theme's.
+ */
+export function copyLook(p: SetPiecePlacement, def: SetPieceDefinition, v: { role: SetPieceMaterialRole; storey?: number }, library: Pick<SetPieceLibrary, 'packs'>): SurfaceStyle | undefined {
+  const own = p.overrides?.roles?.[v.role];
+  if (own || !p.pack || def.building?.roles?.[v.role]) return own;
+  const { pack, storeyPack } = placementLooks(p, def, '', library);
+  return storeyPack(v.storey)?.roles[v.role] ?? pack?.roles[v.role];
+}
+
 /** A placement's parts as ordinary map pieces (hidden ones left out), in the map's frame, ids `sp_<id>_<index>`. */
 export function setPieceParts(p: SetPiecePlacement, def: SetPieceDefinition, theme: string, library: Pick<SetPieceLibrary, 'packs'>, catalog: TileCatalog = coreCatalog): { tiles: TilePlacement[]; entities: MapEntity[] } {
   const { pack, material } = placementLooks(p, def, theme, library);
@@ -550,6 +567,16 @@ function placeTilePart(
   return out;
 }
 
+/**
+ * Whether a wall's long side (map/blockDoorways.ts blockRun: +x, or +z on a block deeper than wide) runs the other way
+ * once its piece is turned and mirrored: half a turn gives the same box, a quarter turn swaps its width and depth.
+ */
+function runReversed(size: readonly [number, number, number], p: Pick<SetPiecePlacement, 'rotation' | 'mirror'>): boolean {
+  const alongX = size[0] >= size[2];
+  const turned = alongX ? p.rotation === 1 || p.rotation === 2 : p.rotation === 2 || p.rotation === 3;
+  return alongX && p.mirror ? !turned : turned;
+}
+
 function placeEntityPart(
   p: SetPiecePlacement,
   def: SetPieceDefinition,
@@ -580,6 +607,7 @@ function placeEntityPart(
       ...(pitch ? { pitch } : {}),
       ...(roll ? { roll: p.mirror ? -roll : roll } : {}),
     };
+    if (block.doorways && runReversed(size, p)) block.doorways = doorwaysReversed(block.doorways);
     const kind = g === undefined ? undefined : glass(g);
     if (kind) block.glass = kind;
     else delete block.glass;
@@ -627,7 +655,7 @@ export function setPieceTrim(p: SetPiecePlacement, def: SetPieceDefinition, them
     return own ? library.packs.get(own)?.building?.trim : pack?.building?.trim;
   };
   if (!b.storeys.some((s) => s.bays.length && trimOf(s.z))) return [];
-  const d = deriveBuilding(b, left);
+  const { d } = deriveStored(def.parts, b, left);
   // (A copy's parts as stored match what derivation makes now, but for a map older than the rules: then the trim takes
   // the piece's first part's id.)
   const same = d.parts.length === def.parts.length;

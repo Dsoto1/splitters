@@ -163,6 +163,9 @@ for (const id of ids) {
       if (t !== null && t !== undefined) targetedBy.set(t, (targetedBy.get(t) ?? 0) + 1);
     }
     for (const e of evs) {
+      // A shot with no rounds of its own (a gun or second trigger that launches, the Repulsion Cannon's wave) says nothing of
+      // where they went: left out here, or each would count as a miss.
+      if (e.e === 'shot' && !e.to.length) continue;
       if (e.e === 'shot' || e.e === 'impact') {
         const a = actors.get(e.s);
         if (!a?.bot) continue;

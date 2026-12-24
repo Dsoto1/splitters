@@ -67,12 +67,12 @@ export function setHas(set: WeaponSetDef, weapon: string): boolean {
 }
 
 const mains = new Map<string, readonly WeaponDefinition[]>();
-/** A set's main guns: its weapons in slots 3-9 that a pickup can hold (what a random gun is rolled from), in weapon order. */
+/** A set's main guns: its weapons in slots 3-9 that a pickup can hold and may be rolled (`rolls: false`: never), in weapon order: what a random gun is rolled from. */
 export function setMainGuns(set: WeaponSetDef): readonly WeaponDefinition[] {
   let guns = mains.get(set.id);
   if (!guns) {
     const ids = setWeaponIds(set);
-    mains.set(set.id, (guns = ids ? pickupWeapons().filter((w) => w.slot >= 3 && ids.has(w.id)) : []));
+    mains.set(set.id, (guns = ids ? pickupWeapons().filter((w) => w.slot >= 3 && ids.has(w.id) && rollable(weaponItem(w.id)!)) : []));
   }
   return guns;
 }

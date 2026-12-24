@@ -208,6 +208,21 @@ button.cta:hover { background: #ffc46e; }
 #menu-status { position: absolute; left: 44px; bottom: 56px; color: var(--error); font-weight: 600; min-height: 1.2em; }
 #menu-status:empty { display: none; }
 #menu-status.note { color: var(--muted); font-weight: 500; }
+/* Where it would lie over the page (a narrow or low window, and any screen but the main menu, all lists and panels) it's
+   a panel of its own over them, Match Setup's sheet included; a tap closes it (frontEnd.ts). */
+#menu-status:has(+ .menu-footer:not([data-screen='home'])) { z-index: 41; box-sizing: border-box; max-width: min(460px, calc(100% - 32px)); margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-left: 3px solid currentColor; background: #0e1421; line-height: 1.3; cursor: pointer; }
+#menu-status:has(+ .menu-footer:not([data-screen='home']))::before { content: '×'; float: right; margin-left: 12px; color: var(--muted); font-size: 18px; line-height: 1; }
+@media (max-width: 1180px), (max-height: 600px) {
+  #menu-status { z-index: 41; box-sizing: border-box; max-width: min(460px, calc(100% - 32px)); margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-left: 3px solid currentColor; background: #0e1421; line-height: 1.3; cursor: pointer; }
+  #menu-status::before { content: '×'; float: right; margin-left: 12px; color: var(--muted); font-size: 18px; line-height: 1; }
+}
+@media (max-width: 700px) {
+  #menu-status { left: 16px; }
+}
+/* (Match Setup's strip stands taller than the bar: above it.) */
+@media (max-width: 900px) {
+  #menu-status:has(+ .menu-footer[data-screen='play']) { bottom: 72px; }
+}
 /* Reconnecting after a lost connection (main.ts): a strip over the menu, with Cancel. */
 #reconnect { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 101; display: flex; align-items: center; gap: 14px; padding: 10px 14px 10px 18px; background: var(--glass); border: 1px solid var(--orange); border-radius: 4px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5); font: 600 15px var(--font-display); letter-spacing: 0.03em; color: var(--orange); }
 #reconnect button { padding: 5px 10px; font-size: 12px; }
@@ -1146,7 +1161,7 @@ html.touch .char-spin .spin-label kbd { display: none; }
 .char-info .tags { display: flex; gap: 6px; }
 .char-info .tags span { font: 700 10px var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; padding: 2px 6px; border-radius: 2px; background: rgba(135, 101, 255, 0.2); color: #c7b8ff; }
 /* A character's variant looks (the chimp's): one button each, the one shown lit; a locked one dimmed. */
-.char-info .char-variants { display: flex; flex-wrap: wrap; gap: 4px; }
+.char-info .char-variants { display: flex; flex-wrap: wrap; gap: 4px; order: 1; grid-column: 1 / -1; } /* (a row of its own at the panel's foot: as a column it pushed Choose under the panel's edge) */
 .char-variant { padding: 3px 7px; font: 600 11px var(--font-display); color: var(--muted); background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 3px; cursor: pointer; }
 .char-variant.on { color: #fff; border-color: #8765ff; background: rgba(135, 101, 255, 0.25); }
 .char-variant.locked { opacity: 0.55; }
@@ -1165,6 +1180,8 @@ html.touch .char-spin .spin-label kbd { display: none; }
 .loadout span { display: block; font: 600 14px var(--font-display); text-transform: uppercase; }
 .controls { display: grid; gap: 6px; }
 .controls div { display: flex; justify-content: space-between; align-items: center; color: var(--text); font-size: 14px; }
+/* (A button's name stays whole in its cap; what it does breaks into lines beside it.) */
+.controls kbd { flex: none; white-space: nowrap; }
 
 /* Pause */
 #pause { position: fixed; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; padding: 8px; box-sizing: border-box; background: radial-gradient(circle at 50% 50%, rgba(11, 15, 26, 0.55), rgba(11, 15, 26, 0.85)); }
@@ -1473,9 +1490,14 @@ html.touch .sb-box .sb-long { display: none; }
 #objectives div.complete::before { content: '✓ '; }
 #objectives div.failed { border-color: #e23b3b; color: #f19a9a; text-decoration: line-through; }
 #objectives div.gone { opacity: 0; }
-#message { position: absolute; top: 20%; left: 50%; transform: translateX(-50%); max-width: 70vw; padding: 10px 22px 10px 18px; background: linear-gradient(90deg, rgba(18, 24, 39, 0.94), rgba(18, 24, 39, 0.75)); border-left: 4px solid var(--orange); font: 600 22px var(--font-display); text-align: center; opacity: 0; transition: opacity 0.4s; box-sizing: border-box; }
+/* (Under the mode's status line where that reaches lower: Hud.fitModeStatus. Centred by its margins: at left 50% a line
+   got half the view at most, and in a quarter view a long one stood three rows deep over the crosshair.) */
+#message { position: absolute; top: max(20%, calc(var(--under, 0px) + 8px)); left: 0; right: 0; width: fit-content; margin: 0 auto; max-width: 70vw; padding: 10px 22px 10px 18px; background: linear-gradient(90deg, rgba(18, 24, 39, 0.94), rgba(18, 24, 39, 0.75)); border-left: 4px solid var(--orange); font: 600 22px var(--font-display); text-align: center; opacity: 0; transition: opacity 0.4s; box-sizing: border-box; }
 #message:empty { display: none; }
 #message.on { opacity: 1; transition: none; }
+/* A short page and a quarter view: smaller, so that two rows end above the crosshair. */
+@media (max-height: 420px) { #message { font-size: 18px; padding: 6px 16px 6px 12px; } }
+#hud.hud-quads #message { font-size: 18px; padding: 6px 16px 6px 12px; }
 /* The use prompt ("[E] Drive the Dropship"): white text and a light green key cap on a dark backing, each with a soft
    dark outline, so it reads on sand, snow and sky alike (the key's letter took the global kbd's dark ink on a dark cap).
    Refused ("Locked", "The Dropship is full"): a light red, on the same dark outline, with no key. */
@@ -1570,6 +1592,8 @@ img:not([src]) { visibility: hidden; }
 #loading-screen .ls-slow button { pointer-events: auto; }
 #loading-screen .ls-slow button:focus-visible, html[data-input='pad'] #loading-screen .ls-slow button:focus { outline: 2px solid var(--cyan); outline-offset: 2px; }
 #banner { position: absolute; top: 30%; width: 100%; text-align: center; font: italic 700 40px var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; text-shadow: 0 0 18px rgba(0, 209, 255, 0.45), 0 2px 4px #000; }
+/* Your own wait ("Down: back at the next wave") keeps to one row on a small screen: in two it lay behind the box that says who you watch. */
+@media (max-height: 520px), (max-width: 700px) { #banner.own { font-size: min(24px, 5.4vw); } }
 
 #vitals { position: absolute; left: 18px; bottom: 18px; display: flex; gap: 10px; align-items: center; padding: 8px 14px 8px 8px; background: linear-gradient(90deg, rgba(11, 15, 26, 0.9), rgba(11, 15, 26, 0.45)); border-left: 3px solid var(--cyan); font-family: var(--font-display); font-variant-numeric: tabular-nums; }
 #hud.dead #vitals { opacity: 0.4; }
@@ -1628,7 +1652,7 @@ img:not([src]) { visibility: hidden; }
 #fire-mode .pips { display: flex; gap: 2px; }
 #fire-mode .pips i { display: block; width: 3px; height: 9px; background: var(--orange); border-radius: 1px; }
 #fire-mode .pips i.auto { width: 14px; }
-#fire-mode kbd { font: 600 9px var(--font-display); padding: 0 4px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 3px; color: var(--muted); }
+#fire-mode kbd { font: 600 9px var(--font-display); min-width: 0; height: auto; padding: 1px 4px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 3px; background: rgba(255, 255, 255, 0.08); color: var(--text); white-space: nowrap; }
 #plant-hint { display: flex; align-items: center; gap: 6px; margin-top: 2px; font: 600 10px var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--cyan); }
 #plant-hint[hidden] { display: none; }
 #plant-hint kbd { min-width: 18px; height: 15px; padding: 0 4px; font-size: 10px; }
@@ -1675,7 +1699,8 @@ img.wicon.large { height: 26px; margin: 0 6px 0 0; }
 #bt-warning.hurting { animation: ms-blink 0.6s steps(2) infinite; }
 @keyframes ms-blink { 50% { opacity: 0.45; } }
 #mode-markers, #ping-markers, #hint-markers { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.mode-marker { position: absolute; transform: translate(-50%, -100%); text-align: center; font: 700 12px var(--font-display); text-shadow: 0 1px 3px #000; }
+/* (Its own width: near the right edge the label had only the room to it, and "32" and "m" stood on two rows.) */
+.mode-marker { position: absolute; width: max-content; max-width: 140px; transform: translate(-50%, -100%); text-align: center; font: 700 12px var(--font-display); text-shadow: 0 1px 3px #000; }
 .mode-marker b { display: block; font-size: 20px; line-height: 22px; }
 .mode-marker span { color: #f2f2f2; }
 .mode-marker i { display: none; }
@@ -1983,8 +2008,13 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 #profile-card .pc-match { color: var(--cyan); }
 #profile-card .pc-level { padding: 0 6px; border: 1px solid rgba(255, 201, 60, 0.6); border-radius: 3px; color: #ffc93c; font: 700 11px var(--font-display); font-style: normal; letter-spacing: 0.06em; text-transform: uppercase; }
 #profile-card .pc-where { margin-left: 6px; font-size: 11px; }
+/* Four players with the vote and the awards up: your profile on one line, so all four rows fit above them. */
+#hud.hud-quads.vote-on.awards-on #profile-card { margin-top: 4px; padding: 3px 6px; font-size: 11px; }
+#hud.hud-quads.vote-on.awards-on #profile-card img { display: none; }
+#hud.hud-quads.vote-on.awards-on #profile-card .pc-text { flex-direction: row; flex-wrap: wrap; column-gap: 10px; }
 .sb { --sb-row: 26px; --sb-font: 14px; font-family: var(--font-display); font-variant-numeric: tabular-nums; min-width: 0; }
 .sb.sb-dense { --sb-row: 20px; --sb-font: 12.5px; }
+.sb-result { flex: none; margin: 0 2px 4px; font: italic 700 22px/1.15 var(--font-display); letter-spacing: 0.03em; color: var(--text); text-transform: uppercase; }
 .sb-head { flex: none; margin: 0 2px 8px; font: 600 13px var(--font-display); letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sb-body { flex: 0 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(var(--sb-cols, 1), minmax(0, 1fr)); grid-auto-rows: minmax(0, auto); gap: 10px 14px; overflow: hidden; }
 /* Free-for-all and co-op: the whole list scrolls as one (columns stay aligned). */
@@ -2054,8 +2084,9 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 .sb-row.dead .sb-nm, .sb-row.dead .sb-mark { opacity: 0.45; }
 .sb-row.dead .sb-nm { text-decoration: line-through; text-decoration-color: rgba(230, 240, 255, 0.35); }
 /* You: highlighted, and sticky at the list's top or bottom edge when it would scroll away. */
-.sb-row.me { position: sticky; top: calc(var(--sb-row) - 4px); bottom: 0; z-index: 1; background: linear-gradient(90deg, rgba(0, 209, 255, 0.28), rgba(0, 209, 255, 0.12)) , var(--surface-1); box-shadow: inset 3px 0 0 var(--cyan); color: var(--cyan); }
-.sb-ffa .sb-row.me, .sb-coop .sb-row.me { top: 0; }
+.sb-row:is(.me, .who-you) { position: sticky; top: calc(var(--sb-row) * (1 + var(--own-above, 0)) - 4px); bottom: calc(var(--sb-row) * var(--own-below, 0)); z-index: 1; }
+.sb-row.me { background: linear-gradient(90deg, rgba(0, 209, 255, 0.28), rgba(0, 209, 255, 0.12)) , var(--surface-1); box-shadow: inset 3px 0 0 var(--cyan); color: var(--cyan); }
+:is(.sb-ffa, .sb-coop) .sb-row:is(.me, .who-you) { top: calc(var(--sb-row) * var(--own-above, 0)); }
 .sb-row.me .sb-nm { font-weight: 700; }
 /* You (each split-screen seat) and the other people (owner, 2026-12-13: the awards' highlight, game/awardWho.ts): bright green, darker green, a tag; bots plain. */
 .sb-row.who-you { background: linear-gradient(90deg, rgba(62, 232, 106, 0.26), rgba(62, 232, 106, 0.1)), var(--surface-1); box-shadow: inset 3px 0 0 #3ee86a; color: #3ee86a; }
@@ -2083,18 +2114,21 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
   #profile-card .pc-who b { font-size: 12px; }
   .sb { --sb-row: 18px; --sb-font: 12px; }
   .sb.sb-dense { --sb-row: 16px; --sb-font: 11px; }
+  .sb-result { margin-bottom: 2px; font-size: 16px; }
   .sb-head { margin-bottom: 4px; font-size: 11px; }
   .sb-body { gap: 6px 8px; }
   .sb-ghead { padding: 2px 6px 1px; }
   .sb-gname { font-size: 12px; }
   .sb-gscore { font-size: 16px; }
   .sb-row { padding: 0 5px; column-gap: 4px; }
+  /* With the vote under it: the rows before your profile and the line that says there's a vote. */
+  #hud.vote-on #scoreboard :is(#profile-card, .sb-note) { display: none; }
 }
 /*
  * In the pause menu: the menu's width, shrinking to the room left under the
  * buttons (so its lists scroll and your row stays in view) before the menu scrolls.
  */
-#pause .pause-scores .sb-head { display: none; }
+#pause .pause-scores :is(.sb-result, .sb-head) { display: none; }
 #pause .pause-body:has(> .pause-sec[data-sec='match']:not([hidden])) { display: flex; flex-direction: column; }
 #pause .pause-sec[data-sec='match'] { flex: 0 1 auto; min-height: 0; }
 #pause .pause-scores.sb:not(:empty) { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 92px; max-height: 56vh; }
@@ -2299,8 +2333,16 @@ html.touch input:not([type]), html.touch input[type='text'], html.touch input[ty
 html.touch #weapon-bar { display: none; }
 html.touch #minimap { left: calc(60px + env(safe-area-inset-left)); top: 8px; width: 104px; height: 104px; }
 html.touch #vitals { left: calc(8px + env(safe-area-inset-left)); bottom: auto; top: 118px; transform: scale(0.72); transform-origin: top left; }
-/* The ammo panel sits by the fire buttons, above Reload and Throw, clearing the lower centre (where targets' feet are). */
-html.touch #ammo { right: calc(14px + env(safe-area-inset-right)); bottom: calc(212px * var(--tc-scale, 1)); padding: 3px 10px 3px 14px; }
+/* Power-ups, the streak and the like: beside the move pad, at its foot (they lay under it). On a narrow phone in rows, under Dodge. */
+:root { --pad: clamp(120px, 42vmin, 190px); --by-pad: calc(30px + var(--pad) * var(--tc-scale, 1)); }
+html.touch #powerups { left: calc(var(--by-pad) + env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); }
+@media (max-height: 520px) { html.touch #powerups { font-size: 13px; } }
+@media (max-width: 720px) {
+  html.touch #powerups { flex-flow: row wrap; align-items: baseline; gap: 0 10px; width: 200px; bottom: max(10px, env(safe-area-inset-bottom)); font-size: 12px; line-height: 14px; }
+  html.touch #powerups .pu-line { align-self: auto; padding-bottom: 2px; }
+}
+/* The ammo panel sits by the fire buttons, above all of them, clearing the lower centre (where targets' feet are). */
+html.touch #ammo { right: calc(14px + env(safe-area-inset-right)); bottom: calc(232px * var(--tc-scale, 1)); padding: 3px 10px 3px 14px; }
 html.touch #ammo-count { font-size: 26px; }
 html.touch #ammo-count.reloading { font-size: 15px; }
 html.touch #ammo-reserve, html.touch #throwable { font-size: 14px; }
@@ -2316,8 +2358,20 @@ html.touch #mode-label, html.touch .sb-box small { font-size: 12px; letter-spaci
   html.touch #scorebar { transform: translateX(-50%) scale(0.8); transform-origin: top center; }
   /* (12 px drawn at 80 %.) */
   html.touch #mode-label, html.touch .sb-box small { font-size: 15px; letter-spacing: 0.04em; }
-  html.touch #feed { max-width: calc(50vw - 140px); }
-  html.touch #feed div { max-width: 100%; box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+/* A phone sideways, buttons at Medium or bigger: no room for it above the Weapons button, so it stands beside that one, above
+   Reload, no wider than the room there: a second trigger's own rounds as "ALT 2" (as in split screen), without its name. */
+@media (max-height: 500px) {
+  html.touch:not(.tc-small) #ammo { bottom: calc(212px * var(--tc-scale, 1)); max-width: calc(158px * var(--tc-scale, 1) - 18px); padding: 2px 8px; box-sizing: border-box; }
+  html.touch:not(.tc-small) .ammo-line { white-space: nowrap; }
+  html.touch:not(.tc-small) #weapon-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.touch:not(.tc-small) #ammo-alt[data-left]:not([data-left='']) { font-size: 0; letter-spacing: 0; }
+  html.touch:not(.tc-small) #ammo-alt[data-left]:not([data-left=''])::after { content: 'ALT ' attr(data-left); font-size: 12px; letter-spacing: 0.06em; }
+  /* Bigger than Medium: they reach higher, so the weapon's name goes (the feed is right above). */
+  html.touch.tc-big #ammo { bottom: calc(206px * var(--tc-scale, 1)); }
+  html.touch.tc-big #weapon-name { display: none; }
+  html.touch.tc-big #feed { gap: 2px; }
+  html.touch.tc-big #feed div { padding: 1px 10px; }
 }
 /* Short phones (~320 px tall): the minimap and vitals end above the move pad (they overlapped its top). */
 @media (max-height: 360px) {
@@ -2326,7 +2380,7 @@ html.touch #mode-label, html.touch .sb-box small { font-size: 12px; letter-spaci
   /* The ammo panel just above Reload, without the weapon's name (the feed keeps 3 lines above it: feedLimit.ts). */
   html.touch #feed { gap: 2px; }
   html.touch #feed div { padding: 1px 10px; }
-  html.touch #ammo { bottom: calc(206px * var(--tc-scale, 1)); padding: 1px 10px 1px 12px; }
+  html.touch #ammo, html.touch:not(.tc-small) #ammo { bottom: calc(206px * var(--tc-scale, 1)); padding-block: 1px; }
   html.touch #weapon-name { display: none; }
   html.touch #ammo-count { font-size: 22px; }
 }
@@ -2335,11 +2389,69 @@ html.touch #mode-label, html.touch .sb-box small { font-size: 12px; letter-spaci
    top right above the pad, the kill feed top left beside the pause button, and the ammo panel left above the buttons. */
 html.touch.tc-left #minimap { left: auto; right: calc(8px + env(safe-area-inset-right)); }
 html.touch.tc-left #vitals { left: auto; right: calc(8px + env(safe-area-inset-right)); transform-origin: top right; }
+html.touch.tc-left #powerups { left: auto; right: calc(var(--by-pad) + env(safe-area-inset-right)); align-items: flex-end; justify-content: flex-end; }
+html.touch.tc-left #powerups .pu-line { align-self: flex-end; }
+/* One player with a keyboard or a controller (split screen's own rules are in its section). A kill line keeps to the room
+   beside the score, the mode's line and a message (--feed; a phone's: below): the assist gives way first, then the names. */
+html:not(.touch) #hud:not(.hud-split) { --feed: calc(50vw - 336px); }
+#hud:not(.hud-split) #feed > div { display: flex; align-items: center; box-sizing: border-box; max-width: var(--feed); white-space: nowrap; }
+#hud:not(.hud-split) #feed > div > * { flex: none; }
+#hud:not(.hud-split) #feed > div > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#hud:not(.hud-split) #feed > div > .feed-as { flex-shrink: 1000; }
+#hud:not(.hud-split) #feed > .say { display: block; overflow: hidden; text-overflow: ellipsis; }
+/* A small window: three lines beside the score, above the mode's line (feedLimit.ts). */
+@media (max-width: 1199px) {
+  html:not(.touch) #hud:not(.hud-split) { --feed: calc(50vw - 182px); }
+  html:not(.touch) #hud:not(.hud-split) #feed { top: 6px; gap: 2px; font-size: 12px; }
+  html:not(.touch) #hud:not(.hud-split) #feed > div { height: 19px; padding: 0 8px; }
+  html:not(.touch) #hud:not(.hud-split) #feed .feed-as { display: none; }
+  html:not(.touch) #hud:not(.hud-split) #feed img.wicon { height: 14px; }
+}
+@media (max-width: 900px), (max-height: 480px) {
+  html:not(.touch) #hud:not(.hud-split) #minimap { width: 120px; height: 120px; }
+  html:not(.touch) #hud:not(.hud-split) #objectives { top: 146px; }
+  html:not(.touch) #hud:not(.hud-split) #vitals { transform: scale(0.75); transform-origin: bottom left; }
+  html:not(.touch) #hud:not(.hud-split) #powerups { bottom: 84px; font-size: 13px; }
+}
+@media (max-width: 720px) {
+  html:not(.touch) #hud:not(.hud-split) { --feed: calc(50vw - 150px); }
+  html:not(.touch) #hud:not(.hud-split) #feed img.wicon { height: 12px; margin: 0 2px; }
+  html:not(.touch) #hud:not(.hud-split) #scorebar { transform: translateX(-50%) scale(0.8); transform-origin: top center; }
+  html:not(.touch) #hud:not(.hud-split) #mode-label, html:not(.touch) #hud:not(.hud-split) .sb-box small { font-size: 14px; letter-spacing: 0; white-space: nowrap; }
+  html:not(.touch) #hud:not(.hud-split) #weapon-bar { left: auto; right: 18px; transform: none; }
+  html:not(.touch) #hud:not(.hud-split) #message { max-width: calc(100vw - 292px); font-size: 15px; }
+  html:not(.touch) #hud:not(.hud-split) #powerups { font-size: 12px; }
+  html:not(.touch) #hud:not(.hud-split) #prompt { font-size: 13px; }
+}
+@media (max-height: 480px) {
+  html:not(.touch) #hud:not(.hud-split) .fight-hint { top: 70%; }
+  html:not(.touch) #hud:not(.hud-split) #ammo { transform: scale(0.85); transform-origin: bottom right; }
+}
 html.touch.tc-left #feed { right: auto; left: calc(60px + env(safe-area-inset-left)); align-items: flex-start; }
+/* A phone's or tablet's kill feed: the room from its edge (left-handed: from the pause button) to the score. */
+html.touch #hud:not(.hud-split) { --feed-from: calc(18px + env(safe-area-inset-right)); --score-half: 160px; --feed: calc(50vw - var(--score-half) - var(--feed-from) - 6px); }
+html.touch.tc-left #hud:not(.hud-split) { --feed-from: calc(60px + env(safe-area-inset-left)); }
+@media (max-width: 960px) { html.touch #hud:not(.hud-split) #feed .feed-as { display: none; } }
+@media (max-width: 760px) {
+  html.touch #hud:not(.hud-split) { --score-half: 136px; }
+  html.touch #hud:not(.hud-split) #feed > div { padding-left: 8px; padding-right: 8px; }
+  html.touch #hud:not(.hud-split) #feed img.wicon { height: 12px; margin: 0 2px; }
+}
+/* (The narrowest: the names matter more than the weapon.) */
+@media (max-width: 700px) {
+  html.touch #hud:not(.hud-split) #feed img.wicon { display: none; }
+  html.touch #hud:not(.hud-split) #feed img.wicon + span::before { content: '› '; color: #fff; }
+  html.touch #hud:not(.hud-split) #feed img.wicon + span { margin-left: 4px; }
+}
+/* (No room for "…" as well: the names' first letters.) */
+@media (max-width: 600px) {
+  html.touch #hud:not(.hud-split) #feed > div { padding-left: 6px; padding-right: 5px; }
+  html.touch #hud:not(.hud-split) #feed > div > span { text-overflow: clip; }
+}
 html.touch.tc-left #ammo { right: auto; left: calc(14px + env(safe-area-inset-left)); align-items: flex-start; }
 
 /* The on-screen controls (game/touchControls.ts). */
-#touch-ui { position: fixed; inset: 0; z-index: 2; pointer-events: none; touch-action: none; font-family: var(--font-display); --pad: clamp(120px, 42vmin, 190px); }
+#touch-ui { position: fixed; inset: 0; z-index: 2; pointer-events: none; touch-action: none; font-family: var(--font-display); }
 #touch-ui[hidden] { display: none; }
 #touch-ui > * { pointer-events: auto; touch-action: none; }
 /* Look: all the screen the pad and the buttons leave free (they sit above it). */
@@ -2383,6 +2495,21 @@ html.tc-left #touch-ui .tc-pad { left: auto; right: calc(18px + env(safe-area-in
 #touch-ui .tc-fire.on { background: rgba(255, 70, 70, 0.5); border-color: #ff6b6b; }
 #touch-ui .tc-aim { --x: 132px; bottom: 22px; }
 #touch-ui .tc-melee { --x: 136px; bottom: 92px; }
+/* The second trigger, with a gun that has one: between Melee, Use and Weapons, near Fire's thumb. What it does, over its own
+   rounds or its cooldown; dimmed while it wouldn't fire. */
+#touch-ui .tc-alt { --x: 212px; bottom: 115px; width: 56px; height: 56px; flex-direction: column; border-color: rgba(255, 179, 71, 0.75); line-height: 1; text-transform: none; letter-spacing: -0.04em; }
+#touch-ui .tc-alt small { font: 700 13px var(--font-display); color: var(--cyan); }
+html.tc-small #touch-ui .tc-alt small { font-size: 14px; }
+html.tc-small #touch-ui .tc-alt > span { letter-spacing: -0.065em; }
+#touch-ui .tc-alt small:empty { display: none; }
+#touch-ui .tc-alt.out { border-color: rgba(230, 240, 255, 0.25); }
+#touch-ui .tc-alt.out > * { opacity: 0.55; }
+/* The fire mode: over the ammo panel (placed by touchControls.ts placeMode), which then shows a frame of its own. */
+#touch-ui .tc-mode { border: 0; border-radius: 6px; background: transparent; }
+#touch-ui .tc-mode[hidden] { display: none; }
+#touch-ui .tc-mode.on { background: rgba(0, 209, 255, 0.25); }
+html.touch #ammo.mode-button { outline: 1px solid rgba(230, 240, 255, 0.45); outline-offset: -1px; border-radius: 6px; }
+html.touch #fire-mode { font-size: 12px; letter-spacing: 0.06em; margin-top: 0; }
 #touch-ui .tc-reload { --x: 84px; bottom: 148px; }
 #touch-ui .tc-throw { --x: 14px; bottom: 146px; width: 50px; height: 50px; }
 #touch-ui .tc-use { --x: 204px; bottom: 50px; }
@@ -2392,18 +2519,40 @@ html.tc-left #touch-ui .tc-pad { left: auto; right: calc(18px + env(safe-area-in
 /* The scorebar's tap target: invisible, over the scorebar; a tap shows the scoreboard, another hides it. */
 #touch-ui .tc-scores { left: 50%; top: 0; width: min(300px, 40vw); height: 66px; transform: translateX(-50%); border: 0; border-radius: 0; background: transparent; }
 #touch-ui .tc-scores.on { background: transparent; }
+@media (max-width: 760px) { #touch-ui .tc-scores { width: min(272px, 41vw); } }
 /* Fireteams: the Orders button (the order wheel), orange like orders and objectives; only while you lead a squad. */
-#touch-ui .tc-orders { --x: 230px; bottom: 136px; border-color: rgba(255, 179, 71, 0.7); }
+#touch-ui .tc-orders { --x: 228px; bottom: 185px; border-color: rgba(255, 179, 71, 0.7); }
 #touch-ui .tc-orders.on { background: rgba(255, 179, 71, 0.35); border-color: var(--orange); }
 #touch-ui .tc-orders[hidden] { display: none; }
-#touch-ui .tc-chat { left: calc(60px + env(safe-area-inset-left)); top: 8px; width: 52px; height: 44px; border-radius: 8px; font-size: 12px; }
+/* Chat, right of the minimap, before the score. */
+#touch-ui .tc-chat { left: calc(172px + env(safe-area-inset-left)); top: 8px; width: 52px; height: 44px; border-radius: 8px; font-size: 12px; }
 #touch-ui .tc-chat[hidden] { display: none; }
+/* After the match on a short screen: beside the final board (top right), not on its title; away for the results card, which is as wide as the screen. */
+@media (max-height: 520px) {
+  :root:has(#hud.sb-final) #touch-ui .tc-chat { left: auto; right: calc(8px + env(safe-area-inset-right)); }
+  :root:has(#hud.progress-on) #touch-ui .tc-chat { visibility: hidden; }
+}
 /* Ping (the ping wheel), under the pause button: team and co-op matches only. */
 #touch-ui .tc-ping { left: calc(8px + env(safe-area-inset-left)); top: 60px; width: 44px; height: 44px; border-radius: 8px; font-size: 11px; }
 #touch-ui .tc-ping[hidden] { display: none; }
 #touch-ui .tc-pause { left: calc(8px + env(safe-area-inset-left)); top: 8px; width: 44px; height: 44px; border-radius: 8px; font-size: 15px; }
 /* A range's Guns button, under the pause button (clear of the minimap): its weapon picker (game/rangePicker.ts). */
 #touch-ui .tc-guns { left: calc(8px + env(safe-area-inset-left)); top: 60px; width: 44px; height: 44px; padding: 0; border-radius: 8px; font-size: 11px; }
+/* Left-handed: these beside the minimap (top right), as the feed and the ammo panel come to the left. */
+html.tc-left #touch-ui :is(.tc-chat, .tc-ping, .tc-guns) { left: auto; right: calc(120px + env(safe-area-inset-right)); }
+/* A narrow phone: a smaller minimap, so Chat fits between it and the score. (Under 600 px it doesn't: over the minimap's corner.) */
+@media (max-width: 720px) {
+  html.touch #minimap { width: 88px; height: 88px; }
+  #touch-ui .tc-chat { left: calc(152px + env(safe-area-inset-left)); width: 44px; }
+  html.tc-left #touch-ui :is(.tc-chat, .tc-ping, .tc-guns) { right: calc(104px + env(safe-area-inset-right)); }
+}
+@media (max-width: 600px) {
+  html:not(.tc-left) #touch-ui .tc-chat { left: calc(60px + env(safe-area-inset-left)); }
+}
+@media (max-height: 360px) {
+  html.tc-left #touch-ui :is(.tc-chat, .tc-ping, .tc-guns) { right: calc(104px + env(safe-area-inset-right)); }
+  html.tc-left #touch-ui :is(.tc-ping, .tc-guns) { top: 54px; }
+}
 /* Held upright: ask for landscape (the controls are laid out for it). */
 #touch-rotate { display: none; }
 @media (orientation: portrait) {
@@ -2504,12 +2653,55 @@ body:has(#menu[hidden]) #home-tip, body:has(.menu-footer:not([data-screen='home'
   .char-stats { grid-template-columns: 1fr 1fr; column-gap: 14px; row-gap: 2px; min-width: 0; }
   .char-stats h4 { grid-column: 1 / -1; margin: 0; }
   .stat-row { grid-template-columns: 52px 56px 38px; }
+  /* (Choose has a width of its own: beside a long name or a long line it slid under the stats.) */
+  .char-info:where(:not(.armory-info)) { grid-template-columns: minmax(0, 1fr) max-content minmax(auto, 168px); }
   .char-info .char-actions { flex-direction: column; }
   .char-info .char-actions button { padding: 6px 10px; font-size: 12px; }
   .profile-panel { margin-top: 8px; max-height: calc(100% - 40px); }
   .prof-sec { padding: 10px 14px; }
   .prof-char > img { width: 64px; height: 64px; }
   .menu-footer .hintbar { display: none; }
+}
+@media (max-height: 520px) and (max-width: 899.98px) {
+  .char-info:where(:not(.armory-info)) .stat-bar { display: none; }
+  .char-info:where(:not(.armory-info)) .stat-row { grid-template-columns: 56px 40px; }
+}
+/* Character Select in a window, or on a tablet, too narrow for its panel's five columns: they ran out of the panel, and Choose
+   stood under the strip that turns the model, out of reach (CHOOSE-OUTSIDE, 2026-12-24). No second portrait (the model shows
+   them), and Choose stands under the name. The Armory's panel has rules of its own. */
+@media (max-width: 1279.98px) and (min-height: 520.02px) {
+  .char-info:where(:not(.armory-info)) { grid-template-columns: minmax(0, 1fr) fit-content(210px) fit-content(168px); gap: 10px 18px; }
+  .char-info:where(:not(.armory-info)) > img { display: none; }
+  .char-info:where(:not(.armory-info)) > .who { grid-area: 1 / 1; }
+  .char-info:where(:not(.armory-info)) > .char-actions { grid-area: 2 / 1; }
+  .char-info:where(:not(.armory-info)) > .char-stats { grid-area: 1 / 2 / span 2; }
+  .char-info:where(:not(.armory-info)) > .loadout { grid-area: 1 / 3 / span 2; }
+  .char-info:where(:not(.armory-info)) h3 { font-size: 22px; }
+}
+/* Narrower still (a tablet upright): the loadout runs along the panel's foot. */
+@media (max-width: 959.98px) and (min-height: 650.02px) {
+  .char-info:where(:not(.armory-info)) { grid-template-columns: minmax(0, 1fr) fit-content(210px); }
+  .char-info:where(:not(.armory-info)) > .loadout { grid-area: 3 / 1 / auto / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .char-info:where(:not(.armory-info)) > .loadout h4 { flex-basis: 100%; margin: 0; }
+}
+/* A low window as well (960 × 540): the name, stats and Choose only, as on a phone sideways, so the grid keeps its rows. */
+@media (max-width: 1279.98px) and (min-height: 520.02px) and (max-height: 650px) {
+  #menu .screen.characters:not(.armory) { --char-w: min(900px, 70vw); }
+  .char-info:where(:not(.armory-info)) { grid-template-columns: minmax(96px, 1fr) max-content minmax(auto, 168px); gap: 12px; padding: 8px 12px; }
+  .char-info:where(:not(.armory-info)) > .char-stats { grid-area: 1 / 2; }
+  .char-info:where(:not(.armory-info)) > .char-actions { grid-area: 1 / 3; }
+  .char-info:where(:not(.armory-info)) h3 { font-size: 18px; }
+  .char-info:where(:not(.armory-info)) .who p, .char-info:where(:not(.armory-info)) > .loadout { display: none; }
+  .char-info:where(:not(.armory-info)) .tags { flex-wrap: wrap; gap: 4px; }
+  .char-info:where(:not(.armory-info)) .char-stats { grid-template-columns: 1fr 1fr; column-gap: 14px; row-gap: 2px; }
+  .char-info:where(:not(.armory-info)) .char-stats h4 { grid-column: 1 / -1; margin: 0; }
+  .char-info:where(:not(.armory-info)) .stat-row { grid-template-columns: 52px 56px 38px; }
+}
+/* 1280 to 1440 across: the longest names' five columns ran up to 33 px past the panel. */
+@media (min-width: 1280px) and (max-width: 1439.98px) and (min-height: 520.02px) {
+  .char-info:where(:not(.armory-info)) { grid-template-columns: 80px 1fr auto auto auto; gap: 10px; }
+  .char-info:where(:not(.armory-info)) > img { width: 80px; height: 80px; }
+  .char-info:where(:not(.armory-info)) h3 { font-size: 24px; }
 }
 /* Phones sideways under ~420 px tall (an S25+ at 832 × 384): the menu's last button (Options) ran under the news bar. */
 @media (max-height: 420px) {
@@ -2598,6 +2790,7 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
 #map-vote .mv-hint { margin: 6px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
 /* The awards up without the vote: the board sits above them (awardsHud.ts sets --awards-h). */
 #hud.awards-on:not(.vote-on) #scoreboard { top: 10px; transform: translateX(-50%); max-height: calc(93vh - var(--awards-h, 0px) - 18px); }
+#hud.sb-final .sb-head { white-space: normal; }
 #hud.vote-on #scoreboard { top: 10px; transform: translateX(-50%); max-height: calc(100vh - var(--vote-h, 250px) - var(--awards-h, 0px) - 24px); }
 #hud.vote-on #match-awards { bottom: calc(var(--vote-h, 250px) + 4px); top: auto; width: min(860px, calc(100vw - 32px)); padding: 6px 10px 8px; gap: 6px 8px; }
 #hud.vote-on #match-awards .award { min-width: 150px; padding: 4px 8px 4px 4px; }
@@ -2625,12 +2818,21 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
   #map-vote .mv-hint { display: none; }
   #map-vote .mv-card { padding-bottom: 5px; }
   #hud.vote-on #match-awards { display: none; }
+  /* (Their room goes with them: it was measured before the vote opened.) */
+  #hud.vote-on { --awards-h: 0px !important; }
 }
 #match-awards h3 { flex-basis: 100%; margin: 0 0 2px; text-align: center; font: 700 15px var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: #ffc93c; }
 /* The post-match screen (game/progressScreen.ts; owner, 2026-11-28): after the scoreboard, your XP and level. A
    level-up warms the panel's edge to gold once, eased in (Reduce flashing: slower and dimmer); nothing blinks. */
 #match-progress { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 24px); overflow: auto; box-sizing: border-box; padding: 14px 18px 16px; background: rgba(12, 16, 26, 0.94); border: 1px solid var(--line); border-top: 3px solid var(--cyan); font: 500 14px var(--font-display); color: #e8eef7; box-shadow: 0 0 0 0 rgba(255, 201, 60, 0); transition: box-shadow 0.9s ease-in, border-color 0.9s ease-in; }
-#hud.progress-on #match-awards, #hud.progress-on #banner { visibility: hidden; }
+#hud.progress-on #match-awards, #hud.progress-on #banner, #hud.sb-final :is(#banner, #death-recap) { visibility: hidden; }
+/* The card has the final score itself: the one at the top was cut by it, or shone through behind it. */
+#hud:has(#match-progress:not([hidden]) .mp-result) #scorebar { visibility: hidden; }
+#match-progress .mp-result { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 18px; margin: 0 0 10px; padding: 0 0 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+#match-progress .mp-result h2 { margin: 0; font: 700 26px var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; color: #e8eef7; }
+#match-progress .mp-result.win h2 { color: #ffc93c; }
+#match-progress .mp-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; font: 600 15px var(--font-display); color: #e8eef7; }
+#match-progress .mp-score b { font-size: 22px; }
 #match-progress .mp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 #match-progress h3, #match-progress h4 { margin: 0; font: 700 15px var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--cyan); }
 #match-progress .mp-gain { font: 700 26px var(--font-display); color: #ffc93c; }
@@ -2645,7 +2847,7 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
 #match-progress .mp-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; margin: 8px 0 10px; }
 #match-progress .mp-stats div { display: flex; flex-direction: column; padding: 6px 8px; background: rgba(255, 255, 255, 0.04); border-radius: 3px; }
 #match-progress .mp-stats b { font-size: 18px; }
-#match-progress .mp-stats span { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+#match-progress .mp-stats span { color: var(--muted); font-size: 10px; line-height: 1.15; text-transform: uppercase; letter-spacing: 0.04em; }
 #match-progress .mp-unlocks { display: flex; flex-direction: column; gap: 6px; margin: 2px 0 8px; padding: 8px 0 0; border-top: 1px solid var(--line); }
 #match-progress .mp-unlocks h4 { color: #ffc93c; }
 #match-progress .mp-unlocks.some h4 { font-size: 17px; }
@@ -2686,14 +2888,18 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
 #match-progress.level-up .mp-fill { background: linear-gradient(90deg, #d9a21f, #ffc93c); }
 #match-progress.level-up.calm { transition-duration: 1.6s; box-shadow: 0 0 14px 1px rgba(255, 201, 60, 0.16); }
 /* After the match (P5): Play again · Next map · Edit a copy in MapMaker · Menu (online: Ready / Vote). */
-#match-progress .mp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; pointer-events: auto; }
+/* Where the card has to scroll (a small window, many unlocks) its choices stay in sight at its foot; the foot takes the
+   card's own padding, so nothing moves. */
+#match-progress .mp-actions { position: sticky; bottom: -16px; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; margin: 4px -18px -16px; padding: 8px 18px 16px; background: rgb(12, 16, 26); pointer-events: auto; }
 #match-progress .mp-actions[hidden] { display: none; }
 #match-progress .mp-actions button { flex: 1 1 auto; padding: 10px 14px; font: 700 13px var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
 #match-progress .mp-actions button.primary { flex-grow: 2; }
 #match-progress .mp-actions #am-menu { flex: 0 0 auto; }
+/* With the vote for the next map up (game/mapVoteHud.ts): the card stands above it, as the board does. */
+#hud.vote-on #match-progress { top: 10px; transform: translateX(-50%); max-height: calc(100vh - var(--vote-h, 250px) - 24px); }
 /* A short screen (a phone on its side): tighter, the stats in one row. */
 @media (max-height: 520px) {
-  #match-progress .mp-actions { margin-top: 6px; gap: 6px; }
+  #match-progress .mp-actions { bottom: -10px; gap: 6px; margin: 0 -12px -10px; padding: 6px 12px 10px; }
   #match-progress .mp-actions button { padding: 7px 10px; font-size: 12px; }
   #match-progress { padding: 8px 12px 10px; font-size: 12px; }
   #match-progress .mp-gain { font-size: 20px; }
@@ -2709,6 +2915,19 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
   #match-progress .mp-unlocks.some h4 { font-size: 14px; }
   #match-progress .mp-next { margin-bottom: 4px; padding: 3px 6px; gap: 2px; }
   #match-progress .mp-next-item .up-pic { width: 32px; height: 20px; }
+}
+/* What the match unlocked, in sight with the vote under the card (CARD-ON-A-PHONE): on a short screen it stands beside the
+   XP and the level, three to a row; on a taller one five cards or more take one row of a wider card. */
+@media (max-height: 520px) and (min-width: 640px) {
+  #hud.vote-on #match-progress:not([hidden]) { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 5fr); grid-template-rows: auto auto auto minmax(min-content, 1fr); column-gap: 14px; }
+  #hud.vote-on #match-progress > * { grid-column: 1 / -1; }
+  #hud.vote-on #match-progress > :is(.mp-head, .mp-lines, .mp-level, .mp-up) { grid-column: 1; }
+  #hud.vote-on #match-progress > .mp-unlocks { grid-column: 2; grid-row: 1 / span 4; margin: 0 0 4px; padding: 0; border-top: 0; }
+}
+@media (min-height: 521px) and (min-width: 780px) {
+  #hud.vote-on #match-progress:has(.mp-unlock:nth-child(5)) { width: min(740px, calc(100vw - 32px)); }
+  #hud.vote-on #match-progress:has(.mp-unlock:nth-child(5)) .mp-cards { flex-wrap: nowrap; }
+  #hud.vote-on #match-progress:has(.mp-unlock:nth-child(5)) .mp-unlock { flex: 1 1 0; min-width: 0; }
 }
 /* A phone upright: the level line wraps, the number under the bar. */
 @media (max-width: 520px) {
@@ -2729,6 +2948,12 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
   #match-progress .mp-unlock b { align-self: start; font-size: 12px; }
   #match-progress .mp-unlock.mp-more { flex: 0 1 auto; padding: 3px 10px; }
   #match-progress .mp-unlock.mp-more b { grid-row: 1 / span 2; font-size: 18px; }
+}
+/* (Beside the XP, above the vote: smaller pictures, so two rows of cards end above the choices.) */
+@media (max-height: 520px) and (min-width: 640px) {
+  #hud.vote-on #match-progress .mp-unlock { max-width: calc(50% - 3px); padding: 2px 6px 2px 2px; }
+  #hud.vote-on #match-progress .mp-unlock .up-pic { width: 48px; height: 30px; }
+  #hud.vote-on #match-progress .mp-unlock .up-pic.atlas .spr { inset: 0 9px; }
 }
 .award { display: flex; align-items: center; gap: 8px; min-width: 180px; padding: 6px 10px 6px 6px; background: #1c2333; text-align: left; border-left: 4px solid transparent; }
 .award b { display: block; font: 700 15px var(--font-display); }
@@ -2776,18 +3001,22 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   html.touch .char-grid { flex: 1 1 auto; }
   html.touch .char-info { position: fixed; z-index: 6; left: max(20px, env(safe-area-inset-left)); bottom: 8px; margin: 0; max-height: 58px; background: rgb(14, 20, 33); display: flex; align-items: center; gap: 10px; padding: 6px 10px; overflow: hidden; }
   html.touch .char-info .char-sheet-toggle { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 44px; padding: 0 8px; font-size: 16px; }
-  html.touch .char-info > img, html.touch .char-info .char-stats, html.touch .char-info .loadout, html.touch .char-info .who p, html.touch .char-info .tags { display: none; }
+  html.touch .char-info > img, html.touch .char-info .char-stats, html.touch .char-info .loadout, html.touch .char-info .who p, html.touch .char-info .tags, html.touch .char-info .char-variants { display: none; }
   html.touch .char-info .who { flex: 1; min-width: 0; overflow: hidden; }
   html.touch .char-info h3 { margin: 0; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   html.touch .char-info .char-actions { flex: none; flex-direction: row; gap: 6px; }
   html.touch .char-info .char-actions button { padding: 6px 12px; font-size: 13px; }
   html.touch .char-info:not(.sheet-open) .char-actions button:not(#char-choose) { display: none; }
+  /* (What a locked character asks for takes two lines there: in one it ran off an upright phone's edge, over the name.) */
+  html.touch .char-info:where(:not(.armory-info)):not(.sheet-open) .char-actions { flex: 0 1 auto; max-width: 64%; }
+  html.touch .char-info:where(:not(.armory-info)):not(.sheet-open) .char-actions button { padding: 4px 10px; line-height: 1.15; }
   /* Up: the whole panel, scrolling inside itself. */
   html.touch .char-info.sheet-open { max-height: min(78vh, calc(100vh - 64px)); display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'who toggle' 'stats stats' 'loadout loadout' 'acts acts'; align-items: start; gap: 8px 12px; padding: 8px 12px 12px; overflow-y: auto; box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5); }
   html.touch .char-info.sheet-open .char-sheet-toggle { grid-area: toggle; }
   html.touch .char-info.sheet-open .who { grid-area: who; }
   html.touch .char-info.sheet-open .who p { display: block; margin: 4px 0 0; font-size: 13px; max-width: none; }
   html.touch .char-info.sheet-open .tags { display: flex; flex-wrap: wrap; margin-top: 6px; }
+  html.touch .char-info.sheet-open .char-variants { display: flex; }
   html.touch .char-info.sheet-open .char-stats { display: grid; grid-area: stats; grid-template-columns: 1fr 1fr; column-gap: 14px; }
   html.touch .char-info.sheet-open .char-stats .stat-bar, html.touch .char-info.sheet-open .char-stats h4 { display: revert; }
   html.touch .char-info.sheet-open .char-stats h4 { grid-column: 1 / -1; }
@@ -2862,7 +3091,8 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 .story-tile.known b { color: var(--purple); }
 .story-tile.known:hover, .story-tile.known:focus-visible { background: rgba(135, 101, 255, 0.12); outline: none; }
 .story-detail-head { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
-.story-back { padding: 0; margin-bottom: 4px; }
+/* As Back beside the title: one comes to this page after every mission, with a thumb too. */
+.story-back { min-height: 32px; padding: 6px 12px 6px 9px; margin-bottom: 4px; }
 .story-maps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .story-map { display: grid; grid-template-columns: 132px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 8px 12px 8px 8px; }
 .story-map.locked { opacity: 0.55; }
@@ -3022,29 +3252,23 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-split { overflow: hidden; }
 #hud.hud-seat { border-top: 2px solid #05080a; }
 #hud.hud-seat #loading-screen, #hud.hud-seat #scoreboard, #hud.hud-seat #perf,
-#hud.hud-seat #countdown, #hud.hud-seat #countdown-info, #hud.hud-seat #banner, #hud.hud-seat #scorebar,
+#hud.hud-seat #countdown, #hud.hud-seat #countdown-info, #hud.hud-seat #banner:not(.own), #hud.hud-seat #scorebar,
 #hud.hud-seat #objectives, #hud.hud-seat #sc-timers { display: none !important; }
-/* Three and four (quarters; docs/SPLIT_SCREEN.md, "Seams" and "The HUD"): each view framed in its seat's colour with
-   its number in its outer top corner (couch.ts SEAT_COLORS: the number and the corner say the same for players who
-   can't tell the colours apart), the score bar and timer where the views meet, one kill feed (the first view's): in
-   the shared panel with three, under the timer with four. Steady: nothing here blinks. */
+/* Three and four (quarters; docs/SPLIT_SCREEN.md, "Seams" and "The compact HUD"): each view framed in its seat's colour,
+   one kill feed (the first view's): in the shared panel with three, under the strip with four. Steady: nothing here
+   blinks. */
 /* A further seat's portrait (its own character, seatPlayer.ts showLook) once it has come. */
 #hud.hud-seat #hud-portrait:not([src]) { display: none; }
 #hud.hud-quads { box-shadow: inset 0 0 0 2px var(--seat-color, var(--cyan)); border-top: 0; }
-#hud.hud-quads > .seat-tag { position: absolute; top: 6px; z-index: 2; min-width: 20px; padding: 1px 6px; border-radius: 3px; background: var(--seat-color, var(--cyan)); color: #0b0f1a; font: 700 13px/18px var(--font-display); text-align: center; }
-#hud.hud-quads[data-side='left'] > .seat-tag { left: 132px; }
-#hud.hud-quads[data-side='right'] > .seat-tag { right: 8px; }
-/* (The first view's HUD over the others' and the panel: its score bar and kill feed reach into them.) */
-#hud.hud-quads:not(.hud-seat) { z-index: 3; }
-#hud.hud-quads:not(.hud-seat) #scorebar { position: fixed; z-index: 6; top: 50%; transform: translate(-50%, -50%) scale(0.86); }
+#hud.hud-compact > .seat-tag { position: absolute; top: 6px; z-index: 2; min-width: 20px; padding: 1px 6px; border-radius: 3px; background: var(--seat-color, var(--cyan)); color: #0b0f1a; font: 700 13px/18px var(--font-display); text-align: center; }
+/* (The first view's HUD over the others' and the panel: its score bar and kill feed reach into them, and with two
+   players too what it holds for the whole screen.) */
+#hud.hud-split:not(.hud-seat) { z-index: 3; }
 #hud.hud-quads.hud-seat #feed { display: none; }
 #hud.hud-quads:not(.hud-seat) #feed { position: fixed; z-index: 6; top: calc(50% + 36px); right: auto; left: 50%; transform: translateX(-50%); align-items: center; font-size: 12px; }
 #hud.hud-quads:not(.hud-seat) #feed div:nth-child(n + 4) { display: none; }
-#hud.hud-three:not(.hud-seat) #feed { top: calc(50% + 40px); left: auto; right: 12px; transform: none; align-items: flex-end; }
-#couch-panel { position: fixed; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 24px; padding: 10px 12px; background: #0b0f1a; box-shadow: inset 0 0 0 2px #1d2536; pointer-events: none; }
-#couch-panel-map { height: 100%; max-width: 62%; aspect-ratio: 4 / 3; border-radius: 4px; }
-#couch-panel .couch-panel-key { display: flex; flex-direction: column; gap: 10px; font: 600 15px var(--font-display); color: var(--text); }
-#couch-panel .couch-panel-key b { margin-right: 8px; }
+/* (The final board lies where they are, and carries the scores itself.) */
+#hud.hud-quads.sb-final #feed, :root:has(#hud.sb-final) #couch-panel > *, #hud.sb-final .fight-hint, :root:has(#hud.sb-final) #message { visibility: hidden; }
 /* A view's minimap is smaller: the view is half the screen's height or less. */
 #hud.hud-split #minimap { left: 10px; top: 8px; width: 116px; height: 116px; }
 /* Each player's whole map fits their own view, and their chat log is short (a few lines above their health). */
@@ -3052,9 +3276,15 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-split #chat { left: 10px; width: min(360px, 60%); font-size: 13px; }
 #hud.hud-split #chat-log { max-height: 84px; justify-content: flex-end; }
 /* What is the whole screen's, not one view's (the loading screen and its board, the scoreboard, the countdown, the
-   match's banner), stays over the whole screen, centred on it; the other views' HUDs wait under the loading screen. */
-#hud.hud-split:not(.hud-seat) :is(#loading-screen, #scoreboard, #countdown, #countdown-info, #banner) { position: fixed; }
-#hud:has(#loading-screen:not([hidden])) ~ #hud.hud-seat { visibility: hidden; }
+   match's banner; after a match its card, the awards and the vote on the next map), stays over the whole screen, centred
+   on it; the other views' HUDs wait under the loading screen. */
+#hud.hud-split:not(.hud-seat) :is(#loading-screen, #scoreboard, #countdown, #countdown-info, #banner:not(.own), #match-progress, #match-awards, #map-vote) { position: fixed; }
+/* Your own wait ("Out until the next round") stands in your own view, under its messages. */
+#hud.hud-split #banner.own { top: 42%; font-size: 24px; }
+/* The box about your last death: under that line and the one that says who you watch (a short view has no room for it; the feed says it). */
+#hud.hud-split #death-recap { bottom: 44px; }
+@media (max-height: 520px) { #hud.hud-split #death-recap { display: none; } }
+#hud:not(.hud-seat):has(#loading-screen:not([hidden])) ~ #hud.hud-seat { visibility: hidden; }
 /* A player's wheels open in their own view, sized to it. */
 #hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) { position: absolute; }
 #hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-ring, #hud.hud-split > #weapon-wheel .ww-ring.ww-cats { width: auto; height: min(98%, 480px); }
@@ -3064,7 +3294,7 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 #hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-centre b { font-size: 12px; }
 #hud.hud-split > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-centre small { font-size: 10px; }
 /* The message line sits under the mode's status strip (20% of a half-height view is on top of it). */
-#hud.hud-split #message { top: 104px; }
+#hud.hud-split #message { top: max(104px, calc(var(--under, 0px) + 8px)); max-width: 92%; }
 /* Sound captions in a split view: just under the Use prompt (bottom: 96px put them on it in a half-height box), a size smaller. */
 #hud.hud-split #captions { bottom: auto; top: calc(50% + 64px); }
 #hud.hud-split #captions .cap { font-size: 14px; padding: 2px 9px; }
@@ -3072,6 +3302,268 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
    vehicle itself as the chase camera shows it. */
 #hud.hud-split #vehicle-hp { left: auto; right: 18px; bottom: 118px; transform: none; align-items: flex-end; padding: 5px 12px; }
 #hud.hud-split #vehicle-hp i { width: 150px; }
+
+/* Several on one screen (docs/SPLIT_SCREEN.md, "The compact HUD"; couch.ts .hud-compact, and .hud-two or, for three and four, .hud-quads): the match's own
+   numbers and news once, where the views meet (#four-strip, #four-alert, in the first view's HUD), and in each view a
+   small badge, health and rounds. --fs grows with the window; nothing here blinks and no text is under 12 px. */
+#hud.hud-compact, #couch-panel { --fs: clamp(12.8px, 1vw, 20px); --half: calc(var(--fs) * 1.75); }
+#hud.hud-compact #scorebar { display: none; }
+#four-strip { position: fixed; z-index: 6; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: stretch; height: calc(var(--half) * 2); max-width: 74vw; padding: 0 calc(var(--fs) * 0.9); font: 600 var(--fs)/1.15 var(--font-display); font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+#four-strip:empty { display: none; }
+/* The panels' shape (owner, 2026-12-23): navy with slanted ends and a thin cyan edge. Two layers of one shape behind the
+   text, the edge and the navy inside it, so a slant never cuts a letter. */
+#hud.hud-compact :is(#four-strip, #four-alert, #vitals, #ammo), #hud.hud-compact > .seat-role { isolation: isolate; border: 0; border-radius: 0; background: none; }
+#hud.hud-compact :is(#four-strip, #four-alert, #vitals, #ammo)::before, #hud.hud-compact :is(#four-strip, #four-alert, #vitals, #ammo)::after, #hud.hud-compact > .seat-role::before, #hud.hud-compact > .seat-role::after { content: ''; position: absolute; z-index: -1; inset: 0; background: rgba(0, 209, 255, 0.75); clip-path: var(--shape); }
+#hud.hud-compact :is(#four-strip, #four-alert, #vitals, #ammo)::after, #hud.hud-compact > .seat-role::after { inset: 1.5px; background: #0b0f1a; }
+#four-strip { --shape: polygon(calc(var(--fs) * 1.2) 0, calc(100% - var(--fs) * 1.2) 0, 100% 50%, calc(100% - var(--fs) * 1.2) 100%, calc(var(--fs) * 1.2) 100%, 0 50%); }
+#four-alert { --shape: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 10px 100%); }
+#hud.hud-compact #vitals { --shape: polygon(8px 0, calc(100% - 9px) 0, 100% 38%, calc(100% - 15px) 100%, 0 100%, 0 8px); }
+#hud.hud-compact #ammo { --shape: polygon(9px 0, calc(100% - 9px) 0, 100% 38%, calc(100% - 15px) 100%, 0 100%, 0 9px); }
+#hud.hud-compact > .seat-role { --shape: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+#four-strip > div { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 0 calc(var(--fs) * 0.9); min-width: 0; }
+#four-strip > div + div { border-left: 1px solid rgba(255, 255, 255, 0.14); }
+#four-strip small { font-size: max(12px, calc(var(--fs) * 0.8)); line-height: 1.15; color: #b9c2d3; }
+:is(#four-strip, #couch-panel) .fs-top { min-height: 1.6em; display: flex; align-items: center; gap: 0.4em; text-transform: uppercase; letter-spacing: 0.04em; min-width: 0; max-width: 100%; }
+:is(#four-strip, #couch-panel) .fs-top b { font-size: 1.45em; line-height: 1; font-weight: 700; color: var(--c, var(--text)); }
+:is(#four-strip, #couch-panel) .fs-top > i:not(.bt-sec) { font-style: normal; color: var(--c); }
+#four-strip .fs-name { max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
+#four-strip .fs-seat { padding: 0 0.4em; border-radius: 3px; background: var(--c); color: #0b0f1a; font-weight: 700; }
+#four-strip .fs-mid { min-width: calc(var(--fs) * 6.5); }
+#four-strip .fs-clock { font-size: 1.6em; line-height: 1; font-weight: 700; }
+#four-strip .fs-mid.last small { color: #ffc14d; }
+#four-strip .fs-mid.urgent .fs-clock { color: #ff7a6a; }
+#four-strip .fs-goal { max-width: 27em; }
+#four-strip .fs-goal small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+:is(#four-strip, #couch-panel) .fs-flag { display: flex; align-items: center; align-self: flex-start; gap: 0.4em; font-size: max(12px, calc(var(--fs) * 0.9)); }
+:is(#four-strip, #couch-panel) .fs-flag i { font-style: normal; color: var(--c); }
+:is(#four-strip, #couch-panel) .fs-flag span { max-width: 15em; overflow: hidden; text-overflow: ellipsis; }
+:is(#four-strip, #couch-panel) .bt-sec { min-width: 1.3em; font-style: normal; text-align: center; color: #8a93a6; border: 1px solid #3a4256; }
+:is(#four-strip, #couch-panel) .bt-sec.done { color: #0b0f1a; background: #8a93a6; }
+:is(#four-strip, #couch-panel) .bt-sec.on { color: #0b0f1a; background: #f2f2f2; }
+#four-alert { position: fixed; z-index: 6; left: 50%; top: calc(50% + var(--half)); transform: translateX(-50%); padding: 2px 20px 3px; max-width: 60vw; font: 600 calc(var(--fs) * 1.1)/1.3 var(--font-display); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity 0.25s ease-out; }
+#four-alert.on { opacity: 1; }
+#hud.hud-compact.sb-final :is(#four-strip, #four-alert) { visibility: hidden; }
+/* The feed under the strip, its lines ending at the seam: centred they would lie on player 4's badge. */
+#hud.hud-quads:not(.hud-seat) #feed { top: calc(50% + var(--half) + var(--fs) * 2); right: calc(50% + 8px); left: auto; transform: none; align-items: flex-end; gap: 2px; max-width: 34vw; }
+#hud.hud-quads:not(.hud-seat) #feed div { padding: 2px 10px; line-height: 16px; }
+/* The badge: the seat's number in its colour, and what they are now. The fourth view's stands clear of the strip and its news. */
+#hud.hud-compact > .seat-tag { left: 8px !important; right: auto !important; top: 8px; width: 24px; min-width: 0; height: 24px; padding: 0 0 0 6px; box-sizing: border-box; isolation: isolate; background: none; font: 700 15px/24px var(--font-display); }
+/* (Its colour runs on under the slant of the role beside it.) */
+#hud.hud-compact > .seat-tag::before { content: ''; position: absolute; z-index: -1; inset: 0 -8px 0 0; background: var(--seat-color, var(--cyan)); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+#hud.hud-compact > .seat-role { position: absolute; z-index: 2; left: 32px; top: 8px; display: flex; align-items: center; gap: 5px; max-width: 34%; height: 24px; padding: 0 14px; font: 600 13px/24px var(--font-display); letter-spacing: 0.05em; text-transform: uppercase; color: #f2f2f2; white-space: nowrap; overflow: hidden; }
+#hud.hud-compact > .seat-role:empty { display: none; }
+#hud.hud-quads[data-seat='3'] > :is(.seat-tag, .seat-role) { top: calc(var(--half) + var(--fs) * 2); }
+#hud.hud-compact #minimap { top: 40px; }
+#hud.hud-quads[data-seat='3'] #minimap { top: calc(var(--half) + var(--fs) * 2 + 32px); }
+#hud.hud-compact #mode-status { top: 10px; }
+#hud.hud-quads:is([data-seat='2'], [data-seat='3']) #mode-status { top: calc(var(--half) + var(--fs) * 2); }
+#hud.hud-compact #message { top: max(68px, calc(var(--under, 0px) + 8px)); }
+/* The kill cam's box: under the mode's line, a size smaller; in a short view one row, above health and rounds. */
+#hud.hud-compact #killcam { top: max(18%, calc(var(--under, 0px) + 6px)); width: max-content; max-width: 92%; box-sizing: border-box; padding: 4px 12px; gap: 2px 10px; }
+/* (View 4's number and side stand lower, clear of the strip.) */
+#hud.hud-quads[data-seat='3'] #killcam { top: max(18%, calc(var(--half) + var(--fs) * 2 + 30px), calc(var(--under, 0px) + 6px)); }
+#hud.hud-compact #killcam b { font-size: 15px; }
+#hud.hud-compact #killcam :is(small, em) { font-size: 12px; letter-spacing: 0.04em; }
+#hud.hud-compact #killcam .kc-w img { height: 18px; }
+@media (max-height: 520px) {
+  #hud.hud-compact #killcam { padding: 2px 8px; gap: 0 8px; }
+  #hud.hud-compact #killcam em { display: none; }
+}
+/* A player's number and side go under the match's board, not on it. */
+#hud.hud-compact:has(#scoreboard:not([hidden])) > :is(.seat-tag, .seat-role) { z-index: -1; }
+/* (The third view's message under the feed, which hangs in its corner: three lines of it.) */
+#hud.hud-quads[data-seat='2'] #message { top: max(calc(var(--half) + var(--fs) * 2 + 70px), calc(var(--under, 0px) + 8px)); }
+#hud.hud-quads[data-seat='3'] #message { top: max(calc(var(--half) + var(--fs) * 2 + 34px), calc(var(--under, 0px) + 8px)); }
+/* Health, about half as wide: the portrait and HP as readable as before, armour and stamina thin lines. */
+#hud.hud-compact #vitals { left: 10px; bottom: 12px; gap: 7px; padding: 4px 12px 4px 4px; }
+#hud.hud-compact #hud-portrait { width: 38px; height: 38px; }
+#hud.hud-compact .vit { gap: 3px; }
+#hud.hud-compact .vit-row { gap: 6px; }
+#hud.hud-compact .vit-row b { min-width: 40px; font-size: 22px; }
+#hud.hud-compact .vit-row.hp b::before { font-size: 12px; }
+/* (30 and below: the number red with its bar, as the rounds are; the bar alone is a few pixels then.) */
+#hud.hud-compact .vit-row.hp:has(#health-bar.low) b { color: var(--error); }
+#hud.hud-compact .vit-row.ar b { font-size: 14px; }
+#hud.hud-compact #vitals .bar { width: 50px; }
+/* Rounds: loaded, reserve, grenades and the second trigger's on one row; the gun's name and its modes as it changes. */
+#hud.hud-compact #ammo { right: 10px; bottom: 12px; padding: 4px 17px 4px 9px; display: grid; grid-template-columns: 1fr auto; justify-items: end; align-items: baseline; }
+#hud.hud-compact #ammo > :is(#weapon-name, #fire-mode, #plant-hint, #shield-wear), #hud.hud-compact #ammo.named > #ammo-alt { grid-column: 1 / -1; white-space: nowrap; }
+/* (A controller's "LT + D-pad down" is long: in a small view the line breaks before it reaches the health box, 177 px wide.) */
+#hud.hud-compact #ammo.named { box-sizing: border-box; max-width: calc(100% - 195px); }
+#hud.hud-compact #ammo.named > #ammo-alt { white-space: normal; text-align: right; text-wrap: balance; }
+#hud.hud-compact #ammo:not(.named) #ammo-alt[data-left]:not([data-left='']) { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--line); line-height: 18px; }
+#hud.hud-compact #ammo:has(#weapon-name:empty) { display: none; }
+#hud.hud-compact #ammo-count { font-size: 28px; }
+#hud.hud-compact #ammo-count.reloading { font-size: 17px; }
+#hud.hud-compact #ammo-reserve { font-size: 15px; }
+#hud.hud-compact #throwable { margin-left: 4px; padding-left: 8px; font-size: 15px; }
+#hud.hud-compact #ammo:not(.named) :is(#weapon-name, #fire-mode) { display: none; }
+#hud.hud-compact :is(#ammo-alt, #weapon-name, #fire-mode, #fire-mode kbd, #plant-hint, #plant-hint kbd, #shield-wear small) { font-size: 12px; }
+#hud.hud-compact #ammo:not(.named) #ammo-alt { font-size: 0; letter-spacing: 0; }
+#hud.hud-compact #ammo:not(.named) #ammo-alt[data-left]:not([data-left=''])::after { content: 'ALT ' attr(data-left); font-size: 12px; letter-spacing: 0.06em; }
+#hud.hud-compact #weapon-bar { display: none; }
+/* A wheel keeps clear of the strip above or below it. */
+#hud.hud-compact > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-ring, #hud.hud-compact > #weapon-wheel .ww-ring.ww-cats { height: min(calc(100% - 2 * var(--half) - 12px), 480px); }
+/* (In the lower views under the strip and its news: the wheel stands in what is left of the view.) */
+#hud:is(.hud-stacked.hud-seat, .hud-quads[data-seat='2'], .hud-quads[data-seat='3']) > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) { box-sizing: border-box; padding-top: calc(var(--half) + var(--fs) * 2); }
+#hud:is(.hud-stacked.hud-seat, .hud-quads[data-seat='2'], .hud-quads[data-seat='3']) > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-ring, #hud:is(.hud-stacked.hud-seat, .hud-quads[data-seat='2'], .hud-quads[data-seat='3']) > #weapon-wheel .ww-ring.ww-cats { height: min(calc(100% - 8px), 480px); }
+/* Fireteams' squad panel: between the minimap and the health. */
+#hud.hud-compact #squad-hud { left: 10px; bottom: 64px; gap: 3px; }
+#hud.hud-two #squad-hud { bottom: 70px; }
+#hud:is(.hud-stacked:not(.hud-seat), .hud-quads:not([data-seat]), .hud-quads[data-seat='1']) #squad-hud { bottom: calc(var(--half) + 66px); }
+#hud.hud-quads[data-seat='3'] #minimap { width: 106px; height: 106px; }
+/* The class screen: under the badge (in the lower views under the strip and its news too) and clear of the strip, all
+   nine classes three to a row, and what the one you are on does in one place under them. */
+#hud.hud-compact > #class-menu { top: 38px; bottom: 8px; width: calc(100% - 20px); max-height: none; box-sizing: border-box; transform: translateX(-50%); padding: 6px 10px; font-size: 13px; line-height: 16px; display: flex; flex-direction: column; gap: 6px; }
+#hud.hud-compact > #class-menu[hidden] { display: none; }
+#hud:is(.hud-stacked:not(.hud-seat), .hud-quads:not([data-seat]), .hud-quads[data-seat='1']) > #class-menu { bottom: calc(var(--half) + 6px); }
+#hud:is(.hud-stacked.hud-seat, .hud-quads[data-seat='2']) > #class-menu { top: calc(var(--half) + var(--fs) * 2); }
+#hud.hud-quads[data-seat='3'] > #class-menu { top: calc(var(--half) + var(--fs) * 2 + 30px); }
+#hud.hud-compact > #class-menu > b { margin: 0; }
+#hud.hud-compact > #class-menu kbd { font: 700 12px/16px var(--font-display); color: inherit; }
+#hud.hud-compact > #class-menu .cl-what { display: block; white-space: nowrap; }
+#hud.hud-compact > #class-menu .cl-dot { display: none; }
+#hud.hud-compact > #class-menu .grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+#hud.hud-compact > #class-menu button small { display: none; position: absolute; left: 12px; right: 12px; bottom: 44px; margin: 0; font-size: 13px; opacity: 1; }
+#hud.hud-compact > #class-menu :is(button.cur, .grid:not(:has(.cur)) button.on) small { display: block; }
+#hud.hud-compact > #class-menu > small { margin: auto 0 0; font-size: 12px; line-height: 15px; }
+#hud.hud-compact:has(> #class-menu:not([hidden])) .fight-hint { visibility: hidden; }
+/* Fort Wars: the list of pieces stands above the crosshair, four to a row, without the phase and clock the strip has. */
+#hud.hud-compact #fort-panel { top: 38px; bottom: auto; gap: 2px; width: max-content; max-width: min(400px, 92%); }
+#hud.hud-compact #fort-panel .fp-phase { display: none; }
+#hud.hud-compact #fort-panel .fp-pieces { display: grid; grid-template-columns: repeat(4, auto); gap: 2px; }
+#hud.hud-compact #fort-panel .fp-pieces span { padding: 1px 6px; white-space: nowrap; }
+#hud.hud-compact #fort-panel .fp-help { font-size: 12px; white-space: nowrap; }
+/* The two upper views' lower corners stand clear of the strip. */
+#hud.hud-quads:is(:not([data-seat]), [data-seat='1']) :is(#vitals, #ammo) { bottom: calc(var(--half) + 8px); }
+#hud.hud-quads:is(:not([data-seat]), [data-seat='1']) #death-recap { bottom: calc(var(--half) + 24px); }
+/* Three and four in a low window (on a phone a quarter is some 195 px high): the second trigger's line takes one word for
+   what it does and the gun's name stays away, so the panel ends below the crosshair; the prompt stands between the
+   crosshair and the lower corners, and beside the rounds while the line shows. */
+@media (max-height: 600px) {
+  #hud.hud-quads #ammo.named > #weapon-name { display: none; }
+  #hud.hud-quads #ammo.named { max-width: none; }
+  #hud.hud-quads #ammo.named > #ammo-alt { font-size: 0; letter-spacing: 0; white-space: nowrap; }
+  #hud.hud-quads #ammo.named > #ammo-alt::after { content: attr(data-short); font-size: 12px; line-height: 14px; }
+  #hud.hud-quads #ammo { padding-block: 2px; line-height: 1.1; }
+  #hud.hud-quads #hud-portrait { width: 26px; height: 26px; }
+  #hud.hud-quads #vitals { padding-block: 2px; }
+  #hud.hud-quads #prompt { top: calc(50% + 10px); font-size: 12px; line-height: 15px; }
+  #hud.hud-quads #prompt:not(:empty) { padding: 0 6px; }
+  #hud.hud-quads:has(> #ammo.named) #prompt { left: 8px; transform: none; }
+}
+/* (A narrow one too: health as its number, smaller rounds.) */
+@media (max-height: 600px) and (max-width: 720px) {
+  #hud.hud-quads #vitals .bar { display: none; }
+  #hud.hud-quads #ammo-count { font-size: 21px; }
+  #hud.hud-quads #ammo { column-gap: 0; padding-block: 1px; }
+  #hud.hud-quads #prompt { line-height: 14px; }
+  #hud.hud-quads:is(:not([data-seat]), [data-seat='1']) :is(#vitals, #ammo) { bottom: calc(var(--half) + 3px); }
+}
+
+/* Three: the fourth quarter is the match's (couch.ts): the map they share, the mode with its goal, and the feed. Its content
+   starts under the strip and its news. */
+#couch-panel { position: fixed; z-index: 1; box-sizing: border-box; isolation: isolate; display: grid; grid-template-columns: 58% minmax(0, 1fr); gap: calc(var(--fs) * 1.2); padding: calc(var(--half) + var(--fs) * 2) 16px 14px 14px; background: #000; color: var(--text); font: 600 max(13px, var(--fs))/1.25 var(--font-display); pointer-events: none; overflow: hidden; }
+#couch-panel::before, #couch-panel::after { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--cyan); --cut: calc(var(--fs) * 1.6); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%); }
+#couch-panel::after { inset: 2px; background: #0b0f1a; }
+#couch-panel-map { width: 100%; height: 100%; min-height: 0; box-sizing: border-box; border: 1.5px solid rgba(0, 209, 255, 0.55); }
+#couch-panel .cp-words { display: flex; flex-direction: column; align-items: stretch; min-width: 0; min-height: 0; overflow: hidden; }
+#couch-panel .cp-title { font-size: 1.3em; line-height: 1.15; text-transform: uppercase; letter-spacing: 0.04em; }
+#couch-panel .fs-goal { margin-top: 6px; min-width: 0; }
+#couch-panel .fs-top { flex-wrap: wrap; font-size: 1.1em; color: var(--c, inherit); }
+#couch-panel .fs-name { overflow-wrap: anywhere; }
+#couch-panel :is(small, .cp-win) { display: block; font-size: max(12px, 0.85em); color: #b9c2d3; }
+#couch-panel .cp-win { margin-top: 2px; }
+#couch-panel h4 { margin: 10px 0 0; padding: 8px 0 4px; border-top: 1.5px solid rgba(0, 209, 255, 0.4); font: 600 max(12px, 0.85em)/1.2 var(--font-display); text-transform: uppercase; letter-spacing: 0.08em; color: #b9c2d3; }
+#couch-panel #feed { position: static; align-items: stretch; gap: 3px; font-size: max(12px, 0.85em); }
+#couch-panel #feed div { display: flex; align-items: center; gap: 6px; padding: 2px 8px; line-height: 18px; white-space: nowrap; overflow: hidden; clip-path: none; background: rgba(230, 240, 255, 0.07); border-right: 0; }
+#couch-panel #feed div > * { flex: none; margin: 0; }
+#couch-panel #feed div > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* (The guns as light shapes: a dark one can't be seen on this ground, small as they are.) */
+#couch-panel #feed div > img { filter: brightness(0) invert(0.86); }
+#couch-panel #feed div.say { display: block; text-overflow: ellipsis; }
+#couch-panel #feed div:nth-child(n + 4) { display: none; }
+/* (A low window: the feed goes first, then the mode's name.) */
+@media (max-height: 560px) { #couch-panel :is(h4, #feed) { display: none; } }
+@media (max-height: 440px) { #couch-panel .cp-title { display: none; } }
+
+/* Two, one above the other: more room, so health and rounds between four's and one player's, a minimap each (on as they
+   start) and a feed each, three lines. The first view's lower corners and its lines stand clear of the strip, the second
+   one's messages clear of the strip and its news. */
+#hud.hud-two { box-shadow: inset 0 0 0 2px var(--seat-color, var(--cyan)); border-top: 0; }
+#hud.hud-two #hud-portrait { width: 44px; height: 44px; }
+#hud.hud-two .vit-row b { min-width: 46px; font-size: 26px; }
+#hud.hud-two #vitals .bar { width: 90px; }
+#hud.hud-two #ammo-count { font-size: 32px; }
+#hud.hud-two #ammo-count.reloading { font-size: 19px; }
+#hud.hud-two :is(#ammo-reserve, #throwable) { font-size: 17px; }
+#hud.hud-two #feed { top: 10px; right: 12px; gap: 2px; max-width: 34vw; }
+#hud.hud-two #feed div { padding: 2px 10px; line-height: 16px; white-space: nowrap; }
+#hud.hud-two #feed div:nth-child(n + 4) { display: none; }
+/* (Under the strip's height: with long team names it reaches the feed's side.) */
+#hud.hud-stacked.hud-seat #feed { top: calc(var(--half) + 6px); }
+#hud.hud-stacked.hud-seat #mode-status { top: calc(var(--half) + var(--fs) * 2); }
+#hud.hud-stacked.hud-seat #message { top: max(calc(var(--half) + var(--fs) * 2 + 34px), calc(var(--under, 0px) + 8px)); }
+#hud.hud-stacked:not(.hud-seat) :is(#vitals, #ammo) { bottom: calc(var(--half) + 8px); }
+#hud.hud-stacked:not(.hud-seat) #death-recap { bottom: calc(var(--half) + 24px); }
+/* (A short window, a phone on its side: health as small as four's, a small minimap over it, two lines of the feed, and
+   the messages above the crosshair.) */
+@media (max-height: 520px) {
+  #hud.hud-two #hud-portrait { width: 30px; height: 30px; }
+  #hud.hud-two .vit-row b { min-width: 40px; font-size: 22px; }
+  #hud.hud-two #vitals .bar { width: 50px; }
+  #hud.hud-two #ammo-count { font-size: 26px; }
+  #hud.hud-two :is(#ammo-reserve, #throwable) { font-size: 15px; }
+  #hud.hud-two #minimap { top: 36px; width: 74px; height: 74px; }
+  #hud.hud-two #feed { font-size: 12px; }
+  #hud.hud-two > #class-menu > b, #hud.hud-two > #class-menu > small { display: none; }
+  #hud.hud-two > #class-menu .grid { gap: 4px; }
+  #hud.hud-two > #class-menu button { padding: 2px 8px; font-size: 12px; white-space: nowrap; }
+  #hud.hud-two > #class-menu :is(.cl-what, .cl-dot) { display: inline; }
+  #hud.hud-two > #class-menu button small { bottom: 6px; font-size: 12px; }
+  #hud.hud-two #squad-hud { left: 92px; top: 36px; bottom: auto; }
+  #hud.hud-two #squad-hud .sq-name { display: none; }
+  #hud.hud-two #squad-hud .sq-mate { width: 36px; padding: 2px; }
+  #hud.hud-two #squad-hud .sq-mate img { width: 28px; height: 28px; }
+  #hud.hud-two #squad-hud .sq-hp { width: 30px; }
+  #hud.hud-two #feed div:nth-child(n + 3) { display: none; }
+  #hud.hud-two #message { top: 38px; padding: 3px 12px; font-size: 15px; }
+  #hud.hud-stacked.hud-seat #message { top: calc(var(--half) + var(--fs) * 2); }
+}
+
+/* Two, side by side (twoLayout.ts): the strip and its news at the top end of the divider, each feed under them on its own
+   side of it, the second player's badge and minimap at the top right, mirrored. */
+/* (--under-feed: under the feed's three lines and the minimap, where a player's own lines start.) */
+#hud.hud-side { --under-strip: calc(var(--half) * 2 + var(--fs) * 2); --under-feed: max(160px, calc(var(--under-strip) + 74px)); }
+.hud-side > #four-strip { top: 0; transform: translate(-50%, 0); }
+.hud-side > #four-alert { top: calc(var(--half) * 2); }
+#hud.hud-side.hud-seat > .seat-tag { left: auto !important; right: 8px !important; padding: 0 6px 0 0; }
+#hud.hud-side.hud-seat > .seat-tag::before { inset: 0 0 0 -8px; }
+#hud.hud-side.hud-seat > .seat-role { left: auto; right: 32px; }
+#hud.hud-side.hud-seat #minimap { left: auto; right: 10px; }
+#hud.hud-side #feed { top: var(--under-strip); right: 8px; max-width: calc(50vw - 150px); }
+#hud.hud-side.hud-seat #feed { right: auto; left: 8px; align-items: flex-start; }
+#hud.hud-side :is(#mode-status, #fort-panel) { top: var(--under-feed); }
+#hud.hud-side #message { top: max(var(--under-feed), calc(var(--under, 0px) + 8px)); }
+#hud.hud-side #death-recap { bottom: 80px; }
+/* (The class screen as high as it needs to be, over the minimap's place.) */
+#hud.hud-side > #class-menu { top: var(--under-strip); bottom: auto; }
+/* (Room for two lines on the class, over a line or two about the keys.) */
+#hud.hud-side > #class-menu .grid { margin-bottom: 44px; }
+#hud.hud-side > #class-menu > small { min-height: 30px; }
+#hud.hud-side:has(> #class-menu:not([hidden])) #minimap { visibility: hidden; }
+#hud.hud-side > :is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-ring, #hud.hud-side > #weapon-wheel .ww-ring.ww-cats { height: min(calc(100% - var(--under-strip) * 2), 480px, 46vw); }
+@media (max-height: 520px) {
+  #hud.hud-side #squad-hud { left: 10px; top: 150px; }
+  #hud.hud-side { --under-feed: calc(var(--under-strip) + 46px); }
+  #hud.hud-side #message { top: max(var(--under-feed), calc(var(--under, 0px) + 4px)); }
+  #hud.hud-side > #class-menu .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 50px; }
+  #hud.hud-side > #class-menu { padding: 6px; }
+  #hud.hud-side > #class-menu :is(button, .cl-what) { white-space: normal; }
+  #hud.hud-side > #class-menu .grid button { padding: 2px 4px; }
+  #hud.hud-side > #class-menu .cl-what { display: block; }
+  #hud.hud-side > #class-menu .cl-dot { display: none; }
+}
 
 /* Match setup → Players: who plays on this screen and with what. */
 /* The couch screen (split screen: four seat cards; frontend/couchScreen.ts). */
@@ -3171,6 +3663,10 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   /* (Not while the first visit's line is up: it sits where the card would.) */
   #menu:has(#setup-note) .home .featured { display: none; }
   .home .featured .featured-pic { height: 120px; }
+  /* Its buttons are below the fold here: the page scrolls to them. */
+  #menu .screen.home { overflow: hidden auto; }
+  /* (No room for the key hints; a touch screen never has them.) */
+  .menu-footer .hintbar { display: none; }
   #menu .screen-head h2 { white-space: nowrap; font-size: clamp(18px, 6.2vw, 26px); }
   #menu .screen-head h2 br { display: none; }
   #menu .screen-head { flex-wrap: nowrap; }

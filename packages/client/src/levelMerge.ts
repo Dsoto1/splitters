@@ -13,7 +13,9 @@ import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { RawTexture2DArray } from '@babylonjs/core/Materials/Textures/rawTexture2DArray';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Constants } from '@babylonjs/core/Engines/constants';
+import { retrying } from './content/retryLoad.ts';
 import { perfOn } from './game/perfSwitches.ts';
+import { SOON_MS } from './pictureRetry.ts';
 
 /**
  * Level draw merging (docs/PERF_96.md, "Performance round 2"). The level (tiles, free blocks, trim and terrain) is
@@ -261,16 +263,24 @@ export async function mergeLevel(scene: Scene, sources: readonly MergeSource[], 
   const groups = planLayers(sources);
   const out: Mesh[] = [];
   const merged: Mesh[] = [];
+  const arrays: BaseTexture[] = [];
   for (const [size, group] of groups) {
     if (group.sources.length < 2) continue;
     // Pixels of each layer (the same texture key once).
     const byKey = new Map(group.sources.map((s) => [s.key, s]));
     const colorKeys = [...group.colorLayer.keys()];
     const normalKeys = [...group.normalLayer.keys()];
-    const [colors, normals] = await Promise.all([Promise.all(colorKeys.map((k) => byKey.get(k)!.color())), Promise.all(normalKeys.map((k) => byKey.get(k)!.normal!()))]);
+    const [colors, normals] = await Promise.all([Promise.all(colorKeys.map((k) => byKey.get(k)!.color())), Promise.all(normalKeys.map((k) => byKey.get(k)!.normal!()))]).catch((e: unknown) => {
+      // A picture never came, so the level stays as it was built: the sizes merged by now go, or they'd be drawn beside the pieces they were made from.
+      // Only what was made here: a material's list of textures holds the clouds' shade too, which every lit material of the match waits for.
+      for (const m of out) m.dispose(false, true);
+      for (const t of arrays) t.dispose(); // (A material doesn't free these with its own.)
+      throw e;
+    });
     if (scene.isDisposed) return null;
     const colorArray = arrayTexture(scene, colors, size, `levelColors_${size}`);
     const normalArray = normals.length ? arrayTexture(scene, normals, size, `levelNormals_${size}`) : null;
+    arrays.push(colorArray, ...(normalArray ? [normalArray] : []));
     const mat = new StandardMaterial(`mat_level_${size}`, scene);
     mat.diffuseTexture = standIn(scene, 'levelColorStandIn', [255, 255, 255, 255]);
     if (normalArray) {
@@ -311,11 +321,18 @@ export async function mergeLevel(scene: Scene, sources: readonly MergeSource[], 
   return out.length ? { meshes: out, merged } : null;
 }
 
-/** A JPEG's pixels as WebGL samples a Texture made with invertY (rows bottom first), at `size` px square. */
-export async function jpegPixels(url: string, size: number): Promise<Uint8Array> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url}: ${res.status}`);
-  const bitmap = await createImageBitmap(await res.blob());
+/**
+ * A JPEG's pixels as WebGL samples a Texture made with invertY (rows bottom first), at `size` px square. One that fails is
+ * asked for again when the wall's own picture would be (pictureRetry.ts), while the scene is `alive`: without all of its
+ * pictures the level isn't merged at all.
+ */
+export async function jpegPixels(url: string, size: number, alive: () => boolean): Promise<Uint8Array> {
+  const ask = async () => {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`${url}: ${res.status}`);
+    return createImageBitmap(await res.blob());
+  };
+  const bitmap = await retrying(ask, alive, SOON_MS);
   const canvas = new OffscreenCanvas(size, size);
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('no 2d context');

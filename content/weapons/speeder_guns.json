@@ -11,6 +11,7 @@
   "pickupAmmo": 0,
   "reloadTicks": 0,
   "raiseTicks": 0,
+  "heard": 1,
   "botDesirability": 0,
   "botRange": [0, 60],
   "heat": { "perShot": 0.05, "coolPerTick": 0.01 },

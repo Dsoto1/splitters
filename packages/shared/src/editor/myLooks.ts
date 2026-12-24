@@ -4,12 +4,15 @@
  * the map's `lookDefs`, so the map plays anywhere. A look is roles only (question 7a), so it fits any set piece; paint
  * on single parts stays with its placement. The layers stay as they were: the base theme, then the look, then your
  * paint. A role no layer gives is left out of a saved look, so it keeps following the theme: saving and switching to
- * the look never changes how the piece looks (no silent swaps).
+ * the look never changes how the piece looks (no silent swaps). A building in a style that gives more than roles is
+ * the exception: the dialog says so before it saves (lookLossNote).
  */
-import { MAX_MAP_LOOK_DEFS, SET_PIECE_ROLES, type MapDocument, type SetPieceDefinition, type SetPieceLookDef, type SetPiecePlacement, type SetPieceRoleValues } from '../map/schema.ts';
-import { piecesFor, placementPack, withMapLooks, type SetPieceLibrary } from '../map/setPieces.ts';
+import { SET_PIECE_ROLES, type MapDocument, type SetPieceDefinition, type SetPieceLookDef, type SetPiecePlacement, type SetPieceRoleValues } from '../map/schema.ts';
+import { piecesFor, placementPack, setPieceParts, setPieceTrim, withMapLooks, type SetPieceLibrary } from '../map/setPieces.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
-import { dressBuildingCommand } from './buildTool.ts';
+import { buildingPostLook, derivationOf } from './building.ts';
+import { dressBuildingCommand, POST_LOOK_LABELS } from './buildTool.ts';
+import { buildingStyles, mapLooksCommand } from './mapLooks.ts';
 
 /** Your own looks' ids start with this (shipped role packs never do). */
 export const MY_LOOK_PREFIX = 'my_';
@@ -52,32 +55,17 @@ export const lookUses = (doc: Pick<MapDocument, 'setPieces' | 'setPieceDefs'>, i
   const styled = new Set((doc.setPieceDefs ?? []).filter((d) => buildingStyles(d).includes(id)).map((d) => d.id));
   return (doc.setPieces ?? []).filter((p) => p.pack === id || (!p.pack && styled.has(p.piece))).length;
 };
-/** (v69) The styles a building's definition names: its own and its storeys'. */
-const buildingStyles = (d: Pick<SetPieceDefinition, 'building'>): string[] => (d.building ? [d.building.style, ...d.building.storeys.map((s) => s.style)].filter((x): x is string => !!x) : []);
 
 /**
- * The map's looks after `placements` are what they will be, with `look` put in (replacing a copy of the same id): only
- * the looks some placement names stay (a look travels with a map only so its pieces play anywhere). Null: none.
+ * The commands that make the map's placements `after` (replacing those with the same ids) and its looks fit them, with
+ * `look` put in (replacing a copy of the same id): only the looks something in the map names stay.
  */
-function lookDefsFor(doc: MapDocument, placements: readonly SetPiecePlacement[], look?: SetPieceLookDef): SetPieceLookDef[] | null {
-  const used = new Set<string | undefined>(placements.map((p) => p.pack));
-  // (v69) A building's own style and its storeys' are worn by every copy of it on the map.
-  const placed = new Set(placements.map((p) => p.piece));
-  for (const d of doc.setPieceDefs ?? []) if (placed.has(d.id)) for (const id of buildingStyles(d)) used.add(id);
-  const list = (doc.lookDefs ?? []).filter((l) => l.id !== look?.id);
-  if (look) list.push(look);
-  const out = list.filter((l) => used.has(l.id));
-  return out.length ? out : null;
-}
-
-/** The commands that make the map's placements `after` (replacing those with the same ids) and its looks fit them. */
 function placementsAndLooks(doc: MapDocument, before: SetPiecePlacement[], after: SetPiecePlacement[], look?: SetPieceLookDef): EditCommand | { error: string } {
   const byId = new Map(after.map((p) => [p.id, p]));
   const all = (doc.setPieces ?? []).map((p) => byId.get(p.id) ?? p);
-  const looks = lookDefsFor(doc, all, look);
-  if ((looks?.length ?? 0) > MAX_MAP_LOOK_DEFS) return { error: `a map holds at most ${MAX_MAP_LOOK_DEFS} looks of its own` };
-  const commands: EditCommand[] = [];
-  if (JSON.stringify(looks) !== JSON.stringify(doc.lookDefs ?? null)) commands.push({ kind: 'setLookDefs', before: doc.lookDefs ?? null, after: looks });
+  const looks = mapLooksCommand(doc, { setPieces: all, setPieceDefs: doc.setPieceDefs }, look ? [look] : []);
+  if (looks && 'error' in looks) return looks;
+  const commands: EditCommand[] = looks ? [looks] : [];
   if (before.length) commands.push({ kind: 'updateSetPieces', before, after });
   return { kind: 'batch', commands };
 }
@@ -170,6 +158,52 @@ export function saveLookCommand(
   const after: SetPiecePlacement = { ...rest, pack: lookId, ...(Object.keys(overrides).length ? { overrides } : {}) };
   const command = placementsAndLooks(doc, [p], [after], look);
   return 'error' in command ? command : { look, command };
+}
+
+/**
+ * What building `id` loses as its look is saved (`saved`: saveLookCommand's answer), as "Save as my style…" says it
+ * before it saves; null: nothing. A look of your own holds roles only, not what else a shipped style gives a building
+ * (its `building` section: trim, the posts' look, the upper storeys' own materials; docs/MAPMAKER_DRESS.md), and the
+ * building and its linked copies wear the saved look at once. Read off the building before and after, so there is
+ * nothing to say for a kit piece, for a style that gives none of them, for a storey in a style of its own (it keeps
+ * that), or once a look holds them.
+ */
+export function lookLossNote(doc: MapDocument, id: string, saved: { look: SetPieceLookDef; command: EditCommand }, library: SetPieceLibrary): string | null {
+  const shows = (d: MapDocument) => {
+    const p = d.setPieces!.find((x) => x.id === id)!;
+    const def = piecesFor(d, library).get(p.piece)!;
+    const b = def.building;
+    if (!b) return null;
+    const looks = withMapLooks(d, library);
+    const theme = d.classicStructure.theme;
+    // The trim of the storeys in the building's style (one in a style of its own is asked for in a style nobody has).
+    const storeys = b.storeys.map((s) => (s.style ? { ...s, style: '-' } : s));
+    const trim = setPieceTrim(p, { ...def, building: { ...b, storeys } }, theme, looks).length > 0;
+    const { addresses } = derivationOf(def)!;
+    const post = (i: number) => /:(post|support|deckleg):/.test(addresses[i]?.[0] ?? '');
+    const posts = def.parts.some((_, i) => post(i)) ? buildingPostLook(b) : 'none';
+    // What the parts but the posts that take a role for a storey above the ground are drawn in (paint stays theirs).
+    const upper = new Set<string>();
+    for (const e of setPieceParts(p, def, theme, looks).entities) {
+      const i = Number(e.id.slice(e.id.lastIndexOf('_') + 1));
+      const part = def.parts[i];
+      const role = part?.kind === 'block' && !post(i) ? part.material : null;
+      if (e.kind === 'block' && role && typeof role === 'object' && (role.storey ?? 0) > 0) upper.add(`${e.material} ${e.tint}`);
+    }
+    return { name: def.displayName, trim, posts, upper };
+  };
+  const after = applyCommand(doc, saved.command);
+  const [was, now] = [shows(doc), shows(after)];
+  if (!was || !now) return null;
+  const lost = [
+    ...(was.trim && !now.trim ? ['its trim (ledges, sills, skirting and such)'] : []),
+    ...(was.posts !== now.posts && was.posts !== 'none' ? [`its posts' look (${POST_LOOK_LABELS[was.posts].toLowerCase()})`] : []),
+    ...([...was.upper].some((m) => !now.upper.has(m)) ? ["the upper storeys' own materials"] : []),
+  ];
+  if (!lost.length) return null;
+  const copies = lookUses(after, saved.look.id);
+  const it = lost.length > 1 ? 'them' : 'it';
+  return `Not kept in a style of your own: ${[lost.slice(0, -1).join(', '), lost.at(-1)].filter(Boolean).join(' and ')}. ${was.name}${copies > 1 ? ` (${copies} copies)` : ''} loses ${it} when you save; Undo brings ${it} back.`;
 }
 
 /** Rename a look of your own in this map (its id stays, so placements keep wearing it); null when the map hasn't got it or the name is the same. */

@@ -30,14 +30,23 @@ import {
   type WorldBox,
 } from '@tiletrigger/shared';
 import type { ModelLibrary } from './content/models.ts';
+import { thinCopies } from './content/thinCopies.ts';
 import type { MapStyler } from './mapMeshes.ts';
 import { windows } from './backdrop.ts';
 import { loadGraphicsQuality } from './game/graphicsSettings.ts';
 import { reduceFlashing } from './game/reduceFlashing.ts';
 import { buildCoast } from './borderCoast.ts';
+import { cloudReady } from './game/cloudShadows.ts';
 import { EnvScatter, type EnvCopy } from './environment/envScatter.ts';
 
 type V3 = [number, number, number];
+
+/** The parts whose models are placed a moment after the rest of a build, and the borders that have them. */
+type LatePart = 'fronts' | 'walls';
+const LATE: readonly (readonly [LatePart, (s: BorderStyle) => boolean])[] = [
+  ['fronts', (s) => s === 'skyline'],
+  ['walls', (s) => !!PROP_FENCES[s]],
+];
 
 /**
  * Borders that blend in: what stands just outside the boundary (see
@@ -60,6 +69,18 @@ export class BorderVisuals {
   private pulse: Observer<Scene> | null = null;
   /** The forest's species (environment/envScatter.ts). */
   private scatters: EnvScatter[] = [];
+  /**
+   * The last trees that stood, kept until the latest build's do: trees load, and a sculpted edge would be bare meanwhile.
+   * (Should none of the new ones' files load, they stay until a build's do: better the old forest than none.)
+   */
+  private leaving: EnvScatter[] = [];
+  /** The latest build's trees are up. */
+  private standing = false;
+  /** The models that stand a moment after their build (LATE): the latest build's once they do, and the last ones that stood, kept until then. */
+  private late = new Map<LatePart, Mesh[]>();
+  private leavingLate = new Map<LatePart, Mesh[]>();
+  /** The map the last build was for. */
+  private map = '';
   /** Settles once the instanced models (trees, facades) of the latest build are in. */
   ready: Promise<void> = Promise.resolve();
   /**
@@ -96,10 +117,26 @@ export class BorderVisuals {
     // At a time of day, the sky it looks like then (night at 22:00 under a day sky: lit windows).
     const hours = mapTimeOfDay(doc, backdrop.sky);
     const skyNow = hours === null ? backdrop.sky : sunAt(hours, backdrop.sky).sky.id;
-    const key = JSON.stringify([edges, floorY, skyNow, backdrop.ground, doc.classicStructure.theme, doc.metadata.id, doc.terrain ? doc.terrain.heights.length + doc.terrain.heights[0]! : 0]);
+    const key = JSON.stringify([edges, floorY, skyNow, backdrop.ground, doc.classicStructure.theme, doc.metadata.id, edgeKey(doc, edges), seaKey(doc, edges)]);
     if (key === this.key) return;
+    const wooded = doc.metadata.id === this.map && edges.some((e) => e.style === 'forest' || e.style === 'coast');
+    const keep = !wooded ? [] : this.standing ? this.scatters : this.leaving;
+    if (keep === this.scatters) this.scatters = [];
+    else if (keep === this.leaving) this.leaving = [];
+    const same = doc.metadata.id === this.map;
+    const stay = new Map<LatePart, Mesh[]>();
+    for (const [part, has] of LATE) {
+      const old = same && edges.some((e) => has(e.style)) ? (this.late.get(part) ?? this.leavingLate.get(part)) : undefined;
+      if (old) stay.set(part, old);
+    }
+    const kept = new Set([...stay.values()].flat());
+    this.meshes = this.meshes.filter((m) => !kept.has(m));
+    for (const part of stay.keys()) this.leavingLate.delete(part);
     this.dispose();
+    this.leaving = keep;
+    this.leavingLate = stay;
     this.key = key;
+    this.map = doc.metadata.id;
     if (!edges.length) return;
     const build = ++this.build;
     const styles = borderStyles(doc);
@@ -127,7 +164,12 @@ export class BorderVisuals {
     if (of('coast').length) waits.push(this.coast(ctx, build));
     const walled = edges.filter((e) => PROP_FENCES[e.style]);
     if (walled.length) waits.push(this.propFence(walled, ctx, build));
-    this.ready = Promise.all(waits).then(() => this.count());
+    this.ready = Promise.all(waits).then(() => {
+      if (build !== this.build) return;
+      this.standing = !this.scatters.length || this.scatters.some((sc) => !sc.bare);
+      if (this.standing) for (const sc of this.leaving.splice(0)) sc.dispose();
+      this.count();
+    });
     this.count();
   }
 
@@ -139,8 +181,13 @@ export class BorderVisuals {
     for (const n of this.nodes) n.dispose();
     for (const m of this.materials) m.dispose();
     for (const t of this.textures) t.dispose();
-    for (const sc of this.scatters) sc.dispose();
+    for (const m of [...this.leavingLate.values()].flat()) m.dispose();
+    for (const sc of [...this.scatters, ...this.leaving]) sc.dispose();
+    this.late.clear();
+    this.leavingLate.clear();
     this.scatters = [];
+    this.leaving = [];
+    this.standing = false;
     this.glowMats = [];
     this.textures = [];
     this.meshes = [];
@@ -152,8 +199,8 @@ export class BorderVisuals {
 
   /** Show or hide the whole border (the fps comparison in the bench hides it). */
   setEnabled(on: boolean): void {
-    for (const m of this.meshes) m.setEnabled(on);
-    for (const sc of this.scatters) sc.setVisible(on);
+    for (const m of [...this.meshes, ...[...this.leavingLate.values()].flat()]) m.setEnabled(on);
+    for (const sc of [...this.scatters, ...this.leaving]) sc.setVisible(on);
   }
 
   private count(): void {
@@ -175,6 +222,8 @@ export class BorderVisuals {
     // Two-sided: generated surfaces are seen from the play area and from above.
     m.backFaceCulling = false;
     m.twoSidedLighting = true;
+    // (With the clouds' shade in its first picture: MapMaker draws the border anew after a stroke on the edge.)
+    cloudReady(m);
     this.materials.push(m);
     return m;
   }
@@ -188,6 +237,15 @@ export class BorderVisuals {
       this.meshes.push(m);
     }
     return mesh;
+  }
+
+  /** A part's models are placed: they stand from now on, and the ones kept for them go. */
+  private stand(part: LatePart, meshes: readonly Mesh[]): void {
+    const from = this.meshes.length;
+    for (const m of meshes) this.add(m);
+    this.late.set(part, this.meshes.slice(from));
+    for (const m of this.leavingLate.get(part) ?? []) m.dispose();
+    this.leavingLate.delete(part);
   }
 
   // ---------------------------------------------------------------- cliffs
@@ -338,10 +396,10 @@ export class BorderVisuals {
       mat.emissiveColor = new Color3(1, 0.85, 0.6);
     } else mat.emissiveColor = new Color3(0.08, 0.08, 0.08);
     this.add(g.mesh('border_skyline', this.scene, mat, false));
-    if (!this.models || !pieces.length) return;
+    if (!this.models || !pieces.length) return this.stand('fronts', []);
     const meshes = await thinFacades(this.models, pieces, 'border_facade').catch(() => [] as Mesh[]);
     if (build !== this.build) return meshes.forEach((m) => m.dispose());
-    for (const m of meshes) this.add(m);
+    this.stand('fronts', meshes);
   }
 
   // ---------------------------------------------------------------- forest
@@ -406,13 +464,18 @@ export class BorderVisuals {
       for (let i = 0; i <= n; i++) {
         const u = u0 - 40 + ((u1 - u0 + 80) * i) / n;
         const ground = ctx.ground(...f.at(Math.min(e.length, Math.max(0, u)), 0));
+        // Where a coast's forest ends at the shore, the band comes down to the ground over its last 40 m: left open, its
+        // end and underside show from the beach as a dark slab over the trees. (A little into it: the ground falls away
+        // outwards, and the band's long pieces run straight over it.)
+        const down = ctx.groundOut ? Math.max(prev === 'coast' ? (u0 - u) / 40 : 0, next === 'coast' ? (u - u1) / 40 : 0, 0) : 0;
+        const high = 1 - down * down * (3 - 2 * down);
         bandRows.forEach(([v, k], b) => {
           const [x, z] = f.at(u, v);
           // On a coast the ground falls away outwards: the band follows it there, and past a free end of the stretch
           // too (the band runs on 40 m towards the shore, where the headland eases down; held at the end's height
           // it floated over the headland).
           const under = ctx.groundOut ? ctx.ground(...f.at(u, v)) : ground;
-          g.vert(x, under + k * (0.75 + 0.5 * borderNoise(ctx.seed, i * 7 + b)), z, b === 0 ? darker : dark);
+          g.vert(x, under + k * high * (0.75 + 0.5 * borderNoise(ctx.seed, i * 7 + b)) - 3 * down, z, b === 0 ? darker : dark);
         });
       }
       g.grid(n + 1, bandRows.length);
@@ -434,8 +497,8 @@ export class BorderVisuals {
     if (!copies.length) return;
     const scatter = new EnvScatter(this.scene, { sector: 160, prefix: 'border_tree', shadowSets: this.options.shadowSets });
     this.scatters.push(scatter);
+    // (Built again meanwhile: update() has already disposed it, and it stops loading.)
     await scatter.set(copies);
-    if (build !== this.build) scatter.dispose();
   }
 
   // ---------------------------------------------------------------- fence
@@ -499,14 +562,14 @@ export class BorderVisuals {
       }),
     );
     if (build !== this.build) return made.flat().forEach((m) => m.dispose());
-    for (const m of made.flat()) this.add(m);
+    this.stand('walls', made.flat());
   }
 
   // ---------------------------------------------------------------- coast
 
   /** The coast sides (borderCoast.ts): the shore carried on past the line, headlands and dunes, the forest only inland. */
   private async coast(ctx: Ctx, build: number): Promise<void> {
-    const made = buildCoast(this.scene, this.styler, coastSides(ctx.doc, ctx.floorY), ctx);
+    const made = buildCoast(this.scene, this.styler, coastSides(ctx.doc, ctx.floorY), { ...ctx, terrain: ctx.doc.terrain });
     for (const m of made.meshes) this.add(m);
     this.materials.push(...made.materials);
     const ends = new Map(made.forest.map((f) => [f.edge, f.ends] as const));
@@ -570,6 +633,52 @@ export class BorderVisuals {
     water.specularPower = 96;
     this.add(sea.mesh('border_sea', this.scene, water));
   }
+}
+
+/**
+ * The ground the border stands on, as a short key: the grid, and a hash of the heights on and past the lines that have a
+ * border (a metre or two inside them too: the fence stands there). Ground sculpted anywhere else leaves it the same.
+ */
+function edgeKey(doc: MapDocument, edges: readonly BorderEdge[]): string {
+  const t = doc.terrain;
+  if (!t) return '';
+  // The first and last column and row of the ground that is inside every bordered line.
+  const min: [number, number] = [-Infinity, -Infinity];
+  const max: [number, number] = [Infinity, Infinity];
+  for (const e of edges) {
+    const axis = e.out[0] === 0 ? 1 : 0;
+    const at = (e.a[axis] - t.origin[axis]) / t.spacing;
+    // (A line past the end of the ground stands on its outermost row, borderGround: that one is never left out.)
+    const last = (axis === 0 ? t.cols : t.rows) - 1;
+    if (e.out[axis] > 0) max[axis] = Math.min(last, Math.floor(at - 1 / t.spacing)) - 1;
+    else min[axis] = Math.max(0, Math.ceil(at + 1 / t.spacing)) + 1;
+  }
+  let h = 0x811c9dc5;
+  let g = 0;
+  for (let r = 0; r < t.rows; r++) {
+    const all = r < min[1] || r > max[1];
+    for (let c = 0; c < t.cols; c++) {
+      if (!all && c >= min[0] && c <= max[0]) {
+        // (On to the last column inside.)
+        c = Math.min(max[0], t.cols - 1);
+        continue;
+      }
+      const y = t.heights[r * t.cols + c]!;
+      h = Math.imul(h ^ y, 0x01000193);
+      g = Math.imul(g + y, 0x9e3779b1) ^ (g >>> 15);
+    }
+  }
+  return `${t.origin.join()}|${t.spacing}|${t.cols}|${t.rows}|${t.baseY}|${h}|${g}`;
+}
+
+/** The map's own water that reaches a shore's line (a `water` or `coast` side): the sea outside carries on at its level. */
+function seaKey(doc: MapDocument, edges: readonly BorderEdge[]): unknown[] {
+  const shores = edges.filter((e) => e.style === 'water' || e.style === 'coast');
+  if (!shores.length) return [];
+  const over = (a: number, b: number, at: number, size: number) => Math.max(a, b) >= at - size / 2 - 1 && Math.min(a, b) <= at + size / 2 + 1;
+  return doc.entities.flatMap((w) =>
+    w.kind === 'water' && w.liquid === 'water' && shores.some((e) => over(e.a[0], e.b[0], w.position[0], w.size[0]) && over(e.a[1], e.b[1], w.position[2], w.size[2])) ? [w.position, w.size] : [],
+  );
 }
 
 /** The order of the sides going round (each edge runs from its previous side to its next). */
@@ -662,8 +771,8 @@ class Geo {
     for (const k of o.i) this.i.push(k + base);
   }
 
-  /** A flat quad (corners in order round it) with one normal and window-texture UVs (`len` × `h` metres). */
-  quad(a: V3, b: V3, c: V3, d: V3, normal: V3, col: Color3, len: number, h: number, u0: number): void {
+  /** A flat quad (corners in order round it) with one normal and window-texture UVs (`len` × `h` metres); `turned`: wound the other way round. */
+  quad(a: V3, b: V3, c: V3, d: V3, normal: V3, col: Color3, len: number, h: number, u0: number, turned = false): void {
     // len = h = 0: one plain texel (off the windows).
     const k = this.count;
     for (const q of [a, b, c, d]) {
@@ -673,7 +782,13 @@ class Geo {
     }
     // One texture repeat per 32 × 32 m (8 storeys of 4 m windows, 8 across).
     this.uv.push(u0, 0, u0 + len / 32, 0, u0 + len / 32, h / 32, u0, h / 32);
-    this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
+    this.face(k, turned);
+  }
+
+  /** The two triangles of the four vertices from `k` on. */
+  private face(k: number, turned: boolean): void {
+    if (turned) this.i.push(k, k + 2, k + 1, k, k + 3, k + 2);
+    else this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
   }
 
   /** A box in an edge's frame: u along it, v out from it, y up. */
@@ -687,14 +802,17 @@ class Geo {
     const h = y1 - y0;
     const w = u1 - u0;
     const dp = v1 - v0;
+    // An edge's frame (borderEdges) is the mirror of a plain one (a fence post's): its faces wind the other way, so the
+    // outside shows either way (inside out, High's ambient shading draws a two-sided wall black).
+    const turned = d[0] * o[1] - d[1] * o[0] < 0;
     // Front (facing the map), back, both ends, roof.
     // `facaded` metres of it stand behind city-kit facades: there the front is a dark interior wall set back behind their glass.
     const fy = Math.min(y1, y0 + facaded);
-    if (facaded) this.quad(P(u0, v0 + 0.8, y0), P(u1, v0 + 0.8, y0), P(u1, v0 + 0.8, fy), P(u0, v0 + 0.8, fy), [-o[0], 0, -o[1]], tint.scale(0.22), 0, 0, 0.01);
-    if (fy < y1) this.quad(P(u0, v0, fy), P(u1, v0, fy), P(u1, v0, y1), P(u0, v0, y1), [-o[0], 0, -o[1]], tint, w, y1 - fy, uo);
-    this.quad(P(u1, v1, y0), P(u0, v1, y0), P(u0, v1, y1), P(u1, v1, y1), [o[0], 0, o[1]], tint.scale(0.85), w, h, uo);
-    this.quad(P(u0, v1, y0), P(u0, v0, y0), P(u0, v0, y1), P(u0, v1, y1), [-d[0], 0, -d[1]], tint.scale(0.92), dp, h, uo);
-    this.quad(P(u1, v0, y0), P(u1, v1, y0), P(u1, v1, y1), P(u1, v0, y1), [d[0], 0, d[1]], tint.scale(0.92), dp, h, uo);
+    if (facaded) this.quad(P(u0, v0 + 0.8, y0), P(u1, v0 + 0.8, y0), P(u1, v0 + 0.8, fy), P(u0, v0 + 0.8, fy), [-o[0], 0, -o[1]], tint.scale(0.22), 0, 0, 0.01, turned);
+    if (fy < y1) this.quad(P(u0, v0, fy), P(u1, v0, fy), P(u1, v0, y1), P(u0, v0, y1), [-o[0], 0, -o[1]], tint, w, y1 - fy, uo, turned);
+    this.quad(P(u1, v1, y0), P(u0, v1, y0), P(u0, v1, y1), P(u1, v1, y1), [o[0], 0, o[1]], tint.scale(0.85), w, h, uo, turned);
+    this.quad(P(u0, v1, y0), P(u0, v0, y0), P(u0, v0, y1), P(u0, v1, y1), [-d[0], 0, -d[1]], tint.scale(0.92), dp, h, uo, turned);
+    this.quad(P(u1, v0, y0), P(u1, v1, y0), P(u1, v1, y1), P(u1, v0, y1), [d[0], 0, d[1]], tint.scale(0.92), dp, h, uo, turned);
     const roof = tint.scale(0.55);
     const k = this.count;
     for (const q of [P(u0, v0, y1), P(u1, v0, y1), P(u1, v1, y1), P(u0, v1, y1)]) {
@@ -704,7 +822,7 @@ class Geo {
       // Off the windows: a plain corner of the texture.
       this.uv.push(0.01, 0.01);
     }
-    this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
+    this.face(k, turned);
   }
 
   mesh(name: string, scene: Scene, mat: StandardMaterial, normals = true): Mesh {
@@ -796,6 +914,7 @@ export function buildFence(scene: Scene, name: string, runs: readonly FenceRun[]
   const postMat = new StandardMaterial(`${name}_postMat`, scene);
   postMat.diffuseColor = Color3.White();
   postMat.specularColor = new Color3(0.2, 0.2, 0.2);
+  cloudReady(postMat);
   const wireMat = new StandardMaterial(`${name}_wireMat`, scene);
   wireMat.diffuseColor = Color3.Black();
   wireMat.specularColor = Color3.Black();
@@ -878,7 +997,8 @@ function signMesh(scene: Scene, name: string): Mesh {
       g.c.push(black.r, black.g, black.b, 1);
       g.uv.push(0, 0);
     }
-    g.i.push(k, k + 1, k + 2, k + 2, k + 3, k + 4, k + 2, k + 4, k + 5);
+    // Wound to face its own side: the material culls back faces.
+    for (const [a, b, c] of [[0, 1, 2], [2, 3, 4], [2, 4, 5]] as const) g.i.push(k + a, k + (side > 0 ? b : c), k + (side > 0 ? c : b));
   }
   const m = g.mesh(name, scene, new StandardMaterial(`${name}_tmp`, scene), false);
   m.material?.dispose();
@@ -973,9 +1093,9 @@ const SECTOR_FAR: Record<string, number> = { low: 160, medium: 260, high: 0 };
  * forest's front-row trees, ~2 k triangles each, the skyline's facades) that
  * run along the whole boundary were all drawn wherever you looked: 0.6 M
  * triangles on Apex Ring. Split into SECTOR squares, the ones behind you are
- * culled, and on low and medium graphics far ones drop out.
+ * culled, and on low and medium graphics far ones drop out. Exported for its test.
  */
-function splitThin(mesh: Mesh): Mesh[] {
+export function splitThin(mesh: Mesh): Mesh[] {
   const n = mesh.thinInstanceCount;
   if (n < 8 || mesh.getTotalIndices() / 3 < SPLIT_TRIANGLES) return [mesh];
   const all = mesh.thinInstanceGetWorldMatrices();
@@ -1000,7 +1120,8 @@ function splitThin(mesh: Mesh): Mesh[] {
   return out;
 }
 
-async function thinModel(models: ModelLibrary, file: string, name: string, matrices: readonly Matrix[]): Promise<Mesh[]> {
+/** A model file drawn at each of `matrices` (thinCopies). Exported for its test. */
+export async function thinModel(models: ModelLibrary, file: string, name: string, matrices: readonly Matrix[]): Promise<Mesh[]> {
   const container = await models.load(file);
   const inst = container.instantiateModelsToScene((n) => `${name}_${n}`, false, { doNotInstantiate: true });
   const roots = inst.rootNodes as TransformNode[];
@@ -1008,25 +1129,16 @@ async function thinModel(models: ModelLibrary, file: string, name: string, matri
   const meshes = roots.flatMap((r) => r.getChildMeshes(false) as Mesh[]).filter((m) => m.getTotalVertices() > 0);
   const bases = meshes.map((m) => m.computeWorldMatrix(true).clone());
   meshes.forEach((m, i) => {
-    m.parent = null;
-    m.position.setAll(0);
-    m.rotationQuaternion = null;
-    m.rotation.setAll(0);
-    m.scaling.setAll(1);
     // Thin-instance buffers live on the geometry: copies made from the same model elsewhere (props, city kit) must not share it.
     m.makeGeometryUnique();
-    const buf = new Float32Array(matrices.length * 16);
-    matrices.forEach((x, j) => bases[i]!.multiply(x).copyToArray(buf, j * 16));
-    m.thinInstanceSetBuffer('matrix', buf, 16, true);
-    m.thinInstanceRefreshBoundingInfo(false);
-    m.isPickable = false;
+    thinCopies(m, matrices, bases[i]);
   });
   for (const r of roots) r.dispose();
   return meshes;
 }
 
-/** The city kit's facade pieces, each GPU-instanced at every bay that uses it (as CityVisuals does for rooms). */
-async function thinFacades(models: ModelLibrary, pieces: readonly Piece[], name: string): Promise<Mesh[]> {
+/** The city kit's facade pieces, each GPU-instanced at every bay that uses it (as CityVisuals does for rooms). Exported for its test. */
+export async function thinFacades(models: ModelLibrary, pieces: readonly Piece[], name: string): Promise<Mesh[]> {
   const container = await models.load('city/facades.glb');
   const inst = container.instantiateModelsToScene((n) => `${name}_${n}`, false, { doNotInstantiate: true });
   const byPiece = new Map<string, Piece[]>();
@@ -1042,19 +1154,12 @@ async function thinFacades(models: ModelLibrary, pieces: readonly Piece[], name:
       if (node.getClassName() === 'Mesh') meshes.push(node as Mesh);
       for (const mesh of meshes) {
         if (!mesh.getTotalVertices()) continue;
-        const base = mesh.computeWorldMatrix(true).clone();
-        mesh.parent = null;
-        mesh.position.setAll(0);
-        mesh.rotationQuaternion = null;
-        mesh.rotation.setAll(0);
-        mesh.scaling.setAll(1);
         // The map's own city-kit facades instance the same pieces: own geometry, own instance buffer.
         mesh.makeGeometryUnique();
-        const buf = new Float32Array(list.length * 16);
-        list.forEach((p, i) => base.multiply(Matrix.Compose(new Vector3(p.sx, p.sy, 1), Quaternion.RotationAxis(Vector3.Up(), p.yaw), new Vector3(...p.at))).copyToArray(buf, i * 16));
-        mesh.thinInstanceSetBuffer('matrix', buf, 16, true);
-        mesh.thinInstanceRefreshBoundingInfo(false);
-        mesh.isPickable = false;
+        thinCopies(
+          mesh,
+          list.map((p) => Matrix.Compose(new Vector3(p.sx, p.sy, 1), Quaternion.RotationAxis(Vector3.Up(), p.yaw), new Vector3(...p.at))),
+        );
         out.push(mesh);
       }
     }

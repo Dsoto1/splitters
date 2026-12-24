@@ -1062,18 +1062,21 @@ export async function deleteDraft(key: string): Promise<void> {
 }
 
 /**
- * After a Save of edit `editRev`: its draft cleared when no newer than that edit (a later edit's draft stays). For a
- * draft write the autosave started while the Save waited, which lands after the Save's own cleanup (verify B, 20 Dec,
- * case o): left, a reload called the player's own save "a newer save". Checked in the write that deletes.
+ * Drops a draft while the row in storage is one `is` says yes to, checked in the write that deletes: a newer write of it
+ * stays. Storage is asked whatever the page's list says: a draft can be stored and not listed (the list read again just
+ * as it was written).
  */
-export async function clearCoveredDraft(key: string, editRev: number): Promise<void> {
+async function dropDraftIf(key: string, is: (row: { editRev?: number; savedAt: string }) => boolean): Promise<void> {
   await initLocalMaps();
-  const d = { key, editRev };
-  if (!db) return dropCoveredLegacyDrafts(d);
   const left = legacyLeft.get(key);
-  if (left && covered(left, d)) legacyLeft.delete(key);
-  if (!drafts.has(key)) return;
-  const out = { cleared: false };
+  if (!db || (left && is(left))) {
+    const all = legacyDrafts();
+    const rest = all.filter((d) => d.key !== key || !is(d));
+    if (rest.length < all.length) keepLegacyDrafts(rest);
+    legacyLeft.delete(key);
+  }
+  if (!db) return;
+  const out = { dropped: false };
   try {
     await tx(
       'readwrite',
@@ -1081,10 +1084,10 @@ export async function clearCoveredDraft(key: string, editRev: number): Promise<v
         const req = all[DRAFT_META]!.get(key);
         req.onsuccess = () => {
           const row = req.result as DraftRow | undefined;
-          if (!row || !covered({ key, editRev: row.editRev, savedAt: row.savedAt }, d)) return;
+          if (!row || !is(row)) return;
           all[DRAFT_META]!.delete(key);
           all[DRAFT_FILES]!.delete(key);
-          out.cleared = true;
+          out.dropped = true;
         };
       },
       [DRAFT_META, DRAFT_FILES],
@@ -1092,7 +1095,22 @@ export async function clearCoveredDraft(key: string, editRev: number): Promise<v
   } catch {
     return;
   }
-  if (out.cleared && (drafts.get(key)?.editRev ?? Number.POSITIVE_INFINITY) <= editRev) drafts.delete(key);
+  const listed = drafts.get(key);
+  if (out.dropped && listed && is(listed)) drafts.delete(key);
+}
+
+/**
+ * After a Save of edit `editRev`: its draft cleared when no newer than that edit (a later edit's draft stays). For a
+ * draft write the autosave started while the Save waited, which lands after the Save's own cleanup (verify B, 20 Dec,
+ * case o): left, a reload called the player's own save "a newer save".
+ */
+export function clearCoveredDraft(key: string, editRev: number): Promise<void> {
+  return dropDraftIf(key, (d) => (d.editRev ?? Number.POSITIVE_INFINITY) <= editRev);
+}
+
+/** Drop a draft if it is still exactly as it was read (DRAFT-AFTER-SAVE): a tab still writing it keeps its newer edit. */
+export function clearDraftAsRead(draft: Pick<DraftEntry, 'key' | 'savedAt' | 'editRev'>): Promise<void> {
+  return dropDraftIf(draft.key, (d) => d.savedAt === draft.savedAt && d.editRev === draft.editRev);
 }
 
 // ---------------------------------------------------------------- versions (the last saves of each map)
@@ -1154,7 +1172,7 @@ export async function saveLocalMapChecked(entry: LocalMapEntry, text: string, ch
   const format = formatVersionOf(text);
   const listed: LocalMapEntry = { ...entry, bytes: text.length, ...(format !== null ? { formatVersion: format } : {}), rev: newRev() };
   const { v, drop } = versionFor(entry, text);
-  const out: { refused?: SaveResult & { ok: false }; kept?: VersionEntry; cleared?: string[] } = {};
+  const out: { refused?: SaveResult & { ok: false }; kept?: VersionEntry; cleared: DraftRow[] } = { cleared: [] };
   try {
     await new Promise<void>((resolve, reject) => {
       const t = db!.transaction([META, FILES, VERSION_META, VERSION_FILES, DRAFT_META, DRAFT_FILES], 'readwrite');
@@ -1192,7 +1210,7 @@ export async function saveLocalMapChecked(entry: LocalMapEntry, text: string, ch
             if (!row || (row.editRev ?? Number.POSITIVE_INFINITY) > d.editRev) return;
             st(DRAFT_META).delete(d.key);
             st(DRAFT_FILES).delete(d.key);
-            (out.cleared ??= []).push(d.key);
+            out.cleared.push(row);
           };
           const a = d.adopted;
           if (!a || a.key === d.key) return;
@@ -1202,7 +1220,7 @@ export async function saveLocalMapChecked(entry: LocalMapEntry, text: string, ch
             if (!row || row.savedAt !== a.savedAt) return;
             st(DRAFT_META).delete(a.key);
             st(DRAFT_FILES).delete(a.key);
-            (out.cleared ??= []).push(a.key);
+            out.cleared.push(row);
           };
         };
         if (stored && (stored.formatVersion === undefined || check.keepStored)) {
@@ -1223,7 +1241,14 @@ export async function saveLocalMapChecked(entry: LocalMapEntry, text: string, ch
   versions.set(v.key, v);
   for (const k of drop) versions.delete(k);
   if (out.kept) versions.set(out.kept.key, out.kept);
-  for (const k of out.cleared ?? []) (drafts.delete(k), legacyLeft.delete(k));
+  for (const row of out.cleared) {
+    // (DRAFT-AFTER-SAVE) Off the list goes the draft that was cleared, not whatever stands under its key by now: the
+    // autosave may have listed a newer write of it meanwhile, which lands after this one (a later edit's, or the very
+    // edit saved: clearCoveredDraft clears that).
+    const listedNow = drafts.get(row.id);
+    if (listedNow?.savedAt === row.savedAt && listedNow.editRev === row.editRev) drafts.delete(row.id);
+    legacyLeft.delete(row.id);
+  }
   announce();
   return { ok: true };
 }

@@ -19,8 +19,8 @@ export interface NumberRow<E> {
   shown?(e: E): boolean;
 }
 
-/** A block's thinnest width and depth: panes of glass go down to 5 cm. */
-const thinnest = (e: Of<'block'>): number => (e.glass ? 0.05 : 0.2);
+/** A block's thinnest width and depth, the map format's own: a pane of glass, a partition of 6 or 12 cm. */
+const THINNEST = 0.05;
 const degrees = (r: number | undefined): number => Math.round(((r ?? 0) * 180) / Math.PI);
 /** A tilt typed in degrees, in radians (±45°; level leaves no key). */
 const tilt = (d: number): number | undefined => {
@@ -29,9 +29,9 @@ const tilt = (d: number): number | undefined => {
 };
 
 const BLOCK_ROWS: readonly NumberRow<Of<'block'>>[] = [
-  { label: 'Width (X)', step: 0.5, value: (e) => e.size[0], typed: (e, v) => ({ size: [clamp(v, thinnest(e), 64), e.size[1], e.size[2]] }) },
+  { label: 'Width (X)', step: 0.5, value: (e) => e.size[0], typed: (e, v) => ({ size: [clamp(v, THINNEST, 64), e.size[1], e.size[2]] }) },
   { label: 'Thickness', step: 0.25, value: (e) => e.size[1], typed: (e, v) => ({ size: [e.size[0], clamp(v, 0.1, 32), e.size[2]] }) },
-  { label: 'Depth (Z)', step: 0.5, value: (e) => e.size[2], typed: (e, v) => ({ size: [e.size[0], e.size[1], clamp(v, thinnest(e), 64)] }) },
+  { label: 'Depth (Z)', step: 0.5, value: (e) => e.size[2], typed: (e, v) => ({ size: [e.size[0], e.size[1], clamp(v, THINNEST, 64)] }) },
   { label: 'Pitch ° (±45)', step: 5, value: (e) => degrees(e.pitch), typed: (_, v) => ({ pitch: tilt(v) }) },
   { label: 'Roll ° (±45)', step: 5, value: (e) => degrees(e.roll), typed: (_, v) => ({ roll: tilt(v) }) },
 ];

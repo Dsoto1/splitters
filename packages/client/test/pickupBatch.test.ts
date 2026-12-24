@@ -50,7 +50,7 @@ describe('PickupBatch', () => {
     expect(a.getChildMeshes().length).toBe(0);
     expect(b.getChildMeshes().length).toBe(0);
     expect(source.instances.length).toBe(0);
-    const meshes = scene.meshes.filter((m) => m.name.startsWith('pickupBatch_'));
+    const meshes = scene.meshes.filter((m) => m.name.startsWith('pickupBatch_') && m.layerMask !== 0);
     expect(meshes.length).toBe(1);
     const mesh = meshes[0] as Mesh;
     expect(mesh.thinInstanceCount).toBe(2);
@@ -157,5 +157,112 @@ describe('PickupBatch', () => {
     };
     for (let f = 0; f < 16; f++) batch.update(eyes);
     expect(uploads).toBe(2);
+  });
+
+  describe('casts shadows only from the copies near a player (every copy of a kind was drawn, wherever it lay)', () => {
+    const casters = (scene: Scene) => (scene.meshes as Mesh[]).filter((m) => m.name.startsWith('pickupBatch_') && m.isEnabled() && !(m.metadata as { castsNoShadow?: boolean } | null)?.castsNoShadow);
+    // (The buffer itself: thinInstanceGetWorldMatrices keeps what it read first.)
+    const data = (m: Mesh) => (m as unknown as { _thinInstanceDataStorage: { matrixData: Float32Array } })._thinInstanceDataStorage.matrixData;
+    const cast = (scene: Scene) => casters(scene).flatMap((m) => Array.from({ length: m.thinInstanceCount }, (_, i) => Math.round(data(m)[i * 16 + 12]!))).sort((a, b) => a - b);
+    const drawn = (scene: Scene) => (scene.meshes as Mesh[]).filter((m) => m.name.startsWith('pickupBatch_') && m.layerMask !== 0).reduce((n, m) => n + m.thinInstanceCount, 0);
+
+    it('in within 20 m, out past 24 m, in between as it was; all still drawn', () => {
+      const { scene, pickup, batch } = setup();
+      for (const x of [0, 22, 60]) batch.adopt(pickup(`p${x}`, x));
+      const at = (x: number) => batch.update([new Vector3(x, 1, 0)]);
+      at(0);
+      expect(cast(scene)).toEqual([0]);
+      at(5);
+      expect(cast(scene)).toEqual([0, 22]);
+      at(0);
+      expect(cast(scene)).toEqual([0, 22]);
+      at(-10);
+      expect(cast(scene)).toEqual([0]);
+      at(200);
+      expect(cast(scene)).toEqual([]);
+      expect(drawn(scene)).toBe(3);
+    });
+
+    it('near either player in split screen, and only while it is there', () => {
+      const { scene, pickup, batch } = setup();
+      const near = pickup('a', 0);
+      for (const n of [near, pickup('b', 60), pickup('c', 120)]) batch.adopt(n);
+      const eyes = [new Vector3(1, 1, 0), new Vector3(118, 1, 0)];
+      batch.update(eyes);
+      expect(cast(scene)).toEqual([0, 120]);
+      near.setEnabled(false);
+      batch.update(eyes);
+      expect(cast(scene)).toEqual([120]);
+      near.setEnabled(true);
+      batch.update(eyes);
+      expect(cast(scene)).toEqual([0, 120]);
+    });
+
+    it('through a mesh no camera draws, that turns with the pickup and goes with the batch', () => {
+      const { scene, pickup, batch } = setup();
+      const root = pickup('a', 0);
+      batch.adopt(root);
+      const eyes = [new Vector3(1, 1, 0)];
+      batch.update(eyes);
+      const [caster] = casters(scene);
+      expect(caster!.layerMask).toBe(0);
+      root.rotation.y = 1;
+      batch.update(eyes);
+      expect(data(caster!)[0]).toBeCloseTo(Math.cos(1), 4);
+      // Its bounds are the near copies': Atmosphere asks them how far off it is.
+      expect(caster!.getBoundingInfo().boundingSphere.radiusWorld).toBeLessThan(1);
+      batch.dispose();
+      expect(scene.meshes.filter((m) => m.name.startsWith('pickupBatch_'))).toHaveLength(0);
+    });
+
+    it('gone when its batch\'s mesh is gone: at the next frame, or as the batch is made again', () => {
+      const shadows = (scene: Scene) => scene.meshes.filter((m) => /^pickupBatch_.*_shadow$/.test(m.name));
+      for (const again of [false, true]) {
+        const { scene, pickup, batch } = setup();
+        batch.adopt(pickup('pickup_a', 0));
+        batch.update([new Vector3(0, 1, 0)]);
+        expect(shadows(scene).length).toBe(1);
+        const old = shadows(scene)[0]!;
+        scene.meshes.find((m) => m.name.startsWith('pickupBatch_') && m !== old)!.dispose(false, false);
+        // It would draw from buffers that went with the batch's mesh.
+        if (again) batch.adopt(pickup('pickup_b', 1));
+        batch.update([new Vector3(0, 1, 0)]);
+        expect(old.isDisposed()).toBe(true);
+        expect(shadows(scene).length).toBe(again ? 1 : 0);
+        batch.dispose();
+        expect(shadows(scene).length).toBe(0);
+      }
+    });
+
+    it('sharing its model\'s shape, not copying it; after a lost context too, and nothing the model needs goes with it', () => {
+      const { scene, source, pickup, batch } = setup();
+      batch.adopt(pickup('a', 0));
+      batch.update([new Vector3(1, 1, 0)]);
+      const caster = casters(scene)[0]!;
+      const shape = source.geometry!;
+      const own = caster.geometry!;
+      expect(own).not.toBe(shape);
+      const buffer = (m: Mesh, kind: string) => m.geometry!.getVertexBuffer(kind)!.getBuffer();
+      const shared = () => {
+        for (const kind of ['position', 'normal', 'uv']) expect(buffer(caster, kind), kind).toBe(buffer(source, kind));
+        expect(caster.getTotalIndices()).toBe(source.getTotalIndices());
+        expect(caster.getTotalVertices()).toBe(source.getTotalVertices());
+        expect(caster.subMeshes).toHaveLength(1);
+        expect(caster.subMeshes[0]!.indexCount).toBe(source.getTotalIndices());
+      };
+      shared();
+      expect(own.getIndexBuffer()).toBe(shape.getIndexBuffer());
+      // The engine makes every geometry again after a lost context.
+      for (const g of scene.geometries) g._rebuild();
+      shared();
+      expect(own.getIndexBuffer()).toBeTruthy();
+      const released: unknown[] = [];
+      const engine = scene.getEngine();
+      const release = engine._releaseBuffer.bind(engine);
+      engine._releaseBuffer = (b) => (released.push(b), release(b));
+      batch.dispose();
+      for (const kind of ['position', 'normal', 'uv']) expect(released).not.toContain(buffer(source, kind));
+      expect(shape.getIndexBuffer()!.references).toBeGreaterThan(0);
+    });
   });
 });

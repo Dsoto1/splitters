@@ -130,3 +130,32 @@ export function starFlashOn(fx: { flashUntil?: number; flashShown?: boolean; fla
   fx.flashWait = 0;
   return on;
 }
+
+/**
+ * Your own gun's plain star (view.ts, one per gun and seat): lit by a shot for a moment, where the pack's flash isn't, and
+ * in any case on the first frame after the shot, as another player's is (starFlashOn): a frame longer than its 45 to 80 ms
+ * still shows it once.
+ */
+export class OwnStar {
+  private readonly fx = { flashUntil: 0, flashShown: true };
+  /** The shot shows the star, not the pack's flash. */
+  private star = false;
+
+  /** A shot at `now`: lit for `ms`. */
+  shoot(now: number, ms: number, star: boolean): void {
+    this.fx.flashUntil = now + ms;
+    this.fx.flashShown = false;
+    this.star = star;
+  }
+
+  /** Whether the star is drawn this frame (asked once a frame). */
+  draws(now: number): boolean {
+    return starFlashOn(this.fx, now) && this.star;
+  }
+
+  /** No gun drawn for it this frame (none in hand, the second gun away): what was lit is over. */
+  none(): void {
+    this.fx.flashUntil = 0;
+    this.fx.flashShown = true;
+  }
+}

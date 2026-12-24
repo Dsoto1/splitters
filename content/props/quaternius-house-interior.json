@@ -24,7 +24,10 @@
       "name": "Shower",
       "category": "Home",
       "height": 2.2,
-      "collide": "voxel"
+      "collide": "voxel",
+      "backs": [
+        "Couch_Blue"
+      ]
     },
     {
       "id": "hm_bathroom_sink",
@@ -289,7 +292,10 @@
       "name": "Houseplant",
       "category": "Home",
       "height": 0.9,
-      "collide": "none"
+      "collide": "none",
+      "backs": [
+        "Plant_Green"
+      ]
     },
     {
       "id": "hm_houseplant_tall",

@@ -176,13 +176,58 @@ describe('interior dressing', () => {
         const [x0, z0, x1, z1] = footprint(p);
         const dx = Math.max(x0 - 4, 0, 4 - x1);
         const dz = Math.max(z0 - 4, 0, 4 - z1);
-        expect(Math.hypot(dx, dz), `${type}: ${p.model} on the spawn`).toBeGreaterThan(1);
+        // (1.2 m are kept clear, on a grid of 0.2 m: a piece's edge may come to 0.98 m.)
+        expect(Math.hypot(dx, dz), `${type}: ${p.model} on the spawn`).toBeGreaterThan(0.95);
         for (const b of space.blocked!) {
           const overlap = x1 > b.x0 + 0.05 && x0 < b.x1 - 0.05 && z1 > b.z0 + 0.05 && z0 < b.z1 - 0.05;
           expect(overlap, `${type}: ${p.model} in a pillar`).toBe(false);
         }
       }
     }
+  });
+
+  it('puts nothing beside the chair behind a desk, against a mantelpiece or into the ends of a wide screen', () => {
+    /** The rectangle from (x0, z0) to (x1, z1) in the prop's own frame (it faces +Z), in the room. */
+    const area = (p: DressedProp, x0: number, z0: number, x1: number, z1: number): [number, number, number, number] => {
+      const c = Math.cos(p.yaw);
+      const s = Math.sin(p.yaw);
+      const at = [[x0, z0], [x1, z0], [x0, z1], [x1, z1]].map(([x, z]) => [p.position[0] + x! * c + z! * s, p.position[2] - x! * s + z! * c] as const);
+      const xs = at.map((a) => a[0]);
+      const zs = at.map((a) => a[1]);
+      return [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
+    };
+    const reach = (a: readonly number[], b: readonly number[]) => Math.min(a[2]! - b[0]!, b[2]! - a[0]!, a[3]! - b[1]!, b[3]! - a[1]!);
+    const spaces = ['core.room', 'core.room_large'].map((tile) => testMap(tile)).map((map) => dressSpace(map, roomCells(map, 0, 0, 0)));
+    const seen = { desk: 0, fireplace: 0, screen: 0 };
+    for (const space of spaces) {
+      for (const type of ['office', 'classroom', 'lobby', 'living', 'dining', 'parlour', 'conference'] as const) {
+        for (let seed = 0; seed < 25; seed++) {
+          const props = dressRoom(space, type, { seed });
+          const others = (p: DressedProp) => props.filter((q) => q !== p && q.position[1] < 0.3 && getProp(q.model)!.size[1] > 0.05);
+          for (const p of props) {
+            const [w, h, d] = getProp(p.model)!.size;
+            const where = `${type}, seed ${seed}: ${p.model} at ${p.position}`;
+            // (The 0.2 m grid lets a neighbour's edge reach 0.15 m in, so the front of each strip is left out.)
+            // Behind a desk, its chair's side, from end to end: nobody's but the chairs'. (One against a wall has the wall there.)
+            if (['kit.table.desk', 'hh_desk', 'hp_cabinet_counter'].includes(p.model.replace('prop.', ''))) {
+              seen.desk++;
+              for (const q of others(p)) if (!/seat|chair/.test(q.model)) expect(reach(area(p, -w / 2, -d / 2 - 0.6, w / 2, -d / 2), footprint(q)), `${where}: ${q.model} behind it`).toBeLessThan(0.16);
+            }
+            if (p.model === 'kit.wall.fireplace') {
+              seen.fireplace++;
+              for (const side of [-1, 1]) for (const q of others(p)) expect(reach(area(p, side > 0 ? w / 2 : -w / 2 - 0.24, -d / 2, side > 0 ? w / 2 + 0.24 : -w / 2, d / 2 - 0.16), footprint(q)), `${where}: ${q.model} against it`).toBeLessThan(0.01);
+            }
+            if (p.model === 'prop.hh_tv') {
+              seen.screen++;
+              for (const q of others(p)) if (getProp(q.model)!.size[1] > p.position[1] + 0.2) expect(reach(area(p, -w / 2, -d / 2, w / 2, d / 2 - 0.16), footprint(q)), `${where} (${h} m tall): ${q.model} in it`).toBeLessThan(0.01);
+            }
+          }
+        }
+      }
+    }
+    expect(seen.desk).toBeGreaterThan(100);
+    expect(seen.fireplace).toBeGreaterThan(5);
+    expect(seen.screen).toBeGreaterThan(5);
   });
 
   it('dresses a house upstairs on its floor, never over the stair hole, keeping the stairs reachable', () => {

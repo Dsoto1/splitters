@@ -10,7 +10,7 @@ import { getProp } from '../content/props.ts';
 import { getEnvSpecies, isEnvModel } from '../content/environment.ts';
 import { MAX_BREAK_WALLS, breakWallEdges, buildOccupancy, isBuriedPassage, cellHasFloor, cellKey, cellSides, dynamicBlockIds, edgeSegments, edgeStoreys, propBoxes, resolveEdge, rotateSide, tallEdgeBlock, tunnelEndsFace, yawXZ, type CellOccupant, type WorldBox } from './geometry.ts';
 import { mapGroundBores } from './groundBore.ts';
-import type { GroundCut } from './terrainCuts.ts';
+import { rememberTerrainCuts, type GroundCut } from './terrainCuts.ts';
 import { pathRiver, withPathsLaid } from './paths.ts';
 import { riverUphill } from './rivers.ts';
 import { EDGE_STYLE_LABELS, SIDE_DIRS } from './tileOptions.ts';
@@ -31,7 +31,8 @@ import { airplaneIssues } from '../sim/airplane.ts';
 import { arcSentryIssues } from '../sim/mounts.ts';
 import { ziplineShapeIssues } from '../sim/zipline.ts';
 import { GLASS_EDGES } from '../sim/glass.ts';
-import { MAX_PLAYED_TRIM, expandSetPieces, piecesFor, setPieceOverlapIssues, type SetPieceLibrary } from './setPieces.ts';
+import { MAX_PLAYED_TRIM, expandSetPieces, piecesFor, setPieceOverlapIssues, withMapLooks, type SetPieceLibrary } from './setPieces.ts';
+import { buildingStyles } from '../editor/mapLooks.ts';
 import { doorSillIssues, doorSills } from './doorSills.ts';
 import { withTileAliases } from './setPieceAliases.ts';
 import { withPropAliases } from './propAliases.ts';
@@ -67,7 +68,7 @@ export type LoadResult =
  * `opts.forEditing`: the map as made, for MapMaker and publishing (see below). `opts.openWithErrors` (MapMaker's
  * Import and drafts): a map that reads and fits the format opens even when validation finds errors (no spawn point
  * yet, an unfinished mode): MapMaker lists them and is where they get fixed; play and publishing still refuse it.
- * `opts.played`: the JSON is a map as played, sent by a match (a welcome): its structures' ground cuts are kept.
+ * `opts.played`: the JSON is a map as played, sent by a match (a welcome): it is taken as its host plays it (mapAsSent).
  */
 export function loadMap(json: string | unknown, catalog: TileCatalog = coreCatalog, opts: { forEditing?: boolean; openWithErrors?: boolean; library?: SetPieceLibrary; played?: boolean } = {}): LoadResult {
   const read = readMapFormat(json);
@@ -102,15 +103,8 @@ export function loadMap(json: string | unknown, catalog: TileCatalog = coreCatal
   // unchanged), set pieces' props included; MapMaker keeps it as made.
   // A retired Meshy plant plays as its species (natureAliases.ts NATURE_PLAYED_AS); MapMaker keeps it as made.
   // A retired vehicle plays as the one that replaced it (mountAliases.ts); MapMaker keeps it as made.
-  // A map as played read again (a joining player's welcome: its set pieces already expanded) keeps the ground cuts its
-  // structures made (terrainCuts.ts StructureGroundCuts): the schema knows nothing of them, and without them the
-  // player's own view drew the ground across basements and rooms the match had cut it out of.
-  // Only where the caller says so (`opts.played`: the welcome): a map file never carries them.
-  const cuts = !opts.played || opts.forEditing || parsed.data.setPieces !== undefined ? null : playedGroundCuts(raw);
-  // (MapMaker 3b) Its buildings' trim too (map/geometry.ts PlayedTrim): drawn only, worked out where the map expanded.
-  const trim = !opts.played || opts.forEditing || parsed.data.setPieces !== undefined ? null : playedTrim(raw);
-  const played = { ...parsed.data, ...(cuts ? { basementCuts: cuts } : {}), ...(trim ? { setPieceTrim: trim } : {}) } as MapDocument;
-  const map = opts.forEditing ? parsed.data : mapAsPlayed(cuts || trim ? played : parsed.data, library, catalog);
+  // Only where the caller says so (`opts.played`: a joining player's welcome) is it a map as played read again.
+  const map = opts.forEditing ? parsed.data : opts.played && parsed.data.setPieces === undefined ? mapAsSent(parsed.data, raw) : mapAsPlayed(parsed.data, library, catalog);
   return { ok: true, map, issues, migratedFrom: migrated.fromVersion };
 }
 
@@ -211,6 +205,25 @@ function playedTrim(raw: unknown): WorldBox[] | null {
  */
 export function mapAsPlayed(doc: MapDocument, library: SetPieceLibrary = builtInSetPieces(), catalog: TileCatalog = coreCatalog): MapDocument {
   return withGroundAsPlayed(withMountAliases(withPlayedAsNature(withPropAliases(expandSetPieces(withTileAliases(doc), library, catalog).map))), catalog);
+}
+
+/**
+ * A match's map as a joining player's page takes it (ALIAS-ON-JOIN): as its host plays it, set pieces expanded, retired
+ * things replaced and its ground laid there already. Nothing of that is done again. The host may run an older build:
+ * a piece this one plays as its replacement, or ground it would lower under a floor, stops that host's players and
+ * rounds as it is, and this player's own movement and shots have to meet the same. So a retired prop or tile stays
+ * while this build has it. A retired vehicle becomes its replacement here too: this build has none of it any more.
+ * `raw` also carries what the schema knows nothing of: the ground cuts its structures made (terrainCuts.ts
+ * StructureGroundCuts: without them this player's view drew the ground across basements the match had cut it out of)
+ * and its buildings' trim (map/geometry.ts PlayedTrim: drawn only, worked out where the map expanded). Its ground
+ * remembers those cuts as one laid here does (settle.ts terrainUnderFloors): plants ask it, and grew in the cellars.
+ */
+function mapAsSent(doc: MapDocument, raw: unknown): MapDocument {
+  const cuts = playedGroundCuts(raw);
+  const trim = playedTrim(raw);
+  const map = withMountAliases({ ...doc, ...(cuts ? { basementCuts: cuts } : {}), ...(trim ? { setPieceTrim: trim } : {}) });
+  if (map.terrain) rememberTerrainCuts(map.terrain, mapGroundBores(map).cuts);
+  return map;
 }
 
 /**
@@ -439,6 +452,13 @@ function validatePieces(map: MapDocument, catalog: TileCatalog, library: SetPiec
       else if (isGroundMaterial(v.material) && role !== 'floor' && role !== 'paving' && role !== 'roof') issues.push({ severity: 'warning', code: 'setpiece.look', message: `the map's look "${look.displayName}" (${look.id}): ${role} is the ground material ${v.material}, which goes on floors, paving and roofs only` });
     }
     if (library.packs.has(look.id)) issues.push({ severity: 'error', code: 'setpiece.look_id', message: `the map's look ${look.id} has the id of a shipped look` });
+  }
+  // (v69) A building in a style the map hasn't got (maps lost styles of your own until 2026-12-22: editor/mapLooks.ts) shows the theme's.
+  const styles = withMapLooks(map, library).packs;
+  for (const def of map.setPieceDefs ?? []) {
+    const lost = [...new Set(buildingStyles(def))].filter((id) => !styles.has(id));
+    const copy = (map.setPieces ?? []).find((p) => p.piece === def.id);
+    if (lost.length) issues.push({ severity: 'warning', code: 'setpiece.style', message: `${def.displayName} wears a style this map hasn't got (${lost.join(', ')}): it shows the theme's. Pick the style in My styles and click the building to put it back`, ...(copy ? { targetId: copy.id } : {}) });
   }
   for (const i of validateExpanded(ex.map, map, catalog)) {
     const placement = i.targetId ? ex.partOf.get(i.targetId) : undefined;
@@ -689,8 +709,21 @@ export function glassIssues(map: MapDocument, catalog: TileCatalog = coreCatalog
   return out;
 }
 
+/** A map file's sections, in the order they are written. */
+const SECTIONS = Object.keys(MapDocument.shape);
+
+/**
+ * The map with its sections in the file's order. An edit that sets one (its walks, its set pieces) leaves it last in the
+ * document (editor/commands.ts): written so, one walk moved showed as thousands of lines moved in the file.
+ */
+function inFileOrder(map: MapDocument): MapDocument {
+  const at = (k: string) => (SECTIONS.includes(k) ? SECTIONS.indexOf(k) : SECTIONS.length);
+  return Object.fromEntries(Object.entries(map).sort(([a], [b]) => at(a) - at(b))) as MapDocument;
+}
+
 /** Serialise with stable key order and trailing newline so map files diff cleanly. */
-export function serializeMap(map: MapDocument): string {
+export function serializeMap(doc: MapDocument): string {
+  const map = inFileOrder(doc);
   const t = map.terrain;
   if (!t) return `${JSON.stringify(map, null, 2)}\n`;
   // The terrain's grids are written a grid row to a line (a 321 × 321 terrain is 100,000 heights: one to a line, as

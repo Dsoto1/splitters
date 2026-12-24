@@ -1,5 +1,6 @@
 import {
   applyCommand,
+  changeRefusal,
   coreCatalog,
   coreMaterials,
   EDGE_STYLE_LABELS,
@@ -16,6 +17,7 @@ import {
   setEdgeCommand,
   setEdgeGlassCommand,
   paintLabel,
+  resetWords,
   structurePaintCommand,
   structurePaintTarget,
   surfaceLayer,
@@ -53,7 +55,7 @@ export class PaintTools {
 
   /**
    * What Structure paint (B) would paint under the pointer: a tile's surface, a free block, a set-piece part, or why
-   * not (the ground: Ground paint is Shift+B; a prop; glass). Painting plan Phase 1.
+   * not (the ground: Ground paint is Shift+B; a prop; glass; a kit tile's own finish). Painting plan Phase 1.
    */
   paintTarget(): StructureTarget | PaintRefusal {
     return structurePaintTarget(this.app.doc, this.app.expansion, this.app.setPieceLib, this.app.hoverFace);
@@ -97,9 +99,8 @@ export class PaintTools {
     if (refusal) return { name, layers, click: refusal, bad: true };
     const where = t.kind === 'part' ? (this.pieceScope === 'part' ? 'on this surface only' : `across this ${t.def.displayName}`) : t.kind === 'block' ? (this.paintScope === 'surface' ? 'on this block' : 'on these blocks') : SCOPE_WORDS[this.paintScope];
     const shown = layerStyle(layers);
-    // Right-click takes your paint off: the look below shows (the set piece's look, else the theme).
-    const below = layers.look.style ? 'the style' : 'the theme';
-    return { name, layers, click: `Click paints ${brush} ${where}. Alt+click picks up ${shown}. Right-click resets to ${below}.`, bad: false };
+    // Right-click takes your paint off: the look below shows (the set piece's look, else the theme; resetWords).
+    return { name, layers, click: `Click paints ${brush} ${where}. Alt+click picks up ${shown}. ${resetWords(t, layers, this.pieceScope).click}`, bad: false };
   }
 
   /** The ground layer under the pointer (Structure paint over bare ground names it), as "Gravel (Ground theme: Quarry)". */
@@ -144,15 +145,19 @@ export class PaintTools {
       if (first) this.app.toast(target.message, target.reason !== 'ground');
       return;
     }
-    if (!clear) {
-      const refusal = materialRefusal(target, this.paintStyle.material);
-      if (refusal) {
-        if (first) this.app.toast(refusal, true);
-        return;
-      }
+    // (Whether the building can be changed at all is asked at the press; over the rest of a stroke it stays as it is.)
+    const refusal = (clear ? null : materialRefusal(target, this.paintStyle.material)) ?? (first ? changeRefusal(this.app.doc, target) : null);
+    if (refusal) {
+      if (first) this.app.toast(refusal, true);
+      return;
     }
     const cmd = structurePaintCommand(this.app.doc, target, clear ? null : this.paintStyle, this.paintScope, this.pieceScope);
-    if (emptyPaint(cmd)) return;
+    if (emptyPaint(cmd)) {
+      // A Reset that takes nothing off says why, once a stroke.
+      const why = clear && first ? resetWords(target, this.layers(target), this.pieceScope).nothing : null;
+      if (why) this.app.toast(why);
+      return;
+    }
     this.app.run(paintLabel(target, clear, this.paintScope, this.pieceScope), cmd);
   }
 
@@ -178,11 +183,16 @@ export class PaintTools {
     this.app.run(label, 'error' in glassCmd || (!glazed && !had) ? cmd : { kind: 'batch', commands: [cmd, glassCmd] });
   }
 
-  /** Eyedropper: copy the hovered surface's effective style into the brush. */
+  /** Eyedropper: copy the hovered surface's effective style into the brush (a kit tile's own finish too: it can't be painted, but picked up). */
   pickStyleAtHover(): void {
     const target = this.paintTarget();
-    if (target.kind === 'refused') return this.app.toast(target.message, target.reason !== 'ground');
-    const s = this.currentLook(target);
+    let s: ResolvedStyle;
+    if (target.kind === 'refused') {
+      const own = target.reason === 'finish' ? this.app.hoverFace?.box.surface : undefined;
+      const material = own && coreMaterials.get(own.material);
+      if (!material) return this.app.toast(target.message, target.reason !== 'ground');
+      s = { material, tint: own.tint };
+    } else s = this.currentLook(target);
     this.paintStyle = { material: s.material.id, tint: s.tint };
     this.app.palettes.syncPaintUi();
     this.app.toast(`Picked ${s.material.displayName}${s.tint ? ` tinted ${s.tint}` : ''}`);

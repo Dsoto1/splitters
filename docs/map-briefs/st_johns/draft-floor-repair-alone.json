@@ -1,0 +1,15 @@
+{
+ "$comment": "HELD, NOT APPROVED, NOT APPLIED: one small floor repair. The longer way, in ten MapMaker steps, only if the shared cure for lawns beside floors (patches/LAWN_EDGES.md) does not come. With the cure take draft-floor-repair.json instead, not both. MAPMAKER_REQUESTS.md, section 3. Applies to today's map (after step 19). Replay: SEED=6 node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map in> <map out> docs/map-briefs/st_johns/draft-floor-repair-alone.json",
+ "steps": [
+  {"op": "role", "id": "setpiece_184pwv0rae", "role": "roof", "value": {"material": "core.pbr_grass"}, "what": "East of the chapel: the cellar's ceiling, roof slates lying in the lawn, looks like the lawn"},
+  {"op": "pathmove", "id": "osm_992045160_18", "point": 7, "to": [-38.0, 47.6], "what": "The walk to the chapel goes round the porch's corner"},
+  {"op": "pathmove", "id": "osm_992045160_18", "point": 8, "to": [-39.0, 57.2], "what": "and past its front, about 1.5 m from the paving: nearer, the walk's own bed lifts the ground under the paving and the lawn drops beside it again"},
+  {"op": "flatten", "points": [[40, -30], [42.5, -30]], "y": -0.8, "radius": 1.2, "hold": 5000, "what": "DeVarne's stair by its foot: no more lawn through the floor's edge"},
+  {"op": "flatten", "points": [[57.5, 42.5]], "y": -0.85, "radius": 1.2, "hold": 5000, "what": "Aldergrove's corner room, behind the potted cactus: the same"},
+  {"op": "flatten", "points": [[-32.5, 52.5], [-30, 52.5], [-27.5, 52.5], [-27.5, 50], [-32.5, 67.5], [-30, 67.5], [-27.5, 67.5], [-27.5, 70]], "y": -0.06, "radius": 1.2, "hold": 5000, "what": "The lawn meets the porch's paving on its south and north side: the ground under the paving's edge"},
+  {"op": "flatten", "points": [[-35, 65], [-35, 67.5]], "y": -0.09, "radius": 1.2, "hold": 5000, "what": "and on its west side, where the lawn slopes"},
+  {"op": "flatten", "points": [[-35, 52.5], [-35, 62.5]], "y": -0.2, "radius": 1.2, "hold": 5000, "what": "the same"},
+  {"op": "flatten", "points": [[-35, 55], [-35, 57.5]], "y": -0.24, "radius": 1.2, "hold": 5000, "what": "the same"},
+  {"op": "flatten", "points": [[-35, 60]], "y": -0.28, "radius": 1.2, "hold": 5000, "what": "the same"}
+ ]
+}

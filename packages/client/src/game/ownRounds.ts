@@ -113,6 +113,9 @@ export class OwnRounds {
    */
   shot(seq: number | undefined, trigger: number, stops: readonly RoundStop[], marks: readonly Vec3[], now: number): Vec3[] | null {
     if (seq === undefined) return (this.expire(now), null);
+    // No rounds of its own (a projectile gun's, the Repulsion Cannon's wave): it answers none of yours. Paired by input
+    // alone it took a hole of the gun fired before or after it. (A round still flying has its stop, so it isn't empty.)
+    if (!stops.length && !marks.length) return (this.expire(now), []);
     // Paired before the others age: an answer that comes late (a page that stalled, a slow machine running every seat)
     // is still its own shot's, not a stranger's two seconds on (2026-12-14: a slow runner's answers came past
     // ANSWER_S, so expiring first dropped the very shot being answered and drew its hole again).

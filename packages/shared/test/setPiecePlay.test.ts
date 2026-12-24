@@ -19,6 +19,7 @@ import {
   explodeSetPieceCommand,
   initPhysics,
   loadMap,
+  mapLadders,
   resolveEdge,
   serializeMap,
   setPiecePorts,
@@ -60,6 +61,9 @@ const OPEN_SIDED = [
   'setpiece.chapel_narthex_wide',
   'setpiece.chapel_aisle',
   'setpiece.chapel_west_front',
+  // The great chapel's bay and front (its doors stand in walls of blocks, its nave runs on into the next bay).
+  'setpiece.chapel_great_bay',
+  'setpiece.chapel_great_front',
   'setpiece.gym_bay',
   'setpiece.gym_entrance',
   // St. Jasper's step 14: the gym's front (its front wall built of blocks) and the locker wing (its gym side left to the
@@ -407,6 +411,39 @@ describe('the skybridge: between two buildings on level 1, nothing underneath', 
   });
 });
 
+describe('every ladder of every piece, in every turn and mirror, is a way up', () => {
+  it('a player at its foot climbs it, and stands on the floor it leads to', () => {
+    const TOP = 0.6;
+    let climbed = 0;
+    for (const def of library.pieces.values()) {
+      if (!def.parts.some((q) => q.kind === 'ladder')) continue;
+      for (const options of [{}, ...(def.options ?? []).flatMap((o) => o.choices.map((c) => ({ [o.name]: c.value })))]) {
+        for (const rotation of [0, 1, 2, 3] as Rotation[]) {
+          for (const mirror of def.mirror === 'none' ? [false] : [false, true]) {
+            const map = played({ ...makeMap([]), setPieces: [{ id: 'piece', piece: def.id, x: 0, y: 0, z: 0, rotation, mirror, overrides: { options } }] });
+            const ladders = mapLadders(map.entities);
+            const physics = new PhysicsWorld(buildMapGeometry(map), null);
+            for (const l of ladders) {
+              const [fx, fz] = [Math.sin(l.yaw), Math.cos(l.yaw)];
+              const collider = physics.createPlayerCollider();
+              let s: MoveState = { pos: { x: l.pos.x + fx * 0.6, y: l.pos.y + 0.05, z: l.pos.z + fz * 0.6 }, velY: 0, grounded: true };
+              let up = false;
+              for (let i = 0; i < 60 * (6 + l.height / 3) && !up; i++) {
+                s = stepMovement(physics, collider, s, { ...emptyInput(i), forward: 1, yaw: l.yaw + Math.PI }, 1, 1 / 60, 1, { ladders });
+                up = (s.pos.x - l.pos.x) * fx + (s.pos.z - l.pos.z) * fz < -0.9 && s.pos.y > l.pos.y + l.height - TOP;
+              }
+              expect(up, `${def.id} ${JSON.stringify(options)} turned ${rotation}${mirror ? ' mirrored' : ''}: up to ${(s.pos.y - l.pos.y).toFixed(2)} of ${l.height} m`).toBe(true);
+              climbed++;
+            }
+            physics.free();
+          }
+        }
+      }
+    }
+    expect(climbed).toBeGreaterThan(100);
+  });
+});
+
 // Every way through every piece (as propOpenings.test.ts proves for props): each port, in every turn and mirror, with a
 // room built beyond it so it meets a doorway or the arch, is open in the physics world across all of its opening, and
 // players and bots go through it.
@@ -444,6 +481,9 @@ describe('every port of every piece, in every turn and mirror, is a way through'
    */
   const walled = [...library.pieces.values()].filter((def) => {
     if (!def.ports.length) return false;
+    // Not the locker wing, though its stair's way in is an arch of its own: its gym side is the gym's wall, and its way
+    // out to the pool deck stands 1.5 m up its steps. Bots and a player walk it in setPiecesCampus.test.ts.
+    if (def.id === 'setpiece.pool_locker_wing') return false;
     // Walled by the piece itself: each port is a wall style of its own with nothing built beyond it (an open tile's side
     // is no wall at all, whatever a neighbour builds there).
     const p: SetPiecePlacement = { id: 'piece_alone', piece: def.id, x: 0, y: 0, z: def.id.startsWith('setpiece.skybridge') ? 1 : 0, rotation: 0, mirror: false };

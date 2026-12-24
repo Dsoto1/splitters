@@ -1,0 +1,14 @@
+// D2b: Undo and Redo in the designer after a roof and a name; and the name put back by hand.
+import { session, makeHouse } from './lib.mjs';
+import { openD, saveD, back, cur, key } from './dlib.mjs';
+const s = await session('d2b-name-undo');
+try {
+  await s.open(); const { copies, id } = await makeHouse(s); await openD(s, copies[0]); const steps = [];
+  const see = async (what) => { await s.select((await cur(s)).p.id); const v = await s.page.evaluate(() => ({ name: document.getElementById('ed-bld-name').value, bar: document.getElementById('ed-design-name').textContent, roof: document.getElementById('ed-bld-roof').value, unsaved: window.__editor.designer.dirty })); steps.push({ what, ...v }); return v; };
+  const type = async (n) => { await s.select((await cur(s)).p.id); await s.page.fill('#ed-bld-name', n); await s.page.press('#ed-bld-name', 'Enter'); await s.frames(3); };
+  await s.select((await cur(s)).p.id); await s.choose('#ed-bld-roof', 'gable'); await see('Roof gable'); await type('Relia Barn'); await see('Name Relia Barn');
+  await key(s, 'Control+KeyZ'); await see('Ctrl+Z'); await key(s, 'Control+KeyY'); const y = await see('Ctrl+Y');
+  s.row('d2b', 'designer: Roof gable, Name Relia Barn, Ctrl+Z, Ctrl+Y', 'after Ctrl+Y both are there again', steps.splice(0), y.name === 'Relia Barn' && y.roof === 'gable');
+  await type('Relia House'); const h = await see('Name put back by hand: Relia House'); const t = await saveD(s); await back(s); const d = await s.def(id);
+  s.row('d2b', 'the name typed back by hand, Ctrl+S, Back to map', 'Relia House, roof gable', { steps: steps.splice(0), map: [d.displayName, d.building.roof], toasts: t }, h.name === 'Relia House' && d.displayName === 'Relia House' && d.building.roof === 'gable');
+} catch (e) { s.row('d2b', 'the script', 'runs to the end', String(e.stack).slice(0, 700), false); } finally { await s.end(); }

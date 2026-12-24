@@ -11,6 +11,10 @@ The pages ran the game's own phone defaults: `html.touch`, Low graphics and the 
 1400 × 640 is the comparison. SwiftShader stands in for the GPU, so faults that belong to one GPU (see "Dark blocks")
 can't be reproduced here.
 
+**Since 24 December 2026 Custom Match has a new page** (docs/design/MENU_REDESIGN.md, "Sizes the pictures don't show"). What this audit says
+of Match Setup's header, its map button (`#arcade-map-pick`) and its slide-up sheet describes the page before; the rules it led to stay: 12 px
+letters, 40 px steppers, the map's and the mode's names whole.
+
 The screenshots are in the agent session's scratchpad, not in the repo. The e2e `mobile` flow saves
 `mobile-characters.png` with its artifacts. The owner's two screenshots are annotated as A1 and A2.
 

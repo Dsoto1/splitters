@@ -47,6 +47,7 @@ export class MapVoteHud {
     host.append(this.panel);
     // Capture: ahead of the game's own number keys (weapon slots).
     window.addEventListener('keydown', this.onKey, { capture: true });
+    window.addEventListener('resize', this.layout);
     if (typeof requestAnimationFrame === 'function') {
       const loop = () => {
         this.pollPad();
@@ -62,6 +63,11 @@ export class MapVoteHud {
 
   get open(): boolean {
     return !!this.state && !this.panel.hidden;
+  }
+
+  /** Seconds until the vote on the screen closes, as the host last said (0 once it has; null: there is none). */
+  get left(): number | null {
+    return this.open ? this.state!.left : null;
   }
 
   /** The vote as the host sends it (null: over). */
@@ -160,14 +166,17 @@ export class MapVoteHud {
     this.layout();
   }
 
-  /** The scoreboard and the awards make room above the cards (style.css `vote-on`). */
-  private layout(): void {
+  /**
+   * The scoreboard, the awards and the post-match card make room above the cards (style.css `vote-on`): measured as the
+   * vote changes and as the window does (a phone turned: the old height left the card over the vote for up to a second).
+   */
+  private readonly layout = (): void => {
     const hud = document.getElementById('hud');
-    if (!hud) return;
+    if (!hud || !this.open) return;
     hud.style.setProperty('--vote-h', `${this.panel.offsetHeight + 16}px`);
     const aw = document.getElementById('match-awards');
     hud.style.setProperty('--awards-h', aw && !aw.hidden && aw.offsetHeight ? `${aw.offsetHeight + 8}px` : '0px');
-  }
+  };
 
   /** For tests: what the panel shows. */
   debug(): { open: boolean; maps: string[]; votes: number[]; left: number; mine: number | null; winner: string | null } {
@@ -178,6 +187,7 @@ export class MapVoteHud {
   dispose(): void {
     if (this.raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(this.raf);
     window.removeEventListener('keydown', this.onKey, { capture: true });
+    window.removeEventListener('resize', this.layout);
     document.getElementById('hud')?.classList.remove('vote-on');
     this.panel.remove();
   }

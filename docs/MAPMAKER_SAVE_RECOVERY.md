@@ -34,6 +34,25 @@ save opens its newest readable version).
   too, that they are only on this screen. The drafts list shows a draft before its write has finished, so it isn't what
   is asked. After a refused Save as a copy it also says the copy is what is being edited. Nothing extra is written.
   (MR02-E; `packages/client/test/refusedSave.test.ts`)
+- **A Save clears the draft it covered, and only that one, from the tab's list too** (DRAFT-AFTER-SAVE, 2026-12-22). A
+  finished Save took the draft's entry off the list by its key, whichever write it stood for by then. With an earlier
+  edit's draft stored and the autosave firing while the Save was still writing, the draft of the very edit saved then
+  stayed in storage (the clean-up went by the list): a reload spoke of unsaved changes and "a newer save", the next Save
+  asked, and Open… listed the save as an unsaved draft. A later edit's draft dropped off the list the same way, though
+  it was stored. Now the entry goes only if it is the cleared row's, and the clean-up asks storage, in the write that
+  deletes.
+- **A later edit's draft names the save it follows** (DRAFT-BASE, same day). An edit made while a Save was still
+  writing, its draft stored before the Save ended, named the save before that one as its start: a reload spoke of "a
+  newer save", the tab's own, and the next Save asked about one "somewhere else". Nothing was lost. The draft is written
+  once more as the Save ends, on that save.
+- **A draft that is the very save isn't unsaved** (same). For those left from before: when a reload finds a newer save,
+  or Open… opens a draft, the two files are compared as they stand (their save time aside, and the order of their fields:
+  a save writes its sections in the file's order, a draft as the document holds them). Equal: the save opens and the
+  draft goes, if it is still the row that was compared (another tab's newer write of it stays). Anything that differs, a
+  section this build doesn't know included, is a draft like any other. The save is held against the draft once more when
+  it has been read to open: another tab may have saved in between, and then the draft opens, still unsaved, and stays.
+  (`MapSaving.saveInPlaceOf`, `savedAsItIs`, `clearDraftAsRead`;
+  `mapRecovery.test.ts`, "MR01: a slow Save and a later draft")
 - **A Save that lands after the maker switched maps** saves, says so, and leaves the new map's state alone; a refused
   one says it wasn't saved (its changes are the draft kept on the way out).
 - **Both library writers build the card in one place** (`storage.ts libraryEntry`), so the map format v78 match
@@ -106,6 +125,8 @@ Rules:
    "kept as a draft". If it fails, the current map and its Undo stay. New (`switchTo()`) puts the new map in at once
    and holds the one left, with its Undo, until its draft is stored; if that fails MapMaker asks the same question,
    and Stay puts the held map back with its Undo. (MR02)
+   What the view keeps for that Undo (`EditorView.retire`: the pieces the next map no longer has, hidden) is let go when
+   the next map stays, not before: `dropLast()`, 2026-12-23.
    **An edit made during the switch is kept too** (QA48, 2026-12-18, MR02 again: an edit made while the draft was
    written, or while the next map was read, was in neither map). `leaveCurrent()` writes the draft again until the map
    being left (its document and revision) no longer changes in the wait; a failed write asks about the map as it is
@@ -158,7 +179,9 @@ and `mapRecovery.test.ts`, on the real MapSaving, storage.ts and localMaps.ts ov
    done the move reads localStorage's list again and clears only entries still listed as it read them, with the same
    bytes; the rest stay listed and the move runs again for them. Map files no list names (left by that overlap
    before the fix) are offered back as drafts ("found in browser storage, on no list"), and leave localStorage once
-   over a minute old, so another tab's write that isn't listed yet is left alone. (MR06)
+   over a minute old, so another tab's write that isn't listed yet is left alone. A map saved without IndexedDB in the
+   instant another tab clears that list can still come back this way: as a draft with its exact bytes, not as a saved
+   map (every order of the two tabs' steps: docs/core-feel/2026-12-22-save-suites-joined.md). (MR06)
 8. **No silent draft drops.** The draft cap no longer deletes; past it, MapMaker says how many drafts are kept and
    offers to clear old ones.
 9. **Cards stay fresh.** Open… re-reads the list rows (cards only, no files) each time it opens; a BroadcastChannel

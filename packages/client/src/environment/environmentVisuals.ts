@@ -257,7 +257,10 @@ export class EnvironmentVisuals {
       p = loadEnvModel(this.scene, file).then(
         (m) => {
           // Not the build counter: setPlacements moves it too, and a newer build waits on this same load.
-          if (this.disposed) return null;
+          if (this.disposed) {
+            m.dispose();
+            return null;
+          }
           this.loaded.set(file, m);
           // One hidden template per level and part, cloned per batch.
           this.templates.set(
@@ -456,6 +459,8 @@ export class EnvironmentVisuals {
     for (const list of this.lookTemplates.values()) for (const m of list) m.dispose();
     this.lookTemplates.clear();
     this.materials.dispose();
+    for (const m of this.loaded.values()) m.dispose();
+    this.loaded.clear();
   }
 }
 

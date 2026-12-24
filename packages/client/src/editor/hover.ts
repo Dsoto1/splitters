@@ -53,7 +53,7 @@ import { isSmallThing, pickRadius, type Hit } from './editorParts.ts';
 import { groundWords } from './paintTools.ts';
 import { raycastBoxes, type BoxHit } from './raycast.ts';
 import { PART_PICK_HINT } from './partPick.ts';
-import { boxLevel } from './editorView.ts';
+import { boxLevels } from './surfaceBoxes.ts';
 import type { WallPick } from './wallCardPanel.ts';
 
 /** What's under the pointer: the pointer's ray onto the level, the ground and surfaces, picking, the hover card and status line, and the placing ghosts with why one is refused (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
@@ -293,8 +293,8 @@ export class Hover {
 
   /** The drawn boxes of a set piece Alt-click looks at: not barriers, not on a level cut away above the one edited. */
   private pieceBoxes(placement: string): (b: WorldBox) => boolean {
-    const h = this.app.doc.classicStructure.levelHeight;
-    const shown = (b: WorldBox) => this.app.showAll || boxLevel(b, h) <= this.app.level;
+    const levelOf = boxLevels(this.app.viewDoc);
+    const shown = (b: WorldBox) => this.app.showAll || levelOf(b) <= this.app.level;
     return (b) => b.kind !== 'barrier' && this.app.expansion.partOf.get(b.sourceId ?? '') === placement && shown(b);
   }
 

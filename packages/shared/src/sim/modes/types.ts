@@ -40,6 +40,8 @@ export interface ModeHost {
   deadly?(p: Vec3): boolean;
   /** A walkable route between two points (navmesh), or null. */
   path(a: Vec3, b: Vec3): Vec3[] | null;
+  /** The place to stand nearest `p` (navmesh), at most `reach` metres off; null: none. */
+  floorNear(p: Vec3, reach: number): Vec3 | null;
   /** A big explosion (Bomb mode), credited to `by`. */
   explode(at: Vec3, radius: number, damage: number, by: Combatant | null): void;
   /** The match's collision world (Fort Wars adds and removes pieces in it). */
@@ -50,6 +52,10 @@ export interface ModeHost {
   rebuildNav(extra: readonly WorldBox[]): boolean;
   /** The mode's trips (botTrips) have changed (Bomb and Hostage: the sides swapped): work out their corridors again. */
   retrip?(): void;
+  /** Breakthrough's second round starts, the sides changed: a respawn paid for in the first is worth nothing in it. */
+  forgetDue?(): void;
+  /** A respawn paid for waits for somebody who left play on `team` (Spectator.due): they watch, or are gone from the match for less time than a place is held. */
+  owed?(team: string): boolean;
 }
 
 /** Where a Player Bot should go when it is not fighting, how close counts as there, and how it goes about it (bots/brain.ts OrderGoal). */
@@ -105,8 +111,24 @@ export interface ModeLogic {
   reset(): void;
   /** Score per team ID (these replace kill totals for team scoring). */
   teamScores(): Map<string, number>;
-  /** Host handoff: take back the team scores a checkpoint carried (teamScores' numbers). */
-  restoreScores?(scores: ReadonlyMap<string, number>): void;
+  /**
+   * Host handoff: take back the team scores a checkpoint carried (teamScores' numbers). Round modes play the round from
+   * its start with everyone in it; `round`: its number (roundToPlay), where the checkpoint carries one.
+   */
+  restoreScores?(scores: ReadonlyMap<string, number>, round?: number): void;
+  /**
+   * Coming into the match while it plays gives `team` nobody more to fight with now (Match.comeIn): a round mode's round
+   * in play, Breakthrough's attackers on an empty pool. Absent: joining is always open.
+   */
+  livesFixed?(team: string): boolean;
+  /** Someone sits out until the mode brings them in (Breakthrough: behind the others who fell on the empty pool). */
+  sitsOut?(c: Combatant): void;
+  /** Someone who sat out has a place after all: a bot that stood gave it up for them. */
+  sitsIn?(c: Combatant): void;
+  /** Someone who left play in this match is coming back, `paid`: their respawn was paid for as they left. The ticks they wait (absent: the respawn delay). */
+  comesBack?(c: Combatant, paid: boolean): number;
+  /** Round modes: the round a successor host would play, the next one once this one is won (for the checkpoint). */
+  roundToPlay?(): number;
   snapshot(): ModeSnapshot;
   /** May this player not drive or ride vehicles right now (flag carriers)? */
   blocksVehicle(c: Combatant): boolean;

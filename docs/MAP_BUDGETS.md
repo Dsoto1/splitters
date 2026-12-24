@@ -197,6 +197,10 @@ to run are low-poly kits that share one small colour texture:
 | Poly Haven (polyhaven.com) | CC0 | Photo-real; use sparingly (heavier textures) | Sky photos |
 | ambientCG (ambientcg.com) | CC0 | Scanned materials, downscaled to 512 px | All wall and floor materials |
 
+Nothing new comes from the first two rows (owner, 2026-12-22: a gap gets a
+modular piece of our own; CONTENT_PIPELINE.md, "Who made it"): they say what
+still ships.
+
 For a new prop, prefer: under 1,500 triangles, sharing an existing kit's
 texture, and a simple collision box (`collide: box`, `trunk` or `none` in
 `content/props/<pack>.json`).
@@ -208,7 +212,7 @@ texture, and a simple collision box (`collide: box`, `trunk` or `none` in
 - Terrain plants (our generated grass, flowers, ferns and shrubs; pebbles and eelgrass from packs) are thinned in 32 m chunks and drawn in 64 m sectors (one draw per plant part per sector, culled per sector) only near the camera, casting no shadows. The generated ones use the environment's shared materials (wind in the vertex shader; grass lit by two lights at most, flower heads and fronds alpha-tested), the pack ones a plain lambert material. Grass, tall grass, flowers and pebbles thin out with distance (all of them close by, a third at the edge of their range) and by graphics setting (Low: half the range and a third as many; Medium: 80% of the range, three quarters as many); low plants and bushes always grow in full.
 - Distant scenery is built from a few large meshes and fades into haze.
 - Bots path on a navmesh built once per map.
-- City facades are GPU thin instances: one draw per piece and material, however many bays use it.
+- City facades are GPU thin instances: one draw per piece and material, however many bays use it. Where a brick, shop or plaster one ends beside a wall without one, a plain panel shuts it (2 to 4 triangles a storey, plaster 28, and 2 to 4 at its cornice); where its corner column stands half a metre farther out, outside a yard's own wall, it goes on to it (as many triangles a storey, plaster 56 on the ground floor, and 6, 30 or 112 of cornice). The packs' panels have sides of their own. An outer corner is one column a storey (64 triangles, hull 60, glass and neon 36, metal 16); the top one goes on past the cornices over the roof line (the metal one under a stone cap of 64).
 - Borders cost a few dozen draw calls however long the boundary (merged meshes and thin instances; low-poly conifers stand in for trees behind the front row, the window texture for facades above the second storey). The detailed models (front-row trees, facades) are split into 120 m squares so the ones behind you are culled: Apex Ring's 1.58 km boundary was ≈0.6 M triangles wherever you looked.
 
 ### 32 v 32 in a browser, 64 v 64 on a dedicated host (performance round 4)
@@ -325,7 +329,11 @@ allocations reach them):
 - Think budget: at most an even share (thinking bots / 3) + 6 full thinks a
   tick; the rest of those due wait one tick (steering, or holding their move
   and trigger) and go first on the next. The loop starts at a different bot
-  every tick (round robin) and nobody waits two ticks running.
+  every tick (round robin) and nobody waits two ticks running. The budget is the
+  living bots' alone: one waiting to respawn thinks one tick in three as they do
+  and takes nobody's turn (S01, `botThinkBudget.test.ts`; until then each fallen
+  bot thought every tick and counted, so with half a team down the living ones
+  were put off a tick for nothing).
 - Perception casts sight lines nearest first (sticking with the current
   target): at most 16 while looking for a target, 6 once it has one. Enemies
   it had no ray for stay tracked (reaction time kept) for half a second.

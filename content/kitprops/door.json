@@ -6,6 +6,7 @@
       "id": "kit.door.oak",
       "displayName": "Oak Door (shut)",
       "category": "Furniture",
+      "pictured": "back",
       "assetVersion": 1,
       "notes": {
         "1": "First version: an oak door shut in its frame, 2 × 2.6 × 0.16 m: boards under three iron strap hinges with studs, a ring handle each side, ledges on the room side; variants a half-glazed leaf (reeded glass behind glazing bars), a diamond-panelled leaf and a dark plank leaf. Collides as its box: a closed room."
@@ -95,6 +96,7 @@
       "id": "kit.door.oak_ajar",
       "displayName": "Oak Door (ajar)",
       "category": "Furniture",
+      "pictured": "back",
       "assetVersion": 2,
       "notes": {
         "1": "First version: the Oak Door standing 25° open into the room (+z), the same four leaves. Collides as the frame's slab in the doorway, as the shut door does (still a closed room: nobody squeezes through the gap); the leaf itself reaches 0.8 m into the room and does not collide.",
@@ -281,6 +283,7 @@
       "id": "kit.door.oak_slim",
       "displayName": "Slim Oak Door (shut)",
       "category": "Furniture",
+      "pictured": "back",
       "assetVersion": 2,
       "notes": {
         "1": "First version: the Oak Door made to a room door's width, 1.2 × 2.6 × 0.16 m, for a doorway brought in by jambs (a set piece's slim room doors): the same boards, strap hinges, ring handles and four leaves. Collides as its box: a closed room.",
@@ -371,6 +374,7 @@
       "id": "kit.door.oak_slim_ajar",
       "displayName": "Slim Oak Door (ajar)",
       "category": "Furniture",
+      "pictured": "back",
       "assetVersion": 3,
       "notes": {
         "1": "First version: the Slim Oak Door standing 25° open into the room (+z). Collides as the frame's slab in the doorway, as the shut door does (a closed room); the leaf reaches 0.44 m into the room and does not collide.",
@@ -654,6 +658,7 @@
       "id": "kit.door.oak_slim_open_pair_left",
       "displayName": "Slim Oak Door (open, double, left leaf)",
       "category": "Furniture",
+      "pictured": "back",
       "assetVersion": 1,
       "notes": {
         "1": "First version: a double door's left leaf (owner, 2026-11-21: the stair lobbies' double door; St. John's skyway, step 7c): the Slim Oak Door (open) mirrored (the generator's `hinge: \"left\"`), its leaf on the −x jamb, and no post on its latch side (`pair`): it meets the right leaf (kit.door.oak_slim_open_pair) with nothing between them. Collides as its open leaf and is a passage, as the Slim Oak Door (open)."
@@ -990,6 +995,60 @@
             "steel": "#b4b9bd",
             "frame": "#8d9296",
             "dark": "#2a2c2f"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.door.arched_leaves",
+      "displayName": "Arched Double Door (open)",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: the two leaves of the Arched doorway (3 m wide, 3.6 m high) folded right back against the wall either side of it: boards, black strap hinges, a ring. Put it on the wall's outer face, its middle on the doorway's. Collides as nothing: the leaves lie 14 cm off the wall and the doorway is clear."
+      },
+      "size": [
+        6.2,
+        3.7,
+        0.4
+      ],
+      "bounds": "within",
+      "collide": "none",
+      "surface": "wood",
+      "detail": "painted_wood",
+      "generator": {
+        "kind": "archleaves",
+        "half": 1.5,
+        "spring": 2.1
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 25
+        },
+        {
+          "distance": 80
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "red",
+          "seed": 43101,
+          "look": {
+            "wood": "#a3281f",
+            "iron": "#1f1d1d"
+          }
+        },
+        {
+          "index": 1,
+          "name": "oak",
+          "seed": 43102,
+          "look": {
+            "wood": "#6b4a30",
+            "iron": "#1f1d1d"
           }
         }
       ]

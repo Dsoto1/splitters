@@ -149,3 +149,14 @@ export function shadowReach(radius: number, lightY: number): number {
   // The caster's top (its sphere's diameter above the ground at most) along the light to the ground.
   return Math.min(MAX_SHADOW_REACH, up < 1e-3 ? MAX_SHADOW_REACH : (2 * radius * flat) / up);
 }
+
+/**
+ * How far (m) a still caster whose top is at `top` can throw its shadow along the ground, down to the lowest ground there
+ * is (`lowest`), with the sun this high (unit light direction's y). No cap, and from its own height rather than its size:
+ * a roof, a bridge or a tower on a hill throws much further than something its size standing on the ground.
+ */
+export function stillReach(top: number, lowest: number, lightY: number): number {
+  const up = Math.abs(lightY);
+  if (up < 1e-3) return Infinity;
+  return (Math.max(0, top - lowest) * Math.sqrt(Math.max(0, 1 - up * up))) / up;
+}

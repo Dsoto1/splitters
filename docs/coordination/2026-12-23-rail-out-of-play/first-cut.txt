@@ -1,0 +1,145 @@
+apex_ring: 29220 places every 2.3 m, 4 out before, 0 of them in now, in 0 patches; asked 1 grounds, longest 2.1 ms, all 2.1 ms; bounds -197,-197..197,197 [5 s]
+atomic_court: 4373 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -4,-4..68,68 [2 s]
+backwoods: 11650 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -76,-96..68,80 [2 s]
+blackout: 3482 places every 1.5 m, 194 out before, 114 of them in now, in 3 patches; asked 4 grounds, longest 1.4 ms, all 2.6 ms; bounds -8,-8..48,73 [2 s]
+   47 places, x 7.5..31.5 y 0.0..0.1 z 69.0..72.0; e.g. 22.5,0.0,69.0
+   41 places, x 25.5..46.5 y 0.0..0.1 z -7.5..-4.5; e.g. 39.0,0.1,-7.5
+   26 places, x -7.5..-4.5 y 0.0..0.1 z 4.5..16.5; e.g. -7.5,0.1,12.0
+breakyard: 698 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -21,-21..21,21 [0 s]
+bunker_cross: 5772 places every 1.5 m, 1573 out before, 0 of them in now, in 0 patches; asked 4 grounds, longest 35.3 ms, all 88.3 ms; bounds -56,-40..56,40 [3 s]
+canyon: 19992 places every 1.5 m, 1411 out before, 0 of them in now, in 0 patches; asked 15 grounds, longest 2.6 ms, all 5.4 ms; bounds -128,-128..128,125 [2 s]
+capitol_mall: 15717 places every 1.9 m, 97 out before, 0 of them in now, in 0 patches; asked 26 grounds, longest 1.7 ms, all 6.2 ms; bounds -158,-78..158,78 [2 s]
+cedar_lane: 1591 places every 1.5 m, 29 out before, 0 of them in now, in 0 patches; asked 2 grounds, longest 0.3 ms, all 0.4 ms; bounds -32,-24..32,24 [0 s]
+cinder_foundry: 7637 places every 1.5 m, 995 out before, 0 of them in now, in 0 patches; asked 1 grounds, longest 5.9 ms, all 5.9 ms; bounds -57,-41..57,61 [3 s]
+citadel: 21568 places every 1.5 m, 409 out before, 2 of them in now, in 1 patches; asked 16 grounds, longest 8.6 ms, all 13.7 ms; bounds -95,-95..135,135 [2 s]
+   2 places, x -10.3..-10.3 y 0.1..0.6 z -40.3..-38.8; e.g. -10.3,0.6,-38.8
+coldwater_gulch: 11294 places every 1.8 m, 443 out before, 0 of them in now, in 0 patches; asked 6 grounds, longest 0.5 ms, all 1.9 ms; bounds -78,-156..78,156 [3 s]
+concrete_annex: 4837 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -16,-16..72,56 [0 s]
+creature_lab: 568 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -17,-17..32,38 [0 s]
+crossroads: 6078 places every 1.5 m, 2445 out before, 46 of them in now, in 2 patches; asked 2 grounds, longest 120.6 ms, all 120.9 ms; bounds -8,-8..81,81 [3 s]
+   41 places, x 61.5..75.0 y 4.1..4.8 z 13.5..24.0; e.g. 69.0,4.1,13.5
+   5 places, x 61.5..64.5 y 0.0..1.1 z 19.5..25.5; e.g. 63.0,0.0,21.0
+dead_reel: 3660 places every 1.5 m, 908 out before, 0 of them in now, in 0 patches; asked 1 grounds, longest 8.3 ms, all 8.3 ms; bounds -8,-8..56,64 [1 s]
+diamond_park: 15814 places every 1.5 m, 289 out before, 0 of them in now, in 0 patches; asked 2 grounds, longest 29.9 ms, all 30.1 ms; bounds -88,-88..100,100 [2 s]
+dockside_depot: 4674 places every 1.5 m, 1971 out before, 0 of them in now, in 0 patches; asked 9 grounds, longest 71.8 ms, all 79.0 ms; bounds -8,-8..64,72 [2 s]
+dustwater: 9776 places every 1.5 m, 107 out before, 8 of them in now, in 1 patches; asked 5 grounds, longest 0.2 ms, all 0.6 ms; bounds -94,-48..94,92 [1 s]
+   8 places, x -93.5..-92.0 y -0.1..-0.1 z 53.0..57.5; e.g. -93.5,-0.1,57.5
+eagle_spires: 18486 places every 1.8 m, 1279 out before, 0 of them in now, in 0 patches; asked 1 grounds, longest 1.9 ms, all 1.9 ms; bounds -149,-149..149,149 [2 s]
+env_showcase: 23287 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -123,-124..123,123 [2 s]
+erosion: 4192 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -33,-33..33,33 [0 s]
+express_lobby: 1856 places every 1.5 m, 23 out before, 23 of them in now, in 4 patches; asked 4 grounds, longest 0.1 ms, all 0.2 ms; bounds -36,-24..36,24 [0 s]
+   8 places, x -10.0..-10.0 y 32.0..32.0 z -5.5..5.0; e.g. -10.0,32.0,0.5
+   8 places, x -10.0..-10.0 y 16.0..16.0 z -5.5..5.0; e.g. -10.0,16.0,0.5
+   4 places, x 9.5..9.5 y 40.0..40.0 z -1.0..3.5; e.g. 9.5,40.0,2.0
+   3 places, x 9.5..9.5 y 8.1..8.1 z 0.5..3.5; e.g. 9.5,8.1,2.0
+fernwood_moon: 27145 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -124,-124..124,124 [2 s]
+flatpack_depot: 10501 places every 1.5 m, 2 out before, 2 of them in now, in 1 patches; asked 1 grounds, longest 0.4 ms, all 0.4 ms; bounds -64,-40..64,72 [1 s]
+   2 places, x -35.0..-35.0 y 0.0..0.0 z -2.0..-0.5; e.g. -35.0,0.0,-0.5
+fort_meadow: 6500 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -62,-70..62,70 [1 s]
+frost_basin: 22818 places every 1.8 m, 102 out before, 0 of them in now, in 0 patches; asked 8 grounds, longest 0.2 ms, all 0.8 ms; bounds -158,-158..156,156 [3 s]
+gallows_yard: 2454 places every 1.5 m, 662 out before, 0 of them in now, in 0 patches; asked 45 grounds, longest 5.4 ms, all 31.7 ms; bounds -8,-8..72,40 [2 s]
+glacier_line: 27588 places every 1.6 m, 79 out before, 0 of them in now, in 0 patches; asked 1 grounds, longest 0.2 ms, all 0.2 ms; bounds -136,-140..136,134 [3 s]
+glasswork_office: 5763 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -8,-8..97,88 [0 s]
+grand_marquee: 8989 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -56,-32..56,80 [1 s]
+grid_rings: 339 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -31,-31..31,31 [0 s]
+halcyon_station: 1330 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -32,-40..32,32 [0 s]
+hollowmere_manor: 8867 places every 1.5 m, 239 out before, 0 of them in now, in 0 patches; asked 4 grounds, longest 10.2 ms, all 23.1 ms; bounds -62,-46..62,82 [1 s]
+iron_coast: 22286 places every 2.3 m, 82 out before, 2 of them in now, in 2 patches; asked 12 grounds, longest 1.1 ms, all 6.3 ms; bounds -195,-165..195,165 [4 s]
+   1 places, x 94.6..94.6 y 0.1..0.1 z -40.3..-40.3; e.g. 94.6,0.1,-40.3
+   1 places, x 99.2..99.2 y 0.1..0.1 z -31.2..-31.2; e.g. 99.2,0.1,-31.2
+iron_compound: 4922 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -16,-40..80,80 [1 s]
+iron_maw: 25123 places every 2.4 m, 63 out before, 1 of them in now, in 1 patches; asked 8 grounds, longest 1.0 ms, all 4.0 ms; bounds -204,-204..204,204 [5 s]
+   1 places, x -83.5..-83.5 y -18.9..-18.9 z -95.5..-95.5; e.g. -83.5,-18.9,-95.5
+iron_tide: 28697 places every 1.6 m, 8 out before, 0 of them in now, in 0 patches; asked 2 grounds, longest 0.1 ms, all 0.2 ms; bounds -120,-150..120,130 [3 s]
+ironhold_prison: 13184 places every 1.5 m, 4466 out before, 0 of them in now, in 0 patches; asked 3 grounds, longest 147.0 ms, all 157.0 ms; bounds -14,-14..102,110 [4 s]
+ironworks: 2180 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -45,-21..37,37 [0 s]
+jade_sanctum: 1871 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -8,-0..56,56 [0 s]
+jungle_steps: 3481 places every 1.5 m, 1284 out before, 933 of them in now, in 3 patches; asked 42 grounds, longest 30.6 ms, all 44.9 ms; bounds -8,-8..64,88 [2 s]
+   441 places, x 6.0..63.0 y -4.4..0.7 z -7.5..40.5; e.g. 49.5,-0.0,-4.5
+   410 places, x 6.0..63.0 y -4.4..3.1 z 43.5..87.0; e.g. 55.5,-0.4,70.5
+   82 places, x -7.5..3.0 y -4.4..-3.5 z 25.5..55.5; e.g. -7.5,-4.1,54.0
+m3_vault: 856 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -16,-24..37,16 [0 s]
+m4_outpost: 822 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -8,-23..37,24 [0 s]
+maple_court: 8061 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds 0,-8..112,136 [1 s]
+market_town: 6851 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -52,-78..52,62 [1 s]
+mercy_ward: 2326 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -40,-24..40,24 [0 s]
+neon_galleria: 11099 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -72,-67..72,49 [1 s]
+neon_spire: 6329 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -40,-40..64,64 [0 s]
+norman_shores: 29453 places every 1.8 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -154,-154..154,154 [6 s]
+obsidian_orb: 4095 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -48,-48..154,49 [0 s]
+pantry_raid: 3251 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -2,-2..98,66 [0 s]
+pharaohs_reach: 14395 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -32,-56..104,96 [1 s]
+phase0_arena: 415 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -8,-8..23,24 [0 s]
+practice_range: 25552 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -123,-123..123,123 [1 s]
+primeval_park: 23690 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -116,-116..116,116 [2 s]
+pump_tower: 1740 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -16,-8..32,40 [0 s]
+qasr_medina: 7226 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -52,-68..52,68 [1 s]
+rail_stockyard: 3847 places every 1.5 m, 880 out before, 0 of them in now, in 0 patches; asked 6 grounds, longest 10.9 ms, all 15.7 ms; bounds -8,-8..91,64 [2 s]
+ravenscroft_hall: 2655 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -32,-24..17,48 [0 s]
+razor_edge: 3887 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -32,-40..32,32 [0 s]
+reactor: 2593 places every 1.5 m, 751 out before, 749 of them in now, in 11 patches; asked 2 grounds, longest 9.4 ms, all 10.3 ms; bounds -8,-8..80,56 [2 s]
+   350 places, x -7.5..24.0 y -1.6..-0.0 z -7.5..55.5; e.g. 0.0,-0.0,55.5
+   308 places, x 40.5..79.5 y -1.6..-0.0 z 24.0..55.5; e.g. 48.0,-0.0,46.5
+   80 places, x 63.0..79.5 y -1.5..-0.0 z -7.5..9.0; e.g. 72.0,-0.0,-4.5
+   3 places, x 25.5..28.5 y -0.1..0.0 z 52.5..52.5; e.g. 27.0,0.0,52.5
+   2 places, x 70.5..72.0 y -3.2..-1.7 z 7.5..9.0; e.g. 72.0,-1.7,7.5
+   1 places, x 27.0..27.0 y -3.0..-3.0 z 13.5..13.5; e.g. 27.0,-3.0,13.5
+   1 places, x 34.5..34.5 y -3.0..-3.0 z 21.0..21.0; e.g. 34.5,-3.0,21.0
+   1 places, x 61.5..61.5 y -3.2..-3.2 z -4.5..-4.5; e.g. 61.5,-3.2,-4.5
+   1 places, x 63.0..63.0 y -3.1..-3.1 z 1.5..1.5; e.g. 63.0,-3.1,1.5
+   1 places, x 69.0..69.0 y -3.2..-3.2 z 3.0..3.0; e.g. 69.0,-3.2,3.0
+   1 places, x 76.5..76.5 y -3.2..-3.2 z 10.5..10.5; e.g. 76.5,-3.2,10.5
+riot_junction: 38314 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -8,-8..208,208 [2 s]
+runway_nine: 19684 places every 1.5 m, 18 out before, 0 of them in now, in 0 patches; asked 2 grounds, longest 0.7 ms, all 1.3 ms; bounds -100,-108..116,76 [1 s]
+saltmarsh_harbor: 5077 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -52,-52..52,52 [0 s]
+sandfall_colosseum: 33105 places every 1.8 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -148,-158..148,148 [6 s]
+sandgate: 22893 places every 1.6 m, 969 out before, 0 of them in now, in 0 patches; asked 50 grounds, longest 2.4 ms, all 15.9 ms; bounds -95,-102..175,167 [3 s]
+sandsweep: 22346 places every 1.9 m, 651 out before, 0 of them in now, in 0 patches; asked 1 grounds, longest 2.5 ms, all 2.5 ms; bounds -165,-165..165,165 [3 s]
+serene_city: 9848 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -44,-36..60,76 [1 s]
+serpent_gorge: 5042 places every 1.5 m, 705 out before, 0 of them in now, in 0 patches; asked 78 grounds, longest 5.0 ms, all 26.8 ms; bounds -4,-4..68,104 [2 s]
+shingle_point: 21484 places every 1.7 m, 24 out before, 0 of them in now, in 0 patches; asked 2 grounds, longest 0.2 ms, all 0.3 ms; bounds -112,-150..112,134 [2 s]
+silo_complex: 1863 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -8,-16..48,56 [0 s]
+sky_islands: 919 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -53,-53..52,52 [0 s]
+skyward: 545 places every 1.5 m, 100 out before, 0 of them in now, in 0 patches; asked 4 grounds, longest 0.0 ms, all 0.1 ms; bounds -47,-39..47,39 [0 s]
+st_johns: 22965 places every 2.3 m, 215 out before, 6 of them in now, in 1 patches; asked 34 grounds, longest 3.1 ms, all 27.2 ms; bounds -200,-150..200,150 [4 s]
+   6 places, x -25.3..-23.0 y 8.2..8.2 z 69.3..74.0; e.g. -25.3,8.2,74.0
+step_temple: 15017 places every 1.5 m, 1515 out before, 8 of them in now, in 2 patches; asked 65 grounds, longest 3.3 ms, all 27.1 ms; bounds -109,-109..141,141 [2 s]
+   6 places, x 91.1..97.1 y 15.2..15.3 z -61.7..-57.2; e.g. 95.6,15.2,-57.2
+   2 places, x 97.1..98.6 y 12.6..12.6 z -40.7..-40.7; e.g. 98.6,12.6,-40.7
+sunken_kingdom: 15279 places every 1.5 m, 166 out before, 133 of them in now, in 2 patches; asked 6 grounds, longest 0.9 ms, all 2.2 ms; bounds -100,-92..92,84 [2 s]
+   69 places, x 61.0..74.5 y 0.1..0.1 z -82.5..-69.0; e.g. 71.5,0.1,-82.5
+   64 places, x 29.5..43.0 y 0.1..0.1 z -82.5..-70.5; e.g. 31.0,0.1,-70.5
+sunstone_crag: 24616 places every 1.8 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -149,-149..149,149 [3 s]
+sushi_belt_sumo: 658 places every 1.5 m, 10 out before, 0 of them in now, in 0 patches; asked 1 grounds, longest 0.1 ms, all 0.1 ms; bounds -61,-39..61,39 [0 s]
+test_breakthrough: 11081 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -85,-84..84,84 [0 s]
+test_coverage: 7107 places every 4.5 m, 2057 out before, 72 of them in now, in 13 patches; asked 260 grounds, longest 13.3 ms, all 197.9 ms; bounds -165,-528..185,241 [7 s]
+   20 places, x 61.4..79.5 y 0.0..0.3 z -143.0..-124.9; e.g. 70.5,0.1,-143.0
+   14 places, x 29.8..47.9 y 0.1..0.1 z -143.0..-124.9; e.g. 38.8,0.1,-143.0
+   10 places, x -6.4..7.2 y -4.0..-4.0 z 128.3..137.3; e.g. 7.2,-4.0,128.3
+   8 places, x 56.9..65.9 y 0.1..0.1 z -106.9..-97.8; e.g. 61.4,0.1,-97.8
+   7 places, x 61.4..79.5 y 4.1..4.1 z -134.0..-124.9; e.g. 70.5,4.1,-124.9
+   2 places, x -146.6..-142.0 y 0.1..0.1 z -93.3..-93.3; e.g. -142.0,0.1,-93.3
+   2 places, x -137.5..-133.0 y 0.1..0.1 z -39.0..-39.0; e.g. -133.0,0.1,-39.0
+   2 places, x -42.6..-38.1 y 0.0..0.0 z -152.1..-152.1; e.g. -38.1,0.0,-152.1
+   2 places, x 56.9..56.9 y 0.1..0.1 z -57.1..-52.6; e.g. 56.9,0.1,-52.6
+   2 places, x 88.6..88.6 y 0.1..0.1 z -57.1..-52.6; e.g. 88.6,0.1,-52.6
+   1 places, x -142.0..-142.0 y 3.1..3.1 z -93.3..-93.3; e.g. -142.0,3.1,-93.3
+   1 places, x -83.3..-83.3 y 3.6..3.6 z -93.3..-93.3; e.g. -83.3,3.6,-93.3
+   1 places, x -42.6..-42.6 y 0.1..0.1 z -39.0..-39.0; e.g. -42.6,0.1,-39.0
+the_spillway: 21927 places every 1.8 m, 4891 out before, 0 of them in now, in 0 patches; asked 16 grounds, longest 9.2 ms, all 24.0 ms; bounds -156,-156..156,156 [4 s]
+training_range: 13239 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -46,-70..214,46 [1 s]
+twin_spires: 1321 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -73,-17..73,17 [0 s]
+underdrain: 14089 places every 1.5 m, 1452 out before, 458 of them in now, in 5 patches; asked 9 grounds, longest 3.2 ms, all 13.1 ms; bounds -117,-57..97,33 [1 s]
+   228 places, x -75.5..-48.5 y -0.4..-0.4 z -38.0..-21.5; e.g. -56.0,-0.4,-26.0
+   194 places, x 56.5..70.0 y 5.3..5.3 z -18.5..17.5; e.g. 58.0,5.3,1.0
+   20 places, x 16.0..20.5 y -4.4..-4.4 z -39.5..-33.5; e.g. 20.5,-4.4,-38.0
+   9 places, x -47.0..-44.0 y -4.4..-4.4 z -36.5..-33.5; e.g. -44.0,-4.4,-36.5
+   7 places, x 16.0..17.5 y -4.4..-4.4 z -26.0..-20.0; e.g. 16.0,-4.4,-20.0
+undergate_transit: 8960 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -84,-60..84,60 [1 s]
+verdant_ziggurat: 1821 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -16,-25..48,40 [0 s]
+vinefall_sanctum: 9329 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -52,-60..52,60 [1 s]
+void_yard: 475 places every 1.5 m, 0 out before, 0 of them in now, in 0 patches; asked 0 grounds, longest 0.0 ms, all 0.0 ms; bounds -37,-21..37,53 [0 s]
+whiteout_station: 5754 places every 1.5 m, 25 out before, 11 of them in now, in 2 patches; asked 2 grounds, longest 0.9 ms, all 1.1 ms; bounds -60,-46..60,52 [1 s]
+   10 places, x 14.0..18.5 y 0.0..0.0 z 23.5..26.5; e.g. 17.0,0.0,26.5
+   1 places, x 15.5..15.5 y 0.0..0.0 z 13.0..13.0; e.g. 15.5,0.0,13.0
+DONE 90

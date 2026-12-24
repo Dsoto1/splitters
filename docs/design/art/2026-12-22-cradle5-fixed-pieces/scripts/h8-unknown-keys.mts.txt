@@ -1,0 +1,35 @@
+// CRADLE-5, headless, on main's shared sources: what today's loader does with a stored key it does not know (the case
+// of an older MapMaker meeting a newer map): on a block part of a map's own set piece, on a look of your own in
+// `lookDefs`, on a free block. The fixture map is the one c1-standin.mjs exported (a throwaway file), with the three
+// keys added in memory only. Nothing is written but the JSON named on the command line.
+//   node --experimental-transform-types --no-warnings h8-unknown-keys.mts <map.json> [out.json]
+import { readFileSync, writeFileSync } from 'node:fs';
+const S = process.env.SHARED ?? '/home/user/splitters/packages/shared/src';
+const { loadMap, MAP_FORMAT_VERSION } = await import(`${S}/index.ts`);
+const raw = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+// The g3 build's throwaway styles are unknown to main: wear nothing (the keys are what is tested here).
+for (const p of raw.setPieces ?? []) delete p.pack;
+for (const d of raw.setPieceDefs ?? []) { if (d.building) { delete d.building.style; for (const s of d.building.storeys) delete s.style; } }
+const def = raw.setPieceDefs.find((d: any) => !d.building && d.parts.some((q: any) => q.kind === 'block'));
+const part = def.parts.find((q: any) => q.kind === 'block');
+part.wall = { faces: ['front'] };
+raw.lookDefs = [{ id: 'my_neutral', displayName: 'Neutral', roles: { stone: { material: 'core.plaster', tint: null } }, building: { trim: { frieze: { material: 'core.jade_band' } } } }];
+raw.entities.push({ id: 'blk_probe', kind: 'block', position: [0, 0, 20], size: [4, 4, 0.5], yaw: 0, material: 'core.plaster', tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120, takesTrim: true });
+const out: Record<string, unknown> = { shared: S, formatVersion: MAP_FORMAT_VERSION };
+const r = loadMap(JSON.stringify(raw), undefined, { forEditing: true });
+out.sameNumber = r.ok
+  ? {
+      loads: true,
+      issues: r.issues.filter((i: any) => i.severity === 'error').length,
+      partKeptKey: 'wall' in (r.map.setPieceDefs!.find((d: any) => d.id === def.id)!.parts.find((q: any) => q.kind === 'block') as object),
+      lookKeptKey: 'building' in (r.map.lookDefs![0] as object),
+      lookKeys: Object.keys(r.map.lookDefs![0] as object),
+      blockKeptKey: 'takesTrim' in (r.map.entities.find((e: any) => e.id === 'blk_probe') as object),
+    }
+  : { loads: false, issues: r.issues.slice(0, 3) };
+// The same file under a higher number: what a format number buys.
+raw.formatVersion = MAP_FORMAT_VERSION + 1;
+const r2 = loadMap(JSON.stringify(raw), undefined, { forEditing: true });
+out.higherNumber = r2.ok ? { loads: true } : { loads: false, message: r2.issues[0]?.message };
+if (process.argv[3]) writeFileSync(process.argv[3], JSON.stringify(out, null, 1) + '\n');
+console.log(JSON.stringify(out, null, 1));

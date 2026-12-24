@@ -36,12 +36,14 @@ import {
   handPackedFaces,
   mapAsPlayed,
   mapTeams,
+  mirroredWords,
   MOUNT_DEFS,
   NPC_PALETTE,
   piecesFor,
   placementCells,
   playFromHereSpot,
   propBoxes,
+  refusalWords,
   ringStep,
   SCENARIO_PALETTE,
   setPieceFootprint,
@@ -87,7 +89,7 @@ import type { WallPick } from './wallCardPanel.ts';
 import type { PartPick } from './partPick.ts';
 import { BotHintTool } from './botHintTool.ts';
 import { BudgetBar } from './budgetBar.ts';
-import { $, escapeHtml, isTyping, parkEditor, unparkEditor } from './editorDom.ts';
+import { $, escapeHtml, isTyping, parkEditor, plural, unparkEditor } from './editorDom.ts';
 import { rememberShowAll } from './showAllSetting.ts';
 import { EditorInput } from './editorInput.ts';
 import { fitTopBar, FLY_SPEED, PLACING, STARTER_TERRAIN, starterMap, toolKey, type BuildToolState, type Hit, type Tool } from './editorParts.ts';
@@ -143,6 +145,7 @@ import { ToolBar } from './toolBar.ts';
 import { ViewMenu } from './viewMenu.ts';
 import { EditorTour } from './tour.ts';
 import type { PrebuiltNav } from '@tiletrigger/shared/match';
+import { keyFor } from '../game/keyBindings.ts';
 import { perfOn } from '../game/perfSwitches.ts';
 
 /** A level's name as the map counts it (renderLevels names the levels of a structure edited in place from its datum). */
@@ -818,6 +821,7 @@ export class EditorApp {
       this.env.updateStatus();
       // (The designer's scratch map is never kept as a draft: its Save writes the map, kept on Back to map.)
       if (!force && !this.designer.on) this.saving.scheduleAutosave();
+      this.keepInPlace();
     }
   }
 
@@ -833,7 +837,7 @@ export class EditorApp {
 
   run(label: string, cmd: EditCommand | { error: string }): boolean {
     if ('error' in cmd) {
-      this.toast(`Can't ${label.toLowerCase()}: ${cmd.error}`, true);
+      this.toast(refusalWords(label, cmd.error), true);
       return false;
     }
     try {
@@ -849,7 +853,7 @@ export class EditorApp {
       this.setPartPick(null);
       return true;
     } catch (e) {
-      this.toast(`Can't ${label.toLowerCase()}: ${(e as Error).message}`, true);
+      this.toast(refusalWords(label, (e as Error).message), true);
       return false;
     }
   }
@@ -872,6 +876,8 @@ export class EditorApp {
       const lock = lockedTiles().get(tool.tile);
       if (lock) return this.toast(`Locked: ${lock}`);
     }
+    // (The ground brushes draw as you drag: said before the stroke, not after it. withDesignJoined refuses the rest.)
+    if (tool.kind === 'terrain' && this.designer.on) return this.toast("Can't shape or paint the ground here: a structure has none of its own. ◀ Back to map first", true);
     this.tool = tool;
     if (tool.kind === 'setpiece') {
       // A piece that can't be mirrored is placed unmirrored (M says why).
@@ -894,7 +900,6 @@ export class EditorApp {
     const card = document.querySelector<HTMLElement>(`#ed-palette .ed-pane [data-tool="${CSS.escape(toolKey(tool))}"]`);
     const at = card?.closest<HTMLElement>('.ed-pane')?.dataset.pane ?? pane[tool.kind];
     if (at) this.showPane(at);
-    if (tool.kind === 'prop') this.propOpts.mount(card?.closest('.ed-pane') ?? null);
     if (tool.kind !== 'terrain') {
       this.terrain.terrainHover = null;
       this.view.setBrushRing(null, 0, 0, 0);
@@ -937,7 +942,7 @@ export class EditorApp {
       style: ['Change style', "Click a building or set piece: it takes the style in hand (a building's every linked copy; its walls, openings and roof stay) · Alt+click or I picks a style up · the cards in Dress → Styles · its paint stays on top (Clear its paint too)"],
       edge: ['Walls', 'Click or drag along wall and floor edges to build them this way · right-click (Shift+drag) resets them · O cycles the style'],
       prop: ['Place', 'Click places the prop on what is under the pointer: a tabletop, a roof, the ground (Ctrl: no snap) · right-click removes a prop · R turns it 15° (Shift+R 5°) · Randomise in Dress → Props'],
-      mount: ['Place', 'Click places it · right-click removes a vehicle · R turns it 15° (Shift+R 5°) · players get in and out with E'],
+      mount: ['Place', `Click places it · right-click removes a vehicle · R turns it 15° (Shift+R 5°) · players get in and out with ${keyFor('use')}`],
       terrain: ['Terrain', `Hold to sculpt or paint · Shift: the opposite (lower / raise) · [ ] brush size · T cycles brushes · Alt-click takes ${this.terrain.terrainBrush === 'foliage' ? 'the plants under the pointer' : 'the height under the pointer into "Flatten to"'}`],
       envbrush: ['Environment brush', 'Click or drag paints the mix (one stroke, one undo step) · right-click or Shift+drag erases · [ ] brush size · settings in Ground → Cover'],
       path: ['Paths', 'Click adds a point after the selected one (two clicks start a path) · click the first point with the last selected to join the ends · right-click or Del removes one · drag a point to move it · Shift+click a path inserts one · click another path to edit it'],
@@ -968,6 +973,7 @@ export class EditorApp {
   /**
    * Edit in place (docs/STRUCTURE_DESIGNER.md section 5): the Build tool on one structure copy, with the map round it;
    * a Room drawn against it joins it, and every change goes to all its linked copies (each one undo step). Null ends it.
+   * Not on a mirrored copy: no Build tool works on one, so it says that and how to go on.
    */
   editInPlace(id: string | null): void {
     const p = id ? this.placementOf(id) : undefined;
@@ -982,6 +988,7 @@ export class EditorApp {
       this.inspector.renderInspector();
       return;
     }
+    if (p.mirror) return this.toast(`Can't edit in place: ${mirroredWords(this.doc, def.displayName)}`, true);
     this.inPlace = id;
     // The other copies and buildings drawn half see-through (section 5); the level strip is the structure's.
     const mine = `sp_${id}_`;
@@ -1015,6 +1022,14 @@ export class EditorApp {
       times.push(performance.now() - t0);
     }
     return Math.round(times.sort((a, b) => a - b)[1]! * 10) / 10;
+  }
+
+  /** Editing in place ends when its copy is gone from the map or was turned over (M, an undo): no Build tool works on it then. */
+  private keepInPlace(): void {
+    const p = this.inPlace ? this.placementOf(this.inPlace) : undefined;
+    if (!this.inPlace || (p && !p.mirror)) return;
+    this.editInPlace(null);
+    if (p) this.toast(`Done editing in place: ${mirroredWords(this.doc, this.pieceDef(p.piece)?.displayName ?? p.piece)}`, true);
   }
 
   /** "Editing in place: Gatehouse · every change goes to all 3 linked copies · Done (Esc)", or '' when not. */
@@ -1220,7 +1235,7 @@ export class EditorApp {
       const b = document.createElement('button');
       b.className = `lv-btn${l === this.level ? ' on' : ''}${counts.has(l) ? ' used' : ''}`;
       b.dataset.level = String(l);
-      b.title = `${levelName(l)}: ${l * this.doc.classicStructure.levelHeight} m · ${counts.get(l) ?? 0} things on it`;
+      b.title = `${levelName(l)}: ${l * this.doc.classicStructure.levelHeight} m · ${plural(counts.get(l) ?? 0, 'thing')} on it`;
       b.innerHTML = `<span>${escapeHtml(levelName(l))}</span><small>${counts.get(l) ?? ''}</small>`;
       b.addEventListener('click', () => this.setLevel(l));
       list.append(b);

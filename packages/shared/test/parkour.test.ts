@@ -4,16 +4,16 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BUTTON_CROUCH, BUTTON_JUMP, CORE_BOT_PROFILES, PhysicsWorld, TICK_DT, TICK_RATE, buildMapGeometry, initPhysics, loadMap, stepMovement, type MapDocument, type MoveState } from '../src/index.ts';
-import { Match, findCorridors, initNavigation, mapNavigation } from '../src/match.ts';
+import { Match, findCorridors, initNavigation, mapNavigation, type Combatant } from '../src/match.ts';
 import { parkourAlong, parkourInput, type ParkourLink } from '../src/nav/parkour.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
-/** Open yard tiles, 3 × 3 (x and z from -4 to 20), floor at 0. */
-const yard = (spawns: [number, number, number][]): MapDocument => {
+/** Open yard tiles, 3 × 3 (x and z from -4 to 20) or more along x, floor at 0. */
+const yard = (spawns: [number, number, number][], wide = 3): MapDocument => {
   const tiles: MapDocument['classicStructure']['tiles'] = [];
-  for (let x = 0; x < 3; x++) for (let z = 0; z < 3; z++) tiles.push({ id: `yard${x}${z}`, tile: 'core.yard', x, y: z, z: 0, rotation: 0 });
+  for (let x = 0; x < wide; x++) for (let z = 0; z < 3; z++) tiles.push({ id: `yard${x}${z}`, tile: 'core.yard', x, y: z, z: 0, rotation: 0 });
   return makeMap(tiles, spawns);
 };
 const block = (id: string, center: [number, number], size: [number, number, number], y = 0, behaviour = 'solid') =>
@@ -25,24 +25,27 @@ const loaded = (doc: MapDocument): MapDocument => {
   return r.map;
 };
 
-/** Two platforms 2 m up across a 3 m gap (x 6 to 9), no stairs: the gap jump is the only way between them. */
-const gapMap = (withGun: boolean): MapDocument => {
+/** Two platforms 2 m up (or `up`) across a 3 m gap (x 6 to 9), no stairs: the gap jump is the only way between them. */
+const gapMap = (withGun: boolean, up = 2): MapDocument => {
   const doc = yard([
-    [0, 2, 8],
-    [15, 2, 8],
+    [0, up, 8],
+    [15, up, 8],
   ]);
-  doc.entities.push(block('west', [1, 8], [10, 2, 24]), block('east', [14.5, 8], [11, 2, 24]));
-  if (withGun) doc.entities.push(gun([15, 2, 8]));
+  doc.entities.push(block('west', [1, 8], [10, up, 24]), block('east', [14.5, 8], [11, up, 24]));
+  if (withGun) doc.entities.push(gun([15, up, 8]));
   return loaded(doc);
 };
 
-/** A ledge 1.1 m up in the yard, no steps: a jump up gets onto it. */
-const ledgeMap = (): MapDocument => {
-  const doc = yard([
-    [0, 0, 8],
-    [0, 0, 0],
-  ]);
-  doc.entities.push(block('ledge', [12, 8], [8, 1.1, 8]), gun([12, 1.1, 8]));
+/** A ledge 1.1 m up in the yard, no steps: a jump up gets onto it. `far`: that many tiles (8 m) further along x. */
+const ledgeMap = (far = 0): MapDocument => {
+  const doc = yard(
+    [
+      [0, 0, 8],
+      [0, 0, 0],
+    ],
+    3 + far,
+  );
+  doc.entities.push(block('ledge', [12 + far * 8, 8], [8, 1.1, 8]), gun([12 + far * 8, 1.1, 8]));
   return loaded(doc);
 };
 
@@ -138,6 +141,31 @@ describe('bots take parkour links', () => {
     match.destroy();
   });
 
+  // (Down in the gap it hops to get out, and each hop there was a miss of its own: three of them, a second later, and the
+  // jump was off for everyone. On Iron Coast one fall into the sunken deck did that. 2 m deep it climbs out again.)
+  it.each([5, 2])('a bot that falls short once has missed the jump once, whatever it does down there (%i m deep)', (deep) => {
+    const match = new Match(gapMap(true, deep), undefined, 3);
+    const bot = match.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 0 })!;
+    bot.move = { pos: { x: 0, y: deep, z: 8 }, velY: 0, grounded: true };
+    let fell = -1;
+    let down = 0;
+    for (let t = 0; t < TICK_RATE * 20 && (fell < 0 || t < fell + TICK_RATE * 4); t++) {
+      match.step();
+      if (fell < 0 && !bot.move.grounded && bot.move.pos.x > 6.3) {
+        fell = t;
+        bot.move = { ...bot.move, pos: { ...bot.move.pos, x: 7.5, y: 1 }, velY: 0 };
+      } else if (fell >= 0 && bot.move.grounded) {
+        if (bot.move.pos.y > deep - 0.3) break;
+        down++;
+      }
+    }
+    expect(fell).toBeGreaterThan(0);
+    expect(down).toBeGreaterThan(3);
+    expect(bot.bot!.parkourMissed).toBe(1);
+    expect(match.nav!.linksOff).toBe(0);
+    match.destroy();
+  });
+
   it('a bot jumps up onto the ledge for the gun on it', () => {
     const match = new Match(ledgeMap(), undefined, 5);
     const bot = match.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 0 })!;
@@ -150,6 +178,61 @@ describe('bots take parkour links', () => {
     expect(up).toBeGreaterThan(0);
     for (let t = 0; t < 30; t++) match.step();
     expect(bot.bot!.parkourDone.up).toBeGreaterThan(0);
+    match.destroy();
+  });
+
+  // (A link a bot is held up at for 4 s is switched off for everyone. That clock ran on after the jump and on the way back
+  // to the link, so a bot soon back at one had been "held up" the moment it came: on Iron Coast the one way out of a sunken
+  // floor went that way, and every bot that dropped in there stood there for the rest of the match.)
+  for (const [how, off] of [
+    ['made', (b: Combatant) => b.bot!.parkourDone.up > 0],
+    ['been knocked off', (b: Combatant) => !b.move.grounded && b.move.pos.y > 0.3],
+  ] as const) {
+    it(`a bot soon back at a jump it has ${how} takes it again, and the jump stays open for everyone`, () => {
+      const match = new Match(ledgeMap(4), undefined, 5);
+      const bot = match.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 0 })!;
+      bot.move = { pos: { x: 0, y: 0, z: 8 }, velY: 0, grounded: true };
+      let first = -1;
+      let again = -1;
+      for (let t = 0; t < TICK_RATE * 30 && again < 0; t++) {
+        match.step();
+        if (first < 0 && off(bot)) {
+          // (Back at the far end of the yard: more than four seconds' run from the ledge.)
+          first = t;
+          bot.move = { pos: { x: 0, y: 0, z: 8 }, velY: 0, grounded: true };
+        } else if (first >= 0 && bot.move.grounded && bot.move.pos.y > 1) again = t;
+      }
+      expect(first).toBeGreaterThan(0);
+      expect(match.nav!.linksOff).toBe(0);
+      expect(again).toBeGreaterThan(first);
+      match.destroy();
+    });
+  }
+
+  it('a bot held up at a jump still gives it up after four seconds there in all, though it loses the jump and comes back to it', () => {
+    const match = new Match(ledgeMap(2), undefined, 5);
+    const bot = match.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 0 })!;
+    bot.move = { pos: { x: 0, y: 0, z: 8 }, velY: 0, grounded: true };
+    const mind = bot.bot as unknown as { link: { l: ParkourLink } | null };
+    let at: MoveState | null = null;
+    let held = 0;
+    for (let t = 0; t < TICK_RATE * 20 && !match.nav!.linksOff; t++) {
+      match.step();
+      const l = mind.link?.l;
+      if (!at && l && parkourAlong(l, bot.move.pos) > -0.5) at = { pos: { ...bot.move.pos }, velY: 0, grounded: true };
+      if (!at) continue;
+      // (Held just short of the takeoff for a second, then two seconds' run back with its link cleared, as by a stuck recovery.)
+      held++;
+      bot.move = { ...at, pos: { ...at.pos } };
+      if (held % TICK_RATE) continue;
+      bot.move.pos.x -= 16;
+      mind.link = null;
+      at = null;
+    }
+    expect(match.nav!.linksOff).toBe(1);
+    // (The last steps up to it count too.)
+    expect(held).toBeGreaterThan(TICK_RATE * 3.5);
+    expect(held).toBeLessThan(TICK_RATE * 5);
     match.destroy();
   });
 });

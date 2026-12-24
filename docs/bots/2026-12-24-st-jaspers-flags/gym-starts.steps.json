@@ -1,0 +1,81 @@
+{
+ "$comment": "A TRIAL ON A COPY, not for the map (docs/bots/2026-12-24-st-jaspers-flags/): Tide's flag on the gym's court and six of its twelve starts at the gym's two doors. The owner decides; if they choose it, it is played once more on the gym as it is then, and the campus session puts it on the map.",
+ "steps": [
+  {
+   "op": "move",
+   "id": "flag_2937",
+   "what": "Tide's flag from where it is today (134, -7.9) onto the gym's court",
+   "to": [
+    132,
+    0.05,
+    16
+   ]
+  },
+  {
+   "op": "move",
+   "id": "spawn_2916",
+   "what": "A Tide start from the farthest north (129.6, -113.7) to the gym's west door, north of it",
+   "to": [
+    100,
+    0.11,
+    2
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "spawn_2912",
+   "what": "A Tide start from the far south-east (193.2, 60.6) to the gym's west door, south of it",
+   "to": [
+    100,
+    0.45,
+    30
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "spawn_2915",
+   "what": "A Tide start from the far north-east (189.3, -71.3) to the gym's north-east door, east of it",
+   "to": [
+    166,
+    -0.16,
+    -4
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "spawn_2911",
+   "what": "A Tide start from the east side (190.2, 0.9) to the gym's west door, straight in front of it",
+   "to": [
+    96,
+    -0.05,
+    14
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "spawn_2910",
+   "what": "A Tide start from the east side (182.4, -15.7) to the gym's north-west corner",
+   "to": [
+    108,
+    -0.2,
+    -6
+   ],
+   "facing": 270
+  },
+  {
+   "op": "move",
+   "id": "spawn_2918",
+   "what": "A Tide start from the east side (191.7, -20.4) to the gym's north-east door, west of it",
+   "to": [
+    154,
+    0.17,
+    -2
+   ],
+   "facing": 270
+  }
+ ]
+}

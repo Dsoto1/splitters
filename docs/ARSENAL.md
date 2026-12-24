@@ -20,6 +20,28 @@ All gameplay numbers live in `content/weapons/*.json`, `content/throwables.json`
 Right mouse fires a second trigger when the held weapon has one, otherwise it
 zooms.
 
+## Barrier Foam Cannon (2026-12-23)
+
+`core.barrier_foam`, code 101, a map pickup only: no class, no loadout, never rolled by a random pickup nor dealt as a random starting gun (`rolls: false`; Mixed bag's `setMainGuns` leaves it out). Group 2's first weapon (docs/weapons/2026-12-20-group2-design.md, docs/weapons/2026-12-22-group2-choices.md).
+
+**What it does.** Fires a glob in an arc (18 m/s) that swells into a wall 2 m wide, 1 m high and 0.6 m thick where it lands, square to the shooter. The wall stops every shot from the tick it stands, its owner's too, and breaks after 120 damage from anyone. Four charges; one comes back every 8 s, in the hand or not. Two of yours stand at once: a third takes the oldest away. Where it can't stand (somebody there, a start point, something that moves, no ground) the charge comes back.
+
+**How it is built.** The rule is the projectile's `cover` (`{ half, health, each }`, content/weapons/barrier_foam.json; `Match.deployCover`): the sandbags' own path with an owner's count. On the wire a cover row's kind is the weapon's code.
+
+**With the version before it** (played 2026-12-23, this branch against 9d670cb84, one online match on a server, both ways). A map with the pickup on it: the older page isn't let in, its menu says "This game's map has something your page doesn't know yet. Reload the page to update"; an older server refuses to open that map ("uses unknown item"). A new page on an older server plays as ever. So an older page meets the gun only if a host puts it in play without a pickup, which nothing in the game does; forced by a test: the wall stands as sandbags in the right place and goes when it breaks; somebody else's shots each log an "unknown weapon" error and the match goes on; in its own hand there is no gun and no name to see, but it fires.
+
+**How it looks.**
+- `game/foamWall.ts`: eight cells round a dark core, all copies of two shared shapes. The whole face is there from its first picture, as it stops shots from its first tick; only its depth grows, over 0.4 s. Where its cells are rounded the box stops a shot at most 3.6 cm from drawn foam (a test holds it under 5). Damage crazes cells one at a time in an order made from the wall's id, the same on every page; a crazed cell is dented and torn, never open (a test measures that no dent reaches the core), because the wall still stops everything. Shot down, it breaks into the game's own debris in foam's colour; an oldest wall that makes room sinks instead.
+- `game/foamPucks.ts`: four pucks on the gun show its charges, on your own gun; the HUD shows them as pips.
+- No flash and no light anywhere in it.
+- `CoverState.warmFoam` builds shapes and surfaces when the match loads (the pickup is on the map) or somebody carries the gun, so the first wall costs nothing mid-fight.
+
+**Sounds:** docs/AUDIO.md, "The Barrier Foam Cannon's sounds".
+
+**Known:** a door that shuts by itself shuts through foam in its doorway, as it does through sandbags. Bots don't pick the gun up and don't look for a way round a wall. Fire doesn't burn foam.
+
+**Tests:** shared/test/barrierFoam.test.ts (the rule), client/test/foamCover.test.ts (the wall), foamSounds.test.ts, coverRefused.test.ts (a cover model that won't load leaves a drawn wall, not an invisible one).
+
 ## New guns, the other sixteen (2026-12-13)
 
 The owner's own Meshy models of 2026-11-27 (Meshy, owned; the Laser Cutter's file is of 2026-11-22, in the same Drive

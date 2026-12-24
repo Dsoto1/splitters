@@ -1,6 +1,6 @@
 import { WHEEL_CATEGORIES, WHEEL_CATEGORY_LABELS, type WheelCategory, wheelCategoryOf } from './wheelCategories.ts';
 import { teamTotals } from './teamTotals.ts';
-import { CLASS_DEFS, CLASS_IDS, CORE_WEAPONS, EXTRA_POWERUPS, NPC_ID_BASE, TICK_RATE, powerupSeconds, type PowerTicks, lookBranch, nameWithoutRank, shownRank, weaponByCode, type ShownRank, type Faction, type InsigniaId, type MatchAward, type MatchPhase, type RoundWinWhy, type RosterEntry, type ScoreEntry, type ServerStats } from '@tiletrigger/shared';
+import { CLASS_DEFS, CLASS_IDS, CORE_WEAPONS, EXTRA_POWERUPS, NPC_ID_BASE, TICK_RATE, powerupSeconds, type PowerTicks, lookBranch, nameWithoutRank, shownRank, weaponByCode, type ShownRank, type Faction, type InsigniaId, type MatchAward, type MatchPhase, type RosterEntry, type ScoreEntry, type ServerStats } from '@tiletrigger/shared';
 import { slotColor } from './view.ts';
 import { PARTY_COLOR, ffaPartyMate } from './ffaParty.ts';
 import { type PlantHint, plantHintText } from './plantHint.ts';
@@ -9,7 +9,8 @@ import { weaponIcon } from '../frontend/weaponIcons.ts';
 import { powerupLine } from './powerupLook.ts';
 import { Minimap } from './minimap.ts';
 import { opacityText, setHidden, setStyle, setText, setTitle } from './domWrites.ts';
-import { ScoreBoard, type BoardData, type BoardRow } from './scoreBoard.ts';
+import { ScoreBoard, killsColumn, type BoardData, type BoardRow } from './scoreBoard.ts';
+import type { EndReason } from './careerTally.ts';
 import { readSquads, squadGroups, squadHonours, type SquadHonours } from './squadBoard.ts';
 import { HEAVY_LOOK, HURT_LOOKS, HeavyFade, HurtFade, paintVignette } from './hurtVignette.ts';
 import { LOW_HEALTH_LOOK } from './lowHealth.ts';
@@ -19,10 +20,12 @@ import { NIGHT_CUE_LOOKS } from './nightSightCue.ts';
 const HOLD_RING_R = 26;
 const HOLD_RING_LEN = 2 * Math.PI * HOLD_RING_R;
 import { reduceFlashing } from './reduceFlashing.ts';
-import { hintKey } from './keyBindings.ts';
+import { hintKey, ownKey } from './keyBindings.ts';
 import { EYE_BOX, eyeBoxShade, stepScopeFade } from './scopeFeel.ts';
+import { altHint, altWord } from './altHint.ts';
 import { feedLines } from './feedLimit.ts';
 import { insigniaSvg } from './insigniaSvg.ts';
+import { stripHtml, type Strip, type StripSeat, type StripTeam } from './fourStrip.ts';
 import { teamSymbolSvg, teamTag } from './teamSymbols.ts';
 import { emblemSvg } from './emblemSvg.ts';
 import { RankBook } from './rankBook.ts';
@@ -56,8 +59,15 @@ const HAZARD_DEATHS: Record<string, string> = {
   'core.wreck': 'went up with a vehicle',
   'core.roadkill': 'was run over',
 };
-/** The result banner's reason when a tie-break decided the match (round_end `why`: CTF after overtime). */
-const WIN_WHY: Record<RoundWinWhy, string> = { flag: ' on flag time', kills: ' on kills' };
+/** What the banner says while you are down, by mode (the round modes and Breakthrough: modeHud.ts sets it). */
+export const waitLabelOf = (mode: string): string => (mode === 'core.zombies' || mode === 'core.horde' ? 'Down: back at the next wave' : 'Respawning…');
+/** In the modes of rounds. */
+export const OUT_THIS_ROUND = 'Out until the next round';
+/** The same for whoever came in during the round and has had no body yet. */
+const JOINS_NEXT_ROUND = 'You join at the next round';
+
+/** What follows the result's words: the tie-break that decided the match (round_end `why`: CTF after overtime), or that nobody won. */
+const WIN_WHY: Record<EndReason, string> = { flag: ' on flag time', kills: ' on kills', draw: ': a draw' };
 
 /** Kill-feed labels for things that aren't weapons (no model to draw an icon from). */
 const OTHER_LABELS: Record<string, string> = { 'core.overdrive': 'Overdrive', 'core.barrel': 'Barrel', 'core.wreck': '✹ Wreck', 'core.roadkill': 'Roadkill', 'core.punch': 'Punch', 'core.kick': 'Kick' };
@@ -89,11 +99,13 @@ export class Hud {
   }
 
   private readonly root = this.$('hud');
-  /** This HUD's box (the whole page, or a split screen view's part of it) and its size in CSS px. */
+  /** This HUD's box: the whole page, or a split screen view's part of it. */
   get box(): HTMLElement {
     return this.root;
   }
+  /** Its size in CSS px. One player's is the window's, so no frame of theirs has to lay the page out to know it. */
   size(): { w: number; h: number } {
+    if (!this.root.classList.contains('hud-split')) return { w: innerWidth, h: innerHeight };
     return { w: this.root.clientWidth || innerWidth, h: this.root.clientHeight || innerHeight };
   }
   /** An element of this HUD by id (a split screen view's HUD is a copy: ids repeat across them). */
@@ -138,6 +150,7 @@ export class Hud {
   private pings = new Map<number, number>();
   /** The mode's per-player objective stat ('Caps', 'Bomb', 'Saves'), or null. */
   private objLabel: string | null = null;
+  private killsCol: [string, string] | undefined;
   /** Co-op and Zombies: everyone on one side, one list. */
   private coop = false;
   private readonly perf = this.$('perf');
@@ -200,6 +213,8 @@ export class Hud {
   reset(): void {
     this.feed.replaceChildren();
     this.banner.textContent = '';
+    this.banner.classList.remove('own');
+    this.bannerOwn = false;
     this.timer.textContent = '';
     this.modeLabel.textContent = '';
     this.sbLeft.innerHTML = '';
@@ -224,7 +239,7 @@ export class Hud {
     this.scopeLevel = 0;
     this.optic.hidden = true;
     this.scoreboard.hidden = true;
-    this.scoreboard.parentElement?.classList.remove('sb-up');
+    this.scoreboard.parentElement?.classList.remove('sb-up', 'sb-final');
     this.board.clear();
     this.boardOpen = false;
     this.pauseBoard?.clear();
@@ -250,6 +265,7 @@ export class Hud {
 
   /** The match's mode, for the scoreboard: its objective column, and co-op as one list. */
   setBoardMode(mode: string): void {
+    this.killsCol = killsColumn(mode);
     this.objLabel = mode === 'core.ctf' || mode === 'core.forts' ? 'Caps' : mode === 'core.bomb' ? 'Bomb' : mode === 'core.hostage' ? 'Saves' : mode === 'core.breakthrough' ? 'Obj' : null;
     this.coop = mode === 'core.coop' || mode === 'core.zombies' || mode === 'core.horde';
   }
@@ -310,7 +326,7 @@ export class Hud {
       const def = CLASS_DEFS[id];
       const b = document.createElement('button');
       b.className = [i === menu.current ? 'on' : '', i === menu.next && menu.next !== menu.current ? 'next' : '', menu.full[i] ? 'full' : '', i === menu.cursor ? 'cur' : ''].filter(Boolean).join(' ');
-      b.innerHTML = `<kbd>${i + 1}</kbd><b>${escapeHtml(def.name)}</b>${i === menu.fav ? ' <span class="fav" title="Your favourite class (Profile)">★</span>' : ''} · ${def.role} · ${def.health} HP${i === menu.current ? ' · <em>playing</em>' : i === menu.next ? ' · <em>next</em>' : menu.full[i] ? ' · full' : ''}<small>${escapeHtml(def.blurb)}</small>`;
+      b.innerHTML = `<kbd>${i + 1}</kbd><b>${escapeHtml(def.name)}</b>${i === menu.fav ? ' <span class="fav" title="Your favourite class (Profile)">★</span>' : ''}<span class="cl-what"><span class="cl-dot"> · </span>${def.role} · ${def.health} HP${i === menu.current ? ' · <em>playing</em>' : i === menu.next ? ' · <em>next</em>' : menu.full[i] ? ' · full' : ''}</span><small>${escapeHtml(def.blurb)}</small>`;
       b.addEventListener('click', (e) => {
         e.stopPropagation();
         menu.pick(i);
@@ -454,6 +470,12 @@ export class Hud {
     return id ? this.teams?.find((t) => t.id === id) : undefined;
   }
 
+  /** Is anybody on this team, by the roster (standing, down, or gone with their place held)? */
+  hasTeam(id: string): boolean {
+    for (const p of this.roster.values()) if (p.team === id) return true;
+    return false;
+  }
+
   /** Team Deathmatch's points in team order, as the host keeps them (snapshot `tw.ts`; null: none sent). */
   setTeamLedger(points: readonly number[] | null): void {
     this.teamLedger = points;
@@ -507,6 +529,7 @@ export class Hud {
     const line = this.modeStatus;
     if (!line.firstChild) {
       this.modeStatusEnd = 0;
+      this.root.style.removeProperty('--under');
       // (No line, nothing to fit: the watch goes, so it doesn't outlive the match on the page's #hud: M01f.)
       this.release();
       return;
@@ -520,6 +543,8 @@ export class Hud {
     if (map && map.width > 0 && map.bottom > box.top + line.offsetTop) clear += map.left < box.left + box.width / 2 ? map.right - box.left : box.right - map.left;
     line.style.maxWidth = `${Math.max(200, Math.round(box.width - 2 * clear))}px`;
     this.modeStatusEnd = line.getBoundingClientRect().bottom - box.top;
+    // What stands under it stays under it (style.css #message, #killcam): in a short view the status wraps to two rows.
+    this.root.style.setProperty('--under', `${Math.round(this.modeStatusEnd)}px`);
   }
 
   /** Where the mode's status line ends (px down this HUD; 0 with none). */
@@ -586,6 +611,67 @@ export class Hud {
     const clock = this.timer.textContent ? ` · ${this.timer.textContent} left` : '';
     const text = `${this.mapName} · ${this.modeLabel.textContent ?? ''}${clock}`;
     if (line.textContent !== text) line.textContent = text;
+  }
+
+  /** More than one on this screen (couch.ts): the compact HUD, with the match's own numbers and news once at the seam. */
+  get compact(): boolean {
+    return this.root.classList.contains('hud-compact');
+  }
+
+  /** Several players on this screen: the strip where the views meet (the first view's HUD holds it; fourStrip.ts). */
+  private lastStrip = '';
+  setStrip(strip: Strip): void {
+    const el = this.$('four-strip');
+    if (!el) return;
+    const html = stripHtml(strip);
+    if (html === this.lastStrip && el.firstChild) return;
+    this.lastStrip = html;
+    el.innerHTML = html;
+  }
+
+  /** Several players on this screen: news of the match itself, once for everyone, under the strip (the first view's HUD holds it). */
+  private alertTimer = 0;
+  matchAlert(text: string, seconds: number): void {
+    const el = this.$('four-alert');
+    if (!el || !text) return;
+    el.textContent = text;
+    el.classList.add('on');
+    clearTimeout(this.alertTimer);
+    this.alertTimer = window.setTimeout(() => el.classList.remove('on'), seconds * 1000);
+  }
+
+  /** Several players on this screen: beside the seat's number, its role this round (`role`), else its team, else its player's name. */
+  private lastRole = '';
+  showRole(role: string | null): void {
+    if (!this.compact) return;
+    const me = this.roster.get(this.self);
+    const team = this.team(this.self);
+    const html = me?.sp || (this.teams && !this.coop && !team) ? 'Watching' : role ? escapeHtml(role) : team && !this.coop ? `${teamSymbolSvg(this.teamIndex(this.self), team.color)}${escapeHtml(team.name)}` : escapeHtml(me?.name ?? '');
+    const el = this.root.querySelector(':scope > .seat-role');
+    if (!el || (html === this.lastRole && el.firstChild)) return;
+    this.lastRole = html;
+    el.innerHTML = html;
+  }
+
+  /** Several players on this screen: the teams in the match's order, with their points and how many of each are up (null: no teams). */
+  stripTeams(scores: readonly ScoreEntry[]): StripTeam[] | null {
+    if (!this.teams) return null;
+    const totals = this.teamTotals(scores);
+    return this.teams.map((t) => {
+      const on = [...this.roster.values()].filter((p) => p.team === t.id && !p.sp);
+      return { name: t.name, color: t.color, score: totals.get(t.id) ?? 0, alive: on.filter((p) => this.alive.get(p.slot)).length, here: on.length > 0 };
+    });
+  }
+
+  /** Several players on this screen: how many of everybody playing are up, of how many. */
+  stripUp(): [number, number] {
+    const on = [...this.roster.values()].filter((p) => !p.sp);
+    return [on.filter((p) => this.alive.get(p.slot)).length, on.length];
+  }
+
+  /** Several players on this screen: this screen's player in `slot`, for the strip of a mode without teams. */
+  stripSeat(slot: number, scores: readonly ScoreEntry[], color: string): StripSeat {
+    return { name: this.rosterName(slot), color, kills: scores.find((s) => s.s === slot)?.k ?? 0, alive: !!this.alive.get(slot) };
   }
 
   setPortrait(src: string): void {
@@ -708,14 +794,15 @@ export class Hud {
   setPlantHint(state: PlantHint | null): void {
     const row = this.$('plant-hint');
     if (!row) return;
-    const key = state ? `${state.ready}|${hintKey('reload')}` : '';
+    const reload = state ? this.keyOf('reload') : '';
+    const key = state ? `${state.ready}|${reload}` : '';
     if (row.dataset.k === key) return;
     row.dataset.k = key;
     row.hidden = !state;
     if (!state) return;
     row.classList.toggle('off', !state.ready);
     const { text, title } = plantHintText(state);
-    row.innerHTML = `${escapeHtml(text)}<kbd>${escapeHtml(hintKey('reload'))}</kbd>`;
+    row.innerHTML = `${escapeHtml(text)}<kbd>${escapeHtml(reload)}</kbd>`;
     row.title = title;
   }
 
@@ -780,7 +867,22 @@ export class Hud {
   setThrowable(t: { kind: string; count: number } | null, alive: boolean): void {
     const text = alive && t ? `${t.kind === 'mine' ? '◎' : '●'} ${t.count}` : '';
     if (this.throwEl.textContent !== text) this.throwEl.textContent = text;
-    setTitle(this.throwEl, t ? `${t.kind === 'mine' ? 'Proximity mines' : 'Grenades'} (hold ${hintKey('throw')} to aim, let go to throw)` : '');
+    setTitle(this.throwEl, t ? `${t.kind === 'mine' ? 'Proximity mines' : 'Grenades'} (hold ${this.keyOf('throw')} to aim, let go to throw)` : '');
+  }
+
+  /** The name over the count. Several players on one screen show it, and the fire mode, only for a moment after either changes (`.named`; style.css, .hud-compact). */
+  private namedTimer = 0;
+  private nameWeapon(name: string): void {
+    if (this.weaponName.textContent === name) return;
+    this.weaponName.textContent = name;
+    this.openNamed();
+  }
+  private openNamed(): void {
+    if (!this.compact) return;
+    const box = this.$('ammo');
+    box.classList.add('named');
+    clearTimeout(this.namedTimer);
+    this.namedTimer = window.setTimeout(() => box.classList.remove('named'), 2000);
   }
 
   /** Riding as a passenger or gunner: the seat's gun (heat) instead of your own. */
@@ -797,7 +899,7 @@ export class Hud {
    * most it carries, low under a quarter and "Empty" at none (they come back slowly, or all at an ammo pickup).
    */
   setMountedGun(name: string, heat: number, shells?: number, max?: number): void {
-    this.weaponName.textContent = name;
+    this.nameWeapon(name);
     if (shells !== undefined) {
       this.ammoReserve.textContent = max !== undefined ? String(max) : '';
       this.ammoCount.textContent = shells > 0 ? String(shells) : 'Empty';
@@ -818,7 +920,8 @@ export class Hud {
   private readonly fireModeEl = this.$('fire-mode');
   private lastFireMode = '';
   setFireMode(f: { label: string; mode: string; burst: { count: number } | null } | null, count = 1): void {
-    const key = f ? `${f.label}|${count}` : '';
+    const k = f ? this.keyOf('fireMode') : '';
+    const key = f ? `${f.label}|${count}|${k}` : '';
     if (key === this.lastFireMode) return;
     const switched = !!f && !!this.lastFireMode && this.lastFireMode.split('|')[0] !== f.label;
     this.lastFireMode = key;
@@ -828,12 +931,13 @@ export class Hud {
     }
     // Pips: one round for Single, the burst's count, a long bar for Auto; then the mode's name and its key.
     const pips = f.mode === 'auto' ? '<i class="auto"></i>' : '<i></i>'.repeat(f.burst?.count ?? 1);
-    this.fireModeEl.innerHTML = `<span class="pips">${pips}</span>${escapeHtml(f.label)}<kbd>${escapeHtml(hintKey('fireMode'))}</kbd>`;
+    this.fireModeEl.innerHTML = `<span class="pips">${pips}</span>${escapeHtml(f.label)}${k ? `<kbd>${escapeHtml(k)}</kbd>` : ''}`;
     // A short nudge on a switch (a size change only: nothing brightens, Reduce flashing or not).
     if (switched) {
       this.fireModeEl.classList.remove('switched');
       void this.fireModeEl.offsetWidth;
       this.fireModeEl.classList.add('switched');
+      this.openNamed();
     }
   }
 
@@ -844,7 +948,7 @@ export class Hud {
    */
   setWeapons(owned: ReadonlyMap<number, readonly [number, number, number, number]>, held: number, reloading: boolean, alive: boolean, driving = false, pair: { mag: number; reloading: boolean } | null = null): void {
     if (driving) {
-      this.weaponName.textContent = 'Driving';
+      this.nameWeapon('Driving');
       this.ammoCount.textContent = '';
       this.ammoReserve.textContent = '';
       this.altEl.textContent = '';
@@ -854,11 +958,17 @@ export class Hud {
     const altDef = def?.alt;
     // A melee weapon's barrel loaded from a reserve (the Battle Axe): the counter shows its loads and shells.
     const barrel = !!def && def.magazine === 0 && !!altDef?.reload;
-    // (A second trigger that comes first, the Battle Axe's blunderbuss: right mouse does the weapon's own fire, named so.)
-    const altText = alive && altDef ? (altDef.first ? `RMB ${altDef.first}` : altDef.ammo === 'own' && !barrel ? `RMB ${altDef.label} · ${owned.get(held)?.[2] ?? 0}` : `RMB ${altDef.label}`) : '';
-    if (this.altEl.textContent !== altText) this.altEl.textContent = altText;
+    const altText = alive && def ? altHint(def, owned.get(held)?.[2] ?? 0, (a) => this.keyOf(a)) : '';
+    if (this.altEl.textContent !== altText) {
+      this.altEl.textContent = altText;
+      // (In a phone's quarter, in one word: style.css.)
+      this.altEl.dataset.short = altText && altDef ? altHint({ ...def!, alt: { ...altDef, label: altWord(altDef.label), ...(altDef.first ? { first: altWord(altDef.first) } : {}) } }, owned.get(held)?.[2] ?? 0, (a) => this.keyOf(a)) : '';
+    }
+    // (Two and four players: its rounds stay up, as a small number; what the second trigger does comes with the weapon's name.)
+    const altLeft = alive && altDef?.ammo === 'own' && !barrel && !altDef.first ? String(owned.get(held)?.[2] ?? 0) : '';
+    if ((this.altEl.dataset.left ?? '') !== altLeft) this.altEl.dataset.left = altLeft;
     const ammo = owned.get(held);
-    setText(this.weaponName, alive && def ? def.displayName : '');
+    this.nameWeapon(alive && def ? def.displayName : '');
     setText(this.ammoReserve, alive && def && ammo && (def.magazine > 0 || barrel) && !reloading ? String(ammo[1]) : '');
     if (!alive || !def || !ammo) setText(this.ammoCount, '');
     else if (barrel) setText(this.ammoCount, reloading ? 'Loading…' : String(ammo[2]));
@@ -877,7 +987,7 @@ export class Hud {
       const html = `${side(pair.mag, pair.reloading, 'l')}<i class="pair-bar">|</i>${side(ammo[0], reloading, 'r')}`;
       if (this.ammoCount.innerHTML !== html) this.ammoCount.innerHTML = html;
     } else setText(this.ammoCount, reloading ? 'Reloading…' : String(ammo[0]));
-    const title = alive && def?.recharge ? `One blast comes back every ${def.recharge.every} s` : '';
+    const title = alive && def?.recharge ? `One charge comes back every ${def.recharge.every} s` : '';
     if (this.ammoCount.title !== title) this.ammoCount.title = title;
     this.ammoCount.classList.toggle('pair', !!pair && alive && !!def && !!ammo);
     this.ammoCount.classList.toggle('reloading', !pair && (reloading || (!!def?.heat && !!ammo && ammo[3] >= 100)));
@@ -1015,7 +1125,8 @@ export class Hud {
     const scoped = !this.scope.hidden;
     if (!scoped && this.optic.hidden) return null;
     const c = (this.scopePicture ??= document.createElement('canvas'));
-    [c.width, c.height] = [320, Math.max(1, Math.round((320 * innerHeight) / Math.max(1, innerWidth)))];
+    const { w, h } = this.size();
+    [c.width, c.height] = [320, Math.max(1, Math.round((320 * h) / Math.max(1, w)))];
     const g = c.getContext('2d')!;
     const [cx, cy] = [c.width / 2, c.height / 2];
     // The glass's radius: the scope's is 92 of its 100 units (the shorter side's half), the optic's its --r.
@@ -1145,7 +1256,11 @@ export class Hud {
     }
   }
 
-  setStatus(phase: MatchPhase, timeLeft: number, alive: boolean, winner: string | null, outcome: 'victory' | 'defeat' | null = null, why: RoundWinWhy | null = null): void {
+  private bannerOwn = false;
+  /** How the match ended, between matches (the banner, and the final board's top line). */
+  private result = '';
+
+  setStatus(phase: MatchPhase, timeLeft: number, alive: boolean, winner: string | null, outcome: 'victory' | 'defeat' | null = null, why: EndReason | null = null, newcomer = false): void {
     const m = Math.floor(timeLeft / 60);
     const s = String(timeLeft % 60).padStart(2, '0');
     setText(this.timer, phase === 'intermission' ? 'Intermission' : phase === 'waiting' || phase === 'countdown' ? '' : timeLeft ? `${m}:${s}` : '');
@@ -1161,10 +1276,14 @@ export class Hud {
       setHidden(this.countdown, true);
       setHidden(this.countdownInfo, true);
     }
+    this.result = phase !== 'intermission' ? '' : outcome === 'victory' ? 'Mission complete' : outcome === 'defeat' ? this.defeatLabel : `${winner ? `${winner} wins the match` : 'Match over'}${why ? WIN_WHY[why] : ''}`;
     if (phase === 'waiting') setText(this.banner, 'Waiting for players…');
     else if (phase === 'countdown') setText(this.banner, '');
-    else if (phase === 'intermission') setText(this.banner, outcome === 'victory' ? 'Mission complete' : outcome === 'defeat' ? 'Mission failed' : winner ? `${winner} wins the round${why ? WIN_WHY[why] : ''}` : 'Round over');
-    else setText(this.banner, alive ? '' : this.waitLabel);
+    else if (phase === 'intermission') setText(this.banner, this.result);
+    else setText(this.banner, alive ? '' : newcomer && this.waitLabel === OUT_THIS_ROUND ? JOINS_NEXT_ROUND : this.waitLabel);
+    // Your own wait stands in your own view; the rest is the whole screen's (split screen: style.css `#banner.own`).
+    const own = phase === 'playing' && !alive;
+    if (this.bannerOwn !== own) this.banner.classList.toggle('own', (this.bannerOwn = own));
   }
 
   /** "Go!" as the countdown ends. */
@@ -1220,6 +1339,8 @@ export class Hud {
 
   /** Shown while you are dead ("Respawning…", or "Next round" in Elimination). */
   waitLabel = 'Respawning…';
+  /** The banner when the players lose together (matchGoal.ts defeatLine). */
+  defeatLabel = 'Mission failed';
 
   kill(killer: number | null, victim: number, weapon: string, localSlot: number, headshot = false, teamKill = false, assisters: readonly number[] = []): void {
     const line = document.createElement('div');
@@ -1256,9 +1377,9 @@ export class Hud {
     window.setTimeout(() => line.remove(), 5000);
   }
 
-  /** The feed keeps its newest lines: 5, or 3 on a phone sideways (feedLimit.ts). */
+  /** The feed keeps its newest lines: 5, or 3 on a phone sideways or in a small window (feedLimit.ts). */
   private trimFeed(): void {
-    const keep = feedLines(isTouchDevice(), window.innerHeight);
+    const keep = feedLines(isTouchDevice(), window.innerHeight, this.root.classList.contains('hud-split') ? undefined : window.innerWidth);
     while (this.feed.children.length > keep) this.feed.lastChild?.remove();
   }
 
@@ -1320,6 +1441,22 @@ export class Hud {
     this.objectives.innerHTML = list.map((o) => `<div class="${o.state}">${escapeHtml(o.text)}</div>`).join('');
   }
 
+  /**
+   * A message that counts down (null: over). It gives way: while another message is on the line (a flag taken, the last
+   * round) it waits, and one that comes takes the line from it.
+   */
+  setCountMessage(text: string | null): void {
+    if (text === this.countText) return;
+    const on = this.message.classList.contains('on');
+    const ours = on && this.countText !== null && this.message.textContent === this.countText;
+    this.countText = text;
+    if (text === null) {
+      if (ours) this.message.classList.remove('on');
+    } else if (ours || !on) this.showMessage(text, 3);
+  }
+
+  private countText: string | null = null;
+
   showMessage(text: string, seconds: number): void {
     this.message.textContent = text;
     this.message.classList.add('on');
@@ -1331,6 +1468,10 @@ export class Hud {
   /** The use prompt (its key: F by default), and optionally a second key to show beside it (H: the vehicle camera). */
   /** What the Use prompt shows as its key: this player's own (a further player on the screen plays a controller: seatPlayer.ts). */
   useKey: () => string = () => hintKey('use');
+  /** The same for the weapon panel's hints (fire mode, planting a shield, throwing); '' where their controller has no button. */
+  keyOf(action: string): string {
+    return ownKey(action);
+  }
 
   setPrompt(text: string | null, denied = false, hint?: { key: string; text: string }): void {
     const use = text === null || denied ? '' : this.useKey();
@@ -1635,6 +1776,8 @@ export class Hud {
       // (Fireteams: the squad panel gives way to the board, style.css #hud.sb-up.)
       this.scoreboard.parentElement?.classList.toggle('sb-up', visible);
     }
+    // (The final board carries the result: the banner, behind it, stays away.)
+    this.scoreboard.parentElement?.classList.toggle('sb-final', visible && final);
     if (!visible) {
       this.boardOpen = false;
       return;
@@ -1732,7 +1875,8 @@ export class Hud {
     const spectators = watching.length ? `Spectating: ${watching.join(', ')}` : '';
     const note = [final && this.nextMap ? this.nextMap : '', this.onlineNote, spectators].filter(Boolean).join(' · ');
     const head = `${final ? 'Final · ' : ''}${this.mapName} · ${this.modeLabel.textContent ?? ''}${final ? '' : clock}`;
-    const flags = { cls: this.classes.size > 0, obj: this.objLabel, ping: this.pings.size > 0, ...(squads ? { pts: true } : {}) };
+    const result = final && this.result ? { result: this.result } : {};
+    const flags = { ...result, cls: this.classes.size > 0, obj: this.objLabel, ping: this.pings.size > 0, ...(this.killsCol ? { kills: this.killsCol } : {}), ...(squads ? { pts: true } : {}) };
     if (!this.teams) {
       return { head, note, kind: this.coop ? 'coop' : 'ffa', groups: [{ id: 'all', name: '', color: '', score: 0, lead: false, rows: sorted.map(row) }], ...flags };
     }

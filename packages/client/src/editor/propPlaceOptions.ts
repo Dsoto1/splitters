@@ -19,7 +19,6 @@ export class PropPlaceOptions {
     el.id = 'ed-prop-place';
     el.className = 'ed-prop-place';
     el.innerHTML = `
-      <div class="ed-note">Props land on what is under the pointer: a tabletop, a roof, a ledge, the ground (Ctrl: off the grid).</div>
       <label class="check" title="Each prop you place gets a random turn, size and variant within these ranges; the see-through preview shows the next one"><input id="ed-prop-random" type="checkbox" /> Randomise each placement</label>
       <div class="ed-prop-random-opts">
         <label class="stack">Turn<select id="ed-prop-random-turn"></select></label>
@@ -57,8 +56,12 @@ export class PropPlaceOptions {
     if (this.opts.on) this.n++;
   }
 
-  /** Put the options at the top of `pane` (the Props or Nature tab, whichever holds the prop in hand). */
+  /**
+   * Put the options in the tab that opens (`pane`: Props, Cover or Vehicles), above its first group of props. Their room
+   * is kept from then on, so no card moves under the pointer as one is taken.
+   */
   mount(pane: Element | null): void {
-    if (pane && this.el.parentElement !== pane) pane.prepend(this.el);
+    const group = pane?.querySelector('[data-tool^="prop:"]')?.closest('.ed-group');
+    if (group && this.el.nextElementSibling !== group) group.before(this.el);
   }
 }

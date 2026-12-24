@@ -5,7 +5,7 @@ import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import type { MapDocument, MapEntity, MapPath } from '../map/schema.ts';
 import { terrainHeightAt, type TerrainData } from '../map/terrain.ts';
 import { pathGeometry, pathUses, trackPointAt } from '../map/track.ts';
-import { FLOAT_TOLERANCE, settledPropY, supportBoxes, supportUnder } from '../map/settle.ts';
+import { carriedOn, FLOAT_TOLERANCE, settledPropY, supportBoxes } from '../map/settle.ts';
 import type { EditCommand } from './commands.ts';
 import { moveCommand, moveEntitiesCommand, type Selection } from './operations.ts';
 import { BAY, STOREY } from './buildingShapes.ts';
@@ -149,7 +149,7 @@ function groundedBoxes(doc: MapDocument, sel: Selection, catalog: TileCatalog, l
  * counts as standing on the ground when it was within the settle tolerance of it before (or a little sunk) and nothing
  * else holds it up; `skip`: what was fitted to. With none, the terrain command as it is; else one batch, one undo step.
  */
-function rebedProps(doc: MapDocument, terrainCmd: EditCommand & { kind: 'setTerrain' }, skip: ReadonlySet<string>): { command: EditCommand; rebedded: number } {
+function rebedProps(doc: MapDocument, terrainCmd: EditCommand & { kind: 'setTerrain' }, skip: ReadonlySet<string>, catalog: TileCatalog = coreCatalog, library: SetPieceLibrary = builtInSetPieces()): { command: EditCommand; rebedded: number } {
   const was = terrainCmd.before!;
   const now = terrainCmd.after!;
   const moved: { e: MapEntity; from: number; to: number }[] = [];
@@ -163,13 +163,12 @@ function rebedProps(doc: MapDocument, terrainCmd: EditCommand & { kind: 'setTerr
     moved.push({ e, from, to });
   }
   if (!moved.length) return { command: terrainCmd, rebedded: 0 };
-  const boxes = supportBoxes(doc);
+  const boxes = supportBoxes(expandSetPieces(doc, library, catalog).map);
   const before: MapEntity[] = [];
   const after: MapEntity[] = [];
   for (const { e, from, to } of moved) {
-    // Held up by a floor, block or another prop above the ground: it stays where it stands.
-    const held = supportUnder(boxes, e.position[0], e.position[2], e.position[1], e.id);
-    if (held > from + 0.05 && held >= e.position[1] - FLOAT_TOLERANCE) continue;
+    // Held up by a floor (a set piece's too), block or another prop above the ground: it stays where it stands.
+    if (carriedOn(boxes, e, from) !== null) continue;
     before.push(e);
     after.push({ ...e, position: [e.position[0], to, e.position[2]] } as MapEntity);
   }
@@ -210,7 +209,7 @@ export function fitGroundToSelectionCommand(doc: MapDocument, sel: Selection, bl
   };
   const fit = fitGround(t, want, blend, outlineBounds(outlines));
   if (!fit) return { error: 'the ground already meets it (for another blend: undo, then fit again)' };
-  const r = rebedProps(doc, { kind: 'setTerrain', before: t, after: { ...t, heights: fit.heights } }, new Set(sel.entities));
+  const r = rebedProps(doc, { kind: 'setTerrain', before: t, after: { ...t, heights: fit.heights } }, new Set(sel.entities), catalog, library);
   return { ...r, raised: fit.raised, lowered: fit.lowered, most: fit.most };
 }
 
@@ -323,8 +322,15 @@ export interface RampSpec {
 }
 
 /**
- * A ramp's numbers, and who can take it: players and bots walk up to PLAYER.maxSlopeDegrees (the navmesh's limit too);
- * vehicles drive up to their measured limits (sim/mountSlopes.ts).
+ * The steepest ground bots are sure to find a way up (degrees). Measured on their navmesh (groundShapes.test.ts): it
+ * takes no place where the ground rises more than a step (30 cm) over two of its cells (40 cm), 36.9° straight along the
+ * ground's grid and up to 46° across it, less than the 50° a player's body walks.
+ */
+export const BOT_SLOPE_DEGREES = 36;
+
+/**
+ * A ramp's numbers, and who can take it: players walk up to PLAYER.maxSlopeDegrees, bots find their way up to
+ * BOT_SLOPE_DEGREES; vehicles drive up to their measured limits (sim/mountSlopes.ts).
  */
 export interface RampInfo {
   fromY: number;
@@ -333,8 +339,10 @@ export interface RampInfo {
   length: number;
   rise: number;
   slopeDegrees: number;
-  /** Players and bots can walk it. */
+  /** Players can walk it. */
   walkable: boolean;
+  /** Bots are sure to find their way up it. */
+  bots: boolean;
   /** The ground vehicles it is too steep to drive up (their names; none: every one drives it), and whether that is all of them (sim/mountSlopes.ts). */
   vehiclesStopped: string[];
   noVehicles: boolean;
@@ -352,7 +360,14 @@ export function rampInfo(t: TerrainData, spec: RampSpec): RampInfo | null {
   const rise = Math.round((toY - fromY) * 100) / 100;
   const slopeDegrees = Math.round(((Math.atan(Math.abs(rise) / length) * 180) / Math.PI) * 10) / 10;
   const stopped = vehiclesStoppedBy(slopeDegrees);
-  return { fromY, toY, length: Math.round(length * 100) / 100, rise, slopeDegrees, walkable: slopeDegrees <= PLAYER.maxSlopeDegrees, vehiclesStopped: stopped.names, noVehicles: stopped.all };
+  return { fromY, toY, length: Math.round(length * 100) / 100, rise, slopeDegrees, walkable: slopeDegrees <= PLAYER.maxSlopeDegrees, bots: slopeDegrees <= BOT_SLOPE_DEGREES, vehiclesStopped: stopped.names, noVehicles: stopped.all };
+}
+
+/** A ramp's verdict for who walks, in words: for MapMaker's line. */
+export function rampWalkVerdict(i: Pick<RampInfo, 'walkable' | 'bots'>): string {
+  if (i.bots) return 'players and bots can walk it';
+  if (i.walkable) return `players can walk it, bots may find no way up (over ${BOT_SLOPE_DEGREES}°): make it longer`;
+  return `too steep to walk (over ${PLAYER.maxSlopeDegrees}°): make it longer`;
 }
 
 /** A ramp's verdict for vehicles, in words: for MapMaker's line and the `ramp` step's log. */

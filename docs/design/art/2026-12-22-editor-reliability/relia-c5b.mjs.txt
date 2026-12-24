@@ -1,0 +1,24 @@
+// Check 5b: finishes on an own STRUCTURE (a building) that is also in My structures: paint, Style and Materials after one another, on the map.
+import { session, makeHouse, feats, undoRedo, snap, canon } from './lib.mjs';
+const s = await session('5b-structure-finishes');
+try {
+  await s.open(); const { id, copies } = await makeHouse(s); const lib0 = JSON.stringify(await s.lib(id));
+  const st = async () => { const d = await s.def(id); const p = await s.page.evaluate(() => window.__editor.doc.setPieces); return { paint: d.building.paint ?? {}, style: d.building.style ?? null, roles: d.building.roles ?? {}, roof: d.building.roof, openings: feats(d).openings, copyPacks: p.map((q) => q.pack ?? null) }; };
+  const trail = [await snap(s)]; const checks = [];
+  const step = async (label, act, name, hold) => { await s.toasts(); const r = await act(); trail.push(await snap(s)); checks.push([name, hold]); const t = await st(); const bad = checks.filter(([, h]) => !h(t)).map(([n]) => n); s.row('5b', label, checks.map(([n]) => n).join('; '), { applied: r?.ok ?? r, lost: bad, now: t, libraryUnchanged: JSON.stringify(await s.lib(id)) === lib0, toasts: await s.toasts() }, !!(r?.ok ?? r) && !bad.length && JSON.stringify(await s.lib(id)) === lib0); };
+  const paint = async (mat, x) => { await s.page.evaluate((m) => { window.__editor.showPane('paint'); document.querySelector(`.mat-btn[data-material="${m}"]`).click(); }, mat); await s.page.selectOption('#ed-piece-scope', 'part'); await s.look([6, 3, -14], [6, 2, 0]); const q = await s.at([x, 1.8, -0.2]); await s.page.mouse.move(q.x, q.y); await s.frames(4); await s.page.mouse.move(q.x + 1, q.y); await s.frames(3); const r = await s.rev(); await s.page.mouse.click(q.x + 1, q.y); const ok = await s.changed(r); await s.page.evaluate(() => window.__editor.setTool({ kind: 'select' })); return ok; };
+  await step('Paint, red brick, this surface only, the south wall of bay 1', () => paint('core.red_brick', 2), 'one wall in brick', (t) => Object.values(t.paint).some((v) => v.material === 'core.red_brick'));
+  await step('Paint, concrete, this surface only, the south wall of bay 3', () => paint('core.concrete', 10), 'another in concrete', (t) => Object.values(t.paint).some((v) => v.material === 'core.concrete'));
+  await s.select(copies[0]); let picked;
+  await step('inspector, Style: another style', async () => { picked = await s.page.$eval('#ed-sp-insp-look', (e) => [...e.options].map((o) => o.value).filter((v) => v && v !== e.value)[2]); return s.choose('#ed-sp-insp-look', picked); }, 'the style', (t) => t.style === picked || t.copyPacks.includes(picked));
+  await s.select(copies[0]);
+  await step('inspector, Materials, Stone: another material', async () => { const v = await s.page.$eval('#ed-inspector select[data-role="stone"]', (e) => [...e.options].find((o) => /limestone|sandstone/.test(o.value))?.value ?? e.options[5].value); return s.choose('#ed-inspector select[data-role="stone"]', v); }, 'its stone', (t) => !!t.roles.stone);
+  await s.look([6, 16, -16], [6, 0, 4]); await s.part('buildopen:window');
+  await step('Window card, click the south wall of bay 2', () => s.click([6, 0, 0.4]), 'a window', (t) => (t.openings.window ?? 0) >= 1);
+  await undoRedo(s, '6 (edits of 5b)', trail);
+  await s.page.evaluate(() => { window.__editor.setTool({ kind: 'select' }); window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }); }); await s.look([16, 12, -22], [16, 0, 6]); await s.pic('5b-after');
+  const want = canon(await st()), draw = canon(await s.drawn()); const text = await s.exportText();
+  const said = await s.save('Relia Paint'); s.row('5b', 'Ctrl+S, named', 'saved', said, /^Saved/.test(said));
+  const verify = async (how, note) => { const t = await st(); const bad = checks.filter(([, h]) => !h(t)).map(([n]) => n); const same = canon(t) === want && canon(await s.drawn()) === draw; s.row('5b', how, 'as before Save, with all the finishes', { sameAsBefore: same, missing: bad, libraryUnchanged: JSON.stringify(await s.lib(id)) === lib0, toasts: note }, same && !bad.length); };
+  await verify('page reloaded', await s.reload()); await verify('a new tab, File, Open…', await s.openInNewTab('Relia Paint')); await s.newMap(96); await verify('New map, then the exported file imported', await s.importText(text));
+} catch (e) { s.row('5b', 'the script', 'runs to the end', String(e.stack).slice(0, 700), false); await s.pic('5b-crash').catch(() => {}); } finally { await s.end(); }

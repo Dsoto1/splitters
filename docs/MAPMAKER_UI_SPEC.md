@@ -246,7 +246,12 @@ drawing and the pointer), `minimap.css`, and the dock (`rightDock.ts`, `dockPref
 - **What it shows**, north up, over the level being edited (the level strip's level; its name in a chip):
   - the ground (its paint colours, lighter on high ground; fainter off the ground level), then that level's floors,
     water, blocks and props (breakable props and moving or hidden blocks included), walls, the tile outlines (the
-    level below faint), buried tunnels dashed on the ground level;
+    level below faint), buried tunnels dashed on the ground level. What a box is on which level is `planBoxes`
+    (`surfaceBoxes.ts`, with Tile View; the rule is written there, 2026-12-23): a drawn building is made of blocks, so
+    a block goes by its shape. An upright long one is a wall (a door in it open, a window closed), an upright short one
+    a column or a crate in the cover's colour, a flight of steps a stair in that colour too, a lying one a floor on the
+    level its top is nearest to, as the 3D view has it. What stands is on every level it goes up through. Before, a
+    drawn building's walls showed as the next level's floor;
   - spawns by team, flags, hills, objectives and pickups (the plan view's icons, `planMarkers`);
   - the camera: a dot, a short arrow and the wedge it sees (the view's field of view and shape);
   - the selection, from the shared state (`EditorApp.selection`, redrawn on `selectionRev`): cyan outlines round
@@ -274,13 +279,15 @@ drawing and the pointer), `minimap.css`, and the dock (`rightDock.ts`, `dockPref
   block 1 m: 426 ms on main, 397 ms here with the Outliner tab, 327 ms with the Minimap tab; undo 261 / 267 / 295 ms;
   the minimap is not in it). The minimap's picture, once per edit after the pause: 18-29 ms on St. John's (2,670
   things, 19,481 ground points); its per-frame check: about 0.2 ms. Opening Flavius Rule: 36 ms, its level 1: 10 ms.
+  Since `planBoxes` (2026-12-23, St. Jasper's, 14,960 boxes): 13-38 ms, 5-25 ms before it in the same browser.
 - **Not done:** Tile View (Phase 4a, double-click); layer toggles of its own (it follows View → Map layers); doors and
   windows as edge marks; the plan view's frame drawn on it.
 - **Tests:** unit `client/test/minimap.test.ts` (frame and zoom, the camera's marker, the selection's marks, picks,
-  levels, when the picture is made again, the kept tab and zoom); e2e `editorMinimapChecks` in `editorux` (the tabs,
-  a click selects and syncs the view, inspector and outliner, a selection made elsewhere shows without a new picture,
-  open ground moves the camera, levels, an edit makes no picture on its own path, the zoom stays out of the map, the
-  compact card, a hidden dock runs nothing). The `mapmaker.png` baseline still passes (1.3 % of pixels, the tab
+  when the picture is made again, the kept tab and zoom) and `surfaceBoxes.test.ts` (a drawn building's plan, level by
+  level, and each shape); e2e `editorMinimapChecks` in `editorux` (the tabs, a click selects and syncs the view,
+  inspector and outliner, a selection made elsewhere shows without a new picture, open ground moves the camera, levels,
+  an edit makes no picture on its own path, the zoom stays out of the map, the compact card, a hidden dock runs
+  nothing). The `mapmaker.png` baseline still passes (1.3 % of pixels, the tab
   heading); not regenerated.
 
 ### Phase 4 — Tile Detail precision editor
@@ -304,9 +311,10 @@ drawing, pointer and keys), `tileView.css`; wired in `rightDock.ts`, `dockPrefs.
   tile or set piece), else an **area**: the cells round the things selected; on the minimap, the cell clicked. The level
   shown is the one being edited if the focus has cells there, else its lowest (MapMaker's level follows it).
 - **The plan** (north up, like the minimap; recommendation, owner question 2): the level drawn from MapMaker's cached
-  boxes, the focus bright and the rest dimmed, its outline white (the parent) or cyan (selected), a grid on the snap
-  step from the frame's origin, the local axes (x red, z green) at the anchor, a scale bar and N, the pointer's place in
-  the chosen coordinates. Wheel zoom about the pointer, drag empty space (or right/middle drag) to pan, ⌂ fits.
+  boxes, sorted as the minimap's (`planBoxes`), the focus bright and the rest dimmed, its outline white (the parent) or
+  cyan (selected), a grid on the snap step from the frame's origin, the local axes (x red, z green) at the anchor, a
+  scale bar and N, the pointer's place in the chosen coordinates. Wheel zoom about the pointer, drag empty space (or
+  right/middle drag) to pan, ⌂ fits.
   Breadcrumbs: **Map › Shop › Prop 1** (the focus's crumb selects it).
 - **Children** (the audit's §6): things standing in it on that level (props, blocks, lights, door leaves, logic…): a
   click picks one and selects it everywhere (`setSelection`, single, so a group's member can be picked; a moving build
