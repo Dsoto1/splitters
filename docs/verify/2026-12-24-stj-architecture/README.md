@@ -11,7 +11,7 @@ three steps mend it (`steps-front.json`). A second, smaller list gives the hall'
 
 | Building | Verdict | What I saw | Sheet |
 |---|---|---|---|
-| Old red church and belfry | sound | On Low, small lit steps under the white board of the east gable. The belfry's keystone runs up into the white band over it. No walk leads to the west door. | [1](1-church.jpg) |
+| Old parish church and belfry | sound | On Low, small lit steps under the white board of the east gable. The belfry's keystone runs up into the white band over it. No walk leads to the west door. | [1](1-church.jpg) |
 | Farmhouse | sound | From afar the known dashed line along the eaves (lane A). | [2](2-farmhouse.jpg) |
 | Brick house | sound | The stair's wooden side stands behind one front window, as in the picture the owner approved. | [3](3-brick-house.jpg) |
 | Cottage | sound | Nothing to add. | [4](4-cottage.jpg) |
@@ -49,8 +49,7 @@ their boards (42e91dec5), which the common copy's build doesn't have yet.
 
 - Walks (paths are lane A's; my lists for them are with [the grounds](GROUNDS.md)): three concrete drives end in the grass. The one north-west of the
   long house goes on to its back door in my list; the ones beside the farmhouse and between the hall and the health centre run to the map's edge.
-  Of the church's two north walks one stops a hand's breadth short of its door and the other meets its door at a slant; no walk reaches the
-  hall's doors.
+  The church's two north walks stop short of their doors and turn into them in my list. The hall's doors have no walk.
 - The church's east gable on Low: eight red notches along the board's lower edge. MapMaker lays a gable wall in stepped courses; on High their tops lie
   in shadow, Low draws none. It is the tool's roof (lane A), and no step mends it. Seen on this gable only.
 - Where the hall's wing meets its tower, the wing's upper moulding starts bluntly.
@@ -61,10 +60,15 @@ their boards (42e91dec5), which the common copy's build doesn't have yet.
 - The fence by the church stands on level stone feet, and on the slope one end of each shows. A single fence panel stands alone on the lawn
   west of the rectory. Both are on today's map too.
 
+## The blue triangle of sky
+
+It ([12](12-sky-triangle.jpg)) belongs neither to the hall nor to the common copy: today's map shows it from the same spot, and at quite another
+place the same look direction brings it too; 10 cm to the side it is gone. The camera: at (−104, 0.05, −104), looking at (−87, 3.05, −124),
+opening 1.0 rad, 15:00 on the map's clock. The sky draws it, a cube 1,800 m wide (`buildSky` in `packages/client/src/backdrop.ts`), when the
+camera looks exactly at a right angle to one of the cube's corners (here 17 + 3 − 20 = 0). Of my 259 pictures two met that by their round
+numbers, and both show it. A player's view practically never does. Whether a real graphics card draws it I can't tell from here.
+
 ## Not proven
 
 - How it runs on a real graphics card or a phone: nothing was timed.
 - The walks take doors as open; that the doors open for a player or a bot was not tested here.
-- From one exact spot north-west of the hall a large blue triangle of sky stands in front of the tower, on High and on Low. It is the
-  sky's own mesh drawn in front of the building: hidden, the triangle goes; with only the clouds hidden it stays; 10 cm to the side it is
-  gone. That is the game's drawing (lane A), not the hall's. Whether a real graphics card shows it I can't tell from here.

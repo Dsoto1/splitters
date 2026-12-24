@@ -10,7 +10,7 @@ solid blocks down: the round turrets are built from 60 fewer, all the additions 
 | Hall | What differs from the reference | What I offer | Solid blocks | Sheet |
 |---|---|---|---|---|
 | **DeVarne** | The owner's notes name slit windows in the round turrets; ours are blank. The top window over the north door is wide and arched there, a single sash here. A white ceiling shows behind the north battlement. | Three dark slits up the outer corner of both turrets, the arched window, the ceiling in stone | +6 | [30](30-devarne-outside.jpg) |
-| **Clock tower** (Wexcombe) | The paving leads to a bare hole in the wall, and the stair's core behind it looks like a blank speckled panel. | A door frame of dressed stone, the stair in the same stone | +5 | [31](31-clock-door.jpg) |
+| **Clock tower** (Wexcombe) | The paving leads to a bare hole in the wall, and the stair's core behind it looks like a blank speckled panel. | A door frame of dressed stone, the stair in the same stone. The plinth ends at the door (a patch, below) | +5 | [31](31-clock-door.jpg) |
 | **Lantern Hall** | The upper storey is dark red timber. Ours is nearly black: it wears clay roof tiles. | Painted boards in dark red | 0 | [32](32-lantern-hall.jpg) |
 | **Marchbank gym** | Rough pale stone on the round tower and round the door, smooth pale panels between. Ours is white marble with swirls. | Those two stones | 0 | [33](33-gym-front.jpg) |
 | **Harlan Pryce** | Approved by the owner as it stands | Nothing. Its three turrets get lighter and look the same | 0 | [36](36-halls-as-they-are.jpg) |
@@ -34,7 +34,7 @@ in and their list applied: 2,717 blocks, the rest the same. The common copy alon
 **For whoever applies them:** all lists in one run of `tools/maps/apply-steps.ts`, or a seed for each. With one seed for all, two lists that place
 blocks can draw the same id, and the second is refused. `base.sh` gives each its own since 708aba3bd.
 
-## For lane A: two small scripts
+## For lane A: two small scripts and a patch
 
 Both change `content/setpieces/academy.json` and stop without writing if the piece is no longer as I found it. Run them at the top of the
 checkout, then `pnpm content:rebuild` (the table, and the pieces' palette pictures; without it the content check fails). Either can be
@@ -44,6 +44,10 @@ taken alone.
 |---|---|---|
 | `patches/round-turret.mjs` | The Round Corner Turret is a ring of twelve blocks with a cornice of twelve more. Six blocks each, running right through it, show the same twelve faces: 19 blocks in place of 31. It adds "Slit windows" as a choice (none, as today) and a test that measures the outline. | five turrets, **60 blocks fewer**; three more for each turret with windows |
 | `patches/arched-top-window.mjs` | One more choice for the end wall of the Stair End Bay (3 floors, roof stair): windows on every floor, the top one wide and arched. | 0 |
+
+**And one small patch, for the clock tower's own piece:** `patches/clock-plinth.patch`. The tower's low plinth ran 60 cm into its wide doorway; as a stub it
+stood in front of the stair, plain to see once the door has a frame. It ends at the door's edge now. One number in
+`packages/shared/src/map/packTiles2.ts` and a test over all three clock towers, which fails without it. No list changes, no table to build again.
 
 **The saving is measured, not only counted.** Rays from every degree at twelve heights, 4,320 a turret, against the walls the game itself
 collides with, before and after: on Harlan Pryce's three turrets not one differs. On DeVarne's two only the new windows do, by the 2 cm they stand proud.
@@ -77,6 +81,8 @@ The lead agrees with both (24 December).
 - **Both scripts in, the set-piece tests that touch them:** 158 of 158 pass, seven files (`setPiecesAcademy`, `setPieceRoundTurret`, `setPiecePlay`,
   `setPieceExpand`, `setPiecePartIndex`, `setPieceLighter`, `coverageMap`). The shared
   package's type check passes. The content check asks for the palette pictures and nothing else.
+- **The plinth patch,** together with both scripts: `setPiecesAcademy`, `setPiecePlay`, `setPieceExpand` and `tilesData`, 126 of 126 pass, and the type check. Its own
+  test also passes with the patch alone, and without it fails for the two towers with the wide door.
 - **The clock tower's door, walked** with the game's own movement along the ways bots take, both ways, walking and running, in all three sizes:
   lawn, walk, doorway, hall, stair. All 180 walks arrive. 2.40 m clear between the posts, 2.70 m of headroom.
 - **Seams:** MapMaker's own check finds 236 places on the whole map, with and without all this.
