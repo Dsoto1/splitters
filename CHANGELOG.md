@@ -9,6 +9,7 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - MapMaker is as quick after an edit as it was before the rooftop walls became solid, on maps with brick, shop, plaster, hull, glass or neon fronts.
 - A match on a big map starts sooner: finding the seams where lines of sun would come through walls takes less than half as long. Rooms look the same.
+- Fixed: with "only these bots", the teams could stay 6 against 4 after a player had left. A bot that is down now comes back on the smaller side.
 - Fixed: from the second match on the same map on, bots on a ledge of Express Lobby's lift shafts knew only one way of their ladder, and climbed up for a goal below them.
 - Fixed: with "Your team" on the second team or on Random, players at one screen could start against each other. They start together now, as long as their side has room.
 - Added: new pieces in MapMaker: the middle of a three-storey barracks with a room behind every door, a cadet room's furniture as one piece, office and classroom furniture, painted portraits, potted plants and shower stalls. The dorm and admin pieces have more choices for their rooms, a large one behind an arched window among them.

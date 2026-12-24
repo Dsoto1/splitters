@@ -2802,6 +2802,28 @@ export class Match {
     return !!o && o.kind === 'bot' && !o.away && o.faction === team && !this.botMoves.has(o.slot) && !this.isLeader(o) && !o.botSet;
   }
 
+  /**
+   * The sides are more than one bot apart for their sizes (a set of "only these bots" after somebody left): a bot of the
+   * fuller side that is down changes to the emptier one, score kept, and comes back there. `free`: whether a bot may play
+   * for that side. 'wait': nobody it could be is down now, or a player's own switch comes first; 'even': nothing to do.
+   */
+  evenOut(free: (bot: Combatant, team: string) => boolean): 'moved' | 'wait' | 'even' {
+    if (!this.teams || this.zombies) return 'even';
+    const targets = this.teamTargets();
+    const on = (id: string) => this.combatants().filter((c) => c.faction === id).length;
+    const by = this.teams.map((t) => ({ id: t.id, now: on(t.id) / targets.get(t.id)!, more: (on(t.id) + 1) / targets.get(t.id)! }));
+    const to = by.reduce((a, b) => (b.more < a.more - 1e-9 ? b : a));
+    const could = this.combatants().filter((c) => c.kind === 'bot' && !c.away && !this.isLeader(c) && !!c.faction && by.find((t) => t.id === c.faction)!.now > to.more + 1e-9 && free(c, to.id));
+    if (!could.length) return 'even';
+    // (A side with no reinforcements left gets nobody back this way.)
+    const spent = !this.mode?.roundToPlay && !!this.mode?.livesFixed?.(to.id);
+    if (this.phase === 'intermission' || this.teamMoves.size || spent) return 'wait';
+    const c = could.filter((b) => !b.alive).sort((a, b) => a.kills - a.deaths - (b.kills - b.deaths) || b.slot - a.slot)[0];
+    if (!c) return 'wait';
+    this.joinTeam(c, to.id);
+    return 'moved';
+  }
+
   /** A player's waiting switch is called off (they cancelled, left or spectate; it expired): the bot set aside for it stays where it is. */
   private dropTeamMove(slot: number): void {
     const m = this.teamMoves.get(slot);
@@ -10608,6 +10630,8 @@ export class BotFiller {
   private set: BotSet | null = null;
   /** The set changed mid-match: bots are swapped in and out one at a time (stage), not all at once. */
   private staging = false;
+  /** "Only these bots": the sides may be apart with none of the set waiting to even them (Match.evenOut, from stage). */
+  private uneven = false;
   /** The host chose the set (a map change carries it on); otherwise it is the map's own (MapDocument.bots), or none. */
   private chosen = false;
 
@@ -10634,9 +10658,9 @@ export class BotFiller {
     return this.set;
   }
 
-  /** Whether a changed set is still being swapped in (stage). */
+  /** Whether a changed set is still being swapped in, or the sides of "only these bots" wait to be evened out (stage). */
   get settling(): boolean {
-    return this.staging;
+    return this.staging || this.uneven;
   }
 
   /** The next random bot's base profile for a bot on `side` (it plays its look's own when it has one). */
@@ -10766,7 +10790,11 @@ export class BotFiller {
    * bot under "only these bots") goes, and the fill brings in the next. Returns whether the roster changed.
    */
   stage(fill: number): boolean {
-    if (!this.staging) return false;
+    if (!this.staging) {
+      // (Everyone is told of the change of side as of a player's own: Match.teamMoved.)
+      this.uneven &&= this.match.evenOut((c, team) => [undefined, team].includes(this.teamAt(this.set?.entries[c.botSet?.index ?? -1]?.team))) !== 'even';
+      return false;
+    }
     const m = this.match;
     const set = this.set;
     const bots = m.combatants().filter((c) => c.kind === 'bot' && !c.away);
@@ -11099,6 +11127,7 @@ export class BotFiller {
     }
     // The host's set first, in order (per team in team modes), then random bots (unless the set says only these).
     for (let i = bots.length; i < want; i++) if (!this.addOne()) break;
+    this.uneven = this.set?.fill === 'only' && !!this.match.teams;
   }
 }
 
