@@ -1097,6 +1097,23 @@ apart in the browser (each part of High's post-process turned off in turn), thre
 
 Water is unchanged (its own path). Tests: client/test/lavaHigh.test.ts.
 
+## Effects on High (game/godotVfx.ts, game/frameFit.ts; owner, 2026-12-24)
+
+The effects' shader writes finished display colours: right on Low and Medium, where nothing follows. High tone maps the
+whole frame afterwards, which paled them: fire turned cream, glows whitish.
+
+- **The way back.** On High the shader writes the colour that comes out of that step as the one it wants shown. The exact
+  way back (`writtenFor`) cost 60 % of a frame with fire all over the view on a machine without a graphics card, a table
+  read instead nearly as much; the shader works out a sum of 18 terms fitted to it (`wayBack`), 2 to 5 % in that same
+  moment. The fit runs while the map loads, and again only when the level or the sky's grade has changed.
+- **Nothing gets brighter.** What is written is never brighter than it was. A colour High can't show that bright is made
+  darker as a whole, so its hue stays; a fire's pale core goes most of the way white goes.
+- **What warns doesn't get fainter.** Added light and layers one sees through are as bright as they were.
+- **Smoke is dark grey, not black,** on every level (`SMOKE_LIFT`): a floor, so what is brighter already stays.
+
+Pictures, costs and who can be seen: docs/coordination/2026-12-23-effects-by-level/. New effects need nothing of their
+own; a shader that writes display colours itself and doesn't go through this player does (see "Lava and acid on High").
+
 ## Water on High in split screen (game/waterVisuals.ts `setCameras`; WS01, 2026-12-20)
 
 On High with one view, still water reflects the scene (a mirror) and reads its depth from a depth map of the scene. Both were drawn once a frame from Player 1's eye, so with two or more views the other players' water reflected Player 1's view and read Player 1's depth (turning white where Player 1 looked away). With two or more views the water now uses the depth baked under it and reflects only the sky, as on Medium, and the mirror and the water's depth map are not drawn; one view is as before. Tests: client/test/splitWater.test.ts, the e2e flow `splitwater` (pictures: docs/perf/2026-12-20-split-water-fix/).

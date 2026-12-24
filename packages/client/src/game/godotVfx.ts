@@ -1824,9 +1824,13 @@ function registerShaders(): void {
   }
 }
 
+/** Which way back (its version) a material has: 0, none, for one that was never given any. */
+const framed = new WeakMap<ShaderMaterial, number>();
+/** Gives a material the way back through the frame's tone map (frameFit.ts), so its colours come out on High as on the other levels. */
 function setFrame(m: ShaderMaterial, w: FrameWay): void {
   m.setFloat('u_framed', w.version ? 1 : 0);
   m.setArray3('u_way', w.way);
+  framed.set(m, w.version);
 }
 
 /** Uniform values from the Godot material (and the effect root's shared colours), falling back to the shader's defaults. */
@@ -2995,8 +2999,6 @@ export class GodotVfx {
     this.updateMs += performance.now() - t0;
   }
 
-  private framed: number = -1;
-
   private frame(dtMs: number): void {
     const wall = Math.min(0.05, dtMs / 1000);
     const now = (performance.now() - this.timeFrom) / 1000;
@@ -3004,12 +3006,10 @@ export class GodotVfx {
     // each set is a lookup through the material's uniform list, five a material a frame for every effect material made;
     // docs/PERF_DRAWS_2026-11-23.md). The time and the eye change every frame.
     const lit = this.litNow();
-    // (The graphics level or the sky's grade may have changed.)
     const way = frameWay(this.scene);
-    const reframed = way.version !== this.framed;
-    this.framed = way.version;
     for (const m of this.materials.values()) {
-      if (reframed) setFrame(m, way);
+      // (The graphics level or the sky's grade may have changed since it was made.)
+      if ((framed.get(m) ?? 0) !== way.version) setFrame(m, way);
       m.setFloat('u_time', this.still.has(m) ? 0 : (now % 1000) * (this.slowed.get(m) ?? 1));
       if (!lit || !this.lit.has(m)) {
         m.setVector3('u_sunDir', this.sun.dir);
