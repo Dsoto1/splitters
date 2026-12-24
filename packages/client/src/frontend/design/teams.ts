@@ -20,11 +20,14 @@ const bar = (color: string): HTMLElement => {
   i.style.background = color;
   return i;
 };
-/** "3 bots + you"; with others at this screen on it, "2 bots + you, Sam" or "1 bot + you and 2 more", or with no bot "you and 3 more". */
-export const who = (size: number, you: boolean, others: readonly string[] = []): string => {
-  const bots = Math.max(0, size - (you ? 1 : 0) - others.length);
-  const people = !others.length ? (you ? 'you' : '') : others.length === 1 ? `${you ? 'you, ' : ''}${others[0]}` : you ? `you and ${others.length} more` : `${others.length} players`;
-  if (!bots && others.length) return people;
+/**
+ * "3 bots + you"; with `others` at this screen on it, "2 bots + you + 1" or "3 bots + 1 player", and with no bot "you + 3".
+ * Counted, not named: a guest's name (16 letters) left the team's own no room; the lines under Split screen name them.
+ */
+export const who = (size: number, you: boolean, others = 0): string => {
+  const bots = Math.max(0, size - (you ? 1 : 0) - others);
+  const people = you ? `you${others ? ` + ${others}` : ''}` : others ? `${others} player${others === 1 ? '' : 's'}` : '';
+  if (!bots && others) return people;
   return `${bots} bot${bots === 1 ? '' : 's'}${people ? ` + ${people}` : ''}`;
 };
 

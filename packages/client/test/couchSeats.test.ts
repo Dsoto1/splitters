@@ -74,8 +74,8 @@ describe('the players of one screen on different sides (COUCH-SIDES)', () => {
 
   it('the setup\'s cards say who is on each side, the bots without the people', () => {
     // (A side of this screen's players alone names no bots.)
-    expect([who(4, true, ['Sam', 'Ann', 'Bo']), who(1, false, ['Sam']), who(2, true, ['Sam'])]).toEqual(['you and 3 more', 'Sam', 'you, Sam']);
+    expect([who(4, true, 3), who(1, false, 1), who(2, true, 1)]).toEqual(['you + 3', '1 player', 'you + 1']);
     expect([who(4, true), who(1, true), who(4, false), who(2, true)]).toEqual(['3 bots + you', '0 bots + you', '4 bots', '1 bot + you']);
-    expect([who(4, true, ['Sam']), who(4, false, ['Sam']), who(4, true, ['Sam', 'Ann']), who(4, false, ['Sam', 'Ann'])]).toEqual(['2 bots + you, Sam', '3 bots + Sam', '1 bot + you and 2 more', '2 bots + 2 players']);
+    expect([who(4, true, 1), who(4, false, 1), who(4, true, 2), who(4, false, 2)]).toEqual(['2 bots + you + 1', '3 bots + 1 player', '1 bot + you + 2', '2 bots + 2 players']);
   });
 });

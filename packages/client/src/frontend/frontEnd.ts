@@ -2580,8 +2580,8 @@ export class FrontEnd {
     // Everyone at this screen (one: you), and the team each starts on (couchSeats.ts); with random sides nobody's is known.
     const here = couchSeats();
     const seated = you === null ? [] : couchTeams(here, sizes, you);
-    const others = sizes.map((_, i) => seated.flatMap((t, k) => (k && t === i ? [seatName(k)] : [])));
-    const people = sizes.map((_, i) => (you === i ? 1 : 0) + others[i]!.length);
+    const others = sizes.map((_, i) => seated.filter((t, k) => k && t === i).length);
+    const people = sizes.map((_, i) => (you === i ? 1 : 0) + others[i]!);
     const even = this.evenTeams && sizes.every((n) => n === sizes[0]);
     const nameOf = (i: number) => s.teamNames?.[i] || sides[i]!.name;
     const colorOf = (i: number) => s.teamColors?.[i] || sides[i]!.color;
@@ -2591,7 +2591,7 @@ export class FrontEnd {
       state: { sizes, names: sizes.map((_, i) => nameOf(i)), colors: sizes.map((_, i) => colorOf(i)), emblems: sizes.map((_, i) => s.teamEmblems?.[i] ?? ''), you },
       countLocked: isTwoTeamMode(s.mode) ? `${MODE_LABEL[s.mode]} is always two teams.` : null,
       youLabel: 'You',
-      ...(here > 1 ? { people: others.map((o) => o.length) } : {}),
+      ...(here > 1 ? { people: others } : {}),
       cap,
       device: dev.name,
       mode: s.mode,
