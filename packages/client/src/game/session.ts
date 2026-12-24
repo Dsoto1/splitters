@@ -1861,14 +1861,27 @@ export class GameSession {
     // how far off someone is counts from that line, or the pull takes a crosshair that is on them half a metre off. All
     // else stays the eye's, where the rounds leave from. (In first person nothing lies between the two.)
     const local = slot === this.slot ? this.local : this.others.find((o) => o.slot === slot)?.seat.local;
-    const cam = local?.shoulder === undefined ? null : thirdPersonCamera((o, d, max) => local.physics.raycastWorld(o, d, max), eye, input.yaw, input.pitch, local.shoulder, cameraRoom(local, this.knowsShoulder)).pos;
-    const beside = { x: 0, y: 0, z: 0 };
-    if (cam) {
-      const fwd = viewDirection(input.yaw, input.pitch);
+    const cameraAt = (yaw: number, pitch: number): Vec3 | null =>
+      local?.shoulder === undefined ? null : thirdPersonCamera((o, d, max) => local.physics.raycastWorld(o, d, max), eye, yaw, pitch, local.shoulder, cameraRoom(local, this.knowsShoulder)).pos;
+    /** The crosshair's line beside the eye's, looking along `yaw` and `pitch` with the camera at `cam`. */
+    const besideEye = (cam: Vec3 | null, yaw: number, pitch: number): Vec3 => {
+      if (!cam) return { x: 0, y: 0, z: 0 };
+      const fwd = viewDirection(yaw, pitch);
       const along = (cam.x - eye.x) * fwd.x + (cam.y - eye.y) * fwd.y + (cam.z - eye.z) * fwd.z;
-      Object.assign(beside, { x: cam.x - eye.x - fwd.x * along, y: cam.y - eye.y - fwd.y * along, z: cam.z - eye.z - fwd.z * along });
-    }
-    let best: { dy: number; dp: number; score: number; dist: number } | null = null;
+      return { x: cam.x - eye.x - fwd.x * along, y: cam.y - eye.y - fwd.y * along, z: cam.z - eye.z - fwd.z * along };
+    };
+    /** The turn from that look that puts the crosshair on a chest (measured from the eye). */
+    const turnTo = (chest: Vec3, beside: Vec3, fromYaw: number, fromPitch: number) => {
+      const to = { x: chest.x - beside.x, y: chest.y - beside.y, z: chest.z - beside.z };
+      const yaw = Math.atan2(to.x, to.z);
+      const pitch = Math.asin(to.y / Math.hypot(to.x, to.y, to.z));
+      const dy = Math.atan2(Math.sin(yaw - fromYaw), Math.cos(yaw - fromYaw));
+      const dp = pitch - fromPitch;
+      return { dy, dp, off: Math.hypot(dy, dp) };
+    };
+    const cam = cameraAt(input.yaw, input.pitch);
+    const beside = besideEye(cam, input.yaw, input.pitch);
+    let best: { dy: number; dp: number; score: number; dist: number; chest: Vec3 } | null = null;
     for (const p of this.interp.sample(now)) {
       if (!p.alive || p.slot === slot || p.slot >= HOSTAGE_SLOT_BASE) continue;
       const npc = p.slot >= NPC_ID_BASE;
@@ -1876,12 +1889,7 @@ export class GameSession {
       const chest = { x: p.x - eye.x, y: p.y + ((p.stance ?? 0) === 2 ? 0.3 : (p.stance ?? 0) === 1 ? 0.8 : 1.25) - eye.y, z: p.z - eye.z };
       const dist = Math.hypot(chest.x, chest.y, chest.z);
       if (dist < 1 || dist > 80) continue;
-      const to = { x: chest.x - beside.x, y: chest.y - beside.y, z: chest.z - beside.z };
-      const yaw = Math.atan2(to.x, to.z);
-      const pitch = Math.asin(to.y / Math.hypot(to.x, to.y, to.z));
-      const dy = Math.atan2(Math.sin(yaw - input.yaw), Math.cos(yaw - input.yaw));
-      const dp = pitch - input.pitch;
-      const off = Math.hypot(dy, dp);
+      const { dy, dp, off } = turnTo(chest, beside, input.yaw, input.pitch);
       if (off > cone || (best && off >= best.score)) continue;
       const dir = { x: chest.x / dist, y: chest.y / dist, z: chest.z / dist };
       const wall = this.view.raycastLevel(eye, dir, dist);
@@ -1893,12 +1901,19 @@ export class GameSession {
         const corner = this.view.raycastLevel(cam, { x: seen.x / far, y: seen.y / far, z: seen.z / far }, far);
         if (corner && corner.dist < far - 0.5) continue;
       }
-      best = { dy, dp, score: off, dist };
+      best = { dy, dp, score: off, dist, chest };
     }
     if (!best) return;
     const pull = aimAssistPull(dt, best.score, cone, level);
-    input.yaw += best.dy * pull;
-    input.pitch += best.dp * pull;
+    const yaw = input.yaw + best.dy * pull;
+    const pitch = input.pitch + best.dp * pull;
+    // (At a wall's end the camera jumps in or out as the view turns, and the crosshair with it. Where a pull would leave
+    // it no closer and the next one would pull back, it isn't made, or the view would swing to and fro there by itself.)
+    const then = cam && turnTo(best.chest, besideEye(cameraAt(yaw, pitch), yaw, pitch), yaw, pitch);
+    if (!then || then.off < best.score || then.dy * best.dy + then.dp * best.dp > 0) {
+      input.yaw = yaw;
+      input.pitch = pitch;
+    }
     // On the target: the stick slows for the next frame's turn.
     if (best.score <= onTargetCone(best.dist)) input.padSlow = stickSlowdown(level);
   }

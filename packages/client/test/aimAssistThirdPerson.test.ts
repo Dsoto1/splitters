@@ -96,6 +96,35 @@ describe('aim assist in third person', () => {
     }
   });
 
+  it('comes to rest at a wall\'s end, where the camera jumps in and out as the view turns', async () => {
+    await initPhysics();
+    for (const side of [1, -1]) {
+      // The wall begins a metre behind you, 0.6 m on the camera's side: looking a little away from it the camera clears its
+      // end, a hair less and it is pulled in. Someone five metres on is just between: neither camera has them in its middle.
+      const world = new PhysicsWorld([{ min: [EYE.x + Math.min(side * 0.6, side * 0.9), 0, EYE.z - 1], max: [EYE.x + Math.max(side * 0.6, side * 0.9), 3, 40] }] as never);
+      const behind: Ray = (o, d, max) => world.raycastWorld(o, d, max);
+      const room: RoomQuery = (at, rot, half, d, max) => world.roomWorld(at, rot, half, d, max);
+      const chest = chestOf(enemy(5, side * -0.25));
+      for (const [knows, there] of [[true, { behind, room }], [false, { behind }]] as const)
+        for (const start of [0.04, 0, -0.04]) {
+          const look = lookAt(chest, side, there);
+          look.yaw += start;
+          const from = miss(look, chest, side, there);
+          const step = assist(0, side, [enemy(5, side * -0.25)], { behind, room, knows });
+          const back = () => thirdPersonCamera(behind, EYE, look.yaw, look.pitch, side, (there as World).room).dist;
+          let [jumps, was, swing] = [0, back(), 0];
+          for (let i = 0; i < 90; i++) {
+            const yaw = look.yaw;
+            step(look);
+            if (Math.abs(back() - was) > 0.3) jumps++;
+            was = back();
+            if (i >= 60) swing += Math.abs(look.yaw - yaw);
+          }
+          expect([swing, jumps <= 1, miss(look, chest, side, there) <= from], `side ${side}, start ${start}, ${knows ? 'this' : 'an older'} host: ${jumps} jumps`).toEqual([0, true, true]);
+        }
+    }
+  });
+
   it('pulls as strongly as in first person: the same share of the way each frame, from either side', () => {
     for (const d of [4, 10, 25])
       for (const off of [0.09, -0.05]) {
