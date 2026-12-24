@@ -149,7 +149,10 @@ export class RailLights {
   private coneMat: StandardMaterial | null = null;
   private lensMat: StandardMaterial | null = null;
 
-  constructor(private readonly scene: Scene) {}
+  constructor(private readonly scene: Scene) {
+    // (Before the map's lamps and materials are made: their table and their shaders carry the beams.)
+    if (this.look === 'light') patchLamps();
+  }
 
   /** Each frame once the cameras are placed, before it draws. `eyes`: every player's camera on this page. */
   update(eyes: readonly V3[], now = performance.now() / 1000): void {

@@ -8,7 +8,9 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import '@babylonjs/core/Shaders/ShadersInclude/lightsFragmentFunctions';
 import '@babylonjs/core/Shaders/ShadersInclude/pbrClusteredLightingFunctions';
 import { RailLights, patchLamps, railFunctions, railLamps, railLightOn, railSources } from '../src/game/railLight.ts';
+import { ClusteredLightContainer } from '@babylonjs/core/Lights/Clustered/clusteredLightContainer';
 import { LAMP_INCLUDES, lampsPerView } from '../src/game/clusteredLights.ts';
+import { RAIL, RAIL_ROWS } from '../src/game/railLightPlan.ts';
 
 describe('RAIL-LIGHT in the lamps\' shaders', () => {
   it('both lamp functions ask for the rail light of every lamp they read, once, and keep the views\' own tiles', () => {
@@ -30,6 +32,41 @@ describe('RAIL-LIGHT in the lamps\' shaders', () => {
     expect(railLamps(store.lightsFragmentFunctions!, 'vPositionW')).toContain('railLit(');
     patchLamps();
     expect(ShaderStore.IncludesShadersStore.clusteredLightingFunctions).toContain('railSeen(');
+  });
+});
+
+describe('RAIL-LIGHT in the map\'s lamps', () => {
+  it('its place in the lamps\' table: a spotlight marked with its beam, and the rays in the rows after the lamps\'', () => {
+    const engine = new NullEngine();
+    // (Babylon asks for WebGL 2 with float targets; the null engine has neither, and only the table matters here.)
+    (ClusteredLightContainer as unknown as { _GetEngineBatchSize: () => number })._GetEngineBatchSize = () => 8;
+    const scene = new Scene(engine);
+    new FreeCamera('eye', new Vector3(0, 1.6, 0), scene);
+    const lights = new RailLights(scene);
+    const lamps = new ClusteredLightContainer('lamps', [], scene);
+    const table = lamps as unknown as { _lightDataBuffer: Float32Array; railBuffer?: Float32Array; railBase?: number };
+    expect(table._lightDataBuffer).toBe(table.railBuffer);
+    expect(table._lightDataBuffer.length).toBe(20 * (8 + RAIL_ROWS));
+    const gun = new TransformNode('gun', scene);
+    gun.position.set(0, 1.4, 0);
+    railLightOn(gun, 0.05, true);
+    lights.host = () => lamps;
+    lights.room = () => 4;
+    lights.cast = (o, d, max) => (d.z > 0 && (5 - o.z) / d.z <= max ? (5 - o.z) / d.z : null);
+    for (let k = 0; k < 40; k++) lights.update([{ x: 0, y: 1.6, z: 0 }], k / 60);
+    expect(lights.stats.lit).toBe(1);
+    const mine = lamps.lights.filter((l) => l.radius < 0);
+    expect(mine.map((l) => l.radius)).toEqual([-1]);
+    expect(mine[0]!.intensity).toBeGreaterThan(0.5);
+    // The rays: 1 / 5 m all over the first beam's part, after the lamps' own rows.
+    expect(table.railBase).toBe(160);
+    expect(table._lightDataBuffer[160 + (6 * RAIL.grid + 6) * 4]).toBeCloseTo(1 / 4.95, 2);
+    expect(scene.meshes.some((m) => m.name === 'rail_sheet')).toBe(false);
+    gun.dispose();
+    for (let k = 40; k < 80; k++) lights.update([{ x: 0, y: 1.6, z: 0 }], k / 60);
+    expect(lamps.lights.every((l) => l.intensity === 0 && l.radius === 0)).toBe(true);
+    lights.dispose();
+    engine.dispose();
   });
 });
 
