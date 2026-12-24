@@ -1,0 +1,11 @@
+// stalls.mts <tree> <map>: every body size steered by the game's own movement from the room into each new stall and out again, and along the lane before them
+import { readFileSync } from 'node:fs'; const [tree, file] = process.argv.slice(2) as string[]; const S: any = await import(`${tree}/packages/shared/src/index.ts`); await S.initPhysics();
+const map = S.loadMap(readFileSync(file!, 'utf8')).map; const W = new S.PhysicsWorld([...S.buildMapGeometry(map), ...S.propBoxes(map, true), ...S.blockBoxes(map, true)], S.mapTerrainMesh(map), S.environmentShapes(map)); const c = W.createPlayerCollider(); const HZ = S.TICK_RATE;
+const L: [string, number, number[][]][] = [];
+for (const y of [0, 4]) for (const x of [47.24, 48.16]) L.push([`Aldergrove y ${y} stall x ${x}`, y, [[47.7, 31.2], [x, 30.0], [x, 28.8], [x, 30.0], [47.7, 31.2]]]);
+for (const y of [4, 8]) for (const z of [-91.0, -90.06]) L.push([`DeVarne y ${y} stall z ${z}`, y, [[16.6, -90.2], [17.9, z], [19.2, z], [17.9, z], [16.6, -90.2]]]);
+for (const [z0, s] of [[6.25, 1], [25.75, -1]] as number[][]) { for (const k of [-0.46, 0.46]) for (const end of [1, -1]) L.push([`pool stall z ${(z0! + k).toFixed(2)} round the wall's ${end * s! > 0 ? 'north' : 'south'} end`, 0, [[158.8, z0! + end * 3.05], [161.0, z0! + end * 3.05], [161.95, z0! + end * 2.6], [161.95, z0! + k], [162.75, z0! + k], [161.95, z0! + k], [161.95, z0! + end * 2.6], [161.0, z0! + end * 3.05], [158.8, z0! + end * 3.05]]]); }
+for (const size of ['small', 'standard', 'large']) { const scale = S.BODY_SIZES[size].scale; let ok = 0; const bad: string[] = [];
+  for (const [n, y, P] of L) { let s: any = { pos: { x: P[0]![0]!, y: y + 0.05, z: P[0]![1]! }, velY: 0, grounded: true }; let i = 1, k = 0; for (; k < 20 * HZ && i < P.length; k++) { const [x, z] = P[i]!; s = S.stepMovement(W, c, s, { ...S.emptyInput(k + 1), forward: 1, right: 0, yaw: Math.atan2(x! - s.pos.x, z! - s.pos.z), buttons: 0 }, 1, undefined, 1, { scale }); if (Math.hypot(x! - s.pos.x, z! - s.pos.z) < 0.14) i++; }
+    if (i >= P.length) ok++; else bad.push(`   ${n}: stops at ${s.pos.x.toFixed(2)} ${s.pos.y.toFixed(2)} ${s.pos.z.toFixed(2)} on the way to point ${i} of ${P.length - 1}`); }
+  console.log(size, `${ok} of ${L.length}`); for (const b of bad) console.log(b); }

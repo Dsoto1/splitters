@@ -8,8 +8,8 @@ stay. DeVarne changes only in one piece, with all its furnishings, never as an e
 
 ## The result, and in which order they land
 
-Counted on copies after every landing (24 December, 19:41 UTC, on lane B's `wip/campus-pieces` `de656d9cd6` with the chapel's outside, its rounded corners
-among it), **every room furnished at every step and nothing hidden anywhere**. The 96 double partitions (A8) all stand up to landing 2; from Harlan
+Counted on copies after every landing (24 December, 21:05 UTC, on main `5b25bd824b` with the chapel's outside, its rounded corners among it, and Harlan
+Pryce's furnished offices), **every room furnished at every step and nothing hidden anywhere**. The 96 double partitions (A8) all stand up to landing 2; from Harlan
 Pryce on it is 93, because three stood where the layout the owner approved has one wide office on each floor ([one
 picture](../../verify/2026-12-24-pryce-middle/7-three-walls.jpg)). The owner keeps the wide offices (24 December, about 19:17 UTC, through lane B's lead): an
 exception for this hall alone, everywhere else all pairs stay. *An earlier version of this page said
@@ -17,15 +17,15 @@ that every partition stands at every step; that was wrong by fifteen from Harlan
 
 | | Today, with the chapel | **1.** The first buildings, furnished, with the lighter cadet rooms | **2.** The chapel's new layout and outside | **3.** Harlan Pryce | **4.** DeVarne | Limit | Left at the end |
 |---|---|---|---|---|---|---|---|
-| Solid blocks | 2,997 | **2,841** | **2,821** | **2,822** | **2,764** | 3,000 | 236 |
-| Props | 1,494 | **1,415** | **1,414** | **1,444** | **1,491** | 1,500 | 9 |
+| Solid blocks | 2,997 | **2,841** | **2,821** | **2,838** | **2,780** | 3,000 | 220 |
+| Props | 1,494 | **1,415** | **1,414** | **1,443** | **1,490** | 1,500 | 10 |
 | Kinds of prop | 120 | **120** | **120** | **120** | **117** | 120 | 3 |
-| Lights | 191 | **210** | **210** | **216** | **216** | 256 | 40 |
+| Lights | 191 | **210** | **210** | **221** | **221** | 256 | 35 |
 | Double partitions of the 96 | 96 | **96** | **96** | **93** | **93** | | |
 | Tiles | 255 | **255** | **263** | **258** | **258** | 1,500 | |
-| Solid boxes once the physics has joined them | 13,713 | **14,520** | **14,616** | **14,715** | **14,758** | | |
+| Solid boxes once the physics has joined them | 13,713 | **14,520** | **14,616** | **14,735** | **14,778** | | |
 | Draws, MapMaker's estimate | 131 | **131** | **131** | **131** | **128** | 136 | 8 |
-| Size of the file | 631 KB | **834 KB** | **800 KB** | **813 KB** | **814 KB** | 3 MB | |
+| Size of the file | 631 KB | **834 KB** | **800 KB** | **821 KB** | **822 KB** | 3 MB | |
 
 | Landing | Lists, in this order | What they do |
 |---|---|---|
@@ -36,7 +36,8 @@ that every partition stands at every step; that was wrong by fifteen from Harlan
 | | `draft-front-rooms.json` (168, `SEED=91`) | the rooms of the first buildings, each equipped for what it is: 153 pieces of furniture |
 | **2** | `draft-chapel-layout.json` (162, `SEED=8`) | the chapel after the owner's playtest: pews one can walk between, the rear half as deep with its stair on the left ([page](../../verify/2026-12-24-chapel-layout/README.md)). It may as well come first: the same map either way |
 | | `draft-chapel-outside.json` (41, `SEED=9`) | its outside after the picture the owner approved: rounded corners that belong to the building, tiled roofs, the rose window over the rear door, bars in the window where the side door was ([page](../../verify/2026-12-24-chapel-outside/README.md)); 4 blocks, one kind, no prop |
-| **3** | `draft-pryce-hall.json` (31, `SEED=11`) | Harlan Pryce's new middle, its low wing, its windows (`HALL_PIECES.md`) |
+| **3** | `draft-pryce-hall.json` (32, `SEED=11`) | Harlan Pryce's new middle with furnished offices of two doors each, its low wing, its windows (`HALL_PIECES.md`) |
+| | `draft-old-showers.json` (29, `SEED=121`) | the campus's last twelve old showers make room for six pairs of our own stalls; the kind that goes pays for the kind the offices bring, and six props come free, which the landings and the entrance use |
 | **4** | `draft-devarne-rooms.json` (18, `SEED=71`) | DeVarne's 14 hall bays in one change: thirteen rooms furnished for their work, paintings in six halls' frames, its cadet rooms in their lighter pieces. The last four steps are the tile's, and can be left out like the list above |
 
 **Why the first landing is five lists.** The first buildings alone hold too many blocks (3,123); the lighter cadet rooms free them. Their furniture brings five kinds the
@@ -214,18 +215,16 @@ Said plainly:
 
 ## 5. How much the next halls need
 
-236 blocks, 9 props, 3 kinds and 40 lights are free with the four landings in place, the chapel's outside and Harlan Pryce's end walls among them (231, 12 and 2
-when the table below was counted, before the chapel's new layout and the swaps; Aldergrove's row still has its two lounges in it, which land earlier now, so it
-takes no kind away any more). To be counted again with them. **The other halls fit,
-drafted and counted one after the other on one copy,** as long as Brennock, which gives 17 props back, comes before Aldergrove. (An earlier version of this page counted Ravelstone as a hall of its own. It
+220 blocks, 10 props, 3 kinds and 35 lights are free with the four landings in place, the chapel's outside and Harlan Pryce's furnished offices among them. **The other halls fit,
+drafted and counted one after the other on one copy** (24 December, 21:05 UTC), as long as Brennock, which gives 17 props back, comes before Aldergrove. (An earlier version of this page counted Ravelstone as a hall of its own. It
 is one long hall that carries both names, Ravelstone and Harlan Pryce; `draft-pryce-hall.json` covers it whole, middle, west wing and both ends.)
 
 | Hall | Blocks | Props | Kinds | Left over after it: blocks, props, kinds |
 |---|---|---|---|---|
-| Brennock: windows on both blank ends, 13 of its 23 classrooms by purpose, none left bare (`draft-brennock.json`, 15 steps) | 0 | −17 | +1 | 231, 29, 1 |
-| Aldergrove: the long front's three upper bays as large rooms behind arched windows, its main doors, sofas and armchairs of our own in both lounges, which lets two old kinds go (`draft-aldergrove.json`, 12 steps) | +12 | +14 | −2 | 219, 15, 3 |
-| Wexcombe and the clock tower: windows in the blank end, the tower's stair in terrazzo, a bell in the belfry, the third floor's duty desk (`draft-wexcombe.json`, 8 steps) | +1 | +5 | 0 | 218, 10, 3 |
-| Lantern Hall: a blind arch on its annex's blank wall (`draft-lantern-hall.json`, 1 step) | +2 | 0 | 0 | 216, 10, 3 |
+| Brennock: windows on both blank ends, 13 of its 23 classrooms by purpose, none left bare (`draft-brennock.json`, 15 steps) | 0 | −17 | +1 | 220, 27, 2 |
+| Aldergrove: the long front's three upper bays as large rooms behind arched windows, its main doors (`draft-aldergrove.json`, 4 steps; its lounges' old sofas and armchairs go with the first landing) | +12 | +14 | 0 | 208, 13, 2 |
+| Wexcombe and the clock tower: windows in the blank end, the tower's stair in terrazzo, a bell in the belfry, the third floor's duty desk (`draft-wexcombe.json`, 8 steps) | +1 | +5 | 0 | 207, 8, 2 |
+| Lantern Hall: a blind arch on its annex's blank wall (`draft-lantern-hall.json`, 1 step) | +2 | 0 | 0 | 205, 8, 2 |
 | Gym and pool, grounds | not drafted: what the plan asks for inside the gym stands already; plants cost no props | | | |
 
 **Props are the tight one now.** The seven kinds of the Kenney and Quaternius packs still on the finished copy (five after Aldergrove) leave it as

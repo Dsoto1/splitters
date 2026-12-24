@@ -1,20 +1,21 @@
 # A new middle for the barracks halls: what it is, for lane A's review
 
-23 December 2026. Written by the campus session. **Nothing of this is in the game. The owner has approved the look as pictured**
-(24 December, 00:40 UTC, the oversight list); the placement, changes to other halls and publishing are separate decisions. Lane A has read
-the pieces, and they stand on lane B's `wip/campus-pieces`, waiting for their landing: `patches/hall-pieces.patch`, the sources and tests;
-**`patches/hall-rooms.patch`,** which mends rooms no bot could enter and doors that stood out in the corridor (below, "Found on 24 December");
-`patches/showers.patch`. **One is newer and not on that branch yet: `patches/barracks-end-walls.patch`** (below, "Its double walls").
-`pnpm content:rebuild` makes the tables and locks. No map format number, no change in the engine, no new model or picture.
+23 December 2026, last changed on 24 December, evening. Written by the campus session. **The pieces are on main since 24 December, 19:54 UTC** (`5b25bd824b`; lane A has read them, all 134
+browser tests green): the palette has them, **the map doesn't.** The owner has approved the look as pictured (24 December, 00:40 UTC, the oversight list) and decided the wide offices
+(19:17 UTC); the placement, changes to other halls and publishing are separate decisions. No map format number, no change in the engine, no new model or picture.
 
-The map's side of it is `draft-pryce-hall.json`: 31 MapMaker steps, tried on a scratch copy. They run after the chapel's steps, the map's
-first buildings (`OLD_BUILDINGS.md`) and the lighter cadet rooms (`CAPACITY.md`, which gives the whole order). Thirty-three more, the swaps of old
+**One patch is newer: `patches/pryce-offices.patch`** (below, "Offices, landings and washrooms"). It applies on main once the chapel's four patches are in (both change one line of the kit test);
+`node tools/content/kitprops.mjs` and `pnpm content:rebuild` make the tables and locks.
+
+The map's side of it is two lists of MapMaker steps, tried on a scratch copy: `draft-pryce-hall.json` (32 steps, SEED 11) and right after it `draft-old-showers.json` (29 steps, SEED 121). They run after the
+chapel's steps, the map's first buildings (`OLD_BUILDINGS.md`) and the lighter cadet rooms (`CAPACITY.md`, which gives the whole order). Thirty-three more, the swaps of old
 pieces in other halls, stood in it until 24 December; they land earlier now, in `draft-old-pieces-out.json`.
 
 Pictures, today on the left, the draft on the right, as the owner approved them on 24 December (three sheets: outside, inside, the other halls):
 [the hall from outside](pictures/pryce-middle-front.jpg) ·
-[the rooms in other halls where an old piece is replaced](pictures/pryce-middle-swaps.jpg). **As it stands now, after the mends and with the
-showers,** High and Low: [docs/verify/2026-12-24-pryce-middle](../../verify/2026-12-24-pryce-middle/README.md).
+[the rooms in other halls where an old piece is replaced](pictures/pryce-middle-swaps.jpg). After the mends and with the
+showers, High and Low: [docs/verify/2026-12-24-pryce-middle](../../verify/2026-12-24-pryce-middle/README.md). **As it stands now:**
+[docs/verify/2026-12-24-pryce-offices](../../verify/2026-12-24-pryce-offices/README.md).
 
 ## The three pieces
 
@@ -35,7 +36,8 @@ front cell, the arch in the middle, across both.
 | with a cadet room's furniture as one prop (`CAPACITY.md`) | 45 | 11 | 74 | 15 |
 | and every room furnished (`hall-rooms.patch`) | 45 | 11 | 92 | 15 |
 | and its showers (`showers.patch`) | 48 | 11 | 95 | 15 |
-| **and its end walls** (`barracks-end-walls.patch`) | **60** | 11 | 95 | 15 |
+| and its end walls (`barracks-end-walls.patch`) | 60 | 11 | 95 | 15 |
+| **with the choice "Two doors, furnished"** (`pryce-offices.patch`) | **60** | 11 | **100** | **20** |
 
 **Whose furniture:** our own kit, but for six toilets (`prop.hh_toilet`, a household piece the map has already, not made
 in-house). They give way when lane A's toilet comes. **The showers stand since 24 December:** two stalls a washroom, our own,
@@ -155,7 +157,7 @@ today as well, single and 12 cm thick. To a bullet they are what a pair is: one 
 
 **The owner has decided** (24 December, about 19:17 UTC, through lane B's lead): the wide offices stay, on all three floors, with 93 of the 96 double walls.
 That is an exception for this hall alone; everywhere else all pairs stay. In the same answer they asked for the hall to "look good and work": what looks good
-and plays well comes before being true to the reference. What follows from it is being built (`STATUS.md`, row 2).
+and plays well comes before being true to the reference. What follows from it is below.
 
 | Checked with the walls back | Result |
 |---|---|
@@ -165,13 +167,62 @@ and plays well comes before being true to the reference. What follows from it is
 | Map check, traps for bots | 3 known notes, 0 traps |
 | Tests of the pieces (barracks, part index, rooms, treads, expanding, lighter rooms, slim doors) | 97 of 97 in nine files |
 
+## Offices, landings and washrooms (24 December, evening)
+
+**The case.** The owner kept the wide offices and asked for a hall that looks good and works. The wide office was its weakest room: one desk on eight metres of bare floor, and one door, so a dead
+end, good only for whoever waited in it. The landings upstairs were bare white walls, the visitors' room by the entrance dim and half empty, and two spruces hid the windows beside the arch.
+
+**The answer is a choice on the piece,** "Offices and landings" (`offices`). "One door, one desk" stays the default and is what it was, part for part; the map's list sets "Two doors, furnished". All new parts
+stand at the piece's end, so no part's number changes.
+
+| Place | What is there now |
+|---|---|
+| Every office | two halves: a desk with two chairs before it, on a rug, a board on the wall behind; a long table with six chairs, a chalkboard beside it. Its second door stands at the other end: in at one, out at the other |
+| Ground floor | the duty officer's: orders, a lamp, a telephone, a cap on the desk, papers at every place, the ledgers and our flag furled on its stand |
+| First floor | the chart room, turned about, so that the desk stands at the other end: rolled charts, one large chart of islands nobody will find, a map between the windows, a blue rug |
+| Top floor | the study: books on desk and table, a walnut bookcase, our crest behind the desk |
+| Landings | first floor an honours board and a trophy case, top floor the officers' pictures over two benches, our crest: one knows the floor by its landing |
+| Entrance | a rug and a lamp in the visitors' room, a lamp in the duty room |
+| Outside | the two spruces stand a window further out: arch, crest and banners are free from the walk |
+
+**An office is one prop,** `kit.room.office`, a room set like the cadets' (`content/kitprops/room.json`): three variants with the same boxes, made of a new desk group and a new table group
+(`kit.school.desk_group`, `kit.school.table_group`; `tools/content/kit/office.mjs`), a board and a crest or an honours board. It does not break, so the cover in the middle of the room stays. 1,464, 1,579 and 1,377
+triangles near, 634 to 699 further off, 188 to 226 from afar; 162 to 182 KB a file. Rug and lamp stay things of their own.
+
+**What was chosen differently, and why.** The long table is 2.1 m and not 2.4, and the bookcases are narrow ones: so the largest body gets round desk and table. No cabinet under the map: it would have
+closed the way along the windows. The second door costs one leaf, a prop, on each floor and no block: the wall between office and corridor is one block with four doorways now.
+
+**The new kind of prop is paid for by an old one** (`draft-old-showers.json`): the campus's twelve old showers, the last washroom pieces of another pack, make room for six pairs of our own stalls (`kit.sport.fittings`, `showers`),
+two in Aldergrove, two in DeVarne, two in the pool's locker rooms, as Harlan Pryce's washrooms have them already. That family stops nothing by itself, so a thin partition block stands in every
+drawn one that stands free: a body and a shot are stopped where the old showers stopped them. Six props come free by it.
+
+**Found on the way, mended in the same patch:**
+
+- **Furniture stood in, or hidden behind, a closed end wall.** Where an Admin Bay ends a hall (DeVarne's basement today, `setpiece_p14lhym3jh`), its end wall is 44 cm thick, and bookcases, benches and pictures of six
+  of its room kinds hung on the place where the thin wall stands otherwise: half in the wall or out of sight. With the closed end they stand 44 cm further in now (22 parts, each with a twin at the end of the piece).
+- **Two things shimmered:** the new chairs' top rails ended in one plane with their posts, and the duster on the chalkboard's ledge had its felt drawn inside its wood. Both are apart now, and the chalkboard is
+  off the list of known cases (`tools/content/test/kitprops.test.mjs`).
+
+| Checked | Result |
+|---|---|
+| Bodies in three sizes between 55 places in the hall | 5,940 of 5,940 arrive, each size |
+| Round the desk, round the table, in at one door and out at the other, both ways, three floors | 18 of 18, each size |
+| The three washrooms with new stalls | all 540 walks of small and standard bodies arrive, and they step into every stall and out; the largest body is wider than a stall, as it was wider than the old ones |
+| Bots | a way between all 55 places (2,970); all 1,888 ways on the map found, 1 cm longer in the mean, 8 more than 5 m longer (none to a flag; at most 10.2 m on 277), 2 shorter; flag to flag 257.73 m both ways |
+| Double partitions | 93 of 96, no half left over, as decided |
+| Map check, traps for bots, hairlines | 4 known notes, 0 traps, 0 hairlines |
+| Tests of the pieces | campus 61, rooms 39, expanding 23, kit 104, generator 17, play 13, check 7, part index 1, coverage map 11 with its step (`steps-pryce-offices-coverage.json`, SEED 26): all green; both type checks clean |
+
 ## What the map's list does, in its order
 
 1. Today's middle out, the new one in its place.
-2. The walk to the door, two spruces and two banner lamps moved 4 m, before the arch.
-3. A low wing on the west end, one floor high, with two round arches to the lawn and a dark double door.
-4. Windows on both blank ends (an option the end bays have).
-5. Three panes in the bay window.
+2. Its choice "Two doors, furnished" (above).
+3. The walk to the door and two banner lamps moved 4 m, before the arch; two spruces a window further out.
+4. A low wing on the west end, one floor high, with two round arches to the lawn and a dark double door.
+5. Windows on both blank ends (an option the end bays have).
+6. Three panes in the bay window.
+
+Then `draft-old-showers.json`: the old showers hidden, our stalls and their partitions in their place.
 
 The shut rooms upstairs keep their furniture and their walls (an earlier list took them out for room; it isn't needed any more).
 
@@ -185,7 +236,7 @@ pieces adds at its end; and lane A's later replacements shouldn't count on these
 
 | Set piece | Copies and hidden parts |
 |---|---|
-| `dorm_corner_bay` | `setpiece_c35wf9iphd`, `setpiece_gnormrx3xx`: 51, 55 (the chapel's list), 57, 58, 60 |
+| `dorm_corner_bay` | `setpiece_c35wf9iphd`, `setpiece_gnormrx3xx`: 51, 55 (the chapel's list), 57, 58, 60; by the showers' list 62, 63; `setpiece_ibntkot7vo`, `setpiece_zw3189sk6p`: by the showers' list 37, 38 |
 | `dorm_entry_bay` | `setpiece_tb0jpttlgd`: 32, 37, 38; `setpiece_jskflel3oh`, `setpiece_0yc4cexu1k`: 32 |
 | `gym_front` | `setpiece_ythybqd2qr`: 118, 119 |
-| `pool_locker_wing` | `setpiece_n1ivu5wo3p`: 26, 37 |
+| `pool_locker_wing` | `setpiece_n1ivu5wo3p`: 26, 37; by the showers' list 24, 25, 35, 36 |

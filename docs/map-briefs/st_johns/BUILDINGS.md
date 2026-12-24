@@ -11,7 +11,7 @@ lists). Each building is a landing of its own, with pictures to the owner first.
 |---|---|---|
 | **The Sentinel Chapel** | on main's map since 24 December, 05:22 UTC (`adf661a1fe`, `CHAPEL_PIECES.md`); **after the owner's playtest a new inside and an outside after the picture they approved, both drafted and checked** (`draft-chapel-layout.json`, `draft-chapel-outside.json`; pages [inside](../../verify/2026-12-24-chapel-layout/README.md), [outside](../../verify/2026-12-24-chapel-outside/README.md)) | the owner's yes to placing them, asked for by lane B's lead; publishing the map, which is the owner's |
 | **The map's first buildings:** the old parish church, the hall and the health centre south of Tamarack Street, the neighbourhood houses (owner, 23 December, 20:14 UTC: a simple refresh, with room for touches that serve play) | drafted, checked and photographed: nine buildings and a belfry with MapMaker's Build tool, no new piece (`OLD_BUILDINGS.md`), every room equipped. **The owner has approved the look of all nine** (23 December, 23:49 UTC). They land with the lighter cadet rooms, five lists in one (`CAPACITY.md`). **On placing them: not yet** (24 December, 16:37 UTC) | the pieces on main; all five lists with the rectory's mended windows (Architecture) replayed together in the browser, furnished; the early hits before the brick house; the same views on a real phone |
-| **Harlan Pryce and Ravelstone** | a new middle as one set piece, drafted: round arch, band of small windows, bay window, two round towers, straight stairs, and on every floor an officer's home, an office and a washroom; the low west wing with its arches; windows on both blank ends. All of it is one list (`draft-pryce-hall.json`, `HALL_PIECES.md`), checked and photographed. **The owner has approved the look as pictured** (24 December, 00:40 UTC). Twelve double walls it had left out are back | the owner's word on three double walls that would cut its offices in two; the placement, a decision of its own |
+| **Harlan Pryce and Ravelstone** | a new middle as one set piece, drafted: round arch, band of small windows, bay window, two round towers, straight stairs, and on every floor an officer's home, a wide office with two doors and a washroom; the low west wing with its arches; windows on both blank ends. Two lists (`draft-pryce-hall.json`, `draft-old-showers.json`; `HALL_PIECES.md`), checked. **The owner has approved the look as pictured** (24 December, 00:40 UTC), kept the wide offices with 93 of the 96 double walls and asked for a hall that looks good and works (19:17 UTC): [what changed for it](../../verify/2026-12-24-pryce-offices/README.md) | the offices' patch on main; the placement, a decision of its own |
 | **DeVarne** | **its three office floors and its cadets' floor, fully furnished:** thirteen offices, each with a purpose of its own, paintings in six halls; 18 steps, tried on a copy (`draft-devarne-rooms.json`, `CAPACITY.md`). Its entrance is the Architecture session's. The brick walk across its court (drafted, held); paired windows on the north end | the owner's look at the pictures; Harlan Pryce, which lands first |
 | **Wexcombe, clock tower, Coldbrook Gate** | windows on the blank east end (1 step, tried); a mended edge at the clock tower's landing; planting along the street | nothing that matters: the sunk mess hall is there already, with its piers, timber ceiling, long tables and fireplace |
 | **Brennock** | windows on both ends and 13 of its 23 near-identical classrooms by purpose: a draft of 15 steps (`draft-brennock.json`, SEED 51, on top of the finished copy), nothing on the map; checked, [page and pictures](../../verify/2026-12-24-brennock/README.md) | the owner's look, after Harlan Pryce; the pieces' landing |
@@ -45,21 +45,21 @@ The first does not shut out the second: a room chosen this way can become a fit-
 
 ## What the map can still carry
 
-Counted after every landing on one copy (24 December, 19:41 UTC; `CAPACITY.md` has every row and what each landing holds):
+Counted after every landing on one copy (24 December, 21:05 UTC; `CAPACITY.md` has every row and what each landing holds):
 
 | | Today, with the chapel | **1.** The first buildings, furnished, with the lighter cadet rooms | **2.** The chapel's new inside and outside | **3.** Harlan Pryce | **4.** DeVarne furnished | Limit |
 |---|---|---|---|---|---|---|
-| Solid blocks | 2,997 | 2,841 | 2,821 | 2,822 | **2,764** | 3,000 |
-| Props | 1,494 | 1,415 | 1,414 | 1,444 | **1,491** | 1,500 |
+| Solid blocks | 2,997 | 2,841 | 2,821 | 2,838 | **2,780** | 3,000 |
+| Props | 1,494 | 1,415 | 1,414 | 1,443 | **1,490** | 1,500 |
 | Kinds of prop | 120 | 120 | 120 | 120 | **117** | 120 |
-| Lights | 191 | 210 | 210 | 216 | **216** | 256 |
+| Lights | 191 | 210 | 210 | 221 | **221** | 256 |
 
 The first buildings need 128 blocks more than they free, so by themselves they go over the limit. The room comes from the cadets' rooms: a room's
 bunk, desks and closets as one prop and its walls as one tile, the same furniture in the same places, seen and shot at as today. An earlier draft
 made the room by hiding 96 partitions that stand twice (a wall less changes what a bullet does) and 13 blocks "nobody can see" (seven of them can be
 seen). Both are gone.
 
-**Props and kinds of prop are the tight ones:** nine and three left when all this stands, and no kind free before DeVarne. Brennock's classrooms give 17
+**Props and kinds of prop are the tight ones:** ten and three left when all this stands, and no kind free before DeVarne. Brennock's classrooms give 17
 props back, so they come before Aldergrove, which needs 14. The lead has shared out what is left among the four sessions
 (`docs/coordination/2026-12-24-stj-team/` on `wip/stj-baseline`); a saving counts once the Capacity session has measured it.
 
