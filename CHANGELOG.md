@@ -23,6 +23,10 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in Bomb, defending bots guard every site (a whole side stood at one), and bots stand still to plant and defuse, with the others covering. In Hostage Rescue, bots guard every hostage.
 - Fixed: bots no longer stand for good beside a Gravity Inverter that a teammate crowds them toward. They wait a moment, shoot it and go on. They also walk away from one freely.
 - Elimination: once a round has run half a minute, bots run for the nearest enemy left and keep to it. Few rounds end on the clock now.
+- Fixed: on High graphics, smoke hides whoever stands in it. A fighter in a smoke grenade's cloud, a toxic cloud or a vehicle's smoke showed through it as a grey figure.
+- Fixed: a damaged vehicle's light smoke is soft smoke. Its crew saw it as big see-through balls going up past them.
+- Fixed: on High graphics, no dotted white line along the top of a wall with water behind it.
+- Fixed: wide shallow water is clear, with foam along its shores and round what stands in it. At Shingle Point the water round and in the landing craft was a sheet of white foam.
 - Fixed: with three or four players on one screen, the lower views sometimes had no health, rounds or frame for the whole match.
 - Fixed: on the Characters page, Choose can be pressed in smaller windows and on tablets. At 1,280 pixels across and under it ran out of its panel and lay under the strip that turns the character; on a phone held upright, what a locked character asks for ran off the screen.
 - Big rocks no longer show their dark spots as a repeating pattern (Medium and High).

@@ -159,7 +159,7 @@ import { Atmosphere, SMALL_CASTER_REACH } from './atmosphere.ts';
 import { PropBatches, joinsPropBatch, propLoadOrder } from './propBatches.ts';
 import { castSmall } from './shadowFlags.ts';
 import { shadowOnly, shadowOnlyEnd, wantsShadowSelf } from './shadowSelf.ts';
-import { ImpactVisuals } from './impactVisuals.ts';
+import { ImpactVisuals, VEHICLE_SMOKE } from './impactVisuals.ts';
 import { ThrowArc } from './throwArc.ts';
 import { createBoomRing, warmBoomRing } from './boomRing.ts';
 import { OwnStar, createStarFlash, kickFlash, starFlashOn, warmStarFlash } from './muzzleVisuals.ts';
@@ -7649,7 +7649,7 @@ export class GameView {
     const spot = (spread: number) => ({ x: p.x + (Math.random() - 0.5) * hx * spread, y: p.y + hy * 2 - 0.1, z: p.z + (Math.random() - 0.5) * hz * spread });
     const size = Math.max(0.8, Math.min(2, (hx + hz) * 0.5));
     if (state === 'smoking') {
-      this.impacts.puff(spot(0.8), '#8c8884', size * 0.8, 1.8, 1.6);
+      this.impacts.smoke(spot(0.8), VEHICLE_SMOKE, size * 0.8, 1.8, 1.6);
       this.mountFxAt.set(m.index, now + 240);
     } else if (state === 'heavy') {
       if (!smoke) this.impacts.puff(spot(0.9), '#2a2725', size * 1.2, 2.2, 2);
