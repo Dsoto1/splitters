@@ -11131,6 +11131,60 @@ async function editorGroundChecks(browser) {
 }
 
 /**
+ * One player with a keyboard: every part of a full HUD against every other, from 1280 x 720 down to 640 x 360. The kill
+ * lines ran over the score, the map over the power-ups, the health panel over the weapon bar.
+ */
+async function smallWindowHudChecks(page) {
+  const size = page.viewportSize();
+  const bad = [];
+  for (const [w, h] of [[1280, 720], [1024, 576], [800, 450], [640, 360]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
+    const r = await page.evaluate(() => new Promise((done) => {
+      // (A drawn frame at this size first. Then filled, read and emptied in one step: the game writes most of it every frame.)
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const { hud, slot } = window.__cs;
+        // (Down, the weapon's panel is put away: shown for the measure.)
+        const ammo = document.getElementById('ammo');
+        const shown = ammo.style.display;
+        ammo.style.display = 'flex';
+        const feed = document.getElementById('feed');
+        const were = [...feed.children];
+        feed.replaceChildren();
+        const slots = [...hud.roster.keys()];
+        const names = slots.map((s) => hud.roster.get(s).name);
+        for (const s of slots) hud.roster.get(s).name = 'Rollo Splitterson';
+        for (let i = 0; i < 5; i++) hud.kill(slots[i % slots.length], slots[(i + 1) % slots.length], 'core.rifle', slot, true, false, [slots[(i + 2) % slots.length], slot]);
+        slots.forEach((s, i) => (hud.roster.get(s).name = names[i]));
+        hud.setPowerups(9, 9, 0.7, 12, 0, 'STREAK 4 · Supply Pulse at 5');
+        hud.setPrompt('Pick up the Underbarrel Assault Rifle');
+        const was = document.getElementById('mode-status').innerHTML;
+        // (The longest line a mode writes: Hostage Rescue's two.)
+        hud.setModeStatus('<span class="ms">Round 1 · Rescue · 3 v 4 standing · 2:11</span><span class="ms">Hostages: 0 of 4 rescued (2 to win)</span>');
+        const box = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+        const all = [...document.querySelectorAll('#minimap, #vitals, #ammo, #weapon-bar, #powerups, #sb-left, #scorebar .sb-mid, #sb-right, #mode-status, #prompt')].filter((e) => e.getClientRects().length).map((e) => [e.id || e.className, box(e)]);
+        const lines = [...feed.children].map((e) => box(e));
+        const hits = [];
+        const meet = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1;
+        all.forEach(([n, a], i) => {
+          for (const [m, b] of all.slice(i + 1)) if (meet(a, b)) hits.push(`${n} / ${m}`);
+          lines.forEach((b, k) => { if (meet(a, b)) hits.push(`${n} / feed ${k + 1}`); });
+          if (a.l < 0 || a.t < 0 || a.r > innerWidth || a.b > innerHeight) hits.push(`${n} off the screen`);
+        });
+        hud.setModeStatus(was);
+        ammo.style.display = shown;
+        feed.replaceChildren(...were);
+        done({ parts: all.length, lines: lines.length, hits });
+      }));
+    }));
+    if (r.parts !== 10 || r.lines < 3 || r.hits.length) bad.push({ at: `${w}x${h}`, ...r });
+  }
+  await page.setViewportSize(size);
+  await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
+  check(bad.length === 0, `one player's full HUD, no part on another, from 1280 x 720 to 640 x 360 (${JSON.stringify(bad)})`);
+}
+
+/**
  * Character Select: the characters whose Choose a click doesn't reach, or whose Choose stands out of the info panel (every
  * character's panel filled in turn, the one shown put back). Runs in the page.
  */
@@ -11668,6 +11722,7 @@ async function offlineFlow(browser) {
   // Its snapshots come as binary messages (shared net/snapshotBinary.ts), not structured-cloned objects.
   const binary = await page.evaluate(() => window.__sim?.binary ?? 0);
   check(binary > 20, `the worker's snapshots reach the page as binary messages (${binary} so far)`);
+  await smallWindowHudChecks(page);
   // Wait for the ammo readout (it blanks while you're down after an early death).
   await page.waitForFunction(() => /^\d+$/.test(document.getElementById('ammo-count').textContent ?? '') && /^\d+$/.test(document.getElementById('ammo-reserve').textContent ?? ''), null, { timeout: T(15000) }).catch(() => {});
   const ammo = await page.evaluate(() => `${document.getElementById('ammo-count').textContent} / ${document.getElementById('ammo-reserve').textContent}`);
@@ -12867,6 +12922,109 @@ function smallText(page, root) {
 const overlaps = (a, b) => !!a && !!b && Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1;
 
 /**
+ * Power-ups, the streak, the jetpack: all of them at once, from a small phone to a tablet and in both hands. They stood
+ * under the move pad (left-handed: under Fire and its neighbours).
+ */
+async function mobilePowerupChecks(page, label) {
+  const size = page.viewportSize();
+  const bad = [];
+  for (const [w, h] of [[size.width, size.height], [1280, 720], [667, 375], [568, 320]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
+    for (const left of [false, true]) {
+      const r = await page.evaluate((left) => new Promise((done) => {
+        const root = document.documentElement.classList;
+        const was = root.contains('tc-left');
+        // (A drawn frame at this size first. Then written, read and put back in one step: the game writes the list every frame.)
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          root.toggle('tc-left', left);
+          window.__cs.hud.setPowerups(9, 9, 0.7, 12, 0, 'STREAK 4 · Supply Pulse at 5');
+          const box = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+          const list = document.getElementById('powerups');
+          const mine = box(list);
+          const on = [...document.querySelectorAll('#touch-ui .tc-pad, #touch-ui .tc-btn, #vitals, #ammo, #minimap, #scorebar, #crosshair')].filter((e) => {
+            const o = box(e);
+            return !e.closest('[hidden]') && o.r > o.l && Math.min(mine.r, o.r) - Math.max(mine.l, o.l) > 1 && Math.min(mine.b, o.b) - Math.max(mine.t, o.t) > 1;
+          }).map((e) => e.id || e.className);
+          const cut = [...list.children].filter((e) => { const o = box(e); return o.l < mine.l - 1 || o.r > mine.r + 1 || o.b > mine.b + 1; }).length;
+          root.toggle('tc-left', was);
+          done({ lines: list.children.length, on, cut, inside: mine.l >= 0 && mine.r <= innerWidth && mine.b <= innerHeight });
+        }));
+      }), left);
+      if (r.lines !== 5 || r.on.length || r.cut || !r.inside) bad.push({ at: `${w}x${h}${left ? ' left-handed' : ''}`, ...r });
+    }
+  }
+  await page.setViewportSize(size);
+  await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
+  check(bad.length === 0, `${label}: power-ups, streak and jetpack stand clear of the move pad, the buttons and the panels at every size, in both hands (${JSON.stringify(bad)})`);
+}
+
+/**
+ * The ammo panel with its longest lines and three lines in the feed: clear of every button, the feed and the panels, from
+ * a small phone to a tablet, with each button size, in both hands. It lay half under Weapons from Medium up (left-handed:
+ * under Ping too). And what it says of the second trigger names no mouse button.
+ */
+async function mobileAmmoChecks(page, label) {
+  const size = page.viewportSize();
+  // (The Assault Rifle's: 3 on the wire. Written and read in one step.)
+  const said = await page.evaluate(() => {
+    window.__cs.hud.setWeapons(new Map([[3, [30, 60, 2, 0]]]), 3, false, true);
+    return document.getElementById('ammo-alt').textContent;
+  });
+  const bad = [];
+  for (const [w, h] of [[1280, 720], [932, 430], [844, 390], [740, 360], [667, 375], [568, 320]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
+    bad.push(...(await page.evaluate(() => new Promise((done) => {
+      const root = document.documentElement;
+      const was = { cls: root.className, scale: root.style.getPropertyValue('--tc-scale') };
+      const out = [];
+      // (A drawn frame at this size first. Then written, read and put back in one step: the game writes the panel every frame.)
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const el = (id) => document.getElementById(id);
+        const box = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+        const kept = ['weapon-name', 'ammo-count', 'ammo-reserve', 'ammo-alt'].map((id) => [el(id), el(id).innerHTML]);
+        const left2 = el('ammo-alt').dataset.left;
+        el('weapon-name').textContent = 'Barrier Foam Cannon';
+        el('ammo-count').textContent = '200';
+        el('ammo-reserve').textContent = '600';
+        el('ammo-alt').textContent = 'Underbarrel grenade · 2';
+        el('ammo-alt').dataset.left = '2';
+        el('feed').replaceChildren();
+        for (let i = 0; i < 3; i++) window.__cs.hud.note(`Line ${i}: Newt Calloway took over for Elder Tomo`);
+        for (const size of [0.85, 1, 1.2]) {
+          // (touchLayout.ts touchScale: Large is held back on a short screen.)
+          const scale = size <= 1 ? size : Math.max(1, Math.min(size, (innerHeight - 90) / 230));
+          root.style.setProperty('--tc-scale', String(scale));
+          root.classList.toggle('tc-small', scale < 1);
+          root.classList.toggle('tc-big', scale > 1);
+          for (const left of [false, true]) {
+            root.classList.toggle('tc-left', left);
+            const mine = box(el('ammo'));
+            const on = [...document.querySelectorAll('#touch-ui .tc-btn, #feed, #vitals, #minimap, #scorebar, #crosshair')].filter((e) => {
+              const o = box(e);
+              return !e.closest('[hidden]') && o.r > o.l && Math.min(mine.r, o.r) - Math.max(mine.l, o.l) > 1 && Math.min(mine.b, o.b) - Math.max(mine.t, o.t) > 1;
+            }).map((e) => e.id || e.className);
+            if (on.length || mine.l < 0 || mine.r > innerWidth || mine.r <= mine.l) out.push({ at: `${innerWidth}x${innerHeight} x${scale.toFixed(2)}${left ? ' left-handed' : ''}`, on });
+          }
+        }
+        for (const [e, html] of kept) e.innerHTML = html;
+        if (left2 === undefined) delete el('ammo-alt').dataset.left;
+        else el('ammo-alt').dataset.left = left2;
+        el('feed').replaceChildren();
+        root.className = was.cls;
+        root.style.setProperty('--tc-scale', was.scale);
+        done(out);
+      }));
+    }))));
+  }
+  await page.setViewportSize(size);
+  await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
+  check(bad.length === 0, `${label}: the ammo panel stands clear of the buttons, the feed and the panels at every size, with every button size, in both hands (${JSON.stringify(bad)})`);
+  check(said === 'Underbarrel grenade · 2', `${label}: the second trigger's line names no mouse button ("${said}")`);
+}
+
+/**
  * The touch HUD in a match on a phone sideways (docs/MOBILE_AUDIT.md, proposals 5, 6, 10 and 12): the ammo panel sits
  * by the fire buttons (above Reload, clear of the lower centre and of every button), a tap on the scorebar shows the
  * scoreboard and another hides it, HUD text is at least 12 px, and the kill feed keeps 3 lines, clear of the ammo.
@@ -12896,6 +13054,8 @@ async function mobileHudChecks(page, touch, label) {
   await tap(41);
   const hidden = await page.waitForFunction(() => document.getElementById('scoreboard').hidden, null, { timeout: T(5000) }).then(() => true, () => false);
   check(shown && hidden, `${label}: a tap on the scorebar shows the scoreboard, another hides it (shown ${shown}, hidden ${hidden})`);
+  await mobilePowerupChecks(page, label);
+  await mobileAmmoChecks(page, label);
 }
 
 /**
@@ -27570,13 +27730,14 @@ async function splitscreen9Flow(browser) {
 }
 
 /**
- * Two or four players' compact HUD at each of `sizes`, everything up at once (a feed, the match's news, a wheel, the
+ * Two, three or four players' compact HUD at each of `sizes`, everything up at once (a feed, the match's news, a wheel, the
  * minimaps, a message in each view, a fire mode just switched): nothing lies on anything else or leaves its view, and
  * no text is under 12 px.
  */
 async function compactLook(page, n, sizes, shots = []) {
   const pics = process.env.SPLIT_PICS;
-  const k = n === 4 ? 1 : 0;
+  const word = { 2: 'two', 3: 'three', 4: 'four' }[n];
+  const k = n >= 3 ? 1 : 0;
   const slot = await page.evaluate((k) => window.__couch.seats[k].slot, k);
   // (One of them takes up a gun with more than one fire mode, for the look below.)
   await sim(page, (m, me, slot) => m.give(m.combatants().find((c) => c.slot === slot), 'core.battle_rifle'), slot);
@@ -27611,6 +27772,8 @@ async function compactLook(page, n, sizes, shots = []) {
         window.__cs.hud.matchAlert("Time's up: last round", 5);
         seats.forEach((s) => s.showMessage('You are now rescuing the hostages', 5));
         const all = [['strip', rect(document.getElementById('four-strip'))], ['alert', rect(document.getElementById('four-alert'))], ...huds.map((h, i) => [`${i + 1} feed`, rect(h.querySelector('#feed'))])];
+        // (Three: the shared quarter's map, goal and feed.)
+        for (const q of ['#couch-panel-map', '#couch-panel-goal', '#couch-panel h4', '#couch-panel #feed']) if (document.querySelector(q)) all.push([q, rect(document.querySelector(q))]);
         huds.forEach((h, i) => { for (const q of ['.seat-tag', '.seat-role', '#vitals', '#ammo', '#message', '#minimap', '#squad-hud']) all.push([`${i + 1} ${q}`, rect(h.querySelector(q))]); });
         const ring = rect(huds[1].querySelector('#weapon-wheel .ww-ring'));
         const over = [];
@@ -27618,13 +27781,13 @@ async function compactLook(page, n, sizes, shots = []) {
         for (const [a, x] of all.slice(0, 2)) if (hit(x, ring)) over.push(`${a} on the wheel`);
         // Text as drawn: the strip, its news, and in each view the badge, health and rounds.
         const small = [];
-        for (const root of [document.getElementById('four-strip'), document.getElementById('four-alert'), ...huds.flatMap((h) => [...h.querySelectorAll('.seat-tag, .seat-role, #vitals, #ammo')])]) for (const e of [root, ...root.querySelectorAll('*')]) {
+        for (const root of [document.getElementById('four-strip'), document.getElementById('four-alert'), ...document.querySelectorAll('#couch-panel .cp-words'), ...huds.flatMap((h) => [...h.querySelectorAll('.seat-tag, .seat-role, #vitals, #ammo')])]) for (const e of [root, ...root.querySelectorAll('*')]) {
           if (![...e.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()) || !e.getClientRects().length) continue;
           const px = parseFloat(getComputedStyle(e).fontSize);
           if (px > 0 && px < 12) small.push(`${e.id || e.className || e.tagName} ${px}`);
         }
         const inView = huds.every((h) => { const v = rect(h); return [...h.querySelectorAll('.seat-tag, .seat-role, #vitals, #ammo')].every((e) => { const b = rect(e); return !!b && b[0] >= v[0] && b[1] >= v[1] && b[2] <= v[2] && b[3] <= v[3]; }); });
-        const there = { ring: !!ring, map: !!rect(huds.at(-1).querySelector('#minimap')), feed: !!all[2][1], strip: all[0][1], mode: rect(huds[k + 1].querySelector('#fire-mode')) && huds[k + 1].querySelector('#fire-mode').textContent };
+        const there = { ring: !!ring, map: !!rect(huds.at(-1).querySelector('#minimap')), feed: all.some(([name, at]) => at && name === (seats.length === 3 ? '#couch-panel #feed' : '1 feed')), strip: all[0][1], mode: rect(huds[k + 1].querySelector('#fire-mode')) && huds[k + 1].querySelector('#fire-mode').textContent };
         // (Read in the same frame: under load the browser's window went back to its last size around the picture.)
         const laid = {
           huds: huds.map((e) => { const b = e.getBoundingClientRect(); return [b.left / innerWidth, b.top / innerHeight, b.width / innerWidth, b.height / innerHeight].map((x) => Math.round(x * 100) / 100); }),
@@ -27635,13 +27798,13 @@ async function compactLook(page, n, sizes, shots = []) {
       };
       requestAnimationFrame(look);
     }), k);
-    if (pics) await page.screenshot({ path: `${pics}/splitscreen-${n === 4 ? 'four' : 'two'}-hud-${w}${side ? '-side' : ''}.png` });
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-${word}-hud-${w}${side ? '-side' : ''}.png` });
     if (layout) {
       const want = JSON.stringify(side ? [[0, 0, 0.5, 1], [0.5, 0, 0.5, 1]] : [[0, 0, 1, 0.5], [0, 0.5, 1, 0.5]]);
       check(JSON.stringify(r.laid.huds) === want && JSON.stringify(r.laid.drawn) === want, `two players at ${w} x ${h}, ${layout}: ${side ? 'side by side' : 'one above the other'}, each HUD on its own player's view (${JSON.stringify(r.laid)})`);
     }
-    check(r.there.ring && r.there.map && r.there.feed && !!r.there.mode && !!r.there.strip && r.over.length === 0 && r.inView && r.small.length === 0 && r.vitals.every((x) => x < (n === 4 ? 170 : 230)) && r.rounds.every((x) => x < (n === 4 ? 200 : 220)), `${n === 4 ? 'four' : 'two'} players, ${w}×${h}: the strip, its news, the feed, a wheel, the minimaps, badges, health, rounds and a fire mode just switched lie clear of one another, no text under 12 px (${JSON.stringify(r)})`);
-    await page.evaluate(() => { if (window.__couch.seats.length === 3) for (const s of window.__couch.seats.slice(1)) s.seat.hud.minimap.show(false); });
+    check(r.there.ring && r.there.map && r.there.feed && !!r.there.mode && !!r.there.strip && r.over.length === 0 && r.inView && r.small.length === 0 && r.vitals.every((x) => x < (n >= 3 ? 170 : 230)) && r.rounds.every((x) => x < (n >= 3 ? 200 : 220)), `${word} players, ${w}×${h}: the strip, its news, the feed, a wheel, the minimaps, badges, health, rounds and a fire mode just switched lie clear of one another, no text under 12 px (${JSON.stringify(r)})`);
+    await page.evaluate(() => { if (window.__couch.seats.length >= 2) for (const s of window.__couch.seats.slice(-2)) s.seat.hud.minimap.show(false); });
     // The class screen in every view (Classes; put up here as a match with classes puts it up, and read before the next
     // frame takes it down): clear of the badge and the strip, all nine classes to be read with no scrolling.
     const cls = await page.evaluate(() => {
@@ -27667,7 +27830,7 @@ async function compactLook(page, n, sizes, shots = []) {
         return out;
       });
     });
-    check(cls.length === n && cls.every((c) => c.classes === 9 && c.inside && c.apart && !c.under && c.small === 0 && c.said === 1), `${n === 4 ? 'four' : 'two'} players, ${w}×${h}: the class screen in each view stands clear of the badge and the strip, with all nine classes and what the chosen one does (${JSON.stringify(cls)})`);
+    check(cls.length === n && cls.every((c) => c.classes === 9 && c.inside && c.apart && !c.under && c.small === 0 && c.said === 1), `${word} players, ${w}×${h}: the class screen in each view stands clear of the badge and the strip, with all nine classes and what the chosen one does (${JSON.stringify(cls)})`);
   }
   await page.setViewportSize(size);
   await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
@@ -27820,137 +27983,184 @@ async function splitscreen11Flow(browser) {
     check(errs.length === 0, `the couch screen with four: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
     await context.close();
   }
-  for (const n of [3, 4]) {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
-    const page = await context.newPage();
-    livePages.add(page);
-    const errs = [];
-    page.on('pageerror', (e) => errs.push(e.message));
-    await page.addInitScript(() => {
-      const mk = (index) => ({ id: `e2e pad ${index + 1}`, index, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) });
-      const pads = [mk(0), mk(1), mk(2), mk(3)];
-      window.__pads = pads;
-      navigator.getGamepads = () => pads;
-    });
-    await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=${n === 4 ? 'runway_nine&gamemode=core.hostage' : 'iron_compound&gamemode=core.tdm'}&seats=${n}`);
-    await page.waitForFunction((n) => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.length === n - 1 && window.__couch.seats.every((o) => o.slot >= 0 && o.seat.local?.alive), n, { timeout: T(180000) }).catch(() => {});
-    await holdBots(page);
-    await splitPlay(page);
-    const r = await page.evaluate((n) => {
-      const c = window.__couch;
-      const box = (el) => {
-        if (!el) return null;
-        const b = el.getBoundingClientRect();
-        return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)];
-      };
-      const huds = [document.getElementById('hud'), ...document.querySelectorAll('.hud-seat')];
-      return {
-        count: c?.count ?? 0,
-        seats: (c?.seats ?? []).map((o) => ({ index: o.index, slot: o.slot, alive: !!o.seat.local?.alive, pad: o.seat.input?.padChoice ?? null })),
-        huds: huds.map((h) => ({ box: box(h), shown: !!h && !h.hidden })),
-        slots: new Set([window.__cs.slot, ...(c?.seats ?? []).map((o) => o.slot)]).size,
-        tags: huds.map((h) => h?.querySelector(':scope > .seat-tag')?.textContent ?? ''),
-        portraits: huds.map((h) => { const im = h?.querySelector('#hud-portrait'); return im && im.complete && im.naturalWidth > 0 && getComputedStyle(im).display !== 'none' ? im.getAttribute('src') : null; }),
-        slotList: [window.__cs.slot, ...(c?.seats ?? []).map((o) => o.slot)],
-        score: box(document.querySelector(`#hud:not(.hud-seat) ${n === 4 ? '#four-strip' : '#scorebar'}`)),
-        // (The compact HUD is for exactly four: three keep the score bar, the row of weapons and their own status lines.)
-        four: huds.filter((h) => h?.classList.contains('hud-four')).length,
-        shown: ['#scorebar', '#weapon-bar', '#four-strip', '#four-alert', '.seat-role'].filter((q) => huds.some((h) => h?.querySelector(q)?.offsetHeight)),
-        panel: (() => {
-          const cv = document.getElementById('couch-panel-map');
-          if (!cv) return null;
-          // Lit pixels on its map: drawn, with each of you on it.
-          const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
-          let lit = 0;
-          for (let k = 0; k < d.length; k += 4) if (d[k] + d[k + 1] + d[k + 2] > 120) lit++;
-          return { box: box(document.getElementById('couch-panel')), lit };
-        })(),
-      };
-    }, n);
-    Object.assign(r, await sim(page, (m) => ({ humans: m.combatants().filter((c) => !c.bot).length, all: m.combatants().length, lookBy: Object.fromEntries(m.combatants().map((c) => [c.slot, c.look])) })));
-    r.looks = r.slotList.map((s) => r.lookBy[s] ?? null);
-    if (pics) {
-      const fs = await import('node:fs');
-      fs.mkdirSync(pics, { recursive: true });
-      await page.screenshot({ path: `${pics}/splitscreen-${n}.png` });
-    }
-    check(r.count === n && r.seats.length === n - 1 && r.seats.every((s) => s.alive) && r.slots === n && r.humans === n, `${n} players on one screen: ${n} seats, each its own player in the match, alive (${JSON.stringify(r)})`);
-    check(r.huds.length === n && r.huds.every((h) => h.shown && h.box && h.box[2] > 600 && h.box[2] < 660 && h.box[3] > 340 && h.box[3] < 380), `${n} players: each seat's HUD is a quarter of the screen (${JSON.stringify(r.huds)})`);
-    check(n === 4 ? r.four === 4 && r.shown.join() === '#four-strip,#four-alert,.seat-role' : r.four === 0 && r.shown.join() === '#scorebar,#weapon-bar', `${n} players: ${n === 4 ? 'one strip and a badge in each view, no score bar and no row of weapons' : 'the HUD three had before'} (${JSON.stringify([r.four, r.shown])})`);
-    const mid = r.score && [r.score[0] + r.score[2] / 2, r.score[1] + r.score[3] / 2];
-    check(r.tags.join() === Array.from({ length: n }, (_, i) => i + 1).join() && mid && Math.abs(mid[0] - 640) < 4 && Math.abs(mid[1] - 360) < 4, `${n} players: each view carries its seat's number, and the scores and timer sit where the views meet (${JSON.stringify({ tags: r.tags, score: r.score })})`);
-    // (A portrait's file is named for its character: core.dale's ends "dale.webp".)
-    const own = r.portraits.map((src, i) => !!src && !!r.looks[i] && src.split('?')[0].endsWith(`${r.looks[i].split('.').pop()}.webp`));
-    check(own.every(Boolean), `${n} players: each view's HUD shows its own player's portrait (${JSON.stringify({ portraits: r.portraits.map((p) => p?.split('?')[0].split('/').pop()), looks: r.looks })})`);
-    check(n === 3 ? !!r.panel && r.panel.box[0] >= 638 && r.panel.box[1] >= 358 && r.panel.lit > 500 : r.panel === null, `${n} players: ${n === 3 ? 'the fourth quarter is the shared panel, its map drawn' : 'no shared panel'} (${JSON.stringify(r.panel)})`);
-    // A guest's HUD is a copy of the page's: made with the loading screen up, it carried an open one, and the first guest's
-    // hid every guest's after it for the whole match (views 3 and 4 with no HUD at all, one start in a few).
-    const open = await page.evaluate(() => {
-      const boxes = [...document.querySelectorAll('.hud-seat')];
-      const own = boxes.map((h) => h.querySelector('#loading-screen').hidden);
-      boxes[0].querySelector('#loading-screen').hidden = false;
-      const seen = boxes.map((h) => getComputedStyle(h).visibility);
-      boxes[0].querySelector('#loading-screen').hidden = true;
-      return { own, seen };
-    });
-    check(open.own.every(Boolean) && open.seen.every((v) => v === 'visible'), `${n} players: no guest's own loading screen is up, and one that is hides nobody's HUD (${JSON.stringify(open)})`);
-    // The longest message a mode shows, under a status line of two rows: it ends above the crosshair in every view.
-    const said = await page.evaluate(() =>
-      [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)].map((hud, i) => {
-        hud.setModeStatus('<span class="ms"><em>Round 4 · Guard · 5 v 5 standing · 2:30</em></span><span class="ms"><em>Hostages: 2 of 4 to rescue · 1 rescued</em></span>');
-        hud.showMessage('Round 4 · Sides swap: you are now guarding the hostages', 4);
-        const h = i ? document.querySelectorAll('.hud-seat')[i - 1] : document.getElementById('hud');
-        const [msg, status, box] = [h.querySelector('#message'), h.querySelector('#mode-status'), h].map((e) => e.getBoundingClientRect());
-        // (A marker at the right edge: its label on one row.)
-        hud.setModeMarkers([{ id: 'e2e', x: box.width - 70, y: box.height / 2, color: '#fff', icon: '⚑', label: 'Return · 32 m', edge: 1.5 }]);
-        const label = Math.round(h.querySelector('#mode-markers [data-id="e2e"] span').getBoundingClientRect().height);
-        return { label, msg: [msg.left - box.left, msg.top - box.top, msg.right - box.left, msg.bottom - box.top].map(Math.round), status: Math.round(status.bottom - box.top), view: [Math.round(box.width), Math.round(box.height)] };
-      }),
-    );
-    check(said.length === n && said.every((v) => v.label > 0 && v.label < 24), `${n} players: a marker's distance stays on one row at the view's edge (${said.map((v) => v.label)} px)`);
-    check(said.length === n && said.every((v) => v.msg[1] >= v.status && v.msg[3] <= v.view[1] / 2 - 12 && v.msg[0] >= 0 && v.msg[2] <= v.view[0]), `${n} players: a mode's longest message stands under the status line and above the crosshair in every view (${JSON.stringify(said)})`);
-    // Down until the next round: each player's own line, in their own view, on one row (a guest had none, and the first
-    // player's lay across the whole screen).
-    const waits = await page.evaluate(() => {
-      const seats = [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)];
-      return seats.map((hud, i) => {
-        const h = i ? document.querySelectorAll('.hud-seat')[i - 1] : document.getElementById('hud');
-        const was = hud.waitLabel;
-        hud.waitLabel = 'Out until the next round';
-        hud.setStatus('playing', 60, false, null);
-        const b = h.querySelector('#banner');
-        const [r, v] = [b.getBoundingClientRect(), h.getBoundingClientRect()];
-        const out = { says: b.textContent, inView: getComputedStyle(b).display !== 'none' && r.height > 0 && r.height < 40 && r.left >= v.left - 1 && r.right <= v.right + 1 && r.top >= v.top && r.bottom <= v.bottom };
-        hud.waitLabel = was;
-        hud.setStatus('playing', 60, true, null);
-        return out;
-      });
-    });
-    check(waits.length === n && waits.every((w) => w.says === 'Out until the next round' && w.inView), `${n} players: whoever is out reads why in their own view (${JSON.stringify(waits.map((w) => w.inView))})`);
-    if (n === 4) {
-      await compactFour(page);
-      // The render scale step (floorScale.ts): watched with four, not stepped here (a test page holds the governor at 0).
-      // Made to step, the screen draws at 75 % (leaving the match loads the page again: the setting's scale).
-      const scale = () => page.evaluate(() => window.__eng.getHardwareScalingLevel());
-      await page.evaluate(() => void (window.__eng = window.__cs.view.scene.getEngine()));
-      const before = { floor: await page.evaluate(() => window.__cs.floor()), scale: await scale() };
-      await page.evaluate(() => window.__cs.floorStepNext());
-      const stepped = await page.waitForFunction(() => Math.abs(window.__eng.getHardwareScalingLevel() - 1 / 0.75) < 0.01, null, { timeout: T(20000) }).then(() => true, () => false);
-      const after = { floor: await page.evaluate(() => window.__cs.floor()), scale: await scale() };
-      check(before.floor.watching && !before.floor.stepped && before.scale === 1 && stepped && after.floor.stepped, `4 players: missing the floor with every cut made steps the screen to 75 % render scale (${JSON.stringify({ before, stepped, after })})`);
-      // (A match too short to count, however long this machine took to come this far: with no vote on, one that counts
-      // gives the board's place to the results card 4 s after its end, sooner than a slow machine looks. CI, 2026-12-23.)
-      await page.evaluate(() => void (window.__cs.career().startedAt = performance.now()));
-      // (Its end is held in the same step: six seconds later the next match would be running, and no board.)
-      await sim(page, (m) => {
-        m.endMatch();
-        m.phaseEndTick = m.tick + 1200;
-      });
-      await winnerOnBoard(page, 'four players');
-    }
-    check(errs.length === 0, `${n} players: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
-    await context.close();
+  await quarters(browser, 4);
+}
+
+/** Three players in a flow of their own, as the four's takes its five minutes: the same match with `?seats=3`, and the quarter they share. */
+async function splitscreen12Flow(browser) {
+  await quarters(browser, 3);
+}
+
+/** `n` players (three or four) in Hostage Rescue on a small map, a quarter of the screen each. */
+async function quarters(browser, n) {
+  const pics = process.env.SPLIT_PICS;
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(e.message));
+  await page.addInitScript(() => {
+    const mk = (index) => ({ id: `e2e pad ${index + 1}`, index, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) });
+    const pads = [mk(0), mk(1), mk(2), mk(3)];
+    window.__pads = pads;
+    navigator.getGamepads = () => pads;
+  });
+  await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=runway_nine&gamemode=core.hostage&seats=${n}`);
+  await page.waitForFunction((n) => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.length === n - 1 && window.__couch.seats.every((o) => o.slot >= 0 && o.seat.local?.alive), n, { timeout: T(180000) }).catch(() => {});
+  await holdBots(page);
+  await splitPlay(page);
+  const r = await page.evaluate((n) => {
+    const c = window.__couch;
+    const box = (el) => {
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)];
+    };
+    const huds = [document.getElementById('hud'), ...document.querySelectorAll('.hud-seat')];
+    return {
+      count: c?.count ?? 0,
+      seats: (c?.seats ?? []).map((o) => ({ index: o.index, slot: o.slot, alive: !!o.seat.local?.alive, pad: o.seat.input?.padChoice ?? null })),
+      huds: huds.map((h) => ({ box: box(h), shown: !!h && !h.hidden })),
+      slots: new Set([window.__cs.slot, ...(c?.seats ?? []).map((o) => o.slot)]).size,
+      tags: huds.map((h) => h?.querySelector(':scope > .seat-tag')?.textContent ?? ''),
+      portraits: huds.map((h) => { const im = h?.querySelector('#hud-portrait'); return im && im.complete && im.naturalWidth > 0 && getComputedStyle(im).display !== 'none' ? im.getAttribute('src') : null; }),
+      slotList: [window.__cs.slot, ...(c?.seats ?? []).map((o) => o.slot)],
+      score: box(document.querySelector('#hud:not(.hud-seat) #four-strip')),
+      shown: ['#scorebar', '#weapon-bar', '#four-strip', '#four-alert', '.seat-role'].filter((q) => huds.some((h) => h?.querySelector(q)?.offsetHeight)),
+      panel: (() => {
+        const cv = document.getElementById('couch-panel-map');
+        if (!cv) return null;
+        // Lit pixels on its map: drawn, with each of you on it.
+        const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+        let lit = 0;
+        for (let k = 0; k < d.length; k += 4) if (d[k] + d[k + 1] + d[k + 2] > 120) lit++;
+        // (What it says stands there alone, and its map is in the screen's own pixels.)
+        const say = (q) => [...document.querySelectorAll(q)].map((e) => e.textContent).join(' | ');
+        return { box: box(document.getElementById('couch-panel')), lit, sharp: cv.width === Math.round(cv.clientWidth * Math.min(2, devicePixelRatio)), goal: say('#couch-panel-goal > *'), strip: say('#four-strip'), views: say('#mode-status'), marks: window.__cs.mode.sharedMarks().map((m) => m.label).join(''), waiting: window.__cs.mode.state.hg.filter((h) => h[4] === 0).length };
+      })(),
+    };
+  }, n);
+  Object.assign(r, await sim(page, (m) => ({ humans: m.combatants().filter((c) => !c.bot).length, all: m.combatants().length, lookBy: Object.fromEntries(m.combatants().map((c) => [c.slot, c.look])) })));
+  r.looks = r.slotList.map((s) => r.lookBy[s] ?? null);
+  if (pics) {
+    const fs = await import('node:fs');
+    fs.mkdirSync(pics, { recursive: true });
+    await page.screenshot({ path: `${pics}/splitscreen-${n}.png` });
   }
+  check(r.count === n && r.seats.length === n - 1 && r.seats.every((s) => s.alive) && r.slots === n && r.humans === n, `${n} players on one screen: ${n} seats, each its own player in the match, alive (${JSON.stringify(r)})`);
+  check(r.huds.length === n && r.huds.every((h) => h.shown && h.box && h.box[2] > 600 && h.box[2] < 660 && h.box[3] > 340 && h.box[3] < 380), `${n} players: each seat's HUD is a quarter of the screen (${JSON.stringify(r.huds)})`);
+  check(r.shown.join() === '#four-strip,#four-alert,.seat-role', `${n} players: one strip and a badge in each view, no score bar and no row of weapons (${JSON.stringify(r.shown)})`);
+  const mid = r.score && [r.score[0] + r.score[2] / 2, r.score[1] + r.score[3] / 2];
+  check(r.tags.join() === Array.from({ length: n }, (_, i) => i + 1).join() && mid && Math.abs(mid[0] - 640) < 4 && Math.abs(mid[1] - 360) < 4, `${n} players: each view carries its seat's number, and the scores and timer sit where the views meet (${JSON.stringify({ tags: r.tags, score: r.score })})`);
+  // (A portrait's file is named for its character: core.dale's ends "dale.webp".)
+  const own = r.portraits.map((src, i) => !!src && !!r.looks[i] && src.split('?')[0].endsWith(`${r.looks[i].split('.').pop()}.webp`));
+  check(own.every(Boolean), `${n} players: each view's HUD shows its own player's portrait (${JSON.stringify({ portraits: r.portraits.map((p) => p?.split('?')[0].split('/').pop()), looks: r.looks })})`);
+  check(n === 3 ? !!r.panel && r.panel.box[0] >= 638 && r.panel.box[1] >= 358 && r.panel.lit > 500 : r.panel === null, `${n} players: ${n === 3 ? 'the fourth quarter is the shared panel, its map drawn' : 'no shared panel'} (${JSON.stringify(r.panel)})`);
+  if (n === 3) check(r.panel.sharp && /^Hostage Rescue/.test(r.panel.goal) && /\d of \d+ rescued/.test(r.panel.goal) && /to win/.test(r.panel.goal) && !/rescued|to win|First to/.test(r.panel.strip) && !/rescued/.test(r.panel.views) && r.panel.marks === 'H'.repeat(r.panel.waiting), `three players: the goal stands once, in the shared quarter, and its map shows the waiting hostages (${JSON.stringify(r.panel)})`);
+  // A guest's HUD is a copy of the page's: made with the loading screen up, it carried an open one, and the first guest's
+  // hid every guest's after it for the whole match (views 3 and 4 with no HUD at all, one start in a few).
+  const open = await page.evaluate(() => {
+    const boxes = [...document.querySelectorAll('.hud-seat')];
+    const own = boxes.map((h) => h.querySelector('#loading-screen').hidden);
+    boxes[0].querySelector('#loading-screen').hidden = false;
+    const seen = boxes.map((h) => getComputedStyle(h).visibility);
+    boxes[0].querySelector('#loading-screen').hidden = true;
+    return { own, seen };
+  });
+  check(open.own.every(Boolean) && open.seen.every((v) => v === 'visible'), `${n} players: no guest's own loading screen is up, and one that is hides nobody's HUD (${JSON.stringify(open)})`);
+  // The longest message a mode shows, under a status line of two rows: it ends above the crosshair in every view.
+  const said = await page.evaluate(() =>
+    [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)].map((hud, i) => {
+      hud.setModeStatus('<span class="ms"><em>Round 4 · Guard · 5 v 5 standing · 2:30</em></span><span class="ms"><em>Hostages: 2 of 4 to rescue · 1 rescued</em></span>');
+      hud.showMessage('Round 4 · Sides swap: you are now guarding the hostages', 4);
+      const h = i ? document.querySelectorAll('.hud-seat')[i - 1] : document.getElementById('hud');
+      const [msg, status, box] = [h.querySelector('#message'), h.querySelector('#mode-status'), h].map((e) => e.getBoundingClientRect());
+      // (A marker at the right edge: its label on one row.)
+      hud.setModeMarkers([{ id: 'e2e', x: box.width - 70, y: box.height / 2, color: '#fff', icon: '⚑', label: 'Return · 32 m', edge: 1.5 }]);
+      const label = Math.round(h.querySelector('#mode-markers [data-id="e2e"] span').getBoundingClientRect().height);
+      return { label, msg: [msg.left - box.left, msg.top - box.top, msg.right - box.left, msg.bottom - box.top].map(Math.round), status: Math.round(status.bottom - box.top), view: [Math.round(box.width), Math.round(box.height)] };
+    }),
+  );
+  check(said.length === n && said.every((v) => v.label > 0 && v.label < 24), `${n} players: a marker's distance stays on one row at the view's edge (${said.map((v) => v.label)} px)`);
+  check(said.length === n && said.every((v) => v.msg[1] >= v.status && v.msg[3] <= v.view[1] / 2 - 12 && v.msg[0] >= 0 && v.msg[2] <= v.view[0]), `${n} players: a mode's longest message stands under the status line and above the crosshair in every view (${JSON.stringify(said)})`);
+  // Down until the next round: each player's own line, in their own view, on one row (a guest had none, and the first
+  // player's lay across the whole screen).
+  const waits = await page.evaluate(() => {
+    const seats = [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)];
+    return seats.map((hud, i) => {
+      const h = i ? document.querySelectorAll('.hud-seat')[i - 1] : document.getElementById('hud');
+      const was = hud.waitLabel;
+      hud.waitLabel = 'Out until the next round';
+      hud.setStatus('playing', 60, false, null);
+      const b = h.querySelector('#banner');
+      const [r, v] = [b.getBoundingClientRect(), h.getBoundingClientRect()];
+      const out = { says: b.textContent, inView: getComputedStyle(b).display !== 'none' && r.height > 0 && r.height < 40 && r.left >= v.left - 1 && r.right <= v.right + 1 && r.top >= v.top && r.bottom <= v.bottom };
+      hud.waitLabel = was;
+      hud.setStatus('playing', 60, true, null);
+      return out;
+    });
+  });
+  check(waits.length === n && waits.every((w) => w.says === 'Out until the next round' && w.inView), `${n} players: whoever is out reads why in their own view (${JSON.stringify(waits.map((w) => w.inView))})`);
+  if (n === 3) {
+    // A resize that changes nothing, with nobody moving: the map stays drawn. (Setting a canvas's size empties it.)
+    const still = await page.evaluate(() => new Promise((done) => {
+      const cv = document.getElementById('couch-panel-map');
+      const lit = () => {
+        const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+        let k = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 120) k++;
+        return k;
+      };
+      const before = lit();
+      window.dispatchEvent(new Event('resize'));
+      const drawn = window.__cs.view.scene.getFrameId() + 3;
+      const look = () => (window.__cs.view.scene.getFrameId() < drawn ? requestAnimationFrame(look) : done({ before, after: lit() }));
+      requestAnimationFrame(look);
+    }));
+    check(still.before > 500 && still.after === still.before, `three players: the shared map stays drawn after a resize that changes nothing, with nobody moving (${JSON.stringify(still)})`);
+    await compactLook(page, 3, [[1600, 900], [1280, 720]]);
+    await killCamInViews(page, 3);
+  }
+  if (n === 4) {
+    await compactFour(page);
+    await killCamInViews(page, 4);
+    // The render scale step (floorScale.ts): watched with four, not stepped here (a test page holds the governor at 0).
+    // Made to step, the screen draws at 75 % (leaving the match loads the page again: the setting's scale).
+    const scale = () => page.evaluate(() => window.__eng.getHardwareScalingLevel());
+    await page.evaluate(() => void (window.__eng = window.__cs.view.scene.getEngine()));
+    const before = { floor: await page.evaluate(() => window.__cs.floor()), scale: await scale() };
+    await page.evaluate(() => window.__cs.floorStepNext());
+    const stepped = await page.waitForFunction(() => Math.abs(window.__eng.getHardwareScalingLevel() - 1 / 0.75) < 0.01, null, { timeout: T(20000) }).then(() => true, () => false);
+    const after = { floor: await page.evaluate(() => window.__cs.floor()), scale: await scale() };
+    check(before.floor.watching && !before.floor.stepped && before.scale === 1 && stepped && after.floor.stepped, `4 players: missing the floor with every cut made steps the screen to 75 % render scale (${JSON.stringify({ before, stepped, after })})`);
+    // (A match too short to count, however long this machine took to come this far: with no vote on, one that counts
+    // gives the board's place to the results card 4 s after its end, sooner than a slow machine looks. CI, 2026-12-23.)
+    await page.evaluate(() => void (window.__cs.career().startedAt = performance.now()));
+    // (Its end is held in the same step: six seconds later the next match would be running, and no board.)
+    await sim(page, (m) => {
+      m.endMatch();
+      m.phaseEndTick = m.tick + 1200;
+    });
+    await winnerOnBoard(page, 'four players');
+  }
+  if (n === 3) {
+    // The match's end: the shared quarter stays dark under the board, with its map and words off (gone as a whole, it left
+    // a bright empty quarter).
+    await page.evaluate(() => void (window.__cs.career().startedAt = performance.now()));
+    await sim(page, (m) => {
+      m.endMatch();
+      m.phaseEndTick = m.tick + 1200;
+    });
+    await winnerOnBoard(page, 'three players');
+    const end = await page.evaluate(() => {
+      const seen = (e) => getComputedStyle(e).visibility;
+      const el = document.getElementById('couch-panel');
+      return { over: document.getElementById('hud').classList.contains('sb-final'), panel: seen(el), ground: getComputedStyle(el, '::after').backgroundColor, inside: [...el.children].map(seen) };
+    });
+    check(end.over && end.panel === 'visible' && end.ground === 'rgb(11, 15, 26)' && end.inside.length === 2 && end.inside.every((v) => v === 'hidden'), `three players: under the final board the shared quarter is dark and empty (${JSON.stringify(end)})`);
+  }
+  check(errs.length === 0, `${n} players: nothing went wrong on the page (${errs.slice(0, 3).join(' | ')})`);
+  await context.close();
 }
 
 /**
@@ -29233,6 +29443,45 @@ const holdPause = (page, ticks) =>
     if (ticks) globalThis.__pauseHold = setInterval(() => m.phase === 'intermission' && (m.phaseEndTick = m.tick + ticks), 50);
   }, ticks);
 
+/** The kill cam's box in each of three or four views: under the mode's line, clear of health and rounds, and of what the views share (it lay on the line in the lower views, on all three on a small window). */
+async function killCamInViews(page, n) {
+  const size = page.viewportSize();
+  const bad = [];
+  for (const [w, h] of [[1280, 720], [844, 390]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
+    // (A drawn frame at this size first. Then written, read and taken back in one step: the game writes the line every frame.)
+    bad.push(...(await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+      const out = [];
+      for (const [i, hud] of [window.__cs.hud, ...window.__couch.seats.map((s) => s.seat.hud)].entries()) {
+        const root = i ? document.querySelectorAll('.hud-seat')[i - 1] : document.getElementById('hud');
+        const line = root.querySelector('#mode-status');
+        const was = line.innerHTML;
+        // (With the mode's line and without one.)
+        for (const text of ['<span>Rescue the hostages</span><span>Round 2 of 7</span><span>3 alive</span>', '']) {
+          hud.setModeStatus(text);
+          hud.setKillCam({ name: 'Newt Calloway', color: '#3a8fe6', weapon: 'core.rifle', hp: 62, team: 1 });
+          const cam = root.querySelector('#killcam');
+          const [k, v] = [box(cam), box(root)];
+          const on = ['#mode-status', '#vitals', '#ammo', '#minimap', '.seat-role', '.seat-tag', '#four-strip', '#couch-panel'].filter((q) => {
+            const e = root.querySelector(q) ?? document.querySelector(q);
+            const o = e && box(e);
+            return o && o[2] > o[0] && Math.min(k[2], o[2]) - Math.max(k[0], o[0]) > 1 && Math.min(k[3], o[3]) - Math.max(k[1], o[1]) > 1;
+          });
+          if (on.length || k[2] <= k[0] || k[0] < v[0] || k[2] > v[2] || k[3] > v[3]) out.push({ at: `${innerWidth}x${innerHeight} view ${i + 1}${text ? '' : ', no line'}`, on, k });
+        }
+        hud.setKillCam(null);
+        hud.setModeStatus(was);
+      }
+      done(out);
+    }))))));
+  }
+  await page.setViewportSize(size);
+  await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
+  check(bad.length === 0, `${n} players: the kill cam's box is in each view, under the mode's line, clear of health and rounds and of what the views share (${JSON.stringify(bad)})`);
+}
+
 /**
  * Who won, and why, can be read over the final scoreboard (WINNER-BEHIND-BOARD: the banner stood behind the board): the
  * board's top line says it, whole, on the screen and clear of the awards and the vote, with and without either (the
@@ -29270,8 +29519,11 @@ async function winnerOnBoard(page, who) {
         const r = line?.getBoundingClientRect();
         // (Nothing of the HUD's own over the board: with four the score stood on its rows, and "Click to fight" on its top line.)
         // (A message of the end itself: put up for the look, as Zombies' "Overrun on wave 3" was.)
-        const over = (hud.classList.contains('hud-quads') ? ['#scorebar', '#four-strip', '#four-alert', '#feed', '.fight-hint', '#message'] : ['.fight-hint', '#message']).filter((q) => {
-          const el = hud.querySelector(q);
+        const over = (hud.classList.contains('hud-quads') ? ['#scorebar', '#four-strip', '#four-alert', '#feed', '.fight-hint', '#message', '.seat-tag', '.seat-role'] : ['.fight-hint', '#message', '.seat-tag', '.seat-role']).filter((q) => {
+          // (Three: the feed is in the shared quarter.)
+          const el = hud.querySelector(q) ?? document.querySelector(`#couch-panel ${q}`);
+          // (A player's number and side may stand there, under the board.)
+          if (q.startsWith('.seat-') && el && Number(getComputedStyle(el).zIndex) < 0) return false;
           if (!el || !el.offsetHeight || getComputedStyle(el).visibility === 'hidden') return false;
           const [e, b] = [el.getBoundingClientRect(), board.getBoundingClientRect()];
           return e.bottom > b.top && e.top < b.bottom && e.right > b.left && e.left < b.right;
@@ -29281,7 +29533,7 @@ async function winnerOnBoard(page, who) {
       }
       [hud.className, hud.style.cssText] = was;
       done({ says: banner.textContent, ...out });
-    }))), { one: 1, two: 2, four: 4 }[who.split(' ')[0]]);
+    }))), { one: 1, two: 2, three: 3, four: 4 }[who.split(' ')[0]]);
     check(!!seen.says && Object.entries(seen).every(([k, v]) => k === 'says' || v === true), `${who}, ${w}×${h}: the final scoreboard says who won and shows each of this screen's players, clear of the awards and the vote (${JSON.stringify(seen)})`);
   }
   await Promise.all(shots);
@@ -33833,7 +34085,7 @@ try {
   let open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, highshading: highshadingFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitdrive: splitdriveFlow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitbeds: splitbedsFlow, splitbedsapart: splitbedsapartFlow, splitsun: splitsunFlow, splitpose: splitposeFlow, splitposereverse: splitposereverseFlow, splitposeshadow: splitposeshadowFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editordress: editordressFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorfights: editorfightsFlow, editorenv: editorenvFlow, mapmakerRecovery: mapmakerRecoveryFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, highshading: highshadingFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, warmvariants: warmvariantsFlow, warmvariants2: warmvariants2Flow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, ...Object.fromEntries(COLOURVISION_FLOWS.map((name) => [name, colourvisionFlow(name)])), weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, splitscreen: splitscreenFlow, splitscreen2: splitscreen2Flow, splitscreen3: splitscreen3Flow, splitscreen4: splitscreen4Flow, splitscreen5: splitscreen5Flow, splitscreen6: splitscreen6Flow, splitdrive: splitdriveFlow, splitscreen7: splitscreen7Flow, splitscreen8: splitscreen8Flow, splitlamps: splitlampsFlow, splitwater: splitwaterFlow, splitbeds: splitbedsFlow, splitbedsapart: splitbedsapartFlow, splitsun: splitsunFlow, splitpose: splitposeFlow, splitposereverse: splitposereverseFlow, splitposeshadow: splitposeshadowFlow, splitscreen9: splitscreen9Flow, splitscreen10: splitscreen10Flow, splitscreen11: splitscreen11Flow, splitscreen12: splitscreen12Flow, testrange: testrangeFlow, progression: progressionFlow, intermissionvote: intermissionvoteFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow, oneplay: oneplayFlow, setupscreens: setupscreensFlow, sceneretention: sceneretentionFlow };
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];

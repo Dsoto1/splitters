@@ -81,9 +81,14 @@ describe('touch layout', () => {
     applyTouchLayout(root, { size: 'small', sizeChosen: true, opacity: 0.6, leftHanded: true }, 412);
     expect(props.get('--tc-scale')).toBe('0.85');
     expect(props.get('--tc-opacity')).toBe('0.6');
-    expect(classes.has('tc-left')).toBe(true);
+    expect([...classes].sort()).toEqual(['tc-left', 'tc-small']);
     applyTouchLayout(root, DEFAULT_TOUCH_LAYOUT, 412);
-    expect(classes.has('tc-left')).toBe(false);
+    expect([...classes]).toEqual([]);
+    applyTouchLayout(root, { ...DEFAULT_TOUCH_LAYOUT, size: 'large' }, 412);
+    expect([...classes]).toEqual(['tc-big']);
+    // Held back to Medium on a short screen: Medium's rules.
+    applyTouchLayout(root, { ...DEFAULT_TOUCH_LAYOUT, size: 'large' }, 320);
+    expect([...classes]).toEqual([]);
   });
 });
 

@@ -4,14 +4,26 @@ describe('hintKey', () => {
   it('shows the key with the keyboard and mouse, the controller button after a controller', async () => {
     let mode = 'kbm';
     vi.doMock('../src/inputMode.ts', () => ({ hintMode: () => mode }));
-    const { hintKey } = await import('../src/game/keyBindings.ts');
+    const { hintKey, ownKey } = await import('../src/game/keyBindings.ts');
     expect(hintKey('use')).toBe('F');
+    expect(ownKey('fireMode')).toBe('U');
     mode = 'pad';
     expect(hintKey('use')).toBe('RB');
     expect(hintKey('jump')).toBe('A');
     // No button for it: the key.
     expect(hintKey('fireMode')).toBe('U');
+    // The weapon panel's readouts: no key a controller can't press.
+    expect(ownKey('fireMode')).toBe('');
+    expect(ownKey('reload')).toBe('X');
     vi.doUnmock('../src/inputMode.ts');
+  });
+
+  it('a touch screen: its own buttons in the readouts, and nothing where it has none', async () => {
+    vi.resetModules();
+    vi.doMock('../src/touchDevice.ts', () => ({ isTouchDevice: () => true }));
+    const { ownKey } = await import('../src/game/keyBindings.ts');
+    expect(['aim', 'altFire', 'fireMode', 'reload'].map(ownKey)).toEqual(['Aim', '', '', 'Reload']);
+    vi.doUnmock('../src/touchDevice.ts');
   });
 
   it('goes by the first player\'s own device: another player\'s controller does not turn their hints into buttons', async () => {

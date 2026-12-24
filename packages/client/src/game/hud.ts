@@ -20,8 +20,9 @@ import { NIGHT_CUE_LOOKS } from './nightSightCue.ts';
 const HOLD_RING_R = 26;
 const HOLD_RING_LEN = 2 * Math.PI * HOLD_RING_R;
 import { reduceFlashing } from './reduceFlashing.ts';
-import { hintKey } from './keyBindings.ts';
+import { hintKey, ownKey } from './keyBindings.ts';
 import { EYE_BOX, eyeBoxShade, stepScopeFade } from './scopeFeel.ts';
+import { altHint } from './altHint.ts';
 import { feedLines } from './feedLimit.ts';
 import { insigniaSvg } from './insigniaSvg.ts';
 import { stripHtml, type Strip, type StripSeat, type StripTeam } from './fourStrip.ts';
@@ -528,7 +529,7 @@ export class Hud {
     const line = this.modeStatus;
     if (!line.firstChild) {
       this.modeStatusEnd = 0;
-      this.message.style.removeProperty('--under');
+      this.root.style.removeProperty('--under');
       // (No line, nothing to fit: the watch goes, so it doesn't outlive the match on the page's #hud: M01f.)
       this.release();
       return;
@@ -542,8 +543,8 @@ export class Hud {
     if (map && map.width > 0 && map.bottom > box.top + line.offsetTop) clear += map.left < box.left + box.width / 2 ? map.right - box.left : box.right - map.left;
     line.style.maxWidth = `${Math.max(200, Math.round(box.width - 2 * clear))}px`;
     this.modeStatusEnd = line.getBoundingClientRect().bottom - box.top;
-    // The message line stays under it (style.css #message): in a short view the status wraps to two rows.
-    this.message.style.setProperty('--under', `${Math.round(this.modeStatusEnd)}px`);
+    // What stands under it stays under it (style.css #message, #killcam): in a short view the status wraps to two rows.
+    this.root.style.setProperty('--under', `${Math.round(this.modeStatusEnd)}px`);
   }
 
   /** Where the mode's status line ends (px down this HUD; 0 with none). */
@@ -612,12 +613,12 @@ export class Hud {
     if (line.textContent !== text) line.textContent = text;
   }
 
-  /** Two or four on this screen (couch.ts): the compact HUD, with the match's own numbers and news once at the seam. */
+  /** More than one on this screen (couch.ts): the compact HUD, with the match's own numbers and news once at the seam. */
   get compact(): boolean {
     return this.root.classList.contains('hud-compact');
   }
 
-  /** Two and four players: the strip where the views meet (the first view's HUD holds it; fourStrip.ts). */
+  /** Several players on this screen: the strip where the views meet (the first view's HUD holds it; fourStrip.ts). */
   private lastStrip = '';
   setStrip(strip: Strip): void {
     const el = this.$('four-strip');
@@ -628,7 +629,7 @@ export class Hud {
     el.innerHTML = html;
   }
 
-  /** Two and four players: news of the match itself, once for everyone, under the strip (the first view's HUD holds it). */
+  /** Several players on this screen: news of the match itself, once for everyone, under the strip (the first view's HUD holds it). */
   private alertTimer = 0;
   matchAlert(text: string, seconds: number): void {
     const el = this.$('four-alert');
@@ -639,7 +640,7 @@ export class Hud {
     this.alertTimer = window.setTimeout(() => el.classList.remove('on'), seconds * 1000);
   }
 
-  /** Two and four players: beside the seat's number, its role this round (`role`), else its team, else its player's name. */
+  /** Several players on this screen: beside the seat's number, its role this round (`role`), else its team, else its player's name. */
   private lastRole = '';
   showRole(role: string | null): void {
     if (!this.compact) return;
@@ -652,7 +653,7 @@ export class Hud {
     el.innerHTML = html;
   }
 
-  /** Two and four players: the teams in the match's order, with their points and how many of each are up (null: no teams). */
+  /** Several players on this screen: the teams in the match's order, with their points and how many of each are up (null: no teams). */
   stripTeams(scores: readonly ScoreEntry[]): StripTeam[] | null {
     if (!this.teams) return null;
     const totals = this.teamTotals(scores);
@@ -662,13 +663,13 @@ export class Hud {
     });
   }
 
-  /** Two and four players: how many of everybody playing are up, of how many. */
+  /** Several players on this screen: how many of everybody playing are up, of how many. */
   stripUp(): [number, number] {
     const on = [...this.roster.values()].filter((p) => !p.sp);
     return [on.filter((p) => this.alive.get(p.slot)).length, on.length];
   }
 
-  /** Two and four players: this screen's player in `slot`, for the strip of a mode without teams. */
+  /** Several players on this screen: this screen's player in `slot`, for the strip of a mode without teams. */
   stripSeat(slot: number, scores: readonly ScoreEntry[], color: string): StripSeat {
     return { name: this.rosterName(slot), color, kills: scores.find((s) => s.s === slot)?.k ?? 0, alive: !!this.alive.get(slot) };
   }
@@ -793,14 +794,15 @@ export class Hud {
   setPlantHint(state: PlantHint | null): void {
     const row = this.$('plant-hint');
     if (!row) return;
-    const key = state ? `${state.ready}|${hintKey('reload')}` : '';
+    const reload = state ? this.keyOf('reload') : '';
+    const key = state ? `${state.ready}|${reload}` : '';
     if (row.dataset.k === key) return;
     row.dataset.k = key;
     row.hidden = !state;
     if (!state) return;
     row.classList.toggle('off', !state.ready);
     const { text, title } = plantHintText(state);
-    row.innerHTML = `${escapeHtml(text)}<kbd>${escapeHtml(hintKey('reload'))}</kbd>`;
+    row.innerHTML = `${escapeHtml(text)}<kbd>${escapeHtml(reload)}</kbd>`;
     row.title = title;
   }
 
@@ -865,10 +867,10 @@ export class Hud {
   setThrowable(t: { kind: string; count: number } | null, alive: boolean): void {
     const text = alive && t ? `${t.kind === 'mine' ? '◎' : '●'} ${t.count}` : '';
     if (this.throwEl.textContent !== text) this.throwEl.textContent = text;
-    setTitle(this.throwEl, t ? `${t.kind === 'mine' ? 'Proximity mines' : 'Grenades'} (hold ${hintKey('throw')} to aim, let go to throw)` : '');
+    setTitle(this.throwEl, t ? `${t.kind === 'mine' ? 'Proximity mines' : 'Grenades'} (hold ${this.keyOf('throw')} to aim, let go to throw)` : '');
   }
 
-  /** The name over the count. Two and four players show it, and the fire mode, only for a moment after either changes (`.named`; style.css, .hud-compact). */
+  /** The name over the count. Several players on one screen show it, and the fire mode, only for a moment after either changes (`.named`; style.css, .hud-compact). */
   private namedTimer = 0;
   private nameWeapon(name: string): void {
     if (this.weaponName.textContent === name) return;
@@ -918,7 +920,8 @@ export class Hud {
   private readonly fireModeEl = this.$('fire-mode');
   private lastFireMode = '';
   setFireMode(f: { label: string; mode: string; burst: { count: number } | null } | null, count = 1): void {
-    const key = f ? `${f.label}|${count}` : '';
+    const k = f ? this.keyOf('fireMode') : '';
+    const key = f ? `${f.label}|${count}|${k}` : '';
     if (key === this.lastFireMode) return;
     const switched = !!f && !!this.lastFireMode && this.lastFireMode.split('|')[0] !== f.label;
     this.lastFireMode = key;
@@ -928,7 +931,7 @@ export class Hud {
     }
     // Pips: one round for Single, the burst's count, a long bar for Auto; then the mode's name and its key.
     const pips = f.mode === 'auto' ? '<i class="auto"></i>' : '<i></i>'.repeat(f.burst?.count ?? 1);
-    this.fireModeEl.innerHTML = `<span class="pips">${pips}</span>${escapeHtml(f.label)}<kbd>${escapeHtml(hintKey('fireMode'))}</kbd>`;
+    this.fireModeEl.innerHTML = `<span class="pips">${pips}</span>${escapeHtml(f.label)}${k ? `<kbd>${escapeHtml(k)}</kbd>` : ''}`;
     // A short nudge on a switch (a size change only: nothing brightens, Reduce flashing or not).
     if (switched) {
       this.fireModeEl.classList.remove('switched');
@@ -955,8 +958,7 @@ export class Hud {
     const altDef = def?.alt;
     // A melee weapon's barrel loaded from a reserve (the Battle Axe): the counter shows its loads and shells.
     const barrel = !!def && def.magazine === 0 && !!altDef?.reload;
-    // (A second trigger that comes first, the Battle Axe's blunderbuss: right mouse does the weapon's own fire, named so.)
-    const altText = alive && altDef ? (altDef.first ? `RMB ${altDef.first}` : altDef.ammo === 'own' && !barrel ? `RMB ${altDef.label} · ${owned.get(held)?.[2] ?? 0}` : `RMB ${altDef.label}`) : '';
+    const altText = alive && def ? altHint(def, owned.get(held)?.[2] ?? 0, (a) => this.keyOf(a)) : '';
     if (this.altEl.textContent !== altText) this.altEl.textContent = altText;
     // (Two and four players: its rounds stay up, as a small number; what the second trigger does comes with the weapon's name.)
     const altLeft = alive && altDef?.ammo === 'own' && !barrel && !altDef.first ? String(owned.get(held)?.[2] ?? 0) : '';
@@ -1371,9 +1373,9 @@ export class Hud {
     window.setTimeout(() => line.remove(), 5000);
   }
 
-  /** The feed keeps its newest lines: 5, or 3 on a phone sideways (feedLimit.ts). */
+  /** The feed keeps its newest lines: 5, or 3 on a phone sideways or in a small window (feedLimit.ts). */
   private trimFeed(): void {
-    const keep = feedLines(isTouchDevice(), window.innerHeight);
+    const keep = feedLines(isTouchDevice(), window.innerHeight, this.root.classList.contains('hud-split') ? undefined : window.innerWidth);
     while (this.feed.children.length > keep) this.feed.lastChild?.remove();
   }
 
@@ -1462,6 +1464,10 @@ export class Hud {
   /** The use prompt (its key: F by default), and optionally a second key to show beside it (H: the vehicle camera). */
   /** What the Use prompt shows as its key: this player's own (a further player on the screen plays a controller: seatPlayer.ts). */
   useKey: () => string = () => hintKey('use');
+  /** The same for the weapon panel's hints (fire mode, planting a shield, throwing); '' where their controller has no button. */
+  keyOf(action: string): string {
+    return ownKey(action);
+  }
 
   setPrompt(text: string | null, denied = false, hint?: { key: string; text: string }): void {
     const use = text === null || denied ? '' : this.useKey();
