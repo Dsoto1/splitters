@@ -659,6 +659,54 @@
           }
         }
       ]
+    },
+    {
+      "id": "kit.roof.truss_bay",
+      "displayName": "Timber Truss Bay",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: one 8 m bay of a low open roof 24 m across, seen from inside: boards rising 2.1 m from the walls to the ridge, purlins and rafters under them, and one truss 3.2 m from the bay's middle (over the bay's buttress): a tie beam, a king post with struts, posts down the walls onto stone corbels, curved braces between. The foot is the corbels' foot, 3.6 m under the walls' top. The boards face down only: put a roof over them. Collides as nothing."
+      },
+      "size": [
+        23.4,
+        6.0,
+        8.0
+      ],
+      "collide": "none",
+      "bounds": "within",
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "vaultbay",
+        "shape": "truss",
+        "eaves": 3.65,
+        "ridge": 5.7,
+        "at": 3.2
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 40
+        },
+        {
+          "distance": 110
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "dark",
+          "seed": 35101,
+          "look": {
+            "boards": "#5b3f29",
+            "beam": "#35241a",
+            "stone": "#b8ad98"
+          }
+        }
+      ]
     }
   ]
 }
