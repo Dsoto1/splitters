@@ -20,7 +20,13 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - Branch `wip/fix-parked-creep` from main ff4c4b8e1. Files: `packages/shared/src/sim/wheelPhysics.ts` and a new test beside `drivePhysics.test.ts`; one CHANGELOG line.
 - First the cause, on Coldwater Gulch's two buggies; then the smallest mend. A driven vehicle keeps running tick for tick as today, a pushed or blasted empty one still moves, one whose driver jumped out still coasts; all 47 parked ones stay within 2 cm in 20 s on their own slopes.
 - No check and no prepush before the lead says so. Rides a gameplay round after the next.
-- **Built: f5f8fc972.** Result: docs/coordination/2026-12-24-parked-creep/.
+- **Built: c0f104a26** (f5f8fc972 with two test cases moved onto a slope of their own). Result: docs/coordination/2026-12-24-parked-creep/.
+
+## Claim (2026-12-24 12:10 UTC, lane B core-feel session, by the lead; it was the weapons session's, not begun): MOUNT-FLASH, a mounted gun's flash and tracer start at the gunner's hands
+
+- Branch `wip/fix-mount-flash`. Files: `packages/client/src/game/view.ts` only `remoteFlash`, `muzzleOf`, `kick` and what they read for a mounted gun's muzzle; `packages/client/src/game/session.ts` only the shot events' `muzzleNow`/`remoteFlash` lines; tests; one CHANGELOG line. Not the perf session's places (`prepareMatch`, `prewarm`, the stand-in in `createAvatar`).
+- First the look: a vehicle's turret and a placed gun, from the side and the front, by day and in the dark; then the smallest mend. Hits, damage, sounds, the first-person view at the gun and every gun that isn't mounted stay.
+- No check and no prepush before the lead says so.
 
 ## Claim (2026-12-24 07:58 UTC, lane B's lead for the core-feel session): DOOR-SLITS, light shines through the joints of the game's plank door (QUEUE, Bugs)
 - **Files:** `packages/client/src/game/scenarioVisuals.ts`, only how the leaves of the plank door and the arched door are put together (their boards touch), and any other door there drawn the same way; one line in CHANGELOG.md; a page with pictures under docs/. No map format number, no shared or hub file, no new mesh. From main 01958a957; pictures on High and Low after the climb's bot matches (about 09:20 UTC). Rides the drawing round after 57ddd643c.

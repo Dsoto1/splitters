@@ -1,6 +1,6 @@
 # Parked buggies creep (PARKED-CREEP)
 
-Core-feel, 24 December 2026. Found while looking for the `vehicles` flow's cause; mended on `wip/fix-parked-creep` f5f8fc972.
+Core-feel, 24 December 2026. Found while looking for the `vehicles` flow's cause; mended on `wip/fix-parked-creep` c0f104a26.
 
 `drivePhysics.test.ts` says a parked, empty vehicle "stays exactly where it is", and tests it on a flat strip. On gentle slopes it
 does not. Every map in maps/ with vehicles driven as rigid bodies (47 parked and empty ones), after 3 s to settle, over the next 20 s of a
