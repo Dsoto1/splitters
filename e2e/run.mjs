@@ -20952,21 +20952,23 @@ async function grabStill(page, frameMs) {
 }
 
 /**
- * The share of pixels of two stills that differ (any channel by more than `tol`), within `rect` ([x0, y0, x1, y1]:
- * the whole still by default) but outside the bottom-right quarter (the gun in your hands, which sways).
+ * Of two stills, within `rects` (each [x0, y0, x1, y1]) but outside the bottom-right quarter (the gun in your hands,
+ * which sways): how many pixels were compared, and how many differ (any channel by more than `tol`).
  */
-function stillDiff(a, b, rect = [0, 0, a.w, a.h], tol = 10) {
+function stillDiff(a, b, rects, tol = 10) {
   let n = 0;
   let changed = 0;
-  for (let y = rect[1]; y < rect[3]; y++) {
-    for (let x = rect[0]; x < rect[2]; x++) {
-      if (x > a.w * 0.5 && y > a.h * 0.45) continue;
-      const i = (y * a.w + x) * 4;
-      n++;
-      if (Math.abs(a.px[i] - b.px[i]) > tol || Math.abs(a.px[i + 1] - b.px[i + 1]) > tol || Math.abs(a.px[i + 2] - b.px[i + 2]) > tol) changed++;
+  for (const [x0, y0, x1, y1] of rects) {
+    for (let y = y0; y < y1; y++) {
+      for (let x = x0; x < x1; x++) {
+        if (x > a.w * 0.5 && y > a.h * 0.45) continue;
+        const i = (y * a.w + x) * 4;
+        n++;
+        if (Math.abs(a.px[i] - b.px[i]) > tol || Math.abs(a.px[i + 1] - b.px[i + 1]) > tol || Math.abs(a.px[i + 2] - b.px[i + 2]) > tol) changed++;
+      }
     }
   }
-  return changed / n;
+  return { n, changed };
 }
 
 const flashingFlow = (part) => async (browser) => {
@@ -21205,35 +21207,35 @@ const FLASHING_DAY = {
       }
       let runs = 0;
       /**
-       * Where the shelves are on the screen, in pixels: their bodies from 0.6 m up (over the grass, which sways in the
-       * wind as the trees do: only the shelves are compared), from the camera's view and projection.
+       * Where the shelves are on the screen, in pixels, each by itself: the middle panel its goods stand against (1.88 m
+       * wide, 2 m high, nothing to see through), from 0.6 m up (over the grass, which sways in the wind as the trees do:
+       * only the shelves are compared), from the camera's view and projection. Until 2026-12-24 it was one box round the
+       * row: the trees behind showed between two shelves and over their tops, and their own levels of detail differ
+       * walking in and out. Always the same 2 pixels of 1,012 differed, where 2 pass, all of them in a gap; three new
+       * pieces in MapMaker's palette moved the trees, and it was 3 (docs/FLAKES.md, "shelffade").
        */
-      const shelfRect = () =>
+      const shelfRects = () =>
         page.evaluate(() => {
           const v = window.__cs.view;
           const scene = v.scene;
           const m = scene.getTransformMatrix().m;
           const eng = scene.getEngine();
           const [w, h] = [eng.getRenderWidth(), eng.getRenderHeight()];
-          let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+          const rects = [];
           for (const [, n] of v.props) {
             if (!n.name.startsWith('prop_day_shelf_')) continue;
-            for (const dx of [-0.9, 0.9]) {
-              for (const dz of [-0.8, 0.8]) {
-                for (const y of [0.6, 1.95]) {
-                  const p = [n.position.x + dx, y, n.position.z + dz];
-                  const cw = p[0] * m[3] + p[1] * m[7] + p[2] * m[11] + m[15];
-                  if (cw <= 0.1) continue;
-                  const sx = ((p[0] * m[0] + p[1] * m[4] + p[2] * m[8] + m[12]) / cw + 1) * 0.5 * w;
-                  const sy = (1 - (p[0] * m[1] + p[1] * m[5] + p[2] * m[9] + m[13]) / cw) * 0.5 * h;
-                  [x0, y0, x1, y1] = [Math.min(x0, sx), Math.min(y0, sy), Math.max(x1, sx), Math.max(y1, sy)];
-                }
-              }
-            }
+            const at = (dx, y) => {
+              const p = [n.position.x + dx, y, n.position.z - 0.15];
+              const cw = p[0] * m[3] + p[1] * m[7] + p[2] * m[11] + m[15];
+              return cw <= 0.1 ? null : [((p[0] * m[0] + p[1] * m[4] + p[2] * m[8] + m[12]) / cw + 1) * 0.5 * w, (1 - (p[0] * m[1] + p[1] * m[5] + p[2] * m[9] + m[13]) / cw) * 0.5 * h];
+            };
+            const [tl, tr, bl, br] = [at(-0.9, 1.95), at(0.9, 1.95), at(-0.9, 0.6), at(0.9, 0.6)];
+            if (!tl || !tr || !bl || !br) continue;
+            // (Rounded in: only pixels wholly on the shelf.)
+            const r = [Math.max(0, Math.ceil(Math.max(tl[0], bl[0]))), Math.max(0, Math.ceil(Math.max(tl[1], tr[1]))), Math.min(w, Math.floor(Math.min(tr[0], br[0]))), Math.min(h, Math.floor(Math.min(bl[1], br[1])))];
+            if (r[2] > r[0] && r[3] > r[1]) rects.push(r);
           }
-          // (Rounded in: only pixels wholly on the shelves. Rounded out, the top row was the trees behind them, whose
-          // own levels of detail differ walking in and out.)
-          return [Math.max(0, Math.ceil(x0)), Math.max(0, Math.ceil(y0)), Math.min(w, Math.floor(x1)), Math.min(h, Math.floor(y1))];
+          return rects;
         });
       /** Walk (2 m a frame, so it is a walk and not a jump: game/propBatches.ts JUMP) from z `a` to `b`. */
       const go = async (a, b) => {
@@ -21262,7 +21264,7 @@ const FLASHING_DAY = {
         for (const s of spots) {
           await to(s);
           thrown.push(...(await step(12)));
-          rects.push(await shelfRect());
+          rects.push(await shelfRects());
           camsIn.push(await camAt());
           const g = await grabStill(page, frameMs);
           thrown.push(...g.thrown);
@@ -21278,7 +21280,8 @@ const FLASHING_DAY = {
           out.unshift(g.still);
         }
         const ok = into.every(Boolean) && out.every(Boolean);
-        const diffs = ok ? spots.map((_, i) => +stillDiff(into[i], out[i], rects[i]).toFixed(5)) : [];
+        const each = ok ? spots.map((_, i) => stillDiff(into[i], out[i], rects[i])) : [];
+        const diffs = each.map((d) => +(d.changed / d.n).toFixed(5));
         if (ok) {
           const { PNG } = await import('pngjs');
           const { w, h } = into[0];
@@ -21332,7 +21335,7 @@ const FLASHING_DAY = {
         // Each pair taken from the same place (within a millimetre), standing on the ground, nothing being eased.
         const cams = [...camsIn, ...camsOut];
         const placed = cams.every((c) => c.grounded && c.eased === 0) && camsIn.every((c, i) => c.eye.every((x, k) => Math.abs(x - camsOut[i].eye[k]) <= 0.001));
-        return { diffs, rects, thrown: thrown.length, placed, ...(placed ? {} : { camsIn, camsOut }) };
+        return { diffs, pixels: each.map((d) => d.n), shelves: rects.map((r) => r.length), thrown: thrown.length, placed, ...(placed ? {} : { camsIn, camsOut }) };
       };
       return {
         name: 'shelffade',
@@ -21384,8 +21387,8 @@ const FLASHING_DAY = {
           return { ...log, floor, stand, floorSpread, stills: await stills() };
         },
         // On flat ground, standing on it (a body's rest over the ground: centimetres); fades both ways for the ten shelves (some 20), none near; the stills taken from the same
-        // places, standing, and the same (under 0.2 % of the picture).
-        sees: (_on, s) => s.floorSpread <= 0.01 && s.stand >= s.floor && s.stand - s.floor < 0.05 && s.stills.placed && s.seen >= 300 && s.near === 0 && s.fading > 0 && s.fades >= 10 && s.stills.diffs.length === 3 && s.stills.diffs.every((d) => d < 0.002) && s.stills.thrown === 0,
+        // places, standing, and the same (under 0.2 % of the shelves' pixels, some hundreds of them at each spot).
+        sees: (_on, s) => s.floorSpread <= 0.01 && s.stand >= s.floor && s.stand - s.floor < 0.05 && s.stills.placed && s.seen >= 300 && s.near === 0 && s.fading > 0 && s.fades >= 10 && s.stills.diffs.length === 3 && s.stills.diffs.every((d) => d < 0.002) && s.stills.pixels.every((n) => n >= 500) && s.stills.thrown === 0,
         after: () =>
           page.evaluate(() => {
             const dc = window.__cs.view.dayCycle;
