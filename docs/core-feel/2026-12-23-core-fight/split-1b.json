@@ -1,0 +1,885 @@
+{
+ "rows": [
+  {
+   "mode": "split",
+   "calm": true,
+   "who": "player 1, first person",
+   "act": "plant",
+   "said": [
+    "plant"
+   ],
+   "queue": 32,
+   "the shared screen": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 0
+    },
+    "clips": [
+     "interact"
+    ],
+    "others": [],
+    "flash": [],
+    "picture": [],
+    "sound": [],
+    "word": [],
+    "kicks": []
+   }
+  },
+  {
+   "mode": "split",
+   "calm": true,
+   "who": "player 1, third person",
+   "act": "plant",
+   "said": [
+    "plant"
+   ],
+   "queue": 32,
+   "the shared screen": {
+    "body": {
+     "third": true,
+     "hidden": false,
+     "there": true,
+     "metres": 3.1
+    },
+    "clips": [
+     "interact"
+    ],
+    "others": [],
+    "flash": [],
+    "picture": [],
+    "sound": [],
+    "word": [],
+    "kicks": []
+   }
+  },
+  {
+   "mode": "split",
+   "calm": true,
+   "who": "player 1, first person",
+   "act": "swap 1",
+   "said": [
+    "shot"
+   ],
+   "queue": 32,
+   "the shared screen": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 0
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [],
+    "flash": [
+     "p0"
+    ],
+    "picture": [
+     "avatar_0_flashRig",
+     "muzzleFlashRig"
+    ],
+    "sound": [
+     "fire.pistol own"
+    ],
+    "word": [],
+    "kicks": [
+     "core.pistol"
+    ]
+   }
+  },
+  {
+   "mode": "split",
+   "calm": true,
+   "who": "player 1, first person",
+   "act": "swap 2",
+   "said": [
+    "shot"
+   ],
+   "queue": 32,
+   "the shared screen": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 0
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [],
+    "flash": [
+     "p0"
+    ],
+    "picture": [
+     "avatar_0_flashRig",
+     "muzzleFlashRig"
+    ],
+    "sound": [
+     "fire.pistol own"
+    ],
+    "word": [],
+    "kicks": [
+     "core.pistol"
+    ]
+   }
+  },
+  {
+   "mode": "split",
+   "calm": true,
+   "who": "player 1, first person",
+   "act": "swap 3",
+   "said": [
+    "shot"
+   ],
+   "queue": 32,
+   "the shared screen": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 0
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [],
+    "flash": [
+     "p0"
+    ],
+    "picture": [
+     "avatar_0_flashRig",
+     "muzzleFlashRig"
+    ],
+    "sound": [
+     "fire.pistol own"
+    ],
+    "word": [],
+    "kicks": [
+     "core.pistol"
+    ]
+   }
+  },
+  {
+   "mode": "split",
+   "calm": true,
+   "who": "player 1, first person",
+   "act": "swap 4",
+   "said": [
+    "shot"
+   ],
+   "queue": 32,
+   "the shared screen": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 0
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [],
+    "flash": [
+     "p0"
+    ],
+    "picture": [
+     "avatar_0_flashRig",
+     "muzzleFlashRig"
+    ],
+    "sound": [
+     "fire.pistol own"
+    ],
+    "word": [],
+    "kicks": [
+     "core.pistol"
+    ]
+   }
+  },
+  {
+   "mode": "split",
+   "calm": true,
+   "who": "player 1, first person",
+   "act": "swap 5",
+   "said": [
+    "shot"
+   ],
+   "queue": 32,
+   "the shared screen": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 0
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [],
+    "flash": [
+     "p0"
+    ],
+    "picture": [
+     "avatar_0_flashRig",
+     "muzzleFlashRig"
+    ],
+    "sound": [
+     "fire.pistol own"
+    ],
+    "word": [],
+    "kicks": [
+     "core.pistol"
+    ]
+   }
+  },
+  {
+   "mode": "split",
+   "calm": true,
+   "who": "player 1, first person",
+   "act": "swap 6",
+   "said": [
+    "shot"
+   ],
+   "queue": 32,
+   "the shared screen": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 0
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [],
+    "flash": [
+     "p0"
+    ],
+    "picture": [
+     "avatar_0_flashRig",
+     "muzzleFlashRig"
+    ],
+    "sound": [
+     "fire.pistol own"
+    ],
+    "word": [],
+    "kicks": [
+     "core.pistol"
+    ]
+   }
+  },
+  {
+   "mode": "split",
+   "calm": true,
+   "who": "player 1, first person",
+   "act": "swap 7",
+   "said": [
+    "shot"
+   ],
+   "queue": 32,
+   "the shared screen": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 0
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [],
+    "flash": [
+     "p0"
+    ],
+    "picture": [
+     "avatar_0_flashRig",
+     "muzzleFlashRig"
+    ],
+    "sound": [
+     "fire.pistol own"
+    ],
+    "word": [],
+    "kicks": [
+     "core.pistol"
+    ]
+   }
+  },
+  {
+   "mode": "split",
+   "calm": true,
+   "who": "player 1, first person",
+   "act": "swap 8",
+   "said": [
+    "shot"
+   ],
+   "queue": 32,
+   "the shared screen": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 0
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [],
+    "flash": [
+     "p0"
+    ],
+    "picture": [
+     "avatar_0_flashRig",
+     "muzzleFlashRig"
+    ],
+    "sound": [
+     "fire.pistol own"
+    ],
+    "word": [],
+    "kicks": [
+     "core.pistol"
+    ]
+   }
+  },
+  {
+   "mode": "split",
+   "calm": true,
+   "who": "player 1, first person",
+   "act": "swap 9",
+   "said": [
+    "shot"
+   ],
+   "queue": 32,
+   "the shared screen": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 0
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [],
+    "flash": [
+     "p0"
+    ],
+    "picture": [
+     "avatar_0_flashRig",
+     "muzzleFlashRig"
+    ],
+    "sound": [
+     "fire.pistol own"
+    ],
+    "word": [],
+    "kicks": [
+     "core.pistol"
+    ]
+   }
+  },
+  {
+   "mode": "split",
+   "calm": true,
+   "who": "player 1, first person",
+   "act": "swap 10",
+   "said": [
+    "shot"
+   ],
+   "queue": 32,
+   "the shared screen": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 0
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [],
+    "flash": [
+     "p0"
+    ],
+    "picture": [
+     "avatar_0_flashRig",
+     "muzzleFlashRig"
+    ],
+    "sound": [
+     "fire.pistol own"
+    ],
+    "word": [],
+    "kicks": [
+     "core.pistol"
+    ]
+   }
+  },
+  {
+   "mode": "split",
+   "calm": true,
+   "who": "player 2, first person",
+   "act": "plant",
+   "said": [],
+   "queue": 32,
+   "the shared screen": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 3.2
+    },
+    "clips": [],
+    "others": [],
+    "flash": [],
+    "picture": [],
+    "sound": [],
+    "word": [],
+    "kicks": []
+   }
+  },
+  {
+   "mode": "split",
+   "calm": true,
+   "who": "player 2, third person",
+   "act": "plant",
+   "said": [],
+   "queue": 32,
+   "the shared screen": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 3.2
+    },
+    "clips": [],
+    "others": [],
+    "flash": [],
+    "picture": [],
+    "sound": [],
+    "word": [],
+    "kicks": []
+   }
+  },
+  {
+   "mode": "split",
+   "calm": true,
+   "who": "player 2, first person",
+   "act": "swap 1",
+   "said": [
+    "shot"
+   ],
+   "queue": 32,
+   "the shared screen": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 3.2
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [],
+    "flash": [
+     "p2"
+    ],
+    "picture": [
+     "avatar_2_flashRig",
+     "muzzleFlashRig2"
+    ],
+    "sound": [
+     "fire.pistol own"
+    ],
+    "word": [
+     {
+      "gun": "core.pistol",
+      "inHand": "core.pistol",
+      "shown": true
+     }
+    ],
+    "kicks": [
+     "core.pistol"
+    ]
+   }
+  },
+  {
+   "mode": "split",
+   "calm": true,
+   "who": "player 2, first person",
+   "act": "swap 2",
+   "said": [
+    "shot"
+   ],
+   "queue": 32,
+   "the shared screen": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 3.2
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [],
+    "flash": [
+     "p2"
+    ],
+    "picture": [
+     "avatar_2_flashRig",
+     "muzzleFlashRig2"
+    ],
+    "sound": [
+     "fire.pistol own"
+    ],
+    "word": [
+     {
+      "gun": "core.pistol",
+      "inHand": "core.pistol",
+      "shown": true
+     }
+    ],
+    "kicks": [
+     "core.pistol"
+    ]
+   }
+  },
+  {
+   "mode": "split",
+   "calm": true,
+   "who": "player 2, first person",
+   "act": "swap 3",
+   "said": [
+    "shot"
+   ],
+   "queue": 32,
+   "the shared screen": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 3.2
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [],
+    "flash": [
+     "p2"
+    ],
+    "picture": [
+     "avatar_2_flashRig",
+     "muzzleFlashRig2"
+    ],
+    "sound": [
+     "fire.pistol own"
+    ],
+    "word": [
+     {
+      "gun": "core.pistol",
+      "inHand": "core.pistol",
+      "shown": true
+     }
+    ],
+    "kicks": [
+     "core.pistol"
+    ]
+   }
+  },
+  {
+   "mode": "split",
+   "calm": true,
+   "who": "player 2, first person",
+   "act": "swap 4",
+   "said": [
+    "shot"
+   ],
+   "queue": 32,
+   "the shared screen": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 3.2
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [],
+    "flash": [
+     "p2"
+    ],
+    "picture": [
+     "avatar_2_flashRig",
+     "muzzleFlashRig2"
+    ],
+    "sound": [
+     "fire.pistol own"
+    ],
+    "word": [
+     {
+      "gun": "core.pistol",
+      "inHand": "core.pistol",
+      "shown": true
+     }
+    ],
+    "kicks": [
+     "core.pistol"
+    ]
+   }
+  },
+  {
+   "mode": "split",
+   "calm": true,
+   "who": "player 2, first person",
+   "act": "swap 5",
+   "said": [
+    "shot"
+   ],
+   "queue": 32,
+   "the shared screen": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 3.2
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [],
+    "flash": [
+     "p2"
+    ],
+    "picture": [
+     "avatar_2_flashRig",
+     "muzzleFlashRig2"
+    ],
+    "sound": [
+     "fire.pistol own"
+    ],
+    "word": [
+     {
+      "gun": "core.pistol",
+      "inHand": "core.pistol",
+      "shown": true
+     }
+    ],
+    "kicks": [
+     "core.pistol"
+    ]
+   }
+  },
+  {
+   "mode": "split",
+   "calm": true,
+   "who": "player 2, first person",
+   "act": "swap 6",
+   "said": [
+    "shot"
+   ],
+   "queue": 32,
+   "the shared screen": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 3.2
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [],
+    "flash": [
+     "p2"
+    ],
+    "picture": [
+     "avatar_2_flashRig",
+     "muzzleFlashRig2"
+    ],
+    "sound": [
+     "fire.pistol own"
+    ],
+    "word": [
+     {
+      "gun": "core.pistol",
+      "inHand": "core.pistol",
+      "shown": true
+     }
+    ],
+    "kicks": [
+     "core.pistol"
+    ]
+   }
+  },
+  {
+   "mode": "split",
+   "calm": true,
+   "who": "player 2, first person",
+   "act": "swap 7",
+   "said": [
+    "shot"
+   ],
+   "queue": 32,
+   "the shared screen": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 3.2
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [],
+    "flash": [
+     "p2"
+    ],
+    "picture": [
+     "avatar_2_flashRig",
+     "muzzleFlashRig2"
+    ],
+    "sound": [
+     "fire.pistol own"
+    ],
+    "word": [
+     {
+      "gun": "core.pistol",
+      "inHand": "core.pistol",
+      "shown": true
+     }
+    ],
+    "kicks": [
+     "core.pistol"
+    ]
+   }
+  },
+  {
+   "mode": "split",
+   "calm": true,
+   "who": "player 2, first person",
+   "act": "swap 8",
+   "said": [
+    "shot"
+   ],
+   "queue": 32,
+   "the shared screen": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 3.2
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [],
+    "flash": [
+     "p2"
+    ],
+    "picture": [
+     "avatar_2_flashRig",
+     "muzzleFlashRig2"
+    ],
+    "sound": [
+     "fire.pistol own"
+    ],
+    "word": [
+     {
+      "gun": "core.pistol",
+      "inHand": "core.pistol",
+      "shown": true
+     }
+    ],
+    "kicks": [
+     "core.pistol"
+    ]
+   }
+  },
+  {
+   "mode": "split",
+   "calm": true,
+   "who": "player 2, first person",
+   "act": "swap 9",
+   "said": [
+    "shot"
+   ],
+   "queue": 32,
+   "the shared screen": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 3.2
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [],
+    "flash": [
+     "p2"
+    ],
+    "picture": [
+     "avatar_2_flashRig",
+     "muzzleFlashRig2"
+    ],
+    "sound": [
+     "fire.pistol own"
+    ],
+    "word": [
+     {
+      "gun": "core.pistol",
+      "inHand": "core.pistol",
+      "shown": true
+     }
+    ],
+    "kicks": [
+     "core.pistol"
+    ]
+   }
+  },
+  {
+   "mode": "split",
+   "calm": true,
+   "who": "player 2, first person",
+   "act": "swap 10",
+   "said": [
+    "shot"
+   ],
+   "queue": 32,
+   "the shared screen": {
+    "body": {
+     "third": false,
+     "hidden": false,
+     "there": true,
+     "metres": 3.2
+    },
+    "clips": [
+     "shoot"
+    ],
+    "others": [],
+    "flash": [
+     "p2"
+    ],
+    "picture": [
+     "avatar_2_flashRig",
+     "muzzleFlashRig2"
+    ],
+    "sound": [
+     "fire.pistol own"
+    ],
+    "word": [
+     {
+      "gun": "core.pistol",
+      "inHand": "core.pistol",
+      "shown": true
+     }
+    ],
+    "kicks": [
+     "core.pistol"
+    ]
+   }
+  }
+ ],
+ "errors": []
+}

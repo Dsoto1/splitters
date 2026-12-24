@@ -1,0 +1,30 @@
+backwoods                water 976 shallower than 0.25 255 of it over 3 m from a shore 252 water_115 252 m² about -2,-47
+capitol_mall             water 368 shallower than 0.25 0 of it over 3 m from a shore 0 
+cedar_lane               water 43 shallower than 0.25 4 of it over 3 m from a shore 4 water_040 4 m² about 16,6
+eagle_spires             water 16 shallower than 0.25 0 of it over 3 m from a shore 0 
+iron_coast               water 55685 shallower than 0.25 473 of it over 3 m from a shore 0 
+iron_tide                water 57605 shallower than 0.25 0 of it over 3 m from a shore 0 
+ironhold_prison          water 140 shallower than 0.25 0 of it over 3 m from a shore 0 
+maple_court              water 53 shallower than 0.25 0 of it over 3 m from a shore 0 
+market_town              water 489 shallower than 0.25 75 of it over 3 m from a shore 75 water_stream 75 m² about 0,-23
+neon_galleria            water 34 shallower than 0.25 0 of it over 3 m from a shore 0 
+norman_shores            water 89427 shallower than 0.25 131 of it over 3 m from a shore 5 water_001 5 m² about -18,68
+obsidian_orb             water 88 shallower than 0.25 0 of it over 3 m from a shore 0 
+pantry_raid              water 141 shallower than 0.25 0 of it over 3 m from a shore 0 
+pharaohs_reach           water 3068 shallower than 0.25 256 of it over 3 m from a shore 256 water_065 256 m² about 36,52
+primeval_park            water 51914 shallower than 0.25 183 of it over 3 m from a shore 0 
+razor_edge               water 383 shallower than 0.25 10 of it over 3 m from a shore 10 water_057 10 m² about 0,-35
+saltmarsh_harbor         water 3891 shallower than 0.25 51 of it over 3 m from a shore 0 
+serene_city              water 86 shallower than 0.25 0 of it over 3 m from a shore 0 
+serpent_gorge            water 993 shallower than 0.25 3 of it over 3 m from a shore 0 
+shingle_point            water 14536 shallower than 0.25 1100 of it over 3 m from a shore 1000 water_001 1000 m² about 0,-87
+sky_islands              water 64 shallower than 0.25 0 of it over 3 m from a shore 0 
+st_johns                 water 220 shallower than 0.25 0 of it over 3 m from a shore 0 
+sunken_kingdom           water 3309 shallower than 0.25 103 of it over 3 m from a shore 0 
+sunstone_crag            water 0 shallower than 0.25 0 of it over 3 m from a shore 0 
+test_coverage            water 664 shallower than 0.25 0 of it over 3 m from a shore 0 
+the_spillway             water 70738 shallower than 0.25 335 of it over 3 m from a shore 4 water_d3127isj2f 4 m² about 0,131
+training_range           water 2 shallower than 0.25 0 of it over 3 m from a shore 0 
+underdrain               water 3621 shallower than 0.25 101 of it over 3 m from a shore 0 
+verdant_ziggurat         water 211 shallower than 0.25 38 of it over 3 m from a shore 33 water_042 33 m² about 31,9
+vinefall_sanctum         water 432 shallower than 0.25 18 of it over 3 m from a shore 8 water_8qukscw57c 2 m² about 14,45; water_9uzi0d41tb 2 m² about -15,-46; water_jetkop37rj 2 m² about 17,-46

@@ -213,10 +213,10 @@ line. Now:
   last model on the map, those props missing meanwhile).
 - `?perfoff=propfade` puts the swap and the map's load order back.
 
-The check: the flicker check's `shelffade` moment (flashing4) walks from 22 m of a row of shelves out to 50 m and back:
+The check: the flicker check's `shelffade` moment (flashing13) walks from 22 m of a row of shelves out to 50 m and back:
 fades both ways past the line, none within 20 m, no flicker; then walks in to 19, 12 and 6 m and out again, and the
-picture at each spot on the way in and on the way out must be the same within the shelves (under 0.2 % of their pixels;
-saved as `prop-fade-stills-on.png`). `E2E_PROP_FADE_STRIP=1` also saves a zoomed frame strip of the shelves coming back
+picture at each spot on the way in and on the way out must be the same within the shelves (under 0.2 % of their pixels,
+each shelf by itself and never what shows between two of them; saved as `prop-fade-stills-on.png`). `E2E_PROP_FADE_STRIP=1` also saves a zoomed frame strip of the shelves coming back
 to full detail at a sprint (`prop-fade-walk-fade.png`; with `E2E_FLASH_QUERY=&perfoff=propfade`, the swap as it was:
 `prop-fade-walk-swap.png`).
 

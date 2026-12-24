@@ -24,6 +24,7 @@ import { hintKey } from './keyBindings.ts';
 import { EYE_BOX, eyeBoxShade, stepScopeFade } from './scopeFeel.ts';
 import { feedLines } from './feedLimit.ts';
 import { insigniaSvg } from './insigniaSvg.ts';
+import { stripHtml, type Strip, type StripSeat, type StripTeam } from './fourStrip.ts';
 import { teamSymbolSvg, teamTag } from './teamSymbols.ts';
 import { emblemSvg } from './emblemSvg.ts';
 import { RankBook } from './rankBook.ts';
@@ -322,7 +323,7 @@ export class Hud {
       const def = CLASS_DEFS[id];
       const b = document.createElement('button');
       b.className = [i === menu.current ? 'on' : '', i === menu.next && menu.next !== menu.current ? 'next' : '', menu.full[i] ? 'full' : '', i === menu.cursor ? 'cur' : ''].filter(Boolean).join(' ');
-      b.innerHTML = `<kbd>${i + 1}</kbd><b>${escapeHtml(def.name)}</b>${i === menu.fav ? ' <span class="fav" title="Your favourite class (Profile)">★</span>' : ''} · ${def.role} · ${def.health} HP${i === menu.current ? ' · <em>playing</em>' : i === menu.next ? ' · <em>next</em>' : menu.full[i] ? ' · full' : ''}<small>${escapeHtml(def.blurb)}</small>`;
+      b.innerHTML = `<kbd>${i + 1}</kbd><b>${escapeHtml(def.name)}</b>${i === menu.fav ? ' <span class="fav" title="Your favourite class (Profile)">★</span>' : ''}<span class="cl-what"><span class="cl-dot"> · </span>${def.role} · ${def.health} HP${i === menu.current ? ' · <em>playing</em>' : i === menu.next ? ' · <em>next</em>' : menu.full[i] ? ' · full' : ''}</span><small>${escapeHtml(def.blurb)}</small>`;
       b.addEventListener('click', (e) => {
         e.stopPropagation();
         menu.pick(i);
@@ -609,6 +610,67 @@ export class Hud {
     if (line.textContent !== text) line.textContent = text;
   }
 
+  /** Exactly four on this screen (couch.ts): the compact HUD, with the match's own numbers and news once at the seam. */
+  get four(): boolean {
+    return this.root.classList.contains('hud-four');
+  }
+
+  /** Four players: the strip where the views meet (the first view's HUD holds it; fourStrip.ts). */
+  private lastStrip = '';
+  setStrip(strip: Strip): void {
+    const el = this.$('four-strip');
+    if (!el) return;
+    const html = stripHtml(strip);
+    if (html === this.lastStrip && el.firstChild) return;
+    this.lastStrip = html;
+    el.innerHTML = html;
+  }
+
+  /** Four players: news of the match itself, once for everyone, under the strip (the first view's HUD holds it). */
+  private alertTimer = 0;
+  matchAlert(text: string, seconds: number): void {
+    const el = this.$('four-alert');
+    if (!el || !text) return;
+    el.textContent = text;
+    el.classList.add('on');
+    clearTimeout(this.alertTimer);
+    this.alertTimer = window.setTimeout(() => el.classList.remove('on'), seconds * 1000);
+  }
+
+  /** Four players: beside the seat's number, its role this round (`role`), else its team, else its player's name. */
+  private lastRole = '';
+  showRole(role: string | null): void {
+    if (!this.four) return;
+    const me = this.roster.get(this.self);
+    const team = this.team(this.self);
+    const html = me?.sp || (this.teams && !this.coop && !team) ? 'Watching' : role ? escapeHtml(role) : team && !this.coop ? `${teamSymbolSvg(this.teamIndex(this.self), team.color)}${escapeHtml(team.name)}` : escapeHtml(me?.name ?? '');
+    const el = this.root.querySelector(':scope > .seat-role');
+    if (!el || (html === this.lastRole && el.firstChild)) return;
+    this.lastRole = html;
+    el.innerHTML = html;
+  }
+
+  /** Four players: the teams in the match's order, with their points and how many of each are up (null: no teams). */
+  stripTeams(scores: readonly ScoreEntry[]): StripTeam[] | null {
+    if (!this.teams) return null;
+    const totals = this.teamTotals(scores);
+    return this.teams.map((t) => {
+      const on = [...this.roster.values()].filter((p) => p.team === t.id && !p.sp);
+      return { name: t.name, color: t.color, score: totals.get(t.id) ?? 0, alive: on.filter((p) => this.alive.get(p.slot)).length, here: on.length > 0 };
+    });
+  }
+
+  /** Four players: how many of everybody playing are up, of how many. */
+  stripUp(): [number, number] {
+    const on = [...this.roster.values()].filter((p) => !p.sp);
+    return [on.filter((p) => this.alive.get(p.slot)).length, on.length];
+  }
+
+  /** Four players: this screen's player in `slot`, for the strip of a mode without teams. */
+  stripSeat(slot: number, scores: readonly ScoreEntry[], color: string): StripSeat {
+    return { name: this.rosterName(slot), color, kills: scores.find((s) => s.s === slot)?.k ?? 0, alive: !!this.alive.get(slot) };
+  }
+
   setPortrait(src: string): void {
     this.portrait.src = src;
   }
@@ -804,6 +866,21 @@ export class Hud {
     setTitle(this.throwEl, t ? `${t.kind === 'mine' ? 'Proximity mines' : 'Grenades'} (hold ${hintKey('throw')} to aim, let go to throw)` : '');
   }
 
+  /** The name over the count. Four players show it, and the fire mode, only for a moment after either changes (`.named`; style.css, .hud-four). */
+  private namedTimer = 0;
+  private nameWeapon(name: string): void {
+    if (this.weaponName.textContent === name) return;
+    this.weaponName.textContent = name;
+    this.openNamed();
+  }
+  private openNamed(): void {
+    if (!this.four) return;
+    const box = this.$('ammo');
+    box.classList.add('named');
+    clearTimeout(this.namedTimer);
+    this.namedTimer = window.setTimeout(() => box.classList.remove('named'), 2000);
+  }
+
   /** Riding as a passenger or gunner: the seat's gun (heat) instead of your own. */
   /** Swap the crosshair for a gunner's reticle while on a mounted gun; `heat` (0-100) fills its ring. */
   setGunnerReticle(heat: number | null): void {
@@ -818,7 +895,7 @@ export class Hud {
    * most it carries, low under a quarter and "Empty" at none (they come back slowly, or all at an ammo pickup).
    */
   setMountedGun(name: string, heat: number, shells?: number, max?: number): void {
-    this.weaponName.textContent = name;
+    this.nameWeapon(name);
     if (shells !== undefined) {
       this.ammoReserve.textContent = max !== undefined ? String(max) : '';
       this.ammoCount.textContent = shells > 0 ? String(shells) : 'Empty';
@@ -855,6 +932,7 @@ export class Hud {
       this.fireModeEl.classList.remove('switched');
       void this.fireModeEl.offsetWidth;
       this.fireModeEl.classList.add('switched');
+      this.openNamed();
     }
   }
 
@@ -865,7 +943,7 @@ export class Hud {
    */
   setWeapons(owned: ReadonlyMap<number, readonly [number, number, number, number]>, held: number, reloading: boolean, alive: boolean, driving = false, pair: { mag: number; reloading: boolean } | null = null): void {
     if (driving) {
-      this.weaponName.textContent = 'Driving';
+      this.nameWeapon('Driving');
       this.ammoCount.textContent = '';
       this.ammoReserve.textContent = '';
       this.altEl.textContent = '';
@@ -878,8 +956,11 @@ export class Hud {
     // (A second trigger that comes first, the Battle Axe's blunderbuss: right mouse does the weapon's own fire, named so.)
     const altText = alive && altDef ? (altDef.first ? `RMB ${altDef.first}` : altDef.ammo === 'own' && !barrel ? `RMB ${altDef.label} · ${owned.get(held)?.[2] ?? 0}` : `RMB ${altDef.label}`) : '';
     if (this.altEl.textContent !== altText) this.altEl.textContent = altText;
+    // (Four players: its rounds stay up, as a small number; what the second trigger does comes with the weapon's name.)
+    const altLeft = alive && altDef?.ammo === 'own' && !barrel && !altDef.first ? String(owned.get(held)?.[2] ?? 0) : '';
+    if ((this.altEl.dataset.left ?? '') !== altLeft) this.altEl.dataset.left = altLeft;
     const ammo = owned.get(held);
-    setText(this.weaponName, alive && def ? def.displayName : '');
+    this.nameWeapon(alive && def ? def.displayName : '');
     setText(this.ammoReserve, alive && def && ammo && (def.magazine > 0 || barrel) && !reloading ? String(ammo[1]) : '');
     if (!alive || !def || !ammo) setText(this.ammoCount, '');
     else if (barrel) setText(this.ammoCount, reloading ? 'Loading…' : String(ammo[2]));

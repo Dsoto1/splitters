@@ -993,6 +993,60 @@
           }
         }
       ]
+    },
+    {
+      "id": "kit.door.arched_leaves",
+      "displayName": "Arched Double Door (open)",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version: the two leaves of the Arched doorway (3 m wide, 3.6 m high) folded right back against the wall either side of it: boards, black strap hinges, a ring. Put it on the wall's outer face, its middle on the doorway's. Collides as nothing: the leaves lie 14 cm off the wall and the doorway is clear."
+      },
+      "size": [
+        6.2,
+        3.7,
+        0.4
+      ],
+      "bounds": "within",
+      "collide": "none",
+      "surface": "wood",
+      "detail": "painted_wood",
+      "generator": {
+        "kind": "archleaves",
+        "half": 1.5,
+        "spring": 2.1
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 25
+        },
+        {
+          "distance": 80
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "red",
+          "seed": 43101,
+          "look": {
+            "wood": "#a3281f",
+            "iron": "#1f1d1d"
+          }
+        },
+        {
+          "index": 1,
+          "name": "oak",
+          "seed": 43102,
+          "look": {
+            "wood": "#6b4a30",
+            "iron": "#1f1d1d"
+          }
+        }
+      ]
     }
   ]
 }
