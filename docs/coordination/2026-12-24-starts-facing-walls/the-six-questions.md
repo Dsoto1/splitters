@@ -14,6 +14,8 @@ Now **106 of 2,468 starts turn** (112 before); 15 by more than 90 degrees. The o
 
 ## 1. Every turn over 90 degrees
 
+Read from the maps' shapes and routes, not from pictures (those four maps with pictures are in the README).
+
 | map | start | place | looked at | turns | degrees from the way | |
 |---|---|---|---|---|---|---|
 | diamond_park | spawn_1751 | 9.8, 0, -30.6 | plain wall or block, 2.1 m | +105: 17.8 m free | 156 → 88 | right |
@@ -28,7 +30,7 @@ Now **106 of 2,468 starts turn** (112 before); 15 by more than 90 degrees. The o
 | phase0_arena | sp_hub | 10.5, 0, 8 | plain wall or block, 1.5 m | +160: 9.6 m free | - | no route to compare (retired map) |
 | ravenscroft_hall | spawn_120 | 9.7, 0, -2.1 | plain wall or block, 1.9 m | +100: 21.6 m free | 144 → 44 | right |
 | ravenscroft_hall | spawn_123 | -14.0, 0, 12.1 | plain wall or block, 0.3 m | +100: 13.7 m free | 129 → 117 | better than the wall, not at the way out |
-| reactor | spawn_065 | 54, 0, 18 | plain wall or block, 0.2 m | +95: 21.6 m free | 109 → 14 | right |
+| reactor | spawn_065 | 54, 0, 18 | a console at 0.2 m, a wall at 1.5 m behind it | +95: 21.6 m free | 109 → 14 | right |
 | silo_complex | spawn_098 | 38, 0, 16 | plain wall or block, 1.5 m | +100: 20.2 m free | 111 → 59 | right |
 | sunken_kingdom | spawn_0418 | 76.5, 0, -69.8 | plain wall or block, 0.5 m | +95: 60 m free | 97 → 14 | right |
 
