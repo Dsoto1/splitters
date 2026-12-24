@@ -3798,16 +3798,15 @@ export class BotBrain {
         if (way === null) doing = 'hazard';
       }
     }
+    // Stopped by a mine this tick, on its way here or at the step it takes (below): how long it has waited (blockedSince).
+    let mined = false;
     if (moveYaw !== null && this.hazardAhead(view, moveYaw)) {
-      // A mine in the way that one shot pops: an enemy's at once, its own side's after a wait (nobody in sight).
       const m = !target && !this.popPlan ? this.mineAhead(view, moveYaw) : null;
-      if (m) {
-        if (this.blockedSince < 0) this.blockedSince = tick;
-        if (m.lifts && m.shootable && (!m.ours || tick - this.blockedSince > TICK_RATE * OWN_MINE_WAIT) && this.canPop(view, m.pos)) this.popPlan = { id: m.id, pos: m.pos, until: tick + TICK_RATE * 3 };
-      }
+      if (m) this.waitAtMine(view, m);
       moveYaw = null;
       doing = 'hazard';
-    } else this.blockedSince = -1;
+      mined = true;
+    }
     // Going somewhere (or fighting on the move), as opposed to only being nudged aside by a teammate: what stuck checks judge.
     const meaning = moveYaw !== null || backOff || strafe || this.unwedge !== null;
     moveYaw = this.separate(view, moveYaw, !target && !strafe && !backOff);
@@ -3899,13 +3898,18 @@ export class BotBrain {
     if (view.mines && (forward !== 0 || right !== 0)) {
       const wx = Math.sin(this.yaw) * forward + Math.cos(this.yaw) * right;
       const wz = Math.cos(this.yaw) * forward - Math.sin(this.yaw) * right;
-      if (this.mineAhead(view, Math.atan2(wx, wz))) {
+      const m = this.mineAhead(view, Math.atan2(wx, wz));
+      if (m) {
+        // (It waits and shoots here as on its way: nudged onto it off a way that is clear, it stood there for good.)
+        if (!target && !this.popPlan) this.waitAtMine(view, m);
+        mined = true;
         forward = 0;
         right = 0;
         if (strafe) this.strafeDir = -this.strafeDir;
         doing = 'hazard';
       }
     }
+    if (!mined) this.blockedSince = -1;
     // Fighting: ease direction changes (no stutter-steps); travelling, follow the route's turns closely (no clipping corners).
     [forward, right] = this.smoothMove(forward, right, !!target || tick - this.lastTargetTick < TICK_RATE || strafe || backOff || this.state === 'retreat');
     // A step (a fight's, backing off, a nudge, the way on with no route) into a hole where a floor that gives way was
@@ -8032,12 +8036,20 @@ export class BotBrain {
       const ox = m.pos.x - me.x;
       const oz = m.pos.z - me.z;
       if (ox * ox + oz * oz < m.reach * m.reach) continue;
+      // (Going away from it, or past: just outside its reach, every way was refused and it stood there.)
+      if (ox * dx + oz * dz <= 0) continue;
       const t = clamp((ox * dx + oz * dz) / 4, 0, 1);
       const ex = ox - dx * t;
       const ez = oz - dz * t;
       if (ex * ex + ez * ez < r * r) return m;
     }
     return null;
+  }
+
+  /** Stopped by mine `m`, nobody to fight: one that a shot pops it shoots, an enemy's at once, its own side's after a wait. */
+  private waitAtMine(view: BotWorldView, m: MineView): void {
+    if (this.blockedSince < 0) this.blockedSince = view.tick;
+    if (m.lifts && m.shootable && (!m.ours || view.tick - this.blockedSince > TICK_RATE * OWN_MINE_WAIT) && this.canPop(view, m.pos)) this.popPlan = { id: m.id, pos: m.pos, until: view.tick + TICK_RATE * 3 };
   }
 
   /** Ways round enemy mines it took, and mines it set out to shoot (measuring). */
