@@ -1,5 +1,6 @@
 import { keysShape } from '@tiletrigger/shared';
 import { hintMode } from '../inputMode.ts';
+import { isTouchDevice } from '../touchDevice.ts';
 
 /**
  * Every keyboard and mouse action in one table (owner, 2026-11-23: "Q and E need to be the peeks. we need a way to
@@ -379,9 +380,12 @@ export function hintKey(action: string, b: Bindings = bindings()): string {
   return (hintMode() === 'pad' && PAD_HINTS[action]) || keyFor(action, b);
 }
 
-/** The same for a readout that stands there all the time: '' for a controller without a button for it (a key would be no use). */
+/** The on-screen buttons (touchControls.ts), for the readouts below. */
+const TOUCH_HINTS: Readonly<Record<string, string>> = { aim: 'Aim', reload: 'Reload', throw: 'Throw' };
+
+/** The same for a readout that stands there all the time: '' for a controller or a touch screen without a button for it (a key would be no use). */
 export function ownKey(action: string): string {
-  return hintMode() === 'pad' ? (PAD_HINTS[action] ?? '') : keyFor(action);
+  return hintMode() === 'pad' ? (PAD_HINTS[action] ?? '') : isTouchDevice() ? (TOUCH_HINTS[action] ?? '') : keyFor(action);
 }
 
 /** Both keys of an action, "F · Left Alt". */

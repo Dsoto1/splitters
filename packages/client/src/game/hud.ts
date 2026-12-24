@@ -22,6 +22,7 @@ const HOLD_RING_LEN = 2 * Math.PI * HOLD_RING_R;
 import { reduceFlashing } from './reduceFlashing.ts';
 import { hintKey, ownKey } from './keyBindings.ts';
 import { EYE_BOX, eyeBoxShade, stepScopeFade } from './scopeFeel.ts';
+import { altHint } from './altHint.ts';
 import { feedLines } from './feedLimit.ts';
 import { insigniaSvg } from './insigniaSvg.ts';
 import { stripHtml, type Strip, type StripSeat, type StripTeam } from './fourStrip.ts';
@@ -957,8 +958,7 @@ export class Hud {
     const altDef = def?.alt;
     // A melee weapon's barrel loaded from a reserve (the Battle Axe): the counter shows its loads and shells.
     const barrel = !!def && def.magazine === 0 && !!altDef?.reload;
-    // (A second trigger that comes first, the Battle Axe's blunderbuss: right mouse does the weapon's own fire, named so.)
-    const altText = alive && altDef ? (altDef.first ? `RMB ${altDef.first}` : altDef.ammo === 'own' && !barrel ? `RMB ${altDef.label} · ${owned.get(held)?.[2] ?? 0}` : `RMB ${altDef.label}`) : '';
+    const altText = alive && def ? altHint(def, owned.get(held)?.[2] ?? 0, (a) => this.keyOf(a)) : '';
     if (this.altEl.textContent !== altText) this.altEl.textContent = altText;
     // (Two and four players: its rounds stay up, as a small number; what the second trigger does comes with the weapon's name.)
     const altLeft = alive && altDef?.ammo === 'own' && !barrel && !altDef.first ? String(owned.get(held)?.[2] ?? 0) : '';

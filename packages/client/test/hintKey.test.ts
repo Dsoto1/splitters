@@ -18,6 +18,14 @@ describe('hintKey', () => {
     vi.doUnmock('../src/inputMode.ts');
   });
 
+  it('a touch screen: its own buttons in the readouts, and nothing where it has none', async () => {
+    vi.resetModules();
+    vi.doMock('../src/touchDevice.ts', () => ({ isTouchDevice: () => true }));
+    const { ownKey } = await import('../src/game/keyBindings.ts');
+    expect(['aim', 'altFire', 'fireMode', 'reload'].map(ownKey)).toEqual(['Aim', '', '', 'Reload']);
+    vi.doUnmock('../src/touchDevice.ts');
+  });
+
   it('goes by the first player\'s own device: another player\'s controller does not turn their hints into buttons', async () => {
     vi.resetModules();
     const { hintModeFor, hintMode, setFirstPad } = await import('../src/inputMode.ts');
