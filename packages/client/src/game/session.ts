@@ -4327,6 +4327,8 @@ export class GameSession {
     // overall cap below still holds), then gives its shader builds 8 s: a slow GPU finishes those out of sight after
     // the start. Round 3 counted the 8 s from the warm-up's start, so on a first visit the files came in after the
     // gate and the spawn wave built its shaders in the first seconds of play (docs/PERF_96.md, "Performance round 4").
+    // (Each wait here ends as the match is left too: view.ts `left`.)
+    const left = this.view.left;
     let filesIn: () => void = () => {};
     const loaded = new Promise<void>((r) => (filesIn = r));
     const warm = this.view.prewarm(looks, guns, () => !started && !this.closed, () => filesIn(), { own: mine });
@@ -4338,27 +4340,28 @@ export class GameSession {
       void warm.then(async () => {
         for (let i = 0; i < later.length && !this.closed; i += 4) await this.view.prewarm([], later.slice(i, i + 4), () => false, undefined, { gunsOnly: true });
       });
-    jobs.push(Promise.race([warm, Promise.race([loaded, new Promise((r) => setTimeout(r, 20000))]).then(() => new Promise((r) => setTimeout(r, 8000)))]));
+    jobs.push(Promise.race([warm, left, Promise.race([loaded, left, new Promise((r) => setTimeout(r, 20000))]).then(() => new Promise((r) => setTimeout(r, 8000)))]));
     let done = 0;
     const total = jobs.length + 2;
     // A file that finishes after the start (see the cap below) must not bring the loading screen back over the game.
     // Halfway through, the match's goal and the Tab board join the loading screen (the look at the teams blends into
     // the load instead of adding a wait: owner, 2026-11-18).
     const tick = () => {
-      if (started) return;
+      if (started || this.closed) return;
       done++;
       this.hud.setLoadingProgress(0.25 + (0.75 * done) / total);
       if (done / total >= 0.5) this.stageLoading(rules);
     };
     // (A slow load stages it after a few seconds whatever the bar says, so the board is there to look at.)
-    window.setTimeout(() => started || this.closed || this.stageLoading(rules), LOADING_STAGE_AFTER_MS);
+    void Promise.race([left, new Promise((r) => setTimeout(r, LOADING_STAGE_AFTER_MS))]).then(() => started || this.closed || this.stageLoading(rules));
     const all = Promise.all([...jobs.map((j) => j.then(tick, tick)), this.view.scene.whenReadyAsync().then(tick, tick), this.view.city.ready.then(tick, tick)]);
     // Never stall the start on one slow file.
-    await Promise.race([all, new Promise((r) => setTimeout(r, 25000))]);
+    await Promise.race([all, left, new Promise((r) => setTimeout(r, 25000))]);
     // The structures in view of your spawn have a longer cap of their own (SPAWN_GATE_CAP_MS from the welcome, inside
     // the server's START_WAIT_SECONDS): a first visit's slow line draws the spawn whole, a failed file never holds it.
-    if (!this.closed) await gate.wait(SPAWN_GATE_CAP_MS, t0);
+    if (!this.closed) await Promise.race([gate.wait(SPAWN_GATE_CAP_MS, t0), left]);
     started = true;
+    if (this.closed) return;
     warmTimes.playAt = performance.now();
     // From here a character's map that still comes in (a late look, a near body's sharp copy) goes to the card a map a
     // frame (game/charWarmup.ts).
@@ -4366,7 +4369,6 @@ export class GameSession {
     this.hud.setLoadingDetail('');
     // Character files still on their way keep the other models behind them; new ones from here don't (loadOrder.ts).
     this.view.loadOrder.settle();
-    if (this.closed) return;
     // Loaded. A board that has only just appeared stays a moment, so it can be read, before the countdown (not in
     // MapMaker's Test or a browser test: nothing to wait for there).
     // (Nor on a lean range: a board of one, nothing to read.)
