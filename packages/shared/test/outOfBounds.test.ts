@@ -365,7 +365,8 @@ describe('the unseen floor under a map', () => {
     const bot = match.addBot('bot', CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.normal, false)!;
     match.step();
     for (const [c, x, z] of [[me, 5.7, 37.6], [bot, 3, 46]] as const) c.move = { pos: { x, y: -4, z }, velY: 0, grounded: true };
-    for (let i = 0; i < (OUT_OF_BOUNDS.back + 2) * TICK_RATE; i++) match.step();
+    // (The first one down there waits for the search too, a few seconds at most.)
+    for (let i = 0; i < (OUT_OF_BOUNDS.back + 4) * TICK_RATE; i++) match.step();
     for (const c of [me, bot]) {
       expect(c.alive).toBe(true);
       expect(c.move.pos.y, c.kind).toBeGreaterThan(-0.5);
@@ -377,7 +378,7 @@ describe('the unseen floor under a map', () => {
   });
 
   it('a step off a map all on one level: that floor is ground like any other, nobody is moved', () => {
-    const doc = makeMap([{ id: 'a', tile: 'core.yard', x: 0, y: 0, z: 0, rotation: 0, edges: {} }], [[0, 0, 0]]);
+    const doc = makeMap([{ id: 'a', tile: 'core.yard', x: 0, y: 0, z: 0, rotation: 0, edges: { '0,0,0:E': 'open' } }], [[0, 0, 0]]);
     doc.bounds = { min: [-20, -20], max: [20, 20], style: 'invisible', height: 8 };
     const match = new Match(doc, DEFAULT_RULES['core.deathmatch']);
     const me = match.addHuman('me')!;

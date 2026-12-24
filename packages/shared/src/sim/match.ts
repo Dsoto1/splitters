@@ -16,6 +16,7 @@ import { VantageBoard, vantageFor } from '../bots/vantage.ts';
 import { hintSpots, withHintSpots } from '../bots/hints.ts';
 import { BotDebugCollector, type BotDebugFrame } from '../bots/debugView.ts';
 import { mapBotHints } from '../map/botHints.ts';
+import { CatchFloor } from './catchFloor.ts';
 import { buildMapGeometry, mapKillY, mapTerrainMesh, type WorldBox } from '../map/geometry.ts';
 import { EncounterEntity as EncounterSchema, NPC_ROLES, PLAYERS_FACTION, type EncounterEntity, type Faction, type MapDocument, type NpcRole, type PickupEntity } from '../map/schema.ts';
 import { add, clamp, createRng, distance, dot, horizontalDistance, lookAngles, normalize, scale, sub, viewDirection, type Vec3, hypot } from '../math.ts';
@@ -92,7 +93,7 @@ import { rayShield, shieldShape } from './shieldShape.ts';
 import { setAllowsDrop, setLoadout, setPickupPool, setSpawnWeapons, weaponSetInPlay, type WeaponSetDef } from './weaponSets.ts';
 import { DROP_BESIDE, DROP_CLIMB, DROP_FALL_TICKS, DROP_LIE_SECONDS, DROP_REACH, DROP_SETTLE_TICKS, DROP_SHORE, MAX_DROPS, chooseDrop, dropItem, dropSpent, pickupTakesHand, takeDropAmmo, type WeaponDrop } from './drops.ts';
 import { bodyHeightOf, eyeHeightOf, stanceOf, BUTTON_USE_HOLD } from './movement.ts';
-import { eyePoint, eyeScaleOf, rollRaise, dodgeKindOf } from './moves.ts';
+import { MANTLE, eyePoint, eyeScaleOf, rollRaise, dodgeKindOf } from './moves.ts';
 import { HOLD_HEAL_SCALE, HOLD_HEAL_SLACK, HOLD_KINDS, isHoldHealTool, startHold, stepHold, type HoldCancel, type HoldUse } from './holdUse.ts';
 import { thirdPersonAim, type RayQuery } from './thirdPerson.ts';
 import { getProp } from '../content/props.ts';
@@ -10116,6 +10117,27 @@ export class Match {
 
   /** A place in the spawns' area that inPlay's hops head for (the navmesh's first main place), found once. */
   private homeGoal: Vec3 | null | undefined;
+  private catchFloor: CatchFloor | null | undefined;
+
+  /** The unseen floor under the map, for the out-of-play watch; null: none (terrain, water, a map over the void), or no navmesh made. */
+  private catchFloorNow(): CatchFloor | null {
+    if (this.catchFloor !== undefined) return this.catchFloor;
+    if (this.lean && !this.navNow) return null;
+    // (The floor of groundBoxes' five: the others are the walls round it.)
+    const box = this.geometry.filter((b) => b.sourceId === 'ground' && b.kind === 'barrier').sort((a, b) => a.max[1] - b.max[1])[0];
+    return (this.catchFloor = box
+      ? new CatchFloor({
+          physics: this.physics,
+          top: box.max[1],
+          climb: JUMP_CLEARS + MANTLE.reachAir,
+          inside: (p) => this.insideBounds(p),
+          main: (p) => !!this.nav.nearestPoly(p, { x: 0.3, y: 0.4, z: 0.3 }) && !this.nav.stranded(p),
+          mainBetween: (low, high) => this.nav.mainBetween(low, high),
+          ladders: this.ladders,
+          pads: this.pads,
+        })
+      : null);
+  }
 
   /** Inside the map's boundary rectangle (when it has one), with a little give for a body against its wall. */
   private insideBounds(p: Vec3): boolean {
@@ -10161,7 +10183,11 @@ export class Match {
    * Only there: bots have no way over it, so starts, squad starts and waves keep to inPlay.
    */
   private standsInPlay(p: Vec3): boolean | null {
-    if (this.inPlay(p)) return true;
+    if (this.inPlay(p)) {
+      // (Off the navmesh counts as in play: a crate, a roof's edge. Not so the unseen floor under the map, unless a way leads up.)
+      const floor = this.catchFloorNow();
+      return !floor?.under(p) || this.nav.nearestPoly({ x: p.x, y: p.y + 0.5, z: p.z }, { x: 0.6, y: 1.2, z: 0.6 }) ? true : floor.leadsBack(p);
+    }
     if (!this.insideBounds(p)) return false;
     // Feet, waist and head of a body at the top of its jump (as `a` stands: a ledge it can't get its feet onto is a wall).
     const free = (a: Vec3, b: Vec3, up: number): boolean => {
@@ -10198,6 +10224,7 @@ export class Match {
   private stepOutOfBounds(): void {
     // (A lean match without a navmesh has no such search under way: none is made for it.)
     this.navNow?.stepHops();
+    this.catchFloor?.step();
     if (this.tick % OUT_OF_BOUNDS.every !== 0) return;
     for (const c of this.combatants()) {
       if (!c.alive || c.mount || c.move.zip !== undefined || c.move.chute) {
