@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
-  BUTTON_CAMERA_ROOM, BUTTON_SHOULDER_LEFT, BUTTON_THIRD_PERSON, DEFAULT_DEATHMATCH_RULES, PhysicsWorld, TP_NEAR, TP_SWAP_TICKS, initPhysics, sanitizeInput, thirdPersonCamera,
+  BUTTON_CAMERA_ROOM, BUTTON_SHOULDER_LEFT, BUTTON_THIRD_PERSON, DEFAULT_DEATHMATCH_RULES, PhysicsWorld, TP_NEAR, TP_SWAP_TICKS, initPhysics, parseClientMessage, sanitizeInput, thirdPersonCamera,
   thirdPersonNear, viewDirection, type MapDocument, type MapEntity, type PlayerInput, type Vec3,
 } from '@tiletrigger/shared';
 import { Match, initNavigation, type Combatant } from '@tiletrigger/shared/match';
@@ -117,7 +117,7 @@ describe('host and page beside a wall', () => {
   type HostAim = { aimOf(c: Combatant): Vec3 };
   type PageAim = { shotAim(i: PlayerInput): { yaw: number; pitch: number } };
   /** A run through a swap there and back with these bits from the page: how far apart their rounds go at most (radians), and the last aim. */
-  function run(bits: number, toHost = (b: number) => b) {
+  function run(bits: number, toHost = (b: number) => b, overNet = false) {
     const extra = [block('w', [0, 0, 0.6], [12, 3, 0.3]), block('w2', [0, 0, -0.6], [12, 3, 0.3]), block('ahead', [2, 0, 0], [0.4, 3, 0.8])];
     const match = new Match(deck(extra), { ...DEFAULT_DEATHMATCH_RULES, respawnDelayTicks: 100_000 });
     const me = match.addHuman('me')!;
@@ -131,7 +131,11 @@ describe('host and page beside a wall', () => {
     for (let t = 0; t < 3 * (TP_SWAP_TICKS + 4); t++) {
       const side = Math.floor(t / (TP_SWAP_TICKS + 4)) % 2 ? BUTTON_SHOULDER_LEFT : 0;
       const { input } = local.tick({ forward: 0, right: 0, buttons: bits | side }, EAST + 0.03 * Math.sin(t), -0.05, 0, 0);
-      match.queueInputs(me.slot, [{ ...input, buttons: toHost(input.buttons) }]);
+      const sent = { ...input, buttons: toHost(input.buttons) };
+      // (Someone who joined sends text, which the host copies field by field.)
+      const msg = overNet ? parseClientMessage(JSON.stringify({ t: 'input', inputs: [sent] })) : null;
+      if (overNet && msg?.t !== 'input') throw new Error('not an input message');
+      match.queueInputs(me.slot, msg?.t === 'input' ? msg.inputs : [sent]);
       match.step();
       const h = (match as unknown as HostAim).aimOf(me);
       const p = (local as unknown as PageAim).shotAim(input);
@@ -145,11 +149,11 @@ describe('host and page beside a wall', () => {
     return { apart, yaw };
   }
 
-  it('aim at one point on every tick, with this page and with an older one', () => {
-    const now = run(BUTTON_THIRD_PERSON | BUTTON_CAMERA_ROOM);
-    const older = run(BUTTON_THIRD_PERSON);
-    expect(now.apart).toBeLessThan(1e-6);
-    expect(older.apart).toBeLessThan(1e-6);
+  it('aim at one point on every tick, with this page and with an older one, on the host\'s own machine and joined over the net', () => {
+    for (const overNet of [false, true]) {
+      expect(run(BUTTON_THIRD_PERSON | BUTTON_CAMERA_ROOM, undefined, overNet).apart, `this page, over the net: ${overNet}`).toBeLessThan(1e-6);
+      expect(run(BUTTON_THIRD_PERSON, undefined, overNet).apart, `an older page, over the net: ${overNet}`).toBeLessThan(1e-6);
+    }
     // (The two rules differ here, so a host that took the wrong one would show.)
     expect(run(BUTTON_THIRD_PERSON | BUTTON_CAMERA_ROOM, (b) => b & ~BUTTON_CAMERA_ROOM).apart).toBeGreaterThan(0.005);
   });
