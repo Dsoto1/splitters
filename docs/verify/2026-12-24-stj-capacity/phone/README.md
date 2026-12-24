@@ -6,8 +6,8 @@ Start, put the phone down. It runs by itself, says when it is done, and leaves o
 
 It is tried from end to end here, in a browser that plays the phone. No real phone has seen it.
 
-**The zip for the owner is made** (24 December, 19:12 UTC): 142.0 MB, SHA-256 `a5d0d1ee9c03fc505def3665535f33239b82e52e325d7a6932c70645b66e3ab3`. It is neither in the
-repository nor on GitHub.
+**The zip for the owner is made** (24 December, 19:54 UTC): 142.0 MB, SHA-256
+`cedfbdbbadc2932244cd416bce10f3d53cb22e9e43f26794bef3c02e270c1fff`. It is neither in the repository nor on GitHub.
 
 | Made from | |
 |---|---|
@@ -48,7 +48,8 @@ One go, 38 minutes here: a checkout of its own, the copies of the map from the t
 phone and a tablet ask for, the zip, a short run from the zip unpacked. The result is `tile-trigger-phone.zip` in the work folder; about 39 MB of
 it are for tablets.
 
-- `FOURTH=perfoff=breakmerge` adds the furnished copy once more without BREAK-MERGED, as a fourth row.
+- `FOURTH=perfoff=breakmerge` adds the furnished copy once more without BREAK-MERGED, as a fourth row ("The same, drawn the old way").
+- `AGAIN=1` packs and plays once more without building, when only a word of the kit has changed.
 - `LISTS=<commit>` and `REPAIR=<commit>` take the step lists and `steps-front.json` from elsewhere when the build's own commit doesn't have them.
   The zip's MORE.txt and the results name all three commits.
 
