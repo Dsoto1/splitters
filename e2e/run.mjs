@@ -12145,6 +12145,8 @@ async function mobileFlow(browser) {
   check(display.includes('low') && display.includes('performance'), `a phone starts on Low graphics and the Performance render scale (${display.join(', ')})`);
   await page.tap('.opt-nav button[data-tab="controls"]');
   check(await page.isVisible('.opt-sub:has-text("Touch")'), 'Options → Controls lists the touch controls on a phone');
+  const listed = await page.$$eval('.controls > div', (rows) => rows.map((r) => [r.querySelector('span')?.textContent ?? '', r.querySelector('kbd')?.textContent ?? '']).filter(([a]) => /^(Second trigger|Fire mode)/.test(a)).map(([, k]) => k));
+  check(['Tap the ammo panel', 'LT + D-pad down', 'Hold R3'].every((k) => listed.includes(k)) && listed.some((k) => k.startsWith('Grenade')), `Options → Controls names the second trigger and the fire mode for the touch buttons and a controller (${listed.join(' | ')})`);
   // The touch layout (docs/MOBILE_AUDIT.md, proposal 3): size (Small on a phone until picked: round 3), opacity, left-handed and Aim, which a phone toggles by default.
   const touchOpts = await page.evaluate(() => ({ size: document.getElementById('opt-touch-size')?.value, opacity: document.getElementById('opt-touch-opacity')?.value, left: document.getElementById('opt-touch-left')?.checked, aim: document.getElementById('opt-touch-aim')?.value }));
   check(touchOpts.size === 'small' && touchOpts.opacity === '1' && touchOpts.left === false && touchOpts.aim === 'toggle', `Options → Controls → Touch: button size, opacity, left-handed and Aim (Toggle on a phone) (${JSON.stringify(touchOpts)})`);
