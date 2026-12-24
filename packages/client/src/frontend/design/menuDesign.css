@@ -654,12 +654,13 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
   #menu .tt-design .d-char small { font-size: 12px; letter-spacing: 0; }
   #menu .tt-design .d-char b { margin-top: 1.4px; font-size: 13.6px; letter-spacing: 0.02em; }
   #menu .tt-design .d-char svg { display: none; }
-  #menu .tt-design .d-map { --d-top: 3px; --d-cut: 14px; height: 132px; }
+  #menu .tt-design .d-map { --d-top: 3px; --d-cut: 14px; container: d-map / inline-size; height: 132px; }
   #menu .tt-design .d-map h3 { left: 12px; bottom: 33px; }
   #menu .tt-design .d-map .d-size { right: 12px; bottom: 34px; }
   #menu .tt-design .d-map :is(.d-facts, .d-by) { bottom: 12px; font-size: 14px; }
   #menu .tt-design .d-facts { left: 12px; gap: 7px; }
   #menu .tt-design .d-map .d-by { right: 12px; bottom: 12px; }
+  @container d-map (max-width: 330px) { #menu .tt-design .d-map :is(.d-facts, .d-by) { font-size: 13px; } #menu .tt-design .d-facts { gap: 5px; } } /* (both still on one line) */
   #menu .tt-design .s-maps { margin-top: 13px; }
   #menu .tt-design .d-grid { margin-top: 8px; gap: 5.5px 5px; overflow: visible; }
   #menu .tt-design .d-card { --d-last: 1px; height: 56px; }
@@ -682,17 +683,26 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
   #menu .tt-design .d-chips.six .d-chip { padding: 0 0 2px; }
   #menu .tt-design .r-yours { margin-top: 10px; } #menu .tt-design .r-even { margin-top: 5px; }
   #menu .tt-design .stack, #menu .tt-design .stack.tight { gap: 5px; padding-top: 0; }
+  #menu .tt-design .d-filters-window .d-checks { grid-template-columns: repeat(auto-fill, minmax(max(160px, calc(var(--u) * 230)), 1fr)); } /* (the longest mode's name whole) */
   /* The foot in one line: where, watching, start (what it has to say, over them). What the button names besides stands on the map's picture beside it. */
-  #menu .tt-design .d-foot { margin: 0 12px 11px; padding-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  #menu .tt-design .d-foot { container: d-foot / inline-size; margin: 0 12px 11px; padding-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
   #menu .tt-design .d-foot .d-say { order: -1; flex: 1 0 100%; margin: 0; }
   #menu .tt-design .d-foot-row { flex: none; gap: 4px; }
   #menu .tt-design .d-foot-row .d-chip { height: 46px; padding: 0 9px 2px; }
   #menu .tt-design .d-tick { margin-left: 6px; padding-bottom: 2px; gap: 7px; font-size: 12.9px; letter-spacing: 0.012em; }
   #menu .tt-design .d-tick::before { width: 18px; height: 18px; margin-bottom: -2px; }
-  #menu .tt-design .d-start { flex: 1; min-width: 0; margin: 0; height: 46px; padding: 0 10px 0 13px; }
+  #menu .tt-design .d-start { flex: 1 0 auto; width: auto; margin: 0; height: 46px; padding: 0 10px 0 13px; }
   #menu .tt-design .d-foot .d-start :is(span, svg) { display: none; }
   #menu .tt-design .d-start > i { width: 12px; height: 14px; }
   #menu .tt-design .d-start b { margin-left: 8px; font-size: 19px; white-space: nowrap; }
+  /* (By the foot's own width, as a notch takes from it: on a smaller phone the parts stand closer, on the smallest HOST ONLINE has two lines. Were there still no room, START MATCH would get a line to itself: its letters never run past it.) */
+  @container d-foot (max-width: 384px) {
+    #menu .tt-design .d-foot-row .d-chip { padding: 0 7px 2px; }
+    #menu .tt-design .d-tick { margin-left: 3px; gap: 6px; }
+    #menu .tt-design .d-start { margin-left: -3px; padding: 0 8px 0 10px; }
+    #menu .tt-design .d-start b { margin-left: 7px; font-size: 18px; }
+  }
+  @container d-foot (max-width: 350px) { #menu .tt-design .d-foot-row .d-chip { width: min-content; line-height: 1.08; white-space: normal; } }
 }
 @media (min-width: 680px) and (max-width: 899.98px) and (max-height: 559.98px) { #menu .tt-design .d-pair { gap: 10px; } #menu .tt-design .d-pair .d-step { width: 100%; } #menu .tt-design .d-chips.six { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 

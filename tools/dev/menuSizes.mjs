@@ -6,7 +6,8 @@
 //
 // It opens each screen as menuCompare.mjs does and says for each size, with a picture of it:
 //   sideways    a label that sticks out of the window
-//   cut         a label its own box cuts off
+//   cut         a label its own box cuts off, or that runs past the edge of its button, or of a box drawn in a cut shape
+//               (clip-path): no overflow says so, but dark letters end on the dark beside a bright button
 //   over        two labels, or two controls, that lie on each other
 //   out of reach  a control that no scrolling brings into the window, or that something else covers
 //   small       on a touch screen: letters under 12 px, controls less than 40 px high or wide to the finger
@@ -22,6 +23,7 @@ const SIZES = {
   'phone-320': { width: 320, height: 640, touch },
   phone: { width: 390, height: 844, touch },
   'phone-side-se': { width: 667, height: 375, touch },
+  'phone-side-small': { width: 740, height: 360, touch },
   'phone-side': { width: 844, height: 390, touch },
   'tablet-upright': { width: 768, height: 1024, touch },
   tablet: { width: 1024, height: 768, touch },
@@ -61,6 +63,12 @@ async function look(isTouch) {
     }
     return true;
   };
+  /** What a label can't be read beyond: the button it stands in, and the nearest box drawn in a cut shape (none where a row scrolls sideways: its end comes in). */
+  const bounds = (p) => {
+    let shape = p;
+    while (shape && getComputedStyle(shape).clipPath === 'none') shape = /auto|scroll/.test(getComputedStyle(shape).overflowX) && shape.scrollWidth > shape.clientWidth + 1 ? null : shape.parentElement;
+    return [...new Set([p.closest('button, a[href], summary, [role=button]'), shape])].filter(Boolean);
+  };
   /** The box a label belongs to that keeps its place in the window (a bar over the page), if any. */
   const layer = (p) => {
     for (let e = p; e && e !== document.body; e = e.parentElement) if (/fixed|sticky/.test(getComputedStyle(e).position)) return e;
@@ -77,8 +85,14 @@ async function look(isTouch) {
     const lines = [...range.getClientRects()].filter((r) => r.width >= 2 && r.height >= 4 && inBoxes(p, (r.top + r.bottom) / 2));
     const own = p.getBoundingClientRect();
     if (st.overflowX !== 'visible' && p.scrollWidth > p.clientWidth + 1 && lines.some((r) => r.right > own.right + 1)) out.cut.push(`${name(p)} ${p.clientWidth} of ${p.scrollWidth} px`);
+    const edges = bounds(p);
     for (const r of lines) {
       if (r.left < -1 || r.right > innerWidth + 1) out.sideways.push(`${name(p)} ${Math.round(r.left)} to ${Math.round(r.right)}`);
+      for (const e of edges) {
+        const box = e.getBoundingClientRect();
+        const past = Math.max(r.right - box.right, box.left - r.left);
+        if (past > 1) out.cut.push(`${name(p)} past the edge of ${e.id ? `#${e.id}` : `.${String(e.className).split(' ')[0]}`}, ${Math.round(past)} px`);
+      }
       // (A box further out that cuts it off: a card, a panel.)
       for (let e = p.parentElement; e && e !== document.body; e = e.parentElement) {
         if (!/hidden|clip/.test(getComputedStyle(e).overflowX)) continue;
@@ -122,9 +136,13 @@ async function look(isTouch) {
       if (hit && hit !== c && !hit.contains(c) && !c.contains(hit)) out.over.push(`${name(c)} and ${name(hit)}`);
     }
     if (!isTouch) continue;
+    // (Scrolled only just into view, the window's edge would cut off some of what a finger finds: a little further in.)
+    if (r.top < 8 || r.bottom > innerHeight - 8) c.scrollIntoView({ block: 'center', inline: 'nearest' });
+    const at = c.getBoundingClientRect();
+    const [mx, my] = [(at.left + at.right) / 2, (at.top + at.bottom) / 2];
     const far = (dx, dy) => {
       let n = 0;
-      while (n < 44 && mine(x + dx * (n + 1), y + dy * (n + 1))) n++;
+      while (n < 44 && mine(mx + dx * (n + 1), my + dy * (n + 1))) n++;
       return n;
     };
     const wide = far(-1, 0) + far(1, 0) + 1;

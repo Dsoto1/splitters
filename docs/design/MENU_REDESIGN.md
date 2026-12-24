@@ -348,7 +348,7 @@ sentence 16, MATCH SETUP 21.5. Tiles 66.3 high with 6 between, a line of `#434f6
 
 ## Sizes the pictures don't show
 
-The five screens at eleven sizes: nothing cut off, nothing over anything else, nothing out of reach, no letter under 12 px and nothing to
+The five screens at twelve sizes: nothing cut off, nothing over anything else, nothing out of reach, no letter under 12 px and nothing to
 press under 40 px on a touch screen.
 
 | Size | What changes |
@@ -357,20 +357,27 @@ press under 40 px on a touch screen.
 | Two narrow columns, 680 to 899 px (an upright tablet, a narrow window; tried at 768 × 1024 and 700 × 900) | A stepper stands under its label, full width; the six sizes in two rows of three; title 34 px (4.5 % of the width under 756 px) beside the phone's small character card; facts and creator 12.2 px; map names 12.2 px; Change Mode shows three tiles a row, all alike, names 15 px, the filters without their slant's room between them. |
 | A window 900 to 967 px wide | The picture's page at its smallest unit. The title follows the width (4.83 % of it), so that it keeps clear of the character card. |
 | Under 560 px high and at least 560 wide: a team's colour, open | The wheel (104 px), beside it the steppers two a row with their names in them, then the quick colours in two rows, then Done and the warning: 207 px in all, the height the panel's middle has at 844 × 390. |
-| Low and wide, under 560 px high (a phone on its side; tried at 844 × 390) | The phone's sizes in two columns (46 : 54), 14 px from the sides or the notch's own distance. The left column scrolls as a whole, the panel's middle by itself. No footer. **The foot is one line:** Offline, Host online, Spectate, Start Match (which leaves out "8V8 / SANDGATE": both stand on the picture beside it), so the middle keeps 209 px, four rows. What the foot has to say (how friends join, why a map can't start) stands over that line. Change Mode: three tiles a row, the tiles scroll, the card stays; the longest words scroll inside it and fade out at the lower edge while there are more. |
+| Low and wide, under 560 px high (a phone on its side; tried at 844 × 390) | The phone's sizes in two columns (46 : 54), 14 px from the sides or the notch's own distance. The left column scrolls as a whole, the panel's middle by itself. No footer. **The foot is one line:** Offline, Host online, Spectate, Start Match (which leaves out "8V8 / SANDGATE": both stand on the picture beside it), so the middle keeps 209 px, four rows. What the foot has to say (how friends join, why a map can't start) stands over that line. **It goes by its own width** (a container query: a notch takes from it, a window's width doesn't say so): under 384 px the parts stand closer and START MATCH is 18 px instead of 19; under 350 px (a window of 680 to 732 px) HOST ONLINE has two lines; were there still no room, START MATCH would get a line to itself. A picture under 330 px wide has its facts and creator in 13 px, so that both stay clear of each other. Change Mode: three tiles a row, the tiles scroll, the card stays; the longest words scroll inside it and fade out at the lower edge while there are more. |
 | A window taller than 16 : 9 | Change Mode's card keeps the height it has in the picture; where its words need more (the "i" open), it grows. |
 | 667 × 375 (a small phone on its side) | Under 680 px wide, so the compact layout: one column that scrolls. |
 | 320 px wide | As the phone; facts and creator 12.4 px so both stay on one line; map names' spacing 0.02 em. |
 | Under 320 px (a phone set to show everything larger; tried at 300 × 650 and 277 × 616) | What has no room side by side stands one above the other: the two steppers (19 px between them, so that a finger finds the name of the second), the facts and the creator. The character's card shows its words alone, the mode's name is 16 px. Under 300 px "8V8 / SANDGATE" on Start Match ends in dots. |
 | 1920 × 1080, 2560 × 1080, 3840 × 2160 | The same page larger, at most 2560 px wide (1.6 px a unit), in the middle. |
 
-`CHROMIUM=… node tools/dev/menuSizes.mjs <url> <out folder>` opens the five screens at the eleven sizes, makes a
-picture of each and lists what it finds: a label out of the window, cut off or over another one, a control covered or out of reach, too small
-to read or to press, and whether Start Match is in view. `--sizes` also takes any other size (`900x700`; `820x1180t` is a touch screen), `--press`
+`CHROMIUM=… node tools/dev/menuSizes.mjs <url> <out folder>` opens the five screens at the twelve sizes, makes a
+picture of each and lists what it finds: a label out of the window, cut off, past the edge of its button or over another one, a control covered
+or out of reach, too small to read or to press, and whether Start Match is in view. `--sizes` also takes any other size (`900x700`; `820x1180t` is a touch screen), `--press`
 what to press first (`'#arcade-host'`: the foot with a line in it).
 **The real page, 23 Dec 2026:** the four tabs of Match Setup at the eleven sizes (22:10 UTC) and at sixteen more between them, among them 360 × 800,
 1366 × 768, 1440 × 900 and an iPad both ways (21:24 and 21:33 UTC): 0 to look at. Change Mode at the same twenty-seven (24 Dec, 00:16 UTC): 0.
 The four tabs of the finished build at the eleven sizes (24 Dec, 02:44 UTC): 0.
+**What those runs couldn't see** (found by lane A's lead in a picture, 24 Dec): on windows of 680 to 750 px by 360, START MATCH ran 8 to 40 px
+past its button, dark letters on the dark panel; no overflow cut it, so nothing counted it. Since then the tool counts a label past the edge of
+its button or of a box drawn in a cut shape, and 740 × 360 is one of its sizes. From source, 24 Dec, 05:07 UTC: the five screens at 667, 668, 680,
+700, 720, 740, 760 and 780 × 360: 50 to look at before the repair, 0 after; the foot at 24 sizes (five iPhones with their notch among them),
+offline, hosted and with a refusal of two lines: START MATCH whole with 11 px or more to its button's edge, all in one line. The same eye on
+the windows over the page at twenty sizes: the map's sheet right; Filter cut two modes' names at 680 × 360 (its tiles are 160 px there now);
+in Your bots the first of twelve lines stood behind the list's heading when one went up to it (it stops under it now).
 
 **Names longer than the sample's** (a map's, an author's, a player's, a mode's in another language) end in "…" inside their own box and are
 read out whole (tooltip, `aria-label`, the sheet behind the "i"); they never push a neighbour. The creator's line has at most 40 % of the

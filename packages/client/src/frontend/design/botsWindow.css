@@ -43,6 +43,7 @@
 /* (The last column is as wide as a line's four signs, over them too.) */
 #menu:has(.tt-design) .bot-manager .bm-row > :last-child { width: calc(max(var(--d-hit) - 4px, var(--u) * 45) * 4 + 9px); }
 #menu:has(.tt-design) .bot-manager .bm-th { padding-top: calc(var(--u) * 11); padding-bottom: calc(var(--u) * 9); background: #111b2b; color: var(--d-amber); font: 700 max(var(--d-min), calc(var(--u) * 17)) / 1 var(--d-cond); letter-spacing: 0.108em; }
+#menu:has(.tt-design) .bot-manager .bm-table { scroll-padding-top: calc(var(--u) * 20 + max(var(--d-min), calc(var(--u) * 17)) + 2px); } /* (the line the keyboard goes up to stops under the heading, not behind it) */
 #menu:has(.tt-design) .bot-manager .bm-num { color: var(--d-quiet); font: 600 max(var(--d-min), calc(var(--u) * 17)) / 1 var(--d-mono); }
 #menu:has(.tt-design) .bot-manager .bm-row :is(input, select) { padding-top: 0; padding-bottom: 0; padding-left: calc(var(--u) * 12); font-size: max(var(--d-min), calc(var(--u) * 20)); }
 #menu:has(.tt-design) .bot-manager .bm-look { gap: calc(var(--u) * 11); padding: 0 calc(var(--u) * 10) 0 0; font: 600 max(var(--d-min), calc(var(--u) * 19)) / 1 var(--d-body); letter-spacing: 0; text-transform: none; color: var(--d-text); background: #1a2234; box-shadow: inset 0 0 0 1px #35435a; }
