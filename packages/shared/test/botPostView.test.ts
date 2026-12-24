@@ -13,8 +13,8 @@ beforeAll(async () => {
   await initNavigation();
 });
 
-/** A match with bots on the map, its board, and the main area's ground (spread out). */
-function onMap(id: string): { m: Any; board: Any; ground: Vec3[] } {
+/** A match with bots on the map, its board, the main area's ground (spread out) and its lanes. */
+function onMap(id: string): { m: Any; board: Any; ground: Vec3[]; lanes: Vec3[] } {
   const r = loadMap(readFileSync(new URL(`../../../maps/${id}.json`, import.meta.url), 'utf8'));
   if (!r.ok) throw new Error('map');
   const m = new Match(r.map, rulesForMode(r.map, 'core.tdm'), 1) as Any;
@@ -23,7 +23,7 @@ function onMap(id: string): { m: Any; board: Any; ground: Vec3[] } {
   const places: Vec3[] = m.nav.mainPlaces();
   const step = Math.max(1, places.length / 400);
   const ground = Array.from({ length: Math.min(400, places.length) }, (_, i) => places[Math.floor(i * step)]!);
-  return { m, board: m.director.vantage, ground };
+  return { m, board: m.director.vantage, ground, lanes: m.botTrips().flatMap((t: Any) => t.trip.corridors.flatMap((c: Any) => c.line)) };
 }
 
 /** A sniper with its scope, settled on post `i` of `board`: the way it watches and the stance it takes. */
@@ -41,7 +41,7 @@ function onPost(m: Any, board: Any, i: number, size: number): { yaw: number; sta
   return { yaw, stance: r.stance };
 }
 
-/** Places of the ground in view from a post, within 35° of `yaw`. */
+/** Places in view from a post, within 35° of `yaw`. */
 function seen(m: Any, ground: readonly Vec3[], pos: Vec3, h: number, yaw: number): number {
   const eye = { x: pos.x, y: pos.y + h, z: pos.z };
   let n = 0;
@@ -57,7 +57,7 @@ function seen(m: Any, ground: readonly Vec3[], pos: Vec3, h: number, yaw: number
 
 /** Posts of `kind` a body of `size` could be sent to and would see nothing from, and how many it could be sent to. */
 function blind(id: string, kind: 'sniper' | 'camp', size: number): { blind: number; of: number } {
-  const { m, board, ground } = onMap(id);
+  const { m, board, ground, lanes } = onMap(id);
   let n = 0;
   let of = 0;
   try {
@@ -72,7 +72,7 @@ function blind(id: string, kind: 'sniper' | 'camp', size: number): { blind: numb
       if (only.pick(kind, s.pos, 0, 110, createRng(1), undefined, -1, undefined, size) !== i) return;
       of++;
       const w = onPost(m, board, i, size);
-      if (seen(m, ground, s.pos, STANCES[w.stance].eye * size, w.yaw) === 0) n++;
+      if (seen(m, [...ground, ...lanes], s.pos, STANCES[w.stance].eye * size, w.yaw) === 0) n++;
     });
   } finally {
     m.destroy();
