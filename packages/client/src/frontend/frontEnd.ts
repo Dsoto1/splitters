@@ -4703,6 +4703,8 @@ export class FrontEnd {
     const padRows: [string, string][] = [
       ['Move / look', 'Left stick / right stick'],
       ['Fire / aim', 'RT / LT'],
+      ['Second trigger (while aiming): grenade, both barrels…', 'LT + D-pad down'],
+      ['Fire mode (on foot)', 'Hold R3'],
       ['Jump / crouch (tap) / prone (hold)', 'A / B / hold B'],
       ['Reload · plant a shield as cover / next weapon', 'X / Y'],
       ['Previous / next weapon', 'D-pad left / right'],
@@ -4715,7 +4717,8 @@ export class FrontEnd {
       ['Pause menu (Menu again, or B, resumes)', 'Menu'],
       ['Scoreboard (while held)', 'View'],
       ['Whole map (a quick tap)', 'View'],
-      ['Third person / vehicle camera', 'R3'],
+      ['Third person / vehicle camera', 'Tap R3'],
+      ['Respawn / class screen (not while aiming)', 'D-pad down'],
     ];
     const bindingList = (rows: [string, string][]) => el('div', { class: 'controls' }, ...rows.map(([a, k]) => el('div', {}, el('span', { textContent: a }), kbd(k))));
     // Phones and tablets (game/touchControls.ts).
@@ -4725,6 +4728,8 @@ export class FrontEnd {
       ['Look', 'Drag anywhere off the buttons'],
       ['Fire (drag it to aim while firing)', 'Fire'],
       ['Aim down sights (hold or toggle: Aim above)', 'Aim'],
+      ['Second trigger (drag it to aim; on guns that have one)', 'Grenade · Blast · Both…'],
+      ['Fire mode (a gun with more than one)', 'Tap the ammo panel'],
       ['Quick melee · reload · use · throw (Reload, Use and Throw show when they can act)', 'Melee · Reload · Use · Throw'],
       ['Dodge-step · crouched or sprinting: combat roll', 'Dodge'],
       ['Weapon wheel', 'Weapons'],

@@ -1180,6 +1180,8 @@ html.touch .char-spin .spin-label kbd { display: none; }
 .loadout span { display: block; font: 600 14px var(--font-display); text-transform: uppercase; }
 .controls { display: grid; gap: 6px; }
 .controls div { display: flex; justify-content: space-between; align-items: center; color: var(--text); font-size: 14px; }
+/* (A button's name stays whole in its cap; what it does breaks into lines beside it.) */
+.controls kbd { flex: none; white-space: nowrap; }
 
 /* Pause */
 #pause { position: fixed; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; padding: 8px; box-sizing: border-box; background: radial-gradient(circle at 50% 50%, rgba(11, 15, 26, 0.55), rgba(11, 15, 26, 0.85)); }
@@ -2495,7 +2497,7 @@ html.tc-left #touch-ui .tc-pad { left: auto; right: calc(18px + env(safe-area-in
 #touch-ui .tc-melee { --x: 136px; bottom: 92px; }
 /* The second trigger, with a gun that has one: between Melee, Use and Weapons, near Fire's thumb. What it does, over its own
    rounds or its cooldown; dimmed while it wouldn't fire. */
-#touch-ui .tc-alt { --x: 195px; bottom: 110px; width: 56px; height: 56px; flex-direction: column; border-color: rgba(255, 179, 71, 0.75); line-height: 1; text-transform: none; letter-spacing: -0.04em; }
+#touch-ui .tc-alt { --x: 212px; bottom: 115px; width: 56px; height: 56px; flex-direction: column; border-color: rgba(255, 179, 71, 0.75); line-height: 1; text-transform: none; letter-spacing: -0.04em; }
 #touch-ui .tc-alt small { font: 700 13px var(--font-display); color: var(--cyan); }
 html.tc-small #touch-ui .tc-alt small { font-size: 14px; }
 html.tc-small #touch-ui .tc-alt > span { letter-spacing: -0.065em; }
@@ -2519,7 +2521,7 @@ html.touch #fire-mode { font-size: 12px; letter-spacing: 0.06em; margin-top: 0; 
 #touch-ui .tc-scores.on { background: transparent; }
 @media (max-width: 760px) { #touch-ui .tc-scores { width: min(272px, 41vw); } }
 /* Fireteams: the Orders button (the order wheel), orange like orders and objectives; only while you lead a squad. */
-#touch-ui .tc-orders { --x: 243px; bottom: 143px; border-color: rgba(255, 179, 71, 0.7); }
+#touch-ui .tc-orders { --x: 228px; bottom: 185px; border-color: rgba(255, 179, 71, 0.7); }
 #touch-ui .tc-orders.on { background: rgba(255, 179, 71, 0.35); border-color: var(--orange); }
 #touch-ui .tc-orders[hidden] { display: none; }
 /* Chat, right of the minimap, before the score. */
