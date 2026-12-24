@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- On a phone the kill feed no longer covers the score, in either hand: it keeps to the room beside it and shortens the names. Chat stands beside the minimap instead of on it.
 - On a phone or tablet, power-ups, the kill streak and the jetpack's fuel stand beside the move pad instead of under it.
 - The line under your ammo names the button that fires a gun's second trigger: middle mouse, not right mouse, which aims. On a controller or a phone, which have no button for it, it only says what the trigger does.
 - On a tablet, or a phone with Medium or Large buttons, the ammo panel no longer lies under the Weapons button; left-handed, Chat and Ping stand beside the minimap.
