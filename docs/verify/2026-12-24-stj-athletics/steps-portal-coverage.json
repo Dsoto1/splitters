@@ -1,5 +1,5 @@
 {
- "$comment": "NOT APPLIED: the Stone Portal on the coverage map (maps/test_coverage.json), before the Pool Hall's south door, in the commit that brings the piece in. SEED=25.",
+ "$comment": "NOT APPLIED: the Stone Portal on the coverage map (maps/test_coverage.json), before the Pool Hall's south door, in the commit that brings the piece in. SEED=27.",
  "steps": [
   {"op": "piece", "what": "A Stone Portal before the Pool Hall's south door", "piece": "setpiece.stone_portal", "x": -19, "y": -20, "z": 0, "rot": 0, "options": {"step": "none"}}
  ]

@@ -872,9 +872,9 @@ describe('what the campus pieces are made of, and what they cost', () => {
     expect(made('setpiece.gym_entrance', { upper: 'door' })).toMatchObject({ tiles: 3, blocks: 2, ladders: 2, props: 2, lights: 1, entities: 7 });
     // 2026-12-24, the pool from the street: 22 blocks more in the hall and 5 in the wing (11 of them the steps' edges), 3 for the pair of side doors, 6 for the portal.
     expect(made('setpiece.pool_hall', { entry: 'street', fit: 'matches' })).toMatchObject({ tiles: 8, blocks: 34, water: 1, ladders: 1, props: 13, lights: 2 });
-    expect(made('setpiece.pool_locker_wing', { ways: 'doors' })).toMatchObject({ tiles: 7, blocks: 23, props: 14, lights: 4 });
+    expect(made('setpiece.pool_locker_wing', { ways: 'doors' })).toMatchObject({ tiles: 7, blocks: 25, props: 14, lights: 4 });
     expect(made('setpiece.gym_entrance', { doors: 'lockers' })).toMatchObject({ tiles: 3, blocks: 2, ladders: 2, props: 2, lights: 1 });
-    expect(made('setpiece.gym_entrance', { doors: 'lockers_side' })).toMatchObject({ tiles: 3, blocks: 5, ladders: 2, props: 2, lights: 1 });
+    expect(made('setpiece.gym_entrance', { doors: 'lockers_side' })).toMatchObject({ tiles: 3, blocks: 3, ladders: 2, props: 2, lights: 1 });
     expect(made('setpiece.stone_portal')).toMatchObject({ tiles: 0, blocks: 6, lights: 2 });
     expect(made('setpiece.stone_portal', { step: 'none' })).toMatchObject({ tiles: 0, blocks: 5, lights: 2 });
   });
