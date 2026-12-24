@@ -1,5 +1,5 @@
 {
-  "$comment": "DeVarne, on the team's common copy (4-base.json). Only once patches/round-turret.mjs and patches/arched-top-window.mjs are in: these choices don't exist before. Six blocks for the slit windows; the lighter turrets give back sixty.",
+  "$comment": "DeVarne, on the team's common copy (4-base.json). Only with the pieces of wip/campus-pieces-2 (the lighter Round Corner Turret, the Stair End Bay's arched top window): these choices don't exist before. Six blocks for the slit windows; the lighter turrets give back sixty.",
   "steps": [
     {
       "op": "option",

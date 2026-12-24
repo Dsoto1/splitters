@@ -26,31 +26,27 @@ The same views [on Low](34-halls-low.jpg).
 | `steps-lantern-timber.json` | 3 | the common copy |
 | `steps-devarne-stair-head.json` | 1 | the common copy |
 | `steps-clock-door.json` | 6 | the campus session's Wexcombe draft, which gives the stair its terrazzo. Its first step would sit better in that draft |
-| `steps-devarne-after-patches.json` | 3 | the two scripts below; the choices don't exist before |
+| `steps-devarne-after-patches.json` | 3 | the pieces on `wip/campus-pieces-2`; the choices don't exist before |
 
-**Counted** with my DeVarne lists on the common copy: 2,771 solid blocks, 1,493 props, 116 kinds, 218 lights, 127 draws. With the two scripts
-in and their list applied: 2,717 blocks, the rest the same. The common copy alone holds 2,745.
+**Counted** with my DeVarne lists on the common copy: 2,771 solid blocks, 1,493 props, 116 kinds, 218 lights, 127 draws. With the lighter turret and the
+arched window in and their list applied: 2,717 blocks, the rest the same. The common copy alone holds 2,745.
 
 **For whoever applies them:** all lists in one run of `tools/maps/apply-steps.ts`, or a seed for each. With one seed for all, two lists that place
 blocks can draw the same id, and the second is refused. `base.sh` gives each its own since 708aba3bd.
 
-## For lane A: two small scripts and a patch
+## The three changes to pieces: joined
 
-Both change `content/setpieces/academy.json` and stop without writing if the piece is no longer as I found it. Run them at the top of the
-checkout, then `pnpm content:rebuild` (the table, and the pieces' palette pictures; without it the content check fails). Either can be
-taken alone.
+All three are on `wip/campus-pieces-2` (cff383cdb) with the second set of pieces, and off my list. The choices kept their names, so
+`steps-devarne-after-patches.json` fits them.
 
-| Script | What it does | On this map |
+| Piece | What changed | On this map |
 |---|---|---|
-| `patches/round-turret.mjs` | The Round Corner Turret is a ring of twelve blocks with a cornice of twelve more. Six blocks each, running right through it, show the same twelve faces: 19 blocks in place of 31. It adds "Slit windows" as a choice (none, as today) and a test that measures the outline. | five turrets, **60 blocks fewer**; three more for each turret with windows |
-| `patches/arched-top-window.mjs` | One more choice for the end wall of the Stair End Bay (3 floors, roof stair): windows on every floor, the top one wide and arched. | 0 |
-
-**And one small patch, for the clock tower's own piece:** `patches/clock-plinth.patch`. The tower's low plinth ran 60 cm into its wide doorway; as a stub it
-stood in front of the stair, plain to see once the door has a frame. It ends at the door's edge now. One number in
-`packages/shared/src/map/packTiles2.ts` and a test over all three clock towers, which fails without it. No list changes, no table to build again.
+| Round Corner Turret | From 31 blocks to 19 with the same outline, and "Slit windows" as a choice. **The version that counts is the lead's,** `docs/coordination/2026-12-24-round-turret/round-turret-numbers.mjs` on `wip/notes-lead`; my script for the same is gone from this folder | five turrets, **60 blocks fewer**; three more for each turret with windows |
+| Stair End Bay (3 floors, roof stair) | One more choice for its end wall: windows on every floor, the top one wide and arched | 0 |
+| The clock tower's plinth | It ran 60 cm into the wide doorway, a stub in front of the stair. It ends at the door's edge now | 0 |
 
 **The saving is measured, not only counted.** Rays from every degree at twelve heights, 4,320 a turret, against the walls the game itself
-collides with, before and after: on Harlan Pryce's three turrets not one differs. On DeVarne's two only the new windows do, by the 2 cm they stand proud.
+collides with, before and after my script: on Harlan Pryce's three turrets not one differs. On DeVarne's two only the new windows do, by the 2 cm they stand proud.
 
 ## Two things left as they are
 
@@ -73,16 +69,13 @@ The lead agrees with both (24 December).
 - **Gym:** the brick side walls stand up above the curve of the roof, and pale plinth stones lie like dashes along their foot (both the building kit, lane A).
 - **Cairn:** cut blocks in courses, where the reference has rounded fieldstones. A change of model, low priority.
 - **Doors on bare grass:** the gym's, Harlan Pryce's west door, the end doors of Brennock and Wexcombe. The first two
-  get a walk with [the grounds](GROUNDS.md).
+  have a walk in [the grounds](GROUNDS.md).
 - **Beds along the walls:** the reference has them, our halls have none. Also with the grounds.
 
 ## Tested
 
-- **Both scripts in, the set-piece tests that touch them:** 158 of 158 pass, seven files (`setPiecesAcademy`, `setPieceRoundTurret`, `setPiecePlay`,
-  `setPieceExpand`, `setPiecePartIndex`, `setPieceLighter`, `coverageMap`). The shared
-  package's type check passes. The content check asks for the palette pictures and nothing else.
-- **The plinth patch,** together with both scripts: `setPiecesAcademy`, `setPiecePlay`, `setPieceExpand` and `tilesData`, 126 of 126 pass, and the type check. Its own
-  test also passes with the patch alone, and without it fails for the two towers with the wide door.
+- **The three changes to pieces, as I handed them over:** 158 of 158 set-piece tests in seven files with both scripts in, 126 of 126 in four files with the plinth's
+  patch on top. How they passed once joined is lane A's to say.
 - **The clock tower's door, walked** with the game's own movement along the ways bots take, both ways, walking and running, in all three sizes:
   lawn, walk, doorway, hall, stair. All 180 walks arrive. 2.40 m clear between the posts, 2.70 m of headroom.
 - **Seams:** MapMaker's own check finds 236 places on the whole map, with and without all this.

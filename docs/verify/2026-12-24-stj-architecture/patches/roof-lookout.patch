@@ -1,6 +1,6 @@
 diff --git a/content/setpieces/campus_roof.json b/content/setpieces/campus_roof.json
 new file mode 100644
-index 0000000..2078d15
+index 0000000..a9c2955
 --- /dev/null
 +++ b/content/setpieces/campus_roof.json
 @@ -0,0 +1,19 @@
@@ -18,45 +18,48 @@ index 0000000..2078d15
 +      "mirror": "free",
 +      "ports": [],
 +      "parts": [
-+        {"kind":"tile","tile":"gothic.roof_lookout","x":0,"y":0,"z":1,"rotation":0,"surfaces":{"floor":{"role":"paving"},"walls":{"role":"stone"},"solids":{"role":"trim"},"underside":{"role":"trim"},"trim":{"role":"trim"},"metal":{"material":"core.stone_trim","tint":"#7a58c4"}}}
++        {"kind":"tile","tile":"gothic.roof_lookout","x":0,"y":0,"z":1,"rotation":0,"surfaces":{"floor":{"role":"paving"},"walls":{"role":"stone"},"solids":{"material":"core.stone_trim","tint":"#a9a79e"},"underside":{"role":"paving"},"trim":{"material":"core.stone_trim","tint":"#a9a79e"},"metal":{"material":"core.stone_trim","tint":"#7a58c4"}}}
 +      ]
 +    }
 +  ]
 +}
 diff --git a/packages/shared/src/map/packTiles2.ts b/packages/shared/src/map/packTiles2.ts
-index c5314f6..2c00955 100644
+index c5314f6..99a3f89 100644
 --- a/packages/shared/src/map/packTiles2.ts
 +++ b/packages/shared/src/map/packTiles2.ts
 @@ -385,2 +385,3 @@
      clockTower(true, true),
 +    roofLookout(),
    ];
-@@ -640,2 +641,163 @@
+@@ -640,2 +641,188 @@
  
 +/**
 + * The Roof Lookout's measures (metres; heights over the roof it stands on): its platform's height and front, the wall's front, the back of
-+ * its arches, the battlement's back, the wall's back (the cell's edge), half its width, and the highest place to stand.
++ * its two side arches and of the middle one, the battlement's back, the wall's back (the cell's edge), half its width, and the highest
++ * place to stand.
 + */
-+export const ROOF_LOOKOUT = { riser: 0.2, deck: 0.6, front: 0.1, face: 3.05, niche: 3.4, back: 3.75, behind: 4, half: 3.12, top: 3.7 } as const;
++export const ROOF_LOOKOUT = { riser: 0.2, deck: 0.6, front: 0.1, face: 3.05, niche: 3.4, deep: 3.65, back: 3.75, behind: 4, half: 3.12, top: 3.7 } as const;
 +
 +/**
 + * Roof Lookout (St. Jasper's, 2026-12-24: "a shallow lookout in three steps, pointed arches set into it, stepped buttresses, a crest in
 + * the middle, weathered coping, low battlements"): a stone screen for the edge of a flat roof, with a tower behind it. Three steps
-+ * (0.2 m) round the front and both ends to a platform 0.6 m up and 2.95 m deep, 2.2 m of it clear between the battlement and the
-+ * buttresses, so bots walk it too. On it a wall 6.2 m wide: three blind pointed arches 0.35 m deep between four stepped buttresses, a
-+ * gable with a shield over the middle one, a sloped coping and a low battlement on either side of it. A low battlement on the
-+ * platform's two front corners, open 3 m wide between them and at both ends: cover for someone who crouches, from the front only. No
-+ * slits: behind the wall is the tower, and the platform is as open to shots as it is to its own.
++ * (0.2 m) round the front and both ends, paved like the platform and edged in stone, to a platform 0.6 m up and 2.95 m deep, 2.2 m of it
++ * clear between the battlement and the buttresses, so bots walk it too. On it a wall 6.2 m wide: three blind pointed arches between four
++ * stepped buttresses, 0.35 m deep and the middle one 0.6 m, their backs in the wall's own stone; a gable with a shield over the middle
++ * one, a sloped coping and a low battlement on either side of it. A low battlement on the platform's two front corners, open 3 m wide
++ * between them and at both ends: cover for someone who crouches, from the front only. No slits: behind the wall is the tower, and the
++ * platform is as open to shots as it is to its own.
 + *
 + * It hangs down from the cell over the roof (cell y −4 m): in the roof's own cell it would take away the roof slab and the parapet of
 + * the room below (geometry.ts: a tile over a room is its roof). So it has no floor, and what it stands on stays as it is.
 + *
 + * It is low on purpose: a wall with buttresses can be climbed (sim/moves.ts MANTLE), so nothing to stand on is higher than 3.7 m, under
 + * the roof of a stair head beside it and too low to reach the next ledge of the tower behind (a jump and a hand's reach). It ends with
-+ * its cell, over the inner half of a parapet; where a tower stands further back, a block closes the gap. `metal` is the shield's field.
++ * its cell, over the inner half of a parapet; where a tower stands further back, a block closes the gap. `metal` is the shield's field;
++ * its border and chevron keep a paler stone than the frames and copings, so it is what one sees first.
 + */
 +function roofLookout(): TileDefinition {
-+  const { riser, deck: D, front: F, face: Z, niche: N, back: BACK, behind, half: W, top: APEX } = ROOF_LOOKOUT;
++  const { riser, deck: D, front: F, face: Z, niche: N, deep: DEEP, back: BACK, behind, half: W, top: APEX } = ROOF_LOOKOUT;
 +  const out: Box[] = [];
 +  const both = (make: (s: 1 | -1) => Box[]) => out.push(...make(1), ...make(-1));
 +  /** A box from |x| = a to c on side `s`. */
@@ -76,20 +79,26 @@ index c5314f6..2c00955 100644
 +    const half = (z1 - z0) / 2 + over;
 +    return [slab(x0, x1, mid - half, y, mid, y + rise, t, kind), slab(x0, x1, mid + half, y, mid, y + rise, t, kind), trim(x0 + 0.02, y, mid - half * 0.35, x1 - 0.02, y + rise * 0.4, mid + half * 0.35)];
 +  };
-+  // Two steps round the front and both ends, and the platform with a paved strip along it. They end where a parapet's foot may run.
-+  const [TREAD, SIDE, DECK, END] = [0.4, 0.35, 3.3, 3.5];
-+  for (const k of [0, 1]) {
++  // Two steps round the front and both ends, and the platform: paved on top (a floor's face), each with a stone edge. They end where a
++  // parapet's foot may run.
++  const [TREAD, SIDE, DECK, END, LIP] = [0.4, 0.35, 3.3, 3.5, 0.08];
++  for (const k of [0, 1, 2]) {
 +    const [y, x, z] = [(k + 1) * riser, DECK + (2 - k) * SIDE, F - (2 - k) * TREAD];
-+    out.push({ ...b(-x, 0, z, x, y, z + TREAD), step: true });
-+    both((s) => [{ ...at(s, x - SIDE, 0, z + TREAD, x, y, END), step: true }]);
++    if (k === 2) out.push(b(-x, 0, z, x, y, END, 'floor'));
++    else {
++      out.push({ ...b(-x, 0, z, x, y, z + TREAD, 'floor'), step: true });
++      both((s) => [{ ...at(s, x - SIDE, 0, z + TREAD, x, y, END, 'floor'), step: true }]);
++    }
++    out.push(trim(-x - 0.012, y - 0.06, z - 0.012, x + 0.012, y + 0.012, z + LIP));
++    both((s) => [at(s, x - LIP, y - 0.06, z + LIP, x + 0.012, y + 0.012, END + 0.012, 'trim')]);
 +  }
-+  out.push(b(-DECK, 0, F, DECK, D, END), b(-2.95, D - 0.05, F + 0.46, 2.95, D + 0.012, Z - 0.74, 'floor'));
 +  // The wall: a back slab, and a front layer with the arches cut out of it.
 +  const [EAVES, CREST, FOOT, GABLE] = [2.55, 3.05, 2.72, 1.2];
-+  out.push(b(-W, 0, N, W, CREST, behind, 'wall'));
-+  /** An arch: its middle, half width, springing and rise. Two arcs that meet in a point. */
-+  const MID = { x: 0, w: 0.56, y: D + 1.15, h: 0.82 } as const;
-+  const SIDES = { x: 2.02, w: 0.46, y: D + 1.05, h: 0.68 } as const;
++  /** An arch: its middle, half width, springing and rise, and how far back it goes. Two arcs that meet in a point. */
++  const MID = { x: 0, w: 0.56, y: D + 1.15, h: 0.82, z: DEEP } as const;
++  const SIDES = { x: 2.02, w: 0.46, y: D + 1.05, h: 0.68, z: N } as const;
++  both((s) => [at(s, MID.w, 0, N, W, CREST, behind, 'wall')]);
++  out.push(b(-MID.w, MID.y + MID.h, N, MID.w, CREST, behind, 'wall'), b(-MID.w, 0, MID.z, MID.w, MID.y + MID.h, behind, 'wall'), b(-MID.w, 0, END, MID.w, D, MID.z, 'floor'));
 +  both((s) => [
 +    at(s, MID.w, D, Z, SIDES.x - SIDES.w, EAVES, N, 'wall'),
 +    at(s, SIDES.x - SIDES.w, SIDES.y + SIDES.h, Z, SIDES.x + SIDES.w, EAVES, N, 'wall'),
@@ -108,8 +117,7 @@ index c5314f6..2c00955 100644
 +      if (a.w - span(y0) < 0.015) continue; // (Behind the ring anyway.)
 +      for (const s of [1, -1] as const) out.push(stone(b(Math.min(a.x + s * span(y0), a.x + s * a.w), a.y + y0, Z, Math.max(a.x + s * span(y0), a.x + s * a.w), a.y + y1, N)));
 +    }
-+    // The ring: dressed stones along both arcs, proud of the wall, a keystone where they meet; jambs with a small capital; the
-+    // recess faced in the same pale stone, with a sill.
++    // The ring: dressed stones along both arcs, proud of the wall, a keystone where they meet; jambs with a small capital.
 +    const T = 0.13;
 +    const n = 5;
 +    const turn = Math.atan2(a.h, c);
@@ -123,7 +131,23 @@ index c5314f6..2c00955 100644
 +      const jamb = (o: number, y0: number, y1: number, z0: number) => trim(Math.min(a.x + s * (a.w - o), a.x + s * (a.w + T + o)), y0, z0, Math.max(a.x + s * (a.w - o), a.x + s * (a.w + T + o)), y1, N - 0.02);
 +      out.push(jamb(0, D, a.y, Z - 0.06), jamb(0.025, a.y - 0.09, a.y + 0.03, Z - 0.09));
 +    }
-+    out.push(trim(a.x - a.w, D, N - 0.02, a.x + a.w, a.y + a.h, N), trim(a.x - a.w, D, N - 0.16, a.x + a.w, D + 0.1, N));
++    // A deeper arch: a second, narrower order behind the ring, in the wall's stone.
++    if (a.z > N) {
++      const [IN, z0, z1] = [0.05, N - 0.02, a.z];
++      for (let i = 0; i < n; i++) {
++        const q = ((i + 0.5) * turn) / n;
++        for (const s of [1, -1] as const) out.push(stone(tilted(a.x + s * (-c + (r - IN + T / 2) * Math.cos(q)), a.y + (r - IN + T / 2) * Math.sin(q), (z0 + z1) / 2, [T, (r + T) * (turn / n) + 0.02, z1 - z0], { roll: s * q, kind: 'trim' })));
++      }
++      for (const s of [1, -1] as const) out.push(stone(b(Math.min(a.x + s * (a.w - IN), a.x + s * (a.w + IN)), D, z0, Math.max(a.x + s * (a.w - IN), a.x + s * (a.w + IN)), a.y, z1)));
++    }
++    // The recess: a sill, and a slim bar that forks at the springing, each branch an arc like the arch's own, before the wall's stone.
++    const BAR = 0.035;
++    out.push(trim(a.x - a.w, D, a.z - 0.16, a.x + a.w, D + 0.1, a.z), trim(a.x - BAR, D + 0.1, a.z - 0.1, a.x + BAR, a.y + 0.02, a.z));
++    const fork = Math.acos((c + a.w / 2) / r);
++    for (let i = 0; i < 3; i++) {
++      const q = ((i + 0.5) * fork) / 3;
++      for (const s of [1, -1] as const) out.push(tilted(a.x + s * (r * Math.cos(q) - c - a.w), a.y + r * Math.sin(q), a.z - 0.05, [2 * BAR, r * (fork / 3) + 0.03, 0.096], { roll: s * q, kind: 'trim' }));
++    }
 +  }
 +  // Four buttresses, each in two stages with a steep sloped head; the inner pair stands under the gable's feet.
 +  for (const [x, w, y1, y2] of [[1.02, 0.2, 1.4, 2.0], [2.94, 0.24, 1.3, 1.85]] as const) {
@@ -161,14 +185,15 @@ index c5314f6..2c00955 100644
 +  out.push(trim(-0.12, APEX - 0.12, Z - 0.04, 0.12, APEX + 0.12, Z + 0.22), trim(-0.16, APEX + 0.12, Z - 0.08, 0.16, APEX + 0.18, Z + 0.26));
 +  // The shield on the point of the middle arch: a pale border, a painted field, a pale chevron.
 +  const cy = 2.93;
++  const pale = (box: Box): Box => paint(box, 'stone_trim', '#e2ddd0');
 +  const shield = (w: number, h: number, z0: number, z1: number, paint?: 'metal'): Box[] =>
 +    [
 +      trim(-w, cy - h * 0.15, z0, w, cy + h * 0.5, z1),
 +      // Its point: two halves that meet below, each a mirror image of the other (so the tile is its own).
 +      ...([1, -1] as const).map((s) => tilted((s * w) / 4, cy - h * 0.15 - w / 4, (z0 + z1) / 2, [w * Math.SQRT2, w * Math.SQRT1_2, z1 - z0 - 0.004], { roll: (s * Math.PI) / 4, kind: 'trim' })),
 +    ].map((box) => (paint ? { ...box, paint } : box));
-+  out.push(...shield(0.31, 0.6, Z - 0.12, Z), ...shield(0.25, 0.5, Z - 0.15, Z - 0.1, 'metal'));
-+  for (const s of [1, -1] as const) out.push(tilted(s * 0.108, cy - 0.02, Z - 0.155, [0.28, 0.09, 0.05], { roll: -s * 0.66, kind: 'trim' }));
++  out.push(...shield(0.31, 0.6, Z - 0.12, Z).map(pale), ...shield(0.25, 0.5, Z - 0.15, Z - 0.1, 'metal'));
++  for (const s of [1, -1] as const) out.push(pale(tilted(s * 0.108, cy - 0.02, Z - 0.155, [0.28, 0.09, 0.05], { roll: -s * 0.66, kind: 'trim' })));
 +  // The low battlement on the platform's front corners, each with a post beside the steps; steep caps.
 +  both((s) => {
 +    const [P0, P1] = [1.5, DECK];

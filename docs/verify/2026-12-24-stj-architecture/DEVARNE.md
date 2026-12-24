@@ -72,27 +72,14 @@ lawn is a whole one with the stair's wall in front. I tried a thin stone wall ov
   the front but the arch; every size of player and bots walk through it in all turns, mirrored too), and the shared tests every piece
   passes: `setPieceExpand.test.ts`, `setPiecePlay.test.ts`.
 
-## When the piece lands
+## The piece and the two repairs: on `main`
 
-A new piece turns two checks red until its landing brings these along. I left both alone, they are not my files:
+The Broad Porch came with the first set of pieces (5b25bd824), and so did two repairs to older pieces from here (de656d9cd):
 
-- **The coverage map** wants one of every piece. `steps-coverage.json` (1 step, for `maps/test_coverage.json`) puts it on a free cell; tried on a
-  copy, `coverageMap.test.ts` passes with it and fails without.
-- **The palette picture:** `pnpm content:rebuild`. Not run here.
-
-## For lane A: two small patches
-
-Both are for `content/setpieces/academy.json`, each with its test. Either can be taken alone. Run
-`pnpm content:rebuild` afterwards: it writes the table and makes the changed pieces' palette pictures again. Two more changes for lane A are on
-[the halls' page](HALLS.md).
-
-| Patch | What it mends | Cost on this map |
-|---|---|---|
-| `patches/entrance-bay-door.patch` | The same gap in the piece itself. The Entrance Porch's "Entrance bay" form gets the 2 m door that fits its 2 m arch, and a piece of wood closes the triangle over it. Only DeVarne uses that form today; the patch keeps the gap off the next map. [Before and after, side by side](24-lane-a-bay.jpg) | none if the broad porch is taken |
-| `patches/arch-joints.patch` | The arch stones of the Entrance Porch and the Gate Tower Front stand apart at their outer edge, and dark wedges show between them (sheet 22, close by). They get 9 to 11 cm longer and meet. [Before and after](25-lane-a-arch-joints.jpg) | 0 |
-
-With the new piece and both patches in, I ran the set-piece and palette tests, 19 files: 420 of 421 pass. The one that fails wants the palette
-picture named above.
+- **The entrance bay's door.** The gap is gone from the piece itself: its 2 m arch has the 2 m door that fits, and wood closes the triangle over it, so the next
+  map won't have it either. [Before and after, side by side](24-lane-a-bay.jpg). This map doesn't need it once the broad porch is on.
+- **The arch stones** of the Entrance Porch and the Gate Tower Front stood apart at their outer edge, with dark wedges between them. They meet now.
+  [Before and after](25-lane-a-arch-joints.jpg).
 
 ## Not proven
 
