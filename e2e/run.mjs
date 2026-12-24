@@ -27390,7 +27390,7 @@ async function compactLook(page, n, sizes, shots = []) {
           if (px > 0 && px < 12) small.push(`${e.id || e.className || e.tagName} ${px}`);
         }
         const inView = huds.every((h) => { const v = rect(h); return [...h.querySelectorAll('.seat-tag, .seat-role, #vitals, #ammo')].every((e) => { const b = rect(e); return !!b && b[0] >= v[0] && b[1] >= v[1] && b[2] <= v[2] && b[3] <= v[3]; }); });
-        const there = { ring: !!ring, map: !!rect(huds.at(-1).querySelector('#minimap')), feed: !!rect(document.getElementById('feed')), strip: all[0][1], mode: rect(huds[k + 1].querySelector('#fire-mode')) && huds[k + 1].querySelector('#fire-mode').textContent };
+        const there = { ring: !!ring, map: !!rect(huds.at(-1).querySelector('#minimap')), feed: all.some(([name, at]) => at && name === (seats.length === 3 ? '#couch-panel #feed' : '1 feed')), strip: all[0][1], mode: rect(huds[k + 1].querySelector('#fire-mode')) && huds[k + 1].querySelector('#fire-mode').textContent };
         // (Read in the same frame: under load the browser's window went back to its last size around the picture.)
         const laid = {
           huds: huds.map((e) => { const b = e.getBoundingClientRect(); return [b.left / innerWidth, b.top / innerHeight, b.width / innerWidth, b.height / innerHeight].map((x) => Math.round(x * 100) / 100); }),
