@@ -27825,9 +27825,12 @@ async function compactLook(page, n, sizes, shots = []) {
   const word = { 2: 'two', 3: 'three', 4: 'four' }[n];
   const k = n >= 3 ? 1 : 0;
   const slot = await page.evaluate((k) => window.__couch.seats[k].slot, k);
-  // (One of them takes up a gun with more than one fire mode, for the look below.)
-  await sim(page, (m, me, slot) => m.give(m.combatants().find((c) => c.slot === slot), 'core.battle_rifle'), slot);
-  await page.waitForFunction((k) => { const s = window.__couch.seats[k].seat; const c = [...s.local.inventory.keys()].find((k) => k === 49); if (c && s.local.held !== c) s.ask(c); return s.local.held === 49 && !!s.local.fireMode() && !!s.hud.$('fire-mode').textContent; }, k, { timeout: T(20000), polling: 'raf' }).catch(() => {});
+  // (One of them takes up a gun with more than one fire mode, for the look below; at each size, because on a slow page
+  // Hostage Rescue's 150 s round can run out in between, and a new round gives everybody their first gun back.)
+  const twoModes = async () => {
+    if (!(await page.evaluate((k) => window.__couch.seats[k].seat.local.inventory.has(49), k))) await sim(page, (m, me, slot) => m.give(m.combatants().find((c) => c.slot === slot), 'core.battle_rifle'), slot);
+    await page.waitForFunction((k) => { const s = window.__couch.seats[k].seat; if (s.local.inventory.has(49) && s.local.held !== 49) s.ask(49); return s.local.held === 49 && !!s.local.fireMode() && !!s.hud.$('fire-mode').textContent; }, k, { timeout: T(20000), polling: 'raf' }).catch(() => {});
+  };
   // Everything at once, at both sizes: the feed, the match's news, a wheel, a minimap switched on, a message in each view.
   const size = page.viewportSize();
   for (const [w, h, layout] of sizes) {
@@ -27837,6 +27840,7 @@ async function compactLook(page, n, sizes, shots = []) {
     if (layout) await page.evaluate((l) => { const sel = document.getElementById('two-layout'); sel.value = l; sel.dispatchEvent(new Event('change')); }, layout);
     await page.setViewportSize({ width: w, height: h });
     await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
+    await twoModes();
     const r = await page.evaluate((k) => new Promise((done) => {
       const seats = [window.__cs.hud, ...window.__couch.seats.map((o) => o.seat.hud)];
       const huds = [document.getElementById('hud'), ...document.querySelectorAll('.hud-seat')];
