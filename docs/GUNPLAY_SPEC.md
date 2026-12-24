@@ -362,6 +362,11 @@ The architecture must support deliberately absurd ammunition:
 
 These are content-level behaviors built on standardized projectile hooks.
 
+**Implementation note (owner, 2026-12-24): what sticks or bounces hurts what it strikes.** A projectile with impact damage and
+no blast of its own (Crossbow, Flechette Launcher, Scorpio, Harpoon Bolter, Flak Cannon, Nailgun, Frost-Bore, the thrown
+Spear) damages cover, crates, vehicles and fort pieces by a bullet's rules (armour, `MATERIAL_BALLISTICS.destruction`), once,
+at its first strike. `dartsStrike.test.ts` lists them; docs/weapons/2026-12-24-darts-strike.md has the numbers.
+
 ---
 
 # 8. Material Interaction
