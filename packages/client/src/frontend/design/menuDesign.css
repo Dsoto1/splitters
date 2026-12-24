@@ -708,7 +708,9 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
   #menu .tt-design .d-pair { gap: 10px; }
   #menu .tt-design .d-pair .d-row { display: block; min-height: 0; }
   #menu .tt-design .d-pair .d-label { display: block; padding: 0 0 7px; }
-  html.touch #menu .tt-design .d-pair [role='note'][data-tip]::after { top: -14px; } /* (what stands right above keeps 40 px to press) */
+  /* (A name says more when pressed: it and what stands right above it both keep 40 px.) */
+  html.touch #menu .tt-design :is(.d-mode, .d-pair) + .d-pair { margin-top: 17px; }
+  html.touch #menu .tt-design .d-pair [role='note'][data-tip]::after { top: -20.5px; }
   #menu .tt-design .d-pair .d-step { width: 100%; }
 }
 

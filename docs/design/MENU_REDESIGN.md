@@ -382,6 +382,13 @@ in Your bots the first of twelve lines stood behind the list's heading when one 
 720 × 360 with that eye (05:37 UTC): 50 of 65 clean, the other fifteen one and the same: on the three largest windows the player's name ended 1
 to 2 px past its button, which was the empty spacing after its last letter; the tool leaves that out since (05:42 UTC: those three, 740 × 360 and
 720 × 360, five screens each: 0 to look at).
+**What each mode sets differs** (24 Dec): two settings side by side ran over each other where a finger's steppers are 132 px wide (found by the
+lead in a picture; mended 05:59 UTC, the table's row above). After that twelve modes at four sizes (844 × 390, 932 × 430 and 1024 × 768 to a
+finger, 1024 × 576; 06:00 UTC) and four of them at six more (390 × 844, 1180 × 820, 1280 × 800 and 1366 × 1024 to a finger, 1050 × 500,
+1280 × 540; 06:03 UTC), all 72 pictures looked at: right but for one thing on the touch sizes: a setting's name, which says more when pressed,
+was 35 to 38 px high to a finger, for the room it shares with what stands right above it. 17 px between the rows, and both have their 40 (06:20
+UTC: five touch sizes with five modes and the other four screens at two sizes, 33 pages: right). Left on purpose: on the tablet, with the map
+list scrolled, the search and filter signs' 44 px reach over a row that is cut there anyway; the signs win.
 
 **Names longer than the sample's** (a map's, an author's, a player's, a mode's in another language) end in "…" inside their own box and are
 read out whole (tooltip, `aria-label`, the sheet behind the "i"); they never push a neighbour. The creator's line has at most 40 % of the
