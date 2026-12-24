@@ -35,6 +35,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: climbing onto a wall that leans a little towards you stopped halfway when you stood right at it.
 - Story: after a mission you come back to its sector's page with the next mission ready to launch, not to the main menu. The card after it offers Play again and Back to Story, whichever comes next already chosen.
 - Story: the card after a mission says at its top whether you won or lost it, with the final score.
+- Every other match's card says so too: Match won, lost or drawn, with the final score.
 - The card after a match keeps its buttons in sight in a small window, however much it unlocked.
 - Without a network, a weapon on that card shows a letter instead of a broken picture, as characters do.
 - Fixed: "Sentry up" and "… is full on your team" were shown to every player; now only to the one who built or asked.

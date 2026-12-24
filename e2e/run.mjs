@@ -29479,7 +29479,7 @@ async function progressionFlow(browser) {
   await page.evaluate(() => {
     const look = () => {
       const sb = document.getElementById('scoreboard');
-      if (sb && !sb.hidden) window.__boardFirst = { progress: document.getElementById('match-progress')?.hidden === false };
+      if (sb && !sb.hidden) window.__boardFirst = { progress: document.getElementById('match-progress')?.hidden === false, result: sb.querySelector('.sb-result')?.textContent ?? null, sides: [...sb.querySelectorAll('.sb-ghead')].map((g) => [g.querySelector('.sb-gname')?.textContent, g.querySelector('.sb-gscore')?.textContent]), mine: [...sb.querySelectorAll('.sb-group')].findIndex((g) => g.querySelector('.sb-row.me')) };
       else requestAnimationFrame(look);
     };
     look();
@@ -29524,6 +29524,15 @@ async function progressionFlow(browser) {
     };
   });
   check(shown && !screen.board && /^\+\d+ XP$/.test(screen.gain) && screen.lines.some((l) => /Match played \+25/.test(l)) && screen.lines.some((l) => /Score \+\d+/.test(l)) && screen.inside, `after the scoreboard, the post-match screen: the match's XP line by line (${JSON.stringify(screen)})`);
+  // How it ended stands at the card's top, an ordinary match's too (owner, 2026-12-24): your side's words, the board's numbers.
+  const ended = await page.evaluate(() => {
+    const line = document.querySelector('#match-progress .mp-result');
+    const [r, card] = [line?.getBoundingClientRect(), document.getElementById('match-progress').getBoundingClientRect()];
+    return line ? { title: line.querySelector('h2').textContent, sides: [...line.querySelectorAll('.mp-score > span')].map((s) => [s.firstChild.textContent.trim(), s.querySelector('b').textContent]), first: document.getElementById('match-progress').firstElementChild === line, seen: r.top >= card.top && r.bottom <= card.bottom && r.right <= card.right } : null;
+  });
+  const [own, other] = boardFirst?.sides?.length === 2 ? [boardFirst.sides[boardFirst.mine], boardFirst.sides[1 - boardFirst.mine]].map((s) => Number(s?.[1])) : [NaN, NaN];
+  const words = own > other ? 'Match won' : own < other ? 'Match lost' : own === other ? 'Match drawn' : 'no board';
+  check(ended?.title === words && JSON.stringify(ended.sides) === JSON.stringify(boardFirst?.sides) && ended.first && ended.seen, `the card says at its top how the match ended, with the final scoreboard's numbers (${JSON.stringify({ ended, board: boardFirst })})`);
   check(screen.level === 'Level 2' && screen.levelUp && /Level up: level 2/.test(screen.up) && screen.fill > 0 && /\d+ \/ 500 XP/.test(screen.num), `the bar fills past the level: level 2, the new level's bar part filled (${screen.level}, ${screen.up}, ${screen.fill}%, ${screen.num})`);
   check(screen.calm && screen.glowEase >= 0.6 && screen.animation === 'none', `the level-up is a calm glow (Reduce flashing is on by default): eased in once over ${screen.glowEase} s, nothing blinking (${screen.animation})`);
   check(['Kills', 'Deaths', 'Assists', 'Accuracy', 'Best streak', 'Time'].every((k) => screen.stats.includes(k)) && /Unlocked/.test(screen.unlocked) && /Nothing new this match/.test(screen.unlocked), `the match's stats, and the Unlocked row (empty until unlocks: ${screen.unlocked})`);
