@@ -1031,7 +1031,9 @@ sets it off, armed or not, its own side's or not, whether a shot pops it, whethe
   Seen-only and popping are the Inverter's alone (lane B's lead, 2026-12-17): for the Proximity Mine they would change
   how bots fare against it on every map, a balance change for its own item.
 - **Popping one:** stopped by an enemy's Gravity Inverter (one shot breaks it), with nobody in sight and a hitscan gun
-  with rounds in it, it aims at the mine and fires (`popPlan`) until it breaks; its own side's after waiting 4 s.
+  with rounds in it, it aims at the mine and fires (`popPlan`) until it breaks; its own side's after waiting 4 s,
+  whichever look stopped it: the one along its way or the one at the step it takes (`waitAtMine`). A mine stops a bot only
+  on a way toward it, never one walking off (docs/bots/2026-12-24-own-mine-wait.md).
 - **Laying the Gravity Inverter** (`considerInverter`, at each decision): chased (an enemy on foot in sight 7-14 m off,
   closer than at the last decision), it drops one 2.6 m out on the line to them and backs off (a runner arrives after it
   arms: it flies about half a second and arms 1.2 s after landing); holding a spot (an objective to stand on, a post)

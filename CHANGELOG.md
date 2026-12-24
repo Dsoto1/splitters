@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- Fixed: bots no longer stand for good beside a Gravity Inverter that a teammate crowds them toward. They wait a moment, shoot it and go on.
+- Fixed: bots no longer stand for good beside a Gravity Inverter that a teammate crowds them toward. They wait a moment, shoot it and go on. They also walk away from one freely.
 - Fixed: with three or four players on one screen, the lower views sometimes had no health, rounds or frame for the whole match.
 - Big rocks no longer show their dark spots as a repeating pattern (Medium and High).
 - Fixed: on Medium and High, small spots of sun no longer show on the floor inside a closed room, where light slipped through hair cracks at the top of a wall.
