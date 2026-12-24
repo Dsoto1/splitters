@@ -18,6 +18,15 @@ export function blockRun(e: Pick<Block, 'size'>): { along: 'x' | 'z'; length: nu
   return w >= d ? { along: 'x', length: w, thickness: d } : { along: 'z', length: d, thickness: w };
 }
 
+/**
+ * A wall's openings when its long side runs the other way (turned or mirrored with its set piece, mirrored in MapMaker):
+ * the box looks the same, but an opening's place along it counts from its middle in that direction. Their order along
+ * the wall stays, so a wall with the same openings either side of its middle comes out as the same text.
+ */
+export function doorwaysReversed(doorways: NonNullable<Block['doorways']>): NonNullable<Block['doorways']> {
+  return doorways.map((d) => ({ ...d, at: 0 - d.at, ...(d.ends ? { ends: [0 - d.ends[1], 0 - d.ends[0]] as [number, number] } : {}) })).reverse();
+}
+
 /** Whether a block can take doorways: a plain solid block standing level (never tilted, glass, a force field or hidden at the start). */
 export function blockTakesDoorways(e: Block): boolean {
   return e.behaviour === 'solid' && !e.pitch && !e.roll && !e.glass && !e.field && !e.startHidden;

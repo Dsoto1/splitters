@@ -290,6 +290,8 @@ const RULES = [
   [/^packages\/client\/src\/roadMeshes\.ts$/, ['traffic'], ['client']],
   // Drawn paths (roads, trails), shared with MapMaker's path tool.
   [/^packages\/client\/src\/pathMeshes\.ts$/, ['traffic', 'editorux'], ['client']],
+  // What both draw with: how a ribbon lies on the ground, and where a floor over a walk cuts it (the coverage map has five such walks).
+  [/^packages\/client\/src\/(ribbonTriangles|underFloors)\.ts$/, ['traffic', 'coverage', 'editorux'], ['client']],
   [/^packages\/client\/src\/game\/fortsClient\.ts$/, ['forts'], ['client']],
   // Fireteams' squad HUD (the order line, its CTF role, the squadmates' cards).
   [/^packages\/client\/src\/game\/squadHud\.ts$/, ['fireteams', 'ctf'], ['client']],
@@ -310,7 +312,7 @@ const RULES = [
   [/^packages\/client\/src\/game\/sightPose\.ts$/, ['arsenal', 'offline', 'weaponsets', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'visual'], ['client']],
   // The optics on the guns: their housings and glass, the reticles (steady: the flicker check).
   [/^packages\/client\/src\/(game\/optics|game\/opticHousing|opticPrefs)\.ts$/, ['arsenal', 'offline', 'weaponsets', 'characters3', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'visual', ...FLASHING_FLOWS], ['client']],
-  [/^packages\/client\/src\/game\/(arsenalVisuals|fireFx|patchFire|fireSpread|flashLights|flashLightPlan|muzzleVisuals|muzzleAnchor|muzzlePoint|crosshair|throwArc|coverState)\.ts$/, ['arsenal', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', ...FLASHING_FLOWS, 'warmvariants', 'warmvariants2'], ['client']],
+  [/^packages\/client\/src\/game\/(arsenalVisuals|fireFx|patchFire|fireSpread|flashLights|flashLightPlan|muzzleVisuals|muzzleAnchor|muzzlePoint|crosshair|throwArc|coverState|foamWall|foamPucks)\.ts$/, ['arsenal', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', ...FLASHING_FLOWS, 'warmvariants', 'warmvariants2'], ['client']],
   // Reduce flashing (the setting, steady lightning, the hurt vignette): its check, and where else they show.
   // Weather (map format v34): MapMaker's preview and TEST (editorenv), its moments in the flicker check.
   [/^packages\/client\/src\/(weatherVisuals|game\/weatherAudio)\.ts$/, ['editorenv', ...FLASHING_FLOWS], ['client']],

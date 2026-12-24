@@ -173,9 +173,23 @@ depth bias is chosen for what else lies near:
 - **Units -2, 8 less a rank, 3 less for each thing painted on it** (lines and kerbs, then the start line): from high above
   (MapMaker) a step of the depth buffer is thicker than the ribbon's height, and only they keep the order.
 
-A floor 10 cm or more over a walk hides it as far as it matters; nearer than that, end the walk at the floor's edge.
+- **In a match nothing of it lies under a floor** (underFloors.ts, `FloorsOverWalks`). Where the top of a solid lies at
+  most 20 cm over a walk or road, the ribbon is cut along that solid's sides, and where it comes out through its top; the
+  paint goes with its road, a kerb by its own height. What lies inside a solid can't be seen, only show through it from
+  further off than the distances above (St. Jasper's main gate, Iron Maw's tunnel). Whole stay: a walk under a wall that
+  stands on it, under a bridge, a ramp or a grating, or under what may break or move. New corners are rounded to
+  1/65536 m and put into every triangle whose edge they lie on, so no gap opens. MapMaker draws walks whole: a floor
+  there can be hidden or moved at any moment.
+- **Nothing of it is drawn in a buried tunnel** (map/pathTunnels.ts), in a match and in MapMaker. Where its line runs
+  through what the tunnel cuts out of the ground, more than 2 m under the hill (the same rule by which laying it leaves
+  that hill alone, paths.ts), it ends in the plane of the tunnel's mouth, each edge, line and kerb where it meets that
+  plane; inside, the tunnel's own floor is the road. Drawn all the way, a road wider than the mouth climbed from the
+  tunnel's floor to the banks beside it, a wall of earth across the mouth (Iron Maw's south rim, until December 2026).
+  In MapMaker it ends anew when the tunnel's pieces move or go.
+
 `pathDepth.test.ts` works out from the built meshes what hides what: 1 to 400 m off, over the brow of a slope, and from 3
-to 400 m above.
+to 400 m above; `underFloors.test.ts` checks that the cut takes what lies under a floor, nothing else, and leaves no seam;
+`pathTunnels.test.ts`, `pathsRedraw.test.ts` and `editorRedraw.test.ts` that a road ends at a tunnel's mouths and follows them.
 
 ## No pop: props between their far and near looks (game/propLod.ts, game/propFade.ts)
 
@@ -199,10 +213,10 @@ line. Now:
   last model on the map, those props missing meanwhile).
 - `?perfoff=propfade` puts the swap and the map's load order back.
 
-The check: the flicker check's `shelffade` moment (flashing4) walks from 22 m of a row of shelves out to 50 m and back:
+The check: the flicker check's `shelffade` moment (flashing13) walks from 22 m of a row of shelves out to 50 m and back:
 fades both ways past the line, none within 20 m, no flicker; then walks in to 19, 12 and 6 m and out again, and the
-picture at each spot on the way in and on the way out must be the same within the shelves (under 0.2 % of their pixels;
-saved as `prop-fade-stills-on.png`). `E2E_PROP_FADE_STRIP=1` also saves a zoomed frame strip of the shelves coming back
+picture at each spot on the way in and on the way out must be the same within the shelves (under 0.2 % of their pixels,
+each shelf by itself and never what shows between two of them; saved as `prop-fade-stills-on.png`). `E2E_PROP_FADE_STRIP=1` also saves a zoomed frame strip of the shelves coming back
 to full detail at a sprint (`prop-fade-walk-fade.png`; with `E2E_FLASH_QUERY=&perfoff=propfade`, the swap as it was:
 `prop-fade-walk-swap.png`).
 
@@ -1150,7 +1164,7 @@ the scenes its moments need:
 | `flashing8` | | waterfall, in a scene of its own on High (`fall`, FLASHING_FALL: a map with a terrain has no other ground; standing in the river 8 m below a fall 6 m high and 10 m wide, looking up its white face: the streaks running down it, the churn at its foot) |
 | `flashing9` | farblast, stormvolt, lumen | |
 | `flashing10` | status, bolts, barrels, oilfire | |
-| `flashing11` | shotlight, nailseen (two bots 3 m off with Nailguns, then Stormvolt bursts), fireball, binbunfx | dusk |
+| `flashing11` | shotlight, nailseen (two bots 3 m off with Nailguns, then Stormvolt bursts), fireball, binbunfx, foam (three Barrier Foam walls set and shot to pieces 2.3 m off) | dusk |
 | `flashing12` | chemburst, cookoff, pairtp | |
 | `flashing13` | | lowhealth, frozen, shelffade, eyeout |
 | `flashingSplit` | blast, muzzle, in two views | |

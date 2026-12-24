@@ -441,11 +441,13 @@ export const FX_PHANTOM = 2048;
  */
 export type MountSnapshot = number[];
 /**
- * Deployed cover: [id, x, y (ground), z, yaw, health %, kind, planter]. `kind` absent: sandbags; else the code of the
- * weapon planted (a `deploy` weapon, the Riot Shield: docs/GUNPLAY_SPEC.md, "A planted shield"), drawn and sized as its
- * `deploy`, and `planter` the slot that planted it (only they take it back).
+ * Deployed cover: [id, x, y (ground), z, yaw, health %, kind, planter]. `kind` absent: sandbags; else a weapon's code. With
+ * a `planter`, the weapon planted (a `deploy` weapon, the Riot Shield: docs/GUNPLAY_SPEC.md, "A planted shield"), drawn
+ * and sized as its `deploy`; `planter` is the slot that planted it (only they take it back). Without one, what the
+ * weapon shot (the Barrier Foam Cannon's wall, sized as its projectile's `cover`): nobody's to take, so nobody is named
+ * (a page from before the cannon would offer it with Use otherwise).
  */
-export type CoverSnapshot = [number, number, number, number, number, number] | [number, number, number, number, number, number, number, number];
+export type CoverSnapshot = [number, number, number, number, number, number] | [number, number, number, number, number, number, number] | [number, number, number, number, number, number, number, number];
 /** A freeze blast's block of ice (sim/match.ts IceBlock): [id, the slot it holds, x, y (ground), z, half width, half height]. */
 export type IceSnapshot = [number, number, number, number, number, number, number];
 

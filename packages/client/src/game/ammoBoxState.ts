@@ -2,6 +2,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { AMMO_BOX_HALF, AMMO_BOX_MODEL, AMMO_BOX_REACH, type PhysicsWorld, type Vec3 } from '@tiletrigger/shared';
 import type { ModelLibrary } from '../content/models.ts';
+import { madeLater } from '../content/retryLoad.ts';
 
 interface ClientBox {
   node: TransformNode;
@@ -56,7 +57,8 @@ export class AmmoBoxState {
     const node = new TransformNode(`ammobox_${id}`, this.scene);
     node.position.set(pos.x, pos.y, pos.z);
     node.rotation.y = yaw;
-    void this.models.instantiate(AMMO_BOX_MODEL, `ammobox_${id}_model`).then((m) => {
+    void madeLater(() => this.models.instantiate(AMMO_BOX_MODEL, `ammobox_${id}_model`), () => !node.isDisposed()).then((m) => {
+      if (!m) return;
       if (node.isDisposed()) return m.dispose();
       m.parent = node;
       // Stood on the ground whatever its origin.

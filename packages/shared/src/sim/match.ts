@@ -806,8 +806,10 @@ const TAKE_REACH = 1.8;
 
 interface Cover {
   id: number;
-  /** What it is (protocol CoverSnapshot): 0 sandbags, else the code of the weapon planted (a `deploy` weapon: the Riot Shield). */
+  /** What it is (protocol CoverSnapshot): 0 sandbags, else a weapon's code: the one planted (a `deploy` weapon, the Riot Shield) or the one that shot it (the Barrier Foam Cannon). */
   kind: number;
+  /** Who shot it, for how many of theirs stand (ProjectileSpec.cover `each`); nobody takes it back, so nobody is told. */
+  by?: Combatant;
   /** Who planted it (a planted weapon: only they take it back). */
   owner?: number;
   /** Ground point under its centre. */
@@ -2135,7 +2137,7 @@ export class Match {
    * else, at a spawn point, never in the bot's place. Null when there is no bot
    * to remove or no free slot after.
    */
-  takeOverBot(name: string, look?: string, party?: string, team?: string, left?: Spectator): Combatant | null {
+  takeOverBot(name: string, look?: string, party?: string, team?: string, left?: Spectator, beside?: string): Combatant | null {
     const all = this.combatants();
     // An away player's place is held for them: never given to someone else.
     const bots = all.filter((c) => c.kind === 'bot' && !c.away);
@@ -2148,8 +2150,8 @@ export class Match {
     const forced = team !== undefined && this.teams?.some((t) => t.id === team) ? team : undefined;
     const want = forced ?? (this.teams && this.rules.teamAssign && this.rules.teamAssign !== 'balanced' ? this.factionFor('human') : undefined);
     const mine = (c: Combatant) => (want !== undefined && c.faction === want ? 0 : 1);
-    // A party stays together: the team most of the joiner's party is on, while it has a bot to give way.
-    const with_ = party ? this.partyTeam(party) : undefined;
+    // A party stays together: the team most of the joiner's party is on (`beside`: the one asked for), while it has a bot to give way.
+    const with_ = beside ?? (party ? this.partyTeam(party) : undefined);
     const near = (c: Combatant) => (with_ !== undefined && c.faction === with_ ? 0 : 1);
     // Someone back: a bot that sits out makes room first, so their side loses nobody, or one that stands where its place is theirs (as in BotFiller.rejoin).
     const room = left && (this.roomFrom(left, want) ?? 'down');
@@ -2223,6 +2225,21 @@ export class Match {
     let best: string | undefined;
     for (const t of this.teams) if ((n.get(t.id) ?? 0) > (best === undefined ? 0 : (n.get(best) ?? 0))) best = t.id;
     return best;
+  }
+
+  /**
+   * The side a member of `party` joins on when no bot makes room for them (BotFiller.join), where it isn't simply the
+   * usual one (factionFor): their party's, as long as no other side is filled less, each against its own size. So friends
+   * who come to a match without bots play each other rather than nobody. Undefined: the usual side, as for a stranger,
+   * and always so with random or fixed sides.
+   */
+  partySide(party: string): string | undefined {
+    const with_ = this.partyTeam(party);
+    if (with_ === undefined || (this.rules.teamAssign && this.rules.teamAssign !== 'balanced')) return undefined;
+    const targets = this.teamTargets();
+    const fill = (id: string) => this.combatants().filter((c) => c.faction === id).length / targets.get(id)!;
+    const theirs = fill(with_);
+    return this.teams!.some((t) => fill(t.id) < theirs - 1e-9) ? undefined : with_;
   }
 
   /**
@@ -3947,7 +3964,9 @@ export class Match {
       // and by the gun's own loudness (bots/notice.ts LOUD: a machine gun's or a shotgun's further, a pistol's less far).
       const heardBy = this.actor(ev.s);
       const loud = (BOT_SWITCHES.quietGuns ? gunLoudness(CORE_WEAPONS[ev.w]) : 1) * (heardBy ? (this.modsFor(heardBy, ev.w).heard ?? 1) : 1);
-      this.noises.push({ pos: from, tick: this.tick, by: ev.s, range: SHOT_HEARD * loud, shot: true, loud });
+      // (From a mount's seat: with what the mount stands on and its own hull, for the ear: MOUNT-EAR.)
+      const on = heardBy?.mount ? this.mounts[heardBy.mount.index] : undefined;
+      this.noises.push({ pos: from, tick: this.tick, by: ev.s, range: SHOT_HEARD * loud, shot: true, loud, ...(on ? { floor: on.pos.y, hull: on.body } : {}) });
       this.lastShot.set(ev.s, this.tick);
       const shooter = this.actor(ev.s);
       const end = ev.to[0];
@@ -6210,7 +6229,8 @@ export class Match {
         const exit = this.exitPoint(at, u);
         if (exit) {
           const thick = distance(at, exit);
-          const left = penetrate(b.energy, mat, thick);
+          // (A skin takes as much out of a round as the wall it stands for: WorldBox.thick.)
+          const left = penetrate(b.energy, mat, Math.max(thick, this.physics.boxAt(wall.handle)?.thick ?? 0));
           if (left !== null) {
             const kept = left / b.energy;
             b.energy = left;
@@ -6266,7 +6286,8 @@ export class Match {
     }
     const cv = this.covers.find((c) => c.bodies.some((b) => b.handle === handle));
     // (A planted shield is armour plate and glass: nothing goes through it.)
-    if (cv) return cv.kind ? 'armor' : 'soil';
+    // (Foam stops rounds as sandbags do.)
+    if (cv) return cv.owner !== undefined ? 'armor' : 'soil';
     const i = this.scenario.bodies.entityAt(handle);
     if (i !== undefined) {
       // Bulletproof glass (shots only ever strike that kind: breakable panes are shot through).
@@ -6499,29 +6520,52 @@ export class Match {
     if (spec.ammoBox) this.deployBox(p, at);
   }
 
-  /** A sandbag wall on the ground where it landed, square to the thrower; nothing when someone stands in the way. */
+  /**
+   * A sandbag wall, or a weapon's own cover (the Barrier Foam Cannon's), on the ground where it landed, square to the
+   * thrower; nothing when someone stands in the way: the bag, or the charge, comes back.
+   */
   private deployCover(p: Projectile, at: Vec3, cover: NonNullable<ProjectileSpec['cover']>): void {
     const owner = this.shooterHere(p);
+    const gun = cover.each ? weaponCode(getWeapon(p.weapon)) : 0;
     const yaw = owner?.yaw ?? Math.atan2(p.vel.x, p.vel.z);
     // Back off a wall it struck so the bags sit in front of it.
     const back = { x: -Math.sin(yaw) * 0.35, z: -Math.cos(yaw) * 0.35 };
     const from = { x: at.x + back.x, y: at.y + 0.4, z: at.z + back.z };
     const down = this.physics.raycastHit(from, { x: 0, y: -1, z: 0 }, 6);
-    if (!down) return;
+    // (Sandbags thrown over an edge are gone; a gun's charge comes back.)
+    if (!down || (gun && !this.standsStill(down.handle))) return gun ? this.coverBack(owner, gun) : undefined;
     const pos = { x: from.x, y: from.y - down.dist, z: from.z };
     const half = { x: cover.half[0], y: cover.half[1], z: cover.half[2] };
     const reach = hypot(half.x, half.z) + PLAYER.radius;
-    for (const c of this.actors()) {
-      if (c.alive && hypot(c.move.pos.x - pos.x, c.move.pos.z - pos.z) < reach && c.move.pos.y < pos.y + half.y * 2 && c.move.pos.y + PLAYER.height > pos.y) {
-        // Hand the bag back rather than wasting it.
-        if (owner?.alive && (!owner.throwable || owner.throwable.kind === 'sandbag')) owner.throwable = { kind: 'sandbag', count: Math.min(THROWABLE_DEFS.sandbag.max, (owner.throwable?.count ?? 0) + 1) };
-        return;
-      }
-    }
+    const over = (q: Vec3) => hypot(q.x - pos.x, q.z - pos.z) < reach && q.y < pos.y + half.y * 2 && q.y + PLAYER.height > pos.y;
+    if (this.actors().some((c) => c.alive && over(c.move.pos))) return this.coverBack(owner, gun);
+    // Never on a start point: whoever starts there would stand in it.
+    if (gun && this.spawnPoints.some((sp) => over(sp.pos))) return this.coverBack(owner, gun);
     const body = this.physics.createBox({ x: pos.x, y: pos.y + half.y, z: pos.z }, half, yaw);
     this.physics.commit();
-    this.covers.push({ id: this.nextCoverId++, kind: 0, pos, yaw, half, health: cover.health, max: cover.health, bodies: [body] });
+    this.covers.push({ id: this.nextCoverId++, kind: gun, ...(gun ? { by: p.by } : {}), pos, yaw, half, health: cover.health, max: cover.health, bodies: [body] });
+    // One more than a player may have standing: their own oldest goes, before the limit everybody shares.
+    if (cover.each) {
+      const own = this.covers.filter((c) => c.by === p.by && c.kind === gun);
+      if (own.length > cover.each) this.removeCover(own[0]!);
+    }
     if (this.covers.length > MAX_COVERS) this.removeCover(this.covers[0]!);
+  }
+
+  /** Ground a gun's cover may set on: not a vehicle or a gun, what a mover carries, other cover or an ammo box. */
+  private standsStill(handle: number): boolean {
+    if (this.mountBodies.has(handle) || this.covers.some((c) => c.bodies.some((b) => b.handle === handle)) || this.boxes.some((b) => b.body?.handle === handle)) return false;
+    const i = this.scenario.bodies.entityAt(handle);
+    return i === undefined || !this.scenario.movers.defs.some((m) => m.blocks.some((b) => b.i === i));
+  }
+
+  /** Cover that couldn't set: the bag, or the charge of the gun `gun` (held or not), back to whoever threw or shot it. */
+  private coverBack(owner: Combatant | null, gun: number): void {
+    if (!owner?.alive) return;
+    if (gun) {
+      const w = owner.weapons.get(gun);
+      if (w) w.mag = Math.min(w.def.magazine, w.mag + 1);
+    } else if (!owner.throwable || owner.throwable.kind === 'sandbag') owner.throwable = { kind: 'sandbag', count: Math.min(THROWABLE_DEFS.sandbag.max, (owner.throwable?.count ?? 0) + 1) };
   }
 
   /**
@@ -6591,7 +6635,7 @@ export class Match {
   private takeShield(c: Combatant): boolean {
     if (!c.alive || c.mount) return false;
     const p = c.move.pos;
-    const cv = this.covers.find((v) => v.owner === c.slot && v.kind > 0 && hypot(v.pos.x - p.x, v.pos.z - p.z) < TAKE_REACH && Math.abs(v.pos.y - p.y) < 1.2);
+    const cv = this.covers.find((v) => v.owner === c.slot && hypot(v.pos.x - p.x, v.pos.z - p.z) < TAKE_REACH && Math.abs(v.pos.y - p.y) < 1.2);
     const def = cv && weaponByCode(cv.kind);
     if (!cv || !def || c.weapons.has(cv.kind)) return false;
     c.weapons.set(cv.kind, { def, mag: 0, reserve: 0, alt: 0, ...(cv.health < cv.max ? { wear: cv.health / cv.max } : {}) });
@@ -8395,7 +8439,7 @@ export class Match {
     for (const cv of [...this.covers]) {
       const d = Math.max(0, distance(at, { x: cv.pos.x, y: cv.pos.y + cv.half.y, z: cv.pos.z }) - cv.half.x);
       // Bags soak blasts well: explosives are the way through, just slower than you'd like. A planted shield takes them plain.
-      if (d <= radius) this.damageCover(cv, (damage + (edge - damage) * (d / radius)) * boost * (cv.kind ? 1 : 1.5));
+      if (d <= radius) this.damageCover(cv, (damage + (edge - damage) * (d / radius)) * boost * (cv.owner !== undefined ? 1 : 1.5));
     }
     this.scenario.splash(at, radius, damage * boost, edge * boost, credit?.slot ?? null, this.physics);
     this.mode?.splash?.(at, radius, damage * boost, edge * boost, owner);
@@ -10110,6 +10154,26 @@ export class Match {
   }
 
   /**
+   * inPlay for somebody standing there (the out-of-play watch): also ground amid the play area that a body jumps onto
+   * from it and back, over whatever is no higher than a standing jump clears (Express Lobby's walkways, behind the
+   * hallways' 1 m glass rail). Not the ground outside a low fence at the map's edge, nor a roof (NavWorld.hopsBack).
+   * Null while it is still being worked out, the first time somebody stands on that ground: a few ticks.
+   * Only there: bots have no way over it, so starts, squad starts and waves keep to inPlay.
+   */
+  private standsInPlay(p: Vec3): boolean | null {
+    if (this.inPlay(p)) return true;
+    if (!this.insideBounds(p)) return false;
+    // Feet, waist and head of a body at the top of its jump (as `a` stands: a ledge it can't get its feet onto is a wall).
+    const free = (a: Vec3, b: Vec3, up: number): boolean => {
+      const len = Math.hypot(b.x - a.x, b.z - a.z);
+      if (len < 1e-3) return true;
+      const dir = { x: (b.x - a.x) / len, y: 0, z: (b.z - a.z) / len };
+      return [0, PLAYER.height / 2, PLAYER.height].every((h) => this.physics.moveRay({ x: a.x, y: a.y + up + h, z: a.z }, dir, len) === null);
+    };
+    return this.nav.hopsBack(p, (a, b) => b.y - a.y < JUMP_CLEARS && free(a, b, JUMP_CLEARS));
+  }
+
+  /**
    * In water inside the map's bounds, or on a floor under it with open water up to it (Norman Shores' seabed): in play
    * for the out-of-play watch (owner, 2026-11-27: swimming or going under there was warned, then returned). There is no
    * navmesh down there and no walking route out, but you can always swim back up.
@@ -10132,6 +10196,8 @@ export class Match {
    * OUT_OF_BOUNDS.every ticks, players and bots on foot; draws no random numbers.
    */
   private stepOutOfBounds(): void {
+    // (A lean match without a navmesh has no such search under way: none is made for it.)
+    this.navNow?.stepHops();
     if (this.tick % OUT_OF_BOUNDS.every !== 0) return;
     for (const c of this.combatants()) {
       if (!c.alive || c.mount || c.move.zip !== undefined || c.move.chute) {
@@ -10140,10 +10206,13 @@ export class Match {
       }
       // In the air: neither in nor out (a jump, a fall); the count waits for the ground.
       if (!c.move.grounded) continue;
-      if (this.inPlay(c.move.pos) || this.inOpenWater(c.move.pos)) {
+      const stands = this.standsInPlay(c.move.pos);
+      if (stands || this.inOpenWater(c.move.pos)) {
         c.outsideTicks = 0;
         continue;
       }
+      // (Not known yet: the count waits for the answer.)
+      if (stands === null) continue;
       const was = c.outsideTicks ?? 0;
       const now = was + OUT_OF_BOUNDS.every;
       c.outsideTicks = now;
@@ -10349,7 +10418,7 @@ export class Match {
       ...(bp ? { bp } : {}),
       ...(this.mounts.some((m) => m.susp && m.alive) ? { ms: this.suspensionSnapshots() } : {}),
       ...(this.ices.length ? { ic: this.ices.map((b): IceSnapshot => [b.id, b.slot, r3(b.pos.x), r3(b.pos.y), r3(b.pos.z), r3(b.half.x), r3(b.half.y)]) } : {}),
-      ...(this.covers.length ? { cv: this.covers.map((c): CoverSnapshot => [c.id, r3(c.pos.x), r3(c.pos.y), r3(c.pos.z), r3(c.yaw), Math.ceil((Math.max(0, c.health) / c.max) * 100), ...(c.kind ? [c.kind, c.owner ?? -1] : [])] as CoverSnapshot) } : {}),
+      ...(this.covers.length ? { cv: this.covers.map((c): CoverSnapshot => [c.id, r3(c.pos.x), r3(c.pos.y), r3(c.pos.z), r3(c.yaw), Math.ceil((Math.max(0, c.health) / c.max) * 100), ...(c.owner !== undefined ? [c.kind, c.owner] : c.kind ? [c.kind] : [])] as CoverSnapshot) } : {}),
       ...(this.zones.length ? { zn: this.zones.map((z): ZoneSnapshot => [ZONE_KINDS.indexOf(z.kind), r3(z.pos.x), r3(z.pos.y), r3(z.pos.z), r3(z.kind === 'smoke' ? this.smokeNow(z) : z.radius), Math.round((z.endTick - this.tick) / 6) / 10, zoneMakerCode(z.weapon)]) } : {}),
       sc: this.scenario.delta(),
       np: this.npcSnapshots(),
@@ -10692,14 +10761,17 @@ export class BotFiller {
   /**
    * A player joins: the worst-scoring bot on the team that needs them is removed
    * to make room (Match.takeOverBot) and they spawn normally, or they get a slot
-   * of their own when there is no bot. Then the fill is kept.
+   * of their own when there is no bot (Match.partySide: their side then). Then the
+   * fill is kept. `beside`: another player at one screen, who belongs on this side,
+   * that of its first player: a bot there makes room first, and with no bot at all
+   * they stand there whatever the sides look like.
    */
-  join(name: string, look: string | undefined, fill: number, party?: string, keys: readonly string[] = []): Combatant | null {
+  join(name: string, look: string | undefined, fill: number, party?: string, keys: readonly string[] = [], beside?: string): Combatant | null {
     // Back in a match they left (Match.leavers): their team, their score and their wait, as for a spectator who joins again.
     const left = this.match.leaver(keys);
-    let c = this.match.takeOverBot(name, look, party, left?.team, left);
+    let c = this.match.takeOverBot(name, look, party, left?.team, left, beside);
     if (!c) {
-      c = this.match.addHuman(name, look, left?.team ?? (party ? this.match.partyTeam(party) : undefined), left);
+      c = this.match.addHuman(name, look, left?.team ?? beside ?? (party ? this.match.partySide(party) : undefined), left);
       if (c && party) c.party = party;
     }
     this.rebalance(fill);
@@ -11042,6 +11114,8 @@ const NO_BORES: readonly GroundCut[] = [];
  * `warn` seconds and put back inside after `back` seconds.
  */
 export const OUT_OF_BOUNDS = { every: 30, warn: 1, back: 6 } as const;
+/** The highest thing a standing jump takes a body over (m): the jump's top, less a little to clear it. */
+const JUMP_CLEARS = (PLAYER.jumpSpeed * PLAYER.jumpSpeed) / (2 * PLAYER.gravity) - 0.1;
 /** Getting out of a vehicle going faster than this (m/s), you're put out behind it (Match.leaveMount). */
 const EXIT_BEHIND_SPEED = 3;
 /** ...and it can't run you over for this long (ticks) after (it glides on as you step down). */

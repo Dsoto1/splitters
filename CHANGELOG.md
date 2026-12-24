@@ -7,7 +7,16 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: "Sentry up" and "… is full on your team" were shown to every player; now only to the one who built or asked.
+- New weapon: the Barrier Foam Cannon, a map pickup. It fires a glob of foam that swells into a waist-high wall and stops every shot, yours too, until somebody shoots it to pieces.
+- The low walls along the roofs of brick, shop, plaster, hull, glass and neon buildings are solid now: they stop shots and hold a player lying flat, as they always looked. They are open where a ladder, a bridge, a plank or a lift leads onto the roof (Riot Junction, Neon Spire, Maple Court).
+- Fixed: in a match without bots, friends who came by your invite link all landed on your side, with nobody to play against. The sides stay even now, and Breakthrough begins with your first friend.
+- Fixed: with two or more players at the host's screen, a change of map could set them against each other, or leave one of them without a place, when a friend was back first. They sit down first now, together.
+- Fixed: standing on a walkway behind a low rail (Express Lobby's, across the atrium) no longer says you are outside the play area and puts you back.
+- Fixed: bots hear the guns of a tank, a hauler, an Armored Rover and a gunship as far as the same guns elsewhere. They never heard the first three, however close, and the gunship only from near by.
 - Fixed: with three or four players on one screen, the lower views sometimes had no health, rounds or frame for the whole match.
+- Big rocks no longer show their dark spots as a repeating pattern (Medium and High).
+- Fixed: on Medium and High, small spots of sun no longer show on the floor inside a closed room, where light slipped through hair cracks at the top of a wall.
 - Two players on one screen: the clock, scores, players alive, the objective and the match's news stand once on the line between the views. Each view keeps its badge, minimap, kill feed, health and rounds, and the map button now steps through minimap, big map and nothing for each player.
 - Three players on one screen: the same compact HUD as four. The fourth quarter has one map with an arrow for each of you and the objectives, the mode's goal, and the kill feed.
 - Two players can play side by side: "Two players" in Options → Display and, while two play, in the pause menu. Automatic keeps top and bottom, and stands them side by side in a window more than twice as wide as it is high.
@@ -23,11 +32,16 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in MapMaker, with the levels above hidden, the wall over a window, a door or an arch is drawn with its storey. It vanished with the level above and left a gap up to the ceiling.
 - Fixed: in MapMaker, a click with Select on a wall of a mirrored building shows the wall's card: where it is, its cover, what it is built as, and why it can't be changed there. No card came, and nothing said why.
 - Added: MapMaker's Problems list names a pickup or a player start that lies under the ground, and how deep. A click on the line selects it.
+- St. Jasper's Military Academy: the Sentinel Chapel is built anew, wide and tall: two stair towers with a winding stone stair in each up to the gallery, low aisles beside the nave, great coloured windows, and a hall, two rooms and a cellar behind the altar. The rocket launcher lies in the middle of the nave now.
+- Added: MapMaker's palette has a great chapel in two set pieces: its front, a porch between two towers with a winding stair in each, and one bay to repeat, with pews, a gallery or an altar. Its parts come on their own too: the stair tower, two great coloured windows, a timber truss roof and arched double doors.
 - Fixed: in MapMaker, the preview of a light (or of a set piece or structure with lamps) gives no light once it is put away, as the pointer leaves the map or you take another tool. It went on lighting the place you pointed at last.
 - Fixed: in MapMaker, a building's card says when its ground floor hangs in the air: a room drawn from Level 8 up, or a structure placed on an upper level, with nothing right under it. It said so only of upper floors with their supports off.
 - Fixed: in MapMaker, the question before a change of Structure theme says that "Keep current look" doesn't keep the frames of doors and windows in built walls: they take the new theme's trim.
 - Fixed: in MapMaker, a change that can't be made is refused in a right sentence. "Can't building plinth: …" reads "Building plinth: nothing changed. …" now, and so for every name of a thing (Stair type, Weapon set, Clouds, a wall or a room you draw…).
 - Fixed: in MapMaker, the first deep dig after a page is opened, or the first stroke of a paint the map didn't have yet, no longer shows the sky through the ground for up to a second.
+- Fixed: a door or window off the middle of its wall turns with its set piece. On a copy turned or mirrored it stood on the wrong side of the wall's middle (no map has such a copy yet).
+- Fixed: MapMaker's Mirror takes a door's opening along in a wall of loose blocks. The door went to its mirrored place and hung in the solid wall, the hole stayed on the other side of the wall's middle.
+- Fixed: the ladder of the set piece Hatch Riser (Corner) leads up through its hatch. It faced away from it, and whoever climbed bumped their head on the floor above.
 - The parked red pickup no longer has a real car maker's name on its tailgate.
 - Split screen on High is lighter to draw: the second player's shadows take about half to three quarters fewer steps (45 to 74 % on three maps), and far trees no longer look too dark in that view.
 - Fixed: a bullet hole in a walk, a road or a race track shows from close by too; it lay hidden under the road until you stood far off.
@@ -42,6 +56,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: on open maps you could start a life right beside an enemy, in full view: when the best starting places were all in somebody's sight, the game gave a worse one that it had never checked. Now it checks on down the list.
 - Fixed: bots now find their way up every spiral stair, MapMaker's own too. On about one in ten they had none, depending on where on the map the stair stood.
 - Fixed: bots on Express Lobby hopped on the spot behind the rails of the lift shafts. They climb over to the ladders now and fight on the upper floors too.
+- Fixed: in split screen, the trees outside the map are drawn in full, with their shadows, for every player who stands near them. They were the flat far ones unless Player 1 was near too.
 - Fixed: Zombies and Horde: a wave could never end, because one of its enemies had risen outside the walls with no way in. They rise only where they can get to you, and one that gets lost comes up elsewhere.
 - Fixed: after you win a map in Story, the card shows the look the Story list promised, not the character's usual name and picture.
 - Fixed: a match in which you down more than 500 enemies (a long Zombies match) counts in your career, up to 500 of them. Signed in, the whole match was lost.
@@ -193,6 +208,8 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in MapMaker, several changes in a row to a structure that is also in **My structures** now all stay, on the map and in the Structure Designer. Each change used to start from the version saved in My structures and undid the ones before it.
 - Fixed: grass and dirt no longer come through the middle of walks and roads on uneven ground (St. Jasper's, Iron Maw, Sandsweep, Backwoods).
 - Fixed: a walk or road that runs on under a floor no longer shows through it from a few metres away (St. Jasper's porches, a tunnel on Iron Maw), and where two roads cross, the lower one's painted lines no longer show through the upper one.
+- Fixed: in a match, walks and roads end at the edge of a floor they run in under, so nothing of them shows through it from far away either (St. Jasper's main gate, Iron Maw's tunnel).
+- Fixed: a road through a tunnel ends at the tunnel's mouths. It climbed the banks beside them and stood across the entrance like a wall of earth (Iron Maw's south rim, where you could always walk through).
 - Fixed: in MapMaker, blocks show a new Structure theme at once, and a light, a portal or a team's vehicle its new colour; they kept the old look until something else about them changed.
 - Fixed: in MapMaker, a prop standing on a floor no longer sinks into it when you move it sideways (18 cm on most maps); it keeps its height, goes to the ground outside the door and stands on the floor again back inside.
 - MapMaker: a block can be made as thin as 5 cm by hand (its width or depth; it stopped at 20 cm unless it was glass), for partitions and panels.
@@ -212,6 +229,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: a picture that fails to load (one lost request was enough) no longer leaves a wall, the ground or the whole horizon in a red and black checkerboard until the page is loaded again: the game asks for it again, shows plain grey if it still doesn't come, and puts it in as soon as it does.
 - Fixed: one lost request no longer leaves the sleeves on your own arms in the wrong colour for the rest of the visit (in split screen, in a vehicle's seat, or with First person set to Arms only), or a match without its quicker drawing of the level.
 - Fixed: a character whose model didn't download at first (a lost connection) stood there as a plain capsule until the match ended, and you were offered a crash report; now it comes a little later. Creatures and your own arms too.
+- Fixed: a gun, vehicle, pickup or piece of the map whose model didn't download at first (a lost connection) stayed missing until the match ended, so you bumped into walls and crates you couldn't see; now it comes a little later.
 
 ## 0.12.0 (2026-12-21)
 - Fixed: a far-off player's muzzle flash no longer goes missing when they fire just as their gun is being swapped or loaded on a slow frame; it now shows once, no brighter or longer than before.

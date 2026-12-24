@@ -2,7 +2,7 @@ import { wallSectionAt, CORE_WEAPONS, THROWABLE_DEFS, type ThrowableKind, ELECTR
 import { attachmentModsFor } from './attachments.ts';
 import type { AttachmentMods } from '@tiletrigger/shared/attachments';
 import { gunPan } from './pairView.ts';
-import type { AudioSystem, PlayOptions, SoundId } from '../audio/audio.ts';
+import { SOUNDS, type AudioSystem, type PlayOptions, type SoundId } from '../audio/audio.ts';
 import { Announcer, loadVoiceLines, type AnnouncerOut } from '../audio/announcer.ts';
 import type { LocalPlayer } from './prediction.ts';
 import { WindAudio, type Winder } from './windAudio.ts';
@@ -32,6 +32,20 @@ export const BOLT_LEAP_SOUND = 'fire.arc.b';
  */
 export const FLOAT_SOUNDS = { trip: 'fx.30', lift: 'inverter.lift' } as const;
 
+/** What the Barrier Foam Cannon's wall says (all ours, synth.ts): stiffening as it sets, a round stopping in it, shot to pieces. */
+export const FOAM_SOUNDS = { set: 'foam.set', hit: 'foam.hit', foam: 'foam.break' } as const;
+
+/**
+ * What picking up `item` sounds like: its weapon's or grenade's own (content/sounds.json `pickup.<weapon>`, the Barrier
+ * Foam Cannon's), a newer power-up's own (`powerup.<kind>`; Speed and Damage share one), else its kind's.
+ */
+export function pickupSoundOf(item: string): SoundId {
+  const fx = getItem(item)?.effect;
+  if (fx?.kind === 'powerup' && fx.powerup !== 'speed' && fx.powerup !== 'damage') return `powerup.${fx.powerup}` as SoundId;
+  const own = fx?.kind === 'weapon' ? `pickup.${fx.weapon.replace(/^core\./, '')}` : '';
+  return (SOUNDS[own] ? own : `pickup.${fx?.kind ?? 'ammo'}`) as SoundId;
+}
+
 /** A charge weapon's shot (the Hyper Lumen) by how full the charge was (0-1): a tap smaller and higher, a full charge the whole report. */
 export function chargeVoice(c: number | undefined): { gain: number; rate: number } | null {
   if (c === undefined) return null;
@@ -60,6 +74,7 @@ export function weaponSoundIds(): Set<string> {
   for (const t of Object.values(THROWABLE_DEFS)) if (t.explosionSound) out.add(t.explosionSound);
   // The Gravity Inverter's lift and its pop (the `float` event).
   for (const id of Object.values(FLOAT_SOUNDS)) out.add(id);
+  for (const id of Object.values(FOAM_SOUNDS)) out.add(id);
   out.add(BOLT_LEAP_SOUND);
   // Their active sounds (sound pass 2: fires, hisses, the gravity pull, a burning flare), looped while they last.
   for (const id of activeSoundIds()) out.add(id);
@@ -408,6 +423,11 @@ export class SessionAudio {
     // A pump gun's pump, worked after the shot (its `view.cycle`).
     const cycle = def.view.cycle;
     if (cycle) this.audio.play(cycle.sound as SoundId, { ...(pan ? { delay: delay + cycle.at, pan } : { delay: delay + cycle.at }), ...(from && { ...from, caption: 'fire.cycle' }) });
+  }
+
+  /** Foam setting, or shot to pieces, at `at` (the covers say when: coverState.ts). */
+  foam(what: 'set' | 'foam', at: Vec3): void {
+    this.audio.play(FOAM_SOUNDS[what], { at });
   }
 
   /** A moment of play read off movement (gameplayFxWatch.ts): a jump pad throwing someone sounds its launch. */
@@ -819,10 +839,7 @@ export class SessionAudio {
         break;
       }
       case 'pickup': {
-        const fx = getItem(ev.item)?.effect;
-        const kind = fx?.kind ?? 'ammo';
-        // The newer power-ups each have their own (content/sounds.json powerup.<kind>); Speed and Damage the shared one.
-        const id = (fx?.kind === 'powerup' && fx.powerup !== 'speed' && fx.powerup !== 'damage' ? `powerup.${fx.powerup}` : `pickup.${kind}`) as SoundId;
+        const id = pickupSoundOf(ev.item);
         const taker = local(ev.s);
         if (taker) this.audio.play(id, taker.from());
         else {

@@ -147,6 +147,13 @@ describe('change-based selection', () => {
     expect(own).toMatchObject({ full: false, flows: ['offline', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'arsenal', 'visual', 'flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5', 'flashing6', 'flashing7', 'flashing8', 'flashing9', 'flashing10', 'flashing11', 'flashing12', 'flashing13', 'flashingSplit', 'flashingSplit2', 'flashingSplit3', 'flashingSplit4', 'flashingSplit5'], unit: ['client'] });
   });
 
+  it('what roads and walks are drawn with runs the flows that show them, not everything', () => {
+    for (const p of ['packages/client/src/ribbonTriangles.ts', 'packages/client/src/underFloors.ts']) {
+      expect(sel(p), p).toMatchObject({ full: false, unit: ['client'] });
+      expect([...sel(p).flows].sort(), p).toEqual(['coverage', 'editorux', 'traffic']);
+    }
+  });
+
   it('MapMaker code runs the editor flows and client unit tests only', () => {
     const s = sel('packages/client/src/editor/palette.ts');
     expect(s.full).toBe(false);
@@ -268,7 +275,7 @@ describe('change-based selection', () => {
     // Every scene's full list of moments, pinned: a moment added to the flicker check is added here too (docs/LOOK.md,
     // "The flicker check"). Each is in exactly one flow of FLASHING_PARTS for its scene.
     const ALL = {
-      night: ['alarm', 'arc', 'areas', 'barrels', 'binbunfx', 'blast', 'blood', 'bolts', 'chemburst', 'cookoff', 'farblast', 'fence', 'fight', 'fireball', 'fixtures', 'glint', 'goostream', 'jackpot', 'loot', 'lumen', 'muzzle', 'nailseen', 'oilfire', 'pair', 'pairtp', 'portal09', 'rain', 'rankup', 'shotlight', 'snow', 'status', 'stormown', 'stormvolt'],
+      night: ['alarm', 'arc', 'areas', 'barrels', 'binbunfx', 'blast', 'blood', 'bolts', 'chemburst', 'cookoff', 'farblast', 'fence', 'fight', 'fireball', 'fixtures', 'foam', 'glint', 'goostream', 'jackpot', 'loot', 'lumen', 'muzzle', 'nailseen', 'oilfire', 'pair', 'pairtp', 'portal09', 'rain', 'rankup', 'shotlight', 'snow', 'status', 'stormown', 'stormvolt'],
       day: ['clouds', 'cloudsun', 'dusk', 'eyeout', 'frozen', 'hitkick', 'inside', 'lootlight', 'lowhealth', 'powerups', 'scope', 'shelffade', 'shelves', 'tunnel'],
       dayNoUbo: ['clouds', 'cloudsun', 'inverter', 'noticed', 'repulsion'],
       dayHigh: ['water'],

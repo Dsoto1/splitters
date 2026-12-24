@@ -66,11 +66,13 @@ export interface FallOptions {
   solids?: readonly WorldBox[];
   /** Ground under deep liquid (over a body's chest): a landing there is a swim, not a fall onto somewhere to walk. */
   underLiquid?: (p: Vec3) => boolean;
+  /** Boxes of the level a body gets over on its way off the edge (a roof's parapet: nav/parkour.ts overDrops): the fall is traced as if they weren't there. */
+  past?: (b: WorldBox) => boolean;
 }
 
 /** The first thing a body walks into or stands on along a ray: the level (physics) or one of the extra solids. */
-function moveRay(physics: PhysicsWorld, solids: readonly WorldBox[] | undefined, o: Vec3, d: Vec3, maxDist: number): number | null {
-  const a = physics.moveRay(o, d, maxDist);
+function moveRay(physics: PhysicsWorld, solids: readonly WorldBox[] | undefined, o: Vec3, d: Vec3, maxDist: number, past?: FallOptions['past']): number | null {
+  const a = physics.moveRay(o, d, maxDist, past);
   if (!solids?.length) return a;
   const b = boxesRay(solids, o, d, a ?? maxDist);
   return b === null ? a : a === null ? b : Math.min(a, b);
@@ -193,9 +195,9 @@ const BODY_HALF = { x: PLAYER.radius - 0.05, y: (PLAYER.height - BODY_FROM) / 2,
 const BODY_STEP = 0.25;
 
 /** Whether a standing body fits with its feet at `feet` (nothing of the level or the extra solids in it, over a step's height). */
-function bodyFits(physics: PhysicsWorld, solids: readonly WorldBox[] | undefined, feet: Vec3): boolean {
+function bodyFits(physics: PhysicsWorld, solids: readonly WorldBox[] | undefined, feet: Vec3, past?: FallOptions['past']): boolean {
   const c = { x: feet.x, y: feet.y + BODY_FROM + BODY_HALF.y, z: feet.z };
-  return physics.boxClear(c, BODY_HALF) && !(solids?.length && boxesOverlap(solids, c, BODY_HALF));
+  return physics.boxClear(c, BODY_HALF, undefined, false, 0, past) && !(solids?.length && boxesOverlap(solids, c, BODY_HALF));
 }
 
 /** Walking off the edge at `at` toward (nx, nz): where the body lands (feet), or null (a wall or railing, ground at the same height, a deadly or too-high drop). */
@@ -204,7 +206,7 @@ function traceFall(physics: PhysicsWorld, at: Vec3, nx: number, nz: number, opts
   const far: number = FALL_REACH[FALL_REACH.length - 1]!;
   let clear = far;
   for (const h of CLEAR_AT) {
-    const d = moveRay(physics, opts.solids, { x: at.x, y: at.y + h, z: at.z }, dir, far);
+    const d = moveRay(physics, opts.solids, { x: at.x, y: at.y + h, z: at.z }, dir, far, opts.past);
     if (d !== null && d < clear) clear = d;
   }
   const floorY = opts.floorY ?? -60;
@@ -214,7 +216,7 @@ function traceFall(physics: PhysicsWorld, at: Vec3, nx: number, nz: number, opts
     const x = at.x + nx * d;
     const z = at.z + nz * d;
     const top = at.y + 0.5;
-    const down = moveRay(physics, opts.solids, { x, y: top, z }, DOWN, top - floorY);
+    const down = moveRay(physics, opts.solids, { x, y: top, z }, DOWN, top - floorY, opts.past);
     if (down === null) return null; // Out of the world: a fall to death, not somewhere to be.
     const y = top - down;
     if (y > at.y - FALL_MIN) continue; // Ground at about the same height: walk on.
@@ -235,8 +237,8 @@ function bodyGetsOff(physics: PhysicsWorld, at: Vec3, nx: number, nz: number, d:
   for (let s = BODY_STEP; s <= d + 1e-6; s += BODY_STEP) {
     const x = at.x + nx * s;
     const z = at.z + nz * s;
-    const ground = moveRay(physics, opts.solids, { x, y: at.y + 0.5, z }, DOWN, 0.5 + FALL_MIN);
-    if (!bodyFits(physics, opts.solids, { x, y: ground === null ? at.y : Math.max(at.y, at.y + 0.5 - ground), z })) return false;
+    const ground = moveRay(physics, opts.solids, { x, y: at.y + 0.5, z }, DOWN, 0.5 + FALL_MIN, opts.past);
+    if (!bodyFits(physics, opts.solids, { x, y: ground === null ? at.y : Math.max(at.y, at.y + 0.5 - ground), z }, opts.past)) return false;
     if (ground === null) return true; // Past the edge: the body falls from here.
   }
   return true;
@@ -761,8 +763,9 @@ export function auditNavigation(map: MapDocument, nav: NavWorld, physics: Physic
  * `drops`): from each patch, up to EXITS_PER_PATCH falls onto ground that does (lowest first, EXIT_SPACING m apart),
  * then again from patches those exits now lead out of (a ledge above a ledge). `links`: the build's other links
  * (snapped: start and end on the navmesh), which count as routes. Spawn points name the main area (else the biggest).
+ * `take`: asked before a fall is picked, whether a body gets off that way (nav/parkour.ts overDrops plays it through).
  */
-export function trapExits(nav: NavWorld, physics: PhysicsWorld, spawns: readonly Vec3[], links: readonly { start: Vec3; end: Vec3 }[], opts: FallOptions): { start: Vec3; end: Vec3 }[] {
+export function trapExits(nav: NavWorld, physics: PhysicsWorld, spawns: readonly Vec3[], links: readonly { start: Vec3; end: Vec3 }[], opts: FallOptions, take?: (f: NavFall) => boolean): { start: Vec3; end: Vec3 }[] {
   const g = nav.graph();
   const n = g.count;
   if (!n) return [];
@@ -823,6 +826,7 @@ export function trapExits(nav: NavWorld, physics: PhysicsWorld, spawns: readonly
       for (const f of fs) {
         if (picked.length >= want || out.length >= MAX_EXITS) break;
         if (picked.some((p) => hypot(p.at.x - f.at.x, p.at.z - f.at.z) < spacing)) continue;
+        if (take && !take(f)) continue;
         picked.push(f);
         out.push({ start: { ...f.at }, end: { ...f.land } });
         added.push([f.from, f.to]);

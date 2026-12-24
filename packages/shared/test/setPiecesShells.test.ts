@@ -166,15 +166,20 @@ describe('every stair of the academy and campus pieces has a roof over it', () =
         let open = 0;
         for (const t of map.classicStructure.tiles) {
           if (!STAIR.test(t.tile) || levelsOf(t.tile) < 2) continue;
+          const alone = new PhysicsWorld(buildMapGeometry({ ...map, entities: [], classicStructure: { ...map.classicStructure, tiles: [t] } }), null);
           // Straight down onto the cell from high above: something stops the look before it reaches the stair's own
           // walls and floors, whose tops stand at the storey's top or lower.
           const top = (t.z + levelsOf(t.tile)) * 4;
           for (const dx of range(-2.8, 2.8, 1.4)) {
             for (const dz of range(-2.8, 2.8, 1.4)) {
               looks++;
-              if (physics.shotLine({ x: t.x * 8 + dx, y: top + 24, z: t.y * 8 + dz }, { x: t.x * 8 + dx, y: top - 1, z: t.y * 8 + dz })) open++;
+              const x = t.x * 8 + dx, z = t.y * 8 + dz;
+              // (An eight-sided stair tower leaves its cell's corners free: nothing of the tile lies under a look there, so
+              // it falls beside the tower, not on a stair.)
+              if (physics.shotLine({ x, y: top + 24, z }, { x, y: top - 1, z }) && !alone.shotLine({ x, y: top + 24, z }, { x, y: t.z * 4 + 0.05, z })) open++;
             }
           }
+          alone.free();
         }
         physics.free();
         if (OPEN_ON_PURPOSE.has(name)) expect(open, `${name}: open on purpose`).toBeGreaterThan(0);

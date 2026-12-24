@@ -13,7 +13,7 @@ import { shadowProxyMaterial } from './shadowProxy.ts';
  * into the room behind.
  *
  * A skirt is a strip of each such face carried on past the line, inside the other box, where nothing draws: with both, the
- * pulled faces still cross. Only the shadow map gets them (merged into shadowProxy.ts' meshes); what the camera draws
+ * pulled faces still cross (it begins a little inside its face, LAP). Only the shadow map gets them (merged into shadowProxy.ts' meshes); what the camera draws
  * and the pull itself are as they were. Only where two faces meet in an inside corner: never past a box's own outer edge,
  * where a strip would stick out and cast. And only where the sun or moon lights both faces at one and the same hour: a
  * face it never reaches isn't in the shadow map, and beside one the light would have to come through the other box first
@@ -22,6 +22,11 @@ import { shadowProxyMaterial } from './shadowProxy.ts';
 
 /** How far a skirt runs on (m): past the most a face is pulled (atmosphere.ts SHADOW_NORMAL_BIAS), with a little over. */
 export const SKIRT = 0.02;
+/**
+ * And how far it laps back over its face (m), in the same plane. One strip lies along several faces, their corners don't
+ * meet its own, and edges that only touch leave hair cracks a point of the shadow map falls through: dots of sun indoors.
+ */
+export const LAP = 0.005;
 /**
  * Two edges this near (m) are the same line. A cut face reaches half a millimetre past its cut (map/faces.ts SEAM), and
  * 0.4 mm more where the surface goes on (its JOIN): 0.9 mm each, away from each other, so up to 1.8 mm apart.
@@ -67,6 +72,31 @@ export interface Skirts {
   positions: number[];
   normals: number[];
   indices: number[];
+}
+
+/**
+ * How far a strip from `a` to `b` along `e` can lap back over the faces it lies on, and from where to where: never out over
+ * the other edge of a narrow face, nor past a slanted end (it would cast a line into the open).
+ */
+function lapOver(e: Edge, faces: readonly (readonly V[])[], a: number, b: number): { back: number; from: number; to: number } {
+  // Each face in the strip's own measures: along the line, and across it (below 0: over the face).
+  const flat = faces
+    .map((c) => c.map((p) => [dot(p, e.dir), dot([p[0] - e.foot[0], p[1] - e.foot[1], p[2] - e.foot[2]], e.out)] as const))
+    .filter((c) => c.some((p) => p[0] > a) && c.some((p) => p[0] < b));
+  let back = LAP;
+  for (const c of flat) back = Math.min(back, -Math.min(...c.map((p) => p[1])));
+  let [from, to] = [Infinity, -Infinity];
+  if (back > 0)
+    for (const c of flat)
+      for (let i = 0; i < c.length; i++) {
+        const [p, q] = [c[i]!, c[(i + 1) % c.length]!];
+        const [u, v] = [p[1] + back, q[1] + back];
+        if (u * v > 0) continue;
+        for (const t of u === v ? [p[0], q[0]] : [p[0] + ((q[0] - p[0]) * u) / (u - v)]) (from = Math.min(from, t)), (to = Math.max(to, t));
+      }
+  from = Math.max(from, a);
+  to = Math.min(to, b);
+  return from < to ? { back, from, to } : { back: 0, from: a, to: b };
 }
 
 /** The skirts of a level's faces (`corners` clockwise from outside), in world space. `ground`: the terrain's vertices. */
@@ -172,8 +202,8 @@ export function sunSkirts(faces: readonly Pick<RenderFace, 'corners' | 'normal'>
   });
   const s: Skirts = { positions: [], normals: [], indices: [] };
   // Faces side by side on one line, facing one way (a long wall is cut into many), share a strip.
-  const runs = new Map<number, { e: Edge; n: V; met: [number, number][] }[]>();
-  const all: { e: Edge; met: [number, number][] }[] = [];
+  const runs = new Map<number, { e: Edge; n: V; met: [number, number][]; on: number[] }[]>();
+  const all: { e: Edge; met: [number, number][]; on: number[] }[] = [];
   const near = (a: V, b: V, by: number) => Math.abs(a[0] - b[0]) < by && Math.abs(a[1] - b[1]) < by && Math.abs(a[2] - b[2]) < by;
   for (const e of edges) {
     if (!e.met) continue;
@@ -182,14 +212,16 @@ export function sunSkirts(faces: readonly Pick<RenderFace, 'corners' | 'normal'>
     let list = runs.get(id);
     if (!list) runs.set(id, (list = []));
     const run = list.find((r) => near(r.n, n, 1e-4) && near(r.e.dir, e.dir, 1e-4) && near(r.e.out, e.out, 1e-4) && near(r.e.foot, e.foot, NEAR));
-    if (run) for (const m of e.met) run.met.push(m);
-    else {
-      const made = { e, n, met: e.met };
+    if (run) {
+      for (const m of e.met) run.met.push(m);
+      run.on.push(e.face);
+    } else {
+      const made = { e, n, met: e.met, on: [e.face] };
       list.push(made);
       all.push(made);
     }
   }
-  for (const { e, met } of all) {
+  for (const { e, met, on } of all) {
     const f = faces[e.face]!;
     met.sort((a, b) => a[0] - b[0]);
     const spans: [number, number][] = [];
@@ -205,7 +237,8 @@ export function sunSkirts(faces: readonly Pick<RenderFace, 'corners' | 'normal'>
     const way = turn(p, q, r) > 0;
     for (const [a, b] of spans) {
       const at = (t: number, w: number): V => [e.foot[0] + e.dir[0] * t + e.out[0] * w, e.foot[1] + e.dir[1] * t + e.out[1] * w, e.foot[2] + e.dir[2] * t + e.out[2] * w];
-      const quad = [at(a, 0), at(b, 0), at(b, SKIRT), at(a, SKIRT)] as const;
+      const { back, from, to } = lapOver(e, on.map((k) => faces[k]!.corners), a, b);
+      const quad = [at(from, -back), at(to, -back), at(b, SKIRT), at(a, SKIRT)] as const;
       const i = s.positions.length / 3;
       for (const v of quad) s.positions.push(...v), s.normals.push(...f.normal);
       if (turn(quad[0], quad[1], quad[2]) > 0 === way) s.indices.push(i, i + 2, i + 1, i, i + 3, i + 2);

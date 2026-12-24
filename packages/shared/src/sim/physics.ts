@@ -141,7 +141,7 @@ export function mergeBoxes(boxes: readonly WorldBox[], sources?: Map<WorldBox, W
     const other = axis === 0 ? 2 : 0;
     const groups = new Map<string, WorldBox[]>();
     for (const b of flat) {
-      const key = `${k(b.min[1])},${k(b.max[1])},${k(b.min[other])},${k(b.max[other])}${b.lattice ? ',l' : ''}${b.bodyOnly ? ',b' : ''}`;
+      const key = `${k(b.min[1])},${k(b.max[1])},${k(b.min[other])},${k(b.max[other])}${b.lattice ? ',l' : ''}${b.bodyOnly ? ',b' : ''}${b.thick ? `,${k(b.thick)}` : ''}`;
       let g = groups.get(key);
       if (!g) groups.set(key, (g = []));
       g.push(b);
@@ -768,11 +768,20 @@ export class PhysicsWorld {
   /**
    * Distance along a normalised ray to the first thing a body walks into or stands on (the level, terrain, glass,
    * force fields: what moves collide with), or null within maxDist. The navigation audit's falls and drop links.
+   * `past`: the level's boxes it goes through (the parapet a body climbs over).
    */
-  moveRay(origin: Vec3, dir: Vec3, maxDist: number): number | null {
+  moveRay(origin: Vec3, dir: Vec3, maxDist: number, past?: (b: WorldBox) => boolean): number | null {
     if (this.dirty) this.commit();
-    const hit = this.world.castRay(this.rayFrom(origin, dir), maxDist, true, undefined, MOVE_QUERY);
+    const hit = this.world.castRay(this.rayFrom(origin, dir), maxDist, true, undefined, MOVE_QUERY, undefined, undefined, past && this.notPast(past));
     return hit ? hit.timeOfImpact : null;
+  }
+
+  /** Every collider but the level's boxes `past` says yes to. */
+  private notPast(past: (b: WorldBox) => boolean): (c: RAPIER.Collider) => boolean {
+    return (c) => {
+      const b = this.staticBoxes.get(c.handle);
+      return !b || !past(b);
+    };
   }
 
   /**
@@ -1210,27 +1219,28 @@ export class PhysicsWorld {
   /**
    * True when no world collider (level, door, crate, built piece; not `skip`) overlaps the upright box. `levelOnly`:
    * only the level itself counts (its boxes, environment shapes and terrain; not vehicles, doors or built pieces).
-   * `yaw` turns the box about the vertical (a vehicle's hull along its heading: bots/vehicles.ts hullFits).
+   * `yaw` turns the box about the vertical (a vehicle's hull along its heading: bots/vehicles.ts hullFits). `past`: the
+   * level's boxes that don't count (moveRay).
    */
-  boxClear(center: Vec3, half: Vec3, skip?: RAPIER.Collider, levelOnly = false, yaw = 0): boolean {
+  boxClear(center: Vec3, half: Vec3, skip?: RAPIER.Collider, levelOnly = false, yaw = 0, past?: (b: WorldBox) => boolean): boolean {
     if (this.dirty) this.commit();
     const shape = new RAPIER.Cuboid(Math.max(0.01, half.x), Math.max(0.01, half.y), Math.max(0.01, half.z));
-    const level = levelOnly ? (c: RAPIER.Collider) => this.staticBoxes.has(c.handle) || this.staticShapes.has(c.handle) || c.collisionGroups() >>> 16 === GROUP_TERRAIN : undefined;
+    const level = levelOnly ? (c: RAPIER.Collider) => this.staticBoxes.has(c.handle) || this.staticShapes.has(c.handle) || c.collisionGroups() >>> 16 === GROUP_TERRAIN : past && this.notPast(past);
     const rot = yaw ? { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) } : { x: 0, y: 0, z: 0, w: 1 };
     return !this.world.intersectionWithShape(center, rot, shape, undefined, WORLD_ONLY_QUERY, skip, undefined, level);
   }
 
   /** True when nothing static blocks the segment a -> b. */
-  lineOfSight(a: Vec3, b: Vec3): boolean {
-    if (!simProfile.on) return this.lineOfSightNow(a, b);
+  lineOfSight(a: Vec3, b: Vec3, but?: RAPIER.Collider): boolean {
+    if (!simProfile.on) return this.lineOfSightNow(a, b, but);
     const t0 = performance.now();
-    const r = this.lineOfSightNow(a, b);
+    const r = this.lineOfSightNow(a, b, but);
     simProfile.add('los', performance.now() - t0);
     simProfile.count('los');
     return r;
   }
 
-  private lineOfSightNow(a: Vec3, b: Vec3): boolean {
+  private lineOfSightNow(a: Vec3, b: Vec3, but?: RAPIER.Collider): boolean {
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     const dz = b.z - a.z;
@@ -1244,7 +1254,7 @@ export class PhysicsWorld {
     r.dir.x = dx / len;
     r.dir.y = dy / len;
     r.dir.z = dz / len;
-    return !this.world.castRay(r, len, true, undefined, SIGHT_QUERY);
+    return !this.world.castRay(r, len, true, undefined, SIGHT_QUERY, but);
   }
 
   free(): void {

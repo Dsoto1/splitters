@@ -2,6 +2,7 @@ import type { ValidationIssue } from './validate.ts';
 import { type RaceSettings, type MapDocument, type MapEntity, type MapPath, type MountEntity, type PathUse, type Track } from './schema.ts';
 import { terrainHeightAt, type TerrainData } from './terrain.ts';
 import { groundCutAt, terrainCuts } from './terrainCuts.ts';
+import { endAtTunnels, pathTunnels, type RibbonPlan } from './pathTunnels.ts';
 import { hypot } from '../math.ts';
 import { pathUses, racePath } from './racePath.ts';
 import { liveMount } from '../sim/mountIds.ts';
@@ -411,29 +412,25 @@ export function roadSurfaceY(terrain: TerrainData | null, x: number, z: number, 
   return h !== null && Math.abs(h - lineY) < 3 ? h : lineY;
 }
 
+/** The points of a path's centre line as its ribbon has them: a closed one's first comes again at the end, its whole length along. */
+export function pathRing(g: TrackGeometry): TrackSample[] {
+  return g.loop ? [...g.samples, { ...g.samples[0]!, s: g.length }] : g.samples;
+}
+
 /**
  * The road as strips to draw: per centre-line sample, `cols + 1` points
- * across from the left edge to the right (x, y, z), following the ground.
+ * across from the left edge to the right (x, y, z), following the ground,
+ * up to the mouths of the tunnels it runs through (pathTunnels.ts).
  * Also used for the curbs (a narrow strip just outside each edge).
  */
-export function roadStrip(map: MapDocument, from: number, to: number, cols: number, lift = 0.06): { rows: number[][]; s: number[] } {
+export function roadStrip(map: MapDocument, from: number, to: number, cols: number, lift = 0.06): RibbonPlan {
   const g = trackGeometry(map);
   if (!g) return { rows: [], s: [] };
-  const rows: number[][] = [];
-  const s: number[] = [];
-  const ring = g.loop ? [...g.samples, g.samples[0]!] : g.samples;
-  ring.forEach((p, i) => {
-    const row: number[] = [];
-    for (let c = 0; c <= cols; c++) {
-      const off = from + ((to - from) * c) / cols;
-      const x = p.x + p.dz * off;
-      const z = p.z - p.dx * off;
-      row.push(x, roadSurfaceY(map.terrain, x, z, p.y) + lift, z);
-    }
-    rows.push(row);
-    s.push(i === ring.length - 1 && g.loop ? g.length : p.s);
-  });
-  return { rows, s };
+  const ring = pathRing(g);
+  const across = Array.from({ length: cols + 1 }, (_, c) => from + ((to - from) * c) / cols);
+  const plan = { rows: ring.map((p) => across.flatMap((off) => [p.x + p.dz * off, p.z - p.dx * off])), s: ring.map((p) => p.s) };
+  const ended = endAtTunnels(plan, pathTunnels(ring, map.terrain), g.width);
+  return { ...ended, rows: ended.rows.map((row, r) => across.flatMap((_, c) => [row[c * 2]!, roadSurfaceY(map.terrain, row[c * 2]!, row[c * 2 + 1]!, ring[r]!.y) + lift, row[c * 2 + 1]!])) };
 }
 
 /**

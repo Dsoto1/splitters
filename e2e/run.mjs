@@ -102,6 +102,13 @@ async function simWait(page, fn, arg, ms) {
 }
 
 /**
+ * MapMaker's TEST is up: wait until its match plays too (true if it does in time). The page counts as up while the match
+ * still counts down, and until it plays nobody gets into a vehicle, no button counts and no turret runs (`Match.step`):
+ * on a page that ran 7 ticks a second those three seconds were 25 s, and a step's own wait was over before its turn came.
+ */
+const testPlays = (page) => simWait(page, (m) => m.phase === 'playing', null, T(60000));
+
+/**
  * Wait until `fn(match, me, arg)` holds, giving your own player `seconds` of match time to get there: the
  * match counts the inputs it has taken from this page (`me.lastSeq`, one per tick). A page drawing a frame a
  * second (software rendering on a loaded runner) sends at most a quarter second of input per frame
@@ -14529,35 +14536,81 @@ async function warmFight(browser, { map, bots, graphics = null, pace = 1 }) {
     const built = () => page.evaluate(() => window.__warmTap.made.map((r) => `${r.shaders} [${r.key}] ${r.users.slice(0, 3).join(',')}`));
     await hold('core.railgun');
     const hip = await page.evaluate(() => window.__cs.view.opticRoot.scaling.asArray().map((x) => +x.toFixed(2)));
-    // (The gun's rounds and the longest frame beside it: a red line then says whether nothing was fired or the shot was
-    // fired and its star never drawn. A star lives 60 to 80 ms; a slow machine's frame is longer.)
+    // The page keeps the record itself, from before the trigger: each shot as your view shows it and every time the star's
+    // own mesh was really drawn after it. A star lives 60 to 80 ms, so a look that comes late finds it gone; the record
+    // stays. The match's own magazine says whether a round left it. (The gun's magazine isn't touched: a full one is there.)
+    // The two aren't the same shot by themselves: here the match runs on the page's thread, and on a page drawing 4 frames
+    // a second it steps 1 tick for the player's 7 and drops the rest of their inputs (MAX_QUEUED_INPUTS). The page's
+    // railgun has then wound up and flashed while the match's stands at 8 of its 24 ticks; let go there, no round is ever
+    // fired. So the trigger is held until the match has fired, and the inputs it dropped are in the line.
+    const mag = () => sim(page, (_m, me) => [me.weapons.get(me.current)?.def.id ?? null, me.weapons.get(me.current)?.mag ?? null]);
     await page.evaluate(() => {
-      const c = window.__cs;
-      const mag = () => c.local.inventory.get(c.local.held)?.[0] ?? null;
-      const s = (window.__starStep = { from: mag(), now: mag(), longest: 0, at: performance.now(), on: true });
+      const v = window.__cs.view;
+      const star = v.ownStar;
+      const s = (window.__starStep = { shots: [], stray: 0, dropped: 0, longest: 0, at: performance.now(), on: true });
+      const match = window.__match;
+      const me = () => match.slots[window.__cs.slot];
+      const full = me().weapons.get(me().current)?.mag;
+      match.queueInputs = function (slot, inputs) {
+        const had = me().queue.length + inputs.length;
+        Object.getPrototypeOf(match).queueInputs.call(match, slot, inputs);
+        if (slot === window.__cs.slot) s.dropped += had - me().queue.length;
+      };
+      star.shoot = function (...a) {
+        s.shots.push({ draws: 0 });
+        return Object.getPrototypeOf(star).shoot.apply(star, a);
+      };
+      const seen = v.flash.onAfterRenderObservable.add(() => (s.shots.length ? s.shots.at(-1).draws++ : s.stray++));
+      s.stop = () => {
+        s.on = false;
+        delete star.shoot;
+        delete match.queueInputs;
+        v.flash.onAfterRenderObservable.remove(seen);
+      };
       const look = () => {
         if (!s.on) return;
         const t = performance.now();
         s.longest = Math.max(s.longest, t - s.at);
         s.at = t;
-        s.now = Math.min(s.now, mag() ?? s.now);
+        // The match has fired: let go, one round. (The next would take 40 ticks and the wind-up again.)
+        if (!s.fired && me().weapons.get(me().current)?.mag < full) {
+          s.fired = true;
+          window.__autoInput = { buttons: 0 };
+        }
         requestAnimationFrame(look);
       };
-      requestAnimationFrame(look);
-      window.__autoInput = { buttons: 2 };
+      look();
     });
-    const fired = await page.waitForFunction(() => window.__cs.view.flash?.isEnabled(), null, { timeout: T(30000), polling: 'raf' }).then(() => true, () => false);
-    const shot = await page.evaluate(() => {
-      const s = window.__starStep;
-      s.on = false;
-      const c = window.__cs;
-      return { rounds: s.from - s.now, longest: Math.round(s.longest), gun: c.view.viewWeapon, raising: c.local.raiseTicks, phase: c.phase(), alive: !!c.local.alive };
-    });
-    const seen = fired ? 'the star was drawn' : shot.rounds > 0 ? `${shot.rounds} fired and the star never drawn` : 'no shot was fired';
-    await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
+    const starRead = async () => {
+      const [gun, left] = await mag();
+      const r = await page.evaluate(() => {
+        const s = window.__starStep;
+        const c = window.__cs;
+        return { shots: s.shots.length, draws: s.shots.map((x) => x.draws), stray: s.stray, dropped: s.dropped, longest: Math.round(s.longest), lit: c.view.flash.isEnabled(), held: c.view.viewWeapon, raising: c.local.raiseTicks, phase: c.phase(), alive: !!c.local.alive };
+      });
+      return { ...r, gun, left };
+    };
+    // The control: the same watch with no trigger sees no shot, no star and no round gone.
+    const before = await starRead();
     await drawn(30);
+    const idle = await starRead();
+    check(before.gun === 'core.railgun' && before.left > 0 && idle.left === before.left && idle.shots === 0 && idle.stray === 0, `with no trigger pressed the watch sees no shot and no star, and no round goes (control: ${JSON.stringify(idle)})`);
+    // One round: the trigger is held through the railgun's wind-up and let go once the match has fired. Then the late look: the star is out again and 30 more frames are drawn before anything is read.
+    await page.evaluate(() => (window.__autoInput = { buttons: 2 }));
+    await page.waitForFunction(() => window.__starStep.fired && window.__starStep.shots.some((x) => x.draws > 0), null, { timeout: T(30000), polling: 250 }).catch(() => {});
+    await page.waitForFunction(() => !window.__cs.view.flash.isEnabled(), null, { timeout: T(30000), polling: 'raf' }).catch(() => {});
+    await drawn(30);
+    const shot = await starRead();
+    await page.evaluate(() => {
+      window.__autoInput = { buttons: 0 };
+      window.__starStep.stop();
+    });
     const star = await built();
-    check(fired && star.length === 0, `your own star from the hip (the railgun's shot, under a non-uniformly scaled view root ${JSON.stringify(hip)}) builds no program the warm-up didn't (${seen}; longest frame ${shot.longest} ms; ${shot.gun} in hand${shot.raising ? `, still ${shot.raising} ticks from up` : ''}, ${shot.alive ? '' : 'not alive, '}match ${shot.phase}; ${star.length} built: ${star.join('; ') || 'none'})`);
+    const spent = idle.left - shot.left;
+    // Every shot the page showed had its star drawn; and with no input dropped it showed just the one the match fired.
+    const drew = shot.shots > 0 && shot.draws.every((n) => n > 0) && (shot.dropped > 0 || shot.shots === spent);
+    const seen = `${spent} round(s) fired by the match, ${shot.shots} shot(s) shown${shot.shots ? `, the star drawn in ${shot.draws.join('+')} frame(s)` : ''}`;
+    check(shot.gun === 'core.railgun' && spent === 1 && drew && !shot.lit && star.length === 0, `your own star from the hip (the railgun's shot, under a non-uniformly scaled view root ${JSON.stringify(hip)}) builds no program the warm-up didn't (${seen}, read once it was out again; the match dropped ${shot.dropped} inputs; longest frame ${shot.longest} ms; ${shot.held} in hand${shot.raising ? `, still ${shot.raising} ticks from up` : ''}, ${shot.alive ? '' : 'not alive, '}match ${shot.phase}; ${star.length} built: ${star.join('; ') || 'none'})`);
     await hold('core.pistol');
     await page.evaluate(() => (window.__autoInput = { buttons: 8, zoom: true }));
     const aimed = await page.waitForFunction(() => Math.abs(window.__cs.view.opticRoot.scaling.x - 1) < 0.001, null, { timeout: T(30000), polling: 'raf' }).then(() => true, () => false);
@@ -17512,6 +17565,7 @@ async function arsenalFlow(browser) {
   // Standard weapons (Rockfall Canyon's own default is Military): the mix-up and the drop below are Standard's.
   await page.goto(`${CLIENT}/?offline=canyon&weapons=standard&test=1&god=1`);
   await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown' && window.__give, null, { timeout: T(60000) });
+  await noTimeLimit(page);
   // Where you spawned: open ground the melee checks below go back to.
   const home = await sim(page, (m, me) => ({ ...me.move.pos }));
   // The performance overlay (F3) measures frames while it shows; Pause → Settings copies a report of them.
@@ -17552,6 +17606,20 @@ async function arsenalFlow(browser) {
     for (const p of m.projectiles) if (p.spec.float) p.popped = true;
   });
   await simWait(page, (m) => !m.projectiles.some((p) => p.spec.float), null, T(10000));
+  // The Barrier Foam Cannon: fired at the ground a few metres out, its wall is drawn as foam (eight cells), and gone from
+  // the picture once shot to pieces. (The trigger held until a wall stands: with a bot in the way the charge comes back.)
+  await page.evaluate(() => (window.__give('core.barrier_foam'), (window.__cs.input.pitch = -0.3), (window.__autoInput = { buttons: 2 })));
+  const foamStands = await simWait(page, (m, me) => m.covers.some((c) => c.by === me), null, T(15000));
+  await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
+  const foamCells = () => window.__cs.view.scene.meshes.filter((m) => /^foamcell_\d+$/.test(m.name) && m.isEnabled()).length;
+  const foamDrawn = await page.waitForFunction(`(${foamCells})() >= 8`, null, { timeout: T(8000) }).then(() => true, () => false);
+  // (Nothing of it stays for the checks below: the globs still flying go too.)
+  await simWait(page, (m, me) => {
+    for (const c of [...m.covers]) if (c.by === me) m.damageCover(c, 999);
+    return !m.projectiles.some((p) => p.spec.cover) && !m.covers.some((c) => c.by === me);
+  }, null, T(10000));
+  const foamGone = await page.waitForFunction(`(${foamCells})() === 0`, null, { timeout: T(8000) }).then(() => true, () => false);
+  check(foamStands && foamDrawn && foamGone, `the Barrier Foam Cannon's wall is drawn as foam where it lands and gone once shot to pieces (${foamStands}, ${foamDrawn}, ${foamGone})`);
   await page.waitForFunction(() => window.__zonesSeen.size > 0 || window.__cs.view.scene.transformNodes.some((n) => n.name.startsWith('zone_')), null, { timeout: T(4000) }).catch(() => {});
   const zones = await page.evaluate(() => [...window.__zonesSeen, ...window.__cs.view.scene.transformNodes.filter((n) => n.name.startsWith('zone_')).map((n) => n.name.slice(5))]);
   check(zones.length > 0, `hazards are drawn on the ground (${[...new Set(zones)].join(', ')})`);
@@ -18230,7 +18298,7 @@ async function holdUseChecks(browser) {
   });
   check(!!made, 'MapMaker places an Ammo Box and a health pack');
   await page.keyboard.press('F5');
-  const playing = await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(60000) }).then(() => true, () => false);
+  const playing = (await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(60000) }).then(() => true, () => false)) && (await testPlays(page));
   check(playing, 'the map plays (MapMaker TEST)');
   if (!playing) return void (await page.context().close());
   await holdBots(page);
@@ -19110,6 +19178,7 @@ async function troopTruckChecks(browser) {
   check(!!truck, `it places a Troop Truck (${JSON.stringify(truck?.position)})`);
   await page.keyboard.press('F5');
   await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(30000) });
+  await testPlays(page);
   await holdBots(page);
   const at = await sim(page, (m, me) => {
     for (const c of m.combatants()) if (c.bot) { c.bot.nextMountTick = Number.MAX_SAFE_INTEGER; c.move = { pos: { x: c.move.pos.x + 60, y: 0.5, z: c.move.pos.z + 60 }, velY: 0, grounded: false }; }
@@ -19210,6 +19279,7 @@ async function arcTurretChecks(browser) {
 
   await page.keyboard.press('F5');
   await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(30000) });
+  await testPlays(page);
   await holdBots(page);
   // Bots far off (out of its reach); you, tough, out of its reach too until the check starts.
   const at = turret.position;
@@ -19223,10 +19293,16 @@ async function arcTurretChecks(browser) {
     return m ? { charging: !!m.charging, arcing: m.arcing, orb: window.__cs.view.chargeOrb(m.index) } : null;
   });
   await page.waitForFunction(() => [...window.__cs.mounts.mounts.values()].some((x) => x.def.id === 'sentry_arc' && x.alive && !x.charging && !x.arcing), null, { timeout: T(20000) }).catch(() => {});
-  // Step in 11 m in front of it and count the arcs this page is sent.
+  // Step in 11 m in front of it and count the arcs this page is sent; and its charge orb, the largest size of any frame
+  // that shows it winding up. (Waiting for such a frame on the clock ran out on a slow page: 148 match ticks in 20 s.)
   await page.evaluate(() => {
     window.__arcs = 0;
+    window.__orb = 0;
     const s = window.__cs;
+    s.view.scene.onAfterRenderObservable.add(() => {
+      const m = [...s.mounts.mounts.values()].find((x) => x.def.id === 'sentry_arc' && x.charging);
+      if (m) window.__orb = Math.max(window.__orb, s.view.chargeOrb(m.index) ?? 0);
+    });
     const draw = s.view.addArc.bind(s.view);
     s.view.addArc = (pts, color) => {
       if (color === '#8f7bff') window.__arcs++;
@@ -19236,7 +19312,7 @@ async function arcTurretChecks(browser) {
   // The wind-up is judged in match ticks, where the match runs: every tick from the step in logs the turret's charge
   // and your health. (Reading your health once this page draws it charging raced the match: a page drawing a frame
   // every quarter second runs 15 ticks a frame and draws a snapshot behind, so the 45-tick wind-up could be over, and
-  // the first hit in, before the read. `seen`: match ticks into the wind-up by the time this page showed it.)
+  // the first hit in, before the read.)
   const start = await sim(page, (m, me, a) => {
     me.move = { pos: { x: a[0] + 11, y: 0.5, z: a[2] }, velY: 0, grounded: false };
     const turret = m.mounts.find((x) => x.def.id === 'sentry_arc');
@@ -19259,25 +19335,17 @@ async function arcTurretChecks(browser) {
     };
     return me.health;
   }, at);
-  // Its charge orb is drawn while this page shows it winding up.
-  const orb = await page
-    .waitForFunction(() => {
-      const m = [...window.__cs.mounts.mounts.values()].find((x) => x.def.id === 'sentry_arc' && x.charging);
-      const orb = m ? window.__cs.view.chargeOrb(m.index) : 0;
-      return orb > 0 ? orb : null;
-    }, null, { timeout: T(20000) })
-    .then((h) => h.jsonValue(), () => 0);
-  // (How far the match was by the time this page showed it: the old check read your health here.)
-  const seen = await sim(page, (m) => m.__arcLog.ticks - m.__arcLog.first);
   const locked = await meWait(page, (m, me, s) => me.health < s, start, 4, T(60000));
   const wind = await sim(page, (m) => {
     m.step = m.__arcStep;
     return m.__arcLog;
   });
   // Charging began on you, ran the whole wind-up, and the first hit came only after it.
-  check(wind.first >= 0 && wind.full >= wind.first + wind.windUp - 1 && (wind.hit < 0 || wind.hit >= wind.full), `it winds up on you first: charging, no damage yet (${JSON.stringify({ ...wind, seen })})`);
-  check(orb > 0, `its charge orb is drawn while it winds up (${orb})`);
+  check(wind.first >= 0 && wind.full >= wind.first + wind.windUp - 1 && (wind.hit < 0 || wind.hit >= wind.full), `it winds up on you first: charging, no damage yet (${JSON.stringify(wind)})`);
   await page.waitForFunction(() => window.__arcs > 0, null, { timeout: T(10000) }).catch(() => {});
+  // (The page draws behind the match: by the first arc it has drawn, the wind-up before it is drawn too.)
+  const orb = await page.evaluate(() => window.__orb);
+  check(orb > 0, `its charge orb is drawn while it winds up (${orb})`);
   const fired = { ...(await arcState()), arcs: await page.evaluate(() => window.__arcs), health: await sim(page, (m, me) => me.health) };
   check(locked && fired.arcs > 0, `then its arc locks on: you take hits, and the arc is drawn in its colour (${JSON.stringify(fired)})`);
   // Out of its reach: the lock drops.
@@ -20945,21 +21013,23 @@ async function grabStill(page, frameMs) {
 }
 
 /**
- * The share of pixels of two stills that differ (any channel by more than `tol`), within `rect` ([x0, y0, x1, y1]:
- * the whole still by default) but outside the bottom-right quarter (the gun in your hands, which sways).
+ * Of two stills, within `rects` (each [x0, y0, x1, y1]) but outside the bottom-right quarter (the gun in your hands,
+ * which sways): how many pixels were compared, and how many differ (any channel by more than `tol`).
  */
-function stillDiff(a, b, rect = [0, 0, a.w, a.h], tol = 10) {
+function stillDiff(a, b, rects, tol = 10) {
   let n = 0;
   let changed = 0;
-  for (let y = rect[1]; y < rect[3]; y++) {
-    for (let x = rect[0]; x < rect[2]; x++) {
-      if (x > a.w * 0.5 && y > a.h * 0.45) continue;
-      const i = (y * a.w + x) * 4;
-      n++;
-      if (Math.abs(a.px[i] - b.px[i]) > tol || Math.abs(a.px[i + 1] - b.px[i + 1]) > tol || Math.abs(a.px[i + 2] - b.px[i + 2]) > tol) changed++;
+  for (const [x0, y0, x1, y1] of rects) {
+    for (let y = y0; y < y1; y++) {
+      for (let x = x0; x < x1; x++) {
+        if (x > a.w * 0.5 && y > a.h * 0.45) continue;
+        const i = (y * a.w + x) * 4;
+        n++;
+        if (Math.abs(a.px[i] - b.px[i]) > tol || Math.abs(a.px[i + 1] - b.px[i + 1]) > tol || Math.abs(a.px[i + 2] - b.px[i + 2]) > tol) changed++;
+      }
     }
   }
-  return changed / n;
+  return { n, changed };
 }
 
 const flashingFlow = (part) => async (browser) => {
@@ -21041,7 +21111,7 @@ const FLASHING_PARTS = {
   // (`dusk` from flashing5 since 2026-12-20 (CI03): flashing5 ran 407-437 s on shards of normal speed and 417 s at the
   // median of the 15 runs after the split (11 over 400); dusk sets its own sunset in its `before`, so it plays alone in
   // a day scene the same; flashing11 was the shortest flicker flow, 158 s at the median.)
-  flashing11: { night: ['shotlight', 'nailseen', 'fireball', 'binbunfx'], day: ['dusk'] },
+  flashing11: { night: ['shotlight', 'nailseen', 'fireball', 'binbunfx', 'foam'], day: ['dusk'] },
   flashing12: { night: ['chemburst', 'cookoff', 'pairtp'] },
   flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['scope', 'clouds', 'cloudsun'] },
   flashing13: { day: ['lowhealth', 'frozen', 'shelffade', 'eyeout'] },
@@ -21198,35 +21268,35 @@ const FLASHING_DAY = {
       }
       let runs = 0;
       /**
-       * Where the shelves are on the screen, in pixels: their bodies from 0.6 m up (over the grass, which sways in the
-       * wind as the trees do: only the shelves are compared), from the camera's view and projection.
+       * Where the shelves are on the screen, in pixels, each by itself: the middle panel its goods stand against (1.88 m
+       * wide, 2 m high, nothing to see through), from 0.6 m up (over the grass, which sways in the wind as the trees do:
+       * only the shelves are compared), from the camera's view and projection. Until 2026-12-24 it was one box round the
+       * row: the trees behind showed between two shelves and over their tops, and their own levels of detail differ
+       * walking in and out. Always the same 2 pixels of 1,012 differed, where 2 pass, all of them in a gap; three new
+       * pieces in MapMaker's palette moved the trees, and it was 3 (docs/FLAKES.md, "shelffade").
        */
-      const shelfRect = () =>
+      const shelfRects = () =>
         page.evaluate(() => {
           const v = window.__cs.view;
           const scene = v.scene;
           const m = scene.getTransformMatrix().m;
           const eng = scene.getEngine();
           const [w, h] = [eng.getRenderWidth(), eng.getRenderHeight()];
-          let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+          const rects = [];
           for (const [, n] of v.props) {
             if (!n.name.startsWith('prop_day_shelf_')) continue;
-            for (const dx of [-0.9, 0.9]) {
-              for (const dz of [-0.8, 0.8]) {
-                for (const y of [0.6, 1.95]) {
-                  const p = [n.position.x + dx, y, n.position.z + dz];
-                  const cw = p[0] * m[3] + p[1] * m[7] + p[2] * m[11] + m[15];
-                  if (cw <= 0.1) continue;
-                  const sx = ((p[0] * m[0] + p[1] * m[4] + p[2] * m[8] + m[12]) / cw + 1) * 0.5 * w;
-                  const sy = (1 - (p[0] * m[1] + p[1] * m[5] + p[2] * m[9] + m[13]) / cw) * 0.5 * h;
-                  [x0, y0, x1, y1] = [Math.min(x0, sx), Math.min(y0, sy), Math.max(x1, sx), Math.max(y1, sy)];
-                }
-              }
-            }
+            const at = (dx, y) => {
+              const p = [n.position.x + dx, y, n.position.z - 0.15];
+              const cw = p[0] * m[3] + p[1] * m[7] + p[2] * m[11] + m[15];
+              return cw <= 0.1 ? null : [((p[0] * m[0] + p[1] * m[4] + p[2] * m[8] + m[12]) / cw + 1) * 0.5 * w, (1 - (p[0] * m[1] + p[1] * m[5] + p[2] * m[9] + m[13]) / cw) * 0.5 * h];
+            };
+            const [tl, tr, bl, br] = [at(-0.9, 1.95), at(0.9, 1.95), at(-0.9, 0.6), at(0.9, 0.6)];
+            if (!tl || !tr || !bl || !br) continue;
+            // (Rounded in: only pixels wholly on the shelf.)
+            const r = [Math.max(0, Math.ceil(Math.max(tl[0], bl[0]))), Math.max(0, Math.ceil(Math.max(tl[1], tr[1]))), Math.min(w, Math.floor(Math.min(tr[0], br[0]))), Math.min(h, Math.floor(Math.min(bl[1], br[1])))];
+            if (r[2] > r[0] && r[3] > r[1]) rects.push(r);
           }
-          // (Rounded in: only pixels wholly on the shelves. Rounded out, the top row was the trees behind them, whose
-          // own levels of detail differ walking in and out.)
-          return [Math.max(0, Math.ceil(x0)), Math.max(0, Math.ceil(y0)), Math.min(w, Math.floor(x1)), Math.min(h, Math.floor(y1))];
+          return rects;
         });
       /** Walk (2 m a frame, so it is a walk and not a jump: game/propBatches.ts JUMP) from z `a` to `b`. */
       const go = async (a, b) => {
@@ -21255,7 +21325,7 @@ const FLASHING_DAY = {
         for (const s of spots) {
           await to(s);
           thrown.push(...(await step(12)));
-          rects.push(await shelfRect());
+          rects.push(await shelfRects());
           camsIn.push(await camAt());
           const g = await grabStill(page, frameMs);
           thrown.push(...g.thrown);
@@ -21271,7 +21341,8 @@ const FLASHING_DAY = {
           out.unshift(g.still);
         }
         const ok = into.every(Boolean) && out.every(Boolean);
-        const diffs = ok ? spots.map((_, i) => +stillDiff(into[i], out[i], rects[i]).toFixed(5)) : [];
+        const each = ok ? spots.map((_, i) => stillDiff(into[i], out[i], rects[i])) : [];
+        const diffs = each.map((d) => +(d.changed / d.n).toFixed(5));
         if (ok) {
           const { PNG } = await import('pngjs');
           const { w, h } = into[0];
@@ -21325,7 +21396,7 @@ const FLASHING_DAY = {
         // Each pair taken from the same place (within a millimetre), standing on the ground, nothing being eased.
         const cams = [...camsIn, ...camsOut];
         const placed = cams.every((c) => c.grounded && c.eased === 0) && camsIn.every((c, i) => c.eye.every((x, k) => Math.abs(x - camsOut[i].eye[k]) <= 0.001));
-        return { diffs, rects, thrown: thrown.length, placed, ...(placed ? {} : { camsIn, camsOut }) };
+        return { diffs, pixels: each.map((d) => d.n), shelves: rects.map((r) => r.length), thrown: thrown.length, placed, ...(placed ? {} : { camsIn, camsOut }) };
       };
       return {
         name: 'shelffade',
@@ -21377,8 +21448,8 @@ const FLASHING_DAY = {
           return { ...log, floor, stand, floorSpread, stills: await stills() };
         },
         // On flat ground, standing on it (a body's rest over the ground: centimetres); fades both ways for the ten shelves (some 20), none near; the stills taken from the same
-        // places, standing, and the same (under 0.2 % of the picture).
-        sees: (_on, s) => s.floorSpread <= 0.01 && s.stand >= s.floor && s.stand - s.floor < 0.05 && s.stills.placed && s.seen >= 300 && s.near === 0 && s.fading > 0 && s.fades >= 10 && s.stills.diffs.length === 3 && s.stills.diffs.every((d) => d < 0.002) && s.stills.thrown === 0,
+        // places, standing, and the same (under 0.2 % of the shelves' pixels, some hundreds of them at each spot).
+        sees: (_on, s) => s.floorSpread <= 0.01 && s.stand >= s.floor && s.stand - s.floor < 0.05 && s.stills.placed && s.seen >= 300 && s.near === 0 && s.fading > 0 && s.fades >= 10 && s.stills.diffs.length === 3 && s.stills.diffs.every((d) => d < 0.002) && s.stills.pixels.every((n) => n >= 500) && s.stills.thrown === 0,
         after: () =>
           page.evaluate(() => {
             const dc = window.__cs.view.dayCycle;
@@ -22943,6 +23014,31 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
       ),
       seen: () => page.evaluate(() => ({ ...window.__cs.view.chemBurst.stats })),
       sees: (_on, s) => s.goo >= 1 && s.acid >= 1,
+    },
+    {
+      // The Barrier Foam Cannon's wall (game/foamWall.ts; group 2, 2026-12-23): pale, its whole face there from its first
+      // picture. In the dark room 2.3 m off, three set as fast as one player fires them (40 ticks apart), each crazed to
+      // half and then shot to pieces within the same second: the most it can come and go in front of you.
+      // (0.3 m off the middle: on the room's floor seam at exactly x = 0 the ray that looks for the ground can slip through.)
+      name: 'foam',
+      label: 'three walls of barrier foam setting on the floor 2.3 m off in the dark as fast as a player fires them, each crazed, then shot to pieces',
+      weapon: 'core.barrier_foam',
+      me: [0, 0, -25],
+      look: aim([0, 0, -25], [-0.3, 0.6, -27.3]),
+      bots: [],
+      before: () => page.evaluate(() => (window.__foam = { stood: 0, gone: 0 })),
+      at: Object.fromEntries(
+        [2, 22, 42].flatMap((f) => [
+          [f, () => sim(page, (m, me, spec) => m.deployCover({ by: me, side: me.faction, owner: me.slot, weapon: 'core.barrier_foam', spec, vel: { x: 0, y: 0, z: -1 } }, { x: -0.3, y: 0.1, z: -27.65 }, spec.cover), JSON.parse(readFileSync(new URL('../content/weapons/barrier_foam.json', import.meta.url), 'utf8')).projectile)],
+          [f + 6, () => sim(page, (m) => void m.covers.forEach((c) => m.damageCover(c, 60)))],
+          [f + 9, () => page.evaluate(() => (window.__foam.stood += window.__cs.view.scene.meshes.filter((x) => /^foamcell_\d+$/.test(x.name) && x.isEnabled()).length === 8 ? 1 : 0))],
+          [f + 11, () => sim(page, (m) => void [...m.covers].forEach((c) => m.damageCover(c, 999)))],
+          [f + 16, () => page.evaluate(() => (window.__foam.gone += window.__cs.view.scene.meshes.some((x) => /^foamcell_\d+$/.test(x.name) && x.isEnabled()) ? 0 : 1))],
+        ]),
+      ),
+      // Every one drawn whole, and gone from the picture before the next.
+      seen: () => page.evaluate(() => window.__foam),
+      sees: (_on, s) => s.stood === 3 && s.gone === 3,
     },
   ]);
   // (Every moment the scene has is played in one of the flows: a new moment needs its place in FLASHING_PARTS. The day
@@ -26956,10 +27052,21 @@ async function splitscreen8Flow(browser) {
   // Their gun: from their own hands (no place in the world, said from where they stand), and the match's word of the
   // same shots is not played again out in the world. Their rounds strike the enemy in front of them: the hit marker's
   // sound is theirs too.
+  // (The gun may fire once a pull, and the enemy walks about: an enemy is put back in front of them and the trigger
+  // pulled again, until a round strikes. One pull held for 30 s missed once in a while on a slow machine.)
   let from = await mark();
-  await page.evaluate(() => (window.__autoInput1 = { buttons: 2 }));
-  const struck = await page.waitForFunction(([from, who]) => window.__heard.slice(from).some((h) => h.id.startsWith('ui.hit') && h.by === who), [from, second], { timeout: T(30000) }).then(() => true, () => false);
-  await page.evaluate(() => (window.__autoInput1 = { buttons: 0 }));
+  let struck = false;
+  for (const until = Date.now() + T(30000); !struck && Date.now() < until; ) {
+    const tick = await sim(page, (m, me, [foes, at]) => {
+      const foe = m.combatants().find((c) => c.kind === 'bot' && c.alive && foes.includes(c.slot));
+      if (foe) foe.move = { pos: { x: at[0] - 6, y: at[1], z: at[2] }, velY: 0, grounded: false };
+      return m.tick;
+    }, [foes, place.at]);
+    await simWait(page, (m, me, t) => m.tick > t + 5, tick, T(5000));
+    await page.evaluate(() => (window.__autoInput1 = { buttons: 2 }));
+    struck = await page.waitForFunction(([from, who]) => window.__heard.slice(from).some((h) => h.id.startsWith('ui.hit') && h.by === who), [from, second], { timeout: T(1500) }).then(() => true, () => false);
+    await page.evaluate(() => (window.__autoInput1 = { buttons: 0 }));
+  }
   // (The match's word of their last rounds comes a moment after the trigger is let go.)
   await simWait(page, (m, me, who) => m.tick - (m.lastShot.get(who) ?? 0) > 20, second, T(10000));
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -28970,6 +29077,7 @@ async function cardAboveVote(page, w, h, who = '') {
   }).catch((e) => String(e));
   check(!!seen && seen.room[0] === seen.room[1] && seen.card[0] >= 0 && seen.card[1] <= seen.vote[0] && seen.vote[1] <= h && Object.values(seen.buttons).every((x) => x === 'itself'),
     `${who}${w}×${h}: the card stands above the vote, and each of its choices can be seen and clicked (${JSON.stringify(seen ?? { why })})`);
+  if (!seen) return;
   // What the match unlocked is on the card without scrolling, clear of the choices at its foot, however many: the most a
   // card shows for one, and five (CARD-ON-A-PHONE: at 844×390 none was seen, at 1280×720 the fifth was cut). Laid in as
   // the card draws them (progressScreen.ts unlockCard), and taken out again.
@@ -29032,16 +29140,28 @@ async function cardAboveVote(page, w, h, who = '') {
 }
 
 /**
+ * The pause after a match held for a look: `ticks` of it to go, always, until the next hold or null (let go; the vote on
+ * the next map follows it, sim/mapVote.ts `closeAt`). One step of the match drops the hold before and takes this one:
+ * between two calls a slow page's match went on to the next map (CI, 2026-12-24).
+ */
+const holdPause = (page, ticks) =>
+  sim(page, (m, _me, ticks) => {
+    clearInterval(globalThis.__pauseHold);
+    if (ticks) globalThis.__pauseHold = setInterval(() => m.phase === 'intermission' && (m.phaseEndTick = m.tick + ticks), 50);
+  }, ticks);
+
+/**
  * Who won, and why, can be read over the final scoreboard (WINNER-BEHIND-BOARD: the banner stood behind the board): the
  * board's top line says it, whole, on the screen and clear of the awards and the vote, with and without either (the
- * board moves up for them), and the banner stays away while the board is up. The match's end is held for the look.
+ * board moves up for them), and the banner stays away while the board is up. The match's end is held for the look, and
+ * stays held: the caller takes the next hold, or lets go.
  */
 async function winnerOnBoard(page, who) {
   const size = page.viewportSize();
+  await holdPause(page, 1200);
   await sim(page, (m) => {
     // (The bots first in every list: this screen's own players stand where a short board is cut.)
     for (const c of m.combatants()) if (c.kind === 'bot') c.kills = 7;
-    globalThis.__boardHold = setInterval(() => m.phase === 'intermission' && (m.phaseEndTick = m.tick + 1200), 50);
   });
   await page.waitForFunction(() => window.__cs.phase() === 'intermission' && !document.getElementById('scoreboard').hidden && [...document.querySelectorAll('#scoreboard .sb-row:not(.who-you):not(.sb-hd)')].every((r) => / ?7/.test(r.textContent)), null, { timeout: T(30000) }).catch(() => {});
   for (const [w, h] of [[1280, 720], [844, 390]]) {
@@ -29084,13 +29204,14 @@ async function winnerOnBoard(page, who) {
   }
   await Promise.all(shots);
   await page.setViewportSize(size);
-  await sim(page, () => clearInterval(globalThis.__boardHold));
 }
 
 /**
  * Ends a match with the vote on the next map on, whatever the machine's speed: till the vote is up the pause stands at its
  * last seconds (it is 6 s long, and a slow page is seconds behind its match); from then on it is as long as the game makes
- * it. `late`: the match hears of the vote only once the page has shown those seconds for a while. That is how it goes on a
+ * it, but the vote keeps seven of its twelve seconds till the caller takes the next hold (holdPause): on a page further
+ * behind than the vote is long it was over, and the match on the next map, by the frames after the one that showed it open.
+ * `late`: the match hears of the vote only once the page has shown those seconds for a while. That is how it goes on a
  * slow machine, where the results card then took the scoreboard's place for the whole vote (CARD-BEFORE-VOTE).
  * Gives what the vote's panel says as it comes up, and two frames later, with the card up or not.
  */
@@ -29108,7 +29229,13 @@ async function endWithVote(page, late = false) {
   }
   await sim(page, (m) => {
     m.endMatch();
-    globalThis.__voteHold = setInterval(() => m.phase === 'intermission' && m.phaseEndTick < m.tick + 240 && (m.phaseEndTick = m.tick + 240), 50);
+    clearInterval(globalThis.__pauseHold);
+    let up = false;
+    globalThis.__pauseHold = setInterval(() => {
+      if (m.phase !== 'intermission') return;
+      up ||= m.phaseEndTick > m.tick + 600; // (The vote's own 16 s: its twelve, three for the winner, one more.)
+      m.phaseEndTick = Math.max(m.phaseEndTick, m.tick + (up ? 660 : 240));
+    }, 50);
   });
   if (late) {
     await page.waitForFunction(() => {
@@ -29124,7 +29251,6 @@ async function endWithVote(page, late = false) {
   const opens = await page.waitForFunction(says, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => null);
   await frames(page, 2);
   const then = await page.evaluate(says);
-  await sim(page, () => clearInterval(globalThis.__voteHold));
   return { opens, then };
 }
 
@@ -29162,13 +29288,13 @@ async function intermissionvoteFlow(browser) {
   // The card with your XP stands above the vote, every choice of it in sight (VOTE-OVER-CARD: the vote lay over all
   // four). The match's last five seconds, when the card is up, are held for the look: the end moves on with the clock.
   await winnerOnBoard(page, 'one player');
-  await sim(page, (m) => void (globalThis.__lastSeconds = setInterval(() => (m.phaseEndTick = m.tick + 290), 100)));
+  await holdPause(page, 290);
   await cardAboveVote(page, 1280, 720);
   await cardAboveVote(page, 844, 390);
   // (Back again: the card has its room in the first frame of the new size, not only when the vote next counts.)
   await cardAboveVote(page, 1280, 720, 'made larger again, ');
   await page.keyboard.press('1');
-  await sim(page, () => clearInterval(globalThis.__lastSeconds));
+  await holdPause(page, null);
   const moved = await page.waitForFunction((was) => window.__cs?.ended || (window.__cs?.map && window.__cs.map !== was) || window.__cs?.phase?.() === 'countdown' ? true : null, before, { timeout: T(60000) }).then(() => true, () => false);
   check(moved, 'you vote and the match moves on to the next one by itself');
   await context.close();
@@ -29184,11 +29310,10 @@ async function intermissionvoteFlow(browser) {
   check(both, 'two players on one screen: a match starts (the vote on)');
   if (both) {
     await two.evaluate(() => void (window.__cs.career().startedAt -= 60_000));
-    await endWithVote(two);
+    const open = await endWithVote(two);
+    check(!!open.opens, `two players: the vote opens (${JSON.stringify(open)})`);
     await winnerOnBoard(two, 'two players');
-    await sim(two, (m) => {
-      globalThis.__lastSeconds = setInterval(() => (m.phaseEndTick = m.tick + 290), 100);
-    });
+    await holdPause(two, 290);
     await cardAboveVote(two, 1280, 720, 'two players, ');
   }
   await couch.close();

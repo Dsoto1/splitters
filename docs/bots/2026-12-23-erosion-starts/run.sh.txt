@@ -1,0 +1,9 @@
+#!/bin/bash
+# run.sh <map> <mode> <players> <seconds> <first seed> <last seed> <out> [labels]
+S=${LAB:?the folder with lab.ts and the two copies old/ and new/}; cd /tmp
+map=$1 mode=$2 n=$3 secs=$4 a=$5 b=$6 out=$7; labels=${8:-old new}
+mid=$(( (a + b) / 2 ))
+for v in $labels; do
+  nice -n 5 node --experimental-transform-types --no-warnings $S/lab.ts $S/$v $v $map $mode $n $secs $(seq $a $mid) > $S/$out-$v-1.jsonl 2> $S/$out-$v-1.log &
+  nice -n 5 node --experimental-transform-types --no-warnings $S/lab.ts $S/$v $v $map $mode $n $secs $(seq $((mid + 1)) $b) > $S/$out-$v-2.jsonl 2> $S/$out-$v-2.log &
+done; wait; tail -qn 1 $S/$out-*.log

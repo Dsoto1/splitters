@@ -1899,6 +1899,21 @@
   },
   {
    "item": {
+    "id": "core.weapon_barrier_foam",
+    "displayName": "Barrier Foam Cannon",
+    "effect": {
+     "kind": "weapon",
+     "weapon": "core.barrier_foam"
+    },
+    "respawnSeconds": 30,
+    "botValue": 0.8,
+    "rolls": false
+   },
+   "category": "special",
+   "found": true
+  },
+  {
+   "item": {
     "id": "core.inverter_mines",
     "displayName": "Gravity Inverters",
     "effect": {
