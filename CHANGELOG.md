@@ -8,6 +8,9 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Third person: the camera can look over either shoulder. J swaps, or L3 while aiming on a controller; choose your side, a slide or an instant change, and whether a swap is remembered, in the pause menu. In split screen each player has their own.
+- Fixed: in third person, aim assist keeps your crosshair on an enemy. It pulled it about half a metre off to the side.
+- Fixed: in third person a ping, or an order to your squad, marks what your crosshair is on. It landed about half a metre beside it.
+- Fixed: in third person a Disc Arena disc strikes whoever your crosshair is on. It flew about half a metre beside them. The guided rocket follows the crosshair there too.
 - Fixed: in third person you could see through a wall you walked beside; the camera now comes in until its whole picture is on your side.
 - Third person: turning past the end of a wall, the camera glides back out behind you instead of jumping there in one frame.
 - Fixed: when the host left and another player took the match over, or your connection came back, you were put back in first person and on your saved shoulder.

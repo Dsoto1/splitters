@@ -4972,6 +4972,12 @@ export class Match {
     return viewDirection(yaw + c.gun.ry, Math.max(-1.55, Math.min(1.55, pitch + c.gun.rp)));
   }
 
+  /** Where the line through `c`'s crosshair starts: the eye, or on foot in third person the camera over their shoulder. */
+  private sightOf(c: Combatant): Vec3 {
+    const eye = this.eyeOf(c);
+    return c.thirdPerson && !c.mount ? thirdPersonCamera(this.worldRay, eye, c.yaw, c.pitch, c.shoulder, c.cameraRoom ? this.worldRoom : undefined).pos : eye;
+  }
+
   /** Level geometry along a ray (third-person aim). */
   private readonly worldRay: RayQuery = (o, d, max) => this.physics.raycastWorld(o, d, max);
   private readonly worldRoom: RoomQuery = (at, rot, half, dir, max) => this.physics.roomWorld(at, rot, half, dir, max);
@@ -5124,7 +5130,7 @@ export class Match {
     else if (!def.alt && def.kind !== 'melee') recoilShot(shooter.gun, def.modeKick !== undefined ? def.modeKick : gp.kick);
     else if (def.alt && def.kick) recoilShot(shooter.gun, def.kick);
     if (def.kind === 'projectile' && def.projectile?.disc && !def.alt) {
-      this.throwDisc(shooter, def.projectile, def.id);
+      this.throwDisc(shooter, def.projectile, def.id, aim);
       this.launchedShot(shooter, def, eye);
       return;
     }
@@ -5242,12 +5248,16 @@ export class Match {
     if (def.chain && struck.length) this.chainLightning(shooter, def, struck[0]!.slot, eye);
   }
 
-  /** Disc Arena: throw a disc (or, with a power disc, a fast, triple, splitting or freezing throw). */
-  private throwDisc(shooter: Combatant, spec: ProjectileSpec, weapon: string): void {
+  /**
+   * Disc Arena: throw a disc (or, with a power disc, a fast, triple, splitting or freezing throw). In third person along
+   * `toward`, the way a round goes (aimOf): from the eye to what the crosshair is on; a triple throw fans out about it.
+   */
+  private throwDisc(shooter: Combatant, spec: ProjectileSpec, weapon: string, toward: Vec3): void {
     const power = shooter.discPower ?? null;
     const eye = this.eyeOf(shooter);
+    const { yaw, pitch } = shooter.thirdPerson ? lookAngles(eye, add(eye, toward)) : shooter;
     discThrows(spec, power?.kind ?? null).forEach((t, i) => {
-      const aim = viewDirection(shooter.yaw + t.yaw, shooter.pitch);
+      const aim = viewDirection(yaw + t.yaw, pitch);
       this.projectiles.push({ id: this.nextProjectileId++, owner: shooter.slot, by: shooter, side: shooter.faction, spec: t.spec, weapon, pos: add(eye, scale(aim, 0.5)), vel: scale(aim, t.spec.speed), ticksLeft: Math.round(t.spec.fuseSeconds * TICK_RATE), age: 0, muzzle: true, ...(i > 0 ? { extra: true } : {}) });
     });
     if (power && --power.shots <= 0) shooter.discPower = undefined;
@@ -6803,12 +6813,25 @@ export class Match {
     this.projectiles.push({ id: this.nextProjectileId++, owner: src.owner, by: src.by, side: src.side, spec, weapon, pos, vel, ticksLeft: Math.round(spec.fuseSeconds * TICK_RATE), age: OWNER_GRACE_TICKS });
   }
 
-  /** Laser-guided rockets turn toward whatever their shooter is aiming at. */
+  /**
+   * Laser-guided rockets turn toward whatever their shooter's crosshair is on. From the eye, where they left it, the world
+   * behind an enemy is enough: the way there goes through them. From a third-person camera it would pass beside them, so
+   * there the enemy counts too.
+   */
   private guide(p: Projectile, owner: Combatant, turnRate: number): void {
     const eye = this.eyeOf(owner);
     const look = viewDirection(owner.yaw, owner.pitch);
-    const hit = this.physics.raycastWorld(eye, look, 300);
-    const target = add(eye, scale(look, hit ?? 300));
+    let from = this.sightOf(owner);
+    let far = this.physics.raycastWorld(from, look, 300) ?? 300;
+    if (owner.thirdPerson && !owner.mount) {
+      for (const t of this.targetsFor(owner, 0, true)) far = Math.min(far, rayTarget(from, look, t, far) ?? far);
+      // Beside or behind you, where only the camera sees it (a post you pass): along your own view, as a round goes (thirdPersonAim).
+      if (dot(sub(from, eye), look) + far < 0.5) {
+        from = eye;
+        far = this.physics.raycastWorld(eye, look, 300) ?? 300;
+      }
+    }
+    const target = add(from, scale(look, far));
     const to = sub(target, p.pos);
     const d = hypot(to.x, to.y, to.z);
     if (d < 0.5) return;
@@ -10010,9 +10033,12 @@ export class Match {
     this.pendingEvents.push({ e: 'recap', s: victim.slot, k: k?.slot ?? -1, w: weapon, ...(k?.alive ? { hp: Math.max(1, Math.round(k.health)) } : {}), d });
   }
 
-  /** What `c` aims at: an enemy in their sights (its middle), else the world along their view within 150 m; null: nothing. */
+  /**
+   * What `c` aims at (a ping, a squad's order): an enemy in their sights (its middle), else the world along their view
+   * within 150 m; null: nothing. In third person what the crosshair is on, along its own line from the camera.
+   */
   private aimAt(c: Combatant): { at: Vec3; target: Combatant | null } | null {
-    const eye = this.eyeOf(c);
+    const eye = this.sightOf(c);
     const dir = viewDirection(c.yaw, c.pitch);
     const wall = this.physics.raycastWorld(eye, dir, 150) ?? 150;
     let target: Combatant | null = null;
