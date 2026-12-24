@@ -7,11 +7,17 @@ how fast a phone is.
 ## In short
 
 - **The counters on the team's page are right**, all of them, on all five stages.
-- **15 of the 96 double partitions don't stand on the common copy.** They go with Harlan Pryce's new middle (stage 3).
+- **15 of the 96 double partitions don't stand on the common copy.** They go with Harlan Pryce's new middle (stage 3); decided: they go back
+  before it is placed.
 - **The counters fall, the cost doesn't.** 250 solid blocks fewer, but 855 solid boxes more in the physics, and about a quarter more
-  draws on Low. The bots' floor takes the same time within the spread.
-- **The page's content number can't confirm a copy:** Export stamps a new version id and date on every run. `weigh.ts` leaves those two
-  out; then three runs give one number.
+  draws on Low. The bots' floor and a tick of the match take the same time within the spread.
+- **Why it draws more: colours nobody counts.** Every colour of a piece is a model file of its own. The map goes from 154 files to 206 while
+  the counter "kinds" falls from 120 to 116, and furniture that can break is never merged with its neighbours. **45 of the 65 extra draws
+  at 8 places are theirs.** What to do about it: "Getting draws back" below.
+- **The wash basin inside the room set: 108 props fewer on the counter, nothing cheaper.** It counts as no saving. Built, played and drawn on
+  Low: one draw more, the same triangles, the same picture.
+- **The content number now confirms a copy.** Export stamps a new version id and date on every run, so it never came out the same.
+  `counts.ts` leaves those two out (ecd57694, for the lead to take over): the common copy is 9f7b0a5cbda7.
 
 ## The counts
 
@@ -38,6 +44,9 @@ how fast a phone is.
 | The floor's data | 915 KB | 998 KB | +9 % |
 | Ways found, of 1,888 | 1,888 | 1,888 | |
 | Places a bot can't leave | 0 | 0 | |
+| A tick of the match with 32 bots, four seeds of 40 s, in turns | 3.90 ms | 4.15 ms | none to tell: faster on two seeds, slower on two |
+| Bots getting stuck, a bot and minute, four seeds of 90 s | 0.45 (0.37 to 0.60) | 0.26 (0.19 to 0.32) | less |
+| Kills a minute in the same matches | 21.7 (14.0 to 24.7) | 18.7 (16.7 to 20.0) | within the spread |
 | Map check | nothing | 3 warnings | below |
 
 In brackets the least and the most. The ways: 997 changed by over a centimetre, in the mean 0.3 m shorter. The large changes (up to 69 m)
@@ -67,6 +76,89 @@ belong to three pickups the lists move (the large health kit, the explosive ammu
 Every place draws more, 13 to 48 %. Materials go from 717 to 768. The measuring tool's own four views are left out: it picks them from the
 map, and one of them isn't the same place on both. MapMaker's estimate says 131 and 127: **it falls while the real draws rise**, because it
 counts kinds of prop and nothing else.
+
+## What makes the extra draws
+
+The game merges still props of one square into one mesh per material, but only pieces that can't break (`propBatches.ts:399`) and only
+while a model's vertices times its copies stay within 120,000. Everything else costs draws of its own: from 8 copies on a batch per
+level of detail and 128 m square, below that one draw per model file in view. `kinds.ts` sorts a copy's files that way:
+
+| Copy | Kinds, as counted | Model files | merged | in batches | one by one |
+|---|---|---|---|---|---|
+| `0-today` | 120 | **154** | 136 (1,274 props) | 5 (200) | 13 (20) |
+| `1-front` | 120 | 201 | 147 (1,126) | 7 (203) | 47 (86) |
+| `2-chapel` | 119 | 200 | 146 (1,125) | 7 (203) | 47 (86) |
+| `3-pryce` | 119 | 206 | 150 (1,122) | 8 (225) | 48 (97) |
+| **`4-base`** | **116** | **206** | 149 (1,140) | 12 (258) | 45 (93) |
+
+Breakable props go from 102 in 16 files to 254 in 55. Most come with the first buildings: sofas, armchairs, fridges and desks in five
+colours each, beds, stoves, kitchen cabinets and office chairs in four.
+
+**Who draws more**, over 8 of the places, weapon hidden, each draw put down to its mesh (`draws-by.ts`). The third copy is the common copy
+with nothing on it that breaks (`merge-copy.ts`, for this measurement only):
+
+| Draws in the mean of 8 places, Low | Today | Common copy | Nothing breaks |
+|---|---|---|---|
+| **All** | **238** | **303** | **258** |
+| Props one by one, a draw a model file | 11.1 | **42.5** | 3.9 |
+| Props in batches | 6.6 | **19.8** | 2.4 |
+| Props merged by square and material | 37.1 | 53.9 | 64.6 |
+| Walls, floors, roofs | 17.3 | 19.4 | 19.4 |
+| Doors, fixtures, vehicles, pickups | 36.3 | 37.9 | 37.9 |
+| Trees and plants; paths and glass; the rest | 129.3 | 129.4 | 129.4 |
+
+- **61 of the 65 are props**, and 45 of them come back as soon as nothing breaks. Then the colours cost next to nothing: pieces of one
+  material share a mesh, whatever their colour.
+- **Lights cost no draws on Low**: 25 more of them, and nothing moves in the rows they could be in.
+- **Materials** go from 714 to 766 at these places, +52, exactly the 52 model files more: every file brings a material of its own. That
+  is a count of what is loaded, not of draws.
+- **The two parked cars cost 6.1 draws** in the mean: the model has seven materials, and a draw for each. Merging doesn't help it, nothing
+  else shares them.
+
+## Getting draws back
+
+| | Gain on Low, mean of 8 places | Changes | Whose |
+|---|---|---|---|
+| **1. Breakable pieces join the merged squares** | **45 of 303 draws, measured** on the third copy above | nothing to see, nothing in play; 0.20 M vertices more beside the 1.51 M merged now | lane A, `propBatches.ts` |
+| 2. The parked car in one material instead of seven | about 5, reckoned: seven rows of 0.9 become one | nothing to see if roughness and metal go into a small texture | our own model, `tools/content/build-style-props.mjs` |
+| 3. The last 38 pieces of the two old packs in our own (14 lantern posts, 12 showers, 6 lamp posts, 4 banners, 2 cannons) | up to 11: what their materials cost now | their look; they are to go anyway | kit |
+
+**I recommend the first.** A merged square already holds every copy at every level of detail and only changes its index list when one comes
+nearer (`showLevels`). A broken piece can leave that list the same way: the merge rule in `join` lets breakable copies in, `showLevels`
+skips a copy whose root is switched off, and `shown` calls it for the copy's square instead of returning. On Medium and High such a piece
+also needs a shadow that goes with it, as its batch has now. I haven't built it: it is lane A's to judge.
+
+The same 45 draws could be had without code, with MapMaker's "Unbreakable" on all 254 pieces. That changes play, so it would be the
+owner's to decide, and the step lists can't set that switch yet. I don't recommend it.
+
+**Until then, for everybody who furnishes:** a colour that isn't on the map yet costs a model file and a draw of its own in every view if
+the piece breaks (sofas, chairs, desks, shelves, fridges, stoves, cabinets, beds, bins, benches). MapMaker's counter doesn't show it. Take a
+colour that is there already; `check.sh` lists new files under "kinds".
+
+## The wash basin inside the room set
+
+`kit.room.cadet_basin` is the room's set with the wash basin in it, in two materials, so the basin keeps its glaze. On a copy, 108 of the 114
+rooms that could take it have it (`basin-copy.ts`).
+
+| | Common copy | With the set | |
+|---|---|---|---|
+| Props on the counter | 1,491 | 1,383 | 108 fewer |
+| Kinds; MapMaker's estimate | 116; 127 | 117; 128 | one more each |
+| Model files | 206 | 206 | one new, one gone |
+| Solid boxes, colliders, bots' floor, memory of the match | | | the same |
+| Draws on Low, mean of 11 places | 303 | 304 | one more |
+| Triangles on Low | 1.058 M | 1.058 M | the same |
+
+**Play is the same:** boxes to 2 mm, all 1,888 ways, 49,168 rounds fired at both without one difference, and two matches alike in every one
+of 1,800 ticks. **So is the picture on Low:** at most 0.03 % of the pixels differ, and where I looked closer (the end of Harlan Pryce's
+corridor) it was a rifle turning on its pickup. I looked at six of the eleven pairs, near and far.
+
+**It isn't fit to use as it is.** The game keeps levels of detail only for models of one material (`models.ts:343`), so today the set would
+draw all its 1,560 triangles at any distance, 0.06 M more in the mean. The numbers above are from a build of mine that mends that. The
+code stays on this branch; four files of it are lane A's.
+
+**Counted as: nothing.** The cheap counter falls by 108, the dear one rises by one, and nothing measured so far gets better. High is still being
+drawn.
 
 ## The 96 double partitions
 
@@ -107,10 +199,25 @@ pair already.
 - 13 props "float": eight paintings and boards and one honours board on walls, and four roof pieces of the church at (104 to 128, 4.6, -60).
   Things hung on a wall may be meant so. I haven't looked at the roof pieces.
 
+## Checking a handover
+
+`check.sh <sha> <folder> --places <places.json> <steps.json>` joins the list on the common copy in a checkout of its own and runs, in about
+two minutes, everything that needs no browser: counts and limits, model files, the 96 partitions, the 1,888 ways, the map check, the bots'
+traps, walks of a small, a usual and a large body, and bodies let loose. For the walks a handover brings a places file: a dozen named spots
+(both sides of every new door, top and foot of every new stair) and the box the loose bodies start in:
+
+    { "places": { "hall": [8, 0, 60], "landing": [9.5, 0, 74] }, "box": { "x0": 4, "x1": 12, "y0": -4, "y1": 3, "z0": 36, "z1": 76 }, "home": "hall" }
+
+It ends with 1 if a part fails or the lists give no map, and its first lines name the commit, the lists, the candidate's content number and
+its own partitions. Shown on three cases: lists that give no map (stops, 1); the common copy itself (81 of 96, 1); the 18 missing walls put
+back for the test (96 of 96, nothing failed, 0). `headroom.mts` is Athletics' own; it says no to a 1.95 m doorway for the large body.
+
 ## Not proven
 
-A real phone; how the page loads in a browser, and its memory there; bodies walking (my walks come with the first handover); MapMaker's Test
-start.
+- A real phone, frame times, MapMaker's Test start.
+- The draws stage by stage: running.
+- High with nothing breakable, and with the basin's set: running. Shadows cost draws there that Low doesn't have.
+- What the merged pieces and the basin's set cost the page in memory: measured next (`page.mjs`).
 
 ## The scripts
 
@@ -121,3 +228,10 @@ start.
 | `ways.ts` | the 1,888 ways, and what changed between two copies |
 | `draws.sh`, `views.json` | draws from fixed places |
 | `same-boxes.ts`, `shots.ts`, `same-match.ts` | is play the same on two copies: boxes, rounds, a match tick by tick |
+| `kinds.ts` | model files, and which of them merge |
+| `draws-by.ts` | what makes the difference in draws between two logs of `draws.sh` |
+| `ticks.ts` | the time of a tick of the match on two copies, in turns |
+| `page.mjs` | what the page itself pays: opened to playing, script memory, bytes on the graphics card |
+| `walks.ts`, `headroom.mts`, `controls.ts` | bodies walking inside a match, the room over them, and a map on which both must fail |
+| `check.sh`, `stages.ts` | a handover checked in one go |
+| `basin-copy.ts`, `merge-copy.ts`, `views-dorm.json`, `views-why.json` | the two trials' copies and the places they were drawn from |
