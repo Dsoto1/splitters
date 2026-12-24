@@ -29,7 +29,7 @@ A list applied after another needs its own `SEED` (each list's is in CAPACITY.md
 
 | Script | What it answers | How | Time |
 |---|---|---|---|
-| `studio.sh` + `studio.mjs` | how a map looks from fixed places, on High or Low, with the clock where you want it | `studio.sh <tree> <studio folder> <high\|low> <port>`; the folder holds `request-1.json`, `request-2.json` … (form at the top of `studio.mjs`); put a file `stop` there to end it | 2 to 3 min for a map to load, then 8 to 12 s a view; one browser, 3 GB; at most two at once |
+| `studio.sh` + `studio.mjs` | how a map looks from fixed places, on High or Low, with the clock where you want it | `studio.sh <tree> <studio folder> <high\|low> <port>`; the folder holds `request-1.json`, `request-2.json` … (form at the top of `studio.mjs`); put a file `stop` there to end it; a view with a `probe` line prints what the page answers | 2 to 3 min for a map to load, then 8 to 12 s a view; one browser, 3 GB; at most two at once |
 | `sheet.py` | matched pictures side by side with labels, as many columns as you like | `W=960 python3 sheet.py out.jpg "Title" "Today\|New" "Caption\|a.png\|b.png" …` | 2 s |
 | `contact.py` | many pictures on one page for your own eyes, each with its name | `python3 contact.py out.jpg 3 640 *.png` | 1 s |
 
@@ -68,6 +68,7 @@ large 0.94 (2.12 m tall); a step 0.3 m; bots want 2.0 m clear in a straight gap.
 | `shots.mts` | do shots meet the same things on two maps, through up to five things: where, what it is made of, how thick | `… shots.mts <tree> <before> <after> 50000 x0 x1 y0 y1 z0 z1` | 20 s and 1 s per 4,000 |
 | `whatshere.mts` | every solid box in a region and the piece it comes from | `… whatshere.mts <tree> <map> x0 x1 y0 y1 z0 z1` | 5 s |
 | `near.mts` | every entity near a spot, set pieces expanded | `… near.mts <tree> <map> x y z [radius]` | 3 s |
+| `gym-roof.mts` | how many shots fall through the gym's curved roof and go through its high windows | `… gym-roof.mts <tree> <map> …` | 8 s |
 | `boxes-of.mts` | a prop's collision boxes in its own frame | `… boxes-of.mts <tree> kit.seat.pew_pair_long[:variant]` | 3 s |
 
 ## 5. What it costs

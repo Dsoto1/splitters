@@ -1,0 +1,31 @@
+{
+ "$comment": "St. Jasper's, the gym (a draft handed to the Athletics session, 24 December 2026; NOT APPLIED): the high windows get glass block in place of clear panes, the curved roof gets ten slabs that stop shots (before, 48,059 of 52,390 shots straight down fell through; with them none), the cobbled walk goes on to the gym's door, four plants at its front. 12 blocks, no prop, no kind. On main's map: SEED=43 node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map> <copy> <this file>. The end wall's large flag stays out (C5 is held).",
+ "steps": [
+  {"op": "role", "what": "The gym's long walls: glass block in the high windows in place of the clear panes, first the panes out", "id": "setpiece_b9mva2amhd", "role": "glass", "value": "none"},
+  {"op": "role", "id": "setpiece_q4wutyp6xo", "role": "glass", "value": "none"},
+  {"op": "role", "id": "setpiece_sxl7458utr", "role": "glass", "value": "none"},
+  {"op": "role", "id": "setpiece_k7pv41alp0", "role": "glass", "value": "none"},
+  {"op": "place", "what": "one sheet of glass block along each long wall, behind the painted frames of its sixteen windows", "pick": "scenario:block:solid", "x": 132, "z": 4.25, "pos": [132, 4.85, 4.25], "facing": 0, "fields": {"Width": 31, "Thickness": 2.4, "Depth": 0.06}, "rowSelects": {"Material": "core.white_tiles"}},
+  {"op": "paint", "from": [117.52, 6.6, 8], "at": [117.52, 6.6, 4.25], "material": "core.white_tiles", "tint": "#a9c4bf"},
+  {"op": "place", "pick": "scenario:block:solid", "x": 132, "z": 27.75, "pos": [132, 4.85, 27.75], "facing": 0, "fields": {"Width": 31, "Thickness": 2.4, "Depth": 0.06}, "rowSelects": {"Material": "core.white_tiles"}},
+  {"op": "paint", "from": [117.52, 6.6, 24], "at": [117.52, 6.6, 27.75], "material": "core.white_tiles", "tint": "#a9c4bf"},
+  {"op": "place", "what": "The gym's curved roof carries now: ten long slabs over the drawn vault, one after the other round the curve", "pick": "scenario:block:solid", "x": 132.0, "z": 5.141, "pos": [132.0, 8.468, 5.141], "facing": 0, "fields": {"Width": 48.1, "Thickness": 0.1, "Depth": 2.478, "Pitch": 19.53}, "rowSelects": {"Material": "core.pbr_grey_corrugated"}},
+  {"op": "place", "pick": "scenario:block:solid", "x": 132.0, "z": 7.489, "pos": [132.0, 9.202, 7.489], "facing": 0, "fields": {"Width": 48.1, "Thickness": 0.1, "Depth": 2.478, "Pitch": 15.19}, "rowSelects": {"Material": "core.pbr_grey_corrugated"}},
+  {"op": "place", "pick": "scenario:block:solid", "x": 132.0, "z": 9.886, "pos": [132.0, 9.756, 9.886], "facing": 0, "fields": {"Width": 48.1, "Thickness": 0.1, "Depth": 2.478, "Pitch": 10.85}, "rowSelects": {"Material": "core.pbr_grey_corrugated"}},
+  {"op": "place", "pick": "scenario:block:solid", "x": 132.0, "z": 12.317, "pos": [132.0, 10.127, 12.317], "facing": 0, "fields": {"Width": 48.1, "Thickness": 0.1, "Depth": 2.478, "Pitch": 6.51}, "rowSelects": {"Material": "core.pbr_grey_corrugated"}},
+  {"op": "place", "pick": "scenario:block:solid", "x": 132.0, "z": 14.77, "pos": [132.0, 10.313, 14.77], "facing": 0, "fields": {"Width": 48.1, "Thickness": 0.1, "Depth": 2.478, "Pitch": 2.17}, "rowSelects": {"Material": "core.pbr_grey_corrugated"}},
+  {"op": "place", "pick": "scenario:block:solid", "x": 132.0, "z": 17.23, "pos": [132.0, 10.313, 17.23], "facing": 0, "fields": {"Width": 48.1, "Thickness": 0.1, "Depth": 2.478, "Pitch": -2.17}, "rowSelects": {"Material": "core.pbr_grey_corrugated"}},
+  {"op": "place", "pick": "scenario:block:solid", "x": 132.0, "z": 19.683, "pos": [132.0, 10.127, 19.683], "facing": 0, "fields": {"Width": 48.1, "Thickness": 0.1, "Depth": 2.478, "Pitch": -6.51}, "rowSelects": {"Material": "core.pbr_grey_corrugated"}},
+  {"op": "place", "pick": "scenario:block:solid", "x": 132.0, "z": 22.114, "pos": [132.0, 9.756, 22.114], "facing": 0, "fields": {"Width": 48.1, "Thickness": 0.1, "Depth": 2.478, "Pitch": -10.85}, "rowSelects": {"Material": "core.pbr_grey_corrugated"}},
+  {"op": "place", "pick": "scenario:block:solid", "x": 132.0, "z": 24.511, "pos": [132.0, 9.202, 24.511], "facing": 0, "fields": {"Width": 48.1, "Thickness": 0.1, "Depth": 2.478, "Pitch": -15.19}, "rowSelects": {"Material": "core.pbr_grey_corrugated"}},
+  {"op": "place", "pick": "scenario:block:solid", "x": 132.0, "z": 26.859, "pos": [132.0, 8.468, 26.859], "facing": 0, "fields": {"Width": 48.1, "Thickness": 0.1, "Depth": 2.478, "Pitch": -19.53}, "rowSelects": {"Material": "core.pbr_grey_corrugated"}},
+  {"op": "pathadd", "what": "The cobbled walk from the old red church ends in the middle of the road before the gym: it goes on over the road and across the lawn to the gym's door", "id": "path_khzxdmyhvo", "at": [102, -2], "end": "start"},
+  {"op": "pathadd", "id": "path_khzxdmyhvo", "at": [102.6, 8], "end": "start"},
+  {"op": "pathadd", "id": "path_khzxdmyhvo", "at": [104.6, 13.8], "end": "start"},
+  {"op": "pathadd", "id": "path_khzxdmyhvo", "at": [108.2, 16], "end": "start"},
+  {"op": "place", "what": "Along the foot of the gym's front: a small spruce by the door and three laurels", "pick": "prop:env.conifer.spruce", "x": 105.9, "z": 20.1, "facing": 20, "fields": {"Scale": 0.42}},
+  {"op": "place", "pick": "prop:env.shrub.laurel", "x": 106.9, "z": 22.3, "facing": 0, "fields": {"Scale": 0.6}},
+  {"op": "place", "pick": "prop:env.shrub.laurel", "x": 106.8, "z": 25.4, "facing": 75, "fields": {"Scale": 0.72}},
+  {"op": "place", "pick": "prop:env.shrub.laurel", "x": 106.9, "z": 11.4, "facing": 140, "fields": {"Scale": 0.62}}
+ ]
+}
