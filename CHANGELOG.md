@@ -13,6 +13,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: with "Your team" on the second team or on Random, players at one screen could start against each other. They start together now, as long as their side has room.
 - Added: new pieces in MapMaker: the middle of a three-storey barracks with a room behind every door, a cadet room's furniture as one piece, office and classroom furniture, painted portraits, potted plants and shower stalls. The dorm and admin pieces have more choices for their rooms, a large one behind an arched window among them.
 - Fixed: beside the arch of the Sentinel Chapel's porch a large player could walk into a narrow slot and not get out again. Both are closed with stone.
+- Fixed: shots and falling players no longer go through the curved roof of the gym on St. Jasper's.
 - Fixed: in Match Setup a press on the map's "i", its fit sign or Filter did nothing right after that window had been shut, on a slow computer.
 - Fixed: a controller that shut Change Mode and opened it again at once, on a slow computer, steered the page beneath it.
 - Fixed: bots no longer walk into the void after hopping over the jump pad they meant to take.
