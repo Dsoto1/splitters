@@ -1,0 +1,6 @@
+{
+  "steps": [
+    { "op": "opening", "what": "Hall, tower, west: a sash window under the one above, in place of the low slot (the hall stands on level -1 since it was seated)", "edge": [-23, -35, "W"], "level": -1, "style": "window_sash" },
+    { "op": "opening", "what": "Hall, tower, south: the same", "edge": [-23, -35, "S"], "level": -1, "style": "window_sash" }
+  ]
+}

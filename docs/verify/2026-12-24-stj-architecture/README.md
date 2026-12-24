@@ -1,0 +1,67 @@
+# The nine front buildings, looked at with fresh eyes
+
+24 December 2026, Architecture session, for lane B's lead. Game pictures of the team's common copy
+(`docs/coordination/2026-12-24-stj-team/base.sh`); **nothing here is on the map.**
+
+**All nine can go before the owner.** One of them had a real fault, two half-boarded windows on the rectory's street front;
+three steps mend it (`steps-front.json`). A second, smaller list gives the hall's tower proper windows in place of two low slots
+(`steps-front-tower.json`). The owner has seen that tower only from above, so it is kept apart and can be left out.
+
+| Building | Verdict | What I saw | Sheet |
+|---|---|---|---|
+| Old red church and belfry | sound | On Low, small lit steps under the white board of the east gable. The belfry's keystone runs up into the white band over it. No walk leads to the west door. | [1](1-church.jpg) |
+| Farmhouse | sound | From afar the known dashed line along the eaves (lane A). | [2](2-farmhouse.jpg) |
+| Brick house | sound | The stair's wooden side stands behind one front window, as in the picture the owner approved. | [3](3-brick-house.jpg) |
+| Cottage | sound | Nothing to add. | [4](4-cottage.jpg) |
+| Gable house | sound | The known fine dotted seam (lane A). | [5](5-gable-house.jpg) |
+| Long house | sound | The garage opens on grass: no drive, and a second car on the lawn. | [6](6-long-house.jpg) |
+| Rectory | **mended** | Two street windows were open for half their width only and had no sash. Both are whole now. | [7](7-rectory.jpg), [before and after](10-rectory-mended.jpg) |
+| Health centre | sound | The cobbled walk ends in a point at the south-east corner; none leads to the north door. | [8](8-health-centre.jpg) |
+| Hall | sound, **one change offered** | The tower's ground floor had two low slots, 3 m wide and 35 cm high, that read as letterboxes. | [9](9-hall.jpg), [before and after](11-hall-tower.jpg) |
+
+**All six houses:** the back doorway is a dark frame without a door in it. Closing them takes seven props (the garage has one too);
+mine are two and the map has nine left. A wish for later, not a fault.
+
+## The two lists
+
+| List | Steps | What it does | Blocks, props, kinds, lights |
+|---|---|---|---|
+| `steps-front.json` | 3 | The pair of windows sat across the wall that divides the house, and the wall cut it in two. Now one window on either side of that wall, in step with the others along the front. | 0, 0, 0, 0 |
+| `steps-front-tower.json` | 2 | Sash windows under the two on the floor above. | 0, 0, 0, 0 |
+
+Both apply through `base.sh` without a refusal. The copy with both holds 2,745 solid blocks, 1,491 props, 116 kinds and 216 lights,
+the same as `4-base.json`. Only the rectory's and the hall's own walls differ from it.
+
+## How it was looked at
+
+- **On High:** each building from six sides at eye level, twice from above and once from straight above; 28 doors and thresholds from close by.
+- **On Low:** each from the south-east, the north-west and above; the rectory and the tower from all nine places of their sheets; eight doors and corners more.
+- **Walked,** with the game's own movement along the ways bots take: from every doorway of a building to every other, both ways, walking
+  and running, with the small, the usual and the large body. All 3,684 walks arrive, and all 360 in the two houses with a stair, up and down. Least headroom 2.60 m.
+- **Feet:** every outside wall reaches the ground as it is played on. Nothing floats.
+
+Pictures come from this container's software drawing, at 15:00 on the map's clock. They show the plank doors **with** the cure for the light between
+their boards (42e91dec5), which the common copy's build doesn't have yet.
+
+## Small things left as they are
+
+- Walks (paths are lane A's; they come with my list for the grounds): three concrete ones end in the grass, beside the farmhouse, north-west of the
+  long house and between the hall and the health centre; of the church's two north walks one stops a hand's breadth short of its door and
+  the other meets its door at a slant; no walk reaches the hall's doors.
+- The church's east gable on Low: eight red notches along the board's lower edge. MapMaker lays a gable wall in stepped courses; on High their tops lie
+  in shadow, Low draws none. It is the tool's roof (lane A), and no step mends it. Seen on this gable only.
+- Where the hall's wing meets its tower, the wing's upper moulding starts bluntly.
+- The fieldstone mirrors itself at the tower's corner. That is how the stone is laid on every wall, not this building's doing.
+- The rectory's porch roof ends right beside the new window's lintel.
+- Behind the hall, the health centre and the rectory a thin bright line runs through the grass. It is the map's edge, known, its cure ready
+  (`docs/map-briefs/st_johns/patches/MAP_EDGE.md`).
+- The fence by the church stands on level stone feet, and on the slope one end of each shows. A single fence panel stands alone on the lawn
+  west of the rectory. Both are on today's map too.
+
+## Not proven
+
+- How it runs on a real graphics card or a phone: nothing was timed.
+- The walks take doors as open; that the doors open for a player or a bot was not tested here.
+- From one exact spot north-west of the hall a large blue triangle of sky stands in front of the tower, on High and on Low. A few metres to
+  either side it is gone, and nothing solid stands there. It isn't the hall's. I haven't found out why it is drawn, nor whether a real
+  graphics card shows it.
