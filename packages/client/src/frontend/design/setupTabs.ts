@@ -42,9 +42,22 @@ export interface TabsState {
   folds: { open(id: string): boolean; set(id: string, open: boolean): void };
 }
 
+/** One of this screen's players besides the first, and the side they start on. */
+export interface CouchSideRow {
+  /** The seat (1 to 3) and its player's name. */
+  seat: number;
+  name: string;
+  /** The team they start on, of the ones to choose from (`off`: why not that one). */
+  team: number;
+  options: { team: number; label: string; off: string | null }[];
+  set(team: number): void;
+}
+
 /** What the front end adds to the setup's own parts: who shares this screen, and the way to Change Mode. */
 export interface Besides {
   couch: HTMLElement[];
+  /** With teams and several players at this screen: the side of each but the first. */
+  sides: CouchSideRow[];
   /** `near`: the pointer or the focus came to its button (it is fetched then: a page of its own, modeBrowser.ts). */
   modes: { near(): void; open(): void };
 }
@@ -78,7 +91,7 @@ export const UPRIGHT = '(max-width: 679.98px)';
 const upright = (): boolean => typeof matchMedia === 'function' && matchMedia(UPRIGHT).matches;
 
 /** Match setup: the mode, what wins, who plays on which side (`drawn`); then, by name, the teams' cards, the mode's own numbers, its variants, who shares this screen (`rest`). */
-function matchPane(p: SetupParts, { modes, couch }: Besides, state: TabsState): { drawn: HTMLElement[]; rest: [string, HTMLElement[]][] } {
+function matchPane(p: SetupParts, { modes, couch, sides }: Besides, state: TabsState): { drawn: HTMLElement[]; rest: [string, HTMLElement[]][] } {
   const mode = MODE_LABELS[p.s.mode];
   const change = el('button', { type: 'button', class: 'd-mode', id: 'change-mode' }, modeSign(p.s.mode), el('b', { textContent: mode }), el('span', {}, 'Change mode', sign('on')));
   change.setAttribute('aria-label', `Game mode: ${mode}. Change mode`);
@@ -132,7 +145,10 @@ function matchPane(p: SetupParts, { modes, couch }: Besides, state: TabsState): 
     variants.setAttribute('aria-label', 'Variants');
     rest.push(['Variants', [more('Variants'), variants]]);
   }
-  if (couch.length) rest.push(['Split screen', couch.map(asNote)]);
+  if (couch.length) {
+    const side = (r: CouchSideRow) => across('r-side', row(r.name, chips(r.options.map((o) => [String(o.team), o.label, o.off] as const), String(r.team), (v) => r.set(Number(v)), `setup-side-${r.seat}`), { tip: `The team ${r.name} starts on.` }));
+    rest.push(['Split screen', [...couch.map(asNote), ...(sides.length ? [stack('', ...sides.map(side))] : [])]]);
+  }
   return { drawn: out, rest };
 }
 
@@ -171,8 +187,8 @@ function botsPane(p: SetupParts): HTMLElement[] {
   own.edit.className = 'd-chip';
   return [
     stack('', row('Bot skill', p.bots.skill, { tip: p.bots.skillTip }), row(style.label, style.control, { tip: style.tip }), row(names.label, onOff(names.on, names.set, names.id), { tip: names.tip })),
-    heading('Bot roster', botsWords(p.players - 1), { cls: 's-roster' }),
-    ...(p.teams ? [roster(p.teams), note(`Bots fill the remaining slots.${random ? ' One less wherever you land.' : ''}`)] : [note(p.solo!.line)]),
+    heading('Bot roster', botsWords(Math.max(0, p.players - p.here)), { cls: 's-roster' }),
+    ...(p.teams ? [roster(p.teams), note(`Bots fill the remaining slots.${random ? p.here > 1 ? ' Fewer wherever you land.' : ' One less wherever you land.' : ''}`)] : [note(p.solo!.line)]),
     more('Bot types', `${types!.querySelectorAll('input:checked').length} of ${BOT_TYPES.length}`, p.bots.castTip),
     asChecks(types!),
     foot!,
@@ -234,7 +250,7 @@ export function presetsPane(p: SetupParts, state: TabsState): HTMLElement[] {
   return [
     heading('Current setup', undefined, { cls: 's-current' }),
     el('h3', { class: 'd-name', textContent: p.map.metadata.name }),
-    note([MODE_LABELS[p.s.mode], sizeWords(p), botsWords(p.players - 1), p.bots.skillLabel, ...p.ends].join(' · ')),
+    note([MODE_LABELS[p.s.mode], sizeWords(p), botsWords(Math.max(0, p.players - p.here)), p.bots.skillLabel, ...p.ends].join(' · ')),
     keep,
     naming,
     heading('Saved setups', saved.items.length ? String(saved.items.length) : undefined),

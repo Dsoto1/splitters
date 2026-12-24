@@ -28456,9 +28456,24 @@ async function againCustomPart(browser) {
   await page.click('#couch-go');
   const changed = { back: await page.waitForSelector('#setup-couch-line', { timeout: T(10000) }).then(() => true, () => false), total: await total() };
   check(before === '3v3' && split.back && /^2 players on this screen/.test(split.line) && split.total === before && !split.picker && changed.back && changed.total === before, `Custom match's Split screen and its Change come back to Custom match, the 3v3 setup kept (${JSON.stringify({ before, split, changed })})`);
+  // COUCH-SIDES: under Split screen, the side the other player starts on. Together at first; put on the other, by a controller's
+  // way (the focus on the chip, kept as the page is drawn again), the cards count them there; and so the match starts.
+  const cards = () => page.evaluate(() => [...document.querySelectorAll('#arcade-team-cards .d-team span')].map((e) => e.textContent));
+  const together = await cards();
+  await page.focus('#setup-side-1-1');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('#setup-side-1-1.on', { timeout: T(5000) }).catch(() => {});
+  const apart = { cards: await cards(), focus: await page.evaluate(() => document.activeElement?.id), map: await page.evaluate(() => document.querySelector('#setup-facts span')?.textContent) };
+  check(together.length === 2 && together[0] === '1 bot + you + 1' && together[1] === '3 bots' && apart.cards[0] === '2 bots + you' && apart.cards[1] === '2 bots + 1 player' && apart.focus === 'setup-side-1-1' && apart.map === '4 bots', `the setup shows the screen's players together, then on the sides chosen, the focus where it was (${JSON.stringify({ together, apart })})`);
   // Started: Again remembers the whole setup.
   await page.click('#arcade-start');
   const started = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing', null, { timeout: T(120000) }).then(() => true, () => false);
+  const parted = await page.waitForFunction(() => {
+    const h = window.__cs.hud;
+    const [a, b] = [h.team(window.__cs.slot)?.id, h.team(window.__couch?.seats[0]?.slot)?.id];
+    return a !== undefined && b !== undefined ? { a, b } : null;
+  }, null, { timeout: T(20000) }).then((x) => x.jsonValue(), () => null);
+  check(parted && parted.a !== parted.b, `the match starts with the two on the sides chosen (${JSON.stringify(parted)})`);
   const prefs = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.quickPlay') ?? '{}'));
   check(started && prefs.mode === 'core.tdm' && prefs.last === 'sandgate' && JSON.stringify(prefs.setup?.teams) === '[3,3]' && prefs.size?.players === 6, `a Custom match's Start keeps its whole setup and size for Again (${JSON.stringify({ started, mode: prefs.mode, last: prefs.last, teams: prefs.setup?.teams, size: prefs.size })})`);
   await page.goto(`${CLIENT}/?test=1&name=Tester`);

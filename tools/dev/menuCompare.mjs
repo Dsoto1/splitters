@@ -241,12 +241,15 @@ export async function openScreen(browser, base, screen, v, mode = null, map = nu
   await page.addInitScript((state) => {
     for (const [k, value] of Object.entries(state)) localStorage.setItem(k, JSON.stringify(value));
   }, map ? { ...STATE, 'cs.arcade': { ...STATE['cs.arcade'], map } } : STATE);
+  // (Split screen on a phone or tablet is offered with a controller only.)
+  if (v.touch && SCREENS[screen].query?.includes('seats=')) await page.addInitScript(() => { const pad = { id: 'Pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) }; navigator.getGamepads = () => [pad, null, null, null]; });
   await page.goto(`${base}/${QUERY}${SCREENS[screen].query ?? ''}`);
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: 60000 });
   const [first, ...rest] = SCREENS[screen].open;
   for (const step of [first, ...(mode ? ['#change-mode', `#arcade-mode-${mode}`, '#mode-take'] : []), ...rest]) {
     await page.waitForSelector(step, { timeout: 30000 });
-    await page.evaluate((s) => document.querySelector(s).click(), step);
+    // (Custom match's button puts one player at the screen: with `seats` asked for, its page is opened as the couch screen does.)
+    await page.evaluate((s) => (s === '#nav-play' && location.search.includes('seats=') ? window.__front.go('play') : document.querySelector(s).click()), step);
   }
   await page.waitForSelector(SCREENS[screen].ready ?? '.setup-body', { timeout: 30000 });
   await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}' });

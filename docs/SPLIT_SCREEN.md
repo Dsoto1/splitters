@@ -196,7 +196,7 @@ A couch group is 2 to 4 seats on one machine. Online it can do two things.
 
 Rules:
 
-- **Teams**: the couch group is put on one team by default; seat 1 can split it in setup where the mode allows (question 6).
+- **Teams**: the couch group is put on one team by default; seat 1 can split it in setup where the mode allows (question 6). Built (`wip/couch-sides`, 24 December 2026): in Match setup, under Split screen, player 1 picks the side each other player starts on; with random sides, with player 1 or against. The choice is kept counted from player 1's side while the same players sit there, over a change of map too, and a side without room passes its player on (`couchSeats.ts` `couchTeams`).
 - **Names**: seat 1 plays under their account or saved name. Seats 2–4 are guests of seat 1 (question 5), shown to others as their chosen name with a small "guest of ‹seat 1›" tag on the scoreboard, so a host can tell who came with whom and a kick or mute of seat 1's machine is understood to cover the whole group.
 - **Chat**: one chat for the machine, sent as seat 1. Mute works per machine.
 - **Screen watching** (looking at a friend's view) is part of couch play and not policed.
