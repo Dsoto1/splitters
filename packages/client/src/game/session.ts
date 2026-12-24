@@ -251,7 +251,7 @@ import { IceBlocks } from './iceBlocks.ts';
 import { AmmoBoxState } from './ammoBoxState.ts';
 import { FortsClient } from './fortsClient.ts';
 import { HOSTAGE_SLOT_BASE, ModeHud } from './modeHud.ts';
-import type { MapArrow, MinimapBlip } from './minimap.ts';
+import { RING, type MapArrow, type MinimapBlip } from './minimap.ts';
 import { SQUAD_COLOR, SquadHud } from './squadHud.ts';
 import { RouletteHud } from './rouletteHud.ts';
 import { AwardsHud } from './awardsHud.ts';
@@ -4509,6 +4509,7 @@ export class GameSession {
     this.floorWatch = n >= 3 && perfOn('splitscale') ? new FloorWatch(n) : null;
     this.quarter = quarterView(n);
     this.hud.minimap.show(mapsAtStart(this.quarter).mini);
+    if (n === 2) this.hud.minimap.ring = SEAT_COLORS[0];
     const host: SeatHost = {
       view: this.view,
       transport,
@@ -4658,6 +4659,7 @@ export class GameSession {
     setRenderRatioCap(null);
     this.quarter = false;
     this.hud.minimap.show(true);
+    this.hud.minimap.ring = RING;
     this.input.padChoice = 'first';
     setFirstPad('first');
     this.padOwners = null;
