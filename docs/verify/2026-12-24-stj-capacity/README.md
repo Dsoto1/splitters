@@ -30,6 +30,10 @@ how fast a phone is.
 | `3-pryce` | 2,803 | 1,444 | 119 | 216 | 130 | 250 | 827 KB | 1ab45616541b |
 | **`4-base`** | **2,745** | **1,491** | **116** | **216** | **127** | **250** | **828 KB** | **9f7b0a5cbda7** |
 
+**Since then** main holds the first set of pieces (5b25bd824b) and the campus session's lists have moved on. The finished copy of the evening of 24 December has 2,760
+blocks, the other counters the same, content 7775aae0c995; with the chapel's outside and the grounds 2,777 blocks and 117 kinds
+([handover 1](handover-1-outside-and-grounds.md)). The measurements below are of the copy above.
+
 ## What it costs, today's map beside the common copy
 
 | | Today | Common copy | |

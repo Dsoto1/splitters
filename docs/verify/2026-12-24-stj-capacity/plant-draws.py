@@ -69,5 +69,5 @@ for name, o in (('as the game does it', {}), ('plants with one level in squares 
     print(f'  {name:42s} {mean(d):5.1f} {max(d):4d}')
 of = lambda ps, m: [p for p in ps if p[0] == m]
 for m in sorted(KINDS):  # (batches never hold two kinds, so the kinds' shares add up)
-    d = [draws(of(after, m), q) - draws(of(before, m), q) for q in places]
-    if any(d): print(f'  of them {m:34s} {mean(d):5.1f} {max(d):4d}')
+    d, w = ([draws(of(after, m), q, **o) - draws(of(before, m), q) for q in places] for o in ({}, {'square': 256}))
+    if any(d): print(f'  of them {m:34s} {mean(d):5.1f} {max(d):4d}   in squares of 256 m {mean(w):5.1f} {max(w):4d}')

@@ -32,6 +32,10 @@ on Low, and half of that can go without a visible change (below).
 - **The barred window** where the side door was: 0 of 1,152 tries get through, walking, jumping, tucked and crouched, from both sides. At its open neighbour 935 of 1,152 do.
 - **The roofs** over the rear and both aisles: 948,824 rays from above, straight and slanting, none gets in. The two rounded corners: 18,564 shots from the
   side, none.
+- **The bots play it as before.** Twelve matches on each copy (team deathmatch, capture the flag, king of the hill; four seeds; 24 bots, three minutes each), the finished
+  copy without and with both handovers: 29.4 and 29.8 kills a minute, stuck 27.4 and 24.2 times a bot and hour (one match: 10 to 40), nobody put back into the
+  play area, 1.9 and 2.0 % of their time in and round the chapel. They stop most often at (69, -10), where the cairn's drive meets the road, on both copies and on
+  today's map: the bots posted there to guard; the walks pass.
 - Map check: OK with four notes, one of them new (a corner of a stair of `local.building_1` at the edge of its footprint). Bots' traps 0.
 
 ## Draws on Low
@@ -49,3 +53,14 @@ places 36.8 are plants. Two thirds are the red and white flowers, a quarter the 
 
 Why so many: the game draws hand-set plants in squares of 64 m, a batch for each kind and square, and a flower is two batches (stems, heads). Plants with several
 levels of detail use wider squares from far away; flowers and tufts have one level, so they stay in 64 m squares however far they are.
+
+## Pictures, looked at
+
+[Ten places near and far, High on the left, Low on the right](handover-1.jpg), 1280 x 640, the weapon left out. What I saw:
+
+- The chapel's rear, its round corners, the barred window and the tiled roofs look finished on both settings, near and far.
+- **The beds' flowers are hard to see from about 8 m on.** On Harlan Pryce's street and in Aldergrove's court a few red and white dots are left of them, from across the
+  street nothing. At the cairn they show, beside the older flat patches of colour, which look like blocks next to them.
+- The walks end where they should: at the gym's front door and at both church doors.
+- Three of my draw places stand badly (one in a tree, two behind a wall): their counts are right, but they show nothing of the beds. The ten above are new ones.
+
