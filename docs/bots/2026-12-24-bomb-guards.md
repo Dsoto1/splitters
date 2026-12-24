@@ -79,6 +79,20 @@ Rescuers' wins, main to branch: Crossroads 74 to 69 %, Dockside Depot 31 to 31, 
 16 to 24, Ironhold Prison 14 to 23, Runway Nine 79 to 85. Serene City has one hostage and plays the same, match for
 match.
 
+## The scorecard's own matches
+Its 22 Bomb and 10 Hostage matches (seeds 1 and 2, 180 s) on 100c55735, put in place of main's among the 368: **all 20
+limits hold.**
+
+| | main | branch | limit |
+|---|---|---|---|
+| Bomb, idle out of a fight | 11.8 % | 11.6 % | 14 % |
+| Bomb, plants a match | 0.7 | 0.6 | at least 0.2 |
+| Hostage, idle out of a fight | 12.2 % | 15.3 % | 16 % |
+
+**Hostage comes near its limit:** match by match +2.9 ± 2.3 points, nearly all of it guards standing at their posts (4.9 to
+7.2 % of the time). Judged alone, the 32 matches are over one limit, "frozen" 2.02 % against 2.00 % (main's own 32: 1.7 %); that limit
+is set for all 368 matches together, where it stands at 1.2 % on both sides.
+
 ## Run it again
 From the repository's root, with the worktree's full path:
 `node --experimental-transform-types docs/bots/2026-12-24-bomb-guards/bombcount.ts <worktree> all 1,2,3` (`ARM=P` adds
