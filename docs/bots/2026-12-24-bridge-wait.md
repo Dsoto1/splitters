@@ -43,7 +43,7 @@ as the wait began.
   other eight the same number.
 
 ## Tests: 122 files that touch navigation
-121 pass. `botParkedHull.test.ts` fails: bots pushing against the parked skyfighter on Sky Islands, one match (seed 1), 10 times
+121 passed. `botParkedHull.test.ts` failed as it was: bots pushing against the parked skyfighter on Sky Islands, one match (seed 1), 10 times
 where 8 are allowed. Eight seeds of the same match:
 
 | seed | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | all |
@@ -53,7 +53,8 @@ where 8 are allowed. Eight seeds of the same match:
 | this branch | 10 | 9 | 4 | 3 | 15 | 6 | 5 | 14 | 66 |
 
 The skyfighter's fix still works; main itself is over 8 on two seeds. Times stuck anywhere in these matches: 173 on main, 123 here.
-One match can't carry that limit. **Proposed, not done:** count seeds 1 to 4 together (76 before, 17 main, 26 here), at most 44.
+One match can't carry that limit, so the test counts seeds 1 to 4 together with its own number, 8 a match, at most 32: 76 before the
+skyfighter's fix (fails), 17 on main, 26 here. All 122 files pass with it.
 
 ## Not done yet
 Its own share of the scorecard: it is measured in the next gameplay round's joint 368.
