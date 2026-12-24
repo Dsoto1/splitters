@@ -55,6 +55,17 @@ describe("an effect's colour through High's frame", () => {
     }
   });
 
+  it("a fire's pale core stays bright: near what white can show on High, and no brighter than it was", () => {
+    const light = ([r, g, b]: Rgb) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const way = wayBack(NIGHT);
+    for (const c of [[0.99, 0.93, 0.59], [0.97, 0.91, 0.61], [1, 0.94, 0.71]] as Rgb[]) {
+      const now = shown(NIGHT, byTheWay(way, c));
+      expect(light(now), `${c}`).toBeGreaterThan(0.87 * light(shown(NIGHT, [1, 1, 1])));
+      expect(light(now), `${c}`).toBeLessThan(light(shown(NIGHT, c)));
+      expect(Math.abs(hue(now) - hue(c)), `${c}`).toBeLessThan(11);
+    }
+  });
+
   it('is worked out again only when the look changed, and is off without a tone map', () => {
     const w = new FrameWay();
     expect(w.follow(NONE).version).toBe(0);
