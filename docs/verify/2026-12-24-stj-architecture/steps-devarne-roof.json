@@ -1,0 +1,11 @@
+[
+  {
+    "op": "piece",
+    "what": "DeVarne's roof: the lookout before the Gate Tower's back, its steps toward the roof (east). It stands on the roof as it is: no roof slab, no parapet, no prop is moved or taken away",
+    "piece": "setpiece.roof_lookout",
+    "x": 5,
+    "y": -6,
+    "z": 3,
+    "rot": 3
+  }
+]
