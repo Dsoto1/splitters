@@ -14,6 +14,12 @@ made only on a commit that passed CI on a check branch.
 - Added: new pieces in MapMaker: the middle of a three-storey barracks with a room behind every door, a cadet room's furniture as one piece, office and classroom furniture, painted portraits, potted plants and shower stalls. The dorm and admin pieces have more choices for their rooms, a large one behind an arched window among them.
 - Fixed: beside the arch of the Sentinel Chapel's porch a large player could walk into a narrow slot and not get out again. Both are closed with stone.
 - Fixed: shots and falling players no longer go through the curved roof of the gym on St. Jasper's.
+- Added: in MapMaker, a building's corner can be round. The Rounded Building Corner takes a corner Room's place on each storey, and its tops finish the roof with a low round of battlements, flat or between two of the new Lean-to Roofs.
+- Added: in MapMaker, the great chapel has a rear: a low range with rounded corners, stepped buttresses and a red-tiled roof, a rose window in a pointed stone arch, a pointed front for an arched doorway, and an aisle window where a side door was.
+- Added: in MapMaker, the Pool Hall can be entered from the street, by steps or a ramp, through a new Stone Portal, and its locker rooms can have doors to the court and to the pool.
+- Added: in MapMaker, the middle of the three-storey barracks can have large offices with two doors each. An officer's desk with chairs and a long table with six come on their own too, and a cloth banner for walls in three colours.
+- Added: in MapMaker, the Round Corner Turret can have slit windows, and the Stair End Bay an arched window on top.
+- Fixed: on St. Jasper's, the floor of the gym's upper storey no longer comes through the wall beside its round tower, and no stone band stands in the clock tower's doorway.
 - Fixed: in Match Setup a press on the map's "i", its fit sign or Filter did nothing right after that window had been shut, on a slow computer.
 - Fixed: a controller that shut Change Mode and opened it again at once, on a slow computer, steered the page beneath it.
 - Fixed: bots no longer walk into the void after hopping over the jump pad they meant to take.
