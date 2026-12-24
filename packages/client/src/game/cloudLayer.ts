@@ -59,9 +59,11 @@ import { cloudShadowMaterials, disableCloudShadows, enableCloudShadows, LEGACY_S
  * pictures compare.
  */
 
-/** The disc's radius and height over the camera (m): inside the sky box (backdrop.ts: 1800 m across). */
+/** The disc's radius and height over the camera (m): inside the sky (backdrop.ts SKY_RADIUS). */
 const DISC_RADIUS = 860;
 const DISC_HEIGHT = 250;
+/** Its rings from the middle to the rim (shares of the radius), about 10 degrees apart as the camera sees them. */
+const DISC_RINGS = [0.05, 0.105, 0.17, 0.245, 0.345, 0.5, 0.68, 1];
 /** The shade picture's side. */
 const SHADE_SIZE = 256;
 /** Most of the sky a full overcast covers (a little of the photo sky's light shows through). */
@@ -122,15 +124,25 @@ void main(void) {
   gl_FragColor = vec4(col, a);
 }`;
 
-/** A flat disc in the xz plane: a centre and a rim of `n` points (the fragment shader works out the fade). */
+/**
+ * A flat disc in the xz plane: a middle and rings of `n` points out to the rim (the fragment shader works out the fade).
+ * The rings are the rim made smaller, so what the corners carry (the place in the layer, the distance out) runs on evenly
+ * across them: the picture is the one a plain fan of `n` triangles gives. A fan has its middle straight over the camera,
+ * exactly beside the picture at every level look, and a software renderer then left the clouds out (docs/LOOK.md, "The
+ * sky's shape").
+ */
 function disc(scene: Scene, n: number): Mesh {
   const positions = [0, 0, 0];
   const indices: number[] = [];
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2;
-    positions.push(Math.cos(a) * DISC_RADIUS, 0, Math.sin(a) * DISC_RADIUS);
-    indices.push(0, 1 + i, 1 + ((i + 1) % n));
-  }
+  const at = (ring: number, i: number) => (ring < 0 ? 0 : 1 + ring * n + (i % n));
+  DISC_RINGS.forEach((share, ring) => {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      positions.push(Math.cos(a) * DISC_RADIUS * share, 0, Math.sin(a) * DISC_RADIUS * share);
+      indices.push(at(ring - 1, i), at(ring, i), at(ring, i + 1));
+      if (ring) indices.push(at(ring - 1, i), at(ring, i + 1), at(ring - 1, i + 1));
+    }
+  });
   const mesh = new Mesh('cloud_layer', scene);
   const vd = new VertexData();
   vd.positions = positions;

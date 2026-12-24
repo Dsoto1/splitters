@@ -2,6 +2,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
+import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
@@ -29,6 +30,14 @@ import { versioned } from './assetUrl.ts';
  * grade, so shadows and corners read darker against lit faces (contact) at no cost.
  */
 export const LIGHT_BALANCE = { hemi: 0.8, sun: 1.6, bounce: new Color3(0.5, 0.47, 0.43) };
+
+/**
+ * How far out the sky's picture stands (m): as far as the corners of the 1,800 m box it was on, so nothing that box
+ * showed lies behind it. It stands on a round shape of small pieces (a corner every 10 degrees): the box's were over 100
+ * degrees wide, and with a corner exactly beside the picture (a look exactly along a diagonal) a software renderer drew
+ * them over the ground and the houses (docs/LOOK.md, "The sky's shape").
+ */
+const SKY_RADIUS = 1560;
 
 /**
  * Everything past the play area, drawn but never collided with: a photo sky
@@ -325,9 +334,9 @@ export class BackdropVisuals {
     }
   }
 
-  /** A sky picture on a box at infinity; `alpha` below 1 blends it over the one drawn before it (`order` 0, then 1). */
+  /** A sky picture round the camera; `alpha` below 1 blends it over the one drawn before it (`order` 0, then 1, 10 m nearer). */
   private buildSky(sky: SkyDefinition, dim: number, alpha: number, order: number, kept?: Texture): void {
-    const box = CreateBox(order ? 'backdrop_sky_blend' : 'backdrop_sky', { size: 1800 - order * 20, sideOrientation: Mesh.BACKSIDE }, this.scene);
+    const box = CreateSphere(order ? 'backdrop_sky_blend' : 'backdrop_sky', { diameter: 2 * (SKY_RADIUS - order * 10), segments: 16, sideOrientation: Mesh.BACKSIDE }, this.scene);
     box.infiniteDistance = true;
     box.isPickable = false;
     const mat = new StandardMaterial('backdrop_skyMat', this.scene);

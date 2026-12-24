@@ -248,6 +248,24 @@ sky: a bright upright line two pixels wide (dark among the stars of space), stro
 (and the stars of space) have that filter at 1 (`backdrop.ts`), which also covers the water, as it reads the same picture.
 Any new sky picture needs the same. Test: `packages/client/test/skySeam.test.ts`.
 
+### The sky's shape
+
+The sky's picture and the clouds' layer stand round the camera itself (`infiniteDistance`), so a corner of theirs can lie
+exactly beside the picture, where its distance in the picture is nought. A software renderer (SwiftShader: our browser
+tests, our pictures, a computer without a graphics card) draws a triangle wrongly that runs from such a corner into the
+picture. On the 1,800 m box the sky was on, that happened at every look exactly along a diagonal: flat pieces of sky lay
+over the ground, the houses and the hills, on 34 to 44 % of the picture (St. Jasper's, 24 December 2026). The clouds were
+a fan of 64 triangles whose middle lies straight overhead, which is exactly beside the picture at every level look: the
+clouds were gone, or a streaky ring was left of them. A turn of 0.004 radians and both were right again.
+
+So nothing that goes with the camera may have wide triangles: the sky is round, a corner every 10 degrees (`SKY_RADIUS`,
+as far out as the box's corners were, so it hides nothing the box showed), and the clouds' disc has rings (`DISC_RINGS`,
+about 10 degrees apart too). A corner exactly beside the picture lies 90 degrees from its middle and the widest picture (a
+32:9 screen, at full speed in a vehicle) reaches 74, so a triangle under 15 degrees never has a part in both. The pictures
+are the same otherwise: the sky's is looked up by direction, the clouds' runs on evenly across the rings. Seen on software
+renderers only; nobody has looked at an exact diagonal on a real graphics card. Test:
+`packages/client/test/skyShapes.test.ts` (every sky, two blended ones, the clouds, and nothing else goes with the camera).
+
 ### Where the map's ground ends
 
 The land outside (`backdrop.ts`, `buildGround`) starts on the points of the map's own terrain edge, at their heights, so
