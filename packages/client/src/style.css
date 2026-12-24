@@ -2377,6 +2377,42 @@ html.touch.tc-left #minimap { left: auto; right: calc(8px + env(safe-area-inset-
 html.touch.tc-left #vitals { left: auto; right: calc(8px + env(safe-area-inset-right)); transform-origin: top right; }
 html.touch.tc-left #powerups { left: auto; right: calc(var(--by-pad) + env(safe-area-inset-right)); align-items: flex-end; justify-content: flex-end; }
 html.touch.tc-left #powerups .pu-line { align-self: flex-end; }
+/* One player with a keyboard or a controller (a phone's own rules are further down, split screen's in its section). A kill
+   line keeps to the room right of the score, the mode's line and a message: the assist gives way first, then the names. */
+html:not(.touch) #hud:not(.hud-split) { --feed: calc(50vw - 336px); }
+html:not(.touch) #hud:not(.hud-split) #feed > div { display: flex; align-items: center; box-sizing: border-box; max-width: var(--feed); white-space: nowrap; }
+html:not(.touch) #hud:not(.hud-split) #feed > div > * { flex: none; }
+html:not(.touch) #hud:not(.hud-split) #feed > div > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+html:not(.touch) #hud:not(.hud-split) #feed > div > .feed-as { flex-shrink: 1000; }
+html:not(.touch) #hud:not(.hud-split) #feed > .say { display: block; overflow: hidden; text-overflow: ellipsis; }
+/* A small window: three lines beside the score, above the mode's line (feedLimit.ts). */
+@media (max-width: 1199px) {
+  html:not(.touch) #hud:not(.hud-split) { --feed: calc(50vw - 182px); }
+  html:not(.touch) #hud:not(.hud-split) #feed { top: 6px; gap: 2px; font-size: 12px; }
+  html:not(.touch) #hud:not(.hud-split) #feed > div { height: 19px; padding: 0 8px; }
+  html:not(.touch) #hud:not(.hud-split) #feed .feed-as { display: none; }
+  html:not(.touch) #hud:not(.hud-split) #feed img.wicon { height: 14px; }
+}
+@media (max-width: 900px), (max-height: 480px) {
+  html:not(.touch) #hud:not(.hud-split) #minimap { width: 120px; height: 120px; }
+  html:not(.touch) #hud:not(.hud-split) #objectives { top: 146px; }
+  html:not(.touch) #hud:not(.hud-split) #vitals { transform: scale(0.75); transform-origin: bottom left; }
+  html:not(.touch) #hud:not(.hud-split) #powerups { bottom: 84px; font-size: 13px; }
+}
+@media (max-width: 720px) {
+  html:not(.touch) #hud:not(.hud-split) { --feed: calc(50vw - 150px); }
+  html:not(.touch) #hud:not(.hud-split) #feed img.wicon { height: 12px; margin: 0 2px; }
+  html:not(.touch) #hud:not(.hud-split) #scorebar { transform: translateX(-50%) scale(0.8); transform-origin: top center; }
+  html:not(.touch) #hud:not(.hud-split) #mode-label, html:not(.touch) #hud:not(.hud-split) .sb-box small { font-size: 14px; letter-spacing: 0; white-space: nowrap; }
+  html:not(.touch) #hud:not(.hud-split) #weapon-bar { left: auto; right: 18px; transform: none; }
+  html:not(.touch) #hud:not(.hud-split) #message { max-width: calc(100vw - 292px); font-size: 15px; }
+  html:not(.touch) #hud:not(.hud-split) #powerups { font-size: 12px; }
+  html:not(.touch) #hud:not(.hud-split) #prompt { font-size: 13px; }
+}
+@media (max-height: 480px) {
+  html:not(.touch) #hud:not(.hud-split) .fight-hint { top: 70%; }
+  html:not(.touch) #hud:not(.hud-split) #ammo { transform: scale(0.85); transform-origin: bottom right; }
+}
 html.touch.tc-left #feed { right: auto; left: calc(60px + env(safe-area-inset-left)); align-items: flex-start; }
 html.touch.tc-left #ammo { right: auto; left: calc(14px + env(safe-area-inset-left)); align-items: flex-start; }
 

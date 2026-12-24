@@ -20,7 +20,7 @@ import { NIGHT_CUE_LOOKS } from './nightSightCue.ts';
 const HOLD_RING_R = 26;
 const HOLD_RING_LEN = 2 * Math.PI * HOLD_RING_R;
 import { reduceFlashing } from './reduceFlashing.ts';
-import { hintKey } from './keyBindings.ts';
+import { hintKey, ownKey } from './keyBindings.ts';
 import { EYE_BOX, eyeBoxShade, stepScopeFade } from './scopeFeel.ts';
 import { feedLines } from './feedLimit.ts';
 import { insigniaSvg } from './insigniaSvg.ts';
@@ -791,14 +791,15 @@ export class Hud {
   setPlantHint(state: PlantHint | null): void {
     const row = this.$('plant-hint');
     if (!row) return;
-    const key = state ? `${state.ready}|${hintKey('reload')}` : '';
+    const reload = state ? this.keyOf('reload') : '';
+    const key = state ? `${state.ready}|${reload}` : '';
     if (row.dataset.k === key) return;
     row.dataset.k = key;
     row.hidden = !state;
     if (!state) return;
     row.classList.toggle('off', !state.ready);
     const { text, title } = plantHintText(state);
-    row.innerHTML = `${escapeHtml(text)}<kbd>${escapeHtml(hintKey('reload'))}</kbd>`;
+    row.innerHTML = `${escapeHtml(text)}<kbd>${escapeHtml(reload)}</kbd>`;
     row.title = title;
   }
 
@@ -863,7 +864,7 @@ export class Hud {
   setThrowable(t: { kind: string; count: number } | null, alive: boolean): void {
     const text = alive && t ? `${t.kind === 'mine' ? '◎' : '●'} ${t.count}` : '';
     if (this.throwEl.textContent !== text) this.throwEl.textContent = text;
-    setTitle(this.throwEl, t ? `${t.kind === 'mine' ? 'Proximity mines' : 'Grenades'} (hold ${hintKey('throw')} to aim, let go to throw)` : '');
+    setTitle(this.throwEl, t ? `${t.kind === 'mine' ? 'Proximity mines' : 'Grenades'} (hold ${this.keyOf('throw')} to aim, let go to throw)` : '');
   }
 
   /** The name over the count. Four players show it, and the fire mode, only for a moment after either changes (`.named`; style.css, .hud-four). */
@@ -916,7 +917,8 @@ export class Hud {
   private readonly fireModeEl = this.$('fire-mode');
   private lastFireMode = '';
   setFireMode(f: { label: string; mode: string; burst: { count: number } | null } | null, count = 1): void {
-    const key = f ? `${f.label}|${count}` : '';
+    const k = f ? this.keyOf('fireMode') : '';
+    const key = f ? `${f.label}|${count}|${k}` : '';
     if (key === this.lastFireMode) return;
     const switched = !!f && !!this.lastFireMode && this.lastFireMode.split('|')[0] !== f.label;
     this.lastFireMode = key;
@@ -926,7 +928,7 @@ export class Hud {
     }
     // Pips: one round for Single, the burst's count, a long bar for Auto; then the mode's name and its key.
     const pips = f.mode === 'auto' ? '<i class="auto"></i>' : '<i></i>'.repeat(f.burst?.count ?? 1);
-    this.fireModeEl.innerHTML = `<span class="pips">${pips}</span>${escapeHtml(f.label)}<kbd>${escapeHtml(hintKey('fireMode'))}</kbd>`;
+    this.fireModeEl.innerHTML = `<span class="pips">${pips}</span>${escapeHtml(f.label)}${k ? `<kbd>${escapeHtml(k)}</kbd>` : ''}`;
     // A short nudge on a switch (a size change only: nothing brightens, Reduce flashing or not).
     if (switched) {
       this.fireModeEl.classList.remove('switched');
@@ -1368,9 +1370,9 @@ export class Hud {
     window.setTimeout(() => line.remove(), 5000);
   }
 
-  /** The feed keeps its newest lines: 5, or 3 on a phone sideways (feedLimit.ts). */
+  /** The feed keeps its newest lines: 5, or 3 on a phone sideways or in a small window (feedLimit.ts). */
   private trimFeed(): void {
-    const keep = feedLines(isTouchDevice(), window.innerHeight);
+    const keep = feedLines(isTouchDevice(), window.innerHeight, this.root.classList.contains('hud-split') ? undefined : window.innerWidth);
     while (this.feed.children.length > keep) this.feed.lastChild?.remove();
   }
 
@@ -1459,6 +1461,10 @@ export class Hud {
   /** The use prompt (its key: F by default), and optionally a second key to show beside it (H: the vehicle camera). */
   /** What the Use prompt shows as its key: this player's own (a further player on the screen plays a controller: seatPlayer.ts). */
   useKey: () => string = () => hintKey('use');
+  /** The same for the weapon panel's hints (fire mode, planting a shield, throwing); '' where their controller has no button. */
+  keyOf(action: string): string {
+    return ownKey(action);
+  }
 
   setPrompt(text: string | null, denied = false, hint?: { key: string; text: string }): void {
     const use = text === null || denied ? '' : this.useKey();

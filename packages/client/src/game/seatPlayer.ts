@@ -252,6 +252,7 @@ export class SeatPlayer {
     this.captions = host.captions(this.seat.hud.box, { self: () => this.slot, ear: () => this.ear() });
     // (Their Use prompt names their controller's button, whatever the first player plays with.)
     this.seat.hud.useKey = () => padKey('use');
+    this.seat.hud.keyOf = padKey;
     this.wheel = new CategoryWheel(this.seat.hud.box);
     this.orderWheel = new WeaponWheel(this.seat.hud.box, 'order-wheel');
     this.chatWheel = new WeaponWheel(this.seat.hud.box, 'chat-wheel');

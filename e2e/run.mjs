@@ -11087,6 +11087,60 @@ async function editorGroundChecks(browser) {
   await page.context().close();
 }
 
+/**
+ * One player with a keyboard: every part of a full HUD against every other, from 1280 x 720 down to 640 x 360. The kill
+ * lines ran over the score, the map over the power-ups, the health panel over the weapon bar.
+ */
+async function smallWindowHudChecks(page) {
+  const size = page.viewportSize();
+  const bad = [];
+  for (const [w, h] of [[1280, 720], [1024, 576], [800, 450], [640, 360]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
+    const r = await page.evaluate(() => new Promise((done) => {
+      // (A drawn frame at this size first. Then filled, read and emptied in one step: the game writes most of it every frame.)
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const { hud, slot } = window.__cs;
+        // (Down, the weapon's panel is put away: shown for the measure.)
+        const ammo = document.getElementById('ammo');
+        const shown = ammo.style.display;
+        ammo.style.display = 'flex';
+        const feed = document.getElementById('feed');
+        const were = [...feed.children];
+        feed.replaceChildren();
+        const slots = [...hud.roster.keys()];
+        const names = slots.map((s) => hud.roster.get(s).name);
+        for (const s of slots) hud.roster.get(s).name = 'Rollo Splitterson';
+        for (let i = 0; i < 5; i++) hud.kill(slots[i % slots.length], slots[(i + 1) % slots.length], 'core.rifle', slot, true, false, [slots[(i + 2) % slots.length], slot]);
+        slots.forEach((s, i) => (hud.roster.get(s).name = names[i]));
+        hud.setPowerups(9, 9, 0.7, 12, 0, 'STREAK 4 · Supply Pulse at 5');
+        hud.setPrompt('Pick up the Underbarrel Assault Rifle');
+        const was = document.getElementById('mode-status').innerHTML;
+        // (The longest line a mode writes: Hostage Rescue's two.)
+        hud.setModeStatus('<span class="ms">Round 1 · Rescue · 3 v 4 standing · 2:11</span><span class="ms">Hostages: 0 of 4 rescued (2 to win)</span>');
+        const box = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+        const all = [...document.querySelectorAll('#minimap, #vitals, #ammo, #weapon-bar, #powerups, #sb-left, #scorebar .sb-mid, #sb-right, #mode-status, #prompt')].filter((e) => e.getClientRects().length).map((e) => [e.id || e.className, box(e)]);
+        const lines = [...feed.children].map((e) => box(e));
+        const hits = [];
+        const meet = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1;
+        all.forEach(([n, a], i) => {
+          for (const [m, b] of all.slice(i + 1)) if (meet(a, b)) hits.push(`${n} / ${m}`);
+          lines.forEach((b, k) => { if (meet(a, b)) hits.push(`${n} / feed ${k + 1}`); });
+          if (a.l < 0 || a.t < 0 || a.r > innerWidth || a.b > innerHeight) hits.push(`${n} off the screen`);
+        });
+        hud.setModeStatus(was);
+        ammo.style.display = shown;
+        feed.replaceChildren(...were);
+        done({ parts: all.length, lines: lines.length, hits });
+      }));
+    }));
+    if (r.parts !== 10 || r.lines < 3 || r.hits.length) bad.push({ at: `${w}x${h}`, ...r });
+  }
+  await page.setViewportSize(size);
+  await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
+  check(bad.length === 0, `one player's full HUD, no part on another, from 1280 x 720 to 640 x 360 (${JSON.stringify(bad)})`);
+}
+
 async function offlineFlow(browser) {
   const page = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
   const errors = [];
@@ -11577,6 +11631,7 @@ async function offlineFlow(browser) {
   // Its snapshots come as binary messages (shared net/snapshotBinary.ts), not structured-cloned objects.
   const binary = await page.evaluate(() => window.__sim?.binary ?? 0);
   check(binary > 20, `the worker's snapshots reach the page as binary messages (${binary} so far)`);
+  await smallWindowHudChecks(page);
   // Wait for the ammo readout (it blanks while you're down after an early death).
   await page.waitForFunction(() => /^\d+$/.test(document.getElementById('ammo-count').textContent ?? '') && /^\d+$/.test(document.getElementById('ammo-reserve').textContent ?? ''), null, { timeout: T(15000) }).catch(() => {});
   const ammo = await page.evaluate(() => `${document.getElementById('ammo-count').textContent} / ${document.getElementById('ammo-reserve').textContent}`);

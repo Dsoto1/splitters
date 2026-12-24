@@ -379,6 +379,11 @@ export function hintKey(action: string, b: Bindings = bindings()): string {
   return (hintMode() === 'pad' && PAD_HINTS[action]) || keyFor(action, b);
 }
 
+/** The same for a readout that stands there all the time: '' for a controller without a button for it (a key would be no use). */
+export function ownKey(action: string): string {
+  return hintMode() === 'pad' ? (PAD_HINTS[action] ?? '') : keyFor(action);
+}
+
 /** Both keys of an action, "F · Left Alt". */
 export function keysFor(action: string, b: Bindings = bindings()): string {
   const k = (b[action] ?? ['', '']).filter(Boolean);
