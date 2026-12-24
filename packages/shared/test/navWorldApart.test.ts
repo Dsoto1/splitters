@@ -9,15 +9,18 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { initPhysics, loadMap, rulesForMode, type MapDocument } from '../src/index.ts';
+import { LIFT_FLAG } from '../src/sim/constants.ts';
+import type { NavWorld } from '../src/nav/index.ts';
 import { Match, initNavigation, navCache } from '../src/match.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
-const bunker = (): MapDocument => {
-  const loaded = loadMap(readFileSync(new URL('../../../maps/bunker_cross.json', import.meta.url), 'utf8'));
-  if (!loaded.ok) throw new Error('bunker_cross does not load');
+const open = (id: string): MapDocument => {
+  const loaded = loadMap(readFileSync(new URL(`../../../maps/${id}.json`, import.meta.url), 'utf8'));
+  if (!loaded.ok) throw new Error(`${id} does not load`);
   return loaded.map;
 };
+const bunker = () => open('bunker_cross');
 
 /** The world's colliders by handle, and the handle the next one gets (a removed collider's slot comes back changed). */
 function worldState(match: Match): { handles: number[]; next: number } {
@@ -41,5 +44,40 @@ describe('the navmesh is built in a physics world of its own', () => {
     expect(worldState(built)).toEqual(worldState(reused));
     built.destroy();
     reused.destroy();
+  });
+});
+
+/**
+ * A built navmesh has read its graph already (the build needs it), a reused one reads it when the match first asks. The
+ * marks a match sets go into the navmesh and into the graph's copy: on Express Lobby all 12 lift rides lacked theirs in
+ * the copy of a built one, so in a process's first match there a group's corridor could lead a bot back to a lift it was
+ * keeping off (NavWorld.pathAlong reads the copy).
+ */
+describe("the graph's copy of the marks", () => {
+  /** How many polygons are marked otherwise in the graph than on the navmesh. */
+  const apart = (nav: NavWorld) => {
+    const g = nav.graph();
+    let n = 0;
+    for (let i = 0; i < g.count; i++) if (nav.navMesh.getPolyFlags(g.base + i).flags !== g.flags[i]) n++;
+    return n;
+  };
+
+  it('is what the navmesh says, built or reused: lifts at the start, a link switched off in the match', () => {
+    const map = open('express_lobby');
+    const rules = { ...rulesForMode(map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 };
+    navCache.clear();
+    const matches = [new Match(map, rules, 3), new Match(map, rules, 3)];
+    expect(matches.map((m) => m.navReused)).toEqual([false, true]);
+    for (const m of matches) {
+      const { nav } = m as unknown as { nav: NavWorld };
+      const lifts = Array.from({ length: nav.graph().count }, (_, i) => i).filter((i) => nav.navMesh.getPolyFlags(nav.graph().base + i).flags & LIFT_FLAG).length;
+      expect(lifts).toBeGreaterThan(0);
+      expect(apart(nav), `lifts marked, navmesh ${m.navReused ? 'reused' : 'built'}`).toBe(0);
+      expect(nav.parkour.length).toBeGreaterThan(0);
+      nav.linkFailed(nav.parkour[0]!, true);
+      expect(nav.linksOff).toBe(1);
+      expect(apart(nav), `a link off, navmesh ${m.navReused ? 'reused' : 'built'}`).toBe(0);
+      m.destroy();
+    }
   });
 });
