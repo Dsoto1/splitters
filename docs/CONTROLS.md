@@ -19,7 +19,7 @@ from it, and **Options → Controls** rebinds them.
 | | Look (touchpad, keyboard) | arrow keys |
 | Combat | Fire | Left mouse · **Left Alt** (was F) |
 | | Aim down sights / scope | Right mouse · **`** (was X) |
-| | Second trigger | Middle mouse (its V went to Dodge, 2026-11-25) |
+| | Second trigger (a melee weapon's is right mouse; the ammo panel names the key: `game/altHint.ts`) | Middle mouse (its V went to Dodge, 2026-11-25) |
 | | Quick melee | Side mouse button · Y |
 | | Reload (with the Riot Shield in hand: plant it as cover; the ammo panel shows the key) | R |
 | | Throw grenade or mine (hold to aim) | G (also the class ability) |
@@ -85,7 +85,9 @@ sensitivity, through the same zoom scaling) and **Stick dead zone** 0.05-0.3 (de
 sensitivity, which no longer moves the stick. Invert look applies to the stick too.
 
 **Hints follow the last input**: after a controller press, the HUD's use prompt ("RB Drive the Troop Buggy"), vehicle hints, tips and
-tutorial read the pad's button (`hintKey`, `PAD_HINTS` in `keyBindings.ts`; actions without a button show their key).
+tutorial read the pad's button (`hintKey`, `PAD_HINTS` in `keyBindings.ts`; actions without a button show their key). The weapon
+panel's own hints (fire mode, planting a shield) show no key where the controller has no button, and in split screen each
+view's go by that player's controller (`Hud.keyOf`).
 
 Free buttons for the actions the pad lacks (not built; the owner picks): Back / View (melee), LB + RB together (alt
 fire), hold R3 (fire mode). Menu and View are taken (above).

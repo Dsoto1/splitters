@@ -11130,6 +11130,60 @@ async function editorGroundChecks(browser) {
 }
 
 /**
+ * One player with a keyboard: every part of a full HUD against every other, from 1280 x 720 down to 640 x 360. The kill
+ * lines ran over the score, the map over the power-ups, the health panel over the weapon bar.
+ */
+async function smallWindowHudChecks(page) {
+  const size = page.viewportSize();
+  const bad = [];
+  for (const [w, h] of [[1280, 720], [1024, 576], [800, 450], [640, 360]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
+    const r = await page.evaluate(() => new Promise((done) => {
+      // (A drawn frame at this size first. Then filled, read and emptied in one step: the game writes most of it every frame.)
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const { hud, slot } = window.__cs;
+        // (Down, the weapon's panel is put away: shown for the measure.)
+        const ammo = document.getElementById('ammo');
+        const shown = ammo.style.display;
+        ammo.style.display = 'flex';
+        const feed = document.getElementById('feed');
+        const were = [...feed.children];
+        feed.replaceChildren();
+        const slots = [...hud.roster.keys()];
+        const names = slots.map((s) => hud.roster.get(s).name);
+        for (const s of slots) hud.roster.get(s).name = 'Rollo Splitterson';
+        for (let i = 0; i < 5; i++) hud.kill(slots[i % slots.length], slots[(i + 1) % slots.length], 'core.rifle', slot, true, false, [slots[(i + 2) % slots.length], slot]);
+        slots.forEach((s, i) => (hud.roster.get(s).name = names[i]));
+        hud.setPowerups(9, 9, 0.7, 12, 0, 'STREAK 4 · Supply Pulse at 5');
+        hud.setPrompt('Pick up the Underbarrel Assault Rifle');
+        const was = document.getElementById('mode-status').innerHTML;
+        // (The longest line a mode writes: Hostage Rescue's two.)
+        hud.setModeStatus('<span class="ms">Round 1 · Rescue · 3 v 4 standing · 2:11</span><span class="ms">Hostages: 0 of 4 rescued (2 to win)</span>');
+        const box = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+        const all = [...document.querySelectorAll('#minimap, #vitals, #ammo, #weapon-bar, #powerups, #sb-left, #scorebar .sb-mid, #sb-right, #mode-status, #prompt')].filter((e) => e.getClientRects().length).map((e) => [e.id || e.className, box(e)]);
+        const lines = [...feed.children].map((e) => box(e));
+        const hits = [];
+        const meet = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1;
+        all.forEach(([n, a], i) => {
+          for (const [m, b] of all.slice(i + 1)) if (meet(a, b)) hits.push(`${n} / ${m}`);
+          lines.forEach((b, k) => { if (meet(a, b)) hits.push(`${n} / feed ${k + 1}`); });
+          if (a.l < 0 || a.t < 0 || a.r > innerWidth || a.b > innerHeight) hits.push(`${n} off the screen`);
+        });
+        hud.setModeStatus(was);
+        ammo.style.display = shown;
+        feed.replaceChildren(...were);
+        done({ parts: all.length, lines: lines.length, hits });
+      }));
+    }));
+    if (r.parts !== 10 || r.lines < 3 || r.hits.length) bad.push({ at: `${w}x${h}`, ...r });
+  }
+  await page.setViewportSize(size);
+  await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
+  check(bad.length === 0, `one player's full HUD, no part on another, from 1280 x 720 to 640 x 360 (${JSON.stringify(bad)})`);
+}
+
+/**
  * Character Select: the characters whose Choose a click doesn't reach, or whose Choose stands out of the info panel (every
  * character's panel filled in turn, the one shown put back). Runs in the page.
  */
@@ -11667,6 +11721,7 @@ async function offlineFlow(browser) {
   // Its snapshots come as binary messages (shared net/snapshotBinary.ts), not structured-cloned objects.
   const binary = await page.evaluate(() => window.__sim?.binary ?? 0);
   check(binary > 20, `the worker's snapshots reach the page as binary messages (${binary} so far)`);
+  await smallWindowHudChecks(page);
   // Wait for the ammo readout (it blanks while you're down after an early death).
   await page.waitForFunction(() => /^\d+$/.test(document.getElementById('ammo-count').textContent ?? '') && /^\d+$/.test(document.getElementById('ammo-reserve').textContent ?? ''), null, { timeout: T(15000) }).catch(() => {});
   const ammo = await page.evaluate(() => `${document.getElementById('ammo-count').textContent} / ${document.getElementById('ammo-reserve').textContent}`);
@@ -12862,6 +12917,109 @@ function smallText(page, root) {
 const overlaps = (a, b) => !!a && !!b && Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1;
 
 /**
+ * Power-ups, the streak, the jetpack: all of them at once, from a small phone to a tablet and in both hands. They stood
+ * under the move pad (left-handed: under Fire and its neighbours).
+ */
+async function mobilePowerupChecks(page, label) {
+  const size = page.viewportSize();
+  const bad = [];
+  for (const [w, h] of [[size.width, size.height], [1280, 720], [667, 375], [568, 320]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
+    for (const left of [false, true]) {
+      const r = await page.evaluate((left) => new Promise((done) => {
+        const root = document.documentElement.classList;
+        const was = root.contains('tc-left');
+        // (A drawn frame at this size first. Then written, read and put back in one step: the game writes the list every frame.)
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          root.toggle('tc-left', left);
+          window.__cs.hud.setPowerups(9, 9, 0.7, 12, 0, 'STREAK 4 · Supply Pulse at 5');
+          const box = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+          const list = document.getElementById('powerups');
+          const mine = box(list);
+          const on = [...document.querySelectorAll('#touch-ui .tc-pad, #touch-ui .tc-btn, #vitals, #ammo, #minimap, #scorebar, #crosshair')].filter((e) => {
+            const o = box(e);
+            return !e.closest('[hidden]') && o.r > o.l && Math.min(mine.r, o.r) - Math.max(mine.l, o.l) > 1 && Math.min(mine.b, o.b) - Math.max(mine.t, o.t) > 1;
+          }).map((e) => e.id || e.className);
+          const cut = [...list.children].filter((e) => { const o = box(e); return o.l < mine.l - 1 || o.r > mine.r + 1 || o.b > mine.b + 1; }).length;
+          root.toggle('tc-left', was);
+          done({ lines: list.children.length, on, cut, inside: mine.l >= 0 && mine.r <= innerWidth && mine.b <= innerHeight });
+        }));
+      }), left);
+      if (r.lines !== 5 || r.on.length || r.cut || !r.inside) bad.push({ at: `${w}x${h}${left ? ' left-handed' : ''}`, ...r });
+    }
+  }
+  await page.setViewportSize(size);
+  await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
+  check(bad.length === 0, `${label}: power-ups, streak and jetpack stand clear of the move pad, the buttons and the panels at every size, in both hands (${JSON.stringify(bad)})`);
+}
+
+/**
+ * The ammo panel with its longest lines and three lines in the feed: clear of every button, the feed and the panels, from
+ * a small phone to a tablet, with each button size, in both hands. It lay half under Weapons from Medium up (left-handed:
+ * under Ping too). And what it says of the second trigger names no mouse button.
+ */
+async function mobileAmmoChecks(page, label) {
+  const size = page.viewportSize();
+  // (The Assault Rifle's: 3 on the wire. Written and read in one step.)
+  const said = await page.evaluate(() => {
+    window.__cs.hud.setWeapons(new Map([[3, [30, 60, 2, 0]]]), 3, false, true);
+    return document.getElementById('ammo-alt').textContent;
+  });
+  const bad = [];
+  for (const [w, h] of [[1280, 720], [932, 430], [844, 390], [740, 360], [667, 375], [568, 320]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
+    bad.push(...(await page.evaluate(() => new Promise((done) => {
+      const root = document.documentElement;
+      const was = { cls: root.className, scale: root.style.getPropertyValue('--tc-scale') };
+      const out = [];
+      // (A drawn frame at this size first. Then written, read and put back in one step: the game writes the panel every frame.)
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const el = (id) => document.getElementById(id);
+        const box = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+        const kept = ['weapon-name', 'ammo-count', 'ammo-reserve', 'ammo-alt'].map((id) => [el(id), el(id).innerHTML]);
+        const left2 = el('ammo-alt').dataset.left;
+        el('weapon-name').textContent = 'Barrier Foam Cannon';
+        el('ammo-count').textContent = '200';
+        el('ammo-reserve').textContent = '600';
+        el('ammo-alt').textContent = 'Underbarrel grenade · 2';
+        el('ammo-alt').dataset.left = '2';
+        el('feed').replaceChildren();
+        for (let i = 0; i < 3; i++) window.__cs.hud.note(`Line ${i}: Newt Calloway took over for Elder Tomo`);
+        for (const size of [0.85, 1, 1.2]) {
+          // (touchLayout.ts touchScale: Large is held back on a short screen.)
+          const scale = size <= 1 ? size : Math.max(1, Math.min(size, (innerHeight - 90) / 230));
+          root.style.setProperty('--tc-scale', String(scale));
+          root.classList.toggle('tc-small', scale < 1);
+          root.classList.toggle('tc-big', scale > 1);
+          for (const left of [false, true]) {
+            root.classList.toggle('tc-left', left);
+            const mine = box(el('ammo'));
+            const on = [...document.querySelectorAll('#touch-ui .tc-btn, #feed, #vitals, #minimap, #scorebar, #crosshair')].filter((e) => {
+              const o = box(e);
+              return !e.closest('[hidden]') && o.r > o.l && Math.min(mine.r, o.r) - Math.max(mine.l, o.l) > 1 && Math.min(mine.b, o.b) - Math.max(mine.t, o.t) > 1;
+            }).map((e) => e.id || e.className);
+            if (on.length || mine.l < 0 || mine.r > innerWidth || mine.r <= mine.l) out.push({ at: `${innerWidth}x${innerHeight} x${scale.toFixed(2)}${left ? ' left-handed' : ''}`, on });
+          }
+        }
+        for (const [e, html] of kept) e.innerHTML = html;
+        if (left2 === undefined) delete el('ammo-alt').dataset.left;
+        else el('ammo-alt').dataset.left = left2;
+        el('feed').replaceChildren();
+        root.className = was.cls;
+        root.style.setProperty('--tc-scale', was.scale);
+        done(out);
+      }));
+    }))));
+  }
+  await page.setViewportSize(size);
+  await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
+  check(bad.length === 0, `${label}: the ammo panel stands clear of the buttons, the feed and the panels at every size, with every button size, in both hands (${JSON.stringify(bad)})`);
+  check(said === 'Underbarrel grenade · 2', `${label}: the second trigger's line names no mouse button ("${said}")`);
+}
+
+/**
  * The touch HUD in a match on a phone sideways (docs/MOBILE_AUDIT.md, proposals 5, 6, 10 and 12): the ammo panel sits
  * by the fire buttons (above Reload, clear of the lower centre and of every button), a tap on the scorebar shows the
  * scoreboard and another hides it, HUD text is at least 12 px, and the kill feed keeps 3 lines, clear of the ammo.
@@ -12891,6 +13049,8 @@ async function mobileHudChecks(page, touch, label) {
   await tap(41);
   const hidden = await page.waitForFunction(() => document.getElementById('scoreboard').hidden, null, { timeout: T(5000) }).then(() => true, () => false);
   check(shown && hidden, `${label}: a tap on the scorebar shows the scoreboard, another hides it (shown ${shown}, hidden ${hidden})`);
+  await mobilePowerupChecks(page, label);
+  await mobileAmmoChecks(page, label);
 }
 
 /**
@@ -27943,9 +28103,11 @@ async function quarters(browser, n) {
     }));
     check(still.before > 500 && still.after === still.before, `three players: the shared map stays drawn after a resize that changes nothing, with nobody moving (${JSON.stringify(still)})`);
     await compactLook(page, 3, [[1600, 900], [1280, 720]]);
+    await killCamInViews(page, 3);
   }
   if (n === 4) {
     await compactFour(page);
+    await killCamInViews(page, 4);
     // The render scale step (floorScale.ts): watched with four, not stepped here (a test page holds the governor at 0).
     // Made to step, the screen draws at 75 % (leaving the match loads the page again: the setting's scale).
     const scale = () => page.evaluate(() => window.__eng.getHardwareScalingLevel());
@@ -29265,6 +29427,45 @@ const holdPause = (page, ticks) =>
     if (ticks) globalThis.__pauseHold = setInterval(() => m.phase === 'intermission' && (m.phaseEndTick = m.tick + ticks), 50);
   }, ticks);
 
+/** The kill cam's box in each of three or four views: under the mode's line, clear of health and rounds, and of what the views share (it lay on the line in the lower views, on all three on a small window). */
+async function killCamInViews(page, n) {
+  const size = page.viewportSize();
+  const bad = [];
+  for (const [w, h] of [[1280, 720], [844, 390]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
+    // (A drawn frame at this size first. Then written, read and taken back in one step: the game writes the line every frame.)
+    bad.push(...(await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+      const out = [];
+      for (const [i, hud] of [window.__cs.hud, ...window.__couch.seats.map((s) => s.seat.hud)].entries()) {
+        const root = i ? document.querySelectorAll('.hud-seat')[i - 1] : document.getElementById('hud');
+        const line = root.querySelector('#mode-status');
+        const was = line.innerHTML;
+        // (With the mode's line and without one.)
+        for (const text of ['<span>Rescue the hostages</span><span>Round 2 of 7</span><span>3 alive</span>', '']) {
+          hud.setModeStatus(text);
+          hud.setKillCam({ name: 'Newt Calloway', color: '#3a8fe6', weapon: 'core.rifle', hp: 62, team: 1 });
+          const cam = root.querySelector('#killcam');
+          const [k, v] = [box(cam), box(root)];
+          const on = ['#mode-status', '#vitals', '#ammo', '#minimap', '.seat-role', '.seat-tag', '#four-strip', '#couch-panel'].filter((q) => {
+            const e = root.querySelector(q) ?? document.querySelector(q);
+            const o = e && box(e);
+            return o && o[2] > o[0] && Math.min(k[2], o[2]) - Math.max(k[0], o[0]) > 1 && Math.min(k[3], o[3]) - Math.max(k[1], o[1]) > 1;
+          });
+          if (on.length || k[2] <= k[0] || k[0] < v[0] || k[2] > v[2] || k[3] > v[3]) out.push({ at: `${innerWidth}x${innerHeight} view ${i + 1}${text ? '' : ', no line'}`, on, k });
+        }
+        hud.setKillCam(null);
+        hud.setModeStatus(was);
+      }
+      done(out);
+    }))))));
+  }
+  await page.setViewportSize(size);
+  await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
+  check(bad.length === 0, `${n} players: the kill cam's box is in each view, under the mode's line, clear of health and rounds and of what the views share (${JSON.stringify(bad)})`);
+}
+
 /**
  * Who won, and why, can be read over the final scoreboard (WINNER-BEHIND-BOARD: the banner stood behind the board): the
  * board's top line says it, whole, on the screen and clear of the awards and the vote, with and without either (the
@@ -29302,9 +29503,11 @@ async function winnerOnBoard(page, who) {
         const r = line?.getBoundingClientRect();
         // (Nothing of the HUD's own over the board: with four the score stood on its rows, and "Click to fight" on its top line.)
         // (A message of the end itself: put up for the look, as Zombies' "Overrun on wave 3" was.)
-        const over = (hud.classList.contains('hud-quads') ? ['#scorebar', '#four-strip', '#four-alert', '#feed', '.fight-hint', '#message'] : ['.fight-hint', '#message']).filter((q) => {
+        const over = (hud.classList.contains('hud-quads') ? ['#scorebar', '#four-strip', '#four-alert', '#feed', '.fight-hint', '#message', '.seat-tag', '.seat-role'] : ['.fight-hint', '#message', '.seat-tag', '.seat-role']).filter((q) => {
           // (Three: the feed is in the shared quarter.)
           const el = hud.querySelector(q) ?? document.querySelector(`#couch-panel ${q}`);
+          // (A player's number and side may stand there, under the board.)
+          if (q.startsWith('.seat-') && el && Number(getComputedStyle(el).zIndex) < 0) return false;
           if (!el || !el.offsetHeight || getComputedStyle(el).visibility === 'hidden') return false;
           const [e, b] = [el.getBoundingClientRect(), board.getBoundingClientRect()];
           return e.bottom > b.top && e.top < b.bottom && e.right > b.left && e.left < b.right;
