@@ -34,8 +34,17 @@ export interface MapFilter {
 }
 
 export function mapFilter<Sort extends string, View extends string>(o: MapFilterOptions<Sort, View>): MapFilter {
-  let draw: (() => void) | null = null;
-  return { refresh: () => draw?.(), open: () => void (draw || (draw = open(o, () => (draw = null)))) };
+  let at: { window: HTMLDialogElement; draw(): void } | null = null;
+  return {
+    refresh: () => at?.draw(),
+    open() {
+      // (By whether it is open now, as the map's sheet goes: mapSheet.ts.)
+      if (at?.window.open) return;
+      at?.window.remove();
+      const own = open(o, () => at === own && (at = null));
+      at = own;
+    },
+  };
 }
 
 /** A bar's buttons, made elsewhere (a sign, a name, a count, what it holds), as the design's chips: the name and the count, the rest as its tip. */
@@ -49,7 +58,7 @@ function dress(bar: HTMLElement, id: (b: HTMLElement) => string): void {
   }
 }
 
-function open<Sort extends string, View extends string>(o: MapFilterOptions<Sort, View>, closed: () => void): () => void {
+function open<Sort extends string, View extends string>(o: MapFilterOptions<Sort, View>, closed: () => void): { window: HTMLDialogElement; draw(): void } {
   const bar = (id: string, role: string, label: string) => {
     const b = el('div', { class: 'd-chips many', id, role });
     b.setAttribute('aria-label', label);
@@ -110,5 +119,5 @@ function open<Sort extends string, View extends string>(o: MapFilterOptions<Sort
   clear.addEventListener('click', o.clear);
   done.addEventListener('click', () => w.close());
   collections.querySelector<HTMLElement>('.on')?.focus({ preventScroll: true });
-  return draw;
+  return { window: w, draw };
 }

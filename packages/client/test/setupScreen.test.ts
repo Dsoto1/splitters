@@ -21,6 +21,7 @@ let view: MatchSetupView;
 let front: { go(screen: 'home' | 'play'): void; screenGone: AbortController } & Pick<FrontEnd, 'mapsChanged'>;
 let screens: typeof FrontEnd.prototype;
 let sheetOver: typeof import('../src/frontend/design/mapSheet.ts').mapSheet;
+let filterOver: typeof import('../src/frontend/design/mapFilter.ts').mapFilter;
 let tabs: typeof import('../src/frontend/design/setupTabs.ts');
 let parts: typeof import('../src/frontend/design/parts.ts');
 
@@ -29,6 +30,7 @@ beforeAll(async () => {
   screens = FrontEnd.prototype;
   const { matchSetup } = await import('../src/frontend/design/matchSetup.ts');
   sheetOver = (await import('../src/frontend/design/mapSheet.ts')).mapSheet;
+  filterOver = (await import('../src/frontend/design/mapFilter.ts')).mapFilter;
   tabs = await import('../src/frontend/design/setupTabs.ts');
   parts = await import('../src/frontend/design/parts.ts');
   const picture = Promise.resolve('');
@@ -95,6 +97,57 @@ it("the map's sheet follows the window's size while it is open, not after its sc
   open();
   expect(listening(win, 'resize')).toBe(1);
   front.go('home');
+  expect(listening(win, 'resize')).toBe(0);
+});
+
+it('a window just shut opens again on the next press, though the browser has not said yet that it is shut; its word for the old one leaves the new one open', () => {
+  // (A browser sends a window's `close` with the next picture it draws. Drawing the menu a slow computer takes its time: a press comes before that.)
+  const shut = (w: El) => void (w.open = false);
+  const p = { current: map('Sand Gate'), map: map('Sand Gate'), description: '', made: '', facts: new El('p'), fit: { label: 'Crowded', items: [] } } as unknown as SetupParts;
+  const about = { inspired: null, community: null, edit: [] };
+  const filled = vi.fn();
+  front.go('play');
+  const sheet = sheetOver(() => view.root, view.root, front.screenGone.signal);
+  sheet.refresh(p, about);
+  const filter = filterOver({
+    host: () => view.root,
+    collections: filled,
+    categories: none,
+    lists: () => [],
+    modes: [],
+    ticked: () => [],
+    tick: none,
+    sort: { options: [['name', 'A–Z']], now: () => 'name', pick: none },
+    view: { options: [['grid', 'Grid']], now: () => 'grid', pick: none },
+    story: () => false,
+    state: () => ({ maps: 1, on: 0 }),
+    clear: none,
+  });
+  for (const [id, over] of [['#map-about', sheet], ['#map-filter-dialog', filter]] as const) {
+    const all = () => (view.root as unknown as El).querySelectorAll(id);
+    over.open();
+    const old = all()[0]!;
+    shut(old);
+    over.open();
+    expect(all().length, id).toBe(1);
+    const now = all()[0]!;
+    expect([now === old, now.open], id).toEqual([false, true]);
+    old.dispatch('close');
+    // (Still the one open: a second press adds none, and the window's words follow the setup.)
+    over.open();
+    expect(all().map((w) => w === now), id).toEqual([true]);
+    if (over === sheet) {
+      expect(listening(win, 'resize')).toBe(1);
+      sheet.refresh({ ...p, facts: new El('p'), made: 'Made for more.' } as unknown as SetupParts, about);
+      expect(now.textContent).toContain('Made for more.');
+    } else {
+      filled.mockClear();
+      filter.refresh();
+      expect(filled).toHaveBeenCalledTimes(1);
+    }
+    now.close();
+    expect(all().length, id).toBe(0);
+  }
   expect(listening(win, 'resize')).toBe(0);
 });
 
