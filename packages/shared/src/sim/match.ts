@@ -128,6 +128,7 @@ import { wishOf } from './barrels.ts';
 import { liftLinks } from './movers.ts';
 import { MatchAwards } from './awards.ts';
 import { MATCH_PLAY } from '../content/matchPlay.generated.ts';
+import { looksAtWall, openFacing, type FacingRay } from './spawnFacing.ts';
 import { IMPROMPTU_MIN_PLAYERS, SPAWN_DEATHS_KEPT, SpawnSides, leaderSpotSafe, spawnProtection, WAVE_MIN_PLAYERS, centroid, generateSpawns, otherSpawns, pickSpawn, spawnShortfall, spawnTaken, SPAWN_TAKEN, spawnsPerTick, type SpawnChoice, type SpawnDeath, type SpawnSpot } from './spawns.ts';
 import { applyPortals, portalCarry, portalSegment } from './portals.ts';
 import { Encounters } from './encounters.ts';
@@ -1225,6 +1226,8 @@ export class Match {
     this.spawnPoints = map.entities
       .filter((e) => e.kind === 'spawn')
       .map((e) => ({ pos: { x: e.position[0], y: e.position[1], z: e.position[2] }, yaw: e.yaw, team: e.faction }));
+    const solid: FacingRay = (o, d, max) => this.physics.raycastWorld(o, d, max);
+    const walled = this.spawnPoints.filter((sp) => looksAtWall(sp.pos, sp.yaw, solid));
     this.pickups = [];
     for (const e of map.entities) {
       if (e.kind !== 'pickup') continue;
@@ -1335,6 +1338,12 @@ export class Match {
       },
       emit: (ev) => this.pendingEvents.push(ev),
     });
+    // Whoever starts at one that looks at a wall faces the nearest open direction (sim/spawnFacing.ts), now that doors and
+    // what can be broken stand too. The start's own yaw stays what it is chosen and shared by (besideSpot).
+    for (const sp of walled) {
+      const facing = openFacing(sp.pos, sp.yaw, solid);
+      if (facing !== sp.yaw) sp.facing = facing;
+    }
     // Doors and walls that block paths, and lift rides, as navmesh flags: a bot's route can keep out of the ones shut
     // to it, and off a lift it's tired of waiting for (a lean match's when it makes its navmesh: makeNav).
     if (this.navNow) this.markNav(this.navNow);
@@ -9113,14 +9122,15 @@ export class Match {
     if (!squad && best && candidates.includes(best)) this.spawnUsed.set(best, this.tick);
     // Play from here: until play begins, this player's lives start where MapMaker's camera was (startHere).
     const at = c.startAt;
-    const sp = at ? { pos: at.pos, yaw: at.yaw } : (squad ?? best ?? { pos: { x: 0, y: 0, z: 0 }, yaw: 0 });
+    const sp: Pick<SpawnSpot, 'pos' | 'yaw' | 'facing'> = at ? { pos: at.pos, yaw: at.yaw } : (squad ?? best ?? { pos: { x: 0, y: 0, z: 0 }, yaw: 0 });
+    const facing = sp.facing ?? sp.yaw;
     if (rotating && base) this.spawnSides.note(base, sp.pos);
     c.streak = 0;
     c.order = undefined;
     c.move = { pos: { ...sp.pos }, velY: 0, grounded: false };
     // (A step skipped far from everyone, relaxedMove, is owed by the life that skipped it: S02.)
     c.moveOwed = false;
-    c.yaw = sp.yaw;
+    c.yaw = facing;
     c.pitch = at?.pitch ?? 0;
     c.health = c.maxHealth;
     c.armor = 0;
@@ -9177,7 +9187,7 @@ export class Match {
     const midRound = (c.spawns ?? 0) > 1 || this.tick - this.roundBegan > TICK_RATE * 2;
     const shield = c.kind === 'npc' || !midRound ? 0 : spawnProtection(this.rules);
     c.shieldUntil = shield > 0 ? this.tick + Math.round(shield * TICK_RATE) : 0;
-    c.bot?.onSpawn(sp.yaw);
+    c.bot?.onSpawn(facing);
     this.mode?.onSpawn?.(c);
     const roll = rl?.rollOf(c);
     this.pendingEvents.push({ e: 'spawn', s: c.slot, ...(relook ? { l: c.look } : {}), ...(roll ? { j: roll === 'jackpot' ? (1 as const) : (2 as const) } : {}), ...(rl ? { nx: rl.upcoming(c, 3) } : {}) });
