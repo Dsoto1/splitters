@@ -12,6 +12,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: fighters killed far off lay stiff, an arm in the air or through the floor; their arms and legs now lie on the ground.
 - Fixed: when many die at once, one of them no longer stays standing, dead.
 - Fixed: in matches of more than 24, a fighter killed behind you left no body; it lies there when you turn round.
+- Furnished rooms are lighter to draw: furniture that can break is drawn together with the rest of its room until it breaks.
 - Fixed: in Match Setup a press on the map's "i", its fit sign or Filter did nothing right after that window had been shut, on a slow computer.
 - Fixed: a controller that shut Change Mode and opened it again at once, on a slow computer, steered the page beneath it.
 - Fixed: light shone through the joints of shut doors (plank, arched, sliding and blast doors).
