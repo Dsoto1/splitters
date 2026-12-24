@@ -3615,18 +3615,19 @@ export class Match {
     for (const c of bots) this.rearmForRole(c);
     // The common trips' corridors, here at setup rather than in a tick (a few ms each).
     this.botTrips();
+    const lanes = () => this.botTrips().flatMap((t) => t.trip.corridors.map((c) => c.line));
+    const sees = (a: Vec3, b: Vec3) => this.physics.lineOfSight(a, b);
     // (Spots for recon too: a bot that picks up a sniper's rifle takes one.)
     if (!this.director.vantage && (arms || [...roles.values()].some((r) => r === 'camper' || r === 'sniper'))) {
       // (With the roofs and ledges only parkour reaches, nav/parkour.ts: snipers' spots others don't go to.)
       const ray = (o: Vec3, d: Vec3, max: number) => this.physics.raycastWorld(o, d, max);
       this.director.vantage = new VantageBoard(withHintSpots(vantageFor(places, ray, this.nav.parkourPlaces()), hintSpots(this.director.hints, ray)));
       // Snipers' spots are worth more the better they look down the ways the enemy comes (the trips' corridors).
-      this.director.vantage.lanes(
-        this.botTrips().flatMap((t) => t.trip.corridors.map((c) => c.line)),
-        (a, b) => this.physics.lineOfSight(a, b),
-      );
+      this.director.vantage.lanes(lanes(), sees);
       for (const c of bots) this.director.planFor(c.slot).vantage = this.director.vantage;
     }
+    // Where a body its size sees nothing from a spot as it was found: turned, held higher or left out (postView.ts).
+    if (BOT_SWITCHES.postView) for (const c of bots) this.director.vantage?.watchFrom(c.size, places, lanes(), sees);
   }
 
   /**

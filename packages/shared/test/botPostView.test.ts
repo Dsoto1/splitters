@@ -90,3 +90,22 @@ describe('a sniper sees something from its post', () => {
     }, 120000);
   }
 });
+
+it('a post that sees ground lying down stays as it was found; the others are turned, crouched or left out', () => {
+  const { m, board, ground } = onMap('bunker_cross');
+  try {
+    const kinds = { kept: 0, changed: 0 };
+    board.spots.forEach((s: Any, i: number) => {
+      if (s.kind !== 'sniper') return;
+      const useful = seen(m, ground, s.pos, STANCES[2].eye, s.yaw) > 0;
+      if (useful) {
+        expect(board.lookFrom(i, 1)).toBeNull();
+        expect(onPost(m, board, i, 1)).toEqual({ yaw: s.yaw, stance: 2 });
+      } else expect(board.lookFrom(i, 1)).not.toBeNull();
+      kinds[useful ? 'kept' : 'changed']++;
+    });
+    expect(kinds).toEqual({ kept: 10, changed: 10 });
+  } finally {
+    m.destroy();
+  }
+}, 60000);

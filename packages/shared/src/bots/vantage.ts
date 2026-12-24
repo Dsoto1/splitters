@@ -1,6 +1,7 @@
 import { horizontalDistance, type Vec3 } from '../math.ts';
 import { laneCover } from './sniper.ts';
 import { climbDistance, groundNear } from './height.ts';
+import { BLIND, postLook, type PostLook } from './postView.ts';
 
 /**
  * Vantage spots (docs/BOTS.md "Roles"): places worth holding, worked out once
@@ -183,6 +184,8 @@ export class VantageBoard {
   private readonly holderSide: string[];
   /** Each spot's worth for this match on top of its own score (snipers: how well it covers the ways the enemy comes). */
   readonly bonus: Float32Array;
+  /** By body size: how a bot that tall watches from each spot (postView.ts); null: as the spot was found. */
+  private readonly looks = new Map<number, (PostLook | null)[]>();
 
   constructor(readonly spots: readonly VantageSpot[]) {
     this.holder = new Int32Array(spots.length).fill(-1);
@@ -205,21 +208,46 @@ export class VantageBoard {
   }
 
   /**
+   * How bots of `size` watch from the spots (postView.ts): worked out when the first bot that tall joins, at setup.
+   * `ground`: the main area's places; `lines`: the match's lanes. (A placed spot is the map maker's word: left as it is.)
+   */
+  watchFrom(size: number, ground: readonly Vec3[], lines: readonly (readonly Vec3[])[], sees: (a: Vec3, b: Vec3) => boolean, weight = 0.8): void {
+    if (this.looks.has(size)) return;
+    this.looks.set(
+      size,
+      this.spots.map((s) => {
+        if (s.hint || s.kind !== 'sniper') return null;
+        const look = postLook(s, size, ground, lines, sees);
+        // (Turned another way: its worth is how well it covers the lanes that way.)
+        if (look && look !== BLIND && look.yaw !== s.yaw) look.bonus = laneCover({ ...s, yaw: look.yaw, reach: look.reach }, lines, sees) * weight;
+        return look;
+      }),
+    );
+  }
+
+  /** How a bot of `size` watches from spot `i`: null as the spot was found, BLIND when it sees nothing from there. */
+  lookFrom(i: number, size: number): PostLook | null {
+    return this.looks.get(size)?.[i] ?? null;
+  }
+
+  /**
    * The best free spot of a kind for a bot at `from`: by the spot's own score,
    * nearer is better (within `within` m), and `prefer` (0..1 per spot, e.g. the
    * middle of the map in team modes) on top. Returns its index, or -1.
    */
-  pick(kind: VantageKind, from: Vec3, tick: number, within: number, rng: () => number, prefer?: (p: Vec3) => number, skip = -1, side?: string): number {
+  pick(kind: VantageKind, from: Vec3, tick: number, within: number, rng: () => number, prefer?: (p: Vec3) => number, skip = -1, side?: string, size = 1): number {
     let best = -1;
     let bestS = -Infinity;
     for (let i = 0; i < this.spots.length; i++) {
       const s = this.spots[i]!;
       if (s.kind !== kind || i === skip || (s.team !== undefined && s.team !== side) || tick < this.badUntil[i]! || (this.holder[i]! >= 0 && tick < this.holdUntil[i]!)) continue;
+      const look = this.lookFrom(i, size);
+      if (look === BLIND) continue;
       // (The way there: each metre up as 1.2 of walking, down as 0.6: a stair is slower than the street, but a spot up
       // high is what a sniper or camper is after; it was 2 either way, which kept them off the roofs: fix 6.)
       const d = climbDistance(horizontalDistance(s.pos, from), from, s.pos, 1.2, 0.6);
       if (d > within) continue;
-      let score = s.score + this.bonus[i]! - d / within + (prefer ? prefer(s.pos) : 0) + rng() * 0.3;
+      let score = s.score + (look?.bonus ?? this.bonus[i]!) - d / within + (prefer ? prefer(s.pos) : 0) + rng() * 0.3;
       // A side's holders spread out: a spot near one a teammate holds counts for less (fix 6: not all on one perch).
       if (side !== undefined) {
         for (let j = 0; j < this.spots.length; j++) {
@@ -265,7 +293,7 @@ export class VantageBoard {
   }
 
   /** How well spot `i` looks down the ways the enemy comes, 0..1 (its lanes bonus over the weight it was given). */
-  laneShare(i: number, weight = 0.8): number {
-    return Math.max(0, Math.min(1, this.bonus[i]! / weight));
+  laneShare(i: number, size = 1, weight = 0.8): number {
+    return Math.max(0, Math.min(1, (this.lookFrom(i, size)?.bonus ?? this.bonus[i]!) / weight));
   }
 }
