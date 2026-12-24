@@ -6,8 +6,12 @@
 // piece shares (ports, turns, packs, the z-fight audit) is setPieceExpand.test.ts and setPiecePlay.test.ts.
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  BODY_SIZES,
   PLAYER,
   PhysicsWorld,
+  TICK_RATE,
+  blockBoxes,
+  boxBounds,
   buildFacades,
   buildMapGeometry,
   builtInSetPieces,
@@ -18,6 +22,7 @@ import {
   mirrorWidth,
   navLinks,
   newTerrain,
+  propBoxes,
   rotateXZ,
   serializeMap,
   setPieceParts,
@@ -51,9 +56,13 @@ function place(p: Vec3, rotation: Rotation, mirror: boolean, W: number): Vec3 {
   const [rx, rz] = rotateXZ(x, p.z, rotation);
   return { x: rx, y: p.y, z: rz };
 }
-function navOf(map: MapDocument): NavWorld {
-  const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
-  return NavWorld.build(buildMapGeometry(map), mapTerrainMesh(map), navLinks(map.entities, physics));
+/** The bots' floor as a match builds it (sim/mapNav.ts): the furniture that can break stands in the way too. `shift` lays its grid elsewhere, as on a larger map. */
+function navOf(map: MapDocument, shift = 0): NavWorld {
+  const solid = [...buildMapGeometry(map), ...propBoxes(map, true), ...blockBoxes(map, true)];
+  const physics = new PhysicsWorld(solid, mapTerrainMesh(map));
+  if (!shift) return NavWorld.build(solid, mapTerrainMesh(map), navLinks(map.entities, physics));
+  const [x, z] = [Math.min(...solid.map((b) => b.min[0])), Math.min(...solid.map((b) => b.min[2]))];
+  return NavWorld.build([...solid, { ...solid[0]!, min: [x - shift, 0, z - shift], max: [x + 0.1, 0.1, z + 0.1] }], mapTerrainMesh(map), navLinks(map.entities, physics));
 }
 /** How far a bot's path from a to b ends from b (Infinity: no path). */
 function miss(nav: NavWorld, a: Vec3, b: Vec3): number {
@@ -201,6 +210,25 @@ const WALKS: Record<string, Walk[]> = {
       ],
     },
   ],
+  // A barracks hall's middle, three floors: in under the arch, through the entrance hall and on along the corridor both
+  // ways; into the two front rooms. On every floor the washroom, the office and the cadets' rooms either side of it. Up the
+  // straight stairs, one flight over the other; over the entrance each officer's home: living room, bedroom, kitchen.
+  'setpiece.barracks_centre': [
+    {
+      chains: [
+        [[4, 0, -15], [4, 0, -8.5], [4, 0, 4], [-3, 0, 4.6], [10, 0, 4]],
+        [[4, 0, -8.5], [-2, 0, -9.5], [9.6, 0, -9.6]],
+        ...[0, 4, 8].flatMap((y): P3[][] => [
+          [[1, y, 4], [9.6, y, 1.2], [11, y, -1.2]],
+          [[1, y, 4], [2.2, y, 7.2], [5.4, y, 10.6]],
+          [[1, y, 4], [-2, y, 7.5], [10, y, 7.5]],
+        ]),
+        [[1, 0, 4], [4.8, 0, -2.4], [-3, 4, -2.4], [1, 4, 4], [4.8, 4, -2.4], [-3, 8, -2.4], [1, 8, 4], [1, 0, 4]],
+        ...[4, 8].flatMap((y): P3[][] => [[[1, y, 4], [3.6, y, -6], [2.4, y, -11]], [[3.6, y, -6], [-1.6, y, -6.6]], [[3.6, y, -6], [9.4, y, -9.4], [11, y, -5]]]),
+        [[2.4, 8, -11], [2.4, 8, -11.6]],
+      ],
+    },
+  ],
   // The gym (step 10): across the court; up the bleachers; a closed end.
   'setpiece.gym_bay': [
     { chains: [hall().map(([x, y]): P3 => [x, y, 8]), [[0, 0, -2], [0, 0, 18]]] },
@@ -308,6 +336,109 @@ describe("Memorial Hall's rounded plan and DeKoven's office fronts: real windows
       }
     });
   }
+});
+
+describe('open doors', () => {
+  // The open door's leaf stands behind its frame, so the prop's middle lies 0.92 m into the room and its frame in the wall.
+  it('every open oak door of the family hangs in a wall: both posts of its frame stand in it', () => {
+    let doors = 0;
+    for (const def of library.pieces.values()) {
+      if (def.family !== 'campus') continue;
+      const map = withPiece(def.id, 0);
+      const open = map.entities.filter((e): e is Extract<MapDocument['entities'][number], { kind: 'prop' }> => e.kind === 'prop' && e.model === 'kit.door.oak_open');
+      if (!open.length) continue;
+      const walls = buildMapGeometry(map).filter((b) => b.kind !== 'prop').map(boxBounds);
+      for (const e of open) {
+        doors++;
+        for (const side of [-1.12, 1.12]) {
+          const [dx, dz] = [side * Math.cos(e.yaw) - 0.92 * Math.sin(e.yaw), -side * Math.sin(e.yaw) - 0.92 * Math.cos(e.yaw)];
+          const post = [e.position[0] + dx, e.position[1] + 0.5, e.position[2] + dz];
+          expect(walls.some((w) => post.every((n, k) => n > w.min[k]! && n < w.max[k]!)), `${def.id}: the post of the door at ${e.position}`).toBe(true);
+        }
+      }
+    }
+    expect(doors).toBeGreaterThanOrEqual(14);
+  });
+});
+
+describe("the barracks hall's front (core.hall_front)", () => {
+  const front = (rotation: Rotation = 0) => withPiece('setpiece.barracks_centre', rotation);
+
+  it('is the same left and right of its middle: a shot from the lawn meets the same stone at the mirrored place', () => {
+    const map = front();
+    const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+    // (No further than the inner face: through the arch it would meet the rooms, which aren't the same left and right.
+    // The shots keep off whole centimetres, where the edges are: along an edge a shot may meet it or pass.)
+    const reach = (x: number, y: number) => Math.min(8.4, physics.raycastWorld({ x, y, z: -20 }, { x: 0, y: 0, z: 1 }, 30) ?? 30);
+    for (let u = 0.0337; u < 8.1; u += 0.1103) for (let y = 0.0537; y < 14.5; y += 0.1307) expect(Math.abs(reach(4 + u, y) - reach(4 - u, y)), `${u.toFixed(2)} m from the middle, ${y.toFixed(2)} m up`).toBeLessThan(0.01);
+    physics.free();
+  });
+
+  it('bots walk into every room, its furniture in place, wherever their grid falls', () => {
+    const rooms = (y: number): P3[] => [[10.6, y, -1.4], [4, y, 7.2], [2.2, y, 8.4], [-2, y, 7.6], [10, y, 7.6]];
+    const home = (y: number): P3[] => [[4, y, -5.6], [3, y, -9], [2.4, y, -11], [-1.2, y, -6.4], [9, y, -6], [10.8, y, -9.6]];
+    const places: P3[] = [[-2.6, 0, -9], [10.6, 0, -9], ...rooms(0), ...rooms(4), ...home(4), ...rooms(8), ...home(8)];
+    for (const shift of [0, 0.05, 0.1, 0.15]) {
+      const nav = navOf(front(), shift);
+      for (const p of places) for (const [a, b] of [[[4, 0, 4], p], [p, [4, 0, 4]]] as [P3, P3][]) expect(miss(nav, v(a), v(b)), `the grid moved by ${shift}: ${a} → ${b}`).toBeLessThan(1);
+      nav.destroy();
+    }
+  });
+
+  it('brings its own end walls: two stand back to back where the next bay begins, and no furniture stands in them', () => {
+    const map = front();
+    const walls = map.entities.filter((e): e is Extract<MapDocument['entities'][number], { kind: 'block' }> => e.kind === 'block' && e.name === 'End partition');
+    // Three floors, both ends, either side of the corridor; each ends on the piece's own edge, where the neighbour's begins.
+    expect(walls.map((w) => `${w.position[1]} ${Math.sign(w.position[0] - 4)} ${Math.sign(w.position[2] - 4)}`).sort()).toEqual([0, 4, 8].flatMap((y) => ['-1 -1', '-1 1', '1 -1', '1 1'].map((s) => `${y} ${s}`)).sort());
+    for (const w of walls) expect(Math.abs(w.position[0] - 4) + w.size[0] / 2, `the wall at ${w.position}`).toBeCloseTo(8, 6);
+    const solids = [...buildMapGeometry(map), ...propBoxes(map, true)].map((b) => ({ id: b.sourceId, ...boxBounds(b) }));
+    for (const w of walls) {
+      const [min, max] = [w.position.map((n, k) => n - (k === 1 ? 0 : w.size[k]! / 2)), w.position.map((n, k) => n + (k === 1 ? w.size[k]! : w.size[k]! / 2))] as [number[], number[]];
+      const inside = solids.filter((b) => b.id !== w.id && [0, 1, 2].every((k) => Math.min(b.max[k]!, max[k]!) - Math.max(b.min[k]!, min[k]!) > 0.001));
+      expect(inside.map((b) => b.id), `in the wall at ${w.position}`).toEqual([]);
+    }
+  });
+
+  it('turned any way its panes fill their windows: through each a clear shot, past its edges stone', () => {
+    for (const rotation of ROTATIONS) {
+      const map = front(rotation);
+      const panes = map.entities.filter((e): e is Extract<MapDocument['entities'][number], { kind: 'block' }> => e.kind === 'block' && e.glass === 'breakable');
+      expect(panes.length).toBe(8);
+      const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+      for (const b of panes) {
+        const alongX = b.size[0] > b.size[2];
+        const [w, h] = [alongX ? b.size[0] : b.size[2], b.size[1]];
+        const open = (du: number, up: number) => {
+          const at = (s: number) => ({ x: b.position[0] + (alongX ? du : s), y: b.position[1] + up, z: b.position[2] + (alongX ? s : du) });
+          return physics.shotLine(at(-1), at(1));
+        };
+        const where = `turned ${rotation}: the pane at ${b.position}`;
+        // (Off the middle and the quarters: a sash window has its meeting rails there, the band of small windows its posts.)
+        for (const du of [(-w * 3) / 8, -w / 8, w / 8, (w * 3) / 8]) for (const up of [h / 4, (h * 3) / 4]) expect(open(du, up), `${where}: through it at ${du}, ${up}`).toBe(true);
+        for (const [du, up] of [[-w / 2 - 0.12, h / 2], [w / 2 + 0.12, h / 2], [w / 8, -0.12], [w / 8, h + 0.12]] as const) expect(open(du, up), `${where}: past its edge at ${du}, ${up}`).toBe(false);
+      }
+      physics.free();
+    }
+  });
+
+  it("no turned box's hidden side ends within 2 cm behind a floor or a ceiling of the bay (it would shine through as a dashed line)", () => {
+    const boxes = buildMapGeometry(front()).filter((b) => b.sourceId?.startsWith('sp_piece') && b.kind !== 'prop' && !b.pitch && !b.roll);
+    const turned = boxes.filter((b) => Math.abs(Math.sin(2 * (b.yaw ?? 0))) > 0.01);
+    const level = boxes.filter((b) => !turned.includes(b) && (b.kind === 'floor' || b.kind === 'wall'));
+    expect(turned.length).toBeGreaterThan(20);
+    const near: string[] = [];
+    for (const t of turned) {
+      const [cx, cz] = [(t.min[0] + t.max[0]) / 2, (t.min[2] + t.max[2]) / 2];
+      for (const a of level) {
+        if (cx <= a.min[0] || cx >= a.max[0] || cz <= a.min[2] || cz >= a.max[2]) continue;
+        const behindFloor = a.max[1] - t.max[1];
+        const behindCeiling = t.min[1] - a.min[1];
+        if (a.kind === 'floor' && behindFloor >= 0 && behindFloor < 0.02 && t.max[1] > a.min[1]) near.push(`${behindFloor} under the floor at ${a.max[1]}`);
+        if (a.kind === 'wall' && behindCeiling >= 0 && behindCeiling < 0.02 && t.min[1] < a.max[1]) near.push(`${behindCeiling} over the ceiling at ${a.min[1]}`);
+      }
+    }
+    expect(near).toEqual([]);
+  });
 });
 
 describe("Memorial Hall's rounded plan: the upper windows clear of the trusses", () => {
@@ -439,6 +570,28 @@ describe("the great chapel's front before its gallery bay: no shot passes beside
     physics.free();
     // (13.4 m where the roof meets the nave; 12 m the top of the bay's own wall beside it, a slot too narrow for a body)
     expect(lowest).toBeGreaterThan(11.9);
+  });
+
+  it('a large player who walks into either end of the porch walks out again: no slot is left there as wide as a body', () => {
+    // (Between the porch's front and the doors' wall 0.95 m were open behind each jamb. A large body is 0.944 m wide: at the
+    // mouth it was lifted half a metre off the floor, and further in one in four jammed for good.)
+    const map = row();
+    const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+    const body = physics.createPlayerCollider();
+    const walk = (from: MoveState, yaw: number, seconds: number): MoveState => {
+      let s = from;
+      for (let k = 0; k < seconds * TICK_RATE; k++) s = stepMovement(physics, body, s, { ...emptyInput(k), forward: 1, yaw }, 1, undefined, 1, { scale: BODY_SIZES.large.scale });
+      return s;
+    };
+    const held: string[] = [];
+    for (const [end, there, back] of [['north', 0, Math.PI], ['south', Math.PI, 0]] as const)
+      for (let x = -2.36; x < -2.285; x += 0.005) {
+        const into = walk({ pos: { x, y: 0.05, z: 16 }, velY: 0, grounded: true }, there, 3);
+        const out = walk(into, back, 1.5);
+        if (into.pos.y > 0.2 || Math.abs(out.pos.z - into.pos.z) < 1) held.push(`${end}, x ${x.toFixed(3)}: in to ${into.pos.z.toFixed(2)} at height ${into.pos.y.toFixed(2)}, back ${Math.abs(out.pos.z - into.pos.z).toFixed(2)} m`);
+      }
+    physics.free();
+    expect(held).toEqual([]);
   });
 });
 

@@ -1,0 +1,297 @@
+{
+  "$comment": "School and office things (tools/content/kit/campus.mjs, schoolFittingsMesh): what makes one classroom or office differ from the next. Three families, the things of each sharing one solid shape, so that any of them can stand for another: tables, cabinets, and what hangs on a wall. The rooms of the Classroom Bay and the Admin Bay (content/setpieces) choose among them.",
+  "type": "school",
+  "props": [
+    {
+      "id": "kit.school.table",
+      "displayName": "School Table",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's, 2026-12): a table 3 x 1.3 m, 0.92 m high, solid as its box: a laboratory island (a dark top, a shelf of bottles, a sink, gas taps, a microscope, three stools tucked under either long side) or a model landscape for lessons in the field (hills, a river, a village, the two sides' markers). No writing, no real place."
+      },
+      "size": [
+        3.0,
+        1.5,
+        1.7
+      ],
+      "bounds": "within",
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "schoolfittings"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 16
+        },
+        {
+          "distance": 45
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "lab_bench",
+          "seed": 44001,
+          "look": {
+            "wood": "#8a6a48"
+          },
+          "set": {
+            "item": "lab_bench"
+          }
+        },
+        {
+          "index": 1,
+          "name": "sand_table",
+          "seed": 44002,
+          "look": {
+            "wood": "#7a5232"
+          },
+          "set": {
+            "item": "sand_table"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.school.cabinet",
+      "displayName": "School Cabinet",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's, 2026-12): 2 m wide, 1.35 m high, 0.6 m deep, its back on -z, solid as its box: four oak filing cabinets with boxes of papers on them, jars and minerals behind three doors, seven wooden drill rifles locked in a stand, four stacks of chairs, or an upright piano with its cabinet of scores (its stool stands before it, not solid)."
+      },
+      "size": [
+        2.1,
+        1.75,
+        1.3
+      ],
+      "bounds": "within",
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "schoolfittings"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 16
+        },
+        {
+          "distance": 45
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "filing",
+          "seed": 44011,
+          "look": {
+            "body": "#86592f",
+            "pull": "#b8924a"
+          },
+          "set": {
+            "item": "filing"
+          }
+        },
+        {
+          "index": 1,
+          "name": "specimens",
+          "seed": 44012,
+          "look": {
+            "wood": "#6b4428"
+          },
+          "set": {
+            "item": "specimens"
+          }
+        },
+        {
+          "index": 2,
+          "name": "drill_rifles",
+          "seed": 44013,
+          "look": {
+            "wood": "#5a3a24"
+          },
+          "set": {
+            "item": "drill_rifles"
+          }
+        },
+        {
+          "index": 3,
+          "name": "chair_stacks",
+          "seed": 44014,
+          "look": {
+            "shell": "#2f4a7a"
+          },
+          "set": {
+            "item": "chair_stacks"
+          }
+        },
+        {
+          "index": 4,
+          "name": "piano",
+          "seed": 44015,
+          "look": {
+            "wood": "#4a2e1c"
+          },
+          "set": {
+            "item": "piano"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.school.wall",
+      "displayName": "School Wall Pieces",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's, 2026-12): what hangs on a classroom's or an office's wall, its back on -z, not solid: a map 2.4 m wide of islands nobody will find, a board of keys, two painted portraits of nobody in gilt frames; and our flag furled on a stand. Canvas and cloth to a shot, so a plastered wall stops as much with them as without."
+      },
+      "size": [
+        2.6,
+        2.2,
+        0.4
+      ],
+      "bounds": "within",
+      "collide": "none",
+      "surface": "fabric",
+      "detail": "fabric",
+      "generator": {
+        "kind": "schoolfittings"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 16
+        },
+        {
+          "distance": 45
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "map",
+          "seed": 44021,
+          "look": {
+            "wood": "#5a3a24"
+          },
+          "set": {
+            "item": "wall_map"
+          }
+        },
+        {
+          "index": 1,
+          "name": "keys",
+          "seed": 44022,
+          "look": {
+            "wood": "#7a5232"
+          },
+          "set": {
+            "item": "key_board"
+          }
+        },
+        {
+          "index": 2,
+          "name": "portrait",
+          "seed": 44023,
+          "look": {
+            "coat": "#2c3350"
+          },
+          "set": {
+            "item": "portrait",
+            "who": 0
+          }
+        },
+        {
+          "index": 3,
+          "name": "portrait_cap",
+          "seed": 44024,
+          "look": {
+            "coat": "#5a5d62",
+            "hair": "#6b5a44",
+            "ground": "#33302a"
+          },
+          "set": {
+            "item": "portrait",
+            "who": 1
+          }
+        },
+        {
+          "index": 4,
+          "name": "flag",
+          "seed": 44025,
+          "look": {
+            "wood": "#8a6a48",
+            "cloth": "#4b2a84"
+          },
+          "set": {
+            "item": "flag_stand"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.school.pictures",
+      "displayName": "Corridor Paintings",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's, 2026-12): three paintings along a corridor's wall in one piece 4.2 m wide, their backs on -z, each on its canvas with a gilt slip round it: three officers of nobody's likeness, or a lake, a ship and a lighthouse of no real place. They lie on the three plain frames the Admin Bay's corridor was first built with, in the plain canvases' places, of the same size and as solid; to a shot they are canvas, as those were. On a bare wall they hang as they are."
+      },
+      "size": [
+        4.2,
+        0.73,
+        0.07
+      ],
+      "bounds": "within",
+      "surface": "fabric",
+      "detail": "fabric",
+      "generator": {
+        "kind": "schoolfittings"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 16
+        },
+        {
+          "distance": 45
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "officers",
+          "seed": 44031,
+          "look": {},
+          "set": {
+            "item": "picture_row",
+            "pictures": "officers"
+          }
+        },
+        {
+          "index": 1,
+          "name": "scenes",
+          "seed": 44032,
+          "look": {},
+          "set": {
+            "item": "picture_row",
+            "pictures": "scenes"
+          }
+        }
+      ]
+    }
+  ]
+}
