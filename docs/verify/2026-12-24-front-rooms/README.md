@@ -37,6 +37,14 @@ The walls, windows, doors and lamps are those of the approved draft, except thes
 |---|---|
 | [14-church-inside.jpg](14-church-inside.jpg) | the old parish church inside, as approved and as it is now: from the door, from the altar and between two rows on High, from the door on Low |
 
+**The nine from the street, everything on one map** (24 December, evening). The campus pieces are on main since 19:54 UTC, so all lists of this landing were put
+together on main's own map: the five in their order and the Architecture session's repair of the rectory (`steps-front.json`, three steps: a window stood across a wall
+inside, now there is one on either side of it).
+
+| Sheet | What it shows |
+|---|---|
+| [16-nine-from-the-street.jpg](16-nine-from-the-street.jpg) | the old parish church, the six neighbourhood houses, the health centre and the hall on High, three of them on Low below (15:00, drawn in software) |
+
 **In the same landing the last old furniture leaves the halls.** The furnished rooms bring five kinds of prop the map doesn't have yet, and it stands at its limit of 120.
 So the last five old kinds of another pack go at the same time (`draft-old-pieces-out.json`, 48 steps): rugs, plants, a sofa and armchairs for our own, the toilets for those
 of LowPolyAssets, a pack the campus uses already.
