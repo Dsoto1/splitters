@@ -92,6 +92,10 @@ Shared components: `.panel`/`.panel-title`, `.tabs` with `.bumper` keys,
   - bottom left: your portrait with health and armour bars;
   - bottom right: the weapon with magazine and reserve ammo;
   - centre: a target name and health bar after a hit.
+  - with exactly four players on one screen, the compact HUD: one strip where the views meet (score, clock, round, players
+    alive, objective: `src/game/fourStrip.ts`), with the match's alerts once under it; each view keeps a seat badge with its
+    role, half-width health, one row of rounds, and no minimap until it is switched on (docs/SPLIT_SCREEN.md, "Four players:
+    the compact HUD").
 - **Pause menu** (`index.html` `#pause`, `src/game/pauseMenu.ts`, the host's panel `src/game/hostPanel.ts`):
   tabs Match / Host / Settings, `min(1400px, 92vw)` wide. From 1000 px wide, Host is two columns
   (Online and teams & bots | rules, Apply, Change map / Restart / End, rotation, people; the Online block

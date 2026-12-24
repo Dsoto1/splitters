@@ -1,0 +1,9 @@
+day low {"id":"tank","in1":true,"seat":0,"health":600,"pos":{"x":-40,"y":7.62,"z":-68},"yaw":0,"half":[1.47,1,3.06]}
+low heavy troop_buggy {"frames":25,"smoke":25,"fire":0,"black":0,"room":4,"wants":["mountSmoke:8 true"]}
+low burning troop_buggy {"frames":25,"smoke":25,"fire":25,"black":0,"room":4,"wants":["mountSmoke:8 true","mount:8 true"]}
+low burning-two troop_buggy {"frames":25,"smoke":50,"fire":50,"black":0,"room":4,"wants":["mountSmoke:8 true","mount:8 true","mount:2 true","mountSmoke:2 true"]}
+day medium {"id":"tank","in1":true,"seat":0,"health":600,"pos":{"x":-40,"y":7.62,"z":-68},"yaw":0,"half":[1.47,1,3.06]}
+medium heavy troop_buggy {"frames":25,"smoke":25,"fire":0,"black":0,"room":10,"wants":["mountSmoke:8 true"]}
+medium burning troop_buggy {"frames":25,"smoke":25,"fire":25,"black":0,"room":10,"wants":["mountSmoke:8 true","mount:8 true"]}
+medium burning-two troop_buggy {"frames":25,"smoke":50,"fire":50,"black":0,"room":10,"wants":["mountSmoke:8 true","mount:8 true","mount:2 true","mountSmoke:2 true"]}
+SS DONE
