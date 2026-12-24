@@ -26,6 +26,7 @@ import { installFrameClock } from './frameClock.mjs';
 import { FLICKER_LIMITS, analyseFrames, frameStats, summary as flickerSummary } from './flicker.mjs';
 import { annotationEnv, flowAnnotation } from './annotate.mjs';
 import { joinLine, pageLine, requestedFile } from './joinLines.mjs';
+import { smokeHides } from './smokeHides.mjs';
 
 /**
  * A port for one of the run's servers: the E2E_*_PORT variable's when set; on CI the fixed one as ever; on a desk a
@@ -12319,7 +12320,7 @@ async function highTargetFailure(browser) {
   const shaderErrors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && /compile|shader|effect/i.test(m.text()) && shaderErrors.push(m.text().slice(0, 160)));
-  await page.goto(`${CLIENT}/?offline=arena&test=1&god=1&bots=1`);
+  await page.goto(`${CLIENT}/?offline=arena&test=1&god=1&bots=2`);
   await page.waitForFunction(() => window.__cs?.phase?.() && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(180000), polling: 500 });
   await noTimeLimit(page);
   watchPage(page);
@@ -12335,6 +12336,10 @@ async function highTargetFailure(browser) {
     meshes = next;
     if (steady) break;
   }
+  // SMOKE-SEE-THROUGH: smoke hides who stands in it here too, where the corner shading is laid over the picture.
+  const smokeAt = Date.now();
+  const smoke = await smokeHides(page, { sim, from: { x: -3.08, y: 0.02, z: 16.31 }, timeout: T(120000), save: (name, buf) => writeFileSync(`${ARTIFACTS}/high-smoke-${name}.png`, buf) });
+  check(smoke.drawn && smoke.shaded < 0.3, `on High a fighter in a smoke cloud doesn't show through it (${JSON.stringify(smoke)}; ${Math.round((Date.now() - smokeAt) / 1000)} s)`);
   // What this frame draws is what the frame after the fallback must still draw (drawnStill).
   meshes = await activeMeshes(page, '__aoBefore');
   const before = { ...(await page.evaluate(() => ({ fx: window.__cs.view.atmosphere.highEffects, prePass: !!window.__cs.view.scene.prePassRenderer?.enabled }))), meshes };
