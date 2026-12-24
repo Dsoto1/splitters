@@ -50,6 +50,8 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 
 ## Claim (2026-12-24 12:10 UTC, lane B core-feel session, by the lead; it was the weapons session's, not begun): MOUNT-FLASH, a mounted gun's flash and tracer start at the gunner's hands
 
+**Finished 24 December, 13:20 UTC: `wip/fix-mount-flash` 654f2547f, not checked.** Pictures, flicker numbers and what stays: `docs/coordination/2026-12-24-mount-flash/`.
+
 - Branch `wip/fix-mount-flash`. Files: `packages/client/src/game/view.ts` only `remoteFlash`, `muzzleOf`, `kick` and what they read for a mounted gun's muzzle; `packages/client/src/game/session.ts` only the shot events' `muzzleNow`/`remoteFlash` lines; tests; one CHANGELOG line. Not the perf session's places (`prepareMatch`, `prewarm`, the stand-in in `createAvatar`).
 - First the look: a vehicle's turret and a placed gun, from the side and the front, by day and in the dark; then the smallest mend. Hits, damage, sounds, the first-person view at the gun and every gun that isn't mounted stay.
 - No check and no prepush before the lead says so.
