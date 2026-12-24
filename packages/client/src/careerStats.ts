@@ -1,6 +1,6 @@
 import { type Profile, addMatch, careerRankPoints, cleanEmblemCode, cleanFinds, emptyCareer, hasTitle, lockOf, readCareer, trackedSummary, unlockByKey, type Career, type MatchSummary, type Unlock, type UnlockKind, type UnlockProgress } from '@tiletrigger/shared';
 import { testMode } from './testMode.ts';
-import { myStoryProgress, syncStoryProgress } from './campaign/storyProgress.ts';
+import { myStoryProgress, sendStory, setStorySender, syncStoryProgress } from './campaign/storyProgress.ts';
 import { currentAccount } from './account.ts';
 import { myOptics, onOpticsChange, replaceMyOptics } from './opticPrefs.ts';
 import { myKeys, onBindingsChange, replaceMyKeys } from './game/keyBindings.ts';
@@ -296,8 +296,11 @@ function sendPending(sub: string): Promise<void> {
 }
 
 async function drain(sub: string): Promise<void> {
+  let storyWaits = false;
   do {
     again.delete(sub);
+    if (currentAccount()?.sub !== sub) return;
+    storyWaits = !(await storySent(sub));
     for (;;) {
       if (currentAccount()?.sub !== sub) return;
       const head = pendingFor(sub)[0];
@@ -318,7 +321,29 @@ async function drain(sub: string): Promise<void> {
       ackPending(sub, head.id);
     }
   } while (again.has(sub));
+  if (storyWaits) retryLater(sub);
 }
+
+/**
+ * The Story wins the account lacks go with the matches (SV14): false when they still wait (tried again as a match is).
+ * One the hub refuses for good isn't sent again before the next win or page. The matches don't wait for them.
+ */
+async function storySent(sub: string): Promise<boolean> {
+  const known = cachedProfile();
+  try {
+    if (await sendStory(sub)) retryStep = 0;
+  } catch (e) {
+    if (!refused(e)) return false;
+  }
+  // The profile a page opened with the hub away couldn't load: what the hub has counts from here.
+  const p = known ? null : cachedProfile();
+  if (p && currentAccount()?.sub === sub) {
+    keepStart(sub, p.careerResetAt);
+    hubCareer(sub, p.career);
+  }
+  return true;
+}
+setStorySender((sub) => sendPending(sub));
 
 function retryLater(sub: string): void {
   waitFor(sub, RETRY_MS[Math.min(retryStep++, RETRY_MS.length - 1)]!);
@@ -499,7 +524,8 @@ export async function syncCareer(): Promise<void> {
   const who = currentAccount();
   if (!who) return;
   const p = cachedProfile() ?? (await loadProfile());
-  if (!p) return;
+  // Out of reach: what an earlier page left waiting is tried again from here (SV14).
+  if (!p) return void sendPending(who.sub);
   keepStart(who.sub, p.careerResetAt);
   hubCareer(who.sub, p.career);
   await adoptGuestCareer(who.sub, p);

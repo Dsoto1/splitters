@@ -22,6 +22,7 @@ approval** ([Deploying the hub change](#deploying-the-hub-change)).
 | SV11 | A lost reply to Reset Story (or Start fresh) said "nothing changed" when the hub had reset, or invited a blind second reset. | The page asks the hub for the profile before and after a failed reset: the reset time moved, it worked; it didn't, "Nothing was changed"; no answer, "We couldn't tell whether … was reset" (check again once online). It never sends a reset again by itself. |
 | SV12 | A guest's Story win that couldn't be written vanished (and its character with it). | The win is kept in the page (`storyUnsavedHere`), signed in it still reaches the hub, and the account's copy is only taken off the guest's once written. |
 | SV13 | Signed in, with the page opened while the hub couldn't be reached, the career shown and the unlocks worked out from it were this browser's guest's: level 1, and what the account had earned locked again (nothing was lost). | The career the hub gave last is kept in this browser for each account, and counts (plus the matches still waiting) until the profile loads. It is only read: never sent, never joined into the guest's; Start fresh replaces it. Nothing kept yet: the guest's, as before. |
+| SV14 | A Story win made with the hub out of reach reached the account only at the menu's next load (its match went as soon as it could), so another device didn't have the next mission; and a page opened with the hub away never tried again what an earlier page had left waiting. | Story goes with the matches' own sending, with the same retries: this device's copy holding something the account lacks counts as waiting. It joins by union, so twice changes nothing; the hub's answer is what the device keeps, so a Reset Story made elsewhere meanwhile ends the old copy. A page that couldn't load the profile tries too, and has the account once the hub answers. |
 
 ### Storage keys
 
@@ -105,7 +106,7 @@ either side of a reply; storage can refuse writes. Files: `careerSends` (SV01), 
 `careerAdoption` (SV05: an expired sign-in, a lost move reply, account switching), `careerResets` (SV06, SV11 for
 Start fresh), `careerStorageFull` (SV07), `careerRestart` (SV09: killed after the reply, between the write and the
 reply, before the match arrived; a failed write), `storyOwners` (SV10), `storyResetReply` (SV11), `storyStorageFull`
-(SV12), `careerLastKnown` (SV13), `saveMigration` (today's keys and the couch guests), and `packages/shared/test/legacyXp.test.ts` (SV08). Each
+(SV12), `careerLastKnown` (SV13), `storyDelivery` (SV14), `saveMigration` (today's keys and the couch guests), and `packages/shared/test/legacyXp.test.ts` (SV08). Each
 finding's tests failed on the code before its fix (numbers in the branch's report).
 
 ## SV09: measured
