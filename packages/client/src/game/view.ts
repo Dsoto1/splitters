@@ -2906,6 +2906,13 @@ export class GameView {
   private startRagdoll(slot: number, a: Avatar, planes: readonly (readonly Plane[])[] | null): void {
     const root = a.anim?.skeletonRoot;
     if (!(a.anim instanceof CharacterAnimator) || !root || !this.physics) return;
+    // Out of view in a crowd it was switched off and asleep; its body is there when you turn round (nothing would
+    // switch a corpse on again: it was never seen, only its blood).
+    if (a.culled) {
+      a.culled = false;
+      a.root.setEnabled(true);
+      a.anim.setDormant(false);
+    }
     const push = this.pushes.get(slot);
     // A blast's push goes with every body it killed, however many frames later the body starts (PUSH_KEEP_MS).
     const died = a.diedAt ?? performance.now();
@@ -3023,14 +3030,24 @@ export class GameView {
     }
   }
 
-  /** Past the budget: a full ragdoll carries on as a cheap one (same motion); a cheap one freezes where it is. */
+  /**
+   * Past the budget: a full ragdoll carries on as a cheap one (same motion); a cheap one lies still where it is, or, not
+   * down yet, is laid on the ground under it (frozen in the frame it started, it stood there dead: DEATH-POSE).
+   */
   private dropTier(a: Avatar): void {
     const r = a.ragdoll;
     const root = a.anim?.skeletonRoot;
     if (!(r instanceof Ragdoll) || !(a.anim instanceof CharacterAnimator)) return;
     if (r.tier === 'cheap' || !root || !this.physics) {
-      r.freeze();
-      a.anim.freezePose();
+      if (r.settling) {
+        r.lie();
+        a.anim.freezePose();
+        return;
+      }
+      const push = r.velocity;
+      const at = r.letGo();
+      a.root.position.set(at.x, at.y - 0.9, at.z);
+      this.layDown(a, push);
       return;
     }
     const v = r.velocity;

@@ -21,13 +21,16 @@ Every death is physical, cheaply. A body gets one of three tiers
 | Tier | When | What |
 |---|---|---|
 | Full | within 10 m, or in view within 35 m | ten capsules (torso, head, upper and lower arms, thighs, shins) joined at the neck, shoulders, elbows, hips and knees |
-| Cheap | in view, further away | three bodies (pelvis, chest, head); the arms and legs hang in the death's limp pose |
+| Cheap | in view, further away | three bodies (pelvis, chest, head); the arms and legs hang in the death's limp pose, and lie down on the floor under them as the body settles (`Ragdoll.layLimbs`) |
 | Laid down | out of view | no simulation: the body lies on the ground under where it died, along the hit, in the death's final pose |
 
 - **Budget**: at most 300 ragdoll bodies awake at once (a full ragdoll is 10, a
   cheap one 3). Past it, the farthest ragdoll still moving drops a tier (full
-  to cheap with the same motion, cheap to frozen) before a new death is
+  to cheap with the same motion; a cheap one that is down stops where it lies, one that isn't is
+  laid on the ground under it) before a new death is
   lowered; nothing falls back to the canned death animation.
+- **Out of view in a crowd** a fighter is switched off and asleep; a death switches its body on again, so it lies there
+  when you turn round.
 - **Pool**: ragdoll bodies are parked in the effects world and reused (a
   dozen standard bodies are made with the map), so a blast that kills ten
   allocates nothing.

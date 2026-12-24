@@ -41,6 +41,18 @@ export const RAGDOLL_PREWARM: readonly { key: string; shape: EffectShape }[] = [
   ...CHEAP.map((s) => ({ key: `cheap:${s.bone}`, shape: { kind: 'capsule' as const, halfHeight: 0.08, radius: s.radius } })),
 ];
 
+/**
+ * A cheap body's limbs, which no capsule carries: each lies down on the floor under it as the body comes to rest
+ * (layLimbs). Shoulder or hip, elbow or knee, hand or foot, with how thick the limb is at the last two (m).
+ */
+const LIMBS: readonly (readonly [root: string, mid: string, end: string, midRadius: number, endRadius: number])[] = (['l', 'r'] as const).flatMap((s) => [
+  [`upperarm_${s}`, `lowerarm_${s}`, `hand_${s}`, 0.055, 0.05] as const,
+  [`thigh_${s}`, `calf_${s}`, `foot_${s}`, 0.075, 0.06] as const,
+]);
+/** How quickly the limbs go down once the body has slowed (per second of simulated time), and how far below a joint a floor still counts (m). */
+const LAY_RATE = 9;
+const LAY_REACH = 1.2;
+
 interface Part {
   seg: Segment;
   key: string;
@@ -53,14 +65,14 @@ interface Part {
 }
 
 /** Scratch values for posing (one ragdoll is posed at a time). */
-const TMP = { now: new Quaternion(), delta: new Quaternion(), q: new Quaternion(), m: new Matrix(), m2: new Matrix() };
+const TMP = { now: new Quaternion(), delta: new Quaternion(), q: new Quaternion(), m: new Matrix(), m2: new Matrix(), arc: new Quaternion() };
 
 /**
  * A ragdoll: on death the character's body becomes physics capsules joined at
  * the joints, thrown by whatever killed them, and the skeleton follows the
  * bodies. Drawn only: it lives in the client's effects world and never touches
  * the game. Full tier: ten capsules; cheap tier: pelvis, chest and head (the
- * limbs hang limp). Bodies come from the effects world's pool and go back to
+ * limbs hang limp, and lie down on the floor as it settles). Bodies come from the effects world's pool and go back to
  * it when the ragdoll freezes: once it rests (or after RAGDOLL_BUDGET's time)
  * the pose stays as it is and costs nothing per frame.
  *
@@ -89,16 +101,19 @@ export class Ragdoll {
   private restSince = -1;
   /** No longer simulated: the bodies went back to the pool and the pose stays as it is. */
   frozen = false;
+  /** The world's step count when the limbs were last laid (layLimbs). */
+  private laidAt = -1;
 
   constructor(
     private readonly world: EffectsWorld,
-    joints: ReadonlyMap<string, TransformNode>,
+    private readonly skeleton: ReadonlyMap<string, TransformNode>,
     rootJoint: TransformNode,
     push: Vec3,
     readonly tier: Exclude<RagdollTier, 'posed'> = 'full',
     /** The way the body faced (horizontal), to tell its front from its back whatever the rig. */
     facing: Vec3 | null = null,
   ) {
+    const joints = skeleton;
     this.born = world.steps;
     this.space = new SkeletonSpace(rootJoint);
     rootJoint.computeWorldMatrix(true);
@@ -187,6 +202,81 @@ export class Ragdoll {
     return { x: v.x, y: v.y, z: v.z };
   }
 
+  /** A world rotation in skeleton space: S⁻¹·Δ·S on the linear parts (row vectors: v·toSpace⁻¹·Δ·toSpace). A scratch value. */
+  private carried(delta: Quaternion): Quaternion {
+    Matrix.FromQuaternionToRef(delta, TMP.m);
+    this.fromSpace.multiplyToRef(TMP.m, TMP.m2);
+    TMP.m2.multiplyToRef(this.toSpace, TMP.m);
+    TMP.m.decompose(undefined, TMP.q);
+    return TMP.q;
+  }
+
+  /** Down and slowing: it can stop where it is. */
+  get settling(): boolean {
+    return !this.frozen && this.settled && this.grounded;
+  }
+
+  /** The torso is on something: slow in the air (the top of a jump pad's arc) is not at rest. One short ray. */
+  get grounded(): boolean {
+    const t = this.parts[0]?.body.translation();
+    return !t || !!this.world.raycast({ x: t.x, y: t.y, z: t.z }, { x: 0, y: -1, z: 0 }, 0.75);
+  }
+
+  /**
+   * Cheap tier: the limbs onto the floor, `weight` of the way from how they are. They hold the death animation's last
+   * pose, made for a body flat on its back; one lying on its side or face stood an arm up in the air and put the other
+   * through the floor (DEATH-POSE: 118 of 142 cheap bodies). Each part keeps the way it points and turns down (or up)
+   * about its joint until its far end rests on the floor there, the upper part first.
+   */
+  private layLimbs(weight: number): void {
+    const joint = (n: string): Vector3 | null => {
+      const j = this.skeleton.get(n);
+      if (!j) return null;
+      j.computeWorldMatrix(true);
+      return j.getAbsolutePosition().clone();
+    };
+    const turn = (bone: string, far: string, radius: number): void => {
+      const a = joint(bone);
+      const b = joint(far);
+      if (!a || !b) return;
+      const d = b.subtract(a);
+      const len = d.length();
+      if (len < 1e-3) return;
+      d.scaleInPlace(1 / len);
+      // The way it points along the ground; one standing straight up or down goes out from the chest.
+      const flat = new Vector3(d.x, 0, d.z);
+      if (flat.length() < 0.1) {
+        const chest = joint('spine_02') ?? this.pelvis.getAbsolutePosition();
+        flat.set(a.x - chest.x, 0, a.z - chest.z);
+        if (flat.length() < 0.02) flat.set(1, 0, 0);
+      }
+      flat.normalize();
+      const over = { x: a.x + flat.x * len * 0.9, y: a.y + 0.25, z: a.z + flat.z * len * 0.9 };
+      const hit = this.world.raycast(over, { x: 0, y: -1, z: 0 }, LAY_REACH);
+      // No floor there (over an edge): it hangs. A floor that starts higher than the joint (a wall, a crate) counts as level.
+      const fall = hit ? Math.max(-0.1, Math.min(len, a.y - (over.y - hit.dist + radius))) : len;
+      const down = Math.min(0.98, Math.max(-0.98, fall / len));
+      const want = flat.scale(Math.sqrt(1 - down * down));
+      want.y = -down;
+      Quaternion.FromUnitVectorsToRef(d, want, TMP.arc);
+      const node = this.skeleton.get(bone)!;
+      this.space.setRot(node, this.carried(TMP.arc).multiply(this.space.rot(node)), weight);
+    };
+    for (const [root, mid, end, midRadius, endRadius] of LIMBS) {
+      turn(root, mid, midRadius);
+      turn(mid, end, endRadius);
+    }
+  }
+
+  /** The skeleton root back where the body died (a body laid down after all: GameView.dropTier); where its hips are now. */
+  letGo(): Vec3 {
+    const at = this.pelvis.getAbsolutePosition().clone();
+    this.dispose();
+    this.rootJoint.position.copyFrom(this.root0);
+    this.rootJoint.computeWorldMatrix(true);
+    return { x: at.x, y: at.y, z: at.z };
+  }
+
   /**
    * Pose the skeleton from the bodies (parents before children). Call every
    * frame after the physics step. Returns true when the ragdoll has just
@@ -198,12 +288,7 @@ export class Ragdoll {
       const r = part.body.rotation();
       const now = TMP.now.set(r.x, r.y, r.z, r.w);
       const delta = now.multiplyToRef(part.body0Inv, TMP.delta);
-      // Into skeleton space: S⁻¹·Δ·S on the linear parts (row vectors: v·toSpace⁻¹·Δ·toSpace).
-      Matrix.FromQuaternionToRef(delta, TMP.m);
-      this.fromSpace.multiplyToRef(TMP.m, TMP.m2);
-      TMP.m2.multiplyToRef(this.toSpace, TMP.m);
-      TMP.m.decompose(undefined, TMP.q);
-      this.space.setRot(part.bone, TMP.q.multiply(part.bone0), 1);
+      this.space.setRot(part.bone, this.carried(delta).multiply(part.bone0), 1);
       if (part.bone === this.pelvis) {
         const t = part.body.translation();
         const at = new Vector3(this.pelvisLocal.x, this.pelvisLocal.y, this.pelvisLocal.z).applyRotationQuaternion(now).add(new Vector3(t.x, t.y, t.z));
@@ -222,12 +307,8 @@ export class Ragdoll {
     const torso = this.parts[0]?.body.linvel();
     const speed = torso ? Math.hypot(torso.x, torso.y, torso.z) : 0;
     // Slow is only "at rest" on something: at the top of a jump pad's arc a body barely moves for a moment, and it
-    // must fall on, not take the settle damping (a slow drift down) or freeze in mid-air. One short ray, only when slow.
-    const onGround = () => {
-      const t = this.parts[0]?.body.translation();
-      return !t || !!this.world.raycast({ x: t.x, y: t.y, z: t.z }, { x: 0, y: -1, z: 0 }, 0.75);
-    };
-    if (!this.settled && age > 0.6 && speed < 0.8 && onGround()) {
+    // must fall on, not take the settle damping (a slow drift down) or freeze in mid-air. The ray only when slow.
+    if (!this.settled && age > 0.6 && speed < 0.8 && this.grounded) {
       this.settled = true;
       for (const p of this.parts) {
         p.body.setLinearDamping(3);
@@ -243,7 +324,7 @@ export class Ragdoll {
       }
     }
     // Its time runs out only once it has slowed: a body still tumbling down a slope rolls on (to maxSeconds at most).
-    const still = speed < RAGDOLL_BUDGET.stillSpeed && onGround();
+    const still = speed < RAGDOLL_BUDGET.stillSpeed && this.grounded;
     // Landed and lying still a moment: it is down, frozen now (the limbs have stopped too: none faster than a crawl).
     const resting = this.settled && speed < RAGDOLL_BUDGET.restSpeed && this.parts.every((p) => {
       const v = p.body.linvel();
@@ -254,10 +335,21 @@ export class Ragdoll {
     const rested = this.restSince >= 0 && (this.world.steps - this.restSince) / 60 >= RAGDOLL_BUDGET.restSeconds;
     const time = this.tier === 'full' ? RAGDOLL_BUDGET.fullSeconds : RAGDOLL_BUDGET.cheapSeconds;
     if (this.parts.every((p) => p.body.isSleeping()) || rested || (age > time && still) || age > RAGDOLL_BUDGET.maxSeconds) {
-      this.freeze();
+      this.lie();
       return true;
     }
+    if (this.tier === 'cheap' && this.settled) {
+      if (this.laidAt >= 0) this.layLimbs(1 - Math.exp((-LAY_RATE * (this.world.steps - this.laidAt)) / 60));
+      this.laidAt = this.world.steps;
+    }
     return false;
+  }
+
+  /** Down for good: a cheap body's limbs on the floor, then frozen. */
+  lie(): void {
+    if (this.frozen) return;
+    if (this.tier === 'cheap') this.layLimbs(1);
+    this.freeze();
   }
 
   /** Whether `body` is one of this ragdoll's capsules. */
