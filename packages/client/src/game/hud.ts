@@ -22,7 +22,7 @@ const HOLD_RING_LEN = 2 * Math.PI * HOLD_RING_R;
 import { reduceFlashing } from './reduceFlashing.ts';
 import { hintKey, ownKey } from './keyBindings.ts';
 import { EYE_BOX, eyeBoxShade, stepScopeFade } from './scopeFeel.ts';
-import { altHint } from './altHint.ts';
+import { altHint, altWord } from './altHint.ts';
 import { feedLines } from './feedLimit.ts';
 import { insigniaSvg } from './insigniaSvg.ts';
 import { stripHtml, type Strip, type StripSeat, type StripTeam } from './fourStrip.ts';
@@ -959,7 +959,11 @@ export class Hud {
     // A melee weapon's barrel loaded from a reserve (the Battle Axe): the counter shows its loads and shells.
     const barrel = !!def && def.magazine === 0 && !!altDef?.reload;
     const altText = alive && def ? altHint(def, owned.get(held)?.[2] ?? 0, (a) => this.keyOf(a)) : '';
-    if (this.altEl.textContent !== altText) this.altEl.textContent = altText;
+    if (this.altEl.textContent !== altText) {
+      this.altEl.textContent = altText;
+      // (In a phone's quarter, in one word: style.css.)
+      this.altEl.dataset.short = altText && altDef ? altHint({ ...def!, alt: { ...altDef, label: altWord(altDef.label), ...(altDef.first ? { first: altWord(altDef.first) } : {}) } }, owned.get(held)?.[2] ?? 0, (a) => this.keyOf(a)) : '';
+    }
     // (Two and four players: its rounds stay up, as a small number; what the second trigger does comes with the weapon's name.)
     const altLeft = alive && altDef?.ammo === 'own' && !barrel && !altDef.first ? String(owned.get(held)?.[2] ?? 0) : '';
     if ((this.altEl.dataset.left ?? '') !== altLeft) this.altEl.dataset.left = altLeft;
