@@ -7,6 +7,12 @@ built with MapMaker's own steps on the copy that holds the [new layout inside](.
 ([`draft-chapel-outside.json`](../../map-briefs/st_johns/draft-chapel-outside.json), 25 steps). **Nothing is placed yet: it
 waits for the owner's word on the pictures.**
 
+**In work since 17:40 UTC, 24 December:** the owner finds the two corner turrets "just thrown on the corner" and wants a tile that
+is the building's own rounded corner, with its roof and battlements. It is being built, in two versions to choose from. Until
+then the pictures below are those of 16:50 UTC. Three things are built already and not in them yet: the rose window hangs higher
+in its arch, as in the approved picture; the rear door has a pointed stone front instead of a little gable; and the window in
+the side door's place lets nobody through any more (the owner's word, oversight list, 17:11 UTC).
+
 ![The approved picture, the map today and the new outside](1-approved-angle.jpg)
 
 The brick house behind looks different because this copy also holds the refresh of the map's first buildings, which waits
@@ -20,8 +26,8 @@ Same places, same light on both maps. Each was looked at.
 |---|---|
 | [1-approved-angle.jpg](1-approved-angle.jpg) | the approved picture, the map today and the new outside, from the picture's angle, at 9:30 in the morning |
 | [2-eye-level.jpg](2-eye-level.jpg) | from the walk, straight before the rear door, from the road, from the lawn and from above, today and new |
-| [3-side-door.jpg](3-side-door.jpg) | the closed side door from both sides, and along the right aisle toward it |
-| [4-details.jpg](4-details.jpg) | from near: a turret, the rear door under its hood, the rose window in its arch, the roof round the corner, the gable where two roofs meet, the altar inside |
+| [3-side-door.jpg](3-side-door.jpg) | the closed side door and the barred window in its place, from both sides, and along the right aisle toward it |
+| [4-details.jpg](4-details.jpg) | from near: a turret, the rear door in its pointed front, the rose window in its arch, the roof round the corner, the gable where two roofs meet, the altar inside |
 | [5-low.jpg](5-low.jpg) | the same on Low, as a phone draws it |
 | [6-morning.jpg](6-morning.jpg) | the rear at 9:30 in the morning; at 3 pm it lies in its own shade |
 
@@ -33,7 +39,7 @@ Same places, same light on both maps. Each was looked at.
    meet, a sloping gable with a pale stone coping divides them.
 
 Small ones: the buttresses' slopes sit lower and the turrets' slits higher than in the picture, so that nobody can climb onto
-the roof by them. The windows are the chapel's own, as everywhere on its ground floor.
+the roof by them. The windows are the chapel's own, as everywhere on its ground floor; the one in the side door's place has bars.
 
 ## What was built
 
@@ -42,11 +48,11 @@ the roof by them. The windows are the chapel's own, as everywhere on its ground 
 | Corner turrets | two, eight-sided, 6.4 m high (the front towers stand 14.4 m), the same battlements, solid, no way in |
 | Roof | red tiles over the whole low part, folded round both corners, over the ends of both aisles; pale eaves |
 | Buttresses | six stepped ones round the low part, two on the end wall that climb to its battlements |
-| Rose window | the same window over the altar; outside a wheel 5 m wide in a pointed arch of pale stone, 8.7 m wide and 8.9 m high |
-| Rear door | the one door in the middle, now with a pointed hood and a step level with the walk |
-| Side door | gone: the aisle's own stonework, and a window like its neighbours |
+| Rose window | the same window over the altar; outside a wheel 5 m wide that hangs clear in a pointed arch of pale stone, 8.7 m wide: its middle at 43 % of the arch's height over the roof, 0.6 m of wall under it |
+| Rear door | the one door in the middle, in a pointed stone front of two steps, 2.3 m wide, its tip under the eaves, and a doorstep level with the walk. From inside it is the round door it was |
+| Side door | gone: the aisle's own stonework, and a window like its neighbours with four iron bars |
 
-Everything is our own: three tiles, one window and two set pieces any map can use, and three new choices on the chapel's altar
+Everything is our own: four tiles, one window and two set pieces any map can use, and three new choices on the chapel's altar
 bay. Four patches hold them with their tests:
 [`chapel-roof-tiles`](../../map-briefs/st_johns/patches/chapel-roof-tiles.patch),
 [`chapel-rose-arch`](../../map-briefs/st_johns/patches/chapel-rose-arch.patch),
@@ -57,8 +63,12 @@ bay. Four patches hold them with their tests:
 
 - Today it is an open archway without a leaf, a trigger or a path: only lawn lies before it. In its place stands a wall with
   a window; no opening, trigger, path or way of the bots leads to it any more.
-- The new window has a frame and no glass, like every ground-floor window of the chapel today. A player can climb through
-  it, as through the others. If it should keep people out, glass is one choice in MapMaker.
+- The new window looks like every ground-floor window of the chapel: the same frame, no glass. Four iron bars stand in it, the
+  widest gap 57 cm; the smallest player is 62 cm wide. **Nobody gets through, from either side:** 0 of 1,782 tries for each of the
+  three body sizes (walking, sprinting, jumping, jumping with the legs tucked, crouching, crawling, rolling, dodging and sliding
+  at it, from both sides, along its whole width, straight and on a slant). With everything gone that can break it is the same 0:
+  there is no glass, and nothing breaks the bars. The same tries at the same window without bars let 420 small, 398 standard and
+  201 large bodies through, so a gap would have shown. Shots pass between the bars. The chapel's other windows stay as they are.
 - Closing it costs a little way: over all 1,888 ways from the starts to the flags, hills, pickups and mounted guns 0.8 m on
   average. 79 of them grow by more than 5 m; the rocket launcher in the middle aisle is 10 m farther away (176 to 186 m on
   average). Against the map of today the average way grows by 0.45 m. Flag to flag stays 257.73 m both ways.
@@ -97,7 +107,8 @@ kinds of prop stand exactly at the limit until DeVarne's rooms land.
 ## Not proven yet
 
 - What it draws on a phone: that is measured on the joined copy, by the session that counts for all four.
-- The 25 steps have run without a refusal through MapMaker's own step tool, not yet in the browser. That comes before a landing.
+- The 25 steps have run in the browser's MapMaker too and gave the same map as the step tool (17:42 UTC). The corner tiles come
+  after that; they are run there again.
 - The new pieces have no pictures in MapMaker's palette yet, and the test that compares every map's faces (`paintLooks.test.ts`)
   needs its numbers written anew; both happen when the pieces land, together with their three steps on the coverage map
   ([`steps-chapel-outside-coverage.json`](../../map-briefs/st_johns/steps-chapel-outside-coverage.json)).

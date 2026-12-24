@@ -49,6 +49,7 @@ picture camera). Pictures for the owner: High and Low, the same eye, target, ang
 | `doors.mts` | from which spots a player opens which automatic doors | `… doors.mts <tree> <map> out.json x0 x1 z0 z1 y` | 1 min |
 | `climb.mts` | how high bodies get that run and jump at a building from the ground, and by which path | `RND=<n> … climb.mts <tree> <map> <size> x0 x1 z0 z1 [bodies] [seconds]` | 20 s for 60 bodies |
 | `ledges.mts` | can anybody climb up by a buttress, a sill or a turret: 180 aimed tries at every place | `PLACES=places.json SEEN=1 … ledges.mts <tree> <map> <size> [names …]` (form: `places-chapel-ledges.json`) | 10 to 20 s a place |
+| `squeeze.mts` | can a body get through an opening it shouldn't (a barred window, a gap in a fence): eleven ways of moving, from both sides; run it once where the opening is open, to see that it would notice | `DAMAGED=1 … squeeze.mts <tree> <map> <size> x y z <x\|z> <half its width> [seconds]` (`DAMAGED=1`: everything that can break is gone) | 40 s |
 
 `places-chapel-front.json`, `places-chapel-rear.json`, `places-chapel-outside.json` and `places-pryce.json` (Harlan Pryce, 49 places) show the form of a places file. A body: small 0.62 m wide, standard 0.80,
 large 0.94 (2.12 m tall); a step 0.3 m; bots want 2.0 m clear in a straight gap. Check breakable furniture too: it isn't in

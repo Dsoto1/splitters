@@ -10,7 +10,7 @@ lists). Each building is a landing of its own, with pictures to the owner first.
 | Building | Can start now | Waits |
 |---|---|---|
 | **The Sentinel Chapel** | on main's map since 24 December, 05:22 UTC (`adf661a1fe`, `CHAPEL_PIECES.md`); **after the owner's playtest a new inside and an outside after the picture they approved, both drafted and checked** (`draft-chapel-layout.json`, `draft-chapel-outside.json`; pages [inside](../../verify/2026-12-24-chapel-layout/README.md), [outside](../../verify/2026-12-24-chapel-outside/README.md)) | the owner's yes to placing them, asked for by lane B's lead; publishing the map, which is the owner's |
-| **The map's first buildings:** the old red church, the hall and the health centre south of Tamarack Street, the neighbourhood houses (owner, 23 December, 20:14 UTC: a simple refresh, with room for touches that serve play) | drafted, checked and photographed: nine buildings and a belfry with MapMaker's Build tool, no new piece (`OLD_BUILDINGS.md`), every room equipped. **The owner has approved the look of all nine** (23 December, 23:49 UTC). They land with the lighter cadet rooms, five lists in one (`CAPACITY.md`) | the owner's answer on the placement, asked for by the lead; the pieces' landing |
+| **The map's first buildings:** the old red church, the hall and the health centre south of Tamarack Street, the neighbourhood houses (owner, 23 December, 20:14 UTC: a simple refresh, with room for touches that serve play) | drafted, checked and photographed: nine buildings and a belfry with MapMaker's Build tool, no new piece (`OLD_BUILDINGS.md`), every room equipped. **The owner has approved the look of all nine** (23 December, 23:49 UTC). They land with the lighter cadet rooms, five lists in one (`CAPACITY.md`). **On placing them: not yet** (24 December, 16:37 UTC) | the pieces on main; all five lists with the rectory's mended windows (Architecture) replayed together in the browser, furnished; the early hits before the brick house; the same views on a real phone |
 | **Harlan Pryce and Ravelstone** | a new middle as one set piece, drafted: round arch, band of small windows, bay window, two round towers, straight stairs, and on every floor an officer's home, an office and a washroom; the low west wing with its arches; windows on both blank ends. All of it is one list (`draft-pryce-hall.json`, `HALL_PIECES.md`), checked and photographed. **The owner has approved the look as pictured** (24 December, 00:40 UTC). Twelve double walls it had left out are back | the owner's word on three double walls that would cut its offices in two; the placement, a decision of its own |
 | **DeVarne** | **its three office floors and its cadets' floor, fully furnished:** thirteen offices, each with a purpose of its own, paintings in six halls; 18 steps, tried on a copy (`draft-devarne-rooms.json`, `CAPACITY.md`). Its entrance is the Architecture session's. The brick walk across its court (drafted, held); paired windows on the north end | the owner's look at the pictures; Harlan Pryce, which lands first |
 | **Wexcombe, clock tower, Coldbrook Gate** | windows on the blank east end (1 step, tried); a mended edge at the clock tower's landing; planting along the street | nothing that matters: the sunk mess hall is there already, with its piers, timber ceiling, long tables and fireplace |
@@ -45,11 +45,11 @@ The first does not shut out the second: a room chosen this way can become a fit-
 
 ## What the map can still carry
 
-Counted after every landing on one copy (24 December, 17:01 UTC; `CAPACITY.md` has every row and what each landing holds):
+Counted after every landing on one copy (24 December, 17:36 UTC; `CAPACITY.md` has every row and what each landing holds):
 
 | | Today, with the chapel | **1.** The first buildings, furnished, with the lighter cadet rooms | **2.** The chapel's new inside and outside | **3.** Harlan Pryce | **4.** DeVarne furnished | Limit |
 |---|---|---|---|---|---|---|
-| Solid blocks | 2,997 | 2,840 | 2,836 | 2,837 | **2,779** | 3,000 |
+| Solid blocks | 2,997 | 2,840 | 2,834 | 2,835 | **2,777** | 3,000 |
 | Props | 1,494 | 1,415 | 1,414 | 1,444 | **1,491** | 1,500 |
 | Kinds of prop | 120 | 120 | 120 | 120 | **117** | 120 |
 | Lights | 191 | 210 | 210 | 216 | **216** | 256 |

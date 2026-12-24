@@ -157,7 +157,7 @@ today as well, single and 12 cm thick. To a bullet they are what a pair is: one 
 |---|---|
 | Double partitions, by the Capacity session's own script | 93 of 96, no half left over |
 | Bodies in three sizes between 49 places in the hall | 14,112 of 14,112 arrive |
-| All ways on the finished map | 1,888 of 1,888, every one as long as without them |
+| All ways on the finished map | 1,888 of 1,888, every one to the centimetre as long as with the piece as it was, without these walls |
 | Map check, traps for bots | 3 known notes, 0 traps |
 | Tests of the pieces (barracks, part index, rooms, treads, expanding, lighter rooms, slim doors) | 97 of 97 in nine files |
 

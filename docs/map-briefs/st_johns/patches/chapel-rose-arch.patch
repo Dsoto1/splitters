@@ -1,8 +1,8 @@
 diff --git a/content/kitprops/window.json b/content/kitprops/window.json
-index 392056023f..bd69ca033c 100644
+index 3920560..92e7b56 100644
 --- a/content/kitprops/window.json
 +++ b/content/kitprops/window.json
-@@ -426,2 +426,66 @@
+@@ -426,2 +426,67 @@
        ]
 +    },
 +    {
@@ -28,6 +28,7 @@ index 392056023f..bd69ca033c 100644
 +        "radius": 2,
 +        "outer": 2.5,
 +        "centre": 3.05,
++        "outerCentre": 4.25,
 +        "spokes": 12,
 +        "pane": [
 +          0.225,
@@ -70,7 +71,7 @@ index 392056023f..bd69ca033c 100644
 +      ]
      }
 diff --git a/docs/CONTENT_PIPELINE.md b/docs/CONTENT_PIPELINE.md
-index c0c14daec2..92318a98e7 100644
+index c0c14da..92318a9 100644
 --- a/docs/CONTENT_PIPELINE.md
 +++ b/docs/CONTENT_PIPELINE.md
 @@ -1291,3 +1291,4 @@
@@ -80,7 +81,7 @@ index c0c14daec2..92318a98e7 100644
 +petals in a ring of dressed stones under a tall pointed arch, 8.8 × 9 m: a great chapel's end wall), `kit.table.altar` (altar and reredos), `kit.cabinet.organ`, `kit.cabinet.trophy`,
  `kit.sign.crest_floor` / `kit.sign.crest_wall` (the game's own crest: a shield, two gold stars on royal purple over a
 diff --git a/packages/shared/test/kitProps.test.ts b/packages/shared/test/kitProps.test.ts
-index 6c93fee1cd..62c212b3c5 100644
+index 6c93fee..62c212b 100644
 --- a/packages/shared/test/kitProps.test.ts
 +++ b/packages/shared/test/kitProps.test.ts
 @@ -69,2 +69,4 @@
@@ -89,19 +90,20 @@ index 6c93fee1cd..62c212b3c5 100644
 +  'kit.window.rose_arch',
    // The dome kit's ring trims: mouldings 0.2 m proud of the drum's wall, which is what collides.
 diff --git a/tools/content/kit/campus.mjs b/tools/content/kit/campus.mjs
-index 4292b1c7bc..6e9cb18cf8 100644
+index 4292b1c..6a0d6a4 100644
 --- a/tools/content/kit/campus.mjs
 +++ b/tools/content/kit/campus.mjs
 @@ -158,2 +158,3 @@
    if (g.shape === 'rose' && g.ring === 'deep') return deepRoseMesh(seed, size, g, look, level);
 +  if (g.shape === 'rose_arch') return archedRoseMesh(seed, size, g, look, level);
    const [w, hs, d] = size;
-@@ -329,2 +330,166 @@
+@@ -329,2 +330,168 @@
  
 +/**
 + * The Rose Window in an Arch (`shape: "rose_arch"`, a great chapel's end wall seen from its garden): from inside (−z)
 + * the Rose Window as it is (`radius` its ring's, `centre` its middle over the foot; `pattern`: the rose whose panes it
-+ * repeats), from outside (+z) a wider wheel (`outer`) of twelve petals deeper in the stone, as a splayed window has it:
++ * repeats), from outside (+z) a wider wheel (`outer`; `outerCentre` its own middle over the foot, higher where a roof leans
++ * against the wall) of twelve petals deeper in the stone, as a splayed window has it:
 + * raised spokes from a round boss, a round moulding, a ring of dressed stones of two lengths, and round it all a tall
 + * pointed arch in two steps on straight legs (`arch` { inside: half its clear width, band, spring, rise }), its foot on
 + * whatever roof or ledge is below. `wall`: how thick the wall between the two faces is; the wall is solid behind it.
@@ -114,8 +116,8 @@ index 4292b1c7bc..6e9cb18cf8 100644
 +  const fleck = (look.fleck ?? '#b8862b,#8e2a2a,#3d7a46').split(',').map((c) => hex(c.trim()));
 +  const lead = hex(look.lead ?? '#26282c');
 +  const stone = hex(look.stone ?? '#d6d0c2');
-+  const [cy, band, spokes] = [g.centre, g.surround, g.spokes ?? 12];
-+  let R = g.radius;
++  const [band, spokes] = [g.surround, g.spokes ?? 12];
++  let [R, cy] = [g.radius, g.centre];
 +  const zw = (g.wall ?? 0.5) / 2;
 +  let Rg = R - band;
 +  const seg = level === 0 ? 32 : level === 1 ? 16 : 12;
@@ -169,6 +171,7 @@ index 4292b1c7bc..6e9cb18cf8 100644
 +
 +  // ---- from outside: the wider wheel, its glass a hand's breadth behind its round moulding
 +  R = g.outer ?? R;
++  cy = g.outerCentre ?? cy;
 +  Rg = R - band;
 +  const zg = zw + 0.05;
 +  const zm = zw + 0.17;
@@ -264,7 +267,7 @@ index 4292b1c7bc..6e9cb18cf8 100644
 +
  // >>> great window
 diff --git a/tools/content/test/kitprops.test.mjs b/tools/content/test/kitprops.test.mjs
-index 1165805dae..8de3a699b0 100644
+index 1165805..8de3a69 100644
 --- a/tools/content/test/kitprops.test.mjs
 +++ b/tools/content/test/kitprops.test.mjs
 @@ -24,3 +24,3 @@
