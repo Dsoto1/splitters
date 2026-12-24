@@ -9,6 +9,9 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - Fixed: "Sentry up" and "… is full on your team" were shown to every player; now only to the one who built or asked.
 - New weapon: the Barrier Foam Cannon, a map pickup. It fires a glob of foam that swells into a waist-high wall and stops every shot, yours too, until somebody shoots it to pieces.
+- Fixed: in a match without bots, friends who came by your invite link all landed on your side, with nobody to play against. The sides stay even now, and Breakthrough begins with your first friend.
+- Fixed: with two or more players at the host's screen, a change of map could set them against each other, or leave one of them without a place, when a friend was back first. They sit down first now, together.
+- Fixed: standing on a walkway behind a low rail (Express Lobby's, across the atrium) no longer says you are outside the play area and puts you back.
 - Fixed: with three or four players on one screen, the lower views sometimes had no health, rounds or frame for the whole match.
 - Big rocks no longer show their dark spots as a repeating pattern (Medium and High).
 - Fixed: on Medium and High, small spots of sun no longer show on the floor inside a closed room, where light slipped through hair cracks at the top of a wall.
