@@ -1869,6 +1869,8 @@ brief) plays by the default. King of the Hill
   straight: split over the ways, the hill was held 33 % of the time on the dev sample against 49 % going straight;
   gathering out of the hill's sight to retake it together, the side doing it held the hill 37 s to the other side's
   170 in the same matches.
+- **Elimination's hunt** (`ElimMode.botGoal`): from 30 s into a round each bot goes for the nearest enemy left, running and
+  keeping to it (`push`): rounds that end on the clock or in a draw 14 → 1 %, a round 81 → 54 s (docs/bots/2026-12-24-elim-hunt.md).
 - **Breakthrough's playbook** (the owner's brief for Iron Coast; the mode is `core.breakthrough`, its bot logic in
   `sim/modes/breakthrough.ts`): the attackers spread over the sector's ways on any length of trip (a main push,
   flankers and a recon pair), every style but Arena's bounds cover to cover up the beach from 12 m (`bound: 'all'`),
