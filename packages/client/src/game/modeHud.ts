@@ -400,9 +400,9 @@ export class ModeHud {
     return this.mode === 'core.bomb' || this.mode === 'core.breakthrough' ? (attack ? 'Attack' : 'Defend') : null;
   }
 
-  /** News of the match itself: four players on one screen read it once, at the seam, from the first (false: say it here). */
+  /** News of the match itself: two or four players on one screen read it once, at the seam, from the first (false: say it here). */
   private once(text: string, seconds: number): boolean {
-    if (!this.hud.four) return false;
+    if (!this.hud.compact) return false;
     if (!this.first) this.hud.matchAlert(text, seconds);
     return true;
   }
@@ -549,7 +549,7 @@ export class ModeHud {
       }
     }
     if (md.bt) this.btFrame(md, parts, own, mark, eye);
-    this.hud.setModeStatus((this.hud.four ? own : parts).join(''));
+    this.hud.setModeStatus((this.hud.compact ? own : parts).join(''));
     // Below the status line, labels uncrowded (markerLayout.ts).
     this.hud.setModeMarkers(layoutMarkers(markers, { below: this.hud.modeStatusBottom() }));
   }

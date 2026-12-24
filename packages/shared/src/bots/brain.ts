@@ -162,6 +162,10 @@ export interface NoiseView {
   shot?: boolean;
   /** Gunfire: the shot's loudness (notice.ts LOUD; 1 a rifle's; absent 1): a quiet one gives the shooter away at once only close. */
   loud?: number;
+  /** Gunfire from a mount's seat: the height of what the mount stands on (its gun may be 4 m over it: where a bot goes to look is down there). */
+  floor?: number;
+  /** And the mount's own hull, no wall between its gun and an ear. */
+  hull?: Parameters<PhysicsWorld['lineOfSight']>[2];
 }
 
 /**
@@ -5059,9 +5063,9 @@ export class BotBrain {
   /**
    * A sound `d` m off (its range `range`; `lift` m over `at`: a step's feet to its chest, a shot's eye 0, an engine or a blast on the ground 1) heard past
    * THROUGH_GLASS.wall of its range: heard if the line from its ear to it is
-   * clear (glass on it: within THROUGH_GLASS.hear of the range), not through a wall. One or two rays.
+   * clear (glass on it: within THROUGH_GLASS.hear of the range), not through a wall. One or two rays. `hull`: the vehicle the gun is on, never such a wall.
    */
-  private hearsThrough(view: BotWorldView, at: Vec3, d: number, range: number, lift: number): boolean {
+  private hearsThrough(view: BotWorldView, at: Vec3, d: number, range: number, lift: number, hull?: NoiseView['hull']): boolean {
     const me = view.self.pos;
     const ear = this.earAt;
     ear.x = me.x;
@@ -5071,7 +5075,7 @@ export class BotBrain {
     to.x = at.x;
     to.y = at.y + lift;
     to.z = at.z;
-    if (!view.physics.lineOfSight(ear, to)) return false;
+    if (!view.physics.lineOfSight(ear, to, hull)) return false;
     return d <= range * THROUGH_GLASS.hear || !view.physics.glassPanes || !view.physics.glassBetween(ear, to);
   }
 
@@ -6725,7 +6729,7 @@ export class BotBrain {
     // Hearing: gunfire and explosions from enemies we can't see.
     if (view.noises?.length && !best) {
       const hostile = slotsOf(view.others);
-      let loud: { pos: Vec3; tick: number; d: number } | null = null;
+      let loud: { pos: Vec3; tick: number; d: number; floor?: number } | null = null;
       // Through a wall or glass a sound carries less far (notice.ts THROUGH_GLASS): one heard only past THROUGH_GLASS.wall of its range
       // (the nearest such, when nothing nearer is heard plainly) is checked with a ray from its ear, once a look.
       const walls = BOT_SWITCHES.glass;
@@ -6743,9 +6747,9 @@ export class BotBrain {
           }
           continue;
         }
-        if (!loud || d < loud.d) loud = { pos: n.pos, tick: n.tick, d };
+        if (!loud || d < loud.d) loud = { pos: n.pos, tick: n.tick, d, floor: n.floor };
       }
-      if (!loud && far && this.hearsThrough(view, far.pos, farD, far.range, far.shot ? 0 : 1)) loud = { pos: far.pos, tick: far.tick, d: farD };
+      if (!loud && far && this.hearsThrough(view, far.pos, farD, far.range, far.shot ? 0 : 1, far.hull)) loud = { pos: far.pos, tick: far.tick, d: farD, floor: far.floor };
       // A fight plenty of the side are already in (four or more within 12 m of it) is theirs, unless it's close. (At every
       // match size since 2026-12-11's fix 3; before, only in big matches, and a shot pulled in everyone in earshot.)
       if (loud && loud.d > 18) {
@@ -6762,7 +6766,7 @@ export class BotBrain {
       if (loud && (!this.heard || loud.tick > this.heard.tick + TICK_RATE) && (!due || loud.tick > due.tick + TICK_RATE)) {
         // Roughly where it came from (hearing isn't exact).
         const err = Math.min(4, loud.d * 0.08);
-        const p = view.nav.closestPoint({ x: loud.pos.x + (this.rng() * 2 - 1) * err, y: loud.pos.y + 0.5, z: loud.pos.z + (this.rng() * 2 - 1) * err }, { x: 3, y: 3, z: 3 });
+        const p = view.nav.closestPoint({ x: loud.pos.x + (this.rng() * 2 - 1) * err, y: (loud.floor ?? loud.pos.y) + 0.5, z: loud.pos.z + (this.rng() * 2 - 1) * err }, { x: 3, y: 3, z: 3 });
         if (p) {
           // Close by, at once (as a shot at it is); further off, after its own news delay (fix 3).
           const wait = loud.d < NEWS_NOW_RANGE ? 0 : this.newsTicks(tick, this.alertSlowness(tick, loud.d));

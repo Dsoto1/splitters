@@ -1,0 +1,11 @@
+/** A plan of a map around a ground: M main area, o the ground that turns, x other navmesh, # something 0.3 to 2.5 m high there, . floor without navmesh, blank nothing. */
+import { readFileSync } from 'node:fs';
+import { DEFAULT_RULES, initPhysics, loadMap } from '/home/user/wt-rail/packages/shared/src/index.ts';
+import { Match, initNavigation } from '/home/user/wt-rail/packages/shared/src/match.ts';
+await initPhysics(); await initNavigation();
+const [id, X, Y, Z, R, S] = [process.argv[2]!, ...process.argv.slice(3).map(Number)] as any;
+const r = loadMap(readFileSync(`/home/user/wt-rail/maps/${id}.json`, 'utf8')) as any; const m = new Match(r.map, { ...DEFAULT_RULES['core.deathmatch'] } as any, 1) as any;
+const w = m.nav.routesNow(), toMain = m.nav.toMainNow(); const poly = (x: number, y: number, z: number) => m.nav.nearestPoly({ x, y: y + 0.5, z }, { x: 0.1, y: 1.6, z: 0.1 });
+const g = w.comp[m.nav.nearestPoly({ x: X, y: Y + 0.5, z: Z }, { x: 0.6, y: 1.2, z: 0.6 })?.index];
+console.log(id, 'bounds', JSON.stringify(r.map.bounds), 'ground', g);
+for (let z = Z - R; z <= Z + R; z += S) { let l = ''; for (let x = X - R; x <= X + R; x += S / 2) { const s = poly(x, Y, z); if (s) { l += w.comp[s.index] === g ? 'o' : toMain[s.index] === 1 ? 'M' : 'x'; continue; } const d = m.physics.raycastWorld({ x, y: Y + 2.4, z }, { x: 0, y: -1, z: 0 }, 8); l += typeof d !== 'number' || d >= 8 ? ' ' : d < 2.1 ? '#' : '.'; } console.log(String(z.toFixed(0)).padStart(5), l); }

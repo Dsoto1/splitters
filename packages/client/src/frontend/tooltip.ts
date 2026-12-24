@@ -1,9 +1,21 @@
 /**
  * Contextual help: anything with `data-tip` (the (i) marks in menus) shows its
  * text in a floating card while hovered or focused. One card for the page, kept
- * on top of scrolling panels so it is never clipped.
+ * on top of scrolling panels so it is never clipped. It stands beside what it is
+ * about; over it where that asks for it (`data-tip-side="above"`: beside it lies
+ * the screen's main button).
  */
 let card: HTMLDivElement | null = null;
+
+/** Where a card of `w` × `h` goes for what stands at `r`, in a window of `vw` × `vh`: its left and top edges. */
+export function tipPlace(r: Pick<DOMRect, 'left' | 'right' | 'top' | 'width' | 'height'>, w: number, h: number, vw: number, vh: number, above = false): [x: number, y: number] {
+  // Over it, where asked to and there is room for it.
+  if (above && r.top - h - 10 >= 8) return [Math.max(8, Math.min(vw - w - 8, r.left + r.width / 2 - w / 2)), r.top - h - 10];
+  // Beside the mark, preferring its left (the setup panel sits on the right), inside the window.
+  let x = r.left - w - 10;
+  if (x < 8) x = Math.min(vw - w - 8, r.right + 10);
+  return [x, Math.max(8, Math.min(vh - h - 8, r.top + r.height / 2 - h / 2))];
+}
 
 export function installTooltips(root: HTMLElement = document.body): void {
   if (card) return;
@@ -16,13 +28,7 @@ export function installTooltips(root: HTMLElement = document.body): void {
     if (!t || !card) return hide();
     card.textContent = t.dataset.tip ?? '';
     card.hidden = false;
-    const r = t.getBoundingClientRect();
-    const w = card.offsetWidth;
-    const h = card.offsetHeight;
-    // Beside the mark, preferring its left (the setup panel sits on the right), inside the window.
-    let x = r.left - w - 10;
-    if (x < 8) x = Math.min(window.innerWidth - w - 8, r.right + 10);
-    const y = Math.max(8, Math.min(window.innerHeight - h - 8, r.top + r.height / 2 - h / 2));
+    const [x, y] = tipPlace(t.getBoundingClientRect(), card.offsetWidth, card.offsetHeight, window.innerWidth, window.innerHeight, t.dataset.tipSide === 'above');
     card.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
   };
   const hide = () => card && (card.hidden = true);
