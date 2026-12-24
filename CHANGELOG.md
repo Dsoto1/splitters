@@ -7,6 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Signed in while our server can't be reached: your level and everything you unlocked stay, instead of showing as a new player's until the next visit.
+- A Story mission won without a connection reaches your account as soon as there is one again, so your other devices have the next mission too.
 - Fixed: "Sentry up" and "… is full on your team" were shown to every player; now only to the one who built or asked.
 - New weapon: the Barrier Foam Cannon, a map pickup. It fires a glob of foam that swells into a waist-high wall and stops every shot, yours too, until somebody shoots it to pieces.
 - The low walls along the roofs of brick, shop, plaster, hull, glass and neon buildings are solid now: they stop shots and hold a player lying flat, as they always looked. They are open where a ladder, a bridge, a plank or a lift leads onto the roof (Riot Junction, Neon Spire, Maple Court).
@@ -17,6 +19,10 @@ made only on a commit that passed CI on a check branch.
 - Fixed: with three or four players on one screen, the lower views sometimes had no health, rounds or frame for the whole match.
 - Big rocks no longer show their dark spots as a repeating pattern (Medium and High).
 - Fixed: on Medium and High, small spots of sun no longer show on the floor inside a closed room, where light slipped through hair cracks at the top of a wall.
+- Two players on one screen: the clock, scores, players alive, the objective and the match's news stand once on the line between the views. Each view keeps its badge, minimap, kill feed, health and rounds, and the map button now steps through minimap, big map and nothing for each player.
+- Two players can play side by side: "Two players" in Options → Display and, while two play, in the pause menu. Automatic keeps top and bottom, and stands them side by side in a window more than twice as wide as it is high.
+- Split screen: the other players' scopes have the first player's distance marks and each gun's own reticle.
+- Fix: with several players on one screen, Player 1's health and objective markers stay inside their own view, and a scope's range marks fit the view.
 - Four players on one screen: the clock, scores, players alive, the objective and the match's news stand once where the four views meet. Each view keeps a badge with the player's part (Rescue, Guard, their team), small health and rounds, and their own prompts and notices.
 - Fixed: in MapMaker, a picked Style Pack's name can be read, in full when pointed at: Use theme stands under it now, not beside it. In a narrow window, This mode only above the cards is no longer cut off.
 - Fixed: in MapMaker, taking a prop from Dress → Props no longer pushes the cards down under the pointer. Randomise stands above them from the start.
