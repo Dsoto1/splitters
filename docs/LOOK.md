@@ -1104,8 +1104,9 @@ whole frame afterwards, which paled them: fire turned cream, glows whitish.
 
 - **The way back.** On High the shader writes the colour that comes out of that step as the one it wants shown. The exact
   way back (`writtenFor`) cost 60 % of a frame with fire all over the view on a machine without a graphics card, a table
-  read instead nearly as much; the shader works out a sum of 18 terms fitted to it (`wayBack`), 2 to 5 % in that same
-  moment. The fit runs while the map loads, and again only when the level or the sky's grade has changed.
+  read instead nearly as much. The shader works out a sum of 18 terms fitted to it (`wayBack`), and only where
+  something is to be seen, for most of a flame's rectangle is empty: about 4 % of that same moment. The fit runs while
+  the map loads, and again only when the level or the sky's grade has changed.
 - **Nothing gets brighter.** What is written is never brighter than it was. A colour High can't show that bright is made
   darker as a whole, so its hue stays. A fire's pale core is aimed at paler, in its own hue: High shows that brighter.
 - **What warns doesn't get fainter.** Added light and layers one sees through are as bright as they were.
