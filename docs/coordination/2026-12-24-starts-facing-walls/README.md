@@ -1,5 +1,7 @@
 # Starts that look at a wall (START-FACES-WALL)
 
+**The rule changed at 12:47 UTC (af178bced): stairs, doors and breakables. See `the-six-questions.md`; the counts below are from before.**
+
 Counted by lane B's lead on 24 December 2026, main 01958a957, all 90 maps. Nothing is built.
 
 **How:** from each start's own place, at eye height (1.6 m), straight along the way it faces, to the first solid thing: blocks,
