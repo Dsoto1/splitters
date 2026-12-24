@@ -411,7 +411,8 @@ By choice:
   example." goes; numbers, names and unlocks are the game's own.
 
 **The finished build, 24 Dec 2026, 02:43 UTC** (labels within 1.25 px of the picture, edges within 0.75; on
-Match Setup the labels that count as right are 0.13 px off on average, the furthest 0.5 on the desktop and 0.6 on the phone):
+Match Setup the labels that count as right are 0.13 px off on average, the furthest 0.5 on the desktop and 0.6 on the phone; its two
+pictures once more at 03:47 UTC, on the last build with main merged in: the same):
 
 | Screen | Labels | Edges | The rest |
 |---|---|---|---|
