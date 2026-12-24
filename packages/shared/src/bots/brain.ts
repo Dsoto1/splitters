@@ -6976,8 +6976,7 @@ export class BotBrain {
   private readonly glanceOut = { yaw: 0, pitch: 0 };
 
   private lookAt(view: BotWorldView, p: Vec3, up: number): void {
-    const me = view.self;
-    const a = lookAngles({ x: me.pos.x, y: me.pos.y + STANCES[me.stance ?? 0].eye, z: me.pos.z }, { x: p.x, y: p.y + up, z: p.z });
+    const a = lookAngles(ownEye(view.self), { x: p.x, y: p.y + up, z: p.z });
     this.turnToward(a.yaw, a.pitch);
   }
 
@@ -8328,7 +8327,7 @@ export class BotBrain {
     if (this.knownMines.size) for (const id of this.knownMines) if (!mines.some((m) => m.id === id)) this.knownMines.delete(id);
     if (this.sightedMines.size) for (const id of this.sightedMines.keys()) if (this.knownMines.has(id) || !mines.some((m) => m.id === id)) this.sightedMines.delete(id);
     const me = view.self.pos;
-    const eye = { x: me.x, y: me.y + STANCES[view.self.stance ?? 0].eye, z: me.z };
+    const eye = ownEye(view.self);
     for (const m of mines) {
       if (m.ours || !m.lifts || this.knownMines.has(m.id)) continue;
       const d = horizontalDistance(me, m.pos);
