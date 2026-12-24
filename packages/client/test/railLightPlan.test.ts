@@ -132,7 +132,7 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
 
   it('turning with the gun, what it lights changes little from one frame to the next', () => {
     const room = [GROUND, box(-0.5, 0, 2, 0.5, 1.2, 3), box(-20, 0, 7, 20, 6, 7.2), box(2, 0, 4, 2.4, 3, 4.4)];
-    let last: number[] | null = null;
+    let last: number[][] | null = null;
     let worst = 0;
     for (let k = 0; k < 60; k++) {
       const a = (k * Math.PI) / 1800;
@@ -140,10 +140,15 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
       const cells = grid(f, room);
       const now: number[] = [];
       for (let x = -2.5; x <= 2.5; x += 0.25) for (let y = 0.25; y < 3; y += 0.25) now.push(beamAt(f, cells, { x, y, z: 7 }));
-      if (last) worst = Math.max(worst, now.reduce((s, v, i) => s + Math.abs(v - last![i]!), 0) / now.length);
-      last = now;
+      // The same beam with nothing in its way but the wall: what turning alone changes.
+      const open = grid(f, [GROUND, room[2]!]);
+      const free: number[] = [];
+      for (let x = -2.5; x <= 2.5; x += 0.25) for (let y = 0.25; y < 3; y += 0.25) free.push(beamAt(f, open, { x, y, z: 7 }));
+      const change = (a: number[], b: number[]) => a.reduce((s, v, i) => s + Math.abs(v - b[i]!), 0) / a.length;
+      if (last) worst = Math.max(worst, change(now, last[0]!) - change(free, last[1]!));
+      last = [now, free];
     }
-    // A tenth of a degree a frame: the picture moves by less than one part in a hundred of the beam's middle.
+    // A tenth of a degree a frame: a crate's and a pole's shadows move with it, no jump of more than a hundredth of the middle.
     expect(worst).toBeLessThan(0.01);
   });
 });

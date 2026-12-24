@@ -11,7 +11,7 @@ import type { GraphicsQuality } from './graphicsSettings.ts';
  * ends softly there. The lamps' shader reads the grid from the lamps' own table (no texture, no draw and no shadow pass
  * more), and `seenAt` is the same sum in TypeScript for the tests.
  */
-export const RAIL = {
+const LOOK = {
   /** Beams that light the world at once, by graphics tier; the page's own come first. */
   pool: { low: 2, medium: 2, high: 4 } as Record<GraphicsQuality, number>,
   /** A shared screen: at most this many in all. */
@@ -24,7 +24,11 @@ export const RAIL = {
   grid: 12,
   reach: 26,
   color: '#fff3dc',
-  intensity: 1.5,
+  intensity: 2.2,
+  /** Across: a bright middle (`core`, how tight) in a wide soft round (`spill`, full to `from` of the way to the edge). */
+  across: { core: 0.6, tight: 7, spill: 0.4, from: 0.4 },
+  /** Along: at this many metres it is down to half. */
+  fade: 12,
   /** Seconds for a beam to come up or go out when it gets or loses its place. */
   ease: 0.25,
   /** Reduce flashing: how bright, and how slowly it follows the gun and the wall it falls on. */
@@ -33,7 +37,16 @@ export const RAIL = {
   turn: 0.05,
   /** Facing a wall this near it turns itself down to `dim`; from `far` on it is at full strength (m). */
   near: { from: 1.2, to: 6, dim: 0.55 },
-} as const;
+};
+/** The prototype's numbers; `?railtune={"intensity":3}` tries others without a build. */
+export const RAIL = (() => {
+  try {
+    const q = typeof window === 'undefined' ? null : new URLSearchParams(window.location?.search ?? '').get('railtune');
+    return q ? { ...LOOK, ...(JSON.parse(q) as Partial<typeof LOOK>) } : LOOK;
+  } catch {
+    return LOOK;
+  }
+})();
 
 export const RAIL_TAN = Math.tan(RAIL.half);
 /** Texels a beam's grid takes: four numbers each, and a pixel reads one. */
@@ -144,11 +157,11 @@ const smooth = (a: number, b: number, x: number): number => {
 };
 
 /** How bright the beam is `r` of the way from its middle to its edge: a bright middle in a wide soft round. */
-export const beamAcross = (r: number): number => (r >= 1 ? 0 : 0.72 * Math.exp(-r * r * 7) + 0.28 * (1 - smooth(0.45, 1, r)));
+export const beamAcross = (r: number): number => (r >= 1 ? 0 : RAIL.across.core * Math.exp(-r * r * RAIL.across.tight) + RAIL.across.spill * (1 - smooth(RAIL.across.from, 1, r)));
 /** How bright it is `z` metres on: held back right at the gun, weaker with distance, out at its reach. */
 export const beamAlong = (z: number): number => {
   const w = Math.max(0, 1 - (z / RAIL.reach) ** 4);
-  return (smooth(0.15, 0.7, z) * w * w) / (1 + (z / 7) ** 2);
+  return (smooth(0.15, 0.7, z) * w * w) / (1 + (z / RAIL.fade) ** 2);
 };
 
 /** How much of the beam's light gets to `p` (0 to 1): what the lamps' shader works out for each pixel (railLight.ts). `cells`: packGrid's. */

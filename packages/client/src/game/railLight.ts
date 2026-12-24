@@ -56,7 +56,7 @@ const PBR_AFTER = 'preInfo.roughness=adjustRoughnessFromLightProperties(';
 const g = (x: number): string => (Number.isInteger(x) ? `${x}.` : `${x}`);
 
 /** The shader's half of the plan: seenAt, beamAcross and beamAlong for a lamp whose radius is negative (-1 - its beam). */
-const RAIL_GLSL = `
+const railGlsl = (): string => `
 float railSeen(sampler2D table,int beam,vec2 at,float here){
 const int N=${RAIL.grid};vec2 c=clamp((at*.5+.5)*float(N)-.5,vec2(0.),vec2(float(N)-1.001));ivec2 i=ivec2(c);vec2 f=c-vec2(i);
 int k=beam*N*N+i.y*N+i.x;vec4 w=texelFetch(table,ivec2(k%5,textureSize(table,0).y-${RAIL_ROWS}+k/5),0);
@@ -70,12 +70,12 @@ int beam=int(-l.vLightSpecular.a)-1;vec3 d=l.vLightDirection.xyz;vec3 to=p-l.vLi
 if(z>.05&&z<${g(RAIL.reach)}){vec3 r=normalize(cross(abs(d.y)>.99?vec3(1.,0.,0.):vec3(0.,1.,0.),d));vec3 u=cross(d,r);
 vec2 at=vec2(dot(to,r),dot(to,u))/(z*${g(RAIL_TAN)});float q=length(at);
 if(q<1.){float far=max(0.,1.-pow(z/${g(RAIL.reach)},4.));
-lit=railSeen(table,beam,at,1./z)*(.72*exp(-q*q*7.)+.28*(1.-smoothstep(.45,1.,q)))*smoothstep(.15,.7,z)*far*far/(1.+z*z/49.);}}
+lit=railSeen(table,beam,at,1./z)*(${g(RAIL.across.core)}*exp(-q*q*${g(RAIL.across.tight)})+${g(RAIL.across.spill)}*(1.-smoothstep(${g(RAIL.across.from)},1.,q)))*smoothstep(.15,.7,z)*far*far/(1.+z*z/${g(RAIL.fade * RAIL.fade)});}}
 l.vLightDiffuse.rgb*=lit;l.vLightSpecular.rgb*=lit;l.vLightDiffuse.a=1e7;l.vLightData.w=0.;l.vLightDirection.w=-1.;l.vLightSpecular.a=-1.;return l;}
 `;
 
 /** The lamps' include with the rail lights' functions after its own (once). */
-export const railFunctions = (source: string): string => (source.includes('railLit(') ? source : source + RAIL_GLSL);
+export const railFunctions = (source: string): string => (source.includes('railLit(') ? source : source + railGlsl());
 /** A lamp function (Standard's or PBR's) that asks railLit for each lamp it reads, at the pixel's place `p`. */
 export function railLamps(source: string, p: string): string {
   let out = source.split(FETCH).join(`ClusteredLight light=railLit(lightDataTexture,getClusteredLight(lightDataTexture,batchOffset+maskOffset+position),${p});`);
