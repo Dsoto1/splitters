@@ -687,6 +687,8 @@ interface Projectile {
   /** Mines: stuck in place, and the tick they arm. */
   stuck?: boolean;
   armAt?: number;
+  /** A bolt, dart or spear stuck in a thing: which (its collider), and the way into it (Match.loosened). */
+  in?: { handle: number; dir: Vec3 };
   /** A planted shootable mine hit (Match.popMine): it goes off, or breaks, on the next step of the projectiles. */
   popped?: boolean;
   bounces?: number;
@@ -5762,11 +5764,39 @@ export class Match {
     }
   }
 
+  /** The level's shape the last time stuck things were looked at (PhysicsWorld.structureVersion). */
+  private stuckVersion = -1;
+
+  /** What a bolt, dart or spear was stuck in is gone: broken, blown up, taken down, a door that opened. Asked only when something went. */
+  private loosened(p: Projectile): boolean {
+    if (!p.in || this.physics.stands(p.in.handle)) return false;
+    // (The same surface under another collider: it still holds.)
+    const on = this.physics.raycastHit(p.pos, p.in.dir, 0.2);
+    if (on) p.in.handle = on.handle;
+    return !on;
+  }
+
+  /** A stuck thing onto the ground beneath it, held by what it lies on. (With none there it stays.) */
+  private dropStuck(p: Projectile): void {
+    p.in = undefined;
+    const dir = { x: 0, y: -1, z: 0 };
+    const down = this.physics.raycastHit(p.pos, dir, 60);
+    if (!down) return;
+    p.pos = { x: p.pos.x, y: p.pos.y - down.dist + 0.1, z: p.pos.z };
+    p.in = { handle: down.handle, dir };
+  }
+
   private stepProjectiles(): void {
     const keep: Projectile[] = [];
+    const went = this.physics.structureVersion !== this.stuckVersion;
+    if (went) {
+      this.stuckVersion = this.physics.structureVersion;
+      if (this.projectiles.some((p) => p.in)) this.physics.commit();
+    }
     for (const p of this.projectiles) {
       const spec = p.spec;
       p.age++;
+      if (went && this.loosened(p)) this.dropStuck(p);
       // Whose rules it goes by (`by`: who it strikes, trips on, hurts and how), and its shooter while still here
       // (`owner`: credit, ammo back, steering). Not whoever has their slot now (audit A3 / BT04-P).
       const by = this.firedBy(p);
@@ -5918,11 +5948,9 @@ export class Match {
         if (!victim && wall && spec.sticky) {
           this.landEvent(p, at, null);
           p.pos = add(at, scale(wall.normal, 0.06));
-          if (broke) {
-            // Its own strike broke the thing it would stick in: onto the ground beneath. (With none there it stays.)
-            const down = this.physics.raycastHit(p.pos, { x: 0, y: -1, z: 0 }, 60);
-            if (down) p.pos = { x: p.pos.x, y: p.pos.y - down.dist + 0.1, z: p.pos.z };
-          }
+          // (Its own strike broke the thing it would stick in: onto the ground beneath.)
+          if (broke) this.dropStuck(p);
+          else if (!spec.splashRadius && !spec.mine) p.in = { handle: wall.handle, dir: scale(wall.normal, -1) };
           p.stuck = true;
           keep.push(p);
           continue;

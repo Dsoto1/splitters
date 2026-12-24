@@ -333,6 +333,14 @@ describe('what is stuck in a thing falls when that thing goes', () => {
       expect(m.projectiles.map((p: any) => p.pos)).toEqual(at);
       t.go(m);
       for (let i = 0; i < 120; i++) m.step();
+      // (A wreck still holds them, till it is gone.)
+      const body = m.mounts[0]?.body;
+      for (let i = 0; body?.isEnabled() && i < 3600; i++) {
+        expect(m.projectiles.map((p: any) => p.pos)).toEqual(at);
+        for (const p of m.projectiles) p.ticksLeft = 600;
+        m.step();
+      }
+      m.step();
       for (const p of m.projectiles) expect(p.pos.y, JSON.stringify(p.pos)).toBeLessThan(0.3);
       expect(m.projectiles.length).toBe(2);
       const spear = m.projectiles[0];

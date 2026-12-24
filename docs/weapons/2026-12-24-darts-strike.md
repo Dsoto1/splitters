@@ -39,6 +39,14 @@ other 24 kills go 2,124 to 2,111. Over all: kills a minute 30.26 to 30.24, idle 
 bot-minute 1.26 both times. Tick 3.64 to 4.02 ms, but the 344 equal matches rose as much (+0.39 ms) as the 24 others
 (+0.34): other work ran on the machine, so this run cannot say what the rule costs. Fort Wars' four matches are equal: no such gun was fired there.
 
+## What somebody else breaks later (HANGS-IN-THE-AIR)
+A bolt, dart, harpoon or spear remembers which body it stuck in (`Projectile.in`). When something solid of the level goes
+(`PhysicsWorld.structureVersion` moved: a crate, block, wall or fort piece broken, planted cover taken down, a door fully
+open, a wreck gone), each asks once whether that body still stands, and falls onto the ground beneath if not
+(`Match.loosened`, `dropStuck`); what fell can fall again. Nothing is asked in a tick in which nothing went. A thing stuck
+elsewhere stays, and so do mines. Not covered, as before: a flare (it has a blast of its own; its fuse runs where it
+stuck), a bolt in a vehicle that drives away, and a spear or disc that was only lying on top of the thing.
+
 # The list from before
 
 A list only; nothing is changed. Measured on main adf661a1f with `2026-12-24-darts-strike.mts`: one pull of the trigger from
