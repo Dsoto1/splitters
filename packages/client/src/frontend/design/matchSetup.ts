@@ -62,7 +62,8 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
   const star = signButton('star', 'Favourite', () => o.favourite.flip(at), 'setup-fav');
   const about = signButton('info', 'About this map', () => sheet.open(), 'setup-about');
   about.setAttribute('aria-haspopup', 'dialog');
-  const map = el('div', { class: 'd-map', id: 'setup-map', role: 'group' }, el('span', { class: 'd-tag' }, sign('pin'), 'Selected map'), name, facts, size, by, el('div', { class: 'd-marks' }, fit, star, about));
+  const tag = el('span', { class: 'd-tag' });
+  const map = el('div', { class: 'd-map', id: 'setup-map', role: 'group' }, tag, name, facts, size, by, el('div', { class: 'd-marks' }, fit, star, about));
   map.setAttribute('aria-label', 'Selected map');
   const sheet = mapSheet(() => root, map, o.gone);
   /** The key of the map shown, and what its picture was made from. */
@@ -77,11 +78,16 @@ export function matchSetup(o: MatchSetupOptions): MatchSetupView {
   /** Its picture, name and creator; what is known of the setup on it is cleared when it is another map than before. */
   const showMap = (m: ArcadeMap, shipped: boolean) => {
     const meta = m.map?.metadata ?? m.metadata;
-    const line = creatorLine(meta.author);
+    // (A map from the hub says so, and is by whoever listed it there, whatever its file says.)
+    const community = !!m.contentHash;
+    const line = creatorLine(community ? m.metadata.author : meta.author);
     by.textContent = by.title = line;
     by.hidden = !line;
     name.textContent = name.title = meta.name;
-    if (at !== m.key) state.card.team = null;
+    if (at !== m.key) {
+      state.card.team = null;
+      tag.replaceChildren(sign('pin'), community ? 'Community map' : 'Selected map');
+    }
     at = m.key;
     lightStar(star, o.favourite.on(at));
     star.setAttribute('aria-label', `Favourite: ${meta.name}`);

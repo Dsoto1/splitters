@@ -113,6 +113,17 @@ it('nothing of the last map is left while the next one loads: what kept it from 
   expect(view.root.querySelectorAll('#setup-under').length).toBe(0);
 });
 
+it('a map from the hub says so on its picture, and is by whoever listed it there, whatever its file says', () => {
+  front.go('play');
+  const by = (m: ArcadeMap, author: string) => ({ ...m.metadata, author });
+  const says = () => ['.d-tag', '.d-by'].map((c) => view.root.querySelector(c)!.textContent);
+  const yard = map('Pick Yard');
+  view.loading({ ...yard, contentHash: 'sha256:0', metadata: by(yard, 'Marigold'), map: { metadata: by(yard, 'Tile Trigger') } } as unknown as ArcadeMap, true);
+  expect(says()).toEqual(['Community map', 'Map by Marigold']);
+  view.loading(map('Sand Gate'), true);
+  expect(says()).toEqual(['Selected map', 'Map by Somebody']);
+});
+
 it('while the next map loads the setup keeps its place: where it was scrolled, and on a phone how long the page is', () => {
   front.go('play');
   const panel = view.panel as unknown as El;

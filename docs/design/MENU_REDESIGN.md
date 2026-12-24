@@ -356,15 +356,17 @@ press under 40 px on a touch screen.
 | A touch screen wider than 680 px (`html.touch`; tried at 1024 × 768) | Two floors, `--d-min: 12px` for letters and `--d-hit: 44px` for the height of tabs, chips, steppers, the mode row, filters and buttons; chips and filters at least 44 wide, a stepper 132 (44, the number, 44). The mark, ← HOME and the player are 44 px high to the finger. The key caps in the footer go. The extra height of 4 : 3 pays for it: every tab still fits without scrolling. |
 | Two narrow columns, 680 to 899 px (an upright tablet, a narrow window; tried at 768 × 1024 and 700 × 900) | A stepper stands under its label, full width; the six sizes in two rows of three; title 34 px (4.5 % of the width under 756 px) beside the phone's small character card; facts and creator 12.2 px; map names 12.2 px; Change Mode shows three tiles a row, all alike, names 15 px, the filters without their slant's room between them. |
 | A window 900 to 967 px wide | The picture's page at its smallest unit. The title follows the width (4.83 % of it), so that it keeps clear of the character card. |
-| Low and wide, under 560 px high (a phone on its side; tried at 844 × 390) | The phone's sizes in two columns (46 : 54), 14 px from the sides or the notch's own distance. The left column scrolls as a whole, the panel's middle by itself. No footer. **The foot is one line:** Offline, Host online, Spectate, Start Match (which leaves out "8V8 / SANDGATE": both stand on the picture beside it), so the middle keeps 209 px, four rows. Change Mode: three tiles a row, the tiles scroll, the card stays; the longest words scroll inside it and fade out at the lower edge while there are more. |
+| Low and wide, under 560 px high (a phone on its side; tried at 844 × 390) | The phone's sizes in two columns (46 : 54), 14 px from the sides or the notch's own distance. The left column scrolls as a whole, the panel's middle by itself. No footer. **The foot is one line:** Offline, Host online, Spectate, Start Match (which leaves out "8V8 / SANDGATE": both stand on the picture beside it), so the middle keeps 209 px, four rows. What the foot has to say (how friends join, why a map can't start) stands over that line. Change Mode: three tiles a row, the tiles scroll, the card stays; the longest words scroll inside it and fade out at the lower edge while there are more. |
 | A window taller than 16 : 9 | Change Mode's card keeps the height it has in the picture; where its words need more (the "i" open), it grows. |
 | 667 × 375 (a small phone on its side) | Under 680 px wide, so the compact layout: one column that scrolls. |
 | 320 px wide | As the phone; facts and creator 12.4 px so both stay on one line; map names' spacing 0.02 em. |
+| Under 320 px (a phone set to show everything larger; tried at 300 × 650 and 277 × 616) | What has no room side by side stands one above the other: the two steppers, the facts and the creator. The character's card shows its words alone, the mode's name is 16 px. |
 | 1920 × 1080, 2560 × 1080, 3840 × 2160 | The same page larger, at most 2560 px wide (1.6 px a unit), in the middle. |
 
 `CHROMIUM=… node tools/dev/menuSizes.mjs <url> <out folder>` opens the five screens at the eleven sizes, makes a
 picture of each and lists what it finds: a label out of the window, cut off or over another one, a control covered or out of reach, too small
-to read or to press, and whether Start Match is in view. `--sizes` also takes any other size (`900x700`; `820x1180t` is a touch screen).
+to read or to press, and whether Start Match is in view. `--sizes` also takes any other size (`900x700`; `820x1180t` is a touch screen), `--press`
+what to press first (`'#arcade-host'`: the foot with a line in it).
 **The real page, 23 Dec 2026:** the four tabs of Match Setup at the eleven sizes (22:10 UTC) and at sixteen more between them, among them 360 × 800,
 1366 × 768, 1440 × 900 and an iPad both ways (21:24 and 21:33 UTC): 0 to look at. Change Mode at the same twenty-seven (24 Dec, 00:16 UTC): 0.
 
@@ -442,8 +444,8 @@ On Match Setup as it stands (desktop):
 
 ## Tried on the real page
 
-23 Dec 2026, Match Setup and its other three tabs, then Change Mode, in Chromium with the game's own maps and modes. (Real phones and tablets,
-Safari, a screen reader, 200 % zoom, reduced motion, locked maps and maps of other players, split screen: still to come.)
+23 and 24 Dec 2026, Match Setup and its other three tabs, then Change Mode, in Chromium with the game's own maps and modes. Not tried: a real
+phone or tablet, Safari, Firefox, a screen reader, a match hosted through the real hub.
 
 | What | Where | What came out |
 |---|---|---|
@@ -467,4 +469,14 @@ Safari, a screen reader, 200 % zoom, reduced motion, locked maps and maps of oth
 | Lettering over the mode pictures | eight sizes, every mode, short and with the "i" open | At least 5.8 : 1. |
 | While Change Mode is open | maps arriving from the hub; a phone turned on its side and back; the page's own file not coming | It stays as it is and Match Setup is drawn again after it closes; it stays open on the same mode; a line says so and Match Setup goes on. |
 | Leaving the screen | ten times, also with the map's sheet open | Nothing of it is kept. |
-| The pause menu's Host tab | 23 setups, 3,819 presses | The same as before this work, letter for letter; only the dice of Random teams fall as they like. |
+| Zoom | what 200 % leaves of 1280 × 720, 1600 × 900 and 1920 × 1080, and 250 to 400 % of 1280 × 720 and 1280 × 1024 (down to 320 × 256); all five pages | Nothing sticks out, is cut or lies over something else. Every control can be reached and pressed, Tab's ring is whole. |
+| Phones set to show everything larger | 300 × 650 and 277 × 616 (a 360 px phone at 130 %) | Under 320 px wide the two steppers, and the picture's two lines, stand one above the other, and the character's card shows its words alone. |
+| Larger letters | the browser's least size at 16 and 18 px, its standard size at 32 | The pages hold. What has no more room ends in dots: the character's name, two of the bots' types, on a phone CHARACTER. |
+| Reduced motion | on and off, all five pages | Nothing on them moves by itself, either way. |
+| Maps still to unlock | a new player; 1024 × 576, 390 × 844, 844 × 390 | The tile says how the map opens ("Reach level 5", "Win it in Story"). It can be picked and looked at; Start Match is off, a line says why, and a press, Enter and the phone's bar start nothing. |
+| A map from the hub (Community Picks) | the same three sizes; the hub stood in for | "Community map" on its tile and on the big picture, by whoever listed it there; Report is in its sheet. Change Mode from it names the map the match would move to. |
+| A map of one's own | MapMaker → File → Play with friends… | Match Setup opens on that map with Host Online on and the line that says how friends join. |
+| By Story sector | the same three sizes, mouse and controller | The sectors with their maps, how far each has come, and tiles for what is still unknown; a locked map says which one to win. |
+| Split screen | one to four on a screen | The line under Match format says how many play here and leads to the couch screen. With three or four the sizes end at 16 players and Host Online is off and says why. |
+| The ways in | the menu, Home's card, Play, Online → Host for friends…, back from Character Select | The same page each time (Host for friends… with Host Online on); Escape and Back go where they went before. |
+| The pause menu's Host tab | 23 setups, 3,817 presses, before Change Mode and after it | The same as before this work, letter for letter; only the dice of Random teams fall as they like. |

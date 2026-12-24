@@ -2,6 +2,7 @@
 //
 //   node tools/dev/menuSizes.mjs <url of a served client build> <out folder> [--screens match-setup,bots,…] [--sizes phone-320,tablet,…]
 // (a size is one of the names below, or any other: 900x700, with a t behind it on a touch screen: 820x1180t)
+// [--press '#arcade-host']: what is pressed first, for a page in another state than the pictures' (its foot with a line in it)
 //
 // It opens each screen as menuCompare.mjs does and says for each size, with a picture of it:
 //   sideways    a label that sticks out of the window
@@ -136,15 +137,17 @@ async function look(isTouch) {
 const args = process.argv.slice(2);
 const flag = (n, d) => (args.includes(n) ? args[args.indexOf(n) + 1] : d).split(',');
 const [base, out] = args;
-if (!base || !out) throw new Error('node tools/dev/menuSizes.mjs <url of a served client build> <out folder> [--screens …] [--sizes …]');
+if (!base || !out) throw new Error('node tools/dev/menuSizes.mjs <url of a served client build> <out folder> [--screens …] [--sizes …] [--press …]');
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const lines = [];
 let faults = 0;
+const press = args.includes('--press') ? args[args.indexOf('--press') + 1] : null;
 for (const size of flag('--sizes', Object.keys(SIZES).join())) for (const screen of flag('--screens', Object.keys(SCREENS).join())) {
   const v = sizeOf(size);
   const { context, page, errors } = await openScreen(browser, base, screen, v);
-  await page.screenshot({ path: `${out}/${size}-${screen}.png` });
+  if (press) await page.evaluate((s) => (document.querySelector(s).click(), new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))), press);
+  await page.screenshot({ path: `${out}/${size}-${screen}${press ? '-pressed' : ''}.png` });
   const r = await page.evaluate(look, !!v.touch);
   await context.close();
   const bad = [['sideways', r.sideways], ['cut', r.cut], ['over', r.over], ['out of reach', r.reach], ['small', r.small], ['page error', errors]].filter(([, l]) => l.length);

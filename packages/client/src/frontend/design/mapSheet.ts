@@ -49,6 +49,8 @@ export function mapSheet(host: () => HTMLElement, over: HTMLElement, gone: Abort
       addEventListener('resize', place, { signal: gone });
       sheet = openWindow({ id: 'map-about', cls: 'd-sheet', label: `About ${now.p.map.metadata.name}`, host: host(), closed: () => (removeEventListener('resize', place), (sheet = null)) }, box);
       place();
+      // (Not on the first thing in it: Enter twice would edit a copy, or report the map.)
+      document.getElementById('map-about-close')?.focus({ preventScroll: true });
       box.scrollTop = 0;
       if (at === 'fit') document.getElementById('setup-fit-list')?.scrollIntoView({ block: 'nearest' });
     },
@@ -69,12 +71,13 @@ function content(p: SetupParts, about: AboutMap): HTMLElement[] {
   plan.classList.add('d-plan');
   requestAnimationFrame(draw);
   const words = [...(p.description ? [note(p.description)] : []), note(p.made)];
-  if (about.community) words.push(el('p', { class: 'd-note' }, `A player's map${about.community.by ? ` by ${about.community.by}` : ''}. `, asLink(about.community.report)));
+  if (about.community) words.push(note(`A player's map${about.community.by ? ` by ${about.community.by}` : ''}.`));
   p.facts.className = 'd-known';
   for (const b of about.edit) {
     b.className = 'd-chip';
     b.prepend(sign('copy'));
   }
+  const links = [...about.edit, ...(about.community ? [asLink(about.community.report)] : [])];
   const list = el('ul', { class: 'd-fit', id: 'setup-fit-list' }, ...p.fit.items.map((it) => {
     const li = el('li', {}, el('b', { textContent: FIT_TOPICS[it.topic] }), el('span', {}, ...counted(it.text)));
     li.dataset.topic = it.topic;
@@ -92,7 +95,7 @@ function content(p: SetupParts, about: AboutMap): HTMLElement[] {
     ...(about.inspired ? [el('p', { class: 'd-homage', textContent: about.inspired })] : []),
     el('div', { class: 'd-about' }, el('div', {}, ...words), plan),
     p.facts,
-    ...(about.edit.length ? [el('div', { class: 'd-links' }, ...about.edit)] : []),
+    ...(links.length ? [el('div', { class: 'd-links' }, ...links)] : []),
     heading('Fit', p.fit.label),
     list,
     // (A big match: how it is drawn, which matters most to how it runs. Its tip stands under it: tooltips lie under a window.)

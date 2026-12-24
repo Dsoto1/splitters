@@ -75,7 +75,7 @@
 #menu .tt-design .d-char::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #324962, #142235); box-shadow: inset 0 0 0 1px rgb(54 69 92 / var(--d-line)); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--d-cut)), calc(100% - var(--d-cut)) 100%, 0 100%); }
 #menu .tt-design .d-char img { position: absolute; translate: 0 calc(var(--d-low) * 0.51); left: calc(var(--u) * 0.25); bottom: calc(var(--u) * 1.35); width: calc(var(--u) * 84); height: calc(var(--u) * 84); object-fit: cover; object-position: top; }
 #menu .tt-design .d-char span { position: absolute; left: calc(var(--u) * 99.05); right: calc(var(--u) * 42); top: calc(var(--u) * 15.2); }
-#menu .tt-design .d-char small { display: block; font: 700 max(var(--d-min), calc(var(--u) * 15.6)) / 1 var(--d-cond); letter-spacing: 0.11em; text-transform: uppercase; color: var(--d-cyan); }
+#menu .tt-design .d-char small { display: block; margin-right: -4px; overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; font: 700 max(var(--d-min), calc(var(--u) * 15.6)) / 1 var(--d-cond); letter-spacing: 0.11em; text-transform: uppercase; color: var(--d-cyan); }
 #menu .tt-design .d-char b { display: block; margin-top: calc(var(--u) * 4); font: 700 calc(var(--u) * 24) / 1 var(--d-cond); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; height: 1em; }
 #menu .tt-design .d-char svg { position: absolute; translate: calc(var(--d-low) * -0.84) calc(var(--d-low) * 0.81); right: calc(var(--u) * 17.1); top: calc(var(--u) * 27.6); width: calc(var(--u) * 18.3); height: calc(var(--u) * 17.3); color: var(--d-cyan); }
 
@@ -420,7 +420,6 @@
 #menu .tt-design .d-homage { margin-top: calc(var(--u) * 8); font: 600 max(var(--d-min), calc(var(--u) * 19)) / 1.3 var(--d-body); color: var(--d-amber); }
 #menu .tt-design .d-about { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--u) * 190); gap: calc(var(--u) * 24); align-items: start; margin-top: calc(var(--u) * 12); }
 #menu .tt-design .d-about .d-note:first-child { margin-top: 0; color: var(--d-quiet); }
-#menu .tt-design .d-about .d-link { margin-left: 0.6em; }
 #menu .tt-design .d-about > .d-plan { aspect-ratio: 1; border: 0; border-radius: 0; background: #0d1322; }
 #menu .tt-design .d-known { --gap: calc(var(--u) * 26); display: flex; flex-wrap: wrap; margin: calc(var(--u) * 16) 0 0 calc(var(--gap) * -1); clip-path: inset(0 0 0 var(--gap)); font: 600 max(var(--d-min), calc(var(--u) * 20)) / 1.4 var(--d-body); }
 #menu .tt-design .d-known > .fact-mode { display: none; }
@@ -560,6 +559,20 @@
   #menu .tt-design .d-keys { display: none; }
 }
 
+/* ---- Narrower than the smallest phone (a phone set to show everything larger): what has no room side by side stands one above the other. */
+@media (max-width: 319.98px) {
+  #menu .tt-design .d-char { width: 66px; }
+  #menu .tt-design .d-char img { display: none; }
+  #menu .tt-design .d-char span { left: 8px; }
+  #menu .tt-design .d-map { height: 166px; }
+  #menu .tt-design .d-map h3 { bottom: 53px; } #menu .tt-design .d-map .d-size { bottom: 54px; }
+  #menu .tt-design .d-map .d-facts { bottom: 31px; }
+  #menu .tt-design .d-map .d-by { left: 12px; right: auto; max-width: calc(100% - 24px); }
+  #menu .tt-design .d-pair { grid-template-columns: minmax(0, 1fr); }
+  html.touch #menu .tt-design .d-pair [role='note'][data-tip]::after { top: -8px; }
+  #menu .tt-design .d-mode b { font-size: 16px; }
+}
+
 /* What the pictures don't show: touch screens wider than a phone held upright, narrow windows, a phone on its side. */
 
 /* ---- A touch screen (html.touch, as the game marks it): no letter under 12 px, nothing to press under 44 px high. */
@@ -666,8 +679,9 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
   #menu .tt-design .d-chips.six .d-chip { padding: 0 0 2px; }
   #menu .tt-design .r-yours { margin-top: 10px; } #menu .tt-design .r-even { margin-top: 5px; }
   #menu .tt-design .stack, #menu .tt-design .stack.tight { gap: 5px; padding-top: 0; }
-  /* The foot in one line: where, watching, start. What the button names besides stands on the map's picture beside it. */
-  #menu .tt-design .d-foot { margin: 0 12px 11px; padding-top: 8px; display: flex; align-items: center; gap: 10px; }
+  /* The foot in one line: where, watching, start (what it has to say, over them). What the button names besides stands on the map's picture beside it. */
+  #menu .tt-design .d-foot { margin: 0 12px 11px; padding-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  #menu .tt-design .d-foot .d-say { order: -1; flex: 1 0 100%; margin: 0; }
   #menu .tt-design .d-foot-row { flex: none; gap: 4px; }
   #menu .tt-design .d-foot-row .d-chip { height: 46px; padding: 0 9px 2px; }
   #menu .tt-design .d-tick { margin-left: 6px; padding-bottom: 2px; gap: 7px; font-size: 12.9px; letter-spacing: 0.012em; }
