@@ -51,8 +51,9 @@ export function unlockPicture(kind: UnlockKind, id: string, portraitOf?: Portrai
     box.append(face);
   } else if (kind === 'weapon') {
     const icon = weaponIcon(id, 'up-img');
-    if (icon) box.append(icon);
-    else stand();
+    if (!icon) return (stand(), box);
+    icon.addEventListener('error', () => (icon.remove(), stand()), { once: true });
+    box.append(icon);
   } else if (kind === 'map') {
     const card = img('up-img');
     card.src = shippedCardPicture(id);
