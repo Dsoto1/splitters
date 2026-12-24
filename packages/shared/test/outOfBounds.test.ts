@@ -365,11 +365,11 @@ describe('the unseen floor under a map', () => {
     const bot = match.addBot('bot', CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.normal, false)!;
     match.step();
     for (const [c, x, z] of [[me, 5.7, 37.6], [bot, 3, 46]] as const) c.move = { pos: { x, y: -4, z }, velY: 0, grounded: true };
-    // Six seconds on it, and a few more: the first one down there waits for the search, and a bot's hops don't count.
+    // Six seconds on it, and a few more: the first one down there waits for the search, and a hop (up to -2.9) pauses the count.
     const up = new Map<string, number>();
     for (let i = 1; i <= (OUT_OF_BOUNDS.back + 8) * TICK_RATE && up.size < 2; i++) {
       match.step();
-      for (const c of [me, bot]) if (!up.has(c.kind) && c.move.grounded && c.move.pos.y > -3) up.set(c.kind, i / TICK_RATE);
+      for (const c of [me, bot]) if (!up.has(c.kind) && c.move.pos.y > -2.5) up.set(c.kind, i / TICK_RATE);
     }
     expect([...up.keys()].sort()).toEqual(['bot', 'human']);
     expect(up.get('human')).toBeGreaterThan(OUT_OF_BOUNDS.back - 1);
