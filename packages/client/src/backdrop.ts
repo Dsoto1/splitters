@@ -502,6 +502,7 @@ export class BackdropVisuals {
     let placed = 0;
     const budget = Math.round(900 * p.density);
     const copies: EnvCopy[] = [];
+    const rocks: EnvCopy[] = [];
     const props: PropEntity[] = [];
     g.per.forEach(([x, z], i) => {
       // Cliffs, city blocks, forest and sea along the border stand where the belt would; fences and walls are low enough to see it over.
@@ -535,15 +536,21 @@ export class BackdropVisuals {
           // Clusters mix in a neighbour or two from the same set.
           const m = c === 0 || rand() < 0.6 ? model : pick(p.props);
           if (m.startsWith('env.')) {
-            copies.push({ model: m, x: px, y: y - 0.1, z: pz, yaw: rand() * Math.PI * 2, scale: (0.85 + rand() * 0.5) * Math.min(1.6, far) });
+            const yaw = rand() * Math.PI * 2;
+            const fit = rockFit(m);
+            const scale = fit ? (1 + rand() * 0.7) * far * fit : (0.85 + rand() * 0.5) * Math.min(1.6, far);
+            // Rocks curve in at the foot: the larger, the deeper they sit, or they'd perch on a slope.
+            (fit ? rocks : copies).push({ model: m, x: px, y: y - (fit ? 0.12 * scale : 0.1), z: pz, yaw, scale });
             continue;
           }
-          const e: PropEntity = { id: `belt_${i}_${d0}_${c}`, kind: 'prop', model: beltModel(m), position: [px, y - 0.1, pz], yaw: rand() * Math.PI * 2, scale: (1 + rand() * 0.7) * far * (/^(rock|rocks|cliff)/.test(m) ? 1.5 : 1.2), solid: false, tint: null };
+          const e: PropEntity = { id: `belt_${i}_${d0}_${c}`, kind: 'prop', model: beltModel(m), position: [px, y - 0.1, pz], yaw: rand() * Math.PI * 2, scale: (1 + rand() * 0.7) * far * 1.2, solid: false, tint: null };
           props.push(e);
         }
       }
     });
     this.scatter(copies, false);
+    // In squares as wide as the belt's props: few species, seen all round, so narrow squares only add draws.
+    this.scatter(rocks, false, BLOCK_CELL, false);
     this.placeProps(props);
     this.mergeBlocks();
   }
@@ -562,9 +569,16 @@ export class BackdropVisuals {
     if (this.batches) return this.batches;
     const batches = new PropBatches(this.scene, (path) => models.staticSources(path), 0, false, perfOn('propmerge'), false, perfOn('propfade'), { names: 'backdrop', shadows: false, squares: BELT_SQUARES, receive: true, instanceLod: true });
     this.batches = batches;
+    const eyes: Vector3[] = [];
     this.batchObserver = this.scene.onBeforeRenderObservable.add(() => {
       const cam = this.scene.activeCamera;
-      if (cam) batches.update(cam.globalPosition);
+      if (!cam) return;
+      // Split screen: by the nearest of every player's camera, or a second player at the edge sees the far stand-ins.
+      const views = this.scene.activeCameras;
+      if (!views || views.length < 2) return batches.update(cam.globalPosition);
+      eyes.length = views.length;
+      for (let i = 0; i < views.length; i++) eyes[i] = views[i]!.globalPosition;
+      batches.update(eyes[0]!, undefined, eyes);
     });
     return batches;
   }
@@ -582,10 +596,14 @@ export class BackdropVisuals {
     return this.batches?.stats() ?? null;
   }
 
-  /** Our species as backdrop scenery (environment/envScatter.ts): the belt's with levels of detail, the far forest's as stand-ins only. */
-  private scatter(copies: EnvCopy[], farOnly: boolean): void {
+  /**
+   * Our species as backdrop scenery (environment/envScatter.ts): the belt's with levels of detail, the far forest's as
+   * stand-ins only. `shadows` false: they cast none (the belt's rocks, as the belt's props: a draw a cascade each, for
+   * shadows nobody could tell were there).
+   */
+  private scatter(copies: EnvCopy[], farOnly: boolean, sector = farOnly ? 400 : 200, shadows = true): void {
     if (!copies.length) return;
-    const sc = new EnvScatter(this.scene, { sector: farOnly ? 400 : 200, farOnly, prefix: farOnly ? 'backdrop_far' : 'backdrop_belt' });
+    const sc = new EnvScatter(this.scene, { sector, farOnly, prefix: farOnly ? 'backdrop_far' : 'backdrop_belt', shadows });
     this.scatters.push(sc);
     this.scatterLoads.push(sc.set(copies));
   }
@@ -1256,34 +1274,53 @@ const PINE = 'env.conifer.pine_tall';
 const SPRUCE = 'env.conifer.spruce';
 const LAUREL = 'env.shrub.laurel';
 const SAGUARO = 'env.cactus.saguaro';
-const NATURE = [OAK, OAK, MAPLE, MAPLE, MAPLE, PINE, OAK, MAPLE, LAUREL, 'env.shrub.broadleaf', 'rock_large', 'log_big'] as const;
+// Our own rocks and fallen logs. Looks by number: boulders, outcrop, slab and log 0 bare, 1 moss; the shard 2 snow, 3 sandstone;
+// sandstone 0 tan, 1 red; pebbles 0 grey, 1 sand; spires 0 red.
+const BOULDER = 'env.rock.boulder_round';
+const ANGULAR = 'env.rock.boulder_angular';
+const OUTCROP = 'env.rock.outcrop';
+const SLAB = 'env.rock.slab';
+const SHARD = 'env.rock.boulder_shard';
+const SANDSTONE = 'env.rock.sandstone';
+const SPIRES = 'env.rock.sandstone_spires';
+const PEBBLES = 'env.rock.pebbles';
+const LOG = 'env.deadwood.log';
+const NATURE = [OAK, OAK, MAPLE, MAPLE, MAPLE, PINE, OAK, MAPLE, LAUREL, 'env.shrub.broadleaf', `${BOULDER}#1`, LOG] as const;
 const BELTS: Record<string, BeltProfile> = {
-  none: { berm: 2, hills: 4, props: ['rock_large', 'rock_medium', LAUREL, MAPLE], buildings: false, density: 0.6 },
+  none: { berm: 2, hills: 4, props: [`${BOULDER}#1`, `${ANGULAR}#1`, LAUREL, MAPLE], buildings: false, density: 0.6 },
   hills: { berm: 3.5, hills: 9, props: NATURE, buildings: false, density: 0.8 },
-  forest: { berm: 4, hills: 11, props: [PINE, SPRUCE, SPRUCE, PINE, OAK, MAPLE, SPRUCE, PINE, OAK, LAUREL, 'rock_large', 'log_big'], buildings: false, density: 1.3 },
-  mountains: { berm: 6, hills: 16, props: [PINE, SPRUCE, SPRUCE, 'rock_large', 'rocks_tall', 'rock_spire_tall', 'cliff', 'rock_flat'], buildings: false, density: 0.85 },
-  peaks: { berm: 7, hills: 18, props: [SPRUCE, PINE, 'rock_large', 'rocks_tall', 'cliff', 'cliff_corner'], buildings: false, density: 0.7 },
-  mesas: { berm: 5, hills: 10, props: ['rock_large', 'rocks_tall', 'rock_spire_tall', 'rock_flat', SAGUARO, `${SAGUARO}#1`, 'debris'], buildings: false, density: 0.6 },
-  dunes: { berm: 6, hills: 9, props: ['rock_flat', 'rock_large', SAGUARO, 'env.palm.leaning', 'debris'], buildings: false, density: 0.35 },
+  forest: { berm: 4, hills: 11, props: [PINE, SPRUCE, SPRUCE, PINE, OAK, MAPLE, SPRUCE, PINE, OAK, LAUREL, `${BOULDER}#1`, LOG], buildings: false, density: 1.3 },
+  mountains: { berm: 6, hills: 16, props: [PINE, SPRUCE, SPRUCE, BOULDER, OUTCROP, SHARD, SHARD, SLAB], buildings: false, density: 0.85 },
+  peaks: { berm: 7, hills: 18, props: [SPRUCE, PINE, ANGULAR, OUTCROP, `${SHARD}#2`, `${SHARD}#2`], buildings: false, density: 0.7 },
+  mesas: { berm: 5, hills: 10, props: [`${SANDSTONE}#1`, `${SHARD}#3`, SPIRES, SLAB, SAGUARO, `${SAGUARO}#1`, `${PEBBLES}#1`], buildings: false, density: 0.6 },
+  dunes: { berm: 6, hills: 9, props: [SLAB, SANDSTONE, SAGUARO, 'env.palm.leaning', `${PEBBLES}#1`], buildings: false, density: 0.35 },
   city: { berm: 0.6, hills: 0, props: ['barrier', 'barrier_high', 'container', 'lightpost', 'kit.bin.waste', 'skip'], buildings: true, density: 0.9 },
-  ocean: { berm: 0.5, hills: 0, props: ['env.palm.coconut', 'env.palm.leaning', 'rock_large', 'rock_flat'], buildings: false, density: 0.4 },
+  ocean: { berm: 0.5, hills: 0, props: ['env.palm.coconut', 'env.palm.leaning', BOULDER, SLAB], buildings: false, density: 0.4 },
   // Rocks only: no trees or bushes from the props (owner, 2026-11-08: our generated foliage only on new maps).
-  volcano: { berm: 5, hills: 12, props: ['rock_large', 'rocks_tall', 'rock_flat', 'rock_large', 'debris'], buildings: false, density: 0.45 },
+  volcano: { berm: 5, hills: 12, props: [BOULDER, OUTCROP, SLAB, ANGULAR, PEBBLES], buildings: false, density: 0.45 },
 };
+/**
+ * How large each rock and log stands in the belt (they grow with the distance, like the props; plants have their own rule):
+ * boulders 2 m close in and up to 8 m far out. A look with a size of its own is named with its number.
+ */
+const ROCK_FIT: Record<string, number> = {
+  [BOULDER]: 1.5, [ANGULAR]: 1.4, [OUTCROP]: 1.5, [SLAB]: 1.5, [SHARD]: 2.6, [`${SHARD}#3`]: 1.9, [SANDSTONE]: 1.6, [SPIRES]: 0.75, [PEBBLES]: 1.2, [LOG]: 1.3,
+};
+const rockFit = (model: string): number | undefined => ROCK_FIT[model] ?? ROCK_FIT[model.split('#')[0]!];
 const NEON_PAINTS: readonly string[] = ['core.pbr_glass_facade', 'core.pbr_concrete_dark'];
 
 /** Themes whose surroundings are their own, whatever the scenery past them. */
 const THEME_BELTS: Record<string, Partial<BeltProfile>> = {
   'core.factory': { props: ['container', 'container_wide', 'container_tall', 'barrier_high', 'tank_car', 'kit.crate.factory_long', 'skip', 'kit.sign.cone'], buildings: true },
   'core.industrial': { props: ['kit.container.shipping', 'kit.crate.factory_long', 'kit.barrier.concrete', 'kit.drum.steel', 'kit.crate.framed', 'kit.pipe.valve'], buildings: true },
-  'core.castle': { props: [PINE, OAK, SPRUCE, MAPLE, 'rock_large', 'kit.wall.stone_broken', LAUREL, OAK] },
+  'core.castle': { props: [PINE, OAK, SPRUCE, MAPLE, `${BOULDER}#1`, 'kit.wall.stone_broken', LAUREL, OAK] },
   // Cool glass and concrete: no brick on the neon maps (owner, 2026-12-23).
   'core.neon': { paints: NEON_PAINTS },
   'core.neon_megacity': { paints: NEON_PAINTS },
-  'core.ruins': { props: ['kit.wall.stone_broken', 'pillar', 'rocks_tall', OAK, MAPLE, LAUREL] },
+  'core.ruins': { props: ['kit.wall.stone_broken', 'pillar', `${OUTCROP}#1`, OAK, MAPLE, LAUREL] },
   'core.manor': { props: ['kit.fence.iron', 'kit.fence.iron_broken', PINE, 'gravestone_round', OAK, 'env.hedge.yew'] },
-  'core.saloon': { props: [SAGUARO, `${SAGUARO}#1`, 'rock_large', 'cart', 'kit.fence.town', 'rocks_tall'] },
-  'core.arctic': { props: [`${PINE}#1`, `${SPRUCE}#1`, 'rock_large', 'rocks_tall'] },
+  'core.saloon': { props: [SAGUARO, `${SAGUARO}#1`, `${SANDSTONE}#1`, 'cart', 'kit.fence.town', `${SHARD}#3`] },
+  'core.arctic': { props: [`${PINE}#1`, `${SPRUCE}#1`, ANGULAR, `${SHARD}#2`] },
 };
 
 /**
