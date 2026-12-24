@@ -15,9 +15,9 @@ Game pictures, today on the left, the draft on the right, the same camera and th
 ## What it is
 
 Nine buildings and a belfry made with MapMaker's own Build tool, at the old ones' places and in their footprints. **No new
-piece, no new model, no map format number.** Two lists: `draft-old-buildings.json` (575 steps, `SEED=31`), run on the map as it will be
-with the new chapel on it, takes the old boxes and their things away and builds the new ones, with a first piece or two of furniture in
-each; `draft-front-rooms.json` (166 steps, `SEED=91`), run after the lists of `CAPACITY.md`, equips every room for what it is.
+piece, no new model, no map format number.** Two lists: `draft-old-buildings.json` (575 steps, `SEED=31`), run on main's map, which has
+the new chapel since 24 December, takes the old boxes and their things away and builds the new ones, with a first piece or two of furniture in
+each; `draft-front-rooms.json` (168 steps, `SEED=91`), run after the lists of `CAPACITY.md`, equips every room for what it is.
 
 **By themselves these buildings don't fit.** They bring 105 solid blocks more than they free, so the map with the chapel and them
 has 3,100, a hundred over its limit. The room comes from lighter cadet rooms in the halls, with nothing taken away
@@ -44,19 +44,19 @@ another one, it is one list less and one list more.
 ## The rooms
 
 The owner's decision of 24 December: every room one can walk into must look equipped for its purpose, with clear paths. The approved
-draft had a piece or two in each room; the second list adds 151, **all of kinds the campus already uses**, so no kind of prop, no block
+draft had a piece or two in each room; the second list adds 153, **all of kinds the campus already uses**, so no kind of prop, no block
 and no lamp more. Together with the draft's own pieces:
 
 | Building | Rooms | What stands in them |
 |---|---|---|
-| Farmhouse | kitchen and dining room, sitting room with a bed | stove, sink, fridge and cupboards along the wall, a long table; a hearth, sofa, armchair and books round a red rug, a double bed beside a blue one, paintings |
+| Farmhouse | kitchen and dining room, sitting room with a bed | stove, sink, fridge and two cupboards along the walls, a long table; a hearth, sofa, armchair and books round a red rug, a double bed beside a blue one, paintings |
 | Brick house | sitting room and kitchen, a large bedroom upstairs | hearth, sofa and armchair on a red rug, a table with chairs on a blue one, stove, sink and fridge; upstairs two double beds, a desk, bookcases, paintings, a runner along the stair |
 | Cottage | kitchen and sitting room, bedroom | hearth with a small sofa on a blue rug, cupboard, stove and fridge, a round table with two chairs; a double bed, a desk, an armchair and books on a red rug |
 | Gable house | sitting room and kitchen, a large bedroom upstairs | hearth, sofa and armchair on a red rug, a kitchen with a small table; upstairs a double bed, a sofa and an armchair by the windows, bookcases, paintings, a runner |
 | Long house | kitchen and sitting room, garage | a kitchen with a table on a red rug, sofa and armchair on a blue one, books, paintings; the car, three shelves of boxes, a workbench |
 | Rectory | study, kitchen and bedroom | hearth, desk, globe and bookcases, a sofa and an armchair on a red rug; a kitchen along the wall, a table and a double bed on rugs |
-| Health centre | waiting room, ward, doctor's room | a double front desk with its filing cabinet, four benches, plants, a green runner; five beds with cupboards between them, the nurse's desk, a wash basin; a couch, a desk, a chair for visitors, shelves and a wash basin |
-| Hall | lounge, snack counter, dining room, tower | two leather sofas and two armchairs round a red rug and a round table, the library's bookcases under the officers' portraits, a wall map, trophies, the honours board, a piano; the counter, the drinks and three small tables; three long tables, a second trophy case, the flag; stacked chairs in the tower, which has a lamp of its own now |
+| Health centre | waiting room, ward, doctor's room | a double front desk with its filing cabinet, four benches, plants, a green runner; five beds with cupboards between them, a shelf of bottles, the nurse's desk, a wash basin; at the doctor's a bed between bottles and books, a desk, a chair for visitors, a wash basin |
+| Hall | lounge, snack counter, dining room, tower | two leather sofas and two armchairs round a red rug and a round table, the library's bookcases under the officers' portraits, a wall map, trophies, the honours board, a piano; the counter, the drinks and three small tables; three long tables, a sideboard, a second trophy case, the flag; stacked chairs in the tower, which has a lamp of its own now |
 
 The low walls round the two open stairs are white boards now, not brick.
 
@@ -84,12 +84,12 @@ each step by itself:
 | | Today | With the chapel | With these buildings | And the lighter cadet rooms | And Harlan Pryce, DeVarne and these rooms furnished | Limit |
 |---|---|---|---|---|---|---|
 | Solid blocks | 3,074 | 2,995 | **3,100** | **2,815** | **2,743** | 3,000 |
-| Props | 1,464 | 1,494 | **1,498** | **1,258** | **1,465** | 1,500 |
+| Props | 1,464 | 1,494 | **1,498** | **1,258** | **1,467** | 1,500 |
 | Kinds of props | 120 | 120 | **118** | **119** | **118** | 120 |
 | Draws, MapMaker's estimate | 131 | 131 | **129** | **130** | **129** | 136 |
 | Lights | 171 | 191 | **210** | **210** | **216** | 256 |
 | Tiles | 265 | 255 | **255** | **255** | **250** | 1,500 |
-| Size of the file | 545 KB | 631 KB | **775 KB** | **776 KB** | **833 KB** | 3 MB |
+| Size of the file | 545 KB | 631 KB | **775 KB** | **776 KB** | **834 KB** | 3 MB |
 
 ### On a phone
 
@@ -145,7 +145,7 @@ nobody sees. Whoever arrives anywhere also has three seconds in which nobody can
 
 ## What must come first
 
-1. The chapel's own map step (its pieces are on main): this list runs on top of it.
+1. The chapel's own map step: on main since 24 December, 05:22 UTC. This list runs on top of it.
 2. Room: the lighter cadet rooms (`CAPACITY.md`; lane A reads their pieces).
 3. Four small step kinds for the list runner (`patches/building-steps.patch`: name a building, dress it, set its height, set how
    the lawn meets it). MapMaker's page has all four as fields already, only the lists could not say them. Lane A's. The patch refuses what

@@ -14,13 +14,13 @@ hidden anywhere**:
 | | Today | The chapel | + the first buildings | + lighter cadet rooms | + Harlan Pryce's middle | + DeVarne, furnished | + the first buildings' rooms furnished | Limit | Left |
 |---|---|---|---|---|---|---|---|---|---|
 | Solid blocks | 3,074 | 2,995 | **3,100** | 2,815 | 2,801 | 2,743 | **2,743** | 3,000 | 257 |
-| Props | 1,464 | 1,494 | 1,498 | 1,258 | 1,267 | 1,314 | **1,465** | 1,500 | 35 |
+| Props | 1,464 | 1,494 | 1,498 | 1,258 | 1,267 | 1,314 | **1,467** | 1,500 | 33 |
 | Kinds of prop | 120 | 120 | 118 | 119 | 117 | 118 | **118** | 120 | 2 |
 | Lights | 171 | 191 | 210 | 210 | 216 | 216 | **216** | 256 | 40 |
 | Draws, MapMaker's estimate | 131 | 131 | 129 | 130 | 128 | 129 | **129** | 136 | 7 |
-| Size of the file | 545 KB | 631 KB | 775 KB | 776 KB | 794 KB | 795 KB | **833 KB** | 3 MB | |
+| Size of the file | 545 KB | 631 KB | 775 KB | 776 KB | 794 KB | 795 KB | **834 KB** | 3 MB | |
 
-(The last column's list is `draft-front-rooms.json`: 151 pieces of furniture, all of kinds the campus already uses; `OLD_BUILDINGS.md`
+(The last column's list is `draft-front-rooms.json`: 153 pieces of furniture, all of kinds the campus already uses; `OLD_BUILDINGS.md`
 shows the rooms.)
 
 So everything drafted so far fits together under today's limits, with room left for the other halls. The first buildings alone
@@ -32,7 +32,7 @@ don't fit: they need the lighter cadet rooms before them or in the same landing.
 | `draft-capacity.json` (`SEED=61`) | 32 | the dorm copies in Aldergrove, Wexcombe and Harlan Pryce take the furniture of a room as one piece |
 | `draft-room-pair.json` (`SEED=101`) | 30 | the same copies take the walls between two rooms as part of the floor's tile. **It can be left out by itself**; the finished map then holds 3,068 solid blocks instead of 2,743 (section 3) |
 | `draft-devarne-rooms.json` (`SEED=71`) | 18 | DeVarne's 14 hall bays in one change: thirteen rooms furnished for their work, paintings in six halls' frames, its cadet rooms in their lighter pieces. The last four steps are the tile's, and can be left out like the list above |
-| `draft-front-rooms.json` (`SEED=91`) | 166 | the rooms of the map's first buildings, each equipped for what it is |
+| `draft-front-rooms.json` (`SEED=91`) | 168 | the rooms of the map's first buildings, each equipped for what it is |
 
 The pieces come as a patch for lane A's reading (section 6).
 
@@ -92,7 +92,7 @@ they are; the five offices whose doors are shut stay shut.)
 | Room | Where | What stands in it |
 |---|---|---|
 | Registrar's office | ground floor, and twice on the second floor | two walnut desks with their chairs, a wide bookcase, a filing cabinet, a chair for visitors, an officer's portrait, a bin |
-| Commandant's office | second floor | a dark desk on a red carpet, a leather armchair, two chairs for visitors, a bookcase, a trophy case, a portrait, the honours board, the academy's flag |
+| Commandant's office | second floor | a dark desk on a red carpet, a leather armchair, two chairs for visitors, a bookcase, a trophy case, a portrait, the honours board with an officer's portrait of its own, the academy's flag |
 | Meeting room | basement, ground floor, second floor | the long table on a blue carpet, a screen, a lectern, a bookcase, two portraits, the flag |
 | Waiting room | ground floor, beside the reception | two leather sofas and an armchair round a blue carpet, a trophy case, a portrait, three paintings, a chair, a bin |
 | Records office | twice in the basement, once on the second floor | three filing cabinets, one of them free in the room, an archive's bookcase, a clerk's desk with its chair, the honours board, a bin |
@@ -159,8 +159,8 @@ Said plainly:
 
 ## 5. How much the next halls need
 
-Rough lines, for the order of the work; 257 blocks, 35 props, 2 kinds and 40 lights are free with everything above in place, the first
-buildings' furniture included. The four lines below need 22 props more together, so all of it fits, with 13 left:
+Rough lines, for the order of the work; 257 blocks, 33 props, 2 kinds and 40 lights are free with everything above in place, the first
+buildings' furniture included. The four lines below need 22 props more together, so all of it fits, with 11 left:
 
 | Hall | Blocks | Props | Kinds | Lights |
 |---|---|---|---|---|
@@ -182,11 +182,12 @@ Sources and tests only. **To apply, in this order,** each on top of the one befo
 | `building-steps.patch` | the four step kinds (with your tools batch) | |
 | `capacity-pieces.patch`, 15 files | a cadet room's furniture as one prop, the offices, the paintings, the generator | `steps-capacity-coverage.json` (`SEED=23`) |
 | `room-pair.patch`, 4 files | the tile `core.room_pair` and its third door choice. **A commit of its own**, so that it can be left out | `steps-room-pair-coverage.json` (`SEED=24`) |
+| `office-pictures.patch`, 5 files | two small mends on top, asked for by lane B's lead after looking at DeVarne's pictures: the painted pieces (`kit.school.pictures`, `kit.school.wall`) read the cloth's picture instead of the wood's, so no grain runs over a face; and the Honours Board has a second look, `officer`, with a portrait one can make out on a white wall. The offices' boards take it; the first look, its file and every board that hangs elsewhere stay as they are | |
 | `aldergrove-rooms.patch`, for later | Aldergrove's large rooms behind arched windows; its own landing | |
 
-After them `pnpm content:rebuild` and the tiles' test fixture (`UPDATE_TILE_FIXTURE=1`, `tilesData.test.ts`). They apply to main
-`a47108d2d1` without a conflict. Both states are tested by themselves, without the tile and with it: 330 of 330 tests in the twelve
-files that read these pieces, each time.
+After them `pnpm content:rebuild` and the tiles' test fixture (`UPDATE_TILE_FIXTURE=1`, `tilesData.test.ts`). They apply without a conflict to main
+`a47108d2d1` and to `adf661a1fe`, which holds the chapel and the solid rooftop walls. Both states are tested by themselves, without the tile and with it:
+330 of 330 tests in the twelve files that read these pieces, each time.
 
 Tested on the tree with all of them: nearly every test file reads the content tables, so the change touches 888 of 1,095. The 236 that read content,
 pieces, props, tiles or maps ran here: 3,738 tests green. Three failed: the palette's picture sheet (made by `content:rebuild`), and
