@@ -325,6 +325,8 @@ export interface BotWorldView {
   /** Every mount's hull (turrets, vehicles, wrecks), on foot only, also for a focused bot whose `mounts` is left out: the ones
    * standing still are walked round (hulls.ts). */
   hulls?: readonly MountView[] | undefined;
+  /** Whether a body standing at `p` would be out of its depth (water, lava); left out on a map without liquids. */
+  deepAt?: ((p: Vec3) => boolean) | undefined;
   /** Routes and roads a bot driving a vehicle follows when one runs its way (guides.ts). */
   guides?: readonly Guide[];
   /** The seat the bot is in, if any. */
@@ -1100,7 +1102,7 @@ export class BotBrain {
   /** A corridor picked with its roaming goal (toward the enemy's side), for that goal only. */
   private roamRoute: { c: Corridor; goal: Vec3 } | null = null;
   /** A few steps aside after getting stuck on the same spot again and again (planSidestep). */
-  private sidestep: { pos: Vec3; until: number; mine?: boolean } | null = null;
+  private sidestep: { pos: Vec3; until: number; mine?: boolean; down?: boolean } | null = null;
   /** Places where it jammed again and again, closed to it alone for JAM_SHUT s (closePlace). */
   private jams: { pos: Vec3; r: number; until: number }[] = [];
   /** Waiting for a lift since (-1: not waiting), and until when routes keep off lifts after waiting too long. */
@@ -7283,6 +7285,9 @@ export class BotBrain {
     if (this.pressPlan && !this.sidestep?.mine) {
       goal = this.pressPlan.stand;
       movingGoal = false;
+    } else if (this.sidestep?.down && view.tick < this.sidestep.until && me.pos.y - this.sidestep.pos.y > 0.5) {
+      // Down off a thing (planStepDown): straight there until it is on the floor (no route starts on top of it).
+      return Math.atan2(this.sidestep.pos.x - me.pos.x, this.sidestep.pos.z - me.pos.z);
     } else if (this.sidestep) {
       // Stepping aside round something the navmesh doesn't know of (planSidestep): there first.
       if (view.tick >= this.sidestep.until || horizontalDistance(me.pos, this.sidestep.pos) < 0.8) this.sidestep = null;
@@ -7902,6 +7907,41 @@ export class BotBrain {
   }
 
   /**
+   * Stuck on top of a thing the navmesh doesn't know of (a generator, a crate), its route on the floor beneath: that
+   * route starts under its feet, and it pushes against whatever is over it (Undergate Transit's lintel). A spot on that
+   * floor beside the thing first, nearest its way: one where a body of its size fits, not in deep water, a hole or a
+   * fall that hurts, with a way on from there. A few shape and nav lookups, only when stuck up there.
+   */
+  private planStepDown(view: BotWorldView, corner: Vec3 | undefined, goal: Vec3 | null): boolean {
+    const me = view.self;
+    if (!corner || !goal || me.climbing || me.riding || me.grounded === false) return false;
+    const floor = view.nav.closestPoint(me.pos, { x: 0.6, y: 3, z: 0.6 });
+    const up = floor ? me.pos.y - floor.y : 0;
+    const hurts = view.fall?.damage ? FALL_HURTS / Math.max(0.05, view.fall.gravity) : Infinity;
+    if (!floor || up < 0.7 || up > hurts) return false;
+    const k = me.size ?? 1;
+    const fits = (x: number, y: number, z: number) => view.physics.headroom({ x, y, z }, STANCES[0].height * k, PLAYER.radius * k);
+    const spots: { p: Vec3; d: number }[] = [];
+    for (const r of [1.2, 1.7, 2.2]) {
+      for (let i = 0; i < 12; i++) {
+        const x = Math.sin((i * Math.PI) / 6) * r;
+        const z = Math.cos((i * Math.PI) / 6) * r;
+        const p = view.nav.closestPoint({ x: me.pos.x + x, y: floor.y + 0.2, z: me.pos.z + z }, { x: 0.3, y: 0.7, z: 0.3 });
+        if (!p || Math.hypot(p.x - me.pos.x - x, p.z - me.pos.z - z) > 0.3 || !fits(p.x, p.y, p.z)) continue;
+        if (![0.35, 0.7, 1].every((f) => fits(me.pos.x + x * f, me.pos.y + 0.05, me.pos.z + z * f))) continue;
+        if (view.deepAt?.(p) || this.holeAt(view, p.x, p.z, p.y)) continue;
+        spots.push({ p, d: r + horizontalDistance(p, corner) });
+      }
+      if (spots.length) break;
+    }
+    spots.sort((a, b) => a.d - b.d);
+    const to = spots.slice(0, 3).find((s) => view.nav.findPath(s.p, goal));
+    if (!to) return false;
+    this.sidestep = { pos: to.p, until: view.tick + TICK_RATE * 2, down: true };
+    return true;
+  }
+
+  /**
    * Jammed again and again on the way to `corner`: that place is closed to this bot for JAM_SHUT s, so its next route
    * goes another way if there is one (pastJams). A still hull ahead (a tank filling a passage: hullDetour finds no way
    * round it) with its width across the way; else a body's width just ahead. Never where it is going (the hill, a flag,
@@ -8452,6 +8492,8 @@ export class BotBrain {
     this.goal = null;
     this.lastPathTick = -Infinity;
     this.cover = null;
+    // On top of a thing with its way on the floor beneath it: down first.
+    const down = this.planStepDown(view, corner, heading);
     // Stuck three times in ten seconds in the same spot: whatever it is after can't be had from here. Give it up.
     const log = this.stuckLog;
     log.push({ tick: view.tick, x: pos.x, z: pos.z });
@@ -8463,7 +8505,7 @@ export class BotBrain {
       // Sent somewhere (a mode goal: nothing to give up), or after anything else: a few steps aside first, round
       // what's in the way that the navmesh doesn't know of (a vehicle parked on the route, a crowd in a doorway).
       // Before, a bot walking into a parked dropship on Fernwood Moon jumped and walked into it again for minutes.
-      this.planSidestep(view);
+      if (!down) this.planSidestep(view);
       if (this.roamGoal) this.avoid = { pos: { ...this.roamGoal }, until: view.tick + TICK_RATE * 20 };
       // A pickup it was after: off its list for a good while (the 2 s pickup check would send it straight back).
       if (this.roamGoal) this.losePickup(view, this.roamGoal);
