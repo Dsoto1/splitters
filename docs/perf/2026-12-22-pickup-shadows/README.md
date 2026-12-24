@@ -69,5 +69,12 @@ b6ad727fb8 alike. After a lost context some buffers are let go without a delete 
 (30.9 MB) on b6ad727fb8, 372-378 (35-35.5 MB) with the shared shapes. A console line about deleting an object of another context, seen in
 2 of 4 runs on the branch, came from five textures, not from buffers.
 
+**The console line isn't the shared shapes' doing** (23:52 UTC, 23 December; `pick-leave-names.mjs.txt`, Market Town, High, a lost context before
+leaving). On the control b6ad727fb8, without them, it comes in 2 of 4 runs, from 1 and from 3 textures; with the shared shapes
+(0a3d5f34c) in the one run made today, from 1, besides the 2 of 4 before. The three with a name are the scope rifle's (`guns/scope_rifle.glb`,
+images 0 to 2); the others carry none. They go when the match is left after the graphics context was lost and came back: a texture not yet made anew
+still holds the old context's object, and deleting it is refused. Nothing stays behind: 37 buffers at the menu in every run. (Three
+more runs with the shared shapes were cut off by the time limit and not made again; the control had answered.)
+
 ## Not covered
 A real graphics card, three and four players, the reach on other maps.

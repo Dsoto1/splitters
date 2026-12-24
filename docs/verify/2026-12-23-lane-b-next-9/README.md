@@ -21,4 +21,6 @@ Lane B's lead, 20:50 to 21:09 UTC. `wip/lane-b-next-9` e56aa89af: main d776f57f8
   joined: docs/verify/2026-12-23-piece-refused/.
 - **The sun strips in real rooms** (the performance session, looked at by the lead at 21:26 UTC): docs/perf/2026-12-23-sun-dots/, Maple Court, Medium and
   High, noon and a low sun: no new dark line on a house wall, nothing lighter.
-- **On lane A's small set-piece batch** (c2641a290) it joins without a conflict; the whole local test runs on that commit before the check goes out.
+- **On lane A's small set-piece batch** (c2641a290) it joins without a conflict; the whole local test passed on that commit (22:14 UTC, 217 files, 2,043 tests); its check went out at 22:19 UTC (run 51451716402).
+- **The ten browser tests nearest to it**, here on e56aa89af with GitHub's browser (141) and clock, one after another, 21:27 to 22:07 UTC: `visual`, `environment`, `scenery`, `canyon`,
+  `splitposeshadow`, `splitsun`, `splitwater`, `splitlamps`, `warmvariants` and `sceneretention` all passed at the first try.
