@@ -49,6 +49,7 @@ export * from './map/identity.ts';
 export * from './map/publishedChoice.ts';
 export * from './map/budgets.ts';
 export * from './sim/constants.ts';
+export * from './sim/inverterTrial.ts';
 export * from './sim/physics.ts';
 export * from './sim/propShotShapes.ts';
 export * from './sim/movement.ts';

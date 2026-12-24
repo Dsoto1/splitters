@@ -47,6 +47,7 @@ import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder'
 import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
 import { RenderingGroup } from '@babylonjs/core/Rendering/renderingGroup';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
+import { CreateTube } from '@babylonjs/core/Meshes/Builders/tubeBuilder';
 import { CreateIcoSphere } from '@babylonjs/core/Meshes/Builders/icoSphereBuilder';
 import { Mesh as MeshClass } from '@babylonjs/core/Meshes/mesh';
 import { CreateLines } from '@babylonjs/core/Meshes/Builders/linesBuilder';
@@ -136,6 +137,8 @@ import {
   materialSurface,
   propSurface,
   dodgeTicks,
+  INVERTER_TRIAL,
+  reachEdge,
 } from '@tiletrigger/shared';
 // The props' contact faces (docs/LOOK.md, "No flicker: props"): with the match code, never in the menu's bundle.
 import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
@@ -325,6 +328,7 @@ const CHUNK_P = new Vector3();
 function inverterChunks(mesh: Mesh, id: number, armed: number, t: number): void {
   mesh.setEnabled(armed > 0);
   if (armed <= 0) return;
+  if (INVERTER_TRIAL.look !== 'today') return inverterEdge(mesh, id, armed, t);
   const reach = THROWABLE_DEFS.inverter.projectile.mine!.triggerRadius;
   const buf = (mesh.metadata as { matrices: Float32Array }).matrices;
   let seed = (id * 2654435761) >>> 0;
@@ -349,6 +353,51 @@ function inverterChunks(mesh: Mesh, id: number, armed: number, t: number): void 
     CHUNK_M.copyToArray(buf, 16 * i);
   }
   mesh.thinInstanceBufferUpdated('matrix');
+}
+/** PROTOTYPE (sim/inverterTrial.ts): how many of the clods float along the trigger's edge; the others rise inside it. */
+const INVERTER_EDGE = 16;
+/** Pale and dark in turn, so that some stand out on any floor. */
+const INVERTER_PALE = [0.82, 0.74, 0.6] as const;
+const INVERTER_DARK = [0.22, 0.17, 0.12] as const;
+/**
+ * PROTOTYPE: the trial's clods: 16 stones hang a hand above the floor along the trigger's edge, evenly spaced, all
+ * drifting the same way round it, so that they show it without a line; the other six rise higher inside.
+ */
+function inverterEdge(mesh: Mesh, id: number, armed: number, t: number): void {
+  const { triggerRadius: r, corner = r } = THROWABLE_DEFS.inverter.projectile.mine! as { triggerRadius: number; corner?: number };
+  const buf = (mesh.metadata as { matrices: Float32Array }).matrices;
+  let seed = (id * 2654435761) >>> 0;
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  // (Once round in half a minute at 1.4 m, the same pace on a longer edge.)
+  const drift = (t * 0.3) / (8 * (r - corner) + 2 * Math.PI * corner);
+  for (let i = 0; i < INVERTER_CHUNKS; i++) {
+    const edge = i < INVERTER_EDGE;
+    const size = edge ? 0.032 + rnd() * 0.026 : 0.012 + rnd() ** 2.5 * 0.06;
+    const top = edge ? 0.12 + rnd() * 0.16 : 0.35 + rnd() * 0.65;
+    const delay = rnd() * 0.3;
+    const phase = rnd() * Math.PI * 2;
+    const spin = (rnd() - 0.5) * 1.6;
+    const up = Math.max(0, Math.min(1, (armed - delay) / 0.9));
+    const ease = 1 - (1 - up) ** 3;
+    const a = (i / (INVERTER_CHUNKS - INVERTER_EDGE)) * Math.PI * 2 + t * 0.2;
+    const inner = r * (0.25 + rnd() * 0.4);
+    const [x, z] = edge ? reachEdge((i + rnd() * 0.24) / INVERTER_EDGE + drift, r, corner, size) : [Math.cos(a) * inner, Math.sin(a) * inner];
+    CHUNK_P.set(x, -0.05 + top * ease + Math.sin(t * 1.6 + phase) * 0.035 * ease, z);
+    CHUNK_S.set(size * (0.9 + rnd() * 0.5), size * (0.7 + rnd() * 0.4), size * (0.9 + rnd() * 0.5));
+    Quaternion.RotationYawPitchRollToRef(phase + t * spin, phase * 0.7 + t * spin * 0.6, phase * 0.3, CHUNK_Q);
+    Matrix.ComposeToRef(CHUNK_S, CHUNK_Q, CHUNK_P, CHUNK_M);
+    CHUNK_M.copyToArray(buf, 16 * i);
+  }
+  mesh.thinInstanceBufferUpdated('matrix');
+}
+/**
+ * PROTOTYPE: the short cue as it arms, `ms` after: the ring runs out from the middle to the trigger's edge, stands there a
+ * moment and fades (1.1 s in all; Reduce flashing: it fades in and out where it stands, softer).
+ */
+function inverterCue(ms: number, calm: boolean): { size: number; level: number } {
+  if (calm) return { size: 1, level: ms <= 0 || ms >= 1600 ? 0 : 0.4 * Math.sin((Math.PI * ms) / 1600) };
+  const out = Math.max(0, Math.min(1, ms / 320));
+  return { size: 0.25 + 0.75 * (1 - (1 - out) ** 3), level: ms <= 0 ? 0 : 0.7 * Math.min(1, ms / 90) * Math.max(0, Math.min(1, (1100 - ms) / 450)) };
 }
 /** How strong a floater's column is drawn (a faint wrap, never bright). */
 const FLOAT_COLUMN_ALPHA = 0.06;
@@ -6542,16 +6591,20 @@ export class GameView {
         } else if (!md.aimed) p.node.setEnabled(false);
       } else if (look === 'inverter') {
         // Armed (the host's armSeconds after it stopped): its ring eases in and stays, steady.
-        const still = now - (p.movedAt ?? p.born);
         const arm = THROWABLE_DEFS.inverter.projectile.mine!.armSeconds * 1000;
+        const still = INVERTER_TRIAL.still !== null ? arm + INVERTER_TRIAL.still : now - (p.movedAt ?? p.born);
         const shown = Math.max(0, Math.min(1, (still - arm) / 400));
         for (const m of p.node.getChildMeshes()) {
-          if (m.name.endsWith('_ring') || m.name.endsWith('_ringShade')) m.visibility = 0.5 * shown;
+          if (m.name.endsWith('_ring') || m.name.endsWith('_ringShade')) {
+            const cue = INVERTER_TRIAL.look === 'today' ? null : inverterCue(still - arm, calm);
+            m.visibility = cue ? cue.level : 0.5 * shown;
+            m.scaling.set(cue?.size ?? 1, 1, cue?.size ?? 1);
+          }
           else if (m.name.endsWith('_chunks')) inverterChunks(m as Mesh, id, Math.max(0, (still - arm) / 1000), now / 1000);
         }
         // Binbun's lift (Magic Area VFX, the jump pads' and gravity zones' family) in its amber, over its reach on the
         // ground (map.lasting `mine.inverter`; Reduce flashing: held still).
-        if (shown > 0) this.lasting.want(`proj:${id}`, 'mine.inverter', { x: pos[0], y: pos[1] - 0.02, z: pos[2] }, { size: THROWABLE_DEFS.inverter.projectile.mine!.triggerRadius, level: INVERTER_LIFT_LEVEL * shown, ...(calm ? { steady: true } : {}) });
+        if (shown > 0 && INVERTER_TRIAL.look !== 'cue') this.lasting.want(`proj:${id}`, 'mine.inverter', { x: pos[0], y: pos[1] - 0.02, z: pos[2] }, { size: THROWABLE_DEFS.inverter.projectile.mine!.triggerRadius, level: INVERTER_LIFT_LEVEL * shown, ...(calm ? { steady: true } : {}) });
       } else if (look === 'mine') {
         // Blink once armed (Reduce flashing: a gentle pulse, once a second at most).
         const light = p.node.getChildMeshes().find((m) => m.name.endsWith('_light'));
@@ -6685,9 +6738,11 @@ export class GameView {
       // Its reach on the ground once armed: an amber ring, eased in, steady (updateProjectiles). A dark band just
       // under it lets it read on pale road as well as on grass (lead, 2026-12-17: "faint against road and grass").
       const d = THROWABLE_DEFS.inverter.projectile.mine!.triggerRadius * 2;
-      const shade = CreateTorus(`inverter_${id}_ringShade`, { diameter: d, thickness: 0.09, tessellation: 48 }, this.scene);
+      const corner = (THROWABLE_DEFS.inverter.projectile.mine as { corner?: number }).corner;
+      const round = (name: string, thickness: number) => corner === undefined ? CreateTorus(name, { diameter: d, thickness, tessellation: 48 }, this.scene) : CreateTube(name, { path: Array.from({ length: 97 }, (_, i) => { const [x, z] = reachEdge(i / 96, d / 2, corner); return new Vector3(x, 0, z); }), radius: thickness / 2, tessellation: 8 }, this.scene);
+      const shade = round(`inverter_${id}_ringShade`, 0.09);
       shade.material = this.projMat('floatRingShadeMat', '#1a1206');
-      const ring = CreateTorus(`inverter_${id}_ring`, { diameter: d, thickness: 0.05, tessellation: 48 }, this.scene);
+      const ring = round(`inverter_${id}_ring`, 0.05);
       ring.material = this.projMat('floatRingMat', FLOAT_AMBER, 0.9);
       for (const [m, y] of [[shade, -0.055], [ring, -0.04]] as const) {
         m.isPickable = false;
@@ -6698,12 +6753,13 @@ export class GameView {
       // Clods of dirt and grit lifted off the ground inside its reach (owner, 2026-12-17: "chunks of dirt or debris
       // the rise up"): thin instances of one rough stone, one draw a mine (updateProjectiles moves them).
       const chunks = CreateIcoSphere(`inverter_${id}_chunks`, { radius: 1, subdivisions: 1, flat: true }, this.scene);
-      chunks.material = this.projMat('inverterChunkMat', INVERTER_CHUNK);
+      chunks.material = INVERTER_TRIAL.look === 'today' ? this.projMat('inverterChunkMat', INVERTER_CHUNK) : this.projMat('inverterEdgeMat', '#ffffff');
       chunks.isPickable = false;
       chunks.alwaysSelectAsActiveMesh = true;
       const matrices = new Float32Array(16 * INVERTER_CHUNKS);
       chunks.metadata = { castsNoShadow: true, matrices };
       chunks.thinInstanceSetBuffer('matrix', matrices, 16, false);
+      if (INVERTER_TRIAL.look !== 'today') chunks.thinInstanceSetBuffer('color', new Float32Array(Array.from({ length: INVERTER_CHUNKS }, (_, i) => [...(i % 2 ? INVERTER_DARK : INVERTER_PALE), 1]).flat()), 4, true);
       chunks.setEnabled(false);
       chunks.parent = node;
     }
