@@ -19,6 +19,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: past a map's border, rocks, crates and buildings on a slope stand in the ground; some hung in the air, buildings by up to 7 m.
 - Fire and explosions are orange and their smoke is dark grey on every graphics level. On High they were cream, on Low and Medium the smoke was black.
 - Fixed: on a computer without a graphics card, the sky covered buildings and hills when you looked exactly along a diagonal, and the clouds were gone when you looked exactly level.
+- Maps with many hand-placed flowers, grass tufts, ferns or pebbles take less work to draw. They look the same.
 - MapMaker is as quick after an edit as it was before the rooftop walls became solid, on maps with brick, shop, plaster, hull, glass or neon fronts.
 - A match on a big map starts sooner: finding the seams where lines of sun would come through walls takes less than half as long. Rooms look the same.
 - Fixed: from the second match on the same map on, bots on a ledge of Express Lobby's lift shafts knew only one way of their ladder, and climbed up for a goal below them.
