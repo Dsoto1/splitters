@@ -2052,7 +2052,9 @@ export class FrontEnd {
       // (Moved on while it loaded: another screen, another window.)
       if (this.root.hidden || this.screen !== 'play' || !view || document.querySelector('dialog[open]')) return;
       const { cards } = view.list;
-      this.modePage = modeBrowser({
+      // (One just shut goes now: the browser says so of it only with the next picture it draws, and that is none of the new one's.)
+      view.root.querySelector('#mode-browser')?.remove();
+      const own: ModeBrowser = modeBrowser({
         host: view.root,
         home: () => this.go('home'),
         player: this.player(),
@@ -2075,6 +2077,7 @@ export class FrontEnd {
           this.refreshSetup();
         },
         closed: () => {
+          if (this.modePage !== own) return;
           this.modePage = null;
           // (The browser gives the focus back to the button; not where a press never gave it any, nor while the next map loads.)
           if (document.activeElement !== document.body) return;
@@ -2083,6 +2086,7 @@ export class FrontEnd {
           else this.focusWaits = 'change-mode';
         },
       });
+      this.modePage = own;
     };
     import('./design/modeBrowser.ts').then(opened, () => this.setStatus('Change Mode did not load: check your connection and try again.'));
   }

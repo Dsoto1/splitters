@@ -1386,6 +1386,7 @@ export class Match {
             return !!l && LIQUID_SPECS[l.liquid].dps >= 30;
           },
           path: (a, b) => this.nav.findPath(a, b),
+          floorNear: (p, reach) => this.nav.closestPoint(p, { x: reach, y: 2, z: reach }),
           explode: (at, radius, damage, by) => {
             this.pendingEvents.push({ e: 'explode', s: by?.slot ?? -1, p: tuple(at), r: radius, w: 'core.bomb' });
             this.splash(at, radius, damage, damage * 0.15, by, 'core.bomb', 1, 12);

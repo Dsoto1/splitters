@@ -16543,8 +16543,16 @@ async function setupLayoutFlow(browser) {
   await setupTab(page, 'match');
   check(owner.changed.length === 8 && owner.changed.slice(0, 2).join() === 'Low gravity,Tactical bots' && owner.showing === 0 && owner.badge === '8' && rulesTab.showing === 8, `the changed rules counted on the Rules tab and listed inside it, what matters most first ("${owner.badge}" on the tab; ${owner.showing} showing in Match setup, ${rulesTab.showing} in Rules: ${owner.changed.join(', ')})`);
   check(owner.variants.join() === 'roulette', `a variant shows on when its settings are, however set (${owner.variants.join(', ')})`);
-  // The fit indicator: Crowded, its details say why, and the map's own layout is a button.
-  await page.evaluate(() => document.getElementById('setup-fit').click());
+  // The fit indicator: Crowded, its details say why, and the map's own layout is a button. Pressed in the moment the sheet
+  // shut, before the page is drawn again (the browser says `close` only with that picture: on a slow machine setupFacts'
+  // own press was one of these, and the sheet stayed shut).
+  const again = await page.evaluate(() => {
+    document.getElementById('setup-about').click();
+    document.getElementById('map-about').close();
+    document.getElementById('setup-fit').click();
+    return { sheets: document.querySelectorAll('#map-about').length, open: !!document.querySelector('#map-about[open] #setup-fit-list') };
+  });
+  check(again.sheets === 1 && again.open, `the map's sheet opens on a press that comes before the page is drawn without the last one (${JSON.stringify(again)})`);
   await page.waitForSelector('#map-about[open] #setup-fit-list', { timeout: T(10000) });
   const details = await page.evaluate(() => [...document.querySelectorAll('#setup-fit-list li')].map((li) => ({ topic: li.dataset.topic, level: li.dataset.level, fix: li.querySelector('button')?.textContent ?? null })));
   const size = details.find((d) => d.topic === 'size');
