@@ -1,1 +1,36 @@
-{"places": {"street": [170, -1.7, -13], "front_door": [106, 0.2, 16], "court_centre": [132, 0, 16], "court_east": [152, 0, 16], "court_se": [152, 0, 8], "court_ne": [152, 0, 24], "south_lockers": [159.2, 0, 9.5], "north_lockers": [159.2, 0, 22.6], "west_deck": [166.35, 1.5, 16], "deck_by_south_lockers": [166.35, 1.5, 8.5], "deck_by_north_lockers": [166.35, 1.5, 23.5], "south_deck": [174, 1.5, 6.5], "seats": [157.6, 4, 16], "lawn_north": [150, 0.15, 34]}, "pairs": [["street", "south_deck"], ["south_deck", "street"], ["street", "west_deck"], ["street", "south_lockers"], ["street", "north_lockers"], ["street", "court_east"], ["street", "court_centre"], ["street", "seats"], ["court_centre", "south_lockers"], ["court_centre", "north_lockers"], ["court_centre", "west_deck"], ["court_east", "south_lockers"], ["court_east", "north_lockers"], ["court_se", "south_lockers"], ["court_ne", "north_lockers"], ["south_lockers", "deck_by_south_lockers"], ["north_lockers", "deck_by_north_lockers"], ["south_lockers", "south_deck"], ["deck_by_south_lockers", "south_lockers"], ["north_lockers", "south_deck"], ["court_east", "seats"], ["lawn_north", "seats"], ["lawn_north", "west_deck"], ["front_door", "west_deck"], ["west_deck", "seats"]]}
+{
+  "places": {
+    "street": [170, -1.7, -13],
+    "front_door": [106, 0.2, 16],
+    "court_centre": [132, 0, 16],
+    "court_east": [152, 0, 16],
+    "court_se": [152, 0, 8],
+    "court_ne": [152, 0, 24],
+    "south_lockers": [159.2, 0, 9.5],
+    "north_lockers": [159.2, 0, 22.6],
+    "west_deck": [166.35, 1.5, 16],
+    "deck_by_south_lockers": [166, 1.5, 12],
+    "deck_by_north_lockers": [166.35, 1.5, 23.5],
+    "south_deck": [174, 1.5, 8.2],
+    "seats": [157.6, 4, 16],
+    "lawn_north": [150, 0.15, 34],
+    "side_door_out": [150.25, 0.1, 1.5],
+    "court_middle_south": [140, 0, 8],
+    "landing": [165.4, 0.09, 5.5],
+    "ramp_top": [178.4, 1.5, 11.6],
+    "portal": [168, 0.2, 2.4],
+    "walk_foot": [156.5, -0.95, -10.6]
+  },
+  "pairs": [
+    ["street", "south_deck"], ["south_deck", "street"], ["street", "west_deck"], ["street", "south_lockers"],
+    ["street", "north_lockers"], ["street", "court_east"], ["street", "court_centre"], ["street", "seats"],
+    ["court_centre", "south_lockers"], ["court_centre", "north_lockers"], ["court_centre", "west_deck"], ["court_east", "south_lockers"],
+    ["court_east", "north_lockers"], ["court_se", "south_lockers"], ["court_ne", "north_lockers"], ["south_lockers", "deck_by_south_lockers"],
+    ["north_lockers", "deck_by_north_lockers"], ["south_lockers", "south_deck"], ["deck_by_south_lockers", "south_lockers"], ["north_lockers", "south_deck"],
+    ["court_east", "seats"], ["lawn_north", "seats"], ["lawn_north", "west_deck"], ["front_door", "west_deck"],
+    ["west_deck", "seats"], ["side_door_out", "court_centre"], ["side_door_out", "south_lockers"], ["side_door_out", "court_middle_south"],
+    ["landing", "south_lockers"], ["south_lockers", "landing"], ["landing", "ramp_top"], ["ramp_top", "landing"],
+    ["street", "ramp_top"], ["court_centre", "landing"], ["landing", "west_deck"], ["walk_foot", "landing"],
+    ["walk_foot", "ramp_top"], ["landing", "walk_foot"], ["portal", "south_deck"], ["south_deck", "portal"]
+  ]
+}

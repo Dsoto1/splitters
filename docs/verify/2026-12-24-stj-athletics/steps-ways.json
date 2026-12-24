@@ -1,0 +1,18 @@
+{
+ "$comment": "NOT APPLIED: the gym, the locker rooms and the pool as one building (STJ-ACCESS), on the common copy (docs/coordination/2026-12-24-stj-team/base.sh, SEED 200). Needs the choices of 2026-12-24 in Gym Entrance, Pool Locker Wing and Pool Hall, and the Stone Portal.",
+ "steps": [
+  {"op": "options", "what": "The gym's end wall opens into both locker rooms, and a side door leads out to the south lawn", "find": {"piece": "setpiece.gym_entrance", "at": [19, 3, 0]}, "options": {"doors": "lockers_side"}},
+  {"op": "options", "what": "A small door from each locker room to the pool; the hall's steps clear of the gallery; no door outside", "find": {"piece": "setpiece.pool_locker_wing", "at": [20, 1, 0]}, "options": {"ways": "doors"}},
+  {"op": "hide", "what": "The piece's own two toilets, hidden as on the map today: the two there stay", "find": {"piece": "setpiece.pool_locker_wing", "at": [20, 1, 0]}, "parts": [59, 68]},
+  {"op": "options", "what": "In from the street onto a landing, then five steps or a ramp up to the deck", "find": {"piece": "setpiece.pool_hall", "at": [21, 1, 0]}, "options": {"entry": "street"}},
+  {"op": "piece", "what": "A stone portal round the street door, a paved step before it", "piece": "setpiece.stone_portal", "x": 21, "y": 0, "z": 0, "rot": 0},
+  {"op": "move", "what": "The south locker room's toilet, past the showers", "find": {"model": "prop.hh_toilet", "near": [163.1, 10.6], "r": 1}, "to": [163.1, null, 11.3]},
+  {"op": "move", "what": "The north locker room's toilet, out of the new door's way", "find": {"model": "prop.hh_toilet", "near": [163.1, 21.4], "r": 1}, "to": [163.1, null, 23.4]},
+  {"op": "move", "what": "The damage boost, onto the middle of the deck beside the water", "find": {"kind": "pickup", "near": [165.75, 20], "r": 1}, "to": [166.15, null, 20]},
+  {"op": "pathadd", "what": "The cobbled walk that ends at the street goes on to the pool's door, aslant up the slope and straight at the last", "id": "path_ma51gjwda3", "end": "start", "at": [156.5, -10.6]},
+  {"op": "pathadd", "id": "path_ma51gjwda3", "end": "start", "at": [161.5, -6.6]},
+  {"op": "pathadd", "id": "path_ma51gjwda3", "end": "start", "at": [166.3, -2.8]},
+  {"op": "pathadd", "id": "path_ma51gjwda3", "end": "start", "at": [168, -0.7]},
+  {"op": "pathadd", "id": "path_ma51gjwda3", "end": "start", "at": [168, 1.2]}
+ ]
+}

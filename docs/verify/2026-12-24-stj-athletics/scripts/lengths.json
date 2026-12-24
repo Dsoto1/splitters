@@ -1,0 +1,27 @@
+{
+  "places": {
+    "street": [170, -1.7, -13],
+    "south lockers": [159.2, 0, 9.5],
+    "north lockers": [159.2, 0, 22.2],
+    "deck south": [168, 1.5, 9.2],
+    "west deck": [166, 1.5, 16],
+    "court middle": [132, 0, 16],
+    "court by the south door": [152, 0, 8],
+    "court by the north door": [152, 0, 24],
+    "side lawn": [150.25, 0.1, 1.2],
+    "lawn by the old door": [160, 0.1, 2.0],
+    "landing": [168, 0.25, 5.4],
+    "start (172, 1)": [171.618, 1.138, 1.361],
+    "start (148, -25)": [148.378, 0.588, -25.164],
+    "start (121, -24)": [120.804, 0.776, -23.818],
+    "start (189, 0)": [190.173, 1.009, 0.873],
+    "start (110, 52)": [109.694, 1.131, 52.465]
+  },
+  "pairs": [
+    ["street", "deck south"], ["street", "south lockers"], ["street", "north lockers"], ["street", "court middle"],
+    ["court middle", "south lockers"], ["court middle", "north lockers"], ["court by the south door", "south lockers"], ["court by the north door", "north lockers"],
+    ["court middle", "west deck"], ["south lockers", "landing"], ["south lockers", "west deck"], ["north lockers", "west deck"],
+    ["side lawn", "court middle"], ["lawn by the old door", "south lockers"], ["court middle", "street"], ["start (172, 1)", "court middle"],
+    ["start (148, -25)", "court middle"], ["start (121, -24)", "court middle"], ["start (189, 0)", "court middle"], ["start (110, 52)", "court middle"]
+  ]
+}
