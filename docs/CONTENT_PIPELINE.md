@@ -2068,8 +2068,10 @@ read by `tools/content/props-manifest.mjs` for every tool:
 
 **`pnpm content:rebuild`** (`tools/content/rebuild.mjs`) rebuilds every generated content file in
 order, deterministically (run twice, the second run changes nothing): settle and format the lock
-files (`tools/content/lockfile.mjs`) → `prepare-props.mjs` and `character-manifests.mjs` (the prop
-and character tables; packs from downloads kept as built) → the palette atlas offline, and only when
+files (`tools/content/lockfile.mjs`) → the tables, from `prepare-props.mjs` and `character-manifests.mjs`
+(the prop and character tables; packs from downloads kept as built) to the set pieces, which come after
+every table their check reads (so a new model and the piece that uses it can come in one change;
+`tools/content/test/rebuild-order.test.mjs`) → the palette atlas offline, and only when
 a picture is missing `pnpm build`, `vite preview` on a free port (never 4173, 4391 or 4567; stopped by
 its PID) and the atlas tool rendering against it → `content:build` (provenance) → `content:check`.
 
