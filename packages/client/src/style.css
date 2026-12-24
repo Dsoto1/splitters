@@ -2578,6 +2578,22 @@ html.tc-left #touch-ui :is(.tc-chat, .tc-ping, .tc-guns) { left: auto; right: ca
   html.tc-left #touch-ui :is(.tc-chat, .tc-ping, .tc-guns) { right: calc(104px + env(safe-area-inset-right)); }
   html.tc-left #touch-ui :is(.tc-ping, .tc-guns) { top: 54px; }
 }
+/* Split screen on a narrow phone: the badge, its name and the score fill the top, so Chat stands under them, beside the
+   minimap (left-handed: beside Ping). */
+@media (max-width: 760px) {
+  html:not(.tc-left):has(#hud.hud-compact) #touch-ui .tc-chat { left: calc(136px + env(safe-area-inset-left)); top: 60px; }
+  html.tc-left:has(#hud.hud-compact) #touch-ui .tc-chat { right: calc(152px + env(safe-area-inset-right)); top: 60px; }
+}
+/* (A phone, side by side: Weapons stood on the crosshair of the view under the buttons, a quarter of the screen in from
+   their edge. It goes on past it, over Dodge, and Orders beside it.) */
+@media (max-height: 699px) {
+  html:has(#hud.hud-side) #touch-ui .tc-wheel { --x: calc(25vw / var(--tc-scale, 1) + 24px); bottom: 175px; }
+  html:has(#hud.hud-side) #touch-ui .tc-orders { --x: calc(25vw / var(--tc-scale, 1) + 96px); bottom: 122px; }
+}
+/* (A tablet, left-handed, side by side: its larger minimap is in the second view's upper corner.) */
+@media (min-height: 700px) {
+  html.tc-left:has(#hud.hud-side) #touch-ui :is(.tc-chat, .tc-ping, .tc-guns) { right: calc(180px + env(safe-area-inset-right)); }
+}
 /* Held upright: ask for landscape (the controls are laid out for it). */
 #touch-rotate { display: none; }
 @media (orientation: portrait) {
@@ -3540,8 +3556,13 @@ html.touch #hud.hud-compact #ammo { left: auto; max-width: none; }
 /* (Side by side, the stick and the buttons lie in the two outer corners: what stood there goes up under the minimaps, and
    the first player's minimap beside Ping.) */
 html.touch #hud.hud-side:not(.hud-seat) #vitals, html.touch #hud.hud-side.hud-seat #ammo { top: 118px; bottom: auto; }
+/* (A narrow phone, right-handed: the buttons reach across the second player's half, so their health goes up beside their rounds.) */
+@media (max-width: 760px) {
+  html.touch:not(.tc-left) #hud.hud-side.hud-seat #vitals { top: 112px; bottom: auto; }
+}
 /* (A tablet: one above the other, or three and four. The stick and the buttons lie in the lower views' outer corners.) */
 @media (min-height: 700px) {
+  html.touch #hud.hud-side:not(.hud-seat) #vitals, html.touch #hud.hud-side.hud-seat #ammo { top: 176px; }
   html.touch #hud.hud-stacked.hud-seat #ammo { top: calc(var(--half) + 124px); bottom: auto; }
   html.touch #hud.hud-stacked.hud-seat #vitals { left: 132px; top: calc(var(--half) + 44px); bottom: auto; }
   html.touch #hud.hud-quads[data-seat='2'] #vitals, html.touch #hud.hud-quads[data-seat='3'] #ammo { top: calc(var(--half) + 44px); bottom: auto; }

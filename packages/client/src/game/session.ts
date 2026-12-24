@@ -4550,7 +4550,7 @@ export class GameSession {
     if (n === 2) {
       // One above the other or side by side: the choice in Options → Display, or by the window's shape.
       const lay = () => {
-        const side = sideBySide(2, loadTwoLayout(), innerWidth, innerHeight);
+        const side = sideBySide(2, loadTwoLayout(), innerWidth, innerHeight, isTouchDevice());
         layTwoHuds(side);
         this.view.setSideBySide(side);
       };

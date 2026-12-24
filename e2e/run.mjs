@@ -26272,7 +26272,7 @@ async function splitscreen4Flow(browser) {
   // A phone or a tablet with controllers: Player 1 plays by touch beside them. Neither hand's buttons cover a player's
   // health, rounds, minimap or badge, and the panels keep their size (the phone's own places stretched them over half the
   // view). Two players on a phone, then the same match on a tablet (one above the other); four on a large tablet.
-  for (const [leftHanded, seats, sizes] of [[false, 2, [[844, 390], [1180, 820]]], [true, 2, [[844, 390], [1180, 820]]], [false, 4, [[1366, 1024]]]]) {
+  for (const [leftHanded, seats, sizes] of [[false, 2, [[844, 390], [740, 360], [667, 375], [640, 360], [1180, 820]]], [true, 2, [[844, 390], [740, 360], [667, 375], [640, 360], [1180, 820]]], [false, 4, [[1366, 1024]]]]) {
     const [width, height] = sizes[0];
     const context = await browser.newContext({ viewport: { width, height }, screen: { width, height }, hasTouch: true, isMobile: true });
     const page = await context.newPage();
@@ -26301,7 +26301,7 @@ async function splitscreen4Flow(browser) {
             ...(buttons.some(([b]) => b.matches('.tc-pad')) ? [] : ['no move pad']),
             ...(panels.length === seats * 2 ? [] : [`${panels.length} panels`]),
             ...panels.filter(([, r]) => r.width > (w < 1000 ? 180 : 230) || r.height > 60).map(([e, r]) => `${name(e)} ${Math.round(r.width)} x ${Math.round(r.height)}`),
-            ...seen('#vitals, #ammo, #minimap, .seat-tag, .seat-role').flatMap(([e, a]) => buttons.filter(([, b]) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1).map(([b]) => `${name(e)} under ${b.textContent}`)),
+            ...seen('#vitals, #ammo, #minimap, #four-strip, #crosshair, .seat-tag, .seat-role').flatMap(([e, a]) => buttons.filter(([, b]) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1).map(([b]) => `${name(e)} under ${b.textContent}`)),
           ]);
         };
         requestAnimationFrame(() => requestAnimationFrame(look));
