@@ -28299,6 +28299,7 @@ async function quarters(browser, n) {
   if (n === 4) {
     await compactFour(page);
     await killCamInViews(page, 4);
+    await altLineInViews(page);
     // The render scale step (floorScale.ts): watched with four, not stepped here (a test page holds the governor at 0).
     // Made to step, the screen draws at 75 % (leaving the match loads the page again: the setting's scale).
     const scale = () => page.evaluate(() => window.__eng.getHardwareScalingLevel());
@@ -29617,6 +29618,38 @@ const holdPause = (page, ticks) =>
     clearInterval(globalThis.__pauseHold);
     if (ticks) globalThis.__pauseHold = setInterval(() => m.phase === 'intermission' && (m.phaseEndTick = m.tick + ticks), 50);
   }, ticks);
+
+/** The opened rounds panel with the longest second trigger's line, a controller's, in each of four views: clear of health, whole, inside its view. */
+async function altLineInViews(page) {
+  const size = page.viewportSize();
+  const bad = [];
+  for (const [w, h] of [[1280, 720], [960, 540], [844, 390]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
+    // (A drawn frame at this size first. Then written, read and taken back in one step: the game writes the line every frame.)
+    bad.push(...(await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+      const out = [];
+      for (const root of [document.getElementById('hud'), ...document.querySelectorAll('.hud-seat')]) {
+        const [panel, name, line] = ['#ammo', '#weapon-name', '#ammo-alt'].map((q) => root.querySelector(q));
+        const kept = [panel.className, panel.style.display, name.innerHTML, line.innerHTML];
+        panel.classList.add('named');
+        panel.style.display = 'grid';
+        name.textContent = 'Assault Rifle';
+        line.textContent = 'LT + D-pad down Underbarrel grenade · 2';
+        const [a, l, v, r] = [panel, line, root.querySelector('#vitals'), root].map(box);
+        const meets = v[2] > v[0] && Math.min(a[2], v[2]) - Math.max(a[0], v[0]) > 0 && Math.min(a[3], v[3]) - Math.max(a[1], v[1]) > 0;
+        const cut = l[0] < a[0] || l[2] > a[2] || l[3] > a[3] || line.scrollWidth > line.clientWidth + 1;
+        if (meets || cut || l[2] <= l[0] || v[2] <= v[0] || a[0] < r[0] || a[1] < r[1] || a[3] > r[3]) out.push({ at: `${innerWidth}x${innerHeight}`, panel: a, line: l, health: v, view: r });
+        [panel.className, panel.style.display, name.innerHTML, line.innerHTML] = kept;
+      }
+      done(out);
+    }))))));
+  }
+  await page.setViewportSize(size);
+  await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
+  check(bad.length === 0, `4 players: a controller's second trigger is written out in each view, whole and clear of health (${JSON.stringify(bad)})`);
+}
 
 /** The kill cam's box in each of three or four views: under the mode's line, clear of health and rounds, and of what the views share (it lay on the line in the lower views, on all three on a small window). */
 async function killCamInViews(page, n) {
