@@ -30,6 +30,24 @@ const TP_AIM_MIN_AHEAD = 0.5;
 /** A ray query: distance along a normalised ray to the first thing it meets, or null within maxDist. */
 export type RayQuery = (origin: Vec3, dir: Vec3, maxDist: number) => number | null;
 
+/** A box turned by `rot`, `maxDist` from `at` along a normalised direction: null if there is room for it there, else how far along it gets. */
+export type RoomQuery = (at: Vec3, rot: { x: number; y: number; z: number; w: number }, half: Vec3, dir: Vec3, maxDist: number) => number | null;
+
+/**
+ * The room the camera keeps round its picture: a flat box from the camera to the picture's near edge, TP_NEAR ahead
+ * and as wide and high as the hip view (1.35 rad up and down) shows there on a 21:9 screen. The page draws third
+ * person with that near edge, nearer still on a wider screen (thirdPersonNear), so nothing solid is ever cut open.
+ */
+export const TP_NEAR = 0.05;
+const TP_HALF_TAN = Math.tan(1.35 / 2);
+const TP_ROOM: Vec3 = { x: TP_NEAR * TP_HALF_TAN * (21 / 9), y: TP_NEAR * TP_HALF_TAN, z: TP_NEAR / 2 };
+
+/** How far ahead of the third-person camera the picture starts, for a view `fov` (radians, up and down) of this shape (width over height). */
+export function thirdPersonNear(fov: number, aspect: number): number {
+  const t = Math.tan(fov / 2);
+  return Math.min(TP_NEAR, TP_ROOM.y / t, TP_ROOM.x / (t * aspect));
+}
+
 /** A swap of shoulders takes this many inputs (167 ms): short enough to peek with, long enough to follow. */
 export const TP_SWAP_TICKS = 10;
 
@@ -55,8 +73,10 @@ const sideOffset = (side: number): number => TP_SIDE * side * (1.5 - 0.5 * side 
  * and how far it is from the eye (`dist` < TP_BACK-ish when a wall pulled it
  * in). `world` casts against level geometry (PhysicsWorld.raycastWorld).
  * `side`: the shoulder it is over (stepShoulder).
+ * `room` (PhysicsWorld.roomWorld): where its picture's near edge would touch something it comes in along that line until it doesn't, so it never looks
+ * through a wall beside it; host and page both, or neither (BUTTON_CAMERA_ROOM). Never further back than without it.
  */
-export function thirdPersonCamera(world: RayQuery, eye: Vec3, yaw: number, pitch: number, side = 1): { pos: Vec3; dist: number } {
+export function thirdPersonCamera(world: RayQuery, eye: Vec3, yaw: number, pitch: number, side = 1, room?: RoomQuery): { pos: Vec3; dist: number } {
   const fwd = viewDirection(yaw, pitch);
   const rx = Math.cos(yaw);
   const rz = -Math.sin(yaw);
@@ -67,7 +87,13 @@ export function thirdPersonCamera(world: RayQuery, eye: Vec3, yaw: number, pitch
   const len = Math.hypot(ox, oy, oz);
   const dir = { x: ox / len, y: oy / len, z: oz / len };
   const hit = world(eye, dir, len);
-  const d = hit === null ? len : Math.max(TP_MIN, hit - TP_WALL_GAP);
+  let d = hit === null ? len : Math.max(TP_MIN, hit - TP_WALL_GAP);
+  if (room) {
+    const [sy, cy, sp, cp] = [Math.sin(yaw / 2), Math.cos(yaw / 2), Math.sin(-pitch / 2), Math.cos(-pitch / 2)];
+    const k = TP_ROOM.z;
+    const free = room({ x: eye.x + fwd.x * k, y: eye.y + fwd.y * k, z: eye.z + fwd.z * k }, { x: cy * sp, y: sy * cp, z: -sy * sp, w: cy * cp }, TP_ROOM, dir, d);
+    if (free !== null && free < d) d = free;
+  }
   return { pos: { x: eye.x + dir.x * d, y: eye.y + dir.y * d, z: eye.z + dir.z * d }, dist: d };
 }
 
@@ -77,10 +103,10 @@ export function thirdPersonCamera(world: RayQuery, eye: Vec3, yaw: number, pitch
  * level geometry; `bodies`, when given, the players and creatures the
  * shooter could hit (the host passes them as the shooter saw them, lag
  * compensated). A point behind or right in front of the eye: along the view.
- * `side`: the shoulder the camera is over (stepShoulder).
+ * `side`: the shoulder the camera is over (stepShoulder). `room`: as thirdPersonCamera's.
  */
-export function thirdPersonAim(world: RayQuery, eye: Vec3, yaw: number, pitch: number, bodies?: RayQuery, side = 1): { yaw: number; pitch: number } {
-  const cam = thirdPersonCamera(world, eye, yaw, pitch, side).pos;
+export function thirdPersonAim(world: RayQuery, eye: Vec3, yaw: number, pitch: number, bodies?: RayQuery, side = 1, room?: RoomQuery): { yaw: number; pitch: number } {
+  const cam = thirdPersonCamera(world, eye, yaw, pitch, side, room).pos;
   const fwd = viewDirection(yaw, pitch);
   let t = world(cam, fwd, TP_AIM_REACH) ?? TP_AIM_REACH;
   const b = bodies?.(cam, fwd, t);

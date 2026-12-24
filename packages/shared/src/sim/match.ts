@@ -94,13 +94,13 @@ import { DROP_BESIDE, DROP_CLIMB, DROP_FALL_TICKS, DROP_LIE_SECONDS, DROP_REACH,
 import { bodyHeightOf, eyeHeightOf, stanceOf, BUTTON_USE_HOLD } from './movement.ts';
 import { eyePoint, eyeScaleOf, rollRaise, dodgeKindOf } from './moves.ts';
 import { HOLD_HEAL_SCALE, HOLD_HEAL_SLACK, HOLD_KINDS, isHoldHealTool, startHold, stepHold, type HoldCancel, type HoldUse } from './holdUse.ts';
-import { stepShoulder, thirdPersonAim, type RayQuery } from './thirdPerson.ts';
+import { stepShoulder, thirdPersonAim, type RayQuery, type RoomQuery } from './thirdPerson.ts';
 import { getProp } from '../content/props.ts';
 import { getEnvSpecies } from '../content/environment.ts';
 import { environmentShapes, type EnvWorldShape } from '../map/environment.ts';
 import { SURFACE_TYPES } from './surfaceTypes.ts';
 import { ZIP, leaveZipline, mapZiplines, oneHanded, ziplineLinks, type Zipline } from './zipline.ts';
-import { BUTTON_AUTO_RELOAD, BUTTON_THIRD_PERSON, BUTTON_STEER_LOOK, BUTTON_ALT, BUTTON_MELEE, BUTTON_JUMP, BUTTON_CROUCH, BUTTON_PRONE, BUTTON_SPRINT, EMOTE_DANCE, PING, QUICK_MESSAGES, SAY_FOLLOW, SAY_HOLD, pingKindOf, type PingKind, BUTTON_RESPAWN, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_THROW, BUTTON_USE, BUTTON_DODGE, applyPads, mapLadders, mapPads, LUNAR_PAD_BOOST,
+import { BUTTON_AUTO_RELOAD, BUTTON_THIRD_PERSON, BUTTON_CAMERA_ROOM, BUTTON_STEER_LOOK, BUTTON_ALT, BUTTON_MELEE, BUTTON_JUMP, BUTTON_CROUCH, BUTTON_PRONE, BUTTON_SPRINT, EMOTE_DANCE, PING, QUICK_MESSAGES, SAY_FOLLOW, SAY_HOLD, pingKindOf, type PingKind, BUTTON_RESPAWN, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_THROW, BUTTON_USE, BUTTON_DODGE, applyPads, mapLadders, mapPads, LUNAR_PAD_BOOST,
   padLandings, sanitizeInput, stepMovement, gravityAt, mapGravityZones, type GravityZone, type JumpPad, type Ladder, type MoveEnv, type MoveState, type PlayerInput } from './movement.ts';
 import { PhysicsWorld, type ChassisBody, type GroundHeight } from './physics.ts';
 import { PropShotShapes, type PropMeshReader } from './propShotShapes.ts';
@@ -588,6 +588,8 @@ export interface Combatant {
   thirdPerson?: boolean;
   /** The shoulder their third-person camera is over (sim/thirdPerson.ts stepShoulder: 1 right, -1 left, between them on the way). */
   shoulder?: number;
+  /** Their page keeps that camera's near edge clear of walls (BUTTON_CAMERA_ROOM), so their rounds are aimed from there. */
+  cameraRoom?: boolean;
   semiLatch: boolean;
   /** A person's press of a semi or burst trigger made while the gun cycled, kept this many inputs more (gunplay.ts triggerBuffer). */
   fireBuffer: number;
@@ -1989,6 +1991,7 @@ export class Match {
       moveOwed: undefined,
       thirdPerson: undefined,
       shoulder: undefined,
+      cameraRoom: undefined,
       outsideTicks: undefined,
       shotAt: undefined,
       hurtAt: undefined,
@@ -4616,6 +4619,7 @@ export class Match {
       if (!gun && input.fireMode !== undefined && def.fireModes) held.mode = clampFireMode(def, input.fireMode);
       const firing = firingOf(def, gun ? 0 : held.mode);
       c.thirdPerson = c.kind === 'human' && !c.mount && (input.buttons & BUTTON_THIRD_PERSON) !== 0;
+      c.cameraRoom = c.thirdPerson && (input.buttons & BUTTON_CAMERA_ROOM) !== 0;
       const fireDown = (input.buttons & BUTTON_FIRE) !== 0;
       const pressed = input.buttons & ~c.prevButtons;
       c.prevButtons = input.buttons;
@@ -4954,13 +4958,14 @@ export class Match {
             return best;
           }
         : undefined;
-      ({ yaw, pitch } = thirdPersonAim(this.worldRay, eye, yaw, pitch, bodies, c.shoulder));
+      ({ yaw, pitch } = thirdPersonAim(this.worldRay, eye, yaw, pitch, bodies, c.shoulder, c.cameraRoom ? this.worldRoom : undefined));
     }
     return viewDirection(yaw + c.gun.ry, Math.max(-1.55, Math.min(1.55, pitch + c.gun.rp)));
   }
 
   /** Level geometry along a ray (third-person aim). */
   private readonly worldRay: RayQuery = (o, d, max) => this.physics.raycastWorld(o, d, max);
+  private readonly worldRoom: RoomQuery = (at, rot, half, dir, max) => this.physics.roomWorld(at, rot, half, dir, max);
 
   /** Launch a projectile from the eye along the aim (lifted a little for throws, so they arc). */
   private launch(shooter: Combatant, spec: ProjectileSpec, weapon: string, lift = 0, spread = 0): void {

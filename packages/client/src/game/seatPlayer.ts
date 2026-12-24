@@ -49,7 +49,7 @@ import { PAD_HINTS } from './keyBindings.ts';
 import { usePrompt, type UseWorld } from './usePrompt.ts';
 import type { ClientMount } from './mountState.ts';
 import { Shoulder, loadShoulderPrefs, saveShoulderPrefs, shoulderPrefs } from './shoulder.ts';
-import { ownAim, ownBodyDrawn, ownPose, type RideView } from './ownBody.ts';
+import { TP_CLOSE, cameraRoom, ownAim, ownBodyDrawn, ownPose, type RideView } from './ownBody.ts';
 import type { RemotePose } from './interpolation.ts';
 import { rideCast, rideFrame, seatHands, vehicleBars } from './rideSeat.ts';
 import { VehicleCamera } from './vehicleCamera.ts';
@@ -543,7 +543,7 @@ export class SeatPlayer {
     if (this.ride) return void Object.assign(body, { yaw: input.yaw, pitch: input.pitch });
     // The match's delayed copy of them, where the other views draw them (their rounds are judged there: SP01).
     const judged = { x: body.x, y: body.y, z: body.z };
-    const aim = ownAim(local, input.yaw, input.pitch, this.shoulderAt(local));
+    const aim = ownAim(local, input.yaw, input.pitch, this.shoulderAt(local), this.host.knowsShoulder());
     Object.assign(body, ownPose(local, this.drawnPos, input.yaw, aim.pitch), { aimYaw: aim.aimYaw });
     view.setBodyBack(this.slot, this.index, judged, body);
     this.tpAim = { yaw: aim.aimYaw, pitch: aim.pitch };
@@ -946,10 +946,10 @@ export class SeatPlayer {
       if (local.alive && this.thirdPerson) {
         // Over their shoulder, pulled in where a wall is in the way (shared/sim/thirdPerson.ts: the host aims
         // their rounds from the same camera).
-        const cam = thirdPersonCamera((o, d, max) => local.physics.raycastWorld(o, d, max), head, input.yaw, input.pitch, this.shoulderAt(local));
+        const cam = thirdPersonCamera((o, d, max) => local.physics.raycastWorld(o, d, max), head, input.yaw, input.pitch, this.shoulderAt(local), cameraRoom(local, this.host.knowsShoulder()));
         // Squeezed in against a wall: their own body would fill their view, so it isn't drawn there.
-        this.tpClose = cam.dist < 1.6;
-        view.setCamera(cam.pos, input.yaw, input.pitch, fov);
+        this.tpClose = cam.dist < TP_CLOSE;
+        view.setCamera(cam.pos, input.yaw, input.pitch, fov, 0, true);
       } else if (local.alive) {
         const aimed = local.aimAngles(input.yaw, input.pitch);
         view.setCamera(head, aimed.yaw, aimed.pitch, fov);

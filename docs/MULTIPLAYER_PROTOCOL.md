@@ -745,6 +745,13 @@ stays 4:
 - The client's own predicted shot (tracers, `Prediction.shotAim`) does the
   same against its level only (cosmetic: the host's hit decides).
 
+- **`BUTTON_SHOULDER_LEFT` (524288), `BUTTON_SHOULDER_CUT` (1048576)** (December 2026): the left shoulder, and the change of side at
+  once instead of over ten inputs. Host and page each step the side from the same inputs (`stepShoulder`).
+- **`BUTTON_CAMERA_ROOM` (2097152)** (December 2026): this page keeps the camera's near edge clear of walls (`thirdPersonCamera`'s `room`:
+  where a box as wide and high as that edge doesn't fit, the camera comes in along its line until it does), so the host aims from
+  there too. An older page doesn't send it and is aimed for by the older rule.
+- The page sends these three only to a host whose welcome has **`sh: 1`**.
+
 ## 19. Bot characters (November 2026)
 
 Which looks random bots wear, and so their names (`shared/content/botNames.ts`):

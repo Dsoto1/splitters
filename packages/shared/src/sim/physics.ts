@@ -766,6 +766,19 @@ export class PhysicsWorld {
   }
 
   /**
+   * Room for a box (half extents `half`, turned by `rot`) at the end of a way: null when it stands at least a centimetre
+   * clear of raycastWorld's surfaces `maxDist` along `dir` from `at`; else how far along it gets before it comes that near
+   * to one (0: it starts there). sim/thirdPerson.ts RoomQuery.
+   */
+  roomWorld(at: Vec3, rot: { x: number; y: number; z: number; w: number }, half: Vec3, dir: Vec3, maxDist: number): number | null {
+    const gap = 0.01;
+    const end = { x: at.x + dir.x * maxDist, y: at.y + dir.y * maxDist, z: at.z + dir.z * maxDist };
+    if (!this.world.intersectionWithShape(end, rot, new RAPIER.Cuboid(half.x + gap, half.y + gap, half.z + gap), undefined, WORLD_ONLY_QUERY)) return null;
+    const hit = this.world.castShape(at, rot, dir, new RAPIER.Cuboid(half.x, half.y, half.z), gap, maxDist, true, undefined, WORLD_ONLY_QUERY);
+    return hit ? hit.time_of_impact : null;
+  }
+
+  /**
    * Distance along a normalised ray to the first thing a body walks into or stands on (the level, terrain, glass,
    * force fields: what moves collide with), or null within maxDist. The navigation audit's falls and drop links.
    * `past`: the level's boxes it goes through (the parapet a body climbs over).

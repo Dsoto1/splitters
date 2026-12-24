@@ -1,4 +1,4 @@
-import { BUTTON_SHOULDER_CUT, BUTTON_SHOULDER_LEFT } from '@tiletrigger/shared';
+import { BUTTON_CAMERA_ROOM, BUTTON_SHOULDER_CUT, BUTTON_SHOULDER_LEFT } from '@tiletrigger/shared';
 
 /**
  * The third-person camera's shoulder, each player's own (docs/design/2026-12-24-shoulder-swap.md): the side they start a
@@ -70,9 +70,9 @@ export class Shoulder {
     this.save(this.prefs);
   }
 
-  /** What to send with BUTTON_THIRD_PERSON: nothing to a host that doesn't know the left shoulder (`known`), which aims from the right. */
+  /** What to send with BUTTON_THIRD_PERSON: nothing to a host that doesn't know the left shoulder (`known`), which aims from the right, by the older rule beside walls. */
   buttons(known: boolean): number {
-    return known ? (this.left ? BUTTON_SHOULDER_LEFT : 0) | (this.prefs.slide ? 0 : BUTTON_SHOULDER_CUT) : 0;
+    return known ? BUTTON_CAMERA_ROOM | (this.left ? BUTTON_SHOULDER_LEFT : 0) | (this.prefs.slide ? 0 : BUTTON_SHOULDER_CUT) : 0;
   }
 
   /** What the swap key does and says (`key`: its name), in third person or not. */
