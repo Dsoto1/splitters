@@ -118,8 +118,7 @@ describe('bots hear a gun that launches', () => {
       expect(pull(gun, 20, { mount: [mount, seat] }).noise?.range).toBeCloseTo(range, 3);
     });
 
-  // (Not the tank or the hauler: a bot hears no gun that high over the floor, their machine guns included, since before
-  // this change: MOUNT-EAR, docs/BOTS.md "Quieter guns".)
+  // (Every mount's guns, from both sides: mountHeard.test.ts.)
   for (const [gun, mount, range] of [['core.mount_rockets', 'turret_rocket', 72], ['core.speeder_guns', 'speeder', 45]] as const)
     it(`${gun} fired from the ${mount}: heard inside ${range} m, not outside`, () => {
       expect(pull(gun, range - 9, { mount: [mount, 0] }).heard).toBe(true);

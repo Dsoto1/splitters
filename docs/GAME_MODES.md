@@ -219,14 +219,19 @@ ended (12 s vote, 3 s winner, the map's load and the start countdown). Nobody is
 **Party presets** (Match setup, under the size presets; `PARTY_PRESETS`): Lunar Roulette, Spear Fight and **Fireteams**
 (Team Deathmatch where every person leads a squad of bots, squads sized to the map's teams; on a map without Team
 Deathmatch or under 8 a side it moves to one that suits: docs/FIRETEAMS_PLAN.md, "Part 3"). Host online and the invite
-link below bring a party in on one side.
+link below bring a party in, on one side while bots make room for them.
 
 **Parties** (`net/party.ts`): a party is a random tag a tab keeps (sessionStorage). Invite links carry it
 (`?join=CODE&party=TAG`: the host's in the Host tab, and anyone's who joined by code in the Match tab), so whoever
 follows one is in your party. `hello` carries the tag; a host keeps it on the player (`Combatant.party`, the roster's
 `py`), and **in team modes a joining member takes a bot's place on the team most of their party is on**
-(`Match.takeOverBot`, `partyTeam`), while it has a bot to give way; else the usual balance. Travelling (the vote,
-the rotation, Change map) everyone rejoins the next match with the same tag, so the party lands on one side again. Bots fill and leave as people join and leave, as
+(`Match.takeOverBot`, `partyTeam`), while it has a bot to give way; **else the usual balance, and the party's team only
+where no other is filled less, each against its own size** (`partySide`): four friends in a match without bots play two
+against two, and in Breakthrough the first friend comes against the host, so the round begins. Random and fixed sides
+(Match setup) are drawn as for anyone then. The players of one screen stand beside its first player as long as there
+is a bot there to make room, or no bot at all (docs/SPLIT_SCREEN.md, question 6). Travelling (the vote, the rotation,
+Change map) everyone rejoins the next match with the same tag, by the same rule; the host's own screen sits down first,
+all its players together, however early the friends are back (`MatchHost.start`, `seats`). Bots fill and leave as people join and leave, as
 before; **a join beyond the map's player cap for the mode is refused** ("match full: <map> takes N players"), a
 player coming back to a kept place excepted. Online → Join a friend's game takes a code or a pasted invite link, and
 offers **Rejoin your last friend's game** for six hours.
