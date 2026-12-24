@@ -1107,7 +1107,7 @@ whole frame afterwards, which paled them: fire turned cream, glows whitish.
   read instead nearly as much; the shader works out a sum of 18 terms fitted to it (`wayBack`), 2 to 5 % in that same
   moment. The fit runs while the map loads, and again only when the level or the sky's grade has changed.
 - **Nothing gets brighter.** What is written is never brighter than it was. A colour High can't show that bright is made
-  darker as a whole, so its hue stays; a fire's pale core goes most of the way white goes.
+  darker as a whole, so its hue stays. A fire's pale core is aimed at paler, in its own hue: High shows that brighter.
 - **What warns doesn't get fainter.** Added light and layers one sees through are as bright as they were.
 - **Smoke is dark grey, not black,** on every level (`SMOKE_LIFT`): a floor, so what is brighter already stays.
 

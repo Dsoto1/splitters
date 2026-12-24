@@ -67,24 +67,27 @@ export function beforeFrame(f: FrameLook, c: Rgb): Rgb {
 /**
  * The colour to write for an effect of colour `c`, never brighter in any channel than `c`'s brightest was. Where the
  * way back asks for more, the colour aimed at is made darker as a whole, which keeps its hue (cutting one channel alone
- * turned orange olive). White has no hue to keep: it stays as bright as it was, and what is nearly white (a fire's
- * core) goes most of the way there.
+ * turned orange olive). A fire's pale core is aimed at half as pale again, in its own hue: the frame shows that
+ * brighter. White has no hue to keep: it stays as bright as it was, and what is nearly white goes most of the way there.
  */
 export function writtenFor(f: FrameLook, c: Rgb): Rgb {
   const was = Math.max(...c);
   if (was <= 0) return [0, 0, 0];
+  const pale = Math.min(...c) / was;
+  const bright = smooth(0.5, 0.9, was);
+  const paler = 0.5 * smooth(0.4, 0.6, pale) * bright;
+  const aim = c.map((v) => v + (was - v) * paler) as Rgb;
   let s = 1 - 0.07 * was * was;
   let put: Rgb = [0, 0, 0];
   let top = 0;
   for (let i = 0; i < 4; i++) {
-    put = beforeFrame(f, [c[0] * s, c[1] * s, c[2] * s]);
+    put = beforeFrame(f, [aim[0] * s, aim[1] * s, aim[2] * s]);
     top = Math.max(...put);
     if (top <= was) break;
     s *= (was / top) ** 0.18;
   }
   const cut = top > was ? was / top : 1;
-  const pale = Math.min(...c) / was;
-  const white = (0.6 * smooth(0.5, 0.8, pale) + 0.4 * smooth(0.8, 1, pale)) * smooth(0.5, 0.9, was);
+  const white = smooth(0.8, 1, pale) * bright;
   return put.map((v, k) => v * cut + (c[k]! - v * cut) * white) as Rgb;
 }
 
