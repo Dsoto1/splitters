@@ -1226,8 +1226,10 @@ export class Match {
       .filter((e) => e.kind === 'spawn')
       .map((e) => {
         const pos = { x: e.position[0], y: e.position[1], z: e.position[2] };
-        // (A start that looks at a wall turns to the nearest open direction: sim/spawnFacing.ts.)
-        return { pos, yaw: openFacing(pos, e.yaw, (o, d, max) => this.physics.raycastWorld(o, d, max)), team: e.faction };
+        // (Whoever starts at one that looks at a wall faces the nearest open direction: sim/spawnFacing.ts. The start's
+        // own yaw stays what it is chosen and shared by: besideSpot.)
+        const facing = openFacing(pos, e.yaw, (o, d, max) => this.physics.raycastWorld(o, d, max));
+        return { pos, yaw: e.yaw, ...(facing !== e.yaw ? { facing } : {}), team: e.faction };
       });
     this.pickups = [];
     for (const e of map.entities) {
@@ -9091,14 +9093,15 @@ export class Match {
     if (!squad && best && candidates.includes(best)) this.spawnUsed.set(best, this.tick);
     // Play from here: until play begins, this player's lives start where MapMaker's camera was (startHere).
     const at = c.startAt;
-    const sp = at ? { pos: at.pos, yaw: at.yaw } : (squad ?? best ?? { pos: { x: 0, y: 0, z: 0 }, yaw: 0 });
+    const sp: Pick<SpawnSpot, 'pos' | 'yaw' | 'facing'> = at ? { pos: at.pos, yaw: at.yaw } : (squad ?? best ?? { pos: { x: 0, y: 0, z: 0 }, yaw: 0 });
+    const facing = sp.facing ?? sp.yaw;
     if (rotating && base) this.spawnSides.note(base, sp.pos);
     c.streak = 0;
     c.order = undefined;
     c.move = { pos: { ...sp.pos }, velY: 0, grounded: false };
     // (A step skipped far from everyone, relaxedMove, is owed by the life that skipped it: S02.)
     c.moveOwed = false;
-    c.yaw = sp.yaw;
+    c.yaw = facing;
     c.pitch = at?.pitch ?? 0;
     c.health = c.maxHealth;
     c.armor = 0;
@@ -9155,7 +9158,7 @@ export class Match {
     const midRound = (c.spawns ?? 0) > 1 || this.tick - this.roundBegan > TICK_RATE * 2;
     const shield = c.kind === 'npc' || !midRound ? 0 : spawnProtection(this.rules);
     c.shieldUntil = shield > 0 ? this.tick + Math.round(shield * TICK_RATE) : 0;
-    c.bot?.onSpawn(sp.yaw);
+    c.bot?.onSpawn(facing);
     this.mode?.onSpawn?.(c);
     const roll = rl?.rollOf(c);
     this.pendingEvents.push({ e: 'spawn', s: c.slot, ...(relook ? { l: c.look } : {}), ...(roll ? { j: roll === 'jackpot' ? (1 as const) : (2 as const) } : {}), ...(rl ? { nx: rl.upcoming(c, 3) } : {}) });
