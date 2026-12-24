@@ -1,0 +1,26 @@
+{
+  "$comment": "DeVarne, on the team's common copy (4-base.json). Only once patches/round-turret.mjs and patches/arched-top-window.mjs are in: these choices don't exist before. Six blocks for the slit windows; the lighter turrets give back sixty.",
+  "steps": [
+    {
+      "op": "option",
+      "what": "DeVarne's north-east round turret: narrow dark windows up its outer corner, one a storey",
+      "id": "setpiece_7zliuyad5d",
+      "name": "slits",
+      "value": "yes"
+    },
+    {
+      "op": "option",
+      "what": "and the same on its north-west turret",
+      "id": "setpiece_jeyv5h9diq",
+      "name": "slits",
+      "value": "yes"
+    },
+    {
+      "op": "option",
+      "what": "DeVarne's north end: a wide arched window on the top floor over the door",
+      "id": "setpiece_xcgqnhf6qe",
+      "name": "front",
+      "value": "arched"
+    }
+  ]
+}

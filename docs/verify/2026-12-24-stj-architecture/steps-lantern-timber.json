@@ -1,0 +1,33 @@
+{
+  "$comment": "Lantern Hall, on the team's common copy (4-base.json): the upper storey in dark red boards. No block, prop or light.",
+  "steps": [
+    {
+      "op": "paint",
+      "what": "Lantern Hall: the upper storey wears clay roof tiles; painted boards in dark red instead, as in the owner's picture",
+      "id": "setpiece_xpokxcprvk",
+      "part": 39,
+      "surface": "solids",
+      "scope": "part",
+      "material": "core.pbr_clapboard",
+      "tint": "#84464a"
+    },
+    {
+      "op": "paint",
+      "id": "setpiece_vfhl9ttdxg",
+      "part": 105,
+      "surface": "solids",
+      "scope": "part",
+      "material": "core.pbr_clapboard",
+      "tint": "#84464a"
+    },
+    {
+      "op": "paint",
+      "id": "setpiece_vfhl9ttdxg",
+      "part": 108,
+      "surface": "solids",
+      "scope": "part",
+      "material": "core.pbr_clapboard",
+      "tint": "#84464a"
+    }
+  ]
+}

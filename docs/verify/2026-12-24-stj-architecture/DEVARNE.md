@@ -79,7 +79,9 @@ A new piece turns two checks red until its landing brings these along. I left bo
 
 ## For lane A: two small patches
 
-Both are for `content/setpieces/academy.json`, each with its test. Either can be taken alone. Run `node tools/content/setpieces.mjs` afterwards.
+Both are for `content/setpieces/academy.json`, each with its test. Either can be taken alone. Run
+`pnpm content:rebuild` afterwards: it writes the table and makes the changed pieces' palette pictures again. Two more changes for lane A are on
+[the halls' page](HALLS.md).
 
 | Patch | What it mends | Cost on this map |
 |---|---|---|

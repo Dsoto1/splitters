@@ -1,0 +1,127 @@
+{
+  "$comment": "The clock tower's door, on the team's common copy (4-base.json) and after draft-wexcombe.json: a frame of dressed stone, and the stair in the same stone. Five blocks, no prop, no light.",
+  "steps": [
+    {
+      "op": "paint",
+      "what": "Clock tower: the stair's core shows through the door as a blank speckled panel; the stair and its core in dressed stone instead of terrazzo",
+      "find": {
+        "piece": "setpiece.clock_tower_forward",
+        "at": [
+          2,
+          -9,
+          0
+        ]
+      },
+      "part": 0,
+      "surface": "solids",
+      "scope": "part",
+      "material": "core.stone_trim",
+      "tint": "#b9b4a6"
+    },
+    {
+      "op": "place",
+      "what": "the door, a bare hole in the wall today, gets a stone frame: a post either side",
+      "pick": "scenario:block:solid",
+      "x": 16.6,
+      "z": -72.3,
+      "pos": [
+        16.6,
+        -0.05,
+        -72.3
+      ],
+      "facing": 0,
+      "fields": {
+        "Width": 0.4,
+        "Thickness": 2.75,
+        "Depth": 0.72
+      },
+      "rowSelects": {
+        "Material": "core.stone_trim"
+      }
+    },
+    {
+      "op": "place",
+      "pick": "scenario:block:solid",
+      "x": 19.4,
+      "z": -72.3,
+      "pos": [
+        19.4,
+        -0.05,
+        -72.3
+      ],
+      "facing": 0,
+      "fields": {
+        "Width": 0.4,
+        "Thickness": 2.75,
+        "Depth": 0.72
+      },
+      "rowSelects": {
+        "Material": "core.stone_trim"
+      }
+    },
+    {
+      "op": "place",
+      "what": "the lintel",
+      "pick": "scenario:block:solid",
+      "x": 18,
+      "z": -72.3,
+      "pos": [
+        18,
+        2.7,
+        -72.3
+      ],
+      "facing": 0,
+      "fields": {
+        "Width": 3.3,
+        "Thickness": 0.45,
+        "Depth": 0.76
+      },
+      "rowSelects": {
+        "Material": "core.stone_trim"
+      }
+    },
+    {
+      "op": "place",
+      "what": "on a corbel at each end",
+      "pick": "scenario:block:solid",
+      "x": 16.8,
+      "z": -72.3,
+      "pos": [
+        16.8,
+        2.49,
+        -72.3
+      ],
+      "facing": 0,
+      "fields": {
+        "Width": 0.42,
+        "Thickness": 0.42,
+        "Depth": 0.68,
+        "Roll": 45
+      },
+      "rowSelects": {
+        "Material": "core.stone_trim"
+      }
+    },
+    {
+      "op": "place",
+      "pick": "scenario:block:solid",
+      "x": 19.2,
+      "z": -72.3,
+      "pos": [
+        19.2,
+        2.49,
+        -72.3
+      ],
+      "facing": 0,
+      "fields": {
+        "Width": 0.42,
+        "Thickness": 0.42,
+        "Depth": 0.68,
+        "Roll": 45
+      },
+      "rowSelects": {
+        "Material": "core.stone_trim"
+      }
+    }
+  ]
+}
