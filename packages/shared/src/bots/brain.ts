@@ -13,6 +13,7 @@ import { SLIDE, eyePoint, eyeScaleOf } from '../sim/moves.ts';
 import { AMMO_BOX_REACH } from '../sim/resupply.ts';
 import { botFireMode } from './fireModePick.ts';
 import { THROWABLE_DEFS, getWeapon, inHand, smokeBlocks, weaponCode, type AltFire, type ProjectileSpec, type SmokeCloud, type ThrowableKind, type WeaponDefinition } from '../sim/weapons.ts';
+import { reachOut } from '../sim/inverterTrial.ts';
 import type { PhysicsWorld } from '../sim/physics.ts';
 import { segmentHitsAabb, type Aabb, type GiveWayFloor, type OBox } from '../sim/scenarioDefs.ts';
 import { shoveOutcome } from './shove.ts';
@@ -5528,6 +5529,9 @@ export class BotBrain {
     this.chase = target ? { slot: target.slot, dist: horizontalDistance(me.pos, target.pos), tick } : null;
     if (view.throwable !== 'inverter' || !(view.throwables ?? 0) || this.throwPlan || tick < this.nextThrow || me.grounded === false || me.climbing) return;
     const spec = THROWABLE_DEFS.inverter.projectile;
+    // (PROTOTYPE: how far a wider trigger reaches; its distances below grow by what it has over today's 1.4 m.)
+    const reachM = reachOut(spec.mine!.triggerRadius, spec.mine!.corner);
+    const wider = reachM - 1.4;
     const eye = ownEye(me);
     let at: Vec3 | null = null;
     let backOff = false;
@@ -5536,7 +5540,7 @@ export class BotBrain {
       const closing = was.dist - d > 0.25;
       if (closing && d >= INVERTER_CHASED[0] && d <= INVERTER_CHASED[1] && !target.mounted && Math.abs(target.pos.y - me.pos.y) < 1.2 && this.rng() < 0.35 + this.tactical * 0.5) {
         // Just out of its own reach on the line to them: they arrive after it arms.
-        const k = INVERTER_DROP / d;
+        const k = (INVERTER_DROP + wider) / d;
         at = { x: me.pos.x + (target.pos.x - me.pos.x) * k, y: me.pos.y, z: me.pos.z + (target.pos.z - me.pos.z) * k };
         backOff = true;
       }
@@ -5563,12 +5567,12 @@ export class BotBrain {
     }
     if (!at) return;
     // Not by a teammate, nor one of its side's mines already there.
-    if (this.allyNear(view, at.x, at.y + 0.9, at.z, spec.mine!.triggerRadius + 1.5) || view.mines?.some((m) => m.ours && horizontalDistance(m.pos, at!) < 3)) {
+    if (this.allyNear(view, at.x, at.y + 0.9, at.z, reachM + 1.5) || view.mines?.some((m) => m.ours && horizontalDistance(m.pos, at!) < 3 + 2 * wider)) {
       this.nextThrow = tick + TICK_RATE;
       return;
     }
     const sol = solveThrow(view.physics, eye, at, spec, 1.2);
-    if (!sol || horizontalDistance(sol.impact, me.pos) < spec.mine!.triggerRadius + 0.8) {
+    if (!sol || horizontalDistance(sol.impact, me.pos) < reachM + 0.8) {
       this.nextThrow = tick + TICK_RATE;
       return;
     }
@@ -8357,7 +8361,7 @@ export class BotBrain {
       if (m.ours || !m.lifts || this.knownMines.has(m.id)) continue;
       const d = horizontalDistance(me, m.pos);
       if (d > MINE_SPOT || Math.abs(m.pos.y - me.y) > 4) continue;
-      if (d < 2.5) this.knownMines.add(m.id);
+      if (d < 2.5 + (m.reach - 1.4)) this.knownMines.add(m.id);
       else if (view.physics.lineOfSight(eye, { x: m.pos.x, y: m.pos.y + 0.15, z: m.pos.z })) {
         // Fighting, it notices one a moment after it comes into sight (its eyes are on its target); otherwise at once.
         const since = this.sightedMines.get(m.id) ?? view.tick;

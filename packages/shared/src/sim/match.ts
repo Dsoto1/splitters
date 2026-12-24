@@ -66,6 +66,7 @@ import {
   RESPAWN_KEY_CALM_SECONDS,
 } from '../protocol.ts';
 import { MAX_PLAYER_SLOTS, PLAYER, TICK_DT, TICK_RATE, type Stance } from './constants.ts';
+import { onReach, reachOut } from './inverterTrial.ts';
 import { CORE_WEAPONS } from '../content/weapons.generated.ts';
 import { chosenOptic, cleanOpticChoices, magnifiedOptic, sameOpticChoices, type OpticChoices } from './opticChoice.ts';
 import { attachmentMods, bracedMods, fittedWeapon } from './attachments.ts';
@@ -931,7 +932,7 @@ const chest = (p: Vec3): Vec3 => ({ x: p.x, y: p.y + CHEST, z: p.z });
 const MINE_HIT_RADIUS = 0.25;
 const MINE_HIT_LIFT = 0.1;
 /** Feet `feet` on a floor mine at `at` (a Gravity Inverter): within `r` across, its top a little under them to their knees. */
-const onMine = (feet: Vec3, at: Vec3, r: number): boolean => Math.abs(feet.x - at.x) <= r && Math.abs(feet.z - at.z) <= r && (feet.x - at.x) ** 2 + (feet.z - at.z) ** 2 <= r * r && feet.y > at.y - 0.6 && feet.y < at.y + 0.9;
+const onMine = (feet: Vec3, at: Vec3, r: number, corner?: number): boolean => Math.abs(feet.x - at.x) <= r && Math.abs(feet.z - at.z) <= r && (corner === undefined ? (feet.x - at.x) ** 2 + (feet.z - at.z) ** 2 <= r * r : onReach(feet.x - at.x, feet.z - at.z, r, corner)) && feet.y > at.y - 0.6 && feet.y < at.y + 0.9;
 
 export const heldWeapon = (c: Combatant): WeaponState => c.weapons.get(c.current)!;
 /** The worn shield's health left in whole percent (0..99; the snapshot's `sw`), or null while whole or without one. */
@@ -5802,7 +5803,7 @@ export class Match {
         const trigger = spec.mine?.triggerRadius ?? 0;
         if (spec.float) {
           // A Gravity Inverter: anyone stepping on it once armed, the one who laid it too.
-          const on = armed ? this.actors().filter((c) => c.alive && !c.mount && c.ice === undefined && onMine(c.move.pos, p.pos, trigger)) : [];
+          const on = armed ? this.actors().filter((c) => c.alive && !c.mount && c.ice === undefined && onMine(c.move.pos, p.pos, trigger, spec.mine?.corner)) : [];
           if (on.length) {
             this.lift(p, on);
             continue;
@@ -6439,7 +6440,7 @@ export class Match {
       return {
         id: p.id,
         pos: p.pos,
-        reach: p.spec.mine!.triggerRadius,
+        reach: reachOut(p.spec.mine!.triggerRadius, p.spec.mine!.corner),
         armed: this.tick >= (p.armAt ?? 0),
         ours: by === c || !this.hostile(by, c),
         shootable: !!p.spec.shootable,

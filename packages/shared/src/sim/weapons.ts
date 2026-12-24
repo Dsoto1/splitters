@@ -209,7 +209,8 @@ export interface ProjectileSpec {
    * Sticks where it lands, arms after `armSeconds`, then explodes when an
    * enemy comes within `triggerRadius` (or its fuse runs out).
    */
-  mine?: { armSeconds: number; triggerRadius: number };
+  /** (`corner`, PROTOTYPE: the reach is a square of 2 x `triggerRadius` a side, its corners rounded by this much; none: a circle.) */
+  mine?: { armSeconds: number; triggerRadius: number; corner?: number };
   /**
    * A Gravity Inverter (with `mine`): instead of going off, it lifts whoever steps on it, the one who laid it too, for
    * `seconds`, up to `height` m (MoveEnv `float`): no jump or sprint, guns still fire; then they drop.
