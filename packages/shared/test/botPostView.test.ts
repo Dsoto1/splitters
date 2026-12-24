@@ -1,0 +1,92 @@
+// POST-SEES-NOTHING: a bot on a vantage post watches a way it can see something from the height it really has there: lying for a sniper with its scope, by its
+// own size (docs/bots/2026-12-24-post-view.md). Before, posts were found and turned from 1.5 m up, and a sniper then lay down with a wall before its eyes.
+import { readFileSync } from 'node:fs';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { BODY_SIZES, BOT_DIFFICULTIES, CORE_BOT_PROFILES, STANCES, TICK_RATE, createRng, initPhysics, loadMap, rulesForMode, type Vec3 } from '../src/index.ts';
+import { BotBrain, Match, initNavigation } from '../src/match.ts';
+
+type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+const SIDE = Math.cos((35 * Math.PI) / 180);
+
+beforeAll(async () => {
+  await initPhysics();
+  await initNavigation();
+});
+
+/** A match with bots on the map, its board, and the main area's ground (spread out). */
+function onMap(id: string): { m: Any; board: Any; ground: Vec3[] } {
+  const r = loadMap(readFileSync(new URL(`../../../maps/${id}.json`, import.meta.url), 'utf8'));
+  if (!r.ok) throw new Error('map');
+  const m = new Match(r.map, rulesForMode(r.map, 'core.tdm'), 1) as Any;
+  for (const look of ['core.dale', 'core.shiba', 'core.barnaby']) for (let i = 0; i < 6; i++) m.addBot(`${look}${i}`, CORE_BOT_PROFILES[i % 4]!, BOT_DIFFICULTIES.normal, false, { look });
+  m.step();
+  const places: Vec3[] = m.nav.mainPlaces();
+  const step = Math.max(1, places.length / 400);
+  const ground = Array.from({ length: Math.min(400, places.length) }, (_, i) => places[Math.floor(i * step)]!);
+  return { m, board: m.director.vantage, ground };
+}
+
+/** A sniper with its scope, settled on post `i` of `board`: the way it watches and the stance it takes. */
+function onPost(m: Any, board: Any, i: number, size: number): { yaw: number; stance: 0 | 1 | 2 } {
+  const kind = board.spots[i].kind;
+  const b = new BotBrain(3, { ...CORE_BOT_PROFILES[1]!, tags: [] }, BOT_DIFFICULTIES.normal, 42) as Any;
+  let yaw = NaN;
+  const glance = b.glanceAt.bind(b);
+  b.glanceAt = (v: Any, y: number, ...rest: Any[]) => ((yaw = y), glance(v, y, ...rest));
+  b.heldDef = () => (kind === 'sniper' ? { view: { zoomFov: 0.4 } } : { view: {} });
+  b.phase = TICK_RATE * 2;
+  b.post = { board, spot: i, kind, arrived: -1, hold: TICK_RATE * 30, until: TICK_RATE * 40, shots: 0, moving: false };
+  const plan = { role: kind === 'sniper' ? 'sniper' : 'camper', arms: false, side: 'a', vantage: board };
+  const r = b.actPost({ tick: 600, self: { slot: 3, pos: { ...board.spots[i].pos }, alive: true, size }, plan, physics: m.physics, nav: m.nav, others: [], inventory: [], held: 0 });
+  return { yaw, stance: r.stance };
+}
+
+/** Places of the ground in view from a post, within 35° of `yaw`. */
+function seen(m: Any, ground: readonly Vec3[], pos: Vec3, h: number, yaw: number): number {
+  const eye = { x: pos.x, y: pos.y + h, z: pos.z };
+  let n = 0;
+  for (const p of ground) {
+    const dx = p.x - eye.x;
+    const dz = p.z - eye.z;
+    const d = Math.hypot(dx, dz);
+    if (d < 3 || d > 120 || (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / d < SIDE) continue;
+    if (m.physics.lineOfSight(eye, { x: p.x, y: p.y + 1.2, z: p.z })) n++;
+  }
+  return n;
+}
+
+/** Posts of `kind` a body of `size` could be sent to and would see nothing from, and how many it could be sent to. */
+function blind(id: string, kind: 'sniper' | 'camp', size: number): { blind: number; of: number } {
+  const { m, board, ground } = onMap(id);
+  let n = 0;
+  let of = 0;
+  try {
+    board.spots.forEach((s: Any, i: number) => {
+      if (s.kind !== kind) return;
+      // (Only this post free: is it picked at all?)
+      const only = { ...board, spots: board.spots };
+      Object.setPrototypeOf(only, Object.getPrototypeOf(board));
+      only.holder = new Int32Array(board.spots.length).fill(9);
+      only.holdUntil = new Float64Array(board.spots.length).fill(1e9);
+      only.holder[i] = -1;
+      if (only.pick(kind, s.pos, 0, 110, createRng(1), undefined, -1, undefined, size) !== i) return;
+      of++;
+      const w = onPost(m, board, i, size);
+      if (seen(m, ground, s.pos, STANCES[w.stance].eye * size, w.yaw) === 0) n++;
+    });
+  } finally {
+    m.destroy();
+  }
+  return { blind: n, of };
+}
+
+describe('a sniper sees something from its post', () => {
+  // (Of 20 posts there 10 saw no ground at all lying down the way they faced.)
+  for (const [name, size] of [['standard', 1], ['small', BODY_SIZES.small.scale], ['large', BODY_SIZES.large.scale]] as const) {
+    it(`on Bunker Cross, a ${name} body`, () => {
+      const r = blind('bunker_cross', 'sniper', size);
+      expect(r.of).toBeGreaterThan(14);
+      expect(r.blind, `${r.blind} of ${r.of}`).toBe(0);
+    }, 120000);
+  }
+});
