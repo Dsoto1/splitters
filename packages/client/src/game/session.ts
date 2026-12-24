@@ -228,7 +228,7 @@ import { MountState, type ClientMount } from './mountState.ts';
 import { usePrompt, type UseWorld } from './usePrompt.ts';
 import { RiderPlacement } from './riderPlacement.ts';
 import { Shoulder, loadShoulderPrefs, saveShoulderPrefs } from './shoulder.ts';
-import { TP_CLOSE, cameraRoom, ownAim, ownBodyDrawn, ownPose } from './ownBody.ts';
+import { TP_CLOSE, cameraRoom, cameraSpace, ownAim, ownBodyDrawn, ownPose } from './ownBody.ts';
 import { LocalTransport } from './localTransport.ts';
 import { START_CANCELLED, slowStartBack, startStageLine, watchSlowStart } from './startProgress.ts';
 import { BotDebugView, botDebugWanted } from './botDebugView.ts';
@@ -5883,7 +5883,7 @@ export class GameSession {
           const cam = thirdPersonCamera((o, d, max) => local.physics.raycastWorld(o, d, max), head, this.input.yaw, this.input.pitch, local.shoulderAt(this.acc / TICK_DT, this.shoulder.left && this.knowsShoulder), cameraRoom(local, this.knowsShoulder));
           // Squeezed in against a wall: your own body would fill the screen, so it isn't drawn.
           this.tpClose = cam.dist < TP_CLOSE;
-          this.view.setCamera(cam.pos, this.input.yaw, this.input.pitch, fov, 0, true);
+          this.view.setCamera(cam.pos, this.input.yaw, this.input.pitch, fov, 0, cameraSpace(local, cam.pos, this.input.yaw, this.input.pitch));
         } else {
           // First person: the view carries the weapon's mechanical recoil (it is where your rounds go).
           const aimed = local.aimAngles(this.input.yaw, this.input.pitch);

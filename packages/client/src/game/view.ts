@@ -3816,8 +3816,8 @@ export class GameView {
     return this.scene.getEngine().getAspectRatio(this.camera);
   }
 
-  /** `thirdPerson`: on foot behind your own body, where the picture starts nearer (sim/thirdPerson.ts thirdPersonNear). */
-  setCamera(eye: Vec3, yaw: number, pitch: number, fov: number, roll = 0, thirdPerson = false): void {
+  /** `behind`: on foot behind your own body, beside something or with room round the camera: where the picture starts (sim/thirdPerson.ts thirdPersonNear). */
+  setCamera(eye: Vec3, yaw: number, pitch: number, fov: number, roll = 0, behind?: 'close' | 'open'): void {
     this.camera.position.set(eye.x, eye.y, eye.z);
     this.steadyEye.pos.set(eye.x, eye.y, eye.z);
     this.steadyEye.yaw = yaw;
@@ -3840,7 +3840,7 @@ export class GameView {
     const split = this.seats.length > 1;
     // (Split screen: a view wider than 21:9 keeps that shape's side-to-side field of view; viewsProbe.ts viewFov.)
     this.camera.fov = split ? viewFov(fov, this.scene.getEngine().getAspectRatio(this.camera)) : fov;
-    this.camera.minZ = thirdPerson ? thirdPersonNear(this.camera.fov, this.scene.getEngine().getAspectRatio(this.camera)) : NEAR;
+    this.camera.minZ = behind ? thirdPersonNear(this.camera.fov, this.scene.getEngine().getAspectRatio(this.camera), behind === 'open') : NEAR;
     // Through a scope characters keep their full detail as far as they look as big as at the switch distance unzoomed.
     this.lodZoom = Math.tan(DEFAULT_FOV / 2) / Math.tan(fov / 2);
     // (Split screen: as the seat that magnifies most sees them.)
