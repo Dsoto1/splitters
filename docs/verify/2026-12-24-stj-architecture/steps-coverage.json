@@ -1,0 +1,14 @@
+{
+  "$comment": "maps/test_coverage.json (one of everything), not St. Jasper's: the new porch on a free cell beside the Entrance Porch. It goes on when the piece lands; the palette picture comes with pnpm content:rebuild.",
+  "steps": [
+    {
+      "op": "piece",
+      "search": "broad porch",
+      "pick": "setpiece:setpiece.broad_porch",
+      "x": 8,
+      "y": -55,
+      "z": 0,
+      "what": "The Broad Porch (pointed arch, double door) on a free cell"
+    }
+  ]
+}

@@ -4803,7 +4803,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
     displayName: 'Broad Porch (pointed arch, double door)',
     family: 'campus_fronts',
     category: 'Towers',
-    blurb: 'A one-storey stone porch 5.6 m broad: a pointed arch through a thick front, one glazed oak double door standing open deep inside it under a fanlight, a lantern either side, a pale coping raised gently in the middle.',
+    blurb: 'A one-storey stone porch 5.6 m broad: a pointed arch through a thick front, one dark oak double door standing open deep inside it under a fanlight, a lantern either side, a pale coping raised gently in the middle.',
     packs: ['collegiate', 'gothic'],
     footprint: { cells: [[0, 0]], levels: [0, 1] },
     mirror: 'free',

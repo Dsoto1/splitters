@@ -3,6 +3,8 @@
 24 December 2026, Architecture session, for lane B's lead. Game pictures of the team's common copy
 (`docs/coordination/2026-12-24-stj-team/base.sh`); **nothing here is on the map.**
 
+DeVarne's two ways in have [their own page](DEVARNE.md).
+
 **All nine can go before the owner.** One of them had a real fault, two half-boarded windows on the rectory's street front;
 three steps mend it (`steps-front.json`). A second, smaller list gives the hall's tower proper windows in place of two low slots
 (`steps-front-tower.json`). The owner has seen that tower only from above, so it is kept apart and can be left out.
@@ -62,6 +64,6 @@ their boards (42e91dec5), which the common copy's build doesn't have yet.
 
 - How it runs on a real graphics card or a phone: nothing was timed.
 - The walks take doors as open; that the doors open for a player or a bot was not tested here.
-- From one exact spot north-west of the hall a large blue triangle of sky stands in front of the tower, on High and on Low. A few metres to
-  either side it is gone, and nothing solid stands there. It isn't the hall's. I haven't found out why it is drawn, nor whether a real
-  graphics card shows it.
+- From one exact spot north-west of the hall a large blue triangle of sky stands in front of the tower, on High and on Low. It is the
+  sky's own mesh drawn in front of the building: hidden, the triangle goes; with only the clouds hidden it stays; 10 cm to the side it is
+  gone. That is the game's drawing (lane A), not the hall's. Whether a real graphics card shows it I can't tell from here.
