@@ -1,11 +1,11 @@
 diff --git a/content/setpieces/academy.json b/content/setpieces/academy.json
-index 07b970c5a9..463291fdfe 100644
+index 07b970c5a9..a35d9591c4 100644
 --- a/content/setpieces/academy.json
 +++ b/content/setpieces/academy.json
 @@ -12,3 +12,3 @@
        "mirror": "free",
 -      "options": [{"name":"roomDoors","label":"Room doors","choices":[{"value":"wide","label":"Wide (2 m)","blurb":"The oak door fills the room's 2 m doorway, as first built."},{"value":"slim","label":"Slim (1.5 m)","blurb":"The doorway brought in by a jamb either side, a 1.5 m oak door in it (bots walk through on a link: sim/passages.ts)."}]},{"name":"furniture","label":"Room furniture","choices":[{"value":"paired","label":"Paired (lighter)","blurb":"Each room's two desks and their chairs are one piece, its two closet fronts another: the same rooms in fewer of the map's entities (a map as played holds at most 8,192)."},{"value":"separate","label":"Separate pieces","blurb":"Every desk, chair and closet front its own prop, as first built (hide one by its part index)."},{"value":"set","label":"One piece a room (lightest)","blurb":"Each room's bunk, desks and closet fronts are one piece: the same furniture in the same places, one prop a room instead of three."}]}],
-+      "options": [{"name":"roomDoors","label":"Room doors","choices":[{"value":"wide","label":"Wide (2 m)","blurb":"The oak door fills the room's 2 m doorway, as first built."},{"value":"slim","label":"Slim (1.5 m)","blurb":"The doorway brought in by a jamb either side, a 1.5 m oak door in it (bots walk through on a link: sim/passages.ts)."},{"value":"slim_room","label":"Slim, walls in one with the rooms (lightest)","blurb":"As Slim, the same walls in the same places, but part of the floor's own tiles (Two Small Rooms) instead of blocks: they count towards none of a map's 3,000 solid blocks."}]},{"name":"furniture","label":"Room furniture","choices":[{"value":"paired","label":"Paired (lighter)","blurb":"Each room's two desks and their chairs are one piece, its two closet fronts another: the same rooms in fewer of the map's entities (a map as played holds at most 8,192)."},{"value":"separate","label":"Separate pieces","blurb":"Every desk, chair and closet front its own prop, as first built (hide one by its part index)."},{"value":"set","label":"One piece a room (lightest)","blurb":"Each room's bunk, desks and closet fronts are one piece: the same furniture in the same places, one prop a room instead of three."}]}],
++      "options": [{"name":"roomDoors","label":"Room doors","choices":[{"value":"wide","label":"Wide (2 m)","blurb":"The oak door fills the room's 2 m doorway, as first built."},{"value":"slim","label":"Slim (1.5 m)","blurb":"The doorway brought in by a jamb either side, a 1.5 m oak door in it (bots walk through on a link: sim/passages.ts)."},{"value":"slim_room","label":"Slim, walls in one with the rooms (lightest)","blurb":"As Slim, but the same walls are part of the floor's own tiles (Two Small Rooms), not blocks: they count towards none of a map's 3,000 solid blocks. They keep their white plaster (Slim's can be painted)."}]},{"name":"furniture","label":"Room furniture","choices":[{"value":"paired","label":"Paired (lighter)","blurb":"Each room's two desks and their chairs are one piece, its two closet fronts another: the same rooms in fewer of the map's entities (a map as played holds at most 8,192)."},{"value":"separate","label":"Separate pieces","blurb":"Every desk, chair and closet front its own prop, as first built (hide one by its part index)."},{"value":"set","label":"One piece a room (lightest)","blurb":"Each room's bunk, desks and closet fronts are one piece: the same furniture in the same places, one prop a room instead of three."}]}],
        "ports": [
 @@ -20,4 +20,4 @@
        "parts": [
@@ -49,7 +49,7 @@ index 07b970c5a9..463291fdfe 100644
 @@ -106,3 +108,3 @@
        "mirror": "free",
 -      "options": [{"name":"roomDoors","label":"Room doors","choices":[{"value":"wide","label":"Wide (2 m)","blurb":"The oak door fills the room's 2 m doorway, as first built."},{"value":"slim","label":"Slim (1.5 m)","blurb":"The doorway brought in by a jamb either side, a 1.5 m oak door in it (bots walk through on a link: sim/passages.ts)."}]},{"name":"furniture","label":"Room furniture","choices":[{"value":"paired","label":"Paired (lighter)","blurb":"Each room's two desks and their chairs are one piece, its two closet fronts another: the same rooms in fewer of the map's entities (a map as played holds at most 8,192)."},{"value":"separate","label":"Separate pieces","blurb":"Every desk, chair and closet front its own prop, as first built (hide one by its part index)."},{"value":"set","label":"One piece a room (lightest)","blurb":"Each room's bunk, desks and closet fronts are one piece: the same furniture in the same places, one prop a room instead of three."}]}],
-+      "options": [{"name":"roomDoors","label":"Room doors","choices":[{"value":"wide","label":"Wide (2 m)","blurb":"The oak door fills the room's 2 m doorway, as first built."},{"value":"slim","label":"Slim (1.5 m)","blurb":"The doorway brought in by a jamb either side, a 1.5 m oak door in it (bots walk through on a link: sim/passages.ts)."},{"value":"slim_room","label":"Slim, walls in one with the rooms (lightest)","blurb":"As Slim, the same walls in the same places, but part of the floor's own tiles (Two Small Rooms) instead of blocks: they count towards none of a map's 3,000 solid blocks."}]},{"name":"furniture","label":"Room furniture","choices":[{"value":"paired","label":"Paired (lighter)","blurb":"Each room's two desks and their chairs are one piece, its two closet fronts another: the same rooms in fewer of the map's entities (a map as played holds at most 8,192)."},{"value":"separate","label":"Separate pieces","blurb":"Every desk, chair and closet front its own prop, as first built (hide one by its part index)."},{"value":"set","label":"One piece a room (lightest)","blurb":"Each room's bunk, desks and closet fronts are one piece: the same furniture in the same places, one prop a room instead of three."}]}],
++      "options": [{"name":"roomDoors","label":"Room doors","choices":[{"value":"wide","label":"Wide (2 m)","blurb":"The oak door fills the room's 2 m doorway, as first built."},{"value":"slim","label":"Slim (1.5 m)","blurb":"The doorway brought in by a jamb either side, a 1.5 m oak door in it (bots walk through on a link: sim/passages.ts)."},{"value":"slim_room","label":"Slim, walls in one with the rooms (lightest)","blurb":"As Slim, but the same walls are part of the floor's own tiles (Two Small Rooms), not blocks: they count towards none of a map's 3,000 solid blocks. They keep their white plaster (Slim's can be painted)."}]},{"name":"furniture","label":"Room furniture","choices":[{"value":"paired","label":"Paired (lighter)","blurb":"Each room's two desks and their chairs are one piece, its two closet fronts another: the same rooms in fewer of the map's entities (a map as played holds at most 8,192)."},{"value":"separate","label":"Separate pieces","blurb":"Every desk, chair and closet front its own prop, as first built (hide one by its part index)."},{"value":"set","label":"One piece a room (lightest)","blurb":"Each room's bunk, desks and closet fronts are one piece: the same furniture in the same places, one prop a room instead of three."}]}],
        "ports": [
 @@ -114,4 +116,4 @@
        "parts": [
@@ -93,7 +93,7 @@ index 07b970c5a9..463291fdfe 100644
 @@ -628,3 +632,3 @@
        "mirror": "free",
 -      "options": [{"name":"roomDoors","label":"Room doors","choices":[{"value":"wide","label":"Wide (2 m)","blurb":"The oak door fills the room's 2 m doorway, as first built."},{"value":"slim","label":"Slim (1.5 m)","blurb":"The doorway brought in by a jamb either side, a 1.5 m oak door in it (bots walk through on a link: sim/passages.ts)."}]},{"name":"furniture","label":"Room furniture","choices":[{"value":"paired","label":"Paired (lighter)","blurb":"Each room's two desks and their chairs are one piece, its two closet fronts another: the same rooms in fewer of the map's entities (a map as played holds at most 8,192)."},{"value":"separate","label":"Separate pieces","blurb":"Every desk, chair and closet front its own prop, as first built (hide one by its part index)."},{"value":"set","label":"One piece a room (lightest)","blurb":"Each room's bunk, desks and closet fronts are one piece: the same furniture in the same places, one prop a room instead of three."}]},{"name":"wayIn","label":"Way in","choices":[{"value":"arch","label":"Round arch","blurb":"A round stone arch in the outer wall, a plant either side of it, as first built."},{"value":"open","label":"Open (a door beside it)","blurb":"No wall on the entrance hall's outer side: for a door built by the piece beside it (a Stair End Bay's upper doors, where a hall turns a corner into this one). The two plants are left out."}]}],
-+      "options": [{"name":"roomDoors","label":"Room doors","choices":[{"value":"wide","label":"Wide (2 m)","blurb":"The oak door fills the room's 2 m doorway, as first built."},{"value":"slim","label":"Slim (1.5 m)","blurb":"The doorway brought in by a jamb either side, a 1.5 m oak door in it (bots walk through on a link: sim/passages.ts)."},{"value":"slim_room","label":"Slim, walls in one with the rooms (lightest)","blurb":"As Slim, the same walls in the same places, but part of the floor's own tiles (Two Small Rooms) instead of blocks: they count towards none of a map's 3,000 solid blocks."}]},{"name":"furniture","label":"Room furniture","choices":[{"value":"paired","label":"Paired (lighter)","blurb":"Each room's two desks and their chairs are one piece, its two closet fronts another: the same rooms in fewer of the map's entities (a map as played holds at most 8,192)."},{"value":"separate","label":"Separate pieces","blurb":"Every desk, chair and closet front its own prop, as first built (hide one by its part index)."},{"value":"set","label":"One piece a room (lightest)","blurb":"Each room's bunk, desks and closet fronts are one piece: the same furniture in the same places, one prop a room instead of three."}]},{"name":"wayIn","label":"Way in","choices":[{"value":"arch","label":"Round arch","blurb":"A round stone arch in the outer wall, a plant either side of it, as first built."},{"value":"open","label":"Open (a door beside it)","blurb":"No wall on the entrance hall's outer side: for a door built by the piece beside it (a Stair End Bay's upper doors, where a hall turns a corner into this one). The two plants are left out."}]}],
++      "options": [{"name":"roomDoors","label":"Room doors","choices":[{"value":"wide","label":"Wide (2 m)","blurb":"The oak door fills the room's 2 m doorway, as first built."},{"value":"slim","label":"Slim (1.5 m)","blurb":"The doorway brought in by a jamb either side, a 1.5 m oak door in it (bots walk through on a link: sim/passages.ts)."},{"value":"slim_room","label":"Slim, walls in one with the rooms (lightest)","blurb":"As Slim, but the same walls are part of the floor's own tiles (Two Small Rooms), not blocks: they count towards none of a map's 3,000 solid blocks. They keep their white plaster (Slim's can be painted)."}]},{"name":"furniture","label":"Room furniture","choices":[{"value":"paired","label":"Paired (lighter)","blurb":"Each room's two desks and their chairs are one piece, its two closet fronts another: the same rooms in fewer of the map's entities (a map as played holds at most 8,192)."},{"value":"separate","label":"Separate pieces","blurb":"Every desk, chair and closet front its own prop, as first built (hide one by its part index)."},{"value":"set","label":"One piece a room (lightest)","blurb":"Each room's bunk, desks and closet fronts are one piece: the same furniture in the same places, one prop a room instead of three."}]},{"name":"wayIn","label":"Way in","choices":[{"value":"arch","label":"Round arch","blurb":"A round stone arch in the outer wall, a plant either side of it, as first built."},{"value":"open","label":"Open (a door beside it)","blurb":"No wall on the entrance hall's outer side: for a door built by the piece beside it (a Stair End Bay's upper doors, where a hall turns a corner into this one). The two plants are left out."}]}],
        "ports": [
 @@ -638,3 +642,3 @@
          {"kind":"tile","tile":"core.room","x":0,"y":0,"z":0,"rotation":0,"edges":{"0,0,0:S":"arch_round","0,0,0:N":"open","0,0,0:E":"open","0,0,0:W":"open"},"glass":{},"surfaces":{"floor":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"walls":{"role":"stone"},"solids":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"underside":{"material":"core.pbr_plaster_white"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"facade":{"role":"facade"},"ceiling":"roof"},"when":{"wayIn":"arch"}},
@@ -121,10 +121,10 @@ index 07b970c5a9..463291fdfe 100644
 +        {"kind":"tile","tile":"core.room_pair","x":0,"y":1,"z":0,"rotation":2,"edges":{"0,0,0:S":"windows_sash","0,0,0:N":"open","0,0,0:W":"open","0,0,0:E":"open"},"glass":{"0,0,0:S":{"role":"glass"}},"surfaces":{"floor":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"walls":{"material":"core.pbr_plaster_white"},"solids":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"underside":{"material":"core.pbr_plaster_white"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"facade":{"role":"facade"},"ceiling":"roof"},"when":{"roomDoors":"slim_room"}}
        ],
 diff --git a/content/tiles/core.json b/content/tiles/core.json
-index a02b77fc39..2f3f5d1f66 100644
+index a02b77fc39..4d8b137c15 100644
 --- a/content/tiles/core.json
 +++ b/content/tiles/core.json
-@@ -22,6 +22,24 @@
+@@ -22,6 +22,25 @@
        "bore": {"cut":[[-4,0.3,-4,4,7.5,4]],"sky":true},
        "notes": {"design":"St. John's step 7b (DeKoven's basement offices). The Room, with the ground's surface cut out of its cell (map/groundBore.ts: from just over its floor to 3.5 m over the floor above). Under a building the ground as played lies 2 cm under the ground floor's slab, within reach (settle.ts FLOOR_REACH) of anything with a top in the room below: a partition, a wainscot, the room's own floor. Where a point of the ground's grid falls on one, the ground steps down it and lies across the basement (found on St. John's: its 2.5 m grid falls on the Admin Bay's corridor wall). Cut ground to floors would dig the whole basement out and leave a ditch along the outside walls. Its own floor pulls no ground down and nothing else of the ground changes; close its outside walls (a side left open into the ground is reported, as a tunnel's is)."}
      },
@@ -137,23 +137,165 @@ index a02b77fc39..2f3f5d1f66 100644
 +      "floors": [0],
 +      "ports": [{"allSides":0}],
 +      "configurable": true,
++      "unlisted": true,
 +      "solids": [
-+        {"box":[-4,2.6,2.08,4,3.5,2.8],"kind":"floor","surface":{"material":"core.pbr_plaster_white"}},
-+        {"box":[-0.06,0,-3.5,0.06,3.5,2.08],"kind":"floor","surface":{"material":"core.pbr_plaster_white"}},
-+        {"box":[-4,0,2.08,-2.75,2.6,2.8],"kind":"floor","surface":{"material":"core.pbr_plaster_white"}},
-+        {"box":[-1.25,0,2.08,1.25,2.6,2.8],"kind":"floor","surface":{"material":"core.pbr_plaster_white"}},
-+        {"box":[2.75,0,2.08,4,2.6,2.8],"kind":"floor","surface":{"material":"core.pbr_plaster_white"}}
++        {"box":[-4,2.6,2.08,4,3.5,2.8],"kind":"wall","surface":{"material":"core.pbr_plaster_white"}},
++        {"box":[-0.06,0,-3.5,0.06,3.5,2.08],"kind":"wall","surface":{"material":"core.pbr_plaster_white"}},
++        {"box":[-4,0,2.08,-2.75,2.6,2.8],"kind":"wall","surface":{"material":"core.pbr_plaster_white"}},
++        {"box":[-1.25,0,2.08,1.25,2.6,2.8],"kind":"wall","surface":{"material":"core.pbr_plaster_white"}},
++        {"box":[2.75,0,2.08,4,2.6,2.8],"kind":"wall","surface":{"material":"core.pbr_plaster_white"}}
 +      ],
-+      "notes": {"design":"St. Jasper's, 2026-12 (owner: \"Free space before expanding the remaining interiors. Reuse building pieces ...\"): the Dorm Bay's inner walls as part of its floor tile, box for box where the bay's own blocks stand and in the same white plaster, so a hall of dorm rooms costs none of the map's blocks for them. The wall to the hall is 0.72 m thick, a closet deep (piers up to the doors' heads at 2.6 m, one beam over them), its two doorways 1.5 m wide for an Oak Door (slim); a 0.12 m partition stands between the two rooms; a bay's end walls (the sides left open) are the set piece's or the map's to close."}
++      "notes": {"design":"St. Jasper's, 2026-12 (owner: \"Free space before expanding the remaining interiors. Reuse building pieces ...\"): the Dorm Bay's inner walls as part of its floor tile, box for box where the bay's own blocks stand and in the same white plaster, so a hall of dorm rooms costs none of the map's blocks for them. The wall to the hall is 0.72 m thick, a closet deep (piers up to the doors' heads at 2.6 m, one beam over them), its two doorways 1.5 m wide for an Oak Door (slim); a 0.12 m partition stands between the two rooms; a bay's end walls (the sides left open) are the set piece's or the map's to close. Unlisted: alone, bots have no way through its 1.5 m doorways (an Oak Door (slim) in them gives them one), so MapMaker offers it as a choice of the dorm pieces, not by itself."}
 +    },
      {
        "id": "core.room_sunk",
        "category": "Rooms",
+diff --git a/packages/client/src/editor/inspector.ts b/packages/client/src/editor/inspector.ts
+index 1a469202a1..30b38ebf5e 100644
+--- a/packages/client/src/editor/inspector.ts
++++ b/packages/client/src/editor/inspector.ts
+@@ -261,7 +261,7 @@
+       el.append(h2(coreCatalog.get(t.tile)?.displayName ?? t.tile));
+     el.append(replaceTilePanel(doc, t.tile, [...piecesFor(doc, this.app.setPieceLib).values()], (tile, piece) => this.app.pieces.replaceTiles(tile, piece)));
+     const type = document.createElement('select');
+-    for (const def of coreCatalog.all()) type.append(new Option(def.displayName, def.id, false, def.id === t.tile));
++    for (const def of coreCatalog.all()) if (!def.unlisted || def.id === t.tile) type.append(new Option(def.displayName, def.id, false, def.id === t.tile));
+     type.addEventListener('change', () => this.app.run('Replace tile', updateTileCommand(doc, t, { ...t, tile: type.value })));
+     el.append(row('Type', type), ...this.cellFields(t.id, [t.x, t.y, t.z], 'Move tile'), row('Rotation', text(`${t.rotation * 90}°`)), this.quickFacings(t.id, (t.rotation * Math.PI) / 2));
+     const def = coreCatalog.get(t.tile);
+diff --git a/packages/client/src/editor/paletteBuilder.ts b/packages/client/src/editor/paletteBuilder.ts
+index d1a9ee276e..dad3dc9bef 100644
+--- a/packages/client/src/editor/paletteBuilder.ts
++++ b/packages/client/src/editor/paletteBuilder.ts
+@@ -15,7 +15,7 @@
+   getProp,
+   getStylePack,
+   isCoveredTile,
+-  isTileOptionTwin,
++  isListedTile,
+   presetTiles,
+   MOUNT_DEFS,
+   MOUNT_MODELS,
+@@ -113,7 +113,7 @@
+       const grid = this.app.palette.group($('ed-tiles'), `tiles:${category}`, category);
+       // Retired tiles (a set piece replaced them) stay out of the palette: maps that place one still load. So do the
+       // tiles the Build tool covers: the Parts tab's Presets place them as parts (editor/presets.ts).
+-      for (const def of coreCatalog.all().filter((d) => d.category === category && !isRetiredTile(d.id) && !isTileOptionTwin(d) && !isCoveredTile(d))) this.paletteButton(grid, def, tilePack(def.id));
++      for (const def of coreCatalog.all().filter((d) => d.category === category && !isRetiredTile(d.id) && isListedTile(d) && !isCoveredTile(d))) this.paletteButton(grid, def, tilePack(def.id));
+     }
+     this.app.pieces.buildSetPiecePalette();
+     // (MapMaker 3.2) Dress → Styles: the style cards over Paint's materials.
+@@ -165,7 +165,7 @@
+     // Ways up, first in Tiles: the Vertical tiles (as their parts presets where the Stair part draws them: phase 4),
+     // then the climbing and lifting objects.
+     // (In the palette's own order, as every grid is: the tiles, then the presets, then the objects.)
+-    const vertical = coreCatalog.all().filter((d) => d.category === 'Vertical' && !isRetiredTile(d.id) && !isTileOptionTwin(d));
++    const vertical = coreCatalog.all().filter((d) => d.category === 'Vertical' && !isRetiredTile(d.id) && isListedTile(d));
+     for (const def of vertical) if (!isCoveredTile(def)) this.app.palette.alias(waysUp, `tile:${def.id}`);
+     for (const def of vertical) if (isCoveredTile(def)) this.app.palette.alias(waysUp, `preset:${def.id}`);
+     for (const entry of SCENARIO_PALETTE) if ((WAYS_UP_OBJECTS as readonly string[]).includes(entry.key)) this.app.palette.alias(waysUp, `scenario:${entry.key}`);
+diff --git a/packages/client/src/editor/paletteCatalog.ts b/packages/client/src/editor/paletteCatalog.ts
+index 0ec7a929b3..ff1a787047 100644
+--- a/packages/client/src/editor/paletteCatalog.ts
++++ b/packages/client/src/editor/paletteCatalog.ts
+@@ -4,7 +4,7 @@
+  * atlas each piece's preview lives in. Plain data, no Babylon, so the atlas
+  * tool (tools/content/palette-items.ts) and the tests read the same rules.
+  */
+-import { CORE_PROPS, DEFAULT_METAL, ENV_SPECIES, KIT_ALIASES, LEGACY_PACK_PROPS, MOUNT_DEFS, MOUNT_MODELS, PROP_CATEGORIES, STYLE_PACKS, builtInSetPieces, coreCatalog, envModelFile, isTileOptionTwin, stylePackHas, cellGround, cellPainted, terrainGroundTheme, type TerrainData, type PropDefinition, type SetPieceDefinition, type StylePack, type ThemeDefinition } from '@tiletrigger/shared';
++import { CORE_PROPS, DEFAULT_METAL, ENV_SPECIES, KIT_ALIASES, LEGACY_PACK_PROPS, MOUNT_DEFS, MOUNT_MODELS, PROP_CATEGORIES, STYLE_PACKS, builtInSetPieces, coreCatalog, envModelFile, isListedTile, stylePackHas, cellGround, cellPainted, terrainGroundTheme, type TerrainData, type PropDefinition, type SetPieceDefinition, type StylePack, type ThemeDefinition } from '@tiletrigger/shared';
+ 
+ /** Palette categories: each tab has one, with one colour used on the tab, its headings and a thin accent on its pieces. */
+ export const PALETTE_CATEGORIES = {
+@@ -195,9 +195,9 @@
+  */
+ export function pictureKeys(): { key: string; tile?: string; file?: string; setPiece?: string }[] {
+   return [
+-    // A tile option's twin (the Vaulted Tunnel with side walls) isn't in the palette: no picture.
++    // A tile that isn't in the palette (an option's twin like the Vaulted Tunnel with side walls, or an unlisted one): no picture.
+     // (Nor is a tunnel shape in another material family: a placed piece's `family` reaches it.)
+-    ...coreCatalog.all().filter((d) => !isTileOptionTwin(d)).map((d) => ({ key: `tile:${d.id}`, tile: d.id })),
++    ...coreCatalog.all().filter(isListedTile).map((d) => ({ key: `tile:${d.id}`, tile: d.id })),
+     ...CORE_PROPS.map((p) => ({ key: `prop:${p.id}`, file: p.file })),
+     ...GROUND_COVER_IDS.map((id) => ({ key: `prop:${id}`, file: envModelFile(id)! })),
+     ...ENV_SPECIES.filter((s) => !GROUND_COVER_IDS.includes(s.id)).map((s) => ({ key: `prop:${s.id}`, file: envModelFile(s.id)! })),
+diff --git a/packages/client/test/palette.test.ts b/packages/client/test/palette.test.ts
+index ab6e276996..acbd5cf997 100644
+--- a/packages/client/test/palette.test.ts
++++ b/packages/client/test/palette.test.ts
+@@ -79,6 +79,15 @@
+     expect(manifest.items['tile:core.room']![0]).toBe('tiles-core');
+     expect(index.atlases[manifest.items['prop:prop.barrel']![0]]!.pack).toBe('Survival Kit (Kenney)');
+   });
++
++  it('has no picture of a tile the palette leaves out: one marked unlisted, or an option of another', () => {
++    const keys = new Set(pictureKeys().map((p) => p.key));
++    const unlisted = coreCatalog.all().filter((d) => d.unlisted).map((d) => d.id);
++    expect(unlisted).toContain('core.room_pair');
++    expect(unlisted.filter((id) => keys.has(`tile:${id}`))).toEqual([]);
++    expect(keys.has('tile:core.stairwell_open_under')).toBe(false);
++    expect(keys.has('tile:core.room')).toBe(true);
++  });
+ });
+ 
+ describe("the palette follows the map's themes (painting Phase 3)", () => {
+diff --git a/packages/shared/src/editor/presets.ts b/packages/shared/src/editor/presets.ts
+index 4c5eab4d75..5f5a65fe84 100644
+--- a/packages/shared/src/editor/presets.ts
++++ b/packages/shared/src/editor/presets.ts
+@@ -15,7 +15,7 @@
+ import type { MapDocument, MapEntity, Rotation } from '../map/schema.ts';
+ import type { SetPieceLibrary } from '../map/setPieces.ts';
+ import { builtInSetPieces } from '../map/setPieceLibrary.ts';
+-import { isTileOptionTwin } from './tileVariants.ts';
++import { isListedTile } from './tileVariants.ts';
+ import { convertibleTile, convertTileCommand, joinTouchingCommand } from './buildTool.ts';
+ import { applyCommand, type EditCommand } from './commands.ts';
+ import { placeTileCommand } from './operations.ts';
+@@ -35,7 +35,7 @@
+ /** Every covered tile, in the catalogue's order. */
+ export function presetTiles(catalog: TileCatalog = coreCatalog): TileDefinition[] {
+   // (A tile's option twins are that tile with an option on: the preset is the plain tile's.)
+-  return catalog.all().filter((d) => !isTileOptionTwin(d) && isCoveredTile(d, catalog));
++  return catalog.all().filter((d) => isListedTile(d) && isCoveredTile(d, catalog));
+ }
+ 
+ /**
+diff --git a/packages/shared/src/editor/tileVariants.ts b/packages/shared/src/editor/tileVariants.ts
+index 188fd5fd7b..504bafda93 100644
+--- a/packages/shared/src/editor/tileVariants.ts
++++ b/packages/shared/src/editor/tileVariants.ts
+@@ -39,6 +39,9 @@
+  */
+ export const isTileOptionTwin = (def: TileDefinition | undefined): boolean => !!def?.optionOf || (!!def?.familyOf && def.familyOf.base !== def.id);
+ 
++/** Whether MapMaker offers a tile by itself: not one that another tile's option or family reaches, nor one marked `unlisted`. */
++export const isListedTile = (def: TileDefinition | undefined): boolean => !!def && !def.unlisted && !isTileOptionTwin(def);
++
+ /** The options a tile has (as the plain tile or as one with an option on). */
+ export function tileOptionsOf(tile: string, catalog: TileCatalog = coreCatalog): TileOptionState[] {
+   const def = catalog.get(tile);
+diff --git a/packages/shared/src/map/catalog.ts b/packages/shared/src/map/catalog.ts
+index 467e051c7e..dc2ca550f7 100644
+--- a/packages/shared/src/map/catalog.ts
++++ b/packages/shared/src/map/catalog.ts
+@@ -97,6 +97,11 @@
+   blurb?: string;
+   /** Takes room options (layout, floor, ceiling, corners) in MapMaker. */
+   configurable?: boolean;
++  /**
++   * A tile for set pieces: MapMaker's palette and type list don't offer it by itself (Two Small Rooms, whose doorways
++   * let bots through only with a slim door in them). Maps and set pieces that place it load and play like any other.
++   */
++  unlisted?: boolean;
+   /**
+    * This tile is another tile with one of MapMaker's tile options switched on (the Vaulted Tunnel's side walls): the
+    * tile inspector's checkbox swaps between the two, and the palette shows only the plain one. Same cells and ports.
 diff --git a/packages/shared/test/setPieceLighter.test.ts b/packages/shared/test/setPieceLighter.test.ts
-index 416b629596..31e407f9b2 100644
+index 416b629596..864b6ff28b 100644
 --- a/packages/shared/test/setPieceLighter.test.ts
 +++ b/packages/shared/test/setPieceLighter.test.ts
-@@ -1,7 +1,8 @@
+@@ -1,10 +1,11 @@
 -// The dorm pieces' lighter choice (St. Jasper's, 2026-12; owner: "Free space before expanding the remaining interiors.
 +// The dorm pieces' lighter choices (St. Jasper's, 2026-12; owner: "Free space before expanding the remaining interiors.
  // Reuse building pieces ... where it has no effect on play"): a room's bunk, desks and closet fronts as one prop
@@ -164,8 +306,30 @@ index 416b629596..31e407f9b2 100644
 +// same stuff, and a shot meets the same triangles.
  import { readFileSync } from 'node:fs';
  import { beforeAll, describe, expect, it } from 'vitest';
- import { buildMapGeometry, builtInSetPieces, getKitFamily, getProp, initPhysics, loadMap, newTerrain, propBoxes, serializeMap, type MapDocument, type Rotation, type Vec3, type WorldBox } from '../src/index.ts';
-@@ -58,19 +59,20 @@ function missing(a: ReturnType<typeof solid>, b: ReturnType<typeof solid>): stri
+-import { buildMapGeometry, builtInSetPieces, getKitFamily, getProp, initPhysics, loadMap, newTerrain, propBoxes, serializeMap, type MapDocument, type Rotation, type Vec3, type WorldBox } from '../src/index.ts';
++import { buildMapGeometry, builtInSetPieces, coreCatalog, getKitFamily, getProp, initPhysics, isListedTile, loadMap, newTerrain, propBoxes, serializeMap, type MapDocument, type Rotation, type Vec3, type WorldBox } from '../src/index.ts';
+ import { Match, initNavigation } from '../src/match.ts';
+ import { propMaterial } from '../src/sim/gunplay.ts';
+ import { glbShotMesh } from '../src/sim/propShotShapes.ts';
+@@ -23,7 +24,7 @@
+   return r.map;
+ }
+ 
+-/** Everything solid in a map: what it is (kind, stuff, what may pass or break it) and its corners in the world (m, and a turn that isn't a quarter). */
++/** Everything solid in a map: what it is made of, what may pass or break it, and its corners in the world (m, and a turn that isn't a quarter). */
+ function solid(map: MapDocument): { what: string; at: number[] }[] {
+   const by = new Map(map.entities.map((e) => [e.id, e]));
+   const row = (b: WorldBox, breaks: boolean) => {
+@@ -40,7 +41,7 @@
+     }
+     const e = by.get(b.sourceId);
+     const stuff = b.surface?.material ? `${b.surface.material} ${b.surface.tint ?? ''}` : e?.kind === 'prop' ? propMaterial(e.model) : 'the theme';
+-    return { what: [b.kind, stuff, b.navThrough ? 'walk through' : '', b.step ? 'step' : '', b.lattice ? 'lattice' : '', breaks ? 'breaks' : ''].join('|'), at: [x0, y0, z0, x1, y1, z1, yaw] };
++    return { what: [stuff, b.navThrough ? 'walk through' : '', b.step ? 'step' : '', b.lattice ? 'lattice' : '', breaks ? 'breaks' : ''].join('|'), at: [x0, y0, z0, x1, y1, z1, yaw] };
+   };
+   return [...buildMapGeometry(map).map((b) => row(b, false)), ...propBoxes(map, true).map((b) => row(b, true))];
+ }
+@@ -58,19 +59,20 @@
  }
  
  const props = (map: MapDocument) => map.entities.filter((e): e is Prop => e.kind === 'prop' && e.id.startsWith('sp_'));
@@ -194,7 +358,7 @@ index 416b629596..31e407f9b2 100644
  
      it('stop players, bots and shots in exactly the same places, in every turn and mirrored', () => {
        for (const mirror of [false, true]) {
-@@ -103,18 +105,20 @@ for (const [piece, { parts, rooms }] of Object.entries(PIECES)) {
+@@ -103,22 +105,44 @@
        }
      });
  
@@ -220,7 +384,31 @@ index 416b629596..31e407f9b2 100644
      });
    });
  }
-@@ -179,10 +183,10 @@ describe('rounds sent through the old room and the new one, the same ones from e
+ 
++describe('Two Small Rooms (core.room_pair)', () => {
++  const tile = coreCatalog.get('core.room_pair')!;
++
++  it('counts its five boxes as walls, in the plaster they had as blocks', () => {
++    expect(tile.solids!.map((s) => [s.kind, s.surface?.material])).toEqual(Array.from({ length: 5 }, () => ['wall', 'core.pbr_plaster_white']));
++  });
++
++  it('is a choice of the dorm pieces, not a tile MapMaker offers by itself (bots need the slim doors in its doorways)', () => {
++    expect(tile.unlisted).toBe(true);
++    expect(isListedTile(tile)).toBe(false);
++    expect(isListedTile(coreCatalog.get('core.room'))).toBe(true);
++    expect(isListedTile(undefined)).toBe(false);
++    for (const [id, { walls }] of Object.entries(PIECES)) {
++      const names = library.pieces.get(id)!.parts.flatMap((p) => (p.kind === 'tile' && p.tile === 'core.room_pair' ? [p.when?.roomDoors] : []));
++      expect(names, id).toEqual(walls ? names.map(() => 'slim_room') : []);
++      expect(names.length > 0, id).toBe(walls > 0);
++    }
++  });
++});
++
+ type SetData = { id: string; variants: { set: { of: { prop: string; variant: number; at: [number, number, number]; turn?: number }[] } }[] };
+ const SETS: Record<string, SetData> = Object.fromEntries((JSON.parse(readFileSync(new URL('../../../content/kitprops/room.json', import.meta.url), 'utf8')) as { props: SetData[] }).props.map((p) => [p.id, p]));
+ 
+@@ -179,10 +203,10 @@
      return out;
    }
  
@@ -237,7 +425,7 @@ diff --git a/packages/shared/test/slimDoors.test.ts b/packages/shared/test/slimD
 index 740eed777e..e76557fec6 100644
 --- a/packages/shared/test/slimDoors.test.ts
 +++ b/packages/shared/test/slimDoors.test.ts
-@@ -95,7 +95,8 @@ describe('the Room doors option', () => {
+@@ -95,7 +95,8 @@
    it('each dorm piece offers it, wide first (every placement made before it is unchanged)', () => {
      for (const id of DOOR_PIECES) {
        const def = library.pieces.get(id)!;
@@ -247,3 +435,16 @@ index 740eed777e..e76557fec6 100644
        expect(placementOptions({}, def).roomDoors).toBe('wide');
        expect(placementOptions({ overrides: { options: { roomDoors: 'nonsense' } } }, def).roomDoors).toBe('wide');
        const as = (o?: SetPiecePlacement['overrides']) => setPieceParts({ id: 'p0001', piece: id, x: 0, y: 0, z: 0, rotation: 0, mirror: false, ...(o ? { overrides: o } : {}) }, def, 'core.prototype', library);
+diff --git a/tools/content/tiles.mjs b/tools/content/tiles.mjs
+index 1737d1cf01..99c222a44d 100644
+--- a/tools/content/tiles.mjs
++++ b/tools/content/tiles.mjs
+@@ -134,7 +134,7 @@
+   const port = obj({ 'side?': en(sides), 'level?': int, 'cell?': tup(2, int), 'bore?': en(['S', 'L']), 'family?': str, 'allSides?': int, 'perimeter?': tup(2, int), 'levels?': arr(int, 1) });
+   const tile = obj({
+     id: str, displayName: str, category: en(categories), 'blurb?': str, 'cells?': arr(tup(3, int), 1), 'footprint?': arr(int, 2),
+-    floors: arr(int), ports: arr(port), 'open?': bool, 'edgeDefault?': str, 'edgeDefaults?': map(str), 'configurable?': bool,
++    floors: arr(int), ports: arr(port), 'open?': bool, 'edgeDefault?': str, 'edgeDefaults?': map(str), 'configurable?': bool, 'unlisted?': bool,
+     'model?': obj({ file: str, 'lift?': num }), 'solids?': arr(part), 'extraFloors?': arr(part), 'notes?': notes,
+     // MapMaker's tile options that are tiles of their own (map/catalog.ts TILE_OPTIONS): this tile is `tile` with `option` on.
+     'optionOf?': obj({ tile: str, option: en(['sideWalls', 'underGround', 'gate', 'openUnder', 'belowGround']) }),

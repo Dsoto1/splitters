@@ -15,3 +15,6 @@ and what changes in play: `docs/map-briefs/st_johns/CAPACITY.md`, section 2.
 
 Sheets 1 to 4 on High (1 and 2 taken again with the two mends in), 5 and 6 on Low, all from the same places in the same light. The draws and
 triangles follow here.
+
+**The furled flag** in the commandant's office and the meeting rooms shows purple and silver. That is the piece as it stands today; which colours the
+academy's flags get is still the owner's choice, so these pictures decide nothing about it.

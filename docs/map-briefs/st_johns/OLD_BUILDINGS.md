@@ -15,12 +15,12 @@ Game pictures, today on the left, the draft on the right, the same camera and th
 ## What it is
 
 Nine buildings and a belfry made with MapMaker's own Build tool, at the old ones' places and in their footprints. **No new
-piece, no new model, no map format number.** Two lists: `draft-old-buildings.json` (575 steps, `SEED=31`), run on main's map, which has
+piece, no new model, no map format number.** Two lists: `draft-old-buildings.json` (591 steps, `SEED=31`), run on main's map, which has
 the new chapel since 24 December, takes the old boxes and their things away and builds the new ones, with a first piece or two of furniture in
 each; `draft-front-rooms.json` (168 steps, `SEED=91`), run after the lists of `CAPACITY.md`, equips every room for what it is.
 
-**By themselves these buildings don't fit.** They bring 105 solid blocks more than they free, so the map with the chapel and them
-has 3,100, a hundred over its limit. The room comes from lighter cadet rooms in the halls, with nothing taken away
+**By themselves these buildings don't fit.** They bring 108 solid blocks more than they free, so the map with the chapel and them
+has 3,103, a hundred over its limit. The room comes from lighter cadet rooms in the halls, with nothing taken away
 (`draft-capacity.json`, `CAPACITY.md`); that list lands before this one or together with it. An earlier version of this page made
 the room by hiding 96 partitions that stand twice and 13 blocks "nobody can see". Both were wrong and are gone: a wall less changes
 what a bullet through it does (the held list A8), and seven of the 13 blocks can be seen after all.
@@ -28,7 +28,7 @@ what a bullet through it does (the held list A8), and seven of the 13 blocks can
 | Building | Was | Now | Blocks that go / come |
 |---|---|---|---|
 | **The old red church** and its belfry (x 92 to 132, z −68 to −52) | painted boxes; inside, shop counters for pews, gravestones and a spruce standing on the floor | red boards with white corners, a slate roof on open trusses, pews, altar and lectern, a stained window over the altar, a rose window over the door, lanterns; a belfry with a bell; headstones and two angels in the churchyard | 114 / 85 |
-| **Six houses:** the farmhouse, the brick house, the cottage, the gable house and the long house on the north street, the rectory below the church | closed boxes without a door or a window | whitewash, red brick, blue boards, old brick, green boards, cream boards; porches, chimneys, painted front doors, sash windows; every room furnished (see "The rooms"); the long house has a garage | 36 / 302 |
+| **Six houses:** the farmhouse, the brick house, the cottage, the gable house and the long house on the north street, the rectory below the church | closed boxes without a door or a window | whitewash, red brick, blue boards, old brick, green boards, cream boards; porches, chimneys, painted front doors, sash windows; every room furnished (see "The rooms"); the long house has a garage | 36 / 305 |
 | **The health centre** (x −60 to −32, z −148 to −128) | grey boxes, a flat roof, a couch and a media cabinet inside | fieldstone, slate gables, white tiles, a waiting room, a ward and a doctor's room, a green cross over each main door | 85 / 56 |
 | **The hall** (x −96 to −72, z −144 to −112) | grey boxes and a solid tower, five beds and shop shelves inside | fieldstone with battlements to the street, a tower one can enter, a lounge, a snack counter, a dining room, a white ceiling, a dark roof | 177 / 74 |
 
@@ -60,7 +60,8 @@ and no lamp more. Together with the draft's own pieces:
 
 The low walls round the two open stairs are white boards now, not brick.
 
-**Clear paths.** All 36 openings still work both ways and every pickup stands free. All 1,888 ways are found; the furniture makes them
+**Clear paths.** All 36 openings still work both ways and every pickup stands free. Straight before every outer door the way is clear for
+3 m: three porches had a post right in front of the door (gable house, long house, rectory); it is two posts now, one on either side. All 1,888 ways are found; the furniture makes them
 0.04 m longer in the mean. One start's way to the small health pack in the hall's lounge is 9.9 m longer (its next is 2.7 m), three
 starts' ways to the quad bike beside the hall are 7 m shorter.
 
@@ -73,7 +74,7 @@ starts' ways to the quad bike beside the hall are 7 m shorter.
 | The church has two more doors on its north side, windows one can climb through, and a walk behind the iron fence | it had one way in; now it can't be held by one player | the two brick walks, which ended in the grass, lead to the new doors |
 | The hall's two wings are joined by an arch; five doors | the short wing was a dead end | ways through instead of round |
 | The health centre's west wing is open and has a door of its own | it was closed | a third way in |
-| The large health pack lies in the health centre's ward, the explosive ammunition in the hall | each building has a reason to be visited, and the health pack lies where one looks for it | mean way from all starts: large health 209 → 202 m, explosive ammunition 195 → 208 m |
+| The large health pack lies in the health centre's ward, the explosive ammunition in the hall | each building has a reason to be visited, and the health pack lies where one looks for it | mean way from all starts: large health 209 → 202 m, explosive ammunition 195 → 213 m. The start inside the hall (`spawn_2927`) stands 3.7 m from the ammunition; today it stands 6.3 m from the large health pack. The ammunition serves only who carries a launcher, and none lies in the hall |
 | The health centre's cobbled walk runs beside its west wall | it went through the new wall | none |
 
 ## What it costs
@@ -83,13 +84,13 @@ each step by itself:
 
 | | Today | With the chapel | With these buildings | And the lighter cadet rooms | And Harlan Pryce, DeVarne and these rooms furnished | Limit |
 |---|---|---|---|---|---|---|
-| Solid blocks | 3,074 | 2,995 | **3,100** | **2,815** | **2,743** | 3,000 |
+| Solid blocks | 3,074 | 2,995 | **3,103** | **2,818** | **2,746** | 3,000 |
 | Props | 1,464 | 1,494 | **1,498** | **1,258** | **1,485** | 1,500 |
 | Kinds of props | 120 | 120 | **118** | **119** | **118** | 120 |
 | Draws, MapMaker's estimate | 131 | 131 | **129** | **130** | **129** | 136 |
 | Lights | 171 | 191 | **210** | **210** | **216** | 256 |
 | Tiles | 265 | 255 | **255** | **255** | **250** | 1,500 |
-| Size of the file | 545 KB | 631 KB | **775 KB** | **776 KB** | **834 KB** | 3 MB |
+| Size of the file | 545 KB | 631 KB | **776 KB** | **777 KB** | **835 KB** | 3 MB |
 
 ### On a phone
 
@@ -120,6 +121,8 @@ The start near the windows was tried there, too (below). **Still to be repeated 
 | MapMaker's map check | passes; its three notes are named under "Known" |
 | The outer doors, walked both ways | 38 of 38 right |
 | **Every opening, the arches inside too** (24 December, a stricter check) | 35 of 36 right at first: in the hall the drinks stood in the arch between lounge and café, and bots walked 31 m round. Mended, **36 of 36 right** |
+| What stands straight before an outer door? (24 December, the lead's find) | a porch post, 1.9 m before three front doors. Mended: two posts, 2.4 m apart in the clear, in place of each |
+| Things on the lawn round the new buildings (24 December, the lead's find) | the lawn rises with the church's new floor when the map is played, and its iron fence stood 10 to 45 cm too deep. Mended: every panel's foot 5 cm in the grass, as today. Nothing else sits differently by more than 7 cm |
 | Every lamp and every pickup: does it stand free? (24 December) | the hall's middle lamp and the explosive ammunition sat inside the new inner wall. Mended, all free |
 | Every square metre of the new floors: can one leave it? | yes, but for a few narrow squares beside beds, sofas and the front desk, which are too narrow for a bot and open to a player |
 | The lawn against the floor, round every building | 1 to 9 cm below the floor, at the church 5 to 23 cm: no gap under a wall, no step too high |

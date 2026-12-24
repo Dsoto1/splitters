@@ -13,12 +13,12 @@ hidden anywhere**:
 
 | | Today | The chapel | + the first buildings | + lighter cadet rooms | + Harlan Pryce's middle | + DeVarne, furnished | + the first buildings' rooms furnished | Limit | Left |
 |---|---|---|---|---|---|---|---|---|---|
-| Solid blocks | 3,074 | 2,995 | **3,100** | 2,815 | 2,801 | 2,743 | **2,743** | 3,000 | 257 |
+| Solid blocks | 3,074 | 2,995 | **3,103** | 2,818 | 2,804 | 2,746 | **2,746** | 3,000 | 254 |
 | Props | 1,464 | 1,494 | 1,498 | 1,258 | 1,285 | 1,332 | **1,485** | 1,500 | 15 |
 | Kinds of prop | 120 | 120 | 118 | 119 | 120 | 118 | **118** | 120 | 2 |
 | Lights | 171 | 191 | 210 | 210 | 216 | 216 | **216** | 256 | 40 |
 | Draws, MapMaker's estimate | 131 | 131 | 129 | 130 | 131 | 129 | **129** | 136 | 7 |
-| Size of the file | 545 KB | 631 KB | 775 KB | 776 KB | 794 KB | 795 KB | **834 KB** | 3 MB | |
+| Size of the file | 545 KB | 631 KB | 776 KB | 777 KB | 795 KB | 796 KB | **835 KB** | 3 MB | |
 
 (The last column's list is `draft-front-rooms.json`: 153 pieces of furniture, all of kinds the campus already uses; `OLD_BUILDINGS.md`
 shows the rooms. Harlan Pryce's column holds 18 props more than on 24 December in the morning: its rooms were furnished once more, `HALL_PIECES.md`.)
@@ -30,7 +30,7 @@ don't fit: they need the lighter cadet rooms before them or in the same landing.
 | List | Steps | What it does |
 |---|---|---|
 | `draft-capacity.json` (`SEED=61`) | 32 | the dorm copies in Aldergrove, Wexcombe and Harlan Pryce take the furniture of a room as one piece |
-| `draft-room-pair.json` (`SEED=101`) | 30 | the same copies take the walls between two rooms as part of the floor's tile. **It can be left out by itself**; the finished map then holds 3,068 solid blocks instead of 2,743 (section 3) |
+| `draft-room-pair.json` (`SEED=101`) | 30 | the same copies take the walls between two rooms as part of the floor's tile. **It can be left out by itself**; the finished map then holds 3,071 solid blocks instead of 2,746 (section 3) |
 | `draft-devarne-rooms.json` (`SEED=71`) | 18 | DeVarne's 14 hall bays in one change: thirteen rooms furnished for their work, paintings in six halls' frames, its cadet rooms in their lighter pieces. The last four steps are the tile's, and can be left out like the list above |
 | `draft-front-rooms.json` (`SEED=91`) | 168 | the rooms of the map's first buildings, each equipped for what it is |
 
@@ -44,10 +44,13 @@ The pieces come as a patch for lane A's reading (section 6).
 - **`furniture: set`**: the bunk with its chests, the pair of desks and the closet fronts of a room are one prop,
   `kit.room.cadet`. It is not a new, plainer room: the model is put together from the finished models of those pieces, each where
   it stood, at each of their own levels of detail, each with its own grain of wood, and its collision is their own boxes. The sink
-  stays a prop of its own (enamel, another surface). A mirrored bay needs the mirrored room, `kit.room.cadet_mirrored`.
+  stays a prop of its own (enamel, another surface). A mirrored bay needs the mirrored room, `kit.room.cadet_mirrored`. The bunk by
+  itself is a piece that can be shot apart, but every bunk standing in the dorm bays is marked unbreakable; the set says the same of
+  itself, in words the generator asks for (`"unbreakable": true`), so that no set loses that trait without anybody noticing.
 - **`roomDoors: slim_room`**: the thin walls of two rooms side by side are part of the floor's tile (`core.room_pair`) instead of
-  ten blocks a bay, in the same places and of the same plaster and wood. Section 3 measures it apart from the furniture, because
-  it is only worth having if more than the counter falls.
+  ten blocks a bay, in the same places and of the same plaster and wood. They are walls there too (`"kind": "wall"`), so the plan, the
+  minimap and the ground treat them as walls. They keep their white plaster; the blocks of the choice Slim can be painted, and the
+  choice's text says so. Section 3 measures it apart from the furniture, because it is only worth having if more than the counter falls.
 
 ### What stays exactly as it was
 
@@ -107,8 +110,24 @@ hall through them lose what they lose today, every one of them. (A first version
 lost a fifth less there, so it was changed.) The maps, keys, portraits and the flag on the offices' walls count as canvas as well,
 so a wall stops as much with them as without.
 
-**Clear paths.** From every door to the windows a lane two metres wide stays free, nothing solid stands within 1.5 m of a door, and
-a bot reaches every open spot of every room in every turn of the piece (a test).
+**Clear paths.** From every door to the windows a lane two metres wide stays free, and nothing solid stands within 1.5 m of a door.
+The rooms are tested on the floor a match gives the bots, with the furniture standing (`mapNavigation`; an earlier form of the test
+left out what can be shot apart). The rule, in every turn of the piece and mirrored: **every open spot is one a bot walks to, or one it
+sees from where it walks**, and it walks to at least three quarters of them. A player can stand on all of them; a bot keeps 0.8 m off
+walls and furniture, so some corners behind a desk or a sofa are too narrow for it:
+
+| Room | Admin Bay: open spots, half a metre apart | of these a bot doesn't walk to | nor sees | Admin Entry Bay: open | not walked to | nor sees |
+|---|---|---|---|---|---|---|
+| Office, as today | 194 | 6 | **0** | 97 | 3 | **0** |
+| Registrar | 127 | 7 | **0** | 62 | 2 | **0** |
+| Commandant | 150 | 18 | **0** | 75 | 9 | **0** |
+| Records | 157 | 0 | **0** | 78 | 0 | **0** |
+| Meeting room | 160 | 26 | **0** | 80 | 13 | **0** |
+| Waiting room | 172 | 8 | **0** | 86 | 4 | **0** |
+| Duty office | 158 | 20 | **0** | 80 | 10 | **0** |
+
+(The Admin Bay's counts are for its two rooms together. Lane A counted the Classroom Bay the same way: at most 26 of 147, none out of
+sight.)
 
 The matched pictures (from the road and the court, through the windows, in the halls and in every room), on High and on Low, are taken and
 looked at ([the sheets](../../verify/2026-12-24-devarne-rooms/README.md)); the owner sees them before DeVarne changes on the map.
@@ -142,9 +161,11 @@ Said plainly:
   hundred less to send; no difference in the floor's time or the load that one can tell from the spread. The sets also leave the
   physics 76 boxes less.
 - **The tile by itself** (`core.room_pair`) brings 284 things and 76 KB, and it is what keeps the counter under 3,000: without it the
-  finished map stands at 3,068 solid blocks. **It stays** (lane B's lead, 24 December): it is the grouping the owner asks for before
+  finished map stands at 3,071 solid blocks. **It stays** (lane B's lead, 24 December): it is the grouping the owner asks for before
   anything else, nothing one sees or plays changes, and what the limit stands for doesn't grow. It is a patch, a commit and a list of
-  its own, so that it can be left out, and nobody calls it faster.
+  its own, so that it can be left out, and nobody calls it faster. MapMaker doesn't offer the tile by itself: alone its rooms have
+  doorways of 1.5 m, too narrow for bots without the slim doors that belong to them. A small mark on a tile, `"unlisted": true`, keeps it out
+  of the palette, the picture list and a placed tile's list of types; any tile can carry it, and maps that hold one open as always.
 
 ## 4. Tried and left out
 
@@ -161,7 +182,7 @@ Said plainly:
 
 ## 5. How much the next halls need
 
-Rough lines, for the order of the work; 257 blocks, 15 props, 2 kinds and 40 lights are free with everything above in place, the first
+Rough lines, for the order of the work; 254 blocks, 15 props, 2 kinds and 40 lights are free with everything above in place, the first
 buildings' furniture included. The four lines below need about 22 props more together: **7 too many**, so Brennock, which gives 17 back, comes before
 Aldergrove and the gym, and the next grouping is worth having:
 
@@ -175,9 +196,20 @@ Aldergrove and the gym, and the next grouping is worth having:
 **Kinds of prop are the tight one now** (118 of 120), and the props themselves come next. The seven kinds of the Kenney and Quaternius packs still on the map leave it as
 their in-house pieces come, one for one, so they free nothing; a new kind should replace an old one.
 
-**The next grouping, an idea and not built:** 142 cadet sets stand on the finished map and 123 wash basins beside them, both of wood to a bullet. A set
-with its basin in it would be one prop instead of two: **about 115 props back**, more than all the other halls need, with every room as it looks today.
-It needs a family of its own, because the variants of one family share their solid boxes. It would come after lane A's reading of the sets, if they agree.
+**The next grouping, an idea and not built:** 142 cadet sets stand on the finished map and 123 wash basins. A set with its basin in it would be
+one prop instead of two, with every room as it looks today. Counted, how each basin stands seen from its room's set:
+
+| Arrangement | Basins |
+|---|---|
+| 1.61 m left, 1.41 m towards the door, a quarter turn, beside a room that is lived in | **108**, every one to the centimetre |
+| the same beside an empty room, in two places 5 cm apart | 3 and 3 |
+| in washrooms and changing rooms, where no set stands | 9 |
+
+**One arrangement holds 108 of the 123, so one more set (and its mirrored twin) gives 108 props back**, more than all the other halls need; the other
+fifteen stay as they are. Two things it needs: a family of its own, because the variants of one family share their solid boxes; and
+an answer for the basin's surface: it is wood to a bullet like the rest, but its picture is the glazed one, and a set has one
+picture for all its pieces. So the generator would have to let a set carry two materials (then a room is two draws where one looks closely, as it
+is today), or the basin would show wood's grain, which is out of the question. It would come after lane A's reading of the sets, if they agree.
 
 ## 6. For lane A
 
@@ -187,13 +219,13 @@ Sources and tests only. **To apply, in this order,** each on top of the one befo
 |---|---|---|
 | `hall-pieces.patch` | Harlan Pryce's middle | `steps-pryce-coverage.json` (`SEED=22`) |
 | `building-steps.patch` | the four step kinds (with your tools batch) | |
-| `capacity-pieces.patch`, 15 files | a cadet room's furniture as one prop, the offices, the paintings, the generator | `steps-capacity-coverage.json` (`SEED=23`) |
-| `room-pair.patch`, 4 files | the tile `core.room_pair` and its third door choice. **A commit of its own**, so that it can be left out | `steps-room-pair-coverage.json` (`SEED=24`) |
+| `capacity-pieces.patch`, 15 files (**changed since lane A read them, 24 December 07:18 UTC:** `kitprops.mjs`, `kitprops/room.json`, `kitprops.test.mjs`, `setPieceRooms.test.ts`; the other eleven as lane A read them) | a cadet room's furniture as one prop, the offices, the paintings, the generator | `steps-capacity-coverage.json` (`SEED=23`) |
+| `room-pair.patch`, 12 files (**changed since then, too:** the walls' kind, the choice's text, the mark `unlisted` in the palette's files and `catalog.ts`, their tests) | the tile `core.room_pair` and its third door choice. **A commit of its own**, so that it can be left out | `steps-room-pair-coverage.json` (`SEED=24`) |
 | `office-pictures.patch`, 5 files | two small mends on top, asked for by lane B's lead after looking at DeVarne's pictures: the painted pieces (`kit.school.pictures`, `kit.school.wall`) read the cloth's picture instead of the wood's, so no grain runs over a face; and the Honours Board has a second look, `officer`, with a portrait one can make out on a white wall. The offices' boards take it; the first look, its file and every board that hangs elsewhere stay as they are | |
 | `hall-rooms.patch`, 2 files | Harlan Pryce's middle mended: its doors in their walls, bots into every room, every room furnished; the tests count the furniture (`HALL_PIECES.md`, "Found on 24 December"). It belongs with `hall-pieces.patch` | |
-| `aldergrove-rooms.patch`, for later | Aldergrove's large rooms behind arched windows; its own landing | |
+| `aldergrove-rooms.patch`, for later | Aldergrove's large rooms behind arched windows; its own landing (cut again: the same with the choice's new text) | |
 
-After them `pnpm content:rebuild` and the tiles' test fixture (`UPDATE_TILE_FIXTURE=1`, `tilesData.test.ts`). They apply without a conflict to main
+After them `node tools/content/kitprops.mjs` once, until lane A's repair of `rebuild.mjs` is on main, then `pnpm content:rebuild` and the tiles' test fixture (`UPDATE_TILE_FIXTURE=1`, `tilesData.test.ts`). They apply without a conflict to main
 `a47108d2d1` and to `adf661a1fe`, which holds the chapel and the solid rooftop walls. Both states are tested by themselves, without the tile and with it:
 330 of 330 tests in the twelve files that read these pieces, each time; on `adf661a1fe` with the first five 347 of 347, and the coverage map with its three lists 14 of 14.
 

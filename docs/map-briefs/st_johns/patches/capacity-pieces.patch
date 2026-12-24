@@ -570,10 +570,10 @@ index 0000000000..ad759be5ed
 +}
 diff --git a/content/kitprops/room.json b/content/kitprops/room.json
 new file mode 100644
-index 0000000000..d7d7bb3011
+index 0000000000..e90936da8f
 --- /dev/null
 +++ b/content/kitprops/room.json
-@@ -0,0 +1,224 @@
+@@ -0,0 +1,226 @@
 +{
 +  "$comment": "Whole rooms' furniture as one prop (tools/content/kit/set.mjs): a room that repeats all over a building costs one of the map's props, not one a piece. Each set is other kit families' own pieces, put where they stood: the same look at every distance, the same collision boxes.",
 +  "type": "room",
@@ -592,6 +592,7 @@ index 0000000000..d7d7bb3011
 +        5.56
 +      ],
 +      "bounds": "within",
++      "unbreakable": true,
 +      "surface": "wood",
 +      "detail": "wood",
 +      "generator": {
@@ -701,6 +702,7 @@ index 0000000000..d7d7bb3011
 +        5.56
 +      ],
 +      "bounds": "within",
++      "unbreakable": true,
 +      "surface": "wood",
 +      "detail": "wood",
 +      "generator": {
@@ -1105,7 +1107,7 @@ diff --git a/packages/shared/test/kitProps.test.ts b/packages/shared/test/kitPro
 index 49c5656d41..86aeb61fa9 100644
 --- a/packages/shared/test/kitProps.test.ts
 +++ b/packages/shared/test/kitProps.test.ts
-@@ -50,6 +50,9 @@ const NO_COLLISION = new Set([
+@@ -50,6 +50,9 @@
    // St. Jasper's step 14: the gym and pool's fittings collide as nothing (the set pieces lay a block where a body should
    // stop: a locker bank, the diving board).
    'kit.sport.fittings',
@@ -1331,21 +1333,24 @@ index 0000000000..416b629596
 +});
 diff --git a/packages/shared/test/setPieceRooms.test.ts b/packages/shared/test/setPieceRooms.test.ts
 new file mode 100644
-index 0000000000..baf017c3de
+index 0000000000..880eabef10
 --- /dev/null
 +++ b/packages/shared/test/setPieceRooms.test.ts
-@@ -0,0 +1,207 @@
+@@ -0,0 +1,215 @@
 +// Rooms as a choice (St. Jasper's, 2026-12): the Classroom Bay's and the Admin Bay's two rooms and the Admin Entry Bay's
 +// north one, each what its option says (South classroom, North classroom; South office, North office). The first choice is
 +// the room as the bay was first built, to the last part, so no map changes; every other choice puts other furniture in
 +// its place: our own pieces only, no block, a lane 2 m wide in from the door, nothing solid within 1.5 m of the door, and
-+// a bot reaches every open spot of the room from the hall, in every turn and mirror. A classroom's choice has no more
-+// things than the first; an office's is a room equipped for its work, eight to ten things (owner, 2026-12-24: "Every
-+// accessible room must look equipped for its purpose, with clear paths"). And the Admin Bay's corridor pictures: painted
-+// ones in one piece, as solid as the frames they stand for.
++// on a match's own floor for bots (its furniture standing, what can be shot apart included) a bot walks from the hall to
++// every open spot of the room or sees it from where it walks, in every turn and mirror: nobody is safe behind a desk. A
++// classroom's choice has no more things than the first; an office's is a room equipped for its work, eight to ten things
++// (owner, 2026-12-24: "Every accessible room must look equipped for its purpose, with clear paths"). And the Admin Bay's
++// corridor pictures: painted ones in one piece, as solid as the frames they stand for.
 +import { beforeAll, describe, expect, it } from 'vitest';
 +import {
++  PLAYER,
 +  PhysicsWorld,
++  blockBoxes,
 +  boxBounds,
 +  buildMapGeometry,
 +  builtInSetPieces,
@@ -1353,7 +1358,6 @@ index 0000000000..baf017c3de
 +  loadMap,
 +  mapTerrainMesh,
 +  mirrorWidth,
-+  navLinks,
 +  newTerrain,
 +  propBoxes,
 +  propMaterial,
@@ -1363,7 +1367,7 @@ index 0000000000..baf017c3de
 +  type Rotation,
 +  type Vec3,
 +} from '../src/index.ts';
-+import { NavWorld, initNavigation } from '../src/match.ts';
++import { initNavigation, mapNavigation } from '../src/match.ts';
 +import { makeMap } from './helpers.ts';
 +
 +beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -1423,6 +1427,7 @@ index 0000000000..baf017c3de
 +    .filter((b) => props(map).some((p) => inRoom(p, side) && b.sourceId === p.id))
 +    .map((b) => boxBounds(b))
 +    .filter((b) => b.min[1] < 1.8);
++const up = (p: Vec3, y: number): Vec3 => ({ x: p.x, y: p.y + y, z: p.z });
 +
 +for (const [piece, { sides, things, first, rooms, built }] of Object.entries(BAYS)) {
 +  describe(`${piece}: what each room is, as a choice`, () => {
@@ -1465,14 +1470,14 @@ index 0000000000..baf017c3de
 +      });
 +    }
 +
-+    it('a bot reaches every open spot of every room from the hall, in every turn', { timeout: 240_000 }, () => {
++    it('a bot walks from the hall to every open spot of every room, or sees it from where it walks, in every turn', { timeout: 240_000 }, () => {
 +      const W = mirrorWidth(def);
-+      for (const room of rooms) {
-+        // The open spots, on the unturned bay: half a metre apart, 0.65 m clear of everything solid and of the walls.
++      for (const room of [first, ...rooms]) {
++        // The open spots, on the unturned bay: half a metre apart, 0.65 m clear of everything that stands there and of the walls.
 +        const plain = bay(piece, both(room));
 +        const spots: Vec3[] = [];
 +        for (const side of sides as readonly Side[]) {
-+          const boxes = solids(plain, side);
++          const boxes = solids(plain, side, true);
 +          for (let x = ROOM.x[0] + 0.7; x <= ROOM.x[1] - 0.69; x += 0.5) {
 +            for (let z = ROOM[side][0] + 0.7; z <= ROOM[side][1] - 0.69; z += 0.5) {
 +              if (boxes.every((b) => Math.hypot(Math.max(0, b.min[0] - x, x - b.max[0]), Math.max(0, b.min[2] - z, z - b.max[2])) > 0.65)) spots.push({ x, y: 0, z });
@@ -1483,21 +1488,26 @@ index 0000000000..baf017c3de
 +        for (const rotation of [0, 1, 2, 3] as Rotation[]) {
 +          for (const mirror of def.mirror === 'free' ? [false, true] : [false]) {
 +            const map = bay(piece, both(room), rotation, mirror);
-+            const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
-+            const nav = NavWorld.build(buildMapGeometry(map), mapTerrainMesh(map), navLinks(map.entities, physics));
++            // The floor a match builds for its bots, and the world as it stands when the round starts, to look through.
++            const { nav, physics } = mapNavigation(map);
++            const world = new PhysicsWorld([...buildMapGeometry(map), ...propBoxes(map, true), ...blockBoxes(map, true)], mapTerrainMesh(map));
 +            const at = (p: Vec3): Vec3 => {
 +              const [x, z] = rotateXZ(mirror ? W * 8 - p.x : p.x, p.z, rotation);
 +              return { x, y: p.y, z };
 +            };
 +            const hall = at({ x: 0, y: 0, z: 4 });
-+            const missed = spots.filter((p) => {
-+              const to = at(p);
++            const open = spots.map(at);
++            const walked = open.filter((to) => {
 +              const end = nav.findPath(hall, to)?.at(-1);
-+              return !end || Math.hypot(end.x - to.x, end.y - to.y, end.z - to.z) > 1.2;
++              return end && Math.hypot(end.x - to.x, end.y - to.y, end.z - to.z) <= 1.2;
 +            });
-+            expect(missed, `${room} turned ${rotation}${mirror ? ' mirrored' : ''}: no way within 1.2 m of`).toEqual([]);
++            const hidden = open.filter((p) => !walked.includes(p) && !walked.some((q) => world.lineOfSight(up(q, PLAYER.eyeHeight), up(p, PLAYER.eyeHeight / 2))));
++            const where = `${room} turned ${rotation}${mirror ? ' mirrored' : ''}`;
++            expect(hidden, `${where}: neither walked to (within 1.2 m) nor seen`).toEqual([]);
++            expect(walked.length / open.length, `${where}: the part a bot walks to`).toBeGreaterThan(0.75);
 +            nav.destroy();
 +            physics.free();
++            world.free();
 +          }
 +        }
 +      }
@@ -1546,7 +1556,7 @@ diff --git a/tools/content/kit/campus.mjs b/tools/content/kit/campus.mjs
 index 0521af8eeb..370cc3676a 100644
 --- a/tools/content/kit/campus.mjs
 +++ b/tools/content/kit/campus.mjs
-@@ -1624,3 +1624,667 @@ export function fittingsMesh(seed, size, g, look, level) {
+@@ -1624,3 +1624,667 @@
    }
    throw new Error(`fittings: no item ${item}`);
  }
@@ -2218,7 +2228,7 @@ diff --git a/tools/content/kit/glb.mjs b/tools/content/kit/glb.mjs
 index 977658dec7..ca087bd6e9 100644
 --- a/tools/content/kit/glb.mjs
 +++ b/tools/content/kit/glb.mjs
-@@ -22,6 +22,13 @@ const R = (x, q = 1e4) => {
+@@ -22,6 +22,13 @@
  /** Metres per unit of the detail coordinates. */
  export const UV_UNIT = 0.001;
  
@@ -2232,7 +2242,7 @@ index 977658dec7..ca087bd6e9 100644
  /**
   * Write a kit prop. `levels`: [{ distance, mesh }] (level 0 first; `distance` where the level takes over). `surface`:
   * the content/surfaces.json entry ({ id, tile, roughness, metallic, detail }). Returns the GLB bytes.
-@@ -55,10 +62,9 @@ export async function writeKitModel(name, levels, surface, wear = null) {
+@@ -55,10 +62,9 @@
        N[v] = Math.round(-n[0] * 127);
        N[v + 1] = Math.round(n[1] * 127);
        N[v + 2] = Math.round(n[2] * 127);
@@ -2401,10 +2411,10 @@ index 0000000000..738a2bf92a
 +  return m;
 +}
 diff --git a/tools/content/kitprops.mjs b/tools/content/kitprops.mjs
-index 99f6a6aed1..83256a1339 100644
+index 99f6a6aed1..644ced4891 100644
 --- a/tools/content/kitprops.mjs
 +++ b/tools/content/kitprops.mjs
-@@ -46,11 +46,13 @@ import { coolantPipeMesh, pipeJunctionMesh } from './kit/pipes.mjs';
+@@ -46,11 +46,13 @@
  import { bannerPostMesh, cairnMesh, chainPostMesh, courtMesh, fieldWallMesh, guardPostMesh, islandBedMesh, markerMesh, pierMesh, stoneBenchMesh, volleyNetMesh } from './kit/grounds.mjs';
  import { closetFrontMesh, closetMesh, closetPairMesh, deskHutchMesh, deskPairMesh, doorMesh, sinkMirrorMesh, spireMesh, wallMirrorMesh } from './kit/academy.mjs';
  import { chalkboardMesh, clockFaceMesh, noticeBoardMesh, pennantMesh, schoolDesksMesh, screenMesh } from './kit/school.mjs';
@@ -2419,16 +2429,18 @@ index 99f6a6aed1..83256a1339 100644
  
  export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
  const MANIFEST = 'content/kitprops.json';
-@@ -60,7 +62,7 @@ const OUT = 'packages/client/public/kit';
+@@ -60,8 +62,8 @@
  const SHARED = 'packages/shared/src/content/kitProps.generated.ts';
  
  /** Generator kinds and what makes each. */
 -export const KINDS = { crate: crateMesh, framed: framedCrateMesh, bin: binMesh, drum: drumMesh, carton: cartonMesh, fence: fenceMesh, railing: railingMesh, stonewall: stoneWallMesh, barrier: barrierMesh, container: containerMesh, table: tableMesh, seat: seatMesh, bookcase: bookcaseMesh, shelf: shelfMesh, wallshelf: wallShelfMesh, stall: stallMesh, counter: counterMesh, wastebin: wasteBinMesh, sofa: sofaMesh, cabinet: cabinetMesh, appliance: applianceMesh, roundtable: roundTableMesh, officechair: officeChairMesh, bed: bedMesh, cornersofa: cornerSofaMesh, yokecrate: yokeCrateMesh, sign: signMesh, conveyor: conveyorMesh, freezer: freezerMesh, cart: cartMesh, bakery: bakeryMesh, checkout: checkoutMesh, chestfreezer: chestFreezerMesh, bottlereturn: bottleReturnMesh, produce: produceMesh, console: consoleMesh, valve: valveMesh, machine: machineMesh, windowmachine: windowMachineMesh, hopper: hopperMesh, tallhopper: tallHopperMesh, piston: pistonMesh, scanner: scannerMesh, lever: leverMesh, cog: cogMesh, glasspipe: glassPipeMesh, pipestub: pipeStubMesh, workbench: workbenchMesh, cone: coneMesh, anvil: anvilMesh, coolantpipe: coolantPipeMesh, pipejunction: pipeJunctionMesh, dome: domeMesh, domecap: domeCapMesh, domepanel: domePanelMesh, domedrum: domeDrumMesh, dometrim: domeTrimMesh, domearch: domeArchMesh, door: doorMesh, archleaves: archLeavesMesh, spire: spireMesh, deskhutch: deskHutchMesh, closet: closetMesh, closetfront: closetFrontMesh, deskpair: deskPairMesh, closetpair: closetPairMesh, sinkmirror: sinkMirrorMesh, wallmirror: wallMirrorMesh, cairn: cairnMesh, chainpost: chainPostMesh, pier: pierMesh, fieldwall: fieldWallMesh, bannerpost: bannerPostMesh, marker: markerMesh, stonebench: stoneBenchMesh, islandbed: islandBedMesh, guardpost: guardPostMesh, volleynet: volleyNetMesh, court: courtMesh, awning: awningMesh, bollard: bollardMesh, bikerack: bikeRackMesh, mailbox: mailboxMesh, newsbox: newsBoxMesh, busstop: busStopMesh, spool: spoolMesh, chainlink: chainlinkMesh, chalkboard: chalkboardMesh, screen: screenMesh, noticeboard: noticeBoardMesh, schooldesks: schoolDesksMesh, pennants: pennantMesh, clockface: clockFaceMesh, pew: pewMesh, stainedglass: stainedGlassMesh, altar: altarMesh, organ: organMesh, crest: crestMesh, trophycase: trophyCaseMesh, honours: honoursMesh, vaultbay: vaultBayMesh, bleacher: bleacherMesh, courtlines: courtLinesMesh, hoop: hoopMesh, poollanes: poolLanesMesh, fittings: fittingsMesh, timberceiling: timberCeilingMesh, arcade: arcadeMesh, messtable: messTableMesh, servingline: servingLineMesh, drinkstation: drinkStationMesh, lectern: lecternMesh, bellstand: bellStandMesh, chandelier: chandelierMesh, flagrow: flagRowMesh, fireplace: fireplaceMesh, panelwindow: panelWindowMesh, walkindoor: walkInDoorMesh, facetroof: facetRoofMesh, roundroof: roundRoofMesh, ridgeroof: ridgeRoofMesh, press: pressMesh, globe: globeMesh, rug: rugMesh, lantern: lanternMesh, leaded: leadedMesh, parabolaarch: parabolaArchMesh, bird: birdMesh, plankcrate: plankCrateMesh, cratestack: crateStackMesh, armycrate: armyCrateMesh, ammocrates: ammoCratesMesh, castbarrier: castBarrierMesh, waterbarrier: waterBarrierMesh };
+-const { num, int, str, en, tup, arr, obj, map } = shape;
 +export const KINDS = { crate: crateMesh, framed: framedCrateMesh, bin: binMesh, drum: drumMesh, carton: cartonMesh, fence: fenceMesh, railing: railingMesh, stonewall: stoneWallMesh, barrier: barrierMesh, container: containerMesh, table: tableMesh, seat: seatMesh, bookcase: bookcaseMesh, shelf: shelfMesh, wallshelf: wallShelfMesh, stall: stallMesh, counter: counterMesh, wastebin: wasteBinMesh, sofa: sofaMesh, cabinet: cabinetMesh, appliance: applianceMesh, roundtable: roundTableMesh, officechair: officeChairMesh, bed: bedMesh, cornersofa: cornerSofaMesh, yokecrate: yokeCrateMesh, sign: signMesh, conveyor: conveyorMesh, freezer: freezerMesh, cart: cartMesh, bakery: bakeryMesh, checkout: checkoutMesh, chestfreezer: chestFreezerMesh, bottlereturn: bottleReturnMesh, produce: produceMesh, console: consoleMesh, valve: valveMesh, machine: machineMesh, windowmachine: windowMachineMesh, hopper: hopperMesh, tallhopper: tallHopperMesh, piston: pistonMesh, scanner: scannerMesh, lever: leverMesh, cog: cogMesh, glasspipe: glassPipeMesh, pipestub: pipeStubMesh, workbench: workbenchMesh, cone: coneMesh, anvil: anvilMesh, coolantpipe: coolantPipeMesh, pipejunction: pipeJunctionMesh, dome: domeMesh, domecap: domeCapMesh, domepanel: domePanelMesh, domedrum: domeDrumMesh, dometrim: domeTrimMesh, domearch: domeArchMesh, door: doorMesh, archleaves: archLeavesMesh, spire: spireMesh, deskhutch: deskHutchMesh, closet: closetMesh, closetfront: closetFrontMesh, deskpair: deskPairMesh, closetpair: closetPairMesh, sinkmirror: sinkMirrorMesh, wallmirror: wallMirrorMesh, cairn: cairnMesh, chainpost: chainPostMesh, pier: pierMesh, fieldwall: fieldWallMesh, bannerpost: bannerPostMesh, marker: markerMesh, stonebench: stoneBenchMesh, islandbed: islandBedMesh, guardpost: guardPostMesh, volleynet: volleyNetMesh, court: courtMesh, awning: awningMesh, bollard: bollardMesh, bikerack: bikeRackMesh, mailbox: mailboxMesh, newsbox: newsBoxMesh, busstop: busStopMesh, spool: spoolMesh, chainlink: chainlinkMesh, chalkboard: chalkboardMesh, screen: screenMesh, noticeboard: noticeBoardMesh, schooldesks: schoolDesksMesh, pennants: pennantMesh, clockface: clockFaceMesh, pew: pewMesh, stainedglass: stainedGlassMesh, altar: altarMesh, organ: organMesh, crest: crestMesh, trophycase: trophyCaseMesh, honours: honoursMesh, vaultbay: vaultBayMesh, bleacher: bleacherMesh, courtlines: courtLinesMesh, hoop: hoopMesh, poollanes: poolLanesMesh, fittings: fittingsMesh, timberceiling: timberCeilingMesh, arcade: arcadeMesh, messtable: messTableMesh, servingline: servingLineMesh, drinkstation: drinkStationMesh, lectern: lecternMesh, bellstand: bellStandMesh, chandelier: chandelierMesh, flagrow: flagRowMesh, fireplace: fireplaceMesh, panelwindow: panelWindowMesh, walkindoor: walkInDoorMesh, facetroof: facetRoofMesh, roundroof: roundRoofMesh, ridgeroof: ridgeRoofMesh, press: pressMesh, globe: globeMesh, rug: rugMesh, lantern: lanternMesh, leaded: leadedMesh, parabolaarch: parabolaArchMesh, bird: birdMesh, plankcrate: plankCrateMesh, cratestack: crateStackMesh, armycrate: armyCrateMesh, ammocrates: ammoCratesMesh, castbarrier: castBarrierMesh, waterbarrier: waterBarrierMesh, set: setMesh, schoolfittings: schoolFittingsMesh, potted: pottedMesh };
- const { num, int, str, en, tup, arr, obj, map } = shape;
++const { num, int, str, bool, en, tup, arr, obj, map } = shape;
  const ID = /^kit\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/;
  const mm = (v) => Math.round(v * 1000) / 1000;
-@@ -73,6 +75,15 @@ export function load(root = ROOT) {
+ const sha = (b) => createHash('sha256').update(b).digest('hex').slice(0, 16);
+@@ -73,6 +75,15 @@
    return { manifest, types };
  }
  
@@ -2444,7 +2456,24 @@ index 99f6a6aed1..83256a1339 100644
  /** Check the content's shape and references: { problems, families }. */
  export function validate(content, root = ROOT) {
    const problems = [];
-@@ -120,8 +131,29 @@ export function validate(content, root = ROOT) {
+@@ -90,7 +101,7 @@
+     for (const k of Object.keys(data)) if (!['$comment', 'type', 'props'].includes(k)) problems.push(`${file}: unknown field "${k}"`);
+     const spec = obj({
+       id: str, displayName: str, category: str, assetVersion: int, notes: map(str), size: tup(3), 'bounds?': en(['within']), 'collide?': en(['none']), 'passage?': obj({ frame: num }), surface: str, detail: str, 'wear?': en(['steel']),
+-      'breakable?': obj({ health: num, debris: str, 'blast?': obj({ radius: num, damage: num, edge: num }) }),
++      'breakable?': obj({ health: num, debris: str, 'blast?': obj({ radius: num, damage: num, edge: num }) }), 'unbreakable?': bool,
+       generator: obj({ kind: en(Object.keys(KINDS)) }),
+       lods: arr(obj({ distance: num }), 1),
+       variants: arr(obj({ index: int, name: str, seed: int, look: map(str), 'set?': map(str) }), 1),
+@@ -111,6 +122,7 @@
+       if (p.size.some((v) => !(v > 0))) problems.push(`${where}: size must be above 0 on every axis`);
+       if (p.bounds === 'within' && p.breakable) problems.push(`${where}: a part with bounds "within" cannot be breakable (its debris would be its whole box)`);
+       if (p.breakable && !/^#[0-9a-f]{6}$/.test(p.breakable.debris)) problems.push(`${where}: breakable.debris must be #rrggbb`);
++      if (p.unbreakable !== undefined && (p.generator.kind !== 'set' || p.breakable)) problems.push(`${where}: "unbreakable" is the word of a set whose pieces can break and which can't itself; any other family that doesn't break has no "breakable"`);
+       const idx = p.variants.map((v) => v.index);
+       if (new Set(idx).size !== idx.length || idx.some((v) => v < 0 || v > 255)) problems.push(`${where}: variant indices must be distinct, 0–255`);
+       if (p.variants[0]?.index !== 0) problems.push(`${where}: the first variant must be index 0 (the default)`);
+@@ -120,8 +132,33 @@
        families.push({ ...p, type: data.type, file, detailSpec: details.get(p.detail) });
      }
    }
@@ -2453,6 +2482,10 @@ index 99f6a6aed1..83256a1339 100644
 +  // Sets (kit/set.mjs): several kit pieces as one prop, each a family that stands here, with the set's surface and detail.
 +  for (const f of families) {
 +    if (f.generator.kind !== 'set') continue;
++    // A piece that can be shot to pieces as a prop of its own stands for good in a set that can't: the set says so.
++    const breaks = [...new Set(f.variants.flatMap((v) => (Array.isArray(v.set?.of) ? v.set.of : []).map((p) => p?.prop)))].filter((id) => byId.get(id)?.breakable);
++    if (breaks.length && !f.breakable && f.unbreakable !== true) problems.push(`${f.file}: ${f.id}: ${breaks.join(', ')} can be shot to pieces, the set can't: "unbreakable": true if that is meant, else a "breakable" of its own`);
++    if (!breaks.length && f.unbreakable !== undefined) problems.push(`${f.file}: ${f.id}: none of its pieces breaks, so it needs no "unbreakable"`);
 +    for (const v of f.variants) {
 +      const where = `${f.file}: ${f.id}#${v.name}`;
 +      const bad = check(v.set, obj({ of: arr(obj({ prop: str, variant: int, at: tup(3), 'turn?': int }), 2) }), where);
@@ -2475,7 +2508,7 @@ index 99f6a6aed1..83256a1339 100644
    const known = new Set(catalogue.props.map((p) => `prop.${p.id}`));
    for (const [from, a] of Object.entries(m.aliases ?? {})) {
      const f = byId.get(a.model);
-@@ -157,7 +189,11 @@ export async function build(content, families) {
+@@ -157,7 +194,11 @@
      if (was !== undefined) aliasCap.set(k, Math.min(aliasCap.get(k) ?? Infinity, was));
    }
    const kept = new Map(existsSync(join(ROOT, LOCK)) ? readLock(join(ROOT, LOCK)).files.filter((x) => x.far).map((x) => [x.src, x.far]) : []);
@@ -2488,7 +2521,7 @@ index 99f6a6aed1..83256a1339 100644
      const make = KINDS[f.generator.kind];
      const [, type, name] = f.id.split('.');
      const variants = [];
-@@ -167,6 +203,7 @@ export async function build(content, families) {
+@@ -167,6 +208,7 @@
      let boxes;
      for (const v of f.variants) {
        const g = { ...f.generator, ...(v.set ?? {}) };
@@ -2496,7 +2529,7 @@ index 99f6a6aed1..83256a1339 100644
        const levels = f.lods.map((l, i) => ({ distance: l.distance, mesh: make(v.seed, f.size, g, v.look, i) }));
        let far;
        const made = levels.map((l) => l.mesh);
-@@ -200,6 +237,7 @@ export async function build(content, families) {
+@@ -200,6 +242,7 @@
        }
        const t = levels.map((l) => l.mesh.triangles);
        const own = levels[0].mesh.boxes?.length ? levels[0].mesh.boxes.map((b) => b.map(mm)) : null;
@@ -2504,7 +2537,7 @@ index 99f6a6aed1..83256a1339 100644
        if (own && f.collide === 'none') throw new Error(`${f.id}#${v.name}: gives collision boxes, but its family has no collision (collide: "none")`);
        if (f.bounds === 'within' && !own && f.collide !== 'none') throw new Error(`${f.id}#${v.name}: bounds "within" needs its own collision boxes (it does not fill its size), or collide: "none"`);
        if (v === f.variants[0]) boxes = own;
-@@ -227,6 +265,7 @@ export async function build(content, families) {
+@@ -227,6 +270,7 @@
      props.push({ id: f.id, file: variants[0].file, displayName: f.displayName, category: f.category, size, collision: f.collide === 'none' ? null : size, ...(boxes ? { boxes } : {}), ...(f.breakable ? { breakable: { health: f.breakable.health, ...(f.breakable.blast ? { blast: { radius: f.breakable.blast.radius, damage: f.breakable.blast.damage, edge: f.breakable.blast.edge } } : {}), debris: f.breakable.debris } } : {}) });
      render.push({ id: f.id, kind: f.generator.kind, assetVersion: f.assetVersion, surface: f.surface, lods: f.lods.map((l) => l.distance), triangles: tris, variants, ...(f.bounds === 'within' ? { within: true } : {}), ...(f.passage ? { passage: { frame: f.passage.frame } } : {}) });
    }
@@ -2513,10 +2546,10 @@ index 99f6a6aed1..83256a1339 100644
    if (families.some((f) => f.wear)) {
      const tex = await weatheringTexture();
 diff --git a/tools/content/test/kitprops.test.mjs b/tools/content/test/kitprops.test.mjs
-index 8cc948685f..1dbb4c0c2a 100644
+index 8cc948685f..68049a71c6 100644
 --- a/tools/content/test/kitprops.test.mjs
 +++ b/tools/content/test/kitprops.test.mjs
-@@ -22,7 +22,7 @@ describe('kit-prop generator', () => {
+@@ -22,7 +22,7 @@
  
    it('the content is valid', () => {
      expect(problems).toEqual([]);
@@ -2525,7 +2558,7 @@ index 8cc948685f..1dbb4c0c2a 100644
    });
  
    // Two whole builds: about 13 s each alone (the far looks remake each baked level from its kept plan), several times
-@@ -336,4 +336,34 @@ describe('kit-prop generator', () => {
+@@ -336,4 +336,45 @@
      const dir = join(ROOT, 'tools/content/kit');
      for (const f of [...readdirSync(dir).map((x) => join(dir, x)), join(ROOT, 'tools/content/kitprops.mjs')]) expect(readFileSync(f, 'utf8'), f).not.toMatch(/Math\.random/);
    });
@@ -2558,5 +2591,16 @@ index 8cc948685f..1dbb4c0c2a 100644
 +    expect(refused((s) => (s.of[0].prop = 'kit.room.cadet_mirrored'))).toMatch(/is a set itself/);
 +    expect(refused((s) => (s.of[0] = { prop: 'kit.cabinet.sink_mirror', variant: 0, at: [0, 0, 0] }))).toMatch(/one material a model/);
 +    expect(refused((s) => (s.of[0].height = 1))).toMatch(/height/);
++    // The bunk breaks as a prop of its own (its places in the dorm pieces keep it whole), the set never: it says so.
++    const word = (change) => {
++      const c = raw();
++      change(c.types.flatMap((x) => x.data.props).find((p) => p.id === 'kit.room.cadet'), c.types.flatMap((x) => x.data.props));
++      return validate(c).problems.join('; ');
++    };
++    expect(word(() => {})).toBe('');
++    expect(word((f) => delete f.unbreakable)).toMatch(/kit\.bed\.bunk_chest can be shot to pieces, the set can't/);
++    expect(word((f) => (f.breakable = { health: 70, debris: '#8a5a32' }))).toMatch(/"unbreakable" is the word of a set/);
++    expect(word((_, all) => (all.find((p) => p.id === 'kit.bed.bunk').unbreakable = true))).toMatch(/"unbreakable" is the word of a set/);
++    expect(word((_, all) => delete all.find((p) => p.id === 'kit.bed.bunk_chest').breakable)).toMatch(/none of its pieces breaks/);
 +  });
  });

@@ -50,13 +50,13 @@ Counted on the finished map, the lists one after the other on one copy, every pa
 
 | | Before the chapel | Now, with the chapel | And the first buildings | And lighter cadet rooms | And Harlan Pryce | And DeVarne furnished | And the first buildings furnished | Limit |
 |---|---|---|---|---|---|---|---|---|
-| Solid blocks | 3,074 | 2,995 | **3,100** | 2,815 | 2,801 | 2,743 | **2,743** | 3,000 |
+| Solid blocks | 3,074 | 2,995 | **3,103** | 2,818 | 2,804 | 2,746 | **2,746** | 3,000 |
 | Props | 1,464 | 1,494 | 1,498 | 1,258 | 1,285 | 1,332 | **1,485** | 1,500 |
 | Kinds of prop | 120 | 120 | 118 | 119 | 120 | 118 | **118** | 120 |
 | Lights | 171 | 191 | 210 | 210 | 216 | 216 | **216** | 256 |
 | Tiles | 265 | 255 | 255 | 255 | 250 | 250 | **250** | 1,500 |
 
-The first buildings need 105 blocks more than they free, so by themselves they go a hundred over the limit. The room comes from the
+The first buildings need 108 blocks more than they free, so by themselves they go a hundred over the limit. The room comes from the
 cadets' rooms: a room's bunk, desks and closets as one prop and its walls as one tile, the same furniture in the same places,
 seen and shot at as today. An earlier draft made the room by hiding 96 partitions that stand twice (a wall less changes what a bullet does)
 and 13 blocks "nobody can see" (seven of them can be seen). Both are gone.
