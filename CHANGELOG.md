@@ -7,6 +7,9 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Signed in while our server can't be reached: your level and everything you unlocked stay, instead of showing as a new player's until the next visit.
+- A Story mission won without a connection reaches your account as soon as there is one again, so your other devices have the next mission too.
+- Custom Match has a new look: the map you picked stands large over the maps to choose from, the setup beside them in four tabs, and Change Mode opens a page with all thirteen modes: how each is won, the maps that play it, how a locked one opens. On a phone held upright it is one page to scroll, with Start Match always at hand. Everything you could set before is still there; Spectate is a box to tick now.
 - Fixed: "Sentry up" and "… is full on your team" were shown to every player; now only to the one who built or asked.
 - New weapon: the Barrier Foam Cannon, a map pickup. It fires a glob of foam that swells into a waist-high wall and stops every shot, yours too, until somebody shoots it to pieces.
 - The low walls along the roofs of brick, shop, plaster, hull, glass and neon buildings are solid now: they stop shots and hold a player lying flat, as they always looked. They are open where a ladder, a bridge, a plank or a lift leads onto the roof (Riot Junction, Neon Spire, Maple Court).
@@ -15,6 +18,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: standing on a walkway behind a low rail (Express Lobby's, across the atrium) no longer says you are outside the play area and puts you back.
 - Fixed: bots hear the guns of a tank, a hauler, an Armored Rover and a gunship as far as the same guns elsewhere. They never heard the first three, however close, and the gunship only from near by.
 - Fixed: with three or four players on one screen, the lower views sometimes had no health, rounds or frame for the whole match.
+- Fixed: on the Characters page, Choose can be pressed in smaller windows and on tablets. At 1,280 pixels across and under it ran out of its panel and lay under the strip that turns the character; on a phone held upright, what a locked character asks for ran off the screen.
 - Big rocks no longer show their dark spots as a repeating pattern (Medium and High).
 - Fixed: on Medium and High, small spots of sun no longer show on the floor inside a closed room, where light slipped through hair cracks at the top of a wall.
 - Two players on one screen: the clock, scores, players alive, the objective and the match's news stand once on the line between the views. Each view keeps its badge, minimap, kill feed, health and rounds, and the map button now steps through minimap, big map and nothing for each player.

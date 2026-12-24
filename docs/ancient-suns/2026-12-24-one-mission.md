@@ -65,3 +65,26 @@ did show point 1.
 
 `2026-12-24-guest-after-first-win.json`: the guest's saves right after the first win (Playwright's `storageState`, made for
 `http://127.0.0.1:9190`; change the origin to use it elsewhere). A made-up player: no account, no token.
+
+## The two save repairs, in a browser
+
+`2026-12-24-saves.mjs` (beside this page; it needs a sign-in key of its own, `key.mjs`, not kept here), the branch `wip/career-last-known` as built from 1cf485e3c (1a64dc9b6 after it changes tests only) and main
+9f8429ea4 for comparison, a hub of our own on the same machine, 1280 x 720, headless Chromium drawing in software. **Here the match's
+end is set** (150:140, then the match's own end); all after it is the game's. "Away": the page's calls to the hub are refused while
+the browser counts as online. The account starts with ten matches, which earn Hazel Hexley.
+
+| Case | Main | The branch |
+|---|---|---|
+| Opened away, the account seen here before | Hazel Hexley locked | open |
+| Opened away, nothing kept here | locked | locked, as before |
+| Another account opened away, then the first again | locked, locked | the other's locked, the first's open |
+| Won away: the card | Level 1, 75 / 400 XP | Level 2, 475 / 500 XP |
+| The hub back, no reload: the Story win on the account | not in 90 s (the match: yes) | after 18 s, with the match |
+| A second device then, the first not reloaded | Runway Nine still Launch, Midnight Keel locked | Runway Nine Replay, Midnight Keel Launch |
+| After two reloads of the first | 11 matches, 4 wins, one mission | the same, once |
+| Won with no network at all, then online | the Story win not in 60 s | after 3 s |
+| The same with the browser's storage full | not in 90 s | after 17 s |
+| Story reset on another device before the win gets through | the match counts; no mission, there or here after a reload | the same: the old win doesn't come back |
+
+No page errors in the two cases that looked for them. That the kept career is in nothing that is sent is a unit test
+(`careerLastKnown.test.ts`), not one of these cases.
