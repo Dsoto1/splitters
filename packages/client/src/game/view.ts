@@ -1358,6 +1358,13 @@ export class GameView {
   readonly creatures: CreatureLibrary;
   /** Which downloads go first while a match loads: the characters' (content/loadOrder.ts). */
   readonly loadOrder = new LoadOrder();
+  private leave: () => void = () => {};
+  /**
+   * Ends as the match is left (dispose). Every wait of the match's loading takes it beside its own cap: a race that
+   * nothing has settled yet is held by its timer, and holds the view or the session that waits for it, so a match left
+   * while it loaded stayed in memory for up to 28 s (LOADING-WAIT-HOLDS).
+   */
+  readonly left = new Promise<void>((r) => (this.leave = r));
   private readonly avatars = new Map<number, Avatar>();
   /** More remote players than ANIM_LOD_CROWD (the last updateAvatars): big-match savings apply. */
   private crowd = false;
@@ -2455,7 +2462,7 @@ export class GameView {
     if (this.scene.isDisposed) return 0;
     for (const c of copies) for (const m of c?.getChildMeshes() ?? []) m.alwaysSelectAsActiveMesh = true;
     await this.afterFrames(3, 2000);
-    if (!this.scene.isDisposed) await Promise.race([this.scene.whenReadyAsync(), new Promise((r) => setTimeout(r, 8000))]);
+    if (!this.scene.isDisposed) await Promise.race([this.scene.whenReadyAsync(), this.left, new Promise((r) => setTimeout(r, 8000))]);
     for (const c of copies) c?.dispose();
     stage.dispose();
     return this.scene.isDisposed ? 0 : this.shaderCount();
@@ -2520,17 +2527,19 @@ export class GameView {
     // (`gunsOnly`: more guns after the start, out of sight: a lean range's racks, session.prepareMatch.)
     if (o.gunsOnly) return this.prewarmGuns(guns);
     // The merged level first (its textures load in a moment; its shader is then built with everyone else's).
-    if (this.levelMerge) await Promise.race([this.levelMerge, new Promise((r) => setTimeout(r, 15000))]);
+    if (this.levelMerge) await Promise.race([this.levelMerge, this.left, new Promise((r) => setTimeout(r, 15000))]);
+    if (this.scene.isDisposed) return 0;
     // And the prop batches: their models in, their meshes made (the next frame), so their shaders are built below.
     if (this.propBatches) {
-      await Promise.race([this.propBatches.settled(), new Promise((r) => setTimeout(r, 15000))]);
+      await Promise.race([this.propBatches.settled(), this.left, new Promise((r) => setTimeout(r, 15000))]);
+      if (this.scene.isDisposed) return 0;
       // From here a copy whose model comes in late dithers in instead of popping in (propBatches.ts `live`).
       this.propBatches.live = true;
       await this.afterFrames(2, 1500);
     }
     // Left while it waited: what it made from here on would belong to a scene already gone, and stay on the graphics card.
     if (this.scene.isDisposed) return 0;
-    const ready = () => (this.scene.isDisposed ? Promise.resolve() : Promise.race([this.scene.whenReadyAsync(), new Promise((r) => setTimeout(r, 8000))]));
+    const ready = () => (this.scene.isDisposed ? Promise.resolve() : Promise.race([this.scene.whenReadyAsync(), this.left, new Promise((r) => setTimeout(r, 8000))]));
     // Water's splash rings and drops (made on the first splash) draw a copy out of sight meanwhile.
     this.scenario.liquids.fx.warm(4000);
     // Then a character of each look and every gun the match can hold (a crowd's GPU instance and a plain copy: the
@@ -2647,7 +2656,7 @@ export class GameView {
     // at 2 s even once the game shows: drawing the whole stage (and the effects above) out of sight for as long as a
     // slow machine's frames took made its first seconds of play stall (CI's hosted match dropped a friend's page).
     await this.afterFrames(3, 2000);
-    await Promise.all([ready(), Promise.race([sharpOwn, new Promise((r) => setTimeout(r, 8000))])]);
+    await Promise.all([ready(), Promise.race([sharpOwn, this.left, new Promise((r) => setTimeout(r, 8000))])]);
     for (const end of warmDraws) end();
     place.remove();
     for (const c of canopies) {
@@ -5437,6 +5446,8 @@ export class GameView {
   auraOf: ((slot: number) => { outline: string | null; glow: string | null } | null) | null = null;
   /** A player's rank badge (Options → Ranks & badges; insignia.ts): their marker is drawn as it, in the marker's colour; null keeps the arrow. */
   insigniaOf: ((slot: number) => InsigniaId | null) | null = null;
+  /** A player's side's colour (none: no sides), for the capsule that stands in until their character has loaded. */
+  sideColorOf: ((slot: number) => string | undefined) | null = null;
   /** Rank-ups being shown over heads: when each began (ms). */
   private readonly rankUps = new Map<number, number>();
 
@@ -5931,7 +5942,7 @@ export class GameView {
     const placeholder = CreateCapsule(`avatarcap_${slot}`, { height: PLAYER.height, radius: PLAYER.radius, tessellation: 12, subdivisions: 2 }, this.scene);
     placeholder.parent = root;
     placeholder.position.y = PLAYER.height / 2;
-    const mat = solid(this.scene, `avatar_${slot}_mat`, spec.npc?.color ?? slotColor(slot));
+    const mat = solid(this.scene, `avatar_${slot}_mat`, spec.npc?.color ?? this.sideColorOf?.(slot) ?? slotColor(slot));
     placeholder.material = mat;
     placeholder.isPickable = false;
     const a: Avatar = { slot, root, placeholder, mat, weaponSlot: -1, specKey, standAt: performance.now(), vel: { x: 0, z: 0 }, blood: lookBlood(spec.look ?? (spec.creature ? `${NPC_LOOK_PREFIX}${spec.creature}` : undefined)), ...(spec.npc?.zombie ? { unarmed: true } : {}) };
@@ -8270,6 +8281,7 @@ export class GameView {
   }
 
   dispose(): void {
+    this.leave();
     // (The downloads still waiting hold the scene.)
     this.loadOrder.dispose();
     this.retiring.flush();

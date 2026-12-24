@@ -46,6 +46,8 @@ const STICK_TURN = 3.4;
 
 /** How long B is held for prone (a tap is the crouch), ms. */
 const PAD_PRONE_MS = 400;
+/** R3 held this long on a controller switches the fire mode (a tap is the camera). */
+const PAD_MODE_MS = 400;
 
 /** Standard-mapping gamepad buttons. */
 const PAD = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, back: 8, start: 9, l3: 10, r3: 11, up: 12, down: 13, left: 14, right: 15 } as const;
@@ -203,13 +205,17 @@ export class InputState {
   /** A spectator control was used (a pick, the camera toggle, Y): the session sends it as activity. */
   private specUsed = false;
   /** Gamepad state from the last frame: sticks, and which buttons were down (for presses). */
-  private pad = { move: { x: 0, y: 0 }, fire: false, zoom: false, sprint: false, jump: false, use: false, leanL: false, leanR: false, back: false, prev: [] as boolean[] };
+  private pad = { move: { x: 0, y: 0 }, fire: false, zoom: false, sprint: false, jump: false, use: false, leanL: false, leanR: false, back: false, alt: false, prev: [] as boolean[] };
   /**
    * The d-pad's left and right, each press told apart where it began: pressed while aiming it is a lean (held, until let
    * go or the aim ends; never a weapon switch); pressed otherwise it is a weapon switch, made when let go, unless the
    * aim began meanwhile. `at` is when it went down, 0 for not held.
    */
   private dpad = { l: { at: 0, lean: false, aimed: false }, r: { at: 0, lean: false, aimed: false } };
+  /** D-pad down was pressed while aiming: it is the second trigger, never the respawn, until it is let go or the aim ends. */
+  private dpadAlt = false;
+  /** When R3 went down on foot (0: not held, or its hold is done): a tap is the camera, made when let go; a hold the fire mode. */
+  private padR3At = 0;
   /** When B went down (0: not held), and whether the hold already made prone (a tap is the crouch). */
   private padBAt = 0;
   /** When View / Back went down on the controller (0: not down): a tap is the whole map, held it is the scoreboard. */
@@ -758,7 +764,7 @@ export class InputState {
     this.keys.clear();
     this.throwAiming = false;
     this.aimLatch.cancel();
-    this.wheelKeyAt = this.padWheelAt = 0;
+    this.wheelKeyAt = this.padWheelAt = this.padR3At = 0;
     this.closeWheel(false);
     // (Hold to crouch: the key's release won't come now.)
     if (this.crouchHold) this.endCrouchHold();
@@ -781,8 +787,9 @@ export class InputState {
     this.padRebase = true;
     const p = this.pad;
     p.move = { x: 0, y: 0 };
-    p.fire = p.zoom = p.sprint = p.jump = p.use = p.leanL = p.leanR = p.back = false;
-    this.dpad.l.at = this.dpad.r.at = this.padBAt = this.padBackAt = 0;
+    p.fire = p.zoom = p.sprint = p.jump = p.use = p.leanL = p.leanR = p.back = p.alt = false;
+    this.dpad.l.at = this.dpad.r.at = this.padBAt = this.padBackAt = this.padR3At = 0;
+    this.dpadAlt = false;
   }
 
   /** In play: the mouse is captured, or (phones and tablets) touch play is on. */
@@ -900,8 +907,9 @@ export class InputState {
     this.padId ??= pad?.id ?? null;
     if (!pad || this.padRebase) {
       p.move = { x: 0, y: 0 };
-      p.fire = p.zoom = p.sprint = p.jump = p.use = p.leanL = p.leanR = p.back = false;
-      this.dpad.l.at = this.dpad.r.at = this.padBAt = this.padBackAt = 0;
+      p.fire = p.zoom = p.sprint = p.jump = p.use = p.leanL = p.leanR = p.back = p.alt = false;
+      this.dpad.l.at = this.dpad.r.at = this.padBAt = this.padBackAt = this.padR3At = 0;
+    this.dpadAlt = false;
       // (Its next reading is a fresh start: nothing it held then counts as pressed or let go.)
       if (!pad) {
         this.padRebase = true;
@@ -936,6 +944,7 @@ export class InputState {
       this.yaw += rx * Math.abs(rx) * STICK_TURN * scale * slow * dt;
       this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch - ry * Math.abs(ry) * STICK_TURN * 0.7 * scale * slow * invert * dt));
     }
+    p.alt = false;
     p.fire = !!down[PAD.rt];
     p.zoom = !!down[PAD.lt];
     // View / Back shows the scoreboard while held; Menu opens the pause menu (the page lets the mouse go).
@@ -959,7 +968,8 @@ export class InputState {
       if (pressed(PAD.right) || pressed(PAD.down)) this.classCursor = (this.classCursor + 1) % n;
       if (pressed(PAD.a)) this.chooseClass(this.classCursor);
       else if (pressed(PAD.b)) this.classMenu = false;
-      p.jump = p.use = p.leanL = p.leanR = false;
+      p.jump = p.use = p.leanL = p.leanR = this.dpadAlt = false;
+      this.padR3At = 0;
       p.prev = down;
       return;
     }
@@ -976,8 +986,8 @@ export class InputState {
       if (pressed(PAD.y)) this.specToggle = true;
       p.sprint = !!down[PAD.l3];
       if (down.some(Boolean) || lx || ly || rx || ry) this.specUsed = true;
-      p.leanL = p.leanR = false;
-      this.dpad.l.at = this.dpad.r.at = this.padBAt = 0;
+      p.leanL = p.leanR = this.dpadAlt = false;
+      this.dpad.l.at = this.dpad.r.at = this.padBAt = this.padR3At = 0;
       p.prev = down;
       return;
     }
@@ -1059,6 +1069,7 @@ export class InputState {
         this.closeWheel(true);
         this.padPicked = true;
       } else if (pressed(PAD.up)) this.closeWheel(false);
+      this.padR3At = 0;
       p.prev = down;
       return;
     }
@@ -1077,17 +1088,36 @@ export class InputState {
       else if (this.padOrderAt && now - this.padOrderAt < WHEEL_HOLD_MS) this.sayQueued = PING;
       this.padOrderAt = 0;
     }
-    if (pressed(PAD.down)) this.respawnQueued = true;
+    // D-pad down: pressed while aiming (LT held, or the aim toggled on) it is the second trigger (middle mouse), held until
+    // it is let go or the aim ends, and whatever the gun can do with it, it asks for nothing else; else the respawn.
+    // (A pair, a raised shield and a melee weapon have theirs on LT already.)
+    const aimHeld = aimingNow || p.zoom;
+    if (pressed(PAD.down)) {
+      this.dpadAlt = aimHeld;
+      if (!aimHeld) this.respawnQueued = true;
+    }
+    if (!down[PAD.down] || !aimHeld) this.dpadAlt = false;
+    p.alt = this.dpadAlt && aimingNow && !this.altTrigger && !this.inVehicle;
     // LB: hold to aim a throw, let go to throw (like G).
     if (pressed(PAD.lb)) this.throwAiming = true;
     if (!down[PAD.lb] && p.prev[PAD.lb] && this.throwAiming) {
       this.throwAiming = false;
       this.throwQueued = true;
     }
-    // R3: the view (third person on foot, the vehicle's camera in one; each job checks where you are).
-    if (pressed(PAD.r3)) {
-      this.onAction.get('thirdPerson')?.();
-      this.onAction.get('vehicleCamera')?.();
+    // R3 in a vehicle: its camera, at once (each job checks where you are). On foot a tap is third person, made when let
+    // go, and a hold the fire mode, once.
+    if (this.inVehicle) {
+      this.padR3At = 0;
+      if (pressed(PAD.r3)) {
+        this.onAction.get('thirdPerson')?.();
+        this.onAction.get('vehicleCamera')?.();
+      }
+    } else if (pressed(PAD.r3)) this.padR3At = now;
+    else if (this.padR3At) {
+      const kept = now - this.padR3At >= PAD_MODE_MS;
+      if (down[PAD.r3] && kept) this.fireModeQueued = true;
+      else if (!down[PAD.r3]) this.onAction.get('thirdPerson')?.();
+      if (!down[PAD.r3] || kept) this.padR3At = 0;
     }
     p.prev = down;
   }
@@ -1213,8 +1243,8 @@ export class InputState {
     // button (it holds the fire action) pulls both triggers.
     if (this.pairTrigger && (this.altTap || (this.touchEngaged && (this.virt.has('fire') || this.fireTap === 'touch')))) buttons |= BUTTON_ALT;
     this.altTap = false;
-    // The second trigger (middle mouse: grenade launcher, alt fire…).
-    if (this.active('altFire')) buttons |= BUTTON_ALT;
+    // The second trigger (middle mouse, a controller's LT + D-pad down: grenade launcher, alt fire…).
+    if (this.active('altFire') || this.pad.alt) buttons |= BUTTON_ALT;
     if (this.throwQueued) buttons |= BUTTON_THROW;
     // Quick melee (a side mouse button or Y: a punch or kick, or a swing of a melee weapon in hand).
     if (this.active('melee')) buttons |= BUTTON_MELEE;
