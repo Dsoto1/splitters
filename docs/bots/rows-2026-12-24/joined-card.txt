@@ -1,0 +1,217 @@
+
+> tiletrigger@ bot-report /home/user/wt-eyescore
+> pnpm --silent --filter @tiletrigger/server bot-report --judge=/tmp/claude-0/s/635851531484/scratchpad/joined/s0.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s1.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s2.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s3.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s4.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s5.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s6.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s7.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s8.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s9.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s10.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s11.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s12.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s13.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s14.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s15.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s16.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s17.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s18.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s19.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s20.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s21.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s22.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s23.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s24.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s25.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s26.json+/tmp/claude-0/s/635851531484/scratchpad/joined/s27.json
+
+
+### Bot scorecard (nightly): 368 matches, 75 maps
+
+| Mode | matches | failed searches | no-route idle | idle out of a fight | frozen | stuck a bot-min | going to the goal | coverage /min | spawn deaths | kills /min | two routes | busiest route | two ways | busiest way | cover in fights | scoped kills (from spots) | think ms | objective |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| all | 368 | 0.24% | 0.11% | 6.9% | 1.1% | 1.26 | 31.2% | 26.6% | 1.4% | 30.5 | 85% | 60% | 76% | 66% | 19.1% | 6.3 (0.1) | 0.75 | captures 0.3, takes 1.2, returns 0.5 a match; hill held 66.9%, contested 6.4%; plants 0.0, defuses 0.0 a match; rescues 0.0 a match; pieces built 1 a match |
+| core.ctf | 76 | 0.00% | 0.02% | 4.6% | 0.7% | 1.34 | 30.2% | 25.3% | 1.2% | 36.6 | 90% | 54% | 89% | 57% | 22.3% | 6.4 (0.1) | 0.97 | captures 1.3, takes 5.7, returns 2.6 a match |
+| core.koth | 94 | 0.02% | 0.01% | 5.0% | 1.2% | 1.63 | 31.1% | 24.9% | 1.3% | 43.2 | 82% | 64% | 68% | 71% | 4.6% | 8.9 (0.0) | 0.70 | hill held 66.9%, contested 6.4% |
+| core.hostage | 10 | 0.00% | 0.00% | 15.1% | 2.7% | 1.15 | 28.9% | 19.3% | 0.0% | 9.7 | 53% | 74% | 54% | 77% | 44.8% | 2.8 (0.0) | 0.78 | rescues 1.5 a match; rounds 2.1 a match, 62 s each |
+| core.tdm | 146 | 1.20% | 0.27% | 7.3% | 1.1% | 1.08 | - | 29.9% | 0.4% | 25.1 | 88% | 57% | 83% | 63% | 26.6% | 5.5 (0.2) | 0.63 | - |
+| core.bomb | 22 | 0.00% | 0.04% | 11.9% | 1.8% | 0.78 | 38.5% | 18.6% | 0.0% | 10.4 | 88% | 59% | 72% | 69% | 34.0% | 3.1 (0.1) | 1.19 | plants 0.8, defuses 0.1 a match; rounds 1.5 a match, 84 s each |
+| core.elim | 16 | 0.31% | 0.00% | 5.2% | 0.9% | 0.73 | - | 31.6% | 14.0% | 23.4 | 100% | 44% | 91% | 52% | 22.0% | 4.6 (0.3) | 0.61 | rounds 4.2 a match, 33 s each |
+| core.forts | 4 | 0.00% | 0.00% | 39.1% | 3.5% | 2.14 | 18.7% | 12.3% | 0.0% | 1.8 | 100% | 50% | 50% | 81% | 20.2% | 0.0 (0.0) | 0.50 | captures 0.0, takes 0.0, returns 0.0 a match; pieces built 77 a match |
+
+#### Kills by weapon, per weapon set
+
+| Weapon set | matches | kills | kills by weapon (bots, most first) | set weapons and grenades without a kill |
+|---|---|---|---|---|
+| Standard | 192 | 16314 | Pistol 7843, Assault Rifle 1506, Lever-Action 1287, Submachine Gun 920, Shotgun 822, Burst Rifle 584, Frag Grenade 461, Sniper Rifle 373, Heavy Revolver 326, Marksman Rifle 267, Sawed-Off 263, Rocket Launcher 262, Laser Blaster 249, Spin Gun 183, Knife 176, Auto Shotgun 111, Railgun 104, Flintlock Pistol 94, Spear 89, Gilded Pistol 85, Plasma Rifle 81, Hand Cannon 48, Grenade Launcher 46, Mounted Rockets 33, Mounted MG 27, wreck 11, barrel 9, Katana 9, roadkill 9, Laser Rifle 6, Airstrike Flare 5, Pulse Pistol 5, Dynamite 4, Machine Pistol 3, Battle Axe 2, Flare Gun 2, Nailgun 2, Speeder Blasters 2, Zulu Shield 2, Ammo Box Kit 1, Riot Shield 1, Tank Cannon 1 | as placed |
+| Military | 78 | 6880 | Assault Rifle 5475, Marksman Rifle 694, Lever-Action 346, Shotgun 65, Pistol 53, Frag Grenade 50, Squad Rifle 27, Sawed-Off 21, Jungle Carbine 18, Burst Rifle 13, barrel 10, roadkill 10, Rocket Launcher 9, Mounted MG 8, Battle Rifle 7, Heat-Seeker 7, Scorpion EVO 7, Spin Gun 6, M1 Garand 6, Tank Cannon 5, APC9 4, Auto Shotgun 4, Knife 4, Laser Blaster 4, Submachine Gun 4, Speeder Blasters 4, Twin-Shot Rifle 4, Desert Carbine 3, Sniper Rifle 3, wreck 3, P90 2, Spear 2, Woodland SMG 2 | Machine Pistol, Compact Carbine, Amarillo, Grenade Launcher, Heavy Revolver, Hand Cannon, Covert Pistol, Duty Pistol, Micro Uzi, Riot Shield, Proximity Mine |
+| Sci-fi | 50 | 4189 | Plasma Rifle 2353, Railgun 787, Lever-Action 255, Pulse Pistol 192, Knife 139, Nova 6 104, Blaster X-42 103, Laser Rifle 53, Gravity Grenade 53, Mounted MG 49, Sticky Grenade 30, Spear 19, Flintlock Pistol 11, Heavy Revolver 8, Katana 7, Laser Blaster 5, Tank Cannon 5, barrel 4, Mounted Rockets 3, roadkill 3, Ammo Box Kit 2, wreck 2, Arc Caster 1, Scimitar 1 | Disc Launcher, Guided Rocket, Singularity Cannon |
+| Medieval | 12 | 2083 | Spear 1408, Lever-Action 223, Knife 197, Heavy Revolver 73, Crossbow 56, Flintlock Pistol 28, Laser Blaster 25, Incendiary 23, Holy Bomb 19, Battle Axe 14, Katana 5, Zulu Shield 4, Gladiator Shield 3, Gladius 3, Scimitar 2 | every one got kills |
+| Chaos | 18 | 1446 | Pistol 449, Swarm Launcher 264, Runebreaker 200, Nailgun 138, Lever-Action 111, Oil Slicker 62, Blast Rockets 57, Gilded Pistol 32, Sheep 21, Laser Blaster 19, Singularity Cannon 18, Holy Bomb 13, Flak Cannon 11, barrel 9, Knife 8, Heavy Revolver 7, Flintlock Pistol 6, Freeze Ray 6, Spear 5, Goo Gun 4, Cluster Bomb 3, Katana 2, Acid Blaster 1 | Flare Gun, Hornet, Baseball Bat, Heart Seeker |
+| Mixed bag | 18 | 1629 | Lever-Action 197, Pistol 174, Vector SSG 104, Flechette Launcher 65, Anti-Materiel Rifle 59, Squad Rifle 54, Twin-Shot Rifle 51, Stormvolt Blaster 48, Nova 6 45, M1 Garand 43, Compact Carbine 41, Sniper Rifle 38, Desert Carbine 36, Hyper Lumen Rifle X 33, Heat-Seeker 32, Hunting Rifle 32, Net-Slug Scattergun 30, Battle Rifle 29, Blaster X-42 29, Railgun 28, Jungle Carbine 27, Runebreaker 26, P90 24, Crossbow 21, Rocket Launcher 20, Spin Gun 19, Submachine Gun 19, Laser Cutter 18, Burst Rifle 17, Sawed-Off 17, APC9 15, Obsidian Rifle 15, Plasma Rifle 15, Scorpion EVO 14, Swarm Launcher 14, Arc Caster 12, Scorpio 12, Shotgun 12, Laser Blaster 11, Marksman Rifle 11, Blunderbuss 10, Nailgun 9, Assault Rifle 8, Blast Rockets 7, Siege Culverin 7, Amarillo 6, Woodland SMG 6, Heavy Revolver 5, Deck-Sweeper 5, Auto Shotgun 4, Disc Launcher 4, Frost-Bore 4, Knife 4, Sheep 4, Guided Rocket 3, Holy Bomb 3, Incendiary 3, Oil Slicker 3, Revolving Rifle 3, Bamboo Rockets 2, Cluster Bomb 2, Flak Cannon 2, Flintlock Pistol 2, Frag Grenade 2, Grenade Launcher 2, Pulse Pistol 2, roadkill 2, Singularity Cannon 2, Gravity Grenade 2, Dynamite 1, Micro Uzi 1, Sticky Grenade 1, Gas Grenade 1 | Hand Cannon, Gilded Pistol, Flare Gun, Machine Pistol, Laser Rifle, Acid Blaster, Goo Gun, Freeze Ray, Spear, Battle Axe, Hornet, Katana, Scimitar, Baseball Bat, Heart Seeker, Gladiator Shield, Riot Shield, Zulu Shield, Gladius, Covert Pistol, Duty Pistol, Dragon Pistol, Harpoon Bolter, Repulsion Cannon, Barrier Foam Cannon, Proximity Mine, Airstrike Flare |
+
+Every limit held (20 measures, bot-limits.json).
+
+| Map | mode | matches | objective | idle out of a fight % | stuck a bot-min | kills/min | two routes % | busiest route % | busiest way % | cover in fights % | scoped kills (from spots) | pushes (reached, lost half) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| apex_ring | ctf | 2 | caps 1.0 takes 4.0 | 9.8 | 1.01 | 27.2 | 50 | 78 | 66 | 27.9 | 1.5 (0.0) | - |
+| apex_ring | koth | 2 | held 45.3% contested 1.4% | 2.8 | 2.17 | 21.5 | 80 | 58 | 73 | 2.5 | 5.0 (0.0) | - |
+| apex_ring | tdm | 2 | - | 5.6 | 1.08 | 17.7 | 50 | 75 | 82 | 34.2 | 8.5 (0.0) | - |
+| atomic_court | tdm | 2 | - | 6.7 | 0.66 | 23.3 | 75 | 73 | 78 | 33.2 | 6.5 (1.5) | - |
+| backwoods | tdm | 2 | - | 9.0 | 0.93 | 14.3 | 50 | 60 | 60 | 20.0 | 6.5 (1.0) | - |
+| breakyard | tdm | 2 | - | 1.5 | 0.66 | 52.3 | - | - | - | 23.1 | 0.0 (0.0) | - |
+| bunker_cross | ctf | 2 | caps 2.5 takes 5.0 | 2.9 | 1.65 | 26.7 | 100 | 40 | 43 | 28.7 | 7.0 (0.0) | - |
+| bunker_cross | koth | 2 | held 52.2% contested 31.7% | 4.4 | 0.56 | 41.7 | 10 | 92 | 95 | 3.1 | 8.5 (0.0) | - |
+| bunker_cross | tdm | 2 | - | 11.6 | 0.65 | 15.3 | 75 | 55 | 57 | 31.5 | 0.5 (0.0) | - |
+| canyon | tdm | 2 | - | 6.3 | 0.61 | 24.5 | 100 | 49 | 64 | 22.3 | 2.0 (0.0) | - |
+| capitol_mall | ctf | 2 | caps 0.0 takes 0.5 | 7.5 | 0.65 | 53.7 | 100 | 44 | 43 | 10.8 | 19.0 (0.0) | 2 (0, 1) |
+| capitol_mall | elim | 2 | rounds 2.0 of 76 s | 5.0 | 0.66 | 17.0 | 100 | 51 | 70 | 18.8 | 7.5 (0.0) | - |
+| capitol_mall | koth | 2 | held 49.2% contested 5.3% | 4.4 | 0.87 | 48.5 | 100 | 50 | 51 | 2.4 | 18.0 (0.0) | - |
+| capitol_mall | tdm | 2 | - | 8.7 | 0.55 | 32.8 | 100 | 50 | 53 | 14.7 | 16.5 (0.5) | - |
+| cedar_lane | koth | 2 | held 76.4% contested 11.1% | 1.6 | 0.71 | 59.0 | 100 | 56 | 67 | 6.1 | 0.0 (0.0) | - |
+| cedar_lane | tdm | 2 | - | 3.6 | 1.36 | 36.8 | 75 | 69 | 77 | 29.8 | 0.0 (0.0) | - |
+| cinder_foundry | ctf | 2 | caps 0.0 takes 2.5 | 8.3 | 1.57 | 21.3 | 100 | 52 | 43 | 30.5 | 0.0 (0.0) | - |
+| cinder_foundry | koth | 2 | held 33.3% contested 1.7% | 2.0 | 3.26 | 30.0 | 100 | 58 | 63 | 2.4 | 0.0 (0.0) | - |
+| cinder_foundry | tdm | 2 | - | 4.8 | 1.17 | 11.8 | 100 | 44 | 49 | 41.9 | 0.0 (0.0) | - |
+| coldwater_gulch | ctf | 2 | caps 0.0 takes 6.5 | 3.4 | 0.86 | 21.3 | 100 | 57 | 72 | 20.4 | 7.5 (0.5) | 10 (3, 4) |
+| coldwater_gulch | koth | 2 | held 67.5% contested 4.7% | 3.6 | 1.11 | 31.7 | 58 | 76 | 83 | 2.5 | 12.0 (0.0) | - |
+| coldwater_gulch | tdm | 2 | - | 10.2 | 0.83 | 10.0 | 100 | 50 | 62 | 25.1 | 5.0 (0.5) | - |
+| concrete_annex | koth | 2 | held 83.9% contested 12.5% | 3.7 | 0.68 | 44.8 | one way | - | - | 11.8 | 0.0 (0.0) | - |
+| concrete_annex | tdm | 2 | - | 6.4 | 0.84 | 21.7 | 100 | 52 | 54 | 43.5 | 0.0 (0.0) | - |
+| crossroads | tdm | 2 | - | 4.5 | 0.72 | 36.2 | 75 | 65 | 80 | 24.4 | 6.5 (0.0) | - |
+| diamond_park | bomb | 2 | plants 0.0 defuses 0.0, rounds 1.0 of 115 s | 9.3 | 0.85 | 6.7 | 75 | 62 | 72 | 40.8 | 0.0 (0.0) | - |
+| diamond_park | ctf | 2 | caps 2.5 takes 11.0 | 2.2 | 1.36 | 61.3 | 100 | 51 | 72 | 24.1 | 1.0 (0.0) | - |
+| diamond_park | elim | 2 | rounds 2.5 of 54 s | 4.3 | 1.14 | 19.2 | 100 | 48 | 50 | 31.9 | 4.5 (0.0) | - |
+| diamond_park | koth | 2 | held 51.7% contested 1.7% | 3.7 | 1.58 | 46.8 | 83 | 63 | 74 | 3.5 | 5.0 (0.0) | - |
+| diamond_park | tdm | 2 | - | 6.3 | 1.24 | 30.7 | 100 | 56 | 71 | 32.3 | 6.5 (0.0) | - |
+| dockside_depot | tdm | 2 | - | 7.7 | 0.82 | 30.5 | 100 | 66 | 79 | 28.7 | 3.0 (0.5) | - |
+| dustwater | ctf | 2 | caps 3.5 takes 6.5 | 4.9 | 1.98 | 25.8 | 100 | 54 | 55 | 31.7 | 3.0 (1.0) | - |
+| dustwater | koth | 2 | held 69.7% contested 25.0% | 1.2 | 0.88 | 52.8 | 75 | 61 | 51 | 5.4 | 0.0 (0.0) | - |
+| dustwater | tdm | 2 | - | 9.8 | 1.48 | 24.2 | 25 | 80 | 74 | 34.2 | 9.5 (0.0) | - |
+| eagle_spires | ctf | 2 | caps 0.0 takes 2.5 | 5.1 | 0.73 | 23.3 | 100 | 57 | 67 | 10.9 | 10.0 (0.5) | 2 (0, 1) |
+| eagle_spires | elim | 2 | rounds 2.0 of 77 s | 2.2 | 0.43 | 12.2 | 100 | 44 | 47 | 7.4 | 4.0 (0.0) | - |
+| eagle_spires | koth | 2 | held 51.9% contested 5.6% | 6.8 | 0.70 | 22.7 | 100 | 57 | 72 | 2.5 | 9.0 (0.0) | - |
+| eagle_spires | tdm | 2 | - | 2.8 | 0.44 | 18.5 | 100 | 48 | 50 | 11.7 | 5.5 (0.5) | - |
+| erosion | elim | 2 | rounds 16.0 of 8 s | 6.8 | 0.04 | 74.3 | - | - | - | 1.4 | 0.0 (0.0) | - |
+| express_lobby | koth | 2 | held 41.4% contested 1.4% | 26.1 | 5.47 | 35.5 | one way | - | - | 3.4 | 18.0 (0.0) | - |
+| express_lobby | tdm | 2 | - | 14.0 | 4.28 | 18.7 | one way | - | - | 35.3 | 6.0 (1.0) | - |
+| fernwood_moon | bomb | 2 | plants 0.0 defuses 0.0, rounds 1.5 of 61 s | 11.7 | 0.60 | 14.3 | 83 | 61 | 75 | 29.8 | 5.5 (0.0) | - |
+| fernwood_moon | ctf | 2 | caps 0.5 takes 3.5 | 3.7 | 0.94 | 56.5 | 100 | 47 | 45 | 13.4 | 28.0 (0.0) | 6 (0, 5) |
+| fernwood_moon | koth | 2 | held 75.0% contested 3.3% | 9.8 | 0.85 | 56.7 | 88 | 61 | 62 | 3.7 | 33.5 (0.0) | - |
+| fernwood_moon | tdm | 2 | - | 7.2 | 0.74 | 36.3 | 100 | 47 | 52 | 23.0 | 18.0 (0.5) | - |
+| flatpack_depot | ctf | 2 | caps 3.0 takes 7.0 | 3.5 | 1.07 | 36.5 | 50 | 65 | 57 | 29.3 | 0.0 (0.0) | - |
+| flatpack_depot | koth | 2 | held 64.4% contested 0.6% | 4.9 | 1.43 | 41.7 | 75 | 71 | 77 | 5.2 | 0.0 (0.0) | - |
+| flatpack_depot | tdm | 2 | - | 7.4 | 0.77 | 22.7 | 50 | 80 | 88 | 33.3 | 0.0 (0.0) | - |
+| fort_meadow | forts | 2 | caps 0.0 takes 0.0, pieces 93 | 39.9 | 3.06 | 2.8 | 100 | 62 | - | 20.4 | 0.0 (0.0) | - |
+| frost_basin | tdm | 2 | - | 5.7 | 0.88 | 11.3 | 100 | 56 | 66 | 20.1 | 3.0 (0.0) | - |
+| gallows_yard | tdm | 2 | - | 5.0 | 0.76 | 13.8 | 75 | 70 | 71 | 36.5 | 6.0 (0.0) | - |
+| glacier_line | bomb | 2 | plants 0.5 defuses 0.0, rounds 1.0 of 125 s | 14.2 | 1.08 | 9.5 | 100 | 53 | 60 | 30.4 | 0.0 (0.0) | - |
+| glacier_line | ctf | 2 | caps 0.0 takes 1.0 | 3.5 | 1.04 | 47.8 | 100 | 33 | 46 | 14.4 | 6.5 (0.0) | 5 (1, 2) |
+| glacier_line | koth | 2 | held 73.3% contested 0.6% | 4.7 | 2.13 | 37.0 | 90 | 54 | 59 | 5.7 | 4.5 (0.0) | - |
+| glacier_line | tdm | 2 | - | 5.7 | 0.68 | 28.5 | 75 | 47 | 58 | 16.5 | 4.0 (0.0) | - |
+| glasswork_office | elim | 2 | rounds 4.0 of 36 s | 8.5 | 0.89 | 16.8 | one way | - | - | 39.7 | 3.5 (1.5) | - |
+| glasswork_office | hostage | 2 | rescues 0.5, rounds 3.0 of 47 s | 10.1 | 0.49 | 12.0 | 100 | 55 | 62 | 46.9 | 4.0 (0.0) | - |
+| glasswork_office | tdm | 2 | - | 7.5 | 0.59 | 28.8 | one way | - | - | 32.6 | 2.0 (0.0) | - |
+| grand_marquee | ctf | 2 | caps 3.5 takes 15.5 | 2.5 | 1.91 | 34.2 | 100 | 55 | 72 | 32.1 | 8.0 (0.0) | - |
+| grand_marquee | koth | 2 | held 71.7% contested 1.7% | 4.3 | 1.69 | 32.5 | 75 | 70 | 69 | 9.7 | 7.5 (0.0) | - |
+| grand_marquee | tdm | 2 | - | 9.2 | 0.91 | 20.2 | 100 | 45 | 47 | 34.9 | 1.0 (0.0) | - |
+| halcyon_station | koth | 2 | held 69.2% contested 17.8% | 11.9 | 1.46 | 37.5 | one way | - | - | 6.8 | 46.0 (0.0) | - |
+| halcyon_station | tdm | 2 | - | 7.8 | 1.51 | 21.0 | 100 | 66 | 60 | 46.8 | 16.0 (0.0) | - |
+| hollowmere_manor | koth | 2 | held 83.9% contested 3.6% | 5.6 | 0.98 | 42.2 | 100 | 68 | 67 | 6.9 | 2.0 (0.0) | - |
+| hollowmere_manor | tdm | 2 | - | 8.6 | 0.68 | 25.5 | 75 | 58 | 57 | 33.6 | 11.0 (0.0) | - |
+| iron_coast | tdm | 2 | - | 9.5 | 0.48 | 46.2 | 50 | 75 | 77 | 12.3 | 10.5 (2.5) | - |
+| iron_compound | ctf | 2 | caps 1.0 takes 9.0 | 3.1 | 1.52 | 32.7 | 100 | 55 | 63 | 27.2 | 6.5 (0.5) | - |
+| iron_compound | koth | 2 | held 84.2% contested 4.2% | 1.5 | 1.74 | 55.3 | one way | - | - | 4.2 | 5.0 (0.0) | - |
+| iron_compound | tdm | 2 | - | 7.2 | 0.91 | 26.2 | one way | - | - | 34.1 | 4.0 (0.0) | - |
+| iron_maw | bomb | 2 | plants 0.5 defuses 0.0, rounds 1.0 of 115 s | 8.6 | 0.19 | 8.7 | 83 | 65 | 68 | 17.5 | 0.0 (0.0) | - |
+| iron_maw | ctf | 2 | caps 0.5 takes 2.0 | 4.3 | 0.46 | 14.8 | 100 | 36 | 81 | 10.6 | 0.0 (0.0) | 5 (2, 0) |
+| iron_maw | forts | 2 | caps 0.0 takes 0.0, pieces 61 | 38.8 | 1.80 | 0.8 | 100 | 38 | 81 | 19.8 | 0.0 (0.0) | 6 (0, 0) |
+| iron_maw | koth | 2 | held 57.8% contested 1.1% | 4.0 | 1.06 | 23.2 | 100 | 57 | 79 | 2.2 | 1.0 (0.0) | - |
+| iron_maw | tdm | 2 | - | 6.0 | 0.54 | 15.5 | 100 | 57 | 70 | 13.7 | 1.5 (0.0) | - |
+| iron_tide | bomb | 2 | plants 2.0 defuses 0.5, rounds 1.5 of 72 s | 9.9 | 1.44 | 8.7 | 75 | 68 | 73 | 35.1 | 3.0 (0.0) | - |
+| iron_tide | ctf | 2 | caps 0.5 takes 10.0 | 3.5 | 1.55 | 28.8 | 100 | 51 | 55 | 31.1 | 11.0 (0.5) | 29 (10, 3) |
+| iron_tide | hostage | 2 | rescues 0.0, rounds 1.0 of 140 s | 18.7 | 1.69 | 6.3 | 30 | 82 | 84 | 43.4 | 3.5 (0.0) | - |
+| iron_tide | tdm | 2 | - | 7.0 | 1.00 | 16.7 | 75 | 65 | 79 | 32.8 | 5.5 (0.0) | - |
+| ironhold_prison | bomb | 2 | plants 1.5 defuses 0.0, rounds 1.5 of 91 s | 16.2 | 0.59 | 9.3 | 100 | 57 | 74 | 37.4 | 1.0 (0.0) | - |
+| ironhold_prison | ctf | 2 | caps 1.5 takes 10.0 | 6.9 | 1.12 | 36.0 | 75 | 63 | 53 | 27.3 | 6.5 (0.0) | - |
+| ironhold_prison | hostage | 2 | rescues 0.0, rounds 1.5 of 84 s | 21.8 | 1.45 | 7.8 | 20 | 88 | 96 | 54.8 | 0.0 (0.0) | - |
+| ironhold_prison | koth | 2 | held 80.3% contested 3.9% | 6.3 | 1.61 | 41.0 | 80 | 63 | 71 | 6.4 | 0.0 (0.0) | - |
+| ironhold_prison | tdm | 2 | - | 10.7 | 1.03 | 23.0 | 100 | 52 | 58 | 28.8 | 1.5 (0.0) | - |
+| ironworks | tdm | 2 | - | 3.2 | 0.97 | 34.8 | - | - | - | 24.3 | 0.0 (0.0) | - |
+| jade_sanctum | koth | 2 | held 72.5% contested 15.0% | 3.1 | 0.92 | 36.5 | 100 | 61 | 65 | 6.9 | 1.5 (0.0) | - |
+| jade_sanctum | tdm | 2 | - | 5.4 | 1.40 | 19.8 | 75 | 59 | 76 | 36.3 | 2.5 (0.5) | - |
+| jungle_steps | tdm | 2 | - | 8.8 | 0.74 | 17.8 | 100 | 56 | 55 | 36.9 | 7.5 (0.5) | - |
+| maple_court | ctf | 2 | caps 1.5 takes 11.0 | 2.4 | 1.23 | 27.0 | 100 | 46 | 57 | 28.6 | 0.0 (0.0) | - |
+| maple_court | koth | 2 | held 74.4% contested 3.6% | 1.3 | 2.05 | 37.2 | 67 | 67 | 75 | 3.4 | 0.0 (0.0) | - |
+| maple_court | tdm | 2 | - | 5.7 | 0.92 | 20.8 | 75 | 56 | 62 | 30.1 | 4.5 (0.0) | - |
+| market_town | ctf | 2 | caps 1.0 takes 7.5 | 3.2 | 1.36 | 50.3 | 100 | 55 | 45 | 26.3 | 0.0 (0.0) | - |
+| market_town | koth | 2 | held 78.9% contested 3.3% | 2.8 | 1.24 | 84.2 | 50 | 79 | 76 | 5.5 | 0.0 (0.0) | - |
+| market_town | tdm | 2 | - | 12.9 | 4.62 | 32.0 | 100 | 33 | 60 | 30.7 | 0.0 (0.0) | - |
+| mercy_ward | tdm | 2 | - | 4.4 | 0.78 | 21.5 | 100 | 59 | 75 | 40.5 | 1.5 (0.0) | - |
+| neon_galleria | ctf | 2 | caps 1.5 takes 4.5 | 3.3 | 1.51 | 30.5 | 100 | 48 | 38 | 31.7 | 4.5 (0.0) | - |
+| neon_galleria | koth | 2 | held 60.0% contested 1.4% | 1.4 | 0.87 | 44.2 | 80 | 60 | 64 | 4.2 | 5.5 (0.0) | - |
+| neon_galleria | tdm | 2 | - | 9.6 | 0.99 | 20.3 | 100 | 42 | 60 | 35.3 | 0.0 (0.0) | - |
+| neon_spire | koth | 2 | held 30.8% contested 3.3% | 31.4 | 4.72 | 24.5 | 80 | 76 | 85 | 1.5 | 12.0 (0.0) | - |
+| neon_spire | tdm | 2 | - | 6.6 | 0.85 | 22.7 | 100 | 56 | 66 | 22.7 | 6.0 (0.0) | - |
+| norman_shores | ctf | 2 | caps 0.0 takes 2.0 | 8.5 | 0.58 | 22.3 | 100 | 62 | 68 | 7.9 | 0.5 (0.0) | 7 (1, 4) |
+| norman_shores | koth | 2 | held 59.4% contested 0.6% | 3.7 | 1.33 | 23.2 | 100 | 50 | 63 | 1.6 | 7.0 (0.0) | - |
+| norman_shores | tdm | 2 | - | 8.4 | 0.65 | 8.2 | 100 | 56 | 55 | 11.0 | 3.0 (0.0) | - |
+| obsidian_orb | bomb | 2 | plants 0.5 defuses 0.0, rounds 2.5 of 62 s | 6.6 | 1.41 | 15.0 | one way | - | - | 45.5 | 0.5 (0.0) | - |
+| obsidian_orb | ctf | 2 | caps 2.5 takes 5.0 | 4.0 | 1.50 | 68.7 | 50 | 76 | 67 | 28.8 | 12.5 (0.0) | - |
+| obsidian_orb | koth | 2 | held 87.2% contested 1.9% | 3.8 | 1.47 | 68.2 | 50 | 77 | 80 | 8.5 | 6.5 (0.0) | - |
+| obsidian_orb | tdm | 2 | - | 7.7 | 1.46 | 47.8 | 75 | 68 | 65 | 29.0 | 9.0 (0.0) | - |
+| pantry_raid | ctf | 2 | caps 0.0 takes 1.5 | 4.6 | 1.79 | 28.7 | 25 | 82 | 94 | 20.6 | 0.0 (0.0) | - |
+| pantry_raid | tdm | 2 | - | 4.8 | 1.66 | 20.7 | 100 | 58 | 82 | 23.6 | 0.0 (0.0) | - |
+| pharaohs_reach | ctf | 2 | caps 0.5 takes 4.5 | 5.1 | 1.72 | 21.2 | 100 | 43 | 41 | 13.9 | 0.0 (0.0) | - |
+| pharaohs_reach | koth | 2 | held 74.2% contested 14.7% | 2.0 | 1.47 | 34.0 | 90 | 60 | 69 | 2.3 | 7.0 (0.0) | - |
+| pharaohs_reach | tdm | 2 | - | 5.7 | 0.87 | 24.3 | 50 | 65 | 72 | 23.5 | 2.0 (0.0) | - |
+| primeval_park | ctf | 2 | caps 1.0 takes 7.0 | 5.7 | 0.73 | 36.3 | 100 | 58 | 60 | 12.4 | 3.5 (0.0) | 9 (5, 3) |
+| primeval_park | koth | 2 | held 56.7% contested 0.3% | 2.0 | 1.92 | 34.8 | 100 | 61 | 64 | 2.3 | 5.0 (0.0) | - |
+| primeval_park | tdm | 2 | - | 10.3 | 0.55 | 20.7 | 100 | 41 | 44 | 13.9 | 3.5 (0.5) | - |
+| pump_tower | koth | 2 | held 90.6% contested 2.2% | 17.1 | 1.58 | 11.8 | 100 | 66 | 50 | 14.5 | 4.5 (0.0) | - |
+| pump_tower | tdm | 2 | - | 6.7 | 1.54 | 7.3 | one way | - | - | 41.5 | 2.5 (0.0) | - |
+| qasr_medina | ctf | 2 | caps 0.5 takes 9.0 | 3.6 | 0.92 | 43.8 | 100 | 47 | 41 | 25.4 | 1.5 (0.0) | - |
+| qasr_medina | koth | 2 | held 76.1% contested 5.8% | 2.0 | 1.16 | 59.2 | 100 | 55 | 64 | 6.5 | 0.0 (0.0) | - |
+| qasr_medina | tdm | 2 | - | 5.6 | 0.98 | 30.8 | 100 | 54 | 68 | 28.0 | 5.0 (0.0) | - |
+| rail_stockyard | ctf | 2 | caps 2.0 takes 4.5 | 4.5 | 2.06 | 19.8 | 100 | 54 | 57 | 36.1 | 1.5 (0.0) | - |
+| rail_stockyard | koth | 2 | held 68.6% contested 4.4% | 1.3 | 2.35 | 32.8 | 100 | 64 | 69 | 5.8 | 6.5 (0.0) | - |
+| rail_stockyard | tdm | 2 | - | 5.7 | 1.43 | 16.7 | 100 | 48 | 53 | 34.4 | 0.5 (0.0) | - |
+| ravenscroft_hall | tdm | 2 | - | 3.7 | 1.13 | 29.3 | one way | - | - | 34.0 | 7.0 (0.0) | - |
+| razor_edge | tdm | 2 | - | 4.0 | 0.86 | 18.2 | 100 | 52 | 51 | 39.6 | 2.5 (0.0) | - |
+| reactor | tdm | 2 | - | 10.1 | 4.48 | 16.7 | 100 | 63 | 78 | 42.6 | 11.0 (0.0) | - |
+| riot_junction | bomb | 2 | plants 1.0 defuses 0.0, rounds 1.5 of 76 s | 13.7 | 0.52 | 13.0 | 100 | 45 | 51 | 33.1 | 6.5 (0.5) | - |
+| riot_junction | ctf | 2 | caps 0.0 takes 6.5 | 2.7 | 0.86 | 58.2 | 100 | 39 | 43 | 22.0 | 21.0 (0.0) | 17 (2, 9) |
+| riot_junction | koth | 2 | held 63.6% contested 13.1% | 3.3 | 0.77 | 79.2 | 92 | 53 | 62 | 2.9 | 32.5 (0.0) | - |
+| riot_junction | tdm | 2 | - | 6.8 | 0.54 | 40.3 | 100 | 39 | 51 | 26.9 | 16.5 (1.0) | - |
+| runway_nine | bomb | 2 | plants 1.5 defuses 1.0, rounds 2.5 of 87 s | 7.9 | 1.68 | 10.8 | one way | - | - | 35.7 | 6.5 (0.0) | - |
+| runway_nine | ctf | 2 | caps 2.5 takes 8.5 | 2.1 | 1.19 | 42.5 | 100 | 43 | 56 | 24.2 | 15.5 (0.0) | - |
+| runway_nine | elim | 2 | rounds 3.0 of 50 s | 5.0 | 0.92 | 16.5 | 100 | 42 | 50 | 36.1 | 6.5 (0.0) | - |
+| runway_nine | hostage | 2 | rescues 4.5, rounds 2.5 of 66 s | 10.2 | 1.35 | 12.5 | 100 | 51 | 48 | 34.7 | 4.0 (0.0) | - |
+| runway_nine | koth | 2 | held 69.2% contested 6.1% | 5.6 | 1.32 | 44.7 | 100 | 60 | 71 | 6.5 | 23.0 (0.0) | - |
+| runway_nine | tdm | 2 | - | 6.3 | 0.89 | 34.5 | 100 | 43 | 44 | 24.1 | 13.0 (0.5) | - |
+| saltmarsh_harbor | ctf | 2 | caps 1.0 takes 2.5 | 8.0 | 5.65 | 36.3 | 100 | 51 | 51 | 19.9 | 2.0 (0.0) | - |
+| saltmarsh_harbor | koth | 2 | held 72.8% contested 0.6% | 0.9 | 4.62 | 45.3 | 80 | 69 | 81 | 4.0 | 0.0 (0.0) | - |
+| saltmarsh_harbor | tdm | 2 | - | 7.8 | 2.29 | 24.7 | 75 | 75 | 78 | 19.6 | 4.0 (0.0) | - |
+| sandfall_colosseum | ctf | 2 | caps 4.5 takes 7.5 | 0.9 | 1.69 | 61.2 | 100 | 37 | 41 | 23.0 | 0.0 (0.0) | - |
+| sandfall_colosseum | koth | 2 | held 64.4% contested 5.3% | 0.8 | 1.35 | 88.0 | 75 | 73 | 91 | 2.8 | 0.0 (0.0) | - |
+| sandfall_colosseum | tdm | 2 | - | 5.5 | 0.87 | 38.0 | 100 | 62 | 61 | 20.8 | 0.0 (0.0) | - |
+| sandgate | tdm | 2 | - | 7.7 | 1.18 | 28.2 | one way | - | - | 38.2 | 5.0 (0.0) | - |
+| serene_city | bomb | 2 | plants 1.5 defuses 0.0, rounds 1.0 of 104 s | 18.8 | 0.77 | 7.5 | 83 | 70 | 100 | 29.0 | 4.5 (0.0) | - |
+| serene_city | ctf | 2 | caps 4.5 takes 9.0 | 4.8 | 1.43 | 52.7 | 50 | 77 | 81 | 19.6 | 20.0 (0.0) | - |
+| serene_city | hostage | 2 | rescues 2.5, rounds 2.5 of 32 s | 12.7 | 0.64 | 10.0 | 75 | 75 | 89 | 44.6 | 2.5 (0.0) | - |
+| serene_city | koth | 2 | held 73.1% contested 13.9% | 7.6 | 1.10 | 60.3 | 75 | 73 | 90 | 5.6 | 43.0 (0.0) | - |
+| serene_city | tdm | 2 | - | 5.6 | 0.80 | 41.3 | one way | - | - | 27.5 | 19.5 (0.0) | - |
+| serpent_gorge | ctf | 2 | caps 1.0 takes 8.0 | 3.1 | 3.03 | 35.2 | 100 | 64 | 70 | 26.8 | 1.0 (0.0) | - |
+| serpent_gorge | koth | 2 | held 46.1% contested 0.6% | 3.3 | 4.15 | 45.5 | 100 | 66 | 77 | 3.9 | 4.0 (0.0) | - |
+| serpent_gorge | tdm | 2 | - | 4.0 | 2.75 | 27.5 | 50 | 74 | 72 | 29.6 | 6.5 (0.0) | - |
+| shingle_point | bomb | 2 | plants 0.0 defuses 0.0, rounds 2.0 of 69 s | 13.9 | 0.19 | 11.0 | 100 | 55 | 62 | 26.5 | 6.5 (1.0) | - |
+| shingle_point | koth | 2 | held 80.6% contested 3.9% | 5.5 | 0.63 | 37.5 | 100 | 45 | 51 | 4.4 | 8.0 (0.5) | - |
+| shingle_point | tdm | 2 | - | 6.6 | 0.62 | 24.5 | 100 | 54 | 66 | 20.6 | 6.5 (1.0) | - |
+| silo_complex | tdm | 2 | - | 5.0 | 0.71 | 25.2 | 100 | 63 | 66 | 37.0 | 10.5 (0.5) | - |
+| sky_islands | tdm | 2 | - | 2.2 | 0.52 | 24.5 | one way | - | - | 12.1 | 3.0 (0.0) | - |
+| skyward | tdm | 2 | - | 0.3 | 0.22 | 31.5 | 100 | 48 | 57 | 10.7 | 3.5 (0.0) | - |
+| st_johns | ctf | 2 | caps 0.5 takes 1.0 | 7.6 | 0.45 | 33.0 | 100 | 43 | 49 | 10.5 | 8.5 (0.0) | 3 (1, 1) |
+| st_johns | elim | 2 | rounds 2.0 of 60 s | 6.9 | 0.45 | 16.3 | 100 | 39 | 48 | 20.9 | 5.5 (0.5) | - |
+| st_johns | koth | 2 | held 76.4% contested 10.8% | 3.8 | 0.55 | 40.5 | 100 | 47 | 65 | 3.8 | 13.0 (0.5) | - |
+| st_johns | tdm | 2 | - | 10.7 | 0.52 | 19.3 | 100 | 40 | 45 | 21.1 | 2.0 (0.0) | - |
+| step_temple | tdm | 2 | - | 5.4 | 1.10 | 19.7 | 100 | 51 | 68 | 30.0 | 8.5 (0.0) | - |
+| sunken_kingdom | ctf | 2 | caps 1.0 takes 6.5 | 3.1 | 1.02 | 56.0 | 100 | 38 | 42 | 22.3 | 21.0 (0.0) | 13 (4, 4) |
+| sunken_kingdom | koth | 2 | held 77.2% contested 10.0% | 2.3 | 1.24 | 65.8 | 100 | 57 | 56 | 6.4 | 8.5 (0.0) | - |
+| sunken_kingdom | tdm | 2 | - | 6.4 | 0.79 | 39.5 | 100 | 37 | 48 | 26.6 | 16.5 (0.5) | - |
+| sunstone_crag | ctf | 2 | caps 0.5 takes 5.5 | 3.8 | 0.79 | 36.3 | 100 | 57 | 54 | 25.9 | 0.5 (0.0) | 27 (4, 9) |
+| sunstone_crag | elim | 2 | rounds 2.0 of 65 s | 5.1 | 1.12 | 15.2 | 100 | 40 | 50 | 26.5 | 5.0 (0.0) | - |
+| sunstone_crag | koth | 2 | held 69.2% contested 8.3% | 2.8 | 0.74 | 45.2 | 17 | 88 | 88 | 5.8 | 4.0 (0.0) | - |
+| sunstone_crag | tdm | 2 | - | 6.7 | 0.75 | 17.8 | 100 | 51 | 61 | 25.2 | 6.5 (0.0) | - |
+| the_spillway | tdm | 2 | - | 11.2 | 0.51 | 66.0 | 100 | 58 | 69 | 11.2 | 8.5 (1.5) | - |
+| twin_spires | ctf | 2 | caps 0.5 takes 1.5 | 4.8 | 0.78 | 29.0 | one way | - | - | 16.9 | 10.0 (0.5) | - |
+| twin_spires | koth | 2 | held 66.9% contested 19.7% | 7.2 | 0.34 | 45.8 | 0 | 89 | 95 | 2.7 | 39.0 (0.0) | - |
+| twin_spires | tdm | 2 | - | 8.7 | 0.90 | 16.5 | one way | - | - | 22.3 | 19.5 (0.0) | - |
+| underdrain | ctf | 2 | caps 0.0 takes 0.5 | 11.3 | 1.08 | 21.7 | 50 | 77 | 88 | 23.1 | 3.0 (0.0) | 8 (0, 7) |
+| underdrain | koth | 2 | held 65.0% contested 0.0% | 6.2 | 1.68 | 22.3 | 63 | 84 | 97 | 5.8 | 0.0 (0.0) | - |
+| underdrain | tdm | 2 | - | 6.0 | 1.17 | 11.8 | 100 | 54 | 53 | 31.4 | 1.0 (0.0) | - |
+| undergate_transit | koth | 2 | held 68.3% contested 2.8% | 10.4 | 3.22 | 24.2 | 92 | 60 | 74 | 3.7 | 12.5 (0.0) | - |
+| undergate_transit | tdm | 2 | - | 10.8 | 2.14 | 13.3 | 100 | 56 | 63 | 33.8 | 4.5 (0.0) | - |
+| verdant_ziggurat | koth | 2 | held 75.3% contested 9.7% | 3.7 | 1.75 | 46.0 | 50 | 73 | 79 | 4.1 | 1.0 (0.0) | - |
+| verdant_ziggurat | tdm | 2 | - | 7.7 | 1.14 | 27.5 | 75 | 80 | 78 | 23.0 | 5.5 (0.5) | - |
+| vinefall_sanctum | ctf | 2 | caps 1.5 takes 6.5 | 5.6 | 2.26 | 33.8 | 75 | 49 | 53 | 32.5 | 2.0 (0.0) | - |
+| vinefall_sanctum | koth | 2 | held 63.3% contested 1.4% | 1.8 | 3.93 | 46.3 | 92 | 63 | 69 | 4.2 | 0.0 (0.0) | - |
+| vinefall_sanctum | tdm | 2 | - | 10.0 | 3.15 | 26.0 | 100 | 50 | 53 | 26.0 | 6.0 (0.0) | - |
+| void_yard | tdm | 2 | - | 1.9 | 0.35 | 21.5 | one way | - | - | 18.5 | 2.0 (0.5) | - |
+| whiteout_station | tdm | 2 | - | 9.5 | 0.81 | 24.7 | 75 | 69 | 58 | 31.7 | 2.0 (0.0) | - |
