@@ -1,6 +1,6 @@
 # One mission, from the Atlas to the save and back (STORY-RIDE)
 
-Lane B's performance session, 24 Dec 2026, 01:55 to 05:11 UTC. Main 9f8429ea4 as built, nothing changed in it. Lockdown's first
+Lane B's performance session, 24 Dec 2026, 01:55 to 06:04 UTC. Main 9f8429ea4 as built, nothing changed in it. Lockdown's first
 mission, Runway Nine (Team Deathmatch, 10 against 10, first to 150, 15 minutes at most).
 
 **How it was played.** Every match on the page to its own end; no score, clock or save was set. A script held the mouse and the keys
@@ -21,7 +21,7 @@ the locks, the vote and the unlocks on, as players have them. The account is a m
 | The Atlas after it | Runway Nine Won with Replay, Midnight Keel Next with Launch, In Progress 1 / 3 | text of the page | |
 | The page closed and opened again | the same, after every one of the 8 matches | saves, Atlas | |
 | Matches 3 to 8 | all lost, 130 to 143 against 150; the career counts each; the win, the character and Midnight Keel stay | saves, Atlas | |
-| Won a second time | not seen yet in the ride; it is being played | the `story` flow and unit tests have it: the career counts it, Story stays as it was | a second win played to its own end |
+| Match 9, **won a second time**, 150:142 after 8.5 min | the career counts it (9 matches, 2 wins); Story stays as it was: the one mission, the one character. The card's three unlocks are level 2's own (Roulette, Iron Knight, Shotgun); Pvt. Hank Dowling isn't given again | card, saves, Atlas | |
 | A vote on ordinary maps after a match | never shown | the vote's panel | |
 | Leaving the card | the main menu, Story in focus, not the sector's page | the focused button | STORY-RETURN |
 | The earned character (1280 x 720) | picked with a click on the Characters page; in the menu, in the match (portrait, sleeves) and still chosen after closing and reopening | pictures, saves | |
@@ -52,12 +52,12 @@ did show point 1.
    career had earned locked again. Nothing was lost. Repaired on `wip/career-last-known` (CAREER-LAST-KNOWN).
 2. **A Story win made without a network reaches the account later than the match does:** the match goes as soon as the network is
    back, the Story win with the next load of the menu (by the code also on opening Story). Until then only this browser knows it: a
-   second device doesn't open the next mission. Nothing is lost.
+   second device doesn't open the next mission. Nothing is lost. Repaired on `wip/career-last-known` (SV14).
 3. **The card didn't say won or lost, and led to the main menu:** STORY-RETURN.
 4. **The card's buttons lay below its edge at 960 x 540 with five unlocks.** They stay in sight on `wip/story-return`
    (pictures in `2026-12-24-story-return/`: `before-five-unlocks-960x540.jpg`, `three-unlocks-960x540.jpg`).
 5. **Without a network the card's weapon pictures are the browser's broken-picture frames;** the characters fall back to a letter.
-   Not repaired.
+   They fall back to a letter too on `wip/story-return`.
 6. **The Characters page at 960 x 540:** the Choose button stood outside its panel and a click didn't reach it. The drag-to-turn
    strip (`.char-spin`) takes the click there. At 1280 x 720, 844 x 390 and 390 x 844 (touch) it works.
 
