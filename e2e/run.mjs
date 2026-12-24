@@ -34285,6 +34285,14 @@ async function handoffPages(separate) {
   }, T(30000));
   check(carried, "the successor's checkpoint carries the other friend's score");
   if (!carried) return void dump();
+  // Both look over their left shoulder in third person, a side they don't keep for later: the change of host must keep it.
+  for (const p of [ann, bo])
+    await p.evaluate(() => {
+      for (const a of ['thirdPerson', 'shoulder']) window.__cs.input.onAction.get(a)();
+      localStorage.setItem('tiletrigger.shoulder', JSON.stringify({ left: false, keep: false, slide: true }));
+    });
+  const overLeft = (p) => p.waitForFunction(() => window.__cs?.local?.shoulder === -1, null, { timeout: T(30000) }).then(() => true, () => false);
+  const leftBefore = [await overLeft(ann), await overLeft(bo)];
   // The host leaves; whichever friend was named last carries the match on.
   await host.evaluate(() => document.getElementById('exitmatch').click());
   await host.evaluate(() => document.getElementById('leave-yes')?.click());
@@ -34304,6 +34312,8 @@ async function handoffPages(separate) {
   const seen = await sim(heir.page, (m) => m.combatants().map((c) => `${c.name}:${c.kind}:${c.kills}`));
   check(back, `${other.name} has their place back, with their score (${seen.join(', ')})`);
   if (!followed || !back) dump();
+  const leftAfter = [await overLeft(heir.page), await overLeft(other.page)];
+  check([...leftBefore, ...leftAfter].every(Boolean), `both still look over their left shoulder in third person, the new host and the friend (${JSON.stringify({ leftBefore, leftAfter })})`);
   const moved = await heir.page
     .waitForFunction((c) => fetch(`http://${new URLSearchParams(location.search).get('hub')}/lobby/games`).then((r) => r.json()).then((d) => { const g = (d.games ?? []).filter((x) => x.name === 'E2E Handoff'); return g.length === 1 && g[0].code === c; }), heirCode, { timeout: T(40000), polling: 1000 })
     .then(() => true, () => false);

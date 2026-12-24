@@ -388,6 +388,8 @@ export interface SessionOptions {
    * before the first snapshot shows the player alive don't turn them back to yaw 0 (the host takes each input's look).
    */
   startLook?: { yaw: number; pitch: number };
+  /** The same match going on in a new session (its host changed, a link came back): the view this player had in it. */
+  onFoot?: OnFootView;
   /** An in-browser match friends can be let into (pause menu → Host game). */
   hostable?: boolean;
   /**
@@ -476,6 +478,14 @@ export interface SessionEnd {
   rules: MatchRules;
   /** Players in the match then (people and bots): roughly the bot fill to host it again. */
   fill: number;
+  /** Their view on foot then: kept where the same match goes on (a change of host, a reconnect). */
+  onFoot: OnFootView;
+}
+
+/** How a player looks on foot: in third person or not, over the left shoulder or the right. */
+export interface OnFootView {
+  thirdPerson: boolean;
+  left: boolean;
 }
 
 /** Where a scenario chain goes next: a suite map ID (local "Next map"), or the server's new map (its name). */
@@ -1161,6 +1171,10 @@ export class GameSession {
       opts.transport.botDebug((f) => v.update(f));
     }
     this.playerSeat.input = new InputState(opts.canvas);
+    if (opts.onFoot) {
+      this.thirdPerson = opts.onFoot.thirdPerson;
+      this.shoulder.left = opts.onFoot.left;
+    }
     if (opts.startLook) {
       this.input.yaw = opts.startLook.yaw;
       this.input.pitch = opts.startLook.pitch;
@@ -3059,7 +3073,7 @@ export class GameSession {
       window.setTimeout(() => peer.close(), 1500);
     } else this.peerHost?.close();
     // The standings as they were (before the HUD goes), for a screen after the match (the host left).
-    const end: SessionEnd | undefined = this.welcomed && this.welcomeMap && this.rules ? { board: this.hud.boardData(this.scores, this.slot, true), map: this.welcomeMap, rules: this.rules, fill: Math.max(2, this.lastRoster?.length ?? 2) } : undefined;
+    const end: SessionEnd | undefined = this.welcomed && this.welcomeMap && this.rules ? { board: this.hud.boardData(this.scores, this.slot, true), map: this.welcomeMap, rules: this.rules, fill: Math.max(2, this.lastRoster?.length ?? 2), onFoot: { thirdPerson: this.thirdPerson, left: this.shoulder.left } } : undefined;
     this.hostPanel.remove();
     // The pause menu's Loadout… panel is a page element whose picks' handlers hold this match: emptied as it ends.
     this.closeLoadout();
