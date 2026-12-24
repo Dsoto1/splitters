@@ -8,7 +8,7 @@
  *   node pack.mjs … --asked <asked.json>[,more.json] --zip <file>                                      with the files those runs asked for, zipped
  *
  * --lists <sha> --repair <sha>: where the copies' step lists came from, if not from the build's own commit; it is only written down.
- * rows.json: [{ "id", "label", "map": <map.json>, "query"?: "perfoff=…" }], the first one is what the others are compared with.
+ * rows.json: [{ "id", "label", "map": <map.json>, "query"?: "perfoff=…", "note"?: more words for MORE.txt }], the first one is what the others are compared with.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -86,7 +86,7 @@ if (args.asked) {
   for (const [k, [n, b]] of [...sizes].sort((a, b) => b[1][1] - a[1][1])) console.log(`  ${k.padEnd(14)} ${String(n).padStart(5)} files ${(b / 1e6).toFixed(1).padStart(7)} MB`);
 }
 fs.writeFileSync(path.join(OUT, 'files/kit.json'), JSON.stringify(kit, null, 1));
-const filled = { COMMIT: Object.entries(kit.from).map(([k, v]) => `${k.padEnd(7)} ${v}`).join('\n  '), ROWS: rows.map((r) => `  - ${r.label}`).join('\n'), N: rows.length };
+const filled = { COMMIT: Object.entries(kit.from).map(([k, v]) => `${k.padEnd(7)} ${v}`).join('\n  '), ROWS: rows.map((r) => `  - ${r.label}${r.note ? `: ${r.note}` : ''}`).join('\n'), N: rows.length };
 for (const f of ['README.txt', 'MORE.txt']) fs.writeFileSync(path.join(OUT, f), fs.readFileSync(path.join(OUT, f), 'utf8').replace(/\{([A-Z]+)\}/g, (all, k) => filled[k] ?? die(`${f}: ${all}?`)));
 if (args.zip) {
   const zip = path.resolve(args.zip);
