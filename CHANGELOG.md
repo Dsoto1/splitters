@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Signed in while our server can't be reached: your level and everything you unlocked stay, instead of showing as a new player's until the next visit.
 - Fixed: "Sentry up" and "… is full on your team" were shown to every player; now only to the one who built or asked.
 - New weapon: the Barrier Foam Cannon, a map pickup. It fires a glob of foam that swells into a waist-high wall and stops every shot, yours too, until somebody shoots it to pieces.
 - Fixed: with three or four players on one screen, the lower views sometimes had no health, rounds or frame for the whole match.

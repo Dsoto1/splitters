@@ -21,6 +21,7 @@ approval** ([Deploying the hub change](#deploying-the-hub-change)).
 | SV10 | Every account and the guest shared one Story key, so account A's reset time reached account B's profile when B opened Story on that device. | Each owner's Story copy is its own; an account's copy only ever holds its own hub's reset time. **Hub:** a profile save whose Story `resetAt` is newer than the account's own is taken under the account's own generation (its wins kept, nothing erased); only Reset Story moves it on, so an older client on a shared device can't reset another account either. |
 | SV11 | A lost reply to Reset Story (or Start fresh) said "nothing changed" when the hub had reset, or invited a blind second reset. | The page asks the hub for the profile before and after a failed reset: the reset time moved, it worked; it didn't, "Nothing was changed"; no answer, "We couldn't tell whether … was reset" (check again once online). It never sends a reset again by itself. |
 | SV12 | A guest's Story win that couldn't be written vanished (and its character with it). | The win is kept in the page (`storyUnsavedHere`), signed in it still reaches the hub, and the account's copy is only taken off the guest's once written. |
+| SV13 | Signed in, with the page opened while the hub couldn't be reached, the career shown and the unlocks worked out from it were this browser's guest's: level 1, and what the account had earned locked again (nothing was lost). | The career the hub gave last is kept in this browser for each account, and counts (plus the matches still waiting) until the profile loads. It is only read: never sent, never joined into the guest's; Start fresh replaces it. Nothing kept yet: the guest's, as before. |
 
 ### Storage keys
 
@@ -32,6 +33,7 @@ approval** ([Deploying the hub change](#deploying-the-hub-change)).
 | Prize finds | `tiletrigger.finds` | `tiletrigger.finds.account.<account>` (a list) | `tiletrigger.finds.account` `{ sub, finds }` |
 | Who is sending | – | `tiletrigger.career.sending.<account>` `{ page, until }` | – |
 | The Start fresh this browser knows | – | `tiletrigger.career.started.<account>` (ms) | – |
+| The career the hub gave last | – | `tiletrigger.career.known.<account>` (a Career; read only while the profile isn't loaded) | – |
 | A guest career move not yet answered | `tiletrigger.career.transfer` `{ id, for }` | – | – |
 | Story progress | `tiletrigger.campaign` | `tiletrigger.campaign.<account>` | `tiletrigger.campaign` (shared by all) |
 | Split screen's guests (lane B, unchanged) | `tiletrigger.couchGuests` | `tiletrigger.couchGuests.<account>` and the profile's `guests` | – |
@@ -103,7 +105,7 @@ either side of a reply; storage can refuse writes. Files: `careerSends` (SV01), 
 `careerAdoption` (SV05: an expired sign-in, a lost move reply, account switching), `careerResets` (SV06, SV11 for
 Start fresh), `careerStorageFull` (SV07), `careerRestart` (SV09: killed after the reply, between the write and the
 reply, before the match arrived; a failed write), `storyOwners` (SV10), `storyResetReply` (SV11), `storyStorageFull`
-(SV12), `saveMigration` (today's keys and the couch guests), and `packages/shared/test/legacyXp.test.ts` (SV08). Each
+(SV12), `careerLastKnown` (SV13), `saveMigration` (today's keys and the couch guests), and `packages/shared/test/legacyXp.test.ts` (SV08). Each
 finding's tests failed on the code before its fix (numbers in the branch's report).
 
 ## SV09: measured
