@@ -7,8 +7,6 @@ offices and asked for a hall that looks good and works (19:17 UTC, through lane 
 
 | Picture | What it shows |
 |---|---|
-*(Sheets 1 and 3 follow with the next push.)*
-
 | [1-changed-places.jpg](1-changed-places.jpg) | the places that changed, as approved and now, the same camera and the same afternoon light (15:00), High; the last two rows on Low |
 | [2-plan.jpg](2-plan.jpg) | the second floor of the middle, as approved and now, with the way in at one door and out at the other |
 | [3-washrooms.jpg](3-washrooms.jpg) | three washrooms elsewhere on the campus: the old showers of another pack and our own stalls |
