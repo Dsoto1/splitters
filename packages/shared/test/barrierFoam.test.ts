@@ -395,10 +395,9 @@ describe('the Barrier Foam Cannon', () => {
     const guns = [...new Set(Object.values(WEAPON_SET_DEFS).flatMap((s) => setMainGuns(s).map((d) => d.id)))];
     expect(guns.length).toBeGreaterThan(50);
     const took = guns.map((id) => ({ id, foam: breaks(id, 'foam') }));
-    // Nothing off it: oil and the push hurt nothing, and what sticks or bounces off a surface (Match.stepProjectiles)
-    // has never damaged what it struck.
+    // Nothing off it: oil and the push hurt nothing. (What sticks or bounces does since DARTS-STRIKE: dartsStrike.test.ts.)
     const none = took.filter((t) => t.foam === null).map((t) => t.id);
-    expect(none.sort()).toEqual(['core.crossbow', 'core.flak', 'core.flechette_launcher', 'core.frost_bore', 'core.harpoon_bolter', 'core.nailgun', 'core.oil_slicker', 'core.repulsion', 'core.scorpio_carbine']);
+    expect(none.sort()).toEqual(['core.oil_slicker', 'core.repulsion']);
     expect(none.map((id) => breaks(id, 'bags'))).toEqual(none.map(() => null));
     // Every other one breaks it.
     expect(took.filter((t) => t.foam === Infinity)).toEqual([]);

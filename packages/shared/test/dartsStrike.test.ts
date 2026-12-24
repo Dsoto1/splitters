@@ -2,7 +2,7 @@
 // does: once, at its first strike. docs/weapons/2026-12-24-darts-strike.md.
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BUTTON_ALT, BUTTON_FIRE, CORE_WEAPONS, DEFAULT_FORTS_RULES, DEFAULT_TDM_RULES, FORT_COMBAT, PLAYER, THROWABLE_DEFS, getWeapon, initPhysics, loadMap, weaponCode, type MapDocument } from '../src/index.ts';
+import { BUTTON_ALT, BUTTON_FIRE, CORE_WEAPONS, DEFAULT_FORTS_RULES, DEFAULT_TDM_RULES, FORT_COMBAT, PLAYER, SnapshotDecoder, SnapshotStream, THROWABLE_DEFS, encodeSnapshots, getWeapon, initPhysics, loadMap, weaponCode, type MapDocument } from '../src/index.ts';
 import { Match, initNavigation } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
@@ -31,6 +31,8 @@ const mount = (model: string) => ({ id: 't', kind: 'mount', model, position: at,
 
 function cover(m: any, c: any, id: string): void {
   const spec = id === 'sandbag' ? ((THROWABLE_DEFS as any).sandbag.projectile ?? (THROWABLE_DEFS as any).sandbag) : (getWeapon(id) as any).projectile;
+  // (Square to whoever sets it.)
+  c.yaw = Math.PI / 2;
   m.deployCover({ by: c, side: c.faction, owner: c.slot, weapon: id, spec, vel: { x: 1, y: 0, z: 0 } }, { x: X, y: 0.3, z: Z }, spec.cover);
   m.covers[0].health = m.covers[0].max = HEALTH;
 }
@@ -107,35 +109,36 @@ describe('what sticks or bounces hurts what it strikes, as a bullet does', () =>
 
   it('Fort Wars pieces keep the scale of what they are made of', () => {
     const doc = (loadMap(readFileSync(new URL('../../../maps/fort_meadow.json', import.meta.url), 'utf8')) as any).map;
+    const m = new Match(doc, { ...DEFAULT_FORTS_RULES, fortBuildSeconds: 1, fortCombatSeconds: 600, fortCycles: 2 } as any, 1) as any;
+    const c = m.addHuman('me');
+    m.addHuman('foe');
+    for (let i = 0; i < 2000 && m.mode.phase !== FORT_COMBAT; i++) m.step();
+    m.spreadDir = (d: unknown) => d;
+    let seq = 0;
     for (const [kind, scale] of [['wall', 0.5], ['metal_wall', 0.15], ['sandbags', 0.3]] as const) {
-      const got: Record<string, number> = {};
-      const want: Record<string, number> = {};
+      const piece = m.mode.stand(1 - m.mode.teamIndex(c.faction), kind, 1, { x: -3, y: -0.1, z: 45 }, -1, 5000);
+      m.physics.commit();
       for (const [gun, dealt] of Object.entries(DARTS)) {
-        const m = new Match(doc, { ...DEFAULT_FORTS_RULES, fortBuildSeconds: 1, fortCombatSeconds: 600, fortCycles: 2 } as any, 1) as any;
-        const c = m.addHuman('me');
-        m.addHuman('foe');
-        for (let i = 0; i < 2000 && m.mode.phase !== FORT_COMBAT; i++) m.step();
-        const piece = m.mode.stand(1 - m.mode.teamIndex(c.faction), kind, 1, { x: -3, y: -0.1, z: 45 }, -1, 5000);
-        m.physics.commit();
         c.alive = true;
         c.move = { pos: { x: -9, y: -0.1, z: 45 }, velY: 0, grounded: true };
         const def = getWeapon(gun) as any;
-        m.spreadDir = (d: unknown) => d;
         c.weapons.clear();
         c.weapons.set(weaponCode(def), { def, mag: def.magazine, reserve: def.reserveMax, alt: def.alt?.max ?? 0 });
         c.current = weaponCode(def);
         c.raiseTicks = 0;
+        const before = piece.health;
         const pitch = -Math.atan2(PLAYER.eyeHeight - 0.5, 6);
         for (let i = 0; i < 100; i++) {
-          m.queueInputs(c.slot, [{ seq: i + 1, buttons: gun === 'core.spear' ? (i < 40 ? BUTTON_ALT : 0) : i < 1 ? BUTTON_FIRE : 0, forward: 0, right: 0, yaw: Math.PI / 2, pitch }]);
+          c.health = 100; // (Its own flak comes back at it.)
+          m.queueInputs(c.slot, [{ seq: ++seq, buttons: gun === 'core.spear' ? (i < 40 ? BUTTON_ALT : 0) : i < 1 ? BUTTON_FIRE : 0, forward: 0, right: 0, yaw: Math.PI / 2, pitch }]);
           m.step();
         }
-        got[gun] = Math.round((5000 - piece.health) * 10) / 10;
-        want[gun] = Math.round(dealt * scale * 10) / 10;
-        m.destroy();
+        m.projectiles = [];
+        expect(before - piece.health, `${gun} at ${kind}`).toBeCloseTo(dealt * scale, 6);
       }
-      expect(got, kind).toEqual(want);
+      m.mode.removePiece(piece);
     }
+    m.destroy();
   });
 
   it('only the first strike counts: a nail off a wall takes nothing off what it meets next', () => {
@@ -145,6 +148,7 @@ describe('what sticks or bounces hurts what it strikes, as a bullet does', () =>
     cover(m, c, 'sandbag');
     const cv = m.covers[0];
     const [nail] = pull(m, c, 'core.nailgun', PLAYER.eyeHeight, 3, 1);
+    c.move.pos = { x: 4, y: 0, z: 20 };
     for (const bounces of [1, undefined]) {
       // Straight at the bags, having struck something before, or nothing.
       m.projectiles = [{ ...nail, bounces, age: 30, ticksLeft: 60, pos: { x: cv.pos.x - 3, y: 0.5, z: cv.pos.z }, vel: { x: 60, y: 0, z: 0 } }];
@@ -175,6 +179,36 @@ describe('what sticks or bounces hurts what it strikes, as a bullet does', () =>
     pull(m, c, 'core.harpoon_bolter', 0.5);
     expect(by).toEqual([c.slot]);
     m.destroy();
+  });
+
+  it('whoever joined reads the same health off the wire as the host has', () => {
+    const m = yard(mount('gun_jeep'));
+    const c = m.addHuman('me');
+    const joined = m.addHuman('joined');
+    joined.move = { pos: { x: 4, y: 0, z: 20 }, velY: 0, grounded: true };
+    for (let i = 0; i < 3; i++) m.step();
+    const decoder = new SnapshotDecoder();
+    const stream = new SnapshotStream();
+    const read = (): any => decoder.snapshot(JSON.parse(encodeSnapshots(m.snapshot([]), [{ slot: joined.slot, ack: 0, stream }] as any)[0]!) as any);
+    const full = m.mounts[0].health;
+    pull(m, c, 'core.crossbow', 0.8);
+    expect(m.mounts[0].health).toBe(full - 100);
+    // (In percent: MountSnapshot.)
+    expect(read().mt[0][7]).toBe(Math.ceil(((full - 100) / full) * 100));
+    m.destroy();
+    const n = yard();
+    const d = n.addHuman('me');
+    n.addHuman('joined').move = { pos: { x: 4, y: 0, z: 20 }, velY: 0, grounded: true };
+    for (let i = 0; i < 3; i++) n.step();
+    cover(n, d, 'sandbag');
+    n.covers[0].health = n.covers[0].max = 300;
+    const percents: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      pull(n, d, 'core.crossbow', 0.5);
+      percents.push(n.snapshot([]).cv?.[0]?.[5] ?? 0);
+    }
+    expect(percents).toEqual([67, 34, 0]);
+    n.destroy();
   });
 
   it('nothing else about them changes: where they stick, how they bounce', () => {
