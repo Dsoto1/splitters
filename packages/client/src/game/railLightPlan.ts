@@ -329,14 +329,18 @@ const x4 = new Float32Array(4);
 const y4 = new Float32Array(4);
 const edge4 = new Float32Array(4);
 const step4 = new Float32Array(4);
+/** What a step across takes off a flat thing's number beyond its run: the headings go round, so it isn't a straight line there. */
+const bend4 = new Float32Array(4);
 const SIDES = [[0, 1], [2, 3], [0, 2], [1, 3]] as const;
 
 /** Corner `c`'s surface at corner `at`. */
-const level = (c: number, at: number): number => w4[c]! + x4[c]! * ((at & 1) - (c & 1)) + y4[c]! * ((at >> 1) - (c >> 1));
+const level = (c: number, at: number): number => w4[c]! + x4[c]! * ((at & 1) - (c & 1)) + y4[c]! * ((at >> 1) - (c >> 1)) - ((at ^ c) & 1 ? bend4[c]! : 0);
+/** How it runs across from the square's left side to its right. */
+const across = (c: number): number => x4[c]! + (c & 1 ? bend4[c]! : -bend4[c]!);
 /** Corner `c`'s surface into three numbers from `o`: what it is at the first corner, and how it runs across and up. */
 function surface(out: Float32Array, o: number, c: number): void {
   out[o] = level(c, 0);
-  out[o + 1] = x4[c]!;
+  out[o + 1] = across(c);
   out[o + 2] = y4[c]!;
 }
 /** Each set of corners (a bit each): the corners in it, the pairs of them and the threes. */
@@ -405,6 +409,8 @@ function square(f: BeamFrame, net: RailNet, cast: RailCast, g: Float32Array, x: 
     w4[c] = g[at]!;
     x4[c] = runs[0][at]!;
     y4[c] = runs[1][at]!;
+    // (The sheet's pieces have to meet to the centimetre: an overlap is a bright line. The shader's own slack is wider.)
+    bend4[c] = exact && net.yaw !== GUN ? (1 - Math.cos(net.turn)) * (w4[c]! - (y4[c]! / net.climb) * (net.rise + (y + (c >> 1) - MID) * net.climb)) : 0;
   }
   for (let i = 0; i < 4; i++) {
     const axis = i < 2 ? 0 : 1;
@@ -445,6 +451,8 @@ function square(f: BeamFrame, net: RailNet, cast: RailCast, g: Float32Array, x: 
     out[o + 2] = w4[2]!;
     out[o + 3] = w4[3]!;
     out[o + 4] = w4[0]!;
+    // (How the first three run, and the last one across: for the sheet.)
+    out.set([x4[0]!, y4[0]!, x4[1]!, y4[1]!, x4[2]!, y4[2]!, x4[3]!], o + 5);
     return 0;
   }
   const low = edge4[0] !== NO;
@@ -511,7 +519,7 @@ function square(f: BeamFrame, net: RailNet, cast: RailCast, g: Float32Array, x: 
 /** The third surface, in what the others leave free. */
 function third(out: Float32Array, o: number, c: number): void {
   out[o + 3] = level(c, 0);
-  out[o + 7] = x4[c]!;
+  out[o + 7] = across(c);
   out[o + 11] = y4[c]!;
 }
 
@@ -642,8 +650,8 @@ export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, level: nu
     for (let i = 0; i < count; i++) {
       const fx = o.at[i * 2]!;
       const fy = o.at[i * 2 + 1]!;
-      // (Just this side of the surface.)
-      const away = 0.997 / Math.max(1e-4, w0 + wx * fx + wy * fy + wxy * fx * fy);
+      // (A little this side of the surface: a piece behind it by a hand's breadth would be a hole in the light.)
+      const away = 0.99 / Math.max(1e-4, w0 + wx * fx + wy * fy + wxy * fx * fy);
       const a = yaw === GUN ? (x + fx - MID) * turn * RAIL_TAN : yaw + (x + fx - MID) * turn;
       const b = yaw === GUN ? (y + fy - MID) * climb * RAIL_TAN : rise + (y + fy - MID) * climb;
       const q = pts[i]!;
@@ -688,8 +696,18 @@ export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, level: nu
         continue;
       }
       const mark = by(0);
-      // (More than one edge in a square: nothing there.)
-      if (mark === CORNERS) continue;
+      // More than one edge in a square: each ray's surface over its own quarter.
+      if (mark === CORNERS) {
+        for (let q = 0; q < 4; q++) {
+          const [ex, ey] = [q & 1, q >> 1];
+          const w = by(q ? q : 4);
+          const rx = by(q === 3 ? 11 : 5 + q * 2);
+          // (Its run up isn't kept for the last one: that of the ray beside it that met what is most like it.)
+          const ry = by(q < 3 ? 6 + q * 2 : Math.abs(by(1) - by(3)) < Math.abs(by(2) - by(3)) ? 8 : 10);
+          piece(rect(ex / 2, ey / 2, (ex + 1) / 2, (ey + 1) / 2, one), x, y, w - rx * ex - ry * ey, rx, ry);
+        }
+        continue;
+      }
       // The three surfaces: where their three numbers are.
       const at3 = [[4, 5, 6], [8, 9, 10], [3, 7, 11]] as const;
       /** `o` where surface `i` is seen beside surface `j`: the nearer (`way` 1) or the further of them (-1). */

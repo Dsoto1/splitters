@@ -303,6 +303,40 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
     expect(most).toBeGreaterThan(0.5);
   });
 
+  it('for phones: neighbouring pieces meet on a wall at a slant (an overlap would be a bright line)', () => {
+    // From the street through a window onto a wall that runs away from it.
+    const t = 0.12;
+    const house = [GROUND, box(-20, 0, -t, -3.4, 3, t), box(-1.8, 0, -t, 20, 3, t), box(-3.4, 0, -t, -1.8, 0.9, t), box(-3.4, 2.2, -t, -1.8, 3, t), box(-t, 0, t, t, 3, 9), box(-20, 0, 9, 20, 3, 9.2)];
+    let once = 0;
+    let twice = 0;
+    for (const [x, z, ahead] of [
+      [-5.4, -4.2, 3.4],
+      [-3.95, -4.05, 1.8],
+    ] as const) {
+      const f = beamFrame({ x, y: 1.42, z }, { x: ahead, y: 0.1, z: 5 });
+      const pos = new Float32Array(SHEET_POINTS * 3);
+      const index = new Uint16Array(SHEET_POINTS * 3);
+      const used = sheetOf(f, grid(f, house, true), 0, 1, 47, pos, new Float32Array(SHEET_POINTS * 4), index);
+      // The triangles on that wall (they stand a little off it), seen along it: z to the right, y up.
+      const on: [number, number][][] = [];
+      for (let i = 0; i < used; i += 3) {
+        const p = [index[i]!, index[i + 1]!, index[i + 2]!];
+        if (p.every((k) => Math.abs(pos[k * 3]! + t) < 0.1)) on.push(p.map((k) => [pos[k * 3 + 2]!, pos[k * 3 + 1]!]));
+      }
+      for (let y = 0.05; y < 3; y += 0.04)
+        for (let z = 0.3; z < 8.8; z += 0.004) {
+          const n = on.filter((c) => {
+            const [a, b, d] = [0, 1, 2].map((i) => (c[(i + 1) % 3]![0] - c[i]![0]) * (y - c[i]![1]) - (c[(i + 1) % 3]![1] - c[i]![1]) * (z - c[i]![0])) as [number, number, number];
+            return (a > 0 && b > 0 && d > 0) || (a < 0 && b < 0 && d < 0);
+          }).length;
+          if (n === 1) once++;
+          if (n > 1) twice++;
+        }
+    }
+    expect(once).toBeGreaterThan(50000);
+    expect(twice / once).toBeLessThan(0.0005);
+  });
+
   it('turning with the gun, what it lights changes little from one frame to the next', () => {
     const room = [GROUND, box(-0.5, 0, 2, 0.5, 1.2, 3), box(-20, 0, 7, 20, 6, 7.2), box(2, 0, 4, 2.4, 3, 4.4)];
     let last: number[][] | null = null;
