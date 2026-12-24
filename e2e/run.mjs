@@ -21645,7 +21645,7 @@ const FLASHING_PARTS = {
   // (`dayHigh`: the day scene on High graphics, for the water moments: on Low, the flows' default, water is a plain
   // surface with no glint, foam or white water. Until 2026-12-15 `water` was played on Low and measured only that.
   // `fall`: the waterfall scene, FLASHING_FALL, on High too.)
-  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed', 'repulsion', 'inverter'] },
+  flashing6: { dayNoUbo: ['clouds', 'cloudsun', 'noticed', 'repulsion', 'inverter', 'invertercue'], splitDay: ['invertercue'] },
   // (The night moments, their own flow since 2026-12-19 (FLAKES.md CI03): with them flashing6 ran 664 s on CI after the
   // water split, farblast 173 s with the night scene's warm-up, stormvolt 54, lumen 53.)
   flashing9: { night: ['farblast', 'stormvolt', 'lumen'] },
@@ -22430,6 +22430,33 @@ const FLASHING_DAY = {
         seen: () => page.evaluate(() => ({ lifts: window.__cs.view.floatLifts - window.__liftsBefore, top: +window.__liftTop.toFixed(2) })),
         // It went off under the bot, drawn, and the bot rose (pinned bots float as the match lifts them).
         sees: (_on, s) => s.lifts >= 1 && s.top > 1.5,
+      },
+      {
+        // PROTOTYPE (proto/inverter-cues): the same device 2.4 m ahead arming with nobody on it, so its cue plays out and
+        // the stones stay: played with E2E_FLASH_QUERY=&inv=<look>,<trigger> for each of the trial's looks.
+        name: 'invertercue',
+        label: "a Gravity Inverter arming 2.4 m ahead by day with nobody on it (its cue, then its stones floating along the trigger's edge)",
+        weapon: 'core.arc_caster',
+        me: [-24.4, 0, -18.5],
+        look: { yaw: Math.PI, pitch: -0.45 },
+        bots: [],
+        before: () =>
+          sim(
+            page,
+            (m, me, spec) => {
+              const p = me.move.pos;
+              m.projectiles.push({ id: m.nextProjectileId++, owner: me.slot, by: me, side: me.faction, spec, weapon: 'core.inverter', pos: { x: p.x, y: p.y + 0.06, z: p.z - 2.4 }, vel: { x: 0, y: 0, z: 0 }, ticksLeft: 5400, age: 0, stuck: true, armAt: m.tick + 72 });
+            },
+            INVERTER_SPEC,
+          ).then(() => page.evaluate(() => (window.__cueTop = 0))),
+        stepAt: () =>
+          page.evaluate((ms) => {
+            const errs = window.__frameClock.step(ms);
+            for (const x of window.__cs.view.scene.meshes) if (/^inverter_\d+_ring$/.test(x.name)) window.__cueTop = Math.max(window.__cueTop, x.visibility);
+            return errs;
+          }, frameMs),
+        seen: () => page.evaluate(() => ({ cue: +window.__cueTop.toFixed(2), stones: window.__cs.view.scene.meshes.filter((x) => /^inverter_\d+_chunks$/.test(x.name) && x.isEnabled()).length })),
+        sees: (_on, s) => s.cue > 0.3 && s.stones === 1,
       },
       {
         name: 'dusk',
