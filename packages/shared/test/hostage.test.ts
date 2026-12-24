@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { BUTTON_USE, CORE_BOT_PROFILES, DEFAULT_RULES, HOSTAGE_FOLLOWING, initPhysics, loadMap, playableModes, type GameEvent, type MapDocument } from '../src/index.ts';
+import { BUTTON_USE, CORE_BOT_PROFILES, DEFAULT_RULES, HOSTAGE_FOLLOWING, HOSTAGE_RESCUED, initPhysics, loadMap, playableModes, type GameEvent, type MapDocument } from '../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
@@ -51,6 +51,26 @@ describe('Hostage Rescue', () => {
     expect(events.some((e) => e.e === 'hostage' && e.a === 'rescue')).toBe(true);
     const win = events.find((e) => e.e === 'elim' && e.a === 'win');
     expect(win && win.e === 'elim' && win.team).toBe(res.faction);
+  });
+
+  it("the guards are shared out over the hostages, though sides take turns at slots; one whose hostage is gone goes to the least guarded", () => {
+    const map = yard();
+    for (const [i, x] of [26, 22, 18].entries()) map.entities.push({ id: `hostage_${i + 2}`, kind: 'hostage', position: [x, 0, 8], yaw: 0 } as MapDocument['entities'][number]);
+    const match = new Match(map, { ...DEFAULT_RULES['core.hostage'], teamSizes: [4, 4] }, 1);
+    for (let i = 0; i < 8; i++) match.addBot(`b${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!);
+    match.step();
+    const mode = match.mode as unknown as { guards: string; hostages: { pos: { x: number }; state: number }[]; botGoal(c: Combatant): { pos: { x: number } } | null };
+    const guards = match.combatants().filter((c) => c.faction === mode.guards);
+    const at = () => guards.map((c) => mode.botGoal(c)!.pos.x);
+    const first = at();
+    expect([...first].sort()).toEqual([18, 22, 26, 30]);
+    guards[0]!.alive = false;
+    expect(at().slice(1)).toEqual(first.slice(1));
+    // The second guard's hostage is brought in: it goes to another's, the rest stay.
+    mode.hostages.find((h) => h.pos.x === first[1])!.state = HOSTAGE_RESCUED;
+    const then = at();
+    expect(then[1]).not.toBe(first[1]);
+    expect([then[0], then[2], then[3]]).toEqual([first[0], first[2], first[3]]);
   });
 
   it('bots play rounds on Dockside Depot (rounds end; rescuers go for the hostages)', () => {
