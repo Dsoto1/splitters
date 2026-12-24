@@ -14,28 +14,32 @@ Game pictures, today on the left, the draft on the right, the same camera and th
 
 ## What it is
 
-Nine buildings and a belfry made with MapMaker's own Build tool, at the old ones' places and in their footprints. **No new
-piece, no new model, no map format number.** Two lists: `draft-old-buildings.json` (591 steps, `SEED=31`), run on main's map, which has
+Nine buildings and a belfry made with MapMaker's own Build tool, at the old ones' places and in their footprints. **One small new
+piece, no map format number:** a pair of pews with room to walk between them (`patches/pew-pairs.patch`), which the chapel's new layout uses too.
+Two lists: `draft-old-buildings.json` (602 steps, `SEED=31`), run on main's map, which has
 the new chapel since 24 December, takes the old boxes and their things away and builds the new ones, with a first piece or two of furniture in
-each; `draft-front-rooms.json` (168 steps, `SEED=91`), run after the lists of `CAPACITY.md`, equips every room for what it is.
+each; `draft-front-rooms.json` (168 steps, `SEED=91`) equips every room for what it is.
 
-**By themselves these buildings don't fit.** They bring 128 solid blocks more than they free, so the map with the chapel and them
-has 3,123, a hundred and twenty over its limit. The room comes from lighter cadet rooms in the halls, with nothing taken away
-(`draft-capacity.json`, `CAPACITY.md`); that list lands before this one or together with it. An earlier version of this page made
+**By themselves these buildings don't fit,** twice over. They bring 128 solid blocks more than they free, so the map with the chapel and them
+has 3,123, a hundred and twenty over its limit; that room comes from lighter cadet rooms in the halls, with nothing taken away
+(`draft-capacity.json`, `draft-room-pair.json`). And the furnished rooms bring five kinds of prop the map doesn't have yet (plants, armchairs, cabinets,
+painted pictures, wall maps and flags), which would make 125 kinds of 120 (found 24 December, 13:50 UTC, when the lists were run in the order they would land in);
+that room comes from the last five old kinds of furniture in the halls, which give way to our own (`draft-old-pieces-out.json`). **So the five lists land together,
+in the order of `CAPACITY.md`, "In which order they land".** An earlier version of this page made
 the room by hiding 96 partitions that stand twice and 13 blocks "nobody can see". Both were wrong and are gone: a wall less changes
 what a bullet through it does (the held list A8), and seven of the 13 blocks can be seen after all.
 
 | Building | Was | Now | Blocks that go / come |
 |---|---|---|---|
-| **The old red church** and its belfry (x 92 to 132, z −68 to −52) | painted boxes; inside, shop counters for pews, gravestones and a spruce standing on the floor | red boards with white corners, a slate roof on open trusses, pews, altar and lectern, a stained window over the altar, a rose window over the door, lanterns; a belfry with a bell; headstones and two angels in the churchyard | 114 / 87 |
+| **The old red church** and its belfry (x 92 to 132, z −68 to −52) | painted boxes; inside, shop counters for pews, gravestones and a spruce standing on the floor | red boards with white corners, a slate roof on open trusses, pews one can walk between, altar and lectern, a stained window over the altar, a rose window over the door, lanterns; a belfry with a bell; headstones and two angels in the churchyard | 114 / 87 |
 | **Six houses:** the farmhouse, the brick house, the cottage, the gable house and the long house on the north street, the rectory below the church | closed boxes without a door or a window | whitewash, red brick, blue boards, old brick, green boards, cream boards; porches, chimneys, painted front doors, sash windows; every room furnished (see "The rooms"); the long house has a garage | 36 / 319 |
-| **The health centre** (x −60 to −32, z −148 to −128) | grey boxes, a flat roof, a couch and a media cabinet inside | fieldstone, slate gables, white tiles, a waiting room, a ward and a doctor's room, a green cross over each main door | 85 / 60 |
+| **The health centre** (x −60 to −32, z −148 to −128) | grey boxes, a flat roof, a couch and a media cabinet inside | fieldstone, slate gables, white tiles, a waiting room, a ward and a doctor's room, a green cross in the gable at either end | 85 / 60 |
 | **The hall** (x −96 to −72, z −144 to −112) | grey boxes and a solid tower, five beds and shop shelves inside | fieldstone with battlements to the street, a tower one can enter, a lounge, a snack counter, a dining room, a white ceiling, a dark roof | 177 / 74 |
 
 **Whose pieces.** Eight kinds that are neither ours nor allowed any longer leave this map for good: three shapes of gravestone,
 the obelisk, the altar, a couch, a round table and a bed. Four more kinds of our own stand nowhere else on it and go too (a
-checkout, a snack shelf, a stall counter, a media cabinet). Ten kinds come. Eight are our own: headstones, angels, bell,
-stained window, double bed, sofa, round table, the car in the garage. Two are allowed third-party pieces with their record in
+checkout, a snack shelf, a stall counter, a media cabinet). Eleven kinds come. Nine are our own: headstones, angels, bell,
+stained window, double bed, sofa, round table, the pair of pews, the car in the garage. Two are allowed third-party pieces with their record in
 the content provenance: the ward bed and the bench in the health centre.
 
 **Which house is the health centre:** the stone house between the hall and the tennis courts, x −60 to −33. If the owner meant
@@ -65,6 +69,11 @@ The low walls round the two open stairs are white boards now, not brick.
 0.04 m longer in the mean. One start's way to the small health pack in the hall's lounge is 9.9 m longer (its next is 2.7 m), three
 starts' ways to the quad bike beside the hall are 7 m shorter.
 
+**The church's pews** (24 December). The approved draft had fourteen rows a side, 0.33 m apart, as the chapel has them today, where the owner found
+that nobody gets into a row. Tried with the players' own movement, turning in from the aisle, both ways, walking and running: a small body came through 24
+of 312 times, a usual and a large one never. Now there are eight rows a side, 1.8 m apart (1.18 m clear), an aisle along each wall and a way across, from one side door
+to the other: **every row, every aisle, all three body sizes**; bots go across from door to door and round, as the rows themselves are narrower than the 2 m they want.
+
 ## Touches for play, each with its reason
 
 | Touch | Why | What it does to the ways and the bots |
@@ -79,40 +88,45 @@ starts' ways to the quad bike beside the hall are 7 m shorter.
 
 ## What it costs
 
-Counted on the finished map, the lists run one after the other on one copy, every partition standing (24 December); `CAPACITY.md` has
-each step by itself:
+Counted on copies, every partition standing, the lists run in the order they would land in (24 December, 13:55 UTC); the later halls are in `CAPACITY.md`:
 
-| | Today | With the chapel | With these buildings | And the lighter cadet rooms | And Harlan Pryce, DeVarne and these rooms furnished | Limit |
-|---|---|---|---|---|---|---|
-| Solid blocks | 3,074 | 2,995 | **3,123** | **2,838** | **2,769** | 3,000 |
-| Props | 1,464 | 1,494 | **1,498** | **1,258** | **1,488** | 1,500 |
-| Kinds of props | 120 | 120 | **118** | **119** | **118** | 120 |
-| Draws, MapMaker's estimate | 131 | 131 | **129** | **130** | **129** | 136 |
-| Lights | 171 | 191 | **210** | **210** | **216** | 256 |
-| Tiles | 265 | 255 | **255** | **255** | **250** | 1,500 |
-| Size of the file | 545 KB | 631 KB | **786 KB** | **788 KB** | **845 KB** | 3 MB |
+| | Today | **With these buildings, every room furnished** (the five lists together) | Limit |
+|---|---|---|---|
+| Solid blocks | 2,995 | **2,838** | 3,000 |
+| Props | 1,494 | **1,415** | 1,500 |
+| Kinds of props | 120 | **120** | 120 |
+| Draws, MapMaker's estimate | 131 | **131** | 136 |
+| Lights | 191 | **210** | 256 |
+| Tiles | 255 | **255** | 1,500 |
+| Size of the file | 631 KB | **834 KB** | 3 MB |
 
 ### On a phone
 
-Low, 844 × 390 (a phone held sideways), a finished build of each map, drawn in software: the counts are exact, the speed on a real phone is not in
-them. Fifteen views from the same places on all three maps:
+Low, 844 × 390 (a phone held sideways), a finished build with lane A's tools and all the campus pieces, drawn in software: the counts are exact, the speed on
+a real phone is not in them. 34 views from the same places on three maps (24 December): today's, today's with these buildings alone, and the finished campus with every
+hall furnished:
 
-| Mean of | Draws: today | with the chapel | with these too | Triangles, millions |
+| Mean of | Draws: today | with these buildings | the finished campus | Triangles, millions |
 |---|---|---|---|---|
-| two views over the whole campus | 346 | 358 | **390** | 1.22 · 1.24 · **1.32** |
-| five at and in the chapel | 239 | 250 | **273** | 0.87 · 0.92 · **0.96** |
-| eight at and in these buildings | 118 | 118 | **132** | 0.47 · 0.48 · **0.52** |
-| all fifteen | 189 | 194 | **213** | 0.70 · 0.73 · **0.77** |
+| two views over the whole campus | 358 | **390** | **448** | 1.24 · **1.32** · **1.39** |
+| from the middle start | 361 | **305** | **335** | 1.25 · **1.07** · **1.09** |
+| from the far start | 363 | **366** | **411** | 1.21 · **1.37** · **1.43** |
+| five at and in the chapel | 250 | **273** | **304** | 0.92 · **0.96** · **0.97** |
+| eight at and in these buildings | 118 | **132** | **150** | 0.48 · **0.52** · **0.54** |
+| twelve at and in DeVarne | 236 | **257** | **299** | 1.10 · **1.16** · **1.21** |
+| five at and in Harlan Pryce | 172 | **183** | **215** | 0.81 · **0.85** · **0.91** |
+| **all 34** | **215** | **231** | **266** | 0.90 · **0.95** · **0.99** |
 
-The largest rise is in the chapel's nave seen from its door, 228 to 281 draws: five of these buildings stand in the same direction, behind its east
-wall. The most in these fifteen views are 390 draws (351 today). Pictures in memory go down a little, 448 to 443 MB; the page's own memory goes up from about 735 to 782 MB.
+**Said plainly: a phone draws more, not less.** These buildings by themselves cost 7 in a hundred more draws and 5 in a hundred more triangles; the whole finished campus 24
+and 10. The most in any view goes from 363 to 390 and to 451. Pictures in memory stay as they are (444 MB today, 443 after); the page's own memory lies between 717 and 836 MB today,
+764 and 897 with these, 782 and 888 at the end. Measured before the church's pews were set apart and the last old pieces changed; that moves a few things, not the sums. How fast a real
+phone draws it can only be told on one.
 
 ## What was checked, on a copy
 
-The table was measured on the map with the chapel, these buildings and the 96 + 13 blocks that were still hidden then; all of them lie inside
-the halls, none in or at these buildings. **Once more with nothing hidden,** on the copy with every list on it (the lighter cadet rooms, Harlan
-Pryce, DeVarne; `CAPACITY.md`): all 1,888 ways are found, 0.18 m shorter in the mean than with the chapel alone, flag to flag 257.73 m both ways.
-The start near the windows was tried there, too (below). **Still to be repeated there** before the placement review: a phone's cost.
+**On the very map the five lists make** (24 December, 13:55 UTC, nothing hidden, on lane A's tools with the campus pieces): MapMaker's map check passes, no trap for bots, all 1,888 ways
+found, 0.25 m shorter in the mean than today, to the flags 0.09 m shorter and none more than 5 m longer, flag to flag 257.73 m both ways as today. The table below was measured on earlier states of the draft
+and is still right where it isn't corrected here; the start near the windows was tried with everything on the map, too (below).
 
 | Check | Result |
 |---|---|
@@ -126,6 +140,8 @@ The start near the windows was tried there, too (below). **Still to be repeated 
 | Every lamp and every pickup: does it stand free? (24 December) | the hall's middle lamp and the explosive ammunition sat inside the new inner wall. Mended, all free |
 | Every square metre of the new floors: can one leave it? | yes, but for a few narrow squares beside beds, sofas and the front desk, which are too narrow for a bot and open to a player |
 | The lawn against the floor, round every building | 1 to 9 cm below the floor, at the church 5 to 23 cm: no gap under a wall, no step too high |
+| The steps in MapMaker itself, in a browser (24 December) | all 591 of the first list as it stood at noon and the 168 of the second taken; against the headless map six stored heights differ, by a rounding known from before, nothing else. The eleven steps since then (pews, oaks) are of kinds that were replayed; they run once more before the landing |
+| Does anything cut through anything else? (24 December, the lead's find at the sign) | a walk round all nine, from the street and from the garden, 40 pictures. The health centre's cross stood in the cornice, half of it behind the moulding: it hangs in the gable now, clear of it. An oak grew through the end of the farmhouse's new porch roof, and two more reached over the eaves of the cottage and the long house: they stand 2 to 4 m further off. Nothing else |
 | Pictures | 27 places, today beside the draft, by day; every one looked at |
 
 ## The start near the windows
@@ -157,7 +173,7 @@ start should be as quiet as before, it would want something to stand behind; tha
 ## What must come first
 
 1. The chapel's own map step: on main since 24 December, 05:22 UTC. This list runs on top of it.
-2. Room: the lighter cadet rooms (`CAPACITY.md`; lane A reads their pieces).
+2. Room: the lighter cadet rooms and the last old pieces out (`CAPACITY.md`); they land with this list. Lane A has read their pieces; the pair of pews is still to be read.
 3. Four small step kinds for the list runner (`patches/building-steps.patch`: name a building, dress it, set its height, set how
    the lawn meets it), and the cure for the open gables. Both are on lane A's tools batch, which lands before this list; the patch falls away then. MapMaker's page has all four as fields already, only the lists could not say them. Lane A's. The patch refuses what
    the page's card could not do either; its test cases are one clean list of 18 steps, saved and opened again, and 29 steps that must be
@@ -168,8 +184,8 @@ start should be as quiet as before, it would want something to stand behind; tha
 
 ## Known, and left as it is
 
-- MapMaker's check names four "floating" things: the church's four roof bays, which hang on its walls. **Don't press "Settle on
-  ground" there.**
+- MapMaker's check names 13 "floating" things: the church's four roof bays, which hang on its walls, and nine pictures and boards on walls. **Don't press
+  "Settle on ground" there.**
 - It also says of the farmhouse and of the hall, whose outlines are L-shaped, that their way in doesn't face the outline's
   edge. That is a message about the outline, nothing is wrong with the two; a line to lane A.
 - **The gables are closed since 24 December.** What looked like dark or white notches under the boards was daylight: the Build tool's roofs
