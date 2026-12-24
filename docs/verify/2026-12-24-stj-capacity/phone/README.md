@@ -38,6 +38,8 @@ more. Once today's map has BREAK-MERGED as well, the step is 25 (205 → 229, +1
 
 ![The start page, a place being measured, the result](pages.jpg)
 
+The result on the right is the short test here, two places drawn in software; it says nothing about a phone.
+
 ## Make it
 
 ```
