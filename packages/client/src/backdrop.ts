@@ -12,7 +12,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
-import { gradeAt, gradeOf, CORE_THEMES, PROP_FENCES, SKIES, mapTimeOfDay, presetDirection, sunAt, borderStyleAt, worldBoxBounds, coastHeightAt, coastSides, pathsExtent, resolveBackdrop, vertexY, backdropGroundSurface, TERRAIN_SURFACES, type Backdrop, type MapDocument, type PropEntity, type SceneryId, type SkyDefinition, type SunState, type TerrainData, type WorldBox } from '@tiletrigger/shared';
+import { gradeAt, gradeOf, CORE_THEMES, PROP_FENCES, SKIES, mapTimeOfDay, presetDirection, sunAt, borderStyleAt, worldBoxBounds, coastHeightAt, coastSides, envVariant, getEnvSpecies, getProp, pathsExtent, resolveBackdrop, vertexY, backdropGroundSurface, TERRAIN_SURFACES, type Backdrop, type EnvVec3, type MapDocument, type PropEntity, type SceneryId, type SkyDefinition, type SunState, type TerrainData, type WorldBox } from '@tiletrigger/shared';
 import { applySkyGrade } from './skyGradeView.ts';
 import type { ModelLibrary } from './content/models.ts';
 import { createPropNode } from './game/propVisuals.ts';
@@ -38,6 +38,9 @@ export const LIGHT_BALANCE = { hemi: 0.8, sun: 1.6, bounce: new Color3(0.5, 0.47
  * them over the ground and the houses (docs/LOOK.md, "The sky's shape").
  */
 const SKY_RADIUS = 1560;
+
+/** How far out from the edge the ground past the border has its rings of points (m); it is drawn straight from one to the next. */
+const GROUND_RINGS = [0, 4, 10, 18, 28, 40, 56, 80, 110, 160, 240, 360, 600, 1100, 2400] as const;
 
 /**
  * Everything past the play area, drawn but never collided with: a photo sky
@@ -385,10 +388,8 @@ export class BackdropVisuals {
     const past = t ? pastTerrain(area, t) : Infinity;
     const own = t && past <= EDGE_STRIP && (ground !== 'water' || past > 0.01) ? terrainRim(t, area) : null;
     const rim: RimPoint[] = own ?? per.map(([x, z], i) => ({ x, z, y: edgeHeights[i]!, out: 0, far: true }));
-    // The belt stands at the places it always did, on the ground as it is drawn now; the far plain stays where it was.
-    this.ground = { per, edgeHeights: own ? per.map(([x, z]) => rimHeightAt(t!, area, x, z)) : edgeHeights, plain };
     const strip = rim.some((p) => p.out > 0);
-    const rings = [...(strip ? [-1] : []), 0, 4, 10, 18, 28, 40, 56, 80, 110, 160, 240, 360, 600, 1100, 2400];
+    const rings = [...(strip ? [-1] : []), ...GROUND_RINGS];
     // Only the edge itself (ring 0, and the strip) needs every point; the land past it goes on from one about every 4 m.
     const near = strip ? 2 : 1;
     const starts: number[] = [];
@@ -433,18 +434,23 @@ export class BackdropVisuals {
     }
     // (The first point, a corner, always goes on outwards.)
     const farPoints = rim.flatMap((p, i) => (p.far ? [i] : []));
+    const lines: GroundLine[] = [];
     farPoints.forEach((from, f) => {
       const to = farPoints[f + 1] ?? rim.length;
       const a = starts[from]!;
       const b = starts[to % rim.length]!;
       const edge = (i: number) => starts[i % rim.length]! + near - 1;
+      const first = indices.length;
       // The edge's points between two that go on: a fan to the nearer of the two.
       const mid = from + Math.floor((to - from) / 2);
       for (let i = from; i < mid; i++) indices.push(edge(i), a + near, edge(i + 1));
       indices.push(edge(mid), a + near, b + near);
       for (let i = mid; i < to; i++) indices.push(edge(i), b + near, edge(i + 1));
       for (let r = near; r < rings.length - 1; r++) indices.push(a + r, a + r + 1, b + r + 1, a + r, b + r + 1, b + r);
+      lines.push({ inner: edge(from), outer: a + rings.length - 1, first, end: indices.length });
     });
+    // (The belt stands at the places it always did, on the ground as it is drawn: seat.)
+    this.ground = { per, points: positions, triangles: indices, lines, at: 0 };
     // Without terrain, the ground also runs under the map itself (just below the lowest floor), so gaps between tiles show ground, not sky.
     if (!t && !water) {
       const c = positions.length / 3;
@@ -475,7 +481,8 @@ export class BackdropVisuals {
     this.meshes.push(mesh);
   }
 
-  private ground: { per: [number, number][]; edgeHeights: number[]; plain: number } | null = null;
+  /** The ground past the border: the belt's places along the edge, its mesh's points and triangles, its lines of points outwards, and the line looked at last. */
+  private ground: { per: [number, number][]; points: readonly number[]; triangles: readonly number[]; lines: readonly GroundLine[]; at: number } | null = null;
 
   /**
    * How far the ground past the border rises at a point `d` metres out: a
@@ -490,12 +497,39 @@ export class BackdropVisuals {
     return 2 * p.berm * smooth(5, 42, d) * (0.55 + 0.45 * n1) + 1.8 * p.hills * smooth(35, 230, d) * n2 * (1 - smooth(550, 1300, d));
   }
 
-  /** The ground height past the border at perimeter sample `i`, `d` metres out (the same surface the ground mesh draws). */
-  private heightAt(i: number, x: number, z: number, d: number, area: PlayArea): number {
+  /**
+   * The height of the ground past the border at (x, z) as it is drawn: on the triangle of its mesh that lies there.
+   * (Its points are up to 30 m apart where things stand: on the curve they lie on, a tree stood up to 3 m off the ground.)
+   */
+  private drawnAt(x: number, z: number): number {
     const g = this.ground!;
-    const k = Math.min(1, d / 60);
-    const swell = Math.sin(x * 0.013) * Math.cos(z * 0.011) * 2.5 * Math.min(1, d / 200);
-    return g.edgeHeights[i]! * (1 - k) + g.plain * k + swell + this.rise(x, z, d);
+    const { points: p, triangles, lines } = g;
+    /** On which side of the way from point `a` to point `b` the place is, seen from above, times twice the area between them. */
+    const side = (a: number, b: number) => (p[b * 3]! - p[a * 3]!) * (z - p[a * 3 + 2]!) - (p[b * 3 + 2]! - p[a * 3 + 2]!) * (x - p[a * 3]!);
+    const past = (l: number) => side(lines[l % lines.length]!.inner, lines[l % lines.length]!.outer) >= 0;
+    // The two lines it lies between (the next place asked for is mostly beside the last one) …
+    for (let k = 0; k < lines.length && !(past(g.at) && !past(g.at + 1)); k++) g.at = (g.at + (past(g.at) ? 1 : lines.length - 1)) % lines.length;
+    // … and the triangle there, from the edge outwards. (Over the map's own ground there is none: the nearest one's slope goes on.)
+    let y = 0;
+    let inside = -Infinity;
+    for (let t = lines[g.at]!.first; t < lines[g.at]!.end && inside < 0; t += 3) {
+      const [a, b, c] = [triangles[t]!, triangles[t + 1]!, triangles[t + 2]!];
+      const [u, v, w] = [side(b, c), side(c, a), side(a, b)];
+      const area = u + v + w;
+      if (!(Math.min(u / area, v / area, w / area) > inside)) continue;
+      inside = Math.min(u / area, v / area, w / area);
+      y = (u * p[a * 3 + 1]! + v * p[b * 3 + 1]! + w * p[c * 3 + 1]!) / area;
+    }
+    return y;
+  }
+
+  /** How high the middle of a thing at (x, z) stands so that no part of its foot hangs over the ground, on a slope as well. */
+  private seat(x: number, z: number, yaw: number, scale: number, foot: Foot): number {
+    const sin = Math.sin(yaw) * scale;
+    const cos = Math.cos(yaw) * scale;
+    let y = this.drawnAt(x, z);
+    for (const [fx, up, fz] of foot) y = Math.min(y, this.drawnAt(x + fx * cos + fz * sin, z + fz * cos - fx * sin) - Math.max(0, up) * scale);
+    return y;
   }
 
   /**
@@ -534,11 +568,10 @@ export class BackdropVisuals {
           const cs = side + (rand() - 0.5) * 6;
           const px = x + ox * cd - oz * cs;
           const pz = z + oz * cd + ox * cs;
-          const y = this.heightAt(i, px, pz, Math.max(cd, 6), area);
           const far = 1 + cd / 90;
           placed++;
           if (p.buildings && c === 0 && rand() < 0.55) {
-            this.cityBlock(doc, px, y, pz, Math.atan2(ox, oz), rand, far);
+            this.cityBlock(doc, px, pz, Math.atan2(ox, oz), rand, far);
             break;
           }
           if (!this.models || !p.props.length) continue;
@@ -548,12 +581,15 @@ export class BackdropVisuals {
             const yaw = rand() * Math.PI * 2;
             const fit = rockFit(m);
             const scale = fit ? (1 + rand() * 0.7) * far * fit : (0.85 + rand() * 0.5) * Math.min(1.6, far);
-            // Rocks curve in at the foot: the larger, the deeper they sit, or they'd perch on a slope.
-            (fit ? rocks : copies).push({ model: m, x: px, y: y - (fit ? 0.12 * scale : 0.1), z: pz, yaw, scale });
+            const y = fit ? this.seat(px, pz, yaw, scale, rockFoot(m)) : this.drawnAt(px, pz) - 0.1;
+            (fit ? rocks : copies).push({ model: m, x: px, y, z: pz, yaw, scale });
             continue;
           }
-          const e: PropEntity = { id: `belt_${i}_${d0}_${c}`, kind: 'prop', model: beltModel(m), position: [px, y - 0.1, pz], yaw: rand() * Math.PI * 2, scale: (1 + rand() * 0.7) * far * 1.2, solid: false, tint: null };
-          props.push(e);
+          const yaw = rand() * Math.PI * 2;
+          const scale = (1 + rand() * 0.7) * far * 1.2;
+          const [w, , l] = getProp(beltModel(m))?.size ?? [0, 0, 0];
+          const y = this.seat(px, pz, yaw, scale, corners(w, l)) - 0.1;
+          props.push({ id: `belt_${i}_${d0}_${c}`, kind: 'prop', model: beltModel(m), position: [px, y, pz], yaw, scale, solid: false, tint: null });
         }
       }
     });
@@ -617,11 +653,12 @@ export class BackdropVisuals {
     this.scatterLoads.push(sc.set(copies));
   }
 
-  /** A low city block past the border: a box in façade materials, its long side to the map. */
-  private cityBlock(doc: MapDocument, x: number, y: number, z: number, yaw: number, rand: () => number, far: number): void {
+  /** A low city block past the border: a box in façade materials, its long side to the map, its walls down to the ground at every corner. */
+  private cityBlock(doc: MapDocument, x: number, z: number, yaw: number, rand: () => number, far: number): void {
     const w = (8 + rand() * 10) * Math.min(1.6, far);
     const dpt = 8 + rand() * 8;
-    const h = (6 + rand() * 16) * Math.min(1.8, far);
+    const y = this.seat(x, z, yaw, 1, corners(w, dpt));
+    const h = (6 + rand() * 16) * Math.min(1.8, far) + this.drawnAt(x, z) - y;
     const paint = pick3(rand, squarePaints(doc, this.profile.paints ?? BLOCK_PAINTS, x, z));
     let uv = (a: number, b: number) => new Vector4(0, 0, a / 4, b / 4);
     let roof = uv(w, dpt);
@@ -1135,27 +1172,6 @@ function terrainRim(t: TerrainData, area: PlayArea): RimPoint[] {
 /** Every how many of the terrain's edge points the land outside goes on outwards: about every 4 m. */
 const farEvery = (t: TerrainData) => Math.max(1, Math.round(4 / t.spacing));
 
-/** The height the land outside starts from on the way from the area's middle to (x, z), a place at the area's edge: on the line between the two edge points beside it that go on outwards. */
-function rimHeightAt(t: TerrainData, area: PlayArea, x: number, z: number): number {
-  const end = terrainEnd(t);
-  const k = outTo(t.origin, end, area.centre, x, z);
-  // (Held on the grid: rounding may put the place a hair past it, where there is no height.)
-  const at = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-  const ex = at(area.centre[0] + (x - area.centre[0]) * k, t.origin[0], end[0]);
-  const ez = at(area.centre[1] + (z - area.centre[1]) * k, t.origin[1], end[1]);
-  const every = farEvery(t);
-  // Which side it is on, and where along it, in the grid's points.
-  const alongX = Math.min(ez - t.origin[1], end[1] - ez) < Math.min(ex - t.origin[0], end[0] - ex);
-  const last = (alongX ? t.cols : t.rows) - 1;
-  const along = (alongX ? ex - t.origin[0] : ez - t.origin[1]) / t.spacing;
-  const a = Math.min(Math.floor(along / every) * every, last - 1);
-  const b = Math.min(a + every, last);
-  const c = ex - t.origin[0] < end[0] - ex ? 0 : t.cols - 1;
-  const row = ez - t.origin[1] < end[1] - ez ? 0 : t.rows - 1;
-  const y = (i: number) => (alongX ? vertexY(t, i, row) : vertexY(t, c, i));
-  return y(a) + ((y(b) - y(a)) * (along - a)) / (b - a);
-}
-
 /** Where the line from `from` through (x, z) leaves a rectangle, as a share of the way to (x, z): 1 is there, 2 twice as far. */
 function outTo(min: readonly [number, number], max: readonly [number, number], from: readonly [number, number], x: number, z: number): number {
   const dx = x - from[0];
@@ -1316,6 +1332,35 @@ const ROCK_FIT: Record<string, number> = {
   [BOULDER]: 1.5, [ANGULAR]: 1.4, [OUTCROP]: 1.5, [SLAB]: 1.5, [SHARD]: 2.6, [`${SHARD}#3`]: 1.9, [SANDSTONE]: 1.6, [SPIRES]: 0.75, [PEBBLES]: 1.2, [LOG]: 1.3,
 };
 const rockFit = (model: string): number | undefined => ROCK_FIT[model] ?? ROCK_FIT[model.split('#')[0]!];
+
+/** A line of points outwards in the ground past the border: its points at the edge and farthest out, and its triangles up to the next line (their places in the index). */
+interface GroundLine {
+  inner: number;
+  outer: number;
+  first: number;
+  end: number;
+}
+
+/** What of a thing has to be in the ground: places from its middle at scale 1, the second how far up (BackdropVisuals.seat). */
+type Foot = readonly EnvVec3[];
+const corners = (w: number, l: number, up = 0): Foot => [[-w / 2, up, -l / 2], [w / 2, up, -l / 2], [w / 2, up, l / 2], [-w / 2, up, l / 2]];
+const rockFeet = new Map<string, Foot>();
+/**
+ * A rock's foot. Rocks curve in towards the ground, so these are the places all round it below which its outline (its
+ * collision's) turns in by more than 45 degrees: once they are in the ground, nobody sees the rock from below.
+ */
+function rockFoot(model: string): Foot {
+  let foot = rockFeet.get(model);
+  if (!foot) {
+    const [id, look] = model.split('#');
+    const { size: [w, h, l], shapes } = envVariant(getEnvSpecies(id!)!, look === undefined ? look : Number(look));
+    const outline = shapes.flatMap((s) => (s.kind === 'hull' ? s.points : []));
+    const lowest = (a: number) => outline.reduce((p, q) => ((q[0] - p[0]) * Math.sin(a) + (q[2] - p[2]) * Math.cos(a) > q[1] - p[1] ? q : p));
+    foot = outline.length ? [...new Set(Array.from({ length: 64 }, (_, k) => lowest((k * Math.PI) / 32)))] : corners(0.7 * w, 0.7 * l, 0.2 * h);
+    rockFeet.set(model, foot);
+  }
+  return foot;
+}
 const NEON_PAINTS: readonly string[] = ['core.pbr_glass_facade', 'core.pbr_concrete_dark'];
 
 /** Themes whose surroundings are their own, whatever the scenery past them. */

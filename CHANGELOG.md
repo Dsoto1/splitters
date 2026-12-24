@@ -16,6 +16,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: on Medium and High graphics, a drum, crate or barrier that can break lost its shadow when you were some 15 to 25 m away.
 - Fixed: light shone through the joints of shut doors (plank, arched, sliding and blast doors).
 - Fixed: on Low graphics our rocks and boulders are stone grey, as on Medium and High; they were nearly black.
+- Fixed: past a map's border, rocks, crates and buildings on a slope stand in the ground; some hung in the air, buildings by up to 7 m.
 - Fire and explosions are orange and their smoke is dark grey on every graphics level. On High they were cream, on Low and Medium the smoke was black.
 - Fixed: on a computer without a graphics card, the sky covered buildings and hills when you looked exactly along a diagonal, and the clouds were gone when you looked exactly level.
 - MapMaker is as quick after an edit as it was before the rooftop walls became solid, on maps with brick, shop, plaster, hull, glass or neon fronts.

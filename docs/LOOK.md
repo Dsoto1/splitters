@@ -273,13 +273,22 @@ both bend in the same places. It used to take a height every 4 m from the neares
 a dip it stood above the map's edge, and the sky showed under it as a thin bright line in the grass (over 10 cm on 24 of
 49 maps). Where walls or bounds reach up to 12 m past the terrain (`EDGE_STRIP`), a level strip fills what lies between;
 farther than that (the coverage map, 364 m) the land starts at the area's edge as before. The far plain and scenery keep
-their old heights; trees and blocks close by stand on the ground as drawn. Only the edge
+their old heights. Only the edge
 itself has every point; the land past it goes on from one about every 4 m, as before. It is one mesh with about 3 % more
 triangles (all 49 maps together). Water outside lies flat under every floor, so it needs none of this and is as it was.
 A coast side (Iron Coast's east and west) draws its own shore (`borderCoast.ts`), which starts on the same points in the
 same way (it stood up to 2.7 m over the map's edge before; about 2 % more triangles), and the forest's dark band behind the
 trees (`border_canopy`) comes down to the ground over its last 40 m where that forest ends at the shore. Test:
 `packages/client/test/coastEdge.test.ts`.
+
+What stands out there (trees, rocks, props, city blocks: `buildBelt`) stands on the ground as it is drawn (`drawnAt`: on the
+triangle of its mesh under the place), its foot in it all round (`seat`): for a prop and a block its four corners (a block's
+walls reach down, its roof stays as high), for a rock the places below which its outline turns in by more than 45 degrees
+(`rockFoot`). Until 2026-12-24 it stood by its middle on the curve the ground's points lie on, up to 3 m off between two of
+them: on slopes two rocks in three showed their round undersides, and half of Cinder Foundry's blocks had more than a metre
+of daylight under a corner (7 m the worst). Same things, places, turns and sizes, no more to draw, about 2 ms more as a map
+loads. Nothing leans with the slope: a flat slab on a steep one is a ledge sticking out of it. Test:
+`packages/client/test/beltGround.test.ts`.
 
 In MapMaker the land outside is drawn again when a stroke, an undo or a road has changed the edge (its heights or the
 ground it carries on with), once, as the stroke ends: 7 to 22 ms; any other edit leaves it alone. The sky and the far
