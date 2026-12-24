@@ -9,7 +9,7 @@
  * it is one structure (`withDesignJoined` joins a part drawn apart, a basement under it, into it in the same step).
  */
 import { BAY, bayKey, shiftAddress, buildingDefinition, buildingRefusal, isBuilding, isOutline, parseBay, parseEdgeKey, edgeStyleOf } from './building.ts';
-import { DESIGN_MAP, anchorBays, atAnchor, buildingsOn, copyInPlace, mergeCommand, onGroundOutside, ownLookOff, structureCopies, withCopyLook, withCopyPaint, type PlacedBuilding } from './buildTool.ts';
+import { DESIGN_MAP, anchorBays, atAnchor, buildingsOn, copyInPlace, madeAnew, mergeCommand, onGroundOutside, ownLookOff, structureCopies, withCopyLook, withCopyPaint, type PlacedBuilding } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { bringLooksCommand, looksOf, mapLooksCommand } from './mapLooks.ts';
 import { levelName, newMapDocument } from './operations.ts';
@@ -131,7 +131,7 @@ export function movedInFrame(was: DesignPlace, now: DesignPlace): [number, numbe
  */
 export function designerMap(def: Built | null, opts: { theme?: string; groundTheme?: string; timeOfDay?: number | null; map?: MapDocument; looks?: readonly SetPieceLookDef[] } = {}): DesignStart {
   const base = newMapDocument('Structure Designer');
-  const b = def && opts.map ? withCopyLook(opts.map, def).building : def?.building;
+  const b = def ? madeAnew(def, opts.map ? withCopyLook(opts.map, def).building : def.building) : undefined;
   // The structure's extent in bays (its frame), to size the ground round it and set it in the middle.
   const bays = (b?.storeys ?? []).flatMap((s) => s.bays.map(parseBay));
   const xs = bays.map((p) => p[0]);
@@ -245,7 +245,7 @@ function unpackCommands(doc: MapDocument, library: SetPieceLibrary): EditCommand
   );
   const plain = new Map(
     packed.map(({ def }): [string, Built] => {
-      const { things: _t, rev: _r, thumb: _th, ...building } = def.building;
+      const { things: _t, rev: _r, thumb: _th, ...building } = madeAnew(def);
       void _t;
       void _r;
       void _th;
@@ -377,7 +377,7 @@ export function designedStructure(doc: MapDocument, library: SetPieceLibrary = b
   // (v69; the Dress plan's bug 5: "a structure loses its look on Save") The look goes with the structure: its style,
   // Materials and paint are the building's own, and what the scratch copy still holds of its own (one pasted there from
   // a map where its look was kept) is folded in, so the structure is saved as it shows.
-  const { things: _t, rev: _r, thumb: _th, ...data } = withCopyLook(doc, b.def, library, [P]).building;
+  const { things: _t, rev: _r, thumb: _th, ...data } = madeAnew(b.def, withCopyLook(doc, b.def, library, [P]).building);
   void _t;
   void _r;
   void _th;
@@ -475,7 +475,7 @@ export function updateStructureCommand(map: MapDocument, from: Built, looks: Ite
   const copies = structureCopies(map, from.id);
   const held = isBuilding(was) ? withCopyPaint(map, was, undefined, from.building) : { building: from.building, copies };
   const next: Built =
-    held.building === from.building ? from : ({ ...from, ...buildingDefinition(from.id, from.displayName, held.building), family: from.family, category: from.category, packs: from.packs, ...(from.roles ? { roles: from.roles } : {}) } as Built);
+    held.building === from.building ? from : ({ ...from, ...buildingDefinition(from.id, from.displayName, madeAnew(from, held.building)), family: from.family, category: from.category, packs: from.packs, ...(from.roles ? { roles: from.roles } : {}) } as Built);
   const defsAfter = defsBefore!.map((d) => (d.id === from.id ? next : d));
   const commands: EditCommand[] = [{ kind: 'setSetPieceDefs', before: defsBefore, after: defsAfter }];
   if (copies.length) commands.push({ kind: 'updateSetPieces', before: copies, after: held.copies.map((p) => reseated(map.terrain, onPlinth(copyInPlace(p, was, next), was, next), next)) });

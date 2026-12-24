@@ -106,6 +106,10 @@ export const ROOF_MAX_RISE = STOREY - 0.5;
 const COURSE = 0.5;
 const SKIN = 0.25;
 const BARGE = { inset: 0.2, depth: 0.45, proud: 0.04 } as const;
+/** The lining right under a gable's or a lean-to's skin (m): its top so far inside the skin, its low end behind the skin's, its ends before the courses'. */
+const LINING = { into: 0.02, back: 0.005, proud: 0.02 } as const;
+/** How thick the last strip of a lean-to's high wall is, up to the skin (m). */
+export const ROOF_STRIP = 0.16;
 
 /** How high a roof of `kind` over a rect rises (m over its slab): the pitch over half the short span (a lean-to: all of it), capped under a storey. */
 export function roofRise(kind: 'gable' | 'hip' | 'lean_to' | 'cone', r: PlanRect): number {
@@ -121,8 +125,12 @@ export function roofRise(kind: 'gable' | 'hip' | 'lean_to' | 'cone', r: PlanRect
  * gable (the ridge along the longer side), hip (sloped on all four sides; a square one is a pyramid), lean-to (one
  * slope across the shorter span, rising to the north or east side) or cone (drawn as a stepped dome on the rect's
  * middle). Everything stays inside the rect (what collides stays in the piece's footprint).
+ *
+ * `older`: a gable or a lean-to as it was made until 2026-12-24 (building.ts deriveStored): without the lining under its
+ * skin and without the last strip of a lean-to's high wall. One saw right through the roof under the boards, by a step
+ * beside each course of the fill, and along a lean-to's whole high side.
  */
-export function roofShape(kind: 'gable' | 'hip' | 'lean_to' | 'cone', outer: PlanRect, base: number): BlockPart[] {
+export function roofShape(kind: 'gable' | 'hip' | 'lean_to' | 'cone', outer: PlanRect, base: number, older = false): BlockPart[] {
   // (A centimetre in from the outline: rounding to the millimetre never takes a corner out of the footprint.)
   const r: PlanRect = { x0: outer.x0 + 0.01, x1: outer.x1 - 0.01, z0: outer.z0 + 0.01, z1: outer.z1 - 0.01 };
   if (kind === 'cone') return dome(r, base);
@@ -141,12 +149,14 @@ export function roofShape(kind: 'gable' | 'hip' | 'lean_to' | 'cone', outer: Pla
     alongX ? block((ua + ub) / 2, y0, (va + vb) / 2, ub - ua, y1 - y0, vb - va, role) : block((va + vb) / 2, y0, (ua + ub) / 2, vb - va, y1 - y0, ub - ua, role);
   const slopeAxis: 'x' | 'z' = alongX ? 'z' : 'x';
   const hipAxis: 'x' | 'z' = alongX ? 'x' : 'z';
-  const lift = SKIN / Math.cos(Math.atan(rise / half));
+  const pitch = Math.atan(rise / half);
+  const lift = SKIN / Math.cos(pitch);
   // The fill: courses, each as wide as the slope leaves room for at its top (2 cm under the skin). A gable's and a
   // lean-to's show at their ends (and a lean-to's on its high side): wall there, so they take the walls' material
   // (MapMaker 3.0); a hip's are all under its skin and keep the roof's.
   const fill: BlockRole = hip ? 'roof' : 'stone';
   const n = Math.ceil(rise / COURSE - 1e-6);
+  let filled = base;
   for (let k = 0; k < n; k++) {
     const yb = base + k * COURSE;
     const yt = Math.min(base + (k + 1) * COURSE, base + rise);
@@ -156,6 +166,7 @@ export function roofShape(kind: 'gable' | 'hip' | 'lean_to' | 'cone', outer: Pla
     const [ua, ub] = hip ? [u0 + inset, u1 - inset] : [u0 + BARGE.inset / 2, u1 - BARGE.inset / 2];
     if (vb - va < 0.1 || ub - ua < 0.1) continue;
     out.push(box(ua, ub, va, vb, yb, yt, fill));
+    filled = yt;
   }
   // The skin: a tilted slab on each slope (a hip's in strips, each as long as the face is wide at its top).
   const strips = hip ? 4 : 1;
@@ -163,7 +174,7 @@ export function roofShape(kind: 'gable' | 'hip' | 'lean_to' | 'cone', outer: Pla
   for (const face of faces) {
     for (let j = 0; j < strips; j++) {
       // (A lean-to's high edge is the outline: its slab ends short of it by what its thickness reaches past its top line.)
-      const fb = j === strips - 1 && lean ? 1 - (SKIN * Math.sin(Math.atan(rise / half))) / half : (j + 1) / strips;
+      const fb = j === strips - 1 && lean ? 1 - (SKIN * Math.sin(pitch)) / half : (j + 1) / strips;
       const fa = j / strips;
       const va = face.from + face.dir * half * fa;
       const vb = face.from + face.dir * half * fb;
@@ -191,7 +202,7 @@ export function roofShape(kind: 'gable' | 'hip' | 'lean_to' | 'cone', outer: Pla
     // Barge boards along each sloped end, over the courses' steps.
     for (const u of [u0 + BARGE.inset / 2, u1 - BARGE.inset / 2]) {
       for (const face of faces) {
-        const f = lean ? 1 - (BARGE.depth * Math.sin(Math.atan(rise / half))) / half : 1;
+        const f = lean ? 1 - (BARGE.depth * Math.sin(pitch)) / half : 1;
         const top = base + rise * f + lift + BARGE.proud;
         out.push(slopeSlab(P(u, base + lift + BARGE.proud, face.from), P(u, top, face.from + face.dir * half * f), BARGE.inset, BARGE.depth, slopeAxis, 'trim'));
       }
@@ -204,6 +215,22 @@ export function roofShape(kind: 'gable' | 'hip' | 'lean_to' | 'cone', outer: Pla
     const um = (u0 + u1) / 2;
     out.push(box(um - ridge / 2, um + ridge / 2, vm - 0.16, vm + 0.16, base + rise + lift - 0.08, base + rise + lift + 0.1, 'trim'));
   }
+  if (hip || older) return out;
+  // (2026-12-24, GABLE-STEPS) The lining: a slab of the wall's material under each slope's skin, as deep as the courses'
+  // steps go (a course under 10 cm wide is left out), so that nothing is open beside or over them. It shows at the ends as a
+  // band under the boards and closes the eaves under the skin's lower edge. Last, so the other parts keep the numbers their
+  // paint is held by. (Not courses that reach up into the skin: the level is drawn a hair behind what stands on it, by a
+  // pixel's depth on a slope (LEVEL_DEPTH_BIAS), and from 20 m on what lies 3 cm under a roof's top shines through it.)
+  const [sin, cos, tan] = [Math.sin(pitch), Math.cos(pitch), rise / half];
+  const deep = COURSE * cos + 0.1 * sin + LINING.into;
+  // Its low end stays inside the roof slab it reaches into, 5 cm from the ceiling under that; on a flat slope it starts further up.
+  const low = Math.max((SKIN - LINING.into) * sin + LINING.back * cos, (deep * cos - (BUILD_SLAB - 0.05) - LINING.into / cos) / tan);
+  // At a ridge the two cross, as the skins do. On a lean-to's high side it stops inside the wall.
+  const high = lean ? half - deep * sin - 0.01 : half;
+  const at = (v: number): number => base + LINING.into / cos + v * tan;
+  const um = (u0 + u1) / 2;
+  for (const face of faces) out.push(slopeSlab(P(um, at(low), face.from + face.dir * low), P(um, at(high), face.from + face.dir * high), u1 - u0 - BARGE.inset + 2 * LINING.proud, deep, slopeAxis, fill));
+  if (lean) out.push(box(u0 + BARGE.inset / 2, u1 - BARGE.inset / 2, v1 - ROOF_STRIP, v1, filled, base + rise, fill));
   return out;
 }
 
