@@ -29648,7 +29648,7 @@ async function cardAboveVote(page, w, h, who = '') {
         return c;
       }));
       const [r, foot] = [card.getBoundingClientRect(), card.querySelector('.mp-actions').getBoundingClientRect()];
-      const seen = [box.querySelector('h4'), ...list.children, card.querySelector('.mp-gain'), card.querySelector('.mp-lvl'), up].map((e) => e.getBoundingClientRect());
+      const seen = [box.querySelector('h4'), ...list.children, card.querySelector('.mp-result'), card.querySelector('.mp-gain'), card.querySelector('.mp-lvl'), up].map((e) => e.getBoundingClientRect());
       out[n] = seen.every((c) => c.height > 0 && c.top >= r.top && c.bottom <= foot.top + 0.5 && c.left >= r.left && c.right <= r.right) && list.lastElementChild.getBoundingClientRect().bottom <= next.getBoundingClientRect().top + 0.5
         || { foot: Math.round(foot.top), next: Math.round(next.getBoundingClientRect().top), ends: seen.map((c) => Math.round(c.bottom)) };
     }
@@ -29660,7 +29660,7 @@ async function cardAboveVote(page, w, h, who = '') {
     next.hidden = nextWas[0];
     return out;
   });
-  check(news[1] === true && news[5] === true, `${who}${w}×${h}: one new thing and five are whole on the card, with your XP, level and level-up, above its choices and clear of the Next line (${JSON.stringify(news)})`);
+  check(news[1] === true && news[5] === true, `${who}${w}×${h}: one new thing and five are whole on the card, with how it ended, your XP, level and level-up, above its choices and clear of the Next line (${JSON.stringify(news)})`);
   // Every number's name stays in its own tile, with a wave mode's as well ("Waves survived" ran into the next one).
   const names = await page.evaluate(() => {
     const stats = document.querySelector('#match-progress .mp-stats');
