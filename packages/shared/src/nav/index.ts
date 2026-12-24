@@ -14,7 +14,9 @@ import { topAt, type Aabb, type OBox } from '../sim/scenarioDefs.ts';
 import { simProfile } from '../sim/profile.ts';
 import { hypot } from '../math.ts';
 import { auditNavigation, edgesOf, polyShapes, reachSet, routeComponents, trapExits, type AuditOptions, type FallOptions } from './audit.ts';
+import { knownNavIssue } from './auditKnown.ts';
 import { overDrops, PARKOUR_AREA, parkourLinks, type HintJump, type ParkourLink } from './parkour.ts';
+import { tightStarts } from './tightStarts.ts';
 import { generateSolo, LOW_AREA, TREAD_CLEARANCE, TREAD_DEPTH, type LowHeadroom, type NavCarve, type NavFloor, type NavTread, type SoloIntermediates } from './solo.ts';
 import { windingTreads } from './winding.ts';
 
@@ -2116,7 +2118,8 @@ function linkPairs(nav: NavWorld, links: readonly { start: Vec3; end: Vec3 }[]):
  * all spawns must reach each other, otherwise bots (and players) get stranded.
  *
  * With `physics` (the level's colliders) ziplines are checked too: cable and riders clear of the level, ground to grab
- * them from and to land on, and both ends on ground the navmesh reaches; and spawn points inside something solid.
+ * them from and to land on, and both ends on ground the navmesh reaches; and spawn points inside something solid (with
+ * `audit` also those a large body gets stuck at: tightStarts.ts).
  * With `audit` (the map's fall rules: sim/mapNav.ts dropOptions) the navigation audit (audit.ts) replaces the
  * reachability checks from the first spawn: traps, spawn points, objectives and pickups cut off, from every polygon.
  * `official` (maps/: validate-map, the all-maps test) makes its findings and blocked spawn points errors; creators in
@@ -2168,9 +2171,20 @@ export function validateNavigation(map: MapDocument, nav: NavWorld, physics?: Ph
   if (physics) {
     // A spawn point inside something solid (a tile's stairs, a wall, a prop): whoever spawns there can't move. (Sandfall
     // Colosseum's spawn_269 stood in the stand's steps: a bot spawned there stood all match.)
+    const inside = new Set<string>();
     for (const s of spawns) {
       if (!physics.boxClear({ x: s.position[0], y: s.position[1] + 1, z: s.position[2] }, { x: 0.25, y: 0.5, z: 0.25 })) {
+        inside.add(s.id);
         issues.push({ severity: audit?.official ? 'error' : 'warning', code: 'spawn.blocked', message: `spawn ${s.id} is inside something solid: whoever spawns there can't move`, targetId: s.id });
+      }
+    }
+    // And one so close to something solid (the match's own things too, a breakable desk or crate) that a large body
+    // starts inside it and gets off in hardly any direction. (Only where the world was made for these checks: a
+    // match's own stays as it is.)
+    if (audit) {
+      for (const t of tightStarts(physics, spawns.filter((s) => !inside.has(s.id)), audit.solids, audit.blockers)) {
+        const known = audit.official ? knownNavIssue(map.metadata.id, 'spawn.tight', null, t.id) : null;
+        issues.push({ severity: audit.official && !known ? 'error' : 'warning', code: 'spawn.tight', message: `spawn ${t.id} is too close to something solid: a large character gets stuck there${known ? ` (known: ${known})` : ''}`, targetId: t.id });
       }
     }
     issues.push(...ziplineClearanceIssues(map.entities, physics));

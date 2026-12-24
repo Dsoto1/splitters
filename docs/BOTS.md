@@ -662,6 +662,12 @@ the causes, each fixed where it starts:
   there stood all match (300 s). Moved in MapMaker; validate-map and MapMaker now warn (`spawn.blocked`: the spawn
   point's middle is inside a collider). 26 spawn points on 18 maps are inside collision by that check, most against
   or in a wall the body is pushed out of (HANDOFF lists them).
+- **A start that holds a large body** (Reactor's `spawn_065`, lane B's JAM-SPOTS, 2026-12-24): the point's middle is
+  free, but it stands between the pedestals of a control desk, 0.8 m apart, and a large bot stood there for 109 s.
+  `spawn.tight` (`nav/tightStarts.ts`) asks where a large body doesn't fit, with the match's own things there too
+  (breakable props, moving blocks, panes, breakable walls), whether at least three of sixteen ways lead it off;
+  walked, because a body with its side in a wall slides off it. A warning in MapMaker, an error in `validate-map` and
+  the all-maps test for our own maps; Reactor's is on the known list. The hub's check of community maps doesn't ask it.
 - **Doors shut to the bot.** A route through a door no button opens for the bot's team emptied its path: Fernwood
   Moon's Garrison spawns inside its bunker, and the shortest way out is the blast door only the attackers open; its
   own rear door was a few steps away. Doors and path-blocking walls are now navmesh flags (`markOpenings`, the

@@ -4,6 +4,7 @@ import type { ValidationIssue } from '../map/validate.ts';
 import { hypot, type Vec3 } from '../math.ts';
 import { PLAYER } from '../sim/constants.ts';
 import type { PhysicsWorld } from '../sim/physics.ts';
+import type { OBox } from '../sim/scenarioDefs.ts';
 import { crossable } from './crossable.ts';
 import type { NavGraph, NavWorld } from './index.ts';
 import { knownNavIssue } from './auditKnown.ts';
@@ -533,6 +534,8 @@ export interface NavAudit {
 }
 
 export interface AuditOptions extends FallOptions {
+  /** What else the scenario adds that a body can't pass (DropOptions.blockers): the start points' check walks with it there. */
+  blockers?: readonly OBox[];
   /** Official maps (maps/): the audit's findings are errors; for creators in MapMaker, warnings. */
   official?: boolean;
   /** The audit already made (validateNavigation reports its issues instead of auditing again). */

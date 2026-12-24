@@ -19,6 +19,8 @@ const KNOWN: readonly KnownNavIssue[] = [
   { map: 'skyward', code: 'nav.trap', near: [0, 8.1, 32], why: 'the railgun perch: a pad up, no way back, as the map says' },
   { map: 'skyward', code: 'nav.trap', near: [-40, 4.1, 0], why: 'the plasma gun tower (x -40): a pad up, no way back, as the map says' },
   { map: 'skyward', code: 'nav.trap', near: [40, 4.1, 0], why: 'the disc launcher tower (x 40): a pad up, no way back, as the map says' },
+  // Start points stay where they are until their map's own next edit (2026-12-24).
+  { map: 'reactor', code: 'spawn.tight', id: 'spawn_065', why: 'it stands between the pedestals of a control desk; on the list for the map\'s next edit' },
 ];
 
 /** Why a finding on an official map is left as it is, or null when it isn't known (an error). */

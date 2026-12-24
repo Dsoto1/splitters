@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker's check names a start point where a large character gets stuck, between the legs of a desk or in a gap narrower than it is.
 - Fixed: bots that hop over a sill or a low wall no longer turn back in mid-air.
 - Fixed: bots that drop off a roof no longer stop on its curb, right over where they wanted to land.
 - Fixed: bots get off roofs with battlements (gothic and collegiate stone, desert fronts) over the wall, as a player does; a player up there no longer counts as out of play.
