@@ -28,6 +28,14 @@ The walls, windows, doors and lamps are those of the approved draft, except thes
 - Three porches (gable house, long house, rectory) had a post right in front of the front door. It is two posts now, one on either side, 2.4 m apart in the
   clear: one runs straight out, and one sees through the door.
 - The iron fence beside the old red church stood up to half a metre too deep in the lawn. It stands on its stone foot again, as today.
+- The health centre's green cross stood in the cornice over each main door, half of it behind the moulding. It hangs in the gable at either end now, clear of it.
+- Three oaks stand 2 to 4 m further off: one grew through the end of the farmhouse's new porch roof, two reached over the eaves of the cottage and the long house.
+- **The old church's pews stand 1.8 m apart, eight rows a side instead of fourteen.** The rows of the approved draft were 0.33 m apart and nobody could get in, which is what the
+  owner found in the chapel on 24 December. Now one can walk every row, an aisle runs along each wall, and a way leads across from one side door to the other.
+
+| Sheet | What it shows |
+|---|---|
+| [14-church-inside.jpg](14-church-inside.jpg) | the old red church inside, as approved and as it is now: from the door, from the altar and between two rows on High, from the door on Low |
 
 **The roof ends, before and after.** Under the white boards of the gables small notches stood open, dark on High and white on Low where the sun fell in:
 daylight, because the Build tool's roofs end in steps wider than their boards. Lane A closed them on 24 December (`wip/tools-batch`, `6e6dc73b6`): under
@@ -37,8 +45,8 @@ each slope lies a lining of the wall's own material, two blocks a roof. The buil
 |---|---|---|
 | [11-roof-ends-high.jpg](11-roof-ends-high.jpg) | [12-roof-ends-low.jpg](12-roof-ends-low.jpg) | farmhouse, cottage, long house, gable house and health centre, right under the roof's end and from further off |
 
-Ten roofs have twenty ends. I looked at seventeen from the ground, near and far, old beside new, on High and Low: none stands open any more. Two can hardly be
-seen from the ground (the east ends of the belfry and of the rectory) and get a picture from the air; the last lies inside the farmhouse's other roof. Of 100,802
+Ten roofs have twenty ends. I looked at seventeen from the ground, near and far, old beside new, on High and Low, and at three from the air (the east ends of
+the belfry and of the rectory, the gable house's north end): none stands open any more. Of 100,802
 level shots along the ten ridges none goes through under a roof (5,152 did before). The outside sheets above are taken with the closed ends.
 
 Left, and small: right under a whitewashed end a line as thin as a hair shows along the lining's lower edge ([13-seam-high.jpg](13-seam-high.jpg)). The lining
