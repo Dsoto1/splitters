@@ -138,4 +138,26 @@ describe('a bot on a thing with its way on the floor beneath', () => {
     expect(Math.hypot(bot.move.pos.x + 7.41, bot.move.pos.z - 44.96), `stuck ${bot.bot.stuckCount}`).toBeGreaterThan(6);
     m.destroy();
   }, 120000);
+
+  it('steps down first with a door button in mind, too', () => {
+    // The button's plan holds for up to 20 s and came first: the bot stayed up there as long as that.
+    const door = { min: { x: 900, y: 0, z: 900 }, max: { x: 901, y: 3, z: 901 } };
+    const off: number[] = [];
+    const { m, bot } = play(map(), { x: -7.41, y: 1.7, z: 44.96 }, 15, 'core.boglurker', (mm, b, t) => {
+      const brain = b.bot;
+      if (!t) {
+        const hill = mm.map.entities.find((e: Any) => e.kind === 'hill').position;
+        const think = brain.think.bind(brain);
+        // (Somewhere on its way there is a shut door, and this is the button that opens it.)
+        brain.think = (view: Any, ...rest: Any[]) => {
+          brain.pressPlan = { stand: { x: hill[0], y: hill[1], z: hill[2] }, face: { x: hill[0], y: hill[1] + 1, z: hill[2] }, until: view.tick + 1200, door };
+          return think(Object.assign(Object.create(view), { blockers: [...(view.blockers ?? []), door] }), ...rest);
+        };
+      }
+      if (b.move.grounded && b.move.pos.y < 0.5) off.push(t / TICK_RATE);
+    });
+    expect(bot.bot.pressPlan).not.toBeNull();
+    expect(off[0] ?? 99, `stuck ${bot.bot.stuckCount} at ${JSON.stringify(bot.move.pos)}`).toBeLessThan(6);
+    m.destroy();
+  }, 120000);
 });
