@@ -176,3 +176,35 @@ whole standing (eye at -0.785) and at 27 heights up through the range of a jump 
 by the script it is whole at -0.785, -0.7, -0.65, -0.55, -0.45 and -0.3 and shows the square at -0.609 alone, which is the height every picture
 above was taken from. Bots, seed and the made clock make no difference. It isn't ground above the road either: at that spot the road
 lies 15 cm over the ground (-2.14 against -2.29). Why that one height does it isn't known; an oddity of the software renderer is likely, not shown.
+
+## Both seat orders, each switch alone and together (01:05 UTC, 24 December; asked by GPT)
+
+`seat-orders.mjs`, cce8d1741, High, two players far apart (A and B, then changed over), one frozen frame a case; noon and a low sun turned by hand;
+software. Whole frame, draws. The distance rule (`seatdepth`) works inside the seat rule (`seatcasters`), so it can't be on alone.
+
+| | all off | seat rule | + distance | trees alone | all on |
+|---|---:|---:|---:|---:|---:|
+| St. Jasper's, noon, A then B | 2,344 | 1,264 | 1,247 | 2,344 | 1,247 |
+| noon, B then A | 2,129 | 1,167 | 1,141 | 2,284 | 1,226 |
+| low sun, A then B | 2,341 | 1,401 | 1,401 | 2,341 | 1,401 |
+| low sun, B then A | 2,134 | 1,269 | 1,269 | 2,311 | 1,379 |
+| Sunstone Crag, noon, A then B | 2,047 | 1,188 | 1,168 | 2,091 | 1,191 |
+| noon, B then A | 2,063 | 1,201 | 1,173 | 2,063 | 1,173 |
+| low sun, A then B | 2,048 | 1,277 | 1,277 | 2,092 | 1,303 |
+| low sun, B then A | 2,066 | 1,297 | 1,297 | 2,066 | 1,297 |
+| Market Town, noon, A then B | 1,379 | 1,026 | 1,007 | 1,426 | 1,057 |
+| noon, B then A | 1,325 | 981 | 961 | 1,391 | 1,021 |
+
+(Sunstone's low sun from a second run: in the first the draws of the same state differed between two looks. Market Town's low sun was cut off by the time
+limit and not made.) The same state drawn again: 0 pixels changed, everywhere.
+
+**What changes in the picture** (pixels by more than 8 levels, of 518,400 a view). Player 1's view: nothing by the seat rule or the distance rule; up
+to 93 by the trees. Player 2's view:
+- **Distance rule: 0 in all ten cases.**
+- **Trees:** 0 where player 2 isn't by them; 84,000 on St. Jasper's road under the low sun, 12,950 on Market Town at noon, about 600 on Sunstone Crag.
+- **Seat rule: 0 to 290 at noon, 12 to 1,976 under the low sun. So it isn't without a trace, as the pages above say of their frames.** Looked at
+  (`orders.jpg`, `seat-orders2.mjs`): edges of tree shadows, and a few places a shade lighter. The largest place on each map, traced by putting left-out casters
+  back: a tree's ready-made shadow shape. Each kind of tree has two, full detail for the near parts and a light one for the far part (`envShadowSets`). Without the rule
+  both were drawn into every part of player 2's shadow, one over the other; with it each goes only where it belongs, as in player 1's.
+- **It brings player 2 to what player 1 sees.** Sunstone Crag, low sun, the same spot seen by each: of the 621 pixels the rule changes at B, 524 differed
+  from player 1's picture without it and 24 with it; of the 330 at A, 304 and 90. Not every changed pixel was traced.
