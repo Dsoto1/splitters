@@ -101,6 +101,22 @@ describe('a place where a bot jams again and again', () => {
     for (const [x, z] of [[6, 15.3], [6, 18], [6, 20.7], [7.4, 18], [4.6, 17]] as [number, number][]) expect(b.jams.some((j: Any) => Math.hypot(j.pos.x - x, j.pos.z - z) < j.r), `${x}, ${z}`).toBe(true);
     m.destroy();
   });
+
+  it('a large body whose way round goes under a low roof knows it has to duck there', () => {
+    const { m, bot } = play(yard([]), { x: 6, y: 0, z: 4 }, 0.1, 'core.boglurker');
+    const b = bot.bot as Any;
+    const me = { x: 6, y: 0, z: 12 };
+    const to = { x: 6, y: 0, z: 30 };
+    for (const low of [true, false]) {
+      b.jams = [{ pos: { x: 6, y: 0, z: 18 }, r: 2, until: m.tick + 100 }];
+      b.lowRoute = !low;
+      const round = [me, { x: 20, y: 0, z: 18 }, to];
+      const view = { tick: m.tick, self: { pos: me, size: 1.18 }, nav: { findPathClear: () => round, lastLow: low } };
+      expect(b.pastJams(view, to, [me, to])).toBe(round);
+      expect(b.lowRoute).toBe(low);
+    }
+    m.destroy();
+  });
 });
 
 describe('a bot on a thing with its way on the floor beneath', () => {
