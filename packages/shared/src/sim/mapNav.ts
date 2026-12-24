@@ -39,7 +39,7 @@ function scenarioBlockers(map: MapDocument): OBox[] {
 
 /**
  * The tops of the map's crumbling floors and trapdoors, for the navmesh's build (nav/solo.ts `goes`), each with the turn
- * (0 or 1) that sets it apart from the floors it touches.
+ * (0 to 3) that sets it apart from the floors it touches.
  */
 export function floorsThatGo(map: MapDocument): NavFloor[] {
   const ids = new Set<string>();
