@@ -7,6 +7,7 @@
 // tools/perf/client-perf.mjs, 14 starts, the six fullest beds from 9 m, three looks into the sun, two starts at water.
 // TIME=1 takes the time of scene.render() instead, the browser's draw calls left empty (so: the engine's own work on the processor, not the
 // graphics chip's), narrow and wide in turns, ten rounds of 80 pictures a place. Nothing else may run beside it.
+// WHO=1 names what else differs between two readings of a place (things that move come and go by themselves).
 // SHOTS=<folder> takes pictures instead: at each place as it is, with wide squares, and as it is again (what differs by itself), the wind held.
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -48,6 +49,19 @@ function setUp(factor) {
       t.render = function (...a) { const was = pass; pass = t.name.replace(/[0-9]+/g, '#'); try { return render.apply(this, a); } finally { pass = was; } };
     }
   };
+  // WHO=1: which mesh each draw belongs to, by pass (draws and triangles), for one picture.
+  S.count = 0;
+  let proc = Object.getPrototypeOf(scene.meshes.find((x) => x._processRendering && x.constructor.name.length && Object.prototype.hasOwnProperty.call(Object.getPrototypeOf(x), '_processRendering')) ?? {});
+  if (proc._processRendering) {
+    const real = proc._processRendering;
+    proc._processRendering = function (...a) {
+      if (!S.who) return real.apply(this, a);
+      const d = Object.values(now).reduce((x, n) => x + n, 0), t = Object.values(tris).reduce((x, n) => x + n, 0), out = real.apply(this, a), k = `${pass} ${this.name}`, w = (S.who[k] ??= [0, 0]);
+      w[0] += Object.values(now).reduce((x, n) => x + n, 0) - d;
+      w[1] += Math.round(Object.values(tris).reduce((x, n) => x + n, 0) - t);
+      return out;
+    };
+  }
   const setCamera = view.setCamera.bind(view);
   view.setCamera = (eye, yaw, pitch, fov, roll) => (S.pose ? setCamera(S.pose.eye, S.pose.yaw, S.pose.pitch, S.pose.fov, 0) : setCamera(eye, yaw, pitch, fov, roll));
   scene.particlesEnabled = false;
@@ -57,10 +71,13 @@ function setUp(factor) {
     for (const x of scene.meshes) if (x.isEnabled(false) && (x.renderingGroupId === 1 || /^(gv_|sc_flame)/.test(x.name))) x.setEnabled(false);
     now = {};
     tris = {};
+    if (S.who) S.who = {};
   });
   scene.onAfterRenderObservable.add(() => {
     S.frames.push({ draws: Object.values(now).reduce((a, n) => a + n, 0), tris: scene.getActiveIndices() / 3, passes: now, by: tris });
     if (S.frames.length > 200) S.frames.splice(0, 100);
+    S.count++;
+    if (S.who) S.whoWas = S.who;
   });
   const proto = Object.getPrototypeOf(view.environment), { update, batch } = proto, one = (e, g) => e.loaded.get(g.file)?.levels.length === 1;
   proto.update = function (...a) { S.all.add(this); return update.apply(this, a); };
@@ -184,6 +201,24 @@ for (const arg of maps) {
     await browser.close();
     continue;
   }
+  if (process.env.WHO) {
+    for (const v of views) {
+      await page.evaluate(look, v);
+      const seen = [];
+      for (const wide of [false, true, false]) {
+        await page.evaluate((w) => window.__sq.swap(w), wide);
+        const r = await read();
+        seen.push({ r, who: await page.evaluate(() => new Promise((done) => { const S = window.__sq; S.who = {}; const n = S.count; const wait = () => (S.count > n + 1 ? (done(S.whoWas), (S.who = null)) : setTimeout(wait, 10)); wait(); })) });
+      }
+      const sum = (who, flowers) => Object.entries(who).filter(([k]) => /flower|grass|fern|pebbles|agave|eelgrass/.test(k) === flowers).reduce((a, [, [d, n]]) => [a[0] + d, a[1] + n], [0, 0]);
+      console.log(`${id}, ${quality}, ${v.name}: draws ${seen.map((s) => s.r.draws).join(' -> ')}, triangles ${seen.map((s) => s.r.tris).join(' -> ')} (narrow, wide, narrow again)`);
+      console.log(`  hand-set plants with one level: ${seen.map((s) => sum(s.who, true).join(' draws, ')).join(' -> ')} triangles; all else: ${seen.map((s) => sum(s.who, false).join(' draws, ')).join(' -> ')}`);
+      const keys = [...new Set(seen.flatMap((s) => Object.keys(s.who)))].filter((k) => !/flower|grass|fern|pebbles|agave|eelgrass/.test(k)), gap = (k) => Math.max(...seen.map((s) => s.who[k]?.[1] ?? 0)) - Math.min(...seen.map((s) => s.who[k]?.[1] ?? 0));
+      for (const k of keys.filter((k) => gap(k) > 0).sort((a, b) => gap(b) - gap(a)).slice(0, 8)) console.log(`    else: ${k}: ${seen.map((s) => (s.who[k] ?? [0, 0]).join(' draws, ')).join(' -> ')}`);
+    }
+    await browser.close();
+    continue;
+  }
   if (process.env.SHOTS) {
     await page.addStyleTag({ content: '#hud, #pause, #crosshair, #countdown, #loading-screen, #toast, .toast { display: none !important; }' });
     await page.evaluate(() => { for (const e of window.__sq.all) Object.defineProperty(e.materials.wind, 'time', { get: () => 0, set: () => {} }); window.__count = false; });
@@ -191,7 +226,7 @@ for (const arg of maps) {
       await page.evaluate(look, v);
       for (const [n, wide] of [['now', false], ['wide', true], ['again', false]]) {
         await page.evaluate((w) => window.__sq.swap(w), wide);
-        const r = await read();
+        const r = await read(2);
         await page.screenshot({ path: `${process.env.SHOTS}/${id}-${quality}-${v.name.replace(/[^a-z0-9]+/gi, '_')}-${n}.png`, timeout: 180000 });
         console.log(`${id}, ${quality}, ${v.name}, ${n}: ${r.draws} draws, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
       }
