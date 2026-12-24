@@ -14,8 +14,6 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in matches of more than 24, a fighter killed behind you left no body; it lies there when you turn round.
 - Furnished rooms are lighter to draw: furniture that can break is drawn together with the rest of its room until it breaks.
 - Fixed: on Medium and High graphics, a drum, crate or barrier that can break lost its shadow when you were some 15 to 25 m away.
-- Fixed: in Match Setup a press on the map's "i", its fit sign or Filter did nothing right after that window had been shut, on a slow computer.
-- Fixed: a controller that shut Change Mode and opened it again at once, on a slow computer, steered the page beneath it.
 - Fixed: light shone through the joints of shut doors (plank, arched, sliding and blast doors).
 - Fixed: on Low graphics our rocks and boulders are stone grey, as on Medium and High; they were nearly black.
 - Fire and explosions are orange and their smoke is dark grey on every graphics level. On High they were cream, on Low and Medium the smoke was black.
