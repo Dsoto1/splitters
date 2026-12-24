@@ -15,10 +15,21 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in Match Setup a press on the map's "i", its fit sign or Filter did nothing right after that window had been shut, on a slow computer.
 - Fixed: a controller that shut Change Mode and opened it again at once, on a slow computer, steered the page beneath it.
 - Fixed: light shone through the joints of shut doors (plank, arched, sliding and blast doors).
+- MapMaker is as quick after an edit as it was before the rooftop walls became solid, on maps with brick, shop, plaster, hull, glass or neon fronts.
+- A match on a big map starts sooner: finding the seams where lines of sun would come through walls takes less than half as long. Rooms look the same.
+- Fixed: from the second match on the same map on, bots on a ledge of Express Lobby's lift shafts knew only one way of their ladder, and climbed up for a goal below them.
+- Fixed: with "Your team" on the second team or on Random, players at one screen could start against each other. They start together now, as long as their side has room.
+- Fixed: in Match Setup a press on the map's "i", its fit sign or Filter did nothing right after that window had been shut, on a slow computer.
+- Fixed: a controller that shut Change Mode and opened it again at once, on a slow computer, steered the page beneath it.
+- Fixed: bots no longer walk into the void after hopping over the jump pad they meant to take.
+- Fixed: bots taking cover behind a parked vehicle walk round it, instead of pushing against its other side.
+- A parked, empty Troop Buggy stays where it was left: on a gentle slope it used to slide away sideways for as long as the match ran.
 - Signed in while our server can't be reached: your level and everything you unlocked stay, instead of showing as a new player's until the next visit.
 - A Story mission won without a connection reaches your account as soon as there is one again, so your other devices have the next mission too.
 - Custom Match has a new look: the map you picked stands large over the maps to choose from, the setup beside them in four tabs, and Change Mode opens a page with all thirteen modes: how each is won, the maps that play it, how a locked one opens. On a phone held upright it is one page to scroll, with Start Match always at hand. Everything you could set before is still there; Spectate is a box to tick now.
 - King of the Hill: bots hold a hill from places round it when something solid stands on its middle, instead of pushing against it (St. Jasper's flagpole, Atomic Court, Halcyon Station).
+- Fixed: bots no longer stand waiting at a bridge whose plank has crumbled when there is another way round.
+- Fixed: climbing onto a wall that leans a little towards you stopped halfway when you stood right at it.
 - Fixed: "Sentry up" and "… is full on your team" were shown to every player; now only to the one who built or asked.
 - Fixed: the flash and the bullet streaks of a Heavy MG Turret and of the Gun Buggy's roof gun leave the gun's own barrel, for everyone looking on. They came out of the gun in the gunner's hands.
 - New weapon: the Barrier Foam Cannon, a map pickup. It fires a glob of foam that swells into a waist-high wall and stops every shot, yours too, until somebody shoots it to pieces.
@@ -43,6 +54,9 @@ made only on a commit that passed CI on a check branch.
 - Split screen: the other players' scopes have the first player's distance marks and each gun's own reticle.
 - Fix: with several players on one screen, Player 1's health and objective markers stay inside their own view, and a scope's range marks fit the view.
 - Four players on one screen: the clock, scores, players alive, the objective and the match's news stand once where the four views meet. Each view keeps a badge with the player's part (Rescue, Guard, their team), small health and rounds, and their own prompts and notices.
+- Fixed: in MapMaker, a house with a gable or lean-to roof is closed under the boards at its ends, and a lean-to along its high side. One could look and shoot right through the roof there. A house already on a map is closed by the next change to it.
+- Fixed: MapMaker names the key players press for doors, vehicles, hostages and ziplines: F, or the one you chose in Options. It still said E, which leans now.
+- Fixed: MapMaker's palette shows every prop from its front. Boards, clocks, pictures, cupboards, wardrobes, washing machines and many more showed their back or their rim.
 - Fixed: in MapMaker, a picked Style Pack's name can be read, in full when pointed at: Use theme stands under it now, not beside it. In a narrow window, This mode only above the cards is no longer cut off.
 - Fixed: in MapMaker, taking a prop from Dress → Props no longer pushes the cards down under the pointer. Randomise stands above them from the start.
 - Fixed: in MapMaker, a count of one reads as one: "the mover and the part it carries", "Settled 1 prop", "1 thing on it". They said "the 1 parts", "1 props", "1 things".

@@ -12,26 +12,28 @@ beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 // worst spot. Now cover is never under a still hull and the way to a spot beside one goes round it.
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-it("bots in a TDM on Sky Islands don't push against the skyfighter parked on the west island", () => {
+/** Stuck events beside the parked hull in the first three minutes of `seed`, and how many of them against it (a body's width off, nothing between). */
+function pushes(seed: number): { beside: number; against: number } {
   const map = loadMap(readFileSync(new URL('../../../maps/sky_islands.json', import.meta.url), 'utf8'));
   if (!map.ok) throw new Error('Sky Islands does not load');
   const setup = normalizeSetup({ map: 'sky_islands', mode: 'core.tdm', bots: 7, scoreAuto: true, timeAuto: true }, playableModes(map.map))!;
   const { rules, fill } = rulesFromSetup(setup, map.map);
-  const match = new Match(map.map, rules, 1);
+  const match = new Match(map.map, rules, seed);
   const dealer = new ProfileDealer();
   for (let i = 0; i < fill; i++) match.addBot(`bot${i}`, dealer.deal(match.nextBotTeam()), BOT_DIFFICULTIES.normal, true);
   const m = match as Any;
   const fighter = (m.mounts as Any[]).find((x) => x.def.id === 'skyfighter' && x.pos.x < 0)!;
   // A stuck event (brain.ts checkStuck: pushing a second and moving under 0.6 m) within 1.5 m of the parked hull's sides.
-  const beside = (p: Any) => {
+  const beside = (p: Any, off = 1.5) => {
     if (Math.hypot(fighter.vel?.x ?? 0, fighter.vel?.z ?? 0) > 1) return false;
     const c = Math.cos(fighter.yaw);
     const s = Math.sin(fighter.yaw);
     const dx = p.x - fighter.pos.x;
     const dz = p.z - fighter.pos.z;
-    return Math.abs(dx * c - dz * s) < fighter.def.half[0] + 1.5 && Math.abs(dx * s + dz * c) < fighter.def.half[2] + 1.5 && Math.abs(p.y - fighter.pos.y) < 1.5;
+    return Math.abs(dx * c - dz * s) < fighter.def.half[0] + off && Math.abs(dx * s + dz * c) < fighter.def.half[2] + off && Math.abs(p.y - fighter.pos.y) < 1.5;
   };
   let stuck = 0;
+  let against = 0;
   for (const c of m.combatants()) {
     if (!c.bot) continue;
     const b = c.bot as Any;
@@ -40,12 +42,21 @@ it("bots in a TDM on Sky Islands don't push against the skyfighter parked on the
       const before = b.stuckCount;
       const r = check(view, moving);
       if (b.stuckCount > before && beside(view.self.pos)) stuck++;
+      if (b.stuckCount > before && beside(view.self.pos, 0.47)) against++;
       return r;
     };
   }
   for (let t = 0; t < 60 * 180; t++) match.step();
-  expect(stuck).toBeLessThanOrEqual(STUCK_MOST);
-}, 300000);
+  match.destroy();
+  return { beside: stuck, against };
+}
 
-/** Stuck events beside the hull in the first three minutes of seed 1: 23 before, 3 now. */
-const STUCK_MOST = 8;
+// Eight matches together: one can't carry a limit (seeds 1 to 8 before the first repair 23 21 32 0 24 35 19 22). Stuck events
+// beside the hull a match over 24 seeds: 7.7 before cover beside a vehicle needed room for a body, 3.9 with it; against the
+// hull itself 3.3 and 0.5. (The rest beside it are bots shuffling at the cover they have reached.)
+it("bots in a TDM on Sky Islands don't push against the skyfighter parked on the west island", () => {
+  const all = [1, 2, 3, 4, 5, 6, 7, 8].map(pushes);
+  const each = all.map((x) => `${x.beside}/${x.against}`).join(' ');
+  expect(all.reduce((n, x) => n + x.beside, 0) / all.length, each).toBeLessThanOrEqual(8);
+  expect(all.reduce((n, x) => n + x.against, 0) / all.length, each).toBeLessThanOrEqual(1.5);
+}, 900000);

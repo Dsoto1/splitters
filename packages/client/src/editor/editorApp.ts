@@ -145,6 +145,7 @@ import { ToolBar } from './toolBar.ts';
 import { ViewMenu } from './viewMenu.ts';
 import { EditorTour } from './tour.ts';
 import type { PrebuiltNav } from '@tiletrigger/shared/match';
+import { keyFor } from '../game/keyBindings.ts';
 import { perfOn } from '../game/perfSwitches.ts';
 
 /** A level's name as the map counts it (renderLevels names the levels of a structure edited in place from its datum). */
@@ -941,7 +942,7 @@ export class EditorApp {
       style: ['Change style', "Click a building or set piece: it takes the style in hand (a building's every linked copy; its walls, openings and roof stay) · Alt+click or I picks a style up · the cards in Dress → Styles · its paint stays on top (Clear its paint too)"],
       edge: ['Walls', 'Click or drag along wall and floor edges to build them this way · right-click (Shift+drag) resets them · O cycles the style'],
       prop: ['Place', 'Click places the prop on what is under the pointer: a tabletop, a roof, the ground (Ctrl: no snap) · right-click removes a prop · R turns it 15° (Shift+R 5°) · Randomise in Dress → Props'],
-      mount: ['Place', 'Click places it · right-click removes a vehicle · R turns it 15° (Shift+R 5°) · players get in and out with E'],
+      mount: ['Place', `Click places it · right-click removes a vehicle · R turns it 15° (Shift+R 5°) · players get in and out with ${keyFor('use')}`],
       terrain: ['Terrain', `Hold to sculpt or paint · Shift: the opposite (lower / raise) · [ ] brush size · T cycles brushes · Alt-click takes ${this.terrain.terrainBrush === 'foliage' ? 'the plants under the pointer' : 'the height under the pointer into "Flatten to"'}`],
       envbrush: ['Environment brush', 'Click or drag paints the mix (one stroke, one undo step) · right-click or Shift+drag erases · [ ] brush size · settings in Ground → Cover'],
       path: ['Paths', 'Click adds a point after the selected one (two clicks start a path) · click the first point with the last selected to join the ends · right-click or Del removes one · drag a point to move it · Shift+click a path inserts one · click another path to edit it'],

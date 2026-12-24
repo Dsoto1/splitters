@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import type { Scene } from '@babylonjs/core/scene';
+import type { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import type { MapDocument, MountDef, TileDefinition } from '@tiletrigger/shared';
@@ -60,6 +62,29 @@ describe('ModelThumbnails', () => {
     broken = false;
     expect(await outcome(thumbs.get('bad.glb'))).toBe('pic:bad.glb');
     expect(started).toEqual(['bad.glb', 'queued.glb', 'tile:wall', 'mount:jeep.glb', 'map', 'later.glb', 'bad.glb']);
+  });
+
+  it('a model is pictured from its front, lit from that side; one whose front is behind from there; a tile and a set piece as they are laid out', async () => {
+    const { thumbs, inner } = setup();
+    inner.models.instantiate = async (path: string, name: string) => {
+      const root = new TransformNode(name, inner.scene);
+      CreateBox(`${name}_box`, { size: 1 }, inner.scene).parent = root;
+      return root;
+    };
+    const { camera, renderMeshes } = thumbs as unknown as { camera: FreeCamera; renderMeshes: (...a: unknown[]) => Promise<string> };
+    const key = inner.scene.lights.find((l): l is DirectionalLight => l instanceof DirectionalLight)!;
+    // (No picture comes out of the empty engine: where the camera and the light stood for it is what counts.)
+    const box = CreateBox('box', { size: 1 }, inner.scene);
+    await outcome(thumbs.get('kit/sign.crest_wall.glb'));
+    expect([Math.sign(camera.position.z), Math.sign(key.direction.z)]).toEqual([1, -1]);
+    for (const view of ['tile', 'piece']) {
+      await outcome(renderMeshes.call(thumbs, [box], view, 96, 0));
+      expect([view, Math.sign(camera.position.z), Math.sign(key.direction.z)]).toEqual([view, -1, 1]);
+    }
+    await outcome(thumbs.get('props/hs_fridge.glb', 'back'));
+    expect([Math.sign(camera.position.z), Math.sign(key.direction.z)]).toEqual([-1, 1]);
+    await outcome(thumbs.get('kit/sign.honours.glb'));
+    expect([Math.sign(camera.position.z), Math.sign(key.direction.z)]).toEqual([1, -1]);
   });
 
   for (const order of ['body first', 'a tire after the failure'] as const) {

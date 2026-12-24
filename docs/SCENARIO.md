@@ -20,7 +20,7 @@ Try it: main menu → **Play The Vault**, or MapMaker → Open… → **The Vaul
 
 Buttons, doors and zones take an optional **Team only** (v20): only that team
 (or NPC faction, or `players` in co-op) can press the button, opens the door by
-walking up or pressing E, or counts in the zone ("every living player" then
+walking up or pressing Use (F), or counts in the zone ("every living player" then
 means all of that team). Logic still opens a team door for everyone. Bots of
 other teams path round a team door as if it were locked.
 

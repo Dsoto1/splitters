@@ -6,6 +6,7 @@
       "id": "kit.door.oak",
       "displayName": "Oak Door (shut)",
       "category": "Furniture",
+      "pictured": "back",
       "assetVersion": 1,
       "notes": {
         "1": "First version: an oak door shut in its frame, 2 × 2.6 × 0.16 m: boards under three iron strap hinges with studs, a ring handle each side, ledges on the room side; variants a half-glazed leaf (reeded glass behind glazing bars), a diamond-panelled leaf and a dark plank leaf. Collides as its box: a closed room."
@@ -95,6 +96,7 @@
       "id": "kit.door.oak_ajar",
       "displayName": "Oak Door (ajar)",
       "category": "Furniture",
+      "pictured": "back",
       "assetVersion": 2,
       "notes": {
         "1": "First version: the Oak Door standing 25° open into the room (+z), the same four leaves. Collides as the frame's slab in the doorway, as the shut door does (still a closed room: nobody squeezes through the gap); the leaf itself reaches 0.8 m into the room and does not collide.",
@@ -281,6 +283,7 @@
       "id": "kit.door.oak_slim",
       "displayName": "Slim Oak Door (shut)",
       "category": "Furniture",
+      "pictured": "back",
       "assetVersion": 2,
       "notes": {
         "1": "First version: the Oak Door made to a room door's width, 1.2 × 2.6 × 0.16 m, for a doorway brought in by jambs (a set piece's slim room doors): the same boards, strap hinges, ring handles and four leaves. Collides as its box: a closed room.",
@@ -371,6 +374,7 @@
       "id": "kit.door.oak_slim_ajar",
       "displayName": "Slim Oak Door (ajar)",
       "category": "Furniture",
+      "pictured": "back",
       "assetVersion": 3,
       "notes": {
         "1": "First version: the Slim Oak Door standing 25° open into the room (+z). Collides as the frame's slab in the doorway, as the shut door does (a closed room); the leaf reaches 0.44 m into the room and does not collide.",
@@ -654,6 +658,7 @@
       "id": "kit.door.oak_slim_open_pair_left",
       "displayName": "Slim Oak Door (open, double, left leaf)",
       "category": "Furniture",
+      "pictured": "back",
       "assetVersion": 1,
       "notes": {
         "1": "First version: a double door's left leaf (owner, 2026-11-21: the stair lobbies' double door; St. John's skyway, step 7c): the Slim Oak Door (open) mirrored (the generator's `hinge: \"left\"`), its leaf on the −x jamb, and no post on its latch side (`pair`): it meets the right leaf (kit.door.oak_slim_open_pair) with nothing between them. Collides as its open leaf and is a passage, as the Slim Oak Door (open)."

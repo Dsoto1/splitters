@@ -2117,7 +2117,7 @@
     "damage": 0
    },
    "airplane": true,
-   "blurb": "Flies a fixed route; jump out with E or jump and parachute down"
+   "blurb": "Flies a fixed route; players jump out where they like and parachute down"
   },
   "mass": 4,
   "eyes": [
@@ -2410,7 +2410,7 @@
     "damage": 0
    },
    "airplane": true,
-   "blurb": "Flies a fixed route; jump out with E or jump and parachute down"
+   "blurb": "Flies a fixed route; players jump out where they like and parachute down"
   },
   "mass": 4,
   "eyes": [

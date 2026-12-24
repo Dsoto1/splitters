@@ -6,6 +6,7 @@
       "id": "kit.console.panel",
       "displayName": "Control Console",
       "category": "Industrial",
+      "pictured": "back",
       "assetVersion": 1,
       "notes": {
         "1": "First version: a bank of screens (dark paint, still shapes: nothing lit) on two cabinets and two skids, a button shelf and a sloped keyboard desk in front, the size of the Kenney wide screen panel (1.937 × 1.6 × 1.061 m), the operator at −z as there; collides as the same nine boxes; plays as thin metal (that was glass, by the word screen)."
