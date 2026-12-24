@@ -39,7 +39,7 @@ The walls, windows, doors and lamps are those of the approved draft, except thes
 
 **The nine from the street, everything on one map** (24 December, evening). The campus pieces are on main since 19:54 UTC, so all lists of this landing were put
 together on main's own map: the five in their order and the Architecture session's repair of the rectory (`steps-front.json`, three steps: a window stood across a wall
-inside, now there is one on either side of it).
+inside, now there is one on either side of it). All 895 steps were then taken in MapMaker's own page as well, in a browser: the same map (23:38 UTC).
 
 | Sheet | What it shows |
 |---|---|

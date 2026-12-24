@@ -11,7 +11,7 @@
 | The clock tower's steps, inside | wood | the hall's own speckled stone |
 | Its first landing, beside Wexcombe's upper corridor | empty | the duty desk: a desk and chair, the key board on the wall, a case of ledgers |
 | Its belfry | empty | a bronze bell on an oak beam; one can stand under it |
-| Lantern Hall's annex, the west doorway | a square doorway | an arched one, as the hall's others |
+| Lantern Hall's annex, its west wall | blank (the dark shape on it at 15:00 is the roof's shadow) | a round arch of pale stone on it, closed behind; indoors nothing changes |
 
 The stone, the battlements, the clock, every doorway's place and every wall stay.
 
@@ -20,7 +20,7 @@ The stone, the battlements, the clock, every doorway's place and every wall stay
 | [1-wexcombe-high.jpg](1-wexcombe-high.jpg) | the east end, the stair behind it, the duty desk from both sides, the tower's steps: today and the draft |
 | [2-belfry-high.jpg](2-belfry-high.jpg) | the bell from inside the belfry; from the quad and the lawn, where one sees the beam in the openings but not the bell, which hangs behind the sill |
 | [3-low.jpg](3-low.jpg) | five of these places on Low, a phone's setting |
-| [4-lantern-hall.jpg](4-lantern-hall.jpg) | the annex's west doorway, High and Low. From across the street Low draws this doorway filled in, today's square one too; that is known and with lane B's lead |
+| [4-lantern-hall.jpg](4-lantern-hall.jpg) | the annex's west wall from across the street, High and Low: blank today, with the closed arch in the draft |
 
 Same places, same afternoon light (15:00). The windows and the arch are choices the pieces have on main already; the furniture and the beam are our own
 kit's, and the bell is from our own medieval pack.

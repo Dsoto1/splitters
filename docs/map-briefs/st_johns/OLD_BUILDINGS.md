@@ -140,7 +140,7 @@ and is still right where it isn't corrected here; the start near the windows was
 | Every lamp and every pickup: does it stand free? (24 December) | the hall's middle lamp and the explosive ammunition sat inside the new inner wall. Mended, all free |
 | Every square metre of the new floors: can one leave it? | yes, but for a few narrow squares beside beds, sofas and the front desk, which are too narrow for a bot and open to a player |
 | The lawn against the floor, round every building | 1 to 9 cm below the floor, at the church 5 to 23 cm: no gap under a wall, no step too high |
-| The steps in MapMaker itself, in a browser (24 December) | all 591 of the first list as it stood at noon and the 168 of the second taken; against the headless map six stored heights differ, by a rounding known from before, nothing else. The eleven steps since then (pews, oaks) are of kinds that were replayed; they run once more before the landing |
+| The steps in MapMaker itself, in a browser, on main's own code (`5b25bd824b`, 24 December, 20:01 to 23:38 UTC) | **the five lists of this landing and the rectory's repair, 895 steps one after the other, every room furnished: the same map as the step tool gives.** Only six stored heights along two paths differ, by 1 to 11 cm, a rounding known from before. The church's taller tower (2 steps, a choice of its own) was taken after them: the same |
 | Does anything cut through anything else? (24 December, the lead's find at the sign) | a walk round all nine, from the street and from the garden, 40 pictures. The health centre's cross stood in the cornice, half of it behind the moulding: it hangs in the gable now, clear of it. An oak grew through the end of the farmhouse's new porch roof, and two more reached over the eaves of the cottage and the long house: they stand 2 to 4 m further off. Nothing else |
 | Pictures | 27 places, today beside the draft, by day; every one looked at |
 
@@ -193,7 +193,8 @@ closed gables (lane A, 16:26 UTC on 24 December) and the campus pieces (19:54 UT
 
 **Left.** The same views on a real phone; then the owner's yes to the placement, which lane B's lead asks for once; then the landing, the lead's.
 
-The landing is six lists, each run on the result of the one before (why these six together: `CAPACITY.md`, "In which order they land"):
+The landing is six lists, each run on the result of the one before (why these six together: `CAPACITY.md`, "In which order they land"), with the seeds of the
+team's common copy (`docs/coordination/2026-12-24-stj-team/base.sh`, its `1-front.json`):
 
 | | List | Steps | `SEED` |
 |---|---|---|---|
@@ -202,7 +203,7 @@ The landing is six lists, each run on the result of the one before (why these si
 | 3 | `draft-room-pair.json` | 30 | 101 |
 | 4 | `draft-old-pieces-out.json` | 52 | 111 |
 | 5 | `draft-front-rooms.json` | 176 | 91 |
-| 6 | `steps-front.json`, the rectory (the Architecture session's, `wip/stj-architecture`) | 3 | 200 |
+| 6 | `steps-front.json`, the rectory (the Architecture session's, `wip/stj-architecture`) | 3 | 32 |
 
 `SEED=<number> node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map before> <map after> <list>`. The Architecture session's
 taller church tower, `steps-front-tower.json` (2, `SEED=201`), is a choice of its own and not in it.
