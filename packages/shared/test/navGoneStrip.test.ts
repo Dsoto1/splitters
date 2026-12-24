@@ -128,6 +128,9 @@ describe('a tilted floor that goes', () => {
     expect(climbs(match.nav.findPath(lo, hi))).toBe(true);
     goes(match);
     expect(climbs(match.nav.findPath(lo, hi))).toBe(false);
+    const nav = match.nav as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+    expect(refs.map((r) => (nav.navMesh.getPolyFlags(r).flags & nav.goneFlag) !== 0)).toEqual([true, true, true, true, true]);
+    for (const r of decks) expect(nav.navMesh.getPolyFlags(r).flags & nav.goneFlag).toBe(0);
     match.destroy();
   });
 });

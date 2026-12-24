@@ -1,6 +1,6 @@
 import { getProp, type PropDefinition } from '../content/props.ts';
 import { propMaterial } from './gunplay.ts';
-import { boxQuat, dynamicBlockIds, envHalfSize, isBreakableProp, type Rot, type WorldBox } from '../map/geometry.ts';
+import { boxQuat, dynamicBlockIds, envHalfSize, isBreakableProp, quatRotate, type Rot, type WorldBox } from '../map/geometry.ts';
 import { placementShapes, type EnvWorldShape } from '../map/environment.ts';
 import { getEnvSpecies, isEnvModel } from '../content/environment.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
@@ -45,6 +45,16 @@ export interface Aabb {
    * slab, not the square round it. Absent for a box on the grid, which its bounds are exactly.
    */
   obox?: OBox;
+  /** A tilted surface's own box (Scenario.surfaces), for the height of its top at a place (topAt); its bounds are the level box's. */
+  tilt?: OBox;
+}
+
+/** How high a box's top is at a world (x, z): its bounds' top, or along a tilted box's slope (Aabb.tilt). */
+export function topAt(b: Aabb, x: number, z: number): number {
+  const t = b.tilt;
+  if (!t?.rot) return b.max.y;
+  const [nx, ny, nz] = quatRotate(t.rot, 0, 1, 0);
+  return t.center.y + (t.half.y - nx * (x - t.center.x) - nz * (z - t.center.z)) / ny;
 }
 
 export const entityPos = (e: { position: readonly [number, number, number] }): Vec3 => ({ x: e.position[0], y: e.position[1], z: e.position[2] });

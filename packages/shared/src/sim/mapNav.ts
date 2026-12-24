@@ -1,5 +1,5 @@
 import { hintJumps } from '../bots/hints.ts';
-import { blockBoxes, boxFootprint, boxesRay, buildMapGeometry, mapKillY, mapTerrainMesh, propBoxes, type WorldBox } from '../map/geometry.ts';
+import { blockBoxes, boxFootprint, boxesRay, buildMapGeometry, mapKillY, mapTerrainMesh, propBoxes, worldBoxBounds, type WorldBox } from '../map/geometry.ts';
 import { environmentNavTriangles, environmentShapes, joinTriangles, type EnvWorldShape } from '../map/environment.ts';
 import type { MapDocument } from '../map/schema.ts';
 import type { Vec3 } from '../math.ts';
@@ -46,17 +46,24 @@ export function floorsThatGo(map: MapDocument): NavFloor[] {
   for (const e of map.entities) if (e.kind === 'block' && (e.behaviour === 'crumble' || e.behaviour === 'trapdoor')) ids.add(e.id);
   if (!ids.size) return [];
   const boxes = blockBoxes(map, true).filter((b) => ids.has(b.sourceId ?? ''));
-  const turn: number[] = [];
-  // (Touching: their bounds within a cell and a half, tops within a step.)
-  const near = (a: WorldBox, b: WorldBox) => a.min[0] < b.max[0] + 0.3 && b.min[0] < a.max[0] + 0.3 && a.min[2] < b.max[2] + 0.3 && b.min[2] < a.max[2] + 0.3 && Math.abs(a.max[1] - b.max[1]) < 0.5;
-  boxes.forEach((b, i) => {
-    const taken = new Set<number>();
-    for (let j = 0; j < i; j++) if (near(b, boxes[j]!)) taken.add(turn[j]!);
-    let t = 0;
-    while (taken.has(t)) t++;
-    turn.push(t);
+  // (A tilted one's top runs from its low end to its high one.)
+  const floors = boxes.map((b): NavFloor => {
+    const { min, max } = worldBoxBounds(b);
+    return { points: boxFootprint(b), hmin: (b.pitch || b.roll ? min[1] : max[1]) - 0.15, hmax: max[1] + 0.15, turn: 0 };
   });
-  return boxes.map((b, i) => ({ points: boxFootprint(b), hmin: b.max[1] - 0.15, hmax: b.max[1] + 0.15, turn: turn[i]! }));
+  // (Touching: their bounds within a cell and a half, tops within a step.)
+  const near = (i: number, j: number) => {
+    const a = worldBoxBounds(boxes[i]!);
+    const b = worldBoxBounds(boxes[j]!);
+    if (floors[i]!.hmin - floors[j]!.hmax >= 0.2 || floors[j]!.hmin - floors[i]!.hmax >= 0.2) return false;
+    return a.min[0] < b.max[0] + 0.3 && b.min[0] < a.max[0] + 0.3 && a.min[2] < b.max[2] + 0.3 && b.min[2] < a.max[2] + 0.3;
+  };
+  floors.forEach((f, i) => {
+    const taken = new Set<number>();
+    for (let j = 0; j < i; j++) if (near(i, j)) taken.add(floors[j]!.turn);
+    while (taken.has(f.turn)) f.turn++;
+  });
+  return floors;
 }
 
 /** A ray against boxes physics doesn't hold yet (the scenario's solids), for jump pads' landings; none for none. */

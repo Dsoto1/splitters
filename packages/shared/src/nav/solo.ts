@@ -100,6 +100,8 @@ const TREAD_AREAS = [61, 62] as const;
  * them a bridge of short planks came out as one strip, and routes went on over the gap.
  */
 const GOES_AREAS = [57, 58, 59, 60] as const;
+/** The same under low headroom (markLow), by the same turns: low ground in the end, as it would be if it didn't go. */
+const GOES_LOW_AREAS = [53, 54, 55, 56] as const;
 
 /** Low headroom's marking (soloNavMesh `low`): the clearance in metres under which ground is low, and how far round it (m). */
 export interface LowHeadroom {
@@ -418,7 +420,15 @@ export function generateSolo(
     markConvexPolyArea(buildContext, verts, c.points.length, c.hmin, c.hmax, area, chf);
     verts.destroy();
   };
-  for (const c of goes) mark(c, GOES_AREAS[c.turn % GOES_AREAS.length]!);
+  if (goes.length) {
+    const wasLow: number[] = [];
+    if (lowSpans) for (let i = 0; i < chf.raw.get_spanCount(); i++) if (chf.raw.get_areas(i) === LOW_AREA) wasLow.push(i);
+    for (const c of goes) mark(c, GOES_AREAS[c.turn % GOES_AREAS.length]!);
+    for (const i of wasLow) {
+      const turn = GOES_AREAS.findIndex((a) => a === chf.raw.get_areas(i));
+      if (turn >= 0) chf.raw.set_areas(i, GOES_LOW_AREAS[turn]!);
+    }
+  }
   for (const c of carve) mark(c, Recast.RC_NULL_AREA);
   if (!buildDistanceField(buildContext, chf)) return fail('Failed to build distance field');
   if (!buildRegions(buildContext, chf, rcConfig.borderSize, rcConfig.minRegionArea, rcConfig.mergeRegionArea)) return fail('Failed to build regions');
@@ -438,6 +448,7 @@ export function generateSolo(
   inter.contourSet = undefined;
   for (let i = 0; i < polyMesh.npolys(); i++) {
     if (polyMesh.areas(i) === Recast.RC_WALKABLE_AREA || [...TREAD_AREAS, ...GOES_AREAS].some((t) => t === polyMesh.areas(i))) polyMesh.setAreas(i, 0);
+    else if (GOES_LOW_AREAS.some((t) => t === polyMesh.areas(i))) polyMesh.setAreas(i, LOW_AREA);
     const a = polyMesh.areas(i);
     if (a === 0 || a === LOW_AREA) polyMesh.setFlags(i, 1);
   }

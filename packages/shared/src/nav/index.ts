@@ -9,7 +9,7 @@ import { trackGeometry } from '../map/track.ts';
 import { mapPortals, portalEntry, PORTAL_EXIT } from '../sim/portals.ts';
 import { mapZiplines, ziplineClearanceIssues, ziplineLinks } from '../sim/zipline.ts';
 import type { PhysicsWorld } from '../sim/physics.ts';
-import type { Aabb, OBox } from '../sim/scenarioDefs.ts';
+import { topAt, type Aabb, type OBox } from '../sim/scenarioDefs.ts';
 import { simProfile } from '../sim/profile.ts';
 import { hypot } from '../math.ts';
 import { auditNavigation, edgesOf, polyShapes, reachSet, routeComponents, trapExits, type AuditOptions, type FallOptions } from './audit.ts';
@@ -1177,11 +1177,22 @@ export class NavWorld {
     // Over a surface's top, within a little (m): a corner of a polygon made only of surfaces (a bridge's slabs, which
     // Recast merges into polygons longer than one slab, whose middles may be over none: Sky Islands' bridges).
     const overSurface = (x: number, y: number, z: number): boolean =>
-      surfaceBoxes.some((b) => x >= b.min.x - 0.35 && x <= b.max.x + 0.35 && z >= b.min.z - 0.35 && z <= b.max.z + 0.35 && Math.abs(y - b.max.y) < 0.35);
+      surfaceBoxes.some((b) => x >= b.min.x - 0.35 && x <= b.max.x + 0.35 && z >= b.min.z - 0.35 && z <= b.max.z + 0.35 && Math.abs(y - topAt(b, x, z)) < 0.35);
     const allOver = (i: number): boolean => {
       for (let v = g.vstart[i]!; v < g.vstart[i + 1]!; v++) if (!overSurface(g.vxyz[v * 3]!, g.vxyz[v * 3 + 1]!, g.vxyz[v * 3 + 2]!)) return false;
       return true;
     };
+    // Whether polygon `i` lies on one surface alone (every corner over it): it is that one's, not its neighbours' (one of
+    // four trapdoors, whose corners are all over surfaces too, the four being side by side).
+    const onOne = (i: number): boolean =>
+      surfaceBoxes.some((b) => {
+        for (let v = g.vstart[i]!; v < g.vstart[i + 1]!; v++) {
+          const x = g.vxyz[v * 3]!;
+          const z = g.vxyz[v * 3 + 2]!;
+          if (x < b.min.x - 0.35 || x > b.max.x + 0.35 || z < b.min.z - 0.35 || z > b.max.z + 0.35 || Math.abs(g.vxyz[v * 3 + 1]! - topAt(b, x, z)) >= 0.35) return false;
+        }
+        return true;
+      });
     boxes.forEach((b, k) => {
       const surface = k >= surfacesFrom;
       if (surface ? !this.goneFlag : k >= OPENING_BITS) return;
@@ -1190,7 +1201,7 @@ export class NavWorld {
       // A surface (Scenario.surfaces: a bridge, a trapdoor): the polygons on its top, whose middles are over it (not the
       // floor round a trapdoor that Recast merged it into), or all of whose corners are over surfaces (a bridge's slabs
       // merged into one polygon: it goes when any of them does); an opening: those its footprint stands over at its foot.
-      const y = surface ? b.max.y : b.min.y + 0.3;
+      const foot = b.min.y + 0.3;
       // The footprint's sample points: over its bounds, or for a door turned off the grid (Aabb.obox) over the turned
       // slab itself, in its own frame (its bounds at 45° are a square 2.4 m across, the slab 0.4 m deep).
       const points: [number, number][] = [];
@@ -1205,7 +1216,7 @@ export class NavWorld {
         for (let x = b.min.x; x <= b.max.x + 1e-6; x += 0.25) for (let z = b.min.z; z <= b.max.z + 1e-6; z += 0.25) points.push([x, z]);
       }
       for (const [x, z] of points) {
-        const r = this.query.findNearestPoly({ x, y, z }, { halfExtents: surface ? { x: 0.15, y: 0.4, z: 0.15 } : half });
+        const r = this.query.findNearestPoly({ x, y: surface ? topAt(b, x, z) : foot, z }, { halfExtents: surface ? { x: 0.15, y: 0.4, z: 0.15 } : half });
         if (!r.success || !r.nearestRef || !r.isOverPoly || marked.has(r.nearestRef)) continue;
         marked.add(r.nearestRef);
         if (surface) {
@@ -1213,8 +1224,8 @@ export class NavWorld {
           const cx = centre[i * 3]!;
           const cz = centre[i * 3 + 2]!;
           // (And at its top: not the floor beside a low one, sandbags or a charge's target, which goes on being floor.)
-          const middle = cx >= b.min.x - 0.3 && cx <= b.max.x + 0.3 && cz >= b.min.z - 0.3 && cz <= b.max.z + 0.3 && Math.abs(centre[i * 3 + 1]! - b.max.y) <= 0.25;
-          if (!middle && !(i >= 0 && i < g.count && allOver(i))) continue;
+          const middle = cx >= b.min.x - 0.3 && cx <= b.max.x + 0.3 && cz >= b.min.z - 0.3 && cz <= b.max.z + 0.3 && Math.abs(centre[i * 3 + 1]! - topAt(b, cx, cz)) <= 0.25;
+          if (!middle && !(i >= 0 && i < g.count && allOver(i) && !onOne(i))) continue;
           const f = this.navMesh.getPolyFlags(r.nearestRef);
           if (this.insideSolid && f.flags === 0) continue;
           this.surfacePolys[k - surfacesFrom]!.push(r.nearestRef);
