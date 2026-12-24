@@ -81,3 +81,37 @@ describe("the graph's copy of the marks", () => {
     }
   });
 });
+
+/**
+ * A ladder whose foot or top is a ledge behind a rail (NavWorld.ledges) has two links, up and down, over the same ledge.
+ * A bot on that ledge weighs both. On a navmesh taken from the cache (or from MapMaker's or a host's storage) it knew one
+ * of them only: the ledges were told apart as objects, and an import copies them. On Express Lobby a bot let go of on a
+ * ledge was then sent up to the next floor for a goal below it (seed 4, 163 s: 24 December 2026).
+ */
+describe('routes from a ledge behind a rail', () => {
+  it('are the same on a reused navmesh, up or down', () => {
+    const map = open('express_lobby');
+    const rules = { ...rulesForMode(map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 };
+    navCache.clear();
+    const matches = [new Match(map, rules, 3), new Match(map, rules, 3)];
+    expect(matches.map((m) => m.navReused)).toEqual([false, true]);
+    const [built, reused] = matches.map((m) => (m as unknown as { nav: NavWorld }).nav) as [NavWorld, NavWorld];
+    const goals = built.mainPlaces().filter((_, i) => i % 8 === 0);
+    expect(built.ledges.length).toBeGreaterThan(0);
+    expect(goals.length).toBeGreaterThan(5);
+    const other: string[] = [];
+    let ways = 0;
+    for (const l of built.ledges) {
+      for (const v of l.via) {
+        for (const goal of goals) {
+          const a = built.findPath(v, goal);
+          if (a) ways++;
+          if (JSON.stringify(a) !== JSON.stringify(reused.findPath(v, goal))) other.push(`${v.x} ${v.y} ${v.z} to ${goal.x} ${goal.y} ${goal.z}`);
+        }
+      }
+    }
+    expect(ways).toBeGreaterThan(0);
+    expect(other).toEqual([]);
+    for (const m of matches) m.destroy();
+  });
+});

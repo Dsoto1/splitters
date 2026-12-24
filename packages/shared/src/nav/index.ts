@@ -483,7 +483,8 @@ export class NavWorld {
     let best: Vec3[] | null = null;
     let len = Infinity;
     for (const l of this.ledges) {
-      const i = l.via.indexOf(at);
+      // (By its place: a ladder's two links share the ledge as one object on the navmesh built here, not on an import.)
+      const i = l.via.findIndex((v) => v.x === at.x && v.y === at.y && v.z === at.z);
       if (i < 0) continue;
       const rest = find(l.end);
       if (!rest) continue;
