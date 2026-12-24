@@ -3308,7 +3308,7 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 /* The kill cam's box: under the mode's line, a size smaller; in a short view one row, above health and rounds. */
 #hud.hud-compact #killcam { top: max(18%, calc(var(--under, 0px) + 6px)); width: max-content; max-width: 92%; box-sizing: border-box; padding: 4px 12px; gap: 2px 10px; }
 /* (View 4's number and side stand lower, clear of the strip.) */
-#hud.hud-four[data-seat='3'] #killcam { top: max(18%, calc(var(--half) + var(--fs) * 2 + 30px), calc(var(--under, 0px) + 6px)); }
+#hud.hud-quads[data-seat='3'] #killcam { top: max(18%, calc(var(--half) + var(--fs) * 2 + 30px), calc(var(--under, 0px) + 6px)); }
 #hud.hud-compact #killcam b { font-size: 15px; }
 #hud.hud-compact #killcam :is(small, em) { font-size: 12px; letter-spacing: 0.04em; }
 #hud.hud-compact #killcam .kc-w img { height: 18px; }
