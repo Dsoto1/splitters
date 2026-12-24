@@ -7974,7 +7974,10 @@ export class BotBrain {
     const shut = this.jams.filter((j) => !this.atJam(j, to));
     if (!shut.length || !route.some((b, i) => i > 0 && shut.some((j) => crosses(route[i - 1]!, b, j)))) return route;
     const round = view.nav.findPathClear(view.self.pos, to, shut, view.shut ?? 0, this.coverRoutes, this.agile(view), this.tall(view));
-    if (round && round.length > 1) return round;
+    if (round && round.length > 1) {
+      this.lowRoute = this.tall(view) && view.nav.lastLow;
+      return round;
+    }
     this.jams.length = 0;
     return route;
   }
