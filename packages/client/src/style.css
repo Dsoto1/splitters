@@ -2731,21 +2731,20 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
 #match-progress.level-up .mp-fill { background: linear-gradient(90deg, #d9a21f, #ffc93c); }
 #match-progress.level-up.calm { transition-duration: 1.6s; box-shadow: 0 0 14px 1px rgba(255, 201, 60, 0.16); }
 /* After the match (P5): Play again · Next map · Edit a copy in MapMaker · Menu (online: Ready / Vote). */
-#match-progress .mp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; pointer-events: auto; }
+/* Where the card has to scroll (a small window, many unlocks) its choices stay in sight at its foot; the foot takes the
+   card's own padding, so nothing moves. */
+#match-progress .mp-actions { position: sticky; bottom: -16px; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 -16px; padding: 8px 0 16px; background: rgb(12, 16, 26); pointer-events: auto; }
 #match-progress .mp-actions[hidden] { display: none; }
 #match-progress .mp-actions button { flex: 1 1 auto; padding: 10px 14px; font: 700 13px var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
 #match-progress .mp-actions button.primary { flex-grow: 2; }
 #match-progress .mp-actions #am-menu { flex: 0 0 auto; }
-/* With the vote for the next map up (game/mapVoteHud.ts): the card stands above it, as the board does, and where it has
-   to scroll there its choices stay in sight at its foot (the foot takes the card's own padding, so nothing moves). */
+/* With the vote for the next map up (game/mapVoteHud.ts): the card stands above it, as the board does. */
 #hud.vote-on #match-progress { top: 10px; transform: translateX(-50%); max-height: calc(100vh - var(--vote-h, 250px) - 24px); }
-#hud.vote-on #match-progress .mp-actions { position: sticky; bottom: -16px; z-index: 1; margin: 4px 0 -16px; padding: 8px 0 16px; background: rgb(12, 16, 26); }
 /* A short screen (a phone on its side): tighter, the stats in one row. */
 @media (max-height: 520px) {
-  #match-progress .mp-actions { margin-top: 6px; gap: 6px; }
+  #match-progress .mp-actions { bottom: -10px; gap: 6px; margin: 0 0 -10px; padding: 6px 0 10px; }
   #match-progress .mp-actions button { padding: 7px 10px; font-size: 12px; }
   #match-progress { padding: 8px 12px 10px; font-size: 12px; }
-  #hud.vote-on #match-progress .mp-actions { bottom: -10px; margin: 0 0 -10px; padding: 6px 0 10px; }
   #match-progress .mp-gain { font-size: 20px; }
   #match-progress .mp-lines { margin: 2px 0 6px; }
   #match-progress .mp-up { min-height: 16px; margin-top: 2px; font-size: 13px; }
