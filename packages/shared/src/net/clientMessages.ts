@@ -90,6 +90,8 @@ export function parseClientMessage(text: string): ClientMessage | null {
         if (typeof r.build === 'number') input.build = r.build;
         if (typeof r.fireMode === 'number') input.fireMode = r.fireMode;
         if (r.sp === 1) input.sp = 1;
+        // (The part of the mouse's movement that brought the recoil down, gunplay.ts counterRecoil: without it the host's rounds climb over the crosshair.)
+        if (Array.isArray(r.rc) && r.rc.length === 2 && typeof r.rc[0] === 'number' && typeof r.rc[1] === 'number') input.rc = [r.rc[0], r.rc[1]];
         inputs.push(input);
       }
       return { t: 'input', inputs };
