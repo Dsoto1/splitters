@@ -25,7 +25,7 @@ export const JOIN_REACH = 1;
 export const JOIN_STEP = 2;
 /** Paths that meet at a finer angle than this run beside one another. */
 const BESIDE = Math.sin((12 * Math.PI) / 180);
-/** Along the other's edge a joined ribbon lies this much (m) under it; it runs on so far under it, and is this far down there. */
+/** A joined ribbon goes down over its mouth to so much (m) under the other along that one's edge; it runs on so far under it, and is this far down there. */
 const EDGE_DIP = 0.01;
 const UNDER = 0.2;
 const UNDER_DIP = 0.03;
@@ -244,6 +244,8 @@ interface Corner {
   to: number;
   /** Its places from the path's edge (0) to the other's (1), `inset` (m) into the paving. */
   at(u: number, inset: number): { x: number; z: number };
+  /** How much is left there of its way to the other's edge (1 at its beginning, 0 at its end), and how much it has made of its way out along that. */
+  way(u: number): readonly [number, number];
 }
 
 /** A place where a path runs in under another's edge. */
@@ -259,6 +261,8 @@ interface Mouth {
   beside: number;
   /** Where along the path its line `off` to its right comes to the other's edge. */
   meets(off: number): number;
+  /** A place on the other's edge: `f` of the way from the left corner's end to the right one's. */
+  edge(f: number): { x: number; z: number };
   /** The way in under the other from a place on its edge. */
   inward(x: number, z: number): { dx: number; dz: number };
 }
@@ -450,11 +454,14 @@ function mouthOf(line: Line, way: 1 | -1, { on, s, i }: Within, most = Infinity)
     const a = line.at(sT - way * long, j * line.half);
     // (Not rounded: right where the two edges meet, which at a bend isn't square to the other's line.)
     const b = { ...on.at(q.s + e * long, side * on.half), ...(long ? {} : { x: t.x, z: t.z }) };
-    const h = (4 / 3) * Math.tan((Math.PI - angle) / 4) * long * Math.tan(angle / 2);
+    const bow = (4 / 3) * Math.tan((Math.PI - angle) / 4) * Math.tan(angle / 2);
+    const h = bow * long;
     const [c, d] = [{ x: a.x + a.dx * way * h, z: a.z + a.dz * way * h }, { x: b.x - b.dx * e * h, z: b.z - b.dz * e * h }];
+    const left = (u: number) => (1 - u) * (1 - u) * (1 - u + 3 * u * (1 - bow));
     return {
       from: sT - way * long,
       to: q.s + e * long,
+      way: (u) => [left(u), left(1 - u)],
       at(u, inset) {
         const v = 1 - u;
         const mix = (k: 'x' | 'z') => v * v * v * a[k] + 3 * v * v * u * c[k] + 3 * v * u * u * d[k] + u * u * u * b[k];
@@ -482,6 +489,7 @@ function mouthOf(line: Line, way: 1 | -1, { on, s, i }: Within, most = Infinity)
     s: middle,
     beside: (line.half + on.half + 2 * corner + 1) / Math.max(BESIDE, Math.abs(m.dx * e.dz - m.dz * e.dx)) + 1,
     meets,
+    edge: (f) => on.at(left.to + on.round(right.to - left.to) * f, side * on.half),
     inward: (x, z) => {
       const q = place(x, z);
       return { dx: -q.dz * side, dz: q.dx * side };
@@ -704,22 +712,34 @@ function mouthRows(line: Line, m: Mouth, from: number, to: number, cols: number,
   const middle = (s: readonly number[]) => (s[cols >> 1]! + s[(cols + 1) >> 1]!) / 2;
   for (let k = 1; k <= steps + PIECES; k++) {
     const u = (k - steps) / PIECES;
-    const along = offs.map((_, c) => (u <= 0 ? s0 + ((level[c]! - s0) * k) / steps : level[c]! + (edge[c]! - level[c]!) * u));
+    // Each line between goes with the two corners, more with the nearer: so a row runs straight from one to the other.
+    const [a, b] = [l.way(u), r.way(u)];
+    const both = (off: number, i: 0 | 1) => a[i] + ((b[i] - a[i]) * (off + line.half)) / (2 * line.half);
+    const along = offs.map((off, c) => (u <= 0 ? s0 + ((level[c]! - s0) * k) / steps : edge[c]! - (edge[c]! - level[c]!) * both(off, 0)));
     const at: number[] = [];
     const col = offs.map((_, c) => c);
     offs.forEach((off, c) => {
-      const corner = part === 'paving' && u > 0 && (c === 0 ? l : c === cols && r);
-      const p = corner ? corner.at(u, 0) : line.at(along[c]!, off);
-      at.push(p.x, p.z);
-      if (!corner) return;
+      const corner = c === 0 ? l : c === cols && r;
+      const own = part === 'paving' && u > 0 && corner ? corner.from : along[c]!;
+      const a = line.at(own, off);
+      let [x, z] = [a.x, a.z];
+      if (part === 'paving' && u > 0) {
+        if (corner) ({ x, z } = corner.at(u, 0));
+        else {
+          // (And they fan out over the wider way in: the last row lies along the other's edge, also where that is round.)
+          const [e, t, out] = [line.at(edge[c]!, off), m.edge(c / cols), both(off, 1)];
+          [x, z] = [x + (t.x - e.x) * out, z + (t.z - e.z) * out];
+        }
+      }
+      at.push(x, z);
       // Its paving goes on as on the path beside it.
-      const a = line.at(corner.from, off);
-      const [dx, dz] = [p.x - a.x, p.z - a.z];
-      along[c] = corner.from + dx * a.dx + dz * a.dz;
+      const [dx, dz] = [x - a.x, z - a.z];
+      along[c] = own + dx * a.dx + dz * a.dz;
       col[c] = c + ((dx * a.dz - dz * a.dx) * cols) / (to - from);
     });
     const s = middle(along);
-    rows.push({ at, s, y: line.at(s).y, along, col, up: u <= 0 ? 0 : rise * eased(u) - (u === 1 && part === 'paving' ? EDGE_DIP : 0), ...(k < steps ? { way: true } : {}) });
+    const up = (u <= 0 ? 0 : rise * eased(u)) - (part === 'paving' ? (EDGE_DIP * k) / (steps + PIECES) : 0);
+    rows.push({ at, s, y: line.at(s).y, along, col, up, ...(k < steps ? { way: true } : {}) });
   }
   if (part === 'middle') return { s: s0, rows };
   // On under the other's edge.

@@ -37,6 +37,28 @@ function over(tris: readonly Tri[], within = 0): Uint8Array {
   }
   return seen;
 }
+/** How high a ribbon lies over the ground at each square (not a number where it doesn't). */
+function heights(plan: RibbonPlan, lift: number): Float32Array {
+  const out = new Float32Array(SIZE * SIZE).fill(NaN);
+  const index = (v: number) => Math.min(SIZE - 1, Math.max(0, Math.round((v - 0.0137) / STEP + SIZE / 2)));
+  for (let r = 0; r + 1 < plan.rows.length; r++) {
+    if (plan.gaps?.has(r)) continue;
+    const up = [plan.up?.[r] ?? 0, plan.up?.[r + 1] ?? 0] as const;
+    const pair = { rows: [plan.rows[r]!, plan.rows[r + 1]!], s: [0, 1] };
+    for (const [n, [ax, az, bx, bz, cx, cz]] of triangles(pair).entries()) {
+      const all = (bx - ax) * (cz - az) - (cx - ax) * (bz - az);
+      if (Math.abs(all) < 1e-9) continue;
+      const at = n % 2 ? [up[0], up[1], up[1]] : [up[0], up[0], up[1]];
+      for (let i = index(Math.min(ax, bx, cx)); i <= index(Math.max(ax, bx, cx)); i++)
+        for (let k = index(Math.min(az, bz, cz)); k <= index(Math.max(az, bz, cz)); k++) {
+          const [x, z] = [middle(i), middle(k)];
+          const [p, q] = [((bx - ax) * (z - az) - (x - ax) * (bz - az)) / all, ((x - ax) * (cz - az) - (cx - ax) * (z - az)) / all];
+          if (p >= 0 && q >= 0 && p + q <= 1) out[i * SIZE + k] = lift + at[0]! * (1 - p - q) + at[1]! * q + at[2]! * p;
+        }
+    }
+  }
+  return out;
+}
 /** How much ground (square metres) lies under more than one of these triangles. */
 const twice = (tris: readonly Tri[]) => over(tris, 1e-4).reduce((sum, n) => sum + (n > 1 ? STEP * STEP : 0), 0);
 /** The squares (a few of them) for which this holds. */
@@ -190,15 +212,16 @@ describe('a path that ends on the side of another', () => {
     expect(low.reduce((sum, n, i) => sum + (n && high[i] ? STEP * STEP : 0), 0)).toBeLessThan(7.5 * 0.4);
   });
 
-  it('never lies on the other at its height, but for those 20 cm: where that bends out into its way, or cuts it off to a short end beside it', () => {
-    const [loop, wide] = [{ ...path('loop', [[5.74, 0, 10.85], [-21.25, 0, -2.24], [-42.4, 0, 7.25], [-61.69, 0, -14.57]], 'brick', 7), closed: true }, path('wide', [[-0.24, 0, 6.69], [10.07, 0, 26.03]], 'gravel', 13)];
-    const [short, over13] = [path('short', [[-2.29, 0, 18.68], [0.43, 0, 11.4], [4.23, 0, 2.09], [22.24, 0, -4.03]], 'dirt', 7), path('over13', [[33.9, 0, 3.47], [8.44, 0, 1.03], [-9.8, 0, -21.99]], 'gravel', 13)];
-    for (const paths of [[loop, wide], [short, over13]]) {
-      const [a, b] = [...pathDrawLevels(paths).values()];
-      const [p, q] = paths.map((o) => over(triangles(drawn(paths, o)))) as [Uint8Array, Uint8Array];
-      const both = p.reduce((sum, n, i) => sum + (n && q[i] ? STEP * STEP : 0), 0);
-      if (a!.rank === b!.rank) expect(both, paths[1]!.id).toBeLessThan(16 * 0.2 * 1.5);
-      else expect(both, paths[1]!.id).toBeGreaterThan(5);
+  it('never lies on the other at that one’s height (they would flicker): at the round outside of its bend, where that bends out into its way, or cuts it off to a short end beside it', () => {
+    const loop = { ...path('loop', [[5.74, 0, 10.85], [-21.25, 0, -2.24], [-42.4, 0, 7.25], [-61.69, 0, -14.57]], 'brick', 7), closed: true };
+    for (const paths of [
+      [path('bend', [[-20, 0, 0], [0, 0, 0], [9, 0, 18]], 'concrete', 5), path('on its outside', [[24, 0, -8], [2, 0, -1]], 'concrete', 5)],
+      [loop, path('wide', [[-0.24, 0, 6.69], [10.07, 0, 26.03]], 'gravel', 13)],
+      [path('short', [[-2.29, 0, 18.68], [0.43, 0, 11.4], [4.23, 0, 2.09], [22.24, 0, -4.03]], 'dirt', 7), path('over it', [[33.9, 0, 3.47], [8.44, 0, 1.03], [-9.8, 0, -21.99]], 'gravel', 13)],
+    ]) {
+      const levels = pathDrawLevels(paths);
+      const [a, b] = paths.map((p) => heights(drawn(paths, p), levels.get(p.id)!.lift)) as [Float32Array, Float32Array];
+      expect(a.reduce((n, y, i) => n + (Math.abs(y - b[i]!) < 0.001 ? 1 : 0), 0), paths[1]!.id).toBe(0);
     }
   });
 
