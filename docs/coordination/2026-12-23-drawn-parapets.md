@@ -144,8 +144,10 @@ none, and no other route changes.
 **Review: nothing in them speaks against landing it.** 166 matches of 180 s a side on one main (3d618377f), 14 maps, the
 same maps, modes, seeds, bots and settings: before is that main (c2641a290), after is the branch (b1ba70750; Riot Junction
 and Maple Court, the only maps the later change at the ladders touches, played again on 086c03df0, 01:57 UTC, 24
-December). Main has changed no play code since (9f8429ea4: new building pieces and the coverage map; that map's two
-matches, played again on both sides of it, kills a minute 74.8 → 77.2, stuck 19.5 → 19.0, idle 7.2 → 6.6 %).
+December). What main has gained since changes no rule these matches compare: new building pieces and the coverage map
+(9f8429ea4; that map's two matches, played again on both sides of it, kills a minute 74.8 → 77.2, stuck 19.5 → 19.0, idle
+7.2 → 6.6 %), the four-player HUD (84dd39336) and the Barrier Foam Cannon (a gun no map carries
+yet; its foam is cover as sandbags are).
 
 | Map (matches a side) | Kills a minute | Stuck, a match | Idle, % of the time | Failed route searches, % | Ground visited, % | Won by, before → after |
 |---|---|---|---|---|---|---|
