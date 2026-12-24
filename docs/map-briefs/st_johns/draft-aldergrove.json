@@ -1,0 +1,9 @@
+{
+ "$comment": "DRAFT, NOT APPLIED: Aldergrove. Its long front: the upper floor's three bays on the lawn side get one large room each behind an arched window 2 m wide (a study, a common room, the cadet officers' room) in place of two cadets' rooms each; the main door gets its arched leaves. (The sofas and armchairs of its two corner lounges are in draft-old-pieces-out.json now and land earlier.) Runs with SEED=81 after Brennock (draft-brennock.json, SEED=51).",
+ "steps": [
+  {"op": "option", "what": "Aldergrove's long front, north of the door: a study behind one arched window", "id": "setpiece_2ls5ymrezs", "name": "south", "value": "study"},
+  {"op": "option", "what": "Aldergrove's long front, over the door: a common room behind one arched window", "id": "setpiece_x6k4wkf6iv", "name": "south", "value": "common"},
+  {"op": "option", "what": "Aldergrove's long front, south of the door: the cadet officers' room behind one arched window", "id": "setpiece_4brurges11", "name": "south", "value": "officers"},
+  {"op": "place", "what": "Aldergrove's main door: two arched oak leaves, standing open against the wall", "pick": "prop:kit.door.arched_leaves", "x": 43.66, "z": 16, "pos": [43.66, 0, 16], "facing": 270, "rowSelects": {"Variant": 1}}
+ ]
+}

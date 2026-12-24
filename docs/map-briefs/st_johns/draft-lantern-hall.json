@@ -1,0 +1,6 @@
+{
+ "$comment": "DRAFT, NOT APPLIED: Lantern Hall, the library. A round arch of pale stone, closed behind, on its annex's blank west wall; to look at from outside, indoors the wall is as it was. Nothing else: its two floors are furnished. Runs with SEED=42 after Wexcombe (draft-wexcombe.json, SEED=41).",
+ "steps": [
+  {"op": "option", "what": "Lantern Hall's annex: a round arch of pale stone, closed behind, on its blank west wall", "id": "setpiece_hgx183rbia", "name": "west", "value": "arch"}
+ ]
+}

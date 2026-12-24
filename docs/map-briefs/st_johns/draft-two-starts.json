@@ -1,0 +1,7 @@
+{
+ "$comment": "HELD, NOT APPROVED, NOT APPLIED: two starts that stand a little too deep (8 cm in the lawn, 10 cm in a floor; lane A's measurement, docs/reviews/2026-12-23-buried-things.md) go up to 15 cm over what lies under them, as MapMaker places a start. Only looks: a player is up after the first steps. For the next map edit that is approved for its own reasons. If one of the C3 drafts goes first, leave out the first step: both drafts move spawn_2898 to another place. Applies to today's map (after step 19). Replay: SEED=6 node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map in> <map out> docs/map-briefs/st_johns/draft-two-starts.json",
+ "steps": [
+  {"op": "move", "id": "spawn_2898", "to": [null, -0.12, null], "what": "Embers' start by Harlan Pryce's north front: up onto the lawn (its top is at -0.27)"},
+  {"op": "move", "id": "spawn_2927", "to": [null, -0.48, null], "what": "The start on the floorboards at (-88, -134): up onto them (their top is at -0.63)"}
+ ]
+}

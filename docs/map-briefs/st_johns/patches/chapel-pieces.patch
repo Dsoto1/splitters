@@ -1,0 +1,1064 @@
+diff --git a/content/kitprops.json b/content/kitprops.json
+index 09d927a84..81609150c 100644
+--- a/content/kitprops.json
++++ b/content/kitprops.json
+@@ -508,6 +508,11 @@
+         700,
+         200
+       ],
++      "archleaves": [
++        420,
++        160,
++        40
++      ],
+       "stainedglass": [
+         3200,
+         900,
+diff --git a/content/kitprops/door.json b/content/kitprops/door.json
+index a4fddab2e..069a30fd4 100644
+--- a/content/kitprops/door.json
++++ b/content/kitprops/door.json
+@@ -993,6 +993,60 @@
+           }
+         }
+       ]
++    },
++    {
++      "id": "kit.door.arched_leaves",
++      "displayName": "Arched Double Door (open)",
++      "category": "Gothic",
++      "assetVersion": 1,
++      "notes": {
++        "1": "First version: the two leaves of the Arched doorway (3 m wide, 3.6 m high) folded right back against the wall either side of it: boards, black strap hinges, a ring. Put it on the wall's outer face, its middle on the doorway's. Collides as nothing: the leaves lie 14 cm off the wall and the doorway is clear."
++      },
++      "size": [
++        6.2,
++        3.7,
++        0.4
++      ],
++      "bounds": "within",
++      "collide": "none",
++      "surface": "wood",
++      "detail": "painted_wood",
++      "generator": {
++        "kind": "archleaves",
++        "half": 1.5,
++        "spring": 2.1
++      },
++      "lods": [
++        {
++          "distance": 0
++        },
++        {
++          "distance": 25
++        },
++        {
++          "distance": 80
++        }
++      ],
++      "variants": [
++        {
++          "index": 0,
++          "name": "red",
++          "seed": 43101,
++          "look": {
++            "wood": "#a3281f",
++            "iron": "#1f1d1d"
++          }
++        },
++        {
++          "index": 1,
++          "name": "oak",
++          "seed": 43102,
++          "look": {
++            "wood": "#6b4a30",
++            "iron": "#1f1d1d"
++          }
++        }
++      ]
+     }
+   ]
+ }
+diff --git a/content/kitprops/roof.json b/content/kitprops/roof.json
+index f9cd70577..7ebb68635 100644
+--- a/content/kitprops/roof.json
++++ b/content/kitprops/roof.json
+@@ -659,6 +659,54 @@
+           }
+         }
+       ]
++    },
++    {
++      "id": "kit.roof.truss_bay",
++      "displayName": "Timber Truss Bay",
++      "category": "Gothic",
++      "assetVersion": 1,
++      "notes": {
++        "1": "First version: one 8 m bay of a low open roof 24 m across, seen from inside: boards rising 2.1 m from the walls to the ridge, purlins and rafters under them, and one truss 3.2 m from the bay's middle (over the bay's buttress): a tie beam, a king post with struts, posts down the walls onto stone corbels, curved braces between. The foot is the corbels' foot, 3.6 m under the walls' top. The boards face down only: put a roof over them. Collides as nothing."
++      },
++      "size": [
++        23.4,
++        6.0,
++        8.0
++      ],
++      "collide": "none",
++      "bounds": "within",
++      "surface": "wood",
++      "detail": "wood",
++      "generator": {
++        "kind": "vaultbay",
++        "shape": "truss",
++        "eaves": 3.65,
++        "ridge": 5.7,
++        "at": 3.2
++      },
++      "lods": [
++        {
++          "distance": 0
++        },
++        {
++          "distance": 40
++        },
++        {
++          "distance": 110
++        }
++      ],
++      "variants": [
++        {
++          "index": 0,
++          "name": "dark",
++          "seed": 35101,
++          "look": {
++            "boards": "#5b3f29",
++            "beam": "#35241a",
++            "stone": "#b8ad98"
++          }
++        }
++      ]
+     }
+   ]
+ }
+diff --git a/content/kitprops/window.json b/content/kitprops/window.json
+index b81b9c0aa..ba94344cb 100644
+--- a/content/kitprops/window.json
++++ b/content/kitprops/window.json
+@@ -295,6 +295,133 @@
+           }
+         }
+       ]
++    },
++    {
++      "id": "kit.window.great",
++      "displayName": "Great Window",
++      "category": "Gothic",
++      "assetVersion": 1,
++      "notes": {
++        "1": "First version (a great chapel's long sides): one tall round-headed window of pieced glass, set in a real opening through a thick stone wall (a wall block's Grand arch doorway, 4.4 m wide and 6.8 m to the crown, raised to the sill), so it sits deep in the stone. A stone frame, three lights between dark mullions; from outside dark glass in a pale matrix, from inside the same pieces bright between dark leading. Its front (+z) is the outside. Steady colours, nothing glows. Collides as one thin box: it stops players and shots."
++      },
++      "size": [
++        4.5,
++        6.82,
++        0.36
++      ],
++      "bounds": "within",
++      "surface": "glass",
++      "detail": "glass",
++      "generator": {
++        "kind": "stainedglass",
++        "shape": "great",
++        "light": [
++          4.5,
++          6.82,
++          4.55
++        ],
++        "lights": 3,
++        "frame": 0.24,
++        "piece": [
++          0.5,
++          0.62
++        ],
++        "point": 0.22
++      },
++      "lods": [
++        {
++          "distance": 0
++        },
++        {
++          "distance": 40
++        },
++        {
++          "distance": 110
++        }
++      ],
++      "variants": [
++        {
++          "index": 0,
++          "name": "stone",
++          "seed": 42101,
++          "look": {
++            "glass": "#f2b84b,#ffd978,#c8322c,#e58a3a,#3f9e58,#2f5fd0,#7b56c4,#9fd0ee",
++            "matrix": "#a99d86",
++            "lead": "#1c1a1b",
++            "stone": "#cfc5b0",
++            "bar": "#33261f"
++          }
++        }
++      ]
++    },
++    {
++      "id": "kit.window.great_front",
++      "displayName": "Great Front Window",
++      "category": "Gothic",
++      "assetVersion": 1,
++      "notes": {
++        "1": "First version (a great chapel's front, over its porch): a tall window of pieced glass with a softly pointed head, 7.2 m wide and 7 m high at the wall's face, four lights between dark mullions, with its own stonework: a smooth splay through a wall 0.8 m thick and a band of dressed stones 0.75 m wide round it, a keystone at the top, inside and out. No wall block cuts an opening this wide: the wall is built round it in steps, which the band covers. From outside dark glass in a pale matrix, from inside the same pieces bright between dark leading. Its front (+z) is the outside. Steady colours, nothing glows. Collides as one thin box as wide as the opening: it stops players and shots."
++      },
++      "size": [
++        8.7,
++        7.8,
++        0.96
++      ],
++      "bounds": "within",
++      "surface": "glass",
++      "detail": "glass",
++      "generator": {
++        "kind": "stainedglass",
++        "shape": "great",
++        "light": [
++          6.7,
++          6.77,
++          2.7
++        ],
++        "depth": 0.36,
++        "solid": [
++          7.3,
++          7.15
++        ],
++        "lights": 4,
++        "frame": 0.24,
++        "piece": [
++          0.78,
++          0.96
++        ],
++        "point": 0.8,
++        "ring": {
++          "open": 3.6,
++          "wall": 0.8,
++          "band": 0.75,
++          "proud": 0.07
++        }
++      },
++      "lods": [
++        {
++          "distance": 0
++        },
++        {
++          "distance": 40
++        },
++        {
++          "distance": 110
++        }
++      ],
++      "variants": [
++        {
++          "index": 0,
++          "name": "stone",
++          "seed": 42102,
++          "look": {
++            "glass": "#f2b84b,#ffd978,#c8322c,#e58a3a,#3f9e58,#2f5fd0,#7b56c4,#9fd0ee",
++            "matrix": "#a99d86",
++            "lead": "#1c1a1b",
++            "stone": "#cfc5b0",
++            "bar": "#33261f"
++          }
++        }
++      ]
+     }
+   ]
+ }
+diff --git a/content/setpieces/campus.json b/content/setpieces/campus.json
+index 8c39046e5..20e8467c4 100644
+--- a/content/setpieces/campus.json
++++ b/content/setpieces/campus.json
+@@ -1413,6 +1413,207 @@
+         {"kind":"block","name":"Under the stair (solid)","position":[-1.75,0.0,23.6],"size":[3.5,2.75,1.5],"material":"core.pbr_brick_old"}
+       ],
+       "notes": {"design":"St. Jasper's step 14 (the owner, 2026-12-01: \"the pool should be flush and connected and you can add locker rooms to fill gap\"; \"it also had upper seating in the pool for matches. the upper seating was over the bathrooms/lockerooms, and those lockerooms extended between the current gap\"). One cell wide and four long, to stand between a gym's east end and a Pool Hall in Entry West, flush with both. Ground storey (Rooms): in the second cell a hall (terrazzo) from the gym's wide doorway (its west side is left to the gym's wall: auto) up six steps of 0.25 m to the deck's height and out through a Wide doorway onto the pool's deck; a locker room each side of it through a Doorway (white tile: a bank of lockers on the west wall with a bench before it and one facing it across the room, a solid block inside each bank; two showers behind a tiled wall; a toilet; a sink with a mirror), the south one with a door outside too. The fourth cell a Stairwell turned so its doors face south: in from outside on its west side at the foot (a wall block beside the way in), out at the top into the gallery. Upper storey: the spectators' gallery over the locker rooms and the hall, lined in oak (so it reads apart from the pool's brick), two runs of bleachers rising back from the front (an aisle 0.8 m wide along the front, a walkway behind them), its east side a Half wall (1.1 m: shoot over it standing, covered crouching) open to the pool hall; its west side the gym's wall (auto: a Gym Entrance with Upper door gives a door onto its balcony). Parts: 7 tiles, a block wall, 6 steps; per locker room 2 lockers, 2 showers, a toilet, a sink, 4 blocks and a light; 2 bleachers, 2 lights. 2026-12-22 (St. Jasper's requests 3 and 5): the stair has a roof (a plaster ceiling under slate). Its foot's west side is the kit's Archway, so the facade's stone corner column stands on the ground (over an open side it hung in the air), with the wall block in the rest of it: the way in beside that block is 2.1 m wide, as it was. The arch's pier takes the first 0.75 m of the old way in, so the stair is the kind open under its upper flight, closed by a block from that wall's end on (a stair solid all the way would stand in the opening and leave 1.35 m). What shows outside is the gym's brick."}
++    },
++    {
++      "id": "setpiece.chapel_great_front",
++      "displayName": "Great Chapel Front",
++      "category": "Chapel",
++      "blurb": "The front of a great chapel, three cells across: two eight-sided stair towers, a porch with red double doors between them, a great window over it. Stands west of a Great Chapel Bay with a gallery: its stairs lead up there.",
++      "packs": ["collegiate","gothic"],
++      "footprint": {"cells":[[0,0],[0,1],[0,2]],"levels":[0,4]},
++      "mirror": "none",
++      "ports": [{"side":"W","cell":[0,1],"level":0,"kind":"opening"},{"side":"E","cell":[0,1],"level":0,"kind":"opening"},{"side":"E","cell":[0,1],"level":1,"kind":"opening"}],
++      "notes": {"design":"The front of a great chapel: a porch, and an entrance with a stair tower either side of it, whose spiral stairs lead up to the seats over the entrance. Two Stair Turrets facing each other; between them a porch 1.5 m deep under a low arch 5 m wide, a round-headed doorway with red leaves folded back, a vestibule with a tower's door left and right; over it a landing 4 m up that joins both stairs to the gallery, behind a great window 7.2 m wide and 7 m high, softly pointed (the wall stands round it in steps, behind the window's own dressed stones). The wall ends at 14.75 m, the towers at 17.6 m."},
++      "parts": [
++        {"kind":"tile","tile":"core.stair_turret","x":0,"y":0,"z":0,"rotation":0,"edges":{},"glass":{},"surfaces":{"floor":{"material":"core.pbr_flagstone"},"walls":{"role":"stone"},"solids":{"role":"stone"},"underside":{"material":"core.dark_wood"},"trim":{"role":"trim"},"roof":{"role":"roof"}}},
++        {"kind":"tile","tile":"core.stair_turret","x":0,"y":2,"z":0,"rotation":2,"edges":{},"glass":{},"surfaces":{"floor":{"material":"core.pbr_flagstone"},"walls":{"role":"stone"},"solids":{"role":"stone"},"underside":{"material":"core.dark_wood"},"trim":{"role":"trim"},"roof":{"role":"roof"}}},
++        {"kind":"tile","tile":"core.platform","x":0,"y":1,"z":0,"rotation":0,"edges":{},"glass":{},"surfaces":{"floor":{"material":"core.pbr_flagstone"}}},
++        {"kind":"block","name":"Porch, south jamb","position":[-3.1,-0.25,3.46],"size":[0.6,1.15,4.08],"material":{"role":"stone"}},
++        {"kind":"block","name":"Porch, north jamb","position":[-3.1,-0.25,12.54],"size":[0.6,1.15,4.08],"material":{"role":"stone"}},
++        {"kind":"block","name":"Porch, front","position":[-3.1,0.9,8.0],"size":[0.6,4.55,13.16],"material":{"role":"stone"},"doorways":[{"style":"arch_segmental","at":0,"half":4.4}]},
++        {"kind":"block","name":"Porch, string course","position":[-3.1,5.2,8.0],"size":[0.84,0.25,13.16],"material":{"role":"trim"}},
++        {"kind":"block","name":"Porch, battlement","position":[-3.1,5.45,8.0],"size":[0.6,0.8,13.16],"material":{"role":"stone"},"doorways":[{"style":"half","at":-3.9,"y":-0.8,"half":0.5},{"style":"half","at":-1.45,"y":-0.8,"half":0.5},{"style":"half","at":1.45,"y":-0.8,"half":0.5},{"style":"half","at":3.9,"y":-0.8,"half":0.5}]},
++        {"kind":"block","name":"Porch, raised panel","position":[-3.12,5.45,8.0],"size":[0.7,1.05,1.7],"material":{"role":"stone"}},
++        {"kind":"prop","model":"kit.sign.crest_wall","position":[-3.49,5.5,8.0],"yaw":-1.5708,"scale":0.55,"variant":0},
++        {"kind":"block","name":"Door wall","position":[-1.6,0.0,8.0],"size":[0.5,4.7,9.68],"material":{"role":"stone"},"doorways":[{"style":"door_arched","at":0}]},
++        {"kind":"prop","model":"kit.door.arched_leaves","position":[-2.05,0.0,8.0],"yaw":-1.5708,"scale":1,"variant":0},
++        {"kind":"block","name":"Landing, boards","position":[1.325,3.65,8.0],"size":[5.35,0.23,8.9],"material":"core.dark_wood"},
++        {"kind":"block","name":"Landing","position":[1.325,3.88,8.0],"size":[5.35,0.12,8.9],"material":"core.pbr_flagstone"},
++        {"kind":"block","name":"Landing, kerb","position":[-1.27,4.0,8.0],"size":[0.18,0.74,8.9],"material":{"role":"stone"}},
++        {"kind":"block","name":"Tower threshold, south","position":[0.5,-0.25,3.77],"size":[7.0,0.25,0.46],"material":"core.pbr_flagstone"},
++        {"kind":"block","name":"Tower threshold, north","position":[0.5,-0.25,12.23],"size":[7.0,0.25,0.46],"material":"core.pbr_flagstone"},
++        {"kind":"block","name":"West wall","position":[-2.2,4.6,8.0],"size":[0.8,10.15,10.68],"material":{"role":"stone"},"doorways":[{"style":"half","at":0,"y":1.16,"half":3.63}]},
++        {"kind":"prop","model":"kit.window.great_front","position":[-2.2,6.86,8.0],"yaw":-1.5708,"scale":1,"variant":0,"unbreakable":true},
++        {"kind":"block","name":"West wall, pilaster","position":[-2.7,14.6,8.0],"size":[0.36,1.55,0.8],"material":{"role":"stone"}},
++        {"kind":"block","name":"West wall, by the tower","position":[-2.45,4.6,2.52],"size":[0.3,10.15,0.3],"material":{"role":"stone"}},
++        {"kind":"block","name":"West wall, by the tower","position":[-2.45,4.6,13.48],"size":[0.3,10.15,0.3],"material":{"role":"stone"}},
++        {"kind":"block","name":"West wall, battlement","position":[-2.2,14.75,8.0],"size":[0.8,0.95,10.68],"material":{"role":"stone"},"doorways":[{"style":"half","at":-3.9,"y":-0.9,"half":0.5},{"style":"half","at":-1.45,"y":-0.9,"half":0.5},{"style":"half","at":1.45,"y":-0.9,"half":0.5},{"style":"half","at":3.9,"y":-0.9,"half":0.5}]},
++        {"kind":"block","name":"Over the window","position":[-2.2,12.0869,4.7657],"size":[0.8,2.6631,0.7913],"material":{"role":"stone"}},
++        {"kind":"block","name":"Over the window","position":[-2.2,12.0869,11.2343],"size":[0.8,2.6631,0.7913],"material":{"role":"stone"}},
++        {"kind":"block","name":"Over the window","position":[-2.2,13.1335,5.6716],"size":[0.8,1.6165,1.0205],"material":{"role":"stone"}},
++        {"kind":"block","name":"Over the window","position":[-2.2,13.1335,10.3284],"size":[0.8,1.6165,1.0205],"material":{"role":"stone"}},
++        {"kind":"block","name":"Over the window, middle","position":[-2.2,13.9367,8.0],"size":[0.8,0.8133,3.6363],"material":{"role":"stone"}},
++        {"kind":"block","name":"Landing, side wall","position":[2.74,0.0,3.35],"size":[2.52,13.7,0.4],"material":{"role":"stone"},"doorways":[{"style":"half","at":0.64,"y":12.22,"half":0.62}]},
++        {"kind":"block","name":"Landing, jamb","position":[3.35,4.0,3.775],"size":[0.3,9.25,0.47],"material":{"role":"stone"}},
++        {"kind":"block","name":"Landing, side wall","position":[2.74,0.0,12.65],"size":[2.52,13.7,0.4],"material":{"role":"stone"},"doorways":[{"style":"half","at":0.64,"y":12.22,"half":0.62}]},
++        {"kind":"block","name":"Landing, jamb","position":[3.35,4.0,12.225],"size":[0.3,9.25,0.47],"material":{"role":"stone"}},
++        {"kind":"block","name":"Landing, roof","position":[1.1,13.83,8.0],"size":[5.8791,0.32,13.36],"material":{"role":"roof"},"roll":-0.2474},
++        {"kind":"block","name":"Landing, roof boards","position":[1.0633,13.7346,8.0],"size":[5.8791,0.1,13.36],"material":"core.dark_wood","roll":-0.2474},
++        {"kind":"light","position":[0.6,2.4,8.0],"fixture":"none","color":"#ffe9c4","intensity":0.8,"range":9},
++        {"kind":"light","position":[0.6,8.6,8.0],"fixture":"none","color":"#ffe9c4","intensity":0.7,"range":11},
++        {"kind":"light","position":[-3.42,2.7,4.4],"yaw":-1.5708,"fixture":"wall","color":"#ffe9c4","intensity":0.6,"range":6},
++        {"kind":"light","position":[-3.42,2.7,11.6],"yaw":-1.5708,"fixture":"wall","color":"#ffe9c4","intensity":0.6,"range":6}
++      ]
++    },
++    {
++      "id": "setpiece.chapel_great_bay",
++      "displayName": "Great Chapel Bay",
++      "category": "Chapel",
++      "blurb": "One bay of a great chapel, five cells across: a nave three cells wide under a timber roof, a tall window a side between stepped buttresses, low aisles. Inside: pews, a gallery over the entrance, or the altar behind a great arch.",
++      "packs": ["collegiate","gothic"],
++      "footprint": {"cells":[[0,0],[0,1],[0,2],[0,3],[0,4]],"levels":[0,3]},
++      "mirror": "none",
++      "options": [{"name":"inside","label":"Inside","choices":[{"value":"pews","label":"Pews","blurb":"Two blocks of pews either side of a middle aisle, room to walk along both walls."},{"value":"gallery","label":"Gallery over the entrance","blurb":"The west end: an entrance hall with an arch into the nave either side of its screen, a gallery with pews over it. Stands east of a Great Chapel Front, its towers' stairs lead up to it."},{"value":"altar","label":"Altar end","blurb":"The east end: a great arch across the nave, a raised floor, the altar under a rose window, the organ, a lectern."},{"value":"clear","label":"Clear floor","blurb":"Nothing on the floor."}]},{"name":"south","label":"South aisle","choices":[{"value":"aisle","label":"Aisle","blurb":"A low aisle under a lean-to roof, open to the next bay's."},{"value":"west_end","label":"Aisle, closed west","blurb":"The aisle's west end: a stone wall across it."},{"value":"side_door","label":"Flat-roofed end, door outside","blurb":"A flat-roofed room a storey high at the aisle's end, a round-headed door out of its long side."},{"value":"east_door","label":"Flat-roofed end, door east","blurb":"A flat-roofed room at the aisle's end, a window, a door on into the room that stands east of it."}]},{"name":"north","label":"North aisle","choices":[{"value":"aisle","label":"Aisle","blurb":"A low aisle under a lean-to roof, open to the next bay's."},{"value":"west_end","label":"Aisle, closed west","blurb":"The aisle's west end: a stone wall across it."},{"value":"side_door","label":"Flat-roofed end, door outside","blurb":"A flat-roofed room a storey high at the aisle's end, a round-headed door out of its long side."},{"value":"east_door","label":"Flat-roofed end, door east","blurb":"A flat-roofed room at the aisle's end, a window, a door on into the room that stands east of it."}]}],
++      "ports": [{"side":"W","cell":[0,0],"level":0,"kind":"opening"},{"side":"W","cell":[0,1],"level":0,"kind":"opening"},{"side":"W","cell":[0,2],"level":0,"kind":"opening"},{"side":"W","cell":[0,3],"level":0,"kind":"opening"},{"side":"W","cell":[0,4],"level":0,"kind":"opening"},{"side":"E","cell":[0,0],"level":0,"kind":"opening"},{"side":"E","cell":[0,1],"level":0,"kind":"opening"},{"side":"E","cell":[0,2],"level":0,"kind":"opening"},{"side":"E","cell":[0,3],"level":0,"kind":"opening"},{"side":"E","cell":[0,4],"level":0,"kind":"opening"}],
++      "notes": {"design":"A great chapel: a nave three cells wide with an aisle of one cell along either side. Stone walls 0.6 m thick to 12.6 m, battlements to 13.45 m; a window opening 4.4 m wide from 4.9 to 11.7 m with a Great Window in it; a buttress with a set-off at 8 m that ends as a pier in the battlement; aisles 5.7 m clear under a lean-to of 12 degrees, their piers standing up through it; a low arch 5 m wide from every bay into its aisle. The roof is two slabs behind the battlements over a Timber Truss Bay."},
++      "parts": [
++        {"kind":"tile","tile":"core.hall_tall_3","x":0,"y":1,"z":0,"rotation":0,"edges":{"0,0,0:N":"open","0,0,0:S":"open","0,0,0:E":"open","0,0,0:W":"open","0,0,1:N":"open","0,0,1:S":"open","0,0,1:E":"open","0,0,1:W":"open","0,0,2:N":"open","0,0,2:S":"open","0,0,2:E":"open","0,0,2:W":"open"},"glass":{},"surfaces":{"floor":{"material":"core.pbr_flagstone"},"walls":{"role":"stone"},"solids":{"role":"stone"},"underside":{"material":"core.dark_wood"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"ceiling":"open"},"when":{"inside":["pews","clear","altar"]}},
++        {"kind":"tile","tile":"core.hall_tall_3","x":0,"y":2,"z":0,"rotation":0,"edges":{"0,0,0:N":"open","0,0,0:S":"open","0,0,0:E":"open","0,0,0:W":"open","0,0,1:N":"open","0,0,1:S":"open","0,0,1:E":"open","0,0,1:W":"open","0,0,2:N":"open","0,0,2:S":"open","0,0,2:E":"open","0,0,2:W":"open"},"glass":{},"surfaces":{"floor":{"material":"core.pbr_flagstone"},"walls":{"role":"stone"},"solids":{"role":"stone"},"underside":{"material":"core.dark_wood"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"ceiling":"open"},"when":{"inside":["pews","clear","altar"]}},
++        {"kind":"tile","tile":"core.hall_tall_3","x":0,"y":3,"z":0,"rotation":0,"edges":{"0,0,0:N":"open","0,0,0:S":"open","0,0,0:E":"open","0,0,0:W":"open","0,0,1:N":"open","0,0,1:S":"open","0,0,1:E":"open","0,0,1:W":"open","0,0,2:N":"open","0,0,2:S":"open","0,0,2:E":"open","0,0,2:W":"open"},"glass":{},"surfaces":{"floor":{"material":"core.pbr_flagstone"},"walls":{"role":"stone"},"solids":{"role":"stone"},"underside":{"material":"core.dark_wood"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"ceiling":"open"},"when":{"inside":["pews","clear","altar"]}},
++        {"kind":"tile","tile":"core.room","x":0,"y":1,"z":0,"rotation":0,"edges":{"0,0,0:N":"open","0,0,0:S":"open","0,0,0:W":"wall","0,0,0:E":"arch_segmental"},"glass":{},"surfaces":{"floor":{"material":"core.pbr_flagstone"},"walls":{"role":"stone"},"solids":{"role":"stone"},"underside":{"material":"core.dark_wood"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"ceiling":"beams"},"when":{"inside":"gallery"}},
++        {"kind":"tile","tile":"core.hall_tall","x":0,"y":1,"z":1,"rotation":0,"edges":{"0,0,0:N":"open","0,0,0:S":"open","0,0,0:E":"railing","0,0,0:W":"wall","0,0,1:N":"open","0,0,1:S":"open","0,0,1:E":"open","0,0,1:W":"wall"},"glass":{},"surfaces":{"floor":{"material":"core.pbr_flagstone"},"walls":{"role":"stone"},"solids":{"role":"stone"},"underside":{"material":"core.dark_wood"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"ceiling":"open"},"when":{"inside":"gallery"}},
++        {"kind":"tile","tile":"core.room","x":0,"y":2,"z":0,"rotation":0,"edges":{"0,0,0:N":"open","0,0,0:S":"open","0,0,0:W":"open","0,0,0:E":"wall"},"glass":{},"surfaces":{"floor":{"material":"core.pbr_flagstone"},"walls":{"role":"stone"},"solids":{"role":"stone"},"underside":{"material":"core.dark_wood"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"ceiling":"beams"},"when":{"inside":"gallery"}},
++        {"kind":"tile","tile":"core.hall_tall","x":0,"y":2,"z":1,"rotation":0,"edges":{"0,0,0:N":"open","0,0,0:S":"open","0,0,0:E":"railing","0,0,0:W":"open","0,0,1:N":"open","0,0,1:S":"open","0,0,1:E":"open","0,0,1:W":"open"},"glass":{},"surfaces":{"floor":{"material":"core.pbr_flagstone"},"walls":{"role":"stone"},"solids":{"role":"stone"},"underside":{"material":"core.dark_wood"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"ceiling":"open"},"when":{"inside":"gallery"}},
++        {"kind":"tile","tile":"core.room","x":0,"y":3,"z":0,"rotation":0,"edges":{"0,0,0:N":"open","0,0,0:S":"open","0,0,0:W":"wall","0,0,0:E":"arch_segmental"},"glass":{},"surfaces":{"floor":{"material":"core.pbr_flagstone"},"walls":{"role":"stone"},"solids":{"role":"stone"},"underside":{"material":"core.dark_wood"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"ceiling":"beams"},"when":{"inside":"gallery"}},
++        {"kind":"tile","tile":"core.hall_tall","x":0,"y":3,"z":1,"rotation":0,"edges":{"0,0,0:N":"open","0,0,0:S":"open","0,0,0:E":"railing","0,0,0:W":"wall","0,0,1:N":"open","0,0,1:S":"open","0,0,1:E":"open","0,0,1:W":"wall"},"glass":{},"surfaces":{"floor":{"material":"core.pbr_flagstone"},"walls":{"role":"stone"},"solids":{"role":"stone"},"underside":{"material":"core.dark_wood"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"ceiling":"open"},"when":{"inside":"gallery"}},
++        {"kind":"block","name":"South arcade","position":[0.0,0.0,4.0],"size":[8.0,4.3,0.6],"material":{"role":"stone"},"doorways":[{"style":"arch_segmental","at":-0.7,"half":3.3}]},
++        {"kind":"block","name":"South wall","position":[0.0,4.3,4.0],"size":[8.0,8.3,0.6],"material":{"role":"stone"},"doorways":[{"style":"arch_grand","at":-0.7,"y":0.6,"ends":[-4,4]}],"when":{"inside":["pews","gallery","clear"]}},
++        {"kind":"block","name":"South wall","position":[0.0,4.3,4.0],"size":[8.0,8.3,0.6],"material":{"role":"stone"},"doorways":[{"style":"arch_grand","at":-0.7,"y":0.6,"ends":[-4,3.8]}],"when":{"inside":"altar"}},
++        {"kind":"prop","model":"kit.window.great","position":[-0.7,4.9,4.0],"yaw":3.1416,"scale":1,"variant":0,"unbreakable":true},
++        {"kind":"block","name":"South battlement","position":[-0.75,12.6,4.0],"size":[6.5,0.85,0.6],"material":{"role":"stone"},"doorways":[{"style":"half","at":-1.25,"y":-1.04,"half":0.5},{"style":"half","at":1.25,"y":-1.04,"half":0.5}]},
++        {"kind":"block","name":"South buttress, foot","position":[3.25,4.45,3.2],"size":[1.5,3.55,1.0],"material":{"role":"stone"}},
++        {"kind":"block","name":"South buttress, set-off","position":[3.25,7.9513,3.0737],"size":[1.48,0.35,0.7071],"material":{"role":"stone"},"pitch":0.785398},
++        {"kind":"block","name":"South buttress, pier","position":[3.25,8.0,3.7],"size":[1.5,5.75,1.0],"material":{"role":"stone"}},
++        {"kind":"block","name":"South aisle roof","position":[0.0,3.8536,0.5228],"size":[8.0,0.22,6.9513],"material":"core.shingle","tint":"#8e5a48","pitch":0.209023,"when":{"south":["aisle","west_end"]}},
++        {"kind":"block","name":"South aisle ceiling","position":[0.0,3.836,0.905],"size":[8.0,0.1,5.8268],"material":"core.dark_wood","pitch":0.209023,"when":{"south":["aisle","west_end"]}},
++        {"kind":"light","position":[3.2,2.35,-1.97],"yaw":0.0,"fixture":"wall","color":"#ffe9c4","intensity":0.55,"range":8,"when":{"south":["aisle","west_end"]}},
++        {"kind":"block","name":"South fin","position":[3.2,3.8052,0.1751],"size":[1.0,0.64,5.7246],"material":{"role":"stone"},"pitch":0.209023,"when":{"south":["aisle","west_end"]}},
++        {"kind":"block","name":"South aisle wall","position":[0.0,-0.25,-2.25],"size":[8.0,3.55,0.5],"material":{"role":"stone"},"doorways":[{"style":"window_arched","at":-0.7,"y":0.25}],"when":{"south":["aisle","west_end"]}},
++        {"kind":"block","name":"South aisle pier","position":[3.25,-0.25,-3.1],"size":[1.5,4.55,1.2],"material":{"role":"stone"},"when":{"south":["aisle","west_end"]}},
++        {"kind":"block","name":"South aisle pier cap","position":[3.25,4.3,-3.1],"size":[1.5,0.16,1.3],"material":{"role":"trim"},"when":{"south":["aisle","west_end"]}},
++        {"kind":"block","name":"South aisle west end","position":[-3.75,-0.25,0.65],"size":[0.5,3.65,6.7],"material":{"role":"stone"},"doorways":[{"style":"window_arched","at":0,"y":0.25}],"when":{"south":"west_end"}},
++        {"kind":"block","name":"South aisle west gable","position":[-3.75,2.5448,0.7162],"size":[0.5,2.0,6.7469],"material":{"role":"stone"},"pitch":0.209023,"when":{"south":"west_end"}},
++        {"kind":"block","name":"South aisle west pier","position":[-3.3,-0.25,-3.1],"size":[1.4,4.55,1.2],"material":{"role":"stone"},"when":{"south":"west_end"}},
++        {"kind":"block","name":"South aisle floor","position":[0.0,-0.25,0.8],"size":[8.0,0.25,6.4],"material":"core.pbr_flagstone","when":{"south":"aisle"}},
++        {"kind":"block","name":"South aisle floor, west end","position":[0.05,-0.25,0.8],"size":[7.9,0.25,6.4],"material":"core.pbr_flagstone","when":{"south":"west_end"}},
++        {"kind":"tile","tile":"core.room","x":0,"y":0,"z":0,"rotation":0,"edges":{"0,0,0:N":"open","0,0,0:W":"arch","0,0,0:E":"wall","0,0,0:S":"door_arched"},"glass":{},"surfaces":{"floor":{"material":"core.pbr_flagstone"},"walls":{"role":"stone"},"solids":{"role":"stone"},"underside":{"role":"stone"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"ceiling":"roof"},"when":{"south":"side_door"}},
++        {"kind":"tile","tile":"core.room","x":0,"y":0,"z":0,"rotation":0,"edges":{"0,0,0:N":"open","0,0,0:W":"arch","0,0,0:E":"door_room","0,0,0:S":"window_arched"},"glass":{},"surfaces":{"floor":{"material":"core.pbr_flagstone"},"walls":{"role":"stone"},"solids":{"role":"stone"},"underside":{"role":"stone"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"ceiling":"roof"},"when":{"south":"east_door"}},
++        {"kind":"block","name":"South block ceiling","position":[0.0,3.4,0.3],"size":[7.0,0.1,6.8],"material":"core.dark_wood","when":{"south":["side_door","east_door"]}},
++        {"kind":"block","name":"South block parapet","position":[0.0,4.0,-3.8],"size":[8.0,1.3,0.4],"material":{"role":"stone"},"when":{"south":["side_door","east_door"]}},
++        {"kind":"block","name":"South block parapet, west","position":[-3.8,4.0,0.05],"size":[0.4,1.3,7.3],"material":{"role":"stone"},"when":{"south":["side_door","east_door"]}},
++        {"kind":"block","name":"South roof","position":[0.0,13.0891,9.9509],"size":[8.0,0.3,12.3346],"material":{"role":"roof"},"pitch":0.173246,"when":{"inside":["pews","gallery","clear"]}},
++        {"kind":"block","name":"South roof","position":[-0.15,13.0891,9.9509],"size":[7.7,0.3,12.3346],"material":{"role":"roof"},"pitch":0.173246,"when":{"inside":"altar"}},
++        {"kind":"block","name":"South gable","position":[-3.92,11.1942,10.1638],"size":[0.16,1.9,12.1824],"material":{"role":"stone"},"pitch":0.173246,"when":{"inside":"gallery"}},
++        {"kind":"block","name":"North arcade","position":[0.0,0.0,28.0],"size":[8.0,4.3,0.6],"material":{"role":"stone"},"doorways":[{"style":"arch_segmental","at":-0.7,"half":3.3}]},
++        {"kind":"block","name":"North wall","position":[0.0,4.3,28.0],"size":[8.0,8.3,0.6],"material":{"role":"stone"},"doorways":[{"style":"arch_grand","at":-0.7,"y":0.6,"ends":[-4,4]}],"when":{"inside":["pews","gallery","clear"]}},
++        {"kind":"block","name":"North wall","position":[0.0,4.3,28.0],"size":[8.0,8.3,0.6],"material":{"role":"stone"},"doorways":[{"style":"arch_grand","at":-0.7,"y":0.6,"ends":[-4,3.8]}],"when":{"inside":"altar"}},
++        {"kind":"prop","model":"kit.window.great","position":[-0.7,4.9,28.0],"yaw":0.0,"scale":1,"variant":0,"unbreakable":true},
++        {"kind":"block","name":"North battlement","position":[-0.75,12.6,28.0],"size":[6.5,0.85,0.6],"material":{"role":"stone"},"doorways":[{"style":"half","at":-1.25,"y":-1.04,"half":0.5},{"style":"half","at":1.25,"y":-1.04,"half":0.5}]},
++        {"kind":"block","name":"North buttress, foot","position":[3.25,4.45,28.8],"size":[1.5,3.55,1.0],"material":{"role":"stone"}},
++        {"kind":"block","name":"North buttress, set-off","position":[3.25,7.9513,28.9263],"size":[1.48,0.35,0.7071],"material":{"role":"stone"},"pitch":-0.785398},
++        {"kind":"block","name":"North buttress, pier","position":[3.25,8.0,28.3],"size":[1.5,5.75,1.0],"material":{"role":"stone"}},
++        {"kind":"block","name":"North aisle roof","position":[0.0,3.8536,31.4772],"size":[8.0,0.22,6.9513],"material":"core.shingle","tint":"#8e5a48","pitch":-0.209023,"when":{"north":["aisle","west_end"]}},
++        {"kind":"block","name":"North aisle ceiling","position":[0.0,3.836,31.095],"size":[8.0,0.1,5.8268],"material":"core.dark_wood","pitch":-0.209023,"when":{"north":["aisle","west_end"]}},
++        {"kind":"light","position":[3.2,2.35,33.97],"yaw":3.1416,"fixture":"wall","color":"#ffe9c4","intensity":0.55,"range":8,"when":{"north":["aisle","west_end"]}},
++        {"kind":"block","name":"North fin","position":[3.2,3.8052,31.8249],"size":[1.0,0.64,5.7246],"material":{"role":"stone"},"pitch":-0.209023,"when":{"north":["aisle","west_end"]}},
++        {"kind":"block","name":"North aisle wall","position":[0.0,-0.25,34.25],"size":[8.0,3.55,0.5],"material":{"role":"stone"},"doorways":[{"style":"window_arched","at":-0.7,"y":0.25}],"when":{"north":["aisle","west_end"]}},
++        {"kind":"block","name":"North aisle pier","position":[3.25,-0.25,35.1],"size":[1.5,4.55,1.2],"material":{"role":"stone"},"when":{"north":["aisle","west_end"]}},
++        {"kind":"block","name":"North aisle pier cap","position":[3.25,4.3,35.1],"size":[1.5,0.16,1.3],"material":{"role":"trim"},"when":{"north":["aisle","west_end"]}},
++        {"kind":"block","name":"North aisle west end","position":[-3.75,-0.25,31.35],"size":[0.5,3.65,6.7],"material":{"role":"stone"},"doorways":[{"style":"window_arched","at":0,"y":0.25}],"when":{"north":"west_end"}},
++        {"kind":"block","name":"North aisle west gable","position":[-3.75,2.5448,31.2838],"size":[0.5,2.0,6.7469],"material":{"role":"stone"},"pitch":-0.209023,"when":{"north":"west_end"}},
++        {"kind":"block","name":"North aisle west pier","position":[-3.3,-0.25,35.1],"size":[1.4,4.55,1.2],"material":{"role":"stone"},"when":{"north":"west_end"}},
++        {"kind":"block","name":"North aisle floor","position":[0.0,-0.25,31.2],"size":[8.0,0.25,6.4],"material":"core.pbr_flagstone","when":{"north":"aisle"}},
++        {"kind":"block","name":"North aisle floor, west end","position":[0.05,-0.25,31.2],"size":[7.9,0.25,6.4],"material":"core.pbr_flagstone","when":{"north":"west_end"}},
++        {"kind":"tile","tile":"core.room","x":0,"y":4,"z":0,"rotation":0,"edges":{"0,0,0:S":"open","0,0,0:W":"arch","0,0,0:E":"wall","0,0,0:N":"door_arched"},"glass":{},"surfaces":{"floor":{"material":"core.pbr_flagstone"},"walls":{"role":"stone"},"solids":{"role":"stone"},"underside":{"role":"stone"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"ceiling":"roof"},"when":{"north":"side_door"}},
++        {"kind":"tile","tile":"core.room","x":0,"y":4,"z":0,"rotation":0,"edges":{"0,0,0:S":"open","0,0,0:W":"arch","0,0,0:E":"door_room","0,0,0:N":"window_arched"},"glass":{},"surfaces":{"floor":{"material":"core.pbr_flagstone"},"walls":{"role":"stone"},"solids":{"role":"stone"},"underside":{"role":"stone"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"ceiling":"roof"},"when":{"north":"east_door"}},
++        {"kind":"block","name":"North block ceiling","position":[0.0,3.4,31.7],"size":[7.0,0.1,6.8],"material":"core.dark_wood","when":{"north":["side_door","east_door"]}},
++        {"kind":"block","name":"North block parapet","position":[0.0,4.0,35.8],"size":[8.0,1.3,0.4],"material":{"role":"stone"},"when":{"north":["side_door","east_door"]}},
++        {"kind":"block","name":"North block parapet, west","position":[-3.8,4.0,31.95],"size":[0.4,1.3,7.3],"material":{"role":"stone"},"when":{"north":["side_door","east_door"]}},
++        {"kind":"block","name":"North roof","position":[0.0,13.0891,22.0491],"size":[8.0,0.3,12.3346],"material":{"role":"roof"},"pitch":-0.173246,"when":{"inside":["pews","gallery","clear"]}},
++        {"kind":"block","name":"North roof","position":[-0.15,13.0891,22.0491],"size":[7.7,0.3,12.3346],"material":{"role":"roof"},"pitch":-0.173246,"when":{"inside":"altar"}},
++        {"kind":"block","name":"North gable","position":[-3.92,11.1942,21.8362],"size":[0.16,1.9,12.1824],"material":{"role":"stone"},"pitch":-0.173246,"when":{"inside":"gallery"}},
++        {"kind":"prop","model":"kit.roof.truss_bay","position":[0.0,8.4,16.0],"yaw":1.5708,"scale":1,"variant":0,"unbreakable":true,"when":{"inside":["pews","gallery","clear"]}},
++        {"kind":"prop","model":"kit.roof.truss_bay","position":[-0.15,8.4,16.0],"yaw":1.5708,"scale":1,"variant":0,"unbreakable":true,"when":{"inside":"altar"}},
++        {"kind":"prop","model":"kit.seat.pew_rows","position":[0.0,0.0,9.4],"yaw":1.5708,"scale":1,"variant":0,"when":{"inside":"pews"}},
++        {"kind":"prop","model":"kit.seat.pew_rows","position":[0.0,0.0,13.0],"yaw":1.5708,"scale":1,"variant":0,"when":{"inside":"pews"}},
++        {"kind":"prop","model":"kit.seat.pew_rows","position":[0.0,0.0,19.0],"yaw":1.5708,"scale":1,"variant":0,"when":{"inside":"pews"}},
++        {"kind":"prop","model":"kit.seat.pew_rows","position":[0.0,0.0,22.6],"yaw":1.5708,"scale":1,"variant":0,"when":{"inside":"pews"}},
++        {"kind":"prop","model":"kit.seat.pew_rows","position":[0.4,4.0,6.15],"yaw":1.5708,"scale":1,"variant":0,"when":{"inside":"gallery"}},
++        {"kind":"prop","model":"kit.seat.pew_rows","position":[0.4,4.0,25.85],"yaw":1.5708,"scale":1,"variant":0,"when":{"inside":"gallery"}},
++        {"kind":"light","position":[0.0,8.2,16.0],"fixture":"chandelier","color":"#ffe9c4","intensity":0.9,"range":17,"when":{"inside":["pews","clear"]}},
++        {"kind":"light","position":[0.0,2.2,16.0],"fixture":"none","color":"#ffe9c4","intensity":0.8,"range":11,"when":{"inside":"gallery"}},
++        {"kind":"light","position":[0.0,8.6,16.0],"fixture":"none","color":"#ffe9c4","intensity":0.7,"range":14,"when":{"inside":"gallery"}},
++        {"kind":"prop","model":"kit.lamp.lantern_hanging","position":[0.0,2.05,10.6],"yaw":0.0,"scale":1,"variant":0,"when":{"inside":"gallery"}},
++        {"kind":"prop","model":"kit.lamp.lantern_hanging","position":[0.0,2.05,21.4],"yaw":0.0,"scale":1,"variant":0,"when":{"inside":"gallery"}},
++        {"kind":"prop","model":"kit.sign.crest_wall","position":[3.42,1.35,16.0],"yaw":-1.5708,"scale":1,"variant":0,"when":{"inside":"gallery"}},
++        {"kind":"block","name":"Chancel wall, south","position":[-3.5,0.0,7.6],"size":[0.8,12.1025,6.6],"material":{"role":"stone"},"when":{"inside":"altar"}},
++        {"kind":"block","name":"Chancel wall, north","position":[-3.5,0.0,24.4],"size":[0.8,12.1025,6.6],"material":{"role":"stone"},"when":{"inside":"altar"}},
++        {"kind":"block","name":"Chancel wall, gable","position":[-3.5,11.2705,7.7207],"size":[0.78,1.4,6.7003],"material":{"role":"stone"},"pitch":0.173246,"when":{"inside":"altar"}},
++        {"kind":"block","name":"Chancel wall, gable","position":[-3.5,11.2705,24.2793],"size":[0.78,1.4,6.7003],"material":{"role":"stone"},"pitch":-0.173246,"when":{"inside":"altar"}},
++        {"kind":"block","name":"Over the arch","position":[-3.5,7.0781,11.2788],"size":[0.8,6.3394,0.7576],"material":{"role":"stone"},"when":{"inside":"altar"}},
++        {"kind":"block","name":"Over the arch","position":[-3.5,7.0781,20.7212],"size":[0.8,6.3394,0.7576],"material":{"role":"stone"},"when":{"inside":"altar"}},
++        {"kind":"block","name":"Over the arch","position":[-3.5,8.1459,12.0817],"size":[0.8,5.4042,0.8481],"material":{"role":"stone"},"when":{"inside":"altar"}},
++        {"kind":"block","name":"Over the arch","position":[-3.5,8.1459,19.9183],"size":[0.8,5.4042,0.8481],"material":{"role":"stone"},"when":{"inside":"altar"}},
++        {"kind":"block","name":"Over the arch","position":[-3.5,8.9653,13.0735],"size":[0.8,4.7332,1.1356],"material":{"role":"stone"},"when":{"inside":"altar"}},
++        {"kind":"block","name":"Over the arch","position":[-3.5,8.9653,18.9265],"size":[0.8,4.7332,1.1356],"material":{"role":"stone"},"when":{"inside":"altar"}},
++        {"kind":"block","name":"Over the arch, middle","position":[-3.5,9.6561,16.0],"size":[0.8,4.2411,4.7173],"material":{"role":"stone"},"when":{"inside":"altar"}},
++        {"kind":"block","name":"Voussoir","position":[-3.5,4.4354,21.3054],"size":[0.96,1.6548,0.72],"material":"core.pbr_limestone","tint":"#e4ddcb","pitch":0.1428,"when":{"inside":"altar"}},
++        {"kind":"block","name":"Voussoir","position":[-3.5,5.8992,20.8756],"size":[0.92,1.6548,0.72],"material":"core.pbr_limestone","tint":"#e4ddcb","pitch":0.428399,"when":{"inside":"altar"}},
++        {"kind":"block","name":"Voussoir","position":[-3.5,7.1826,20.0508],"size":[0.96,1.6548,0.72],"material":"core.pbr_limestone","tint":"#e4ddcb","pitch":0.713998,"when":{"inside":"altar"}},
++        {"kind":"block","name":"Voussoir","position":[-3.5,8.6491,18.8978],"size":[0.92,0.72,1.6548],"material":"core.pbr_limestone","tint":"#e4ddcb","pitch":-0.571199,"when":{"inside":"altar"}},
++        {"kind":"block","name":"Voussoir","position":[-3.5,9.2829,17.5101],"size":[0.96,0.72,1.6548],"material":"core.pbr_limestone","tint":"#e4ddcb","pitch":-0.285599,"when":{"inside":"altar"}},
++        {"kind":"block","name":"Voussoir","position":[-3.5,9.5,16.0],"size":[0.92,0.72,1.6548],"material":"core.pbr_limestone","tint":"#e4ddcb","pitch":-0.0,"when":{"inside":"altar"}},
++        {"kind":"block","name":"Voussoir","position":[-3.5,9.2829,14.4899],"size":[0.96,0.72,1.6548],"material":"core.pbr_limestone","tint":"#e4ddcb","pitch":0.285599,"when":{"inside":"altar"}},
++        {"kind":"block","name":"Voussoir","position":[-3.5,8.6491,13.1022],"size":[0.92,0.72,1.6548],"material":"core.pbr_limestone","tint":"#e4ddcb","pitch":0.571199,"when":{"inside":"altar"}},
++        {"kind":"block","name":"Voussoir","position":[-3.5,7.1826,11.9492],"size":[0.96,1.6548,0.72],"material":"core.pbr_limestone","tint":"#e4ddcb","pitch":-0.713998,"when":{"inside":"altar"}},
++        {"kind":"block","name":"Voussoir","position":[-3.5,5.8992,11.1244],"size":[0.92,1.6548,0.72],"material":"core.pbr_limestone","tint":"#e4ddcb","pitch":-0.428399,"when":{"inside":"altar"}},
++        {"kind":"block","name":"Voussoir","position":[-3.5,4.4354,10.6946],"size":[0.96,1.6548,0.72],"material":"core.pbr_limestone","tint":"#e4ddcb","pitch":-0.1428,"when":{"inside":"altar"}},
++        {"kind":"block","name":"Chancel jamb","position":[-3.5,0.0,10.64],"size":[0.94,4.5,0.72],"material":"core.pbr_limestone","tint":"#e4ddcb","when":{"inside":"altar"}},
++        {"kind":"block","name":"Chancel jamb","position":[-3.5,0.0,21.36],"size":[0.94,4.5,0.72],"material":"core.pbr_limestone","tint":"#e4ddcb","when":{"inside":"altar"}},
++        {"kind":"block","name":"Low chancel wall","position":[-3.5,0.0,12.1],"size":[0.4,1.0,2.3],"material":{"role":"stone"},"when":{"inside":"altar"}},
++        {"kind":"block","name":"Low chancel wall","position":[-3.5,0.0,19.9],"size":[0.4,1.0,2.3],"material":{"role":"stone"},"when":{"inside":"altar"}},
++        {"kind":"block","name":"Chancel step","position":[0.75,0.0,16.0],"size":[5.9,0.2,16.2],"material":"core.pbr_flagstone","when":{"inside":"altar"}},
++        {"kind":"block","name":"Chancel floor","position":[1.05,0.0,16.0],"size":[5.3,0.4,15.0],"material":"core.pbr_flagstone","when":{"inside":"altar"}},
++        {"kind":"block","name":"East wall","position":[3.7,0.0,16.0],"size":[0.5,14.5,24.6],"material":{"role":"stone"},"when":{"inside":"altar"}},
++        {"kind":"block","name":"East wall battlement","position":[3.7,14.5,16.0],"size":[0.6,0.95,22.8],"material":{"role":"stone"},"doorways":[{"style":"half","at":-6.4,"y":-1.04,"half":0.6},{"style":"half","at":0,"y":-1.04,"half":0.6},{"style":"half","at":6.4,"y":-1.04,"half":0.6}],"when":{"inside":"altar"}},
++        {"kind":"prop","model":"kit.table.altar","position":[2.78,0.4,16.0],"yaw":-1.5708,"scale":1,"variant":0,"when":{"inside":"altar"}},
++        {"kind":"prop","model":"kit.window.rose","position":[3.7,5.75,16.0],"yaw":1.5708,"scale":1.25,"variant":0,"unbreakable":true,"when":{"inside":"altar"}},
++        {"kind":"block","name":"Hanging","position":[3.36,0.4,16.0],"size":[0.1,4.8,5.0],"material":"core.canvas","tint":"#6a9272","when":{"inside":"altar"}},
++        {"kind":"block","name":"Hanging, beam","position":[3.25,5.15,16.0],"size":[0.42,0.4,5.9],"material":"core.dark_wood","when":{"inside":"altar"}},
++        {"kind":"light","position":[-3.93,2.5,9.1],"yaw":-1.5708,"fixture":"wall","color":"#ffe9c4","intensity":0.5,"range":6,"when":{"inside":"altar"}},
++        {"kind":"light","position":[-3.93,2.5,22.9],"yaw":-1.5708,"fixture":"wall","color":"#ffe9c4","intensity":0.5,"range":6,"when":{"inside":"altar"}},
++        {"kind":"block","name":"Flag","position":[-3.96,4.5,8.65],"size":[0.05,2.5,1.05],"material":"core.canvas","tint":"#5a34a0","when":{"inside":"altar"}},
++        {"kind":"block","name":"Flag","position":[-3.96,4.5,7.2],"size":[0.05,2.5,1.05],"material":"core.canvas","tint":"#efe6cf","when":{"inside":"altar"}},
++        {"kind":"block","name":"Flag","position":[-3.96,4.5,5.75],"size":[0.05,2.5,1.05],"material":"core.canvas","tint":"#23807a","when":{"inside":"altar"}},
++        {"kind":"block","name":"Flag","position":[-3.96,4.5,23.35],"size":[0.05,2.5,1.05],"material":"core.canvas","tint":"#5a34a0","when":{"inside":"altar"}},
++        {"kind":"block","name":"Flag","position":[-3.96,4.5,24.8],"size":[0.05,2.5,1.05],"material":"core.canvas","tint":"#efe6cf","when":{"inside":"altar"}},
++        {"kind":"block","name":"Flag","position":[-3.96,4.5,26.25],"size":[0.05,2.5,1.05],"material":"core.canvas","tint":"#23807a","when":{"inside":"altar"}},
++        {"kind":"block","name":"Flags' rail","position":[-3.95,7.0,7.2],"size":[0.09,0.1,4.3],"material":"core.dark_wood","when":{"inside":"altar"}},
++        {"kind":"block","name":"Flags' rail","position":[-3.95,7.0,24.8],"size":[0.09,0.1,4.3],"material":"core.dark_wood","when":{"inside":"altar"}},
++        {"kind":"prop","model":"kit.cabinet.organ","position":[1.2,0.4,22.6],"yaw":3.1416,"scale":1,"variant":0,"when":{"inside":"altar"}},
++        {"kind":"prop","model":"kit.table.lectern","position":[-0.9,0.4,19.4],"yaw":-1.5708,"scale":1,"variant":1,"when":{"inside":"altar"}},
++        {"kind":"light","position":[0.4,6.6,16.0],"fixture":"none","color":"#ffe9c4","intensity":0.9,"range":15,"when":{"inside":"altar"}},
++        {"kind":"block","name":"Pulpit","position":[-2.0,0.0,11.3],"size":[1.7,1.95,0.704],"material":"core.pbr_limestone","tint":"#e4ddcb","when":{"inside":"altar"}},
++        {"kind":"block","name":"Pulpit","position":[-2.0,0.0,11.3],"size":[1.7,1.946,0.704],"yaw":0.7854,"material":"core.pbr_limestone","tint":"#e4ddcb","when":{"inside":"altar"}},
++        {"kind":"block","name":"Pulpit","position":[-2.0,0.0,11.3],"size":[1.7,1.942,0.704],"yaw":1.5708,"material":"core.pbr_limestone","tint":"#e4ddcb","when":{"inside":"altar"}},
++        {"kind":"block","name":"Pulpit","position":[-2.0,0.0,11.3],"size":[1.7,1.938,0.704],"yaw":2.3562,"material":"core.pbr_limestone","tint":"#e4ddcb","when":{"inside":"altar"}},
++        {"kind":"block","name":"Pulpit, rim","position":[-2.0,1.95,11.3],"size":[1.9,0.12,0.787],"material":{"role":"trim"},"when":{"inside":"altar"}},
++        {"kind":"block","name":"Pulpit, rim","position":[-2.0,1.946,11.3],"size":[1.9,0.12,0.787],"yaw":0.7854,"material":{"role":"trim"},"when":{"inside":"altar"}},
++        {"kind":"block","name":"Pulpit, rim","position":[-2.0,1.942,11.3],"size":[1.9,0.12,0.787],"yaw":1.5708,"material":{"role":"trim"},"when":{"inside":"altar"}},
++        {"kind":"block","name":"Pulpit, rim","position":[-2.0,1.938,11.3],"size":[1.9,0.12,0.787],"yaw":2.3562,"material":{"role":"trim"},"when":{"inside":"altar"}},
++        {"kind":"light","position":[0.0,3.3,0.0],"fixture":"bulb","color":"#ffe9c4","intensity":0.6,"range":8,"when":{"south":["side_door","east_door"]}},
++        {"kind":"light","position":[0.0,3.3,32.0],"fixture":"bulb","color":"#ffe9c4","intensity":0.6,"range":8,"when":{"north":["side_door","east_door"]}}
++      ]
+     }
+   ]
+ }
+diff --git a/content/tiles/core.json b/content/tiles/core.json
+index 089e3f6df..1d5981653 100644
+--- a/content/tiles/core.json
++++ b/content/tiles/core.json
+@@ -645,6 +645,56 @@
+       ],
+       "notes": {"design":"A spiral stair of 16 steps of 0.25 m in one full turn (St. John's chapel: the narthex's cobble stairs up to the gallery, docs/map-briefs/st_johns). A round stone shaft 6.5 m across (wall 0.2 m, its outer face 3.25 m from the centre) stands against the cell's south wall; the cell's floor and walls are round it, the floor above covers the cell outside the shaft. In at a 2.2 m doorway (2.5 m high) facing north; the treads (2.9 m wide, round a 0.3 m newel, each three boxes from the newel out: a wedge, near enough) climb clockwise seen from above from beside the door, the last over the doorway, onto a landing at the top that reaches a quarter turn on over the first steps; out north at a doorway onto the floor above, over the one below. One turn, not more: no tread is over another tread (a stair that turned over itself came out of the navmesh in scraps), only the landing over the first steps, 2.9 m or more above them. Treads 1-14 stand on the floor; the last two and the landing are slabs 0.35 m thick. Bots path up and down it (kit.test.ts, setPiecesCampus.test.ts). Turn it half round for a stair against the north wall: both doors then face south (the chapel's narthex has one each side of its middle passage)."}
+     },
++    {
++      "id": "core.stair_turret",
++      "category": "Vertical",
++      "displayName": "Stair Turret",
++      "blurb": "An eight-sided battlemented tower, four storeys, with a spiral stair inside: in from the north, one turn up, out north on the floor above; firing slits on the way",
++      "cells": [[0,0,0],[0,0,1],[0,0,2],[0,0,3]],
++      "floors": [],
++      "ports": [{"side":"N","level":0},{"side":"N","level":1}],
++      "open": true,
++      "edgeDefault": "open",
++      "extraFloors": [
++        {"box":[-1.48,3.5,3,1.48,4,4]},
++        {"box":[-1.47,-0.25,-3.5,1.47,0,4]},
++        {"box":[-3.5,-0.25,-1.47,3.5,0,1.47]}
++      ],
++      "solids": [
++        {"columns":{"at":[[0,0]],"half":0.15,"y":[0,5]}},
++        {"spiral":{"centre":[0,0],"r":[0.15,3.05],"turns":[0.875,-4],"steps":16,"height":4,"slab":0.35,"solid":[1,14]}},
++        {"spiral":{"centre":[0,0],"r":[0.15,3.05],"turns":[0.875,-0.5417],"steps":1,"height":4,"slab":0.35}},
++        {"box":[-1.48,0,3.15,-1.1,6.5,3.55],"kind":"wall"},
++        {"box":[1.1,0,3.15,1.48,6.5,3.55],"kind":"wall"},
++        {"box":[-1.1,2.5,3.15,1.1,4,3.55],"kind":"wall"},
++        {"box":[-0.4,6.5,3.15,0.4,16.6,3.55],"kind":"wall"},
++        {"box":[-1.48,6.5,3.15,-0.4,17.5,3.55],"kind":"wall"},
++        {"box":[0.4,6.5,3.15,1.48,17.5,3.55],"kind":"wall"},
++        {"box":[-1.5202,13.4,3.55,1.5202,13.65,3.67],"kind":"trim"},
++        {"box":[-1.52,17.5,3.1,-0.36,17.6,3.6],"kind":"trim"},
++        {"box":[0.36,17.5,3.1,1.52,17.6,3.6],"kind":"trim"},
++        {"turned":{"turns":0.5,"pivot":[0,0],"parts":[{"box":[-1.48,-0.25,3.15,1.48,16.6,3.55],"kind":"wall"},{"box":[-0.7619,0.85,3.55,1.5119,1,3.65],"kind":"trim"},{"box":[-0.7702,5.2,3.55,1.5202,5.45,3.67],"kind":"trim"},{"box":[-1.5202,13.4,3.55,1.5202,13.65,3.67],"kind":"trim"},{"box":[-1.48,16.6,3.15,-0.4,17.5,3.55],"kind":"wall"},{"box":[0.4,16.6,3.15,1.48,17.5,3.55],"kind":"wall"},{"box":[-1.52,17.5,3.1,-0.36,17.6,3.6],"kind":"trim"},{"box":[0.36,17.5,3.1,1.52,17.6,3.6],"kind":"trim"}]}},
++        {"turned":{"turns":1,"pivot":[0,0],"parts":[{"box":[-1.48,-0.25,3.15,-0.17,16.6,3.55],"kind":"wall"},{"box":[0.17,-0.25,3.15,1.48,16.6,3.55],"kind":"wall"},{"box":[-0.17,-0.25,3.15,0.17,1.9,3.55],"kind":"wall"},{"box":[-0.17,3.4,3.15,0.17,16.6,3.55],"kind":"wall"},{"box":[-1.5119,0.85,3.55,1.5119,1,3.65],"kind":"trim"},{"box":[-1.5202,5.2,3.55,1.5202,5.45,3.67],"kind":"trim"},{"box":[-1.5202,13.4,3.55,1.5202,13.65,3.67],"kind":"trim"},{"box":[-1.48,16.6,3.15,-0.4,17.5,3.55],"kind":"wall"},{"box":[0.4,16.6,3.15,1.48,17.5,3.55],"kind":"wall"},{"box":[-1.52,17.5,3.1,-0.36,17.6,3.6],"kind":"trim"},{"box":[0.36,17.5,3.1,1.52,17.6,3.6],"kind":"trim"}]}},
++        {"turned":{"turns":1.5,"pivot":[0,0],"parts":[{"box":[-1.48,-0.25,3.15,-0.17,16.6,3.55],"kind":"wall"},{"box":[0.17,-0.25,3.15,1.48,16.6,3.55],"kind":"wall"},{"box":[-0.17,-0.25,3.15,0.17,11.3,3.55],"kind":"wall"},{"box":[-0.17,12.8,3.15,0.17,16.6,3.55],"kind":"wall"},{"box":[-1.5119,0.85,3.55,1.5119,1,3.65],"kind":"trim"},{"box":[-1.5202,5.2,3.55,1.5202,5.45,3.67],"kind":"trim"},{"box":[-1.5202,13.4,3.55,1.5202,13.65,3.67],"kind":"trim"},{"box":[-1.48,16.6,3.15,-0.4,17.5,3.55],"kind":"wall"},{"box":[0.4,16.6,3.15,1.48,17.5,3.55],"kind":"wall"},{"box":[-1.52,17.5,3.1,-0.36,17.6,3.6],"kind":"trim"},{"box":[0.36,17.5,3.1,1.52,17.6,3.6],"kind":"trim"}]}},
++        {"turned":{"turns":2,"pivot":[0,0],"parts":[{"box":[-1.48,-0.25,3.15,-0.17,16.6,3.55],"kind":"wall"},{"box":[0.17,-0.25,3.15,1.48,16.6,3.55],"kind":"wall"},{"box":[-0.17,-0.25,3.15,0.17,2.7,3.55],"kind":"wall"},{"box":[-0.17,4.3,3.15,0.17,16.6,3.55],"kind":"wall"},{"box":[-1.5119,0.85,3.55,1.5119,1,3.65],"kind":"trim"},{"box":[-1.5202,5.2,3.55,1.5202,5.45,3.67],"kind":"trim"},{"box":[-1.5202,13.4,3.55,1.5202,13.65,3.67],"kind":"trim"},{"box":[-1.48,16.6,3.15,-0.4,17.5,3.55],"kind":"wall"},{"box":[0.4,16.6,3.15,1.48,17.5,3.55],"kind":"wall"},{"box":[-1.52,17.5,3.1,-0.36,17.6,3.6],"kind":"trim"},{"box":[0.36,17.5,3.1,1.52,17.6,3.6],"kind":"trim"}]}},
++        {"turned":{"turns":2.5,"pivot":[0,0],"parts":[{"box":[-1.48,-0.25,3.15,-0.17,16.6,3.55],"kind":"wall"},{"box":[0.17,-0.25,3.15,1.48,16.6,3.55],"kind":"wall"},{"box":[-0.17,-0.25,3.15,0.17,11.3,3.55],"kind":"wall"},{"box":[-0.17,12.8,3.15,0.17,16.6,3.55],"kind":"wall"},{"box":[-1.5119,0.85,3.55,1.5119,1,3.65],"kind":"trim"},{"box":[-1.5202,5.2,3.55,1.5202,5.45,3.67],"kind":"trim"},{"box":[-1.5202,13.4,3.55,1.5202,13.65,3.67],"kind":"trim"},{"box":[-1.48,16.6,3.15,-0.4,17.5,3.55],"kind":"wall"},{"box":[0.4,16.6,3.15,1.48,17.5,3.55],"kind":"wall"},{"box":[-1.52,17.5,3.1,-0.36,17.6,3.6],"kind":"trim"},{"box":[0.36,17.5,3.1,1.52,17.6,3.6],"kind":"trim"}]}},
++        {"turned":{"turns":3,"pivot":[0,0],"parts":[{"box":[-1.48,-0.25,3.15,-0.17,16.6,3.55],"kind":"wall"},{"box":[0.17,-0.25,3.15,1.48,16.6,3.55],"kind":"wall"},{"box":[-0.17,-0.25,3.15,0.17,3.6,3.55],"kind":"wall"},{"box":[-0.17,5.1,3.15,0.17,16.6,3.55],"kind":"wall"},{"box":[-1.5119,0.85,3.55,1.5119,1,3.65],"kind":"trim"},{"box":[-1.5202,5.2,3.55,1.5202,5.45,3.67],"kind":"trim"},{"box":[-1.5202,13.4,3.55,1.5202,13.65,3.67],"kind":"trim"},{"box":[-1.48,16.6,3.15,-0.4,17.5,3.55],"kind":"wall"},{"box":[0.4,16.6,3.15,1.48,17.5,3.55],"kind":"wall"},{"box":[-1.52,17.5,3.1,-0.36,17.6,3.6],"kind":"trim"},{"box":[0.36,17.5,3.1,1.52,17.6,3.6],"kind":"trim"}]}},
++        {"turned":{"turns":3.5,"pivot":[0,0],"parts":[{"box":[-1.48,-0.25,3.15,1.48,16.6,3.55],"kind":"wall"},{"box":[-1.5119,0.85,3.55,0.7619,1,3.65],"kind":"trim"},{"box":[-1.5202,5.2,3.55,0.7702,5.45,3.67],"kind":"trim"},{"box":[-1.5202,13.4,3.55,1.5202,13.65,3.67],"kind":"trim"},{"box":[-1.48,16.6,3.15,-0.4,17.5,3.55],"kind":"wall"},{"box":[0.4,16.6,3.15,1.48,17.5,3.55],"kind":"wall"},{"box":[-1.52,17.5,3.1,-0.36,17.6,3.6],"kind":"trim"},{"box":[0.36,17.5,3.1,1.52,17.6,3.6],"kind":"trim"}]}},
++        {"turned":{"turns":0.75,"pivot":[0,0],"parts":[{"box":[-0.7,0,3.12,0.7,6.5,3.5],"kind":"wall"}]}},
++        {"turned":{"turns":1.25,"pivot":[0,0],"parts":[{"box":[-0.7,0,3.12,0.7,6.5,3.5],"kind":"wall"}]}},
++        {"turned":{"turns":1.75,"pivot":[0,0],"parts":[{"box":[-0.7,0,3.12,0.7,6.5,3.5],"kind":"wall"}]}},
++        {"turned":{"turns":2.25,"pivot":[0,0],"parts":[{"box":[-0.7,0,3.12,0.7,6.5,3.5],"kind":"wall"}]}},
++        {"turned":{"turns":2.75,"pivot":[0,0],"parts":[{"box":[-0.7,0,3.12,0.7,6.5,3.5],"kind":"wall"}]}},
++        {"turned":{"turns":3.25,"pivot":[0,0],"parts":[{"box":[-0.7,0,3.12,0.7,6.5,3.5],"kind":"wall"}]}},
++        {"box":[-1.38,15.7,-3.3,1.38,16,3.3],"kind":"floor"},
++        {"turned":{"turns":0.5,"pivot":[0,0],"parts":[{"box":[-1.38,15.704,-3.3,1.38,15.996,3.3],"kind":"floor"}]}},
++        {"turned":{"turns":1,"pivot":[0,0],"parts":[{"box":[-1.38,15.708,-3.3,1.38,15.992,3.3],"kind":"floor"}]}},
++        {"turned":{"turns":1.5,"pivot":[0,0],"parts":[{"box":[-1.38,15.712,-3.3,1.38,15.988,3.3],"kind":"floor"}]}},
++        {"turned":{"turns":0.5,"pivot":[0,0],"parts":[{"box":[-1.47,-0.25,-3.5,1.47,-0.01,3.5],"kind":"floor"}]}},
++        {"turned":{"turns":1.5,"pivot":[0,0],"parts":[{"box":[-1.47,-0.25,-3.5,1.47,-0.015,3.5],"kind":"floor"}]}}
++      ],
++      "notes": {"design":"An eight-sided stair tower for the front of a chapel, a hall or a castle. The Spiral Stair's own flight (16 steps of 0.25 m in one full turn, clockwise seen from above; a landing at the top) in a shell 7.1 m across with walls 0.4 m thick, 16.6 m to the parapet, merlons at its corners to 17.5 m. In at a 2.2 m doorway (2.5 m high) facing north, out north at the same place on the floor above; the floor above reaches the cell's north side at that doorway, nothing else of the cell is covered. A firing slit at eye height on the way up on the east, south and west faces, two more high in the diagonals; a string course at 5.2 m and under the battlement. Closed over at 16 m. Turn it half round for the tower on the other side of a front: both doorways then face each other."}
++    },
+     {
+       "id": "core.hall_end_faceted",
+       "category": "Curves",
+diff --git a/packages/shared/test/kit.test.ts b/packages/shared/test/kit.test.ts
+index dd37fb0dc..3f39ae509 100644
+--- a/packages/shared/test/kit.test.ts
++++ b/packages/shared/test/kit.test.ts
+@@ -137,6 +137,8 @@ describe('building kit navigation', () => {
+     { name: 'basement stairwell', tiles: [t('s', 'core.stairwell_basement', 0, 0, 0), t('a', 'core.room', -1, 0, 0), t('b', 'core.room', -1, 0, 1)], from: [-8, 0, 0], to: [-8, 4, 0] },
+     // The spiral stair (St. John's chapel): in at its door from the room north of it, up one turn, out north into the room over that one.
+     { name: 'spiral stair', tiles: [t('s', 'core.stair_spiral', 0, 0, 0), t('a', 'core.room', 0, 1, 0), t('b', 'core.room', 0, 1, 1)], from: [0, 0, 8], to: [0, 4, 8] },
++    // The stair turret (a great chapel's front): the same way in and out, the stair inside an eight-sided tower.
++    { name: 'stair turret', tiles: [t('s', 'core.stair_turret', 0, 0, 0), t('a', 'core.room', 0, 1, 0), t('b', 'core.room', 0, 1, 1)], from: [0, 0, 8], to: [0, 4, 8] },
+     { name: 'ramp', tiles: [t('s', 'core.ramp', 0, 0, 0), t('a', 'core.room', -1, 0, 0), t('b', 'core.room', 2, 0, 1)], from: [-8, 0, 0], to: [16, 4, 0] },
+     { name: 'open stairs', tiles: [t('s', 'core.stairs_open', 0, 0, 0), t('a', 'core.room', -1, 0, 0), t('b', 'core.room', 1, 0, 1)], from: [-8, 0, 0], to: [8, 4, 0] },
+     { name: 'atrium', tiles: [t('m', 'core.atrium', 0, 0, 0), t('a', 'core.room', -1, 0, 0), t('b', 'core.room', 2, 1, 1)], from: [-8, 0, 0], to: [16, 4, 8] },
+diff --git a/packages/shared/test/kitProps.test.ts b/packages/shared/test/kitProps.test.ts
+index add8c363e..49c5656d4 100644
+--- a/packages/shared/test/kitProps.test.ts
++++ b/packages/shared/test/kitProps.test.ts
+@@ -50,6 +50,8 @@ const NO_COLLISION = new Set([
+   // St. Jasper's step 14: the gym and pool's fittings collide as nothing (the set pieces lay a block where a body should
+   // stop: a locker bank, the diving board).
+   'kit.sport.fittings',
++  // The great chapel's roof timbers hang above head height; its door leaves lie folded back against the wall.
++  'kit.roof.truss_bay', 'kit.door.arched_leaves',
+   // The dome kit's ring trims: mouldings 0.2 m proud of the drum's wall, which is what collides.
+   'kit.dome.trim_top', 'kit.dome.trim_middle', 'kit.dome.trim_bottom',
+   // The built-in closet's front: the wall it is set in is the closet, and collides.
+diff --git a/packages/shared/test/setPiecePlay.test.ts b/packages/shared/test/setPiecePlay.test.ts
+index 4df94c7e7..933f13938 100644
+--- a/packages/shared/test/setPiecePlay.test.ts
++++ b/packages/shared/test/setPiecePlay.test.ts
+@@ -60,6 +60,9 @@ const OPEN_SIDED = [
+   'setpiece.chapel_narthex_wide',
+   'setpiece.chapel_aisle',
+   'setpiece.chapel_west_front',
++  // The great chapel's bay and front (its doors stand in walls of blocks, its nave runs on into the next bay).
++  'setpiece.chapel_great_bay',
++  'setpiece.chapel_great_front',
+   'setpiece.gym_bay',
+   'setpiece.gym_entrance',
+   // St. Jasper's step 14: the gym's front (its front wall built of blocks) and the locker wing (its gym side left to the
+diff --git a/packages/shared/test/setPiecesCampus.test.ts b/packages/shared/test/setPiecesCampus.test.ts
+index c71153db7..325733222 100644
+--- a/packages/shared/test/setPiecesCampus.test.ts
++++ b/packages/shared/test/setPiecesCampus.test.ts
+@@ -174,6 +174,33 @@ const WALKS: Record<string, Walk[]> = {
+   // The lean-to aisle (step 9): along its covered walk end to end; in between the piers.
+   'setpiece.chapel_aisle': [{ chains: [[[-7, 0, 2.2], [0, 0, 2.2], [7, 0, 2.2]], [[-1.9, 0, -5], [-1.9, 0, 2.2]]] }],
+   'setpiece.chapel_west_front': [{ chains: [[[-7, 0, 4], [0, 0, 4], [3.0, 0, 4]], [[-2, 0, -1], [-2, 0, 9]]] }],
++  // The great chapel, five cells across: down the middle between the pews, along both aisles, from the nave into each.
++  'setpiece.chapel_great_bay': [
++    { chains: [[[-7, 0, 16], [0, 0, 16], [7, 0, 16]], [[-7, 0, 0.8], [0, 0, 0.8], [7, 0, 0.8]], [[-7, 0, 31.2], [0, 0, 31.2], [7, 0, 31.2]], [[0, 0, 16], [-0.7, 0, 0.8]], [[0, 0, 16], [-0.7, 0, 31.2]]] },
++    // Its west end: in under the gallery and on by the arch either side of the screen, never straight; along the gallery.
++    {
++      options: { inside: 'gallery', south: 'west_end', north: 'west_end' },
++      chains: [[[-7, 0, 16], [0, 0, 16], [7, 0, 24]], [[0, 0, 16], [7, 0, 8]], [[-3, 4, 9], [0, 4, 16], [-3, 4, 23]]],
++      closed: { from: [0, 0, 16], to: [6.5, 0, 16], min: 11 },
++    },
++    // An aisle closed at the west: into it from the nave only.
++    { options: { south: 'west_end' }, chains: [[[0, 0, 16], [-0.7, 0, 0.8], [7, 0, 0.8]]], closed: { from: [-2, 0, 0.8], to: [-7, 0, 0.8], min: 10 } },
++    // The altar's end: up onto the raised floor; from there into both flat-roofed ends; out of the south one's door, on
++    // east through the north one's.
++    { options: { inside: 'altar', south: 'side_door', north: 'east_door' }, chains: [[[-7, 0, 16], [1, 0.4, 16], [0, 0, 0], [0, 0, -7]], [[1, 0.4, 16], [0, 0, 32], [7, 0, 32]], [[-7, 0, 0.8], [0, 0, 0]]] },
++    { options: { inside: 'clear', south: 'east_door', north: 'side_door' }, chains: [[[-7, 0, 16], [7, 0, 16]], [[0, 0, 16], [0, 0, 0], [7, 0, 0]], [[0, 0, 16], [0, 0, 32], [0, 0, 39]]] },
++  ],
++  // Its front: in under the porch and through the doorway into the entrance and on east; into each stair tower and up its
++  // spiral stair to the landing over the way in, and down again.
++  'setpiece.chapel_great_front': [
++    {
++      chains: [
++        [[-7, 0, 8], [0.5, 0, 8], [7, 0, 8]],
++        [[0.5, 0, 8], [0.3, 0, 2.3], [0.3, 4, 2.3], [1.5, 4, 8]],
++        [[0.5, 0, 8], [0.3, 0, 13.7], [0.3, 4, 13.7], [1.5, 4, 8], [0.5, 0, 8]],
++      ],
++    },
++  ],
+   // The gym (step 10): across the court; up the bleachers; a closed end.
+   'setpiece.gym_bay': [
+     { chains: [hall().map(([x, y]): P3 => [x, y, 8]), [[0, 0, -2], [0, 0, 18]]] },
+@@ -363,6 +390,58 @@ describe("a whole chapel in a row (St. Jasper's step 9): west front, narthex, th
+   });
+ });
+ 
++describe("the great chapel's front before its gallery bay: no shot passes beside a window, no shaft lies behind a tower", () => {
++  // As a map places them: the front one cell in from the corner of the bay with the gallery, a bay of pews after it.
++  const at = (id: string, piece: string, x: number, y: number, options?: Record<string, string>): SetPiecePlacement => ({ id, piece, x, y, z: 0, rotation: 0, mirror: false, pack: 'collegiate', ...(options ? { overrides: { options } } : {}) });
++  const row = (): MapDocument =>
++    mapOf([at('front', 'setpiece.chapel_great_front', 0, 1), at('west', 'setpiece.chapel_great_bay', 1, 0, { inside: 'gallery', south: 'west_end', north: 'west_end' }), at('pews', 'setpiece.chapel_great_bay', 2, 0)]);
++
++  it('shots along the edge of every great window, from both sides, straight and slanted: the glass and its wall leave no slit', { timeout: 120_000 }, () => {
++    const map = row();
++    const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
++    // How wide and high the glass is in its wall's opening.
++    const SIZE: Record<string, [number, number]> = { 'kit.window.great': [4.5, 6.8], 'kit.window.great_front': [7.2, 7] };
++    let windows = 0;
++    const through: string[] = [];
++    for (const e of map.entities) {
++      if (e.kind !== 'prop' || !SIZE[e.model]) continue;
++      windows++;
++      const [w, h] = SIZE[e.model]!;
++      const [right, ahead] = [[Math.cos(e.yaw), -Math.sin(e.yaw)], [Math.sin(e.yaw), Math.cos(e.yaw)]] as const;
++      // A shot through the window's own point (across, up) from 1.2 m before it to 1.2 m behind.
++      const shoot = (across: number, up: number, side: number, lean: number, rise: number) => {
++        const d = { x: ahead[0]! * side + right[0]! * lean, y: rise, z: ahead[1]! * side + right[1]! * lean };
++        const n = Math.hypot(d.x, d.y, d.z);
++        const o = { x: e.position[0] + right[0]! * across - d.x * 1.2, y: e.position[1] + up - d.y * 1.2, z: e.position[2] + right[1]! * across - d.z * 1.2 };
++        if (physics.raycastWorld(o, { x: d.x / n, y: d.y / n, z: d.z / n }, 2.4 * n) === null) through.push(`${e.id} across ${across.toFixed(2)} up ${up.toFixed(2)}`);
++      };
++      for (const side of [1, -1]) {
++        for (const [lean, rise] of [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.4], [0, -0.4]] as const)
++          for (let off = -0.053; off < 0.06; off += 0.02) {
++            for (let up = -0.103; up < h + 0.5; up += 0.05) for (const edge of [-1, 1]) shoot((edge * w) / 2 + off, up, side, lean, rise);
++            for (let across = -w / 2 - 0.103; across < w / 2 + 0.1; across += 0.05) shoot(across, off, side, lean, rise);
++          }
++        for (let across = -w / 2 + 0.013; across < w / 2; across += 0.07) for (let up = h * 0.55; up < h + 0.6; up += 0.031) shoot(across, up, side, 0, 0);
++      }
++    }
++    physics.free();
++    expect(windows).toBe(5);
++    expect(through.slice(0, 5), `${through.length} shots pass`).toEqual([]);
++  });
++
++  it("whoever comes over the roof can't fall in behind a stair tower: the landing's roof runs on to the nave", () => {
++    const map = row();
++    const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
++    let lowest = Infinity;
++    for (const [z0, z1] of [[9, 11.2], [20.8, 23]] as const)
++      for (let x = 1.9; x <= 3.95; x += 0.1)
++        for (let z = z0; z <= z1; z += 0.1) lowest = Math.min(lowest, 24 - (physics.raycastWorld({ x, y: 24, z }, { x: 0, y: -1, z: 0 }, 40) ?? 40));
++    physics.free();
++    // (13.4 m where the roof meets the nave; 12 m the top of the bay's own wall beside it, a slot too narrow for a body)
++    expect(lowest).toBeGreaterThan(11.9);
++  });
++});
++
+ describe("a chapel with its side aisles outside (St. Jasper's, the owner, 2026-12-01: the lean-to is the aisle; in by the aisles, the sacristy off the left aisle's end)", () => {
+   it('in by each aisle\'s doors, from the aisles through the low arches into the pews, by the narthex down the nave, and from the left aisle into the sacristy', { timeout: 300_000 }, () => {
+     const at = (id: string, piece: string, x: number, y = 0, rotation: Rotation = 0, options?: Record<string, string>): SetPiecePlacement => ({ id, piece, x, y, z: 0, rotation, mirror: false, pack: 'collegiate', ...(options ? { overrides: { options } } : {}) });
+diff --git a/packages/shared/test/setPiecesShells.test.ts b/packages/shared/test/setPiecesShells.test.ts
+index 7659ab9e2..671891927 100644
+--- a/packages/shared/test/setPiecesShells.test.ts
++++ b/packages/shared/test/setPiecesShells.test.ts
+@@ -166,15 +166,20 @@ describe('every stair of the academy and campus pieces has a roof over it', () =
+         let open = 0;
+         for (const t of map.classicStructure.tiles) {
+           if (!STAIR.test(t.tile) || levelsOf(t.tile) < 2) continue;
++          const alone = new PhysicsWorld(buildMapGeometry({ ...map, entities: [], classicStructure: { ...map.classicStructure, tiles: [t] } }), null);
+           // Straight down onto the cell from high above: something stops the look before it reaches the stair's own
+           // walls and floors, whose tops stand at the storey's top or lower.
+           const top = (t.z + levelsOf(t.tile)) * 4;
+           for (const dx of range(-2.8, 2.8, 1.4)) {
+             for (const dz of range(-2.8, 2.8, 1.4)) {
+               looks++;
+-              if (physics.shotLine({ x: t.x * 8 + dx, y: top + 24, z: t.y * 8 + dz }, { x: t.x * 8 + dx, y: top - 1, z: t.y * 8 + dz })) open++;
++              const x = t.x * 8 + dx, z = t.y * 8 + dz;
++              // (An eight-sided stair tower leaves its cell's corners free: nothing of the tile lies under a look there, so
++              // it falls beside the tower, not on a stair.)
++              if (physics.shotLine({ x, y: top + 24, z }, { x, y: top - 1, z }) && !alone.shotLine({ x, y: top + 24, z }, { x, y: t.z * 4 + 0.05, z })) open++;
+             }
+           }
++          alone.free();
+         }
+         physics.free();
+         if (OPEN_ON_PURPOSE.has(name)) expect(open, `${name}: open on purpose`).toBeGreaterThan(0);
+diff --git a/tools/content/kit/campus.mjs b/tools/content/kit/campus.mjs
+index e0105eac0..0521af8ee 100644
+--- a/tools/content/kit/campus.mjs
++++ b/tools/content/kit/campus.mjs
+@@ -147,6 +147,7 @@ export function pewMesh(seed, size, g, look, level) {
+  * Collides as nothing (the wall it is set in does).
+  */
+ export function stainedGlassMesh(seed, size, g, look, level) {
++  if (g.shape === 'great') return greatWindowMesh(seed, size, g, look, level);
+   if (g.shape === 'rose' && g.ring === 'deep') return deepRoseMesh(seed, size, g, look, level);
+   const [w, hs, d] = size;
+   // The shape stops a little under the size's top (its surround stands proud of the outline).
+@@ -319,6 +320,178 @@ function deepRoseMesh(seed, size, g, look, level) {
+   return m;
+ }
+ 
++// >>> great window
++/**
++ * The Great Window (`shape: "great"`, St. Jasper's chapel: one tall round-headed window a bay between the buttresses,
++ * and the great window of the front): it fills a real opening in a thick wall (a wall block's Grand arch or Gate arch
++ * doorway raised to the sill), so its glass sits deep in the stone. A stone frame round the light, `lights` tall lights
++ * between dark mullions, and pieced glass: from outside (+z) dark pieces of glass in a pale matrix, from inside (−z)
++ * the same pieces bright between dark leading. The light: `light` ([width, height, spring]; absent, the family's size),
++ * straight jambs to `spring` and a round head over them; `depth`: the frame's, where the family is deeper.
++ *
++ * `point`: a soft point to the light, its two arcs struck that far past the middle; the frame fills the round head of
++ * the opening. With a `ring` the whole window has the point: light, frame, splay and stones run side by side.
++ *
++ * `ring` ({ open, wall, band, proud }): the opening's own stonework, for one wider than a wall block can cut round: a
++ * smooth splay from the wall's faces (`wall` apart) in to the frame, `open` metres from the middle at the faces, and a
++ * band of dressed stones round it on both faces, `band` wide, a keystone at the top. The wall itself may then stand in
++ * steps round the head: the band covers every step whose corners lie between the opening's edge and the band's.
++ *
++ * Collides as one box as deep as the glass, as wide and high as the light (`solid`: another width and height).
++ */
++function greatWindowMesh(seed, size, g, look, level) {
++  const [sw, sh] = size;
++  const d = g.depth ?? size[2];
++  const [w, h, spring] = g.light ?? [sw, sh, sh - sw / 2];
++  const m = new Mesh();
++  const r = rng(seed);
++  const jewel = (look.glass ?? '#f2b84b,#ffd978,#c8322c,#3f9e58,#2f5fd0,#7b56c4').split(',').map((c) => hex(c.trim()));
++  const matrix = hex(look.matrix ?? '#b3a78f');
++  const lead = hex(look.lead ?? '#1c1a1b');
++  const stone = hex(look.stone ?? '#cfc5b0');
++  const bar_ = hex(look.bar ?? '#33261f');
++  const X = w / 2;
++  const band = g.frame ?? 0.2;
++  const ix = X - band;
++  const y0 = band * 0.7;
++  const seg = level === 0 ? 18 : level === 1 ? 10 : 6;
++  // The light's outline inside the frame, and the frame's outer edge: jambs, then the head.
++  const pt = g.point ?? 0;
++  const R = ix + pt;
++  const outline = (half, y, p) => {
++    const lift = Math.acos(p / (half + p));
++    return [[-half, y], [half, y], ...arcPts(-p, spring, half + p, 0, lift, seg / 2), ...arcPts(p, spring, half + p, Math.PI - lift, Math.PI, seg / 2).slice(1)];
++  };
++  const inner = outline(ix, y0, pt);
++  const outer = outline(X, 0, g.ring ? pt : 0);
++  const zf = d / 2;
++  const zg = d * 0.12;
++  for (const dir of [1, -1]) {
++    // The frame's face, and its splay in to the glass.
++    for (let i = 0; i < inner.length; i++) {
++      const j = (i + 1) % inner.length;
++      const [a, b, A, B] = [inner[i], inner[j], outer[i], outer[j]];
++      quadN(m, [A[0], A[1], dir * zf], [B[0], B[1], dir * zf], [b[0], b[1], dir * zf], [a[0], a[1], dir * zf], [0, 0, dir], stone);
++      if (level < 2) {
++        const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
++        quadN(m, [a[0], a[1], dir * zf], [b[0], b[1], dir * zf], [b[0], b[1], dir * zg], [a[0], a[1], dir * zg], [-mid[0], h * 0.45 - mid[1], 0], scale3(stone, 0.8));
++      }
++    }
++    // The glass's ground: the pale matrix outside, dark leading inside.
++    wallPoly(m, inner, dir * zg, dir, level === 2 ? (dir > 0 ? mix3(matrix, lead, 0.5) : mix3(jewel[0], lead, 0.45)) : dir > 0 ? matrix : lead);
++  }
++  // The pieces: each light cut in two again and again, unevenly, until its pieces are small; the same cut both sides.
++  const n = g.lights ?? 3;
++  const mull = 0.1;
++  const lw = (2 * ix - (n - 1) * mull) / n;
++  const small = (g.piece ?? [0.3, 0.38]).map((v) => v * (level === 0 ? 1 : 1.7));
++  const pieces = [];
++  const cut = (x0, z0, x1, z1) => {
++    const [pw, ph] = [x1 - x0, z1 - z0];
++    const wide = pw / small[0];
++    const tall = ph / small[1];
++    if (Math.max(wide, tall) <= 1) return void pieces.push([x0, z0, x1, z1]);
++    const t = 0.34 + r.next() * 0.32;
++    if (tall >= wide) cut(x0, z0, x1, z0 + ph * t), cut(x0, z0 + ph * t, x1, z1);
++    else cut(x0, z0, x0 + pw * t, z1), cut(x0 + pw * t, z0, x1, z1);
++  };
++  if (level < 2) for (let k = 0; k < n; k++) cut(-ix + k * (lw + mull), y0, -ix + k * (lw + mull) + lw, h - band);
++  const [gapOut, gapIn] = level === 0 ? [0.05, 0.024] : [0.08, 0.045];
++  for (const [x0, a0, x1, a1] of pieces) {
++    const c = jewel[Math.floor(r.next() * r.next() * jewel.length)];
++    const tone = 0.75 + r.next() * 0.4;
++    const piece = (gap) => clipConvex([[x0 + gap, a0 + gap], [x1 - gap, a0 + gap], [x1 - gap, a1 - gap], [x0 + gap, a1 - gap]], inner);
++    const [out, within] = [piece(gapOut), piece(gapIn)];
++    if (out.length > 2) wallPoly(m, out, zg + 0.004, 1, mix3(scale3(c, 0.12), hex('#1d2026'), 0.6));
++    if (within.length > 2) wallPoly(m, within, -zg - 0.004, -1, scale3(c, tone));
++  }
++  if (g.ring) greatWindowRing(m, r, { ...g.ring, point: pt, spring, frame: X, zf }, stone, level);
++  // The mullions, right through.
++  for (let k = 1; k < n; k++) {
++    const x = -ix + k * (lw + mull) - mull / 2;
++    const top = spring + Math.sqrt(Math.max(0, R * R - (Math.abs(x) + pt) * (Math.abs(x) + pt)));
++    box(m, [x - mull / 2, y0, -zg - 0.07], [x + mull / 2, top, zg + 0.07], bar_, ['ny', 'py']);
++  }
++  const [cw, ch] = g.solid ?? [w, h];
++  if (level === 0) m.boxes = [[-cw / 2, 0, -zg - 0.02, cw / 2, ch, zg + 0.02]];
++  return m;
++}
++
++/** The Great Window's own stonework (`ring`): the splay from both faces of the wall in to the frame, and a band of dressed stones round the opening on each face. */
++function greatWindowRing(m, r, { open, wall, band, proud, point, spring, frame, zf }, stone, level) {
++  // The head's corners from the right spring over the top to the left one, `top` stones a side, the last one half the keystone.
++  const top = [7, 5, 4][level];
++  const n = 2 * top;
++  const at = (R, i) => {
++    const lift = Math.acos(point / (R + point));
++    const j = Math.min(i, n - i);
++    const a = j === top ? lift : (lift * j) / (top - 0.5);
++    return [(i <= top ? 1 : -1) * ((R + point) * Math.cos(a) - point), spring + (R + point) * Math.sin(a)];
++  };
++  const [R, zw, back] = [open + band, wall / 2 + proud, wall / 2 - 0.02];
++  const edge = scale3(stone, 0.8);
++  const joint = scale3(stone, 0.5);
++  const courses = level === 0 ? 5 : 1;
++  const tone = () => scale3(stone, 0.93 + r.next() * 0.12);
++  // (From more than 110 m only its outside is ever seen.)
++  for (const dir of level === 2 ? [1] : [1, -1]) {
++    const flat = (pts, z, colour) => quadN(m, ...pts.map(([x, y]) => [x, y, dir * z]), [0, 0, dir], colour);
++    // The splay: the sill, the jambs, the head (it ends a little inside the frame's edge, so no crack shows).
++    const [fx, fz] = [frame - 0.02, dir * (zf - 0.01)];
++    quadN(m, [-open, 0.03, dir * zw], [open, 0.03, dir * zw], [fx, 0.16, fz], [-fx, 0.16, fz], [0, 1, 0], scale3(stone, 0.95));
++    for (const s of [-1, 1]) quadN(m, [s * open, 0, dir * zw], [s * open, spring, dir * zw], [s * fx, spring, fz], [s * fx, 0, fz], [-s, 0, 0], scale3(stone, 0.86));
++    let own = stone;
++    for (let i = 0; i < n; i++) {
++      const [a, b, A, B, C, D] = [at(fx, i), at(fx, i + 1), at(open, i), at(open, i + 1), at(R, i + 1), at(R, i)];
++      const [mx, my] = [A[0] + B[0], A[1] + B[1] - 2 * spring];
++      const [ux, uy] = [mx / Math.hypot(mx, my), my / Math.hypot(mx, my)];
++      quadN(m, [...A, dir * zw], [...B, dir * zw], [...b, fz], [...a, fz], [-ux, -uy, 0], scale3(stone, 0.88 - 0.1 * uy));
++      // The band's stones (the keystone's two halves one tone), and its edge back to the wall.
++      if (i !== top) own = tone();
++      flat([A, B, C, D], zw, own);
++      quadN(m, [...D, dir * zw], [...C, dir * zw], [...C, dir * back], [...D, dir * back], [ux, uy, 0], edge);
++    }
++    for (const s of [-1, 1]) {
++      for (let k = 0; k < courses; k++) flat([[s * open, (spring * k) / courses], [s * R, (spring * k) / courses], [s * R, (spring * (k + 1)) / courses], [s * open, (spring * (k + 1)) / courses]], zw, tone());
++      quadN(m, [s * R, 0, dir * zw], [s * R, spring, dir * zw], [s * R, spring, dir * back], [s * R, 0, dir * back], [s, 0, 0], edge);
++    }
++    // Dark joints between the stones.
++    if (level > 0) continue;
++    for (let i = 0; i <= n; i++) {
++      if (i === top) continue;
++      const [A, D] = [at(open, i), at(R, i)];
++      const [tx, ty] = [(A[1] - D[1]) * (0.016 / band), (D[0] - A[0]) * (0.016 / band)];
++      flat([[A[0] - tx, A[1] - ty], [D[0] - tx, D[1] - ty], [D[0] + tx, D[1] + ty], [A[0] + tx, A[1] + ty]], zw + 0.004, joint);
++    }
++    for (const s of [-1, 1]) for (let k = 1; k < courses; k++) {
++      const y = (spring * k) / courses;
++      flat([[s * open, y - 0.016], [s * R, y - 0.016], [s * R, y + 0.016], [s * open, y + 0.016]], zw + 0.004, joint);
++    }
++  }
++}
++
++/** The part of the polygon `pts` inside the convex polygon `by` (both counter-clockwise). */
++function clipConvex(pts, by) {
++  let out = pts;
++  for (let i = 0; i < by.length && out.length; i++) {
++    const [ax, ay] = by[i];
++    const [bx, bZ] = by[(i + 1) % by.length];
++    const side = ([x, y]) => (bx - ax) * (y - ay) - (bZ - ay) * (x - ax);
++    if (Math.hypot(bx - ax, bZ - ay) < 1e-9) continue;
++    const next = [];
++    for (let k = 0; k < out.length; k++) {
++      const p = out[k];
++      const q = out[(k + 1) % out.length];
++      const [sp, sq] = [side(p), side(q)];
++      if (sp >= 0) next.push(p);
++      if (sp > 0 !== sq > 0 && sp !== sq) next.push([p[0] + ((q[0] - p[0]) * sp) / (sp - sq), p[1] + ((q[1] - p[1]) * sp) / (sp - sq)]);
++    }
++    out = next;
++  }
++  return out;
++}
++// <<< great window
++
+ /** A flat ring in the plane z round (cx, cy), radii r0 to r1, facing `dir` along z. */
+ function annulus2(m, cx, cy, z, r0, r1, seg, dir, colour) {
+   for (let k = 0; k < seg; k++) {
+@@ -725,6 +898,7 @@ export function honoursMesh(seed, size, g, look, level) {
+  * with a wall (the gable over a hall's end wall, `gable` colour). Collides as nothing.
+  */
+ export function vaultBayMesh(seed, size, g, look, level) {
++  if (g.shape === 'truss') return trussBayMesh(seed, size, g, look, level);
+   const [w, h, d] = size;
+   const m = new Mesh();
+   const boards = hex(look.boards ?? '#c9a77a');
+@@ -851,6 +1025,115 @@ export function vaultBayMesh(seed, size, g, look, level) {
+   return m;
+ }
+ 
++// >>> truss bay
++/**
++ * The Timber Truss Bay (`shape: "truss"`, St. Jasper's chapel: a dark timber roof on trusses over a nave 24 m across):
++ * one bay of a low open roof seen from inside. Two boarded slopes from the walls' top (`eaves` m over the foot) up to
++ * the ridge (`ridge`), purlins along the bay and rafters under them, and one truss at `at` along the bay (a bay's
++ * buttress stands on the same line): a tie beam, a king post with raking struts, posts down the walls onto stone
++ * corbels at the foot, and curved braces from the posts to the tie. The boards face down only: the roof over them (two
++ * tilted blocks) is the piece's own. Collides as nothing.
++ */
++function trussBayMesh(seed, size, g, look, level) {
++  const [w, , d] = size;
++  const m = new Mesh();
++  const boards = hex(look.boards ?? '#5b3f29');
++  const beam = hex(look.beam ?? '#35241a');
++  const stone = hex(look.stone ?? '#b8ad98');
++  const X = w / 2;
++  const Z = d / 2;
++  const [ye, yr] = [g.eaves ?? 3.6, g.ridge ?? 5.7];
++  const at = g.at ?? 0;
++  const y = (x) => yr - ((yr - ye) * Math.abs(x)) / X;
++  const r = rng(seed);
++  // The boards: strips along the bay, of a few tones.
++  const n = level === 0 ? 14 : level === 1 ? 5 : 1;
++  for (const s of [-1, 1]) {
++    for (let i = 0; i < n; i++) {
++      const [x0, x1] = [(s * X * i) / n, (s * X * (i + 1)) / n];
++      quadN(m, [x0, y(x0), -Z], [x1, y(x1), -Z], [x1, y(x1), Z], [x0, y(x0), Z], [0, -1, 0], scale3(boards, level === 0 ? 0.82 + r.next() * 0.3 : 0.95));
++    }
++  }
++  const post = 0.36;
++  const tie = ye - 0.5;
++  // A beam in the plane of the truss, from (x0, y0) to (x1, y1), `t` across.
++  const timber = (x0, a, x1, b, t = 0.3, z = at) => bar(m, [x0, a, z], [x1, b, z], t, beam);
++  timber(-X, tie, X, tie, 0.42);
++  for (const s of [-1, 1]) timber(s * (X - 0.06), ye - 0.28, 0, yr - 0.26, 0.34);
++  if (level < 2) {
++    // The king post and the raking struts.
++    timber(0, tie, 0, yr - 0.2, 0.34);
++    for (const s of [-1, 1]) {
++      timber(s * 0.3, tie + 0.15, s * X * 0.4, y(X * 0.4) - 0.3, 0.24);
++      timber(s * X * 0.66, tie, s * X * 0.66, y(X * 0.66) - 0.3, 0.24);
++      // The wall post on its corbel, and the curved brace up to the tie.
++      box(m, [Math.min(s * X, s * (X - post)), 0.5, at - post / 2], [Math.max(s * X, s * (X - post)), tie, at + post / 2], beam, ['py', s > 0 ? 'px' : 'nx']);
++      box(m, [Math.min(s * X, s * (X - 0.55)), 0.18, at - 0.28], [Math.max(s * X, s * (X - 0.55)), 0.5, at + 0.28], stone, [s > 0 ? 'px' : 'nx']);
++      box(m, [Math.min(s * X, s * (X - 0.32)), 0, at - 0.2], [Math.max(s * X, s * (X - 0.32)), 0.18, at + 0.2], stone, [s > 0 ? 'px' : 'nx']);
++      const k = level === 0 ? 6 : 3;
++      const [bx, by] = [X - post, 0.75];
++      const [rx, ry] = [4.2, tie - 0.15 - by];
++      const p = Array.from({ length: k + 1 }, (_, i) => [s * (bx - rx + rx * Math.cos((i / k) * (Math.PI / 2))), by + ry * Math.sin((i / k) * (Math.PI / 2))]);
++      for (let i = 0; i < k; i++) timber(p[i][0], p[i][1], p[i + 1][0], p[i + 1][1], 0.28);
++    }
++    // Purlins the length of the bay, the ridge piece, and rafters across the slopes.
++    for (const x of [-0.72 * X, -0.4 * X, 0.4 * X, 0.72 * X]) box(m, [x - 0.12, y(x) - 0.34, -Z], [x + 0.12, y(x) - 0.04, Z], beam, ['py', 'pz', 'nz']);
++    box(m, [-0.14, yr - 0.36, -Z], [0.14, yr - 0.02, Z], beam, ['py', 'pz', 'nz']);
++    if (level === 0) {
++      const k = 6;
++      for (let i = 0; i < k; i++) {
++        const z = -Z + (d * (i + 0.5)) / k;
++        for (const s of [-1, 1]) bar(m, [s * (X - 0.03), ye - 0.06, z], [0, yr - 0.06, z], 0.12, scale3(beam, 1.15));
++      }
++    }
++  }
++  return m;
++}
++// <<< truss bay
++
++// >>> arched leaves
++/**
++ * The Arched Double Door standing open (`archleaves`, St. Jasper's chapel: red double doors under a round head): the two
++ * leaves of a 3 m wide, 3.6 m high round-headed doorway folded right back against the wall either side of it, so the
++ * doorway is clear and the red shows from across the lawn. Boards, black strap hinges and a ring on each leaf. Its back
++ * (−z) is the wall's face. Collides as nothing: the leaves lie 14 cm off the wall.
++ */
++export function archLeavesMesh(seed, size, g, look, level) {
++  const [, , d] = size;
++  const m = new Mesh();
++  const r = rng(seed);
++  const wood = hex(look.wood ?? '#a3281f');
++  const iron = hex(look.iron ?? '#1f1d1d');
++  const [half, spring] = [g.half ?? 1.5, g.spring ?? 2.1];
++  const x0 = half + 0.05;
++  const zb = -d / 2 + 0.05;
++  const zf = zb + 0.08;
++  const top = (u) => spring + Math.sqrt(Math.max(0, half * half - (half - u) * (half - u)));
++  const n = level === 0 ? 6 : level === 1 ? 3 : 2;
++  for (const s of [-1, 1]) {
++    const X = (u) => s * (x0 + u);
++    for (let i = 0; i < n; i++) {
++      const [a, b] = [(half * i) / n, (half * (i + 1)) / n];
++      const c = scale3(wood, level === 0 ? 0.88 + r.next() * 0.22 : 1);
++      const k = level === 0 ? 2 : 1;
++      const pts = [[X(a), 0.03], [X(b), 0.03]];
++      for (let j = 0; j <= k; j++) pts.push([X(b + ((a - b) * j) / k), top(b + ((a - b) * j) / k)]);
++      wallPoly(m, s > 0 ? pts : pts.slice().reverse(), zf, 1, c);
++      for (let j = 0; j < k; j++) {
++        const [u0, u1] = [a + ((b - a) * j) / k, a + ((b - a) * (j + 1)) / k];
++        if (level < 2) quadN(m, [X(u0), top(u0), zb], [X(u1), top(u1), zb], [X(u1), top(u1), zf], [X(u0), top(u0), zf], [-s * 0.6, 1, 0], scale3(wood, 0.8));
++      }
++    }
++    for (const u of [0, half]) quadN(m, [X(u), 0.03, zb], [X(u), top(u), zb], [X(u), top(u), zf], [X(u), 0.03, zf], [u ? s : -s, 0, 0], scale3(wood, 0.75));
++    if (level < 2) {
++      for (const y of [0.45, 1.3, 2.05]) box(m, [Math.min(X(0.02), X(1.12)), y, zf], [Math.max(X(0.02), X(1.12)), y + 0.1, zf + 0.02], iron, ['nz']);
++      if (level === 0) box(m, [Math.min(X(1.28), X(1.42)), 1.0, zf], [Math.max(X(1.28), X(1.42)), 1.22, zf + 0.04], iron, ['nz']);
++    }
++  }
++  return m;
++}
++// <<< arched leaves
++
+ // ---------------------------------------------------------------- bleachers
+ 
+ /**
+diff --git a/tools/content/kitprops.mjs b/tools/content/kitprops.mjs
+index b26d5965f..99f6a6aed 100644
+--- a/tools/content/kitprops.mjs
++++ b/tools/content/kitprops.mjs
+@@ -46,7 +46,7 @@ import { coolantPipeMesh, pipeJunctionMesh } from './kit/pipes.mjs';
+ import { bannerPostMesh, cairnMesh, chainPostMesh, courtMesh, fieldWallMesh, guardPostMesh, islandBedMesh, markerMesh, pierMesh, stoneBenchMesh, volleyNetMesh } from './kit/grounds.mjs';
+ import { closetFrontMesh, closetMesh, closetPairMesh, deskHutchMesh, deskPairMesh, doorMesh, sinkMirrorMesh, spireMesh, wallMirrorMesh } from './kit/academy.mjs';
+ import { chalkboardMesh, clockFaceMesh, noticeBoardMesh, pennantMesh, schoolDesksMesh, screenMesh } from './kit/school.mjs';
+-import { altarMesh, bleacherMesh, courtLinesMesh, crestMesh, fittingsMesh, honoursMesh, hoopMesh, organMesh, pewMesh, poolLanesMesh, stainedGlassMesh, trophyCaseMesh, vaultBayMesh } from './kit/campus.mjs';
++import { archLeavesMesh, altarMesh, bleacherMesh, courtLinesMesh, crestMesh, fittingsMesh, honoursMesh, hoopMesh, organMesh, pewMesh, poolLanesMesh, stainedGlassMesh, trophyCaseMesh, vaultBayMesh } from './kit/campus.mjs';
+ import { birdMesh, facetRoofMesh, globeMesh, lanternMesh, leadedMesh, parabolaArchMesh, pressMesh, ridgeRoofMesh, roundRoofMesh, rugMesh } from './kit/library.mjs';
+ import { awningMesh, bikeRackMesh, bollardMesh, busStopMesh, mailboxMesh, newsBoxMesh, spoolMesh } from './kit/street.mjs';
+ import { arcadeMesh, bellStandMesh, chandelierMesh, drinkStationMesh, fireplaceMesh, flagRowMesh, lecternMesh, messTableMesh, panelWindowMesh, servingLineMesh, timberCeilingMesh, walkInDoorMesh } from './kit/messhall.mjs';
+@@ -60,7 +60,7 @@ const OUT = 'packages/client/public/kit';
+ const SHARED = 'packages/shared/src/content/kitProps.generated.ts';
+ 
+ /** Generator kinds and what makes each. */
+-export const KINDS = { crate: crateMesh, framed: framedCrateMesh, bin: binMesh, drum: drumMesh, carton: cartonMesh, fence: fenceMesh, railing: railingMesh, stonewall: stoneWallMesh, barrier: barrierMesh, container: containerMesh, table: tableMesh, seat: seatMesh, bookcase: bookcaseMesh, shelf: shelfMesh, wallshelf: wallShelfMesh, stall: stallMesh, counter: counterMesh, wastebin: wasteBinMesh, sofa: sofaMesh, cabinet: cabinetMesh, appliance: applianceMesh, roundtable: roundTableMesh, officechair: officeChairMesh, bed: bedMesh, cornersofa: cornerSofaMesh, yokecrate: yokeCrateMesh, sign: signMesh, conveyor: conveyorMesh, freezer: freezerMesh, cart: cartMesh, bakery: bakeryMesh, checkout: checkoutMesh, chestfreezer: chestFreezerMesh, bottlereturn: bottleReturnMesh, produce: produceMesh, console: consoleMesh, valve: valveMesh, machine: machineMesh, windowmachine: windowMachineMesh, hopper: hopperMesh, tallhopper: tallHopperMesh, piston: pistonMesh, scanner: scannerMesh, lever: leverMesh, cog: cogMesh, glasspipe: glassPipeMesh, pipestub: pipeStubMesh, workbench: workbenchMesh, cone: coneMesh, anvil: anvilMesh, coolantpipe: coolantPipeMesh, pipejunction: pipeJunctionMesh, dome: domeMesh, domecap: domeCapMesh, domepanel: domePanelMesh, domedrum: domeDrumMesh, dometrim: domeTrimMesh, domearch: domeArchMesh, door: doorMesh, spire: spireMesh, deskhutch: deskHutchMesh, closet: closetMesh, closetfront: closetFrontMesh, deskpair: deskPairMesh, closetpair: closetPairMesh, sinkmirror: sinkMirrorMesh, wallmirror: wallMirrorMesh, cairn: cairnMesh, chainpost: chainPostMesh, pier: pierMesh, fieldwall: fieldWallMesh, bannerpost: bannerPostMesh, marker: markerMesh, stonebench: stoneBenchMesh, islandbed: islandBedMesh, guardpost: guardPostMesh, volleynet: volleyNetMesh, court: courtMesh, awning: awningMesh, bollard: bollardMesh, bikerack: bikeRackMesh, mailbox: mailboxMesh, newsbox: newsBoxMesh, busstop: busStopMesh, spool: spoolMesh, chainlink: chainlinkMesh, chalkboard: chalkboardMesh, screen: screenMesh, noticeboard: noticeBoardMesh, schooldesks: schoolDesksMesh, pennants: pennantMesh, clockface: clockFaceMesh, pew: pewMesh, stainedglass: stainedGlassMesh, altar: altarMesh, organ: organMesh, crest: crestMesh, trophycase: trophyCaseMesh, honours: honoursMesh, vaultbay: vaultBayMesh, bleacher: bleacherMesh, courtlines: courtLinesMesh, hoop: hoopMesh, poollanes: poolLanesMesh, fittings: fittingsMesh, timberceiling: timberCeilingMesh, arcade: arcadeMesh, messtable: messTableMesh, servingline: servingLineMesh, drinkstation: drinkStationMesh, lectern: lecternMesh, bellstand: bellStandMesh, chandelier: chandelierMesh, flagrow: flagRowMesh, fireplace: fireplaceMesh, panelwindow: panelWindowMesh, walkindoor: walkInDoorMesh, facetroof: facetRoofMesh, roundroof: roundRoofMesh, ridgeroof: ridgeRoofMesh, press: pressMesh, globe: globeMesh, rug: rugMesh, lantern: lanternMesh, leaded: leadedMesh, parabolaarch: parabolaArchMesh, bird: birdMesh, plankcrate: plankCrateMesh, cratestack: crateStackMesh, armycrate: armyCrateMesh, ammocrates: ammoCratesMesh, castbarrier: castBarrierMesh, waterbarrier: waterBarrierMesh };
++export const KINDS = { crate: crateMesh, framed: framedCrateMesh, bin: binMesh, drum: drumMesh, carton: cartonMesh, fence: fenceMesh, railing: railingMesh, stonewall: stoneWallMesh, barrier: barrierMesh, container: containerMesh, table: tableMesh, seat: seatMesh, bookcase: bookcaseMesh, shelf: shelfMesh, wallshelf: wallShelfMesh, stall: stallMesh, counter: counterMesh, wastebin: wasteBinMesh, sofa: sofaMesh, cabinet: cabinetMesh, appliance: applianceMesh, roundtable: roundTableMesh, officechair: officeChairMesh, bed: bedMesh, cornersofa: cornerSofaMesh, yokecrate: yokeCrateMesh, sign: signMesh, conveyor: conveyorMesh, freezer: freezerMesh, cart: cartMesh, bakery: bakeryMesh, checkout: checkoutMesh, chestfreezer: chestFreezerMesh, bottlereturn: bottleReturnMesh, produce: produceMesh, console: consoleMesh, valve: valveMesh, machine: machineMesh, windowmachine: windowMachineMesh, hopper: hopperMesh, tallhopper: tallHopperMesh, piston: pistonMesh, scanner: scannerMesh, lever: leverMesh, cog: cogMesh, glasspipe: glassPipeMesh, pipestub: pipeStubMesh, workbench: workbenchMesh, cone: coneMesh, anvil: anvilMesh, coolantpipe: coolantPipeMesh, pipejunction: pipeJunctionMesh, dome: domeMesh, domecap: domeCapMesh, domepanel: domePanelMesh, domedrum: domeDrumMesh, dometrim: domeTrimMesh, domearch: domeArchMesh, door: doorMesh, archleaves: archLeavesMesh, spire: spireMesh, deskhutch: deskHutchMesh, closet: closetMesh, closetfront: closetFrontMesh, deskpair: deskPairMesh, closetpair: closetPairMesh, sinkmirror: sinkMirrorMesh, wallmirror: wallMirrorMesh, cairn: cairnMesh, chainpost: chainPostMesh, pier: pierMesh, fieldwall: fieldWallMesh, bannerpost: bannerPostMesh, marker: markerMesh, stonebench: stoneBenchMesh, islandbed: islandBedMesh, guardpost: guardPostMesh, volleynet: volleyNetMesh, court: courtMesh, awning: awningMesh, bollard: bollardMesh, bikerack: bikeRackMesh, mailbox: mailboxMesh, newsbox: newsBoxMesh, busstop: busStopMesh, spool: spoolMesh, chainlink: chainlinkMesh, chalkboard: chalkboardMesh, screen: screenMesh, noticeboard: noticeBoardMesh, schooldesks: schoolDesksMesh, pennants: pennantMesh, clockface: clockFaceMesh, pew: pewMesh, stainedglass: stainedGlassMesh, altar: altarMesh, organ: organMesh, crest: crestMesh, trophycase: trophyCaseMesh, honours: honoursMesh, vaultbay: vaultBayMesh, bleacher: bleacherMesh, courtlines: courtLinesMesh, hoop: hoopMesh, poollanes: poolLanesMesh, fittings: fittingsMesh, timberceiling: timberCeilingMesh, arcade: arcadeMesh, messtable: messTableMesh, servingline: servingLineMesh, drinkstation: drinkStationMesh, lectern: lecternMesh, bellstand: bellStandMesh, chandelier: chandelierMesh, flagrow: flagRowMesh, fireplace: fireplaceMesh, panelwindow: panelWindowMesh, walkindoor: walkInDoorMesh, facetroof: facetRoofMesh, roundroof: roundRoofMesh, ridgeroof: ridgeRoofMesh, press: pressMesh, globe: globeMesh, rug: rugMesh, lantern: lanternMesh, leaded: leadedMesh, parabolaarch: parabolaArchMesh, bird: birdMesh, plankcrate: plankCrateMesh, cratestack: crateStackMesh, armycrate: armyCrateMesh, ammocrates: ammoCratesMesh, castbarrier: castBarrierMesh, waterbarrier: waterBarrierMesh };
+ const { num, int, str, en, tup, arr, obj, map } = shape;
+ const ID = /^kit\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/;
+ const mm = (v) => Math.round(v * 1000) / 1000;
+diff --git a/tools/content/test/kitprops.test.mjs b/tools/content/test/kitprops.test.mjs
+index 45a2ced14..8cc948685 100644
+--- a/tools/content/test/kitprops.test.mjs
++++ b/tools/content/test/kitprops.test.mjs
+@@ -22,7 +22,7 @@ describe('kit-prop generator', () => {
+ 
+   it('the content is valid', () => {
+     expect(problems).toEqual([]);
+-    expect(families.map((f) => f.id).sort()).toEqual(['kit.appliance.freezer_chest', 'kit.appliance.freezer_upright', 'kit.appliance.fridge', 'kit.appliance.stove', 'kit.appliance.washer', 'kit.barrier.bollard', 'kit.barrier.concrete', 'kit.barrier.hazard_block', 'kit.barrier.jersey_hazard', 'kit.barrier.water', 'kit.bed.bunk', 'kit.bed.bunk_chest', 'kit.bed.double', 'kit.bin.waste', 'kit.board.chalk', 'kit.board.flags', 'kit.board.notice', 'kit.board.pennants', 'kit.board.screen', 'kit.bookcase.double', 'kit.bookcase.double_tall', 'kit.bookcase.press', 'kit.bookcase.press_tall', 'kit.bookcase.tall', 'kit.bookcase.wide', 'kit.booth.guard_post', 'kit.box.carton', 'kit.cabinet.closet', 'kit.cabinet.closet_front', 'kit.cabinet.closet_front_pair', 'kit.cabinet.kitchen', 'kit.cabinet.media', 'kit.cabinet.mirror_wall', 'kit.cabinet.organ', 'kit.cabinet.sink_mirror', 'kit.cabinet.trophy', 'kit.console.panel', 'kit.container.dry_50', 'kit.container.dry_57', 'kit.container.dry_58', 'kit.container.open_doors', 'kit.container.shipping', 'kit.container.shipping_40', 'kit.container.site_office', 'kit.conveyor.belt', 'kit.crate.ammo_ww2', 'kit.crate.army', 'kit.crate.bin', 'kit.crate.cargo', 'kit.crate.cargo_cube', 'kit.crate.cargo_low', 'kit.crate.cargo_stack', 'kit.crate.factory', 'kit.crate.factory_long', 'kit.crate.framed', 'kit.crate.wood', 'kit.crate.wood_long', 'kit.dome.arch_2way', 'kit.dome.arch_3way', 'kit.dome.arch_4way', 'kit.dome.cap', 'kit.dome.closed_12', 'kit.dome.closed_8', 'kit.dome.drum_arch', 'kit.dome.drum_solid', 'kit.dome.drum_window', 'kit.dome.hall_12', 'kit.dome.hall_8', 'kit.dome.hall_ruin_12', 'kit.dome.panel_12', 'kit.dome.panel_12_broken', 'kit.dome.panel_12_window', 'kit.dome.panel_4', 'kit.dome.panel_4_broken', 'kit.dome.panel_4_window', 'kit.dome.panel_6', 'kit.dome.panel_6_broken', 'kit.dome.panel_6_window', 'kit.dome.panel_8', 'kit.dome.panel_8_broken', 'kit.dome.panel_8_window', 'kit.dome.ruin_12', 'kit.dome.ruin_8', 'kit.dome.trim_bottom', 'kit.dome.trim_middle', 'kit.dome.trim_top', 'kit.dome.whole_12', 'kit.dome.whole_8', 'kit.door.oak', 'kit.door.oak_ajar', 'kit.door.oak_open', 'kit.door.oak_slim', 'kit.door.oak_slim_ajar', 'kit.door.oak_slim_open', 'kit.door.oak_slim_open_pair', 'kit.door.oak_slim_open_pair_left', 'kit.door.painted', 'kit.door.painted_open', 'kit.door.walk_in', 'kit.drum.steel', 'kit.drum.steel_open', 'kit.fence.board', 'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.iron', 'kit.fence.iron_broken', 'kit.fence.palisade', 'kit.fence.rail', 'kit.fence.site_panel', 'kit.fence.stair_rail', 'kit.fence.town', 'kit.hopper.round', 'kit.hopper.tall', 'kit.lamp.chandelier_bowl', 'kit.lamp.lantern_hanging', 'kit.lamp.post_banner', 'kit.library.globe', 'kit.library.rug', 'kit.library.runner', 'kit.machine.cog', 'kit.machine.heavy', 'kit.machine.lever', 'kit.machine.piston', 'kit.machine.scanner', 'kit.machine.window', 'kit.monument.bell_stand', 'kit.monument.bird', 'kit.monument.cairn', 'kit.monument.cairn_arch', 'kit.monument.chain_posts', 'kit.monument.island_bed', 'kit.monument.marker', 'kit.pipe.coolant', 'kit.pipe.glass', 'kit.pipe.junction', 'kit.pipe.riser', 'kit.pipe.valve', 'kit.roof.cone', 'kit.roof.gable_swept', 'kit.roof.hip_round', 'kit.roof.ridge_bay', 'kit.roof.spire_faceted', 'kit.roof.spire_round', 'kit.roof.timber_bay', 'kit.roof.vault_bay', 'kit.seat.bench', 'kit.seat.bench_stone', 'kit.seat.bleacher', 'kit.seat.chair', 'kit.seat.chair_cushion', 'kit.seat.office', 'kit.seat.pew', 'kit.seat.pew_rows', 'kit.shelf.end', 'kit.shelf.gondola', 'kit.shelf.gondola_snack', 'kit.shelf.wall', 'kit.shop.awning', 'kit.shop.bakery_stand', 'kit.shop.bottle_return', 'kit.shop.cart', 'kit.shop.checkout', 'kit.shop.drink_station', 'kit.shop.produce_stand', 'kit.shop.serving_line', 'kit.sign.clock_face', 'kit.sign.cone', 'kit.sign.cone_slim', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.honours', 'kit.sign.warning', 'kit.sofa.armchair', 'kit.sofa.corner', 'kit.sofa.two_seat', 'kit.spool.cable', 'kit.sport.court_lines', 'kit.sport.court_sand', 'kit.sport.fittings', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes', 'kit.sport.volleyball_net', 'kit.stall.counter', 'kit.stall.market', 'kit.street.bike_rack', 'kit.street.bus_stop', 'kit.street.mailbox', 'kit.street.newsbox', 'kit.table.altar', 'kit.table.console', 'kit.table.desk', 'kit.table.desk_hutch', 'kit.table.desk_hutch_pair', 'kit.table.dining', 'kit.table.lectern', 'kit.table.mess', 'kit.table.mess_small', 'kit.table.round', 'kit.table.school_desks', 'kit.table.school_desks_three_left', 'kit.table.school_desks_three_right', 'kit.table.workbench', 'kit.tool.anvil', 'kit.wall.arcade', 'kit.wall.arch_parabola', 'kit.wall.fieldstone', 'kit.wall.fieldstone_short', 'kit.wall.fireplace', 'kit.wall.panel_window', 'kit.wall.pier', 'kit.wall.pier_lamp', 'kit.wall.stone', 'kit.wall.stone_broken', 'kit.window.leaded', 'kit.window.leaded_band', 'kit.window.rose', 'kit.window.stained']);
++    expect(families.map((f) => f.id).sort()).toEqual(['kit.appliance.freezer_chest', 'kit.appliance.freezer_upright', 'kit.appliance.fridge', 'kit.appliance.stove', 'kit.appliance.washer', 'kit.barrier.bollard', 'kit.barrier.concrete', 'kit.barrier.hazard_block', 'kit.barrier.jersey_hazard', 'kit.barrier.water', 'kit.bed.bunk', 'kit.bed.bunk_chest', 'kit.bed.double', 'kit.bin.waste', 'kit.board.chalk', 'kit.board.flags', 'kit.board.notice', 'kit.board.pennants', 'kit.board.screen', 'kit.bookcase.double', 'kit.bookcase.double_tall', 'kit.bookcase.press', 'kit.bookcase.press_tall', 'kit.bookcase.tall', 'kit.bookcase.wide', 'kit.booth.guard_post', 'kit.box.carton', 'kit.cabinet.closet', 'kit.cabinet.closet_front', 'kit.cabinet.closet_front_pair', 'kit.cabinet.kitchen', 'kit.cabinet.media', 'kit.cabinet.mirror_wall', 'kit.cabinet.organ', 'kit.cabinet.sink_mirror', 'kit.cabinet.trophy', 'kit.console.panel', 'kit.container.dry_50', 'kit.container.dry_57', 'kit.container.dry_58', 'kit.container.open_doors', 'kit.container.shipping', 'kit.container.shipping_40', 'kit.container.site_office', 'kit.conveyor.belt', 'kit.crate.ammo_ww2', 'kit.crate.army', 'kit.crate.bin', 'kit.crate.cargo', 'kit.crate.cargo_cube', 'kit.crate.cargo_low', 'kit.crate.cargo_stack', 'kit.crate.factory', 'kit.crate.factory_long', 'kit.crate.framed', 'kit.crate.wood', 'kit.crate.wood_long', 'kit.dome.arch_2way', 'kit.dome.arch_3way', 'kit.dome.arch_4way', 'kit.dome.cap', 'kit.dome.closed_12', 'kit.dome.closed_8', 'kit.dome.drum_arch', 'kit.dome.drum_solid', 'kit.dome.drum_window', 'kit.dome.hall_12', 'kit.dome.hall_8', 'kit.dome.hall_ruin_12', 'kit.dome.panel_12', 'kit.dome.panel_12_broken', 'kit.dome.panel_12_window', 'kit.dome.panel_4', 'kit.dome.panel_4_broken', 'kit.dome.panel_4_window', 'kit.dome.panel_6', 'kit.dome.panel_6_broken', 'kit.dome.panel_6_window', 'kit.dome.panel_8', 'kit.dome.panel_8_broken', 'kit.dome.panel_8_window', 'kit.dome.ruin_12', 'kit.dome.ruin_8', 'kit.dome.trim_bottom', 'kit.dome.trim_middle', 'kit.dome.trim_top', 'kit.dome.whole_12', 'kit.dome.whole_8', 'kit.door.arched_leaves', 'kit.door.oak', 'kit.door.oak_ajar', 'kit.door.oak_open', 'kit.door.oak_slim', 'kit.door.oak_slim_ajar', 'kit.door.oak_slim_open', 'kit.door.oak_slim_open_pair', 'kit.door.oak_slim_open_pair_left', 'kit.door.painted', 'kit.door.painted_open', 'kit.door.walk_in', 'kit.drum.steel', 'kit.drum.steel_open', 'kit.fence.board', 'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.iron', 'kit.fence.iron_broken', 'kit.fence.palisade', 'kit.fence.rail', 'kit.fence.site_panel', 'kit.fence.stair_rail', 'kit.fence.town', 'kit.hopper.round', 'kit.hopper.tall', 'kit.lamp.chandelier_bowl', 'kit.lamp.lantern_hanging', 'kit.lamp.post_banner', 'kit.library.globe', 'kit.library.rug', 'kit.library.runner', 'kit.machine.cog', 'kit.machine.heavy', 'kit.machine.lever', 'kit.machine.piston', 'kit.machine.scanner', 'kit.machine.window', 'kit.monument.bell_stand', 'kit.monument.bird', 'kit.monument.cairn', 'kit.monument.cairn_arch', 'kit.monument.chain_posts', 'kit.monument.island_bed', 'kit.monument.marker', 'kit.pipe.coolant', 'kit.pipe.glass', 'kit.pipe.junction', 'kit.pipe.riser', 'kit.pipe.valve', 'kit.roof.cone', 'kit.roof.gable_swept', 'kit.roof.hip_round', 'kit.roof.ridge_bay', 'kit.roof.spire_faceted', 'kit.roof.spire_round', 'kit.roof.timber_bay', 'kit.roof.truss_bay', 'kit.roof.vault_bay', 'kit.seat.bench', 'kit.seat.bench_stone', 'kit.seat.bleacher', 'kit.seat.chair', 'kit.seat.chair_cushion', 'kit.seat.office', 'kit.seat.pew', 'kit.seat.pew_rows', 'kit.shelf.end', 'kit.shelf.gondola', 'kit.shelf.gondola_snack', 'kit.shelf.wall', 'kit.shop.awning', 'kit.shop.bakery_stand', 'kit.shop.bottle_return', 'kit.shop.cart', 'kit.shop.checkout', 'kit.shop.drink_station', 'kit.shop.produce_stand', 'kit.shop.serving_line', 'kit.sign.clock_face', 'kit.sign.cone', 'kit.sign.cone_slim', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.honours', 'kit.sign.warning', 'kit.sofa.armchair', 'kit.sofa.corner', 'kit.sofa.two_seat', 'kit.spool.cable', 'kit.sport.court_lines', 'kit.sport.court_sand', 'kit.sport.fittings', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes', 'kit.sport.volleyball_net', 'kit.stall.counter', 'kit.stall.market', 'kit.street.bike_rack', 'kit.street.bus_stop', 'kit.street.mailbox', 'kit.street.newsbox', 'kit.table.altar', 'kit.table.console', 'kit.table.desk', 'kit.table.desk_hutch', 'kit.table.desk_hutch_pair', 'kit.table.dining', 'kit.table.lectern', 'kit.table.mess', 'kit.table.mess_small', 'kit.table.round', 'kit.table.school_desks', 'kit.table.school_desks_three_left', 'kit.table.school_desks_three_right', 'kit.table.workbench', 'kit.tool.anvil', 'kit.wall.arcade', 'kit.wall.arch_parabola', 'kit.wall.fieldstone', 'kit.wall.fieldstone_short', 'kit.wall.fireplace', 'kit.wall.panel_window', 'kit.wall.pier', 'kit.wall.pier_lamp', 'kit.wall.stone', 'kit.wall.stone_broken', 'kit.window.great', 'kit.window.great_front', 'kit.window.leaded', 'kit.window.leaded_band', 'kit.window.rose', 'kit.window.stained']);
+   });
+ 
+   // Two whole builds: about 13 s each alone (the far looks remake each baked level from its kept plan), several times

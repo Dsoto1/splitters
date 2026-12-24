@@ -1,0 +1,330 @@
+diff --git a/content/setpieces/academy.json b/content/setpieces/academy.json
+index a35d9591c4..8ea0364dd0 100644
+--- a/content/setpieces/academy.json
++++ b/content/setpieces/academy.json
+@@ -12,3 +12,3 @@
+       "mirror": "free",
+-      "options": [{"name":"roomDoors","label":"Room doors","choices":[{"value":"wide","label":"Wide (2 m)","blurb":"The oak door fills the room's 2 m doorway, as first built."},{"value":"slim","label":"Slim (1.5 m)","blurb":"The doorway brought in by a jamb either side, a 1.5 m oak door in it (bots walk through on a link: sim/passages.ts)."},{"value":"slim_room","label":"Slim, walls in one with the rooms (lightest)","blurb":"As Slim, but the same walls are part of the floor's own tiles (Two Small Rooms), not blocks: they count towards none of a map's 3,000 solid blocks. They keep their white plaster (Slim's can be painted)."}]},{"name":"furniture","label":"Room furniture","choices":[{"value":"paired","label":"Paired (lighter)","blurb":"Each room's two desks and their chairs are one piece, its two closet fronts another: the same rooms in fewer of the map's entities (a map as played holds at most 8,192)."},{"value":"separate","label":"Separate pieces","blurb":"Every desk, chair and closet front its own prop, as first built (hide one by its part index)."},{"value":"set","label":"One piece a room (lightest)","blurb":"Each room's bunk, desks and closet fronts are one piece: the same furniture in the same places, one prop a room instead of three."}]}],
++      "options": [{"name":"roomDoors","label":"Room doors","choices":[{"value":"wide","label":"Wide (2 m)","blurb":"The oak door fills the room's 2 m doorway, as first built."},{"value":"slim","label":"Slim (1.5 m)","blurb":"The doorway brought in by a jamb either side, a 1.5 m oak door in it (bots walk through on a link: sim/passages.ts)."},{"value":"slim_room","label":"Slim, walls in one with the rooms (lightest)","blurb":"As Slim, but the same walls are part of the floor's own tiles (Two Small Rooms), not blocks: they count towards none of a map's 3,000 solid blocks. They keep their white plaster (Slim's can be painted)."}]},{"name":"furniture","label":"Room furniture","choices":[{"value":"paired","label":"Paired (lighter)","blurb":"Each room's two desks and their chairs are one piece, its two closet fronts another: the same rooms in fewer of the map's entities (a map as played holds at most 8,192)."},{"value":"separate","label":"Separate pieces","blurb":"Every desk, chair and closet front its own prop, as first built (hide one by its part index)."},{"value":"set","label":"One piece a room (lightest)","blurb":"Each room's bunk, desks and closet fronts are one piece: the same furniture in the same places, one prop a room instead of three."}]},{"name":"south","label":"South side","choices":[{"value":"cadets","label":"Two cadets' rooms (as built)","blurb":"A room behind either door, a sash window each."},{"value":"study","label":"One room: study","blurb":"Behind one arched window: a long table with its chairs on a blue rug, books along both end walls, a globe, a wall map between the doors."},{"value":"common","label":"One room: common room","blurb":"Behind one arched window: two leather sofas facing each other on a red rug, an armchair, an upright piano under a row of pictures, a trophy case, a plant."},{"value":"officers","label":"One room: cadet officers","blurb":"Behind one arched window: a desk and chair at either end, a long table with four chairs on a red rug between them, a rack of drill rifles, books, an honours board, our flag."}]}],
+       "ports": [
+@@ -19,4 +19,5 @@
+       ],
++      "$comment": "South side (St. Jasper's, 2026-12): two cadets' rooms, the default, or one large room behind one arched window 2 m wide, with both doors to the hall: a study, a common room, or a room of four cadet officers. For a long front whose upper windows are arched, one a bay.",
+       "parts": [
+-        {"kind":"tile","tile":"core.room","x":0,"y":0,"z":0,"rotation":0,"edges":{"0,0,0:S":"windows_sash","0,0,0:N":"open","0,0,0:E":"open","0,0,0:W":"open"},"glass":{"0,0,0:S":{"role":"glass"}},"surfaces":{"floor":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"walls":{"material":"core.pbr_plaster_white"},"solids":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"underside":{"material":"core.pbr_plaster_white"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"facade":{"role":"facade"},"ceiling":"roof"},"when":{"roomDoors":["wide","slim"]}},
++        {"kind":"tile","tile":"core.room","x":0,"y":0,"z":0,"rotation":0,"edges":{"0,0,0:S":"windows_sash","0,0,0:N":"open","0,0,0:E":"open","0,0,0:W":"open"},"glass":{"0,0,0:S":{"role":"glass"}},"surfaces":{"floor":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"walls":{"material":"core.pbr_plaster_white"},"solids":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"underside":{"material":"core.pbr_plaster_white"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"facade":{"role":"facade"},"ceiling":"roof"},"when":{"roomDoors":["wide","slim"],"south":"cadets"}},
+         {"kind":"tile","tile":"core.room","x":0,"y":1,"z":0,"rotation":0,"edges":{"0,0,0:N":"windows_sash","0,0,0:S":"open","0,0,0:E":"open","0,0,0:W":"open"},"glass":{"0,0,0:N":{"role":"glass"}},"surfaces":{"floor":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"walls":{"material":"core.pbr_plaster_white"},"solids":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"underside":{"material":"core.pbr_plaster_white"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"facade":{"role":"facade"},"ceiling":"roof"},"when":{"roomDoors":["wide","slim"]}},
+@@ -31,3 +32,3 @@
+         {"kind":"block","name":"Room partition","position":[0.0,0.0,8.71],"size":[0.12,3.5,5.58],"material":"core.pbr_plaster_white","when":{"roomDoors":["wide","slim"]}},
+-        {"kind":"block","name":"Room partition","position":[0.0,0.0,-0.71],"size":[0.12,3.5,5.58],"material":"core.pbr_plaster_white","when":{"roomDoors":["wide","slim"]}},
++        {"kind":"block","name":"Room partition","position":[0.0,0.0,-0.71],"size":[0.12,3.5,5.58],"material":"core.pbr_plaster_white","when":{"roomDoors":["wide","slim"],"south":"cadets"}},
+         {"kind":"block","name":"End partition","position":[-3.97,0.0,-0.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
+@@ -55,19 +56,19 @@
+         {"kind":"prop","model":"kit.door.oak_open","position":[2.0,0.0,1.82],"yaw":-3.141593,"scale":1,"when":{"roomDoors":"wide"}},
+-        {"kind":"prop","model":"kit.table.desk_hutch","position":[3.611,0.0,-1.38],"yaw":-1.570796,"scale":1,"when":{"furniture":"separate"}},
+-        {"kind":"prop","model":"kit.table.desk_hutch","position":[3.611,0.0,-2.78],"yaw":-1.570796,"scale":1,"variant":3,"when":{"furniture":"separate"}},
+-        {"kind":"prop","model":"kit.bed.bunk_chest","position":[0.637,0.0,-2.155],"yaw":-3.141593,"scale":1,"variant":1,"unbreakable":true,"when":{"furniture":["paired","separate"]}},
+-        {"kind":"prop","model":"kit.cabinet.closet_front","position":[3.47,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"separate"}},
+-        {"kind":"prop","model":"kit.cabinet.closet_front","position":[0.53,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"separate"}},
+-        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[3.61,0.0,0.705],"yaw":-1.570796,"scale":1},
+-        {"kind":"prop","model":"kit.seat.chair","position":[3.338,0.0,-1.165],"yaw":1.570796,"scale":1,"solid":false,"when":{"furniture":"separate"}},
+-        {"kind":"prop","model":"kit.seat.chair","position":[3.338,0.0,-2.565],"yaw":1.570796,"scale":1,"solid":false,"when":{"furniture":"separate"}},
++        {"kind":"prop","model":"kit.table.desk_hutch","position":[3.611,0.0,-1.38],"yaw":-1.570796,"scale":1,"when":{"furniture":"separate","south":"cadets"}},
++        {"kind":"prop","model":"kit.table.desk_hutch","position":[3.611,0.0,-2.78],"yaw":-1.570796,"scale":1,"variant":3,"when":{"furniture":"separate","south":"cadets"}},
++        {"kind":"prop","model":"kit.bed.bunk_chest","position":[0.637,0.0,-2.155],"yaw":-3.141593,"scale":1,"variant":1,"unbreakable":true,"when":{"furniture":["paired","separate"],"south":"cadets"}},
++        {"kind":"prop","model":"kit.cabinet.closet_front","position":[3.47,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"separate","south":"cadets"}},
++        {"kind":"prop","model":"kit.cabinet.closet_front","position":[0.53,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"separate","south":"cadets"}},
++        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[3.61,0.0,0.705],"yaw":-1.570796,"scale":1,"when":{"south":"cadets"}},
++        {"kind":"prop","model":"kit.seat.chair","position":[3.338,0.0,-1.165],"yaw":1.570796,"scale":1,"solid":false,"when":{"furniture":"separate","south":"cadets"}},
++        {"kind":"prop","model":"kit.seat.chair","position":[3.338,0.0,-2.565],"yaw":1.570796,"scale":1,"solid":false,"when":{"furniture":"separate","south":"cadets"}},
+         {"kind":"prop","model":"kit.door.oak_open","position":[-2.0,0.0,1.82],"yaw":-3.141593,"scale":1,"when":{"roomDoors":"wide"}},
+-        {"kind":"prop","model":"kit.table.desk_hutch","position":[-0.389,0.0,-1.38],"yaw":-1.570796,"scale":1,"when":{"furniture":"separate"}},
+-        {"kind":"prop","model":"kit.table.desk_hutch","position":[-0.389,0.0,-2.78],"yaw":-1.570796,"scale":1,"variant":3,"when":{"furniture":"separate"}},
+-        {"kind":"prop","model":"kit.bed.bunk_chest","position":[-3.363,0.0,-2.155],"yaw":-3.141593,"scale":1,"variant":1,"unbreakable":true,"when":{"furniture":["paired","separate"]}},
+-        {"kind":"prop","model":"kit.cabinet.closet_front","position":[-0.53,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"separate"}},
+-        {"kind":"prop","model":"kit.cabinet.closet_front","position":[-3.47,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"separate"}},
+-        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-0.39,0.0,0.705],"yaw":-1.570796,"scale":1},
+-        {"kind":"prop","model":"kit.seat.chair","position":[-0.662,0.0,-1.165],"yaw":1.570796,"scale":1,"solid":false,"when":{"furniture":"separate"}},
+-        {"kind":"prop","model":"kit.seat.chair","position":[-0.662,0.0,-2.565],"yaw":1.570796,"scale":1,"solid":false,"when":{"furniture":"separate"}},
++        {"kind":"prop","model":"kit.table.desk_hutch","position":[-0.389,0.0,-1.38],"yaw":-1.570796,"scale":1,"when":{"furniture":"separate","south":"cadets"}},
++        {"kind":"prop","model":"kit.table.desk_hutch","position":[-0.389,0.0,-2.78],"yaw":-1.570796,"scale":1,"variant":3,"when":{"furniture":"separate","south":"cadets"}},
++        {"kind":"prop","model":"kit.bed.bunk_chest","position":[-3.363,0.0,-2.155],"yaw":-3.141593,"scale":1,"variant":1,"unbreakable":true,"when":{"furniture":["paired","separate"],"south":"cadets"}},
++        {"kind":"prop","model":"kit.cabinet.closet_front","position":[-0.53,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"separate","south":"cadets"}},
++        {"kind":"prop","model":"kit.cabinet.closet_front","position":[-3.47,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"separate","south":"cadets"}},
++        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-0.39,0.0,0.705],"yaw":-1.570796,"scale":1,"when":{"south":"cadets"}},
++        {"kind":"prop","model":"kit.seat.chair","position":[-0.662,0.0,-1.165],"yaw":1.570796,"scale":1,"solid":false,"when":{"furniture":"separate","south":"cadets"}},
++        {"kind":"prop","model":"kit.seat.chair","position":[-0.662,0.0,-2.565],"yaw":1.570796,"scale":1,"solid":false,"when":{"furniture":"separate","south":"cadets"}},
+         {"kind":"light","position":[0.0,3.3,4.0],"fixture":"ceiling","color":"#ffe9c4","intensity":0.9,"range":9},
+@@ -85,14 +86,44 @@
+         {"kind":"prop","model":"kit.table.desk_hutch_pair","position":[0.464,0.0,10.08],"yaw":1.570796,"scale":1,"when":{"furniture":"paired"}},
+-        {"kind":"prop","model":"kit.table.desk_hutch_pair","position":[3.536,0.0,-2.08],"yaw":-1.570796,"scale":1,"when":{"furniture":"paired"}},
+-        {"kind":"prop","model":"kit.table.desk_hutch_pair","position":[-0.464,0.0,-2.08],"yaw":-1.570796,"scale":1,"when":{"furniture":"paired"}},
++        {"kind":"prop","model":"kit.table.desk_hutch_pair","position":[3.536,0.0,-2.08],"yaw":-1.570796,"scale":1,"when":{"furniture":"paired","south":"cadets"}},
++        {"kind":"prop","model":"kit.table.desk_hutch_pair","position":[-0.464,0.0,-2.08],"yaw":-1.570796,"scale":1,"when":{"furniture":"paired","south":"cadets"}},
+         {"kind":"prop","model":"kit.cabinet.closet_front_pair","position":[-2.0,0.0,5.926],"yaw":0.0,"scale":1,"when":{"furniture":"paired"}},
+         {"kind":"prop","model":"kit.cabinet.closet_front_pair","position":[2.0,0.0,5.926],"yaw":0.0,"scale":1,"when":{"furniture":"paired"}},
+-        {"kind":"prop","model":"kit.cabinet.closet_front_pair","position":[2.0,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"paired"}},
+-        {"kind":"prop","model":"kit.cabinet.closet_front_pair","position":[-2.0,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"paired"}},
++        {"kind":"prop","model":"kit.cabinet.closet_front_pair","position":[2.0,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"paired","south":"cadets"}},
++        {"kind":"prop","model":"kit.cabinet.closet_front_pair","position":[-2.0,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"paired","south":"cadets"}},
+         {"kind":"prop","model":"kit.room.cadet","mirrorModel":"kit.room.cadet_mirrored","position":[-2.0,0.0,8.7],"yaw":0.0,"scale":1,"unbreakable":true,"when":{"furniture":"set"}},
+         {"kind":"prop","model":"kit.room.cadet","mirrorModel":"kit.room.cadet_mirrored","position":[2.0,0.0,8.7],"yaw":0.0,"scale":1,"unbreakable":true,"when":{"furniture":"set"}},
+-        {"kind":"prop","model":"kit.room.cadet","mirrorModel":"kit.room.cadet_mirrored","position":[2.0,0.0,-0.7],"yaw":-3.141593,"scale":1,"unbreakable":true,"when":{"furniture":"set"}},
+-        {"kind":"prop","model":"kit.room.cadet","mirrorModel":"kit.room.cadet_mirrored","position":[-2.0,0.0,-0.7],"yaw":-3.141593,"scale":1,"unbreakable":true,"when":{"furniture":"set"}},
+-        {"kind":"tile","tile":"core.room_pair","x":0,"y":0,"z":0,"rotation":0,"edges":{"0,0,0:S":"windows_sash","0,0,0:N":"open","0,0,0:E":"open","0,0,0:W":"open"},"glass":{"0,0,0:S":{"role":"glass"}},"surfaces":{"floor":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"walls":{"material":"core.pbr_plaster_white"},"solids":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"underside":{"material":"core.pbr_plaster_white"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"facade":{"role":"facade"},"ceiling":"roof"},"when":{"roomDoors":"slim_room"}},
+-        {"kind":"tile","tile":"core.room_pair","x":0,"y":1,"z":0,"rotation":2,"edges":{"0,0,0:S":"windows_sash","0,0,0:N":"open","0,0,0:W":"open","0,0,0:E":"open"},"glass":{"0,0,0:S":{"role":"glass"}},"surfaces":{"floor":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"walls":{"material":"core.pbr_plaster_white"},"solids":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"underside":{"material":"core.pbr_plaster_white"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"facade":{"role":"facade"},"ceiling":"roof"},"when":{"roomDoors":"slim_room"}}
++        {"kind":"prop","model":"kit.room.cadet","mirrorModel":"kit.room.cadet_mirrored","position":[2.0,0.0,-0.7],"yaw":-3.141593,"scale":1,"unbreakable":true,"when":{"furniture":"set","south":"cadets"}},
++        {"kind":"prop","model":"kit.room.cadet","mirrorModel":"kit.room.cadet_mirrored","position":[-2.0,0.0,-0.7],"yaw":-3.141593,"scale":1,"unbreakable":true,"when":{"furniture":"set","south":"cadets"}},
++        {"kind":"tile","tile":"core.room_pair","x":0,"y":0,"z":0,"rotation":0,"edges":{"0,0,0:S":"windows_sash","0,0,0:N":"open","0,0,0:E":"open","0,0,0:W":"open"},"glass":{"0,0,0:S":{"role":"glass"}},"surfaces":{"floor":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"walls":{"material":"core.pbr_plaster_white"},"solids":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"underside":{"material":"core.pbr_plaster_white"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"facade":{"role":"facade"},"ceiling":"roof"},"when":{"roomDoors":"slim_room","south":"cadets"}},
++        {"kind":"tile","tile":"core.room_pair","x":0,"y":1,"z":0,"rotation":2,"edges":{"0,0,0:S":"windows_sash","0,0,0:N":"open","0,0,0:W":"open","0,0,0:E":"open"},"glass":{"0,0,0:S":{"role":"glass"}},"surfaces":{"floor":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"walls":{"material":"core.pbr_plaster_white"},"solids":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"underside":{"material":"core.pbr_plaster_white"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"facade":{"role":"facade"},"ceiling":"roof"},"when":{"roomDoors":"slim_room"}},
++        {"kind":"tile","tile":"core.room","x":0,"y":0,"z":0,"rotation":0,"edges":{"0,0,0:S":"window_arched","0,0,0:N":"open","0,0,0:E":"open","0,0,0:W":"open"},"glass":{"0,0,0:S":{"role":"glass"}},"surfaces":{"floor":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"walls":{"material":"core.pbr_plaster_white"},"solids":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"underside":{"material":"core.pbr_plaster_white"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"facade":{"role":"facade"},"ceiling":"roof"},"when":{"south":["study","common","officers"]}},
++        {"kind":"block","name":"Entry wall (over the doors)","position":[0.0,2.6,2.44],"size":[8.0,0.9,0.72],"material":"core.pbr_plaster_white","when":{"roomDoors":"slim_room","south":["study","common","officers"]}},
++        {"kind":"block","name":"Entry wall (slim doors)","position":[-3.375,0.0,2.44],"size":[1.25,2.6,0.72],"material":"core.pbr_plaster_white","when":{"roomDoors":"slim_room","south":["study","common","officers"]}},
++        {"kind":"block","name":"Entry wall (slim doors)","position":[0.0,0.0,2.44],"size":[2.5,2.6,0.72],"material":"core.pbr_plaster_white","when":{"roomDoors":"slim_room","south":["study","common","officers"]}},
++        {"kind":"block","name":"Entry wall (slim doors)","position":[3.375,0.0,2.44],"size":[1.25,2.6,0.72],"material":"core.pbr_plaster_white","when":{"roomDoors":"slim_room","south":["study","common","officers"]}},
++        {"kind":"prop","model":"kit.library.rug","position":[0.0,0.0,-1.35],"yaw":0.0,"scale":1,"variant":1,"when":{"south":"study"}},
++        {"kind":"prop","model":"kit.table.mess","position":[0.0,0.0,-1.35],"yaw":1.570796,"scale":1,"variant":0,"when":{"south":"study"}},
++        {"kind":"prop","model":"kit.bookcase.wide","position":[-3.624,0.0,-2.4],"yaw":1.570796,"scale":1,"variant":2,"when":{"south":"study"}},
++        {"kind":"prop","model":"kit.bookcase.wide","position":[-3.624,0.0,-0.35],"yaw":1.570796,"scale":1,"variant":2,"when":{"south":"study"}},
++        {"kind":"prop","model":"kit.bookcase.wide","position":[3.624,0.0,-0.35],"yaw":-1.570796,"scale":1,"variant":2,"when":{"south":"study"}},
++        {"kind":"prop","model":"kit.library.globe","position":[3.34,0.0,-2.75],"yaw":0.0,"scale":1,"variant":0,"when":{"south":"study"}},
++        {"kind":"prop","model":"kit.school.wall","position":[0.0,1.0,1.88],"yaw":3.141593,"scale":1,"variant":0,"unbreakable":true,"when":{"south":"study"}},
++        {"kind":"prop","model":"kit.library.rug","position":[0.0,0.0,-1.2],"yaw":0.0,"scale":1,"variant":0,"when":{"south":"common"}},
++        {"kind":"prop","model":"kit.sofa.two_seat","position":[0.0,0.0,0.2],"yaw":3.141593,"scale":1,"variant":3,"when":{"south":"common"}},
++        {"kind":"prop","model":"kit.sofa.two_seat","position":[0.0,0.0,-2.6],"yaw":0.0,"scale":1,"variant":3,"when":{"south":"common"}},
++        {"kind":"prop","model":"kit.school.cabinet","position":[-3.29,0.0,-2.0],"yaw":1.570796,"scale":1,"variant":4,"unbreakable":true,"when":{"south":"common"}},
++        {"kind":"prop","model":"kit.cabinet.trophy","position":[3.69,0.0,-1.9],"yaw":-1.570796,"scale":1,"when":{"south":"common"}},
++        {"kind":"prop","model":"kit.sofa.armchair","position":[3.45,0.0,0.1],"yaw":-1.570796,"scale":1,"variant":3,"when":{"south":"common"}},
++        {"kind":"prop","model":"kit.school.pictures","position":[-3.905,1.9,-0.7],"yaw":1.570796,"scale":1,"variant":1,"unbreakable":true,"when":{"south":"common"}},
++        {"kind":"prop","model":"kit.plant.potted","position":[-3.3,0.0,0.3],"yaw":0.0,"scale":1,"variant":0,"when":{"south":"common"}},
++        {"kind":"prop","model":"kit.library.rug","position":[0.0,0.0,-1.45],"yaw":0.0,"scale":1,"variant":0,"when":{"south":"officers"}},
++        {"kind":"prop","model":"kit.table.mess_small","position":[0.0,0.0,-1.6],"yaw":1.570796,"scale":1,"variant":0,"when":{"south":"officers"}},
++        {"kind":"prop","model":"kit.table.desk","position":[-3.52,0.0,-2.25],"yaw":1.570796,"scale":1,"variant":1,"when":{"south":"officers"}},
++        {"kind":"prop","model":"kit.table.desk","position":[3.52,0.0,-2.25],"yaw":-1.570796,"scale":1,"variant":1,"when":{"south":"officers"}},
++        {"kind":"prop","model":"kit.seat.office","position":[-3.06,0.0,-2.25],"yaw":-1.570796,"scale":1,"variant":1,"when":{"south":"officers"}},
++        {"kind":"prop","model":"kit.seat.office","position":[3.06,0.0,-2.25],"yaw":1.570796,"scale":1,"variant":1,"when":{"south":"officers"}},
++        {"kind":"prop","model":"kit.school.cabinet","position":[-3.29,0.0,-0.32],"yaw":1.570796,"scale":1,"variant":2,"unbreakable":true,"when":{"south":"officers"}},
++        {"kind":"prop","model":"kit.bookcase.wide","position":[3.624,0.0,-0.35],"yaw":-1.570796,"scale":1,"variant":1,"when":{"south":"officers"}},
++        {"kind":"prop","model":"kit.sign.honours","position":[0.0,1.0,1.97],"yaw":3.141593,"scale":1,"variant":0,"unbreakable":true,"when":{"south":"officers"}},
++        {"kind":"prop","model":"kit.school.wall","position":[-1.2,0.0,-3.1],"yaw":0.0,"scale":1,"variant":4,"unbreakable":true,"when":{"south":"officers"}}
+       ],
+@@ -108,3 +139,3 @@
+       "mirror": "free",
+-      "options": [{"name":"roomDoors","label":"Room doors","choices":[{"value":"wide","label":"Wide (2 m)","blurb":"The oak door fills the room's 2 m doorway, as first built."},{"value":"slim","label":"Slim (1.5 m)","blurb":"The doorway brought in by a jamb either side, a 1.5 m oak door in it (bots walk through on a link: sim/passages.ts)."},{"value":"slim_room","label":"Slim, walls in one with the rooms (lightest)","blurb":"As Slim, but the same walls are part of the floor's own tiles (Two Small Rooms), not blocks: they count towards none of a map's 3,000 solid blocks. They keep their white plaster (Slim's can be painted)."}]},{"name":"furniture","label":"Room furniture","choices":[{"value":"paired","label":"Paired (lighter)","blurb":"Each room's two desks and their chairs are one piece, its two closet fronts another: the same rooms in fewer of the map's entities (a map as played holds at most 8,192)."},{"value":"separate","label":"Separate pieces","blurb":"Every desk, chair and closet front its own prop, as first built (hide one by its part index)."},{"value":"set","label":"One piece a room (lightest)","blurb":"Each room's bunk, desks and closet fronts are one piece: the same furniture in the same places, one prop a room instead of three."}]}],
++      "options": [{"name":"roomDoors","label":"Room doors","choices":[{"value":"wide","label":"Wide (2 m)","blurb":"The oak door fills the room's 2 m doorway, as first built."},{"value":"slim","label":"Slim (1.5 m)","blurb":"The doorway brought in by a jamb either side, a 1.5 m oak door in it (bots walk through on a link: sim/passages.ts)."},{"value":"slim_room","label":"Slim, walls in one with the rooms (lightest)","blurb":"As Slim, but the same walls are part of the floor's own tiles (Two Small Rooms), not blocks: they count towards none of a map's 3,000 solid blocks. They keep their white plaster (Slim's can be painted)."}]},{"name":"furniture","label":"Room furniture","choices":[{"value":"paired","label":"Paired (lighter)","blurb":"Each room's two desks and their chairs are one piece, its two closet fronts another: the same rooms in fewer of the map's entities (a map as played holds at most 8,192)."},{"value":"separate","label":"Separate pieces","blurb":"Every desk, chair and closet front its own prop, as first built (hide one by its part index)."},{"value":"set","label":"One piece a room (lightest)","blurb":"Each room's bunk, desks and closet fronts are one piece: the same furniture in the same places, one prop a room instead of three."}]},{"name":"south","label":"South side","choices":[{"value":"cadets","label":"Two cadets' rooms (as built)","blurb":"A room behind either door, a sash window each."},{"value":"study","label":"One room: study","blurb":"Behind one arched window: a long table with its chairs on a blue rug, books along both end walls, a globe, a wall map between the doors."},{"value":"common","label":"One room: common room","blurb":"Behind one arched window: two leather sofas facing each other on a red rug, an armchair, an upright piano under a row of pictures, a trophy case, a plant."},{"value":"officers","label":"One room: cadet officers","blurb":"Behind one arched window: a desk and chair at either end, a long table with four chairs on a red rug between them, a rack of drill rifles, books, an honours board, our flag."}]}],
+       "ports": [
+@@ -115,4 +146,5 @@
+       ],
++      "$comment": "South side (St. Jasper's, 2026-12): two cadets' rooms, the default, or one large room behind one arched window 2 m wide, with both doors to the hall: a study, a common room, or a room of four cadet officers. For a long front whose upper windows are arched, one a bay.",
+       "parts": [
+-        {"kind":"tile","tile":"core.room","x":0,"y":0,"z":0,"rotation":0,"edges":{"0,0,0:S":"windows_sash","0,0,0:N":"open","0,0,0:E":"open","0,0,0:W":"open"},"glass":{"0,0,0:S":{"role":"glass"}},"surfaces":{"floor":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"walls":{"material":"core.pbr_plaster_white"},"solids":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"underside":{"material":"core.pbr_plaster_white"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"facade":{"role":"facade"},"ceiling":"roof"},"when":{"roomDoors":["wide","slim"]}},
++        {"kind":"tile","tile":"core.room","x":0,"y":0,"z":0,"rotation":0,"edges":{"0,0,0:S":"windows_sash","0,0,0:N":"open","0,0,0:E":"open","0,0,0:W":"open"},"glass":{"0,0,0:S":{"role":"glass"}},"surfaces":{"floor":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"walls":{"material":"core.pbr_plaster_white"},"solids":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"underside":{"material":"core.pbr_plaster_white"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"facade":{"role":"facade"},"ceiling":"roof"},"when":{"roomDoors":["wide","slim"],"south":"cadets"}},
+         {"kind":"tile","tile":"core.room","x":0,"y":1,"z":0,"rotation":0,"edges":{"0,0,0:N":"windows_sash","0,0,0:S":"open","0,0,0:E":"open","0,0,0:W":"open"},"glass":{"0,0,0:N":"reinforced"},"surfaces":{"floor":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"walls":{"material":"core.pbr_plaster_white"},"solids":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"underside":{"material":"core.pbr_plaster_white"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"facade":{"role":"facade"},"ceiling":"roof"},"when":{"roomDoors":["wide","slim"]}},
+@@ -127,3 +159,3 @@
+         {"kind":"block","name":"Room partition","position":[0.0,0.0,8.71],"size":[0.12,3.5,5.58],"material":"core.pbr_plaster_white","when":{"roomDoors":["wide","slim"]}},
+-        {"kind":"block","name":"Room partition","position":[0.0,0.0,-0.71],"size":[0.12,3.5,5.58],"material":"core.pbr_plaster_white","when":{"roomDoors":["wide","slim"]}},
++        {"kind":"block","name":"Room partition","position":[0.0,0.0,-0.71],"size":[0.12,3.5,5.58],"material":"core.pbr_plaster_white","when":{"roomDoors":["wide","slim"],"south":"cadets"}},
+         {"kind":"block","name":"End partition","position":[-3.97,0.0,-0.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
+@@ -145,19 +177,19 @@
+         {"kind":"prop","model":"kit.door.oak_open","position":[2.0,0.0,1.82],"yaw":-3.141593,"scale":1,"when":{"roomDoors":"wide"}},
+-        {"kind":"prop","model":"kit.table.desk_hutch","position":[3.611,0.0,-1.38],"yaw":-1.570796,"scale":1,"when":{"furniture":"separate"}},
+-        {"kind":"prop","model":"kit.table.desk_hutch","position":[3.611,0.0,-2.78],"yaw":-1.570796,"scale":1,"variant":3,"when":{"furniture":"separate"}},
+-        {"kind":"prop","model":"kit.bed.bunk_chest","position":[0.637,0.0,-2.155],"yaw":-3.141593,"scale":1,"variant":1,"unbreakable":true,"when":{"furniture":["paired","separate"]}},
+-        {"kind":"prop","model":"kit.cabinet.closet_front","position":[3.47,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"separate"}},
+-        {"kind":"prop","model":"kit.cabinet.closet_front","position":[0.53,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"separate"}},
+-        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[3.61,0.0,0.705],"yaw":-1.570796,"scale":1},
+-        {"kind":"prop","model":"kit.seat.chair","position":[3.338,0.0,-1.165],"yaw":1.570796,"scale":1,"solid":false,"when":{"furniture":"separate"}},
+-        {"kind":"prop","model":"kit.seat.chair","position":[3.338,0.0,-2.565],"yaw":1.570796,"scale":1,"solid":false,"when":{"furniture":"separate"}},
++        {"kind":"prop","model":"kit.table.desk_hutch","position":[3.611,0.0,-1.38],"yaw":-1.570796,"scale":1,"when":{"furniture":"separate","south":"cadets"}},
++        {"kind":"prop","model":"kit.table.desk_hutch","position":[3.611,0.0,-2.78],"yaw":-1.570796,"scale":1,"variant":3,"when":{"furniture":"separate","south":"cadets"}},
++        {"kind":"prop","model":"kit.bed.bunk_chest","position":[0.637,0.0,-2.155],"yaw":-3.141593,"scale":1,"variant":1,"unbreakable":true,"when":{"furniture":["paired","separate"],"south":"cadets"}},
++        {"kind":"prop","model":"kit.cabinet.closet_front","position":[3.47,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"separate","south":"cadets"}},
++        {"kind":"prop","model":"kit.cabinet.closet_front","position":[0.53,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"separate","south":"cadets"}},
++        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[3.61,0.0,0.705],"yaw":-1.570796,"scale":1,"when":{"south":"cadets"}},
++        {"kind":"prop","model":"kit.seat.chair","position":[3.338,0.0,-1.165],"yaw":1.570796,"scale":1,"solid":false,"when":{"furniture":"separate","south":"cadets"}},
++        {"kind":"prop","model":"kit.seat.chair","position":[3.338,0.0,-2.565],"yaw":1.570796,"scale":1,"solid":false,"when":{"furniture":"separate","south":"cadets"}},
+         {"kind":"prop","model":"kit.door.oak_open","position":[-2.0,0.0,1.82],"yaw":-3.141593,"scale":1,"when":{"roomDoors":"wide"}},
+-        {"kind":"prop","model":"kit.table.desk_hutch","position":[-0.389,0.0,-1.38],"yaw":-1.570796,"scale":1,"when":{"furniture":"separate"}},
+-        {"kind":"prop","model":"kit.table.desk_hutch","position":[-0.389,0.0,-2.78],"yaw":-1.570796,"scale":1,"variant":3,"when":{"furniture":"separate"}},
+-        {"kind":"prop","model":"kit.bed.bunk_chest","position":[-3.363,0.0,-2.155],"yaw":-3.141593,"scale":1,"variant":1,"unbreakable":true,"when":{"furniture":["paired","separate"]}},
+-        {"kind":"prop","model":"kit.cabinet.closet_front","position":[-0.53,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"separate"}},
+-        {"kind":"prop","model":"kit.cabinet.closet_front","position":[-3.47,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"separate"}},
+-        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-0.39,0.0,0.705],"yaw":-1.570796,"scale":1},
+-        {"kind":"prop","model":"kit.seat.chair","position":[-0.662,0.0,-1.165],"yaw":1.570796,"scale":1,"solid":false,"when":{"furniture":"separate"}},
+-        {"kind":"prop","model":"kit.seat.chair","position":[-0.662,0.0,-2.565],"yaw":1.570796,"scale":1,"solid":false,"when":{"furniture":"separate"}},
++        {"kind":"prop","model":"kit.table.desk_hutch","position":[-0.389,0.0,-1.38],"yaw":-1.570796,"scale":1,"when":{"furniture":"separate","south":"cadets"}},
++        {"kind":"prop","model":"kit.table.desk_hutch","position":[-0.389,0.0,-2.78],"yaw":-1.570796,"scale":1,"variant":3,"when":{"furniture":"separate","south":"cadets"}},
++        {"kind":"prop","model":"kit.bed.bunk_chest","position":[-3.363,0.0,-2.155],"yaw":-3.141593,"scale":1,"variant":1,"unbreakable":true,"when":{"furniture":["paired","separate"],"south":"cadets"}},
++        {"kind":"prop","model":"kit.cabinet.closet_front","position":[-0.53,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"separate","south":"cadets"}},
++        {"kind":"prop","model":"kit.cabinet.closet_front","position":[-3.47,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"separate","south":"cadets"}},
++        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-0.39,0.0,0.705],"yaw":-1.570796,"scale":1,"when":{"south":"cadets"}},
++        {"kind":"prop","model":"kit.seat.chair","position":[-0.662,0.0,-1.165],"yaw":1.570796,"scale":1,"solid":false,"when":{"furniture":"separate","south":"cadets"}},
++        {"kind":"prop","model":"kit.seat.chair","position":[-0.662,0.0,-2.565],"yaw":1.570796,"scale":1,"solid":false,"when":{"furniture":"separate","south":"cadets"}},
+         {"kind":"light","position":[0.0,3.3,4.0],"fixture":"ceiling","color":"#ffe9c4","intensity":0.9,"range":9},
+@@ -175,14 +207,44 @@
+         {"kind":"prop","model":"kit.table.desk_hutch_pair","position":[0.464,0.0,10.08],"yaw":1.570796,"scale":1,"variant":1,"when":{"furniture":"paired"}},
+-        {"kind":"prop","model":"kit.table.desk_hutch_pair","position":[3.536,0.0,-2.08],"yaw":-1.570796,"scale":1,"when":{"furniture":"paired"}},
+-        {"kind":"prop","model":"kit.table.desk_hutch_pair","position":[-0.464,0.0,-2.08],"yaw":-1.570796,"scale":1,"when":{"furniture":"paired"}},
++        {"kind":"prop","model":"kit.table.desk_hutch_pair","position":[3.536,0.0,-2.08],"yaw":-1.570796,"scale":1,"when":{"furniture":"paired","south":"cadets"}},
++        {"kind":"prop","model":"kit.table.desk_hutch_pair","position":[-0.464,0.0,-2.08],"yaw":-1.570796,"scale":1,"when":{"furniture":"paired","south":"cadets"}},
+         {"kind":"prop","model":"kit.cabinet.closet_front_pair","position":[-2.0,0.0,5.926],"yaw":0.0,"scale":1,"when":{"furniture":"paired"}},
+         {"kind":"prop","model":"kit.cabinet.closet_front_pair","position":[2.0,0.0,5.926],"yaw":0.0,"scale":1,"when":{"furniture":"paired"}},
+-        {"kind":"prop","model":"kit.cabinet.closet_front_pair","position":[2.0,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"paired"}},
+-        {"kind":"prop","model":"kit.cabinet.closet_front_pair","position":[-2.0,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"paired"}},
++        {"kind":"prop","model":"kit.cabinet.closet_front_pair","position":[2.0,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"paired","south":"cadets"}},
++        {"kind":"prop","model":"kit.cabinet.closet_front_pair","position":[-2.0,0.0,2.074],"yaw":-3.141593,"scale":1,"when":{"furniture":"paired","south":"cadets"}},
+         {"kind":"prop","model":"kit.room.cadet","mirrorModel":"kit.room.cadet_mirrored","position":[-2.0,0.0,8.7],"yaw":0.0,"scale":1,"variant":1,"unbreakable":true,"when":{"furniture":"set"}},
+         {"kind":"prop","model":"kit.room.cadet","mirrorModel":"kit.room.cadet_mirrored","position":[2.0,0.0,8.7],"yaw":0.0,"scale":1,"variant":1,"unbreakable":true,"when":{"furniture":"set"}},
+-        {"kind":"prop","model":"kit.room.cadet","mirrorModel":"kit.room.cadet_mirrored","position":[2.0,0.0,-0.7],"yaw":-3.141593,"scale":1,"unbreakable":true,"when":{"furniture":"set"}},
+-        {"kind":"prop","model":"kit.room.cadet","mirrorModel":"kit.room.cadet_mirrored","position":[-2.0,0.0,-0.7],"yaw":-3.141593,"scale":1,"unbreakable":true,"when":{"furniture":"set"}},
+-        {"kind":"tile","tile":"core.room_pair","x":0,"y":0,"z":0,"rotation":0,"edges":{"0,0,0:S":"windows_sash","0,0,0:N":"open","0,0,0:E":"open","0,0,0:W":"open"},"glass":{"0,0,0:S":{"role":"glass"}},"surfaces":{"floor":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"walls":{"material":"core.pbr_plaster_white"},"solids":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"underside":{"material":"core.pbr_plaster_white"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"facade":{"role":"facade"},"ceiling":"roof"},"when":{"roomDoors":"slim_room"}},
+-        {"kind":"tile","tile":"core.room_pair","x":0,"y":1,"z":0,"rotation":2,"edges":{"0,0,0:S":"windows_sash","0,0,0:N":"open","0,0,0:W":"open","0,0,0:E":"open"},"glass":{"0,0,0:S":"reinforced"},"surfaces":{"floor":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"walls":{"material":"core.pbr_plaster_white"},"solids":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"underside":{"material":"core.pbr_plaster_white"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"facade":{"role":"facade"},"ceiling":"roof"},"when":{"roomDoors":"slim_room"}}
++        {"kind":"prop","model":"kit.room.cadet","mirrorModel":"kit.room.cadet_mirrored","position":[2.0,0.0,-0.7],"yaw":-3.141593,"scale":1,"unbreakable":true,"when":{"furniture":"set","south":"cadets"}},
++        {"kind":"prop","model":"kit.room.cadet","mirrorModel":"kit.room.cadet_mirrored","position":[-2.0,0.0,-0.7],"yaw":-3.141593,"scale":1,"unbreakable":true,"when":{"furniture":"set","south":"cadets"}},
++        {"kind":"tile","tile":"core.room_pair","x":0,"y":0,"z":0,"rotation":0,"edges":{"0,0,0:S":"windows_sash","0,0,0:N":"open","0,0,0:E":"open","0,0,0:W":"open"},"glass":{"0,0,0:S":{"role":"glass"}},"surfaces":{"floor":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"walls":{"material":"core.pbr_plaster_white"},"solids":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"underside":{"material":"core.pbr_plaster_white"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"facade":{"role":"facade"},"ceiling":"roof"},"when":{"roomDoors":"slim_room","south":"cadets"}},
++        {"kind":"tile","tile":"core.room_pair","x":0,"y":1,"z":0,"rotation":2,"edges":{"0,0,0:S":"windows_sash","0,0,0:N":"open","0,0,0:W":"open","0,0,0:E":"open"},"glass":{"0,0,0:S":"reinforced"},"surfaces":{"floor":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"walls":{"material":"core.pbr_plaster_white"},"solids":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"underside":{"material":"core.pbr_plaster_white"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"facade":{"role":"facade"},"ceiling":"roof"},"when":{"roomDoors":"slim_room"}},
++        {"kind":"tile","tile":"core.room","x":0,"y":0,"z":0,"rotation":0,"edges":{"0,0,0:S":"window_arched","0,0,0:N":"open","0,0,0:E":"open","0,0,0:W":"open"},"glass":{"0,0,0:S":{"role":"glass"}},"surfaces":{"floor":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"walls":{"material":"core.pbr_plaster_white"},"solids":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"underside":{"material":"core.pbr_plaster_white"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"facade":{"role":"facade"},"ceiling":"roof"},"when":{"south":["study","common","officers"]}},
++        {"kind":"block","name":"Entry wall (over the doors)","position":[0.0,2.6,2.44],"size":[8.0,0.9,0.72],"material":"core.pbr_plaster_white","when":{"roomDoors":"slim_room","south":["study","common","officers"]}},
++        {"kind":"block","name":"Entry wall (slim doors)","position":[-3.375,0.0,2.44],"size":[1.25,2.6,0.72],"material":"core.pbr_plaster_white","when":{"roomDoors":"slim_room","south":["study","common","officers"]}},
++        {"kind":"block","name":"Entry wall (slim doors)","position":[0.0,0.0,2.44],"size":[2.5,2.6,0.72],"material":"core.pbr_plaster_white","when":{"roomDoors":"slim_room","south":["study","common","officers"]}},
++        {"kind":"block","name":"Entry wall (slim doors)","position":[3.375,0.0,2.44],"size":[1.25,2.6,0.72],"material":"core.pbr_plaster_white","when":{"roomDoors":"slim_room","south":["study","common","officers"]}},
++        {"kind":"prop","model":"kit.library.rug","position":[0.0,0.0,-1.35],"yaw":0.0,"scale":1,"variant":1,"when":{"south":"study"}},
++        {"kind":"prop","model":"kit.table.mess","position":[0.0,0.0,-1.35],"yaw":1.570796,"scale":1,"variant":0,"when":{"south":"study"}},
++        {"kind":"prop","model":"kit.bookcase.wide","position":[-3.624,0.0,-2.4],"yaw":1.570796,"scale":1,"variant":2,"when":{"south":"study"}},
++        {"kind":"prop","model":"kit.bookcase.wide","position":[-3.624,0.0,-0.35],"yaw":1.570796,"scale":1,"variant":2,"when":{"south":"study"}},
++        {"kind":"prop","model":"kit.bookcase.wide","position":[3.624,0.0,-0.35],"yaw":-1.570796,"scale":1,"variant":2,"when":{"south":"study"}},
++        {"kind":"prop","model":"kit.library.globe","position":[3.34,0.0,-2.75],"yaw":0.0,"scale":1,"variant":0,"when":{"south":"study"}},
++        {"kind":"prop","model":"kit.school.wall","position":[0.0,1.0,1.88],"yaw":3.141593,"scale":1,"variant":0,"unbreakable":true,"when":{"south":"study"}},
++        {"kind":"prop","model":"kit.library.rug","position":[0.0,0.0,-1.2],"yaw":0.0,"scale":1,"variant":0,"when":{"south":"common"}},
++        {"kind":"prop","model":"kit.sofa.two_seat","position":[0.0,0.0,0.2],"yaw":3.141593,"scale":1,"variant":3,"when":{"south":"common"}},
++        {"kind":"prop","model":"kit.sofa.two_seat","position":[0.0,0.0,-2.6],"yaw":0.0,"scale":1,"variant":3,"when":{"south":"common"}},
++        {"kind":"prop","model":"kit.school.cabinet","position":[-3.29,0.0,-2.0],"yaw":1.570796,"scale":1,"variant":4,"unbreakable":true,"when":{"south":"common"}},
++        {"kind":"prop","model":"kit.cabinet.trophy","position":[3.69,0.0,-1.9],"yaw":-1.570796,"scale":1,"when":{"south":"common"}},
++        {"kind":"prop","model":"kit.sofa.armchair","position":[3.45,0.0,0.1],"yaw":-1.570796,"scale":1,"variant":3,"when":{"south":"common"}},
++        {"kind":"prop","model":"kit.school.pictures","position":[-3.905,1.9,-0.7],"yaw":1.570796,"scale":1,"variant":1,"unbreakable":true,"when":{"south":"common"}},
++        {"kind":"prop","model":"kit.plant.potted","position":[-3.3,0.0,0.3],"yaw":0.0,"scale":1,"variant":0,"when":{"south":"common"}},
++        {"kind":"prop","model":"kit.library.rug","position":[0.0,0.0,-1.45],"yaw":0.0,"scale":1,"variant":0,"when":{"south":"officers"}},
++        {"kind":"prop","model":"kit.table.mess_small","position":[0.0,0.0,-1.6],"yaw":1.570796,"scale":1,"variant":0,"when":{"south":"officers"}},
++        {"kind":"prop","model":"kit.table.desk","position":[-3.52,0.0,-2.25],"yaw":1.570796,"scale":1,"variant":1,"when":{"south":"officers"}},
++        {"kind":"prop","model":"kit.table.desk","position":[3.52,0.0,-2.25],"yaw":-1.570796,"scale":1,"variant":1,"when":{"south":"officers"}},
++        {"kind":"prop","model":"kit.seat.office","position":[-3.06,0.0,-2.25],"yaw":-1.570796,"scale":1,"variant":1,"when":{"south":"officers"}},
++        {"kind":"prop","model":"kit.seat.office","position":[3.06,0.0,-2.25],"yaw":1.570796,"scale":1,"variant":1,"when":{"south":"officers"}},
++        {"kind":"prop","model":"kit.school.cabinet","position":[-3.29,0.0,-0.32],"yaw":1.570796,"scale":1,"variant":2,"unbreakable":true,"when":{"south":"officers"}},
++        {"kind":"prop","model":"kit.bookcase.wide","position":[3.624,0.0,-0.35],"yaw":-1.570796,"scale":1,"variant":1,"when":{"south":"officers"}},
++        {"kind":"prop","model":"kit.sign.honours","position":[0.0,1.0,1.97],"yaw":3.141593,"scale":1,"variant":0,"unbreakable":true,"when":{"south":"officers"}},
++        {"kind":"prop","model":"kit.school.wall","position":[-1.2,0.0,-3.1],"yaw":0.0,"scale":1,"variant":4,"unbreakable":true,"when":{"south":"officers"}}
+       ],
+diff --git a/packages/shared/test/setPieceLighter.test.ts b/packages/shared/test/setPieceLighter.test.ts
+index b6c249a0f0..f9c3be491f 100644
+--- a/packages/shared/test/setPieceLighter.test.ts
++++ b/packages/shared/test/setPieceLighter.test.ts
+@@ -121,4 +121,7 @@
+       const def = library.pieces.get(piece)!;
+-      const added = def.parts.slice(parts);
+-      expect(added.map((p) => (p.kind === 'prop' ? `${p.model} or ${p.mirrorModel}` : p.kind === 'tile' ? p.tile : p.kind)).filter((k) => k !== 'kit.room.cadet or kit.room.cadet_mirrored' && k !== 'core.room_pair')).toEqual([]);
++      const lighter = def.parts.map((p) => (p.kind === 'prop' ? p.model === 'kit.room.cadet' && p.mirrorModel === 'kit.room.cadet_mirrored' : p.kind === 'tile' && p.tile === 'core.room_pair'));
++      const added = lighter.filter(Boolean).length;
++      expect(added).toBeGreaterThan(0);
++      // (What a later choice brings stands behind those.)
++      expect(lighter.slice(parts, parts + added)).toEqual(Array(added).fill(true));
+       for (const p of def.parts.slice(0, parts)) expect(p.kind === 'prop' ? p.model : p.kind === 'tile' ? p.tile : '').not.toMatch(/kit\.room\.cadet|core\.room_pair/);
+diff --git a/packages/shared/test/setPieceSouthRoom.test.ts b/packages/shared/test/setPieceSouthRoom.test.ts
+new file mode 100644
+index 0000000000..1dc67cd124
+--- /dev/null
++++ b/packages/shared/test/setPieceSouthRoom.test.ts
+@@ -0,0 +1,94 @@
++// A Dorm Bay's south side as one large room behind one arched window (St. Jasper's, 2026-12: Aldergrove's long front, "a
++// run of bays … each with a tall arched upper window"), a choice of the Dorm Bay and of the Dorm Bay with two rooms shut.
++// The first choice is the bay as first built, to the last part. In the large room both doors to the hall stay, a lane from
++// each to the window's wall is free, nothing solid stands within 1.5 m of a door, and bots reach every open spot of it.
++import { beforeAll, describe, expect, it } from 'vitest';
++import {
++  PhysicsWorld, boxBounds, buildMapGeometry, builtInSetPieces, initPhysics, loadMap, mapTerrainMesh, mirrorWidth, navLinks, newTerrain, propBoxes, rotateXZ, serializeMap,
++  type MapDocument, type Rotation, type Vec3,
++} from '../src/index.ts';
++import { NavWorld, initNavigation } from '../src/match.ts';
++import { makeMap } from './helpers.ts';
++
++beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
++
++const library = builtInSetPieces();
++type Prop = Extract<MapDocument['entities'][number], { kind: 'prop' }>;
++const LIGHT = { roomDoors: 'slim_room', furniture: 'set' };
++const ROOMS = ['study', 'common', 'officers'];
++
++function bay(piece: string, options: Record<string, string>, rotation: Rotation = 0, mirror = false): MapDocument {
++  const map = makeMap([{ id: 'home', tile: 'core.room', x: -20, y: -20, z: 0, rotation: 0 }], [[-160, 0, -160]]);
++  const r = loadMap(serializeMap({ ...map, setPieces: [{ id: 'piece', piece, x: 0, y: 0, z: 0, rotation, mirror, pack: 'collegiate', overrides: { options } }], terrain: newTerrain(200, 2, [0, 0], 'grass') }));
++  if (!r.ok) throw new Error(r.issues.filter((i) => i.severity === 'error').map((i) => i.message).join('; '));
++  return r.map;
++}
++const props = (map: MapDocument) => map.entities.filter((e): e is Prop => e.kind === 'prop');
++const inRoom = (p: Prop) => p.position[2] < 2.08 && !p.model.startsWith('kit.door.');
++const blocks = (map: MapDocument) => map.entities.filter((e) => e.kind === 'block' && !e.glass).length;
++/** What stands in the room below a player's head: what never breaks, and (`all`) what does. */
++const solids = (map: MapDocument, all = false) =>
++  [...propBoxes(map), ...(all ? propBoxes(map, true) : [])].filter((b) => props(map).some((p) => inRoom(p) && b.sourceId === p.id)).map((b) => boxBounds(b)).filter((b) => b.min[1] < 1.8);
++
++for (const piece of ['setpiece.dorm_bay', 'setpiece.dorm_bay_closed']) {
++  describe(`${piece}: one large room on its south side`, () => {
++    const def = library.pieces.get(piece)!;
++
++    it('is a choice beside the two rooms as first built, which stay to the last part', () => {
++      expect(def.options!.find((o) => o.name === 'south')!.choices.map((c) => c.value)).toEqual(['cadets', ...ROOMS]);
++      for (const base of [{}, { roomDoors: 'slim' }, LIGHT] as Record<string, string>[]) expect(bay(piece, { ...base, south: 'cadets' }).entities).toEqual(bay(piece, base).entities);
++    });
++
++    for (const room of ROOMS) {
++      it(`${room}: our own pieces, both doors, clear lanes, one arched window with glass`, () => {
++        const two = bay(piece, LIGHT);
++        const map = bay(piece, { ...LIGHT, south: room });
++        const own = props(map).filter(inRoom);
++        expect(own.every((p) => p.model.startsWith('kit.')), 'our own pieces only').toBe(true);
++        expect(own.length).toBeGreaterThanOrEqual(6);
++        expect(own.length).toBeLessThanOrEqual(10);
++        // The hall's wall, four blocks: the lightest rooms have it in their tile.
++        expect(blocks(map) - blocks(two)).toBeLessThanOrEqual(4);
++        expect(props(map).filter((p) => p.model === 'kit.door.oak_slim_open' && p.position[2] < 3)).toHaveLength(2);
++        const cell = map.classicStructure.tiles.find((t) => t.tile === 'core.room' && Object.values(t.edges ?? {}).includes('window_arched'))!;
++        expect(Object.keys(cell.glass ?? {})).toHaveLength(1);
++        for (const b of solids(map, true)) {
++          for (const s of [-1, 1]) {
++            const [x0, x1] = [Math.min(s * b.min[0], s * b.max[0]), Math.max(s * b.min[0], s * b.max[0])];
++            expect(x1 <= 1.3 + 1e-6 || x0 >= 2.7 - 1e-6, `${room}: ${JSON.stringify(b)} stands in a door's lane`).toBe(true);
++            expect(Math.hypot(Math.max(0, 1.25 - x1, x0 - 2.75), Math.max(0, 2.08 - b.max[2])), `${room}: ${JSON.stringify(b)} from a door`).toBeGreaterThanOrEqual(1.45);
++          }
++        }
++      });
++    }
++
++    it('bots reach every open spot of it by both doors, in every turn and mirrored', { timeout: 240_000 }, () => {
++      const W = mirrorWidth(def);
++      for (const room of ROOMS) {
++        const boxes = solids(bay(piece, { ...LIGHT, south: room }));
++        const spots: Vec3[] = [];
++        for (let x = -3.2; x <= 3.25; x += 0.5) for (let z = -2.7; z <= 1.4; z += 0.5) if (boxes.every((b) => Math.hypot(Math.max(0, b.min[0] - x, x - b.max[0]), Math.max(0, b.min[2] - z, z - b.max[2])) > 0.65)) spots.push({ x, y: 0, z });
++        expect(spots.length, room).toBeGreaterThan(20);
++        for (const rotation of [0, 1, 2, 3] as Rotation[]) {
++          for (const mirror of [false, true]) {
++            const map = bay(piece, { ...LIGHT, south: room }, rotation, mirror);
++            const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
++            const nav = NavWorld.build(buildMapGeometry(map), mapTerrainMesh(map), navLinks(map.entities, physics));
++            const at = (p: Vec3): Vec3 => {
++              const [x, z] = rotateXZ(mirror ? W * 8 - p.x : p.x, p.z, rotation);
++              return { x, y: p.y, z };
++            };
++            const missed = [-2, 2].flatMap((door) => spots.filter((p) => {
++              const to = at(p);
++              const end = nav.findPath(at({ x: door, y: 0, z: 4 }), to)?.at(-1);
++              return !end || Math.hypot(end.x - to.x, end.y - to.y, end.z - to.z) > 1.2;
++            }));
++            expect(missed, `${room} turned ${rotation}${mirror ? ' mirrored' : ''}`).toEqual([]);
++            nav.destroy();
++            physics.free();
++          }
++        }
++      }
++    });
++  });
++}

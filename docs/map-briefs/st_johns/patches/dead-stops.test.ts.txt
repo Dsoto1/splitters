@@ -1,0 +1,36 @@
+// DEAD STOPS: a small test that fails today. Copy it to packages/shared/test/deadStops.test.ts to use it.
+import { beforeAll, describe, expect, it } from 'vitest';
+import { PhysicsWorld, initPhysics, stepMovement, type MoveState, type WorldBox } from '../src/index.ts';
+
+beforeAll(() => initPhysics());
+
+const box = (kind: WorldBox['kind'], min: [number, number, number], max: [number, number, number]): WorldBox => ({ kind, sourceId: kind, min, max }) as WorldBox;
+
+/** Hold W for half a second from (x, z) on the ground, facing `yaw`; how far the body gets, in metres. */
+function run(boxes: WorldBox[], x: number, z: number, yaw: number): number {
+  const world = new PhysicsWorld(boxes, null);
+  const body = world.createPlayerCollider();
+  let state: MoveState = { pos: { x, y: 0.02, z }, velY: 0, grounded: true };
+  for (let k = 0; k < 30; k++) state = stepMovement(world, body, state, { seq: k + 1, forward: 1, right: 0, yaw, pitch: 0, buttons: 0 });
+  return Math.hypot(state.pos.x - x, state.pos.z - z);
+}
+
+describe('dead stops', () => {
+  // One floor of 8 x 8 m round (72, 8), nothing else. Starts every 25 cm along its corner-to-corner line.
+  const floor = [box('floor', [68, -0.5, 4], [76, 0, 12])];
+  const starts = Array.from({ length: 17 }, (_, i) => -3 + i / 4);
+
+  it('a run exactly along a floor\'s corner-to-corner line goes on', () => {
+    expect(starts.filter((o) => run(floor, 72 + o, 8 + o, Math.PI / 4) < 2)).toEqual([]);
+  });
+
+  it('and so does one 1 cm beside it (passes today)', () => {
+    expect(starts.filter((o) => run(floor, 72 + o + 0.007, 8 + o - 0.007, Math.PI / 4) < 2)).toEqual([]);
+  });
+
+  it('a run with the body\'s middle exactly over a kerb\'s edge goes on (Cedar Lane, spawn_126)', () => {
+    const kerb = [box('floor', [-12, -0.5, -4], [-4, 0, 4]), box('floor', [-12, -0.5, -12], [-4, 0, -4]), box('solid', [-12, 0, -4], [-4, 0.15, -2.6])];
+    const at = Array.from({ length: 17 }, (_, i) => -11.5 + i / 4);
+    expect(at.filter((x) => run(kerb, x, -4, Math.PI / 2) < 2)).toEqual([]);
+  });
+});

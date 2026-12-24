@@ -1,0 +1,247 @@
+diff --git a/packages/shared/src/editor/mapActions.ts b/packages/shared/src/editor/mapActions.ts
+index 1f6a4f16a..cb68f739f 100644
+--- a/packages/shared/src/editor/mapActions.ts
++++ b/packages/shared/src/editor/mapActions.ts
+@@ -23,7 +23,7 @@ import type { AmbienceChoice, IndoorAmbienceChoice } from '../map/ambience.ts';
+ import { LIGHT_AREAS, LIGHT_FIXTURES, type Liquid, type MapDocument, type MapEntity, type Rotation, type SetPiecePlacement, type SurfaceStyle } from '../map/schema.ts';
+ import type { TerrainBrush, TerrainData } from '../map/terrain.ts';
+ import { builtInSetPieces } from '../map/setPieceLibrary.ts';
+-import { expandSetPieces, piecesFor, setPiecePartId, type SetPieceLibrary } from '../map/setPieces.ts';
++import { expandSetPieces, piecesFor, setPiecePartId, withMapLooks, type SetPieceLibrary } from '../map/setPieces.ts';
+ import { settledPropY, terrainUnderFloors } from '../map/settle.ts';
+ import { applyBrush, brushCarry, brushStepStrength, FOLIAGE_LEVELS, groundIndex, isGroundMaterial, MAX_GROUNDS, TERRAIN_BRUSHES, terrainGroundTheme, terrainHeightAt } from '../map/terrain.ts';
+ import { applyTerrainRules, commandWithTerrainRules, MAX_TERRAIN_RULES, starterTerrainRules, terrainRuleProblem, type TerrainRule } from '../map/terrainRules.ts';
+@@ -32,19 +32,20 @@ import { riverLine, riverUphill } from '../map/rivers.ts';
+ import { resolveBackdrop } from '../map/backdrop.ts';
+ import { formatTime, timeOfDayApplies } from '../map/timeOfDay.ts';
+ import { pathGeometry, trackPointAt } from '../map/track.ts';
+-import type { MapPath } from '../map/schema.ts';
++import { SetPieceRoleValues, type MapPath } from '../map/schema.ts';
+ import { serializeMap } from '../map/validate.ts';
+ import { getEnvSpecies } from '../content/environment.ts';
+ import { getKitFamily } from '../content/kitProps.ts';
+ import { LEGACY_PACK_PROPS } from '../content/legacyPacks.generated.ts';
+ import { getProp } from '../content/props.ts';
+-import { ceilingCommand, doorCommand, eraseCommand, openingCommand, postCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, wallCommand, type BayRect, type EraseTarget, type MapEdge } from './buildTool.ts';
++import { ceilingCommand, doorCommand, dressBuildingCommand, eraseCommand, openingCommand, postCommand, renameBuildingCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, wallCommand, type BayRect, type BuildingDress, type EraseTarget, type MapEdge } from './buildTool.ts';
+ import type { BuildingData, BuildingEdgeStyle, BuildingStair, DoorStyle, PostLook } from '../map/schema.ts';
++import { deriveBuilding, derivationOf } from './building.ts';
+ import { pieceAsItStands } from './buildingJoins.ts';
+ import { openerLogicCommand } from './wallCard.ts';
+ import { applyCommand, isEmptyCommand, refusalWords, type EditCommand } from './commands.ts';
+ import { withGroupsTidied } from './groups.ts';
+-import { withStructuresReseated } from './structures.ts';
++import { groundCommand, seatCommand, withStructuresReseated, type StructureGround, type StructureSeat } from './structures.ts';
+ import { newId as newEntityId } from './ids.ts';
+ import { deleteCommand, newScenarioEntities, paintCommand, placeTileCommand, SCENARIO_PALETTE, setThemeCommand, type PaintScope, type ScenarioPaletteKey, type Selection } from './operations.ts';
+ import { entityRow } from './entityRows.ts';
+@@ -1052,11 +1053,90 @@ export class MapActions {
+       case 'roof':
+         this.roof(target(), need(s.roof, 'roof') as BuildingData['roof']);
+         return `roof ${String(s.roof)}`;
++      // The rest of a building's card (docs/MAPMAKER_BUILD_TOOL.md; docs/STRUCTURE_DESIGNER.md 7).
++      case 'rename': {
++        const id = target();
++        const name = need(s.name, 'name');
++        if (typeof name !== 'string' || name.trim().length > 60) throw new Error('`name` takes text, 60 letters at most');
++        this.run('Rename building', renameBuildingCommand(this.doc, id, name, this.placeLib));
++        return `${id}: ${name.trim()}`;
++      }
++      case 'dress': {
++        // Its style, its materials by role, its paint and its hidden parts, as `dressBuilding` takes them.
++        const id = target();
++        const dress = this.dressOf(id, need(s.dress, 'dress'));
++        this.run('Building style', dressBuildingCommand(this.doc, id, dress, this.placeLib));
++        return `${id}: ${Object.keys(dress).join(', ')}`;
++      }
++      case 'seat': {
++        // Placing: "free" (at `y` metres, or where it stands), or snapped to the ground: "average", "lowest".
++        const id = this.buildingOf(target(), 'seat');
++        const at = (s.at as string | undefined) ?? 'free';
++        if (!['free', 'average', 'lowest'].includes(at)) throw new Error(`seat has no "${at}" (free, average, lowest)`);
++        if (s.y !== undefined && (at !== 'free' || typeof s.y !== 'number' || !Number.isFinite(s.y))) throw new Error('`y` is a height in metres, and goes with "free" only');
++        const seat: StructureSeat = at === 'free' ? { mode: 'free' } : { mode: 'snap', at: at as 'average' | 'lowest' };
++        this.run('Placing', seatCommand(this.doc, id, seat, s.y as number | undefined, this.placeLib));
++        const p = this.placement(id);
++        return `${id}: ${at} at ${r2(p.z * 4 + (p.lift ?? 0))} m`;
++      }
++      case 'ground': {
++        const id = this.buildingOf(target(), 'ground');
++        const g = need(s.ground, 'ground') as StructureGround;
++        if (!['fit', 'cut', 'none'].includes(g)) throw new Error(`ground has no "${String(g)}" (fit, cut, none)`);
++        this.run('Ground', groundCommand(this.doc, id, g, this.placeLib));
++        return `${id}: ground ${g}`;
++      }
+       default:
+         throw new Error(`unknown step op "${s.op}"`);
+     }
+   }
+ 
++  /** A building's placement: the card's Placing and Ground are a building's only (a shipped piece's tiles stay on their level, so a lift would tear it). */
++  private buildingOf(id: string, op: string): string {
++    if (!this.placeLib.pieces.get(this.placement(id).piece)?.building) throw new Error(`${op}: Not a building`);
++    return id;
++  }
++
++  /**
++   * A `dress` step's change, read strictly. MapMaker's card offers only what there is; a list is typed by hand, and a
++   * building in a material the game hasn't got makes a map that doesn't open again.
++   */
++  private dressOf(id: string, raw: unknown): BuildingDress {
++    const FIELDS = ['style', 'storeys', 'roles', 'paint', 'hide'];
++    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new Error(`\`dress\` takes { ${FIELDS.join(', ')} }`);
++    const odd = Object.keys(raw).find((k) => !FIELDS.includes(k));
++    if (odd) throw new Error(`dress has no "${odd}" (${FIELDS.join(', ')})`);
++    const dress = raw as BuildingDress;
++    const styles = withMapLooks(this.doc, this.library).packs;
++    for (const v of [dress.style, ...Object.values(dress.storeys ?? {})]) if (v && !styles.has(v)) throw new Error(`dress: the map has no style "${v}"`);
++    const material = (m: string) => {
++      if (!coreMaterials.get(m)) throw new Error(`dress: ${m} is not a material`);
++    };
++    // (Read as the file is read, so the map holds now what it holds once saved and opened: a tint left out is null.)
++    const roles: Record<string, unknown> = {};
++    for (const [role, v] of Object.entries(dress.roles ?? {})) {
++      const read = v === null ? null : SetPieceRoleValues.strict().safeParse({ [role]: v });
++      if (read && !read.success) throw new Error(`dress: roles.${role}: ${read.error.issues[0]!.message}`);
++      roles[role] = read ? (read.data as Record<string, unknown>)[role] : null;
++      if (typeof v === 'object' && v) material(v.material);
++    }
++    const parts = [...(dress.paint ?? []), ...(dress.hide ?? [])].flatMap((p) => p.at);
++    if (parts.length) {
++      const p = this.placement(id);
++      const def = this.placeLib.pieces.get(p.piece);
++      const b = def?.building;
++      if (def && b) {
++        // Every part it has or has had left out: standing alone, as this copy stands, and what it holds already.
++        const { paint, hide, ...bare } = b;
++        const known = new Set([...deriveBuilding(bare).addresses.flat(), ...(derivationOf(pieceAsItStands(this.doc, this.placeLib.pieces, p) ?? def)?.addresses.flat() ?? []), ...Object.keys(paint ?? {}), ...(hide ?? [])]);
++        const none = parts.find((at) => !known.has(at));
++        if (none !== undefined) throw new Error(`dress: the building has no part "${none}"`);
++      }
++    }
++    for (const { style } of dress.paint ?? []) if (style) material(style.material);
++    return { ...dress, ...(dress.roles ? { roles: roles as BuildingDress['roles'] } : {}) };
++  }
++
+   /** The palette's prop: clicked on (x, z), its quick facing, then the inspector's X / Height / Z, Scale and Variant. */
+   private placePropStep(s: MapStep, facing: (v: unknown) => number | null): string {
+     const model = (s.pick as string).replace(/^prop:/, '');
+diff --git a/packages/shared/test/fixtures/steps/building-card-refused.json b/packages/shared/test/fixtures/steps/building-card-refused.json
+new file mode 100644
+index 000000000..0a1c1b1c6
+--- /dev/null
++++ b/packages/shared/test/fixtures/steps/building-card-refused.json
+@@ -0,0 +1,34 @@
++{
++  "$comment": "Steps that must be refused, each with words that say why, and leave the map as it was (mapActions.test.ts): on a blank map with ground and one room of two by two bays.",
++  "cases": [
++    {"name": "rename without a name", "step": {"op": "rename", "find": {"piece": "local.building_1", "at": [10, 10, 0]}}, "refusal": "the step needs `name`"},
++    {"name": "rename to nothing", "step": {"op": "rename", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "name": "   "}, "refusal": "A building needs a name"},
++    {"name": "rename to a number", "step": {"op": "rename", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "name": 7}, "refusal": "takes text"},
++    {"name": "rename to more than the 60 letters a name keeps", "step": {"op": "rename", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}, "refusal": "60 letters at most"},
++    {"name": "rename a building that isn't there", "step": {"op": "rename", "find": {"piece": "local.building_9", "at": [0, 0, 0]}, "name": "Cottage"}, "refusal": "nothing matches"},
++    {"name": "rename a shipped set piece", "steps": [{"op": "piece", "piece": "setpiece.classroom_bay", "x": 6, "y": 6, "z": 0, "rotation": 0}], "step": {"op": "rename", "find": {"piece": "setpiece.classroom_bay", "at": [6, 6, 0]}, "name": "Cottage"}, "refusal": "Not a building"},
++    {"name": "dress without a dress", "step": {"op": "dress", "find": {"piece": "local.building_1", "at": [10, 10, 0]}}, "refusal": "the step needs `dress`"},
++    {"name": "dress in a list", "step": {"op": "dress", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "dress": ["urban"]}, "refusal": "`dress` takes {"},
++    {"name": "dress with nothing in it", "step": {"op": "dress", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "dress": {}}, "refusal": "nothing changed"},
++    {"name": "dress as it is dressed already", "steps": [{"op": "dress", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "dress": {"style": "urban"}}], "step": {"op": "dress", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "dress": {"style": "urban"}}, "refusal": "nothing changed"},
++    {"name": "dress with a word it doesn't know beside one it does", "step": {"op": "dress", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "dress": {"style": "urban", "colour": "red"}}, "refusal": "dress has no \"colour\""},
++    {"name": "dress in a style the map hasn't got", "step": {"op": "dress", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "dress": {"style": "nonsense"}}, "refusal": "the map has no style \"nonsense\""},
++    {"name": "dress a storey in a style the map hasn't got", "step": {"op": "dress", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "dress": {"storeys": {"0": "nonsense"}}}, "refusal": "the map has no style \"nonsense\""},
++    {"name": "dress a storey it hasn't got", "step": {"op": "dress", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "dress": {"storeys": {"7": "urban"}}}, "refusal": "It has no storey 7"},
++    {"name": "dress a role there isn't", "step": {"op": "dress", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "dress": {"roles": {"socks": {"material": "core.pbr_brick_red"}}}}, "refusal": "roles.socks"},
++    {"name": "dress in a material the game hasn't got (that map would not open again)", "step": {"op": "dress", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "dress": {"roles": {"stone": {"material": "core.nonsense"}}}}, "refusal": "core.nonsense is not a material"},
++    {"name": "dress in a material written as text (that map would not open again)", "step": {"op": "dress", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "dress": {"roles": {"stone": "core.pbr_brick_red"}}}, "refusal": "roles.stone"},
++    {"name": "dress with a tint in capitals", "step": {"op": "dress", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "dress": {"roles": {"stone": {"material": "core.pbr_brick_red", "tint": "#FFFFFF"}}}}, "refusal": "lowercase #rrggbb"},
++    {"name": "paint a part the building hasn't got", "step": {"op": "dress", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "dress": {"paint": [{"at": ["0:wall:h9,9"], "style": {"material": "core.pbr_brick_red"}}]}}, "refusal": "no part \"0:wall:h9,9\""},
++    {"name": "paint a part in a material the game hasn't got", "step": {"op": "dress", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "dress": {"paint": [{"at": ["0:floor:0,0"], "style": {"material": "core.nonsense"}}]}}, "refusal": "core.nonsense is not a material"},
++    {"name": "leave out a part the building hasn't got", "step": {"op": "dress", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "dress": {"hide": [{"at": ["0:wall:h9,9"], "hidden": true}]}}, "refusal": "no part \"0:wall:h9,9\""},
++    {"name": "seat where there is no such seat", "step": {"op": "seat", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "at": "highest"}, "refusal": "free, average, lowest"},
++    {"name": "seat at a height in words", "step": {"op": "seat", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "at": "free", "y": "high"}, "refusal": "a height in metres"},
++    {"name": "seat on the ground and at a height at once", "step": {"op": "seat", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "at": "average", "y": 3}, "refusal": "goes with \"free\" only"},
++    {"name": "seat past the build limit", "step": {"op": "seat", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "at": "free", "y": 900}, "refusal": "Past the build limit"},
++    {"name": "seat a shipped set piece (its tiles would stay behind)", "steps": [{"op": "piece", "piece": "setpiece.classroom_bay", "x": 6, "y": 6, "z": 0, "rotation": 0}], "step": {"op": "seat", "find": {"piece": "setpiece.classroom_bay", "at": [6, 6, 0]}, "at": "free", "y": 1}, "refusal": "Not a building"},
++    {"name": "ground without a choice", "step": {"op": "ground", "find": {"piece": "local.building_1", "at": [10, 10, 0]}}, "refusal": "the step needs `ground`"},
++    {"name": "ground of a kind there isn't", "step": {"op": "ground", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "ground": "melt"}, "refusal": "fit, cut, none"},
++    {"name": "ground under a shipped set piece", "steps": [{"op": "piece", "piece": "setpiece.classroom_bay", "x": 6, "y": 6, "z": 0, "rotation": 0}], "step": {"op": "ground", "find": {"piece": "setpiece.classroom_bay", "at": [6, 6, 0]}, "ground": "cut"}, "refusal": "Not a building"}
++  ]
++}
+diff --git a/packages/shared/test/fixtures/steps/building-card.json b/packages/shared/test/fixtures/steps/building-card.json
+new file mode 100644
+index 000000000..868b8fbc0
+--- /dev/null
++++ b/packages/shared/test/fixtures/steps/building-card.json
+@@ -0,0 +1,24 @@
++{
++  "$comment": "A building's card in steps (rename, dress, seat, ground): every step must do what it says, and the map must hold the same after Save and Open (mapActions.test.ts). On a blank map with ground; on a map with buildings of its own the names local.building_N count on from them.",
++  "steps": [
++    {"op": "room", "rect": [21, 21, 22, 22], "level": 0, "what": "a room of two by two bays"},
++    {"op": "room", "rect": [21, 21, 22, 22], "level": 1, "what": "a second storey"},
++    {"op": "opening", "edge": [21, 21, "S"], "style": "door", "level": 0},
++    {"op": "opening", "edge": [22, 21, "S"], "style": "window", "level": 0},
++    {"op": "stair", "bay": [21, 22], "level": 0, "kind": "straight", "dir": "E"},
++    {"op": "roof", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "roof": "gable"},
++    {"op": "rename", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "name": "Cottage"},
++    {"op": "dress", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "dress": {"style": "urban", "roles": {"stone": {"material": "core.pbr_brick_red"}, "floor": {"material": "core.pbr_floorboards"}, "roof": {"material": "core.pbr_slate_roof", "tint": "#5c6066"}}}, "what": "a style and three materials in one step"},
++    {"op": "dress", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "dress": {"storeys": {"1": "collegiate"}}, "what": "the upper storey in another style"},
++    {"op": "dress", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "dress": {"paint": [{"at": ["0:wall:v0,0"], "style": {"material": "core.pbr_plaster_white"}}], "hide": [{"at": ["0:wall:v2,0"], "hidden": true}]}, "what": "one wall painted, one left out"},
++    {"op": "seat", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "at": "free", "y": 1.25, "what": "1.25 m up"},
++    {"op": "ground", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "ground": "fit"},
++    {"op": "seat", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "at": "average", "what": "back on the ground"},
++    {"op": "ground", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "ground": "cut"},
++    {"op": "dress", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "dress": {"storeys": {"1": null}, "hide": [{"at": ["0:wall:v2,0"], "hidden": false}]}, "what": "the storey's own style and the left-out wall taken back"},
++    {"op": "rename", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "name": "Gable Cottage"},
++    {"op": "seat", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "at": "free", "y": 0.5},
++    {"op": "ground", "find": {"piece": "local.building_1", "at": [10, 10, 0]}, "ground": "fit"}
++  ],
++  "expect": {"name": "Gable Cottage", "height": 0.5, "seat": {"mode": "free"}, "ground": "fit"}
++}
+diff --git a/packages/shared/test/mapActions.test.ts b/packages/shared/test/mapActions.test.ts
+index be7e80b40..dcc6af640 100644
+--- a/packages/shared/test/mapActions.test.ts
++++ b/packages/shared/test/mapActions.test.ts
+@@ -280,6 +280,44 @@ describe('MapActions', () => {
+     expect(m.doc.setPieces!.length).toBe(2);
+   });
+ 
++  describe('a building’s card: its name, its style and materials, its height, how the ground meets it', () => {
++    const find = { piece: 'local.building_1', at: [10, 10, 0] as const };
++    /** A blank map with ground and one room of two by two bays on it: the building `find` names. */
++    const built = (): MapActions => {
++      const m = onGround();
++      m.step({ op: 'room', rect: [21, 21, 22, 22] });
++      return m;
++    };
++    const card = (doc: MapDocument) => {
++      const def = doc.setPieceDefs!.find((d) => d.id === find.piece)!;
++      const p = doc.setPieces!.find((q) => q.piece === find.piece)!;
++      return { name: def.displayName, building: def.building, height: p.z * 4 + (p.lift ?? 0), seat: p.seat, ground: p.ground };
++    };
++    const inLists = (file: string) => JSON.parse(readFileSync(join(FIX, file), 'utf8')) as { steps: MapStep[]; expect: ReturnType<typeof card>; cases: { name: string; steps?: MapStep[]; step: MapStep; refusal: string }[] };
++
++    it('a clean list: each step does it, and the map saved and opened again holds the same', () => {
++      const { steps, expect: want } = inLists('building-card.json');
++      const m = onGround();
++      m.runSteps(steps);
++      expect(card(m.doc)).toMatchObject(want);
++      const now = new Date(1);
++      const saved = m.exportJson(now);
++      const again = open(saved);
++      expect(card(again)).toEqual(card(m.doc));
++      expect(JSON.parse(new MapActions(again).exportJson(now))).toEqual(JSON.parse(saved));
++    });
++
++    for (const c of inLists('building-card-refused.json').cases) {
++      it(`refused, the map untouched: ${c.name}`, () => {
++        const m = built();
++        for (const s of c.steps ?? []) m.step(s);
++        const before = JSON.stringify(m.doc);
++        expect(() => m.step(c.step)).toThrow(c.refusal);
++        expect(JSON.stringify(m.doc)).toBe(before);
++      });
++    }
++  });
++
+   it('sets map properties picked by their field (Ambience, Indoors)', () => {
+     const m = new MapActions(blank());
+     m.step({ op: 'select', id: 'ed-ambience', value: 'campus' });

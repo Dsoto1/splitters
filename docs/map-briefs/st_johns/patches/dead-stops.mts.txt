@@ -1,0 +1,115 @@
+// DEAD STOPS: who stops dead on open floor? Counts, with the game's own step (stepMovement), no browser.
+//
+// From every start point of every map, at the facing it gives, a player runs for a second in each of the eight directions
+// the movement keys give. A run that comes to a halt (six ticks in a row without moving) is a dead stop only if nothing
+// stands in the way: the game's own test (PhysicsWorld.headroom) finds room for the whole body and the 2 cm it keeps from
+// things, 3 cm up, at every 5 cm of the next half metre. So walls, corners, table edges and low beams don't count.
+// It also says how far the body was from the corner-to-corner line of the floor it stood on, and how far the same run gets
+// when it starts 1 cm to the left and to the right.
+//
+// With --floors first: the wide count. On every level floor of every map (40 a map at most; CAP=100000 takes all) runs
+// of half a second exactly along the two corner-to-corner lines, both ways, three starts each, only where the whole way
+// is clear; then the same runs 1 cm beside the line.
+//
+// Run it from the root of a checkout (it loads that checkout's code and maps):
+//   cp <this file> /tmp/dead-stops.mts && node --experimental-transform-types --no-warnings /tmp/dead-stops.mts [--floors] maps/*.json
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const S: any = await import(resolve('packages/shared/src/index.ts'));
+await S.initPhysics();
+const KEYS = [['W', 1, 0], ['W+D', 1, 1], ['D', 0, 1], ['S+D', -1, 1], ['S', -1, 0], ['S+A', -1, -1], ['A', 0, -1], ['W+A', 1, -1]] as const;
+type Start = { x: number; y: number; z: number; yaw: number };
+/** Run for `ticks`; where the body ends, how far it got, and whether it had come to a halt. */
+function run(W: any, body: any, s: Start, forward: number, right: number, ticks = 60): { x: number; y: number; z: number; went: number; halted: boolean } {
+  let state: any = { pos: { x: s.x, y: s.y + 0.02, z: s.z }, velY: 0, grounded: true };
+  let still = 0;
+  for (let t = 0; t < ticks && still < 6; t++) {
+    const next = S.stepMovement(W, body, state, { seq: t + 1, forward, right, yaw: s.yaw, pitch: 0, buttons: 0 });
+    still = t > 1 && Math.hypot(next.pos.x - state.pos.x, next.pos.z - state.pos.z) < 0.003 ? still + 1 : 0;
+    state = next;
+  }
+  return { ...state.pos, went: Math.hypot(state.pos.x - s.x, state.pos.z - s.z), halted: still >= 6 };
+}
+/** Whether the body has room at every 5 cm of the next `metres` that way (headroom takes 3 cm off the radius it is given). */
+function clear(W: any, at: { x: number; y: number; z: number }, way: number, metres: number): boolean {
+  for (let m = 0.05; m <= metres; m += 0.05) if (!W.headroom({ x: at.x + Math.sin(way) * m, y: at.y + 0.03, z: at.z + Math.cos(way) * m }, S.PLAYER.height, S.PLAYER.radius + 0.05)) return false;
+  return true;
+}
+
+const wide = process.argv[2] === '--floors';
+if (wide) {
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let floors = 0, on = 0, onStop = 0, beside = 0, besideStop = 0;
+  for (const f of process.argv.slice(3)) {
+    const map = S.loadMap(readFileSync(f, 'utf8'), undefined, { played: true }).map;
+    const boxes = S.buildMapGeometry(map);
+    const level = boxes.filter((b: any) => b.kind === 'floor' && !b.yaw && !b.pitch && !b.roll && b.max[0] - b.min[0] >= 4 && b.max[2] - b.min[2] >= 4);
+    const W = new S.PhysicsWorld(boxes, S.mapTerrainMesh(map), S.environmentShapes(map));
+    const body = W.createPlayerCollider();
+    let n = 0, stop = 0;
+    const every = Math.max(1, level.length / Number(process.env.CAP ?? 40));
+    for (let i = 0; i < level.length; i += every) {
+      const b = level[Math.floor(i)];
+      const w = b.max[0] - b.min[0], d = b.max[2] - b.min[2], cx = (b.min[0] + b.max[0]) / 2, cz = (b.min[2] + b.max[2]) / 2, half = Math.hypot(w, d) / 2;
+      floors++;
+      for (const side of [1, -1]) for (const back of [0, Math.PI]) for (let k = 0; k < 3; k++) {
+        const yaw = Math.atan2(side * w, d) + back;
+        const along = -half + 0.7 + rnd() * (2 * half - 4.2);
+        const s: Start = { x: cx + Math.sin(yaw) * along, y: b.max[1], z: cz + Math.cos(yaw) * along, yaw };
+        if (!clear(W, { x: s.x - Math.sin(yaw) * 0.05, y: s.y + 0.02, z: s.z - Math.cos(yaw) * 0.05 }, yaw, 2.9)) continue;
+        on++;
+        n++;
+        if (run(W, body, s, 1, 0, 30).halted) {
+          onStop++;
+          stop++;
+        }
+        const o = rnd() < 0.5 ? 0.01 : -0.01;
+        beside++;
+        if (run(W, body, { ...s, x: s.x + Math.cos(yaw) * o, z: s.z - Math.sin(yaw) * o }, 1, 0, 30).halted) besideStop++;
+      }
+    }
+    W.free?.();
+    if (n) console.log(`${f.split('/').pop()!.replace('.json', '').padEnd(20)} ${stop} of ${n}`);
+  }
+  console.log(`${floors} floors; exactly on the corner-to-corner line ${onStop} of ${on} runs stop dead; 1 cm beside it ${besideStop} of ${beside}`);
+  process.exit(0);
+}
+
+let starts = 0, runs = 0, halts = 0;
+const found: string[] = [], where = new Set<string>(), maps = new Set<string>();
+for (const f of process.argv.slice(2)) {
+  const map = S.loadMap(readFileSync(f, 'utf8'), undefined, { played: true }).map;
+  const name = f.split('/').pop()!.replace('.json', '');
+  const points = map.entities.filter((e: any) => e.kind === 'spawn');
+  if (!points.length) continue;
+  const boxes = S.buildMapGeometry(map);
+  const W = new S.PhysicsWorld(boxes, S.mapTerrainMesh(map), S.environmentShapes(map));
+  const body = W.createPlayerCollider();
+  for (const e of points) {
+    starts++;
+    const s: Start = { x: e.position[0], y: e.position[1], z: e.position[2], yaw: e.yaw ?? 0 };
+    for (const [keys, forward, right] of KEYS) {
+      runs++;
+      const r = run(W, body, s, forward, right);
+      if (!r.halted) continue;
+      halts++;
+      const way = s.yaw + Math.atan2(right, forward);
+      if (!clear(W, r, way, 0.5)) continue;
+      const beside = [-0.01, 0.01].map((o) => run(W, body, { ...s, x: s.x + Math.cos(way) * o, z: s.z - Math.sin(way) * o }, forward, right));
+      // The floor under the body, and how far the body is from its nearer corner-to-corner line.
+      const floors = boxes.filter((b: any) => !b.yaw && !b.pitch && !b.roll && Math.abs(b.max[1] - r.y) < 0.06 && b.min[0] < r.x && b.max[0] > r.x && b.min[2] < r.z && b.max[2] > r.z);
+      const off = floors.map((b: any) => {
+        const w = b.max[0] - b.min[0], d = b.max[2] - b.min[2], px = r.x - (b.min[0] + b.max[0]) / 2, pz = r.z - (b.min[2] + b.max[2]) / 2;
+        return { id: b.sourceId, w, d, mm: (1000 * Math.min(Math.abs(px * d - pz * w), Math.abs(px * d + pz * w))) / Math.hypot(w, d) };
+      }).sort((a: any, b: any) => a.mm - b.mm)[0];
+      where.add(`${name} ${e.id}`);
+      maps.add(name);
+      found.push(`${name.padEnd(18)} ${String(e.id).padEnd(18)} facing ${String(Math.round((s.yaw * 180) / Math.PI)).padStart(4)}, keys ${keys.padEnd(3)} stops after ${r.went.toFixed(2)} m at (${r.x.toFixed(2)}, ${r.z.toFixed(2)}); 1 cm beside ${beside.map((b) => b.went.toFixed(1)).join(' and ')} m; ${off ? `${off.id} ${off.w.toFixed(1)} x ${off.d.toFixed(1)} m, ${off.mm.toFixed(1)} mm off its corner-to-corner line` : 'no level floor right under it'}`);
+    }
+  }
+}
+console.log(found.join('\n'));
+console.log(`${starts} start points, ${runs} runs, ${halts} come to a halt, ${found.length} of them dead stops: ${where.size} start points on ${maps.size} maps`);
+process.exit(0);
