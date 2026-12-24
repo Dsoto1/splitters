@@ -485,7 +485,8 @@ export class NavWorld {
     let best: Vec3[] | null = null;
     let len = Infinity;
     for (const l of this.ledges) {
-      const i = l.via.indexOf(at);
+      // (By its place: a ladder's two links share the ledge as one object on the navmesh built here, not on an import.)
+      const i = l.via.findIndex((v) => v.x === at.x && v.y === at.y && v.z === at.z);
       if (i < 0) continue;
       const rest = find(l.end);
       if (!rest) continue;
@@ -587,7 +588,7 @@ export class NavWorld {
       const con = tile.offMeshCons(i);
       if (hypot(con.pos(0) - l.start.x, con.pos(2) - l.start.z) > 0.35 || Math.abs(con.pos(1) - l.start.y) > 0.5) continue;
       if (hypot(con.pos(3) - l.end.x, con.pos(5) - l.end.z) > 0.35 || Math.abs(con.pos(4) - l.end.y) > 0.5) continue;
-      mesh.setPolyFlags(base + con.poly(), 0);
+      this.mark(base + con.poly(), 0);
     }
     this.linksOff++;
     this.noRoute.clear();
@@ -1243,10 +1244,7 @@ export class NavWorld {
         const f = this.navMesh.getPolyFlags(r.nearestRef);
         // (Never one left out as inside something solid: flags 0, disableInsideSolid.)
         if (this.insideSolid && f.flags === 0) continue;
-        this.navMesh.setPolyFlags(r.nearestRef, (f.flags || 1) | bit);
-        // (The graph's copy too: pathAlong reads a corridor's flags from it.)
-        const gi = r.nearestRef - g.base;
-        if (gi >= 0 && gi < g.count) g.flags[gi] = (f.flags || 1) | bit;
+        this.mark(r.nearestRef, (f.flags || 1) | bit);
       }
     });
     // Routes found before are still right for the routes that don't keep out of anything; failures with a mask are new.
@@ -1337,7 +1335,6 @@ export class NavWorld {
    * while either is.
    */
   setGone(gone: readonly boolean[]): void {
-    const g = this.graph();
     let changed = false;
     for (let k = 0; k < this.surfacePolys.length; k++) {
       const now = !!gone[k];
@@ -1354,9 +1351,7 @@ export class NavWorld {
         if (f === 0) continue;
         const next = n > 0 ? f | this.goneFlag : f & ~this.goneFlag;
         if (next === f) continue;
-        this.navMesh.setPolyFlags(ref, next);
-        const gi = ref - g.base;
-        if (gi >= 0 && gi < g.count) g.flags[gi] = next;
+        this.mark(ref, next);
         changed = true;
       }
     }
@@ -1385,13 +1380,22 @@ export class NavWorld {
       const b = [con.pos(3), con.pos(4), con.pos(5)] as const;
       if (!lifts.some((l) => near(a[0], a[1], a[2], l.start) && near(b[0], b[1], b[2], l.end))) continue;
       const ref = base + con.poly();
-      const f = mesh.getPolyFlags(ref);
-      mesh.setPolyFlags(ref, (f.flags || 1) | LIFT_FLAG);
+      this.mark(ref, (mesh.getPolyFlags(ref).flags || 1) | LIFT_FLAG);
     }
     this.noRoute.clear();
   }
 
   private graphCache: NavGraph | null = null;
+
+  /**
+   * A polygon's flags for the match, on the navmesh and in the graph's copy (corridors and the ways between circles read
+   * them there). A navmesh built here has read its graph before the match marks anything, a reused one has not.
+   */
+  private mark(ref: number, flags: number): void {
+    this.navMesh.setPolyFlags(ref, flags);
+    const g = this.graphCache;
+    if (g && ref >= g.base && ref < g.base + g.count) g.flags[ref - g.base] = flags;
+  }
 
   /**
    * The navmesh as a graph (the navigation audit, nav/audit.ts; drop links at build): every polygon's corners, its
