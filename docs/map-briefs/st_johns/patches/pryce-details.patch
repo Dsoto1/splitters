@@ -1,0 +1,133 @@
+diff --git a/content/setpieces/campus.json b/content/setpieces/campus.json
+index 4f1a3e3aee..dc8eb43a74 100644
+--- a/content/setpieces/campus.json
++++ b/content/setpieces/campus.json
+@@ -1990,3 +1990,3 @@
+         {"kind":"tile","tile":"core.hall_front","x":0,"y":-1,"z":0,"rotation":0,"edges":{"0,0,0:W":"window_sash","0,0,1:W":"window_sash","0,0,2:W":"window_sash","1,0,0:E":"window_sash","1,0,1:E":"window_sash","1,0,2:E":"window_sash","0,0,0:N":"open","0,0,0:S":"open","0,0,1:N":"open","0,0,1:S":"open","0,0,2:N":"open","0,0,2:S":"open","1,0,0:N":"open","1,0,0:S":"open","1,0,1:N":"open","1,0,1:S":"open","1,0,2:N":"open","1,0,2:S":"open"},"glass":{"0,0,0:W":{"role":"glass"},"0,0,1:W":{"role":"glass"},"0,0,2:W":{"role":"glass"},"1,0,0:E":{"role":"glass"},"1,0,1:E":{"role":"glass"},"1,0,2:E":{"role":"glass"}},"surfaces":{"floor":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"walls":{"material":"core.pbr_plaster_white"},"solids":{"material":"core.pbr_collegiate_rubble","tint":"#c8cad2"},"underside":{"material":"core.pbr_plaster_white"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"facade":{"role":"facade"},"ceiling":"roof"}},
+-        {"kind":"tile","tile":"core.stairs_side","x":0,"y":0,"z":0,"rotation":0,"edges":{"0,0,0:N":"open","0,0,0:S":"open","0,0,0:E":"open","0,0,0:W":"open","0,0,1:N":"open","0,0,1:S":"open","0,0,1:E":"open","0,0,1:W":"open","0,0,2:N":"open","0,0,2:S":"open","0,0,2:E":"open","0,0,2:W":"open"},"glass":{},"surfaces":{"floor":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"walls":{"material":"core.pbr_plaster_white"},"solids":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"underside":{"material":"core.pbr_plaster_white"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"ceiling":"roof"}},
++        {"kind":"tile","tile":"core.stairs_side","x":0,"y":0,"z":0,"rotation":0,"edges":{"0,0,0:N":"open","0,0,0:S":"open","0,0,0:E":"open","0,0,0:W":"open","0,0,1:N":"open","0,0,1:S":"open","0,0,1:E":"open","0,0,1:W":"open","0,0,2:N":"open","0,0,2:S":"open","0,0,2:E":"open","0,0,2:W":"open"},"glass":{},"surfaces":{"floor":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"walls":{"material":"core.pbr_plaster_white"},"solids":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"underside":{"material":"core.pbr_plaster_white"},"trim":{"material":"core.pbr_plaster_white"},"metal":{"material":"core.pbr_steel","tint":"#1b1c1e"},"roof":{"role":"roof"}},"options":{"ceiling":"roof"}},
+         {"kind":"tile","tile":"core.room","x":1,"y":0,"z":0,"rotation":0,"edges":{"0,0,0:N":"open","0,0,0:S":"open","0,0,0:E":"open","0,0,0:W":"open"},"glass":{},"surfaces":{"floor":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"walls":{"material":"core.pbr_plaster_white"},"solids":{"material":"core.pbr_terrazzo","tint":"#b0b3b2"},"underside":{"material":"core.pbr_plaster_white"},"trim":{"role":"trim"},"roof":{"role":"roof"}},"options":{"ceiling":"roof"}},
+@@ -2001,3 +2001,3 @@
+         {"kind":"block","name":"Rooms' wall, ground floor","position":[4.0,0.0,5.56],"size":[16.0,3.5,0.72],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":-6.0},{"style":"door_room","at":0.0},{"style":"door_room","at":6.0}],"when":{"offices":"single"}},
+-        {"kind":"block","name":"Hall wall, ground floor","position":[4.0,0.0,2.44],"size":[16.0,3.5,0.72],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":-6.9},{"style":"arch_segmental","at":-0.6},{"style":"door_room","at":5.2}]},
++        {"kind":"block","name":"Hall wall, ground floor","position":[4.0,0.0,2.44],"size":[16.0,3.5,0.72],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":-6.9},{"style":"arch_segmental","at":-0.6,"y":-0.5},{"style":"door_room","at":5.2}]},
+         {"kind":"block","name":"Room partition","position":[0.0,0.0,8.71],"size":[0.12,3.5,5.58],"material":"core.pbr_plaster_white"},
+@@ -2006,3 +2006,3 @@
+         {"kind":"prop","model":"kit.door.oak","position":[-0.45,0.0,4.0],"yaw":1.570796,"scale":1,"variant":1},
+-        {"kind":"block","name":"Cross wall, ground floor","position":[4.0,0.0,-3.8],"size":[15.0,3.5,0.6],"material":"core.pbr_plaster_white","doorways":[{"style":"arch_segmental","at":0}]},
++        {"kind":"block","name":"Cross wall, ground floor","position":[4.0,0.0,-3.8],"size":[15.0,3.5,0.6],"material":"core.pbr_plaster_white","doorways":[{"style":"arch_segmental","at":0,"y":-0.5}]},
+         {"kind":"block","name":"Washroom wall","position":[6.75,0.0,-0.71],"size":[0.2,3.5,5.58],"material":"core.pbr_plaster_white"},
+@@ -2011,3 +2011,3 @@
+         {"kind":"block","name":"Rooms' wall, first floor","position":[4.0,4.0,5.56],"size":[16.0,3.5,0.72],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":-6.0},{"style":"door_room","at":0.0},{"style":"door_room","at":6.0}],"when":{"offices":"single"}},
+-        {"kind":"block","name":"Hall wall, first floor","position":[4.0,4.0,2.44],"size":[16.0,3.5,0.72],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":-6.9},{"style":"arch_segmental","at":-0.6},{"style":"door_room","at":5.2}]},
++        {"kind":"block","name":"Hall wall, first floor","position":[4.0,4.0,2.44],"size":[16.0,3.5,0.72],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":-6.9},{"style":"arch_segmental","at":-0.6,"y":-0.5},{"style":"door_room","at":5.2}]},
+         {"kind":"block","name":"Room partition","position":[0.0,4.0,8.71],"size":[0.12,3.5,5.58],"material":"core.pbr_plaster_white"},
+@@ -2016,3 +2016,3 @@
+         {"kind":"prop","model":"kit.door.oak","position":[-0.45,4.0,4.0],"yaw":1.570796,"scale":1,"variant":1},
+-        {"kind":"block","name":"Cross wall, first floor","position":[4.0,4.0,-3.8],"size":[15.0,3.5,0.6],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":0.0}]},
++        {"kind":"block","name":"Cross wall, first floor","position":[4.0,4.0,-3.8],"size":[15.0,3.5,0.6],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":1.3}]},
+         {"kind":"block","name":"Washroom wall","position":[6.75,4.0,-0.71],"size":[0.2,3.5,5.58],"material":"core.pbr_plaster_white"},
+@@ -2021,3 +2021,3 @@
+         {"kind":"block","name":"Rooms' wall, top floor","position":[4.0,8.0,5.56],"size":[16.0,3.5,0.72],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":-6.0},{"style":"door_room","at":0.0},{"style":"door_room","at":6.0}],"when":{"offices":"single"}},
+-        {"kind":"block","name":"Hall wall, top floor","position":[4.0,8.0,2.44],"size":[16.0,3.5,0.72],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":-6.9},{"style":"arch_segmental","at":-0.6},{"style":"door_room","at":5.2}]},
++        {"kind":"block","name":"Hall wall, top floor","position":[4.0,8.0,2.44],"size":[16.0,3.5,0.72],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":-6.9},{"style":"arch_segmental","at":-0.6,"y":-0.5},{"style":"door_room","at":5.2}]},
+         {"kind":"block","name":"Room partition","position":[0.0,8.0,8.71],"size":[0.12,3.5,5.58],"material":"core.pbr_plaster_white"},
+@@ -2026,3 +2026,3 @@
+         {"kind":"prop","model":"kit.door.oak","position":[-0.45,8.0,4.0],"yaw":1.570796,"scale":1,"variant":1},
+-        {"kind":"block","name":"Cross wall, top floor","position":[4.0,8.0,-3.8],"size":[15.0,3.5,0.6],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":0.0}]},
++        {"kind":"block","name":"Cross wall, top floor","position":[4.0,8.0,-3.8],"size":[15.0,3.5,0.6],"material":"core.pbr_plaster_white","doorways":[{"style":"door_room","at":1.3}]},
+         {"kind":"block","name":"Washroom wall","position":[6.75,8.0,-0.71],"size":[0.2,3.5,5.58],"material":"core.pbr_plaster_white"},
+@@ -2105,3 +2105,3 @@
+         {"kind":"light","position":[4.0,7.3,-7.3],"fixture":"ceiling","color":"#ffe9c4","intensity":1.0,"range":6},
+-        {"kind":"prop","model":"kit.door.oak_open","position":[4.0,4.0,-4.48],"yaw":3.141593,"scale":1,"variant":0},
++        {"kind":"prop","model":"kit.door.oak_open","position":[5.3,4.0,-4.48],"yaw":3.141593,"scale":1,"variant":0},
+         {"kind":"prop","model":"kit.library.rug","position":[4.7,4.0,-9.2],"yaw":1.570796,"scale":1,"variant":0},
+@@ -2115,6 +2115,6 @@
+         {"kind":"light","position":[4.0,11.3,-7.3],"fixture":"ceiling","color":"#ffe9c4","intensity":1.0,"range":6},
+-        {"kind":"prop","model":"kit.door.oak_open","position":[4.0,8.0,-4.48],"yaw":3.141593,"scale":1,"variant":0},
++        {"kind":"prop","model":"kit.door.oak_open","position":[5.3,8.0,-4.48],"yaw":3.141593,"scale":1,"variant":0},
+         {"kind":"prop","model":"kit.library.rug","position":[4.7,8.0,-9.2],"yaw":1.570796,"scale":1,"variant":1},
+         {"kind":"prop","model":"kit.wall.fireplace","position":[7.15,8.0,-9.2],"yaw":-1.570796,"scale":1,"variant":1},
+-        {"kind":"prop","model":"kit.sofa.two_seat","position":[4.9,8.0,-10.9],"yaw":0.0,"scale":1,"variant":3},
++        {"kind":"prop","model":"kit.sofa.two_seat","position":[0.9,8.0,-9.2],"yaw":1.570796,"scale":1,"variant":3},
+         {"kind":"prop","model":"kit.sofa.two_seat","position":[4.9,8.0,-7.55],"yaw":3.141593,"scale":1,"variant":3},
+diff --git a/content/tiles/core.json b/content/tiles/core.json
+index 34ff596b36..f2771de6ff 100644
+--- a/content/tiles/core.json
++++ b/content/tiles/core.json
+@@ -1035,5 +1035,7 @@
+         {"box":[5.7285,10.201,-4.4945,6.9306,10.299,-4.4445],"yaw":-0.785398,"kind":"trim"},
+-        {"box":[2.28,8,-4.79,5.72,8.42,-4.37],"kind":"solid","surface":{"material":"core.oak_beam"}}
++        {"box":[2.28,8,-4.79,5.72,8.42,-4.37],"kind":"wall"},
++        {"box":[2.22,8.42,-4.79,5.78,8.46,-4.31],"kind":"trim"},
++        {"box":[2.34,8.46,-4.77,5.66,8.54,-4.35],"kind":"trim","surface":{"material":"core.carpet"}}
+       ],
+-      "notes": {"design":"The middle of a long stone hall's front, three floors, two cells wide and one deep: what no pair of rooms can make, because their openings stand in the middle of a cell and a front's middle lies between two. A round arch 4.4 m wide (3.1 m high at its crown, stones round it outside and in); over it a band of eight small lights, their sill 1.2 m up; on the top floor a bay window 5.7 m wide standing 0.85 m before the wall on a corbel, five lights before and one a side, its floor level with the room's; outside it is the wall's stone with red dressings, inside the room's plaster and trim; a sash window either side on every floor. Two buttresses in three stages with pinnacles; a battlement of its own, 1.1 m over the roof and 0.7 m more at its merlons, about a metre over the red-coursed facade's beside it. The front's dressing is that facade's own (rubble skin 14 cm proud in the Solids paint, red plinth and courses, brick round the windows), so it stands beside rooms that wear it; its other three sides are plain sides that take any edge style, glass and facade. Inside: plaster in the Walls paint, frames and baseboards in the Trim paint. No light of the band or the bay is wide enough to climb through (0.55 and 0.6 m). Its windows have no glass of their own: a set piece puts panes in the sashes and the band; the bay's lights stay open, for a pane there would stand outside the piece's cells."}
++      "notes": {"design":"The middle of a long stone hall's front, three floors, two cells wide and one deep: what no pair of rooms can make, because their openings stand in the middle of a cell and a front's middle lies between two. A round arch 4.4 m wide (3.1 m high at its crown, stones round it outside and in); over it a band of eight small lights, their sill 1.2 m up; on the top floor a bay window 5.7 m wide standing 0.85 m before the wall on a corbel, five lights before and one a side, its floor level with the room's, a cushioned seat under the lights; outside it is the wall's stone with red dressings, inside the room's plaster and trim; a sash window either side on every floor. Two buttresses in three stages with pinnacles; a battlement of its own, 1.1 m over the roof and 0.7 m more at its merlons, about a metre over the red-coursed facade's beside it. The front's dressing is that facade's own (rubble skin 14 cm proud in the Solids paint, red plinth and courses, brick round the windows), so it stands beside rooms that wear it; its other three sides are plain sides that take any edge style, glass and facade. Inside: plaster in the Walls paint, frames and baseboards in the Trim paint. No light of the band or the bay is wide enough to climb through (0.55 and 0.6 m). Its windows have no glass of their own: a set piece puts panes in the sashes and the band; the bay's lights stay open, for a pane there would stand outside the piece's cells."}
+     },
+@@ -1080,4 +1082,4 @@
+         {"box":[-3.5072,5.6319,-3.5,4.5459,5.7127,-1.3],"roll":-0.536911,"kind":"trim"},
+-        {"box":[-3.0443,1.6014,-1.3,4.2698,2.1479,-1.25],"roll":-0.536911,"kind":"trim"},
+-        {"box":[-3.0443,5.6014,-1.3,4.2698,6.1479,-1.25],"roll":-0.536911,"kind":"trim"},
++        {"box":[-3.0443,1.6014,-1.3,4.2698,2.1479,-1.25],"roll":-0.536911,"kind":"trim","surface":{"material":"core.pbr_walnut"}},
++        {"box":[-3.0443,5.6014,-1.3,4.2698,6.1479,-1.25],"roll":-0.536911,"kind":"trim","surface":{"material":"core.pbr_walnut"}},
+         {"stairRail":{"from":[3.27,0.5,-1.35],"to":[-1.77,3.5,-1.35]}},
+@@ -1088,3 +1090,3 @@
+       ],
+-      "notes": {"design":"A straight stair along one side of a hall: two flights of 16 steps (0.25 m rise, 0.42 m tread: with less than 0.41 m the bots' way up depends on where the piece stands; 2.2 m wide) one over the other, climbing west along the cell's south side from its east edge (x 3.9) to -2.82, 1.2 m of landing at the top and the next cell's floor beyond it, the rest of every floor free: the way back to the next flight is along the hall. In at the foot from the cell to the east. The lower flight stands on the floor, the upper is a slab with 3.6 m over the lower. A black metal railing (the Metal paint) along each flight's open side and round the hole in the floors above; it starts on the second step, so no post stands at a flight's foot."}
++      "notes": {"design":"A straight stair along one side of a hall: two flights of 16 steps (0.25 m rise, 0.42 m tread: with less than 0.41 m the bots' way up depends on where the piece stands; 2.2 m wide) one over the other, climbing west along the cell's south side from its east edge (x 3.9) to -2.82, 1.2 m of landing at the top and the next cell's floor beyond it, the rest of every floor free: the way back to the next flight is along the hall. In at the foot from the cell to the east. The lower flight stands on the floor, the upper is a slab with 3.6 m over the lower (its underside in the Trim paint); a walnut string along each. A black metal railing (the Metal paint) along each flight's open side and round the hole in the floors above; it starts on the second step, so no post stands at a flight's foot."}
+     },
+diff --git a/packages/shared/test/fixtures/tiles-resolved.json b/packages/shared/test/fixtures/tiles-resolved.json
+index ad803db032..39464196ec 100644
+--- a/packages/shared/test/fixtures/tiles-resolved.json
++++ b/packages/shared/test/fixtures/tiles-resolved.json
+@@ -17341,5 +17341,31 @@
+      ],
+-     "kind": "solid",
++     "kind": "wall"
++    },
++    {
++     "min": [
++      2.22,
++      8.42,
++      -4.79
++     ],
++     "max": [
++      5.78,
++      8.46,
++      -4.31
++     ],
++     "kind": "trim"
++    },
++    {
++     "min": [
++      2.34,
++      8.46,
++      -4.77
++     ],
++     "max": [
++      5.66,
++      8.54,
++      -4.35
++     ],
++     "kind": "trim",
+      "surface": {
+-      "material": "core.oak_beam"
++      "material": "core.carpet"
+      }
+@@ -17936,3 +17962,6 @@
+      "roll": -0.536911,
+-     "kind": "trim"
++     "kind": "trim",
++     "surface": {
++      "material": "core.pbr_walnut"
++     }
+     },
+@@ -17950,3 +17979,6 @@
+      "roll": -0.536911,
+-     "kind": "trim"
++     "kind": "trim",
++     "surface": {
++      "material": "core.pbr_walnut"
++     }
+     },

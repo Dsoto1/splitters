@@ -22,6 +22,11 @@ offices and asked for a hall that looks good and works (19:17 UTC, through lane 
   (`patches/office-portraits.patch`).
 - **The visitors' room and the duty room by the entrance have light,** the visitors' room a rug.
 - **The arch stands free:** the two spruces that hid the windows beside it stand one window further out.
+- **The stair belongs to the campus now:** black iron rails as on every other stair, a walnut board along each flight, plaster under the upper one. It had pale steel and bare pale boards.
+- **The arches in the hall show their whole ring of stones.** They were made for a taller room, and the ceiling cut the ring off. They sit half a metre lower; the way through is as wide as before.
+- **The doors of the officers' homes stand clear of the stair hole's rail,** 1.3 m further along the wall.
+- **The bay window on the top floor has a seat to sit on,** with a red cushion. It was an oak box behind a couch, and from the street a dark strip under the lights. The couch faces the hearth from the west wall.
+  (These four: `patches/pryce-details.patch`.)
 
 ## What was checked
 

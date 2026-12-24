@@ -20,11 +20,11 @@ Two lists: `draft-old-buildings.json` (602 steps, `SEED=31`), run on main's map,
 the new chapel since 24 December, takes the old boxes and their things away and builds the new ones, with a first piece or two of furniture in
 each; `draft-front-rooms.json` (176 steps, `SEED=91`) equips every room for what it is, and sets six old things beside the new buildings on their ground again.
 
-**By themselves these buildings don't fit,** twice over. They bring 128 solid blocks more than they free, so the map with the chapel and them
-has 3,063, some sixty over its limit; that room comes from lighter cadet rooms in the halls, with nothing taken away
+**By themselves these buildings don't fit,** twice over. They bring 128 solid blocks more than they free, so the map with the chapel's new layout and them
+has 3,047, forty-seven over its limit; that room comes from lighter cadet rooms in the halls, with nothing taken away
 (`draft-capacity.json`, `draft-room-pair.json`). And the furnished rooms bring five kinds of prop the map doesn't have yet (plants, armchairs, cabinets,
 painted pictures, wall maps and flags), which would make 125 kinds of 120 (found 24 December, 13:50 UTC, when the lists were run in the order they would land in);
-that room comes from the last five old kinds of furniture in the halls, which give way to kinds the campus keeps, nearly all of them our own (`draft-old-pieces-out.json`). **So the five lists land together,
+that room comes from the last five old kinds of furniture in the halls, which give way to kinds the campus keeps, nearly all of them our own (`draft-old-pieces-out.json`; since 24 December, 23:45 UTC, it lands with the chapel, which goes first and needs it as well). **So these lists land together,
 in the order of `CAPACITY.md`, "In which order they land".** An earlier version of this page made
 the room by hiding 96 partitions that stand twice and 13 blocks "nobody can see". Both were wrong and are gone: a wall less changes
 what a bullet through it does (the held list A8), and seven of the 13 blocks can be seen after all.
@@ -88,17 +88,17 @@ to the other: **every row, every aisle, all three body sizes**; bots go across f
 
 ## What it costs
 
-Counted on copies, every partition standing, the lists run in the order they would land in, with the second set of campus pieces, whose turrets are lighter (24 December, 21:36 UTC); the later halls are in `CAPACITY.md`:
+Counted on copies, every partition standing, the lists run in the order they would land in, on top of the chapel's new layout, with the second set of campus pieces, whose turrets are lighter (24 December, 23:55 UTC); the later halls are in `CAPACITY.md`:
 
-| | Today | **With these buildings, every room furnished** (the five lists together) | Limit |
-|---|---|---|---|
-| Solid blocks | 2,938 | **2,781** | 3,000 |
-| Props | 1,494 | **1,415** | 1,500 |
-| Kinds of props | 120 | **120** | 120 |
-| Draws, MapMaker's estimate | 131 | **131** | 136 |
-| Lights | 191 | **210** | 256 |
-| Tiles | 255 | **255** | 1,500 |
-| Size of the file | 631 KB | **834 KB** | 3 MB |
+| | Today | The chapel's landing, before them | **With these buildings, every room furnished** (all lists together) | Limit |
+|---|---|---|---|---|
+| Solid blocks | 2,939 | 2,919 | **2,762** | 3,000 |
+| Props | 1,494 | 1,493 | **1,414** | 1,500 |
+| Kinds of props | 120 | 119 | **120** | 120 |
+| Draws, MapMaker's estimate | 131 | 130 | **131** | 136 |
+| Lights | 191 | 191 | **210** | 256 |
+| Tiles | 255 | 263 | **263** | 1,500 |
+| Size of the file | 631 KB | 604 KB | **800 KB** | 3 MB |
 
 ### On a phone
 
@@ -193,17 +193,20 @@ closed gables (lane A, 16:26 UTC on 24 December) and the campus pieces (19:54 UT
 
 **Left.** The same views on a real phone; then the owner's yes to the placement, which lane B's lead asks for once; then the landing, the lead's.
 
-The landing is six lists, each run on the result of the one before (why these six together: `CAPACITY.md`, "In which order they land"), with the seeds of the
-team's common copy (`docs/coordination/2026-12-24-stj-team/base.sh`, its `1-front.json`):
+**The chapel lands before them** (lane B's lead, 24 December, 23:45 UTC, as the owner wants it) and takes `draft-old-pieces-out.json` with it. Then this landing is five lists, each run on
+the result of the one before (why these five together: `CAPACITY.md`, "In which order they land"), with the seeds of the team's common copy
+(`docs/coordination/2026-12-24-stj-team/base.sh`):
 
 | | List | Steps | `SEED` |
 |---|---|---|---|
+| | *with the chapel, before:* `draft-old-pieces-out.json` | 52 | 111 |
 | 1 | `draft-old-buildings.json` | 602 | 31 |
 | 2 | `draft-capacity.json` | 32 | 61 |
 | 3 | `draft-room-pair.json` | 30 | 101 |
-| 4 | `draft-old-pieces-out.json` | 52 | 111 |
-| 5 | `draft-front-rooms.json` | 176 | 91 |
-| 6 | `steps-front.json`, the rectory (the Architecture session's, `wip/stj-architecture`) | 3 | 32 |
+| 4 | `draft-front-rooms.json` | 176 | 91 |
+| 5 | `steps-front.json`, the rectory (the Architecture session's, `wip/stj-architecture`) | 3 | 32 |
+
+Should these buildings go first after all, the old pieces' list runs between 3 and 4, as it did in the browser: the same map either way, compared thing by thing.
 
 `SEED=<number> node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map before> <map after> <list>`. The Architecture session's
 taller church tower, `steps-front-tower.json` (2, `SEED=201`), is a choice of its own and not in it.
@@ -220,7 +223,7 @@ taller church tower, `steps-front-tower.json` (2, `SEED=201`), is a choice of it
   and out, with furnished rooms and more ways in."
 
 **Tests.** Every unit test that reads this map was run with the new layout in its place (24 December, 23:00 UTC). All pass but the two above, whose files are
-written anew at every landing, and the count in `indoors.test.ts`. Before the last six steps of list 5 a third had failed: `rebed.test.ts`, on six old trees and lamps
+written anew at every landing, and the count in `indoors.test.ts`. Before the last six steps of list 4 a third had failed: `rebed.test.ts`, on six old trees and lamps
 that stood 2 to 4 cm off the ground the new buildings shape round them.
 
 **Browser flows** that follow this map: `ipad`, `warmvariants2`.

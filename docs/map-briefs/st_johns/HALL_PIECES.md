@@ -4,8 +4,8 @@
 browser tests green): the palette has them, **the map doesn't.** The owner has approved the look as pictured (24 December, 00:40 UTC, the oversight list) and decided the wide offices
 (19:17 UTC); the placement, changes to other halls and publishing are separate decisions. No map format number, no change in the engine, no new model or picture.
 
-**Two patches are newer: `patches/pryce-offices.patch`** and after it the small `patches/office-portraits.patch` (below, "Offices, landings and washrooms"). It applies on main once the chapel's four patches are in (both change one line of the kit test);
-`node tools/content/kitprops.mjs` and `pnpm content:rebuild` make the tables and locks.
+**Three patches are newer** (below, "Offices, landings and washrooms"): `patches/pryce-offices.patch` and the small `patches/office-portraits.patch` are in lane B's second set of campus pieces
+(`wip/campus-pieces-2`, `b553868a65`); `patches/pryce-details.patch` comes after them. `node tools/content/kitprops.mjs` and `pnpm content:rebuild` make the tables and locks.
 
 The map's side of it is three lists of MapMaker steps, tried on a scratch copy: `draft-pryce-hall.json` (32 steps, SEED 11) and right after it `draft-old-showers.json` (19 steps, SEED 121) and `draft-old-showers-pool.json` (10 steps, SEED 122). They run after the
 chapel's steps, the map's first buildings (`OLD_BUILDINGS.md`) and the lighter cadet rooms (`CAPACITY.md`, which gives the whole order). Thirty-three more, the swaps of old
@@ -192,6 +192,16 @@ triangles near, 686 to 699 further off, 188 to 226 from afar; 166 to 181 KB a fi
 **The portraits are painted ones** (`patches/office-portraits.patch`, 24 December, 22:20 UTC, after the offices' patch): the first pictures showed a nearly black silhouette on the ground floor's office wall and on
 the second floor's landing, the honours board's oldest look, a hole on a white wall. Now an officer with a cap hangs on the ground floor, one in white in the chart room, the old bearded one on the landing: two more
 looks at the end of `kit.sign.honours`, nobody's likeness, no writing. A test keeps the black one out of the furnished offices and gives each office another face.
+
+**Five details of the middle, mended after a second look** (`patches/pryce-details.patch`, 24 December, 23:43 UTC; one piece and two tiles, parts changed in place, none added or renumbered, no block, prop, kind or light more):
+
+| Where | What was odd | Now |
+|---|---|---|
+| The stair | pale steel rails, where every other stair of the campus has black ones; bare pale boards along the flights | wrought iron; a walnut board along each flight |
+| Under its upper flight | a plain yellowish slab over the second floor's landing | plaster, like the ceiling beside it |
+| The arches in the hall | made for a taller room: under a ceiling of 3.5 m their ring of stones was cut off, only its two feet showed | the arch sits half a metre lower, with its whole ring and keystone. 5 m wide as before, 2.8 m high at its crown, 2.2 m at its feet |
+| The doors of the officers' homes, second and top floor | the open leaf stood against the rail of the stair hole | doorway and leaf 1.3 m further along the wall, clear of the rail |
+| The top floor's bay window | a dark strip under the lights: an oak seat, hidden behind a couch | a plastered seat with a red cushion; the couch stands at the west wall and faces the hearth |
 
 **What was chosen differently, and why.** The long table is 2.1 m and not 2.4, and the bookcases are narrow ones: so the largest body gets round desk and table. No cabinet under the map: it would have
 closed the way along the windows. The second door costs one leaf, a prop, on each floor and no block: the wall between office and corridor is one block with four doorways now.
