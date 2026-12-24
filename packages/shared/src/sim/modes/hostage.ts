@@ -3,6 +3,7 @@ import { horizontalDistance, type Vec3, hypot } from '../../math.ts';
 import { HOSTAGE_FOLLOWING, HOSTAGE_RESCUED, HOSTAGE_WAITING, type ModeSnapshot } from '../../protocol.ts';
 import { TICK_DT, TICK_RATE } from '../constants.ts';
 import type { Combatant } from '../match.ts';
+import { GuardPosts } from './guardPosts.ts';
 import { attackIndexIn } from './sides.ts';
 import { LAST_ROUND_TEXT, respawnEveryone, roundSecondsLeft } from './roundStart.ts';
 import { teamHome, type BotGoal, type BotTripSpec, type ModeHost, type ModeLogic } from './types.ts';
@@ -52,6 +53,8 @@ export class HostageMode implements ModeLogic {
   /** The match clock ran out during this round: it is the match's last (overtime). */
   private lastRound = false;
   hostages: Hostage[] = [];
+  /** The hostage each guarding bot stays by this round. */
+  private readonly posts = new GuardPosts();
 
   constructor(private readonly host: ModeHost) {
     this.reset();
@@ -92,6 +95,7 @@ export class HostageMode implements ModeLogic {
     this.restartAt = null;
     this.lastRound = false;
     this.roundStart = this.host.tick;
+    this.posts.clear();
     this.hostages = this.host.map.entities.flatMap((e) => {
       if (e.kind !== 'hostage') return [];
       const home = { x: e.position[0], y: e.position[1], z: e.position[2] };
@@ -243,7 +247,9 @@ export class HostageMode implements ModeLogic {
     victim.respawnTick = Infinity;
   }
 
-  onLeave(): void {}
+  onLeave(c: Combatant): void {
+    this.posts.drop(c.slot);
+  }
 
   /** Host handoff: the team scores a checkpoint carried (as teamScores gives them). */
   restoreScores(scores: ReadonlyMap<string, number>): void {
@@ -312,7 +318,7 @@ export class HostageMode implements ModeLogic {
 
   /**
    * Rescuers: lead your hostages to the nearest rescue zone; otherwise go and
-   * fetch the nearest waiting one. Guards hold near the hostages, and chase
+   * fetch the nearest waiting one. Guards hold near the hostages (shared out: GuardPosts), and chase
    * whoever is leading one away.
    */
   botGoal(c: Combatant): BotGoal | null {
@@ -329,7 +335,8 @@ export class HostageMode implements ModeLogic {
     }
     const led = nearest(this.hostages.filter((h) => h.state === HOSTAGE_FOLLOWING));
     if (led) return { pos: led.pos, radius: 3 };
-    const h = waiting[c.slot % Math.max(1, waiting.length)];
-    return h ? { pos: h.pos, radius: 6 } : null;
+    if (!waiting.length) return null;
+    const at = this.posts.of(c.slot, this.hostages.flatMap((h, i) => (h.state === HOSTAGE_WAITING ? [i] : [])));
+    return { pos: this.hostages[at]!.pos, radius: 6 };
   }
 }
