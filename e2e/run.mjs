@@ -28080,14 +28080,23 @@ async function compactLook(page, n, sizes, shots = []) {
       // (And a switched fire mode: the mode and the gun's name come up over the rounds for a moment.)
       window.__couch.seats[k].seat.local.cycleFireMode();
       // The first frame with the wheel, the maps and the mode in it (this runs after the game's own work in the same
-      // frame). The feed, the news and the messages are written there and read at once: the first frame after a change
+      // frame). A new round in between gives everybody their first gun back, which has no modes (CI, 2026-12-24:
+      // the round's 150 s ran out there), and a mode is up for two seconds only: a frame that waits without it takes the
+      // gun up and switches again. The feed, the news and the messages are written there and read at once: the first frame after a change
       // of the window's size took up to 14 s on a slow page, and a line of the feed is gone after 5.
       const until = performance.now() + 20000;
       const look = () => {
         const rect = (e) => { const b = e?.getBoundingClientRect(); return b && b.width && b.height ? [b.left, b.top, b.right, b.bottom].map(Math.round) : null; };
         const hit = (a, b) => !!a && !!b && a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1;
         const drawn = !!rect(huds[1].querySelector('#weapon-wheel .ww-ring')) && !!rect(huds.at(-1).querySelector('#minimap')) && !!rect(huds[k + 1].querySelector('#fire-mode'));
-        if (!drawn && performance.now() < until) return requestAnimationFrame(look);
+        if (!drawn && performance.now() < until) {
+          const [first, { seat, slot }] = [window.__couch.seats[0].seat.input, window.__couch.seats[k]];
+          if (!first.wheelOpen) first.openWheelFrom('pad', 'weapon');
+          if (!seat.local.inventory.has(49)) window.__sim.eval("(m, me, slot) => m.give(m.combatants().find((c) => c.slot === slot), 'core.battle_rifle')", slot);
+          else if (seat.local.held !== 49) seat.ask(49);
+          else if (!rect(huds[k + 1].querySelector('#fire-mode'))) seat.local.cycleFireMode();
+          return requestAnimationFrame(look);
+        }
         const all4 = [window.__cs.slot, ...window.__couch.seats.map((o) => o.slot)];
         for (let i = 0; i < 3; i++) for (const s of seats) s.kill(all4[i % all4.length], all4[(i + 1) % all4.length], 'core.rifle', all4[0]);
         window.__cs.hud.matchAlert("Time's up: last round", 5);
