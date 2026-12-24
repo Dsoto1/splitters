@@ -23,7 +23,7 @@ import type { AmbienceChoice, IndoorAmbienceChoice } from '../map/ambience.ts';
 import { LIGHT_AREAS, LIGHT_FIXTURES, type Liquid, type MapDocument, type MapEntity, type Rotation, type SetPiecePlacement, type SurfaceStyle } from '../map/schema.ts';
 import type { TerrainBrush, TerrainData } from '../map/terrain.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
-import { expandSetPieces, piecesFor, setPiecePartId, type SetPieceLibrary } from '../map/setPieces.ts';
+import { expandSetPieces, piecesFor, setPiecePartId, withMapLooks, type SetPieceLibrary } from '../map/setPieces.ts';
 import { settledPropY, terrainUnderFloors } from '../map/settle.ts';
 import { applyBrush, brushCarry, brushStepStrength, FOLIAGE_LEVELS, groundIndex, isGroundMaterial, MAX_GROUNDS, TERRAIN_BRUSHES, terrainGroundTheme, terrainHeightAt } from '../map/terrain.ts';
 import { applyTerrainRules, commandWithTerrainRules, MAX_TERRAIN_RULES, starterTerrainRules, terrainRuleProblem, type TerrainRule } from '../map/terrainRules.ts';
@@ -32,19 +32,20 @@ import { riverLine, riverUphill } from '../map/rivers.ts';
 import { resolveBackdrop } from '../map/backdrop.ts';
 import { formatTime, timeOfDayApplies } from '../map/timeOfDay.ts';
 import { pathGeometry, trackPointAt } from '../map/track.ts';
-import type { MapPath } from '../map/schema.ts';
+import { SetPieceRoleValues, type MapPath } from '../map/schema.ts';
 import { serializeMap } from '../map/validate.ts';
 import { getEnvSpecies } from '../content/environment.ts';
 import { getKitFamily } from '../content/kitProps.ts';
 import { LEGACY_PACK_PROPS } from '../content/legacyPacks.generated.ts';
 import { getProp } from '../content/props.ts';
-import { ceilingCommand, doorCommand, eraseCommand, openingCommand, postCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, wallCommand, type BayRect, type EraseTarget, type MapEdge } from './buildTool.ts';
+import { ceilingCommand, doorCommand, dressBuildingCommand, eraseCommand, openingCommand, postCommand, renameBuildingCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, wallCommand, type BayRect, type BuildingDress, type EraseTarget, type MapEdge } from './buildTool.ts';
 import type { BuildingData, BuildingEdgeStyle, BuildingStair, DoorStyle, PostLook } from '../map/schema.ts';
+import { deriveBuilding, derivationOf } from './building.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { openerLogicCommand } from './wallCard.ts';
 import { applyCommand, isEmptyCommand, refusalWords, type EditCommand } from './commands.ts';
 import { withGroupsTidied } from './groups.ts';
-import { withStructuresReseated } from './structures.ts';
+import { groundCommand, seatCommand, withStructuresReseated, type StructureGround, type StructureSeat } from './structures.ts';
 import { newId as newEntityId } from './ids.ts';
 import { deleteCommand, newScenarioEntities, paintCommand, placeTileCommand, SCENARIO_PALETTE, setThemeCommand, type PaintScope, type ScenarioPaletteKey, type Selection } from './operations.ts';
 import { entityRow } from './entityRows.ts';
@@ -1052,9 +1053,88 @@ export class MapActions {
       case 'roof':
         this.roof(target(), need(s.roof, 'roof') as BuildingData['roof']);
         return `roof ${String(s.roof)}`;
+      // The rest of a building's card (docs/MAPMAKER_BUILD_TOOL.md; docs/STRUCTURE_DESIGNER.md 7).
+      case 'rename': {
+        const id = target();
+        const name = need(s.name, 'name');
+        if (typeof name !== 'string' || name.trim().length > 60) throw new Error('`name` takes text, 60 letters at most');
+        this.run('Rename building', renameBuildingCommand(this.doc, id, name, this.placeLib));
+        return `${id}: ${name.trim()}`;
+      }
+      case 'dress': {
+        // Its style, its materials by role, its paint and its hidden parts, as `dressBuilding` takes them.
+        const id = target();
+        const dress = this.dressOf(id, need(s.dress, 'dress'));
+        this.run('Building style', dressBuildingCommand(this.doc, id, dress, this.placeLib));
+        return `${id}: ${Object.keys(dress).join(', ')}`;
+      }
+      case 'seat': {
+        // Placing: "free" (at `y` metres, or where it stands), or snapped to the ground: "average", "lowest".
+        const id = this.buildingOf(target(), 'seat');
+        const at = (s.at as string | undefined) ?? 'free';
+        if (!['free', 'average', 'lowest'].includes(at)) throw new Error(`seat has no "${at}" (free, average, lowest)`);
+        if (s.y !== undefined && (at !== 'free' || typeof s.y !== 'number' || !Number.isFinite(s.y))) throw new Error('`y` is a height in metres, and goes with "free" only');
+        const seat: StructureSeat = at === 'free' ? { mode: 'free' } : { mode: 'snap', at: at as 'average' | 'lowest' };
+        this.run('Placing', seatCommand(this.doc, id, seat, s.y as number | undefined, this.placeLib));
+        const p = this.placement(id);
+        return `${id}: ${at} at ${r2(p.z * 4 + (p.lift ?? 0))} m`;
+      }
+      case 'ground': {
+        const id = this.buildingOf(target(), 'ground');
+        const g = need(s.ground, 'ground') as StructureGround;
+        if (!['fit', 'cut', 'none'].includes(g)) throw new Error(`ground has no "${String(g)}" (fit, cut, none)`);
+        this.run('Ground', groundCommand(this.doc, id, g, this.placeLib));
+        return `${id}: ground ${g}`;
+      }
       default:
         throw new Error(`unknown step op "${s.op}"`);
     }
+  }
+
+  /** A building's placement: the card's Placing and Ground are a building's only (a shipped piece's tiles stay on their level, so a lift would tear it). */
+  private buildingOf(id: string, op: string): string {
+    if (!this.placeLib.pieces.get(this.placement(id).piece)?.building) throw new Error(`${op}: Not a building`);
+    return id;
+  }
+
+  /**
+   * A `dress` step's change, read strictly. MapMaker's card offers only what there is; a list is typed by hand, and a
+   * building in a material the game hasn't got makes a map that doesn't open again.
+   */
+  private dressOf(id: string, raw: unknown): BuildingDress {
+    const FIELDS = ['style', 'storeys', 'roles', 'paint', 'hide'];
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new Error(`\`dress\` takes { ${FIELDS.join(', ')} }`);
+    const odd = Object.keys(raw).find((k) => !FIELDS.includes(k));
+    if (odd) throw new Error(`dress has no "${odd}" (${FIELDS.join(', ')})`);
+    const dress = raw as BuildingDress;
+    const styles = withMapLooks(this.doc, this.library).packs;
+    for (const v of [dress.style, ...Object.values(dress.storeys ?? {})]) if (v && !styles.has(v)) throw new Error(`dress: the map has no style "${v}"`);
+    const material = (m: string) => {
+      if (!coreMaterials.get(m)) throw new Error(`dress: ${m} is not a material`);
+    };
+    // (Read as the file is read, so the map holds now what it holds once saved and opened: a tint left out is null.)
+    const roles: Record<string, unknown> = {};
+    for (const [role, v] of Object.entries(dress.roles ?? {})) {
+      const read = v === null ? null : SetPieceRoleValues.strict().safeParse({ [role]: v });
+      if (read && !read.success) throw new Error(`dress: roles.${role}: ${read.error.issues[0]!.message}`);
+      roles[role] = read ? (read.data as Record<string, unknown>)[role] : null;
+      if (typeof v === 'object' && v) material(v.material);
+    }
+    const parts = [...(dress.paint ?? []), ...(dress.hide ?? [])].flatMap((p) => p.at);
+    if (parts.length) {
+      const p = this.placement(id);
+      const def = this.placeLib.pieces.get(p.piece);
+      const b = def?.building;
+      if (def && b) {
+        // Every part it has or has had left out: standing alone, as this copy stands, and what it holds already.
+        const { paint, hide, ...bare } = b;
+        const known = new Set([...deriveBuilding(bare).addresses.flat(), ...(derivationOf(pieceAsItStands(this.doc, this.placeLib.pieces, p) ?? def)?.addresses.flat() ?? []), ...Object.keys(paint ?? {}), ...(hide ?? [])]);
+        const none = parts.find((at) => !known.has(at));
+        if (none !== undefined) throw new Error(`dress: the building has no part "${none}"`);
+      }
+    }
+    for (const { style } of dress.paint ?? []) if (style) material(style.material);
+    return { ...dress, ...(dress.roles ? { roles: roles as BuildingDress['roles'] } : {}) };
   }
 
   /** The palette's prop: clicked on (x, z), its quick facing, then the inspector's X / Height / Z, Scale and Variant. */

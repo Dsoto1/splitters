@@ -39,6 +39,8 @@ export interface PropDefinition {
    * pack flame isn't drawn.
    */
   flame?: PropFlame;
+  /** Its front stands at -z, against the rule: MapMaker's palette pictures it from there. (Turning the model would turn it on every map it stands on.) */
+  pictured?: 'back';
 }
 
 export interface PropFlame {

@@ -264,7 +264,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
     facades: ['temple', 'overgrown'],
     gameplay: ['zipline', 'block:rope_bridge', 'block:old_planks', 'ladder:vines', 'trap:rockfall', 'trap:spikes', 'trap:flames', 'water:water', 'water:swamp', 'zone', 'button', 'mover:drawbridge', 'mover:lift', 'pad', 'door:portcullis', 'mover:portcullis', 'light:brazier', 'light:wall', 'ladder'],
     gameplayNotes: {
-      zipline: 'Zipline: a cable between two timber posts across a chasm or down from a tower; E to grab, ride to the far end',
+      zipline: 'Zipline: a cable between two timber posts across a chasm or down from a tower; players grab it and ride to the far end',
       'block:rope_bridge': 'Rope bridge: eight sagging planks over 12 m between two anchors; the middle two give way under you',
       'block:old_planks': 'Crumbling planks: a rotten plank that gives way a moment after you step on it (patch bridges and ledges with it)',
       'ladder:vines': 'Climbing vines: a ladder up a cliff or temple wall, drawn as hanging vines',

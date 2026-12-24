@@ -68,6 +68,7 @@
       "src": "House.fbx#^Refrigerator(_Door(_01)?)?001$",
       "name": "Old Fridge",
       "category": "Garage & Garden",
+      "pictured": "back",
       "collide": "box"
     },
     {

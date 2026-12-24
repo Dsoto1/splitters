@@ -191,7 +191,7 @@ it.each(HOW.flatMap((how) => (['flat', 'gable'] as const).map((roof) => [roof, h
 });
 
 describe('a sloped roof', () => {
-  /** The parts of a roof over one rectangle, by what they are: the side a slope falls to, which end of it, how thick; the nth such from the eaves up. */
+  /** The parts of a roof over one rectangle, by what they are: the side a slope falls to, which end of it, how thick (the lining under the skin half a metre, on a flat slope a little more); the nth such from the eaves up. */
   const parts = (doc: MapDocument): Record<string, string> => {
     const all = roofs(doc).filter((q) => q.rule === 'roof').map((q) => q.e);
     const middle = [0, 2].map((k) => (Math.min(...all.map((e) => e.position[k]!)) + Math.max(...all.map((e) => e.position[k]!))) / 2);
@@ -200,7 +200,7 @@ describe('a sloped roof', () => {
     return Object.fromEntries(
       all.map((e) => {
         const falls = e.pitch ? `falls ${e.pitch > 0 ? 'south' : 'north'}, ${end(e.position[0], middle[0]!)}` : e.roll ? `falls ${e.roll > 0 ? 'west' : 'east'}, ${end(e.position[2], middle[1]!)}` : 'level';
-        const kind = `${falls}, ${e.size[1].toFixed(2)} thick${e.yaw ? `, turned ${e.yaw.toFixed(2)}` : ''}`;
+        const kind = `${falls}, ${!e.pitch && !e.roll ? e.size[1].toFixed(2) : e.size[1] > 0.46 ? 0.5 : e.size[1]} thick${e.yaw ? `, turned ${e.yaw.toFixed(2)}` : ''}`;
         const n = seen.get(kind) ?? 0;
         seen.set(kind, n + 1);
         return [`${kind} #${n}`, colour(e)];
@@ -285,8 +285,9 @@ describe('a sloped roof', () => {
   it('a lean-to that rises to another side with the room: each course of its wall keeps its colour, by its height', () => {
     const courses = (doc: MapDocument): string[] => roofs(doc).filter(({ e }) => !e.pitch && !e.roll).sort((p, q) => p.e.position[1] - q.e.position[1]).map(({ e }) => `${e.size[0] > e.size[2] ? 'to the north' : 'to the east'} ${colour(e)}`);
     const doc = painted(house('lean_to', [0, 0, 3, 2]), 'by hand', ({ e }) => (e.pitch || e.roll ? null : Math.round(e.position[1] * 2)));
-    expect(courses(doc)).toEqual(['8', '9', '10', '11', '12', '13'].map((c) => `to the north ${c}`));
-    expect(courses(drawOn(doc, [0, 3, 3, 6]))).toEqual(['8', '9', '10', '11', '12', '13'].map((c) => `to the east ${c}`));
+    // (The seventh is the last strip of the high wall, up to the skin.)
+    expect(courses(doc)).toEqual(['8', '9', '10', '11', '12', '13', '14'].map((c) => `to the north ${c}`));
+    expect(courses(drawOn(doc, [0, 3, 3, 6]))).toEqual(['8', '9', '10', '11', '12', '13', '14'].map((c) => `to the east ${c}`));
   });
 
   it.each(HOW.flatMap((how) => ([0, 1, 2, 3] as const).map((r) => [how, r] as const)))('of a second house joined by a room at its corner, painted %s, the house turned %i quarters: every part keeps its colour', (how, rotation) => {
