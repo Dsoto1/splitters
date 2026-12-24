@@ -166,6 +166,13 @@ describe('Classes', () => {
     physics.free();
   });
 
+  it('a class that is full on your side: only whoever asked is told', () => {
+    const { a, mate, pick, events } = setup({ ...tdm, classLimit: 1 });
+    pick(a, 'mechanic');
+    pick(mate, 'mechanic');
+    expect(events.flatMap((e) => (e.e === 'msg' && / is full on your team$/.test(e.text) ? [e.s] : []))).toEqual([mate.slot]);
+  });
+
   it('a Mechanic builds a sentry (G) that shoots enemies for them and heals teammates beside it', () => {
     const { match, a, mate, foe, pick, put, step, events } = setup();
     pick(a, 'mechanic');
@@ -181,6 +188,8 @@ describe('Classes', () => {
     expect(sentry).toBeDefined();
     expect(sentry![1]).toBeCloseTo(11.6, 0);
     expect(a.cls?.charge).toBe(0);
+    // (Told to the builder alone.)
+    expect(events.flatMap((e) => (e.e === 'msg' && e.text === 'Sentry up' ? [e.s] : []))).toEqual([a.slot]);
     // Only one at a time.
     send(BUTTON_THROW);
     step(30);

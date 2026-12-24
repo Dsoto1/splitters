@@ -58,7 +58,7 @@ export class ModeHud {
   private md: ModeSnapshot | undefined;
   private readonly visuals: ModeVisuals;
   /** Breakthrough: the sectors in order, and the fall-back warning over the crosshair. */
-  private readonly sectors: SectorInfo[];
+  readonly sectors: SectorInfo[];
   private warning: HTMLElement | null = null;
 
   constructor(
@@ -258,7 +258,7 @@ export class ModeHud {
                   : 'Flag captured!';
       this.hud.showMessage(text, ev.a === 'capture' ? 3.5 : 2.5);
     } else if (ev.e === 'hill') {
-      if (ev.a === 'move') this.hud.showMessage('The hill has moved!', 2.5);
+      if (ev.a === 'move' && !this.once('The hill has moved!', 2.5)) this.hud.showMessage('The hill has moved!', 2.5);
       // (Who holds it is called from the snapshot, once a side has kept it: hillCall.)
     } else if (ev.e === 'round_end') {
       this.hillCalls = null;
@@ -300,13 +300,16 @@ export class ModeHud {
       if (ev.a === 'start') {
         const swap = this.swapped?.round === ev.round ? this.swapped.text : null;
         this.swapped = null;
+        if (this.once(`Round ${ev.round}: fight!`, 2)) return void (swap && this.hud.showMessage(swap.replace('Sides swap: you', 'You'), 4));
         this.hud.showMessage(swap ? `Round ${ev.round} · ${swap}` : `Round ${ev.round}: fight!`, swap ? 4 : 2);
       } else {
         const why = this.roundWhy(ev);
+        if (this.once(`${ev.team === null ? `Round ${ev.round} drawn` : `${this.teamName(ev.team)} win round ${ev.round}`}${why ? ` · ${why.charAt(0).toLowerCase()}${why.slice(1)}` : ''}`, 4)) return;
         const line = ev.team === null ? `Round ${ev.round} drawn` : ev.team === mine ? `Your team wins round ${ev.round}!` : `${this.teamName(ev.team)} win round ${ev.round}`;
         this.hud.showMessage(why ? `${why}: ${ev.team === null || ev.team === mine ? line.charAt(0).toLowerCase() + line.slice(1) : line}` : line, why ? 4 : 3);
       }
     } else if (ev.e === 'bt') {
+      if ((ev.a === 'round' || ev.a === 'start') && this.once(this.btWatcherLine(ev, null), 4)) return void (ev.a === 'start' && mine && this.hud.showMessage(`You are now ${ev.team === mine ? 'attacking' : 'defending'}`, 4));
       const text = this.btLine(ev, mine);
       if (text) this.hud.showMessage(text, ev.a === 'round' || ev.a === 'sector' ? 4 : 3);
     }
@@ -388,6 +391,22 @@ export class ModeHud {
     return '';
   }
 
+  /** What this player's side does this round, in the modes with sides (it changes when they swap), else null. */
+  get role(): string | null {
+    const mine = this.myTeam?.id;
+    if (!mine || !this.md) return null;
+    const attack = mine === this.attackTeam;
+    if (this.mode === 'core.hostage') return attack ? 'Rescue' : 'Guard';
+    return this.mode === 'core.bomb' || this.mode === 'core.breakthrough' ? (attack ? 'Attack' : 'Defend') : null;
+  }
+
+  /** News of the match itself: four players on one screen read it once, at the seam, from the first (false: say it here). */
+  private once(text: string, seconds: number): boolean {
+    if (!this.hud.four) return false;
+    if (!this.first) this.hud.matchAlert(text, seconds);
+    return true;
+  }
+
   /** Hostages as poses to draw like players (slots from HOSTAGE_SLOT_BASE), the rescued ones gone. */
   hostagePoses(): RemotePose[] {
     return (this.md?.hg ?? []).flatMap((h, i) =>
@@ -410,7 +429,7 @@ export class ModeHud {
       if (ours) this.hud.showMessage('Hill contested!', 2);
       return;
     }
-    this.hud.showMessage(ours ? 'Your team holds the hill' : `${this.teamName(team.id)} hold the hill!`, 2);
+    if (!this.once(`${this.teamName(team.id)} hold the hill!`, 2)) this.hud.showMessage(ours ? 'Your team holds the hill' : `${this.teamName(team.id)} hold the hill!`, 2);
     this.onHillHeld?.(ours);
   }
 
@@ -422,6 +441,8 @@ export class ModeHud {
     const mine = this.myTeam?.id;
     this.flagsAway = [];
     const parts: string[] = [];
+    // Four players on this screen: only what is this player's or their side's (the rest stands once at the seam: fourStrip.ts).
+    const own: string[] = [];
     const markers: Parameters<Hud['setModeMarkers']>[0] = [];
     const mark = (id: string, p: Vec3, color: string, icon: string, label: string) => {
       if (!eye) return;
@@ -446,6 +467,7 @@ export class ModeHud {
       const word = state === FLAG_CARRIED ? (carrier === this.slot() ? 'You have it' : `Taken · ${escapeHtml(this.hud.name(carrier))}`) : state === FLAG_DROPPED ? `Dropped · ${secs}s` : 'Home';
       const cls = `ms${state === FLAG_CARRIED ? ' taken' : ''}${carrier === this.slot() && state === FLAG_CARRIED ? ' me' : ''}`;
       parts.push(`<span class="${cls}" data-flag="${t.id}" data-state="${['home', 'taken', 'dropped'][state]}" style="color:${t.color}"><b>⚑</b><em>${teamSymbolSvg(ti)}${escapeHtml(ours ? 'Your flag' : `${t.name} flag`)}: ${word}</em></span>`);
+      if (state === FLAG_CARRIED && carrier === this.slot()) own.push(`<span class="ms me"><em>You have the ${escapeHtml(t.name)} flag</em></span>`);
       // Markers: the enemy flag (go get it), your flag when it's away; your base while you carry theirs.
       const pose = state === FLAG_CARRIED ? poses.find((p) => p.slot === carrier) : undefined;
       const at = pose ? { x: pose.x, y: pose.y, z: pose.z } : { x, y, z };
@@ -487,7 +509,8 @@ export class ModeHud {
       // Elimination: once a match, before the first round that may run out, who it goes to then.
       if (this.mode === 'core.elim' && !next && !this.toldTime && md.rs !== undefined && md.rs <= ELIM_TELL_SECONDS && md.rs > 0) {
         this.toldTime = true;
-        this.hud.showMessage(`${md.rs} seconds left: the side with more standing wins the round`, 4);
+        const tell = `${md.rs} seconds left: the side with more standing wins the round`;
+        if (!this.once(tell, 4)) this.hud.showMessage(tell, 4);
       }
     }
     if (md.hg) {
@@ -497,6 +520,7 @@ export class ModeHud {
       const rescued = md.hg.filter((h) => h[4] === HOSTAGE_RESCUED).length;
       const mineLed = md.hg.filter((h) => h[4] === HOSTAGE_FOLLOWING && h[5] === me).length;
       parts.push(`<span class="ms" style="color:#3ddc84"><b>✚</b><em>Hostages: ${rescued} of ${total} rescued (${Math.max(1, Math.ceil(total / 2))} to win)${mineLed ? ` · ${mineLed} following you` : ''}</em></span>`);
+      if (mineLed) own.push(`<span class="ms me"><em>${mineLed} following you</em></span>`);
       md.hg.forEach((h, i) => {
         if (h[4] === HOSTAGE_RESCUED) return;
         const at = { x: h[0], y: h[1], z: h[2] };
@@ -515,7 +539,8 @@ export class ModeHud {
       else if (state === BOMB_DROPPED) word = 'Dropped';
       else if (state === BOMB_CARRIED) word = carrier === me ? 'You carry it' : attacker ? `Carried by ${escapeHtml(this.hud.name(carrier))}` : 'With the attackers';
       parts.push(`<span class="ms" data-bomb="${state}" style="color:${state === BOMB_PLANTED ? '#ff4a3a' : '#ffb03b'}"><b>✱</b><em>Bomb: ${word}</em></span>`);
-      if (progress >= 0 && actor === me) parts.push(`<span class="ms" style="color:#fff"><em>${state === BOMB_PLANTED ? 'Defusing' : 'Planting'} ${progress}% — hold still</em></span>`);
+      if (state === BOMB_CARRIED && attacker) own.push(`<span class="ms${carrier === me ? ' me' : ''}" style="color:#ffb03b"><b>✱</b><em>${carrier === me ? 'You carry the bomb' : word}</em></span>`);
+      if (progress >= 0 && actor === me) for (const list of [parts, own]) list.push(`<span class="ms" style="color:#fff"><em>${state === BOMB_PLANTED ? 'Defusing' : 'Planting'} ${progress}% — hold still</em></span>`);
       if (state === BOMB_PLANTED) mark('bomb', at, '#ff4a3a', '✱', attacker ? 'Defend' : 'Defuse');
       else if (attacker && state === BOMB_DROPPED) mark('bomb', at, '#ffb03b', '✱', 'Pick up');
       // Attackers see the sites to go to; defenders see theirs to hold.
@@ -523,8 +548,8 @@ export class ModeHud {
         for (const [i, e] of this.map.entities.entries()) if (e.kind === 'bombsite') mark(`site_${i}`, { x: e.position[0], y: e.position[1], z: e.position[2] }, '#ff7a2a', e.label, attacker ? (carrier === me ? 'Plant' : 'Site') : 'Guard');
       }
     }
-    if (md.bt) this.btFrame(md, parts, mark, eye);
-    this.hud.setModeStatus(parts.join(''));
+    if (md.bt) this.btFrame(md, parts, own, mark, eye);
+    this.hud.setModeStatus((this.hud.four ? own : parts).join(''));
     // Below the status line, labels uncrowded (markerLayout.ts).
     this.hud.setModeMarkers(layoutMarkers(markers, { below: this.hud.modeStatusBottom() }));
   }
@@ -534,7 +559,7 @@ export class ModeHud {
    * the objectives in play with their state (a zone's capture, a charge's fuse) and markers on them; your own plant or
    * defuse; and, left behind the line, the fall-back warning with its countdown.
    */
-  private btFrame(md: ModeSnapshot, parts: string[], mark: (id: string, p: Vec3, color: string, icon: string, label: string) => void, eye: Vec3 | null): void {
+  private btFrame(md: ModeSnapshot, parts: string[], own: string[], mark: (id: string, p: Vec3, color: string, icon: string, label: string) => void, eye: Vec3 | null): void {
     const [round, rounds, , active, pool, , next, outcome] = md.bt!;
     const attacking = this.attacking;
     const me = this.slot();
@@ -571,9 +596,9 @@ export class ModeHud {
       if (state === BT_OBJ_DONE) continue;
       const label = watching ? (o.kind !== 'target' ? 'Zone' : state === BT_OBJ_PLANTED ? 'Charge' : 'Target') : o.kind === 'target' ? (state === BT_OBJ_PLANTED ? (attacking ? 'Defend' : 'Defuse') : attacking ? 'Plant' : 'Guard') : attacking ? (o.kind === 'final' ? 'Take' : 'Capture') : 'Hold';
       mark(`bt_${i}`, at, color, o.label, label);
-      if (actor === me && progress >= 0) parts.push(`<span class="ms me"><em>${state === BT_OBJ_PLANTED ? 'Defusing' : 'Planting'} ${progress}% — hold still</em></span>`);
+      if (actor === me && progress >= 0) for (const list of [parts, own]) list.push(`<span class="ms me"><em>${state === BT_OBJ_PLANTED ? 'Defusing' : 'Planting'} ${progress}% — hold still</em></span>`);
       else if (o.kind === 'target' && near(at, (e.kind === 'objective' ? e.radius : 2) + 0.2) && ((attacking && state === BT_OBJ_ACTIVE) || (!attacking && !watching && state === BT_OBJ_PLANTED))) {
-        parts.push(`<span class="ms me"><em>${escapeHtml(this.hud.useKey())}: ${attacking ? 'plant a charge' : 'defuse'}, then hold still</em></span>`);
+        for (const list of [parts, own]) list.push(`<span class="ms me"><em>${escapeHtml(this.hud.useKey())}: ${attacking ? 'plant a charge' : 'defuse'}, then hold still</em></span>`);
       }
     }
     if (current && need > (current.need ?? need) && outcome === BT_ROUND_PLAYING) parts.push(`<span class="ms" style="color:#ff7a5a"><em>Targets: ${gone} of ${current.need} destroyed (${need} to choose from)</em></span>`);

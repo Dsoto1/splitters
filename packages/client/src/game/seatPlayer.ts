@@ -559,7 +559,8 @@ export class SeatPlayer {
     else if (ev.e === 'streak' || ev.e === 'heal') ownLine(ev, me, hud);
     // (The match's own line, or one for this player alone: the first player's rule, session.ts.)
     else if (ev.e === 'msg') {
-      if (ev.s === undefined || ev.s === me) hud.showMessage(ev.text, ev.secs);
+      // (Four on this screen: the match's own line stands once at the seam, from the first.)
+      if (ev.s === me || (ev.s === undefined && !hud.four)) hud.showMessage(ev.text, ev.secs);
     }
     else if (ev.e === 'pickup') {
       if (ev.s === me) hud.pickup(getItem(ev.item)?.displayName ?? 'Item');
@@ -1011,6 +1012,7 @@ export class SeatPlayer {
     if (this.bigMap && !this.bigMap.hidden) hud.minimap.drawWhole(this.bigMap, eye.x, eye.z, input.yaw, blips);
     hud.setPingMarkers(this.pings.markers({ me: this.slot, hud, eye, yaw: input.yaw, poses, project: (p) => view.project(p), now: clock }));
     this.modeHud?.frame(poses as Parameters<ModeHud['frame']>[0], local.alive ? eye : null, input.yaw, now);
+    hud.showRole(this.modeHud?.role ?? null);
     const goal = local.alive ? host.objectivePoint() : null;
     const at = goal ? view.project(goal) : null;
     hud.setMarker(goal && at ? { ...at, dist: Math.hypot(goal.x - eye.x, goal.y - eye.y, goal.z - eye.z) } : null);
