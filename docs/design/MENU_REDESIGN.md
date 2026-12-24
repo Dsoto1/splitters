@@ -280,6 +280,8 @@ A page of Match Setup, not a screen of its own (`design/modeBrowser.ts`, a file 
 - **Looking is not taking.** A press, a tap or the arrow keys light a mode; the card says what it is. Back, Escape and a controller's B leave
   everything as it was, the focus on CHANGE MODE and the page where it was scrolled. MATCH SETUP, Enter or A on the lit mode, and on a phone
   the slim bar take it. It opens on the setup's own mode, which can always be kept.
+- **All thirteen modes are always there**, as in the picture, also those the map picked can't play: the card says so, and which map the match
+  moves to. (The pause menu's Host tab goes on by the older rule and leaves those out.)
 - **The card says** how the mode is won, how many of the maps in the list play it, and what else counts: how a locked mode opens (then MATCH
   SETUP is off, and "Joining a match playing it works"); that the map picked doesn't play it, and which map the match moves to, with that
   map's own settings. The picked map's place in the list comes into view. Behind the "i": the mode's explanation in full, and the maps by
