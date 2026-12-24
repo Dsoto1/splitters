@@ -25,7 +25,8 @@ through either.
   inwards, so where a ledge, sill or frieze meets a wall the two faces parted in the shadow map and a thin line of sun
   came into the room behind. 2 cm strips, in the shadow map only, carry both faces on inside each other. Known limits: a
   few faint dots of sun remain on St. Jasper's stairs, and breakable walls (`breakWallVisuals.ts`, built apart) get no
-  strips. `?perfoff=sunskirts` turns them off.
+  strips. `?perfoff=sunskirts` turns them off. They are found anew at every match's start, so the search is written for
+  speed (docs/perf/2026-12-24-sun-strips.md).
 - **Ambient occlusion** (high, WebGL2): radius 1.3 m (was 1.6), strength 1.15 (was 0.9).
   It is worked out from the solid scene and laid over the finished picture as the last step, so it needs telling what
   hides things: a smoke's material is marked `hidesShading` (`game/shadingVeil.ts`, SMOKE-SEE-THROUGH), which takes the
