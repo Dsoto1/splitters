@@ -51,8 +51,8 @@ Counted on the finished map, the lists one after the other on one copy, every pa
 | | Before the chapel | Now, with the chapel | And the first buildings | And lighter cadet rooms | And Harlan Pryce | And DeVarne furnished | And the first buildings furnished | Limit |
 |---|---|---|---|---|---|---|---|---|
 | Solid blocks | 3,074 | 2,995 | **3,100** | 2,815 | 2,801 | 2,743 | **2,743** | 3,000 |
-| Props | 1,464 | 1,494 | 1,498 | 1,258 | 1,267 | 1,314 | **1,467** | 1,500 |
-| Kinds of prop | 120 | 120 | 118 | 119 | 117 | 118 | **118** | 120 |
+| Props | 1,464 | 1,494 | 1,498 | 1,258 | 1,285 | 1,332 | **1,485** | 1,500 |
+| Kinds of prop | 120 | 120 | 118 | 119 | 120 | 118 | **118** | 120 |
 | Lights | 171 | 191 | 210 | 210 | 216 | 216 | **216** | 256 |
 | Tiles | 265 | 255 | 255 | 255 | 250 | 250 | **250** | 1,500 |
 
@@ -61,7 +61,8 @@ cadets' rooms: a room's bunk, desks and closets as one prop and its walls as one
 seen and shot at as today. An earlier draft made the room by hiding 96 partitions that stand twice (a wall less changes what a bullet does)
 and 13 blocks "nobody can see" (seven of them can be seen). Both are gone.
 
-**Kinds of prop are the tight one now:** two left when everything stands, and 33 props. A new hall should reuse the pieces the map has.
+**Kinds of prop are the tight one now:** two left when everything stands, and 15 props. A new hall should reuse the pieces the map has, and
+Brennock's classrooms, which give 17 props back, come before Aldergrove and the gym if it gets tight (`CAPACITY.md`, section 5).
 
 ## The order I propose
 
@@ -88,3 +89,8 @@ Nothing here is urgent, and nothing of it goes on the map by itself; each waits 
   have to free themselves at the base: 72 of 148 times in two matches, never in the other modes (seen by the weapons session; the bots'
   side is theirs, QUEUE "HILL-ON-A-POLE"). On the map, only if the hill or that lawn is touched anyway: move the hill's middle a few metres
   off the pole.
+- **An open door stands free in its opening** at the entrance bay of `setpiece.entrance_porch` (choice `form: bay`, part 86), on the map once, at
+  `setpiece_rjf1ygdbb9`, about x 48, z −25.8: the door is 1.5 m wide, the opening 2.0 m, so there is 25 cm of air on either side of its frame.
+  From `1a00a41fb1` (30 November). The two smallest cures: the 2 m door of the same family, or a stone jamb 25 cm wide on either side.
+- **MapMaker's "floating" note doesn't know what hangs.** On the finished map it names thirteen things: the church's four roof bays and nine pictures
+  and boards on walls. "Settle on ground" would drop them all. A wish to lane A: kinds that hang on a wall aren't floating when a wall is behind them.

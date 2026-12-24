@@ -14,14 +14,14 @@ hidden anywhere**:
 | | Today | The chapel | + the first buildings | + lighter cadet rooms | + Harlan Pryce's middle | + DeVarne, furnished | + the first buildings' rooms furnished | Limit | Left |
 |---|---|---|---|---|---|---|---|---|---|
 | Solid blocks | 3,074 | 2,995 | **3,100** | 2,815 | 2,801 | 2,743 | **2,743** | 3,000 | 257 |
-| Props | 1,464 | 1,494 | 1,498 | 1,258 | 1,267 | 1,314 | **1,467** | 1,500 | 33 |
-| Kinds of prop | 120 | 120 | 118 | 119 | 117 | 118 | **118** | 120 | 2 |
+| Props | 1,464 | 1,494 | 1,498 | 1,258 | 1,285 | 1,332 | **1,485** | 1,500 | 15 |
+| Kinds of prop | 120 | 120 | 118 | 119 | 120 | 118 | **118** | 120 | 2 |
 | Lights | 171 | 191 | 210 | 210 | 216 | 216 | **216** | 256 | 40 |
-| Draws, MapMaker's estimate | 131 | 131 | 129 | 130 | 128 | 129 | **129** | 136 | 7 |
+| Draws, MapMaker's estimate | 131 | 131 | 129 | 130 | 131 | 129 | **129** | 136 | 7 |
 | Size of the file | 545 KB | 631 KB | 775 KB | 776 KB | 794 KB | 795 KB | **834 KB** | 3 MB | |
 
 (The last column's list is `draft-front-rooms.json`: 153 pieces of furniture, all of kinds the campus already uses; `OLD_BUILDINGS.md`
-shows the rooms.)
+shows the rooms. Harlan Pryce's column holds 18 props more than on 24 December in the morning: its rooms were furnished once more, `HALL_PIECES.md`.)
 
 So everything drafted so far fits together under today's limits, with room left for the other halls. The first buildings alone
 don't fit: they need the lighter cadet rooms before them or in the same landing. DeVarne alone doesn't fit either (1,541 props,
@@ -54,7 +54,7 @@ The pieces come as a patch for lane A's reading (section 6).
 | Asked | Result |
 |---|---|
 | The solid boxes a match is played on (walls, floors, furniture; size, place, material) | 14,864 before and after with the chapel, 15,768 with the first buildings too: every one the same, the furthest corner off by 0.00 mm |
-| 200,000 shots from random places at random points in and round every dorm bay: what they strike, what it is made of, where they come out | 199,974 the same. 13 differ and 13 were too short to count: 12 of the 13 strike a face two walls share, one an edge between two triangles, where rounding decides |
+| 200,000 shots from random places at random points in and round every dorm bay: what they strike, what it is made of, where they come out | 199,969 the same with both lists. 13 more were too short (under 30 cm from muzzle to point): fired again with their full 40 m, **13 of 13 the same**. 18 differ, looked at one by one: 17 strike a face that two walls of an older piece share and that reads as either of the two materials, in five stair ends and DeVarne's middle, none in a piece changed here; one strikes the edge between two facets of a wooden arm. The shots 2 mm beside each do the same as before |
 | Ways from every start to every flag, hill, pickup and turret | 1,888 of 1,888, the largest difference 0.0 m |
 | The same match twice, tick by tick, 24 bots | the same in every tick: two free-for-alls of 3,600 ticks, one capture the flag of 5,400. The test can fail: with every set taken away the matches part at the first tick |
 | Does anything in play read the furniture piece by piece? | no: none of it breaks, hides a player, opens or carries a prompt. Breakable things, sandbags and bushes are read by kind, and none of them is in the set |
@@ -108,8 +108,8 @@ so a wall stops as much with them as without.
 **Clear paths.** From every door to the windows a lane two metres wide stays free, nothing solid stands within 1.5 m of a door, and
 a bot reaches every open spot of every room in every turn of the piece (a test).
 
-The matched pictures (from the road and the court, through the windows, in the halls and in every room) are taken and looked
-at; they go to the owner before DeVarne changes on the map.
+The matched pictures (from the road and the court, through the windows, in the halls and in every room), on High and on Low, are taken and
+looked at ([the sheets](../../verify/2026-12-24-devarne-rooms/README.md)); the owner sees them before DeVarne changes on the map.
 
 What changes in play there, as with any new furniture: there is something to stand behind in rooms that were nearly empty. Desks,
 chairs, sofas and bookcases break as they do elsewhere; cabinets and tables don't.
@@ -131,7 +131,7 @@ only where a measurement falls. One machine, nothing else running, each map in a
 
 The load itself was measured once more with the maps taking turns, eleven rounds: 0.55 s with the chapel, 0.7 to 1.0 s for every map
 that holds the first buildings, with a spread as wide as their differences. *Draws and triangles from the fifteen places follow
-with DeVarne's pictures.*
+with DeVarne's pictures.* (The last three columns are from before Harlan Pryce's 18 pieces more; they are measured again with the finished map.)
 
 Said plainly:
 
@@ -159,8 +159,9 @@ Said plainly:
 
 ## 5. How much the next halls need
 
-Rough lines, for the order of the work; 257 blocks, 33 props, 2 kinds and 40 lights are free with everything above in place, the first
-buildings' furniture included. The four lines below need 22 props more together, so all of it fits, with 11 left:
+Rough lines, for the order of the work; 257 blocks, 15 props, 2 kinds and 40 lights are free with everything above in place, the first
+buildings' furniture included. The four lines below need about 22 props more together: **7 too many**, so Brennock, which gives 17 back, comes before
+Aldergrove and the gym, and the next grouping is worth having:
 
 | Hall | Blocks | Props | Kinds | Lights |
 |---|---|---|---|---|
@@ -171,6 +172,10 @@ buildings' furniture included. The four lines below need 22 props more together,
 
 **Kinds of prop are the tight one now** (118 of 120), and the props themselves come next. The seven kinds of the Kenney and Quaternius packs still on the map leave it as
 their in-house pieces come, one for one, so they free nothing; a new kind should replace an old one.
+
+**The next grouping, an idea and not built:** 142 cadet sets stand on the finished map and 123 wash basins beside them, both of wood to a bullet. A set
+with its basin in it would be one prop instead of two: **about 115 props back**, more than all the other halls need, with every room as it looks today.
+It needs a family of its own, because the variants of one family share their solid boxes. It would come after lane A's reading of the sets, if they agree.
 
 ## 6. For lane A
 
@@ -183,11 +188,12 @@ Sources and tests only. **To apply, in this order,** each on top of the one befo
 | `capacity-pieces.patch`, 15 files | a cadet room's furniture as one prop, the offices, the paintings, the generator | `steps-capacity-coverage.json` (`SEED=23`) |
 | `room-pair.patch`, 4 files | the tile `core.room_pair` and its third door choice. **A commit of its own**, so that it can be left out | `steps-room-pair-coverage.json` (`SEED=24`) |
 | `office-pictures.patch`, 5 files | two small mends on top, asked for by lane B's lead after looking at DeVarne's pictures: the painted pieces (`kit.school.pictures`, `kit.school.wall`) read the cloth's picture instead of the wood's, so no grain runs over a face; and the Honours Board has a second look, `officer`, with a portrait one can make out on a white wall. The offices' boards take it; the first look, its file and every board that hangs elsewhere stay as they are | |
+| `hall-rooms.patch`, 2 files | Harlan Pryce's middle mended: its doors in their walls, bots into every room, every room furnished; the tests count the furniture (`HALL_PIECES.md`, "Found on 24 December"). It belongs with `hall-pieces.patch` | |
 | `aldergrove-rooms.patch`, for later | Aldergrove's large rooms behind arched windows; its own landing | |
 
 After them `pnpm content:rebuild` and the tiles' test fixture (`UPDATE_TILE_FIXTURE=1`, `tilesData.test.ts`). They apply without a conflict to main
 `a47108d2d1` and to `adf661a1fe`, which holds the chapel and the solid rooftop walls. Both states are tested by themselves, without the tile and with it:
-330 of 330 tests in the twelve files that read these pieces, each time.
+330 of 330 tests in the twelve files that read these pieces, each time; on `adf661a1fe` with the first five 347 of 347, and the coverage map with its three lists 14 of 14.
 
 Tested on the tree with all of them: nearly every test file reads the content tables, so the change touches 888 of 1,095. The 236 that read content,
 pieces, props, tiles or maps ran here: 3,738 tests green. Three failed: the palette's picture sheet (made by `content:rebuild`), and

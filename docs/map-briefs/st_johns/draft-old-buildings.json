@@ -372,7 +372,7 @@
   {"op": "place", "what": "lamps", "pick": "scenario:light:bulb", "x": 105.6, "z": 108, "pos": [105.6, 3.35, 108], "fields": {"Brightness": 0.9, "Reach (m)": 9}},
   {"op": "place", "pick": "scenario:light:bulb", "x": 104.6, "z": 117, "pos": [104.6, 3.35, 117], "fields": {"Brightness": 0.9, "Reach (m)": 9}},
   {"op": "place", "pick": "scenario:light:bulb", "x": 105.6, "z": 112, "pos": [105.6, 7.35, 112], "fields": {"Brightness": 0.9, "Reach (m)": 9}},
-  {"op": "place", "what": "a fire and a sofa", "pick": "prop:kit.wall.fireplace", "x": 104.9, "z": 119.1, "pos": [104.9, 0.3, 119.1], "facing": 180},
+  {"op": "place", "what": "a fire and a sofa", "pick": "prop:kit.wall.fireplace", "x": 104.9, "z": 119.1, "pos": [104.9, 0.3, 119.1], "facing": 180, "rowSelects": {"Variant": 1}},
   {"op": "place", "pick": "prop:kit.sofa.two_seat", "x": 106.8, "z": 115.4, "pos": [106.8, 0.3, 115.4], "facing": -90, "rowSelects": {"Variant": 0}},
   {"op": "place", "what": "a bedroom", "pick": "prop:kit.bed.double", "x": 101.6, "z": 105.7, "pos": [101.6, 4.3, 105.7], "facing": 0, "rowSelects": {"Variant": 0}},
   {"op": "delete", "what": "the fifth house: a closed white box", "ids": ["block_2641", "block_2642", "block_2643", "block_2644", "block_2645", "block_2646"]},

@@ -3,8 +3,9 @@
 23 December 2026. Written by the campus session. **Nothing of this is in the game. The owner has approved the look as pictured**
 (24 December, 00:40 UTC, the oversight list); the pieces wait for lane A's reading, and the placement, changes to other halls and
 publishing are separate decisions. The pieces stand in a throwaway checkout. `patches/hall-pieces.patch` holds their sources and
-tests; it applies to main since the chapel's pieces are there (`9f8429ea4`) and only adds lines. `pnpm content:rebuild` then makes the
-tables and locks. No map format number, no change in the engine, no new model or picture.
+tests; it applies to main since the chapel's pieces are there (`9f8429ea4`) and only adds lines. **`patches/hall-rooms.patch` goes with it:**
+it mends rooms no bot could enter and doors that stood out in the corridor (below, "Found on 24 December"). `pnpm content:rebuild` then
+makes the tables and locks. No map format number, no change in the engine, no new model or picture.
 
 The map's side of it is `draft-pryce-hall.json`: 63 MapMaker steps, tried on a scratch copy. They run after the chapel's 212 steps,
 the map's first buildings (`OLD_BUILDINGS.md`) and the lighter cadet rooms (`CAPACITY.md`).
@@ -27,7 +28,9 @@ front cell, the arch in the middle, across both.
 | One copy | Blocks | Tiles | Props | Lights |
 |---|---|---|---|---|
 | today's Hall Centre | 72 | 16 | 67 | 10 |
-| the Barracks Centre | 45 | 11 | 86 | 15 |
+| the Barracks Centre, as first drawn | 45 | 11 | 86 | 15 |
+| with a cadet room's furniture as one prop (`CAPACITY.md`) | 45 | 11 | 74 | 15 |
+| **and every room furnished** (`hall-rooms.patch`) | 45 | 11 | **92** | 15 |
 
 **Whose furniture:** our own kit, but for six toilets (`prop.hh_toilet`, a household piece the map has already, not made
 in-house). They give way when lane A's toilet comes. The showers' place in the washrooms is left empty until there is
@@ -40,7 +43,7 @@ a shower stall of our own (`kit.sport.fittings`, a variant of its own, as agreed
 | the same footprint and ports as today's Hall Centre | yes, but for the front door (above) |
 | only our own pieces | yes, but for the toilets (above) |
 | its step on the coverage map in the same patch | `steps-pryce-coverage.json`, one step, after the chapel's list; `coverageMap.test.ts` 11 of 11 with both |
-| bots sent up its stair, as on the turret | the test walks them through every room of all three floors and up both flights, in all four turns |
+| bots sent up its stair, as on the turret | the test walks them through every room of all three floors and up both flights, in all four turns; since `hall-rooms.patch` with the furniture in the way, too |
 | a new straight stair only if none of ours fits | none does; see below |
 
 **Two tiles in `core.json`, no piece in `window.json`:** the bay window and the band are part of the front's wall, with
@@ -85,11 +88,44 @@ On the scratch copy with the chapel's draft and this list:
 - **Shots:** 4.8 million from every room in every direction leave only by the arch and the windows. The corridor's longest clear line
   falls from 62 to 35 m, because the middle now has fire doors, shut, and the way on leads round by the stair.
 - **The front is the same left and right of its middle** in 122,670 shots from the lawn.
-- **The limits,** counted after the lists before it, every partition standing: 2,801 solid blocks of 3,000, 1,267 props of 1,500, 117
-  kinds of 120, 214 lights of 256 (`CAPACITY.md`).
+- **The limits,** counted after the lists before it, every partition standing: 2,801 solid blocks of 3,000, 1,285 props of 1,500, 120
+  kinds of 120 (118 once DeVarne follows), 216 lights of 256 (`CAPACITY.md`).
 - **On the copy with every list on it** (24 December, every partition standing, DeVarne furnished): all 1,888 ways are found, 0.18 m
   shorter in the mean than with the chapel alone; one of 84 to a flag and two of 123 to a hill get more than 5 m longer, at most 9.2 m.
   Flag to flag 257.73 m both ways.
+
+## Found on 24 December: rooms no bot could enter, and doors that stood in the corridor
+
+**The case.** On the finished map bots couldn't enter eight rooms of this middle: the two rooms beside the entrance and all three rooms of
+each officer's home over it; with their grid laid elsewhere some offices were shut to them, too. Players could go everywhere. And eleven
+of its open doors stood 0.92 m out in the corridor, frame and all, instead of in their walls. The doors are in the approved pictures; I had looked at
+those myself and hadn't seen it.
+
+**Why.** An open oak door's frame stands 0.92 m behind the middle of its prop; I had set the middle into the wall. And a desk, a sofa and
+a bookcase stood in or right behind doorways, two metres wide, where a bot's body needs 1.6 m of clear floor.
+
+**Why no check said so.** The pieces' tests build the bots' floor from what can't break. Desks, sofas and bookcases can, so the tests walked
+through them; a match's own floor counts them. All 1,888 ways on the map end at starts, flags, hills and pickups, and none of those lies in these rooms.
+
+**The mend, `patches/hall-rooms.patch`** (`content/setpieces/campus.json` and one test file; parts only added at the end, no block, no tile):
+
+- The eleven doors stand in their walls, and nothing solid stands within 1.5 m behind one.
+- The rooms were furnished once more, each for what it is: in the offices a desk by the windows, a filing cabinet, the archive's shelves; in
+  the officers' homes a hearth between two sofas, a kitchen with stove, sink, fridge and a table for two, a bedroom with an armchair, books and a
+  rug; in the duty room a filing cabinet and the key board; in the visitors' room an armchair, a plant and a wall map. Eighteen props more.
+- Two looks replace a nearly black portrait: the hearths have a landscape over them, the honours board by the entrance an officer one can make out.
+
+**What holds it.** The hall's walks now count the furniture, as a match does; bots walk into every room and out again with their grid laid
+in four places; and every open oak door of the whole campus family must stand with both posts in a wall. On the old layout all three fail.
+The other 130 tests of the campus's and the academy's pieces pass with their furniture counted, too.
+
+| Checked again | Result |
+|---|---|
+| Ways between the entrance hall and 36 places in the rooms, their grid laid in 64 places and turns | 4,608 of 4,608 (1,686 were missing) |
+| Floors a player can walk to and a bot can't, on the finished map | none left in this hall (124 m² before) |
+| Players' own bodies in three sizes, walking and running between 49 places, the furniture counted | 14,112 of 14,112 arrive |
+| All ways on the finished map | 1,888 of 1,888 |
+| Every open door of every piece with every option, 406 in all (double doors, which have no posts, left out) | one stands free in a wider opening: the entrance bay's (`BUILDINGS.md`), on the map since November; none of these |
 
 ## What the map's list does, in its order
 

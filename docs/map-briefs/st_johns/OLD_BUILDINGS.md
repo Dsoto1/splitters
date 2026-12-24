@@ -84,7 +84,7 @@ each step by itself:
 | | Today | With the chapel | With these buildings | And the lighter cadet rooms | And Harlan Pryce, DeVarne and these rooms furnished | Limit |
 |---|---|---|---|---|---|---|
 | Solid blocks | 3,074 | 2,995 | **3,100** | **2,815** | **2,743** | 3,000 |
-| Props | 1,464 | 1,494 | **1,498** | **1,258** | **1,467** | 1,500 |
+| Props | 1,464 | 1,494 | **1,498** | **1,258** | **1,485** | 1,500 |
 | Kinds of props | 120 | 120 | **118** | **119** | **118** | 120 |
 | Draws, MapMaker's estimate | 131 | 131 | **129** | **130** | **129** | 136 |
 | Lights | 171 | 191 | **210** | **210** | **216** | 256 |
@@ -111,7 +111,7 @@ wall. The most in these fifteen views are 390 draws (351 today). Pictures in mem
 The table was measured on the map with the chapel, these buildings and the 96 + 13 blocks that were still hidden then; all of them lie inside
 the halls, none in or at these buildings. **Once more with nothing hidden,** on the copy with every list on it (the lighter cadet rooms, Harlan
 Pryce, DeVarne; `CAPACITY.md`): all 1,888 ways are found, 0.18 m shorter in the mean than with the chapel alone, flag to flag 257.73 m both ways.
-**Still to be repeated there** before the placement review: the start near the windows, and a phone's cost.
+The start near the windows was tried there, too (below). **Still to be repeated there** before the placement review: a phone's cost.
 
 | Check | Result |
 |---|---|
@@ -127,21 +127,29 @@ Pryce, DeVarne; `CAPACITY.md`): all 1,888 ways are found, 0.18 m shorter in the 
 
 ## The start near the windows
 
-The brick house's upper windows look at one start, 17 m away (`spawn_2924`, used in free-for-all). Twelve free-for-all matches on each map,
-24 bots, five minutes, the same seeds and settings:
+The brick house's upper windows look at one start, 17 m away (`spawn_2924`, used in free-for-all). Four rounds of free-for-all matches, 24 bots,
+five minutes each: 48 matches on the map as it is with the chapel, 72 with these buildings (24 with them alone and then with Harlan Pryce, DeVarne and
+all furniture, too), the same seeds and settings in a round:
 
 | | With the chapel alone | With these buildings |
 |---|---|---|
-| Arrivals, all starts | 2,394 | 2,348 |
-| Killed within 5 s of arriving | 31 (1.29 %) | 30 (1.28 %) |
-| Arrivals at that start | 104 | 107 |
-| Killed there within 5 s | 1 | 1, by someone on the ground 28 m south |
-| Killed from the upper floors | | nobody |
+| Arrivals, all starts | 9,169 | 13,374 |
+| Hit within 5 s of arriving | 966 (10.5 %) | 1,487 (11.1 %): no difference one can tell from chance |
+| Killed within 5 s | 81 (0.9 %) | 132 (1.0 %): the same |
+| Arrivals at that start | 420 | 651 |
+| Hit there within 5 s | 12 (2.9 %) | **52 (8.0 %)** |
+| Killed there within 5 s | 2 | 5 |
+
+**That start is busier than it was, and still a calm one.** It was the calmest of the map's 41 starts; now twelve are calmer, and it
+stays below the map's middle (10 %). Every one of the 25 hits there that were followed back came along a line that is just as open on today's map:
+the new buildings uncover nothing. There is simply more fighting on that street, because bots can now go into the houses. Nobody was killed from the
+upper floors in the first round's matches.
 
 Bots don't wait at windows, so the other half was tried directly: an enemy stands at each window from which the start can be seen (five of the brick
 house's eight), and the game is asked 400 times where the next player arrives, with 2, 8 and 24 players. **It never gives that start: 0 of 400 every
 time** (with nobody at a window 17 to 29 of 400). The game's own rule does it: a start an enemy can see loses to every start that
-nobody sees. Whoever arrives anywhere also has three seconds in which nobody can hurt them. So the windows need no shutters.
+nobody sees. Whoever arrives anywhere also has three seconds in which nobody can hurt them, until they shoot. So the windows need no shutters. If that
+start should be as quiet as before, it would want something to stand behind; that belongs to the map's cover (C3), which waits for the owner.
 
 ## What must come first
 
@@ -161,9 +169,11 @@ nobody sees. Whoever arrives anywhere also has three seconds in which nobody can
   ground" there.**
 - It also says of the farmhouse and of the hall, whose outlines are L-shaped, that their way in doesn't face the outline's
   edge. That is a message about the outline, nothing is wrong with the two; a line to lane A.
-- The Build tool's gables end in small steps under the white boards; from close by one sees small dark notches. A wish to
-  lane A.
+- The Build tool's gables end in small steps under the white boards; from close by one sees small dark notches. The steps are 50 cm
+  high (`COURSE` in `buildingShapes.ts`) and the board covers the upper 20 cm of them (`BARGE.depth`, 45 cm, of which 25 cm lie on the
+  roof's edge); a board 71 cm deep would cover all, with no block more. Lane A's file, so it is a wish to them.
 - A building's walls have one material inside and outside, so the brick houses are brick inside too. Also a wish.
+- A landscape hangs over every hearth (24 December); over three of them hung a portrait that was nearly black.
 - Beside some beds and sofas a corner of the floor is too narrow for bots. Players can stand there; nobody can get stuck.
 - Where the lawn lies only 2 cm under a floor (in the cottage, at the church's pews), MapMaker takes a thing on the floor for one that
   stands on the grass, and beds it 5 cm deeper: a rug vanished under the boards. The lists set the height of those things once more,
