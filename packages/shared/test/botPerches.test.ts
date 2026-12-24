@@ -2,7 +2,7 @@
 // there, and the way straight down leads through the floor they stand on (NAV-ESCAPE-BELOW).
 import { beforeAll, describe, expect, it } from 'vitest';
 import { initPhysics, rulesForMode, type MapDocument } from '../src/index.ts';
-import { Match, initNavigation, mapNavigation, validateMapNavigation } from '../src/match.ts';
+import { Match, dropOptions, fallsFrom, initNavigation, mapNavigation, validateMapNavigation } from '../src/match.ts';
 import { crossable } from '../src/nav/crossable.ts';
 import { CORE_BOT_PROFILES } from '../src/bots/profile.ts';
 import type { Vec3 } from '../src/math.ts';
@@ -75,6 +75,21 @@ const deadEnd = (): MapDocument => {
   return map;
 };
 
+/** A roof 3.5 m up over open ground, a curb 0.4 m high all round: too high to walk over, a hop for a body. */
+const curbed = (): MapDocument => {
+  const map = yard();
+  map.entities.push(block('roof', [8, 3.2, 8], [10, 0.3, 10]));
+  for (const [id, x, z, w, d] of [['n', 8, 12.85, 10, 0.3], ['s', 8, 3.15, 10, 0.3], ['e', 12.85, 8, 0.3, 9.4], ['w', 3.15, 8, 0.3, 9.4]] as const) map.entities.push(block(`curb_${id}`, [x, 3.5, z], [w, 0.4, d]));
+  return map;
+};
+
+/** The same roof with a wall a metre away on every side, open under it: further out than that nobody comes down. */
+const shaft = (): MapDocument => {
+  const map = curbed();
+  for (const [id, x, z, w, d] of [['n', 8, 14.2, 12.8, 0.4], ['s', 8, 1.8, 12.8, 0.4], ['e', 14.2, 8, 0.4, 12.8], ['w', 1.8, 8, 0.4, 12.8]] as const) map.entities.push(block(`wall_${id}`, [x, 2.6, z], [w, 4.4, d]));
+  return map;
+};
+
 /**
  * A platform 5 m up at the head of a stair, and 2.6 m lower beside it a deck with walls round its other sides, over ground
  * one walks on: whoever falls onto the deck stays there.
@@ -98,6 +113,9 @@ const lift = (): MapDocument => {
   map.entities.push(block('deck', [5, 0, 8], [6, 6.3, 6]), block('cage', [9.3, 0, 8], [2.4, 0.3, 2.4]), { id: 'mover_1', kind: 'mover', position: [9.3, 0, 8], yaw: 0, blocks: ['cage'], points: [[0, 0, 0], [0, 6, 0]], mode: 'pingpong', speed: 1, turnSpeed: 45, wait: 2, startActive: true } as unknown as MapDocument['entities'][number], { id: 'gun_1', kind: 'pickup', position: [4, 6.3, 8], item: 'core.weapon_shotgun', respawnSeconds: null } as unknown as MapDocument['entities'][number]);
   return map;
 };
+
+/** The match's bots' map made anew, as Fort Wars does with every piece built: without the jumps found as the map loads. */
+const rebuilt = (m: Match) => expect((m as unknown as { rebuildNav(extra: readonly unknown[]): boolean }).rebuildNav([])).toBe(true);
 
 /** The bot stands at `at` now, with no way in hand. */
 function setDown(c: { move: { pos: Vec3; velY: number }; bot?: unknown }, at: Vec3): void {
@@ -127,6 +145,24 @@ function getsOff(map: MapDocument, at: Vec3, seconds: number, plan = false): num
   }
 }
 
+/** How long (s) a bot set down at `at` takes to get off it, down onto the ground; Infinity when not within `seconds`. `anew`: on a bots' map made anew. */
+function getsDown(map: MapDocument, at: Vec3, seconds: number, anew = false): number {
+  const m = new Match(map, { ...rulesForMode(map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, 3);
+  try {
+    const c = m.addBot('b', { ...CORE_BOT_PROFILES[0]!, exploration: 100 })!;
+    for (let i = 0; i < 60; i++) m.step();
+    if (anew) rebuilt(m);
+    setDown(c, at);
+    for (let i = 1; i <= seconds * 60; i++) {
+      m.step();
+      if (c.move.grounded && c.move.pos.y < 0.5) return i / 60;
+    }
+    return Infinity;
+  } finally {
+    m.destroy();
+  }
+}
+
 describe('a bot off its map', () => {
   it('steps off a small landing over walkable ground instead of hopping on it', () => {
     expect(getsOff(landing(), { x: 10, y: 4, z: 10 }, 12)).toBeLessThan(3);
@@ -146,6 +182,30 @@ describe('a bot off its map', () => {
 });
 
 describe('a roof no route leads off', () => {
+  it('is left over its curb, which a fall off it must clear: on the curb over the place it lands on, a bot stands for good', () => {
+    for (const anew of [false, true]) expect(getsDown(curbed(), { x: 8, y: 3.5, z: 8 }, 20, anew), `bots' map made anew: ${anew}`).toBeLessThan(6);
+  }, 60000);
+
+  it('is left between it and a wall a metre away too, where only the nearest landing can be had', () => {
+    for (const anew of [false, true]) expect(getsDown(shaft(), { x: 8, y: 3.5, z: 8 }, 20, anew), `bots' map made anew: ${anew}`).toBeLessThan(6);
+  }, 60000);
+
+  it('is never left for the floor behind a wall, however near that lies on the bots\' map', () => {
+    // Between the roof and two walls higher than it a strip too narrow to land clear of the curb: past its rim the map's
+    // next floor is the one behind the slanting wall.
+    const map = curbed();
+    map.entities.push(block('wall', [14.1, 0, 8.5], [0.3, 7, 4.5]), { ...block('slant', [14.4, 0, 10.5], [0.3, 7, 9]), yaw: -0.4 } as never);
+    const { nav, physics, geometry, phys } = mapNavigation(map);
+    const opts = dropOptions(map, physics, geometry, phys);
+    const falls = Array.from({ length: nav.graph().count }, (_, i) => fallsFrom(nav, physics, i, opts)).flat().filter((f) => f.at.y > 3);
+    expect(falls.length).toBeGreaterThan(15);
+    const behind = falls.filter(({ at, land }) => {
+      const far = Math.hypot(land.x - at.x, land.z - at.z);
+      return physics.raycastWorld({ x: at.x, y: 1, z: at.z }, { x: (land.x - at.x) / far, y: 0, z: (land.z - at.z) / far }, far) !== null;
+    });
+    expect(behind.map(({ at, land }) => [at, land])).toEqual([]);
+  }, 60000);
+
   it('is a trap when the only ground near lies under its floor', () => {
     const { issues } = validateMapNavigation(walledDeck(), false);
     const traps = issues.filter((i) => i.code === 'nav.trap');

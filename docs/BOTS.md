@@ -717,6 +717,10 @@ MapMaker's validator run it on the navmesh as the match builds it, `sim/mapNav.t
   fix. The hop's ways across are the place samples near the patch (7 m apart), those joined both ways to the goal's
   ground first (not a walkway whose way on is a drop link at its far end), then, when they give none, the goal's own
   ground nearest the patch (a sump or gully a couple of metres from any sample).
+- **Where a fall ends** (`fallsFrom`): at the place on the navmesh nearest to where the body leaves the edge, moved out
+  to half a metre past that edge where it lies nearer. Right under it a body still stands on the edge: a bot stood on a
+  roof's curb over the very point it was to land on. Only on the same polygon or one that touches it: the next one may
+  lie behind a wall.
 - **Cut off**: a spawn point that doesn't route to the main area (`nav.disconnected`), an objective (flag base, hill,
   bomb site, hostage, rescue zone) some team's spawn points don't route to, a pickup no spawn point routes to
   (`nav.<kind>_unreachable`). "Routes to" is as bots get there: to the place, to within a step off the navmesh of
