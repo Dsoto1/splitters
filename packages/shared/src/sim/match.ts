@@ -16,6 +16,7 @@ import { VantageBoard, vantageFor } from '../bots/vantage.ts';
 import { hintSpots, withHintSpots } from '../bots/hints.ts';
 import { BotDebugCollector, type BotDebugFrame } from '../bots/debugView.ts';
 import { mapBotHints } from '../map/botHints.ts';
+import { CatchFloor } from './catchFloor.ts';
 import { buildMapGeometry, mapKillY, mapTerrainMesh, type WorldBox } from '../map/geometry.ts';
 import { EncounterEntity as EncounterSchema, NPC_ROLES, PLAYERS_FACTION, type EncounterEntity, type Faction, type MapDocument, type NpcRole, type PickupEntity } from '../map/schema.ts';
 import { add, clamp, createRng, distance, dot, horizontalDistance, lookAngles, normalize, scale, sub, viewDirection, type Vec3, hypot } from '../math.ts';
@@ -92,7 +93,7 @@ import { rayShield, shieldShape } from './shieldShape.ts';
 import { setAllowsDrop, setLoadout, setPickupPool, setSpawnWeapons, weaponSetInPlay, type WeaponSetDef } from './weaponSets.ts';
 import { DROP_BESIDE, DROP_CLIMB, DROP_FALL_TICKS, DROP_LIE_SECONDS, DROP_REACH, DROP_SETTLE_TICKS, DROP_SHORE, MAX_DROPS, chooseDrop, dropItem, dropSpent, pickupTakesHand, takeDropAmmo, type WeaponDrop } from './drops.ts';
 import { bodyHeightOf, eyeHeightOf, stanceOf, BUTTON_USE_HOLD } from './movement.ts';
-import { eyePoint, eyeScaleOf, rollRaise, dodgeKindOf } from './moves.ts';
+import { MANTLE, eyePoint, eyeScaleOf, rollRaise, dodgeKindOf } from './moves.ts';
 import { HOLD_HEAL_SCALE, HOLD_HEAL_SLACK, HOLD_KINDS, isHoldHealTool, startHold, stepHold, type HoldCancel, type HoldUse } from './holdUse.ts';
 import { thirdPersonAim, type RayQuery } from './thirdPerson.ts';
 import { getProp } from '../content/props.ts';
@@ -10120,6 +10121,34 @@ export class Match {
 
   /** A place in the spawns' area that inPlay's hops head for (the navmesh's first main place), found once. */
   private homeGoal: Vec3 | null | undefined;
+  private catchFloor: CatchFloor | null | undefined;
+
+  /** Whether the navmesh is right under `p`. (nearestPoly alone also names polygons whose box is near and whose ground isn't.) */
+  private onNavmesh(p: Vec3): boolean {
+    const q = this.nav.nearestPoly(p, { x: 0.3, y: 0.4, z: 0.3 })?.point;
+    return !!q && Math.hypot(q.x - p.x, q.z - p.z) < 0.45 && Math.abs(q.y - p.y) < 0.4;
+  }
+
+  /** The unseen floor under the map, for the out-of-play watch; null: none (terrain, water, a map over the void), or no navmesh made. */
+  private catchFloorNow(): CatchFloor | null {
+    if (this.catchFloor !== undefined) return this.catchFloor;
+    if (this.lean && !this.navNow) return null;
+    // (The floor of groundBoxes' five: the others are the walls round it.)
+    const box = this.geometry.filter((b) => b.sourceId === 'ground' && b.kind === 'barrier').sort((a, b) => a.max[1] - b.max[1])[0];
+    return (this.catchFloor = box
+      ? new CatchFloor({
+          physics: this.physics,
+          top: box.max[1],
+          climb: JUMP_CLEARS + MANTLE.reachAir,
+          inside: (p) => this.insideBounds(p),
+          main: (p) => this.onNavmesh(p) && !this.nav.stranded(p),
+          navNear: (p, half) => this.nav.nearestPoly(p, half) !== null,
+          mainBetween: (low, high) => this.nav.mainBetween(low, high),
+          ladders: this.ladders,
+          pads: this.pads,
+        })
+      : null);
+  }
 
   /** Inside the map's boundary rectangle (when it has one), with a little give for a body against its wall. */
   private insideBounds(p: Vec3): boolean {
@@ -10165,7 +10194,11 @@ export class Match {
    * Only there: bots have no way over it, so starts, squad starts and waves keep to inPlay.
    */
   private standsInPlay(p: Vec3): boolean | null {
-    if (this.inPlay(p)) return true;
+    if (this.inPlay(p)) {
+      // (Off the navmesh counts as in play: a crate, a roof's edge. Not so the unseen floor under the map, unless a way leads up.)
+      const floor = this.catchFloorNow();
+      return !floor?.under(p) || this.onNavmesh(p) || floor.leadsBack(p);
+    }
     if (!this.insideBounds(p)) return false;
     // Feet, waist and head of a body at the top of its jump (as `a` stands: a ledge it can't get its feet onto is a wall).
     const free = (a: Vec3, b: Vec3, up: number): boolean => {
@@ -10202,6 +10235,7 @@ export class Match {
   private stepOutOfBounds(): void {
     // (A lean match without a navmesh has no such search under way: none is made for it.)
     this.navNow?.stepHops();
+    this.catchFloor?.step();
     if (this.tick % OUT_OF_BOUNDS.every !== 0) return;
     for (const c of this.combatants()) {
       if (!c.alive || c.mount || c.move.zip !== undefined || c.move.chute) {
@@ -10215,12 +10249,12 @@ export class Match {
         c.outsideTicks = 0;
         continue;
       }
-      // (Not known yet: the count waits for the answer.)
-      if (stands === null) continue;
       const was = c.outsideTicks ?? 0;
       const now = was + OUT_OF_BOUNDS.every;
-      c.outsideTicks = now;
       const warnAt = OUT_OF_BOUNDS.warn * TICK_RATE;
+      // (Not known yet: counted up to the warning, which waits for the answer.)
+      if (stands === null && now >= warnAt) continue;
+      c.outsideTicks = now;
       const backAt = OUT_OF_BOUNDS.back * TICK_RATE;
       if (was < warnAt && now >= warnAt && c.kind === 'human') {
         this.pendingEvents.push({ e: 'msg', text: `Outside the play area: back in ${Math.round(OUT_OF_BOUNDS.back - OUT_OF_BOUNDS.warn)} s, or you'll be returned`, secs: 3, s: c.slot });

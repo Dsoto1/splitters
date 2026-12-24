@@ -31,6 +31,7 @@ made only on a commit that passed CI on a check branch.
 - While a character still loads, the plain shape standing in for them wears their team's colour, so a team mate no longer looks like an enemy for a moment.
 - A match left while it still loads is let go at once; it used to take up the computer's memory for up to half a minute more.
 - Fixed: bots lying in wait with a sniper rifle, or camping, no longer watch a wall: they turn to where they can see something, or crouch instead of lying down.
+- Whoever steps off a map's open edge and lands on the hidden floor below it, with no way back up, is put back into play after about six seconds (Ravenscroft Hall's yard, Riot Junction and 15 more maps); before, they stayed down there.
 - Signed in while our server can't be reached: your level and everything you unlocked stay, instead of showing as a new player's until the next visit.
 - A Story mission won without a connection reaches your account as soon as there is one again, so your other devices have the next mission too.
 - Custom Match has a new look: the map you picked stands large over the maps to choose from, the setup beside them in four tabs, and Change Mode opens a page with all thirteen modes: how each is won, the maps that play it, how a locked one opens. On a phone held upright it is one page to scroll, with Start Match always at hand. Everything you could set before is still there; Spectate is a box to tick now.
