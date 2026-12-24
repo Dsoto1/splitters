@@ -127,6 +127,7 @@ import { wishOf } from './barrels.ts';
 import { liftLinks } from './movers.ts';
 import { MatchAwards } from './awards.ts';
 import { MATCH_PLAY } from '../content/matchPlay.generated.ts';
+import { openFacing } from './spawnFacing.ts';
 import { IMPROMPTU_MIN_PLAYERS, SPAWN_DEATHS_KEPT, SpawnSides, leaderSpotSafe, spawnProtection, WAVE_MIN_PLAYERS, centroid, generateSpawns, otherSpawns, pickSpawn, spawnShortfall, spawnTaken, SPAWN_TAKEN, spawnsPerTick, type SpawnChoice, type SpawnDeath, type SpawnSpot } from './spawns.ts';
 import { applyPortals, portalCarry, portalSegment } from './portals.ts';
 import { Encounters } from './encounters.ts';
@@ -1223,7 +1224,11 @@ export class Match {
     this.rng = createRng(seed);
     this.spawnPoints = map.entities
       .filter((e) => e.kind === 'spawn')
-      .map((e) => ({ pos: { x: e.position[0], y: e.position[1], z: e.position[2] }, yaw: e.yaw, team: e.faction }));
+      .map((e) => {
+        const pos = { x: e.position[0], y: e.position[1], z: e.position[2] };
+        // (A start that looks at a wall turns to the nearest open direction: sim/spawnFacing.ts.)
+        return { pos, yaw: openFacing(pos, e.yaw, (o, d, max) => this.physics.raycastWorld(o, d, max)), team: e.faction };
+      });
     this.pickups = [];
     for (const e of map.entities) {
       if (e.kind !== 'pickup') continue;
