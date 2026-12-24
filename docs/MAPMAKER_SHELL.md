@@ -272,7 +272,7 @@ and id, the ref kept across edits and dropped by a window, an arched door, the r
 route from outside to inside through the door**, the button rule added, re-picked and removed (the logic validates),
 the logic panel's door list, a tile side's door and middle, v66 (an old map's played entities unchanged);
 `mapActions.test.ts` the door step; `keymap`, `palette` and `editorLayout` tests for what retired. The e2e flow
-`editorwalls` drives the card on a building wall and a doorway (Window, undo, Door; kind, Pressing E, a button and its
+`editorwalls` drives the card on a building wall and a doorway (Window, undo, Door; kind, Pressing F, a button and its
 rule, the logic panel's list, back to Walking up) and on a tile side (Hang a door), and takes the pictures
 `docs/pictures/mapmaker-2c-*.jpg`.
 
