@@ -1366,7 +1366,10 @@ export class Scenario {
       // (Walls and boards that block paths are openings already; glass is no floor; a mover's block goes with its mover.)
       // (Breakable walls stay in the navmesh: bots keep treating them as walls.)
       if (d.b.blocksPaths || d.b.glass || d.b.wall || carried.has(d.i)) continue;
-      out.push({ box: oboxAabb(d.b.box), d });
+      const box = oboxAabb(d.b.box);
+      const e = this.map.entities[d.i];
+      const apart = e?.kind === 'block' && (e.behaviour === 'crumble' || e.behaviour === 'trapdoor');
+      out.push({ box: { ...box, ...(d.b.box.rot ? { tilt: d.b.box } : {}), ...(apart ? { apart: true as const } : {}) }, d });
     }
     return (this.surfaceCache = out);
   }
