@@ -5,7 +5,9 @@
 //   walks: from every place to every other (or the pairs, both ways), walking and running, along the bots' own way there. A body arrives
 //          if it stands within 0.5 m of the way's end. Also says the least room over the ways and which places have no floor.
 //   loose: bodies set down at random on the floors inside `box`, moving at random (running, jumping, crouching) for 20 s, then each
-//          has to walk to `home`. One that doesn't arrive is tried in 16 directions, on foot and jumping: only if none takes it 1.5 m away is it caught.
+//          has to walk to `home`. One that doesn't arrive is tried in 16 directions, on foot and jumping: if none takes it 1.5 m away it is
+//          caught; if it gets that far but there is no way home from any place it reaches, it is shut in.
+// controls.ts makes a map on which each of these must fail.
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 const s: any = await import('../../../packages/shared/src/index.ts');
@@ -32,7 +34,7 @@ const send = (c: any, yaw: number, forward: number, right: number, buttons: numb
 const tick = () => { for (const c of crew) hold(c); match.step(); seq++; };
 const route = (a: any, b: any) => nav.findPath(a, b, 0, false, 0, false, body.scale > 1.1) as any[] | null;
 /** Walks each job's body along its way, all at once; calls back with where it ended. */
-function walk(jobs: { from: any; path: any[]; run: boolean; done: (ok: boolean, at: any, point: number) => void }[]): void {
+function walk(jobs: { from: any; path: any[]; run: boolean; low?: boolean; done: (ok: boolean, at: any, point: number) => void }[]): void {
   const queue = [...jobs];
   const on = new Map<any, any>();
   while (queue.length || on.size) {
@@ -41,7 +43,7 @@ function walk(jobs: { from: any; path: any[]; run: boolean; done: (ok: boolean, 
         const job = queue.shift()!;
         const length = job.path.slice(1).reduce((n, q, i) => n + flat(q, job.path[i]), 0);
         put(c, job.from);
-        on.set(c, { job, i: 1, left: Math.ceil((length / 2 + 6) * HZ) });
+        on.set(c, { job, i: 1, left: Math.ceil((length / (job.low ? 1.2 : 2) + 6) * HZ) });
       }
       const w = on.get(c);
       if (!w) { send(c, 0, 0, 0, 0); continue; }
@@ -53,7 +55,7 @@ function walk(jobs: { from: any; path: any[]; run: boolean; done: (ok: boolean, 
         send(c, 0, 0, 0, 0);
         continue;
       }
-      send(c, Math.atan2(path[w.i].x - at.x, path[w.i].z - at.z), 1, 0, w.job.run ? SPRINT : 0);
+      send(c, Math.atan2(path[w.i].x - at.x, path[w.i].z - at.z), 1, 0, w.job.low ? CROUCH : w.job.run ? SPRINT : 0);
     }
     tick();
   }
@@ -65,7 +67,8 @@ if (mode === 'walks') {
   const floor: Record<string, any> = Object.fromEntries(names.map((n) => [n, nav.closestPoint(v(P.places[n]), { x: 0.8, y: 0.9, z: 0.8 })]));
   const pairs: string[][] = P.pairs ? P.pairs.flatMap(([a, b]: string[]) => [[a, b], [b, a]]) : names.flatMap((a) => names.filter((b) => b !== a).map((b) => [a, b]));
   const jobs: any[] = [], bad: string[] = [];
-  let ok = 0, none = 0, least = 99, leastAt = '';
+  const again: any[] = [];
+  let ok = 0, none = 0, low = 0, least = 99, leastAt = '';
   for (const [a, b] of pairs as [string, string][]) {
     if (!floor[a] || !floor[b]) continue;
     const path = route(floor[a], floor[b]);
@@ -80,11 +83,12 @@ if (mode === 'walks') {
         if (down && up && down + up < least) { least = down + up; leastAt = `${say(p)}, ${a} to ${b}`; }
       }
     }
-    for (const run of [false, true]) jobs.push({ from: path[0], path, run, done: (there: boolean, at: any, i: number) => { if (there) ok++; else bad.push(`${run ? 'running' : 'walking'}: ${a} to ${b} stops at ${say(at)}, on the way to ${say(path[i] ?? path.at(-1))}`); } });
+    for (const run of [false, true]) jobs.push({ from: path[0], path, run, done: (there: boolean, at: any, i: number) => { if (there) ok++; else again.push({ from: path[0], path, run: false, low: true, done: (crouched: boolean) => { if (crouched) low++; bad.push(`${run ? 'running' : 'walking'}: ${a} to ${b} stops at ${say(at)}, on the way to ${say(path[i] ?? path.at(-1))}; crouched it ${crouched ? 'gets there' : "doesn't get there either"}`); } }); } });
   }
   walk(jobs);
+  walk(again);
   const off = names.filter((n) => !floor[n]);
-  console.log(`${basename(file!)}, ${size}: ${jobs.length} walks between ${names.length} places, ${ok} arrive, ${jobs.length - ok} don't; ${none} pairs without a way; places off the bots' floor: ${off.join(', ') || 'none'}; least room over a way ${least.toFixed(2)} m at ${leastAt} (this body stands ${(s.PLAYER.height * body.scale).toFixed(2)} m); ${((performance.now() - t0) / 1000).toFixed(0)} s`);
+  console.log(`${basename(file!)}, ${size}: ${jobs.length} walks between ${names.length} places, ${ok} arrive, ${jobs.length - ok} don't (${low} of them do crouched); ${none} pairs without a way; places off the bots' floor: ${off.join(', ') || 'none'}; least room over a way ${least.toFixed(2)} m at ${leastAt} (this body stands ${(s.PLAYER.height * body.scale).toFixed(2)} m); ${((performance.now() - t0) / 1000).toFixed(0)} s`);
   for (const b of bad.slice(0, 25)) console.log(`  ${b}`);
   process.exit(bad.length || off.length ? 1 : 0);
 }
@@ -93,7 +97,7 @@ const rnd: () => number = typeof rng === 'function' ? rng : () => rng.next();
 const B = P.box, home = nav.closestPoint(v(P.places[P.home ?? Object.keys(P.places)[0]!]), { x: 0.8, y: 0.9, z: 0.8 });
 const fits = (p: any) => physics.headroom(p, s.PLAYER.height * body.scale, s.PLAYER.radius * body.scale);
 let asked = 0, home1 = 0, away = 0;
-const caught: string[] = [], slow: string[] = [];
+const caught: string[] = [], shut: string[] = [], slow: string[] = [];
 for (let round = 0; round < 3; round++) {
   const from = new Map<any, any>();
   for (const c of crew) for (let n = 0; n < 400 && !from.has(c); n++) {
@@ -122,19 +126,23 @@ for (let round = 0; round < 3; round++) {
     if (!path || path.length < 2) { missed.push(p); return []; }
     return [{ from: p, path, run: false, done: (there: boolean, at: any) => { if (there) home1++; else missed.push(at); } }];
   }));
-  // (All 32 tries at once, a body each.)
-  for (const p of missed) {
+  // (All 32 tries at once, a body each; every spot of half a metre once, and it stands for all that ended there.)
+  const spots = new Map<string, any[]>();
+  for (const p of missed) { const k = [p.x, p.y, p.z].map((n) => Math.round(n * 2)).join(); spots.set(k, [...(spots.get(k) ?? []), p]); }
+  for (const [p, ...others] of spots.values()) {
     const far = crew.slice(0, 32).map(() => 0);
     for (const c of crew.slice(0, 32)) put(c, p);
-    for (let k = 0; k < 4 * HZ && Math.max(...far) < 1.5; k++) {
+    for (let k = 0; k < 4 * HZ; k++) {
       crew.slice(0, 32).forEach((c, i) => send(c, ((i % 16) / 16) * Math.PI * 2, 1, 0, i >= 16 && k % 40 < 3 ? JUMP : 0));
       tick();
       crew.slice(0, 32).forEach((c, i) => (far[i] = Math.max(far[i]!, flat(c.move.pos, p))));
     }
-    (Math.max(...far) < 1.5 ? caught : slow).push(say(p));
+    const out = crew.slice(0, 32).some((c) => { const way = route(c.move.pos, home); return !!way && flat(way.at(-1), home) < 1; });
+    (Math.max(...far) < 1.5 ? caught : out ? slow : shut).push(...[p, ...others].map(say));
   }
 }
-console.log(`${basename(file!)}, ${size}, loose: ${asked} bodies after 20 s at random: ${home1} walked home, ${away} had left the box, ${slow.length} didn't find home but can walk away, ${caught.length} caught; ${((performance.now() - t0) / 1000).toFixed(0)} s`);
-for (const c of caught.slice(0, 20)) console.log(`  caught at ${c}`);
-for (const c of slow.slice(0, 10)) console.log(`  not home from ${c}`);
-process.exit(caught.length ? 1 : 0);
+console.log(`${basename(file!)}, ${size}, loose: ${asked} bodies after 20 s at random: ${home1} walked home, ${away} had left the box, ${slow.length} didn't find home but can get out, ${shut.length} shut in, ${caught.length} caught; ${((performance.now() - t0) / 1000).toFixed(0)} s`);
+for (const c of [...new Set(caught)].slice(0, 20)) console.log(`  caught at ${c}`);
+for (const c of [...new Set(shut)].slice(0, 20)) console.log(`  shut in at ${c}`);
+for (const c of [...new Set(slow)].slice(0, 10)) console.log(`  not home from ${c}`);
+process.exit(caught.length || shut.length ? 1 : 0);
