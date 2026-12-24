@@ -59,15 +59,16 @@ describe('a bot in the middle of a ladder\'s rungs, the next floor\'s edge over 
     Object.assign(bot, { size: BODY_SIZES[size].scale });
     const late: string[] = [];
     // (The ladder's foot is (-12, 0.1, 6.6), its front towards -z.)
-    for (const z of [6.4, 6.6, 6.8]) {
-      bot.move = { pos: { x: -12, y: 3, z }, velY: 0, grounded: false, climb: true };
+    for (const [x, z] of [[-12, 6.4], [-12, 6.6], [-12, 6.8], [-11.53, 6.58]] as const) {
+      bot.move = { pos: { x, y: 3, z }, velY: 0, grounded: false, climb: true };
       Object.assign(bot.bot!, { path: [{ x: -12, y: 0.1, z: 5.9 }, { x: -12, y: 8.1, z: 7.8 }], pathIndex: 1 });
       let up = 0;
-      for (let i = 1; i <= 6 * 60 && !up; i++) {
+      // (1.6 s the climb alone.)
+      for (let i = 1; i <= 4 * 60 && !up; i++) {
         m.step();
         if (bot.move.pos.y > 7.9) up = i / 60;
       }
-      if (!up) late.push(`z ${z}: at ${bot.move.pos.y.toFixed(2)} after 6 s`);
+      if (!up) late.push(`${x} ${z}: at ${bot.move.pos.y.toFixed(2)} after 4 s`);
     }
     expect(late).toEqual([]);
     m.destroy();

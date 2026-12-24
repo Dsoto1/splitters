@@ -681,6 +681,9 @@ const PAD_TAKEOFF_REACH = PAD_RADIUS + 0.6;
 const PAD_FLIGHT_MAX_S = 6;
 /** Come down this close (m, and on its level) to a corner of its route still ahead: on from there; else it plans again. */
 const PAD_ROUTE_REACH = 3;
+/** Under the edge of the floor above on a ladder: this long down the rungs, then at most this long a push off them (ticks: 0.6 m, 0.4 m). */
+const SLAB_DOWN = 12;
+const SLAB_PUSH = 8;
 /** A ladder's ledge (NavWorld.ledges) counts as reached this near its middle (m). */
 const LEDGE_RADIUS = 0.2;
 /** A path corner counts as reached this close (m), or once passed and within PASS_RADIUS. */
@@ -1010,6 +1013,8 @@ export class BotBrain {
   pathFailures = 0;
   /** Route searches for where it was going (followPathNow; measuring), found or not. */
   pathSearches = 0;
+  /** Getting out from under a floor's edge on a ladder since this tick (underSlab). */
+  private slabAt: number | null = null;
   /** How high it has got on a ladder's rungs, and since when (underSlab). */
   private rungY = 0;
   private rungTick = 0;
@@ -4143,7 +4148,10 @@ export class BotBrain {
       buttons |= BUTTON_JUMP;
       this.jumpNext = false;
     }
-    if (this.underSlab(view)) buttons |= BUTTON_JUMP;
+    const slab = this.underSlab(view);
+    // (No keys into the wall while it pushes off: they outweigh the push.)
+    if (slab) [forward, right] = [slab === 'down' ? -1 : 0, 0];
+    if (slab === 'push') buttons |= BUTTON_JUMP;
     // A parkour link's own presses only (no shot, scope, stance or stray hop while it runs and jumps).
     if (pk) buttons = (buttons & ~(BUTTON_JUMP | BUTTON_CROUCH | BUTTON_PRONE | BUTTON_SPRINT | BUTTON_FIRE | BUTTON_ZOOM | BUTTON_ALT)) | pk.buttons;
     // Peeking round tall cover this tick: lean out that way (sim/moves.ts; the match keeps it off walls).
@@ -7151,23 +7159,36 @@ export class BotBrain {
 
   /**
    * Going up a ladder and no higher for a third of a second, the edge of the floor above over its head: it got on too
-   * close to the wall, and the rungs hold a body at the distance it got on. A press of jump on the rungs pushes it off
-   * them a hand's breadth; pressed until it clears the edge.
+   * close to the wall (or came through the ladder from behind), and the rungs hold a body at the distance it got on. Then
+   * half a metre down, and a push off the rungs (jump held: it goes up as well as out, so not with the head at the
+   * ceiling) until there is room to pass the edge.
    */
-  private underSlab(view: BotWorldView): boolean {
+  private underSlab(view: BotWorldView): 'down' | 'push' | null {
     const me = view.self;
     const c = this.path[this.pathIndex];
+    const tall = PLAYER.height * (me.size ?? 1);
+    if (!me.climbing && !(this.slabAt !== null && me.grounded === false)) this.slabAt = null;
+    if (this.slabAt !== null) {
+      const t = view.tick - this.slabAt;
+      if (t < SLAB_DOWN) return 'down';
+      if (t < SLAB_DOWN + SLAB_PUSH && !view.physics.headroom({ ...me.pos, y: this.rungY + 0.4 }, tall, PLAYER.radius * (me.size ?? 1))) return 'push';
+      this.slabAt = null;
+      this.rungTick = view.tick;
+      return null;
+    }
     if (!me.climbing || !c || c.y < me.pos.y + 1 || me.pos.y > this.rungY + 0.02 || me.pos.y < this.rungY - 0.5) {
       this.rungY = me.pos.y;
       this.rungTick = view.tick;
-      return false;
+      return null;
     }
-    if (view.tick - this.rungTick < 20 || view.tick % 4) return false;
+    if (view.tick - this.rungTick < 20 || view.tick % 4) return null;
     const d = horizontalDistance(me.pos, c);
-    if (d < 0.2 || d > 3) return false;
+    if (d < 0.2 || d > 3) return null;
     // (From just under its own head: measured from a standard body's, a large one's ceiling was out of reach and it hung there.)
-    const at = { x: me.pos.x + ((c.x - me.pos.x) / d) * 0.35, y: me.pos.y + PLAYER.height * (me.size ?? 1) - 0.4, z: me.pos.z + ((c.z - me.pos.z) / d) * 0.35 };
-    return !!view.physics.raycastWorld(at, { x: 0, y: 1, z: 0 }, 0.8);
+    const at = { x: me.pos.x + ((c.x - me.pos.x) / d) * 0.35, y: me.pos.y + tall - 0.4, z: me.pos.z + ((c.z - me.pos.z) / d) * 0.35 };
+    if (view.physics.raycastWorld(at, { x: 0, y: 1, z: 0 }, 0.8) === null) return null;
+    this.slabAt = view.tick;
+    return 'down';
   }
 
   /** On the level leg between a ladder's ledge and the floor behind its rail (NavWorld.ledges), at the rail. */
