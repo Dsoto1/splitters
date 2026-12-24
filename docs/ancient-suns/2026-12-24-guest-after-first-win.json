@@ -1,0 +1,42 @@
+{
+  "cookies": [],
+  "origins": [
+    {
+      "origin": "http://127.0.0.1:9190",
+      "localStorage": [
+        {
+          "name": "tiletrigger.career",
+          "value": "{\"matches\":2,\"wins\":1,\"kills\":0,\"deaths\":6,\"shots\":305,\"hits\":21,\"headshots\":0,\"bestStreak\":0,\"seconds\":1485,\"weaponKills\":{},\"assists\":4,\"points\":20,\"modes\":{\"core.tdm\":{\"matches\":2,\"wins\":1,\"kills\":0,\"deaths\":6,\"shots\":305,\"hits\":21,\"seconds\":1485}},\"weaponRounds\":{\"core.rifle\":[305,21]},\"history\":[{\"at\":1798078941,\"map\":\"Runway Nine\",\"mode\":\"core.tdm\",\"result\":\"win\",\"kills\":0,\"deaths\":4},{\"at\":1798078130,\"map\":\"Runway Nine\",\"mode\":\"core.tdm\",\"result\":\"loss\",\"kills\":0,\"deaths\":2}]}"
+        },
+        {
+          "name": "tiletrigger.test.loads",
+          "value": "3"
+        },
+        {
+          "name": "ride.once",
+          "value": "1"
+        },
+        {
+          "name": "tiletrigger.keys",
+          "value": "{}"
+        },
+        {
+          "name": "tiletrigger.graphics",
+          "value": "low"
+        },
+        {
+          "name": "tiletrigger.quickPlay",
+          "value": "{\"mode\":null,\"last\":null,\"next\":{\"core.tdm\":\"sandgate\"},\"plays\":2}"
+        },
+        {
+          "name": "tiletrigger.campaign",
+          "value": "{\"maps\":[\"lockdown/runway_nine\"],\"sectors\":[],\"convergences\":[],\"characters\":[\"core.usgrunt\"]}"
+        },
+        {
+          "name": "tiletrigger.pk",
+          "value": "p_2wbjgrrxypz8"
+        }
+      ]
+    }
+  ]
+}
