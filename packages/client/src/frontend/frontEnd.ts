@@ -169,7 +169,7 @@ import { matchSetup, type MatchSetupView } from './design/matchSetup.ts';
 import { DESIGN_KIT, lightTile, loadDesignFonts, mapTile, playerButton, type PlayerOptions } from './design/parts.ts';
 import type { ModeBrowser } from './design/modeBrowser.ts';
 import { panelStep, shownOf } from './design/padRows.ts';
-import { sixTeamSizes, type CouchSideRow } from './design/setupTabs.ts';
+import { sixTeamSizes, whereverYouLand, type CouchSideRow } from './design/setupTabs.ts';
 import { startGate } from './design/startGate.ts';
 import type { MapMeta } from '../mapIndex.ts';
 import { couchLineup, couchSeats, couchSide, couchTeams, seatName, seatsAfterMenuMove, setCouchLineup, setCouchSeats, setCouchSide } from '../couchSeats.ts';
@@ -2752,7 +2752,7 @@ export class FrontEnd {
     const skillLabel = { easy: 'Easy', normal: 'Normal', hard: 'Hard' }[s.skill] ?? s.skill;
     const botsSummary = `${skillLabel} bots${s.botStyle ? ` · ${s.botStyle === 'arena' ? 'Arena' : 'Tactical'}` : ''}${s.botCast !== undefined ? ` · ${botCastLabel(s.botCast)}` : map.botCast?.length ? ` · ${botCastLabel(map.botCast)}` : ''}${s.themedNames === false ? ' · General names' : ''}${s.botSet ? ` · ${s.botSet.name} (${s.botSet.entries.length})` : ''}`;
     const perTeam = team
-      ? [el('p', { class: 'setup-hint', textContent: `Bots per team: ${mapTeams(map, sizes.length).map((t, i) => `${s.teamNames?.[i] || t.name} ${Math.max(0, sizes[i]! - people[i]!)}`).join(' · ')}${s.assign === 'random' ? ' (one less wherever you land)' : ''}. Each team's size is in Match setup, Teams & players.` })]
+      ? [el('p', { class: 'setup-hint', textContent: `Bots per team: ${mapTeams(map, sizes.length).map((t, i) => `${s.teamNames?.[i] || t.name} ${Math.max(0, sizes[i]! - people[i]!)}`).join(' · ')}${s.assign === 'random' ? ` (${whereverYouLand(here).toLowerCase()})` : ''}. Each team's size is in Match setup, Teams & players.` })]
       : [];
     const botOptions = {
       ranks: { id: 'arcade-ranks', label: 'Ranks & badges', tip: "Every player and bot wears a rank: its title before the name and a badge in their group's style, in the kill feed, on the scoreboards and over heads. Just for show. The same switch as Options → Ranks & badges, for every match.", on: ranksOn(), set: (on: boolean) => void saveRanksOn(on) },

@@ -11,6 +11,7 @@ made only on a commit that passed CI on a check branch.
 - A match on a big map starts sooner: finding the seams where lines of sun would come through walls takes less than half as long. Rooms look the same.
 - Fixed: from the second match on the same map on, bots on a ledge of Express Lobby's lift shafts knew only one way of their ladder, and climbed up for a goal below them.
 - Split screen: in Match setup, under Split screen, player 1 chooses which side each of the others starts on. Together unless you change it. The setup's bot counts leave room for everyone at the screen.
+- Fixed: with several players at one screen and random sides, the pause menu's Host tab said each team has one bot less wherever you land. It says fewer, as Match Setup does.
 - Fixed: with "Your team" on the second team or on Random, players at one screen could start against each other. They start together now, as long as their side has room.
 - Fixed: in Match Setup a press on the map's "i", its fit sign or Filter did nothing right after that window had been shut, on a slow computer.
 - Fixed: a controller that shut Change Mode and opened it again at once, on a slow computer, steered the page beneath it.

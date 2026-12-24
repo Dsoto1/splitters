@@ -18,6 +18,9 @@ export const sizeWords = (p: Pick<SetupParts, 'team' | 'coop' | 'sizes' | 'playe
 
 export const botsWords = (n: number): string => (n ? many(n, 'bot') : 'No bots');
 
+/** With random sides: what the bots counted for each team leave out, by how many play on this screen (the pause menu's Host tab says it too). */
+export const whereverYouLand = (here: number): string => `${here > 1 ? 'Fewer' : 'One less'} wherever you land`;
+
 /** Whether the cap the steppers stop at leaves no room: for one more on `each` team, for one more anywhere (`any`). */
 export const noRoom = (p: Pick<SetupParts, 'sizes' | 'players' | 'cap'>) => ({ each: (Math.max(...p.sizes) + 1) * p.sizes.length > p.cap.max, any: p.players >= p.cap.max });
 
@@ -188,7 +191,7 @@ function botsPane(p: SetupParts): HTMLElement[] {
   return [
     stack('', row('Bot skill', p.bots.skill, { tip: p.bots.skillTip }), row(style.label, style.control, { tip: style.tip }), row(names.label, onOff(names.on, names.set, names.id), { tip: names.tip })),
     heading('Bot roster', botsWords(Math.max(0, p.players - p.here)), { cls: 's-roster' }),
-    ...(p.teams ? [roster(p.teams), note(`Bots fill the remaining slots.${random ? p.here > 1 ? ' Fewer wherever you land.' : ' One less wherever you land.' : ''}`)] : [note(p.solo!.line)]),
+    ...(p.teams ? [roster(p.teams), note(`Bots fill the remaining slots.${random ? ` ${whereverYouLand(p.here)}.` : ''}`)] : [note(p.solo!.line)]),
     more('Bot types', `${types!.querySelectorAll('input:checked').length} of ${BOT_TYPES.length}`, p.bots.castTip),
     asChecks(types!),
     foot!,

@@ -4,6 +4,7 @@ import { setTeamSize, type MapDocument, type PlayerCap } from '@tiletrigger/shar
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import type { ArcadeMap, FootParts, FrontEnd, SetupParts } from '../src/frontend/frontEnd.ts';
 import type { MatchSetupView } from '../src/frontend/design/matchSetup.ts';
+import { setCouchSeats } from '../src/couchSeats.ts';
 import { mapDefaultSetup } from '../src/frontend/quickPlay.ts';
 import { PAD } from '../src/inputMode.ts';
 import { body, El, made, media, page, pageDom, win } from './pageDom.ts';
@@ -25,6 +26,7 @@ let sheetOver: typeof import('../src/frontend/design/mapSheet.ts').mapSheet;
 let filterOver: typeof import('../src/frontend/design/mapFilter.ts').mapFilter;
 let tabs: typeof import('../src/frontend/design/setupTabs.ts');
 let parts: typeof import('../src/frontend/design/parts.ts');
+let controls: typeof import('../src/frontend/setupControls.ts');
 
 beforeAll(async () => {
   const { FrontEnd } = await import('../src/frontend/frontEnd.ts');
@@ -34,6 +36,7 @@ beforeAll(async () => {
   filterOver = (await import('../src/frontend/design/mapFilter.ts')).mapFilter;
   tabs = await import('../src/frontend/design/setupTabs.ts');
   parts = await import('../src/frontend/design/parts.ts');
+  controls = await import('../src/frontend/setupControls.ts');
   const picture = Promise.resolve('');
   const build = (screen: string) => {
     if (screen !== 'play') return new El('div');
@@ -248,6 +251,20 @@ it('Start match starts once and in its role, though Enter is held down or presse
   });
   for (let i = 0; i < 3; i++) menu.start();
   expect(starts).toEqual([true]);
+});
+
+it("the pause menu's Host tab counts each team's bots without the players of this screen; with random sides, one less wherever you land, or fewer with several", () => {
+  const doc = JSON.parse(readFileSync(new URL('../../../maps/sandgate.json', import.meta.url), 'utf8')) as MapDocument;
+  const entry = { ...map('sandgate'), metadata: doc.metadata, bots: 15, map: doc };
+  const line = (here: number, assign?: 'random') => {
+    setCouchSeats(here);
+    const setup = { ...mapDefaultSetup('sandgate', ['core.tdm'], 15, 'normal'), teams: [8, 8], ...(assign ? { assign } : {}) };
+    const p: SetupParts = Object.assign(Object.create(screens), { maps: [entry], evenTeams: true, pause: { setup, entry, max: 24 } }).setupParts(entry, doc, controls.TODAYS_KIT);
+    return p.bots.perTeam[0]!.textContent!.replace(/^Bots per team: | Each team.*$/g, '');
+  };
+  expect([1, 2, 4].map((n) => line(n))).toEqual(['Embers 7 · Tide 8.', 'Embers 6 · Tide 8.', 'Embers 4 · Tide 8.']);
+  expect([1, 2, 4].map((n) => line(n, 'random'))).toEqual(['one less', 'fewer', 'fewer'].map((x) => `Embers 8 · Tide 8 (${x} wherever you land).`));
+  setCouchSeats(1);
 });
 
 it('+ looks used up exactly where pressing it is stopped: at the most players the map, the mode or this device takes', () => {
