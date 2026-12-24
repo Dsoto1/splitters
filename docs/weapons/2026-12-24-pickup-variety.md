@@ -27,7 +27,29 @@ every other pickup, the grenades' deck, which guns a spot may roll.
 | Gap between the sides, where both have as many spots (3 maps) | 0.50 | 0.33 |
 | Gap between the sides, all maps | 2.23 | 2.56 |
 
-The last row is the maps' own: where one side has more spots, those now show more different guns.
+**The gap in the last row has widened: 2.23 to 2.56 different guns.** The rule doesn't know sides; it lets each spot show
+something its neighbours don't. A side with more spots gains more from that. Different guns on each side at the start, 34 maps
+with spots on a side, 10 seeds (spots, then guns before and now; the side with more spots second):
+
+| Map | Spots | Before | Now | Gap |
+|---|---|---|---|---|
+| Iron Tide | 3 / 14 | 2.8 / 11.7 | 3.0 / 14.0 | 8.9 to 11.0 |
+| Capitol Mall | 4 / 13 | 3.8 / 10.8 | 4.0 / 12.7 | 7.0 to 8.7 |
+| Serene City | 5 / 14 | 4.5 / 7.9 | 4.9 / 9.6 | 3.4 to 4.7 |
+| Flatpack Depot | 5 / 9 | 4.0 / 5.7 | 4.0 / 7.0 | 1.7 to 3.0 |
+| Undergate Transit | 3 / 11 | 2.4 / 7.0 | 2.9 / 8.7 | 4.6 to 5.8 |
+| Runway Nine | 6 / 8 | 5.9 / 6.9 | 6.0 / 8.0 | 1.0 to 2.0 |
+| Bunker Cross | 8 / 11 | 7.7 / 9.8 | 8.0 / 11.0 | 2.1 to 3.0 |
+| Shingle Point | 4 / 8 | 3.6 / 6.9 | 4.0 / 8.0 | 3.3 to 4.0 |
+| Halcyon Station | 5 / 6 | 3.5 / 4.8 | 4.0 / 6.0 | 1.3 to 2.0 |
+| Dockside Depot | 3 / 8 | 2.9 / 7.3 | 3.0 / 8.0 | 4.4 to 5.0 |
+
+It widens by 0.1 to 0.3 on eight more maps, stays on nine and narrows on seven (most on Riot Junction, 0.8 to 0).
+
+**Can a side be worse off? Not in what it finds: on none of the 34 maps does either side get fewer different guns than before.**
+Against the other side, yes: on the 18 maps where the gap widens, the better supplied side's lead grows, by up to 2.1 guns.
+That lead comes from where the maps have their spots (Iron Tide 3 against 14), which this rule doesn't touch. Whether it
+changes who wins was not measured.
 
 **In play**, nine maps, 27 matches of three minutes, 12 bots, Team Deathmatch (`2026-12-24-pickup-variety-2.mts`):
 
@@ -49,6 +71,19 @@ The last row is the maps' own: where one side has more spots, those now show mor
   somebody had earlier. Counting that too would be a new rule; not built.
 - 27 matches are few: differences of a few points in the lower table can be chance.
 
+## The scorecard: 368 matches on this code (848aef910), 180 s each
+**All 20 limits hold.** Against the same matches on main's code (3ae98d856), mean difference with its 95 % range:
+
+| | main | now | difference |
+|---|---|---|---|
+| Kills a minute | 30.26 | 30.49 | +0.23 ± 0.33 |
+| Idle out of a fight | 6.84 % | 6.73 % | −0.11 ± 0.18 |
+| Frozen | 1.13 % | 1.08 % | −0.04 ± 0.06 |
+| Stuck moments a bot and minute | 1.26 | 1.26 | 0.00 ± 0.04 |
+
+192 of the 368 are the same in kills, deaths and searches. No mode's kills or idle time moved by more than its range. The tick can't be compared: the machine was
+busy with other work, and the 192 unchanged matches rose as much (3.36 to 4.61 ms) as the others (3.95 to 5.11 ms).
+
 ## Tests
-`pickupVariety.test.ts` (7; four failed before) and 29 other files that name pickups or sets: 509 tests, all passed. Not run yet: the 368
-matches of the scorecard, prepush.
+`pickupVariety.test.ts` (7; four failed before) and 29 other files that name pickups or sets: 509 tests, all passed. Not run yet:
+prepush.
