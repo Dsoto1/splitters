@@ -14,6 +14,7 @@ import { SURFACE_TYPES, type EffectsWorld, type SurfaceTypeId, type Vec3, type W
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { governedBits } from './frameGovernor.ts';
 import { MeshPool } from './meshPool.ts';
+import { hidesShading } from './shadingVeil.ts';
 import { mapLight, smokeTexture } from './smokeTexture.ts';
 import { HoleBook, PROP_HOLE_CAP, PROP_HOLED_MAX, holeLook } from './propHoles.ts';
 
@@ -736,7 +737,7 @@ export class ImpactVisuals {
     let mat = this.smokeMats.get(hex);
     if (mat) return mat;
     mat = new StandardMaterial(`smoke_${hex}`, this.scene);
-    this.smokeMats.set(hex, mat);
+    this.smokeMats.set(hex, hidesShading(mat));
     mat.disableLighting = true;
     mat.diffuseTexture = smokeTexture(this.scene);
     mat.useAlphaFromDiffuseTexture = true;
