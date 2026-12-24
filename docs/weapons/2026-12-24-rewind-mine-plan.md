@@ -127,3 +127,62 @@ In Hostage Rescue nothing is needed: hostages follow by distance, and stay behin
 ## Lane A has read step 2 (24 December, 17:19 UTC)
 It agrees; its points are written in above: the person who comes back, the memory emptied in `spawn`, places out of play, and the two mines and the flag's bar
 counted by the person (the combatant, as BT04-P's credit), never by the slot.
+
+## Steps 1 and 2 in today's code (24 December, 22:55 UTC)
+Read, not run: the gameplay round 1cb2bcc8d with DARTS-STRIKE d0f50a6a4 on it, the code this would start from. No code written.
+
+### The order inside one tick settles most flag cases by itself
+`Match.step` goes: everyone moves, vehicles, `stepProjectiles`, zones, `mode.step`, `stepOutOfBounds`, spawns, `recordHistory`.
+The mine acts in `stepProjectiles`, so after this tick's movement and before any flag is touched, taken or scored.
+- **F9, F10, F12d** need no code: the flag rules of the same tick already see the new place, and slot order decides nothing there.
+- **F1 to F3 agree with the memory.** A flag is taken in `mode.step`, and the memory is written after it. Triggered in tick N, the place read is the
+  end of tick N − 180. Taken in N − 180 or before: it was in hand at that place. So the test is `tick - since >= 180`.
+- **180 entries are enough:** entry `N % 180` still holds tick N − 180 when the mine reads it, and is overwritten at the end of the same tick.
+
+### Step 1: `sim/rewind.ts`, and four places in `match.ts`
+| Where | What |
+|---|---|
+| `Combatant` | `past?`: the memory. On the person, not in a list by slot, so away and back, and a bot taking over the body, keep it without a line of code: `setAway`, `comeBack` and `handToBot` all keep the same object |
+| beside `recordHistory()` in `step` | Writes for everyone alive. **Not inside it:** `recordHistory` is the shots' memory and goes by slot |
+| `spawn(c)` | Empties it, beside `c.float = undefined` |
+| a new `freeAt(c, past, i)` | The free place, below |
+
+An entry is x, y, z and health (four 32-bit numbers) and one byte: on foot, on the ground, swimming, stance. 180 entries come to about 3 kB a player.
+
+**A place counts as free when**, cheapest first:
+1. the byte says on foot, and standing on the ground or swimming. In a jump, on a ladder, a zipline or a canopy: skipped (R17);
+2. no other living player's body is within a body's width there, both sizes counted (R16). The physics query for movement leaves players out, so this is a loop of its own;
+3. `physics.headroom` there finds room. By its groups it sees walls, shut doors, foam, sandbags, fields, glass and vehicles' boxes. **R14 still needs its test for a rigid vehicle:** its driving hull is in no query, only its box is;
+4. there is still ground under the feet, by a short ray, unless swimming, which asks whether the water is still there;
+5. it is in play, by the out-of-play watch's own question (`standsInPlay`, or `inOpenWater`), not `inPlay` alone: that one would refuse places the watch lets people stand. "Not known yet" counts as in play, as it does there.
+
+Entries at the place just refused are skipped, so somebody who stood still for 3 s costs one look and not 180.
+
+**R12, two at once:** all places are read first. Then each is looked for with the *others who are leaving* left out of point 2, and with the places already chosen put in. Only when two
+people want places within a body's width of each other does somebody have to come second. That has to be a fixed rule: the one with the older place first, then the lower slot.
+
+**What moving sets:** `c.move` anew (place, no speed, stance, but stamina kept), and what belongs to the place left behind: `fallPeak`, `padFlight`, `reel`, `glider`, `float`, `outsideTicks`.
+Everything else stays, by R7 and R8: gun, reload, armour, burning, slowing. `returnSpot` is the nearest thing there is today, but it sets only `c.move`.
+
+**When it is on:** at the match's start if the weapon set, a pickup on the map or a class holds the mine. Later, from the first time somebody is handed one: `loadout`, `give`,
+a pickup, or a checkpoint's weapons. Today there are eight places that put a weapon in somebody's hands, no single one.
+
+### Step 2: `modes/ctf.ts`, `types.ts`, `forts.ts`, `bomb.ts`, `breakthrough.ts`
+| Where | What |
+|---|---|
+| `ModeLogic` (`types.ts`) | `rewound?(c, at)`: called once the new place is certain and before the player is moved. Never on a failed rewind, so M6 and F14 need nothing in the modes |
+| `FlagRt.since` | Set in `take`. `drop`, `sendHome` and `capture` need nothing: only a carried flag is asked |
+| `CtfMode.rewound` | Carried for less than 180 ticks: the person goes on the flag's bar, then `drop(f, at, slot)`, which already handles the void, lava, the return timer and the jetpack (F11, F13) |
+| `FlagRt.barred` | **A list, not one person:** the first carrier can still be standing there when a teammate takes the flag and steps on a second mine beside it |
+| `CtfMode.step` | After the carried flags have moved and before the touches: whoever is dead, gone or out of `touching(…, FLAG_TOUCH_RADIUS)` leaves the list. One line more in the touch loop, for taking only; sending one's own flag home isn't barred |
+| `reset`, `capture` | Empty the list. **Not `sendHome`:** a defender's touch goes through it, and F12e keeps the bar then |
+| `FortsMode` | Hands `rewound` on to its `ctf`, as it does `onKill` |
+| `BombMode`, `BreakthroughMode` | `action` of that slot is cleared. Both modes run after the mine in the tick, so a key still pressed starts a new plant from nothing, as settled |
+
+Step 2 has no caller in a match, so its 368 must come out identical. Step 1 costs nothing without a mine in the match; with one, its cost is measured, not guessed.
+
+### Three questions the reading raised
+1. **Crouched or prone in a low place** (for the lead). The plan asks for room for a *standing* body. Somebody who crawled through a duct for 3 s would then have no free place, and the mine fails.
+   I'd test the room in the stance they had there and put them back in it. Standing up afterwards already waits for headroom.
+2. **Swimming** (for the lead). "Ground under the feet" would skip water. I'd let it count while the water is still there: they were there, and can swim.
+3. **A bot's route after the jump** (mine, in step 3). `returnSpot` moves bots without telling their brain. I haven't checked how soon a bot notices that its route is 20 m away; that becomes a test.
