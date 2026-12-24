@@ -2,7 +2,7 @@
 # Everything a handover is checked for that needs no browser, in one go (a minute with nothing else running):
 #   check.sh <branch or sha> <folder> [--places <places.json>] [steps.json, its path in the repository] …
 # A checkout of its own with that branch's pieces, the common copy made there, the lists on top; then side by side (JOBS, 3): counts and
-# limits, the model files (kinds.ts), the 96 partitions, all ways against the common copy, the map check, the bots' traps, and with a
+# limits, the model files (kinds.ts), the 96 partitions (93 with Harlan Pryce's wide offices), all ways against the common copy, the map check, the bots' traps, and with a
 # places file (walks.ts) walks of a small, a usual and a large body and bodies let loose in its box. The scripts are this folder's, not
 # the branch's. Prints a page, what was checked and what failed first; the details stay in the folder. Ends with 1 if a check failed, or if
 # the lists gave no map. Draws and pictures: draws.sh.

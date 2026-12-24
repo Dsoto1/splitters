@@ -7,8 +7,9 @@ how fast a phone is.
 ## In short
 
 - **The counters on the team's page are right**, all of them, on all five stages.
-- **15 of the 96 double partitions don't stand on the common copy.** They go with Harlan Pryce's new middle (stage 3); decided: they go back
-  before it is placed.
+- **Of the 96 double partitions 93 stand from Harlan Pryce's new middle on, and 93 is right.** The other three would cut its wide offices in
+  two; the owner chose the offices (24 December). On the common copy of 7dede70d it was 81: I found 15 missing, and twelve are back
+  since `wip/campus-pieces` de656d9c. Before that hall it is 96.
 - **The counters fall, the cost doesn't.** 250 solid blocks fewer, but 855 solid boxes more in the physics, and about a quarter more
   draws on Low. The bots' floor and a tick of the match take the same time within the spread.
 - **Why it draws more: colours nobody counts.** Every colour of a piece is a model file of its own. The map goes from 154 files to 206 while
@@ -194,12 +195,17 @@ second floor.
 |---|---|---|---|
 | `0-today`, `1-front`, `2-chapel` | **96** | 0 | 0 |
 | `3-pryce`, `4-base` | **81** | 12 | 3 |
+| the same two with the pieces of `wip/campus-pieces` de656d9c, counted on 93b5b577 | **93** | 0 | 3 |
 
-All 15 are Harlan Pryce's: the old middle (`setpiece.hall_centre`) goes out as a whole, and its 18 walls with it.
+All 15 were Harlan Pryce's: the old middle (`setpiece.hall_centre`) goes out as a whole, and its 18 walls with it.
 
 - **Twelve** stood against the bays that stay: x -100 and -116, z -80.7 and -71.3, on three floors. One 6 cm wall is left of the two, so a
-  bullet loses less there than today.
-- **Three** stood inside the old middle, at (-108, -80.7) on three floors, both walls its own. Nothing stands there now.
+  bullet loses less there than today. They are back: same place, thickness and plaster.
+- **Three** stood inside the old middle, at (-108, -80.7) on three floors, both walls its own. Nothing stands there now, and nothing will: it is
+  one wide office a floor. The owner took that recommendation on 24 December, for this hall alone.
+
+`pairs.ts` and `check.sh` ask for just that: 96 on a copy without the new middle, and with it every pair but these three. One half of any other
+pair missing is a fault: tried on the finished copy with one wall hidden (92, says 1 MISSING).
 
 **Hiding the 96 would save nothing.** Tried on a copy: 96 fewer on the counter, and the same 13,441 boxes in the physics, which joins each
 pair already.
@@ -208,7 +214,7 @@ pair already.
 
 | CAPACITY.md | Counted here |
 |---|---|
-| "every partition standing" at every step | not from Harlan Pryce on: 81 of 96 |
+| "every partition standing" at every step | not from Harlan Pryce on: 81 of 96 then. That page now says 93, and so do I |
 | file 826, 839, 840 KB from stage 2 on | 814, 827, 828 KB. The other counts are the same; its table is older than the last lists |
 | 14,471 boxes joined on today's map | the same, but that number is the colliders, trees and rocks included; joined boxes are 13,441 |
 | 14,816 boxes before joining | 15,013. I don't know what it left out |
@@ -233,8 +239,8 @@ traps, walks of a small, a usual and a large body, and bodies let loose. For the
     { "places": { "hall": [8, 0, 60], "landing": [9.5, 0, 74] }, "box": { "x0": 4, "x1": 12, "y0": -4, "y1": 3, "z0": 36, "z1": 76 }, "home": "hall" }
 
 It ends with 1 if a part fails or the lists give no map, and its first lines name the commit, the lists, the candidate's content number and
-its own partitions. Shown on three cases: lists that give no map (stops, 1); the common copy itself (81 of 96, 1); the 18 missing walls put
-back for the test (96 of 96, nothing failed, 0). `headroom.mts` is Athletics' own; it says no to a 1.95 m doorway for the large body.
+its own partitions. Shown on three cases: lists that give no map (stops, 1); the common copy with the pieces of 7dede70d (81 of 96, 1); the 18
+missing walls put back for the test (96 of 96, nothing failed, 0). `headroom.mts` is Athletics' own; it says no to a 1.95 m doorway for the large body.
 
 ## Not proven
 

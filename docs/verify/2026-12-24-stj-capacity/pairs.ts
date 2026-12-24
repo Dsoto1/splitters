@@ -5,6 +5,10 @@
 // (draft-single-walls.json, never applied) names one of each pair: applied in memory only, to say which pairs it means.
 // A pair stands on a copy if both its blocks are there: same middle, size, turn and material, still solid, to 1 mm. With --list, a wall
 // that isn't is named with what stands nearest to its place instead (thin the same way, within 1 m): how far off, its size, its material.
+//
+// Three of the 96 need not stand once Harlan Pryce has its new middle: the wall at x -108, one pair a floor, between two cadets' rooms of today
+// that are one wide office there (the owner's choice for this hall alone, 24 December 2026). 93 is right from then on, 96 before it; any other
+// pair that is missing is a fault, and so are these three on a copy without that middle.
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 
@@ -13,6 +17,7 @@ const args = process.argv.slice(2);
 const list = args[0] === '--list' ? !!args.shift() : false;
 const [fromFile, heldFile, ...copies] = args as [string, string, ...string[]];
 type Wall = { id: string; at: number[]; size: number[]; lo: number[]; hi: number[]; key: string; material: string; where: string };
+const OFFICES = { piece: 'setpiece.barracks_centre', cell: [-13, -9], at: [-107.97, -80.71], floors: [0, 4, 8] }; // (the cell the middle stands in; the pairs' own place)
 const mm = (v: number) => Math.round(v * 1000) || 0;
 
 function walls(map: any, any = false): Wall[] {
@@ -75,8 +80,11 @@ for (const file of copies) {
   };
   const state = named.map(([a, b]) => Number(here.has(a.key)) + Number(here.has(b.key)));
   const n = (k: number) => state.filter((x) => x === k).length;
-  console.log(`${basename(file)}: ${n(2)} of ${named.length} pairs stand; ${n(1)} have one half, ${n(0)} neither; pairs back to back on this copy, old and new: ${pairsOf(walls(map)).length}`);
-  if (n(2) !== named.length) bad++;
-  if (list) named.forEach(([a, b], i) => { if (state[i] !== 2) console.log(`  ${state[i] === 1 ? 'one half' : 'neither '}  (${a.at.map((v) => v.toFixed(2)).join(', ')})  ${a.where.replace('setpiece.', '')} | ${b.where.replace('setpiece.', '')}${instead(a)}${instead(b)}`); });
+  const offices = (JSON.parse(readFileSync(file, 'utf8')).setPieces ?? []).some((p: any) => p.piece === OFFICES.piece && p.x === OFFICES.cell[0] && p.y === OFFICES.cell[1]);
+  const free = named.map(([a]) => offices && OFFICES.floors.some((y) => Math.hypot(a.at[0]! - OFFICES.at[0]!, a.at[1]! - y, a.at[2]! - OFFICES.at[1]!) < 0.1));
+  const missing = state.filter((x, i) => x !== 2 && !free[i]).length;
+  console.log(`${basename(file)}: ${n(2)} of ${named.length} pairs stand${offices ? `, ${named.length - OFFICES.floors.length} are asked for (Harlan Pryce's wide offices)` : ''}; ${missing ? `${missing} MISSING; ` : ''}${n(1)} have one half, ${n(0)} neither; pairs back to back on this copy, old and new: ${pairsOf(walls(map)).length}`);
+  if (missing) bad++;
+  if (list) named.forEach(([a, b], i) => { if (state[i] !== 2) console.log(`  ${free[i] ? 'the wide office, right so:' : state[i] === 1 ? 'one half' : 'neither '}  (${a.at.map((v) => v.toFixed(2)).join(', ')})  ${a.where.replace('setpiece.', '')} | ${b.where.replace('setpiece.', '')}${instead(a)}${instead(b)}`); });
 }
 process.exitCode = bad ? 1 : 0;
