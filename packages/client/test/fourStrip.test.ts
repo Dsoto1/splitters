@@ -91,12 +91,12 @@ describe('the strip for four, by mode', () => {
 });
 
 describe('what stays in each of the four views, and what is said once', () => {
-  function seat(mode: string, team: Faction | undefined, first: boolean, four = true) {
+  function seat(mode: string, team: Faction | undefined, first: boolean, compact = true) {
     const said: string[] = [];
     const alerts: string[] = [];
     let status = '';
     const hud = {
-      four, box: { append: () => {} }, waitLabel: '', useKey: () => 'F', team: () => team, hasTeam: () => true, name: (s: number | null) => `P${s}`,
+      compact, box: { append: () => {} }, waitLabel: '', useKey: () => 'F', team: () => team, hasTeam: () => true, name: (s: number | null) => `P${s}`,
       size: () => ({ w: 640, h: 360 }), showMessage: (t: string) => said.push(t), matchAlert: (t: string) => alerts.push(t),
       setModeScores: () => {}, setModeStatus: (h: string) => (status = h), setModeMarkers: () => {}, modeStatusBottom: () => 0,
     } as unknown as Hud;

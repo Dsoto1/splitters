@@ -27,4 +27,14 @@ describe('the map button', () => {
     expect(mapsHint({ mini: false, big: false }, true, 'M')).toBeNull();
     expect(mapsHint({ mini: true, big: false }, false, 'M')).toBeNull();
   });
+
+  it('two players: each one\'s minimap is up as they start, and the button steps the same way', () => {
+    const start = mapsAtStart(quarterView(2));
+    expect(start).toEqual({ mini: true, big: false });
+    const big = nextMaps(start, true);
+    expect(big).toEqual({ mini: false, big: true });
+    const none = nextMaps(big, true);
+    expect(none).toEqual({ mini: false, big: false });
+    expect(nextMaps(none, true)).toEqual(start);
+  });
 });
