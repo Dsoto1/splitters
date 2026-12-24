@@ -477,11 +477,12 @@ class App {
   private readonly frameErrors = new Set<string>();
 
   /** The menu (a route: routeGuard.ts; the menu has nowhere to go Back to, so its panel offers Retry only). */
-  showMenu(status = ''): Promise<void> {
-    return guardRoute((token) => this.showMenuNow(token, status), null);
+  /** `story`: back from a Story match, the menu opens on that sector's page. */
+  showMenu(status = '', story: string | null = null): Promise<void> {
+    return guardRoute((token) => this.showMenuNow(token, status, story), null);
   }
 
-  private async showMenuNow(token: number, status: string): Promise<void> {
+  private async showMenuNow(token: number, status: string, story: string | null = null): Promise<void> {
     // The post-match card's Edit a copy in MapMaker: MapMaker in place of the menu.
     const after = this.afterMatch;
     this.afterMatch = null;
@@ -510,7 +511,7 @@ class App {
     // Out of MapMaker: a reload from here is the menu's.
     forgetEditorMap();
     this.editor?.hide();
-    this.front!.show(status);
+    this.front!.show(status, story);
   }
 
   /**
@@ -869,7 +870,7 @@ class App {
         this.chain = null;
         this.rotation = new MapRotation();
         this.botSet = null;
-        void this.showMenu(reason ?? '');
+        void this.showMenu(reason ?? '', this.storyRun?.owner ?? null);
       },
     });
   }

@@ -773,13 +773,15 @@ export class FrontEnd {
     this.status.classList.toggle('note', menuStatusKind(text) === 'note');
   }
 
-  show(status = ''): void {
+  /** The menu, on its main page; `story`: back from a Story match, on that sector's page with its next mission in focus. */
+  show(status = '', story: string | null = null): void {
     this.pause = null;
     this.root.hidden = false;
     this.setStatus(status || this.notice || '');
     this.notice = null;
     this.previewed = null;
     this.scene.setLook(this.look);
+    if (story) return this.openStory(story);
     this.go(this.screen === 'characters' || this.screen === 'armory' ? this.screen : 'home');
   }
 
@@ -1360,11 +1362,26 @@ export class FrontEnd {
     return u ? unlockHint(u, this.mapName, myUnlockProgress()) : null;
   }
 
-  private openStory(): void {
-    this.storyOpen = null;
+  /** Story's list of sectors; `owner`: that sector's page, its next mission's button in focus (back from a match). */
+  private openStory(owner: string | null = null): void {
+    this.storyOpen = owner;
     this.go('story');
+    const focus = () => {
+      const id = owner && this.storyOpen === owner && this.screen === 'story' && !this.root.hidden ? storyMod?.missionFocus(CAMPAIGN, myStoryProgress(), owner) : null;
+      if (id) this.body.querySelector<HTMLButtonElement>(`#${CSS.escape(id)}`)?.focus({ preventScroll: false });
+    };
+    // (Its page's code may still be on its way: storyPage draws it in a moment later.)
+    if (owner) void warmStory().then(focus, () => undefined);
     // Signed in: the account's progress joins this device's, then the database redraws.
-    void syncStoryProgress().then(() => !this.root.hidden && this.screen === 'story' && this.go('story'));
+    void syncStoryProgress().then(() => {
+      if (this.root.hidden || this.screen !== 'story') return;
+      // (The button in focus keeps it.)
+      const at = owner && this.body.contains(document.activeElement) ? document.activeElement!.id : '';
+      this.go('story');
+      const same = at ? document.getElementById(at) : null;
+      if (same) same.focus({ preventScroll: true });
+      else focus();
+    });
   }
 
   private story(): HTMLElement {
@@ -4686,6 +4703,8 @@ export class FrontEnd {
     const padRows: [string, string][] = [
       ['Move / look', 'Left stick / right stick'],
       ['Fire / aim', 'RT / LT'],
+      ['Second trigger (while aiming): grenade, both barrels…', 'LT + D-pad down'],
+      ['Fire mode (on foot)', 'Hold R3'],
       ['Jump / crouch (tap) / prone (hold)', 'A / B / hold B'],
       ['Reload · plant a shield as cover / next weapon', 'X / Y'],
       ['Previous / next weapon', 'D-pad left / right'],
@@ -4698,7 +4717,8 @@ export class FrontEnd {
       ['Pause menu (Menu again, or B, resumes)', 'Menu'],
       ['Scoreboard (while held)', 'View'],
       ['Whole map (a quick tap)', 'View'],
-      ['Third person / vehicle camera', 'R3'],
+      ['Third person / vehicle camera', 'Tap R3'],
+      ['Respawn / class screen (not while aiming)', 'D-pad down'],
     ];
     const bindingList = (rows: [string, string][]) => el('div', { class: 'controls' }, ...rows.map(([a, k]) => el('div', {}, el('span', { textContent: a }), kbd(k))));
     // Phones and tablets (game/touchControls.ts).
@@ -4708,6 +4728,8 @@ export class FrontEnd {
       ['Look', 'Drag anywhere off the buttons'],
       ['Fire (drag it to aim while firing)', 'Fire'],
       ['Aim down sights (hold or toggle: Aim above)', 'Aim'],
+      ['Second trigger (drag it to aim; on guns that have one)', 'Grenade · Blast · Both…'],
+      ['Fire mode (a gun with more than one)', 'Tap the ammo panel'],
       ['Quick melee · reload · use · throw (Reload, Use and Throw show when they can act)', 'Melee · Reload · Use · Throw'],
       ['Dodge-step · crouched or sprinting: combat roll', 'Dodge'],
       ['Weapon wheel', 'Weapons'],
