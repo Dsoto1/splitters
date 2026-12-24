@@ -214,6 +214,20 @@ index a35d9591c4..8ea0364dd0 100644
 +        {"kind":"prop","model":"kit.sign.honours","position":[0.0,1.0,1.97],"yaw":3.141593,"scale":1,"variant":0,"unbreakable":true,"when":{"south":"officers"}},
 +        {"kind":"prop","model":"kit.school.wall","position":[-1.2,0.0,-3.1],"yaw":0.0,"scale":1,"variant":4,"unbreakable":true,"when":{"south":"officers"}}
        ],
+diff --git a/packages/shared/test/setPieceLighter.test.ts b/packages/shared/test/setPieceLighter.test.ts
+index b6c249a0f0..f9c3be491f 100644
+--- a/packages/shared/test/setPieceLighter.test.ts
++++ b/packages/shared/test/setPieceLighter.test.ts
+@@ -121,4 +121,7 @@
+       const def = library.pieces.get(piece)!;
+-      const added = def.parts.slice(parts);
+-      expect(added.map((p) => (p.kind === 'prop' ? `${p.model} or ${p.mirrorModel}` : p.kind === 'tile' ? p.tile : p.kind)).filter((k) => k !== 'kit.room.cadet or kit.room.cadet_mirrored' && k !== 'core.room_pair')).toEqual([]);
++      const lighter = def.parts.map((p) => (p.kind === 'prop' ? p.model === 'kit.room.cadet' && p.mirrorModel === 'kit.room.cadet_mirrored' : p.kind === 'tile' && p.tile === 'core.room_pair'));
++      const added = lighter.filter(Boolean).length;
++      expect(added).toBeGreaterThan(0);
++      // (What a later choice brings stands behind those.)
++      expect(lighter.slice(parts, parts + added)).toEqual(Array(added).fill(true));
+       for (const p of def.parts.slice(0, parts)) expect(p.kind === 'prop' ? p.model : p.kind === 'tile' ? p.tile : '').not.toMatch(/kit\.room\.cadet|core\.room_pair/);
 diff --git a/packages/shared/test/setPieceSouthRoom.test.ts b/packages/shared/test/setPieceSouthRoom.test.ts
 new file mode 100644
 index 0000000000..1dc67cd124
