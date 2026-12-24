@@ -60,14 +60,15 @@ const near = (p: { x: number; y: number; z: number } | null, q: { x: number; y: 
 };
 
 describe("a mounted gun fires from its own barrel", () => {
-  it('the MG turret: round, flash and light at the end of its barrel, wherever it is turned', () => {
+  it('the MG turret: round and flash at the end of its barrel, the light just inside it, wherever it is turned', () => {
     for (const [yaw, aim] of [[0, 0], [0.4, 1.2], [2.5, -1.4]] as const) {
       const g = manned('turret_mg', 0, yaw, aim);
       const end = ahead(yaw + aim, 2.16, 1.14);
       near(g.view.muzzleOf(4), end);
       g.shoot();
       near(g.flash.position, end);
-      near(g.lights[0]!, end);
+      // (A hand's breadth inside the barrel: at its mouth it burnt the metal white.)
+      near(g.lights[0]!, ahead(yaw + aim, 2.01, 1.14));
     }
   });
 

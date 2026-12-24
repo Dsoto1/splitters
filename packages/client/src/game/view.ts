@@ -411,6 +411,9 @@ interface GunFx {
   flashRig?: MuzzleFlashRig;
 }
 
+/** Where a mounted gun's flash light sits, from its barrel's end (m, along the barrel). */
+const MOUNT_LIGHT_BACK = new Vector3(0, 0, -0.15);
+
 /** The muzzle a character's shots leave: the mounted gun's they are at, else the gun's in their hand. */
 const firingMuzzle = (g: GunFx | undefined) => g?.mounted ?? g?.muzzle;
 
@@ -3514,7 +3517,9 @@ export class GameView {
     const mult = reduceFlashing() ? Math.min(1, fm) : fm;
     // Its light on the walls and faces round it (flashLights.ts), from the gun's muzzle.
     const from = firingMuzzle(set);
-    if (from) this.flashLights.muzzle(`p${slot}${set === a ? '' : 'b'}`, this.muzzleAt(from), Math.min(1, mult));
+    // (A mounted gun's from a little inside its barrel: right at its wide mouth the light burnt the metal white.)
+    const lamp = set.mounted ? { node: set.mounted.node, local: set.mounted.local.add(MOUNT_LIGHT_BACK) } : from;
+    if (lamp) this.flashLights.muzzle(`p${slot}${set === a ? '' : 'b'}`, this.muzzleAt(lamp), Math.min(1, mult));
     const fx = barrel ? { id: barrel.flash.effect, scale: barrel.flash.scale ?? 0.2 } : def ? muzzleEffectFor(def) : null;
     if (barrel?.smoke && set.muzzle) {
       // The cloud hangs where they fired, rolling out along the barrel.
