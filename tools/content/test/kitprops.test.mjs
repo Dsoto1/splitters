@@ -22,7 +22,7 @@ describe('kit-prop generator', () => {
 
   it('the content is valid', () => {
     expect(problems).toEqual([]);
-    expect(families.map((f) => f.id).sort()).toEqual(['kit.appliance.freezer_chest', 'kit.appliance.freezer_upright', 'kit.appliance.fridge', 'kit.appliance.stove', 'kit.appliance.washer', 'kit.barrier.bollard', 'kit.barrier.concrete', 'kit.barrier.hazard_block', 'kit.barrier.jersey_hazard', 'kit.barrier.water', 'kit.bed.bunk', 'kit.bed.bunk_chest', 'kit.bed.double', 'kit.bin.waste', 'kit.board.chalk', 'kit.board.flags', 'kit.board.notice', 'kit.board.pennants', 'kit.board.screen', 'kit.bookcase.double', 'kit.bookcase.double_tall', 'kit.bookcase.press', 'kit.bookcase.press_tall', 'kit.bookcase.tall', 'kit.bookcase.wide', 'kit.booth.guard_post', 'kit.box.carton', 'kit.cabinet.closet', 'kit.cabinet.closet_front', 'kit.cabinet.closet_front_pair', 'kit.cabinet.kitchen', 'kit.cabinet.media', 'kit.cabinet.mirror_wall', 'kit.cabinet.organ', 'kit.cabinet.sink_mirror', 'kit.cabinet.trophy', 'kit.console.panel', 'kit.container.dry_50', 'kit.container.dry_57', 'kit.container.dry_58', 'kit.container.open_doors', 'kit.container.shipping', 'kit.container.shipping_40', 'kit.container.site_office', 'kit.conveyor.belt', 'kit.crate.ammo_ww2', 'kit.crate.army', 'kit.crate.bin', 'kit.crate.cargo', 'kit.crate.cargo_cube', 'kit.crate.cargo_low', 'kit.crate.cargo_stack', 'kit.crate.factory', 'kit.crate.factory_long', 'kit.crate.framed', 'kit.crate.wood', 'kit.crate.wood_long', 'kit.dome.arch_2way', 'kit.dome.arch_3way', 'kit.dome.arch_4way', 'kit.dome.cap', 'kit.dome.closed_12', 'kit.dome.closed_8', 'kit.dome.drum_arch', 'kit.dome.drum_solid', 'kit.dome.drum_window', 'kit.dome.hall_12', 'kit.dome.hall_8', 'kit.dome.hall_ruin_12', 'kit.dome.panel_12', 'kit.dome.panel_12_broken', 'kit.dome.panel_12_window', 'kit.dome.panel_4', 'kit.dome.panel_4_broken', 'kit.dome.panel_4_window', 'kit.dome.panel_6', 'kit.dome.panel_6_broken', 'kit.dome.panel_6_window', 'kit.dome.panel_8', 'kit.dome.panel_8_broken', 'kit.dome.panel_8_window', 'kit.dome.ruin_12', 'kit.dome.ruin_8', 'kit.dome.trim_bottom', 'kit.dome.trim_middle', 'kit.dome.trim_top', 'kit.dome.whole_12', 'kit.dome.whole_8', 'kit.door.arched_leaves', 'kit.door.oak', 'kit.door.oak_ajar', 'kit.door.oak_open', 'kit.door.oak_slim', 'kit.door.oak_slim_ajar', 'kit.door.oak_slim_open', 'kit.door.oak_slim_open_pair', 'kit.door.oak_slim_open_pair_left', 'kit.door.painted', 'kit.door.painted_open', 'kit.door.walk_in', 'kit.drum.steel', 'kit.drum.steel_open', 'kit.fence.board', 'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.iron', 'kit.fence.iron_broken', 'kit.fence.palisade', 'kit.fence.rail', 'kit.fence.site_panel', 'kit.fence.stair_rail', 'kit.fence.town', 'kit.hopper.round', 'kit.hopper.tall', 'kit.lamp.chandelier_bowl', 'kit.lamp.lantern_hanging', 'kit.lamp.post_banner', 'kit.library.globe', 'kit.library.rug', 'kit.library.runner', 'kit.machine.cog', 'kit.machine.heavy', 'kit.machine.lever', 'kit.machine.piston', 'kit.machine.scanner', 'kit.machine.window', 'kit.monument.bell_stand', 'kit.monument.bird', 'kit.monument.cairn', 'kit.monument.cairn_arch', 'kit.monument.chain_posts', 'kit.monument.island_bed', 'kit.monument.marker', 'kit.pipe.coolant', 'kit.pipe.glass', 'kit.pipe.junction', 'kit.pipe.riser', 'kit.pipe.valve', 'kit.roof.cone', 'kit.roof.gable_swept', 'kit.roof.hip_round', 'kit.roof.ridge_bay', 'kit.roof.spire_faceted', 'kit.roof.spire_round', 'kit.roof.timber_bay', 'kit.roof.truss_bay', 'kit.roof.vault_bay', 'kit.seat.bench', 'kit.seat.bench_stone', 'kit.seat.bleacher', 'kit.seat.chair', 'kit.seat.chair_cushion', 'kit.seat.office', 'kit.seat.pew', 'kit.seat.pew_rows', 'kit.shelf.end', 'kit.shelf.gondola', 'kit.shelf.gondola_snack', 'kit.shelf.wall', 'kit.shop.awning', 'kit.shop.bakery_stand', 'kit.shop.bottle_return', 'kit.shop.cart', 'kit.shop.checkout', 'kit.shop.drink_station', 'kit.shop.produce_stand', 'kit.shop.serving_line', 'kit.sign.clock_face', 'kit.sign.cone', 'kit.sign.cone_slim', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.honours', 'kit.sign.warning', 'kit.sofa.armchair', 'kit.sofa.corner', 'kit.sofa.two_seat', 'kit.spool.cable', 'kit.sport.court_lines', 'kit.sport.court_sand', 'kit.sport.fittings', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes', 'kit.sport.volleyball_net', 'kit.stall.counter', 'kit.stall.market', 'kit.street.bike_rack', 'kit.street.bus_stop', 'kit.street.mailbox', 'kit.street.newsbox', 'kit.table.altar', 'kit.table.console', 'kit.table.desk', 'kit.table.desk_hutch', 'kit.table.desk_hutch_pair', 'kit.table.dining', 'kit.table.lectern', 'kit.table.mess', 'kit.table.mess_small', 'kit.table.round', 'kit.table.school_desks', 'kit.table.school_desks_three_left', 'kit.table.school_desks_three_right', 'kit.table.workbench', 'kit.tool.anvil', 'kit.wall.arcade', 'kit.wall.arch_parabola', 'kit.wall.fieldstone', 'kit.wall.fieldstone_short', 'kit.wall.fireplace', 'kit.wall.panel_window', 'kit.wall.pier', 'kit.wall.pier_lamp', 'kit.wall.stone', 'kit.wall.stone_broken', 'kit.window.great', 'kit.window.great_front', 'kit.window.leaded', 'kit.window.leaded_band', 'kit.window.rose', 'kit.window.stained']);
+    expect(families.map((f) => f.id).sort()).toEqual(['kit.appliance.freezer_chest', 'kit.appliance.freezer_upright', 'kit.appliance.fridge', 'kit.appliance.stove', 'kit.appliance.washer', 'kit.barrier.bollard', 'kit.barrier.concrete', 'kit.barrier.hazard_block', 'kit.barrier.jersey_hazard', 'kit.barrier.water', 'kit.bed.bunk', 'kit.bed.bunk_chest', 'kit.bed.double', 'kit.bin.waste', 'kit.board.chalk', 'kit.board.flags', 'kit.board.notice', 'kit.board.pennants', 'kit.board.screen', 'kit.bookcase.double', 'kit.bookcase.double_tall', 'kit.bookcase.press', 'kit.bookcase.press_tall', 'kit.bookcase.tall', 'kit.bookcase.wide', 'kit.booth.guard_post', 'kit.box.carton', 'kit.cabinet.closet', 'kit.cabinet.closet_front', 'kit.cabinet.closet_front_pair', 'kit.cabinet.kitchen', 'kit.cabinet.media', 'kit.cabinet.mirror_wall', 'kit.cabinet.organ', 'kit.cabinet.sink_mirror', 'kit.cabinet.trophy', 'kit.console.panel', 'kit.container.dry_50', 'kit.container.dry_57', 'kit.container.dry_58', 'kit.container.open_doors', 'kit.container.shipping', 'kit.container.shipping_40', 'kit.container.site_office', 'kit.conveyor.belt', 'kit.crate.ammo_ww2', 'kit.crate.army', 'kit.crate.bin', 'kit.crate.cargo', 'kit.crate.cargo_cube', 'kit.crate.cargo_low', 'kit.crate.cargo_stack', 'kit.crate.factory', 'kit.crate.factory_long', 'kit.crate.framed', 'kit.crate.wood', 'kit.crate.wood_long', 'kit.dome.arch_2way', 'kit.dome.arch_3way', 'kit.dome.arch_4way', 'kit.dome.cap', 'kit.dome.closed_12', 'kit.dome.closed_8', 'kit.dome.drum_arch', 'kit.dome.drum_solid', 'kit.dome.drum_window', 'kit.dome.hall_12', 'kit.dome.hall_8', 'kit.dome.hall_ruin_12', 'kit.dome.panel_12', 'kit.dome.panel_12_broken', 'kit.dome.panel_12_window', 'kit.dome.panel_4', 'kit.dome.panel_4_broken', 'kit.dome.panel_4_window', 'kit.dome.panel_6', 'kit.dome.panel_6_broken', 'kit.dome.panel_6_window', 'kit.dome.panel_8', 'kit.dome.panel_8_broken', 'kit.dome.panel_8_window', 'kit.dome.ruin_12', 'kit.dome.ruin_8', 'kit.dome.trim_bottom', 'kit.dome.trim_middle', 'kit.dome.trim_top', 'kit.dome.whole_12', 'kit.dome.whole_8', 'kit.door.arched_leaves', 'kit.door.oak', 'kit.door.oak_ajar', 'kit.door.oak_open', 'kit.door.oak_slim', 'kit.door.oak_slim_ajar', 'kit.door.oak_slim_open', 'kit.door.oak_slim_open_pair', 'kit.door.oak_slim_open_pair_left', 'kit.door.painted', 'kit.door.painted_open', 'kit.door.walk_in', 'kit.drum.steel', 'kit.drum.steel_open', 'kit.fence.board', 'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.iron', 'kit.fence.iron_broken', 'kit.fence.palisade', 'kit.fence.rail', 'kit.fence.site_panel', 'kit.fence.stair_rail', 'kit.fence.town', 'kit.hopper.round', 'kit.hopper.tall', 'kit.lamp.chandelier_bowl', 'kit.lamp.lantern_hanging', 'kit.lamp.post_banner', 'kit.library.globe', 'kit.library.rug', 'kit.library.runner', 'kit.machine.cog', 'kit.machine.heavy', 'kit.machine.lever', 'kit.machine.piston', 'kit.machine.scanner', 'kit.machine.window', 'kit.monument.bell_stand', 'kit.monument.bird', 'kit.monument.cairn', 'kit.monument.cairn_arch', 'kit.monument.chain_posts', 'kit.monument.island_bed', 'kit.monument.marker', 'kit.pipe.coolant', 'kit.pipe.glass', 'kit.pipe.junction', 'kit.pipe.riser', 'kit.pipe.valve', 'kit.plant.potted', 'kit.roof.cone', 'kit.roof.gable_swept', 'kit.roof.hip_round', 'kit.roof.ridge_bay', 'kit.roof.spire_faceted', 'kit.roof.spire_round', 'kit.roof.timber_bay', 'kit.roof.truss_bay', 'kit.roof.vault_bay', 'kit.room.cadet', 'kit.room.cadet_mirrored', 'kit.school.cabinet', 'kit.school.pictures', 'kit.school.table', 'kit.school.wall', 'kit.seat.bench', 'kit.seat.bench_stone', 'kit.seat.bleacher', 'kit.seat.chair', 'kit.seat.chair_cushion', 'kit.seat.office', 'kit.seat.pew', 'kit.seat.pew_pair', 'kit.seat.pew_pair_long', 'kit.seat.pew_rows', 'kit.shelf.end', 'kit.shelf.gondola', 'kit.shelf.gondola_snack', 'kit.shelf.wall', 'kit.shop.awning', 'kit.shop.bakery_stand', 'kit.shop.bottle_return', 'kit.shop.cart', 'kit.shop.checkout', 'kit.shop.drink_station', 'kit.shop.produce_stand', 'kit.shop.serving_line', 'kit.sign.clock_face', 'kit.sign.cone', 'kit.sign.cone_slim', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.honours', 'kit.sign.warning', 'kit.sofa.armchair', 'kit.sofa.corner', 'kit.sofa.two_seat', 'kit.spool.cable', 'kit.sport.court_lines', 'kit.sport.court_sand', 'kit.sport.fittings', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes', 'kit.sport.volleyball_net', 'kit.stall.counter', 'kit.stall.market', 'kit.street.bike_rack', 'kit.street.bus_stop', 'kit.street.mailbox', 'kit.street.newsbox', 'kit.table.altar', 'kit.table.console', 'kit.table.desk', 'kit.table.desk_hutch', 'kit.table.desk_hutch_pair', 'kit.table.dining', 'kit.table.lectern', 'kit.table.mess', 'kit.table.mess_small', 'kit.table.round', 'kit.table.school_desks', 'kit.table.school_desks_three_left', 'kit.table.school_desks_three_right', 'kit.table.workbench', 'kit.tool.anvil', 'kit.wall.arcade', 'kit.wall.arch_parabola', 'kit.wall.fieldstone', 'kit.wall.fieldstone_short', 'kit.wall.fireplace', 'kit.wall.panel_window', 'kit.wall.pier', 'kit.wall.pier_lamp', 'kit.wall.stone', 'kit.wall.stone_broken', 'kit.window.great', 'kit.window.great_front', 'kit.window.leaded', 'kit.window.leaded_band', 'kit.window.rose', 'kit.window.stained']);
   });
 
   // Two whole builds: about 13 s each alone (the far looks remake each baked level from its kept plan), several times
@@ -332,8 +332,71 @@ describe('kit-prop generator', () => {
     expect(hip.size[0]).toBe(bay.size[0]);
   });
 
+  // (St. Jasper's offices, 2026-12-24: wood grain ran over the officers' faces, and on a white wall the board's near-black portrait was a hole.)
+  it('painted canvas carries no wood grain, and the Honours Board has a sitter one can make out', () => {
+    for (const id of ['kit.school.wall', 'kit.school.pictures']) expect(families.find((f) => f.id === id).detail, id).toBe('fabric');
+    const f = families.find((x) => x.id === 'kit.sign.honours');
+    expect(f.variants.map((v) => v.name)).toEqual(['bronze', 'officer']);
+    const [bronze, officer] = f.variants.map((v) => f.lods.map((_, level) => KINDS.honours(v.seed, f.size, f.generator, v.look, level)));
+    // Its canvas: the corners in the middle, facing the room. How far apart they read the detail picture (m), and their darkest and lightest tone.
+    const middle = (m) => {
+      const at = Array.from({ length: m.P.length / 3 }, (_, i) => i).filter((i) => Math.abs(m.P[i * 3]) < 0.3201 && m.P[i * 3 + 1] > 0.3 && m.P[i * 3 + 1] < 1.3 && m.N[i * 3 + 2] > 0.9 && m.P[i * 3 + 2] > 0.031 && Math.abs(m.P[i * 3 + 2] - 0.044) > 1e-6);
+      const tone = at.map((i) => 0.2126 * m.C[i * 3] + 0.7152 * m.C[i * 3 + 1] + 0.0722 * m.C[i * 3 + 2]);
+      const reads = m.detail ? [0, 1].map((a) => Math.max(...at.map((i) => m.detail[i * 2 + a])) - Math.min(...at.map((i) => m.detail[i * 2 + a]))) : null;
+      return { corners: at.length, tones: Math.max(...tone) - Math.min(...tone), reads };
+    };
+    for (const level of [0, 1]) {
+      expect(middle(bronze[level]).reads, 'the first variant is as it was').toBeNull();
+      expect(Math.max(...middle(officer[level]).reads), `level ${level}: the canvas reads one spot of the picture`).toBeLessThan(0.02);
+      expect(officer[level].detail.length).toBe((officer[level].P.length / 3) * 2);
+      expect(middle(bronze[level]).tones, 'a figure as dark as its ground').toBeLessThan(0.05);
+      expect(middle(officer[level]).tones).toBeGreaterThan(0.3);
+    }
+  });
+
   it('never uses Math.random (seeded streams only)', () => {
     const dir = join(ROOT, 'tools/content/kit');
     for (const f of [...readdirSync(dir).map((x) => join(dir, x)), join(ROOT, 'tools/content/kitprops.mjs')]) expect(readFileSync(f, 'utf8'), f).not.toMatch(/Math\.random/);
+  });
+
+  it('a set is its pieces, each where its place says, at every level; and it takes only pieces it can hold', () => {
+    const raw = () => structuredClone(content);
+    const sets = families.filter((f) => f.generator.kind === 'set');
+    expect(sets.map((f) => f.id)).toEqual(['kit.room.cadet', 'kit.room.cadet_mirrored']);
+    for (const f of sets) {
+      for (const v of f.variants) {
+        f.lods.forEach((_, level) => {
+          const m = KINDS.set(v.seed, f.size, { ...f.generator, ...v.set }, v.look, level);
+          const own = v.set.parts.map((p) => p.levels[Math.min(level, p.levels.length - 1)]);
+          expect(m.triangles, `${f.id}#${v.name} level ${level}`).toBe(own.reduce((n, p) => n + p.triangles, 0));
+          expect(m.detail.length, `${f.id}#${v.name} level ${level}: a place in the detail picture for every corner`).toBe((m.P.length / 3) * 2);
+        });
+        // (A mirrored bay's room: the same pieces, the other way round.)
+        const twin = sets.find((x) => x !== f).variants.find((x) => x.index === v.index);
+        expect(v.set.of.map((p) => [p.prop, p.variant, p.at[0] || 0, p.at[1], p.at[2]])).toEqual(twin.set.of.map((p) => [p.prop, p.variant, -p.at[0] || 0, p.at[1], p.at[2]]));
+      }
+    }
+    const refused = (change) => {
+      const c = raw();
+      change(c.types.find((x) => x.data.type === 'room').data.props[0].variants[0].set);
+      return validate(c).problems.join('; ');
+    };
+    expect(refused((s) => s.of.pop() && s.of.pop())).toMatch(/of/);
+    expect(refused((s) => (s.of[0].prop = 'kit.bed.none'))).toMatch(/no kit family kit\.bed\.none/);
+    expect(refused((s) => (s.of[0].variant = 99))).toMatch(/has no variant 99/);
+    expect(refused((s) => (s.of[0].prop = 'kit.room.cadet_mirrored'))).toMatch(/is a set itself/);
+    expect(refused((s) => (s.of[0] = { prop: 'kit.cabinet.sink_mirror', variant: 0, at: [0, 0, 0] }))).toMatch(/one material a model/);
+    expect(refused((s) => (s.of[0].height = 1))).toMatch(/height/);
+    // The bunk breaks as a prop of its own (its places in the dorm pieces keep it whole), the set never: it says so.
+    const word = (change) => {
+      const c = raw();
+      change(c.types.flatMap((x) => x.data.props).find((p) => p.id === 'kit.room.cadet'), c.types.flatMap((x) => x.data.props));
+      return validate(c).problems.join('; ');
+    };
+    expect(word(() => {})).toBe('');
+    expect(word((f) => delete f.unbreakable)).toMatch(/kit\.bed\.bunk_chest can be shot to pieces, the set can't/);
+    expect(word((f) => (f.breakable = { health: 70, debris: '#8a5a32' }))).toMatch(/"unbreakable" is the word of a set/);
+    expect(word((_, all) => (all.find((p) => p.id === 'kit.bed.bunk').unbreakable = true))).toMatch(/"unbreakable" is the word of a set/);
+    expect(word((_, all) => delete all.find((p) => p.id === 'kit.bed.bunk_chest').breakable)).toMatch(/none of its pieces breaks/);
   });
 });

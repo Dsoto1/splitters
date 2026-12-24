@@ -37,7 +37,9 @@
     "table",
     "tool",
     "wall",
-    "library"
+    "library",
+    "school",
+    "plant"
   ],
   "pack": {
     "id": "tiletrigger-kitprops",
@@ -50,7 +52,8 @@
   "budgets": {
     "maxBytes": 140000,
     "maxBytesByKind": {
-      "container": 320000
+      "container": 320000,
+      "set": 200000
     },
     "triangles": {
       "crate": [
@@ -678,6 +681,11 @@
         200,
         110
       ],
+      "set": [
+        1600,
+        720,
+        240
+      ],
       "sinkmirror": [
         300,
         160,
@@ -691,6 +699,11 @@
         2400,
         900,
         400
+      ],
+      "schoolfittings": [
+        2000,
+        1000,
+        260
       ],
       "plankcrate": [
         3400,
@@ -721,6 +734,11 @@
         1800,
         400,
         100
+      ],
+      "potted": [
+        1100,
+        360,
+        140
       ]
     }
   },

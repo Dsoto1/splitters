@@ -614,6 +614,116 @@
       ]
     },
     {
+      "id": "kit.seat.pew_pair",
+      "displayName": "Pew Pair (room to walk)",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (the campus chapel, pews one can walk between): two Pews in rows 1.8 m apart as one prop, 1.18 m clear between them, so every body size walks along the row; the front row at +z. Set the next pair 3.6 m behind for rows of four; leave 2.1 m or more for a cross way, which bots need. Collides as the two pews' boxes (bounds within)."
+      },
+      "size": [
+        3.6,
+        1.0,
+        2.7
+      ],
+      "bounds": "within",
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "pew",
+        "rows": 2,
+        "pitch": 1.8
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 16
+        },
+        {
+          "distance": 45
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "dark",
+          "seed": 31025,
+          "look": {
+            "wood": "#4a2e1c",
+            "jitter": 0.06,
+            "grime": 0.15
+          }
+        },
+        {
+          "index": 1,
+          "name": "oak",
+          "seed": 31026,
+          "look": {
+            "wood": "#8a6037",
+            "jitter": 0.06,
+            "grime": 0.15
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.seat.pew_pair_long",
+      "displayName": "Long Pew Pair (room to walk)",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (the campus chapel, pews one can walk between): the Pew Pair twice as long, with a board in the middle: two rows 7.2 m long and 1.8 m apart as one prop, 1.18 m clear between them, the front row at +z. Collides as the two pews' boxes (bounds within)."
+      },
+      "size": [
+        7.2,
+        1.0,
+        2.7
+      ],
+      "bounds": "within",
+      "surface": "wood",
+      "detail": "wood",
+      "generator": {
+        "kind": "pew",
+        "rows": 2,
+        "pitch": 1.8
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 16
+        },
+        {
+          "distance": 45
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "dark",
+          "seed": 31027,
+          "look": {
+            "wood": "#4a2e1c",
+            "jitter": 0.06,
+            "grime": 0.15
+          }
+        },
+        {
+          "index": 1,
+          "name": "oak",
+          "seed": 31028,
+          "look": {
+            "wood": "#8a6037",
+            "jitter": 0.06,
+            "grime": 0.15
+          }
+        }
+      ]
+    },
+    {
       "id": "kit.seat.bleacher",
       "displayName": "Bleachers",
       "category": "Furniture",

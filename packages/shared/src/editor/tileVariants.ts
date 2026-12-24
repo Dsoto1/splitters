@@ -39,6 +39,9 @@ export interface TileOptionState {
  */
 export const isTileOptionTwin = (def: TileDefinition | undefined): boolean => !!def?.optionOf || (!!def?.familyOf && def.familyOf.base !== def.id);
 
+/** Whether MapMaker offers a tile by itself: not one that another tile's option or family reaches, nor one marked `unlisted`. */
+export const isListedTile = (def: TileDefinition | undefined): boolean => !!def && !def.unlisted && !isTileOptionTwin(def);
+
 /** The options a tile has (as the plain tile or as one with an option on). */
 export function tileOptionsOf(tile: string, catalog: TileCatalog = coreCatalog): TileOptionState[] {
   const def = catalog.get(tile);
