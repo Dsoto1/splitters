@@ -15,6 +15,12 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 ## Ended (on main since 01:09 UTC 12-24, 9f8429ea40). Claim (2026-12-24 00:16 UTC, lane B's lead): the vote test's hold on the clock and the shelf moment's comparison (tests only)
 - Branch `wip/fix-vote-hold` 125754177, on the kit's red check commit 10b693b0f. Files: `e2e/run.mjs` (`holdPause`, new, `endWithVote`, `winnerOnBoard`, `cardAboveVote`, `intermissionvoteFlow`; `stillDiff` and `shelfFade`), docs/FLAKES.md, two sentences of docs/LOOK.md. No game code, no limit changed. Lands with the chapel's seven pieces.
 
+## Claim (2026-12-24 11:48 UTC, lane B core-feel session, by the lead): PARKED-CREEP, an empty buggy rolls away on a gentle slope
+
+- Branch `wip/fix-parked-creep` from main ff4c4b8e1. Files: `packages/shared/src/sim/wheelPhysics.ts` and a new test beside `drivePhysics.test.ts`; one CHANGELOG line.
+- First the cause, on Coldwater Gulch's two buggies; then the smallest mend. A driven vehicle keeps running tick for tick as today, a pushed or blasted empty one still moves, one whose driver jumped out still coasts; all 47 parked ones stay within 2 cm in 20 s on their own slopes.
+- No check and no prepush before the lead says so. Rides a gameplay round after the next.
+
 ## Claim (2026-12-24 07:58 UTC, lane B's lead for the core-feel session): DOOR-SLITS, light shines through the joints of the game's plank door (QUEUE, Bugs)
 - **Files:** `packages/client/src/game/scenarioVisuals.ts`, only how the leaves of the plank door and the arched door are put together (their boards touch), and any other door there drawn the same way; one line in CHANGELOG.md; a page with pictures under docs/. No map format number, no shared or hub file, no new mesh. From main 01958a957; pictures on High and Low after the climb's bot matches (about 09:20 UTC). Rides the drawing round after 57ddd643c.
 
