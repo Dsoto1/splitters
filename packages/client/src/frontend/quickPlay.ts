@@ -88,6 +88,9 @@ export function sizeLine(s: QuickSize): string {
   return s.teams && s.teams.length > 1 ? `${s.teams.join('v')} · ${s.players} players` : `${s.players} players`;
 }
 
+/** The bots a map suggests in the modes without teams, from the most players it is made for: 3 to 11 (you make 4 to 12). */
+export const suggestedBots = (recommended: { max: number }): number => Math.max(3, Math.min(11, recommended.max - 1));
+
 /**
  * Custom match on a map as it comes (owner, 2026-12-14: "all the custom match settings should go back to their
  * defaults when selecting different maps"): the map's bots, the mode's own score and time following the size, and
