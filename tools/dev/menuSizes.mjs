@@ -4,6 +4,7 @@
 // (a size is one of the names below, or any other: 900x700, with a t behind it on a touch screen: 820x1180t, and with the room a
 // notch takes at both ends of a phone on its side: 932x430tn59)
 // [--press '#arcade-host']: what is pressed first, for a page in another state than the pictures' (its foot with a line in it)
+// [--seats 2]: that many players at the screen (split screen), as the couch screen leaves the setup
 // [--modes breakthrough,koth or all]: the setup's four tabs with these modes, chosen in Change Mode as a player does
 //
 // It opens each screen as menuCompare.mjs does and says for each size, with a picture of it:
@@ -172,6 +173,8 @@ const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executableP
 const lines = [];
 let faults = 0;
 const press = args.includes('--press') ? args[args.indexOf('--press') + 1] : null;
+// (Several at the screen: the setup has a line for each player's side.)
+if (args.includes('--seats')) for (const s of Object.values(SCREENS)) s.query = `${s.query ?? ''}&seats=${flag('--seats', '1')[0]}`;
 const MODES = ['tdm', 'deathmatch', 'roulette', 'ctf', 'koth', 'elim', 'bomb', 'hostage', 'breakthrough', 'coop', 'zombies', 'forts', 'discs'];
 const modes = args.includes('--modes') ? (flag('--modes', '')[0] === 'all' ? MODES : flag('--modes', '')) : [null];
 for (const size of flag('--sizes', Object.keys(SIZES).join())) for (const mode of modes) for (const screen of flag('--screens', Object.keys(SCREENS).join())) {
