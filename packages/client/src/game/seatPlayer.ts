@@ -745,8 +745,8 @@ export class SeatPlayer {
       }
       this.specCam.setFree(!this.specCam.free, from);
     }
-    // Nobody to follow: a spectator flies instead.
-    if (!list.length && rule.freeCam && !this.specCam.free) this.specCam.setFree(true, view.cameraPosition());
+    // Nobody to follow: a spectator flies instead, until there is somebody.
+    if (rule.freeCam) this.specCam.freeAlone(list.length > 0, view.cameraPosition());
     if (!rule.freeCam && this.specCam.free) this.specCam.setFree(false, view.cameraPosition());
     const at = this.specCam.freeAt;
     if (this.specCam.free && at) {
