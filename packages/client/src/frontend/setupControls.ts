@@ -430,26 +430,68 @@ export interface TeamEditorOptions {
 /** Bot pips drawn per team before "+N". */
 const PIPS = 10;
 
-/**
- * Teams, freely: how many (2–8), and each one's people, bots and size, name and colour (from the palette).
- * Each team reads as who's on it ("You + 23 bots"); its − and + take a bot off or add one, and the team
- * shrinks or grows with it (a typed size sets the team). Even teams keep every team matched. A change
- * that hits a limit (the device) says so under the teams. Drag a bot pip to another team to
- * move a bot there, or drag yourself (or press Join) to play on that team.
- */
-export function teamEditor(o: TeamEditorOptions): HTMLElement {
+/** How a change reaches the teams' owner: the limits it keeps to, the people each team keeps, the whole new state (`emit`, `resize`). */
+function teamChanges(o: TeamEditorOptions) {
   const s = o.state;
-  const n = s.sizes.length;
-  const total = s.sizes.reduce((a, b) => a + b, 0);
   const cap: PlayerCap = o.cap ?? { max: o.maxPlayers ?? MAX_PLAYER_SLOTS, by: 'device' };
-  const even = !!o.even?.on;
   // People on each team: those already in (mid-match), and you.
   const people = s.sizes.map((_, i) => (o.people?.[i] ?? 0) + (s.you === i ? 1 : 0));
-  const humans = people.reduce((a, b) => a + b, 0);
-  const opts = { people, cap, even, device: o.device };
+  const opts = { people, cap, even: !!o.even?.on, device: o.device };
   const emblems = s.sizes.map((_, i) => s.emblems?.[i] ?? '');
   const emit = (patch: Partial<TeamEditorState>, stopped: string | null = null) => o.onChange({ ...s, sizes: [...s.sizes], names: [...s.names], colors: [...s.colors], emblems: [...emblems], ...patch }, stopped);
   const resize = (r: TeamChange) => emit({ sizes: r.sizes, you: s.you !== null && s.you >= r.sizes.length ? r.sizes.length - 1 : s.you }, r.stopped);
+  return { people, opts, emblems, emit, resize };
+}
+
+/** How many teams: − and +, or typed. */
+export function teamCount(o: TeamEditorOptions): HTMLElement {
+  const { opts, resize } = teamChanges(o);
+  return stepper({
+    value: o.state.sizes.length,
+    min: 2,
+    max: MAX_TEAMS,
+    id: `${o.id}-team-count`,
+    label: 'teams',
+    disabled: o.countLocked,
+    onChange: (k) => resize(changeTeamCount(o.state.sizes, k, o.mode ?? 'core.tdm', opts)),
+  });
+}
+
+/** Even teams on or off: on, every team takes the largest's size at once. */
+export function setEvenTeams(o: TeamEditorOptions, on: boolean): void {
+  const { opts, emit, resize } = teamChanges(o);
+  o.even!.onToggle(on);
+  if (on) resize(evenTeams(o.state.sizes, opts));
+  else emit({});
+}
+
+/** One team's pieces, made once: whoever lays them out puts each in its place. */
+export interface TeamPieces {
+  color: string;
+  /** Its colour: a swatch that opens the picker. */
+  swatch: HTMLDetailsElement;
+  name: HTMLInputElement;
+  /** The emblem of the identity it plays as, on a dark plate (readable in either theme, white Wraith too); its tag in the tip. */
+  emblem: HTMLElement | null;
+  /** Random: another of the identities (absent while names can't change). */
+  dice: HTMLElement | null;
+  /** Its size: a bot fewer, a bot more, or typed. */
+  size: HTMLElement;
+  /** Play on this team (absent on yours, and where nobody can pick). */
+  join: HTMLElement | null;
+  /** Who is on it: people, and bots. */
+  mine: number;
+  bots: number;
+}
+
+/**
+ * Teams, freely, in pieces: each one's colour, name, emblem, size and Join; a team or all of them at random; the two
+ * sides switched; two colours too close, with the nudge. teamEditor and the design's roster (design/teams.ts) lay them out.
+ */
+export function teamPieces(o: TeamEditorOptions) {
+  const s = o.state;
+  const even = !!o.even?.on;
+  const { people, opts, emblems, emit, resize } = teamChanges(o);
   // Team colours (owner, 2026-12-14): any colour from the wheel; one too close to another team's is flagged, with a nudge.
   const vision = savedVision();
   const clashes = o.namesLocked ? [] : colourClashes(s.colors, vision);
@@ -479,67 +521,24 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
     refocus = [`${o.id}-team-random-all`];
     emit({ names: ts.map((t) => t.name), colors: ts.map((t) => t.color), emblems: ts.map((t) => t.id) });
   };
-  const moveBot = (from: number, to: number) => {
-    if (from === to) return;
-    const sizes = [...s.sizes];
-    if (sizes[from]! <= Math.max(1, people[from]!) || sizes[to]! >= MAX_TEAM_SIZE) return;
-    sizes[from]!--;
-    sizes[to]!++;
-    emit({ sizes });
-  };
-  const count = stepper({
-    value: n,
-    min: 2,
-    max: MAX_TEAMS,
-    id: `${o.id}-team-count`,
-    label: 'teams',
-    disabled: o.countLocked,
-    onChange: (k) => resize(changeTeamCount(s.sizes, k, o.mode ?? 'core.tdm', opts)),
-  });
-  const head = el(
-    'div',
-    { class: 'team-head' },
-    el('span', { class: 'row-label', textContent: 'Teams' }),
-    count,
-    ...(o.even
-      ? [
-          evenSwitch(`${o.id}-even`, even, (on) => {
-            o.even!.onToggle(on);
-            if (on) resize(evenTeams(s.sizes, opts));
-            else emit({});
-          }),
-        ]
-      : []),
-    ...(o.namesLocked ? [] : [randomAllButton(o.id, rollAll)]),
-    el('span', { class: 'team-total', id: `${o.id}-team-total`, textContent: `${s.sizes.join('v')} · ${s.you !== null || !humans ? peopleAndBots(humans, total - humans) : `${humans} ${humans === 1 ? 'player' : 'players'} + ${total - humans} bots`}` }),
-  );
-  // A team identity's emblem on a dark plate before the name (readable in either theme, white Wraith too), its tag in the tip.
-  const teamTop = (i: number): HTMLElement[] => {
+  const emblemOf = (i: number): HTMLElement | null => {
     const t = teamIdentity(emblems[i]);
-    if (!t) return [];
+    if (!t) return null;
     const plate = el('span', { class: 'team-emb', id: `${o.id}-team-emb-${i}`, title: `${t.name} · ${t.tag}` });
     plate.dataset.emblem = t.id;
     plate.innerHTML = `<svg viewBox="0 0 100 100" role="img" aria-label="${t.name} emblem">${teamEmblemBody(t.id, t.color)}</svg>`;
-    return [plate];
+    return plate;
   };
-  const dice = (i: number): HTMLElement[] => {
-    if (o.namesLocked) return [];
+  const diceOf = (i: number): HTMLElement | null => {
+    if (o.namesLocked) return null;
     const b = el('button', { type: 'button', class: 'team-random', id: `${o.id}-team-random-${i}`, title: 'Random team: a name, tag, colour and emblem from the list, never close to another team\'s colour' }, glyph(GLYPHS.dice));
     b.setAttribute('aria-label', `Random team ${i + 1}`);
     b.dataset.tip = 'Random team';
     b.addEventListener('click', () => rollTeam(i));
-    return [b];
+    return b;
   };
-  const cards = el('div', { class: 'team-cards', id: `${o.id}-team-cards` });
-  // Match Setup, two teams and you on one: a switch-sides button between the cards stands in for Join.
-  const swapSides = !!o.compact && n === 2 && s.you !== null && !!o.youLabel;
-  const many = !!o.compact && n >= 5;
-  if (many) cards.classList.add('many');
-  s.sizes.forEach((size, i) => {
+  const teams = s.sizes.map((size, i): TeamPieces => {
     const color = s.colors[i] ?? TEAM_PALETTE[i % TEAM_PALETTE.length]!;
-    const card = el('div', { class: `team-card${s.you === i ? ' mine' : ''}` });
-    card.dataset.team = String(i);
-    card.style.setProperty('--team', color);
     // Colour: a swatch that opens the picker (the palette, a free wheel, the warning and its nudge).
     const swatch = colourPicker(o, i, color, vision, clashes, setColour);
     const teamName = s.names[i] || `team ${i + 1}`;
@@ -554,16 +553,121 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
       emit({ names, emblems: next });
     });
     const mine = people[i]!;
-    const bots = Math.max(0, size - mine);
     // − and + are a bot less or more (the team shrinks or grows with it); the number is the team's size, and typeable.
     // + goes up to the largest team: past the cap, setTeamSize stops and says whose limit it is.
     const floor = even ? Math.max(...people.map((p) => Math.max(1, p))) : Math.max(1, mine);
-    const sizeStep = stepper({ value: size, min: floor, max: MAX_TEAM_SIZE, id: `${o.id}-team-size-${i}`, label: `players on ${teamName}`, onChange: (v) => resize(setTeamSize(s.sizes, i, v, opts)) });
-    const [minus, plus] = [sizeStep.firstElementChild as HTMLElement, sizeStep.lastElementChild as HTMLElement];
+    const step = stepper({ value: size, min: floor, max: MAX_TEAM_SIZE, id: `${o.id}-team-size-${i}`, label: `players on ${teamName}`, onChange: (v) => resize(setTeamSize(s.sizes, i, v, opts)) });
+    const [minus, plus] = [step.firstElementChild as HTMLElement, step.lastElementChild as HTMLElement];
     minus.setAttribute('aria-label', `One bot fewer on ${teamName}`);
     plus.setAttribute('aria-label', `One more bot on ${teamName}`);
     minus.dataset.tip = even ? 'One bot fewer on every team' : 'One bot fewer: the team shrinks';
     plus.dataset.tip = even ? 'One more bot on every team' : 'One more bot: the team grows';
+    let join: HTMLElement | null = null;
+    if (o.youLabel && s.you !== i) {
+      join = el('button', { type: 'button', class: 'team-join link', textContent: 'Join', title: 'Play on this team' });
+      join.dataset.team = String(i);
+      join.addEventListener('click', () => emit({ you: i }));
+    }
+    return { color, swatch, name, emblem: emblemOf(i), dice: diceOf(i), size: step, join, mine, bots: Math.max(0, size - mine) };
+  });
+  // Two teams, you on one: one button puts you on the other (what Join does with more teams).
+  let swap: HTMLElement | null = null;
+  if (s.sizes.length === 2 && s.you !== null && o.youLabel) {
+    const other = s.you === 0 ? 1 : 0;
+    swap = el('button', { type: 'button', class: 'team-swap', id: `${o.id}-team-swap`, title: `Switch sides: play on ${s.names[other] || `team ${other + 1}`}` }, glyph(GLYPHS.swap));
+    swap.setAttribute('aria-label', swap.title);
+    swap.addEventListener('click', () => emit({ you: other }));
+  }
+  let clashing: HTMLElement | null = null;
+  const clash = clashes[0];
+  if (clash) {
+    // The worst pair, in a line under the teams: which two, in whose eyes, and a nudge for the one changed last.
+    const last = lastEdited.get(o.id);
+    const move = last === clash.team || last === clash.other ? last : clash.other;
+    const keep = move === clash.team ? clash.other : clash.team;
+    const nameOf = (k: number) => s.names[k] || `Team ${k + 1}`;
+    const more = clashes.length - 1;
+    const nudge = el('button', { type: 'button', class: 'team-nudge', id: `${o.id}-team-nudge`, textContent: `Nudge ${nameOf(move)}`, title: `Move ${nameOf(move)}'s colour the least way to one every team can tell apart` });
+    nudge.dataset.team = String(move);
+    // (The design's roster shows a team's swatch only while its card is open: then the card has the focus.)
+    nudge.addEventListener('click', () => setColour(move, nudgeColour(s.colors, move, vision), [`${o.id}-colour-${move}`, `${o.id}-team-card-${move}`], false));
+    const words = viewWords(clash.view);
+    clashing = el(
+      'p',
+      { class: 'cap-note team-clash', id: `${o.id}-team-clash`, role: 'status' },
+      el('span', { textContent: `${nameOf(keep)} and ${nameOf(move)} look alike${words ? ` with ${words}` : ''}${more ? ` (and ${more} more ${more === 1 ? 'pair' : 'pairs'})` : ''}.` }),
+      nudge,
+    );
+  }
+  // Back to the control pressed (the panel redraws on every change: a controller's ring stays where it was).
+  if (refocus.length) {
+    const ids = refocus;
+    refocus = [];
+    queueMicrotask(() => {
+      const to = ids.map((id) => document.getElementById(id)).find((e) => e);
+      if (!to) return;
+      const ring = !!document.querySelector('.pad-focus');
+      if (ring) {
+        for (const x of document.querySelectorAll('.pad-focus')) x.classList.remove('pad-focus');
+        to.classList.add('pad-focus');
+      }
+      to.focus({ preventScroll: true });
+    });
+  }
+  return {
+    teams,
+    people,
+    even,
+    /** Every team at random (absent while names can't change). */
+    randomAll: o.namesLocked ? null : randomAllButton(o.id, rollAll),
+    swap,
+    clashing,
+    /** A colour picker is open: it covers what's under the teams, and says itself which colours are too close. */
+    picking: !!pickerOpen?.startsWith(`${o.id}-`),
+    emit,
+  };
+}
+
+/**
+ * Teams, freely: how many (2–8), and each one's people, bots and size, name and colour (from the palette).
+ * Each team reads as who's on it ("You + 23 bots"); its − and + take a bot off or add one, and the team
+ * shrinks or grows with it (a typed size sets the team). Even teams keep every team matched. A change
+ * that hits a limit (the device) says so under the teams. Drag a bot pip to another team to
+ * move a bot there, or drag yourself (or press Join) to play on that team.
+ */
+export function teamEditor(o: TeamEditorOptions): HTMLElement {
+  const s = o.state;
+  const n = s.sizes.length;
+  const total = s.sizes.reduce((a, b) => a + b, 0);
+  const { teams, people, even, randomAll, swap, clashing, picking, emit } = teamPieces(o);
+  const humans = people.reduce((a, b) => a + b, 0);
+  const moveBot = (from: number, to: number) => {
+    if (from === to) return;
+    const sizes = [...s.sizes];
+    if (sizes[from]! <= Math.max(1, people[from]!) || sizes[to]! >= MAX_TEAM_SIZE) return;
+    sizes[from]!--;
+    sizes[to]!++;
+    emit({ sizes });
+  };
+  const count = teamCount(o);
+  const head = el(
+    'div',
+    { class: 'team-head' },
+    el('span', { class: 'row-label', textContent: 'Teams' }),
+    count,
+    ...(o.even ? [evenSwitch(`${o.id}-even`, even, (on) => setEvenTeams(o, on))] : []),
+    ...(randomAll ? [randomAll] : []),
+    el('span', { class: 'team-total', id: `${o.id}-team-total`, textContent: `${s.sizes.join('v')} · ${s.you !== null || !humans ? peopleAndBots(humans, total - humans) : `${humans} ${humans === 1 ? 'player' : 'players'} + ${total - humans} bots`}` }),
+  );
+  const cards = el('div', { class: 'team-cards', id: `${o.id}-team-cards` });
+  // Match Setup, two teams and you on one: the switch-sides button between the cards stands in for Join.
+  const swapSides = o.compact ? swap : null;
+  const many = !!o.compact && n >= 5;
+  if (many) cards.classList.add('many');
+  teams.forEach(({ color, swatch, name, emblem, dice, size: sizeStep, join, mine, bots }, i) => {
+    const card = el('div', { class: `team-card${s.you === i ? ' mine' : ''}` });
+    card.dataset.team = String(i);
+    card.style.setProperty('--team', color);
     // Who's on it: "You + 23 bots", "2 players + 22 bots", "24 bots" (people mid-match, you among them or not).
     const who = el('span', { class: 'team-who', id: `${o.id}-team-who-${i}`, textContent: s.you === i || !mine ? peopleAndBots(mine, bots) : `${mine} ${mine === 1 ? 'player' : 'players'}${bots ? ` + ${bots} bot${bots === 1 ? '' : 's'}` : ''}` });
     // Roster: you, people, then a pip per bot (drag one to another team).
@@ -593,12 +697,8 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
       if (what === 'you') emit({ you: i });
       else if (what.startsWith('bot:')) moveBot(Number(what.slice(4)), i);
     });
-    if (o.youLabel && s.you !== i) {
-      const join = el('button', { type: 'button', class: 'team-join link', textContent: 'Join', title: 'Play on this team' });
-      join.dataset.team = String(i);
-      join.addEventListener('click', () => emit({ you: i }));
-      roster.append(join);
-    }
+    if (join) roster.append(join);
+    const [emb, die] = [emblem ? [emblem] : [], dice ? [dice] : []];
     if (o.compact) {
       // "1 player (you) · 23 bots": who's on it, under its size. With more than two teams (or yours random), Join picks yours.
       who.textContent = `${mine} ${mine === 1 ? 'player' : 'players'}${s.you === i ? ' (you)' : ''} · ${bots} ${bots === 1 ? 'bot' : 'bots'}`;
@@ -606,67 +706,24 @@ export function teamEditor(o: TeamEditorOptions): HTMLElement {
       // whole line on hover, and Join a small icon, so the name keeps its room.
       who.title = who.textContent;
       if (many) who.textContent = s.you === i || !mine ? peopleAndBots(mine, bots) : `${mine} + ${bots} ${bots === 1 ? 'bot' : 'bots'}`;
-      const join = roster.querySelector<HTMLElement>('.team-join');
       if (join && many) {
         join.textContent = '';
         join.append(glyph(GLYPHS.people));
         join.setAttribute('aria-label', `Join team ${i + 1}`);
       }
       // The team's identity under its name, beside who plays (the name keeps the top line's room): its emblem, Random.
-      const sub = el('div', { class: 'team-sub' }, ...teamTop(i), who, ...dice(i));
+      const sub = el('div', { class: 'team-sub' }, ...emb, who, ...die);
       card.append(el('div', { class: 'team-top' }, swatch, name, ...(join && !swapSides ? [join] : [])), ...(o.compact.sizeSteps === false ? [] : [sizeStep]), sub);
       if (o.compact.sizeSteps === false) card.classList.add('who-only');
-    } else card.append(el('div', { class: 'team-top' }, swatch, ...teamTop(i), name, ...dice(i)), el('div', { class: 'team-mid' }, who, sizeStep), roster);
+    } else card.append(el('div', { class: 'team-top' }, swatch, ...emb, name, ...die), el('div', { class: 'team-mid' }, who, sizeStep), roster);
     cards.append(card);
   });
-  const note = o.stopped ? [el('p', { class: 'cap-note', id: `${o.id}-team-stopped`, role: 'status', textContent: o.stopped })] : [];
-  const clash = clashes[0];
-  if (clash) {
-    // The worst pair, in a line under the cards: which two, in whose eyes, and a nudge for the one changed last.
-    const last = lastEdited.get(o.id);
-    const move = last === clash.team || last === clash.other ? last : clash.other;
-    const keep = move === clash.team ? clash.other : clash.team;
-    const nameOf = (k: number) => s.names[k] || `Team ${k + 1}`;
-    const more = clashes.length - 1;
-    const nudge = el('button', { type: 'button', class: 'team-nudge', id: `${o.id}-team-nudge`, textContent: `Nudge ${nameOf(move)}`, title: `Move ${nameOf(move)}'s colour the least way to one every team can tell apart` });
-    nudge.dataset.team = String(move);
-    nudge.addEventListener('click', () => setColour(move, nudgeColour(s.colors, move, vision), [`${o.id}-colour-${move}`], false));
-    const words = viewWords(clash.view);
-    note.push(
-      el(
-        'p',
-        { class: 'cap-note team-clash', id: `${o.id}-team-clash`, role: 'status' },
-        el('span', { textContent: `${nameOf(keep)} and ${nameOf(move)} look alike${words ? ` with ${words}` : ''}${more ? ` (and ${more} more ${more === 1 ? 'pair' : 'pairs'})` : ''}.` }),
-        nudge,
-      ),
-    );
-  }
-  // Back to the control pressed (the panel redraws on every change: a controller's ring stays where it was).
-  if (refocus.length) {
-    const ids = refocus;
-    refocus = [];
-    queueMicrotask(() => {
-      const to = ids.map((id) => document.getElementById(id)).find((e) => e);
-      if (!to) return;
-      const ring = !!document.querySelector('.pad-focus');
-      if (ring) {
-        for (const x of document.querySelectorAll('.pad-focus')) x.classList.remove('pad-focus');
-        to.classList.add('pad-focus');
-      }
-      to.focus({ preventScroll: true });
-    });
-  }
-  // An open colour picker covers what's under the cards: the closeness line moves into it (colourPicker) meanwhile.
-  const picking = !!pickerOpen?.startsWith(`${o.id}-`);
+  const note = [...(o.stopped ? [el('p', { class: 'cap-note', id: `${o.id}-team-stopped`, role: 'status', textContent: o.stopped })] : []), ...(clashing ? [clashing] : [])];
+  // (An open colour picker covers what's under the cards: the closeness line moves into it meanwhile.)
   if (!o.compact) return el('div', { class: `team-editor${picking ? ' picking' : ''}` }, head, cards, ...note);
   if (swapSides) {
-    // Two teams, you on one: one button between them puts you on the other (what Join does with more teams).
-    const other = s.you === 0 ? 1 : 0;
-    const swap = el('button', { type: 'button', class: 'team-swap', id: `${o.id}-team-swap`, title: `Switch sides: play on ${s.names[other] || `team ${other + 1}`}` }, glyph(GLYPHS.swap));
-    swap.setAttribute('aria-label', swap.title);
-    swap.addEventListener('click', () => emit({ you: other }));
     cards.classList.add('two');
-    cards.insertBefore(swap, cards.lastElementChild);
+    cards.insertBefore(swapSides, cards.lastElementChild);
   }
   // Under the cards, one line: the total ("Total: 8v8 · 16 combatants"), `extra` (Your team) and Even teams. How many
   // teams goes where the caller wants it (the section's title line), else on this line.
@@ -934,8 +991,8 @@ export function optionSwitch(id: string, label: string, tip: string, on: boolean
  * drop-downs). `value`: undefined the map's own; `mapLabel`: the map's weather in a few words (on the "Map" chip).
  * IDs: `${id}` the row, each chip's data-value ('map' for the map's own).
  */
-export function weatherSelect(value: string | undefined, mapLabel: string, onChange: (v: string | undefined) => void, id?: string): HTMLElement {
-  const box = choice([['map', `Map (${mapLabel})`], ...WEATHER_CHOICES.map((w) => [w, WEATHER_PRESETS[w].label] as const)], isWeatherChoice(value) ? value : 'map', (v) => onChange(v === 'map' ? undefined : v), id);
+export function weatherSelect(value: string | undefined, mapLabel: string, onChange: (v: string | undefined) => void, id?: string, make: SetupKit['choice'] = choice): HTMLElement {
+  const box = make([['map', `Map (${mapLabel})`], ...WEATHER_CHOICES.map((w) => [w, WEATHER_PRESETS[w].label] as const)], isWeatherChoice(value) ? value : 'map', (v) => onChange(v === 'map' ? undefined : v), id);
   box.classList.add('wrap');
   return box;
 }
@@ -945,9 +1002,9 @@ export function weatherSelect(value: string | undefined, mapLabel: string, onCha
  * map's own, 0 off; `mapMinutes`: the map's own (0 off; a map that names none cycles over 24 min), on the "Map" chip. IDs: `${id}` the row, each chip's
  * data-value ('map', 'off' or the minutes).
  */
-export function dayCycleSelect(value: number | undefined, mapMinutes: number, onChange: (v: number | undefined) => void, id?: string): HTMLElement {
+export function dayCycleSelect(value: number | undefined, mapMinutes: number, onChange: (v: number | undefined) => void, id?: string, make: SetupKit['choice'] = choice): HTMLElement {
   const label = (m: number) => (m > 0 ? `${m} min` : 'Off');
-  const box = choice([['map', `Map (${label(mapMinutes)})`], ['off', 'Off (fixed time)'], ...DAY_CYCLE_LENGTHS.map((m) => [String(m), label(m)] as const)], value === undefined ? 'map' : value === 0 ? 'off' : String(value), (v) => onChange(v === 'map' ? undefined : v === 'off' ? 0 : Number(v)), id);
+  const box = make([['map', `Map (${label(mapMinutes)})`], ['off', 'Off (fixed time)'], ...DAY_CYCLE_LENGTHS.map((m) => [String(m), label(m)] as const)], value === undefined ? 'map' : value === 0 ? 'off' : String(value), (v) => onChange(v === 'map' ? undefined : v === 'off' ? 0 : Number(v)), id);
   box.classList.add('wrap');
   return box;
 }
@@ -960,10 +1017,22 @@ export const dayCycleLabel = (v: number | null | undefined): string => (v === nu
  * the map's default; `mapSet`: the map's own (its name on the "Map" chip, so the setup shows what it is).
  * IDs: `${id}` the row, each chip's data-value ('map' for the map's default).
  */
-export function weaponSetSelect(value: string | undefined, mapSet: string, onChange: (v: string | undefined) => void, id?: string, disabled?: string | null): HTMLElement {
+export function weaponSetSelect(value: string | undefined, mapSet: string, onChange: (v: string | undefined) => void, id?: string, disabled?: string | null, make: SetupKit['choice'] = choice): HTMLElement {
   const own = getWeaponSet(mapSet);
-  const box = choice([['map', `Map (${own.name})`], ...weaponSetList().map((w) => [w.id, w.name] as const)], isWeaponSetId(value) ? value : 'map', (v) => onChange(v === 'map' ? undefined : v), id, disabled);
+  const box = make([['map', `Map (${own.name})`], ...weaponSetList().map((w) => [w.id, w.name] as const)], isWeaponSetId(value) ? value : 'map', (v) => onChange(v === 'map' ? undefined : v), id, disabled);
   box.classList.add('wrap');
   for (const b of box.querySelectorAll<HTMLElement>('button')) if (!b.title) b.title = (b.dataset.value === 'map' ? own : getWeaponSet(b.dataset.value!)).blurb;
   return box;
 }
+
+/**
+ * The controls a setup is drawn with (frontEnd.ts setupParts): today's look, below, or another layout's own. They take the
+ * same arguments, so a setting's id, tip and what it does are written once.
+ */
+export interface SetupKit {
+  stepper(o: StepperOptions): HTMLElement;
+  choice<T extends string>(options: readonly ChoiceOption<T>[], value: T, onChange: (v: T) => void, id?: string, disabled?: string | null): HTMLElement;
+  ruleSwitch(id: string, label: string, on: boolean, onToggle: (on: boolean) => void, disabled?: string | null): HTMLElement;
+}
+
+export const TODAYS_KIT: SetupKit = { stepper, choice, ruleSwitch };

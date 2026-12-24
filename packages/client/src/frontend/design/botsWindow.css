@@ -1,0 +1,152 @@
+/*
+ * The Bots window ("Your bots": frontend/botManager.ts) where Match Setup opens it, in the menus' design (menuDesign.css): its
+ * lettering, colours, lines and buttons, on the window as it is. Every rule stands under `#menu:has(.tt-design)`: the pause menu
+ * and MapMaker open the same window with the look it has there. Loaded with the window (frontEnd.ts, botSetRow).
+ */
+#menu:has(.tt-design) .bot-manager { padding: max(12px, calc(var(--u) * 24)); background: rgba(6, 9, 16, 0.72); }
+#menu:has(.tt-design) .bot-manager .bm-panel { --d-cut: calc(var(--u) * 16); box-sizing: border-box; width: min(calc(var(--u) * 1460), 100%); gap: calc(var(--u) * 15); padding: calc(var(--u) * 26) calc(var(--u) * 28) calc(var(--u) * 24); border: 0; border-radius: 0; background: linear-gradient(180deg, var(--d-cyan) calc(var(--u) * 2), transparent calc(var(--u) * 2)), linear-gradient(150deg, #1c304a 0, #121828 80%); box-shadow: inset 0 0 0 1px #2c3a4f; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--d-cut)), calc(100% - var(--d-cut)) 100%, 0 100%); }
+
+/* ---- what is typed and picked, what is pressed */
+#menu:has(.tt-design) .bot-manager :is(button, input, select) { box-sizing: border-box; min-width: 0; height: max(var(--d-hit), calc(var(--u) * 45)); min-height: 0; margin: 0; border: 0; border-radius: 0; }
+#menu:has(.tt-design) .bot-manager :is(input, select) { padding: 0 calc(var(--u) * 14); color: var(--d-text); background: #0d1625; box-shadow: inset 0 0 0 1px #3e4d60; font: 600 max(var(--d-min), calc(var(--u) * 20)) / 1 var(--d-body); }
+#menu:has(.tt-design) .bot-manager input::placeholder { color: #93a1b8; }
+#menu:has(.tt-design) .bot-manager input::selection { color: var(--d-navy); background: var(--d-cyan); }
+#menu:has(.tt-design) .bot-manager select { appearance: none; padding-right: calc(var(--u) * 30); text-overflow: ellipsis; cursor: pointer; background: conic-gradient(from -45deg at 50% 100%, var(--d-cyan) 90deg, transparent 0) right calc(var(--u) * 12) center / max(8px, calc(var(--u) * 11)) max(4px, calc(var(--u) * 5.5)) no-repeat, #0d1625; }
+#menu:has(.tt-design) .bot-manager select > * { color: var(--d-text); background: #0d1625; }
+#menu:has(.tt-design) .bot-manager button { padding: 0 calc(var(--u) * 20); font: 700 max(var(--d-min), calc(var(--u) * 20)) / 1 var(--d-cond); letter-spacing: 0.046em; text-transform: uppercase; white-space: nowrap; color: #bcc9dd; background: #101e2f; box-shadow: inset 0 0 0 1px #46566c; opacity: 1; }
+#menu:has(.tt-design) .bot-manager button:hover { box-shadow: inset 0 0 0 1px #2f87a8; }
+#menu:has(.tt-design) .bot-manager button:disabled { color: #6a7384; background: #0d1625; box-shadow: inset 0 0 0 1px #243040; }
+#menu:has(.tt-design) .bot-manager .tab.on { color: var(--d-cyan); background: rgba(0, 209, 255, 0.13); box-shadow: inset 0 0 0 1px var(--d-cyan); }
+#menu:has(.tt-design) .bot-manager button.link { padding: 0 calc(var(--u) * 6); font: 700 max(var(--d-min), calc(var(--u) * 18)) / 1 var(--d-cond); letter-spacing: 0.055em; text-transform: uppercase; text-decoration: none; color: var(--d-cyan); background: none; box-shadow: none; }
+#menu:has(.tt-design) .bot-manager button.link:hover { color: var(--d-text); }
+#menu:has(.tt-design) .bot-manager button.link:disabled { color: #6a7384; }
+#menu:has(.tt-design) .bot-manager :is(button, input, select):focus { outline: none; }
+#menu:has(.tt-design) .bot-manager :is(button, input, select):focus-visible, :root[data-input='pad'] #menu:has(.tt-design) .bot-manager :is(button, input, select):focus { outline: 2px solid var(--d-cyan); outline-offset: 2px; }
+
+/* ---- its head: the way back, its name, the set's name, where to start from, Save */
+#menu:has(.tt-design) .bot-manager .bm-head { gap: calc(var(--u) * 12) calc(var(--u) * 14); }
+#menu:has(.tt-design) .bot-manager .bm-head h3 { margin: 0 calc(var(--u) * 10) 0 calc(var(--u) * 12); font: italic 900 calc(var(--u) * 45) / 1 var(--d-cond); letter-spacing: 0.0078em; }
+#menu:has(.tt-design) .bot-manager #bm-back { gap: calc(var(--u) * 14); padding: 0 calc(var(--u) * 4) 0 0; letter-spacing: 0.108em; color: var(--d-quiet); background: none; box-shadow: none; }
+#menu:has(.tt-design) .bot-manager #bm-back:hover { color: var(--d-text); }
+#menu:has(.tt-design) .bot-manager #bm-back > span { width: max(11px, calc(var(--u) * 16)); height: max(10px, calc(var(--u) * 15)); font-size: 0; background: var(--d-cyan); clip-path: polygon(0 50%, 47% 0, 56% 9%, 25% 43%, 100% 43%, 100% 57%, 25% 57%, 56% 91%, 47% 100%); }
+#menu:has(.tt-design) .bot-manager #bm-setname { flex: 1 1 calc(var(--u) * 290); font: 600 max(var(--d-min), calc(var(--u) * 21)) / 1 var(--d-body); }
+#menu:has(.tt-design) .bot-manager #bm-from { flex: 0 1 calc(var(--u) * 330); }
+#menu:has(.tt-design) .bot-manager :is(.bm-note, .bm-status, .bm-empty) { margin: 0; font: 600 max(var(--d-min), calc(var(--u) * 20)) / 1.3 var(--d-body); color: var(--d-quiet); }
+#menu:has(.tt-design) .bot-manager .bm-status:empty { display: none; }
+
+/* ---- the bots, a line each */
+#menu:has(.tt-design) .bot-manager .bm-table { min-height: calc(var(--u) * 130); border: 0; border-radius: 0; background: rgba(11, 15, 26, 0.55); box-shadow: inset 0 0 0 1px #2c3a4f; scrollbar-width: thin; scrollbar-color: #2f4a63 transparent; }
+#menu:has(.tt-design) .bot-manager .bm-row { grid-template-columns: calc(var(--u) * 34) calc(var(--u) * 236) minmax(0, 1fr) repeat(2, calc(var(--u) * 140)) calc(var(--u) * 156) auto; gap: calc(var(--u) * 10); padding: calc(var(--u) * 7) calc(var(--u) * 14); border-bottom: 1px solid #243040; }
+#menu:has(.tt-design) .bot-manager .bm-row.teams { grid-template-columns: calc(var(--u) * 34) calc(var(--u) * 236) minmax(0, 1fr) repeat(2, calc(var(--u) * 140)) calc(var(--u) * 156) calc(var(--u) * 116) auto; }
+#menu:has(.tt-design) .bot-manager .bm-row:last-of-type { border-bottom: 0; }
+#menu:has(.tt-design) .bot-manager .bm-row:focus-within { background: rgba(0, 209, 255, 0.06); }
+/* (The last column is as wide as a line's four signs, over them too.) */
+#menu:has(.tt-design) .bot-manager .bm-row > :last-child { width: calc(max(var(--d-hit) - 4px, var(--u) * 45) * 4 + 9px); }
+#menu:has(.tt-design) .bot-manager .bm-th { padding-top: calc(var(--u) * 11); padding-bottom: calc(var(--u) * 9); background: #111b2b; color: var(--d-amber); font: 700 max(var(--d-min), calc(var(--u) * 17)) / 1 var(--d-cond); letter-spacing: 0.108em; }
+#menu:has(.tt-design) .bot-manager .bm-table { scroll-padding-top: calc(var(--u) * 20 + max(var(--d-min), calc(var(--u) * 17)) + 2px); } /* (the line the keyboard goes up to stops under the heading, not behind it) */
+#menu:has(.tt-design) .bot-manager .bm-num { color: var(--d-quiet); font: 600 max(var(--d-min), calc(var(--u) * 17)) / 1 var(--d-mono); }
+#menu:has(.tt-design) .bot-manager .bm-row :is(input, select) { padding-top: 0; padding-bottom: 0; padding-left: calc(var(--u) * 12); font-size: max(var(--d-min), calc(var(--u) * 20)); }
+#menu:has(.tt-design) .bot-manager .bm-look { gap: calc(var(--u) * 11); padding: 0 calc(var(--u) * 10) 0 0; font: 600 max(var(--d-min), calc(var(--u) * 19)) / 1 var(--d-body); letter-spacing: 0; text-transform: none; color: var(--d-text); background: #1a2234; box-shadow: inset 0 0 0 1px #35435a; }
+#menu:has(.tt-design) .bot-manager .bm-look-name { line-height: 1.3; }
+#menu:has(.tt-design) .bot-manager .bm-face { flex: none; width: auto; height: 100%; aspect-ratio: 1; border-radius: 0; background: linear-gradient(160deg, #324962, #142235); object-position: top; }
+#menu:has(.tt-design) .bot-manager .bm-face-none { font: 700 max(var(--d-min), calc(var(--u) * 20)) / 1 var(--d-cond); color: var(--d-quiet); }
+#menu:has(.tt-design) .bot-manager .bm-acts { gap: 3px; }
+#menu:has(.tt-design) .bot-manager .bm-act { flex: 1; width: auto; padding: 0; font: 700 max(var(--d-min), calc(var(--u) * 20)) / 1 var(--d-body); letter-spacing: 0; }
+#menu:has(.tt-design) .bot-manager .bm-empty { padding: calc(var(--u) * 28); }
+
+/* ---- under them: one more, the fill; what it comes to, and taking it */
+#menu:has(.tt-design) .bot-manager .bm-tools { gap: calc(var(--u) * 10); }
+#menu:has(.tt-design) .bot-manager .bm-fill { gap: calc(var(--u) * 7); }
+#menu:has(.tt-design) .bot-manager .bm-fill .tab { font-size: max(var(--d-min), calc(var(--u) * 20)); }
+#menu:has(.tt-design) .bot-manager .bm-foot { gap: calc(var(--u) * 14); padding-top: calc(var(--u) * 16); border-top: 1px solid #2e3748; }
+#menu:has(.tt-design) .bot-manager .bm-sum { font: 700 max(var(--d-min), calc(var(--u) * 21)) / 1.2 var(--d-cond); letter-spacing: 0.046em; }
+#menu:has(.tt-design) .bot-manager #bm-cancel { height: max(var(--d-hit), calc(var(--u) * 55)); padding: 0 calc(var(--u) * 26); }
+#menu:has(.tt-design) .bot-manager #bm-apply { position: relative; isolation: isolate; height: max(var(--d-hit), calc(var(--u) * 55)); padding: 0 calc(var(--u) * 26); font: italic 900 max(var(--d-min), calc(var(--u) * 28)) / 1 var(--d-cond); letter-spacing: 0.02em; color: var(--d-navy); background: none; box-shadow: none; }
+#menu:has(.tt-design) .bot-manager #bm-apply::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--d-cyan); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--u) * 14), calc(100% - var(--u) * 14) 100%, 0 100%); }
+#menu:has(.tt-design) .bot-manager #bm-apply:disabled { color: #6a7384; }
+#menu:has(.tt-design) .bot-manager #bm-apply:disabled::before { background: #1a2436; }
+
+/* ---- the looks to pick from, over the lines */
+#menu:has(.tt-design) .bot-manager .bm-pick-wrap { left: calc(var(--u) * 28); right: calc(var(--u) * 28); gap: calc(var(--u) * 12); padding: calc(var(--u) * 16); border: 0; border-radius: 0; background: #17253a; box-shadow: inset 0 0 0 1px var(--d-cyan), 0 10px 30px rgba(0, 0, 0, 0.6); }
+#menu:has(.tt-design) .bot-manager .bm-pick-head { align-items: center; gap: calc(var(--u) * 14); }
+#menu:has(.tt-design) .bot-manager .bm-pick-head b { font: 700 max(var(--d-min), calc(var(--u) * 21)) / 1.1 var(--d-cond); letter-spacing: 0.108em; text-transform: uppercase; color: var(--d-amber); }
+#menu:has(.tt-design) .bot-manager .bm-pick-head small { font: 600 max(var(--d-min), calc(var(--u) * 18)) / 1.3 var(--d-body); color: var(--d-quiet); }
+#menu:has(.tt-design) .bot-manager .bm-pick-head .link { flex: none; margin-left: auto; }
+/* (Rows as high as their tiles: a touch screen's own least height for buttons squeezed them into each other.) */
+#menu:has(.tt-design) .bot-manager .bm-picker { grid-template-columns: repeat(auto-fill, minmax(max(78px, calc(var(--u) * 122)), 1fr)); grid-auto-rows: max-content; gap: calc(var(--u) * 7); padding: 3px; scrollbar-width: thin; scrollbar-color: #2f4a63 transparent; }
+#menu:has(.tt-design) .bot-manager .bm-tile { height: auto; gap: calc(var(--u) * 6); padding: 0 0 calc(var(--u) * 7); font: 600 max(var(--d-min), calc(var(--u) * 17)) / 1.2 var(--d-body); letter-spacing: 0; text-transform: none; background: #101e2f; }
+#menu:has(.tt-design) .bot-manager .bm-tile .bm-face { width: 100%; height: auto; }
+#menu:has(.tt-design) .bot-manager .bm-tile .bm-tile-name { padding: 0 4px; }
+#menu:has(.tt-design) .bot-manager .bm-tile.on { color: var(--d-cyan); background: rgba(0, 209, 255, 0.13); box-shadow: inset 0 0 0 2px var(--d-cyan); }
+
+/* ---- a touch screen: no letter under 12 px, nothing to press under 44 px high */
+html.touch #menu:has(.tt-design) .bot-manager { --d-min: 12px; --d-hit: 44px; }
+html.touch #menu:has(.tt-design) .bot-manager :is(input, select) { font-size: max(16px, calc(var(--u) * 20)); }
+html.touch #menu:has(.tt-design) .bot-manager .bm-row select { font-size: max(14px, calc(var(--u) * 20)); }
+html.touch #menu:has(.tt-design) .bot-manager .link { min-width: 44px; }
+
+/* ---- under 900 px wide: every column still in one line, the look by its picture alone, the arrow no wider than needed */
+@media (max-width: 899.98px) {
+  #menu:has(.tt-design) .bot-manager .bm-row { grid-template-columns: 16px 44px minmax(0, 1fr) repeat(2, 78px) 84px auto; gap: 5px; padding: 4px 6px; }
+  #menu:has(.tt-design) .bot-manager .bm-row.teams { grid-template-columns: 16px 44px minmax(0, 1fr) repeat(2, 78px) 84px 60px auto; }
+  #menu:has(.tt-design) .bot-manager #bm-setname { flex-basis: 120px; }
+  #menu:has(.tt-design) .bot-manager #bm-from { flex-basis: 150px; }
+  #menu:has(.tt-design) .bot-manager .bm-look { justify-content: center; padding: 0; }
+  #menu:has(.tt-design) .bot-manager .bm-look-name { display: none; }
+  #menu:has(.tt-design) .bot-manager .bm-row :is(input, select) { padding-left: 7px; }
+  #menu:has(.tt-design) .bot-manager .bm-row select { padding-right: 17px; background-position: right 6px center; }
+}
+
+/* ---- a phone, and wherever the window's own sheet leaves columns out: a bot's line in two, its name and what moves it, then how it plays; the second's headings stay in view */
+@media (max-width: 679.98px) { #menu:has(.tt-design) .bot-manager { --d-min: 12px; padding: 8px; } }
+@media (max-width: 760px) {
+  #menu:has(.tt-design) .bot-manager .bm-row, #menu:has(.tt-design) .bot-manager .bm-row.teams { position: relative; display: flex; flex-wrap: wrap; gap: 5px; padding: 7px 8px; }
+  #menu:has(.tt-design) .bot-manager .bm-row > :last-child { flex: none; width: 169px; }
+  #menu:has(.tt-design) .bot-manager .bm-row > select[data-col], #menu:has(.tt-design) .bot-manager .bm-row > .bm-squad { display: block; }
+  #menu:has(.tt-design) .bot-manager .bm-row > :is(select, .bm-squad) { order: 1; flex: 1 1 20%; width: 0; }
+  #menu:has(.tt-design) .bot-manager .bm-look { width: 44px; }
+  #menu:has(.tt-design) .bot-manager .bm-name { flex: 1 1 calc(100% - 44px - 169px - 10px); width: 0; }
+  #menu:has(.tt-design) .bot-manager .bm-num { position: absolute; z-index: 1; left: 8px; top: 7px; min-width: 16px; padding: 2px 3px; box-sizing: border-box; text-align: center; background: var(--d-navy); color: var(--d-text); }
+  #menu:has(.tt-design) .bot-manager .bm-row.bm-th { position: sticky; flex-wrap: nowrap; padding: 7px 8px 6px; }
+  #menu:has(.tt-design) .bot-manager .bm-row.bm-th > span { flex: 1 1 20%; padding-left: 7px; letter-spacing: 0.04em; }
+  #menu:has(.tt-design) .bot-manager .bm-row.bm-th > :is(:nth-child(-n + 3), :last-child) { display: none; }
+}
+/* (Held upright, what is over and under the list goes into lines of its own. The list always has room for a whole bot; the window scrolls where that is more than fits.) */
+@media (max-width: 559.98px) {
+  #menu:has(.tt-design) .bot-manager .bm-panel { gap: 10px; padding: 14px 12px 12px; overflow-y: auto; scrollbar-width: none; }
+  #menu:has(.tt-design) .bot-manager .bm-panel > * { flex-shrink: 0; }
+  #menu:has(.tt-design) .bot-manager .bm-table { flex: 1 1 auto; min-height: 132px; }
+  #menu:has(.tt-design) .bot-manager .bm-head { gap: 8px 10px; }
+  #menu:has(.tt-design) .bot-manager .bm-head h3 { flex: 1; margin: 0; font-size: 30px; }
+  #menu:has(.tt-design) .bot-manager #bm-setname { flex: 1 1 100%; }
+  #menu:has(.tt-design) .bot-manager #bm-from { flex: 1 1 0; }
+  #menu:has(.tt-design) .bot-manager .bm-gap { display: none; }
+  #menu:has(.tt-design) .bot-manager .bm-fill { flex: 1 1 100%; }
+  #menu:has(.tt-design) .bot-manager .bm-fill .tab { flex: 1 1 auto; padding: 0 8px; font-size: 13px; letter-spacing: 0.02em; }
+  #menu:has(.tt-design) .bot-manager .bm-foot { flex-wrap: wrap; gap: 8px; padding-top: 10px; }
+  #menu:has(.tt-design) .bot-manager .bm-sum { flex: 1 1 100%; }
+  #menu:has(.tt-design) .bot-manager #bm-cancel { flex: 0 1 auto; padding: 0 18px; }
+  #menu:has(.tt-design) .bot-manager #bm-apply { flex: 1; font-size: 20px; }
+  #menu:has(.tt-design) .bot-manager .bm-pick-wrap { left: 12px; right: 12px; padding: 10px; }
+}
+/* (A narrower phone: what moves it goes to a third line, beside the squad.) */
+@media (max-width: 374.98px) {
+  #menu:has(.tt-design) .bot-manager .bm-table { min-height: 181px; }
+  #menu:has(.tt-design) .bot-manager .bm-name { flex-basis: calc(100% - 44px - 5px); }
+  #menu:has(.tt-design) .bot-manager .bm-row > :is(select, .bm-squad) { flex-basis: 30%; }
+  #menu:has(.tt-design) .bot-manager .bm-row > .bm-squad { order: 2; }
+  #menu:has(.tt-design) .bot-manager .bm-row:not(.bm-th) > :last-child { order: 3; }
+}
+@media (max-width: 559.98px) and (max-height: 619.98px) { #menu:has(.tt-design) .bot-manager .bm-note { display: none; } }
+
+/* ---- a low window (a phone on its side): the list keeps the room */
+@media (max-height: 559.98px) and (min-width: 560px) {
+  #menu:has(.tt-design) .bot-manager { padding: 6px; }
+  #menu:has(.tt-design) .bot-manager .bm-panel { gap: 7px; padding: 9px 12px; }
+  #menu:has(.tt-design) .bot-manager .bm-note { display: none; }
+  #menu:has(.tt-design) .bot-manager .bm-table { min-height: 60px; }
+  #menu:has(.tt-design) .bot-manager .bm-head h3 { margin: 0 4px; font-size: 24px; }
+  #menu:has(.tt-design) .bot-manager #bm-setname { flex-basis: 80px; }
+  #menu:has(.tt-design) .bot-manager #bm-from { flex: 1 1 110px; }
+  #menu:has(.tt-design) .bot-manager .bm-foot { padding-top: 7px; }
+}
