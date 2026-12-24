@@ -1876,6 +1876,11 @@ brief) plays by the default. King of the Hill
   straight: split over the ways, the hill was held 33 % of the time on the dev sample against 49 % going straight;
   gathering out of the hill's sight to retake it together, the side doing it held the hill 37 s to the other side's
   170 in the same matches.
+- **Bomb and Hostage guards** (`sim/modes/guardPosts.ts`): each guarding bot takes the site or hostage with the fewest
+  guards and keeps it for the round, whoever falls (by slot number, a whole side stood at one site). The bomb's carrier
+  at a site, and one defender at the planted bomb, stand still and crouch until it is done (`BombMode.botInput`); the
+  other defenders cover within 6 m of a defuse. Defenders don't run to the bomb: with that, attackers won 34 % of the
+  rounds, against 47 % (docs/bots/2026-12-24-bomb-guards.md).
 - **Breakthrough's playbook** (the owner's brief for Iron Coast; the mode is `core.breakthrough`, its bot logic in
   `sim/modes/breakthrough.ts`): the attackers spread over the sector's ways on any length of trip (a main push,
   flankers and a recon pair), every style but Arena's bounds cover to cover up the beach from 12 m (`bound: 'all'`),
