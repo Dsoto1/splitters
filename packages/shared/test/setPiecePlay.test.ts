@@ -117,6 +117,9 @@ const OPEN_SIDED = [
   'setpiece.dorm_entry_bay',
   // St. John's step 7c (setPiecesAcademy.test.ts walks them): both stand open against a hall's doorway on their north side.
   'setpiece.entrance_porch',
+  // The Broad Porch, the same way: open to the paving, a doorway behind it. Bots and players of every size walk it in
+  // setPieceCampusFronts.test.ts.
+  'setpiece.broad_porch',
   'setpiece.gate_tower_front',
   'setpiece.dorm_office_bay', 'setpiece.gable_wing', 'setpiece.gable_annex',
   'setpiece.hall_centre',

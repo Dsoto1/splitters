@@ -1,0 +1,37 @@
+diff --git a/content/setpieces/academy.json b/content/setpieces/academy.json
+index 8ea0364d..40cbb0fa 100644
+--- a/content/setpieces/academy.json
++++ b/content/setpieces/academy.json
+@@ -1877,3 +1877,3 @@
+         {"kind":"block","name":"Bay: side parapet","position":[1.5,3.6,2.9],"size":[0.4,0.45,2.2],"material":{"role":"stone"},"when":{"form":"bay"}},
+-        {"kind":"prop","model":"kit.door.oak_slim_open","position":[0,0,2.47],"yaw":0,"scale":1,"variant":3,"when":{"form":"bay"}},
++        {"kind":"prop","model":"kit.door.oak_open","position":[0,0,2.72],"yaw":0,"scale":1,"variant":3,"when":{"form":"bay"}},
+         {"kind":"light","position":[0,3.0,3.0],"fixture":"ceiling","color":"#ffd9a0","intensity":0.8,"range":6,"when":{"form":"bay"}},
+@@ -1884,3 +1884,4 @@
+         {"kind":"block","name":"Bay: arch ring","position":[0.5,2.4726,1.8],"size":[1.2806,0.25,0.52],"material":{"role":"trim"},"roll":-0.6747,"when":{"form":"bay"}},
+-        {"kind":"block","name":"Bay: arch ring","position":[-0.5,2.4726,1.8],"size":[1.2806,0.25,0.52],"material":{"role":"trim"},"roll":0.6747,"when":{"form":"bay"}}
++        {"kind":"block","name":"Bay: arch ring","position":[-0.5,2.4726,1.8],"size":[1.2806,0.25,0.52],"material":{"role":"trim"},"roll":0.6747,"when":{"form":"bay"}},
++        {"kind":"block","name":"Bay: over the door (wood)","position":[0,2.58,1.8],"size":[0.72,0.3,0.12],"material":{"role":"wood"},"when":{"form":"bay"}}
+       ],
+diff --git a/packages/shared/test/setPiecesAcademy.test.ts b/packages/shared/test/setPiecesAcademy.test.ts
+index 64d71d3d..c865f32c 100644
+--- a/packages/shared/test/setPiecesAcademy.test.ts
++++ b/packages/shared/test/setPiecesAcademy.test.ts
+@@ -819,2 +819,17 @@ describe("two halls joined at a corner: the porch, the corridors round the corne
+ 
++  it("the entrance bay's one door fills its arch: no gap beside the frame, none over it", () => {
++    const def = library.pieces.get('setpiece.entrance_porch')!;
++    const { entities } = setPieceParts({ id: 'p_bay', piece: def.id, x: 0, y: 0, z: 0, rotation: 0, mirror: false, pack: 'collegiate', overrides: { options: { form: 'bay' } } }, def, 'core.castle', library);
++    const blocks = entities.flatMap((e) => (e.kind === 'block' ? [e] : []));
++    const doors = entities.flatMap((e) => (e.kind === 'prop' ? [e] : []));
++    expect(doors).toHaveLength(1);
++    const between = Math.min(...blocks.filter((e) => e.name === 'Bay: front pier').map((e) => Math.abs(e.position[0]) - e.size[0] / 2));
++    expect(getProp(doors[0]!.model)!.size[0] * doors[0]!.scale).toBeCloseTo(2 * between, 6);
++    // Over the lintel (2.6 m) up to the stone at 2.9 m: closed where the ring's two stones don't reach.
++    const over = blocks.find((e) => e.name === 'Bay: over the door (wood)')!;
++    expect(over.position[1]).toBeLessThan(getProp(doors[0]!.model)!.size[1]);
++    expect(over.position[1] + over.size[1]).toBeGreaterThan(2.87);
++    expect(over.size[0] / 2).toBeGreaterThan(0.3);
++  });
++
+   it('black metal stair rails: every stair bay swaps each wooden rail for a Stair Railing in the same place; the railing stops a walk as the rail did', () => {

@@ -1,0 +1,8 @@
+{
+ "steps": [
+  {"op": "place", "what": "DeVarne, behind the gate tower's two stairs: a thin wall of the hall's own stone, under its string course and between its buttresses. The stairs are solid up to the hall, and half a window and scraps of its brick showed over their walls: the south stair", "pick": "scenario:block:solid", "x": 35.33, "z": -56, "pos": [35.33, -0.05, -56], "facing": 0, "fields": {"Width": 0.1, "Thickness": 3.44, "Depth": 6.52}, "rowSelects": {"Material": "core.pbr_collegiate_rubble"}},
+  {"op": "paint", "what": "in the hall's shade of it", "find": {"kind": "block", "near": [35.33, -56], "r": 0.3}, "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2"},
+  {"op": "place", "what": "and the north stair", "pick": "scenario:block:solid", "x": 35.33, "z": -40, "pos": [35.33, -0.05, -40], "facing": 0, "fields": {"Width": 0.1, "Thickness": 3.44, "Depth": 6.52}, "rowSelects": {"Material": "core.pbr_collegiate_rubble"}},
+  {"op": "paint", "find": {"kind": "block", "near": [35.33, -40], "r": 0.3}, "material": "core.pbr_collegiate_rubble", "tint": "#c8cad2"}
+ ]
+}
