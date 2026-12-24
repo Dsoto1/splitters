@@ -98,6 +98,30 @@ describe('a fallen body lies on the ground', () => {
   const view = (): View => Object.assign(Object.create(GameView.prototype) as View, { physics: world });
   const call = (v: View, name: string, ...args: unknown[]): unknown => (v as unknown as Record<string, (...a: unknown[]) => unknown>)[name]!.apply(v, args);
 
+  // Thrown each way, so they come to rest on their backs, sides and faces.
+  const PUSHES = [
+    { x: 0, y: 0.5, z: -3 },
+    { x: 0, y: 0.5, z: 3 },
+    { x: 3, y: 0.5, z: 0 },
+    { x: -3, y: 0.5, z: 0 },
+  ];
+  for (const look of ['core.ember', 'core.dale', 'core.greyfang'])
+    it(`${look}, killed far off (the cheap tier): no limb in the air, none through the floor`, async () => {
+      for (const push of PUSHES) {
+        const b = await stand(look);
+        b.anim.ragdoll('limp');
+        b.ragdoll = new Ragdoll(world, b.anim.ch.joints, b.anim.skeletonRoot!, push, 'cheap', { x: 0, y: 0, z: 1 });
+        run(b, 16);
+        expect(b.ragdoll.frozen).toBe(true);
+        const h = heights(b);
+        for (const [n, y] of Object.entries(h)) {
+          expect(y, `${n}, pushed ${push.x}, ${push.z}: ${JSON.stringify(h)}`).toBeLessThan(0.36);
+          expect(y, `${n}, pushed ${push.x}, ${push.z}: ${JSON.stringify(h)}`).toBeGreaterThan(-0.02);
+        }
+        b.root.dispose();
+      }
+    }, 60000);
+
   it('giving up its room before it is down (a mass death): laid on the ground, not left standing', async () => {
     for (const flying of [false, true]) {
       const b = await stand('core.ember');

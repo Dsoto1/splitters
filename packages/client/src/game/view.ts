@@ -3039,7 +3039,7 @@ export class GameView {
     const root = a.anim?.skeletonRoot;
     if (!(r instanceof Ragdoll) || !(a.anim instanceof CharacterAnimator)) return;
     if (r.down || !root || !this.physics) {
-      r.freeze();
+      r.lie();
       a.anim.freezePose();
       return;
     }
