@@ -59,6 +59,8 @@ The pieces come as a patch for lane A's reading (section 6).
 | The same match twice, tick by tick, 24 bots | the same in every tick: two free-for-alls of 3,600 ticks, one capture the flag of 5,400. The test can fail: with every set taken away the matches part at the first tick |
 | Does anything in play read the furniture piece by piece? | no: none of it breaks, hides a player, opens or carries a prompt. Breakable things, sandbags and bushes are read by kind, and none of them is in the set |
 | Indoor light on the furniture | the same: every piece and every set counts as indoors |
+| Size of a set's file, against this kind's limit of 200,000 bytes | 163 KB, 139 KB the empty one. Its three pieces weigh 169 KB by themselves |
+| What it shows near, at middle distance and far away | 1,416, 654 and 216 triangles: exactly the bunk's, the desks' and the closets' own together, at each distance (360 + 860 + 196, 210 + 348 + 96, 84 + 104 + 28) |
 
 ### What one sees
 
@@ -166,7 +168,7 @@ Aldergrove and the gym, and the next grouping is worth having:
 | Hall | Blocks | Props | Kinds | Lights |
 |---|---|---|---|---|
 | Ravelstone: a middle like Harlan Pryce's, windows on its blank ends | about −15 to +20 | about +10 | 0 | +6 |
-| Brennock: 13 of its 23 classrooms by purpose, none left bare | 0 | −17 | +1 | 0 |
+| Brennock: windows on both blank ends, 13 of its 23 classrooms by purpose, none left bare (drafted and counted: `draft-brennock.json`, 15 steps; it leaves 32 props and 1 kind) | 0 | −17 | +1 | 0 |
 | Aldergrove: the long front's three upper bays as large rooms behind arched windows, its main doors (drafted and counted) | +12 | +14 | 0 | 0 |
 | Gym and pool, Wexcombe, Lantern Hall | about +20 | about +15 | +1 | +2 |
 
