@@ -62,6 +62,10 @@ Tests in `packages/shared/test/rewindMine.test.ts` (rules) and `rewindMineFlag.t
 | A shot breaks it | | Broken before and after arming: nobody moves |
 | Two down, the third removes the oldest | | Three thrown by one player; another player's stay |
 | Memory only where the mine is | | A match without it writes none; with it (set, map, class, given), everyone's is full after 3 s from the first tick |
+| The bomb goes back with its carrier, however long carried | M1 to M3 | Picked up 1 tick, 179 and 180 ticks before; lost since: not given back; a planted bomb and its timer unchanged |
+| Planting or defusing stops | M4, M5 | Sent back sideways, to the same spot, and only up or down: progress gone each time; another player's defuse goes on |
+| A failed rewind leaves bomb and progress | M6 | Walled in while planting, and while defusing: both go on to the end |
+| A bot takes over the place | M7 | Mid-plant with no rewind: progress kept as today; then rewound: gone |
 | New life, new host | F15, F19, R19 | Killed and back within 3 s; a match restored from a checkpoint |
 | Fort Wars' flags | F18 | F1, F2 and F11 once more there |
 
@@ -80,6 +84,7 @@ screen, in grey, and in a new moment of the shortest `flashing` flow, with Reduc
 | `sim/rewind.ts` (new) | Memory, free place | Nobody |
 | `sim/match.ts` | The mine's branch, memory call, limit of two, bots' views of mines | SET-SIDES (`BotFiller.rebalance`) and my OUT-OF-PLAY-BELOW (out-of-play watch): other places |
 | `sim/modes/ctf.ts`, `modes/types.ts` | Carry start, `rewound`, the bar | No claim seen |
+| `sim/modes/bomb.ts` | `rewound`: the player's plant or defuse ends (step 3) | No claim seen |
 | `sim/weapons.ts`, `protocol.ts` | `rewind`, `visual`, the event | No claim seen |
 | `content/throwables.json`, `pickups.json`, `sounds.json`, `weapon-sets.json`, locks, provenance, generated tables | The item, code 15 | No claim seen; whoever lands second runs `pnpm content:rebuild` |
 | `bots/brain.ts` | Only if going round it needs more than the views | My POST-SEES-NOTHING and LADDER-BEHIND land first |
@@ -103,6 +108,12 @@ Before step 3 lands: whole tests, `arsenal`, `warmvariants`, the `flashing` flow
 - **Steps 1 and 2** have no landing of their own: each brings its proof (368 identical matches after 2) and rides the gameplay round that is ready then.
 - **Step 3** gets `session.ts` once MOUNT-FLASH is on main.
 
-## Still open (holds up nothing before step 3)
-**The bomb's carrier**, put to GPT by the lead. The pages settle flags, not Bomb. Proposed: the bomb goes back with its carrier, however long they have had it: it belongs to one side, so
-nobody can steal it that way. Planting or defusing stops, as when somebody walks off.
+## Settled by the owner, 24 December 16:37 UTC: the bomb (MASTER, REWIND-BOMB)
+On a successful rewind the carrier keeps the bomb, even one just picked up, and that player's planting or defusing stops. A planted bomb and its timer are left alone.
+A bomb the player has lost is never given back. A failed rewind changes neither what they carry nor their progress. The flag's three seconds and F12 stay.
+
+**It has to be stopped by the rewind itself.** `modes/bomb.ts` `runAction` ends a plant or defuse only when the player has moved more than `STEADY` *sideways*. Somebody sent back to
+the same spot, or straight up or down, would go on. So the bomb mode answers `rewound(c)` too, and ends that player's action there. Holding still afterwards starts a new one from nothing.
+
+## Lane A, before step 2
+The lead asks about BT04-P: whose a delayed effect is once a place in the match has changed hands.

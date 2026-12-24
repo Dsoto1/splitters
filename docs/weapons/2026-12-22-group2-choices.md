@@ -242,6 +242,19 @@ shot it; sandbags break the same way.
 **For the ear (GPT's note).** A shot striking the foam and the wall breaking must be easy to tell apart. The owner heard all five sounds and
 accepted them as they are (23 December): nothing changes. Scripts can't judge this; if somebody mixes the two up in play, start here.
 
+## Cases for the Rewind Mine and the bomb
+Owner, 24 December 2026, 16:37 UTC (MASTER, REWIND-BOMB).
+
+| # | Case | Expected | Basis |
+|---|---|---|---|
+| M1 | The bomb's carrier is sent back, even one who picked it up a tick ago | The bomb goes with them. The flag's 3 s don't apply | Approved |
+| M2 | They lost the bomb within the 3 s | It isn't given back; it stays where it is | Approved |
+| M3 | A bomb planted since | It and its timer stay as they are | Approved |
+| M4 | Sent back while planting or defusing | It stops, also when they land on the same spot, or only higher or lower | Approved; the same-spot cases GPT's |
+| M5 | Somebody else is defusing or planting | Theirs goes on | Follows from "that player's" |
+| M6 | No free place, so no move | Bomb and progress stay as they were | Approved |
+| M7 | A bot has taken over the player's place | As for the player: progress is kept until a rewind succeeds | GPT's test |
+
 ## Cases for choice 2: health and the place
 
 | # | Case | Expected | Basis |
