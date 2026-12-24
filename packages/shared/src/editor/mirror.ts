@@ -1,3 +1,4 @@
+import { blockRun, doorwaysReversed } from '../map/blockDoorways.ts';
 import { coreCatalog, type LocalBox, type Side, type TileCatalog, type TileDefinition } from '../map/catalog.ts';
 import { rotateSide, rotateXZ } from '../map/geometry.ts';
 import { SET_PIECE_GRID, mirrorWidth, piecesFor, setPieceFootprint, setPieceMirrorProblem, tileDiagonalMirror, tileMirrorAxis, type SetPieceLibrary } from '../map/setPieces.ts';
@@ -23,7 +24,7 @@ import { checkLayout, normalizeYaw, placementCells, type Selection } from './ope
  * - **Through a point** (`point`, at [x, z]): a half turn about it. Anything goes, nothing is refused for its shape.
  * - Things: positions mirrored, facings turned to match (yaw −yaw across a north–south line, π − yaw across an
  *   east–west one, yaw + π through a point), offsets (mover points, plane routes, a zipline's far end) mirrored, a
- *   block's roll negated by a line. Props are mirrored in place and facing, not in shape (as in set pieces).
+ *   block's roll negated by a line, a wall's openings with it. Props are mirrored in place and facing, not in shape (as in set pieces).
  * - The line or point sits where cells land on cells: on a cell's middle or its edge (snapMirrorAt).
  * - **Team things swap sides** in a mirrored copy (`swapTeams`): spawns, flags (the bases), team-only zones, doors,
  *   buttons and ziplines, and team vehicles and turrets of the map's first two teams trade teams. Breakthrough's
@@ -251,6 +252,8 @@ export function mirrorEntity(e: MapEntity, m: MirrorPlane, swap?: (team: string)
   const vz = (v: number) => r3(flipsZ(m) ? -v : v);
   if ('yaw' in out && typeof out.yaw === 'number') (out as { yaw: number }).yaw = mirrorYaw(out.yaw, m);
   if (out.kind === 'block' && out.roll && m.across !== 'point') out.roll = -out.roll;
+  // (With its facing mirrored, a wall along its own x runs the other way, one along its z the same way.)
+  if (out.kind === 'block' && out.doorways && m.across !== 'point' && blockRun(out).along === 'x') out.doorways = doorwaysReversed(out.doorways);
   if (out.kind === 'mover') out.points = out.points.map(([x, y, z]): [number, number, number] => [vx(x), y, vz(z)]);
   if (out.kind === 'airplane') out.route = out.route.map(([x, z]): [number, number] => [vx(x), vz(z)]);
   if (out.kind === 'zipline') out.end = [vx(out.end[0]), out.end[1], vz(out.end[2])];

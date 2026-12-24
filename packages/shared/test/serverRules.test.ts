@@ -77,6 +77,8 @@ describe('server match rules (RULES): parity with the browser host', () => {
     const four = applyServerRules(rulesForMode(map, 'core.tdm'), setServerRule({}, 'teams', 4, { mode: 'core.tdm' }), map, 16);
     expect(four.rules.teamSizes).toEqual([4, 4, 4, 4]);
     expect(four.fill).toBe(16);
+    // A server asked for no bots gets none with four teams either.
+    expect(applyServerRules(rulesForMode(map, 'core.tdm'), setServerRule({}, 'teams', 4, { mode: 'core.tdm' }), map, 0).fill).toBe(0);
     // Two-team modes stay two.
     expect(applyServerRules(rulesForMode(map, 'core.ctf'), { teams: 4 }, map, 16).rules.teamSizes).toHaveLength(2);
   });

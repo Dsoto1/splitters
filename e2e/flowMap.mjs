@@ -18,7 +18,7 @@ export const MAP_FLOWS = Array.from({ length: MAP_PARTS }, (_, i) => (i ? `maps$
  */
 export const CHARACTER_FLOWS = ['characters', 'characters2', 'characters3', 'characters4', 'characters5'];
 /** The flicker check with two players on the page (split screen: two views, the whole screen measured). */
-export const SPLIT_FLASHING_FLOWS = ['flashingSplit', 'flashingSplit2', 'flashingSplit3', 'flashingSplit4'];
+export const SPLIT_FLASHING_FLOWS = ['flashingSplit', 'flashingSplit2', 'flashingSplit3', 'flashingSplit4', 'flashingSplit5'];
 /** The flicker check (docs/LOOK.md, "The flicker check"), in flows of its moments (e2e/run.mjs FLASHING_PARTS). */
 // Colour vision, a setting's match each (e2e/run.mjs COLOURVISION_PARTS; CI03).
 export const COLOURVISION_FLOWS = ['colourvision', 'colourvision2', 'colourvision3'];
@@ -33,9 +33,9 @@ export const EDITOR_UX_FLOWS = ['editorux', 'editorpieces', 'editortools', 'edit
 
 /** Every flow in e2e/run.mjs (run.mjs refuses to start if they differ). */
 export const FLOWS = [
-  'editor', ...EDITOR_UX_FLOWS, 'mapmakerRecovery', 'offline', 'mobile', 'iphone', 'ipad', 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'physicsfx', 'blastview', 'beams', 'tracers', 'tracers2', 'tracers3', 'ownholes', 'warmvariants', 'warmvariants2',
+  'editor', ...EDITOR_UX_FLOWS, 'mapmakerRecovery', 'offline', 'mobile', 'iphone', 'ipad', 'highshading', 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'physicsfx', 'blastview', 'beams', 'tracers', 'tracers2', 'tracers3', 'ownholes', 'warmvariants', 'warmvariants2',
   'teams', ...COLOURVISION_FLOWS, 'weaponsets', 'ctf', 'forts', 'breakthrough', 'roulette', 'arsenal', 'vehicles', 'traffic', 'zombies', 'classes', 'coverage', ...MAP_FLOWS,
-  'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'charactermanager', 'profiles', 'padsetup', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitdrive', 'splitscreen7', 'splitscreen8', 'splitlamps', 'splitpose', 'splitposereverse', 'splitposeshadow', 'splitwater', 'splitbeds', 'splitsun', 'splitscreen9', 'splitscreen10', 'splitscreen11', 'testrange', 'progression', 'intermissionvote', 'unlocks', 'pingrecap', 'firstlaunch', 'practicerange', 'armory', 'crashreport', 'captions', 'chat', 'chathost', 'horde', 'oneplay', 'setupscreens', 'sceneretention',
+  'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'charactermanager', 'profiles', 'padsetup', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitdrive', 'splitscreen7', 'splitscreen8', 'splitlamps', 'splitpose', 'splitposereverse', 'splitposeshadow', 'splitwater', 'splitbeds', 'splitbedsapart', 'splitsun', 'splitscreen9', 'splitscreen10', 'splitscreen11', 'testrange', 'progression', 'intermissionvote', 'unlocks', 'pingrecap', 'firstlaunch', 'practicerange', 'armory', 'crashreport', 'captions', 'chat', 'chathost', 'horde', 'oneplay', 'setupscreens', 'sceneretention',
 ];
 
 /** The runner, and the flow lists its `flows` table spreads by name (tools/ci/runFlows.mjs reads the table). */
@@ -79,6 +79,12 @@ const MAP_USERS = {
   cedar_lane: ['splitscreen6', 'splitdrive'],
   iron_compound: ['splitscreen5', 'splitscreen7', 'splitscreen8', 'splitscreen9', 'splitscreen10', 'splitscreen11'],
 };
+
+/**
+ * Drawing code that only some maps show: a change to it tours those maps (E2E_MAPS) besides its rule's flows, none of
+ * which plays them. The coast as a border side is Iron Coast's (tools/ci/test/select.test.mjs holds the list to the maps).
+ */
+export const MAPS_OF_CODE = [[/^packages\/client\/src\/borderCoast\.ts$/, ['iron_coast']]];
 
 /**
  * Docs and notes: nothing reads them to build or test the game. Also what CI ignores when it asks whether a
@@ -148,6 +154,7 @@ const RULES = [
   // Screenshot baselines.
   [/^e2e\/baselines\//, ['visual'], []],
   [/^e2e\/timings\.json$/, NONE, []],
+  [/^e2e\/smokeHides\.mjs$/, ['highshading'], []],
 
   // Shared simulation, infrastructure, the runner and CI: everything.
   [/^packages\/shared\//, FULL, UNIT_ALL],
@@ -205,6 +212,8 @@ const RULES = [
   // (A second player's own rounds, drawn as they fire and settled by the same rule: `splitscreen10`; ownShot.ts is the
   // one rule for every player on the screen.)
   [/^packages\/client\/src\/game\/(ownRounds|ownShot)\.ts$/, ['ownholes', 'physicsfx', 'tracers', 'splitscreen10'], ['client']],
+  // (The motions of a swing, punch, kick, throw and plant on the body of whoever did it.)
+  [/^packages\/client\/src\/game\/eventClip\.ts$/, ['splitscreen10'], ['client']],
   [/^packages\/client\/src\/game\/view\.ts$/, FLOWS.filter((f) => ![...EDITOR_UX_FLOWS, 'hostpage', 'webgpu'].includes(f)), ['client']],
 
   // The rest of the client, by area.
@@ -214,7 +223,7 @@ const RULES = [
   // Phones, round 3 (docs/MOBILE_AUDIT.md): no zoom, the Add to Home Screen line, the tab's live match and its rejoin.
   [/^packages\/client\/src\/(phone|liveMatch)\.ts$/, ['iphone', 'mobile', 'online'], ['client']],
   // The device's memory cap and the model loads' retries (QUEUE Bugs "St. Jasper's on an iPad").
-  [/^packages\/client\/src\/(game\/deviceBudget|content\/retryLoad)\.ts$/, ['ipad', 'mobile', 'iphone', 'offline'], ['client']],
+  [/^packages\/client\/src\/(game\/deviceBudget|content\/retryLoad)\.ts$/, ['ipad', 'highshading', 'mobile', 'iphone', 'offline'], ['client']],
   // Phones' lamps (the tile mask, Room lights, the indoor fill on Low) and the kill feed's lines (docs/MOBILE_AUDIT.md).
   // Glowing surfaces' lamps (glowLights.ts, glowLightPlan.ts; docs/LOOK.md "Light from glowing surfaces"): in the map's light container beside its lamps.
   [/^packages\/client\/src\/game\/(glowLights|glowLightPlan)\.ts$/, ['mobile', 'offline', 'editorenv', ...FLASHING_FLOWS], ['client']],
@@ -253,16 +262,17 @@ const RULES = [
   [/^packages\/client\/src\/game\/deathRecap\.(ts|css)$/, ['pingrecap', 'sceneretention'], ['client']],
   [/^packages\/client\/src\/game\/lazyChunks\.ts$/, ['sceneretention', 'pingrecap', 'practicerange', 'armory'], ['client']],
   [/^packages\/client\/src\/game\/matchPreload\.ts$/, ['oneplay'], ['client']],
-  [/^packages\/client\/src\/(seatPad\.ts$|couchSeats\.ts$|frontend\/couchScreen\.ts$|game\/(seatPlayer|seat|couch|viewsProbe|viewSeats)\.ts$)/, ['splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitdrive', 'splitscreen7', 'splitscreen8', 'splitlamps', 'splitpose', 'splitposereverse', 'splitposeshadow', 'splitscreen9', 'splitscreen10', ...SPLIT_FLASHING_FLOWS, 'padsetup', 'offline', 'mobile'], ['client']],
+  [/^packages\/client\/src\/(seatPad\.ts$|couchSeats\.ts$|frontend\/couchScreen\.ts$|game\/(seatPlayer|seat|couch|twoLayout|viewsProbe|viewSeats)\.ts$)/, ['splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'splitscreen5', 'splitscreen6', 'splitdrive', 'splitscreen7', 'splitscreen8', 'splitlamps', 'splitpose', 'splitposereverse', 'splitposeshadow', 'splitscreen9', 'splitscreen10', ...SPLIT_FLASHING_FLOWS, 'padsetup', 'offline', 'mobile'], ['client']],
   [/^packages\/client\/src\/firstLaunch\.ts$/, ['firstlaunch'], ['client']],
   [/^packages\/client\/src\/game\/rangePicker\.(ts|css)$/, ['armory', 'testrange', 'practicerange'], ['client']],
   // (`splitscreen8`: a shared screen's ears, audio/ears.ts: a sound is heard by the nearest local player.)
-  [/^packages\/client\/src\/audio\//, ['offline', 'captions', 'splitscreen8', 'splitbeds'], ['client']],
+  [/^packages\/client\/src\/audio\//, ['offline', 'captions', 'splitscreen8', 'splitbeds', 'splitbedsapart'], ['client']],
   // Layered explosions: which recordings each layer plays (tools/content/explosion-layers.mjs measures and sorts them).
   [/^content\/explosion-layers\.json$/, ['offline'], ['client']],
   [/^tools\/content\/explosion-layers\.mjs$/, [], ['content']],
   [/^packages\/client\/src\/game\/(hostPanel|hostSetup|pauseMenu)\.(ts|css)$/, ['offline', 'splitscreen', 'splitscreen2', 'splitscreen3', 'splitscreen4', 'weaponsets', 'hostgame', 'hostcontrols', 'party', 'lobby', 'dedicatedhost'], ['client']],
-  [/^packages\/client\/src\/game\/(peerLink|relay|hub|lan|netTransport|joinCode|party|mapVoteHud)\.ts$/, ['online', 'iphone', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost'], ['client']],
+  // (rejoinPolicy.ts: what a page does when its link ends: back in, on to the host's next map, or the menu and why.)
+  [/^packages\/client\/src\/game\/(peerLink|relay|hub|lan|netTransport|joinCode|party|mapVoteHud|rejoinPolicy)\.ts$/, ['online', 'iphone', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost'], ['client']],
   // Community maps (docs/COMMUNITY_MAPS.md): your map library (MapMaker's Open…, Match setup's Your maps), the hub's
   // picks and reports, the host's end-of-match report.
   [/^packages\/client\/src\/localMaps\.ts$/, ['community', 'editor', 'lobby', 'mapmakerRecovery'], ['client']],
@@ -279,6 +289,8 @@ const RULES = [
   [/^packages\/client\/src\/roadMeshes\.ts$/, ['traffic'], ['client']],
   // Drawn paths (roads, trails), shared with MapMaker's path tool.
   [/^packages\/client\/src\/pathMeshes\.ts$/, ['traffic', 'editorux'], ['client']],
+  // What both draw with: how a ribbon lies on the ground, and where a floor over a walk cuts it (the coverage map has five such walks).
+  [/^packages\/client\/src\/(ribbonTriangles|underFloors)\.ts$/, ['traffic', 'coverage', 'editorux'], ['client']],
   [/^packages\/client\/src\/game\/fortsClient\.ts$/, ['forts'], ['client']],
   // Fireteams' squad HUD (the order line, its CTF role, the squadmates' cards).
   [/^packages\/client\/src\/game\/squadHud\.ts$/, ['fireteams', 'ctf'], ['client']],
@@ -299,7 +311,7 @@ const RULES = [
   [/^packages\/client\/src\/game\/sightPose\.ts$/, ['arsenal', 'offline', 'weaponsets', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'visual'], ['client']],
   // The optics on the guns: their housings and glass, the reticles (steady: the flicker check).
   [/^packages\/client\/src\/(game\/optics|game\/opticHousing|opticPrefs)\.ts$/, ['arsenal', 'offline', 'weaponsets', 'characters3', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'visual', ...FLASHING_FLOWS], ['client']],
-  [/^packages\/client\/src\/game\/(arsenalVisuals|fireFx|patchFire|fireSpread|flashLights|flashLightPlan|muzzleVisuals|muzzleAnchor|muzzlePoint|crosshair|throwArc|coverState)\.ts$/, ['arsenal', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', ...FLASHING_FLOWS, 'warmvariants', 'warmvariants2'], ['client']],
+  [/^packages\/client\/src\/game\/(arsenalVisuals|fireFx|patchFire|fireSpread|flashLights|flashLightPlan|muzzleVisuals|muzzleAnchor|muzzlePoint|crosshair|throwArc|coverState|foamWall|foamPucks)\.ts$/, ['arsenal', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', ...FLASHING_FLOWS, 'warmvariants', 'warmvariants2'], ['client']],
   // Reduce flashing (the setting, steady lightning, the hurt vignette): its check, and where else they show.
   // Weather (map format v34): MapMaker's preview and TEST (editorenv), its moments in the flicker check.
   [/^packages\/client\/src\/(weatherVisuals|game\/weatherAudio)\.ts$/, ['editorenv', ...FLASHING_FLOWS], ['client']],
@@ -313,6 +325,8 @@ const RULES = [
   [/^packages\/client\/src\/(game\/eyeAdaptation|skyGradeView)\.ts$/, ['editorenv', 'visual', ...FLASHING_FLOWS], ['client']],
   // Hold to use (the ring) and the low-health warning: its check in `arsenal` (holdUseChecks), and its moment in the flicker check.
   [/^packages\/client\/src\/game\/lowHealth\.ts$/, ['arsenal', ...FLASHING_FLOWS], ['client']],
+  // What smoke does to High's corner shading (SMOKE-SEE-THROUGH): the check is highshading's.
+  [/^packages\/client\/src\/game\/shadingVeil\.ts$/, ['highshading', 'blastview', 'arsenal', ...FLASHING_FLOWS], ['client']],
   // A blast seen from inside (its pieces' near fade, the haze): blastview, and the flicker check's `inside`.
   [/^packages\/client\/src\/game\/(godotVfx|blastHaze|blastMarks|chemBurst)\.ts$/, ['blastview', 'physicsfx', 'beams', 'arsenal', ...FLASHING_FLOWS], ['client']],
   // Heat haze over fires, blasts and exhausts (game/heatHaze.ts, one screen pass while heat is in view): blasts in a room
@@ -340,7 +354,14 @@ const RULES = [
   [/^packages\/client\/src\/game\/(scenarioVisuals|scenarioState|pickupVisuals|propVisuals|canopyVisuals|cityVisuals|creatureAnimator|gait|torsoSurface|minimap|perfProbe)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'zombies', ...CHARACTER_FLOWS, ...FLASHING_FLOWS, 'warmvariants', 'warmvariants2'], ['client']],
   // (The match's sounds: as the row above, and a second player's own sounds on a shared screen in `splitscreen8`.)
   [/^packages\/client\/src\/game\/sessionAudio\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'zombies', ...CHARACTER_FLOWS, ...FLASHING_FLOWS, 'splitscreen8'], ['client']],
-  [/^packages\/client\/src\/(backdrop|borderVisuals|foliage|mapMeshes|playlists)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'visual', ...FLASHING_FLOWS], ['client']],
+  // The borders past the map's edge: as the row below, and MapMaker's choice per side in `editorenv` (it draws the coast
+  // and the sea; `canyon` a fence and cliffs). The coast side is one map's alone, toured with it (MAPS_OF_CODE).
+  [/^packages\/client\/src\/(borderVisuals|borderCoast)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'editorenv', 'visual', ...FLASHING_FLOWS], ['client']],
+  [/^packages\/client\/src\/(backdrop|foliage|mapMeshes|playlists)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'visual', ...FLASHING_FLOWS], ['client']],
+  // What a match's shaders hold on to is let go as it ends (effectScrub.ts): the flows that count ended matches in memory
+  // (sceneretention, setupscreens, editortools), and those that play or draw on in the same page after one: MapMaker after
+  // a Test, the ranges, the next map of a hosted game.
+  [/^packages\/client\/src\/effectScrub\.ts$/, ['sceneretention', 'setupscreens', 'editortools', 'editor', 'editorfree', 'practicerange', 'testrange', 'armory', 'hostcontrols', 'party'], ['client']],
 
   // The server (dedicated server, hub, lobby).
   [/^packages\/server\/src\/tools\//, NONE, ['server']],
@@ -375,6 +396,10 @@ export function selectForPaths(paths, mapIds = [], { tour = false, runFlows = nu
   let mapmaker = false;
   let bots = false;
   const reasons = [];
+  /** Tour a map of its own (once): its file changed, or drawing code only it shows. */
+  const tourMap = (id) => {
+    if (!COVERED_MAPS.has(id) && !changedMaps.includes(id)) changedMaps.push(id);
+  };
   // The provenance list and the Meshy lock ride with a character change (CONTENT_LEDGERS).
   const characterChange = paths.some((raw) => isCharacterPath(raw.replace(/^\.\//, '')));
   for (const raw of paths) {
@@ -392,7 +417,7 @@ export function selectForPaths(paths, mapIds = [], { tour = false, runFlows = nu
         full = true;
         reasons.push(`${p}: the default map of most flows`);
       } else {
-        if (!COVERED_MAPS.has(id)) changedMaps.push(id);
+        tourMap(id);
         for (const f of MAP_USERS[id] ?? []) flows.add(f);
       }
       unitAll = true;
@@ -428,6 +453,7 @@ export function selectForPaths(paths, mapIds = [], { tour = false, runFlows = nu
       for (const u of CHARACTER_UNITS) unit.add(u);
       continue;
     }
+    for (const [re, ids] of MAPS_OF_CODE) if (re.test(p)) ids.forEach(tourMap);
     const rule = RULES.find(([re]) => re.test(p));
     if (!rule) {
       full = true;

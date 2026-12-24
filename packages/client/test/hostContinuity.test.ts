@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { BOT_DIFFICULTIES, DEFAULT_CTF_RULES, DEFAULT_RULES, DEFAULT_TEAMS, TICK_RATE, handoffKey, initPhysics, parseCheckpoint, SnapshotStream, type Faction, type GameEvent, type MapDocument, type MatchCheckpoint } from '@tiletrigger/shared';
-import { BotFiller, CTF_OVERTIME_TEXT, Match, initNavigation, type Combatant, type CtfMode } from '@tiletrigger/shared/match';
+import { BOT_DIFFICULTIES, BT_ROUND_DEFENDERS, BT_ROUND_PLAYING, DEFAULT_CTF_RULES, DEFAULT_RULES, DEFAULT_TEAMS, TICK_RATE, handoffKey, initPhysics, parseCheckpoint, SnapshotStream, type Faction, type GameEvent, type MapDocument, type MatchCheckpoint } from '@tiletrigger/shared';
+import { BotFiller, CTF_OVERTIME_TEXT, Match, initNavigation, type BreakthroughMode, type Combatant, type CtfMode } from '@tiletrigger/shared/match';
 import { makeMap } from '../../shared/test/helpers.ts';
 import { MatchHost, restoreCheckpoint, type MatchHostSink } from '../src/game/matchHost.ts';
 
@@ -359,6 +359,91 @@ describe('HC04: the successor hears of a score at once, not at the next 3 s chec
       tick(13);
       expect(ctfOf(m).overtimeEnd).not.toBeNull();
       expect(checkpoints().at(-1)!.ot).toBe(1);
+    } finally {
+      host.stop();
+    }
+  });
+});
+
+// ------------------------------------------------------------------------- HC04: Breakthrough's round end and next round
+
+describe("HC04: Breakthrough's round end and the next round reach the successor at once (no score changes)", () => {
+  afterEach(() => vi.useRealTimers());
+
+  /** One sector (a beach zone) pushed along +z, the attackers' and defenders' spawns either side of its line. */
+  function beach(): MapDocument {
+    const tiles = [];
+    for (let x = 0; x < 3; x++) for (let y = 0; y < 4; y++) tiles.push({ id: `y${x}_${y}`, tile: 'core.yard', x, y, z: 0, rotation: 0 as const });
+    const map = makeMap(tiles, []);
+    map.metadata.supportedModes = ['core.breakthrough'];
+    type Entity = MapDocument['entities'][number];
+    const e = (x: object) => map.entities.push(x as Entity);
+    e({ id: 'sec_one', kind: 'sector', position: [8, 0, 0], yaw: 0, order: 1, name: 'The beach' });
+    e({ id: 'obj_a', kind: 'objective', objective: 'final', sector: 1, label: 'A', position: [8, 0, 16], yaw: 0, radius: 3, seconds: 5 });
+    e({ id: 'spawn_a', kind: 'spawn', position: [4, 0, -2], yaw: 0, faction: null, sector: 1, side: 'attack' });
+    e({ id: 'spawn_d', kind: 'spawn', position: [12, 0, 28], yaw: Math.PI, faction: null, sector: 1, side: 'defend' });
+    return map;
+  }
+
+  /** The old host's real loop around a two-round Breakthrough match, its other player the ready successor. */
+  function hosted() {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] });
+    const map = beach();
+    const m = new Match(map, { ...DEFAULT_RULES['core.breakthrough'], teamSizes: [1, 1], breakthroughSwap: true, breakthroughSectorSeconds: 120 }, SEED);
+    const a = m.addHuman('Ann')!;
+    const b = m.addHuman('Bea')!;
+    run(m, 5);
+    const mode = m.mode as unknown as BreakthroughMode;
+    const filler = new BotFiller(m);
+    const sent: { id: number; text: string }[] = [];
+    const quiet = new Proxy({}, { get: (_t, k) => (k === 'send' ? (id: number, text: string) => sent.push({ id, text }) : () => undefined) }) as MatchHostSink;
+    const host = new MatchHost(map, { name: 'Ann', botFill: 0, difficulty: 'normal', selfKey: 'pk:Ann' } as ConstructorParameters<typeof MatchHost>[1], quiet);
+    const remote = { id: 1, slot: b.slot, early: null, stream: new SnapshotStream(), heardAt: Date.now(), pk: 'Bea', rtt: 40 };
+    const inner = host as unknown as Record<string, unknown> & { asked: Set<number>; sendCheckpoint(): void; loop(m: Match): void; stop(): void };
+    Object.assign(inner, { match: m, control: { fill: 0, state: () => ({}) }, bots: filler, me: a, remotes: new Map([[1, remote]]), successor: { id: 1, code: 'ABC234', askedAt: Date.now(), since: Date.now() } });
+    inner.asked.add(1);
+    inner.sendCheckpoint();
+    inner.loop(m);
+    const tick = (n = 1) => vi.advanceTimersByTime((1000 / TICK_RATE) * n + 0.01);
+    const checkpoints = () => sent.filter((x) => x.id === 1 && x.text.startsWith('{"t":"checkpoint"')).map((x) => parseCheckpoint((JSON.parse(x.text) as { cp: unknown }).cp)!);
+    return { m, mode, host: inner, tick, checkpoints };
+  }
+
+  it('defenders holding (no score) and round 2 starting each send a checkpoint in that tick, which says so', () => {
+    const { m, mode, host, tick, checkpoints } = hosted();
+    try {
+      expect(mode.round).toBe(1);
+      expect(checkpoints()).toHaveLength(1);
+      // Out of time in two ticks: the defenders hold round 1. No score changes, the phase stays 'playing' (the break).
+      mode.clockEnd = m.tick + 2;
+      tick();
+      expect(checkpoints()).toHaveLength(1);
+      tick(2);
+      expect(mode.outcome).toBe(BT_ROUND_DEFENDERS);
+      expect(m.phase).toBe('playing');
+      expect(m.teamScores().get(mode.attackers)).toBe(0);
+      // The hold went to the successor at once (not up to 3 s later): its latest checkpoint is the break's clock.
+      expect(checkpoints()).toHaveLength(2);
+      const held = checkpoints().at(-1)!;
+      expect(held.timeLeft).toBeGreaterThan(5);
+      expect(held.timeLeft).toBeLessThanOrEqual(8);
+      // A reader of Breakthrough's state (`bt`, where this build carries it) has the hold.
+      const btHeld = (held as { bt?: { r: number; o: number } }).bt;
+      if (btHeld) expect([btHeld.r, btHeld.o]).toEqual([1, BT_ROUND_DEFENDERS]);
+      // The break ends in two ticks: round 2 starts with the sides swapped. Again no score and no phase change.
+      mode.restartAt = m.tick + 2;
+      tick(3);
+      expect(mode.round).toBe(2);
+      expect(mode.outcome).toBe(BT_ROUND_PLAYING);
+      expect(checkpoints()).toHaveLength(3);
+      const next = checkpoints().at(-1)!;
+      // The new round's sector clock, not the break's: a successor resuming from it plays round 2's attack.
+      expect(next.timeLeft).toBeGreaterThan(100);
+      const btNext = (next as { bt?: { r: number; o: number } }).bt;
+      if (btNext) expect([btNext.r, btNext.o]).toEqual([2, BT_ROUND_PLAYING]);
+      // Quiet ticks after: nothing more until the 3 s checkpoint.
+      tick(5);
+      expect(checkpoints()).toHaveLength(3);
     } finally {
       host.stop();
     }

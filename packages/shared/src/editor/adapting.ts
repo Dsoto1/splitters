@@ -6,13 +6,16 @@
  * Walkable and headroom checks. Pure; nothing stored.
  */
 import { SIDE_DIRS } from '../map/catalog.ts';
+import { blockBoxes, propBoxes, type WorldBox } from '../map/geometry.ts';
+import { structureDatum } from '../map/structureGround.ts';
+import { terrainHeightAt } from '../map/terrain.ts';
 import { pieceAsItStands } from './buildingJoins.ts';
 import { piecesFor, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import type { AdaptRule, BuildingData, BuildingStair, BuildingStorey, MapDocument } from '../map/schema.ts';
-import { bayKey, buildingPostLook, derivationOf, deriveBuilding, edgeAt, gridEdgeOf, parseBay, passable, ruleOn, stairArrival, stairwells, type PartRule } from './building.ts';
+import { BAY, bayKey, buildingPostLook, derivationOf, deriveBuilding, edgeAt, gridEdgeOf, parseBay, passable, ruleOn, stairArrival, stairwells, type PartRule } from './building.ts';
 import { ROOF_PITCH, STOREY, stairApproach, wellBays } from './buildingShapes.ts';
-import { buildingsOn, toMap, type PlacedBuilding } from './buildTool.ts';
+import { bayOnMap, buildingsOn, builtUnder, type PlacedBuilding } from './buildTool.ts';
 import { bayName } from './bayNames.ts';
 import { levelName } from './operations.ts';
 
@@ -66,7 +69,7 @@ export function ruleInfo(rule: PartRule, b: Pick<BuildingData, 'roof' | 'posts' 
     case 'rail':
       return { name: 'Stairwell rails', why: 'The floor round a stairwell gets a rail on each open side but the one the stair arrives over.', switch: 'rails' };
     case 'support':
-      return { name: 'Supports', why: 'A floor with no storey of the building under it is carried by posts at its outline’s corners, down to the floor below or the ground, with a beam under its edge and knee braces on tall posts.', switch: 'supports' };
+      return { name: 'Supports', why: 'A floor with no storey of the building under it is carried by posts at its outline’s corners, down to the floor or roof under them, else the ground, with a beam under its edge and knee braces on tall posts.', switch: 'supports' };
     case 'thing':
       return { name: 'Props and lights', why: 'The props and lights that belong to the structure: every copy has them.' };
   }
@@ -132,10 +135,11 @@ export const HEADROOM_MIN = 2;
  * A building's checks (MapMaker 2b): **Walkable**: every floor can be walked to from outside (from the ground storey's
  * doorways, arches and open sides, through the doorways and open edges between bays, up and down the stairs); a floor no
  * one can reach is listed by storey. **Headroom**: a stair whose way up is under a slab (its stairwell closed over it:
- * the landing taken out, a ceiling put back) or whose top has no floor to step onto. **Air**: a storey standing in the air
- * with its supports turned off.
+ * the landing taken out, a ceiling put back) or whose top has no floor to step onto. **Air**: a floor standing in the air:
+ * an upper storey's with its supports turned off, or the building's own ground floor (`stands`: the bays that stand on
+ * something else; a building by itself stands on its datum).
  */
-export function buildingChecks(b: BuildingData, levelOffset = 0): BuildingCheck[] {
+export function buildingChecks(b: BuildingData, levelOffset = 0, stands: (z: number, bay: string) => boolean = (z) => z < 1): BuildingCheck[] {
   const L = (z: number) => levelName(z + levelOffset);
   const out: BuildingCheck[] = [];
   const byZ = new Map(b.storeys.filter((s) => s.bays.length).map((s) => [s.z, s] as const));
@@ -244,36 +248,65 @@ export function buildingChecks(b: BuildingData, levelOffset = 0): BuildingCheck[
     const why = z === groundZ ? 'no doorway, arch or open side leads in' : z > groundZ ? 'no stair or ladder reaches it' : 'no stair leads down to it';
     out.push({ check: 'walkable', message: `${L(z)}: ${lost.length} bay${lost.length === 1 ? '' : 's'} can’t be walked to (${why})`, bays: lost.map((k) => ({ z, bay: k })) });
   }
-  // A storey in the air with Supports off.
-  // (v70) With Supports on, only the hanging bays whose own supports are off.
+  // A floor in the air: an upper storey's with Supports off ((v70) with Supports on, only the hanging bays whose own supports
+  // are off), and what no supports are made for, the building's ground floor (a room drawn from Level 8 up stands there).
   const all = !ruleOn(b, 'supports');
   for (const z of zs) {
-    if (z < 1) continue;
     const below = new Set(byZ.get(z - 1)?.bays ?? []);
     const bare = new Set(byZ.get(z)!.noSupports ?? []);
-    const air = byZ.get(z)!.bays.filter((k) => floored(z, k) && !below.has(k) && (all || bare.has(k)));
-    if (air.length) out.push({ check: 'air', message: `${L(z)}: ${air.length} bay${air.length === 1 ? ' stands' : 's stand'} in the air${all ? ' with Supports off' : air.length === 1 ? ' (its supports are off)' : ' (their supports are off)'}`, bays: air.map((k) => ({ z, bay: k })) });
+    const air = byZ.get(z)!.bays.filter((k) => floored(z, k) && !below.has(k) && (z < 1 || all || bare.has(k)) && !stands(z, k));
+    const one = air.length === 1;
+    const why = z < 1 ? ` (nothing right under ${one ? 'it' : 'them'})` : all ? ' with Supports off' : one ? ' (its supports are off)' : ' (their supports are off)';
+    if (air.length) out.push({ check: 'air', message: `${L(z)}: ${air.length} bay${one ? ' stands' : 's stand'} in the air${why}`, bays: air.map((k) => ({ z, bay: k })) });
   }
   return out;
 }
 
-/** A building's checks on the map: each message with the map bays it names ("C4, C5") and its map level. */
-export function placedChecks(doc: MapDocument, b: PlacedBuilding): { check: BuildingCheck['check']; message: string; at: string; level: number; bay: [number, number] }[] {
-  return buildingChecks(b.def.building, b.placement.z).map((c) => {
-    const names = c.bays.map(({ bay }) => {
-      const [x, y] = parseBay(bay);
-      const m = toMap(b.placement, x, y);
-      return bayName(doc, m[0], m[1]) ?? `${m[0]},${m[1]}`;
+/**
+ * What holds up a building's floors on the map, by storey and bay (its own frame's): the ground, or something built or put
+ * there within the level under the floor: another building's roof, a set piece, a tile, a block or a prop.
+ */
+function heldUp(doc: MapDocument, b: PlacedBuilding, library: SetPieceLibrary): (z: number, bay: string) => boolean {
+  const p = b.placement;
+  const built = (z: number, bays: readonly string[]) => builtUnder(doc, bays.map((k) => bayOnMap(b, ...parseBay(k))), p.z + z, library, new Set([p.id]), p.z + z - 1);
+  // (By storey, once: whether anything is built under any of it, and the blocks and props that reach into the level under it.)
+  const under = new Map<number, { built: boolean; loose: WorldBox[] }>();
+  return (z, bay) => {
+    if (p.z + z <= 0) return true;
+    const top = structureDatum(p) + z * STOREY;
+    let u = under.get(z);
+    if (!u) {
+      const loose = [...blockBoxes(doc), ...blockBoxes(doc, true), ...propBoxes(doc), ...propBoxes(doc, true)].filter((q) => q.max[1] > top - STOREY && q.min[1] < top);
+      under.set(z, (u = { built: built(z, b.def.building.storeys.find((s) => s.z === z)!.bays), loose }));
+    }
+    if (u.built && built(z, [bay])) return true;
+    const [x, y] = bayOnMap(b, ...parseBay(bay)).map((n) => n * BAY - BAY / 2) as [number, number];
+    const ground = doc.terrain && terrainHeightAt(doc.terrain, x, y);
+    // (Fit brings the ground up to the ground floor.)
+    if (ground !== null && (ground > top - STOREY || (z === 0 && p.ground === 'fit'))) return true;
+    return u.loose.some((q) => {
+      const [hx, hz] = [(q.max[0] - q.min[0]) / 2, (q.max[2] - q.min[2]) / 2];
+      const [c, s] = [Math.abs(Math.cos(q.yaw ?? 0)), Math.abs(Math.sin(q.yaw ?? 0))];
+      return Math.abs(q.min[0] + hx - x) < c * hx + s * hz + BAY / 2 && Math.abs(q.min[2] + hz - y) < s * hx + c * hz + BAY / 2;
     });
-    const first = parseBay(c.bays[0]!.bay);
-    const map = toMap(b.placement, first[0], first[1]);
-    return { check: c.check, message: c.message, at: names.slice(0, 4).join(', ') + (names.length > 4 ? ` +${names.length - 4}` : ''), level: b.placement.z + c.bays[0]!.z, bay: map };
+  };
+}
+
+/** A building's checks on the map: each message with the map bays it names ("C4, C5") and its map level. */
+export function placedChecks(doc: MapDocument, b: PlacedBuilding, library: SetPieceLibrary = builtInSetPieces()): { check: BuildingCheck['check']; message: string; at: string; level: number; bay: [number, number] }[] {
+  const onMap = (bay: string) => bayOnMap(b, ...parseBay(bay));
+  return buildingChecks(b.def.building, b.placement.z, heldUp(doc, b, library)).map((c) => {
+    const names = c.bays.map(({ bay }) => {
+      const [x, y] = onMap(bay);
+      return bayName(doc, x, y) ?? `${x},${y}`;
+    });
+    return { check: c.check, message: c.message, at: names.slice(0, 4).join(', ') + (names.length > 4 ? ` +${names.length - 4}` : ''), level: b.placement.z + c.bays[0]!.z, bay: onMap(c.bays[0]!.bay) };
   });
 }
 
-/** Every building's checks on a map (the Problems list's "Walkable" and "Headroom" rows). */
+/** Every building's checks on a map (MapMaker shows each building's on its card; the Problems list has none of them). */
 export function mapBuildingChecks(doc: MapDocument, library: SetPieceLibrary = builtInSetPieces()): (ReturnType<typeof placedChecks>[number] & { placement: string; building: string })[] {
   const out: (ReturnType<typeof placedChecks>[number] & { placement: string; building: string })[] = [];
-  for (const b of buildingsOn(doc, library)) for (const c of placedChecks(doc, b)) out.push({ ...c, placement: b.placement.id, building: b.def.displayName });
+  for (const b of buildingsOn(doc, library)) for (const c of placedChecks(doc, b, library)) out.push({ ...c, placement: b.placement.id, building: b.def.displayName });
   return out;
 }

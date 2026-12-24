@@ -1,0 +1,108 @@
+// Lead check 5 (lane A's second session, 22 Dec 2026): the lead's fix for DRAFT-AFTER-SAVE in a real page, on the way
+// a player meets it: the drafts are made on the build BEFORE the fix, then the build WITH the fix is served at the
+// same address, in the same browser (its storage kept), and each tab is reloaded or opened there.
+//   L1  a draft left by a quick Save (equal to the save), its tab still open: reload on the fix.
+//   C1  control: a tab with a real unsaved edit, and a newer save of the same map made in another tab: reload on the fix.
+//   L3  a draft left by a quick Save whose tab was closed: File, Open… on the fix, the "Unsaved draft" row.
+//   C3  control: a closed tab's draft with a real unsaved edit: File, Open… on the fix, the "Unsaved draft" row.
+// Uses the editor-reliability helper's shared steps (lib.mjs) unchanged. OLD and NEW name worktrees under /home/user/wt.
+import { spawn } from 'node:child_process';
+const RELIA = '/tmp/claude-0/s/846626614838/scratchpad/relia';
+const PORT = Number(process.env.PORT ?? 4836);
+const OLD = process.env.OLD ?? 'dsave';
+const NEW = process.env.NEW ?? 'dfix';
+process.env.BUILD = process.env.BUILD ?? `${OLD}-then-${NEW}`;
+process.env.CLIENT = `http://127.0.0.1:${PORT}`;
+process.env.DIR = process.env.DIR ?? '/tmp/claude-0/s/846626614838/scratchpad/lead-check5/out';
+const { session } = await import(`${RELIA}/lib.mjs`);
+
+let srv = null;
+const stop = async () => { if (!srv) return; const p = srv; srv = null; p.kill('SIGTERM'); await new Promise((r) => (p.exitCode !== null ? r() : p.once('exit', r))); };
+const serve = async (wt) => {
+  await stop();
+  for (let i = 0; i < 40; i++) { if (!(await fetch(process.env.CLIENT).then(() => true, () => false))) break; await new Promise((r) => setTimeout(r, 250)); }
+  srv = spawn('node', ['./node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort', '--host', '127.0.0.1'], { cwd: `/home/user/wt/${wt}/packages/client`, stdio: 'ignore' });
+  for (let i = 0; i < 160; i++) { if (await fetch(process.env.CLIENT).then((r) => r.ok, () => false)) return; await new Promise((r) => setTimeout(r, 250)); }
+  throw new Error(`the preview of ${wt} did not start`);
+};
+
+const s = await session('upgrade');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// What the page and this browser's storage hold for the map on screen.
+const look = (page = s.page) => page.evaluate(async () => {
+  const ed = window.__editor; const db = await new Promise((r, j) => { const q = indexedDB.open('tiletrigger-maps'); q.onsuccess = () => r(q.result); q.onerror = j; });
+  const all = (n) => new Promise((r, j) => { const q = db.transaction(n).objectStore(n).getAll(); q.onsuccess = () => r(q.result); q.onerror = j; });
+  const [meta, files, df] = [await all('meta'), await all('files'), await all('draftFiles')]; db.close();
+  const id = ed.doc.metadata.id; const b = (d) => d?.setPieceDefs?.find((x) => x.building)?.building;
+  const short = (d) => d && { name: d.metadata.name, roof: b(d)?.roof ?? null, posts: b(d)?.posts ?? 'style' };
+  // (Compared with the keys sorted: a document read back from storage need not keep the order it was written in.)
+  const canon = (v) => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([p], [q]) => (p < q ? -1 : 1))) : x));
+  const strip = (d) => { const o = JSON.parse(JSON.stringify(d)); delete o.metadata.updatedAt; delete o.metadata.release; return o; };
+  const bare = (d) => canon(strip(d));
+  const differsIn = (x, y) => { const A = strip(x), B = strip(y); return [...new Set([...Object.keys(A), ...Object.keys(B)])].filter((k) => canon(A[k]) !== canon(B[k])); };
+  const saved = files.filter((x) => x.id === id).map((x) => JSON.parse(x.text))[0] ?? null;
+  const drafts = df.map((x) => JSON.parse(x.text)).filter((d) => d.metadata.id === id);
+  return { id, onScreen: short(ed.doc), dirty: ed.saving.isDirty(), listedInThisTab: ed.draftIds().length, saved: short(saved), savedAt: meta.find((x) => x.id === id)?.updatedAt ?? null, draftsInStorage: drafts.map((d) => ({ ...short(d), sameAsTheSave: !!saved && bare(d) === bare(saved) })), screenSameAsTheSave: !!saved && bare(ed.doc) === bare(saved), ...(saved && bare(ed.doc) !== bare(saved) ? { screenDiffersFromTheSaveIn: differsIn(ed.doc, saved) } : {}) };
+});
+const draftsOf = (name) => s.page.evaluate(async (name) => {
+  const db = await new Promise((r, j) => { const q = indexedDB.open('tiletrigger-maps'); q.onsuccess = () => r(q.result); q.onerror = j; });
+  const all = (n) => new Promise((r, j) => { const q = db.transaction(n).objectStore(n).getAll(); q.onsuccess = () => r(q.result); q.onerror = j; });
+  const df = await all('draftFiles'); db.close(); return df.map((x) => JSON.parse(x.text)).filter((d) => d.metadata.name === name).length;
+}, name);
+const pick = async (id, v) => { const r = await s.rev(); await s.page.evaluate(([id, v]) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, [id, v]); await s.changed(r); };
+const room = async () => { await s.newMap(96); await s.look([6, 34, -14], [6, 0, 6]); await s.part('build:room'); if (!(await s.drag([2, 0, 2], [10, 0, 10]))) throw new Error('no room drawn'); };
+// A quick first Save: a room, 3 s (its draft is stored), Ctrl+S with a name (the name is one more edit), 5 s.
+const quickFirstSave = async (name) => { await room(); await wait(3000); const said = await s.save(name); await wait(5000); return said; };
+// A map saved twice, the second time with nothing changed, so no draft row is left of it.
+const cleanSave = async (name) => { await room(); await s.save(name); await wait(3000); await s.save(); await wait(3000); };
+const tidy = (t) => t.replace(/\(\d[^)]*M\)/g, '(time)');
+const openDialogRow = async (re) => { await s.page.evaluate(() => document.querySelector('#ed-open-dialog[open]')?.close()); await s.frames(2); await s.file('ed-open'); await s.page.waitForSelector('#ed-open-dialog[open]'); const row = s.page.locator('#ed-library li button').filter({ hasText: re }).first(); const there = await row.waitFor({ timeout: 8000 }).then(() => true, () => false); const rows = await s.page.locator('#ed-library li button').allInnerTexts(); return { row, there, rows: rows.map((t) => tidy(t.replace(/\s+/g, ' ')).slice(0, 110)).filter((t) => /^(unsaved draft \(lead |lead )/i.test(t)) }; }; // (only this check's own maps are recorded, not the dialog's other rows)
+
+try {
+  // ---------------------------------------------------------------- on the build before the fix
+  await serve(OLD);
+  // L1: its tab stays open.
+  await s.open(); const pL1 = s.page; const saidL1 = await quickFirstSave('Lead L1'); const l1 = await look();
+  s.row('L1', `made on ${OLD}: a new map, a room, 3 s, the first Ctrl+S with a name, 5 s`, 'the fault: saved, not dirty, and a draft equal to the save left in storage', { said: saidL1, ...l1 }, l1.draftsInStorage.length === 1 && l1.draftsInStorage[0].sameAsTheSave && !l1.dirty);
+  // C1: a clean save, then one real edit left unsaved in this tab; another tab opens the map, changes something else and saves.
+  const pC1 = await s.newPage(); await s.open(); await cleanSave('Lead C1'); await s.select((await s.copies())[0].id); await pick('ed-bld-roof', 'gable'); await wait(2500); const c1a = await look();
+  const pOther = await s.newPage(); await s.open(); const o = await openDialogRow(/^Lead C1/); await s.toasts(); await o.row.click(); await s.page.waitForFunction(() => window.__editor.doc.metadata.name === 'Lead C1', null, { timeout: 20000 }); await s.frames(4);
+  await s.select((await s.copies())[0].id); await pick('ed-bld-posts', 'timber'); await wait(1500); const saidOther = await s.save(); await wait(3000); const other = await look(); await pOther.close(); s.page = pC1; const c1b = await look();
+  s.row('C1', `made on ${OLD}: tab one has an unsaved edit (Roof: gable); tab two opened the map, set Posts: timber and saved`, 'tab one dirty with its draft; the save newer and different (posts timber, roof flat)', { tabOneBefore: c1a, tabTwoSaid: saidOther, tabTwoAfter: other, tabOneNow: c1b }, c1b.dirty && c1b.draftsInStorage.some((d) => d.roof === 'gable' && !d.sameAsTheSave) && c1b.saved.posts === 'timber');
+  // L3: the same quick first Save in a tab that is then closed.
+  const pL3 = await s.newPage(); await s.open(); const saidL3 = await quickFirstSave('Lead L3'); const l3 = await look(); await pL3.close();
+  s.page = pL1; s.row('L3', `made on ${OLD}: the quick first Save again, then its tab closed`, 'a draft equal to the save left in storage', { said: saidL3, ...l3 }, l3.draftsInStorage.length === 1 && l3.draftsInStorage[0].sameAsTheSave);
+  // C3: a clean save, one real edit left unsaved, the tab closed.
+  const pC3 = await s.newPage(); await s.open(); await cleanSave('Lead C3'); await s.select((await s.copies())[0].id); await pick('ed-bld-roof', 'gable'); await wait(2500); const c3 = await look(); await pC3.close();
+  s.page = pL1; s.row('C3', `made on ${OLD}: a clean save, one unsaved edit (Roof: gable), then its tab closed`, 'a draft that differs from the save', c3, c3.draftsInStorage.length === 1 && !c3.draftsInStorage[0].sameAsTheSave);
+
+  // ---------------------------------------------------------------- the same address now serves the fix
+  await serve(NEW);
+  s.page = pL1; await s.toasts(); const tL1 = tidy(await s.reload(0)); const a1 = await look(); await wait(1500); const a1b = await look();
+  s.row('L1', `on ${NEW}: the tab reloaded`, 'back as saved, nothing unsaved, no warning, the draft gone', { toast: tL1, ...a1, draftsInStorageAMomentLater: a1b.draftsInStorage.length }, !/unsaved/.test(tL1) && !a1.dirty && a1.screenSameAsTheSave && a1b.draftsInStorage.length === 0);
+  // (And Ctrl+S there asks nothing: nothing to save, or a plain Saved.)
+  await s.page.evaluate(() => document.activeElement?.blur?.()); await s.page.keyboard.press('Control+KeyS'); const asked1 = await s.page.waitForSelector('#ed-ask-dialog[open]', { timeout: 4000 }).then(() => true, () => false); const a1c = await look();
+  s.row('L1', `on ${NEW}: then Ctrl+S`, 'no question', { asks: asked1, toasts: (await s.toasts()).map(tidy), dirty: a1c.dirty, draftsInStorage: a1c.draftsInStorage.length }, !asked1);
+  s.page = pC1; await s.toasts(); const tC1 = tidy(await s.reload(0)); const b1 = await look();
+  s.row('C1', `on ${NEW}: tab one reloaded (control)`, 'the warning stays: unsaved changes here (roof gable) and a newer save; dirty; the draft kept', { toast: tC1, ...b1 }, /unsaved changes are here, and a newer save/.test(tC1) && b1.dirty && b1.onScreen.roof === 'gable' && b1.draftsInStorage.some((d) => d.roof === 'gable'));
+  await s.page.evaluate(() => document.activeElement?.blur?.()); await s.page.keyboard.press('Control+KeyS'); await s.page.waitForSelector('#ed-ask-dialog[open]', { timeout: 8000 }).catch(() => {});
+  const q = await s.page.evaluate(() => { const d = document.querySelector('#ed-ask-dialog[open]'); return d ? { title: d.querySelector('#ed-ask-title').textContent, choices: [...d.querySelectorAll('button')].filter((b) => !b.hidden).map((b) => b.textContent) } : null; });
+  if (q) await s.page.evaluate(() => document.querySelector('#ed-ask-dialog [data-choice="cancel"]').click()); await wait(1000); const b1c = await look();
+  s.row('C1', `on ${NEW}: then Ctrl+S, Cancel (control)`, 'it asks "Saved somewhere else"; Cancel writes nothing and keeps the draft', { asks: q, dirty: b1c.dirty, saved: b1c.saved, draftsInStorage: b1c.draftsInStorage.length }, !!q && /somewhere else/.test(q.title) && b1c.dirty && b1c.saved.posts === 'timber' && b1c.saved.roof !== 'gable' && b1c.draftsInStorage.length >= 1);
+  // A fresh tab on the fix: File, Open…
+  const pNew = await s.newPage(); await s.open(); const first = await look();
+  let d = await openDialogRow(/^Unsaved draft \(Lead L3/);
+  if (!d.there) s.row('L3', `on ${NEW}: a fresh tab, File, Open…`, 'an "Unsaved draft (Lead L3 …)" row to click', { rows: d.rows }, false);
+  else {
+    await s.toasts(); await d.row.click(); await s.page.waitForFunction(() => window.__editor.doc.metadata.name === 'Lead L3', null, { timeout: 20000 }).catch(() => {}); await s.frames(4); await wait(1500); const x = await look(); const t = (await s.toasts()).map(tidy);
+    s.row('L3', `on ${NEW}: a fresh tab, File, Open…, the "Unsaved draft (Lead L3 …)" row`, 'the save opens, it says the save already holds it, nothing unsaved, the draft gone', { rowsOffered: d.rows, toasts: t, ...x }, t.some((m) => /already holds what this draft held/.test(m)) && !x.dirty && x.screenSameAsTheSave && x.draftsInStorage.length === 0);
+    const again = await openDialogRow(/^Unsaved draft \(Lead L3/); s.row('L3', `on ${NEW}: File, Open… once more`, 'no "Unsaved draft (Lead L3 …)" row any more', { rows: again.rows }, !again.there);
+  }
+  d = await openDialogRow(/^Unsaved draft \(Lead C3/);
+  if (!d.there) s.row('C3', `on ${NEW}: File, Open… (control)`, 'an "Unsaved draft (Lead C3 …)" row to click', { rows: d.rows }, false);
+  else {
+    await s.toasts(); await d.row.click(); await s.page.waitForFunction(() => window.__editor.doc.metadata.name === 'Lead C3', null, { timeout: 20000 }).catch(() => {}); await s.frames(4); await wait(1500); const x = await look(); const t = (await s.toasts()).map(tidy);
+    s.row('C3', `on ${NEW}: File, Open…, the "Unsaved draft (Lead C3 …)" row (control)`, 'the draft opens as unsaved changes (roof gable), dirty, and is kept', { toasts: t, ...x }, x.dirty && x.onScreen.roof === 'gable' && x.draftsInStorage.some((y) => y.roof === 'gable') && !t.some((m) => /already holds/.test(m)));
+  }
+  s.row('all', 'drafts in storage at the end, by map', 'L1 0, L3 0; C1 and C3 keep theirs', { L1: await draftsOf('Lead L1'), L3: await draftsOf('Lead L3'), C1: await draftsOf('Lead C1'), C3: await draftsOf('Lead C3'), freshTabStartedWith: first.onScreen }, null);
+} catch (e) { s.row('lead-check5', 'the script', 'runs to the end', String(e.stack).slice(0, 900), false); await s.pic('crash').catch(() => {}); } finally { await s.end(); await stop(); }

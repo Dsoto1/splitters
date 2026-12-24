@@ -3,6 +3,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { buildFacades, tileModels, type MapDocument } from '@tiletrigger/shared';
 import type { ModelLibrary } from '../content/models.ts';
+import { madeLater } from '../content/retryLoad.ts';
 import { thinCopies } from '../content/thinCopies.ts';
 
 /**
@@ -36,7 +37,11 @@ export class CityVisuals {
     const build = ++this.build;
     this.retireStaged();
     this.error = null;
-    this.ready = this.make(doc, build).catch((e: unknown) => {
+    const first = this.make(doc, build);
+    // A file that didn't come: the whole build is made again later, as long as it is the latest (retryLoad.ts). Whoever
+    // waits for `ready` waits for the first tries alone.
+    madeLater((n) => (n ? this.make(doc, build).then(() => void (build === this.build && (this.error = null))) : first), () => build === this.build && !this.models.over).catch(() => undefined);
+    this.ready = first.catch((e: unknown) => {
       // A failed build keeps the previous map (the copies it made are gone); a superseded one changes nothing.
       if (build !== this.build) return;
       this.error = e;

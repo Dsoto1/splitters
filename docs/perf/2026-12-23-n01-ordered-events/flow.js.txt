@@ -1,0 +1,151 @@
+// The flow, for a copy of e2e/run.mjs (made on 27bea8b87); env N01R_OUT, N01R_ORDER, N01R_MAP, N01R_LANES, N01R_SECS, N01R_BOTS, N01R_HARD.
+async function n01orderedFlow(browser) {
+  const order = process.env.N01R_ORDER ?? 'AB';
+  const map = process.env.N01R_MAP ?? 'grand_marquee';
+  const secs = Number(process.env.N01R_SECS ?? 12);
+  const lanes = (process.env.N01R_LANES ?? '-24,6;24,6').split(';').map((s) => s.split(',').map(Number));
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${CLIENT}/?offline=${map}&gamemode=core.tdm&bots=${Number(process.env.N01R_BOTS ?? 0)}&test=1&god=1&name=Tester&seats=2`, { waitUntil: 'domcontentloaded', timeout: T(90000) });
+  await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && (window.__couch?.seats?.length ?? 0) >= 1 && window.__couch.seats.every((o) => o.seat.slot >= 0 && o.seat.local?.alive), null, { timeout: T(180000), polling: 250 });
+  await playWithoutMouse(page);
+  const slots = await page.evaluate(() => [window.__cs.slot, window.__couch.seats[0].seat.slot]);
+  if (process.env.N01R_SCAN) {
+    const [z0, z1] = process.env.N01R_SCAN.split(',').map(Number);
+    const clear = await sim(page, (m, me, a) => { const out = []; for (let x = -60; x <= 60; x += 1) { let ok = true; for (const y of [0.3, 1, 1.6]) for (const dx of [-0.6, 0, 0.6]) if (!m.physics.lineOfSight({ x: x + dx, y: me.move.pos.y + y, z: a[0] }, { x: x + dx, y: me.move.pos.y + y, z: a[1] })) ok = false; if (ok) out.push(x); } return out; }, [z0, z1]);
+    console.log(`N01REPLAY_SCAN ${JSON.stringify({ z: [z0, z1], groundY: await sim(page, (m, me) => me.move.pos.y), clear })}`);
+  }
+  // AB: the primary on lane 1, seat 2 on lane 2; BA: swapped.
+  const laneOf = order === 'AB' ? [lanes[0], lanes[1]] : [lanes[1], lanes[0]];
+  const place = (yaw) =>
+    sim(page, (m, me, a) => a.slots.map((s, i) => { const c = m.slots[s]; c.move = { ...c.move, pos: { x: a.lanes[i][0], y: c.move.pos.y + 0.05, z: a.lanes[i][1] }, vx: 0, vz: 0, velY: 0, grounded: false }; c.yaw = a.yaw; return [c.move.pos.x, c.move.pos.z]; }), { slots, lanes: laneOf, yaw });
+  const inputs = `[window.__cs.input, ...window.__couch.seats.map((o) => o.seat.input)]`;
+  const setYaw = (yaw) => page.evaluate(([y, src]) => { for (const i of eval(src)) { i.yaw = y; i.pitch = 0; } }, [yaw, inputs]);
+  const walk = (on) => page.evaluate(([on, src]) => { for (const i of eval(src)) on ? i.keys.add('KeyW') : i.keys.delete('KeyW'); }, [on, inputs]);
+  // Instrument both seats' reconcile: every correction with its size and time.
+  await page.evaluate(() => {
+    const seats = [window.__cs.local, window.__couch.seats[0].seat.local];
+    const R = (window.__n01r = { corr: [[], []], calls: [0, 0], t0: performance.now() });
+    seats.forEach((l, i) => {
+      const orig = l.reconcile.bind(l);
+      l.reconcile = (...a) => { const c0 = l.corrections; orig(...a); R.calls[i]++; if (l.corrections > c0) R.corr[i].push([Math.round(performance.now() - R.t0), +l.lastCorrection.toFixed(3), a[1]]); };
+    });
+  });
+  // Per-command pairing (GPT MASTER 601da3b19): each seat's sequence numbers as sent (page), arrived, applied or dropped
+  // (the match, with its tick) and acknowledged (page), on one clock (timeOrigin + now). Taken while `on`.
+  await page.evaluate(() => {
+    const now = () => +(performance.timeOrigin + performance.now()).toFixed(2);
+    const P = (window.__n01c = { on: false, ev: [], frame: 0, msg: 0 });
+    const tickFrame = () => { P.frame++; requestAnimationFrame(tickFrame); };
+    requestAnimationFrame(tickFrame);
+    const tr = window.__cs.transport;
+    const send = tr.sendInputs.bind(tr);
+    tr.sendInputs = (inputs, seat = 0) => {
+      const m = ++P.msg;
+      if (P.on) for (const i of inputs) P.ev.push(['sent', seat ? 1 : 0, i.seq, P.frame, m, now()]);
+      return send(inputs, seat);
+    };
+    [window.__cs.local, window.__couch.seats[0].seat.local].forEach((l, k) => {
+      const rec = l.reconcile.bind(l);
+      l.reconcile = (s, ack, ...r) => { if (P.on) P.ev.push(['ack', k, ack, P.frame, 0, now()]); return rec(s, ack, ...r); };
+    });
+  });
+  await sim(page, (m, me, a) => {
+    const now = () => +(performance.timeOrigin + performance.now()).toFixed(2);
+    const L = (globalThis.__n01c = { on: false, ev: [], msg: 0 });
+    const k = (s) => a.indexOf(s);
+    const qi = m.queueInputs.bind(m);
+    m.queueInputs = (slot, inputs) => {
+      const i = k(slot);
+      const c = m.slots[slot];
+      const msg = ++L.msg;
+      if (!L.on || i < 0 || !c) return qi(slot, inputs);
+      let seq = c.queue.length ? c.queue[c.queue.length - 1].seq : c.lastSeq;
+      const had = c.queue.map((x) => x.seq);
+      const r = qi(slot, inputs);
+      const left = new Set(c.queue.map((x) => x.seq));
+      // 'arrived' (queued) or 'refused' (its number isn't past the last: a repeat or late), in the message's own order.
+      for (const x of inputs) {
+        const fresh = x.seq > seq;
+        if (fresh) { seq = x.seq; had.push(x.seq); }
+        L.ev.push([fresh ? 'arrived' : 'refused', i, x.seq, m.tick, msg, now()]);
+      }
+      for (const q of had) if (!left.has(q)) L.ev.push(['cap', i, q, m.tick, msg, now()]);
+      return r;
+    };
+    const ap = m.applyInputs.bind(m);
+    m.applyInputs = (c) => {
+      const i = k(c.slot);
+      if (!L.on || i < 0) return ap(c);
+      if (globalThis.__hold?.[c.slot] > 0) { globalThis.__hold[c.slot]--; return; }
+      if (globalThis.__fall?.[c.slot] > 0) { if (--globalThis.__fall[c.slot] === 0) { L.ev.push(['falls', i, c.queue.length, m.tick, 0, now()]); c.shieldUntil = 0; m.god = false; m.kill(c, null, 'core.rifle'); } return; }
+      // Read off the queue as each is taken (so a command taken twice would be here twice).
+      const q = c.queue;
+      const shift = q.shift;
+      q.shift = function () { const x = shift.call(this); if (x) L.ev.push(['applied', i, x.seq, m.tick, 0, now()]); return x; };
+      try { return ap(c); } finally { delete q.shift; }
+    };
+    const dr = m.dropInputs.bind(m);
+    m.dropInputs = (c) => { const i = k(c.slot); if (L.on && i >= 0) for (const x of c.queue) L.ev.push(['ended', i, x.seq, m.tick, 0, now()]); return dr(c); };
+    return true;
+  }, slots);
+  // Facing: find the yaw that walks +z (calibrate once), then place and walk.
+  let yaw = 0;
+  await setYaw(yaw); await place(yaw);
+  await page.waitForTimeout(1500);
+  const z0 = await sim(page, (m, me, s) => m.slots[s].move.pos.z, slots[0]);
+  await walk(true); await page.waitForTimeout(1500); await walk(false);
+  const z1 = await sim(page, (m, me, s) => m.slots[s].move.pos.z, slots[0]);
+  if (z1 < z0) yaw = Math.PI;
+  await setYaw(yaw); await place(yaw);
+  await page.waitForTimeout(2500);
+  await page.evaluate(() => { const R = window.__n01r; R.corr = [[], []]; R.calls = [0, 0]; R.t0 = performance.now(); });
+  await sim(page, () => { globalThis.__n01c.on = true; return true; });
+  await page.evaluate(() => { window.__n01c.on = true; });
+  const samples = [];
+  const sample = async (t) => {
+    const host = await sim(page, (m, me, a) => a.slots.map((s) => { const c = m.slots[s]; const p = c.move.pos; const f = { x: Math.sin(c.yaw ?? 0), z: Math.cos(c.yaw ?? 0) }; const eye = { x: p.x, y: p.y + 1, z: p.z }; const q = c.queue?.[0]; return { p: [+p.x.toFixed(2), +p.z.toFixed(2)], seq: c.lastSeq, q: c.queue?.length ?? -1, next: q ? JSON.stringify(q).slice(0, 80) : null, alive: c.alive, clearAhead: [1, -1].map((d) => m.physics.lineOfSight(eye, { x: eye.x + d * f.x * 1.2, y: eye.y, z: eye.z + d * f.z * 1.2 })) }; }), { slots });
+    const client = await page.evaluate(() => [window.__cs.local, window.__couch.seats[0].seat.local].map((l) => ({ p: [+l.state.pos.x.toFixed(2), +l.state.pos.z.toFixed(2)], sent: l.inputSeq, corr: l.corrections })));
+    samples.push({ t, host, client });
+  };
+  await walk(true);
+  const start = Date.now();
+  let hard = 0;
+  while (Date.now() - start < secs * 1000) {
+    await sample(Date.now() - start); await page.waitForTimeout(200);
+    const at = Date.now() - start;
+    // On purpose: the page stands still 1.2 s; the match stands still 1.2 s; both players fall.
+    if (process.env.N01R_HARD && hard < 3 && at > secs * 250 * (hard + 1)) {
+      hard++;
+      // 1: the next message of each seat goes twice. 2: the match takes no command of theirs for 50 ticks. 3: none for 12 ticks, then both fall.
+      if (hard === 1) await page.evaluate(() => { const t = window.__cs.transport; const own = t.sendInputs; const did = new Set(); t.sendInputs = (inputs, seat = 0) => { own(inputs, seat); if (inputs.length && !did.has(seat)) { did.add(seat); window.__twice = (window.__twice ?? 0) + inputs.length; own(inputs, seat); } }; });
+      if (hard === 2) await sim(page, (m, me, a) => { globalThis.__hold = Object.fromEntries(a.map((s) => [s, 200])); return true; }, slots);
+      if (hard === 3) await sim(page, (m, me, a) => { globalThis.__fall = Object.fromEntries(a.map((s) => [s, 12])); return true; }, slots);
+      console.log('HARD', hard, at);
+    }
+  }
+  await walk(false);
+  await page.waitForTimeout(1500);
+  await sample(Date.now() - start);
+  await page.evaluate(() => { window.__n01c.on = false; });
+  await sim(page, () => { globalThis.__n01c.on = false; return true; });
+  const PC = await page.evaluate(() => window.__n01c);
+  const LC = await sim(page, () => globalThis.__n01c);
+  (await import('node:fs')).writeFileSync(process.env.N01R_OUT, JSON.stringify({ order, map, secs, slots, lanes: laneOf, page: PC.ev, host: LC.ev, samples }));
+  console.log(`N01ORDERED ${PC.ev.length} page events, ${LC.ev.length} host events`);
+  const R = await page.evaluate(() => window.__n01r);
+  const seatOut = [0, 1].map((i) => {
+    const h = samples.map((s) => s.host[i]);
+    const c = samples.map((s) => s.client[i]);
+    const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    let stuck = 0, run = 0, stuckAt = null;
+    for (let k = 1; k < h.length; k++) { if (d(h[k].p, h[k - 1].p) < 0.05 && h[k].seq > h[k - 1].seq) { run++; if (run > stuck) { stuck = run; stuckAt = h[k].p; } } else run = 0; }
+    return { seat: i === 0 ? 'primary' : 'seat2', slot: slots[i], lane: laneOf[i], from: h[0].p, to: h.at(-1).p, moved: +d(h[0].p, h.at(-1).p).toFixed(2), seq: [h[0].seq, h.at(-1).seq], sent: [c[0].sent, c.at(-1).sent], maxQueue: Math.max(...h.map((x) => x.q)), blockedAhead: [h.filter((x) => !x.clearAhead[0]).length, h.filter((x) => !x.clearAhead[1]).length], samples: h.length, longestStill: stuck, stuckAt, maxHostClientGap: +Math.max(...samples.map((s) => d(s.host[i].p, s.client[i].p))).toFixed(2), endGap: +d(h.at(-1).p, c.at(-1).p).toFixed(3), reconciles: R.calls[i], corrections: R.corr[i].length, maxCorrection: Math.max(0, ...R.corr[i].map((x) => x[1])), alive: h.every((x) => x.alive) };
+  });
+  console.log(`N01REPLAY ${JSON.stringify({ order, map, secs, yaw, lanes: laneOf, seats: seatOut, nextInput: samples[Math.floor(samples.length / 2)].host.map((x) => x.next), backlog: await page.evaluate(() => window.__sim?.backlog ?? null) })}`);
+  console.log(`N01REPLAY_TRACE ${JSON.stringify(samples.map((s) => [s.t, s.host.map((x) => [...x.p, x.seq, x.q, x.clearAhead[0] ? 1 : 0]), s.client.map((x) => [...x.p, x.corr])]))}`);
+  check(errors.length === 0, `n01 replay: no page errors (${errors.slice(0, 3).join(' | ')})`);
+  await ctx.close();
+}

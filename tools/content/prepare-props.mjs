@@ -41,6 +41,11 @@
 // `boxes` (same space), `collide: "model"` from the `collision` boxes a
 // code-built GLB carries in its first node's extras (in the GLB's own frame,
 // normalised with the model).
+//
+// `leaveOut` (a prop from a `convert` pack): faces of the download that have no
+// place in the game (a real maker's name), by the object they belong to and a
+// box in the same space (tools/content/leave-out.mjs). It reaches a prop kept
+// as built too.
 
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -58,6 +63,7 @@ import { MESHY_QUANTIZE, markings, meshyDocument, normalJpeg, paintOut } from '.
 import { readLock, writeLock } from './lockfile.mjs';
 import { applySurfaces, isSurfaced, surfaceRules } from './surfaces.mjs';
 import { addBacks } from './backs.mjs';
+import { leaveOut } from './leave-out.mjs';
 import { applyAtlas, isAtlased } from './prop-atlas.mjs';
 import { loadPropManifest } from './props-manifest.mjs';
 import { sceneTriangles, trunkBoxes, voxelBudget, voxelCollision } from './voxel-collision.mjs';
@@ -764,6 +770,7 @@ async function convertPiece(dir, pack, p) {
     await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: p.simplify, error: 0.01 }), unweld(), normals({ overwrite: true }));
   }
   if (p.cut) cutOpenings(doc, p.cut);
+  if (p.leaveOut && !leaveOut(doc, p.leaveOut)) throw new Error(`${p.id}: leaveOut finds no face in its boxes`);
   await doc.transform(weld(), dedup(), prune(), quantize(pack.meshy ? MESHY_QUANTIZE : undefined));
   // Embedded textures: palettes (the cars') as small PNGs, painted maps (`textureSize`) as JPEGs.
   const normalMaps = new Set(doc.getRoot().listMaterials().map((m) => m.getNormalTexture()).filter(Boolean));
@@ -890,6 +897,14 @@ for (const p of manifest.props) {
       glb = Buffer.from(await io.writeBinary(kept));
       writeFileSync(path, glb);
     }
+    // Faces to leave out go from a prop kept as built once (tools/content/leave-out.mjs; after that there are none).
+    const gone = p.leaveOut ? leaveOut(kept, p.leaveOut) : 0;
+    if (gone) {
+      await kept.transform(prune({ keepAttributes: true }));
+      glb = Buffer.from(await io.writeBinary(kept));
+      writeFileSync(path, glb);
+      console.log(`  ${p.id}: kept as built, ${gone} faces left out`);
+    }
     // The pack's material atlas reaches a prop kept as built once (prop-atlas.mjs; again only when its version changes).
     if (!pack.nature && !isAtlased(kept) && atlasProp(kept, p) !== null) {
       await kept.transform(prune({ keepAttributes: true }));
@@ -939,7 +954,7 @@ for (const p of manifest.props) {
   const collision = p.collide === 'none' ? null : p.collide === 'trunk' ? [Math.min(0.5, size[0]), size[1], Math.min(0.5, size[2])] : gltfKit || converted ? [thick(size[0]), size[1], thick(size[2])] : size;
   // The game draws glTF models mirrored in x (Babylon's import into its left-handed space), so the boxes are too.
   const boxes = collision ? collisionBoxes(p, size, sceneTriangles(scene), modelBoxes, glb)?.map(([x0, y0, z0, x1, y1, z1]) => [round(-x1), y0, z0, round(-x0), y1, z1]) : null;
-  defs.push({ id: `prop.${p.id}`, file, displayName: p.name, category: p.category, size, collision, ...(boxes ? { boxes } : {}), ...(p.breakable && collision ? { breakable: p.breakable } : {}), ...(p.conceals ? { conceals: true } : {}), ...(p.flame ? { flame: propFlame(p) } : {}) });
+  defs.push({ id: `prop.${p.id}`, file, displayName: p.name, category: p.category, size, collision, ...(boxes ? { boxes } : {}), ...(p.breakable && collision ? { breakable: p.breakable } : {}), ...(p.conceals ? { conceals: true } : {}), ...(p.flame ? { flame: propFlame(p) } : {}), ...(p.pictured ? { pictured: propPictured(p) } : {}) });
   lock.files.push({ file, source: p.pack, ...(p.budget ? { budget: p.budget } : {}), ...(p.source ? { title: `${p.source.model} (download dated ${p.source.date})` } : {}), src: Array.isArray(p.src) ? p.src.join(' + ') : p.src, triangles, ...(lodTriangles.length ? { lodTriangles } : {}), ...(pack.meshy && doc.getRoot().listMaterials().some((m) => m.getNormalTexture()) ? { normalMap: true } : {}), ...(surfaced.get(p.id) ? { surfaces: surfaced.get(p.id) } : {}), bytes: glb.byteLength, sha256: createHash('sha256').update(glb).digest('hex').slice(0, 16) , ...(external && !gltfKit ? { size } : {}) });
 }
 
@@ -958,6 +973,12 @@ function propFlame(p) {
   if (!(f.size > 0)) throw new Error(`${p.id}: flame.size must be above 0`);
   if (f.smoke !== undefined && !(f.smoke > 0)) throw new Error(`${p.id}: flame.smoke must be above 0`);
   return { fx: f.fx, at: f.at.map(round), size: round(f.size), ...(f.hide?.length ? { hide: f.hide } : {}), ...(f.smoke ? { smoke: round(f.smoke) } : {}) };
+}
+
+/** `pictured: "back"` (a prop whose front stands at -z, against the rule): the side MapMaker's palette pictures it from (modelThumbs.ts). */
+function propPictured(p) {
+  if (p.pictured !== 'back') throw new Error(`${p.id}: pictured is "back" or left out (a prop is pictured from its front, +z)`);
+  return p.pictured;
 }
 
 // Files left behind by renamed or removed props.

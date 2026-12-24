@@ -1,0 +1,18 @@
+backwoods                water 976 shallower than 0.45 270 of it over 3 m from a shore 254 water_115 254 m² about -2,-47
+cedar_lane               water 43 shallower than 0.45 4 of it over 3 m from a shore 4 water_040 4 m² about 16,6
+iron_coast               water 55685 shallower than 0.45 2339 of it over 3 m from a shore 865 water_h1msc6yx7v 865 m² about -2,-107
+iron_tide                water 57605 shallower than 0.45 799 of it over 3 m from a shore 799 water_411 799 m² about 0,-67
+ironhold_prison          water 140 shallower than 0.45 140 of it over 3 m from a shore 140 water_698 38 m² about 69,72; water_699 102 m² about 80,46
+market_town              water 489 shallower than 0.45 75 of it over 3 m from a shore 75 water_stream 75 m² about 0,-23
+norman_shores            water 89427 shallower than 0.45 134 of it over 3 m from a shore 5 water_001 5 m² about -18,68
+pharaohs_reach           water 3068 shallower than 0.45 256 of it over 3 m from a shore 256 water_065 256 m² about 36,52
+razor_edge               water 383 shallower than 0.45 10 of it over 3 m from a shore 10 water_057 10 m² about 0,-35
+serene_city              water 86 shallower than 0.45 86 of it over 3 m from a shore 82 water_339 38 m² about -8,8; water_340 32 m² about 8,14; water_341 11 m² about -32,24
+serpent_gorge            water 993 shallower than 0.45 6 of it over 3 m from a shore 2 water_172 2 m² about 36,38
+shingle_point            water 14536 shallower than 0.45 1768 of it over 3 m from a shore 1608 water_001 1608 m² about 0,-89
+sunken_kingdom           water 3309 shallower than 0.45 438 of it over 3 m from a shore 106 water_0163 5 m² about -5,30; water_0166 55 m² about 36,-26; water_0167 4 m² about 58,-17
+test_coverage            water 664 shallower than 0.45 444 of it over 3 m from a shore 444 harbour_ebuihl8i77 256 m² about 70,84; pool_earaegu4ln 60 m² about 90,84; swamp_7lrkqntvbd 64 m² about 30,38
+the_spillway             water 70738 shallower than 0.45 611 of it over 3 m from a shore 12 water_d3127isj2f 11 m² about 33,111; water_h5ok9pqfs2 1 m² about -15,-68
+underdrain               water 3621 shallower than 0.45 2453 of it over 3 m from a shore 1543 water_755 1543 m² about -28,-38
+verdant_ziggurat         water 211 shallower than 0.45 41 of it over 3 m from a shore 33 water_042 33 m² about 31,9
+vinefall_sanctum         water 432 shallower than 0.45 18 of it over 3 m from a shore 8 water_8qukscw57c 2 m² about 14,45; water_9uzi0d41tb 2 m² about -15,-46; water_jetkop37rj 2 m² about 17,-46

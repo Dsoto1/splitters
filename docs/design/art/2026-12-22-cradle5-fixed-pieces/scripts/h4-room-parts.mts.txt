@@ -1,0 +1,42 @@
+// CRADLE-5, headless: the parts of a Build-tool room of 2 x 1 bays with a doorway, as blocks (what "Explode to tiles"
+// leaves), and where D's trim lies on it. Read only.
+//   node --experimental-transform-types --no-warnings h4-room-parts.mts
+const S = process.env.SHARED ?? '/home/user/wt/g3/packages/shared/src';
+const idx = await import(`${S}/index.ts`);
+const { newMapDocument, applyCommand, expandSetPieces, builtInSetPieces, roomCommand, openingCommand, dressBuildingCommand, buildingsOn, deriveBuilding, buildingTrim, withMapLooks, buildMapGeometry, buildMapDecor, mapAsPlayed } = idx;
+const lib = builtInSetPieces();
+const D = 'proto_g3_j3';
+const run = (doc: any, r: any, what: string) => { if (!r || 'error' in r) throw new Error(`${what}: ${r?.error ?? 'no result'}`); return { doc: applyCommand(doc, r.command ?? r), placement: r.placement as string }; };
+let doc = newMapDocument('cradle5 neutral');
+const a = run(doc, roomCommand(doc, { x0: 2, y0: 2, x1: 3, y1: 2 }, 0, 'room', lib), 'room');
+doc = a.doc;
+console.log('openingCommand args', openingCommand.length, String(openingCommand).slice(0, 220));
+const o = openingCommand(doc, { bay: [Number(process.env.BAY ?? 2), 2], side: 'S' }, 0, process.env.OPEN ?? 'doorway', false, lib);
+if ('error' in o) console.log('opening error', o.error); else doc = applyCommand(doc, o.command ?? o);
+doc = run(doc, dressBuildingCommand(doc, a.placement, { style: D }, lib), 'style D').doc;
+const b = buildingsOn(doc, lib).find((x: any) => x.placement.id === a.placement);
+const d = deriveBuilding(b.def.building);
+const r2 = (v: number) => Math.round(v * 100) / 100;
+const ex = expandSetPieces(doc, lib);
+const ents = ex.map.entities.filter((e: any) => e.id.startsWith(`sp_${a.placement}_`));
+console.log('parts', d.parts.length, 'entities', ents.length, 'tiles', ex.map.classicStructure.tiles.length);
+for (const e of ents) console.log(e.id.split('_').pop(), e.kind, e.kind === 'block' ? `pos ${e.position.map(r2)} size ${e.size.map(r2)} ${e.material}|${e.tint ?? ''}` : JSON.stringify({ style: e.style, model: e.model, position: e.position?.map(r2) }));
+const rules: Record<string, number> = {};
+for (const p of d.parts) rules[p.rule ?? p.kind] = (rules[p.rule ?? p.kind] ?? 0) + 1;
+console.log('rules', JSON.stringify(rules));
+const trim = ex.map.setPieceTrim ?? [];
+const kinds: Record<string, number> = {};
+const l = withMapLooks(doc, lib);
+const pieces = buildingTrim(b.def.building, d, () => l.packs.get(D)?.building?.trim);
+for (const t of pieces) kinds[t.kind] = (kinds[t.kind] ?? 0) + 1;
+console.log('trim', trim.length, JSON.stringify(kinds));
+for (const t of trim) console.log(' trim', `min ${t.min.map(r2)} max ${t.max.map(r2)} ${t.surface?.material}|${t.surface?.tint ?? ''}`);
+const geo = buildMapGeometry(mapAsPlayed(doc, lib) ?? ex.map);
+console.log('collision boxes', geo.length, 'decor', buildMapDecor(mapAsPlayed(doc, lib) ?? ex.map).length);
+console.log('tiles', JSON.stringify(ex.map.classicStructure.tiles).slice(0, 600));
+console.log('def parts kinds', JSON.stringify(d.parts.map((p: any) => p.kind)));
+console.log('part 1', JSON.stringify(d.parts[1]).slice(0, 500));
+console.log('part 2', JSON.stringify(d.parts[2]).slice(0, 500));
+const geoBy: Record<string, number> = {};
+for (const g of geo) { const k = `${g.kind}:${(g.sourceId ?? '').replace(/^sp_[a-z0-9]+_/, '#')}`; geoBy[k] = (geoBy[k] ?? 0) + 1; }
+console.log('collision by source', JSON.stringify(geoBy));

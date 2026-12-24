@@ -5,6 +5,8 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { BoundingInfo } from '@babylonjs/core/Culling/boundingInfo';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import type { Material } from '@babylonjs/core/Materials/material';
+import type { Observer } from '@babylonjs/core/Misc/observable';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { TERRAIN_MATERIALS, TERRAIN_SURFACES, cellGround, groundStyle, cutGroundPolygon, mapGroundBores, type GroundCut, type P3, axisFaces, buildMapDecor, boxQuat, quatRotate, coreMaterials, coreThemes, vertexY, yawXZ, faceSlot, resolveSurface, styleKey, type MapDocument, type MaterialDefinition, type ResolvedStyle, type RenderFace, type TilePlacement, type WorldBox, visibleFaces, facesFromHanded, LEVEL_DEPTH_BIAS } from '@tiletrigger/shared';
@@ -137,6 +139,12 @@ export function boxVertexData(boxes: readonly WorldBox[]): VertexData {
   return buf.toVertexData();
 }
 
+/** A library material with a tint as a look (null: the theme's solids). */
+const surfaceStyle = (doc: MapDocument, material: string | null, tint: string | null): ResolvedStyle => {
+  const def = material ? coreMaterials.get(material) : undefined;
+  return def ? { material: def, tint } : resolveSurface(doc, undefined, 'solids');
+};
+
 /**
  * Builds painted map meshes: every box face is assigned its tile's surface
  * style (override or theme default), and faces sharing a style merge into one
@@ -231,6 +239,8 @@ interface TerrainKept {
   blend: (KeptMesh & { list: readonly number[] })[];
   /** What is left of the cells the cuts go through, a mesh a ground. */
   pieces: Mesh[];
+  /** The looks lent to the grounds whose own wasn't ready (standIn), by draw key. */
+  lent: Map<number, Material>;
   /** Some mesh's bounds were grown with room to spare (growBounds): the next exact patch works them out again. */
   roomy: boolean;
 }
@@ -438,6 +448,13 @@ export class MapStyler {
   /** The surface style each level and terrain mesh is drawn in (for merging, levelMerge.ts). */
   private readonly styleOf = new Map<Mesh, ResolvedStyle>();
 
+  /** A level or terrain mesh thrown away: out of `styleOf` too, or it stays in memory (every edit in MapMaker throws some away). */
+  private drop(m: Mesh): void {
+    this.styleOf.delete(m);
+    this.standInGoes(m);
+    m.dispose();
+  }
+
   /** `share`: reuse another styler's textures and materials (a second mesh set in the same scene, e.g. MapMaker's ghosted levels). */
   constructor(
     private readonly scene: Scene,
@@ -509,7 +526,7 @@ export class MapStyler {
     this.meshes = [...groups.entries()].map(([key, g]) => this.groupMesh(key, g, name, keep, kept));
     this.built = keep === false ? [...groups.values()].map((g, i) => ({ faces: g.faces, solid: (this.meshes[i]!.material?.alpha ?? 1) >= 0.99 })) : [];
     const staying = new Set(this.meshes);
-    for (const m of old) if (!staying.has(m)) m.dispose();
+    for (const m of old) if (!staying.has(m)) this.drop(m);
     this.boxMeshes = kept;
     this.groups = keep !== false ? groups : null;
     return this.meshes;
@@ -554,14 +571,14 @@ export class MapStyler {
       const old = this.boxMeshes.get(key);
       if (!faces.length) {
         groups.delete(key);
-        old?.mesh.dispose();
+        if (old) this.drop(old.mesh);
         this.boxMeshes.delete(key);
         continue;
       }
       const g: BoxGroup = { style: had?.style ?? t.style, faces, h1: ((had?.h1 ?? 0) + t.da) | 0, h2: ((had?.h2 ?? 0) + t.dc) | 0 };
       groups.set(key, g);
       const mesh = this.groupMesh(key, g, name, keep, this.boxMeshes);
-      if (old && old.mesh !== mesh) old.mesh.dispose();
+      if (old && old.mesh !== mesh) this.drop(old.mesh);
     }
     this.meshes = [...this.boxMeshes.values()].map((x) => x.mesh);
     return this.meshes;
@@ -653,7 +670,8 @@ export class MapStyler {
   private terrainKept: TerrainKept | null = null;
 
   buildTerrain(doc: MapDocument, name = 'map'): void {
-    for (const m of this.terrainMeshes) m.dispose();
+    const was = this.terrainKept;
+    for (const m of this.terrainMeshes) this.drop(m);
     this.terrainMeshes = [];
     this.terrainKept = null;
     const t = doc.terrain;
@@ -696,7 +714,12 @@ export class MapStyler {
     const cuts = mapGroundBores(doc).cuts;
     const cutBy = cellsUnderCuts(t, cuts, ci, ri);
     this.cutCells.clear();
-    const kept: TerrainKept | null = this.terrainKeep && step === 1 ? { t, name, hy, nrm, keys, cuts: JSON.stringify(cuts), under: cutBy, ground: [], blend: [], pieces: [], roomy: false } : null;
+    const kept: TerrainKept | null = this.terrainKeep && step === 1 ? { t, name, hy, nrm, keys, cuts: JSON.stringify(cuts), under: cutBy, ground: [], blend: [], pieces: [], lent: new Map(), roomy: false } : null;
+    // What a cell wore until now (MapMaker, the same grid): lent to a ground whose own look isn't ready yet (standIn).
+    const wore = (cell: number): Material | null => {
+      if (!was || was.t.cols !== cols || was.t.rows !== rows) return null;
+      return was.lent.get(was.keys[cell]!) ?? this.material(groundDraw(cellGround(was.t, cell)).style);
+    };
     for (let r = 0; r < ri.length - 1; r++) {
       for (let c = 0; c < dc; c++) {
         const m = keys[ri[r]! * (cols - 1) + ci[c]!]!;
@@ -782,6 +805,8 @@ export class MapStyler {
       }
       const mesh = this.terrainMesh(`${name}_terrain_${material}`, vd, style, !!kept);
       kept?.ground.push({ mesh, positions, normals, indices, cells });
+      const lent = kept && this.standIn(mesh, wore(cells[0]!));
+      if (lent) kept.lent.set(m, lent);
     }
     if (this.terrainBlend && byMaterial.size > 1) this.buildTerrainBlend(t, keys, name, ci, ri, hy, nrm, kept);
     this.terrainKept = kept;
@@ -800,6 +825,42 @@ export class MapStyler {
     return mesh;
   }
 
+  /** The doubles standing in for ground meshes that can't be drawn yet, by those meshes (standIn). */
+  private readonly standIns = new Map<Mesh, Mesh>();
+  private standInWatch: Observer<Scene> | null = null;
+
+  /**
+   * MapMaker: a ground the map had none of (the slopes of the first deep dig turn to rock, a new paint's first stroke)
+   * can't be drawn until its pictures are loaded and its shader is built, and a mesh that can't be drawn is a hole to the
+   * sky, for up to a second. Until it can, a double of it on the same vertices wears the look that lay there (`wore`), and
+   * goes before the first frame the ground itself is drawn in. Returns the look lent, null where none was needed or known.
+   * (A mesh beside it, not the ground in another material: the see-through ground, editor/groundGlass.ts, puts its own on
+   * and back whatever it finds.)
+   */
+  private standIn(mesh: Mesh, wore: Material | null): Material | null {
+    if (!wore || wore === mesh.material || mesh.isReady(true)) return null;
+    const double = new Mesh(mesh.name.replace('_terrain_', '_terrainwait_'), this.scene);
+    mesh.geometry!.applyToMesh(double);
+    double.material = wore;
+    double.isPickable = false;
+    double.freezeWorldMatrix();
+    // (A stroke moves the shared vertices; the double's own bounds would stay behind.)
+    double.alwaysSelectAsActiveMesh = true;
+    this.standIns.set(mesh, double);
+    this.standInWatch ??= this.scene.onBeforeRenderObservable.add(() => {
+      for (const m of this.standIns.keys()) if (m.isReady(true)) this.standInGoes(m);
+      if (this.standIns.size) return;
+      this.standInWatch?.remove();
+      this.standInWatch = null;
+    });
+    return wore;
+  }
+
+  private standInGoes(mesh: Mesh): void {
+    this.standIns.get(mesh)?.dispose();
+    this.standIns.delete(mesh);
+  }
+
   /**
    * MapMaker's ground: what is left of the cells the cuts go through, a small mesh a ground, made again whenever a cut
    * comes, goes or the ground at one moves. `cutCells` is worked out again with them.
@@ -807,10 +868,7 @@ export class MapStyler {
   private drawCutPieces(k: TerrainKept): void {
     if (k.pieces.length) {
       const gone = new Set(k.pieces);
-      for (const m of k.pieces) {
-        this.styleOf.delete(m);
-        m.dispose();
-      }
+      for (const m of k.pieces) this.drop(m);
       this.terrainMeshes = this.terrainMeshes.filter((m) => !gone.has(m));
       k.pieces = [];
     }
@@ -839,7 +897,9 @@ export class MapStyler {
       vd.normals = normals;
       vd.uvs = Array.from({ length: (pos.length / 3) * 2 }, (_, j) => pos[(j >> 1) * 3 + (j % 2 ? 2 : 0)]! * inv);
       vd.indices = idx;
-      k.pieces.push(this.terrainMesh(`${k.name}_terrain_${material}_cut`, vd, style, false));
+      const mesh = this.terrainMesh(`${k.name}_terrain_${material}_cut`, vd, style, false);
+      k.pieces.push(mesh);
+      this.standIn(mesh, k.lent.get(key) ?? null);
     }
   }
 
@@ -1140,10 +1200,7 @@ export class MapStyler {
     if (!result || this.scene.isDisposed) return null;
     const names = result.merged.map((m) => m.name);
     // The merged styles' meshes go (a style alone at its texture size stays as it was).
-    for (const m of result.merged) {
-      this.styleOf.delete(m);
-      m.dispose();
-    }
+    for (const m of result.merged) this.drop(m);
     this.meshes = [...this.meshes.filter((m) => !m.isDisposed()), ...result.meshes];
     this.terrainMeshes = this.terrainMeshes.filter((m) => !m.isDisposed());
     this.dropUnused();
@@ -1165,8 +1222,8 @@ export class MapStyler {
       const lift = def.shadeLift ?? 0;
       if (def.texture) {
         const id = def.texture;
-        const url = (map: string) => versioned(`${import.meta.env.BASE_URL}textures/${id}_${map}.jpg`);
-        sources.push({ mesh, key: `img:${id}`, size: 512, color: () => jpegPixels(url('color'), 512), normal: () => jpegPixels(url('normal'), 512), tint, specular, power, lift });
+        const pixels = (map: string) => () => jpegPixels(versioned(`${import.meta.env.BASE_URL}textures/${id}_${map}.jpg`), 512, () => !this.scene.isDisposed);
+        sources.push({ mesh, key: `img:${id}`, size: 512, color: pixels('color'), normal: pixels('normal'), tint, specular, power, lift });
       } else {
         const size = patternSize(def);
         sources.push({ mesh, key: `pat:${def.id}`, size, color: async () => materialPixels(def, size), normal: null, tint, specular, power, lift });
@@ -1201,8 +1258,16 @@ export class MapStyler {
 
   /** A library material with a tint (null: the theme's solids), for blocks drawn outside the level mesh. */
   surfaceMaterial(doc: MapDocument, material: string | null, tint: string | null): StandardMaterial {
-    const def = material ? coreMaterials.get(material) : undefined;
-    return this.material(def ? { material: def, tint } : resolveSurface(doc, undefined, 'solids'));
+    return this.material(surfaceStyle(doc, material, tint));
+  }
+
+  /**
+   * The same look as a material of its own on the shared pictures, for a path's ribbon with its own depth bias: whoever
+   * asks for it throws it away. (Not a clone: Babylon copies a material's textures with it, and those stayed in the
+   * scene when the material went, two for every change to a road in MapMaker.)
+   */
+  ownSurfaceMaterial(doc: MapDocument, material: string | null, tint: string | null, name: string): StandardMaterial {
+    return this.styled(surfaceStyle(doc, material, tint), name);
   }
 
   /** The material a ground (a material id) is drawn in on the terrain (the backdrop's ground past the border uses it too). */

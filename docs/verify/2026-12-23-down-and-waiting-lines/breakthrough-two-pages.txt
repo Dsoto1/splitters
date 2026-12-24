@@ -1,0 +1,78 @@
+SETUP {"sides":[["Holder","embers"],["Friend","tide"]],"attackers":"tide","delay":4,"pool":18,"targets":[["embers",3],["tide",3]]}
+no line
+
+== (b) respawn 4 s, 1 left, falls, reload 0.3 s later
+MATCH ["0.03",0,"due 4.0",0] ["1.02",0,"away",0] ["2.05",0,"due 2.2",0] ["4.28",0,"up",0]
+FRIEND ["0.68","",false,"",false]
+   ["1.86","",true,"",false]
+   ["5.19","Respawning…",true,"",false]
+   ["6.26","",true,"AttackABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%",true]
+   ["36.02","",false,"AttackABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%",true]
+
+== (b) respawn 15 s, 1 left, falls, reload 0.3 s later
+MATCH ["0.01",0,"due 15.0",0] ["0.66",0,"away",0] ["1.92",0,"due 13.1",0] ["15.01",0,"up",0]
+FRIEND ["0.69","",false,"",false]
+   ["1.73","",true,"",false]
+   ["4.68","Respawning…",true,"",false]
+   ["5.70","Waiting to come back",true,"AttackABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%",false]
+   ["23.15","",true,"AttackABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%",true]
+   ["33.98","",false,"AttackABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%",true]
+
+== respawn 4 s, 1 left, falls, Spectate 1 s, Join game
+MATCH ["0.04",0,"due 4.0",0,238.4] ["0.84",0,"away",0,237.7] ["1.84",0,"due 4.0",0,237.6] ["5.84",0,"up",0,233.6]
+FRIEND ["-1.47","","AttackABCThe beach⚑Reinforcements 1◆A1 0%◆A2 0%","4:00",true,false]
+   ["0.10","Respawning…","AttackABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%","3:59",false,false]
+   ["0.83","Respawning…","AttackABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%","3:58",false,true]
+   ["0.88","","Attacking: TideABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%Nobody attacks: the clock waits","3:58",false,true]
+   ["1.84","Respawning…","AttackABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%","3:58",false,false]
+   ["1.88","Waiting to come back","AttackABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%","3:58",false,false]
+   ["5.83","","AttackABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%","3:54",true,false]
+HOST ["-1.45","","DefendABCThe beach⚑Reinforcements 1◆A1 0%◆A2 0%","4:00",true,false]
+   ["0.06","","DefendABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%","3:59",true,false]
+   ["0.85","","DefendABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%Nobody attacks: the clock waits","3:58",true,false]
+   ["1.85","","DefendABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%","3:58",true,false]
+
+== respawn 15 s, 1 left, falls, Spectate 1 s, Join game
+MATCH ["0.04",0,"due 14.9",0,238.4] ["0.84",0,"away",0,237.7] ["1.84",0,"due 15.0",0,237.6] ["16.84",0,"up",0,222.6]
+FRIEND ["-1.48","","AttackABCThe beach⚑Reinforcements 1◆A1 0%◆A2 0%","4:00",true,false]
+   ["0.03","Respawning…","AttackABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%","3:59",false,false]
+   ["0.82","Respawning…","AttackABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%","3:58",false,true]
+   ["0.88","","Attacking: TideABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%Nobody attacks: the clock waits","3:58",false,true]
+   ["1.82","","Attacking: TideABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%Nobody attacks: the clock waits","3:58",false,false]
+   ["1.87","Waiting to come back","AttackABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%","3:58",false,false]
+   ["16.83","","AttackABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%","3:43",true,false]
+HOST ["-1.45","","DefendABCThe beach⚑Reinforcements 1◆A1 0%◆A2 0%","4:00",true,false]
+   ["0.05","","DefendABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%","3:59",true,false]
+   ["0.85","","DefendABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%Nobody attacks: the clock waits","3:58",true,false]
+   ["1.85","","DefendABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%","3:58",true,false]
+
+== respawn 4 s, 1 left, falls, Spectate 9 s, Join game
+MATCH ["0.02",0,"due 4.0",0,238.4] ["0.82",0,"away",0,237.7] ["9.82",0,"due 4.0",0,237.7] ["13.82",0,"up",0,233.7]
+FRIEND ["-1.44","","AttackABCThe beach⚑Reinforcements 1◆A1 0%◆A2 0%","4:00",true,false]
+   ["0.01","","AttackABCThe beach⚑Reinforcements 1◆A1 0%◆A2 0%","3:59",false,false]
+   ["0.06","Respawning…","AttackABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%","3:59",false,false]
+   ["0.86","","Attacking: TideABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%Nobody attacks: the clock waits","3:58",false,true]
+   ["9.86","Waiting to come back","AttackABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%","3:58",false,false]
+   ["13.81","Waiting to come back","AttackABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%","3:54",true,false]
+   ["13.86","","AttackABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%","3:54",true,false]
+HOST ["-1.47","","DefendABCThe beach⚑Reinforcements 1◆A1 0%◆A2 0%","4:00",true,false]
+   ["0.03","","DefendABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%","3:59",true,false]
+   ["0.83","","DefendABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%Nobody attacks: the clock waits","3:58",true,false]
+   ["9.83","","DefendABCThe beach⚑Reinforcements 0◆A1 0%◆A2 0%","3:58",true,false]
+
+== the friend's link is lost, 5 left
+MATCH ["0.04",5,"up",0,238.4] ["20.05",5,"away",0,218.4]
+HOST ["-1.45","","DefendABCThe beach⚑Reinforcements 5◆A1 0%◆A2 0%","4:00",true,false]
+   ["80.35","","DefendABCThe beach⚑Reinforcements 5◆A1 68%◆A2 0%Nobody attacks: the clock waits","2:39",true,false]
+CLOCK 5 [ 5, 'up', 0, 233.4 ]
+CLOCK 15 [ 5, 'up', 0, 223.4 ]
+CLOCK 25 [ 5, 'away', 0, 213.4 ]
+CLOCK 35 [ 5, 'away', 0, 203.4 ]
+CLOCK 45 [ 5, 'away', 0, 193.4 ]
+CLOCK 55 [ 5, 'away', 0, 183.4 ]
+CLOCK 65 [ 5, 'away', 0, 173.4 ]
+CLOCK 75 [ 5, 'away', 0, 163.4 ]
+CLOCK 85 [ 5, 'away', 0, 158.2 ]
+FLOW hostgame PASS in 319 s
+E2E_TIMINGS {"flows":{"hostgame":319}}
+all e2e checks passed

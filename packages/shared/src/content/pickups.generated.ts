@@ -166,5 +166,6 @@ export const CORE_ITEMS: readonly ItemDefinition[] = [
   weapon('core.stormvolt', 30, 0.8),
   weapon('core.lumen', 30, 0.8),
   weapon('core.repulsion', 30, 0.8),
+  weapon('core.barrier_foam', 30, 0.8, false),
   { id: 'core.inverter_mines', displayName: 'Gravity Inverters', effect: { kind: 'throwable', throwable: 'inverter', count: 2 }, respawnSeconds: 30, botValue: 0.45 },
 ];

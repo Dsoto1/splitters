@@ -2,9 +2,9 @@ import {
   applyBrush,
   applyCommand,
   plateauCommand,
-  PLAYER,
   rampCommand,
   rampVehicleVerdict,
+  rampWalkVerdict,
   blockBox,
   boxFootprint,
   brushCarry,
@@ -38,7 +38,7 @@ import { materialThumbnail } from '../materials/patterns.ts';
 import { openChangeGridDialog } from './changeGridDialog.ts';
 import { openResizeTerrainDialog } from './resizeTerrainDialog.ts';
 import type { EditorApp } from './editorApp.ts';
-import { $ } from './editorDom.ts';
+import { $, plural } from './editorDom.ts';
 import { groundThemeLabel } from './editorParts.ts';
 import { type TraceImage } from './editorView.ts';
 
@@ -135,7 +135,7 @@ export class TerrainTools {
       else {
         const i = r.info;
         d.made = r.command;
-        d.note = `Ramp · ${i.length} m long · ${i.rise >= 0 ? 'up' : 'down'} ${Math.abs(i.rise)} m · ${i.slopeDegrees}° · ${i.walkable ? 'players and bots can walk it' : `too steep to walk (over ${PLAYER.maxSlopeDegrees}°): make it longer`} · ${rampVehicleVerdict(i)}`;
+        d.note = `Ramp · ${i.length} m long · ${i.rise >= 0 ? 'up' : 'down'} ${Math.abs(i.rise)} m · ${i.slopeDegrees}° · ${rampWalkVerdict(i)} · ${rampVehicleVerdict(i)}`;
       }
     } else {
       const r = plateauCommand(doc, { from, to, y: this.typedHeight() ?? undefined });
@@ -324,7 +324,7 @@ export class TerrainTools {
     const terrainCmd: EditCommand = { kind: 'setTerrain', before: t, after };
     this.app.run('Smooth all terrain', moves.length ? { kind: 'batch', commands: [terrainCmd, { kind: 'updateEntities', before, after: moves }] } : terrainCmd);
     this.setTerrainBrush(this.terrainBrush);
-    this.app.toast(`Smoothed the terrain${hold ? ' (ground under blocks kept)' : ''}${moves.length ? `; ${moves.length} things on the ground moved with it` : ''} · Ctrl+Z undoes it`);
+    this.app.toast(`Smoothed the terrain${hold ? ' (ground under blocks kept)' : ''}${moves.length ? `; ${plural(moves.length, 'thing')} on the ground moved with it` : ''} · Ctrl+Z undoes it`);
   }
 
   /** Paint as I sculpt (the Terrain tab's tick; kept for the session, not saved): moved ground is repainted by the rules. */
@@ -596,7 +596,7 @@ export class TerrainTools {
         apply: (label, cmd, moved) => {
           if (!this.app.run(label, cmd)) return;
           this.setTerrainBrush(this.terrainBrush);
-          this.app.toast(`${label}${moved ? `; ${moved} things on the ground moved with it` : ''} · Ctrl+Z undoes it`);
+          this.app.toast(`${label}${moved ? `; ${plural(moved, 'thing')} on the ground moved with it` : ''} · Ctrl+Z undoes it`);
         },
         root: $('editor'),
       }),
@@ -607,7 +607,7 @@ export class TerrainTools {
         apply: (label, cmd, cut) => {
           if (!this.app.run(label, cmd)) return;
           this.setTerrainBrush(this.terrainBrush);
-          this.app.toast(`${label}${cut ? `; ${cut} things on the cut-off ground went with it` : ''} · Ctrl+Z undoes it`);
+          this.app.toast(`${label}${cut ? `; ${plural(cut, 'thing')} on the cut-off ground went with it` : ''} · Ctrl+Z undoes it`);
         },
         root: $('editor'),
       }),

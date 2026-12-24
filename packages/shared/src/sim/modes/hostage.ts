@@ -3,8 +3,9 @@ import { horizontalDistance, type Vec3, hypot } from '../../math.ts';
 import { HOSTAGE_FOLLOWING, HOSTAGE_RESCUED, HOSTAGE_WAITING, type ModeSnapshot } from '../../protocol.ts';
 import { TICK_DT, TICK_RATE } from '../constants.ts';
 import type { Combatant } from '../match.ts';
+import { GuardPosts } from './guardPosts.ts';
 import { attackIndexIn } from './sides.ts';
-import { respawnEveryone } from './roundStart.ts';
+import { LAST_ROUND_TEXT, respawnEveryone, roundSecondsLeft } from './roundStart.ts';
 import { teamHome, type BotGoal, type BotTripSpec, type ModeHost, type ModeLogic } from './types.ts';
 
 export const HOSTAGE_ROUND_SECONDS = 150;
@@ -45,7 +46,15 @@ export class HostageMode implements ModeLogic {
   private readonly wins = new Map<string, number>();
   private restartAt: number | null = null;
   private roundStart = 0;
+  /** A change of host: the round in play (or the one a break led to) starts afresh on the next tick, everyone in it. */
+  private again = false;
+  /** The last tick the round was in play and undecided (its clock is in the snapshot only then). */
+  private liveAt = -Infinity;
+  /** The match clock ran out during this round: it is the match's last (overtime). */
+  private lastRound = false;
   hostages: Hostage[] = [];
+  /** The hostage each guarding bot stays by this round. */
+  private readonly posts = new GuardPosts();
 
   constructor(private readonly host: ModeHost) {
     this.reset();
@@ -82,8 +91,11 @@ export class HostageMode implements ModeLogic {
   }
 
   private startRound(): void {
+    this.again = false;
     this.restartAt = null;
+    this.lastRound = false;
     this.roundStart = this.host.tick;
+    this.posts.clear();
     this.hostages = this.host.map.entities.flatMap((e) => {
       if (e.kind !== 'hostage') return [];
       const home = { x: e.position[0], y: e.position[1], z: e.position[2] };
@@ -103,6 +115,11 @@ export class HostageMode implements ModeLogic {
 
   step(): void {
     const host = this.host;
+    if (this.again) {
+      this.again = false;
+      this.play();
+      return;
+    }
     if (this.restartAt !== null) {
       if (host.tick >= this.restartAt) this.nextRound();
       return;
@@ -123,7 +140,8 @@ export class HostageMode implements ModeLogic {
     const grd = alive[1 - this.attackIndex]!;
     if (grd === 0) return this.winRound(this.rescuers);
     if (res === 0) return this.winRound(this.guards);
-    if (host.tick - this.roundStart >= HOSTAGE_ROUND_SECONDS * TICK_RATE) this.winRound(this.guards);
+    if (host.tick - this.roundStart >= HOSTAGE_ROUND_SECONDS * TICK_RATE) return this.winRound(this.guards, 'time');
+    this.liveAt = host.tick;
   }
 
   /** Rescuers start a waiting hostage following them: Use beside it (bots: just walking up). */
@@ -186,10 +204,25 @@ export class HostageMode implements ModeLogic {
     if (ground !== null) h.pos = { ...h.pos, y: ground };
   }
 
-  private winRound(team: string): void {
+  /**
+   * The match clock ran out (owner, 2026-12-23: "let the last Bomb or Hostage round finish"): a round in play goes on to
+   * its own end, which starts the break, and the match ends there on the rounds won. In the break, or in a round only
+   * starting this tick (a side with nobody in it starts over every tick: step), it ends at once. No `inOvertime` or
+   * `clock`: a checkpoint then says 0 s left, and the successor comes back here by itself.
+   */
+  overtime(): boolean {
+    if (this.restartAt !== null || this.roundStart >= this.host.tick) return false;
+    if (!this.lastRound) {
+      this.lastRound = true;
+      this.host.emit({ e: 'msg', text: LAST_ROUND_TEXT, secs: 5 });
+    }
+    return true;
+  }
+
+  private winRound(team: string, why?: 'time'): void {
     const host = this.host;
     this.wins.set(team, (this.wins.get(team) ?? 0) + 1);
-    host.emit({ e: 'elim', a: 'win', round: this.round, team });
+    host.emit({ e: 'elim', a: 'win', round: this.round, team, ...(why ? { why } : {}) });
     if (host.rules.scoreLimit > 0 && this.wins.get(team)! >= host.rules.scoreLimit) return host.endRound();
     this.restartAt = host.tick + HOSTAGE_BREAK_SECONDS * TICK_RATE;
   }
@@ -200,6 +233,10 @@ export class HostageMode implements ModeLogic {
     // Sides swap at half: the rescuers' role (and their spawns, trips and the bots' goals) goes to the other team.
     const swapped = this.attackIndex !== side;
     if (swapped) this.host.retrip?.();
+    this.play(swapped);
+  }
+
+  private play(swapped = false): void {
     respawnEveryone(this.host);
     this.startRound();
     if (swapped) this.host.emit({ e: 'sides', a: 'swap', round: this.round, team: this.rescuers });
@@ -210,17 +247,29 @@ export class HostageMode implements ModeLogic {
     victim.respawnTick = Infinity;
   }
 
-  onLeave(): void {}
+  onLeave(c: Combatant): void {
+    this.posts.drop(c.slot);
+  }
 
   /** Host handoff: the team scores a checkpoint carried (as teamScores gives them). */
   restoreScores(scores: ReadonlyMap<string, number>): void {
     for (const t of this.host.teams) this.wins.set(t.id, scores.get(t.id) ?? 0);
     // Every round has a winner, so the rounds played are the wins: the round (and with it the side each team plays,
-    // after the swap) carries over too. The round in play starts afresh, as before.
+    // after the swap) carries over too.
     const side = this.attackIndex;
     this.round = 1 + [...this.wins.values()].reduce((a, b) => a + b, 0);
     if (this.attackIndex !== side) this.host.retrip?.();
     this.startRound();
+    this.again = true;
+  }
+
+  /** The round is in play and undecided: its fallen, and whoever joins, wait for the next. */
+  livesFixed(): boolean {
+    return this.restartAt === null && this.liveAt >= this.host.tick - 1;
+  }
+
+  roundToPlay(): number {
+    return this.restartAt === null ? this.round : this.round + 1;
   }
 
   teamScores(): Map<string, number> {
@@ -233,6 +282,7 @@ export class HostageMode implements ModeLogic {
     return {
       ts: host.teams.map((t) => this.wins.get(t.id) ?? 0),
       el: [this.round, this.restartAt === null ? 0 : Math.max(0, Math.ceil((this.restartAt - host.tick) / TICK_RATE)), ...this.alive()],
+      ...roundSecondsLeft(host.tick, this.liveAt, this.roundStart, HOSTAGE_ROUND_SECONDS),
       ...(this.attackIndex ? { sd: this.attackIndex } : {}),
       hg: this.hostages.map((h) => [r2(h.pos.x), r2(h.pos.y), r2(h.pos.z), r2(h.yaw), h.state, h.leader ?? -1]),
     };
@@ -268,7 +318,7 @@ export class HostageMode implements ModeLogic {
 
   /**
    * Rescuers: lead your hostages to the nearest rescue zone; otherwise go and
-   * fetch the nearest waiting one. Guards hold near the hostages, and chase
+   * fetch the nearest waiting one. Guards hold near the hostages (shared out: GuardPosts), and chase
    * whoever is leading one away.
    */
   botGoal(c: Combatant): BotGoal | null {
@@ -285,7 +335,8 @@ export class HostageMode implements ModeLogic {
     }
     const led = nearest(this.hostages.filter((h) => h.state === HOSTAGE_FOLLOWING));
     if (led) return { pos: led.pos, radius: 3 };
-    const h = waiting[c.slot % Math.max(1, waiting.length)];
-    return h ? { pos: h.pos, radius: 6 } : null;
+    if (!waiting.length) return null;
+    const at = this.posts.of(c.slot, this.hostages.flatMap((h, i) => (h.state === HOSTAGE_WAITING ? [i] : [])));
+    return { pos: this.hostages[at]!.pos, radius: 6 };
   }
 }

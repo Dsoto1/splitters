@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { SKIES, SKY_IDS, boxesPrint, facesFromHanded, handFaces, handPackedFaces, packFaces, presetDirection, sunAt, visibleFaces, type RenderFace, type WorldBox } from '@tiletrigger/shared';
+import { SKIES, SKY_IDS, boxesPrint, createRng, facesFromHanded, handFaces, handPackedFaces, packFaces, presetDirection, sunAt, visibleFaces, type RenderFace, type WorldBox } from '@tiletrigger/shared';
 import { boxVertexData } from '../src/mapMeshes.ts';
 import { SKIRT, sunDirections, sunSkirts } from '../src/game/sunSkirts.ts';
 
@@ -206,6 +206,118 @@ describe('faces whose edges run a hair past the line they meet on (map/faces.ts 
   });
 });
 
+// MM-TEST-START: a match waits for its strips as it starts, so they are looked for by cells, stretches and quarters
+// (sunSkirts.ts, Edges). This is what they are looked for: every edge against every other, one after the other.
+describe('found quickly, the strips a plain search finds', () => {
+  type Face = Pick<RenderFace, 'corners' | 'normal'>;
+  const ways = sunDirections();
+  const [NEAR, SHORT, LAPS, GRID] = [1.9e-3, 0.1, 0.005, 0.01171];
+  const plain = (faces: readonly Face[], ground: readonly V[]): number[][] => {
+    const square = (v: number) => Math.floor((v + 0.37) / 8);
+    const beside = (a: number, from: number, to: number) => square(a) >= square(from) - 1 && square(a) <= square(to) + 1;
+    const tops = [...ground.map((p) => [p]), ...faces.filter((f) => f.normal[1] >= 0.01).map((f) => f.corners as V[])].map((c) => [0, 1, 2].map((k) => [Math.min(...c.map((p) => p[k]!)), Math.max(...c.map((p) => p[k]!))] as const));
+    const edges = faces.flatMap((f, face) => {
+      const n = f.normal as V;
+      const c = f.corners as V[];
+      const lit = ways.map((w) => dot(n, w as V) < -1e-3);
+      const mid = [0, 1, 2].map((k) => c.reduce((s, p) => s + p[k]!, 0) / c.length) as V;
+      return c.flatMap((p, i) => {
+        const q = c[(i + 1) % c.length]!;
+        const l = Math.hypot(...sub(q, p));
+        if (l < SHORT || !lit.includes(true)) return [];
+        const [x, z] = [(p[0] + q[0]) / 2, (p[2] + q[2]) / 2];
+        if (!tops.some(([tx, ty, tz]) => beside(x, ...tx!) && beside(z, ...tz!) && Math.max(p[1], q[1]) - 0.05 >= ty![0])) return [];
+        const d = sub(q, p).map((v) => v / l) as V;
+        const sign = (d.find((v, k) => Math.abs(v) > 1e-3 || k === 2) ?? 1) < 0 ? -1 : 1;
+        const dir = d.map((v) => v * sign) as V;
+        const [a, b] = [dot(p, dir), dot(q, dir)];
+        const o = cross(dir, n);
+        const out = (dot(o, sub(mid, p)) > 0 ? o.map((v) => -v) : o) as V;
+        return [{ face, n, c, lit, dir, out, foot: sub(p, dir.map((v) => v * a) as V), t0: Math.min(a, b), t1: Math.max(a, b), met: [] as [number, number][] }];
+      });
+    });
+    edges.forEach((e, i) => {
+      for (const o of edges.slice(0, i)) {
+        const [a, b] = [Math.max(e.t0, o.t0), Math.min(e.t1, o.t1)];
+        if (Math.hypot(...sub(e.foot, o.foot)) > NEAR || dot(e.dir, o.dir) < 0.99999 || b - a < SHORT || e.face === o.face) continue;
+        if (dot(e.out, o.n) > -0.05 || dot(o.out, e.n) > -0.05 || !e.lit.some((l, w) => l && o.lit[w])) continue;
+        e.met.push([a, b]);
+        o.met.push([a, b]);
+      }
+    });
+    const same = (a: V, b: V, by: number) => a.every((v, k) => Math.abs(v - b[k]!) < by);
+    const runs: (typeof edges)[] = [];
+    for (const e of edges.filter((x) => x.met.length)) {
+      const run = runs.find(([r]) => same(r!.n, e.n, 1e-4) && same(r!.dir, e.dir, 1e-4) && same(r!.out, e.out, 1e-4) && same(r!.foot, e.foot, NEAR) && r!.foot.every((v, k) => Math.floor(v / GRID) === Math.floor(e.foot[k]! / GRID)));
+      if (run) run.push(e);
+      else runs.push([e]);
+    }
+    return runs.flatMap((run) => {
+      const { dir, out, foot, n } = run[0]!;
+      const spans: [number, number][] = [];
+      for (const [a, b] of run.flatMap((e) => e.met).sort((x, y) => x[0] - y[0])) {
+        const last = spans.at(-1);
+        if (last && a <= last[1] + NEAR) last[1] = Math.max(last[1], b);
+        else spans.push([a, b]);
+      }
+      return spans.map(([a, b]) => {
+        const flat = run.map((e) => e.c.map((p) => [dot(p, dir), dot(sub(p, foot), out)] as const)).filter((c) => c.some((p) => p[0] > a) && c.some((p) => p[0] < b));
+        let back = Math.min(LAPS, ...flat.map((c) => -Math.min(...c.map((p) => p[1]))));
+        const on = flat.flatMap((c) =>
+          c.flatMap((p, i) => {
+            const q = c[(i + 1) % c.length]!;
+            const [u, v] = [p[1] + back, q[1] + back];
+            return u * v > 0 ? [] : u === v ? [p[0], q[0]] : [p[0] + ((q[0] - p[0]) * u) / (u - v)];
+          }),
+        );
+        let [from, to] = [Math.max(a, Math.min(...on)), Math.min(b, Math.max(...on))];
+        if (back <= 0 || !(from < to)) [back, from, to] = [0, a, b];
+        return [[from, -back], [to, -back], [b, SKIRT], [a, SKIRT]].flatMap(([t, w]) => foot.map((v, k) => v + dir[k]! * t! + out[k]! * w!)).concat(n);
+      });
+    });
+  };
+  /** A handful of blocks on a grid of half metres, up to 18 m long, some 3 mm thin: many stand on, against or beside each other. And a slope that ends on a wall. */
+  const blocks = (rnd: () => number): Face[] => {
+    const pick = (n: number) => Math.floor(rnd() * n);
+    const some = Array.from({ length: 9 }, () => {
+      const [x, y, z, long] = [pick(24) / 2, pick(4) / 2, pick(24) / 2, rnd() < 0.3];
+      return box([x, y, z], [x + (long ? 18 : 1 + pick(6) / 2), y + 0.5 + pick(4) / 2, z + (pick(4) ? 0.5 + pick(4) / 2 : 0.003)], pick(2) ? 'solid' : 'trim');
+    });
+    const [x, y, z] = [pick(24) / 2, 2 + pick(4) / 2, pick(24) / 2];
+    const slope: Face = { normal: [0, 0.8, -0.6], corners: [[x, y - 1.2, z - 1.6], [x, y, z], [x + 5, y, z], [x + 5, y - 1.2, z - 1.6]] };
+    const wall: Face = { normal: [0, 0, -1], corners: [[x + 1, y, z], [x + 1, y + 3, z], [x + 9, y + 3, z], [x + 9, y, z]] };
+    return [...visibleFaces([box([-4, -1, -4], [34, 0, 20], 'floor'), ...some]), slope, wall];
+  };
+  const moved = (faces: readonly Face[], yaw: number, tilt: number, by: () => V): Face[] => {
+    const [c, s, a, b] = [Math.cos(yaw), Math.sin(yaw), Math.cos(tilt), Math.sin(tilt)];
+    const at = (p: readonly number[], d: V): V => { const [x, y, z] = [p[0]!, p[1]! * a - p[2]! * b, p[1]! * b + p[2]! * a]; return [x * c + z * s + d[0], y + d[1], z * c - x * s + d[2]]; };
+    return faces.map((f) => { const d = by(); return { normal: at(f.normal, [0, 0, 0]), corners: f.corners.map((p) => at(p, d)) }; });
+  };
+  const cases: [string, (faces: Face[], rnd: () => number) => Face[]][] = [
+    ['as they stand', (f) => f],
+    ['turned by any angle, far out', (f, r) => { const [x, z] = [r() * 600 - 300, r() * 600 - 300]; return moved(f, r() * 7, 0, () => [x, 3, z]); }],
+    ['by quarter turns, no longer quite straight', (f, r) => moved(f, (Math.floor(1 + r() * 3) * Math.PI) / 2, 0, () => [0, 0, 0])],
+    ['leaning', (f, r) => moved(f, r() * 7, r() - 0.5, () => [0, 0, 0])],
+    ['each face up to 1.5 mm off its place', (f, r) => moved(f, 0, 0, () => [r() * 3e-3 - 1.5e-3, r() * 3e-3 - 1.5e-3, r() * 3e-3 - 1.5e-3])],
+    ['half of them turned', (f, r) => { const other = moved(f, r() * 7, 0, () => [0, 0, 0]); return f.map((x, i) => (r() < 0.5 ? x : other[i]!)); }],
+  ];
+  for (const [name, change] of cases)
+    it(`blocks ${name}`, () => {
+      const rnd = createRng(name.length * 7919);
+      let strips = 0;
+      for (let round = 0; round < 12; round++) {
+        const faces = change(blocks(rnd), rnd);
+        const ground: V[] = round % 2 ? [[3, -2, 3], [20, 0.8, 9]] : [];
+        const s = sunSkirts(faces, ground);
+        const quick = Array.from({ length: s.positions.length / 12 }, (_, i) => [...s.positions.slice(i * 12, i * 12 + 12), ...s.normals.slice(i * 12, i * 12 + 3)]);
+        const round6 = (all: number[][]) => all.map((q) => q.map((v) => (Math.round(v * 1e6) / 1e6 + 0).toFixed(6)).join(' ')).sort();
+        expect(round6(quick), `round ${round}`).toEqual(round6(plain(faces, ground)));
+        strips += quick.length;
+      }
+      expect(strips).toBeGreaterThan(50);
+    });
+});
+
 describe("MapMaker's Test, which hands the match its own faces", () => {
   /** The strips' corners, whatever order they come in. */
   const strips = (faces: readonly RenderFace[]): string[] => {
@@ -231,5 +343,69 @@ describe("MapMaker's Test, which hands the match its own faces", () => {
     const rest = whole.slice(0, -1);
     handPackedFaces(boxesPrint(whole), packFaces(visibleFaces(whole)));
     expect(strips(facesFromHanded(rest, whole))).toEqual(strips(visibleFaces(rest)));
+  });
+});
+
+// SUN-STRIP-ENDS: a strip that only touched its faces left hair cracks between them (one strip lies along several faces, and
+// their corners don't meet its own): now and then a point of the shadow map fell through, a dot of sun on the floor inside.
+describe('a strip laps over its face', () => {
+  type Face = Pick<RenderFace, 'corners' | 'normal'>;
+  /** Each strip: its four corners (the first two on its face's side), its normal. */
+  const quads = (faces: readonly Face[]) => {
+    const s = sunSkirts(faces);
+    return Array.from({ length: s.positions.length / 12 }, (_, i) => ({ c: [0, 1, 2, 3].map((k) => s.positions.slice(i * 12 + k * 3, i * 12 + k * 3 + 3) as V), n: s.normals.slice(i * 12, i * 12 + 3) as V, triangles: s.indices.length / 6 }));
+  };
+  /** How far inside a face a point lies in the face's plane (below 0: outside it), or -1 off its plane. */
+  const inside = (p: V, f: Face): number => {
+    const [n, c] = [f.normal as V, f.corners as V[]];
+    if (Math.abs(dot(sub(p, c[0]!), n)) > 1e-9) return -1;
+    const mid = c.reduce((q, v) => [q[0] + v[0] / c.length, q[1] + v[1] / c.length, q[2] + v[2] / c.length] as V, [0, 0, 0] as V);
+    return Math.min(...c.map((a, i) => { const b = c[(i + 1) % c.length]!; const side = unit(cross(n, sub(b, a))); const sign = dot(sub(mid, a), side) < 0 ? -1 : 1; return sign * dot(sub(p, a), side); }));
+  };
+  const lap = (q: { c: V[]; n: V }, faces: readonly Face[]) => [q.c[0]!, q.c[1]!].map((p) => Math.max(...faces.filter((f) => dot(f.normal as V, q.n) > 0.9999).map((f) => inside(p, f))));
+  /** How wide a strip is across its line. */
+  const width = (c: V[]) => { const along = unit(sub(c[2]!, c[3]!)); const d = sub(c[3]!, c[0]!); const l = dot(d, along); return Math.sqrt(dot(d, d) - l * l); };
+
+  it('by 5 mm, in its very plane, with no more triangles', () => {
+    const faces = visibleFaces(room(box([-3, 3.1, -0.2], [-1, 3.3, 0.01], 'trim'), box([-1, 3.1, -0.2], [1, 3.3, 0.01], 'trim'), box([1, 3.1, -0.2], [3, 3.3, 0.01], 'trim'), box([-3, 3.3, 0], [3, 4, 0.35], 'wall')));
+    const all = quads(faces);
+    expect(all.length).toBeGreaterThan(0);
+    expect(all[0]!.triangles).toBe(all.length);
+    for (const q of all) {
+      expect(width(q.c)).toBeCloseTo(SKIRT + 0.005, 6);
+      for (const d of lap(q, faces)) expect(d).toBeGreaterThan(-1e-6);
+      expect(new Set(q.c.map((p) => dot(p, q.n).toFixed(9))).size).toBe(1);
+    }
+  });
+
+  // A wall over a ledge: the ledge's top as given, its back edge on the wall.
+  const wall: Face = { normal: [0, 0, -1], corners: [[0, 1, 0], [0, 2, 0], [2, 2, 0], [2, 1, 0]] };
+  const floor: Face = { normal: [0, 1, 0], corners: [[-9, 0, -9], [-9, 0, 9], [9, 0, 9], [9, 0, -9]] };
+  const top = (...c: [number, number][]): Face => ({ normal: [0, 1, 0], corners: c.map(([x, z]) => [x, 1, z] as V) });
+  it('never out over the other edge of a narrow one, nor past a slanted end', () => {
+    for (const [name, ledge] of [
+      ['3 mm deep', top([0, -0.003], [0, 0], [2, 0], [2, -0.003])],
+      ['ends cut at a sharp angle', top([1, -0.1], [0, 0], [2, 0])],
+      ['a sliver of 0.5 mm, 12 cm long', top([0, -0.0005], [0, 0], [0.12, 0], [0.12, -0.0005])],
+    ] as [string, Face][]) {
+      const faces = [wall, ledge, floor];
+      const own = quads(faces).filter((q) => q.n[1] > 0.9);
+      expect(own.length, name).toBe(1);
+      for (const d of lap(own[0]!, [ledge])) expect(d, name).toBeGreaterThan(-1e-6);
+      expect(width(own[0]!.c), name).toBeGreaterThan(SKIRT + 1e-4);
+      expect(width(own[0]!.c), name).toBeLessThan(SKIRT + 0.005 + 1e-6);
+      // And its ends are its faces': nothing past the wall's outside corner.
+      expect(Math.min(...own[0]!.c.map((p) => p[0])), name).toBeGreaterThan(-1e-6);
+      expect(Math.max(...own[0]!.c.map((p) => p[0])), name).toBeLessThan(2 + 1e-6);
+    }
+  });
+  it('as far as its own face lets it, whatever else lies on the line', () => {
+    // Two ledges on one wall, a metre apart: the first, 3 mm deep, doesn't narrow the second's strip.
+    const long: Face = { ...wall, corners: [[0, 1, 0], [0, 2, 0], [5, 2, 0], [5, 1, 0]] };
+    const own = quads([long, top([0, -0.003], [0, 0], [2, 0], [2, -0.003]), top([3, -0.5], [3, 0], [5, 0], [5, -0.5]), floor]).filter((q) => q.n[1] > 0.9);
+    expect(own.map((q) => +width(q.c).toFixed(6)).sort()).toEqual([SKIRT + 0.003, SKIRT + 0.005]);
+  });
+  it('too short for a strip, too short for a lap: under 10 cm there is none', () => {
+    expect(quads([{ ...wall, corners: [[0, 1, 0], [0, 2, 0], [0.009, 2, 0], [0.009, 1, 0]] }, top([0, -0.1], [0, 0], [0.009, 0], [0.009, -0.1]), floor])).toHaveLength(0);
   });
 });

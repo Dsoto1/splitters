@@ -1,3 +1,4 @@
+import { clearWay, type Disc } from './clearWay.ts';
 import { createNavMeshData, exportNavMesh, freeCompactHeightfield, freeContourSet, freeHeightfield, freePolyMesh, freePolyMeshDetail, getNavMeshPositionsAndIndices, importNavMesh, init as initRecast, NavMesh, NavMeshCreateParams, NavMeshQuery, QueryFilter } from 'recast-navigation';
 import { boxFootprint, boxesToTriangles, type WorldBox } from '../map/geometry.ts';
 import type { MapDocument } from '../map/schema.ts';
@@ -8,12 +9,13 @@ import { trackGeometry } from '../map/track.ts';
 import { mapPortals, portalEntry, PORTAL_EXIT } from '../sim/portals.ts';
 import { mapZiplines, ziplineClearanceIssues, ziplineLinks } from '../sim/zipline.ts';
 import type { PhysicsWorld } from '../sim/physics.ts';
-import type { Aabb, OBox } from '../sim/scenarioDefs.ts';
+import { topAt, type Aabb, type OBox } from '../sim/scenarioDefs.ts';
 import { simProfile } from '../sim/profile.ts';
 import { hypot } from '../math.ts';
 import { auditNavigation, edgesOf, polyShapes, reachSet, routeComponents, trapExits, type AuditOptions, type FallOptions } from './audit.ts';
-import { PARKOUR_AREA, parkourLinks, type HintJump, type ParkourLink } from './parkour.ts';
-import { generateSolo, LOW_AREA, type LowHeadroom, type NavCarve, type SoloIntermediates } from './solo.ts';
+import { overDrops, PARKOUR_AREA, parkourLinks, type HintJump, type ParkourLink } from './parkour.ts';
+import { generateSolo, LOW_AREA, TREAD_CLEARANCE, TREAD_DEPTH, type LowHeadroom, type NavCarve, type NavFloor, type NavTread, type SoloIntermediates } from './solo.ts';
+import { windingTreads } from './winding.ts';
 
 export { LOW_AREA, MAX_NAV_CELLS, lastSoloReport, recastWasmBytes, type SoloBuildReport } from './solo.ts';
 
@@ -32,6 +34,10 @@ export interface DropOptions extends FallOptions {
   blockers?: readonly OBox[];
   /** The map's jump links (bot hints: bots/hints.ts hintJumps): parkour candidates before the computed ones. */
   jumps?: readonly HintJump[];
+  /** The level has roofs with a parapet that stops a body (map/parapets.ts): a way over it off each roof nothing else leads off (overDrops). */
+  parapets?: boolean;
+  /** The tops of floors that go (crumbling blocks, trapdoors): each gets polygons of its own (nav/solo.ts `goes`). */
+  goes?: readonly NavFloor[];
 }
 
 let initPromise: Promise<void> | undefined;
@@ -75,6 +81,19 @@ export function navThroughCarves(boxes: readonly WorldBox[]): NavCarve[] {
     }));
 }
 
+/** Winding flights' treads (nav/winding.ts) for the navmesh's build: each one's top, half a cell's diagonal wider, so every cell it reaches into has its middle inside. */
+function navTreads(boxes: readonly WorldBox[]): NavTread[] {
+  const m = CELL * Math.SQRT1_2;
+  return windingTreads(boxes).map(({ box: b, step, newel, angle }) => ({
+    points: boxFootprint({ ...b, min: [b.min[0] - m, b.min[1], b.min[2] - m], max: [b.max[0] + m, b.max[1], b.max[2] + m] }),
+    hmin: b.max[1] - 2 * CELL_HEIGHT,
+    hmax: b.max[1] + 2 * CELL_HEIGHT,
+    newel,
+    from: TREAD_DEPTH / angle,
+    half: Math.floor((step * angle) / (Math.PI / 2)) % 2,
+  }));
+}
+
 /** Spacing of NavWorld.places(). */
 const PLACE_CELL = 7;
 /**
@@ -100,6 +119,13 @@ const ESCAPE_GAP = 8;
  * 1.4 m down).
  */
 export const ESCAPE_RISE = 1.4;
+/**
+ * How far a hop between a walkway and the main area goes (hopsBack), across (m). The navmesh keeps 0.8 m from what is in
+ * the way, so the two sides of a thin rail are 1.8 m apart.
+ */
+const HOP_REACH = 3;
+/** What one tick gives a search for such a hop (stepHops), in about 10 microseconds. */
+const HOP_WORK = 50;
 
 /**
  * The navmesh as a graph (NavWorld.graph): polygons by index (Detour's ref = base + index), ground ones (type 0) and
@@ -156,7 +182,7 @@ const FOUR = [
 ];
 
 /** What the navmesh is built with (Recast's settings, the clearance, low headroom), as text: part of a cached navmesh's key (sim/mapNav.ts navInputKey). */
-export const navSettingsKey = (): string => JSON.stringify([RECAST_CONFIG, LOW_HEADROOM, MAX_NODES, PLACE_CELL, NAV_THROUGH_MARGIN]);
+export const navSettingsKey = (): string => JSON.stringify([RECAST_CONFIG, LOW_HEADROOM, MAX_NODES, PLACE_CELL, NAV_THROUGH_MARGIN, TREAD_CLEARANCE, TREAD_DEPTH]);
 
 /** Recast's settings for the bots' navmesh (NavWorld.build). */
 const RECAST_CONFIG = {
@@ -221,6 +247,13 @@ export interface NavEscape {
 }
 const NO_ESCAPE: readonly NavEscape[] = [];
 
+/** A ladder's link whose foot or top is behind something solid from the ground it joins (NavWorld.ledges): the places between. */
+export interface LedgeLink {
+  start: Vec3;
+  end: Vec3;
+  via: readonly Vec3[];
+}
+
 /**
  * A built navmesh as data (NavWorld.export): Detour's tile with the build's polygon flags and areas in it, and what the
  * build worked out beside it. NavWorld.import makes the same NavWorld again without building: MapMaker's navigation
@@ -236,6 +269,65 @@ export interface NavExport {
   exposedArea: number;
   parkour: ParkourLink[];
   walkReach: Uint8Array | null;
+  /** NavWorld.ledges (none in an export kept from before them). */
+  ledges?: LedgeLink[];
+}
+
+const boxes = new WeakMap<NavGraph, Float32Array>();
+
+/** Each polygon's box on the ground: x and z, low and high (NavWorld.polysNear); worked out once a navmesh. */
+function polyBoxes(g: NavGraph): Float32Array {
+  const had = boxes.get(g);
+  if (had) return had;
+  const box = new Float32Array(g.count * 4);
+  for (let i = 0; i < g.count; i++) {
+    let x0 = Infinity;
+    let z0 = Infinity;
+    let x1 = -Infinity;
+    let z1 = -Infinity;
+    for (let k = g.vstart[i]!; k < g.vstart[i + 1]!; k++) {
+      const x = g.vxyz[k * 3]!;
+      const z = g.vxyz[k * 3 + 2]!;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (z < z0) z0 = z;
+      if (z > z1) z1 = z;
+    }
+    box[i * 4] = x0;
+    box[i * 4 + 1] = z0;
+    box[i * 4 + 2] = x1;
+    box[i * 4 + 3] = z1;
+  }
+  boxes.set(g, box);
+  return box;
+}
+
+/** Whether a way keeps out of `discs` (its first leg, out of one it starts in, aside). */
+function outside(p: readonly Vec3[], discs: readonly Disc[]): boolean {
+  for (let i = 1; i < p.length; i++) {
+    const a = p[i - 1]!;
+    const b = p[i]!;
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const l2 = dx * dx + dz * dz || 1e-9;
+    for (const d of discs) {
+      const t = Math.max(0, Math.min(1, ((d.pos.x - a.x) * dx + (d.pos.z - a.z) * dz) / l2));
+      const y = Math.abs(b.y - a.y) > Math.max(2, Math.sqrt(l2)) ? Math.min(a.y, b.y) : a.y + (b.y - a.y) * t;
+      if (Math.abs(y - d.pos.y) > 1.5 || (i === 1 && hypot(a.x - d.pos.x, a.z - d.pos.z) < d.r)) continue;
+      if (hypot(a.x + dx * t - d.pos.x, a.z + dz * t - d.pos.z) < d.r) return false;
+    }
+  }
+  return true;
+}
+
+/** Something solid between two places on one level, at a height a body walks into and doesn't step over. */
+function shutOff(physics: PhysicsWorld, a: Vec3, b: Vec3): boolean {
+  const d = { x: b.x - a.x, y: 0, z: b.z - a.z };
+  const len = hypot(d.x, d.z);
+  if (len < 0.05) return false;
+  const y = Math.max(a.y, b.y);
+  const dir = { x: d.x / len, y: 0, z: d.z / len };
+  return [0.6, 0.9].some((h) => physics.moveRay({ x: a.x, y: y + h, z: a.z }, dir, len) !== null);
 }
 
 /**
@@ -254,7 +346,7 @@ export class NavWorld {
    * scaffold, a roof bots land on), as many as they need (audit.ts trapExits; a map without such patches gets none,
    * and its navmesh is the same as without).
    */
-  static build(boxes: readonly WorldBox[], extra: { positions: Float32Array; indices: Uint32Array } | null = null, links: readonly { start: Vec3; end: Vec3; reach?: Vec3 }[] = [], snapped = false, drops: DropOptions | null = null): NavWorld {
+  static build(boxes: readonly WorldBox[], extra: { positions: Float32Array; indices: Uint32Array } | null = null, links: readonly { start: Vec3; end: Vec3; reach?: Vec3; ladder?: true }[] = [], snapped = false, drops: DropOptions | null = null): NavWorld {
     // The ground round a built map is for players to stand on, not somewhere bots go; an open door's leaf is not kept
     // off 0.8 m like a wall (WorldBox.navThrough), but cut out with a body's room round it (navThroughCarves).
     const box = boxesToTriangles(boxes.filter((b) => b.sourceId !== 'ground' && !b.navThrough));
@@ -273,7 +365,7 @@ export class NavWorld {
     // polygon mesh and makes only Detour's tile data again with them (the same polygons: no second voxelisation, which
     // took as long again as the first).
     const relink = !snapped && (links.length > 0 || !!drops);
-    const result = generateSolo(positions, indices, { ...RECAST_CONFIG, offMeshConnections: (snapped ? links : []).map(offMesh) }, relink, LOW_HEADROOM, navThroughCarves(boxes));
+    const result = generateSolo(positions, indices, { ...RECAST_CONFIG, offMeshConnections: (snapped ? links : []).map(offMesh) }, relink, LOW_HEADROOM, navThroughCarves(boxes), navTreads(boxes), drops?.goes);
     if (!result.success) throw new Error(`navmesh generation failed: ${result.error}`);
     const lowSpans = result.low;
     const inter = result.intermediates;
@@ -291,18 +383,26 @@ export class NavWorld {
       };
       if (!relink) return done(world);
       // Jump links must start and end on the mesh: snap them to it, then build again with the links in.
+      const ledges: LedgeLink[] = [];
       const onMesh = links.flatMap((l) => {
         // Lift links say how far to look (level with the platform's stop, so the far end isn't snapped back onto the platform below).
         const start = world.closestPoint(l.start, l.reach ?? { x: 1.5, y: 2, z: 1.5 });
         const end = world.closestPoint(l.end, l.reach ?? { x: 2.5, y: 3, z: 2.5 });
-        return start && end ? [{ start, end }] : [];
+        if (!start || !end) return [];
+        if (l.ladder && drops) {
+          const via = [...(shutOff(drops.physics, l.start, start) ? [l.start] : []), ...(shutOff(drops.physics, l.end, end) ? [l.end] : [])];
+          if (via.length) ledges.push({ start, end, via });
+        }
+        return [{ start, end }];
       });
       // Parkour (nav/parkour.ts): drops, gap jumps and jumps up a player makes, played through the movement code.
       const parkour = drops && !drops.noParkour ? parkourLinks(world, drops.physics, drops, drops.gravity ?? 1, linkPairs(world, onMesh), drops.spawns) : [];
       // Ways down off patches that have none (on the mesh already: an edge of the patch, a polygon below).
       const exits = drops ? trapExits(world, drops.physics, drops.spawns, [...onMesh, ...parkour], drops) : [];
-      if (!onMesh.length && !exits.length && !parkour.length) return done(world);
-      const all = [...onMesh, ...parkour.map((l) => ({ start: l.start, end: l.end, area: PARKOUR_AREA })), ...exits];
+      // Off roofs their parapet shuts in: over it and down (a drop with a takeoff, run as the parkour links are).
+      const over = drops?.parapets ? overDrops(world, drops.physics, drops, drops.gravity ?? 1, [...onMesh, ...parkour, ...exits], drops.spawns, !drops.noParkour) : [];
+      if (!onMesh.length && !exits.length && !parkour.length && !over.length) return done(world);
+      const all = [...onMesh, ...[...parkour, ...over].map((l) => ({ start: l.start, end: l.end, area: PARKOUR_AREA })), ...exits];
       const walkOnly = parkour.length ? world.walkOnlyFromMain(drops!.spawns, onMesh) : null;
       const navMesh = withLinks(inter, all);
       world.destroy();
@@ -312,7 +412,8 @@ export class NavWorld {
         built.disableInsideSolid(drops.physics, drops.solids);
       }
       built.drops = exits.length;
-      built.setParkour(parkour, walkOnly);
+      built.ledges = ledges;
+      built.setParkour([...parkour, ...over], walkOnly);
       return done(built);
     } finally {
       if (relink) freeIntermediates(inter);
@@ -334,6 +435,7 @@ export class NavWorld {
       exposedArea: this.exposedArea,
       parkour: this.parkour.map((l) => ({ ...l, start: { ...l.start }, end: { ...l.end } })),
       walkReach: this.walkReach ? this.walkReach.slice() : null,
+      ledges: this.ledges.map((l) => ({ start: { ...l.start }, end: { ...l.end }, via: l.via.map((v) => ({ ...v })) })),
     };
   }
 
@@ -345,6 +447,7 @@ export class NavWorld {
     world.lowSpans = data.lowSpans;
     world.drops = data.drops;
     world.insideSolid = data.insideSolid;
+    world.ledges = data.ledges ?? [];
     world.exposed = data.exposed;
     world.exposedArea = data.exposedArea;
     world.setParkour(
@@ -352,6 +455,47 @@ export class NavWorld {
       data.walkReach ? data.walkReach.slice() : null,
     );
     return world;
+  }
+
+  /**
+   * Ladders whose foot or top is a ledge behind a rail, too small for the navmesh (LADDER-HOP; Express Lobby's lift
+   * shafts): their links start and end on the floor behind the rail, and a route over one goes by the ledge itself
+   * (`via`), or a body sent up through the ceiling from behind the rail would hop there on the spot.
+   */
+  ledges: readonly LedgeLink[] = [];
+
+  /** The ledge of `ledges` that `p` stands on. */
+  ledgeAt(p: Vec3): Vec3 | null {
+    for (const l of this.ledges) for (const v of l.via) if (hypot(v.x - p.x, v.z - p.z) < 0.75 && Math.abs(v.y - p.y) < 0.6) return v;
+    return null;
+  }
+
+  /** The corners of a route, the ledges it goes by put in. */
+  private byLedges(out: Vec3[]): Vec3[] {
+    const same = (a: Vec3, b: Vec3) => hypot(a.x - b.x, a.z - b.z) < 0.3 && Math.abs(a.y - b.y) < 0.5;
+    for (let i = out.length - 2; i >= 0; i--) {
+      const l = this.ledges.find((k) => same(k.start, out[i]!) && same(k.end, out[i + 1]!));
+      if (l) out.splice(i + 1, 0, ...l.via.map((v) => ({ ...v })));
+    }
+    return out;
+  }
+
+  /** A route from a ledge itself (off the navmesh): on by its ladder or back over its rail, whichever is shorter. */
+  private fromLedge(a: Vec3, at: Vec3, find: (from: Vec3) => Vec3[] | null): Vec3[] | null {
+    let best: Vec3[] | null = null;
+    let len = Infinity;
+    for (const l of this.ledges) {
+      // (By its place: a ladder's two links share the ledge as one object on the navmesh built here, not on an import.)
+      const i = l.via.findIndex((v) => v.x === at.x && v.y === at.y && v.z === at.z);
+      if (i < 0) continue;
+      const rest = find(l.end);
+      if (!rest) continue;
+      const way = [{ ...a }, ...l.via.slice(i).map((v) => ({ ...v })), ...rest];
+      let d = 0;
+      for (let k = 1; k < way.length; k++) d += hypot(way[k]!.x - way[k - 1]!.x, way[k]!.y - way[k - 1]!.y, way[k]!.z - way[k - 1]!.z);
+      if (d < len) [best, len] = [way, d];
+    }
+    return best;
   }
 
   /** Ledge-drop links the build added (NavWorld.build `drops`). */
@@ -444,7 +588,7 @@ export class NavWorld {
       const con = tile.offMeshCons(i);
       if (hypot(con.pos(0) - l.start.x, con.pos(2) - l.start.z) > 0.35 || Math.abs(con.pos(1) - l.start.y) > 0.5) continue;
       if (hypot(con.pos(3) - l.end.x, con.pos(5) - l.end.z) > 0.35 || Math.abs(con.pos(4) - l.end.y) > 0.5) continue;
-      mesh.setPolyFlags(base + con.poly(), 0);
+      this.mark(base + con.poly(), 0);
     }
     this.linksOff++;
     this.noRoute.clear();
@@ -639,6 +783,8 @@ export class NavWorld {
    * back as far as the search got, Detour's partial route: walk it, and ask again from its end.
    */
   private findPathNow(a: Vec3, b: Vec3, shut = 0, partial = false, open = 0, agile = false, tall = false): Vec3[] | null {
+    const ledge = this.ledges.length ? this.ledgeAt(a) : null;
+    if (ledge) return this.fromLedge(a, ledge, (from) => this.findPathNow(from, b, shut, partial, open, agile, tall));
     this.lastLow = false;
     const ext = { x: 2, y: 3, z: 2 };
     let s = this.query.findNearestPoly(a, { halfExtents: ext });
@@ -668,7 +814,7 @@ export class NavWorld {
     // one: a bot riding a button-called lift, or going for someone on one, stands on ground that's "gone" from where it
     // was. The bit is shared, so then no gone ground is kept off on that search; before, only that surface's.)
     if (this.goneOn && !((this.navMesh.getPolyFlags(s.nearestRef).flags | this.navMesh.getPolyFlags(e.nearestRef).flags) & this.goneFlag)) shut |= this.goneFlag;
-    const failKey = `${s.nearestRef}:${e.nearestRef}:${shut}`;
+    const failKey = `${s.nearestRef}:${e.nearestRef}:${shut}${this.closedKey}`;
     // A tall body, with low headroom on the map: round it, unless the route starts or ends under it (getting out from
     // under, or a goal there: crouching is the only way), or this start and end went under it before (crouching won:
     // the plain search, not the costly one that explores everything cheaper than going under).
@@ -691,7 +837,7 @@ export class NavWorld {
       }
       if (this.lastLow) {
         this.lowRoutes++;
-        if (heavy) {
+        if (heavy && !this.closedKey) {
           if (this.lowForced.size >= 4096) this.lowForced.clear();
           this.lowForced.add(`${s.nearestRef}:${e.nearestRef}`);
         }
@@ -733,6 +879,107 @@ export class NavWorld {
     sp.straightPathRefs.destroy();
     const last = out[out.length - 1];
     if (!last || hypot(last.x - end.x, last.z - end.z) > 0.5 || Math.abs(last.y - end.y) > 1) return null;
+    return this.ledges.length ? this.byLedges(out) : out;
+  }
+
+  /**
+   * findPath with the ground within each of `discs` closed for this one search (an enemy's mines): the shortest way that
+   * keeps off every polygon that comes that near one; where that finds none, the way between the discs inside those
+   * polygons (wayBetween), so null means there is none. A start inside a disc goes straight out of it.
+   */
+  findPathClear(a: Vec3, b: Vec3, discs: readonly { pos: Vec3; r: number }[], shut = 0, open = 0, agile = false, tall = false): Vec3[] | null {
+    const ext = { x: 2, y: 3, z: 2 };
+    const s = this.query.findNearestPoly(a, { halfExtents: ext }).nearestRef;
+    const e = this.query.findNearestPoly(b, { halfExtents: ext }).nearestRef;
+    const was: [number, number][] = [];
+    for (const d of discs) {
+      for (const ref of this.polysNear(d.pos, d.r)) {
+        if (ref === s || ref === e) continue;
+        const f = this.navMesh.getPolyFlags(ref).flags;
+        if (f === 0) continue;
+        was.push([ref, f]);
+        this.navMesh.setPolyFlags(ref, 0);
+      }
+    }
+    this.closedKey = `:${discs.map((d) => `${d.pos.x.toFixed(1)},${d.pos.y.toFixed(1)},${d.pos.z.toFixed(1)}`).sort().join(';')}`;
+    let p: Vec3[] | null;
+    try {
+      p = this.findPath(a, b, shut, false, open, agile, tall);
+    } finally {
+      this.closedKey = '';
+      for (const [ref, f] of was) this.navMesh.setPolyFlags(ref, f);
+    }
+    return p && outside(p, discs) ? p : this.wayBetween(a, b, discs, shut, open, agile, tall);
+  }
+
+  /** findPathClear where closing whole polygons found none: the way between the discs inside them (nav/clearWay.ts), its corners cut where the ground allows. */
+  private wayBetween(a: Vec3, b: Vec3, discs: readonly Disc[], shut: number, open: number, agile: boolean, tall: boolean): Vec3[] | null {
+    const g = this.graph();
+    const ext = { x: 2, y: 3, z: 2 };
+    const s = this.query.findNearestPoly(a, { halfExtents: ext });
+    const e = this.query.findNearestPoly(b, { halfExtents: ext });
+    if (!s.success || !e.success || !s.nearestRef || !e.nearestRef || !this.routable(s.nearestRef - g.base, e.nearestRef - g.base)) return null;
+    // (Gone ground: as findPathNow.)
+    if (this.goneOn && !((g.flags[s.nearestRef - g.base]! | g.flags[e.nearestRef - g.base]!) & this.goneFlag)) shut |= this.goneFlag;
+    const way = clearWay(g, s.nearestRef - g.base, { ...s.nearestPoint }, e.nearestRef - g.base, { ...e.nearestPoint }, discs, shut, (d) => this.polysNear(d.pos, d.r).map((ref) => ref - g.base));
+    if (!way) return null;
+    const filter = this.filterFor(shut, open, agile, tall);
+    const out = [way[0]!];
+    for (let i = 0; i < way.length - 1; ) {
+      const from = way[i]!;
+      const ref = this.query.findNearestPoly(from, { halfExtents: { x: 0.3, y: 0.6, z: 0.3 } });
+      let j = i + 1;
+      while (ref.success && ref.nearestRef && j + 1 < way.length && Math.abs(way[j + 1]!.y - from.y) < 6 && outside([from, way[j + 1]!], discs)) {
+        const hit = this.query.raycast(ref.nearestRef, ref.nearestPoint, way[j + 1]!, { filter });
+        if (!hit.success || hit.t < 1) break;
+        j++;
+      }
+      out.push(way[j]!);
+      i = j;
+    }
+    return out;
+  }
+
+  /** While findPathClear searches: what is closed, for the routes known not to exist. */
+  private closedKey = '';
+  private readonly nearCache = new Map<string, number[]>();
+
+  /** The polygons (and links) that come within `r` m of `p` on its level. */
+  private polysNear(p: Vec3, r: number): number[] {
+    const key = `${p.x},${p.y},${p.z},${r}`;
+    const had = this.nearCache.get(key);
+    if (had) return had;
+    const g = this.graph();
+    const box = polyBoxes(g);
+    const out: number[] = [];
+    for (let i = 0; i < g.count; i++) {
+      if (box[i * 4]! > p.x + r || box[i * 4 + 1]! > p.z + r || box[i * 4 + 2]! < p.x - r || box[i * 4 + 3]! < p.z - r) continue;
+      const v0 = g.vstart[i]!;
+      const n = g.vstart[i + 1]! - v0;
+      let inside = n > 2;
+      let sign = 0;
+      let near = false;
+      let low = Infinity;
+      let high = -Infinity;
+      for (let j = 0; j < n; j++) {
+        const a = (v0 + j) * 3;
+        const b = (v0 + ((j + 1) % n)) * 3;
+        const ax = g.vxyz[a]!;
+        const az = g.vxyz[a + 2]!;
+        const dx = g.vxyz[b]! - ax;
+        const dz = g.vxyz[b + 2]! - az;
+        low = Math.min(low, g.vxyz[a + 1]!);
+        high = Math.max(high, g.vxyz[a + 1]!);
+        const side = Math.sign(dx * (p.z - az) - dz * (p.x - ax));
+        if (side && sign && side !== sign) inside = false;
+        if (side) sign = side;
+        const t = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz || 1e-9)));
+        if (hypot(ax + dx * t - p.x, az + dz * t - p.z) < r) near = true;
+      }
+      if ((near || inside) && p.y > low - 1.55 && p.y < high + 1.55) out.push(g.base + i);
+    }
+    if (this.nearCache.size >= 256) this.nearCache.clear();
+    this.nearCache.set(key, out);
     return out;
   }
 
@@ -833,6 +1080,7 @@ export class NavWorld {
     // area, a few ms).
     this.routesNow();
     this.toMainNow();
+    this.cornersNow();
     return this.placeCache;
   }
 
@@ -938,11 +1186,23 @@ export class NavWorld {
     // Over a surface's top, within a little (m): a corner of a polygon made only of surfaces (a bridge's slabs, which
     // Recast merges into polygons longer than one slab, whose middles may be over none: Sky Islands' bridges).
     const overSurface = (x: number, y: number, z: number): boolean =>
-      surfaceBoxes.some((b) => x >= b.min.x - 0.35 && x <= b.max.x + 0.35 && z >= b.min.z - 0.35 && z <= b.max.z + 0.35 && Math.abs(y - b.max.y) < 0.35);
+      surfaceBoxes.some((b) => x >= b.min.x - 0.35 && x <= b.max.x + 0.35 && z >= b.min.z - 0.35 && z <= b.max.z + 0.35 && Math.abs(y - topAt(b, x, z)) < 0.35);
     const allOver = (i: number): boolean => {
       for (let v = g.vstart[i]!; v < g.vstart[i + 1]!; v++) if (!overSurface(g.vxyz[v * 3]!, g.vxyz[v * 3 + 1]!, g.vxyz[v * 3 + 2]!)) return false;
       return true;
     };
+    // Whether polygon `i` is a surface's own (Aabb.apart: a trapdoor, every corner over it): not its neighbours' then, though
+    // with four side by side its corners are all over surfaces too.
+    const ownGround = (i: number): boolean =>
+      surfaceBoxes.some((b) => {
+        if (!b.apart) return false;
+        for (let v = g.vstart[i]!; v < g.vstart[i + 1]!; v++) {
+          const x = g.vxyz[v * 3]!;
+          const z = g.vxyz[v * 3 + 2]!;
+          if (x < b.min.x - 0.35 || x > b.max.x + 0.35 || z < b.min.z - 0.35 || z > b.max.z + 0.35 || Math.abs(g.vxyz[v * 3 + 1]! - topAt(b, x, z)) >= 0.35) return false;
+        }
+        return true;
+      });
     boxes.forEach((b, k) => {
       const surface = k >= surfacesFrom;
       if (surface ? !this.goneFlag : k >= OPENING_BITS) return;
@@ -951,7 +1211,7 @@ export class NavWorld {
       // A surface (Scenario.surfaces: a bridge, a trapdoor): the polygons on its top, whose middles are over it (not the
       // floor round a trapdoor that Recast merged it into), or all of whose corners are over surfaces (a bridge's slabs
       // merged into one polygon: it goes when any of them does); an opening: those its footprint stands over at its foot.
-      const y = surface ? b.max.y : b.min.y + 0.3;
+      const foot = b.min.y + 0.3;
       // The footprint's sample points: over its bounds, or for a door turned off the grid (Aabb.obox) over the turned
       // slab itself, in its own frame (its bounds at 45° are a square 2.4 m across, the slab 0.4 m deep).
       const points: [number, number][] = [];
@@ -966,7 +1226,7 @@ export class NavWorld {
         for (let x = b.min.x; x <= b.max.x + 1e-6; x += 0.25) for (let z = b.min.z; z <= b.max.z + 1e-6; z += 0.25) points.push([x, z]);
       }
       for (const [x, z] of points) {
-        const r = this.query.findNearestPoly({ x, y, z }, { halfExtents: surface ? { x: 0.15, y: 0.4, z: 0.15 } : half });
+        const r = this.query.findNearestPoly({ x, y: surface ? topAt(b, x, z) : foot, z }, { halfExtents: surface ? { x: 0.15, y: 0.4, z: 0.15 } : half });
         if (!r.success || !r.nearestRef || !r.isOverPoly || marked.has(r.nearestRef)) continue;
         marked.add(r.nearestRef);
         if (surface) {
@@ -974,8 +1234,8 @@ export class NavWorld {
           const cx = centre[i * 3]!;
           const cz = centre[i * 3 + 2]!;
           // (And at its top: not the floor beside a low one, sandbags or a charge's target, which goes on being floor.)
-          const middle = cx >= b.min.x - 0.3 && cx <= b.max.x + 0.3 && cz >= b.min.z - 0.3 && cz <= b.max.z + 0.3 && Math.abs(centre[i * 3 + 1]! - b.max.y) <= 0.25;
-          if (!middle && !(i >= 0 && i < g.count && allOver(i))) continue;
+          const middle = cx >= b.min.x - 0.3 && cx <= b.max.x + 0.3 && cz >= b.min.z - 0.3 && cz <= b.max.z + 0.3 && Math.abs(centre[i * 3 + 1]! - topAt(b, cx, cz)) <= 0.25;
+          if (!middle && !(i >= 0 && i < g.count && allOver(i) && !ownGround(i))) continue;
           const f = this.navMesh.getPolyFlags(r.nearestRef);
           if (this.insideSolid && f.flags === 0) continue;
           this.surfacePolys[k - surfacesFrom]!.push(r.nearestRef);
@@ -984,10 +1244,7 @@ export class NavWorld {
         const f = this.navMesh.getPolyFlags(r.nearestRef);
         // (Never one left out as inside something solid: flags 0, disableInsideSolid.)
         if (this.insideSolid && f.flags === 0) continue;
-        this.navMesh.setPolyFlags(r.nearestRef, (f.flags || 1) | bit);
-        // (The graph's copy too: pathAlong reads a corridor's flags from it.)
-        const gi = r.nearestRef - g.base;
-        if (gi >= 0 && gi < g.count) g.flags[gi] = (f.flags || 1) | bit;
+        this.mark(r.nearestRef, (f.flags || 1) | bit);
       }
     });
     // Routes found before are still right for the routes that don't keep out of anything; failures with a mask are new.
@@ -1078,7 +1335,6 @@ export class NavWorld {
    * while either is.
    */
   setGone(gone: readonly boolean[]): void {
-    const g = this.graph();
     let changed = false;
     for (let k = 0; k < this.surfacePolys.length; k++) {
       const now = !!gone[k];
@@ -1095,9 +1351,7 @@ export class NavWorld {
         if (f === 0) continue;
         const next = n > 0 ? f | this.goneFlag : f & ~this.goneFlag;
         if (next === f) continue;
-        this.navMesh.setPolyFlags(ref, next);
-        const gi = ref - g.base;
-        if (gi >= 0 && gi < g.count) g.flags[gi] = next;
+        this.mark(ref, next);
         changed = true;
       }
     }
@@ -1126,13 +1380,22 @@ export class NavWorld {
       const b = [con.pos(3), con.pos(4), con.pos(5)] as const;
       if (!lifts.some((l) => near(a[0], a[1], a[2], l.start) && near(b[0], b[1], b[2], l.end))) continue;
       const ref = base + con.poly();
-      const f = mesh.getPolyFlags(ref);
-      mesh.setPolyFlags(ref, (f.flags || 1) | LIFT_FLAG);
+      this.mark(ref, (mesh.getPolyFlags(ref).flags || 1) | LIFT_FLAG);
     }
     this.noRoute.clear();
   }
 
   private graphCache: NavGraph | null = null;
+
+  /**
+   * A polygon's flags for the match, on the navmesh and in the graph's copy (corridors and the ways between circles read
+   * them there). A navmesh built here has read its graph before the match marks anything, a reused one has not.
+   */
+  private mark(ref: number, flags: number): void {
+    this.navMesh.setPolyFlags(ref, flags);
+    const g = this.graphCache;
+    if (g && ref >= g.base && ref < g.base + g.count) g.flags[ref - g.base] = flags;
+  }
 
   /**
    * The navmesh as a graph (the navigation audit, nav/audit.ts; drop links at build): every polygon's corners, its
@@ -1286,14 +1549,16 @@ export class NavWorld {
    * fence, a pit. Only a patch smaller than the main area counts: the main area is the bulk of a map's play, and when
    * the navmesh leaves the spawns on a little island of their own (MapMaker's blank starter: one tile on open terrain
    * the navmesh doesn't join it to), the rest is where play is, not a place nobody should be. False off the navmesh
-   * (on a prop, in the air) and when the navmesh has no main area to speak of.
+   * (on a prop, in the air) and when the navmesh has no main area to speak of. `strict`: whatever doesn't route back,
+   * however large (bare ground under and round a raised map) and with breakable planks in its way or not.
    */
-  stranded(p: Vec3): boolean {
+  stranded(p: Vec3, strict = false): boolean {
     const r = this.routesNow();
     if (r.main < 0) return false;
     // The polygon under the feet, as a squad spawn's walkable test finds it.
     const s = this.nearestPoly({ x: p.x, y: p.y + 0.5, z: p.z }, { x: 0.6, y: 1.2, z: 0.6 });
     if (!s || this.toMainNow()[s.index] === 1) return false;
+    if (strict) return true;
     // (NAV-PLANKS: ground cut off only by something you can break your way through is in play.)
     if (this.joinedNow()[r.comp[s.index]!] === 1) return false;
     const size = this.compSizesNow();
@@ -1476,6 +1741,7 @@ export class NavWorld {
    * `p` is on the navmesh (or nothing is near).
    */
   wayOnto(p: Vec3, clear?: (a: Vec3, b: Vec3) => boolean): Vec3 | null {
+    if (this.ledges.length && this.ledgeAt(p)) return null;
     const near = this.query.findNearestPoly(p, { halfExtents: { x: 2, y: 3, z: 2 } });
     if (near.nearestRef) {
       // On it, or beside it with nothing in the way. A nearest point behind a wall is not a way on (a bot on a sill
@@ -1562,7 +1828,7 @@ export class NavWorld {
    * it too (onto a dais the navmesh doesn't climb, never down into a pit). `clear`: a body gets straight across
    * from one to the other (nothing in the way). Empty when nothing is near enough, or a route reaches the goal.
    * Cached per polygon and the goal's component of routes, and per `kind` of `clear` (a caller with its own test
-   * names it, so its answers and the bots' never mix: Match.inPlay's 'body').
+   * names it, so its answers and the bots' never mix: Match.inPlay's 'body'); with a `kind`, "none" per metre.
    */
   escapes(from: Vec3, goal: Vec3, clear: (a: Vec3, b: Vec3) => boolean, kind = ''): readonly NavEscape[] {
     const ext = { x: 2, y: 3, z: 2 };
@@ -1590,8 +1856,12 @@ export class NavWorld {
     }
     const landing = (poly: number) => poly >= 0 && toGoal[poly] === 1 && (!safe || toMain[poly] === 1);
     const goalComp = this.routesNow().comp[goalIdx]!;
-    const key = `${on ? s.nearestRef : `${Math.round(from.x)},${Math.round(from.y)},${Math.round(from.z)}`}>${goalComp}${kind ? `:${kind}` : ''}`;
-    const known = this.escapeCache.get(key);
+    const spot = `${Math.round(from.x)},${Math.round(from.y)},${Math.round(from.z)}`;
+    const key = `${on ? s.nearestRef : spot}>${goalComp}${kind ? `:${kind}` : ''}`;
+    // (Only places near `from` are looked at, and a polygon can be far larger: for a caller with a `kind`, "none" is kept
+    // for the metre asked about and not for the polygon, or whoever stood first in its far corner answered for all of it.)
+    const noneKey = on && kind ? `${key}@${spot}` : key;
+    const known = this.escapeCache.get(key) ?? this.escapeCache.get(noneKey);
     if (known) return known;
     const places = this.places();
     const placePolys = this.placePolysNow();
@@ -1650,8 +1920,124 @@ export class NavWorld {
       }
     }
     if (this.escapeCache.size >= 2048) this.escapeCache.clear();
-    this.escapeCache.set(key, out);
+    this.escapeCache.set(out.length ? key : noneKey, out);
     return out;
+  }
+
+  private readonly hopCache = new Map<number, boolean>();
+  /** Searches under way (hopsBack), by ground: a few ticks' work each. */
+  private readonly hopSearches = new Map<number, Generator<number, boolean>>();
+
+  private mainCorners: Float64Array | null = null;
+
+  /** The corners (x, z) of the main area's polygons, worked out as the map loads (places). */
+  private cornersNow(): Float64Array {
+    if (this.mainCorners) return this.mainCorners;
+    const g = this.graph();
+    const toMain = this.toMainNow();
+    const out: number[] = [];
+    for (let i = 0; i < g.count; i++) if (g.type[i] === 0 && toMain[i] === 1) for (let v = g.vstart[i]!; v < g.vstart[i + 1]!; v++) out.push(g.vxyz[v * 3]!, g.vxyz[v * 3 + 2]!);
+    return (this.mainCorners = Float64Array.from(out));
+  }
+
+  /** Whether the main area has ground in every one of the eight directions (45 degrees each) round (x, z), at any height. */
+  private mainAllRound(x: number, z: number): boolean {
+    const c = this.cornersNow();
+    let seen = 0;
+    for (let k = 0; k < c.length; k += 2) {
+      const dx = c[k]! - x;
+      const dz = c[k + 1]! - z;
+      seen |= 1 << ((dx > 0 ? 1 : 0) | (dz > 0 ? 2 : 0) | (Math.abs(dx) > Math.abs(dz) ? 4 : 0));
+      if (seen === 255) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Whether the ground under `from` belongs to the main area though nothing routes between them: one short hop joins the
+   * two, there and back (`clear`: a body gets straight from one point to the other; both ways are asked), and the main
+   * area lies all round it. So a walkway behind a rail does (RAIL-OUT-OF-PLAY), and neither the ground outside a map's
+   * low edge fence (the main area on one side of it) nor a roof one only drops off. Looked for along every polygon's
+   * edge, a point a metre, and kept for the whole ground (polygons that all route to each other): the answer is the
+   * same wherever on it one stands and whoever asked first. False off the navmesh. Null: still looking (stepHops, once
+   * a tick, goes on with it). One caller, one `clear`: Match's out-of-play watch.
+   */
+  hopsBack(from: Vec3, clear: (a: Vec3, b: Vec3) => boolean): boolean | null {
+    const s = this.nearestPoly({ x: from.x, y: from.y + 0.5, z: from.z }, { x: 0.6, y: 1.2, z: 0.6 });
+    if (!s) return false;
+    const r = this.routesNow();
+    const ground = r.comp[s.index]!;
+    const known = this.hopCache.get(ground);
+    if (known !== undefined) return known;
+    if (!this.hopSearches.has(ground)) this.hopSearches.set(ground, this.hopSearch(ground, clear));
+    return null;
+  }
+
+  /** One tick's share of the first search under way (hopsBack): HOP_WORK, counted in work and not by the clock (matches repeat). */
+  stepHops(): void {
+    for (const [ground, search] of this.hopSearches) {
+      for (let work = 0; work < HOP_WORK; ) {
+        const n = search.next();
+        if (n.done) {
+          this.hopCache.set(ground, n.value);
+          this.hopSearches.delete(ground);
+          return;
+        }
+        work += n.value;
+      }
+      return;
+    }
+  }
+
+  /** hopsBack's search; what it yields is the work since the last time, in about 10 microseconds. */
+  private *hopSearch(ground: number, clear: (a: Vec3, b: Vec3) => boolean): Generator<number, boolean> {
+    const r = this.routesNow();
+    const g = this.graph();
+    const toMain = this.toMainNow();
+    // A polygon's middle, near enough for a direction.
+    const middle = (i: number, axis: 0 | 2): number => {
+      let sum = 0;
+      for (let v = g.vstart[i]!; v < g.vstart[i + 1]!; v++) sum += g.vxyz[v * 3 + axis]!;
+      return sum / (g.vstart[i + 1]! - g.vstart[i]!);
+    };
+    const own: number[] = [];
+    for (let i = 0; i < r.comp.length; i++) if (r.comp[i] === ground && g.type[i] === 0) own.push(i);
+    yield 5;
+    for (const i of own) {
+      if (!this.mainAllRound(middle(i, 0), middle(i, 2))) return false;
+      yield 3;
+    }
+    for (const i of own) {
+      const v0 = g.vstart[i]!;
+      const n = g.vstart[i + 1]! - v0;
+      const at = (k: number): Vec3 => ({ x: g.vxyz[(v0 + (k % n)) * 3]!, y: g.vxyz[(v0 + (k % n)) * 3 + 1]!, z: g.vxyz[(v0 + (k % n)) * 3 + 2]! });
+      const lo = { x: Infinity, y: Infinity, z: Infinity };
+      const hi = { x: -Infinity, y: -Infinity, z: -Infinity };
+      for (let k = 0; k < n; k++) for (const x of ['x', 'y', 'z'] as const) [lo[x], hi[x]] = [Math.min(lo[x], at(k)[x]), Math.max(hi[x], at(k)[x])];
+      // The main area's ground within a hop of this polygon.
+      const mid = { x: (lo.x + hi.x) / 2, y: (lo.y + hi.y) / 2, z: (lo.z + hi.z) / 2 };
+      const q = this.query.queryPolygons(mid, { x: (hi.x - lo.x) / 2 + HOP_REACH, y: (hi.y - lo.y) / 2 + ESCAPE_RISE, z: (hi.z - lo.z) / 2 + HOP_REACH }, { maxPolys: 512 });
+      yield 6;
+      const over = (q.success ? q.polyRefs : []).filter((ref) => toMain[ref - g.base] === 1);
+      if (!over.length) continue;
+      for (let k = 0; k < n; k++) {
+        const a = at(k);
+        const b = at(k + 1);
+        const steps = Math.max(1, Math.ceil(hypot(b.x - a.x, b.z - a.z)));
+        for (let j = 0; j < steps; j++) {
+          const t = j / steps;
+          const p = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t };
+          for (const ref of over) {
+            const c = this.query.closestPointOnPoly(ref, p);
+            if (!c.success) continue;
+            const to = { x: c.closestPoint.x, y: c.closestPoint.y, z: c.closestPoint.z };
+            if (hypot(to.x - p.x, to.z - p.z) <= HOP_REACH && Math.abs(to.y - p.y) <= ESCAPE_RISE && clear(p, to) && clear(to, p)) return true;
+            yield 2;
+          }
+        }
+      }
+    }
+    return false;
   }
 
   private readonly reachCache = new Map<string, Vec3 | null>();

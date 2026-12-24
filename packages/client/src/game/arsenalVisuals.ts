@@ -17,20 +17,19 @@ import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
-import { Texture } from '@babylonjs/core/Materials/Textures/texture';
-import { Constants } from '@babylonjs/core/Engines/constants';
 import { FresnelParameters } from '@babylonjs/core/Materials/fresnelParameters';
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
 import { SMOKE, STATUS_BURN, STATUS_CHILL, STATUS_FROZEN, STATUS_POISON, STATUS_SLOW, ZONE_KINDS, type ProjectileVisual, type SmokeCloud, type Vec3, type ZoneSnapshot } from '@tiletrigger/shared';
 import { indicator, reduceFlashing } from './reduceFlashing.ts';
 import { perfOn } from './perfSwitches.ts';
-import { SMOKE_PUFF_PX, smokePuffPixels } from './smokePuff.ts';
+import { hidesShading } from './shadingVeil.ts';
+import { mapLight, smokeTexture } from './smokeTexture.ts';
 import type { SplatLook, Splats } from './splatDecals.ts';
 import type { PatchFires } from './patchFire.ts';
 import { ignitionPoint } from './fireSpread.ts';
 import { cloudSwell } from './chemBurst.ts';
 import { cloudReady } from './cloudShadows.ts';
+import { FOAM_COLOR } from './foamWall.ts';
 
 /**
  * Looks for the extended arsenal, all built from simple shapes and glowing
@@ -121,7 +120,7 @@ function sharedShape(scene: Scene, node: TransformNode, key: string, diameter: n
 /** How far a sheep's body sits above its position: its legs (0.24 m, centred 0.28 below the fleece) end at the ground. */
 export const SHEEP_LIFT = 0.4;
 
-export const ARSENAL_LOOKS: ReadonlySet<ProjectileVisual> = new Set(['bubble', 'goo', 'oil', 'disc', 'nail', 'flare', 'swarm', 'vortex', 'shard', 'sticky', 'molotov', 'gas', 'bolt', 'holy', 'banana', 'sheep', 'bomblet', 'bomb', 'sandbag', 'spear', 'dynamite', 'flareShot', 'arrow', 'blasterBolt', 'stinger', 'slime', 'voltBolt']);
+export const ARSENAL_LOOKS: ReadonlySet<ProjectileVisual> = new Set(['foam', 'bubble', 'goo', 'oil', 'disc', 'nail', 'flare', 'swarm', 'vortex', 'shard', 'sticky', 'molotov', 'gas', 'bolt', 'holy', 'banana', 'sheep', 'bomblet', 'bomb', 'sandbag', 'spear', 'dynamite', 'flareShot', 'arrow', 'blasterBolt', 'stinger', 'slime', 'voltBolt']);
 
 export function createArsenalProjectile(scene: Scene, id: number, look: ProjectileVisual): TransformNode {
   const node = new TransformNode(`proj_${id}`, scene);
@@ -147,6 +146,18 @@ export function createArsenalProjectile(scene: Scene, id: number, look: Projecti
       if (SHARED_SHAPES) sharedShape(scene, node, 'goo', 0.28, 8, mat(scene, '#ff5ac8', 0.5));
       else add(CreateSphere(`goo_${id}`, { diameter: 0.28, segments: 8 }, scene)).material = mat(scene, '#ff5ac8', 0.5);
       break;
+    case 'foam': {
+      // The Barrier Foam Cannon's glob: a lumpy off-white clot, its lumps to every side (whoever fired it sees it from
+      // behind, where blobs strung out along its way line up into a knob), a last drop trailing.
+      const foam = mat(scene, FOAM_COLOR);
+      for (const [i, d, x, y, z] of [[0, 0.27, 0, 0, 0], [1, 0.19, 0.1, 0.05, -0.05], [2, 0.2, -0.1, 0.03, -0.03], [3, 0.17, 0.03, -0.1, -0.06], [4, 0.13, -0.05, 0.11, -0.08], [5, 0.08, 0.04, 0.02, -0.3]] as const) {
+        const blob = add(CreateSphere(`foamGlob_${id}_${i}`, { diameter: d, segments: 8 }, scene));
+        blob.material = foam;
+        blob.position.set(x, y, z);
+        blob.scaling.set(1, 0.9, 1.15);
+      }
+      break;
+    }
     case 'oil':
       add(CreateSphere(`oil_${id}`, { diameter: 0.26, segments: 8 }, scene)).material = mat(scene, '#2a2218', 0.05);
       break;
@@ -399,6 +410,13 @@ export function animateArsenalProjectile(node: TransformNode, look: ProjectileVi
       node.rotation.y += 0.25;
       node.rotation.x = 0.4;
       break;
+    case 'foam': {
+      along();
+      // Soft: it wobbles as it flies, long and thin, then short and fat.
+      const w = Math.sin((now - born) * 0.018) * 0.1;
+      node.scaling.set(1 - w / 2, 1 - w / 2, 1 + w);
+      break;
+    }
     case 'blasterBolt':
     case 'voltBolt': {
       along();
@@ -550,24 +568,6 @@ export function smokePuffMatrix(i: number, t: number, at: Vec3, scale: Vec3, tur
 export const SMOKE_PUFF_COUNT = SMOKE_PUFFS.length;
 
 /**
- * A soft round puff of smoke (alpha falling off to its edge, a little lumpy): a 64 px picture made once a scene. Made
- * in code, white in every pixel with only its alpha shaped (smokePuff.ts; SAF01: Safari's canvas left rainbow dots in
- * the faint edge).
- */
-function smokeTexture(scene: Scene): RawTexture {
-  const cached = puffTextures.get(scene);
-  if (cached) return cached;
-  const tex = RawTexture.CreateRGBATexture(smokePuffPixels(), SMOKE_PUFF_PX, SMOKE_PUFF_PX, scene, true, true, Texture.TRILINEAR_SAMPLINGMODE, Constants.TEXTURETYPE_UNSIGNED_BYTE);
-  tex.name = 'smokePuff';
-  tex.hasAlpha = true;
-  tex.wrapU = Texture.CLAMP_ADDRESSMODE;
-  tex.wrapV = Texture.CLAMP_ADDRESSMODE;
-  puffTextures.set(scene, tex);
-  return tex;
-}
-const puffTextures = new WeakMap<Scene, RawTexture>();
-
-/**
  * The smoke's material: soft puffs in a steady mid grey (never white: no bright full-screen look when one fills the
  * view), unlit but as bright as the map's light, so it sits in a night map as in a day one. Seen from inside, the
  * scene's fog takes over (View.updateSmokeFog).
@@ -578,8 +578,7 @@ function smokeMaterial(scene: Scene): StandardMaterial {
   let m = byKey.get('smoke');
   if (!m) {
     m = new StandardMaterial('arsenal_smoke', scene);
-    const hemi = scene.getLightByName('hemi');
-    const light = Math.max(0.35, Math.min(1, hemi?.intensity ?? 0.8));
+    const light = mapLight(scene);
     m.disableLighting = true;
     m.emissiveColor = Color3.FromHexString('#8a8e93').scale(light);
     m.diffuseTexture = smokeTexture(scene);
@@ -587,7 +586,7 @@ function smokeMaterial(scene: Scene): StandardMaterial {
     m.backFaceCulling = false;
     // Drawn over each other in any order without cutting holes (soft cards, nothing behind them to hide).
     m.disableDepthWrite = true;
-    byKey.set('smoke', m);
+    byKey.set('smoke', hidesShading(m));
   }
   return m;
 }
@@ -834,7 +833,7 @@ export class ZoneVisuals {
         const cloud = CreateSphere('toxic', { diameter: radius * 2, segments: 12 }, scene);
         cloud.scaling.y = 0.55;
         cloud.position.y = radius * 0.25;
-        cloud.material = mat(scene, '#7dff3a', 0.35, 0.22);
+        cloud.material = hidesShading(mat(scene, '#7dff3a', 0.35, 0.22));
         cloud.parent = root;
         cloud.isPickable = false;
         break;

@@ -10,7 +10,7 @@
 | Elimination | `core.elim` | 2–8 | rounds won (default 5) | what TDM needs |
 | Co-op | `core.coop` | players vs NPCs | none (logic ends it) | NPC encounters |
 | Fort Wars | `core.forts` | 2 | captures (default 3) | a **Flag Base** per team (any CTF map) |
-| Disc Arena | `core.discs` | none | knock-offs (default 10) | listed in the map's modes (decks over a void) |
+| Disc Arena | `core.discs` | none | knock-offs (Match Setup suggests them by the players: 10 with 2, 20 with 6, 30 with 12) | listed in the map's modes (decks over a void) |
 | Breakthrough | `core.breakthrough` | 2 (attackers, defenders) | sectors (the attack's reinforcements and the sector clock end it) | **Sectors**, their **objectives** and each side's **spawn groups** |
 
 **Classes** isn't a mode but a match setting for any mode with weapons
@@ -42,20 +42,62 @@ Every mode spawns people and bots by one rule (docs/BOTS.md, "Spawning"): each s
 distance to the nearest enemy, enemy sight lines to it and fresh deaths near it (team modes on shared spawns: living
 teammates near it and each side's own end of the map, so the sides don't swap ends; spawning beside a teammate picks
 one no enemy can see), and one is picked at random
-among the safest few. **Everyone gets a point of their own** (owner, 2026-11-18: "not all clumped on one another"): a
+among the safest few. A point nobody has looked at for enemies in sight is never given: where
+the best few are in view, the next ones down are looked at too (`spawnChoice.test.ts`). **Everyone gets a point of their own** (owner, 2026-11-18: "not all clumped on one another"): a
 point someone stands on (within 1.5 m) or one given out this tick is never picked while another is free; free-for-all
 uses every spawn point on the map, team bases included, when the shared ones are fewer than the players; and once every
 point is taken the player starts beside the chosen one, 3 m out (then 1.6 or 4.5 m, up to 6 m) on walkable floor, clear
-of everyone (sim/spawns.ts `spawnTaken`, Match `besideSpot`; `packages/shared/test/dmSpawns.test.ts`). Team modes keep to
+of everyone (sim/spawns.ts `spawnTaken`, Match `besideSpot`; `packages/shared/test/dmSpawns.test.ts`). A server filled past
+the map's team sizes gets extra points for the players who are there, in the play area only; when even those are full, a
+less safe point is used before anyone starts inside a teammate (`spawnDouble.test.ts`; four small Capture the Flag bases
+can still run out of room from 40 players on: Cinder Foundry, Diamond Park, Void Yard, Bunker Cross). Team modes keep to
 their own sets the same way. Deathmatch and Team Deathmatch give every respawn 3 s of **spawn protection** (Roulette 2 s):
 nobody else's damage gets through until it runs out or you fire, throw or strike. The numbers are data:
 `content/match-play.json` (`node tools/content/match-play.mjs` checks them and writes
 `packages/shared/src/content/matchPlay.generated.ts`).
 
+**The respawn key** (K, down on the D-pad, Respawn in the pause menu; for whoever is stuck) does nothing for 5 s after an
+enemy's last hit (owner, 2026-12-23), in every mode: pressed at 5 health it took the kill, the point and the assist from
+the enemy. A hit on the vehicle or gun you are in counts as one on you (a tank's crew can't be hit itself). A hit of your
+own, a teammate's or the surroundings' neither starts the five seconds nor makes them longer; a refused press isn't kept
+for later. Who gets a kill or an assist is as before. The seconds left are sent to that player
+alone (`PrivateState` `rw`); after a change of host they are forgotten (`RESPAWN_KEY_CALM_SECONDS`;
+`packages/shared/test/respawnUnderFire.test.ts`).
+
 **A new round** of Elimination, Bomb, Hostage Rescue or Breakthrough, and each Fort Wars phase, starts everyone at their
 own spawns, last round's survivors too, as the match does: all leave the field before the first comes back
 (sim/modes/roundStart.ts), so no squad spawn puts a player beside a teammate where the last round left them
-(`packages/shared/test/roundStartSpawns.test.ts`).
+(`packages/shared/test/roundStartSpawns.test.ts`). **After a change of host** Elimination, Bomb and Hostage Rescue play
+the round in play, or the one a break led to, from its start with everyone in it, said as "Round N"; whoever was down
+came over down before, so a side that had just lost a round lost the next on its first tick. The round's number is the
+rounds won plus one, or the checkpoint's own (`ModeLogic.roundToPlay`, `Match.handedRound`), as an Elimination round can
+end with no winner (`packages/shared/test/roundHandover.test.ts`).
+
+**Joining while it plays** (`Match.comeIn`; `packages/shared/test/joinAgain.test.ts`, and played at random in
+`joinRandom.test.ts`): joining never gives a side a life.
+
+- **Elimination, Bomb, Hostage Rescue**, a round in play: whoever joins, person or bot, waits for the next round, unless
+  somebody of that side who stands makes room in the same moment; a place is taken as it is, standing or fallen. For
+  whoever fell in the round and joins again (Spectate, then Join game) a bot that is out makes room first; one that
+  stands goes only when their side has no other, and leaves them its place.
+- **Zombies, Horde:** the same in a wave, but a first join plays at once. Whoever fell in the wave and joins again waits
+  for the next, and so does a bot in their place. Whoever left it standing left their life to the bot in their place:
+  joining again they get the place of a bot that stands, or wait for the next wave when all of them have fallen. With no
+  bot in their place it is still theirs, unless a fallen friend joined again in the very moment they left and has it.
+- **Modes with respawns:** a person who left play and joins again in the same match waits the respawn delay, with no
+  death counted; a first join, and the bot that fills a place, come in at once. Whoever has watched since before play
+  began (Match setup, the countdown) hasn't played yet: theirs is a first join.
+- **Breakthrough** besides: an attacker who joins again costs a reinforcement, but a respawn paid for before they left is
+  theirs, unless a bot has used it or the sides have changed since. On an empty pool they get the place a bot that stands
+  gives up for them, after the respawn delay (a newcomer to the attack at once); a bot that is out gives way first, and
+  then, or when nobody makes room, they go behind the last of those who fell on it. Defenders wait their own, longer
+  delay.
+- **On a new connection** the same holds: whoever's link closed while they watched, or whose held place ran out, joins
+  again under their key and is no newcomer (`Match.leavers`: the latest 64 to go, until the next match; a change of host
+  takes them along). A place that ran out stays with the bot in it, with its score: the player starts a new one.
+- **At once, as ever:** the first on an empty side, the warm-up, the break, between matches. (Not on Breakthrough's empty
+  pool: an attack with nobody on it gets no life from whoever joins it, see its "Nobody on one side".) A change of host is
+  no joining. Whoever waits without having had a body yet looks from their side's first spawn point.
 
 **Awards** (sim/awards.ts), on the scoreboard at the end of every match (any mode), each to one player still in it
 (ties to the lower slot; an award nobody earned isn't given):
@@ -169,20 +211,27 @@ ended (12 s vote, 3 s winner, the map's load and the start countdown). Nobody is
   and admins switch it in game (`{ c: "rotation", vote }`), kept for the next start by the Host Service.
 - **On screen** (`game/mapVoteHud.ts`, `#map-vote`): the scoreboard moves up, the awards sit between it and the vote;
   a card per map (its picture, name, mode, votes, a bar), the seconds left. **1-3** (keyboard), a click or a tap
-  votes; your card is lit cyan, the winner orange. The mouse is free while it's up (the pause menu waits for Esc).
-- Not for chains and playlists (a won co-op map goes where its "Next map" says) or MapMaker TEST.
+  votes; your card is lit cyan, the winner orange. The mouse is free while it's up (the pause menu waits for Esc). The
+  card with your XP stands above it too, for the last five seconds; where it has to scroll, its buttons stay in sight.
+- Not for chains and playlists (a won co-op map goes where its "Next map" says), MapMaker TEST, or a Story match
+  played alone (its card waits for your choice; docs/CAMPAIGN.md).
 
 **Party presets** (Match setup, under the size presets; `PARTY_PRESETS`): Lunar Roulette, Spear Fight and **Fireteams**
 (Team Deathmatch where every person leads a squad of bots, squads sized to the map's teams; on a map without Team
 Deathmatch or under 8 a side it moves to one that suits: docs/FIRETEAMS_PLAN.md, "Part 3"). Host online and the invite
-link below bring a party in on one side.
+link below bring a party in, on one side while bots make room for them.
 
 **Parties** (`net/party.ts`): a party is a random tag a tab keeps (sessionStorage). Invite links carry it
 (`?join=CODE&party=TAG`: the host's in the Host tab, and anyone's who joined by code in the Match tab), so whoever
 follows one is in your party. `hello` carries the tag; a host keeps it on the player (`Combatant.party`, the roster's
 `py`), and **in team modes a joining member takes a bot's place on the team most of their party is on**
-(`Match.takeOverBot`, `partyTeam`), while it has a bot to give way; else the usual balance. Travelling (the vote,
-the rotation, Change map) everyone rejoins the next match with the same tag, so the party lands on one side again. Bots fill and leave as people join and leave, as
+(`Match.takeOverBot`, `partyTeam`), while it has a bot to give way; **else the usual balance, and the party's team only
+where no other is filled less, each against its own size** (`partySide`): four friends in a match without bots play two
+against two, and in Breakthrough the first friend comes against the host, so the round begins. Random and fixed sides
+(Match setup) are drawn as for anyone then. The players of one screen stand beside its first player as long as there
+is a bot there to make room, or no bot at all (docs/SPLIT_SCREEN.md, question 6). Travelling (the vote, the rotation,
+Change map) everyone rejoins the next match with the same tag, by the same rule; the host's own screen sits down first,
+all its players together, however early the friends are back (`MatchHost.start`, `seats`). Bots fill and leave as people join and leave, as
 before; **a join beyond the map's player cap for the mode is refused** ("match full: <map> takes N players"), a
 player coming back to a kept place excepted. Online → Join a friend's game takes a code or a pasted invite link, and
 offers **Rejoin your last friend's game** for six hours.
@@ -265,7 +314,7 @@ the old host's rotation and vote setting (the successor's own apply from the nex
   captures, flag time and kills are all level (`ctfTieBreak`). The message
   says which and the numbers ("Overtime over: Red win on flag time (83 s to
   58 s)"), and `round_end` carries `why` (`flag` or `kills`), so the result
-  banner reads "Red wins the round on flag time" / "on kills". A host handoff
+  final board reads "Red wins the match on flag time" / "on kills". A host handoff
   keeps the carry times (the checkpoint's `carry`). (Before this, the side
   whose flag was away less won; that rule is gone.)
 - **The carrier's armour** (owner, 2026-12-13): while carrying, the carrier
@@ -297,6 +346,12 @@ the forts (`sim/modes/forts.ts`, pieces and placement rules in
   (default 5 min); optionally several build/combat **cycles** (default 1).
   Captures carry over between cycles; the match ends after the last combat
   phase (or at the capture limit). Everyone respawns at each phase change.
+- **Level after the last combat phase** (owner, 2026-12-23): Capture the
+  Flag's overtime, over the same forts: the next capture wins, and if nobody
+  captures its tie-break decides (flag time, then kills, else a draw). Its
+  length goes by the combat phase, 2 to 3 minutes; the panel's clock shows it.
+  Captures, flag time and kills count over every cycle; a tie after an earlier
+  cycle just goes on to the next.
 - **Build phase.** A force field (`FORT_BARRIER_HALF`, a tall thin wall
   through the midpoint between the flag bases, square to the line between
   them) splits the map; nobody can hurt anybody, flags can't be taken, and
@@ -380,7 +435,8 @@ the forts (`sim/modes/forts.ts`, pieces and placement rules in
 
 - Round-based Team Deathmatch. The dead stay out until the next round starts.
   A round goes to the last team with anyone standing. A round that runs 120 s
-  goes to the team with more players alive; a tie is a draw.
+  (150 s when the largest team has 12 or more) goes to the team with more
+  players alive; a tie is a draw.
 - There is a 3 s pause, then everyone respawns for the next round. The score
   limit counts rounds won.
 - While only one team has players (warm-up), the dead respawn as normal.
@@ -391,6 +447,7 @@ the forts (`sim/modes/forts.ts`, pieces and placement rules in
 - Rounds like Elimination (no respawns within a round; a 4 s break between rounds). **Bomb:** the attackers carry a
   bomb to a site, plant it (E, then hold still 3 s) and keep it from being defused (5 s) until it blows (40 s fuse);
   the defenders win by the clock (115 s with no plant), by the defuse or by downing every attacker before a plant.
+  One player defuses at a time; a person's press takes it over from a bot, with the time already done.
   **Hostage Rescue:** the rescuers lead hostages (E beside one) to a rescue zone, half of them (at least one) to win;
   the guards win by the clock (150 s) or by downing every rescuer. Every round has a winner. Match Setup suggests
   first to 4 rounds, the time by team size (docs/bots/2026-12-12-mode-fixes1.md); the modes' own standard (servers,
@@ -410,7 +467,14 @@ the forts (`sim/modes/forts.ts`, pieces and placement rules in
   - Wire: `ModeSnapshot.sd` (1 once swapped) and the `sides` event (docs/MULTIPLAYER_PROTOCOL.md, section 36).
   - Host handoff: a checkpoint carries the team scores; every round has a winner, so the round (and so the side) is
     the rounds won plus one, and the new host carries on on the right side. The round in play at the handoff starts
-    afresh (as before).
+    afresh, with everyone in it.
+- **The last round** (owner, 2026-12-23: "let the last Bomb or Hostage round finish"; `overtime()` in `bomb.ts` and
+  `hostage.ts`): when the match clock runs out mid-round, everyone is told "Time's up: last round" and that round plays
+  to its own end (a plant, a defuse, a rescue, its own clock), whatever the score; then the match ends on the rounds
+  won, level a draw. At most 155 s more in Bomb (a plant at the last moment, then its fuse), 150 s in Hostage Rescue.
+  Time up in the break between rounds, or with a side empty, ends the match at once. Host handoff: the checkpoint says
+  0 s left; the new host starts that round afresh, says it again and plays no further one. Elimination still ends on
+  the match clock.
 - Measured: docs/bots/2026-12-13-mode-fixes5-swap.md.
 
 ## Zombies
@@ -419,9 +483,10 @@ Survival on any map: you and your bot squad hold out against endless waves
 of zombies (`sim/zombies.ts`).
 
 - **Waves.** An 8 s wait, then wave 1. Each wave raises more zombies
-  (4 + 3 × wave, × 1.5 per extra human; Player Bots count as a third of a
-  human), with 15% more health and a little more speed each time. Only so
-  many are up at once (6 + 2 × wave, more with more players); the rest wait
+  (6 + 4 × wave, and half as many again for every player after the first; a
+  Player Bot counts as half a player), with 15% more health and a little more speed each time. Only so
+  many are up at once (10 + 3 × wave, 3 more for every player after the first,
+  64 at the most); the rest wait
   their turn. A wave is beaten when every zombie in it is down, then there is
   a 12 s break.
 - **The fallen** stay down until the next wave starts, then come back. When
@@ -430,7 +495,12 @@ of zombies (`sim/zombies.ts`).
   left, the countdown between waves and your best wave this session.
 - **Where they come from.** Out of sight, 16–70 m from the nearest player:
   the map's NPC spawners first (so a vent, hatch, burrow or breach spawner
-  makes them climb out of it), then spawn points, then open floor anywhere.
+  makes them climb out of it), then spawn points, then open floor; only places
+  in play (`Match.inPlay`, strict: a way to the spawns, or a step or drop off with no floor in between; not the ground outside
+  the walls or under the map, however large).
+- **A wave can always be beaten.** One that comes no nearer to anybody for 30 s
+  (`ZOMBIE_LOST_SECONDS`), out of everybody's sight and over 16 m away or on
+  another floor, rises again elsewhere. Horde goes by both rules too.
 - **Zombies** are an NPC kind on the soldiers' rig with Quaternius' zombie
   clips (UAL2): they shamble at the nearest living player and claw (no
   weapon). They always know where you are. They are also an encounter
@@ -531,7 +601,7 @@ someone, a disc **drops where it is**, and anyone short of three picks it up by
 walking over it, like ammo (not the player it just hit, for 0.4 s). One that
 falls into the void goes back to its thrower, and so does one left lying 15 s. Discs do **no damage**: a hit shoves the player away (and a little
 up). Fall into the void within 6 s of an enemy's hit and it's **their point**;
-fall on your own and you lose one. Your own discs never hit you, and discs
+fall on your own and it is a death and nobody's point. Your own discs never hit you, and discs
 glance off anyone who spawned (or started the round) in the last 2 s.
 
 - **Power discs** (pickups, `core.disc_fast`/`triple`/`split`/`freeze`) are
@@ -601,6 +671,7 @@ points.
 - **Streak pick** (on unless switched off): 3 kills in one life earn a pick: at the next spawn the death screen offers
   three cards (the next card and the two after; each a jackpot 15 % of the time), 1-3 or a click chooses; a person's
   respawn waits up to 6 s for the choice (choosing spawns at the usual time), and the first card plays if they don't.
+  A third kill that lands after their own death puts the offer up for the spawn they are waiting for.
   The pick is `PlayerInput.say` 180-182, checked by the match (only while down, only with an offer, once).
 - **Variants** (Match Setup's chips, off by default): **Earned rerolls** (a token per 2 kills, 2 at most; R or the
   button on the death screen spends one for a new next card, or a new pick: `say` 185); **Swap on kill** (you become
@@ -668,12 +739,37 @@ v29).
   attacker, 6 by default) times the attacking team, topped up by half as
   much per attacker for each sector taken. Each attacker death costs one;
   once it is spent the fallen stay down, and the defenders win when the
-  last attacker standing falls. Defenders respawn without limit, 1.5×
+  last attacker standing falls. A sector taken while some are down brings
+  them back after the respawn delay, the first to fall first, one new
+  reinforcement each until the pool runs out (owner, 2026-12-23; a death
+  the pool had already paid for isn't charged again). Defenders respawn without limit, 1.5×
   slower than the match's respawn delay.
 - **The clock.** Each sector puts its time on the clock (its own *Time*,
   else the match's *Sector time*, 4 min by default). Out of time, the
   defenders win; a charge still burning plays on until it goes off or is
   defused (overtime).
+- **Nobody on one side** (a match without bots; owner, 2026-12-23). A round
+  warms up until both sides have had somebody in it: the clock waits, the
+  pool fills to the attacking team, the fallen come back, and whoever left
+  and is back takes no reinforcement. From then on a
+  side with nobody on it stops the round as it stands: the clock, a burning
+  fuse, a plant or defuse under way (as long as they hold still), the
+  captures. Reinforcements, respawns paid for and the order of the fallen
+  stay as they are: nobody's leaving ever refills the pool. A player whose
+  link broke keeps their place for 60 s and is there as long, with the clock
+  running. The defenders win an attack nobody is on after 10 s in a row with
+  a defender there and nothing left to attack with: no attacker, no
+  reinforcement, no respawn paid for (it counts for as long as its owner
+  watches, and for a minute once they are gone from the match). The 10 s
+  start again as soon as one of these changes. As long as such a respawn is
+  waited for, an attack whose people are there but all out goes on too, its
+  clock running. A spent attack that somebody joins in vain, or whose last
+  one falls with no defender there, is over at once. A change of host
+  changes none of this and starts neither the 10 s nor either minute again;
+  as everybody has to find the new host first, whoever was still watching
+  has a whole minute from it on, and whoever was playing keeps their place
+  for two (`packages/shared/test/breakthrough.test.ts`, and at random in
+  `joinRandom.test.ts`).
 - **Second round** (optional): the sides swap after an 8 s break. Each
   team scores the sectors it took (a full breakthrough counts every
   sector); more sectors wins, then the team that took its last with more
@@ -843,6 +939,9 @@ the teams stay even (a random bot on the team joined moves the other way, at the
   checkpoint keeps the lock). A new match (the next one, a restart) opens them again. The host checks the lock when a
   request comes and again when the move would be made; a switch still waiting at the lock, or at the match's end,
   expires with a message, and nobody (player or bot) moves. The pause menu shows "Teams locked for this match".
+- **A switch brings no side a life.** To a side with no reinforcements left (Breakthrough) it is made only for a bot of
+  theirs that stands or is coming back (another one if the bot set aside for it has fallen since); with none it is
+  called off: "Switch called off: Blue has no reinforcements left".
 - **Points stay where they were earned.** Team Deathmatch's score is a ledger (`Match.teamScores`): each kill (and
   Roulette's bonus kills, the Leader variant's bounties) is credited to the killer's team as it happens. A switch,
   spectating, leaving, coming back or a bot taking a place never moves points between teams; a new match starts 0-0.
@@ -850,8 +949,9 @@ the teams stay even (a random bot on the team joined moves the other way, at the
 - **Coming back keeps your side.** A spectator joining play again goes back to the team they left in that match (a
   bot there makes room; a team full of people keeps them watching until a place opens), with their own score. A
   dropped player reconnecting in time takes back their place; after the hold runs out, they join their old team again
-  in that match. Mode-directed changes are unaffected: Bomb's and Hostage Rescue's side swap at half, Breakthrough's
-  attack and defence roles, new players' team assignment and the bot fill.
+  in that match, and so does a spectator whose connection closed, with their score. Mode-directed changes are
+  unaffected: Bomb's and Hostage Rescue's side swap at half, Breakthrough's attack and defence roles, new players'
+  team assignment and the bot fill.
 
 ## Big matches, taking over bots, team leaders
 
@@ -892,7 +992,8 @@ Co-op maps can be played back to back:
   `carry: { score, loadout }`, `loop`). Win a map and everyone goes on to the
   next; lose and the map restarts. `carry` keeps your score and your weapons
   (with their ammo) into the next map. The first one is **Night Shift**:
-  Outpost Siege → Creature Lab → Blackout → Dead Reel.
+  Outpost Siege → Creature Lab → Blackout → Dead Reel. (These maps are retired, so the menu offers no playlist
+  today; a server can still play it.)
   Play one from Arcade → a co-op map → Playlist, or on a server with
   `PLAYLIST=maps/playlists/night_shift.json`.
 - **MapMaker "Next map"** (Logic → DO → "Next map (wins, then loads it)",

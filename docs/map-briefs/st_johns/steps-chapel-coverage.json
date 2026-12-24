@@ -1,0 +1,23 @@
+{
+  "$comment": "The coverage map (maps/test_coverage.json: one of every shipped piece) gets the wide chapel's two set pieces, placed through MapMaker (the palette's search, a click on a free cell, the inspector's X / Y / Level; Export) on free cells, the front before a bay as on a chapel. Applied on 23 December 2026 in the pieces' own commit (1,667 blocks, 784 props and 644 tiles before, 1,723, 794 and 650 after). Replay: SEED=21 node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts maps/test_coverage.json <out.json> docs/map-briefs/st_johns/steps-chapel-coverage.json",
+  "steps": [
+    {
+      "op": "piece",
+      "search": "great chapel front",
+      "pick": "setpiece:setpiece.chapel_great_front",
+      "x": 11,
+      "y": -48,
+      "z": 0,
+      "what": "A Great Chapel Front (its towers bring the Stair Turret tile, its porch the arched leaves, its window the Great Front Window)"
+    },
+    {
+      "op": "piece",
+      "search": "great chapel bay",
+      "pick": "setpiece:setpiece.chapel_great_bay",
+      "x": 12,
+      "y": -49,
+      "z": 0,
+      "what": "A Great Chapel Bay behind it (the Great Window and the Timber Truss Bay)"
+    }
+  ]
+}

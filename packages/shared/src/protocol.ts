@@ -16,6 +16,8 @@ import type { VoteState } from './sim/mapVote.ts';
 /** 5 (performance round 4): NPC actor IDs from 1000 (they were from 100), so a dedicated host's 128 player slots don't run into them. */
 /** The death recap (the `recap` event) covers the damage taken this long before going down (s). */
 export const RECAP_SECONDS = 10;
+/** The respawn key does nothing until this many seconds after an enemy's last hit: it doesn't take their kill from them. */
+export const RESPAWN_KEY_CALM_SECONDS = 5;
 
 /** What broke a tie at the end of a match (round_end `why`): CTF after overtime, flag time then kills. */
 export type RoundWinWhy = 'flag' | 'kills';
@@ -385,6 +387,8 @@ export interface PrivateState {
   uv?: number;
   /** Seconds your minimap stays jammed by an enemy Counter-UAV. */
   jm?: number;
+  /** Seconds until the respawn key works again (an enemy hit you: RESPAWN_KEY_CALM_SECONDS), while it doesn't. Older clients ignore it. */
+  rw?: number;
   /** Your kill streak (kills since you last died), when above zero. */
   ks?: number;
   /** Stamina for sprinting, when not full: [stamina ×1000, rest ticks, winded 0/1]. */
@@ -437,11 +441,13 @@ export const FX_PHANTOM = 2048;
  */
 export type MountSnapshot = number[];
 /**
- * Deployed cover: [id, x, y (ground), z, yaw, health %, kind, planter]. `kind` absent: sandbags; else the code of the
- * weapon planted (a `deploy` weapon, the Riot Shield: docs/GUNPLAY_SPEC.md, "A planted shield"), drawn and sized as its
- * `deploy`, and `planter` the slot that planted it (only they take it back).
+ * Deployed cover: [id, x, y (ground), z, yaw, health %, kind, planter]. `kind` absent: sandbags; else a weapon's code. With
+ * a `planter`, the weapon planted (a `deploy` weapon, the Riot Shield: docs/GUNPLAY_SPEC.md, "A planted shield"), drawn
+ * and sized as its `deploy`; `planter` is the slot that planted it (only they take it back). Without one, what the
+ * weapon shot (the Barrier Foam Cannon's wall, sized as its projectile's `cover`): nobody's to take, so nobody is named
+ * (a page from before the cannon would offer it with Use otherwise).
  */
-export type CoverSnapshot = [number, number, number, number, number, number] | [number, number, number, number, number, number, number, number];
+export type CoverSnapshot = [number, number, number, number, number, number] | [number, number, number, number, number, number, number] | [number, number, number, number, number, number, number, number];
 /** A freeze blast's block of ice (sim/match.ts IceBlock): [id, the slot it holds, x, y (ground), z, half width, half height]. */
 export type IceSnapshot = [number, number, number, number, number, number, number];
 
@@ -562,7 +568,7 @@ export type GameEvent =
   /** King of the Hill: the hill moved to entity `i`, or `team` took it (null: nobody holds it, or it is contested). */
   | { e: 'hill'; a: 'move' | 'hold'; i: number; team: string | null }
   /** Elimination: `team` won round `round` (null: a draw), or round `round` started. */
-  | { e: 'elim'; a: 'win' | 'start'; round: number; team: string | null }
+  | { e: 'elim'; a: 'win' | 'start'; round: number; team: string | null; /** The round was decided by its clock running out (absent from older hosts). */ why?: 'time' }
   /** Bomb and Hostage Rescue: the sides swapped at half, before round `round`; `team` attacks (rescues) from now on. */
   | { e: 'sides'; a: 'swap'; round: number; team: string }
   /** Bomb mode: picked up, dropped, planted (at site entity `i`), defused or exploded; `s` who did it (null: nobody). */
@@ -746,10 +752,20 @@ export interface ModeSnapshot {
   ts: number[];
   /** Flags as [team index, state (FLAG_*), x, y, z, carrier slot (-1 none), seconds until it goes home (dropped)]. */
   fl?: [number, number, number, number, number, number, number][];
+  /**
+   * Capture the Flag and Fort Wars, in overtime only: whole seconds each team has carried the enemy flag, in team order:
+   * what decides it if nobody captures (sim/modes/ctf.ts ctfTieBreak counts ticks). Absent before it and from older hosts.
+   */
+  ft?: number[];
   /** The hill: [entity index, holder team index (-1 nobody, -2 contested), seconds until it moves]. */
   hl?: [number, number, number];
   /** Elimination: [round, seconds until the next round starts (0 while in play), ...players alive per team]. */
   el?: number[];
+  /**
+   * Elimination, Bomb, Hostage Rescue: seconds left of the round's own clock, the one that decides it. Absent between
+   * rounds, while a side is empty, once the bomb is planted, and from older hosts: nothing is shown.
+   */
+  rs?: number;
   /** Zombies: [wave, zombies left this wave, seconds until the next wave (0 during one), best wave]. */
   zb?: [number, number, number, number];
   /**

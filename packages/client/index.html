@@ -212,7 +212,7 @@
           <section class="pause-sec" data-sec="match">
             <div class="pause-actions">
               <button id="resume" class="primary">Resume</button>
-              <button id="respawn-now" title="Stuck? Die here and respawn (counts as a suicide). Hotkey: K">Respawn</button>
+              <button id="respawn-now" title="Stuck? Die here and respawn (counts as a suicide). Hotkey: K. Not for 5 seconds after an enemy hits you">Respawn</button>
               <button id="pause-spectate" hidden>Spectate</button>
               <button id="pause-team" hidden title="Move to the other team at your next respawn (O)">Switch team</button>
               <button id="pause-class" hidden title="Pick your class for your next spawn (L)">Change class</button>
@@ -270,6 +270,7 @@
                 <label class="pause-row" title="Off: plain names and the arrows over heads. On: everyone wears a rank title and a badge in their group's style (kill feed, scoreboards, over heads); ranks rise with points and kills and carry from match to match"><span>Ranks &amp; badges</span> <input id="ranks-toggle" type="checkbox" /></label>
                 <label class="pause-row"><span>Bodies</span> <select id="bodies-setting"><option value="stay">Stay all match</option><option value="fade">Fade after 30 s</option></select></label>
                 <label class="pause-row" title="Lamps light the rooms around them. Off, they still glow but the sun and sky light everything: try it if dark squares show on lit walls"><span>Room lights</span> <input id="room-lights" type="checkbox" checked /></label>
+                <label class="pause-row" id="two-layout-row" title="How two players share this screen. Automatic: top and bottom, or side by side on a very wide screen (more than twice as wide as it is high)" hidden><span>Two players</span> <select id="two-layout"></select></label>
               </div>
               <!-- The keys, in a match (P4; pauseMenu.ts fills it as Settings opens). -->
               <div class="pause-group pause-keys" id="pause-keys">
@@ -619,6 +620,7 @@
         <label class="ed-dialog-field"><span>Name</span><input id="ed-look-name" maxlength="48" /></label>
         <div id="ed-look-swatches" class="ed-look-swatches"></div>
         <label id="ed-look-update-row" class="ed-dialog-check" hidden><input type="checkbox" id="ed-look-update" /> <span></span></label>
+        <p id="ed-look-loses" class="ed-note warn" role="note" hidden></p>
         <div class="ed-dialog-actions">
           <button id="ed-look-ok" class="primary">Save to my styles</button>
           <button id="ed-look-cancel">Cancel</button>

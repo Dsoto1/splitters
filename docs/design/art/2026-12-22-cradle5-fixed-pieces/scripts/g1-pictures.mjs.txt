@@ -1,0 +1,90 @@
+// CRADLE-5 (evidence only; nothing here is product code). G and C, the pictures: the map c1-standin.mjs made and
+// exported (six neutral fixtures: the Build tool's wall and room in D, the same wall and room as fixed pieces, plain,
+// and the fixed pieces with the stand-in) is imported into MapMaker (File, Import), checked (the same trim, copy by
+// copy), and pictured in a PLAY TEST from the same stops at each fixture.
+// Software rendering (SwiftShader): hardware is not measured.
+//   BUILD=g3 CLIENT=http://127.0.0.1:4820 GRAPHICS=high SHOTS=rooms /home/user/bin/heavy node g1-pictures.mjs
+//   BUILD=g3 CLIENT=http://127.0.0.1:4820 GRAPHICS=low  SHOTS=rooms /home/user/bin/heavy node g1-pictures.mjs
+import { readFileSync } from 'node:fs';
+import { BUILD, RAW, check, editor, endTest, frames, newMap, note, open, playTest, playedTrim, sameKinds, takeShots, trimOf, writeResults } from './c5lib.mjs';
+
+const GRAPHICS = process.env.GRAPHICS ?? 'high';
+const SHOTS = process.env.SHOTS ?? 'rooms';
+const NAME = `g1-pictures-${BUILD}-${GRAPHICS}-${SHOTS.replace(/[^a-z0-9]+/gi, '_')}`;
+const MAP = process.env.MAP ?? `${RAW}/c1-${BUILD}-map.json`;
+const ids = JSON.parse(readFileSync(process.env.IDS ?? `${RAW}/c1-${BUILD}-ids.json`, 'utf8'));
+const { browser, page, errors } = await open({ graphics: GRAPHICS });
+const T0 = Date.now();
+const lap = (s) => console.log(`-- ${s} (${Math.round((Date.now() - T0) / 1000)} s)`);
+try {
+  await editor(page);
+  await newMap(page);
+  const text = readFileSync(MAP, 'utf8');
+  await page.setInputFiles('#ed-import-file', { name: 'cradle5-fixtures.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+  const imported = await page.waitForFunction((n) => (window.__editor.doc.setPieces ?? []).length === n, JSON.parse(text).setPieces.length, { timeout: 60000 }).then(() => true, () => false);
+  check(imported, 'the fixture map (exported by c1-standin.mjs) imported into MapMaker: File, Import', { file: MAP, copies: JSON.parse(text).setPieces.length, formatVersion: JSON.parse(text).formatVersion });
+  await frames(page, 4);
+  const table = {};
+  for (const k of ['wallD', 'wallPlain', 'wallStandin', 'roomD', 'roomPlain', 'roomStandin']) { const t = await trimOf(page, ids[k]); table[k] = { copy: ids[k], trim: t.total, kinds: t.kinds }; }
+  check(sameKinds(table.roomD.kinds, { frieze: 10, damp: 20, cornice: 10 }) && sameKinds(table.wallD.kinds, { frieze: 4, damp: 8 }) && ['wallPlain', 'wallStandin', 'roomPlain', 'roomStandin'].every((k) => table[k].trim === 0),
+    'after the import, in MapMaker\'s view: the Build tool\'s room 40 trim pieces (10 frieze, 20 damp, 10 cornice), its wall 12 (4 frieze, 8 damp), the four fixed pieces 0', table);
+  // Where each fixture stands (the box round its blocks in MapMaker's view). c1-standin.mjs put the stand-in room one
+  // cell (8 m) east and north of its place: its coping stands 0.1 m proud, so the piece's footprint is a cell wider
+  // and its anchor moved. Found by looking at the first pictures. It is moved back here with the editor's own move
+  // command, by whole cells, before anything is pictured.
+  const boxes = () => page.evaluate((ids) => {
+    const ed = window.__editor, out = {};
+    for (const k of ['wallD', 'wallPlain', 'wallStandin', 'roomD', 'roomPlain', 'roomStandin']) {
+      const bs = ed.viewDoc.entities.filter((e) => e.id.startsWith(`sp_${ids[k]}_`) && e.kind === 'block');
+      const lo = [99, 99], hi = [-99, -99];
+      for (const b of bs) { lo[0] = Math.min(lo[0], b.position[0] - b.size[0] / 2); hi[0] = Math.max(hi[0], b.position[0] + b.size[0] / 2); lo[1] = Math.min(lo[1], b.position[2] - b.size[2] / 2); hi[1] = Math.max(hi[1], b.position[2] + b.size[2] / 2); }
+      out[k] = { x: [+lo[0].toFixed(2), +hi[0].toFixed(2)], z: [+lo[1].toFixed(2), +hi[1].toFixed(2)] };
+    }
+    return out;
+  }, ids);
+  const before = await boxes();
+  const WANT = { wallD: -40, wallPlain: -24, wallStandin: -8, roomD: 8, roomPlain: 24, roomStandin: 40 };
+  const off = (b, k) => [Math.round(((b[k].x[0] + b[k].x[1]) / 2 - WANT[k]) / 8), Math.round((b[k].z[0] - 4) / 8)];
+  const moved = {};
+  for (const k of Object.keys(WANT)) {
+    const [dx, dz] = off(before, k);
+    if (!dx && !dz) continue;
+    moved[k] = await page.evaluate(([id, dx, dz]) => {
+      const ed = window.__editor;
+      const p = ed.doc.setPieces.find((x) => x.id === id);
+      const r0 = ed.history.revision;
+      ed.history.execute('Move set piece', { kind: 'updateSetPieces', before: [p], after: [{ ...p, x: p.x - dx, y: p.y - dz }] });
+      return { cellsEastWest: -dx, cellsNorthSouth: -dz, from: [p.x, p.y], changed: ed.history.revision !== r0 };
+    }, [ids[k], dx, dz]);
+  }
+  await frames(page, 4);
+  const after = await boxes();
+  const issues = await page.evaluate(() => [...document.querySelectorAll('#ed-issues li')].map((li) => li.textContent.trim().slice(0, 200)));
+  note('where the six fixtures stand after the import, which were moved (whole cells, the editor\'s move command), and where they stand then', { before, moved, after, validation: issues });
+  check(Object.keys(WANT).every((k) => Math.abs((after[k].x[0] + after[k].x[1]) / 2 - WANT[k]) < 0.2 && Math.abs(after[k].z[0] - 4) < 0.2),
+    'every fixture stands at its stop: a row 16 m apart, south faces at z = 4 (the stand-in room, one cell off in the exported map, moved back)', after);
+  const table2 = {};
+  for (const k of ['roomD', 'wallD', 'roomStandin']) { const t = await trimOf(page, ids[k]); table2[k] = t.total; }
+  check(table2.roomD === 40 && table2.wallD === 12 && table2.roomStandin === 0, 'after the move the trim is as before: room 40, wall 12, stand-in room 0', table2);
+  lap('import');
+  const started = await playTest(page);
+  check(started, 'PLAY TEST starts');
+  if (started) {
+    await page.setViewportSize({ width: 1120, height: 660 });
+    await frames(page, 2);
+    const pt = await playedTrim(page);
+    check(pt.total === 52 && sameKinds(pt.byCopy[ids.roomD], { frieze: 10, damp: 20, cornice: 10 }) && sameKinds(pt.byCopy[ids.wallD], { frieze: 4, damp: 8 }) && Object.keys(pt.byCopy).length === 2, `PLAY TEST (${GRAPHICS}): the played map carries 52 trim pieces: the Build tool's room 40 and wall 12; the four fixed pieces none`, pt);
+    writeResults(NAME, { partial: true });
+    lap('play test up');
+    await takeShots(page, NAME, GRAPHICS, SHOTS, T0);
+    await endTest(page);
+  }
+  lap('play');
+  check(errors.length === 0, 'no page errors', errors.slice(0, 5));
+} catch (e) {
+  check(false, 'the run', String(e?.stack ?? e).slice(0, 900));
+  await page.screenshot({ path: `${RAW}/g1-${GRAPHICS}-error.jpg`, type: 'jpeg', quality: 70 }).catch(() => {});
+} finally {
+  await browser.close();
+}
+writeResults(NAME);

@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_RULES, DEFAULT_TEAMS, TICK_RATE, initPhysics, type Faction, type GameEvent, type MapDocument, type MatchRules } from '@tiletrigger/shared';
 import { Match, initNavigation, type Combatant } from '@tiletrigger/shared/match';
 import { makeMap } from '../../shared/test/helpers.ts';
-import { CareerTally, matchResult } from '../src/game/careerTally.ts';
+import { CareerTally, endReason, matchResult } from '../src/game/careerTally.ts';
 
 /**
  * Match endings (GPT audit, docs/audits/gpt/MATCH-ENDINGS.md ME01-ME03; owner's rules, 2026-12-15): the whole final
@@ -122,6 +122,8 @@ function expectEnding(m: Match, mode: Mode, R: Combatant[], ev: GameEvent[], wan
   const results = R.map((c) => matchResult(ends[0]!, c.slot, mode === 'tdm' ? c.faction : null));
   const expected = R.map((c, i) => (want.winner === null ? 'draw' : mode === 'tdm' ? (c.faction === want.winner ? 'win' : 'loss') : i === want.winner ? 'win' : 'loss'));
   expect(results).toEqual(expected);
+  // The final board's top line has the word for it too.
+  expect(endReason(ends[0]!, false)).toBe(want.winner === null ? 'draw' : null);
   expect(careers(m, mode, R, ev)).toEqual(R.map((_, i) => ({ kills: want.kills[i], deaths: want.deaths[i], result: expected[i] })));
   // Nothing scores after the result.
   const after = run(m, TICK_RATE);
@@ -222,4 +224,14 @@ describe('ME03: reciprocal status at the cap counts both ways', () => {
       }
     });
   }
+});
+
+describe("why a match ended as it did (the final board's top line)", () => {
+  it('a tie-break is named; no winner is a draw, but not in a mission or a wave match, where everyone is on one side', () => {
+    expect(endReason({ e: 'round_end', winner: null, team: E.id, why: 'flag' }, false)).toBe('flag');
+    expect(endReason({ e: 'round_end', winner: null, team: null }, false)).toBe('draw');
+    expect(endReason({ e: 'round_end', winner: null }, false)).toBe('draw');
+    expect(endReason({ e: 'round_end', winner: null }, true)).toBe(null);
+    expect(endReason({ e: 'round_end', winner: null, outcome: 'defeat' }, false)).toBe(null);
+  });
 });

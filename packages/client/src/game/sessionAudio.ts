@@ -2,7 +2,7 @@ import { wallSectionAt, CORE_WEAPONS, THROWABLE_DEFS, type ThrowableKind, ELECTR
 import { attachmentModsFor } from './attachments.ts';
 import type { AttachmentMods } from '@tiletrigger/shared/attachments';
 import { gunPan } from './pairView.ts';
-import type { AudioSystem, PlayOptions, SoundId } from '../audio/audio.ts';
+import { SOUNDS, type AudioSystem, type PlayOptions, type SoundId } from '../audio/audio.ts';
 import { Announcer, loadVoiceLines, type AnnouncerOut } from '../audio/announcer.ts';
 import type { LocalPlayer } from './prediction.ts';
 import { WindAudio, type Winder } from './windAudio.ts';
@@ -32,6 +32,20 @@ export const BOLT_LEAP_SOUND = 'fire.arc.b';
  */
 export const FLOAT_SOUNDS = { trip: 'fx.30', lift: 'inverter.lift' } as const;
 
+/** What the Barrier Foam Cannon's wall says (all ours, synth.ts): stiffening as it sets, a round stopping in it, shot to pieces. */
+export const FOAM_SOUNDS = { set: 'foam.set', hit: 'foam.hit', foam: 'foam.break' } as const;
+
+/**
+ * What picking up `item` sounds like: its weapon's or grenade's own (content/sounds.json `pickup.<weapon>`, the Barrier
+ * Foam Cannon's), a newer power-up's own (`powerup.<kind>`; Speed and Damage share one), else its kind's.
+ */
+export function pickupSoundOf(item: string): SoundId {
+  const fx = getItem(item)?.effect;
+  if (fx?.kind === 'powerup' && fx.powerup !== 'speed' && fx.powerup !== 'damage') return `powerup.${fx.powerup}` as SoundId;
+  const own = fx?.kind === 'weapon' ? `pickup.${fx.weapon.replace(/^core\./, '')}` : '';
+  return (SOUNDS[own] ? own : `pickup.${fx?.kind ?? 'ammo'}`) as SoundId;
+}
+
 /** A charge weapon's shot (the Hyper Lumen) by how full the charge was (0-1): a tap smaller and higher, a full charge the whole report. */
 export function chargeVoice(c: number | undefined): { gain: number; rate: number } | null {
   if (c === undefined) return null;
@@ -60,6 +74,7 @@ export function weaponSoundIds(): Set<string> {
   for (const t of Object.values(THROWABLE_DEFS)) if (t.explosionSound) out.add(t.explosionSound);
   // The Gravity Inverter's lift and its pop (the `float` event).
   for (const id of Object.values(FLOAT_SOUNDS)) out.add(id);
+  for (const id of Object.values(FOAM_SOUNDS)) out.add(id);
   out.add(BOLT_LEAP_SOUND);
   // Their active sounds (sound pass 2: fires, hisses, the gravity pull, a burning flare), looped while they last.
   for (const id of activeSoundIds()) out.add(id);
@@ -215,8 +230,6 @@ export class SessionAudio {
   /** Recent blasts (who, with what, when; `key` tells them apart), for the announcer's explosive kills. */
   private blasts: { s: number; w: string; at: number; key: string }[] = [];
   private blastCount = 0;
-  /** Breakthrough: the team attacking this round. */
-  private btAttackers: string | null = null;
   /** The announcer's "3, 2, 1, FIGHT!" is under way (the countdown's beeps give way). */
   private countingDown = false;
 
@@ -242,8 +255,8 @@ export class SessionAudio {
   /** At the match's end: whether you top the board (most kills, nobody level with you). */
   topScorer: () => boolean = () => false;
 
-  /** Bomb mode: the attacking team this round (the first team, the second after the sides swap at half), else null. */
-  bombAttackers: () => string | null = () => null;
+  /** Bomb and Breakthrough: the attacking team this round, as the snapshot has it (ModeHud.attackTeam), else null. */
+  attackers: () => string | null = () => null;
 
   /** The low-health warning's heartbeat (lowHealth.ts): louder as it gets worse, never loud. */
   heartbeat(level: number, who = this.mine): void {
@@ -336,6 +349,11 @@ export class SessionAudio {
     for (const s of this.seats) s.announcer?.update(now / 1000);
   }
 
+  /** King of the Hill: a side was named as holding the hill (hillCalls.ts), yours or not. */
+  hillHeld(ours: boolean): void {
+    this.audio.play(ours ? 'cue.chime' : 'cue.buzzer', { gain: 0.6 });
+  }
+
   /** A new match (or rejoining): every announcer on the screen forgets the last one's counts. */
   resetAnnouncers(): void {
     this.announcer.reset();
@@ -405,6 +423,11 @@ export class SessionAudio {
     // A pump gun's pump, worked after the shot (its `view.cycle`).
     const cycle = def.view.cycle;
     if (cycle) this.audio.play(cycle.sound as SoundId, { ...(pan ? { delay: delay + cycle.at, pan } : { delay: delay + cycle.at }), ...(from && { ...from, caption: 'fire.cycle' }) });
+  }
+
+  /** Foam setting, or shot to pieces, at `at` (the covers say when: coverState.ts). */
+  foam(what: 'set' | 'foam', at: Vec3): void {
+    this.audio.play(FOAM_SOUNDS[what], { at });
   }
 
   /** A moment of play read off movement (gameplayFxWatch.ts): a jump pad throwing someone sounds its launch. */
@@ -816,10 +839,7 @@ export class SessionAudio {
         break;
       }
       case 'pickup': {
-        const fx = getItem(ev.item)?.effect;
-        const kind = fx?.kind ?? 'ammo';
-        // The newer power-ups each have their own (content/sounds.json powerup.<kind>); Speed and Damage the shared one.
-        const id = (fx?.kind === 'powerup' && fx.powerup !== 'speed' && fx.powerup !== 'damage' ? `powerup.${fx.powerup}` : `pickup.${kind}`) as SoundId;
+        const id = pickupSoundOf(ev.item);
         const taker = local(ev.s);
         if (taker) this.audio.play(id, taker.from());
         else {
@@ -865,8 +885,8 @@ export class SessionAudio {
         break;
       }
       case 'hill':
+        // (Who holds it: hillHeld, with its line.)
         if (ev.a === 'move') this.audio.play('objective.new');
-        else if (ev.team !== null) this.audio.play(ev.team === this.myTeam() ? 'cue.chime' : 'cue.buzzer', { gain: 0.6 });
         break;
       case 'hostage':
         if (ev.a === 'rescue') this.audio.play('objective.complete');
@@ -886,18 +906,15 @@ export class SessionAudio {
         else if (ev.a === 'capture' || ev.a === 'destroy' || ev.a === 'defuse') this.audio.play(ours === (ev.a !== 'defuse') ? 'objective.complete' : 'cue.buzzer');
         else if (ev.a === 'sector') this.audio.play(ours ? 'objective.new' : 'cue.alarm');
         // A round's end by side (`team`: the winners), "Attackers win" or "Defenders win"; the start, "3, 2, 1, FIGHT!".
-        else if (ev.a === 'round') this.announcer.sideWon(ev.team === this.btAttackers, now / 1000);
-        else if (ev.a === 'start') {
-          this.btAttackers = ev.team ?? null;
-          this.announcer.started(now / 1000);
-        }
+        else if (ev.a === 'round') this.announcer.sideWon(ev.team === this.attackers(), now / 1000);
+        else if (ev.a === 'start') this.announcer.started(now / 1000);
         else if (ev.a === 'pool' && ours) this.audio.play('cue.alarm');
         if (ev.a === 'plant' || ev.a === 'defuse') this.announcer.bomb(ev.a, now / 1000);
         break;
       }
       case 'elim': {
         const t = now / 1000;
-        const attackers = this.bombAttackers();
+        const attackers = this.attackers();
         if (ev.a === 'start') this.announcer.started(t);
         // Bomb mode's rounds by side; Elimination's by your team.
         else if (attackers && ev.team !== null) this.announcer.sideWon(ev.team === attackers, t);

@@ -3,6 +3,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { cloudReady } from './cloudShadows.ts';
 import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
+import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
 import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
@@ -13,6 +14,8 @@ import { SURFACE_TYPES, type EffectsWorld, type SurfaceTypeId, type Vec3, type W
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { governedBits } from './frameGovernor.ts';
 import { MeshPool } from './meshPool.ts';
+import { hidesShading } from './shadingVeil.ts';
+import { mapLight, smokeTexture } from './smokeTexture.ts';
 import { HoleBook, PROP_HOLE_CAP, PROP_HOLED_MAX, holeLook } from './propHoles.ts';
 
 /** How fast drawn rounds fly (m/s): slow enough to see leave the muzzle and land, fast enough to feel like bullets. */
@@ -78,6 +81,10 @@ const MAX_CHIPS = 300;
 /** Dust puffs from wall hits, and smoke puffs, alive at once at most. */
 const MAX_DUST = 200;
 const MAX_PUFFS = 120;
+/** A smoke puff's card against the width of the smoke in it: its picture fades to nothing well inside its edge. */
+const SMOKE_CARD = 1.5;
+/** A damaged vehicle's light smoke. */
+export const VEHICLE_SMOKE = '#8c8884';
 /** No shadows from effects or on them (see Atmosphere). */
 const EFFECT = { effect: true };
 
@@ -150,6 +157,8 @@ interface Puff {
   base?: number;
   /** Drift (m/s) that dies away over the puff's life (a muzzle's smoke rolling out). */
   drift?: Vector3;
+  /** A soft picture turned to the camera (smoke), not a ball. */
+  soft?: boolean;
 }
 
 /**
@@ -176,6 +185,8 @@ export class ImpactVisuals {
   private dusts: Dust[] = [];
   /** Dust and smoke puffs (each its own mesh: they fade one by one). */
   private readonly puffPool: MeshPool<Mesh>;
+  /** Soft smoke puffs (`smoke`): a card each, turned to whichever camera draws it. */
+  private readonly smokePool: MeshPool<Mesh>;
   private readonly holes: Mesh;
   private readonly dustMat: StandardMaterial;
   private holeCount = 0;
@@ -187,6 +198,8 @@ export class ImpactVisuals {
   private readonly holeColors = new Float32Array(MAX_HOLES * 4).fill(1);
   /** Which hole each level slot holds now (HoleRef.stamp). */
   private readonly holeStamps = new Uint32Array(MAX_HOLES);
+  /** How high what is drawn lies over the ground at a place (a walk or road, pathLift.ts; the level sets it): a hole in the ground lies on that. */
+  drawnOver: ((at: Vec3) => number) | null = null;
   /** Holes taken away again (removeHole; tests). */
   holesRemoved = 0;
   /** Spent spark and chip records, reused (automatic fire into a wall would otherwise make objects every round). */
@@ -245,6 +258,13 @@ export class ImpactVisuals {
     }, MAX_CHIPS);
     this.puffPool = new MeshPool(() => {
       const m = CreateSphere('puff', { diameter: 1, segments: 4 }, scene);
+      m.isPickable = false;
+      m.metadata = EFFECT;
+      return m;
+    }, MAX_PUFFS);
+    this.smokePool = new MeshPool(() => {
+      const m = CreatePlane('smokePuff', { size: 1 }, scene);
+      m.billboardMode = Mesh.BILLBOARDMODE_ALL;
       m.isPickable = false;
       m.metadata = EFFECT;
       return m;
@@ -479,7 +499,9 @@ export class ImpactVisuals {
   private hole(point: Vec3, n: Vector3, size: number, surface?: SurfaceTypeId): HoleRef {
     const look = holeLook(surface);
     const slot = this.holeNext;
-    holeMatrix(point, n, size * look.scale).copyToArray(this.holeMatrices, this.holeNext * 16);
+    // A round ends on the bare ground, also where a walk or road is drawn over it.
+    const up = n.y > 0.5 ? (this.drawnOver?.(point) ?? 0) : 0;
+    holeMatrix({ x: point.x, y: point.y + up, z: point.z }, n, size * look.scale).copyToArray(this.holeMatrices, this.holeNext * 16);
     const stamp = (this.holeStamps[slot] = ++holeStamp);
     const o = this.holeNext * 4;
     this.holeColors[o] = look.tint[0];
@@ -544,6 +566,8 @@ export class ImpactVisuals {
       const mesh = CreateDisc(`${body.name}_holes`, { radius: 0.05, tessellation: 10 }, this.scene);
       mesh.material = this.holeMaterial(look.key, look.tint);
       mesh.isPickable = false;
+      // From its first frame (the atmosphere's sweep of new meshes comes a frame later: holeOnProp).
+      mesh.receiveShadows = true;
       mesh.parent = body;
       const buf = new Float32Array(MAX_BLOCK_HOLES * 16);
       mesh.thinInstanceSetBuffer('matrix', buf, 16, false);
@@ -596,6 +620,9 @@ export class ImpactVisuals {
       const mesh = CreateDisc(`${node.name}_holes`, { radius: 0.05, tessellation: 10 }, this.scene);
       mesh.material = this.holeMaterial(look.key, look.tint);
       mesh.isPickable = false;
+      // It catches shadows from its first frame: the atmosphere marks new meshes a frame later, and that one frame drew
+      // it sunlit in the shade, with a program of its own, built in the middle of the fight.
+      mesh.receiveShadows = true;
       mesh.parent = node;
       // Holes on a prop cast no shadow and stay out of the merged shadow proxies (a broken prop's would stay).
       mesh.metadata = { castsNoShadow: true, breakable: true };
@@ -684,6 +711,43 @@ export class ImpactVisuals {
     this.puffs.push({ mesh, age: 0, life, grow: size, rise, base: size * 0.3, ...(drift ? { drift: new Vector3(drift.x, drift.y, drift.z) } : {}) });
   }
 
+  private readonly smokeMats = new Map<string, StandardMaterial>();
+
+  /**
+   * A puff of a damaged vehicle's light smoke: grows, rises and fades as `puff`'s, with the smoke grenade's soft picture
+   * (smokePuff.ts) instead of a ball. It rises past the crew's own camera, where a ball showed as a see-through octagon
+   * filling the sky (SEAT-SMOKE-BALLS, 2026-12-23).
+   */
+  smoke(at: Vec3, hex: string, size: number, life: number, rise: number): void {
+    if (this.puffs.length >= MAX_PUFFS) return;
+    const mat = this.smokeMaterial(hex);
+    // Unlit, as bright as the map's light now (a running day), as the smoke grenade's cloud is.
+    dustColour(hex).scaleToRef(mapLight(this.scene), mat.emissiveColor);
+    const mesh = this.smokePool.take();
+    mesh.material = mat;
+    // (A card's picture is empty at its edge: drawn larger, its smoke is as wide as the ball was.)
+    const across = size * SMOKE_CARD;
+    mesh.position.set(at.x, at.y, at.z);
+    mesh.scaling.setAll(across * 0.3);
+    mesh.visibility = 0;
+    this.puffs.push({ mesh, age: 0, life, grow: across, rise, base: across * 0.3, soft: true });
+  }
+
+  private smokeMaterial(hex: string): StandardMaterial {
+    let mat = this.smokeMats.get(hex);
+    if (mat) return mat;
+    mat = new StandardMaterial(`smoke_${hex}`, this.scene);
+    this.smokeMats.set(hex, hidesShading(mat));
+    mat.disableLighting = true;
+    mat.diffuseTexture = smokeTexture(this.scene);
+    mat.useAlphaFromDiffuseTexture = true;
+    mat.alpha = 0.75;
+    mat.backFaceCulling = false;
+    // (Cards over each other in any order cut no holes.)
+    mat.disableDepthWrite = true;
+    return mat;
+  }
+
   /** A puff's material: its colour, lit, see-through (glowing ones in their own colour too). */
   private puffMaterial(name: string, hex: string, glow: boolean): StandardMaterial {
     const mat = new StandardMaterial(name, this.scene);
@@ -715,6 +779,11 @@ export class ImpactVisuals {
       m.scaling.setAll(0.3);
       m.visibility = 0.5;
     });
+    this.smokePool.warm((m) => {
+      m.material = this.smokeMaterial(VEHICLE_SMOKE);
+      m.scaling.setAll(0.3);
+      m.visibility = 0.5;
+    });
   }
 
   /**
@@ -733,6 +802,7 @@ export class ImpactVisuals {
     const wood = holeLook('wood');
     prop.material = this.holeMaterial(wood.key, wood.tint);
     prop.isPickable = false;
+    prop.receiveShadows = true;
     prop.alwaysSelectAsActiveMesh = true;
     prop.metadata = { castsNoShadow: true };
     prop.thinInstanceSetBuffer('matrix', new Float32Array(16), 16, true);
@@ -855,9 +925,10 @@ export class ImpactVisuals {
         const k = dt * (1 - f) * (1 - f);
         p.mesh.position.addInPlaceFromFloats(p.drift.x * k, p.drift.y * k, p.drift.z * k);
       }
-      p.mesh.visibility = Math.max(0, 1 - f);
+      // (Smoke comes up over its first tenth: a card appearing whole beside the crew's camera popped.)
+      p.mesh.visibility = Math.max(0, 1 - f) * (p.soft ? Math.min(1, f * 10) : 1);
       if (f < 1) puffs[kept++] = p;
-      else this.puffPool.give(p.mesh);
+      else (p.soft ? this.smokePool : this.puffPool).give(p.mesh);
     }
     puffs.length = kept;
     for (let i = this.dusts.length - 1; i >= 0; i--) {
@@ -887,6 +958,7 @@ export class ImpactVisuals {
     this.dustPool.dispose();
     this.dust.dispose();
     this.puffPool.dispose();
+    this.smokePool.dispose();
     this.streak.dispose();
     this.spark.dispose();
     for (const node of [...this.propHoleMeshes.keys()]) this.dropPropHoles(node);

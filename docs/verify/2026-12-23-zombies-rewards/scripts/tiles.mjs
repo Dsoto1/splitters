@@ -1,0 +1,6 @@
+// Sharp pictures of the five tiles just below and at each step, and the panel beside them. Nothing is judged here (guest.mjs does).
+import { BASE, FIVE, OUT, browser, career, characters, device, look, menu, say } from './lib.mjs'; import { mkdirSync } from 'node:fs'; mkdirSync(`${OUT}/tiles`, { recursive: true });
+const b = await browser(), { page } = await device(b, { scale: 2, store: { 'cs.look': 'core.tactical', 'tiletrigger.graphics': 'medium' } });
+for (const c of FIVE) for (const n of [c.goal - 1, c.goal]) { await page.goto(`${BASE}/auth-config.js`); await page.evaluate((v) => localStorage.setItem('tiletrigger.career', v), JSON.stringify(c.what === 'kills' ? career(2, n) : career(n, 40))); await menu(page); await characters(page); const t = await look(page, c.id); await page.evaluate((id) => document.querySelector(`.char-tile[data-look="${id}"]`).scrollIntoView({ block: 'start' }), c.id); await page.waitForTimeout(500);
+  const s = `${OUT}/tiles/${c.id.slice(5)}-${n}`; await page.locator(`.char-tile[data-look="${c.id}"]`).screenshot({ path: `${s}.png` }); await page.locator('#char-choose').screenshot({ path: `${s}-button.png` }); say(c.name, n, t.locked ? t.says : 'open', t.button); }
+await b.close(); process.exit(0);

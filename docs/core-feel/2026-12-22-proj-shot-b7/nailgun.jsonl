@@ -1,0 +1,17 @@
+{"tickRate":60}
+{"map":"pantry_raid","bots":10,"people":4,"all":false,"event":false,"seed":1,"noises":370,"most":19,"dropped":0,"share":0,"youngestTicks":null,"medianTicks":null,"notNailgun":0,"inEarshot":0}
+{"map":"pantry_raid","bots":10,"people":4,"all":false,"event":true,"seed":1,"noises":3219,"most":48,"dropped":2529,"share":78.6,"youngestTicks":35,"medianTicks":52,"notNailgun":269,"inEarshot":269}
+{"map":"pantry_raid","bots":10,"people":4,"all":false,"event":false,"seed":2,"noises":197,"most":15,"dropped":0,"share":0,"youngestTicks":null,"medianTicks":null,"notNailgun":0,"inEarshot":0}
+{"map":"pantry_raid","bots":10,"people":4,"all":false,"event":true,"seed":2,"noises":3217,"most":48,"dropped":2528,"share":78.6,"youngestTicks":40,"medianTicks":54,"notNailgun":249,"inEarshot":249}
+{"map":"silo_complex","bots":10,"people":4,"all":false,"event":false,"seed":1,"noises":404,"most":27,"dropped":0,"share":0,"youngestTicks":null,"medianTicks":null,"notNailgun":0,"inEarshot":0}
+{"map":"silo_complex","bots":10,"people":4,"all":false,"event":true,"seed":1,"noises":3265,"most":48,"dropped":2495,"share":76.4,"youngestTicks":35,"medianTicks":51,"notNailgun":363,"inEarshot":363}
+{"map":"silo_complex","bots":10,"people":4,"all":false,"event":false,"seed":2,"noises":386,"most":22,"dropped":0,"share":0,"youngestTicks":null,"medianTicks":null,"notNailgun":0,"inEarshot":0}
+{"map":"silo_complex","bots":10,"people":4,"all":false,"event":true,"seed":2,"noises":3345,"most":48,"dropped":2720,"share":81.3,"youngestTicks":35,"medianTicks":50,"notNailgun":456,"inEarshot":456}
+{"map":"pantry_raid","bots":24,"people":0,"all":true,"event":false,"seed":1,"noises":17,"most":6,"dropped":0,"share":0,"youngestTicks":null,"medianTicks":null,"notNailgun":0,"inEarshot":0}
+{"map":"pantry_raid","bots":24,"people":0,"all":true,"event":true,"seed":1,"noises":2969,"most":48,"dropped":1891,"share":63.7,"youngestTicks":30,"medianTicks":47,"notNailgun":21,"inEarshot":21}
+{"map":"pantry_raid","bots":24,"people":0,"all":true,"event":false,"seed":2,"noises":12,"most":6,"dropped":0,"share":0,"youngestTicks":null,"medianTicks":null,"notNailgun":0,"inEarshot":0}
+{"map":"pantry_raid","bots":24,"people":0,"all":true,"event":true,"seed":2,"noises":2834,"most":48,"dropped":1678,"share":59.2,"youngestTicks":33,"medianTicks":50,"notNailgun":3,"inEarshot":3}
+{"map":"silo_complex","bots":24,"people":0,"all":true,"event":false,"seed":1,"noises":19,"most":3,"dropped":0,"share":0,"youngestTicks":null,"medianTicks":null,"notNailgun":0,"inEarshot":0}
+{"map":"silo_complex","bots":24,"people":0,"all":true,"event":true,"seed":1,"noises":2001,"most":48,"dropped":706,"share":35.3,"youngestTicks":31,"medianTicks":48,"notNailgun":6,"inEarshot":6}
+{"map":"silo_complex","bots":24,"people":0,"all":true,"event":false,"seed":2,"noises":22,"most":3,"dropped":0,"share":0,"youngestTicks":null,"medianTicks":null,"notNailgun":0,"inEarshot":0}
+{"map":"silo_complex","bots":24,"people":0,"all":true,"event":true,"seed":2,"noises":2012,"most":48,"dropped":580,"share":28.8,"youngestTicks":32,"medianTicks":50,"notNailgun":2,"inEarshot":2}

@@ -16,9 +16,11 @@ import {
   doorOpener,
   edgeChoiceAt,
   edgeGlassAt,
+  edgeStyleAt,
   entityLabel,
   fitDoor,
   levelName,
+  mirroredWords,
   newScenarioEntity,
   openerFields,
   openerLogicCommand,
@@ -45,6 +47,7 @@ import {
   type MapEdge,
   type MapEntity,
 } from '@tiletrigger/shared';
+import { keyFor } from '../game/keyBindings.ts';
 import type { EditorApp } from './editorApp.ts';
 import { button, row, small, text } from './editorDom.ts';
 
@@ -118,11 +121,11 @@ export function pickMatches(app: EditorApp, pick: WallPick | null): pick is Wall
   return tiles.length === 1 && tiles[0] === pick.tile && !entities.length && !pieces.length;
 }
 
-/** The "Opened by" choices: walking up, pressing E, locked (a rule opens it), and each button on the map. */
+/** The "Opened by" choices: walking up, pressing the Use key, locked (a rule opens it), and each button on the map. */
 function openerSelect(doc: MapDocument, now: DoorOpener, onChange: (o: DoorOpener) => void): HTMLSelectElement {
   const sel = document.createElement('select');
   sel.id = 'ed-wall-door-opens';
-  sel.append(new Option('Walking up to it', 'near'), new Option('Pressing E', 'press'), new Option('Locked (a rule opens it)', 'locked'));
+  sel.append(new Option('Walking up to it', 'near'), new Option(`Pressing ${keyFor('use')}`, 'press'), new Option('Locked (a rule opens it)', 'locked'));
   for (const b of doc.entities) if (b.kind === 'button') sel.append(new Option(`A button: ${entityLabel(doc, b)}`, `button:${b.id}`));
   sel.value = now.kind === 'button' ? `button:${now.button}` : now.kind;
   if (!sel.value) sel.value = 'locked';
@@ -174,11 +177,25 @@ export function wallCardSection(app: EditorApp, pick: WallPick): HTMLElement | n
   return box;
 }
 
+/** A mirrored building's wall: its place, its cover and what it is built as, and why nothing here changes it (the bay inspector says the same of its bays). */
+function mirroredCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, { kind: 'building' }>): boolean {
+  const p = app.placementOf(pick.placement);
+  const style = p?.mirror ? edgeStyleAt(app.doc, pick.edge, pick.level, app.placeLib) : null;
+  if (!p || !style) return false;
+  const name = app.pieceDef(p.piece)?.displayName ?? p.piece;
+  const [mx, mz] = edgeMiddle(pick.edge);
+  const why = small(`${mirroredWords(app.doc, name).replace('the', 'The')}.`);
+  why.id = 'ed-wall-mirrored';
+  const where = `${sideWords(app.doc, mx, mz, pick.edge.side)} · ${levelName(pick.level)} · ${name}`;
+  box.append(...head(where, coverWords(style)), row('Built as', text(style === 'wall' ? 'Wall' : (EDGE_STYLE_LABELS[style as EdgeStyle] ?? style))), why);
+  return true;
+}
+
 function buildingCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, { kind: 'building' }>): boolean {
   const doc = app.doc;
   const lib = app.placeLib;
   const w = wallAt(doc, pick.edge, pick.level, lib);
-  if (!w) return false;
+  if (!w) return mirroredCard(app, box, pick);
   const [mx, mz] = edgeMiddle(w.edge);
   const copies = w.copies > 1 ? ` · a change goes to all ${w.copies} copies` : '';
   // (Named from the building's own bay: its south wall is the south side of its bay, not the north side of the bay outside.)

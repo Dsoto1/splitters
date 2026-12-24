@@ -1,0 +1,136 @@
+# CRADLE-5: the sheets' contents (which raw picture, which label). Writes the spec sheets.py reads.
+#   python3 sheet-spec.py <raw dir> <spec.json>
+import json, sys
+RAW, OUT = sys.argv[1], sys.argv[2]
+R = lambda f: f'{RAW}/{f}'
+ED = [300, 50, 1157, 785]           # MapMaker's 3D view between its panels (1400 x 820 pictures)
+PLAY = [200, 160, 1200, 600]        # the middle of a 1400 x 820 Play test picture
+HOUSE = [330, 205, 940, 615]         # the two-storey house in a2's Play test pictures (the player's pistol left out)
+B3 = [300, 230, 1157, 530]           # the walls in b3's MapMaker pictures
+FOOT = 'CRADLE-5 · 22 Dec 2026 · neutral fixtures on new empty maps · software rendering (SwiftShader), hardware not measured · look D here is the throwaway style proto_g3_j3 on main 104c7b02d (nothing switched on) · raw pictures: scratchpad/cradle5/raw'
+sheets = []
+
+# ---- 1: the kinds of own structure in D (A)
+sheets.append({
+    'name': 'sheet-1-kinds-in-D', 'cols': 3, 'panelWidth': 600,
+    'title': 'Sheet 1 · A: which kinds of own structure take look D (Play test, Medium; MapMaker for the last)',
+    'sub': 'All in the D style. Trim is worked out from building data: a room and a designed structure take it in full, a free-standing Build wall in part, a set piece of blocks not at all.',
+    'panels': [
+        {'file': R('a1-play-room.jpg'), 'crop': PLAY, 'label': '1. Room drawn with the Build tool, 2 × 1 bays', 'note': '48 pieces: 12 frieze, 24 damp, 12 cornice. The same count in MapMaker and in the played map.'},
+        {'file': R('a2-play-house.jpg'), 'crop': HOUSE, 'label': '2. Structure from the Structure Designer, placed from My structures', 'note': 'Two storeys of 2 × 1 bays: 60 pieces (24 frieze, 24 damp, 12 cornice). Its prop came along; the free block drawn in the designer did not.'},
+        {'file': R('a1-play-fixedwall.jpg'), 'crop': PLAY, 'label': '3. Four free blocks saved as a set piece, the copy in D', 'note': '0 pieces. The blocks take the style\'s stone through their role, and nothing else.'},
+        {'file': R('a1-play-freewall-north.jpg'), 'crop': PLAY, 'label': '4. Free-standing Build wall, 8 m: the outline\'s face', 'note': '12 pieces: 4 frieze, 8 damp. The damp foot is on this face only. No cornice, no coping.'},
+        {'file': R('a1-play-freewall-south.jpg'), 'crop': PLAY, 'label': '5. The same wall, its other face', 'note': 'The frieze, and no damp foot.'},
+        {'file': R('a1-all-editor.jpg'), 'crop': [445, 250, 1157, 565], 'label': '6. The fixtures of this run in MapMaker', 'note': 'Middle: the four free blocks (0 pieces) behind the free-standing Build wall (12). Right: a 1 × 1 room (32). Out of view: that room saved with a free block as one piece (19 blocks, 0 pieces).'},
+    ]})
+
+# ---- 2: D on buildings (D)
+sheets.append({
+    'name': 'sheet-2-D-on-buildings', 'cols': 3, 'panelWidth': 600,
+    'title': 'Sheet 2 · D: what a building\'s D follows: the copy\'s Materials, a saved style, a storey\'s own style',
+    'sub': 'Top row: MapMaker, the 2 × 1 room. Bottom row: Play test, the designed structure of two storeys. Counts are trim pieces in MapMaker\'s view; the played map carries the same.',
+    'panels': [
+        {'file': R('a1-room-D-editor.jpg'), 'crop': ED, 'label': '1. The room in D', 'note': '48 pieces: frieze in jade, damp in four shades of the stone, cornice in the trim role (limestone).'},
+        {'file': R('a1-room-D-materials-editor.jpg'), 'crop': ED, 'label': '2. This copy\'s Materials: Stone = red brick, Trim = quay granite', 'note': 'The 24 damp pieces follow Stone, the 12 cornice pieces follow Trim, the 12 frieze pieces stay jade. Still 48.'},
+        {'file': R('a1-room-mystyle-editor.jpg'), 'crop': ED, 'label': '3. After "Save as my style…" on the D room', 'note': '48 → 0. A style of your own holds roles only; the dialog does not say the trim goes. Undo brings the 48 back.'},
+        {'file': R('a2-play-house.jpg'), 'crop': HOUSE, 'label': '4. Both storeys in D', 'note': '60 pieces: 24 frieze, 24 damp, 12 cornice.'},
+        {'file': R('a2-play-upper-plain.jpg'), 'crop': HOUSE, 'label': '5. Level 1 in the plain style (Storey styles row)', 'note': '36: 12 frieze, 24 damp. The upper frieze and the cornice go with the upper storey\'s style.'},
+        {'file': R('a2-play-ground-plain.jpg'), 'crop': HOUSE, 'label': '6. The ground storey in the plain style, level 1 in D', 'note': '24: 12 frieze, 12 cornice. The damp foot belongs to the ground storey\'s style.'},
+    ]})
+
+# ---- 3: finishes on a fixed wall (B), both builds
+WALL = [420, 215, 1120, 600]        # the wall in b1's MapMaker pictures
+PLAYB1 = [200, 240, 1200, 560]
+sheets.append({
+    'name': 'sheet-3-finishes-on-a-fixed-wall', 'cols': 2, 'panelWidth': 760,
+    'title': 'Sheet 3 · B: every way a finish reaches a part of a fixed piece (four blocks saved as "Neutral wall", two copies)',
+    'sub': 'Run on main 104c7b02d and on the lost-edits fix d170c5b58: 41 checks pass on each, no difference in any outcome. A finish is always a whole part: one material on every face of the block.',
+    'panels': [
+        {'file': R('b1-main-paint.jpg'), 'crop': WALL, 'label': '1. Paint, "this surface only", jade band on part 2 of copy 1 (main)', 'note': 'The whole block takes it, foot to top: eight rows of the 0.5 m pattern. Stored on this copy as overrides.paint[1]. (The pointer still rests on the part: it is dimmed by the Paint tool\'s highlight.)'},
+        {'file': R('b1-main-role-style-theme.jpg'), 'crop': WALL, 'label': '2. "Use style role" (Stone) on the piece, then the map\'s theme Imperial Arena (main)', 'note': 'The unpainted parts now follow the theme\'s stone (limestone). The painted part keeps its paint.'},
+        {'file': R('b1-main-all-routes.jpg'), 'crop': WALL, 'label': '3. After every route, copy 1 (main)', 'note': 'This copy\'s Materials: Stone = red brick. Part 3 is an option of the piece ("Band", on here). 0 trim pieces.'},
+        {'file': R('b1-own-fix-all-routes.jpg'), 'crop': WALL, 'label': '4. The same state on the lost-edits fix build', 'note': 'The same picture: every check gave the same outcome and data on both builds.'},
+        {'file': R('b1-main-play.jpg'), 'crop': PLAYB1, 'label': '5. Play test (main): copy 1 left, copy 2 right', 'note': 'Copy 2 has the option off (3 parts, 6 m) and wears the style saved from copy 1 with "Save as my style…": brick, without the jade (paint on a part does not travel).'},
+        {'file': R('b1-own-fix-play.jpg'), 'crop': PLAYB1, 'label': '6. Play test (the fix build)', 'note': 'The same.'},
+    ]})
+
+# ---- 4: the limit: one more copy from the palette (B), both builds
+sheets.append({
+    'name': 'sheet-4-one-more-copy', 'cols': 2, 'panelWidth': 760,
+    'title': 'Sheet 4 · B, the limit of "Use style role" and "Make option": one more copy from My set pieces puts the library\'s older version back',
+    'sub': 'Two copies of "Neutral wall" (plaster); "Use style role" (Stone) on the piece; theme Imperial Arena; then a third copy placed from the palette. The same on main and on the lost-edits fix.',
+    'panels': [
+        {'file': R('b3-main-1-after-use-style-role.jpg'), 'crop': B3, 'label': '1. main 104c7b02d: after "Use style role" and the theme', 'note': 'Both copies follow the theme\'s stone: 4 of 4 parts of the map\'s version carry the role.'},
+        {'file': R('b3-main-2-after-one-more-copy.jpg'), 'crop': B3, 'label': '2. main: after one more copy from the palette', 'note': 'Toast: "Placed Neutral wall; this map\'s copy of it now matches your library\'s". 0 of 4 parts carry the role: all three walls are plaster again. One Undo restores it.'},
+        {'file': R('b3-own-fix-1-after-use-style-role.jpg'), 'crop': B3, 'label': '3. The lost-edits fix d170c5b58: after "Use style role" and the theme', 'note': 'As on main.'},
+        {'file': R('b3-own-fix-2-after-one-more-copy.jpg'), 'crop': B3, 'label': '4. The fix build: after one more copy', 'note': 'As on main: the same toast, 0 of 4 parts.'},
+    ]})
+
+# ---- 5: kit tiles
+sheets.append({
+    'name': 'sheet-5-kit-tiles', 'cols': 2, 'panelWidth': 760,
+    'title': 'Sheet 5 · B on kit tiles: an own set piece of two Jungle kit tiles and a crate (main 104c7b02d)',
+    'sub': 'Temple Terrace (left) and Terrace Stair (right), saved as "Neutral terrace" and placed. Paint, a style and Materials are stored on the copy; the kit\'s carved and mossy stone do not change. 0 trim pieces.',
+    'panels': [
+        {'file': R('b2-main-01-terrace-top-before.png'), 'label': '1. Before any paint (MapMaker)'},
+        {'file': R('b2-main-02-terrace-top-after.png'), 'label': '2. Right after Paint, "this surface only", jade band, clicked on the terrace top', 'note': 'The yellow tint is the Paint tool\'s pointer highlight, not paint: it moves to the next surface pointed at (3). The status line then reads "Your paint: Jade Stepped Band", marked as the layer shown.'},
+        {'file': R('b2-main-04-terrace-side-after.png'), 'label': '3. After the next click, red brick on the south face', 'note': 'The top is as before; the highlight is on the face now. Stored: overrides.paint[0].solids = red brick (top and face share one slot).'},
+        {'file': R('b2-main-13-style-before.png'), 'label': '4. After six paints, the Select tool in hand (no highlight)', 'note': 'Against 1: 8 of 15,750 pixels changed on the terrace top, 0 of 18,375 on the south face, 0 of 30,000 on the stair.'},
+        {'file': R('b2-main-14-style-after.png'), 'label': '5. The copy\'s Style row set to Imperial Arena', 'note': 'Stored as the copy\'s style. Against 1: 4 of 15,750, 0 and 0 pixels. The card has no Materials rows for this piece.'},
+        {'file': R('b2-main-play.jpg'), 'crop': [250, 300, 1010, 590], 'label': '6. Play test: copy A after all of it', 'note': 'Rays at the terrace top, face and base and the stair\'s tread and cheek meet mossy stone and carved stone: the kit\'s own finishes.'},
+    ]})
+
+# ---- 6: the three walls (C), High
+FAR = [280, 180, 840, 510]          # the middle of an 1120 x 660 picture (the fixture 18 m away)
+NAMES = [('D', 'Build tool, in D'), ('Plain', 'Fixed piece, plain'), ('Standin', 'Fixed piece with the stand-in')]
+def row(kind, graphics, stop, what, crop=None):
+    out = []
+    for k, name in NAMES:
+        p = {'file': R(f'c1-{graphics}-{kind}{k}-{stop}.jpg'), 'label': f'{name} · {what}'}
+        if crop: p['crop'] = crop
+        out.append(p)
+    return out
+w = row('wall', 'high', 'near', '6 m, its south face') + row('wall', 'high', 'far', '18 m (the middle of the picture)', FAR) + row('wall', 'high', 'north', '6 m, its north face')
+w[0]['note'] = '4 solid blocks, 12 drawn-only pieces: frieze 3 cm proud, running over the end posts; damp foot fading in three steps from 0.42 to 0.6 m. No cornice on a wall that closes no room.'
+w[1]['note'] = '4 solid blocks, 0 pieces. The copy wears the D style: nothing but its stone.'
+w[2]['note'] = '16 solid blocks (+12), 0 pieces: a foot block with a hard line at 0.6 m, a band block and a coping block, all flush with the wall.'
+w[6]['note'] = 'The wall\'s inner face: the frieze between the posts, no damp foot (the damp goes on the outline\'s face only).'
+w[8]['note'] = 'Blocks are one material all round: foot, band and coping show on this face as well.'
+w += [
+    {'file': R('c1-high-wallD-near-detail.png'), 'label': 'Real D, enlarged 3 times: the band\'s left end, the foot\'s left end', 'note': 'The band stands 3 cm proud and runs over the post. The foot steps from dark to the wall\'s colour between 0.42 and 0.6 m and stands 1.2 cm proud.'},
+    {'file': R('c1-high-wallPlain-near-detail.png'), 'label': 'The plain fixed wall, the same two places', 'note': 'One material, foot to top.'},
+    {'file': R('c1-high-wallStandin-near-detail.png'), 'label': 'The stand-in, enlarged 3 times', 'note': 'The band is flush and ends with the wall. The foot is one shade with a hard line at 0.6 m. The coping takes the wall\'s top 0.5 m.'},
+]
+sheets.append({
+    'name': 'sheet-6-walls-D-and-stand-in', 'cols': 3, 'panelWidth': 600,
+    'title': 'Sheet 6 · C: real D on a Build-tool wall, the same wall as a fixed piece, and the stand-in (8 m long, 4 m tall; Play test, High)',
+    'sub': 'The stand-in is on a neutral copy only, to show why it is no equivalent: it is not a recommendation for any map. The fixed walls have no end posts: they are four plain blocks.',
+    'panels': w})
+
+# ---- 7 and 8: the three rooms (G), High and Low
+for n, graphics, G in [(7, 'high', 'High'), (8, 'low', 'Low')]:
+    r = row('room', graphics, 'near', '6 m') + row('room', graphics, 'far', '18 m (the middle of the picture)', FAR) + row('room', graphics, 'inW', 'inside, looking west') + row('room', graphics, 'inN', 'inside, at the north wall')
+    r[0]['note'] = '20 solid blocks, 40 drawn-only pieces: 10 frieze, 20 damp, 10 cornice.'
+    r[1]['note'] = '20 solid blocks, 0 pieces: the room exploded and saved as a set piece, the copy in D.'
+    r[2]['note'] = '44 solid blocks (+24), 0 pieces.'
+    sheets.append({
+        'name': f'sheet-{n}-rooms-{graphics}', 'cols': 3, 'panelWidth': 600,
+        'title': f'Sheet {n} · G: the Build-tool room in D, the same room as a fixed piece, and the stand-in, outdoors and indoors (Play test, {G})',
+        'sub': 'Rooms of 2 × 1 bays with one bay edge open to the south. The stand-in is on a neutral copy only and is not a recommendation for any map.',
+        'panels': r})
+
+# ---- 9: what the Build tool makes (E)
+sheets.append({
+    'name': 'sheet-9-build-tool-limits', 'cols': 2, 'panelWidth': 760,
+    'title': 'Sheet 9 · E: what the Build tool makes of the shapes hand-made block structures use (all in D)',
+    'sub': 'Free-standing walls on one bay edge with the tool\'s openings; a ceiling on posts, a deck with steps, seats, a room on a plinth; and why a band block is no frieze.',
+    'panels': [
+        {'file': R('e1-walls-row.jpg'), 'crop': [45, 270, 1157, 790], 'label': '1. The Build tool\'s cards, and free-standing walls with its openings (MapMaker)', 'note': '41 cards and no number field: 8 parts, 13 openings, 6 stairs, 6 deck heights, 5 kinds of seats, 3 post looks. Each wall: 4 m of bay edge between two posts, 0.5 m thick, 4 m tall.'},
+        {'file': R('e1-walls-near-1.jpg'), 'crop': [300, 300, 1157, 700], 'label': '2. Arched doorway, window, arched window (MapMaker)', 'note': 'An opening has its kind\'s own size and its place in the bay; none can be resized. The frieze stays over a doorway and a window. The half wall and the railing (not in this picture) take no trim.'},
+        {'file': R('e1-play-arches.jpg'), 'crop': PLAY, 'label': '3. Archway and round arch in D (Play test, Medium)', 'note': 'The archway reaches up into the frieze and leaves a stub of it at each post (4 frieze pieces). The round arch keeps the frieze whole (2), and its ring of stones stands in front of it. The damp foot is cut at both openings (8 pieces each).'},
+        {'file': R('e1-span-deck-plinth.jpg'), 'crop': [300, 140, 1157, 540], 'label': '4. A ceiling on four posts, a deck 1.5 m up with steps, a room on a 0.5 m plinth (MapMaker)', 'note': 'MapMaker\'s level view outlines what belongs to the level above (the ceiling slab, the room\'s roof). Of these only the room takes trim: 52 pieces with its door.'},
+        {'file': R('e1-band-phase.jpg'), 'crop': PLAY, 'label': '5. Three jade band blocks, 2 × 0.5 × 0.5 m, on plaster blocks (Play test, Medium)', 'note': 'A block\'s pattern is laid from the map\'s zero. Left: foot at 3.0 m, start on the 0.5 m grid: whole. Middle: foot at 3.25 m: the tips of one row under the feet of the next. Right: start 0.3 m off the grid: a cut motif at each end. A style\'s frieze is laid from its own foot and start.'},
+    ]})
+
+json.dump({'footer': FOOT, 'sheets': sheets}, open(OUT, 'w'), indent=1)
+print(OUT, [s['name'] for s in sheets])

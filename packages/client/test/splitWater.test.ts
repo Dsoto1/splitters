@@ -67,6 +67,32 @@ describe("High's water in split screen (WS01)", () => {
     expect(eyeOf(h.surface.material)).toBe(0);
   });
 
+  it('the warm-up draws the mirror with no water in view (its programs are built then, not when the water first shows), and only while it runs', () => {
+    const h = harbour();
+    // (Well behind the quay, its back to the basin.)
+    h.one.position.set(-10, 3, -60);
+    h.one.setTarget(new Vector3(-20, 3, -120));
+    views(h, [h.one]);
+    expect(mirrorOf(h.scene)?.refreshRate).toBe(0);
+    const end = h.water.warmDraw();
+    views(h, [h.one]);
+    expect(mirrorOf(h.scene)?.refreshRate).toBe(1);
+    end();
+    views(h, [h.one]);
+    expect(mirrorOf(h.scene)?.refreshRate).toBe(0);
+  });
+
+  it('the warm-up with two views draws no mirror (none of the views shows it), and on Medium there is none', () => {
+    const h = harbour();
+    h.water.warmDraw();
+    views(h, [h.one, h.two]);
+    expect(mirrorOf(h.scene)?.refreshRate).toBe(0);
+    const m = harbour('medium');
+    m.water.warmDraw();
+    views(m, [m.one]);
+    expect(mirrorOf(m.scene)).toBeUndefined();
+  });
+
   it('back to one view: the mirror and the scene depth come back', () => {
     const h = harbour();
     views(h, [h.one, h.two]);
@@ -102,8 +128,18 @@ describe("High's water in split screen (WS01)", () => {
 
   it("the shader skips the mirror and the scene depth when they aren't this view's, and is otherwise unchanged", () => {
     const src = Effect.ShadersStore.ttLiquidFragmentShader!;
-    expect(src).toContain('if (oneEye > 0.5 && sceneZ > 0.0 && sceneZ < 3000.0) depthHere = min(depthHere * 4.0 + 0.5, max(0.0, sceneZ - vViewZ));');
+    expect(src).toContain('if (oneEye > 0.5 && behind && sceneZ < 3000.0) depthHere = min(depthHere * 4.0 + 0.5, max(0.0, sceneZ - vViewZ));');
     expect(src).toMatch(/if \(oneEye > 0\.5\) \{\s*\n\s*vec4 m = texture2D\(mirrorSampler, screen \+ n\.xz \* 0\.035\);\s*\n\s*refl = mix\(refl, m\.rgb, m\.a\);\s*\n\s*\}/);
+  });
+
+  it('a depth read from something in front of the water is not used: neither its depth nor its foam (WATER-EDGE-DOTS)', () => {
+    const src = Effect.ShadersStore.ttLiquidFragmentShader!;
+    // (0 is no depth at all: a swimmer's eye is nearer than 0.3 m to the water, which would take itself for a shore.)
+    expect(src).toContain('bool behind = sceneZ > 0.0 && sceneZ > vViewZ - 0.3;');
+    // (Every place that measures the water by the scene's depth asks first.)
+    const uses = src.split('\n').filter((l) => /^\s*if \(oneEye > 0\.5/.test(l) && !/oneEye > 0\.5\) \{/.test(l));
+    expect(uses).toHaveLength(2);
+    for (const l of uses) expect(l).toContain('&& behind');
   });
 
   it('at Medium nothing changes: no mirror, no scene depth', () => {

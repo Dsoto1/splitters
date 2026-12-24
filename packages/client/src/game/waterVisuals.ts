@@ -27,6 +27,7 @@ import { reduceFlashing } from './reduceFlashing.ts';
 import { inLake, lakeAsBox, lakeOf, pathGeometry, riverDepth, terrainHeightAt, type RiverLine, type LakeFlood, type Liquid, type MapDocument, type TerrainData, type Vec3, type WaterEntity, type WorldBox } from '@tiletrigger/shared';
 import { loadGraphicsQuality, type GraphicsQuality } from './atmosphere.ts';
 import { wholeSceneDepth } from './sceneDepth.ts';
+import { shoreDistances } from './shoreDistance.ts';
 
 /**
  * Better liquids. Water (and swamp, and tinted water) is one small shader:
@@ -50,10 +51,14 @@ import { wholeSceneDepth } from './sceneDepth.ts';
 
 const PI = Math.PI;
 
+/** How far from a shore its foam lies whole, and where it has gone (m). */
+const SHORE_FOAM = [0.5, 2] as const;
+
 Effect.ShadersStore.ttLiquidVertexShader = `
 precision highp float;
 attribute vec3 position;
 attribute float depth;
+attribute float shore;
 #ifdef FALLS
 attribute vec2 uv;
 attribute vec2 fall;
@@ -65,12 +70,14 @@ uniform mat4 view;
 uniform mat4 viewProjection;
 varying vec3 vWorld;
 varying float vDepth;
+varying float vShore;
 varying float vViewZ;
 varying vec4 vClip;
 void main(void) {
   vec4 w = world * vec4(position, 1.0);
   vWorld = w.xyz;
   vDepth = depth;
+  vShore = shore;
 #ifdef FALLS
   vUv = uv;
   vFall = fall;
@@ -84,6 +91,7 @@ Effect.ShadersStore.ttLiquidFragmentShader = `
 precision highp float;
 varying vec3 vWorld;
 varying float vDepth;
+varying float vShore;
 varying float vViewZ;
 varying vec4 vClip;
 uniform vec3 eye;
@@ -145,7 +153,11 @@ void main(void) {
   float depthHere = vDepth;
 #if defined(SCENE_DEPTH) && !defined(EMISSIVE)
   float sceneZ = texture2D(depthSampler, screen).r;
-  if (oneEye > 0.5 && sceneZ > 0.0 && sceneZ < 3000.0) depthHere = min(depthHere * 4.0 + 0.5, max(0.0, sceneZ - vViewZ));
+  // (At the edge of something in front, the depth read is that thing's, nearer than the water: it says nothing about the
+  // water behind it, which took itself for a shore there and foamed in a dotted line, WATER-EDGE-DOTS.)
+  // (0: nothing drawn there.)
+  bool behind = sceneZ > 0.0 && sceneZ > vViewZ - 0.3;
+  if (oneEye > 0.5 && behind && sceneZ < 3000.0) depthHere = min(depthHere * 4.0 + 0.5, max(0.0, sceneZ - vViewZ));
 #endif
 #ifdef EMISSIVE
   // Lava and acid: two layers of noise drifting against each other, a dark crust over glowing seams.
@@ -216,6 +228,16 @@ void main(void) {
   // Soft foam along the shore and round anything standing in the water.
   float shore = 1.0 - smoothstep(0.0, foamWidth, depthHere);
   float lace = texture2D(waveSampler, vWorld.xz * 0.45 + vec2(time * 0.03, -time * 0.02)).a;
+  // Only near a shore: a wide sheet of shallow water was foam from edge to edge (SHALLOW-WHITE).
+  float near = 1.0 - smoothstep(${SHORE_FOAM[0].toFixed(1)}, ${SHORE_FOAM[1].toFixed(1)}, vShore);
+#ifdef SCENE_DEPTH
+  // (Away from one, round what stands in it, a post or a wader: much less water behind this point than its bed is deep.)
+  if (oneEye > 0.5 && near < 1.0 && behind) {
+    float bed = vDepth * vViewZ / max(eye.y - vWorld.y, 0.05);
+    near = max(near, 1.0 - smoothstep(0.2, 0.5, max(0.0, sceneZ - vViewZ) / max(bed, 0.01)));
+  }
+#endif
+  shore *= near;
   float foam = shore * smoothstep(0.55, 0.8, lace + shore * 0.45 + 0.1 * sin(time * 1.3 + vWorld.x * 0.7));
   col = mix(col, vec3(0.92, 0.95, 0.96) * ambient, foam);
   alpha = max(alpha, foam * 0.92);
@@ -268,6 +290,8 @@ export class WaterVisuals {
   private readonly eyeMaterials = new Set<ShaderMaterial>();
   /** One view drawn (false: split screen, setCameras). */
   private oneView = true;
+  /** The loading gate's warm-up is running (warmDraw). */
+  private warming = false;
   private depth: DepthRenderer | null = null;
   /** The bodies drawn with the scene depth, and how far round each the depth matters (m). */
   private readonly bodies: { mesh: Mesh; below: number; above: number; side: number }[] = [];
@@ -366,6 +390,8 @@ export class WaterVisuals {
       return mesh;
     }
     mesh.setVerticesData('depth', depths, false, 1);
+    // (A river's banks are never far: its foam goes by its depth alone.)
+    mesh.setVerticesData('shore', depths.map(() => 0), false, 1);
     if (r.falls.length) mesh.setVerticesData('fall', falls, false, 2);
     // Downstream: from its first point to its last.
     const a = g.samples[0]!, b = g.samples[g.samples.length - 1]!;
@@ -453,6 +479,7 @@ export class WaterVisuals {
     vd.normals = normals;
     vd.applyToMesh(mesh);
     mesh.setVerticesData('depth', depths, false, 1);
+    mesh.setVerticesData('shore', shoreDistances(depths, nx + 1, nz + 1, w / nx, d / nz, SURFACE[e.liquid].foam), false, 1);
     mesh.isPickable = false;
     const material = this.material(e.liquid, color, top, w * d);
     mesh.material = material;
@@ -510,7 +537,7 @@ export class WaterVisuals {
     const defines = [...(emissive ? ['#define EMISSIVE'] : []), ...(sky ? ['#define SKY'] : []), ...(mirror ? ['#define MIRROR'] : []), ...(sceneDepth ? ['#define SCENE_DEPTH'] : []), ...(river?.falls ? ['#define FALLS'] : [])];
     const samplers = ['waveSampler', ...(sky ? ['skySampler'] : []), ...(mirror ? ['mirrorSampler'] : []), ...(sceneDepth ? ['depthSampler'] : [])];
     const m = new ShaderMaterial(`liquid_${liquid}_${this.materials.length}`, this.scene, { vertex: 'ttLiquid', fragment: 'ttLiquid' }, {
-      attributes: ['position', 'depth', ...(river?.falls ? ['uv', 'fall'] : [])],
+      attributes: ['position', 'depth', 'shore', ...(river?.falls ? ['uv', 'fall'] : [])],
       uniforms: ['world', 'view', 'viewProjection', 'eye', 'time', 'shallowColor', 'deepColor', 'sunDir', 'sunColor', 'ambient', 'horizon', 'clarity', 'reflectivity', 'flow', 'flowDir', 'waveScale', 'foamWidth', 'alphaMax', 'glow', 'fog', 'fogColor', 'toneMap', 'skyLevel', 'falls', ...(mirror || sceneDepth ? ['oneEye'] : [])],
       samplers,
       defines,
@@ -653,11 +680,24 @@ export class WaterVisuals {
       this.scene.onBeforeRenderObservable.add(() => {
         const cams = this.scene.activeCameras?.length ? this.scene.activeCameras : this.scene.activeCamera ? [this.scene.activeCamera] : [];
         const users = this.bodies.filter((b) => this.mirrorMaterials.has(b.mesh.material as ShaderMaterial)).map((b) => b.mesh);
-        const want = this.oneView && waterInView(users, cams) ? 1 : 0;
+        const want = this.oneView && (this.warming || waterInView(users, cams)) ? 1 : 0;
         if (mirror.refreshRate !== want) mirror.refreshRate = want;
       }) as Observer<unknown>,
     );
     return mirror;
+  }
+
+  /**
+   * The loading gate's warm-up (GameView.prewarm): the mirror is drawn while it runs, whether its water is in view or
+   * not. What it draws (the level, the backdrop) is drawn mirrored and clipped at the water, with programs of its own:
+   * a match that started with no water in view built them all in the frame the water first showed. Only on High, with
+   * still water big enough for a mirror (mirrorFor), and one view: with more, no view shows it and it isn't drawn.
+   */
+  warmDraw(): () => void {
+    this.warming = true;
+    return () => {
+      this.warming = false;
+    };
   }
 
   /** High quality: the camera-space depth the height fog uses (shared with it when the map has mist). */

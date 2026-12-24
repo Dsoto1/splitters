@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CORE_PROPS, DEFAULT_METAL, GROUND_MATERIALS, SCENARIO_PALETTE, STYLE_PACKS, coreCatalog, groundThemes, coreMaterials, coreThemes, getStylePack } from '@tiletrigger/shared';
 import { matchScore, searchFields } from '../src/editor/paletteSearch.ts';
-import { PROP_GROUPS, atlasGroup, isDoorLeaf, pictureKeys, propGroup, rankedOrder, scenarioGroup, themeGroundOrder, themePaintList, themeRank, themeStylePacks } from '../src/editor/paletteCatalog.ts';
+import { PROP_GROUPS, atlasGroup, isDoorLeaf, offeredProps, pictureKeys, propGroup, rankedOrder, scenarioGroup, themeGroundOrder, themePaintList, themeRank, themeStylePacks } from '../src/editor/paletteCatalog.ts';
 import { atlasManifest, type AtlasIndex } from '../src/editor/paletteAtlas.ts';
 
 const rank = (query: string, names: [string, string?, string?][]) =>
@@ -43,10 +43,12 @@ describe('palette search', () => {
 });
 
 describe('palette organisation', () => {
-  it('puts every prop in a theme group, Nature or Vehicles', () => {
-    expect(CORE_PROPS.filter((p) => propGroup(p) === 'other').map((p) => p.category)).toEqual([]);
+  it('puts every prop it offers in a theme group, Nature or Vehicles, and has no heading without a piece', () => {
+    const offered = offeredProps();
+    expect(offered.filter(([, props]) => propGroup(props[0]!) === 'other').map(([category]) => category)).toEqual([]);
     const listed = PROP_GROUPS.flatMap((g) => g.categories as readonly string[]);
     expect(new Set(listed).size).toBe(listed.length);
+    expect(listed.filter((c) => !offered.some(([category]) => category === c))).toEqual([]);
   });
 
   it('sorts scenario pieces into tabs', () => {

@@ -1,0 +1,90 @@
+// PROTO ART02-G3 (g3-rooms, 22 Dec 2026; evidence only, never part of the suite): the trim boxes each house of the
+// throwaway picture map maps/art02_g3.json gets, by kind, from the shared code itself: editor/buildingTrim.ts
+// buildingTrim (the kinds), map/setPieces.ts setPieceTrim (a copy's boxes) and the map as played (its setPieceTrim).
+//   G3_COUNTS_OUT=<file.json> npx vitest run --config tools/proto/art02-g3-counts.vitest.config.ts
+import { expect, test } from 'vitest';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { builtInSetPieces, buildingTrim, deriveBuilding, loadMap, mapAsPlayed, mapTimeOfDay, presetDirection, setPieceTrim, SKIES, sunAt, TRIM, type MapDocument, type TrimKind, type WorldBox } from '../../packages/shared/src/index.ts';
+const ROOT = new URL('../../', import.meta.url).pathname;
+const r3 = (v: number) => Math.round(v * 1000) / 1000;
+test('trim boxes by kind, for each house of the ART02-G3 picture map', () => {
+  const lib = builtInSetPieces();
+  const json = JSON.parse(readFileSync(`${ROOT}maps/art02_g3.json`, 'utf8'));
+  // The map as made (MapMaker's reading: the placements kept), and as a match plays it (expanded, its trim carried).
+  const made = loadMap(json, undefined, { forEditing: true });
+  const asPlayed = loadMap(json);
+  if (!made.ok || !asPlayed.ok) throw new Error(JSON.stringify([made, asPlayed]).slice(0, 2000));
+  const doc = made.map as MapDocument;
+  const houses: Record<string, unknown> = {};
+  let sum = 0;
+  for (const p of doc.setPieces!) {
+    const def = doc.setPieceDefs!.find((d) => d.id === p.piece)!;
+    const pack = lib.packs.get(p.pack!)!;
+    const trim = pack.building?.trim;
+    const b = def.building!;
+    const d = deriveBuilding(b);
+    const pieces = buildingTrim(b, d, () => trim);
+    // The outline in the piece's frame, from the wall blocks (an outline wall's outer face is on the line).
+    const walls = d.parts.filter((q, i) => q.kind === 'block' && (d.rules[i] === 'wall' || d.rules[i] === 'opening')) as { position: number[]; size: number[] }[];
+    const x0 = Math.min(...walls.map((w) => w.position[0]! - w.size[0]! / 2)), x1 = Math.max(...walls.map((w) => w.position[0]! + w.size[0]! / 2));
+    const z0 = Math.min(...walls.map((w) => w.position[2]! - w.size[2]! / 2)), z1 = Math.max(...walls.map((w) => w.position[2]! + w.size[2]! / 2));
+    const kinds: Partial<Record<TrimKind, number>> = {};
+    const detail: Record<string, { boxes: number; metres: number }> = {};
+    for (const t of pieces) {
+      kinds[t.kind] = (kinds[t.kind] ?? 0) + 1;
+      const [x, , z] = t.block.position;
+      const [w, , dd] = t.block.size;
+      // Outside: the box reaches past the outline (it stands proud of the outer face); inside: it lies wholly within.
+      const outside = x - w / 2 < x0 - 1e-6 || x + w / 2 > x1 + 1e-6 || z - dd / 2 < z0 - 1e-6 || z + dd / 2 > z1 + 1e-6;
+      const key = t.kind === 'frieze' ? `frieze ${outside ? 'outside' : 'inside'}` : t.kind;
+      const e = (detail[key] ??= { boxes: 0, metres: 0 });
+      e.boxes++;
+      e.metres = r3(e.metres + Math.max(w, dd));
+    }
+    const placed: WorldBox[] = setPieceTrim(p, def, doc.classicStructure.theme, lib);
+    expect(placed.length).toBe(pieces.length);
+    sum += placed.length;
+    // The house's own parts (the first house only: all are the same building), by rule: where each is and what it is made of.
+    if (!Object.keys(houses).length) {
+      (houses as Record<string, unknown>)._parts = d.parts.map((q, i) => ({ rule: d.rules[i], kind: q.kind, position: (q as { position?: number[] }).position, size: (q as { size?: number[] }).size, material: (q as { material?: unknown }).material, style: (q as { style?: string }).style, doorways: (q as { doorways?: unknown }).doorways }));
+    }
+    // Look D's boxes one by one (the first D house: all are the same building), in the piece's frame: kind, middle of the base, size.
+    if (p.pack === 'proto_g3_j3') (houses as Record<string, unknown>)._trimBoxesOfLookD = pieces.map((t) => ({ kind: t.kind, position: t.block.position.map(r3), size: t.block.size.map(r3), material: (t.block as { material?: unknown }).material }));
+    houses[p.pack!.replace('proto_g3_', '')] = {
+      style: p.pack, displayName: pack.displayName, trim: trim ?? {}, stone: pack.roles.stone, roof: pack.roles.roof, trimRole: pack.roles.trim,
+      parts: d.parts.length, outline: [r3(x0), r3(z0), r3(x1), r3(z1)], boxes: pieces.length, kinds, detail,
+    };
+  }
+  const played = asPlayed.map as MapDocument & { setPieceTrim?: WorldBox[] };
+  expect(played.setPieceTrim?.length ?? 0).toBe(sum);
+  expect((mapAsPlayed(doc, lib) as typeof played).setPieceTrim?.length ?? 0).toBe(sum);
+  const skyId = (doc.backdrop as { sky: string }).sky;
+  const sky = SKIES.get(skyId)!;
+  // The sun, two ways: the sky's own fixed light (what a map without `timeOfDay` plays at), and the map's hour.
+  const facts = (dir: readonly number[], light: unknown) => {
+    const len = Math.hypot(...dir);
+    return {
+      light, travels: dir.map((v) => r3(v / len)), elevationDeg: r3((Math.asin(-dir[1]! / len) * 180) / Math.PI),
+      // Where the light comes from, as a compass bearing (0 north = +z, 90 east = +x).
+      fromBearingDeg: r3(((Math.atan2(-dir[0]!, -dir[2]!) * 180) / Math.PI + 360) % 360),
+      // A wall is lit from outside when the light travels against its outward normal; the angle is the sun's over the wall's face.
+      litWalls: { south: dir[2]! > 0, east: dir[0]! < 0, north: dir[2]! < 0, west: dir[0]! > 0 },
+      grazingDeg: { south: r3((Math.asin(dir[2]! / len) * 180) / Math.PI), east: r3((Math.asin(-dir[0]! / len) * 180) / Math.PI), north: r3((Math.asin(-dir[2]! / len) * 180) / Math.PI), west: r3((Math.asin(dir[0]! / len) * 180) / Math.PI) },
+    };
+  };
+  const hour = (doc as { timeOfDay?: number }).timeOfDay;
+  const at = hour === undefined ? undefined : sunAt(hour, skyId);
+  const out = {
+    map: 'maps/art02_g3.json (throwaway)', format: (doc as unknown as { formatVersion: number }).formatVersion, playedTrimBoxes: sum,
+    TRIM: { frieze: TRIM.frieze, damp: TRIM.damp, cornice: TRIM.cornice },
+    sun: {
+      sky: skyId, mapTimeOfDay: hour ?? null, mapDayCycle: (doc as { dayCycle?: number }).dayCycle ?? null,
+      'what mapTimeOfDay() gives a map without an hour': mapTimeOfDay({} as never, skyId) ?? null,
+      'no hour (the sky\'s own fixed light)': facts(presetDirection(sky), sky.light),
+      ...(at ? { [`hour ${hour} (this map, and lane B\'s)`]: { ...facts(at.direction, at.sky.light), night: at.night, from: at.from, to: at.to } } : {}),
+    },
+    houses,
+  };
+  if (process.env.G3_COUNTS_OUT) writeFileSync(process.env.G3_COUNTS_OUT, JSON.stringify(out, null, 1) + '\n');
+  console.log(JSON.stringify(out, null, 1));
+});

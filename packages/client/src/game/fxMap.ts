@@ -53,6 +53,9 @@ export interface ImpactStyle {
 
 const muzzle = FX_MAP.muzzle as Record<string, { effect: string; scale: number }>;
 
+/** A gun set to no muzzle flash (`view.muzzle` is `none`: a bow, a taser): not the pack's, not the plain star, no light. */
+export const noMuzzleFlash = (def: WeaponDefinition): boolean => def.view.muzzle?.effect === 'none';
+
 /** The muzzle flash of a weapon (an effect of muzzle_flash.json and its size), or none (melee, beams, the railgun, a weapon whose `view.muzzle` is `none`: the Crossbow). */
 export function muzzleEffectFor(def: WeaponDefinition): { id: string; scale: number } | null {
   if (def.kind === 'melee' || def.view.beam || def.id === 'core.railgun') return null;

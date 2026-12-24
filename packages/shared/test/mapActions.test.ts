@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { applyBrush, buildMapGeometry, coreCatalog, ENTITY_ROWS, GROUND_MATERIALS, isCoveredTile, loadMap, MapActions, MapPath, newMapDocument, newTerrain, pathGeometry, presetTiles, terrainHeightAt, type MapDocument, type MapStep, type TerrainData } from '../src/index.ts';
+import { applyBrush, buildMapGeometry, coreCatalog, ENTITY_ROWS, GROUND_MATERIALS, isCoveredTile, LEGACY_PACK_PROPS, loadMap, MapActions, MapPath, newMapDocument, newTerrain, pathGeometry, presetTiles, terrainHeightAt, type MapDocument, type MapStep, type TerrainData } from '../src/index.ts';
 import { stepChanges, type StepChanges } from './stepChanges.ts';
 
 const FIX = join(__dirname, 'fixtures/steps');
@@ -234,8 +234,21 @@ describe('MapActions', () => {
     const m = new MapActions(blank());
     m.placeSetPiece('setpiece.chapel_aisle', 10, 10, 0);
     expect(() => m.placeSetPiece('setpiece.chapel_aisle', 10, 10, 0)).toThrow(/overlaps/);
+    // (In MapMaker's own sentence, refusalWords: not "Can't no wall: …".)
+    expect(() => m.wall([{ bay: [3, 3], side: 'N' }], 0, 'none')).toThrow(/^No wall: nothing changed\. \S/);
     expect(() => m.step({ op: 'explode' })).toThrow(/unknown step op "explode"/);
     expect(() => m.step({ op: 'option', find: { piece: 'setpiece.chapel_aisle', at: [9, 9, 0] }, name: 'form', value: 'enclosed' })).toThrow(/nothing matches/);
+  });
+
+  it('puts down no new piece of the two old asset packs; one the map has can still be moved, turned and scaled', () => {
+    const m = new MapActions(blank());
+    for (const id of LEGACY_PACK_PROPS) expect(() => m.placeProp(id, 60, 60), id).toThrow(/old asset pack/);
+    expect(() => m.step({ op: 'place', pick: 'prop:prop.hm_oven', x: 60, z: 60 })).toThrow('Oven (prop.hm_oven) comes from an old asset pack we no longer build with: take a piece of ours (maps that have one keep it)');
+    expect(m.history).toEqual([]);
+    const map = blank();
+    const had = new MapActions({ ...map, entities: [...map.entities, { id: 'oven', kind: 'prop', model: 'prop.hm_oven', position: [60, 0, 60], yaw: 0, scale: 1, solid: true, tint: null }] });
+    had.step({ op: 'move', id: 'oven', to: [62, null, 61], facing: 90, fields: { Scale: 1.5 } });
+    expect(had.doc.entities.find((e) => e.id === 'oven')).toMatchObject({ model: 'prop.hm_oven', position: [62, 0, 61], scale: 1.5 });
   });
 
   it('sets an option as the inspector does: the first choice is the default, left unset', () => {
@@ -265,6 +278,69 @@ describe('MapActions', () => {
     m.step({ op: 'preset', tile: 'core.corner', x: 4, y: -6 });
     expect(m.doc.classicStructure.tiles.length).toBe(before);
     expect(m.doc.setPieces!.length).toBe(2);
+  });
+
+  describe('a building’s card: its name, its style and materials, its height, how the ground meets it', () => {
+    const find = { piece: 'local.building_1', at: [10, 10, 0] as const };
+    /** A blank map with ground and one room of two by two bays on it: the building `find` names. */
+    const built = (): MapActions => {
+      const m = onGround();
+      m.step({ op: 'room', rect: [21, 21, 22, 22] });
+      return m;
+    };
+    const card = (doc: MapDocument) => {
+      const def = doc.setPieceDefs!.find((d) => d.id === find.piece)!;
+      const p = doc.setPieces!.find((q) => q.piece === find.piece)!;
+      return { name: def.displayName, building: def.building, height: p.z * 4 + (p.lift ?? 0), seat: p.seat, ground: p.ground };
+    };
+    const inLists = (file: string) => JSON.parse(readFileSync(join(FIX, file), 'utf8')) as { steps: MapStep[]; expect: ReturnType<typeof card>; cases: { name: string; steps?: MapStep[]; step: MapStep; refusal: string }[] };
+
+    it('a clean list: each step does it, and the map saved and opened again holds the same', () => {
+      const { steps, expect: want } = inLists('building-card.json');
+      const m = onGround();
+      m.runSteps(steps);
+      expect(card(m.doc)).toMatchObject(want);
+      const now = new Date(1);
+      const saved = m.exportJson(now);
+      const again = open(saved);
+      expect(card(again)).toEqual(card(m.doc));
+      expect(JSON.parse(new MapActions(again).exportJson(now))).toEqual(JSON.parse(saved));
+    });
+
+    it('snapped, it sits on the ground under it and goes with it; at a height of its own it stays', () => {
+      const m = onGround(newTerrain(64, 2, [84, 84]));
+      // (Two bays by two, 80 to 88 either way, on the foot of a hill.)
+      m.step({ op: 'raise', points: [[84, 100]], radius: 26, hold: 700, strength: 0.6 });
+      m.step({ op: 'room', rect: [21, 21, 22, 22] });
+      const ground = () => [[80, 80], [88, 80], [80, 88], [88, 88]].map(([x, z]) => terrainHeightAt(m.doc.terrain!, x!, z!)!);
+      const mean = () => ground().reduce((a, b) => a + b) / 4;
+      const height = () => card(m.doc).height;
+      expect(height()).toBe(0);
+      m.step({ op: 'seat', find, at: 'average' });
+      expect(Math.abs(height() - mean())).toBeLessThan(0.03);
+      m.step({ op: 'seat', find, at: 'lowest' });
+      expect(Math.abs(height() - Math.min(...ground()))).toBeLessThan(0.03);
+      expect(mean() - height()).toBeGreaterThan(0.4);
+      // The hill grows: the building rises with its ground.
+      const was = height();
+      m.step({ op: 'raise', points: [[84, 84]], radius: 20, hold: 700, strength: 0.6 });
+      expect(height()).toBeGreaterThan(was + 1);
+      expect(Math.abs(height() - Math.min(...ground()))).toBeLessThan(0.03);
+      m.step({ op: 'seat', find, at: 'free' });
+      const own = height();
+      m.step({ op: 'raise', points: [[84, 84]], radius: 20, hold: 700, strength: 0.6 });
+      expect(height()).toBe(own);
+    });
+
+    for (const c of inLists('building-card-refused.json').cases) {
+      it(`refused, the map untouched: ${c.name}`, () => {
+        const m = built();
+        for (const s of c.steps ?? []) m.step(s);
+        const before = JSON.stringify(m.doc);
+        expect(() => m.step(c.step)).toThrow(c.refusal);
+        expect(JSON.stringify(m.doc)).toBe(before);
+      });
+    }
   });
 
   it('sets map properties picked by their field (Ambience, Indoors)', () => {

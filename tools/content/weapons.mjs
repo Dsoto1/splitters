@@ -68,7 +68,7 @@ export function schemas(root = ROOT, families = []) {
     'cluster?': obj({ count: int, speed: num, spec: lazy(() => projectile) }),
     'walker?': obj({ speed: num }), 'retrievable?': bool, 'heal?': num,
     'airstrike?': obj({ count: int, spacing: num, height: num, bomb: lazy(() => projectile) }),
-    'cover?': obj({ half: vec3, health: num }), 'ammoBox?': bool, 'disc?': obj({ push: num, lift: num, 'split?': bool }),
+    'cover?': obj({ half: vec3, health: num, 'each?': num }), 'ammoBox?': bool, 'disc?': obj({ push: num, lift: num, 'split?': bool }),
   });
   const kick = { pitch: arr(num, 1), yaw: arr(num), variance: num, delay: int, settle: num, rate: num, visual: num };
   const accuracy = { base: num, move: num, air: num, perShot: num, tight: int, max: num, recovery: num, ads: num, adsTicks: int };

@@ -166,6 +166,15 @@ node's extras (the cabin kit), normalised with the model. `scale` instead of
 modelled as one sheet isn't there from behind. `backs` names the materials whose faces get a copy turned the other way
 round (tools/content/backs.mjs), lit as the side it is; collision, material and draws stay as they were.
 
+**Faces that have no place in the game (a prop from a `convert` pack).** A CC0 model may still carry a real maker's
+name, and CC0 covers the model, not the name. Lettering that is faces of its own (not paint: that is `paintOut`) goes
+with `leaveOut` (tools/content/leave-out.mjs): `{ "part", "box", "what" }`, the download's object the faces belong to,
+the box they lie in (same frame as `cut`), and what they are, for the provenance. Whole faces go, of that part only, so
+the sheet behind stays closed. It works on a prop kept as built too: no download needed. Collision taken from the
+model (`voxel`) can come out a little different without them; the parked pickup, whose tailgate had such a name until
+23 December 2026, keeps the boxes it had (`collide: "boxes"`), so nothing in play changed. Look at a new pack's models
+from all sides for names and logos before it goes in.
+
 **Normal maps (shape kept past the cut).** The cut mesh alone shades as flat,
 lumpy facets: the download's 10k–1.8M triangles become a few thousand. So
 `bakeNormals` (meshy-mesh.mjs) bakes a tangent-space normal map onto the cut
@@ -1035,6 +1044,22 @@ barrels and boxes first; fences and walls, then containers, come next.
   official map; the pieces whose class is changed on purpose are its `REMATERIALLED` list: the iron fences, the wooden
   furniture and cabinets, the sofas, the beds, the bin, the white goods, the warning sign and the shop freezers). The retired props' files stay in the build until no official map places them (MapMaker's Replace all)
   and no alias needs them.
+  **A match's map is the exception** (ALIAS-ON-JOIN, 2026-12-23): a joining player's page takes the pieces and the
+  ground its host plays (`mapAsSent` in shared/src/map/validate.ts, `packages/shared/test/sentMap.test.ts`). The host
+  may run an older build, whose players and rounds are stopped by the old piece. So a retired piece's files also stay
+  as long as a host that still plays it may be joined, and a new alias comes one release after its family.
+  **Before an old id points at a new piece**, measure the two: `node --experimental-transform-types --no-warnings
+  tools/content/compare-pieces.mts <old id> <new id>[#variant][@scale] […]` compares, by the match's own rules, the
+  ground each takes, the bots' ground round it, what bots see past, what shots strike and what stops a round, and says
+  what is over a limit (0.1 m² of ground, 10 % of the shots that struck the old piece or 25 % from its worst side, an
+  opening of 12 cm that wasn't there, 15 % of the area that stops a rifle, another material). A limit is a flag, not a
+  verdict: the reason goes beside the swap, and the ways round the piece, its material and its cover are looked at on
+  the maps it stands on all the same. The 77 pieces replaced so far, with their flags:
+  [coordination/2026-12-23-replaced-pieces.md](coordination/2026-12-23-replaced-pieces.md).
+  **The next vehicle that goes** follows the same rule: its old data (`content/vehicles/<id>.json`, its model) stays
+  in the build for one release after the swap, and as long as this build has it, `mapAsSent` leaves that vehicle on a
+  match's map as the host sent it. Only a vehicle this build has none of any more becomes its replacement there, as the
+  Go-Kart, the Ice Cream Truck and the Buggy do today.
 - **Adding a family:** an entry in its type file (or a new type file and generator kind in `KINDS`), a budget for its
   kind, run the build, add it to the content test's family list, look at it in the lineup
   (`node tools/content/prop-lineup.mjs` with `ONLY=`, or `window.__lineup.show(['kit.crate.wood#2'], 'eye')`). A change
@@ -2035,13 +2060,22 @@ read by `tools/content/props-manifest.mjs` for every tool:
   next prop with one, those props sit there instead (how a pack's trees sit with the other packs'
   trees). Orders in a file only go up. A new pack takes a number above the highest in use; two
   branches picking the same number still give one order (by pack id) and no merge conflict.
+- **Its front.** A piece faces +z (`yaw` turns it there), and MapMaker's palette pictures it from there, a little from
+  the left and from above. A piece that stands on maps already isn't turned any more: where its front, or what it is
+  known by (a roof's boards, a stair's steps, a dish), stands at −z, `"pictured": "back"` has it pictured from that side.
+  A kit family takes the same word (`content/kitprops/<type>.json`). Look at the new pictures.
+- **Whose it is.** Nothing by Kenney or Quaternius, CC0 or not (owner, 2026-12-22): `content:check` looks up who made
+  every shipped file and refuses a new one of theirs by its maker's name ("Who made it", below). A gap gets a modular
+  piece of our own.
 - **Build.** Add the sources (`assets-src/<pack>/` with `License.txt`, or a `download` folder), then
   `pnpm content:rebuild`. Commit the pack file, the built GLBs and what the rebuild wrote.
 
 **`pnpm content:rebuild`** (`tools/content/rebuild.mjs`) rebuilds every generated content file in
 order, deterministically (run twice, the second run changes nothing): settle and format the lock
-files (`tools/content/lockfile.mjs`) → `prepare-props.mjs` and `character-manifests.mjs` (the prop
-and character tables; packs from downloads kept as built) → the palette atlas offline, and only when
+files (`tools/content/lockfile.mjs`) → the tables, from `prepare-props.mjs` and `character-manifests.mjs`
+(the prop and character tables; packs from downloads kept as built) to the set pieces, which come after
+every table their check reads (so a new model and the piece that uses it can come in one change;
+`tools/content/test/rebuild-order.test.mjs`) → the palette atlas offline, and only when
 a picture is missing `pnpm build`, `vite preview` on a free port (never 4173, 4391 or 4567; stopped by
 its PID) and the atlas tool rendering against it → `content:build` (provenance) → `content:check`.
 
@@ -2056,6 +2090,36 @@ still conflict: the same pack file edited on both sides, the same built GLB rebu
 (binary: pick one and rebuild the other), and an entry one side removed inside a conflicting part of
 a lock (it comes back from the other side: the props lock is rewritten anyway; for the others
 `content:check` names the missing file).
+
+### Who made it
+
+No Kenney or Quaternius pieces any more, in the whole game (owner, 2026-12-22): a gap gets a modular piece of our own.
+Saved maps and the game itself still use the ones that ship, so `content/legacy-packs.json` lists every shipped file by
+the two, by pack: 695 on 2026-12-23 (544 props, 50 character files, 46 weapon, vehicle, turret and projectile models,
+37 sounds, 6 creatures, 6 city and 6 Neon files).
+
+- **The rule** (`tools/content/legacy-packs.mjs`, part of the content check): a shipped file by either that isn't on the
+  list fails, and so does an entry whose file no longer ships. The two names are looked for, in any case, in every field
+  of the file's provenance line and of its pack's record (`content/props/<pack>.json`, `models.json`, `sounds.json`,
+  `packs.json` …), and in its licence's text, so a second creator field or a renamed pack doesn't get past it.
+- **The list only shrinks.** When a file goes, take its line off, lower the count in
+  `tools/content/test/legacy-packs.test.mjs` and run `pnpm content:rebuild`. Only the owner may add to it.
+- **Nobody places one anew.** The 544 props have no card in MapMaker's palette, so its searches, favourites and recent
+  pieces don't bring one back; the inspector's Model list and "Replace all" don't offer one, and a step list run without
+  the browser stops at one with the reason (`MapActions.placeProp`). They read the list through the table it writes,
+  `packages/shared/src/content/legacyPacks.generated.ts` (`RETIRED_PROPS`, `editor/paletteCatalog.ts`). A map that has one
+  opens, draws, plays, saves and copies it as before.
+- **Known exceptions, until a piece of ours stands in the old one's place.** An old piece still gets onto a map anew by
+  - 14 stock set pieces that hold some, placed whole or taken apart with "Explode to tiles": Concrete Frame, Crossroads
+    Plaza, Dorm Bay End (as a washroom), Dorm Corner Bay, Dorm Entry Bay, Dorm Office Bay, Gym Front, Hall Centre,
+    Loading Dock, Pool Locker Wing, Power Core Hall, Reactor Room, Refectory Bay and Server Vault. What each holds is
+    listed in `packages/client/test/retiredProps.test.ts`, which fails when another set piece names one;
+  - copying, pasting or duplicating what a map has already, and a player's own saved set piece that holds some
+    (`packages/shared/test/legacyPieces.test.ts`).
+- Quaternius's own licence (QAL, the Bestiary creatures) is accepted only for creatures on the list.
+
+`node tools/content/build.mjs --check --files` checks the shipped files alone (who made each, its licence, size and
+budget) in a few seconds, without the data tables' own checks.
 
 ## 5. In-house tools to build
 

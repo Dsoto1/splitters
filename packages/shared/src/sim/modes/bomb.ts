@@ -3,8 +3,10 @@ import { horizontalDistance, type Vec3, hypot } from '../../math.ts';
 import { BOMB_CARRIED, BOMB_DEFUSED, BOMB_DROPPED, BOMB_EXPLODED, BOMB_PLANTED, type ModeSnapshot } from '../../protocol.ts';
 import { TICK_RATE } from '../constants.ts';
 import type { Combatant } from '../match.ts';
+import { BUTTON_CROUCH, BUTTON_JUMP, BUTTON_PRONE, BUTTON_SPRINT, type PlayerInput } from '../movement.ts';
+import { GuardPosts } from './guardPosts.ts';
 import { attackIndexIn } from './sides.ts';
-import { respawnEveryone } from './roundStart.ts';
+import { LAST_ROUND_TEXT, respawnEveryone, roundSecondsLeft } from './roundStart.ts';
 import { teamHome, type BotGoal, type BotTripSpec, type ModeHost, type ModeLogic } from './types.ts';
 
 /** Seconds to plant (attackers, inside a site) and to defuse (defenders, at the bomb). */
@@ -20,6 +22,8 @@ const PICKUP_RADIUS = 1.3;
 const DEFUSE_RADIUS = 1.6;
 /** Moving further than this from where you started cancels a plant or defuse. */
 const STEADY = 0.6;
+/** Bots within this of the bomb while one of their side defuses it. */
+const COVER_RADIUS = 6;
 const BLAST = { radius: 14, damage: 400 };
 
 interface Action {
@@ -45,6 +49,12 @@ export class BombMode implements ModeLogic {
   private readonly wins = new Map<string, number>();
   private restartAt: number | null = null;
   private roundStart = 0;
+  /** A change of host: the round in play (or the one a break led to) starts afresh on the next tick, everyone in it. */
+  private again = false;
+  /** The last tick the round was in play and undecided (its clock is in the snapshot only then). */
+  private liveAt = -Infinity;
+  /** The match clock ran out during this round: it is the match's last (overtime). */
+  private lastRound = false;
   state = BOMB_CARRIED;
   pos: Vec3 = { x: 0, y: 0, z: 0 };
   carrier: number | null = null;
@@ -52,6 +62,8 @@ export class BombMode implements ModeLogic {
   site = -1;
   blowAt = 0;
   private action: Action | null = null;
+  /** The site each defending bot guards this round. */
+  private readonly guards = new GuardPosts();
 
   constructor(private readonly host: ModeHost) {
     this.reset();
@@ -96,12 +108,15 @@ export class BombMode implements ModeLogic {
   }
 
   private startRound(): void {
+    this.again = false;
     this.restartAt = null;
+    this.lastRound = false;
     this.roundStart = this.host.tick;
     this.state = BOMB_CARRIED;
     this.site = -1;
     this.action = null;
     this.carrier = null;
+    this.guards.clear();
     this.handOut();
   }
 
@@ -124,6 +139,11 @@ export class BombMode implements ModeLogic {
 
   step(): void {
     const host = this.host;
+    if (this.again) {
+      this.again = false;
+      this.play();
+      return;
+    }
     if (this.restartAt !== null) {
       if (host.tick >= this.restartAt) this.nextRound();
       return;
@@ -152,7 +172,8 @@ export class BombMode implements ModeLogic {
     if (def === 0) return this.winRound(this.attackers);
     // With the bomb down, the attackers dying doesn't save the defenders: they still have to defuse.
     if (att === 0 && this.state !== BOMB_PLANTED) return this.winRound(this.defenders);
-    if (this.state !== BOMB_PLANTED && host.tick - this.roundStart >= BOMB_ROUND_SECONDS * TICK_RATE) return this.winRound(this.defenders);
+    if (this.state !== BOMB_PLANTED && host.tick - this.roundStart >= BOMB_ROUND_SECONDS * TICK_RATE) return this.winRound(this.defenders, 'time');
+    this.liveAt = host.tick;
   }
 
   /** The bomb follows its carrier; a dropped one goes to the first attacker who walks over it. */
@@ -184,6 +205,11 @@ export class BombMode implements ModeLogic {
     this.host.emit({ e: 'bomb', a: 'drop', s: c?.slot ?? null, p: [this.pos.x, this.pos.y, this.pos.z] });
   }
 
+  /** A living defender within reach of the bomb. */
+  private canDefuse(c: Combatant): boolean {
+    return c.alive && c.faction === this.defenders && horizontalDistance(c.move.pos, this.pos) <= DEFUSE_RADIUS && Math.abs(c.move.pos.y - this.pos.y) < 1.5;
+  }
+
   /** Planting and defusing: start with Use (bots: just by being there), then hold still. */
   private runAction(all: Combatant[]): void {
     const tick = this.host.tick;
@@ -191,6 +217,12 @@ export class BombMode implements ModeLogic {
     if (a) {
       const c = this.player(a.slot);
       const ok = c?.alive && horizontalDistance(c.move.pos, a.from) <= STEADY && (this.state === BOMB_PLANTED ? c.faction === this.defenders : this.carrier === c.slot);
+      // A person's press takes the defuse from a bot (one often starts it in passing), with the time already done.
+      const person = this.state === BOMB_PLANTED && c?.kind !== 'human' ? all.find((o) => o.kind === 'human' && o.useTick === tick && this.canDefuse(o)) : undefined;
+      if (person) {
+        this.action = { slot: person.slot, start: ok ? a.start : tick, from: { ...person.move.pos }, site: a.site };
+        return;
+      }
       if (!ok) {
         this.action = null;
         return;
@@ -220,8 +252,7 @@ export class BombMode implements ModeLogic {
       if (site >= 0 && starts(c)) this.action = { slot: c.slot, start: tick, from: { ...c.move.pos }, site };
     } else if (this.state === BOMB_PLANTED) {
       for (const c of all) {
-        if (!c.alive || c.faction !== this.defenders) continue;
-        if (horizontalDistance(c.move.pos, this.pos) <= DEFUSE_RADIUS && Math.abs(c.move.pos.y - this.pos.y) < 1.5 && starts(c)) {
+        if (this.canDefuse(c) && starts(c)) {
           this.action = { slot: c.slot, start: tick, from: { ...c.move.pos }, site: this.site };
           return;
         }
@@ -229,10 +260,25 @@ export class BombMode implements ModeLogic {
     }
   }
 
-  private winRound(team: string): void {
+  /**
+   * The match clock ran out (owner, 2026-12-23: "let the last Bomb or Hostage round finish"): a round in play goes on to
+   * its own end, which starts the break, and the match ends there on the rounds won. In the break, or in a round only
+   * starting this tick (a side with nobody in it starts over every tick: step), it ends at once. No `inOvertime` or
+   * `clock`: a checkpoint then says 0 s left, and the successor comes back here by itself.
+   */
+  overtime(): boolean {
+    if (this.restartAt !== null || this.roundStart >= this.host.tick) return false;
+    if (!this.lastRound) {
+      this.lastRound = true;
+      this.host.emit({ e: 'msg', text: LAST_ROUND_TEXT, secs: 5 });
+    }
+    return true;
+  }
+
+  private winRound(team: string, why?: 'time'): void {
     const host = this.host;
     this.wins.set(team, (this.wins.get(team) ?? 0) + 1);
-    host.emit({ e: 'elim', a: 'win', round: this.round, team });
+    host.emit({ e: 'elim', a: 'win', round: this.round, team, ...(why ? { why } : {}) });
     if (host.rules.scoreLimit > 0 && this.wins.get(team)! >= host.rules.scoreLimit) return host.endRound();
     this.restartAt = host.tick + BOMB_BREAK_SECONDS * TICK_RATE;
   }
@@ -243,6 +289,10 @@ export class BombMode implements ModeLogic {
     // Sides swap at half: the attackers' role (and their spawns, trips and the bots' goals) goes to the other team.
     const swapped = this.attackIndex !== side;
     if (swapped) this.host.retrip?.();
+    this.play(swapped);
+  }
+
+  private play(swapped = false): void {
     respawnEveryone(this.host);
     this.startRound();
     if (swapped) this.host.emit({ e: 'sides', a: 'swap', round: this.round, team: this.attackers });
@@ -255,6 +305,7 @@ export class BombMode implements ModeLogic {
   }
 
   onLeave(c: Combatant): void {
+    this.guards.drop(c.slot);
     if (this.carrier === c.slot) this.drop(c);
   }
 
@@ -262,11 +313,21 @@ export class BombMode implements ModeLogic {
   restoreScores(scores: ReadonlyMap<string, number>): void {
     for (const t of this.host.teams) this.wins.set(t.id, scores.get(t.id) ?? 0);
     // Every round has a winner, so the rounds played are the wins: the round (and with it the side each team plays,
-    // after the swap) carries over too. The round in play starts afresh, as before.
+    // after the swap) carries over too.
     const side = this.attackIndex;
     this.round = 1 + [...this.wins.values()].reduce((a, b) => a + b, 0);
     if (this.attackIndex !== side) this.host.retrip?.();
     this.startRound();
+    this.again = true;
+  }
+
+  /** The round is in play and undecided: its fallen, and whoever joins, wait for the next. */
+  livesFixed(): boolean {
+    return this.restartAt === null && this.liveAt >= this.host.tick - 1;
+  }
+
+  roundToPlay(): number {
+    return this.restartAt === null ? this.round : this.round + 1;
   }
 
   teamScores(): Map<string, number> {
@@ -281,6 +342,7 @@ export class BombMode implements ModeLogic {
     return {
       ts: host.teams.map((t) => this.wins.get(t.id) ?? 0),
       el: [this.round, this.restartAt === null ? 0 : Math.max(0, Math.ceil((this.restartAt - host.tick) / TICK_RATE)), ...this.alive()],
+      ...(this.state === BOMB_PLANTED ? {} : roundSecondsLeft(host.tick, this.liveAt, this.roundStart, BOMB_ROUND_SECONDS)),
       ...(this.attackIndex ? { sd: this.attackIndex } : {}),
       bm: [
         this.state,
@@ -304,6 +366,20 @@ export class BombMode implements ModeLogic {
     return this.carrier === c.slot;
   }
 
+  /**
+   * The bot carrying the bomb at a site, and one defender within reach of it once it's down, stand still and crouch,
+   * still shooting, until it's done, as a player would (Breakthrough's do the same): kept to their way, bots broke off
+   * nearly every plant and defuse by walking on.
+   */
+  botInput(c: Combatant, input: PlayerInput): void {
+    if (!c.alive || c.mount || this.restartAt !== null) return;
+    const a = this.action;
+    if (a ? a.slot !== c.slot : this.state === BOMB_PLANTED ? !this.canDefuse(c) : this.state !== BOMB_CARRIED || this.carrier !== c.slot || this.siteAt(c.move.pos) < 0) return;
+    input.forward = 0;
+    input.right = 0;
+    input.buttons = (input.buttons & ~(BUTTON_JUMP | BUTTON_SPRINT | BUTTON_PRONE)) | BUTTON_CROUCH;
+  }
+
   /** Each side's way from its spawn to every site (the attackers to plant, the defenders to hold it). */
   botTrips(): readonly BotTripSpec[] {
     const out: BotTripSpec[] = [];
@@ -318,7 +394,8 @@ export class BombMode implements ModeLogic {
   /**
    * Attackers: the carrier heads for a site (one per round), the rest go with
    * it or fetch a dropped bomb; after the plant they guard it. Defenders split
-   * between the sites, and rush the bomb once it's down.
+   * between the sites (GuardPosts), and rush the bomb once it's down; with
+   * somebody defusing it, the others cover close by.
    */
   botGoal(c: Combatant): BotGoal | null {
     const sites = this.sites();
@@ -331,8 +408,9 @@ export class BombMode implements ModeLogic {
       if (this.carrier === c.slot) return { pos: targetPos, radius: Math.max(1, target.radius * 0.4) };
       return { pos: targetPos, radius: target.radius + 4 };
     }
-    if (this.state === BOMB_PLANTED) return { pos: this.pos, radius: 1 };
-    const guard = sites[c.slot % sites.length]![1];
+    if (this.state === BOMB_PLANTED) return { pos: this.pos, radius: this.action && this.action.slot !== c.slot ? COVER_RADIUS : 1 };
+    const post = this.guards.of(c.slot, sites.map(([i]) => i));
+    const guard = sites.find(([i]) => i === post)![1];
     return { pos: { x: guard.position[0], y: guard.position[1], z: guard.position[2] }, radius: guard.radius + 2 };
   }
 }

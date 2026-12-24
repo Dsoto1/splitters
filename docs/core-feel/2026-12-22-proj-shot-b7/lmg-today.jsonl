@@ -1,0 +1,5 @@
+{"tickRate":60}
+{"map":"pantry_raid","bots":10,"people":4,"all":false,"event":false,"seed":1,"noises":4963,"most":48,"dropped":4915,"share":99,"youngestTicks":27,"medianTicks":36,"notNailgun":193,"inEarshot":193}
+{"map":"pantry_raid","bots":10,"people":4,"all":false,"event":false,"seed":2,"noises":4975,"most":48,"dropped":4927,"share":99,"youngestTicks":27,"medianTicks":34,"notNailgun":265,"inEarshot":265}
+{"map":"silo_complex","bots":10,"people":4,"all":false,"event":false,"seed":1,"noises":5279,"most":48,"dropped":5231,"share":99.1,"youngestTicks":24,"medianTicks":33,"notNailgun":419,"inEarshot":419}
+{"map":"silo_complex","bots":10,"people":4,"all":false,"event":false,"seed":2,"noises":5289,"most":48,"dropped":5241,"share":99.1,"youngestTicks":24,"medianTicks":33,"notNailgun":517,"inEarshot":517}

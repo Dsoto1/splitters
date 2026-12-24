@@ -48,7 +48,8 @@ differently from the structure's own list, and several tools still look a part u
   shared wall is moved or deleted, since the numbers after it shift. Addresses (section 1.3) end that. None of our maps has any.
   Tried 22 Dec 2026, on main and with the kept looks of `wip/fix-kept-looks-join`, two linked rooms side by side: with paint on
   one numbered part of the second, moving the first away sent it to another part for 13 of 18. Today's way to get there
-  is "Keep current look" as the theme changes, which stores by number (18 to 22 numbers on such a room): then 6 of the 18
+  is "Keep current look" as the theme changes, which stores by number (18 to 22 numbers on such a room; since that evening
+  only from a theme without a style of its own, 8 of 36: a style is kept as the copy's style): then 6 of the 18
   parts of the copy that stayed change their look when its neighbour is moved away, 4 of 18 when one is moved up to it.
   Landing 3 brings both as tests that fail first, and "Keep current look" stores addresses from then on. The two tests are
   written (`wip/fix-kept-looks-join` d5e99ba2b, marked as known to fail). **A cure without addresses was tried and left out**
@@ -267,6 +268,8 @@ The saved room, and what the map keeps. `[0, 0, 0]` is the middle of the floor, 
 | Size of the map file | A few lines a changed copy | Some 300 bytes a thing (docs/MAP_BUDGETS.md:117) | St. Jasper's is 545 KB, and about 1 MB once all 1,306 props of its kit pieces are its own; 3 MiB allowed |
 
 ## 5. Format numbers and order of work
+
+**None of these numbers is reserved** (owner, 22 Dec 2026, 17:42 and 23:35 UTC: v80 stays free). They only say which landings need one and in what order; the next approved format change takes the next free number, whichever it is, and these move up.
 
 - **v80** (landing 3): `overrides.edges`; addresses in `overrides.paint` and `overrides.hide`.
 - **v81** (landing 8): `in` and `from` on a group, a group with no things of its own, 1,024 groups a map; `room` and the

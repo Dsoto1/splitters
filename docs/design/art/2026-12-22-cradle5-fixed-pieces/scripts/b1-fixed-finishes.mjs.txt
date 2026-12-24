@@ -1,0 +1,329 @@
+// CRADLE-5, questions A3 and B: a "fixed piece" (four free blocks saved as a set piece of your own) and every way a
+// finish reaches one of its parts today. Each route through Undo and Redo; then Save and reopen, Export and Import, and
+// a PLAY TEST (the block struck, its material as the game holds it). Also: one more copy placed from the palette after
+// "Use style role" (does the library's older version undo the edit?).
+//   BUILD=main CLIENT=http://127.0.0.1:4821 /home/user/bin/heavy node b1-fixed-finishes.mjs
+//   BUILD=own-fix CLIENT=http://127.0.0.1:4822 /home/user/bin/heavy node b1-fixed-finishes.mjs
+import { BUILD, RAW, at, blockEntity, changed, check, copies, edShot, editor, endTest, fileItem, frames, look, newMap, note, open, playShot, playTest, playedTrim, results, rev, saveSelectionAs, select, status, strike, writeFileSync, writeResults } from './c5lib.mjs';
+
+const NAME = `b1-fixed-finishes-${BUILD}`;
+const { browser, page, errors } = await open({ graphics: 'medium' });
+const T0 = Date.now();
+const lap = (s) => console.log(`-- ${s} (${Math.round((Date.now() - T0) / 1000)} s)`);
+try {
+  await editor(page);
+  const map0 = await newMap(page);
+  note('a new empty 96 m map from MapMaker\'s New map dialog', map0);
+  const Y = 0; // level 0's floor (the ground itself lies at the terrain's base, -0.15 m)
+  // The neutral wall: four free blocks side by side, 2 x 4 x 0.5 m each (8 m long, 4 m tall, 0.5 m thick), plaster with
+  // a tint no shipped style uses, so Save leaves the material as it is (no role).
+  const BX = 12, BZ = 16;
+  const TINT = '#d9d4c8';
+  await page.evaluate(([blocks]) => window.__editor.history.execute('Place blocks', { kind: 'addEntities', entities: blocks }), [[0, 1, 2, 3].map((i) => blockEntity(`fw_${i}`, [BX + 1 + 2 * i, Y, BZ + 0.25], [2, 4, 0.5], 'core.plaster', TINT))]);
+  await select(page, { entities: ['fw_0', 'fw_1', 'fw_2', 'fw_3'] });
+  const saved = await saveSelectionAs(page, 'Neutral wall');
+  check(saved.id && saved.building === false && saved.family === 'custom' && saved.parts.join() === 'block,block,block,block', 'A3: four free blocks saved as a set piece: a piece of the family "custom" with four block parts and no building data', saved);
+  const PID = saved.id;
+  // The source blocks go; two copies of the piece are placed (cells 2 apart: copies may not share a cell).
+  const placed = await page.evaluate(([pid]) => {
+    const ed = window.__editor;
+    ed.history.execute('Delete', { kind: 'removeEntities', entities: ed.doc.entities.filter((e) => e.id.startsWith('fw_')) });
+    ed.pieces.pieceLook = '';
+    ed.pieces.placeSetPiece(pid, 1, 4, 0);
+    ed.pieces.placeSetPiece(pid, 3, 4, 0);
+    return (ed.doc.setPieces ?? []).filter((p) => p.piece === pid).map((p) => p.id);
+  }, [PID]);
+  check(placed.length === 2, 'two copies placed with MapMaker\'s placeSetPiece (the palette\'s own function)', placed);
+  const [C1, C2] = placed;
+
+  const partSpec = `(p) => (p.kind !== 'block' ? p.kind : (typeof p.material === 'string' ? p.material + '|' + (p.tint ?? '') : 'role:' + p.material.role) + (p.when ? ' when ' + JSON.stringify(p.when) : ''))`;
+  const state = () =>
+    page.evaluate(([pid, cs, spec]) => {
+      const ed = window.__editor;
+      const f = new Function('p', `return (${spec})(p)`);
+      const def = ed.doc.setPieceDefs?.find((d) => d.id === pid) ?? null;
+      const lib = ed.pieces.myPieces.get(pid) ?? null;
+      const shown = (c) => ed.viewDoc.entities.filter((e) => e.id.startsWith(`sp_${c}_`)).map((e) => `${e.id.slice(e.id.lastIndexOf('_') + 1)}:${e.material ?? '(theme)'}|${e.tint ?? ''}`).sort();
+      const out = { theme: ed.doc.classicStructure.theme, mapDef: def && def.parts.map(f), libDef: lib && lib.parts.map(f), options: def?.options?.map((o) => `${o.name}:${o.choices.map((c) => c.value).join('/')}`) ?? null, lookDefs: (ed.doc.lookDefs ?? []).map((l) => ({ id: l.id, keys: Object.keys(l), roles: Object.keys(l.roles ?? {}) })), copies: {} };
+      for (const c of cs) {
+        const p = ed.doc.setPieces?.find((x) => x.id === c);
+        out.copies[c] = p ? { pack: p.pack ?? null, overrides: p.overrides ?? null, shown: shown(c) } : null;
+      }
+      out.trim = (ed.viewDoc.setPieceTrim ?? []).length;
+      return out;
+    }, [PID, allCopies, partSpec]);
+  let allCopies = [C1, C2];
+  const undoRedo = async (label, isDone, isUndone) => {
+    const undo = async () => { await page.mouse.move(700, 400); await page.keyboard.press('Control+KeyZ'); await frames(page, 3); };
+    const redo = async () => { await page.keyboard.press('Control+KeyY'); await frames(page, 3); };
+    const r0 = await rev(page);
+    await undo();
+    if ((await rev(page)) === r0) { await page.evaluate(() => window.__editor.undo()); await frames(page, 3); }
+    const u = await state();
+    const r1 = await rev(page);
+    await redo();
+    if ((await rev(page)) === r1) { await page.evaluate(() => window.__editor.redo()); await frames(page, 3); }
+    const r = await state();
+    check(isUndone(u) && isDone(r), `${label}: Undo takes it back, Redo puts it on again`, { undone: isUndone(u), redone: isDone(r) });
+  };
+  const s0 = await state();
+  note('the fixed piece as placed: the map\'s definition, the library\'s, what each copy shows', s0);
+  check(s0.trim === 0, 'A3: a fixed piece has no trim in MapMaker\'s view (the map theme\'s style)', { trim: s0.trim });
+  lap('fixture');
+
+  // ---- B1: paint on one part of one copy (Paint tool, "This surface only"), with the pointer.
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.setSelection({ tiles: [], entities: [], setPieces: [] });
+    ed.setTool({ kind: 'paint' });
+    ed.paint.pieceScope = 'part';
+    ed.paint.paintStyle = { material: 'core.jade_band', tint: null };
+  });
+  const partPos = (c, i) => page.evaluate(([c, i]) => { const e = window.__editor.viewDoc.entities.find((x) => x.id === `sp_${c}_${i}`); return e ? [...e.position, ...e.size] : null; }, [c, i]);
+  const p1 = await partPos(C1, 1);
+  note('copy 1, part 1 as expanded (position, size)', p1);
+  await look(page, [p1[0], Y + 3, p1[2] - 11], [p1[0], Y + 2, p1[2]]);
+  const clickPart = async (pos, want, label) => {
+    // The part's south face (its -z side), a metre up.
+    for (const dy of [2, 1.2, 2.8]) {
+      const q = await at(page, pos[0], Y + dy, pos[2] - pos[5] / 2);
+      await page.mouse.move(q.x, q.y);
+      await frames(page, 3);
+      await page.mouse.move(q.x + 1, q.y);
+      await frames(page, 3);
+      const line = await status(page);
+      if (!want.test(line)) continue;
+      const r0 = await rev(page);
+      await page.mouse.click(q.x, q.y);
+      const ok = await changed(page, r0);
+      await frames(page, 3);
+      return check(ok, `${label} (status line: "${line}")`, { line });
+    }
+    return check(false, `${label}: the status line never matched ${want}`, { last: await status(page) });
+  };
+  await clickPart(p1, /surface only|part/i, 'B1: Paint, This surface only, clicked on copy 1\'s part 1');
+  const sPaint = await state();
+  const painted = (s) => s.copies[C1]?.overrides?.paint?.['1']?.material === 'core.jade_band' && s.copies[C1].shown.includes('1:core.jade_band|') && !s.copies[C2].shown.some((x) => x.includes('jade'));
+  check(painted(sPaint) && Object.keys(sPaint.copies[C1].overrides.paint).length === 1 && sPaint.copies[C1].shown.filter((x) => x.includes('jade')).length === 1, 'B1: the paint is stored on copy 1 for part 1 only (overrides.paint), one part shows jade, copy 2 shows none', { copy1: sPaint.copies[C1], copy2: sPaint.copies[C2].shown });
+  await undoRedo('B1 paint on one part', painted, (s) => !s.copies[C1]?.overrides?.paint);
+  await edShot(page, `${RAW}/b1-${BUILD}-paint.jpg`);
+  lap('B1');
+
+  // ---- B2: "Use style role" on the piece (every copy), from the inspector's rows.
+  await select(page, { setPieces: [C1] });
+  const rows = await page.evaluate(() => ({ picks: document.querySelectorAll('#ed-sp-def-picks input[data-pick]').length, mats: [...document.querySelectorAll('.ed-sp-defmat')].map((r) => r.textContent.slice(0, 80)), role0: !!document.getElementById('ed-sp-defrole-0'), use0: !!document.getElementById('ed-sp-userole-0') }));
+  note('the inspector\'s "edit the piece: every copy" rows on a copy of the fixed piece', rows);
+  let r0 = await rev(page);
+  if (rows.role0) {
+    await page.selectOption('#ed-sp-defrole-0', 'stone');
+    await page.$eval('#ed-sp-userole-0', (el) => el.click());
+  }
+  check(rows.role0 && (await changed(page, r0)), 'B2: "Use style role" (Stone) pressed on the piece\'s plaster');
+  await frames(page, 3);
+  const sRole = await state();
+  const roled = (s) => !!s.mapDef && s.mapDef.every((x) => x.startsWith('role:stone'));
+  check(roled(sRole), 'B2: the map\'s definition now gives all four parts the role stone', { mapDef: sRole.mapDef });
+  note('B2: the library\'s version of the piece after the edit (My set pieces)', { libDef: sRole.libDef, same: JSON.stringify(sRole.libDef) === JSON.stringify(sRole.mapDef) });
+  note('B2: what the copies show after "Use style role" (theme core.prototype has no style of its own)', { copy1: sRole.copies[C1].shown, copy2: sRole.copies[C2].shown });
+  check(sRole.copies[C1].shown.includes('1:core.jade_band|'), 'B2: paint on one part of one copy still wins over the role', sRole.copies[C1].shown);
+  await undoRedo('B2 Use style role', roled, (s) => !!s.mapDef && s.mapDef.every((x) => x.startsWith('core.plaster')));
+
+  // A style on copy 2 (the inspector's Style row), then the map's theme changed.
+  await select(page, { setPieces: [C2] });
+  r0 = await rev(page);
+  await page.selectOption('#ed-sp-insp-look', 'medieval');
+  check(await changed(page, r0), 'B2: copy 2\'s Style row set to Medieval Village');
+  await frames(page, 3);
+  const sStyle = await state();
+  const styled = (s) => s.copies[C2].pack === 'medieval' && s.copies[C2].shown.every((x) => x.includes('core.pbr_castle_stone|#c8c2b0'));
+  check(styled(sStyle) && !sStyle.copies[C1].shown.some((x) => x.includes('castle_stone')), 'B2: copy 2 wears the style\'s stone on all four parts (the style is stored on the copy), copy 1 does not', { copy2: sStyle.copies[C2], copy1: sStyle.copies[C1].shown });
+  check(sStyle.trim === 0, 'A3: the fixed piece in a shipped style that gives trim (Medieval Village: course, plinth, skirting, sills) still has 0 trim pieces', { trim: sStyle.trim });
+  await undoRedo('B2 a style on one copy', styled, (s) => s.copies[C2].pack === null);
+  r0 = await rev(page);
+  await page.evaluate(() => { const ed = window.__editor; ed.run('Change theme', { kind: 'setTheme', before: ed.doc.classicStructure.theme, after: 'core.imperial' }); });
+  await frames(page, 4);
+  const sTheme = await state();
+  const themed = (s) => s.theme === 'core.imperial' && s.copies[C1].shown.filter((x) => x.includes('core.pbr_limestone|')).length === 3;
+  check(themed(sTheme) && sTheme.copies[C1].shown.includes('1:core.jade_band|') && styled(sTheme), 'B2: the map\'s theme changed to Imperial: copy 1\'s three unpainted parts take that theme\'s style\'s stone (limestone), its painted part stays jade, copy 2 keeps its own style', { copy1: sTheme.copies[C1].shown, copy2: sTheme.copies[C2].shown });
+  check(sTheme.trim === 0, 'A3: with the theme\'s style Imperial (which gives a building seven trim kinds) the fixed pieces still have 0 trim pieces', { trim: sTheme.trim });
+  await undoRedo('B2 theme change', themed, (s) => s.theme === 'core.prototype');
+  await edShot(page, `${RAW}/b1-${BUILD}-role-style-theme.jpg`);
+  lap('B2');
+
+  // ---- B3: a copy's Materials (the inspector's Materials rows): the role for this copy only.
+  await select(page, { setPieces: [C1] });
+  const matRows = await page.evaluate(() => [...document.querySelectorAll('#ed-inspector select[data-role]')].map((s) => `${s.dataset.role}:${s.dataset.layer}:${s.value}`));
+  note('B3: the Materials rows on copy 1\'s card', matRows);
+  r0 = await rev(page);
+  const hasStone = matRows.some((x) => x.startsWith('stone:'));
+  if (hasStone) await page.selectOption('#ed-inspector select[data-role="stone"]', 'core.pbr_brick_red');
+  check(hasStone && (await changed(page, r0)), 'B3: copy 1\'s Materials row Stone set to another material');
+  await frames(page, 3);
+  const sMat = await state();
+  const mat = sMat.copies[C1].overrides?.roles?.stone?.material ?? null;
+  const matted = (s) => !!s.copies[C1].overrides?.roles?.stone && s.copies[C1].shown.filter((x) => x.includes(`${s.copies[C1].overrides.roles.stone.material}|`)).length === 3;
+  check(matted(sMat) && sMat.copies[C1].shown.includes('1:core.jade_band|') && !sMat.copies[C2].shown.some((x) => x.includes(`${mat}|`)), 'B3: copy 1\'s three unpainted parts take the copy\'s own Stone (overrides.roles), the painted part stays, copy 2 is untouched', { material: mat, copy1: sMat.copies[C1], copy2: sMat.copies[C2].shown });
+  await undoRedo('B3 a copy\'s Materials', matted, (s) => !s.copies[C1].overrides?.roles);
+  lap('B3');
+
+  // ---- B4: "Make option" (parts under a named option, on by default), then Off on copy 2 only.
+  await select(page, { setPieces: [C1] });
+  await page.check('#ed-sp-def-picks input[data-pick="3"]');
+  await page.fill('#ed-sp-opt-name', 'Band');
+  r0 = await rev(page);
+  await page.$eval('#ed-sp-make-option', (el) => el.click());
+  check(await changed(page, r0), 'B4: "Make option" pressed for part 3, named Band');
+  await frames(page, 3);
+  const sOpt = await state();
+  const opted = (s) => (s.options ?? []).some((o) => o.startsWith('band:')) && s.mapDef[3].includes('when');
+  check(opted(sOpt), 'B4: the map\'s definition has the option Band (on/off) and part 3 is in the piece only while it is on', { options: sOpt.options, part3: sOpt.mapDef[3] });
+  await undoRedo('B4 Make option', opted, (s) => !(s.options ?? []).length);
+  await select(page, { setPieces: [C2] });
+  r0 = await rev(page);
+  await page.selectOption('#ed-inspector select[data-option="band"]', 'off');
+  check(await changed(page, r0), 'B4: copy 2\'s option Band set to Off');
+  await frames(page, 3);
+  const sOff = await state();
+  const offed = (s) => s.copies[C2].overrides?.options?.band === 'off' && s.copies[C2].shown.length === 3 && s.copies[C1].shown.length === 4;
+  check(offed(sOff), 'B4: copy 2 has three parts (its part 3 is gone), copy 1 keeps four', { copy2: sOff.copies[C2], copy1: sOff.copies[C1].shown });
+  await undoRedo('B4 option Off on one copy', offed, (s) => s.copies[C2].shown.length === 4);
+  lap('B4');
+
+  // ---- B5: "Save as my style…" on copy 1 (its style with its Materials across the piece), then that style on copy 2.
+  await select(page, { setPieces: [C1] });
+  await page.$eval('#ed-sp-save-look', (el) => el.click());
+  await page.waitForSelector('#ed-look-dialog[open]', { timeout: 10000 });
+  const lookNote = await page.evaluate(() => document.getElementById('ed-look-note')?.textContent ?? '');
+  await page.fill('#ed-look-name', 'Neutral own');
+  r0 = await rev(page);
+  await page.$eval('#ed-look-ok', (el) => el.click());
+  const lookSaved = await changed(page, r0);
+  await frames(page, 4);
+  const sLook = await state();
+  const look1 = sLook.lookDefs.find((l) => /neutral_own/.test(l.id));
+  check(lookSaved && !!look1 && look1.keys.sort().join() === 'displayName,id,roles' && sLook.copies[C1].pack === look1.id, 'B5: "Save as my style" makes a style of your own in the map (lookDefs) holding id, displayName and roles only, and copy 1 wears it', { dialog: lookNote.slice(0, 200), look: look1, copy1: sLook.copies[C1] });
+  await select(page, { setPieces: [C2] });
+  r0 = await rev(page);
+  if (look1) await page.selectOption('#ed-sp-insp-look', look1.id);
+  check(!!look1 && (await changed(page, r0)), 'B5: copy 2\'s Style row set to the style of your own');
+  await frames(page, 3);
+  const sLook2 = await state();
+  const uniq = (list) => [...new Set(list.map((x) => x.slice(2)))].sort().join();
+  check(sLook2.copies[C2].pack === look1?.id && uniq(sLook2.copies[C2].shown) === uniq(sLook2.copies[C1].shown.filter((x) => !x.includes('jade'))), 'B5: copy 2 shows the same stone as copy 1\'s unpainted parts (the role came with the style; copy 1\'s paint on one part did not)', { copy1: sLook2.copies[C1].shown, copy2: sLook2.copies[C2].shown });
+  check(sLook2.trim === 0, 'A3: still 0 trim pieces on the map', { trim: sLook2.trim });
+  await edShot(page, `${RAW}/b1-${BUILD}-all-routes.jpg`);
+  lap('B5');
+
+  // ---- Persistence: Save and reopen (File → Save, the page loaded afresh, File → Open), then Export and Import.
+  const before = await state();
+  await fileItem(page, 'ed-save');
+  await page.waitForSelector('#ed-save-dialog[open]', { timeout: 10000 });
+  await page.fill('#ed-save-name', 'Cradle5 neutral B1');
+  await page.click('#ed-save-ok');
+  await page.waitForFunction(() => !document.getElementById('ed-dirty').classList.contains('on'), null, { timeout: 20000 }).catch(() => {});
+  const savedId = await page.evaluate(() => window.__editor.doc.metadata.id);
+  await editor(page);
+  await fileItem(page, 'ed-open');
+  const rowSel = '#ed-library li:has-text("Cradle5 neutral B1")';
+  await page.waitForSelector(rowSel, { timeout: 30000 });
+  await page.locator(rowSel).first().locator('button').first().click();
+  const opened = await page.waitForFunction((id) => window.__editor.doc.metadata.id === id, savedId, { timeout: 60000 }).then(() => true, () => false);
+  await frames(page, 6);
+  const afterOpen = opened ? await state() : null;
+  const same = (a, b) => !!a && !!b && JSON.stringify({ ...a, libDef: 0 }) === JSON.stringify({ ...b, libDef: 0 });
+  check(opened && same(before, afterOpen), 'Save, the page loaded afresh, Open: the map\'s definition, the option, the style of your own, each copy\'s style, Materials, paint and option, and what each copy shows are all as before', opened ? undefined : { opened });
+  if (opened && !same(before, afterOpen)) note('difference after Save and Open', { before, afterOpen });
+  // Export (the File menu's download), then Import of that file.
+  const [download] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), fileItem(page, 'ed-export')]);
+  const file = `${RAW}/b1-${BUILD}-export.json`;
+  await download.saveAs(file);
+  const { readFileSync } = await import('node:fs');
+  const text = readFileSync(file, 'utf8');
+  const exported = JSON.parse(text);
+  check(exported.formatVersion === map0.formatVersion && exported.setPieceDefs?.length === 1 && exported.setPieces?.length === 2 && exported.lookDefs?.length === 1 && !('setPieceTrim' in exported), 'Export: the file holds the piece\'s definition, the two copies and the style of your own; no trim is stored', { formatVersion: exported.formatVersion, defs: exported.setPieceDefs?.length, copies: exported.setPieces?.length, looks: exported.lookDefs?.length, bytes: text.length });
+  await newMap(page);
+  await page.setInputFiles('#ed-import-file', { name: 'cradle5-b1.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+  const imported = await page.waitForFunction(() => (window.__editor.doc.setPieces?.length ?? 0) === 2, null, { timeout: 60000 }).then(() => true, () => false);
+  await frames(page, 6);
+  const afterImport = imported ? await state() : null;
+  check(imported && same(before, afterImport), 'Export, a new map, Import of the file: everything as before', imported ? undefined : { imported });
+  if (imported && !same(before, afterImport)) note('difference after Export and Import', { before, afterImport });
+  lap('persistence');
+
+  // ---- PLAY TEST: the blocks struck from the south and from the north; the material the game holds for each.
+  const pos = async (c, i) => partPos(c, i);
+  const a1 = await pos(C1, 1), a0 = await pos(C1, 0), b0 = await pos(C2, 0), a3 = await pos(C1, 3);
+  const b3 = [b0[0] + (a3[0] - a0[0]), b0[1], b0[2] + (a3[2] - a0[2])];
+  const started = await playTest(page);
+  check(started, 'PLAY TEST starts from MapMaker');
+  if (started) {
+    const pt = await playedTrim(page);
+    check(pt.total === 0 && pt.setPieces === 0, 'PLAY TEST: the played map has the copies expanded into blocks and carries 0 trim pieces', pt);
+    const probes = await strike(page, [
+      ['copy 1 part 1 (painted jade), from the south', [a1[0], Y + 1.5, a1[2] - 5], [0, 0, 1], 8],
+      ['copy 1 part 1 (painted jade), from the north', [a1[0], Y + 1.5, a1[2] + 5], [0, 0, -1], 8],
+      ['copy 1 part 1, low (0.3 m)', [a1[0], Y + 0.3, a1[2] - 5], [0, 0, 1], 8],
+      ['copy 1 part 1, high (3.7 m)', [a1[0], Y + 3.7, a1[2] - 5], [0, 0, 1], 8],
+      ['copy 1 part 0 (the copy\'s own Stone)', [a0[0], Y + 1.5, a0[2] - 5], [0, 0, 1], 8],
+      ['copy 2 part 0 (the style of your own)', [b0[0], Y + 1.5, b0[2] - 5], [0, 0, 1], 8],
+      ['copy 2 part 3 (option Band off)', [b3[0], Y + 1.5, b3[2] - 5], [0, 0, 1], 8],
+      ['copy 1 part 3 (option Band on)', [a3[0], Y + 1.5, a3[2] - 5], [0, 0, 1], 8],
+    ]);
+    const by = Object.fromEntries(probes.map((p) => [p.label.split(',')[0].split(' (')[0] + (p.label.includes('north') ? ' N' : p.label.includes('low') ? ' low' : p.label.includes('high') ? ' high' : ''), p]));
+    note('PLAY TEST probes (distance to the level, the block struck and its material, the surface kind)', probes);
+    // The material the game holds for the box struck (a static block is a level box carrying its own material).
+    const matOf = (p) => p?.block?.material ?? p?.wall?.fixed ?? null;
+    const jade = (p) => matOf(p) === 'core.jade_band';
+    check(jade(by['copy 1 part 1']) && jade(by['copy 1 part 1 N']) && jade(by['copy 1 part 1 low']) && jade(by['copy 1 part 1 high']), 'PLAY TEST: the painted part is jade on both faces and from foot to top: the whole part, as one block', { south: matOf(by['copy 1 part 1']), north: matOf(by['copy 1 part 1 N']), low: matOf(by['copy 1 part 1 low']), high: matOf(by['copy 1 part 1 high']), surfaceKind: by['copy 1 part 1']?.surface });
+    check(matOf(by['copy 1 part 0']) === mat && matOf(by['copy 2 part 0']) === mat, 'PLAY TEST: copy 1\'s unpainted part and copy 2\'s part are the Stone the copy and the style of your own gave', { want: mat, copy1: matOf(by['copy 1 part 0']), copy2: matOf(by['copy 2 part 0']), surfaceKind: by['copy 1 part 0']?.surface });
+    check(by['copy 2 part 3']?.dist === null && by['copy 2 part 3']?.wall === null && by['copy 1 part 3']?.wall !== null, 'PLAY TEST: where copy 2\'s option is off there is nothing drawn and nothing to hit; copy 1\'s part 3 stands', { copy2: by['copy 2 part 3'], copy1: by['copy 1 part 3']?.wall });
+    await playShot(page, `${RAW}/b1-${BUILD}-play.jpg`, [(a0[0] + b0[0]) / 2 + 3, Y + 0.05, a0[2] - 15], 0, 0.02);
+    await endTest(page);
+  }
+  lap('play');
+
+  // ---- One more copy from the palette after the piece was edited in the map: whose version wins?
+  const pre = await state();
+  await page.evaluate(([pid]) => { const ed = window.__editor; ed.pieces.pieceLook = ''; ed.pieces.placeSetPiece(pid, 5, 4, 0); }, [PID]);
+  await frames(page, 4);
+  const toast = await page.evaluate(() => document.getElementById('ed-toast')?.textContent ?? '');
+  const C3 = await page.evaluate(([pid, known]) => (window.__editor.doc.setPieces ?? []).filter((p) => p.piece === pid && !known.includes(p.id)).map((p) => p.id)[0] ?? null, [PID, allCopies]);
+  if (C3) allCopies = [C1, C2, C3];
+  const post = await state();
+  const lost = !!post.mapDef && post.mapDef.every((x) => !x.startsWith('role:'));
+  note('one more copy from My set pieces after "Use style role" and "Make option" (the library still holds the piece as first saved)', { toast, placed: C3, mapDefBefore: pre.mapDef, mapDefAfter: post.mapDef, optionsBefore: pre.options, optionsAfter: post.options, libDef: post.libDef, roleEditLost: lost, copies: Object.fromEntries(allCopies.map((c) => [c, post.copies[c]?.shown])) });
+  check(!!C3, 'a third copy placed from the palette');
+  results.push({ ok: null, what: 'RESULT third copy: the map\'s edited definition (roles, option) after it', data: { roleEditLost: lost, partsWithRoleBefore: pre.mapDef.filter((x) => x.startsWith('role:')).length, partsWithRoleAfter: post.mapDef.filter((x) => x.startsWith('role:')).length, optionsBefore: (pre.options ?? []).length, optionsAfter: (post.options ?? []).length } });
+  await edShot(page, `${RAW}/b1-${BUILD}-third-copy.jpg`);
+  // One undo step brings the edited definition back?
+  await page.evaluate(() => window.__editor.undo());
+  await frames(page, 3);
+  const undone = await state();
+  note('after one Undo of that placement', { mapDef: undone.mapDef, options: undone.options });
+  // The way to keep the edit: the palette card's own buttons. Is there one that saves the map's version to the library?
+  await page.evaluate(([pid]) => { const ed = window.__editor; ed.showPane('setpieces'); ed.setTool({ kind: 'setpiece', piece: pid }); }, [PID]);
+  await frames(page, 4);
+  const cardButtons = await page.evaluate(() => ['ed-sp-export', 'ed-sp-delete', 'ed-sp-keep'].map((id) => `${id}:${document.getElementById(id) ? (document.getElementById(id).textContent ?? '') : 'absent'}`));
+  note('the palette card of the piece (your own, in the library and in the map): its buttons', cardButtons);
+  if (cardButtons.some((b) => b.startsWith('ed-sp-delete:Delete'))) {
+    await page.$eval('#ed-sp-delete', (el) => el.click());
+    await frames(page, 4);
+    await page.evaluate(([pid]) => { const ed = window.__editor; ed.setTool({ kind: 'setpiece', piece: pid }); }, [PID]);
+    await frames(page, 4);
+    const after = await page.evaluate(() => ['ed-sp-export', 'ed-sp-delete', 'ed-sp-keep'].map((id) => `${id}:${document.getElementById(id) ? (document.getElementById(id).textContent ?? '') : 'absent'}`));
+    if (after.some((b) => b.startsWith('ed-sp-keep:Save'))) { await page.$eval('#ed-sp-keep', (el) => el.click()); await frames(page, 4); }
+    const kept = await state();
+    await page.evaluate(([pid]) => { const ed = window.__editor; ed.pieces.pieceLook = ''; ed.pieces.placeSetPiece(pid, 5, 4, 0); }, [PID]);
+    await frames(page, 4);
+    const again = await state();
+    check(JSON.stringify(kept.libDef) === JSON.stringify(kept.mapDef) && JSON.stringify(again.mapDef) === JSON.stringify(undone.mapDef), 'the workaround: "Delete from my pieces", then "Save to my pieces" (the map\'s edited version goes to the library); a copy placed after that keeps the role and the option', { buttonsAfterDelete: after, libDefAfterKeep: kept.libDef, mapDefAfterPlacing: again.mapDef, options: again.options });
+  }
+  lap('third copy');
+  check(errors.length === 0, 'no page errors', errors.slice(0, 5));
+} catch (e) {
+  check(false, 'the run', String(e?.stack ?? e).slice(0, 900));
+  await page.screenshot({ path: `${RAW}/b1-${BUILD}-error.jpg`, type: 'jpeg', quality: 70 }).catch(() => {});
+} finally {
+  await browser.close();
+}
+writeResults(NAME);

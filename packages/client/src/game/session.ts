@@ -1,3 +1,4 @@
+import { OwnSwings, eventClip, isSwing, type ActedEvent } from './eventClip.ts';
 import { endedReaders } from './endedHooks.ts';
 import { attachPropShots } from './propShotMeshes.ts';
 import { tapPropModels } from './propShotModels.ts';
@@ -174,20 +175,21 @@ import {
   inHand,
   weaponCode,
   NPC_LOOKS as CARD_NPC_LOOKS,
-  MATCH_LIMITS,
+  vouchLine,
   MATCH_MIN_SECONDS,
   getLook as cardLook,
   DEFAULT_LOOK,
   raisableShield,
 } from '@tiletrigger/shared';
 import { uavEnemyBlips } from './uavBlips.ts';
-import { type RoundWinWhy, LEAN, PROJECTILE_VISUALS, leanShift, dodgeTicks } from '@tiletrigger/shared';
+import { LEAN, PROJECTILE_VISUALS, leanShift, dodgeTicks } from '@tiletrigger/shared';
 import { targetReadout } from './targetReadout.ts';
 import { MapVoteHud } from './mapVoteHud.ts';
 import { myParty } from './party.ts';
 import { GameplayFxWatch } from './gameplayFxWatch.ts';
 import type { AudioSystem } from '../audio/audio.ts';
 import { BLOOD_PREF_KEY } from './bloodVisuals.ts';
+import { badMapExit } from './rejoinPolicy.ts';
 import { REDUCE_FLASHING_EVENT, reduceFlashing, reduceFlashingSetting, saveReduceFlashing, setCalmViews } from './reduceFlashing.ts';
 import { visionTeams } from './teamColours.ts';
 import { setTeamEmblems } from './teamSymbols.ts';
@@ -205,14 +207,17 @@ import { frameBudgetMs, governor } from './frameGovernor.ts';
 import { EventFx, fxBudgetFrom } from './eventFx.ts';
 import { PAD, hintMode, onPadPress, setFirstPad } from '../inputMode.ts';
 import type { RendererKind } from '../engine.ts';
-import { Hud, deathCause, weaponLabel } from './hud.ts';
+import { Hud, deathCause, waitLabelOf, weaponLabel } from './hud.ts';
 import { Seat } from './seat.ts';
 import { type PadChoice, defaultPads, seatPad, standardPads } from '../seatPad.ts';
 import { PadOwners } from './padOwners.ts';
 import { SeatPlayer, type SeatHost } from './seatPlayer.ts';
 import { takeLifeFacing } from './lifeFacing.ts';
 import { loadDeathRecap, loadGunsmithPanel, loadRangePicker } from './lazyChunks.ts';
-import { SEAT_COLORS, splitHud } from './couch.ts';
+import { SEAT_COLORS, layTwoHuds, splitHud } from './couch.ts';
+import { TWO_LAYOUTS, TWO_LAYOUT_EVENT, TWO_LAYOUT_LABELS, loadTwoLayout, saveTwoLayout, sideBySide, type TwoLayout } from './twoLayout.ts';
+import { shorterHalfTan } from './viewsProbe.ts';
+import { fourStrip } from './fourStrip.ts';
 import { mapsAtStart, mapsHint, nextMaps, quarterView } from './mapToggle.ts';
 import { couchLineup, couchSeats, lineupPads, seatName } from '../couchSeats.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
@@ -244,17 +249,19 @@ import { PingBoard } from './pings.ts';
 import { CHAT_WHEEL_TYPE, LATCHED_HINT, chatEntries, orderEntries, orderOfPick, pingEntries, squadCallout } from './sayWheels.ts';
 import type { BoardData } from './scoreBoard.ts';
 import { CoverState } from './coverState.ts';
+import { FOAM_COLOR } from './foamWall.ts';
 import { IceBlocks } from './iceBlocks.ts';
 import { AmmoBoxState } from './ammoBoxState.ts';
 import { FortsClient } from './fortsClient.ts';
 import { HOSTAGE_SLOT_BASE, ModeHud } from './modeHud.ts';
-import type { MapArrow, MinimapBlip } from './minimap.ts';
+import { RING, type MapArrow, type MinimapBlip } from './minimap.ts';
 import { SQUAD_COLOR, SquadHud } from './squadHud.ts';
 import { RouletteHud } from './rouletteHud.ts';
 import { AwardsHud } from './awardsHud.ts';
 import { ProgressScreen, type AfterAction } from './progressScreen.ts';
 import { afterChoices, nextPoolMap, type AfterChoice } from './afterMatch.ts';
-import { CareerTally, matchResult } from './careerTally.ts';
+import { CardTurn, PROGRESS_BOARD_MS } from './cardTurn.ts';
+import { CareerTally, endReason, matchResult, type EndReason } from './careerTally.ts';
 import { ProfileCard, type ProfileCardData } from './profileCard.ts';
 import { PlayerCardView, type PlayerCardAction, type PlayerCardSubject } from './playerCard.ts';
 import { loadCard, sendVouch } from '../profile.ts';
@@ -279,7 +286,7 @@ import { WeaponRequest } from './weaponRequest.ts';
 import { CategoryPicks, WHEEL_CATEGORIES, type WheelCategory, byCategory, categoryKeyPick, categoryOrder } from './wheelCategories.ts';
 import { isTouchDevice } from '../touchDevice.ts';
 import { CoachHud } from './coachHud.ts';
-import { TipBook, type TipId } from './tips.ts';
+import { TipBook, waitsForRound, type TipId } from './tips.ts';
 import { KeyCardHud, KeyCardTimer, keyCardDue, loadKeyCard, saveKeyCard } from './keyCard.ts';
 import { Tutorial, setTutorialState } from './tutorial.ts';
 import { zoomLookScale } from './lookFilter.ts';
@@ -295,9 +302,11 @@ import { TriggerLatch, shotDelay } from './triggerLatch.ts';
 import { OwnRounds, settleLate, shotStops } from './ownRounds.ts';
 import { drawOwnShot, hitKickOf, nearness } from './ownShot.ts';
 import { VehiclePrediction, predictVehicles } from './vehiclePrediction.ts';
-import { SessionAudio } from './sessionAudio.ts';
+import { FOAM_SOUNDS, SessionAudio } from './sessionAudio.ts';
 import type { Ear } from '../audio/ears.ts';
 import { topScorer } from '../audio/announcer.ts';
+import { ownLine, streakLine } from './ownLines.ts';
+import { RespawnWait } from './respawnWait.ts';
 import { LowHealthWarning } from './lowHealth.ts';
 import { NIGHT_CUE_SOUNDS, nightCueVoice } from './nightSightCue.ts';
 import { WeatherAudio } from './weatherAudio.ts';
@@ -319,7 +328,7 @@ import { FLOOR_RATIO, FloorWatch } from './floorScale.ts';
 import { bothGunsFired, gunPan, reloadDipAmount, shotGun } from './pairView.ts';
 import { VehicleCamera } from './vehicleCamera.ts';
 import { rideCast, rideFrame, seatHands, vehicleBars } from './rideSeat.ts';
-import { matchGoal } from './matchGoal.ts';
+import { defeatLine, matchGoal } from './matchGoal.ts';
 import { TAB_SLOWING_TEXT, TabToll } from './tabToll.ts';
 import { KILL_CAM_SECONDS, SpectatorCam, followable, freeCamBounds, spectateRule, type CameraPose, type FreeBounds, type SpectateRule } from './spectatorCam.ts';
 
@@ -337,9 +346,6 @@ const moveKeys = (): string => {
 
 /** Kills this close together escalate the kill marker (and its sound). */
 const MULTI_KILL_MS = 4000;
-/** The post-match screen (progressScreen.ts): the scoreboard up at least this long first (ms), then the screen for the intermission's last PROGRESS_SECS seconds. */
-const PROGRESS_BOARD_MS = 2000;
-const PROGRESS_SECS = 5;
 /** How near (m) your middle comes to a prize bubble's to find it. */
 const PRIZE_REACH = 1.1;
 /** The view's roll at a full lean (rad, about 4°; Camera shake scales it: lean view in session.ts leanView). */
@@ -427,6 +433,8 @@ export interface SessionOptions {
     /** The host's "Vote on the next map" setting (on by default; kept by the page). */
     vote: { get(): boolean; set(on: boolean): void };
   };
+  /** A Story stage (main.ts storyRun): played alone it ends on the post-match card, with no vote on ordinary maps. */
+  story?: boolean;
   /** A suite map's picture by ID (the vote's cards), or null. */
   mapPicture?: (id: string) => string | null;
   /** P5: MapMaker on the map played, from the post-match card (Edit a copy in MapMaker; your own map: Edit). */
@@ -593,8 +601,8 @@ export class GameSession {
   private scores: ScoreEntry[] = [];
   private serverStats: ServerStats | null = null;
   private winner: string | null = null;
-  /** What broke the tie, when a tie-break decided the match (round_end `why`). */
-  private winWhy: RoundWinWhy | null = null;
+  /** What broke the tie, when a tie-break decided the match (round_end `why`), or that nobody won. */
+  private winWhy: EndReason | null = null;
   /** Last known health fraction of every player and NPC, for the target bar. */
   private readonly hp = new Map<number, number>();
   private rules: MatchRules | null = null;
@@ -787,6 +795,9 @@ export class GameSession {
   private drawnSpeed = 0;
   /** Seconds your minimap stays jammed (enemy Counter-UAV), and your kill streak. */
   private jam = 0;
+  /** Seconds until the respawn key works again (PrivateState `rw`: an enemy just hit you), 0: it does; the line says so once it is pressed. */
+  private respawnIn = 0;
+  private readonly respawnWait = new RespawnWait();
   private streak = 0;
   /** Classes: whether the match has them, every player's class (CLASS_IDS index), and your own class state (PrivateState.cl). */
   private classesOn = false;
@@ -831,7 +842,10 @@ export class GameSession {
     if (this.carriedDefsOf?.inv !== inv) {
       this.carriedDefsOf = { inv, defs: [...inv.keys()].map((c) => weaponByCode(c)).filter((d): d is WeaponDefinition => !!d) };
       // A shield that plants: its planted model loaded ahead, so it stands drawn the moment it goes down.
-      for (const d of this.carriedDefsOf.defs) if (d.deploy) this.covers?.warm(d.deploy.model);
+      for (const d of this.carriedDefsOf.defs) {
+        if (d.deploy) this.covers?.warm(d.deploy.model);
+        if (d.projectile?.cover) this.covers?.warmFoam();
+      }
     }
     return this.carriedDefsOf.defs;
   }
@@ -841,6 +855,13 @@ export class GameSession {
     const jab = this.punches.get(slot) ?? true;
     this.punches.set(slot, !jab);
     return jab ? 'jab' : 'melee';
+  }
+  /** Your own swings drawn on your body as you made them, until the match's word on each. */
+  private readonly ownSwings = new OwnSwings();
+  /** The motion of a swing, punch, kick, throw or shield plant on the body of the one who did it (eventClip.ts). */
+  private actOut(ev: ActedEvent): void {
+    const clip = eventClip(ev, this.slot, this.ownSwings, performance.now(), (slot) => this.nextPunch(slot));
+    if (clip) this.view.avatarAction(ev.s, clip);
   }
   /** Quick melee, as you see it: the key held last input, when the next strike is ready, the last punch (ms), and jab or cross next. */
   private meleeHeld = false;
@@ -856,7 +877,7 @@ export class GameSession {
   /** The post-match screen (progressScreen.ts): after the scoreboard, your XP and level; never during play. */
   private progressScreen: ProgressScreen | null = null;
   /** This match's progress, and when (performance.now ms) the screen may take over from the scoreboard. */
-  private progress: { p: MatchProgress; at: number; /** Shown once: it stays (but for Tab) till the intermission ends. */ seen?: boolean } | null = null;
+  private progress: { p: MatchProgress; turn: CardTurn } | null = null;
   /**
    * The post-match card's choice is awaited (P5; offline, this browser's own match): the intermission is held and the
    * rotation's own move-on waits, until Play again, Next map, Edit a copy or Menu.
@@ -1152,14 +1173,14 @@ export class GameSession {
     this.showStats = opts.showStats || loadPerfOverlay();
     this.input.onToggle.set('F3', () => this.setShowStats(!this.showStats));
     // The big map (M): the whole map, larger, in the middle of the screen (again to put it away).
-    // In a quarter view (three or four players on one screen) the corner minimap starts hidden and M steps through
-    // minimap, big map, nothing (mapToggle.ts).
+    // With more than one player on this screen M steps through minimap, big map, nothing (three and four start with
+    // nothing: mapToggle.ts).
     this.input.onAction.set('bigMap', () => {
       if (!this.bigMap) return;
-      const next = nextMaps({ mini: this.hud.minimap.shown, big: !this.bigMap.hidden }, this.quarter);
+      const next = nextMaps({ mini: this.hud.minimap.shown, big: !this.bigMap.hidden }, this.others.length > 0);
       this.hud.minimap.show(next.mini);
       this.bigMap.hidden = !next.big;
-      const hint = mapsHint(next, this.quarter, hintKey('bigMap'));
+      const hint = mapsHint(next, this.others.length > 0, hintKey('bigMap'));
       if (hint) this.hud.pickup(hint);
     });
     if (opts.exitOnF5) this.input.onToggle.set('F5', () => this.exit());
@@ -1579,8 +1600,15 @@ export class GameSession {
     roomBox.checked = roomLightsOn();
     roomBox.addEventListener('change', () => saveRoomLights(roomBox.checked), { signal });
     window.addEventListener(ROOM_LIGHTS_EVENT, () => (roomBox.checked = roomLightsOn()), { signal });
+    // How two share the screen (also Options → Display; twoLayout.ts): only while two play on it (sitCouch).
+    const twoSel = $('two-layout') as HTMLSelectElement;
+    twoSel.replaceChildren(...TWO_LAYOUTS.map((l) => new Option(TWO_LAYOUT_LABELS[l], l)));
+    twoSel.value = loadTwoLayout();
+    twoSel.addEventListener('change', () => saveTwoLayout(twoSel.value as TwoLayout), { signal });
+    window.addEventListener(TWO_LAYOUT_EVENT, () => (twoSel.value = loadTwoLayout()), { signal });
     // A round landing in the level sounds like what it struck (its surface type's sound family: bark knocks, metal rings).
     this.sfx.worldImpact = (from, to) => {
+      if (this.covers?.foamAt(to)) return FOAM_SOUNDS.hit;
       const struck = this.view.surfaceStruck(from, to);
       return impactSoundId(struck ? impactStyle(struck).sound : 'hard');
     };
@@ -2058,6 +2086,17 @@ export class GameSession {
     this.drawTeamButton();
     btn.title = watching ? (by ? 'Back into the match' : `Back into the match (${hintKey('joinGame')})`) : by ? 'Leave play and watch the other players. A bot plays in your place until you join again' : 'Leave play and watch: follow players or fly a free camera. A bot plays in your place until you join again';
     ($('respawn-now') as HTMLButtonElement).hidden = watching;
+    this.drawRespawnButton();
+  }
+
+  /** The pause menu's Respawn button: greyed with the seconds left while the player who paused was hit by an enemy just now. */
+  private drawRespawnButton(): void {
+    const btn = $('respawn-now') as HTMLButtonElement;
+    const left = this.pauser()?.respawnIn ?? this.respawnIn;
+    const label = left > 0 ? `Respawn (${left})` : 'Respawn';
+    if (btn.textContent === label) return;
+    btn.textContent = label;
+    btn.disabled = left > 0;
   }
 
   /** Split screen: the player after the first who paused (null: the first player, or one player). */
@@ -2112,9 +2151,11 @@ export class GameSession {
   /** The roster says you are (or are no longer) a spectator. */
   private spectatorChanged(on: boolean): void {
     this.spectator = on;
+    // (The box about your last death goes: you chose to watch, or to come in again.)
+    this.hideRecap();
     this.specCam.reset();
     if (on && this.local) this.local.alive = false;
-    this.hud.showMessage(on ? `Spectating · ${hintKey('joinGame')} to join the game` : 'Back in the game', 3);
+    this.hud.showMessage(on ? `Spectating · ${hintKey('joinGame')} to join the game` : 'You joined the game', 3);
     this.drawSpectateButton();
   }
 
@@ -2203,7 +2244,7 @@ export class GameSession {
     const hubHere = /^(\w+:\/\/)?(localhost|127\.|\[::1\])/.test(hubSetting());
     btn.hidden = true;
     info.hidden = false;
-    info.innerHTML = `<div class="host-code">Join code <b>${code}</b></div><input readonly value="${link}" /><button id="host-copy">Copy invite link</button><p class="hint">Friends open the link (or Online → Join by code). They take bots' places; with the link they join your side (your party), and stay together into the next map. Your browser runs the match: keep this tab open.${hubRelay ? ' The hub provides a relay, so friends on strict networks can connect too.' : loadRelay() ? ' The link carries your relay settings.' : ' If a friend gets &quot;couldn\'t connect&quot;, set a relay in Options and send a new link.'}</p>${hubHere ? '<p class="hint" style="color:#ffb03b">Your community hub is set to localhost, which other computers can\'t reach. Friends elsewhere: clear the hub (Online → Game browser → empty → Use) and host again. Same Wi-Fi: use your computer\'s network address for the hub.</p>' : ''}${phoneHost() ? '<p class="hint" style="color:#ffb03b">You\'re hosting from a phone or tablet: the match runs on it, so if its screen turns off or you switch apps it stops for everyone. Keep it awake and plugged in, or host from a computer (or a dedicated Host Service) for a game that keeps going.</p>' : ''}${onlyHere ? '<p class="hint" style="color:#ffb03b">This link says localhost, which only works on your computer. Friends on your network: open the game at your computer\'s network address (for example http://192.168.1.20:5173) and host from there; over the internet, host from the published site.</p>' : ''}`;
+    info.innerHTML = `<div class="host-code">Join code <b>${code}</b></div><input readonly value="${link}" /><button id="host-copy">Copy invite link</button><p class="hint">Friends open the link (or Online → Join by code). They take bots' places; with the link they join your side (your party), on the next map too. With no bot to make room, the sides stay even. Your browser runs the match: keep this tab open.${hubRelay ? ' The hub provides a relay, so friends on strict networks can connect too.' : loadRelay() ? ' The link carries your relay settings.' : ' If a friend gets &quot;couldn\'t connect&quot;, set a relay in Options and send a new link.'}</p>${hubHere ? '<p class="hint" style="color:#ffb03b">Your community hub is set to localhost, which other computers can\'t reach. Friends elsewhere: clear the hub (Online → Game browser → empty → Use) and host again. Same Wi-Fi: use your computer\'s network address for the hub.</p>' : ''}${phoneHost() ? '<p class="hint" style="color:#ffb03b">You\'re hosting from a phone or tablet: the match runs on it, so if its screen turns off or you switch apps it stops for everyone. Keep it awake and plugged in, or host from a computer (or a dedicated Host Service) for a game that keeps going.</p>' : ''}${onlyHere ? '<p class="hint" style="color:#ffb03b">This link says localhost, which only works on your computer. Friends on your network: open the game at your computer\'s network address (for example http://192.168.1.20:5173) and host from there; over the internet, host from the published site.</p>' : ''}`;
     info.querySelector('#host-copy')!.addEventListener('click', () => void navigator.clipboard?.writeText(link).then(() => this.hud.pickup('Invite link copied')));
     if (onlyHere) void this.lanInvite(info, code, link);
     this.hud.showMessage(`Hosting: join code ${code}`, 5);
@@ -2507,8 +2548,11 @@ export class GameSession {
    * A match ended with nowhere else to go, the host's vote is on: two or three of our maps that fit the people here
    * (the rotation's next first; sim/mapVote.ts), and the match holds the scoreboard while everyone votes. False when
    * there's no vote to have (off, not this browser's match, fewer than two maps fit): the rotation goes on as before.
+   * Nor after a Story stage with nobody hosted, played or watched: any of those maps leads out of Story, so the card
+   * waits for your choice (the stage you only watched plays again).
    */
   private openVote(): boolean {
+    if (this.opts.story && !this.peerHost) return false;
     const r = this.ownRotation;
     const t = this.opts.transport;
     if (!r || !(t instanceof LocalTransport) || !r.vote.get() || !this.rules || !this.map) return false;
@@ -2803,18 +2847,18 @@ export class GameSession {
     return { others, you };
   }
 
-  /** A won co-op map in a local match: after a moment for the results, go on to the next map of the chain. */
-  private chainOn(next: string | undefined): void {
+  /** A won co-op map in a local match: after a moment for the results, go on to the next map of the chain. The board's line that says so ('': it doesn't). */
+  private chainOn(next: string | undefined): string {
     const local = this.opts.transport;
-    if (!(local instanceof LocalTransport) || (!next && !this.opts.chain) || this.travel) return;
+    if (!(local instanceof LocalTransport) || (!next && !this.opts.chain) || this.travel) return '';
     this.travel = { ...(next ? { id: next } : {}) };
     const wait = Math.max(1000, ((this.rules?.intermissionTicks ?? 300) / TICK_RATE) * 1000 - 600);
-    this.hud.showMessage(next ? 'Mission complete: on to the next map…' : 'Mission complete: next mission…', wait / 1000);
     window.setTimeout(() => {
       if (this.closed) return;
       this.travel!.carry = local.carry() ?? undefined;
       this.exit('travel');
     }, wait);
+    return next ? 'On to the next map…' : 'On to the next mission…';
   }
 
   private advertiser?: LobbyAdvertiser;
@@ -2901,7 +2945,7 @@ export class GameSession {
       const s = this.scores.find((x) => x.s === slot);
       const seconds = Math.round((now - Math.max(from, roundFrom)) / 1000);
       if (!s || seconds < MATCH_MIN_SECONDS) return [];
-      return [{ sub, result: matchResult(ev, slot, this.hud.team(slot)?.id ?? null), kills: s.k, deaths: s.d, seconds: Math.min(seconds, MATCH_LIMITS.seconds) }];
+      return [vouchLine(sub, matchResult(ev, slot, this.hud.team(slot)?.id ?? null), s.k, s.d, seconds)];
     });
     sendVouch({ code, mode: this.rules?.mode ?? 'core.deathmatch', lines });
   }
@@ -3108,7 +3152,10 @@ export class GameSession {
         // (The map as played: its structures' ground cuts come with it.)
         const loaded = loadMap(withTrackVehicles(msg.map), undefined, { played: true });
         if (!loaded.ok) {
-          this.exit(`invalid map: ${loaded.issues[0]?.message}`);
+          // What this page doesn't know goes to the console; the menu says it plainly (rejoinPolicy.ts).
+          const why = badMapExit(loaded.issues);
+          console.warn(why);
+          this.exit(why);
           return;
         }
         this.slot = msg.slot;
@@ -3147,7 +3194,7 @@ export class GameSession {
         this.drawTeamButton();
         this.hud.setBoardMode(msg.rules.mode);
         this.hud.setModeLabel(msg.rules.mode === 'core.coop' ? 'Co-op Mission' : rouletteOn(msg.rules) && msg.rules.mode !== 'core.roulette' ? `Roulette: ${MODE_LABELS[msg.rules.mode]}` : (MODE_LABELS[msg.rules.mode] ?? 'Deathmatch'));
-        this.hud.waitLabel = msg.rules.mode === 'core.zombies' || msg.rules.mode === 'core.horde' ? 'Down: back at the next wave' : 'Respawning…';
+        for (const h of [this.hud, ...this.others.map((o) => o.seat.hud)]) h.waitLabel = waitLabelOf(msg.rules.mode);
         this.view.keepBodies = msg.rules.mode === 'core.zombies' || msg.rules.mode === 'core.horde';
         // Classes: the class screen opens as you join (and whenever you're down).
         this.classesOn = classesInPlay(msg.rules);
@@ -3172,8 +3219,8 @@ export class GameSession {
         this.sfx.myPos = () => this.local?.state.pos;
         this.sfx.myHead = () => (this.local?.alive ? this.local.eye : undefined);
         this.sfx.topScorer = () => topScorer(this.scores, this.slot);
-        // (The attacking team this round: the first, the second once the sides swap at half: ModeHud.attackTeam.)
-        this.sfx.bombAttackers = () => (msg.rules.mode === 'core.bomb' ? (this.modeHud?.attackTeam ?? this.teamIds?.[0] ?? null) : null);
+        // (The attacking team this round, by the snapshot: the sides swap at half, and in Breakthrough's second round.)
+        this.sfx.attackers = () => (msg.rules.mode === 'core.bomb' || msg.rules.mode === 'core.breakthrough' ? (this.modeHud?.attackTeam ?? this.teamIds?.[0] ?? null) : null);
         this.hud.minimap.setMap(loaded.map);
         this.minimapMap = loaded.map;
         for (const o of this.others) o.seat.hud.minimap.setMap(loaded.map);
@@ -3242,6 +3289,7 @@ export class GameSession {
           this.matchFinds = [];
         }
         if (teams && (msg.rules.mode === 'core.ctf' || msg.rules.mode === 'core.forts' || msg.rules.mode === 'core.koth' || msg.rules.mode === 'core.elim' || msg.rules.mode === 'core.bomb' || msg.rules.mode === 'core.hostage' || msg.rules.mode === 'core.breakthrough')) this.modeHud = new ModeHud(this.hud, this.view, loaded.map, teams, msg.rules.mode, () => this.slot);
+        if (this.modeHud) this.modeHud.onHillHeld = (ours) => this.sfx.hillHeld(ours);
         for (const o of this.others) o.setModeHud(this.modeHud?.forSeat(o.seat.hud, () => o.slot) ?? null);
         // The end-of-match awards and the revenge and nemesis callouts (every mode: awardsHud.ts).
         this.awardsHud?.dispose();
@@ -3320,7 +3368,14 @@ export class GameSession {
         if (this.scenario.movers.defs.length) this.local.platforms = this.scenario;
         if (this.local.portals.length) this.local.portalOn = this.scenario.portalOn;
         this.mounts = new MountState(loaded.map, physics);
-        this.covers = new CoverState(this.view.scene, physics, (at) => this.view.debris(at, '#b39b6b', 0.7), this.view.models);
+        this.covers = new CoverState(this.view.scene, physics, (at, what) => {
+          if (what === 'foam' || what === 'set') this.sfx.foam(what, at);
+          if (what === 'cover') this.view.debris(at, '#b39b6b', 0.7);
+          else if (what === 'foam') this.view.debris(at, FOAM_COLOR, 0.7, 16, 0.7);
+          else if (what === 'crumbs') this.view.debris(at, FOAM_COLOR, 0.25, 3, 0.4);
+        }, this.view.models);
+        // (The cannon lies on this map: whoever shoots it, the first wall is ready to be drawn.)
+        if (loaded.map.entities.some((e) => e.kind === 'pickup' && e.item === 'core.weapon_barrier_foam')) this.covers.warmFoam();
         this.ammoBoxes = new AmmoBoxState(this.view.scene, physics, this.view.models);
         this.ice = new IceBlocks(this.view.scene, physics, (at, size) => this.view.debris(at, '#d6f1ff', size, 12, 0.8));
         // The last map's Forts client goes with its world (M01e): disposed once (its pieces' and barrier's colliders come
@@ -3438,6 +3493,8 @@ export class GameSession {
         this.seat = msg.me?.mo ?? null;
         this.uav = msg.me?.uv ?? 0;
         this.jam = msg.me?.jm ?? 0;
+        this.respawnIn = msg.me?.rw ?? 0;
+        this.drawRespawnButton();
         this.streak = msg.me?.ks ?? 0;
         // Switch team: the team your switch waits for (the pause menu's button and the boards' Join follow it).
         const tm = msg.me?.tm ?? -1;
@@ -3534,6 +3591,7 @@ export class GameSession {
         // The match's time of this message (ms): a stream's small splashes are merged by it (splashMerge.ts), not by arrival.
         const simMs = (msg.tick * 1000) / TICK_RATE;
         for (const ev of msg.ev) {
+          if (ev.e === 'spawn') this.riderPlacement.forget(ev.s);
           // Random characters: this life's look (the roster has the one they had when it was sent).
           if (ev.e === 'spawn' && this.rouletteHud) {
             // Roulette: this life's roll (a tiny body is drawn and predicted smaller), and the cards it is dealt next,
@@ -3654,11 +3712,13 @@ export class GameSession {
             if (mine) {
               this.hitFeedback(ev.hit, ev.z, !!ev.ar);
             } else {
-              this.view.avatarAction(ev.s, 'shoot');
+              // Only the gun that fired kicks and flashes: they may have swapped since, or have fired a mounted launcher (view.holds).
+              const shows = !def || this.view.holds(ev.s, def);
+              if (shows) this.view.avatarAction(ev.s, 'shoot');
               const together = pairedShots.has(ev.s);
               // (A further player of this screen: their gun flashed as they fired, in every view (view.kick); here it
               // flashed a second time a moment later, and past what a pair's shared flash allows with Reduce flashing on.)
-              if (!seated && def && (def.kind !== 'melee' || ev.alt)) this.eventFx.add(() => this.view.remoteFlash(ev.s, def, !!ev.alt, !!ev.off, false, together), eye, true);
+              if (shows && !seated && def && (def.kind !== 'melee' || ev.alt)) this.eventFx.add(() => this.view.remoteFlash(ev.s, def, !!ev.alt, !!ev.off, false, together), eye, true);
             }
           } else if (ev.e === 'impact') {
             // A bullet that was in flight landed.
@@ -3703,8 +3763,7 @@ export class GameSession {
           } else if (ev.e === 'melee') {
             // (On a shield's face: the shield marker, as for a round.)
             if (ev.s === this.slot && ev.hit !== null) this.hud.hit(ev.bl ? 'shield' : undefined);
-            // Punches alternate jab and cross; a kick is the legs' own motion.
-            if (ev.s !== this.slot) this.view.avatarAction(ev.s, ev.u === 2 ? 'kick' : ev.u === 1 ? this.nextPunch(ev.s) : 'melee');
+            this.actOut(ev);
             const at = ev.hit !== null ? this.view.chestOf(ev.hit) : null;
             const from = this.view.chestOf(ev.s) ?? (ev.s === this.slot ? this.view.cameraPosition() : null);
             if (at && from) {
@@ -3843,16 +3902,20 @@ export class GameSession {
               }, at, false);
             if (ev.hs && !ev.tk && ev.killer === this.slot) this.hud.headshot();
           } else if (ev.e === 'round_end') {
-            if (ev.outcome === 'victory') this.chainOn(ev.next);
+            // Downed by the match's last hit: death and end come in one step, so you are never "out of play" (which
+            // takes the recap away below) and it would lie over the results and the next match.
+            this.hideRecap();
+            const chained = ev.outcome === 'victory' ? this.chainOn(ev.next) : '';
             // Nowhere else to go: this browser's rotation moves on after the scoreboard.
             // Or, with the vote on, everyone votes on where it goes (the page picks the maps: openVote).
             const voting = !this.travel && !ev.next && this.openVote();
             if (!this.travel && !ev.next && !voting) void this.rotateOn();
             // Everyone's scoreboard says where the match goes next (a server's or host's rotation).
-            this.hud.nextMap = ev.up ? nextMapLine(ev.up.map, ev.up.mode) : '';
+            this.hud.nextMap = chained || (ev.up ? nextMapLine(ev.up.map, ev.up.mode) : '');
             this.winner = ev.team !== undefined ? (this.hud.teamById(ev.team)?.name ?? null) : ev.winner === null ? null : this.hud.name(ev.winner);
             this.outcome = ev.outcome ?? null;
-            this.winWhy = ev.why ?? null;
+            this.hud.defeatLabel = defeatLine(this.rules?.mode, msg.md?.zb ?? this.lastWaves);
+            this.winWhy = endReason(ev, this.allied);
             // Your career: this match, summed in (not while spectating; a match you were in under half a minute doesn't count).
             const summary = this.careerTally?.finish(ev, this.rules?.mode ?? 'core.deathmatch', this.hud.team(this.slot)?.id ?? null, performance.now(), this.map?.metadata.name ?? '');
             if (summary && !this.spectator) {
@@ -3868,7 +3931,7 @@ export class GameSession {
               // Not while a vote is on: the vote decides where the match goes and when (a held scoreboard would hold
               // the vote open as long: owner, 2026-12-11, the countdown stuck at 120 s).
               const hold = !!p && !!this.progressScreen && this.offlineOwn() && !voting;
-              if (p && this.progressScreen) this.progress = { p, at: performance.now() + PROGRESS_BOARD_MS + (hold ? 2000 : 0) };
+              if (p && this.progressScreen) this.progress = { p, turn: new CardTurn(performance.now() + PROGRESS_BOARD_MS + (hold ? 2000 : 0), voting ? performance.now() : null) };
               if (hold) {
                 this.cardHold = true;
                 (this.opts.transport as LocalTransport).holdBetween();
@@ -3898,19 +3961,13 @@ export class GameSession {
           } else if (ev.e === 'recap') {
             if (ev.s === this.slot) this.showRecap(ev);
           } else if (ev.e === 'streak') {
-            const reward = STREAK_REWARDS[ev.r];
-            if (reward) {
-              const mine = this.hud.team(this.slot)?.id;
-              const ally = ev.s === this.slot || (!!mine && this.hud.team(ev.s)?.id === mine);
-              if (ev.s === this.slot) this.hud.showMessage(`${reward.name}! ${reward.kills} kill streak`, 3);
-              else this.hud.say(ev.s, `${reward.name} (${reward.kills} kill streak)${ally ? '' : ' — enemy'}`);
-            }
+            streakLine(ev, this.slot, this.hud, this.relationOf(() => this.slot));
           } else if (ev.e === 'heal') {
-            if (ev.t === this.slot) this.hud.pickup(ev.s === this.slot ? `+${ev.n} health` : `${this.hud.name(ev.s)} healed you +${ev.n}`);
-            else if (ev.s === this.slot) this.hud.pickup(`Healed ${this.hud.name(ev.t)} +${ev.n}`);
+            ownLine(ev, this.slot, this.hud);
           } else if (ev.e === 'msg') {
             // A message for one player (the drop route's "not over the drop zone") only shows for them.
-            if (ev.s === undefined || ev.s === this.slot) this.hud.showMessage(ev.text, ev.secs);
+            if (ev.s === undefined && this.hud.compact) this.hud.matchAlert(ev.text, ev.secs);
+            else if (ev.s === undefined || ev.s === this.slot) this.hud.showMessage(ev.text, ev.secs);
           } else if (ev.e === 'obj') {
             this.objectiveChanged.set(ev.i, performance.now());
           } else if (ev.e === 'trap' && !ev.warn) {
@@ -3962,10 +4019,8 @@ export class GameSession {
             else this.hud.say(ev.s, `${team?.name ?? 'Team'} leader down!${ev.n ? ` (+${ev.n} to the other side)` : ''}`);
           } else if (ev.e === 'takeover') {
             this.hud.takeover(ev.s, ev.to, ev.from, !!ev.bot);
-          } else if (ev.e === 'throw') {
-            if (ev.s !== this.slot) this.view.avatarAction(ev.s, 'throw');
-          } else if (ev.e === 'plant') {
-            if (ev.s !== this.slot) this.view.avatarAction(ev.s, 'interact');
+          } else if (ev.e === 'throw' || ev.e === 'plant') {
+            this.actOut(ev);
           } else if (ev.e === 'shield' && ev.k === 3) {
             // A shield broke: its debris (no flash; docs/GUNPLAY_SPEC.md, "Shields wear down and break").
             const at = { x: ev.p[0], y: ev.p[1], z: ev.p[2] };
@@ -4009,6 +4064,7 @@ export class GameSession {
         if (msg.slot === null && msg.reason) this.hud.note(`${seatName(msg.i)} can't join: ${msg.reason}`);
         o.seated(msg.slot ?? -1, this.couchInfo?.teams ?? null, this.couchInfo?.mode ?? '', this.couchInfo?.map ?? '');
         if (this.lastRoster) o.roster(this.lastRoster);
+        if (this.rules) o.seat.hud.waitLabel = waitLabelOf(this.rules.mode);
         o.setModeHud(msg.slot !== null && msg.slot !== undefined && this.modeHud ? this.modeHud.forSeat(o.seat.hud, () => o.slot) : null);
         this.view.setSeatSlots([this.slot, ...this.others.map((x) => x.slot)]);
         break;
@@ -4470,9 +4526,22 @@ export class GameSession {
     this.undoSplit = undo;
     this.couchPanel = panel;
     this.view.setSeats(n);
+    $('two-layout-row').hidden = n !== 2;
+    if (n === 2) {
+      // One above the other or side by side: the choice in Options → Display, or by the window's shape.
+      const lay = () => {
+        const side = sideBySide(2, loadTwoLayout(), innerWidth, innerHeight);
+        layTwoHuds(side);
+        this.view.setSideBySide(side);
+      };
+      lay();
+      window.addEventListener('resize', lay, { signal: this.padsAbort.signal });
+      window.addEventListener(TWO_LAYOUT_EVENT, lay, { signal: this.padsAbort.signal });
+    }
     this.floorWatch = n >= 3 && perfOn('splitscale') ? new FloorWatch(n) : null;
     this.quarter = quarterView(n);
     this.hud.minimap.show(mapsAtStart(this.quarter).mini);
+    if (n === 2) this.hud.minimap.ring = SEAT_COLORS[0];
     const host: SeatHost = {
       view: this.view,
       transport,
@@ -4616,12 +4685,14 @@ export class GameSession {
     this.opts.audio.setEars([]);
     this.undoSplit?.();
     this.undoSplit = null;
+    $('two-layout-row').hidden = true;
     this.couchPanel = null;
     setCalmViews(false);
     this.floorWatch = null;
     setRenderRatioCap(null);
     this.quarter = false;
     this.hud.minimap.show(true);
+    this.hud.minimap.ring = RING;
     this.input.padChoice = 'first';
     setFirstPad('first');
     this.padOwners = null;
@@ -4630,6 +4701,7 @@ export class GameSession {
     this.input.onMenu = null;
     this.pauseAsk = null;
     this.view.setSeats(1);
+    this.view.setSideBySide(false);
     delete (window as unknown as { __couch?: unknown }).__couch;
   }
 
@@ -4700,6 +4772,34 @@ export class GameSession {
     // (Horde runs on the same wave director: its own name on the line.)
     const name = this.rules?.mode === 'core.horde' ? 'Horde' : 'Zombies';
     this.hud.setModeLabel(wave === 0 ? `${name} · first wave in ${wait}s` : wait > 0 ? `${name} · wave ${wave + 1} in ${wait}s${record}` : `${name} · wave ${wave} · ${left} left${record}`);
+  }
+
+  /** Two or four players on this screen: the strip where their views meet, and the first one's role (fourStrip.ts). */
+  private drawStrip(): void {
+    const rules = this.rules;
+    if (!rules) return;
+    const { hud, scores } = this;
+    const slots = [this.slot, ...this.others.map((o) => o.slot)];
+    const best = scores.reduce<ScoreEntry | null>((a, s) => (!a || s.k > a.k ? s : a), null);
+    hud.showRole(this.modeHud?.role ?? null);
+    hud.setStrip(
+      fourStrip({
+        mode: rules.mode,
+        phase: this.phase,
+        timeLeft: this.timeLeft,
+        timed: rules.timeLimitSeconds > 0,
+        limit: rules.scoreLimit,
+        md: this.modeHud?.state ?? (this.lastWaves ? { ts: [], zb: this.lastWaves } : undefined),
+        teams: this.allied ? null : hud.stripTeams(scores),
+        seats: slots.map((s, i) => hud.stripSeat(s, scores, SEAT_COLORS[i]!)),
+        leader: best && { name: hud.rosterName(best.s), kills: best.k },
+        allied: this.allied,
+        up: hud.stripUp(),
+        map: this.map ?? null,
+        sectors: this.modeHud?.sectors ?? [],
+        nameOf: (s) => hud.rosterName(s),
+      }),
+    );
   }
 
   /** Classes: which classes are at the limit on your side (the server refuses them). */
@@ -4849,7 +4949,7 @@ export class GameSession {
         entries.push({ dir: Math.atan2(p.x - pos.x, p.z - pos.z) - this.input.yaw, level: tenths / 10 });
       }
     }
-    this.noticedCue.update(entries, dt);
+    this.noticedCue.update(entries, dt, this.hud.size());
   }
 
   private spectatorCamera(now: number, local: LocalPlayer, fov: number, picks: { step: number; toggle: boolean }): CameraPose | null {
@@ -4965,8 +5065,8 @@ export class GameSession {
       this.hud.setHintMarkers([]);
       return;
     }
-    const w = window.innerWidth;
-    const hgt = window.innerHeight;
+    // (This player's own view: with more players on the screen, a part of the window.)
+    const { w, h: hgt } = this.hud.size();
     const color = '#8fe3a6';
     const label = `Health ${Math.round(bestD)} m`;
     const screen = this.view.project(best);
@@ -4997,8 +5097,8 @@ export class GameSession {
       for (let i = blips.length - 1; i >= 0; i--) if (squad.isMate(visible[i]!, slot)) blips.splice(i, 1);
       blips.push(...squad.blips(slot, (slot) => mates.get(slot) ?? null));
     }
-    // The mode's objectives (Breakthrough's in play), pinned to the rim when out of range.
-    blips.push(...(this.modeHud?.minimapBlips() ?? []));
+    // The mode's objectives as this player's own markers have them, pinned to the rim when out of range.
+    blips.push(...((this.others.find((o) => o.slot === slot)?.mode ?? this.modeHud)?.minimapBlips() ?? []));
     // Pings show on the minimap too (pruned for this player as their view's markers are: pings.ts, HU04).
     blips.push(...(pings ?? this.pings).blips({ me: slot, hud, now: performance.now() }));
     // A UAV sweep puts every enemy (and hostile NPC) on the map too, the nearest first past its cap (uavBlips.ts, HU03).
@@ -5376,8 +5476,7 @@ export class GameSession {
         if (best) {
           const p = { x: best.x, y: best.y + 2.2, z: best.z };
           const eye = local.eye;
-          const w = innerWidth;
-          const h = innerHeight;
+          const { w, h } = this.hud.size();
           let screen = this.view.project(p);
           // Off screen (behind you, or to a side): held at the edge on its side, so it always shows the way.
           if (!screen || screen.x < 40 || screen.x > w - 40 || screen.y < 40 || screen.y > h - 40) {
@@ -5415,7 +5514,7 @@ export class GameSession {
         }
       }
     }
-    this.coach.setTip(tips.update(t));
+    this.coach.setTip(tips.update(t), waitsForRound(this.rules?.mode));
   }
 
   frame(): void {
@@ -5598,6 +5697,7 @@ export class GameSession {
             const len = Math.hypot(d.x, d.y, d.z);
             if (len > 0.01) this.spray.shot(shot.def.id, { x: d.x / len, y: d.y / len, z: d.z / len }, (cmd.seq * 1000) / TICK_RATE);
           }
+          if (isSwing(shot.def, shot.alt)) this.ownSwings.drawn(now);
           this.view.kick(shot.def, shot.alt, this.slot, { off: !!shot.off, tick: cmd.seq, paired: local.paired || !!shot.off, together: !!shot1 && !!shot2 });
           // Your rounds, drawn at once from your gun's muzzle as drawn (the viewmodel's in first person, the second
           // gun's for its own rounds, your character's in third) and kept for the match's word; a big single kick
@@ -5735,7 +5835,7 @@ export class GameSession {
       // Planting the shield in hand as cover (Reload; the match's plantShield needs another weapon to hold).
       this.hud.setPlantHint(plantHintFor(weapon, { alive: local.alive, seated: !!this.seat, carried: local.inventory.size }));
       // The scope's reticle (100 units to the shorter side's edge) with its holdover marks (spec §5) at this zoom.
-      this.hud.setScope(zoomed, zoomed ? holdoverFor(weapon!, local.rules, Math.tan(fov / 2) * Math.min(1, innerWidth / Math.max(1, innerHeight))) : [], (zoomed && opticFor(weapon!)?.kind.reticle) || 'fine');
+      this.hud.setScope(zoomed, zoomed ? holdoverFor(weapon!, local.rules, this.others.length ? shorterHalfTan(fov, this.view.viewAspect) : Math.tan(fov / 2) * Math.min(1, innerWidth / Math.max(1, innerHeight))) : [], (zoomed && opticFor(weapon!)?.kind.reticle) || 'fine');
       // The HUD's aim dot only for a gun with neither sights nor an optic: irons aim with the front sight, a glass carries its own mark.
       this.hud.setAds(this.thirdPerson ? 0 : this.adsAmount * (1 - this.opticBlend), !!weapon && !opticFor(weapon));
       this.updateScopeSway(dt, this.scopedNow);
@@ -5760,6 +5860,7 @@ export class GameSession {
         const second = local.paired ? local.offs.get(local.held) : undefined;
         const [busy, busy2] = second ? local.pairReloading() : [local.reloadTicks > 0, false];
         this.hud.setWeapons(local.inventory, local.held, busy, local.alive, handsBusy, second ? { mag: second.mag, reloading: busy2 } : null);
+        if (local.weapon?.projectile?.cover) this.view.foamCharges(local.inventory.get(local.held)?.[0] ?? 0);
       }
       // (With a second gun of the held weapon, the fire-mode key is "both guns" or "one gun".)
       const pairMode = local.pairMode();
@@ -5791,7 +5892,9 @@ export class GameSession {
       this.hud.setStatusLines(this.classStatusLines());
       this.hud.setPowerups(local.speedTicks / TICK_RATE, local.damageTicks / TICK_RATE, local.jetFuel === null ? null : local.jetFuel / JET.max, this.uav, this.jam, this.streakLabel(), local.power);
       // A spectator isn't waiting to respawn: no "Respawning…".
-      this.hud.setStatus(this.phase, this.timeLeft, local.alive || this.spectator, this.winner, this.outcome, this.winWhy);
+      this.hud.setCountMessage(this.respawnWait.text(this.input.respawnAsked, this.respawnIn, local.alive, now));
+      this.input.respawnAsked = false;
+      this.hud.setStatus(this.phase, this.timeLeft, local.alive || this.spectator, this.winner, this.outcome, this.winWhy, local.health > 0);
       this.rouletteHud?.frame(now);
       this.updateScenarioHud(local, now);
       this.coachFrame(local, now, dt, ride, !!ride && seatDef?.role === 'driver' && ride.def.kind === 'vehicle');
@@ -5941,8 +6044,7 @@ export class GameSession {
     }
     const tHud = perfProbe.on ? performance.now() : 0;
     // After the scoreboard, the post-match screen (Tab brings the board back while held).
-    const progressUp = !!this.progress && this.phase === 'intermission' && !this.input.scoreboardShown && !this.cardAway && performance.now() >= this.progress.at && (this.progress.seen || this.cardHold || this.timeLeft <= PROGRESS_SECS);
-    if (progressUp) this.progress!.seen = true;
+    const progressUp = !!this.progress && this.phase === 'intermission' && !this.input.scoreboardShown && !this.cardAway && this.progress.turn.up(performance.now(), this.timeLeft, this.voteHud?.left ?? null, this.cardHold);
     if (progressUp) this.progressScreen!.show(this.progress!.p, this.afterActions());
     else if (this.progressScreen?.open) this.progressScreen.hide();
     if (progressUp !== this.cardUp) {
@@ -5955,7 +6057,8 @@ export class GameSession {
       this.updatePause();
     }
     this.hud.renderScoreboard(!progressUp && (this.input.scoreboardShown || this.phase === 'intermission' || (this.stagedAt > 0 && (this.loadingUp || performance.now() < this.boardUntil))), this.scores, this.slot, this.phase === 'intermission');
-    this.hud.setTeamScore(this.scores, this.slot, this.rules?.scoreLimit ?? 0, this.allied);
+    if (this.hud.compact) this.drawStrip();
+    else this.hud.setTeamScore(this.scores, this.slot, this.rules?.scoreLimit ?? 0, this.allied);
     if (local) {
       const blips = this.minimapBlips(this.slot, this.hud, poses, this.uav > 0);
       // Jammed by an enemy Counter-UAV: no blips at all.

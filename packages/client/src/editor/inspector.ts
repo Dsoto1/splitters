@@ -8,7 +8,6 @@ import {
   sideBreaks,
   CEILING_LABELS,
   CEILINGS,
-  CORE_PROPS,
   coreCatalog,
   coreMaterials,
   CORNER_LABELS,
@@ -35,7 +34,6 @@ import {
   moverGroupOf,
   paintCommand,
   piecesFor,
-  PROP_CATEGORIES,
   replacePropsCommand,
   resolveSurface,
   ROOM_LAYOUT_LABELS,
@@ -71,14 +69,11 @@ import {
 import type { EditorApp } from './editorApp.ts';
 import { emptyLine, modeSection } from './modeInspector.ts';
 import { PART_PICK_HELP, PART_PICK_HINT, boxPartsSection, partSection } from './partPick.ts';
-import { $, button, fillWhenOpened, h2, numberInput, row, small, text, type ChoiceGroups } from './editorDom.ts';
+import { $, button, fillWhenOpened, h2, numberInput, plural, row, small, text, type ChoiceGroups } from './editorDom.ts';
 import { dressable, dressTag } from './editorParts.ts';
 import { groupSection, type GroupHost } from './groupPanel.ts';
 import { rebuildKeepingEdit } from './inspectorKeep.ts';
-import {
-  REPLACEMENTS,
-  RETIRED_PROPS
-} from './paletteCatalog.ts';
+import { REPLACEMENTS, offeredProps } from './paletteCatalog.ts';
 import { quickFacings } from './quickFacings.ts';
 import { buildPartsSection, groundFitSection } from './groundFitPanel.ts';
 import { replaceTilePanel } from './retiredTiles.ts';
@@ -212,11 +207,11 @@ export class Inspector {
     } else if (tiles.length === 0 && !pieces.length && this.wholeBuild(entities)) {
       // A moving build selected whole: its mover's settings; moving, rotating, duplicating or deleting takes every part.
       const group = this.wholeBuild(entities)!;
-      el.append(small(`A moving build: the mover and the ${group.length - 1} parts it carries, selected together. Move, rotate (R), duplicate or delete it as one; Alt-click picks a single part.`));
+      el.append(small(`A moving build: the mover and the ${group.length === 2 ? 'part' : `${group.length - 1} parts`} it carries, selected together. Move, rotate (R), duplicate or delete it as one; Alt-click picks a single part.`));
       this.app.entityPane.render(el, doc.entities.find((x) => x.id === group[0])!);
     } else {
       el.append(h2(`${this.app.selCount()} selected`));
-      el.append(text(`${tiles.length} tiles, ${entities.length} entities${pieces.length ? `, ${pieces.length} set piece${pieces.length === 1 ? '' : 's'}` : ''}`));
+      el.append(text(`${plural(tiles.length, 'tile')}, ${plural(entities.length, 'entity', 'entities')}${pieces.length ? `, ${plural(pieces.length, 'set piece')}` : ''}`));
       if (pieces.length > 1) el.append(this.app.pieces.multiLookRow(pieces));
       const tileOpts = tiles.length ? tileOptionPanel(doc, tiles, (label, cmd) => this.app.run(label, cmd)) : null;
       if (tileOpts) el.append(tileOpts);
@@ -358,9 +353,9 @@ export class Inspector {
         if (value !== model) species.push([`${s.displayName} (${v.name})`, value]);
       }
     groups.push(['Our species', species]);
-    for (const category of PROP_CATEGORIES) {
+    for (const [category, props] of offeredProps()) {
       const group: [string, string][] = [];
-      for (const def of CORE_PROPS.filter((d) => d.category === category && d.id !== model && !RETIRED_PROPS.has(d.id))) {
+      for (const def of props.filter((d) => d.id !== model)) {
         group.push([def.displayName, def.id]);
         // A kit family's other looks (content/kitProps.ts), each its own choice: a retired piece's replacement can
         // be one of them (the striped barrier, the blue container).
@@ -512,7 +507,7 @@ export class Inspector {
     }
     const added = props.map((p, i) => ({ ...p, id: `${tag}_${i}` }) as MapEntity);
     const commands: EditCommand[] = [...(old.length ? [{ kind: 'removeEntities', entities: old } as EditCommand] : []), { kind: 'addEntities', entities: added }];
-    if (this.app.run(`Dress room: ${ROOM_TYPE_LABELS[type]}`, { kind: 'batch', commands })) this.app.toast(`Dressed as a ${ROOM_TYPE_LABELS[type].toLowerCase()}: ${added.length} props`);
+    if (this.app.run(`Dress room: ${ROOM_TYPE_LABELS[type]}`, { kind: 'batch', commands })) this.app.toast(`Dressed as a ${ROOM_TYPE_LABELS[type].toLowerCase()}: ${plural(added.length, 'prop')}`);
   }
 
   /** Dress every room storey with no props in it yet, as a type guessed from its size and the theme. */
@@ -545,7 +540,7 @@ export class Inspector {
       this.app.toast('No bare rooms to dress');
       return;
     }
-    if (this.app.run('Dress all rooms', { kind: 'addEntities', entities: added })) this.app.toast(`Dressed ${rooms} room${rooms > 1 ? 's' : ''} (${added.length} props)`);
+    if (this.app.run('Dress all rooms', { kind: 'addEntities', entities: added })) this.app.toast(`Dressed ${plural(rooms, 'room')} (${plural(added.length, 'prop')})`);
   }
 
   /**

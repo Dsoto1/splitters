@@ -1,5 +1,9 @@
 # An evening with both builds: today's game against B1
 
+**Replaced, 22 December 2026: the owner has a ready kit** (both builds, a start page, `node start.mjs`; QUEUE, "LAGCOMP-ROUND"). One
+person with a mouse is enough there, and no download or build is needed. What follows is the older way, by hand; its B1 commit
+44b005598 has the same game files as the kit's b29237fb8.
+
 One Mac, one screen, two players. Nothing leaves the machine: both builds answer at 127.0.0.1 only, and nothing here is
 hosted, shared or merged. You need Git, Node 22 or newer, pnpm 10, Chrome, and a controller for player 2.
 

@@ -20,7 +20,7 @@ Try it: main menu → **Play The Vault**, or MapMaker → Open… → **The Vaul
 
 Buttons, doors and zones take an optional **Team only** (v20): only that team
 (or NPC faction, or `players` in co-op) can press the button, opens the door by
-walking up or pressing E, or counts in the zone ("every living player" then
+walking up or pressing Use (F), or counts in the zone ("every living player" then
 means all of that team). Logic still opens a team door for everyone. Bots of
 other teams path round a team door as if it were locked.
 
@@ -228,6 +228,8 @@ the stats differ (`NPC_ROLE_SPECS` in `shared/src/sim/npc.ts`, looks in
 - All players and Player Bots share a side. There's no friendly fire and no score or time limit.
 - Bots go after the mission's NPCs.
 - End the mission from logic with **End the round → players win / players lose**, which shows "Mission complete" or "Mission failed".
+  On a map that offers Co-op beside other modes, these two end Co-op matches only; a map without Co-op is ended by them whatever it is played as,
+  and so is a Story stage on any map (`MatchRules.missionEnds`).
 - Useful pieces:
   - **Encounter cleared** (the squad and all its reinforcements are dead), **An NPC dies**, and **NPCs alive in** (condition);
   - **Start encounter**, **Stop reinforcements**, **Order squad to …**;

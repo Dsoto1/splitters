@@ -47,9 +47,11 @@ the mode tabs. It opens:
 
 ## 2. The design space
 
-- **The datum.** Flat ground at height 0, the structure's ground level: the top of the ground storey's floor
-  (level 0). A dashed amber line marks it on the cutaway earth under the ground, labelled "datum 0.00 m". Everything is
-  measured from it; on a map the datum is what Snap and Free set (section 4).
+- **The ground and the datum.** Flat ground at height 0; a dashed amber line marks it on the cutaway earth under it,
+  labelled "ground 0.00 m". The structure's **datum** is the top of its ground storey's floor (level 0): on the ground,
+  or on its plinth over it, as a building drawn on a map stands. Everything of the structure is measured from its datum;
+  on a map that is what Snap and Free set (section 4). A plinth given here, or taken away, brings the floor up or down
+  with all that stands on it; what stands on the ground outside stays there (`onGroundOutside`, editor/buildTool.ts).
 - **The ground.** A scratch map of 64 × 64 m (16 bays; it grows when the structure nears an edge), grass on top, the
   earth below shown as a cut block. Nothing else from the map is there. It uses the map's theme (or the default) and the
   styles of your own the structure wears, so it looks as it will; Save brings those styles onto the map with it
@@ -68,18 +70,21 @@ the mode tabs. It opens:
     (owner; `wip/mapmaker-landing`). A room drawn over the landing takes it in.
   - **Basement walls.** A basement storey's outline walls are walls against the earth: drawn in the style's base
     material (stone courses) with the earth line on them; same collision as any wall. Openings in them: question 3.
+    With a plinth there is none, as on the map (docs/MAPMAKER_BUILD_TOOL.md, "Plinth and porch steps"); a structure
+    drawn on the Basement alone has a basement too, since Save counts its storeys from Ground.
   - **Only what a structure can hold** (question 7; `withDesignJoined`). Tiles, fixed set pieces, loose blocks, gameplay
     pieces, paths, bot hints, notes and a 257th prop or light are refused as they are placed or pasted, with the reason;
     the Tiles and Set pieces tabs and the liquids are not offered. A preset brings its rooms without the tile's loose
     blocks of cover, and says so. So is any change to what is the map's own: the scratch ground (T and Shift+B say so
-    before the stroke), and the Map card's settings (Ctrl+K doesn't list them there). A structure pasted there joins with its props and lights. A mirrored structure takes no
-    more parts until it is mirrored back (M). (Until 2026-12-22 the designer took them all: Save left the pieces out,
-    the pasted props were lost, and a room drawn by a mirrored structure turned it over.)
+    before the stroke), and the Map card's settings (Ctrl+K doesn't list them there). A structure pasted there joins
+    with its props and lights. A mirrored structure takes no more parts until it is mirrored back (M); the Build
+    tool's card says so before the click. (Until 2026-12-22 the designer took them all: Save left the pieces out, the
+    pasted props were lost, and a room drawn by a mirrored structure turned it over.)
 - **Props and lights inside** belong to the structure: every copy has them, at the same place in the structure's frame.
   They land on the edited level's floor (1d's rule), never on the roof above.
 - **Issues** (the inspector, as the map's issues list): "Ground has no way in (a Door on an outer wall)", "Basement:
   no way down", a stair's headroom, a room no stair reaches, the part count near the limit (section 9).
-- **Test structure** (inspector): plays the structure alone on flat ground at the datum, you at its first door, through
+- **Test structure** (inspector): plays the structure alone on that flat ground, you at its first door, through
   the map's Test (section 8). Bots on request.
 - **The inspector** shows what Save takes: name, roof, plinth, stairs, style, Materials. Where a copy stands, its ground,
   mirror and turn, and its breakable walls belong to that copy and are set on the map; their rows aren't shown here
@@ -92,18 +97,24 @@ the mode tabs. It opens:
 - **Save** (Ctrl+S, top bar or inspector). The first time it asks a **name** (1–60 characters, the set piece's
   `displayName`); the id is `local.<name>` (made unique), the category **My structures**. It goes in the map's
   `setPieceDefs` (the map plays anywhere) and in this browser's library (`cs.setpieces`, as Save as set piece today,
-  64 at most). Export / Import move it between browsers as `.setpiece.json`; the owner's Export for content/setpieces
-  ships one (that export must keep `building`: `officialSetPiece` drops it today).
+  64 at most). Export / Import move it between browsers as `.setpiece.json`, with the styles of your own it wears; the
+  owner's Export for content/setpieces ships one (that export must keep `building`: `officialSetPiece` drops it today).
 - **What it writes** is the structure as it stands in the designer: storeys, walls, stairs, roof, style, Materials and
   paint, posts, plinth, its props and lights, and its name (the inspector's Name row; the first Save suggests it, and a
-  later one keeps the id, so the copies stay linked). Turning or mirroring it there (R, M) only shows it from another
-  side: each copy on the map keeps its own turn, and props and lights are saved where they stand against its walls.
+  later one keeps the id, so the copies stay linked). Turning, mirroring or moving it there (R, M, the arrow keys, a
+  drag) only shows it from another side or elsewhere on that ground: its props and lights go along, each copy on the map
+  keeps its own turn and place, and props and lights are saved where they stand against its walls.
   (Until 2026-12-22 Save put the roof the structure had before back, kept the old name, and moved the props of a
-  structure turned there.)
-- **What its copies hold by part number** ("Keep current look", maps from before v69) is the structure's own once it is
-  opened from that map: the designer shows it, it stays with its parts through every change there, and Save takes it off
-  the copies (docs/MAPMAKER_DRESS.md, "Old data"). Before, the numbers stayed on the copies and pointed at other parts
-  after a Save, and paint given in the designer did not show on the map.
+  structure turned there.) A plinth given there, or taken away, raises or lowers every copy by it, as the building card
+  on the map does, so the ground outside stays where it is; so does Update to a newer version. (Until 2026-12-23 the
+  copies kept their floor and the plinth went into the ground. A copy saved so before is raised with its Height.)
+- **What its copies hold of their own** ("Keep current look", maps from before v69) is the structure's own once it is
+  opened from that map: paint and parts left out held by part number, and the style and Materials that all of them hold
+  alike. The designer shows it as they look on the map, it stays with its parts through every change there, and Save takes
+  it off the copies (docs/MAPMAKER_DRESS.md, "Old data"). Where copies differ, each keeps its own through a Save, except
+  what was changed in the designer: a style or Materials chosen there show on every copy. Before 2026-12-22 the numbers
+  stayed on the copies and pointed at other parts after a Save, the designer showed the map theme's look, and a style or
+  paint given there did not show on the map.
 - **Revision.** Each Save adds 1 to the structure's `rev`; the library card and the inspector show it (question 4).
 - **Thumbnail.** Drawn from the structure itself, as the palette draws every set piece today (`paletteBuilder.ts`: the
   piece alone on an empty map): a three-quarter view from the south-east over the datum, the ground cut at the datum so
@@ -112,7 +123,9 @@ the mode tabs. It opens:
 - **Back to map** with unsaved changes asks: Save and go back, Discard, Keep designing. The map's copies change only
   on Save.
 - **The structure's origin** is its ground storey's south-west bay. If a change grows it west or south, Save moves each
-  copy's anchor so the copies stay where they stand (none jumps). A mirrored copy is turned over about the middle of
+  copy's anchor so the copies stay where they stand (none jumps). How far is measured in the structure's own frame
+  (`movedInFrame`): moved about the scratch ground as a whole, by an arrow key or a drag, it moves no copy (until
+  2026-12-22 one arrow step moved every copy 8 m). A mirrored copy is turned over about the middle of
   its footprint, which moves as the structure gets wider or narrower; its anchor makes up for that too, on Save, on
   Edit in place, a room joined, a plinth's steps and Update to a newer version (`copyInPlace`, editor/buildTool.ts;
   until 2026-12-22 it jumped, by 8 m or more).
@@ -158,7 +171,8 @@ placement choices while placing and for a selected copy (the same controls chang
 **On the map, beside other buildings.** A copy is a set piece like any other: it can be moved (its Snap re-seats),
 turned, deleted ("Delete copy": the structure stays in My structures). A Room or Floor drawn against a copy on the map
 does not join it (question 5): touching buildings draw one wall between them at derive time, as they do today
-(`editor/buildingJoins.ts`), and the hover card says "next to Gatehouse (linked): Edit in place to change it".
+(`editor/buildingJoins.ts`), and the hover card says "next to Gatehouse (linked): Edit in place to change it" (of a
+mirrored one: "next to Gatehouse (mirrored), not joined: turn it back (M) or Open in designer to change it").
 
 ## 5. Edit in place, or open in the designer
 
@@ -168,7 +182,9 @@ Both edit the structure itself, so both change **every linked copy**; they diffe
   height), with the map round it: the terrain, the neighbours, the view. The other copies and buildings are drawn
   half see-through; the level strip is the structure's (its Ground is the datum, wherever it stands). The hint bar
   says "Editing in place: Gatehouse · every change goes to all 3 linked copies · Done (Esc)". Each change is live and
-  one undo step on the map. Good for a window that should face the square, or a door at the path's end.
+  one undo step on the map. Good for a window that should face the square, or a door at the path's end. It doesn't open
+  on a mirrored copy, on which no Build tool works: it says so, and to turn it back (M) or use the designer; it ends
+  when the copy is mirrored or deleted meanwhile (docs/MAPMAKER_BUILD_TOOL.md, "A mirrored building").
 - **Open in designer**: the structure on its own (section 2). Changes are a draft until Save. Good for anything
   bigger: storeys, basements, the inside.
 
@@ -182,8 +198,9 @@ inspector as disabled buttons until then.
   is the same `local.*` id). An edit to the structure, in place or by Save, re-derives it once and re-expands each copy.
 - **Which version counts:** a structure in My structures stands there as it was last saved, under the same id. On the
   map, and on the designer's scratch map, the map's own version is the one that is drawn, checked and changed
-  (`piecesFor`); My structures' newer one comes in only with Update to rev N (question 4a). A shipped piece is never
-  replaced by a map's.
+  (`piecesFor`); My structures' newer one comes in only with Update to rev N (question 4a). A fixed piece of your own
+  follows the same rule, with Use your library's version (docs/BUILDING_KIT.md). A shipped piece is never replaced by a
+  map's.
 - **How a copy shows it:**
   - The inspector's first row: **⛓ Linked · 3 copies** and the revision, then the list of copies (Copy 1 · Snap avg ·
     1.70 m · 0°…), each a click to select it.
@@ -259,7 +276,7 @@ meets a copy, and props inside a building. So **one bump, v61**, all optional fi
   needs nothing per structure.
 - **Test on a map:** unchanged (the checks' navmesh and faces handed to Test, MAPMAKER_BUILD_TOOL section 9). A
   structure edited in place is one more changed region.
-- **Test structure (designer):** the same Test on a scratch map: the structure on flat ground at the datum with a
+- **Test structure (designer):** the same Test on a scratch map: the structure on flat ground with a
   border, a spawn at its first outer door (else at the edge), optionally 4 bots; nothing of it is saved.
 - **The server:** it already expands set pieces and works out the ground as played; v61 adds the `lift` and the
   ground step, both in shared code.
@@ -428,10 +445,11 @@ right-click menu). The top bar turns amber with the structure's name and rev, Sa
 the map's file, test and mode controls hide (only Build and Props stay).
 
 **Where things live:**
-- `shared/editor/structureDesign.ts`: the scratch map (`designerMap`: flat ground at the datum, 64 m or the
+- `shared/editor/structureDesign.ts`: the scratch map (`designerMap`: flat ground, 64 m or the
   structure's span + 64, a spawn on its south edge, the structure unturned at level 0 round the middle, its things as
   the scratch map's props and lights), `withDesignJoined` (every designer command: a part drawn apart or a basement
-  under the structure joins it in the same step, and the ground grows when the structure nears its edge),
+  under the structure joins it in the same step, its things go along with it and up onto its plinth, and the ground
+  grows when the structure nears its edge),
   `designedStructure` (storeys back to level 0, the origin at the ground storey's south-west bay, things in its frame),
   `saveStructureCommand` (rev + 1, category My structures, every linked copy updated and moved by how far the origin
   moved, turned with the copy, so a structure grown west or south doesn't jump; one undo step "X changed: N copies"
@@ -440,7 +458,7 @@ the map's file, test and mode controls hide (only Build and Props stay).
 - The client: `structureDesigner.ts` (the mode: its own EditHistory while the map's waits; Save runs on the map's
   history and the browser library; Back to map asks Keep designing / Discard / Save and go back when unsaved; the
   inspector's panel with the issues list, Save, Test structure, "Use this view for the picture" and Back),
-  `designerVisuals.ts` (the earth cutaway: brown sides down to 12 m, the dashed amber datum line and its label;
+  `designerVisuals.ts` (the earth cutaway: brown sides down to 12 m, the dashed amber ground line and its label;
   steady, nothing blinks), `setPieceTools.ts` (My structures cards with pictures rendered from the structure, at the
   saved camera angle when one was set; "Update to rev N" on a card and a copy when the browser library holds a newer
   rev; nothing updates by itself).
@@ -623,6 +641,12 @@ format number (v62 stays the latest).
   selection's faint 0.35). One line system, made again only when what stands above changed. Picks skip
   the cut-away levels. **Show all levels** (H) draws them again, ghosted, as before. Pictures:
   `docs/pictures/mapmaker-above-fainter.jpg` (before | after, a three-storey building edited on the Ground).
+- **Which level a drawn box is on** (`boxLevels`, `editor/surfaceBoxes.ts`: the view, what Alt-click and the wall's card
+  pick, and what props land on all go by it): a slab (a floor box up to a metre thick) by its top, anything else by its
+  middle. Two things look like slabs and aren't: what an opening leaves of a wall never goes over that wall's own level,
+  and a strip higher than it is wide or deep (the wall over a window, a beam) goes by its middle, unless it lies within
+  0.6 m under the level's line, where the floor itself is (a round floor is cut in strips). The wall over every window,
+  door and arch vanished with the levels above before.
 - **Below dimmed**: the levels below stay as they were drawn, see-through at 40 % (MapMaker's ghosting). *Choice:* a
   darker opaque look would need a second set of materials for every style; the ghost already reads as dimmer than the
   solid active level, so it stays (the simplest that matches the rest of MapMaker).

@@ -14,6 +14,10 @@ import { GlassVisuals } from '../src/game/glassVisuals.ts';
 import { warmOpticGlass } from '../src/game/opticHousing.ts';
 import { createStarFlash, kickFlash, warmStarFlash } from '../src/game/muzzleVisuals.ts';
 import { GUN_LENS } from '../src/game/gunLens.ts';
+import { createBoomRing, warmBoomRing } from '../src/game/boomRing.ts';
+import { createPickupVisual, warmDropRing } from '../src/game/pickupVisuals.ts';
+import type { ModelLibrary } from '../src/content/models.ts';
+import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { MapEntity } from '@tiletrigger/shared';
 import { makeMap } from '../../shared/test/helpers.ts';
@@ -65,6 +69,8 @@ describe('the warm-up draws of a fight\'s pieces', () => {
     expect(allZero(level)).toBe(true);
     expect(allZero(prop)).toBe(true);
     expect((prop.material?.name ?? '').startsWith('bulletHoleMat_')).toBe(true);
+    // As the holes of play are from their first frame (propHoles.test.ts): the same program.
+    expect(prop.receiveShadows).toBe(true);
     end();
     expect(level.thinInstanceCount).toBe(0);
     // (The puff's mesh goes back to its pool, kept for the first puffs in play.)
@@ -107,8 +113,8 @@ describe('the warm-up draws of a fight\'s pieces', () => {
     const mats = s.materials.length;
     const end = splats.warmDraw(stage);
     const made = s.meshes.filter((m) => m.parent === stage);
-    expect(made.map((m) => m.name).sort()).toEqual(['splat_acid', 'splat_blood', 'splat_goo', 'splat_oil', 'splat_scorch']);
-    for (const m of made) {
+    expect(made.map((m) => m.name).sort()).toEqual(['splat_acid', 'splat_blood', 'splat_goo', 'splat_oil', 'splat_scorch', 'splat_scorch_glow']);
+    for (const m of made.filter((x) => !x.name.endsWith('_glow'))) {
       expect(m.visibility).toBeLessThanOrEqual(0.01);
       expect(m.receiveShadows).toBe(true);
       expect(m.material?.name).toBe(m.name);
@@ -116,6 +122,30 @@ describe('the warm-up draws of a fight\'s pieces', () => {
     end();
     expect(names(s)).toEqual(before);
     expect(s.materials.length).toBe(mats);
+  });
+
+  it("splats: a burning patch's glow is warmed on the very piece play makes: its shape, its mask, near invisible, drawn every frame", () => {
+    const s = scene();
+    const splats = new Splats(s, () => null);
+    const stage = new TransformNode('stage', s);
+    const textures = () => s.textures.length;
+    // (The looks' own shapes are kept for play; made here first, so what is counted is the glow's.)
+    splats.warmDraw(stage)();
+    const before = textures();
+    const end = splats.warmDraw(stage);
+    const patch = s.getMeshByName('splat_scorch') as Mesh;
+    const glow = s.getMeshByName('splat_scorch_glow') as Mesh;
+    const mat = glow.material as StandardMaterial;
+    expect(mat.name).toBe('splatGlow');
+    expect(mat.opacityTexture).toBe((patch.material as StandardMaterial).diffuseTexture);
+    expect(mat.emissiveTexture).not.toBeNull();
+    expect(glow.geometry).toBe(patch.geometry);
+    expect(glow.visibility).toBeLessThanOrEqual(0.01);
+    expect(glow.alwaysSelectAsActiveMesh).toBe(true);
+    expect(glow.isWorldMatrixFrozen).toBe(false);
+    end();
+    expect(s.meshes.some((m) => m.name.endsWith('_glow'))).toBe(false);
+    expect(textures()).toBe(before);
   });
 
   it('smoke: one zero-size puff of the cloud\'s material, gone at the end', () => {
@@ -256,6 +286,63 @@ describe('the warm-up draws of a fight\'s pieces', () => {
     // Still a speck: no bigger on screen than the far star's warm.
     const world = star.getWorldMatrix();
     expect(Math.hypot(world.m[0]!, world.m[1]!, world.m[2]!)).toBeLessThan(0.01);
+    end();
+    expect(names(s)).toEqual(before);
+    expect(s.materials.length).toBe(mats);
+  });
+
+  it("the ring under a dropped weapon: catches shadows from the moment it is made, and the warm-up draws the very shape play copies", () => {
+    const s = scene();
+    const stage = new TransformNode('stage', s);
+    const end = warmDropRing(s, stage);
+    const [warm] = stage.getChildMeshes() as InstancedMesh[];
+    expect(warm!.isAnInstance).toBe(true);
+    expect(warm!.alwaysSelectAsActiveMesh).toBe(true);
+    // Before any sweep of new meshes (atmosphere.ts sortPending): one program, not two.
+    expect(warm!.sourceMesh.receiveShadows).toBe(true);
+    warm!.computeWorldMatrix(true);
+    expect(Math.max(...warm!.getBoundingInfo().boundingBox.extendSizeWorld.asArray())).toBeLessThan(0.01);
+    const src = warm!.sourceMesh;
+    end();
+    expect(stage.getChildMeshes()).toEqual([]);
+    // The first weapon dropped in play: another copy of that shape, in its material, nothing new made for it.
+    const made = [s.meshes.length, s.materials.length];
+    const never = { instantiateWhole: () => new Promise(() => {}) } as unknown as ModelLibrary;
+    const root = createPickupVisual(s, never, 'core.weapon_sniper', 'drop_1', true, true);
+    const [ring] = root.getChildMeshes() as InstancedMesh[];
+    expect(ring!.sourceMesh).toBe(src);
+    expect([s.meshes.length, s.materials.length]).toEqual([made[0]! + 1, made[1]]);
+  });
+
+  it('a pickup made with nothing warmed: its shapes catch shadows from the moment they are made', () => {
+    const s = scene();
+    const never = { instantiateWhole: () => new Promise(() => {}) } as unknown as ModelLibrary;
+    const root = createPickupVisual(s, never, 'core.weapon_sniper', 'drop_1', true, true);
+    expect((root.getChildMeshes()[0] as InstancedMesh).sourceMesh.receiveShadows).toBe(true);
+  });
+
+  it("a vehicle's blast ring: warmed as play stretches it (wider than it is tall, a program of its own), catching shadows as in play, a speck, gone at the end", () => {
+    const s = scene();
+    const stage = new TransformNode('stage', s);
+    const before = names(s);
+    const mats = s.materials.length;
+    // Play's ring, at any moment of its growth.
+    const { ring, grow } = createBoomRing(s);
+    grow(0.4, 5, 1);
+    ring.computeWorldMatrix(true);
+    expect(ring.nonUniformScaling).toBe(true);
+    expect(ring.receiveShadows).toBe(true);
+    ring.material!.dispose();
+    ring.dispose();
+    const end = warmBoomRing(s, stage);
+    const warm = s.getMeshByName('boomRing') as Mesh;
+    warm.computeWorldMatrix(true);
+    expect(warm.parent).toBe(stage);
+    expect(warm.nonUniformScaling).toBe(true);
+    expect(warm.receiveShadows).toBe(true);
+    expect(warm.alwaysSelectAsActiveMesh).toBe(true);
+    expect((warm.material as StandardMaterial).alpha).toBeLessThan(1);
+    expect(Math.max(...warm.getBoundingInfo().boundingBox.extendSizeWorld.asArray())).toBeLessThan(0.01);
     end();
     expect(names(s)).toEqual(before);
     expect(s.materials.length).toBe(mats);

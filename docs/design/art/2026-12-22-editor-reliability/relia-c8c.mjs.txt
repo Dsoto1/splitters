@@ -1,0 +1,53 @@
+// After Save and a reload. A map saved once and left alone; then edits and a Ctrl+S pressed from inside the page a set time after the last edit; 5 s; reload.
+// CASES: N (the first named Save), A (edit, 1 s, Save), B (one edit, Save at once), C<ms> (edit, 1 s, edit, Save <ms> later), D<ms> (C on a map of 40 copies). E follows the first hit.
+import { session, canon, feats } from './lib.mjs';
+for (const c of (process.env.CASES ?? 'A,B,C0').split(',')) {
+  const kind = c[0], ms = Number(c.slice(1) || 0); const s = await session(`8c-${c}`);
+  await s.ctx.addInitScript(() => {
+    window.__idb = []; const T = () => Math.round(performance.now());
+    for (const m of ['put', 'delete']) { const f = IDBObjectStore.prototype[m]; IDBObjectStore.prototype[m] = function (v, ...r) { const q = f.call(this, v, ...r); if (['draftMeta', 'meta'].includes(this.name)) { const e = { op: `${m} ${this.name}`, editRev: v?.editRev ?? null, asked: T() }; this.transaction.addEventListener('complete', () => { e.done = T(); window.__idb.push(e); }); } return q; }; }
+    addEventListener('pagehide', () => { const ed = window.__editor; if (ed) sessionStorage.setItem('relia.hide', JSON.stringify({ timerPending: ed.saving.autosaveTimer !== undefined, revision: ed.history.revision, savedRevision: ed.saving.savedRevision, listed: ed.draftIds().length })); }, true);
+  });
+  try {
+    await s.page.close(); await s.newPage(); await s.open();
+    const look = () => s.page.evaluate(async () => {
+      const ed = window.__editor; const db = await new Promise((r, j) => { const q = indexedDB.open('tiletrigger-maps'); q.onsuccess = () => r(q.result); q.onerror = j; });
+      const all = (n) => new Promise((r, j) => { const q = db.transaction(n).objectStore(n).getAll(); q.onsuccess = () => r(q.result); q.onerror = j; });
+      const [meta, files, dm, df] = [await all('meta'), await all('files'), await all('draftMeta'), await all('draftFiles')]; db.close(); const id = ed.doc.metadata.id;
+      return { doc: JSON.parse(JSON.stringify(ed.doc)), dirty: ed.saving.isDirty(), rev: ed.history.revision, listed: ed.draftIds().length, saved: files.filter((x) => x.id === id).map((x) => JSON.parse(x.text))[0] ?? null, updatedAt: meta.find((x) => x.id === id)?.updatedAt ?? null, rows: dm.map((x) => ({ editRev: x.editRev, savedAt: x.savedAt })), draftDoc: df.map((x) => JSON.parse(x.text))[0] ?? null };
+    });
+    const show = (d) => d && { name: d.metadata.name, copies: d.setPieces?.length ?? 0, ...(({ bays, roof, posts }) => ({ bays, roof, posts }))(feats(d.setPieceDefs.find((x) => x.building))) };
+    const same = (a, b) => { const p = (d) => { const o = structuredClone(d); delete o.metadata.updatedAt; delete o.metadata.release; return canon(o); }; return !!a && !!b && p(a) === p(b); };
+    await s.newMap(96); await s.look([6, 34, -14], [6, 0, 6]); await s.part('build:room'); if (!(await s.drag([2, 0, 2], [10, 0, 10]))) throw new Error('no room drawn');
+    if (kind === 'D') { const d = JSON.parse(await s.exportText()); const p = d.setPieces[0]; d.setPieces = Array.from({ length: 40 }, (_, i) => ({ ...p, id: `${p.id}n${i}`, x: -10 + (i % 8) * 2, y: -8 + Math.floor(i / 8) * 2 })); const said = await s.importText(JSON.stringify(d)); if ((await s.copies()).length !== 40) throw new Error(`import: ${said}`); }
+    if (kind === 'N') {
+      // The very first Save: Ctrl+S, a name typed, OK (the name is an edit of its own, made as OK is clicked).
+      await s.page.waitForTimeout(3000); const pre = await look(); await s.page.evaluate(() => { window.__idb.length = 0; document.getElementById('ed-save-ok').addEventListener('click', () => { window.__ok = Math.round(performance.now()); }, true); }); const said = await s.save('Relia Eight'); await s.page.waitForTimeout(5000); const [log, ok0] = await s.page.evaluate(() => [window.__idb.slice(), window.__ok]); const b = await look(); await s.toasts(); const toast = await s.reload(0); const a = await look(); const hit = /unsaved/.test(toast); const w = log.find((e) => e.op === 'put meta');
+      s.row('8N', 'a new map, a room, 3 s, the first Ctrl+S (name, OK), 5 s, reload', 'back as saved, nothing unsaved', { said, draftListedBeforeTheSave: pre.listed, storageOrder: log.map((e) => ({ op: e.op, editRev: e.editRev, asked: e.asked - ok0, done: e.done - ok0 })), saveWriteMs: w ? w.done - w.asked : null, saveWriteDoneAfterPress: w ? w.done - ok0 : null, beforeReload: { dirty: b.dirty, listed: b.listed, rowsInStorage: b.rows.length }, after: { toast: toast.replace(/\(\d.*?M\)/, '(time)'), dirty: a.dirty, listed: a.listed, rows: a.rows, saveUpdatedAt: a.updatedAt }, onScreen: show(a.doc), saved: show(a.saved), screenSameAsSaved: same(a.doc, a.saved), draftSameAsSaved: a.draftDoc ? same(a.draftDoc, a.saved) : null, hit }, !hit && !a.dirty && same(a.doc, a.saved)); continue;
+    }
+    // (That first Save can leave a draft row itself, case N; a second Save with nothing changed clears it, so the cases start from a clean storage.)
+    const first = await s.save('Relia Eight'); await s.page.waitForTimeout(3000); await s.save(); await s.page.waitForTimeout(3000); const clean = await look(); if (clean.rows.length) throw new Error(`a draft row before the case: ${clean.rows.length}`);
+    await s.select((await s.copies())[0].id); await s.toasts();
+    // The edits and the key press, timed inside the page.
+    const t = await s.page.evaluate(async ({ kind, ms }) => {
+      const ed = window.__editor; const T = () => Math.round(performance.now()); const wait = (n) => new Promise((r) => setTimeout(r, n)); const out = {}; window.__idb.length = 0;
+      const pick = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); };
+      if (kind !== 'B') { pick('ed-bld-roof', 'gable'); out.edit1 = T(); out.rev1 = ed.history.revision; await wait(1000); while (kind !== 'A' && !window.__idb.some((e) => e.op === 'put draftMeta')) { if (T() - out.edit1 > 8000) break; await wait(50); } out.listedBefore = ed.draftIds().length; }
+      if (kind !== 'A') { pick('ed-bld-posts', 'timber'); out.edit2 = T(); out.rev2 = ed.history.revision; if (ms) await wait(ms); }
+      document.activeElement?.blur?.(); out.pressed = T(); out.timerPendingAtPress = ed.saving.autosaveTimer !== undefined; document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyS', key: 's', ctrlKey: true, bubbles: true, cancelable: true }));
+      while (!window.__toasts.some((x) => /Saved "|ot saved/.test(x)) && T() - out.pressed < 30000) await wait(10); out.savedToast = T(); return out;
+    }, { kind, ms });
+    await s.page.waitForTimeout(5000); const log = await s.page.evaluate(() => window.__idb.slice()); const b = await look(); await s.toasts(); const toast = await s.reload(0); const hide = await s.page.evaluate(() => JSON.parse(sessionStorage.getItem('relia.hide') ?? 'null')); const a = await look();
+    const at = (x) => x - t.pressed; const w = log.find((e) => e.op === 'put meta'); const hit = /unsaved/.test(toast);
+    s.row(`8${c}`, { A: 'edit, 1 s, Save, 5 s, reload', B: 'one edit on a map just saved, Save at once, 5 s, reload', C: `edit, 1 s, one more edit, Save ${ms} ms after it, 5 s, reload`, D: `40 copies: edit, 1 s, one more edit, Save ${ms} ms after it, 5 s, reload` }[kind], 'back as saved, nothing unsaved', {
+      editsMade: { rev1: t.rev1, rev2: t.rev2, cleanRev: clean.rev }, before: { firstSave: first, listed: clean.listed, rows: clean.rows.length }, draftListedBeforeTheLastEdit: t.listedBefore ?? null, pressedAfterLastEdit: t.pressed - (t.edit2 ?? t.edit1), timerPendingAtPress: t.timerPendingAtPress,
+      storageOrder: log.map((e) => ({ op: e.op, editRev: e.editRev, asked: at(e.asked), done: at(e.done) })), saveWriteMs: w ? w.done - w.asked : null, saveWriteDoneAfterPress: w ? at(w.done) : null, toastAfterPress: at(t.savedToast),
+      beforeReload: { dirty: b.dirty, listed: b.listed, rowsInStorage: b.rows.length }, atPagehide: hide, after: { toast: toast.replace(/\(\d.*?M\)/, '(time)'), dirty: a.dirty, listed: a.listed, rows: a.rows, saveUpdatedAt: a.updatedAt }, onScreen: show(a.doc), saved: show(a.saved), screenSameAsSaved: same(a.doc, a.saved), draftSameAsSaved: a.draftDoc ? same(a.draftDoc, a.saved) : null, hit }, !hit && !a.dirty && same(a.doc, a.saved));
+    if (hit && !globalThis.asked) {
+      globalThis.asked = true; await s.pic(`8c-${c}-after-reload`); await s.page.evaluate(() => document.activeElement?.blur?.()); await s.page.keyboard.press('Control+KeyS'); await s.page.waitForSelector('#ed-ask-dialog[open]', { timeout: 15000 }).catch(() => {});
+      const q = await s.page.evaluate(() => { const d = document.querySelector('#ed-ask-dialog[open]'); return d ? { title: d.querySelector('#ed-ask-title').textContent, text: d.querySelector('#ed-ask-msg').textContent.replace(/\(\d.*?M\)/, '(time)'), choices: [...d.querySelectorAll('button')].filter((b) => !b.hidden).map((b) => b.textContent) } : null; });
+      await s.pic(`8c-${c}-asks`); if (q) await s.page.evaluate(() => document.querySelector('#ed-ask-dialog [data-choice="cancel"]').click()); await s.page.waitForTimeout(1500); const x = await look();
+      s.row('8E', 'after that: Ctrl+S, Cancel', 'nothing written', { asks: q, savedUnchanged: same(x.saved, a.saved), dirty: x.dirty, rowsInStorage: x.rows.length, toasts: await s.toasts() }, null);
+    }
+  } catch (e) { s.row(`8${c}`, 'the script', 'runs to the end', String(e.stack).slice(0, 700), false); await s.pic(`8c-crash-${c}`).catch(() => {}); } finally { await s.end(); }
+}

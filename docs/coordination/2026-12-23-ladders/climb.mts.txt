@@ -1,0 +1,28 @@
+// A player's own body on every ladder of a map: plain inputs, up and off, and down again.
+import { readFileSync } from 'node:fs'; import { resolve } from 'node:path';
+const S: any = await import(resolve('packages/shared/src/index.ts')); await S.initPhysics();
+const J = S.BUTTON_JUMP, v = (p: any) => [p.x, p.y, p.z].map((q: number) => q.toFixed(1)).join(',');
+for (const f of process.argv.slice(2)) {
+  const map = S.loadMap(readFileSync(`maps/${f}.json`, 'utf8'), undefined, { played: true }).map; const W = new S.PhysicsWorld(S.buildMapGeometry(map), S.mapTerrainMesh(map), S.environmentShapes(map)); const body = W.createPlayerCollider(); const ladders = S.mapLadders(map.entities); const tot: any = {};
+  const env = { liquids: undefined, jet: false, ladders, scale: 1, gravity: 1 };
+  const go = (s: any, input: (st: any, t: number) => any, done: (st: any) => boolean, ticks: number) => { let st: any = { pos: { ...s }, velY: 0, grounded: true }, hi = -1e9; for (let t = 0; t < ticks; t++) { st = S.stepMovement(W, body, st, { seq: t + 1, right: 0, pitch: 0, buttons: 0, ...input(st, t) }, 1, undefined, 1, env); hi = Math.max(hi, st.pos.y); if (done(st)) return { ok: true, t: (t / 60).toFixed(1), st, hi }; } return { ok: false, t: '-', st, hi }; };
+  for (const l of ladders) {
+    const fx = Math.sin(l.yaw), fz = Math.cos(l.yaw), up = l.yaw + Math.PI, top = l.pos.y + l.height; const at = (o: number, y: number, side = 0) => ({ x: l.pos.x + fx * o + fz * side, y: y + 0.03, z: l.pos.z + fz * o - fx * side });
+    const behind = (st: any) => (st.pos.x - l.pos.x) * fx + (st.pos.z - l.pos.z) * fz < -0.45 && st.grounded && st.pos.y > top - 0.6; const below = (st: any) => st.grounded && st.pos.y < l.pos.y + 0.4;
+    const free = (o: number, y: number) => W.headroom(at(o, y), 1.8); const foot = [1.4, 1.1, 0.8].find((o) => free(o, l.pos.y)) ?? 0.7, off = [-1.6, -1.2, -0.9].find((o) => free(o, top)) ?? -0.9;
+    const ways: any = {
+      up: go(at(foot, l.pos.y), () => ({ forward: 1, yaw: up }), behind, 600),
+      upJump: go(at(foot, l.pos.y), (st, t) => ({ forward: 1, yaw: up, buttons: st.pos.y > top - 0.1 && t % 20 < 2 ? J : 0 }), behind, 600),
+      upLookUp: go(at(foot, l.pos.y), () => ({ forward: 1, yaw: up, pitch: 0.8 }), behind, 600),
+      upSprint: go(at(foot, l.pos.y), () => ({ forward: 1, yaw: up, buttons: S.BUTTON_SPRINT }), behind, 600),
+      reachWalk: go(at(-1.0, l.pos.y), () => ({ forward: 1, yaw: l.yaw }), (st: any) => (st.pos.x - l.pos.x) * fx + (st.pos.z - l.pos.z) * fz > 0.35 && st.grounded && Math.abs(st.pos.y - l.pos.y) < 0.4, 300),
+      reachCareful: go(at(-1.0, l.pos.y), (st, t) => { const o = (st.pos.x - l.pos.x) * fx + (st.pos.z - l.pos.z) * fz; return { forward: o < 0.1 ? 1 : 0, yaw: l.yaw, buttons: t >= 25 && t < 28 ? J : 0 }; }, (st: any) => (st.pos.x - l.pos.x) * fx + (st.pos.z - l.pos.z) * fz > 0.1 && st.grounded && Math.abs(st.pos.y - l.pos.y) < 0.4, 300),
+      reachJump: go(at(-1.0, l.pos.y), (st, t) => ({ forward: 1, yaw: l.yaw, buttons: t % 30 < 2 ? J : 0 }), (st: any) => (st.pos.x - l.pos.x) * fx + (st.pos.z - l.pos.z) * fz > 0.35 && st.grounded && Math.abs(st.pos.y - l.pos.y) < 0.4, 300),
+      down: go(at(off, top), (st) => ({ forward: 1, yaw: l.yaw, pitch: st.climb ? -1 : 0 }), below, 600),
+      downBack: go(at(off, top), (st) => ({ forward: -1, yaw: up }), below, 600),
+      downJump: go(at(off, top), (st, t) => ({ forward: 1, yaw: l.yaw, buttons: t % 20 < 2 ? J : 0 }), below, 600) };
+    for (const k in ways) { tot[k] ??= 0; if (ways[k].ok) tot[k]++; }
+    console.log(f, l.pos.x.toFixed(1), l.pos.y, l.pos.z.toFixed(1), 'top', top.toFixed(1), Object.entries(ways).map(([k, r]: any) => `${k} ${r.ok ? r.t + ' s' : `NO @${v(r.st.pos)}`}`).join(' | '));
+  }
+  console.log(f, ladders.length, 'ladders:', JSON.stringify(tot)); }
+process.exit(0);

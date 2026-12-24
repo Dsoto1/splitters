@@ -1,12 +1,13 @@
-import { blockBoxes, levelName, placementCells, planMarkers, propBoxes, planPan, planScale, planTiles, planToScreen, screenToPlan, setPieceFootprint, terrainHeightAt, type MapDocument, type PlanArea, type PlanFrame, type PlanMarker, type TerrainData } from '@tiletrigger/shared';
+import { blockBoxes, deckPartLevels, levelName, placementCells, planMarkers, propBoxes, planPan, planScale, planTiles, planToScreen, screenToPlan, setPieceFootprint, terrainHeightAt, type MapDocument, type PlanArea, type PlanFrame, type PlanMarker, type TerrainData } from '@tiletrigger/shared';
 import { buriedTiles, drawBuriedPassages, drawTerrainPlan, fillBox } from '../frontend/mapPlan.ts';
 import { itemColor } from '../game/pickupVisuals.ts';
 import type { EditorApp } from './editorApp.ts';
-import { bakeDelay, bakeScale, boxLevel, minimapArea, pictureArea, cameraMarker, clampMinimapZoom, horizontalHalfFov, minimapFrame, minimapPick, selectionMarks, type MinimapReader, type SelectionMark } from './minimapModel.ts';
+import { bakeDelay, bakeScale, minimapArea, pictureArea, cameraMarker, clampMinimapZoom, horizontalHalfFov, minimapFrame, minimapPick, selectionMarks, type MinimapReader, type SelectionMark } from './minimapModel.ts';
 import { mergeSelections } from './outlinerPanel.ts';
 import { focusRefAt, focusRefFor } from './tileViewModel.ts';
 import { planKeyAction } from './planKeys.ts';
 import { drawIcon } from './planView.ts';
+import { planBoxes } from './surfaceBoxes.ts';
 import './minimap.css';
 
 /** The selection's colour on the minimap: the view's own cyan (spec §8). */
@@ -271,30 +272,23 @@ export class MinimapPanel {
     const buried = level === 0 ? buriedTiles(doc) : null;
     const partOf = app.expansion.partOf;
     const shown = (id: string) => !(tileIds?.has(id) || buried?.has(id) || app.view.outlinerHidden(id) || app.view.outlinerHidden(partOf.get(id) ?? ''));
-    const floors = [];
-    const solids = [];
-    const walls = [];
     // The level as played (MapMaker's cached boxes), and the breakable props and moving or hidden blocks the match
     // owns (they stand there too until broken or moved).
-    for (const b of [...app.mapBoxes(), ...propBoxes(doc, true), ...blockBoxes(doc, true)]) {
-      if (b.kind === 'barrier' || b.kind === 'trim' || boxLevel(b, lh) !== level || !shown(b.sourceId)) continue;
-      if (b.kind === 'floor') floors.push(b);
-      else if (b.kind === 'wall') walls.push(b);
-      else if (b.kind !== 'prop' || !hidden.has('prop')) solids.push(b);
-    }
+    const { floors, solids, walls } = planBoxes(doc, [...app.mapBoxes(), ...propBoxes(doc, true), ...blockBoxes(doc, true)], level, deckPartLevels(app.doc));
     g.fillStyle = '#26365a';
-    for (const b of floors) fillBox(g, b, px, py);
+    for (const b of floors) if (shown(b.sourceId)) fillBox(g, b, px, py);
     for (const e of doc.entities) {
       if (e.kind !== 'water' || Math.floor((e.position[1] + e.size[1] / 2 + 0.5) / lh) !== level) continue;
       g.fillStyle = e.liquid === 'water' ? 'rgba(52, 130, 220, 0.55)' : 'rgba(120, 200, 80, 0.5)';
       g.fillRect(px(e.position[0] - e.size[0] / 2), py(e.position[2] + e.size[2] / 2), e.size[0] * scale, e.size[2] * scale);
     }
     for (const b of solids) {
+      if (!shown(b.sourceId) || (b.kind === 'prop' && hidden.has('prop'))) continue;
       g.fillStyle = b.kind === 'prop' ? '#6a5434' : '#8a6a3f';
       fillBox(g, b, px, py);
     }
     g.fillStyle = '#b4c8e6';
-    for (const b of walls) fillBox(g, b, px, py);
+    for (const b of walls) if (shown(b.sourceId)) fillBox(g, b, px, py);
     if (level === 0) drawBuriedPassages(g, doc, px, py, Math.max(1, scale * 0.3));
     if (!hidden.has('tile')) {
       g.lineWidth = 1;

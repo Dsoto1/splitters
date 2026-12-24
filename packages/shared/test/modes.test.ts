@@ -396,7 +396,7 @@ describe('Elimination', () => {
     let ev = steps(match, 120 * TICK_RATE - 3);
     expect(ev.some((e) => e.e === 'elim' && e.a === 'win')).toBe(false);
     ev = steps(match, 5);
-    expect(ev).toContainEqual({ e: 'elim', a: 'win', round: 1, team: null });
+    expect(ev).toContainEqual({ e: 'elim', a: 'win', round: 1, team: null, why: 'time' });
     const big = new Match(modeMap('core.elim'), DEFAULT_ELIM_RULES);
     for (let i = 0; i < 24; i++) big.addHuman(`p${i}`);
     expect((big.mode as ElimMode).roundSeconds()).toBe(150);

@@ -164,6 +164,8 @@ export class BuildTool {
         // Drawn inside a building's storey: part of its room, no walls added (owner, 2026-12-11); a floor taken out
         // there comes back. (Where the floor is all there, the result is a note and says so: no line of its own here.)
         const inside = (note || !('error' in result)) && t.part === 'room' && joins.length ? this.insideFor(key, rect, level) : null;
+        // How a room on an upper level is carried. (In the Structure Designer everything drawn is one structure.)
+        const carried = this.app.designer.on && doc.setPieces?.length ? 'part of the structure: supports carry it down' : !('error' in result) && result.ownLevel ? 'it stands at its own level, with no supports under it' : 'no building under it: it stands on the ground level, supports carry it down';
         const join = note
           ? ''
           : inside
@@ -171,12 +173,12 @@ export class BuildTool {
           : joins.length === 1 && joins[0]!.onTop
             ? ` · a storey on ${joins[0]!.b.def.displayName}, over its roof`
             : !joins.length && level > 0 && !('error' in result)
-              ? result.ownLevel ? ' · it stands at its own level, with no supports under it' : ' · no building under it: it stands on the ground level, supports carry it down'
+              ? ` · ${carried}`
               : !joins.length ? '' : joins.length > 1 ? ` · joins ${joins.length} buildings into one` : over ? ' · takes in the building’s bays (one room)' : ' · joins the building here (one wall between)';
-        // A structure's copy it touches stays as it is (question 5a): it is its own building beside it.
-        const beside = 'error' in result ? [] : this.besideFor(key, rect, level);
-        const linked = beside.length ? [`next to ${beside[0]!.b.def.displayName} (linked): Edit in place to change it`] : [];
-        return { key, label: BUILD_PART_LABELS[t.part], result, at: { rect }, lines: [this.sizeAt(rect), `${levelName(level)}${join}`, ...linked, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay)'] };
+        // A structure's copy it touches stays as it is (question 5a), and so does a mirrored building: it is its own building beside it.
+        const next = 'error' in result ? undefined : this.besideFor(key, rect, level)[0]?.b;
+        const beside = next ? [`next to ${next.def.displayName} ${next.placement.mirror ? '(mirrored), not joined: turn it back (M) or Open in designer to change it' : '(linked): Edit in place to change it'}`] : [];
+        return { key, label: BUILD_PART_LABELS[t.part], result, at: { rect }, lines: [this.sizeAt(rect), `${levelName(level)}${join}`, ...beside, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay)'] };
       }
       case 'wall': {
         const edges = this.drag ? wallRun(this.drag.edge, edge) : [edge];
@@ -246,7 +248,7 @@ export class BuildTool {
         const key = `deck|${level}|${rect.x0},${rect.y0},${rect.x1},${rect.y1}|${h}|${this.app.history.revision}|${inPlace}`;
         const result = this.cached(key, () => deckCommand(doc, rect, level, h, lib, { inPlace }));
         const here = deckAt(doc, bay[0], bay[1], level, lib);
-        const on = here && !here.steps ? [`A deck ${here.height} m up stands here: it takes this height`] : !buildingAt(doc, bay[0], bay[1], level, lib) ? [this.freeLine(key, [bay], level, 'On open ground: it stands by itself')] : ['The floor under it stays'];
+        const on = here && !here.steps ? [`A deck ${here.height} m up stands here: it takes this height`] : buildingAt(doc, bay[0], bay[1], level, lib) ? ['The floor under it stays'] : 'error' in result ? [] : [this.freeLine(key, [bay], level, 'On open ground: it stands by itself')];
         return { key, label: `Deck ${h} m`, result, at: { rect }, lines: [this.sizeAt(rect), `${h} m over ${levelName(level)}’s floor · on legs, railed where nobody passes`, ...on, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay) · Shift+click takes a deck out'] };
       }
       case 'steps': {
@@ -300,11 +302,11 @@ export class BuildTool {
         const here = this.postHere(key, X, Y, level);
         const name = POST_LOOK_LABELS[look];
         const what = !here
-          ? this.freeLine(key, [bay], level, `${name} standing on open ground`)
+          ? 'error' in result ? '' : this.freeLine(key, [bay], level, `${name} standing on open ground`)
           : here.joint
             ? here.look ? `Walls meet here: its post is a ${POST_LOOK_LABELS[here.look].toLowerCase()}${here.auto ? '' : ' (put by hand)'}` : 'Walls meet here: no post now'
             : here.look ? `A ${POST_LOOK_LABELS[here.look].toLowerCase()} stands here in ${here.name}` : `In ${here.name}: a ${name.toLowerCase()} standing on its own`;
-        return { key, label: name, result, at: { corner: [X, Y], bay }, lines: [`Bay corner ${X}, ${Y} · ${levelName(level)}`, what, 'Click to put it · Shift+click takes a post out'] };
+        return { key, label: name, result, at: { corner: [X, Y], bay }, lines: [`Bay corner ${X}, ${Y} · ${levelName(level)}`, ...(what ? [what] : []), 'Click to put it · Shift+click takes a post out'] };
       }
       case 'erase': {
         const target = this.eraseTarget(bay, e, this.eraseAs);
@@ -337,7 +339,7 @@ export class BuildTool {
     return this.joinsMemo.joins;
   }
 
-  /** The structure copies a room drawn on `rect` touches and stays beside (question 5a), kept with the command's key. */
+  /** The structure copies and mirrored buildings a room drawn on `rect` touches and stays beside (question 5a), kept with the command's key. */
   private besideMemo: { key: string; joins: ReturnType<typeof buildingsToJoin> } | null = null;
   private besideFor(key: string, rect: BayRect, level: number): ReturnType<typeof buildingsToJoin> {
     if (this.besideMemo?.key !== key) {

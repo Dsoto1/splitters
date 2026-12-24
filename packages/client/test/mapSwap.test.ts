@@ -152,7 +152,7 @@ async function tab(doc: MapDocument, session: Storage = memoryStorage()) {
     plan: { exit() {} },
     adoptSelection() {},
     setLevel() {},
-    view: { focus() {} },
+    view: { focus() {}, dropRetired() {} },
     refresh() {},
   };
   const s = new MapSaving(app as never);

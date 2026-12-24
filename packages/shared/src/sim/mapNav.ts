@@ -1,9 +1,10 @@
 import { hintJumps } from '../bots/hints.ts';
-import { blockBoxes, boxesRay, buildMapGeometry, mapKillY, mapTerrainMesh, propBoxes, type WorldBox } from '../map/geometry.ts';
+import { blockBoxes, boxFootprint, boxesRay, buildMapGeometry, mapKillY, mapTerrainMesh, propBoxes, worldBoxBounds, type WorldBox } from '../map/geometry.ts';
 import { environmentNavTriangles, environmentShapes, joinTriangles, type EnvWorldShape } from '../map/environment.ts';
 import type { MapDocument } from '../map/schema.ts';
 import type { Vec3 } from '../math.ts';
 import { NavWorld, navSettingsKey, validateNavigation, type DropOptions, type NavExport } from '../nav/index.ts';
+import type { NavFloor } from '../nav/solo.ts';
 import { auditNavigation, type NavAudit } from '../nav/audit.ts';
 import type { ValidationIssue } from '../map/validate.ts';
 import { LIQUID_SPECS, SWIM_DEPTH, liquidAt, mapLiquids } from './liquids.ts';
@@ -36,6 +37,35 @@ function scenarioBlockers(map: MapDocument): OBox[] {
   return out;
 }
 
+/**
+ * The tops of the map's crumbling floors and trapdoors, for the navmesh's build (nav/solo.ts `goes`), each with the turn
+ * (0 to 3) that sets it apart from the floors it touches.
+ */
+export function floorsThatGo(map: MapDocument): NavFloor[] {
+  const ids = new Set<string>();
+  for (const e of map.entities) if (e.kind === 'block' && (e.behaviour === 'crumble' || e.behaviour === 'trapdoor')) ids.add(e.id);
+  if (!ids.size) return [];
+  const boxes = blockBoxes(map, true).filter((b) => ids.has(b.sourceId ?? ''));
+  // (A tilted one's top runs from its low end to its high one.)
+  const floors = boxes.map((b): NavFloor => {
+    const { min, max } = worldBoxBounds(b);
+    return { points: boxFootprint(b), hmin: (b.pitch || b.roll ? min[1] : max[1]) - 0.15, hmax: max[1] + 0.15, turn: 0 };
+  });
+  // (Touching: their bounds within a cell and a half, tops within a step.)
+  const near = (i: number, j: number) => {
+    const a = worldBoxBounds(boxes[i]!);
+    const b = worldBoxBounds(boxes[j]!);
+    if (floors[i]!.hmin - floors[j]!.hmax >= 0.2 || floors[j]!.hmin - floors[i]!.hmax >= 0.2) return false;
+    return a.min[0] < b.max[0] + 0.3 && b.min[0] < a.max[0] + 0.3 && a.min[2] < b.max[2] + 0.3 && b.min[2] < a.max[2] + 0.3;
+  };
+  floors.forEach((f, i) => {
+    const taken = new Set<number>();
+    for (let j = 0; j < i; j++) if (near(i, j)) taken.add(floors[j]!.turn);
+    while (taken.has(f.turn)) f.turn++;
+  });
+  return floors;
+}
+
 /** A ray against boxes physics doesn't hold yet (the scenario's solids), for jump pads' landings; none for none. */
 export const solidsRay = (solids: readonly WorldBox[]): ExtraRay | undefined => (solids.length ? (o, d, max) => boxesRay(solids, o, d, max) : undefined);
 
@@ -61,6 +91,8 @@ export function dropOptions(map: MapDocument, physics: PhysicsWorld, geometry: r
     solids: [...propBoxes(map, true), ...blockBoxes(map, true)],
     // The map's jump links (bot hints): parkour candidates first, played through like the rest.
     jumps: hintJumps(map),
+    parapets: geometry.some((b) => b.thick !== undefined),
+    goes: floorsThatGo(map),
   };
 }
 
@@ -120,6 +152,8 @@ function hashWords(words: Uint32Array, seed: [number, number]): [number, number]
  */
 export function navInputKey(map: MapDocument, geometry: readonly WorldBox[], envShapes: readonly EnvWorldShape[], phys: { gravity: number; fallDamage: boolean }): string {
   const terrain = mapTerrainMesh(map);
+  // (Only on a map with floors that go: the key, and so the kept navmesh, of every other map stays.)
+  const goes = floorsThatGo(map);
   const text = JSON.stringify([
     navSettingsKey(),
     phys.gravity,
@@ -133,6 +167,7 @@ export function navInputKey(map: MapDocument, geometry: readonly WorldBox[], env
     hintJumps(map),
     liftLinks(map),
     map.entities.map((e, i) => (e.kind === 'prop' ? i : [i, e])),
+    ...(goes.length ? [goes] : []),
   ]);
   let h = hashText(text);
   if (terrain) {
@@ -143,7 +178,7 @@ export function navInputKey(map: MapDocument, geometry: readonly WorldBox[], env
 }
 
 /** Bump when buildMapNav's inputs change (so an old key can't match a new build). */
-const NAV_KEY_VERSION = 2;
+const NAV_KEY_VERSION = 3;
 
 /** A match's navmesh key (navInputKey) for `map` under `rules`, worked out as the match works it out (a store's lookup before the match). */
 export function mapNavKey(map: MapDocument, rules: MatchRules): string {

@@ -3,7 +3,7 @@
 // dock's kept tab and zoom (never in the map).
 import { describe, expect, it } from 'vitest';
 import { newMapDocument, planToScreen, placementCells, type MapDocument, type MapEntity } from '@tiletrigger/shared';
-import { bakeDelay, bakeScale, boxLevel, minimapArea, pictureArea, cameraMarker, clampMinimapZoom, horizontalHalfFov, minimapFrame, minimapPick, selectionMarks, type MinimapReader } from '../src/editor/minimapModel.ts';
+import { bakeDelay, bakeScale, minimapArea, pictureArea, cameraMarker, clampMinimapZoom, horizontalHalfFov, minimapFrame, minimapPick, selectionMarks, type MinimapReader } from '../src/editor/minimapModel.ts';
 import { parseDockPrefs, serializeDockPrefs } from '../src/editor/dockPrefs.ts';
 
 const area = { x0: -40, z0: -20, x1: 40, z1: 20 };
@@ -151,13 +151,6 @@ describe('a click on the minimap', () => {
 });
 
 describe("the minimap's picture", () => {
-  it('puts a floor on the level it is the top of, anything else on the level of its foot', () => {
-    expect(boxLevel({ kind: 'floor', min: [0, -0.2, 0], max: [1, 0, 1] }, 4)).toBe(0);
-    expect(boxLevel({ kind: 'floor', min: [0, 3.8, 0], max: [1, 4, 1] }, 4)).toBe(1);
-    expect(boxLevel({ kind: 'wall', min: [0, 4, 0], max: [1, 8, 1] }, 4)).toBe(1);
-    expect(boxLevel({ kind: 'solid', min: [0, -4, 0], max: [1, 0, 1] }, 4)).toBe(-1);
-  });
-
   it('covers room round the framed area, for a frame of another shape', () => {
     expect(pictureArea(area)).toEqual({ x0: -40 - 80 / 3, z0: -36, x1: 40 + 80 / 3, z1: 36 });
   });

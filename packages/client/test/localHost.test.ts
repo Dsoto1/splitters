@@ -3,6 +3,11 @@ import { BROWSER_HOST_MAX_GUESTS, CHECKPOINT_READS, DEFAULT_RULES, MAP_FORMAT_VE
 import { makeMap } from '../../shared/test/helpers.ts';
 import { LocalTransport, type RemoteLink } from '../src/game/localTransport.ts';
 import { MAX_CATCH_UP_TICKS, silentLimit, simWake } from '../src/game/matchHost.ts';
+import { playerKey } from '../src/game/playerKey.ts';
+
+/** The account the host's page is signed in with (null: a guest). */
+let account: { sub: string; name: string } | null = null;
+vi.mock('../src/account.ts', async (real) => ({ ...(await real<object>()), currentAccount: () => account }));
 
 // The browser match runs on timers and reads the tab's visibility: enough of a window for it.
 beforeAll(() => {
@@ -293,6 +298,21 @@ describe('host controls in a browser match (offline, Host game)', () => {
     next.start(() => undefined, () => undefined);
     await until(() => back.got.some((m) => m.t === 'welcome'));
     expect(next.guests).toBe(1);
+  });
+
+  it("the host's own place goes with the match under its account when the page is signed in, under the browser's key as a guest", async () => {
+    // (As a friend's is, whose ticket was checked: another account that signs in here has no claim to it, handoverState.test.ts.)
+    const keyOf = async () => {
+      const { t } = await host(4);
+      return (t as unknown as { inThread: { opts: { selfKey: string } } }).inThread.opts.selfKey;
+    };
+    expect(await keyOf()).toBe(`pk:${playerKey()}`);
+    account = { sub: 'account-Host', name: 'Host' };
+    try {
+      expect(await keyOf()).toBe('sub:account-Host');
+    } finally {
+      account = null;
+    }
   });
 
   it('a host leaving says goodbye to its friends before their links close', async () => {

@@ -1,6 +1,7 @@
 import { PLAYER } from '../sim/constants.ts';
 import { MODEL_FACADES, SIDES, SIDE_DIRS, TILE_DIMENSIONS, coreCatalog, floorInsertBoxes, footprintSize, roomLayoutBoxes, seededRandom, vault, type Corner, type EdgeStyle, type Facade, type LocalBox, type Side, type TileCatalog, type TileDefinition } from './catalog.ts';
 import type { MapDocument, MapEntity, TilePlacement } from './schema.ts';
+import type { SurfaceSlot } from './materials.ts';
 import { BREAK_WALL_HEALTH } from './mapKeys.ts';
 import { logicTargets } from './logic.ts';
 import { getProp } from '../content/props.ts';
@@ -14,6 +15,7 @@ import { pathsExtent } from './paths.ts';
 import { CORNER_EDGE_STYLES, EDGE_SHAPES, FACADE_EDGE_STYLES, GLASS_EDGE_STYLES, STREET_EDGE_STYLES } from '../content/edgeStyles.generated.ts';
 import { edgeLattice, edgePaint, edgeSegments, edgeTrimBoxes, shapeOf, type ResolvedEdge, type SideTrim } from './edgeShapes.ts';
 import { blockDoorwayPieces, blockTakesDoorways, runPieceBox } from './blockDoorways.ts';
+import { crownKey, endKey, headKey, parapetsOf, type Crown, type CrownHead, type Parapets, type RoofWalls, type Span } from './parapets.ts';
 export { edgePaint, edgeSegments, edgeTrimBoxes, type ResolvedEdge, type SideTrim } from './edgeShapes.ts';
 
 /**
@@ -55,8 +57,11 @@ export interface WorldBox {
   surface?: { material: string; tint: string | null };
   /** A room's roof slab (room option Ceiling): its top is painted as the tile's `roof` surface. */
   roof?: true;
-  /** A trim box drawn in the walls' paint (LocalBox.paint: a plain arch's spandrels); `metal`: a bar or barred gate (EdgeShape.paint). */
-  paint?: 'walls' | 'metal';
+  /**
+   * A trim box drawn in the walls' paint (LocalBox.paint: a plain arch's spandrels), or in that of the roof it goes on
+   * from (map/parapets.ts); `metal`: a bar or barred gate (EdgeShape.paint).
+   */
+  paint?: SurfaceSlot;
   /** A bar, post or rail of a see-through edge (edgeLattice): it stops bodies and shots, never sight lines. */
   lattice?: true;
   /**
@@ -80,6 +85,11 @@ export interface WorldBox {
    * MapMaker and every check keep it as a wall.
    */
   breakWall?: number;
+  /**
+   * A front's parapet (map/parapets.ts), whose model is thin sheets: a round goes through it as through a wall at least
+   * this thick (m; sim/match.ts), and it is no roof over what stands under it (map/indoors.ts).
+   */
+  thick?: number;
 }
 
 /**
@@ -882,8 +892,8 @@ function moverStarts(map: MapDocument): Map<string, MoverStart> {
   return out;
 }
 
-/** A carried block's box at its mover's first point (the hinge turn tilts it when it faces the mover's way). */
-function carriedBox(e: Extract<MapEntity, { kind: 'block' }>, s: MoverStart): WorldBox {
+/** A carried block's box at one of its mover's points (the hinge turn tilts it when it faces the mover's way). */
+export function carriedBox(e: Extract<MapEntity, { kind: 'block' }>, s: MoverStart): WorldBox {
   const b = blockBox(e);
   const h = e.size[1] / 2;
   let c: [number, number, number] = [e.position[0] - s.pivot[0], e.position[1] + h - s.pivot[1], e.position[2] - s.pivot[2]];
@@ -956,6 +966,8 @@ interface TilePart {
   c: WorldBox[];
   /** Collision: the passage end each of `a`'s closing faces is on (the map's blocks decide which stay: tunnelJoins). */
   ends?: BuriedOpenEnd[];
+  /** Collision: the parapets of fronts drawn from models, whole (the map's blocks, ladders and movers open them: roofWalls). */
+  roof?: RoofWalls;
 }
 
 interface TilePartEntry {
@@ -1073,8 +1085,11 @@ function makeTilePart(map: MapDocument, catalog: TileCatalog, decor: boolean): T
   }
   // Buried passages' ends that join nothing are closed (no looking out into the ground's underside).
   const caps = buriedEndCaps(cells, cellSize, levelHeight, catalog);
-  return { lead: boxes, a: caps.boxes, b: cover, c: solids, ends: caps.ends };
+  return { lead: boxes, a: caps.boxes, b: cover, c: solids, ends: caps.ends, roof: { ...crownsOf(map, cells), tiles: [boxes, cover, solids] } };
 }
+
+/** A map's parapets on fronts drawn from models (map/parapets.ts): what is solid of them and where a way opens them. `props` and `blocks`: its static boxes, where they are at hand. */
+const roofWalls = (map: MapDocument, catalog: TileCatalog, props?: readonly WorldBox[], blocks?: readonly WorldBox[]): Parapets => parapetsOf(tilePart(map, catalog, false).roof!, map, props, blocks);
 
 function buildBoxes(map: MapDocument, catalog: TileCatalog, decor: boolean): WorldBox[] {
   const part = tilePart(map, catalog, decor);
@@ -1085,14 +1100,17 @@ function buildBoxes(map: MapDocument, catalog: TileCatalog, decor: boolean): Wor
     for (const b of (map as MapDocument & PlayedTrim).setPieceTrim ?? []) boxes.push(b);
     boxes.push(...part.b);
     boxes.push(...part.c);
+    boxes.push(...roofWalls(map, catalog).trim);
     return boxes;
   }
   // (An end that joins a building or other blocks is left open: tunnelJoins.)
   const joined = part.ends?.length ? tunnelJoins(map, part.ends) : null;
   if (joined?.size) part.a.forEach((cap, i) => joined.has(tunnelEndKey(part.ends![i]!)) || boxes.push(cap));
   else boxes.push(...part.a);
-  boxes.push(...propBoxes(map));
-  boxes.push(...blockBoxes(map));
+  const props = propBoxes(map);
+  const blocks = blockBoxes(map);
+  boxes.push(...props);
+  boxes.push(...blocks);
   boxes.push(...part.b);
   if (map.terrain) boxes.push(...terrainBoundary(map.terrain));
   if (map.bounds) {
@@ -1106,6 +1124,7 @@ function buildBoxes(map: MapDocument, catalog: TileCatalog, decor: boolean): Wor
   boxes.push(...electricFenceBoxes(map));
   boxes.push(...part.c);
   boxes.push(...groundBoxes(map, boxes));
+  boxes.push(...roofWalls(map, catalog, props, blocks).solid);
   return boxes;
 }
 
@@ -1629,15 +1648,27 @@ function facadeFrames(map: MapDocument, cells: Map<string, CellOccupant>): World
   return out;
 }
 const CITY_FACADE_FILE = 'city/facades.glb';
+/**
+ * What shuts the end of a facade whose panels are skins (the city kit's; the packs' own panels are boxes with sides):
+ * a plain piece and how tall it is, for the ground floor and the storeys above, and over the roof line a piece as tall
+ * as the cornice, with how far the cornice reaches behind its face and in front of it (the plaster one has its own ends).
+ */
+interface FacadeEnd {
+  ground: readonly [piece: string, tall: number];
+  upper: readonly [piece: string, tall: number];
+  cornice?: readonly [piece: string, behind: number, before: number];
+  /** How far its shop windows on the ground floor lie behind its face at their sides (what goes on beside them needs a side there). */
+  back?: number;
+}
 /** Facades drawn from models (the city kit, and the Orbital and Neon packs' own pieces); the box-built Style Pack facades are packFacadeBoxes. */
-const FACADE_SETS: Partial<Record<Facade, { ground: string[]; upper: string[]; band: string; cornice: string; column: string; file: string }>> = {
-  brick: { ground: ['Brick_Window_Trim_Single', 'Brick_BottomTrim'], upper: ['Brick_Window_Trim_Single', 'Brick_Plain_3'], band: 'Brick_Plain_1', cornice: 'Cornice_Brick_Center', column: 'Trim_Column_Center', file: CITY_FACADE_FILE },
-  storefront: { ground: ['Metal_FullWindow', 'Metal_FirstFloor_Window'], upper: ['Brick_Window_Square_Single', 'Brick_Plain_3'], band: 'Metal_Plain_1', cornice: 'Cornice_Metal_Center', column: 'Metal_Column_Center', file: CITY_FACADE_FILE },
-  plaster: { ground: ['Trim_FirstFloor_Window_001', 'Trim_FirstFloor_Wall'], upper: ['Trim_Window', 'Trim_Plain_3'], band: 'Brick_Plain_1', cornice: 'Cornice_Trim_Center', column: 'Trim_Column_Center', file: CITY_FACADE_FILE },
+const FACADE_SETS: Partial<Record<Facade, { ground: string[]; upper: string[]; band: string; cornice: string; crown: number; column: string; cap?: string; end?: FacadeEnd; file: string }>> = {
+  brick: { ground: ['Brick_Window_Trim_Single', 'Brick_BottomTrim'], upper: ['Brick_Window_Trim_Single', 'Brick_Plain_3'], band: 'Brick_Plain_1', cornice: 'Cornice_Brick_Center', crown: BAND, column: 'Trim_Column_Center', end: { ground: ['Brick_Plain_3', 4], upper: ['Brick_Plain_3', 4], cornice: ['Brick_Plain_1', 0.533, 0] }, file: CITY_FACADE_FILE },
+  storefront: { ground: ['Metal_FullWindow', 'Metal_FirstFloor_Window'], upper: ['Brick_Window_Square_Single', 'Brick_Plain_3'], band: 'Metal_Plain_1', cornice: 'Cornice_Metal_Center', crown: BAND, column: 'Metal_Column_Center', cap: 'Trim_Column_Center', end: { ground: ['Metal_Plain_1', BAND], upper: ['Brick_Plain_3', 4], cornice: ['Metal_Plain_1', 0.133, 0.133] }, file: CITY_FACADE_FILE },
+  plaster: { ground: ['Trim_FirstFloor_Window_001', 'Trim_FirstFloor_Wall'], upper: ['Trim_Window', 'Trim_Plain_3'], band: 'Brick_Plain_1', cornice: 'Cornice_Trim_Center', crown: BAND, column: 'Trim_Column_Center', end: { ground: ['Trim_Plain_3', 4], upper: ['Trim_Plain_3', 4], back: 0.12 }, file: CITY_FACADE_FILE },
   // Style Packs: our own pieces (tools/content/prepare-packs.mjs), on the same 8/3 m bays and 4 m storeys.
-  hull: { ground: ['Hull_Viewport', 'Hull_Panel'], upper: ['Hull_Viewport', 'Hull_Panel'], band: 'Hull_Band', cornice: 'Hull_Cornice', column: 'Hull_Column', file: 'packs/facades_orbital.glb' },
-  glass: { ground: ['Glass_Lobby', 'Glass_Pane'], upper: ['Glass_Lit', 'Glass_Pane'], band: 'Glass_Band', cornice: 'Glass_Cornice', column: 'Glass_Column', file: 'packs/facades_neon.glb' },
-  neon: { ground: ['Neon_Shop', 'Neon_ShopWall'], upper: ['Neon_Window', 'Neon_Wall'], band: 'Neon_Band', cornice: 'Neon_Cornice', column: 'Neon_Column', file: 'packs/facades_neon.glb' },
+  hull: { ground: ['Hull_Viewport', 'Hull_Panel'], upper: ['Hull_Viewport', 'Hull_Panel'], band: 'Hull_Band', cornice: 'Hull_Cornice', crown: 0.45, column: 'Hull_Column', file: 'packs/facades_orbital.glb' },
+  glass: { ground: ['Glass_Lobby', 'Glass_Pane'], upper: ['Glass_Lit', 'Glass_Pane'], band: 'Glass_Band', cornice: 'Glass_Cornice', crown: 0.6, column: 'Glass_Column', file: 'packs/facades_neon.glb' },
+  neon: { ground: ['Neon_Shop', 'Neon_ShopWall'], upper: ['Neon_Window', 'Neon_Wall'], band: 'Neon_Band', cornice: 'Neon_Cornice', crown: 0.7, column: 'Neon_Column', file: 'packs/facades_neon.glb' },
 };
 type FacadeSet = NonNullable<(typeof FACADE_SETS)[Facade]>;
 const piecesOf = (f: FacadeSet) => [...f.ground, ...f.upper, f.band, f.cornice, f.column];
@@ -1652,20 +1683,10 @@ export const FACADE_PIECES: readonly string[] = FACADE_FILES[CITY_FACADE_FILE]!;
 /** Edges that get a facade on their outside (solid enough to dress). */
 const FACADE_WALLS = new Set<ResolvedEdge>(FACADE_EDGE_STYLES);
 
-/**
- * The city facade pieces for every room with a `facade` option: each outside
- * wall (nothing beyond it, or open ground) is split into bays: windows and
- * plain wall in turn on the upper floors, a shopfront or base on the ground
- * floor, bands over doorways and under windows, a cornice along the top where
- * nothing is built above, and a column on each outer corner. Openings are left
- * as they are, so what you see matches what you can walk and shoot through.
- */
-export function buildFacades(map: MapDocument, catalog: TileCatalog = coreCatalog): FacadePiece[] {
+/** Which sides of a map's cells wear a front drawn from models, and how: buildFacades draws them, crownsOf takes their parapets. */
+function frontsOn(map: MapDocument, cells: Map<string, CellOccupant>) {
   const { cellSize, levelHeight } = map.classicStructure;
-  const { cells } = buildOccupancy(map, catalog);
   const half = cellSize / 2;
-  const out: FacadePiece[] = [];
-  const outward: Record<Side, [number, number, number]> = { N: [0, 1, 0], S: [0, -1, Math.PI], E: [1, 0, Math.PI / 2], W: [-1, 0, -Math.PI / 2] };
   const exterior = (gx: number, gy: number, gz: number, side: Side) => {
     const [dx, dy] = SIDE_DIRS[side];
     const there = cells.get(`${gx + dx},${gy + dy},${gz}`);
@@ -1676,6 +1697,108 @@ export function buildFacades(map: MapDocument, catalog: TileCatalog = coreCatalo
     const [dx, dy] = SIDE_DIRS[side];
     const walled = cells.has(`${gx + dx},${gy + dy},${gz}`) && resolveEdge(cells, gx + dx, gy + dy, gz, OPPOSITE[side]) !== 'none';
     return (walled ? TILE_DIMENSIONS.wallThickness : 0) + FACADE_OUT;
+  };
+  /** The model facade on one side of a cell, if it wears one there. */
+  const skin = (gx: number, gy: number, gz: number, side: Side) => {
+    const facade = cells.get(cellKey(gx, gy, gz))?.placement.options?.facade;
+    const set = facade && FACADE_SETS[facade];
+    const style = resolveEdge(cells, gx, gy, gz, side);
+    return set && FACADE_WALLS.has(style) && exterior(gx, gy, gz, side) ? { set, style, off: standOff(gx, gy, gz, side) } : undefined;
+  };
+  /** How high a style's wall stands at its corners, alike at both (0: a railing, bars, nothing). */
+  const rise = (style: ResolvedEdge) => Math.max(0, ...edgeSegments(style, half, levelHeight).filter(([u0, , , , t]) => u0 <= 1e-6 - half && t >= 0.3).map((g) => g[3]));
+  /** The facade on one side of a cell with a cornice on it: nothing is built above, and the wall reaches the roof line. */
+  const crowned = (gx: number, gy: number, gz: number, side: Side) => {
+    const on = skin(gx, gy, gz, side);
+    return on && rise(on.style) >= levelHeight - 1e-6 && !cells.has(cellKey(gx, gy, gz + 1)) ? on : undefined;
+  };
+  /** How high the end toward `to` of a facade on `side`, `off` out, is shut in a storey: the facade goes on there, or a wall stands across. */
+  const shut = (gx: number, gy: number, gz: number, side: Side, to: Side, off: number) => {
+    const [sx, sy] = SIDE_DIRS[side];
+    const [ax, ay] = SIDE_DIRS[to];
+    const on = skin(gx + ax, gy + ay, gz, side);
+    return Math.max(on && on.off > off - 1e-6 ? rise(on.style) : 0, rise(resolveEdge(cells, gx + sx, gy + sy, gz, to)), rise(resolveEdge(cells, gx + sx + ax, gy + sy + ay, gz, OPPOSITE[to])));
+  };
+  return { exterior, standOff, skin, rise, crowned, shut };
+}
+
+/** Whether a piece of a side's wall reaches the roof line there (a full wall, or the band over an opening): the front crowns it. */
+const reachesRoof = (y0: number, y1: number, levelHeight: number): boolean => y1 >= levelHeight - 1e-6 && (y0 > 0 || y1 - y0 >= levelHeight - 1e-6);
+
+/** Every stretch of parapet buildFacades draws where no way opens it, and every corner column over a roof line (map/parapets.ts). */
+function crownsOf(map: MapDocument, cells: Map<string, CellOccupant>): Pick<RoofWalls, 'crowns' | 'heads'> {
+  const { cellSize, levelHeight } = map.classicStructure;
+  const half = cellSize / 2;
+  const crowns: Crown[] = [];
+  const heads: CrownHead[] = [];
+  let on: ReturnType<typeof frontsOn> | null = null;
+  for (const [key, occ] of cells) {
+    const front = occ.placement.options?.facade;
+    const set = front && FACADE_SETS[front];
+    if (!set) continue;
+    const [gx, gy, gz] = key.split(',').map(Number) as [number, number, number];
+    if (cells.has(cellKey(gx, gy, gz + 1))) continue;
+    const id = occ.placement.id;
+    const { skin, standOff, rise, crowned } = (on ??= frontsOn(map, cells));
+    const [cx, cz, baseY] = [gx * cellSize, gy * cellSize, gz * levelHeight];
+    // A stretch on one side of the cell, from u0 to u1 along it.
+    const stretch = (side: Side, u0: number, u1: number, y: number): Crown => {
+      const [dx, dy] = SIDE_DIRS[side];
+      const along = dx ? cz : cx;
+      return { id, front, side, face: (dx ? cx : cz) + (dx + dy) * (half + standOff(gx, gy, gz, side)), y: baseY + y, a: along + u0, b: along + u1 };
+    };
+    const sides = new Map<Side, ResolvedEdge>();
+    for (const side of SIDES) {
+      const style = skin(gx, gy, gz, side)?.style;
+      if (!style) continue;
+      sides.set(side, style);
+      for (const [u0, u1, y0, y1, t] of edgeSegments(style, half, levelHeight)) if (t >= 0.3 && reachesRoof(y0, y1, levelHeight)) crowns.push(stretch(side, u0, u1, y1));
+    }
+    for (const [a, b, sx, sz] of CELL_CORNERS) {
+      if (!sides.has(a) || !sides.has(b)) continue;
+      const top = Math.max(...[a, b].flatMap((s) => edgeSegments(sides.get(s)!, half, levelHeight).map((g) => g[3])));
+      const ends = ([[a, b], [b, a]] as const).map(([side, to]) => {
+        const way = (to === 'N' || to === 'E' ? 1 : -1) as 1 | -1;
+        // (Where open ground builds its own wall on the other side, this side's goes on over it to the column.)
+        const past = set.end && crowned(gx, gy, gz, side) ? standOff(gx, gy, gz, to) - FACADE_OUT : 0;
+        if (past > 1e-6) crowns.push({ ...(way > 0 ? stretch(side, half, half + past, rise(sides.get(side)!)) : stretch(side, -half - past, -half, rise(sides.get(side)!))), past: true });
+        return { side, face: stretch(side, 0, 0, 0).face, at: (side === 'N' || side === 'S' ? cx : cz) + way * (half + past), way };
+      });
+      if (top > levelHeight - 1e-6) heads.push({ id, front, x: cx + sx * (half + standOff(gx, gy, gz, sx > 0 ? 'E' : 'W') - FACADE_OUT / 2), z: cz + sz * (half + standOff(gx, gy, gz, sz > 0 ? 'N' : 'S') - FACADE_OUT / 2), y: baseY + top, ends });
+    }
+  }
+  return { crowns, heads };
+}
+
+/**
+ * The city facade pieces for every room with a `facade` option: each outside
+ * wall (nothing beyond it, or open ground) is split into bays: windows and
+ * plain wall in turn on the upper floors, a shopfront or base on the ground
+ * floor, bands over doorways and under windows, a cornice along the top where
+ * nothing is built above, a column on each outer corner (outside open ground's
+ * own wall if there is one: the facade goes on to it), and a plain panel
+ * across its end where the dressed wall stops without one. Openings are left
+ * as they are, so what you see matches what you can walk and shoot through.
+ */
+export function buildFacades(map: MapDocument, catalog: TileCatalog = coreCatalog): FacadePiece[] {
+  const { cellSize, levelHeight } = map.classicStructure;
+  const { cells } = buildOccupancy(map, catalog);
+  const half = cellSize / 2;
+  const out: FacadePiece[] = [];
+  const outward: Record<Side, [number, number, number]> = { N: [0, 1, 0], S: [0, -1, Math.PI], E: [1, 0, Math.PI / 2], W: [-1, 0, -Math.PI / 2] };
+  const { exterior, standOff, rise, crowned, shut } = frontsOn(map, cells);
+  /** Where a facade's face stands: world x on an east or west side, z on a north or south one. */
+  const faceOf = (side: Side, cx: number, cz: number, off: number) => (outward[side][0] !== 0 ? cx + outward[side][0] * (half + off) : cz + outward[side][1] * (half + off));
+  // Where a way onto the roof opens a parapet (map/parapets.ts), what is left standing of it is drawn, and no more.
+  const roof = roofWalls(map, catalog);
+  const standing = (set: FacadeSet, side: Side, face: number, y: number, left: readonly Span[]) => {
+    for (const [a, b] of left) {
+      const n = Math.max(1, Math.round((b - a) / BAY));
+      for (let i = 0; i < n; i++) {
+        const u = a + ((b - a) * (i + 0.5)) / n;
+        out.push({ piece: set.cornice, file: set.file, at: outward[side][0] !== 0 ? [face, y, u] : [u, y, face], yaw: outward[side][2], sx: (b - a) / n / BAY, sy: 1 });
+      }
+    }
   };
   for (const [key, occ] of cells) {
     const facade = occ.placement.options?.facade;
@@ -1701,6 +1824,8 @@ export function buildFacades(map: MapDocument, catalog: TileCatalog = coreCatalo
         if (t < 0.3) continue;
         const n = Math.max(1, Math.round((u1 - u0) / BAY));
         const w = (u1 - u0) / n;
+        const crown = !roofed && reachesRoof(y0, y1, levelHeight);
+        const left = crown ? roof.parts.get(crownKey({ side, face: faceOf(side, cx, cz, off), y: baseY + y1, a: (ox !== 0 ? cz : cx) + u0 })) : undefined;
         for (let i = 0; i < n; i++) {
           const u = u0 + w * (i + 0.5);
           if (y0 === 0 && y1 - y0 >= levelHeight - 1e-6) {
@@ -1715,8 +1840,59 @@ export function buildFacades(map: MapDocument, catalog: TileCatalog = coreCatalo
           } else {
             out.push({ piece: set.band, file: set.file, at: at(u, baseY + y0), yaw, sx: w / BAY, sy: (y1 - y0) / BAND });
           }
-          if (!roofed && y1 >= levelHeight - 1e-6 && (y0 > 0 || y1 - y0 >= levelHeight - 1e-6)) out.push({ piece: set.cornice, file: set.file, at: at(u, baseY + y1), yaw, sx: w / BAY, sy: 1 });
+          if (crown && !left) out.push({ piece: set.cornice, file: set.file, at: at(u, baseY + y1), yaw, sx: w / BAY, sy: 1 });
         }
+        if (left) standing(set, side, faceOf(side, cx, cz, off), baseY + y1, left);
+      }
+    }
+    // Ends: a skin that stops with nothing round it is looked into from the side (its 32 cm, a window's inside behind it).
+    for (const [side, style] of set.end ? sides : []) {
+      const [ox, oz, face] = outward[side];
+      const off = standOff(gx, gy, gz, side);
+      const top = rise(style);
+      for (const to of (ox !== 0 ? ['N', 'S'] : ['E', 'W']) as Side[]) {
+        const [ax, az, yaw] = outward[to];
+        // A plain panel across the end, a hair askew: its outer edge meets the facade's, its inner one stands 1 cm past the
+        // line between the cells (the ends of the trim on our wall, behind it, lie in that line).
+        const reach = half + 0.005;
+        const across = (piece: string, tall: number, y: number, height: number, from: number, wide: number) => {
+          const askew = Math.asin(0.01 / wide) * Math.sign(Math.cos(yaw) * ox - Math.sin(yaw) * oz);
+          out.push({ piece, file: set.file, at: [cx + ax * reach + ox * (half + from), baseY + y, cz + az * reach + oz * (half + from)], yaw: yaw + askew, sx: wide / BAY, sy: height / tall });
+        };
+        // Its own next side dressed too: a column stands on the corner. Where open ground builds its own wall on that
+        // side, the facade there stands outside it and the column with it: this one goes on to it.
+        if (sides.has(to)) {
+          const past = standOff(gx, gy, gz, to) - FACADE_OUT;
+          if (past < 1e-6) continue;
+          const on = (piece: string, y: number, sy: number) =>
+            out.push({ piece, file: set.file, at: [cx + ax * (half + past / 2) + ox * (half + off), baseY + y, cz + az * (half + past / 2) + oz * (half + off)], yaw: face, sx: past / BAY, sy });
+          for (let y = 0; y < top - 1e-6; y += levelHeight) {
+            const first = ground && y === 0;
+            const [piece, tall] = first ? set.end!.ground : set.end!.upper;
+            const height = Math.min(levelHeight, top - y);
+            on(piece, y, height / tall);
+            if (first && set.end!.back) across(piece, tall, y, height, off - set.end!.back / 2, set.end!.back);
+          }
+          if (!crowned(gx, gy, gz, side)) continue;
+          const at = { side, face: faceOf(side, cx, cz, off), y: baseY + top };
+          const left = roof.parts.get(crownKey({ ...at, a: ox !== 0 ? cz + (az > 0 ? half : -half - past) : cx + (ax > 0 ? half : -half - past) }));
+          if (left) standing(set, side, at.face, at.y, left);
+          else on(set.cornice, top, 1);
+          continue;
+        }
+        if (shut(gx, gy, gz, side, to, off) < top - 1e-6) {
+          for (let y = 0; y < top - 1e-6; y += levelHeight) across(...(ground && y === 0 ? set.end!.ground : set.end!.upper), y, Math.min(levelHeight, top - y), off - FACADE_OUT / 2, FACADE_OUT);
+        }
+        // Its cornice's end, unless the next one goes on from it, one turns off at an inner corner, the next storey stands
+        // there, or a way onto the roof leaves nothing of it at that end.
+        if (!set.end!.cornice || !crowned(gx, gy, gz, side)) continue;
+        if (roof.gone.has(endKey({ side, face: faceOf(side, cx, cz, off), y: baseY + top }, ox !== 0 ? cz + az * half : cx + ax * half))) continue;
+        const next = crowned(gx + ax, gy + az, gz, side);
+        const turn = crowned(gx + ax + ox, gy + az + oz, gz, OPPOSITE[to]);
+        if (next?.set === set && Math.abs(next.off - off) < 1e-6 && rise(next.style) === top) continue;
+        if ((turn && rise(turn.style) === top) || shut(gx, gy, gz + Math.round(top / levelHeight), side, to, off) >= BAND) continue;
+        const [piece, behind, before] = set.end!.cornice;
+        across(piece, BAND, top, BAND, off + (before - behind) / 2, behind + before);
       }
     }
     // Columns on outer corners (both sides dressed and solid at the corner).
@@ -1725,7 +1901,16 @@ export function buildFacades(map: MapDocument, catalog: TileCatalog = coreCatalo
       const top = Math.max(...[sides.get(a)!, sides.get(b)!].map((st) => Math.max(...edgeSegments(st, half, levelHeight).map((g) => g[3]))));
       const ca = standOff(gx, gy, gz, sx > 0 ? 'E' : 'W') - FACADE_OUT / 2;
       const cb = standOff(gx, gy, gz, sz > 0 ? 'N' : 'S') - FACADE_OUT / 2;
-      for (let y = 0; y < top - 1e-6; y += levelHeight) out.push({ piece: set.column, file: set.file, at: [cx + sx * (half + ca), baseY + y, cz + sz * (half + cb)], yaw: 0, sx: 1, sy: Math.min(levelHeight, top - y) / 4 });
+      const [x, z] = [cx + sx * (half + ca), cz + sz * (half + cb)];
+      const pillar = (piece: string, y: number, tall: number) => out.push({ piece, file: set.file, at: [x, baseY + y, z], yaw: 0, sx: 1, sy: tall / 4 });
+      // Over the roof line the two cornices stop at our wall's corner: the last storey's column goes on, a little past them,
+      // round their ends (unless a way comes in at that corner). The others reach 1 mm into the next one, whose foot is a
+      // hair wider than their head.
+      const open = !roofed && top > levelHeight - 1e-6 && !roof.low.has(headKey({ x, y: baseY + top, z }));
+      const into = 0.001;
+      const on = open ? set.crown + 0.12 : roofed ? into : 0;
+      for (let y = 0; y < top - 1e-6; y += levelHeight) pillar(set.column, y, y + levelHeight < top - 1e-6 ? levelHeight + into : top - y + on);
+      if (open && set.cap) pillar(set.cap, top + set.crown + 0.06, 0.12);
     }
   }
   return out;

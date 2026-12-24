@@ -26,6 +26,7 @@ import {
   mapHalf,
   migrateMapDocument,
   mirrorCommand,
+  mirrorEntity,
   mirrorHalfCommand,
   mirrorTile,
   moveCommand,
@@ -251,6 +252,23 @@ describe('mirror for team maps (item 6)', () => {
     const r = mirrorTile(t, { across: 'eastWest', at: [12, 0] }, 8, coreCatalog);
     expect('error' in r && r.error).toMatch(/Cover.*can't be mirrored across a line/);
     expect(mirrorTile(t, { across: 'point', at: [12, 0] }, 8, coreCatalog)).toMatchObject({ x: 3, y: 0, rotation: 2 });
+  });
+
+  it("a free wall's openings are mirrored with it, wherever they stand along it", () => {
+    const walls: MapEntity[] = [
+      { id: 'wall_x', kind: 'block', position: [0, 0, 0], size: [8, 3.5, 0.5], yaw: 0, doorways: [{ style: 'door_room', at: -2 }, { style: 'window_arched', at: 2.6, y: 0.2 }] },
+      { id: 'wall_z', kind: 'block', position: [12, 0, 0], size: [0.5, 3.5, 8], yaw: 0, doorways: [{ style: 'door_room', at: 2.4 }] },
+      { id: 'wall_turned', kind: 'block', position: [24, 0, 0], size: [8, 3.5, 0.5], yaw: Math.PI / 2, doorways: [{ style: 'half', at: 1, half: 1.4, ends: [-0.6, 2.2] }] },
+    ].map((w) => ({ material: 'core.pbr_plaster_white', tint: null, behaviour: 'solid', ...w }) as MapEntity);
+    const boxes = (entities: MapEntity[], m?: MirrorPlane) => buildMapGeometry({ ...makeMap([]), entities }).filter((b) => b.sourceId.startsWith('wall_')).map((b) => boundsKey(m ? mirrorBounds(b, m) : b)).sort();
+    for (const wall of walls) {
+      expect(boxes([wall]).length, `${wall.id}: more than a plain wall`).toBeGreaterThan(1);
+      for (const m of [{ across: 'eastWest', at: [4, 0] }, { across: 'northSouth', at: [0, 4] }, { across: 'point', at: [4, 4] }] as MirrorPlane[]) {
+        const after = mirrorEntity(wall, m);
+        expect(boxes([after]), `${wall.id}, ${m.across}`).toEqual(boxes([wall], m));
+        expect(boxes([mirrorEntity(after, m)]), `${wall.id}, ${m.across}, and back`).toEqual(boxes([wall]));
+      }
+    }
   });
 
   it('a mirrored copy swaps team things to the other team; one command, one undo step', () => {

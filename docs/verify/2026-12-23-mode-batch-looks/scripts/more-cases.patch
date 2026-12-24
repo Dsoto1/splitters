@@ -1,0 +1,264 @@
+--- a/docs/verify/2026-12-23-handover/scripts/handoff-modes.mjs
++++ b/docs/verify/2026-12-23-handover/scripts/handoff-modes.mjs
+@@ -17,6 +17,7 @@
+ import { fileURLToPath } from 'node:url';
+ import { isDeepStrictEqual } from 'node:util';
+ import { chromium } from 'playwright';
++import { tokens as signedInAs } from '../../2026-12-23-zombies-rewards/scripts/key.mjs';
+ 
+ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
+ const T = (ms) => ms * Number(process.env.SLOW || 1);
+@@ -143,13 +144,13 @@
+ const note = (t, text) => console.log(`${clock()}  ${t.name}: ${text}`);
+ 
+ /** Somebody at a browser of their own (their profile, so their key, lasts as long as it does). */
+-async function seat(t, name, base) {
++async function seat(t, name, base, more = {}) {
+   const browser = await chromium.launch({
+     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+     ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : { channel: 'chromium' }),
+   });
+   t.browsers.push(browser);
+-  const context = await browser.newContext({ viewport: { width: 640, height: 360 } });
++  const context = await browser.newContext({ viewport: { width: 640, height: 360 }, ...more });
+   await context.addInitScript((n) => {
+     try {
+       if (!localStorage.getItem('tiletrigger.graphics')) localStorage.setItem('tiletrigger.graphics', 'low');
+@@ -307,7 +308,15 @@
+ /** Whoever the record `cp` holds is in the next host's match, people and bots, with their kills and deaths, and nobody else (`all`: everybody in its first tick). */
+ function sameEverybody(t, cp, all) {
+   const held = cp.players.map((p) => `${p.name} ${p.k} ${p.d}`).sort();
++  // (A person without a key can't come back for their place: a bot has it from now on, by a name of its own.)
++  const handed = cp.players.filter((p) => p.kind === 'human' && !p.key && !p.succ);
+   const [gone, new_] = [held.filter((x) => !all.includes(x)), all.filter((x) => !held.includes(x))];
++  for (const p of handed) {
++    const [i, j] = [gone.indexOf(`${p.name} ${p.k} ${p.d}`), new_.findIndex((x) => x.endsWith(` ${p.k} ${p.d}`))];
++    if (i < 0 || j < 0) continue;
++    gone.splice(i, 1);
++    new_.splice(j, 1);
++  }
+   check(t, `the ${held.length} of the record (name, kills, deaths) are the next host's: missing, and not in the record`, [gone, new_], [[], []]);
+ }
+ /** The mode's clock with the next host: no more than the old host had, and no less than that less the time gone by (a match still loading doesn't count it). */
+@@ -967,7 +976,7 @@
+   const port = await freePort();
+   HUB = `127.0.0.1:${port}`;
+   // (A process group of its own, so stopping it stops what it started.)
+-  const hub = spawn('pnpm', ['--filter', '@tiletrigger/server', 'hub'], { cwd: ROOT, env: { ...process.env, PORT: String(port), HOST: '127.0.0.1' }, stdio: 'ignore', detached: true });
++  const hub = spawn('pnpm', ['--filter', '@tiletrigger/server', 'hub'], { cwd: ROOT, env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', ...SIGN_IN }, stdio: 'ignore', detached: true });
+   try {
+     if (!(await until(async () => (await fetch(`http://${HUB}/lobby/health`)).ok, 60_000, 300))) throw new Error('the hub never answered');
+     for (const [name, part, play] of todo) await run(name, part, play);
+@@ -983,4 +992,212 @@
+   process.exitCode = wrong ? 1 : 0;
+ }
+ 
++// ------------------------------------------------------------------------- Whose place is whose: accounts, and two at one screen
++
++/** Everybody in the match, by place: a bot that keeps somebody's place by their name, `kept`. */
++const everyone = (m) => m.combatants().map((c) => ({ slot: c.slot, name: nameOf(c), who: c.away ? 'kept' : c.kind, up: c.alive, k: c.kills, d: c.deaths, x: +c.move.pos.x.toFixed(1), z: +c.move.pos.z.toFixed(1), side: c.faction ?? null }));
++
++/** A seat whose account and name can be changed between its pages (the profile, so the browser's own key, stays). */
++async function seatAs(t, name, base, account) {
++  const s = await seat(t, name, base);
++  await s.context.addInitScript(([n, a]) => {
++    try {
++      if (!localStorage.getItem('test.who')) localStorage.setItem('test.who', JSON.stringify({ n, a }));
++      const now = JSON.parse(localStorage.getItem('test.who'));
++      localStorage.setItem('cs.name', now.n);
++      if (now.a) sessionStorage.setItem('tiletrigger.auth', now.a);
++      else sessionStorage.removeItem('tiletrigger.auth');
++    } catch {
++      // No storage (about:blank).
++    }
++  }, [name, account ? JSON.stringify(signedInAs(account)) : null]);
++  return s;
++}
++/** The same browser, from its next page on as `name`, signed in as `account` (null: signed out). */
++async function becomes(s, name, account) {
++  const page = await s.context.newPage();
++  await page.goto(`${s.base}/robots.txt`).catch(() => {});
++  await page.evaluate(([n, a]) => localStorage.setItem('test.who', JSON.stringify({ n, a })), [name, account ? JSON.stringify(signedInAs(account)) : null]);
++  await page.close();
++  s.name = name;
++}
++/** The accounts the hosting page has checked: [name in the match, account]. */
++const accountsOf = async (page) => {
++  const slots = await page.evaluate(() => window.__cs.transport.accountSlots().map((a) => [a.slot, a.sub]));
++  const all = await sim(page, everyone);
++  return slots.map(([slot, sub]) => [all.find((c) => c.slot === slot)?.name ?? null, sub]).sort();
++};
++
++/** Hosty hosts signed in, falls in wave 3 and leaves; Ann takes over. Then, by Ann's code: somebody signed in with another account in Hosty's own browser, somebody with a third account in another browser, and Hosty. */
++async function signedIn(t) {
++  const host = await seatAs(t, 'Hosty', HOST, 'acct-hosty');
++  const ann = await seat(t, 'Ann', FRIEND);
++  await hosting(host, ZOMBIES);
++  await watching(host.page, ZOMBIES);
++  await joins(ann, await invite(host.page, ann.base));
++  await ask(host.page, { hold: 2 });
++  await sim(host.page, waveOf, { wave: 3, left: 6 });
++  await sim(host.page, twoFall, 'Hosty');
++  const score = { person: true, up: false, kills: 3, deaths: 1 };
++  check(t, 'the host is signed in, and has fallen', [await host.page.evaluate(() => !!sessionStorage.getItem('tiletrigger.auth')), await sim(host.page, scoreOf, 'Hosty')], [true, score]);
++  const staying = { ...host, context: { browser: () => ({ close: () => host.page.close() }) } };
++  const change = await changeOfHost(t, staying, ann, ZOMBIES, (cp) => cp.players.filter((p) => !p.alive).length === 2 && (!cp.zo || cp.zo[0] === 3));
++  const kept = { person: false, up: false, kills: 3, deaths: 1 };
++  check(t, "Hosty's place waits, down, with their score", await sim(ann.page, scoreOf, 'Hosty'), kept);
++  const link = async (s) => invite(ann.page, s.base);
++  // Somebody else signs in, in Hosty's browser.
++  await becomes(host, 'Bea', 'acct-bea');
++  await joins(host, await link(host));
++  await simUntil(ann.page, isIn, 'Bea', 30_000);
++  await sleep(2000);
++  check(t, "another account in the old host's own browser: a place of their own, in play, no score", [await sim(ann.page, scoreOf, 'Bea'), await accountsOf(ann.page)], [{ person: true, up: true, kills: 0, deaths: 0 }, [['Bea', 'acct-bea']]]);
++  check(t, "and Hosty's place still waits, down, with their score", await sim(ann.page, scoreOf, 'Hosty'), kept);
++  await picture(host, 'another-account-in-the-same-browser');
++  await host.page.close();
++  // A third account in another browser.
++  const cy = await seatAs(t, 'Cy', FRIEND, 'acct-cy');
++  await joins(cy, await link(cy));
++  await simUntil(ann.page, isIn, 'Cy', 30_000);
++  await sleep(2000);
++  check(t, 'a third account in another browser: a place of their own, in play, no score', [await sim(ann.page, scoreOf, 'Cy'), (await accountsOf(ann.page)).map((a) => a[1])], [{ person: true, up: true, kills: 0, deaths: 0 }, ['acct-cy']]);
++  check(t, "and Hosty's place still waits, down, with their score", await sim(ann.page, scoreOf, 'Hosty'), kept);
++  // Hosty again, signed in as before.
++  await becomes(host, 'Hosty', 'acct-hosty');
++  const since = await tickOf(ann);
++  await joins(host, await link(host));
++  await simUntil(ann.page, isIn, 'Hosty', 30_000);
++  await waits(t, ann, host, 'the old host, signed in again', since, score, 'Down: back at the next wave');
++  check(t, 'checked by their account', (await accountsOf(ann.page)).filter(([n]) => n === 'Hosty'), [['Hosty', 'acct-hosty']]);
++  check(t, 'one place is theirs, not two', (await sim(ann.page, everyone)).filter((c) => c.name === 'Hosty').length, 1);
++  await picture(host, 'the-old-host-back-signed-in');
++  await ask(ann.page, { beat: 3 });
++  await simUntil(ann.page, (m) => m.zombies.wave === 4, null, 90_000);
++  await sleep(1000);
++  check(t, 'wave 4 brings Hosty back, with their score', await sim(ann.page, scoreOf, 'Hosty'), { ...score, up: true });
++  await sound(t, ann);
++  return change;
++}
++
++/** Two players at the host's screen, the second one down in wave 3 (`down`) or standing, a friend and bots; the host leaves. (Three or four on one screen can't host.) */
++async function atOneScreen(t, down) {
++  const game = { ...ZOMBIES, bots: '6&seats=2' };
++  const [host, ann] = [await seat(t, 'Hosty', HOST, { screen: { width: 1280, height: 720 } }), await seat(t, 'Ann', FRIEND)];
++  await hosting(host, game);
++  await host.page.waitForFunction(() => (window.__couch?.seats ?? []).length === 1 && window.__couch.seats.every((s) => s.slot >= 0 && s.seat.local?.alive), null, { timeout: T(90_000) });
++  await watching(host.page, game);
++  await joins(ann, await invite(host.page, ann.base));
++  await ask(host.page, { hold: 2 });
++  await sim(host.page, waveOf, { wave: 3, left: 6 });
++  const twin = await sim(host.page, (m, me, down) => {
++    const p2 = who(m, 'Player 2');
++    Object.assign(p2, { kills: 5, deaths: 2 });
++    if (down) fall(m, p2);
++    return { look: p2.look, bots: m.combatants().filter((c) => c.kind === 'bot').map((c) => [nameOf(c), c.look]) };
++  }, down);
++  note(t, `characters: ${show(twin)}`);
++  await sleep(500);
++  const before = await sim(host.page, everyone);
++  note(t, `before: ${show(before)}`);
++  await picture(host, 'two-at-the-hosts-screen');
++  const change = await changeOfHost(t, host, ann, game, (cp) => cp.players.filter((p) => !p.alive).length === (down ? 1 : 0) && cp.players.some((p) => p.k === 5) && (!cp.zo || cp.zo[0] === 3));
++  const first = await sim(ann.page, everyone);
++  note(t, `after: ${show(first)}`);
++  const bots = (list) => list.filter((c) => c.who === 'bot').map((c) => c.name).sort();
++  const was = before.find((c) => c.name === 'Player 2');
++  check(t, 'as many in the match as before', first.length, before.length);
++  check(t, 'every bot of the match is still in it, by name', bots(before).filter((n) => !bots(first).includes(n)), []);
++  const added = first.filter((c) => c.who === 'bot' && !bots(before).includes(c.name));
++  check(t, "one bot more, in the second player's place as it stood: score, up or down, and where", added.map((c) => [c.k, c.d, c.up, c.up ? Math.hypot(c.x - was.x, c.z - was.z) < 1.5 : null]), [[5, down ? 3 : 2, !down, down ? null : true]]);
++  check(t, 'no name twice', first.map((c) => c.name).filter((n, i, all) => all.indexOf(n) !== i), []);
++  check(t, "Hosty's own place is kept for them", first.filter((c) => c.name === 'Hosty').map((c) => c.who), ['kept']);
++  const out = first.filter((c) => !c.up).map((c) => c.name);
++  await simUntil(ann.page, (m) => m.tick >= 12 * 60, null, 60_000);
++  const later = await sim(ann.page, everyone);
++  check(t, 'twelve seconds on: the same people and bots, the same one down', [later.map((c) => c.name).sort(), later.filter((c) => !c.up).map((c) => c.name)], [first.map((c) => c.name).sort(), out]);
++  await picture(ann, 'the-next-host');
++  await sound(t, ann);
++  await ask(ann.page, { beat: 3 });
++  await simUntil(ann.page, (m) => m.zombies.wave === 4, null, 90_000);
++  await sleep(1000);
++  const next = await sim(ann.page, everyone);
++  check(t, 'wave 4: everybody up, as many as before', [next.length, next.filter((c) => !c.up).length], [before.length, 0]);
++  return change;
++}
++/** One account on two devices: Hosty hosts at the computer (4 kills, has fallen), the same account plays on the phone (7 kills, stands). Hosty leaves; a third page takes over (`third`), or the phone itself. Then Hosty comes back signed in. */
++async function twoDevices(t, third) {
++  const host = await seatAs(t, 'Hosty', HOST, 'acct-hosty');
++  await hosting(host, ZOMBIES);
++  await watching(host.page, ZOMBIES);
++  const ann = third ? await seat(t, 'Ann', FRIEND) : null;
++  if (ann) {
++    await joins(ann, await invite(host.page, ann.base));
++    await simUntil(host.page, isIn, 'Ann', 30_000);
++  }
++  const phone = await seatAs(t, 'Phone', FRIEND, 'acct-hosty');
++  await joins(phone, await invite(host.page, phone.base));
++  await simUntil(host.page, isIn, 'Phone', 30_000);
++  await ask(host.page, { hold: 2 });
++  await sim(host.page, waveOf, { wave: 3, left: 6 });
++  await sim(host.page, (m) => {
++    who(m, 'Phone').kills = 7;
++    who(m, 'Hosty').kills = 4;
++    fall(m, who(m, 'Hosty'));
++  });
++  const [theirs, fallen] = [{ person: true, up: true, kills: 7, deaths: 0 }, { person: true, up: false, kills: 4, deaths: 1 }];
++  check(t, 'before: the phone stands with 7, Hosty has fallen with 4', [await sim(host.page, scoreOf, 'Phone'), await sim(host.page, scoreOf, 'Hosty')], [theirs, fallen]);
++  check(t, 'the phone is checked by the same account', (await accountsOf(host.page)).filter(([n]) => n === 'Phone'), [['Phone', 'acct-hosty']]);
++  const heir = ann ?? phone;
++  const rounds = (m, me) => [...me.weapons.values()].map((w) => [w.def.id, w.mag, w.reserve, w.alt]);
++  const alt = (m, me, n) => [...who(m, n).weapons.values()].map((w) => [w.def.id, w.mag, w.reserve, w.alt]);
++  const had = await sim(host.page, alt, heir.name);
++  const staying = { ...host, context: { browser: () => ({ close: () => host.page.close() }) } };
++  const change = await changeOfHost(t, staying, heir, ZOMBIES, (cp) => cp.players.some((p) => p.succ && p.name === heir.name) && cp.players.some((p) => p.k === 7 && p.alive) && cp.players.some((p) => p.k === 4 && !p.alive) && (!cp.zo || cp.zo[0] === 3));
++  note(t, `${heir.name}'s weapons [id, magazine, reserve, underbarrel]: before ${show(had)}, after ${show(await sim(heir.page, rounds))}`);
++  note(t, `after: ${show(await sim(heir.page, everyone))}`);
++  if (third) {
++    if (!(await simUntil(ann.page, isIn, 'Phone', 60_000))) throw new Error("the phone never came back");
++    await sleep(2000);
++    check(t, 'the phone is back in its own place: up, 7 kills', await sim(ann.page, scoreOf, 'Phone'), theirs);
++    const all = await sim(ann.page, everyone);
++    note(t, `the phone back: ${show(all)}`);
++    check(t, "Hosty's old place is a bot's as it was: down, 4 kills, 1 death", all.filter((c) => c.k === 4).map((c) => [c.who, c.up, c.d]), [['bot', false, 1]]);
++    await picture(phone, 'the-phone-back');
++  } else {
++    check(t, 'the phone hosts in its own place: up, 7 kills', await sim(phone.page, scoreOf, 'Phone'), theirs);
++    check(t, "Hosty's place waits, down, with their score", await sim(phone.page, scoreOf, 'Hosty'), { ...fallen, person: false });
++  }
++  const since = await tickOf(heir);
++  await joins(host, await invite(heir.page, host.base));
++  await simUntil(heir.page, isIn, 'Hosty', 30_000);
++  if (third) {
++    // One account has one place among friends: the computer's page takes over the phone's, whose page is told so (as on main).
++    await sleep(3000);
++    check(t, "Hosty back at the computer: the account's one place, the phone's", [await sim(ann.page, scoreOf, 'Hosty'), (await sim(ann.page, everyone)).filter((c) => ['Hosty', 'Phone'].includes(c.name)).length, await accountsOf(ann.page)], [theirs, 1, [['Hosty', 'acct-hosty']]]);
++    note(t, `the phone's page now: ${show(await words(phone.page).catch(String))}`);
++    await picture(phone, 'the-phone-replaced');
++  } else {
++    await waits(t, heir, host, 'Hosty back at the computer', since, { person: true, kills: 4, deaths: 1 }, 'Down: back at the next wave');
++    check(t, 'one place each', (await sim(phone.page, everyone)).filter((c) => ['Hosty', 'Phone'].includes(c.name)).map((c) => [c.name, c.who, c.up, c.k, c.d]).sort(), [['Hosty', 'human', false, 4, 1], ['Phone', 'human', true, 7, 0]]);
++    await picture(host, 'the-computer-back');
++  }
++  await ask(heir.page, { beat: 3 });
++  await simUntil(heir.page, (m) => m.zombies.wave === 4, null, 90_000);
++  await sleep(1000);
++  const next = await sim(heir.page, everyone);
++  check(t, 'wave 4: everybody up, scores as they were', [next.filter((c) => !c.up).length, next.filter((c) => c.who === 'human').map((c) => [c.name, c.k, c.d]).sort()], [0, third ? [['Ann', 0, 0], ['Hosty', 7, 0]] : [['Hosty', 4, 1], ['Phone', 7, 0]]]);
++  await sound(t, heir);
++  return change;
++}
++CASES.own = { signedin: signedIn, screen: (t) => atOneScreen(t, false), screendown: (t) => atOneScreen(t, true), third: (t) => twoDevices(t, true), phone: (t) => twoDevices(t, false) };
++
++/** The run's hub takes a sign-in made here (docs/verify/2026-12-23-zombies-rewards/scripts/key.mjs), for the cases with accounts. */
++const SIGN_IN = {
++  LAN_DISCOVERY: '0',
++  COGNITO_USER_POOL_ID: 'us-east-1_LocalTest',
++  COGNITO_APP_CLIENT_ID: 'localtestclient',
++  COGNITO_DOMAIN: 'login.invalid',
++  PUBLIC_ORIGIN: FRIEND,
++  NODE_OPTIONS: `--import ${new URL('../../2026-12-23-zombies-rewards/scripts/hub-pre.mjs', import.meta.url).href}`,
++};
++
+ await main();

@@ -83,7 +83,7 @@ export function loadMuzzleFlashes(): Promise<FlashPack | null> {
 }
 
 /** Muzzle flash by weapon: content/vfx.json's map (game/fxMap.ts). */
-export { muzzleEffectFor } from './fxMap.ts';
+export { muzzleEffectFor, noMuzzleFlash } from './fxMap.ts';
 
 Effect.ShadersStore.ttFlashVertexShader = `
 precision highp float;

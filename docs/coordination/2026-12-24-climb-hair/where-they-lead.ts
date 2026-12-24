@@ -1,0 +1,13 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { beforeAll, it } from 'vitest';
+import { BUTTON_JUMP, emptyInput, initPhysics, loadMap, rulesForMap, stepMovement, type MoveState, type PhysicsWorld } from '../src/index.ts';
+import { Match, initNavigation } from '../src/match.ts';
+beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
+it('lead', { timeout: 1_800_000 }, () => { const out: unknown[] = [];
+  for (const line of readFileSync('/tmp/maps.txt', 'utf8').split('\n')) { if (line[0] !== '{') continue; const r = JSON.parse(line); if (!r.fresh.length || r.map.startsWith('CONTROL')) continue;
+    const l = loadMap(readFileSync(new URL('../../../maps/' + r.map + '.json', import.meta.url), 'utf8')); if (!l.ok) throw new Error(r.map); const m = new Match(l.map, rulesForMap(l.map), 42); const p = (m as unknown as { physics: PhysicsWorld }).physics; const c = p.createPlayerCollider(); const env = { gravity: l.map.physics?.gravity ?? 1 };
+    const seen = new Map<string, boolean[]>(); const ask = (q: { x: number; y: number; z: number }) => { const k = [q.x, q.y, q.z].map((v) => Math.round(v * 2)).join(); let v = seen.get(k); if (!v) seen.set(k, (v = [m.inPlay(q), m.inPlay(q, true)])); return v; };
+    const roam = (from: MoveState) => { const bad: number[][] = []; let far = 0; for (let k = 0; k < 16; k++) for (const mode of [0, 1, 2]) { let s = from; for (let t = 0; t < 180; t++) { s = stepMovement(p, c, s, { ...emptyInput(t), forward: 1, yaw: (k * Math.PI) / 8, buttons: mode === 2 || (mode === 1 && t % 30 < 2) ? BUTTON_JUMP : 0 }, 1, undefined, undefined, env); far = Math.max(far, Math.hypot(s.pos.x - from.pos.x, s.pos.z - from.pos.z)); if (!s.grounded || t % 5) continue; const [a, b] = ask(s.pos); if (!a || !b) { bad.push([s.pos.x, s.pos.y, s.pos.z].map((v) => +v.toFixed(1))); break; } } } return { far: +far.toFixed(2), bad }; };
+    for (const f of r.fresh) { let s: MoveState = { pos: { x: f[3], y: f[4], z: f[5] }, velY: 0, grounded: true }; const yaw = (f[6] * Math.PI) / 180; let top: MoveState | null = null, on = false; for (let t = 0; t < 120 && !top; t++) { s = stepMovement(p, c, s, { ...emptyInput(t), forward: 1, yaw, buttons: BUTTON_JUMP }, 1, undefined, undefined, env); const along = (s.pos.x - f[3]) * Math.sin(yaw) + (s.pos.z - f[5]) * Math.cos(yaw), lip = (f[0] - f[3]) * Math.sin(yaw) + (f[2] - f[5]) * Math.cos(yaw); if (s.grounded && (s.pos.y > f[1] - 0.15 || along > lip)) { top = s; on = s.pos.y > f[1] - 0.15; } }
+      const up = roam(top ?? s); out.push({ map: r.map, f, on,  stands: [(top ?? s).pos.x, (top ?? s).pos.y, (top ?? s).pos.z].map((v) => +v.toFixed(2)), landed: !!top, up }); } m.destroy(); }
+  writeFileSync('/tmp/trap.json', JSON.stringify(out)); });

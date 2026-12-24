@@ -68,7 +68,8 @@ Also: ground painting lives in two places, Paint over bare ground and the Terrai
 | 3. Your paint | A tile's `surfaces`; a free block's `material`; a set piece's `overrides.roles` and its new per-part paint | A painted terrain cell |
 
 The top layer that has a value wins. A theme change only ever changes layer 1. Layers 2 and 3 are never rewritten by it.
-The one exception is **Keep current look**: it copies today's look into layer 3, on purpose, in one undo step.
+The one exception is **Keep current look**: it copies today's look into layer 3, on purpose, in one undo step. (Since
+2026-12-22 a set piece in the theme's style keeps that style as its own, layer 2, and only what then still differs goes into layer 3.)
 
 Most of this already exists for structures:
 - `resolveSurface` (`shared/src/map/surfaces.ts`) is already "tile override, else theme".
@@ -183,6 +184,7 @@ ground, so it looks the same.
 - **Every visible surface is paintable.** The Structure paint ray is cast against everything drawn except invisible barriers. That includes tiles, blocks and set-piece parts. Thin boxes (under 20 cm) get a few centimetres of pick margin, so a wall's edge is caught.
 - A miss never falls through to the ground.
 - **Props** have their own models and are not paintable. The label says so ("Prop: its own model, not paintable"). Roads say "Road: its surface is in the path's inspector".
+- **A kit tile's own finish** isn't paintable either (Temple Terrace's stone, a facade's cladding, a sash window's frame): the piece wears it in every theme and style, so paint there would be kept and never seen. The label says so ("Temple Terrace: this part has its own finish, not paintable"); the rest of the piece is painted as ever, and Alt picks the finish up. A block's own material is its paint, so it stays paintable.
 - **Scope** keeps today's list (`PaintScope`): this surface, all of this piece, this level, the whole map. On a set piece, "all of this piece" means the role in this placement (`overrides.roles`): all its Stone, for example. "This surface" means the one part (`overrides.paint`). Question 5 picks the default.
 
 ### The cursor label
@@ -215,7 +217,7 @@ Every base-theme change goes through one dialog: Map settings, "Use theme", and 
 
 It has three buttons:
 - **Change** applies the change.
-- **Keep current look** changes the theme but writes today's look into your paint (`keepCurrentLookCommand`). The theme then only affects new pieces and the palette.
+- **Keep current look** changes the theme but writes today's look into your paint (`keepCurrentLookCommand`). The theme then only affects new pieces and the palette. (Not kept: the frames of doors and windows in built walls, which are always in the theme's trim; the dialog says so.)
 - **Cancel** puts the select back.
 
 Change and Keep current look are each one undo step. A change where nothing would differ skips the dialog: an empty map, say, or a theme with the same materials.
@@ -281,8 +283,13 @@ Each phase is small and lands green by itself. Phases 1–3 need no format chang
   caught 4 cm outside their faces. It paints a tile's slot, a free block (scopes as for tiles: same type = the same
   material), a set-piece part, and bars (the Metal slot). Over bare ground it does nothing and the status line and a
   toast say "Structure paint doesn't paint the ground. Use Ground paint (Shift+B)."; a prop says "Prop: its own model,
-  not paintable", glass that it stays glass. A miss never paints the ground; `terrainMaterialFor` is gone from the
-  paint path. The status line says what is under the cursor, its look now, and what a click paints where (the
+  not paintable", glass that it stays glass, a kit tile's part in its own finish that it has one (2026-12-22; until
+  then paint there was kept and marked as shown, and nothing changed: `structurePaintTarget` refuses exactly the boxes
+  `paintLayers.ts` counts as showing no paint). On a building that can't be changed where it stands, a click and a
+  right-click say why, as every other tool does (`changeRefusal`, 2026-12-22; they did nothing without a word): one of
+  its copies stands in something else, as when the ground under a Snap copy is raised into the level above, or it was
+  joined onto a plinth over a basement before that was refused. A miss never paints the ground; `terrainMaterialFor` is
+  gone from the paint path. The status line says what is under the cursor, its look now, and what a click paints where (the
   three-layer chain is Phase 2).
 - **2a**: a Ground material goes on a tile's floor and roof (and a block: slabs and ramps, as the Parking Deck Ramp's
   asphalt), never on walls, trim, pillars, the underside or metal: refused with the reason, left out of the tile
@@ -336,12 +343,17 @@ Each phase is small and lands green by itself. Phases 1–3 need no format chang
     blocks, a set piece's painted roles and part paint. Set pieces with a look of their own (`pack`). The sky line when
     the map has no backdrop of its own. A change where none of it changes skips the dialog (the toast says so).
   - **Keep current look** pins exactly today's resolved look: tile slots in `surfaces` (the floor before the roof,
-    which follows it), unpainted blocks a `material`, set pieces their look's roles in `overrides.roles` (facade, door
-    and glass too: an absent one pinned as none, sliding, none) and any part still following the theme in
-    `overrides.paint`; then `setTheme`, all one batch (one undo step). **One exception, for the owner:** an unpainted
+    which follows it), unpainted blocks a `material`, a set piece in the theme's style that style as its own (`pack`,
+    2026-12-22: with it a building's columns, ledges and skirting; docs/MAPMAKER_DRESS.md, "Old data"), any other its
+    look's roles in `overrides.roles` (facade, door and glass too: an absent one pinned as none, sliding, none), and any
+    part still following the theme in `overrides.paint`; then `setTheme`, all one batch (one undo step). **One exception, for the owner:** an unpainted
     block shows the theme's floor on top and its underside on the sides, and a block holds one material, so a block
     whose two differ keeps the one it shows most (by area: a slab its top, a wall its sides); the dialog says how many.
     Exact would need per-face block paint (a format change, e.g. with Phase 5's).
+    **Not kept either: the frames of doors and windows in built walls** (posts, voussoirs, soffits: `blockDoorwayTrim`).
+    They are always in the theme's trim, whatever the wall is painted, and no block or copy has a field for another.
+    `ThemeChangeImpact.framesFollow` tells when a map has some and the two themes' trims differ; the dialog's note and the
+    toasts then say so (2026-12-23). Keeping them needs a field, so a format step.
   - `paintLayers.test.ts`: the counts on a scene and on the coverage map match a real change face by face; Keep
     leaves every drawn surface (and facade, glass, door) the same on the scene and on the coverage map into four
     themes and from a look to another, nothing left to change going back, one undo step; paint survives every theme;

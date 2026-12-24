@@ -1,6 +1,5 @@
 import {
   paletteItems,
-  CORE_PROPS,
   coreCatalog,
   coreMaterials,
   coreThemes,
@@ -46,15 +45,17 @@ import {
 import { materialThumbnail } from '../materials/patterns.ts';
 import type { EditorApp } from './editorApp.ts';
 import { paneMode } from './editorModes.ts';
-import { $, escapeHtml, small } from './editorDom.ts';
+import { $, escapeHtml, listsSayAll, small } from './editorDom.ts';
 import { edgeIcon, itemIcon, npcIcon, SCENARIO_ICONS, type BuildToolState } from './editorParts.ts';
 import { DEFAULT_HEIGHT_GRID_SMOOTHING, HEIGHT_GRID_SMOOTHING, MAX_HEIGHT_GRID_BYTES, parseAsciiGrid, terrainFromHeightGrid } from './heightGrid.ts';
 import { Palette } from './palette.ts';
 import {
   NATURE_PROP_CATEGORIES,
   PROP_GROUPS,
+  offeredProps,
   propGroup,
-  RETIRED_PROPS,
+  RETIRED_CARDS,
+  VEHICLE_PROP_CATEGORIES,
   isDoorLeaf,
   scenarioGroup,
   setPieceSuitsStylePack,
@@ -70,6 +71,7 @@ import { isRetiredTile } from './retiredTiles.ts';
 import { changeStructureTheme } from './themeChangeDialog.ts';
 import { tileIcon } from './tileIcon.ts';
 import { lockBadge } from '../frontend/lockBadge.ts';
+import { keyFor } from '../game/keyBindings.ts';
 import { myLock, myUnlockProgress } from '../careerStats.ts';
 import { unlockHint } from '@tiletrigger/shared';
 
@@ -150,6 +152,8 @@ export class PaletteBuilder {
     for (const entry of SCENARIO_PALETTE) {
       // (MapMaker 2c) A door is the opening's option on the wall's card, not a palette piece.
       if (isDoorLeaf(entry.key)) continue;
+      // The Steam Train is made of retired props: no card until we have a train of our own (those on maps stay).
+      if (RETIRED_CARDS.has(entry.key)) continue;
       const b = document.createElement('button');
       b.className = 'tile-btn';
       b.dataset.tool = `scenario:${entry.key}`;
@@ -247,6 +251,7 @@ export class PaletteBuilder {
         b.setAttribute('aria-selected', String(b === btn));
       }
       for (const p of document.querySelectorAll<HTMLElement>('#ed-palette .ed-pane')) p.hidden = p.dataset.pane !== pane;
+      this.app.propOpts.mount(document.querySelector('#ed-palette .ed-pane:not([hidden])'));
       palette.dataset.cat = btn.dataset.cat ?? '';
       if (leaving !== pane && !palette.classList.contains('searching')) palette.scrollTop = this.app.paneMemory.scrollOf(pane);
       // Structure paint's This map's themes list shows what was painted lately (built as the tab opens, never under the pointer).
@@ -310,6 +315,7 @@ export class PaletteBuilder {
       sel.append(o);
     }
     sel.value = this.view;
+    listsSayAll($('ed-pack-row'));
     const themeBtn = $<HTMLButtonElement>('ed-pack-theme');
     sel.addEventListener('change', () => {
       this.view = sel.value;
@@ -615,7 +621,7 @@ export class PaletteBuilder {
   /** Vehicles and turrets in the Entities tab (pictures from the atlas), then parked vehicles (props). */
   buildMountPalette(): void {
     const groups = {
-      vehicle: this.app.palette.group($('ed-mounts'), 'vehicles:drive', 'Vehicles', { note: 'Players get in and out with E. Seats, team and paint in the inspector.' }),
+      vehicle: this.app.palette.group($('ed-mounts'), 'vehicles:drive', 'Vehicles', { note: `Players get in and out with ${keyFor('use')}. Seats, team and paint in the inspector.` }),
       turret: this.app.palette.group($('ed-mounts'), 'vehicles:turrets', 'Turrets & Sentries'),
     };
     for (const id of MOUNT_MODELS) {
@@ -630,7 +636,7 @@ export class PaletteBuilder {
       this.app.palette.register(b, { key: b.dataset.tool, name: def.displayName, tags: `${def.kind} vehicle turret mount seats drive ${def.blurb}`, picture: true });
     }
     const parked = this.app.palette.group($('ed-mounts'), 'vehicles:parked', 'Parked Vehicles (scenery)', { open: false });
-    for (const def of CORE_PROPS.filter((d) => propGroup(d) === 'vehicles')) this.propButton(parked, def, 'parked car vehicle wreck');
+    for (const [cat, props] of offeredProps()) if (VEHICLE_PROP_CATEGORIES.includes(cat)) for (const def of props) this.propButton(parked, def, 'parked car vehicle wreck');
   }
 
   /** A prop card; its picture comes from the atlas as it scrolls into view. */
@@ -653,24 +659,28 @@ export class PaletteBuilder {
 
   /** Props by theme group (each one atlas), then by their own category; Nature and parked vehicles have their own tabs. */
   buildPropPalette(): void {
-    // Retired props (RETIRED_PROPS: replaced by our species or kit families) leave the palette; maps placing them still load.
-    const byCategory = (cats: readonly string[]) => cats.map((c) => [c, CORE_PROPS.filter((d) => d.category === c && !RETIRED_PROPS.has(d.id))] as const).filter(([, list]) => list.length);
+    // Retired props (RETIRED_PROPS: the two old asset packs, and what our species and kit families replaced) have no card; maps placing them still load.
+    const offered = new Map(offeredProps());
     PROP_GROUPS.forEach((g, i) => {
       const grid = this.app.palette.group($('ed-props'), `props:${g.id}`, g.label, { open: i === 0 });
-      for (const [cat, list] of byCategory(g.categories)) {
+      for (const cat of g.categories) {
+        const list = offered.get(cat);
+        if (!list) continue;
         this.app.palette.heading(grid, cat);
         for (const def of list) this.propButton(grid, def, g.label);
       }
     });
     // Props in a category no theme group lists yet still show, at the end.
-    const other = CORE_PROPS.filter((d) => propGroup(d) === 'other' && !RETIRED_PROPS.has(d.id));
+    const other = [...offered.values()].flat().filter((d) => propGroup(d) === 'other');
     if (other.length) {
       const grid = this.app.palette.group($('ed-props'), 'props:other', 'More Props', { open: false });
       for (const def of other) this.propButton(grid, def);
     }
     for (const cat of NATURE_PROP_CATEGORIES) {
+      const list = offered.get(cat);
+      if (!list) continue;
       const grid = this.app.palette.group($('ed-nature'), `nature:${cat}`, cat);
-      for (const def of CORE_PROPS.filter((d) => d.category === cat && !RETIRED_PROPS.has(d.id))) this.propButton(grid, def, 'nature');
+      for (const def of list) this.propButton(grid, def, 'nature');
     }
     // Our species (Environment Phase 3): the Environment group, first in the tab, by category, with its brush.
     // Every species has a palette picture (pictureKeys lists them all, boulders and cliff faces included).
@@ -770,7 +780,7 @@ export class PaletteBuilder {
     if (kind === 'prop') {
       const def = getProp(id);
       // A part of a larger build (the dome kit's) is framed by its own outline, not the build's box.
-      return def ? this.app.thumbs.get(def.file, 'three-quarter', size, getKitFamily(id)?.within ? 'mesh' : 'box') : null;
+      return def ? this.app.thumbs.get(def.file, def.pictured === 'back' ? 'back' : 'three-quarter', size, getKitFamily(id)?.within ? 'mesh' : 'box') : null;
     }
     if (kind === 'mount') {
       const def = MOUNT_DEFS[id as MountModel];
@@ -796,8 +806,9 @@ export class PaletteBuilder {
       // the camera's direction from the structure, from the designer's yaw and pitch.
       const t = def.building?.thumb;
       const dir = t ? ([-Math.sin(t.yaw) * Math.cos(t.pitch), -Math.sin(t.pitch), -Math.cos(t.yaw) * Math.cos(t.pitch)] as const) : undefined;
-      // The player's pieces change as they save over them: the picture is keyed by their content.
-      return this.app.thumbs.getMap(id.startsWith('local.') ? `${id}:${JSON.stringify(def).length}:${def.building?.rev ?? 0}:${this.app.pieces.myPiecesRev}` : id, doc, models, size, dir);
+      // The player's pieces change as they save over them, or edit this map's version: the picture is keyed by their content.
+      const version = def.building ? `${JSON.stringify(def).length}:${def.building.rev ?? 0}:${this.app.pieces.myPiecesRev}` : this.app.pieces.versionOf(def);
+      return this.app.thumbs.getMap(id.startsWith('local.') ? `${id}:${version}` : id, doc, models, size, dir);
     }
     return null;
   }
