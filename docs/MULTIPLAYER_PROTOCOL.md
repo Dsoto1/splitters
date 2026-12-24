@@ -750,6 +750,10 @@ stays 4:
 - **`BUTTON_CAMERA_ROOM` (2097152)** (December 2026): this page keeps the camera's near edge clear of walls (`thirdPersonCamera`'s `room`:
   where a box as wide and high as that edge doesn't fit, the camera comes in along its line until it does), so the host aims from
   there too. An older page doesn't send it and is aimed for by the older rule.
+  With it the camera's way out after a wall is stepped too (`stepReach`: `Combatant.cameraReach`, `LocalPlayer.cameraReach`):
+  in at once, out by a fifteenth of its whole way an input, by both sides from the same inputs, never by a replay. It starts
+  as far out as there is room when third person is taken up, after a seat or a death, on a new host, and on the input that
+  first carries a new life's number (`lf`).
 - The page sends these three only to a host whose welcome has **`sh: 1`**.
 
 ## 19. Bot characters (November 2026)

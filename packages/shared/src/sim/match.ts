@@ -94,7 +94,7 @@ import { DROP_BESIDE, DROP_CLIMB, DROP_FALL_TICKS, DROP_LIE_SECONDS, DROP_REACH,
 import { bodyHeightOf, eyeHeightOf, stanceOf, BUTTON_USE_HOLD } from './movement.ts';
 import { eyePoint, eyeScaleOf, rollRaise, dodgeKindOf } from './moves.ts';
 import { HOLD_HEAL_SCALE, HOLD_HEAL_SLACK, HOLD_KINDS, isHoldHealTool, startHold, stepHold, type HoldCancel, type HoldUse } from './holdUse.ts';
-import { stepShoulder, thirdPersonAim, type RayQuery, type RoomQuery } from './thirdPerson.ts';
+import { stepReach, stepShoulder, thirdPersonAim, thirdPersonCamera, type RayQuery, type RoomQuery } from './thirdPerson.ts';
 import { getProp } from '../content/props.ts';
 import { getEnvSpecies } from '../content/environment.ts';
 import { environmentShapes, type EnvWorldShape } from '../map/environment.ts';
@@ -590,6 +590,10 @@ export interface Combatant {
   shoulder?: number;
   /** Their page keeps that camera's near edge clear of walls (BUTTON_CAMERA_ROOM), so their rounds are aimed from there. */
   cameraRoom?: boolean;
+  /** How far out that camera is by now, 0 to 1 (sim/thirdPerson.ts stepReach); undefined in first person, seated or down. */
+  cameraReach?: number;
+  /** The life (PlayerInput `lf`) that way out belongs to: a new one starts as far out as there is room. */
+  cameraLife?: number;
   semiLatch: boolean;
   /** A person's press of a semi or burst trigger made while the gun cycled, kept this many inputs more (gunplay.ts triggerBuffer). */
   fireBuffer: number;
@@ -1992,6 +1996,8 @@ export class Match {
       thirdPerson: undefined,
       shoulder: undefined,
       cameraRoom: undefined,
+      cameraReach: undefined,
+      cameraLife: undefined,
       outsideTicks: undefined,
       shotAt: undefined,
       hurtAt: undefined,
@@ -4395,6 +4401,7 @@ export class Match {
       // Roulette's death screen: a streak pick's card, or a reroll token spent (checked by the director).
       if (this.roulette?.input(c, input.say)) input.say = undefined;
       if (!c.alive) {
+        c.cameraReach = undefined;
         // Down (waiting to respawn): a quick message still goes out, as a line of text chat does (the menu and the
         // quick-chat wheel are offered while you watch); no order to the bots, no dance, no ping.
         if (input.say && input.say <= QUICK_MESSAGES.length) this.quickMessage(c, input.say, false);
@@ -4620,6 +4627,8 @@ export class Match {
       const firing = firingOf(def, gun ? 0 : held.mode);
       c.thirdPerson = c.kind === 'human' && !c.mount && (input.buttons & BUTTON_THIRD_PERSON) !== 0;
       c.cameraRoom = c.thirdPerson && (input.buttons & BUTTON_CAMERA_ROOM) !== 0;
+      c.cameraReach = c.cameraRoom ? stepReach(input.lf === c.cameraLife ? c.cameraReach : undefined, thirdPersonCamera(this.worldRay, this.eyeOf(c), c.yaw, c.pitch, c.shoulder, this.worldRoom).share) : undefined;
+      c.cameraLife = input.lf;
       const fireDown = (input.buttons & BUTTON_FIRE) !== 0;
       const pressed = input.buttons & ~c.prevButtons;
       c.prevButtons = input.buttons;
@@ -4958,7 +4967,7 @@ export class Match {
             return best;
           }
         : undefined;
-      ({ yaw, pitch } = thirdPersonAim(this.worldRay, eye, yaw, pitch, bodies, c.shoulder, c.cameraRoom ? this.worldRoom : undefined));
+      ({ yaw, pitch } = thirdPersonAim(this.worldRay, eye, yaw, pitch, bodies, c.shoulder, c.cameraRoom ? this.worldRoom : undefined, c.cameraReach));
     }
     return viewDirection(yaw + c.gun.ry, Math.max(-1.55, Math.min(1.55, pitch + c.gun.rp)));
   }

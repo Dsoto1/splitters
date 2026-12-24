@@ -149,7 +149,7 @@ describe('host and page beside a wall', () => {
       match.step();
       const h = (match as unknown as HostAim).aimOf(me);
       const p = (local as unknown as PageAim).shotAim(input);
-      const drawn = ownAim(local, input.yaw, input.pitch, local.shoulder, (bits & BUTTON_CAMERA_ROOM) !== 0);
+      const drawn = ownAim(local, input.yaw, input.pitch, local.shoulder, (bits & BUTTON_CAMERA_ROOM) !== 0, local.reachAt(1));
       expect(drawn.pitch).toBeCloseTo(p.pitch, 9);
       const v = viewDirection(p.yaw, p.pitch);
       apart = Math.max(apart, Math.hypot(h.x - v.x, h.y - v.y, h.z - v.z));

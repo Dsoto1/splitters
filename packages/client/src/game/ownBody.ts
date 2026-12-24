@@ -79,9 +79,10 @@ export function cameraSpace(local: Pick<OwnBodySource, 'physics'>, cam: Vec3, ya
  * aims them from the same camera: shared/sim/thirdPerson.ts), not along the view, beside it: aiming down the sights
  * magnified that miss. `aimYaw`: how far the gun turns from the body's yaw (radians, + to the right).
  * `side`: the shoulder the camera is over (LocalPlayer.shoulderAt). `room`: the camera keeps clear of walls (cameraRoom).
+ * `reach`: how far out it is by now (LocalPlayer.reachAt).
  */
-export function ownAim(local: Pick<OwnBodySource, 'eye' | 'physics'>, yaw: number, pitch: number, side = 1, room = false): { aimYaw: number; pitch: number } {
-  const aim = thirdPersonAim((o, d, max) => local.physics.raycastWorld(o, d, max), local.eye, yaw, pitch, undefined, side, cameraRoom(local, room));
+export function ownAim(local: Pick<OwnBodySource, 'eye' | 'physics'>, yaw: number, pitch: number, side = 1, room = false, reach = 1): { aimYaw: number; pitch: number } {
+  const aim = thirdPersonAim((o, d, max) => local.physics.raycastWorld(o, d, max), local.eye, yaw, pitch, undefined, side, cameraRoom(local, room), reach);
   return { aimYaw: angleDelta(yaw, aim.yaw), pitch: aim.pitch };
 }
 

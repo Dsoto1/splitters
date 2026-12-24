@@ -109,7 +109,9 @@ import {
   type ZoneSnapshot,
   type Zipline,
   oneHanded,
+  stepReach,
   stepShoulder,
+  thirdPersonCamera,
   thirdPersonAim,
   STANDARD_COMBAT,
   feedMagazine,
@@ -283,6 +285,11 @@ export class LocalPlayer {
    */
   shoulder: number | undefined = undefined;
   private shoulderPrev: number | undefined = undefined;
+  /** How far out that camera is by now, 0 to 1 (stepReach), stepped as the side is, after the input's move; undefined in first person, seated, down, or for a host that doesn't keep it. */
+  cameraReach: number | undefined = undefined;
+  private reachPrev: number | undefined = undefined;
+  /** The life (the input's `lf`) it belongs to: a new one starts as far out as there is room, on the host from the same input. */
+  private reachLife: number | undefined = undefined;
   /** Server tick the latest predicted input will run on (estimate: snapshot tick + inputs not yet acknowledged). */
   predTick = 0;
   /**
@@ -466,6 +473,21 @@ export class LocalPlayer {
     return from + (this.shoulder - from) * Math.min(1, Math.max(0, alpha));
   }
 
+  /** How far out the camera may be drawn between ticks (thirdPersonCamera's `reach`): in at once, out gliding. */
+  reachAt(alpha: number): number {
+    const to = this.cameraReach ?? 1;
+    const from = this.reachPrev ?? to;
+    return to <= from ? to : from + (to - from) * Math.min(1, Math.max(0, alpha));
+  }
+
+  /** The camera's way out after this input's move (Match.applyInputs). */
+  private stepCameraReach(input: PlayerInput): void {
+    this.reachPrev = input.lf === this.reachLife ? this.cameraReach : undefined;
+    this.reachLife = input.lf;
+    const room = this.alive && !this.mounted && input.buttons & BUTTON_THIRD_PERSON ? cameraRoom(this, (input.buttons & BUTTON_CAMERA_ROOM) !== 0) : undefined;
+    this.cameraReach = room && stepReach(this.reachPrev, thirdPersonCamera((o, d, max) => this.physics.raycastWorld(o, d, max), this.eye, input.yaw, input.pitch, this.shoulder, room).share);
+  }
+
   /** The step-up ease (STEP_EASE): how far below your true height you are drawn after the latest predicted tick, and before it. */
   private stepOff = 0;
   private stepOffPrev = 0;
@@ -575,7 +597,7 @@ export class LocalPlayer {
    */
   private shotAim(input: PlayerInput): { yaw: number; pitch: number } {
     if (!(input.buttons & BUTTON_THIRD_PERSON) || this.seatGun) return this.aimAngles(input.yaw, input.pitch);
-    const a = thirdPersonAim((o, d, max) => this.physics.raycastWorld(o, d, max), this.eye, input.yaw, input.pitch, undefined, this.shoulder, cameraRoom(this, (input.buttons & BUTTON_CAMERA_ROOM) !== 0));
+    const a = thirdPersonAim((o, d, max) => this.physics.raycastWorld(o, d, max), this.eye, input.yaw, input.pitch, undefined, this.shoulder, cameraRoom(this, (input.buttons & BUTTON_CAMERA_ROOM) !== 0), this.cameraReach);
     return this.aimAngles(a.yaw, a.pitch);
   }
 
@@ -616,6 +638,7 @@ export class LocalPlayer {
     if (this.halted) {
       // The match is over (halt): the input still goes out (the host's idle rules read it), but nothing moves or
       // fires, and nothing is kept to replay (the host won't apply it).
+      this.stepCameraReach(input);
       this.predTick++;
       return { input, shot, shot2, absorbed };
     }
@@ -659,10 +682,11 @@ export class LocalPlayer {
       this.keepLocalMove(input.seq);
       this.advanceReload();
       if (rapidSteps(rapidLeft, RAPID_RELOAD) && this.reloadTicks > 0) this.advanceReload();
+      this.stepCameraReach(input);
       [shot, shot2] = this.predictFire(applied);
       if ((shot || shot2) && this.paired) this.pairShots.push([input.seq, this.held, shot && !shot.alt ? 1 : 0, shot2 ? 1 : 0]);
       this.logSeq = 0;
-    }
+    } else this.stepCameraReach(input);
     // (On a mount, out of play or halted nothing rises on foot: what is held back just runs out.)
     this.stepOff = stepEase(this.stepOff, movedFrom, this.alive && !this.mounted ? this.state : movedFrom);
     this.predTick++;

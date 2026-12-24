@@ -5861,7 +5861,7 @@ export class GameSession {
         } else if (this.thirdPerson && local.alive) {
           // Over your shoulder, pulled in where a wall is in the way (shared/sim/thirdPerson.ts: the host aims
           // your rounds from the same camera).
-          const cam = thirdPersonCamera((o, d, max) => local.physics.raycastWorld(o, d, max), head, this.input.yaw, this.input.pitch, local.shoulderAt(this.acc / TICK_DT, this.shoulder.left && this.knowsShoulder), cameraRoom(local, this.knowsShoulder));
+          const cam = thirdPersonCamera((o, d, max) => local.physics.raycastWorld(o, d, max), head, this.input.yaw, this.input.pitch, local.shoulderAt(this.acc / TICK_DT, this.shoulder.left && this.knowsShoulder), cameraRoom(local, this.knowsShoulder), local.reachAt(this.acc / TICK_DT));
           // Squeezed in against a wall: your own body would fill the screen, so it isn't drawn.
           this.tpClose = cam.dist < TP_CLOSE;
           this.view.setCamera(cam.pos, this.input.yaw, this.input.pitch, fov, 0, cameraSpace(local, cam.pos, this.input.yaw, this.input.pitch));
@@ -6056,7 +6056,7 @@ export class GameSession {
     if (rider) Object.assign(rider, { yaw: this.input.yaw, pitch: this.input.pitch });
     if (self && local) {
       // The gun points where your rounds go: at what the crosshair is on (ownBody.ts ownAim).
-      const aim = ownAim(local, this.input.yaw, this.input.pitch, local.shoulderAt(this.acc / TICK_DT, this.shoulder.left && this.knowsShoulder), this.knowsShoulder);
+      const aim = ownAim(local, this.input.yaw, this.input.pitch, local.shoulderAt(this.acc / TICK_DT, this.shoulder.left && this.knowsShoulder), this.knowsShoulder, local.reachAt(this.acc / TICK_DT));
       self.pitch = aim.pitch;
       self.aimYaw = aim.aimYaw;
       this.tpAim = { yaw: aim.aimYaw, pitch: aim.pitch };

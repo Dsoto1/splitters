@@ -66,7 +66,7 @@ export const BUTTON_SHOULDER_LEFT = 524288;
 export const BUTTON_SHOULDER_CUT = 1048576;
 /**
  * The page keeps the third-person camera's near edge clear of walls (sim/thirdPerson.ts, `room`): the host aims from the same
- * camera. Sent with BUTTON_THIRD_PERSON to a host whose welcome has `sh`; without it (an older page) the host keeps the older rule.
+ * camera, and lets it out again step by step after a wall (stepReach). Sent with BUTTON_THIRD_PERSON to a host whose welcome has `sh`; without it (an older page) the host keeps the older rule.
  */
 export const BUTTON_CAMERA_ROOM = 2097152;
 /** Every button a host takes (sanitizeInput masks the rest off). */
