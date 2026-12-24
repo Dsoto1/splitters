@@ -1262,6 +1262,8 @@ export class BotBrain {
   private lastPathTick = -Infinity;
   /** The last goal no path led to, from where, and until when not to ask again (doubling with each failure in a row). */
   private noPath: { goal: Vec3; from: Vec3; until: number } | null = null;
+  /** Shut in: no way to `goal` from `from` but through a shut door (shutInFor). Good till `until`, while the doors stay as they are (`doors`). */
+  private shutIn: { goal: Vec3; from: Vec3; until: number; doors: string } | null = null;
   private pathFails = 0;
   private strafeDir = 1;
   private nextStrafeFlip = 0;
@@ -1720,6 +1722,7 @@ export class BotBrain {
     this.heard = null;
     this.unreachable = null;
     this.noPath = null;
+    this.shutIn = null;
     this.pathFails = 0;
     this.headway = null;
     this.path = [];
@@ -7319,7 +7322,7 @@ export class BotBrain {
     }
     // A long one (fix 8: ends over LONG_SEARCH m apart, the costly searches) within the tick's few: one with a route to
     // keep to waits a tick if they're spent; one with none searches anyway, and it counts.
-    if (replan && horizontalDistance(me.pos, goal) > LONG_SEARCH) {
+    if (replan && horizontalDistance(me.pos, goal) > LONG_SEARCH && !this.shutInFor(view, goal)) {
       if (exhausted || !this.path.length || this.pathIndex >= this.path.length || this.goneSeen !== view.nav.goneVersion) view.nav.spendLongSearch();
       else if (!view.nav.takeLongSearch()) replan = false;
     }
@@ -7329,6 +7332,13 @@ export class BotBrain {
       // (Still where it is going: a canopy steers for it.)
       this.goal = { ...goal };
       if (!this.path.length) this.pathMiss = true;
+    } else if (replan && this.shutInFor(view, goal)) {
+      this.goal = { ...goal };
+      this.goneSeen = view.nav.goneVersion;
+      this.path = [];
+      this.pathIndex = 0;
+      this.standIn = null;
+      this.lastPathTick = view.tick;
     } else if (replan) {
       this.goal = { ...goal };
       this.goneSeen = view.nav.goneVersion;
@@ -7438,6 +7448,7 @@ export class BotBrain {
               this.standIn = end;
             }
           }
+          if (!this.path.length) this.shutIn = { goal: { ...goal }, from: { ...me.pos }, until: view.tick + TICK_RATE, doors: doorsNow(view) };
         }
       }
       this.pathIndex = this.path.length > 1 ? 1 : 0;
@@ -7892,6 +7903,21 @@ export class BotBrain {
         return;
       }
     }
+  }
+
+  /**
+   * It found itself shut in a moment ago (a locked cell): no way to about there from about here. That answer holds for a
+   * second, or until any door or button changes. Without it, it asked again every other tick, in turn for its goal and for
+   * a place to keep watch from (docs/bots/2026-12-24-failed-searches.md). A goal close by is always asked for: it may be
+   * on this side of the door.
+   */
+  private shutInFor(view: BotWorldView, goal: Vec3): boolean {
+    const s = this.shutIn;
+    if (!s) return false;
+    const about = (a: Vec3, b: Vec3, r: number) => horizontalDistance(a, b) < r && Math.abs(a.y - b.y) < 1.5;
+    if (view.tick < s.until && !this.pressPlan && about(s.from, view.self.pos, 2) && s.doors === doorsNow(view)) return about(s.goal, goal, 6) && !about(goal, view.self.pos, 6);
+    this.shutIn = null;
+    return false;
   }
 
   /** The portal surface to walk into when the path's next leg is a portal link (from in front of one portal to out of the other). */
@@ -8927,4 +8953,9 @@ function trimRouteEnd(path: readonly Vec3[], d: number): Vec3[] {
     out.pop();
   }
   return out;
+}
+
+/** Which doors are shut to the bot now, and how many buttons would open one. */
+function doorsNow(view: BotWorldView): string {
+  return `${view.shut ?? 0}:${view.blockers?.length ?? 0}:${view.doorButtons?.length ?? 0}`;
 }

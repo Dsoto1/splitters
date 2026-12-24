@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, TICK_RATE, initPhysics, loadMap, rulesForMode } from '../src/index.ts';
-import { Match, initNavigation } from '../src/match.ts';
+import { BotBrain, Match, initNavigation } from '../src/match.ts';
 
 type Any = any;
 
@@ -43,4 +43,26 @@ describe('a bot shut in behind a door', () => {
     for (const t of off.values()) expect(t).toBeLessThanOrEqual(12);
     m.destroy();
   }, 120000);
+
+  it('keeps the answer for a second, for goals about there and from about here, and drops it when a door changes', () => {
+    const brain = new BotBrain(0, CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.normal, 1) as Any;
+    const view = (o: Any = {}, x = 0) => ({ tick: 100, self: { pos: { x, y: 0, z: 0 } }, shut: 2, blockers: [{}, {}], ...o });
+    const goal = { x: 40, y: 0, z: 0 };
+    const asked = (v: Any, g = goal) => {
+      brain.shutIn = { goal, from: { x: 0, y: 0, z: 0 }, until: 160, doors: '2:2:0' };
+      return !brain.shutInFor(v, g);
+    };
+    expect(asked(view())).toBe(false);
+    expect(asked(view(), { x: 43, y: 0, z: 3 }), 'a place to watch from, about there').toBe(false);
+    expect(asked(view({ tick: 160 })), 'a second later').toBe(true);
+    expect(asked(view({}, 5)), 'from somewhere else').toBe(true);
+    expect(asked(view(), { x: 40, y: 4, z: 0 }), 'a floor up').toBe(true);
+    expect(asked(view(), { x: 20, y: 0, z: 0 }), 'another goal').toBe(true);
+    expect(asked(view({ shut: 0 })), 'the door opened').toBe(true);
+    expect(asked(view({ blockers: [{}] })), 'a door opened').toBe(true);
+    expect(asked(view({ doorButtons: [{}] })), 'a button is ready').toBe(true);
+    // Close by, it may be on this side of the door.
+    brain.shutIn = { goal: { x: 5, y: 0, z: 0 }, from: { x: 0, y: 0, z: 0 }, until: 160, doors: '2:2:0' };
+    expect(brain.shutInFor(view(), { x: 2, y: 0, z: 0 })).toBe(false);
+  });
 });
