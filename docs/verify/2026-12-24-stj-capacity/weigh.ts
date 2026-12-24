@@ -43,7 +43,8 @@ if (mode === 'counts') {
     const joined = s.mergeBoxes(g.filter((b: any) => b.breakWall === undefined)).length;
     const W = new s.PhysicsWorld(g, s.mapTerrainMesh(r.map), shapes);
     const w = r.issues.filter((i: any) => i.severity !== 'info');
-    console.log([basename(f), content(text), solid, moving.size, props.length, boxesOf(r.map).props.length, kinds, props.filter((x: any) => x.tint).length, lights, r.map.classicStructure.tiles.length, e.length, bar.draws, Math.round(text.length / 1024), g.length, joined, W.world.colliders.len(), `${w.length}${w.length ? `: ${[...new Set(w.map((i: any) => i.code ?? i.message))].slice(0, 3).join(', ')}` : ''}`].join(' | '));
+    const over = (n: number, most: number) => { if (n > most) process.exitCode = 1; return n > most ? `${n} OVER ${most}` : n; };
+    console.log([basename(f), content(text), over(solid, 3000), moving.size, over(props.length, 1500), boxesOf(r.map).props.length, over(kinds, 120), props.filter((x: any) => x.tint).length, over(lights, 256), r.map.classicStructure.tiles.length, e.length, over(bar.draws, 136), Math.round(text.length / 1024), g.length, joined, W.world.colliders.len(), `${w.length}${w.length ? `: ${[...new Set(w.map((i: any) => i.code ?? i.message))].slice(0, 3).join(', ')}` : ''}`].join(' | '));
     if (bar.props !== props.length || bar.models !== kinds || bar.lights !== lights) console.log(`  MapMaker's bar says otherwise: props ${bar.props}, kinds ${bar.models}, lights ${bar.lights}`);
     W.free();
   }
@@ -84,4 +85,4 @@ if (mode === 'counts') {
     if (maps.length === 2) { const d = maps[1]!.got.map((g, i) => g[4]! - maps[0]!.got[i]![4]!); console.log(`second less first, round by round, together: middle ${at(d, 0.5).toFixed(0)} ms (${at(d, 0).toFixed(0)} to ${at(d, 1).toFixed(0)})`); }
   }
 }
-process.exit(0);
+process.exit(process.exitCode ?? 0);

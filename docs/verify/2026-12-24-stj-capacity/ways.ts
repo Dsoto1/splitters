@@ -12,7 +12,8 @@ if (args[0] === 'compare') {
   const [a, b] = args.slice(1).map((f) => JSON.parse(readFileSync(f, 'utf8')));
   const both = Object.keys(a.ways).filter((k) => a.ways[k] !== null && b.ways[k] != null);
   const list = (n: string, k: string[]) => console.log(`${n}: ${k.length}${k.length ? `  e.g. ${k.slice(0, 4).join('; ')}` : ''}`);
-  list('found before, not now', Object.keys(a.ways).filter((k) => a.ways[k] !== null && b.ways[k] === null));
+  const lost = Object.keys(a.ways).filter((k) => a.ways[k] !== null && b.ways[k] === null);
+  list('found before, not now', lost);
   list('not before, found now', Object.keys(a.ways).filter((k) => a.ways[k] === null && b.ways[k] != null));
   list('only on one map', [...Object.keys(a.ways).filter((k) => !(k in b.ways)), ...Object.keys(b.ways).filter((k) => !(k in a.ways))]);
   for (const kind of ['all', ...new Set(Object.values(a.kind) as string[])]) {
@@ -21,7 +22,7 @@ if (args[0] === 'compare') {
     const say = (x: any) => `${x.d > 0 ? '+' : ''}${x.d.toFixed(1)} m (${x.a.toFixed(0)} to ${x.b.toFixed(0)}, ${x.k})`;
     console.log(`${kind}: ${d.length} ways, mean ${(d.reduce((n, x) => n + x.d, 0) / d.length).toFixed(2)} m; changed by over 1 cm ${d.filter((x) => Math.abs(x.d) > 0.01).length}; over 5 m longer ${d.filter((x) => x.d > 5).length}, shorter ${d.filter((x) => x.d < -5).length}; most ${say(d.at(-1))}, least ${say(d[0])}`);
   }
-  process.exit(0);
+  process.exit(lost.length ? 1 : 0);
 }
 const s: any = await import('../../../packages/shared/src/index.ts');
 const M: any = await import('../../../packages/shared/src/match.ts');
