@@ -2465,7 +2465,7 @@ export class GameSession {
 
   /**
    * The post-match card's choices (P5, the experience review 7.2): offline, Play again · Next map · Edit a copy in
-   * MapMaker · Menu; online, Ready (stay for what the host plays next) · Vote (while the vote is open) instead of
+   * MapMaker · Menu (a Story match: Play again · Back to Story · Edit a copy); online, Ready (stay for what the host plays next) · Vote (while the vote is open) instead of
    * Play again and Next map, the host's rotation as before. Edit a copy shows for our maps and your own.
    */
   private afterActions(): AfterAction[] {
@@ -2476,12 +2476,13 @@ export class GameSession {
     const what: Record<AfterChoice['id'], { title: string; act: () => void }> = {
       'am-again': { title: `${name} again, the same mode and rules`, act: () => this.playAgain() },
       'am-next': { title: vote ? 'Vote on the next map' : this.hud.nextMap || 'The next map in this mode', act: () => (vote ? this.putCardAway() : void this.nextMapNow()) },
+      'am-story': { title: "Back to the sector's missions", act: () => this.exit() },
       'am-ready': { title: this.hud.nextMap ? `Stay for the next match: ${this.hud.nextMap}` : 'Stay for the next match', act: () => this.putCardAway() },
       'am-vote': { title: 'Vote on the next map', act: () => this.putCardAway() },
       'am-edit': { title: edit === 'edit' ? 'Open your map in MapMaker' : `Open a copy of ${name} in MapMaker to make your own`, act: () => id && this.editPlayedMap(id) },
       'am-menu': { title: 'Leave for the main menu', act: () => this.exit() },
     };
-    return afterChoices({ offline: this.offlineOwn(), vote, edit }).map((c) => ({ ...c, ...what[c.id] }));
+    return afterChoices({ offline: this.offlineOwn(), vote, edit, story: !!this.opts.story }).map((c) => ({ ...c, ...what[c.id] }));
   }
 
   /** Ready / Vote: the card goes, the scoreboard (and the vote's cards) stay until the next match. */

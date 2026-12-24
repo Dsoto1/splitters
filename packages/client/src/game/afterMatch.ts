@@ -5,7 +5,7 @@
 
 /** A choice on the card, by id (the button's) and its words. */
 export interface AfterChoice {
-  id: 'am-again' | 'am-next' | 'am-ready' | 'am-vote' | 'am-edit' | 'am-menu';
+  id: 'am-again' | 'am-next' | 'am-story' | 'am-ready' | 'am-vote' | 'am-edit' | 'am-menu';
   label: string;
   primary?: boolean;
 }
@@ -17,21 +17,24 @@ export interface AfterChoiceState {
   vote: boolean;
   /** What MapMaker can do with the map played: ours a copy of your own, yours itself, else nothing. */
   edit: 'copy' | 'edit' | null;
+  /** A Story match: back to its sector's page, and no ordinary map after it. */
+  story?: boolean;
 }
 
 /**
- * Offline: Play again · Next map (Vote while the vote is open) · Edit a copy in MapMaker · Menu. Online: Ready · Vote
+ * Offline: Play again · Next map (Vote while the vote is open) · Edit a copy in MapMaker · Menu; a Story match:
+ * Play again · Back to Story · Edit a copy. Online: Ready · Vote
  * (while open) · Edit a copy · Menu, the host's rotation as before. Edit shows only for a map MapMaker can take.
  */
 export function afterChoices(s: AfterChoiceState): AfterChoice[] {
   const out: AfterChoice[] = s.offline
     ? [
         { id: 'am-again', label: 'Play again', primary: true },
-        { id: 'am-next', label: s.vote ? 'Vote' : 'Next map' },
+        s.story ? { id: 'am-story', label: 'Back to Story' } : { id: 'am-next', label: s.vote ? 'Vote' : 'Next map' },
       ]
     : [{ id: 'am-ready', label: 'Ready', primary: true }, ...(s.vote ? [{ id: 'am-vote', label: 'Vote' } as const] : [])];
   if (s.edit) out.push({ id: 'am-edit', label: s.edit === 'edit' ? 'Edit in MapMaker' : 'Edit a copy in MapMaker' });
-  out.push({ id: 'am-menu', label: 'Menu' });
+  if (!s.offline || !s.story) out.push({ id: 'am-menu', label: 'Menu' });
   return out;
 }
 

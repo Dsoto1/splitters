@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Story: after a mission you come back to its sector's page with the next mission ready to launch, not to the main menu. The card after it offers Play again and Back to Story.
 - Fixed: "Sentry up" and "… is full on your team" were shown to every player; now only to the one who built or asked.
 - Fixed: with three or four players on one screen, the lower views sometimes had no health, rounds or frame for the whole match.
 - Big rocks no longer show their dark spots as a repeating pattern (Medium and High).

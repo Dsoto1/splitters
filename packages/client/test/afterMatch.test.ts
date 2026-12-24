@@ -25,6 +25,18 @@ describe('after the match (P5)', () => {
   });
 });
 
+describe('after a Story match (STORY-RETURN)', () => {
+  it('Play again and Back to Story: no ordinary map, no plain Menu', () => {
+    const c = afterChoices({ offline: true, vote: false, edit: 'copy', story: true });
+    expect(c.map((x) => [x.id, x.label])).toEqual([['am-again', 'Play again'], ['am-story', 'Back to Story'], ['am-edit', 'Edit a copy in MapMaker']]);
+    expect(c.filter((x) => x.primary).map((x) => x.id)).toEqual(['am-again']);
+  });
+
+  it('online (friends hosted into it): the host card as ever', () => {
+    expect(afterChoices({ offline: false, vote: false, edit: null, story: true }).map((x) => x.id)).toEqual(['am-ready', 'am-menu']);
+  });
+});
+
 describe('Next map with an empty rotation', () => {
   const pool = [
     { map: 'sandgate', max: 16 },
