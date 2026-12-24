@@ -2482,7 +2482,7 @@ export class GameSession {
       'am-edit': { title: edit === 'edit' ? 'Open your map in MapMaker' : `Open a copy of ${name} in MapMaker to make your own`, act: () => id && this.editPlayedMap(id) },
       'am-menu': { title: 'Leave for the main menu', act: () => this.exit() },
     };
-    return afterChoices({ offline: this.offlineOwn(), vote, edit, story: !!this.opts.story }).map((c) => ({ ...c, ...what[c.id] }));
+    return afterChoices({ offline: this.offlineOwn(), vote, edit, story: !!this.opts.story, result: this.progress?.result }).map((c) => ({ ...c, ...what[c.id] }));
   }
 
   /** Ready / Vote: the card goes, the scoreboard (and the vote's cards) stay until the next match. */

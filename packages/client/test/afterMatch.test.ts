@@ -33,6 +33,20 @@ describe('after a Story match (STORY-RETURN)', () => {
     expect(c.filter((x) => x.primary).map((x) => x.id)).toEqual(['am-again']);
   });
 
+  const order = (result: 'win' | 'loss' | 'draw', story = true) => afterChoices({ offline: true, vote: false, edit: null, story, result }).map((x) => (x.primary ? `*${x.id}` : x.id));
+  it('won: Back to Story stands first and is the main one', () => {
+    expect(order('win')).toEqual(['*am-story', 'am-again']);
+    expect(order('win', false)).toEqual(['*am-again', 'am-next', 'am-menu']);
+  });
+
+  it('lost: Play again stays first', () => {
+    expect(order('loss')).toEqual(['*am-again', 'am-story']);
+  });
+
+  it('drawn: Play again stays first', () => {
+    expect(order('draw')).toEqual(['*am-again', 'am-story']);
+  });
+
   it('online (friends hosted into it): the host card as ever', () => {
     expect(afterChoices({ offline: false, vote: false, edit: null, story: true }).map((x) => x.id)).toEqual(['am-ready', 'am-menu']);
   });

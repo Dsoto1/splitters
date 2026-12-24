@@ -47,19 +47,21 @@ export interface AfterChoiceState {
   edit: 'copy' | 'edit' | null;
   /** A Story match: back to its sector's page, and no ordinary map after it. */
   story?: boolean;
+  /** How it ended for you: a won mission goes on with one press (Back to Story first), else it is played again. */
+  result?: MatchSummary['result'];
 }
 
 /**
  * Offline: Play again · Next map (Vote while the vote is open) · Edit a copy in MapMaker · Menu; a Story match:
- * Play again · Back to Story · Edit a copy. Online: Ready · Vote
+ * Play again · Back to Story · Edit a copy, the first two the other way round once it is won. Online: Ready · Vote
  * (while open) · Edit a copy · Menu, the host's rotation as before. Edit shows only for a map MapMaker can take.
  */
 export function afterChoices(s: AfterChoiceState): AfterChoice[] {
+  const again: AfterChoice = { id: 'am-again', label: 'Play again' };
+  const on: AfterChoice = s.story ? { id: 'am-story', label: 'Back to Story' } : { id: 'am-next', label: s.vote ? 'Vote' : 'Next map' };
+  const [first, second] = s.story && s.result === 'win' ? [on, again] : [again, on];
   const out: AfterChoice[] = s.offline
-    ? [
-        { id: 'am-again', label: 'Play again', primary: true },
-        s.story ? { id: 'am-story', label: 'Back to Story' } : { id: 'am-next', label: s.vote ? 'Vote' : 'Next map' },
-      ]
+    ? [{ ...first, primary: true }, second]
     : [{ id: 'am-ready', label: 'Ready', primary: true }, ...(s.vote ? [{ id: 'am-vote', label: 'Vote' } as const] : [])];
   if (s.edit) out.push({ id: 'am-edit', label: s.edit === 'edit' ? 'Edit in MapMaker' : 'Edit a copy in MapMaker' });
   if (!s.offline || !s.story) out.push({ id: 'am-menu', label: 'Menu' });

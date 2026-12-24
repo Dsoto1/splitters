@@ -20499,10 +20499,10 @@ async function storyFlow(browser) {
   const card = playing && (await page.waitForFunction(() => {
     const el = document.getElementById('match-progress');
     const next = document.getElementById('am-story');
-    return el?.hidden === false && next ? { next: next.textContent, ordinary: !!document.getElementById('am-next') || !!document.getElementById('am-menu'), says: el.querySelector('.mp-result')?.textContent ?? '', vote: document.getElementById('map-vote')?.hidden === false } : null;
+    return el?.hidden === false && next ? { next: next.textContent, focus: document.activeElement?.id, ordinary: !!document.getElementById('am-next') || !!document.getElementById('am-menu'), says: el.querySelector('.mp-result')?.textContent ?? '', vote: document.getElementById('map-vote')?.hidden === false } : null;
   }, null, { timeout: T(30000) }).then((x) => x.jsonValue(), () => null));
   const waits = card && (await sim(page, (m) => Math.round((m.phaseEndTick - m.tick) / 60)));
-  check(!!card && !card.vote && card.next === 'Back to Story' && !card.ordinary && /^Mission lost.* 3.* 9$/.test(card.says) && waits > 60, `a Story match ends on its card, which says it was lost, with the score, and waits for you: Back to Story, no vote on other maps and no Next map (${JSON.stringify({ ...card, waits })})`);
+  check(!!card && !card.vote && card.next === 'Back to Story' && !card.ordinary && /^Mission lost.* 3.* 9$/.test(card.says) && card.focus === 'am-again' && waits > 60, `a Story match ends on its card, which says it was lost, with the score, and waits for you: Play again in focus, Back to Story beside it, no vote on other maps and no Next map (${JSON.stringify({ ...card, waits })})`);
   const saved = playing && (await playOut(9, 3, 2, 'again'));
   check(!!saved && saved.on && saved.counted && saved.wins === 1 && JSON.stringify(saved.maps) === '["jade_empire/jungle_steps"]' && JSON.stringify(saved.characters) === '["core.chimp_aztec"]', `won on the card's Play again, it completes the map and unlocks its character (${JSON.stringify(saved)})`);
   // The card of the win shows what the Story list promised, name and picture. (This one is a look of a character, which
@@ -20587,9 +20587,10 @@ async function storyFlow(browser) {
   const wonAgain = onAgain && (await playOut(9, 3, 4));
   const says = await page.waitForFunction(() => (document.getElementById('match-progress')?.hidden === false && document.getElementById('am-story') && document.querySelector('.mp-result')?.textContent) || null, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => '');
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/story-card-result.png`, timeout: T(60000) }).catch(() => {});
-  await page.evaluate(() => document.getElementById('am-story')?.click());
+  const main = await page.evaluate(() => ({ focus: document.activeElement?.id, first: document.querySelector('.mp-actions button')?.id }));
+  await page.keyboard.press('Enter');
   const fromCard = await isBack();
-  check(!!wonAgain && /^Mission won.* 9.* 3$/.test(says) && fromCard?.focus === 'story-launch-vinefall_sanctum' && !fromCard.home, `the card says how the mission ended, and Back to Story opens its sector with the next mission in focus (${JSON.stringify({ says, fromCard })})`);
+  check(!!wonAgain && /^Mission won.* 9.* 3$/.test(says) && main.focus === 'am-story' && main.first === 'am-story' && fromCard?.focus === 'story-launch-vinefall_sanctum' && !fromCard.home, `the card says how the mission ended; once won, Back to Story is first and in focus, and Enter opens its sector with the next mission in focus (${JSON.stringify({ says, main, fromCard })})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/story-back.png`, timeout: T(60000) }).catch(() => {});
   await page.evaluate(() => document.getElementById('story-launch-jungle_steps')?.click());
   await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.timeLeft() > 0, null, { timeout: T(120000) }).catch(() => {});
