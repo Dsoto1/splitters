@@ -32,16 +32,20 @@ import { PROP_FADE_ATTRIBUTE, PROP_FADE_MS, fadeInValue, fadeOutValue, withPropF
  *   like the others, and small clutter's near batch takes copies in a band (in at 20 m, out past 24 m: no flicker).
  * - Collision and shots never used these meshes (the level's shapes and the server do); nothing about them changes.
  *
- * - **Breakable props** (a destruction map's, a log given health: shared `isBreakableProp`) are copies too, in batches of
- *   their own (`breakable`): a broken one leaves its batch's buffer (`shown`, from its root switched off: GameView's
- *   breakProp and applyPropStates) and comes back with the next round, the batch's meshes kept. Their batches are never
- *   merged into the shadow proxies, so a broken prop's shadow goes with it; they count their changes (`thinVersion`),
- *   so the static shadow cache (shadowCache.ts) keeps them while none breaks, as it keeps a door standing still.
+ * - **Breakable props** (furniture, a destruction map's, a log given health: shared `isBreakableProp`) are copies too,
+ *   merged with their square's other props while they stand (below; `?perfoff=breakmerge`: in batches of their own, or
+ *   GPU instances where there are few copies, a draw for every model file in view). A broken one leaves the drawing
+ *   (`shown`, from its root switched off: GameView's breakProp and applyPropStates) and comes back with the next round,
+ *   the meshes kept: merged, its square's index lists are made again without it once at the next update, whatever many
+ *   broke; in a batch (a model too heavy to merge), it leaves the batch's buffer. Its shadow is never merged into the
+ *   shadow proxies, so it goes with it: a merged one casts through a shadow-only batch of its model's breakable copies
+ *   in the square. Those batches count their changes (`thinVersion`), so the static shadow cache (shadowCache.ts) keeps
+ *   them while none breaks, as it keeps a door standing still.
  *
  * Models that can't be merged (animated, skinned, morphing) or carry a billboard level stay on the instance path, as do
  * props that ride movers (the caller keeps those out). `?perfoff=breakbatch` keeps breakable props out too (GameView).
  *
- * - **Merged** (`merge`, docs/PERF_PROPS_2026-11-23.md; `?perfoff=propmerge`): still copies that can't break, of models
+ * - **Merged** (`merge`, docs/PERF_PROPS_2026-11-23.md; `?perfoff=propmerge`): still copies, breakable or not, of models
  *   whose parts are opaque and small enough (MERGE_MODEL_VERTICES over the map's copies), are not thin instances: every
  *   such copy in a MERGE_CELL square is one mesh per material with the others, every level of detail in it
  *   (game/propMerge.ts), whatever its model, so a sink and the mirror above it, drawn with their pack's shared atlas
@@ -96,11 +100,14 @@ export function propSectorSize(level: number): number {
  */
 export const PROP_BATCH_MIN = 8;
 /**
- * Whether the game draws a prop in the batches: its model has PROP_BATCH_MIN copies on the map (`copies`), and it
+ * Whether the game hands a prop to the batches: its model has PROP_BATCH_MIN copies on the map (`copies`), and it
  * doesn't break, or breakable props are batched too (`breakBatched`, on unless `?perfoff=breakbatch`; off, a prop the
  * map makes breakable (`breakable`: shared isBreakableProp) or the catalogue calls breakable is its own node, as before).
+ * Whatever its copies, one that may be merged is handed over too (`merge`; a breakable one with `breakMerged`, on
+ * unless `?perfoff=breakmerge`): `add` gives it back if its model can't be.
  */
-export function joinsPropBatch(copies: number, breakable: boolean, catalogueBreakable: boolean, breakBatched: boolean): boolean {
+export function joinsPropBatch(copies: number, breakable: boolean, catalogueBreakable: boolean, breakBatched: boolean, merge = false, breakMerged = false): boolean {
+  if (merge && (!breakable || (breakBatched && breakMerged))) return true;
   return copies >= PROP_BATCH_MIN && (breakBatched || (!breakable && !catalogueBreakable));
 }
 
@@ -142,7 +149,7 @@ interface Copy {
   nearIn: boolean;
   /** Whether it casts no shadow at range: every copy of the model in its PROP_SECTOR square is small clutter, or it is indoors. */
   quiet: boolean;
-  /** It can break: in a batch of breakable copies, drawn only while its root is enabled. */
+  /** It can break: drawn only while its root is enabled (`gone`). */
   breakable: boolean;
   /** Drawn merged with the other copies of its square (`merge`), not in a batch. */
   merged: boolean;
@@ -203,13 +210,23 @@ interface MergedMesh {
   drawn?: Uint8Array;
 }
 
-interface Batch {
-  level: number;
-  /** The copies that may draw in it (those at its level do). */
+/** Broken: its root is switched off until the next round. */
+const gone = (c: Copy): boolean => c.breakable && !c.root.isEnabled(false);
+
+/** Whether a copy draws at `level` in its square's mesh or its batch: it is at that level, whole, and not fading (its model's fade meshes draw it then). */
+const draws = (c: Copy, level: number): boolean => c.level === level && c.fadeFrom === -1 && !gone(c);
+
+/** What a set of thin-instanced meshes draws from: its copies, and the buffers those drawn now are written into. */
+interface Copies {
   copies: Copy[];
   meshes: Mesh[];
   matrices: Float32Array;
   colors: Float32Array | null;
+}
+
+/** The copies that may draw in it are its square's; those at its level do. */
+interface Batch extends Copies {
+  level: number;
   dirty: boolean;
 }
 
@@ -223,6 +240,8 @@ interface Group {
   batches: Map<string, Batch>;
   /** Static shadow-only batches at full detail (`shadowSets`, models with levels of detail; merged copies always). */
   shadows: Mesh[];
+  /** The same for its merged copies that can break, by square: what is broken leaves them (`shown`). */
+  breakShadows: Copies[];
   /** Fade meshes by level (`fade`, models with levels of detail whose materials take it; null: its copies swap). */
   fades: FadeSet[] | null;
   /** Its copies fading now. */
@@ -296,6 +315,12 @@ export class PropBatches {
   private disposed = false;
   /** Groups with copies fading now. */
   private readonly fadingGroups = new Set<Group>();
+  /**
+   * Squares a merged copy left (broken) or came back to since the last update, and shadow batches the same: each made
+   * again once at the next one, before that frame draws, whatever many broke (a blast's ten are one list a material).
+   */
+  private readonly brokenCells = new Set<Cell>();
+  private readonly brokenShadows = new Set<Copies>();
   /** Fades begun (tests, the e2e flows). */
   private fadesBegun = 0;
   /**
@@ -326,14 +351,16 @@ export class PropBatches {
      * them by the shadow setup, Atmosphere, which leaves `backdrop_…` meshes out; the backdrop's instances took them
      * through their shared sources). `instanceLod`: levels switch where the model's GPU instances switch theirs (sized by
      * the model as written, content/models.ts), not by each copy's own size: the backdrop's look as it was.
+     * `mergeBreakable` false: copies that can break aren't merged (`?perfoff=breakmerge`).
      */
-    opts: { names?: string; shadows?: boolean; squares?: number; receive?: boolean; instanceLod?: boolean } = {},
+    opts: { names?: string; shadows?: boolean; squares?: number; receive?: boolean; instanceLod?: boolean; mergeBreakable?: boolean } = {},
   ) {
     this.names = opts.names ?? 'static';
     this.shadows = opts.shadows ?? true;
     this.squares = opts.squares ?? 1;
     this.receive = opts.receive ?? false;
     this.instanceLod = opts.instanceLod ?? false;
+    this.mergeBreakable = opts.mergeBreakable ?? true;
     // A lost WebGL context came back: Babylon rebuilds every buffer from the data its geometry kept, and the merged
     // squares kept none (their vertices dropped once uploaded): they are made again from their models (restored).
     const engine = scene.getEngine();
@@ -363,6 +390,7 @@ export class PropBatches {
   }
 
   private readonly instanceLod: boolean;
+  private readonly mergeBreakable: boolean;
 
   private readonly receive: boolean;
 
@@ -396,7 +424,7 @@ export class PropBatches {
   private async join(path: string, root: TransformNode, small: boolean, tint: string | null, indoor: boolean, breakable: boolean, copies: number): Promise<boolean> {
     const model = await this.model(path);
     if (!model || this.disposed || root.isDisposed()) return false;
-    const merged = this.merge && !breakable && model.mergeable && mergesModel(model.vertices, copies);
+    const merged = this.merge && (!breakable || this.mergeBreakable) && model.mergeable && mergesModel(model.vertices, copies);
     // Too few copies for a batch, and not merged: GPU instances draw it, as before.
     if (copies < PROP_BATCH_MIN && !merged) return false;
     root.computeWorldMatrix(true);
@@ -408,7 +436,7 @@ export class PropBatches {
     const s = Math.max(w.getRow(0)!.length(), w.getRow(1)!.length(), w.getRow(2)!.length());
     const color: [number, number, number, number] = tint ? [...Color3.FromHexString(tint).asArray(), 1] as [number, number, number, number] : [1, 1, 1, 1];
     let g = this.groups.get(path);
-    if (!g) this.groups.set(path, (g = { model, copies: [], tinted: false, stale: false, batches: new Map(), shadows: [], fades: null, fading: [] }));
+    if (!g) this.groups.set(path, (g = { model, copies: [], tinted: false, stale: false, batches: new Map(), shadows: [], breakShadows: [], fades: null, fading: [] }));
     const r = model.radius * s;
     const edges = propLodEdges(model.levels.map((l) => l.distance), this.instanceLod ? model.radius : r);
     const copy: Copy = { root, matrix, color, x: c.x, y: c.y, z: c.z, r, level: -1, edges, small, indoor, nearIn: false, quiet: small || indoor, breakable, merged, group: g, cell: null, fadeFrom: -1, fadeT0: 0, fadeP0: 0, fadeLowIsTarget: true, seen: false, late: this.live && this.fade };
@@ -446,6 +474,7 @@ export class PropBatches {
 
   update(camera: Vector3, now = performance.now(), eyes?: readonly Vector3[]): void {
     if (this.fadingGroups.size) this.stepFades(now);
+    this.stepBroken();
     // Split screen (`eyes`: every seat's camera): a copy's level, and a small one's shadow, by the nearest of them.
     const many = eyes && eyes.length > 1 ? eyes : null;
     let jumped: boolean;
@@ -503,7 +532,7 @@ export class PropBatches {
         if (level === c.level) continue;
         // Fades: between two levels it has drawn at, or in from nothing the first time a late copy draws (a merged
         // copy: when its square is made, below). A merged copy whose square isn't drawn yet has nothing to fade.
-        if (g.fades && !jumped && !(c.breakable && !c.root.isEnabled(false))) {
+        if (g.fades && !jumped && !gone(c)) {
           const drawnSquare = !c.merged || (!!c.cell && !c.cell.stale && c.cell.meshes.length > 0);
           if (c.level >= 0 ? drawnSquare : !c.merged && c.late && !c.seen) this.beginFade(g, c, c.level >= 0 ? c.level : -2, now);
         }
@@ -614,13 +643,13 @@ export class PropBatches {
     this.showLevels(cell);
   }
 
-  /** Each of a cell's meshes draws its copies at the level each is at now: their index lists made again. */
+  /** Each of a cell's meshes draws its copies at the level each is at now, less the broken: their index lists made again. */
   private showLevels(cell: Cell): void {
     cell.levels = false;
     for (const m of cell.meshes) {
       // (A fading copy is drawn by its model's fade meshes meanwhile.)
       const drawn = new Uint8Array(m.items.length);
-      for (let i = 0; i < drawn.length; i++) drawn[i] = m.items[i]!.copy.level === m.items[i]!.level && m.items[i]!.copy.fadeFrom === -1 ? 1 : 0;
+      for (let i = 0; i < drawn.length; i++) drawn[i] = draws(m.items[i]!.copy, m.items[i]!.level) ? 1 : 0;
       // The same items as the list there: nothing to set (the list follows from them, in their order).
       if (m.drawn && sameFlags(m.drawn, drawn)) continue;
       m.drawn = drawn;
@@ -630,19 +659,33 @@ export class PropBatches {
     }
   }
 
+  /** What broke or came back since the last update: its squares' index lists and its shadow batches made again, once each. */
+  private stepBroken(): void {
+    // (A square waiting for a late model too: until it is made again, its old meshes are drawn.)
+    for (const cell of this.brokenCells) this.showLevels(cell);
+    this.brokenCells.clear();
+    for (const b of this.brokenShadows) this.write(b, (c) => !gone(c));
+    this.brokenShadows.clear();
+  }
+
   /**
-   * A breakable copy's root was switched on or off (broken, or back at a new round; a late joiner's snapshot): its
-   * batch's buffer is filled again now, without it or with it, the batch's meshes kept (no hitch, no frame drawn with
-   * the broken prop still in), and so is its model's near-shadow batch if it is small clutter.
+   * A breakable copy's root was switched on or off (broken, or back at a new round; a late joiner's snapshot): a batched
+   * one's buffer is filled again now, without it or with it, the batch's meshes kept (no hitch, no frame drawn with the
+   * broken prop still in), and so is its model's near-shadow batch if it is small clutter. A merged one's square and its
+   * shadow are made again at the next update (`stepBroken`), before that frame draws.
    */
   shown(root: TransformNode): void {
     const at = this.byRoot.get(root);
     // Not batched (yet: a copy whose model is still loading reads its root when its batch is first filled).
     if (!at || this.disposed) return;
     const { g, copy } = at;
+    if (copy.merged) {
+      if (copy.cell) this.brokenCells.add(copy.cell);
+      for (const b of g.breakShadows) if (b.copies.includes(copy)) this.brokenShadows.add(b);
+    }
     // Batches still to be made (copies joined since the last update) are filled from the roots when they are.
-    if (g.stale || copy.level < 0 || copy.merged) return;
-    this.fill(this.batch(g, copy.level, copy));
+    if (g.stale || copy.level < 0) return;
+    if (!copy.merged) this.fill(this.batch(g, copy.level, copy));
     const near = copy.small && !copy.indoor && (Number.isFinite(this.lastX) || this.eyes) ? this.near.get(g.model.path) : undefined;
     if (near) this.fillNear(near, new Vector3(this.lastX, this.lastY, this.lastZ));
   }
@@ -654,8 +697,8 @@ export class PropBatches {
     const { g, copy } = at;
     if (copy.merged) {
       const mine = copy.cell?.meshes.filter((q) => q.items.some((it) => it.copy === copy && it.level === copy.level)) ?? [];
-      const drawn = mine[0]?.mesh.isEnabled() ? mine[0].items.filter((it) => it.copy.level === it.level && it.copy.fadeFrom === -1).length : 0;
-      return { breakable: false, meshes: mine.map((q) => q.mesh.name), drawn, drawnHere: drawn > 0 && copy.fadeFrom === -1, level: copy.level, fading: copy.fadeFrom !== -1 };
+      const drawn = mine[0]?.mesh.isEnabled() ? mine[0].items.filter((it) => draws(it.copy, it.level)).length : 0;
+      return { breakable: copy.breakable, meshes: mine.map((q) => q.mesh.name), drawn, drawnHere: drawn > 0 && draws(copy, copy.level), level: copy.level, fading: copy.fadeFrom !== -1 };
     }
     const b = !g.stale && copy.level >= 0 ? this.batch(g, copy.level, copy) : null;
     const mesh = b?.meshes[0];
@@ -701,16 +744,35 @@ export class PropBatches {
 
   /**
    * `shadowSets`: a model with levels of detail casts through static shadow-only batches of its full detail, one per
-   * PROP_SECTOR square of its copies that cast (not quiet, not breakable: a broken prop's shadow goes with it), drawn by
-   * no camera. They never change (until copies join), so they are merged into the shadow proxies (`staticThin`) and a
-   * shadow no longer changes with the level the camera draws a copy at.
+   * PROP_SECTOR square of its copies that cast (not quiet), drawn by no camera. They never change (until copies join), so
+   * they are merged into the shadow proxies (`staticThin`) and a shadow no longer changes with the level the camera draws
+   * a copy at. Merged copies that can break cast the same way through batches of their own (`breakShadows`), which stay
+   * out of the proxies: a broken prop's shadow goes with it.
    */
   private shadowBatches(g: Group): void {
     for (const m of g.shadows) m.dispose(false, false);
     g.shadows = [];
+    for (const b of g.breakShadows) {
+      this.brokenShadows.delete(b);
+      for (const m of b.meshes) m.dispose(false, false);
+    }
+    g.breakShadows = [];
     // Merged copies always cast this way (their merged meshes cast nothing); batched ones with `shadowSets` and levels.
     if (!this.shadows) return;
     const lodSets = this.shadowSets && g.model.levels.length >= 2;
+    const breaking = g.copies.filter((k) => !k.quiet && k.breakable && k.merged);
+    for (const [sector, copies] of bySquare(breaking, PROP_SECTOR)) {
+      const b: Copies = { copies, meshes: [], matrices: new Float32Array(copies.length * 16), colors: null };
+      b.meshes = g.model.levels[0]!.parts.map((part, pi) => {
+        const mesh = this.partMesh(`${this.names}_shadow_${this.seq++}_${g.model.path}_p${pi}_${sector}`, part);
+        mesh.thinInstanceSetBuffer('matrix', b.matrices, 16, false);
+        mesh.layerMask = 0;
+        mesh.metadata = { propBatch: true, propShadow: true, breakable: true, thinVersion: 0 };
+        return mesh;
+      });
+      this.write(b, (c) => !gone(c));
+      g.breakShadows.push(b);
+    }
     const casting = g.copies.filter((k) => !k.quiet && !k.breakable && (k.merged || lodSets));
     if (!casting.length) return;
     for (const [sector, copies] of bySquare(casting, PROP_SECTOR)) {
@@ -743,10 +805,15 @@ export class PropBatches {
 
   private fill(b: Batch): void {
     b.dirty = false;
+    // A broken prop (its root switched off) is out of the buffer until it is back; a fading one is in the fade meshes.
+    this.write(b, (c) => draws(c, b.level));
+  }
+
+  /** The copies `drawn` says into the buffers of `b`, its meshes drawing those: off when there are none. */
+  private write(b: Copies, drawn: (c: Copy) => boolean): void {
     let count = 0;
     for (const c of b.copies) {
-      // A broken prop (its root switched off) is out of the buffer until it is back; a fading one is in the fade meshes.
-      if (c.level !== b.level || c.fadeFrom !== -1 || (c.breakable && !c.root.isEnabled(false))) continue;
+      if (!drawn(c)) continue;
       b.matrices.set(c.matrix, 16 * count);
       b.colors?.set(c.color, 4 * count);
       count++;
@@ -843,7 +910,7 @@ export class PropBatches {
       const low = c.fadeLowIsTarget ? c.level : c.fadeFrom;
       const high = c.fadeLowIsTarget ? c.fadeFrom : c.level;
       if (f.level !== low && f.level !== high) continue;
-      if (c.breakable && !c.root.isEnabled(false)) continue;
+      if (gone(c)) continue;
       if (f.values.length <= count) {
         const n = f.values.length * 2;
         const grow = (a: Float32Array, k: number) => {
@@ -943,11 +1010,11 @@ export class PropBatches {
       copies += g.copies.length;
       models.add(g.model.path);
       for (const b of g.batches.values()) meshes += b.meshes.length;
-      shadows += g.shadows.length;
+      shadows += g.shadows.length + g.breakShadows.reduce((n, b) => n + b.meshes.length, 0);
       for (const c of g.copies) {
         if (!c.breakable) continue;
         breakable++;
-        if (!c.root.isEnabled(false)) hidden++;
+        if (gone(c)) hidden++;
       }
     }
     const out: PropBatchStats = breakable ? { meshes, copies, models: models.size, breakable, hidden } : { meshes, copies, models: models.size };
@@ -969,9 +1036,12 @@ export class PropBatches {
     for (const g of this.groups.values()) {
       for (const b of g.batches.values()) this.disposeBatch(b);
       for (const m of g.shadows) m.dispose(false, false);
+      for (const b of g.breakShadows) for (const m of b.meshes) m.dispose(false, false);
       for (const f of g.fades ?? []) for (const m of f.meshes) m.dispose(false, false);
     }
     this.fadingGroups.clear();
+    this.brokenCells.clear();
+    this.brokenShadows.clear();
     this.groups.clear();
     this.byRoot.clear();
     for (const c of this.cells.values()) for (const m of c.meshes) m.mesh.dispose(false, false);
