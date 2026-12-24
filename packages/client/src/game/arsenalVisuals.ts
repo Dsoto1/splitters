@@ -31,6 +31,7 @@ import type { PatchFires } from './patchFire.ts';
 import { ignitionPoint } from './fireSpread.ts';
 import { cloudSwell } from './chemBurst.ts';
 import { cloudReady } from './cloudShadows.ts';
+import { FOAM_COLOR } from './foamWall.ts';
 
 /**
  * Looks for the extended arsenal, all built from simple shapes and glowing
@@ -121,7 +122,7 @@ function sharedShape(scene: Scene, node: TransformNode, key: string, diameter: n
 /** How far a sheep's body sits above its position: its legs (0.24 m, centred 0.28 below the fleece) end at the ground. */
 export const SHEEP_LIFT = 0.4;
 
-export const ARSENAL_LOOKS: ReadonlySet<ProjectileVisual> = new Set(['bubble', 'goo', 'oil', 'disc', 'nail', 'flare', 'swarm', 'vortex', 'shard', 'sticky', 'molotov', 'gas', 'bolt', 'holy', 'banana', 'sheep', 'bomblet', 'bomb', 'sandbag', 'spear', 'dynamite', 'flareShot', 'arrow', 'blasterBolt', 'stinger', 'slime', 'voltBolt']);
+export const ARSENAL_LOOKS: ReadonlySet<ProjectileVisual> = new Set(['foam', 'bubble', 'goo', 'oil', 'disc', 'nail', 'flare', 'swarm', 'vortex', 'shard', 'sticky', 'molotov', 'gas', 'bolt', 'holy', 'banana', 'sheep', 'bomblet', 'bomb', 'sandbag', 'spear', 'dynamite', 'flareShot', 'arrow', 'blasterBolt', 'stinger', 'slime', 'voltBolt']);
 
 export function createArsenalProjectile(scene: Scene, id: number, look: ProjectileVisual): TransformNode {
   const node = new TransformNode(`proj_${id}`, scene);
@@ -147,6 +148,18 @@ export function createArsenalProjectile(scene: Scene, id: number, look: Projecti
       if (SHARED_SHAPES) sharedShape(scene, node, 'goo', 0.28, 8, mat(scene, '#ff5ac8', 0.5));
       else add(CreateSphere(`goo_${id}`, { diameter: 0.28, segments: 8 }, scene)).material = mat(scene, '#ff5ac8', 0.5);
       break;
+    case 'foam': {
+      // The Barrier Foam Cannon's glob: a lumpy off-white clot, its lumps to every side (whoever fired it sees it from
+      // behind, where blobs strung out along its way line up into a knob), a last drop trailing.
+      const foam = mat(scene, FOAM_COLOR);
+      for (const [i, d, x, y, z] of [[0, 0.27, 0, 0, 0], [1, 0.19, 0.1, 0.05, -0.05], [2, 0.2, -0.1, 0.03, -0.03], [3, 0.17, 0.03, -0.1, -0.06], [4, 0.13, -0.05, 0.11, -0.08], [5, 0.08, 0.04, 0.02, -0.3]] as const) {
+        const blob = add(CreateSphere(`foamGlob_${id}_${i}`, { diameter: d, segments: 8 }, scene));
+        blob.material = foam;
+        blob.position.set(x, y, z);
+        blob.scaling.set(1, 0.9, 1.15);
+      }
+      break;
+    }
     case 'oil':
       add(CreateSphere(`oil_${id}`, { diameter: 0.26, segments: 8 }, scene)).material = mat(scene, '#2a2218', 0.05);
       break;
@@ -399,6 +412,13 @@ export function animateArsenalProjectile(node: TransformNode, look: ProjectileVi
       node.rotation.y += 0.25;
       node.rotation.x = 0.4;
       break;
+    case 'foam': {
+      along();
+      // Soft: it wobbles as it flies, long and thin, then short and fat.
+      const w = Math.sin((now - born) * 0.018) * 0.1;
+      node.scaling.set(1 - w / 2, 1 - w / 2, 1 + w);
+      break;
+    }
     case 'blasterBolt':
     case 'voltBolt': {
       along();

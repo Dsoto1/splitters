@@ -12130,6 +12130,120 @@
     "legs": 0.75,
     "arms": 0.9
    }
+  },
+  {
+   "code": 101,
+   "id": "core.barrier_foam",
+   "def": {
+    "id": "core.barrier_foam",
+    "displayName": "Barrier Foam Cannon",
+    "category": "special",
+    "kind": "projectile",
+    "slot": 9,
+    "fireIntervalTicks": 40,
+    "range": 0,
+    "magazine": 4,
+    "reserveMax": 0,
+    "pickupAmmo": 4,
+    "reloadTicks": 0,
+    "raiseTicks": 30,
+    "projectile": {
+     "speed": 18,
+     "gravity": 14,
+     "fuseSeconds": 3,
+     "splashRadius": 0,
+     "splashDamage": 0,
+     "splashEdgeDamage": 0,
+     "selfDamageScale": 0,
+     "visual": "foam",
+     "cover": {
+      "half": [
+       1,
+       0.5,
+       0.3
+      ],
+      "health": 120,
+      "each": 2
+     }
+    },
+    "recharge": {
+     "every": 8
+    },
+    "handling": {
+     "move": 0.94,
+     "sprintExit": 11
+    },
+    "botDesirability": 0,
+    "damage": 0,
+    "pellets": 1,
+    "spread": 0,
+    "botRange": [
+     3,
+     30
+    ],
+    "view": {
+     "model": "guns/barrier_foam.glb",
+     "held": {
+      "medium": "guns/barrier_foam.medium.glb",
+      "high": "guns/barrier_foam.high.glb"
+     },
+     "fallback": "procedural/foam_cannon",
+     "viewOffset": [
+      0.21,
+      -0.29,
+      0.62
+     ],
+     "tracer": "#e6e2d2",
+     "hold": {
+      "style": "long",
+      "grip": [
+       0,
+       -0.075,
+       -0.125
+      ],
+      "support": [
+       0,
+       -0.09,
+       0.17
+      ],
+      "shoulder": [
+       0,
+       0.03,
+       -0.38
+      ]
+     },
+     "muzzleAt": [
+      0,
+      0.062,
+      0.4
+     ],
+     "sound": "fire.foam",
+     "muzzle": {
+      "effect": "none"
+     }
+    }
+   },
+   "gunplay": {
+    "family": null,
+    "ballistic": null,
+    "accuracy": null,
+    "kick": null,
+    "reload": {
+     "type": "magazine",
+     "tactical": 0,
+     "empty": 0,
+     "out": 0.35,
+     "in": 1
+    },
+    "falloff": null,
+    "handling": {
+     "move": 0.94,
+     "sprintExit": 11
+    },
+    "head": 2,
+    "legs": 0.75,
+    "arms": 0.9
+   }
   }
  ],
  "bySlot": [
@@ -12225,7 +12339,8 @@
   "core.blaster_x42",
   "core.stormvolt",
   "core.lumen",
-  "core.repulsion"
+  "core.repulsion",
+  "core.barrier_foam"
  ],
  "throwables": [
   {

@@ -806,8 +806,10 @@ const TAKE_REACH = 1.8;
 
 interface Cover {
   id: number;
-  /** What it is (protocol CoverSnapshot): 0 sandbags, else the code of the weapon planted (a `deploy` weapon: the Riot Shield). */
+  /** What it is (protocol CoverSnapshot): 0 sandbags, else a weapon's code: the one planted (a `deploy` weapon, the Riot Shield) or the one that shot it (the Barrier Foam Cannon). */
   kind: number;
+  /** Who shot it, for how many of theirs stand (ProjectileSpec.cover `each`); nobody takes it back, so nobody is told. */
+  by?: Combatant;
   /** Who planted it (a planted weapon: only they take it back). */
   owner?: number;
   /** Ground point under its centre. */
@@ -6210,7 +6212,8 @@ export class Match {
         const exit = this.exitPoint(at, u);
         if (exit) {
           const thick = distance(at, exit);
-          const left = penetrate(b.energy, mat, thick);
+          // (A skin takes as much out of a round as the wall it stands for: WorldBox.thick.)
+          const left = penetrate(b.energy, mat, Math.max(thick, this.physics.boxAt(wall.handle)?.thick ?? 0));
           if (left !== null) {
             const kept = left / b.energy;
             b.energy = left;
@@ -6266,7 +6269,8 @@ export class Match {
     }
     const cv = this.covers.find((c) => c.bodies.some((b) => b.handle === handle));
     // (A planted shield is armour plate and glass: nothing goes through it.)
-    if (cv) return cv.kind ? 'armor' : 'soil';
+    // (Foam stops rounds as sandbags do.)
+    if (cv) return cv.owner !== undefined ? 'armor' : 'soil';
     const i = this.scenario.bodies.entityAt(handle);
     if (i !== undefined) {
       // Bulletproof glass (shots only ever strike that kind: breakable panes are shot through).
@@ -6499,29 +6503,52 @@ export class Match {
     if (spec.ammoBox) this.deployBox(p, at);
   }
 
-  /** A sandbag wall on the ground where it landed, square to the thrower; nothing when someone stands in the way. */
+  /**
+   * A sandbag wall, or a weapon's own cover (the Barrier Foam Cannon's), on the ground where it landed, square to the
+   * thrower; nothing when someone stands in the way: the bag, or the charge, comes back.
+   */
   private deployCover(p: Projectile, at: Vec3, cover: NonNullable<ProjectileSpec['cover']>): void {
     const owner = this.shooterHere(p);
+    const gun = cover.each ? weaponCode(getWeapon(p.weapon)) : 0;
     const yaw = owner?.yaw ?? Math.atan2(p.vel.x, p.vel.z);
     // Back off a wall it struck so the bags sit in front of it.
     const back = { x: -Math.sin(yaw) * 0.35, z: -Math.cos(yaw) * 0.35 };
     const from = { x: at.x + back.x, y: at.y + 0.4, z: at.z + back.z };
     const down = this.physics.raycastHit(from, { x: 0, y: -1, z: 0 }, 6);
-    if (!down) return;
+    // (Sandbags thrown over an edge are gone; a gun's charge comes back.)
+    if (!down || (gun && !this.standsStill(down.handle))) return gun ? this.coverBack(owner, gun) : undefined;
     const pos = { x: from.x, y: from.y - down.dist, z: from.z };
     const half = { x: cover.half[0], y: cover.half[1], z: cover.half[2] };
     const reach = hypot(half.x, half.z) + PLAYER.radius;
-    for (const c of this.actors()) {
-      if (c.alive && hypot(c.move.pos.x - pos.x, c.move.pos.z - pos.z) < reach && c.move.pos.y < pos.y + half.y * 2 && c.move.pos.y + PLAYER.height > pos.y) {
-        // Hand the bag back rather than wasting it.
-        if (owner?.alive && (!owner.throwable || owner.throwable.kind === 'sandbag')) owner.throwable = { kind: 'sandbag', count: Math.min(THROWABLE_DEFS.sandbag.max, (owner.throwable?.count ?? 0) + 1) };
-        return;
-      }
-    }
+    const over = (q: Vec3) => hypot(q.x - pos.x, q.z - pos.z) < reach && q.y < pos.y + half.y * 2 && q.y + PLAYER.height > pos.y;
+    if (this.actors().some((c) => c.alive && over(c.move.pos))) return this.coverBack(owner, gun);
+    // Never on a start point: whoever starts there would stand in it.
+    if (gun && this.spawnPoints.some((sp) => over(sp.pos))) return this.coverBack(owner, gun);
     const body = this.physics.createBox({ x: pos.x, y: pos.y + half.y, z: pos.z }, half, yaw);
     this.physics.commit();
-    this.covers.push({ id: this.nextCoverId++, kind: 0, pos, yaw, half, health: cover.health, max: cover.health, bodies: [body] });
+    this.covers.push({ id: this.nextCoverId++, kind: gun, ...(gun ? { by: p.by } : {}), pos, yaw, half, health: cover.health, max: cover.health, bodies: [body] });
+    // One more than a player may have standing: their own oldest goes, before the limit everybody shares.
+    if (cover.each) {
+      const own = this.covers.filter((c) => c.by === p.by && c.kind === gun);
+      if (own.length > cover.each) this.removeCover(own[0]!);
+    }
     if (this.covers.length > MAX_COVERS) this.removeCover(this.covers[0]!);
+  }
+
+  /** Ground a gun's cover may set on: not a vehicle or a gun, what a mover carries, other cover or an ammo box. */
+  private standsStill(handle: number): boolean {
+    if (this.mountBodies.has(handle) || this.covers.some((c) => c.bodies.some((b) => b.handle === handle)) || this.boxes.some((b) => b.body?.handle === handle)) return false;
+    const i = this.scenario.bodies.entityAt(handle);
+    return i === undefined || !this.scenario.movers.defs.some((m) => m.blocks.some((b) => b.i === i));
+  }
+
+  /** Cover that couldn't set: the bag, or the charge of the gun `gun` (held or not), back to whoever threw or shot it. */
+  private coverBack(owner: Combatant | null, gun: number): void {
+    if (!owner?.alive) return;
+    if (gun) {
+      const w = owner.weapons.get(gun);
+      if (w) w.mag = Math.min(w.def.magazine, w.mag + 1);
+    } else if (!owner.throwable || owner.throwable.kind === 'sandbag') owner.throwable = { kind: 'sandbag', count: Math.min(THROWABLE_DEFS.sandbag.max, (owner.throwable?.count ?? 0) + 1) };
   }
 
   /**
@@ -6591,7 +6618,7 @@ export class Match {
   private takeShield(c: Combatant): boolean {
     if (!c.alive || c.mount) return false;
     const p = c.move.pos;
-    const cv = this.covers.find((v) => v.owner === c.slot && v.kind > 0 && hypot(v.pos.x - p.x, v.pos.z - p.z) < TAKE_REACH && Math.abs(v.pos.y - p.y) < 1.2);
+    const cv = this.covers.find((v) => v.owner === c.slot && hypot(v.pos.x - p.x, v.pos.z - p.z) < TAKE_REACH && Math.abs(v.pos.y - p.y) < 1.2);
     const def = cv && weaponByCode(cv.kind);
     if (!cv || !def || c.weapons.has(cv.kind)) return false;
     c.weapons.set(cv.kind, { def, mag: 0, reserve: 0, alt: 0, ...(cv.health < cv.max ? { wear: cv.health / cv.max } : {}) });
@@ -8395,7 +8422,7 @@ export class Match {
     for (const cv of [...this.covers]) {
       const d = Math.max(0, distance(at, { x: cv.pos.x, y: cv.pos.y + cv.half.y, z: cv.pos.z }) - cv.half.x);
       // Bags soak blasts well: explosives are the way through, just slower than you'd like. A planted shield takes them plain.
-      if (d <= radius) this.damageCover(cv, (damage + (edge - damage) * (d / radius)) * boost * (cv.kind ? 1 : 1.5));
+      if (d <= radius) this.damageCover(cv, (damage + (edge - damage) * (d / radius)) * boost * (cv.owner !== undefined ? 1 : 1.5));
     }
     this.scenario.splash(at, radius, damage * boost, edge * boost, credit?.slot ?? null, this.physics);
     this.mode?.splash?.(at, radius, damage * boost, edge * boost, owner);
@@ -10349,7 +10376,7 @@ export class Match {
       ...(bp ? { bp } : {}),
       ...(this.mounts.some((m) => m.susp && m.alive) ? { ms: this.suspensionSnapshots() } : {}),
       ...(this.ices.length ? { ic: this.ices.map((b): IceSnapshot => [b.id, b.slot, r3(b.pos.x), r3(b.pos.y), r3(b.pos.z), r3(b.half.x), r3(b.half.y)]) } : {}),
-      ...(this.covers.length ? { cv: this.covers.map((c): CoverSnapshot => [c.id, r3(c.pos.x), r3(c.pos.y), r3(c.pos.z), r3(c.yaw), Math.ceil((Math.max(0, c.health) / c.max) * 100), ...(c.kind ? [c.kind, c.owner ?? -1] : [])] as CoverSnapshot) } : {}),
+      ...(this.covers.length ? { cv: this.covers.map((c): CoverSnapshot => [c.id, r3(c.pos.x), r3(c.pos.y), r3(c.pos.z), r3(c.yaw), Math.ceil((Math.max(0, c.health) / c.max) * 100), ...(c.owner !== undefined ? [c.kind, c.owner] : c.kind ? [c.kind] : [])] as CoverSnapshot) } : {}),
       ...(this.zones.length ? { zn: this.zones.map((z): ZoneSnapshot => [ZONE_KINDS.indexOf(z.kind), r3(z.pos.x), r3(z.pos.y), r3(z.pos.z), r3(z.kind === 'smoke' ? this.smokeNow(z) : z.radius), Math.round((z.endTick - this.tick) / 6) / 10, zoneMakerCode(z.weapon)]) } : {}),
       sc: this.scenario.delta(),
       np: this.npcSnapshots(),

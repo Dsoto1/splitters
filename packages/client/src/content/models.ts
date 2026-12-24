@@ -618,6 +618,19 @@ function proceduralModel(scene: Scene, path: string): AssetContainer {
     box('crossV2', [0.205, 0.11, 0.04], [0, 0, 0.05], red);
     box('handle', [0.05, 0.03, 0.1], [0, 0.09, 0.05], dark);
   }
+  if (path === 'procedural/foam_cannon') {
+    // The Barrier Foam Cannon's stand-in: a stocked launcher, a wide open muzzle, two tanks under it (barrel along +z).
+    const shell = material('shell', '#d9d6cc');
+    const dark = material('dark', '#2f3338');
+    const orange = material('orange', '#c8742c');
+    const cyan = material('cyan', '#4a9fae');
+    box('body', [0.1, 0.12, 0.44], [0, 0.03, 0], shell);
+    box('muzzle', [0.17, 0.17, 0.12], [0, 0.04, 0.3], dark);
+    box('stock', [0.05, 0.1, 0.2], [0, 0, -0.32], dark);
+    box('grip', [0.04, 0.12, 0.05], [0, -0.08, -0.17], dark);
+    box('tankA', [0.055, 0.09, 0.2], [-0.03, -0.08, 0.1], orange);
+    box('tankB', [0.055, 0.09, 0.2], [0.03, -0.08, 0.1], cyan);
+  }
   return c;
 }
 

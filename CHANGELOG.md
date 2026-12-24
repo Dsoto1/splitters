@@ -8,6 +8,8 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - Fixed: "Sentry up" and "… is full on your team" were shown to every player; now only to the one who built or asked.
+- New weapon: the Barrier Foam Cannon, a map pickup. It fires a glob of foam that swells into a waist-high wall and stops every shot, yours too, until somebody shoots it to pieces.
+- The low walls along the roofs of brick, shop, plaster, hull, glass and neon buildings are solid now: they stop shots and hold a player lying flat, as they always looked. They are open where a ladder, a bridge, a plank or a lift leads onto the roof (Riot Junction, Neon Spire, Maple Court).
 - Fixed: with three or four players on one screen, the lower views sometimes had no health, rounds or frame for the whole match.
 - Big rocks no longer show their dark spots as a repeating pattern (Medium and High).
 - Fixed: on Medium and High, small spots of sun no longer show on the floor inside a closed room, where light slipped through hair cracks at the top of a wall.
@@ -21,6 +23,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in MapMaker, with the levels above hidden, the wall over a window, a door or an arch is drawn with its storey. It vanished with the level above and left a gap up to the ceiling.
 - Fixed: in MapMaker, a click with Select on a wall of a mirrored building shows the wall's card: where it is, its cover, what it is built as, and why it can't be changed there. No card came, and nothing said why.
 - Added: MapMaker's Problems list names a pickup or a player start that lies under the ground, and how deep. A click on the line selects it.
+- St. Jasper's Military Academy: the Sentinel Chapel is built anew, wide and tall: two stair towers with a winding stone stair in each up to the gallery, low aisles beside the nave, great coloured windows, and a hall, two rooms and a cellar behind the altar. The rocket launcher lies in the middle of the nave now.
 - Added: MapMaker's palette has a great chapel in two set pieces: its front, a porch between two towers with a winding stair in each, and one bay to repeat, with pews, a gallery or an altar. Its parts come on their own too: the stair tower, two great coloured windows, a timber truss roof and arched double doors.
 - Fixed: in MapMaker, the preview of a light (or of a set piece or structure with lamps) gives no light once it is put away, as the pointer leaves the map or you take another tool. It went on lighting the place you pointed at last.
 - Fixed: in MapMaker, a building's card says when its ground floor hangs in the air: a room drawn from Level 8 up, or a structure placed on an upper level, with nothing right under it. It said so only of upper floors with their supports off.
