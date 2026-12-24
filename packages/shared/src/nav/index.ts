@@ -13,7 +13,7 @@ import type { Aabb, OBox } from '../sim/scenarioDefs.ts';
 import { simProfile } from '../sim/profile.ts';
 import { hypot } from '../math.ts';
 import { auditNavigation, edgesOf, polyShapes, reachSet, routeComponents, trapExits, type AuditOptions, type FallOptions } from './audit.ts';
-import { PARKOUR_AREA, parkourLinks, type HintJump, type ParkourLink } from './parkour.ts';
+import { overDrops, PARKOUR_AREA, parkourLinks, type HintJump, type ParkourLink } from './parkour.ts';
 import { generateSolo, LOW_AREA, TREAD_CLEARANCE, TREAD_DEPTH, type LowHeadroom, type NavCarve, type NavTread, type SoloIntermediates } from './solo.ts';
 import { windingTreads } from './winding.ts';
 
@@ -34,6 +34,8 @@ export interface DropOptions extends FallOptions {
   blockers?: readonly OBox[];
   /** The map's jump links (bot hints: bots/hints.ts hintJumps): parkour candidates before the computed ones. */
   jumps?: readonly HintJump[];
+  /** The level has roofs with a parapet that stops a body (map/parapets.ts): a way over it off each roof nothing else leads off (overDrops). */
+  parapets?: boolean;
 }
 
 let initPromise: Promise<void> | undefined;
@@ -388,8 +390,10 @@ export class NavWorld {
       const parkour = drops && !drops.noParkour ? parkourLinks(world, drops.physics, drops, drops.gravity ?? 1, linkPairs(world, onMesh), drops.spawns) : [];
       // Ways down off patches that have none (on the mesh already: an edge of the patch, a polygon below).
       const exits = drops ? trapExits(world, drops.physics, drops.spawns, [...onMesh, ...parkour], drops) : [];
-      if (!onMesh.length && !exits.length && !parkour.length) return done(world);
-      const all = [...onMesh, ...parkour.map((l) => ({ start: l.start, end: l.end, area: PARKOUR_AREA })), ...exits];
+      // Off roofs their parapet shuts in: over it and down (a drop with a takeoff, run as the parkour links are).
+      const over = drops?.parapets ? overDrops(world, drops.physics, drops, drops.gravity ?? 1, [...onMesh, ...parkour, ...exits], drops.spawns, !drops.noParkour) : [];
+      if (!onMesh.length && !exits.length && !parkour.length && !over.length) return done(world);
+      const all = [...onMesh, ...[...parkour, ...over].map((l) => ({ start: l.start, end: l.end, area: PARKOUR_AREA })), ...exits];
       const walkOnly = parkour.length ? world.walkOnlyFromMain(drops!.spawns, onMesh) : null;
       const navMesh = withLinks(inter, all);
       world.destroy();
@@ -400,7 +404,7 @@ export class NavWorld {
       }
       built.drops = exits.length;
       built.ledges = ledges;
-      built.setParkour(parkour, walkOnly);
+      built.setParkour([...parkour, ...over], walkOnly);
       return done(built);
     } finally {
       if (relink) freeIntermediates(inter);
