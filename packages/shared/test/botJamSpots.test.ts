@@ -1,6 +1,7 @@
 // JAM-SPOTS (docs/bots/2026-12-24-jam-spots.md): a place where a bot jams again and again is closed to that bot for a
 // while (Iron Tide's parked tank, filling a passage), and one on top of a thing with its way on the floor beneath steps
 // down first (Undergate Transit's generator).
+import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, DEFAULT_RULES, TICK_RATE, initPhysics, loadMap, type MapDocument, type Vec3 } from '../src/index.ts';
 import { Match, initNavigation } from '../src/match.ts';
@@ -86,4 +87,25 @@ describe('a place where a bot jams again and again', () => {
     expect(b.jams.length).toBe(1);
     m.destroy();
   });
+});
+
+describe('a bot on a thing with its way on the floor beneath', () => {
+  // Undergate Transit's generator, 0.8 m before a doorway: from on top its lintel stops a large body, and there is no
+  // room for it between the two. It hopped there for two thirds of the match.
+  const map = () => {
+    const l = loadMap(readFileSync(new URL('../../../maps/undergate_transit.json', import.meta.url), 'utf8'));
+    if (!l.ok) throw new Error('undergate_transit did not load');
+    return l.map;
+  };
+
+  it('steps down where its body fits, and goes on', () => {
+    const off: number[] = [];
+    const { m, bot } = play(map(), { x: -7.41, y: 1.7, z: 44.96 }, 25, 'core.boglurker', (_, b, t) => {
+      if (b.move.grounded && b.move.pos.y < 0.5) off.push(t / TICK_RATE);
+    });
+    expect(bot.look).toBe('core.boglurker');
+    expect(off[0] ?? 99, `stuck ${bot.bot.stuckCount} at ${JSON.stringify(bot.move.pos)}`).toBeLessThan(6);
+    expect(Math.hypot(bot.move.pos.x + 7.41, bot.move.pos.z - 44.96), `stuck ${bot.bot.stuckCount}`).toBeGreaterThan(6);
+    m.destroy();
+  }, 120000);
 });
