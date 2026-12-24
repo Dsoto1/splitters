@@ -31,7 +31,8 @@ simpler bot map than the one a match builds. Every length on this page now comes
 3. **A door from the court into each locker room and a small one from each to the pool,** all 2.0 m wide. The south one to the pool is
    level, the north one is four steps up.
 4. **Upright everywhere.** The hall's steps start earlier and climb only 1 m under the spectators' seats. The largest body used to be
-   stopped there.
+   stopped there. The lower three run from wall to wall, the opening in their middle. Until this evening they ended 1 m before the south
+   wall and the flight looked lopsided; the owner spotted it in a picture.
 5. **A dark edge on every step,** in the lockers' maroon. Without it the white steps behind the street door looked like a flat tiled wall on
    Low, and the hall's speckled ones melt into one surface today.
 6. **2.0 m of deck between the hall's top step and the water,** 1.7 m beside the bunting's post, which stands there today too. Today it is
@@ -90,7 +91,7 @@ second, the place it leaves near (110, 52) is closer to the flag than the new on
 ### Twelve matches of Capture the Flag there
 
 Core-feel's match (`play3.ts`): the game's own rules, 12 against 12, bots dealt per side, seeds 1 to 12, the flag and the seven starts from their
-list. Bots only. **The numbers here are from the copy before the pool's ladder moved; the run on the finished copy is under way and replaces them.**
+list. Bots only. **The numbers here are from the copy before the pool's ladder moved and the hall's steps grew; the run on the finished copy replaces them.**
 
 | | Embers | Tide |
 |---|---|---|
@@ -134,6 +135,8 @@ What I don't like in them, and left:
 - **Both toilets stand in the open, as today;** the north room's is now right beside the steps. A panel beside each would cost 2 blocks. Say so if
   you want them.
 - In the north locker room no skirting runs along the wall to the pool. One more block would give it one.
+- At the south end of the hall's top step the deck's tiled side shows as a small white corner. At the other end the step runs on to the locker
+  room's door, so there is none.
 - In the south one a thin dark line shows just under the ceiling, below the course of brick that covers the old lintel.
 
 ## Measured

@@ -792,6 +792,16 @@ describe("the same row entered from the street (2026-12-24): doors from the cour
     physics.free();
   });
 
+  it('the steps in the hall run from wall to wall, the opening in their middle', () => {
+    const map = after();
+    const physics = new PhysicsWorld([...buildMapGeometry(map), ...propBoxes(map, true), ...blockBoxes(map, true)], mapTerrainMesh(map));
+    const floor = (x: number, z: number) => 2.6 - (physics.raycastWorld({ x, y: 2.6, z }, { x: 0, y: -1, z: 0 }, 4) ?? 9);
+    // The hall is 7 m wide between its walls (z 4.5 to 11.5), the opening to the pool 5 m (z 5.5 to 10.5).
+    for (const [x, y] of [[10.5, 0.25], [10.92, 0.5], [11.34, 0.75]] as const) for (const z of [4.55, 5.4, 8, 10.6, 11.45]) expect(floor(x, z), `the step at ${x}, ${z}`).toBeCloseTo(y, 2);
+    for (const z of [5.55, 8, 10.45]) expect(floor(11.78, z), `the step in the opening at ${z}`).toBeCloseTo(1, 2);
+    physics.free();
+  });
+
   it('a small, a usual and a large body walk every way, both ways, upright', { timeout: 300_000 }, () => {
     const map = after();
     const solid = [...buildMapGeometry(map), ...propBoxes(map, true), ...blockBoxes(map, true)];
