@@ -285,6 +285,9 @@ same places. On this map the held lists already take it from 17.1 to 7.9 m², by
 
 ## 6. Pieces of the Kenney and Quaternius packs on the campus
 
+**Newest, 24 December:** with every list this session has drafted landed (first buildings, chapel, Harlan Pryce, DeVarne, Brennock, Aldergrove, Wexcombe, Lantern Hall), 26 things of four kinds
+are left of the two packs: 14 street lanterns, 6 light posts and 2 cannons, and the mess hall's 4 hanging banners. The count below is the older one, from 22 December.
+
 The owner wants both packs out of the game (2026-12-22; CLAUDE.md, "Content rules"). What stands here stays until an in-house piece
 takes its place; nothing new comes from them. **117 of the 1,705 props the game draws on this map,** 21 kinds, counted on the map as
 played with content provenance on main `8db5f91c5`: 73 placed one by one, 44 inside seven of the building pieces. A body bumps into 99
@@ -296,11 +299,11 @@ vehicles have other models; the packs' files are only their backups.
 | Gravestones: round 20, cross 10, broken 9 | the cemetery, x 135 to 191, z -64 to -27: 29; inside the old parish church: 10 | 39 | none |
 | Street lantern | the streets and walks | 14 | none like it (request 8) |
 | Light post | along the east side, x 183 to 198 | 6 | none |
-| Shower | the washrooms of Wexcombe and Aldergrove, the pool wing | 12 | none |
+| Shower | the washrooms of Aldergrove and DeVarne, the pool wing | 12 | `kit.sport.fittings`, `showers` (two stalls side by side): `draft-old-showers.json` puts six of them in the old ones' places (24 December, held for the owner) |
 | Toilet | Aldergrove, the gym, the pool wing | 8 | none |
 | Tall houseplant | the dorms' entries and corner rooms | 6 | none |
 | Single bed | a house south of the campus | 5 | double and bunk beds only |
-| Hanging banner | the mess hall | 4 | none |
+| Hanging banner | the mess hall | 4 | **`kit.wall.banner`** (24 December, `patches/wall-banner.patch`, not on main yet): the old one's size, origin and front, 1.55 × 2.5 × 0.144 m, cloth in folds on a pole, purple and white, deep red or undyed linen, no crest, no letters; stops nothing, as the old one. The alias is lane A's |
 | Cannon with its balls | the drill field and the chapel's lawn | 2 + 2 | none |
 | Obelisk | the cemetery | 2 | none |
 | Armchair | Aldergrove's corner rooms | 4 | `kit.sofa.armchair`, smaller |
