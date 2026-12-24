@@ -61,3 +61,9 @@ All 90 maps, 57,105 of 62,220 walkable places, 16 directions, four distances fro
 | frost_basin | 43 | 1 | 0 | 1 |
 | ironworks | 51 | 1 | 0 | 0 |
 | shingle_point | 390 | 1 | 0 | 0 |
+
+## The bots' card (368 matches, 75 maps, seeds 1 and 2; 10:58 UTC 12-24)
+
+- **New code: every one of the 20 limits held.** The same 368 were then played on main's `movement.ts` (6dcd0faf2), nothing else changed.
+- **302 of the 368 agree in kills, deaths, weapons, objectives, coverage and failed ways; 66 matches on 27 maps differ.** One climb that now succeeds sends a match down another path, so single matches move either way.
+- **Over all of them nothing leans:** stuck a bot-minute CTF 1.40 -> 1.39, King of the Hill 1.64 -> 1.64, Team Deathmatch 1.06 -> 1.03; idle out of a fight 4.8 -> 4.7, 5.2 -> 5.2, 7.4 -> 7.4 %; kills a minute 36.3 -> 36.3, 43.0 -> 43.1, 25.0 -> 24.9; the hill held 67.5 -> 66.9 %. Fort Wars' cover in fights reads 20.2 -> 13.0 %, from only 4 matches with 1.8 kills a minute: too few to say anything.
