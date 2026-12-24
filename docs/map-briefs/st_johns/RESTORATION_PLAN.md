@@ -74,24 +74,25 @@ Every hall gives back at least what it adds: solid blocks (3,093 of 3,000), prop
 - **Look from:** `ref/n2-devarne-north`, `ref/n5-gate-tower`, `ref/n1-corner-court`, `around/devarne-*`,
   `inside/devarne-*`.
 
-**Drafted on a scratch copy (2026-12-22), not applied** (`pictures/devarne-draft.jpg`). What today's MapMaker can
-already do:
+**Drafted fully furnished (2026-12-24), not applied: `draft-devarne-rooms.json`, 14 steps, one change** (`CAPACITY.md`). The rooms are
+choices of the hall bays now: thirteen offices, each with a purpose of its own (registrar, commandant, records, meeting, waiting,
+duty), paintings in six halls, the sixteen cadets' rooms complete. The 14 bays go from 342 solid blocks to 266 and from 150 props to
+197. The owner's word for it (24 December, 00:50 UTC): every room one can walk into looks equipped for its purpose, and today's interior is
+replaced only by a finished one, in a single change; an empty hall never lands.
+
+**Older drafts on a scratch copy (2026-12-22), not applied** (`pictures/devarne-draft.jpg`):
 
 - **`draft-devarne-shell.json`, 14 steps:** empties the 14 hall bays. Partitions, office fronts, furniture and ceiling
   lights go; walls, windows, roof, turrets and all the stairs stay. It frees 342 solid blocks, 150 props, 14 lights and
   3 prop models, so the whole map falls from 3,092 solid blocks to 2,750, under its limit of 3,000. Every route holds,
-  with no traps for bots. **It lands only together with the fit-outs,** or DeVarne stands empty.
+  with no traps for bots. **For copies only: it never lands** (the furnished list above changes the bays where they stand).
 - **`draft-devarne-court.json`, 21 steps:** the walk along the court front in brick, ending at the terrace; the cobbled
   walk whole across the lawn; two lamps beside the way into the gate tower, lit at night. It needs lane A's new steps
   (request 18), not the fit-outs, so it can land before the hall's rebuild.
 
-What the draft showed about the fit-outs:
-
-- **They have to bring the hall's walls.** The Build tool draws walls on 4 m lines only, and the walls of these halls
-  stand 1.35 m to either side of one. So partitions and office fronts belong in the fit-out, not in the shell.
-- **An office bay may use 20 solid blocks; today it uses 34, or 27 with the display hall.** With 20, and the cadet rooms
-  and the entry bays as they are, the map ends just under its limit. It works if the office's posts, sills, caps and rails
-  are drawn only, as the trim of a style already is: 15 of the 34 are that thin.
+What the older draft showed about room fit-outs, should they come: **they have to bring the hall's walls.** The Build tool draws walls
+on 4 m lines only, and the walls of these halls stand 1.35 m to either side of one. (Its second finding, 20 solid blocks an office
+bay, is overtaken: the furnished offices keep their bays' walls and take no block more than today's.)
 
 Still missing for the rest of this hall's list: requests 16 (the small office things), 20 (groups and fit-outs) and 22 (a bay
 with one closed side, behind the gate tower). The paired windows (request 4) are there now, for the roof stair's end; the other
@@ -113,8 +114,12 @@ bays of the north front take theirs with the rebuild.
 - **Look from:** `ref/p16-pryce-lawn`, `ref/p18-pryce-angle`, `around/pryce-*`, `inside/pryce-*`,
   `close/x33-pryce-arch`.
 
-**Drafted on a scratch copy (2026-12-22), not applied** (`pictures/pryce-draft.jpg`). What today's MapMaker can
-already do:
+**Drafted with a new middle (2026-12-23), not applied: `draft-pryce-hall.json`** (`HALL_PIECES.md`). One set piece holds the whole
+middle: the round arch, the band of small windows, the bay window, straight stairs, the officers' homes, offices and washrooms; with
+it the low west wing and windows on both blank ends. The owner approved the look as pictured on 24 December, 00:40 UTC; its placement is
+a decision of its own.
+
+**Older drafts on a scratch copy (2026-12-22), which it replaces** (`pictures/pryce-draft.jpg`):
 
 - **`draft-pryce-officers.json`, 74 steps:** the officers' floor in the middle of the hall, on all three floors. Of the
   four cadet rooms by the stair one becomes a washroom, one a shower room, and two together an office, so 48 of the 60
@@ -139,14 +144,13 @@ What the draft showed about the fit-outs:
 - **On the ground floor, set Z before Height.** Typed the other way round, a prop sinks 3 cm into the floor
   (MAPMAKER_REQUESTS.md, "Found while drafting").
 
-Still missing for the rest of this hall's list: request 11 (the arch in the middle of the front, the band of small windows,
-the wide bay window) and the cadet room, washroom and office fit-outs (20).
+Request 11 (the arch in the middle of the front, the band of small windows, the wide bay window) is answered by the new middle's own pieces.
 
 ### The Sentinel Chapel
 
-**Drafted on a scratch copy on 2026-12-23** (`draft-chapel.json`, 212 steps; `pictures/chapel-2-front.jpg`,
-`chapel-2-outside.jpg`, `chapel-2-inside.jpg`; the first version: `chapel-draft-*.jpg`). Not on the map: it waits for the
-owner's yes and for lane A's look at the changes to its seven new pieces (`CHAPEL_PIECES.md`). Section 11 says what stands in it and what was checked. The plan it follows:
+**Step 20** (`steps-20-chapel.json`, 212 steps; `pictures/chapel-2-front.jpg`, `chapel-2-outside.jpg`, `chapel-2-inside.jpg`; the first
+version: `chapel-draft-*.jpg`), approved by the owner as pictured on 23 December. Its seven pieces are on main since 24 December
+(`9f8429ea4`, `CHAPEL_PIECES.md`); the map step lands by itself. Section 11 says what stands in it and what was checked. The plan it follows:
 
 - **Keep:** place, the west front with its two turrets, the way in round each side, both spirals, the gallery, the
   organ, the altar, the back rooms and basement, every door.
@@ -335,15 +339,14 @@ The campus was finished on 2 December. These came after it, and each has a place
 6. The unit tests that read this map, `pnpm prepush`, and the browser flows CI picks.
 7. Performance comparisons keep the map revision they started on (blob `380aa6d3161b`).
 
-## 11. The Sentinel Chapel, as drafted (2026-12-23)
+## 11. The Sentinel Chapel (step 20)
 
 **Approved by the owner as pictured, both winding stairs in fieldstone included** (recorded in the oversight list on 23 December
-2026, 20:40 UTC). Not on the map yet. Lane A's cure for turned openings is on main (23 December, 22:16 UTC). Still open, in this
-order: the seven pieces land on their own; the 212 steps are run once more in MapMaker in a browser, the walks and a phone's cost are measured again; then the
-map lands by itself. Only the owner publishes.
+2026, 20:40 UTC). Its seven pieces are on main (24 December, 01:09 UTC, `9f8429ea4`); the map is step 20 of the campus,
+`steps-20-chapel.json`, 212 MapMaker steps, and lands by itself. Only the owner publishes. What was measured on main's own map is in
+`CHAPEL_PIECES.md`.
 
-Tried on a scratch copy only. `draft-chapel.json` holds the 212 MapMaker steps, `CHAPEL_PIECES.md` the seven pieces it needs.
-This is the final draft, the third version; what changed since the first is at the end of this section.
+This is the final version, the third; what changed since the first is at the end of this section.
 
 **What stands there.** The nave is three cells wide (24 m) with an aisle of one cell (8 m) on either side, five bays long.
 

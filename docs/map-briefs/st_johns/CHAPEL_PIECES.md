@@ -1,12 +1,10 @@
 # New pieces for a wide chapel: what they are, for lane A's review
 
 23 December 2026, final version. Written by the campus session. **The owner approved the chapel as pictured, both winding stairs
-in fieldstone included** (recorded in the oversight list, 23 December, 20:40 UTC). **Nothing of this is in the game yet:** lane A's
-cure for turned openings is on main (`3d618377f`, 23 December, 22:16 UTC); these pieces are joined to it with the coverage map
-(commit `3ef8e8dd3`) and land next, on their own; then the map. `patches/chapel-pieces.patch` holds their
-sources and tests (it applies to main `e9ebcaad6`, `b65b78b92`, `f97425a37` and `d776f57f8`), `patches/chapel-pieces-changes.diff` only what changed
-since the version lane A said yes to; after applying the patch, `pnpm content:rebuild` makes the
-models, the tables and the locks again. Requests 13 (tall windows with stepped buttresses) and 14 (chapel lamps, flags,
+in fieldstone included** (recorded in the oversight list, 23 December, 20:40 UTC). **The seven pieces are on main since 24 December,
+01:09 UTC (`9f8429ea4`),** the code exactly as joined in `3ef8e8dd3`; the map itself is step 20, `steps-20-chapel.json`, and lands by
+itself ("On main's own map", below). `patches/chapel-pieces.patch` and `patches/chapel-pieces-changes.diff` are the way there and no
+longer needed. Requests 13 (tall windows with stepped buttresses) and 14 (chapel lamps, flags,
 hymn boards) of `MAPMAKER_REQUESTS.md` are what they answer. They need no map format number and no change in the engine
 (beside them stands one shared fault with a patch of its own, below), and every piece works on any map. All of it is our
 own work: nothing of Kenney's or Quaternius', no downloaded model or picture.
@@ -134,7 +132,8 @@ Nothing glows, flickers or moves. The chandelier is the one the game has, with i
   the altar and every room behind it. The navigation audit finds no trap.
 - **Players' own bodies, small, standard and large, by the game's own movement:**
   - 1,440 walks between 16 places (forecourt, entrance, nave, both aisles, both towers, landing, gallery, altar, the rooms
-    behind it, the office below), walking and running: every one arrives.
+    behind it, the office below), walking and running: every one arrives. (On main's own map 1,434 do; six of the small
+    size stop on one stair tread: "On main's own map", below.)
   - 216 bodies moving at random for half a minute each, set down all over the chapel, and 168 more set down on its roofs
     (72 of them after the last change there): asked 2,590 times in all whether they can still walk out, every one can,
     and none falls out of the world.
@@ -167,9 +166,34 @@ Pictures: `pictures/chapel-2-front.jpg` (today, the first draft, now), `chapel-2
 `chapel-2-below-low-night.jpg` (the stair down and the room below; the front and the nave on Low at noon and on High at
 22:00), `chapel-2-turret-stair.jpg` and `chapel-2-turret-stones.jpg`.
 
-## After the approval: the map step tried on the joined commit
+## On main's own map: step 20
 
-24 December, on `3ef8e8dd3` (the pieces joined to main), a copy of main's map and the list `draft-chapel.json`:
+24 December, on main `9f8429ea4`, with its own pieces and its own map; the list is `steps-20-chapel.json`:
+
+| Tried | Result |
+|---|---|
+| The 212 steps, headless and in MapMaker in a browser | all 212 taken both ways; in the browser 203 by mouse and keyboard, 9 as the page's own command where it has no control for the detail. No page error. Both results equal the approved draft in every section: 1,097 entities, 108 placed pieces, 34 paths, the ground; as played 5,087 things and 255 tiles. The headless result carries the approved draft's own content hash |
+| `validate-map` | OK, no issue |
+| `nav-audit` | 0 traps; 4,511 polygons, 58 drop links |
+| Every way from every start to every flag, hill, pickup and turret | 1,888 of 1,888 found, 0.51 m longer in the mean; 110 more than 5 m longer, 78 more than 5 m shorter. The longest is 57.5 m longer (to the rocket launcher, which lies in the nave now). Flag to flag 257.73 m both ways |
+| The unit tests that read the map (92 files) | 1,652 green |
+| Solid blocks, props, kinds, lights | 2,995 · 1,494 · 120 · 191 (3,074 · 1,464 · 120 · 171 before) |
+| MapMaker's own time gate, today's map and this one in turn, three runs each, nothing else running | all six within the limits. An edit of a building with its copies: 94, 96, 104 ms today, 88, 104, 145 ms with the chapel (limit 600). Test ready after 4.0 to 4.3 s, and 4.1 to 4.7 s (limit 10) |
+| Each edit of the 212 steps, from the command until it is drawn | three rounds of 671 edits, alone: 177 to 193 ms in the middle, nine of ten under 340. **16 take more than 600 ms:** a whole piece of a building put in or taken out, or a point of a walk moved; the longest single one 1.36 s. The chapel isn't the cause: the same 20 edits on both maps, three rounds, give 0.70 s today and 0.75 with the chapel for a hall bay taken out, 0.77 and 0.77 for one put in, 0.88 and 0.83 for a walk's point, 0.20 and 0.21 for a pickup. (The gate's limit is for the editor's own work on an edit, not for the picture after it) |
+| A phone's cost (Low, 844 x 390, the same fifteen places) | 189 to 194 draws in the mean, 0.70 to 0.73 million triangles (+3 % each); at the five places in and before the chapel 239 to 250 draws, elsewhere the same (118); the most anywhere 351 to 363. Pictures in memory 448 to 444 MB, the page's own memory about 740 to 785 MB. Measured in software, one run each; the counts are exact, the page memory swings |
+
+**Up both winding stairs.** One real bot at a time, in the three sizes, went up and down each stair 48 times out of 48. Then bodies
+walked blind, straight along the bots' route, between 16 places (the forecourt, the entrance, under the gallery, both aisles, the
+front pews, the altar, both rooms at the back, the lawn to the south, the landing, three places on the gallery, the hall behind the altar, the
+cellar): the middle and the large size arrive 480 times of 480, **the small one 474 of 480.** The six stop on the north
+stair's last tread but one, at a slow walk, where the route comes in a little slanted. The stair is the same as in the approved
+draft; it does no worse than the Spiral Stair the map has today, where 13 to 20 of 1,000 such tries stand still for half a second on the
+last treads (on the new stairs 0 to 18, by size); a turn of the head frees a player, and the real bots get over it. The cause is the step
+rule of the body (`packages/shared/src/sim/physics.ts`: a step up needs 15 cm of tread): a note for lane A, not a fault of the chapel.
+
+## Before that: the same steps on the joined commit
+
+24 December, on `3ef8e8dd3` (the pieces joined to main), a copy of main's map and the same list:
 
 | Tried | Result |
 |---|---|
@@ -180,7 +204,7 @@ Pictures: `pictures/chapel-2-front.jpg` (today, the first draft, now), `chapel-2
 | Up to the upper seats, on both sides alike | porch to the stair's foot 10 m, up to the landing 14 m, landing to the seats 10.5 m |
 | A phone (Low, 844 × 390, drawn in software; the counts are exact, the speed isn't measured) | the west front 304 → 314 draws, 1.07 → 1.13 million triangles; the nave from its door 228 → 252 draws; the gallery 236 → 253; the nave from the altar 163 → 155. Pictures in memory 448 → 444 MB. The page's memory about 735 → 757 MB |
 
-The times of single edits were taken on a loaded machine and say nothing about the 600 ms rule; that is measured again, alone.
+The times of single edits were taken on a loaded machine there and say nothing about the 600 ms rule; the table above has them taken alone.
 
 ## A shared fault these two set pieces are the first to meet
 
@@ -209,7 +233,7 @@ one face of a wall alone show that trim on the other face after half a turn. Bot
 
 ## Two things found on the way, for the stairs you have
 
-(None of the draft's own stairs stands at a bad place: it places two Stair Turrets, in step 37 of `draft-chapel.json`,
+(None of the draft's own stairs stands at a bad place: it places two Stair Turrets, in step 37 of `steps-20-chapel.json`,
 and one straight stair, in step 50; no Spiral Stair.)
 
 1. **A spiral's steps must stay clear of the shaft's wall.** With the wall's inner face at 3.15 m, a stair of radius 3.05

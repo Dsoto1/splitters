@@ -15,12 +15,14 @@ Game pictures, today on the left, the draft on the right, the same camera and th
 ## What it is
 
 Nine buildings and a belfry made with MapMaker's own Build tool, at the old ones' places and in their footprints. **No new
-piece, no new model, no map format number.** Two lists, run on the map as it will be with the new chapel on it:
+piece, no new model, no map format number.** One list, `draft-old-buildings.json` (559 steps, `SEED=31`), run on the map as it will be with
+the new chapel on it: it takes the old boxes and their things away, builds the new ones and furnishes them.
 
-| List | What it does |
-|---|---|
-| `draft-old-buildings.json` (559 steps, `SEED=31`) | takes the old boxes and their things away, builds the new ones, furnishes them |
-| `draft-old-buildings-room.json` (56 steps, `SEED=41`) | hides 96 partitions that stand twice in the halls and 13 blocks nobody can see: the room the houses need under the limit of 3,000 solid blocks. Nothing visible changes |
+**By themselves these buildings don't fit.** They bring 105 solid blocks more than they free, so the map with the chapel and them
+has 3,100, a hundred over its limit. The room comes from lighter cadet rooms in the halls, with nothing taken away
+(`draft-capacity.json`, `CAPACITY.md`); that list lands before this one or together with it. An earlier version of this page made
+the room by hiding 96 partitions that stand twice and 13 blocks "nobody can see". Both were wrong and are gone: a wall less changes
+what a bullet through it does (the held list A8), and seven of the 13 blocks can be seen after all.
 
 | Building | Was | Now | Blocks that go / come |
 |---|---|---|---|
@@ -52,18 +54,18 @@ another one, it is one list less and one list more.
 
 ## What it costs
 
-Counted on the finished map, all lists run one after the other on one copy (24 December); the last column but one adds Harlan
-Pryce's new middle (`HALL_PIECES.md`), a review of its own:
+Counted on the finished map, the lists run one after the other on one copy, every partition standing (24 December). What follows
+after it, Harlan Pryce and DeVarne, is counted in `CAPACITY.md`:
 
-| | Today | With the chapel | With these buildings | And Harlan Pryce | Limit |
+| | Today | With the chapel | With these buildings | And the lighter cadet rooms | Limit |
 |---|---|---|---|---|---|
-| Solid blocks | 3,074 | 2,995 | **2,991** | 2,988 | 3,000 |
-| Props | 1,464 | 1,494 | **1,498** | 1,499 | 1,500 |
-| Kinds of props | 120 | 120 | **118** | 115 | 120 |
-| Draws, MapMaker's estimate | 131 | 131 | **129** | 126 | 136 |
-| Lights | 171 | 191 | **208** | 214 | 256 |
-| Tiles | 265 | 255 | **255** | 250 | 1,500 |
-| Size of the file | 545 KB | 631 KB | **777 KB** | 794 KB | 3 MB |
+| Solid blocks | 3,074 | 2,995 | **3,100** | **2,815** | 3,000 |
+| Props | 1,464 | 1,494 | **1,498** | **1,258** | 1,500 |
+| Kinds of props | 120 | 120 | **118** | **119** | 120 |
+| Draws, MapMaker's estimate | 131 | 131 | **129** | **130** | 136 |
+| Lights | 171 | 191 | **208** | **208** | 256 |
+| Tiles | 265 | 255 | **255** | **255** | 1,500 |
+| Size of the file | 545 KB | 631 KB | **774 KB** | **775 KB** | 3 MB |
 
 ### On a phone
 
@@ -82,7 +84,10 @@ wall. The most in these fifteen views are 390 draws (351 today). Pictures in mem
 
 ## What was checked, on a copy
 
-Everything below is measured on the map with the chapel, these buildings and the hidden blocks, in that order.
+The table was measured on the map with the chapel, these buildings and the 96 + 13 blocks that were still hidden then; all of them lie inside
+the halls, none in or at these buildings. **Once more with nothing hidden,** on the copy with every list on it (the lighter cadet rooms, Harlan
+Pryce, DeVarne; `CAPACITY.md`): all 1,888 ways are found, 0.18 m shorter in the mean than with the chapel alone, flag to flag 257.73 m both ways.
+**Still to be repeated there** before the placement review: the start near the windows, and a phone's cost.
 
 | Check | Result |
 |---|---|
@@ -114,13 +119,14 @@ nobody sees. Whoever arrives anywhere also has three seconds in which nobody can
 
 ## What must come first
 
-1. The chapel's pieces and the chapel's own map step: these lists run on top of it.
-2. Four small step kinds for the list runner (`patches/building-steps.patch`: name a building, dress it, set its height, set how
+1. The chapel's own map step (its pieces are on main): this list runs on top of it.
+2. Room: the lighter cadet rooms (`CAPACITY.md`; lane A reads their pieces).
+3. Four small step kinds for the list runner (`patches/building-steps.patch`: name a building, dress it, set its height, set how
    the lawn meets it). MapMaker's page has all four as fields already, only the lists could not say them. Lane A's. The patch refuses what
    the page's card could not do either; its test cases are one clean list of 18 steps, saved and opened again, and 29 steps that must be
    refused with the map untouched (`packages/shared/test/fixtures/steps/building-card.json` and `building-card-refused.json` in the patch).
-3. The review of the placement and of what changes in play. (The look is approved.)
-4. Then as with the chapel: the lists step by step in the browser's MapMaker, the fixtures, matched pictures before and after,
+4. The review of the placement and of what changes in play. (The look is approved.)
+5. Then as with the chapel: the list step by step in the browser's MapMaker, the fixtures, matched pictures before and after,
    and a landing of its own.
 
 ## Known, and left as it is

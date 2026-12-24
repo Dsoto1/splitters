@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- St. Jasper's Military Academy: the Sentinel Chapel is built anew. A stone tower stands on either side of its entrance, each with a winding stair up to the upper seats; between them you come into a higher, wider nave with five tall coloured windows a side, a timber roof and low aisles behind arches. Behind the altar are a room, an office and the stair down.
 - Fixed: with three or four players on one screen, the lower views sometimes had no health, rounds or frame for the whole match.
 - Big rocks no longer show their dark spots as a repeating pattern (Medium and High).
 - Fixed: on Medium and High, small spots of sun no longer show on the floor inside a closed room, where light slipped through hair cracks at the top of a wall.
