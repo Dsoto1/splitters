@@ -10138,6 +10138,7 @@ export class Match {
           climb: JUMP_CLEARS + MANTLE.reachAir,
           inside: (p) => this.insideBounds(p),
           main: (p) => this.onNavmesh(p) && !this.nav.stranded(p),
+          navNear: (p, half) => this.nav.nearestPoly(p, half) !== null,
           mainBetween: (low, high) => this.nav.mainBetween(low, high),
           ladders: this.ladders,
           pads: this.pads,
@@ -10244,12 +10245,12 @@ export class Match {
         c.outsideTicks = 0;
         continue;
       }
-      // (Not known yet: the count waits for the answer.)
-      if (stands === null) continue;
       const was = c.outsideTicks ?? 0;
       const now = was + OUT_OF_BOUNDS.every;
-      c.outsideTicks = now;
       const warnAt = OUT_OF_BOUNDS.warn * TICK_RATE;
+      // (Not known yet: counted up to the warning, which waits for the answer.)
+      if (stands === null && now >= warnAt) continue;
+      c.outsideTicks = now;
       const backAt = OUT_OF_BOUNDS.back * TICK_RATE;
       if (was < warnAt && now >= warnAt && c.kind === 'human') {
         this.pendingEvents.push({ e: 'msg', text: `Outside the play area: back in ${Math.round(OUT_OF_BOUNDS.back - OUT_OF_BOUNDS.warn)} s, or you'll be returned`, secs: 3, s: c.slot });

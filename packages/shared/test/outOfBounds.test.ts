@@ -380,17 +380,37 @@ describe('the unseen floor under a map', () => {
     match.destroy();
   });
 
-  it('Riot Junction, the largest floor of all: the first one down there is back as soon as elsewhere', () => {
+  it('Riot Junction, the largest floor of all: the first one down there is back within ten seconds', () => {
     const match = new Match(map('riot_junction'), DEFAULT_RULES['core.tdm']);
     const me = match.addHuman('me')!;
     match.step();
     me.move = { pos: { x: -4, y: -4, z: 202 }, velY: 0, grounded: true };
     let back = 0;
-    // (It was 38 s: the search for a way up went over the whole empty floor step by step.)
-    for (let i = 1; i <= (OUT_OF_BOUNDS.back + 3) * TICK_RATE && !back; i++) {
+    // (The search for a way up alone took 38 s when it went over the whole empty floor step by step.)
+    for (let i = 1; i <= 10 * TICK_RATE && !back; i++) {
       match.step();
       if (me.move.pos.y > -2.5) back = i / TICK_RATE;
     }
+    expect(back).toBeGreaterThan(OUT_OF_BOUNDS.back - 1);
+    match.destroy();
+  });
+
+  it('Iron Compound: whoever keeps walking along the outside of its wall is put back as well', () => {
+    const match = new Match(map('iron_compound'), DEFAULT_RULES['core.tdm']);
+    const me = match.addHuman('me')!;
+    match.step();
+    me.move = { pos: { x: -12.42, y: 0, z: -34 }, velY: 0, grounded: true };
+    let [back, walked] = [0, 0];
+    for (let i = 1; i <= 10 * TICK_RATE && !back; i++) {
+      const was = me.move.pos;
+      match.queueInputs(me.slot, [{ seq: i, forward: 1, right: 0, yaw: 0, pitch: 0, buttons: BUTTON_CROUCH }]);
+      match.step();
+      const d = Math.hypot(me.move.pos.x - was.x, me.move.pos.z - was.z);
+      if (d > 1) back = i / TICK_RATE;
+      else walked += d;
+    }
+    // (Each half metre along a wall was a new place to look at, one of the steps round it being inside the wall: the count stood still.)
+    expect(walked).toBeGreaterThan(8);
     expect(back).toBeGreaterThan(OUT_OF_BOUNDS.back - 1);
     match.destroy();
   });
