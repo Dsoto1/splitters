@@ -10,6 +10,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 
 ## Claim (2026-12-24 01:37 UTC, lane B's lead for the perf session): STORY-RIDE, then STORY-RETURN, then STORY-SEATS (owner, 01:14 UTC 12-24; QUEUE, In flight)
 - STORY-RIDE and STORY-SEATS write no game code (docs/ancient-suns/, scripts beside it). STORY-RETURN: `wip/story-return` from main, `packages/client/src/main.ts` (`storyRun`, the `onExit` of a local match, `showMenu`), `game/afterMatch.ts`, `game/session.ts` (`afterActions` only), `frontend/frontEnd.ts` (`show()` and `openStory()` only), `frontend/storyScreen.ts`, `packages/client/test/afterMatch.test.ts`, `storyFlow` in `e2e/run.mjs`, docs/CAMPAIGN.md, docs/UI.md; for the result line and the buttons on a phone (lead, 03:29 UTC) also `game/progressScreen.ts` and the card's own rules in `style.css` (`#match-progress`). No map file, no map format number, no hub file.
+- Perf session, 05:54 UTC 24 Dec: the ride's page is docs/ancient-suns/2026-12-24-one-mission.md (a second win still being played); STORY-RETURN's pictures are in docs/ancient-suns/2026-12-24-story-return/, `wip/story-return` 6c4e0eb7d.
 
 ## Claim (2026-12-24 04:47 UTC, lane B's lead for the perf session): CAREER-LAST-KNOWN (QUEUE, Bugs)
 - `packages/client/src/careerStats.ts` and its tests, docs/SAVE_INTEGRITY.md. Branch from main, after STORY-RETURN's pictures. No hub file, no map format number.
