@@ -1,0 +1,16 @@
+{
+ "steps": [
+  {"op": "hide", "what": "DeVarne, the court's way in: the bright office panel in the passage out", "find": {"piece": "setpiece.gate_tower_front", "at": [4, -6, 0]}, "parts": [106]},
+  {"op": "place", "what": "and a warm bulb on its cord", "pick": "scenario:light:bulb", "x": 34.9, "z": -48, "pos": [34.6, 3.05, -48], "fields": {"Brightness": 0.9, "Reach": 8, "Colour": "#ffd9a0"}},
+  {"op": "place", "what": "a double door set deep in the arch, as in the owner's picture: the right leaf", "pick": "prop:kit.door.oak_slim_open_pair", "x": 33.37, "z": -48.75, "pos": [33.37, 0, -48.75], "facing": 90, "rowSelects": {"Variant": 3}},
+  {"op": "place", "what": "the left leaf", "pick": "prop:kit.door.oak_slim_open_pair_left", "x": 33.37, "z": -47.25, "pos": [33.37, 0, -47.25], "facing": 90, "rowSelects": {"Variant": 3}},
+  {"op": "place", "what": "its frame: a post either side", "pick": "scenario:block:solid", "x": 32.7, "z": -49.6, "pos": [32.7, 0, -49.6], "facing": 0, "fields": {"Width": 0.2, "Thickness": 2.6, "Depth": 0.2}, "rowSelects": {"Material": "core.oak_beam"}},
+  {"op": "place", "pick": "scenario:block:solid", "x": 32.7, "z": -46.4, "pos": [32.7, 0, -46.4], "facing": 0, "fields": {"Width": 0.2, "Thickness": 2.6, "Depth": 0.2}, "rowSelects": {"Material": "core.oak_beam"}},
+  {"op": "place", "what": "the beam over the doors", "pick": "scenario:block:solid", "x": 32.7, "z": -48, "pos": [32.7, 2.59, -48], "facing": 0, "fields": {"Width": 0.2, "Thickness": 0.14, "Depth": 3.4}, "rowSelects": {"Material": "core.oak_beam"}},
+  {"op": "place", "what": "and a window over it, up into the arch", "pick": "scenario:block:solid", "x": 32.7, "z": -48, "pos": [32.7, 2.73, -48], "facing": 0, "fields": {"Width": 0.1, "Thickness": 0.97, "Depth": 0.08}, "rowSelects": {"Material": "core.oak_beam"}},
+  {"op": "place", "pick": "scenario:block:solid", "x": 32.7, "z": -48.75, "pos": [32.7, 2.73, -48.75], "facing": 0, "fields": {"Width": 0.1, "Thickness": 0.97, "Depth": 0.06}, "rowSelects": {"Material": "core.oak_beam"}},
+  {"op": "place", "pick": "scenario:block:solid", "x": 32.7, "z": -47.25, "pos": [32.7, 2.73, -47.25], "facing": 0, "fields": {"Width": 0.1, "Thickness": 0.97, "Depth": 0.06}, "rowSelects": {"Material": "core.oak_beam"}},
+  {"op": "place", "pick": "scenario:block:glass", "x": 32.7, "z": -48, "pos": [32.7, 2.73, -48], "facing": 0, "fields": {"Width": 0.05, "Thickness": 0.97, "Depth": 3.4}},
+  {"op": "place", "what": "the landing's floor in the court's paving, its white stone left as a border at the two stairs", "pick": "scenario:block:solid", "x": 34.16, "z": -48, "pos": [34.16, 3.92, -48], "facing": 0, "fields": {"Width": 3.62, "Thickness": 0.1, "Depth": 5.3}, "rowSelects": {"Material": "core.road_setts"}}
+ ]
+}

@@ -1,0 +1,327 @@
+{
+  "$comment": "Marchbank gym, on the team's common copy (4-base.json): the front's 22 stone parts in two pale stones, not marble. No block, prop or light.",
+  "steps": [
+    {
+      "op": "paint",
+      "what": "Gym: the round tower wears polished marble; pale rough stone in courses instead, as in the owner's picture",
+      "find": {
+        "piece": "setpiece.gym_front",
+        "at": [
+          14,
+          1,
+          0
+        ]
+      },
+      "part": 5,
+      "scope": "part",
+      "material": "core.pbr_rough_sandstone",
+      "tint": "#d6dff8"
+    },
+    {
+      "op": "paint",
+      "find": {
+        "piece": "setpiece.gym_front",
+        "at": [
+          14,
+          1,
+          0
+        ]
+      },
+      "part": 6,
+      "scope": "part",
+      "material": "core.pbr_rough_sandstone",
+      "tint": "#d6dff8"
+    },
+    {
+      "op": "paint",
+      "find": {
+        "piece": "setpiece.gym_front",
+        "at": [
+          14,
+          1,
+          0
+        ]
+      },
+      "part": 7,
+      "scope": "part",
+      "material": "core.pbr_rough_sandstone",
+      "tint": "#d6dff8"
+    },
+    {
+      "op": "paint",
+      "find": {
+        "piece": "setpiece.gym_front",
+        "at": [
+          14,
+          1,
+          0
+        ]
+      },
+      "part": 8,
+      "scope": "part",
+      "material": "core.pbr_rough_sandstone",
+      "tint": "#d6dff8"
+    },
+    {
+      "op": "paint",
+      "find": {
+        "piece": "setpiece.gym_front",
+        "at": [
+          14,
+          1,
+          0
+        ]
+      },
+      "part": 9,
+      "scope": "part",
+      "material": "core.pbr_rough_sandstone",
+      "tint": "#d6dff8"
+    },
+    {
+      "op": "paint",
+      "find": {
+        "piece": "setpiece.gym_front",
+        "at": [
+          14,
+          1,
+          0
+        ]
+      },
+      "part": 10,
+      "scope": "part",
+      "material": "core.pbr_rough_sandstone",
+      "tint": "#d6dff8"
+    },
+    {
+      "op": "paint",
+      "find": {
+        "piece": "setpiece.gym_front",
+        "at": [
+          14,
+          1,
+          0
+        ]
+      },
+      "part": 11,
+      "scope": "part",
+      "material": "core.pbr_rough_sandstone",
+      "tint": "#d6dff8"
+    },
+    {
+      "op": "paint",
+      "find": {
+        "piece": "setpiece.gym_front",
+        "at": [
+          14,
+          1,
+          0
+        ]
+      },
+      "part": 12,
+      "scope": "part",
+      "material": "core.pbr_rough_sandstone",
+      "tint": "#d6dff8"
+    },
+    {
+      "op": "paint",
+      "what": "and the entrance bay in the same stone",
+      "find": {
+        "piece": "setpiece.gym_front",
+        "at": [
+          14,
+          1,
+          0
+        ]
+      },
+      "part": 30,
+      "scope": "part",
+      "material": "core.pbr_rough_sandstone",
+      "tint": "#d6dff8"
+    },
+    {
+      "op": "paint",
+      "find": {
+        "piece": "setpiece.gym_front",
+        "at": [
+          14,
+          1,
+          0
+        ]
+      },
+      "part": 31,
+      "scope": "part",
+      "material": "core.pbr_rough_sandstone",
+      "tint": "#d6dff8"
+    },
+    {
+      "op": "paint",
+      "find": {
+        "piece": "setpiece.gym_front",
+        "at": [
+          14,
+          1,
+          0
+        ]
+      },
+      "part": 32,
+      "scope": "part",
+      "material": "core.pbr_rough_sandstone",
+      "tint": "#d6dff8"
+    },
+    {
+      "op": "paint",
+      "what": "the panels, bases and bands between in smooth pale stone, like the tower's lantern",
+      "find": {
+        "piece": "setpiece.gym_front",
+        "at": [
+          14,
+          1,
+          0
+        ]
+      },
+      "part": 15,
+      "scope": "part",
+      "material": "core.stone_trim"
+    },
+    {
+      "op": "paint",
+      "find": {
+        "piece": "setpiece.gym_front",
+        "at": [
+          14,
+          1,
+          0
+        ]
+      },
+      "part": 16,
+      "scope": "part",
+      "material": "core.stone_trim"
+    },
+    {
+      "op": "paint",
+      "find": {
+        "piece": "setpiece.gym_front",
+        "at": [
+          14,
+          1,
+          0
+        ]
+      },
+      "part": 17,
+      "scope": "part",
+      "material": "core.stone_trim"
+    },
+    {
+      "op": "paint",
+      "find": {
+        "piece": "setpiece.gym_front",
+        "at": [
+          14,
+          1,
+          0
+        ]
+      },
+      "part": 18,
+      "scope": "part",
+      "material": "core.stone_trim"
+    },
+    {
+      "op": "paint",
+      "find": {
+        "piece": "setpiece.gym_front",
+        "at": [
+          14,
+          1,
+          0
+        ]
+      },
+      "part": 19,
+      "scope": "part",
+      "material": "core.stone_trim"
+    },
+    {
+      "op": "paint",
+      "find": {
+        "piece": "setpiece.gym_front",
+        "at": [
+          14,
+          1,
+          0
+        ]
+      },
+      "part": 20,
+      "scope": "part",
+      "material": "core.stone_trim"
+    },
+    {
+      "op": "paint",
+      "find": {
+        "piece": "setpiece.gym_front",
+        "at": [
+          14,
+          1,
+          0
+        ]
+      },
+      "part": 54,
+      "scope": "part",
+      "material": "core.stone_trim"
+    },
+    {
+      "op": "paint",
+      "find": {
+        "piece": "setpiece.gym_front",
+        "at": [
+          14,
+          1,
+          0
+        ]
+      },
+      "part": 55,
+      "scope": "part",
+      "material": "core.stone_trim"
+    },
+    {
+      "op": "paint",
+      "find": {
+        "piece": "setpiece.gym_front",
+        "at": [
+          14,
+          1,
+          0
+        ]
+      },
+      "part": 56,
+      "scope": "part",
+      "material": "core.stone_trim"
+    },
+    {
+      "op": "paint",
+      "find": {
+        "piece": "setpiece.gym_front",
+        "at": [
+          14,
+          1,
+          0
+        ]
+      },
+      "part": 57,
+      "scope": "part",
+      "material": "core.stone_trim"
+    },
+    {
+      "op": "paint",
+      "find": {
+        "piece": "setpiece.gym_front",
+        "at": [
+          14,
+          1,
+          0
+        ]
+      },
+      "part": 73,
+      "scope": "part",
+      "material": "core.stone_trim"
+    }
+  ]
+}

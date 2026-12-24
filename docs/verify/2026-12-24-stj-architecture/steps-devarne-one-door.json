@@ -1,0 +1,5 @@
+{
+ "steps": [
+  {"op": "hide", "what": "DeVarne, north door: the loose 1.5 m door out of the arch; the lobby's own 2 m door behind it, which fits its opening, is the one door", "find": {"piece": "setpiece.entrance_porch", "at": [6, -3, 0]}, "parts": [86]}
+ ]
+}

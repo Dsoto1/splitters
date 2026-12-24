@@ -1,0 +1,57 @@
+diff --git a/content/setpieces/campus.json b/content/setpieces/campus.json
+index e37ceff376..94aaff6920 100644
+--- a/content/setpieces/campus.json
++++ b/content/setpieces/campus.json
+@@ -1942,3 +1942,3 @@
+         {"kind":"prop","model":"kit.room.cadet","position":[-2.0,0.0,8.7],"yaw":0.0,"scale":1,"variant":1,"unbreakable":true},
+-        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-3.66,0.0,7.3],"yaw":1.570796,"scale":1,"variant":0},
++        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-3.61,0.0,7.3],"yaw":1.570796,"scale":1,"variant":0},
+         {"kind":"prop","model":"kit.door.oak_open","position":[10.0,0.0,6.18],"yaw":0.0,"scale":1,"variant":0},
+@@ -1964,3 +1964,3 @@
+         {"kind":"prop","model":"kit.room.cadet","position":[-2.0,4.0,8.7],"yaw":0.0,"scale":1,"variant":1,"unbreakable":true},
+-        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-3.66,4.0,7.3],"yaw":1.570796,"scale":1,"variant":0},
++        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-3.61,4.0,7.3],"yaw":1.570796,"scale":1,"variant":0},
+         {"kind":"prop","model":"kit.door.oak_open","position":[10.0,4.0,6.18],"yaw":0.0,"scale":1,"variant":0},
+@@ -1986,3 +1986,3 @@
+         {"kind":"prop","model":"kit.room.cadet","position":[-2.0,8.0,8.7],"yaw":0.0,"scale":1,"variant":1,"unbreakable":true},
+-        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-3.66,8.0,7.3],"yaw":1.570796,"scale":1,"variant":0},
++        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-3.61,8.0,7.3],"yaw":1.570796,"scale":1,"variant":0},
+         {"kind":"prop","model":"kit.door.oak_open","position":[10.0,8.0,6.18],"yaw":0.0,"scale":1,"variant":0},
+@@ -2055,3 +2055,15 @@
+         {"kind":"prop","model":"kit.sport.fittings","position":[7.82,8,-2.84],"yaw":0,"scale":1,"variant":12},
+-        {"kind":"block","name":"Shower partition","position":[7.82,8.12,-2.96],"size":[0.05,1.82,0.94],"material":"core.paint_matte","tint":"#c9cdc6"}
++        {"kind":"block","name":"Shower partition","position":[7.82,8.12,-2.96],"size":[0.05,1.82,0.94],"material":"core.paint_matte","tint":"#c9cdc6"},
++        {"kind":"block","name":"End partition","position":[-3.97,0.0,8.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
++        {"kind":"block","name":"End partition","position":[-3.97,0.0,-0.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
++        {"kind":"block","name":"End partition","position":[11.97,0.0,8.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
++        {"kind":"block","name":"End partition","position":[11.97,0.0,-0.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
++        {"kind":"block","name":"End partition","position":[-3.97,4.0,8.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
++        {"kind":"block","name":"End partition","position":[-3.97,4.0,-0.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
++        {"kind":"block","name":"End partition","position":[11.97,4.0,8.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
++        {"kind":"block","name":"End partition","position":[11.97,4.0,-0.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
++        {"kind":"block","name":"End partition","position":[-3.97,8.0,8.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
++        {"kind":"block","name":"End partition","position":[-3.97,8.0,-0.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
++        {"kind":"block","name":"End partition","position":[11.97,8.0,8.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
++        {"kind":"block","name":"End partition","position":[11.97,8.0,-0.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"}
+       ]
+diff --git a/packages/shared/test/setPiecesCampus.test.ts b/packages/shared/test/setPiecesCampus.test.ts
+index e08e7c18fe..6a97079f10 100644
+--- a/packages/shared/test/setPiecesCampus.test.ts
++++ b/packages/shared/test/setPiecesCampus.test.ts
+@@ -398,2 +398,16 @@
+ 
++  it('brings its own end walls: two stand back to back where the next bay begins, and no furniture stands in them', () => {
++    const map = front();
++    const walls = map.entities.filter((e): e is Extract<MapDocument['entities'][number], { kind: 'block' }> => e.kind === 'block' && e.name === 'End partition');
++    // Three floors, both ends, either side of the corridor; each ends on the piece's own edge, where the neighbour's begins.
++    expect(walls.map((w) => `${w.position[1]} ${Math.sign(w.position[0] - 4)} ${Math.sign(w.position[2] - 4)}`).sort()).toEqual([0, 4, 8].flatMap((y) => ['-1 -1', '-1 1', '1 -1', '1 1'].map((s) => `${y} ${s}`)).sort());
++    for (const w of walls) expect(Math.abs(w.position[0] - 4) + w.size[0] / 2, `the wall at ${w.position}`).toBeCloseTo(8, 6);
++    const solids = [...buildMapGeometry(map), ...propBoxes(map, true)].map((b) => ({ id: b.sourceId, ...boxBounds(b) }));
++    for (const w of walls) {
++      const [min, max] = [w.position.map((n, k) => n - (k === 1 ? 0 : w.size[k]! / 2)), w.position.map((n, k) => n + (k === 1 ? w.size[k]! : w.size[k]! / 2))] as [number[], number[]];
++      const inside = solids.filter((b) => b.id !== w.id && [0, 1, 2].every((k) => Math.min(b.max[k]!, max[k]!) - Math.max(b.min[k]!, min[k]!) > 0.001));
++      expect(inside.map((b) => b.id), `in the wall at ${w.position}`).toEqual([]);
++    }
++  });
++
+   it('turned any way its panes fill their windows: through each a clear shot, past its edges stone', () => {

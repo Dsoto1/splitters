@@ -1,0 +1,313 @@
+diff --git a/content/setpieces/campus_roof.json b/content/setpieces/campus_roof.json
+new file mode 100644
+index 0000000..b28d974
+--- /dev/null
++++ b/content/setpieces/campus_roof.json
+@@ -0,0 +1,19 @@
++{
++  "$comment": "Campus roofs (St. Jasper's): pieces for a hall's flat roof, usable on any map. Parts as in academy.json; parts are only ever added at the end. Edit, then run `node tools/content/setpieces.mjs`.",
++  "family": "campus_roof",
++  "pieces": [
++    {
++      "id": "setpiece.roof_lookout",
++      "displayName": "Roof Lookout (three steps, pointed arches)",
++      "category": "Towers",
++      "blurb": "A stone screen for the edge of a flat roof, with a tower behind it: three steps up to a shallow platform, three pointed arches between stepped buttresses, a shield in the middle, a low battlement at the front corners.",
++      "packs": ["collegiate","gothic"],
++      "footprint": {"cells":[[0,0]],"levels":[0,1]},
++      "mirror": "free",
++      "ports": [],
++      "parts": [
++        {"kind":"tile","tile":"gothic.roof_lookout","x":0,"y":0,"z":1,"rotation":0,"surfaces":{"floor":{"role":"paving"},"walls":{"role":"stone"},"solids":{"material":"core.stone_trim","tint":"#bdb9ae"},"underside":{"role":"paving"},"trim":{"material":"core.stone_trim","tint":"#bdb9ae"},"metal":{"material":"core.stone_trim","tint":"#7a58c4"}}}
++      ]
++    }
++  ]
++}
+diff --git a/packages/shared/src/map/packTiles2.ts b/packages/shared/src/map/packTiles2.ts
+index c5314f6..99a3f89 100644
+--- a/packages/shared/src/map/packTiles2.ts
++++ b/packages/shared/src/map/packTiles2.ts
+@@ -385,2 +385,3 @@
+     clockTower(true, true),
++    roofLookout(),
+   ];
+@@ -640,2 +641,188 @@
+ 
++/**
++ * The Roof Lookout's measures (metres; heights over the roof it stands on): its platform's height and front, the wall's front, the back of
++ * its two side arches and of the middle one, the battlement's back, the wall's back (the cell's edge), half its width, and the highest
++ * place to stand.
++ */
++export const ROOF_LOOKOUT = { riser: 0.2, deck: 0.6, front: 0.1, face: 3.05, niche: 3.4, deep: 3.65, back: 3.75, behind: 4, half: 3.12, top: 3.7 } as const;
++
++/**
++ * Roof Lookout (St. Jasper's, 2026-12-24: "a shallow lookout in three steps, pointed arches set into it, stepped buttresses, a crest in
++ * the middle, weathered coping, low battlements"): a stone screen for the edge of a flat roof, with a tower behind it. Three steps
++ * (0.2 m) round the front and both ends, paved like the platform and edged in stone, to a platform 0.6 m up and 2.95 m deep, 2.2 m of it
++ * clear between the battlement and the buttresses, so bots walk it too. On it a wall 6.2 m wide: three blind pointed arches between four
++ * stepped buttresses, 0.35 m deep and the middle one 0.6 m, their backs in the wall's own stone; a gable with a shield over the middle
++ * one, a sloped coping and a low battlement on either side of it. A low battlement on the platform's two front corners, open 3 m wide
++ * between them and at both ends: cover for someone who crouches, from the front only. No slits: behind the wall is the tower, and the
++ * platform is as open to shots as it is to its own.
++ *
++ * It hangs down from the cell over the roof (cell y −4 m): in the roof's own cell it would take away the roof slab and the parapet of
++ * the room below (geometry.ts: a tile over a room is its roof). So it has no floor, and what it stands on stays as it is.
++ *
++ * It is low on purpose: a wall with buttresses can be climbed (sim/moves.ts MANTLE), so nothing to stand on is higher than 3.7 m, under
++ * the roof of a stair head beside it and too low to reach the next ledge of the tower behind (a jump and a hand's reach). It ends with
++ * its cell, over the inner half of a parapet; where a tower stands further back, a block closes the gap. `metal` is the shield's field;
++ * its border and chevron keep a paler stone than the frames and copings, so it is what one sees first.
++ */
++function roofLookout(): TileDefinition {
++  const { riser, deck: D, front: F, face: Z, niche: N, deep: DEEP, back: BACK, behind, half: W, top: APEX } = ROOF_LOOKOUT;
++  const out: Box[] = [];
++  const both = (make: (s: 1 | -1) => Box[]) => out.push(...make(1), ...make(-1));
++  /** A box from |x| = a to c on side `s`. */
++  const at = (s: 1 | -1, a: number, y0: number, z0: number, c: number, y1: number, z1: number, kind?: LocalBox['kind']): Box => b(Math.min(s * a, s * c), y0, z0, Math.max(s * a, s * c), y1, z1, kind);
++  /** A drawn-only box in the walls' stone. */
++  const stone = (box: Box): Box => ({ ...box, kind: 'trim', paint: 'walls' });
++  /** A sloped slab across x0 to x1 whose upper face runs from (z0, y0) up to (z1, y1), `t` thick. */
++  const slab = (x0: number, x1: number, z0: number, y0: number, z1: number, y1: number, t: number, kind: LocalBox['kind']): Box => {
++    const [dz, dy] = [z1 - z0, y1 - y0];
++    const len = Math.hypot(dz, dy);
++    const up = Math.sign(dz) || 1;
++    return tilted((x0 + x1) / 2, (y0 + y1) / 2 - (t / 2) * (Math.abs(dz) / len), (z0 + z1) / 2 + (t / 2) * ((dy * up) / len), [x1 - x0, t, len], { pitch: up * Math.atan2(dy, Math.abs(dz)), kind });
++  };
++  /** A saddle: two slabs that meet over the middle of z0 to z1 (their feet `over` past it), and what closes its ends. Under 45°: a steeper slab's end would stand out of the other's face. */
++  const saddle = (x0: number, x1: number, y: number, z0: number, z1: number, over: number, rise: number, t: number, kind: LocalBox['kind']): Box[] => {
++    const mid = (z0 + z1) / 2;
++    const half = (z1 - z0) / 2 + over;
++    return [slab(x0, x1, mid - half, y, mid, y + rise, t, kind), slab(x0, x1, mid + half, y, mid, y + rise, t, kind), trim(x0 + 0.02, y, mid - half * 0.35, x1 - 0.02, y + rise * 0.4, mid + half * 0.35)];
++  };
++  // Two steps round the front and both ends, and the platform: paved on top (a floor's face), each with a stone edge. They end where a
++  // parapet's foot may run.
++  const [TREAD, SIDE, DECK, END, LIP] = [0.4, 0.35, 3.3, 3.5, 0.08];
++  for (const k of [0, 1, 2]) {
++    const [y, x, z] = [(k + 1) * riser, DECK + (2 - k) * SIDE, F - (2 - k) * TREAD];
++    if (k === 2) out.push(b(-x, 0, z, x, y, END, 'floor'));
++    else {
++      out.push({ ...b(-x, 0, z, x, y, z + TREAD, 'floor'), step: true });
++      both((s) => [{ ...at(s, x - SIDE, 0, z + TREAD, x, y, END, 'floor'), step: true }]);
++    }
++    out.push(trim(-x - 0.012, y - 0.06, z - 0.012, x + 0.012, y + 0.012, z + LIP));
++    both((s) => [at(s, x - LIP, y - 0.06, z + LIP, x + 0.012, y + 0.012, END + 0.012, 'trim')]);
++  }
++  // The wall: a back slab, and a front layer with the arches cut out of it.
++  const [EAVES, CREST, FOOT, GABLE] = [2.55, 3.05, 2.72, 1.2];
++  /** An arch: its middle, half width, springing and rise, and how far back it goes. Two arcs that meet in a point. */
++  const MID = { x: 0, w: 0.56, y: D + 1.15, h: 0.82, z: DEEP } as const;
++  const SIDES = { x: 2.02, w: 0.46, y: D + 1.05, h: 0.68, z: N } as const;
++  both((s) => [at(s, MID.w, 0, N, W, CREST, behind, 'wall')]);
++  out.push(b(-MID.w, MID.y + MID.h, N, MID.w, CREST, behind, 'wall'), b(-MID.w, 0, MID.z, MID.w, MID.y + MID.h, behind, 'wall'), b(-MID.w, 0, END, MID.w, D, MID.z, 'floor'));
++  both((s) => [
++    at(s, MID.w, D, Z, SIDES.x - SIDES.w, EAVES, N, 'wall'),
++    at(s, SIDES.x - SIDES.w, SIDES.y + SIDES.h, Z, SIDES.x + SIDES.w, EAVES, N, 'wall'),
++    at(s, SIDES.x + SIDES.w, D, Z, W, EAVES, N, 'wall'),
++    at(s, MID.w, EAVES, Z, GABLE, FOOT, N, 'wall'),
++  ]);
++  out.push(b(-MID.w, MID.y + MID.h, Z, MID.w, FOOT, N, 'wall'));
++  for (const a of [MID, SIDES, { ...SIDES, x: -SIDES.x }]) {
++    const c = (a.h * a.h - a.w * a.w) / (2 * a.w);
++    const r = a.w + c;
++    const span = (y: number) => -c + Math.sqrt(r * r - y * y);
++    // The stone between the arch and the square opening it is cut from, in thin courses behind the ring.
++    const courses = 8;
++    for (let i = 1; i < courses; i++) {
++      const [y0, y1] = [(i * a.h) / courses, ((i + 1) * a.h) / courses];
++      if (a.w - span(y0) < 0.015) continue; // (Behind the ring anyway.)
++      for (const s of [1, -1] as const) out.push(stone(b(Math.min(a.x + s * span(y0), a.x + s * a.w), a.y + y0, Z, Math.max(a.x + s * span(y0), a.x + s * a.w), a.y + y1, N)));
++    }
++    // The ring: dressed stones along both arcs, proud of the wall, a keystone where they meet; jambs with a small capital.
++    const T = 0.13;
++    const n = 5;
++    const turn = Math.atan2(a.h, c);
++    for (let i = 0; i < n; i++) {
++      const q = ((i + 0.5) * turn) / n;
++      const long = (r + T) * (turn / n) + 0.02;
++      for (const s of [1, -1] as const) out.push(tilted(a.x + s * (-c + (r + T / 2) * Math.cos(q)), a.y + (r + T / 2) * Math.sin(q), (Z - 0.06 + N - 0.02) / 2, [T, long, N - Z + 0.04], { roll: s * q, kind: 'trim' }));
++    }
++    out.push(trim(a.x - 0.08, a.y + a.h - 0.02, Z - 0.09, a.x + 0.08, a.y + a.h + 0.18, Z + 0.1));
++    for (const s of [1, -1] as const) {
++      const jamb = (o: number, y0: number, y1: number, z0: number) => trim(Math.min(a.x + s * (a.w - o), a.x + s * (a.w + T + o)), y0, z0, Math.max(a.x + s * (a.w - o), a.x + s * (a.w + T + o)), y1, N - 0.02);
++      out.push(jamb(0, D, a.y, Z - 0.06), jamb(0.025, a.y - 0.09, a.y + 0.03, Z - 0.09));
++    }
++    // A deeper arch: a second, narrower order behind the ring, in the wall's stone.
++    if (a.z > N) {
++      const [IN, z0, z1] = [0.05, N - 0.02, a.z];
++      for (let i = 0; i < n; i++) {
++        const q = ((i + 0.5) * turn) / n;
++        for (const s of [1, -1] as const) out.push(stone(tilted(a.x + s * (-c + (r - IN + T / 2) * Math.cos(q)), a.y + (r - IN + T / 2) * Math.sin(q), (z0 + z1) / 2, [T, (r + T) * (turn / n) + 0.02, z1 - z0], { roll: s * q, kind: 'trim' })));
++      }
++      for (const s of [1, -1] as const) out.push(stone(b(Math.min(a.x + s * (a.w - IN), a.x + s * (a.w + IN)), D, z0, Math.max(a.x + s * (a.w - IN), a.x + s * (a.w + IN)), a.y, z1)));
++    }
++    // The recess: a sill, and a slim bar that forks at the springing, each branch an arc like the arch's own, before the wall's stone.
++    const BAR = 0.035;
++    out.push(trim(a.x - a.w, D, a.z - 0.16, a.x + a.w, D + 0.1, a.z), trim(a.x - BAR, D + 0.1, a.z - 0.1, a.x + BAR, a.y + 0.02, a.z));
++    const fork = Math.acos((c + a.w / 2) / r);
++    for (let i = 0; i < 3; i++) {
++      const q = ((i + 0.5) * fork) / 3;
++      for (const s of [1, -1] as const) out.push(tilted(a.x + s * (r * Math.cos(q) - c - a.w), a.y + r * Math.sin(q), a.z - 0.05, [2 * BAR, r * (fork / 3) + 0.03, 0.096], { roll: s * q, kind: 'trim' }));
++    }
++  }
++  // Four buttresses, each in two stages with a steep sloped head; the inner pair stands under the gable's feet.
++  for (const [x, w, y1, y2] of [[1.02, 0.2, 1.4, 2.0], [2.94, 0.24, 1.3, 1.85]] as const) {
++    for (const s of [1, -1] as const) {
++      const [x0, x1] = [s * x - w, s * x + w];
++      const [z1, z2] = [Z - 0.48, Z - 0.24];
++      out.push(b(x0, D, z1, x1, y1, Z, 'wall'), b(x0, y1, z2, x1, y2, Z, 'wall'));
++      out.push(slab(x0 - 0.04, x1 + 0.04, z1 - 0.04, y1 - 0.02, z2, y1 + 0.38, 0.14, 'solid'), slab(x0 - 0.04, x1 + 0.04, z2 - 0.04, y2 - 0.02, Z, y2 + 0.38, 0.14, 'solid'));
++      out.push(stone(b(x0, y1, z2 - 0.12, x1, y1 + 0.13, z2)), stone(b(x0, y2, Z - 0.12, x1, y2 + 0.13, Z)), trim(x0 - 0.05, D, z1 - 0.05, x1 + 0.05, D + 0.2, Z));
++    }
++  }
++  // Either side of the gable: a steep sloped coping up to the low battlement on the back slab.
++  both((s) => {
++    const [x0, x1] = [Math.min(s * GABLE, s * W), Math.max(s * GABLE, s * W)];
++    const parts: Box[] = [slab(x0, x1, Z - 0.05, EAVES - 0.04, N, CREST + 0.01, 0.18, 'solid'), stone(b(x0, EAVES, N - 0.16, x1, EAVES + 0.18, N))];
++    for (const [a, c] of [[1.46, 1.96], [2.6, W]] as const) {
++      parts.push(at(s, a, CREST, N, c, CREST + 0.32, BACK, 'wall'));
++      parts.push(...saddle(Math.min(s * (a - 0.03), s * (c + 0.03)), Math.max(s * (a - 0.03), s * (c + 0.03)), CREST + 0.32, N, BACK, 0.05, 0.14, 0.07, 'trim'));
++    }
++    parts.push(at(s, GABLE, CREST, N - 0.02, 1.46, CREST + 0.05, BACK + 0.03, 'trim'), at(s, 1.96, CREST, N - 0.02, 2.6, CREST + 0.05, BACK + 0.03, 'trim'));
++    return parts;
++  });
++  // The gable: courses that narrow, under raking copings that rest on a kneeler and meet in a small finial.
++  const rows = 8;
++  const row = (APEX - FOOT) / rows;
++  for (let i = 0; i < rows - 1; i++) out.push(b(-GABLE * (1 - (i + 1) / rows), FOOT + i * row, Z, GABLE * (1 - (i + 1) / rows), FOOT + (i + 1) * row, i * row + FOOT < CREST ? N : BACK, 'wall'));
++  const rake = Math.atan2(APEX - FOOT, GABLE);
++  const along = Math.hypot(APEX - FOOT, GABLE);
++  for (const s of [1, -1] as const) {
++    // (0.11 m of it under the line the courses' corners lie on, so none of them shows; 0.05 m over it.)
++    const shift = -0.03;
++    out.push(tilted(s * (GABLE / 2 + shift * Math.sin(rake)), (FOOT + APEX) / 2 + shift * Math.cos(rake), (Z + BACK) / 2 - 0.01, [along + 0.06, 0.16, BACK - Z + 0.12], { roll: -s * rake, kind: 'trim' }));
++    out.push(trim(Math.min(s * 1.06, s * 1.34), FOOT - 0.13, Z - 0.09, Math.max(s * 1.06, s * 1.34), FOOT + 0.06, BACK + 0.04));
++  }
++  out.push(trim(-0.12, APEX - 0.12, Z - 0.04, 0.12, APEX + 0.12, Z + 0.22), trim(-0.16, APEX + 0.12, Z - 0.08, 0.16, APEX + 0.18, Z + 0.26));
++  // The shield on the point of the middle arch: a pale border, a painted field, a pale chevron.
++  const cy = 2.93;
++  const pale = (box: Box): Box => paint(box, 'stone_trim', '#e2ddd0');
++  const shield = (w: number, h: number, z0: number, z1: number, paint?: 'metal'): Box[] =>
++    [
++      trim(-w, cy - h * 0.15, z0, w, cy + h * 0.5, z1),
++      // Its point: two halves that meet below, each a mirror image of the other (so the tile is its own).
++      ...([1, -1] as const).map((s) => tilted((s * w) / 4, cy - h * 0.15 - w / 4, (z0 + z1) / 2, [w * Math.SQRT2, w * Math.SQRT1_2, z1 - z0 - 0.004], { roll: (s * Math.PI) / 4, kind: 'trim' })),
++    ].map((box) => (paint ? { ...box, paint } : box));
++  out.push(...shield(0.31, 0.6, Z - 0.12, Z).map(pale), ...shield(0.25, 0.5, Z - 0.15, Z - 0.1, 'metal'));
++  for (const s of [1, -1] as const) out.push(pale(tilted(s * 0.108, cy - 0.02, Z - 0.155, [0.28, 0.09, 0.05], { roll: -s * 0.66, kind: 'trim' })));
++  // The low battlement on the platform's front corners, each with a post beside the steps; steep caps.
++  both((s) => {
++    const [P0, P1] = [1.5, DECK];
++    const cap = (a: number, c: number, y: number, z0: number, z1: number, rise: number) => saddle(Math.min(s * (a - 0.03), s * (c + 0.03)), Math.max(s * (a - 0.03), s * (c + 0.03)), y, z0, z1, 0.04, rise, 0.1, 'solid');
++    const parts: Box[] = [at(s, P0 + 0.36, D, F, P1, D + 0.45, F + 0.28, 'wall'), at(s, P0 + 0.36, D + 0.45, F - 0.03, P1 + 0.03, D + 0.5, F + 0.31, 'trim')];
++    for (const x of [P0 + 0.78, P1 - 0.42]) parts.push(at(s, x, D + 0.45, F, x + 0.42, D + 0.97, F + 0.28, 'wall'), ...cap(x, x + 0.42, D + 0.97, F, F + 0.28, 0.15));
++    parts.push(at(s, P0, D, F - 0.04, P0 + 0.36, D + 1.09, F + 0.32, 'wall'), ...cap(P0, P0 + 0.36, D + 1.09, F - 0.04, F + 0.32, 0.18));
++    return parts;
++  });
++  const down = (v: readonly [number, number, number]) => [v[0], v[1] - 4, v[2]] as const;
++  return {
++    id: 'gothic.roof_lookout',
++    category: 'Vertical',
++    displayName: 'Roof Lookout',
++    blurb: 'A stone screen on the roof below, at its edge with a tower behind it: three steps up, three pointed arches between stepped buttresses, a gable with a shield, a low battlement at the two front corners',
++    cells: footprint(1, 1, 1),
++    floors: [],
++    ports: [],
++    open: true,
++    edgeDefault: 'open',
++    unlisted: true,
++    solids: out.map((box) => ({ ...box, min: down(box.min), max: down(box.max) })),
++  };
++}
++
+ // ---------------------------------------------------------------- 06 Jungle Ruins
+diff --git a/packages/shared/test/setPiecePlay.test.ts b/packages/shared/test/setPiecePlay.test.ts
+index b85bcad..3f6025d 100644
+--- a/packages/shared/test/setPiecePlay.test.ts
++++ b/packages/shared/test/setPiecePlay.test.ts
+@@ -136,2 +136,4 @@
+   'setpiece.refectory_servery',
++  // The Roof Lookout (setPieceRoofLookout.test.ts walks it): a platform on a flat roof, open on three sides.
++  'setpiece.roof_lookout',
+   'setpiece.sea_wall',
+diff --git a/packages/shared/test/setPieceRoofLookout.test.ts b/packages/shared/test/setPieceRoofLookout.test.ts
+new file mode 100644
+index 0000000..8f719ab
+--- /dev/null
++++ b/packages/shared/test/setPieceRoofLookout.test.ts
+@@ -0,0 +1,76 @@
++// The Roof Lookout (setpiece.roof_lookout, one tile): a stone screen with a shallow platform for a hall's flat roof. It
++// stands on the roof without taking the room below its roof away, players of every size and bots walk up its steps and
++// along it, and nobody gets from it onto what stands behind it.
++import { beforeAll, describe, expect, it } from 'vitest';
++import {
++  BODY_SIZES, PhysicsWorld, buildMapDecor, buildMapGeometry, emptyInput, initPhysics, loadMap, mapTerrainMesh, navLinks, newTerrain, serializeMap, stepMovement,
++  type MapDocument, type MoveState, type Vec3,
++} from '../src/index.ts';
++import { NavWorld, initNavigation } from '../src/match.ts';
++import { makeMap } from './helpers.ts';
++
++beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
++
++const ROOF = 4;
++/** Nine rooms under one flat roof, 24 m square, with a parapet; the lookout stands on its north edge, its steps to the south (-z). */
++function hall(lookout: boolean): MapDocument {
++  const rooms = [-1, 0, 1].flatMap((x) => [-2, -1, 0].map((y) => ({ id: `room_${x + 1}${y + 2}`, tile: 'core.room', x, y, z: 0, rotation: 0 as const, options: { facade: 'collegiate_fieldstone' as const, ceiling: 'roof' as const } })));
++  const map = { ...makeMap(rooms, [[-60, 0, -60]]), terrain: newTerrain(160, 2, [0, 0], 'grass') };
++  const r = loadMap(serializeMap(lookout ? { ...map, setPieces: [{ id: 'look', piece: 'setpiece.roof_lookout', x: 0, y: 0, z: 1, rotation: 0, mirror: false, pack: 'gothic' }] } : map));
++  if (!r.ok) throw new Error(r.issues.filter((i) => i.severity === 'error').map((i) => i.message).join('; '));
++  return r.map;
++}
++const V = (x: number, y: number, z: number): Vec3 => ({ x, y, z });
++const key = (b: { min: readonly number[]; max: readonly number[] }) => [...b.min, ...b.max].map((v) => v.toFixed(3)).join(' ');
++
++describe('setpiece.roof_lookout', () => {
++  it('is one tile that takes nothing of the roof it stands on away, and stays under a storey high', () => {
++    const [bare, built] = [hall(false), hall(true)];
++    expect(built.classicStructure.tiles).toHaveLength(bare.classicStructure.tiles.length + 1);
++    expect(built.entities).toHaveLength(bare.entities.length);
++    for (const of of [buildMapGeometry, buildMapDecor]) {
++      const now = new Set(of(built).map(key));
++      expect(of(bare).filter((b) => !now.has(key(b)))).toEqual([]);
++    }
++    const was = new Set(buildMapGeometry(bare).map(key));
++    const own = buildMapGeometry(built).filter((b) => !was.has(key(b)));
++    expect(own.length).toBeGreaterThan(20);
++    expect(Math.min(...own.map((b) => b.min[1]))).toBeGreaterThan(ROOF - 0.01);
++    expect(Math.max(...own.map((b) => b.max[1]))).toBeLessThan(ROOF + 3.9);
++  });
++
++  it('players of every size walk up its front and both ends and past the arches without a jump, and so do bots', () => {
++    const map = hall(true);
++    const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
++    const nav = NavWorld.build(buildMapGeometry(map), mapTerrainMesh(map), navLinks(map.entities, physics));
++    const [front, west, east] = [V(0, ROOF, -4), V(-6, ROOF, 2.2), V(6, ROOF, 2.2)];
++    const [mid, left, right] = [V(0, ROOF + 0.6, 2.1), V(-2.6, ROOF + 0.6, 2.1), V(2.6, ROOF + 0.6, 2.1)];
++    for (const [a, b] of [[front, mid], [west, left], [east, right], [left, right], [mid, front]] as const) {
++      for (const [size, { scale }] of Object.entries(BODY_SIZES)) {
++        const collider = physics.createPlayerCollider();
++        let s: MoveState = { pos: V(a.x, a.y + 0.02, a.z), velY: 0, grounded: true };
++        for (let i = 0; i < 360 && Math.hypot(b.x - s.pos.x, b.z - s.pos.z) > 0.3; i++) s = stepMovement(physics, collider, s, { ...emptyInput(i), forward: 1, yaw: Math.atan2(b.x - s.pos.x, b.z - s.pos.z) }, 1, undefined, 1, { scale });
++        expect(Math.hypot(b.x - s.pos.x, b.z - s.pos.z), `${size}: ${JSON.stringify(a)} to ${JSON.stringify(b)}`).toBeLessThan(0.35);
++        expect(s.pos.y).toBeCloseTo(b.y, 1);
++        const path = nav.findPath(a, b, 0, false, 0, false, scale > 1.1);
++        const end = path?.at(-1);
++        expect(end && Math.hypot(end.x - b.x, end.y - b.y, end.z - b.z), `a bot's way, ${size}`).toBeLessThan(0.6);
++      }
++    }
++  });
++
++  it('covers whoever crouches behind its low battlement from the front, and nobody from the sides', () => {
++    const physics = new PhysicsWorld(buildMapGeometry(hall(true)));
++    const open = (from: Vec3, to: Vec3) => {
++      const d = V(to.x - from.x, to.y - from.y, to.z - from.z);
++      const len = Math.hypot(d.x, d.y, d.z);
++      return physics.raycastWorld(from, V(d.x / len, d.y / len, d.z / len), len - 0.01) === null;
++    };
++    for (const side of [-1, 1]) {
++      const chest = V(side * 2.4, ROOF + 0.6 + 0.4, 1.35);
++      expect(open(V(side * 2.4, ROOF + 1.6, -10), chest)).toBe(false);
++      expect(open(V(side * 11, ROOF + 1.6, 1.35), chest)).toBe(true);
++      expect(open(V(side * 2.4, ROOF + 1.6, -10), V(side * 2.4, ROOF + 0.6 + 1.6, 1.35))).toBe(true);
++    }
++  });
++});

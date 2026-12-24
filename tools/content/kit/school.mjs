@@ -81,8 +81,9 @@ export function chalkboardMesh(seed, size, g, look, level) {
       box(m, [x, ly, front + 0.01], [x + 0.08, ly + 0.012, front + 0.022], chalk, ['ny']);
     }
     const dx = X * 0.45 + r.range(-0.2, 0.2);
-    box(m, [dx, ly, front + 0.004], [dx + 0.13, ly + 0.035, front + 0.05], tone(hex('#6b4a30'), 3), ['ny']);
-    box(m, [dx, ly, front + 0.004], [dx + 0.13, ly + 0.012, front + 0.05], hex('#4a4c50'), ['ny']);
+    // The duster's back stands on its felt (one inside the other, their sides would share a plane and shimmer).
+    box(m, [dx, ly + 0.012, front + 0.004], [dx + 0.13, ly + 0.035, front + 0.05], tone(hex('#6b4a30'), 3), ['ny']);
+    box(m, [dx, ly, front + 0.004], [dx + 0.13, ly + 0.012, front + 0.05], hex('#4a4c50'), ['ny', 'py']);
     const n = g.strokes ?? 0;
     const faint = scale3(chalk, look.faint ? +look.faint : 0.55);
     for (let i = 0; i < n; i++) {

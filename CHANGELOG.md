@@ -7,13 +7,45 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker is as quick after an edit as it was before the rooftop walls became solid, on maps with brick, shop, plaster, hull, glass or neon fronts.
+- A match on a big map starts sooner: finding the seams where lines of sun would come through walls takes less than half as long. Rooms look the same.
+- Fixed: from the second match on the same map on, bots on a ledge of Express Lobby's lift shafts knew only one way of their ladder, and climbed up for a goal below them.
+- Fixed: with "Your team" on the second team or on Random, players at one screen could start against each other. They start together now, as long as their side has room.
 - Added: new pieces in MapMaker: the middle of a three-storey barracks with a room behind every door, a cadet room's furniture as one piece, office and classroom furniture, painted portraits, potted plants and shower stalls. The dorm and admin pieces have more choices for their rooms, a large one behind an arched window among them.
+- Fixed: beside the arch of the Sentinel Chapel's porch a large player could walk into a narrow slot and not get out again. Both are closed with stone.
+- Fixed: shots and falling players no longer go through the curved roof of the gym on St. Jasper's.
+- Added: in MapMaker, a building's corner can be round. The Rounded Building Corner takes a corner Room's place on each storey, and its tops finish the roof with a low round of battlements, flat or between two of the new Lean-to Roofs.
+- Added: in MapMaker, the great chapel has a rear: a low range with rounded corners, stepped buttresses and a red-tiled roof, a rose window in a pointed stone arch, a pointed front for an arched doorway, and an aisle window where a side door was.
+- Added: in MapMaker, the Pool Hall can be entered from the street, by steps or a ramp, through a new Stone Portal, and its locker rooms can have doors to the court and to the pool.
+- Added: in MapMaker, the middle of the three-storey barracks can have large offices with two doors each. An officer's desk with chairs and a long table with six come on their own too, and a cloth banner for walls in three colours.
+- Added: in MapMaker, the Round Corner Turret can have slit windows, and the Stair End Bay an arched window on top.
+- Fixed: on St. Jasper's, the floor of the gym's upper storey no longer comes through the wall beside its round tower, and no stone band stands in the clock tower's doorway.
 - Fixed: in Match Setup a press on the map's "i", its fit sign or Filter did nothing right after that window had been shut, on a slow computer.
 - Fixed: a controller that shut Change Mode and opened it again at once, on a slow computer, steered the page beneath it.
+- Fixed: bots no longer walk into the void after hopping over the jump pad they meant to take.
+- Fixed: bots taking cover behind a parked vehicle walk round it, instead of pushing against its other side.
+- A parked, empty Troop Buggy stays where it was left: on a gentle slope it used to slide away sideways for as long as the match ran.
+- Controller: LT + D-pad down fires a gun's second trigger (the Assault Rifle's grenade, the Shotgun's both barrels), and R3 held switches the fire mode; a tap of R3 is still the camera. D-pad down while aiming no longer respawns you.
+- Phones: an Alt button for a gun's second trigger, and a tap on the ammo panel switches the fire mode; each shows only with a gun that has it.
+- On a phone the kill feed no longer covers the score, in either hand: it keeps to the room beside it and shortens the names. Chat stands beside the minimap instead of on it.
+- On a phone or tablet, power-ups, the kill streak and the jetpack's fuel stand beside the move pad instead of under it.
+- The line under your ammo names the button that fires a gun's second trigger: middle mouse, not right mouse, which aims. On a controller or a phone, which have no button for it, it only says what the trigger does.
+- On a tablet, or a phone with Medium or Large buttons, the ammo panel no longer lies under the Weapons button; left-handed, Chat and Ping stand beside the minimap.
+- In split screen the kill cam's box stands under the mode's line and clear of your health and rounds, and a player's number no longer lies on the scoreboard.
+- With a controller the fire mode no longer shows the U key, which a controller doesn't have; in split screen each player's weapon hints name their own buttons.
+- In a small window the kill feed, the map, the health panel and the weapon bar no longer lie over the score or each other; a long kill line shortens its names.
+- While a character still loads, the plain shape standing in for them wears their team's colour, so a team mate no longer looks like an enemy for a moment.
+- A match left while it still loads is let go at once; it used to take up the computer's memory for up to half a minute more.
 - Signed in while our server can't be reached: your level and everything you unlocked stay, instead of showing as a new player's until the next visit.
 - A Story mission won without a connection reaches your account as soon as there is one again, so your other devices have the next mission too.
 - Custom Match has a new look: the map you picked stands large over the maps to choose from, the setup beside them in four tabs, and Change Mode opens a page with all thirteen modes: how each is won, the maps that play it, how a locked one opens. On a phone held upright it is one page to scroll, with Start Match always at hand. Everything you could set before is still there; Spectate is a box to tick now.
 - King of the Hill: bots hold a hill from places round it when something solid stands on its middle, instead of pushing against it (St. Jasper's flagpole, Atomic Court, Halcyon Station).
+- Fixed: bots no longer stand waiting at a bridge whose plank has crumbled when there is another way round.
+- Fixed: climbing onto a wall that leans a little towards you stopped halfway when you stood right at it.
+- Story: after a mission you come back to its sector's page with the next mission ready to launch, not to the main menu. The card after it offers Play again and Back to Story, whichever comes next already chosen.
+- Story: the card after a mission says at its top whether you won or lost it, with the final score.
+- The card after a match keeps its buttons in sight in a small window, however much it unlocked.
+- Without a network, a weapon on that card shows a letter instead of a broken picture, as characters do.
 - Fixed: "Sentry up" and "… is full on your team" were shown to every player; now only to the one who built or asked.
 - New weapon: the Barrier Foam Cannon, a map pickup. It fires a glob of foam that swells into a waist-high wall and stops every shot, yours too, until somebody shoots it to pieces.
 - The low walls along the roofs of brick, shop, plaster, hull, glass and neon buildings are solid now: they stop shots and hold a player lying flat, as they always looked. They are open where a ladder, a bridge, a plank or a lift leads onto the roof (Riot Junction, Neon Spire, Maple Court).
@@ -24,11 +56,16 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in Bomb, defending bots guard every site (a whole side stood at one), and bots stand still to plant and defuse, with the others covering. In Hostage Rescue, bots guard every hostage.
 - Fixed: bots no longer stand for good beside a Gravity Inverter that a teammate crowds them toward. They wait a moment, shoot it and go on. They also walk away from one freely.
 - Elimination: once a round has run half a minute, bots run for the nearest enemy left and keep to it. Few rounds end on the clock now.
+- Fixed: on High graphics, smoke hides whoever stands in it. A fighter in a smoke grenade's cloud, a toxic cloud or a vehicle's smoke showed through it as a grey figure.
+- Fixed: a damaged vehicle's light smoke is soft smoke. Its crew saw it as big see-through balls going up past them.
+- Fixed: on High graphics, no dotted white line along the top of a wall with water behind it.
+- Fixed: wide shallow water is clear, with foam along its shores and round what stands in it. At Shingle Point the water round and in the landing craft was a sheet of white foam.
 - Fixed: with three or four players on one screen, the lower views sometimes had no health, rounds or frame for the whole match.
 - Fixed: on the Characters page, Choose can be pressed in smaller windows and on tablets. At 1,280 pixels across and under it ran out of its panel and lay under the strip that turns the character; on a phone held upright, what a locked character asks for ran off the screen.
 - Big rocks no longer show their dark spots as a repeating pattern (Medium and High).
 - Fixed: on Medium and High, small spots of sun no longer show on the floor inside a closed room, where light slipped through hair cracks at the top of a wall.
 - Two players on one screen: the clock, scores, players alive, the objective and the match's news stand once on the line between the views. Each view keeps its badge, minimap, kill feed, health and rounds, and the map button now steps through minimap, big map and nothing for each player.
+- Three players on one screen: the same compact HUD as four. The fourth quarter has one map with an arrow for each of you and the objectives, the mode's goal, and the kill feed.
 - Two players can play side by side: "Two players" in Options → Display and, while two play, in the pause menu. Automatic keeps top and bottom, and stands them side by side in a window more than twice as wide as it is high.
 - Split screen: the other players' scopes have the first player's distance marks and each gun's own reticle.
 - Fix: with several players on one screen, Player 1's health and objective markers stay inside their own view, and a scope's range marks fit the view.

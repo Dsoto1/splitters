@@ -1,0 +1,32 @@
+{
+  "places": {
+    "street_pool": [170, -1.7, -13],
+    "street_gym": [134, -0.45, -11],
+    "lawn_south": [170, 0.15, 1],
+    "front_door": [106, 0.2, 16],
+    "court": [132, 0, 16],
+    "court_east": [152, 0, 16],
+    "hall_foot": [158.6, 0, 16],
+    "hall_top": [166.35, 1.5, 16],
+    "south_lockers": [159.2, 0, 9.5],
+    "south_showers": [161.9, 0, 8.2],
+    "south_door_out": [160, 0.1, 2.2],
+    "north_lockers": [159.2, 0, 22.6],
+    "north_showers": [161.9, 0, 23.8],
+    "west_deck": [166.35, 1.5, 22],
+    "south_deck": [174, 1.5, 8.2],
+    "north_deck": [174, 1.5, 34],
+    "east_deck": [178.6, 1.5, 18],
+    "seats": [157.6, 4, 16],
+    "seats_door_out": [153.8, -0.05, 29.5],
+    "balcony": [153.6, 4, 16],
+    "lawn_north": [150, 0.15, 34],
+    "side_door_out": [150.25, 0.1, 1.5],
+    "landing": [165.4, 0.09, 5.5],
+    "ramp_corner": [178.5, 1.05, 5.5],
+    "ramp_top": [178.4, 1.5, 11.6],
+    "portal": [168, 0.2, 2.4],
+    "walk_foot": [156.5, -0.95, -10.6],
+    "north_corner": [165.4, 1.5, 24.5]
+  }
+}

@@ -806,6 +806,11 @@ describe("two halls joined at a corner: the porch, the corridors round the corne
         // (Under the landing's top, 4 m: nothing of the ring shows through its floor.)
         if (id === 'setpiece.gate_tower_front') expect(Math.max(...boxCorners({ min: [e.position[0] - e.size[0] / 2, e.position[1], e.position[2] - e.size[2] / 2], max: [e.position[0] + e.size[0] / 2, e.position[1] + e.size[1], e.position[2] + e.size[2] / 2], roll: e.roll }).map((c) => c[1])), `${e.name}: under the landing`).toBeLessThan(4);
       }
+      // Its stones meet at their outer edge too: no open wedge between two of them (four a side, the keystone over the last joint).
+      for (const e of ring.filter((r) => !/keystone/.test(r.name ?? ''))) {
+        const [thick, long] = [Math.min(e.size[0], e.size[1]), Math.max(e.size[0], e.size[1])];
+        expect(long, `${id}: ${e.name} at x ${e.position[0]}`).toBeGreaterThanOrEqual(2 * (a + c + thick) * Math.tan(Math.acos(c / (a + c)) / 8) - 0.001);
+      }
       // The stone over the arch: each block's foot is on or over the opening's curve at its inner edge.
       const R = a + c;
       const over = blocks.filter((e) => /over the arch/.test(e.name ?? ''));
@@ -815,6 +820,21 @@ describe("two halls joined at a corner: the porch, the corridors round the corne
         expect(e.position[1], `${id}: ${e.name} at x ${e.position[0]}`).toBeGreaterThanOrEqual(s + Math.sqrt(R * R - (inner + c) * (inner + c)) - 0.001);
       }
     }
+  });
+
+  it("the entrance bay's one door fills its arch: no gap beside the frame, none over it", () => {
+    const def = library.pieces.get('setpiece.entrance_porch')!;
+    const { entities } = setPieceParts({ id: 'p_bay', piece: def.id, x: 0, y: 0, z: 0, rotation: 0, mirror: false, pack: 'collegiate', overrides: { options: { form: 'bay' } } }, def, 'core.castle', library);
+    const blocks = entities.flatMap((e) => (e.kind === 'block' ? [e] : []));
+    const doors = entities.flatMap((e) => (e.kind === 'prop' ? [e] : []));
+    expect(doors).toHaveLength(1);
+    const between = Math.min(...blocks.filter((e) => e.name === 'Bay: front pier').map((e) => Math.abs(e.position[0]) - e.size[0] / 2));
+    expect(getProp(doors[0]!.model)!.size[0] * doors[0]!.scale).toBeCloseTo(2 * between, 6);
+    // Over the lintel (2.6 m) up to the stone at 2.9 m: closed where the ring's two stones don't reach.
+    const over = blocks.find((e) => e.name === 'Bay: over the door (wood)')!;
+    expect(over.position[1]).toBeLessThan(getProp(doors[0]!.model)!.size[1]);
+    expect(over.position[1] + over.size[1]).toBeGreaterThan(2.87);
+    expect(over.size[0] / 2).toBeGreaterThan(0.3);
   });
 
   it('black metal stair rails: every stair bay swaps each wooden rail for a Stair Railing in the same place; the railing stops a walk as the rail did', () => {
@@ -1702,7 +1722,7 @@ describe("a three-floor hall's end wall: the stair bays' End front (St. Jasper's
   });
 
   // A turn each, one after the other (each piece as it comes, and each first-floor door, are walked in all four above).
-  for (const [id, fronts, doors] of [[BAY, FRONTS, DOORS], [ROOF, ['solid', 'paired'], ['none', 'end']]] as const) {
+  for (const [id, fronts, doors] of [[BAY, FRONTS, DOORS], [ROOF, ['arched', 'solid', 'paired'], ['none', 'end']]] as const) {
     it(`${id}: every front with every first-floor door builds; bots go from the lawn to the top; every flight still climbs`, { timeout: 120_000 }, () => {
       // Every choice there is (the roof bay's windows are how it comes).
       expect(choicesOf(id, 'front').filter((c) => id === BAY || c !== 'windows')).toEqual(fronts);
@@ -1780,3 +1800,22 @@ describe("the Basement Stair Bay's End (St. Jasper's: the chapel's east end, a w
 function to(nav: NavWorld, a: P3, b: P3, what: string, far = 1.2): void {
   expect(miss(nav, v(a), v(b)), what).toBeLessThan(far);
 }
+
+describe('the clock towers: a plinth only where there is wall', () => {
+  it.each([['setpiece.clock_tower', 'court'], ['setpiece.clock_tower', 'floors'], ['setpiece.clock_tower_forward', '']])('%s %s: no stone of it reaches into the doorway', (piece, stair) => {
+    const map = mapOf([{ id: 'tower', piece, x: 0, y: 0, z: 0, rotation: 0, mirror: false, pack: 'collegiate', overrides: stair ? { options: { stair } } : {} }]);
+    const solids = buildMapGeometry(map).filter((b) => b.sourceId?.startsWith('sp_tower'));
+    const plinth = buildMapDecor(map).filter((b) => b.min[1] > -0.01 && b.min[1] < 0.01 && Math.abs(b.max[1] - 0.6) < 0.01);
+    expect(plinth.length).toBeGreaterThanOrEqual(5);
+    const middle = [0, 2].map((k) => (Math.min(...plinth.map((b) => b.min[k]!)) + Math.max(...plinth.map((b) => b.max[k]!))) / 2);
+    for (const p of plinth) {
+      const [along, across] = p.max[0] - p.min[0] > p.max[2] - p.min[2] ? [0, 2] : [2, 0];
+      const face = (p.min[across]! + p.max[across]!) / 2;
+      const behind = face + 0.25 * Math.sign(middle[across / 2]! - face);
+      for (let u = p.min[along]! + 0.15; u < p.max[along]! - 0.1; u += 0.05) {
+        const at = along === 0 ? [u, 0.3, behind] : [behind, 0.3, u];
+        expect(solids.some((b) => [0, 1, 2].every((k) => b.min[k]! <= at[k]! && b.max[k]! >= at[k]!)), `${piece} ${stair}: wall behind the plinth at ${at.map((v) => v.toFixed(2)).join(', ')}`).toBe(true);
+      }
+    }
+  });
+});

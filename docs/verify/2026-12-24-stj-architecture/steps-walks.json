@@ -1,0 +1,29 @@
+{
+ "what": "St. Jasper's, the grounds: walks that stopped in the grass go on to a door, to paving or to another walk.",
+ "steps": [
+  {"op": "pathmove", "id": "path_8hbnsknb2v", "point": "first", "to": [27.8, -48.1], "what": "The brick walk from Lantern Hall's door stopped halfway across the green; it goes on to the terrace before DeVarne's gate tower"},
+  {"op": "pathmove", "id": "path_xisb44grw7", "point": "first", "to": [-125.2, -2.4], "what": "The walk to the drill field reaches the flagpole's plinth, it stopped 7 m short"},
+  {"op": "pathadd", "id": "path_5qmyw79azn", "end": "start", "at": [-130.5, -18], "what": "The walk from Harlan Pryce goes on to the flagpole"},
+  {"op": "pathadd", "id": "path_5qmyw79azn", "end": "start", "at": [-124.8, -9.5], "what": "past the cannon"},
+  {"op": "pathadd", "id": "path_5qmyw79azn", "end": "start", "at": [-122.4, -2.6], "what": "and ends in the walk before the flagpole"},
+  {"op": "pathadd", "id": "path_wm74yeusjn", "end": "start", "at": [-130.5, 13], "what": "The walk from the north road goes on to the flagpole"},
+  {"op": "pathadd", "id": "path_wm74yeusjn", "end": "start", "at": [-124.8, 4.7], "what": "past the empty plinth"},
+  {"op": "pathadd", "id": "path_wm74yeusjn", "end": "start", "at": [-122.4, -2.2], "what": "and ends in the same walk"},
+  {"op": "move", "id": "pickup_2886", "to": [-125.1, -0.99, -2.4], "what": "The pickup by the flagpole stands on the walk, which lies 8 cm higher than the grass did"},
+  {"op": "pathmove", "id": "path_c325imzuj4", "point": "first", "to": [65.4, -7.9], "what": "The cairn's drive runs into the road at its east end, it was cut off beside it"},
+  {"op": "pathmove", "id": "path_c325imzuj4", "point": "last", "to": [35.4, -5.2], "what": "and at its west end"},
+  {"op": "move", "find": {"model": "kit.lamp.post_banner", "near": [63.5, -12.5], "r": 2}, "to": [63.5, -0.1, -12.5], "what": "The lamp beside it stands on the ground again, which the drive takes down to the road's height"},
+  {"op": "pathmove", "id": "osm_992045151_14", "point": "last", "to": [148.4, 137.5], "what": "The drive from the north edge stopped in the grass before the green house"},
+  {"op": "pathadd", "id": "osm_992045151_14", "end": "end", "at": [152.9, 134.9], "what": "round to the long house"},
+  {"op": "pathadd", "id": "osm_992045151_14", "end": "end", "at": [154, 131.4], "what": "and"},
+  {"op": "pathadd", "id": "osm_992045151_14", "end": "end", "at": [154, 127.9], "what": "straight up to its back door"},
+  {"op": "pathmove", "id": "path_khzxdmyhvo", "point": "last", "to": [112, -51.9], "what": "The old parish church's west walk passed its north door at a slant; it turns square into it"},
+  {"op": "pathmove", "id": "path_khzxdmyhvo", "near": [109.6, -49], "to": [109.9, -47.2], "what": "with a bend before the door"},
+  {"op": "pathadd", "id": "path_khzxdmyhvo", "at": [111.8, -49.4], "what": "and a straight last stretch"},
+  {"op": "pathmove", "id": "path_ma51gjwda3", "point": "last", "to": [128, -51.9], "what": "The east walk stopped short of the other north door; it turns square into it"},
+  {"op": "pathadd", "id": "path_ma51gjwda3", "at": [133, -50.3], "what": "with a bend before the door"},
+  {"op": "pathmove", "id": "path_ma51gjwda3", "near": [133, -50.3], "to": [131, -48]},
+  {"op": "pathadd", "id": "path_ma51gjwda3", "at": [129, -50.2], "what": "and a straight last stretch"},
+  {"op": "pathmove", "id": "path_ma51gjwda3", "near": [129, -50.2], "to": [128.2, -49.5]}
+ ]
+}

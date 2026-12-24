@@ -1,0 +1,7 @@
+{
+ "steps": [
+  {"op": "delpiece", "what": "DeVarne, north door: the narrow bay out, its 1.5 m door stood loose in a 2 m arch", "id": "setpiece_rjf1ygdbb9"},
+  {"op": "hide", "what": "the lobby's own leaf behind it out too: one door, not two one behind the other (its oak frame belongs to the wall and stays)", "find": {"piece": "setpiece.stair_end_bay_roof", "at": [5, -4, 0]}, "parts": [18]},
+  {"op": "piece", "what": "the broad porch in its place: 5.6 m of stone, a pointed arch, one dark double door deep inside it", "piece": "setpiece.broad_porch", "x": 6, "y": -3, "z": 0, "rot": 2}
+ ]
+}

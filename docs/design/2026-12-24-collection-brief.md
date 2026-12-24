@@ -1,7 +1,8 @@
 # Brief: the menu's second landing, Collection (Characters)
 
 Written 24 Dec 2026, 12:20 UTC, by lane A's lead, against `wip/fixes-20261224-menu` (main ff4c4b8e12 plus three small menu commits).
-Not started: it needs readiness 4/4, a claim in HANDOFF and its turn (one active feature per lane). Read CLAUDE.md, docs/design/MENU_REDESIGN.md
+GPT's three answers (its list of 24 Dec, 12:33 to 13:23 UTC) are worked in below. Not started: it needs readiness 4/4, a claim in HANDOFF and its turn (one active feature
+per lane; the four Ancient Suns finish samples come first). Read CLAUDE.md, docs/design/MENU_REDESIGN.md
 and docs/UI.md first; both hold here.
 
 ## What the owner approved
@@ -90,8 +91,12 @@ after.
 
 ## Behind the other 190
 
-Asked of GPT/Astra (notes, 24 Dec): a still close-up of the same model, drawn once by the game's own portrait renderer when the model has loaded (`portraits.ts` `renderLive`, a framing of
-its own, about 960 x 720), dimmed into the page's navy. No new artwork, nothing to download, right for one's own designs too. Until answered: the tile's gradient alone.
+GPT's answer: "Use the five published paintings. For the other 190 base selections, keep shipped thumbnails and try a single dim still of the selected look with the portrait renderer once
+loaded. Use navy while pending or unavailable. Rotate only the live model. Check stale frames on rapid changes, custom looks, memory and phone fallback. No new art request."
+
+So: one still close-up of the same model, drawn once by the game's own portrait renderer when the model has loaded (`portraits.ts` `renderLive`, a framing of its own, about 960 x 720), dimmed
+into the page's navy; navy alone while it isn't there (loading, refused, too little memory, a phone that can't). It is the look shown now or none: a still that comes late, for a look one has
+left, is dropped. One still is kept, not one per look seen: measure the page's memory after 30 looks.
 
 ## Art
 
@@ -104,11 +109,14 @@ its own, about 960 x 720), dimmed into the page's navy. No new artwork, nothing 
 
 At 320 px across the pulled-up sheet's right numbers run off its edge; on phones a locked tile's badge covers the upper line of a two-line name.
 
-## To settle with GPT before building
+## Settled with GPT
 
-- **Four a row or ten?** On 30 Nov the owner asked for "10 to a row comfortably when in wide screen" (built, pinned by a test). The approved picture has four. Recommended: the picture, the column
-  widening only on screens wider than 16:9. The test is then rewritten to say so, not dropped.
+- **Four a row, and ten on wide screens.** On 30 Nov the owner asked for "10 to a row comfortably when in wide screen" (built, pinned by a test); the approved picture has four. GPT's answer: "Compare four
+  across at the 1600 × 900 reference size and preserve the wide-screen ten-column rule at 1920 × 1080 and wider where it fits. Verify the last two columns take taps without rotating the model. Keep
+  phone sizing, search and favourites. If ten compromises the portrait, show both widths before changing the owner's tested requirement." So both widths are built and pictured in step 3; the test keeps
+  its ten from 1920 across and gains the four at 1600 × 900. Nothing of the owner's rule changes without their word.
 - What stands behind the 190 (above).
+- **Order:** "Finish repairs first. At fresh 4/4 and in the existing order, show the four Ancient Suns finish samples first, then take Collection in its turn while the owner considers them."
 
 ## Steps, each a commit of its own; stop after 1 and after 3 for the lead's look
 

@@ -1,0 +1,15 @@
+{
+  "places": {
+    "across the street": [168, -1.2, -26],
+    "the walk's foot": [155, -1, -12.5],
+    "before the street door": [168, 0.2, -1.5],
+    "in the doorway": [168, 0.2, 3.6],
+    "behind the left maple": [159, 0.1, 0.8],
+    "behind the right maple": [177, 0.1, 0.8],
+    "a start west of it": [157, -0.3, -4.4],
+    "a start before it": [166, -0.2, -4],
+    "the pool's deck": [168, 1.7, 10]
+  },
+  "home": "before the street door",
+  "box": {"x0": 155, "x1": 181, "y0": -2, "y1": 3, "z0": -10, "z1": 3.6}
+}

@@ -1289,7 +1289,8 @@ along; the next pair stands 3.6 m behind, a cross way for bots is 2.1 m or more)
 `kit.seat.bleacher` (four tiers of 0.28 m, walked up as stairs), `kit.window.stained` (a pointed two-light window
 2.2 × 6.1 m) and `kit.window.rose` (a 3.2 m wheel), both drawn on both faces of the 0.5 m wall they are set in (the wall
 stays solid: a window to look at, not through; a prop that collides as nothing may stand 5 cm past a set piece's
-footprint, `map/setPieceCheck.ts`), `kit.table.altar` (altar and reredos), `kit.cabinet.organ`, `kit.cabinet.trophy`,
+footprint, `map/setPieceCheck.ts`), `kit.window.rose_arch` (that rose from inside; from outside a wider wheel of twelve
+petals in a ring of dressed stones under a tall pointed arch, 8.8 × 9 m: a great chapel's end wall), `kit.table.altar` (altar and reredos), `kit.cabinet.organ`, `kit.cabinet.trophy`,
 `kit.sign.crest_floor` / `kit.sign.crest_wall` (the game's own crest: a shield, two gold stars on royal purple over a
 gold chevron, an open book on silver; Q12), `kit.sign.honours` (a faceless portrait between two bronze plaques),
 `kit.roof.vault_bay` (an 8 m bay of a barrel vault 24 m across on a steel bowstring truss, a sheet roof over its
@@ -1302,6 +1303,13 @@ Admin Bay, Library Bay, Library Porch, Chapel Nave Bay, Chapel Chancel, Chapel N
 gallery), Gym Bay, Gym Entrance, Pool Hall (its water is a set piece part: `water` parts, shipped pieces only;
 MapMaker's Make set piece leaves water out, so maps carry none). Walks in every turn: `setPiecesCampus.test.ts`. No map
 format change.
+Rooms as one model (`content/kitprops/room.json`, `tools/content/kit/set.mjs`): a family of the generator `set` is other
+kit pieces put together, each with its place in the room, so a furnished room is one prop and one draw; its pieces share
+one material, and all its variants collide as the first one's boxes. `kit.room.cadet` (a cadets' room) and
+`kit.room.office` (an office 8 m wide: a desk with two chairs before it and a long table with six, the chalkboard over
+its end; variants duty desk, planning, registry, each with its own wall behind the desk). Every body size walks round
+both. Its two groups stand by themselves too: `kit.school.desk_group`, `kit.school.table_group`
+(`tools/content/kit/office.mjs`). The Barracks Centre's option Offices and landings uses them.
 
 **The mess hall's kit** (`tools/content/kit/messhall.mjs`, set pieces in `content/setpieces/academy.json`; St. John's
 step 7d, built ahead of Welles's mess hall as the owner drew it; `docs/map-briefs/st_johns/MESS_HALL_PLACEMENT.md`
@@ -1355,7 +1363,8 @@ collides as the case and the bench), `kit.bookcase.double` (a freestanding doubl
 1.5 m, and a wide cream-framed one, 3 × 1.3 m, drawn on both faces of the 0.5 m wall they are set in: windows to look
 at, not through, as the stained glass), `kit.wall.arch_parabola` (a pale smooth stone arch of a low parabola's shape,
 5.6 × 3.7 m, its opening 4.5 m wide at the ground; collides as nothing: the wall it stands in is stepped inside its
-band), `kit.lamp.lantern_hanging`, `kit.library.globe`, `kit.library.rug`, `kit.library.runner`, `kit.monument.bird`
+band), `kit.wall.banner` (a cloth banner in folds on a pole, 1.55 × 2.5 m, its back at the wall: purple and white, deep red or undyed linen; no crest, no
+letters; the size and origin of the old dungeon banner; collides as nothing), `kit.lamp.lantern_hanging`, `kit.library.globe`, `kit.library.rug`, `kit.library.runner`, `kit.monument.bird`
 (a bronze bird on a stone pedestal). Tiles (`content/tiles/core.json`): `core.hall_end_faceted` and
 `core.hall_end_faceted_stair` (half an octagon 16 m across, two storeys, the hall on its south side; the ground
 storey's walls are `wall` and the upper storey's `solid`, so a set piece gives the two storeys two materials; the

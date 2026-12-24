@@ -1,0 +1,1 @@
+(()=>{const v=window.__cs.view; if(!v.dayCycle) v.changeDayCycle({start:12,minutes:24}); const c=v.dayCycle; c.offsetSeconds=(12-12)*60; c.snapNext=true; c.update(0,performance.now()); v.scene.render(); c.snapNext=true; c.update(0,performance.now()+100); v.scene.render(); return {sun:c.sunHours,look:c.lookHours};})()

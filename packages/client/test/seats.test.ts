@@ -168,3 +168,62 @@ describe('seats: a screen sits down together before its friends come back', () =
     expect(team(players.find((p) => p.name === 'Player 2')!.slot)).toBe(team(welcome.slot));
   });
 });
+
+/**
+ * The players of one screen start on one team whatever the setup says about player 1's (the owner, 10 December 2026: "On
+ * one team by default"). With bots in every place, "Your team" on the second team or Random set the others against
+ * player 1 (24 December 2026).
+ */
+describe('seats: one screen starts on one team, whichever that is', () => {
+  /** Every player's side, player 1 first, then a friend's who came by player 1's link: 0 the first team, 1 the second. */
+  const sides = async (o: { assign?: 'fixed' | 'random'; hostTeam?: number; size: number; bots: number; players: number; friend?: boolean }) => {
+    const sent: ServerMessage[] = [];
+    const sink: MatchHostSink = { local: () => undefined, send: (_, text) => void sent.push(JSON.parse(text) as ServerMessage), close: () => undefined, guest: () => undefined, facts: () => undefined };
+    const rules = { ...DEFAULT_RULES['core.tdm'], teamSizes: [o.size, o.size], ...(o.assign ? { teamAssign: o.assign } : {}), ...(o.hostTeam !== undefined ? { hostTeam: o.hostTeam } : {}) };
+    const seats = Array.from({ length: o.players - 1 }, (_, k) => ({ i: k + 1, name: `P${k + 2}` }));
+    const host = new MatchHost(yard(), { name: 'P1', party: 'crew1234', botFill: o.bots, difficulty: 'normal', rules, seats }, sink);
+    hosts.push(host);
+    let match!: { combatants(): { name: string; kind: string; faction: string | null }[]; teams: { id: string }[] };
+    host.onMatch = (m) => (match = m as unknown as typeof match);
+    await host.start();
+    if (o.friend) {
+      host.open(1);
+      host.message(1, JSON.stringify({ t: 'hello', protocol: PROTOCOL_VERSION, mf: MAP_FORMAT_VERSION, name: 'Zed', party: 'crew1234' }));
+    }
+    const people = match.combatants().filter((c) => c.kind === 'human').sort((a, b) => a.name.localeCompare(b.name));
+    host.stop();
+    return people.map((c) => match.teams.findIndex((t) => t.id === c.faction)).join('');
+  };
+
+  it.each([
+    ['Balanced', {}, '0'],
+    ['Fixed, the first team', { assign: 'fixed', hostTeam: 0 }, '0'],
+    ['Fixed, the second team', { assign: 'fixed', hostTeam: 1 }, '1'],
+  ] as const)('%s: two, three and four players stand together, with bots and without', async (_, rule, team) => {
+    for (const players of [2, 3, 4]) for (const bots of [8, 0]) expect(await sides({ ...rule, size: 4, bots, players }), `${players} players, ${bots} bots`).toBe(team.repeat(players));
+  });
+
+  it('Random: wherever player 1 lands, the others are there too', async () => {
+    const parted: string[] = [];
+    for (const players of [2, 4]) for (let k = 0; k < 12; k++) {
+      const s = await sides({ assign: 'random', size: 4, bots: 8, players });
+      if (s !== s[0]!.repeat(players)) parted.push(s);
+    }
+    expect(parted).toEqual([]);
+  });
+
+  it('a side without room: the rest go to the other one', async () => {
+    for (const rule of [{}, { assign: 'fixed', hostTeam: 0 }, { assign: 'fixed', hostTeam: 1 }, { assign: 'random' }] as const) {
+      expect(['01', '10'], JSON.stringify(rule)).toContain(await sides({ ...rule, size: 1, bots: 2, players: 2 }));
+      const four = await sides({ ...rule, size: 2, bots: 4, players: 4 });
+      expect(four.split('').sort().join(''), JSON.stringify(rule)).toBe('0011');
+      expect(four[1], `player 2 beside player 1: ${four}`).toBe(four[0]);
+    }
+  });
+
+  it('a friend by link stands where the setup puts them, as before', async () => {
+    // Balanced: with their party. Fixed: only the first person's team is fixed; the friend goes where the team rule sends them.
+    expect(await sides({ size: 4, bots: 8, players: 2, friend: true })).toBe('000');
+    expect(await sides({ assign: 'fixed', hostTeam: 1, size: 4, bots: 8, players: 1, friend: true })).toBe('10');
+  });
+});

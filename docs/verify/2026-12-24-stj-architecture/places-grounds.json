@@ -1,0 +1,642 @@
+{
+"places": {
+"front door out": [
+-108,
+0,
+-57
+],
+"flag": [
+-121,
+-1,
+-3
+],
+"west porch in": [
+-145,
+0,
+-70.3
+],
+"porch corner": [
+-150.2,
+0,
+-65
+],
+"street lawn": [
+-100,
+0,
+-88
+],
+"on the mulch, street": [
+-99.9,
+0,
+-85.1
+],
+"north walk": [
+-136,
+-1,
+30
+],
+"on the landing": [
+-149,
+0,
+-70.2
+],
+"west of the porch": [
+-156,
+0,
+-70
+],
+"library in": [
+-39,
+0,
+-48
+],
+"library out": [
+-32,
+0,
+-48.6
+],
+"green": [
+-3,
+1.2,
+-49
+],
+"gate terrace": [
+29.5,
+0,
+-48
+],
+"mulch by the library door": [
+-35.0,
+0,
+-53
+],
+"Brennock street": [
+-20,
+0,
+-88
+],
+"DeVarne north": [
+39,
+0.5,
+-24
+],
+"Aldergrove court door in": [
+47,
+0,
+16.5
+],
+"Aldergrove court out": [
+40,
+0,
+16.5
+],
+"mulch Aldergrove": [
+43.2,
+0.3,
+8
+],
+"road": [
+79,
+1,
+46
+],
+"gym lawn": [
+99,
+1,
+40
+],
+"gym arch in": [
+110.5,
+0,
+16
+],
+"gym south": [
+130,
+0.3,
+0
+],
+"mulch gym": [
+131.2,
+0.3,
+3.2
+],
+"before the arch": [
+104.5,
+0.1,
+16
+],
+"drive": [
+135,
+2,
+139
+],
+"cairn drive east": [
+62,
+0,
+-11
+],
+"road east": [
+75,
+0,
+-8
+],
+"house door out": [
+154.0,
+2.2,
+131
+],
+"house in": [
+154.0,
+2.4,
+126.4
+],
+"church, west walk": [
+105,
+1,
+-45
+],
+"church, west door in": [
+112,
+2.4,
+-54
+],
+"church, east door in": [
+128,
+2.4,
+-54
+],
+"church, east walk": [
+136,
+1.6,
+-48
+],
+"road north of the church": [
+102,
+-0.2,
+-12
+]
+},
+"pairs": [
+[
+"front door out",
+"flag"
+],
+[
+"front door out",
+"west porch in"
+],
+[
+"front door out",
+"porch corner"
+],
+[
+"front door out",
+"street lawn"
+],
+[
+"front door out",
+"on the mulch, street"
+],
+[
+"front door out",
+"north walk"
+],
+[
+"front door out",
+"on the landing"
+],
+[
+"front door out",
+"west of the porch"
+],
+[
+"flag",
+"west porch in"
+],
+[
+"flag",
+"porch corner"
+],
+[
+"flag",
+"street lawn"
+],
+[
+"flag",
+"on the mulch, street"
+],
+[
+"flag",
+"north walk"
+],
+[
+"flag",
+"on the landing"
+],
+[
+"flag",
+"west of the porch"
+],
+[
+"west porch in",
+"porch corner"
+],
+[
+"west porch in",
+"street lawn"
+],
+[
+"west porch in",
+"on the mulch, street"
+],
+[
+"west porch in",
+"north walk"
+],
+[
+"west porch in",
+"on the landing"
+],
+[
+"west porch in",
+"west of the porch"
+],
+[
+"porch corner",
+"street lawn"
+],
+[
+"porch corner",
+"on the mulch, street"
+],
+[
+"porch corner",
+"north walk"
+],
+[
+"porch corner",
+"on the landing"
+],
+[
+"porch corner",
+"west of the porch"
+],
+[
+"street lawn",
+"on the mulch, street"
+],
+[
+"street lawn",
+"north walk"
+],
+[
+"street lawn",
+"on the landing"
+],
+[
+"street lawn",
+"west of the porch"
+],
+[
+"on the mulch, street",
+"north walk"
+],
+[
+"on the mulch, street",
+"on the landing"
+],
+[
+"on the mulch, street",
+"west of the porch"
+],
+[
+"north walk",
+"on the landing"
+],
+[
+"north walk",
+"west of the porch"
+],
+[
+"on the landing",
+"west of the porch"
+],
+[
+"library in",
+"library out"
+],
+[
+"library in",
+"green"
+],
+[
+"library in",
+"gate terrace"
+],
+[
+"library in",
+"mulch by the library door"
+],
+[
+"library in",
+"Brennock street"
+],
+[
+"library in",
+"DeVarne north"
+],
+[
+"library out",
+"green"
+],
+[
+"library out",
+"gate terrace"
+],
+[
+"library out",
+"mulch by the library door"
+],
+[
+"library out",
+"Brennock street"
+],
+[
+"library out",
+"DeVarne north"
+],
+[
+"green",
+"gate terrace"
+],
+[
+"green",
+"mulch by the library door"
+],
+[
+"green",
+"Brennock street"
+],
+[
+"green",
+"DeVarne north"
+],
+[
+"gate terrace",
+"mulch by the library door"
+],
+[
+"gate terrace",
+"Brennock street"
+],
+[
+"gate terrace",
+"DeVarne north"
+],
+[
+"mulch by the library door",
+"Brennock street"
+],
+[
+"mulch by the library door",
+"DeVarne north"
+],
+[
+"Brennock street",
+"DeVarne north"
+],
+[
+"Aldergrove court door in",
+"Aldergrove court out"
+],
+[
+"Aldergrove court door in",
+"mulch Aldergrove"
+],
+[
+"Aldergrove court door in",
+"road"
+],
+[
+"Aldergrove court door in",
+"gym lawn"
+],
+[
+"Aldergrove court door in",
+"gym arch in"
+],
+[
+"Aldergrove court door in",
+"gym south"
+],
+[
+"Aldergrove court door in",
+"mulch gym"
+],
+[
+"Aldergrove court door in",
+"before the arch"
+],
+[
+"Aldergrove court out",
+"mulch Aldergrove"
+],
+[
+"Aldergrove court out",
+"road"
+],
+[
+"Aldergrove court out",
+"gym lawn"
+],
+[
+"Aldergrove court out",
+"gym arch in"
+],
+[
+"Aldergrove court out",
+"gym south"
+],
+[
+"Aldergrove court out",
+"mulch gym"
+],
+[
+"Aldergrove court out",
+"before the arch"
+],
+[
+"mulch Aldergrove",
+"road"
+],
+[
+"mulch Aldergrove",
+"gym lawn"
+],
+[
+"mulch Aldergrove",
+"gym arch in"
+],
+[
+"mulch Aldergrove",
+"gym south"
+],
+[
+"mulch Aldergrove",
+"mulch gym"
+],
+[
+"mulch Aldergrove",
+"before the arch"
+],
+[
+"road",
+"gym lawn"
+],
+[
+"road",
+"gym arch in"
+],
+[
+"road",
+"gym south"
+],
+[
+"road",
+"mulch gym"
+],
+[
+"road",
+"before the arch"
+],
+[
+"gym lawn",
+"gym arch in"
+],
+[
+"gym lawn",
+"gym south"
+],
+[
+"gym lawn",
+"mulch gym"
+],
+[
+"gym lawn",
+"before the arch"
+],
+[
+"gym arch in",
+"gym south"
+],
+[
+"gym arch in",
+"mulch gym"
+],
+[
+"gym arch in",
+"before the arch"
+],
+[
+"gym south",
+"mulch gym"
+],
+[
+"gym south",
+"before the arch"
+],
+[
+"mulch gym",
+"before the arch"
+],
+[
+"drive",
+"cairn drive east"
+],
+[
+"drive",
+"road east"
+],
+[
+"drive",
+"house door out"
+],
+[
+"drive",
+"house in"
+],
+[
+"cairn drive east",
+"road east"
+],
+[
+"cairn drive east",
+"house door out"
+],
+[
+"cairn drive east",
+"house in"
+],
+[
+"road east",
+"house door out"
+],
+[
+"road east",
+"house in"
+],
+[
+"house door out",
+"house in"
+],
+[
+"church, west walk",
+"church, west door in"
+],
+[
+"church, west walk",
+"church, east door in"
+],
+[
+"church, west walk",
+"church, east walk"
+],
+[
+"church, west walk",
+"road north of the church"
+],
+[
+"church, west door in",
+"church, east door in"
+],
+[
+"church, west door in",
+"church, east walk"
+],
+[
+"church, west door in",
+"road north of the church"
+],
+[
+"church, east door in",
+"church, east walk"
+],
+[
+"church, east door in",
+"road north of the church"
+],
+[
+"church, east walk",
+"road north of the church"
+]
+],
+"box": {
+"x0": -142,
+"x1": -74,
+"y0": -1,
+"y1": 1.2,
+"z0": -91,
+"z1": -84.05
+},
+"home": "street lawn"
+}
