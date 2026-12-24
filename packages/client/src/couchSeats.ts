@@ -69,6 +69,14 @@ export function couchLineup(): readonly CouchSeat[] | null {
   return lineup;
 }
 
+/** This screen's players besides its first, for a match about to start here (game/matchHost.ts `seats`); none: one player. */
+export function couchOthers(): { i: number; name: string; look?: string }[] {
+  return Array.from({ length: couchSeats() - 1 }, (_, k) => {
+    const look = lineup?.[k + 1]?.look;
+    return { i: k + 1, name: seatName(k + 1), ...(look ? { look } : {}) };
+  });
+}
+
 /** Seat `i`'s place in the lineup changed in the match (a guest's controls set in their pause menu). */
 export function updateLineupSeat(i: number, patch: Partial<CouchSeat>): CouchSeat | null {
   const seat = lineup?.[i];
