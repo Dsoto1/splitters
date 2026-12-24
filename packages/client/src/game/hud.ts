@@ -979,7 +979,7 @@ export class Hud {
       const html = `${side(pair.mag, pair.reloading, 'l')}<i class="pair-bar">|</i>${side(ammo[0], reloading, 'r')}`;
       if (this.ammoCount.innerHTML !== html) this.ammoCount.innerHTML = html;
     } else setText(this.ammoCount, reloading ? 'Reloading…' : String(ammo[0]));
-    const title = alive && def?.recharge ? `One blast comes back every ${def.recharge.every} s` : '';
+    const title = alive && def?.recharge ? `One charge comes back every ${def.recharge.every} s` : '';
     if (this.ammoCount.title !== title) this.ammoCount.title = title;
     this.ammoCount.classList.toggle('pair', !!pair && alive && !!def && !!ammo);
     this.ammoCount.classList.toggle('reloading', !pair && (reloading || (!!def?.heat && !!ammo && ammo[3] >= 100)));

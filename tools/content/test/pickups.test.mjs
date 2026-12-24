@@ -70,11 +70,12 @@ describe('pickups generator (tools/content/pickups.mjs)', () => {
     expect(out.items.find((i) => i.id === 'core.disc_fast')).toMatchObject({ displayName: undefined, disc: 'fast' });
   });
 
-  it('takes `rolls: false` on a weapon or throwable pickup only (the Pistol; the group 1 kinds roll since 2026-12-18), and writes it into the table', () => {
+  it('takes `rolls: false` on a weapon or throwable pickup only (the Pistol, and the Barrier Foam Cannon until the owner has played it; the group 1 kinds roll since 2026-12-18), and writes it into the table', () => {
     const { out } = pickups.build(content);
-    expect(out.items.filter((i) => i.rolls === false).map((i) => i.id)).toEqual(['core.weapon_pistol']);
+    expect(out.items.filter((i) => i.rolls === false).map((i) => i.id)).toEqual(['core.weapon_pistol', 'core.weapon_barrier_foam']);
     // (Weapon pickups are written short: `weapon(id, respawn, botValue, false)`, the id and name the weapon's.)
     expect(pickups.render(out)).toMatch(/weapon\('core\.pistol', [\d.]+, [\d.]+, false\),/);
+    expect(pickups.render(out)).toMatch(/weapon\('core\.barrier_foam', [\d.]+, [\d.]+, false\),/);
     expect(pickups.render(out)).not.toMatch(/weapon\('core\.rifle'.*false/);
     const c = clone(content);
     find(c, 'core.health_small').rolls = false;
