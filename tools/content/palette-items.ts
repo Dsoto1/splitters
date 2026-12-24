@@ -40,7 +40,10 @@ const items = pictureKeys().map(({ key, tile, file, setPiece }) => {
   // height and drawn size are part of its picture too.
   const mount = key.startsWith('mount:') ? MOUNT_DEFS[key.slice(6) as keyof typeof MOUNT_DEFS] : undefined;
   const tires = mount?.wheels ? Buffer.concat([modelBytes(mount.wheels.model), Buffer.from(JSON.stringify({ wheels: mount.wheels, ride: mount.rideHeight ?? 0, scale: mount.scale ?? 1 }))]) : null;
-  const hash = tile ? sha(JSON.stringify(coreCatalog.get(tile))) : setPiece ? setPieceHash(setPiece) : within ? sha(Buffer.concat([modelBytes(file!), Buffer.from('fit:mesh:1')])) : tires ? sha(Buffer.concat([modelBytes(file!), tires])) : sha(modelBytes(file!));
+  // Which side a model is pictured from (modelThumbs.ts VIEWS): its front, or the other side where the prop says so.
+  const side = key.startsWith('prop:') ? getProp(key.slice(5))?.pictured : undefined;
+  const model = (...more: Buffer[]) => sha(Buffer.concat([modelBytes(file!), Buffer.from(`view:${side ?? 'front'}`), ...more]));
+  const hash = tile ? sha(JSON.stringify(coreCatalog.get(tile))) : setPiece ? setPieceHash(setPiece) : within ? model(Buffer.from('fit:mesh:1')) : tires ? model(tires) : model();
   return { key, group: atlasGroup(key, key.startsWith('prop:') ? packOf.get(key.slice(5)) : undefined), hash };
 });
 process.stdout.write(JSON.stringify(items));

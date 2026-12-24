@@ -954,7 +954,7 @@ for (const p of manifest.props) {
   const collision = p.collide === 'none' ? null : p.collide === 'trunk' ? [Math.min(0.5, size[0]), size[1], Math.min(0.5, size[2])] : gltfKit || converted ? [thick(size[0]), size[1], thick(size[2])] : size;
   // The game draws glTF models mirrored in x (Babylon's import into its left-handed space), so the boxes are too.
   const boxes = collision ? collisionBoxes(p, size, sceneTriangles(scene), modelBoxes, glb)?.map(([x0, y0, z0, x1, y1, z1]) => [round(-x1), y0, z0, round(-x0), y1, z1]) : null;
-  defs.push({ id: `prop.${p.id}`, file, displayName: p.name, category: p.category, size, collision, ...(boxes ? { boxes } : {}), ...(p.breakable && collision ? { breakable: p.breakable } : {}), ...(p.conceals ? { conceals: true } : {}), ...(p.flame ? { flame: propFlame(p) } : {}) });
+  defs.push({ id: `prop.${p.id}`, file, displayName: p.name, category: p.category, size, collision, ...(boxes ? { boxes } : {}), ...(p.breakable && collision ? { breakable: p.breakable } : {}), ...(p.conceals ? { conceals: true } : {}), ...(p.flame ? { flame: propFlame(p) } : {}), ...(p.pictured ? { pictured: propPictured(p) } : {}) });
   lock.files.push({ file, source: p.pack, ...(p.budget ? { budget: p.budget } : {}), ...(p.source ? { title: `${p.source.model} (download dated ${p.source.date})` } : {}), src: Array.isArray(p.src) ? p.src.join(' + ') : p.src, triangles, ...(lodTriangles.length ? { lodTriangles } : {}), ...(pack.meshy && doc.getRoot().listMaterials().some((m) => m.getNormalTexture()) ? { normalMap: true } : {}), ...(surfaced.get(p.id) ? { surfaces: surfaced.get(p.id) } : {}), bytes: glb.byteLength, sha256: createHash('sha256').update(glb).digest('hex').slice(0, 16) , ...(external && !gltfKit ? { size } : {}) });
 }
 
@@ -973,6 +973,12 @@ function propFlame(p) {
   if (!(f.size > 0)) throw new Error(`${p.id}: flame.size must be above 0`);
   if (f.smoke !== undefined && !(f.smoke > 0)) throw new Error(`${p.id}: flame.smoke must be above 0`);
   return { fx: f.fx, at: f.at.map(round), size: round(f.size), ...(f.hide?.length ? { hide: f.hide } : {}), ...(f.smoke ? { smoke: round(f.smoke) } : {}) };
+}
+
+/** `pictured: "back"` (a prop whose front stands at -z, against the rule): the side MapMaker's palette pictures it from (modelThumbs.ts). */
+function propPictured(p) {
+  if (p.pictured !== 'back') throw new Error(`${p.id}: pictured is "back" or left out (a prop is pictured from its front, +z)`);
+  return p.pictured;
 }
 
 // Files left behind by renamed or removed props.

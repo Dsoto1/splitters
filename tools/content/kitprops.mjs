@@ -89,7 +89,7 @@ export function validate(content, root = ROOT) {
   for (const { file, data } of content.types) {
     for (const k of Object.keys(data)) if (!['$comment', 'type', 'props'].includes(k)) problems.push(`${file}: unknown field "${k}"`);
     const spec = obj({
-      id: str, displayName: str, category: str, assetVersion: int, notes: map(str), size: tup(3), 'bounds?': en(['within']), 'collide?': en(['none']), 'passage?': obj({ frame: num }), surface: str, detail: str, 'wear?': en(['steel']),
+      id: str, displayName: str, category: str, 'pictured?': en(['back']), assetVersion: int, notes: map(str), size: tup(3), 'bounds?': en(['within']), 'collide?': en(['none']), 'passage?': obj({ frame: num }), surface: str, detail: str, 'wear?': en(['steel']),
       'breakable?': obj({ health: num, debris: str, 'blast?': obj({ radius: num, damage: num, edge: num }) }),
       generator: obj({ kind: en(Object.keys(KINDS)) }),
       lods: arr(obj({ distance: num }), 1),
@@ -224,7 +224,7 @@ export async function build(content, families) {
       report.push(`${f.id}#${v.name}: ${t.join(' / ')} triangles, ${glb.length} B`);
     }
     const size = f.size.map(mm);
-    props.push({ id: f.id, file: variants[0].file, displayName: f.displayName, category: f.category, size, collision: f.collide === 'none' ? null : size, ...(boxes ? { boxes } : {}), ...(f.breakable ? { breakable: { health: f.breakable.health, ...(f.breakable.blast ? { blast: { radius: f.breakable.blast.radius, damage: f.breakable.blast.damage, edge: f.breakable.blast.edge } } : {}), debris: f.breakable.debris } } : {}) });
+    props.push({ id: f.id, file: variants[0].file, displayName: f.displayName, category: f.category, ...(f.pictured ? { pictured: f.pictured } : {}), size, collision: f.collide === 'none' ? null : size, ...(boxes ? { boxes } : {}), ...(f.breakable ? { breakable: { health: f.breakable.health, ...(f.breakable.blast ? { blast: { radius: f.breakable.blast.radius, damage: f.breakable.blast.damage, edge: f.breakable.blast.edge } } : {}), debris: f.breakable.debris } } : {}) });
     render.push({ id: f.id, kind: f.generator.kind, assetVersion: f.assetVersion, surface: f.surface, lods: f.lods.map((l) => l.distance), triangles: tris, variants, ...(f.bounds === 'within' ? { within: true } : {}), ...(f.passage ? { passage: { frame: f.passage.frame } } : {}) });
   }
   // The kit's shared weathering picture (kit/weathering.mjs), once, for every weathered family.

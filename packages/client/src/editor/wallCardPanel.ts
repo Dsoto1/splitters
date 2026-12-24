@@ -47,6 +47,7 @@ import {
   type MapEdge,
   type MapEntity,
 } from '@tiletrigger/shared';
+import { keyFor } from '../game/keyBindings.ts';
 import type { EditorApp } from './editorApp.ts';
 import { button, row, small, text } from './editorDom.ts';
 
@@ -120,11 +121,11 @@ export function pickMatches(app: EditorApp, pick: WallPick | null): pick is Wall
   return tiles.length === 1 && tiles[0] === pick.tile && !entities.length && !pieces.length;
 }
 
-/** The "Opened by" choices: walking up, pressing E, locked (a rule opens it), and each button on the map. */
+/** The "Opened by" choices: walking up, pressing the Use key, locked (a rule opens it), and each button on the map. */
 function openerSelect(doc: MapDocument, now: DoorOpener, onChange: (o: DoorOpener) => void): HTMLSelectElement {
   const sel = document.createElement('select');
   sel.id = 'ed-wall-door-opens';
-  sel.append(new Option('Walking up to it', 'near'), new Option('Pressing E', 'press'), new Option('Locked (a rule opens it)', 'locked'));
+  sel.append(new Option('Walking up to it', 'near'), new Option(`Pressing ${keyFor('use')}`, 'press'), new Option('Locked (a rule opens it)', 'locked'));
   for (const b of doc.entities) if (b.kind === 'button') sel.append(new Option(`A button: ${entityLabel(doc, b)}`, `button:${b.id}`));
   sel.value = now.kind === 'button' ? `button:${now.button}` : now.kind;
   if (!sel.value) sel.value = 'locked';

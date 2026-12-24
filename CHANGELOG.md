@@ -7,6 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- MapMaker is as quick after an edit as it was before the rooftop walls became solid, on maps with brick, shop, plaster, hull, glass or neon fronts.
+- A match on a big map starts sooner: finding the seams where lines of sun would come through walls takes less than half as long. Rooms look the same.
 - Fixed: in Match Setup a press on the map's "i", its fit sign or Filter did nothing right after that window had been shut, on a slow computer.
 - Fixed: a controller that shut Change Mode and opened it again at once, on a slow computer, steered the page beneath it.
 - Signed in while our server can't be reached: your level and everything you unlocked stay, instead of showing as a new player's until the next visit.
@@ -36,6 +38,9 @@ made only on a commit that passed CI on a check branch.
 - Split screen: the other players' scopes have the first player's distance marks and each gun's own reticle.
 - Fix: with several players on one screen, Player 1's health and objective markers stay inside their own view, and a scope's range marks fit the view.
 - Four players on one screen: the clock, scores, players alive, the objective and the match's news stand once where the four views meet. Each view keeps a badge with the player's part (Rescue, Guard, their team), small health and rounds, and their own prompts and notices.
+- Fixed: in MapMaker, a house with a gable or lean-to roof is closed under the boards at its ends, and a lean-to along its high side. One could look and shoot right through the roof there. A house already on a map is closed by the next change to it.
+- Fixed: MapMaker names the key players press for doors, vehicles, hostages and ziplines: F, or the one you chose in Options. It still said E, which leans now.
+- Fixed: MapMaker's palette shows every prop from its front. Boards, clocks, pictures, cupboards, wardrobes, washing machines and many more showed their back or their rim.
 - Fixed: in MapMaker, a picked Style Pack's name can be read, in full when pointed at: Use theme stands under it now, not beside it. In a narrow window, This mode only above the cards is no longer cut off.
 - Fixed: in MapMaker, taking a prop from Dress → Props no longer pushes the cards down under the pointer. Randomise stands above them from the start.
 - Fixed: in MapMaker, a count of one reads as one: "the mover and the part it carries", "Settled 1 prop", "1 thing on it". They said "the 1 parts", "1 props", "1 things".

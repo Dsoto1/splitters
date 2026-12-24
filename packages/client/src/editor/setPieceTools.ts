@@ -59,6 +59,7 @@ import {
   GLASS_KIND_LABELS,
   GLASS_KINDS,
   levelName,
+  madeAnew,
   mirrorSetPieceCommand,
   mirroredWords,
   placementCells,
@@ -1122,7 +1123,7 @@ export class SetPieceTools {
     // look this copy has; anything else as its parts.
     const only = !sel.tiles.length && !sel.entities.length && sel.setPieces?.length === 1 ? this.app.doc.setPieces?.find((p) => p.id === sel.setPieces![0]) : undefined;
     const bdef = only && this.app.pieceDef(only.piece);
-    const building = only && bdef && isBuilding(bdef) ? withCopyLook(this.app.doc, bdef, this.app.placeLib, [only]).building : undefined;
+    const building = only && bdef && isBuilding(bdef) ? madeAnew(bdef, withCopyLook(this.app.doc, bdef, this.app.placeLib, [only]).building) : undefined;
     if (building && name.value === 'My set piece') name.value = bdef!.displayName;
     const make = (): ReturnType<typeof setPieceFromSelection> => {
       const displayName = name.value.trim() || 'My set piece';
