@@ -1,7 +1,7 @@
 {
  "$comment": "NOT APPLIED: the gym, the locker rooms and the pool as one building (STJ-ACCESS), on the common copy (docs/coordination/2026-12-24-stj-team/base.sh, SEED 200). Needs the choices of 2026-12-24 in Gym Entrance, Pool Locker Wing and Pool Hall, and the Stone Portal.",
  "steps": [
-  {"op": "options", "what": "The gym's end wall opens into both locker rooms, and a side door leads out to the south lawn", "find": {"piece": "setpiece.gym_entrance", "at": [19, 3, 0]}, "options": {"doors": "lockers_side"}},
+  {"op": "options", "what": "The gym's end wall opens into both locker rooms", "find": {"piece": "setpiece.gym_entrance", "at": [19, 3, 0]}, "options": {"doors": "lockers"}},
   {"op": "options", "what": "A small door from each locker room to the pool; the hall's steps clear of the gallery; no door outside", "find": {"piece": "setpiece.pool_locker_wing", "at": [20, 1, 0]}, "options": {"ways": "doors"}},
   {"op": "hide", "what": "The piece's own two toilets, hidden as on the map today: the two there stay", "find": {"piece": "setpiece.pool_locker_wing", "at": [20, 1, 0]}, "parts": [59, 68]},
   {"op": "options", "what": "In from the street onto a landing, then five steps or a ramp up to the deck", "find": {"piece": "setpiece.pool_hall", "at": [21, 1, 0]}, "options": {"entry": "street"}},

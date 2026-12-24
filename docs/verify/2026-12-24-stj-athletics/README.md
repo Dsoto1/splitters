@@ -4,8 +4,17 @@ St. Jasper's, 24 December 2026, for lane B's lead. **Built on the common copy on
 choices with today's look as the default, so no map changes by itself; `steps-ways.json` sets them on the copy. The one exception is the
 gym's roof (its own section below): it now stops shots on every map that has it.
 
-**What gets longer:** the south bathroom's doorway to the lawn is walled up, as the owner asked. From the street to the south lockers it
-is 28.9 m instead of 25.3 (the plan had said 6 m more, not 3.6), and from the lawn right outside that doorway 21 m instead of 7.5.
+**What gets longer.** The south bathroom's doorway to the lawn is walled up, as the owner asked:
+
+| Shortest way, metres | Today | Copy |
+|---|---|---|
+| street to the south lockers | 25.4 | 28.9 |
+| the lawn right outside that doorway to the south lockers | 7.5 | 20.2 |
+| start (148, −25) to the flag's place on the court | 67.9 | 73.2 |
+| planned start (157, −4.4) to the flag's place | 45.5 | 52.0 |
+
+**A correction:** from my plan you have 10 m more for a person and 18 m for a bot from (148, −25). It is 5.3 m for both. My script had asked a
+simpler bot map than the one a match builds. Every length on this page now comes from the match's own.
 
 ![Today and on the copy, from above](plan-today-and-built.png)
 
@@ -24,43 +33,63 @@ is 28.9 m instead of 25.3 (the plan had said 6 m more, not 3.6), and from the la
    stopped there.
 5. **A dark edge on every step,** in the lockers' maroon. Without it the white steps behind the street door looked like a flat tiled wall on
    Low, and the hall's speckled ones melt into one surface today.
-6. **2.0 m of deck between the hall's top step and the water.** Today it is 3.75 m, my plan had 1.3 m, and you asked me to look hard. Two
-   of the largest bodies side by side need 1.9 m, and two that meet can't push each other in: players pass through one another in this game.
-7. **A pair of side doors** from the south lawn, by the balcony's ladder: one open, 2.0 m, straight into the court; one shut. One door in
-   the middle would look better, but the ladder stands there, and moved aside it caught the bodies going to the lockers.
+6. **2.0 m of deck between the hall's top step and the water,** 1.7 m beside the bunting's post, which stands there today too. Today it is
+   3.75 m, my plan had 1.3 m, and you asked me to look hard: see "The strip beside the water".
+
+**Off, as you asked:** a pair of side doors from the south lawn into the court is a choice in the gym's entrance piece (`doors`:
+`lockers_side`). The copy and every picture are without it. If it is ever wanted it costs 3 blocks, and to the flag's place it is then
+51.5 m from start (148, −25), 33.0 from (157, −4.4) and 39.9 from (166, −4).
 
 Every bank of lockers, bench, shower, toilet and sink is still there. Some moved to clear the ways. The four showers are 14 % larger, so
 that the largest body doesn't catch on the curtain rail when it steps in. The diving board stands 0.45 m further in, the damage boost 0.4 m.
 
-## The flag's place and the ways into the court
+## Tide's flag on the court, (132, 0.05, 16)
 
-(132, 0.05, 16) is free and the court's floor is untouched. Every way in is as wide as today: the front door and its three openings, the
-hall's 5 m opening, the two ladders from the balcony, the mezzanine. New are the two doors from the lockers and the side door.
+Within 3 m of it nothing stands, the floor is flat, and the lowest thing overhead is 5.6 m up. I changed nothing on the court, and every way in
+is as wide as today: the front door with its three openings, the hall's 5 m opening, the two ladders from the balcony, the mezzanine. New are
+the two doors into the lockers.
 
-| Bots' shortest way to the flag's place, metres | Today | Copy |
-|---|---|---|
-| start (121, −24) | 84.4 | 62.7 |
-| start (148, −25) | 67.9 | 58.5 |
-| start (189, 0) | 67.1 | 61.3 |
-| start (110, 52) | 60.5 | 60.5 |
-| start (172, 1) | 48.6 | 43.0 |
-| the street (170, −13) | 56.5 | 48.2 |
-| the south lawn (150, 1) | 46.6 | 24.9 |
+**From the flag to the open air,** each way run by all three bodies:
+
+| Way out | Today | Copy | Seconds running: small, usual, large |
+|---|---|---|---|
+| west door | 26.0 m | 26.0 m | 3.2, 3.4, 3.6 |
+| south lockers, landing, street door | | **39.9 m** | 5.0, 5.3, 5.6 |
+| hall, south lockers, their door to the lawn | 40.6 m | walled up | 5.0, 5.3, 5.7 |
+| hall, its steps, the deck, five steps, street door | | **48.2 m** | 5.9, 6.3, 6.9 |
+| north lockers, the deck, street door | | **54.7 m** | 6.8, 7.2, 7.7 |
+| hall, the deck, the ramp, street door | | **67.3 m** | 8.2, 8.8, 9.6 |
+| ladder to the balcony, the seats, their stair to the north lawn | 74.1 m | 74.1 m | 10.1, 10.6, 11.3 |
+| (the side door, off) | | (23.8 m) | (2.9, 3.1, 3.3) |
+
+**A carrier can leave by all of them but the first without passing the west door.** Four of the new ones end at the same street door, though. It
+is 3.0 m wide, like the bathroom's doorway it replaces.
+
+**The six planned starts:** I need none of their places. For 2 m round each nothing is higher than a knee.
+
+| Start | To the flag, today | Copy | The ground within 2 m of it |
+|---|---|---|---|
+| (100, 2) | 40.0 m | 40.0 m | 0.14 m down to 0.10 up |
+| (96, 14) | 36.2 m | 36.2 m | flat |
+| (100, 30) | 39.8 m | 39.8 m | 0.13 down to 0.14 up |
+| (108, −6) | 46.1 m | 46.1 m | 0.09 down to 0.18 up |
+| (166, −4) | 46.7 m | 46.3 m | 0.24 down to 0.16 up; my cobbled walk runs under it, level with the lawn |
+| (157, −4.4) | 45.5 m | **52.0 m** | 0.36 down to 0.50 up, today as well |
+
+**(157, −4.4) was chosen for the doorway that is now walled up. I recommend (163, −1) instead:** 45.1 m, and flatter (0.26 down to 0.18 up). Who
+can see one there I haven't checked.
 
 ## Pictures
 
 Each row is the same place today and on the copy. Software pictures from this container; I looked at every one.
 
 - [Outside](pictures/1-outside.jpg), [court and locker rooms](pictures/2-court-and-lockers.jpg), [pool](pictures/3-pool.jpg),
-  [from above](pictures/4-from-above.jpg), all on High; [nine of the same places on Low](pictures/5-low.jpg)
-
-The last outside row was taken before the steps got their dark edges; a few pixels of the steps show there without them.
+  [from above](pictures/4-from-above.jpg), all on High; [eight of the same places on Low](pictures/5-low.jpg)
 
 What I don't like in them, and left:
 
 - **From straight across the street two maples hide half the portal,** (167.4, −7.4) and (172.8, −1.5). From the walk it stands free. The
   trees belong to the grounds, so I moved none.
-- The brick round the side doors is larger and has paler joints than the wall it stands in.
 - In the south locker room the old doorway's pale lintel still shows over the wall that fills it, and no skirting runs along that wall.
 - The toilets stand in the open, as today; the north room's is now right beside the steps.
 - In the first outside row a cut runs through the sky, and I cropped a plain blue corner off the lower right. Both show today as well, from
@@ -73,7 +102,6 @@ What I don't like in them, and left:
 | | Today | Copy |
 |---|---|---|
 | Street (170, −13) to the pool's deck | 40.8 m | 22.5 m |
-| Street to the south lockers | 25.3 m | 28.9 m |
 | Court, by the south door, to the south lockers | 15.2 m | 7.5 m |
 | Court, by the north door, to the north lockers | 14.9 m | 7.8 m |
 | South lockers to the pool's south end | 18.7 m | 11.1 m |
@@ -83,40 +111,44 @@ What I don't like in them, and left:
 | Out of the water with a jump at the wall, at the 8 places the bots use, three bodies each | 24 of 24 | 24 of 24 |
 | Bots' ways from starts to goals | 1,888 | 1,888 |
 | Traps for bots | 0 | 0 |
-| Three matches of 3 minutes with 12 bots: into the water | 16 | 23 |
-| of those beside the hall's steps | 3 | 1 |
-| out again, shot in it, still in it at the end | 8, 8, 0 | 14, 9, 0 |
-| times a bot came or went between deck and hall, lockers, landing | 74 | 147 |
 
-The walks are between 21 places today and 28 on the copy, which has more doors. Of the 1,888 ways three grow by more than 5 m, the worst
-from start (172, 1) to the explosive ammo, 312.4 to 322.7: it went through the south bathroom. On average they are 0.23 m shorter. In a match
-every new way was used.
+The walks are between 21 places today and 28 on the copy, which has more doors. Of the 1,888 ways six grow by more than 5 m and 29 shrink by more
+than 5 m. The worst two lead from start (172, 1) to the explosive ammo and the troop buggy beside it, 10.3 m on over 310: they went through
+the south bathroom.
 
-**More bots go into the water than today.** I played the three matches three times on the copy, each time after a change of centimetres:
-27, 17 and, on the copy as it is now, 23, so 22 on average against 16. Most go in at the ladder, 14 of the 23 (today 11 of 16): the bots'
-shortest way from the north deck to the south end leads down it and through the pool, today as well. One went in beside the new steps. Why
-there are more I can't say for certain; about twice as many bots cross the deck. All who weren't shot got out, but for one still in the water
-when the first series ended. A price on deep water in the bots' own map would keep them on the deck; that isn't mine to change.
+### The strip beside the water
+
+**Two of the largest bodies going opposite ways on it, in a match:** both arrive, neither is pushed aside, neither goes in. The same for two
+small and two usual ones; on one line and each keeping to its side, walking and running, 12 tries in all. Side by side two large ones need
+1.9 m. Players pass through one another in this game, so nobody can be pushed in.
+
+**Bots there,** three matches of three minutes with 12 bots, all starting in and round the building:
+
+| | Today | Copy |
+|---|---|---|
+| times a bot walked the strip between the hall's steps and the water | 98 | 86 |
+| times one went into the water from it | 3 | 3 |
+| into the water anywhere | 16 | 14 |
+| out again, shot in it, still in it at the end | 8, 8, 0 | 9, 4, 1 |
+| times a bot came or went between deck and hall, lockers, landing | 74 | 161 |
+
+The one at the end had been in for six seconds. Such counts swing: with the side door on, the same three matches gave 27, 17 and 23 after
+changes of centimetres. So I read no more from them than that the narrower strip shows no harm. At the ladder 10 of today's
+16 go in and 7 of the copy's 14: the bots' shortest way from the north deck to the south end leads down it and through the pool.
 
 ## What it costs
 
 | | Net | My share |
 |---|---|---|
-| Solid blocks | +36 (2,745 to 2,781): pool hall 22, portal 6, locker rooms 5, side doors 3; 11 of them are the steps' edges | 70 |
+| Solid blocks | +33 (2,745 to 2,778): pool hall 22, portal 6, locker rooms 5; 11 of them are the steps' edges | 70 |
 | Lights | +2, on the portal | 10 |
-| Props, kinds, tiles | 0 | 0 props, 1 kind |
+| Props, kinds, colours, tiles | 0 | 0 props, 1 kind |
 
 `steps-ways.json` holds 13 steps.
 
-**The capacity session's check** (`check.sh` on commit ebd85d43, 18:31 UTC): content 9db1741a2b17; draws 127, model files 206, both as before;
-solid boxes after joining 14,566 to 14,648; no way lost; no trap; least headroom 2.24 m; nobody caught or shut in. Two of its lines say
-"failed", and both do so on the common copy without my steps too:
+**The capacity session's check** (`check.sh`) runs on this commit; what it says follows in the next one.
 
-- 81 of the 96 double partitions stand. The common copy itself has 81.
-- 260 of 264 walks arrive, for each body. The other four go from the north deck to the landing and the street, through the pool, and stop at
-  the wall, because that walker never jumps. `scripts/climb.mts` shows that all three bodies get out there with a jump.
-
-## The gym's curved roof (commit a79ad675)
+## The gym's curved roof (commit a79ad675, now in `wip/campus-pieces`)
 
 The roof carries its own solids, as Lantern Hall's does, so every map with it gains and St. Jasper's needs no step. **The campus session's
 draft with blocks over the roof isn't needed any more.** Its glass block panes I take up with the glass bands. On the common copy, shots as
@@ -131,9 +163,9 @@ a match fires them:
 It isn't free: after the physics joins what it can, the map has 15,096 boxes instead of 14,826. The bots' floor gains 1,065 m² on the roof,
 joined to nothing, no trap.
 
-**A correction:** I had told you I would close the two gables under the curve in the pieces. That doesn't work without changing their look:
-the drawn gable is a sheet 2 cm thick, and blocks would cover it. Shots pass there only from the locker wing's own roof, where no way leads.
-Closing them cleanly means a second roof model with solid gables, which is my one kind. I'd leave it.
+**The two gables under the curve are still open, though you said yes to closing them in the pieces.** That doesn't work without changing their
+look: the drawn gable is a sheet 2 cm thick, and blocks would cover it. Shots pass there only from the locker wing's own roof, where no way
+leads. Closing them cleanly means a second roof model with solid gables, my one kind, which counts only after DeVarne. I'd leave them.
 
 ## For whoever joins this
 
@@ -150,18 +182,20 @@ Closing them cleanly means a second roof model with solid gables, which is my on
 | | My recommendation |
 |---|---|
 | The ramp | keep it |
+| Planned start (157, −4.4) | move it to (163, −1), if nobody can shoot at it there |
 | The two maples before the portal | move or drop them with the grounds, not here |
 | The gym's own front has smooth white marble round its arch; the owner's photo shows the rough limestone the portal has now | give it the same stone. It changes what is on the map today, so the owner should see it first |
 
 ## Not proven
 
 - How it plays for people. Bots and walking bodies only, on this container.
-- Core-feel's trial with a flag on the court has not been run on this copy.
+- Capture the Flag with the flag on this court, on this copy: that is core-feel's trial.
 - The whole test suite; I ran the files that have to do with set pieces.
 - I haven't opened the pieces in MapMaker by hand.
 
 ## Scripts
 
 In `scripts/`; each says at its top how to run it: `walkall.sh` (three bodies over `places.json`), `headroom.mts` (over `ways.json`),
-`lengths.mts` (the metres above), `climb.mts` (bodies jump out of the water) and `match.mts` (bots in and round this building, with
-`match.json`). `check-places.json` is the places file for the capacity session's `check.sh`.
+`lengths.mts` (the metres above), `exits.mts` (from the flag to the open air), `free.mts` (is a place free and level), `pass.mts` (two bodies
+meet on a strip), `climb.mts` (bodies jump out of the water) and `match.mts` (bots in and round this building, with `match.json`).
+`check-places.json` is the places file for the capacity session's `check.sh`.
