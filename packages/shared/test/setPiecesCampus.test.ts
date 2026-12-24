@@ -8,6 +8,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
   PLAYER,
   PhysicsWorld,
+  blockBoxes,
+  boxBounds,
   buildFacades,
   buildMapGeometry,
   builtInSetPieces,
@@ -18,6 +20,7 @@ import {
   mirrorWidth,
   navLinks,
   newTerrain,
+  propBoxes,
   rotateXZ,
   serializeMap,
   setPieceParts,
@@ -51,9 +54,13 @@ function place(p: Vec3, rotation: Rotation, mirror: boolean, W: number): Vec3 {
   const [rx, rz] = rotateXZ(x, p.z, rotation);
   return { x: rx, y: p.y, z: rz };
 }
-function navOf(map: MapDocument): NavWorld {
-  const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
-  return NavWorld.build(buildMapGeometry(map), mapTerrainMesh(map), navLinks(map.entities, physics));
+/** The bots' floor as a match builds it (sim/mapNav.ts): the furniture that can break stands in the way too. `shift` lays its grid elsewhere, as on a larger map. */
+function navOf(map: MapDocument, shift = 0): NavWorld {
+  const solid = [...buildMapGeometry(map), ...propBoxes(map, true), ...blockBoxes(map, true)];
+  const physics = new PhysicsWorld(solid, mapTerrainMesh(map));
+  if (!shift) return NavWorld.build(solid, mapTerrainMesh(map), navLinks(map.entities, physics));
+  const [x, z] = [Math.min(...solid.map((b) => b.min[0])), Math.min(...solid.map((b) => b.min[2]))];
+  return NavWorld.build([...solid, { ...solid[0]!, min: [x - shift, 0, z - shift], max: [x + 0.1, 0.1, z + 0.1] }], mapTerrainMesh(map), navLinks(map.entities, physics));
 }
 /** How far a bot's path from a to b ends from b (Infinity: no path). */
 function miss(nav: NavWorld, a: Vec3, b: Vec3): number {
@@ -215,8 +222,8 @@ const WALKS: Record<string, Walk[]> = {
           [[1, y, 4], [-2, y, 7.5], [10, y, 7.5]],
         ]),
         [[1, 0, 4], [4.8, 0, -2.4], [-3, 4, -2.4], [1, 4, 4], [4.8, 4, -2.4], [-3, 8, -2.4], [1, 8, 4], [1, 0, 4]],
-        ...[4, 8].flatMap((y): P3[][] => [[[1, y, 4], [3.6, y, -6], [4, y, -11]], [[3.6, y, -6], [-1.6, y, -6.6]], [[3.6, y, -6], [9.4, y, -9.4]]]),
-        [[4, 8, -11], [4, 8, -11.6]],
+        ...[4, 8].flatMap((y): P3[][] => [[[1, y, 4], [3.6, y, -6], [2.4, y, -11]], [[3.6, y, -6], [-1.6, y, -6.6]], [[3.6, y, -6], [9.4, y, -9.4], [11, y, -5]]]),
+        [[2.4, 8, -11], [2.4, 8, -11.6]],
       ],
     },
   ],
@@ -329,6 +336,29 @@ describe("Memorial Hall's rounded plan and DeKoven's office fronts: real windows
   }
 });
 
+describe('open doors', () => {
+  // The open door's leaf stands behind its frame, so the prop's middle lies 0.92 m into the room and its frame in the wall.
+  it('every open oak door of the family hangs in a wall: both posts of its frame stand in it', () => {
+    let doors = 0;
+    for (const def of library.pieces.values()) {
+      if (def.family !== 'campus') continue;
+      const map = withPiece(def.id, 0);
+      const open = map.entities.filter((e): e is Extract<MapDocument['entities'][number], { kind: 'prop' }> => e.kind === 'prop' && e.model === 'kit.door.oak_open');
+      if (!open.length) continue;
+      const walls = buildMapGeometry(map).filter((b) => b.kind !== 'prop').map(boxBounds);
+      for (const e of open) {
+        doors++;
+        for (const side of [-1.12, 1.12]) {
+          const [dx, dz] = [side * Math.cos(e.yaw) - 0.92 * Math.sin(e.yaw), -side * Math.sin(e.yaw) - 0.92 * Math.cos(e.yaw)];
+          const post = [e.position[0] + dx, e.position[1] + 0.5, e.position[2] + dz];
+          expect(walls.some((w) => post.every((n, k) => n > w.min[k]! && n < w.max[k]!)), `${def.id}: the post of the door at ${e.position}`).toBe(true);
+        }
+      }
+    }
+    expect(doors).toBeGreaterThanOrEqual(14);
+  });
+});
+
 describe("the barracks hall's front (core.hall_front)", () => {
   const front = (rotation: Rotation = 0) => withPiece('setpiece.barracks_centre', rotation);
 
@@ -340,6 +370,17 @@ describe("the barracks hall's front (core.hall_front)", () => {
     const reach = (x: number, y: number) => Math.min(8.4, physics.raycastWorld({ x, y, z: -20 }, { x: 0, y: 0, z: 1 }, 30) ?? 30);
     for (let u = 0.0337; u < 8.1; u += 0.1103) for (let y = 0.0537; y < 14.5; y += 0.1307) expect(Math.abs(reach(4 + u, y) - reach(4 - u, y)), `${u.toFixed(2)} m from the middle, ${y.toFixed(2)} m up`).toBeLessThan(0.01);
     physics.free();
+  });
+
+  it('bots walk into every room, its furniture in place, wherever their grid falls', () => {
+    const rooms = (y: number): P3[] => [[10.6, y, -1.4], [4, y, 7.2], [2.2, y, 8.4], [-2, y, 7.6], [10, y, 7.6]];
+    const home = (y: number): P3[] => [[4, y, -5.6], [3, y, -9], [2.4, y, -11], [-1.2, y, -6.4], [9, y, -6], [10.8, y, -9.6]];
+    const places: P3[] = [[-2.6, 0, -9], [10.6, 0, -9], ...rooms(0), ...rooms(4), ...home(4), ...rooms(8), ...home(8)];
+    for (const shift of [0, 0.05, 0.1, 0.15]) {
+      const nav = navOf(front(), shift);
+      for (const p of places) for (const [a, b] of [[[4, 0, 4], p], [p, [4, 0, 4]]] as [P3, P3][]) expect(miss(nav, v(a), v(b)), `the grid moved by ${shift}: ${a} → ${b}`).toBeLessThan(1);
+      nav.destroy();
+    }
   });
 
   it('turned any way its panes fill their windows: through each a clear shot, past its edges stone', () => {
