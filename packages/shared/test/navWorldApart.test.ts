@@ -11,7 +11,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { initPhysics, loadMap, rulesForMode, type MapDocument } from '../src/index.ts';
 import { LIFT_FLAG } from '../src/sim/constants.ts';
 import type { NavWorld } from '../src/nav/index.ts';
-import { Match, initNavigation, navCache } from '../src/match.ts';
+import { Match, initNavigation, navCache, validateMapNavigation } from '../src/match.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
@@ -89,29 +89,32 @@ describe("the graph's copy of the marks", () => {
  * ledge was then sent up to the next floor for a goal below it (seed 4, 163 s: 24 December 2026).
  */
 describe('routes from a ledge behind a rail', () => {
-  it('are the same on a reused navmesh, up or down', () => {
+  it('are the same on a kept navmesh as on a built one, up or down', () => {
     const map = open('express_lobby');
     const rules = { ...rulesForMode(map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 };
+    // Kept: by the process between matches, handed on by MapMaker's check to its Test, stored by a host's browser (a structured clone).
+    const checked = validateMapNavigation(map, false, { prebuilt: true }).prebuilt!;
     navCache.clear();
-    const matches = [new Match(map, rules, 3), new Match(map, rules, 3)];
-    expect(matches.map((m) => m.navReused)).toEqual([false, true]);
-    const [built, reused] = matches.map((m) => (m as unknown as { nav: NavWorld }).nav) as [NavWorld, NavWorld];
-    const goals = built.mainPlaces().filter((_, i) => i % 8 === 0);
-    expect(built.ledges.length).toBeGreaterThan(0);
-    expect(goals.length).toBeGreaterThan(5);
-    const other: string[] = [];
-    let ways = 0;
-    for (const l of built.ledges) {
-      for (const v of l.via) {
-        for (const goal of goals) {
-          const a = built.findPath(v, goal);
-          if (a) ways++;
-          if (JSON.stringify(a) !== JSON.stringify(reused.findPath(v, goal))) other.push(`${v.x} ${v.y} ${v.z} to ${goal.x} ${goal.y} ${goal.z}`);
-        }
-      }
+    const built = new Match(map, rules, 3);
+    const kept: Record<string, Match> = { 'the next match': new Match(map, rules, 3) };
+    for (const [name, nav] of [["MapMaker's Test", checked], ['a stored map', structuredClone(checked)]] as const) {
+      navCache.clear();
+      kept[name] = new Match(map, rules, 3, { nav });
     }
-    expect(ways).toBeGreaterThan(0);
-    expect(other).toEqual([]);
-    for (const m of matches) m.destroy();
+    expect([built.navReused, ...Object.values(kept).map((m) => m.navReused)]).toEqual([false, true, true, true]);
+    const navOf = (m: Match) => (m as unknown as { nav: NavWorld }).nav;
+    const own = navOf(built);
+    const goals = own.mainPlaces().filter((_, i) => i % 8 === 0);
+    const ledges = own.ledges.flatMap((l) => l.via);
+    expect(ledges.length).toBeGreaterThan(0);
+    expect(goals.length).toBeGreaterThan(5);
+    const ways = ledges.map((v) => goals.map((goal) => JSON.stringify(own.findPath(v, goal))));
+    expect(ways.flat().some((w) => w !== 'null')).toBe(true);
+    for (const [name, m] of Object.entries(kept)) {
+      const other = ledges.flatMap((v, i) => goals.filter((goal, k) => JSON.stringify(navOf(m).findPath(v, goal)) !== ways[i]![k]).map((goal) => `${v.x} ${v.y} ${v.z} to ${goal.x} ${goal.y} ${goal.z}`));
+      expect(other, name).toEqual([]);
+      m.destroy();
+    }
+    built.destroy();
   });
 });
