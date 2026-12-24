@@ -215,7 +215,7 @@ and no longer do; nobody gets there. The bots' map is the same byte for byte on 
 
 **Pictures** (Low, Medium and High; before beside after): every opening on Riot Junction, Maple Court and Neon Spire from
 outside, from the roof and from above, corners and long walls on Serene City: right at every level. The ladders' openings
-as they are now (086c03df0): right on Low and Medium; High is being taken.
+as they are now (086c03df0), eleven views, on Low, Medium and High: right.
 
 ## The plan (as written before building)
 
