@@ -90,7 +90,7 @@ second, the place it leaves near (110, 52) is closer to the flag than the new on
 ### Twelve matches of Capture the Flag there
 
 Core-feel's match (`play3.ts`): the game's own rules, 12 against 12, bots dealt per side, seeds 1 to 12, the flag and the seven starts from their
-list, on this copy. Bots only.
+list. Bots only. **The numbers here are from the copy before the pool's ladder moved; the run on the finished copy is under way and replaces them.**
 
 | | Embers | Tide |
 |---|---|---|
@@ -112,7 +112,8 @@ list, on this copy. Bots only.
 ## The gym's own front
 
 [Today, and in the portal's stone](pictures/6-gym-front.jpg), from the street and from close by. **I chose the stone.** From close by the smooth
-marble shows veins like doodles, and nothing else on the campus is built of it; in the stone both of the building's doors belong together.
+marble shows veins like doodles, and these 22 blocks are the only ones on the map that have it; the rough stone is on 631. In it both of the
+building's doors belong together.
 What speaks against it: it is browner and darker than the reference's pale limestone, on the round tower its joints break at every edge, and the
 tower's head stays pale. `steps-gym-front.json` does it: MapMaker's Structure paint on 22 parts of the one Gym Front on the map, no block more,
 the same solids. Leave the list out and the front stays marble. The board that sticks out beside the tower is there today too.
@@ -166,17 +167,17 @@ small and two usual ones; on one line and each keeping to its side, walking and 
 ### Bots in the water
 
 **Your 23 was the version with the side doors. As ordered, without them, the same three matches gave 14, and with the ladder on the side 12; today
-it is 16.** Such counts swing by ten after changes of centimetres, so I went by the ways instead, which don't:
+it is 16.** Such counts swing by ten after changes of centimetres, so I went by the ways, which hold still better:
 
 | Ways that lead through the water | Today | Copy, ladder on the end wall | Copy now |
 |---|---|---|---|
-| from the starts to the goals, of 1,886 | 0 | 0 | 0 |
-| between 27 places: 20 round the deck, 7 in the rooms, on the street and the lawn, of 702 | 12 | 14 to 17 | **7** |
+| from the starts to the goals (1,888 without the two from flag to flag) | 0 | 0 | 0 |
+| between 27 places: 20 round the deck, 7 in the rooms, on the street and the lawn, of 702 | 12 | 17, counted again 14 | **7** |
 | of these, to or from a room, the street or the lawn | 0 | 4 | **0** |
 
 The ladder is the bots' only way down into the water; out they jump anywhere. On the end wall it opened a short cut through the pool. On the
-long side they walk along anyway it saves them nothing. The place isn't touchy: anywhere from 28 to 30.5 m gives the same 7, at 31 m it is 8, at
-26 m it is 46. The seven left lead from the north and west deck to the far corner under the diving board. The other two entries of the Pool Hall
+long side they walk along anyway it saves them nothing. The exact place matters little: z 28 to 30.5 all give 7, and I took 29.5. Further along
+it matters much: at z 26 it is 46. The seven left lead from the north and west deck to the far corner under the diving board. The other two entries of the Pool Hall
 keep their ladder, so the hall on today's map doesn't change.
 
 **Three matches of three minutes** with 12 bots, all starting in and round the building:
@@ -210,7 +211,8 @@ bots' own: deep water costs them nothing, and one sent from mid-pool to the west
 ## The gym's curved roof (commit a79ad675, now in `wip/campus-pieces`)
 
 The roof carries its own solids, as Lantern Hall's does, so every map with it gains and St. Jasper's needs no step. **The campus session's
-draft with blocks over the roof isn't needed any more.** Its glass block panes I take up with the glass bands. On the common copy, shots as
+draft with blocks over the roof isn't needed any more.** Its glass block panes belong with the glass bands, if
+you order those. On the common copy, shots as
 a match fires them:
 
 | | Went through before | Now |
