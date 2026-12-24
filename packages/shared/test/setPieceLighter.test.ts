@@ -1,10 +1,11 @@
-// The dorm pieces' lighter choice (St. Jasper's, 2026-12; owner: "Free space before expanding the remaining interiors.
+// The dorm pieces' lighter choices (St. Jasper's, 2026-12; owner: "Free space before expanding the remaining interiors.
 // Reuse building pieces ... where it has no effect on play"): a room's bunk, desks and closet fronts as one prop
-// (kit.room.cadet, in a mirrored bay kit.room.cadet_mirrored; tools/content/kit/set.mjs). It saves a map's props and entities and
-// must change nothing else: every solid box stands where it stood, of the same stuff, and a shot meets the same triangles.
+// (kit.room.cadet, in a mirrored bay kit.room.cadet_mirrored; tools/content/kit/set.mjs) and its inner walls in one with the floor's tile (core.room_pair). They
+// save a map's props, blocks and entities and must change nothing else: every solid box stands where it stood, of the
+// same stuff, and a shot meets the same triangles.
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { buildMapGeometry, builtInSetPieces, getKitFamily, getProp, initPhysics, loadMap, newTerrain, propBoxes, serializeMap, type MapDocument, type Rotation, type Vec3, type WorldBox } from '../src/index.ts';
+import { buildMapGeometry, builtInSetPieces, coreCatalog, getKitFamily, getProp, initPhysics, isListedTile, loadMap, newTerrain, propBoxes, serializeMap, type MapDocument, type Rotation, type Vec3, type WorldBox } from '../src/index.ts';
 import { Match, initNavigation } from '../src/match.ts';
 import { propMaterial } from '../src/sim/gunplay.ts';
 import { glbShotMesh } from '../src/sim/propShotShapes.ts';
@@ -23,9 +24,14 @@ function bay(piece: string, options: Record<string, string>, rotation: Rotation 
   return r.map;
 }
 
-/** Everything solid in a map: what it is (kind, stuff, what may pass or break it) and its corners in the world (m, and a turn that isn't a quarter). */
-function solid(map: MapDocument): { what: string; at: number[] }[] {
+/**
+ * Everything solid in a map: its kind, what it is made of, what may pass or break it, and its corners in the world (m, and a turn that isn't a quarter).
+ * One thing is read over: the five walls of the room tile (core.room_pair) count as walls, the blocks they stand in for as floors, like every
+ * solid block. Those five (`tile`) are compared as the blocks they were; every other box keeps the kind it has.
+ */
+function solid(map: MapDocument): { what: string; at: number[]; tile: boolean }[] {
   const by = new Map(map.entities.map((e) => [e.id, e]));
+  const pairs = new Set(map.classicStructure.tiles.flatMap((t) => (t.tile === 'core.room_pair' ? [t.id] : [])));
   const row = (b: WorldBox, breaks: boolean) => {
     let [x0, y0, z0] = b.min;
     let [x1, y1, z1] = b.max;
@@ -40,7 +46,8 @@ function solid(map: MapDocument): { what: string; at: number[] }[] {
     }
     const e = by.get(b.sourceId);
     const stuff = b.surface?.material ? `${b.surface.material} ${b.surface.tint ?? ''}` : e?.kind === 'prop' ? propMaterial(e.model) : 'the theme';
-    return { what: [b.kind, stuff, b.navThrough ? 'walk through' : '', b.step ? 'step' : '', b.lattice ? 'lattice' : '', breaks ? 'breaks' : ''].join('|'), at: [x0, y0, z0, x1, y1, z1, yaw] };
+    const tile = pairs.has(b.sourceId) && b.kind === 'wall' && b.surface?.material === 'core.pbr_plaster_white';
+    return { what: [tile ? 'floor' : b.kind, stuff, b.navThrough ? 'walk through' : '', b.step ? 'step' : '', b.lattice ? 'lattice' : '', breaks ? 'breaks' : ''].join('|'), at: [x0, y0, z0, x1, y1, z1, yaw], tile };
   };
   return [...buildMapGeometry(map).map((b) => row(b, false)), ...propBoxes(map, true).map((b) => row(b, true))];
 }
@@ -58,25 +65,27 @@ function missing(a: ReturnType<typeof solid>, b: ReturnType<typeof solid>): stri
 }
 
 const props = (map: MapDocument) => map.entities.filter((e): e is Prop => e.kind === 'prop' && e.id.startsWith('sp_'));
+const blocks = (map: MapDocument) => map.entities.filter((e) => e.kind === 'block' && e.id.startsWith('sp_'));
 
-/** Each piece: the parts it had before this choice, and its rooms. */
+/** Each piece: the parts it had before these choices, its rooms, and what each choice saves. */
 const PIECES = {
-  'setpiece.dorm_bay': { parts: 71, rooms: 4 },
-  'setpiece.dorm_bay_closed': { parts: 65, rooms: 4 },
-  'setpiece.dorm_corner_bay': { parts: 89, rooms: 3 },
-  'setpiece.dorm_entry_bay': { parts: 51, rooms: 2 },
+  'setpiece.dorm_bay': { parts: 71, rooms: 4, walls: 10 },
+  'setpiece.dorm_bay_closed': { parts: 65, rooms: 4, walls: 10 },
+  'setpiece.dorm_corner_bay': { parts: 89, rooms: 3, walls: 0 },
+  'setpiece.dorm_entry_bay': { parts: 51, rooms: 2, walls: 5 },
 } as const;
 const HEAVY = { roomDoors: 'slim', furniture: 'paired' };
 
-for (const [piece, { parts, rooms }] of Object.entries(PIECES)) {
-  describe(`${piece}: its lighter choice`, () => {
-    const light = { roomDoors: 'slim', furniture: 'set' };
+for (const [piece, { parts, rooms, walls }] of Object.entries(PIECES)) {
+  describe(`${piece}: its lighter choices`, () => {
+    const light = { roomDoors: walls ? 'slim_room' : 'slim', furniture: 'set' };
 
     it('stop players, bots and shots in exactly the same places, in every turn and mirrored', () => {
       for (const mirror of [false, true]) {
         for (const rotation of [0, 1, 2, 3] as const) {
           const [before, after] = [solid(bay(piece, HEAVY, rotation, mirror)), solid(bay(piece, light, rotation, mirror))];
           expect(before.length).toBeGreaterThan(80);
+          expect([before, after].map((boxes) => boxes.filter((b) => b.tile).length)).toEqual([0, walls]);
           expect(missing(before, after), `turn ${rotation}${mirror ? ', mirrored' : ''}: gone`).toEqual([]);
           expect(missing(after, before), `turn ${rotation}${mirror ? ', mirrored' : ''}: new`).toEqual([]);
         }
@@ -103,21 +112,43 @@ for (const [piece, { parts, rooms }] of Object.entries(PIECES)) {
       }
     });
 
-    it('costs a map less, and nothing changes for a map that has not asked for it', () => {
+    it('cost a map less, and nothing changes for a map that has not asked for them', () => {
       const [before, after] = [bay(piece, HEAVY), bay(piece, light)];
       expect(props(before).length - props(after).length).toBe(rooms * 2);
-      expect(before.entities.length - after.entities.length).toBe(rooms * 2);
+      expect(blocks(before).length - blocks(after).length).toBe(walls);
+      expect(before.entities.length - after.entities.length).toBe(rooms * 2 + walls);
       // Every part from before stands at its number, and the new ones come after them.
       const def = library.pieces.get(piece)!;
       const added = def.parts.slice(parts);
-      expect(added.map((p) => (p.kind === 'prop' ? `${p.model} or ${p.mirrorModel}` : p.kind === 'tile' ? p.tile : p.kind)).filter((k) => k !== 'kit.room.cadet or kit.room.cadet_mirrored')).toEqual([]);
-      for (const p of def.parts.slice(0, parts)) expect(p.kind === 'prop' ? p.model : '').not.toMatch(/kit\.room\.cadet/);
-      for (const o of def.options!) expect(o.choices[0]!.value, o.name).not.toBe('set');
+      expect(added.map((p) => (p.kind === 'prop' ? `${p.model} or ${p.mirrorModel}` : p.kind === 'tile' ? p.tile : p.kind)).filter((k) => k !== 'kit.room.cadet or kit.room.cadet_mirrored' && k !== 'core.room_pair')).toEqual([]);
+      for (const p of def.parts.slice(0, parts)) expect(p.kind === 'prop' ? p.model : p.kind === 'tile' ? p.tile : '').not.toMatch(/kit\.room\.cadet|core\.room_pair/);
+      for (const o of def.options!) expect(['set', 'slim_room'], o.name).not.toContain(o.choices[0]!.value);
       const first = bay(piece, {});
       expect(props(first).some((p) => p.model === 'kit.room.cadet')).toBe(false);
+      expect(first.classicStructure.tiles.some((t) => t.tile === 'core.room_pair')).toBe(false);
     });
   });
 }
+
+describe('Two Small Rooms (core.room_pair)', () => {
+  const tile = coreCatalog.get('core.room_pair')!;
+
+  it('counts its five boxes as walls, in the plaster they had as blocks', () => {
+    expect(tile.solids!.map((s) => [s.kind, s.surface?.material])).toEqual(Array.from({ length: 5 }, () => ['wall', 'core.pbr_plaster_white']));
+  });
+
+  it('is a choice of the dorm pieces, not a tile MapMaker offers by itself (bots need the slim doors in its doorways)', () => {
+    expect(tile.unlisted).toBe(true);
+    expect(isListedTile(tile)).toBe(false);
+    expect(isListedTile(coreCatalog.get('core.room'))).toBe(true);
+    expect(isListedTile(undefined)).toBe(false);
+    for (const [id, { walls }] of Object.entries(PIECES)) {
+      const names = library.pieces.get(id)!.parts.flatMap((p) => (p.kind === 'tile' && p.tile === 'core.room_pair' ? [p.when?.roomDoors] : []));
+      expect(names, id).toEqual(walls ? names.map(() => 'slim_room') : []);
+      expect(names.length > 0, id).toBe(walls > 0);
+    }
+  });
+});
 
 type SetData = { id: string; variants: { set: { of: { prop: string; variant: number; at: [number, number, number]; turn?: number }[] } }[] };
 const SETS: Record<string, SetData> = Object.fromEntries((JSON.parse(readFileSync(new URL('../../../content/kitprops/room.json', import.meta.url), 'utf8')) as { props: SetData[] }).props.map((p) => [p.id, p]));
@@ -179,10 +210,10 @@ describe('rounds sent through the old room and the new one, the same ones from e
     return out;
   }
 
-  for (const piece of Object.keys(PIECES)) {
+  for (const [piece, { walls }] of Object.entries(PIECES)) {
     for (const mirror of [false, true]) {
       it(`${piece}${mirror ? ', mirrored' : ''}`, { timeout: 60_000 }, () => {
-        const [old, light] = [matchOf(bay(piece, HEAVY, 0, mirror)), matchOf(bay(piece, { roomDoors: 'slim', furniture: 'set' }, 0, mirror))];
+        const [old, light] = [matchOf(bay(piece, HEAVY, 0, mirror)), matchOf(bay(piece, { roomDoors: walls ? 'slim_room' : 'slim', furniture: 'set' }, 0, mirror))];
         let seed = 7;
         const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
         let struck = 0;

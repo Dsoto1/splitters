@@ -4,7 +4,7 @@
  * atlas each piece's preview lives in. Plain data, no Babylon, so the atlas
  * tool (tools/content/palette-items.ts) and the tests read the same rules.
  */
-import { CORE_PROPS, DEFAULT_METAL, ENV_SPECIES, KIT_ALIASES, LEGACY_PACK_PROPS, MOUNT_DEFS, MOUNT_MODELS, PROP_CATEGORIES, STYLE_PACKS, builtInSetPieces, coreCatalog, envModelFile, isTileOptionTwin, stylePackHas, cellGround, cellPainted, terrainGroundTheme, type TerrainData, type PropDefinition, type SetPieceDefinition, type StylePack, type ThemeDefinition } from '@tiletrigger/shared';
+import { CORE_PROPS, DEFAULT_METAL, ENV_SPECIES, KIT_ALIASES, LEGACY_PACK_PROPS, MOUNT_DEFS, MOUNT_MODELS, PROP_CATEGORIES, STYLE_PACKS, builtInSetPieces, coreCatalog, envModelFile, isListedTile, stylePackHas, cellGround, cellPainted, terrainGroundTheme, type TerrainData, type PropDefinition, type SetPieceDefinition, type StylePack, type ThemeDefinition } from '@tiletrigger/shared';
 
 /** Palette categories: each tab has one, with one colour used on the tab, its headings and a thin accent on its pieces. */
 export const PALETTE_CATEGORIES = {
@@ -195,9 +195,9 @@ export function atlasGroup(key: string, propPack?: string): string {
  */
 export function pictureKeys(): { key: string; tile?: string; file?: string; setPiece?: string }[] {
   return [
-    // A tile option's twin (the Vaulted Tunnel with side walls) isn't in the palette: no picture.
+    // A tile that isn't in the palette (an option's twin like the Vaulted Tunnel with side walls, or an unlisted one): no picture.
     // (Nor is a tunnel shape in another material family: a placed piece's `family` reaches it.)
-    ...coreCatalog.all().filter((d) => !isTileOptionTwin(d)).map((d) => ({ key: `tile:${d.id}`, tile: d.id })),
+    ...coreCatalog.all().filter(isListedTile).map((d) => ({ key: `tile:${d.id}`, tile: d.id })),
     ...CORE_PROPS.map((p) => ({ key: `prop:${p.id}`, file: p.file })),
     ...GROUND_COVER_IDS.map((id) => ({ key: `prop:${id}`, file: envModelFile(id)! })),
     ...ENV_SPECIES.filter((s) => !GROUND_COVER_IDS.includes(s.id)).map((s) => ({ key: `prop:${s.id}`, file: envModelFile(s.id)! })),

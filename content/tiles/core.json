@@ -23,6 +23,25 @@
       "notes": {"design":"St. John's step 7b (DeKoven's basement offices). The Room, with the ground's surface cut out of its cell (map/groundBore.ts: from just over its floor to 3.5 m over the floor above). Under a building the ground as played lies 2 cm under the ground floor's slab, within reach (settle.ts FLOOR_REACH) of anything with a top in the room below: a partition, a wainscot, the room's own floor. Where a point of the ground's grid falls on one, the ground steps down it and lies across the basement (found on St. John's: its 2.5 m grid falls on the Admin Bay's corridor wall). Cut ground to floors would dig the whole basement out and leave a ditch along the outside walls. Its own floor pulls no ground down and nothing else of the ground changes; close its outside walls (a side left open into the ground is reported, as a tunnel's is)."}
     },
     {
+      "id": "core.room_pair",
+      "category": "Rooms",
+      "displayName": "Two Small Rooms",
+      "blurb": "Two rooms side by side, 3.9 m wide, behind a thick wall with a 1.5 m doorway each, and half of a hall along their north side: a second one turned half round to face it makes a dormitory's or a hotel's floor",
+      "cells": [[0,0,0]],
+      "floors": [0],
+      "ports": [{"allSides":0}],
+      "configurable": true,
+      "unlisted": true,
+      "solids": [
+        {"box":[-4,2.6,2.08,4,3.5,2.8],"kind":"wall","surface":{"material":"core.pbr_plaster_white"}},
+        {"box":[-0.06,0,-3.5,0.06,3.5,2.08],"kind":"wall","surface":{"material":"core.pbr_plaster_white"}},
+        {"box":[-4,0,2.08,-2.75,2.6,2.8],"kind":"wall","surface":{"material":"core.pbr_plaster_white"}},
+        {"box":[-1.25,0,2.08,1.25,2.6,2.8],"kind":"wall","surface":{"material":"core.pbr_plaster_white"}},
+        {"box":[2.75,0,2.08,4,2.6,2.8],"kind":"wall","surface":{"material":"core.pbr_plaster_white"}}
+      ],
+      "notes": {"design":"St. Jasper's, 2026-12 (owner: \"Free space before expanding the remaining interiors. Reuse building pieces ...\"): the Dorm Bay's inner walls as part of its floor tile, box for box where the bay's own blocks stand and in the same white plaster, so a hall of dorm rooms costs none of the map's blocks for them. The wall to the hall is 0.72 m thick, a closet deep (piers up to the doors' heads at 2.6 m, one beam over them), its two doorways 1.5 m wide for an Oak Door (slim); a 0.12 m partition stands between the two rooms; a bay's end walls (the sides left open) are the set piece's or the map's to close. Unlisted: alone, bots have no way through its 1.5 m doorways (an Oak Door (slim) in them gives them one), so MapMaker offers it as a choice of the dorm pieces, not by itself."}
+    },
+    {
       "id": "core.room_sunk",
       "category": "Rooms",
       "displayName": "Sunk Room",
