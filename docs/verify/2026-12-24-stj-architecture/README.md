@@ -3,7 +3,7 @@
 24 December 2026, Architecture session, for lane B's lead. Game pictures of the team's common copy
 (`docs/coordination/2026-12-24-stj-team/base.sh`); **nothing here is on the map.**
 
-DeVarne's two ways in have [their own page](DEVARNE.md), and so have [the outsides of the halls](HALLS.md).
+DeVarne's two ways in have [their own page](DEVARNE.md), and so have [the outsides of the halls](HALLS.md) and [the grounds](GROUNDS.md).
 
 **All nine can go before the owner.** One of them had a real fault, two half-boarded windows on the rectory's street front;
 three steps mend it (`steps-front.json`). A second, smaller list gives the hall's tower proper windows in place of two low slots
@@ -47,9 +47,10 @@ their boards (42e91dec5), which the common copy's build doesn't have yet.
 
 ## Small things left as they are
 
-- Walks (paths are lane A's; they come with my list for the grounds): three concrete ones end in the grass, beside the farmhouse, north-west of the
-  long house and between the hall and the health centre; of the church's two north walks one stops a hand's breadth short of its door and
-  the other meets its door at a slant; no walk reaches the hall's doors.
+- Walks (paths are lane A's; my lists for them are with [the grounds](GROUNDS.md)): three concrete drives end in the grass. The one north-west of the
+  long house goes on to its back door in my list; the ones beside the farmhouse and between the hall and the health centre run to the map's edge.
+  Of the church's two north walks one stops a hand's breadth short of its door and the other meets its door at a slant; no walk reaches the
+  hall's doors.
 - The church's east gable on Low: eight red notches along the board's lower edge. MapMaker lays a gable wall in stepped courses; on High their tops lie
   in shadow, Low draws none. It is the tool's roof (lane A), and no step mends it. Seen on this gable only.
 - Where the hall's wing meets its tower, the wing's upper moulding starts bluntly.
