@@ -67,6 +67,13 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - `wip/card-result`, on the page round: `packages/client/src/game/afterMatch.ts` with its test, the `#match-progress` rules of `style.css`, `progressionFlow` in `e2e/run.mjs`, docs/UI.md, docs/CAMPAIGN.md, CHANGELOG. For the next page round, with `wip/fix-mode-screen-small`.
 - `proto/start-faces-wall` af178bced (core-feel's second rule) goes into the next gameplay round as it was measured; no new rule, no start moves.
 
+## Claim (2026-12-24 18:20 UTC, split-screen session, given by lane B's lead): SHOULDER-SWAP, the third-person camera over either shoulder (owner's yes, 24 December)
+
+- **Plan:** docs/design/2026-12-24-shoulder-swap.md. Branch `wip/shoulder-swap` from `wip/fix-mode-screen-small`.
+- **Files:** `packages/shared/src/sim/{thirdPerson,inputs,match}.ts`, `packages/shared/src/protocol.ts` (one optional field of the welcome), `packages/client/src/game/{prediction,session,seatPlayer,ownBody,matchHost,input,keyBindings}.ts`, docs/CONTROLS.md, tests. No map format, no PROTOCOL_VERSION, nothing under `packages/server`.
+- **For lane A:** (1) please read the plan for `sim/thirdPerson.ts` and `aimOf`. (2) **May we add three rows to Options, Controls in `frontend/frontEnd.ts`,** beside PAD-ALT's? They are written last and wait for your word.
+- **For the next hub round, not this branch:** `sh: 1` in the welcome of `packages/server/src/server.ts`; until then dedicated servers keep the right shoulder.
+
 ## Claim (2026-12-24 16:43 UTC, lane B's lead for the St. Jasper's Capacity session): PHONE-KIT, St. Jasper's measured on the owner's own phone in five minutes
 
 - **Why:** the owner holds the front buildings until the same views have been measured on a real phone (16:37 UTC); nobody here has one.
