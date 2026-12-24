@@ -151,6 +151,18 @@ describe('a fallen body lies on the ground', () => {
     b.root.dispose();
   }, 60000);
 
+  it('one whose arm still falls is not down, though its torso lies', async () => {
+    const b = await stand('core.ember');
+    b.anim.ragdoll('stop');
+    const r = (b.ragdoll = new Ragdoll(world, b.anim.ch.joints, b.anim.skeletonRoot!, { x: 0, y: 0.5, z: -3 }, 'full', { x: 0, y: 0, z: 1 }));
+    for (let i = 0; i < 600 && !r.down; i++) run(b, 1 / 60);
+    expect(r.down).toBe(true);
+    const arm = (r as unknown as { parts: { bone: TransformNode; body: { setLinvel(v: object, wake: boolean): void } }[] }).parts.find((p) => p.bone === b.anim.ch.joints.get('lowerarm_l'))!;
+    arm.body.setLinvel({ x: 0, y: -1.5, z: 0 }, true);
+    expect(r.down).toBe(false);
+    b.root.dispose();
+  }, 60000);
+
   it('a death out of view in a crowd: its body is there when you turn round', async () => {
     const b = await stand('core.ember');
     // As a crowd leaves it: switched off, asleep.

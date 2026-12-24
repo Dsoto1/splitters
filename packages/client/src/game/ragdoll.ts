@@ -64,6 +64,9 @@ interface Part {
   bone0: Quaternion;
 }
 
+/** Slowed (m/s): the first tumble is over and a body on the ground settles. */
+const SLOWED = 0.8;
+
 /** A torso is lying when its long axis points up no more than this (about 35° off level). */
 const LYING = 0.57;
 
@@ -266,9 +269,14 @@ export class Ragdoll {
     return !t || !!this.world.raycast({ x: t.x, y: t.y, z: t.z }, { x: 0, y: -1, z: 0 }, 0.75);
   }
 
-  /** Lying on the ground, slowing: it can stop where it is (one leaning upright against something isn't lying). */
+  /** Lying on the ground, slowing, every part of it: it can stop where it is (one leaning upright against something isn't lying). */
   get down(): boolean {
     if (this.frozen || !this.settled || !this.grounded) return false;
+    // A full body's arms and legs fall by themselves, after its torso: stopped too soon, an arm stayed up in the air.
+    for (const p of this.parts) {
+      const v = p.body.linvel();
+      if (Math.hypot(v.x, v.y, v.z) >= SLOWED) return false;
+    }
     const r = this.parts[0]!.body.rotation();
     // The torso's capsule runs along its own Y: how far that points up.
     return Math.abs(1 - 2 * (r.x * r.x + r.z * r.z)) < LYING;
@@ -319,7 +327,7 @@ export class Ragdoll {
     const speed = torso ? Math.hypot(torso.x, torso.y, torso.z) : 0;
     // Slow is only "at rest" on something: at the top of a jump pad's arc a body barely moves for a moment, and it
     // must fall on, not take the settle damping (a slow drift down) or freeze in mid-air. The ray only when slow.
-    if (!this.settled && age > FRESH_SECONDS && speed < 0.8 && this.grounded) {
+    if (!this.settled && age > FRESH_SECONDS && speed < SLOWED && this.grounded) {
       this.settled = true;
       for (const p of this.parts) {
         p.body.setLinearDamping(3);
