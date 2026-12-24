@@ -53,6 +53,21 @@ describe('ragdoll tiers', () => {
     expect(fitBudget('full', 20, moving, 20)).toEqual({ tier: 'posed', drop: [] });
   });
 
+  it('one lying on the ground makes room first, near or not; a cheap one only just begun is never stopped', () => {
+    const moving: MovingRagdoll[] = [
+      { tier: 'full', dist: 6, down: true },
+      { tier: 'full', dist: 30 },
+      { tier: 'cheap', dist: 50, fresh: true },
+    ];
+    // 23 awake: the one that lies stops outright (10 bodies), whatever is farther.
+    expect(fitBudget('full', 20, moving, 23)).toEqual({ tier: 'full', drop: [0] });
+    // Then the full one at 30 m goes cheap (7); the cheap one that has just begun falls on.
+    expect(fitBudget('full', 20, moving, 16)).toEqual({ tier: 'full', drop: [0, 1] });
+    // Forty dead in one blast, all just begun: the new one is laid down, none of them is left standing.
+    const blast: MovingRagdoll[] = Array.from({ length: 10 }, (_, i) => ({ tier: 'cheap' as const, dist: 10 + i, fresh: true }));
+    expect(fitBudget('full', 5, blast, 30)).toEqual({ tier: 'posed', drop: [] });
+  });
+
   it('never goes past the budget: twenty deaths at once in a crowd of moving ragdolls', () => {
     const moving: MovingRagdoll[] = [];
     let awake = 0;

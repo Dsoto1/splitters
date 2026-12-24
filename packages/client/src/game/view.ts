@@ -636,6 +636,15 @@ const CONTEXT_REBUILD_REPORT_MS = 60000;
 
 /** A slice of the match's loading work spread over frames (sliced.ts): this much at most before a frame is drawn (ms). */
 const START_SLICE_MS = 8;
+/**
+ * A body laid down on a slope (View.lieAlong): where its head and its feet lie from its root (m along the way it faces, a
+ * 1.8 m body on its back), the steepest ground it lies along (its normal's y: 40°), and how far (rad) the slope between
+ * head and feet may be from the ground's own where it fell (more is a step or an edge).
+ */
+const LIE_HEAD = -1.2;
+const LIE_FEET = 0.35;
+const LIE_STEEPEST = Math.cos((40 * Math.PI) / 180);
+const LIE_AGREE = 0.2;
 /** Ragdoll parts parked in the effects world's pool when the map is built (a standard body's, this many times). */
 const RAGDOLL_PREWARM_BODIES = 12;
 /**
@@ -2916,6 +2925,13 @@ export class GameView {
   private startRagdoll(slot: number, a: Avatar, planes: readonly (readonly Plane[])[] | null): void {
     const root = a.anim?.skeletonRoot;
     if (!(a.anim instanceof CharacterAnimator) || !root || !this.physics) return;
+    // Out of view in a crowd it was switched off and asleep; its body is there when you turn round (nothing would
+    // switch a corpse on again: only its blood was seen).
+    if (a.culled) {
+      a.culled = false;
+      a.root.setEnabled(true);
+      a.anim.setDormant(false);
+    }
     const push = this.pushes.get(slot);
     // A blast's push goes with every body it killed, however many frames later the body starts (PUSH_KEEP_MS).
     const died = a.diedAt ?? performance.now();
@@ -2932,7 +2948,7 @@ export class GameView {
     const moving = this.movingRagdolls();
     // Full physics for bodies near or big on screen (a scope makes far ones big), cheap for small ones in view.
     const fov = (this.scene.activeCamera as { fov?: number } | null)?.fov ?? DEFAULT_FOV;
-    const fit = fitBudget(tierFor(dist, seen, governedShare(screenShare(dist, fov))), dist, moving.map((m) => ({ tier: m.body.tier, dist: m.dist })));
+    const fit = fitBudget(tierFor(dist, seen, governedShare(screenShare(dist, fov))), dist, moving.map((m) => ({ tier: m.body.tier, dist: m.dist, down: m.body.down, fresh: m.body.fresh })));
     for (const i of fit.drop) this.dropTier(moving[i]!.a);
     this.ragdollTiers[fit.tier]++;
     this.lastDeath = { slot, tier: fit.tier, dist: Math.round(dist * 10) / 10, seen };
@@ -3019,7 +3035,7 @@ export class GameView {
     const cam = this.worldEye(p);
     const dist = cam ? Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z) : 0;
     const moving = this.movingRagdolls();
-    const fit = fitBudget(tierFor(dist, true), dist, moving.map((m) => ({ tier: m.body.tier, dist: m.dist })));
+    const fit = fitBudget(tierFor(dist, true), dist, moving.map((m) => ({ tier: m.body.tier, dist: m.dist, down: m.body.down, fresh: m.body.fresh })));
     if (fit.tier === 'posed') return false;
     for (const i of fit.drop) this.dropTier(moving[i]!.a);
     try {
@@ -3033,17 +3049,27 @@ export class GameView {
     }
   }
 
-  /** Past the budget: a full ragdoll carries on as a cheap one (same motion); a cheap one freezes where it is. */
+  /**
+   * Past the budget: one lying on the ground stops where it lies; a full ragdoll still falling carries on as a cheap one
+   * (same motion); a cheap one still falling is laid down on the ground under it (frozen as it was, it stood there dead).
+   */
   private dropTier(a: Avatar): void {
     const r = a.ragdoll;
     const root = a.anim?.skeletonRoot;
     if (!(r instanceof Ragdoll) || !(a.anim instanceof CharacterAnimator)) return;
-    if (r.tier === 'cheap' || !root || !this.physics) {
-      r.freeze();
+    if (r.down || !root || !this.physics) {
+      r.lie();
       a.anim.freezePose();
       return;
     }
     const v = r.velocity;
+    if (r.tier === 'cheap') {
+      const at = r.letGo();
+      // (From just over its hips down to the first ground: layDown looks from a metre over the root.)
+      a.root.position.set(at.x, at.y - 0.9, at.z);
+      this.layDown(a, v);
+      return;
+    }
     r.dispose();
     a.anim.ragdoll('limp');
     a.ragdoll = new Ragdoll(this.physics, a.anim.ch.joints, root, v, 'cheap', facingOf(a));
@@ -3057,9 +3083,46 @@ export class GameView {
     if (hit) p.y = p.y + 1 - hit.dist;
     // The death falls backwards: face against the push, so the body lies along the way it was thrown.
     if (Math.hypot(v.x, v.z) > 0.3) a.root.rotation.y = Math.atan2(-v.x, -v.z);
-    a.root.rotation.x = 0;
+    a.root.rotation.x = a.root.rotation.z = 0;
+    if (hit) this.lieAlong(a, hit.normal);
     anim.lieDown();
     a.ragdoll = new PosedBody();
+  }
+
+  /**
+   * A body laid down on a slope lies along it (level, an arm or a leg went into the hillside: DEATH-POSE). Two rays, at
+   * its head and its feet, once a death; `n` is the ground's normal where it fell. Only where both find ground near the
+   * level it lies on, and the ground between them is that slope: at a ledge, a step or a wall it lies level.
+   */
+  private lieAlong(a: Avatar, n: Vec3): void {
+    if (n.y > 0.9995 || n.y < LIE_STEEPEST) return;
+    const p = a.root.position;
+    const size = a.root.scaling.y || 1;
+    const yaw = a.root.rotation.y;
+    const s = Math.sin(yaw), c = Math.cos(yaw);
+    // The ground under a point of the body, `z` metres ahead of its root (null: none within a metre up or down).
+    const ground = (z: number): number | null => {
+      const from = { x: p.x + s * z * size, y: p.y + 1, z: p.z + c * z * size };
+      const hit = this.physics?.raycast(from, { x: 0, y: -1, z: 0 }, 2);
+      return hit && hit.dist > 0.02 ? from.y - hit.dist : null;
+    };
+    const head = ground(LIE_HEAD);
+    const feet = ground(LIE_FEET);
+    if (head === null || feet === null) return;
+    const rise = (feet - head) / ((LIE_FEET - LIE_HEAD) * size);
+    const pitch = Math.atan(rise);
+    if (Math.abs(pitch - Math.atan2(-(n.x * s + n.z * c), n.y)) > LIE_AGREE) return;
+    a.root.rotation.x = -pitch;
+    a.root.rotation.z = Math.asin(Math.max(-1, Math.min(1, -(n.x * c - n.z * s))));
+    p.y = head - rise * LIE_HEAD * size;
+  }
+
+  /** Alive again in the same avatar: the ragdoll goes, the pose thaws and it stands upright (a body on a slope lay along it). */
+  private standUp(a: Avatar): void {
+    a.ragdoll?.dispose();
+    a.ragdoll = undefined;
+    a.root.rotation.x = a.root.rotation.z = 0;
+    if (a.anim instanceof CharacterAnimator) a.anim.thawPose();
   }
 
   /** Dead bodies now: by tier, frozen, and physics bodies awake (the perf check reads these). */
@@ -5049,11 +5112,7 @@ export class GameView {
           continue;
         }
       }
-      if (p.alive && a.ragdoll) {
-        a.ragdoll.dispose();
-        a.ragdoll = undefined;
-        if (a.anim instanceof CharacterAnimator) a.anim.thawPose();
-      }
+      if (p.alive && a.ragdoll) this.standUp(a);
       a.wasAlive = p.alive;
       // While ragdolled the body stays where it fell; physics moves the bones.
       if (!a.ragdoll) {
