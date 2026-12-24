@@ -17,8 +17,8 @@ import { loadMapContent } from '../mapContentLoader.ts';
 
 const SIZE = 96;
 
-/** How to frame a thumbnail: three-quarter (props) or a side-on strip (weapons, barrel to the right). */
-export type ThumbView = 'three-quarter' | 'side';
+/** How to frame a thumbnail: three-quarter from the front (props) or from behind (`back`), or a side-on strip (weapons, barrel to the right). */
+export type ThumbView = 'three-quarter' | 'back' | 'side';
 export type AnyThumbView = ThumbView | 'tile' | 'piece';
 /**
  * How the camera is fitted: round the sphere about the meshes' bounding box (`box`: every picture but the ones below),
@@ -26,8 +26,12 @@ export type AnyThumbView = ThumbView | 'tile' | 'piece';
  * stands in it, the dome kit's panels, drum quarters, trims and cap, which is thin and far from square in its box).
  */
 export type ThumbFit = 'box' | 'mesh';
-const VIEWS: Record<AnyThumbView, { dir: [number, number, number]; width: number; height: number }> = {
-  'three-quarter': { dir: [0.75, 0.6, -1], width: SIZE, height: SIZE },
+const VIEWS: Record<AnyThumbView, { dir: [number, number, number]; width: number; height: number; front?: true }> = {
+  // A model from its front: ours face +z (content/props.ts), and what hangs on a wall has no back. `front`: the light
+  // comes from that side too.
+  'three-quarter': { dir: [-0.75, 0.6, 1], width: SIZE, height: SIZE, front: true },
+  // The few whose front stands at -z (a prop's `pictured: 'back'`).
+  back: { dir: [0.75, 0.6, -1], width: SIZE, height: SIZE },
   // Building pieces: steeper, so you see into rooms over their walls.
   tile: { dir: [0.55, 1.7, -0.9], width: SIZE, height: SIZE },
   // Set pieces (several cells and storeys): a little less steep, so their fronts read too.
@@ -51,6 +55,8 @@ export interface ThumbModel {
 export class ModelThumbnails {
   private readonly scene: Scene;
   private readonly camera: FreeCamera;
+  /** The picture's lights, each with where it shines for a camera on the -z side (always over the camera's shoulder). */
+  private readonly lights: { light: HemisphericLight | DirectionalLight; direction: Vector3 }[];
   private readonly models: ModelLibrary;
   private styler?: MapStyler;
   private readonly cache = new Map<string, Promise<string>>();
@@ -70,6 +76,7 @@ export class ModelThumbnails {
     hemi.groundColor = new Color3(0.25, 0.27, 0.32);
     const key = new DirectionalLight('thumbKey', new Vector3(-0.5, -0.8, 0.6), this.scene);
     key.intensity = 1.2;
+    this.lights = [hemi, key].map((light) => ({ light, direction: light.direction.clone() }));
     this.models = new ModelLibrary(this.scene);
   }
 
@@ -237,6 +244,8 @@ export class ModelThumbnails {
   private async renderMeshes(meshes: AbstractMesh[], view: AnyThumbView, size: number, readyMs = 8000, fit: ThumbFit = 'box', from?: readonly [number, number, number]): Promise<string> {
     // `from`: the camera's direction from what it looks at (a structure's saved thumbnail angle), else the view's.
     const d = from ?? VIEWS[view].dir;
+    const side = VIEWS[view].front && !from ? -1 : 1;
+    for (const { light, direction: at } of this.lights) light.direction = new Vector3(at.x * side, at.y, at.z * side);
     const W = view === 'side' ? VIEWS.side.width : size;
     const H = view === 'side' ? VIEWS.side.height : size;
     const aspect = W / H;

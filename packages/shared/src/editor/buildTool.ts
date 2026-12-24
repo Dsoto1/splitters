@@ -19,7 +19,7 @@ import { LADDER_MAX_STOREYS, LONG_STAIRS, SIDE_EXIT_STAIRS, STACKING_STAIRS, TUR
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { DECK_HEIGHTS, type SeatKind } from '../map/schema.ts';
 import { STEPS_MAX_RISE, buildingRefusal } from './building.ts';
-import { STOREY, type BlockPart } from './buildingShapes.ts';
+import { ROOF_STRIP, STOREY, type BlockPart } from './buildingShapes.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
 import { seatAt, structureDatum } from '../map/structureGround.ts';
 import { PLAYER } from '../sim/constants.ts';
@@ -948,6 +948,14 @@ type DressedRoofs = { b: PlacedBuilding } & Pick<BuildingData, 'paint' | 'hide'>
 /** The parts of a roof are held by their number along all of it: `0:parapet:0#3`, `0:roof:0,0#8`; a slab of the base by its south-west bay: `0:plinth:0,0`. */
 const ON_ROOF = /^(-?\d+):(parapet|roof|plinth):/;
 
+/** The kind of part one of a roof's is: on a gable or a lean-to a course of its wall, the lining under its skin, the last strip of the high wall; else its material's role, which way it is turned, and whether it slopes. */
+function roofPart(roof: BuildingData['roof'], q: BlockPart): string {
+  const role = (q.material as { role: string }).role;
+  const sloped = !!(q.pitch || q.roll);
+  if (role === 'stone' && (roof === 'gable' || roof === 'lean_to')) return sloped ? 'lining' : roof === 'lean_to' && Math.min(q.size[0], q.size[2]) === ROOF_STRIP ? 'strip' : 'course';
+  return [role, q.yaw, sloped].join();
+}
+
 /**
  * The roofs of a building placed as `p`, as they lie on the map: each side of a flat one's parapet (its coping is
  * another), a sloped one whole; and each slab of its plinth's base. `on`: its level and what it is; `lo`, `hi`: from and
@@ -968,7 +976,7 @@ function roofsOf(p: SetPiecePlacement, def: SetPieceDefinition, building: Buildi
   return [...blocksAlone(building), ...slabs].flatMap(([site, blocks]) => {
     const [head, storey, what] = ON_ROOF.exec(site) ?? [];
     if (!head) return [];
-    const parts = blocks.map((q, n) => ({ ...q, at: n ? `${site}#${n}` : site, kind: what === 'plinth' ? what : [(q.material as { role: string }).role, q.yaw, !!(q.pitch || q.roll)].join() }));
+    const parts = blocks.map((q, n) => ({ ...q, at: n ? `${site}#${n}` : site, kind: what === 'plinth' ? what : roofPart(building.roof, q) }));
     return (what === 'parapet' ? parts.map((q) => [q]) : [parts]).map((own) => {
       const [x, z] = ([0, 2] as const).map((k) => {
         const ends = own.filter((q) => !q.pitch && !q.roll).flatMap((q) => [q.position[k] - q.size[k] / 2, q.position[k] + q.size[k] / 2]);
@@ -986,7 +994,7 @@ function roofsOf(p: SetPiecePlacement, def: SetPieceDefinition, building: Buildi
         const far = Math.hypot(...out);
         const ys = own.filter((q) => q.kind === kind).map((q) => q.position[1]);
         const low = Math.min(...ys);
-        return { at, kind, place: [...out.map((v) => (far > 0.05 ? v / far : 0)), (position[1] - low) / (Math.max(...ys) - low || 1)] };
+        return { at, kind, place: [...out.map((v) => (far > 0.05 ? v / far : 0)), kind === 'strip' ? 1 : (position[1] - low) / (Math.max(...ys) - low || 1)] };
       });
       return { on: `${p.z + Number(storey)}:${what}`, lo, hi, parts: placed };
     });
@@ -1006,7 +1014,11 @@ function roofsKept(building: BuildingData, b: PlacedBuilding, others: readonly D
   // (Another kind of roof tried on: what is held stays as it is, for the way back.)
   if (building.roof !== b.def.building.roof) return building;
   const base = stood.some((s) => [...Object.keys(s.paint ?? {}), ...(s.hide ?? [])].some((at) => at.includes(':plinth:')));
-  const was = stood.flatMap((s) => roofsOf(s.b.placement, s.b.def, s.b.def.building, base).map((r) => ({ ...r, s })));
+  const was = stood.flatMap((s) => {
+    // (Only the parts that stood there: a gable made before 2026-12-24 had no lining.)
+    const made = new Set([...derivationOf(s.b.def)!.addresses.flat(), ...(s.b.def.building.hide ?? [])]);
+    return roofsOf(s.b.placement, s.b.def, s.b.def.building, base).map((r) => ({ ...r, parts: r.on.endsWith(':roof') ? r.parts.filter((q) => made.has(q.at)) : r.parts, s }));
+  });
   const now = roofsOf(b.placement, b.def, building, base).filter((r) => was.some((o) => o.on === r.on));
   // What the parts that stood here had goes to the ones here now. The rest stays held, for the roof it is for: a storey's
   // that has none now, or numbers past the last part (a gable's, while a lean-to is tried).
@@ -1024,7 +1036,10 @@ function roofsKept(building: BuildingData, b: PlacedBuilding, others: readonly D
         return 99 * Math.abs(high) + Math.hypot(x, z) + Math.abs(x + z) / 100;
       };
       const had = there.flatMap(({ s, parts }) => {
-        const o = parts.filter((w) => w.kind === q.kind).sort((v, w) => far(v) - far(w))[0];
+        // (A roof made before 2026-12-24 has no lining, and a lean-to's high wall not its last strip: they go with the
+        // courses of the wall there, the lining with the lowest, the strip with the topmost.)
+        const like = parts.filter((w) => w.kind === q.kind);
+        const o = (like.length || (q.kind !== 'lining' && q.kind !== 'strip') ? like : parts.filter((w) => w.kind === 'course')).sort((v, w) => far(v) - far(w))[0];
         return o ? [{ style: s.paint?.[o.at], out: !!s.hide?.includes(o.at) }] : [];
       });
       if (had[0]?.style) paint[q.at] = had[0].style;
@@ -1036,6 +1051,14 @@ function roofsKept(building: BuildingData, b: PlacedBuilding, others: readonly D
   if (!hide.length) delete next.hide;
   return next;
 }
+
+/**
+ * A building's choices for parts made anew from them away from the map (the Structure Designer, "Save as set piece"): its
+ * stored parts may be older than today's rules, and a part its sloped roof had not then goes with the wall beside it, as in
+ * an edit on the map. `building`: the choices, where they are not `def`'s own.
+ */
+export const madeAnew = (def: PlacedBuilding['def'], building: BuildingData = def.building): BuildingData =>
+  roofsKept(building, { placement: { id: 'anew', piece: def.id, x: 0, y: 0, z: 0, rotation: 0, mirror: false }, def }, []);
 
 /**
  * Buildings merged into one (`target` keeps its placement, name and id; the others' placements go), one undo step:

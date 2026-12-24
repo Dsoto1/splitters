@@ -2060,6 +2060,10 @@ read by `tools/content/props-manifest.mjs` for every tool:
   next prop with one, those props sit there instead (how a pack's trees sit with the other packs'
   trees). Orders in a file only go up. A new pack takes a number above the highest in use; two
   branches picking the same number still give one order (by pack id) and no merge conflict.
+- **Its front.** A piece faces +z (`yaw` turns it there), and MapMaker's palette pictures it from there, a little from
+  the left and from above. A piece that stands on maps already isn't turned any more: where its front, or what it is
+  known by (a roof's boards, a stair's steps, a dish), stands at −z, `"pictured": "back"` has it pictured from that side.
+  A kit family takes the same word (`content/kitprops/<type>.json`). Look at the new pictures.
 - **Whose it is.** Nothing by Kenney or Quaternius, CC0 or not (owner, 2026-12-22): `content:check` looks up who made
   every shipped file and refuses a new one of theirs by its maker's name ("Who made it", below). A gap gets a modular
   piece of our own.
@@ -2068,8 +2072,10 @@ read by `tools/content/props-manifest.mjs` for every tool:
 
 **`pnpm content:rebuild`** (`tools/content/rebuild.mjs`) rebuilds every generated content file in
 order, deterministically (run twice, the second run changes nothing): settle and format the lock
-files (`tools/content/lockfile.mjs`) → `prepare-props.mjs` and `character-manifests.mjs` (the prop
-and character tables; packs from downloads kept as built) → the palette atlas offline, and only when
+files (`tools/content/lockfile.mjs`) → the tables, from `prepare-props.mjs` and `character-manifests.mjs`
+(the prop and character tables; packs from downloads kept as built) to the set pieces, which come after
+every table their check reads (so a new model and the piece that uses it can come in one change;
+`tools/content/test/rebuild-order.test.mjs`) → the palette atlas offline, and only when
 a picture is missing `pnpm build`, `vite preview` on a free port (never 4173, 4391 or 4567; stopped by
 its PID) and the atlas tool rendering against it → `content:build` (provenance) → `content:check`.
 

@@ -27,6 +27,7 @@
       "src": "Metro.glb#^automatic_ticket_gate$",
       "name": "Ticket Gate",
       "category": "Metro",
+      "pictured": "back",
       "collide": "voxel",
       "yaw": 180
     },
