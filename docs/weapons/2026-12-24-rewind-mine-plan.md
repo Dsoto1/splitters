@@ -84,7 +84,7 @@ screen, in grey, and in a new moment of the shortest `flashing` flow, with Reduc
 | `sim/rewind.ts` (new) | Memory, free place | Nobody |
 | `sim/match.ts` | The mine's branch, memory call, limit of two, bots' views of mines | SET-SIDES (`BotFiller.rebalance`) and my OUT-OF-PLAY-BELOW (out-of-play watch): other places |
 | `sim/modes/ctf.ts`, `modes/types.ts` | Carry start, `rewound`, the bar | No claim seen |
-| `sim/modes/bomb.ts` | `rewound`: the player's plant or defuse ends (step 3) | No claim seen |
+| `sim/modes/bomb.ts`, `modes/breakthrough.ts` | `rewound`: the player's plant or defuse ends (step 3) | No claim seen |
 | `sim/weapons.ts`, `protocol.ts` | `rewind`, `visual`, the event | No claim seen |
 | `content/throwables.json`, `pickups.json`, `sounds.json`, `weapon-sets.json`, locks, provenance, generated tables | The item, code 15 | No claim seen; whoever lands second runs `pnpm content:rebuild` |
 | `bots/brain.ts` | Only if going round it needs more than the views | My POST-SEES-NOTHING and LADDER-BEHIND land first |
@@ -114,6 +114,9 @@ A bomb the player has lost is never given back. A failed rewind changes neither 
 
 **It has to be stopped by the rewind itself.** `modes/bomb.ts` `runAction` ends a plant or defuse only when the player has moved more than `STEADY` *sideways*. Somebody sent back to
 the same spot, or straight up or down, would go on. So the bomb mode answers `rewound(c)` too, and ends that player's action there. Holding still afterwards starts a new one from nothing.
+
+**Breakthrough has the same gap** (`modes/breakthrough.ts`, its own `STEADY` and `action`): a charge being planted or defused ends there by the same call, with M4 to M6 tested once more.
+In Hostage Rescue nothing is needed: hostages follow by distance, and stay behind when their leader is suddenly too far off, as after any long jump.
 
 ## Lane A, before step 2
 The lead asks about BT04-P: whose a delayed effect is once a place in the match has changed hands.
