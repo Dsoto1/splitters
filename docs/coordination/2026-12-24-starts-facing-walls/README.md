@@ -52,9 +52,12 @@ phase0_arena's `sp_upper_s` has no way free and stays as it is by itself.
 **What the match itself knows** at that moment is the still world, without what can be broken: two starts, one on
 dockside_depot and one on reactor, look at a breakable thing and so would not turn.
 
-**On `proto/start-faces-wall` c927f054a, not for landing:** `sim/spawnFacing.ts`, asked once for each start as the match is set
-up; of two ways just as near always the one to the greater yaw. Places, how a start is chosen, starts set by a script, a squad or
-the editor are untouched. Three unit tests; no bot matches yet (after a yes).
+**On `proto/start-faces-wall` 0061c822c, not for landing:** `sim/spawnFacing.ts`, asked once for each start as the match is
+set up; of two ways just as near always the one to the greater yaw. The start keeps its own yaw, by which it is shared when taken
+(`besideSpot`); only who starts there, player or bot, looks the open way (`SpawnSpot.facing`). Proven in a unit test: Diamond
+Park's bases filled with 72, three seeds, everyone at the same place with and without the rule; the first prototype (c927f054a),
+which turned the start itself, fails it. How a start is chosen, starts set by a script, a squad or the editor are untouched. No bot
+matches yet (after a yes).
 
 Private playtest maps are counted above and left out of the list below. "Turn / wall": degrees, then per cent of the view with
 wall nearer than 3 m.
