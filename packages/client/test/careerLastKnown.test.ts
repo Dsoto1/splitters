@@ -121,6 +121,28 @@ describe('SV13: signed in with the hub out of reach', () => {
     expect(seen(await openAway(hub, dev, 'acctA')).matches).toBe(2);
   });
 
+  it('the kept career is in nothing that is sent: matches, a Story win, a page with it, the hub back', async () => {
+    const hub = makeHub(), dev = new Device();
+    await given(hub, 'acctA', 7);
+    await signIn(await openTab(hub, dev, 'acctA'));
+    const sent: { path: string; body: string }[] = [];
+    const real = globalThis.fetch;
+    globalThis.fetch = ((u: string, o: RequestInit = {}) => (o.body && sent.push({ path: new URL(u).pathname.replace('/api/v1/', ''), body: String(o.body) }), real(u, o))) as typeof fetch;
+    const away = await openAway(hub, dev, 'acctA');
+    expect(seen(away).matches).toBe(7);
+    away.now((m) => (m.career.recordMatch(win('away')), m.story.recordStoryWin('lockdown', 'runway_nine')));
+    await settle();
+    hub.down.clear();
+    away.now((m) => m.career.recordMatch(win('back')));
+    await until(() => careerOnHub(hub, 'acctA').matches, 9);
+    await signIn(away);
+    await settle();
+    expect(new Set(sent.map((r) => r.path))).toEqual(new Set(['profile/match', 'profile']));
+    // A match is one match, a save only the Story: no totals of a career in either.
+    for (const r of sent) expect(Object.keys(JSON.parse(r.body) as object).filter((k) => ['career', 'matches', 'wins', 'history'].includes(k))).toEqual([]);
+    expect(careerOnHub(hub, 'acctA').matches).toBe(9);
+  });
+
   it('is only read: nothing of it reaches the hub or the guest', async () => {
     const hub = makeHub(), dev = new Device();
     const a = await openTab(hub, dev, 'acctA');

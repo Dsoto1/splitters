@@ -6,14 +6,14 @@ import { Device, careerOnHub, makeHub, openTab, signIn, win, type Hub, type Tab 
  * A Story win made while the hub was out of reach (docs/SAVE_INTEGRITY.md, SV14): the match reached the account as soon as
  * it could, the Story win only with the menu's next load. It now goes with the matches' own sending and its retries.
  */
-const FIRST = 'jade_empire/jungle_steps';
+const FIRST = 'lockdown/runway_nine';
 const story = (hub: Hub, sub = 'acctA') => hub.store.get(sub).campaign;
 const puts = (hub: Hub) => hub.requests.filter((r) => r.method === 'PUT' && r.path === 'profile').length;
 /** A won Story match as main.ts reports it: the match, then the win. */
 const wonFirst = (t: Tab) =>
   t.now((m) => {
-    m.career.recordMatch(win('jungle_steps'));
-    m.story.recordStoryWin('jade_empire', 'jungle_steps');
+    m.career.recordMatch(win('runway_nine'));
+    m.story.recordStoryWin('lockdown', 'runway_nine');
   });
 
 beforeEach(() => {
@@ -41,7 +41,7 @@ describe('SV14: a Story win made with the hub out of reach', () => {
     expect([story(hub).maps, careerOnHub(hub, 'acctA').matches]).toEqual([[], 0]);
     hub.down.clear();
     await pass(RETRY_MS[0] + 50);
-    expect([story(hub).maps, story(hub).characters, careerOnHub(hub, 'acctA').matches]).toEqual([[FIRST], ['core.chimp_aztec'], 1]);
+    expect([story(hub).maps, story(hub).characters, careerOnHub(hub, 'acctA').matches]).toEqual([[FIRST], ['core.usgrunt'], 1]);
     const sent = puts(hub);
     await open(hub, dev, 'acctA');
     await open(hub, dev, 'acctA');
