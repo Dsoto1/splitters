@@ -7281,14 +7281,15 @@ export class BotBrain {
       const c = this.path[this.pathIndex];
       return c ? Math.atan2(c.x - me.pos.x, c.z - me.pos.z) : null;
     }
+    // Down off a thing (planStepDown): straight there until it is on the floor (no route starts on top of it, so a button's comes after).
+    if (this.sidestep?.down && view.tick < this.sidestep.until && me.pos.y - this.sidestep.pos.y > 0.5) {
+      return Math.atan2(this.sidestep.pos.x - me.pos.x, this.sidestep.pos.z - me.pos.z);
+    }
     // A door in the way that a button opens: the button first (by the place that keeps clear of an enemy's mine, if one is
     // on the way there: Iron Compound's North gate, two walks in twelve stood before the mine for good).
     if (this.pressPlan && !this.sidestep?.mine) {
       goal = this.pressPlan.stand;
       movingGoal = false;
-    } else if (this.sidestep?.down && view.tick < this.sidestep.until && me.pos.y - this.sidestep.pos.y > 0.5) {
-      // Down off a thing (planStepDown): straight there until it is on the floor (no route starts on top of it).
-      return Math.atan2(this.sidestep.pos.x - me.pos.x, this.sidestep.pos.z - me.pos.z);
     } else if (this.sidestep) {
       // Stepping aside round something the navmesh doesn't know of (planSidestep): there first.
       if (view.tick >= this.sidestep.until || horizontalDistance(me.pos, this.sidestep.pos) < 0.8) this.sidestep = null;
