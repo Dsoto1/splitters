@@ -214,7 +214,9 @@ import { PadOwners } from './padOwners.ts';
 import { SeatPlayer, type SeatHost } from './seatPlayer.ts';
 import { takeLifeFacing } from './lifeFacing.ts';
 import { loadDeathRecap, loadGunsmithPanel, loadRangePicker } from './lazyChunks.ts';
-import { SEAT_COLORS, splitHud } from './couch.ts';
+import { SEAT_COLORS, layTwoHuds, splitHud } from './couch.ts';
+import { TWO_LAYOUTS, TWO_LAYOUT_EVENT, TWO_LAYOUT_LABELS, loadTwoLayout, saveTwoLayout, sideBySide, type TwoLayout } from './twoLayout.ts';
+import { shorterHalfTan } from './viewsProbe.ts';
 import { fourStrip } from './fourStrip.ts';
 import { mapsAtStart, mapsHint, nextMaps, quarterView } from './mapToggle.ts';
 import { couchLineup, couchSeats, lineupPads, seatName } from '../couchSeats.ts';
@@ -252,7 +254,7 @@ import { IceBlocks } from './iceBlocks.ts';
 import { AmmoBoxState } from './ammoBoxState.ts';
 import { FortsClient } from './fortsClient.ts';
 import { HOSTAGE_SLOT_BASE, ModeHud } from './modeHud.ts';
-import type { MapArrow, MinimapBlip } from './minimap.ts';
+import { RING, type MapArrow, type MinimapBlip } from './minimap.ts';
 import { SQUAD_COLOR, SquadHud } from './squadHud.ts';
 import { RouletteHud } from './rouletteHud.ts';
 import { AwardsHud } from './awardsHud.ts';
@@ -1171,14 +1173,14 @@ export class GameSession {
     this.showStats = opts.showStats || loadPerfOverlay();
     this.input.onToggle.set('F3', () => this.setShowStats(!this.showStats));
     // The big map (M): the whole map, larger, in the middle of the screen (again to put it away).
-    // In a quarter view (three or four players on one screen) the corner minimap starts hidden and M steps through
-    // minimap, big map, nothing (mapToggle.ts).
+    // With more than one player on this screen M steps through minimap, big map, nothing (three and four start with
+    // nothing: mapToggle.ts).
     this.input.onAction.set('bigMap', () => {
       if (!this.bigMap) return;
-      const next = nextMaps({ mini: this.hud.minimap.shown, big: !this.bigMap.hidden }, this.quarter);
+      const next = nextMaps({ mini: this.hud.minimap.shown, big: !this.bigMap.hidden }, this.others.length > 0);
       this.hud.minimap.show(next.mini);
       this.bigMap.hidden = !next.big;
-      const hint = mapsHint(next, this.quarter, hintKey('bigMap'));
+      const hint = mapsHint(next, this.others.length > 0, hintKey('bigMap'));
       if (hint) this.hud.pickup(hint);
     });
     if (opts.exitOnF5) this.input.onToggle.set('F5', () => this.exit());
@@ -1598,6 +1600,12 @@ export class GameSession {
     roomBox.checked = roomLightsOn();
     roomBox.addEventListener('change', () => saveRoomLights(roomBox.checked), { signal });
     window.addEventListener(ROOM_LIGHTS_EVENT, () => (roomBox.checked = roomLightsOn()), { signal });
+    // How two share the screen (also Options → Display; twoLayout.ts): only while two play on it (sitCouch).
+    const twoSel = $('two-layout') as HTMLSelectElement;
+    twoSel.replaceChildren(...TWO_LAYOUTS.map((l) => new Option(TWO_LAYOUT_LABELS[l], l)));
+    twoSel.value = loadTwoLayout();
+    twoSel.addEventListener('change', () => saveTwoLayout(twoSel.value as TwoLayout), { signal });
+    window.addEventListener(TWO_LAYOUT_EVENT, () => (twoSel.value = loadTwoLayout()), { signal });
     // A round landing in the level sounds like what it struck (its surface type's sound family: bark knocks, metal rings).
     this.sfx.worldImpact = (from, to) => {
       if (this.covers?.foamAt(to)) return FOAM_SOUNDS.hit;
@@ -3958,7 +3966,7 @@ export class GameSession {
             ownLine(ev, this.slot, this.hud);
           } else if (ev.e === 'msg') {
             // A message for one player (the drop route's "not over the drop zone") only shows for them.
-            if (ev.s === undefined && this.hud.four) this.hud.matchAlert(ev.text, ev.secs);
+            if (ev.s === undefined && this.hud.compact) this.hud.matchAlert(ev.text, ev.secs);
             else if (ev.s === undefined || ev.s === this.slot) this.hud.showMessage(ev.text, ev.secs);
           } else if (ev.e === 'obj') {
             this.objectiveChanged.set(ev.i, performance.now());
@@ -4518,9 +4526,22 @@ export class GameSession {
     this.undoSplit = undo;
     this.couchPanel = panel;
     this.view.setSeats(n);
+    $('two-layout-row').hidden = n !== 2;
+    if (n === 2) {
+      // One above the other or side by side: the choice in Options → Display, or by the window's shape.
+      const lay = () => {
+        const side = sideBySide(2, loadTwoLayout(), innerWidth, innerHeight);
+        layTwoHuds(side);
+        this.view.setSideBySide(side);
+      };
+      lay();
+      window.addEventListener('resize', lay, { signal: this.padsAbort.signal });
+      window.addEventListener(TWO_LAYOUT_EVENT, lay, { signal: this.padsAbort.signal });
+    }
     this.floorWatch = n >= 3 && perfOn('splitscale') ? new FloorWatch(n) : null;
     this.quarter = quarterView(n);
     this.hud.minimap.show(mapsAtStart(this.quarter).mini);
+    if (n === 2) this.hud.minimap.ring = SEAT_COLORS[0];
     const host: SeatHost = {
       view: this.view,
       transport,
@@ -4664,12 +4685,14 @@ export class GameSession {
     this.opts.audio.setEars([]);
     this.undoSplit?.();
     this.undoSplit = null;
+    $('two-layout-row').hidden = true;
     this.couchPanel = null;
     setCalmViews(false);
     this.floorWatch = null;
     setRenderRatioCap(null);
     this.quarter = false;
     this.hud.minimap.show(true);
+    this.hud.minimap.ring = RING;
     this.input.padChoice = 'first';
     setFirstPad('first');
     this.padOwners = null;
@@ -4678,6 +4701,7 @@ export class GameSession {
     this.input.onMenu = null;
     this.pauseAsk = null;
     this.view.setSeats(1);
+    this.view.setSideBySide(false);
     delete (window as unknown as { __couch?: unknown }).__couch;
   }
 
@@ -4750,7 +4774,7 @@ export class GameSession {
     this.hud.setModeLabel(wave === 0 ? `${name} · first wave in ${wait}s` : wait > 0 ? `${name} · wave ${wave + 1} in ${wait}s${record}` : `${name} · wave ${wave} · ${left} left${record}`);
   }
 
-  /** Four players on this screen: the strip where their views meet, and the first one's role (fourStrip.ts). */
+  /** Two or four players on this screen: the strip where their views meet, and the first one's role (fourStrip.ts). */
   private drawStrip(): void {
     const rules = this.rules;
     if (!rules) return;
@@ -4925,7 +4949,7 @@ export class GameSession {
         entries.push({ dir: Math.atan2(p.x - pos.x, p.z - pos.z) - this.input.yaw, level: tenths / 10 });
       }
     }
-    this.noticedCue.update(entries, dt);
+    this.noticedCue.update(entries, dt, this.hud.size());
   }
 
   private spectatorCamera(now: number, local: LocalPlayer, fov: number, picks: { step: number; toggle: boolean }): CameraPose | null {
@@ -5041,8 +5065,8 @@ export class GameSession {
       this.hud.setHintMarkers([]);
       return;
     }
-    const w = window.innerWidth;
-    const hgt = window.innerHeight;
+    // (This player's own view: with more players on the screen, a part of the window.)
+    const { w, h: hgt } = this.hud.size();
     const color = '#8fe3a6';
     const label = `Health ${Math.round(bestD)} m`;
     const screen = this.view.project(best);
@@ -5452,8 +5476,7 @@ export class GameSession {
         if (best) {
           const p = { x: best.x, y: best.y + 2.2, z: best.z };
           const eye = local.eye;
-          const w = innerWidth;
-          const h = innerHeight;
+          const { w, h } = this.hud.size();
           let screen = this.view.project(p);
           // Off screen (behind you, or to a side): held at the edge on its side, so it always shows the way.
           if (!screen || screen.x < 40 || screen.x > w - 40 || screen.y < 40 || screen.y > h - 40) {
@@ -5812,7 +5835,7 @@ export class GameSession {
       // Planting the shield in hand as cover (Reload; the match's plantShield needs another weapon to hold).
       this.hud.setPlantHint(plantHintFor(weapon, { alive: local.alive, seated: !!this.seat, carried: local.inventory.size }));
       // The scope's reticle (100 units to the shorter side's edge) with its holdover marks (spec §5) at this zoom.
-      this.hud.setScope(zoomed, zoomed ? holdoverFor(weapon!, local.rules, Math.tan(fov / 2) * Math.min(1, innerWidth / Math.max(1, innerHeight))) : [], (zoomed && opticFor(weapon!)?.kind.reticle) || 'fine');
+      this.hud.setScope(zoomed, zoomed ? holdoverFor(weapon!, local.rules, this.others.length ? shorterHalfTan(fov, this.view.viewAspect) : Math.tan(fov / 2) * Math.min(1, innerWidth / Math.max(1, innerHeight))) : [], (zoomed && opticFor(weapon!)?.kind.reticle) || 'fine');
       // The HUD's aim dot only for a gun with neither sights nor an optic: irons aim with the front sight, a glass carries its own mark.
       this.hud.setAds(this.thirdPerson ? 0 : this.adsAmount * (1 - this.opticBlend), !!weapon && !opticFor(weapon));
       this.updateScopeSway(dt, this.scopedNow);
@@ -6034,7 +6057,7 @@ export class GameSession {
       this.updatePause();
     }
     this.hud.renderScoreboard(!progressUp && (this.input.scoreboardShown || this.phase === 'intermission' || (this.stagedAt > 0 && (this.loadingUp || performance.now() < this.boardUntil))), this.scores, this.slot, this.phase === 'intermission');
-    if (this.hud.four) this.drawStrip();
+    if (this.hud.compact) this.drawStrip();
     else this.hud.setTeamScore(this.scores, this.slot, this.rules?.scoreLimit ?? 0, this.allied);
     if (local) {
       const blips = this.minimapBlips(this.slot, this.hud, poses, this.uav > 0);

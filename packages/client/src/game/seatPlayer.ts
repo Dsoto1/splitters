@@ -24,7 +24,11 @@ import { InputState } from './input.ts';
 import { loadSeatStickPrefs } from './mousePrefs.ts';
 import { aimAssistChoice, loadSeatAimAssist } from './aimAssist.ts';
 import { couchLineup } from '../couchSeats.ts';
+import { SEAT_COLORS } from './couch.ts';
 import { zoomLookScale } from './lookFilter.ts';
+import { holdoverFor } from './holdover.ts';
+import { opticFor } from './optics.ts';
+import { shorterHalfTan } from './viewsProbe.ts';
 import { gunPan, reloadDipAmount, shotGun } from './pairView.ts';
 import type { SeatSounds } from './sessionAudio.ts';
 import type { Ear } from '../audio/ears.ts';
@@ -263,13 +267,14 @@ export class SeatPlayer {
     // Their maps: in a quarter view the corner minimap starts hidden and the button (a tap of View) steps through
     // minimap, big map, nothing (mapToggle.ts).
     this.seat.hud.minimap.show(mapsAtStart(host.quarter()).mini);
+    // Two players: their map's ring in their colour, as their frame and badge.
+    if (this.seat.hud.box.classList.contains('hud-two')) this.seat.hud.minimap.ring = SEAT_COLORS[index] ?? SEAT_COLORS[0];
     input.onAction.set('bigMap', () => {
       if (!this.bigMap) return;
-      const quarter = host.quarter();
-      const next = nextMaps({ mini: this.seat.hud.minimap.shown, big: !this.bigMap.hidden }, quarter);
+      const next = nextMaps({ mini: this.seat.hud.minimap.shown, big: !this.bigMap.hidden }, true);
       this.seat.hud.minimap.show(next.mini);
       this.bigMap.hidden = !next.big;
-      const hint = mapsHint(next, quarter, 'tap View');
+      const hint = mapsHint(next, true, 'tap View');
       if (hint) this.seat.hud.pickup(hint);
     });
     // R3 in a vehicle: the driver's cockpit or chase camera (as the first player's H: session.ts), theirs alone.
@@ -559,8 +564,8 @@ export class SeatPlayer {
     else if (ev.e === 'streak' || ev.e === 'heal') ownLine(ev, me, hud);
     // (The match's own line, or one for this player alone: the first player's rule, session.ts.)
     else if (ev.e === 'msg') {
-      // (Four on this screen: the match's own line stands once at the seam, from the first.)
-      if (ev.s === me || (ev.s === undefined && !hud.four)) hud.showMessage(ev.text, ev.secs);
+      // (Two or four on this screen: the match's own line stands once at the seam, from the first.)
+      if (ev.s === me || (ev.s === undefined && !hud.compact)) hud.showMessage(ev.text, ev.secs);
     }
     else if (ev.e === 'pickup') {
       if (ev.s === me) hud.pickup(getItem(ev.item)?.displayName ?? 'Item');
@@ -964,7 +969,8 @@ export class SeatPlayer {
       shieldLeft: this.shieldLeft,
     });
 
-    hud.setScope(zoomed, [], 'fine');
+    // The first player's scope (session.ts): its own reticle, and the distance marks for this view's shape.
+    hud.setScope(zoomed, zoomed ? holdoverFor(weapon!, local.rules, shorterHalfTan(fov, view.viewAspect)) : [], (zoomed && opticFor(weapon!, this.slot)?.kind.reticle) || 'fine');
     hud.setAds(this.thirdPerson ? 0 : this.adsAmount, !!weapon);
     hud.setHealth(local.health, local.armor, local.alive);
     const lost = this.lastHealth + this.lastArmor - local.health - local.armor;
