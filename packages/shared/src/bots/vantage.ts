@@ -216,10 +216,10 @@ export class VantageBoard {
     this.looks.set(
       size,
       this.spots.map((s) => {
-        if (s.hint || s.kind !== 'sniper') return null;
+        if (s.hint) return null;
         const look = postLook(s, size, ground, lines, sees);
         // (Turned another way: its worth is how well it covers the lanes that way.)
-        if (look && look !== BLIND && look.yaw !== s.yaw) look.bonus = laneCover({ ...s, yaw: look.yaw, reach: look.reach }, lines, sees) * weight;
+        if (look && look !== BLIND && s.kind === 'sniper' && look.yaw !== s.yaw) look.bonus = laneCover({ ...s, yaw: look.yaw, reach: look.reach }, lines, sees) * weight;
         return look;
       }),
     );
