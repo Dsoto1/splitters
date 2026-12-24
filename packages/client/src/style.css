@@ -2903,6 +2903,14 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
   #match-progress .mp-actions button { padding: 7px 10px; font-size: 12px; }
   #match-progress { padding: 8px 12px 10px; font-size: 12px; }
   #match-progress .mp-gain { font-size: 20px; }
+  /* (How it ended takes no line of its own here: it stands where "Match XP" does, the XP won at its right. With four
+     unlocks and two goals the card fills a phone on its side without it.) */
+  #match-progress > .mp-result { float: left; justify-content: flex-start; gap: 0 10px; margin: 0; padding: 0; border-bottom: 0; }
+  #match-progress .mp-result h2 { font-size: 16px; line-height: 1.15; }
+  #match-progress .mp-score { gap: 0 8px; font-size: 12px; line-height: 1.2; }
+  #match-progress .mp-score b { font-size: 14px; }
+  #match-progress > .mp-result + .mp-head { justify-content: flex-end; }
+  #match-progress > .mp-result + .mp-head h3 { display: none; }
   #match-progress .mp-lines { margin: 2px 0 6px; }
   #match-progress .mp-up { min-height: 16px; margin-top: 2px; font-size: 13px; }
   #match-progress .mp-stats { grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); margin: 4px 0 6px; gap: 4px; }
@@ -2923,17 +2931,12 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
   #hud.vote-on #match-progress > * { grid-column: 1 / -1; }
   #hud.vote-on #match-progress > :is(.mp-head, .mp-lines, .mp-level, .mp-up) { grid-column: 1; }
   #hud.vote-on #match-progress > .mp-unlocks { grid-column: 2; grid-row: 1 / span 4; margin: 0 0 4px; padding: 0; border-top: 0; }
-  /* (How it ended takes no line of its own there: it stands where "Match XP" does, the XP won at its right.) */
   #hud.vote-on #match-progress:not([hidden]):has(> .mp-result) { grid-template-columns: minmax(0, 1fr) auto minmax(0, 61.4%); }
   #hud.vote-on #match-progress:has(> .mp-result) > :is(.mp-lines, .mp-level, .mp-up) { grid-column: 1 / 3; }
   #hud.vote-on #match-progress:has(> .mp-result) > .mp-unlocks { grid-column: 3; }
-  #hud.vote-on #match-progress > .mp-result { grid-column: 1; grid-row: 1; justify-content: flex-start; gap: 0 10px; margin: 0; padding: 0; border-bottom: 0; }
-  #hud.vote-on #match-progress .mp-result h2 { font-size: 16px; line-height: 1.15; }
-  #hud.vote-on #match-progress .mp-score { gap: 0 8px; font-size: 12px; line-height: 1.2; }
-  #hud.vote-on #match-progress .mp-score b { font-size: 14px; }
+  #hud.vote-on #match-progress > .mp-result { grid-column: 1; grid-row: 1; }
   #hud.vote-on #match-progress:has(> .mp-result) > .mp-lines { margin: 0 0 4px; }
   #hud.vote-on #match-progress > .mp-result + .mp-head { grid-column: 2; grid-row: 1; }
-  #hud.vote-on #match-progress > .mp-result + .mp-head h3 { display: none; }
 }
 @media (min-height: 521px) and (min-width: 780px) {
   #hud.vote-on #match-progress:has(.mp-unlock:nth-child(5)) { width: min(740px, calc(100vw - 32px)); }

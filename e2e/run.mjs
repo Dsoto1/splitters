@@ -30122,8 +30122,13 @@ async function unlocksFlow(browser) {
     check(!!row?.next && row.next.goals.length >= 1 && row.next.goals.every((g) => /\d+ \/ \d+/.test(g.text) && g.pics >= 1), `the nearest goals: a challenge or milestone with its count and pictures (${JSON.stringify(row?.next?.goals)})`);
     check(!!row && row.calm && row.ease >= 1, `the cards come in calmly (Reduce flashing on by default: each eases in once over ${row?.ease} s)`);
     if (pics) await page.screenshot({ path: `${pics}/unlocks-postmatch-desktop.png` });
+    // (A failed check's pictures first: taken over a change of the window, they set it back to the size it had.)
+    const resize = async (width, height) => {
+      await Promise.all(shots);
+      await page.setViewportSize({ width, height });
+    };
     for (const [w, h] of [[844, 390], [390, 844]]) {
-      await page.setViewportSize({ width: w, height: h });
+      await resize(w, h);
       const fit = await page.waitForFunction(() => {
         const el = document.getElementById('match-progress');
         if (!el || el.hidden) return null;
@@ -30134,7 +30139,7 @@ async function unlocksFlow(browser) {
       check(!!fit && fit.inside && !fit.scroll && fit.cardsIn, `phone ${w}×${h}: the post-match screen and its unlock cards fit (${JSON.stringify(fit)})`);
       if (pics) await page.screenshot({ path: `${pics}/unlocks-postmatch-phone-${w}x${h}.png` });
     }
-    await page.setViewportSize({ width: 1280, height: 720 });
+    await resize(1280, 720);
   }
   // Afterwards: both open in their pickers; Kris Kringleton (level 4) still locked.
   await menu();
