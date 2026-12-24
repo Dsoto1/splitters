@@ -174,7 +174,7 @@ const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executableP
 const lines = [];
 let faults = 0;
 const press = args.includes('--press') ? args[args.indexOf('--press') + 1] : null;
-// (Several at the screen: the setup has a line for each player's side.)
+// (Several at the screen: with teams, the setup has a line for each player's side.)
 const seats = Number(flag('--seats', '1')[0]);
 if (seats > 1) for (const s of Object.values(SCREENS)) s.query = `${s.query ?? ''}&seats=${seats}`;
 const MODES = ['tdm', 'deathmatch', 'roulette', 'ctf', 'koth', 'elim', 'bomb', 'hostage', 'breakthrough', 'coop', 'zombies', 'forts', 'discs'];
@@ -184,8 +184,9 @@ for (const size of flag('--sizes', Object.keys(SIZES).join())) for (const mode o
   const v = sizeOf(size);
   const { context, page, errors } = await openScreen(browser, base, screen, v, mode, map);
   if (seats > 1 && screen === 'match-setup') {
-    const rows = await page.evaluate(() => new Set([...document.querySelectorAll('[id^="setup-side-"]')].map((e) => e.id.split('-')[2])).size);
-    if (rows !== seats - 1) throw new Error(`${size}: ${rows} players' sides on the page, not ${seats - 1}`);
+    // (Without teams there is no side to choose: the line under Split screen says how many sit here.)
+    const here = await page.evaluate(() => (document.getElementById('arcade-team-cards') ? new Set([...document.querySelectorAll('[id^="setup-side-"]')].map((e) => e.id.split('-')[2])).size + 1 : parseInt(document.getElementById('setup-couch-line')?.textContent ?? '1', 10)));
+    if (here !== seats) throw new Error(`${size}: the page has ${here} at the screen, not ${seats}`);
   }
   if (press) await page.evaluate((s) => (document.querySelector(s).click(), new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))), press);
   await page.screenshot({ path: `${out}/${size}-${screen}${mode ? `-${mode}` : ''}${press ? '-pressed' : ''}.png` });
