@@ -2,8 +2,8 @@
 
 The owner approved on 23 December, 19:02 UTC (GPT's list, MASTER cc984199c): "Make the visible rooftop walls stop shots
 and prone players while preserving actual openings", with bot scorecards of all 14 maps before and after, on the same
-seeds and settings, and route and balance changes reviewed before landing. This page holds the count, a trial, the
-baseline and the plan; the results after the change come here too.
+seeds and settings, and route and balance changes reviewed before landing. This page holds the count, a trial, how it is
+built, the matches before and after, and the plan and baseline from before.
 
 ## What it is
 
@@ -139,7 +139,85 @@ none, and no other route changes.
 - **Load:** the bots' map takes 14 to 85 ms longer to build on the maps with such ways (Riot Junction 553 → 638 ms; the
   coverage map 430 ms). Maps without such fronts are built as before.
 
-## The plan
+## The matches, before and after
+
+**Review: nothing in them speaks against landing it.** 166 matches of 180 s a side on one main (3d618377f), 14 maps, the
+same maps, modes, seeds, bots and settings: before is that main (c2641a290), after is the branch (b1ba70750; Riot Junction
+and Maple Court, the only maps the later change at the ladders touches, played again on 086c03df0, 01:57 UTC, 24
+December). Main has changed no play code since (9f8429ea4: new building pieces and the coverage map; that map's two
+matches, played again on both sides of it, kills a minute 74.8 → 77.2, stuck 19.5 → 19.0, idle 7.2 → 6.6 %).
+
+| Map (matches a side) | Kills a minute | Stuck, a match | Idle, % of the time | Failed route searches, % | Ground visited, % | Won by, before → after |
+|---|---|---|---|---|---|---|
+| Coverage Test (2) | 80.3 → 82.5 | 21.5 → 19.5 | 8.2 → 7.1 | 0.02 → 0.01 | 5.2 → 5.0 | – |
+| Dead Reel (control) (2) | 26.7 → 26.7 | 65.5 → 65.5 | 10.9 → 10.9 | 30.47 → 30.47 | 4.2 → 4.2 | – |
+| Diamond Park (12) | 30.4 → 30.9 | 66.7 → 64.0 | 8.9 → 8.9 | 0 → 0 | 15.2 → 15.0 | away 7 → 7, home 3 → 2, draw 0 → 1 |
+| Glasswork Office (8) | 24.2 → 24.7 | 21.5 → 21.9 | 13.1 → 13.4 | 0 → 0 | 46.0 → 46.2 | tide 5 → 5, draw 1 → 1 |
+| Halcyon Station (6) | 34.9 → 36.1 | 53.5 → 49.5 | 15.7 → 16.8 | 0 → 0 | 61.4 → 60.8 | embers 2 → 2, tide 2 → 2 |
+| Hollowmere Manor (6) | 34.7 → 35.1 | 33.3 → 29.5 | 11.0 → 11.0 | 4.95 → 5.78 | 14.0 → 13.6 | tide 3 → 3, embers 1 → 1 |
+| Maple Court (32) | 29.5 → 29.9 | 62.3 → 57.8 | 7.8 → 7.7 | 0 → 0 | 45.7 → 43.5 | tide 19 → 17, embers 3 → 4, draw 2 → 3 |
+| Mercy Ward (4) | 38.7 → 38.6 | 26.8 → 32.8 | 8.2 → 8.2 | 0 → 0.04 | 52.2 → 50.4 | embers 1 → 2, tide 1 → 0 |
+| Neon Spire (24) | 29.3 → 29.1 | 70.8 → 77.7 | 18.3 → 19.4 | 3.06 → 3.09 | 35.8 → 36.1 | tide 16 → 16 |
+| Riot Junction (34) | 48.1 → 48.4 | 55.6 → 53.0 | 7.8 → 7.9 | 0 → 0 | 29.8 → 29.7 | tide 21 → 20, embers 1 → 3, draw 4 → 3 |
+| Serene City (12) | 36.1 → 35.5 | 46.9 → 45.7 | 13.4 → 13.4 | 1.77 → 2.69 | 30.0 → 29.9 | police 5 → 6, scraps 4 → 4, draw 1 → 0 |
+| Shingle Point (6) | 22.3 → 23.6 | 35.2 → 35.5 | 11.3 → 11.1 | 0.07 → 0.06 | 26.9 → 27.9 | garrison 6 → 4, draw 0 → 2 |
+| St. Jasper's (10) | 23.6 → 23.2 | 29.9 → 33.6 | 11.2 → 10.7 | 0 → 0 | 20.3 → 20.8 | tide 5 → 7, embers 2 → 0, draw 1 → 1 |
+| Underdrain (8) | 22.1 → 22.2 | 52.0 → 47.9 | 11.6 → 10.7 | 0.21 → 0.63 | 31.0 → 30.1 | tide 4 → 4, draw 2 → 2 |
+| **All** (166) | 33.8 → 34.0 | 53.3 → 52.5 | 10.5 → 10.6 | 0.95 → 1.03 | 33.4 → 32.9 |  |
+
+(Stuck: times a bot had to free itself. Ground visited: the share of a map's areas of 21 m bots pass through in a minute.
+Matches of one side against all have no winner here.)
+
+**Taken map by map, as 14 pairs** (mean change ± standard error): kills a minute +0.39 ± 0.20; stuck a match −0.5 ± 1.0;
+idle −0.01 ± 0.17 points; ground visited −0.3 ± 0.2 points; deaths right after a start +0.3 ± 0.4 a match; captures +0.03 ±
+0.02; the hill held −0.3 ± 0.3 s. The same side wins, or it is a draw both times, in 99 of 122 matches. All over: deaths
+right after a start 153 → 165 (183 on the older main), captures 29 → 35 (27), jumps over gaps and up on things 1,161 →
+1,193.
+
+**Two controls.** Dead Reel, the one map without such a wall, plays the same to the last number. And with only the walls'
+solids left out, the branch plays like main tick for tick (Neon Spire seeds 1 and 3, Riot Junction seed 1, 10,800 ticks
+each): nothing else in it changes a match. The change at the ladders alters no other map: a match each on Halcyon Station,
+Hollowmere Manor and Neon Spire is the same to the last number with it and without, and so are Riot Junction, Maple Court
+and Neon Spire with main 9f8429ea4 joined in.
+
+**What changes, map by map:**
+
+- **Maple Court: a shortcut over one roof is closed.** Before, bots went up the ladder of the shop at the corner and down
+  through its drawn wall on the other sides, at thirteen places, 64 times in 32 matches; now the wall stands and they go
+  round. That is the whole difference in the ground they visit: they are on that roof in 0.1 of a match's three minutes
+  instead of 1.3, and less where they used to land. Nothing to pick up, no goal and no start is up there; kills and stuck
+  moments are no worse; and a player can still climb over the wall and drop.
+- **Riot Junction** is where the fault at the ladders showed: with it 60.0 stuck moments a match instead of 55.6, now 53.0.
+- **Neon Spire, King of the Hill: no lasting change.** In the table's eight seeds bots idle more, 31.1 → 35.3 %, mostly at
+  the two lifts. On 24 seeds it was 28.9 → 31.9 % (+3.0 ± 0.8), so 24 fresh ones were played: 30.3 → 30.5 % (+0.2 ± 1.3),
+  waits at lifts 382 → 385 s a match (+2 ± 24), the hill held 58.2 → 59.5 s. Over all 48: +1.6 ± 0.8 points, waits at lifts
+  +23 ± 14 s, kills 87.3 → 86.7, the hill held 58.2 → 58.2 s. Not sight (207 of 444,079 looks touched a wall), no way
+  blocked, no start point moved. **The wait at a mine is a matter of its own:** in seed 7 a whole team stands before its own
+  side's Gravity Inverter for 545 s in all (an old fault, OWN-MINE-WAIT, lane B's); without that match such waits are 113 s
+  a match before and after.
+- **Underdrain's failed route searches** (0.21 → 0.63 %) are one bot in one match in the tunnel hall, an old dead spot.
+- **Mercy Ward and St. Jasper's** (stuck 26.8 → 32.8 and 29.9 → 33.6) stood at 30.8 and 32.8 on the older main: scatter
+  of four and ten matches.
+
+**At the walls themselves.** Of 8,712 stuck moments two are at one of them (before the change at the ladders ten of 9,033,
+nine of them at `ladder_075`). Bots on places above the ground that no way leads back from: 130 → 103 stays and 283 → 252
+seconds in all 166 matches, longer than five seconds 14 → 9. Two are long, 21.6 s on top of a yard's wall beside Riot
+Junction's `ladder_059` and 20.5 s in a nook of Mercy Ward: dead spots main has as well (NAV-ESCAPE-BELOW and a map note in
+QUEUE).
+
+**For a player.** The rooftop wall is cover, also lying down, and one no longer walks through it: off a roof one goes by the
+ladder or the bridge, or climbs over the wall (a second or two) and falls from up to a metre and a half higher; fall damage
+is off on these maps unless the host switches it on.
+
+**What counts as in play** (every 1.5 m of all 14 maps, for players and for waves): the same at every place on 13 maps. On
+Underdrain 28 places on a tunnel's bare top (x 25.5 to 30, z −4.5 to 4.5, half a metre under the street) counted as in play
+and no longer do; nobody gets there. The bots' map is the same byte for byte on the 77 maps without such fronts.
+
+**Pictures** (Low, Medium and High; before beside after): every opening on Riot Junction, Maple Court and Neon Spire from
+outside, from the roof and from above, corners and long walls on Serene City: right at every level. The ladders' openings
+as they are now (086c03df0): right on Low and Medium; High is being taken.
+
+## The plan (as written before building)
 
 - **Solid is what is drawn.** The collision comes from the same list of pieces the picture is made from (bays, the pieces
   that close gaps and ends, the corner columns above the roof line), so the two can't drift apart. Each gets its front's
@@ -165,5 +243,4 @@ same maps, modes, seeds and settings (`bot-report --compare`), and reports stuck
 outcomes by map.
 
 All 166 were played by 19:33 UTC. Lane B's play round (d776f57f8, 20:37 UTC) has changed how bots move since, so both
-sides are played anew on the same main before this lands: "before" on main itself, "after" on the candidate with that main
-in it. The first ones stay as a cross-check.
+sides were played anew on one main (above). The first ones stay as a cross-check ("older main").
