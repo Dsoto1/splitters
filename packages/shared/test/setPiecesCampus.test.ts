@@ -18,6 +18,8 @@ import {
   emptyInput,
   initPhysics,
   loadMap,
+  mapLadders,
+  mapLiquids,
   mapTerrainMesh,
   mirrorWidth,
   navLinks,
@@ -33,7 +35,7 @@ import {
   type SetPiecePlacement,
   type Vec3,
 } from '../src/index.ts';
-import { NavWorld, initNavigation } from '../src/match.ts';
+import { NavWorld, buildMapNav, initNavigation } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -258,7 +260,12 @@ const WALKS: Record<string, Walk[]> = {
     { options: { end: 'east' }, chains: [[[-7, 0, 8], [1.5, 0, 8]]], closed: { from: [0, 0, 8], to: [6, 0, 8], min: 30 } },
   ],
   // In at the wide door across the hall; up a ladder to the balcony and along it.
-  'setpiece.gym_entrance': [{ chains: [[[-7, 0, 8], [0, 0, 8], [7, 0, 8]], [[0, 0, -2.2], [-2.0, 4, -1.5], [-2.0, 4, 17.5]]] }],
+  'setpiece.gym_entrance': [
+    { chains: [[[-7, 0, 8], [0, 0, 8], [7, 0, 8]], [[0, 0, -2.2], [-2.0, 4, -1.5], [-2.0, 4, 17.5]]] },
+    // Two small doorways more in the end wall, and the balcony as ever; then out by the open one of the two side doors too.
+    { options: { doors: 'lockers' }, chains: [[[7, 0, 0], [-7, 0, 0], [-7, 0, 16], [7, 0, 16]], [[0, 0, -2.2], [-2.0, 4, -1.5], [-2.0, 4, 17.5]]] },
+    { options: { doors: 'lockers_side' }, chains: [[[7, 0, 0], [-7, 0, 0], [-7, 0, 16], [7, 0, 16]], [[0, 0, 8], [1.75, 0, 17.6], [1.75, 0, 22.5]], [[0, 0, -2.2], [-2.0, 4, -1.5], [-2.0, 4, 17.5]]] },
+  ],
   // The pool: in at the south door onto the landing, up the steps onto the deck and round the pool on it.
   'setpiece.pool_hall': [
     { chains: [[[0, 0, -7], [0, 0, -2], [6.5, 1.5, -1.5], [-2.25, 1.5, 12], [4, 1.5, 26], [10.25, 1.5, 12], [6.5, 1.5, -1.5], [0, 0, -2]]] },
@@ -266,6 +273,16 @@ const WALKS: Record<string, Walk[]> = {
     { options: { fit: 'matches' }, chains: [[[0, 0, -7], [0, 0, -2], [6.5, 1.5, -1.5], [-2.25, 1.5, 12], [4, 1.5, 26], [10.25, 1.5, 12], [6.5, 1.5, -1.5], [0, 0, -2]]] },
     // From a locker wing (west): the deck round the pool, full width at the south end; no way in from the south.
     { options: { entry: 'west', fit: 'matches' }, chains: [[[-2.5, 1.5, 12], [1.5, 1.5, -2], [6.5, 1.5, -1.5], [4, 1.5, 26], [10.25, 1.5, 12]]], shut: { from: [0, 0, -7], to: [[1.5, 1.5, -2]] } },
+    // From the street, beside a locker wing: over the landing up the five steps and round the deck, behind the diving
+    // board too; from the landing up the ramp along two walls; onto the landing from the locker room's side.
+    ...['plain', 'matches'].map((fit): Walk => ({
+      options: { entry: 'street', fit },
+      chains: [
+        [[0, 0, -7], [0, 0.25, -2.7], [0, 1.5, 1.3], [6.5, 1.5, 0.2], [10.25, 1.5, 12], [4, 1.5, 26], [-2, 1.5, 12], [0, 1.5, 1.3], [0, 0.25, -2.7]],
+        [[0, 0.25, -2.7], [10.4, 1.09, -2.4], [10.4, 1.5, 4.6]],
+        [[-3.4, 0.06, -2.4], [0, 0.25, -2.7]],
+      ],
+    })),
   ],
   // The gym's front (step 14): in at the front doors down the hallway to the court; into the office and the weight
   // room off it; the washroom and the weight room from the court; up the stair to the mezzanine and along it.
@@ -294,7 +311,23 @@ const WALKS: Record<string, Walk[]> = {
         [[-7, 0, 21], [-3, 0, 21], [0, 4, 19.3], [-2.5, 4, 15], [-2.5, 4, 8], [-2.5, 4, 0.5]],
       ],
     },
+    // With small doors from the locker rooms (2026-12-24): the south one level, the north one up its steps, the hall up
+    // the same steps at its end; to a shower each; nobody in from the south; the gallery as ever.
+    {
+      options: { ways: 'doors' },
+      chains: [
+        [[0, 0, 8], [3.7, 1, 7], [7, 0, 8]],
+        [[0, 0, 8], [0, 0, 3.0], [1.6, 0, -2.3], [7, 0, -2.3]],
+        [[0, 0, 8], [0, 0, 13], [3.7, 1, 13.7], [7, 0, 13.7]],
+        [[1.6, 0, -2.3], [2.2, 0, 0.3]],
+        [[0, 0, 13.0], [-1.6, 0, 16], [2.0, 0, 15.6]],
+        [[-7, 0, 21], [-3, 0, 21], [0, 4, 19.3], [-2.5, 4, 15], [-2.5, 4, 8], [-2.5, 4, 0.5]],
+      ],
+      closed: { from: [0, 0, -5.5], to: [0, 0, -2.6], min: 10 },
+    },
   ],
+  // The stone portal (2026-12-24): over its step and through the arch.
+  'setpiece.stone_portal': [{ chains: [[[0, 0, -7], [0, 0.2, 3], [0, 0, 7]]] }, { options: { step: 'none' }, chains: [[[0, 0, -7], [0, 0, 3], [0, 0, 7]]] }],
 };
 
 describe('the campus pieces: every way through, every room, every stair, in every turn', () => {
@@ -822,6 +855,181 @@ describe("St. Jasper's gym and pool in a row (step 14): court, east end, locker 
   });
 });
 
+describe("the same row entered from the street (2026-12-24): doors from the court to the locker rooms and on to the pool", () => {
+  // The pool hall's own frame is 16 m east of the row's middle; the gym's court runs west from its end wall at x 4.
+  const row = (pool: Record<string, string>, wing: Record<string, string>, end: Record<string, string>, portal: boolean) => {
+    const at = (id: string, piece: string, x: number, y: number, rotation: Rotation, options: Record<string, string>): SetPiecePlacement => ({ id, piece, x, y, z: 0, rotation, mirror: false, pack: 'collegiate', overrides: { options } });
+    return mapOf([
+      at('bay0', 'setpiece.gym_bay', -1, 0, 0, {}),
+      at('east', 'setpiece.gym_entrance', 0, 2, 2, { upper: 'door', ...end }),
+      at('wing', 'setpiece.pool_locker_wing', 1, 0, 0, wing),
+      at('pool', 'setpiece.pool_hall', 2, 0, 0, { fit: 'matches', ...pool }),
+      ...(portal ? [at('portal', 'setpiece.stone_portal', 2, -1, 0, {})] : []),
+    ]);
+  };
+  const today = () => row({ entry: 'west' }, {}, {}, false);
+  const after = () => row({ entry: 'street' }, { ways: 'doors' }, { doors: 'lockers_side' }, true);
+  /** The metres of a bot's path from a to b (Infinity: no path that ends there). */
+  const metres = (nav: NavWorld, a: P3, b: P3): number => {
+    const path = nav.findPath(v(a), v(b));
+    if (!path || Math.hypot(path.at(-1)!.x - b[0], path.at(-1)!.y - b[1], path.at(-1)!.z - b[2]) > 1.2) return Infinity;
+    return path.reduce((sum, p, i) => (i ? sum + Math.hypot(p.x - path[i - 1]!.x, p.y - path[i - 1]!.y, p.z - path[i - 1]!.z) : 0), 0);
+  };
+  const STREET: P3 = [16, 0, -13];
+  const DECK: P3 = [16, 1.5, 1.3];
+  const COURT: P3 = [-8, 0, 8];
+  const SOUTH: P3 = [7.2, 0, 1.5];
+  const NORTH: P3 = [7.2, 0, 14.6];
+  const LANDING: P3 = [16, 0.25, -2.7];
+  const RAMP_TOP: P3 = [26.4, 1.5, 4.6];
+
+  it('the short ways are short, and what one could reach before one still reaches', { timeout: 300_000 }, () => {
+    const [was, now] = [navOf(today()), navOf(after())];
+    expect(metres(now, STREET, DECK), 'from the street to the deck').toBeLessThan(17);
+    expect(metres(was, STREET, DECK), 'before').toBeGreaterThan(30);
+    for (const [name, room] of [['south', SOUTH], ['north', NORTH]] as const) {
+      expect(metres(now, COURT, room), `from the court to the ${name} locker room`).toBeLessThan(19);
+      expect(metres(was, COURT, room), `before, ${name}`).toBeGreaterThan(metres(now, COURT, room) + 1);
+    }
+    expect(metres(now, SOUTH, LANDING), 'from the south locker room to the landing').toBeLessThan(13);
+    expect(metres(now, NORTH, [13.5, 1.5, 15.5]), 'from the north locker room to the deck').toBeLessThan(10);
+    expect(metres(now, LANDING, RAMP_TOP), 'up the ramp').toBeLessThan(18);
+    // Down to the court, the gallery over the pool from the balcony, and the stair from outside: kept.
+    for (const [a, b] of [[DECK, COURT], [COURT, DECK], [COURT, [8, 4, 8]], [[1, 0, 21], [8, 4, 8]], [[-1.75, 0, -7], COURT]] as [P3, P3][]) expect(metres(now, a, b), `${a} to ${b}`).toBeLessThan(80);
+    was.destroy();
+    now.destroy();
+  });
+
+  it("no bot swims to get out: from the deck's far end the way to every door stays dry, and the ladder still leads out of the water", { timeout: 120_000 }, () => {
+    const map = after();
+    const level = buildMapGeometry(map);
+    const physics = new PhysicsWorld([...level, ...propBoxes(map, true), ...blockBoxes(map, true)], mapTerrainMesh(map));
+    // (As a match builds it: with the climbs out of the water over the pool's edge, which is what makes a swim a short cut.)
+    const nav = buildMapNav(map, level, physics, [], { gravity: 1, fallDamage: true });
+    expect(nav.parkour.filter((l) => l.kind === 'up' && l.start.y < 0.5 && l.end.y > 1.3).length, 'climbs out of the water').toBeGreaterThan(4);
+    const wet = (p: Vec3) => p.x > 15 && p.x < 25 && p.y < 1.05 && p.z > 2.5 && p.z < 24.5;
+    for (const x of [16, 18, 20, 22, 24]) for (const to of [STREET, [-1.75, 0, -7] as P3, COURT, SOUTH, NORTH]) for (const [a, b] of [[[x, 1.5, 26] as P3, to], [to, [x, 1.5, 26] as P3]] as [P3, P3][]) {
+      const path = nav.findPath(v(a), v(b))!;
+      const swum = path.reduce((sum, p, i) => {
+        const [q, n] = [path[i - 1] ?? p, Math.ceil(Math.hypot(p.x - (path[i - 1] ?? p).x, p.z - (path[i - 1] ?? p).z) / 0.1)];
+        return sum + Array.from({ length: n }, (_, k) => wet({ x: q.x + ((p.x - q.x) * k) / n, y: q.y + ((p.y - q.y) * k) / n, z: q.z + ((p.z - q.z) * k) / n })).filter(Boolean).length * 0.1;
+      }, 0);
+      expect(swum, `${a} to ${b}: metres through the water`).toBe(0);
+    }
+    nav.destroy();
+    const [ladders, liquids] = [mapLadders(map.entities), mapLiquids(map.entities)];
+    const ladder = ladders.find((l) => wet({ ...l.pos, y: 0 }))!;
+    for (const [size, { scale }] of Object.entries(BODY_SIZES)) {
+      const body = physics.createPlayerCollider();
+      let s: MoveState = { pos: { x: ladder.pos.x + Math.sin(ladder.yaw) * 1.5, y: 0.05, z: ladder.pos.z + Math.cos(ladder.yaw) * 1.5 }, velY: 0, grounded: true };
+      for (let k = 0; k < 300 && s.pos.y < 1.45; k++) s = stepMovement(physics, body, s, { ...emptyInput(k), forward: 1, yaw: ladder.yaw + Math.PI }, 1, undefined, 1, { scale, ladders, liquids });
+      expect(s.pos.y, `${size}: up the ladder onto the deck`).toBeGreaterThan(1.45);
+      physics.removeCollider(body);
+    }
+    physics.free();
+  });
+
+  it('there is a way from the street to the deck without a step', () => {
+    const map = after();
+    const physics = new PhysicsWorld([...buildMapGeometry(map), ...propBoxes(map, true), ...blockBoxes(map, true)], mapTerrainMesh(map));
+    const floor = (x: number, z: number) => 2.6 - (physics.raycastWorld({ x, y: 2.6, z }, { x: 0, y: -1, z: 0 }, 4) ?? 9);
+    // Over the portal's step, the landing, up along the south wall, round the level corner and along the east wall; and out of the locker room.
+    for (const way of [[[16, -6.7], [16, -2.4], [26.4, -2.4], [26.4, 6]], [[10, -2.3], [16, -2.3]]] as [number, number][][]) {
+      let last = floor(...way[0]!);
+      for (let i = 1; i < way.length; i++) {
+        const [[ax, az], [bx, bz]] = [way[i - 1]!, way[i]!];
+        const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.05);
+        for (let k = 1; k <= n; k++) {
+          const [x, z] = [ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n];
+          const y = floor(x, z);
+          expect(Math.abs(y - last), `a step at ${x.toFixed(2)}, ${z.toFixed(2)}: ${last.toFixed(3)} to ${y.toFixed(3)}`).toBeLessThan(0.02);
+          last = y;
+        }
+      }
+    }
+    expect(floor(26.4, 6)).toBeCloseTo(1.5, 2);
+    // Two of the largest bodies pass each other between the steps from the hall and the water (the top step's edge stands 6 mm proud).
+    for (const z of [6, 10, 14.5]) for (const x of [12.98, 14, 14.98]) expect(Math.abs(floor(x, z) - 1.5), `the deck at ${x}, ${z}`).toBeLessThan(0.01);
+    physics.free();
+  });
+
+  it('every step of both flights has its dark edge, on the step and not beside it', () => {
+    const map = after();
+    const physics = new PhysicsWorld([...buildMapGeometry(map), ...propBoxes(map, true), ...blockBoxes(map, true)], mapTerrainMesh(map));
+    const floor = (x: number, z: number) => 2.6 - (physics.raycastWorld({ x, y: 2.6, z }, { x: 0, y: -1, z: 0 }, 4) ?? 9);
+    const edges = map.entities.flatMap((e) => (e.kind === 'block' && e.tint === '#7a2730' && e.size[1] < 0.11 ? [e] : []));
+    const tops = edges.map((e) => e.position[1] + e.size[1]);
+    expect(tops.map((y) => +(y - 0.006).toFixed(2)).sort()).toEqual([0.25, 0.5, 0.5, 0.75, 0.75, 1, 1, 1.25, 1.25, 1.5, 1.5]);
+    edges.forEach((e, i) => {
+      // The flights rise to +x (from the hall) and to +z (from the street): the thin side of an edge says which.
+      const [dx, dz] = e.size[0] < e.size[2] ? [1, 0] : [0, 1];
+      const off = Math.min(e.size[0], e.size[2]) / 2 + 0.05;
+      const at = (k: number) => floor(e.position[0] + dx * off * k, e.position[2] + dz * off * k);
+      expect(tops[i]! - at(1), `the tread behind the edge at ${tops[i]!.toFixed(3)}`).toBeCloseTo(0.006, 3);
+      expect(tops[i]! - at(-1), `the drop before the edge at ${tops[i]!.toFixed(3)}`).toBeCloseTo(0.256, 3);
+    });
+    physics.free();
+  });
+
+  it('the steps in the hall run from wall to wall, the opening in their middle', () => {
+    const map = after();
+    const physics = new PhysicsWorld([...buildMapGeometry(map), ...propBoxes(map, true), ...blockBoxes(map, true)], mapTerrainMesh(map));
+    const floor = (x: number, z: number) => 2.6 - (physics.raycastWorld({ x, y: 2.6, z }, { x: 0, y: -1, z: 0 }, 4) ?? 9);
+    // The hall is 7 m wide between its walls (z 4.5 to 11.5), the opening to the pool 5 m (z 5.5 to 10.5).
+    for (const [x, y] of [[10.5, 0.25], [10.92, 0.5], [11.34, 0.75]] as const) for (const z of [4.55, 5.4, 8, 10.6, 11.45]) expect(floor(x, z), `the step at ${x}, ${z}`).toBeCloseTo(y, 2);
+    for (const z of [5.55, 8, 10.45]) expect(floor(11.78, z), `the step in the opening at ${z}`).toBeCloseTo(1, 2);
+    physics.free();
+  });
+
+  it("the showers are our own pairs: each partition stops a shot, and every body steps in and out", () => {
+    const map = after();
+    const props = map.entities.flatMap((e) => (e.kind === 'prop' ? [e] : []));
+    expect(props.filter((e) => e.model.startsWith('prop.hm_')).map((e) => e.model), 'nothing of the old household pack in the new choice').toEqual([]);
+    const pairs = props.filter((e) => e.model === 'kit.sport.fittings' && e.variant === 12);
+    expect(pairs.map((e) => +e.position[2].toFixed(2)).sort((a, b) => a - b), 'one pair in each locker room').toEqual([1.1, 17.5]);
+    const physics = new PhysicsWorld([...buildMapGeometry(map), ...propBoxes(map, true), ...blockBoxes(map, true)], mapTerrainMesh(map));
+    for (const pair of pairs) for (const side of [-1, 1]) {
+      const [x, z] = [pair.position[0], pair.position[2] + side * 0.52];
+      for (const y of [0.3, 1.2, 2.1]) for (const dir of [-1, 1]) expect(physics.raycastWorld({ x, y, z }, { x: 0, y: 0, z: dir }, 2), `the partition beside the stall at ${z.toFixed(2)}, ${y} m up`).toBeCloseTo(0.5, 1);
+      for (const [size, { scale }] of Object.entries(BODY_SIZES)) {
+        const body = physics.createPlayerCollider();
+        let s: MoveState = { pos: { x: x - 1.15, y: 0.02, z }, velY: 0, grounded: true };
+        for (let k = 0; k < 40; k++) s = stepMovement(physics, body, s, { ...emptyInput(k), forward: 1, yaw: Math.PI / 2 }, 1, undefined, 1, { scale });
+        expect(s.pos.x, `${size}: in at ${z.toFixed(2)}`).toBeGreaterThan(x - 0.1);
+        for (let k = 0; k < 40; k++) s = stepMovement(physics, body, s, { ...emptyInput(k), forward: 1, yaw: -Math.PI / 2 }, 1, undefined, 1, { scale });
+        expect(s.pos.x, `${size}: out again at ${z.toFixed(2)}`).toBeLessThan(x - 0.9);
+        physics.removeCollider(body);
+      }
+    }
+    physics.free();
+  });
+
+  it('a small, a usual and a large body walk every way, both ways, upright', { timeout: 300_000 }, () => {
+    const map = after();
+    const solid = [...buildMapGeometry(map), ...propBoxes(map, true), ...blockBoxes(map, true)];
+    const physics = new PhysicsWorld(solid, mapTerrainMesh(map));
+    const nav = navOf(map);
+    const pairs: [P3, P3][] = [[COURT, SOUTH], [COURT, NORTH], [COURT, DECK], [SOUTH, LANDING], [NORTH, [13.5, 1.5, 15.5]], [STREET, DECK], [LANDING, RAMP_TOP], [[-1.75, 0, -7], COURT]];
+    for (const [size, { scale }] of Object.entries(BODY_SIZES)) {
+      const body = physics.createPlayerCollider();
+      for (const [from, to] of pairs.flatMap(([a, b]) => [[a, b], [b, a]] as [P3, P3][])) {
+        const path = nav.findPath(v(from), v(to), 0, false, 0, false, scale > 1.1)!;
+        let s: MoveState = { pos: { x: path[0]!.x, y: path[0]!.y + 0.1, z: path[0]!.z }, velY: 0, grounded: true };
+        let next = 1;
+        for (let k = 0; k < 1800 && next < path.length; k++) {
+          const t = path[next]!;
+          if (Math.hypot(t.x - s.pos.x, t.z - s.pos.z) < 0.35) next++;
+          else s = stepMovement(physics, body, s, { ...emptyInput(k), forward: 1, yaw: Math.atan2(t.x - s.pos.x, t.z - s.pos.z) }, 1, undefined, 1, { scale });
+        }
+        expect(next, `${size}: ${from} to ${to} stops at ${s.pos.x.toFixed(2)}, ${s.pos.y.toFixed(2)}, ${s.pos.z.toFixed(2)}`).toBe(path.length);
+      }
+      physics.removeCollider(body);
+    }
+    nav.destroy();
+    physics.free();
+  });
+});
+
 describe("the Pool Locker Wing's way in to its stair, from outside", () => {
   const id = 'setpiece.pool_locker_wing';
   /** In each turn: how far (m) a standing player gets in a second and a half, from one point of the piece straight towards another. */
@@ -910,6 +1118,13 @@ describe('what the campus pieces are made of, and what they cost', () => {
     expect(made('setpiece.pool_locker_wing', { lights: 'few' })).toMatchObject({ lights: 1, entities: 33 });
     expect(made('setpiece.pool_locker_wing')).toMatchObject({ tiles: 7, blocks: 18, props: 14, lights: 4, entities: 36, tileIds: ['core.room', 'core.stairwell_open_under'] });
     expect(made('setpiece.gym_entrance', { upper: 'door' })).toMatchObject({ tiles: 3, blocks: 2, ladders: 2, props: 2, lights: 1, entities: 7 });
+    // 2026-12-24, the pool from the street: 22 blocks more in the hall and 13 in the wing (11 of them the steps' edges, 6 the showers' partitions), 1 for the pair of side doors, 6 for the portal.
+    expect(made('setpiece.pool_hall', { entry: 'street', fit: 'matches' })).toMatchObject({ tiles: 8, blocks: 34, water: 1, ladders: 1, props: 13, lights: 2 });
+    expect(made('setpiece.pool_locker_wing', { ways: 'doors' })).toMatchObject({ tiles: 7, blocks: 31, props: 12, lights: 4 });
+    expect(made('setpiece.gym_entrance', { doors: 'lockers' })).toMatchObject({ tiles: 3, blocks: 2, ladders: 2, props: 2, lights: 1 });
+    expect(made('setpiece.gym_entrance', { doors: 'lockers_side' })).toMatchObject({ tiles: 3, blocks: 3, ladders: 2, props: 2, lights: 1 });
+    expect(made('setpiece.stone_portal')).toMatchObject({ tiles: 0, blocks: 6, lights: 2 });
+    expect(made('setpiece.stone_portal', { step: 'none' })).toMatchObject({ tiles: 0, blocks: 5, lights: 2 });
   });
   it("the pool's water fills its basin (turned with the piece) and the deck stands over it", () => {
     for (const rotation of ROTATIONS) {

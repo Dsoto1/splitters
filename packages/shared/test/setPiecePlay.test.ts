@@ -148,6 +148,8 @@ const OPEN_SIDED = [
   'setpiece.stair_end_bay_bridge',
   'setpiece.stair_end_bay_roof',
   'setpiece.stair_end_bay_tower',
+  // A stone front to stand before a doorway (setPiecesCampus.test.ts): blocks in the open, no wall of its own.
+  'setpiece.stone_portal',
   'setpiece.sunken_arena',
   'setpiece.temple_pylon',
   'setpiece.twin_stair_overlook',
