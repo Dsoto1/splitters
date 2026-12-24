@@ -1004,6 +1004,27 @@ describe("the same row entered from the street (2026-12-24): doors from the cour
     physics.free();
   });
 
+  it('nobody in the hall looks at a toilet, and every body gets to both', () => {
+    const map = after();
+    const toilets = map.entities.flatMap((e) => (e.kind === 'prop' && e.model === 'prop.hh_toilet' ? [e.position] : [])).sort((a, b) => a[2] - b[2]);
+    expect(toilets).toHaveLength(2);
+    const physics = new PhysicsWorld([...buildMapGeometry(map), ...propBoxes(map, true), ...blockBoxes(map, true)], mapTerrainMesh(map));
+    for (const [x, , z] of toilets) for (let a = 4.5; a < 10.2; a += 0.4) for (let b = 4.7; b < 11.4; b += 0.4) {
+      expect(physics.shotLine({ x: a, y: 1.6, z: b }, { x: x - 0.45, y: 0.5, z }), `the toilet at ${z.toFixed(1)} from ${a.toFixed(1)}, ${b.toFixed(1)}`).toBe(false);
+    }
+    // The south one at the end of the showers' aisle, the north one beside the steps.
+    for (const [from, yaw, there] of [[{ x: 9.85, y: 0.02, z: -1.9 }, 0, (p: Vec3) => toilets[0]![2] - p.z], [{ x: 9, y: 0.02, z: toilets[1]![2] }, Math.PI / 2, (p: Vec3) => toilets[1]![0] - 0.8 - p.x]] as const) {
+      for (const [size, { scale }] of Object.entries(BODY_SIZES)) {
+        const body = physics.createPlayerCollider();
+        let s: MoveState = { pos: { ...from }, velY: 0, grounded: true };
+        for (let k = 0; k < 120; k++) s = stepMovement(physics, body, s, { ...emptyInput(k), forward: 1, yaw }, 1, undefined, 1, { scale });
+        expect(there(s.pos), `${size}: to the toilet, from ${from.x}, ${from.z}`).toBeLessThan(0.1);
+        physics.removeCollider(body);
+      }
+    }
+    physics.free();
+  });
+
   it('a small, a usual and a large body walk every way, both ways, upright', { timeout: 300_000 }, () => {
     const map = after();
     const solid = [...buildMapGeometry(map), ...propBoxes(map, true), ...blockBoxes(map, true)];
@@ -1026,6 +1047,22 @@ describe("the same row entered from the street (2026-12-24): doors from the cour
       physics.removeCollider(body);
     }
     nav.destroy();
+    physics.free();
+  });
+});
+
+describe("the gym's front: its mezzanine's floor ends inside the round tower (St. Jasper's, 2026-12-24)", () => {
+  it('no corner of it stands out of the wall, and it has no hole', () => {
+    const map = withPiece('setpiece.gym_front', 0);
+    const physics = new PhysicsWorld([...buildMapGeometry(map), ...blockBoxes(map, true)], mapTerrainMesh(map));
+    const top = (x: number, z: number, from: number) => from - (physics.raycastWorld({ x, y: from, z }, { x: 0, y: -1, z: 0 }, from + 1) ?? from + 1);
+    // Outside, in the corner between the tower and the line of the walls: no floor, and at its foot the tower's stone over the hall's boards.
+    for (const [x, z] of [[-3.55, -3.55], [-3.4, -3.4], [-3.55, -3.1], [-3.1, -3.55], [-3.95, -3.95], [-0.6, -3.95], [-3.95, -0.6]] as const) expect(top(x, z, 6), `outside, at ${x}, ${z}`).toBeCloseTo(0.15, 2);
+    // Inside, from wall to wall but for the stair's opening and the doors' recess.
+    for (let x = -3.5; x < 3.95; x += 0.2) for (let z = -3.5; z < 19.4; z += 0.2) {
+      if ((x < -1.2 && z > 12.7) || (x < -3.25 && z > 6.2 && z < 9.8) || (x < -1.5 && z < -1.5 && Math.hypot(x + 1.5, z + 1.5) > 2.45)) continue;
+      expect(top(x, z, 3.5), `the floor at ${x.toFixed(1)}, ${z.toFixed(1)}`).toBeGreaterThan(2.99);
+    }
     physics.free();
   });
 });
@@ -1113,14 +1150,14 @@ describe('what the campus pieces are made of, and what they cost', () => {
     expect(made('setpiece.pool_hall')).toMatchObject({ tiles: 8, blocks: 11, water: 1, ladders: 1, props: 1, lights: 2, entities: 16 });
     // Step 14: the pool from a locker wing and set for matches; the gym's front; the locker wing; the east end's upper door.
     expect(made('setpiece.pool_hall', { entry: 'west', fit: 'matches' })).toMatchObject({ tiles: 8, blocks: 12, water: 1, ladders: 1, props: 13, lights: 2, entities: 29 });
-    expect(made('setpiece.gym_front')).toMatchObject({ tiles: 3, blocks: 118, props: 19, lights: 5, entities: 142 });
-    expect(made('setpiece.gym_front', { lights: 'few' })).toMatchObject({ lights: 1, entities: 138 });
+    expect(made('setpiece.gym_front')).toMatchObject({ tiles: 3, blocks: 119, props: 19, lights: 5, entities: 143 });
+    expect(made('setpiece.gym_front', { lights: 'few' })).toMatchObject({ lights: 1, entities: 139 });
     expect(made('setpiece.pool_locker_wing', { lights: 'few' })).toMatchObject({ lights: 1, entities: 33 });
     expect(made('setpiece.pool_locker_wing')).toMatchObject({ tiles: 7, blocks: 18, props: 14, lights: 4, entities: 36, tileIds: ['core.room', 'core.stairwell_open_under'] });
     expect(made('setpiece.gym_entrance', { upper: 'door' })).toMatchObject({ tiles: 3, blocks: 2, ladders: 2, props: 2, lights: 1, entities: 7 });
-    // 2026-12-24, the pool from the street: 22 blocks more in the hall and 13 in the wing (11 of them the steps' edges, 6 the showers' partitions), 1 for the pair of side doors, 6 for the portal.
+    // 2026-12-24, the pool from the street: 22 blocks more in the hall and 16 in the wing (11 of them the steps' edges, 6 the showers' partitions), 1 for the pair of side doors, 6 for the portal.
     expect(made('setpiece.pool_hall', { entry: 'street', fit: 'matches' })).toMatchObject({ tiles: 8, blocks: 34, water: 1, ladders: 1, props: 13, lights: 2 });
-    expect(made('setpiece.pool_locker_wing', { ways: 'doors' })).toMatchObject({ tiles: 7, blocks: 31, props: 12, lights: 4 });
+    expect(made('setpiece.pool_locker_wing', { ways: 'doors' })).toMatchObject({ tiles: 7, blocks: 34, props: 12, lights: 4 });
     expect(made('setpiece.gym_entrance', { doors: 'lockers' })).toMatchObject({ tiles: 3, blocks: 2, ladders: 2, props: 2, lights: 1 });
     expect(made('setpiece.gym_entrance', { doors: 'lockers_side' })).toMatchObject({ tiles: 3, blocks: 3, ladders: 2, props: 2, lights: 1 });
     expect(made('setpiece.stone_portal')).toMatchObject({ tiles: 0, blocks: 6, lights: 2 });
