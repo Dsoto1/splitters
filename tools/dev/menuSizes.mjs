@@ -1,14 +1,16 @@
 // menuSizes.mjs: our menu screens at the sizes the reference pictures don't show (docs/design/MENU_REDESIGN.md, "Sizes the pictures don't show").
 //
 //   node tools/dev/menuSizes.mjs <url of a served client build> <out folder> [--screens match-setup,bots,…] [--sizes phone-320,tablet,…]
-// (a size is one of the names below, or any other: 900x700, with a t behind it on a touch screen: 820x1180t)
+// (a size is one of the names below, or any other: 900x700, with a t behind it on a touch screen: 820x1180t, and with the room a
+// notch takes at both ends of a phone on its side: 932x430tn59)
 // [--press '#arcade-host']: what is pressed first, for a page in another state than the pictures' (its foot with a line in it)
+// [--modes breakthrough,koth or all]: the setup's four tabs with these modes, chosen in Change Mode as a player does
 //
 // It opens each screen as menuCompare.mjs does and says for each size, with a picture of it:
 //   sideways    a label that sticks out of the window
 //   cut         a label its own box cuts off, or that runs past the edge of its button, or of a box drawn in a cut shape
 //               (clip-path): no overflow says so, but dark letters end on the dark beside a bright button
-//   over        two labels, or two controls, that lie on each other
+//   over        two labels, two controls, or a label and somebody else's control, that lie on each other
 //   out of reach  a control that no scrolling brings into the window, or that something else covers
 //   small       on a touch screen: letters under 12 px, controls less than 40 px high or wide to the finger
 //   start       whether the main button (Start Match; on Change Mode, MATCH SETUP) is in view without scrolling
@@ -25,6 +27,8 @@ const SIZES = {
   'phone-side-se': { width: 667, height: 375, touch },
   'phone-side-small': { width: 740, height: 360, touch },
   'phone-side': { width: 844, height: 390, touch },
+  'phone-side-notch': { width: 844, height: 390, touch, notch: 47 },
+  'phone-side-large': { width: 932, height: 430, touch, notch: 59 },
   'tablet-upright': { width: 768, height: 1024, touch },
   tablet: { width: 1024, height: 768, touch },
   window: { width: 1024, height: 576 },
@@ -35,9 +39,9 @@ const SIZES = {
 };
 
 const sizeOf = (s) => {
-  const m = /^(\d+)x(\d+)(t?)$/.exec(s);
-  if (!SIZES[s] && !m) throw new Error(`No size ${s}: ${Object.keys(SIZES).join(', ')}, or one like 900x700 (820x1180t: a touch screen)`);
-  return SIZES[s] ?? { width: Number(m[1]), height: Number(m[2]), touch: !!m[3] };
+  const m = /^(\d+)x(\d+)(t?)(?:n(\d+))?$/.exec(s);
+  if (!SIZES[s] && !m) throw new Error(`No size ${s}: ${Object.keys(SIZES).join(', ')}, or one like 900x700 (820x1180t: a touch screen; 932x430tn59: with a notch)`);
+  return SIZES[s] ?? { width: Number(m[1]), height: Number(m[2]), touch: !!m[3], notch: Number(m[4] ?? 0) };
 };
 
 /** In the page: what is wrong at this size. */
@@ -86,11 +90,12 @@ async function look(isTouch) {
     const own = p.getBoundingClientRect();
     if (st.overflowX !== 'visible' && p.scrollWidth > p.clientWidth + 1 && lines.some((r) => r.right > own.right + 1)) out.cut.push(`${name(p)} ${p.clientWidth} of ${p.scrollWidth} px`);
     const edges = bounds(p);
+    const after = parseFloat(st.letterSpacing) || 0; // (a line's box counts the spacing after its last letter, where nothing is drawn)
     for (const r of lines) {
       if (r.left < -1 || r.right > innerWidth + 1) out.sideways.push(`${name(p)} ${Math.round(r.left)} to ${Math.round(r.right)}`);
       for (const e of edges) {
         const box = e.getBoundingClientRect();
-        const past = Math.max(r.right - box.right, box.left - r.left);
+        const past = Math.max(r.right - after - box.right, box.left - r.left);
         if (past > 1) out.cut.push(`${name(p)} past the edge of ${e.id ? `#${e.id}` : `.${String(e.className).split(' ')[0]}`}, ${Math.round(past)} px`);
       }
       // (A box further out that cuts it off: a card, a panel.)
@@ -109,6 +114,12 @@ async function look(isTouch) {
   for (let i = 0; i < labels.length; i++) for (let j = i + 1; j < labels.length; j++) {
     const [a, b] = [labels[i], labels[j]];
     if (a.p !== b.p && a.in === b.in && a.over === b.over && Math.min(a.r, b.r) - Math.max(a.l, b.l) > 2 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 2) out.over.push(`${name(a.p)} and ${name(b.p)}`);
+  }
+  // (A setting's name on its neighbour's box: neither two labels nor two controls. The box itself: a stepper's − and + stand inside it.)
+  const parts = [...document.querySelectorAll('#menu :is(button, input, select, .d-step)')].filter((c) => shown(c) && !c.parentElement.closest('.d-step')).map((c) => ({ c, r: c.getBoundingClientRect(), in: scroller(c), over: layer(c) }));
+  for (const a of labels) for (const { c, r, in: box, over } of parts) {
+    if (c.contains(a.p) || a.in !== box || a.over !== over || (c.id && a.p.closest('label')?.htmlFor === c.id) || a.p.closest('label')?.contains(c)) continue;
+    if (Math.min(a.r, r.right) - Math.max(a.l, r.left) > 0.5 && Math.min(a.b, r.bottom) - Math.max(a.t, r.top) > 2 && !c.closest('button')?.contains(a.p)) out.over.push(`${name(a.p)} on ${name(c)}`);
   }
   const start = document.getElementById('mode-take') ?? document.getElementById('arcade-start') ?? [...root.querySelectorAll('button')].find((b) => /^start match/i.test(b.textContent.trim()));
   const s = start?.getBoundingClientRect();
@@ -161,16 +172,18 @@ const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executableP
 const lines = [];
 let faults = 0;
 const press = args.includes('--press') ? args[args.indexOf('--press') + 1] : null;
-for (const size of flag('--sizes', Object.keys(SIZES).join())) for (const screen of flag('--screens', Object.keys(SCREENS).join())) {
+const MODES = ['tdm', 'deathmatch', 'roulette', 'ctf', 'koth', 'elim', 'bomb', 'hostage', 'breakthrough', 'coop', 'zombies', 'forts', 'discs'];
+const modes = args.includes('--modes') ? (flag('--modes', '')[0] === 'all' ? MODES : flag('--modes', '')) : [null];
+for (const size of flag('--sizes', Object.keys(SIZES).join())) for (const mode of modes) for (const screen of flag('--screens', Object.keys(SCREENS).join())) {
   const v = sizeOf(size);
-  const { context, page, errors } = await openScreen(browser, base, screen, v);
+  const { context, page, errors } = await openScreen(browser, base, screen, v, mode);
   if (press) await page.evaluate((s) => (document.querySelector(s).click(), new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))), press);
-  await page.screenshot({ path: `${out}/${size}-${screen}${press ? '-pressed' : ''}.png` });
+  await page.screenshot({ path: `${out}/${size}-${screen}${mode ? `-${mode}` : ''}${press ? '-pressed' : ''}.png` });
   const r = await page.evaluate(look, !!v.touch);
   await context.close();
   const bad = [['sideways', r.sideways], ['cut', r.cut], ['over', r.over], ['out of reach', r.reach], ['small', r.small], ['page error', errors]].filter(([, l]) => l.length);
   faults += bad.reduce((n, [, l]) => n + l.length, 0);
-  lines.push(`${bad.length ? 'LOOK ' : 'right'} ${size} ${v.width} × ${v.height} ${screen}: main button ${r.start}${r.scrolls.length ? `; scrolls: ${r.scrolls.join(', ')}` : ''}`);
+  lines.push(`${bad.length ? 'LOOK ' : 'right'} ${size} ${v.width} × ${v.height} ${screen}${mode ? ` ${mode}` : ''}: main button ${r.start}${r.scrolls.length ? `; scrolls: ${r.scrolls.join(', ')}` : ''}`);
   for (const [what, list] of bad) lines.push(`      ${what} (${list.length}): ${[...new Set(list)].slice(0, 8).join(' | ')}${list.length > 8 ? ' …' : ''}`);
 }
 await browser.close();

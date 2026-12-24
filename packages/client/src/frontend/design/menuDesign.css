@@ -608,13 +608,8 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
   #menu .tt-design .colour-pick .cap-note { grid-column-end: -1; } #menu .tt-design .colour-pick .cap-note + .cp-done { grid-row: 4; }
 }
 
-/* ---- Two narrow columns (an upright tablet): a stepper stands under its label, six sizes in two rows. */
+/* ---- Two narrow columns (an upright tablet): six sizes in two rows. */
 @media (min-width: 680px) and (max-width: 899.98px) {
-  #menu .tt-design .d-pair { gap: 10px; }
-  #menu .tt-design .d-pair .d-row { display: block; min-height: 0; }
-  #menu .tt-design .d-pair .d-label { display: block; padding: 0 0 7px; }
-  html.touch #menu .tt-design .d-pair [role='note'][data-tip]::after { top: -21px; }
-  #menu .tt-design .d-pair .d-step { width: 100%; }
   #menu .tt-design .d-chips.six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #menu .tt-design .d-card b { letter-spacing: 0; }
   #menu .tt-design .d-start svg { display: none; }
@@ -704,7 +699,18 @@ html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
   }
   @container d-foot (max-width: 350px) { #menu .tt-design .d-foot-row .d-chip { width: min-content; line-height: 1.08; white-space: normal; } }
 }
-@media (min-width: 680px) and (max-width: 899.98px) and (max-height: 559.98px) { #menu .tt-design .d-pair { gap: 10px; } #menu .tt-design .d-pair .d-step { width: 100%; } #menu .tt-design .d-chips.six { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (min-width: 680px) and (max-width: 899.98px) and (max-height: 559.98px) { #menu .tt-design .d-chips.six { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
+/* ---- Two settings side by side: a finger's − and + need 44 px each, so a pair needs up to 560 px (the longest: Reinforcements and Sector time). In a narrower panel each stepper stands under its name. By the panel's own width: a notch takes from it. */
+@media (min-width: 680px) { html.touch #menu .tt-design .d-body { container: d-body / inline-size; } }
+@media (min-width: 680px) and (max-width: 899.98px), (min-width: 680px) and (max-height: 559.98px) { #menu .tt-design .d-body { container: d-body / inline-size; } }
+@container d-body (max-width: 560px) {
+  #menu .tt-design .d-pair { gap: 10px; }
+  #menu .tt-design .d-pair .d-row { display: block; min-height: 0; }
+  #menu .tt-design .d-pair .d-label { display: block; padding: 0 0 7px; }
+  html.touch #menu .tt-design .d-pair [role='note'][data-tip]::after { top: -14px; } /* (what stands right above keeps 40 px to press) */
+  #menu .tt-design .d-pair .d-step { width: 100%; }
+}
 
 /* ---- Low, a phone on its side: a team's colour, open, is the wheel, beside it the steppers two a row (their names in them) over the quick colours, under them Done and the warning; so it shows whole over Start Match. */
 @media (min-width: 560px) and (max-height: 559.98px) {

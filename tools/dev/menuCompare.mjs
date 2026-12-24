@@ -230,17 +230,20 @@ export const settle = (page) => page.evaluate(async () => {
 });
 
 /** A screen of the menu with the reference's own choice, `v` wide and high (`touch`: a phone or a tablet); motion held still. */
-export async function openScreen(browser, base, screen, v) {
+export async function openScreen(browser, base, screen, v, mode = null) {
   const context = await browser.newContext({ viewport: { width: v.width, height: v.height }, deviceScaleFactor: 1, ...(v.touch ? { isMobile: true, hasTouch: true } : {}) });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  // (A phone's notch and home bar, on its side.)
+  if (v.notch) await (await context.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { left: v.notch, right: v.notch, bottom: 21 } });
   await page.addInitScript((state) => {
     for (const [k, value] of Object.entries(state)) localStorage.setItem(k, JSON.stringify(value));
   }, STATE);
   await page.goto(`${base}/${QUERY}${SCREENS[screen].query ?? ''}`);
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: 60000 });
-  for (const step of SCREENS[screen].open) {
+  const [first, ...rest] = SCREENS[screen].open;
+  for (const step of [first, ...(mode ? ['#change-mode', `#arcade-mode-${mode}`, '#mode-take'] : []), ...rest]) {
     await page.waitForSelector(step, { timeout: 30000 });
     await page.evaluate((s) => document.querySelector(s).click(), step);
   }
