@@ -2,8 +2,9 @@
 
 23 December 2026, campus session. **DRAFT, NOT APPLIED.** The owner asked for a simple refresh of the old red church, the
 hall and the health centre south of Tamarack Street and all the neighbourhood houses (23 December, 20:14 UTC), with room for
-extra touches of ours that serve play. Nothing here is on the map. It goes there only after the owner has seen the pictures
-and said yes, in a landing of its own, behind the chapel's.
+extra touches of ours that serve play. **The owner has approved the look of all nine, as on the four picture sheets** (23
+December, 23:49 UTC, recorded in the oversight list). **Still open:** their placement and what changes in play are reviewed
+next; nothing here is on the map. It goes there in a landing of its own, behind the chapel's. Publishing stays the owner's.
 
 ## The pictures
 
@@ -18,7 +19,7 @@ piece, no new model, no map format number.** Two lists, run on the map as it wil
 
 | List | What it does |
 |---|---|
-| `draft-old-buildings.json` (524 steps, `SEED=31`) | takes the old boxes and their things away, builds the new ones, furnishes them |
+| `draft-old-buildings.json` (559 steps, `SEED=31`) | takes the old boxes and their things away, builds the new ones, furnishes them |
 | `draft-old-buildings-room.json` (56 steps, `SEED=41`) | hides 96 partitions that stand twice in the halls and 13 blocks nobody can see: the room the houses need under the limit of 3,000 solid blocks. Nothing visible changes |
 
 | Building | Was | Now | Blocks that go / come |
@@ -26,7 +27,7 @@ piece, no new model, no map format number.** Two lists, run on the map as it wil
 | **The old red church** and its belfry (x 92 to 132, z −68 to −52) | painted boxes; inside, shop counters for pews, gravestones and a spruce standing on the floor | red boards with white corners, a slate roof on open trusses, pews, altar and lectern, a stained window over the altar, a rose window over the door, lanterns; a belfry with a bell; headstones and two angels in the churchyard | 114 / 85 |
 | **Six houses:** the farmhouse, the brick house, the cottage, the gable house and the long house on the north street, the rectory below the church | closed boxes without a door or a window | whitewash, red brick, blue boards, old brick, green boards, cream boards; porches, chimneys, painted front doors, sash windows; a few pieces of furniture in each; the long house has a garage | 36 / 302 |
 | **The health centre** (x −60 to −32, z −148 to −128) | grey boxes, a flat roof, a couch and a media cabinet inside | fieldstone, slate gables, white tiles, two ward beds, a front desk, a green cross over each main door | 85 / 56 |
-| **The hall** (x −96 to −72, z −144 to −112) | grey boxes and a solid tower, five beds and shop shelves inside | fieldstone with battlements to the street, a tower one can enter, a lounge, a snack counter, mess tables, a white ceiling | 177 / 71 |
+| **The hall** (x −96 to −72, z −144 to −112) | grey boxes and a solid tower, five beds and shop shelves inside | fieldstone with battlements to the street, a tower one can enter, a lounge, a snack counter, mess tables, a white ceiling, a dark roof | 177 / 74 |
 
 **Whose pieces.** Eight kinds that are neither ours nor allowed any longer leave this map for good: three shapes of gravestone,
 the obelisk, the altar, a couch, a round table and a bed. Four more kinds of our own stand nowhere else on it and go too (a
@@ -42,7 +43,7 @@ another one, it is one list less and one list more.
 | Touch | Why | What it does to the ways and the bots |
 |---|---|---|
 | Every house can be entered and has two ways out | today they are solid boxes: big shapes one can only run round | bots walk through all of them; nobody can be shut in |
-| The brick house and the gable house have an upper floor with windows | a reason to go north: a view over the street | the nearest start is 17 m away and is seen from six of ten window places, the next at 36 to 52 m; the tide flag at 117 m from one. **To be watched in play:** if it is too strong, the two windows on the start's side get shutters |
+| The brick house and the gable house have an upper floor with windows | a reason to go north: a view over the street | the nearest start is 17 m away and is seen from five of the brick house's eight upper windows, the next at 36 to 52 m; the tide flag at 117 m from one. **Measured, no shutters needed:** see "The start near the windows" |
 | The church has two more doors on its north side, windows one can climb through, and a walk behind the iron fence | it had one way in; now it can't be held by one player | the two brick walks, which ended in the grass, lead to the new doors |
 | The hall's two wings are joined by an arch; five doors | the short wing was a dead end | ways through instead of round |
 | The health centre's west wing is open and has a door of its own | it was closed | a third way in |
@@ -51,15 +52,33 @@ another one, it is one list less and one list more.
 
 ## What it costs
 
-| | Today | With the chapel | With these buildings | Limit |
-|---|---|---|---|---|
-| Solid blocks | 3,074 | 2,995 | **2,988** | 3,000 |
-| Props | 1,464 | 1,494 | **1,498** | 1,500 |
-| Kinds of props | 120 | 120 | **118** | 120 |
-| Lights | 171 | 191 | **208** | 256 |
-| Tiles | 265 | 255 | **255** | 1,500 |
+Counted on the finished map, all lists run one after the other on one copy (24 December); the last column but one adds Harlan
+Pryce's new middle (`HALL_PIECES.md`), a review of its own:
 
-Not measured yet: draws and triangles on a phone. That comes with the landing, on the finished build.
+| | Today | With the chapel | With these buildings | And Harlan Pryce | Limit |
+|---|---|---|---|---|---|
+| Solid blocks | 3,074 | 2,995 | **2,991** | 2,988 | 3,000 |
+| Props | 1,464 | 1,494 | **1,498** | 1,499 | 1,500 |
+| Kinds of props | 120 | 120 | **118** | 115 | 120 |
+| Draws, MapMaker's estimate | 131 | 131 | **129** | 126 | 136 |
+| Lights | 171 | 191 | **208** | 214 | 256 |
+| Tiles | 265 | 255 | **255** | 250 | 1,500 |
+| Size of the file | 545 KB | 631 KB | **777 KB** | 794 KB | 3 MB |
+
+### On a phone
+
+Low, 844 × 390 (a phone held sideways), a finished build of each map, drawn in software: the counts are exact, the speed on a real phone is not in
+them. Fifteen views from the same places on all three maps:
+
+| Mean of | Draws: today | with the chapel | with these too | Triangles, millions |
+|---|---|---|---|---|
+| two views over the whole campus | 346 | 358 | **390** | 1.22 · 1.24 · **1.32** |
+| five at and in the chapel | 239 | 250 | **273** | 0.87 · 0.92 · **0.96** |
+| eight at and in these buildings | 118 | 118 | **132** | 0.47 · 0.48 · **0.52** |
+| all fifteen | 189 | 194 | **213** | 0.70 · 0.73 · **0.77** |
+
+The largest rise is in the chapel's nave seen from its door, 228 to 281 draws: five of these buildings stand in the same direction, behind its east
+wall. The most in these fifteen views are 390 draws (351 today). Pictures in memory go down a little, 448 to 443 MB; the page's own memory goes up from about 735 to 782 MB.
 
 ## What was checked, on a copy
 
@@ -75,12 +94,32 @@ Everything below is measured on the map with the chapel, these buildings and the
 | The lawn against the floor, round every building | 1 to 9 cm below the floor, at the church 5 to 23 cm: no gap under a wall, no step too high |
 | Pictures | 27 places, today beside the draft, by day; every one looked at |
 
+## The start near the windows
+
+The brick house's upper windows look at one start, 17 m away (`spawn_2924`, used in free-for-all). Twelve free-for-all matches on each map,
+24 bots, five minutes, the same seeds and settings:
+
+| | With the chapel alone | With these buildings |
+|---|---|---|
+| Arrivals, all starts | 2,394 | 2,348 |
+| Killed within 5 s of arriving | 31 (1.29 %) | 30 (1.28 %) |
+| Arrivals at that start | 104 | 107 |
+| Killed there within 5 s | 1 | 1, by someone on the ground 28 m south |
+| Killed from the upper floors | | nobody |
+
+Bots don't wait at windows, so the other half was tried directly: an enemy stands at each window from which the start can be seen (five of the brick
+house's eight), and the game is asked 400 times where the next player arrives, with 2, 8 and 24 players. **It never gives that start: 0 of 400 every
+time** (with nobody at a window 17 to 29 of 400). The game's own rule does it: a start an enemy can see loses to every start that
+nobody sees. Whoever arrives anywhere also has three seconds in which nobody can hurt them. So the windows need no shutters.
+
 ## What must come first
 
 1. The chapel's pieces and the chapel's own map step: these lists run on top of it.
 2. Four small step kinds for the list runner (`patches/building-steps.patch`: name a building, dress it, set its height, set how
-   the lawn meets it; one test). MapMaker's page has all four as fields already, only the lists could not say them. Lane A's.
-3. The owner's yes to the pictures.
+   the lawn meets it). MapMaker's page has all four as fields already, only the lists could not say them. Lane A's. The patch refuses what
+   the page's card could not do either; its test cases are one clean list of 18 steps, saved and opened again, and 29 steps that must be
+   refused with the map untouched (`packages/shared/test/fixtures/steps/building-card.json` and `building-card-refused.json` in the patch).
+3. The review of the placement and of what changes in play. (The look is approved.)
 4. Then as with the chapel: the lists step by step in the browser's MapMaker, the fixtures, matched pictures before and after,
    and a landing of its own.
 

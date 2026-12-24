@@ -1,12 +1,13 @@
 # A new middle for the barracks halls: what it is, for lane A's review
 
 23 December 2026. Written by the campus session. **Nothing of this is in the game.** The pieces stand in a throwaway checkout
-on top of the chapel's (`CHAPEL_PIECES.md`), and the owner hasn't seen them yet. `patches/hall-pieces.patch` holds their
+on top of the chapel's (`CHAPEL_PIECES.md`); their pictures went to the owner on 24 December. `patches/hall-pieces.patch` holds their
 sources and tests; it goes on top of `patches/chapel-pieces.patch` and `patches/turned-openings.patch` and only adds lines.
 `pnpm content:rebuild` then makes the tables and locks. No map format number, no change in the engine, no new model or
 picture. They land after the chapel's pieces, never beside them (the same tables).
 
-The map's side of it is `draft-pryce-hall.json`: 71 MapMaker steps on top of the chapel's 212, tried on a scratch copy.
+The map's side of it is `draft-pryce-hall.json`: 61 MapMaker steps, tried on a scratch copy. They run after the chapel's 212 steps
+and the two lists of the map's first buildings (`OLD_BUILDINGS.md`); without those two they fit as well.
 
 Pictures, today on the left, the draft on the right: [the hall from outside](pictures/pryce-middle-front.jpg) ·
 [the rooms in other halls where an old piece is replaced](pictures/pryce-middle-swaps.jpg).
@@ -76,7 +77,10 @@ On the scratch copy with the chapel's draft and this list:
 - **Shots:** 4.8 million from every room in every direction leave only by the arch and the windows. The corridor's longest clear line
   falls from 62 to 35 m, because the middle now has fire doors, shut, and the way on leads round by the stair.
 - **The front is the same left and right of its middle** in 122,670 shots from the lawn.
-- **The limits, on the map:** 2,965 solid blocks of 3,000, 1,495 props of 1,500, 120 kinds of 120, 197 lights of 256.
+- **The limits, on the map with all three lists:** 2,988 solid blocks of 3,000, 1,499 props of 1,500, 115 kinds of 120, 214 lights
+  of 256. On the chapel alone, without the first buildings: 2,977, 1,495, 120 and 197.
+- **All three lists together** (24 December): the map check passes, the bots' audit finds no trap, all 1,888 ways are found, 0.18 m
+  shorter in the mean than with the chapel alone; one of 84 to a flag and two of 123 to a hill get more than 5 m longer, at most 9.2 m.
 
 ## What the map's list does, in its order
 
@@ -84,7 +88,8 @@ On the scratch copy with the chapel's draft and this list:
 2. The walk to the door, two spruces and two banner lamps moved 4 m, before the arch.
 3. A low wing on the west end, one floor high, with two round arches to the lawn and a dark double door.
 4. Windows on both blank ends (an option the end bays have).
-5. In four bays upstairs the furniture of shut rooms nobody can reach goes, and one half of each of twelve doubled partitions.
+5. In four bays upstairs the furniture of shut rooms nobody can reach goes. (Twelve doubled partitions of this hall go too, in the
+   first buildings' room list, `draft-old-buildings-room.json`.)
 6. Three old kinds of prop go from the whole map, to stay inside 120 kinds: see below.
 7. Three panes in the bay window.
 
@@ -93,7 +98,7 @@ gone), its washrooms on two floors (two toilets each); DeVarne's entry halls on 
 gym's washroom and the pool's locker rooms (two toilets each). Each new piece stands in the old one's place, about as large;
 no way changes by more than 1 cm, and none of them stops a shot today's would let through or the other way round.
 
-**Numbers of parts the two lists hide** (a hide step names a copy's parts by number, so whoever adds to one of these set
+**Numbers of parts these lists hide** (a hide step names a copy's parts by number, so whoever adds to one of these set
 pieces adds at its end; and lane A's later replacements shouldn't count on these parts):
 
 | Set piece | Copies and hidden parts |

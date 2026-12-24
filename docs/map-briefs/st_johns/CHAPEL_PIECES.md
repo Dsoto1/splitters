@@ -167,6 +167,21 @@ Pictures: `pictures/chapel-2-front.jpg` (today, the first draft, now), `chapel-2
 `chapel-2-below-low-night.jpg` (the stair down and the room below; the front and the nave on Low at noon and on High at
 22:00), `chapel-2-turret-stair.jpg` and `chapel-2-turret-stones.jpg`.
 
+## After the approval: the map step tried on the joined commit
+
+24 December, on `3ef8e8dd3` (the pieces joined to main), a copy of main's map and the list `draft-chapel.json`:
+
+| Tried | Result |
+|---|---|
+| The 212 steps in MapMaker in a browser | all 212 taken: 203 by mouse and keyboard, 9 as the page's own command where it has no control for the detail (three plateaus' edge width and snap, three hidden parts, one tinted role, two places). 698 edits, no page error, the map opens without a complaint |
+| The browser's map against the draft the owner approved | the same in every section: 1,097 things, 108 placed pieces, ground, walks, rooms; all 5,087 things of the map as played |
+| `validate-map`, `nav-audit` | no issue, no trap |
+| Ways | 1,888 of 1,888; flag to flag 257.73 m both ways |
+| Up to the upper seats, on both sides alike | porch to the stair's foot 10 m, up to the landing 14 m, landing to the seats 10.5 m |
+| A phone (Low, 844 × 390, drawn in software; the counts are exact, the speed isn't measured) | the west front 304 → 314 draws, 1.07 → 1.13 million triangles; the nave from its door 228 → 252 draws; the gallery 236 → 253; the nave from the altar 163 → 155. Pictures in memory 448 → 444 MB. The page's memory about 735 → 757 MB |
+
+The times of single edits were taken on a loaded machine and say nothing about the 600 ms rule; that is measured again, alone.
+
 ## A shared fault these two set pieces are the first to meet
 
 **An opening that isn't in the middle of its wall doesn't turn with the set piece.** `placeEntityPart`
