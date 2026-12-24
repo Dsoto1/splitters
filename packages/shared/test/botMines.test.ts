@@ -38,6 +38,19 @@ describe('which mines a bot steps round', () => {
   });
 });
 
+describe('a bot just outside a mine\'s reach', () => {
+  it('is stopped from stepping onto it, not from walking away or past (MINE-ABOVE: two stood 39 s and 16 s in Neon Spire)', () => {
+    const b = brain();
+    const mine: MineView = { id: 1, pos: { x: 0, y: 0, z: 0 }, reach: 1.4, ours: true, armed: true, lifts: true, shootable: true } as MineView;
+    // 1.5 m off: within its reach and the body's own radius (1.75 m), where every way was refused.
+    const v: Any = { tick: 0, self: { slot: 4, pos: at(1.5, 0) }, mines: [mine] };
+    expect(b.mineAhead(v, -Math.PI / 2)).toBe(mine);
+    expect(b.mineAhead(v, -Math.PI / 4)).toBe(mine);
+    expect(b.mineAhead(v, Math.PI / 2)).toBeNull();
+    expect(b.mineAhead(v, Math.PI / 4)).toBeNull();
+  });
+});
+
 describe('noticing an enemy\'s Gravity Inverter', () => {
   it('at once with nobody to fight; in a fight, a moment after it comes into sight (normal: 0.8 s)', () => {
     const calm = brain();
