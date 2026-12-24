@@ -4,7 +4,8 @@ St. Jasper's, 24 December 2026, for lane B's lead. **Built on the common copy on
 choices with today's look as the default, so no map changes by itself; `steps-ways.json` sets them on the copy, and `steps-gym-front.json`
 paints the gym's own front. The one exception is the gym's roof (its own section below): it now stops shots on every map that has it.
 
-**What gets longer.** The south bathroom's doorway to the lawn is walled up, as the owner asked:
+**What gets longer.** The south bathroom's doorway to the lawn is walled up, as the owner asked. The last row has another reason: bots now
+take the north lockers' new door and walk along the deck, though through the hall it would be 9.8 m.
 
 | Shortest way, metres | Today | Copy |
 |---|---|---|
@@ -13,6 +14,7 @@ paints the gym's own front. The one exception is the gym's roof (its own section
 | start (148, −25) to Tide's flag on the court | 71.9 | 77.0 |
 | moved start (157, −4.4) to it | 49.5 | 55.8 |
 | moved start (148, −4) to it | 54.9 | 63.7 |
+| the north lockers to the strip beside the water, bots | 10.5 | 11.5 |
 
 **A correction:** from my plan you have 10 m more for a person and 18 m for a bot from (148, −25). It is 5 m for both. My script had asked a
 simpler bot map than the one a match builds. Every length on this page now comes from the match's own.
@@ -128,7 +130,7 @@ every one.
 
 - [Outside](pictures/1-outside.jpg), [court and locker rooms](pictures/2-court-and-lockers.jpg), [pool](pictures/3-pool.jpg),
   [from above](pictures/4-from-above.jpg), [the gym's own front](pictures/6-gym-front.jpg), all on High;
-  [ten of the same places on Low](pictures/5-low.jpg)
+  [ten of the same places and the showers on Low](pictures/5-low.jpg)
 
 What I don't like in them, and left:
 
