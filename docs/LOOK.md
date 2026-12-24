@@ -27,6 +27,11 @@ through either.
   few faint dots of sun remain on St. Jasper's stairs, and breakable walls (`breakWallVisuals.ts`, built apart) get no
   strips. `?perfoff=sunskirts` turns them off.
 - **Ambient occlusion** (high, WebGL2): radius 1.3 m (was 1.6), strength 1.15 (was 0.9).
+  It is worked out from the solid scene and laid over the finished picture as the last step, so it needs telling what
+  hides things: a smoke's material is marked `hidesShading` (`game/shadingVeil.ts`, SMOKE-SEE-THROUGH), which takes the
+  smoke's cover out of the picture's alpha, and the last step shades by that alpha. Marked today: the smoke grenade's
+  cloud, the toxic cloud, vehicles', wrecks' and flares' smoke. A new smoke or gas that hides a fighter has to be marked
+  too. Fires and blasts are not: unshaded they get brighter (BLAST-DARK).
 
 Cost: none on low and medium. The grade is Babylon's image-processing step, which every material (or,
 on high, the post-process) already runs; colour curves add a few instructions to it. Shadow bias and

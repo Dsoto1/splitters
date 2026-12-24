@@ -21,6 +21,7 @@ import { buildShadowProxies, proxyable } from './shadowProxy.ts';
 import { underSmall } from './shadowFlags.ts';
 import { BOX_SLACK, ShadowCache, isStaticCaster, snapAcrossLight } from './shadowCache.ts';
 import { perfOn } from './perfSwitches.ts';
+import { registerCombineShader, shadesPictureOf } from './shadingVeil.ts';
 import { highEffects, isRenderTargetFailure, supportedSamples, thisDevice, type HighEffects } from './deviceBudget.ts';
 import { keepStillCasterBounds, stillCaster } from './shadowBounds.ts';
 import { SMALL_REACH_IN, castsAtDepth, castsInLayer, shadowReach, smallCasts } from './shadowCasters.ts';
@@ -390,6 +391,7 @@ export class Atmosphere {
       }
       if (fx.ssao) {
         try {
+          registerCombineShader();
           // Occlusion worked out at half size, denoised at full size: denoised at half size too it was grainy.
           this.ssao = new SSAO2RenderingPipeline('atmosAO', scene, { ssaoRatio: 0.5, blurRatio: 1 }, [camera]);
           // Corners and contact: a tighter radius and more strength than before the world grade (docs/LOOK.md).
@@ -398,6 +400,7 @@ export class Atmosphere {
           this.ssao.samples = 16;
           this.ssao.bilateralSoften = 0.04;
           this.ssao.maxZ = 120;
+          shadesPictureOf(scene, camera);
         } catch (e) {
           this.dropAmbientOcclusion(e);
         }
@@ -484,9 +487,11 @@ export class Atmosphere {
         if (many && !this.aoParked) {
           manager.detachCamerasFromRenderPipeline('atmosAO', [this.camera]);
           this.aoParked = true;
+          shadesPictureOf(this.scene, null);
         } else if (!many && this.aoParked) {
           manager.attachCamerasToRenderPipeline('atmosAO', [this.camera]);
           this.aoParked = false;
+          shadesPictureOf(this.scene, this.camera);
         }
       } catch (e) {
         this.dropAmbientOcclusion(e);
@@ -575,6 +580,7 @@ export class Atmosphere {
   dropAmbientOcclusion(reason: unknown): void {
     if (this.aoDropped !== null) return;
     this.aoDropped = reason instanceof Error ? reason.message : String(reason);
+    shadesPictureOf(this.scene, null);
     console.warn(`ambient occlusion switched off: ${this.aoDropped}`);
     try {
       this.ssao?.dispose();
@@ -821,6 +827,7 @@ export class Atmosphere {
     for (const b of this.batches) for (const p of b.proxies) p.dispose();
     this.cache?.dispose();
     this.pipeline?.dispose();
+    shadesPictureOf(this.scene, null);
     this.ssao?.dispose();
     for (const gen of this.seatShadows.values()) gen.dispose();
     this.seatShadows.clear();

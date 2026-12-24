@@ -22,6 +22,7 @@ import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
 import { SMOKE, STATUS_BURN, STATUS_CHILL, STATUS_FROZEN, STATUS_POISON, STATUS_SLOW, ZONE_KINDS, type ProjectileVisual, type SmokeCloud, type Vec3, type ZoneSnapshot } from '@tiletrigger/shared';
 import { indicator, reduceFlashing } from './reduceFlashing.ts';
 import { perfOn } from './perfSwitches.ts';
+import { hidesShading } from './shadingVeil.ts';
 import { mapLight, smokeTexture } from './smokeTexture.ts';
 import type { SplatLook, Splats } from './splatDecals.ts';
 import type { PatchFires } from './patchFire.ts';
@@ -565,7 +566,7 @@ function smokeMaterial(scene: Scene): StandardMaterial {
     m.backFaceCulling = false;
     // Drawn over each other in any order without cutting holes (soft cards, nothing behind them to hide).
     m.disableDepthWrite = true;
-    byKey.set('smoke', m);
+    byKey.set('smoke', hidesShading(m));
   }
   return m;
 }
@@ -812,7 +813,7 @@ export class ZoneVisuals {
         const cloud = CreateSphere('toxic', { diameter: radius * 2, segments: 12 }, scene);
         cloud.scaling.y = 0.55;
         cloud.position.y = radius * 0.25;
-        cloud.material = mat(scene, '#7dff3a', 0.35, 0.22);
+        cloud.material = hidesShading(mat(scene, '#7dff3a', 0.35, 0.22));
         cloud.parent = root;
         cloud.isPickable = false;
         break;
