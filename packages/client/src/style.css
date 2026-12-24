@@ -2356,8 +2356,6 @@ html.touch #mode-label, html.touch .sb-box small { font-size: 12px; letter-spaci
   html.touch #scorebar { transform: translateX(-50%) scale(0.8); transform-origin: top center; }
   /* (12 px drawn at 80 %.) */
   html.touch #mode-label, html.touch .sb-box small { font-size: 15px; letter-spacing: 0.04em; }
-  html.touch #feed { max-width: calc(50vw - 140px); }
-  html.touch #feed div { max-width: 100%; box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 /* A phone sideways, buttons at Medium or bigger: no room for it above the Weapons button, so it stands beside that one, above
    Reload, no wider than the room there: a second trigger's own rounds as "ALT 2" (as in split screen), without its name. */
@@ -2391,14 +2389,14 @@ html.touch.tc-left #minimap { left: auto; right: calc(8px + env(safe-area-inset-
 html.touch.tc-left #vitals { left: auto; right: calc(8px + env(safe-area-inset-right)); transform-origin: top right; }
 html.touch.tc-left #powerups { left: auto; right: calc(var(--by-pad) + env(safe-area-inset-right)); align-items: flex-end; justify-content: flex-end; }
 html.touch.tc-left #powerups .pu-line { align-self: flex-end; }
-/* One player with a keyboard or a controller (a phone's own rules are further down, split screen's in its section). A kill
-   line keeps to the room right of the score, the mode's line and a message: the assist gives way first, then the names. */
+/* One player with a keyboard or a controller (split screen's own rules are in its section). A kill line keeps to the room
+   beside the score, the mode's line and a message (--feed; a phone's: below): the assist gives way first, then the names. */
 html:not(.touch) #hud:not(.hud-split) { --feed: calc(50vw - 336px); }
-html:not(.touch) #hud:not(.hud-split) #feed > div { display: flex; align-items: center; box-sizing: border-box; max-width: var(--feed); white-space: nowrap; }
-html:not(.touch) #hud:not(.hud-split) #feed > div > * { flex: none; }
-html:not(.touch) #hud:not(.hud-split) #feed > div > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-html:not(.touch) #hud:not(.hud-split) #feed > div > .feed-as { flex-shrink: 1000; }
-html:not(.touch) #hud:not(.hud-split) #feed > .say { display: block; overflow: hidden; text-overflow: ellipsis; }
+#hud:not(.hud-split) #feed > div { display: flex; align-items: center; box-sizing: border-box; max-width: var(--feed); white-space: nowrap; }
+#hud:not(.hud-split) #feed > div > * { flex: none; }
+#hud:not(.hud-split) #feed > div > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#hud:not(.hud-split) #feed > div > .feed-as { flex-shrink: 1000; }
+#hud:not(.hud-split) #feed > .say { display: block; overflow: hidden; text-overflow: ellipsis; }
 /* A small window: three lines beside the score, above the mode's line (feedLimit.ts). */
 @media (max-width: 1199px) {
   html:not(.touch) #hud:not(.hud-split) { --feed: calc(50vw - 182px); }
@@ -2428,6 +2426,26 @@ html:not(.touch) #hud:not(.hud-split) #feed > .say { display: block; overflow: h
   html:not(.touch) #hud:not(.hud-split) #ammo { transform: scale(0.85); transform-origin: bottom right; }
 }
 html.touch.tc-left #feed { right: auto; left: calc(60px + env(safe-area-inset-left)); align-items: flex-start; }
+/* A phone's or tablet's kill feed: the room from its edge (left-handed: from the pause button) to the score. */
+html.touch #hud:not(.hud-split) { --feed-from: calc(18px + env(safe-area-inset-right)); --score-half: 160px; --feed: calc(50vw - var(--score-half) - var(--feed-from) - 6px); }
+html.touch.tc-left #hud:not(.hud-split) { --feed-from: calc(60px + env(safe-area-inset-left)); }
+@media (max-width: 960px) { html.touch #hud:not(.hud-split) #feed .feed-as { display: none; } }
+@media (max-width: 760px) {
+  html.touch #hud:not(.hud-split) { --score-half: 136px; }
+  html.touch #hud:not(.hud-split) #feed > div { padding-left: 8px; padding-right: 8px; }
+  html.touch #hud:not(.hud-split) #feed img.wicon { height: 12px; margin: 0 2px; }
+}
+/* (The narrowest: the names matter more than the weapon.) */
+@media (max-width: 700px) {
+  html.touch #hud:not(.hud-split) #feed img.wicon { display: none; }
+  html.touch #hud:not(.hud-split) #feed img.wicon + span::before { content: '› '; color: #fff; }
+  html.touch #hud:not(.hud-split) #feed img.wicon + span { margin-left: 4px; }
+}
+/* (No room for "…" as well: the names' first letters.) */
+@media (max-width: 600px) {
+  html.touch #hud:not(.hud-split) #feed > div { padding-left: 6px; padding-right: 5px; }
+  html.touch #hud:not(.hud-split) #feed > div > span { text-overflow: clip; }
+}
 html.touch.tc-left #ammo { right: auto; left: calc(14px + env(safe-area-inset-left)); align-items: flex-start; }
 
 /* The on-screen controls (game/touchControls.ts). */
@@ -2484,11 +2502,13 @@ html.tc-left #touch-ui .tc-pad { left: auto; right: calc(18px + env(safe-area-in
 /* The scorebar's tap target: invisible, over the scorebar; a tap shows the scoreboard, another hides it. */
 #touch-ui .tc-scores { left: 50%; top: 0; width: min(300px, 40vw); height: 66px; transform: translateX(-50%); border: 0; border-radius: 0; background: transparent; }
 #touch-ui .tc-scores.on { background: transparent; }
+@media (max-width: 760px) { #touch-ui .tc-scores { width: min(272px, 41vw); } }
 /* Fireteams: the Orders button (the order wheel), orange like orders and objectives; only while you lead a squad. */
 #touch-ui .tc-orders { --x: 230px; bottom: 136px; border-color: rgba(255, 179, 71, 0.7); }
 #touch-ui .tc-orders.on { background: rgba(255, 179, 71, 0.35); border-color: var(--orange); }
 #touch-ui .tc-orders[hidden] { display: none; }
-#touch-ui .tc-chat { left: calc(60px + env(safe-area-inset-left)); top: 8px; width: 52px; height: 44px; border-radius: 8px; font-size: 12px; }
+/* Chat, right of the minimap, before the score. */
+#touch-ui .tc-chat { left: calc(172px + env(safe-area-inset-left)); top: 8px; width: 52px; height: 44px; border-radius: 8px; font-size: 12px; }
 #touch-ui .tc-chat[hidden] { display: none; }
 /* After the match on a short screen: beside the final board (top right), not on its title; away for the results card, which is as wide as the screen. */
 @media (max-height: 520px) {
@@ -2503,6 +2523,15 @@ html.tc-left #touch-ui .tc-pad { left: auto; right: calc(18px + env(safe-area-in
 #touch-ui .tc-guns { left: calc(8px + env(safe-area-inset-left)); top: 60px; width: 44px; height: 44px; padding: 0; border-radius: 8px; font-size: 11px; }
 /* Left-handed: these beside the minimap (top right), as the feed and the ammo panel come to the left. */
 html.tc-left #touch-ui :is(.tc-chat, .tc-ping, .tc-guns) { left: auto; right: calc(120px + env(safe-area-inset-right)); }
+/* A narrow phone: a smaller minimap, so Chat fits between it and the score. (Under 600 px it doesn't: over the minimap's corner.) */
+@media (max-width: 720px) {
+  html.touch #minimap { width: 88px; height: 88px; }
+  #touch-ui .tc-chat { left: calc(152px + env(safe-area-inset-left)); width: 44px; }
+  html.tc-left #touch-ui :is(.tc-chat, .tc-ping, .tc-guns) { right: calc(104px + env(safe-area-inset-right)); }
+}
+@media (max-width: 600px) {
+  html:not(.tc-left) #touch-ui .tc-chat { left: calc(60px + env(safe-area-inset-left)); }
+}
 @media (max-height: 360px) {
   html.tc-left #touch-ui :is(.tc-chat, .tc-ping, .tc-guns) { right: calc(104px + env(safe-area-inset-right)); }
   html.tc-left #touch-ui :is(.tc-ping, .tc-guns) { top: 54px; }

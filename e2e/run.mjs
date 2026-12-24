@@ -13025,6 +13025,64 @@ async function mobileAmmoChecks(page, label) {
 }
 
 /**
+ * The kill feed beside the score (TOUCH-FEED-LEFT: left-handed, three lines lay over the first team's points): full of
+ * kill lines with long names, at every phone and tablet size, in both hands, no line on the score, the pause button or the
+ * map, and both names of a kill still to be read. Chat stands clear of the minimap and the score too (not under 600 px,
+ * where there is no room for it).
+ */
+async function mobileFeedChecks(page, label) {
+  const size = page.viewportSize();
+  const bad = [];
+  for (const [w, h] of [[1280, 720], [932, 430], [844, 390], [740, 360], [667, 375], [568, 320]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
+    bad.push(...(await page.evaluate(() => new Promise((done) => {
+      // (A drawn frame at this size first. Then filled, read and put back in one step.)
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const { hud, slot } = window.__cs;
+        const root = document.documentElement;
+        const was = { cls: root.className, scale: root.style.getPropertyValue('--tc-scale') };
+        const feed = document.getElementById('feed');
+        const were = [...feed.children];
+        const out = [];
+        const slots = [...hud.roster.keys()];
+        const names = slots.map((s) => hud.roster.get(s).name);
+        for (const s of slots) hud.roster.get(s).name = 'Rollo Splitterson';
+        const box = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+        const meet = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1;
+        const shown = (q) => [...document.querySelectorAll(q)].filter((e) => e.getClientRects().length);
+        for (const [left, size] of [0.85, 1, 1.2].flatMap((n) => [[false, n], [true, n]])) {
+          // (touchLayout.ts touchScale: Large is held back on a short screen.)
+          const scale = size <= 1 ? size : Math.max(1, Math.min(size, (innerHeight - 90) / 230));
+          root.style.setProperty('--tc-scale', String(scale));
+          root.classList.toggle('tc-small', scale < 1);
+          root.classList.toggle('tc-big', scale > 1);
+          root.classList.toggle('tc-left', left);
+          feed.replaceChildren();
+          for (let i = 0; i < 2; i++) hud.kill(slots[i % slots.length], slots[(i + 1) % slots.length], 'core.rifle', slot, true, false, [slots[(i + 2) % slots.length], slot]);
+          hud.note('Newt Calloway took over for Elder Tomo');
+          const lines = [...feed.children].map(box);
+          const hits = shown('#sb-left, #scorebar .sb-mid, #sb-right, #minimap, #crosshair, #ammo, #touch-ui .tc-btn').filter((e) => lines.some((l) => meet(l, box(e)))).map((e) => e.id || e.className);
+          const chat = shown('#touch-ui .tc-chat').map(box);
+          if (chat.length !== 1) hits.push('no Chat button');
+          else if (innerWidth > 600) hits.push(...shown('#minimap, #sb-left, #scorebar .sb-mid, #sb-right, #vitals').filter((e) => meet(chat[0], box(e))).map((e) => `Chat / ${e.id || e.className}`));
+          const named = [...feed.querySelectorAll('div:not(.say) > span:not(.feed-as)')].map((e) => Math.round(e.getBoundingClientRect().width));
+          if (lines.length !== 3 || hits.length || named.length !== 4 || Math.min(...named) < 24 || lines.some((l) => l.l < 0 || l.r > innerWidth)) out.push({ at: `${innerWidth}x${innerHeight} x${scale.toFixed(2)}${left ? ' left-handed' : ''}`, lines: lines.length, hits, named, across: lines.map((l) => [Math.round(l.l), Math.round(l.r)]) });
+        }
+        slots.forEach((s, i) => (hud.roster.get(s).name = names[i]));
+        root.className = was.cls;
+        root.style.setProperty('--tc-scale', was.scale);
+        feed.replaceChildren(...were);
+        done(out);
+      }));
+    }))));
+  }
+  await page.setViewportSize(size);
+  await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
+  check(bad.length === 0, `${label}: the kill feed stands beside the score, over nothing, with both names to be read, and Chat beside the minimap, at every size, with every button size, in both hands (${JSON.stringify(bad)})`);
+}
+
+/**
  * The touch HUD in a match on a phone sideways (docs/MOBILE_AUDIT.md, proposals 5, 6, 10 and 12): the ammo panel sits
  * by the fire buttons (above Reload, clear of the lower centre and of every button), a tap on the scorebar shows the
  * scoreboard and another hides it, HUD text is at least 12 px, and the kill feed keeps 3 lines, clear of the ammo.
@@ -13056,6 +13114,7 @@ async function mobileHudChecks(page, touch, label) {
   check(shown && hidden, `${label}: a tap on the scorebar shows the scoreboard, another hides it (shown ${shown}, hidden ${hidden})`);
   await mobilePowerupChecks(page, label);
   await mobileAmmoChecks(page, label);
+  await mobileFeedChecks(page, label);
 }
 
 /**
