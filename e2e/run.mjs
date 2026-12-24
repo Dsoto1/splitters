@@ -27333,13 +27333,14 @@ async function splitscreen9Flow(browser) {
 }
 
 /**
- * Two or four players' compact HUD at each of `sizes`, everything up at once (a feed, the match's news, a wheel, the
+ * Two, three or four players' compact HUD at each of `sizes`, everything up at once (a feed, the match's news, a wheel, the
  * minimaps, a message in each view, a fire mode just switched): nothing lies on anything else or leaves its view, and
  * no text is under 12 px.
  */
 async function compactLook(page, n, sizes, shots = []) {
   const pics = process.env.SPLIT_PICS;
-  const k = n === 4 ? 1 : 0;
+  const word = { 2: 'two', 3: 'three', 4: 'four' }[n];
+  const k = n >= 3 ? 1 : 0;
   const slot = await page.evaluate((k) => window.__couch.seats[k].slot, k);
   // (One of them takes up a gun with more than one fire mode, for the look below.)
   await sim(page, (m, me, slot) => m.give(m.combatants().find((c) => c.slot === slot), 'core.battle_rifle'), slot);
@@ -27374,6 +27375,8 @@ async function compactLook(page, n, sizes, shots = []) {
         window.__cs.hud.matchAlert("Time's up: last round", 5);
         seats.forEach((s) => s.showMessage('You are now rescuing the hostages', 5));
         const all = [['strip', rect(document.getElementById('four-strip'))], ['alert', rect(document.getElementById('four-alert'))], ...huds.map((h, i) => [`${i + 1} feed`, rect(h.querySelector('#feed'))])];
+        // (Three: the shared quarter's map, goal and feed.)
+        for (const q of ['#couch-panel-map', '#couch-panel-goal', '#couch-panel h4', '#couch-panel #feed']) if (document.querySelector(q)) all.push([q, rect(document.querySelector(q))]);
         huds.forEach((h, i) => { for (const q of ['.seat-tag', '.seat-role', '#vitals', '#ammo', '#message', '#minimap', '#squad-hud']) all.push([`${i + 1} ${q}`, rect(h.querySelector(q))]); });
         const ring = rect(huds[1].querySelector('#weapon-wheel .ww-ring'));
         const over = [];
@@ -27381,7 +27384,7 @@ async function compactLook(page, n, sizes, shots = []) {
         for (const [a, x] of all.slice(0, 2)) if (hit(x, ring)) over.push(`${a} on the wheel`);
         // Text as drawn: the strip, its news, and in each view the badge, health and rounds.
         const small = [];
-        for (const root of [document.getElementById('four-strip'), document.getElementById('four-alert'), ...huds.flatMap((h) => [...h.querySelectorAll('.seat-tag, .seat-role, #vitals, #ammo')])]) for (const e of [root, ...root.querySelectorAll('*')]) {
+        for (const root of [document.getElementById('four-strip'), document.getElementById('four-alert'), ...document.querySelectorAll('#couch-panel .cp-words'), ...huds.flatMap((h) => [...h.querySelectorAll('.seat-tag, .seat-role, #vitals, #ammo')])]) for (const e of [root, ...root.querySelectorAll('*')]) {
           if (![...e.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()) || !e.getClientRects().length) continue;
           const px = parseFloat(getComputedStyle(e).fontSize);
           if (px > 0 && px < 12) small.push(`${e.id || e.className || e.tagName} ${px}`);
@@ -27398,13 +27401,13 @@ async function compactLook(page, n, sizes, shots = []) {
       };
       requestAnimationFrame(look);
     }), k);
-    if (pics) await page.screenshot({ path: `${pics}/splitscreen-${n === 4 ? 'four' : 'two'}-hud-${w}${side ? '-side' : ''}.png` });
+    if (pics) await page.screenshot({ path: `${pics}/splitscreen-${word}-hud-${w}${side ? '-side' : ''}.png` });
     if (layout) {
       const want = JSON.stringify(side ? [[0, 0, 0.5, 1], [0.5, 0, 0.5, 1]] : [[0, 0, 1, 0.5], [0, 0.5, 1, 0.5]]);
       check(JSON.stringify(r.laid.huds) === want && JSON.stringify(r.laid.drawn) === want, `two players at ${w} x ${h}, ${layout}: ${side ? 'side by side' : 'one above the other'}, each HUD on its own player's view (${JSON.stringify(r.laid)})`);
     }
-    check(r.there.ring && r.there.map && r.there.feed && !!r.there.mode && !!r.there.strip && r.over.length === 0 && r.inView && r.small.length === 0 && r.vitals.every((x) => x < (n === 4 ? 170 : 230)) && r.rounds.every((x) => x < (n === 4 ? 200 : 220)), `${n === 4 ? 'four' : 'two'} players, ${w}×${h}: the strip, its news, the feed, a wheel, the minimaps, badges, health, rounds and a fire mode just switched lie clear of one another, no text under 12 px (${JSON.stringify(r)})`);
-    await page.evaluate(() => { if (window.__couch.seats.length === 3) for (const s of window.__couch.seats.slice(1)) s.seat.hud.minimap.show(false); });
+    check(r.there.ring && r.there.map && r.there.feed && !!r.there.mode && !!r.there.strip && r.over.length === 0 && r.inView && r.small.length === 0 && r.vitals.every((x) => x < (n >= 3 ? 170 : 230)) && r.rounds.every((x) => x < (n >= 3 ? 200 : 220)), `${word} players, ${w}×${h}: the strip, its news, the feed, a wheel, the minimaps, badges, health, rounds and a fire mode just switched lie clear of one another, no text under 12 px (${JSON.stringify(r)})`);
+    await page.evaluate(() => { if (window.__couch.seats.length >= 2) for (const s of window.__couch.seats.slice(-2)) s.seat.hud.minimap.show(false); });
     // The class screen in every view (Classes; put up here as a match with classes puts it up, and read before the next
     // frame takes it down): clear of the badge and the strip, all nine classes to be read with no scrolling.
     const cls = await page.evaluate(() => {
@@ -27430,7 +27433,7 @@ async function compactLook(page, n, sizes, shots = []) {
         return out;
       });
     });
-    check(cls.length === n && cls.every((c) => c.classes === 9 && c.inside && c.apart && !c.under && c.small === 0 && c.said === 1), `${n === 4 ? 'four' : 'two'} players, ${w}×${h}: the class screen in each view stands clear of the badge and the strip, with all nine classes and what the chosen one does (${JSON.stringify(cls)})`);
+    check(cls.length === n && cls.every((c) => c.classes === 9 && c.inside && c.apart && !c.under && c.small === 0 && c.said === 1), `${word} players, ${w}×${h}: the class screen in each view stands clear of the badge and the strip, with all nine classes and what the chosen one does (${JSON.stringify(cls)})`);
   }
   await page.setViewportSize(size);
   await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
@@ -27595,7 +27598,7 @@ async function splitscreen11Flow(browser) {
       window.__pads = pads;
       navigator.getGamepads = () => pads;
     });
-    await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=${n === 4 ? 'runway_nine&gamemode=core.hostage' : 'iron_compound&gamemode=core.tdm'}&seats=${n}`);
+    await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=runway_nine&gamemode=core.hostage&seats=${n}`);
     await page.waitForFunction((n) => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.length === n - 1 && window.__couch.seats.every((o) => o.slot >= 0 && o.seat.local?.alive), n, { timeout: T(180000) }).catch(() => {});
     await holdBots(page);
     await splitPlay(page);
@@ -27615,9 +27618,7 @@ async function splitscreen11Flow(browser) {
         tags: huds.map((h) => h?.querySelector(':scope > .seat-tag')?.textContent ?? ''),
         portraits: huds.map((h) => { const im = h?.querySelector('#hud-portrait'); return im && im.complete && im.naturalWidth > 0 && getComputedStyle(im).display !== 'none' ? im.getAttribute('src') : null; }),
         slotList: [window.__cs.slot, ...(c?.seats ?? []).map((o) => o.slot)],
-        score: box(document.querySelector(`#hud:not(.hud-seat) ${n === 4 ? '#four-strip' : '#scorebar'}`)),
-        // (The compact HUD is for exactly four: three keep the score bar, the row of weapons and their own status lines.)
-        four: huds.filter((h) => h?.classList.contains('hud-four')).length,
+        score: box(document.querySelector('#hud:not(.hud-seat) #four-strip')),
         shown: ['#scorebar', '#weapon-bar', '#four-strip', '#four-alert', '.seat-role'].filter((q) => huds.some((h) => h?.querySelector(q)?.offsetHeight)),
         panel: (() => {
           const cv = document.getElementById('couch-panel-map');
@@ -27626,7 +27627,9 @@ async function splitscreen11Flow(browser) {
           const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
           let lit = 0;
           for (let k = 0; k < d.length; k += 4) if (d[k] + d[k + 1] + d[k + 2] > 120) lit++;
-          return { box: box(document.getElementById('couch-panel')), lit };
+          // (What it says stands there alone, and its map is in the screen's own pixels.)
+          const say = (q) => [...document.querySelectorAll(q)].map((e) => e.textContent).join(' | ');
+          return { box: box(document.getElementById('couch-panel')), lit, sharp: cv.width === Math.round(cv.clientWidth * Math.min(2, devicePixelRatio)), goal: say('#couch-panel-goal > *'), strip: say('#four-strip'), views: say('#mode-status'), marks: window.__cs.mode.sharedMarks().map((m) => m.label).join('') };
         })(),
       };
     }, n);
@@ -27639,13 +27642,14 @@ async function splitscreen11Flow(browser) {
     }
     check(r.count === n && r.seats.length === n - 1 && r.seats.every((s) => s.alive) && r.slots === n && r.humans === n, `${n} players on one screen: ${n} seats, each its own player in the match, alive (${JSON.stringify(r)})`);
     check(r.huds.length === n && r.huds.every((h) => h.shown && h.box && h.box[2] > 600 && h.box[2] < 660 && h.box[3] > 340 && h.box[3] < 380), `${n} players: each seat's HUD is a quarter of the screen (${JSON.stringify(r.huds)})`);
-    check(n === 4 ? r.four === 4 && r.shown.join() === '#four-strip,#four-alert,.seat-role' : r.four === 0 && r.shown.join() === '#scorebar,#weapon-bar', `${n} players: ${n === 4 ? 'one strip and a badge in each view, no score bar and no row of weapons' : 'the HUD three had before'} (${JSON.stringify([r.four, r.shown])})`);
+    check(r.shown.join() === '#four-strip,#four-alert,.seat-role', `${n} players: one strip and a badge in each view, no score bar and no row of weapons (${JSON.stringify(r.shown)})`);
     const mid = r.score && [r.score[0] + r.score[2] / 2, r.score[1] + r.score[3] / 2];
     check(r.tags.join() === Array.from({ length: n }, (_, i) => i + 1).join() && mid && Math.abs(mid[0] - 640) < 4 && Math.abs(mid[1] - 360) < 4, `${n} players: each view carries its seat's number, and the scores and timer sit where the views meet (${JSON.stringify({ tags: r.tags, score: r.score })})`);
     // (A portrait's file is named for its character: core.dale's ends "dale.webp".)
     const own = r.portraits.map((src, i) => !!src && !!r.looks[i] && src.split('?')[0].endsWith(`${r.looks[i].split('.').pop()}.webp`));
     check(own.every(Boolean), `${n} players: each view's HUD shows its own player's portrait (${JSON.stringify({ portraits: r.portraits.map((p) => p?.split('?')[0].split('/').pop()), looks: r.looks })})`);
     check(n === 3 ? !!r.panel && r.panel.box[0] >= 638 && r.panel.box[1] >= 358 && r.panel.lit > 500 : r.panel === null, `${n} players: ${n === 3 ? 'the fourth quarter is the shared panel, its map drawn' : 'no shared panel'} (${JSON.stringify(r.panel)})`);
+    if (n === 3) check(r.panel.sharp && /^Hostage Rescue/.test(r.panel.goal) && /0 of \d+ rescued/.test(r.panel.goal) && /to win/.test(r.panel.goal) && !/rescued|to win|First to/.test(r.panel.strip) && !/rescued/.test(r.panel.views) && /^H+$/.test(r.panel.marks), `three players: the goal stands once, in the shared quarter, and its map shows the waiting hostages (${JSON.stringify(r.panel)})`);
     // A guest's HUD is a copy of the page's: made with the loading screen up, it carried an open one, and the first guest's
     // hid every guest's after it for the whole match (views 3 and 4 with no HUD at all, one start in a few).
     const open = await page.evaluate(() => {
@@ -27690,6 +27694,7 @@ async function splitscreen11Flow(browser) {
       });
     });
     check(waits.length === n && waits.every((w) => w.says === 'Out until the next round' && w.inView), `${n} players: whoever is out reads why in their own view (${JSON.stringify(waits.map((w) => w.inView))})`);
+    if (n === 3) await compactLook(page, 3, [[1600, 900], [1280, 720]]);
     if (n === 4) {
       await compactFour(page);
       // The render scale step (floorScale.ts): watched with four, not stepped here (a test page holds the governor at 0).
@@ -29020,7 +29025,8 @@ async function winnerOnBoard(page, who) {
         // (Nothing of the HUD's own over the board: with four the score stood on its rows, and "Click to fight" on its top line.)
         // (A message of the end itself: put up for the look, as Zombies' "Overrun on wave 3" was.)
         const over = (hud.classList.contains('hud-quads') ? ['#scorebar', '#four-strip', '#four-alert', '#feed', '.fight-hint', '#message'] : ['.fight-hint', '#message']).filter((q) => {
-          const el = hud.querySelector(q);
+          // (Three: the feed is in the shared quarter.)
+          const el = hud.querySelector(q) ?? document.querySelector(q);
           if (!el || !el.offsetHeight || getComputedStyle(el).visibility === 'hidden') return false;
           const [e, b] = [el.getBoundingClientRect(), board.getBoundingClientRect()];
           return e.bottom > b.top && e.top < b.bottom && e.right > b.left && e.left < b.right;
