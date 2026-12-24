@@ -11087,6 +11087,26 @@ async function editorGroundChecks(browser) {
   await page.context().close();
 }
 
+/**
+ * Character Select: the characters whose Choose a click doesn't reach, or whose Choose stands out of the info panel (every
+ * character's panel filled in turn, the one shown put back). Runs in the page.
+ */
+const chooseMissed = () => {
+  const front = window.__front;
+  const info = document.getElementById('char-info');
+  const shown = front.scene.look;
+  const looks = [...document.querySelectorAll('.char-grid .char-tile[data-look]')].map((t) => t.dataset.look);
+  const missed = looks.filter((id) => {
+    front.fillInfo(info, id);
+    const b = document.getElementById('char-choose');
+    const r = b.getBoundingClientRect();
+    const p = info.getBoundingClientRect();
+    return r.right > p.right + 1 || r.bottom > p.bottom + 1 || ![0.1, 0.5, 0.9].every((f) => b.contains(document.elementFromPoint(r.left + r.width * f, r.top + r.height / 2)));
+  });
+  front.fillInfo(info, shown);
+  return { looks: looks.length, missed };
+};
+
 async function offlineFlow(browser) {
   const page = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
   const errors = [];
@@ -11271,6 +11291,19 @@ async function offlineFlow(browser) {
   }
   await page.setViewportSize(charsSize);
   check(hitBad.length === 0, `every Character Select tile in view takes its click, 10-to-a-row wide screens too (${hitBad.join('; ') || `${hitTiles} tiles`})`);
+  // So does Choose, inside its panel, for every character and in smaller windows too (CHOOSE-OUTSIDE, 2026-12-24: under about
+  // 1,240 px across the panel's columns ran out of it, and Choose lay under the strip that turns the model).
+  const chooseBad = [];
+  let chooseLooks = 0;
+  for (const [width, height] of [[960, 540], [1024, 768], [1152, 648], [1240, 700], [1280, 720], [800, 450]]) {
+    await page.setViewportSize({ width, height });
+    await charHits();
+    const c = await page.evaluate(chooseMissed);
+    chooseLooks = c.looks;
+    if (c.looks === 0 || c.missed.length) chooseBad.push(`${width}x${height}: ${c.missed.length} of ${c.looks}, ${c.missed.slice(0, 3).join(', ')}`);
+  }
+  await page.setViewportSize(charsSize);
+  check(chooseBad.length === 0, `Choose takes its click inside the panel for every character, in small windows too (${chooseBad.join('; ') || `${chooseLooks} characters`})`);
   // Every built-in look ships its portrait: one drawn live blocks the page while it's read back (it held the grid for seconds).
   await page.waitForSelector('.char-grid:not(.loading)', { timeout: T(30000) });
   const liveTiles = await page.$$eval('.char-grid .char-tile.loading', (ts) => ts.map((t) => t.dataset.look));
@@ -29391,6 +29424,24 @@ async function unlocksFlow(browser) {
   check(phone.inTile && !phone.scroll, `phone 844×390: a locked character's padlock and hint stay inside its tile (${JSON.stringify(phone)})`);
   if (pics) await page.screenshot({ path: `${pics}/unlocks-character-phone.png` });
   await context.close();
+  // On a phone upright and a tablet, what a locked character asks for (the longest thing Choose says) stays in the panel.
+  const touch = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const hand = await touch.newPage();
+  livePages.add(hand);
+  hand.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  await hand.goto(`${CLIENT}/?test=1&unlocks=1`);
+  await hand.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
+  await hand.tap('#nav-characters');
+  await hand.waitForFunction(() => document.querySelectorAll('.char-grid .char-tile[data-look]').length > 6 && document.getElementById('char-choose'), null, { timeout: T(30000) });
+  const handBad = [];
+  for (const [width, height] of [[390, 844], [768, 1024], [1024, 768]]) {
+    await hand.setViewportSize({ width, height });
+    await hand.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const c = await hand.evaluate(chooseMissed);
+    if (c.looks === 0 || c.missed.length) handBad.push(`${width}x${height}: ${c.missed.length} of ${c.looks}, ${c.missed.slice(0, 3).join(', ')}`);
+  }
+  check(handBad.length === 0, `phone and tablet: every locked character's Choose stays in the panel, clear of the turning strip (${handBad.join('; ') || 'all'})`);
+  await touch.close();
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
 }
 

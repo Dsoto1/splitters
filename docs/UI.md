@@ -82,6 +82,9 @@ Shared components: `.panel`/`.panel-title`, `.tabs` with `.bumper` keys,
     move over the portraits and on across section ends. It opens on your character's section. An info panel
     below; drag the hero (or , / .) to turn them. A click shows a character, **Choose** (Enter / A again,
     double-click) makes them yours; hover only highlights. Back and Choose return to where you opened it.
+    The panel fits its window: under 1,280 px across it has no second portrait and Choose stands under the name (a tablet
+    upright: the loadout along its foot); under 650 px high as well only the name, stats and Choose. A character's variant
+    looks are a row at its foot.
   - **Online** and **Options.**
 
   Your character stands on a lit plinth behind every screen (`menuScene.ts`).
