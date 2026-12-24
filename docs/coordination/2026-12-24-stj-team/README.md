@@ -38,6 +38,8 @@ Pinned 24 December, 14:36 UTC: the pieces at 601bf8a185, the campus session's li
 | `3-pryce.json`, Harlan Pryce | 2,803 | 1,444 | 119 | 216 | 130 | 250 | 827 KB | bbf569268a55 |
 | **`4-base.json`, DeVarne: the common copy** | **2,745** | **1,491** | **116** | **216** | **127** | **250** | **828 KB** | **867005247fb0** |
 
+(The last column can't confirm a copy: every export stamps a new version id and date into it. With those two left out the common copy is `9f7b0a5cbda7`: `weigh.ts counts` in docs/verify/2026-12-24-stj-capacity/ on `wip/stj-capacity`. And 15 of the 96 double partitions are missing from `3-pryce.json` on; they are put back before Harlan Pryce is asked for.)
+
 The counts are MapMaker's own; role 4 takes them again, and what the map costs a player besides.
 
 Only the lead moves this branch, and says so. Work on your own branch from it; don't merge main.
