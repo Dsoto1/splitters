@@ -91,6 +91,17 @@ describe('a sniper sees something from its post', () => {
   }
 });
 
+describe('a camper sees something from its post', () => {
+  // (Campers crouch: 1.02 m, 0.8 for a small body.)
+  for (const [name, size] of [['standard', 1], ['small', BODY_SIZES.small.scale], ['large', BODY_SIZES.large.scale]] as const) {
+    it(`on Riot Junction, a ${name} body`, () => {
+      const r = blind('riot_junction', 'camp', size);
+      expect(r.of).toBeGreaterThan(10);
+      expect(r.blind, `${r.blind} of ${r.of}`).toBe(0);
+    }, 120000);
+  }
+});
+
 it('a post that sees ground lying down stays as it was found; the others are turned, crouched or left out', () => {
   const { m, board, ground } = onMap('bunker_cross');
   try {
