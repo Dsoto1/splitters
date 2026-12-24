@@ -33,7 +33,11 @@ whose kill a barrel's blast is. No damage numbers show for these strikes, as for
 pieces, one strike only, boost and credit, same place of rest, a joined player's page. `barrierFoam.test.ts` listed these guns
 as harmless; now only oil and the push are.
 
-**Matches:** CARD368
+**Matches** (the scorecard's 368, played on a38a02999: the rule without the fall to the ground, which came after and is
+covered by tests only): all 20 limits hold. 344 of 368 matches have the same kills, deaths and route searches as main's; in the
+other 24 kills go 2,124 to 2,111. Over all: kills a minute 30.26 to 30.24, idle out of a fight 6.84 to 6.88 %, stuck moments a
+bot-minute 1.26 both times. Tick 3.64 to 4.02 ms, but the 344 equal matches rose as much (+0.39 ms) as the 24 others
+(+0.34): other work ran on the machine, so this run cannot say what the rule costs. Fort Wars' four matches are equal: no such gun is held there.
 
 # The list from before
 
