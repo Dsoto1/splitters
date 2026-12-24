@@ -114,6 +114,39 @@ const lift = (): MapDocument => {
   return map;
 };
 
+/**
+ * An upper floor 3.6 m up over a hall full of posts, a stair up to its east side; the room on its west side opens onto it
+ * over a sill 0.45 m high (too high to walk over, a hop for a body), with a screen wall behind: of the floor beyond, only
+ * the strip behind the sill is in sight. The posts cut the hall's floor into many small polygons, all of them nearer. The
+ * sill's middle is at `z`.
+ */
+const mezzanine = (z = 6): MapDocument => {
+  const map = yard([0, 0, 18]);
+  for (let i = 0; i < 15; i++) map.entities.push(block(`step_${i}`, [8.25 + i * 0.25, 0, 15], [7.5 - i * 0.5, 0.24 * (i + 1), 3]));
+  for (let i = 0; i < 5; i++) for (let k = 0; k < 4; k++) map.entities.push(block(`post_${i}${k}`, [4.6 + i * 3, 0, 2.6 + k * 2.9], [0.5, 3.3, 0.5]));
+  map.entities.push(
+    block('floor_w', [8, 3.3, 6], [8, 0.3, 8]),
+    block('floor_e', [15, 3.3, 9.5], [6, 0.3, 15]),
+    block('sill', [12, 3.6, z], [0.3, 0.45, 2]),
+    block('jamb_n', [12, 3.6, (z + 11) / 2], [0.3, 3, 9 - z]),
+    block('jamb_s', [12, 3.6, (z + 1) / 2], [0.3, 3, z - 3]),
+    block('screen', [14.7, 3.6, 6], [0.3, 3, 8]),
+    block('wall_n', [8, 3.6, 10.2], [8.4, 3, 0.4]),
+    block('wall_s', [8, 3.6, 1.8], [8.4, 3, 0.4]),
+    block('wall_w', [3.8, 3.6, 6], [0.4, 3, 8]),
+  );
+  return map;
+};
+
+/** The same room with a gallery round two sides of it on its own level, shut off by the walls between and full of posts: its floor is nearer than the strip. */
+const gallery = (): MapDocument => {
+  const map = mezzanine(3.4);
+  map.entities = map.entities.filter((e) => !e.id.startsWith('post_'));
+  map.entities.push(block('floor_s', [4, 3.3, -1.2], [16, 0.3, 5.6]), block('floor_nw', [-0.2, 3.3, 6], [7.6, 0.3, 8.8]));
+  for (let i = 0; i < 6; i++) for (let k = 0; k < 6; k++) if (i < 3 || k < 2) map.entities.push(block(`stud_${i}${k}`, [-2 + i * 2.4, 3.6, -2.2 + k * 2.4], [0.4, 3, 0.4]));
+  return map;
+};
+
 /** The match's bots' map made anew, as Fort Wars does with every piece built: without the jumps found as the map loads. */
 const rebuilt = (m: Match) => expect((m as unknown as { rebuildNav(extra: readonly unknown[]): boolean }).rebuildNav([])).toBe(true);
 
@@ -211,6 +244,32 @@ describe('a roof no route leads off', () => {
     const traps = issues.filter((i) => i.code === 'nav.trap');
     expect(traps).toHaveLength(1);
     expect(traps[0]!.message).toContain('nobody gets out');
+  }, 60000);
+});
+
+describe('a room cut off from its own floor by a sill', () => {
+  it.each([
+    ['the hall under it', mezzanine(), { x: 5, y: 3.6, z: 6 }],
+    ['a gallery beside it, behind a wall,', gallery(), { x: 5, y: 3.6, z: 3.4 }],
+  ])('is left over the sill, though %s is full of nearer places', (_what, map, at) => {
+    const m = new Match(map, { ...rulesForMode(map, 'core.tdm'), scoreLimit: 0, timeLimitSeconds: 0 }, 3);
+    try {
+      const c = m.addBot('b', CORE_BOT_PROFILES[0]!)!;
+      for (let i = 0; i < 60; i++) m.step();
+      rebuilt(m);
+      const nav = (m as unknown as { nav: { stranded(p: Vec3): boolean } }).nav;
+      setDown(c, at);
+      expect(nav.stranded(c.move.pos)).toBe(true);
+      let i = 0;
+      while (i < 600 && (!c.move.grounded || nav.stranded(c.move.pos))) {
+        m.step();
+        i++;
+      }
+      expect(i / 60).toBeLessThan(4);
+      expect(c.move.pos.y).toBeGreaterThan(3.5);
+    } finally {
+      m.destroy();
+    }
   }, 60000);
 });
 

@@ -846,7 +846,9 @@ A failed search used to back the bot off 0.2 s, doubling to 4 s, standing still 
   perches), and the director's regions, squad lanes and campers' and snipers' vantage spots, which come from the main
   area's places (`NavWorld.mainPlaces`).
 - **A hop off a cut-off patch keeps going** when a fight starts or the goal changes in mid-hop (before, the new
-  route's stand-in on the patch pulled the bot back down: Capitol Mall's pool, 14 s instead of 1.4).
+  route's stand-in on the patch pulled the bot back down: Capitol Mall's pool, 14 s instead of 1.4). It is made once the
+  bot stands there: in mid-air over a sill it passed for across, and a way planned from the patch behind turned it back,
+  time after time.
 - **Hops go by routes, one way** (`NavWorld.escapes`): a bot no route from which reaches its goal hops onto ground that
   does route there (routes as they go: drops, falls and one-way links one way). It used to judge by the navmesh's
   connected parts, which count every link both ways, so a patch a one-way link led into was "joined" to the rest and

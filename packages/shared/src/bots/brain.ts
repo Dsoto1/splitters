@@ -7286,9 +7286,10 @@ export class BotBrain {
         movingGoal = false;
       }
     }
-    // Made it across off a cut-off patch: ask for the route again straight away.
+    // Made it across off a cut-off patch: ask for the route again straight away. (Once it stands there: in mid-hop over a
+    // sill it planned from the patch behind it again, and turned back, time after time.)
     const esc = this.escape;
-    if (esc && horizontalDistance(me.pos, esc.across) < 1.2 && Math.abs(me.pos.y - esc.across.y) < 1.5) {
+    if (esc && me.grounded !== false && horizontalDistance(me.pos, esc.across) < 1.2 && Math.abs(me.pos.y - esc.across.y) < 1.5) {
       this.escape = null;
       this.noPath = null;
       this.pathFails = 0;
