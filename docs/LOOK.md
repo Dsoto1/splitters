@@ -1200,7 +1200,8 @@ Sound captions (docs/AUDIO.md, "Sound captions") are steady text on a dark backi
 ### The flicker check (e2e flows `flashing` to `flashing5`, `e2e/flicker.mjs`)
 
 `E2E_ONLY=flashing,flashing2,flashing3,flashing4,flashing5 node e2e/run.mjs` (`E2E_FLASH_MOMENTS=arc,blast` records just
-those moments, in their flows). The check is five flows, each some 5 min on CI (a moment is 35-100 s drawn in software),
+those moments, in their flows; a flow with none of them, or a name the check doesn't have, fails instead of passing with
+nothing measured). The check is five flows, each some 5 min on CI (a moment is 35-100 s drawn in software),
 so a retry fits in a shard; `FLASHING_PARTS` in `e2e/run.mjs` lists each flow's moments by scene, and each flow makes
 the scenes its moments need:
 
