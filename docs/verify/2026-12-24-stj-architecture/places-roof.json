@@ -1,0 +1,17 @@
+{
+  "places": {
+    "in front": [43, 12, -48],
+    "platform, middle": [38.5, 12.6, -48],
+    "platform, north end": [38.5, 12.6, -45.4],
+    "platform, south end": [38.5, 12.6, -50.6],
+    "north of it": [37.6, 12, -42.8],
+    "south of it": [37.6, 12, -53.2],
+    "stair head": [40, 12, -38],
+    "sniper rifle": [48, 12, -36.6],
+    "ammunition": [48, 12, -64],
+    "south wing": [44, 12, -78],
+    "gate terrace, on the ground": [29.5, 0, -48]
+  },
+  "home": "in front",
+  "box": {"x0": 36.5, "x1": 51.5, "y0": 11.8, "y1": 16.5, "z0": -58, "z1": -37}
+}

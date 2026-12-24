@@ -1,6 +1,6 @@
 diff --git a/content/setpieces/campus_roof.json b/content/setpieces/campus_roof.json
 new file mode 100644
-index 0000000..83cb8b6
+index 0000000..2078d15
 --- /dev/null
 +++ b/content/setpieces/campus_roof.json
 @@ -0,0 +1,19 @@
@@ -12,7 +12,7 @@ index 0000000..83cb8b6
 +      "id": "setpiece.roof_lookout",
 +      "displayName": "Roof Lookout (three steps, pointed arches)",
 +      "category": "Towers",
-+      "blurb": "A stone screen for a flat roof, before a tower or a blank wall: three steps up to a shallow platform, three pointed arches between stepped buttresses, a shield in the middle, a low battlement at the front corners.",
++      "blurb": "A stone screen for the edge of a flat roof, with a tower behind it: three steps up to a shallow platform, three pointed arches between stepped buttresses, a shield in the middle, a low battlement at the front corners.",
 +      "packs": ["collegiate","gothic"],
 +      "footprint": {"cells":[[0,0]],"levels":[0,1]},
 +      "mirror": "free",
@@ -24,35 +24,39 @@ index 0000000..83cb8b6
 +  ]
 +}
 diff --git a/packages/shared/src/map/packTiles2.ts b/packages/shared/src/map/packTiles2.ts
-index c5314f6..bf95851 100644
+index c5314f6..2c00955 100644
 --- a/packages/shared/src/map/packTiles2.ts
 +++ b/packages/shared/src/map/packTiles2.ts
 @@ -385,2 +385,3 @@
      clockTower(true, true),
 +    roofLookout(),
    ];
-@@ -640,2 +641,159 @@
+@@ -640,2 +641,163 @@
  
-+/** The Roof Lookout's measures (metres; heights over the roof it stands on): its platform's height and front, the wall's front, the back of its arches, the wall's back, half its width, and the highest it can be stood on. */
-+export const ROOF_LOOKOUT = { riser: 0.2, deck: 0.6, front: 0.7, face: 3.65, niche: 4, back: 4.35, half: 3.12, top: 3.7 } as const;
++/**
++ * The Roof Lookout's measures (metres; heights over the roof it stands on): its platform's height and front, the wall's front, the back of
++ * its arches, the battlement's back, the wall's back (the cell's edge), half its width, and the highest place to stand.
++ */
++export const ROOF_LOOKOUT = { riser: 0.2, deck: 0.6, front: 0.1, face: 3.05, niche: 3.4, back: 3.75, behind: 4, half: 3.12, top: 3.7 } as const;
 +
 +/**
 + * Roof Lookout (St. Jasper's, 2026-12-24: "a shallow lookout in three steps, pointed arches set into it, stepped buttresses, a crest in
-+ * the middle, weathered coping, low battlements"): a stone screen for a flat roof, to stand before a tower or a blank wall. Three
-+ * steps (0.2 m), round the front and both ends, to a platform 0.6 m up and 2.95 m deep (2.2 m clear between the battlement and the buttresses: bots walk it too); on it a wall 6.2 m wide with three
-+ * blind pointed arches 0.35 m deep between four stepped buttresses, a gable with a shield over the middle one, a sloped coping and a low
-+ * battlement on either side of it. A low battlement on the platform's two front corners, open 3 m wide between them and at both
-+ * ends: cover for someone who crouches, from the front only. No slits: whoever stands there is seen by everyone they see.
++ * the middle, weathered coping, low battlements"): a stone screen for the edge of a flat roof, with a tower behind it. Three steps
++ * (0.2 m) round the front and both ends to a platform 0.6 m up and 2.95 m deep, 2.2 m of it clear between the battlement and the
++ * buttresses, so bots walk it too. On it a wall 6.2 m wide: three blind pointed arches 0.35 m deep between four stepped buttresses, a
++ * gable with a shield over the middle one, a sloped coping and a low battlement on either side of it. A low battlement on the
++ * platform's two front corners, open 3 m wide between them and at both ends: cover for someone who crouches, from the front only. No
++ * slits: behind the wall is the tower, and the platform is as open to shots as it is to its own.
 + *
-+ * It hangs down from the cell over the roof (cell y −4 m): in the roof's own cell it would take away the roof slab and the parapet
-+ * of the room below (geometry.ts: a tile over a room is its roof). So it has no floor, and what it stands on stays as it is.
++ * It hangs down from the cell over the roof (cell y −4 m): in the roof's own cell it would take away the roof slab and the parapet of
++ * the room below (geometry.ts: a tile over a room is its roof). So it has no floor, and what it stands on stays as it is.
 + *
 + * It is low on purpose: a wall with buttresses can be climbed (sim/moves.ts MANTLE), so nothing to stand on is higher than 3.7 m, under
-+ * the roof of a stair head beside it and too low to reach the next ledge of the tower behind (a jump and a hand's reach: 2.4 m). The wall
-+ * stands over the parapet at the roof's edge, which leaves no gap behind it to be caught in. `metal` is the shield's field.
++ * the roof of a stair head beside it and too low to reach the next ledge of the tower behind (a jump and a hand's reach). It ends with
++ * its cell, over the inner half of a parapet; where a tower stands further back, a block closes the gap. `metal` is the shield's field.
 + */
 +function roofLookout(): TileDefinition {
-+  const { riser, deck: D, front: F, face: Z, niche: N, back: BACK, half: W, top: APEX } = ROOF_LOOKOUT;
++  const { riser, deck: D, front: F, face: Z, niche: N, back: BACK, behind, half: W, top: APEX } = ROOF_LOOKOUT;
 +  const out: Box[] = [];
 +  const both = (make: (s: 1 | -1) => Box[]) => out.push(...make(1), ...make(-1));
 +  /** A box from |x| = a to c on side `s`. */
@@ -66,7 +70,7 @@ index c5314f6..bf95851 100644
 +    const up = Math.sign(dz) || 1;
 +    return tilted((x0 + x1) / 2, (y0 + y1) / 2 - (t / 2) * (Math.abs(dz) / len), (z0 + z1) / 2 + (t / 2) * ((dy * up) / len), [x1 - x0, t, len], { pitch: up * Math.atan2(dy, Math.abs(dz)), kind });
 +  };
-+  /** A saddle: two slabs that meet over the middle of z0 to z1 (their feet `over` past it), and what closes its ends. */
++  /** A saddle: two slabs that meet over the middle of z0 to z1 (their feet `over` past it), and what closes its ends. Under 45°: a steeper slab's end would stand out of the other's face. */
 +  const saddle = (x0: number, x1: number, y: number, z0: number, z1: number, over: number, rise: number, t: number, kind: LocalBox['kind']): Box[] => {
 +    const mid = (z0 + z1) / 2;
 +    const half = (z1 - z0) / 2 + over;
@@ -79,10 +83,10 @@ index c5314f6..bf95851 100644
 +    out.push({ ...b(-x, 0, z, x, y, z + TREAD), step: true });
 +    both((s) => [{ ...at(s, x - SIDE, 0, z + TREAD, x, y, END), step: true }]);
 +  }
-+  out.push(b(-DECK, 0, F, DECK, D, END), b(-W, 0, END, W, D, N), b(-2.95, D - 0.05, F + 0.46, 2.95, D + 0.012, Z - 0.74, 'floor'));
++  out.push(b(-DECK, 0, F, DECK, D, END), b(-2.95, D - 0.05, F + 0.46, 2.95, D + 0.012, Z - 0.74, 'floor'));
 +  // The wall: a back slab, and a front layer with the arches cut out of it.
 +  const [EAVES, CREST, FOOT, GABLE] = [2.55, 3.05, 2.72, 1.2];
-+  out.push(b(-W, 0, N, W, CREST, BACK, 'wall'));
++  out.push(b(-W, 0, N, W, CREST, behind, 'wall'));
 +  /** An arch: its middle, half width, springing and rise. Two arcs that meet in a point. */
 +  const MID = { x: 0, w: 0.56, y: D + 1.15, h: 0.82 } as const;
 +  const SIDES = { x: 2.02, w: 0.46, y: D + 1.05, h: 0.68 } as const;
@@ -170,8 +174,8 @@ index c5314f6..bf95851 100644
 +    const [P0, P1] = [1.5, DECK];
 +    const cap = (a: number, c: number, y: number, z0: number, z1: number, rise: number) => saddle(Math.min(s * (a - 0.03), s * (c + 0.03)), Math.max(s * (a - 0.03), s * (c + 0.03)), y, z0, z1, 0.04, rise, 0.1, 'solid');
 +    const parts: Box[] = [at(s, P0 + 0.36, D, F, P1, D + 0.45, F + 0.28, 'wall'), at(s, P0 + 0.36, D + 0.45, F - 0.03, P1 + 0.03, D + 0.5, F + 0.31, 'trim')];
-+    for (const x of [P0 + 0.78, P1 - 0.42]) parts.push(at(s, x, D + 0.45, F, x + 0.42, D + 0.86, F + 0.28, 'wall'), ...cap(x, x + 0.42, D + 0.86, F, F + 0.28, 0.26));
-+    parts.push(at(s, P0, D, F - 0.04, P0 + 0.36, D + 0.95, F + 0.32, 'wall'), ...cap(P0, P0 + 0.36, D + 0.95, F - 0.04, F + 0.32, 0.32));
++    for (const x of [P0 + 0.78, P1 - 0.42]) parts.push(at(s, x, D + 0.45, F, x + 0.42, D + 0.97, F + 0.28, 'wall'), ...cap(x, x + 0.42, D + 0.97, F, F + 0.28, 0.15));
++    parts.push(at(s, P0, D, F - 0.04, P0 + 0.36, D + 1.09, F + 0.32, 'wall'), ...cap(P0, P0 + 0.36, D + 1.09, F - 0.04, F + 0.32, 0.18));
 +    return parts;
 +  });
 +  const down = (v: readonly [number, number, number]) => [v[0], v[1] - 4, v[2]] as const;
@@ -179,7 +183,7 @@ index c5314f6..bf95851 100644
 +    id: 'gothic.roof_lookout',
 +    category: 'Vertical',
 +    displayName: 'Roof Lookout',
-+    blurb: 'A stone screen on the roof below, before a tower or a blank wall: three steps up, three pointed arches between stepped buttresses, a gable with a shield, a low battlement at the two front corners',
++    blurb: 'A stone screen on the roof below, at its edge with a tower behind it: three steps up, three pointed arches between stepped buttresses, a gable with a shield, a low battlement at the two front corners',
 +    cells: footprint(1, 1, 1),
 +    floors: [],
 +    ports: [],
@@ -191,6 +195,15 @@ index c5314f6..bf95851 100644
 +}
 +
  // ---------------------------------------------------------------- 06 Jungle Ruins
+diff --git a/packages/shared/test/setPiecePlay.test.ts b/packages/shared/test/setPiecePlay.test.ts
+index b85bcad..3f6025d 100644
+--- a/packages/shared/test/setPiecePlay.test.ts
++++ b/packages/shared/test/setPiecePlay.test.ts
+@@ -136,2 +136,4 @@
+   'setpiece.refectory_servery',
++  // The Roof Lookout (setPieceRoofLookout.test.ts walks it): a platform on a flat roof, open on three sides.
++  'setpiece.roof_lookout',
+   'setpiece.sea_wall',
 diff --git a/packages/shared/test/setPieceRoofLookout.test.ts b/packages/shared/test/setPieceRoofLookout.test.ts
 new file mode 100644
 index 0000000..8f719ab
