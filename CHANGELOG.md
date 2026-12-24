@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: light shone through the joints of shut doors (plank, arched, sliding and blast doors).
 - Signed in while our server can't be reached: your level and everything you unlocked stay, instead of showing as a new player's until the next visit.
 - A Story mission won without a connection reaches your account as soon as there is one again, so your other devices have the next mission too.
 - Fixed: "Sentry up" and "… is full on your team" were shown to every player; now only to the one who built or asked.
