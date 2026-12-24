@@ -51,7 +51,7 @@ picture camera). Pictures for the owner: High and Low, the same eye, target, ang
 | `ledges.mts` | can anybody climb up by a buttress, a sill or a turret: 180 aimed tries at every place | `PLACES=places.json SEEN=1 … ledges.mts <tree> <map> <size> [names …]` (form: `places-chapel-ledges.json`) | 10 to 20 s a place |
 | `squeeze.mts` | can a body get through an opening it shouldn't (a barred window, a gap in a fence): eleven ways of moving, from both sides; run it once where the opening is open, to see that it would notice | `DAMAGED=1 … squeeze.mts <tree> <map> <size> x y z <x\|z> <half its width> [seconds]` (`DAMAGED=1`: everything that can break is gone) | 40 s |
 
-`places-chapel-front.json`, `places-chapel-rear.json`, `places-chapel-outside.json` and `places-pryce.json` (Harlan Pryce, 49 places) show the form of a places file. A body: small 0.62 m wide, standard 0.80,
+`places-chapel-front.json`, `places-chapel-rear.json`, `places-chapel-outside.json`, `places-chapel-corners.json` and `places-pryce.json` (Harlan Pryce, 49 places) show the form of a places file. A body: small 0.62 m wide, standard 0.80,
 large 0.94 (2.12 m tall); a step 0.3 m; bots want 2.0 m clear in a straight gap. Check breakable furniture too: it isn't in
 `buildMapGeometry`, these scripts add it.
 
@@ -73,8 +73,13 @@ large 0.94 (2.12 m tall); a step 0.3 m; bots want 2.0 m clear in a straight gap.
 | `near.mts` | every entity near a spot, set pieces expanded | `… near.mts <tree> <map> x y z [radius]` | 3 s |
 | `gym-roof.mts` | how many shots fall through the gym's curved roof and go through its high windows | `… gym-roof.mts <tree> <map> …` | 8 s |
 | `chapel-roofs.mts` | the same for the chapel's low rear part, straight down and from all round | `… chapel-roofs.mts <tree> <map> …` | 20 s |
+| `chapel-corners.mts` | the same for the chapel's two rear corners, with 16,704 shots from the side at the turning wall | `… chapel-corners.mts <tree> <map> a` (or `b`) | 10 s |
 | `hairlines.mts` | edges that lie within 6 mm of another part's face: they draw as dashed dark lines from near | `NEAR=6 … hairlines.mts <tree> <map> x0 x1 y0 y1 z0 z1 [id pattern]` (`+` stands out of the face, `-` lies behind it) | 5 s |
 | `boxes-of.mts` | a prop's collision boxes in its own frame | `… boxes-of.mts <tree> kit.seat.pew_pair_long[:variant]` | 3 s |
+
+The corner tiles and the pointed door front are too many boxes to write by hand: `tiles-corner.py` and `tiles-door-front.py`
+(`python3 tiles-….py <tree>/content/tiles/core.json`, the door front first, then `node tools/content/tiles.mjs`) hold their arithmetic, with the
+measures at the top. The tiles themselves are ordinary entries of `core.json`.
 
 ## 5. What it costs
 

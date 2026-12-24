@@ -7,11 +7,12 @@ built with MapMaker's own steps on the copy that holds the [new layout inside](.
 ([`draft-chapel-outside.json`](../../map-briefs/st_johns/draft-chapel-outside.json), 25 steps). **Nothing is placed yet: it
 waits for the owner's word on the pictures.**
 
-**In work since 17:40 UTC, 24 December:** the owner finds the two corner turrets "just thrown on the corner" and wants a tile that
-is the building's own rounded corner, with its roof and battlements. It is being built, in two versions to choose from. Until
-then the pictures below are those of 16:50 UTC. Three things are built already and not in them yet: the rose window hangs higher
-in its arch, as in the approved picture; the rear door has a pointed stone front instead of a little gable; and the window in
-the side door's place lets nobody through any more (the owner's word, oversight list, 17:11 UTC).
+**A choice is open since 24 December, 18:50 UTC:** the owner found the two corner turrets "just thrown on the corner" and wants a
+tile that is the building's own rounded corner, with its roof and battlements. It is built in two versions: see
+[The rear corners, two versions](#the-rear-corners-two-versions). Sheets 1 to 6 are still those of 16:50 UTC, with the old turrets.
+Three things are built and not in them yet: the rose window hangs higher in its arch, as in the approved picture; the rear door
+has a pointed stone front instead of a little gable; and the window in the side door's place lets nobody through any more (the
+owner's word, oversight list, 17:11 UTC). Sheet 7 shows the first of them. All six are taken again with the version the owner picks.
 
 ![The approved picture, the map today and the new outside](1-approved-angle.jpg)
 
@@ -30,6 +31,48 @@ Same places, same light on both maps. Each was looked at.
 | [4-details.jpg](4-details.jpg) | from near: a turret, the rear door in its pointed front, the rose window in its arch, the roof round the corner, the gable where two roofs meet, the altar inside |
 | [5-low.jpg](5-low.jpg) | the same on Low, as a phone draws it |
 | [6-morning.jpg](6-morning.jpg) | the rear at 9:30 in the morning; at 3 pm it lies in its own shade |
+| [7-corner-two-versions.jpg](7-corner-two-versions.jpg) | the rear corner: the approved picture, the turret as it was, version A and version B; from over the garden, at eye level, from above, and on Low |
+| [8-corner-elsewhere-and-inside.jpg](8-corner-elsewhere-and-inside.jpg) | A's tiles on two plain houses, and the two rooms behind the corners with A and with B |
+
+## The rear corners, two versions
+
+![The corner: approved picture, as it was, A and B](7-corner-two-versions.jpg)
+
+| | A: the wall itself turns the corner | B: a turret grown into the corner |
+|---|---|---|
+| What it is | one tile in the place of the building's corner cell: its two walls run into one curve of 2 m radius, as thick as the walls beside it | one tile set over the building's square corner: an eight-sided turret, its middle inside the corner, 0.8 m proud of both walls |
+| Foot, eaves and roof | run on round the curve without a break; the wall has no band at the foot, as in the rest of the range | a pale band at the foot in line with the buttresses' steps, the eaves in line with the roof's, both running into the walls |
+| The accent on top | a low battlement ring that rises out of the roof, the red tiles closing round it and over it | the same ring as the turret's own top, with its own small tiled roof |
+| Top | 5.6 m (the front towers stand 14.4 m, the old turrets 6.5 m) | 5.6 m |
+| Wall between the corner and the next window | 1.8 m | 2.3 m |
+| Inside | both corners are round: the office's and the stair landing's; nothing stands in either | both corners stay square |
+| Any other building | takes the corner cell of rooms in all four directions, one storey or more: the tile once a storey, then its top (one for a flat roof, one for a lean-to roof) | goes on a one-storey square corner only |
+| Solid blocks for the whole outside (share: 70) | **4** | **14** |
+| Solid boxes after physics has joined them | 189 more | 163 more |
+
+Both stand on copies of the campus
+([`draft-chapel-corner-a.json`](../../map-briefs/st_johns/draft-chapel-corner-a.json), 41 steps, and
+[`draft-chapel-corner-b.json`](../../map-briefs/st_johns/draft-chapel-corner-b.json), 27 steps; the tiles of both in
+[`chapel-corner-trial.patch`](../../map-briefs/st_johns/patches/chapel-corner-trial.patch), on top of the four patches below). The
+chosen one becomes the outside's list and the other goes. We recommend A: there the corner is the building itself, which is what
+the owner asked for, any building can use it, and it costs less. B is nearer to the approved picture's eight sides.
+
+![A's tiles on plain houses, and the rooms inside](8-corner-elsewhere-and-inside.jpg)
+
+Checked on both copies (the scripts, with the arithmetic behind the tiles, are in [scripts/](../../map-briefs/st_johns/scripts/README.md)):
+
+- **Walks** round the corners, along the walls and through the rear door, 16 places, every pair, both ways: 480 of 480 for small,
+  standard and large players. In A also the rooms behind the corners and the stair from the basement: 144 of 144 for each size.
+- **Bots:** 1,888 of 1,888 ways, no traps, no errors, the average way within 2 cm of the old turrets'. Flag to flag stays 257.73 m.
+- **Nobody gets onto the roof:** 1,440 aimed tries for each of the three sizes at eight places round the corners. The highest
+  foothold outside is 1.4 m, the eaves begin at 3.8 m.
+- **The roof and the curve close:** more than 62,000 shots straight down over each version's two corners and 16,704 from the side
+  at the turning walls: none got through.
+- **The tiles** pass the test every tile has to pass, in all four directions. It also found that the pointed door front had no
+  floor to stand on; its doorstep now belongs to it.
+
+Not done until the choice: the pieces' final texts and tests, sheets 1 to 6 again, the whole round of checks on the finished
+copy, and the steps in the browser's MapMaker.
 
 ## Where it differs from the picture
 
@@ -45,7 +88,7 @@ the roof by them. The windows are the chapel's own, as everywhere on its ground 
 
 | | |
 |---|---|
-| Corner turrets | two, eight-sided, 6.4 m high (the front towers stand 14.4 m), the same battlements, solid, no way in |
+| Corner turrets (until the choice above) | two, eight-sided, 6.5 m high (the front towers stand 14.4 m), the same battlements, solid, no way in |
 | Roof | red tiles over the whole low part, folded round both corners, over the ends of both aisles; pale eaves |
 | Buttresses | six stepped ones round the low part, two on the end wall that climb to its battlements |
 | Rose window | the same window over the altar; outside a wheel 5 m wide that hangs clear in a pointed arch of pale stone, 8.7 m wide: its middle at 43 % of the arch's height over the roof, 0.6 m of wall under it |
