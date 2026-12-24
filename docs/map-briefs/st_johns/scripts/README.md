@@ -30,7 +30,7 @@ A list applied after another needs its own `SEED` (each list's is in CAPACITY.md
 | Script | What it answers | How | Time |
 |---|---|---|---|
 | `studio.sh` + `studio.mjs` | how a map looks from fixed places, on High or Low, with the clock where you want it | `studio.sh <tree> <studio folder> <high\|low> <port>`; the folder holds `request-1.json`, `request-2.json` … (form at the top of `studio.mjs`); put a file `stop` there to end it; a view with a `probe` line prints what the page answers | 2 to 3 min for a map to load, then 8 to 12 s a view; one browser, 3 GB; at most two at once |
-| `sheet.py` | matched pictures side by side with labels, as many columns as you like | `W=960 python3 sheet.py out.jpg "Title" "Today\|New" "Caption\|a.png\|b.png" …` | 2 s |
+| `sheet.py` | matched pictures side by side with labels, as many columns as you like, each row in its pictures' own shape; a cell may have a label of its own (`near::a.png`) | `W=960 python3 sheet.py out.jpg "Title" "Today\|New" "Caption\|a.png\|b.png" …` | 2 s |
 | `contact.py` | many pictures on one page for your own eyes, each with its name | `python3 contact.py out.jpg 3 640 *.png` | 1 s |
 
 `page-*.js` are the pieces of page code `studio.mjs` uses (one frame a call, its own camera, the hour, levels of detail by the
@@ -49,6 +49,7 @@ picture camera). Pictures for the owner: High and Low, the same eye, target, ang
 | `doors.mts` | from which spots a player opens which automatic doors | `… doors.mts <tree> <map> out.json x0 x1 z0 z1 y` | 1 min |
 | `climb.mts` | how high bodies get that run and jump at a building from the ground, and by which path | `RND=<n> … climb.mts <tree> <map> <size> x0 x1 z0 z1 [bodies] [seconds]` | 20 s for 60 bodies |
 | `ledges.mts` | can anybody climb up by a buttress, a sill or a turret: 180 aimed tries at every place | `PLACES=places.json SEEN=1 … ledges.mts <tree> <map> <size> [names …]` (form: `places-chapel-ledges.json`) | 10 to 20 s a place |
+| `roomspots.mts` | of a room's open spots half a metre apart, how many a bot walks to from the corridor, and which of the rest it doesn't see either | `… roomspots.mts <tree> <map> rooms.json` (`[{"name", "x": [from, to], "z": [from, to], "y", "from": [x, y, z]}]`) | 12 s |
 | `squeeze.mts` | can a body get through an opening it shouldn't (a barred window, a gap in a fence): eleven ways of moving, from both sides; run it once where the opening is open, to see that it would notice | `DAMAGED=1 … squeeze.mts <tree> <map> <size> x y z <x\|z> <half its width> [seconds]` (`DAMAGED=1`: everything that can break is gone) | 40 s |
 
 `places-chapel-front.json`, `places-chapel-rear.json`, `places-chapel-outside.json`, `places-chapel-corners.json` and `places-pryce.json` (Harlan Pryce, 49 places) show the form of a places file. A body: small 0.62 m wide, standard 0.80,
@@ -73,13 +74,14 @@ large 0.94 (2.12 m tall); a step 0.3 m; bots want 2.0 m clear in a straight gap.
 | `near.mts` | every entity near a spot, set pieces expanded | `… near.mts <tree> <map> x y z [radius]` | 3 s |
 | `gym-roof.mts` | how many shots fall through the gym's curved roof and go through its high windows | `… gym-roof.mts <tree> <map> …` | 8 s |
 | `chapel-roofs.mts` | the same for the chapel's low rear part, straight down and from all round | `… chapel-roofs.mts <tree> <map> …` | 20 s |
-| `chapel-corners.mts` | the same for the chapel's two rear corners, with 16,704 shots from the side at the turning wall | `… chapel-corners.mts <tree> <map> a` (or `b`) | 10 s |
+| `chapel-corners.mts` | the same for the chapel's two rear corners, with 16,704 shots from the side at the turning wall | `… chapel-corners.mts <tree> <map>` | 10 s |
+| `inwalls.mts` | furniture that reaches into a wall or a floor by more than so many cm, on the whole map (a plan or a picture rarely shows it) | `… inwalls.mts <tree> <map> [4]` | 6 s |
 | `hairlines.mts` | edges that lie within 6 mm of another part's face: they draw as dashed dark lines from near | `NEAR=6 … hairlines.mts <tree> <map> x0 x1 y0 y1 z0 z1 [id pattern]` (`+` stands out of the face, `-` lies behind it) | 5 s |
 | `boxes-of.mts` | a prop's collision boxes in its own frame | `… boxes-of.mts <tree> kit.seat.pew_pair_long[:variant]` | 3 s |
 
 The corner tiles and the pointed door front are too many boxes to write by hand: `tiles-corner.py` and `tiles-door-front.py`
 (`python3 tiles-….py <tree>/content/tiles/core.json`, the door front first, then `node tools/content/tiles.mjs`) hold their arithmetic, with the
-measures at the top. The tiles themselves are ordinary entries of `core.json`.
+measures at the top. The tiles themselves are ordinary entries of `core.json`; run on the finished file, both scripts change nothing.
 
 ## 5. What it costs
 

@@ -1,9 +1,9 @@
-// The chapel's two rear corners: does a shot from straight above get under the roof, or one from the side through the turning wall? argv: tree map a|b (the version)
-import { readFileSync } from 'node:fs'; const [T, f, v] = process.argv.slice(2) as string[];
+// The chapel's two rear corners: does a shot from straight above get under the roof, or one from the side through the turning wall? argv: tree map
+import { readFileSync } from 'node:fs'; const [T, f] = process.argv.slice(2) as string[];
 const S: any = await import(T + '/packages/shared/src/index.ts'); await S.initPhysics(); const m = S.loadMap(readFileSync(f!, 'utf8')).map;
 const W = new S.PhysicsWorld([...S.buildMapGeometry(m)], S.mapTerrainMesh(m), S.environmentShapes(m)); let n = 0, bad = 0, lo = 99, hi = 0; const where: string[] = [];
 for (const [z0, z1, cz, out] of [[36.02, 44, 38, -1], [68, 75.98, 74, 1]] as const) for (let x = 4.02; x < 11.99; x += 0.045) for (let z = z0; z < z1; z += 0.045) {
-  if (v === 'a' && x > 10 && (z - cz) * out > 0 && Math.hypot(x - 10, z - cz) > 1.97) continue;
+  if (x > 10 && (z - cz) * out > 0 && Math.hypot(x - 10, z - cz) > 1.97) continue;
   n++; const d = W.raycastWorld({ x, y: 30, z }, { x: 0, y: -1, z: 0 }, 60); const y = d == null ? -99 : 30 - d; lo = Math.min(lo, y); hi = Math.max(hi, y); if (y < 3.9) { bad++; if (where.length < 8) where.push(`${x.toFixed(2)},${y.toFixed(2)},${z.toFixed(2)}`); } }
 // and in from the side at the rounding, eye height to eaves, aimed at the middle of the corner room
 let shots = 0, thru = 0; const holes: string[] = []; const len = (d: any) => d == null ? 99 : d; let least = 99, most = 0;

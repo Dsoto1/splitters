@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""corner.py <core.json>: the rounded building corner (storey, the same open under, two tops), the lean-to's eaves, and the turret grown into a corner.
-Frame: the tile's own cell, -4..4; x east, z north, y up. The outer corner is the south-east one, as the Lean-to Roof Corner's."""
+"""tiles-corner.py <core.json>: the arithmetic behind the rounded building corner: a storey, the same open under, its two tops, and the lean-to roofs' eaves.
+Frame: the tile's own cell, -4..4; x east, z north, y up. The outer corner is the south-east one, as the Lean-to Roof Corner's. Run on the finished file it changes nothing."""
 import json, math, sys
 R, T, C, N = 2.0, 0.5, (2.0, -2.0), 24                 # the rounding: outer radius, wall, centre; a full round in 24 flat faces
 A = 2 * math.pi / N; TAN = math.tan(A / 2); LAP = 0.004   # (neighbouring faces run 4 mm into each other, so no hairline shows between them)
@@ -77,10 +77,10 @@ def slopes(cut):                                                       # both sl
     out.append(box(-4, -3.75, 1.33, 1.452, 3.75, 4, "floor"))
     return out
 HIP = {"c": (.0491, .7434, -.0491), "z": (-5.5359, 5.5359), "pitch": .1188}   # the hip's long board: middle, half its length, its fall
-def hip(low):                                                          # the hip board from the wall down to `low` metres past the cell's middle (towards the corner)
+def hip(low, kind="solid"):                                                          # the hip board from the wall down to `low` metres past the cell's middle (solid: one paint on every side, as the cap's)
     s, c = math.sin(HIP["pitch"]), math.cos(HIP["pitch"]); z0, z1 = -low / c, HIP["z"][1]; m = (z0 + z1) / 2
     cx, cy, cz = HIP["c"]; cx, cz, cy = cx - m * c * math.sqrt(.5), cz + m * c * math.sqrt(.5), cy + m * s
-    return box(cx - .22, cx + .22, cy - .08, cy + .08, cz - (z1 - z0) / 2, cz + (z1 - z0) / 2, "floor", yaw=-math.pi / 4, pitch=HIP["pitch"])
+    return box(cx - .22, cx + .22, cy - .08, cy + .08, cz - (z1 - z0) / 2, cz + (z1 - z0) / 2, kind, yaw=-math.pi / 4, pitch=HIP["pitch"])
 EAVE = (-.18, .12, .22)                                                # the pale course under a low roof's edge: from, to, how far it stands out (drawn)
 def eaves(x1, z0):
     y0, y1, o = EAVE; return [box(-4, x1, y0, y1, -4 - o, -3.95, "trim"), box(3.95, 4 + o, y0, y1, z0, 4, "trim")]
@@ -107,31 +107,6 @@ def top_lean_to():
     return slab(-.5, 0, 3.9) + slopes(2.0) + [hip(.95)] + eaves(2 + (R + o) * TAN, -2 - (R + o) * TAN) + [face(a, R - .05, R + o, EAVE[0], EAVE[1], "trim") for a in QUARTER] + crown()
 def top_flat(): return slab(-.5, 0, 3.985) + [face(15 * i, 1.95, R + .05, -.06, .08, "trim") for i in range(N)] + crown()   # (a pale course where the crown leaves the walls)
 
-# --- B: the turret grown into a finished corner (its frame: the cell outside the corner; the building's corner is this cell's north-west one)
-def turret():
-    c = (-4 - .95, 4 + .95); tan = math.tan(math.pi / 8); S = 1.75; out = []; seen = (225, 270, 315, 360, 405)
-    for a in seen:
-        out.append(face(a, S - .3, S + .15, -.3, .98, "wall", c, tan=tan))
-        out.append(face(a, S - .3, S, .98, 4.0, "wall", c, tan=tan))
-        lean, L, t = .547284, .36, .2                                 # the buttresses' own set-off: the same lean, at the same height
-        out.append(set_off(a, c, S, tan, lean, L, t))
-        out.append(face(a, S - .05, S + .2, 3.82, 4.12, "trim", c, tan=tan))
-    for a in (270, 315, 360): out.append(face(a, S - .02, S + .012, 1.9, 3.1, "trim", c, half=.08, surface={"material": "core.pbr_steel", "tint": "#141517"}))
-    o, i0 = 1.81, 1.47
-    for k in range(8):
-        a = 45 * k; h = o * tan; out.append(face(a, i0, o, 3.95, 4.95, "wall", c, tan=tan)); out.append(face(a, i0 - .03, o + .04, 4.95, 5.0, "trim", c, tan=tan))
-        for s in (-1, 1): out += half_merlon(a, s, c, i0, o, h)
-    apex = 4.8 + 1.5 * math.tan(SLOPE)
-    for k in range(4): out.append(face(45 * k, -1.5, 1.5, 4.45 + .004 * k, 4.7 + .004 * k, "floor", c, half=1.5 * tan))
-    return out + cap(c, 1.55, apex, SLOPE) + finial(c, apex)
-def set_off(a, c, S, tan, lean, L, t):
-    m = S - .02 + .085 - t / 2 * math.cos(lean); y = .96 + L / 2 * math.cos(lean) - t / 2 * math.sin(lean) + .03; b = face(a, m - t / 2, m + t / 2, y - L / 2, y + L / 2, "trim", c, half=(S + .1) * tan); b2 = dict(b)
-    return {**{k: v for k, v in b.items() if k != "kind"}, "pitch": r4(lean), "kind": "trim"}
-def half_merlon(a, s, c, i0, o, h):
-    w = .44; m = s * (h - w / 2); ra = math.radians(a); tx, tz = -math.sin(ra), math.cos(ra)
-    cc = (c[0] + m * tx, c[1] + m * tz)
-    return [face(a, i0, o, 4.95, 5.5, "wall", cc, half=w / 2), face(a, i0 - .03, o + .04, 5.5, 5.57, "trim", cc, half=w / 2 + .03)]
-
 j = lambda v: json.dumps(v, ensure_ascii=False, separators=(",", ":"))
 ONE = {"floors": [], "ports": [], "open": True, "edgeDefault": "open"}
 STOREY = {"cells": [[0, 0, 0]], "ports": [{"side": "N", "level": 0, "cell": [0, 0]}, {"side": "W", "level": 0, "cell": [0, 0]}]}
@@ -144,20 +119,21 @@ TILES = [
   ({"id": "core.building_corner_top_lean_to", "category": "Curves", "displayName": "Rounded Corner Top (Lean-to)", "blurb": "The roof over a Rounded Building Corner between two Lean-to Roofs: the tiles run up to a low round of battlements on the corner", "cells": [[0, 0, 0]], **ONE}, top_lean_to(), ""),
 ]
 def lines(head, solids, notes):
-    return ["    {"] + [f'      "{a}": {j(b)},' for a, b in head.items()] + ['      "solids": ['] + ["        " + j(q) + ("," if i < len(solids) - 1 else "") for i, q in enumerate(solids)] + ["      ]" + (("," + "\n" + f'      "notes": {j(notes)}') if notes else ""), "    }"]
+    return ["    {"] + [f'      "{a}": {j(b)},' for a, b in head.items()] + ['      "solids": ['] + ["        " + j(q) + ("," if i < len(solids) - 1 else "") for i, q in enumerate(solids)] + ["      ]" + (("," + "\n" + '      "notes": ' + json.dumps(notes, ensure_ascii=False)) if notes else ""), "    }"]
 def put(t, head, solids, notes):                                       # a tile's entry replaced where it stands, or added at the end
     end = "\n  ]\n}\n"; assert t.endswith("    }" + end); new = "\n".join(lines(head, solids, notes)); k = t.find('    {\n      "id": "%s"' % head["id"])
     if k < 0: return t[: -len(end)] + ",\n" + new + end
-    e = t.find("\n    }", k) + len("\n    }"); return t[:k] + new + t[e:]
+    e = t.find("\n    }", k) + len("\n    }"); own = [l for l in t[k:e].split("\n") if l.startswith('      "notes": ')]   # (its notes stay as they are written)
+    if own: new = "\n".join(own[0] if l.startswith('      "notes": ') else l for l in new.split("\n"))
+    return t[:k] + new + t[e:]
 if __name__ == "__main__":
     f = sys.argv[1]; t = open(f).read()
-    for head, solids, notes in TILES: t = put(t, head, solids, {"design": notes} if notes else None)
+    d = {x["id"]: x for x in json.loads(t)["tiles"]}
+    for head, solids, _ in TILES: t = put(t, head, solids, d.get(head["id"], {}).get("notes"))   # (an entry keeps the notes it has)
     d = {x["id"]: x for x in json.loads(t)["tiles"]}
     for i, z0 in (("core.roof_lean_to", None), ("core.roof_lean_to_corner", -4 - EAVE[2])):   # the low roofs bring their eaves
         x = d[i]; s = [q for q in x["solids"] if q["kind"] != "trim"]
         s += [box(-4, 4, EAVE[0], EAVE[1], -4 - EAVE[2], -3.95, "trim")] if z0 is None else eaves(4 + EAVE[2], z0)
         t = put(t, {k: v for k, v in x.items() if k not in ("solids", "notes")}, s, x.get("notes"))
-    x = d["core.corner_turret"]; t = put(t, {k: v for k, v in x.items() if k not in ("solids", "notes")}, turret(), x.get("notes"))
     json.loads(t); open(f, "w").write(t)
     for head, solids, _ in TILES: print(head["id"], len(solids))
-    print("turret", len(turret()))

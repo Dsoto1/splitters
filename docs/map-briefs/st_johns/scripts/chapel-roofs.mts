@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs';
 const T = process.argv[2]!; const S: any = await import(T + '/packages/shared/src/index.ts'); await S.initPhysics();
 for (const f of process.argv.slice(3)) {
   const m = S.loadMap(readFileSync(f, 'utf8')).map; const W = new S.PhysicsWorld([...S.buildMapGeometry(m)], S.mapTerrainMesh(m), S.environmentShapes(m));
-  // Straight down over the low range and both aisle ends: how high the first thing is.
+  // Straight down over the low range and both aisle ends: how high the first thing is (outside a rounded corner there is no roof).
   let n = 0, low = 0; const H: Record<string, [number, number]> = {}; const bad: string[] = [];
-  const over = (x0: number, x1: number, z0: number, z1: number, name: string) => { let lo = 99, hi = -99; for (let x = x0; x < x1; x += 0.07) for (let z = z0; z < z1; z += 0.07) { n++; const d = W.raycastWorld({ x, y: 30, z }, { x: 0, y: -1, z: 0 }, 60); const y = d == null ? -99 : 30 - d; if (y < 3.99) { low++; if (bad.length < 6) bad.push(`${x.toFixed(2)},${z.toFixed(2)}:${y.toFixed(2)}`); } lo = Math.min(lo, y); hi = Math.max(hi, y); } H[name] = [+lo.toFixed(2), +hi.toFixed(2)]; };
+  const over = (x0: number, x1: number, z0: number, z1: number, name: string) => { let lo = 99, hi = -99; for (let x = x0; x < x1; x += 0.07) for (let z = z0; z < z1; z += 0.07) { if (x > 10 && (z < 38 || z > 74) && Math.hypot(x - 10, z - (z < 38 ? 38 : 74)) > 1.97) continue; n++; const d = W.raycastWorld({ x, y: 30, z }, { x: 0, y: -1, z: 0 }, 60); const y = d == null ? -99 : 30 - d; if (y < 3.99) { low++; if (bad.length < 6) bad.push(`${x.toFixed(2)},${z.toFixed(2)}:${y.toFixed(2)}`); } lo = Math.min(lo, y); hi = Math.max(hi, y); } H[name] = [+lo.toFixed(2), +hi.toFixed(2)]; };
   over(4.02, 11.98, 36.02, 75.98, 'range'); over(-3.98, 3.98, 36.02, 43.6, 'south end'); over(-3.98, 3.98, 68.4, 75.98, 'north end');
   console.log(f.split('/').pop(), 'down', n, 'below the roof', low, bad.join(' '), JSON.stringify(H));
   // From all round, aimed at points in the rooms behind: how deep a bullet gets where there is no door or window.

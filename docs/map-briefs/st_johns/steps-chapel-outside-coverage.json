@@ -1,8 +1,12 @@
 {
- "$comment": "NOT APPLIED: the great chapel's outside at the rear on the coverage map (maps/test_coverage.json), in the same commit as the pieces: its roof, what stands before it (with the three new tiles) and the rose window in its arch, set together on free cells as on a chapel. Runs with SEED=25 on the coverage map that has the room pair (steps-room-pair-coverage.json).",
+ "$comment": "NOT APPLIED: the great chapel's outside at the rear on the coverage map (maps/test_coverage.json), in the same commit as the pieces: its roof, its two rounded corners (one open under, for a stair) with the pointed door front, and the rose window in its arch, set together on free cells as on a chapel; beside them the two tiles that chapel doesn't use, a rounded corner under a flat top and a lean-to roof's plain corner. Runs with SEED=25 on the coverage map that has the room pair (steps-room-pair-coverage.json).",
  "steps": [
-  {"op": "piece", "what": "A Great Chapel Rear Roof (the Lean-to Roof, straight and corner)", "search": "great chapel rear roof", "pick": "setpiece:setpiece.chapel_great_rear_roof", "x": 13, "y": -57, "z": 0, "rot": 0},
-  {"op": "piece", "what": "A Great Chapel Rear before it (the Corner Turret, twice)", "search": "great chapel rear", "pick": "setpiece:setpiece.chapel_great_rear", "x": 14, "y": -55, "z": 0, "rot": 0},
-  {"op": "place", "what": "The Rose Window in an Arch behind the roof", "pick": "prop:kit.window.rose_arch", "x": 99.45, "z": -440, "pos": [99.45, 0, -440], "facing": 90}
+  {"op": "piece", "what": "A Great Chapel Rear Roof (the Lean-to Roof, and the Rounded Corner Top at either end)", "search": "great chapel rear roof", "pick": "setpiece:setpiece.chapel_great_rear_roof", "x": 13, "y": -57, "z": 1, "rot": 0},
+  {"op": "piece", "what": "A Great Chapel Rear before it (the Rounded Building Corner, twice, and the Pointed Door Front)", "search": "great chapel rear", "pick": "setpiece:setpiece.chapel_great_rear", "x": 14, "y": -55, "z": 0, "rot": 0},
+  {"op": "option", "what": "Its north corner open under, as for a stair", "find": {"piece": "setpiece.chapel_great_rear", "at": [14, -55, 0]}, "name": "stair", "value": "north"},
+  {"op": "place", "what": "The Rose Window in an Arch behind the roof", "pick": "prop:kit.window.rose_arch", "x": 99.45, "z": -440, "pos": [99.45, 4, -440], "facing": 90},
+  {"op": "tile", "what": "A Rounded Building Corner on its own", "tile": "core.building_corner_round", "x": 18, "y": -57, "z": 0, "rot": 0},
+  {"op": "tile", "what": "Its flat top", "tile": "core.building_corner_top", "x": 18, "y": -57, "z": 1, "rot": 0},
+  {"op": "tile", "what": "A Lean-to Roof Corner", "tile": "core.roof_lean_to_corner", "x": 20, "y": -57, "z": 0, "rot": 0}
  ]
 }

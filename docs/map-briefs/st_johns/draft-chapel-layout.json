@@ -121,7 +121,7 @@
   {"op": "move", "what": "the office below: a desk facing the door", "id": "prop_mqtw166gxv", "to": [8, -4, 47.4], "facing": 0},
   {"op": "move", "what": "the office below: its chair", "id": "prop_reevxnrl9q", "to": [8, -4, 46.3], "facing": 0},
   {"op": "move", "what": "the office below: ledgers", "id": "prop_y1mv6d5ufq", "to": [4.8, -4, 51]},
-  {"op": "move", "what": "the office below: books behind the desk", "id": "prop_pipgz2nelr", "to": [8, -4, 44.6]},
+  {"op": "move", "what": "the office below: books behind the desk", "id": "prop_pipgz2nelr", "to": [8, -4, 44.85]},
   {"op": "move", "what": "the office below: books on the long wall", "id": "prop_nvdqu80tvv", "to": [11.18, -4, 52.6]},
   {"op": "move", "what": "the office below: a table to meet at", "id": "prop_6g45h6kc05", "to": [10.5, -4, 50], "facing": 90},
   {"op": "move", "what": "the small health pack: down here still, by the desk", "id": "pickup_2892", "to": [6.2, -3.6, 49.2]},
