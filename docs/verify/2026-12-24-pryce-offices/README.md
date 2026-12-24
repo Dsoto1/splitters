@@ -5,11 +5,11 @@ offices and asked for a hall that looks good and works (19:17 UTC, through lane 
 ([the middle, piece by piece](../2026-12-24-pryce-middle/README.md)). Everything is MapMaker's own steps: `draft-pryce-hall.json` (32), `draft-old-showers.json` (19) and `draft-old-showers-pool.json` (10) in
 `docs/map-briefs/st_johns/`; what the piece is made of stands in `HALL_PIECES.md`, "Offices, landings and washrooms".
 
-*(Sheets 1 and 3 follow with the next push.)*
-
 | Picture | What it shows |
 |---|---|
-| [1-changed-places.jpg](1-changed-places.jpg) | the places that changed, as approved and now, the same camera and the same afternoon light (15:00), High; the last row on Low |
+*(Sheets 1 and 3 follow with the next push.)*
+
+| [1-changed-places.jpg](1-changed-places.jpg) | the places that changed, as approved and now, the same camera and the same afternoon light (15:00), High; the last two rows on Low |
 | [2-plan.jpg](2-plan.jpg) | the second floor of the middle, as approved and now, with the way in at one door and out at the other |
 | [3-washrooms.jpg](3-washrooms.jpg) | three washrooms elsewhere on the campus: the old showers of another pack and our own stalls |
 
@@ -20,6 +20,8 @@ offices and asked for a hall that looks good and works (19:17 UTC, through lane 
 - **Every floor has another office:** the duty officer's on the ground floor (orders, a telephone, ledgers, our flag furled), the chart room on the second (rolled charts, a large chart of islands nobody will find; the
   desk stands at the other end), a study on the top floor (books, a walnut bookcase, our crest).
 - **One knows the floor by its landing:** an honours board and a trophy case on the second, the officers' pictures over two benches and our crest on the third. All of it stands clear of the doorways and the stair.
+- **In each office hangs another officer,** painted, nobody's likeness. The first pictures of this draft had shown nearly black silhouettes in two places; the pictures here are the later ones
+  (`patches/office-portraits.patch`).
 - **The visitors' room and the duty room by the entrance have light,** the visitors' room a rug.
 - **The arch stands free:** the two spruces that hid the windows beside it stand one window further out.
 

@@ -168,6 +168,12 @@
   {"op": "place", "pick": "prop:kit.cabinet.kitchen", "x": -90.98, "z": -130.55, "pos": [-90.98, -0.65, -130.55], "facing": 90, "rowSelects": {"Variant": 3}},
   {"op": "place", "pick": "prop:kit.cabinet.kitchen", "x": -90.98, "z": -131.47, "pos": [-90.98, -0.65, -131.47], "facing": 90, "rowSelects": {"Variant": 3}},
   {"op": "place", "pick": "prop:kit.school.wall", "x": -80.9, "z": -133.6, "pos": [-80.9, -0.65, -133.6], "facing": -90, "rowSelects": {"Variant": 4}},
-  {"op": "place", "what": "chairs stacked in the tower", "pick": "prop:kit.school.cabinet", "x": -94.82, "z": -142.0, "pos": [-94.82, -0.65, -142.0], "facing": 90, "rowSelects": {"Variant": 3}}
- ]
+  {"op": "place", "what": "chairs stacked in the tower", "pick": "prop:kit.school.cabinet", "x": -94.82, "z": -142.0, "pos": [-94.82, -0.65, -142.0], "facing": 90, "rowSelects": {"Variant": 3}},
+  {"op": "move", "what": "The two oaks by the farmhouse, and four other old things beside the new buildings, follow the ground those buildings shape round them (2 to 4 cm)", "id": "prop_2734", "to": [null, 2.08, null]},
+  {"op": "move", "what": "the second oak", "id": "prop_2735", "to": [null, 2.08, null]},
+  {"op": "move", "what": "the lantern post beside the hall", "id": "prop_2780", "to": [null, 1.83, null]},
+  {"op": "move", "what": "the lamp post at the foot of the hill, east", "id": "prop_2784", "to": [null, -7, null]},
+  {"op": "move", "what": "a piece of iron fence there", "id": "prop_2856", "to": [null, -6.96, null]},
+  {"op": "move", "what": "the oak on the street beside the houses in the north", "id": "prop_street_091", "to": [null, 0.79, null]}
+]
 }

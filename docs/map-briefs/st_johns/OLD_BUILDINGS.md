@@ -18,7 +18,7 @@ Nine buildings and a belfry made with MapMaker's own Build tool, at the old ones
 piece, no map format number:** a pair of pews with room to walk between them (`patches/pew-pairs.patch`), which the chapel's new layout uses too.
 Two lists: `draft-old-buildings.json` (602 steps, `SEED=31`), run on main's map, which has
 the new chapel since 24 December, takes the old boxes and their things away and builds the new ones, with a first piece or two of furniture in
-each; `draft-front-rooms.json` (168 steps, `SEED=91`) equips every room for what it is.
+each; `draft-front-rooms.json` (174 steps, `SEED=91`) equips every room for what it is, and sets six old things beside the new buildings on their ground again.
 
 **By themselves these buildings don't fit,** twice over. They bring 128 solid blocks more than they free, so the map with the chapel and them
 has 3,063, some sixty over its limit; that room comes from lighter cadet rooms in the halls, with nothing taken away
