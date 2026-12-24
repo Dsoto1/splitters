@@ -2906,6 +2906,13 @@ export class GameView {
   private startRagdoll(slot: number, a: Avatar, planes: readonly (readonly Plane[])[] | null): void {
     const root = a.anim?.skeletonRoot;
     if (!(a.anim instanceof CharacterAnimator) || !root || !this.physics) return;
+    // Out of view in a crowd it was switched off and asleep; its body is there when you turn round (nothing would
+    // switch a corpse on again: only its blood was seen).
+    if (a.culled) {
+      a.culled = false;
+      a.root.setEnabled(true);
+      a.anim.setDormant(false);
+    }
     const push = this.pushes.get(slot);
     // A blast's push goes with every body it killed, however many frames later the body starts (PUSH_KEEP_MS).
     const died = a.diedAt ?? performance.now();

@@ -28,6 +28,8 @@ Every death is physical, cheaply. A body gets one of three tiers
   cheap one 3). Past it, the farthest ragdoll still moving drops a tier (full
   to cheap with the same motion, cheap to frozen) before a new death is
   lowered; nothing falls back to the canned death animation.
+- **Out of view in a crowd** a fighter is switched off and asleep; a death switches its body on again, so it lies there
+  when you turn round.
 - **Pool**: ragdoll bodies are parked in the effects world and reused (a
   dozen standard bodies are made with the map), so a blast that kills ten
   allocates nothing.
