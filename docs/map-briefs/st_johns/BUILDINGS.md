@@ -17,7 +17,7 @@ lists). Each building is a landing of its own, with pictures to the owner first.
 | **Brennock** | windows on both ends (2 steps, tried) | classrooms that differ: 23 near-identical rooms today |
 | **Aldergrove** | steps at the main door, flowers, something in the bare lobby | the long front's tall windows between buttresses: drafted on a copy (24 December), three rooms on the lawn's side of the upper floor made into a study, a common room and the officers' room, each behind one arched window |
 | **Lantern Hall** | the blind arch on the annex (1 step, tried), beds; its plaster is in | nothing |
-| **Gym and pool** | a banner on the end wall, planting | glass bands high on the long walls, a padded wainscot, a roof over the spectators' stair: changes to two pieces lane A keeps. **And a fault to mend with them: the gym's curved roof is only drawn.** Lines cast straight down meet it nowhere in its six bays and end on the gym's floor, so shots, falling bodies and a bot's sight go through it; the chapel's and Lantern Hall's timber roofs have solids over them and hold |
+| **Gym and pool** | a banner on the end wall, planting | glass bands high on the long walls, a padded wainscot, a roof over the spectators' stair: changes to two pieces lane A keeps. **And a fault to mend with them: the gym's curved roof is only drawn.** Lines cast straight down meet it nowhere in its six bays and end on the gym's floor. Real rounds in a match too (24 December): the rifle from 3 m over the roof and from the gym's floor hits a player on the other side in all six bays, with the same damage as with the roof taken off the map (17 and 30); the same rounds stop at the chapel's roof every time. Falling bodies and a bot's sight go through it as well |
 | **Grounds** | hedges and beds along the halls | the lamps, with the start hour |
 
 ## The rooms: three ways, and which I would take
@@ -73,3 +73,14 @@ and 13 blocks "nobody can see" (seven of them can be seen). Both are gone.
 5. Aldergrove's long front (drafted, 24 December).
 6. Brennock's classrooms.
 7. Gym and pool, Wexcombe, Lantern Hall, the grounds.
+
+## Small things for a later map step
+
+Nothing here is urgent, and nothing of it goes on the map by itself; each waits for the next step that touches the building.
+
+- **Six wall lamps of the chapel hang too deep.** A lamp's place belongs 3 to 7 cm in front of the wall's face, as the chapel's other
+  lamps have it. These stand 15 cm inside it (the first two 18), so their back plates are hidden; the shades and the light are right:
+  `light_adjz168zx4` (19.68, 2.35, 48), `light_3o4tqa2f4k` (19.68, −1.6, 72), `light_ln4k1fs0d6` (15.6, 2.35, 36.35), `light_9b9rf2r8p4`
+  (12, 2.35, 75.65), `light_08gygv9tqi` (4.35, −1.6, 63.6). The sixth, `light_qs2rllc2bo` (12, −1.6, 75.65) in the rooms below, hangs just
+  where the wall between two rooms meets the outer wall: both rooms are lit and neither shows a lamp. It belongs in one of the two rooms.
+- **The gym's curved roof** (above): it needs solids over it in the piece, as the timber roofs have.

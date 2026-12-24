@@ -1,0 +1,6 @@
+{
+ "$comment": "NOT APPLIED: the tile with two small rooms' walls (core.room_pair) on the coverage map (maps/test_coverage.json), in the same commit as the tile. Runs with SEED=24 on the coverage map that has the capacity pieces (steps-capacity-coverage.json).",
+ "steps": [
+  {"op": "option", "what": "The cadet bay's walls in one with its floor", "find": {"piece": "setpiece.dorm_bay", "at": [-17, -51, 1]}, "name": "roomDoors", "value": "slim_room"}
+ ]
+}

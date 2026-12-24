@@ -14,13 +14,13 @@ hidden anywhere**:
 | | Today | The chapel | + the first buildings | + lighter cadet rooms | + Harlan Pryce's middle | + DeVarne, furnished | + the first buildings' rooms furnished | Limit | Left |
 |---|---|---|---|---|---|---|---|---|---|
 | Solid blocks | 3,074 | 2,995 | **3,100** | 2,815 | 2,801 | 2,743 | **2,743** | 3,000 | 257 |
-| Props | 1,464 | 1,494 | 1,498 | 1,258 | 1,267 | 1,314 | **1,413** | 1,500 | 87 |
+| Props | 1,464 | 1,494 | 1,498 | 1,258 | 1,267 | 1,314 | **1,465** | 1,500 | 35 |
 | Kinds of prop | 120 | 120 | 118 | 119 | 117 | 118 | **118** | 120 | 2 |
 | Lights | 171 | 191 | 209 | 209 | 215 | 215 | **215** | 256 | 41 |
 | Draws, MapMaker's estimate | 131 | 131 | 129 | 130 | 128 | 129 | **129** | 136 | 7 |
-| Size of the file | 545 KB | 631 KB | 774 KB | 775 KB | 793 KB | 794 KB | **819 KB** | 3 MB | |
+| Size of the file | 545 KB | 631 KB | 774 KB | 775 KB | 793 KB | 794 KB | **833 KB** | 3 MB | |
 
-(The last column's list, 99 pieces of furniture of kinds the campus already uses, follows with its pictures.)
+(The last column's list, 151 pieces of furniture of kinds the campus already uses, follows with its pictures.)
 
 So everything drafted so far fits together under today's limits, with room left for the other halls. The first buildings alone
 don't fit: they need the lighter cadet rooms before them or in the same landing. DeVarne alone doesn't fit either (1,541 props,
@@ -28,8 +28,9 @@ don't fit: they need the lighter cadet rooms before them or in the same landing.
 
 | List | Steps | What it does |
 |---|---|---|
-| `draft-capacity.json` (`SEED=61`) | 32 | the dorm copies in Aldergrove, Wexcombe and Harlan Pryce take the lighter choices of their piece |
-| `draft-devarne-rooms.json` (`SEED=71`) | 14 | DeVarne's 14 hall bays in one change: thirteen rooms furnished for their work, paintings in six halls' frames, its cadet rooms in their lighter pieces |
+| `draft-capacity.json` (`SEED=61`) | 32 | the dorm copies in Aldergrove, Wexcombe and Harlan Pryce take the furniture of a room as one piece |
+| `draft-room-pair.json` (`SEED=101`) | 30 | the same copies take the walls between two rooms as part of the floor's tile. **It can be left out by itself**; the finished map then holds 3,068 solid blocks instead of 2,743 (section 3) |
+| `draft-devarne-rooms.json` (`SEED=71`) | 18 | DeVarne's 14 hall bays in one change: thirteen rooms furnished for their work, paintings in six halls' frames, its cadet rooms in their lighter pieces. The last four steps are the tile's, and can be left out like the list above |
 
 The pieces come as a patch for lane A's reading (section 6).
 
@@ -69,7 +70,8 @@ picture of an unchanged map differs by about as much, because leaves, clouds and
 | outside, 26 m away | 1.9 % (0.6 % by more than 24) |
 | the lawn | a cloud's shade over the whole wall; by more than 24 only 0.05 % |
 
-*Still to come: the same places on Low.*
+**On Low** the same nine places are the same picture: 0.00 % of the points differ at the door, the window, across and along the hall,
+close to the window and through the road door; 0.03 % from 26 m, 0.01 % from the lawn.
 
 One thing changes from far away, and it goes the other way than feared: a prop takes a simpler model only when it is small on the
 screen, and one big piece stays large on it longer than its small ones did. So a room seen through its window keeps its full
@@ -136,8 +138,9 @@ Said plainly:
   hundred less to send; no difference in the floor's time or the load that one can tell from the spread. The sets also leave the
   physics 76 boxes less.
 - **The tile by itself** (`core.room_pair`) brings 284 things and 76 KB, and it is what keeps the counter under 3,000: without it the
-  finished map would stand at about 3,070 solid blocks. If a counter that falls without a gain in time isn't wanted, this is the
-  piece to leave out, and the shortfall would then be about 70 blocks.
+  finished map stands at 3,068 solid blocks. **It stays** (lane B's lead, 24 December): it is the grouping the owner asks for before
+  anything else, nothing one sees or plays changes, and what the limit stands for doesn't grow. It is a patch, a commit and a list of
+  its own, so that it can be left out, and nobody calls it faster.
 
 ## 4. Tried and left out
 
@@ -154,8 +157,8 @@ Said plainly:
 
 ## 5. How much the next halls need
 
-Rough lines, for the order of the work; 257 blocks, 87 props, 2 kinds and 41 lights are free with everything above in place, the first
-buildings' furniture included:
+Rough lines, for the order of the work; 257 blocks, 35 props, 2 kinds and 41 lights are free with everything above in place, the first
+buildings' furniture included. The four lines below need 22 props more together, so all of it fits, with 13 left:
 
 | Hall | Blocks | Props | Kinds | Lights |
 |---|---|---|---|---|
@@ -164,17 +167,26 @@ buildings' furniture included:
 | Aldergrove: the long front's three upper bays as large rooms behind arched windows, its main doors (drafted and counted) | +12 | +14 | 0 | 0 |
 | Gym and pool, Wexcombe, Lantern Hall | about +20 | about +15 | +1 | +2 |
 
-**Kinds of prop are the tight one now** (118 of 120). The seven kinds of the Kenney and Quaternius packs still on the map leave it as
+**Kinds of prop are the tight one now** (118 of 120), and the props themselves come next. The seven kinds of the Kenney and Quaternius packs still on the map leave it as
 their in-house pieces come, one for one, so they free nothing; a new kind should replace an old one.
 
 ## 6. For lane A
 
-`patches/capacity-pieces.patch`: sources and tests only, 17 files. **To apply, in this order:** `hall-pieces.patch` (Harlan
-Pryce's middle), `building-steps.patch` (the four step kinds), `capacity-pieces.patch`; then `pnpm content:rebuild`, the tiles' test
-fixture (`UPDATE_TILE_FIXTURE=1`, `tilesData.test.ts`) and the coverage map's steps, `steps-pryce-coverage.json` (`SEED=22`) and
-`steps-capacity-coverage.json` (`SEED=23`), in the same commit. The three apply to main `a47108d2d1` without a conflict.
+Sources and tests only. **To apply, in this order,** each on top of the one before:
 
-Tested on that tree: nearly every test file reads the content tables, so the change touches 888 of 1,095. The 236 that read content,
+| Patch | What it brings | Coverage map's steps, in the same commit |
+|---|---|---|
+| `hall-pieces.patch` | Harlan Pryce's middle | `steps-pryce-coverage.json` (`SEED=22`) |
+| `building-steps.patch` | the four step kinds (with your tools batch) | |
+| `capacity-pieces.patch`, 15 files | a cadet room's furniture as one prop, the offices, the paintings, the generator | `steps-capacity-coverage.json` (`SEED=23`) |
+| `room-pair.patch`, 4 files | the tile `core.room_pair` and its third door choice. **A commit of its own**, so that it can be left out | `steps-room-pair-coverage.json` (`SEED=24`) |
+| `aldergrove-rooms.patch`, for later | Aldergrove's large rooms behind arched windows; its own landing | |
+
+After them `pnpm content:rebuild` and the tiles' test fixture (`UPDATE_TILE_FIXTURE=1`, `tilesData.test.ts`). They apply to main
+`a47108d2d1` without a conflict. Both states are tested by themselves, without the tile and with it: 330 of 330 tests in the twelve
+files that read these pieces, each time.
+
+Tested on the tree with all of them: nearly every test file reads the content tables, so the change touches 888 of 1,095. The 236 that read content,
 pieces, props, tiles or maps ran here: 3,738 tests green. Three failed: the palette's picture sheet (made by `content:rebuild`), and
 two that were right to fail and are mended: `slimDoors.test.ts` pinned the exact list of door choices and now allows `slim_room` as a
 third one after them; and `kit.test.ts` found Harlan Pryce's front tile standing 14 to 32 cm past its own two cells, so its ends were
@@ -193,7 +205,8 @@ check on GitHub.
   if what is measured falls*: section 3.
 - **The offices** as choices of the Admin Bay and of the Admin Entry Bay's north room; the first choice stays today's room to the last
   block. **One of your conditions is not kept, on purpose:** a choice may hold more props than today's room (eight to ten things
-  instead of three), because the owner wants every room equipped. None holds a solid block more.
+  instead of three), because the owner wants every room equipped (lane B's lead agrees: the owner's word goes before it). None holds a
+  solid block more.
 - **The Admin Bay's eighth option,** `pictures`; eight is the most a piece may have. The frames stay blocks, the paintings are one prop
   of canvas (`fabric`); the reception's two frames keep their plain canvases whatever is chosen.
 - Tests: `setPieceLighter.test.ts` (the same boxes, the same rounds), `setPieceRooms.test.ts` (every choice of every room), `stairTreads.test.ts`
