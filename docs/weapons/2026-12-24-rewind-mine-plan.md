@@ -21,15 +21,17 @@ they had there. It never hurts by itself. A shot breaks it.
 
 ## How it works
 **The memory.** Written at the end of every tick for everyone alive: place, health, whether on foot. 180 ticks, so "3 s ago" is exact, as F1 and F2 need.
-Numbers in flat arrays, about 4 kB a player, nothing allocated in play. It is emptied at each new life (F15, R19) and starts empty after a change
-of host (F19). 
+Numbers in flat arrays, about 4 kB a player, nothing allocated in play. It is emptied in
+`Match.spawn(c)` itself, not at death (lane A): the living are spawned anew too, at a round's start, at a switch of side, when a bot is moved to the other side, at a restore and when the
+out-of-play watch finds no way back. Going away and coming back (`setAway`, `comeBack`) keep the body and the life, so the memory goes on. After a change of host the lying mines are gone
+and it starts empty (F19). 
 **Only in matches that hold this mine** (weapon set, map, class, or a gun given), and there from the match's first tick (lead, 24 December): nobody pays for it elsewhere, and nobody
 alive longer than 3 s has a short memory. One case is left: a mine handed out in the middle of a match that held none. The memory starts at that moment, and
 whoever steps on it sooner than 3 s later goes back as far as it reaches, as in R19. Its cost is measured on the largest map with 48 bots.
 
 **Going back.** The place of 3 s ago if it's free, else the oldest free place since, the one nearest to it (R13; lead, 24 December). The health is always that of 3 s ago.
 A place is free when a body of that size, standing, touches no wall, shut door, cover, vehicle or other player, has ground under its feet, and is in play.
-Looked at only when a mine goes off. Two players in one tick: both places are read before either moves (R12).
+The out-of-play watch puts a living player back inside without a new life; the places outside are then skipped, being out of play. Looked at only when a mine goes off. Two players in one tick: both places are read before either moves (R12).
 
 **All or nothing.** No free place: nothing changes, flag included (F14, R18), and the mine is used up with its own cue.
 Else, in this order: a short-carried flag drops at the mine, the player moves, speed and fall are cleared, health is set (1 to today's most).
@@ -66,6 +68,10 @@ Tests in `packages/shared/test/rewindMine.test.ts` (rules) and `rewindMineFlag.t
 | Planting or defusing stops | M4, M5 | Sent back sideways, to the same spot, and only up or down: progress gone each time; another player's defuse goes on |
 | A failed rewind leaves bomb and progress | M6 | Walled in while planting, and while defusing: both go on to the end |
 | A bot takes over the place | M7 | Mid-plant with no rewind: progress kept as today; then rewound: gone |
+| Away and back is the same life | | Away 1 s in the middle of the 3 s, then the mine: back to the place of 3 s ago |
+| Every spawn of a living player empties it | | A round's start, a switch of side, a bot moved over, no way back into play: nobody goes to the place before |
+| Put back inside by the out-of-play watch | | The remembered places outside are skipped |
+| Counted by the person, not the place in the match | | The two lying mines and the flag's bar: a bot takes over the slot, and somebody new joins in it |
 | New life, new host | F15, F19, R19 | Killed and back within 3 s; a match restored from a checkpoint |
 | Fort Wars' flags | F18 | F1, F2 and F11 once more there |
 
@@ -91,7 +97,7 @@ screen, in grey, and in a new moment of the shortest `flashing` flow, with Reduc
 | `client/game/view.ts`, `session.ts`, `sessionAudio.ts`, `hud.ts` | Disc, trail, tint, cues, ring | MOUNT-FLASH, DEATH-POSE, BREAK-MERGED in `view.ts`; MOUNT-FLASH in `session.ts`; PAD-ALT in `hud.ts`. **One writer of `session.ts` at a time: the lead says when** |
 | `e2e/run.mjs` | An `arsenal` step, a `flashing` moment | PAD-ALT (`mobileFlow`) |
 
-Lane A is asked before step 2: the mine's trigger lives in its BT04-P code (`by`, `side`), and a death after a rewind follows today's credit (R10).
+Lane A has read step 2 (below): the mine's trigger lives in its BT04-P code (`by`, `side`), and a death after a rewind follows today's credit (R10).
 No map, no map format number, nothing in `packages/server` or `infra`.
 
 ## Steps
@@ -118,5 +124,6 @@ the same spot, or straight up or down, would go on. So the bomb mode answers `re
 **Breakthrough has the same gap** (`modes/breakthrough.ts`, its own `STEADY` and `action`): a charge being planted or defused ends there by the same call, with M4 to M6 tested once more.
 In Hostage Rescue nothing is needed: hostages follow by distance, and stay behind when their leader is suddenly too far off, as after any long jump.
 
-## Lane A, before step 2
-The lead asks about BT04-P: whose a delayed effect is once a place in the match has changed hands.
+## Lane A has read step 2 (24 December, 17:19 UTC)
+It agrees; its points are written in above: the person who comes back, the memory emptied in `spawn`, places out of play, and the two mines and the flag's bar
+counted by the person (the combatant, as BT04-P's credit), never by the slot.
