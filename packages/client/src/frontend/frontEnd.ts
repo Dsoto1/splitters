@@ -2407,7 +2407,7 @@ export class FrontEnd {
     }
     if (!view) return this.todaySetup(panel, this.setupParts(current, map, TODAYS_KIT));
     const p = this.setupParts(current, map, DESIGN_KIT);
-    view.draw(p, isBuiltInEntry(current), this.footParts(p.players), this.besides(p));
+    view.draw(p, isBuiltInEntry(current), this.footParts(setupPlayers(this.setup, map, p.cap.max)), this.besides(p));
   }
 
   /**
@@ -2424,12 +2424,14 @@ export class FrontEnd {
     const forts = s.mode === 'core.forts';
     const breakthrough = s.mode === 'core.breakthrough';
     const dev = this.device();
-    // What this setup plays here: at most what this device runs.
+    // What this setup plays here: at most what this device runs, and everyone at this screen, however few it was kept with.
     const cap = playerCap(s.mode, map, dev.max);
-    const players = setupPlayers(s, map, cap.max);
+    const here = couchSeats();
+    const full = { ...s, bots: Math.max(s.bots, here - 1) };
+    const players = setupPlayers(full, map, cap.max);
     const sizes = team ? setupTeams(s, map, cap.max) : [];
     const pickPlayers = current.bots + 1;
-    const fit = setupFit(s, map, { deviceMax: dev.max, device: dev.name, pickPlayers });
+    const fit = setupFit(full, map, { deviceMax: dev.max, device: dev.name, pickPlayers });
     // Score and time: the suggestion for this size, or the player's own.
     const lim = setupLimits(s, map, cap.max);
 
@@ -2445,7 +2447,7 @@ export class FrontEnd {
     const facts = el(
       'div',
       { class: 'setup-facts', id: 'setup-summary' },
-      el('span', { class: 'fact-players', title: `Made for ${rec.min}–${rec.max} players. Bots fill every place you don't.` }, setupSummary(s, map, 1, cap.max)),
+      el('span', { class: 'fact-players', title: `Made for ${rec.min}–${rec.max} players. Bots fill every place you don't.` }, setupSummary(full, map, here, cap.max)),
       el('span', { class: 'fact-time', title: coop ? 'Ends through the mission' : 'How long it runs' }, length),
       // The mode, in the header that stays while the setup scrolls: a phone only (style.css; docs/MOBILE_AUDIT.md,
       // proposal 11), where the mode tiles scroll out of sight.
@@ -2577,8 +2579,7 @@ export class FrontEnd {
     const assign = s.assign ?? 'balanced';
     const sides = team ? mapTeams(map, sizes.length) : [];
     const you = team ? setupYourTeam(s, sizes.length) : null;
-    // Everyone at this screen (one: you), and the team each starts on (couchSeats.ts); with random sides nobody's is known.
-    const here = couchSeats();
+    // The team each player of this screen starts on (couchSeats.ts); with random sides nobody's is known.
     const seated = you === null ? [] : couchTeams(here, sizes, you);
     const others = sizes.map((_, i) => seated.filter((t, k) => k && t === i).length);
     const people = sizes.map((_, i) => (you === i ? 1 : 0) + others[i]!);
@@ -2669,7 +2670,7 @@ export class FrontEnd {
             // (The setup counts everyone but you: its bots and the others at this screen.)
             onChange: (v) => (v > cap.max - here ? this.change((x) => (x.bots = cap.max - 1), capMessage(cap, { device: dev.name })) : this.change((x) => (x.bots = v + here - 1))),
           }),
-          total: coop ? `Squad of ${Math.max(here, players)}` : `Total: ${Math.max(here, players)} combatants`,
+          total: coop ? `Squad of ${players}` : `Total: ${players} combatants`,
           line: `${peopleAndBots(here, bots, word)}${coop ? ' on your side' : ''}. Hosting online, friends who join take bots' places.`,
         };
     const playlist = s.mode === 'core.coop' && PLAYLISTS.length && !this.pause
