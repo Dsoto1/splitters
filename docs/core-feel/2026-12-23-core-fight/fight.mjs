@@ -51,23 +51,24 @@ for (const id of IDS) {
 }
 console.log('slots', slots, 'codes', JSON.stringify(codes));
 // The match's events as they are said, and both players held in their places, healthy, everybody else far off.
-await sim((m, me, slots) => {
+// SWAPPLACE=1: the two change places (what fails in one place only is the place, not the player).
+await sim((m, me, [slots, turned]) => {
   globalThis.__said = [];
   const st = m.step.bind(m);
   globalThis.__queue = 0;
   // (Inputs past the match's queue of 32 are dropped: on a page this slow some rounds the player saw leave never reach it.)
   m.step = (...a) => { for (const s of slots) globalThis.__queue = Math.max(globalThis.__queue, m.slots[s]?.queue?.length ?? 0); const ev = st(...a); for (const e of ev ?? []) if (slots.includes(e.s) && ['shot', 'melee', 'throw', 'plant'].includes(e.e)) globalThis.__said.push({ e: e.e, s: e.s, ...(e.w !== undefined ? { w: e.w } : {}) }); return ev; };
   const base = { ...me.move.pos };
-  globalThis.__hold = () => { for (const [i, s] of slots.entries()) { const c = m.slots[s]; if (!c?.move) continue; c.health = c.maxHealth; c.spawnShield = 0; const p = { x: base.x + i * 2.6, y: c.move.pos.y, z: base.z + i * 1.8 }; if (Math.hypot(c.move.pos.x - p.x, c.move.pos.z - p.z) > 0.6) c.move = { ...c.move, pos: { ...p, y: base.y }, velY: 0, grounded: false }; }
+  globalThis.__hold = () => { for (const [n, s] of slots.entries()) { const i = turned ? 1 - n : n, c = m.slots[s]; if (!c?.move) continue; c.health = c.maxHealth; c.spawnShield = 0; const p = { x: base.x + i * 2.6, y: c.move.pos.y, z: base.z + i * 1.8 }; if (Math.hypot(c.move.pos.x - p.x, c.move.pos.z - p.z) > 0.6) c.move = { ...c.move, pos: { ...p, y: base.y }, velY: 0, grounded: false }; }
     for (const b of m.combatants()) if (!slots.includes(b.slot)) { b.move = { ...b.move, pos: { x: -200, y: 50, z: -200 } }; for (const w of b.weapons?.values() ?? []) w.mag = w.reserve = 0; } };
   setInterval(globalThis.__hold, 100);
-}, slots);
+}, [slots, !!process.env.SWAPPLACE]);
 for (const [, p] of pages) {
   await p.waitForFunction((s) => s.every((x) => window.__cs.view.avatars.get(x)?.anim?.trigger), slots, { timeout: 120000 });
   await p.evaluate((slots) => {
     const v = window.__cs.view, L = (window.__log = []);
     const proto = Object.getPrototypeOf([...v.avatars.values()].find((a) => a.anim?.trigger).anim), t = proto.trigger;
-    proto.trigger = function (act) { for (const [s, a] of v.avatars) if (a.anim === this) L.push({ k: 'clip', s, act, w: a.weaponSlot }); return t.call(this, act); };
+    proto.trigger = function (act) { for (const [s, a] of v.avatars) if (a.anim === this) L.push({ k: 'clip', s, act, w: a.weaponSlot, t: Math.round(performance.now()) }); return t.call(this, act); };
     const h = v.holds.bind(v);
     v.holds = (s, def) => { const r = h(s, def); L.push({ k: 'word', s, gun: def.id, inHand: v.avatars.get(s)?.weaponSlot, shown: r }); return r; };
     // (A flash's light is lit for every flash drawn, whichever picture it has: view.remoteFlash, view.kick.)
@@ -100,7 +101,7 @@ const arm = async (i, ids) => {
   for (const [, q] of pages) await q.waitForFunction(([s, c]) => window.__cs.view.avatars.get(s)?.weaponSlot === c, [slots[i], codes[ids[0]]], { timeout: mode === 'online' && q === actorPage(i) ? 2500 : 20000 }).catch(() => q !== actorPage(i) && console.log('  not in hand on a page:', ids[0]));
   await sleep(1200);
 };
-const face = async (i, pitch, away = false) => {
+const face = async (i, pitch, away = !!process.env.AWAY) => {
   for (const [j, yaw, pt] of [[i, 0.2 + (away ? 0 : i * Math.PI), pitch], [1 - i, i === 0 ? Math.atan2(-2.6, -1.8) : Math.atan2(2.6, 1.8), -0.1]]) await actorPage(j).evaluate(([seat, y, q]) => Object.assign(seat ? window.__couch.seats[0].seat.input : window.__cs.input, { yaw: y, pitch: q }), [seatOf(j), yaw, pt]);
 };
 const press = (i, input, ms) => actorPage(i).evaluate(([k, a, ms]) => new Promise((r) => { window[k] = { forward: 0, right: 0, ...a }; setTimeout(() => { window[k] = { forward: 0, right: 0, buttons: 0 }; r(); }, ms); }), [inKey(i), input, ms]);
@@ -118,6 +119,7 @@ const take = async (name, i, who) => {
       flash: log.filter((e) => e.k === 'flash' && (/^me/.test(e.key) || e.key === `p${s}`)).map((e) => e.key),
       picture: log.filter((e) => e.k === 'rig' && e.drawn).map((e) => e.of),
       sound: log.filter((e) => e.k === 'sound' && (e.by === null || slots.includes(e.by))).map((e) => `${e.id}${e.at ? ' from the shooter' : ' own'}`),
+      apart: log.filter((e) => e.k === 'clip' && e.s === s).map((e, n, all) => e.t - all[0].t),
       word: log.filter((e) => e.k === 'word').map((e) => ({ gun: e.gun, inHand: Object.keys(codes).find((c) => codes[c] === e.inHand) ?? e.inHand, shown: e.shown })),
       kicks: log.filter((e) => e.k === 'clip' && e.s === s && e.act === 'shoot').map((e) => Object.keys(codes).find((c) => codes[c] === e.w) ?? e.w),
     };
@@ -134,12 +136,13 @@ const third = async (i, on) => {
 };
 const who = (i) => (mode === 'split' ? `player ${i + 1}` : i === 0 ? 'the host' : 'the friend');
 const guns = (process.env.ONLY ?? 'acts,guns,swap').split(',');
-for (const i of [0, 1]) {
+// WHO=1: the friend (player 2) alone. AWAY=1: that one turned about (a wall at the back pulls the third-person camera into the body and hides it).
+for (const i of [0, 1].filter((i) => !process.env.WHO || process.env.WHO === String(i))) {
   for (const tp of guns.includes('acts') || guns.includes('guns') ? [false, true] : []) {
     await third(i, tp);
     const label = `${who(i)}, ${tp ? 'third' : 'first'} person`;
     if (guns.includes('acts')) for (const [act, id, input] of [['swing', 'core.knife', { buttons: FIRE }], ['punch', 'core.rifle', { buttons: MELEE }], ['kick', 'core.rifle', { buttons: MELEE, forward: 1 }], ['throw', 'core.rifle', { buttons: THROW }], ['plant', 'core.riot_shield', { buttons: RELOAD }]].filter(([a]) => !process.env.ACTS || process.env.ACTS.split(',').includes(a))) {
-      await arm(i, act === 'plant' ? [id, 'core.rifle'] : [id]); await face(i, 0, act === 'plant'); await sleep(300); await clear();
+      await arm(i, act === 'plant' ? [id, 'core.rifle'] : [id]); await face(i, 0, act === 'plant' || !!process.env.AWAY); await sleep(300); await clear();
       await press(i, input, 150); await sleep(1500); await take(act, i, label);
     }
     if (guns.includes('guns')) for (const id of ['core.rifle', 'core.rockets', 'core.launcher', 'core.crossbow']) {

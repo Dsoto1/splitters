@@ -12,8 +12,11 @@ for playing the three together, and becomes the next play round once HUD-FOUR is
 | `party.breakthrough` | Breakthrough without bots, two friends one after the other | The host waits; the first friend comes against the host and the round begins; the second makes it two against one |
 
 29 checks, 28 right at the run; the 29th was the script's own mistake (it wanted the friend told that a class was full with nobody beside them) and is
-corrected in the script. No page error. How: `scripts/cases.patch` on `docs/verify/2026-12-23-handover/scripts/handoff-modes.mjs`.
+corrected in the script; played again so on the same build at 00:05 UTC on 24 December: 7 of 7 looks of `party.words` right. No page error. How: `scripts/cases.patch` on `docs/verify/2026-12-23-handover/scripts/handoff-modes.mjs`.
 
 **Seen on the way, for HUD-FOUR before its check** ([class-screen.jpg](class-screen.jpg)): with four players the number and role badge covers the class
 screen's title in views 1 to 3; in view 4 it covers the first card and the strip covers the title; the ninth class runs out of every quarter at the
 bottom (older than HUD-FOUR). Asked of the split-screen session at 22:33 UTC.
+
+**Today's build beside it** (LANE-B-NEXT-9's, without the repair; 23:25 to 23:26 UTC, `party.words`): "Sentry up" and "Bulwark is full on your team" stand in
+all three views, whoever built or asked: six of six. With the repair they stand in the one view concerned.
