@@ -5121,7 +5121,7 @@ export class Match {
     else if (!def.alt && def.kind !== 'melee') recoilShot(shooter.gun, def.modeKick !== undefined ? def.modeKick : gp.kick);
     else if (def.alt && def.kick) recoilShot(shooter.gun, def.kick);
     if (def.kind === 'projectile' && def.projectile?.disc && !def.alt) {
-      this.throwDisc(shooter, def.projectile, def.id);
+      this.throwDisc(shooter, def.projectile, def.id, aim);
       this.launchedShot(shooter, def, eye);
       return;
     }
@@ -5239,12 +5239,16 @@ export class Match {
     if (def.chain && struck.length) this.chainLightning(shooter, def, struck[0]!.slot, eye);
   }
 
-  /** Disc Arena: throw a disc (or, with a power disc, a fast, triple, splitting or freezing throw). */
-  private throwDisc(shooter: Combatant, spec: ProjectileSpec, weapon: string): void {
+  /**
+   * Disc Arena: throw a disc (or, with a power disc, a fast, triple, splitting or freezing throw). In third person along
+   * `toward`, the way a round goes (aimOf): from the eye to what the crosshair is on; a triple throw fans out about it.
+   */
+  private throwDisc(shooter: Combatant, spec: ProjectileSpec, weapon: string, toward: Vec3): void {
     const power = shooter.discPower ?? null;
     const eye = this.eyeOf(shooter);
+    const { yaw, pitch } = shooter.thirdPerson ? lookAngles(eye, add(eye, toward)) : shooter;
     discThrows(spec, power?.kind ?? null).forEach((t, i) => {
-      const aim = viewDirection(shooter.yaw + t.yaw, shooter.pitch);
+      const aim = viewDirection(yaw + t.yaw, pitch);
       this.projectiles.push({ id: this.nextProjectileId++, owner: shooter.slot, by: shooter, side: shooter.faction, spec: t.spec, weapon, pos: add(eye, scale(aim, 0.5)), vel: scale(aim, t.spec.speed), ticksLeft: Math.round(t.spec.fuseSeconds * TICK_RATE), age: 0, muzzle: true, ...(i > 0 ? { extra: true } : {}) });
     });
     if (power && --power.shots <= 0) shooter.discPower = undefined;
@@ -6800,12 +6804,25 @@ export class Match {
     this.projectiles.push({ id: this.nextProjectileId++, owner: src.owner, by: src.by, side: src.side, spec, weapon, pos, vel, ticksLeft: Math.round(spec.fuseSeconds * TICK_RATE), age: OWNER_GRACE_TICKS });
   }
 
-  /** Laser-guided rockets turn toward whatever their shooter is aiming at. */
+  /**
+   * Laser-guided rockets turn toward whatever their shooter's crosshair is on. From the eye, where they left it, the world
+   * behind an enemy is enough: the way there goes through them. From a third-person camera it would pass beside them, so
+   * there the enemy counts too.
+   */
   private guide(p: Projectile, owner: Combatant, turnRate: number): void {
     const eye = this.eyeOf(owner);
     const look = viewDirection(owner.yaw, owner.pitch);
-    const hit = this.physics.raycastWorld(eye, look, 300);
-    const target = add(eye, scale(look, hit ?? 300));
+    let from = this.sightOf(owner);
+    let far = this.physics.raycastWorld(from, look, 300) ?? 300;
+    if (owner.thirdPerson && !owner.mount) {
+      for (const t of this.targetsFor(owner, 0, true)) far = Math.min(far, rayTarget(from, look, t, far) ?? far);
+      // Beside or behind you, where only the camera sees it (a post you pass): along your own view, as a round goes (thirdPersonAim).
+      if (dot(sub(from, eye), look) + far < 0.5) {
+        from = eye;
+        far = this.physics.raycastWorld(eye, look, 300) ?? 300;
+      }
+    }
+    const target = add(from, scale(look, far));
     const to = sub(target, p.pos);
     const d = hypot(to.x, to.y, to.z);
     if (d < 0.5) return;

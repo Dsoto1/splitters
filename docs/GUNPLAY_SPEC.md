@@ -1511,7 +1511,9 @@ As built (2026-12-24): in third person aim assist works about the crosshair's ow
 shoulder and nearer beside a wall, where the picture is drawn from (`sim/thirdPerson.ts`), with first person's cone,
 strengths and range. It never turns you toward someone your rounds can't reach from the eye, or someone a corner hides
 from the camera (`session.ts` `aimAssist`). A ping, and an order to your squad, mark what the crosshair is on along the
-same line (`Match.aimAt`), also over low cover your rounds would meet.
+same line (`Match.aimAt`), also over low cover your rounds would meet. A Disc Arena disc leaves the eye the way a round
+does, toward what the crosshair is on, a triple throw fanning out about it (`throwDisc`); the guided rocket steers for
+what the crosshair is on, an enemy or the world (`guide`).
 
 ---
 
