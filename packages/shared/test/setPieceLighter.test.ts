@@ -119,8 +119,11 @@ for (const [piece, { parts, rooms, walls }] of Object.entries(PIECES)) {
       expect(before.entities.length - after.entities.length).toBe(rooms * 2 + walls);
       // Every part from before stands at its number, and the new ones come after them.
       const def = library.pieces.get(piece)!;
-      const added = def.parts.slice(parts);
-      expect(added.map((p) => (p.kind === 'prop' ? `${p.model} or ${p.mirrorModel}` : p.kind === 'tile' ? p.tile : p.kind)).filter((k) => k !== 'kit.room.cadet or kit.room.cadet_mirrored' && k !== 'core.room_pair')).toEqual([]);
+      const lighter = def.parts.map((p) => (p.kind === 'prop' ? p.model === 'kit.room.cadet' && p.mirrorModel === 'kit.room.cadet_mirrored' : p.kind === 'tile' && p.tile === 'core.room_pair'));
+      const added = lighter.filter(Boolean).length;
+      expect(added).toBeGreaterThan(0);
+      // (What a later choice brings stands behind those.)
+      expect(lighter.slice(parts, parts + added)).toEqual(Array(added).fill(true));
       for (const p of def.parts.slice(0, parts)) expect(p.kind === 'prop' ? p.model : p.kind === 'tile' ? p.tile : '').not.toMatch(/kit\.room\.cadet|core\.room_pair/);
       for (const o of def.options!) expect(['set', 'slim_room'], o.name).not.toContain(o.choices[0]!.value);
       const first = bay(piece, {});
