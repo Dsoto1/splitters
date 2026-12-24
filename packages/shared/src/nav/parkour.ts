@@ -1,18 +1,19 @@
-import { boxesRay } from '../map/geometry.ts';
+import { boxesRay, type WorldBox } from '../map/geometry.ts';
 import { hypot, type Vec3 } from '../math.ts';
 import { BUTTON_CROUCH, BUTTON_JUMP, BUTTON_SPRINT, stepMovement, type MoveEnv, type MoveState } from '../sim/movement.ts';
 import { PLAYER, TICK_DT } from '../sim/constants.ts';
 import { MANTLE } from '../sim/moves.ts';
 import type { PhysicsWorld } from '../sim/physics.ts';
 import type { OBox } from '../sim/scenarioDefs.ts';
-import { components, disabled, edgesOf, fallsFrom, mainOf, polyShapes, reachSet, reverseOf, type FallOptions } from './audit.ts';
+import { components, disabled, edgesOf, fallsFrom, mainOf, polyShapes, reachSet, reverseOf, trapExits, type FallOptions, type NavFall } from './audit.ts';
 import type { NavGraph, NavWorld } from './index.ts';
 
 /**
  * Parkour links (BOT_AI_PLAN.md Phase C item 1; docs/BOTS.md, "Parkour"): the moves a player makes off the walkable
  * ground, as one-way navmesh links bots route over, generated at load from the level's geometry and each one checked
  * by playing it through the real movement code (sim/movement.ts stepMovement) with the inputs a bot gives (`parkourInput`):
- * - **drop**: walking off a ledge onto ground below (no more than a fall that doesn't hurt);
+ * - **drop**: walking off a ledge onto ground below (no more than a fall that doesn't hurt); over a parapet and down
+ *   behind it where a roof has no other way off (`overDrops`);
  * - **gap**: a running jump across a gap onto ground about as high or lower;
  * - **up**: a jump up onto a ledge within reach (legs tucked up in the air, as players do, for the higher ones), up to
  *   the mantle's reach (sim/moves.ts MANTLE: the jump at the wall climbs it, as a player's does).
@@ -35,7 +36,7 @@ export interface ParkourLink {
   end: Vec3;
   /** The way it faces and runs (yaw, as stepMovement reads it). */
   yaw: number;
-  /** How far past the start (m, along the way it runs) it jumps; -1: no jump (a drop). */
+  /** How far past the start (m, along the way it runs) it jumps; -1: no jump (a drop; with one, over a parapet: overDrops). */
   takeoff: number;
   sprint: boolean;
   /** Crouch in the air after the jump (the legs tuck up: a higher ledge). */
@@ -77,17 +78,44 @@ const BODIES = [
 const LAND_REACH = 4;
 /** Ticks a move may take, from the start to standing at the end. */
 const MAX_TICKS = 100;
+/** Over a parapet and down: with the climb and a deeper fall. */
+const OVER_TICKS = 240;
+/**
+ * How far before a parapet (m, the body's middle to the wall) the jump goes that climbs or hops it: as soon as it is in
+ * the mantle's reach. (A body that jumps up against the wall can catch on the underside of a top that leans in, by a
+ * hair, and drop back: 1 try in 30 to 60 at brick, for a small body at a shop front every second one.)
+ */
+const overAt = (size: number): number => (PLAYER.radius + MANTLE.ahead) * size - 0.05;
+/** Heights (m) a parapet is looked for at: some lean in further up. */
+const OVER_HEIGHTS = [0.35, 0.75, 1.2] as const;
+/** This much over where it set off (m), a body on its way over a parapet stands on top of it; this much under it, it's down behind it. */
+const OVER_TOP = 0.3;
+/** This far past the link's end (m), a body in the air behind a parapet lets go: clear of the wall, whatever its size. */
+const OVER_PAST = 0.5;
 
-/** What a bot presses on a parkour link (and what the build plays each one through with): run its way, jump at the takeoff, tuck in the air. */
-export function parkourInput(link: ParkourLink, pos: Vec3, grounded: boolean, jumped: boolean): { yaw: number; buttons: number; jump: boolean } {
-  const dx = Math.sin(link.yaw);
-  const dz = Math.cos(link.yaw);
-  const along = (pos.x - link.start.x) * dx + (pos.z - link.start.z) * dz;
-  const jump = link.takeoff >= 0 && !jumped && grounded && along >= link.takeoff;
+/**
+ * What a bot presses on a parkour link (and what the build plays each one through with): run its way, jump at the
+ * takeoff, tuck in the air. Over a parapet (overDrops) a body of any `size` jumps as soon as its arms reach the wall, and
+ * again if it dropped back before it; behind it, past the link's end, it lets go (`forward` 0) and comes down there (the
+ * fall is deep enough for its canopy, which carried it on for 9 m).
+ */
+export function parkourInput(link: ParkourLink, pos: Vec3, grounded: boolean, jumped: boolean, size = 1): { yaw: number; buttons: number; jump: boolean; forward: 0 | 1 } {
+  const along = parkourAlong(link, pos);
+  const over = overParapet(link);
+  const jump = link.takeoff >= 0 && grounded && along >= link.takeoff - (over ? overAt(size) - overAt(1) : 0) && (!jumped || (over && Math.abs(pos.y - link.start.y) < OVER_TOP));
   let buttons = link.sprint ? BUTTON_SPRINT : 0;
   if (jump) buttons |= BUTTON_JUMP;
   else if (jumped && !grounded && link.tuck) buttons = BUTTON_CROUCH;
-  return { yaw: link.yaw, buttons, jump };
+  const past = over && jumped && !grounded && along > hypot(link.end.x - link.start.x, link.end.z - link.start.z) + OVER_PAST;
+  return { yaw: link.yaw, buttons, jump, forward: past ? 0 : 1 };
+}
+
+/** A drop with a takeoff: over a roof's parapet and down behind it (overDrops). */
+const overParapet = (link: ParkourLink): boolean => link.kind === 'drop' && link.takeoff >= 0;
+
+/** Whether a body that jumped for `link` isn't down behind the parapet the link leads over yet (overDrops): on top of it, or back on the roof before it. On it goes. */
+export function stillOver(link: ParkourLink, pos: Vec3): boolean {
+  return overParapet(link) && pos.y > link.start.y - OVER_TOP;
 }
 
 /** How far along the link's way (m) `pos` is past its start. */
@@ -286,11 +314,12 @@ function playThrough(physics: PhysicsWorld, collider: Parameters<typeof stepMove
   let jumped = false;
   let left = false;
   const lowest = Math.min(link.end.y, link.start.y) - 1;
-  for (let t = 0; t < MAX_TICKS; t++) {
-    const c = parkourInput(link, s.pos, s.grounded, jumped);
+  const ticks = overParapet(link) ? OVER_TICKS : MAX_TICKS;
+  for (let t = 0; t < ticks; t++) {
+    const c = parkourInput(link, s.pos, s.grounded, jumped, body.scale);
     if (c.jump) jumped = true;
     parkourStats.ticks++;
-    s = stepMovement(physics, collider, s, { seq: t, forward: 1, right: 0, yaw: c.yaw, pitch: 0, buttons: c.buttons }, body.speed, TICK_DT, 1, env);
+    s = stepMovement(physics, collider, s, { seq: t, forward: c.forward, right: 0, yaw: c.yaw, pitch: 0, buttons: c.buttons }, body.speed, TICK_DT, 1, env);
     // (Off the edge: well below where it set off from, not a grounded flag flickering over a seam.)
     if (!s.grounded && s.pos.y < from - 0.4) left = true;
     if ((jumped || left) && s.pos.y < lowest) return false;
@@ -299,12 +328,44 @@ function playThrough(physics: PhysicsWorld, collider: Parameters<typeof stepMove
       const d = hypot(s.pos.x - link.end.x, s.pos.z - link.end.z);
       return d < 0.9 || (d < LAND_REACH && physics.lineOfSight({ x: s.pos.x, y: s.pos.y + 0.5, z: s.pos.z }, { x: link.end.x, y: link.end.y + 0.5, z: link.end.z }));
     }
+    if (jumped && s.grounded && stillOver(link, s.pos)) continue;
     // Still on the ground long after it should have gone (up against a wall): no good.
     if (!jumped && !left && t > 60) return false;
     // Landed somewhere else after the jump or the fall (short, or on something on the way): no good.
     if (s.grounded && (jumped || left) && t > 4) return false;
   }
   return false;
+}
+
+/**
+ * Ways down off roofs that their parapet shuts in (map/parapets.ts, WorldBox.thick): from a patch of navmesh nothing else
+ * leads off (`links`: all the others), over the parapet and down behind it as a player gets over it, a jump at the wall
+ * that takes hold of its top (MANTLE) or hops a low ledge. The falls are found and picked as trapExits does off an open
+ * edge, as if the parapet weren't there, then `play`ed through with it (a rebuild in the match goes without the playing).
+ */
+export function overDrops(nav: NavWorld, physics: PhysicsWorld, opts: FallOptions, gravity: number, links: readonly { start: Vec3; end: Vec3 }[], spawns: readonly Vec3[], play: boolean): ParkourLink[] {
+  const past = (b: WorldBox): boolean => b.thick !== undefined;
+  const out: ParkourLink[] = [];
+  const collider = play ? physics.createPlayerCollider() : null;
+  const failed: Vec3[] = [];
+  const over = (f: NavFall): boolean => {
+    if (failed.some((p) => hypot(p.x - f.at.x, p.z - f.at.z) < FAILED_SPACING && Math.abs(p.y - f.at.y) < 1)) return false;
+    const yaw = Math.atan2(f.land.x - f.at.x, f.land.z - f.at.z);
+    const wall = Math.min(...OVER_HEIGHTS.map((h) => physics.moveRay({ x: f.at.x, y: f.at.y + h, z: f.at.z }, { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) }, 3) ?? Infinity));
+    const link: ParkourLink = { kind: 'drop', start: { ...f.at }, end: { ...f.land }, yaw, takeoff: Math.max(0, wall - overAt(1)), sprint: false, tuck: false };
+    if (wall === Infinity || (collider && !BODIES.every((body, i) => playThrough(physics, collider, link, body, gravity, [0, -0.2, 0.2][i]!)))) {
+      failed.push(f.at);
+      return false;
+    }
+    out.push(link);
+    return true;
+  };
+  try {
+    trapExits(nav, physics, spawns, links, { ...opts, past }, over);
+  } finally {
+    if (collider) physics.removeCollider(collider);
+  }
+  return out;
 }
 
 /**

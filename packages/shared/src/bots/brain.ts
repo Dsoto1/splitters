@@ -4,7 +4,7 @@ import { botBand, fireReach, ttkEdge } from './weaponBands.ts';
 import { angleDelta, clamp, createRng, distance, horizontalDistance, lookAngles, type Vec3, hypot } from '../math.ts';
 import { TALL_SIZE, type NavWorld } from '../nav/index.ts';
 import type { Corridor } from '../nav/corridors.ts';
-import { parkourAlong, parkourInput, type ParkourKind, type ParkourLink } from '../nav/parkour.ts';
+import { parkourAlong, parkourInput, stillOver, type ParkourKind, type ParkourLink } from '../nav/parkour.ts';
 import { LIFT_FLAG, PLAYER, SPRINT, STANCES, TICK_DT, TICK_RATE, stanceFor, type Locomotion, type Stance } from '../sim/constants.ts';
 import { PICKUP_RADIUS, type ItemDefinition, type ItemEffect } from '../sim/items.ts';
 import { MATCH_PLAY } from '../content/matchPlay.generated.ts';
@@ -3939,7 +3939,7 @@ export class BotBrain {
     const pk = this.link && (moveYaw !== null || this.link.jumped >= 0 || this.link.left >= 0) ? this.parkourMove(view) : null;
     if (pk) {
       this.yaw = pk.yaw;
-      forward = pk.wait ? 0 : 1;
+      forward = pk.wait ? 0 : pk.forward;
       right = 0;
       this.moveX = Math.sin(pk.yaw) * forward;
       this.moveZ = Math.cos(pk.yaw) * forward;
@@ -7711,7 +7711,7 @@ export class BotBrain {
    * its way and running (sprinting for a gap), jumping at its takeoff, tucking the legs up in the air for a high ledge.
    * Null when it isn't on one now (still on its way to the link's start, wandered off it, or done: landed).
    */
-  private parkourMove(view: BotWorldView): { yaw: number; buttons: number; wait: boolean } | null {
+  private parkourMove(view: BotWorldView): { yaw: number; buttons: number; forward: 0 | 1; wait: boolean } | null {
     const k = this.link!;
     const me = view.self;
     const l = k.l;
@@ -7720,8 +7720,8 @@ export class BotBrain {
     if (k.left < 0 && k.on && !grounded && me.pos.y < l.start.y - 0.4) k.left = tick;
     const off = k.jumped >= 0 ? k.jumped : k.left;
     if (off >= 0) {
-      // Down again: done.
-      if (grounded && tick - off > 3) {
+      // Down again: done. (On a parapet it climbs over, or dropped back before it: on, over it.)
+      if (grounded && tick - off > 3 && !stillOver(l, me.pos)) {
         // (Down by its end: made; anywhere else, missed: short, or knocked off it. Where both ends are as high, the near
         // side is by its end too: past the middle, then.)
         const past = Math.abs(l.end.y - l.start.y) >= 0.8 || parkourAlong(l, me.pos) > horizontalDistance(l.start, l.end) / 2;
@@ -7734,8 +7734,12 @@ export class BotBrain {
         this.link = null;
         return null;
       }
-      // (In the air for ever: knocked about, under a canopy; let it go.)
+      // (In the air for ever: knocked about, under a canopy; let it go. Still not over the parapet: missed.)
       if (tick - off > TICK_RATE * 4) {
+        if (stillOver(l, me.pos)) {
+          this.parkourMissed++;
+          view.nav.linkFailed(l, false);
+        }
         this.link = null;
         return null;
       }
@@ -7772,11 +7776,11 @@ export class BotBrain {
         return null;
       }
       // A running jump wants a sprint: out of breath, it waits at the start for its stamina.
-      if (l.sprint && me.winded) return { yaw: l.yaw, buttons: 0, wait: true };
+      if (l.sprint && me.winded) return { yaw: l.yaw, buttons: 0, forward: 0, wait: true };
     }
-    const c = parkourInput(l, me.pos, grounded, k.jumped >= 0);
-    if (c.jump) k.jumped = tick;
-    return { yaw: c.yaw, buttons: c.buttons, wait: false };
+    const c = parkourInput(l, me.pos, grounded, k.jumped >= 0, me.size ?? 1);
+    if (c.jump && k.jumped < 0) k.jumped = tick;
+    return { yaw: c.yaw, buttons: c.buttons, forward: c.forward, wait: false };
   }
 
   /**
