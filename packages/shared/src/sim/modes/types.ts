@@ -40,6 +40,8 @@ export interface ModeHost {
   deadly?(p: Vec3): boolean;
   /** A walkable route between two points (navmesh), or null. */
   path(a: Vec3, b: Vec3): Vec3[] | null;
+  /** The place to stand nearest `p` (navmesh), at most `reach` metres off; null: none. */
+  floorNear(p: Vec3, reach: number): Vec3 | null;
   /** A big explosion (Bomb mode), credited to `by`. */
   explode(at: Vec3, radius: number, damage: number, by: Combatant | null): void;
   /** The match's collision world (Fort Wars adds and removes pieces in it). */

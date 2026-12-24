@@ -44,10 +44,18 @@ export function mapSheet(host: () => HTMLElement, over: HTMLElement, gone: Abort
   };
   return {
     open(at) {
-      if (sheet || !now) return;
+      // (By whether it is open now: the browser says that one shut only with the next picture it draws, a slow computer's press may
+      // come before. What is said of the one before then is none of the new one's.)
+      if (sheet?.open || !now) return;
+      sheet?.remove();
       fill();
       addEventListener('resize', place, { signal: gone });
-      sheet = openWindow({ id: 'map-about', cls: 'd-sheet', label: `About ${now.p.map.metadata.name}`, host: host(), closed: () => (removeEventListener('resize', place), (sheet = null)) }, box);
+      const own: HTMLDialogElement = openWindow({ id: 'map-about', cls: 'd-sheet', label: `About ${now.p.map.metadata.name}`, host: host(), closed: () => {
+        if (sheet !== own) return;
+        removeEventListener('resize', place);
+        sheet = null;
+      } }, box);
+      sheet = own;
       place();
       // (Not on the first thing in it: Enter twice would edit a copy, or report the map.)
       document.getElementById('map-about-close')?.focus({ preventScroll: true });
