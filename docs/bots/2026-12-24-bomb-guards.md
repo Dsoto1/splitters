@@ -93,6 +93,22 @@ limits hold.**
 7.2 % of the time). Judged alone, the 32 matches are over one limit, "frozen" 2.02 % against 2.00 % (main's own 32: 1.7 %); that limit
 is set for all 368 matches together, where it stands at 1.2 % on both sides.
 
+## Guards at their posts, or bots that are stuck
+The scorecard's rows keep each bot's idle seconds by reason, so its JSON is enough: `idlewhy.mts` beside this page, called
+`node --experimental-transform-types idlewhy.mts <rows.json>[+<more>…] [<the other side's>]`. The ten Hostage matches, share of
+the time alive:
+
+| | main | branch |
+|---|---|---|
+| idle out of a fight | 12.24 % | 15.29 % |
+| keeping watch at a post (`station`) | 4.86 % | 7.15 % |
+| at a lookout (`post`) | 2.27 % | 2.33 % |
+| stuck, all kinds | 3.66 % | 4.15 % |
+| "frozen" | 1.87 % | 2.68 % |
+
+"Frozen" is not a reason: it is any idle second out of a fight in which the view hardly turned, so a guard looking one way
+counts as well.
+
 ## Run it again
 From the repository's root, with the worktree's full path:
 `node --experimental-transform-types docs/bots/2026-12-24-bomb-guards/bombcount.ts <worktree> all 1,2,3` (`ARM=P` adds
