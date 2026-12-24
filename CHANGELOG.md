@@ -13,6 +13,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: with "Your team" on the second team or on Random, players at one screen could start against each other. They start together now, as long as their side has room.
 - Fixed: in Match Setup a press on the map's "i", its fit sign or Filter did nothing right after that window had been shut, on a slow computer.
 - Fixed: a controller that shut Change Mode and opened it again at once, on a slow computer, steered the page beneath it.
+- Fixed: bots no longer jam on the stairs of lighthouses, watch towers and outside stairs, trying to jump down through the flight below them.
 - Fixed: bots no longer walk into the void after hopping over the jump pad they meant to take.
 - Fixed: bots taking cover behind a parked vehicle walk round it, instead of pushing against its other side.
 - A parked, empty Troop Buggy stays where it was left: on a gentle slope it used to slide away sideways for as long as the match ran.
