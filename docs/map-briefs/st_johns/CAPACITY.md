@@ -16,11 +16,12 @@ hidden anywhere**:
 | Solid blocks | 3,074 | 2,995 | **3,100** | 2,815 | 2,801 | 2,743 | **2,743** | 3,000 | 257 |
 | Props | 1,464 | 1,494 | 1,498 | 1,258 | 1,267 | 1,314 | **1,465** | 1,500 | 35 |
 | Kinds of prop | 120 | 120 | 118 | 119 | 117 | 118 | **118** | 120 | 2 |
-| Lights | 171 | 191 | 209 | 209 | 215 | 215 | **215** | 256 | 41 |
+| Lights | 171 | 191 | 210 | 210 | 216 | 216 | **216** | 256 | 40 |
 | Draws, MapMaker's estimate | 131 | 131 | 129 | 130 | 128 | 129 | **129** | 136 | 7 |
-| Size of the file | 545 KB | 631 KB | 774 KB | 775 KB | 793 KB | 794 KB | **833 KB** | 3 MB | |
+| Size of the file | 545 KB | 631 KB | 775 KB | 776 KB | 794 KB | 795 KB | **833 KB** | 3 MB | |
 
-(The last column's list, 151 pieces of furniture of kinds the campus already uses, follows with its pictures.)
+(The last column's list is `draft-front-rooms.json`: 151 pieces of furniture, all of kinds the campus already uses; `OLD_BUILDINGS.md`
+shows the rooms.)
 
 So everything drafted so far fits together under today's limits, with room left for the other halls. The first buildings alone
 don't fit: they need the lighter cadet rooms before them or in the same landing. DeVarne alone doesn't fit either (1,541 props,
@@ -31,6 +32,7 @@ don't fit: they need the lighter cadet rooms before them or in the same landing.
 | `draft-capacity.json` (`SEED=61`) | 32 | the dorm copies in Aldergrove, Wexcombe and Harlan Pryce take the furniture of a room as one piece |
 | `draft-room-pair.json` (`SEED=101`) | 30 | the same copies take the walls between two rooms as part of the floor's tile. **It can be left out by itself**; the finished map then holds 3,068 solid blocks instead of 2,743 (section 3) |
 | `draft-devarne-rooms.json` (`SEED=71`) | 18 | DeVarne's 14 hall bays in one change: thirteen rooms furnished for their work, paintings in six halls' frames, its cadet rooms in their lighter pieces. The last four steps are the tile's, and can be left out like the list above |
+| `draft-front-rooms.json` (`SEED=91`) | 166 | the rooms of the map's first buildings, each equipped for what it is |
 
 The pieces come as a patch for lane A's reading (section 6).
 
@@ -157,7 +159,7 @@ Said plainly:
 
 ## 5. How much the next halls need
 
-Rough lines, for the order of the work; 257 blocks, 35 props, 2 kinds and 41 lights are free with everything above in place, the first
+Rough lines, for the order of the work; 257 blocks, 35 props, 2 kinds and 40 lights are free with everything above in place, the first
 buildings' furniture included. The four lines below need 22 props more together, so all of it fits, with 13 left:
 
 | Hall | Blocks | Props | Kinds | Lights |

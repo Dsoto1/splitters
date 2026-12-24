@@ -15,8 +15,9 @@ Game pictures, today on the left, the draft on the right, the same camera and th
 ## What it is
 
 Nine buildings and a belfry made with MapMaker's own Build tool, at the old ones' places and in their footprints. **No new
-piece, no new model, no map format number.** One list, `draft-old-buildings.json` (559 steps, `SEED=31`), run on the map as it will be with
-the new chapel on it: it takes the old boxes and their things away, builds the new ones and furnishes them.
+piece, no new model, no map format number.** Two lists: `draft-old-buildings.json` (575 steps, `SEED=31`), run on the map as it will be
+with the new chapel on it, takes the old boxes and their things away and builds the new ones, with a first piece or two of furniture in
+each; `draft-front-rooms.json` (166 steps, `SEED=91`), run after the lists of `CAPACITY.md`, equips every room for what it is.
 
 **By themselves these buildings don't fit.** They bring 105 solid blocks more than they free, so the map with the chapel and them
 has 3,100, a hundred over its limit. The room comes from lighter cadet rooms in the halls, with nothing taken away
@@ -27,9 +28,9 @@ what a bullet through it does (the held list A8), and seven of the 13 blocks can
 | Building | Was | Now | Blocks that go / come |
 |---|---|---|---|
 | **The old red church** and its belfry (x 92 to 132, z −68 to −52) | painted boxes; inside, shop counters for pews, gravestones and a spruce standing on the floor | red boards with white corners, a slate roof on open trusses, pews, altar and lectern, a stained window over the altar, a rose window over the door, lanterns; a belfry with a bell; headstones and two angels in the churchyard | 114 / 85 |
-| **Six houses:** the farmhouse, the brick house, the cottage, the gable house and the long house on the north street, the rectory below the church | closed boxes without a door or a window | whitewash, red brick, blue boards, old brick, green boards, cream boards; porches, chimneys, painted front doors, sash windows; a few pieces of furniture in each; the long house has a garage | 36 / 302 |
-| **The health centre** (x −60 to −32, z −148 to −128) | grey boxes, a flat roof, a couch and a media cabinet inside | fieldstone, slate gables, white tiles, two ward beds, a front desk, a green cross over each main door | 85 / 56 |
-| **The hall** (x −96 to −72, z −144 to −112) | grey boxes and a solid tower, five beds and shop shelves inside | fieldstone with battlements to the street, a tower one can enter, a lounge, a snack counter, mess tables, a white ceiling, a dark roof | 177 / 74 |
+| **Six houses:** the farmhouse, the brick house, the cottage, the gable house and the long house on the north street, the rectory below the church | closed boxes without a door or a window | whitewash, red brick, blue boards, old brick, green boards, cream boards; porches, chimneys, painted front doors, sash windows; every room furnished (see "The rooms"); the long house has a garage | 36 / 302 |
+| **The health centre** (x −60 to −32, z −148 to −128) | grey boxes, a flat roof, a couch and a media cabinet inside | fieldstone, slate gables, white tiles, a waiting room, a ward and a doctor's room, a green cross over each main door | 85 / 56 |
+| **The hall** (x −96 to −72, z −144 to −112) | grey boxes and a solid tower, five beds and shop shelves inside | fieldstone with battlements to the street, a tower one can enter, a lounge, a snack counter, a dining room, a white ceiling, a dark roof | 177 / 74 |
 
 **Whose pieces.** Eight kinds that are neither ours nor allowed any longer leave this map for good: three shapes of gravestone,
 the obelisk, the altar, a couch, a round table and a bed. Four more kinds of our own stand nowhere else on it and go too (a
@@ -39,6 +40,29 @@ the content provenance: the ward bed and the bench in the health centre.
 
 **Which house is the health centre:** the stone house between the hall and the tennis courts, x −60 to −33. If the owner meant
 another one, it is one list less and one list more.
+
+## The rooms
+
+The owner's decision of 24 December: every room one can walk into must look equipped for its purpose, with clear paths. The approved
+draft had a piece or two in each room; the second list adds 151, **all of kinds the campus already uses**, so no kind of prop, no block
+and no lamp more. Together with the draft's own pieces:
+
+| Building | Rooms | What stands in them |
+|---|---|---|
+| Farmhouse | kitchen and dining room, sitting room with a bed | stove, sink, fridge and cupboards along the wall, a long table; a hearth, sofa, armchair and books round a red rug, a double bed beside a blue one, paintings |
+| Brick house | sitting room and kitchen, a large bedroom upstairs | hearth, sofa and armchair on a red rug, a table with chairs on a blue one, stove, sink and fridge; upstairs two double beds, a desk, bookcases, paintings, a runner along the stair |
+| Cottage | kitchen and sitting room, bedroom | hearth with a small sofa on a blue rug, cupboard, stove and fridge, a round table with two chairs; a double bed, a desk, an armchair and books on a red rug |
+| Gable house | sitting room and kitchen, a large bedroom upstairs | hearth, sofa and armchair on a red rug, a kitchen with a small table; upstairs a double bed, a sofa and an armchair by the windows, bookcases, paintings, a runner |
+| Long house | kitchen and sitting room, garage | a kitchen with a table on a red rug, sofa and armchair on a blue one, books, paintings; the car, three shelves of boxes, a workbench |
+| Rectory | study, kitchen and bedroom | hearth, desk, globe and bookcases, a sofa and an armchair on a red rug; a kitchen along the wall, a table and a double bed on rugs |
+| Health centre | waiting room, ward, doctor's room | a double front desk with its filing cabinet, four benches, plants, a green runner; five beds with cupboards between them, the nurse's desk, a wash basin; a couch, a desk, a chair for visitors, shelves and a wash basin |
+| Hall | lounge, snack counter, dining room, tower | two leather sofas and two armchairs round a red rug and a round table, the library's bookcases under the officers' portraits, a wall map, trophies, the honours board, a piano; the counter, the drinks and three small tables; three long tables, a second trophy case, the flag; stacked chairs in the tower, which has a lamp of its own now |
+
+The low walls round the two open stairs are white boards now, not brick.
+
+**Clear paths.** All 36 openings still work both ways and every pickup stands free. All 1,888 ways are found; the furniture makes them
+0.04 m longer in the mean. One start's way to the small health pack in the hall's lounge is 9.9 m longer (its next is 2.7 m), three
+starts' ways to the quad bike beside the hall are 7 m shorter.
 
 ## Touches for play, each with its reason
 
@@ -54,18 +78,18 @@ another one, it is one list less and one list more.
 
 ## What it costs
 
-Counted on the finished map, the lists run one after the other on one copy, every partition standing (24 December). What follows
-after it, Harlan Pryce and DeVarne, is counted in `CAPACITY.md`:
+Counted on the finished map, the lists run one after the other on one copy, every partition standing (24 December); `CAPACITY.md` has
+each step by itself:
 
-| | Today | With the chapel | With these buildings | And the lighter cadet rooms | Limit |
-|---|---|---|---|---|---|
-| Solid blocks | 3,074 | 2,995 | **3,100** | **2,815** | 3,000 |
-| Props | 1,464 | 1,494 | **1,498** | **1,258** | 1,500 |
-| Kinds of props | 120 | 120 | **118** | **119** | 120 |
-| Draws, MapMaker's estimate | 131 | 131 | **129** | **130** | 136 |
-| Lights | 171 | 191 | **208** | **208** | 256 |
-| Tiles | 265 | 255 | **255** | **255** | 1,500 |
-| Size of the file | 545 KB | 631 KB | **774 KB** | **775 KB** | 3 MB |
+| | Today | With the chapel | With these buildings | And the lighter cadet rooms | And Harlan Pryce, DeVarne and these rooms furnished | Limit |
+|---|---|---|---|---|---|---|
+| Solid blocks | 3,074 | 2,995 | **3,100** | **2,815** | **2,743** | 3,000 |
+| Props | 1,464 | 1,494 | **1,498** | **1,258** | **1,465** | 1,500 |
+| Kinds of props | 120 | 120 | **118** | **119** | **118** | 120 |
+| Draws, MapMaker's estimate | 131 | 131 | **129** | **130** | **129** | 136 |
+| Lights | 171 | 191 | **210** | **210** | **216** | 256 |
+| Tiles | 265 | 255 | **255** | **255** | **250** | 1,500 |
+| Size of the file | 545 KB | 631 KB | **775 KB** | **776 KB** | **833 KB** | 3 MB |
 
 ### On a phone
 
@@ -141,4 +165,8 @@ nobody sees. Whoever arrives anywhere also has three seconds in which nobody can
   lane A.
 - A building's walls have one material inside and outside, so the brick houses are brick inside too. Also a wish.
 - Beside some beds and sofas a corner of the floor is too narrow for bots. Players can stand there; nobody can get stuck.
+- Where the lawn lies only 2 cm under a floor (in the cottage, at the church's pews), MapMaker takes a thing on the floor for one that
+  stands on the grass, and beds it 5 cm deeper: a rug vanished under the boards. The lists set the height of those things once more,
+  last. A wish to lane A: on a floor, the floor counts.
+- Two hearths reach 10 cm into the ceiling above them, unseen.
 - The post office and the tennis court are from the same first build. The owner didn't name them; they stay unless they ask.
