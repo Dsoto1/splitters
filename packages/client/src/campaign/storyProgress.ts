@@ -80,6 +80,31 @@ function adoptGuestCopy(sub: string, account: CampaignProgress): void {
   if (writeLocal(sub, merged)) writeLocal(null, null);
 }
 
+/**
+ * Who sends an account's Story wins: careerStats.ts, with the matches and their retries (SV14; it names itself here, as
+ * it already reads this file). Alone (no career on the page), one try.
+ */
+let sender: (sub: string) => Promise<void> = (sub) => sendStory(sub).then(() => undefined, () => undefined);
+export const setStorySender = (send: (sub: string) => Promise<void>): void => void (sender = send);
+
+/**
+ * This device's copy of `sub`'s Story onto the account when it holds something the account lacks (what counts as
+ * waiting: there is no list of its own, as wins join by union and going twice changes nothing). True: it was sent.
+ * Throws when the account can't be reached or refuses. The hub's answer is what this device then keeps, so a Story
+ * reset elsewhere meanwhile ends the old copy here too.
+ */
+export async function sendStory(sub: string): Promise<boolean> {
+  if (!hasAny(readLocal(sub))) return false;
+  const profile = await loadProfile();
+  if (currentAccount()?.sub !== sub) return false;
+  if (!profile) throw new Error('the account is out of reach');
+  const merged = settleProgress(mergeProgress(readLocal(sub), profile.campaign), CAMPAIGN).progress;
+  if (sameProgress(merged, profile.campaign)) return false;
+  const { campaign } = await saveProfile({ campaign: merged });
+  writeLocal(sub, settleProgress(mergeProgress(readLocal(sub), campaign), CAMPAIGN).progress);
+  return true;
+}
+
 /** Signed in: this device and the account brought in step (each gets what the other has). Best effort. */
 export async function syncStoryProgress(): Promise<void> {
   const who = currentAccount();
@@ -89,7 +114,7 @@ export async function syncStoryProgress(): Promise<void> {
   adoptGuestCopy(who.sub, profile.campaign);
   const merged = settleProgress(mergeProgress(readLocal(who.sub), profile.campaign), CAMPAIGN).progress;
   writeLocal(who.sub, merged);
-  if (!sameProgress(merged, profile.campaign)) await saveProfile({ campaign: merged }).catch(() => undefined);
+  if (!sameProgress(merged, profile.campaign)) await sender(who.sub);
 }
 
 /**
@@ -126,14 +151,14 @@ export async function resetStory(): Promise<void> {
 
 /**
  * The completion event: you won a Story match on `map` of sector (or convergence) `owner`. Saved on this device at
- * once and sent to your account when signed in; a stage already won changes nothing.
+ * once and sent to your account when signed in (now, or once it can be reached); a stage already won changes nothing.
  */
 export function recordStoryWin(owner: string, map: string): CampaignEvents {
   const { progress, events } = recordWin(myStoryProgress(), CAMPAIGN, owner, map);
   if (!events.completed.length) return events;
   const who = currentAccount();
   writeLocal(who?.sub ?? null, progress);
-  if (who) void saveProfile({ campaign: progress }).catch(() => undefined);
+  if (who) void sender(who.sub);
   return events;
 }
 
