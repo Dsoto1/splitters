@@ -24,7 +24,7 @@ each; `draft-front-rooms.json` (168 steps, `SEED=91`) equips every room for what
 has 3,123, a hundred and twenty over its limit; that room comes from lighter cadet rooms in the halls, with nothing taken away
 (`draft-capacity.json`, `draft-room-pair.json`). And the furnished rooms bring five kinds of prop the map doesn't have yet (plants, armchairs, cabinets,
 painted pictures, wall maps and flags), which would make 125 kinds of 120 (found 24 December, 13:50 UTC, when the lists were run in the order they would land in);
-that room comes from the last five old kinds of furniture in the halls, which give way to our own (`draft-old-pieces-out.json`). **So the five lists land together,
+that room comes from the last five old kinds of furniture in the halls, which give way to kinds the campus keeps, nearly all of them our own (`draft-old-pieces-out.json`). **So the five lists land together,
 in the order of `CAPACITY.md`, "In which order they land".** An earlier version of this page made
 the room by hiding 96 partitions that stand twice and 13 blocks "nobody can see". Both were wrong and are gone: a wall less changes
 what a bullet through it does (the held list A8), and seven of the 13 blocks can be seen after all.

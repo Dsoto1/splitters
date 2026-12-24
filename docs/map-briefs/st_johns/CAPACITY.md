@@ -26,7 +26,7 @@ step, every partition standing (A8 stays held) and nothing hidden anywhere**:
 | **1** | `draft-old-buildings.json` (602 steps, `SEED=31`) | the map's first buildings (`OLD_BUILDINGS.md`) |
 | | `draft-capacity.json` (32, `SEED=61`) | the dorm copies in Aldergrove, Wexcombe and Harlan Pryce take the furniture of a room as one piece |
 | | `draft-room-pair.json` (30, `SEED=101`) | the same copies take the walls between two rooms as part of the floor's tile. **It can be left out by itself:** this landing then stands at 3,123 blocks, so it is wanted here (section 3) |
-| | `draft-old-pieces-out.json` (48, `SEED=111`) | the last old plants, rugs, toilets, couches and armchairs from another pack give way to our own, in five halls: five kinds fewer |
+| | `draft-old-pieces-out.json` (48, `SEED=111`) | the last old plants, rugs, toilets, couches and armchairs from another pack leave five halls: the furniture for our own, the toilets for those of LowPolyAssets, which the campus has already; five kinds fewer ([sheet](../../verify/2026-12-24-front-rooms/15-old-pieces-out-high.jpg)) |
 | | `draft-front-rooms.json` (168, `SEED=91`) | the rooms of the first buildings, each equipped for what it is: 153 pieces of furniture |
 | **2** | `draft-chapel-layout.json` (146, `SEED=8`) | the chapel after the owner's playtest: pews one can walk between, the rear half as deep with its stair on the left ([page](../../verify/2026-12-24-chapel-layout/README.md)). It may as well come first: the same map either way |
 | **3** | `draft-pryce-hall.json` (31, `SEED=11`) | Harlan Pryce's new middle, its low wing, its windows (`HALL_PIECES.md`) |

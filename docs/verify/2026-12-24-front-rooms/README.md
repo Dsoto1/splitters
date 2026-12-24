@@ -37,6 +37,14 @@ The walls, windows, doors and lamps are those of the approved draft, except thes
 |---|---|
 | [14-church-inside.jpg](14-church-inside.jpg) | the old red church inside, as approved and as it is now: from the door, from the altar and between two rows on High, from the door on Low |
 
+**In the same landing the last old furniture leaves the halls.** The furnished rooms bring five kinds of prop the map doesn't have yet, and it stands at its limit of 120.
+So the last five old kinds of another pack go at the same time (`draft-old-pieces-out.json`, 48 steps): rugs, plants, a sofa and armchairs for our own, the toilets for those
+of LowPolyAssets, a pack the campus uses already.
+
+| Sheet | What it shows |
+|---|---|
+| [15-old-pieces-out-high.jpg](15-old-pieces-out-high.jpg) | the places, today and with the first landing: Aldergrove's entry, two lounges and a washroom, Harlan Pryce's old entrance hall, one of DeVarne's upper landings, the gym's and the pool's washrooms (High) |
+
 **The roof ends, before and after.** Under the white boards of the gables small notches stood open, dark on High and white on Low where the sun fell in:
 daylight, because the Build tool's roofs end in steps wider than their boards. Lane A closed them on 24 December (`wip/tools-batch`, `6e6dc73b6`): under
 each slope lies a lining of the wall's own material, two blocks a roof. The buildings stay as they were drawn, boards and courses included.
