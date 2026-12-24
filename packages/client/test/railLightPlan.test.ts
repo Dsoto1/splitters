@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RAIL, RAIL_CELLS, RailPlaces, beamAcross, beamAlong, beamAt, beamFrame, castGrid, nearGain, packGrid, seenAt, type RailCast, type V3 } from '../src/game/railLightPlan.ts';
+import { GUN, RAIL, RAIL_CELLS, RAIL_NUMBERS, RAIL_TEXELS, RailPlaces, SHEET_POINTS, beamAcross, beamAlong, beamAt, beamFrame, castGrid, nearGain, netFor, seenAt, sheetOf, type RailCast, type V3 } from '../src/game/railLightPlan.ts';
 
 /** A box between two corners, for rays. */
 type Box = readonly [V3, V3];
@@ -21,16 +21,16 @@ const rays = (boxes: readonly Box[]): RailCast => (o, d, max) => {
   return best <= max ? best : null;
 };
 const GROUND = box(-50, -1, -50, 50, 0, 50);
+/** A wall 3 m ahead with a doorway 1 m wide and 2.1 m high, and the next room's far wall at 7 m. */
+const DOORWAY = [GROUND, box(-20, 0, 3, -0.5, 4, 3.2), box(0.5, 0, 3, 20, 4, 3.2), box(-0.5, 2.1, 3, 0.5, 4, 3.2), box(-20, 0, 7, 20, 6, 7.2)];
 const beam = (o: V3, d: V3, boxes: readonly Box[]) => {
   const f = beamFrame(o, d);
   const cells = grid(f, boxes);
   return { f, cells, at: (x: number, y: number, z: number) => seenAt(f, cells, { x, y, z }) };
 };
-const grid = (f: ReturnType<typeof beamFrame>, boxes: readonly Box[]) => {
-  const met = new Float32Array(RAIL_CELLS);
-  castGrid(f, rays(boxes), met);
-  const cells = new Float32Array(RAIL_CELLS * 4);
-  packGrid(met, cells, 0);
+const grid = (f: ReturnType<typeof beamFrame>, boxes: readonly Box[], exact = false) => {
+  const cells = new Float32Array(RAIL_NUMBERS);
+  castGrid(f, rays(boxes), new Float32Array(RAIL_CELLS), cells, 0, exact);
   return cells;
 };
 
@@ -115,19 +115,138 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
     expect(at(-1.4, 1.4, 8)).toBe(1);
   });
 
-  it('the shader reads four rays at once: this one, right, up, both; the first is negative at an edge', () => {
+  it('light through a doorway has straight sides where they belong, wherever the gun is and looks', () => {
+    for (const x of [-0.9, -0.3, 0, 0.42, 1.1])
+      for (const yaw of [-0.31, -0.1, 0.02, 0.17, 0.33]) {
+        const o = { x, y: 1.4, z: 0.2 };
+        const { f, at } = beam(o, { x: Math.sin(yaw), y: 0.03, z: Math.cos(yaw) }, DOORWAY);
+        const inside = (px: number, py: number) => {
+          const d = { x: px - x, y: py - 1.4, z: 6.8 };
+          const z = d.x * f.d.x + d.y * f.d.y + d.z * f.d.z;
+          return Math.sqrt(d.x ** 2 + d.y ** 2 + d.z ** 2 - z * z) < z * Math.tan(RAIL.half) * 0.8;
+        };
+        // The doorway's sides on the far wall, seen from the gun: past the wall's near corner or its far one, whichever is in the way.
+        const past = (from: number, edge: number) => [3, 3.2].map((z) => from + ((edge - from) * 6.8) / (z - 0.2));
+        const left = Math.max(...past(x, -0.5));
+        const right = Math.min(...past(x, 0.5));
+        const top = Math.min(...past(1.4, 2.1));
+        for (const y of [0.4, 1.2, 2, 2.6]) {
+          for (const [px, lit] of [[left + 0.12, 1], [left - 0.12, 0], [right - 0.12, 1], [right + 0.12, 0]] as const) if (inside(px, y) && y < top - 0.1) expect(Math.abs(at(px, y, 7) - lit), `gun at ${x}, looking ${yaw}, wall at ${px.toFixed(2)}, ${y}`).toBeLessThan(0.1);
+        }
+      }
+  });
+
+  it('turning the gun moves no shadow: the rays keep their directions in the world', () => {
+    const room = [...DOORWAY, box(-0.1, 0, 5, 0.02, 3, 5.12), box(0.2, 0.7, 4.5, 1.4, 0.76, 5.4)];
+    const o = { x: 0.3, y: 1.45, z: 0 };
+    const spots: V3[] = [];
+    for (let x = -2.4; x <= 2.4; x += 0.11) for (let y = 0.1; y < 3; y += 0.13) spots.push({ x, y, z: 7 }, { x, y: 0, z: 3.4 + y });
+    let last: (number | null)[] | null = null;
+    let seen = 0;
+    for (let k = 0; k < 90; k++) {
+      const yaw = -0.4 + k * 0.009;
+      const pitch = -0.05 + 0.12 * Math.sin(k / 9);
+      const f = beamFrame(o, { x: Math.sin(yaw) * Math.cos(pitch), y: Math.sin(pitch), z: Math.cos(yaw) * Math.cos(pitch) });
+      const cells = grid(f, room);
+      const now: (number | null)[] = spots.map((p) => {
+        const d = { x: p.x - o.x, y: p.y - o.y, z: p.z - o.z };
+        const z = d.x * f.d.x + d.y * f.d.y + d.z * f.d.z;
+        return z > 0.1 && Math.sqrt(Math.max(0, d.x ** 2 + d.y ** 2 + d.z ** 2 - z * z)) < z * Math.tan(RAIL.half) * 0.75 ? seenAt(f, cells, p) : null;
+      });
+      if (last) now.forEach((v, i) => (v !== null && last![i] !== null ? (seen++, expect(Math.abs(v - last![i]!), `frame ${k}, ${JSON.stringify(spots[i])}`).toBeLessThan(0.02)) : undefined));
+      last = now;
+    }
+    expect(seen).toBeGreaterThan(5000);
+  });
+
+  it('a thing narrower than the rays are apart throws no shadow, so none comes and goes as you walk by', () => {
+    for (const wide of [0.05, 0.1, 0.16]) for (let x = -0.5; x <= 0.5; x += 0.02) {
+      const { at } = beam({ x, y: 1.4, z: 0 }, { x: 0, y: 0, z: 1 }, [GROUND, box(-wide / 2, 0, 3, wide / 2, 4, 3.02), box(-20, 0, 7, 20, 6, 7.2)]);
+      for (let px = -0.6; px <= 0.6; px += 0.1) for (const y of [1, 1.4, 2]) expect(at(px, y, 7), `${wide} m wide, gun at ${x.toFixed(2)}, wall at ${px.toFixed(1)}`).toBeGreaterThan(0.9);
+    }
+  });
+
+  it('looking steeply up or down the rays go with the gun; else their net stays put and only moves on by whole steps', () => {
+    const net = (yaw: number, pitch: number) => netFor(beamFrame({ x: 0, y: 0, z: 0 }, { x: Math.sin(yaw) * Math.cos(pitch), y: Math.sin(pitch), z: Math.cos(yaw) * Math.cos(pitch) }));
+    /** How far a number is from the nearest whole one and a half (twelve rays: the middle is between two). */
+    const offStep = (v: number) => Math.abs(v - 0.5 - Math.round(v - 0.5));
+    expect([net(1, 0.9).yaw, net(1, -0.9).yaw, net(0, Math.PI / 2).yaw]).toEqual([GUN, GUN, GUN]);
+    for (let k = 0; k < 200; k++) {
+      const yaw = -Math.PI + 0.0314 * k;
+      const n = net(yaw, 0.1 * Math.sin(k));
+      // Its rays: whole steps round the circle, and the middle no more than half a step from where the gun looks.
+      expect(offStep(n.yaw / n.turn)).toBeLessThan(1e-6);
+      expect(offStep((2 * Math.PI) / n.turn - 0.5)).toBeLessThan(1e-6);
+      expect(Math.abs(n.yaw - yaw)).toBeLessThanOrEqual(n.turn * 0.5 + 1e-9);
+      expect(offStep(n.rise / n.climb)).toBeLessThan(1e-6);
+    }
+  });
+
+  it('a square between four rays: their four numbers; at an edge what is on either side and the line between, the first number below nought', () => {
     const n = RAIL.grid;
-    const met = Float32Array.from({ length: RAIL_CELLS }, (_, i) => 0.1 + 0.001 * (i % n) + 0.002 * Math.floor(i / n));
-    const out = new Float32Array(8 + RAIL_CELLS * 4);
-    packGrid(met, out, 8);
-    const k = 8 + (2 * n + 3) * 4;
-    [met[2 * n + 3]!, met[2 * n + 4]!, met[3 * n + 3]!, met[3 * n + 4]!].forEach((v, i) => expect(out[k + i]).toBeCloseTo(v, 5));
-    // Something nearer over the right half.
-    for (let i = 0; i < RAIL_CELLS; i++) if (i % n >= 4) met[i] = 0.5;
-    packGrid(met, out, 8);
-    expect(out[k]).toBeLessThan(0);
-    expect(out[k + 4]).toBeGreaterThan(0);
-    expect(out[k - 4]).toBeGreaterThan(0);
+    const { f, cells } = beam({ x: 0, y: 1.4, z: 0 }, { x: 0, y: 0, z: 1 }, [box(-20, -5, 5, 20, 9, 5.2)]);
+    const net = netFor(f);
+    const k = (5 * n + 5) * RAIL_TEXELS * 4;
+    // A flat wall 5 m ahead: 1 / how far out along each heading.
+    for (const [i, dx] of [[0, -0.5], [1, 0.5], [2, -0.5], [3, 0.5]] as const) expect(cells[k + i]).toBeCloseTo(Math.cos(net.yaw + dx * net.turn) / 5, 2);
+    expect([...cells.slice(-4)].map((v) => +v.toFixed(5))).toEqual([net.yaw, net.rise, net.turn, net.climb].map((v) => +v.toFixed(5)));
+    // Something nearer over the right half: in that row only the square it begins in has an edge, upright, where its far corner is.
+    const half = beam({ x: 0, y: 1.4, z: 0 }, { x: 0, y: 0, z: 1 }, [box(0.03, -5, 3, 20, 9, 3.2), box(-20, -5, 5, 20, 9, 5.2)]).cells;
+    const row = Array.from({ length: n - 1 }, (_, x) => half[(5 * n + x) * RAIL_TEXELS * 4]!);
+    expect(row.map((v) => v < 0)).toEqual(row.map((_, x) => x === 5));
+    const [w, , , angle, w2, , , off] = half.slice(k, k + 8) as unknown as number[];
+    expect(-w!).toBeCloseTo(1 / 5, 2);
+    expect(w2!).toBeCloseTo(1 / 3, 2);
+    expect(Math.abs(angle!)).toBeCloseTo(Math.PI, 5);
+    expect(off).toBeCloseTo((Math.atan2(0.03, 3.2) - net.yaw) / net.turn + 0.5, 1);
+  });
+
+  it('for phones: pieces that lie on what the light meets, the two sides of a doorway\'s edge too', () => {
+    const f = beamFrame({ x: 0.2, y: 1.4, z: 0 }, { x: 0.1, y: -0.06, z: 1 });
+    const cast = rays(DOORWAY);
+    const pos = new Float32Array(SHEET_POINTS * 3);
+    const col = new Float32Array(SHEET_POINTS * 4).fill(1);
+    const index = new Uint16Array(SHEET_POINTS * 3);
+    const used = sheetOf(f, grid(f, DOORWAY, true), 0, 1, pos, col, index);
+    expect(used).toBeGreaterThan(300);
+    const p = (i: number): V3 => ({ x: pos[i * 3]! - f.o.x, y: pos[i * 3 + 1]! - f.o.y, z: pos[i * 3 + 2]! - f.o.z });
+    /** How far along `d` the sheet is, or null. */
+    const sheet = (d: V3): number | null => {
+      let best: number | null = null;
+      for (let i = 0; i < used; i += 3) {
+        const [a, b, c] = [p(index[i]!), p(index[i + 1]!), p(index[i + 2]!)];
+        const [e, g] = [{ x: b.x - a.x, y: b.y - a.y, z: b.z - a.z }, { x: c.x - a.x, y: c.y - a.y, z: c.z - a.z }];
+        const h = { x: d.y * g.z - d.z * g.y, y: d.z * g.x - d.x * g.z, z: d.x * g.y - d.y * g.x };
+        const det = e.x * h.x + e.y * h.y + e.z * h.z;
+        if (Math.abs(det) < 1e-12) continue;
+        const u = -(a.x * h.x + a.y * h.y + a.z * h.z) / det;
+        const q = { x: -(a.y * e.z - a.z * e.y), y: -(a.z * e.x - a.x * e.z), z: -(a.x * e.y - a.y * e.x) };
+        const v = (d.x * q.x + d.y * q.y + d.z * q.z) / det;
+        if (u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6) continue;
+        const t = (g.x * q.x + g.y * q.y + g.z * q.z) / det;
+        if (t > 0 && (best === null || t < best)) best = t;
+      }
+      return best;
+    };
+    let on = 0;
+    let all = 0;
+    for (let i = 0; i < 40; i++)
+      for (let j = 0; j < 40; j++) {
+        const [a, b] = [((i + 0.5) / 40 - 0.5) * 1.4 * Math.tan(RAIL.half), ((j + 0.5) / 40 - 0.5) * 1.4 * Math.tan(RAIL.half)];
+        const d = { x: f.d.x + a * f.r.x + b * f.u.x, y: f.d.y + a * f.r.y + b * f.u.y, z: f.d.z + a * f.r.z + b * f.u.z };
+        const l = Math.hypot(d.x, d.y, d.z);
+        const way = { x: d.x / l, y: d.y / l, z: d.z / l };
+        const true_ = cast(f.o, way, 40)!;
+        const got = sheet(way);
+        all++;
+        // (Where a floor meets a wall the piece goes straight from one to the other, a hand's breadth or two off the corner.)
+        if (got !== null && Math.abs(got - true_) < 0.08 * true_) on++;
+      }
+    expect(on / all).toBeGreaterThan(0.97);
+    // Bright in the middle, nothing outside the round beam.
+    let most = 0;
+    for (let i = 0; i < used; i++) most = Math.max(most, col[index[i]! * 4 + 3]!);
+    expect(most).toBeGreaterThan(0.5);
   });
 
   it('turning with the gun, what it lights changes little from one frame to the next', () => {

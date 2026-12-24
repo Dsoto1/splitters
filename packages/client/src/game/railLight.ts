@@ -15,7 +15,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { reduceFlashing } from './reduceFlashing.ts';
 import { loadGraphicsQuality } from './graphicsSettings.ts';
-import { EDGE_SLACK, RAIL, RAIL_BEAMS, RAIL_CELLS, RAIL_ROWS, RAIL_TAN, RailPlaces, SLACK, beamAcross, beamAlong, beamFrame, castGrid, nearGain, packGrid, type BeamFrame, type RailAsk, type RailCast, type V3 } from './railLightPlan.ts';
+import { CORNERS, EDGE_SLACK, GUN, RAIL, RAIL_BEAMS, RAIL_BLOCK, RAIL_CELLS, RAIL_NUMBERS, RAIL_ROWS, RAIL_TAN, ROUND, RailPlaces, SHEET_POINTS, SLACK, SOFT, beamFrame, castGrid, nearGain, sheetOf, type BeamFrame, type RailAsk, type RailCast, type V3 } from './railLightPlan.ts';
 
 /**
  * RAIL-LIGHT, a prototype (owner, 2026-12-24; railLightPlan.ts has the reasoning): a weapon's Rail Light lights what it
@@ -57,20 +57,27 @@ const g = (x: number): string => (Number.isInteger(x) ? `${x}.` : `${x}`);
 
 /** The shader's half of the plan: seenAt, beamAcross and beamAlong for a lamp whose radius is negative (-1 - its beam). */
 const railGlsl = (): string => `
-float railSeen(sampler2D table,int beam,vec2 at,float here){
-const int N=${RAIL.grid};vec2 c=clamp((at*.5+.5)*float(N)-.5,vec2(0.),vec2(float(N)-1.001));ivec2 i=ivec2(c);vec2 f=c-vec2(i);
-int k=beam*N*N+i.y*N+i.x;vec4 w=texelFetch(table,ivec2(k%5,textureSize(table,0).y-${RAIL_ROWS}+k/5),0);
-vec4 m=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y);
-if(w.x<0.){w.x=-w.x;return dot(step(w*${g(EDGE_SLACK)},vec4(here)),m);}
-float whole=dot(w,m);float slack=${g(SLACK[0])}+${g(SLACK[1])}*whole;
-return smoothstep(whole*(1.-2.*slack),whole*(1.-slack),here);}
+vec4 railCell(sampler2D table,int i){return texelFetch(table,ivec2(i%5,textureSize(table,0).y-${RAIL_ROWS}+i/5),0);}
+float railBehind(float w,float here){float whole=max(w,1e-4);float slack=${g(SLACK[0])}+${g(SLACK[1])}*whole;return smoothstep(whole*(1.-2.*slack),whole*(1.-slack),here);}
+float railSeen(sampler2D table,int beam,vec2 at,vec3 to,float z){
+const int N=${RAIL.grid};int base=beam*${RAIL_BLOCK};vec4 net=railCell(table,base+${RAIL_BLOCK - 1});float here=1./z;
+if(net.x<${g(GUN - 1)}){float away=length(to.xz);float s=sin(net.x);float c=cos(net.x);here=1./away;at=vec2(atan(to.x*c-to.z*s,to.x*s+to.z*c),to.y/away-net.y);}
+vec2 c=clamp(at/net.zw+${g((RAIL.grid - 1) / 2)},vec2(0.),vec2(float(N)-1.001));ivec2 i=ivec2(c);vec2 f=c-vec2(i);
+int k=base+(i.y*N+i.x)*2;vec4 w=railCell(table,k);vec4 m=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y);
+if(w.x>=0.){return railBehind(dot(w,m),here);}
+vec4 v=railCell(table,k+1);
+if(v.w>=${CORNERS.toExponential(1)}){w.x=-w.x;return dot(step(w*${g(EDGE_SLACK)},vec4(here)),m);}
+float side;
+if(abs(v.w)>=${g(ROUND)}){float q=min(sign(w.w)*(f.x-abs(w.w)+2.),sign(v.w)*(f.y-abs(v.w)/${g(ROUND)}+2.));side=(w.w<0.&&v.w<0.)?q:-q;}
+else{side=cos(w.w)*f.x+sin(w.w)*f.y+v.w;}
+return mix(railBehind(v.x+v.y*f.x+v.z*f.y,here),railBehind(-w.x+w.y*f.x+w.z*f.y,here),smoothstep(-${g(SOFT)},${g(SOFT)},side));}
 ClusteredLight railLit(sampler2D table,ClusteredLight l,vec3 p){
 if(l.vLightSpecular.a>=0.){return l;}
 int beam=int(-l.vLightSpecular.a)-1;vec3 d=l.vLightDirection.xyz;vec3 to=p-l.vLightData.xyz;float z=dot(to,d);float lit=0.;
 if(z>.05&&z<${g(RAIL.reach)}){vec3 r=normalize(cross(abs(d.y)>.99?vec3(1.,0.,0.):vec3(0.,1.,0.),d));vec3 u=cross(d,r);
 vec2 at=vec2(dot(to,r),dot(to,u))/(z*${g(RAIL_TAN)});float q=length(at);
 if(q<1.){float far=max(0.,1.-pow(z/${g(RAIL.reach)},4.));
-lit=railSeen(table,beam,at,1./z)*(${g(RAIL.across.core)}*exp(-q*q*${g(RAIL.across.tight)})+${g(RAIL.across.spill)}*(1.-smoothstep(${g(RAIL.across.from)},1.,q)))*smoothstep(.15,.7,z)*far*far/(1.+z*z/${g(RAIL.fade * RAIL.fade)});}}
+lit=railSeen(table,beam,at,to,z)*(${g(RAIL.across.core)}*exp(-q*q*${g(RAIL.across.tight)})+${g(RAIL.across.spill)}*(1.-smoothstep(${g(RAIL.across.from)},1.,q)))*smoothstep(.15,.7,z)*far*far/(1.+z*z/${g(RAIL.fade * RAIL.fade)});}}
 l.vLightDiffuse.rgb*=lit;l.vLightSpecular.rgb*=lit;l.vLightDiffuse.a=1e7;l.vLightData.w=0.;l.vLightDirection.w=-1.;l.vLightSpecular.a=-1.;return l;}
 `;
 
@@ -85,6 +92,9 @@ export function railLamps(source: string, p: string): string {
 }
 
 type Table = { _lightDataBuffer: Float32Array; _lightDataTexture: RawTexture; _proxyMaterial: { setTexture(n: string, t: RawTexture): void }; _scene: Scene; getEngine(): { isWebGPU?: boolean }; railBase?: number; railBuffer?: Float32Array };
+
+/** How bright the sheet is in the beam's middle. */
+const SHEET = 0.42;
 
 let patched = false;
 /** Room for the beams' grids at the end of every container's lamp table, and the shaders that read them. Once, before any shader is made. */
@@ -143,8 +153,9 @@ export class RailLights {
   private hostUsed: ClusteredLightContainer | null = null;
   private last = -1;
   private frameNo = 0;
-  private readonly cells = new Float32Array(RAIL_CELLS * RAIL_BEAMS * 4);
+  private readonly cells = new Float32Array(RAIL_NUMBERS * RAIL_BEAMS);
   private readonly color = Color3.FromHexString(RAIL.color);
+  private readonly sheetIndex = new Uint16Array(SHEET_POINTS * 3);
   private sheetMat: StandardMaterial | null = null;
   private coneMat: StandardMaterial | null = null;
   private lensMat: StandardMaterial | null = null;
@@ -176,6 +187,15 @@ export class RailLights {
     this.stats.asked = asks.length;
     if (!asks.length && !this.stats.lit) return;
     this.places.update(asks, count, dt);
+    // Whose rays go out anew this frame: those that waited longest. (The rest shine from where they were a frame or two ago, the way they look now.)
+    const due = new Set(
+      this.places.places
+        .map((p, i) => ({ i, lit: p.key !== null && p.level > 0, cast: this.beam(i).cast }))
+        .filter((p) => p.lit)
+        .sort((a, b) => a.cast - b.cast)
+        .slice(0, RAIL.casts[quality])
+        .map((p) => p.i),
+    );
     let lit = 0;
     let rays = 0;
     const t0 = performance.now();
@@ -189,7 +209,7 @@ export class RailLights {
       }
       if (!s || place.level <= 0) return this.dark(b);
       const p = at.get(s);
-      if (p) rays += this.aim(b, s, p, dt, calm, s.own || !b.frame || (this.frameNo + i) % 2 === 0);
+      if (p) rays += this.aim(b, s, p, dt, calm, !b.frame || due.has(i));
       if (!b.frame) return this.dark(b);
       lit++;
       const level = place.level * place.level * (3 - 2 * place.level) * nearGain(b.ahead, calm) * (calm ? RAIL.calm.gain : 1);
@@ -205,7 +225,7 @@ export class RailLights {
     if (table?.railBuffer) table.railBuffer.set(this.cells, table.railBase!);
   }
 
-  /** The beam's start and way now, and its rays (`rays`: this frame; the others keep last frame's in the beam's own frame). */
+  /** The beam's start and way now, and its rays if it is its turn (`rays`). */
   private aim(b: Beam, s: RailSource, p: Vector3, dt: number, calm: boolean, rays: boolean): number {
     const way = s.node.getDirection(Vector3.Forward());
     way.normalize();
@@ -214,16 +234,19 @@ export class RailLights {
     if (!b.frame) b.dir.copyFrom(way);
     else Vector3.LerpToRef(b.dir, way, 1 - Math.exp(-dt / lag), b.dir);
     b.dir.normalize();
+    const at = this.beams.indexOf(b) * RAIL_NUMBERS;
+    if (!rays && b.frame) {
+      // (Looking steeply up or down the rays go with the gun: then the light keeps last time's way too.)
+      if (this.cells[at + RAIL_NUMBERS - 4] !== GUN) b.frame = beamFrame(b.frame.o, b.dir);
+      return 0;
+    }
+    b.cast = this.frameNo;
     // A gun poked through a wall lights this side of it: from the body to the lamp, no further than what is between.
     const back = { x: p.x - way.x * 0.7, y: p.y - way.y * 0.7, z: p.z - way.z * 0.7 };
     const wall = this.cast!(back, way, 0.7);
     const from = wall === null ? { x: p.x, y: p.y, z: p.z } : { x: back.x + way.x * Math.max(0, wall - 0.05), y: back.y + way.y * Math.max(0, wall - 0.05), z: back.z + way.z * Math.max(0, wall - 0.05) };
     b.frame = beamFrame(from, b.dir);
-    let n = 0;
-    if (rays) {
-      n = castGrid(b.frame, this.cast!, b.grid);
-      packGrid(b.grid, this.cells, this.beams.indexOf(b) * RAIL_CELLS * 4);
-    }
+    const n = castGrid(b.frame, this.cast!, b.grid, this.cells, at, !this.hostUsed);
     const mid = RAIL.grid / 2;
     const near = Math.max(b.grid[mid * RAIL.grid + mid]!, b.grid[(mid - 1) * RAIL.grid + mid]!, b.grid[mid * RAIL.grid + mid - 1]!, b.grid[(mid - 1) * RAIL.grid + mid - 1]!);
     const ahead = Math.min(RAIL.reach, 1 / near);
@@ -241,16 +264,14 @@ export class RailLights {
     l.radius = -1 - i;
   }
 
-  /** Low without lamps: the rays' ends joined into a sheet on what they met. */
+  /** Low without lamps: what the rays met as flat pieces that lie on it, the same edges and all. */
   private lay(b: Beam, level: number): void {
-    const n = RAIL.grid;
-    const f = b.frame!;
     if (!b.sheet) {
       const m = new Mesh('rail_sheet', this.scene);
       const d = new VertexData();
-      d.positions = new Float32Array(RAIL_CELLS * 3);
-      d.colors = new Float32Array(RAIL_CELLS * 4);
-      d.indices = new Uint16Array((n - 1) * (n - 1) * 6);
+      d.positions = new Float32Array(SHEET_POINTS * 3);
+      d.colors = new Float32Array(SHEET_POINTS * 4).fill(1);
+      d.indices = new Uint16Array(SHEET_POINTS * 3);
       d.applyToMesh(m, true);
       if (!this.sheetMat) {
         this.sheetMat = new StandardMaterial('rail_sheet', this.scene);
@@ -271,35 +292,12 @@ export class RailLights {
     }
     const pos = b.sheet.getVerticesData(VertexBuffer.PositionKind)! as Float32Array;
     const col = b.sheet.getVerticesData(VertexBuffer.ColorKind)! as Float32Array;
-    const idx = new Uint16Array((n - 1) * (n - 1) * 6);
-    const base = this.beams.indexOf(b) * RAIL_CELLS * 4;
-    for (let y = 0; y < n; y++)
-      for (let x = 0; x < n; x++) {
-        const k = y * n + x;
-        const gx = ((x + 0.5) / n) * 2 - 1;
-        const gy = ((y + 0.5) / n) * 2 - 1;
-        const z = 1 / b.grid[k]!;
-        const q = z * RAIL_TAN * 0.997;
-        const e = z * 0.997;
-        pos[k * 3] = f.o.x + f.d.x * e + f.r.x * gx * q + f.u.x * gy * q;
-        pos[k * 3 + 1] = f.o.y + f.d.y * e + f.r.y * gx * q + f.u.y * gy * q;
-        pos[k * 3 + 2] = f.o.z + f.d.z * e + f.r.z * gx * q + f.u.z * gy * q;
-        col[k * 4] = col[k * 4 + 1] = col[k * 4 + 2] = 1;
-        col[k * 4 + 3] = z >= RAIL.reach ? 0 : 0.42 * level * beamAcross(Math.hypot(gx, gy)) * beamAlong(z);
-      }
-    let c = 0;
-    for (let y = 0; y < n - 1; y++)
-      for (let x = 0; x < n - 1; x++) {
-        const k = y * n + x;
-        // No sheet across an edge.
-        if (this.cells[base + k * 4]! < 0) continue;
-        idx.set([k, k + 1, k + n, k + 1, k + n + 1, k + n], c);
-        c += 6;
-      }
+    const used = sheetOf(b.frame!, this.cells, this.beams.indexOf(b) * RAIL_NUMBERS, SHEET * level, pos, col, this.sheetIndex);
+    b.sheet.setEnabled(used > 0);
+    if (!used) return;
     b.sheet.updateVerticesData(VertexBuffer.PositionKind, pos);
     b.sheet.updateVerticesData(VertexBuffer.ColorKind, col);
-    b.sheet.updateIndices(idx);
-    b.sheet.setEnabled(c > 0);
+    b.sheet.updateIndices(this.sheetIndex);
     this.stats.sheets++;
   }
 

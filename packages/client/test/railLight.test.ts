@@ -10,7 +10,7 @@ import '@babylonjs/core/Shaders/ShadersInclude/pbrClusteredLightingFunctions';
 import { RailLights, patchLamps, railFunctions, railLamps, railLightOn, railSources } from '../src/game/railLight.ts';
 import { ClusteredLightContainer } from '@babylonjs/core/Lights/Clustered/clusteredLightContainer';
 import { LAMP_INCLUDES, lampsPerView } from '../src/game/clusteredLights.ts';
-import { RAIL, RAIL_ROWS } from '../src/game/railLightPlan.ts';
+import { RAIL, RAIL_CELLS, RAIL_ROWS, RAIL_TEXELS } from '../src/game/railLightPlan.ts';
 
 describe('RAIL-LIGHT in the lamps\' shaders', () => {
   it('both lamp functions ask for the rail light of every lamp they read, once, and keep the views\' own tiles', () => {
@@ -60,12 +60,44 @@ describe('RAIL-LIGHT in the map\'s lamps', () => {
     expect(mine[0]!.intensity).toBeGreaterThan(0.5);
     // The rays: 1 / 5 m all over the first beam's part, after the lamps' own rows.
     expect(table.railBase).toBe(160);
-    expect(table._lightDataBuffer[160 + (6 * RAIL.grid + 6) * 4]).toBeCloseTo(1 / 4.95, 2);
+    expect(table._lightDataBuffer[160 + (5 * RAIL.grid + 5) * RAIL_TEXELS * 4]).toBeCloseTo(1 / 4.95, 2);
     expect(scene.meshes.some((m) => m.name === 'rail_sheet')).toBe(false);
     gun.dispose();
     for (let k = 40; k < 80; k++) lights.update([{ x: 0, y: 1.6, z: 0 }], k / 60);
     expect(lamps.lights.every((l) => l.intensity === 0 && l.radius === 0)).toBe(true);
     lights.dispose();
+    engine.dispose();
+  });
+});
+
+describe('RAIL-LIGHT: rays in turns', () => {
+  it('four lights on one page: no more than a few beams\' rays in a frame, every beam soon its turn, and each looks where its gun looks at once', () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    new FreeCamera('eye', new Vector3(0, 1.6, 0), scene);
+    const guns = [0, 1, 2, 3].map((x) => {
+      const gun = new TransformNode(`gun${x}`, scene);
+      gun.position.set(x, 1.4, 0);
+      railLightOn(gun, 0.05, true);
+      return gun;
+    });
+    const lights = new RailLights(scene);
+    let from = new Set<number>();
+    lights.cast = (o, d, max) => (from.add(Math.round(o.x)), d.z > 0 && (5 - o.z) / d.z <= max ? (5 - o.z) / d.z : null);
+    const eyes = guns.map((g) => ({ x: g.position.x, y: 1.6, z: 0 }));
+    for (let k = 0; k < 30; k++) lights.update(eyes, k / 60);
+    expect(lights.stats.lit).toBe(4);
+    const turns: number[][] = [];
+    for (let k = 30; k < 38; k++) {
+      from = new Set();
+      lights.update(eyes, k / 60);
+      turns.push([...from]);
+      expect(lights.stats.rays).toBeLessThanOrEqual(RAIL.casts.high * (RAIL_CELLS + RAIL.edges));
+    }
+    expect(Math.max(...turns.map((t) => t.length))).toBeLessThanOrEqual(RAIL.casts.high);
+    for (let k = 0; k + 4 <= turns.length; k += 4) expect(new Set(turns.slice(k, k + 4).flat()).size).toBe(4);
+    lights.dispose();
+    guns.forEach((g) => g.dispose());
     engine.dispose();
   });
 });
@@ -98,7 +130,7 @@ describe('RAIL-LIGHT without lamps (Low on a phone): a sheet on what the light f
     const col = sheet.getVerticesData('color')!;
     let most = 0;
     let at = 0;
-    for (let i = 0; i < pos.length / 3; i++) {
+    for (const i of new Set(Array.from(sheet.getIndices()!).filter((_, k, all) => all.slice(k - (k % 3), k - (k % 3) + 3).some((v) => v > 0)))) {
       if (col[i * 4 + 3]! > most) [most, at] = [col[i * 4 + 3]!, i];
       if (col[i * 4 + 3]! <= 0) continue;
       expect(pos[i * 3 + 2]! < 5 && pos[i * 3 + 1]! > 0).toBe(true);
