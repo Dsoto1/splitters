@@ -2331,6 +2331,14 @@ html.touch input:not([type]), html.touch input[type='text'], html.touch input[ty
 html.touch #weapon-bar { display: none; }
 html.touch #minimap { left: calc(60px + env(safe-area-inset-left)); top: 8px; width: 104px; height: 104px; }
 html.touch #vitals { left: calc(8px + env(safe-area-inset-left)); bottom: auto; top: 118px; transform: scale(0.72); transform-origin: top left; }
+/* Power-ups, the streak and the like: beside the move pad, at its foot (they lay under it). On a narrow phone in rows, under Dodge. */
+:root { --pad: clamp(120px, 42vmin, 190px); --by-pad: calc(30px + var(--pad) * var(--tc-scale, 1)); }
+html.touch #powerups { left: calc(var(--by-pad) + env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); }
+@media (max-height: 520px) { html.touch #powerups { font-size: 13px; } }
+@media (max-width: 720px) {
+  html.touch #powerups { flex-flow: row wrap; align-items: baseline; gap: 0 10px; width: 200px; bottom: max(10px, env(safe-area-inset-bottom)); font-size: 12px; line-height: 14px; }
+  html.touch #powerups .pu-line { align-self: auto; padding-bottom: 2px; }
+}
 /* The ammo panel sits by the fire buttons, above Reload and Throw, clearing the lower centre (where targets' feet are). */
 html.touch #ammo { right: calc(14px + env(safe-area-inset-right)); bottom: calc(212px * var(--tc-scale, 1)); padding: 3px 10px 3px 14px; }
 html.touch #ammo-count { font-size: 26px; }
@@ -2367,11 +2375,13 @@ html.touch #mode-label, html.touch .sb-box small { font-size: 12px; letter-spaci
    top right above the pad, the kill feed top left beside the pause button, and the ammo panel left above the buttons. */
 html.touch.tc-left #minimap { left: auto; right: calc(8px + env(safe-area-inset-right)); }
 html.touch.tc-left #vitals { left: auto; right: calc(8px + env(safe-area-inset-right)); transform-origin: top right; }
+html.touch.tc-left #powerups { left: auto; right: calc(var(--by-pad) + env(safe-area-inset-right)); align-items: flex-end; justify-content: flex-end; }
+html.touch.tc-left #powerups .pu-line { align-self: flex-end; }
 html.touch.tc-left #feed { right: auto; left: calc(60px + env(safe-area-inset-left)); align-items: flex-start; }
 html.touch.tc-left #ammo { right: auto; left: calc(14px + env(safe-area-inset-left)); align-items: flex-start; }
 
 /* The on-screen controls (game/touchControls.ts). */
-#touch-ui { position: fixed; inset: 0; z-index: 2; pointer-events: none; touch-action: none; font-family: var(--font-display); --pad: clamp(120px, 42vmin, 190px); }
+#touch-ui { position: fixed; inset: 0; z-index: 2; pointer-events: none; touch-action: none; font-family: var(--font-display); }
 #touch-ui[hidden] { display: none; }
 #touch-ui > * { pointer-events: auto; touch-action: none; }
 /* Look: all the screen the pad and the buttons leave free (they sit above it). */

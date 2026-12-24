@@ -12768,6 +12768,44 @@ const overlaps = (a, b) => !!a && !!b && Math.min(a.r, b.r) - Math.max(a.l, b.l)
  * by the fire buttons (above Reload, clear of the lower centre and of every button), a tap on the scorebar shows the
  * scoreboard and another hides it, HUD text is at least 12 px, and the kill feed keeps 3 lines, clear of the ammo.
  */
+/**
+ * Power-ups, the streak, the jetpack: all of them at once, from a small phone to a tablet and in both hands. They stood
+ * under the move pad (left-handed: under Fire and its neighbours).
+ */
+async function mobilePowerupChecks(page, label) {
+  const size = page.viewportSize();
+  const bad = [];
+  for (const [w, h] of [[size.width, size.height], [1280, 720], [667, 375], [568, 320]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
+    for (const left of [false, true]) {
+      const r = await page.evaluate((left) => new Promise((done) => {
+        const root = document.documentElement.classList;
+        const was = root.contains('tc-left');
+        // (A drawn frame at this size first. Then written, read and put back in one step: the game writes the list every frame.)
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          root.toggle('tc-left', left);
+          window.__cs.hud.setPowerups(9, 9, 0.7, 12, 0, 'STREAK 4 · Supply Pulse at 5');
+          const box = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+          const list = document.getElementById('powerups');
+          const mine = box(list);
+          const on = [...document.querySelectorAll('#touch-ui .tc-pad, #touch-ui .tc-btn, #vitals, #ammo, #minimap, #scorebar, #crosshair')].filter((e) => {
+            const o = box(e);
+            return !e.closest('[hidden]') && o.r > o.l && Math.min(mine.r, o.r) - Math.max(mine.l, o.l) > 1 && Math.min(mine.b, o.b) - Math.max(mine.t, o.t) > 1;
+          }).map((e) => e.id || e.className);
+          const cut = [...list.children].filter((e) => { const o = box(e); return o.l < mine.l - 1 || o.r > mine.r + 1 || o.b > mine.b + 1; }).length;
+          root.toggle('tc-left', was);
+          done({ lines: list.children.length, on, cut, inside: mine.l >= 0 && mine.r <= innerWidth && mine.b <= innerHeight });
+        }));
+      }), left);
+      if (r.lines !== 5 || r.on.length || r.cut || !r.inside) bad.push({ at: `${w}x${h}${left ? ' left-handed' : ''}`, ...r });
+    }
+  }
+  await page.setViewportSize(size);
+  await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
+  check(bad.length === 0, `${label}: power-ups, streak and jetpack stand clear of the move pad, the buttons and the panels at every size, in both hands (${JSON.stringify(bad)})`);
+}
+
 async function mobileHudChecks(page, touch, label) {
   const box = await touchHudBoxes(page);
   const hit = box.buttons.filter((b) => overlaps(box.ammo, b)).map((b) => b.name);
@@ -12793,6 +12831,7 @@ async function mobileHudChecks(page, touch, label) {
   await tap(41);
   const hidden = await page.waitForFunction(() => document.getElementById('scoreboard').hidden, null, { timeout: T(5000) }).then(() => true, () => false);
   check(shown && hidden, `${label}: a tap on the scorebar shows the scoreboard, another hides it (shown ${shown}, hidden ${hidden})`);
+  await mobilePowerupChecks(page, label);
 }
 
 /**
