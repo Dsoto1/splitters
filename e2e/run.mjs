@@ -17945,6 +17945,7 @@ async function gunplayReadoutChecks(page, target, { face, aimAt }) {
   const stand = (dist) => sim(page, (m, me, a) => {
     const bot = m.actor(a.slot);
     bot.move = { ...bot.move, pos: { x: me.move.pos.x + Math.sin(me.yaw) * a.dist, y: me.move.pos.y, z: me.move.pos.z + Math.cos(me.yaw) * a.dist }, velY: 0, grounded: true };
+    bot.shieldUntil = 0;
     bot.health = 100;
     bot.armor = 0;
     bot.speedMul = 0;
@@ -18200,10 +18201,11 @@ async function arsenalFlow(browser) {
   });
   await face(1.3);
   const target = await sim(page, (m, me) => {
-    // An enemy (no friendly fire).
+    // An enemy (no friendly fire). (One that has just come back is protected for 3 s, and no punch gets through.)
     const bot = m.combatants().find((c) => c !== me && c.alive && !c.mount && !c.npc && (!me.faction || c.faction !== me.faction));
     if (!bot) return null;
     bot.move = { ...bot.move, pos: { x: me.move.pos.x + Math.sin(me.yaw) * 1.3, y: me.move.pos.y, z: me.move.pos.z + Math.cos(me.yaw) * 1.3 }, velY: 0, grounded: true };
+    bot.shieldUntil = 0;
     bot.health = 100;
     bot.armor = 0;
     bot.speedMul = 0;
@@ -18228,7 +18230,8 @@ async function arsenalFlow(browser) {
       const b = t && this.actor(t.slot);
       const before = b?.health;
       strike.call(this, c, kind, viewTick);
-      if (c === me) self.__strikes.push({ kind, tick: this.tick, viewTick, hp: [before, b?.health], at: b && [b.move.pos.x, b.move.pos.y, b.move.pos.z].map((v) => +v.toFixed(2)), alive: b?.alive, yaw: +me.yaw.toFixed(3), pitch: +me.pitch.toFixed(3) });
+      const struck = this.pendingEvents.findLast((e) => e.e === 'melee' && e.s === c.slot)?.hit;
+      if (c === me) self.__strikes.push({ kind, tick: this.tick, viewTick, struck, protected: !!b && this.shielded(b), hp: [before, b?.health], at: b && [b.move.pos.x, b.move.pos.y, b.move.pos.z].map((v) => +v.toFixed(2)), alive: b?.alive, yaw: +me.yaw.toFixed(3), pitch: +me.pitch.toFixed(3) });
     };
   }, target);
   await page.evaluate(() => (window.__autoInput = { buttons: 0, once: 2048 }));
@@ -18258,6 +18261,7 @@ async function arsenalFlow(browser) {
     const stand = (dist) => sim(page, (m, me, a) => {
       const bot = m.actor(a.slot);
       bot.move = { ...bot.move, pos: { x: me.move.pos.x + Math.sin(me.yaw) * a.dist, y: me.move.pos.y, z: me.move.pos.z + Math.cos(me.yaw) * a.dist }, velY: 0, grounded: true };
+      bot.shieldUntil = 0;
       bot.health = 100;
       bot.armor = 0;
       bot.speedMul = 0;
@@ -28522,6 +28526,8 @@ async function splitscreen10Flow(browser) {
   // person and in third, a swing (the katana's: a held knife swings again), a punch, a kick, a throw and a shield plant play once each, a grapple none.
   // Before, player 1 stood still through all but the knife in third person.
   // (Each let go once the match has it; their words come in order, so a doubled one would show in the list.)
+  // (On a slow machine their character can still be loading here: a stand-in has no animator.)
+  await page.waitForFunction(() => window.__cs.view.avatars.get(window.__cs.slot)?.anim, null, { timeout: T(30000) });
   await page.evaluate(() => {
     const v = window.__cs.view;
     const slot = window.__cs.slot;
