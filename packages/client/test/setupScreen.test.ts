@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import type { ArcadeMap, FootParts, FrontEnd, SetupParts } from '../src/frontend/frontEnd.ts';
 import type { MatchSetupView } from '../src/frontend/design/matchSetup.ts';
 import { mapDefaultSetup } from '../src/frontend/quickPlay.ts';
+import { PAD } from '../src/inputMode.ts';
 import { body, El, made, media, page, pageDom, win } from './pageDom.ts';
 
 /** Match Setup's page beyond its looks: what it leaves behind as it goes, what it says while a map loads, how often it starts (design/matchSetup.ts, frontEnd.ts). */
@@ -21,6 +22,7 @@ let view: MatchSetupView;
 let front: { go(screen: 'home' | 'play'): void; screenGone: AbortController } & Pick<FrontEnd, 'mapsChanged'>;
 let screens: typeof FrontEnd.prototype;
 let sheetOver: typeof import('../src/frontend/design/mapSheet.ts').mapSheet;
+let filterOver: typeof import('../src/frontend/design/mapFilter.ts').mapFilter;
 let tabs: typeof import('../src/frontend/design/setupTabs.ts');
 let parts: typeof import('../src/frontend/design/parts.ts');
 
@@ -29,6 +31,7 @@ beforeAll(async () => {
   screens = FrontEnd.prototype;
   const { matchSetup } = await import('../src/frontend/design/matchSetup.ts');
   sheetOver = (await import('../src/frontend/design/mapSheet.ts')).mapSheet;
+  filterOver = (await import('../src/frontend/design/mapFilter.ts')).mapFilter;
   tabs = await import('../src/frontend/design/setupTabs.ts');
   parts = await import('../src/frontend/design/parts.ts');
   const picture = Promise.resolve('');
@@ -95,6 +98,57 @@ it("the map's sheet follows the window's size while it is open, not after its sc
   open();
   expect(listening(win, 'resize')).toBe(1);
   front.go('home');
+  expect(listening(win, 'resize')).toBe(0);
+});
+
+it('a window just shut opens again on the next press, though the browser has not said yet that it is shut; its word for the old one leaves the new one open', () => {
+  // (A browser sends a window's `close` with the next picture it draws. Drawing the menu a slow computer takes its time: a press comes before that.)
+  const shut = (w: El) => void (w.open = false);
+  const p = { current: map('Sand Gate'), map: map('Sand Gate'), description: '', made: '', facts: new El('p'), fit: { label: 'Crowded', items: [] } } as unknown as SetupParts;
+  const about = { inspired: null, community: null, edit: [] };
+  const filled = vi.fn();
+  front.go('play');
+  const sheet = sheetOver(() => view.root, view.root, front.screenGone.signal);
+  sheet.refresh(p, about);
+  const filter = filterOver({
+    host: () => view.root,
+    collections: filled,
+    categories: none,
+    lists: () => [],
+    modes: [],
+    ticked: () => [],
+    tick: none,
+    sort: { options: [['name', 'A–Z']], now: () => 'name', pick: none },
+    view: { options: [['grid', 'Grid']], now: () => 'grid', pick: none },
+    story: () => false,
+    state: () => ({ maps: 1, on: 0 }),
+    clear: none,
+  });
+  for (const [id, over] of [['#map-about', sheet], ['#map-filter-dialog', filter]] as const) {
+    const all = () => (view.root as unknown as El).querySelectorAll(id);
+    over.open();
+    const old = all()[0]!;
+    shut(old);
+    over.open();
+    expect(all().length, id).toBe(1);
+    const now = all()[0]!;
+    expect([now === old, now.open], id).toEqual([false, true]);
+    old.dispatch('close');
+    // (Still the one open: a second press adds none, and the window's words follow the setup.)
+    over.open();
+    expect(all().map((w) => w === now), id).toEqual([true]);
+    if (over === sheet) {
+      expect(listening(win, 'resize')).toBe(1);
+      sheet.refresh({ ...p, facts: new El('p'), made: 'Made for more.' } as unknown as SetupParts, about);
+      expect(now.textContent).toContain('Made for more.');
+    } else {
+      filled.mockClear();
+      filter.refresh();
+      expect(filled).toHaveBeenCalledTimes(1);
+    }
+    now.close();
+    expect(all().length, id).toBe(0);
+  }
   expect(listening(win, 'resize')).toBe(0);
 });
 
@@ -276,10 +330,8 @@ it('a setup kept by name: the line for the name shuts and the button that asked 
   vi.restoreAllMocks();
 });
 
-it('a mode the map picked can’t play takes the match to a map that can, in that mode, though that map’s own matches are another', async () => {
-  const defaults = { mode: 'core.tdm', scoreLimit: 90, minutes: 25 } as ArcadeMap['defaults'];
-  const maps = [map('sandgate'), { ...map('old_quarry'), modes: ['core.tdm', 'core.ctf'], bots: 11, defaults }] as ArcadeMap[];
-  const saved: string[] = [];
+/** The front end on Match Setup with these maps to pick from, for Change Mode; `saved`: the setups it keeps. */
+const menuWith = (maps: ArcadeMap[], saved: string[] = []) => {
   const menu = Object.assign(Object.create(screens), {
     root: { hidden: false },
     screen: 'play',
@@ -296,7 +348,14 @@ it('a mode the map picked can’t play takes the match to a map that can, in tha
     refreshSetup: vi.fn(),
   });
   front.go('play');
-  Object.assign(menu, { setupView: view });
+  return Object.assign(menu, { setupView: view });
+};
+
+it('a mode the map picked can’t play takes the match to a map that can, in that mode, though that map’s own matches are another', async () => {
+  const defaults = { mode: 'core.tdm', scoreLimit: 90, minutes: 25 } as ArcadeMap['defaults'];
+  const maps = [map('sandgate'), { ...map('old_quarry'), modes: ['core.tdm', 'core.ctf'], bots: 11, defaults }] as ArcadeMap[];
+  const saved: string[] = [];
+  const menu = menuWith(maps, saved);
   menu.changeMode();
   const page = await vi.waitFor(() => (view.root as unknown as El).querySelector('#mode-browser') ?? Promise.reject(new Error('not open yet')));
   page.querySelector('#arcade-mode-ctf')!.click();
@@ -304,4 +363,20 @@ it('a mode the map picked can’t play takes the match to a map that can, in tha
   page.querySelector('#mode-take')!.click();
   expect(menu.setup).toMatchObject({ map: 'old_quarry', mode: 'core.ctf', bots: 11, minutes: 25, scoreAuto: true });
   expect([saved.at(-1), menu.refreshSetup.mock.calls.length, menu.modePage]).toEqual(['core.ctf on old_quarry', 1, null]);
+});
+
+it('Change Mode pressed again before the browser says that it is shut: one page, and a controller’s presses stay with it', async () => {
+  const menu = menuWith([map('sandgate')]);
+  const pages = () => (view.root as unknown as El).querySelectorAll('#mode-browser');
+  const shown = () => vi.waitFor(() => pages().find((p) => p.open) ?? Promise.reject(new Error('not open yet')));
+  menu.changeMode();
+  const old = await shown();
+  old.open = false;
+  menu.changeMode();
+  const now = await shown();
+  expect([now === old, pages().length]).toEqual([false, 1]);
+  old.dispatch('close');
+  expect(menu.modePage?.pad(PAD.right)).toBe(true);
+  now.close();
+  expect([pages().length, menu.modePage]).toEqual([0, null]);
 });

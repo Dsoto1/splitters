@@ -14,6 +14,9 @@ export class El extends FakeElement {
   getAttribute(k: string): string | null {
     return this.attrs.get(k) ?? null;
   }
+  hasAttribute(k: string): boolean {
+    return this.attrs.has(k);
+  }
   removeAttribute(k: string): void {
     this.attrs.delete(k);
   }
