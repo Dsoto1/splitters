@@ -49,3 +49,31 @@ three settings. `frontend/frontEnd.ts`: the three rows in Options, Controls (lan
 - Without `sh` in the welcome the camera stays right.
 
 Pictures: right, left, both at a corner; two and four players.
+
+## Built (19:25 UTC, `wip/shoulder-swap` f955334ae)
+
+18 unit tests and `splitscreen9` pass (193 s: player 2 swaps with L3 while LT aims, player 1 with J, each view and the host's aim on
+its own side). Core-feel read the camera and aim: no change asked. A phone has no way into third person, so no button for the swap.
+A welcome alone (a reconnect in the same session) leaves the side; the next match starts on each player's own.
+Pictures: [one player](shoulder-swap/one.jpg), [two and four](shoulder-swap/two-four.jpg).
+
+### Found on the way, nothing changed for them
+
+1. **THIRD-PERSON-WALL (on main today, right side; the swap makes it possible on the left too): beside a wall the camera sees through
+   it.** [Picture, right half](shoulder-swap/wall.jpg). The pull-in stops 0.25 m short of the wall along its own slanting line; looking
+   along a wall that leaves 5 cm across, and the picture starts 10 cm in front of the camera. Worked out with `thirdPersonCamera`
+   against a flat wall, at 60 and 75 degrees of view and 16:9: every distance tried from 0.35 to 0.7 m from the eye to the wall sees
+   through, 0.8 m doesn't.
+   Advice: keep the gap across the wall, not along the line (`thirdPerson.ts`, so host and page together; it moves the aim point's
+   camera by a few centimetres beside walls). The other way, a nearer near edge in third person only (page only, aim untouched), costs
+   depth precision far away and still leaves 5 cm.
+2. **The slide past a thin post jumps** ([picture](shoulder-swap/post.jpg), the middle one is the moment the post is behind). Camera
+   distance: post 0.3 m wide, 1 m behind: 3.07, then 0.62 m for seven ticks (117 ms), then 3.07; 0.15 m wide, 1 m behind: 0.68 m for
+   three ticks; 0.3 m wide, 2 m behind: 1.62 m for three ticks. Host and page agree throughout. Not tuned.
+3. **Bodies don't pull the camera in**, on main as here: one standing where the camera goes fills the view.
+4. **HOST-CHANGE-VIEW (on main too):** a change of host in the middle of a match opens a new session on the page, which puts the player
+   back in first person and on their saved shoulder.
+5. **SKY-OVER-GROUND (not from the swap): on Iron Compound large triangles of sky cover the ground, a building and a car**, also in
+   first person on a build without the swap ([picture](shoulder-swap/sky.jpg)). Near (37.5, 13) looking along yaw 45 degrees. Hiding
+   meshes one half at a time leads to `backdrop_sky`; the near edge makes no difference. Seen only on this container's software
+   renderer: a look on a real graphics card comes first. It is also in the post's pictures.
