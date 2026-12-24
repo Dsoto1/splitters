@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   BUTTON_CAMERA_ROOM, BUTTON_SHOULDER_LEFT, BUTTON_THIRD_PERSON, CORE_BOT_PROFILES, DEFAULT_DEATHMATCH_RULES, DEFAULT_RULES, PING, PING_KIND_BASE, PING_KINDS, initPhysics, pingKindOf, thirdPersonCamera, viewDirection,
-  type GameEvent, type Vec3,
+  type GameEvent, type MapEntity, type Vec3,
 } from '../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
@@ -62,8 +62,8 @@ describe('ping in third person (sim/match.ts aimAt)', () => {
   const RIGHT = BUTTON_THIRD_PERSON | BUTTON_CAMERA_ROOM;
   const LEFT = RIGHT | BUTTON_SHOULDER_LEFT;
   /** You in the middle of the yard's west end and an enemy ten metres east, `side` m to the right of your eye's line east; what your ping marks. */
-  function ping(buttons: number, side: number | null, yaw = Math.PI / 2, pitch = -0.05, kind = PING) {
-    const match = new Match(yard(), { ...DEFAULT_DEATHMATCH_RULES });
+  function ping(buttons: number, side: number | null, yaw = Math.PI / 2, pitch = -0.05, kind = PING, map = yard()) {
+    const match = new Match(map, { ...DEFAULT_DEATHMATCH_RULES });
     const me = match.addHuman('me')!;
     const foe = side === null ? null : match.addHuman('foe')!;
     for (let i = 0; i < 5; i++) match.step();
@@ -98,6 +98,13 @@ describe('ping in third person (sim/match.ts aimAt)', () => {
     expect([-1, 0, 0.5].map((side) => ping(LEFT, side).foe)).toEqual([true, true, false]);
     // In first person as before.
     expect([-1, -0.5, 0, 0.5, 1].map((side) => ping(0, side).foe)).toEqual([false, true, true, true, false]);
+  });
+
+  it('past a corner that hides them from your eye, not from the camera, an enemy the crosshair is on is pinged', () => {
+    // A wall a step before you, its end 0.3 m to the right of your eye: the camera over the right shoulder looks past it.
+    const wall: MapEntity = { id: 'wall', kind: 'block', position: [5.9, 0, 5.7], size: [0.3, 3, 4], yaw: 0, material: null, tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120 } as MapEntity;
+    const map = { ...yard(), entities: [...yard().entities, wall] };
+    expect([RIGHT, LEFT, 0].map((buttons) => ping(buttons, buttons === RIGHT ? 0.6 : 0, Math.PI / 2, -0.05, PING, map).foe)).toEqual([true, false, false]);
   });
 });
 
