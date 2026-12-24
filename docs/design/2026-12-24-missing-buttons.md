@@ -43,6 +43,12 @@ between Dodge and Melee, above them, mirrored left-handed; to be measured at eve
 fire mode: a tap on the mode's name in the ammo panel would be under the finger size we keep (44 px), so it needs the
 panel's whole width as its button, only with those two guns. No other button.
 
+## What GPT adds (with the lead, 13:41 UTC)
+
+GPT recommends the proposal as it stands (R3's tap stays the camera). And: **while aiming, D-pad down must never ask for a
+respawn, also when the gun in hand has no second trigger.** To be tested with it: both orders of letting go (LT first, the
+d-pad first) and the toggled aim.
+
 ## Cost
 
 Small each: `input.ts` with `padInput.test.ts`; `touchControls.ts` with the `mobile` flow; the hints. One menu or HUD round.

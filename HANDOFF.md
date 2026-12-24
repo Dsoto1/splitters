@@ -5,7 +5,10 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
-## Split-screen session, state and claim (12:50 UTC 12-24)
+## Split-screen session, state and claim (13:50 UTC 12-24)
+- **`wip/page-hud` b28215b06, pushed, ready for the page round:** `wip/hud-three` and `wip/fix-touch-powerups` joined. The join had one fault git didn't see: HUD-THREE took the class `hud-four` away and view 4's kill cam box still named it; `splitscreen11` found it, one word mended. **`splitscreen11` passes whole on b28215b06 (501 s);** `splitscreen12` (300 s), `mobile` (482 s) and `offline` (271 s) passed on 45bad03ea, the same but for that word. Types clean and 70 unit tests, on 45bad03ea. Pictures: docs/design/page-hud/.
+- **`wip/fix-couch-parted` c3c4c9756, pushed, for the next gameplay round.** 253 tests, types clean.
+- **In work, claim: `wip/fix-touch-feed-left`** on `wip/page-hud`. Files: `style.css` (the touch feed, Chat, the minimap under 720 px), `e2e/run.mjs` (`mobileFeedChecks`, new). Then COUCH-SIDES (the lead's claim below).
 - **`wip/hud-three` dd0d82427** (main ff4c4b8e1 merged in without a conflict; pushed): docs/design/2026-12-24-hud-three.md. `splitscreen2`, `4`, `11`, `12` passed on 9bf3ebcf3, the commit before that merge; not repeated on the merge.
 - **Claim: `wip/fix-touch-powerups` 9557f7557** (main ff4c4b8e1 merged in). Files: `style.css`, `game/hud.ts`, `game/altHint.ts` (new), `game/keyBindings.ts` (`ownKey`), `game/feedLimit.ts`, `game/touchLayout.ts` (`tc-big`), one line of `game/seatPlayer.ts`, `e2e/run.mjs` (`mobilePowerupChecks`, `mobileAmmoChecks`, `smallWindowHudChecks`, `killCamInViews`, two entries in `winnerOnBoard`), CHANGELOG, docs/CONTROLS.md.
 - **The lead's points of 11:14 UTC, done:**
