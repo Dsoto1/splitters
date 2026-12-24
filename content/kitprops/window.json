@@ -300,6 +300,7 @@
       "id": "kit.window.great",
       "displayName": "Great Window",
       "category": "Gothic",
+      "pictured": "back",
       "assetVersion": 1,
       "notes": {
         "1": "First version (a great chapel's long sides): one tall round-headed window of pieced glass, set in a real opening through a thick stone wall (a wall block's Grand arch doorway, 4.4 m wide and 6.8 m to the crown, raised to the sill), so it sits deep in the stone. A stone frame, three lights between dark mullions; from outside dark glass in a pale matrix, from inside the same pieces bright between dark leading. Its front (+z) is the outside. Steady colours, nothing glows. Collides as one thin box: it stops players and shots."
@@ -358,6 +359,7 @@
       "id": "kit.window.great_front",
       "displayName": "Great Front Window",
       "category": "Gothic",
+      "pictured": "back",
       "assetVersion": 1,
       "notes": {
         "1": "First version (a great chapel's front, over its porch): a tall window of pieced glass with a softly pointed head, 7.2 m wide and 7 m high at the wall's face, four lights between dark mullions, with its own stonework: a smooth splay through a wall 0.8 m thick and a band of dressed stones 0.75 m wide round it, a keystone at the top, inside and out. No wall block cuts an opening this wide: the wall is built round it in steps, which the band covers. From outside dark glass in a pale matrix, from inside the same pieces bright between dark leading. Its front (+z) is the outside. Steady colours, nothing glows. Collides as one thin box as wide as the opening: it stops players and shots."

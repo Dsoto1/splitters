@@ -512,6 +512,23 @@ ids from a fixed row: on a map already edited that way, open it with another `&s
 `pathadd` refuses a spot within a metre of one of the path's own points, as a click there takes hold of that point. Beside
 another path's point it adds one, and so does Shift-click in MapMaker (until 2026-12-22 that click picked the other path).
 
+A building's card (the St. Jasper's session's four step kinds, `wip/tools-batch`, 2026-12-24), on a building named by `id` or
+`find`:
+
+- `rename`: its `name`, 60 letters at most.
+- `dress`: what it wears, in `dress`; what is left out stays as it is. `style` (a style's id, null for the map theme's),
+  `storeys` (a storey's number: a style, null for the building's), `roles` (a role: `{"material", "tint"}`, a facade, door or
+  glass kind, or null), and by the name of its parts (`0:wall:v0,0`: storey, kind, place) `paint`
+  (`[{"at": […], "style": {…}}]`) and `hide` (`[{"at": […], "hidden": true}]`). A word, style, role, material or part there
+  isn't is refused: a list is typed by hand, and a map in a material the game hasn't got doesn't open again.
+- `seat` and `ground`: the card's Placing and Ground. `at` is `"average"` or `"lowest"` (snapped to the ground under it, which
+  it follows from then on) or `"free"` (at `y` metres, or where it stands); `ground` is `"fit"`, `"cut"` or `"none"`. A
+  shipped piece has neither: its tiles would stay behind.
+
+They run what the card runs. Both ways were compared on 24 December: seventeen changes by the card's own controls in
+MapMaker and by steps headless, the same building to the last field after each; saved, a fresh page, opened: the same map;
+and a map with painted and left-out parts written headless came back the same from Save and Open.
+
 **Same map as the browser.** `packages/shared/test/mapActions.test.ts` runs nine St. John's and coverage-map lists,
 each on the map as it was before the commit that applied it through the browser, and compares what changed with what
 that commit changed (fixtures written by `tools/maps/step-fixtures.ts`: the base map brotli'd, the changes without

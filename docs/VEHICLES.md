@@ -393,7 +393,7 @@ depends only on the match clock, so it costs nothing on the wire beyond the
 usual mount snapshot. It can't be hurt and doesn't block anything.
 
 Players ride it on 24 benches (passengers with a chase camera, unable
-to shoot) and **jump out with E or Space** at any time: out of the tail with
+to shoot) and **jump out with F or Space** at any time: out of the tail with
 half the plane's speed, the parachute opener armed. **Air drop** decides who
 starts aboard: *Off* (it just flies over), *Round start* (everyone's first
 spawn of each round is in the plane: a battle-royale start) or *Every spawn*.
