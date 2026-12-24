@@ -1796,6 +1796,11 @@ within a metre or two (moving under 0.6 m a second, so counted as stuck); counti
 under it made it worse (212 on seeds 1-4), so it stays. Test: botParkedHull.test.ts (3 minutes of seed 1: 23 stuck
 events beside the skyfighter before, 3 now), botHulls.test.ts.
 
+**Cover beside a vehicle (2026-12-24, HULL-COVER).** A cover spot closer to a vehicle or wreck than a body is wide counts
+as under it (`inHull`, `HULL_TOUCH`): for such a spot `hullDetour` left the hull out, so a bot on its other side walked
+straight at it. Sky Islands' parked skyfighter, 24 three-minute matches: stuck against the hull 78 → 11 times, beside it
+185 → 95, anywhere 349 → 260. Turrets keep their spots (a gunner stands there). Test: `botParkedHull.test.ts`.
+
 ## Crowds (Bot AI Phase C item 3)
 Bodies don't block each other in this game (the movement code ignores other players), so crowds never jam: bots pass
 through each other. They did so head-on in doorways, tunnels and on stairs. Now a travelling bot with a teammate within

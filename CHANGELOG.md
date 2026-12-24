@@ -10,6 +10,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: in Match Setup a press on the map's "i", its fit sign or Filter did nothing right after that window had been shut, on a slow computer.
 - Fixed: a controller that shut Change Mode and opened it again at once, on a slow computer, steered the page beneath it.
 - Fixed: bots no longer walk into the void after hopping over the jump pad they meant to take.
+- Fixed: bots taking cover behind a parked vehicle walk round it, instead of pushing against its other side.
 - A parked, empty Troop Buggy stays where it was left: on a gentle slope it used to slide away sideways for as long as the match ran.
 - Signed in while our server can't be reached: your level and everything you unlocked stay, instead of showing as a new player's until the next visit.
 - A Story mission won without a connection reaches your account as soon as there is one again, so your other devices have the next mission too.

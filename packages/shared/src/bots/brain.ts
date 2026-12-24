@@ -23,7 +23,7 @@ import type { ViewGrid } from './grid.ts';
 import { MapMemory, laneWaypoint, pickExploreGoal } from './explore.ts';
 import { EnemyMemory, type EnemySpot } from './memory.ts';
 import { chokesNear } from './hints.ts';
-import { hullDetour, insideHull, type HullPass } from './hulls.ts';
+import { HULL_TOUCH, hullDetour, insideHull, type HullPass } from './hulls.ts';
 import type { BotPlan, BotRole, ClusterView } from './director.ts';
 import { CLAIMS_PER_PICKUP } from './pickupClaims.ts';
 import type { PricedTrip } from './teamBrain.ts';
@@ -7620,13 +7620,16 @@ export class BotBrain {
   /**
    * For findCover: a spot under a still hull's footprint (not the one it is getting into), when there are hulls about.
    * The footprint itself, not a body's radius round it: a spot at its side is reached near enough (cover counts from
-   * 0.8 m), and behind a turret is where its gunner stands (a bot in cover there gets in).
+   * 0.8 m), and behind a turret is where its gunner stands (a bot in cover there gets in). Round a vehicle or a wreck, a
+   * body's width more: to a spot nearer its side than that, hullDetour finds no way round and the bot walked at the hull
+   * from the other side (Sky Islands' parked skyfighter).
    */
   private inHull(view: BotWorldView): ((p: Vec3) => boolean) | undefined {
     const hulls = view.hulls;
     if (!hulls?.length || !BOT_SWITCHES.hulls) return undefined;
     const boarding = this.mountPlan?.index ?? -1;
-    return (p) => insideHull(hulls, p, boarding, 0);
+    const vehicles = hulls.filter((m) => m.kind === 'vehicle');
+    return (p) => insideHull(hulls, p, boarding, 0) || insideHull(vehicles, p, boarding, HULL_TOUCH);
   }
 
   /**
