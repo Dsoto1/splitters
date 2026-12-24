@@ -201,6 +201,25 @@ const WALKS: Record<string, Walk[]> = {
       ],
     },
   ],
+  // A barracks hall's middle, three floors: in under the arch, through the entrance hall and on along the corridor both
+  // ways; into the two front rooms. On every floor the washroom, the office and the cadets' rooms either side of it. Up the
+  // straight stairs, one flight over the other; over the entrance each officer's home: living room, bedroom, kitchen.
+  'setpiece.barracks_centre': [
+    {
+      chains: [
+        [[4, 0, -15], [4, 0, -8.5], [4, 0, 4], [-3, 0, 4.6], [10, 0, 4]],
+        [[4, 0, -8.5], [-2, 0, -9.5], [9.6, 0, -9.6]],
+        ...[0, 4, 8].flatMap((y): P3[][] => [
+          [[1, y, 4], [9.6, y, 1.2], [11, y, -1.2]],
+          [[1, y, 4], [2.2, y, 7.2], [5.4, y, 10.6]],
+          [[1, y, 4], [-2, y, 7.5], [10, y, 7.5]],
+        ]),
+        [[1, 0, 4], [4.8, 0, -2.4], [-3, 4, -2.4], [1, 4, 4], [4.8, 4, -2.4], [-3, 8, -2.4], [1, 8, 4], [1, 0, 4]],
+        ...[4, 8].flatMap((y): P3[][] => [[[1, y, 4], [3.6, y, -6], [4, y, -11]], [[3.6, y, -6], [-1.6, y, -6.6]], [[3.6, y, -6], [9.4, y, -9.4]]]),
+        [[4, 8, -11], [4, 8, -11.6]],
+      ],
+    },
+  ],
   // The gym (step 10): across the court; up the bleachers; a closed end.
   'setpiece.gym_bay': [
     { chains: [hall().map(([x, y]): P3 => [x, y, 8]), [[0, 0, -2], [0, 0, 18]]] },
@@ -308,6 +327,61 @@ describe("Memorial Hall's rounded plan and DeKoven's office fronts: real windows
       }
     });
   }
+});
+
+describe("the barracks hall's front (core.hall_front)", () => {
+  const front = (rotation: Rotation = 0) => withPiece('setpiece.barracks_centre', rotation);
+
+  it('is the same left and right of its middle: a shot from the lawn meets the same stone at the mirrored place', () => {
+    const map = front();
+    const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+    // (No further than the inner face: through the arch it would meet the rooms, which aren't the same left and right.
+    // The shots keep off whole centimetres, where the edges are: along an edge a shot may meet it or pass.)
+    const reach = (x: number, y: number) => Math.min(8.4, physics.raycastWorld({ x, y, z: -20 }, { x: 0, y: 0, z: 1 }, 30) ?? 30);
+    for (let u = 0.0337; u < 8.1; u += 0.1103) for (let y = 0.0537; y < 14.5; y += 0.1307) expect(Math.abs(reach(4 + u, y) - reach(4 - u, y)), `${u.toFixed(2)} m from the middle, ${y.toFixed(2)} m up`).toBeLessThan(0.01);
+    physics.free();
+  });
+
+  it('turned any way its panes fill their windows: through each a clear shot, past its edges stone', () => {
+    for (const rotation of ROTATIONS) {
+      const map = front(rotation);
+      const panes = map.entities.filter((e): e is Extract<MapDocument['entities'][number], { kind: 'block' }> => e.kind === 'block' && e.glass === 'breakable');
+      expect(panes.length).toBe(8);
+      const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+      for (const b of panes) {
+        const alongX = b.size[0] > b.size[2];
+        const [w, h] = [alongX ? b.size[0] : b.size[2], b.size[1]];
+        const open = (du: number, up: number) => {
+          const at = (s: number) => ({ x: b.position[0] + (alongX ? du : s), y: b.position[1] + up, z: b.position[2] + (alongX ? s : du) });
+          return physics.shotLine(at(-1), at(1));
+        };
+        const where = `turned ${rotation}: the pane at ${b.position}`;
+        // (Off the middle and the quarters: a sash window has its meeting rails there, the band of small windows its posts.)
+        for (const du of [(-w * 3) / 8, -w / 8, w / 8, (w * 3) / 8]) for (const up of [h / 4, (h * 3) / 4]) expect(open(du, up), `${where}: through it at ${du}, ${up}`).toBe(true);
+        for (const [du, up] of [[-w / 2 - 0.12, h / 2], [w / 2 + 0.12, h / 2], [w / 8, -0.12], [w / 8, h + 0.12]] as const) expect(open(du, up), `${where}: past its edge at ${du}, ${up}`).toBe(false);
+      }
+      physics.free();
+    }
+  });
+
+  it("no turned box's hidden side ends within 2 cm behind a floor or a ceiling of the bay (it would shine through as a dashed line)", () => {
+    const boxes = buildMapGeometry(front()).filter((b) => b.sourceId?.startsWith('sp_piece') && b.kind !== 'prop' && !b.pitch && !b.roll);
+    const turned = boxes.filter((b) => Math.abs(Math.sin(2 * (b.yaw ?? 0))) > 0.01);
+    const level = boxes.filter((b) => !turned.includes(b) && (b.kind === 'floor' || b.kind === 'wall'));
+    expect(turned.length).toBeGreaterThan(20);
+    const near: string[] = [];
+    for (const t of turned) {
+      const [cx, cz] = [(t.min[0] + t.max[0]) / 2, (t.min[2] + t.max[2]) / 2];
+      for (const a of level) {
+        if (cx <= a.min[0] || cx >= a.max[0] || cz <= a.min[2] || cz >= a.max[2]) continue;
+        const behindFloor = a.max[1] - t.max[1];
+        const behindCeiling = t.min[1] - a.min[1];
+        if (a.kind === 'floor' && behindFloor >= 0 && behindFloor < 0.02 && t.max[1] > a.min[1]) near.push(`${behindFloor} under the floor at ${a.max[1]}`);
+        if (a.kind === 'wall' && behindCeiling >= 0 && behindCeiling < 0.02 && t.min[1] < a.max[1]) near.push(`${behindCeiling} over the ceiling at ${a.min[1]}`);
+      }
+    }
+    expect(near).toEqual([]);
+  });
 });
 
 describe("Memorial Hall's rounded plan: the upper windows clear of the trusses", () => {
