@@ -27838,7 +27838,7 @@ async function splitscreen9Flow(browser) {
   const pics = process.env.SPLIT_PICS;
   // (Their aim assist off: the R3 step measures their camera from the facing it gave them, and a bot held near their
   // line of sight would turn them onto it: side 0.45 and up 0.44 against 0.6 and 0.35, with one 12 m down their lane.)
-  const { context, page, errs, second, tap, put, look, noted, state } = await splitRide(browser, 'iron_compound', { assist: 'off' });
+  const { context, page, errs, second, put, look, noted, state } = await splitRide(browser, 'iron_compound', { assist: 'off' });
   // Open, level ground from the level as the second player's prediction has it (their camera's rays are cast in it):
   // lanes with 16 m clear ahead and room behind for the camera, and places with a wall about a metre behind.
   const ground = await page.evaluate(() => {
@@ -27927,11 +27927,15 @@ async function splitscreen9Flow(browser) {
     };
     requestAnimationFrame(frame);
   }), far);
-  /** The second player's R3 until their view is (or is no longer) third person; a slow frame may swallow a tap. */
+  /**
+   * The second player's R3 until their view is (or is no longer) third person; a slow frame may swallow a tap. Down for
+   * one look of the page at the pad, not two as `tap`: held for 0.4 s it changes the gun's fire mode instead, and on a
+   * machine without a graphics card one frame of these two views can take that long.
+   */
   const r3 = async (on) => {
     for (let i = 0; i < 4; i++) {
       if ((await page.evaluate(() => window.__couch.seats[0].viewState().thirdPerson)) === on) return true;
-      await tap(11);
+      await page.evaluate(() => new Promise((r) => { const b = window.__pad.buttons[11]; b.pressed = true; b.value = 1; requestAnimationFrame(() => { b.pressed = false; b.value = 0; requestAnimationFrame(() => requestAnimationFrame(r)); }); }));
       if (await page.waitForFunction((on) => window.__couch.seats[0].viewState().thirdPerson === on, on, { timeout: T(5000) }).then(() => true, () => false)) return true;
     }
     return false;
