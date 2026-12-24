@@ -21,7 +21,7 @@ the new chapel since 24 December, takes the old boxes and their things away and 
 each; `draft-front-rooms.json` (168 steps, `SEED=91`) equips every room for what it is.
 
 **By themselves these buildings don't fit,** twice over. They bring 128 solid blocks more than they free, so the map with the chapel and them
-has 3,123, a hundred and twenty over its limit; that room comes from lighter cadet rooms in the halls, with nothing taken away
+has 3,063, some sixty over its limit; that room comes from lighter cadet rooms in the halls, with nothing taken away
 (`draft-capacity.json`, `draft-room-pair.json`). And the furnished rooms bring five kinds of prop the map doesn't have yet (plants, armchairs, cabinets,
 painted pictures, wall maps and flags), which would make 125 kinds of 120 (found 24 December, 13:50 UTC, when the lists were run in the order they would land in);
 that room comes from the last five old kinds of furniture in the halls, which give way to kinds the campus keeps, nearly all of them our own (`draft-old-pieces-out.json`). **So the five lists land together,
@@ -88,11 +88,11 @@ to the other: **every row, every aisle, all three body sizes**; bots go across f
 
 ## What it costs
 
-Counted on copies, every partition standing, the lists run in the order they would land in (24 December, 13:55 UTC); the later halls are in `CAPACITY.md`:
+Counted on copies, every partition standing, the lists run in the order they would land in, with the second set of campus pieces, whose turrets are lighter (24 December, 21:36 UTC); the later halls are in `CAPACITY.md`:
 
 | | Today | **With these buildings, every room furnished** (the five lists together) | Limit |
 |---|---|---|---|
-| Solid blocks | 2,995 | **2,838** | 3,000 |
+| Solid blocks | 2,938 | **2,781** | 3,000 |
 | Props | 1,494 | **1,415** | 1,500 |
 | Kinds of props | 120 | **120** | 120 |
 | Draws, MapMaker's estimate | 131 | **131** | 136 |

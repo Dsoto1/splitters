@@ -46,8 +46,8 @@ inside, now there is one on either side of it).
 | [16-nine-from-the-street.jpg](16-nine-from-the-street.jpg) | the old parish church, the six neighbourhood houses, the health centre and the hall on High, three of them on Low below (15:00, drawn in software) |
 
 **In the same landing the last old furniture leaves the halls.** The furnished rooms bring five kinds of prop the map doesn't have yet, and it stands at its limit of 120.
-So the last five old kinds of another pack go at the same time (`draft-old-pieces-out.json`, 48 steps): rugs, plants, a sofa and armchairs for our own, the toilets for those
-of LowPolyAssets, a pack the campus uses already.
+So the last five old kinds of another pack go at the same time (`draft-old-pieces-out.json`, 52 steps): rugs, plants, a sofa and armchairs for our own, the toilets for those
+of LowPolyAssets, a pack the campus uses already. In Aldergrove's two lounges the seats now stand round the hearth, so that bots reach both halves of the room.
 
 | Sheet | What it shows |
 |---|---|

@@ -116,7 +116,7 @@
   {"op": "move", "what": "the room: a table in the corner", "id": "prop_zvdft38gvu", "to": [5.3, 0, 45.7]},
   {"op": "move", "what": "the office: the desk before the garden windows", "id": "prop_82w6moh061", "to": [9.6, 0, 39.6]},
   {"op": "move", "what": "the office: its chair", "id": "prop_ui2x62ggyx", "to": [10.75, 0, 39.6]},
-  {"op": "move", "what": "the office: a chair for a visitor", "id": "prop_zq98kcyave", "to": [7.7, 0, 39.6]},
+  {"op": "move", "what": "the office: a chair for a visitor, drawn up to the desk, so that the room behind it stays open", "id": "prop_zq98kcyave", "to": [8.5, 0, 39.6]},
   {"op": "move", "what": "the office: a rug", "id": "prop_h21njtzwqi", "to": [7.95, 0, 39.6]},
   {"op": "move", "what": "the office below: a desk facing the door", "id": "prop_mqtw166gxv", "to": [8, -4, 47.4], "facing": 0},
   {"op": "move", "what": "the office below: its chair", "id": "prop_reevxnrl9q", "to": [8, -4, 46.3], "facing": 0},

@@ -70,6 +70,8 @@ only shown for comparison.
 - Over every step of the stair there are at least 3.39 m of room, up and down (a large player is 2.12 m tall); the arch at
   its foot is 2.63 m high at the sides and 3.0 m in the middle.
 - The room and the office on the right have one way in each. No pickup that matters lies there.
+- In that office the visitor's chair stood so that it closed the south half (14 m²) to bots, though not to players; the Capacity session found it. Since
+  24 December, 22:04 UTC it is drawn up to the desk, and bots reach the whole room.
 
 ## 2. The two doors below
 

@@ -39,12 +39,12 @@ offices and asked for a hall that looks good and works (19:17 UTC, through lane 
 
 | | Before this change | With it | Limit |
 |---|---|---|---|
-| Solid blocks | 2,822 | **2,838** (the stalls' thin partitions) | 3,000 |
+| Solid blocks | 2,762 | **2,778** (the stalls' thin partitions) | 3,000 |
 | Props | 1,444 | **1,443** | 1,500 |
 | Kinds of prop | 120 | **120** (one new, one old one gone) | 120 |
 | Lights | 216 | **221** | 256 |
 
-(Counted on 24 December, 21:05 UTC, on the copy with the first buildings and the chapel's new inside and outside.)
+(Counted on 24 December, 21:50 UTC, on the copy with the first buildings and the chapel's new inside and outside, with the second set of campus pieces.)
 
 ## What the pictures don't show
 

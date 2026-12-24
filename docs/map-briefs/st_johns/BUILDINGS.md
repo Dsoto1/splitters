@@ -45,11 +45,11 @@ The first does not shut out the second: a room chosen this way can become a fit-
 
 ## What the map can still carry
 
-Counted after every landing on one copy (24 December, 21:05 UTC; `CAPACITY.md` has every row and what each landing holds):
+Counted after every landing on one copy, with the second set of campus pieces (24 December, 21:48 UTC; `CAPACITY.md` has every row and what each landing holds):
 
 | | Today, with the chapel | **1.** The first buildings, furnished, with the lighter cadet rooms | **2.** The chapel's new inside and outside | **3.** Harlan Pryce | **4.** DeVarne furnished | Limit |
 |---|---|---|---|---|---|---|
-| Solid blocks | 2,997 | 2,841 | 2,821 | 2,838 | **2,780** | 3,000 |
+| Solid blocks | 2,938 | 2,781 | 2,761 | 2,778 | **2,720** | 3,000 |
 | Props | 1,494 | 1,415 | 1,414 | 1,443 | **1,490** | 1,500 |
 | Kinds of prop | 120 | 120 | 120 | 120 | **117** | 120 |
 | Lights | 191 | 210 | 210 | 221 | **221** | 256 |

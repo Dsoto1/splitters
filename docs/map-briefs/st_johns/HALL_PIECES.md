@@ -226,10 +226,12 @@ Then `draft-old-showers.json`: the old showers hidden, our stalls and their part
 
 The shut rooms upstairs keep their furniture and their walls (an earlier list took them out for room; it isn't needed any more).
 
-**Rooms outside this hall that change** (by `draft-old-pieces-out.json`, which lands first): Aldergrove's entry (a rug and two pot plants), its corner lounges on two floors (a pot plant
-each), its washrooms on two floors (two toilets each); Wexcombe's entry halls on the second and third floor (a rug each); the
+**Rooms outside this hall that change** (by `draft-old-pieces-out.json`, which lands first): Aldergrove's entry (a rug and two pot plants), its corner lounges on two floors (a sofa, two armchairs
+and a pot plant each), its washrooms on two floors (two toilets each); Wexcombe's entry halls on the second and third floor (a rug each); the
 gym's washroom and the pool's locker rooms (two toilets each). The pot plants are our own (`kit.plant.potted`, in `patches/capacity-pieces.patch`). Each new piece stands in the old one's place, about as large;
-no way changes by more than 1 cm, and none of them stops a shot today's would let through or the other way round.
+no way changes by more than 1 cm, and none of them stops a shot today's would let through or the other way round. **Only in the two lounges it is otherwise**
+(24 December, 22:04 UTC): rug, sofa and armchairs stand round the hearth instead of 7 to 10 m from it. In the old places our own armchairs, broader than the old
+ones, left the bots no way to the hearth's half; the Capacity session found it. Now they reach every room they reach today.
 
 **Numbers of parts these lists hide** (a hide step names a copy's parts by number, so whoever adds to one of these set
 pieces adds at its end; and lane A's later replacements shouldn't count on these parts):
