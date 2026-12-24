@@ -86,7 +86,8 @@ Both are for `content/setpieces/academy.json`, each with its test. Either can be
 | `patches/entrance-bay-door.patch` | The same gap in the piece itself. The Entrance Porch's "Entrance bay" form gets the 2 m door that fits its 2 m arch, and a piece of wood closes the triangle over it. Only DeVarne uses that form today; the patch keeps the gap off the next map. [Before and after, side by side](24-lane-a-bay.jpg) | none if the broad porch is taken |
 | `patches/arch-joints.patch` | The arch stones of the Entrance Porch and the Gate Tower Front stand apart at their outer edge, and dark wedges show between them (sheet 22, close by). They get 9 to 11 cm longer and meet. [Before and after](25-lane-a-arch-joints.jpg) | 0 |
 
-With both patches in, the shared seam check, the turns and the collision tests over every piece pass.
+With the new piece and both patches in, I ran the set-piece and palette tests, 19 files: 420 of 421 pass. The one that fails wants the palette
+picture named above.
 
 ## Not proven
 
