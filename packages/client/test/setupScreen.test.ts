@@ -5,7 +5,7 @@ import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import type { ArcadeMap, FootParts, FrontEnd, SetupParts } from '../src/frontend/frontEnd.ts';
 import type { MatchSetupView } from '../src/frontend/design/matchSetup.ts';
 import { mapDefaultSetup } from '../src/frontend/quickPlay.ts';
-import { body, El, made, media, pageDom, win } from './pageDom.ts';
+import { body, El, made, media, page, pageDom, win } from './pageDom.ts';
 
 /** Match Setup's page beyond its looks: what it leaves behind as it goes, what it says while a map loads, how often it starts (design/matchSetup.ts, frontEnd.ts). */
 
@@ -247,6 +247,33 @@ it('what Offline, Host online and Spectate say about themselves shows over them:
     const said = (foot(off).all() as El[]).filter((e) => e.dataset.tip);
     expect(said.map((e) => [e.id, e.dataset.tipSide])).toEqual([['arcade-offline', 'above'], ['arcade-host', 'above'], ['arcade-spectate', 'above']]);
   }
+});
+
+it('a setup kept by name: the line for the name shuts and the button that asked for it has the focus again; it stays open where nothing can be kept', () => {
+  const kept: string[] = [];
+  let keeps = false;
+  const state = { card: { team: null }, naming: false, folds: { open: () => false, set: none } };
+  const keep = (name: string) => (keeps && (kept.push(name), draw()), keeps);
+  const p = {
+    s: { mode: 'core.tdm' }, team: true, sizes: [8, 8], players: 16, ends: ['120 points'], map: { metadata: { name: 'Sandgate' } }, bots: { skillLabel: 'Normal' }, party: new El('div'), playlist: null,
+    saved: { name: '', fallback: 'Sandgate TDM', items: [], keep },
+  } as unknown as SetupParts;
+  const draw = () => body.replaceChildren(...(tabs.presetsPane(p, state) as unknown as El[]));
+  const at = (id: string) => body.querySelector(`#${id}`)!;
+  const line = () => body.querySelector('.s-naming')!;
+  vi.spyOn(page, 'getElementById').mockImplementation(((id: string) => at(id)) as never);
+  draw();
+  expect(line().hidden).toBe(true);
+  at('setup-keep').click();
+  expect([line().hidden, page.activeElement === at('setup-save-name')]).toEqual([false, true]);
+  at('setup-save-name').value = 'Three way';
+  // This browser keeps nothing: the name typed stays, to try again.
+  at('setup-save').click();
+  expect([kept, line().hidden, state.naming, at('setup-save-name').value]).toEqual([[], false, true, 'Three way']);
+  keeps = true;
+  at('setup-save-name').dispatch('keydown', { key: 'Enter', preventDefault: none });
+  expect([kept, line().hidden, page.activeElement === at('setup-keep')]).toEqual([['Three way'], true, true]);
+  vi.restoreAllMocks();
 });
 
 it('a mode the map picked can’t play takes the match to a map that can, in that mode, though that map’s own matches are another', async () => {

@@ -45,6 +45,7 @@ export class El extends FakeElement {
     page.activeElement = this;
     this.dispatch('focus');
   }
+  select(): void {}
   showModal(): void {
     this.open = true;
   }

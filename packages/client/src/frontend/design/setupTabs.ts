@@ -201,13 +201,15 @@ function rulesPane(p: SetupParts, state: TabsState): HTMLElement[] {
 }
 
 /** Presets: what is set now and keeping it, the ones kept; then the party presets and the playlists. */
-function presetsPane(p: SetupParts, state: TabsState): HTMLElement[] {
+export function presetsPane(p: SetupParts, state: TabsState): HTMLElement[] {
   const { saved } = p;
   const name = el('input', { class: 'd-field', id: 'setup-save-name', placeholder: saved.fallback, maxLength: 40, value: saved.name });
   name.setAttribute('aria-label', 'Name this setup');
+  // (Kept, the setup is drawn anew without the line for its name: what asked for it has the focus again.)
   const done = () => {
     state.naming = false;
-    if (!saved.keep(name.value)) state.naming = true;
+    if (saved.keep(name.value)) document.getElementById(keep.id)?.focus({ preventScroll: true });
+    else state.naming = true;
   };
   const save = el('button', { type: 'button', class: 'd-chip', id: 'setup-save', textContent: 'Save' });
   save.addEventListener('click', done);

@@ -102,7 +102,7 @@ steppers. Rows out of use (47 of the presses) took no finger or mouse before and
 | `#setup-rules`, `#setup-combat`, `#setup-arsenal` and all in them | the three folds after that: More rules, Combat rules, Weapons, pickups & vehicles |
 | `#setup-mode` (the mode's own numbers) | Match setup, under the mode's name |
 | **Presets** | |
-| `#setup-save-name`, `#setup-save` | asked for by SAVE THIS SETUP (`#setup-keep`) |
+| `#setup-save-name`, `#setup-save` | asked for by SAVE THIS SETUP (`#setup-keep`); Enter or Save keeps it, Escape doesn't, and the button has the focus again either way |
 | `#setup-saved`, `#setup-saved-items` | SAVED SETUPS, a line each with Load and Delete |
 | `#setup-party`, `#setup-party-…`; `#arcade-playlist` | under PARTY PRESETS |
 | **The foot** | |
