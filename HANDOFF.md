@@ -51,6 +51,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 ## Claim (2026-12-24 13:19 UTC, lane B core-feel session, by the lead): STJ-FLAGS, three flag layouts on St. Jasper's compared, on copies only
 
 - **What:** GPT's MASTER, STJ-RESTORE-PLAN ("CTF: comparison approved only"). (A) today's flags; (B) one flag in the centre court, the other where it is; (C) the centre court against Harlan Pryce's third floor. Same seeds, sides swapped, bots dealt per side.
+- **"Centre court" is the gym's basketball court (owner, 2026-12-24, asked in the core-feel session: "The gym's court"),** about (132, 0.05, 16); not the open lawn. The Tide flag moves there; since the starts stay, the swapped matches swap whole sides (flags and starts), not the flag alone.
 - **On what:** the finished campus, built outside the repository from the campus session's six step lists on `wip/campus-pieces` 3fd2a8999; it counts as CAPACITY.md says (2,769 solid blocks, 1,488 props without plants, 216 lights).
 - **Files:** only the new page docs/bots/2026-12-24-st-jaspers-flags/ on this branch. **No map, no rule and no product code is edited; nothing lands;** the owner decides.
 
