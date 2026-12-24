@@ -58,8 +58,10 @@ from it, and **Options → Controls** rebinds them.
 | Throw (hold to aim) | LB |
 | Sprint | L3 |
 | Ping (a tap); held: the ping wheel, whose last slice opens the quick messages (A sends, D-pad up closes); leading a fireteam, held is the order wheel | D-pad up |
-| Respawn / class screen | D-pad down |
-| Third person / vehicle camera | R3 |
+| Respawn / class screen (not while aiming) | D-pad down |
+| **Second trigger (held)**: grenade, both barrels… | **LT + D-pad down** (the aim held or toggled); while aiming that press never asks for a respawn |
+| Third person / vehicle camera | R3 (on foot a tap, made when let go) |
+| **Fire mode** | **Hold R3** (0.4 s), on foot |
 | **Pause menu** (Menu again, or B, resumes) | **Menu (Start)** |
 | **Scoreboard** (while held) | **View (Back)** |
 | **Whole map** (a quick tap; again to put it away) | **View (Back)** |
@@ -89,8 +91,13 @@ tutorial read the pad's button (`hintKey`, `PAD_HINTS` in `keyBindings.ts`; acti
 panel's own hints (fire mode, planting a shield) show no key where the controller has no button, and in split screen each
 view's go by that player's controller (`Hud.keyOf`).
 
-Free buttons for the actions the pad lacks (not built; the owner picks): Back / View (melee), LB + RB together (alt
-fire), hold R3 (fire mode). Menu and View are taken (above).
+The second trigger and the fire mode came to the controller on 24 December 2026 (the owner's yes; the reasons are in
+docs/design/2026-12-24-missing-buttons.md). Pressed while aiming, D-pad down does nothing but the second trigger until it is
+let go, also with a gun that has none, no rounds or a cooldown: it used to ask for a respawn, which kills a living player.
+A pair, a raised shield and a melee weapon have theirs on LT. The pad still lacks quick melee; no button is free for it.
+
+**A phone** has the same two only with a gun that has them: **Alt**, beside Melee (what it does in a word, over its own rounds
+or its cooldown; held and dragged it aims, as Fire), and **the ammo panel**, tapped, for the fire mode.
 
 ## How it works
 

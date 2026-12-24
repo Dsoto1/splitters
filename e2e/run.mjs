@@ -12249,6 +12249,7 @@ async function mobileFlow(browser) {
     const kept = await page.waitForFunction((c) => document.getElementById('weapon-wheel').hidden && window.__cs.local.held === c, now, { timeout: T(5000) }).then(() => true, () => false);
     check(kept, 'a tap outside the wheel closes it and keeps your weapon');
   }
+  await mobileAltPlay(page, touch, centre);
   // A big arsenal: a finger on Rifles opens its weapons on the outer arc, readable and apart; sliding onto one and
   // letting go takes it.
   const many = ['core.rifle', 'core.shotgun', 'core.smg', 'core.sniper', 'core.lmg', 'core.rockets', 'core.launcher', 'core.marksman', 'core.burst_rifle', 'core.hand_cannon', 'core.railgun', 'core.plasma', 'core.knife', 'core.sawed_off', 'core.auto_shotgun', 'core.disc_launcher', 'core.laser_rifle', 'core.battle_rifle', 'core.desert_carbine', 'core.twin_rifle'];
@@ -13083,6 +13084,136 @@ async function mobileFeedChecks(page, label) {
 }
 
 /**
+ * The two buttons a gun brings (PAD-ALT; the owner, 24 December 2026): Alt for its second trigger, in the cluster, what it
+ * does and its rounds readable inside its ring; and the ammo panel as the fire mode's button, as wide as the panel and a
+ * finger high. At every size, with every button size, in both hands, over nothing.
+ */
+async function mobileAltChecks(page, label) {
+  const size = page.viewportSize();
+  const bad = [];
+  for (const [w, h] of [[1280, 720], [932, 430], [844, 390], [740, 360], [667, 375], [568, 320]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
+    bad.push(...(await page.evaluate(() => new Promise((done) => {
+      // (A drawn frame at this size first. Then filled, read and put back in one step: the game writes them every frame.)
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const root = document.documentElement;
+        const el = (id) => document.getElementById(id);
+        const was = { cls: root.className, scale: root.style.getPropertyValue('--tc-scale') };
+        const out = [];
+        const box = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+        const meet = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1;
+        const ring = (e) => { const b = box(e); return { x: (b.l + b.r) / 2, y: (b.t + b.b) / 2, r: e.offsetWidth * (parseFloat(root.style.getPropertyValue('--tc-scale')) || 1) / 2 }; };
+        const shown = (q) => [...document.querySelectorAll(q)].filter((e) => e.getClientRects().length);
+        const alt = document.querySelector('#touch-ui .tc-alt');
+        const mode = document.querySelector('#touch-ui .tc-mode');
+        const orders = document.querySelector('#touch-ui .tc-orders');
+        const texts = ['weapon-name', 'fire-mode', 'ammo-count', 'ammo-reserve', 'ammo-alt'].map((id) => [el(id), el(id).innerHTML]);
+        const kept = { alt: alt.innerHTML, cls: alt.className, mode: mode.hidden, orders: orders.hidden, left: el('ammo-alt').dataset.left, panel: el('ammo').className };
+        const moving = [...document.querySelectorAll('#touch-ui .tc-btn')];
+        for (const e of moving) e.style.transition = 'none';
+        // (Everything a match can have up at once: every button, a full feed.)
+        orders.hidden = false;
+        mode.hidden = false;
+        alt.classList.remove('tc-idle');
+        el('ammo').classList.add('mode-button');
+        el('weapon-name').textContent = 'Compact Carbine';
+        el('fire-mode').innerHTML = '<span class="pips"><i></i></span>Single';
+        el('ammo-count').textContent = '30';
+        el('ammo-reserve').textContent = '120';
+        el('ammo-alt').textContent = '';
+        delete el('ammo-alt').dataset.left;
+        el('feed').replaceChildren();
+        for (let i = 0; i < 3; i++) window.__cs.hud.note(`Line ${i}: Newt Calloway took over for Elder Tomo`);
+        for (const [left, size] of [0.85, 1, 1.2].flatMap((n) => [[false, n], [true, n]])) {
+          // (touchLayout.ts touchScale: Large is held back on a short screen.)
+          const scale = size <= 1 ? size : Math.max(1, Math.min(size, (innerHeight - 90) / 230));
+          root.style.setProperty('--tc-scale', String(scale));
+          root.classList.toggle('tc-small', scale < 1);
+          root.classList.toggle('tc-big', scale > 1);
+          root.classList.toggle('tc-left', left);
+          window.__cs.touch().placeMode();
+          const hits = [];
+          const a = ring(alt);
+          for (const e of document.querySelectorAll('#touch-ui .tc-cluster > .tc-btn')) {
+            const b = ring(e);
+            if (e !== alt && Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r) hits.push(`Alt / ${e.textContent}`);
+          }
+          const A = { l: a.x - a.r, r: a.x + a.r, t: a.y - a.r, b: a.y + a.r };
+          hits.push(...shown('#sb-left, #scorebar .sb-mid, #sb-right, #minimap, #vitals, #crosshair, #ammo, #feed, #touch-ui .tc-pad, #touch-ui .tc-pause, #touch-ui .tc-chat').filter((e) => meet(A, box(e))).map((e) => `Alt / ${e.id || e.className}`));
+          for (const [word, under] of [['Grenade', '2'], ['Igniter', ''], ['Volley', ''], ['Blast', '6 s']]) {
+            alt.children[0].textContent = word;
+            alt.children[1].textContent = under;
+            // (Its letters inside the ring: the corners of each line no further from its middle than the ring's inner edge.)
+            for (const line of alt.children) {
+              if (!line.textContent) continue;
+              const range = document.createRange();
+              range.selectNodeContents(line);
+              const r = range.getBoundingClientRect();
+              const cap = parseFloat(getComputedStyle(line).fontSize) * scale * 0.36;
+              const y = Math.abs((r.top + r.bottom) / 2 - a.y) + cap;
+              const x = Math.max(a.x - r.left, r.right - a.x);
+              if (Math.hypot(x, y) > a.r + 1) hits.push(`"${line.textContent}" past its ring, ${Math.round(Math.hypot(x, y) - a.r)} px`);
+              if (parseFloat(getComputedStyle(line).fontSize) * scale < 11.5) hits.push(`"${line.textContent}" too small`);
+            }
+          }
+          const m = box(mode);
+          const panel = box(el('ammo'));
+          if (Math.abs(m.l - panel.l) > 1 || Math.abs(m.r - panel.r) > 1 || m.b - m.t < 44 || m.t > panel.t + 1 || Math.abs(m.b - panel.b) > 1) hits.push(`the panel's button ${JSON.stringify({ m, panel })}`);
+          hits.push(...shown('#touch-ui .tc-btn, #scorebar, #minimap, #vitals, #crosshair').filter((e) => e !== mode && meet(m, box(e))).map((e) => `fire mode / ${e.id || e.className}`));
+          if (shown('#feed').some((e) => meet(panel, box(e)))) hits.push('ammo panel / feed');
+          if (parseFloat(getComputedStyle(el('fire-mode')).fontSize) < 12) hits.push('the fire mode under 12 px');
+          if (hits.length) out.push({ at: `${innerWidth}x${innerHeight} x${scale.toFixed(2)}${left ? ' left-handed' : ''}`, hits });
+        }
+        for (const [e, html] of texts) e.innerHTML = html;
+        if (kept.left !== undefined) el('ammo-alt').dataset.left = kept.left;
+        alt.innerHTML = kept.alt;
+        alt.className = kept.cls;
+        mode.hidden = kept.mode;
+        orders.hidden = kept.orders;
+        el('ammo').className = kept.panel;
+        for (const e of moving) e.style.transition = '';
+        el('feed').replaceChildren();
+        root.className = was.cls;
+        root.style.setProperty('--tc-scale', was.scale);
+        done(out);
+      }));
+    }))));
+  }
+  await page.setViewportSize(size);
+  await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
+  check(bad.length === 0, `${label}: Alt and the fire mode's button stand clear of everything, readable and a finger wide, at every size, with every button size, in both hands (${JSON.stringify(bad)})`);
+}
+
+/** Alt and the fire mode by touch, with the guns that have them (PAD-ALT). */
+async function mobileAltPlay(page, touch, centre) {
+  const give = (id) => page.evaluate((w) => window.__give(w), id).then(() => page.waitForFunction((w) => window.__cs.view.viewWeapon === w && window.__cs.local.raiseTicks === 0, id, { timeout: T(30000) }).then(() => true, () => false));
+  const buttons = () => page.evaluate(() => ({ alt: getComputedStyle(document.querySelector('#touch-ui .tc-alt')).visibility === 'visible' ? document.querySelector('#touch-ui .tc-alt').innerText.replace(/\s+/g, ' ').trim() : null, mode: !document.querySelector('#touch-ui .tc-mode').hidden }));
+  await give('core.pistol');
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('#touch-ui .tc-alt')).visibility === 'hidden', null, { timeout: T(10000) }).catch(() => {});
+  const plain = await buttons();
+  await give('core.rifle');
+  await page.waitForFunction(() => document.querySelector('#touch-ui .tc-alt small').textContent !== '' && getComputedStyle(document.querySelector('#touch-ui .tc-alt')).visibility === 'visible', null, { timeout: T(10000) }).catch(() => {});
+  const rifle = await buttons();
+  // Held and dragged: a grenade goes, and the view turns.
+  const at = await centre('#touch-ui .tc-alt');
+  const before = await page.evaluate(() => ({ left: window.__cs.local.altState().left, yaw: window.__cs.input.yaw }));
+  await touch('touchStart', [{ x: at.x, y: at.y, id: 30 }]);
+  for (let i = 1; i <= 6; i++) await touch('touchMove', [{ x: at.x + i * 8, y: at.y, id: 30 }]);
+  const fired = await page.waitForFunction((b) => window.__cs.local.altState()?.left < b.left && Math.abs(window.__cs.input.yaw - b.yaw) > 0.05, before, { timeout: T(10000) }).then(() => true, () => false);
+  await touch('touchEnd', []);
+  check(plain.alt === null && !plain.mode && /^Grenade \d$/.test(rifle.alt ?? '') && !rifle.mode && fired, `Alt comes with a gun that has a second trigger, says what it does and its rounds, fires held and aims dragged (${JSON.stringify({ plain, rifle, before, fired })})`);
+  await give('core.battle_rifle');
+  await page.waitForFunction(() => !document.querySelector('#touch-ui .tc-mode').hidden && document.getElementById('fire-mode').textContent === 'Single', null, { timeout: T(10000) }).catch(() => {});
+  const m = await centre('#touch-ui .tc-mode');
+  const was = await page.evaluate(() => document.getElementById('fire-mode').textContent);
+  await touch('touchStart', [{ x: m.x, y: m.y, id: 31 }]);
+  await touch('touchEnd', []);
+  const switched = await page.waitForFunction(() => document.getElementById('fire-mode').textContent === 'Burst', null, { timeout: T(10000) }).then(() => true, () => false);
+  check(was === 'Single' && switched && m.h >= 44, `a tap on the ammo panel switches the Battle Rifle's fire mode (${JSON.stringify({ was, switched, high: m.h })})`);
+}
+
+/**
  * The touch HUD in a match on a phone sideways (docs/MOBILE_AUDIT.md, proposals 5, 6, 10 and 12): the ammo panel sits
  * by the fire buttons (above Reload, clear of the lower centre and of every button), a tap on the scorebar shows the
  * scoreboard and another hides it, HUD text is at least 12 px, and the kill feed keeps 3 lines, clear of the ammo.
@@ -13115,6 +13246,7 @@ async function mobileHudChecks(page, touch, label) {
   await mobilePowerupChecks(page, label);
   await mobileAmmoChecks(page, label);
   await mobileFeedChecks(page, label);
+  await mobileAltChecks(page, label);
 }
 
 /**
@@ -28214,6 +28346,7 @@ async function quarters(browser, n) {
   if (n === 4) {
     await compactFour(page);
     await killCamInViews(page, 4);
+    await altLineInViews(page);
     // The render scale step (floorScale.ts): watched with four, not stepped here (a test page holds the governor at 0).
     // Made to step, the screen draws at 75 % (leaving the match loads the page again: the setting's scale).
     const scale = () => page.evaluate(() => window.__eng.getHardwareScalingLevel());
@@ -29532,6 +29665,38 @@ const holdPause = (page, ticks) =>
     clearInterval(globalThis.__pauseHold);
     if (ticks) globalThis.__pauseHold = setInterval(() => m.phase === 'intermission' && (m.phaseEndTick = m.tick + ticks), 50);
   }, ticks);
+
+/** The opened rounds panel with the longest second trigger's line, a controller's, in each of four views: clear of health, whole, inside its view. */
+async function altLineInViews(page) {
+  const size = page.viewportSize();
+  const bad = [];
+  for (const [w, h] of [[1280, 720], [960, 540], [844, 390]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction((w) => innerWidth === w, w, { timeout: T(20000) }).catch(() => {});
+    // (A drawn frame at this size first. Then written, read and taken back in one step: the game writes the line every frame.)
+    bad.push(...(await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+      const out = [];
+      for (const root of [document.getElementById('hud'), ...document.querySelectorAll('.hud-seat')]) {
+        const [panel, name, line] = ['#ammo', '#weapon-name', '#ammo-alt'].map((q) => root.querySelector(q));
+        const kept = [panel.className, panel.style.display, name.innerHTML, line.innerHTML];
+        panel.classList.add('named');
+        panel.style.display = 'grid';
+        name.textContent = 'Assault Rifle';
+        line.textContent = 'LT + D-pad down Underbarrel grenade · 2';
+        const [a, l, v, r] = [panel, line, root.querySelector('#vitals'), root].map(box);
+        const meets = v[2] > v[0] && Math.min(a[2], v[2]) - Math.max(a[0], v[0]) > 0 && Math.min(a[3], v[3]) - Math.max(a[1], v[1]) > 0;
+        const cut = l[0] < a[0] || l[2] > a[2] || l[3] > a[3] || line.scrollWidth > line.clientWidth + 1;
+        if (meets || cut || l[2] <= l[0] || v[2] <= v[0] || a[0] < r[0] || a[1] < r[1] || a[3] > r[3]) out.push({ at: `${innerWidth}x${innerHeight}`, panel: a, line: l, health: v, view: r });
+        [panel.className, panel.style.display, name.innerHTML, line.innerHTML] = kept;
+      }
+      done(out);
+    }))))));
+  }
+  await page.setViewportSize(size);
+  await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
+  check(bad.length === 0, `4 players: a controller's second trigger is written out in each view, whole and clear of health (${JSON.stringify(bad)})`);
+}
 
 /** The kill cam's box in each of three or four views: under the mode's line, clear of health and rounds, and of what the views share (it lay on the line in the lower views, on all three on a small window). */
 async function killCamInViews(page, n) {

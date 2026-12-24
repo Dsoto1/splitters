@@ -108,7 +108,9 @@ Shared components: `.panel`/`.panel-title`, `.tabs` with `.bumper` keys,
   - top centre: the scorebar (TDM team totals, or you vs the leader in Deathmatch);
   - top right: the kill feed;
   - bottom left: your portrait with health and armour bars;
-  - bottom right: the weapon with magazine and reserve ammo;
+  - bottom right: the weapon with magazine and reserve ammo, the fire mode and the second trigger, each with the player's own
+    button (on a phone the panel is the fire mode's button, and Alt stands by Weapons while the gun has a second trigger:
+    `src/game/touchControls.ts`);
   - centre: a target name and health bar after a hit.
   - with two to four players on one screen, the compact HUD: one strip where the views meet (score, clock, round, players
     alive, objective: `src/game/fourStrip.ts`), with the match's alerts once under it; each view keeps a seat badge with its

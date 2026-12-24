@@ -1650,7 +1650,7 @@ img:not([src]) { visibility: hidden; }
 #fire-mode .pips { display: flex; gap: 2px; }
 #fire-mode .pips i { display: block; width: 3px; height: 9px; background: var(--orange); border-radius: 1px; }
 #fire-mode .pips i.auto { width: 14px; }
-#fire-mode kbd { font: 600 9px var(--font-display); padding: 0 4px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 3px; color: var(--muted); }
+#fire-mode kbd { font: 600 9px var(--font-display); min-width: 0; height: auto; padding: 1px 4px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 3px; background: rgba(255, 255, 255, 0.08); color: var(--text); white-space: nowrap; }
 #plant-hint { display: flex; align-items: center; gap: 6px; margin-top: 2px; font: 600 10px var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--cyan); }
 #plant-hint[hidden] { display: none; }
 #plant-hint kbd { min-width: 18px; height: 15px; padding: 0 4px; font-size: 10px; }
@@ -2493,6 +2493,21 @@ html.tc-left #touch-ui .tc-pad { left: auto; right: calc(18px + env(safe-area-in
 #touch-ui .tc-fire.on { background: rgba(255, 70, 70, 0.5); border-color: #ff6b6b; }
 #touch-ui .tc-aim { --x: 132px; bottom: 22px; }
 #touch-ui .tc-melee { --x: 136px; bottom: 92px; }
+/* The second trigger, with a gun that has one: between Melee, Use and Weapons, near Fire's thumb. What it does, over its own
+   rounds or its cooldown; dimmed while it wouldn't fire. */
+#touch-ui .tc-alt { --x: 195px; bottom: 110px; width: 56px; height: 56px; flex-direction: column; border-color: rgba(255, 179, 71, 0.75); line-height: 1; text-transform: none; letter-spacing: -0.04em; }
+#touch-ui .tc-alt small { font: 700 13px var(--font-display); color: var(--cyan); }
+html.tc-small #touch-ui .tc-alt small { font-size: 14px; }
+html.tc-small #touch-ui .tc-alt > span { letter-spacing: -0.065em; }
+#touch-ui .tc-alt small:empty { display: none; }
+#touch-ui .tc-alt.out { border-color: rgba(230, 240, 255, 0.25); }
+#touch-ui .tc-alt.out > * { opacity: 0.55; }
+/* The fire mode: over the ammo panel (placed by touchControls.ts placeMode), which then shows a frame of its own. */
+#touch-ui .tc-mode { border: 0; border-radius: 6px; background: transparent; }
+#touch-ui .tc-mode[hidden] { display: none; }
+#touch-ui .tc-mode.on { background: rgba(0, 209, 255, 0.25); }
+html.touch #ammo.mode-button { outline: 1px solid rgba(230, 240, 255, 0.45); outline-offset: -1px; border-radius: 6px; }
+html.touch #fire-mode { font-size: 12px; letter-spacing: 0.06em; margin-top: 0; }
 #touch-ui .tc-reload { --x: 84px; bottom: 148px; }
 #touch-ui .tc-throw { --x: 14px; bottom: 146px; width: 50px; height: 50px; }
 #touch-ui .tc-use { --x: 204px; bottom: 50px; }
@@ -2504,7 +2519,7 @@ html.tc-left #touch-ui .tc-pad { left: auto; right: calc(18px + env(safe-area-in
 #touch-ui .tc-scores.on { background: transparent; }
 @media (max-width: 760px) { #touch-ui .tc-scores { width: min(272px, 41vw); } }
 /* Fireteams: the Orders button (the order wheel), orange like orders and objectives; only while you lead a squad. */
-#touch-ui .tc-orders { --x: 230px; bottom: 136px; border-color: rgba(255, 179, 71, 0.7); }
+#touch-ui .tc-orders { --x: 243px; bottom: 143px; border-color: rgba(255, 179, 71, 0.7); }
 #touch-ui .tc-orders.on { background: rgba(255, 179, 71, 0.35); border-color: var(--orange); }
 #touch-ui .tc-orders[hidden] { display: none; }
 /* Chat, right of the minimap, before the score. */
@@ -3371,6 +3386,9 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 /* Rounds: loaded, reserve, grenades and the second trigger's on one row; the gun's name and its modes as it changes. */
 #hud.hud-compact #ammo { right: 10px; bottom: 12px; padding: 4px 17px 4px 9px; display: grid; grid-template-columns: 1fr auto; justify-items: end; align-items: baseline; }
 #hud.hud-compact #ammo > :is(#weapon-name, #fire-mode, #plant-hint, #shield-wear), #hud.hud-compact #ammo.named > #ammo-alt { grid-column: 1 / -1; white-space: nowrap; }
+/* (A controller's "LT + D-pad down" is long: in a small view the line breaks before it reaches the health box, 177 px wide.) */
+#hud.hud-compact #ammo.named { box-sizing: border-box; max-width: calc(100% - 195px); }
+#hud.hud-compact #ammo.named > #ammo-alt { white-space: normal; text-align: right; text-wrap: balance; }
 #hud.hud-compact #ammo:not(.named) #ammo-alt[data-left]:not([data-left='']) { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--line); line-height: 18px; }
 #hud.hud-compact #ammo:has(#weapon-name:empty) { display: none; }
 #hud.hud-compact #ammo-count { font-size: 28px; }
