@@ -2148,8 +2148,9 @@ export class Match {
     const score = (c: Combatant) => c.kills - c.deaths;
     // Random or fixed assignment: the team is chosen first and one of its bots makes room.
     // `team`: someone back in the match they played on that team (`left`: leaver): a bot there makes room.
+    // `beside`: another player at one screen: beside its first player, whichever side the assignment gave that one.
     const forced = team !== undefined && this.teams?.some((t) => t.id === team) ? team : undefined;
-    const want = forced ?? (this.teams && this.rules.teamAssign && this.rules.teamAssign !== 'balanced' ? this.factionFor('human') : undefined);
+    const want = forced ?? beside ?? (this.teams && this.rules.teamAssign && this.rules.teamAssign !== 'balanced' ? this.factionFor('human') : undefined);
     const mine = (c: Combatant) => (want !== undefined && c.faction === want ? 0 : 1);
     // A party stays together: the team most of the joiner's party is on (`beside`: the one asked for), while it has a bot to give way.
     const with_ = beside ?? (party ? this.partyTeam(party) : undefined);
