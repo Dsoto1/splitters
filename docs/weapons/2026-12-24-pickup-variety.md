@@ -42,7 +42,8 @@ The last row is the maps' own: where one side has more spots, those now show mor
 | Gap between the sides there | 2.15 | 1.78 |
 | First gun of one side after the other's | 7.8 s | 6.7 s |
 
-- What is left comes mostly from small pools: Medieval and Sci-fi have two or three guns for many spots (Market Town 85 to 81 %).
+- What is left comes mostly from small pools: many kinds of spot have one or two guns to choose from
+  (Sci-fi: sniper 1; pistol, explosive, melee and special 2. Medieval: 1 for six of the eight kinds; Market Town 85 to 81 %).
   More guns there would help more than any rule.
 - **The same player meeting the same gun again hasn't become rarer.** The rule looks at what is held and shown now, not at what
   somebody had earlier. Counting that too would be a new rule; not built.
