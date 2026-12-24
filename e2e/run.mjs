@@ -28682,6 +28682,7 @@ async function cardAboveVote(page, w, h, who = '') {
   }).catch((e) => String(e));
   check(!!seen && seen.room[0] === seen.room[1] && seen.card[0] >= 0 && seen.card[1] <= seen.vote[0] && seen.vote[1] <= h && Object.values(seen.buttons).every((x) => x === 'itself'),
     `${who}${w}×${h}: the card stands above the vote, and each of its choices can be seen and clicked (${JSON.stringify(seen ?? { why })})`);
+  if (!seen) return;
   // What the match unlocked is on the card without scrolling, clear of the choices at its foot, however many: the most a
   // card shows for one, and five (CARD-ON-A-PHONE: at 844×390 none was seen, at 1280×720 the fifth was cut). Laid in as
   // the card draws them (progressScreen.ts unlockCard), and taken out again.
@@ -28744,16 +28745,28 @@ async function cardAboveVote(page, w, h, who = '') {
 }
 
 /**
+ * The pause after a match held for a look: `ticks` of it to go, always, until the next hold or null (let go; the vote on
+ * the next map follows it, sim/mapVote.ts `closeAt`). One step of the match drops the hold before and takes this one:
+ * between two calls a slow page's match went on to the next map (CI, 2026-12-24).
+ */
+const holdPause = (page, ticks) =>
+  sim(page, (m, _me, ticks) => {
+    clearInterval(globalThis.__pauseHold);
+    if (ticks) globalThis.__pauseHold = setInterval(() => m.phase === 'intermission' && (m.phaseEndTick = m.tick + ticks), 50);
+  }, ticks);
+
+/**
  * Who won, and why, can be read over the final scoreboard (WINNER-BEHIND-BOARD: the banner stood behind the board): the
  * board's top line says it, whole, on the screen and clear of the awards and the vote, with and without either (the
- * board moves up for them), and the banner stays away while the board is up. The match's end is held for the look.
+ * board moves up for them), and the banner stays away while the board is up. The match's end is held for the look, and
+ * stays held: the caller takes the next hold, or lets go.
  */
 async function winnerOnBoard(page, who) {
   const size = page.viewportSize();
+  await holdPause(page, 1200);
   await sim(page, (m) => {
     // (The bots first in every list: this screen's own players stand where a short board is cut.)
     for (const c of m.combatants()) if (c.kind === 'bot') c.kills = 7;
-    globalThis.__boardHold = setInterval(() => m.phase === 'intermission' && (m.phaseEndTick = m.tick + 1200), 50);
   });
   await page.waitForFunction(() => window.__cs.phase() === 'intermission' && !document.getElementById('scoreboard').hidden && [...document.querySelectorAll('#scoreboard .sb-row:not(.who-you):not(.sb-hd)')].every((r) => / ?7/.test(r.textContent)), null, { timeout: T(30000) }).catch(() => {});
   for (const [w, h] of [[1280, 720], [844, 390]]) {
@@ -28795,13 +28808,14 @@ async function winnerOnBoard(page, who) {
   }
   await Promise.all(shots);
   await page.setViewportSize(size);
-  await sim(page, () => clearInterval(globalThis.__boardHold));
 }
 
 /**
  * Ends a match with the vote on the next map on, whatever the machine's speed: till the vote is up the pause stands at its
  * last seconds (it is 6 s long, and a slow page is seconds behind its match); from then on it is as long as the game makes
- * it. `late`: the match hears of the vote only once the page has shown those seconds for a while. That is how it goes on a
+ * it, but the vote keeps seven of its twelve seconds till the caller takes the next hold (holdPause): on a page further
+ * behind than the vote is long it was over, and the match on the next map, by the frames after the one that showed it open.
+ * `late`: the match hears of the vote only once the page has shown those seconds for a while. That is how it goes on a
  * slow machine, where the results card then took the scoreboard's place for the whole vote (CARD-BEFORE-VOTE).
  * Gives what the vote's panel says as it comes up, and two frames later, with the card up or not.
  */
@@ -28819,7 +28833,13 @@ async function endWithVote(page, late = false) {
   }
   await sim(page, (m) => {
     m.endMatch();
-    globalThis.__voteHold = setInterval(() => m.phase === 'intermission' && m.phaseEndTick < m.tick + 240 && (m.phaseEndTick = m.tick + 240), 50);
+    clearInterval(globalThis.__pauseHold);
+    let up = false;
+    globalThis.__pauseHold = setInterval(() => {
+      if (m.phase !== 'intermission') return;
+      up ||= m.phaseEndTick > m.tick + 600; // (The vote's own 16 s: its twelve, three for the winner, one more.)
+      m.phaseEndTick = Math.max(m.phaseEndTick, m.tick + (up ? 660 : 240));
+    }, 50);
   });
   if (late) {
     await page.waitForFunction(() => {
@@ -28835,7 +28855,6 @@ async function endWithVote(page, late = false) {
   const opens = await page.waitForFunction(says, null, { timeout: T(30000) }).then((h) => h.jsonValue(), () => null);
   await frames(page, 2);
   const then = await page.evaluate(says);
-  await sim(page, () => clearInterval(globalThis.__voteHold));
   return { opens, then };
 }
 
@@ -28873,13 +28892,13 @@ async function intermissionvoteFlow(browser) {
   // The card with your XP stands above the vote, every choice of it in sight (VOTE-OVER-CARD: the vote lay over all
   // four). The match's last five seconds, when the card is up, are held for the look: the end moves on with the clock.
   await winnerOnBoard(page, 'one player');
-  await sim(page, (m) => void (globalThis.__lastSeconds = setInterval(() => (m.phaseEndTick = m.tick + 290), 100)));
+  await holdPause(page, 290);
   await cardAboveVote(page, 1280, 720);
   await cardAboveVote(page, 844, 390);
   // (Back again: the card has its room in the first frame of the new size, not only when the vote next counts.)
   await cardAboveVote(page, 1280, 720, 'made larger again, ');
   await page.keyboard.press('1');
-  await sim(page, () => clearInterval(globalThis.__lastSeconds));
+  await holdPause(page, null);
   const moved = await page.waitForFunction((was) => window.__cs?.ended || (window.__cs?.map && window.__cs.map !== was) || window.__cs?.phase?.() === 'countdown' ? true : null, before, { timeout: T(60000) }).then(() => true, () => false);
   check(moved, 'you vote and the match moves on to the next one by itself');
   await context.close();
@@ -28895,11 +28914,10 @@ async function intermissionvoteFlow(browser) {
   check(both, 'two players on one screen: a match starts (the vote on)');
   if (both) {
     await two.evaluate(() => void (window.__cs.career().startedAt -= 60_000));
-    await endWithVote(two);
+    const open = await endWithVote(two);
+    check(!!open.opens, `two players: the vote opens (${JSON.stringify(open)})`);
     await winnerOnBoard(two, 'two players');
-    await sim(two, (m) => {
-      globalThis.__lastSeconds = setInterval(() => (m.phaseEndTick = m.tick + 290), 100);
-    });
+    await holdPause(two, 290);
     await cardAboveVote(two, 1280, 720, 'two players, ');
   }
   await couch.close();
