@@ -27,7 +27,7 @@ behind one small button, built from the design's own parts.** Nothing the game c
 | Favourite star, lock with its reason, story rows | Small, on the card: the star shows on hover, focus and when set; a lock as in the *modes* picture (upper right corner). |
 | About the map, facts, Edit a copy, community byline with Report, plan | An "i" at the big picture's upper right, beside a star. It opens a small sheet over the picture. |
 | Fit ("Fits", "Tight", "Too big"), Graphics | Shown on the big picture only when it isn't a plain fit; the details stay behind it. |
-| Mode tiles | Change Mode. Today's ids stay on its tiles. Its card says how the mode is won, how many maps play it, and what it needs: a lock and how it opens, or that it wants a host online. |
+| Mode tiles | Change Mode. Today's ids stay on its tiles. Its card says how the mode is won, how many maps play it, and how a locked one opens. |
 | Variants, a mode's own numbers (flags, hill, build and combat time, flag return) | Under Even teams, amber headings, same rows. A mode whose number replaces "Team score" shows it in that place. |
 | Suggested score and time | A small cyan line under them only when they differ from the suggestion ("BACK TO 120 · 15 MIN"). |
 | Info tips | On the label itself (hover, focus, press); no extra sign. |
@@ -348,8 +348,8 @@ sentence 16, MATCH SETUP 21.5. Tiles 66.3 high with 6 between, a line of `#434f6
 
 ## Sizes the pictures don't show
 
-Tried on the stand-in (`touch.css`; 23 Dec 2026, 05:20 UTC): the five screens at eleven sizes, nothing cut off, nothing over anything else,
-nothing out of reach, no letter under 12 px and nothing to press under 40 px on a touch screen.
+The five screens at eleven sizes: nothing cut off, nothing over anything else, nothing out of reach, no letter under 12 px and nothing to
+press under 40 px on a touch screen.
 
 | Size | What changes |
 |---|---|
@@ -362,7 +362,7 @@ nothing out of reach, no letter under 12 px and nothing to press under 40 px on 
 | 320 px wide | As the phone; facts and creator 12.4 px so both stay on one line; map names' spacing 0.02 em. |
 | 1920 × 1080, 2560 × 1080, 3840 × 2160 | The same page larger, at most 2560 px wide (1.6 px a unit), in the middle. |
 
-`CHROMIUM=… node tools/dev/menuSizes.mjs <url> <out folder>` opens the five screens at the eleven sizes (70 s on the stand-in), makes a
+`CHROMIUM=… node tools/dev/menuSizes.mjs <url> <out folder>` opens the five screens at the eleven sizes, makes a
 picture of each and lists what it finds: a label out of the window, cut off or over another one, a control covered or out of reach, too small
 to read or to press, and whether Start Match is in view. `--sizes` also takes any other size (`900x700`; `820x1180t` is a touch screen).
 **The real page, 23 Dec 2026:** the four tabs of Match Setup at the eleven sizes (22:10 UTC) and at sixteen more between them, among them 360 × 800,
@@ -390,26 +390,12 @@ table below; the pictures looked at by the one who built it and by lane A's lead
 phone on its side, keyboard, controller, reduced motion, larger text, a long map name and a long author's name, a locked map, a community
 map, Sandgate → Iron Coast → Sandgate.
 
-**The sheet has been tried: `tools/dev/menu-standin/`.** A small page outside the game, written only from these sizes, with the reference's
-sample words. `FONTS=<folder with bc700, bc900i, pm600, b600 .woff2> node tools/dev/menu-standin/serve.mjs 5388`, then the comparison on it.
-23 Dec 2026, 05:29 UTC, labels within 1.25 px of the picture (357 of 387; Start Match's second line counts as one label since it can end in dots):
-
-| Screen | Right | What is off |
-|---|---|---|
-| Match Setup, desktop | 68 of 69 | one digit, 1.1 px |
-| Match Setup, phone | 56 of 61 | "48 max" for "16 max"; LEVEL 04, CHARACTER and 8V8 / are 12 px instead of 10 to 11 |
-| Bots & AI | 60 of 62 | "7 bots + you" 1.5 px; one sentence is worded as the game says it |
-| Rules | 63 of 73 | the foot, by choice (below); three small labels, 1.2 px |
-| Presets | 45 of 50 | the empty list's two lines 5 px, SAVE THIS SETUP 1.4 px and 3.6 wider |
-| Change Mode, desktop | 36 of 39 | the footer's "← → MODE" 1.6 px |
-| Change Mode, phone | 29 of 33 | the mono line over the name, 1 to 2 px |
-
-Its five stylesheets are meant to become the client's own (`design/`): the shared parts, Match Setup's places, Change Mode, the compact
-layout, touch and the other sizes. The folder goes when the real pages stand.
+(The sizes were tried first on a small page outside the game, written from this sheet alone: 357 of its 387 labels stood right on 23 Dec 2026,
+05:29 UTC. Its style sheets became the client's own and it is gone.)
 
 ## What still differs, and why
 
-Known before the build (the rest is filled in before the landing):
+By choice:
 
 - **Rules:** the picture's foot stands 3 units (2 px at 1024) lower than on the other three tabs. Ours stays where it is on all four.
 - **Capture the Flag's tile** shows one of our maps, not the painted banner.
