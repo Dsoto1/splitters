@@ -1,7 +1,8 @@
 // Everything MapMaker's test worker runs (mapTestWorker.ts loads it with a dynamic import, for the reason
 // game/simWorkerCore.ts gives: Safari gives a chunk imported from a module worker's entry file a second Rapier).
-import { boxesPrint, buildMapDecor, buildMapGeometry, initPhysics, mapAsPlayed, packFaces, shapeChecks, validateMap, visibleFaces, type CoplanarSpot, type MapDocument, type ValidationIssue } from '@tiletrigger/shared';
+import { buildMapGeometry, cachedWallSections, initPhysics, mapAsPlayed, shapeChecks, validateMap, type CoplanarSpot, type MapDocument, type ValidationIssue } from '@tiletrigger/shared';
 import type { BotTestOptions, BotTestResult, ExposureResult, FightsResult, PrebuiltNav, SoloBuildReport, validateMapNavigation } from '@tiletrigger/shared/match';
+import { breakableApart, drawLevel, levelBoxes, levelBuffers, levelPrint, type LevelDrawing } from '../levelDrawing.ts';
 
 /** The navigation check's answer (MapChecks: the issues, and the bots' own spots when asked for). */
 export type NavCheck = ReturnType<typeof validateMapNavigation>;
@@ -46,11 +47,8 @@ export type FromMapTest =
   | { k: 'nav'; token: number; result: NavCheck; build?: SoloBuildReport | null }
   /** The jump pads flown, after `nav` (the check is over with this, or with `navFailed`). */
   | { k: 'pads'; token: number; issues: ValidationIssue[] }
-  /**
-   * The map's drawn faces as played (after `nav`, before `pads`): what the game view draws, worked out here so a Test
-   * doesn't on the page (map/facesUpdate.ts handPackedFaces). `print`: boxesPrint of the box list they are of.
-   */
-  | { k: 'faces'; token: number; print: number; data: Float64Array }
+  /** The map's level as the game view draws it (after `nav`, before `pads`), so a Test doesn't work it out on the page (levelDrawing.ts handLevel). */
+  | { k: 'level'; token: number; print: number; level: LevelDrawing }
   | { k: 'navFailed'; token: number; error: string }
   | { k: 'check'; token: number; issues: ValidationIssue[]; spots: CoplanarSpot[]; zIssues: ValidationIssue[] }
   | { k: 'checkFailed'; token: number; error: string }
@@ -94,12 +92,13 @@ export async function runMapTest(m: ToMapTest, post: (m: FromMapTest, transfer?:
       post({ k: 'navFailed', token: m.token, error: (e as Error).message });
       return;
     }
-    // The faces the game view draws (view.ts buildMap: the boxes and their trim), for a Test of this map: two seconds
-    // of St. Jasper's start, here on the check's core instead (MapMaker phase 1, docs/MAPMAKER_BUILD_TOOL.md section 9).
+    // The level the game view draws (view.ts buildMap), for a Test of this map: three seconds of St. Jasper's start, here
+    // on the check's core instead (MapMaker phase 1, docs/MAPMAKER_BUILD_TOOL.md section 9).
     try {
-      const boxes = [...buildMapGeometry(map), ...buildMapDecor(map)];
-      const data = packFaces(visibleFaces(boxes));
-      post({ k: 'faces', token: m.token, print: boxesPrint(boxes), data }, [data.buffer]);
+      const boxes = buildMapGeometry(map);
+      const drawn = levelBoxes(map, boxes, breakableApart(cachedWallSections(map, boxes)));
+      const level = drawLevel(map, drawn);
+      post({ k: 'level', token: m.token, print: levelPrint(map, drawn), level }, levelBuffers(level));
     } catch {
       // (The Test works them out itself.)
     }

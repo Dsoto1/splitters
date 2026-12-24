@@ -21,7 +21,6 @@ import {
   builtInSetPieces,
   deckPartLevels,
   expandSetPieces,
-  handPackedFaces,
   mapAsPlayed,
   newMapDocument,
   newTerrain,
@@ -36,6 +35,7 @@ import {
   type SetPiecePlacement,
 } from '@tiletrigger/shared';
 import type { ScenarioVisuals } from '../src/game/scenarioVisuals.ts';
+import { handLevel } from '../src/levelDrawing.ts';
 
 // Names drawn on canvases (the bays' names, the build limit's, the small icons) go to do-nothing canvases under Node.
 const noop2d = (): unknown => new Proxy(() => noop2d(), { get: (_t, k) => (k === 'then' ? undefined : k === 'measureText' ? () => ({ width: 100 }) : noop2d()), set: () => true });
@@ -121,7 +121,7 @@ async function draw(view: View, doc: MapDocument, show: Show): Promise<void> {
  */
 async function playTest(view: View, doc: MapDocument): Promise<number> {
   const played = mapAsPlayed(doc);
-  handPackedFaces(0, null);
+  handLevel(null);
   const game = new GameView(view.scene.getEngine());
   game.buildMap(played, buildMapGeometry(played));
   await settle();
