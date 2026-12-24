@@ -9,8 +9,8 @@ The seven guns and the thrown Spear hurt the thing with health that they strike,
 3. **Crates, barrels and blocks by the bullets' scale** (`MATERIAL_BALLISTICS`: thin wood 1.5, thin metal 0.8, concrete 0.4);
    Fort Wars pieces by their own (wood 0.5, bags 0.3, metal 0.15). A damage boost counts as for a bullet.
 4. **A bolt or spear whose own strike breaks the thing falls to the ground beneath** instead of hanging in the air
-   (15 to 30 s); the spear is picked up there. If somebody else breaks what it sticks in, it still hangs, as before:
-   covering that too would mean remembering the thing and asking twice a second whether it stands, as dropped guns do.
+   (15 to 30 s); the spear is picked up there. What somebody else
+   breaks later: below.
 
 | damage taken by, one pull | Crossbow | Flechette L. | Scorpio | Harpoon B. | Flak | Nailgun | Frost-Bore | thrown Spear |
 |---|---|---|---|---|---|---|---|---|
