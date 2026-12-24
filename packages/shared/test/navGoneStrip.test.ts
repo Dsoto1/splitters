@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { initPhysics, loadMap, type MapDocument, type MapEntity, type Vec3 } from '../src/index.ts';
 import { Match, initNavigation } from '../src/match.ts';
+import { LOW_AREA } from '../src/nav/solo.ts';
 import { floorsThatGo } from '../src/sim/mapNav.ts';
 import { makeMap } from './helpers.ts';
 
@@ -68,6 +69,94 @@ describe('a plank that goes, among solid ones', () => {
       match.destroy();
     });
   }
+});
+
+/** Two decks as bridge()'s with `blocks` between or over them. */
+function yard(blocks: MapEntity[]): MapDocument {
+  const tiles: MapDocument['classicStructure']['tiles'] = [];
+  for (let x = 0; x < 5; x++) for (let z = 0; z < 4; z++) tiles.push({ id: `y${x}_${z}`, tile: 'core.yard', x, y: z, z: 0, rotation: 0 });
+  const doc = makeMap(tiles, [[2, 0, 2]]);
+  doc.entities.push(...blocks);
+  const r = loadMap(doc);
+  if (!r.ok) throw new Error(JSON.stringify(r.issues));
+  return r.map;
+}
+/** The polygon under a place, its area and how high the mesh is there. */
+const under = (match: Match, x: number, y: number, z: number) => {
+  const nav = match.nav as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const q = nav.query.findNearestPoly({ x, y, z }, { halfExtents: { x: 0.05, y: 0.4, z: 0.05 } });
+  if (!q.success || !q.nearestRef || !q.isOverPoly) return null;
+  return { ref: q.nearestRef as number, area: nav.navMesh.getPolyArea(q.nearestRef).area as number };
+};
+
+describe('a floor that goes under a low ceiling', () => {
+  // 2.1 m of room: a large body (2.17 m) stoops there, so its polygons are low ground (LOW_AREA), going or not.
+  for (const behaviour of ['solid', 'crumble', 'trapdoor'] as const)
+    it(`${behaviour}: stays low ground${behaviour === 'solid' ? '' : ', with a polygon of its own'}`, () => {
+      const blocks = [slab('west', 6, 12, 8, 22, 'solid'), slab('east', 22, 12, 8, 22, 'solid')];
+      for (let i = 0; i < 5; i++) blocks.push(slab(`plank_${i}`, 10.8 + i * 1.6, 5, 1.6, 3, i === 3 ? behaviour : 'solid'));
+      blocks.push({ ...slab('ceiling', 14, 5, 12, 6, 'solid'), position: [14, 7.3, 5] } as MapEntity); // (its underside 2.1 m over the planks)
+      const match = new Match(yard(blocks), undefined, 1, {});
+      const plank = under(match, 15.6, 5.1, 5);
+      const next = under(match, 12.4, 5.1, 5);
+      expect(next?.area).toBe(LOW_AREA);
+      expect(plank?.area).toBe(LOW_AREA);
+      if (behaviour !== 'solid') {
+        expect(plank!.ref).not.toBe(next!.ref);
+        expect(over(match.nav.findPath(W, E))).toBe(true);
+        goes(match);
+        expect(over(match.nav.findPath(W, E))).toBe(false);
+      }
+      match.destroy();
+    });
+});
+
+describe('a tilted floor that goes', () => {
+  it('is apart from the decks at both its ends, all of it', () => {
+    // A ramp of 5 m of ground from a deck at 5.1 m up to one at 6.6 m.
+    const pitch = Math.atan(1.5 / 5);
+    const ramp = { ...slab('ramp', 14, 12.5, 3, Math.hypot(5, 1.5), 'crumble'), pitch } as MapEntity & { position: [number, number, number] };
+    ramp.position = [14, 5.85 - 0.1 / Math.cos(pitch) - 0.1, 12.5];
+    const match = new Match(yard([slab('deck_low', 14, 6, 10, 8, 'solid'), { ...slab('deck_high', 14, 19, 10, 8, 'solid'), position: [14, 6.5, 19] } as MapEntity, ramp]), undefined, 1, {});
+    const lo: Vec3 = { x: 14, y: 5.2, z: 5 };
+    const hi: Vec3 = { x: 14, y: 6.7, z: 20 };
+    const refs = [10.8, 11.6, 12.5, 13.4, 14.2].map((z) => under(match, 14, 5.1 + ((z - 10) * 1.5) / 5, z)?.ref);
+    expect(refs).not.toContain(undefined);
+    const decks = [under(match, 14, 5.1, 6)!.ref, under(match, 14, 6.6, 19)!.ref];
+    for (const r of refs) expect(decks).not.toContain(r);
+    const climbs = (p: Vec3[] | null) => !!p && p[p.length - 1]!.y > 6.2;
+    expect(climbs(match.nav.findPath(lo, hi))).toBe(true);
+    goes(match);
+    expect(climbs(match.nav.findPath(lo, hi))).toBe(false);
+    match.destroy();
+  });
+});
+
+describe('two trapdoors by two', () => {
+  it('one of them gone: the other three stay, and the route goes round it over them', () => {
+    const blocks = [slab('west', 7, 12, 8, 6, 'solid'), slab('east', 21, 12, 8, 6, 'solid')]; // (a gap from x 11 to 17)
+    for (const [i, x] of [12.5, 15.5].entries()) for (const [k, z] of [10.5, 13.5].entries()) blocks.push(slab(`door_${i}${k}`, x, z, 3, 3, 'trapdoor'));
+    const match = new Match(yard(blocks), undefined, 1, {});
+    const at = [[12.5, 10.5], [12.5, 13.5], [15.5, 10.5], [15.5, 13.5]].map(([x, z]) => under(match, x!, 5.1, z!)?.ref);
+    expect(new Set(at).size).toBe(4);
+    expect(at).not.toContain(undefined);
+    goes(match); // (the first: x 11 to 14, z 9 to 12)
+    const way = match.nav.findPath({ x: 6, y: 5.2, z: 10.5 }, { x: 22, y: 5.2, z: 10.5 });
+    expect(way).not.toBeNull();
+    expect(Math.hypot(way![way!.length - 1]!.x - 22, way![way!.length - 1]!.z - 10.5)).toBeLessThan(0.5);
+    let on = 0;
+    way!.forEach((c, i) => {
+      const a = way![i - 1];
+      if (!a) return;
+      for (let s = 0; s <= 60; s++) {
+        const x = a.x + ((c.x - a.x) * s) / 60;
+        const z = a.z + ((c.z - a.z) * s) / 60;
+        if (x > 11.4 && x < 13.6 && z > 9.4 && z < 11.6) on++;
+      }
+    });
+    expect(on).toBe(0);
+    match.destroy();
+  });
 });
 
 describe('every shipped map', () => {
