@@ -1289,7 +1289,8 @@ along; the next pair stands 3.6 m behind, a cross way for bots is 2.1 m or more)
 `kit.seat.bleacher` (four tiers of 0.28 m, walked up as stairs), `kit.window.stained` (a pointed two-light window
 2.2 × 6.1 m) and `kit.window.rose` (a 3.2 m wheel), both drawn on both faces of the 0.5 m wall they are set in (the wall
 stays solid: a window to look at, not through; a prop that collides as nothing may stand 5 cm past a set piece's
-footprint, `map/setPieceCheck.ts`), `kit.table.altar` (altar and reredos), `kit.cabinet.organ`, `kit.cabinet.trophy`,
+footprint, `map/setPieceCheck.ts`), `kit.window.rose_arch` (that rose from inside; from outside a wider wheel of twelve
+petals in a ring of dressed stones under a tall pointed arch, 8.8 × 9 m: a great chapel's end wall), `kit.table.altar` (altar and reredos), `kit.cabinet.organ`, `kit.cabinet.trophy`,
 `kit.sign.crest_floor` / `kit.sign.crest_wall` (the game's own crest: a shield, two gold stars on royal purple over a
 gold chevron, an open book on silver; Q12), `kit.sign.honours` (a faceless portrait between two bronze plaques),
 `kit.roof.vault_bay` (an 8 m bay of a barrel vault 24 m across on a steel bowstring truss, a sheet roof over its

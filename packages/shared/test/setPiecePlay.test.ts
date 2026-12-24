@@ -64,6 +64,9 @@ const OPEN_SIDED = [
   // The great chapel's bay and front (its doors stand in walls of blocks, its nave runs on into the next bay).
   'setpiece.chapel_great_bay',
   'setpiece.chapel_great_front',
+  // Its low range's roof (a roof and the end wall's piers) and what stands before the range (buttresses, two turrets).
+  'setpiece.chapel_great_rear_roof',
+  'setpiece.chapel_great_rear',
   // The barracks hall's middle: its corridor runs out of both ends on every floor, its front door is an open arch.
   'setpiece.barracks_centre',
   'setpiece.gym_bay',

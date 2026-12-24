@@ -198,7 +198,23 @@ const WALKS: Record<string, Walk[]> = {
     // east through the north one's.
     { options: { inside: 'altar', south: 'side_door', north: 'east_door' }, chains: [[[-7, 0, 16], [1, 0.4, 16], [0, 0, 0], [0, 0, -7]], [[1, 0.4, 16], [0, 0, 32], [7, 0, 32]], [[-7, 0, 0.8], [0, 0, 0]]] },
     { options: { inside: 'clear', south: 'east_door', north: 'side_door' }, chains: [[[-7, 0, 16], [7, 0, 16]], [[0, 0, 16], [0, 0, 0], [7, 0, 0]], [[0, 0, 16], [0, 0, 32], [0, 0, 39]]] },
+    // The same end with a window where the door was, under a tiled lean-to: no way out through the long side, only round.
+    {
+      options: { inside: 'altar', south: 'side_window', north: 'east_door', ends: 'lean_to', rose: 'framed' },
+      chains: [[[-7, 0, 16], [1, 0.4, 16], [0, 0, 0]], [[1, 0.4, 16], [0, 0, 32], [7, 0, 32]], [[-7, 0, 0.8], [0, 0, 0]]],
+      closed: { from: [0, 0, 0], to: [0, 0, -7], min: 12 },
+    },
+    { options: { inside: 'altar', south: 'east_door', north: 'side_window', ends: 'lean_to' }, chains: [[[1, 0.4, 16], [0, 0, 32]]], closed: { from: [0, 0, 32], to: [0, 0, 39], min: 12 } },
   ],
+  // The outer side of the range behind it: along the buttresses, onto the doorstep, round both rounded corners, and from
+  // where the range stands into the two rooms behind them. With a stair coming up in one, that one keeps the rest of its floor.
+  'setpiece.chapel_great_rear': [
+    { chains: [[[1.5, 0, -20], [1.5, 0, 0], [1.5, 0, 20]], [[1.5, 0, 0], [-3.2, 0, 0]], [[1.5, 0, -20], [-7, 0, -23]], [[1.5, 0, 20], [-7, 0, 23]], [[-8, 0, -10.5], [-8, 0, -16], [-5.8, 0, -18]], [[-8, 0, 10.5], [-8, 0, 16], [-5.8, 0, 18]]] },
+    { options: { stair: 'north' }, chains: [[[-8, 0, -10.5], [-8, 0, -16]], [[-10, 0, 10.5], [-10, 0, 17.8], [-6, 0, 17.5]]], closed: { from: [-10, 0, 14], to: [-6, 0, 14], min: 6 } },
+    { options: { stair: 'south' }, chains: [[[-8, 0, 10.5], [-8, 0, 16]], [[-10, 0, -10.5], [-10, 0, -17.8], [-6, 0, -17.5]]] },
+  ],
+  // (Its roof and the end wall's piers have no way of their own: "a great chapel's rear" below stands it over its range.)
+  'setpiece.chapel_great_rear_roof': [{ chains: [] }],
   // Its front: in under the porch and through the doorway into the entrance and on east; into each stair tower and up its
   // spiral stair to the landing over the way in, and down again.
   'setpiece.chapel_great_front': [
@@ -595,6 +611,102 @@ describe("the great chapel's front before its gallery bay: no shot passes beside
   });
 });
 
+describe("a great chapel's rear: the altar bay, a low range behind it under one tiled roof, two rounded corners", () => {
+  // The bay at cells (0, 0..4); the range three rooms at (1, 1..3), the piece's own rounded corners at its ends; its roof a level up.
+  const at = (id: string, piece: string, x: number, y: number, z: number, options?: Record<string, string>): SetPiecePlacement => ({ id, piece, x, y, z, rotation: 0, mirror: false, pack: 'collegiate', ...(options ? { overrides: { options } } : {}) });
+  const ALTAR = { inside: 'altar', south: 'side_window', north: 'east_door', ends: 'lean_to', rose: 'framed' };
+  const rear = (altar = ALTAR): MapDocument => {
+    const wall = (k: number): Record<string, string> => ({ '0,0,0:W': 'wall', '0,0,0:E': k === 2 ? 'door_arched' : 'wall', '0,0,0:S': 'open', '0,0,0:N': 'open' });
+    const rooms = [1, 2, 3].map((k) => ({ id: `range_${k}`, tile: 'core.room', x: 1, y: k, z: 0, rotation: 0, edges: wall(k) }));
+    const map = makeMap([{ id: 'home', tile: 'core.room', x: -20, y: -20, z: 0, rotation: 0 }, ...rooms] as Parameters<typeof makeMap>[0], [[-160, 0, -160]]);
+    const setPieces = [at('altar', 'setpiece.chapel_great_bay', 0, 0, 0, altar), at('tiles', 'setpiece.chapel_great_rear_roof', 1, 0, 1), at('front', 'setpiece.chapel_great_rear', 2, 2, 0)];
+    const l = loadMap(serializeMap({ ...map, setPieces, terrain: newTerrain(200, 2, [0, 0], 'grass') }));
+    if (!l.ok) throw new Error(l.issues.filter((i) => i.severity === 'error').map((i) => i.message).join('; '));
+    return l.map;
+  };
+
+  it('no rain falls in: straight down over the range and both of the aisles\' ends everything lands on the tiles', { timeout: 120_000 }, () => {
+    const physics = new PhysicsWorld(buildMapGeometry(rear()), null);
+    const low: string[] = [];
+    for (let x = -3.93; x < 12; x += 0.137)
+      for (let z = -3.93; z < 36; z += 0.137) {
+        if (x < 4 && z > 3.9 && z < 28.1) continue;
+        if (x > 10 && (z < -2 || z > 34) && Math.hypot(x - 10, z < 0 ? z + 2 : z - 34) > 1.95) continue; // (outside the rounding)
+        const y = 30 - (physics.raycastWorld({ x, y: 30, z }, { x: 0, y: -1, z: 0 }, 40) ?? 40);
+        if (y < 4.05) low.push(`(${x.toFixed(2)}, ${z.toFixed(2)}) at ${y.toFixed(2)}`);
+      }
+    physics.free();
+    expect(low.slice(0, 5), `${low.length} fall lower`).toEqual([]);
+  });
+
+  it('the bay\'s tiles and the range\'s run on in the same planes, round both corners', () => {
+    const physics = new PhysicsWorld(buildMapGeometry(rear()), null);
+    const top = (x: number, z: number) => 30 - physics.raycastWorld({ x, y: 30, z }, { x: 0, y: -1, z: 0 }, 40)!;
+    for (const z of [-3.5, -2, -0.5, 1, 2, 30, 31.5, 33, 35.5]) expect(top(3.9, z), `z ${z}, either side of the joint`).toBeCloseTo(top(4.1, z), 1);
+    // It falls 1.35 m to the outside, to the east between the corners.
+    for (const z of [6, 16, 26]) expect(top(4.6, z) - top(11.9, z), `z ${z}`).toBeCloseTo((1.35 * 7.3) / 8, 1);
+    physics.free();
+  });
+
+  it('nobody climbs onto the roof: every ledge lies under a jump\'s height or out of reach over it', () => {
+    // A body gets a foothold on any ledge, jumps 1.2 m from it and pulls itself up another 1.5 m at most (MANTLE, the
+    // large body): from the ground, a sill or a buttress's foot (1.2 m) nothing up to 2.8 m may offer the next hold.
+    const map = rear();
+    const boxes = buildMapGeometry(map).filter((b) => (b.sourceId ?? '').includes('front')).map(boxBounds);
+    const outside = boxes.filter((b) => b.max[0] > 12.05);
+    expect(outside.length).toBeGreaterThan(20);
+    expect(outside.filter((b) => b.max[1] > 1.6 && b.max[1] < 2.7).map((b) => `${b.min.map((n) => n.toFixed(2))} .. ${b.max.map((n) => n.toFixed(2))}`)).toEqual([]);
+    // Bodies that run and jump at the buttresses, the door's front and both corners for five seconds each.
+    const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+    const up: string[] = [];
+    for (const size of ['small', 'large'] as const) {
+      const body = physics.createPlayerCollider();
+      for (const z of [-5, -2.6, 1, 4, 12, 14, 16, 18, 20, 28, 31, 34.6, 37])
+        for (const lean of [-0.7, 0, 0.7])
+          for (const period of [9, 20]) {
+            let s: MoveState = { pos: { x: 15.6, y: 0.05, z }, velY: 0, grounded: true };
+            for (let k = 0; k < 5 * TICK_RATE; k++) s = stepMovement(physics, body, s, { ...emptyInput(k), forward: 1, yaw: -Math.PI / 2 + lean * (k < 1.2 * TICK_RATE ? 1 : -1), buttons: 128 | (k % period < 3 ? 1 : 0) }, 1, undefined, 1, { scale: BODY_SIZES[size].scale });
+            if (s.pos.y > 3) up.push(`${size} from z ${z}: ${s.pos.y.toFixed(2)} m up`);
+          }
+      physics.removeCollider(body);
+    }
+    physics.free();
+    expect(up).toEqual([]);
+  });
+
+  it('nobody gets through the window where the side door was, from either side (its bars; a plain one lets the small body through)', { timeout: 120_000 }, () => {
+    const through = (south: string): string[] => {
+      const map = rear({ ...ALTAR, south });
+      const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+      const got: string[] = [];
+      for (const size of ['small', 'standard', 'large'] as const) {
+        const body = physics.createPlayerCollider();
+        for (const side of [-1, 1])
+          for (const x of [-0.8, -0.4, 0, 0.4, 0.8])
+            // Jumping, jumping from a sprint, and jumping with the legs tucked, which is how one climbs in at a sill.
+            for (const press of [(k: number) => (k % 24 < 4 ? 1 : 0), (k: number) => 128 | (k % 24 < 4 ? 1 : 0), (k: number) => (k % 60 < 4 ? 1 : k % 60 > 5 && k % 60 < 50 ? 256 : 0)]) {
+              let s: MoveState = { pos: { x, y: 0.05, z: -3.75 + side * 1.9 }, velY: 0, grounded: true };
+              for (let k = 0; k < 3 * TICK_RATE && (s.pos.z + 3.75) * side > -0.7; k++) s = stepMovement(physics, body, s, { ...emptyInput(k), forward: 1, yaw: side > 0 ? Math.PI : 0, buttons: press(k) }, 1, undefined, 1, { scale: BODY_SIZES[size].scale });
+              if ((s.pos.z + 3.75) * side <= -0.7) got.push(`${size} from ${side > 0 ? 'inside' : 'outside'}, x ${x}`);
+            }
+        physics.removeCollider(body);
+      }
+      physics.free();
+      return got;
+    };
+    expect(through('side_window')).toEqual([]);
+    expect(through('east_door').length).toBeGreaterThan(10);
+  });
+
+  it('in and out by the one door in its middle, and through the range into both rounded corners', { timeout: 120_000 }, () => {
+    const map = rear();
+    const nav = navOf(map);
+    expect(miss(nav, v([15, 0, 16]), v([8, 0, 16])), 'in at the door').toBeLessThan(1.2);
+    for (const z of [-1.5, 33.5]) expect(miss(nav, v([15, 0, 16]), v([9.8, 0, z])), `into the corner at z ${z}`).toBeLessThan(1.2);
+    nav.destroy();
+  });
+});
+
 describe("a chapel with its side aisles outside (St. Jasper's, the owner, 2026-12-01: the lean-to is the aisle; in by the aisles, the sacristy off the left aisle's end)", () => {
   it('in by each aisle\'s doors, from the aisles through the low arches into the pews, by the narthex down the nave, and from the left aisle into the sacristy', { timeout: 300_000 }, () => {
     const at = (id: string, piece: string, x: number, y = 0, rotation: Rotation = 0, options?: Record<string, string>): SetPiecePlacement => ({ id, piece, x, y, z: 0, rotation, mirror: false, pack: 'collegiate', ...(options ? { overrides: { options } } : {}) });
@@ -749,6 +861,11 @@ describe('what the campus pieces are made of, and what they cost', () => {
     expect(made('setpiece.chapel_narthex', { height: 'two' })).toMatchObject({ tiles: 2, blocks: 4, props: 2, lights: 2, entities: 8, tileIds: ['core.stair_spiral'] });
     // (Both its stairs' roofs, and no more blocks than before it had them: the front wall is one, its doorway cut in it.)
     expect(made('setpiece.chapel_narthex_wide')).toMatchObject({ tiles: 6, blocks: 9, props: 2, lights: 2, entities: 13 });
+    // The altar's end under tiles, a barred window for its side door: a roof, a gable on its foot and a coping a side for two parapets, four bars.
+    expect(made('setpiece.chapel_great_bay', { inside: 'altar', south: 'side_door', north: 'east_door' })).toMatchObject({ tiles: 5, blocks: 68, props: 7, lights: 5 });
+    expect(made('setpiece.chapel_great_bay', { inside: 'altar', south: 'side_window', north: 'east_door', ends: 'lean_to', rose: 'framed' })).toMatchObject({ tiles: 5, blocks: 76, props: 7, lights: 5 });
+    expect(made('setpiece.chapel_great_rear_roof')).toMatchObject({ tiles: 5, blocks: 14, props: 0, lights: 0, entities: 14 });
+    expect(made('setpiece.chapel_great_rear')).toMatchObject({ tiles: 3, blocks: 24, props: 0, lights: 0, entities: 24, tileIds: ['core.building_corner_round', 'core.door_front_pointed'] });
     expect(made('setpiece.gym_bay')).toMatchObject({ tiles: 3, props: 1, lights: 1, blocks: 8, entities: 10 });
     expect(made('setpiece.gym_bay', { look: 'trusses', court: 'none' })).toMatchObject({ tiles: 3, props: 1, lights: 1, entities: 2 });
     expect(made('setpiece.gym_bay', { scoreboard: 'hung' })).toMatchObject({ blocks: 15, entities: 17 });
