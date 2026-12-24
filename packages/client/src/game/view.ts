@@ -446,6 +446,9 @@ interface Avatar {
   mat: StandardMaterial;
   weaponSlot: number;
   weaponNode?: TransformNode;
+  /** Which ask for the gun in hand, and for the shield on the arm, is the latest (a file may come long after). */
+  weaponAsk?: object;
+  shieldAsk?: object;
   /** Never holds a weapon (zombies claw). */
   unarmed?: boolean;
   /** Soldiers and players get a character, creature NPCs their own animator. */
@@ -2378,9 +2381,9 @@ export class GameView {
     // (session.prepareMatch), so first switches and pickups don't hitch; any other one loads when first seen. This
     // used to load every gun's model besides on desktops: about 41 MB of GLBs parsed and their maps uploaded in every
     // match, most never drawn, and the weapon replacements' textured models (in place of kit ones) made it more.
-    for (const m of [ROUND_40MM_MODEL, MICRO_ROCKET_MODEL, PG7_ROCKET_MODEL]) void this.models.load(m);
-    // The attachments you picked (game/attachments.ts), so they are on your guns as you draw them.
-    for (const m of pickedAttachmentModels()) void this.models.load(m);
+    // (With the attachments you picked, game/attachments.ts, so they are on your guns as you draw them. One whose file
+    // didn't come is asked for again later: retryLoad.ts.)
+    for (const m of [ROUND_40MM_MODEL, MICRO_ROCKET_MODEL, PG7_ROCKET_MODEL, ...pickedAttachmentModels()]) void madeLater(() => this.models.load(m), () => !this.scene.isDisposed);
     // And the effects: each one's meshes and shaders were made by its first shot or blast in a fight (a stall each).
     void loadMuzzleFlashes().then(() => {
       if (this.scene.isDisposed) return;
@@ -3872,7 +3875,11 @@ export class GameView {
     if (kept && kept.optic?.id === carried?.id && (kept.att ?? '///') === att) return show(kept);
     // Kept with another optic (you picked another in your loadout): built again with this one.
     if (kept) this.dropViewmodel(def.id);
-    void this.models.instantiate(def.view.model, `view_${def.id}`).then(this.forSeat((node) => {
+    // (A file that didn't come is asked for again later, while this is the gun you hold: retryLoad.ts. Drawn again after
+    // another, it is asked for afresh.)
+    const { seat } = this;
+    void madeLater(() => this.models.instantiate(def.view.model, `view_${def.id}`), () => !seat.gone && seat.viewLoad === load).then(this.forSeat((node) => {
+      if (!node) return;
       if (this.seat.gone) return node.dispose();
       // Measure before parenting, in the model's own space.
       const bounds = node.getHierarchyBoundingVectors(true);
@@ -4061,7 +4068,8 @@ export class GameView {
         this.throwRoot.position.set(...THROW_HOLD_AT);
       }
       const root = this.throwRoot;
-      p = this.models.instantiate(path, `throwHold_${this.throwModels.size}`).then(
+      const kept = this.throwModels;
+      p = this.models.instantiate(path, `throwHold_${kept.size}`).then(
         (node) => {
           node.parent = root;
           // (The Ammo Box Kit's model is the full-size crate: in the hand it is a small one.)
@@ -4071,9 +4079,10 @@ export class GameView {
           node.setEnabled(false);
           return node;
         },
-        () => null,
+        // (Forgotten, so the next one lined up asks again.)
+        () => (kept.delete(path), null),
       );
-      this.throwModels.set(path, p);
+      kept.set(path, p);
     }
     return p;
   }
@@ -5743,8 +5752,10 @@ export class GameView {
       if (!def || !anim) return;
       pair = a.pair = { code: p.weapon, up: 0, at: now, on: true, gate: new PairFlashGate() };
       const made = pair;
-      void (this.crowd ? this.models.instantiateWhole(def.view.model, `held2_${p.weapon}`) : this.models.instantiate(def.view.model, `held2_${p.weapon}`)).then((node) => {
-        if (a.pair !== made || a.root.isDisposed() || a.anim !== anim) return node.dispose();
+      const wanted = () => a.pair === made && !a.root.isDisposed() && a.anim === anim;
+      void madeLater(() => (this.crowd ? this.models.instantiateWhole(def.view.model, `held2_${p.weapon}`) : this.models.instantiate(def.view.model, `held2_${p.weapon}`)), wanted).then((node) => {
+        if (!node) return;
+        if (!wanted()) return node.dispose();
         castSmall(node);
         made.muzzle = { node, local: muzzlePoint(node, def.view.muzzleAt, def.view.model) };
         if (!this.crowd) attachOptic(this.scene, node, def, false, opticFor(def, a.slot), this.opticModels);
@@ -5779,13 +5790,16 @@ export class GameView {
       return;
     }
     a.shieldCode = want;
+    const ask = (a.shieldAsk = {});
     a.shieldNode = undefined;
     a.shieldStage = 0;
     anim?.holdShield(null, null);
     const def = want ? weaponByCode(want) : undefined;
     if (!def || !anim) return;
-    void (this.crowd ? this.models.instantiateWhole(def.view.model, `shield_${want}`) : this.models.instantiate(def.view.model, `shield_${want}`)).then((node) => {
-      if (a.shieldCode !== want || a.root.isDisposed() || a.anim !== anim) return node.dispose();
+    const wanted = () => a.shieldAsk === ask && !a.root.isDisposed() && a.anim === anim;
+    void madeLater(() => (this.crowd ? this.models.instantiateWhole(def.view.model, `shield_${want}`) : this.models.instantiate(def.view.model, `shield_${want}`)), wanted).then((node) => {
+      if (!node) return;
+      if (!wanted()) return node.dispose();
       castSmall(node);
       // Grown with its hit shape (docs/GUNPLAY_SPEC.md, "Shields wear down and break": a bit larger).
       scaleShieldModel(node, def);
@@ -5813,6 +5827,7 @@ export class GameView {
 
   private setAvatarWeapon(a: Avatar, slot: number): void {
     a.weaponSlot = slot;
+    const ask = (a.weaponAsk = {});
     a.opticSeen = opticsVersion();
     a.weaponNode?.dispose();
     a.weaponNode = undefined;
@@ -5828,8 +5843,12 @@ export class GameView {
     // Crowds: everyone's copy of a gun is a GPU instance of the model merged into one mesh (one draw per gun model and
     // material, not per player, and one mesh per gun for the scene to look at, not one per part: round 3 of
     // docs/PERF_96.md).
-    void (this.crowd ? this.models.instantiateWhole(def.view.model, `held_${slot}`) : this.models.instantiate(def.view.model, `held_${slot}`)).then((node) => {
-      if (a.weaponSlot !== slot || a.root.isDisposed()) return node.dispose();
+    // (A file that didn't come is asked for again later, as long as they hold this gun: retryLoad.ts. Put away and drawn
+    // again meanwhile, the later ask is the one.)
+    const wanted = () => a.weaponSlot === slot && a.weaponAsk === ask && !a.root.isDisposed();
+    void madeLater(() => (this.crowd ? this.models.instantiateWhole(def.view.model, `held_${slot}`) : this.models.instantiate(def.view.model, `held_${slot}`)), wanted).then((node) => {
+      if (!node) return;
+      if (!wanted()) return node.dispose();
       // At its drawn size in others' hands (view.modelScale3p: the Spear's shaft a real spear's), before its muzzle is measured.
       scaleWeaponModel(node, def);
       // A held gun's shadow is a speck past a few metres: it casts only near the camera.
@@ -6570,7 +6589,7 @@ export class GameView {
       void this.models.instantiate(model, `${look}_${id}`).then((m) => {
         if (node.isDisposed()) return m.dispose();
         m.parent = node;
-      });
+      }, () => undefined);
     } else if (look === 'rocket') {
       const body = CreateCylinder(`rocket_${id}`, { diameter: 0.14, height: 0.6, tessellation: 10 }, this.scene);
       body.rotation.x = Math.PI / 2;

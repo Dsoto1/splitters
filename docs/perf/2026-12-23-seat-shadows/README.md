@@ -169,4 +169,10 @@ fault in the script, every tree at full detail, and counts for nothing.)
 -15.73, pitch -0.05, a flat dark green square lies on the road at the lower left. It is there with one player and with two, on main
 a749d4fb7 and on f97425a37 alike, so neither split screen nor the last two drawing rounds make or cure it. Hiding the merged level mesh
 `map_merged_512_1:-1` takes it away and shows the road's grey. By its edges it is one cell of the ground, x 180 to 182.5, z -17.5 to -20. The lead stood there
-with one player on a local build and saw none; why isn't known. Not looked into further.
+with one player on a local build and saw none.
+
+**Closed (22:05 UTC): nobody who plays sees it.** `slab-rise.mjs`, main f97425a37, one player. With the game's own camera the road is
+whole standing (eye at -0.785) and at 27 heights up through the range of a jump (to +0.139; one of them -0.601). With the eye held
+by the script it is whole at -0.785, -0.7, -0.65, -0.55, -0.45 and -0.3 and shows the square at -0.609 alone, which is the height every picture
+above was taken from. Bots, seed and the made clock make no difference. It isn't ground above the road either: at that spot the road
+lies 15 cm over the ground (-2.14 against -2.29). Why that one height does it isn't known; an oddity of the software renderer is likely, not shown.
