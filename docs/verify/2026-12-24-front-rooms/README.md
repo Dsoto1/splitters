@@ -3,7 +3,7 @@
 24 December 2026, campus session. Game pictures of a copy; **nothing here is on the map.** The same camera and the same afternoon light (15:00) in
 every pair. What stands in which room, what it does to the ways, what it costs: `docs/map-briefs/st_johns/OLD_BUILDINGS.md`.
 
-**The rooms:** left the draft whose look the owner has approved (23 December), right the same buildings after `draft-front-rooms.json` (174 steps,
+**The rooms:** left the draft whose look the owner has approved (23 December), right the same buildings after `draft-front-rooms.json` (176 steps,
 153 pieces of furniture, no new kind of piece, no block).
 
 | Sheet | What it shows |
@@ -39,7 +39,7 @@ The walls, windows, doors and lamps are those of the approved draft, except thes
 
 **The nine from the street, everything on one map** (24 December, evening). The campus pieces are on main since 19:54 UTC, so all lists of this landing were put
 together on main's own map: the five in their order and the Architecture session's repair of the rectory (`steps-front.json`, three steps: a window stood across a wall
-inside, now there is one on either side of it).
+inside, now there is one on either side of it). All 895 steps were then taken in MapMaker's own page as well, in a browser: the same map (23:38 UTC).
 
 | Sheet | What it shows |
 |---|---|

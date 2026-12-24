@@ -1,13 +1,13 @@
 # Aldergrove, its long front: a draft
 
 24 December 2026, campus session. Game pictures of a copy; **nothing here is on the map.** The draft is `docs/map-briefs/st_johns/draft-aldergrove.json`:
-six MapMaker steps on top of the finished copy (the chapel, the first buildings, Harlan Pryce, DeVarne, Brennock). It follows Brennock, which gives
+four MapMaker steps on top of the finished copy (the chapel, the first buildings, Harlan Pryce, DeVarne, Brennock). It follows Brennock, which gives
 back the pieces of furniture it needs.
 
 **What changes.** On the upper floor over the main door the three bays between the stepped buttresses get one tall arched window each, where two square
 ones sit side by side today, and behind each window one large room in place of two cadets' rooms. The main door gets its two arched oak leaves, standing
-open against the wall. The hearths of the two corner lounges get a landscape over them in place of a portrait that was nearly black (two steps, added at
-23:00 UTC; no block, no prop). The stone, the buttresses, the corner tower, the red brick door, the corridor and all other rooms stay.
+open against the wall. (The two corner lounges
+get their new seats, and a landscape over each hearth in place of a nearly black portrait, with the first landing already.) The stone, the buttresses, the corner tower, the red brick door, the corridor and all other rooms stay.
 
 | Room, from the left as seen from the lawn | What stands in it |
 |---|---|

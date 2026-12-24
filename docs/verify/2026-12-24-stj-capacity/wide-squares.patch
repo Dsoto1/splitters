@@ -1,3 +1,44 @@
+From 237393c8a6e663f39a8183550fe90e2c63150e85 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 22:59:54 +0000
+Subject: [PATCH] Hand-set flowers, tufts, ferns and pebbles are drawn by
+ squares of 256 m instead of 64
+
+They have one level of detail, so their squares never grew with the distance as a tree's do: every bed was a draw of its own for each kind and part,
+however far away. Now they go by the wide squares from the start. The same plants, the same picture.
+
+Draws a picture, the mean of 27 to 45 places, on Low and on High:
+- The Spillway (most of these plants) 208 to 126, 338 to 257
+- St. Jasper's with its new flower beds 246 to 238, 351 to 344
+- Shingle Point 168 to 155, 287 to 275
+- Coldwater Gulch 180 to 168, 258 to 247
+- Primeval Park 286 to 279, 684 to 670
+- Backwoods 276 to 269, 571 to 564
+
+Triangles: 5 to 7 % more on The Spillway, at most 0.3 % on the others. Measured in software; no real phone yet.
+docs/verify/2026-12-24-stj-capacity/wide-squares.md on wip/stj-capacity.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012no7or4SAhMiHT9gSkyfQu
+---
+ CHANGELOG.md                                  |  1 +
+ .../src/environment/environmentVisuals.ts     |  3 +-
+ packages/client/test/envWideSquares.test.ts   | 47 +++++++++++++++++++
+ 3 files changed, 50 insertions(+), 1 deletion(-)
+ create mode 100644 packages/client/test/envWideSquares.test.ts
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index e46b2c198..93a499742 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
+ made only on a commit that passed CI on a check branch.
+ 
+ ## Unreleased
++- Maps with many hand-placed flowers, grass tufts, ferns or pebbles take less work to draw. They look the same.
+ - MapMaker is as quick after an edit as it was before the rooftop walls became solid, on maps with brick, shop, plaster, hull, glass or neon fronts.
+ - A match on a big map starts sooner: finding the seams where lines of sun would come through walls takes less than half as long. Rooms look the same.
+ - Fixed: from the second match on the same map on, bots on a ledge of Express Lobby's lift shafts knew only one way of their ladder, and climbed up for a goal below them.
 diff --git a/packages/client/src/environment/environmentVisuals.ts b/packages/client/src/environment/environmentVisuals.ts
 index 2903778ae..fb856e4a5 100644
 --- a/packages/client/src/environment/environmentVisuals.ts
@@ -65,3 +106,6 @@ index 000000000..c3b772647
 +    expect(await batches('env.shrub.broadleaf', beds)).toEqual({ meshes: 4, copies: 4 });
 +  });
 +});
+-- 
+2.43.0
+

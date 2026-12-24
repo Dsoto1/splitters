@@ -24,7 +24,7 @@ doors' drawing (`scenarioVisuals.ts`) and the flags (STJ-FLAGS) are core-feel's.
 
 ## The common copy
 
-`wip/stj-baseline`, moved on by the lead on 24 December, 23:10 UTC. The map is main's with **every finished list on it, in the order they go on the map**:
+`wip/stj-baseline`, moved on by the lead on 24 December, 23:44 UTC. The map is main's with **every finished list on it, in the order they go on the map**:
 
 1. the first buildings with every room furnished, and the rectory's two mended windows;
 2. the chapel, inside and outside;
@@ -32,7 +32,7 @@ doors' drawing (`scenarioVisuals.ts`) and the flags (STJ-FLAGS) are core-feel's.
 4. DeVarne's rooms, its north porch, its slit windows and arched top window;
 5. the gym, the lockers and the pool as one building, the gym's front in rough stone, Tide's flag on the court with six of its starts;
 6. Brennock, Aldergrove, Wexcombe with the clock tower's door, Lantern Hall;
-7. the grounds: walks, beds with mulch, shrubs and white flowers, the oak, the cairn, the two maples.
+7. the grounds: walks, beds with mulch at 25 walls, shrubs and white flowers, the oak, the cairn, the two maples.
 
 Under it lie main (5b25bd824) and the second set of pieces with its generated content (`wip/campus-pieces-2` b553868a6). Your branch is one of its
 parents, so `git merge origin/wip/stj-baseline` brings you there; where you have pushed since, keep your own file. Then
@@ -45,31 +45,34 @@ writes one copy a building, `4-base.json` with everything, your own lists on top
 | Copy | Solid blocks / 3,000 | Props / 1,500 | Kinds / 120 | Lights / 256 | Draws / 136 | Tiles | File | Content |
 |---|---|---|---|---|---|---|---|---|
 | `0-today.json` | 2,939 | 1,494 | 120 | 191 | 131 | 255 | 631 KB | 090c69b3b688 |
-| `1-front.json`, the first buildings | 2,782 | 1,415 | 120 | 210 | 131 | 255 | 834 KB | de720d951a92 |
-| `2-chapel.json` | 2,762 | 1,414 | 120 | 210 | 131 | 263 | 800 KB | 2f5f71845c94 |
-| `3-pryce.json` | 2,773 | 1,445 | **121** | 221 | 132 | 258 | 819 KB | ea923e7988b5 |
-| `3-devarne.json` | 2,734 | 1,492 | 118 | 223 | 129 | 258 | 820 KB | 3f4f2705c8b9 |
-| `3-gym.json` | 2,778 | 1,490 | 117 | 225 | 128 | 258 | 823 KB | cd388d4aac12 |
+| `1-front.json`, the first buildings | 2,782 | 1,415 | 120 | 210 | 131 | 255 | 834 KB | b0326f4b545b |
+| `2-chapel.json` | 2,762 | 1,414 | 120 | 210 | 131 | 263 | 800 KB | a9f4007b2139 |
+| `3-pryce.json` | 2,773 | 1,445 | **121** | 221 | 132 | 258 | 819 KB | 02e45032e4a4 |
+| `3-devarne.json` | 2,734 | 1,492 | 118 | 223 | 129 | 258 | 820 KB | ed45bd092d1e |
+| `3-gym.json` | 2,778 | 1,490 | 117 | 225 | 128 | 258 | 823 KB | 6c15858b1ab9 |
 | `3-halls.json` | 2,798 | 1,492 | 118 | 225 | 129 | 258 | 828 KB | 34d0ae2c95ef |
-| **`4-base.json`: the common copy** | **2,811** | **1,492** | **118** | **225** | **131** | **258** | **967 KB** | **8fe4eb004210** |
+| **`4-base.json`: the common copy** | **2,823** | **1,492** | **118** | **225** | **131** | **258** | **975 KB** | **b39e97c6f9f0** |
 
 The counts are MapMaker's own; role 4 takes them again, and what the map costs a player besides. Today's map stands at 56 blocks fewer than before because the
 round turrets got lighter, with the same outline. Harlan Pryce alone is one kind of prop over the limit: the pool still holds the last old showers there. If it goes on the map before the gym does, `draft-old-showers-pool.json` (SEED 122) goes with it.
 
+**The chapel can go on the map first,** as the owner wants it. `draft-old-pieces-out.json` (SEED 111) then goes with it and runs before its two lists: 2,919 blocks, 1,493 props,
+119 kinds, 130 draws. Without that list the chapel alone is one kind over the limit (121). The first buildings' other lists on top of it give the same map as the order above.
+
 **Not on it:** what is held (DeVarne's court doors, the single walls, the porch's walk until the lawns' edges are in); `steps-gym-stone.json`, replaced by the
 rough stone the owner has seen; `draft-old-showers-pool.json`, because the pool's rebuild brings stalls of its own; the lookout on DeVarne's roof, whose piece joins the
-game once the owner has seen it; the washrooms and the second list of mulch, still being made.
+game once the owner has seen it; the washrooms, still being made.
 
 Only the lead moves this branch, and says so. Work on your own branch from it; don't merge main.
 
 ## What each role may spend
 
-Free on the common copy: 189 solid blocks, 8 props, 2 kinds of prop, 31 lights, 5 draws of the estimate.
+Free on the common copy: 177 solid blocks, 8 props, 2 kinds of prop, 31 lights, 5 draws of the estimate.
 
 | | Blocks | Props | Kinds | Lights |
 |---|---|---|---|---|
 | Athletics: the washrooms of the halls | 45 | 5 | 0 | 3 |
-| Architecture: mulch at 12 more walls, the lookout, small mends outside | 30 | 0 | 0 | 0 |
+| Architecture: the lookout, small mends outside | 18 | 0 | 0 | 0 |
 | The campus session: mends | 15 | 2 | 0 | 5 |
 | Kept back by the lead | 99 | 1 | 2 | 23 |
 

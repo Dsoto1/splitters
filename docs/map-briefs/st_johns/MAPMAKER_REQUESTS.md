@@ -73,6 +73,7 @@ variant of a family the map already has, or in place of one, and a new wall part
 | # | What | Why |
 |---|---|---|
 | 36 | **The palette looks at a wall piece from its front.** Its camera stands behind a kit piece (`VIEWS`, `three-quarter`, in `modelThumbs.ts`: from −z, while the kit's fronts face +z), and a piece that hangs on a wall has no back | Twelve of the kit's 221 pieces show only a rim, or little more, in the palette, so nobody can tell what they are: the wall crest, clock, honours board, chalkboard, pennants, mirror wall, both closet fronts, panelled window, walk-in door, fireplace, and the chapel's door leaves. Small, and only for the look |
+| 37 | **Our sofa and our armchair have a slit along the front of the seat** (`kit.sofa.two_seat`, `kit.sofa.armchair`; `sofaMesh` in `tools/content/kit/sofa.mjs`, since `58c2e78ab5`, 11 November). Found on 24 December in Aldergrove's lounges | The frame's box is drawn without its top, and the cushion's front stands 2 cm behind the frame's (`front = d / 2 - 0.02`), so one looks through the seat along its whole front, near and from across a room: on a pale floor a row of white dashes. Nothing breaks. One face over the gap closes it, right after the frame's box: `quadN(m, [x0, yb, d / 2], [x1, yb, d / 2], [x1, yb, front], [x0, yb, front], [0, 1, 0], body)`. The corner sofa looks closed |
 
 ## 1. The Flagpole, in detail
 

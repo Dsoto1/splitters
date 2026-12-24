@@ -138,7 +138,8 @@ with nothing on it that breaks (`merge-copy.ts`, for this measurement only):
 |---|---|---|---|
 | **1. Breakable pieces join the merged squares** | **45 of 303 draws, measured** on the third copy above | nothing to see, nothing in play; 0.20 M vertices more beside the 1.51 M merged now | the performance session, `propBatches.ts` |
 | 2. The parked car in one material instead of seven | about 5, reckoned: seven rows of 0.9 become one | nothing to see if roughness and metal go into a small texture | our own model, `tools/content/build-style-props.mjs` |
-| 3. The last 38 pieces of the two old packs in our own (14 lantern posts, 12 showers, 6 lamp posts, 4 banners, 2 cannons) | up to 11: what their materials cost now | their look; they are to go anyway | kit |
+| 3. Hand-set flowers and tufts in wide squares | 8 of 246 on St. Jasper's with its new beds, 82 of 208 on The Spillway, [measured](wide-squares.md) | nothing to see; at most 0.3 % and 7 % more triangles | a finished commit for core-feel's `environmentVisuals.ts`, `wide-squares.patch` |
+| 4. The last pieces of the two old packs in our own (38 then: 14 lantern posts, 12 showers, 6 lamp posts, 4 banners, 2 cannons; 26 since the showers are ours) | up to 11: what their materials cost now | their look; they are to go anyway | kit |
 
 **The first is taken** (BREAK-MERGED in the queue; the performance session builds it, whose file it is). Its measure: at most 262 draws at
 these 8 places on Low, and today's map no more than now. What the third copy says it can bring, and what it costs:
@@ -184,7 +185,7 @@ the shelves and the rooms look the same. I looked at six of the eleven pairs on 
 
 **It isn't fit to use as it is.** The game keeps levels of detail only for models of one material (`models.ts:343`), so today the set would
 draw all its 1,560 triangles at any distance, 0.06 M more in the mean. The numbers above are from a build of mine that mends that. The
-code stays on this branch; it also needs changes in four files that aren't this role's.
+code stands in this branch's history (99958070b), no longer on the common copy; it also needs changes in four files that aren't this role's.
 
 **Counted as: nothing.** The cheap counter falls by 108, the dear one rises by one, and all that gets better is 2 MB of 266 on the graphics
 card. That isn't worth those changes. Closed at zero, as the lead decided.
@@ -303,7 +304,8 @@ fails for the large body.
 | `matches.ts` | the bots' matches on two copies, the same modes and seeds: kills, stuck, put back, where the time goes |
 | `roof.mts`, `corner.mts`, `bars.mts` | is a roof closed, a rounded wall, a barred window |
 | `plant-draws.py` | what hand-set plants cost in draws on Low, worked out without a browser |
-| `wide-squares.patch` | a proposal for the client, not applied: flowers and tufts batched by squares of 256 m ([measured](handover-1-outside-and-grounds.md)) |
+| `wide-squares.patch` | a finished commit for the client, not on any branch yet: flowers and tufts batched by squares of 256 m ([page](wide-squares.md)) |
+| `old-packs.mts` | pieces of the two old asset packs on a copy: none may be new |
 | `check.sh`, `stages.ts` | a handover checked in one go |
 | `plants-by-map.py` | how many hand-set flowers, tufts, ferns and pebbles each map holds |
 | `squares.mjs` | draws and triangles with narrow and wide squares, in one page, any map, Low or High |

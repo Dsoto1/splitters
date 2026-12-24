@@ -50,7 +50,7 @@ copy 600 m² have no way for the bots. Most of that are closed rooms the smalles
 | Aldergrove's lounge, the half with the fireplace, ground floor, (56, 0, 40) | 33 m² | the bots get there | the two armchairs farther apart: x 55.45 to 55.2 and 57.95 to 58.2 (0.2 m each is just enough) |
 | the same, upper floor, (56, 4, 40) | 33 m² | the bots get there | the same |
 | The chapel's office, its south half, (7.5, 0, 38.1) | 14 m² | the bots get there | the visitor's chair drawn up to the desk: x 7.70 to 8.50 (0.65 to 0.95 m all do) |
-| Both ends of DeVarne's front porch, (30, -0.5, -89) and (46, -0.5, -89) | 8 m² each | the same | not looked for: that porch is in Architecture's hands |
+| Wexcombe's dining hall, behind the long tables in two window bays, (30, -0.5, -89) and (46, -0.5, -89) | 8 m² each | the same | nothing to open (the lead, 23:11 UTC). I had called them DeVarne's front porch, after a wrongly named box in `buildings.mts`; mended |
 
 The armchairs are steps 7 to 14 of `draft-old-pieces-out.json`, the chair is step 115 of `draft-chapel-layout.json`; both lists are the campus session's. Neither
 handover adds a place or takes one away.
@@ -84,7 +84,7 @@ At 32 of the 45 places it is fewer draws (up to 29), at six the same, at seven o
 the far start, falls from 460 to 432. 3,000 triangles more a picture. The pictures are the same: at most 0.07 % of the points differ, and those are a small ring on the floor, drawn
 in both, that moves. It is the engine's code, so not mine to put in; the patch applies to main's file as it stands. I'd worked out 8.7 beforehand from the lists alone; 10.3 is what counts.
 
-Not measured: High's draws before and after, frame times, a real phone.
+High's draws and the engine's time a picture: [wide-squares.md](wide-squares.md). Not measured: a real phone.
 
 ## Pictures, looked at
 

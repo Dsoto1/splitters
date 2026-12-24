@@ -15,9 +15,10 @@ type B = [number, number, number, number, number, number]; // x from, to, y from
 const BOXES: Record<string, B> = {
   'pryce-0': [-148, -74, -0.2, 2, -86, -58], 'pryce-1': [-148, -74, 3.8, 6, -86, -58], 'pryce-2': [-148, -74, 7.8, 10, -86, -58],
   hall: [-98, -70, -0.9, 6, -146, -110], health: [-62, -30, 0, 6, -150, -126], lantern: [-52, -34, -0.2, 8, -60, -28],
-  'devarne-west-0': [-44, 0, -4.2, 2, -94, -24], 'devarne-west-1': [-44, 0, 3.6, 12, -94, -24],
-  'devarne-middle-0': [0, 40, -4.2, 2, -94, -24], 'devarne-middle-1': [0, 40, 3.6, 12, -94, -24],
-  'devarne-east-0': [40, 78, -4.2, 2, -94, -24], 'devarne-east-1': [40, 78, 3.6, 12, -94, -24],
+  // (Three halls stand in one block here: Brennock, Wexcombe with the clock tower and its dining hall along z -88, DeVarne from z -64 north.)
+  'brennock-0': [-44, 0, -4.2, 2, -94, -24], 'brennock-1': [-44, 0, 3.6, 12, -94, -24],
+  'wexcombe-devarne-west-0': [0, 40, -4.2, 2, -94, -24], 'wexcombe-devarne-west-1': [0, 40, 3.6, 12, -94, -24],
+  'wexcombe-devarne-east-0': [40, 78, -4.2, 2, -94, -24], 'wexcombe-devarne-east-1': [40, 78, 3.6, 12, -94, -24],
   chapel: [-38, 14, -4.2, 7, 34, 78], 'aldergrove-0': [34, 62, -0.2, 2, -6, 46], 'aldergrove-1': [34, 62, 3.6, 8, -6, 46],
   farmhouse: [-154, -136, -0.6, 5, 114, 138], 'brick-house': [-38, -14, 0.4, 8, 120, 134], cottage: [50, 70, 0.7, 6, 120, 134],
   'gable-house': [98, 112, 0.1, 8, 102, 122], 'long-house': [146, 174, 2.1, 7, 116, 130], church: [98, 134, 2.2, 6, -70, -50],
