@@ -20,7 +20,8 @@ function falls(seed: number, minutes: number): { runs: number; run: number; side
   for (let i = 0; i < fill; i++) match.addBot(`bot${i}`, dealer.deal(match.nextBotTeam()), BOT_DIFFICULTIES.normal, true);
   const m = match as Any;
   const out = { runs: 0, run: 0, sidestep: 0 };
-  // How each last left the ground on its own feet: running clear, or at the sidestep's pace (0.7 of full).
+  // How each last left the ground on its own feet: running clear, or at the sidestep's pace (0.7 of full), not on a
+  // retreat (slowing at a corner of its path it has that pace too).
   const step = new Map<number, number>();
   const left = new Map<number, 'run' | 'sidestep' | null>();
   const grounded = new Map<number, boolean>();
@@ -47,7 +48,7 @@ function falls(seed: number, minutes: number): { runs: number; run: number; side
       if (grounded.get(c.slot) !== false && !g) {
         const thrown = Math.hypot(c.move.vx ?? 0, c.move.vz ?? 0) > 1 || c.padFlight;
         const pace = step.get(c.slot) ?? 0;
-        left.set(c.slot, thrown ? null : c.bot.dodge ? 'run' : Math.abs(pace - 0.7) < 0.08 ? 'sidestep' : null);
+        left.set(c.slot, thrown ? null : c.bot.dodge ? 'run' : Math.abs(pace - 0.7) < 0.08 && c.bot.state !== 'retreat' ? 'sidestep' : null);
       }
       grounded.set(c.slot, g);
     }
