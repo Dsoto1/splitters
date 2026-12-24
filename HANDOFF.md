@@ -48,6 +48,12 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - No check and no prepush before the lead says so. Rides a gameplay round after the next.
 - **Built: c0f104a26** (f5f8fc972 with two test cases moved onto a slope of their own). Result: docs/coordination/2026-12-24-parked-creep/.
 
+## Claim (2026-12-24 13:19 UTC, lane B core-feel session, by the lead): STJ-FLAGS, three flag layouts on St. Jasper's compared, on copies only
+
+- **What:** GPT's MASTER, STJ-RESTORE-PLAN ("CTF: comparison approved only"). (A) today's flags; (B) one flag in the centre court, the other where it is; (C) the centre court against Harlan Pryce's third floor. Same seeds, sides swapped, bots dealt per side.
+- **On what:** the finished campus, built outside the repository from the campus session's six step lists on `wip/campus-pieces` 3fd2a8999; it counts as CAPACITY.md says (2,769 solid blocks, 1,488 props without plants, 216 lights).
+- **Files:** only the new page docs/bots/2026-12-24-st-jaspers-flags/ on this branch. **No map, no rule and no product code is edited; nothing lands;** the owner decides.
+
 ## Claim (2026-12-24 12:10 UTC, lane B core-feel session, by the lead; it was the weapons session's, not begun): MOUNT-FLASH, a mounted gun's flash and tracer start at the gunner's hands
 
 **Finished 24 December, 13:13 UTC: `wip/fix-mount-flash` 654f2547f, not checked.** Pictures, flicker numbers and what stays: `docs/coordination/2026-12-24-mount-flash/`.
