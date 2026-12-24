@@ -57,7 +57,34 @@ its own side). Core-feel read the camera and aim: no change asked. A phone has n
 A welcome alone (a reconnect in the same session) leaves the side; the next match starts on each player's own.
 Pictures: [one player](shoulder-swap/one.jpg), [two and four](shoulder-swap/two-four.jpg).
 
-### Found on the way, nothing changed for them
+## Beside a wall (THIRD-PERSON-WALL, `wip/shoulder-swap` e7b61e24a, 2e48da564, 8c8692a55)
+
+Before and after at 0.4, 0.5 and 0.7 m from a wall and turned towards it, 1280 x 720: [right shoulder](shoulder-swap/wall-right.jpg),
+[left](shoulder-swap/wall-left.jpg). Before, trees show through the wall in all eight; after, in none.
+
+- **The camera** comes in along its own line until a flat box as wide and high as the picture's near edge has room where it stands. In
+  the open, and beside a post it only passes, every number is today's. At 0.4 m, the closest a player can stand, it is 1.5 m back (1.8
+  before), at 0.7 m 3.0 to 3.1 as before. Your own body is drawn down to 1.0 m from the camera (was 1.6; at 0.7 m it filled the view).
+- **The near edge** is today's 10 cm where a box twice as big has room, 5 cm (nearer on screens wider than 21:9) only close beside
+  something. That is the page's own; camera and aim don't change with it.
+- **Why not 5 cm everywhere:** the same frame drawn with both edges, camera moved 3 cm a step, dots of 1280 x 720 that differ by more
+  than 5 %. St. Jasper's from the west field, Low: 60 to 262 at eye height, 353 to 532 from 30 m up, among them the church's big window.
+  Down its north street, 370 m of painted road: 24 to 349 on High, 30 to 137 on Low, windows, corners and leaves, no road paint in the frames
+  looked at. Crossroads: 2 to 57 on Low; High wasn't still enough to judge (up to 51,735 dots between two frames of the same edge),
+  and no road paint is in that view. From step to step both edges change alike. So beside a wall some far windows can still differ.
+- **Not covered:** a strong blast's shake moves the picture up to 6 cm for a moment, which can still pass a wall or ceiling. Software
+  renderer only.
+- **Checks:** 57 unit tests, `splitscreen9` (199 s) and `handoff` (106 s) whole.
+
+## A change of host (HOST-CHANGE-VIEW, 1e88cca57)
+
+Third person and the shoulder go along to the new session; `handoff` fails without it and passes with it, for the new host and the
+friend. A reconnect goes the same way in the code; no browser check covers it.
+
+### Found on the way
+
+Numbers 1 and 4 are repaired above.
+
 
 1. **THIRD-PERSON-WALL (on main today, right side; the swap makes it possible on the left too): beside a wall the camera sees through
    it.** [Picture, right half](shoulder-swap/wall.jpg). The pull-in stops 0.25 m short of the wall along its own slanting line; looking
