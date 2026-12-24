@@ -24,3 +24,18 @@ Shingle Point, 960×540, software drawing, 21 renders each, `COST=1 pairs.mjs`; 
 | High, two players, beside | 291 → 291 | 611 | 686 | 581-761 | 563-818 |
 
 Four of six medians are higher, High beside by 24 %. An earlier pair of runs of that same view went the other way (651 before, 502 after), so this machine can't settle a difference of that size. The code adds one number per corner of the water, a few sums per pixel, no texture read and no new program. The page's count of programs made so far (245-295) follows what the bots fire and says nothing here. A real graphics card has not measured it.
+
+### Paired (03:00 UTC, the lead's way: `paired.mjs`, `paired.txt`)
+
+Old sum and new in one page, drawn in turn, 40 pairs; median of the differences and their middle half, ms.
+
+| View | Old | New minus old | Middle half |
+| --- | --- | --- | --- |
+| High, inside | 597 | -1.1 | -21 to +16 |
+| High, beside | 527 | -3.8 | -52 to +6 |
+| High, two players, inside | 587 | -8.3 | -20 to +13 |
+| High, two players, beside | 593 | +8.4 | -18 to +70 |
+| Medium, inside | 269 | +0.2 | -29 to +29 |
+| Medium, beside | 259 | +1.9 | -5 to +7 |
+
+No difference this machine can see: the 24 % above was the noise between runs. (The old sum here still carries the new number per corner of the water.)
