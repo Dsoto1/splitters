@@ -1,0 +1,102 @@
+# The Rewind Mine: build plan (weapons session, 24 December 2026)
+
+A plan only: no code. It starts when lane B's lead has written the claim (after the gameplay round has landed and the lead's 4/4 look).
+Rules: [the choices page](2026-12-22-group2-choices.md) (cases F1 to F19 and R1 to R22). Looks: docs/reviews/g2-presentation.md on
+`claude/upbeat-wozniak-vx0rhp` c2719dca4. Code read on main 2dc75a991.
+
+**In one line:** a thrown floor mine; one second after it lands, whoever steps within 1.5 m goes back to where they were 3 s ago, with the health
+they had there. It never hurts by itself. A shot breaks it.
+
+## What the code gives, and what it doesn't
+| Piece | Today | For the mine |
+|---|---|---|
+| Lands, sticks, arms, waits | `stepProjectiles`, spec `mine`; 90 s, then gone | As it is, with a spec field `rewind: { seconds: 3 }` beside `float` |
+| Anyone sets it off, not in a vehicle or in ice | The Gravity Inverter's branch | The same, and not on a zipline (R20) |
+| A shot breaks it | `shootable`, `popMine` | As it is: breaks and sends nobody back |
+| Bots go round it, or shoot it | `minesFor`, but only mines with `float` (`plantedMines`, `armedMines`) | Both tests ask "does it act on anyone" instead of `float` |
+| 3 s of memory | None. The shot history is 18 ticks and stays as it is | A ring of its own (below) |
+| Is there room for a body at a place? | None found in `match.ts` or `physics.ts` | A new test (below) |
+| Two down, the third removes the oldest | **Not there for thrown mines.** G2-DESIGN says "as the Inverter", but I found no such limit for it; the foam's walls have one | New, for this mine only. The Inverter isn't touched |
+| How long a flag has been carried | A total per team only (`carryTicks`) | The tick the carry began, on the flag |
+
+## How it works
+**The memory.** Written at the end of every tick for everyone alive: place, health, whether on foot. 180 ticks, so "3 s ago" is exact, as F1 and F2 need.
+Numbers in flat arrays, about 4 kB a player, nothing allocated in play. It is emptied at each new life (F15, R19) and starts empty after a change
+of host (F19). It has to run before a mine is thrown, since a mine arms in 1 s; its cost is measured on the largest map with 48 bots.
+
+**Going back.** The place of 3 s ago if it's free, else the newest free place since (R13; see question 2 below).
+A place is free when a body of that size, standing, touches no wall, shut door, cover, vehicle or other player, has ground under its feet, and is in play.
+Looked at only when a mine goes off. Two players in one tick: both places are read before either moves (R12).
+
+**All or nothing.** No free place: nothing changes, flag included (F14, R18), and the mine is used up with its own cue.
+Else, in this order: a short-carried flag drops at the mine, the player moves, speed and fall are cleared, health is set (1 to today's most).
+
+**The flag** (`modes/ctf.ts`, which Forts runs too). `take` notes the tick. The mode gets one optional question, `rewound(c, at)`: a carry of
+180 ticks or more goes along, a shorter one drops at `at` and marks that player as barred from that flag until they have been out of
+its reach once. Only `take` by that player looks at the mark. A capture, a return or a new round clears it, except F12e and F12f.
+
+**Your own screen.** The host's place comes with the next snapshot, and a jump that big already snaps instead of sliding. A new event
+`{ e: 'rewind', s, p, t: [[slot, from, to]], pop?, none? }` carries the trail, the cue and the tint. Older clients ignore events they don't know, as with
+`float`; protocol 5 stays. Whether an older client copes with a new throwable code and look is tested, not assumed.
+
+## The rules, each with its test
+Tests in `packages/shared/test/rewindMine.test.ts` (rules) and `rewindMineFlag.test.ts` (flags), named by case. All fail first.
+
+| Rule (owner) | Cases | Test |
+|---|---|---|
+| Place **and** health from 3 s ago | R1, R2, R3, R5 | Hurt since, healed since, unchanged; an enemy wounded 1 s ago gets it back |
+| The mine never kills | R4 | 1 health then: alive with 1 |
+| Ammunition unchanged | R6, R7 | Magazine, reserve, charges, a gun swapped, a reload under way |
+| Anyone who steps on it, its layer too | R11, R12, R20 | Layer, teammate, enemy, bot; two at once in both slot orders; vehicle, ice, zipline: not set off |
+| Armed after 1 s; not for its layer before | | Tick 59 and tick 60 after landing, standing on it |
+| 1.5 m | | Just inside, just outside, a floor above and below |
+| Whole or not at all | R18, F14 | Walled in for 3 s: place, health, ammunition, flag the same; the event says `none` |
+| A blocked place: the newest free one | R13 to R17, R21, R22 | One each: foam, sandbags, vehicle, shut door, another body, a floor gone, a lift away, a fire (allowed) |
+| Keep the flag after 3 s of the same carry | F1, F2, F3, F5, F16 | 179, 180 and 181 ticks; lost and taken again; two mines |
+| A shorter carry drops it at the mine | F1, F11, F13 | At the stand it lies there and isn't home; over the void it goes home |
+| Never restore a lost flag | F4, F6, F7, F8 | Lost, passed on, scored since |
+| Barred until out of reach once, only that player, no cooldown | F12, F12a to F12i | One each; a teammate in the same tick, both slot orders |
+| A shot breaks it | | Broken before and after arming: nobody moves |
+| Two down, the third removes the oldest | | Three thrown by one player; another player's stay |
+| New life, new host | F15, F19, R19 | Killed and back within 3 s; a match restored from a checkpoint |
+| Fort Wars' flags | F18 | F1, F2 and F11 once more there |
+
+The other proposed cases (R8, R9, R10, F9, F10, F17) get one test each, as the page has them.
+
+## What it looks and sounds like
+Our own flat disc drawn in code: three marks, a hand that steps backwards, an iris that is open when armed; three afterimages on a rewind; a steady
+tint on the player sent back, never a flash; the hand moves once a second at most. The flag carrier sees a "rewind-safe" ring, only in matches
+that hold this mine. The F12 cue is seen by that player alone. Sounds: a reversed tick when armed, a fast reversed zip on the rewind, one of its own for "no place", and the
+owner's accepted pickup sound (Mine A). All from Sonniss or made in-house, each in provenance; nothing of Kenney or Quaternius. Checked at quarter
+screen, in grey, and in a new moment of the shortest `flashing` flow, with Reduce flashing on and off.
+
+## Files, and who else is in them (claims read 16:07 UTC)
+| File | For | Others |
+|---|---|---|
+| `sim/rewind.ts` (new) | Memory, free place | Nobody |
+| `sim/match.ts` | The mine's branch, memory call, limit of two, bots' views of mines | SET-SIDES (`BotFiller.rebalance`) and my OUT-OF-PLAY-BELOW (out-of-play watch): other places |
+| `sim/modes/ctf.ts`, `modes/types.ts` | Carry start, `rewound`, the bar | No claim seen |
+| `sim/weapons.ts`, `protocol.ts` | `rewind`, `visual`, the event | No claim seen |
+| `content/throwables.json`, `pickups.json`, `sounds.json`, `weapon-sets.json`, locks, provenance, generated tables | The item, code 15 | No claim seen; whoever lands second runs `pnpm content:rebuild` |
+| `bots/brain.ts` | Only if going round it needs more than the views | My POST-SEES-NOTHING and LADDER-BEHIND land first |
+| `client/game/view.ts`, `session.ts`, `sessionAudio.ts`, `hud.ts` | Disc, trail, tint, cues, ring | MOUNT-FLASH, DEATH-POSE, BREAK-MERGED in `view.ts`; MOUNT-FLASH in `session.ts`; PAD-ALT in `hud.ts`. **One writer of `session.ts` at a time: the lead says when** |
+| `e2e/run.mjs` | An `arsenal` step, a `flashing` moment | PAD-ALT (`mobileFlow`) |
+
+Lane A is asked before step 2: the mine's trigger lives in its BT04-P code (`by`, `side`), and a death after a rewind follows today's credit (R10).
+No map, no map format number, nothing in `packages/server` or `infra`.
+
+## Steps
+1. **The memory and the free place, with tests.** Nothing in the game uses them. Can land alone. Its tick time is the one thing to look at.
+2. **The flag's carry start, `rewound` and the bar, with the F tests.** Called by nobody yet, so no match changes: 368 matches must come out identical. Can land alone.
+3. **The mine itself:** throwable, event, limit, bots going round it, the R tests, disc, sounds, HUD, flicker moment, the pickup. One landing: without the look nobody could see it.
+   It is in no weapon set and on no map at first, so matches stay identical until the owner's pickups go in.
+4. **Bots that lay it:** later, on its own, with its own matches, as the Inverter had.
+
+Before step 3 lands: whole tests, `arsenal`, `warmvariants`, the `flashing` flow, two and four seats, a guest on the hub page, the 368 matches, pictures to the lead.
+
+## To settle, none of them now
+1. **The bomb carrier (lead; the owner if you see it differently).** The pages settle flags, not Bomb. Proposed: the bomb goes back with its carrier, however long they have had it: it belongs to
+   one side, so nobody can steal it that way. Planting or defusing stops, as when somebody walks off.
+2. **R13's "newest free place" (lead).** With the place of 3 s ago blocked, the newest free one is often right at the mine, so the rewind does almost nothing. The oldest free place
+   would come nearer to "3 s ago". R13 is marked engineering, not the owner's. My recommendation: the oldest; built as written unless you say otherwise.
+3. **Who may be moved out of a round's rules:** a rewind across a round's start can't happen (new life, new memory); a rewind out of the hill or a bomb site is allowed, as walking out is.
