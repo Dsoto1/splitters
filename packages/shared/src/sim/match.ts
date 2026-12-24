@@ -3964,7 +3964,9 @@ export class Match {
       // and by the gun's own loudness (bots/notice.ts LOUD: a machine gun's or a shotgun's further, a pistol's less far).
       const heardBy = this.actor(ev.s);
       const loud = (BOT_SWITCHES.quietGuns ? gunLoudness(CORE_WEAPONS[ev.w]) : 1) * (heardBy ? (this.modsFor(heardBy, ev.w).heard ?? 1) : 1);
-      this.noises.push({ pos: from, tick: this.tick, by: ev.s, range: SHOT_HEARD * loud, shot: true, loud });
+      // (From a mount's seat: with what the mount stands on and its own hull, for the ear: MOUNT-EAR.)
+      const on = heardBy?.mount ? this.mounts[heardBy.mount.index] : undefined;
+      this.noises.push({ pos: from, tick: this.tick, by: ev.s, range: SHOT_HEARD * loud, shot: true, loud, ...(on ? { floor: on.pos.y, hull: on.body } : {}) });
       this.lastShot.set(ev.s, this.tick);
       const shooter = this.actor(ev.s);
       const end = ev.to[0];

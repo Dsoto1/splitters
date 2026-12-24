@@ -1221,16 +1221,16 @@ export class PhysicsWorld {
   }
 
   /** True when nothing static blocks the segment a -> b. */
-  lineOfSight(a: Vec3, b: Vec3): boolean {
-    if (!simProfile.on) return this.lineOfSightNow(a, b);
+  lineOfSight(a: Vec3, b: Vec3, but?: RAPIER.Collider): boolean {
+    if (!simProfile.on) return this.lineOfSightNow(a, b, but);
     const t0 = performance.now();
-    const r = this.lineOfSightNow(a, b);
+    const r = this.lineOfSightNow(a, b, but);
     simProfile.add('los', performance.now() - t0);
     simProfile.count('los');
     return r;
   }
 
-  private lineOfSightNow(a: Vec3, b: Vec3): boolean {
+  private lineOfSightNow(a: Vec3, b: Vec3, but?: RAPIER.Collider): boolean {
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     const dz = b.z - a.z;
@@ -1244,7 +1244,7 @@ export class PhysicsWorld {
     r.dir.x = dx / len;
     r.dir.y = dy / len;
     r.dir.z = dz / len;
-    return !this.world.castRay(r, len, true, undefined, SIGHT_QUERY);
+    return !this.world.castRay(r, len, true, undefined, SIGHT_QUERY, but);
   }
 
   free(): void {
