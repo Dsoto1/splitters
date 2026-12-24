@@ -2158,10 +2158,11 @@ export class ScenarioVisuals {
       for (let k = 0; k < planks; k++) {
         // (The boards touch, and the two leaves in the middle: no light through a shut door.)
         const w = r / planks;
-        // Plank k's middle, from the post in; its top on the arch at its outer edge (never above the stone).
+        // Plank k's middle, from the post in; its top on the arch at its inner edge (its outer corner stands in the
+        // stone, so nothing shows over the steps).
         const from = k * w;
-        const outer = r - from;
-        const h = spring + Math.sqrt(Math.max(0, r * r - outer * outer)) - 0.03;
+        const inner = r - from - w;
+        const h = spring + Math.sqrt(r * r - inner * inner);
         this.box(`${name}_plank${side}${k}`, hinge, [w, h, 0.12], [-side * (from + w / 2), h / 2, 0], k % 2 ? oak : dark);
       }
       for (const y of [0.5, 1.65]) this.box(`${name}_strap${side}${y}`, hinge, [leafW * 0.85, 0.11, 0.15], [-side * (leafW * 0.85) / 2, y, 0], iron);
