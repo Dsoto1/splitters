@@ -15,6 +15,8 @@ Counts and pictures from software drawing; no word on a real machine's frame rat
   floor. After: on the floor.
 - `3-slope.jpg` (Coldwater Gulch, 20 fighters): killed behind you on a hillside, then you turn round. Before: the left one
   lies level inside the hill, only its feet out. After: along the slope.
+- `4-wall.jpg` (Runway Nine, 20 fighters, 667e7ed82): killed half a metre before a wall, out of view, then you walk up.
+  Before: in the wall, the legs out. After: along it.
 - `record-sheet.jpg`: the first recording, before anything was changed.
 
 ## Counts, ordinary fights
@@ -65,8 +67,11 @@ are the page's own work with the drawing not carried out: a comparison, not a fr
 That is one to two draw calls and three to eight thousand triangles for each body and view, the same as for a body that
 fell in view, which was there before too. The number kept is as it was: 32, the oldest goes first (96 in Zombies).
 
-## Left as it is
+## Beside a wall or a crate (the sixth commit, 667e7ed82)
 
-A body laid down out of view falls a metre behind where the fighter stood, whatever stands there: beside a wall or a
-crate an arm or the head goes into it (82 of 918 after, 108 of 893 before), and in 12 of 930 (17 of 910 before) the whole
-trunk. Such bodies are seen in big matches now that they are there at all.
+A body laid down out of view fell a metre behind where the fighter stood, whatever stands there: a limb in it in 108 of
+893 before (82 of 918 with the first five commits), the whole trunk in 17 of 910 (12 of 930). Now it lies to the first
+free side: the way it was thrown, its left, its right, the other way round; none free, the way it was thrown. One short
+ray a side along the ground, once a death; in view nobody is turned. On 766 deaths of bot matches on the four maps, laid
+down by the game's own code: two joints or more inside something 68, now 17; the trunk 13, now 0; 76 turned; 1.1 rays
+each. The nine runs are being counted again on this commit.
