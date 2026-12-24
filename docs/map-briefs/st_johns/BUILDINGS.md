@@ -69,7 +69,8 @@ Brennock's classrooms, which give 17 props back, come before Aldergrove and the 
 1. The chapel: done.
 2. The new pieces for the rooms (lane A reads them), then the lighter cadet rooms and the map's first buildings together: the
    buildings need the room those bring.
-3. Harlan Pryce, with the windows on the blank ends of the other halls: drafted, its look approved. Ravelstone after it.
+3. The long hall that carries both names, Harlan Pryce and Ravelstone, whole: its new middle, the west wing, windows on both ends. Drafted, its look
+   approved.
 4. DeVarne: its floors furnished in one change (drafted); its court stays held.
 5. Aldergrove's long front (drafted, 24 December).
 6. Brennock's classrooms.

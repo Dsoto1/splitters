@@ -183,12 +183,12 @@ Said plainly:
 ## 5. How much the next halls need
 
 Rough lines, for the order of the work; 254 blocks, 15 props, 2 kinds and 40 lights are free with everything above in place, the first
-buildings' furniture included. The four lines below need about 22 props more together: **7 too many**, so Brennock, which gives 17 back, comes before
-Aldergrove and the gym, and the next grouping is worth having:
+buildings' furniture included. The three lines below need about 32 blocks and 12 props more together: **they fit, with some 3 props to spare**, as long
+as Brennock, which gives 17 back, comes before Aldergrove and the gym. (An earlier version of this page counted Ravelstone as a hall of its own. It
+is one long hall that carries both names, Ravelstone and Harlan Pryce; `draft-pryce-hall.json` covers it whole, middle, west wing and both ends.)
 
 | Hall | Blocks | Props | Kinds | Lights |
 |---|---|---|---|---|
-| Ravelstone: a middle like Harlan Pryce's, windows on its blank ends | about −15 to +20 | about +10 | 0 | +6 |
 | Brennock: windows on both blank ends, 13 of its 23 classrooms by purpose, none left bare (drafted and counted: `draft-brennock.json`, 15 steps; it leaves 32 props and 1 kind) | 0 | −17 | +1 | 0 |
 | Aldergrove: the long front's three upper bays as large rooms behind arched windows, its main doors (drafted and counted) | +12 | +14 | 0 | 0 |
 | Gym and pool, Wexcombe, Lantern Hall | about +20 | about +15 | +1 | +2 |
@@ -196,8 +196,9 @@ Aldergrove and the gym, and the next grouping is worth having:
 **Kinds of prop are the tight one now** (118 of 120), and the props themselves come next. The seven kinds of the Kenney and Quaternius packs still on the map leave it as
 their in-house pieces come, one for one, so they free nothing; a new kind should replace an old one.
 
-**The next grouping, an idea and not built:** 142 cadet sets stand on the finished map and 123 wash basins. A set with its basin in it would be
-one prop instead of two, with every room as it looks today. Counted, how each basin stands seen from its room's set:
+**The next grouping, an idea and not built:** 142 cadet sets stand on the finished map and 123 wash basins. A set with its basin in it would
+be one prop instead of two, with every room as it looks today. **The halls above fit without it;** it would be a reserve for whatever comes later. Counted, how
+each basin stands seen from its room's set:
 
 | Arrangement | Basins |
 |---|---|
@@ -205,11 +206,15 @@ one prop instead of two, with every room as it looks today. Counted, how each ba
 | the same beside an empty room, in two places 5 cm apart | 3 and 3 |
 | in washrooms and changing rooms, where no set stands | 9 |
 
-**One arrangement holds 108 of the 123, so one more set (and its mirrored twin) gives 108 props back**, more than all the other halls need; the other
-fifteen stay as they are. Two things it needs: a family of its own, because the variants of one family share their solid boxes; and
+**One arrangement does for all 142 rooms.** The 28 empty rooms that have no basin today (the closed dorm bays) could take one at the same place: in
+every one of them nothing stands there, the wall is right behind it, and 3.2 m of floor are free before it, as in the rooms that have one. The six in
+Harlan Pryce's new middle fit too; in three of them the set moves 5 cm with it. Then every cadet's room has its basin, the two sets of today leave
+the map, two with a basin come in their place, **no kind of prop more and 114 props fewer** (1,354 of 1,500 with Brennock). The nine in washrooms and
+changing rooms stay as they are. Two things it needs: a family of its own, because the variants of one family share their solid boxes; and
 an answer for the basin's surface: it is wood to a bullet like the rest, but its picture is the glazed one, and a set has one
 picture for all its pieces. So the generator would have to let a set carry two materials (then a room is two draws where one looks closely, as it
-is today), or the basin would show wood's grain, which is out of the question. It would come after lane A's reading of the sets, if they agree.
+is today), or the basin would show wood's grain, which is out of the question. Lane A says yes in
+principle (24 December); the two materials are their question. Counted, not built.
 
 ## 6. For lane A
 

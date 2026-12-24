@@ -292,7 +292,7 @@ index 467e051c7e..dc2ca550f7 100644
     * This tile is another tile with one of MapMaker's tile options switched on (the Vaulted Tunnel's side walls): the
     * tile inspector's checkbox swaps between the two, and the palette shows only the plain one. Same cells and ports.
 diff --git a/packages/shared/test/setPieceLighter.test.ts b/packages/shared/test/setPieceLighter.test.ts
-index 416b629596..864b6ff28b 100644
+index 416b629596..b6c249a0f0 100644
 --- a/packages/shared/test/setPieceLighter.test.ts
 +++ b/packages/shared/test/setPieceLighter.test.ts
 @@ -1,10 +1,11 @@
@@ -311,25 +311,34 @@ index 416b629596..864b6ff28b 100644
  import { Match, initNavigation } from '../src/match.ts';
  import { propMaterial } from '../src/sim/gunplay.ts';
  import { glbShotMesh } from '../src/sim/propShotShapes.ts';
-@@ -23,7 +24,7 @@
+@@ -23,9 +24,14 @@
    return r.map;
  }
  
 -/** Everything solid in a map: what it is (kind, stuff, what may pass or break it) and its corners in the world (m, and a turn that isn't a quarter). */
-+/** Everything solid in a map: what it is made of, what may pass or break it, and its corners in the world (m, and a turn that isn't a quarter). */
- function solid(map: MapDocument): { what: string; at: number[] }[] {
+-function solid(map: MapDocument): { what: string; at: number[] }[] {
++/**
++ * Everything solid in a map: its kind, what it is made of, what may pass or break it, and its corners in the world (m, and a turn that isn't a quarter).
++ * One thing is read over: the five walls of the room tile (core.room_pair) count as walls, the blocks they stand in for as floors, like every
++ * solid block. Those five (`tile`) are compared as the blocks they were; every other box keeps the kind it has.
++ */
++function solid(map: MapDocument): { what: string; at: number[]; tile: boolean }[] {
    const by = new Map(map.entities.map((e) => [e.id, e]));
++  const pairs = new Set(map.classicStructure.tiles.flatMap((t) => (t.tile === 'core.room_pair' ? [t.id] : [])));
    const row = (b: WorldBox, breaks: boolean) => {
-@@ -40,7 +41,7 @@
+     let [x0, y0, z0] = b.min;
+     let [x1, y1, z1] = b.max;
+@@ -40,7 +46,8 @@
      }
      const e = by.get(b.sourceId);
      const stuff = b.surface?.material ? `${b.surface.material} ${b.surface.tint ?? ''}` : e?.kind === 'prop' ? propMaterial(e.model) : 'the theme';
 -    return { what: [b.kind, stuff, b.navThrough ? 'walk through' : '', b.step ? 'step' : '', b.lattice ? 'lattice' : '', breaks ? 'breaks' : ''].join('|'), at: [x0, y0, z0, x1, y1, z1, yaw] };
-+    return { what: [stuff, b.navThrough ? 'walk through' : '', b.step ? 'step' : '', b.lattice ? 'lattice' : '', breaks ? 'breaks' : ''].join('|'), at: [x0, y0, z0, x1, y1, z1, yaw] };
++    const tile = pairs.has(b.sourceId) && b.kind === 'wall' && b.surface?.material === 'core.pbr_plaster_white';
++    return { what: [tile ? 'floor' : b.kind, stuff, b.navThrough ? 'walk through' : '', b.step ? 'step' : '', b.lattice ? 'lattice' : '', breaks ? 'breaks' : ''].join('|'), at: [x0, y0, z0, x1, y1, z1, yaw], tile };
    };
    return [...buildMapGeometry(map).map((b) => row(b, false)), ...propBoxes(map, true).map((b) => row(b, true))];
  }
-@@ -58,19 +59,20 @@
+@@ -58,25 +65,27 @@
  }
  
  const props = (map: MapDocument) => map.entities.filter((e): e is Prop => e.kind === 'prop' && e.id.startsWith('sp_'));
@@ -358,7 +367,14 @@ index 416b629596..864b6ff28b 100644
  
      it('stop players, bots and shots in exactly the same places, in every turn and mirrored', () => {
        for (const mirror of [false, true]) {
-@@ -103,22 +105,44 @@
+         for (const rotation of [0, 1, 2, 3] as const) {
+           const [before, after] = [solid(bay(piece, HEAVY, rotation, mirror)), solid(bay(piece, light, rotation, mirror))];
+           expect(before.length).toBeGreaterThan(80);
++          expect([before, after].map((boxes) => boxes.filter((b) => b.tile).length)).toEqual([0, walls]);
+           expect(missing(before, after), `turn ${rotation}${mirror ? ', mirrored' : ''}: gone`).toEqual([]);
+           expect(missing(after, before), `turn ${rotation}${mirror ? ', mirrored' : ''}: new`).toEqual([]);
+         }
+@@ -103,22 +112,44 @@
        }
      });
  
@@ -408,7 +424,7 @@ index 416b629596..864b6ff28b 100644
  type SetData = { id: string; variants: { set: { of: { prop: string; variant: number; at: [number, number, number]; turn?: number }[] } }[] };
  const SETS: Record<string, SetData> = Object.fromEntries((JSON.parse(readFileSync(new URL('../../../content/kitprops/room.json', import.meta.url), 'utf8')) as { props: SetData[] }).props.map((p) => [p.id, p]));
  
-@@ -179,10 +203,10 @@
+@@ -179,10 +210,10 @@
      return out;
    }
  
