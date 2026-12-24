@@ -14,7 +14,7 @@ import { simProfile } from '../sim/profile.ts';
 import { hypot } from '../math.ts';
 import { auditNavigation, edgesOf, polyShapes, reachSet, routeComponents, trapExits, type AuditOptions, type FallOptions } from './audit.ts';
 import { overDrops, PARKOUR_AREA, parkourLinks, type HintJump, type ParkourLink } from './parkour.ts';
-import { generateSolo, LOW_AREA, TREAD_CLEARANCE, TREAD_DEPTH, type LowHeadroom, type NavCarve, type NavTread, type SoloIntermediates } from './solo.ts';
+import { generateSolo, LOW_AREA, TREAD_CLEARANCE, TREAD_DEPTH, type LowHeadroom, type NavCarve, type NavFloor, type NavTread, type SoloIntermediates } from './solo.ts';
 import { windingTreads } from './winding.ts';
 
 export { LOW_AREA, MAX_NAV_CELLS, lastSoloReport, recastWasmBytes, type SoloBuildReport } from './solo.ts';
@@ -37,7 +37,7 @@ export interface DropOptions extends FallOptions {
   /** The level has roofs with a parapet that stops a body (map/parapets.ts): a way over it off each roof nothing else leads off (overDrops). */
   parapets?: boolean;
   /** The tops of floors that go (crumbling blocks, trapdoors): each gets polygons of its own (nav/solo.ts `goes`). */
-  goes?: readonly NavCarve[];
+  goes?: readonly NavFloor[];
 }
 
 let initPromise: Promise<void> | undefined;
@@ -175,7 +175,7 @@ const FOUR = [
 ];
 
 /** What the navmesh is built with (Recast's settings, the clearance, low headroom), as text: part of a cached navmesh's key (sim/mapNav.ts navInputKey). */
-export const navSettingsKey = (): string => JSON.stringify([RECAST_CONFIG, LOW_HEADROOM, MAX_NODES, PLACE_CELL, NAV_THROUGH_MARGIN, TREAD_CLEARANCE, TREAD_DEPTH, 'goes']);
+export const navSettingsKey = (): string => JSON.stringify([RECAST_CONFIG, LOW_HEADROOM, MAX_NODES, PLACE_CELL, NAV_THROUGH_MARGIN, TREAD_CLEARANCE, TREAD_DEPTH]);
 
 /** Recast's settings for the bots' navmesh (NavWorld.build). */
 const RECAST_CONFIG = {

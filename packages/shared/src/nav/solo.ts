@@ -63,6 +63,11 @@ export interface NavCarve {
   hmax: number;
 }
 
+/** A floor that goes (generateSolo `goes`): its top's footprint and heights, and its turn among the floors it touches (GOES_AREAS). */
+export interface NavFloor extends NavCarve {
+  turn: number;
+}
+
 /** A winding flight's tread (generateSolo `treads`): its footprint, and the heights its top is looked for between. */
 export interface NavTread extends NavCarve {
   /** The middle the flight winds round, x and z, and how far from it the bots' lane begins (TREAD_DEPTH). */
@@ -90,11 +95,11 @@ export const TREAD_DEPTH = 0.6;
  */
 const TREAD_AREAS = [61, 62] as const;
 /**
- * The same for floors that go (generateSolo `goes`: crumbling planks, trapdoors), by turns, so that two side by side are
- * two: each is a region of its own, with polygons the match can mark while it is gone (NavWorld.setGone). Without them
- * a bridge of short planks came out as one strip, and routes went on over the gap.
+ * The same for floors that go (generateSolo `goes`: crumbling planks, trapdoors), by their turns, so that two side by side
+ * are two: each is a region of its own, with polygons the match can mark while it is gone (NavWorld.setGone). Without
+ * them a bridge of short planks came out as one strip, and routes went on over the gap.
  */
-const GOES_AREAS = [59, 60] as const;
+const GOES_AREAS = [57, 58, 59, 60] as const;
 
 /** Low headroom's marking (soloNavMesh `low`): the clearance in metres under which ground is low, and how far round it (m). */
 export interface LowHeadroom {
@@ -335,7 +340,7 @@ export function generateSolo(
   low: LowHeadroom | null,
   carve: readonly NavCarve[] = [],
   treads: readonly NavTread[] = [],
-  goes: readonly NavCarve[] = [],
+  goes: readonly NavFloor[] = [],
 ): { success: true; navMesh: NavMesh; intermediates: SoloIntermediates; low: number } | { success: false; error: string; intermediates: SoloIntermediates } {
   const buildContext = new RecastBuildContext();
   const inter: SoloIntermediates = { type: 'solo', buildContext };
@@ -413,7 +418,7 @@ export function generateSolo(
     markConvexPolyArea(buildContext, verts, c.points.length, c.hmin, c.hmax, area, chf);
     verts.destroy();
   };
-  goes.forEach((c, i) => mark(c, GOES_AREAS[i % 2]!));
+  for (const c of goes) mark(c, GOES_AREAS[c.turn % GOES_AREAS.length]!);
   for (const c of carve) mark(c, Recast.RC_NULL_AREA);
   if (!buildDistanceField(buildContext, chf)) return fail('Failed to build distance field');
   if (!buildRegions(buildContext, chf, rcConfig.borderSize, rcConfig.minRegionArea, rcConfig.mergeRegionArea)) return fail('Failed to build regions');

@@ -1,8 +1,10 @@
 // A floor that goes, set among solid ones: it has polygons of its own on the navmesh, so that routes keep off it while it
 // is gone (nav/solo.ts `goes`; docs/BOTS.md, "Ground that goes"). Recast made one strip of a bridge's planks before.
+import { readFileSync, readdirSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { initPhysics, loadMap, type MapDocument, type MapEntity, type Vec3 } from '../src/index.ts';
 import { Match, initNavigation } from '../src/match.ts';
+import { floorsThatGo } from '../src/sim/mapNav.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -66,4 +68,35 @@ describe('a plank that goes, among solid ones', () => {
       match.destroy();
     });
   }
+});
+
+describe('every shipped map', () => {
+  const dir = new URL('../../../maps/', import.meta.url);
+  const maps = readdirSync(dir)
+    .filter((f) => f.endsWith('.json') && /"behaviour": *"(crumble|trapdoor)"/.test(readFileSync(new URL(f, dir), 'utf8')));
+  it('some have floors that go', () => expect(maps.length).toBeGreaterThan(5));
+  for (const f of maps)
+    it(`${f}: each floor that goes and has room to walk on it has its own polygon under its middle`, () => {
+      const r = loadMap(readFileSync(new URL(f, dir), 'utf8'));
+      if (!r.ok) throw new Error(JSON.stringify(r.issues));
+      const match = new Match(r.map, undefined, 1, {});
+      const nav = match.nav as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+      const sc = (match as any).scenario; // eslint-disable-line @typescript-eslint/no-explicit-any
+      expect(floorsThatGo(r.map).length).toBeGreaterThan(0);
+      const owner = new Map<number, string>();
+      const without: string[] = [];
+      sc.surfaceList().forEach((s: any, k: number) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+        const e = s.d ? r.map.entities[s.d.i] : undefined;
+        if (e?.kind !== 'block' || (e.behaviour !== 'crumble' && e.behaviour !== 'trapdoor')) return;
+        const b = sc.surfaces()[k];
+        const on = nav.query.findNearestPoly({ x: (b.min.x + b.max.x) / 2, y: b.max.y, z: (b.min.z + b.max.z) / 2 }, { halfExtents: { x: 0.05, y: 0.35, z: 0.05 } });
+        if (!on.success || !on.nearestRef || !on.isOverPoly || Math.abs(on.nearestPoint.y - b.max.y) > 0.25) return;
+        // (Its edges may be in a neighbour's list too, where the two touch: the polygon under its middle is its alone.)
+        if (owner.has(on.nearestRef)) without.push(`${e.id} is one with ${owner.get(on.nearestRef)}`);
+        owner.set(on.nearestRef, e.id);
+        if (nav.goneFlag && !nav.surfacePolys[k].includes(on.nearestRef)) without.push(e.id);
+      });
+      expect(without).toEqual([]);
+      match.destroy();
+    }, 60_000);
 });
