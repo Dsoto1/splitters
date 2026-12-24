@@ -320,7 +320,8 @@ const WALKS: Record<string, Walk[]> = {
         [[0, 0, 8], [0, 0, 3.0], [1.6, 0, -2.3], [7, 0, -2.3]],
         [[0, 0, 8], [0, 0, 13], [3.7, 1, 13.7], [7, 0, 13.7]],
         [[1.6, 0, -2.3], [2.2, 0, 0.3]],
-        [[0, 0, 13.0], [-1.6, 0, 16], [2.0, 0, 15.6]],
+        // Bots stop where the showers' aisle begins, as they always have (1.9 m, they like more); every player gets in: "every body gets to both", below.
+        [[0, 0, 13.0], [-1.6, 0, 16], [1.2, 0, 15.2]],
         [[-7, 0, 21], [-3, 0, 21], [0, 4, 19.3], [-2.5, 4, 15], [-2.5, 4, 8], [-2.5, 4, 0.5]],
       ],
       closed: { from: [0, 0, -5.5], to: [0, 0, -2.6], min: 10 },
