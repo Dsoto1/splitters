@@ -3,7 +3,8 @@
  * from the solid scene) was laid over the smoke. Run on a page already playing (`window.__cs`, the match on the page or
  * in its worker): a thrown grenade's full cloud (5 m) 6 m ahead, a fighter 1.6 m behind its middle and then gone, and how much the picture differs
  * where they stood (`drawn`: they really were). `plain`: the same with no corner shading, as Low, Medium and a split
- * screen draw it. Measured 2026-12-24: 2.16 at noon and 0.87 at night before the repair, at most 0.01 after it and plain.
+ * screen draw it. Measured 2026-12-24 at noon, this cloud:
+ * 1.94 with the last step before the repair (the check fails), at most 0.05 after it, 0.10 on Medium.
  */
 import { PNG } from 'pngjs';
 
