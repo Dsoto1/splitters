@@ -240,7 +240,22 @@ traps, walks of a small, a usual and a large body, and bodies let loose. For the
 
 It ends with 1 if a part fails or the lists give no map, and its first lines name the commit, the lists, the candidate's content number and
 its own partitions. Shown on three cases: lists that give no map (stops, 1); the common copy with the pieces of 7dede70d (81 of 96, 1); the 18
-missing walls put back for the test (96 of 96, nothing failed, 0). `headroom.mts` is Athletics' own; it says no to a 1.95 m doorway for the large body.
+missing walls put back for the test (96 of 96, nothing failed, 0).
+
+**Two mistakes of mine in it, mended on 24 December, about 21:00 UTC.** Both hid something, and other scripts of the team may share the first:
+
+- **Bodies let loose can't show a hole while the game's own rescue is on.** Who stands outside the play area for six seconds is put back into it
+  (`stepOutOfBounds` in `sim/match.ts`), so a body that fell into a shut pit was home before I looked. `walks.ts` now switches the rescue off and
+  names the places where it would have worked. On `controls.ts`' map 48 small and 45 usual bodies are now shut in in a pit 3 m deep, and 3 small ones caught
+  in a hole 1.1 m wide; before it said 0. **Any test that lets bodies loose in a match needs `match.standsInPlay = () => true`.**
+- **"Shut in" at (-98.2, 0.8, -83.2) in Harlan Pryce was none.** That ground-floor room is closed, on today's map just the same: its door stands ajar, but
+  fills its doorway, and nobody gets in or out by door or window. My script had set bodies down inside. Now they start only on a floor with a way
+  home; floors without one are named and are no fault.
+
+`headroom.mts` began as Athletics' own. A trunk beside a way read as a low ceiling; that is named apart now and is no fault. A 1.95 m doorway still
+fails for the large body.
+
+**Handovers checked:** [the chapel's outside and the grounds](handover-1-outside-and-grounds.md), 24 December.
 
 ## Not proven
 
@@ -262,5 +277,9 @@ missing walls put back for the test (96 of 96, nothing failed, 0). `headroom.mts
 | `ticks.ts` | the time of a tick of the match on two copies, in turns |
 | `page.mjs` | what the page itself pays: opened to playing, script memory, bytes on the graphics card |
 | `walks.ts`, `headroom.mts`, `controls.ts` | bodies walking inside a match, the room over them, and a map on which both must fail |
+| `buildings.mts` | a places file for every building, to let bodies loose in all of them |
+| `matches.ts` | the bots' matches on two copies, the same modes and seeds: kills, stuck, put back, where the time goes |
+| `roof.mts`, `corner.mts`, `bars.mts` | is a roof closed, a rounded wall, a barred window |
+| `plant-draws.py` | what hand-set plants cost in draws on Low, worked out without a browser |
 | `check.sh`, `stages.ts` | a handover checked in one go |
 | `basin-copy.ts`, `merge-copy.ts`, `views-dorm.json`, `views-why.json` | the two trials' copies and the places they were drawn from |

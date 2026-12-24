@@ -6,7 +6,8 @@
 //          if it stands within 0.5 m of the way's end. Also says the least room over the ways and which places have no floor.
 //   loose: bodies set down at random on the floors inside `box`, moving at random (running, jumping, crouching) for 20 s, then each
 //          has to walk to `home`. One that doesn't arrive is tried in 16 directions, on foot and jumping: if none takes it 1.5 m away it is
-//          caught; if it gets that far but there is no way home from any place it reaches, it is shut in.
+//          caught; if it gets that far but there is no way home from any place it reaches, it is shut in. They start only where a way home
+//          begins, so where one is caught it got by itself. Floors without a way home (a room whose door is shut) are named, and are no fault.
 // controls.ts makes a map on which each of these must fail.
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
@@ -20,6 +21,10 @@ const map = s.loadMap(readFileSync(file!, 'utf8')).map;
 const P = JSON.parse(readFileSync(placesFile!, 'utf8'));
 const match = new M.Match(map, { ...s.rulesForMode(map, 'core.deathmatch'), scoreLimit: 0, timeLimitSeconds: 0, warmupSeconds: 0 }, Number(seed));
 const nav = match.nav, physics = match.physics, HZ = s.TICK_RATE;
+// (The game puts a player who stands outside the play area for 6 s back into it. Here nobody is: whoever sits in a hole stays in it. Where
+// it would have done so is said at the end: a place a body gets to by itself and is taken away from.)
+const inPlay = match.standsInPlay.bind(match);
+match.standsInPlay = () => true;
 const [JUMP, SPRINT, CROUCH] = [1, 128, 256];
 const v = (p: number[]) => ({ x: p[0]!, y: p[1]!, z: p[2]! });
 const flat = (a: any, b: any) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -98,6 +103,9 @@ const B = P.box, home = nav.closestPoint(v(P.places[P.home ?? Object.keys(P.plac
 const fits = (p: any) => physics.headroom(p, s.PLAYER.height * body.scale, s.PLAYER.radius * body.scale);
 let asked = 0, home1 = 0, away = 0;
 const caught: string[] = [], shut: string[] = [], slow: string[] = [];
+const closed = new Map<string, string>(); // floors in the box from which no way leads home, one spot for every 3 m
+const back = new Map<string, string>(); // where the game would send a player back from, one spot for every 3 m
+let looks = 0, backs = 0;
 for (let round = 0; round < 3; round++) {
   const from = new Map<any, any>();
   for (const c of crew) for (let n = 0; n < 400 && !from.has(c); n++) {
@@ -105,8 +113,14 @@ for (let round = 0; round < 3; round++) {
     const d = physics.raycastWorld(p, { x: 0, y: -1, z: 0 }, 4);
     if (d === null) continue;
     const f = { x: p.x, y: p.y - d, z: p.z };
-    // (Somewhere a body can really stand: room for it, and floor the bots know within a step of it, so nobody starts inside a wall.)
-    if (f.y >= B.y0 - 0.3 && fits(f) && nav.closestPoint(f, { x: 1, y: 0.6, z: 1 })) { from.set(c, f); put(c, f); }
+    // (Somewhere a body can really stand: room for it, and floor the bots know half a step from it. Within a whole metre a spot inside a
+    // hollow tower counted as the lawn outside.)
+    const floor = f.y < B.y0 - 0.3 || !fits(f) ? null : nav.closestPoint(f, { x: 0.5, y: 0.6, z: 0.5 });
+    if (!floor) continue;
+    const way = route(floor, home);
+    if (!way || flat(way.at(-1), home) > 1) { closed.set([f.x, f.y, f.z].map((q) => Math.round(q / 3)).join(), say(f)); continue; }
+    from.set(c, f);
+    put(c, f);
   }
   const how = new Map(crew.map((c) => [c, { yaw: rnd() * 6.28, f: 1, r: 0, b: 0, left: 0 }]));
   for (let k = 0; k < 20 * HZ; k++) {
@@ -115,6 +129,13 @@ for (let round = 0; round < 3; round++) {
       send(c, w.yaw, w.f, w.r, w.b | (rnd() < 0.05 ? JUMP : 0));
     }
     tick();
+    if (k % HZ === 0) for (const c of from.keys()) {
+      if (!c.move.grounded || !c.alive) continue;
+      looks++;
+      if (inPlay(c.move.pos) !== false) continue;
+      backs++;
+      back.set([c.move.pos.x, c.move.pos.y, c.move.pos.z].map((q) => Math.round(q / 3)).join(), say(c.move.pos));
+    }
   }
   for (let k = 0; k < HZ; k++) { for (const c of crew) send(c, 0, 0, 0, 0); tick(); }
   const stands = crew.filter((c) => from.has(c) && c.alive).map((c) => ({ ...c.move.pos }));
@@ -142,7 +163,10 @@ for (let round = 0; round < 3; round++) {
   }
 }
 console.log(`${basename(file!)}, ${size}, loose: ${asked} bodies after 20 s at random: ${home1} walked home, ${away} had left the box, ${slow.length} didn't find home but can get out, ${shut.length} shut in, ${caught.length} caught; ${((performance.now() - t0) / 1000).toFixed(0)} s`);
+if (!asked) console.log('  nobody could be set down: no floor in the box has a way home');
+if (closed.size) console.log(`  floors without a way home, nobody was set down there: ${[...closed.values()].slice(0, 8).join(', ')}${closed.size > 8 ? ` and ${closed.size - 8} more` : ''}`);
+if (backs) console.log(`  the game would send a player back from ${backs} of ${looks} places looked at, among them ${[...back.values()].slice(0, 8).join(', ')}`);
 for (const c of [...new Set(caught)].slice(0, 20)) console.log(`  caught at ${c}`);
 for (const c of [...new Set(shut)].slice(0, 20)) console.log(`  shut in at ${c}`);
 for (const c of [...new Set(slow)].slice(0, 10)) console.log(`  not home from ${c}`);
-process.exit(caught.length || shut.length ? 1 : 0);
+process.exit(caught.length || shut.length || !asked ? 1 : 0);
