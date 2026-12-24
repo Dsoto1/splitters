@@ -377,10 +377,11 @@ export function lightStar(star: Element | null, on: boolean): void {
   star?.setAttribute('aria-pressed', String(on));
 }
 
-/** Light `tile` as the one picked, in its grid. */
-export function lightTile(grid: HTMLElement, tile: HTMLElement | null): void {
+/** Light `tile` as the one picked, in its grid; `show`: and bring it to the middle of what is in view there (the page stays). */
+export function lightTile(grid: HTMLElement, tile: HTMLElement | null, show = false): void {
   for (const t of grid.querySelectorAll<HTMLElement>('.map-card')) {
     t.classList.toggle('on', t === tile);
     t.setAttribute('aria-pressed', String(t === tile));
   }
+  if (show && tile) grid.scrollTop += tile.getBoundingClientRect().top - grid.getBoundingClientRect().top - (grid.clientHeight - tile.offsetHeight) / 2;
 }

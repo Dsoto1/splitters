@@ -39,9 +39,10 @@ export interface ModeCard {
   map: string;
   /** What one does in it and how it is won. */
   line: string;
-  /** Its tile is two wide; `whole`: on a phone as wide as the page. */
+  /** Its tile is two wide; `whole`: on a phone as wide as the page; `low`: the tile shows its picture from lower down. */
   wide?: boolean;
   whole?: boolean;
+  low?: boolean;
   /** The line leaves something out: its explanation is behind the card's "i". */
   more?: boolean;
 }
@@ -49,7 +50,7 @@ export interface ModeCard {
 /** The modes, in the picture's order. */
 export const MODES: readonly ModeCard[] = [
   { mode: 'core.deathmatch', group: 'combat', map: 'neon_spire', wide: true, line: 'Everyone for themselves. The most kills wins.' },
-  { mode: 'core.tdm', group: 'combat', map: 'sandgate', wide: true, line: 'Fight as a team. Every kill adds to your side’s score.' },
+  { mode: 'core.tdm', group: 'combat', map: 'sandgate', wide: true, low: true, line: 'Fight as a team. Every kill adds to your side’s score.' },
   { mode: 'core.ctf', group: 'objectives', map: 'qasr_medina', wide: true, whole: true, line: 'Bring the enemy flag home while your own is there. The most captures wins.' },
   { mode: 'core.koth', group: 'objectives', map: 'cinder_foundry', line: 'Hold the hill as it moves. Every second on it adds to your side’s score.' },
   { mode: 'core.forts', group: 'objectives', map: 'fort_meadow', more: true, line: 'Build a fort, then play Capture the Flag over it. The most captures wins.' },
@@ -122,7 +123,7 @@ export function modeBrowser(o: ModeBrowserOptions): ModeBrowser {
     const name = MODE_LABELS[m.mode];
     const lock = sign('lock');
     lock.classList.add('lock');
-    const t = el('button', { type: 'button', class: `d-tile${m.wide ? ' wide' : ''}${m.whole ? ' whole' : ''}${locked ? ' locked' : ''}`, id: `arcade-mode-${m.mode.replace('core.', '')}` }, el('img', { alt: '', decoding: 'async', src: shippedCardPicture(m.map) }), modeSign(m.mode), el('b', { textContent: name }), locked ? lock : el('i', {}));
+    const t = el('button', { type: 'button', class: `d-tile${m.wide ? ' wide' : ''}${m.whole ? ' whole' : ''}${m.low ? ' low' : ''}${locked ? ' locked' : ''}`, id: `arcade-mode-${m.mode.replace('core.', '')}` }, el('img', { alt: '', decoding: 'async', src: shippedCardPicture(m.map) }), modeSign(m.mode), el('b', { textContent: name }), locked ? lock : el('i', {}));
     t.dataset.mode = m.mode;
     t.setAttribute('role', 'radio');
     if (locked) t.setAttribute('aria-label', `${name}, locked`);
@@ -193,7 +194,12 @@ export function modeBrowser(o: ModeBrowserOptions): ModeBrowser {
     ];
     words.replaceChildren(el('p', { textContent: at.line }), ...lines.map((l) => el('p', { class: 'd-note d-say' }, ...counted(l))));
     words.scrollTop = 0;
+    cut();
   };
+  /** (On a low window the longest words scroll: they fade out at the lower edge while there are more.) */
+  const cut = () => words.classList.toggle('cut', words.scrollTop + words.clientHeight < words.scrollHeight - 1);
+  words.addEventListener('scroll', cut, { passive: true });
+  new ResizeObserver(cut).observe(words);
   const look = (m: ModeCard) => {
     at = m;
     for (const t of tiles) {

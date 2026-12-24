@@ -5,66 +5,13 @@ import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import type { ArcadeMap, FootParts, FrontEnd, SetupParts } from '../src/frontend/frontEnd.ts';
 import type { MatchSetupView } from '../src/frontend/design/matchSetup.ts';
 import { mapDefaultSetup } from '../src/frontend/quickPlay.ts';
-import { FakeElement } from './fakeDom.ts';
+import { body, El, made, media, pageDom, win } from './pageDom.ts';
 
 /** Match Setup's page beyond its looks: what it leaves behind as it goes, what it says while a map loads, how often it starts (design/matchSetup.ts, frontEnd.ts). */
 
-/** fakeDom's element with what the page asks beyond it: ids, attributes, simple selectors, a place in the page, windows. */
-class El extends FakeElement {
-  id = '';
-  style: Record<string, unknown> = { setProperty: (k: string, v: string) => (this.style[k] = v) };
-  private attrs = new Map<string, string>();
-  setAttribute(k: string, v: string): void {
-    this.attrs.set(k, v);
-  }
-  getAttribute(k: string): string | null {
-    return this.attrs.get(k) ?? null;
-  }
-  removeAttribute(k: string): void {
-    this.attrs.delete(k);
-  }
-  querySelectorAll(s: string): El[] {
-    return (this.all() as El[]).filter((e) => (s[0] === '.' ? e.classList.contains(s.slice(1)) : s[0] === '#' ? e.id === s.slice(1) : e.tagName === s));
-  }
-  override querySelector(s = ''): El | null {
-    return this.querySelectorAll(s)[0] ?? null;
-  }
-  getBoundingClientRect() {
-    return { left: 0, top: 0, width: 640, height: 360 };
-  }
-  prepend(e: El): void {
-    e.parent = this;
-    this.children.unshift(e);
-  }
-  remove(): void {
-    if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this);
-    this.parent = null;
-  }
-  get isConnected(): boolean {
-    return this.parent ? this.parent.children.includes(this) && (this.parent as El).isConnected : this === body;
-  }
-  showModal(): void {}
-  close(): void {
-    this.dispatch('close');
-  }
-}
-const body: El = new El('div');
-/** The window, and its question whether it is as narrow as a phone held upright: who listens to them can be counted. */
-const win = new EventTarget();
-const media = new EventTarget();
 const listening = (to: EventTarget, type: string) => getEventListeners(to, type).length;
 const none = () => undefined;
-/** Every element made, also those not in the page (yet). */
-const made: El[] = [];
-
-vi.stubGlobal('document', { createElement: (t: string) => (made.push(new El(t)), made.at(-1)!), createElementNS: (_: string, t: string) => new El(t), getElementById: () => null, activeElement: null });
-vi.stubGlobal('HTMLElement', El);
-vi.stubGlobal('window', win);
-vi.stubGlobal('addEventListener', win.addEventListener.bind(win));
-vi.stubGlobal('removeEventListener', win.removeEventListener.bind(win));
-vi.stubGlobal('innerHeight', 900);
-vi.stubGlobal('requestAnimationFrame', none);
-vi.stubGlobal('matchMedia', () => media);
+pageDom();
 
 const map = (name: string) => ({ key: name, metadata: { id: name, name, author: 'Somebody' }, modes: ['core.tdm'] }) as unknown as ArcadeMap;
 const redraw = vi.fn();
@@ -276,4 +223,34 @@ it('what Offline, Host online and Spectate say about themselves shows over them:
     const said = (foot(off).all() as El[]).filter((e) => e.dataset.tip);
     expect(said.map((e) => [e.id, e.dataset.tipSide])).toEqual([['arcade-offline', 'above'], ['arcade-host', 'above'], ['arcade-spectate', 'above']]);
   }
+});
+
+it('a mode the map picked can’t play takes the match to a map that can, in that mode, though that map’s own matches are another', async () => {
+  const defaults = { mode: 'core.tdm', scoreLimit: 90, minutes: 25 } as ArcadeMap['defaults'];
+  const maps = [map('sandgate'), { ...map('old_quarry'), modes: ['core.tdm', 'core.ctf'], bots: 11, defaults }] as ArcadeMap[];
+  const saved: string[] = [];
+  const menu = Object.assign(Object.create(screens), {
+    root: { hidden: false },
+    screen: 'play',
+    maps,
+    setup: mapDefaultSetup('sandgate', ['core.tdm'], 15, 'normal'),
+    starting: { leave: none },
+    listedMaps: () => maps,
+    unlockLock: () => null,
+    hostLock: () => null,
+    followSkill: none,
+    player: () => ({ name: 'Player', level: 1, picture: Promise.resolve(''), open: none }),
+    device: () => ({ max: 64, name: 'this device' }),
+    saveSetup: () => saved.push(`${menu.setup.mode} on ${menu.setup.map}`),
+    refreshSetup: vi.fn(),
+  });
+  front.go('play');
+  Object.assign(menu, { setupView: view });
+  menu.changeMode();
+  const page = await vi.waitFor(() => (view.root as unknown as El).querySelector('#mode-browser') ?? Promise.reject(new Error('not open yet')));
+  page.querySelector('#arcade-mode-ctf')!.click();
+  expect([menu.setup.map, saved]).toEqual(['sandgate', []]);
+  page.querySelector('#mode-take')!.click();
+  expect(menu.setup).toMatchObject({ map: 'old_quarry', mode: 'core.ctf', bots: 11, minutes: 25, scoreAuto: true });
+  expect([saved.at(-1), menu.refreshSetup.mock.calls.length, menu.modePage]).toEqual(['core.ctf on old_quarry', 1, null]);
 });

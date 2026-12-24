@@ -79,7 +79,7 @@ steppers. Rows out of use (47 of the presses) took no finger or mouse before and
 | `#setup-fit` | a mark on the picture, only when the setup isn't a plain fit; it opens the sheet at `#setup-fit-list` |
 | `#setup-fit-details`, `#setup-fit-list-fix-size` | gone; the fixes in the list are `#setup-fit-fix-…` |
 | **Match setup** | |
-| `#arcade-modes`, `#arcade-mode-…` | under CHANGE MODE (`#change-mode`) |
+| `#arcade-modes`, `#arcade-mode-…` | on the page behind CHANGE MODE (`#change-mode` opens `#mode-browser`): a press on a mode only looks at it, `#mode-take` takes it (below, *What Change Mode does*) |
 | `#arcade-score…`, `#arcade-minutes…`; `#setup-limits-reset` | the first row; "Back to 120 · 15 min" under it when they were set by hand |
 | `#arcade-team-count…`, `#arcade-per-team…`, `#arcade-bots…` | the row under TEAMS & PLAYERS |
 | `#setup-sizes` | the six sizes, `#setup-size-…`. `#setup-sizes-custom` is gone: with a size of one's own none is lit |
@@ -266,6 +266,49 @@ the keys ← → MODE, ENTER SETUP, ESC BACK.
 The pictures on the tiles are our own map pictures (`maps/cards`). The banner on the reference's Capture the Flag tile isn't one of our
 assets and nothing new is painted: that tile takes a map picture too (listed below).
 
+**Measured once more on the real page** (`design/modeBrowser.css`): title 72.1 (0.002 em), 0.8 in. Tiles from 53.75 and 302.9, rows 118.75
+high, 12.5 between them across and 11.1 down, a line of `#313d4c` round each. Names 24, on the wide ones 29, 12.6 in; signs 31 in white. Over every
+tile's picture (1.25 times as bright as the file, cut round 42 % of its height, Sandgate's 58 %) lies `#040f1e`: from the left 0.63 to
+nothing at 65 %, downwards from nothing at 12 % to all of it at the lower edge. A lock has a dark corner, 33.5 × 29. **The tile lit:** a cyan
+line of 3; its corner 41.6 × 34 with the tick 15.9 × 8.6; sign and name 1.5 further in; the picture at 0.88 with half the shade from the left.
+The card is `#1f2839`, its picture 419 high, whole down to 60 % of that and gone at its end; over it the group's word is 17.8, the maps 16.
+
+### What Change Mode does
+
+A page of Match Setup, not a screen of its own (`design/modeBrowser.ts`, a file loaded as the pointer or the focus comes to CHANGE MODE):
+
+- **Looking is not taking.** A press, a tap or the arrow keys light a mode; the card says what it is. Back, Escape and a controller's B leave
+  everything as it was, the focus on CHANGE MODE and the page where it was scrolled. MATCH SETUP, Enter or A on the lit mode, and on a phone
+  the slim bar take it. It opens on the setup's own mode, which can always be kept.
+- **The card says** how the mode is won, how many of the maps in the list play it, and what else counts: how a locked mode opens (then MATCH
+  SETUP is off, and "Joining a match playing it works"); that the map picked doesn't play it, and which map the match moves to, with that
+  map's own settings. The picked map's place in the list comes into view. Behind the "i": the mode's explanation in full, and the maps by
+  name where they are twelve or fewer. No mode needs a host online or can't be hosted: only playlists and three or four on one screen can't.
+- **The map a mode moves to:** the one on its tile, else the first that plays it, both only if they are open; else one still to unlock.
+- **Keys:** ← → from mode to mode, round and round, ↑ ↓ by rows, Q and E through the groups. **Controller:** the ring goes over the header,
+  the groups, the modes and the card, LB and RB through the groups, the right stick scrolls. A group without the mode lit lights its first.
+
+| Mode | Group | Its picture | How it is won, on the card |
+|---|---|---|---|
+| Deathmatch | Combat | Neon Spire | Everyone for themselves. The most kills wins. |
+| Team Deathmatch | Combat | Sandgate | Fight as a team. Every kill adds to your side’s score. (The picture's own words.) |
+| Capture the Flag | Objectives | Qasr Medina (the picture has a painted banner) | Bring the enemy flag home while your own is there. The most captures wins. |
+| King of the Hill | Objectives | Cinder Foundry | Hold the hill as it moves. Every second on it adds to your side’s score. |
+| Fort Wars | Objectives | Fort Meadow | Build a fort, then play Capture the Flag over it. The most captures wins. |
+| Elimination | Combat | Halcyon Station | Rounds with no respawns. The last team standing wins each. |
+| Bomb | Attack & defend | Crossroads | Plant the bomb and guard it, or stop it. The side with more rounds wins. |
+| Hostage Rescue | Attack & defend | Runway Nine | Lead the hostages out, or hold them. The side with more rounds wins. |
+| Breakthrough | Attack & defend | Iron Coast | Take every sector before your reinforcements run out, or hold the line until they do. |
+| Co-op | Co-op | Primeval Park | Your squad against the map’s enemies. Finish the mission to win. |
+| Zombies | Co-op | Mercy Ward | Hold out with your squad against endless waves. It ends when nobody is left standing. |
+| Roulette | Arcade | Crossroads | A new character every life. Every kill scores; the most points wins. |
+| Disc Arena | Arcade | Sushi Belt Sumo | Knock rivals into the void with bouncing discs. The most knock-offs wins. |
+
+**The groups:** Combat, where the kills decide and nothing on the map has to be taken; Objectives, where both sides are after the same thing
+there; Attack & defend, where one side has something to do and the other keeps it from being done; Co-op, everyone on one side against the
+game; Arcade, rules of their own (a new character every life, a disc for a weapon). A new mode needs a line in `MODES`
+(`test/modeBrowser.test.ts` says so) and a map whose picture it wears.
+
 ## Match Setup, phone (390 wide, plain pixels)
 
 Header 44 high: mark 14–46, divider 58, ← 73, HOME 95; portrait 283–315, name 322. Kicker 66–75 from 39; title capitals 88–112 from 12;
@@ -297,6 +340,10 @@ device holds.
 | MATCH SETUP → | 27–363 | 1023–1074 |
 | Footer | 0–390 | from 1108 |
 
+Type there: title 35.3, filters 13, names on the tiles 16.3 (signs 17.7, the lit one's 20), the mono line 12, the card's name 29.5, its
+sentence 16, MATCH SETUP 21.5. Tiles 66.3 high with 6 between, a line of `#434f60`; the lit one's cyan line 3, its corner 30 × 25, a lock's
+25 × 21. On a real phone the page scrolls as a whole; while MATCH SETUP is out of view the slim bar has it, with the mode's name.
+
 ## Sizes the pictures don't show
 
 Tried on the stand-in (`touch.css`; 23 Dec 2026, 05:20 UTC): the five screens at eleven sizes, nothing cut off, nothing over anything else,
@@ -305,9 +352,10 @@ nothing out of reach, no letter under 12 px and nothing to press under 40 px on 
 | Size | What changes |
 |---|---|
 | A touch screen wider than 680 px (`html.touch`; tried at 1024 × 768) | Two floors, `--d-min: 12px` for letters and `--d-hit: 44px` for the height of tabs, chips, steppers, the mode row, filters and buttons; chips and filters at least 44 wide, a stepper 132 (44, the number, 44). The mark, ← HOME and the player are 44 px high to the finger. The key caps in the footer go. The extra height of 4 : 3 pays for it: every tab still fits without scrolling. |
-| Two narrow columns, 680 to 899 px (an upright tablet, a narrow window; tried at 768 × 1024 and 700 × 900) | A stepper stands under its label, full width; the six sizes in two rows of three; title 34 px (4.5 % of the width under 756 px) beside the phone's small character card; facts and creator 12.2 px; map names 12.2 px; Change Mode shows three tiles a row, all alike, names 15 px. |
+| Two narrow columns, 680 to 899 px (an upright tablet, a narrow window; tried at 768 × 1024 and 700 × 900) | A stepper stands under its label, full width; the six sizes in two rows of three; title 34 px (4.5 % of the width under 756 px) beside the phone's small character card; facts and creator 12.2 px; map names 12.2 px; Change Mode shows three tiles a row, all alike, names 15 px, the filters without their slant's room between them. |
 | A window 900 to 967 px wide | The picture's page at its smallest unit. The title follows the width (4.83 % of it), so that it keeps clear of the character card. |
-| Low and wide, under 560 px high (a phone on its side; tried at 844 × 390) | The phone's sizes in two columns (46 : 54), 14 px from the sides or the notch's own distance. The left column scrolls as a whole, the panel's middle by itself. No footer. **The foot is one line:** Offline, Host online, Spectate, Start Match (which leaves out "8V8 / SANDGATE": both stand on the picture beside it), so the middle keeps 209 px, four rows. Change Mode: three tiles a row, the tiles scroll, the card stays. |
+| Low and wide, under 560 px high (a phone on its side; tried at 844 × 390) | The phone's sizes in two columns (46 : 54), 14 px from the sides or the notch's own distance. The left column scrolls as a whole, the panel's middle by itself. No footer. **The foot is one line:** Offline, Host online, Spectate, Start Match (which leaves out "8V8 / SANDGATE": both stand on the picture beside it), so the middle keeps 209 px, four rows. Change Mode: three tiles a row, the tiles scroll, the card stays; the longest words scroll inside it and fade out at the lower edge while there are more. |
+| A window taller than 16 : 9 | Change Mode's card keeps the height it has in the picture; where its words need more (the "i" open), it grows. |
 | 667 × 375 (a small phone on its side) | Under 680 px wide, so the compact layout: one column that scrolls. |
 | 320 px wide | As the phone; facts and creator 12.4 px so both stay on one line; map names' spacing 0.02 em. |
 | 1920 × 1080, 2560 × 1080, 3840 × 2160 | The same page larger, at most 2560 px wide (1.6 px a unit), in the middle. |
@@ -316,7 +364,7 @@ nothing out of reach, no letter under 12 px and nothing to press under 40 px on 
 picture of each and lists what it finds: a label out of the window, cut off or over another one, a control covered or out of reach, too small
 to read or to press, and whether Start Match is in view. `--sizes` also takes any other size (`900x700`; `820x1180t` is a touch screen).
 **The real page, 23 Dec 2026:** the four tabs of Match Setup at the eleven sizes (22:10 UTC) and at sixteen more between them, among them 360 × 800,
-1366 × 768, 1440 × 900 and an iPad both ways (21:24 and 21:33 UTC): 0 to look at.
+1366 × 768, 1440 × 900 and an iPad both ways (21:24 and 21:33 UTC): 0 to look at. Change Mode at the same twenty-seven (24 Dec, 00:16 UTC): 0.
 
 **Names longer than the sample's** (a map's, an author's, a player's, a mode's in another language) end in "…" inside their own box and are
 read out whole (tooltip, `aria-label`, the sheet behind the "i"); they never push a neighbour. The creator's line has at most 40 % of the
@@ -370,16 +418,18 @@ Known before the build (the rest is filled in before the landing):
 - **Words of the sample:** "9 IN PREVIEW" and "SAVED IN THIS PREVIEW" become our real count and "SAVED SETUPS"; "Team assignments shown as an
   example." goes; numbers, names and unlocks are the game's own.
 
-**The real page, 23 Dec 2026, 22:02 UTC** (labels within 1.25 px of the picture, edges within 0.75; the labels
-that count as right are 0.13 px off on average, the furthest 0.5 on the desktop and 0.6 on the phone):
+**The real page, 24 Dec 2026, 00:03 to 00:06 UTC** (labels within 1.25 px of the picture, edges within 0.75; on
+Match Setup the labels that count as right are 0.13 px off on average, the furthest 0.5 on the desktop and 0.6 on the phone):
 
 | Screen | Labels | Edges | The rest |
 |---|---|---|---|
 | Match Setup, desktop | 69 of 70 | 157 of 160 | our count of maps; the right side of two map cards, 1.2 px (half covered in the picture) |
 | Bots & AI | 62 of 69 | 132 of 152 | what stands below the picture's rows (Bot types) |
 | Rules | 66 of 74 | 166 of 180 | the foot, by choice (seven labels, above); our count of maps |
-| Presets | 49 of 58 | 93 of 96 | what stands below (Party presets); "SAVED SETUPS" for the picture's longer words |
+| Presets | 54 of 63 | 93 of 96 | what stands below (Party presets); "SAVED SETUPS" for the picture's longer words |
 | Match Setup, phone | 58 of 63 | 133 of 139 | CHARACTER at 12 px; our count of maps; MORE under the setup and the footer below it; the second row of cards, 1.2 px (the picture's three rows aren't evenly spaced) |
+| Change Mode, desktop | 39 of 39 | 81 of 87 | the right side of five tiles, 0.8 to 1.1 px, read over bright pictures (their left sides and the next tiles stand right); no line where the painted banner has one |
+| Change Mode, phone | 33 of 33 | 72 of 72 | nothing |
 
 On Match Setup as it stands (desktop):
 
@@ -404,8 +454,8 @@ On Match Setup as it stands (desktop):
 
 ## Tried on the real page
 
-23 Dec 2026, Match Setup and its other three tabs, in Chromium with the game's own maps and modes. (Real phones and tablets, Safari, a screen
-reader, 200 % zoom, reduced motion, locked maps and maps of other players, split screen: still to come.)
+23 Dec 2026, Match Setup and its other three tabs, then Change Mode, in Chromium with the game's own maps and modes. (Real phones and tablets,
+Safari, a screen reader, 200 % zoom, reduced motion, locked maps and maps of other players, split screen: still to come.)
 
 | What | Where | What came out |
 |---|---|---|
@@ -421,5 +471,12 @@ reader, 200 % zoom, reduced motion, locked maps and maps of other players, split
 | The words Offline, Host Online and Spectate say about themselves | eight sizes, mouse and finger | They stand over the three, never on Start Match (`data-tip-side`, `tooltip.ts`). On a touch screen Spectate says "Tap Join", the button a finger finds in the match. |
 | Numbers with their unit | twelve sizes, the four tabs, the map's sheet, the filter: 86 each | None is parted from what it counts at a line's end ("15 min", "4–16 players"). |
 | "Your bots" | eleven sizes; empty, with twelve bots, the looks open | The window of before in the design's lettering, colours, lines and buttons (`design/botsWindow.css`, over Match Setup only). On a phone a bot stands in two lines and shows its style, team and squad too. |
+| Change Mode, opened and left | mouse, finger, Enter (held down too), the controller's A; 1024 × 576, 390 × 844, 844 × 390 | It opens on the match's own mode with the focus on it. Escape, Back and B leave the setup, what is saved, the page and the list as they were, the focus on Change mode. The mark goes Home, the player's card to the profile. |
+| Change Mode, taken | its button, Enter and A on a tile, the phone's bar | One mode each, the page and the list where they were. The six labels of the groups never move when another is pressed. |
+| Change Mode by controller and Tab | 1024 × 576, 390 × 844, 844 × 390, 768 × 1024 | All 23 controls reached, no dead end, the ring whole and uncovered; LB and RB (Q and E) turn the groups; the right stick scrolls words that don't fit. |
+| A mode the map doesn't play | five looked at from Sandgate; Co-op, from there Disc Arena, from there Team Deathmatch taken; the new map's file held back too | The card names the map the match moves to before it is taken. Taken, that map is picked and brought into view in the list; "Loading …" stands in the setup's place until its file is there, then the focus is back. |
+| Modes still to unlock | a new player: Fort Wars, Roulette, Disc Arena | Each can be looked at and says how it opens. Neither the button, Enter, A nor the phone's bar takes it. |
+| Lettering over the mode pictures | eight sizes, every mode, short and with the "i" open | At least 5.8 : 1. |
+| While Change Mode is open | maps arriving from the hub; a phone turned on its side and back; the page's own file not coming | It stays as it is and Match Setup is drawn again after it closes; it stays open on the same mode; a line says so and Match Setup goes on. |
 | Leaving the screen | ten times, also with the map's sheet open | Nothing of it is kept. |
 | The pause menu's Host tab | 23 setups, 3,819 presses | The same as before this work, letter for letter; only the dice of Random teams fall as they like. |

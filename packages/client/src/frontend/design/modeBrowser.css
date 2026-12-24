@@ -12,51 +12,60 @@
 #menu .tt-design .d-modes { min-height: 0; display: grid; grid-template-columns: minmax(0, 891fr) minmax(0, 564fr); column-gap: calc(var(--u) * 37); padding: 0 calc(var(--u) * 55) 0 calc(var(--u) * 53); }
 #menu .tt-design .d-modes .d-left { padding-bottom: calc(var(--u) * 23); }
 #menu .tt-design .d-modes .d-titlerow { height: calc(var(--u) * 94.4); }
-#menu .tt-design .d-modes .d-title { font-size: calc(var(--u) * 70); }
+#menu .tt-design .d-modes .d-title { margin-left: calc(var(--u) * 0.8); font-size: calc(var(--u) * 72.1); letter-spacing: 0.002em; }
 
 /* ---- which modes are shown: the chosen group on a slanted tile. (Every label has the tile's room at all times: none moves as another is chosen.) */
 #menu .tt-design .d-filters { flex: none; display: flex; align-items: center; justify-content: space-between; height: max(var(--d-hit), calc(var(--u) * 44)); margin-left: calc(var(--u) * -3); }
 #menu .tt-design .d-filter { height: 100%; margin: 0 calc(var(--u) * -22); padding: 0 calc(var(--u) * 22); font: 700 calc(var(--u) * 19.6) / 1 var(--d-cond); letter-spacing: 0.024em; text-transform: uppercase; color: var(--d-quiet); white-space: nowrap; }
-#menu .tt-design .d-filter:first-child { margin: 0 calc(var(--u) * -4.7) 0 0; }
+#menu .tt-design .d-filter:first-child { margin: 0 calc(var(--u) * -4.7) 0 0; padding-left: calc(var(--u) * 21); }
 #menu .tt-design .d-filter:hover { color: var(--d-text); }
 #menu .tt-design .d-filter.on { color: var(--d-navy); background: var(--d-cyan); clip-path: polygon(calc(var(--u) * 11) 0, 100% 0, calc(100% - var(--u) * 11) 100%, 0 100%); }
-#menu .tt-design .d-filter small { margin-left: calc(var(--u) * 8); font: inherit; }
+#menu .tt-design .d-filter small { margin-left: calc(var(--u) * 9); font: inherit; }
 
 /* ---- the modes, a tile each; the one looked at in cyan */
-#menu .tt-design .d-tiles { flex: 1; min-height: 0; margin-top: calc(var(--u) * 19.4); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: calc(var(--u) * 117); gap: calc(var(--u) * 13) calc(var(--u) * 12.5); align-content: start; overflow-y: auto; scrollbar-width: none; }
+#menu .tt-design .d-tiles { --d-frame: #313d4c; flex: 1; min-height: 0; margin: calc(var(--u) * 20.1 - 4px) -4px -4px calc(var(--u) * 0.75 - 4px); padding: 4px; scroll-padding: 4px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: calc(var(--u) * 118.75); gap: calc(var(--u) * 11.1) calc(var(--u) * 12.5); align-content: start; overflow-y: auto; scrollbar-width: none; }
 #menu .tt-design .d-tile { position: relative; isolation: isolate; overflow: hidden; text-align: left; }
 #menu .tt-design .d-tile.wide { grid-column: span 2; }
-#menu .tt-design .d-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
-#menu .tt-design .d-tile::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(11, 15, 26, 0.18), rgba(11, 15, 26, 0.3) 45%, rgba(11, 15, 26, 0.88)); box-shadow: inset 0 0 0 1px rgba(120, 150, 190, 0.32); }
-#menu .tt-design .d-tile > svg { position: absolute; left: calc(var(--u) * 20); top: calc(var(--u) * 17.5); width: calc(var(--u) * 31); height: calc(var(--u) * 31); stroke-width: 2.2; }
-#menu .tt-design .d-tile b { position: absolute; left: calc(var(--u) * 13); bottom: calc(var(--u) * 13); font: italic 900 calc(var(--u) * 24) / 1 var(--d-cond); text-transform: uppercase; white-space: nowrap; }
-#menu .tt-design .d-tile.wide b { bottom: calc(var(--u) * 12); font-size: calc(var(--u) * 29); }
+#menu .tt-design .d-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; filter: brightness(1.25); z-index: -2; }
+#menu .tt-design .d-tile.low img { object-position: 50% 58%; }
+#menu .tt-design .d-tile::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(4, 15, 30, 0.63), rgba(4, 15, 30, 0) 65%), linear-gradient(180deg, rgba(4, 15, 30, 0) 12%, #040f1e); box-shadow: inset 0 0 0 1px var(--d-frame); }
+#menu .tt-design .d-tile > svg { position: absolute; left: calc(var(--u) * 19); top: calc(var(--u) * 17); width: calc(var(--u) * 31); height: calc(var(--u) * 31); stroke-width: 2.2; color: #fff; }
+#menu .tt-design .d-tile b { position: absolute; left: calc(var(--u) * 12.6); bottom: calc(var(--u) * 14.55); font: italic 900 calc(var(--u) * 24) / 1 var(--d-cond); text-transform: uppercase; white-space: nowrap; }
+#menu .tt-design .d-tile.wide b { bottom: calc(var(--u) * 14.3); font-size: calc(var(--u) * 29); }
 #menu .tt-design .d-tile:hover:not(.on)::before { box-shadow: inset 0 0 0 1px var(--d-cyan); }
-#menu .tt-design .d-tile.on { color: var(--d-cyan); }
-#menu .tt-design .d-tile.on b, #menu .tt-design .d-tile.wide.on b { left: calc(var(--u) * 14.4); bottom: calc(var(--u) * 13.5); }
-#menu .tt-design .d-tile.on::before { background: linear-gradient(180deg, rgba(11, 15, 26, 0.06), rgba(11, 15, 26, 0.2) 45%, rgba(11, 15, 26, 0.8)); box-shadow: inset 0 0 0 max(2px, calc(var(--u) * 3)) var(--d-cyan); }
+/* (Its frame is thicker, its sign and name stand in by as much; its picture is darker, for the name in cyan.) */
+#menu .tt-design .d-tile.on, #menu .tt-design .d-tile.on > .d-sign { color: var(--d-cyan); }
+#menu .tt-design .d-tile.on > .d-sign { left: calc(var(--u) * 20.5); top: calc(var(--u) * 18.6); }
+#menu .tt-design .d-tile.on b, #menu .tt-design .d-tile.wide.on b { left: calc(var(--u) * 14); bottom: calc(var(--u) * 15.8); }
+#menu .tt-design .d-tile.on img { filter: brightness(0.88); }
+#menu .tt-design .d-tile.on::before { background: linear-gradient(90deg, rgba(4, 15, 30, 0.5), rgba(4, 15, 30, 0)), linear-gradient(180deg, rgba(4, 15, 30, 0) 12%, #040f1e); box-shadow: inset 0 0 0 max(2px, calc(var(--u) * 3)) var(--d-cyan); }
 /* The corner: dark behind a lock; cyan, with a tick or with that lock, on the one looked at. */
-#menu .tt-design .d-tile:is(.on, .locked)::after { content: ''; position: absolute; z-index: -1; right: 0; top: 0; width: calc(var(--u) * 35); height: calc(var(--u) * 29); background: rgba(11, 15, 26, 0.8); clip-path: polygon(0 0, 100% 0, 100% 100%, 18% 100%); }
-#menu .tt-design .d-tile.on::after { width: calc(var(--u) * 41); height: calc(var(--u) * 33); background: var(--d-cyan); }
-#menu .tt-design .d-tile.on > i { position: absolute; right: calc(var(--u) * 14); top: calc(var(--u) * 9.5); width: calc(var(--u) * 13); height: calc(var(--u) * 7); border: solid var(--d-navy); border-width: 0 0 max(1.2px, calc(var(--u) * 2)) max(1.2px, calc(var(--u) * 2)); transform: rotate(-45deg); }
-#menu .tt-design .d-tile .lock { left: auto; right: calc(var(--u) * 11); top: calc(var(--u) * 7); width: calc(var(--u) * 16); height: calc(var(--u) * 16); }
+#menu .tt-design .d-tile:is(.on, .locked)::after { content: ''; position: absolute; z-index: -1; right: 1px; top: 1px; width: calc(var(--u) * 33.5 - 1px); height: calc(var(--u) * 29 - 1px); background: rgba(4, 15, 30, 0.92); clip-path: polygon(0 0, 100% 0, 100% 100%, 16% 100%); }
+#menu .tt-design .d-tile.on::after { right: 0; top: 0; width: calc(var(--u) * 41.6); height: calc(var(--u) * 34); background: var(--d-cyan); clip-path: polygon(0 0, 100% 0, 100% 100%, 21% 100%); }
+#menu .tt-design .d-tile.on > i { position: absolute; right: calc(var(--u) * 14.8); top: calc(var(--u) * 10.4); width: calc(var(--u) * 15.9); height: calc(var(--u) * 8.6); border: solid var(--d-navy); border-width: 0 0 max(1.2px, calc(var(--u) * 2)) max(1.2px, calc(var(--u) * 2)); transform: rotate(-48deg); }
+#menu .tt-design .d-tile .lock { left: auto; right: calc(var(--u) * 11); top: calc(var(--u) * 7); width: calc(var(--u) * 16); height: calc(var(--u) * 16); stroke-width: 1.8; color: #d6deee; }
 #menu .tt-design .d-tile.on .lock { color: var(--d-navy); }
-/* (The ring round a tile stands inside it: the list cuts off what sticks out.) */
-#menu .tt-design .d-tile:focus-visible, :root[data-input='pad'] #menu .tt-design .d-tile:focus { outline-color: var(--d-text); outline-offset: calc(max(2px, var(--u) * 3) * -1 - 2px); }
 
-/* ---- the card about it: its picture above, the words and the main button from the bottom up (longer words reach further over the picture) */
-#menu .tt-design .d-look { position: relative; min-height: 0; margin: calc(var(--u) * 40.7) 0 calc(var(--u) * 35); overflow: hidden; background: #1d2638; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--u) * 25), calc(100% - var(--u) * 25) 100%, 0 100%); display: flex; flex-direction: column; justify-content: flex-end; padding: 0 calc(var(--u) * 31) calc(var(--u) * 33); }
-#menu .tt-design .d-look > img { position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--u) * 425); object-fit: cover; background: center / cover; -webkit-mask: linear-gradient(#000 45%, transparent); mask: linear-gradient(#000 45%, transparent); }
+/* ---- the card about it: its picture above, the words and the main button from the bottom up (longer words reach further over the picture;
+   in a window taller than the picture's page it stays as high as it is there) */
+#menu .tt-design .d-look { position: relative; isolation: isolate; align-self: start; box-sizing: border-box; min-height: min(100% - var(--u) * 75.7, var(--u) * 673.8); max-height: calc(100% - var(--u) * 75.7); margin: calc(var(--u) * 40.7) 0 calc(var(--u) * 35); overflow: hidden; background: #1f2839; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--u) * 25), calc(100% - var(--u) * 25) 100%, 0 100%); display: flex; flex-direction: column; justify-content: flex-end; padding: calc(var(--u) * 20) calc(var(--u) * 31) calc(var(--u) * 33); }
+#menu .tt-design .d-look > img { position: absolute; z-index: -2; left: 0; top: 0; width: 100%; height: calc(var(--u) * 419); object-fit: cover; object-position: 50% 42%; background: 50% 42% / cover; -webkit-mask: linear-gradient(#000 60%, transparent); mask: linear-gradient(#000 60%, transparent); }
 #menu .tt-design .d-look > :is(.d-what, h3, .d-words) { position: relative; flex: none; }
+/* (More words than its line reach over the picture: they stand on a shade of their own, and so does every line where the card is small.) */
+#menu .tt-design .d-look .d-what::before { display: none; content: ''; position: absolute; z-index: -1; left: calc(var(--u) * -31); right: calc(var(--u) * -31); top: calc(var(--u) * -70); height: 100vh; background: linear-gradient(rgba(31, 40, 57, 0), rgba(31, 40, 57, 0.88) calc(var(--u) * 70), rgba(31, 40, 57, 0.95) calc(var(--u) * 170)); pointer-events: none; }
+#menu .tt-design .d-look:has(.d-say) .d-what::before { display: block; }
 #menu .tt-design .d-look .d-what { display: flex; align-items: center; gap: calc(var(--u) * 14); font: 600 max(var(--d-min), calc(var(--u) * 16)) / 1 var(--d-mono); letter-spacing: 0.03em; text-transform: uppercase; }
-#menu .tt-design .d-what svg { width: calc(var(--u) * 15); height: calc(var(--u) * 15); color: var(--d-cyan); margin-right: calc(var(--u) * 8); }
-#menu .tt-design .d-what i { margin-right: calc(var(--u) * 7); font-style: normal; color: var(--d-cyan); }
-#menu .tt-design .d-look h3 { margin: calc(var(--u) * 13.8) 0 0; font: italic 900 calc(var(--u) * 53.2) / 1 var(--d-cond); text-transform: uppercase; overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; }
+#menu .tt-design .d-what svg { position: relative; top: calc(var(--u) * 0.9); width: calc(var(--u) * 17.7); height: calc(var(--u) * 17.7); color: var(--d-cyan); margin: calc(var(--u) * -2) calc(var(--u) * 6.6) calc(var(--u) * -2) calc(var(--u) * -1.3); }
+#menu .tt-design .d-what i { position: relative; top: calc(var(--u) * -0.6); margin: 0 calc(var(--u) * -1.3) 0 calc(var(--u) * 1.5); font-size: max(var(--d-min), calc(var(--u) * 17.8)); font-style: normal; color: var(--d-cyan); }
+#menu .tt-design .d-what i + span { position: relative; left: calc(var(--u) * 1.2); top: calc(var(--u) * 0.6); color: var(--d-quiet); }
+#menu .tt-design .d-what span + span { position: relative; top: calc(var(--u) * 1.6); margin-left: calc(var(--u) * -1); letter-spacing: 0.045em; }
+#menu .tt-design .d-look h3 { margin: calc(var(--u) * 12.4) 0 0; font: italic 900 calc(var(--u) * 53.2) / 1 var(--d-cond); text-transform: uppercase; overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; }
 #menu .tt-design .d-look .d-words { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: none; }
-#menu .tt-design .d-words > p:first-child { margin-top: calc(var(--u) * 10.4); min-height: calc(var(--u) * 62); font: 600 calc(var(--u) * 23) / 1.357 var(--d-body); }
+#menu .tt-design .d-look .d-words.cut { -webkit-mask: linear-gradient(#000 calc(100% - 26px), transparent); mask: linear-gradient(#000 calc(100% - 26px), transparent); }
+#menu .tt-design .d-words > p:first-child { margin-top: calc(var(--u) * 11.8); min-height: calc(var(--u) * 62); font: 600 calc(var(--u) * 23) / 1.357 var(--d-body); }
 #menu .tt-design .d-look .d-start { flex: none; margin-top: calc(var(--u) * 26.7); height: max(var(--d-hit), calc(var(--u) * 63)); padding: 0 calc(var(--u) * 24) 0 calc(var(--u) * 22); }
-#menu .tt-design .d-look .d-start b { margin-left: 0; font-size: calc(var(--u) * 29); }
-#menu .tt-design .d-look .d-start svg { margin-left: auto; width: calc(var(--u) * 21); height: calc(var(--u) * 20); }
+#menu .tt-design .d-look .d-start b { position: relative; top: calc(var(--u) * 1.4); margin-left: 0; font-size: calc(var(--u) * 29); }
+#menu .tt-design .d-look .d-start svg { margin: 0 calc(var(--u) * 1.6) 0 auto; width: calc(var(--u) * 21); height: calc(var(--u) * 20); stroke-width: 1.7; }
 
 /* ---- The compact page (menuDesign.css, "The compact layout"): it scrolls as a whole, the card under the modes, MATCH SETUP in the slim bar while it is out of view. */
 @media (max-width: 679.98px) {
@@ -64,31 +73,36 @@
   #menu .tt-design .d-modes { display: block; padding: 5px 13px 19px; }
   #menu .tt-design .d-modes .d-left { padding-bottom: 0; }
   #menu .tt-design .d-modes .d-titlerow { height: 53px; }
-  #menu .tt-design .d-modes .d-title { margin-top: 6px; font-size: 33.9px; }
+  #menu .tt-design .d-modes .d-title { margin: 6px 0 0; font-size: 35.3px; letter-spacing: 0; }
   #menu .tt-design .d-filters { margin: 0; height: auto; display: grid; grid-template-columns: 113.5fr 123fr 127.5fr; }
-  #menu .tt-design .d-filter, #menu .tt-design .d-filter:first-child { height: 45px; margin: 0; padding: 0; font-size: 13.1px; text-align: center; }
-  #menu .tt-design .d-filter.on { clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
-  #menu .tt-design .d-tiles { margin-top: 9.6px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 66px; gap: 6.25px 6px; overflow: visible; }
+  #menu .tt-design .d-filter, #menu .tt-design .d-filter:first-child { height: 45px; margin: 0; padding: 2px 0 0; font-size: 13px; letter-spacing: 0.036em; text-align: center; }
+  #menu .tt-design .d-filter.on { clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) calc(100% - 1px), 0 calc(100% - 1px)); }
+  #menu .tt-design .d-tiles { --d-frame: #434f60; margin: 8.6px 0 0; padding: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 66.3px; gap: 6.05px 6px; overflow: visible; }
   #menu .tt-design .d-tile.wide { grid-column: auto; }
   #menu .tt-design .d-tile.whole { grid-column: 1 / -1; }
-  #menu .tt-design .d-tile > svg { left: 9.5px; top: 7px; width: 18px; height: 18px; }
-  #menu .tt-design .d-tile b, #menu .tt-design .d-tile.wide b { left: 8px; bottom: 8.4px; font-size: 16.3px; }
-  #menu .tt-design .d-tile.on b, #menu .tt-design .d-tile.wide.on b { left: 9.4px; bottom: 9.8px; }
-  #menu .tt-design .d-tile.locked::after { width: 24.5px; height: 22px; clip-path: polygon(0 0, 100% 0, 100% 100%, 30% 100%); }
-  #menu .tt-design .d-tile.on::after { width: 27.5px; height: 24px; clip-path: polygon(0 0, 100% 0, 100% 100%, 33% 100%); }
-  #menu .tt-design .d-tile.on > i { right: 9px; top: 8px; width: 10px; height: 5px; }
+  #menu .tt-design .d-tile > svg { left: 9.2px; top: 7.4px; width: 17.7px; height: 17.7px; }
+  #menu .tt-design .d-tile.on > .d-sign { left: 10.6px; top: 8.7px; width: 20px; height: 20px; }
+  #menu .tt-design .d-tile b, #menu .tt-design .d-tile.wide b { left: 8px; bottom: 7.75px; font-size: 16.3px; }
+  #menu .tt-design .d-tile.on b, #menu .tt-design .d-tile.wide.on b { left: 9.4px; bottom: 9.6px; }
+  #menu .tt-design .d-tile.locked::after { width: 25px; height: 21px; clip-path: polygon(0 0, 100% 0, 100% 100%, 34% 100%); }
+  #menu .tt-design .d-tile.on::before { box-shadow: inset 0 0 0 3px var(--d-cyan); }
+  #menu .tt-design .d-tile.on::after { width: 30px; height: 25px; clip-path: polygon(0 0, 100% 0, 100% 100%, 36% 100%); }
+  #menu .tt-design .d-tile.on > i { right: 10.6px; top: 8.5px; width: 11px; height: 5.9px; }
   #menu .tt-design .d-tile .lock { right: 8px; top: 6px; width: 12px; height: 12px; }
-  #menu .tt-design .d-look { margin: 12px 0 0; padding: 151px 14px 16px; }
-  #menu .tt-design .d-look > img { height: 150px; }
+  #menu .tt-design .d-look { min-height: 0; max-height: none; margin: 11.9px 0 0; padding: 151.2px 14px 16px; }
+  #menu .tt-design .d-look > img { height: 146px; }
+  #menu .tt-design .d-look:has(.d-say) .d-what::before { display: none; }
   #menu .tt-design .d-look .d-what { gap: 11px; font-size: 12px; letter-spacing: 0; }
-  #menu .tt-design .d-what svg { width: 11px; height: 11px; margin-right: 3.6px; }
-  #menu .tt-design .d-what i { margin-right: 1.2px; }
-  #menu .tt-design .d-look h3 { margin: 13px 0 0 -1px; font-size: 29.7px; }
+  #menu .tt-design .d-what svg { top: 1.8px; width: 11px; height: 11px; margin: 0 3.6px 0 0; }
+  #menu .tt-design .d-what i { top: 1px; margin: 0 1.2px 0 0; font-size: 12px; letter-spacing: 0; }
+  #menu .tt-design .d-what i + span { left: 0; top: 2.5px; }
+  #menu .tt-design .d-what span + span { top: 2px; margin-left: 1px; letter-spacing: 0.01em; }
+  #menu .tt-design .d-look h3 { margin: 14.8px 0 0 -0.2px; font-size: 29.5px; }
   #menu .tt-design .d-look .d-words { overflow: visible; }
-  #menu .tt-design .d-words > p:first-child { margin-top: 13px; min-height: 42px; font-size: 16px; }
-  #menu .tt-design .d-look .d-start { margin-top: 15px; height: 51px; padding: 0 17px 0 16px; }
-  #menu .tt-design .d-look .d-start b { font-size: 21.5px; }
-  #menu .tt-design .d-look .d-start svg { display: block; width: 16px; height: 15px; }
+  #menu .tt-design .d-words > p:first-child { margin-top: 12px; min-height: 42px; font-size: 16px; }
+  #menu .tt-design .d-look .d-start { margin-top: 14.4px; height: 51px; padding: 0 17px 0 16px; }
+  #menu .tt-design .d-look .d-start b { top: 1.8px; font-size: 21.5px; letter-spacing: 0.015em; }
+  #menu .tt-design .d-look .d-start svg { display: block; margin: 1px 1px 0 auto; width: 15.5px; height: 14px; stroke-width: 1.7; }
 }
 
 html.touch #menu .tt-design .d-filter { min-width: 44px; }
@@ -99,9 +113,10 @@ html.touch #menu .tt-design .d-filter { min-width: 44px; }
   #menu .tt-design .d-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #menu .tt-design .d-tile.wide { grid-column: auto; }
   #menu .tt-design .d-tile b, #menu .tt-design .d-tile.wide b { font-size: 15px; }
-  #menu .tt-design .d-filters { gap: 4px; }
-  #menu .tt-design .d-filter { font-size: 12.2px; letter-spacing: 0; }
-  #menu .tt-design .d-look { padding: 0 16px 18px; }
+  #menu .tt-design .d-filter { margin: 0; padding: 0 4.5px; font-size: 12.2px; letter-spacing: 0; }
+  #menu .tt-design .d-filter:first-child { margin: 0; padding-right: 9px; }
+  #menu .tt-design .d-look { padding: 40px 16px 18px; }
+  #menu .tt-design .d-look .d-what::before { display: block; }
   #menu .tt-design .d-look h3 { font-size: 27px; }
 }
 
@@ -114,20 +129,21 @@ html.touch #menu .tt-design .d-filter { min-width: 44px; }
   #menu .tt-design .d-filters { height: 44px; margin: 0; }
   #menu .tt-design .d-filter { font-size: 12.6px; letter-spacing: 0; }
   #menu .tt-design .d-filter small { margin-left: 5px; }
-  #menu .tt-design .d-tiles { margin-top: 6px; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 64px; gap: 6px; }
+  #menu .tt-design .d-tiles { margin: 2px -4px -4px; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 64px; gap: 6px; }
   #menu .tt-design .d-tile.wide { grid-column: auto; }
-  #menu .tt-design .d-tile > svg { left: 9px; top: 7px; width: 18px; height: 18px; }
+  #menu .tt-design .d-tile > svg, #menu .tt-design .d-tile.on > .d-sign { left: 9px; top: 7px; width: 17.7px; height: 17.7px; }
   #menu .tt-design .d-tile b, #menu .tt-design .d-tile.wide b { left: 8px; bottom: 8px; font-size: 16.3px; }
   #menu .tt-design .d-tile.on b, #menu .tt-design .d-tile.wide.on b { left: 9px; bottom: 9px; }
   #menu .tt-design .d-tile.locked::after { width: 24.5px; height: 22px; clip-path: polygon(0 0, 100% 0, 100% 100%, 30% 100%); }
   #menu .tt-design .d-tile.on::after { width: 27.5px; height: 24px; clip-path: polygon(0 0, 100% 0, 100% 100%, 33% 100%); }
   #menu .tt-design .d-tile.on > i { right: 9px; top: 8px; width: 10px; height: 5px; }
   #menu .tt-design .d-tile .lock { right: 8px; top: 6px; width: 12px; height: 12px; }
-  #menu .tt-design .d-look { margin: 12px 0; padding: 0 14px 14px; }
+  #menu .tt-design .d-look { align-self: stretch; min-height: 0; max-height: none; margin: 12px 0; padding: 14px; }
   #menu .tt-design .d-look > img { height: 62%; }
+  #menu .tt-design .d-look .d-what::before { display: block; }
   #menu .tt-design .d-look .d-what { gap: 11px; font-size: 12px; letter-spacing: 0; }
-  #menu .tt-design .d-what svg { width: 11px; height: 11px; margin-right: 3.6px; }
-  #menu .tt-design .d-what i { margin-right: 1.2px; }
+  #menu .tt-design .d-what svg { width: 12px; height: 12px; margin: 0 3.6px 0 0; }
+  #menu .tt-design .d-what i { top: 0; margin: 0 1.2px 0 0; font-size: 12px; }
   #menu .tt-design .d-look h3 { margin: 9px 0 0 -1px; font-size: 27px; }
   #menu .tt-design .d-words > p:first-child { margin-top: 8px; min-height: 0; font-size: 15px; }
   #menu .tt-design .d-look .d-start { margin-top: 12px; height: 46px; padding: 0 14px; }

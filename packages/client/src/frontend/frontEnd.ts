@@ -2065,7 +2065,7 @@ export class FrontEnd {
           if (map.key !== this.setup.map) {
             this.setup = { ...this.setup, mode };
             this.pickMap(map.key);
-            lightTile(cards, cards.querySelector<HTMLElement>(`[data-map="${CSS.escape(map.key)}"]`));
+            lightTile(cards, [...cards.querySelectorAll<HTMLElement>('.map-card')].find((t) => t.dataset.map === map.key) ?? null, true);
           }
           // (A map may name another mode for its matches: the one chosen here goes.)
           if (this.setup.mode !== mode) return this.setMode(mode);

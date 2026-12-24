@@ -75,6 +75,9 @@ Shared components: `.panel`/`.panel-title`, `.tabs` with `.bumper` keys,
     - **One team-size control:** six sizes in one press, the largest that the map takes in this mode and the device
       runs, the map's own among them and marked; Teams / Per team for every other. With Even teams off each side's
       box gets its own size. Free for all is a mode (Change mode).
+    - **Change mode** (`design/modeBrowser.ts`) lays a page of all modes over the setup, in five groups by what they are about. A press or
+      the arrow keys look at one: how it is won, how many maps play it, how it opens while locked, and the map the match moves to where the
+      one picked can't play it. **Match setup** (Enter, A) takes it; Back, Escape and B change nothing.
     - **Controller** (owner, 2026-11-23; `frontend/padNav.ts`, `inputMode.ts`): the d-pad or left stick moves a
       cyan focus ring over the cards in two dimensions (held, it repeats after a short delay), up from the top row
       onto the heading's signs and the header, right off the grid into the settings and left off them back to the
