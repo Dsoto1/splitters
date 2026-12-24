@@ -1,7 +1,8 @@
 /**
- * Four players on one screen (docs/SPLIT_SCREEN.md, "Four players: the compact HUD"): what the strip where the views meet
+ * Several players on one screen (docs/SPLIT_SCREEN.md, "The compact HUD"): what the strip where the views meet
  * says, once for everyone, by mode. Only what the snapshot already holds, and never more than each side may know: the
- * four may be on both (who carries the bomb stays in the attackers' own views). Teams stand in the match's order.
+ * players may be on both (who carries the bomb stays in the attackers' own views). Teams stand in the match's order.
+ * With three the goal stands in the fourth quarter instead (threeStrip).
  */
 import {
   BOMB_CARRIED,
@@ -205,6 +206,31 @@ export function fourStrip(s: StripInput): Strip {
   return { left, ...clock, right, goal: goalPart(s) };
 }
 
+/** Three players' fourth quarter: the mode, its goal and how far it is, and what wins the match ('' leaves one out). */
+export interface ThreePanel {
+  title: string;
+  goal: string;
+  win: string;
+}
+
+/** Three players: the strip with the round alone, and the goal, once, for the fourth quarter beside the shared map. */
+export function threeStrip(s: StripInput, title: string): { strip: Strip; panel: ThreePanel } {
+  const { md } = s;
+  const strip = fourStrip({ ...s, limit: 0 });
+  let goal = strip.goal;
+  if (md?.zb) {
+    goal = goalOf(md.zb[0] ? `Wave <b>${md.zb[0]}</b>` : 'First wave', md.zb[3] > 0 ? `Best ${md.zb[3]}` : '', '#f2f2f2');
+    strip.left = '';
+  }
+  // (Breakthrough and Fort Wars are won by their own rules, not by a score.)
+  const win = s.limit > 0 && !s.allied && !md?.bt && !md?.fo ? `First to ${s.limit}${md?.el ? ' rounds' : ''}` : '';
+  return { strip: { ...strip, line: strip.line === title ? '' : strip.line, goal: '' }, panel: { title, goal, win } };
+}
+
 export function stripHtml(s: Strip): string {
-  return `${s.left}<div class="fs-mid${s.last ? ' last' : ''}${s.urgent ? ' urgent' : ''}">${s.clock ? `<b class="fs-clock">${s.clock}</b>` : ''}<small>${escapeHtml(s.line)}</small></div>${s.right}${s.goal}`;
+  return `${s.left}<div class="fs-mid${s.last ? ' last' : ''}${s.urgent ? ' urgent' : ''}">${s.clock ? `<b class="fs-clock">${s.clock}</b>` : ''}${s.line ? `<small>${escapeHtml(s.line)}</small>` : ''}</div>${s.right}${s.goal}`;
+}
+
+export function panelHtml(p: ThreePanel): string {
+  return `<div class="cp-title">${escapeHtml(p.title)}</div>${p.goal}${p.win ? `<div class="cp-win">${escapeHtml(p.win)}</div>` : ''}`;
 }

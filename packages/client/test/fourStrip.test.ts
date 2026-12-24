@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BOMB_CARRIED, BOMB_DROPPED, BOMB_PLANTED, BT_OBJ_ACTIVE, FLAG_CARRIED, FLAG_HOME, FORT_BUILD, HOSTAGE_FOLLOWING, HOSTAGE_RESCUED, HOSTAGE_WAITING, type Faction, type MapDocument, type ModeSnapshot } from '@tiletrigger/shared';
-import { fourStrip, stripHtml, type StripInput } from '../src/game/fourStrip.ts';
+import { fourStrip, panelHtml, stripHtml, threeStrip, type StripInput } from '../src/game/fourStrip.ts';
 import { ModeHud } from '../src/game/modeHud.ts';
 import type { Hud } from '../src/game/hud.ts';
 
@@ -137,5 +137,31 @@ describe('what stays in each of the four views, and what is said once', () => {
     expect(seat('core.bomb', TEAMS[0], false).look(bomb(0))).toContain('You carry the bomb');
     expect(seat('core.bomb', TEAMS[0], false).look(bomb(7))).toContain('Carried by P7');
     expect(seat('core.bomb', TEAMS[1], false).look(bomb(7))).toBe('');
+  });
+});
+
+describe('three players: the goal stands once, in the fourth quarter', () => {
+  const plain = (html: string) => html.replace(/<svg.*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const three = (over: Partial<StripInput>, title = 'Mode') => {
+    const { strip, panel } = threeStrip({ ...base, seats: base.seats.slice(0, 3), ...over }, title);
+    return { strip: plain(stripHtml(strip)), panel: plain(panelHtml(panel)) };
+  };
+
+  it('Hostage Rescue: the round on the strip, how many are saved and how many win in the quarter', () => {
+    expect(three({ mode: 'core.hostage', md: hostage(HOSTAGE_RESCUED, HOSTAGE_WAITING) })).toEqual({ strip: 'Embers 0 3 alive 2:23 Round 3 · match 6:12 Tide 1 1 alive', panel: 'Mode ✚ 1 of 2 rescued 1 to win First to 4 rounds' });
+    expect(three({ mode: 'core.hostage', md: hostage(HOSTAGE_WAITING), timeLeft: 0 }).strip).toContain('Last round');
+  });
+
+  it('a score to reach, the leader without teams, and the wave: only in the quarter', () => {
+    expect(three({})).toEqual({ strip: 'Embers 0 3 alive 6:12 Tide 1 1 alive', panel: 'Mode First to 4' });
+    const dm = three({ mode: 'core.deathmatch', teams: null });
+    expect(dm.strip).not.toMatch(/First to|Leader/);
+    expect(dm.panel).toBe('Mode Rollo 12 Leader First to 4');
+    const waves = three({ mode: 'core.zombies', teams: null, allied: true, timed: false, md: md({ ts: [], zb: [3, 17, 0, 7] }) });
+    expect(waves).toEqual({ strip: '17 left 3 of 4 up', panel: 'Mode Wave 3 Best 7' });
+  });
+
+  it('a mission says its name once', () => {
+    expect(three({ mode: 'core.coop', teams: null, allied: true, timed: false }, 'Co-op Mission')).toEqual({ strip: '3 of 4 up', panel: 'Co-op Mission' });
   });
 });

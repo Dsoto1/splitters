@@ -214,10 +214,10 @@ import { PadOwners } from './padOwners.ts';
 import { SeatPlayer, type SeatHost } from './seatPlayer.ts';
 import { takeLifeFacing } from './lifeFacing.ts';
 import { loadDeathRecap, loadGunsmithPanel, loadRangePicker } from './lazyChunks.ts';
-import { SEAT_COLORS, layTwoHuds, splitHud } from './couch.ts';
+import { SEAT_COLORS, layTwoHuds, splitHud, type CouchPanel } from './couch.ts';
 import { TWO_LAYOUTS, TWO_LAYOUT_EVENT, TWO_LAYOUT_LABELS, loadTwoLayout, saveTwoLayout, sideBySide, type TwoLayout } from './twoLayout.ts';
 import { shorterHalfTan } from './viewsProbe.ts';
-import { fourStrip } from './fourStrip.ts';
+import { fourStrip, panelHtml, threeStrip, type StripInput } from './fourStrip.ts';
 import { mapsAtStart, mapsHint, nextMaps, quarterView } from './mapToggle.ts';
 import { couchLineup, couchSeats, lineupPads, seatName } from '../couchSeats.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
@@ -489,6 +489,8 @@ export interface Travel {
 }
 
 const $ = (id: string) => document.getElementById(id)!;
+/** The mode's name in the match. */
+const modeTitle = (rules: MatchRules): string => (rules.mode === 'core.coop' ? 'Co-op Mission' : rouletteOn(rules) && rules.mode !== 'core.roulette' ? `Roulette: ${MODE_LABELS[rules.mode]}` : (MODE_LABELS[rules.mode] ?? 'Deathmatch'));
 
 /**
  * One match from the player's point of view: transport messages in, predicted
@@ -3188,7 +3190,7 @@ export class GameSession {
         this.teamsLocked = false;
         this.drawTeamButton();
         this.hud.setBoardMode(msg.rules.mode);
-        this.hud.setModeLabel(msg.rules.mode === 'core.coop' ? 'Co-op Mission' : rouletteOn(msg.rules) && msg.rules.mode !== 'core.roulette' ? `Roulette: ${MODE_LABELS[msg.rules.mode]}` : (MODE_LABELS[msg.rules.mode] ?? 'Deathmatch'));
+        this.hud.setModeLabel(modeTitle(msg.rules));
         for (const h of [this.hud, ...this.others.map((o) => o.seat.hud)]) h.waitLabel = waitLabelOf(msg.rules.mode);
         this.view.keepBodies = msg.rules.mode === 'core.zombies' || msg.rules.mode === 'core.horde';
         // Classes: the class screen opens as you join (and whenever you're down).
@@ -4468,18 +4470,18 @@ export class GameSession {
   private minimapMap: MapDocument | null = null;
   private couchInfo: { teams: Parameters<Hud['setTeams']>[0]; mode: string; map: string } | null = null;
   private undoSplit: (() => void) | null = null;
-  /** Three on this screen: the shared panel's map in the fourth quarter (couch.ts splitHud). */
-  private couchPanel: HTMLCanvasElement | null = null;
+  /** Three on this screen: the shared panel in the fourth quarter (couch.ts splitHud). */
+  private couchPanel: CouchPanel | null = null;
+  /** What it says, as last written. */
+  private couchGoal = '';
   /** Three or four players on this screen: each view a quarter (mapToggle.ts). */
   private quarter = false;
   /** Three or four views: whether frames miss the floor with every cut made (floorScale.ts), or null. */
   private floorWatch: FloorWatch | null = null;
 
-  /** The match is loaded and the first player is in: the screen's other players sit down (a match on this machine only). */
   /**
-   * The shared panel with three on this screen (docs/SPLIT_SCREEN.md): the whole map, north up, each of you as an arrow
-   * in your seat's colour with your number, and the objectives (labelled squares; no teammates' dots: the three may be
-   * on different teams).
+   * The map three on this screen share (docs/SPLIT_SCREEN.md, "Three players"): north up, each of you as an arrow in your
+   * seat's colour with your number in it, and the objectives everybody may see (sharedMap.ts).
    */
   private drawCouchPanel(local: LocalPlayer): void {
     const arrows: MapArrow[] = [];
@@ -4488,10 +4490,19 @@ export class GameSession {
       const l = o.seat.local;
       if (l?.alive) arrows.push({ x: l.eye.x, z: l.eye.z, yaw: o.seat.input.yaw, color: SEAT_COLORS[k + 1]!, label: String(k + 2) });
     });
-    const objectives = (this.modeHud?.minimapBlips() ?? []).filter((b) => b.label !== undefined);
-    this.hud.minimap.drawArrows(this.couchPanel!, arrows, objectives);
+    this.hud.minimap.drawShared(this.couchPanel!.map, this.panelScale, arrows, this.modeHud?.sharedMarks() ?? []);
+  }
+  /** The shared map's pixels to a CSS px: the screen's own, up to twice (sizeCouchMap). */
+  private panelScale = 1;
+  private sizeCouchMap(): void {
+    const map = this.couchPanel?.map;
+    if (!map) return;
+    this.panelScale = Math.max(1, Math.min(2, devicePixelRatio || 1));
+    map.width = Math.round(map.clientWidth * this.panelScale);
+    map.height = Math.round(map.clientHeight * this.panelScale);
   }
 
+  /** The match is loaded and the first player is in: the screen's other players sit down (a match on this machine only). */
   private sitCouch(): void {
     const transport = this.opts.transport;
     const n = transport.addSeat ? couchSeats() : 1;
@@ -4513,6 +4524,11 @@ export class GameSession {
     setCalmViews(n >= 3);
     this.undoSplit = undo;
     this.couchPanel = panel;
+    this.couchGoal = '';
+    if (panel) {
+      this.sizeCouchMap();
+      window.addEventListener('resize', () => this.sizeCouchMap(), { signal: this.padsAbort.signal });
+    }
     this.view.setSeats(n);
     $('two-layout-row').hidden = n !== 2;
     if (n === 2) {
@@ -4762,7 +4778,7 @@ export class GameSession {
     this.hud.setModeLabel(wave === 0 ? `${name} · first wave in ${wait}s` : wait > 0 ? `${name} · wave ${wave + 1} in ${wait}s${record}` : `${name} · wave ${wave} · ${left} left${record}`);
   }
 
-  /** Two or four players on this screen: the strip where their views meet, and the first one's role (fourStrip.ts). */
+  /** Several players on this screen: the strip where their views meet, with three the goal in the fourth quarter, and the first one's role (fourStrip.ts). */
   private drawStrip(): void {
     const rules = this.rules;
     if (!rules) return;
@@ -4770,24 +4786,27 @@ export class GameSession {
     const slots = [this.slot, ...this.others.map((o) => o.slot)];
     const best = scores.reduce<ScoreEntry | null>((a, s) => (!a || s.k > a.k ? s : a), null);
     hud.showRole(this.modeHud?.role ?? null);
-    hud.setStrip(
-      fourStrip({
-        mode: rules.mode,
-        phase: this.phase,
-        timeLeft: this.timeLeft,
-        timed: rules.timeLimitSeconds > 0,
-        limit: rules.scoreLimit,
-        md: this.modeHud?.state ?? (this.lastWaves ? { ts: [], zb: this.lastWaves } : undefined),
-        teams: this.allied ? null : hud.stripTeams(scores),
-        seats: slots.map((s, i) => hud.stripSeat(s, scores, SEAT_COLORS[i]!)),
-        leader: best && { name: hud.rosterName(best.s), kills: best.k },
-        allied: this.allied,
-        up: hud.stripUp(),
-        map: this.map ?? null,
-        sectors: this.modeHud?.sectors ?? [],
-        nameOf: (s) => hud.rosterName(s),
-      }),
-    );
+    const now: StripInput = {
+      mode: rules.mode,
+      phase: this.phase,
+      timeLeft: this.timeLeft,
+      timed: rules.timeLimitSeconds > 0,
+      limit: rules.scoreLimit,
+      md: this.modeHud?.state ?? (this.lastWaves ? { ts: [], zb: this.lastWaves } : undefined),
+      teams: this.allied ? null : hud.stripTeams(scores),
+      seats: slots.map((s, i) => hud.stripSeat(s, scores, SEAT_COLORS[i]!)),
+      leader: best && { name: hud.rosterName(best.s), kills: best.k },
+      allied: this.allied,
+      up: hud.stripUp(),
+      map: this.map ?? null,
+      sectors: this.modeHud?.sectors ?? [],
+      nameOf: (s) => hud.rosterName(s),
+    };
+    if (!this.couchPanel) return hud.setStrip(fourStrip(now));
+    const { strip, panel } = threeStrip(now, modeTitle(rules));
+    hud.setStrip(strip);
+    const html = panelHtml(panel);
+    if (html !== this.couchGoal) this.couchPanel.goal.innerHTML = this.couchGoal = html;
   }
 
   /** Classes: which classes are at the limit on your side (the server refuses them). */
