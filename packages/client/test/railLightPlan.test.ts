@@ -207,7 +207,7 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
     const pos = new Float32Array(SHEET_POINTS * 3);
     const col = new Float32Array(SHEET_POINTS * 4).fill(1);
     const index = new Uint16Array(SHEET_POINTS * 3);
-    const used = sheetOf(f, grid(f, DOORWAY, true), 0, 1, pos, col, index);
+    const used = sheetOf(f, grid(f, DOORWAY, true), 0, 1, 47, pos, col, index);
     expect(used).toBeGreaterThan(300);
     const p = (i: number): V3 => ({ x: pos[i * 3]! - f.o.x, y: pos[i * 3 + 1]! - f.o.y, z: pos[i * 3 + 2]! - f.o.z });
     /** How far along `d` the sheet is, or null. */

@@ -16,7 +16,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import { reduceFlashing } from './reduceFlashing.ts';
 import type { BlendState } from './shadingVeil.ts';
 import { loadGraphicsQuality } from './graphicsSettings.ts';
-import { CORNERS, EDGE_SLACK, GUN, RAIL, RAIL_BEAMS, RAIL_BLOCK, RAIL_CELLS, RAIL_NUMBERS, RAIL_ROWS, RAIL_TAN, ROUND, RailPlaces, SHEET_POINTS, SLACK, SOFT, beamFrame, castGrid, nearGain, sheetOf, type BeamFrame, type RailAsk, type RailCast, type V3 } from './railLightPlan.ts';
+import { CORNERS, EDGE_SLACK, GUN, RAIL, RAIL_BEAMS, RAIL_BLOCK, RAIL_CELLS, RAIL_NUMBERS, RAIL_ROWS, RAIL_TAN, ROUND, RailPlaces, SHEET_POINTS, SHEET_TIMES, SLACK, SOFT, beamFrame, castGrid, nearGain, sheetOf, type BeamFrame, type RailAsk, type RailCast, type V3 } from './railLightPlan.ts';
 
 /**
  * RAIL-LIGHT, a prototype (owner, 2026-12-24; railLightPlan.ts has the reasoning): a weapon's Rail Light lights what it
@@ -94,13 +94,11 @@ export function railLamps(source: string, p: string): string {
 
 type Table = { _lightDataBuffer: Float32Array; _lightDataTexture: RawTexture; _proxyMaterial: { setTexture(n: string, t: RawTexture): void }; _scene: Scene; getEngine(): { isWebGPU?: boolean }; railBase?: number; railBuffer?: Float32Array };
 
-/** The sheet brightens what is already drawn (this many times over, in one draw): a dark wall comes up in its own colours. */
-const SHEET_TIMES = 3;
 const UP: V3 = { x: 0, y: 1, z: 0 };
 const GL_ZERO = 0;
 const GL_ONE = 1;
 const GL_DST_COLOR = 0x0306;
-/** Blend as `picture x (1 + this)`, the picture's alpha left as it is. */
+/** The sheet brightens what is drawn already, so a dark wall comes up in its own colours: `picture x (1 + this)`, its alpha left as it is. */
 function brighten(engine: BlendState): void {
   engine._alphaState.setAlphaBlendFunctionParameters(GL_DST_COLOR, GL_ONE, GL_ZERO, GL_ONE);
   // (The next draw sets its own mode again.)
@@ -141,8 +139,8 @@ interface Beam {
   grid: Float32Array;
   /** The middle ray's reach (m), eased: how far the beam goes before it meets something. */
   ahead: number;
-  /** The sheet: how many times brighter it makes its middle, eased; 0 at first. */
-  lift: number;
+  /** The sheet: how strong it is beside what is there (eased; 0 at first), and whether its middle falls under a roof. */
+  strong: number;
   roofed: boolean;
   light: SpotLight | null;
   sheet: Mesh | null;
@@ -223,7 +221,7 @@ export class RailLights {
         b.source = s;
         b.frame = null;
         b.ahead = 0;
-        b.lift = 0;
+        b.strong = 0;
       }
       if (!s || place.level <= 0) return this.dark(b);
       const p = at.get(s);
@@ -317,11 +315,10 @@ export class RailLights {
     const pos = b.sheet.getVerticesData(VertexBuffer.PositionKind)! as Float32Array;
     const col = b.sheet.getVerticesData(VertexBuffer.ColorKind)! as Float32Array;
     const f = b.frame!;
-    // How much brighter the real light makes a spot (measured on High): under a roof or in the open, by night or by day.
-    const [night, noon] = b.roofed ? RAIL.lift.roof : RAIL.lift.open;
-    const lift = night + (noon - night) * day;
-    b.lift = b.lift === 0 ? lift : b.lift + (lift - b.lift) * 0.12;
-    const used = sheetOf(f, this.cells, this.beams.indexOf(b) * RAIL_NUMBERS, (b.lift ** (1 / SHEET_TIMES) - 1) * level, pos, col, this.sheetIndex);
+    const [night, noon] = b.roofed ? RAIL.strong.roof : RAIL.strong.open;
+    const strong = night * (noon / night) ** day;
+    b.strong = b.strong === 0 ? strong : b.strong * (strong / b.strong) ** 0.12;
+    const used = sheetOf(f, this.cells, this.beams.indexOf(b) * RAIL_NUMBERS, level, b.strong, pos, col, this.sheetIndex);
     for (let k = 1; k < SHEET_TIMES; k++) this.sheetIndex.copyWithin(used * k, 0, used);
     this.sheetIndex.fill(0, used * SHEET_TIMES);
     b.sheet.setEnabled(used > 0);
@@ -393,7 +390,7 @@ export class RailLights {
 
   private beam(i: number): Beam {
     while (this.beams.length <= i) {
-      const b: Beam = { source: null, frame: null, dir: new Vector3(0, 0, 1), grid: new Float32Array(RAIL_CELLS), ahead: 0, lift: 0, roofed: false, light: null, sheet: null, cone: null, lens: null, cast: 0 };
+      const b: Beam = { source: null, frame: null, dir: new Vector3(0, 0, 1), grid: new Float32Array(RAIL_CELLS), ahead: 0, strong: 0, roofed: false, light: null, sheet: null, cone: null, lens: null, cast: 0 };
       this.beams.push(b);
     }
     const b = this.beams[i]!;

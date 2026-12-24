@@ -37,8 +37,11 @@ const LOOK = {
   fade: 12,
   /** By day it is this much weaker: a lamp shows little in the sun. */
   day: 0.5,
-  /** The phones' sheet: how many times brighter its middle makes what it falls on, by night and by day (before `day`). */
-  lift: { roof: [7.5, 5.5], open: [5.5, 2.2] } as { roof: [number, number]; open: [number, number] },
+  /**
+   * The phones' sheet: how strong the light is beside what is there already, at night and in full sun, under a roof and in
+   * the open (fitted so that the same walls come up as bright on the screen as in High's real light).
+   */
+  strong: { roof: [47, 3.5], open: [22, 1.5] } as { roof: [number, number]; open: [number, number] },
   /** Seconds for a beam to come up or go out when it gets or loses its place. */
   ease: 0.25,
   /** Reduce flashing: how bright, and how slowly it follows the gun and the wall it falls on. */
@@ -445,12 +448,17 @@ const flat = new Float32Array(16);
 const v3 = (): V3 => ({ x: 0, y: 0, z: 0 });
 const pts = Array.from({ length: 8 }, v3);
 
+/** Times the sheet brightens the picture in its one draw. */
+export const SHEET_TIMES = 3;
+/** What the sheet adds each time (of what is there) where `lit` of the light falls: the picture is brighter by (1 + strong x lit), as a screen shows it. */
+export const sheetShade = (lit: number, strong: number): number => Math.min(1, (1 + strong * lit) ** (0.6 / SHEET_TIMES) - 1);
+
 /**
  * What a beam falls on as flat pieces, for the sheet (Low without lamps): each square's surface or, at an edge, the two on
  * either side of it up to the line between them. Writes points, their colour (how bright: across, along and by the
- * surface's own angle, times `gain`) and triangles. Returns the indices used; those after them are left as they were.
+ * surface's own angle, times `level`, `strong` times what is there: sheetShade) and triangles. Returns the indices used; those after them are left as they were.
  */
-export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, gain: number, pos: Float32Array, col: Float32Array, index: Uint16Array): number {
+export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, level: number, strong: number, pos: Float32Array, col: Float32Array, index: Uint16Array): number {
   const [yaw, rise, turn, climb] = cells.subarray(at + RAIL_CELLS * RAIL_TEXELS * 4) as unknown as [number, number, number, number];
   let p = 0;
   let c = 0;
@@ -482,7 +490,7 @@ export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, gain: num
       const l = Math.hypot(q.x, q.y, q.z);
       const facing = Math.abs(n.x * q.x + n.y * q.y + n.z * q.z) / (nl * l);
       const r = z > 0.05 ? Math.sqrt(Math.max(0, l * l - z * z)) / (z * RAIL_TAN) : 1;
-      const lit = z >= RAIL.reach ? 0 : gain * facing * beamAcross(r) * beamAlong(z);
+      const lit = z >= RAIL.reach ? 0 : sheetShade(level * facing * beamAcross(r) * beamAlong(z), strong);
       if (lit > 0) any = true;
       pos[(p + i) * 3] = f.o.x + q.x;
       pos[(p + i) * 3 + 1] = f.o.y + q.y;
