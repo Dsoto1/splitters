@@ -1097,6 +1097,7 @@ laying an Inverter. Tests: `botOwnEye.test.ts` (small, full-size and large).
 
 Measured on the full scorecard (368 matches, docs/core-feel/2026-12-22-bot-own-eye/README.md): every limit held, and small,
 standard and large bots are as strong as before.
+It sees an enemy's Gravity Inverter (`noteMines`) and looks at a place (`lookAt`) from its own eye too.
 
 ## Scored choices (Bot AI Phase B)
 
