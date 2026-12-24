@@ -418,10 +418,13 @@ function square(f: BeamFrame, net: RailNet, cast: RailCast, g: Float32Array, x: 
     edge4[i] = edges[axis][side]!;
     step4[i] = steps[axis][side]!;
     if (edge4[i] === NO) continue;
-    const [p, q] = SIDES[i]!;
-    const run = axis ? y4 : x4;
-    run[p] = before[axis][side]!;
-    run[q] = after[axis][side]!;
+    if (!exact) {
+      // (The sheet's pieces lie on the things themselves: tilted back to a lintel's far side the wall's would sink into it.)
+      const [p, q] = SIDES[i]!;
+      const run = axis ? y4 : x4;
+      run[p] = before[axis][side]!;
+      run[q] = after[axis][side]!;
+    }
     count++;
     if (least < 0 || step4[i]! < step4[least]!) least = i;
   }
@@ -637,8 +640,10 @@ export const sheetShade = (lit: number, strong: number): number => Math.min(1, (
  * What a beam falls on as flat pieces, for the sheet (Low without lamps): each square's surface or, at an edge, the two on
  * either side of it up to the line between them. Writes points, their colour (how bright: across, along and by the
  * surface's own angle, times `level`, `strong` times what is there: sheetShade) and triangles. Returns the indices used; those after them are left as they were.
+ * `grid`: what the rays met (castGrid's), so that pieces that share a ray share that corner to the hair: a gap or an overlap
+ * is a line of dots.
  */
-export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, level: number, strong: number, pos: Float32Array, col: Float32Array, index: Uint16Array): number {
+export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, level: number, strong: number, pos: Float32Array, col: Float32Array, index: Uint16Array, grid: Float32Array): number {
   const [yaw, rise, turn, climb] = cells.subarray(at + RAIL_CELLS * RAIL_TEXELS * 4) as unknown as [number, number, number, number];
   let p = 0;
   let c = 0;
@@ -650,8 +655,13 @@ export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, level: nu
     for (let i = 0; i < count; i++) {
       const fx = o.at[i * 2]!;
       const fy = o.at[i * 2 + 1]!;
+      let w = Math.max(1e-4, w0 + wx * fx + wy * fy + wxy * fx * fy);
+      if ((fx === 0 || fx === 1) && (fy === 0 || fy === 1)) {
+        const ray = grid[(y + fy) * N + x + fx]!;
+        if (Math.abs(ray - w) < 0.01 * w) w = ray;
+      }
       // (A little this side of the surface: a piece behind it by a hand's breadth would be a hole in the light.)
-      const away = 0.99 / Math.max(1e-4, w0 + wx * fx + wy * fy + wxy * fx * fy);
+      const away = 0.99 / w;
       const a = yaw === GUN ? (x + fx - MID) * turn * RAIL_TAN : yaw + (x + fx - MID) * turn;
       const b = yaw === GUN ? (y + fy - MID) * climb * RAIL_TAN : rise + (y + fy - MID) * climb;
       const q = pts[i]!;
@@ -659,10 +669,15 @@ export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, level: nu
       q.y = (yaw === GUN ? f.d.y + a * f.r.y + b * f.u.y : b) * away;
       q.z = (yaw === GUN ? f.d.z + a * f.r.z + b * f.u.z : Math.cos(a)) * away;
     }
-    const [i0, i1, i2] = [pts[0]!, pts[1]!, pts[2]!];
-    const u = { x: i1.x - i0.x, y: i1.y - i0.y, z: i1.z - i0.z };
-    const v = { x: i2.x - i0.x, y: i2.y - i0.y, z: i2.z - i0.z };
-    const n = { x: u.y * v.z - u.z * v.y, y: u.z * v.x - u.x * v.z, z: u.x * v.y - u.y * v.x };
+    // (Which way it faces, by its whole outline: two of its corners may lie on each other.)
+    const n = { x: 0, y: 0, z: 0 };
+    const a0 = pts[0]!;
+    for (let i = 2; i < count; i++) {
+      const [q, r] = [pts[i - 1]!, pts[i]!];
+      n.x += (q.y - a0.y) * (r.z - a0.z) - (q.z - a0.z) * (r.y - a0.y);
+      n.y += (q.z - a0.z) * (r.x - a0.x) - (q.x - a0.x) * (r.z - a0.z);
+      n.z += (q.x - a0.x) * (r.y - a0.y) - (q.y - a0.y) * (r.x - a0.x);
+    }
     const nl = Math.hypot(n.x, n.y, n.z);
     if (nl < 1e-9) return;
     for (let i = 0; i < count; i++) {
@@ -742,6 +757,14 @@ export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, level: nu
       const top = by(2) > 0;
       const alone = !right && !top ? 0 : 1;
       side(rect(right ? sx : 0, top ? sy : 0, right ? 1 : sx, top ? 1 : sy, one), alone);
+      if (mark === EDGE && sx > 1e-3 && sx < 1 - 1e-3 && sy > 1e-3 && sy < 1 - 1e-3) {
+        // (In one piece from the corner inwards: its points are its neighbours'.)
+        const [u, v] = [right ? 1 : 0, top ? 1 : 0];
+        two.at.set([sx, sy, sx, v, 1 - u, v, 1 - u, 1 - v, u, 1 - v, u, sy]);
+        two.count = 6;
+        on(two, alone ? 0 : 1);
+        continue;
+      }
       side(rect(0, top ? 0 : sy, 1, top ? sy : 1, one), alone ? 0 : 1);
       side(rect(right ? 0 : sx, top ? sy : 0, right ? sx : 1, top ? 1 : sy, one), alone ? 0 : 1);
     }

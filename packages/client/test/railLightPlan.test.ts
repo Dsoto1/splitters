@@ -38,9 +38,9 @@ const beam = (o: V3, d: V3, boxes: readonly Box[]) => {
   const cells = grid(f, boxes);
   return { f, cells, at: (x: number, y: number, z: number) => seenAt(f, cells, { x, y, z }) };
 };
-const grid = (f: ReturnType<typeof beamFrame>, boxes: readonly Box[], exact = false) => {
+const grid = (f: ReturnType<typeof beamFrame>, boxes: readonly Box[], exact = false, met = new Float32Array(RAIL_CELLS)) => {
   const cells = new Float32Array(RAIL_NUMBERS);
-  castGrid(f, rays(boxes), new Float32Array(RAIL_CELLS), cells, 0, exact);
+  castGrid(f, rays(boxes), met, cells, 0, exact);
   return cells;
 };
 
@@ -261,7 +261,8 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
     const pos = new Float32Array(SHEET_POINTS * 3);
     const col = new Float32Array(SHEET_POINTS * 4).fill(1);
     const index = new Uint16Array(SHEET_POINTS * 3);
-    const used = sheetOf(f, grid(f, DOORWAY, true), 0, 1, 47, pos, col, index);
+    const met = new Float32Array(RAIL_CELLS);
+    const used = sheetOf(f, grid(f, DOORWAY, true, met), 0, 1, 47, pos, col, index, met);
     expect(used).toBeGreaterThan(300);
     const p = (i: number): V3 => ({ x: pos[i * 3]! - f.o.x, y: pos[i * 3 + 1]! - f.o.y, z: pos[i * 3 + 2]! - f.o.z });
     /** How far along `d` the sheet is, or null. */
@@ -316,7 +317,8 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
       const f = beamFrame({ x, y: 1.42, z }, { x: ahead, y: 0.1, z: 5 });
       const pos = new Float32Array(SHEET_POINTS * 3);
       const index = new Uint16Array(SHEET_POINTS * 3);
-      const used = sheetOf(f, grid(f, house, true), 0, 1, 47, pos, new Float32Array(SHEET_POINTS * 4), index);
+      const met = new Float32Array(RAIL_CELLS);
+      const used = sheetOf(f, grid(f, house, true, met), 0, 1, 47, pos, new Float32Array(SHEET_POINTS * 4), index, met);
       // The triangles on that wall (they stand a little off it), seen along it: z to the right, y up.
       const on: [number, number][][] = [];
       for (let i = 0; i < used; i += 3) {

@@ -335,7 +335,7 @@ export class RailLights {
     const [night, noon] = b.roofed ? RAIL.strong.roof : RAIL.strong.open;
     const strong = night * (noon / night) ** day;
     b.strong = b.strong === 0 ? strong : b.strong * (strong / b.strong) ** 0.12;
-    const used = sheetOf(f, this.cells, this.beams.indexOf(b) * RAIL_NUMBERS, level, b.strong, pos, col, this.sheetIndex);
+    const used = sheetOf(f, this.cells, this.beams.indexOf(b) * RAIL_NUMBERS, level, b.strong, pos, col, this.sheetIndex, b.grid);
     for (let k = 1; k < SHEET_TIMES; k++) this.sheetIndex.copyWithin(used * k, 0, used);
     this.sheetIndex.fill(0, used * SHEET_TIMES);
     b.sheet.setEnabled(used > 0);
