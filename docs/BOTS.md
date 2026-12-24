@@ -1783,7 +1783,7 @@ plays without it. Measured: BOT_AI_PLAN.md, "Phase C, measured".
 **A place it jams at again and again, and standing on top of things (2026-12-24, JAM-SPOTS).** Two rules in the stuck
 recovery, for what the navmesh doesn't know of:
 - *Closed to that bot for half a minute* (`closePlace`, `pastJams`): stuck three times in ten seconds within 4 m, outside
-  a fight, it closes the place just ahead on its way (1.1 m, or the still hull that stands there, its whole width) to
+  a fight, it closes the place just ahead on its way (1.1 m, or the ground of the still hull that stands there: `hullDiscs`) to
   itself alone for 30 s. A route that crosses it is planned round it (`NavWorld.findPathClear`); with no other way it keeps
   the old one and the place is open again. Never where it is going (the hill, a flag, the bomb). Iron Tide: a wrecked or
   parked tank plugs a passage, and the way round is 103 m instead of 19.

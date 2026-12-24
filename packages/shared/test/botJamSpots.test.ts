@@ -98,7 +98,7 @@ describe('a place where a bot jams again and again', () => {
     expect(b.jams.length).toBeGreaterThan(0);
     for (const j of b.jams) expect(Math.hypot(j.pos.x - me.x, j.pos.z - me.z)).toBeGreaterThan(j.r);
     // From end to end of it, and out to its sides.
-    for (const [x, z] of [[6, 15.3], [6, 18], [6, 20.7], [7.4, 18], [4.6, 17]]) expect(b.jams.some((j: Any) => Math.hypot(j.pos.x - x, j.pos.z - z) < j.r), `${x}, ${z}`).toBe(true);
+    for (const [x, z] of [[6, 15.3], [6, 18], [6, 20.7], [7.4, 18], [4.6, 17]] as [number, number][]) expect(b.jams.some((j: Any) => Math.hypot(j.pos.x - x, j.pos.z - z) < j.r), `${x}, ${z}`).toBe(true);
     m.destroy();
   });
 });
