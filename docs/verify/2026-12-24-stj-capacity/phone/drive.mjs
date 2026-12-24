@@ -5,6 +5,7 @@
  * --reload loads the page again that long after Start, as a phone does that ran out of memory; --dark lets the screen go dark for 20 s.
  * Prints what the page said, what it complained of, and every address outside the kit it asked for. Drawing is software here.
  */
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire('/home/user/splitters/package.json')('playwright');
@@ -17,6 +18,13 @@ const DEVICES = {
   tablet: { viewport: { width: 810, height: 1010 }, screen: { width: 810, height: 1080 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
 };
 const t0 = Date.now();
+/** Memory of the browser's largest page process, in MB (the page with the game in it), found among this script's own children. */
+function memory() {
+  const all = execFileSync('ps', ['-eo', 'pid=,ppid=,rss=,args=']).toString().split('\n').map((l) => /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(.*)$/.exec(l)).filter(Boolean);
+  const mine = new Set([String(process.pid)]);
+  for (let n = 0; n !== mine.size;) { n = mine.size; for (const [, pid, up] of all) if (mine.has(up)) mine.add(pid); }
+  return Math.max(0, ...all.filter(([, pid, , , args]) => mine.has(pid) && args.includes('--type=renderer')).map(([, , , rss]) => Number(rss) / 1024)).toFixed(0);
+}
 const log = (s) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0).padStart(5)} s] ${s}`);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM ?? '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--no-proxy-server', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const ctx = await browser.newContext(DEVICES[args.device]);
@@ -46,7 +54,7 @@ while (Date.now() < until) {
   const text = await page.evaluate(() => document.getElementById('sheet')?.innerText ?? '').catch(() => '');
   const head = text.split('\n')[0];
   const line = text.split('\n').filter((l) => /round \d|Place|Loading|left/.test(l)).join(' · ').replace(/ If the screen.*/, '');
-  if (line !== last && /Loading|Place 1 of|Place 1[57] of/.test(line)) log(line);
+  if (line !== last && /Loading|Place 1 of|Place 1[57] of/.test(line)) log(`${line} · ${memory()} MB`);
   if (line !== last && /Place 2 of/.test(line) && shots++ < 1) await shot('2-measuring');
   last = line;
   if (head === 'Done' || head === 'Stopped') { end = head; log(text.replace(/\n+/g, '\n')); break; }

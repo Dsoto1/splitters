@@ -22,7 +22,8 @@ START
      If the Mac asks whether node may accept incoming connections: Allow.
   3. It prints an address, for example http://192.168.1.23:5200. Open it on
      the phone. If the phone says the page is not secure: it is your own
-     computer in your own Wi-Fi, go on.
+     computer in your own Wi-Fi, go on. If it asks whether the browser may
+     find devices in your network: Allow.
   4. Unplug the phone, switch Low Power Mode off, tap Start and put it down.
 
   You see dim pictures of the school pass by, sideways if you hold the phone
@@ -46,7 +47,9 @@ IF SOMETHING IS IN THE WAY
   again afterwards.
 
   The page loads again by itself. The phone ran out of memory. It goes on
-  alone after a few seconds. The file notes it: that is a result, too.
+  alone after a few seconds. The file notes it: that is a result, too. If the
+  phone says instead that a problem occurred again and again, load the page
+  yourself: after the third time that version is left out.
 
   It says Stopped. See that start.mjs still runs, then load the page again.
 
@@ -63,9 +66,11 @@ WHAT IS MEASURED
   game picks for your phone. At each place the phone draws the same picture
   for half a second, again and again, and after each one asks for a pixel of
   it back, so it can't say "done" before the picture really is. That time is
-  not held to 60 pictures a second, so you see how much room is left. Then
-  how many draw calls and triangles the picture has, and how long each version
-  takes to load over your Wi-Fi.
+  not held to 60 pictures a second, so you see how much room is left. It
+  counts script and graphics chip one after the other; in play the two
+  overlap, so a place a little over 16.7 ms can still run at 60. Then how many
+  draw calls and triangles the picture has, and how long each version takes to
+  load over your Wi-Fi.
 
   Every version comes twice, the second time in the opposite order, so that a
   phone that warms up slows them all alike.
@@ -80,7 +85,8 @@ WHAT IS MEASURED
 
 WHILE IT RUNS
 
-  Any device in your home network can open the page.
+  Any device in your home network can open the page. A Mac is kept from going
+  to sleep until you press Ctrl+C.
 
 
 REMOVE

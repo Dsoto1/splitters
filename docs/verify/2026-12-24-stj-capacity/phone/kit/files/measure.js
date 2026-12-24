@@ -46,6 +46,8 @@
   let view, scene, engine, gl, canvas;
   let draws = 0;
   let pose = null;
+  let measuring = false;
+  let quiet;
   const frames = [];
 
   async function load() {
@@ -87,13 +89,18 @@
     const setCamera = view.setCamera.bind(view);
     view.setCamera = (eye, yaw, pitch, fov, roll) => (pose ? setCamera(pose.eye, pose.yaw, pose.pitch, pose.fov, 0) : setCamera(eye, yaw, pitch, fov, roll));
     scene.particlesEnabled = false;
-    scene.onBeforeRenderObservable.add(() => {
-      for (const [slot, a] of view.avatars ?? []) if (slot !== me) { a.root?.setEnabled(false); a.placeholder?.setEnabled(false); a.ragdoll?.root?.setEnabled?.(false); }
+    /** Other players, and flames and smoke, out of the picture: how many it had to take out. */
+    quiet = () => {
+      let n = 0;
+      for (const [slot, a] of view.avatars ?? []) if (slot !== me) { if (a.root?.isEnabled()) n++; a.root?.setEnabled(false); a.placeholder?.setEnabled(false); a.ragdoll?.root?.setEnabled?.(false); }
       view.clearCorpses?.();
-      for (const mesh of scene.meshes) if (mesh.isEnabled(false) && /^(gv_|sc_flame)/.test(mesh.name)) mesh.setEnabled(false);
-      draws = 0;
-    });
+      for (const mesh of scene.meshes) if (mesh.isEnabled(false) && /^(gv_|sc_flame)/.test(mesh.name)) { mesh.setEnabled(false); n++; }
+      return n;
+    };
+    // (Never while a place is measured: looking through every mesh would charge a fuller copy for this script's own work.)
+    scene.onBeforeRenderObservable.add(() => { if (!measuring) quiet(); draws = 0; });
     scene.onAfterRenderObservable.add(() => {
+      if (measuring) return;
       frames.push([draws, scene.getActiveMeshes().length, scene.meshes.length, scene.getActiveIndices() / 3, scene.materials.length]);
       if (frames.length > 200) frames.splice(0, 100);
     });
@@ -114,6 +121,8 @@
   const finished = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
   /** The place drawn again and again for half a second or more, each picture finished before the next begins. */
   function draw() {
+    quiet();
+    measuring = true;
     for (let i = 0; i < 3; i++) { picture(); finished(); } // (The first ones may still build or upload something.)
     const took = [];
     const js = [];
@@ -132,11 +141,13 @@
       tris += scene.getActiveIndices() / 3;
       t = done;
     } while ((t - t0 < 500 || took.length < 10) && (t - t0 < 4000 || took.length < 3));
+    measuring = false;
+    const woke = quiet();
     // The middle one of five stretches: one hiccup doesn't count, and a clock that only knows whole milliseconds (Safari's) is exact enough.
     const n = took.length;
     const stretch = (a) => { const s = Math.min(5, Math.floor(n / 2) || 1); return middle(Array.from({ length: s }, (_, i) => { const p = a.slice(Math.floor((i * n) / s), Math.floor(((i + 1) * n) / s)); return p.reduce((x, y) => x + y, 0) / p.length; })); };
     const round = (x, k = 1000) => Math.round(x * k) / k;
-    return { ms: round(stretch(took)), js: round(stretch(js)), n, most: round(Math.max(...took), 10), draws: round(d / n, 10), tris: Math.round(tris / n) };
+    return { ms: round(stretch(took)), js: round(stretch(js)), n, most: round(Math.max(...took), 10), draws: round(d / n, 10), tris: Math.round(tris / n), ...(woke ? { woke } : {}) };
   }
   const small = document.createElement('canvas');
   /** What the phone really drew: how bright and how varied it is, and in the first round a small picture. */

@@ -11,6 +11,7 @@
  * The phone's page may ask nothing of any other address (the Content-Security-Policy below), and this file asks nothing of
  * anybody. While it runs, any device on the same network can open the page. Ctrl+C stops it.
  */
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -64,6 +65,8 @@ if (fs.existsSync(RESULTS)) {
 let run = null;
 let heard = 0;
 let savedAt = 0;
+// (Stopped in the middle and started again: the phone goes on where it was, too.)
+if (runs.length && !runs.at(-1).ended && runs.at(-1).kit === kit.made && runs.at(-1).of === PLACES.length) run = runs.at(-1);
 function save(now = true) {
   if (!run || (!now && Date.now() - savedAt < 3000)) return;
   savedAt = Date.now();
@@ -86,8 +89,12 @@ function stepFor(r) {
 /** A start of a step that came to nothing. */
 function stumble(r, s, why) {
   s.tries++;
-  s.notes.push(`${new Date().toISOString()} ${why}`);
-  if (s.tries >= TRIES) s.state = 'gave up';
+  s.notes.push(`${new Date().toISOString()} start lost: ${why}`);
+  if (s.tries >= TRIES) {
+    s.state = 'gave up';
+    // (Its other round gets one start, not three.)
+    for (const o of r.steps) if (o.row === s.row && o.level === s.level && o.state === 'waiting') o.tries = Math.max(o.tries, TRIES - 1);
+  }
   console.log(`    ${rowOf(s.row).label}: ${why}${s.state === 'gave up' ? '; left out' : '; once more'}`);
 }
 function finish(r) {
@@ -105,13 +112,15 @@ function table(r) {
     const steps = (id, round) => r.steps.find((s) => s.row === id && s.level === level && s.round === round);
     const at = (id, round, k) => steps(id, round)?.places.find((p) => p.k === k);
     const both = (id, k) => [at(id, 1, k), at(id, 2, k)].filter(Boolean);
-    // Only places every copy was measured at: a copy that was left out halfway would be compared on other pictures.
-    const ks = PLACES.map((_, k) => k).filter((k) => kit.rows.every((q) => both(q.id, k).length));
-    const twice = ks.filter((k) => kit.rows.every((q) => both(q.id, k).length === 2));
+    // Only places every copy was measured at: one that was left out halfway would be compared on other pictures. (A copy that never
+    // came to a place at all doesn't hold up the others.)
+    const live = kit.rows.filter((q) => PLACES.some((_, k) => both(q.id, k).length));
+    const ks = PLACES.map((_, k) => k).filter((k) => live.length && live.every((q) => both(q.id, k).length));
+    const twice = ks.filter((k) => live.every((q) => both(q.id, k).length === 2));
     const rows = kit.rows.map((q) => {
       const load = [1, 2].map((n) => steps(q.id, n)?.load?.shown).filter((x) => x > 0);
-      const lost = r.steps.filter((s) => s.row === q.id && s.level === level && s.tries > 0).reduce((n, s) => n + s.tries, 0);
-      if (!ks.length) return { id: q.id, label: q.label, load, lost };
+      const lost = r.steps.filter((s) => s.row === q.id && s.level === level).reduce((n, s) => n + s.notes.filter((x) => x.includes(' start lost: ')).length, 0);
+      if (!ks.length || !live.includes(q)) return { id: q.id, label: q.label, load, lost };
       const per = ks.map((k) => ({ k, ms: mean(both(q.id, k).map((p) => p.ms)), js: mean(both(q.id, k).map((p) => p.js)), draws: mean(both(q.id, k).map((p) => p.draws)), tris: mean(both(q.id, k).map((p) => p.tris)) }));
       const worst = per.reduce((a, b) => (b.ms > a.ms ? b : a));
       return {
@@ -121,7 +130,7 @@ function table(r) {
       };
     });
     for (const q of rows) if (q.ms && rows[0].ms) q.more = q.ms / rows[0].ms - 1;
-    const pairs = twice.flatMap((k) => kit.rows.map((q) => [at(q.id, 1, k).ms, at(q.id, 2, k).ms]));
+    const pairs = twice.flatMap((k) => live.map((q) => [at(q.id, 1, k).ms, at(q.id, 2, k).ms]));
     return {
       level: levelName(r, level), size: r.game?.drawn ?? null, places: ks.length, of: PLACES.length, rows,
       // How far the same place of the same copy lies apart between its two rounds, and how much slower the second round was.
@@ -135,15 +144,15 @@ function asText(tables) {
   return tables.map((t) => {
     if (!t.places) return `${t.level}: nothing was measured on every copy.`;
     const head = ['', 'ms a picture', '', 'slowest place', 'draws', 'triangles', 'loading'];
-    const body = t.rows.map((q, i) => [q.label, q.ms.toFixed(1), i ? percent(q.more) : '', `${q.worst.ms.toFixed(1)}  ${q.worst.place}`, q.draws.toFixed(0), `${(q.tris / 1e6).toFixed(2)} M`, `${q.load.map((x) => x.toFixed(0)).join(', ')} s`]);
+    const body = t.rows.map((q, i) => !q.ms ? [q.label, 'not measured', '', '', '', '', ''] : [q.label, q.ms.toFixed(1), i ? percent(q.more) : '', `${q.worst.ms.toFixed(1)}  ${q.worst.place}`, q.draws.toFixed(0), `${(q.tris / 1e6).toFixed(2)} M`, `${q.load.map((x) => x.toFixed(0)).join(', ')} s`]);
     const wide = head.map((h, c) => Math.max(h.length, ...body.map((b) => b[c].length)));
     const line = (cells) => cells.map((x, c) => (c === 0 || c === 3 ? x.padEnd(wide[c]) : x.padStart(wide[c]))).join('   ').trimEnd();
     const lost = t.rows.filter((q) => q.lost).map((q) => `${q.label} ${q.lost}`);
     return [
       `${t.level}${t.size ? `, ${t.size[0]} x ${t.size[1]} pixels drawn` : ''}, ${t.places} places${t.places < t.of ? ` of ${t.of}` : ''}, each copy in two rounds`, '', line(head), ...body.map(line), '',
-      `60 pictures a second need 16.7 ms or less. Places slower than that: ${t.rows.map((q) => `${q.label} ${q.over60}`).join(', ')}.`,
-      ...(t.apart === null ? [] : [`The same place measured twice lies ${(t.apart * 100).toFixed(1)} % apart (the middle one); the second round was ${percent(t.later)} (warmth).`]),
-      ...(lost.length ? [`Starts that came to nothing: ${lost.join(', ')}.`] : []),
+      `60 pictures a second need 16.7 ms or less. Places slower than that: ${t.rows.filter((q) => q.ms).map((q) => `${q.label} ${q.over60}`).join(', ')}.`,
+      ...(t.apart === null ? [] : [`The same place measured twice lies ${(t.apart * 100).toFixed(1)} % apart (the middle one); the second round was ${Math.abs(t.later * 100).toFixed(0)} % ${t.later < 0 ? 'faster' : 'slower (warmth)'}.`]),
+      ...(lost.length ? [`Starts that came to nothing (the notes in results.json say why): ${lost.join(', ')}.`] : []),
     ].join('\n');
   }).join('\n\n');
 }
@@ -153,7 +162,7 @@ function asText(tables) {
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.md': 'text/plain; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.glb': 'model/gltf-binary', '.ktx2': 'image/ktx2', '.wasm': 'application/wasm', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.wav': 'audio/wav', '.woff': 'font/woff', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.webm': 'video/webm' };
 /** Pages, scripts and workers may load from and talk to this address and nothing else. */
 const POLICY = "default-src 'self' blob: data: 'unsafe-inline' 'unsafe-eval'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
-const FIXED = { 'Content-Security-Policy': POLICY, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
+const FIXED = { 'Content-Security-Policy': POLICY, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin' };
 function answer(res, code, type, body) {
   // (Nothing is kept by the phone, so every load fetches the same files and the seconds can be compared.)
   res.writeHead(code, { ...FIXED, 'Content-Type': type, 'Content-Length': Buffer.byteLength(body), 'Cache-Control': 'no-store' });
@@ -201,8 +210,10 @@ function sendFile(req, res, { file, size }, keep = false) {
   }
   res.writeHead(code, { ...head, 'Content-Length': Math.max(0, to - from + 1) });
   if (req.method === 'HEAD' || to < from) return void res.end();
-  fetched.files++;
-  fetched.bytes += to - from + 1;
+  if (!keep) {
+    fetched.files++;
+    fetched.bytes += to - from + 1;
+  }
   fs.createReadStream(file, { start: from, end: to }).on('error', () => res.destroy()).pipe(res);
 }
 function readBody(req, most = 4 << 20) {
@@ -242,14 +253,14 @@ async function own(req, res, name) {
   }
   if (name === 'run') {
     // The page opened again in the middle (the phone ran out of memory, or somebody reloaded it): on from there.
-    if (run && !run.ended && m.phone?.agent === run.phone.agent && Date.now() - heard < 3600e3) {
+    if (run && !run.ended && m.phone?.agent === run.phone.agent && (m.again || Date.now() - heard < 3600e3)) {
       const s = run.steps[stepFor(run)?.i];
       if (s?.state === 'running') stumble(run, s, `the page was opened again after ${s.places.length} places`);
     } else if (m.again) {
       // (Loaded again after the end, or when nothing had begun: no new run without a finger on Start.)
       return give(res, { step: null, table: run?.table ?? null });
     } else {
-      run = { started: new Date().toISOString(), ended: null, phone: m.phone, game: null, steps: rounds('own'), table: null };
+      run = { kit: kit.made, of: PLACES.length, started: new Date().toISOString(), ended: null, phone: m.phone, game: null, steps: rounds('own'), table: null };
       runs.push(run);
       console.log(`  A phone has begun: ${PLACES.length} places, ${run.steps.length} loads.`);
     }
@@ -286,6 +297,7 @@ async function own(req, res, name) {
     return give(res, {});
   }
   if (name === 'next') {
+    run.phone.film = m.film;
     if (s.state === 'running') {
       if (m.ended === 'done' && s.places.length === PLACES.length) s.state = 'done';
       else stumble(run, s, String(m.why ?? m.ended).slice(0, 300));
@@ -299,7 +311,15 @@ async function own(req, res, name) {
 }
 
 const server = http.createServer((req, res) => {
-  const at = new URL(req.url, 'http://phone').pathname;
+  let at;
+  try {
+    at = new URL(req.url, 'http://phone').pathname;
+    // Results are taken from this kit's own page only, not from another site that is open in some browser of this network.
+    const from = req.headers.origin;
+    if (from && from !== 'null' && new URL(from).host !== req.headers.host) return say(res, 403, 'Only the page of this address may ask.');
+  } catch {
+    return say(res, 400, 'Not understood.');
+  }
   if (at.startsWith('/-/')) return void own(req, res, at.slice(3)).catch((e) => { console.error(`  ${e.message}`); if (!res.headersSent) say(res, 500, e.message); });
   if (req.method !== 'GET' && req.method !== 'HEAD') return say(res, 405, 'This address only gives files.');
   if (at === '/') return answer(res, 200, TYPES['.html'], page());
@@ -343,6 +363,8 @@ server.on('listening', () => {
   const port = server.address().port;
   const [first, ...rest] = addresses();
   if (!first) fail('This computer is in no network, so a phone can\'t reach it. Join the Wi-Fi the phone is in and start again.');
+  // (A Mac that goes to sleep in the middle would leave the phone waiting. Its own tool keeps it awake for as long as this runs.)
+  if (process.platform === 'darwin') spawn('caffeinate', ['-i', '-w', String(process.pid)], { stdio: 'ignore' }).on('error', () => {});
   console.log(`\nTile Trigger, the phone test\n\n  Open this on your phone (both in the same Wi-Fi):\n\n      http://${first}:${port}\n${rest.length ? `\n  If that doesn't open, try ${rest.map((ip) => `http://${ip}:${port}`).join(' or ')}\n` : ''}\n  Tap Start there and put the phone down. Ctrl+C stops this.\n`);
 });
 process.on('SIGINT', () => {
