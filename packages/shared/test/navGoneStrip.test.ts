@@ -10,13 +10,13 @@ beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 const slab = (id: string, x: number, z: number, w: number, d: number, behaviour: 'solid' | 'crumble' | 'trapdoor', yaw = 0): MapEntity =>
   ({ id, kind: 'block', position: [x, 5, z], size: [w, 0.2, d], yaw, material: null, tint: null, behaviour, trigger: 'step', delaySeconds: 0.8, respawnSeconds: 10, health: 120 }) as MapEntity;
 
-/** Two decks 5 m up with a bridge of five planks of 1.6 m between them, the third of which goes; `round`: a second, solid bridge 14 m along. */
+/** Two decks 5 m up with a bridge of five planks of 1.6 m between them, the fourth of which goes (off the strip's middle, as Recast's strip was caught by its middle); `round`: a second, solid bridge 14 m along. */
 function bridge(behaviour: 'crumble' | 'trapdoor', round: boolean): MapDocument {
   const tiles: MapDocument['classicStructure']['tiles'] = [];
   for (let x = 0; x < 5; x++) for (let z = 0; z < 4; z++) tiles.push({ id: `y${x}_${z}`, tile: 'core.yard', x, y: z, z: 0, rotation: 0 });
   const doc = makeMap(tiles, [[2, 0, 2]]);
   doc.entities.push(slab('west', 6, 12, 8, 22, 'solid'), slab('east', 22, 12, 8, 22, 'solid'));
-  for (let i = 0; i < 5; i++) doc.entities.push(slab(`plank_${i}`, 10.8 + i * 1.6, 5, 1.6, 3, i === 2 ? behaviour : 'solid'));
+  for (let i = 0; i < 5; i++) doc.entities.push(slab(`plank_${i}`, 10.8 + i * 1.6, 5, 1.6, 3, i === 3 ? behaviour : 'solid'));
   if (round) doc.entities.push(slab('other', 14, 19, 8, 3, 'solid'));
   const r = loadMap(doc);
   if (!r.ok) throw new Error(JSON.stringify(r.issues));
@@ -30,7 +30,7 @@ const goes = (match: Match) => {
   sc.destroy([...sc.destructibles.values()][0], null);
   match.nav.setGone(sc.surfacesGone());
 };
-/** Whether a route goes over the middle plank (x 13.2 to 14.8, z 3.5 to 6.5). */
+/** Whether a route goes over the fourth plank (x 14.8 to 16.4, z 3.5 to 6.5). */
 const over = (path: Vec3[] | null) =>
   !!path?.some((c, i) => {
     const a = path[i - 1];
@@ -38,7 +38,7 @@ const over = (path: Vec3[] | null) =>
     for (let s = 0; s <= 60; s++) {
       const x = a.x + ((c.x - a.x) * s) / 60;
       const z = a.z + ((c.z - a.z) * s) / 60;
-      if (x > 13.4 && x < 14.6 && z > 3.5 && z < 6.5) return true;
+      if (x > 15 && x < 16.2 && z > 3.5 && z < 6.5) return true;
     }
     return false;
   });
