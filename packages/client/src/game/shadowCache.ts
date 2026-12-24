@@ -193,6 +193,8 @@ export class DepthCopy {
   private readonly mask: number;
   /** Where Babylon's own binding is read (null: an engine that doesn't keep it; then it is asked of GL). */
   engine: Pick<EngineInternals, '_currentFramebuffer'> | null = null;
+  /** Whether its framebuffers can be copied to and from (null: not asked yet, see `copy`). */
+  private ok: boolean | null = null;
 
   private constructor(
     private readonly gl: WebGL2RenderingContext,
@@ -239,17 +241,13 @@ export class DepthCopy {
       gl.bindTexture(target, prevTex);
     }
     const copy = new DepthCopy(gl, tex, layers, size, array, stencil);
-    if (!copy.complete()) {
-      copy.dispose();
-      return null;
-    }
     copy.engine = '_currentFramebuffer' in engine ? engine : null;
     return copy;
   }
 
   private complete(): boolean {
     const gl = this.gl;
-    const prev = gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
+    const prev = this.engine ? (this.engine._currentFramebuffer ?? null) : (gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer | null);
     let ok = true;
     for (const f of this.fbos) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, f);
@@ -259,11 +257,16 @@ export class DepthCopy {
     return ok;
   }
 
-  /** The bound shadow map layer's depth into the cache (`toCache`), or the cache's into it. */
-  copy(layer: number, toCache: boolean): void {
+  /**
+   * The bound shadow map layer's depth into the cache (`toCache`), or the cache's into it. False: this device can't copy
+   * it (nothing is cached then). That is asked at the first copy, not as the cache is made: GL answers only once the
+   * graphics process has worked off all it was given before, and a match is made while that still paints the loading
+   * screen and MapMaker's last frame, so the page stood still for it (docs/perf/2026-12-24-test-start.md).
+   */
+  copy(layer: number, toCache: boolean): boolean {
     const gl = this.gl;
     const fbo = this.fbos[layer];
-    if (!fbo) return;
+    if (!fbo || !(this.ok ??= this.complete())) return false;
     // The framebuffer bound now is the shadow map's layer, bound by Babylon, which keeps it in `_currentFramebuffer`:
     // put back from there, not asked of GL. Two getParameter reads per copy, every cascade every frame, were synchronous
     // queries (R03-DRAW; docs/perf/2026-12-21-saf-webgpu-feasibility.md), each also flushing the held drawBuffers
@@ -277,6 +280,7 @@ export class DepthCopy {
     gl.blitFramebuffer(0, 0, s, s, 0, 0, s, s, this.mask, gl.NEAREST);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, read);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, draw);
+    return true;
   }
 
   dispose(): void {
@@ -372,7 +376,7 @@ export class ShadowCache {
   private readonly states: (CascadeState | null)[];
   private frame = 0;
   private dirtyAll = true;
-  /** No depth copy (it couldn't be made again after a lost context): every layer draws its static casters each frame. */
+  /** No depth copy (this device can't, or it couldn't be made again after a lost context): every layer draws its static casters each frame. */
   private off = false;
   /** Static draws this run (the perf probe): how many layer redraws, of how many layer renders. */
   readonly stats = { redraws: 0, renders: 0, turns: 0, missed: 0 };
@@ -478,15 +482,16 @@ export class ShadowCache {
   /**
    * A lost WebGL context came back (Atmosphere): the cached depth copy's texture and framebuffers were the old
    * context's (binding them failed: "object does not belong to this context"), so it is made again on the shadow
-   * map's rebuilt depth, and every layer draws its static casters again. Left off (static casters drawn every frame)
-   * when it can't be made.
+   * map's rebuilt depth, and every layer draws its static casters again. Off (static casters drawn every frame) only
+   * when it can't be made now: a lost context answers "no" to everything, so a first copy asked in the frames before
+   * the loss was noticed says nothing about the device.
    */
   restored(): void {
     const map = this.gen.getShadowMap();
     const rt = map?.renderTarget as unknown as RenderTargetInternals | null;
     const depth = map && rt ? DepthCopy.create(this.scene.getEngine() as unknown as EngineInternals, rt, this.layers, map.getSize().width) : null;
     if (depth) this.depth = depth;
-    else this.off = true;
+    this.off = !depth;
     this.dirtyAll = true;
   }
 
@@ -498,6 +503,12 @@ export class ShadowCache {
   /** Medium graphics: the box moved this frame (its static casters are drawn again). */
   moved(): void {
     this.dirtyAll = true;
+  }
+
+  /** The layer's static casters are drawn: their depth into the cache. */
+  private keep(layer: number): void {
+    if (!this.depth.copy(layer, true)) this.off = true;
+    this.copied[layer] = true;
   }
 
   private install(): void {
@@ -547,8 +558,7 @@ export class ShadowCache {
         this.dirtyAll = true;
         this.stats.missed++;
       }
-      this.depth.copy(L, true);
-      this.copied[L] = true;
+      this.keep(L);
       render(d[0]!, d[1]!, d[2]!, d[3]!);
       for (const l of [...s, ...d]) {
         l.data.length = 0;
@@ -558,10 +568,7 @@ export class ShadowCache {
     // A redrawn layer that had nothing to draw at all: its (empty) depth is still the cache's.
     const after = map.onAfterRenderObservable.add(() => {
       const L = this.layer;
-      if (this.redraw[L] && !this.copied[L]) {
-        this.depth.copy(L, true);
-        this.copied[L] = true;
-      }
+      if (this.redraw[L] && !this.copied[L]) this.keep(L);
     });
     this.disposers.push(() => {
       map.onBeforeBindObservable.remove(bind);

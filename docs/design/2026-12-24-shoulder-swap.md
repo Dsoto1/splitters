@@ -49,3 +49,58 @@ three settings. `frontend/frontEnd.ts`: the three rows in Options, Controls (lan
 - Without `sh` in the welcome the camera stays right.
 
 Pictures: right, left, both at a corner; two and four players.
+
+## Built (19:25 UTC, `wip/shoulder-swap` f955334ae)
+
+18 unit tests and `splitscreen9` pass (193 s: player 2 swaps with L3 while LT aims, player 1 with J, each view and the host's aim on
+its own side). Core-feel read the camera and aim: no change asked. A phone has no way into third person, so no button for the swap.
+A welcome alone (a reconnect in the same session) leaves the side; the next match starts on each player's own.
+Pictures: [one player](shoulder-swap/one.jpg), [two and four](shoulder-swap/two-four.jpg).
+
+## Beside a wall (THIRD-PERSON-WALL, `wip/shoulder-swap` e7b61e24a, 2e48da564, 8c8692a55)
+
+Before and after at 0.4, 0.5 and 0.7 m from a wall and turned towards it, 1280 x 720: [right shoulder](shoulder-swap/wall-right.jpg),
+[left](shoulder-swap/wall-left.jpg). Before, trees show through the wall in all eight; after, in none.
+
+- **The camera** comes in along its own line until a flat box as wide and high as the picture's near edge has room where it stands. In
+  the open, and beside a post it only passes, every number is today's. At 0.4 m, the closest a player can stand, it is 1.5 m back (1.8
+  before), at 0.7 m 3.0 to 3.1 as before. Your own body is drawn down to 1.0 m from the camera (was 1.6; at 0.7 m it filled the view).
+- **The near edge** is today's 10 cm where a box twice as big has room, 5 cm (nearer on screens wider than 21:9) only close beside
+  something. That is the page's own; camera and aim don't change with it.
+- **Why not 5 cm everywhere:** the same frame drawn with both edges, camera moved 3 cm a step, dots of 1280 x 720 that differ by more
+  than 5 %. St. Jasper's from the west field, Low: 60 to 262 at eye height, 353 to 532 from 30 m up, among them the church's big window.
+  Down its north street, 370 m of painted road: 24 to 349 on High, 30 to 137 on Low, windows, corners and leaves, no road paint in the frames
+  looked at. Crossroads: 2 to 57 on Low; High wasn't still enough to judge (up to 51,735 dots between two frames of the same edge),
+  and no road paint is in that view. From step to step both edges change alike. So beside a wall some far windows can still differ.
+- **Not covered:** a strong blast's shake moves the picture up to 6 cm for a moment, which can still pass a wall or ceiling. Software
+  renderer only.
+- **Checks:** 57 unit tests, `splitscreen9` (199 s) and `handoff` (106 s) whole.
+
+## A change of host (HOST-CHANGE-VIEW, 1e88cca57)
+
+Third person and the shoulder go along to the new session; `handoff` fails without it and passes with it, for the new host and the
+friend. A reconnect goes the same way in the code; no browser check covers it.
+
+### Found on the way
+
+Numbers 1 and 4 are repaired above.
+
+
+1. **THIRD-PERSON-WALL (on main today, right side; the swap makes it possible on the left too): beside a wall the camera sees through
+   it.** [Picture, right half](shoulder-swap/wall.jpg). The pull-in stops 0.25 m short of the wall along its own slanting line; looking
+   along a wall that leaves 5 cm across, and the picture starts 10 cm in front of the camera. Worked out with `thirdPersonCamera`
+   against a flat wall, at 60 and 75 degrees of view and 16:9: every distance tried from 0.35 to 0.7 m from the eye to the wall sees
+   through, 0.8 m doesn't.
+   Advice: keep the gap across the wall, not along the line (`thirdPerson.ts`, so host and page together; it moves the aim point's
+   camera by a few centimetres beside walls). The other way, a nearer near edge in third person only (page only, aim untouched), costs
+   depth precision far away and still leaves 5 cm.
+2. **The slide past a thin post jumps** ([picture](shoulder-swap/post.jpg), the middle one is the moment the post is behind). Camera
+   distance: post 0.3 m wide, 1 m behind: 3.07, then 0.62 m for seven ticks (117 ms), then 3.07; 0.15 m wide, 1 m behind: 0.68 m for
+   three ticks; 0.3 m wide, 2 m behind: 1.62 m for three ticks. Host and page agree throughout. Not tuned.
+3. **Bodies don't pull the camera in**, on main as here: one standing where the camera goes fills the view.
+4. **HOST-CHANGE-VIEW (on main too):** a change of host in the middle of a match opens a new session on the page, which puts the player
+   back in first person and on their saved shoulder.
+5. **SKY-OVER-GROUND (not from the swap): on Iron Compound large triangles of sky cover the ground, a building and a car**, also in
+   first person on a build without the swap ([picture](shoulder-swap/sky.jpg)). Near (37.5, 13) looking along yaw 45 degrees. Hiding
+   meshes one half at a time leads to `backdrop_sky`; the near edge makes no difference. Seen only on this container's software
+   renderer: a look on a real graphics card comes first. It is also in the post's pictures.

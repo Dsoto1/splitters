@@ -196,6 +196,7 @@ const DEBRIS_MAX = 160;
 /** How fast a vehicle's drawn turret and barrel follow their gunner's aim (rad/s; View.turnTurret). */
 const TURRET_TURN = 2.5;
 import { MapStyler } from '../mapMeshes.ts';
+import { breakableApart } from '../levelDrawing.ts';
 import { buildRoadMeshes } from '../roadMeshes.ts';
 import { FloorsOverWalks } from '../underFloors.ts';
 import { ModelLibrary } from '../content/models.ts';
@@ -2237,7 +2238,7 @@ export class GameView {
     styler.terrainBlend = loadGraphicsQuality() !== 'low';
     // Breakable walls (shared sim/breakWalls.ts) are drawn apart, so they can go (breakWallVisuals.ts).
     const walls = cachedWallSections(doc, boxes);
-    styler.build(doc, boxes, 'map', walls.length ? (b) => b.breakWall !== undefined : undefined);
+    styler.build(doc, boxes, 'map', breakableApart(walls));
     this.breakWalls?.dispose();
     this.breakWalls = null;
     if (walls.length) {

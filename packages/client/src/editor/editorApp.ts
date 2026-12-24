@@ -33,7 +33,6 @@ import {
   isTeamMode,
   levelName,
   loadMap,
-  handPackedFaces,
   mapAsPlayed,
   mapTeams,
   mirroredWords,
@@ -147,6 +146,7 @@ import { EditorTour } from './tour.ts';
 import type { PrebuiltNav } from '@tiletrigger/shared/match';
 import { keyFor } from '../game/keyBindings.ts';
 import { perfOn } from '../game/perfSwitches.ts';
+import { handLevel } from '../levelDrawing.ts';
 
 /** A level's name as the map counts it (renderLevels names the levels of a structure edited in place from its datum). */
 const baseLevelName = levelName;
@@ -1360,9 +1360,8 @@ export class EditorApp {
     const nav = perfOn('navhandoff') ? this.checks.prebuilt : null;
     // The navigation check stops while the Test builds its own navmesh and loads (back in MapMaker it runs again).
     this.checks.pause();
-    // The faces the check's worker worked out for this very map: the match draws from them (facesUpdate.ts).
-    const faces = this.checks.faces;
-    handPackedFaces(faces?.print ?? 0, faces && faces.doc === this.doc ? faces.data : null);
+    // The level the check's worker drew of this very map: the match takes it (levelDrawing.ts).
+    handLevel(this.checks.level?.doc === this.doc ? this.checks.level : null);
     this.host.startTest({ map: played, botFill: fill, difficulty, ...(startAt ? { startAt } : {}), nav });
   }
 

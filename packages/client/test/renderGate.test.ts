@@ -9,7 +9,7 @@ import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import '@babylonjs/core/Materials/standardMaterial';
 import { Scene } from '@babylonjs/core/scene';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ACTIVE_MS, AWAY_FPS, IDLE_FPS, RenderGate, frameKind, sameSignature } from '../src/editor/renderGate.ts';
+import { ACTIVE_MS, AWAY_FPS, GIVE_UP_MS, IDLE_FPS, REST_MAX_MS, REST_SHARE, RenderGate, frameKind, sameSignature } from '../src/editor/renderGate.ts';
 
 describe('frameKind', () => {
   it('draws every frame while active, then at the rest rate', () => {
@@ -93,5 +93,97 @@ describe('RenderGate', () => {
     now += 16;
     expect(gate.frame(now, true, [1])).toBe(true);
     gate.dispose();
+  });
+});
+
+describe('MapMaker and a slow graphics card', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  /**
+   * MapMaker in front of a card that needs `ms` for a picture and works them off one after the other. `rest` and `busy` go
+   * on for that long (ms) at 60 frames a second (the browser gives none while two pictures wait) and tell the pictures
+   * asked for: when, and how many the card still had. `tells`: its fences are answered.
+   */
+  const card = (ms: number, tells = true) => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    scene.activeCamera = new FreeCamera('c', new Vector3(0, 5, -10), scene);
+    vi.spyOn(scene, 'isReady').mockReturnValue(false);
+    let now = 1000;
+    let free = 0;
+    const waiting: number[] = [];
+    Object.assign(engine, {
+      _gl: {
+        SYNC_GPU_COMMANDS_COMPLETE: 1,
+        TIMEOUT_EXPIRED: 2,
+        isContextLost: () => false,
+        flush: () => {},
+        deleteSync: () => {},
+        fenceSync: () => {
+          free = Math.max(free, now) + ms;
+          waiting.push(free);
+          return { done: free };
+        },
+        clientWaitSync: (f: { done: number }) => (!tells || now < f.done ? 2 : 3),
+      },
+    });
+    const gate = new RenderGate(scene, null);
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const run = (forMs: number, busy: boolean) => {
+      const asked: { at: number; ahead: number }[] = [];
+      for (const end = now + forMs; now < end; now += 16) {
+        const ahead = waiting.filter((d) => d > now).length;
+        if (ahead >= 2 || !gate.frame(now, busy, [0])) continue;
+        asked.push({ at: now, ahead });
+        gate.drawn();
+      }
+      return asked;
+    };
+    return { rest: (forMs: number) => run(forMs, false), busy: (forMs: number) => run(forMs, true), pause: (forMs: number) => void (now += forMs) };
+  };
+  const most = (asked: { ahead: number }[]): number => Math.max(...asked.map((a) => a.ahead));
+  const gaps = (asked: { at: number }[]): number[] => asked.slice(1).map((a, i) => a.at - asked[i]!.at);
+
+  it('at rest leaves it free half of the time, and never has it draw two pictures behind each other', () => {
+    const view = card(300);
+    view.busy(3000);
+    view.rest(4000);
+    const asked = view.rest(12000);
+    expect(most(asked)).toBe(0);
+    expect(Math.min(...gaps(asked))).toBeGreaterThanOrEqual(300 * REST_SHARE - 4);
+    // Still a picture now and then: what changes without telling shows.
+    expect(Math.max(...gaps(asked))).toBeLessThanOrEqual(REST_MAX_MS + 16);
+  });
+
+  it('while something changes it gets the next picture as soon as the last is done', () => {
+    const view = card(300);
+    view.busy(3000);
+    const asked = view.busy(6000);
+    expect(most(asked)).toBe(0);
+    expect(asked.length).toBeGreaterThan(17);
+  });
+
+  it('a quick card is kept as busy as before', () => {
+    const view = card(25);
+    view.busy(1000);
+    // (64 pictures of 25 ms are 1.6 s: the card never waits.)
+    expect(view.busy(1600).length).toBeGreaterThanOrEqual(62);
+    view.rest(ACTIVE_MS + 200);
+    expect(view.rest(2000).length).toBeGreaterThanOrEqual(2 * IDLE_FPS - 6);
+  });
+
+  it('one late look (the page was busy itself) makes no slow card', () => {
+    const view = card(10);
+    view.rest(2000);
+    view.pause(1200);
+    expect(gaps(view.rest(2000)).every((g) => g < 200)).toBe(true);
+  });
+
+  it('a card that never says it is done holds nothing back for good', () => {
+    const view = card(10, false);
+    view.busy(100);
+    const asked = view.rest(4 * GIVE_UP_MS);
+    expect(asked.length).toBeGreaterThanOrEqual(3);
+    expect(Math.max(...gaps(asked))).toBeLessThanOrEqual(GIVE_UP_MS + 100);
   });
 });
