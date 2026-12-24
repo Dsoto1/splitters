@@ -16,7 +16,7 @@ A list only; nothing is changed. Measured on main adf661a1f with `2026-12-24-dar
 | mounted gun, rocket turret | 24 | 54 | **0**, sticks | **0**, bounces off |
 | sentry, arc sentry | 24 | 54 | **0**, sticks | **0**, bounces off |
 
-- **The thrown Spear is the eighth:** also 0 on all of them (it sticks in the surface).
+- **The thrown Spear is the eighth:** also 0 on all of them (thrown in the same script; it sticks in the surface).
 - **By reading, not tried:** Fort Wars pieces, a planted shield and wall sections go through the same line, so 0 as well.
   Breakable glass and mines are asked before it, so these rounds do break and set them off.
 - **Why:** `Match.stepProjectiles` sends a round that sticks or bounces on its way before the line that deals damage to what it struck.
