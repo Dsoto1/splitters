@@ -3379,6 +3379,9 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 /* Rounds: loaded, reserve, grenades and the second trigger's on one row; the gun's name and its modes as it changes. */
 #hud.hud-compact #ammo { right: 10px; bottom: 12px; padding: 4px 17px 4px 9px; display: grid; grid-template-columns: 1fr auto; justify-items: end; align-items: baseline; }
 #hud.hud-compact #ammo > :is(#weapon-name, #fire-mode, #plant-hint, #shield-wear), #hud.hud-compact #ammo.named > #ammo-alt { grid-column: 1 / -1; white-space: nowrap; }
+/* (A controller's "LT + D-pad down" is long: in a small view the line breaks before it reaches the health box, 177 px wide.) */
+#hud.hud-compact #ammo.named { box-sizing: border-box; max-width: calc(100% - 195px); }
+#hud.hud-compact #ammo.named > #ammo-alt { white-space: normal; text-align: right; text-wrap: balance; }
 #hud.hud-compact #ammo:not(.named) #ammo-alt[data-left]:not([data-left='']) { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--line); line-height: 18px; }
 #hud.hud-compact #ammo:has(#weapon-name:empty) { display: none; }
 #hud.hud-compact #ammo-count { font-size: 28px; }
