@@ -26979,10 +26979,21 @@ async function splitscreen8Flow(browser) {
   // Their gun: from their own hands (no place in the world, said from where they stand), and the match's word of the
   // same shots is not played again out in the world. Their rounds strike the enemy in front of them: the hit marker's
   // sound is theirs too.
+  // (The gun may fire once a pull, and the enemy walks about: an enemy is put back in front of them and the trigger
+  // pulled again, until a round strikes. One pull held for 30 s missed once in a while on a slow machine.)
   let from = await mark();
-  await page.evaluate(() => (window.__autoInput1 = { buttons: 2 }));
-  const struck = await page.waitForFunction(([from, who]) => window.__heard.slice(from).some((h) => h.id.startsWith('ui.hit') && h.by === who), [from, second], { timeout: T(30000) }).then(() => true, () => false);
-  await page.evaluate(() => (window.__autoInput1 = { buttons: 0 }));
+  let struck = false;
+  for (const until = Date.now() + T(30000); !struck && Date.now() < until; ) {
+    const tick = await sim(page, (m, me, [foes, at]) => {
+      const foe = m.combatants().find((c) => c.kind === 'bot' && c.alive && foes.includes(c.slot));
+      if (foe) foe.move = { pos: { x: at[0] - 6, y: at[1], z: at[2] }, velY: 0, grounded: false };
+      return m.tick;
+    }, [foes, place.at]);
+    await simWait(page, (m, me, t) => m.tick > t + 5, tick, T(5000));
+    await page.evaluate(() => (window.__autoInput1 = { buttons: 2 }));
+    struck = await page.waitForFunction(([from, who]) => window.__heard.slice(from).some((h) => h.id.startsWith('ui.hit') && h.by === who), [from, second], { timeout: T(1500) }).then(() => true, () => false);
+    await page.evaluate(() => (window.__autoInput1 = { buttons: 0 }));
+  }
   // (The match's word of their last rounds comes a moment after the trigger is let go.)
   await simWait(page, (m, me, who) => m.tick - (m.lastShot.get(who) ?? 0) > 20, second, T(10000));
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
