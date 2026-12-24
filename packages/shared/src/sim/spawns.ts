@@ -13,6 +13,8 @@ import { rouletteOn, type MatchRules } from './rules.ts';
 export interface SpawnSpot {
   pos: Vec3;
   yaw: number;
+  /** Where whoever starts here looks, when that isn't `yaw`: a start that looks at a wall (sim/spawnFacing.ts). */
+  facing?: number;
   team: string | null;
   /** Made up for this match from the navmesh (never written to the map). */
   generated?: true;
