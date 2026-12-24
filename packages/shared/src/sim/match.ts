@@ -127,7 +127,7 @@ import { wishOf } from './barrels.ts';
 import { liftLinks } from './movers.ts';
 import { MatchAwards } from './awards.ts';
 import { MATCH_PLAY } from '../content/matchPlay.generated.ts';
-import { openFacing } from './spawnFacing.ts';
+import { looksAtWall, openFacing, type FacingRay } from './spawnFacing.ts';
 import { IMPROMPTU_MIN_PLAYERS, SPAWN_DEATHS_KEPT, SpawnSides, leaderSpotSafe, spawnProtection, WAVE_MIN_PLAYERS, centroid, generateSpawns, otherSpawns, pickSpawn, spawnShortfall, spawnTaken, SPAWN_TAKEN, spawnsPerTick, type SpawnChoice, type SpawnDeath, type SpawnSpot } from './spawns.ts';
 import { applyPortals, portalCarry, portalSegment } from './portals.ts';
 import { Encounters } from './encounters.ts';
@@ -1224,13 +1224,9 @@ export class Match {
     this.rng = createRng(seed);
     this.spawnPoints = map.entities
       .filter((e) => e.kind === 'spawn')
-      .map((e) => {
-        const pos = { x: e.position[0], y: e.position[1], z: e.position[2] };
-        // (Whoever starts at one that looks at a wall faces the nearest open direction: sim/spawnFacing.ts. The start's
-        // own yaw stays what it is chosen and shared by: besideSpot.)
-        const facing = openFacing(pos, e.yaw, (o, d, max) => this.physics.raycastWorld(o, d, max));
-        return { pos, yaw: e.yaw, ...(facing !== e.yaw ? { facing } : {}), team: e.faction };
-      });
+      .map((e) => ({ pos: { x: e.position[0], y: e.position[1], z: e.position[2] }, yaw: e.yaw, team: e.faction }));
+    const solid: FacingRay = (o, d, max) => this.physics.raycastWorld(o, d, max);
+    const walled = this.spawnPoints.filter((sp) => looksAtWall(sp.pos, sp.yaw, solid));
     this.pickups = [];
     for (const e of map.entities) {
       if (e.kind !== 'pickup') continue;
@@ -1341,6 +1337,12 @@ export class Match {
       },
       emit: (ev) => this.pendingEvents.push(ev),
     });
+    // Whoever starts at one that looks at a wall faces the nearest open direction (sim/spawnFacing.ts), now that doors and
+    // what can be broken stand too. The start's own yaw stays what it is chosen and shared by (besideSpot).
+    for (const sp of walled) {
+      const facing = openFacing(sp.pos, sp.yaw, solid);
+      if (facing !== sp.yaw) sp.facing = facing;
+    }
     // Doors and walls that block paths, and lift rides, as navmesh flags: a bot's route can keep out of the ones shut
     // to it, and off a lift it's tired of waiting for (a lean match's when it makes its navmesh: makeNav).
     if (this.navNow) this.markNav(this.navNow);
