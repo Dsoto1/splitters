@@ -1722,7 +1722,7 @@ describe("a three-floor hall's end wall: the stair bays' End front (St. Jasper's
   });
 
   // A turn each, one after the other (each piece as it comes, and each first-floor door, are walked in all four above).
-  for (const [id, fronts, doors] of [[BAY, FRONTS, DOORS], [ROOF, ['solid', 'paired'], ['none', 'end']]] as const) {
+  for (const [id, fronts, doors] of [[BAY, FRONTS, DOORS], [ROOF, ['arched', 'solid', 'paired'], ['none', 'end']]] as const) {
     it(`${id}: every front with every first-floor door builds; bots go from the lawn to the top; every flight still climbs`, { timeout: 120_000 }, () => {
       // Every choice there is (the roof bay's windows are how it comes).
       expect(choicesOf(id, 'front').filter((c) => id === BAY || c !== 'windows')).toEqual(fronts);
@@ -1800,3 +1800,22 @@ describe("the Basement Stair Bay's End (St. Jasper's: the chapel's east end, a w
 function to(nav: NavWorld, a: P3, b: P3, what: string, far = 1.2): void {
   expect(miss(nav, v(a), v(b)), what).toBeLessThan(far);
 }
+
+describe('the clock towers: a plinth only where there is wall', () => {
+  it.each([['setpiece.clock_tower', 'court'], ['setpiece.clock_tower', 'floors'], ['setpiece.clock_tower_forward', '']])('%s %s: no stone of it reaches into the doorway', (piece, stair) => {
+    const map = mapOf([{ id: 'tower', piece, x: 0, y: 0, z: 0, rotation: 0, mirror: false, pack: 'collegiate', overrides: stair ? { options: { stair } } : {} }]);
+    const solids = buildMapGeometry(map).filter((b) => b.sourceId?.startsWith('sp_tower'));
+    const plinth = buildMapDecor(map).filter((b) => b.min[1] > -0.01 && b.min[1] < 0.01 && Math.abs(b.max[1] - 0.6) < 0.01);
+    expect(plinth.length).toBeGreaterThanOrEqual(5);
+    const middle = [0, 2].map((k) => (Math.min(...plinth.map((b) => b.min[k]!)) + Math.max(...plinth.map((b) => b.max[k]!))) / 2);
+    for (const p of plinth) {
+      const [along, across] = p.max[0] - p.min[0] > p.max[2] - p.min[2] ? [0, 2] : [2, 0];
+      const face = (p.min[across]! + p.max[across]!) / 2;
+      const behind = face + 0.25 * Math.sign(middle[across / 2]! - face);
+      for (let u = p.min[along]! + 0.15; u < p.max[along]! - 0.1; u += 0.05) {
+        const at = along === 0 ? [u, 0.3, behind] : [behind, 0.3, u];
+        expect(solids.some((b) => [0, 1, 2].every((k) => b.min[k]! <= at[k]! && b.max[k]! >= at[k]!)), `${piece} ${stair}: wall behind the plinth at ${at.map((v) => v.toFixed(2)).join(', ')}`).toBe(true);
+      }
+    }
+  });
+});
