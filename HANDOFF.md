@@ -5,6 +5,13 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Split-screen session, state and claim (11:10 UTC 12-24)
+- **HUD-THREE, `wip/hud-three` 9bf3ebcf3** (main 701ce6567 merged in; the lead's four points of 05:54 done; `splitscreen2`, `4`, `11`, `12` pass on it): docs/design/2026-12-24-hud-three.md. Main ff4c4b8e1 (Match Setup) is merged in here, dd0d82427, without a conflict; its flows run again before it is pushed.
+- **Claim: `wip/fix-touch-powerups` 083e60e6c** (from main adf661a1f; main not merged in yet). Three finished fixes: the streak and power-ups beside the move pad on touch; solo's HUD without overlaps down to 640 x 360; the fire mode's key only for a player who has one. Files: `style.css` (one block in the touch part), `game/hud.ts` (`setFireMode`, `setPlantHint`, `keyOf`, `trimFeed`), `game/feedLimit.ts`, `game/keyBindings.ts` (`ownKey`), one line of `game/seatPlayer.ts`, `e2e/run.mjs` (`mobile`, `offline`), their unit tests, docs/CONTROLS.md, CHANGELOG. Pictures: docs/design/hud-small/ (`touch.jpg`, `small-window.jpg`; left before, right after).
+- **Passing on it:** `mobile` (401 s) and `offline` (267 s), 18 unit tests, types. The new check in `mobile` failed at every size on the code before. The one in `offline` has not been run on the code before; the overlaps it looks for are measured by a separate script and are in the pictures.
+- **For the owner, no hurry:** a controller has no button for the fire mode. Hold R3 is free (docs/CONTROLS.md); nothing is built.
+- **Blockers: none of ours.** No check run asked for; both wait for the lead's turn after the gameplay round. No helpers are running.
+
 ## Ended (on main since 01:09 UTC 12-24, 9f8429ea40). Claim (2026-12-24 00:16 UTC, lane B's lead): the vote test's hold on the clock and the shelf moment's comparison (tests only)
 - Branch `wip/fix-vote-hold` 125754177, on the kit's red check commit 10b693b0f. Files: `e2e/run.mjs` (`holdPause`, new, `endWithVote`, `winnerOnBoard`, `cardAboveVote`, `intermissionvoteFlow`; `stillDiff` and `shelfFade`), docs/FLAKES.md, two sentences of docs/LOOK.md. No game code, no limit changed. Lands with the chapel's seven pieces.
 
