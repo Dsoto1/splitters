@@ -21500,7 +21500,8 @@ async function frameStrip(frames, every = 4, cols = 5) {
  * night, pickups' floor glows coming up, a portal's swirl and a jump pad's lift coming up, status auras coming up on three bots, the alarm light. With the setting
  * on each moment must stay under the thresholds; the same moments with it off are measured and reported as numbers
  * only. Frame strips (every 4th frame) and the numbers go to e2e-artifacts/ (flashing-<moment>-<on|off>.png,
- * flashing-night-<first moment>.json). E2E_FLASH_MOMENTS=arc,blast records just those (in their flows).
+ * flashing-night-<first moment>.json). E2E_FLASH_MOMENTS=arc,blast records just those; a flow that has none of them
+ * fails (askedMoments).
  *
  * Then a second scene by day (FLASHING_DAY: flashing-day-<first moment>.json), for the bright moments daylight makes: sprinting out
  * of a lit tunnel into the day, turning round and sprinting back in; the hit camera kick on the tunnel's daylight edge.
@@ -21557,16 +21558,32 @@ function stillDiff(a, b, rects, tol = 10) {
 }
 
 const flashingFlow = (part) => async (browser) => {
+  const only = askedMoments(part, process.env.E2E_FLASH_MOMENTS);
   const { night, day, dayNoUbo, dayHigh, fall, splitNight, splitDay, quadNight } = FLASHING_PARTS[part];
-  if (splitNight) await flashingScene(browser, null, splitNight, { seats: 2 });
-  if (splitDay) await flashingScene(browser, FLASHING_DAY, splitDay, { seats: 2 });
-  if (quadNight) await flashingScene(browser, null, quadNight, { seats: 4 });
-  if (night) await flashingScene(browser, null, night);
-  if (day) await flashingScene(browser, FLASHING_DAY, day);
-  if (dayNoUbo) await flashingScene(browser, FLASHING_DAY, dayNoUbo, { noUbo: true });
-  if (dayHigh) await flashingScene(browser, FLASHING_DAY, dayHigh, { quality: 'high' });
-  if (fall) await flashingScene(browser, FLASHING_FALL, fall, { quality: 'high' });
+  if (splitNight) await flashingScene(browser, null, splitNight, { only, seats: 2 });
+  if (splitDay) await flashingScene(browser, FLASHING_DAY, splitDay, { only, seats: 2 });
+  if (quadNight) await flashingScene(browser, null, quadNight, { only, seats: 4 });
+  if (night) await flashingScene(browser, null, night, { only });
+  if (day) await flashingScene(browser, FLASHING_DAY, day, { only });
+  if (dayNoUbo) await flashingScene(browser, FLASHING_DAY, dayNoUbo, { only, noUbo: true });
+  if (dayHigh) await flashingScene(browser, FLASHING_DAY, dayHigh, { only, quality: 'high' });
+  if (fall) await flashingScene(browser, FLASHING_FALL, fall, { only, quality: 'high' });
 };
+
+/**
+ * The moments a run by hand asks flow `part` for (`list`: E2E_FLASH_MOMENTS, names with commas), or null for all of its
+ * own: not set, or no name in it. A name the flicker check doesn't have, or a list with none of this flow's moments, is
+ * an error: the flow made no scene, measured nothing and passed in three seconds (FLASH-EMPTY-PASS, 2026-12-24).
+ */
+function askedMoments(part, list) {
+  const asked = (list ?? '').split(',').map((name) => name.trim()).filter(Boolean);
+  if (!asked.length) return null;
+  const flowsOf = (name) => Object.keys(FLASHING_PARTS).filter((flow) => Object.values(FLASHING_PARTS[flow]).some((names) => names.includes(name)));
+  const unknown = asked.filter((name) => !flowsOf(name).length);
+  if (unknown.length) throw new Error(`E2E_FLASH_MOMENTS: no moment of the flicker check is called ${unknown.join(', ')}`);
+  if (!asked.some((name) => flowsOf(name).includes(part))) throw new Error(`E2E_FLASH_MOMENTS: ${part} has none of the moments asked for, it would measure nothing (${asked.map((name) => `${name}: ${flowsOf(name).join(', ')}`).join('; ')})`);
+  return asked;
+}
 
 /**
  * The flicker check's waterfall scene (map/rivers.ts falls; waterVisuals.ts FALLS): a terrain 96 m square under the
@@ -22559,15 +22576,14 @@ async function lootRingContrast(page, step, ids) {
 }
 
 /** A scene (the night scene, or `scene`) made and the moments of it `names` lists played. */
-async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, quality = null } = {}) {
+async function flashingScene(browser, scene, names, { only = null, noUbo = false, seats = 1, quality = null } = {}) {
   // (`seats`: split screen, that many players on the page (docs/SPLIT_SCREEN.md, "Reduce flashing"): the second stands
   // beside you, looks where you look, holds what you hold and fires when you do, and the whole picture is measured.)
   const split = seats > 1;
   const FPS = 30;
   const [W, H] = [160, 90];
   const RECORD = 2 * FPS;
-  const only = process.env.E2E_FLASH_MOMENTS?.split(',').filter(Boolean);
-  // (A scene none of whose moments are asked for is not made.)
+  // (`only`: the moments asked for by hand, askedMoments. A scene none of whose moments are asked for is not made.)
   if (only && !names.some((name) => only.includes(name))) return;
   // (`noUbo`: a Mac Chrome user agent, so Babylon turns uniform buffers off as on a Mac: groundWithoutUboFlow's.)
   const ctx = await browser.newContext({ viewport: { width: 480, height: 270 }, deviceScaleFactor: 1, ...(noUbo || process.env.E2E_FLASH_NOUBO ? { userAgent: MAC_CHROME_UA } : {}) });
@@ -34386,6 +34402,7 @@ try {
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
   if (drift.length) throw new Error(`flows missing from e2e/flowMap.mjs FLOWS or from run.mjs: ${drift.join(', ')}`);
   let only = process.env.E2E_ONLY?.split(',').filter(Boolean);
+  if (only && !only.length) throw new Error('E2E_ONLY is set but names no flow: nothing would run (leave it out for every flow)');
   if (!only && process.env.E2E_SHARD) {
     const [i, n] = process.env.E2E_SHARD.split('/').map(Number);
     const shard = assignShards(FLOWS, loadTimings(), n, FLOWS)[i - 1];
