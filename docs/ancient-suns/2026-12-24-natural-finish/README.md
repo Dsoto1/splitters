@@ -28,3 +28,21 @@ No error on the page at any point. No vote on the next map came up between the m
 **Not shown here:** a person's own win; a match that ends by the clock (15 minutes); a signed-in account (its save has tests of its own:
 docs/SAVE_INTEGRITY.md); two players, a real controller, a real graphics card. The scoreboard's own picture came too late each time, the
 card already lay over it, so its numbers were read from the page.
+
+## Once more on the landed page (24 December 2026, 19:04 to 19:36 UTC)
+
+The run above was on a build from before the last changes to Options and the controls. The same script on the page as it is on main since
+18:46 UTC (be39cc53d; main a704714fa has the same code), under the same conditions, bots of the winning side unhurt again, my own player
+standing still, every match ended by its own 150 points:
+
+| Step | Scoreboard | Card and save |
+|---|---|---|
+| 1. Lost, after 10.5 min | Response 4, Hijackers 150; the kills add up to 4 and 150 | "Mission lost", 4 and 150; "Nothing new this match"; Play again in focus; 1 match, 0 wins |
+| 2. Play again: won, after 7.8 min | 150 and 2; the kills add up to 150 and 2 | "Mission won", 150 and 2; Pvt. Hank Dowling; Back to Story in focus; 2 matches, 1 win |
+| 3. Back to Story | | Runway Nine won, Midnight Keel next and in focus, Cormorant Isle locked |
+| 4. Won a second time, after 7.8 min | 150 and 0; the kills add up to 150 and 0 | "Mission won", 150 and 0; "Nothing new this match"; 3 matches, 2 wins, the character still once |
+| 5. The browser closed and opened again | | the same save and sector |
+| 6. Launch on Midnight Keel | it starts, Deathmatch, as a Story match | |
+
+No error on the page. Pictures: [sheet-landed.jpg](sheet-landed.jpg) (lost, won, the sector, won again); every number:
+[rows-landed.json](rows-landed.json). What is "not shown here" above still isn't.
