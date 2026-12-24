@@ -17,9 +17,27 @@ A list only; nothing is changed. Measured on main adf661a1f with `2026-12-24-dar
 | sentry, arc sentry | 24 | 54 | **0**, sticks | **0**, bounces off |
 
 - **The thrown Spear is the eighth:** also 0 on all of them (thrown in the same script; it sticks in the surface).
-- **By reading, not tried:** Fort Wars pieces, a planted shield and wall sections go through the same line, so 0 as well.
+- **By reading, not tried:** wall sections go through the same line, so 0 as well.
   Breakable glass and mines are asked before it, so these rounds do break and set them off.
 - **Why:** `Match.stepProjectiles` sends a round that sticks or bounces on its way before the line that deals damage to what it struck.
+
+## A planted shield, Fort Wars pieces, and glancing hits
+GPT asked for these; `2026-12-24-darts-strike-2.mts <worktree>`, from 6 m. The angle is off square: 0° is straight at it, 75°
+nearly along it. The seven guns and the thrown Spear dealt **0 in every row**, and each was seen to stick or bounce there.
+
+| damage taken by | angles tried | Pistol | Stormvolt | the seven, and the Spear |
+|---|---|---|---|---|
+| planted shield | 0, 45, 75° | 24 | 54 | **0** |
+| sandbags, barrier foam | 45, 75° | 24 | 54 | **0** |
+| breakable slab, 0.3 m thick | 0, 45, 75° | 9.6 | 54 | **0** |
+| fort wall (wood) | 0, 45, 75° | 12 | 27 | **0** |
+| fort block, plank (wood) | 0° | 12 | 27 | **0** |
+| fort sandbags | 0° | 7.2 | 16.2 | **0** |
+| fort metal wall, crate (metal) | 0° | 3.6 | 8.1 | **0** |
+
+- **The angle makes no difference** to any gun here: not to the bullets and bolts, which do damage, and not to the eight.
+- **Fort pieces have scales of their own** by what they are made of (wood 0.5, bags 0.3, metal 0.15 of a pistol's bullet, and the
+  same for the Stormvolt's bolt). Damage for these rounds would go through them.
 
 ## What it would mean at face value
 Pulls of the trigger to break fresh cover if each round dealt its full damage on striking, every pellet hitting:
