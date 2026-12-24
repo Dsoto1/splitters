@@ -654,7 +654,8 @@ the causes, each fixed where it starts:
   the navmesh's connected parts once (about 15 ms on a big map; a search across parts answers at once instead of
   exploring everything reachable), and `escapes()` finds, for a point on a smaller part than its goal's, up to three
   places within 14 m on the goal's part that a straight step or hop of up to 8 m reaches (nothing in the way at
-  knee or head height, rising at most 1.1 m). The bot walks to its patch's edge and crosses, hopping when held up
+  knee or head height, nor between that and lower ground it comes down to; rising at most 1.1 m). The bot walks to its
+  patch's edge and crosses, hopping when held up
   (`planEscape`); a crossing not made in 8 s is left alone for 30 s.
 - **A goal no route reaches** (a flag on a ledge, something on a roof, a carrier in the air): the bot goes as near
   as a route gets (`NavWorld.reachToward`, Detour's partial route, cached per part and goal) and keeps watch there
@@ -668,6 +669,12 @@ the causes, each fixed where it starts:
   there stood all match (300 s). Moved in MapMaker; validate-map and MapMaker now warn (`spawn.blocked`: the spawn
   point's middle is inside a collider). 26 spawn points on 18 maps are inside collision by that check, most against
   or in a wall the body is pushed out of (HANDOFF lists them).
+- **A start that holds a large body** (Reactor's `spawn_065`, lane B's JAM-SPOTS, 2026-12-24): the point's middle is
+  free, but it stands between the pedestals of a control desk, 0.8 m apart, and a large bot stood there for 109 s.
+  `spawn.tight` (`nav/tightStarts.ts`) asks where a large body doesn't fit, with the match's own things there too
+  (breakable props, moving blocks, panes, breakable walls), whether at least three of sixteen ways lead it off;
+  walked, because a body with its side in a wall slides off it. A warning in MapMaker, an error in `validate-map` and
+  the all-maps test for our own maps; Reactor's is on the known list. The hub's check of community maps doesn't ask it.
 - **Doors shut to the bot.** A route through a door no button opens for the bot's team emptied its path: Fernwood
   Moon's Garrison spawns inside its bunker, and the shortest way out is the blast door only the attackers open; its
   own rear door was a few steps away. Doors and path-blocking walls are now navmesh flags (`markOpenings`, the
@@ -723,6 +730,10 @@ MapMaker's validator run it on the navmesh as the match builds it, `sim/mapNav.t
   fix. The hop's ways across are the place samples near the patch (7 m apart), those joined both ways to the goal's
   ground first (not a walkway whose way on is a drop link at its far end), then, when they give none, the goal's own
   ground nearest the patch (a sump or gully a couple of metres from any sample).
+- **Where a fall ends** (`fallsFrom`): at the place on the navmesh nearest to where the body leaves the edge, moved out
+  to half a metre past that edge where it lies nearer. Right under it a body still stands on the edge: a bot stood on a
+  roof's curb over the very point it was to land on. Only on the same polygon or one that touches it: the next one may
+  lie behind a wall.
 - **Cut off**: a spawn point that doesn't route to the main area (`nav.disconnected`), an objective (flag base, hill,
   bomb site, hostage, rescue zone) some team's spawn points don't route to, a pickup no spawn point routes to
   (`nav.<kind>_unreachable`). "Routes to" is as bots get there: to the place, to within a step off the navmesh of
@@ -840,8 +851,15 @@ A failed search used to back the bot off 0.2 s, doubling to 4 s, standing still 
   remembered per component of routes and goal for the match. Within a step off the navmesh of the goal (2.2 m, in
   the clear: a pickup on a crate, a flag on a prop) the bot walks the last bit straight there. At a stand-in a bot
   sent somewhere keeps watch facing the goal, asking again each second (`outOfReach`).
-- **A bot off the navmesh** (knocked onto a narrow ledge or a cliff face, spawned badly) walks to the nearest polygon
-  first, level or below, up to 60 m down (`NavWorld.wayOnto`).
+- **A bot off the navmesh** (knocked onto a narrow ledge or a cliff face, spawned badly, in a gap too narrow for it)
+  walks onto it first, level or below, up to 60 m down (`NavWorld.wayOnto`): to the nearest place that routes back to
+  the main area, a pit only where there is none, and only where nothing stands in the way: clear straight across at the
+  height of the higher of the two, then down to the lower one's ground (`nav/crossable.ts`). Until 24 December 2026 only
+  the first half was asked, so the floor under the one it stood on passed for a way: bots hopped on small landings, on
+  ledges, on wall tops and in gaps beside decks for good. The hops off a cut-off patch and the audit asked the same: on
+  our maps 741 of their 1,791 ways led through a floor or a wall. Places are tried by level, a dozen or two of each, so
+  that a hall full of posts below doesn't use up the tries for the strip behind a sill. In the air no route starts from
+  the far side of a wall or from a floor overhead, and a bot on a lift's platform stays aboard.
 - **Detour's partial route**: a search that runs out of nodes on a very long way gives back the corridor as far as it
   got; the bot walks it and asks again. With doors shut to it and no button to open them, as near the goal as it gets
   this side of them (it waits there, keeping watch, for the door or a button to be ready).
@@ -851,7 +869,9 @@ A failed search used to back the bot off 0.2 s, doubling to 4 s, standing still 
   perches), and the director's regions, squad lanes and campers' and snipers' vantage spots, which come from the main
   area's places (`NavWorld.mainPlaces`).
 - **A hop off a cut-off patch keeps going** when a fight starts or the goal changes in mid-hop (before, the new
-  route's stand-in on the patch pulled the bot back down: Capitol Mall's pool, 14 s instead of 1.4).
+  route's stand-in on the patch pulled the bot back down: Capitol Mall's pool, 14 s instead of 1.4). It is made once the
+  bot stands there: in mid-air over a sill it passed for across, and a way planned from the patch behind turned it back,
+  time after time.
 - **Hops go by routes, one way** (`NavWorld.escapes`): a bot no route from which reaches its goal hops onto ground that
   does route there (routes as they go: drops, falls and one-way links one way). It used to judge by the navmesh's
   connected parts, which count every link both ways, so a patch a one-way link led into was "joined" to the rest and
@@ -1221,6 +1241,8 @@ links are cached per navmesh, so the next match on the map reuses them. Lifts, r
 
 **Off a roof its parapet shuts in** (`overDrops`, 2026-12-23; map/parapets.ts): a roof nothing leads off (no ladder, stair,
 plank, open edge or link) gets the drops it would have if the wall weren't there (`trapExits`' falls, traced past it),
+(since 24 December 2026 also over the battlements, copings and cornices of the fronts built from boxes: gothic and
+collegiate stone, desert ashlar and plaster; `roofWall`),
 each a `drop` with a takeoff: run at the wall, jump as soon as the arms reach it (by body size), again if the bot slips
 back, over the top (a mantle; a hop over a low ledge), let go behind it and come down there, under its canopy. Each is
 played through for the three bodies at load (14 to 85 ms on the maps that have such roofs); one still before the wall 4 s
