@@ -168,6 +168,27 @@ describe('a path that ends on the side of another', () => {
     expect(Math.min(...triangles(drawn(paths, end, 'middle')).flatMap((t) => [t[1], t[3], t[5]]))).toBeCloseTo(3.5 + 0.3 * Math.sin((70 * Math.PI) / 180), 1);
   });
 
+  it('at the outside of a tight bend it ends at that round edge', () => {
+    const round = path('round', [[-28, 0, 7], [0, 0, 0], [-28, 0, -7]], 'cobble', 5);
+    const end = path('end', [[24, 0, 1], [1, 0, 0]], 'brick', 4);
+    const [low, high] = [round, end].map((p) => over(triangles(drawn([round, end], p)))) as [Uint8Array, Uint8Array];
+    expect(where(high.map((n, i) => n + low[i]!), (n, x, z) => !n && x > -1 && x < 20 && Math.abs(z - (x - 1) / 23) < 1.9)).toEqual([]);
+    // (20 cm of it under the other's edge, 7.5 m long there, and a little more where that edge is round between two of its points.)
+    expect(low.reduce((sum, n, i) => sum + (n && high[i] ? STEP * STEP : 0), 0)).toBeLessThan(7.5 * 0.4);
+  });
+
+  it('never lies on the other at its height, but for those 20 cm: where that bends out into its way, or cuts it off to a short end beside it', () => {
+    const [loop, wide] = [{ ...path('loop', [[5.74, 0, 10.85], [-21.25, 0, -2.24], [-42.4, 0, 7.25], [-61.69, 0, -14.57]], 'brick', 7), closed: true }, path('wide', [[-0.24, 0, 6.69], [10.07, 0, 26.03]], 'gravel', 13)];
+    const [short, over13] = [path('short', [[-2.29, 0, 18.68], [0.43, 0, 11.4], [4.23, 0, 2.09], [22.24, 0, -4.03]], 'dirt', 7), path('over13', [[33.9, 0, 3.47], [8.44, 0, 1.03], [-9.8, 0, -21.99]], 'gravel', 13)];
+    for (const paths of [[loop, wide], [short, over13]]) {
+      const [a, b] = [...pathDrawLevels(paths).values()];
+      const [p, q] = paths.map((o) => over(triangles(drawn(paths, o)))) as [Uint8Array, Uint8Array];
+      const both = p.reduce((sum, n, i) => sum + (n && q[i] ? STEP * STEP : 0), 0);
+      if (a!.rank === b!.rank) expect(both, paths[1]!.id).toBeLessThan(16 * 0.2 * 1.5);
+      else expect(both, paths[1]!.id).toBeGreaterThan(5);
+    }
+  });
+
   it('the ground’s own plants keep off its corners as they do off the paths: half a metre', () => {
     const { road, end, paths } = mouth(90, 7, 7, 3.5, ['asphalt', 'asphalt']);
     const seen = over(triangles(drawn(paths, end)));

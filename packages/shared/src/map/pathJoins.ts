@@ -424,6 +424,8 @@ function mouthOf(line: Line, way: 1 | -1, { on, s, i }: Within): { mouth: Mouth;
     const e = (q.dx * t.dz - q.dz * t.dx) * j > 0 ? 1 : -1;
     const angle = Math.acos(Math.max(-1, Math.min(1, -way * e * (t.dx * q.dx + t.dz * q.dz))));
     const room = Math.min((way > 0 ? sT : line.long - sT) / 2, on.loop ? Infinity : e > 0 ? on.long - q.s : q.s);
+    // (Nothing of the path left on this side of the edge: a short end that comes out beside the other.)
+    if (room < 0) return null;
     let long = Math.min(corner, room);
     // (Less where that would be round a sharp bend of either: no edge of theirs runs there.)
     const edges = (by: number) => {
@@ -668,11 +670,12 @@ function mouthRows(line: Line, m: Mouth, from: number, to: number, cols: number,
     const s = (from + to > 0 ? r : l).from;
     return { s: before(s), rows: [straight(line, s, from, to, cols)] };
   }
-  const s0 = before(way > 0 ? Math.min(l.from, r.from) : Math.max(l.from, r.from));
   const offs = Array.from({ length: cols + 1 }, (_, c) => from + ((to - from) * c) / cols);
-  // Where along the path each line comes level with the corners' beginnings, and where it ends.
-  const level = offs.map((off) => l.from + ((r.from - l.from) * (off + line.half)) / (2 * line.half));
+  // Where along the path each line ends, and where it comes level with the corners' beginnings (or ends before: at the outside of a bend).
+  const first = way > 0 ? Math.min : Math.max;
   const edge = offs.map((off) => m.meets(off) - (part === 'middle' ? way * MIDDLE_STOP : 0));
+  const level = offs.map((off, c) => first(edge[c]!, l.from + ((r.from - l.from) * (off + line.half)) / (2 * line.half)));
+  const s0 = before(first(l.from, r.from, ...level));
   const rows: Row[] = [];
   const steps = Math.max(1, Math.ceil(Math.max(Math.abs(l.from - s0), Math.abs(r.from - s0))));
   const middle = (s: readonly number[]) => (s[cols >> 1]! + s[(cols + 1) >> 1]!) / 2;
