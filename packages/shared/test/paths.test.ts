@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { applyCommand, buildMapGeometry, invertCommand, layPathsIntoTerrain, onDrawnPath, relaidPaths, pathDrawLevels, pathDrawRanks, pathIsRoad, pathRoadTier, pathGeometry, pathsExtent, terrainRaycast, loadMap, newMapDocument, newTerrain, serializeMap, terrainHeightAt, withPathsLaid, TrackGeometry, type MapDocument, type MapPath } from '../src/index.ts';
+import { applyCommand, buildMapGeometry, invertCommand, layPathsIntoTerrain, onDrawnPath, relaidPaths, pathDrawLevels, pathDrawRanks, pathIsRoad, pathJoins, pathRoadTier, pathsOverlap, pathGeometry, pathsExtent, terrainRaycast, loadMap, newMapDocument, newTerrain, serializeMap, terrainHeightAt, withPathsLaid, TrackGeometry, type MapDocument, type MapPath } from '../src/index.ts';
 
 /** A map on a slope (rising 1 m every 4 m east) with one dirt path across it, west to east. */
 function sloped(path: Partial<MapPath> = {}): MapDocument {
@@ -165,10 +165,10 @@ describe('paths', () => {
 describe('pathDrawRanks', () => {
   const road = (id: string, points: [number, number, number][], extra: Partial<MapPath> = {}): MapPath => ({ id, points, closed: false, uses: ['road'], width: 10, style: 'dirt', lay: false, ...extra });
 
-  it('puts a later overlapping path on top, so overlapping ribbons never share a height (Iron Maw crusher apron over its haul road)', () => {
-    // A concrete apron that starts and ends on a haul road and runs along it in between.
+  it('puts a later overlapping path on top, so overlapping ribbons never share a height (a concrete apron along a haul road)', () => {
+    // An apron that runs along a haul road, half on it.
     const haul = road('haul', [[-60, 0, 130], [0, 0, 145], [30, 0, 132]], { width: 13 });
-    const apron = road('apron', [[-50, 0, 130], [-30, 0, 115], [0, 0, 117], [19, 0, 134]], { width: 12, style: 'concrete' });
+    const apron = road('apron', [[-50, 0, 126], [0, 0, 138], [24, 0, 128]], { width: 12, style: 'concrete' });
     const far = road('far', [[-60, 0, -100], [30, 0, -100]]);
     const route = { ...road('route', [[-60, 0, 130], [30, 0, 132]]), uses: ['route' as const] };
     const ranks = pathDrawRanks([haul, route, apron, far]);
@@ -177,23 +177,25 @@ describe('pathDrawRanks', () => {
     // Paths that overlap nothing drawn before them stay as they were; routes aren't drawn at all.
     expect(ranks.get('far')).toBe(0);
     expect(ranks.has('route')).toBe(false);
-    // A third path over both goes above the highest of them.
-    expect(pathDrawRanks([haul, apron, road('spur', [[-40, 0, 120], [-40, 0, 160]])]).get('spur')).toBe(2);
+    // A third path along both goes above the highest of them.
+    expect(pathDrawRanks([haul, apron, road('third', [[-52, 0, 128], [0, 0, 141], [26, 0, 130]])]).get('third')).toBe(2);
+    // One that ends on it at both of its own ends lies at its height (pathJoins.test.ts).
+    expect(pathDrawRanks([haul, road('ends', [[-50, 0, 130], [-30, 0, 115], [0, 0, 117], [19, 0, 134]], { width: 12, style: 'concrete' })]).get('ends')).toBe(0);
   });
 
-  it('puts the shipped Iron Maw\'s concrete crusher apron over the rim haul road it overlaps', () => {
+  it('lays the shipped Iron Maw\'s concrete crusher apron at one height with the rim haul road it ends on', () => {
     const loaded = loadMap(readFileSync(new URL('../../../maps/iron_maw.json', import.meta.url), 'utf8'));
     if (!loaded.ok) throw new Error('Iron Maw does not load');
-    const ranks = pathDrawRanks(loaded.map.paths);
-    expect(ranks.get('rim_haul_road')).toBe(0);
-    expect(ranks.get('crusher_apron')).toBeGreaterThan(ranks.get('rim_haul_road')!);
+    const levels = pathDrawLevels(loaded.map.paths);
+    expect(levels.get('rim_haul_road')!.rank).toBe(0);
+    expect(levels.get('crusher_apron')).toEqual(levels.get('rim_haul_road'));
   });
 
-  it('draws a road over a footpath or trail that runs into it, whatever the list order (owner, 2026-11-13)', () => {
+  it('draws a road over a footpath or trail it overlaps, whatever the list order (owner, 2026-11-13)', () => {
     const street = road('street', [[-40, 0, 0], [40, 0, 0]], { width: 7, style: 'asphalt' });
-    // A cobbled footpath placed after the street, ending on it; a boardwalk (drawn a little proud of the ground) too.
-    const walk = road('walk', [[0, 0, 30], [0, 0, 1]], { width: 3, style: 'cobble' });
-    const boards = road('boards', [[20, 0, 30], [20, 0, 0]], { width: 2.5, style: 'planks' });
+    // A cobbled footpath placed after the street, along its edge; a boardwalk (drawn a little proud of the ground) along the other.
+    const walk = road('walk', [[-30, 0, 4], [30, 0, 4]], { width: 3, style: 'cobble' });
+    const boards = road('boards', [[-30, 0, -4], [30, 0, -4]], { width: 2.5, style: 'planks' });
     expect(pathIsRoad(street)).toBe(true);
     expect(pathIsRoad(walk)).toBe(false);
     for (const list of [[street, walk, boards], [walk, boards, street]]) {
@@ -204,20 +206,23 @@ describe('pathDrawRanks', () => {
         expect(lv.get(id)!.lift).toBeLessThan(lv.get('street')!.lift);
       }
     }
-    // Two footpaths keep the list order between them; so do two roads (the Iron Maw apron test above).
-    const walk2 = road('walk2', [[-5, 0, 20], [5, 0, 20]], { width: 3, style: 'gravel' });
+    // Two footpaths keep the list order between them; so do two roads (the apron above).
+    const walk2 = road('walk2', [[-5, 0, 5], [5, 0, 5]], { width: 3, style: 'gravel' });
     expect(pathDrawRanks([walk, walk2]).get('walk2')).toBe(1);
     // A gravel track 5 m wide is a road; a 3 m dirt trail onto it goes under (Backwoods).
     expect(pathIsRoad(road('track', [[0, 0, 0], [1, 0, 0]], { width: 5, style: 'gravel' }))).toBe(true);
-    // A concrete way 5 m wide that crosses the street, placed after it, goes under the street too (St. John's).
-    const way = road('way', [[10, 0, 20], [10, 0, -20]], { width: 5, style: 'concrete' });
+    // A concrete way 5 m wide along the street, placed after it, goes under the street too.
+    const way = road('way', [[-30, 0, 5], [30, 0, 5]], { width: 5, style: 'concrete' });
     expect(pathRoadTier(way)).toBeLessThan(pathRoadTier(street));
     const lv = pathDrawLevels([street, way, walk]);
     expect(lv.get('way')!.lift).toBeLessThan(lv.get('street')!.lift);
     expect(lv.get('way')!.rank).toBeLessThan(lv.get('street')!.rank);
+    // Those that end on it or cross it lie as they would alone: they open into it (pathJoins.test.ts).
+    const into = [road('ends', [[0, 0, 30], [0, 0, 1]], { width: 3, style: 'cobble' }), road('crosses', [[10, 0, 20], [10, 0, -20]], { width: 5, style: 'concrete' }), road('dock', [[20, 0, 30], [20, 0, 0]], { width: 2.5, style: 'planks' })];
+    for (const [id, level] of pathDrawLevels([street, ...into])) expect(level, id).toEqual({ rank: 0, lift: id === 'dock' ? 0.12 : 0.04 });
   });
 
-  it('puts St. John\'s cobbled paths and concrete ways under the streets they join', () => {
+  it('lays St. John\'s cobbled paths and concrete ways at one height with the streets they join, and under the ones they overlap', () => {
     const loaded = loadMap(readFileSync(new URL('../../../maps/st_johns.json', import.meta.url), 'utf8'));
     if (!loaded.ok) throw new Error("St. John's does not load");
     const paths = loaded.map.paths ?? [];
@@ -225,13 +230,18 @@ describe('pathDrawRanks', () => {
     // Footpaths under the concrete ways and streets, the concrete ways under the streets.
     const shown = paths.filter((p) => lv.has(p.id));
     expect(shown.some((p) => !pathIsRoad(p))).toBe(true);
+    const joined = pathJoins(paths);
     let joins = 0;
     for (const w of shown) {
+      for (const m of (joined.mouths.get(w.id) ?? []).flat()) {
+        if (pathRoadTier(m.on) <= pathRoadTier(w) || lv.get(m.on.id)!.rank || lv.get(w.id)!.rank) continue;
+        joins++;
+        expect(lv.get(w.id)!.lift, `${w.id} on ${m.on.id}`).toBe(lv.get(m.on.id)!.lift);
+      }
       for (const r of shown.filter(pathIsRoad)) {
         if (pathRoadTier(r) <= pathRoadTier(w)) continue;
-        // Do these two overlap? (On their own, the second goes a rank up only if they do.)
-        if (pathDrawLevels([w, r]).get(r.id)!.rank === 0) continue;
-        joins++;
+        // Do these two overlap elsewhere?
+        if (!pathsOverlap(w, r, joined)) continue;
         expect(lv.get(w.id)!.rank, `${w.id} under ${r.id}`).toBeLessThan(lv.get(r.id)!.rank);
         expect(lv.get(w.id)!.lift, `${w.id} under ${r.id}`).toBeLessThan(lv.get(r.id)!.lift);
       }

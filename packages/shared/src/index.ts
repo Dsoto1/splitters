@@ -22,6 +22,7 @@ export * from './map/indoors.ts';
 export * from './map/groundBore.ts';
 export * from './map/paths.ts';
 export * from './map/pathTunnels.ts';
+export * from './map/pathJoins.ts';
 export * from './map/backdrop.ts';
 export * from './map/timeOfDay.ts';
 export * from './map/skyGrade.ts';

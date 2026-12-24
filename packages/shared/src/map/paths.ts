@@ -2,6 +2,7 @@ import { pathGeometry, pathUses } from './track.ts';
 import { TERRAIN_SURFACES, groundIndex, terrainHeightAt, type TerrainData, type TerrainMaterial } from './terrain.ts';
 import type { MapDocument, MapPath, PathStyle } from './schema.ts';
 import { groundCutAt, type GroundCut } from './terrainCuts.ts';
+import { pathJoins, pathsOverlap } from './pathJoins.ts';
 
 /**
  * Paths: roads, streets, trails and walkways, the race track and AI routes,
@@ -109,7 +110,8 @@ export const PATH_PLANT_MARGIN = 0.5;
 /**
  * Where the ground's own plants may not grow (owner, 2026-12-14: "bushes, trees, grass and any other foliage should
  * not appear where paths, roads, rivers … are drawn"): on every drawn path (a road, trail, walk or race road, laid or
- * not), its width plus `margin` either side, ends included. Null when the map draws none. Plants placed by hand (props)
+ * not), its width plus `margin` either side, ends included, and on the rounded corners where one opens into another
+ * (pathJoins.ts). Null when the map draws none. Plants placed by hand (props)
  * are the author's and stay where they are. Fast for every plant of a big map: each segment of each path's centre line
  * is filed in the 4 m squares it reaches, and a point looks only at its own square's.
  */
@@ -118,6 +120,16 @@ export function onDrawnPath(paths: readonly MapPath[] | undefined, margin = PATH
   const segs: { ax: number; az: number; bx: number; bz: number; r2: number }[] = [];
   const squares = new Map<number, number[]>();
   const key = (i: number, j: number) => i * 65536 + j;
+  const file = (a: { x: number; z: number }, b: { x: number; z: number }, r: number) => {
+    const id = segs.push({ ax: a.x, az: a.z, bx: b.x, bz: b.z, r2: r * r }) - 1;
+    for (let i = Math.floor((Math.min(a.x, b.x) - r) / SQ); i <= Math.floor((Math.max(a.x, b.x) + r) / SQ); i++)
+      for (let j = Math.floor((Math.min(a.z, b.z) - r) / SQ); j <= Math.floor((Math.max(a.z, b.z) + r) / SQ); j++) {
+        const kk = key(i, j);
+        const list = squares.get(kk);
+        if (list) list.push(id);
+        else squares.set(kk, [id]);
+      }
+  };
   for (const p of paths ?? []) {
     if (!pathDrawn(p) || p.points.length < 2) continue;
     const g = pathGeometry(p);
@@ -126,16 +138,11 @@ export function onDrawnPath(paths: readonly MapPath[] | undefined, margin = PATH
     const last = g.loop ? n : n - 1;
     for (let k = 0; k < Math.max(1, last); k++) {
       const a = g.samples[k]!;
-      const b = g.samples[(k + 1) % n] ?? a;
-      const id = segs.push({ ax: a.x, az: a.z, bx: b.x, bz: b.z, r2: r * r }) - 1;
-      for (let i = Math.floor((Math.min(a.x, b.x) - r) / SQ); i <= Math.floor((Math.max(a.x, b.x) + r) / SQ); i++)
-        for (let j = Math.floor((Math.min(a.z, b.z) - r) / SQ); j <= Math.floor((Math.max(a.z, b.z) + r) / SQ); j++) {
-          const kk = key(i, j);
-          const list = squares.get(kk);
-          if (list) list.push(id);
-          else squares.set(kk, [id]);
-        }
+      file(a, g.samples[(k + 1) % n] ?? a, r);
     }
+    // (A corner's paving, from its edge as far in as the two paths' own edges may be.)
+    for (const m of (pathJoins(paths).mouths.get(p.id) ?? []).flat())
+      for (const c of m.corners) for (let u = 1; u < 8; u++) file(c.at(u / 8, 0), c.at(u / 8, Math.min(p.width, m.on.width) / 4), margin);
   }
   if (!segs.length) return null;
   return (x, z) => {
@@ -457,16 +464,18 @@ export const pathIsRoad = (p: MapPath): boolean => pathRoadTier(p) > 0;
 export const pathBaseLift = (p: MapPath): number => (p.style === 'planks' ? 0.12 : 0.04);
 
 /**
- * Which drawn path goes on top where drawn paths overlap (a concrete apron laid
- * over a haul road, a trail joining a road): each drawn path's draw rank and
- * its surface's lift above the ground, by id. A street goes over the other roads
- * and a road over the footpaths and trails it overlaps (pathRoadTier), whatever
- * the map's list order; within a tier the later one in the list goes over the
- * earlier ones.
+ * Which drawn path goes on top where drawn paths lie over one another (two that
+ * run beside one another, two ends that make a corner): each drawn path's draw
+ * rank and its surface's lift above the ground, by id. A street goes over the
+ * other roads and a road over the footpaths and trails it overlaps
+ * (pathRoadTier), whatever the map's list order; within a tier the later one in
+ * the list goes over the earlier ones. Where one ends on another's side or two
+ * cross, neither lies over the other: their ribbons meet at one height
+ * (pathJoins.ts).
  * A path that overlaps none placed before it is rank 0 at its own lift
  * (pathBaseLift); otherwise one rank above the highest of those it overlaps,
  * and at least PATH_RANK_LIFT higher than each of them (so a road stays over a
- * boardwalk that runs into it). Ribbons with the same rank lie at the same
+ * boardwalk that runs beside it). Ribbons with the same rank lie at the same
  * height on the same ground, and where they cross the depth buffer picks a
  * winner pixel by pixel: hard, jagged patches of one through the other. The
  * renderer lifts each by its `lift` and pulls each rank toward the camera.
@@ -475,32 +484,21 @@ export const pathBaseLift = (p: MapPath): number => (p.style === 'planks' ? 0.12
 export function pathDrawLevels(paths: readonly MapPath[] | null | undefined): Map<string, { rank: number; lift: number }> {
   const levels = new Map<string, { rank: number; lift: number }>();
   const shown = (paths ?? []).filter((p) => p.points.length >= 2 && pathDrawn(p));
+  const joins = pathJoins(paths);
   // Footpaths and trails first, then roads, then streets over them; each tier in the map's order.
   const order = [0, 1, 2].flatMap((tier) => shown.filter((p) => pathRoadTier(p) === tier));
-  const drawn: { id: string; half: number; pts: { x: number; z: number }[]; box: [number, number, number, number] }[] = [];
+  const drawn: MapPath[] = [];
   for (const p of order) {
-    const half = p.width / 2;
-    const pts = pathGeometry(p).samples.map((s) => ({ x: s.x, z: s.z }));
-    const box: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
-    for (const q of pts) {
-      box[0] = Math.min(box[0], q.x - half);
-      box[1] = Math.min(box[1], q.z - half);
-      box[2] = Math.max(box[2], q.x + half);
-      box[3] = Math.max(box[3], q.z + half);
-    }
     let rank = 0;
     let lift = pathBaseLift(p);
     for (const o of drawn) {
-      if (box[0] > o.box[2] || o.box[0] > box[2] || box[1] > o.box[3] || o.box[1] > box[3]) continue;
-      // Centre-line samples are 2 m apart: a metre of slack so ribbons that just touch count.
-      const reach = (half + o.half + 1) ** 2;
-      if (!pts.some((a) => o.pts.some((b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2 < reach))) continue;
+      if (!pathsOverlap(p, o, joins)) continue;
       const under = levels.get(o.id)!;
       rank = Math.max(rank, under.rank + 1);
       lift = Math.max(lift, under.lift + PATH_RANK_LIFT);
     }
     levels.set(p.id, { rank, lift });
-    drawn.push({ id: p.id, half, pts, box });
+    drawn.push(p);
   }
   return levels;
 }

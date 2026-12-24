@@ -98,6 +98,10 @@ export interface RibbonPlan {
   s: number[];
   /** How far along it each point of a row is, where they differ (at a tunnel's mouth). */
   along?: number[][];
+  /** Which of the points across it each point of a row stands for, where a join's rounded corner lies beyond them (pathJoins.ts). */
+  col?: number[][];
+  /** How far (m) each row lies over the height the ribbon has (a join comes level with the path it meets). */
+  up?: number[];
   /** The rows after which nothing is drawn up to the next one. */
   gaps?: ReadonlySet<number>;
 }
