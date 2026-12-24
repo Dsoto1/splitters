@@ -18,7 +18,16 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
     scale: 2.1,
     health: 400,
     half: [0.79, 0.67, 1],
-    seats: [{ role: 'gunner', label: 'Gunner', offset: [0, 0, -1.5], weapon: 'core.mount_mg', arc: 1.4 }],
+    seats: [
+      {
+        role: 'gunner',
+        label: 'Gunner',
+        offset: [0, 0, -1.5],
+        weapon: 'core.mount_mg',
+        muzzle: [0, 1.14, 2.16],
+        arc: 1.4,
+      },
+    ],
     enterRadius: 3,
     respawnSeconds: 45,
     blast: { radius: 3, damage: 60 },
@@ -428,7 +437,7 @@ export const MOUNT_DEFS: Readonly<Record<(typeof MOUNT_MODELS)[number], MountDef
     half: [1.45, 0.95, 2.2],
     seats: [
       { role: 'driver', label: 'Driver', offset: [-0.4, 0.92, -0.05], seated: true, legDrop: 0.25 },
-      { role: 'gunner', label: 'Roof gun', offset: [0, 1.05, -0.45], weapon: 'core.mount_mg' },
+      { role: 'gunner', label: 'Roof gun', offset: [0, 1.05, -0.45], weapon: 'core.mount_mg', muzzle: [0, 2.33, 0.83] },
       { role: 'passenger', label: 'Passenger', offset: [0.4, 0.92, -0.05], seated: true, legDrop: 0.25 },
     ],
     cockpitEye: [-0.4, 1.82, 0.2],

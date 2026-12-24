@@ -33,7 +33,7 @@ const { num, int, str, bool, en, tup, arr, obj, vec3, notes } = shape;
 
 export function schemas() {
   const seat = obj({
-    role: en(['driver', 'gunner', 'passenger']), label: str, offset: vec3, 'weapon?': str, 'arc?': num, 'facing?': num, 'seated?': bool, 'legDrop?': num, 'straddle?': num,
+    role: en(['driver', 'gunner', 'passenger']), label: str, offset: vec3, 'weapon?': str, 'arc?': num, 'muzzle?': vec3, 'facing?': num, 'seated?': bool, 'legDrop?': num, 'straddle?': num,
     'ammo?': obj({ max: int, 'start?': int, refillSeconds: num, 'pickups?': arr(str, 1) }), 'driverFires?': bool, 'driverArc?': num,
   });
   const armour = obj({ 'surface?': str, 'sealed?': bool, 'bullets?': num, 'blasts?': num, 'melee?': num });
@@ -140,6 +140,7 @@ export function build(content, root = ROOT) {
       if (s.role === 'passenger' && s.weapon) problems.push(`${where}: passengers shoot their own weapons (no weapon)`);
       if (s.arc !== undefined && (s.arc <= 0 || s.arc > Math.PI)) problems.push(`${where}: arc must be above 0 and at most π (leave it out for all round)`);
       if (s.arc !== undefined && !s.weapon) problems.push(`${where}: an arc only limits a mounted weapon`);
+      if (s.muzzle !== undefined && !s.weapon) problems.push(`${where}: muzzle is the end of a mounted weapon's drawn barrel`);
       if (s.legDrop !== undefined && !s.seated) problems.push(`${where}: legDrop is for seated riders`);
       if (s.straddle !== undefined && !s.seated) problems.push(`${where}: straddle is for seated riders`);
       if (s.straddle !== undefined && (s.straddle < 0 || s.straddle > 0.8)) problems.push(`${where}: straddle must be 0 to 0.8 rad`);

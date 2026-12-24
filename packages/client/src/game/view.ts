@@ -26,7 +26,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateCapsule } from '@babylonjs/core/Meshes/Builders/capsuleBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
-import { createMountNode, mountGun, mountTurret, setMountGlow, wheelsOf } from './mountVisuals.ts';
+import { createMountNode, mountGun, mountMuzzle, mountTurret, setMountGlow, wheelsOf } from './mountVisuals.ts';
 import { CockpitInterior, type CockpitDrive } from './cockpitInterior.ts';
 import { createViewCamera, poseCamera } from './cameraPose.ts';
 import { canopyHarness, createCanopy, placeCanopy, releaseCanopy, type CanopyHarness } from './canopyVisuals.ts';
@@ -400,6 +400,8 @@ const SHIELD_GLOW_PEAK = 0.08;
 /** A gun's muzzle and flash on a character (the first gun's are the avatar's own fields). */
 interface GunFx {
   muzzle?: { node: TransformNode; local: Vector3 };
+  /** At a mounted gun whose barrel is drawn: that barrel's end, in place of the hand gun's (updateMounts). */
+  mounted?: { node: TransformNode; local: Vector3 } | null;
   flashUntil?: number;
   /** Whether the star has been drawn since its last shot (starFlashOn: a long frame still draws it once). */
   flashShown?: boolean;
@@ -408,6 +410,12 @@ interface GunFx {
   flash?: Mesh;
   flashRig?: MuzzleFlashRig;
 }
+
+/** Where a mounted gun's flash light sits, from its barrel's end (m, along the barrel). */
+const MOUNT_LIGHT_BACK = new Vector3(0, 0, -0.15);
+
+/** The muzzle a character's shots leave: the mounted gun's they are at, else the gun's in their hand. */
+const firingMuzzle = (g: GunFx | undefined) => g?.mounted ?? g?.muzzle;
 
 /** The second gun of a pair as a character holds it (Avatar.pair). */
 interface AvatarPair extends GunFx {
@@ -450,6 +458,8 @@ interface Avatar {
   /** Which ask for the gun in hand, and for the shield on the arm, is the latest (a file may come long after). */
   weaponAsk?: object;
   shieldAsk?: object;
+  /** At a mounted gun whose barrel is drawn: that barrel's end (GunFx.mounted; updateMounts). */
+  mounted?: { node: TransformNode; local: Vector3 } | null;
   /** Never holds a weapon (zombies claw). */
   unarmed?: boolean;
   /** Soldiers and players get a character, creature NPCs their own animator. */
@@ -3149,7 +3159,7 @@ export class GameView {
   muzzleOf(slot: number, off = false): Vec3 | null {
     const a = this.avatars.get(slot);
     // (`off`: the second gun of their pair, while it is in their hand; else the gun they held.)
-    const m = off && a?.pair?.muzzle && a.pair.up > 0 ? a.pair.muzzle : a?.muzzle;
+    const m = off && a?.pair?.muzzle && a.pair.up > 0 ? a.pair.muzzle : firingMuzzle(a);
     if (!m || m.node.isDisposed() || !m.node.isEnabled(false)) return null;
     m.node.computeWorldMatrix(true);
     const p = Vector3.TransformCoordinates(m.local, m.node.getWorldMatrix());
@@ -3486,12 +3496,12 @@ export class GameView {
   /** A brief muzzle flash on a remote player's gun: the pack's flash for that weapon (muzzleFlash.ts), else the plain star. */
   remoteFlash(slot: number, def?: WeaponDefinition, alt = false, off = false, gated = false, together = false): void {
     const a = this.avatars.get(slot);
-    if (!a?.muzzle) return;
+    if (!a || !firingMuzzle(a)) return;
     const barrel = alt ? def?.view.altShot : undefined;
     if (def && !barrel && noMuzzleFlash(def)) return;
     // A pair's second gun flashes at its own muzzle; with Reduce flashing on the pair shares one flash (PairFlashGate:
     // never both at once, never more often than one gun's rounds). `gated`: the caller's gate already chose (yours).
-    const pair = a.pair?.muzzle && a.pair.up > 0 ? a.pair : null;
+    const pair = !a.mounted && a.pair?.muzzle && a.pair.up > 0 ? a.pair : null;
     // (Their rounds come a snapshot at a time: the tick is this page's clock's, and both guns' rounds in one message
     // are `together`, so the flash takes turns between the guns.)
     if (pair && def && !gated && !pair.gate.allow({ tick: Math.round(performance.now() / (1000 / TICK_RATE)), gun: off ? 'left' : 'right', interval: def.fireIntervalTicks, paired: true, calm: reduceFlashing(), together })) {
@@ -3506,7 +3516,10 @@ export class GameView {
     if (fm <= 0) return;
     const mult = reduceFlashing() ? Math.min(1, fm) : fm;
     // Its light on the walls and faces round it (flashLights.ts), from the gun's muzzle.
-    if (set.muzzle) this.flashLights.muzzle(`p${slot}${set === a ? '' : 'b'}`, this.muzzleAt(set.muzzle), Math.min(1, mult));
+    const from = firingMuzzle(set);
+    // (A mounted gun's from a little inside its barrel: right at its wide mouth the light burnt the metal white.)
+    const lamp = set.mounted ? { node: set.mounted.node, local: set.mounted.local.add(MOUNT_LIGHT_BACK) } : from;
+    if (lamp) this.flashLights.muzzle(`p${slot}${set === a ? '' : 'b'}`, this.muzzleAt(lamp), Math.min(1, mult));
     const fx = barrel ? { id: barrel.flash.effect, scale: barrel.flash.scale ?? 0.2 } : def ? muzzleEffectFor(def) : null;
     if (barrel?.smoke && set.muzzle) {
       // The cloud hangs where they fired, rolling out along the barrel.
@@ -3550,10 +3563,11 @@ export class GameView {
   private readonly muzzleScratch = new Vector3();
 
   private placeRemoteFlash(a: GunFx): void {
-    if (!a.flashRig || !a.muzzle) return;
-    a.muzzle.node.computeWorldMatrix(true);
-    const m = a.muzzle.node.getWorldMatrix();
-    const at = Vector3.TransformCoordinates(a.muzzle.local, m);
+    const from = firingMuzzle(a);
+    if (!a.flashRig || !from) return;
+    from.node.computeWorldMatrix(true);
+    const m = from.node.getWorldMatrix();
+    const at = Vector3.TransformCoordinates(from.local, m);
     const fwd = Vector3.TransformNormal(new Vector3(0, 0, 1), m).normalize();
     a.flashRig.root.position.copyFrom(at);
     a.flashRig.root.lookAt(at.add(fwd));
@@ -4280,7 +4294,7 @@ export class GameView {
     }
     if (thirdPerson && (def.kind !== 'melee' || alt) && !def.view.beam) {
       const a = this.avatars.get(slot);
-      if (a?.muzzle && !a.hiddenSelf && (barrel || def.kind === 'melee' || flashes())) this.remoteFlash(slot, def, alt, !!gun?.off, true);
+      if (a && firingMuzzle(a) && !a.hiddenSelf && (barrel || def.kind === 'melee' || flashes())) this.remoteFlash(slot, def, alt, !!gun?.off, true);
     }
     this.kickShot = !!barrel;
     // A muzzle attachment's flash (game/attachments.ts): a suppressor's small, a brake's bigger, a flash hider's none.
@@ -4327,7 +4341,7 @@ export class GameView {
       this.ownFlashes[left ? 'left' : 'right']++;
       // Its light (flashLights.ts): first person from your gun's muzzle (third person: remoteFlash's, above).
       // (Split screen: the other seats see it on your character's gun, as they see anyone's; its light is that one's.)
-      const others = this.seats.length > 1 && slot !== undefined && !thirdPerson && this.seatOfSlot(slot) === this.seat.index && !!this.avatars.get(slot)?.muzzle;
+      const others = this.seats.length > 1 && slot !== undefined && !thirdPerson && this.seatOfSlot(slot) === this.seat.index && !!firingMuzzle(this.avatars.get(slot));
       if (others) this.remoteFlash(slot!, def, alt, !!gun?.off, true);
       else if (!thirdPerson) {
         const at = this.localMuzzle(left);
@@ -7269,6 +7283,7 @@ export class GameView {
     let cockpit: { m: ClientMount; node: TransformNode } | null = null;
     const split = this.seats.length > 1;
     if (split) for (const s of this.seats) s.cockpitNow = s.ownTurret = null;
+    for (const a of this.avatars.values()) a.mounted = null;
     for (const m of mounts) {
       let node = this.mountNodes.get(m.index);
       if (!node) {
@@ -7332,6 +7347,7 @@ export class GameView {
         }
       } else if (m.def.turret && m.alive) this.turnTurret(m, node);
       if (m.def.glow) this.arcSentryGlow(m, node, now);
+      if (m.alive) this.manGuns(m, node);
     }
     let drive: CockpitDrive | null = null;
     if (cockpit) {
@@ -7346,6 +7362,17 @@ export class GameView {
       const d = m ? { steer: this.sprung.get(m.index)?.steer ?? 0, speed: m.vel.x * Math.sin(m.shown.yaw) + m.vel.z * Math.cos(m.shown.yaw) } : null;
       this.withSeat(s, () => this.cockpitInterior.update(m?.index ?? null, s.cockpitNow?.node ?? null, m?.def ?? null, d));
     }
+  }
+
+  /** The gunners of a mount whose model draws their gun fire from that gun's barrel (SeatDef.muzzle), not from their hands. */
+  private manGuns(m: ClientMount, node: TransformNode): void {
+    m.def.seats.forEach((s, i) => {
+      const a = s.muzzle ? this.avatars.get(m.seats[i] ?? -1) : undefined;
+      if (!a) return;
+      a.mounted = mountMuzzle(node, m.def, i, m.shown.aimYaw - m.shown.yaw);
+      // (Placed this frame: its flash and rounds are put on it before the frame is drawn.)
+      if (a.mounted) node.computeWorldMatrix(true);
+    });
   }
 
   /** A driven vehicle's exhaust shimmers behind it (heatHaze.ts): low at its back, stronger with speed. */
@@ -8125,11 +8152,12 @@ export class GameView {
     if (a.flashRig?.update(now)) this.placeRemoteFlash(a);
     if (!a.flash) return;
     // Without a muzzle this frame, the shot's star waits a few frames for it rather than being used up (starFlashOn).
-    const on = starFlashOn(a, now, !!a.muzzle);
+    const from = firingMuzzle(a);
+    const on = starFlashOn(a, now, !!from);
     a.flash.setEnabled(on);
-    if (on && a.muzzle) {
-      a.muzzle.node.computeWorldMatrix(true);
-      a.flash.position.copyFrom(Vector3.TransformCoordinates(a.muzzle.local, a.muzzle.node.getWorldMatrix()));
+    if (on && from) {
+      from.node.computeWorldMatrix(true);
+      a.flash.position.copyFrom(Vector3.TransformCoordinates(from.local, from.node.getWorldMatrix()));
     }
   }
 
