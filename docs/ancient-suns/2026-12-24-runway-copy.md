@@ -30,14 +30,38 @@ The page ran with `?test=1&maplocks=1&vote=1&unlocks=1`: the locks, the vote and
 
 No page error. `2026-12-24-runway-copy.jpg`: the copy opened again and after its Test, both maps in Match Setup, the Atlas before and after.
 
-## Second pass
+## Second pass: the guest lane B's ride left after its first win
 
-With the guest lane B's ride leaves after its first win (`2026-12-24-guest-after-first-win.json`): to come. And the title and the
-maker at the selection on the new Match Setup, once it is on main.
+24 Dec, 07:51 to 08:11 UTC, on the code in Match Setup's check (`cf664384e`: main with both save repairs, the new Match Setup and
+its Characters repair), built here. The guest is lane B's (`2026-12-24-guest-after-first-win.json`: two matches, one win, Runway
+Nine won, Pvt. Hank Dowling earned). Same device, same way (`2026-12-24-runway-copy-2.mjs`: the new page's buttons).
+
+| Step | Seen | Evidence | Missing |
+|---|---|---|---|
+| The page opened with this guest | career and Story read as they were | saves, before and after | |
+| Runway Nine opened in MapMaker, saved as "Runway Nine, my copy", the browser closed and opened, the copy opened | the same map to the last field but for its card | the documents compared field by field | |
+| Play Test, won (set by hand) | Hostage Rescue, 10 against 10, 35 starts, 14 goals; **career and Story as before**; nothing to save | the match's own state, saves | |
+| **Match Setup, the original** | "Runway Nine", **"Map by Tile Trigger" right below 10V10**, 19 bots, Easy (this guest had started two matches) | page, picture | |
+| **Match Setup, the copy** | "Runway Nine, my copy" under Your maps, **"Map by Tile Trigger" too**: 2 below | page, picture | |
+| Change Mode on both | the same thirteen, Fort Wars, Roulette and Disc Arena locked | page | |
+| The eight modes the map plays, each started on both | the same mode, sides, starts, goals, pickups and limits, **but for Deathmatch and Zombies** (12 players and 40 points against 5 and 25: 1 below) | the matches' own state, compared by script | |
+| All sixteen left again | career and Story as before | saves | |
+| A Custom match won on the original and one on the copy (9:3, set by hand) | the career counts both; Story as before | saves | |
+| The Atlas | Runway Nine Won with Replay, Midnight Keel Next with Launch, Cormorant Isle locked | text of the page | |
+| Replay, lost (3:9, set by hand) | Team Deathmatch, 10 against 10, first to 150, 15 min; the career counts it; Story keeps its win; the card gives 25 XP and nothing else | the match's own state, saves, card | the card doesn't say "lost" on this build (STORY-RETURN) |
+| Play again, **won a second time** | the career counts it, 75 XP; **the mission and the character aren't given again** | card, saves | |
+| The browser closed and opened | the same, Midnight Keel still next | saves, Atlas | |
+
+No page error. `2026-12-24-runway-copy-2.jpg`: both maps in Match Setup, the card after the second win, the Atlas after it.
+
+**Not shown in either pass:** a phone, Safari, Firefox, a real graphics card, a signed-in account, and friends joining a match on the
+copy. The mission played to its own end is on lane B's page.
 
 ## What was found
 
 1. **A map of one's own suggests 4 bots in every mode without teams, whatever its size** (OWN-MAP-BOTS): the list of own maps says 4
    for all (`main.ts` 275) where ours take the number from the map's recommended players. The match itself takes any number.
+   Mended on `wip/fix-own-map-bots` 83bdde0fa: a copy suggests what its original does, a map's own match defaults still win.
 2. **A changed copy keeps the original's maker** (MAP-MADE-BY): a map begun from a template names nobody, a copy made through Open… goes on
-   saying "Tile Trigger", and MapMaker has no place to enter a maker at all. This build doesn't show it, the new Match Setup will.
+   saying "Tile Trigger", and MapMaker has no place to enter a maker at all. The new Match Setup shows it on the copy as on the
+   original. Whose name a changed copy carries is with the owner.
