@@ -8028,6 +8028,8 @@ export class BotBrain {
       const ox = m.pos.x - me.x;
       const oz = m.pos.z - me.z;
       if (ox * ox + oz * oz < m.reach * m.reach) continue;
+      // (Going away from it, or past: just outside its reach, every way was refused and it stood there.)
+      if (ox * dx + oz * dz <= 0) continue;
       const t = clamp((ox * dx + oz * dz) / 4, 0, 1);
       const ex = ox - dx * t;
       const ez = oz - dz * t;
