@@ -39,7 +39,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - Rides the gameplay round after the one now on its way. No check and no prepush before the lead says so.
 
 ## Claim (2026-12-24 13:46 UTC, lane B's lead for the split-screen session): PAD-ALT, the second trigger and the fire mode on a controller and a phone (owner's yes, 24 December; QUEUE, Features)
-- **Finished: `wip/pad-alt` 0b5adc5ab (15:57 UTC), read by the lead 16:07 UTC, both pictures looked at (docs/design/pad-alt/options.jpg, options-phone.jpg): right; joined in `wip/page-round` 69238e598.** New since lane A's reading: its missing lines in Options, Controls (both lists), 5 px or more between the Grenade ring and every other button with Orders moved above it, and a button's name whole in its cap (some were cut on small screens before). `mobile` runs again on this commit.
+- **Finished: `wip/pad-alt` 0b5adc5ab (15:57 UTC), read by the lead 16:07 UTC, both pictures looked at (docs/design/pad-alt/options.jpg, options-phone.jpg): right; joined in `wip/page-round` 69238e598.** New since lane A's reading: its missing lines in Options, Controls (both lists), 5 px or more between the Grenade ring and every other button with Orders moved above it, and a button's name whole in its cap (some were cut on small screens before). `mobile` passes on this commit (570 s, 16:12 UTC).
 - After `wip/page-hud` and TOUCH-FEED-LEFT, on top of them; before COUCH-SIDES. Branch `wip/pad-alt`. Files: `packages/client/src/game/{input,touchControls,touchLayout,altHint,keyBindings}.ts`, in `game/hud.ts` the ammo panel's hints and its button on a phone, the touch part of `style.css`, `packages/client/test/padInput.test.ts` and the touch tests, `mobileFlow` in `e2e/run.mjs`, docs/CONTROLS.md, docs/UI.md. No rule of the match changes, no hub file, no map format.
 - One writer of `game/input.ts` (GPT): this session, unless lane A objects. Nothing beyond what the owner approved: quick melee and the vehicle's camera stay.
 - No check and no prepush before the lead says so.
@@ -69,6 +69,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - No check and no prepush before the lead says so.
 
 ## Claim (2026-12-24 12:27 UTC, lane B's lead for the weapons session): POST-SEES-NOTHING, a sniper bot watches empty ground (owner's playtest; QUEUE, Bugs)
+- **The owner to the weapons session (reported 16:11 UTC 12-24):** "continue the approved roadmap once the gameplay batch is pushed and you have done the work requested of you". Order, confirmed by the lead: the round's check, POST-SEES-NOTHING's matches, OUT-OF-PLAY-BELOW, LADDER-BEHIND, then the Rewind Mine (after a fresh 4/4 look), then EMP.
 
 - Branch `wip/fix-post-view` from main, after the card of `wip/play-round-next2`. Files: `packages/shared/src/bots/vantage.ts`, `sniper.ts`, in `brain.ts` only where a bot takes, keeps and faces its post; tests of their own.
 - Counted on all maps before anything is changed; the 368 matches on both sides; no map edited.
