@@ -645,6 +645,13 @@ const LIE_HEAD = -1.2;
 const LIE_FEET = 0.35;
 const LIE_STEEPEST = Math.cos((40 * Math.PI) / 180);
 const LIE_AGREE = 0.2;
+/**
+ * The sides a body laid down out of view may lie to (View.turnFree; rad from the way it was thrown), in their order, how
+ * far from its root nothing may stand there (m, its hands' reach) and how far over the ground that is looked for (m).
+ */
+const LIE_SIDES = [0, Math.PI / 2, -Math.PI / 2, Math.PI] as const;
+const LIE_CLEAR = 1.7;
+const LIE_RAY_UP = 0.2;
 /** Ragdoll parts parked in the effects world's pool when the map is built (a standard body's, this many times). */
 const RAGDOLL_PREWARM_BODIES = 12;
 /**
@@ -2953,7 +2960,7 @@ export class GameView {
     this.ragdollTiers[fit.tier]++;
     this.lastDeath = { slot, tier: fit.tier, dist: Math.round(dist * 10) / 10, seen };
     try {
-      if (fit.tier === 'posed') this.layDown(a, v);
+      if (fit.tier === 'posed') this.layDown(a, v, !seen);
       else {
         a.anim.ragdoll(fit.tier === 'cheap' ? 'limp' : 'stop');
         a.ragdoll = new Ragdoll(this.physics, a.anim.ch.joints, root, v, fit.tier, facingOf(a));
@@ -3075,8 +3082,11 @@ export class GameView {
     a.ragdoll = new Ragdoll(this.physics, a.anim.ch.joints, root, v, 'cheap', facingOf(a));
   }
 
-  /** Out of view: no simulation; the body lies on the ground along the hit, in the death's final pose. */
-  private layDown(a: Avatar, v: Vec3): void {
+  /**
+   * Out of view: no simulation; the body lies on the ground along the hit, in the death's final pose. `unseen`: nobody
+   * looks at it, so where something stands in its way it may lie to another side (turnFree).
+   */
+  private layDown(a: Avatar, v: Vec3, unseen = false): void {
     const anim = a.anim as CharacterAnimator;
     const p = a.root.position;
     const hit = this.physics?.raycast({ x: p.x, y: p.y + 1, z: p.z }, { x: 0, y: -1, z: 0 }, 60);
@@ -3084,9 +3094,31 @@ export class GameView {
     // The death falls backwards: face against the push, so the body lies along the way it was thrown.
     if (Math.hypot(v.x, v.z) > 0.3) a.root.rotation.y = Math.atan2(-v.x, -v.z);
     a.root.rotation.x = a.root.rotation.z = 0;
+    if (unseen) this.turnFree(a, hit?.normal ?? null);
     if (hit) this.lieAlong(a, hit.normal);
     anim.lieDown();
     a.ragdoll = new PosedBody();
+  }
+
+  /**
+   * A body laid down beside a wall or a crate went into it, legs sticking out (DEATH-POSE): it lies on the first side
+   * where nothing stands as far as its hands reach: the way it was thrown, then to its left, its right, the other way
+   * round. One short ray a side along the ground (`n`: its normal), four at most, once a death, most often one; no side
+   * free: the way it was thrown.
+   */
+  private turnFree(a: Avatar, n: Vec3 | null): void {
+    const p = a.root.position;
+    const yaw = a.root.rotation.y;
+    const reach = LIE_CLEAR * (a.root.scaling.y || 1);
+    for (const turn of LIE_SIDES) {
+      // (On its back, its head lies behind it.)
+      const x = -Math.sin(yaw + turn), z = -Math.cos(yaw + turn);
+      const rise = n && n.y > LIE_STEEPEST ? -(n.x * x + n.z * z) / n.y : 0;
+      const len = Math.hypot(1, rise);
+      if (this.physics?.raycast({ x: p.x, y: p.y + LIE_RAY_UP, z: p.z }, { x: x / len, y: rise / len, z: z / len }, reach * len)) continue;
+      a.root.rotation.y = yaw + turn;
+      return;
+    }
   }
 
   /**
