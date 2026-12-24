@@ -3,7 +3,8 @@
 // A pair is two solid "End partition" blocks, 6 cm thick, back to back (faces within 5 mm, sharing at least half their
 // area), found from where the blocks stand once the set pieces are laid out, not from anybody's list. The held list
 // (draft-single-walls.json, never applied) names one of each pair: applied in memory only, to say which pairs it means.
-// A pair stands on a copy if both its blocks are there: same middle, size, turn and material, still solid, to 1 mm.
+// A pair stands on a copy if both its blocks are there: same middle, size, turn and material, still solid, to 1 mm. With --list, a wall
+// that isn't is named with what stands nearest to its place instead (thin the same way, within 1 m): how far off, its size, its material.
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 
@@ -11,7 +12,7 @@ const s: any = await import('../../../packages/shared/src/index.ts');
 const args = process.argv.slice(2);
 const list = args[0] === '--list' ? !!args.shift() : false;
 const [fromFile, heldFile, ...copies] = args as [string, string, ...string[]];
-type Wall = { id: string; at: number[]; size: number[]; lo: number[]; hi: number[]; key: string; where: string };
+type Wall = { id: string; at: number[]; size: number[]; lo: number[]; hi: number[]; key: string; material: string; where: string };
 const mm = (v: number) => Math.round(v * 1000) || 0;
 
 function walls(map: any, any = false): Wall[] {
@@ -24,7 +25,7 @@ function walls(map: any, any = false): Wall[] {
       const [sx, sz] = turned ? [e.size[2], e.size[0]] : [e.size[0], e.size[2]];
       const [x, y, z] = e.position;
       const owner = placed.find((p: any) => e.id.startsWith(`sp_${p.id}_`));
-      return { id: e.id, at: e.position, size: [sx, e.size[1], sz], lo: [x - sx / 2, y, z - sz / 2], hi: [x + sx / 2, y + e.size[1], z + sz / 2], key: [x, y, z, sx, e.size[1], sz].map(mm).join() + e.material + (e.behaviour ?? 'solid'), where: owner?.piece ?? '' };
+      return { id: e.id, at: e.position, size: [sx, e.size[1], sz], lo: [x - sx / 2, y, z - sz / 2], hi: [x + sx / 2, y + e.size[1], z + sz / 2], key: [x, y, z, sx, e.size[1], sz].map(mm).join() + e.material + (e.behaviour ?? 'solid'), material: `${e.material}${e.behaviour && e.behaviour !== 'solid' ? `, ${e.behaviour}` : ''}`, where: owner?.piece ?? '' };
     });
 }
 /** Back to back across x (0) or z (2): thin that way, faces touching, sharing at least half of the smaller one's area. */
@@ -62,11 +63,20 @@ console.log(`${basename(fromFile)}: ${walls(from).length} end partitions, ${all.
 let bad = 0;
 for (const file of copies) {
   const map = read(file);
-  const here = new Set(walls(map, true).map((w) => w.key));
+  const there = walls(map, true);
+  const here = new Set(there.map((w) => w.key));
+  const instead = (w: Wall) => {
+    if (here.has(w.key)) return '';
+    const thin = w.size[0]! < w.size[2]! ? 0 : 2;
+    const off = (o: Wall) => Math.hypot(...[0, 1, 2].map((k) => o.at[k]! - w.at[k]!));
+    const near = there.filter((o) => o.size[thin]! < 0.15 && o.size[thin]! < o.size[2 - thin]! && off(o) < 1 && !named.some((p) => p.some((q) => q.key === o.key))).sort((a, b) => off(a) - off(b))[0];
+    const size = (o: Wall) => o.size.map((v) => v.toFixed(2)).join(' x ');
+    return near ? `; for ${w.id} (${size(w)}, ${w.material}): ${near.id} ${(off(near) * 100).toFixed(1)} cm off, ${size(near)}, ${near.material}` : `; for ${w.id}: nothing thin within 1 m`;
+  };
   const state = named.map(([a, b]) => Number(here.has(a.key)) + Number(here.has(b.key)));
   const n = (k: number) => state.filter((x) => x === k).length;
   console.log(`${basename(file)}: ${n(2)} of ${named.length} pairs stand; ${n(1)} have one half, ${n(0)} neither; pairs back to back on this copy, old and new: ${pairsOf(walls(map)).length}`);
   if (n(2) !== named.length) bad++;
-  if (list) named.forEach(([a, b], i) => { if (state[i] !== 2) console.log(`  ${state[i] === 1 ? 'one half' : 'neither '}  (${a.at.map((v) => v.toFixed(2)).join(', ')})  ${a.where.replace('setpiece.', '')} | ${b.where.replace('setpiece.', '')}  ${here.has(a.key) ? '' : a.id} ${here.has(b.key) ? '' : b.id}`); });
+  if (list) named.forEach(([a, b], i) => { if (state[i] !== 2) console.log(`  ${state[i] === 1 ? 'one half' : 'neither '}  (${a.at.map((v) => v.toFixed(2)).join(', ')})  ${a.where.replace('setpiece.', '')} | ${b.where.replace('setpiece.', '')}${instead(a)}${instead(b)}`); });
 }
 process.exitCode = bad ? 1 : 0;
