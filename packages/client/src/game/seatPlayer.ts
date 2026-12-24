@@ -26,6 +26,9 @@ import { aimAssistChoice, loadSeatAimAssist } from './aimAssist.ts';
 import { couchLineup } from '../couchSeats.ts';
 import { SEAT_COLORS } from './couch.ts';
 import { zoomLookScale } from './lookFilter.ts';
+import { holdoverFor } from './holdover.ts';
+import { opticFor } from './optics.ts';
+import { shorterHalfTan } from './viewsProbe.ts';
 import { gunPan, reloadDipAmount, shotGun } from './pairView.ts';
 import type { SeatSounds } from './sessionAudio.ts';
 import type { Ear } from '../audio/ears.ts';
@@ -966,7 +969,8 @@ export class SeatPlayer {
       shieldLeft: this.shieldLeft,
     });
 
-    hud.setScope(zoomed, [], 'fine');
+    // The first player's scope (session.ts): its own reticle, and the distance marks for this view's shape.
+    hud.setScope(zoomed, zoomed ? holdoverFor(weapon!, local.rules, shorterHalfTan(fov, view.viewAspect)) : [], (zoomed && opticFor(weapon!, this.slot)?.kind.reticle) || 'fine');
     hud.setAds(this.thirdPerson ? 0 : this.adsAmount, !!weapon);
     hud.setHealth(local.health, local.armor, local.alive);
     const lost = this.lastHealth + this.lastArmor - local.health - local.armor;

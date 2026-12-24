@@ -27949,6 +27949,42 @@ async function splitscreen10Flow(browser) {
     await launchers(null, `the first player in ${third ? 'third' : 'first'} person`);
   }
   await launchers(second, 'the second player');
+  // Their scope is the first player's: the same reticle and the same distance marks for the same gun, top and bottom and
+  // side by side. Until 2026-12-24 theirs had no marks, and the plain crosshair on every gun. (The Sniper Rifle's
+  // crosshair with its marks, and the NOVA6's chevron.)
+  {
+    await put(null, ahead);
+    await put(second, spot.at);
+    const scopes = [];
+    for (const id of ['core.sniper', 'core.nova6']) {
+      await sim(page, (m, me, [id, who]) => {
+        for (const c of [me, m.slots[who]]) {
+          m.give(c, id);
+          c.current = [...c.weapons.entries()].find(([, w]) => w.def.id === id)[0];
+        }
+      }, [id, second]);
+      const held = await page.waitForFunction((id) => [window.__cs.local, window.__couch.seats[0].seat.local].every((l) => l.weapon?.id === id && l.raiseTicks === 0 && l.reloadTicks === 0), id, { timeout: T(10000) }).then(() => true, () => false);
+      for (const layout of ['stacked', 'side']) {
+        const r = await page.evaluate((layout) => new Promise((done) => {
+          localStorage.setItem('tiletrigger.twoLayout', layout);
+          window.dispatchEvent(new Event('tiletrigger:two-layout'));
+          window.__autoInput = { zoom: true };
+          window.__autoInput1 = { zoom: true };
+          const of = (h) => ({ up: !h.scope.hidden, reticle: h.scope.dataset.reticle ?? null, marks: h.$('scope-holdover').innerHTML });
+          let n = 0;
+          const frame = () => (++n < 4 ? requestAnimationFrame(frame) : done([window.__cs.hud, window.__couch.seats[0].seat.hud].map(of)));
+          requestAnimationFrame(frame);
+        }), layout);
+        scopes.push({ id, held, layout, up: r.every((x) => x.up), reticles: r.map((x) => x.reticle), marks: r.map((x) => (x.marks.match(/<text/g) ?? []).length), same: r[0].marks === r[1].marks, first: r[0].marks });
+      }
+      await page.evaluate(() => { window.__autoInput = {}; window.__autoInput1 = {}; localStorage.removeItem('tiletrigger.twoLayout'); window.dispatchEvent(new Event('tiletrigger:two-layout')); });
+    }
+    const [top, side, chevron] = scopes;
+    check(
+      scopes.every((s) => s.held && s.up && s.same && s.reticles[0] === s.reticles[1]) && top.marks[1] > 0 && side.marks[1] > 0 && top.first !== side.first && chevron.reticles[1] === 'chevron',
+      `the second player's scope is the first player's, reticle and distance marks, top and bottom and side by side (${JSON.stringify(scopes.map(({ first: _, ...s }) => s))})`,
+    );
+  }
   // The match ends while the second player runs (N04, 2026-12-15): every seat's prediction stops on the end signal,
   // not only the first's (before, theirs ran on through the intermission), and they come to rest where the match ended
   // them, however their stick is held.
