@@ -1,4 +1,3 @@
-// (Not run yet: it waits for the browser to be free. Until this line is gone, trust no number from it.)
 // What the page itself pays for a copy: how long from opening it to playing, the script memory it holds then, the vertex and index
 // bytes it has handed to the graphics card, and the models it fetched. In turns, a fresh browser each time, Low at a phone's size.
 //   node page.mjs <rounds> <name>=<finished client with the copy in it> …        (draws.sh leaves those as <out>/dist-<name>)

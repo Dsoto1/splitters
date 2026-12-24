@@ -1,7 +1,7 @@
 // The common copy and lists on top of it, as docs/coordination/2026-12-24-stj-team/base.sh makes them, in one process instead of nine:
 // the stages, their lists and seeds are read from base.sh itself, and each list is run as tools/maps/apply-steps.ts runs it (the same
-// maps come out: weigh.ts counts). One thing differs: every list of your own has a seed of its own (200, 201, …). base.sh gives them
-// all 200, so the second list that places something gets the first one's ids and stops: "ID prop_… already exists".
+// maps come out: weigh.ts counts). Every list of your own has a seed of its own (200, 201, …), as in base.sh since 708aba3b; before that
+// all had 200, and the second list that placed something got the first one's ids and stopped: "ID prop_… already exists".
 //   node --experimental-transform-types --no-warnings stages.ts <folder for the copies> [your steps.json …]     from the checkout's root
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 const s: any = await import('../../../packages/shared/src/index.ts');

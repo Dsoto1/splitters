@@ -13,9 +13,9 @@ how fast a phone is.
   draws on Low. The bots' floor and a tick of the match take the same time within the spread.
 - **Why it draws more: colours nobody counts.** Every colour of a piece is a model file of its own. The map goes from 154 files to 206 while
   the counter "kinds" falls from 120 to 116, and furniture that can break is never merged with its neighbours. **45 of the 65 extra draws
-  at 8 places are theirs.** What to do about it: "Getting draws back" below.
+  at 8 places are theirs.** They are to join the merged meshes (BREAK-MERGED, the performance session): "Getting draws back" below.
 - **The wash basin inside the room set: 108 props fewer on the counter, nothing cheaper.** It counts as no saving. Built, played and
-  drawn on Low and High: one draw more, the same triangles, the same picture.
+  drawn on Low and High: one draw more, the same triangles, the same picture, 2 MB of 266 less on the graphics card.
 - **The content number now confirms a copy.** Export stamps a new version id and date on every run, so it never came out the same.
   `counts.ts` leaves those two out (ecd57694, for the lead to take over): the common copy is 9f7b0a5cbda7.
 
@@ -104,7 +104,7 @@ colours each, beds, stoves, kitchen cabinets and office chairs in four.
 | `3-pryce`, Harlan Pryce | 236.2 | 27.2 | 12.6 | 38.4 | 30.7 | 14.5 | 0.88 M | 770 |
 | **`4-base`**, DeVarne | **239** | 27.5 | 14.7 | 38.9 | 30.7 | 14.5 | 0.89 M | 770 |
 
-**40 of the 47 come with the first buildings.** The chapel's new layout costs a phone nothing: the same draws, no more triangles. Trees, plants,
+**40 of the 47 come with the first buildings.** The chapel's new layout costs nothing on Low: the same draws, no more triangles. Trees, plants,
 paths and glass stay the same all the way (113 draws). Materials follow the model files one for one at every step (+47, -1, +6, 0).
 
 **Who draws more**, over 8 of the places, weapon hidden, each draw put down to its mesh (`draws-by.ts`). The third copy is the common copy
@@ -131,17 +131,24 @@ with nothing on it that breaks (`merge-copy.ts`, for this measurement only):
 
 | | Gain on Low, mean of 8 places | Changes | Whose |
 |---|---|---|---|
-| **1. Breakable pieces join the merged squares** | **45 of 303 draws, measured** on the third copy above | nothing to see, nothing in play; 0.20 M vertices more beside the 1.51 M merged now | lane A, `propBatches.ts` |
+| **1. Breakable pieces join the merged squares** | **45 of 303 draws, measured** on the third copy above | nothing to see, nothing in play; 0.20 M vertices more beside the 1.51 M merged now | the performance session, `propBatches.ts` |
 | 2. The parked car in one material instead of seven | about 5, reckoned: seven rows of 0.9 become one | nothing to see if roughness and metal go into a small texture | our own model, `tools/content/build-style-props.mjs` |
 | 3. The last 38 pieces of the two old packs in our own (14 lantern posts, 12 showers, 6 lamp posts, 4 banners, 2 cannons) | up to 11: what their materials cost now | their look; they are to go anyway | kit |
 
-**I recommend the first.** A merged square already holds every copy at every level of detail and only changes its index list when one comes
-nearer (`showLevels`). A broken piece can leave that list the same way: the merge rule in `join` lets breakable copies in, `showLevels`
-skips a copy whose root is switched off, and `shown` calls it for the copy's square instead of returning. On Medium and High such a piece
-also needs a shadow that goes with it, as its batch has now. I haven't built it: it is lane A's to judge.
+**The first is taken** (BREAK-MERGED in the queue; the performance session builds it, whose file it is). Its measure: at most 262 draws at
+these 8 places on Low, and today's map no more than now. What the third copy says it can bring, and what it costs:
 
-The same 45 draws could be had without code, with MapMaker's "Unbreakable" on all 254 pieces. That changes play, so it would be the
-owner's to decide, and the step lists can't set that switch yet. I don't recommend it.
+| | Now | Nothing breaks | |
+|---|---|---|---|
+| Common copy, Low | 303 | 258 | -45 |
+| Common copy, High | 435 | 381 | -54; a piece that breaks needs a shadow that goes with it, so less than that |
+| Today's map, Low | 238 | 227 | -11 |
+| Vertices and indices on the graphics card | 266 MB | 276 MB | +10 MB |
+| Script memory of the page | 419 MB | 417 MB | the same |
+
+On High the rows' middle reading counts (the shadow map isn't drawn in every frame), not the breakdown of one frame. A merged square
+already holds every copy at every level of detail and only changes its index list when one comes nearer (`showLevels`); a broken piece can
+leave that list the same way.
 
 **Until then, for everybody who furnishes:** a colour that isn't on the map yet costs a model file and a draw of its own in every view if
 the piece breaks (sofas, chairs, desks, shelves, fridges, stoves, cabinets, beds, bins, benches). MapMaker's counter doesn't show it. Take a
@@ -161,6 +168,9 @@ rooms that could take it have it (`basin-copy.ts`).
 | Draws on Low, mean of 11 places | 303 | 304 | one more |
 | Draws on High, the same places | 450 | 451 | one more |
 | Triangles on Low; on High | 1.058; 1.880 M | 1.058; 1.882 M | the same |
+| Vertices and indices on the graphics card | 266.5 MB | 264.5 MB | 2 MB less |
+| Script memory of the page | 418.6 MB | 418.7 MB | the same |
+| Opening the page to playing, three rounds in turns | 80 to 90 s | 80 to 81 s | nothing to tell: one copy alone varies by 10 s |
 
 **Play is the same:** boxes to 2 mm, all 1,888 ways, 49,168 rounds fired at both without one difference, and two matches alike in every one
 of 1,800 ticks. **So is the picture on Low:** at most 0.03 % of the pixels differ, and where I looked closer (the end of Harlan Pryce's
@@ -169,9 +179,10 @@ the shelves and the rooms look the same. I looked at six of the eleven pairs on 
 
 **It isn't fit to use as it is.** The game keeps levels of detail only for models of one material (`models.ts:343`), so today the set would
 draw all its 1,560 triangles at any distance, 0.06 M more in the mean. The numbers above are from a build of mine that mends that. The
-code stays on this branch; four files of it are lane A's.
+code stays on this branch; it also needs changes in four files that aren't this role's.
 
-**Counted as: nothing.** The cheap counter falls by 108, the dear one rises by one, and nothing measured gets better.
+**Counted as: nothing.** The cheap counter falls by 108, the dear one rises by one, and all that gets better is 2 MB of 266 on the graphics
+card. That isn't worth those changes. Closed at zero, as the lead decided.
 
 ## The 96 double partitions
 
@@ -228,8 +239,8 @@ back for the test (96 of 96, nothing failed, 0). `headroom.mts` is Athletics' ow
 ## Not proven
 
 - A real phone, frame times, MapMaker's Test start.
-- High with nothing breakable: running. Shadows cost draws there that Low doesn't have.
-- What the merged pieces and the basin's set cost the page in memory: measured next (`page.mjs`).
+- Whether the page opens faster or slower with any of these copies: this machine's own runs differ by more.
+- Today's map on High.
 
 ## The scripts
 
