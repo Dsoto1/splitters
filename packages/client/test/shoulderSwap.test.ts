@@ -157,6 +157,36 @@ describe('host and page', () => {
     s.match.destroy();
   });
 
+  it('is stepped once per input made, never again as waiting inputs are played again after a snapshot', () => {
+    const s = sideBySide([ahead]);
+    const LAG = 6;
+    const up: PlayerInput[] = [];
+    const down: { snap: ReturnType<Match['playerSnapshots']>[number]; ack: number; me: ReturnType<Match['privateState']> }[] = [];
+    // The side each input was made with, by its number: the host must have the same one when it plays that input.
+    const made = new Map<number, number | undefined>();
+    let replayed = 0;
+    for (let t = 0; t < 60; t++) {
+      // A swap every 14 ticks, so there is always one on the way or just over.
+      const { input } = s.local.tick({ forward: 0, right: 0, buttons: Math.floor(t / 14) % 2 ? LEFT : RIGHT }, EAST, 0, 0, 0);
+      made.set(input.seq, s.local.shoulder);
+      up.push(input);
+      if (up.length > LAG) s.match.queueInputs(s.me.slot, [up.shift()!]);
+      s.match.step();
+      if (made.has(s.me.lastSeq)) expect(s.me.shoulder, `input ${s.me.lastSeq}`).toBe(made.get(s.me.lastSeq));
+      down.push({ snap: s.match.playerSnapshots().find((p) => p.s === s.me.slot)!, ack: s.me.lastSeq, me: s.match.privateState(s.me.slot) });
+      if (down.length > LAG) {
+        const d = down.shift()!;
+        const before = [s.local.shoulder, s.local.shoulderAt(0.5, false)];
+        s.local.reconcile(d.snap, d.ack, d.me);
+        replayed += input.seq - d.ack;
+        expect([s.local.shoulder, s.local.shoulderAt(0.5, false)]).toEqual(before);
+      }
+    }
+    // (Inputs were waiting at every snapshot, about two lags' worth.)
+    expect(replayed).toBeGreaterThan(300);
+    s.match.destroy();
+  });
+
   it('one player\'s swap moves nobody else\'s camera', () => {
     const s = sideBySide([ahead]);
     const other = s.match.addHuman('other')!;
