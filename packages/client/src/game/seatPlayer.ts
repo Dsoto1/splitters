@@ -985,6 +985,7 @@ export class SeatPlayer {
       const second = local.paired ? local.offs.get(local.held) : undefined;
       const [busy, busy2] = second ? local.pairReloading() : [local.reloadTicks > 0, false];
       hud.setWeapons(local.inventory, local.held, busy, local.alive, handsBusy, second ? { mag: second.mag, reloading: busy2 } : null);
+      if (local.weapon?.projectile?.cover) view.foamCharges(local.inventory.get(local.held)?.[0] ?? 0);
     }
     const pairMode = local.pairMode();
     const modeShown = pairMode ? { label: pairMode === 'pair' ? 'Pair' : 'One gun', mode: 'semi', burst: pairMode === 'pair' ? { count: 2 } : null } : local.fireMode();

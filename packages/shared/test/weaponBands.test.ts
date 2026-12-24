@@ -83,8 +83,8 @@ describe("bots' weapon bands (G4: from gun-report's measured TTK)", () => {
   });
 });
 
-/** The guns gun-report sweeps for bots (its ARSENAL): everything a player carries and fires. */
-const ARSENAL = Object.values(CORE_WEAPONS).filter((w) => w.category && w.category !== 'melee' && !w.heal && !w.grapple);
+/** The guns gun-report sweeps for bots (its ARSENAL): everything a player carries and fires at someone (not the Barrier Foam Cannon: it hurts nobody). */
+const ARSENAL = Object.values(CORE_WEAPONS).filter((w) => w.category && w.category !== 'melee' && !w.heal && !w.grapple && !w.projectile?.cover);
 
 describe('measured bands for every gun (lead, 2026-12-19)', () => {
   it('has a measured curve for every gun a player fires, or names it as measured with no kill', () => {
