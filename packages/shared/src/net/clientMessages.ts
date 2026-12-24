@@ -7,7 +7,7 @@ import { cleanEmblemCode } from '../content/emblems.ts';
 import { isTitleId } from '../content/titles.ts';
 import { validateBotSet } from '../sim/botSet.ts';
 import { validBotCast } from '../content/botThemes.ts';
-import { SCORE_LIMIT_MAX, isGameMode, type GameMode } from '../sim/rules.ts';
+import { BREAKTHROUGH_POOL_MAX, SCORE_LIMIT_MAX, isGameMode, type GameMode } from '../sim/rules.ts';
 import { isWeaponSetId } from '../sim/weaponSetDefs.ts';
 import { isWeatherChoice } from '../map/weather.ts';
 import { cleanDayCycle } from '../map/dayCycle.ts';
@@ -176,6 +176,20 @@ function parseHostCommand(raw: unknown): HostCommand | null {
       if (p.dropWeapons !== undefined) {
         if (typeof p.dropWeapons !== 'boolean') return null;
         rules.dropWeapons = p.dropWeapons;
+      }
+      // Breakthrough's (their limits as hostControl.ts has them): reinforcements per attacker, a sector's seconds, a second round.
+      const within = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
+      if (p.breakthroughPool !== undefined) {
+        if (!within(p.breakthroughPool, 1, BREAKTHROUGH_POOL_MAX)) return null;
+        rules.breakthroughPool = p.breakthroughPool;
+      }
+      if (p.breakthroughSectorSeconds !== undefined) {
+        if (!within(p.breakthroughSectorSeconds, 60, 1800)) return null;
+        rules.breakthroughSectorSeconds = p.breakthroughSectorSeconds;
+      }
+      if (p.breakthroughSwap !== undefined) {
+        if (typeof p.breakthroughSwap !== 'boolean') return null;
+        rules.breakthroughSwap = p.breakthroughSwap;
       }
       // A weapon set by id, or null for the map's default; an id no set has is refused.
       if (p.weaponSet !== undefined) {
