@@ -228,13 +228,14 @@ principle (24 December); the two materials are their question. Counted, not buil
 
 ## 6. For lane A
 
-Sources and tests only. **To apply, in this order,** each on top of the one before:
+Sources and tests only. **To apply after lane A's tools batch is on main** (tried on `cfa046751`; 24 December, 11:52 UTC), **in this order,** each on top of the
+one before:
 
 | Patch | What it brings | Coverage map's steps, in the same commit |
 |---|---|---|
 | `hall-pieces.patch` | Harlan Pryce's middle | `steps-pryce-coverage.json` (`SEED=22`) |
-| `building-steps.patch` | the four step kinds (with your tools batch) | |
-| `capacity-pieces.patch`, 15 files (**changed since lane A read them, 24 December 07:18 UTC:** `kitprops.mjs`, `kitprops/room.json`, `kitprops.test.mjs`, `setPieceRooms.test.ts`; the other eleven as lane A read them) | a cadet room's furniture as one prop, the offices, the paintings, the generator | `steps-capacity-coverage.json` (`SEED=23`) |
+| `building-steps.patch` | **falls away:** the four step kinds are in lane A's tools batch | |
+| `capacity-pieces.patch`, 15 files (**changed since lane A read them, 24 December 07:18 UTC:** `kitprops.mjs`, `kitprops/room.json`, `kitprops.test.mjs`, `setPieceRooms.test.ts`; the other eleven as lane A read them. **Cut again for the tools batch:** two lines of `kitprops.mjs` beside lane A's `pictured`, nothing else; onto a main without that batch it goes with `git apply --3way`) | a cadet room's furniture as one prop, the offices, the paintings, the generator | `steps-capacity-coverage.json` (`SEED=23`) |
 | `room-pair.patch`, 12 files (**changed since then, too:** the walls' kind, the choice's text, the mark `unlisted` in the palette's files and `catalog.ts`, their tests) | the tile `core.room_pair` and its third door choice. **A commit of its own**, so that it can be left out | `steps-room-pair-coverage.json` (`SEED=24`) |
 | `office-pictures.patch`, 5 files | two small mends on top, asked for by lane B's lead after looking at DeVarne's pictures: the painted pieces (`kit.school.pictures`, `kit.school.wall`) read the cloth's picture instead of the wood's, so no grain runs over a face; and the Honours Board has a second look, `officer`, with a portrait one can make out on a white wall. The offices' boards take it; the first look, its file and every board that hangs elsewhere stay as they are | |
 | `hall-rooms.patch`, 2 files | Harlan Pryce's middle mended: its doors in their walls, bots into every room, every room furnished; the tests count the furniture (`HALL_PIECES.md`, "Found on 24 December"). It belongs with `hall-pieces.patch` | |
