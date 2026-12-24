@@ -19,7 +19,7 @@ for (const e of [...swap, ...(gun ? [gun] : [])]) e.item = 'core.inverter_mines'
 const map = (loadMap(JSON.stringify(doc)) as Any).map;
 for (const trigger of triggers.split(',')) {
   setInverterTrial(`cue,${trigger}`);
-  const all: Any = { matches: 0, laid: 0, lifts: 0, most: 0, enemies: 0, mates: 0, selves: 0, shot: 0, atOnce: [0, 0, 0, 0, 0], killedFloating: 0, kills: 0, waitSeconds: 0, longestWait: 0, minutes: 0 };
+  const all: Any = { matches: 0, laid: 0, lifts: 0, most: 0, enemies: 0, mates: 0, selves: 0, walled: 0, uneven: 0, shot: 0, atOnce: [0, 0, 0, 0, 0], killedFloating: 0, kills: 0, waitSeconds: 0, longestWait: 0, minutes: 0 };
   for (const seed of seedList.split(',').map(Number)) {
     const setup = normalizeSetup({ map: mapId, mode: 'core.tdm', bots: 11, scoreAuto: true, timeAuto: true }, playableModes(map))!;
     const { rules, fill } = rulesFromSetup(setup, map);
@@ -28,7 +28,7 @@ for (const trigger of triggers.split(',')) {
     for (let i = 0; i < fill; i++) match.addBot(`bot${i}`, dealer.deal(match.nextBotTeam()), BOT_DIFFICULTIES.normal, true);
     const side = (slot: number) => match.combatants().find((c) => c.slot === slot)?.faction;
     const until: number[] = [], waits = new Map<number, number>();
-    const m: Any = { laid: 0, lifts: 0, enemies: 0, mates: 0, selves: 0, shot: 0, kills: 0, killedFloating: 0, wait: 0 };
+    const m: Any = { laid: 0, lifts: 0, enemies: 0, mates: 0, selves: 0, walled: 0, uneven: 0, shot: 0, kills: 0, killedFloating: 0, wait: 0 };
     let floating = new Set<number>(), t = 0;
     for (; t < +minutes * 60 * TICK_RATE; t++) {
       for (const e of match.step() as Any[]) {
@@ -36,7 +36,13 @@ for (const trigger of triggers.split(',')) {
         if (e.e !== 'float') continue;
         if (e.pop) { m.shot++; continue; }
         m.lifts++; until.push(t + 2 * TICK_RATE); all.most = Math.max(all.most, (e.t ?? []).length);
-        for (const v of e.t ?? []) v === e.s ? m.selves++ : side(v) === side(e.s) ? m.mates++ : m.enemies++;
+        for (const v of e.t ?? []) {
+          v === e.s ? m.selves++ : side(v) === side(e.s) ? m.mates++ : m.enemies++;
+          // A wall between the device and whoever it lifts (at shin height, where the cue is), and feet over half a metre above or below it.
+          const feet = match.combatants().find((c) => c.slot === v)!.move.pos, [x, y, z] = e.p, d = [feet.x - x, feet.y - y, feet.z - z], l = Math.hypot(...(d as [number, number, number]));
+          if (l > 0.3 && (match as Any).physics.raycastWorld({ x, y: y + 0.4, z }, { x: d[0]! / l, y: d[1]! / l, z: d[2]! / l }, l - 0.1) !== null) m.walled++;
+          if (Math.abs(d[1]!) > 0.5) m.uneven++;
+        }
       }
       while (until.length && until[0]! <= t) until.shift();
       all.atOnce[Math.min(4, until.length)]++;
@@ -50,7 +56,7 @@ for (const trigger of triggers.split(',')) {
     }
     for (const c of match.combatants() as Any[]) if (c.bot) m.laid += c.bot.invertersLaid ?? 0;
     all.matches++; all.minutes += t / TICK_RATE / 60; all.waitSeconds += m.wait / TICK_RATE;
-    for (const k of ['laid', 'lifts', 'enemies', 'mates', 'selves', 'shot', 'kills', 'killedFloating']) all[k] += m[k];
+    for (const k of ['laid', 'lifts', 'enemies', 'mates', 'selves', 'walled', 'uneven', 'shot', 'kills', 'killedFloating']) all[k] += m[k];
     console.log(trigger, 'seed', seed, `${(t / TICK_RATE / 60).toFixed(1)} min`, JSON.stringify(m));
   }
   const total = all.atOnce.reduce((a: number, b: number) => a + b, 0);
