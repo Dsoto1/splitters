@@ -108,6 +108,7 @@ import {
   type ZoneSnapshot,
   type Zipline,
   oneHanded,
+  stepShoulder,
   thirdPersonAim,
   STANDARD_COMBAT,
   feedMagazine,
@@ -274,6 +275,12 @@ export class LocalPlayer {
   portalOn: (entity: number) => boolean = () => true;
   /** View turn (radians) from portals walked through in live prediction, for the session to add to your yaw (replays never turn it again). */
   portalTurn = 0;
+  /**
+   * The shoulder the third-person camera is over (shared/sim/thirdPerson.ts stepShoulder; undefined: first person), stepped
+   * once per input as the host does, and what it was a tick before (shoulderAt draws between them).
+   */
+  shoulder: number | undefined = undefined;
+  private shoulderPrev: number | undefined = undefined;
   /** Server tick the latest predicted input will run on (estimate: snapshot tick + inputs not yet acknowledged). */
   predTick = 0;
   /**
@@ -448,6 +455,15 @@ export class LocalPlayer {
     return { x: p.x + (c.x - p.x) * k, y: py + (c.y + this.stepOff - py) * k, z: p.z + (c.z - p.z) * k };
   }
 
+  /** The camera's side to draw between ticks, as renderPos; `left`: the side wanted, where it stands before the first tick in third person. */
+  shoulderAt(alpha: number, left: boolean): number {
+    if (this.shoulder === undefined) return left ? -1 : 1;
+    const from = this.shoulderPrev ?? this.shoulder;
+    // (At once: no frame between the two sides.)
+    if (Math.abs(this.shoulder - from) > 1) return this.shoulder;
+    return from + (this.shoulder - from) * Math.min(1, Math.max(0, alpha));
+  }
+
   /** The step-up ease (STEP_EASE): how far below your true height you are drawn after the latest predicted tick, and before it. */
   private stepOff = 0;
   private stepOffPrev = 0;
@@ -557,7 +573,7 @@ export class LocalPlayer {
    */
   private shotAim(input: PlayerInput): { yaw: number; pitch: number } {
     if (!(input.buttons & BUTTON_THIRD_PERSON) || this.seatGun) return this.aimAngles(input.yaw, input.pitch);
-    const a = thirdPersonAim((o, d, max) => this.physics.raycastWorld(o, d, max), this.eye, input.yaw, input.pitch);
+    const a = thirdPersonAim((o, d, max) => this.physics.raycastWorld(o, d, max), this.eye, input.yaw, input.pitch, undefined, this.shoulder);
     return this.aimAngles(a.yaw, a.pitch);
   }
 
@@ -582,6 +598,8 @@ export class LocalPlayer {
     this.lastYaw = yaw;
     this.lastPitch = pitch;
     const input: PlayerInput = { seq: ++this.seq, ...sample, yaw, pitch, weapon, viewTick, lf: this.lifeSeen, ...(absorbed ? { rc: absorbed } : {}) };
+    this.shoulderPrev = this.shoulder;
+    this.shoulder = stepShoulder(this.shoulder, input.buttons);
     // The fire mode wanted for the gun that will be in hand (the host sets it after any switch, as here).
     const modeCode = weapon && this.inventory.has(weapon) ? weapon : this.held;
     const modeDef = weaponByCode(modeCode);

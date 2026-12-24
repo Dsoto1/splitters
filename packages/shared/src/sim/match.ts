@@ -94,7 +94,7 @@ import { DROP_BESIDE, DROP_CLIMB, DROP_FALL_TICKS, DROP_LIE_SECONDS, DROP_REACH,
 import { bodyHeightOf, eyeHeightOf, stanceOf, BUTTON_USE_HOLD } from './movement.ts';
 import { eyePoint, eyeScaleOf, rollRaise, dodgeKindOf } from './moves.ts';
 import { HOLD_HEAL_SCALE, HOLD_HEAL_SLACK, HOLD_KINDS, isHoldHealTool, startHold, stepHold, type HoldCancel, type HoldUse } from './holdUse.ts';
-import { thirdPersonAim, type RayQuery } from './thirdPerson.ts';
+import { stepShoulder, thirdPersonAim, type RayQuery } from './thirdPerson.ts';
 import { getProp } from '../content/props.ts';
 import { getEnvSpecies } from '../content/environment.ts';
 import { environmentShapes, type EnvWorldShape } from '../map/environment.ts';
@@ -586,6 +586,8 @@ export interface Combatant {
   windup: number;
   /** A person on foot in the third-person view (their input's BUTTON_THIRD_PERSON): rounds go toward the crosshair. */
   thirdPerson?: boolean;
+  /** The shoulder their third-person camera is over (sim/thirdPerson.ts stepShoulder: 1 right, -1 left, between them on the way). */
+  shoulder?: number;
   semiLatch: boolean;
   /** A person's press of a semi or burst trigger made while the gun cycled, kept this many inputs more (gunplay.ts triggerBuffer). */
   fireBuffer: number;
@@ -1986,6 +1988,7 @@ export class Match {
       bot: undefined,
       moveOwed: undefined,
       thirdPerson: undefined,
+      shoulder: undefined,
       outsideTicks: undefined,
       shotAt: undefined,
       hurtAt: undefined,
@@ -4365,6 +4368,8 @@ export class Match {
     for (let i = 0; i < n; i++) {
       const input = c.queue.shift()!;
       c.lastSeq = input.seq;
+      // The third-person camera's side, from every input there is (down or seated too): the page steps it from the same ones.
+      c.shoulder = stepShoulder(c.shoulder, input.buttons);
       // Frozen solid (by chill, sim/frost.ts, or held in a freeze blast's ice; not in a seat): the look holds, no
       // walking, jumping, sprinting, dodging or using (shooting, throwing and striking wait on `frozen` below).
       if (c.frozenTicks > 0 && !c.mount && c.alive) {
@@ -4949,7 +4954,7 @@ export class Match {
             return best;
           }
         : undefined;
-      ({ yaw, pitch } = thirdPersonAim(this.worldRay, eye, yaw, pitch, bodies));
+      ({ yaw, pitch } = thirdPersonAim(this.worldRay, eye, yaw, pitch, bodies, c.shoulder));
     }
     return viewDirection(yaw + c.gun.ry, Math.max(-1.55, Math.min(1.55, pitch + c.gun.rp)));
   }

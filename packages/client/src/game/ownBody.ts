@@ -65,9 +65,10 @@ export function ownPose(local: OwnBodySource, at: Vec3, yaw: number, pitch: numb
  * Third person: the gun of your drawn character points where your rounds go, at what the crosshair is on (the host
  * aims them from the same camera: shared/sim/thirdPerson.ts), not along the view, beside it: aiming down the sights
  * magnified that miss. `aimYaw`: how far the gun turns from the body's yaw (radians, + to the right).
+ * `side`: the shoulder the camera is over (LocalPlayer.shoulderAt).
  */
-export function ownAim(local: Pick<OwnBodySource, 'eye' | 'physics'>, yaw: number, pitch: number): { aimYaw: number; pitch: number } {
-  const aim = thirdPersonAim((o, d, max) => local.physics.raycastWorld(o, d, max), local.eye, yaw, pitch);
+export function ownAim(local: Pick<OwnBodySource, 'eye' | 'physics'>, yaw: number, pitch: number, side = 1): { aimYaw: number; pitch: number } {
+  const aim = thirdPersonAim((o, d, max) => local.physics.raycastWorld(o, d, max), local.eye, yaw, pitch, undefined, side);
   return { aimYaw: angleDelta(yaw, aim.yaw), pitch: aim.pitch };
 }
 

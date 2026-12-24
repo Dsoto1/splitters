@@ -227,6 +227,7 @@ import { NoticedCue, type NoticedEntry } from './noticedCue.ts';
 import { MountState, type ClientMount } from './mountState.ts';
 import { usePrompt, type UseWorld } from './usePrompt.ts';
 import { RiderPlacement } from './riderPlacement.ts';
+import { Shoulder, loadShoulderPrefs, saveShoulderPrefs } from './shoulder.ts';
 import { ownAim, ownBodyDrawn, ownPose } from './ownBody.ts';
 import { LocalTransport } from './localTransport.ts';
 import { START_CANCELLED, slowStartBack, startStageLine, watchSlowStart } from './startProgress.ts';
@@ -770,6 +771,9 @@ export class GameSession {
   private uav = 0;
   /** H: a camera over your shoulder, to see your own character. */
   private thirdPerson = false;
+  /** Its shoulder (shoulder.ts), and whether the host knows the left one (the welcome's `sh`). */
+  readonly shoulder = new Shoulder(loadShoulderPrefs(), saveShoulderPrefs);
+  knowsShoulder = false;
   /** What you carried when the kept first-person guns were last trimmed (View.trimViewmodels): the map and its codes. */
   private carriedInventory: unknown = null;
   private carried = '';
@@ -1218,6 +1222,11 @@ export class GameSession {
       this.thirdPerson = !this.thirdPerson;
       this.hud.pickup(this.thirdPerson ? `Third-person view (${hintKey('thirdPerson')} to go back)` : 'First-person view');
     });
+    // Swap its shoulder (J; LT + L3 on a controller).
+    this.input.onAction.set('shoulder', () => {
+      if (ride()) return;
+      this.hud.pickup(this.shoulder.press(this.thirdPerson, this.knowsShoulder, { swap: hintKey('shoulder'), view: hintKey('thirdPerson') }));
+    });
     this.input.onAction.set('lastWeapon', () => {
       if (this.lastWeapon && this.local?.inventory.has(this.lastWeapon)) this.requestWeapon(this.lastWeapon);
     });
@@ -1458,6 +1467,20 @@ export class GameSession {
     zoomSens.addEventListener('input', mouseChanged, { signal });
     for (const r of [padLook, padZoom, padDead]) r.addEventListener('input', mouseChanged, { signal });
     invert.addEventListener('change', mouseChanged, { signal });
+    // The third-person camera's shoulder: each player's own too, whoever paused.
+    const side = $('tp-shoulder') as HTMLSelectElement;
+    const swap = $('tp-swap') as HTMLSelectElement;
+    const keep = $('tp-keep') as HTMLInputElement;
+    this.showShoulder = () => {
+      const { prefs, left } = (this.pauser() ?? this).shoulder;
+      side.value = left ? 'left' : 'right';
+      swap.value = prefs.slide ? 'slide' : 'cut';
+      keep.checked = prefs.keep;
+    };
+    this.showShoulder();
+    side.addEventListener('change', () => (this.pauser() ?? this).shoulder.set({ left: side.value === 'left' }), { signal });
+    swap.addEventListener('change', () => (this.pauser() ?? this).shoulder.set({ slide: swap.value === 'slide' }), { signal });
+    keep.addEventListener('change', () => (this.pauser() ?? this).shoulder.set({ keep: keep.checked }), { signal });
     // Aim assist is each player's own (split screen: the menu shows and changes the one who paused it).
     this.showAssist = () => {
       const by = this.pauser();
@@ -1971,6 +1994,7 @@ export class GameSession {
       $('pause-heading').textContent = this.others.length ? `Paused by ${seatName(this.pausedBy)}` : 'Paused';
       this.showMouse();
       this.showAssist();
+      this.showShoulder();
       for (const n of document.querySelectorAll('#pause .pause-refused')) n.remove();
       this.pauseMenu.opening();
       this.drawPause(true);
@@ -3174,6 +3198,9 @@ export class GameSession {
         // The match's weather (the host's choice, else the map's), fixed while it plays.
         this.applyWeather(msg.rules, loaded.map);
         this.canSpectate = msg.spectate === 1;
+        this.knowsShoulder = msg.sh === 1;
+        this.shoulder.start();
+        for (const o of this.others) o.shoulder.start();
         this.drawSpectateButton();
         this.freeBounds = freeCamBounds(loaded.map);
         if (msg.lan?.length) this.showLanAddresses(msg.lan);
@@ -3402,7 +3429,7 @@ export class GameSession {
         // Hosting since before the match had loaded (Host this map, a handoff, a map change): list it now that it can be.
         if (this.peerHost) this.updateListing();
         this.updateOnline();
-        (window as unknown as { __cs: unknown }).__cs = { slot: this.slot, hud: this.hud, touch: () => this.touch, renderer: this.opts.rendererKind, local: this.local, view: this.view, input: this.input, wheel: this.wheel, orderWheel: this.orderWheel, squad: () => ({ led: this.squadLed, order: this.squadOrder, hud: this.squadHud.current }), mode: this.modeHud, transport: this.opts.transport, ownRounds: this.ownRounds, eventFx: this.eventFx, mounts: this.mounts, forts: this.forts, phase: () => this.phase, serverStats: () => this.serverStats, rideView: () => this.rideView, host: () => this.hostState, rules: () => this.rules, roulette: () => this.rouletteHud?.debug(), awards: () => this.awardsHud?.debug(), vote: () => this.voteHud?.debug() ?? null, showAwards: (aw: MatchAward[]) => this.awardsHud?.show(aw), heavyOverlay: () => this.hud.heavyOverlay(), lowHealth: () => ({ level: this.lowHealth.level, edge: this.hud.lowHealthOverlay().opacity, hold: this.holdUse ? { kind: this.holdUse.kind, done: this.holdUse.done, total: this.holdUse.total } : null }), rouletteGlow: () => this.rouletteHud?.glowOverlay() ?? null, rouletteHold: (on: boolean) => void (this.rouletteHud && (this.rouletteHud.hold = on)), jackpotGlow: () => this.testJackpot(), timeLeft: () => this.timeLeft, drawn: () => this.drawnPos, map: loaded.map.metadata.id, spec: () => this.specState(), spectate: (on: boolean) => this.setSpectating(on), thirdPerson: () => this.thirdPerson, tpAim: () => this.tpAim, viewTick: () => this.interp.renderTick(), lifeKills: this.lifeKills, damageNumbers: this.damageNumbers, spray: this.spray, career: () => this.careerTally, scope: () => ({ scoped: this.scopedNow, zoom: this.zoomLevel, fov: this.fov, breath: { ...this.breath }, eyeBox: { ...this.eyeBox }, glints: this.view.glints.shown }), roster: () => this.lastRoster, loadout: (id: string) => this.openLoadout(id), captions: () => this.captions.debug(), captionsHud: this.captions, chatBox: this.chatBox, mutes: this.mutes, chatHeard: () => this.chatHeard, scores: () => this.scores, sfx: this.sfx, pings: () => this.pings.list, interiors: () => ({ inside: this.listenerRoom.inside, level: this.listenerRoom.level, size: this.listenerRoom.size, beds: this.ambience?.ids ?? [], outdoor: this.ambience?.outdoorGain ?? 0, indoor: this.ambience?.indoorGain ?? 0, indoorPlaying: !!this.ambience?.indoorPlaying }), roomEar: (at: Vec3 | null) => void (this.roomEar = at), noticed: () => this.noticedCue.debug(), noticedTest: (e: NoticedEntry[] | null) => void (this.noticedTest = e), noticedOverlay: () => this.noticedCue.overlay(), floor: () => ({ watching: this.floorWatch !== null, stepped: !!this.floorWatch?.stepped }), floorStepNext: () => void (this.floorWatch && (this.floorWatch.frame = () => ((this.floorWatch!.stepped = true), true))) };
+        (window as unknown as { __cs: unknown }).__cs = { slot: this.slot, hud: this.hud, touch: () => this.touch, renderer: this.opts.rendererKind, local: this.local, view: this.view, input: this.input, wheel: this.wheel, orderWheel: this.orderWheel, squad: () => ({ led: this.squadLed, order: this.squadOrder, hud: this.squadHud.current }), mode: this.modeHud, transport: this.opts.transport, ownRounds: this.ownRounds, eventFx: this.eventFx, mounts: this.mounts, forts: this.forts, phase: () => this.phase, serverStats: () => this.serverStats, rideView: () => this.rideView, host: () => this.hostState, rules: () => this.rules, roulette: () => this.rouletteHud?.debug(), awards: () => this.awardsHud?.debug(), vote: () => this.voteHud?.debug() ?? null, showAwards: (aw: MatchAward[]) => this.awardsHud?.show(aw), heavyOverlay: () => this.hud.heavyOverlay(), lowHealth: () => ({ level: this.lowHealth.level, edge: this.hud.lowHealthOverlay().opacity, hold: this.holdUse ? { kind: this.holdUse.kind, done: this.holdUse.done, total: this.holdUse.total } : null }), rouletteGlow: () => this.rouletteHud?.glowOverlay() ?? null, rouletteHold: (on: boolean) => void (this.rouletteHud && (this.rouletteHud.hold = on)), jackpotGlow: () => this.testJackpot(), timeLeft: () => this.timeLeft, drawn: () => this.drawnPos, map: loaded.map.metadata.id, spec: () => this.specState(), spectate: (on: boolean) => this.setSpectating(on), thirdPerson: () => this.thirdPerson, shoulder: () => ({ left: this.shoulder.left, at: this.local?.shoulder, known: this.knowsShoulder }), tpAim: () => this.tpAim, viewTick: () => this.interp.renderTick(), lifeKills: this.lifeKills, damageNumbers: this.damageNumbers, spray: this.spray, career: () => this.careerTally, scope: () => ({ scoped: this.scopedNow, zoom: this.zoomLevel, fov: this.fov, breath: { ...this.breath }, eyeBox: { ...this.eyeBox }, glints: this.view.glints.shown }), roster: () => this.lastRoster, loadout: (id: string) => this.openLoadout(id), captions: () => this.captions.debug(), captionsHud: this.captions, chatBox: this.chatBox, mutes: this.mutes, chatHeard: () => this.chatHeard, scores: () => this.scores, sfx: this.sfx, pings: () => this.pings.list, interiors: () => ({ inside: this.listenerRoom.inside, level: this.listenerRoom.level, size: this.listenerRoom.size, beds: this.ambience?.ids ?? [], outdoor: this.ambience?.outdoorGain ?? 0, indoor: this.ambience?.indoorGain ?? 0, indoorPlaying: !!this.ambience?.indoorPlaying }), roomEar: (at: Vec3 | null) => void (this.roomEar = at), noticed: () => this.noticedCue.debug(), noticedTest: (e: NoticedEntry[] | null) => void (this.noticedTest = e), noticedOverlay: () => this.noticedCue.overlay(), floor: () => ({ watching: this.floorWatch !== null, stepped: !!this.floorWatch?.stepped }), floorStepNext: () => void (this.floorWatch && (this.floorWatch.frame = () => ((this.floorWatch!.stepped = true), true))) };
         this.opts.onReady?.();
         if (this.opts.greeting) this.hud.showMessage(this.opts.greeting, 6);
         void this.prepareMatch();
@@ -4166,6 +4193,8 @@ export class GameSession {
   private showMouse: () => void = () => {};
   /** The pause menu's Aim assist row, for whoever paused (set as the pause menu is wired). */
   private showAssist: () => void = () => {};
+  /** The pause menu's third-person shoulder rows, for whoever paused. */
+  private showShoulder: () => void = () => {};
   private boardUntil = 0;
 
   /** The match's goal and the Tab board join the loading screen (once). */
@@ -4585,6 +4614,7 @@ export class GameSession {
       useWorld: () => this.useWorld(),
       mounts: () => this.mounts?.mounts ?? null,
       freeBounds: () => this.freeBounds,
+      knowsShoulder: () => this.knowsShoulder,
       muted: (slot) => this.mutes.has(this.hud.rosterOf(slot)?.name),
       health: (slot) => this.hp.get(slot),
       hitFeedback: (hud, hits, zones, armor) => this.hitFeedback(hits, zones, armor, hud),
@@ -5674,7 +5704,7 @@ export class GameSession {
           if (ride && this.vehicleCam.steersByLook(ride.def, this.seat[1])) sample.buttons |= BUTTON_STEER_LOOK;
         }
         // Third person on foot: the host sends your rounds from the eye toward what the crosshair is on.
-        if (this.thirdPerson && !this.seat && local.alive) sample.buttons |= BUTTON_THIRD_PERSON;
+        if (this.thirdPerson && !this.seat && local.alive) sample.buttons |= BUTTON_THIRD_PERSON | this.shoulder.buttons(this.knowsShoulder);
         // Auto-reload (Options → Controls, on by default): the host starts an empty magazine's reload by itself.
         if (local.alive && autoReloadOn()) sample.buttons |= BUTTON_AUTO_RELOAD;
         // Taps fire at once with sprint held, and a pull while the gun comes up out of a sprint is kept (triggerLatch.ts).
@@ -5814,9 +5844,9 @@ export class GameSession {
           this.opts.audio.setListener(local.eye, this.input.yaw, this.input.pitch);
           this.view.setCamera(head, this.input.yaw, this.input.pitch, fov);
         } else if (this.thirdPerson && local.alive) {
-          // Over the right shoulder, pulled in where a wall is in the way (shared/sim/thirdPerson.ts: the host aims
+          // Over your shoulder, pulled in where a wall is in the way (shared/sim/thirdPerson.ts: the host aims
           // your rounds from the same camera).
-          const cam = thirdPersonCamera((o, d, max) => local.physics.raycastWorld(o, d, max), head, this.input.yaw, this.input.pitch);
+          const cam = thirdPersonCamera((o, d, max) => local.physics.raycastWorld(o, d, max), head, this.input.yaw, this.input.pitch, local.shoulderAt(this.acc / TICK_DT, this.shoulder.left && this.knowsShoulder));
           // Squeezed in against a wall: your own body would fill the screen, so it isn't drawn.
           this.tpClose = cam.dist < 1.6;
           this.view.setCamera(cam.pos, this.input.yaw, this.input.pitch, fov);
@@ -5906,6 +5936,7 @@ export class GameSession {
       this.view.setThrowHold(aiming && !this.thirdPerson ? aiming : null);
       // A pair in hand (dual wielding): right mouse, LT and touch's Aim are the second gun's trigger, always held (no
       // aiming, so no toggled aim), and touch's Fire pulls both.
+      this.input.overShoulder = this.thirdPerson && local.alive && !this.seat;
       this.input.pairTrigger = local.alive && !handsBusy && local.paired;
       // A worn shield the hand leaves free to raise (docs/GUNPLAY_SPEC.md "Shields that block"): right mouse raises it.
       this.input.altTrigger =
@@ -6010,7 +6041,7 @@ export class GameSession {
     if (rider) Object.assign(rider, { yaw: this.input.yaw, pitch: this.input.pitch });
     if (self && local) {
       // The gun points where your rounds go: at what the crosshair is on (ownBody.ts ownAim).
-      const aim = ownAim(local, this.input.yaw, this.input.pitch);
+      const aim = ownAim(local, this.input.yaw, this.input.pitch, local.shoulderAt(this.acc / TICK_DT, this.shoulder.left && this.knowsShoulder));
       self.pitch = aim.pitch;
       self.aimYaw = aim.aimYaw;
       this.tpAim = { yaw: aim.aimYaw, pitch: aim.pitch };

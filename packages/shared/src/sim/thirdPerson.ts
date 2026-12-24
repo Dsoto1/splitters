@@ -1,7 +1,9 @@
 import { lookAngles, viewDirection, type Vec3 } from '../math.ts';
+import { BUTTON_SHOULDER_CUT, BUTTON_SHOULDER_LEFT, BUTTON_THIRD_PERSON } from './inputs.ts';
 
 /**
- * Third-person view on foot: the camera sits over the right shoulder, behind
+ * Third-person view on foot: the camera sits over a shoulder (the right one,
+ * or the left when the player chose it: stepShoulder), behind
  * and a little above the eye, and the crosshair is the middle of that view.
  * Rounds still leave from the eye (so cover in front of the body protects it
  * as in first person), but toward what the crosshair is on: the point the
@@ -13,7 +15,7 @@ import { lookAngles, viewDirection, type Vec3 } from '../math.ts';
  * BUTTON_THIRD_PERSON: nothing about the aim point is taken from the client.
  */
 
-/** Camera offset from the eye: this far back along the view, to the right and up (m). */
+/** Camera offset from the eye: this far back along the view, to the side and up (m). */
 export const TP_BACK = 3;
 export const TP_SIDE = 0.6;
 export const TP_UP = 0.35;
@@ -28,18 +30,40 @@ const TP_AIM_MIN_AHEAD = 0.5;
 /** A ray query: distance along a normalised ray to the first thing it meets, or null within maxDist. */
 export type RayQuery = (origin: Vec3, dir: Vec3, maxDist: number) => number | null;
 
+/** A swap of shoulders takes this many inputs (167 ms): short enough to peek with, long enough to follow. */
+export const TP_SWAP_TICKS = 10;
+
+/**
+ * Which side the camera is on after one more input: 1 the right shoulder, -1 the left, between them on the way across.
+ * The host (Match.applyInputs) and the page (LocalPlayer.tick) each keep the number and step it with this from the
+ * same inputs, so they agree on every tick of a swap, and nothing about the aim point comes from the page.
+ * `was` undefined: not in third person before this input, so the camera starts on the side wanted, not on its way there.
+ */
+export function stepShoulder(was: number | undefined, buttons: number): number | undefined {
+  if (!(buttons & BUTTON_THIRD_PERSON)) return undefined;
+  const want = buttons & BUTTON_SHOULDER_LEFT ? -1 : 1;
+  if (was === undefined || buttons & BUTTON_SHOULDER_CUT) return want;
+  const step = 2 / TP_SWAP_TICKS;
+  return want > was ? Math.min(want, was + step) : Math.max(want, was - step);
+}
+
+/** The camera's offset to the right for a side (1 to -1), easing off one shoulder and onto the other (m). */
+const sideOffset = (side: number): number => TP_SIDE * side * (1.5 - 0.5 * side * side);
+
 /**
  * The third-person camera for an eye and a view (yaw, pitch): its position,
  * and how far it is from the eye (`dist` < TP_BACK-ish when a wall pulled it
  * in). `world` casts against level geometry (PhysicsWorld.raycastWorld).
+ * `side`: the shoulder it is over (stepShoulder).
  */
-export function thirdPersonCamera(world: RayQuery, eye: Vec3, yaw: number, pitch: number): { pos: Vec3; dist: number } {
+export function thirdPersonCamera(world: RayQuery, eye: Vec3, yaw: number, pitch: number, side = 1): { pos: Vec3; dist: number } {
   const fwd = viewDirection(yaw, pitch);
   const rx = Math.cos(yaw);
   const rz = -Math.sin(yaw);
-  const ox = -fwd.x * TP_BACK + rx * TP_SIDE;
+  const across = sideOffset(side);
+  const ox = -fwd.x * TP_BACK + rx * across;
   const oy = -fwd.y * TP_BACK + TP_UP;
-  const oz = -fwd.z * TP_BACK + rz * TP_SIDE;
+  const oz = -fwd.z * TP_BACK + rz * across;
   const len = Math.hypot(ox, oy, oz);
   const dir = { x: ox / len, y: oy / len, z: oz / len };
   const hit = world(eye, dir, len);
@@ -53,9 +77,10 @@ export function thirdPersonCamera(world: RayQuery, eye: Vec3, yaw: number, pitch
  * level geometry; `bodies`, when given, the players and creatures the
  * shooter could hit (the host passes them as the shooter saw them, lag
  * compensated). A point behind or right in front of the eye: along the view.
+ * `side`: the shoulder the camera is over (stepShoulder).
  */
-export function thirdPersonAim(world: RayQuery, eye: Vec3, yaw: number, pitch: number, bodies?: RayQuery): { yaw: number; pitch: number } {
-  const cam = thirdPersonCamera(world, eye, yaw, pitch).pos;
+export function thirdPersonAim(world: RayQuery, eye: Vec3, yaw: number, pitch: number, bodies?: RayQuery, side = 1): { yaw: number; pitch: number } {
+  const cam = thirdPersonCamera(world, eye, yaw, pitch, side).pos;
   const fwd = viewDirection(yaw, pitch);
   let t = world(cam, fwd, TP_AIM_REACH) ?? TP_AIM_REACH;
   const b = bodies?.(cam, fwd, t);
