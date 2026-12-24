@@ -30114,7 +30114,7 @@ async function sceneretentionFlow(browser) {
     };
     let n = 0;
     /** A match from the menu (Custom match → Start match), in play, its scene and view tagged with this visit. */
-    const play = async (range = false) => {
+    const play = async (range = false, loading = false) => {
       if (n === 0) {
         // SCENERET-SPARE: the idle menu preloads Play's next match and starts a match worker for it (main.ts prefetchPlay),
         // which the first match takes. Late (a slow page), the spare was made after that match had its own worker, and
@@ -30133,13 +30133,18 @@ async function sceneretentionFlow(browser) {
         await page.waitForSelector('#arcade-start', { timeout: T(30000) }).then((h) => h.dispose());
         await page.evaluate(() => document.getElementById('arcade-start').click());
       }
-      const ok = await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase?.() === 'playing', null, { timeout: T(120000) }).then(() => true, () => false);
+      // (`loading`: as soon as its map is in and what the match needs loads (prepareMatch, view.ts prewarm), not in play.)
+      const ok = loading
+        ? await page.waitForFunction(() => window.__cs?.view?.spawnGate && window.__cs.phase?.() !== 'playing', null, { timeout: T(120000), polling: 20 }).then(() => true, () => false)
+        : await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase?.() === 'playing', null, { timeout: T(120000) }).then(() => true, () => false);
       if (!ok) return false;
-      await page.evaluate(() => window.__cs.input.setTouchEngaged(true));
-      // Nobody fights back, and the match doesn't end while we look.
-      await sim(page, (m) => {
-        for (const c of m.combatants()) if (c.kind === 'bot') c.bot = undefined;
-      });
+      if (!loading) {
+        await page.evaluate(() => window.__cs.input.setTouchEngaged(true));
+        // Nobody fights back, and the match doesn't end while we look.
+        await sim(page, (m) => {
+          for (const c of m.combatants()) if (c.kind === 'bot') c.bot = undefined;
+        });
+      }
       await page.evaluate((n) => {
         class HeldSceneTag { constructor(n) { this.n = n; } }
         const v = window.__cs.view;
@@ -30262,6 +30267,9 @@ async function sceneretentionFlow(browser) {
       const kept = await page.evaluate(() => ({ keyCard: window.__keyCard === window.__otherKeyCard, rangePicker: window.__rangePicker === window.__otherRangePicker }));
       check(kept.keyCard && kept.rangePicker, `${label}: leaving keeps readers that belong to someone else (${JSON.stringify(kept)})`);
     } else if (!failCss) {
+      // LOADING-WAIT-HOLDS: left while it loads. Its waits' own caps (15, 20, 25 s) held it, and its loading went on after.
+      check(await play(false, true), `${label}: the page's first match from the menu, still loading`);
+      atHome.push(await home());
       check(await play(), `${label}: a match from the menu, in play`);
       const first = await recap();
       check(!!first && first.position !== 'static', `${label}: downed, the death recap shows, styled (${JSON.stringify(first)})`);
