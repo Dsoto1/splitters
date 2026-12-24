@@ -62,15 +62,27 @@ export class CatchFloor {
     if (this.hopeless) return false;
     // (All four steps round it: the nearest may lie inside the wall somebody stands against.)
     let out = 0;
-    for (const x of [Math.floor(p.x / STEP), Math.ceil(p.x / STEP)]) {
-      for (const z of [Math.floor(p.z / STEP), Math.ceil(p.z / STEP)]) {
+    const unknown: [number, number][] = [];
+    for (const x of new Set([Math.floor(p.x / STEP), Math.ceil(p.x / STEP)])) {
+      for (const z of new Set([Math.floor(p.z / STEP), Math.ceil(p.z / STEP)])) {
         const known = this.knownAt(x, top, z);
         if (known) return true;
-        if (known === undefined) this.search ??= this.look(x, z);
+        if (known === undefined) unknown.push([x, z]);
         else out++;
       }
     }
-    return out === 4 ? false : null;
+    // One not looked at beside one that leads nowhere: it lies in or behind the wall, unless a body gets there from here.
+    // (Else somebody walking along a wall stood at a new place each half metre, and was never put back.)
+    const next = unknown.find(([x, z]) => !out || this.reaches(p, x * STEP, z * STEP));
+    if (!next) return false;
+    this.search ??= this.look(...next);
+    return null;
+  }
+
+  /** Whether nothing stands between a body at `p` and the step at (x, z). */
+  private reaches(p: Vec3, x: number, z: number): boolean {
+    const len = Math.hypot(x - p.x, z - p.z);
+    return len < 0.01 || this.free({ ...p, y: this.world.top }, { x: (x - p.x) / len, y: 0, z: (z - p.z) / len }, len + 0.05, 0);
   }
 
   /** One tick's share of the search under way, counted in steps and not by the clock (matches repeat). */
