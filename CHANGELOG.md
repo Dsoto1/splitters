@@ -18,6 +18,7 @@ made only on a commit that passed CI on a check branch.
 - Fixed: bots hear the guns of a tank, a hauler, an Armored Rover and a gunship as far as the same guns elsewhere. They never heard the first three, however close, and the gunship only from near by.
 - Fixed: on High graphics, smoke hides whoever stands in it. A fighter in a smoke grenade's cloud, a toxic cloud or a vehicle's smoke showed through it as a grey figure.
 - Fixed: a damaged vehicle's light smoke is soft smoke. Its crew saw it as big see-through balls going up past them.
+- Fixed: on High graphics, no dotted white line along the top of a wall with water behind it.
 - Fixed: wide shallow water is clear, with foam along its shores and round what stands in it. At Shingle Point the water round and in the landing craft was a sheet of white foam.
 - Fixed: with three or four players on one screen, the lower views sometimes had no health, rounds or frame for the whole match.
 - Big rocks no longer show their dark spots as a repeating pattern (Medium and High).

@@ -153,7 +153,11 @@ void main(void) {
   float depthHere = vDepth;
 #if defined(SCENE_DEPTH) && !defined(EMISSIVE)
   float sceneZ = texture2D(depthSampler, screen).r;
-  if (oneEye > 0.5 && sceneZ > 0.0 && sceneZ < 3000.0) depthHere = min(depthHere * 4.0 + 0.5, max(0.0, sceneZ - vViewZ));
+  // (At the edge of something in front, the depth read is that thing's, nearer than the water: it says nothing about the
+  // water behind it, which took itself for a shore there and foamed in a dotted line, WATER-EDGE-DOTS.)
+  // (0: nothing drawn there.)
+  bool behind = sceneZ > 0.0 && sceneZ > vViewZ - 0.3;
+  if (oneEye > 0.5 && behind && sceneZ < 3000.0) depthHere = min(depthHere * 4.0 + 0.5, max(0.0, sceneZ - vViewZ));
 #endif
 #ifdef EMISSIVE
   // Lava and acid: two layers of noise drifting against each other, a dark crust over glowing seams.
@@ -228,7 +232,7 @@ void main(void) {
   float near = 1.0 - smoothstep(${SHORE_FOAM[0].toFixed(1)}, ${SHORE_FOAM[1].toFixed(1)}, vShore);
 #ifdef SCENE_DEPTH
   // (Away from one, round what stands in it, a post or a wader: much less water behind this point than its bed is deep.)
-  if (oneEye > 0.5 && near < 1.0 && sceneZ > 0.0) {
+  if (oneEye > 0.5 && near < 1.0 && behind) {
     float bed = vDepth * vViewZ / max(eye.y - vWorld.y, 0.05);
     near = max(near, 1.0 - smoothstep(0.2, 0.5, max(0.0, sceneZ - vViewZ) / max(bed, 0.01)));
   }
