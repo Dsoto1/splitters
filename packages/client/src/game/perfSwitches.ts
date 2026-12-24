@@ -90,16 +90,20 @@
  * to 75 % of it (propLod.ts SPLIT_REACH, foliage.ts setReach); and
  * `seatcasters`: on High with two or more views, each further seat's shadow map draws every caster into every cascade,
  *   instead of only those the cascade can show (atmosphere.ts castsInSeat).
+ * `seatdepth`: there, still scenery goes into every cascade whose square it touches, also where its shadow can only land nearer
+ *   than the picture reads that cascade (shadowCasters.ts stillReach).
  * `bodycull`: every camera draws every body, instead of leaving out the bodies outside its own view (meshSelection.ts BodyCull).
  * Split screen's view budget (docs/SPLIT_SCREEN.md, "What each view gives up") adds `viewbudget`: every view drawn at one
  * view's budget instead of the table's (viewBudget.ts), to measure what the table saves; and `splitscale`: three or four
  * views never step the render scale down when frames miss the floor (floorScale.ts).
  * Pickups' shadows (docs/perf/2026-12-22-shadow-names) add `pickupshadows`: every copy of a pickup's kind casts, however far,
  * as one batch, instead of the ones near a player only (pickupBatch.ts).
+ * The trees outside a map in split screen (docs/perf/2026-12-23-seat-shadows) add `scatterseats`: their levels of detail by the
+ * nearest player, instead of by the first (environment/envScatter.ts).
  * (Skeletons worked out once a frame is opt-in: `?skinonce=1`, animLod.ts skinOnceOn.)
  * Players never set it; everything is on by default.
  */
-export type PerfSwitch = 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts' | 'seatcasters';
+export type PerfSwitch = 'pickupshadows' | 'viewbudget' | 'splitscale' | 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride' | 'splashnet' | 'heathaze' | 'charwarm' | 'latemaps' | 'leaflight' | 'grassbend' | 'grassfade' | 'farblast' | 'splitgovern' | 'splitreach' | 'bodycull' | 'sunskirts' | 'scatterseats' | 'seatcasters' | 'seatdepth';
 
 let off: Set<string> | null = null;
 

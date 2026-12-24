@@ -9,7 +9,7 @@ import { otherLoad } from '../content/loadOrder.ts';
 import { freeIfSceneGone } from '../content/sceneGone.ts';
 import '../content/gltf.ts';
 import { GLB, versioned } from '../assetUrl.ts';
-import { ENV_LOOK_KIND, ENV_WIND_KIND, type EnvMaterials } from './envMaterials.ts';
+import { ENV_LOOK_KIND, ENV_WIND_KIND, rockMaterial, type EnvMaterials } from './envMaterials.ts';
 
 /** One part of a level of detail: its geometry in the species' own (game) space, wind weights and material. */
 export interface EnvPart {
@@ -74,7 +74,7 @@ export function partMesh(scene: Scene, name: string, part: EnvPart, materials: E
   // Colours come as 3 or 4 numbers a vertex (the shader reads a vec4; a missing alpha is 1).
   looks.forEach((l, i) => mesh.setVerticesData(`${ENV_LOOK_KIND}${i + 1}`, Float32Array.from(l.data.colors!), false, verts ? l.data.colors!.length / verts : 4));
   mesh.sideOrientation = part.sideOrientation;
-  mesh.material = materials.get(part.material, part.texture, looks.length, fade);
+  mesh.material = materials.get(rockMaterial(part.material, part.data.positions), part.texture, looks.length, fade);
   mesh.isPickable = false;
   mesh.setEnabled(false);
   // Never drawn (only cloned): not a shadow caster either (the shadow list and its count leave it out).

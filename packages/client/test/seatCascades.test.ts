@@ -84,7 +84,7 @@ describe('split screen at High: each seat its own cascades', () => {
     expect([...seatList]).toEqual([...mainList]);
   });
 
-  it("the seat's map leaves out of each cascade what the first map would: outside its square, a speck, another cascade's set", () => {
+  it("the seat's map leaves out of each cascade what the first map would: outside its square, a speck, another cascade's set", async () => {
     const { scene, first, second, sun, atmosphere } = high();
     scene.activeCameras = [first, second];
     atmosphere.setCameras([first, second]);
@@ -97,6 +97,8 @@ describe('split screen at High: each seat its own cascades', () => {
       return m;
     };
     const own = sun.getShadowGenerator(second) as CascadedShadowGenerator;
+    // (Ground far down: a shadow could reach anywhere, so none of these is left out for being near.)
+    box('pit', 2, 202).position.y = -2000;
     // At the second seat's feet; 60 m off (the far cascade's); a crumb; and a tree's far set (cascades 1 and 2), at its feet.
     const beside = box('beside', 2, 202);
     const far = box('far', 4, 260);
@@ -106,6 +108,9 @@ describe('split screen at High: each seat its own cascades', () => {
     const door = box('door', 2, 202, undefined, true);
     // Beside the first seat, out of every square of the second's.
     const others = box('others', 2, 2);
+    // (Babylon says a mesh is new a task later; the next frame sorts it into the shadows, and the ground's foot is known.)
+    await new Promise((r) => setTimeout(r, 0));
+    scene.render();
     scene.render();
     const drawnIn = (m: Mesh) => [0, 1, 2].filter((layer) => {
       (own as unknown as { _currentLayer: number })._currentLayer = layer;
@@ -117,6 +122,43 @@ describe('split screen at High: each seat its own cascades', () => {
     expect(drawnIn(farSet)).toEqual([1, 2]);
     expect(drawnIn(door)).toEqual([0]);
     expect(drawnIn(others)).toEqual([]);
+  });
+
+  it("the seat's map leaves still scenery out of a cascade that is only read further off than its shadow can land, by its height over the lowest ground", async () => {
+    const { scene, first, second, sun, atmosphere } = high();
+    second.rotation.y = 0;
+    scene.activeCameras = [first, second];
+    atmosphere.setCameras([first, second]);
+    const main = (sun.getShadowGenerator() as CascadedShadowGenerator).getShadowMap()!;
+    const still = (name: string, y: number, z: number) => {
+      const m = CreateBox(name, { size: 4 }, scene);
+      m.position.set(200, y, z);
+      m.metadata = { staticCaster: true };
+      main.renderList!.push(m);
+      return m;
+    };
+    // A block just ahead on the ground; one as big 100 m up a tower there, whose shadow lands tens of metres off; one 60 m ahead.
+    const block = still('block', 2, 1);
+    const roof = still('roof', 100, 1);
+    const off = still('off', 2, 60);
+    await new Promise((r) => setTimeout(r, 0));
+    scene.render();
+    scene.render();
+    const own = sun.getShadowGenerator(second) as CascadedShadowGenerator;
+    const drawnIn = (m: Mesh) => [0, 1, 2].filter((layer) => {
+      (own as unknown as { _currentLayer: number })._currentLayer = layer;
+      return own.customAllowRendering(m.subMeshes[0]!);
+    });
+    expect(drawnIn(block)).toEqual([0]);
+    expect(drawnIn(roof)).toContain(1);
+    expect(drawnIn(roof)).toContain(2);
+    expect(drawnIn(off)).toContain(2);
+    // The first map's still casters stay in its kept squares, near or not.
+    const kept = sun.getShadowGenerator() as CascadedShadowGenerator;
+    first.position.set(200, 2, 0);
+    scene.render();
+    (kept as unknown as { _currentLayer: number })._currentLayer = 2;
+    expect(kept.customAllowRendering(block.subMeshes[0]!)).toBe(true);
   });
 
   it("the seat's map keeps the low levels of instanced props: they stand for copies, parked under the map as their source is", () => {
