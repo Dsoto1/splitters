@@ -1,0 +1,8 @@
+{
+ "what": "St. Jasper's, the grounds: the walk past Harlan Pryce's west porch turns to its double door, over a landing. The landing bridges a ditch that the repair LAWN-EDGES closes by itself: with that repair in, leave the third step out.",
+ "steps": [
+  {"op": "pathmove", "id": "osm_992045163_16", "point": "last", "to": [-149.6, -71.9], "what": "The walk before Harlan Pryce went past the west porch into the grass; it turns to the porch's double door"},
+  {"op": "pathadd", "id": "osm_992045163_16", "at": [-149.0, -67.4], "what": "with a bend round the porch's corner"},
+  {"op": "place", "what": "A landing of the walk's own cobbles before that door, over the ditch at the porch's foot (37 cm deep), level with the walk", "pick": "scenario:block:solid", "x": -148.95, "z": -70.25, "pos": [-148.95, -0.47, -70.25], "fields": {"Width": 1.9, "Thickness": 0.45, "Depth": 3.4}, "rowSelects": {"Material": "core.pbr_mossy_cobble"}}
+ ]
+}

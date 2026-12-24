@@ -10,15 +10,20 @@
   {"op": "pathadd", "id": "path_wm74yeusjn", "end": "start", "at": [-124.8, 4.7], "what": "past the empty plinth"},
   {"op": "pathadd", "id": "path_wm74yeusjn", "end": "start", "at": [-122.4, -2.2], "what": "and ends in the same walk"},
   {"op": "move", "id": "pickup_2886", "to": [-125.1, -0.99, -2.4], "what": "The pickup by the flagpole stands on the walk, which lies 8 cm higher than the grass did"},
-  {"op": "pathmove", "id": "osm_992045163_16", "point": "last", "to": [-149.6, -71.9], "what": "The walk before Harlan Pryce went past the west porch into the grass; it turns to the porch's double door"},
-  {"op": "pathadd", "id": "osm_992045163_16", "at": [-149.0, -67.4], "what": "with a bend round the porch's corner"},
-  {"op": "place", "what": "A landing of the walk's own cobbles before that door, over the ditch at the porch's foot (37 cm deep), level with the walk", "pick": "scenario:block:solid", "x": -148.95, "z": -70.25, "pos": [-148.95, -0.47, -70.25], "fields": {"Width": 1.9, "Thickness": 0.45, "Depth": 3.4}, "rowSelects": {"Material": "core.pbr_mossy_cobble"}},
   {"op": "pathmove", "id": "path_c325imzuj4", "point": "first", "to": [65.4, -7.9], "what": "The cairn's drive runs into the road at its east end, it was cut off beside it"},
   {"op": "pathmove", "id": "path_c325imzuj4", "point": "last", "to": [35.4, -5.2], "what": "and at its west end"},
   {"op": "move", "find": {"model": "kit.lamp.post_banner", "near": [63.5, -12.5], "r": 2}, "to": [63.5, -0.1, -12.5], "what": "The lamp beside it stands on the ground again, which the drive takes down to the road's height"},
   {"op": "pathmove", "id": "osm_992045151_14", "point": "last", "to": [148.4, 137.5], "what": "The drive from the north edge stopped in the grass before the green house"},
   {"op": "pathadd", "id": "osm_992045151_14", "end": "end", "at": [152.9, 134.9], "what": "round to the long house"},
   {"op": "pathadd", "id": "osm_992045151_14", "end": "end", "at": [154, 131.4], "what": "and"},
-  {"op": "pathadd", "id": "osm_992045151_14", "end": "end", "at": [154, 127.9], "what": "straight up to its back door"}
+  {"op": "pathadd", "id": "osm_992045151_14", "end": "end", "at": [154, 127.9], "what": "straight up to its back door"},
+  {"op": "pathmove", "id": "path_khzxdmyhvo", "point": "last", "to": [112, -51.9], "what": "The old red church's west walk passed its north door at a slant; it turns square into it"},
+  {"op": "pathmove", "id": "path_khzxdmyhvo", "near": [109.6, -49], "to": [109.9, -47.2], "what": "with a bend before the door"},
+  {"op": "pathadd", "id": "path_khzxdmyhvo", "at": [111.8, -49.4], "what": "and a straight last stretch"},
+  {"op": "pathmove", "id": "path_ma51gjwda3", "point": "last", "to": [128, -51.9], "what": "The east walk stopped short of the other north door; it turns square into it"},
+  {"op": "pathadd", "id": "path_ma51gjwda3", "at": [133, -50.3], "what": "with a bend before the door"},
+  {"op": "pathmove", "id": "path_ma51gjwda3", "near": [133, -50.3], "to": [131, -48]},
+  {"op": "pathadd", "id": "path_ma51gjwda3", "at": [129, -50.2], "what": "and a straight last stretch"},
+  {"op": "pathmove", "id": "path_ma51gjwda3", "near": [129, -50.2], "to": [128.2, -49.5]}
  ]
 }

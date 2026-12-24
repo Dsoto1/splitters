@@ -2,7 +2,7 @@
 
 24 December 2026, Architecture session, for lane B's lead. Game pictures of the team's common copy with my two DeVarne lists and the
 campus session's drafts for Brennock, Wexcombe, Lantern Hall and Aldergrove on it; **nothing here is on the map.** The reference
-photos are described in `docs/map-briefs/st_johns/OWNER_NOTES_2026-11-21.md`.
+is described in `docs/map-briefs/st_johns/OWNER_NOTES_2026-11-21.md`.
 
 **Four halls get something, four need nothing from me.** I recommend all of it. It costs no prop and no light, and it takes the map's
 solid blocks down: the round turrets are built from 60 fewer, all the additions together take 11.
@@ -31,8 +31,8 @@ The same views [on Low](34-halls-low.jpg).
 **Counted** with my DeVarne lists on the common copy: 2,771 solid blocks, 1,493 props, 116 kinds, 218 lights, 127 draws. With the two scripts
 in and their list applied: 2,717 blocks, the rest the same. The common copy alone holds 2,745.
 
-**For whoever applies them:** `base.sh` gives every list of one's own the same seed, so two lists that place blocks can draw the same id, and the
-second is refused (the clock tower's after DeVarne's court doors). All lists in one run of `tools/maps/apply-steps.ts`, or a seed each, cures it.
+**For whoever applies them:** all lists in one run of `tools/maps/apply-steps.ts`, or a seed for each. With one seed for all, two lists that place
+blocks can draw the same id, and the second is refused. `base.sh` gives each its own since 708aba3bd.
 
 ## For lane A: two small scripts
 
@@ -48,11 +48,13 @@ taken alone.
 **The saving is measured, not only counted.** Rays from every degree at twelve heights, 4,320 a turret, against the walls the game itself
 collides with, before and after: on Harlan Pryce's three turrets not one differs. On DeVarne's two only the new windows do, by the 2 cm they stand proud.
 
-## Two questions for the owner
+## Two things left as they are
 
-1. **The same windows on Harlan Pryce's three turrets?** [Sheet 35](35-pryce-turrets.jpg), 9 blocks. The owner approved that hall without them. I would leave it.
+The lead agrees with both (24 December).
+
+1. **The same windows on Harlan Pryce's three turrets.** [Sheet 35](35-pryce-turrets.jpg), 9 blocks. The owner approved that hall without them.
 2. **Lantern Hall's base** wears the campus stone. The reference has dark round fieldstones with pale joints. None of the four stones I
-   held against it comes close, so I would leave it too.
+   held against it comes close.
 
 ## What I still fault
 
@@ -66,8 +68,9 @@ collides with, before and after: on Harlan Pryce's three turrets not one differs
 
 - **Gym:** the brick side walls stand up above the curve of the roof, and pale plinth stones lie like dashes along their foot (both the building kit, lane A).
 - **Cairn:** cut blocks in courses, where the reference has rounded fieldstones. A change of model, low priority.
-- **Doors on bare grass:** the gym's, Harlan Pryce's west door, the end doors of Brennock and Wexcombe. They come with my list for the grounds.
-- **Beds along the walls:** every reference photo has them, our halls have none. Also with the grounds.
+- **Doors on bare grass:** the gym's, Harlan Pryce's west door, the end doors of Brennock and Wexcombe. The first two
+  get a walk with [the grounds](GROUNDS.md).
+- **Beds along the walls:** the reference has them, our halls have none. Also with the grounds.
 
 ## Tested
 

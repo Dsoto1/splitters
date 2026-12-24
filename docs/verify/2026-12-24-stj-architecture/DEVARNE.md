@@ -1,13 +1,16 @@
 # DeVarne's two ways in
 
 24 December 2026, Architecture session, for lane B's lead. Game pictures of the team's common copy with this branch's lists on it;
-**nothing here is on the map.** The reference photos are described in `docs/map-briefs/st_johns/OWNER_NOTES_2026-11-21.md`.
+**nothing here is on the map.** The reference is described in `docs/map-briefs/st_johns/OWNER_NOTES_2026-11-21.md`.
 
 **The gap at the north door is real.** It is not the light that came through plank doors: that cure (42e91dec5) changes nothing
 here, because the doors of this entrance are props. A door 1.5 m wide stands loose in an arch 2 m wide. Light shows on both sides
 of its frame and over it, and the lobby's own door stands open right behind it.
 
 **Recommended:** the broad porch at the north door and doors in the court's arch. Either list can be taken without the other.
+
+**Decided by the lead, 24 December:** the porch goes onto the common copy. The court's doors stay a proposal, because that court is held (A7)
+until the owner speaks.
 
 | | List | What it does | Solid blocks | Props | Kinds | Lights |
 |---|---|---|---|---|---|---|

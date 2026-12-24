@@ -1,7 +1,7 @@
 # The grounds: walks, beds, trees
 
 24 December 2026, Architecture session, for lane B's lead. Game pictures of the team's common copy with my DeVarne and halls lists, both of my
-scripts and the campus session's drafts on it; **nothing here is on the map.** The reference photos are described in
+scripts and the campus session's drafts on it; **nothing here is on the map.** The reference is described in
 `docs/map-briefs/st_johns/OWNER_NOTES_2026-11-21.md`.
 
 **Seven walks that stopped in the grass now end at a door, at a road or at one another, the gym's front door has a walk, and 28 walls of the halls
@@ -82,7 +82,7 @@ To download, the gravel's two pictures are new to this map, about 155 KB, and th
   three slope too much for a level strip: Aldergrove towards the road, DeVarne's south-east end, Lantern Hall's south end.
 - **On sides in the shade the beds nearly vanish:** Harlan Pryce's front door, Wexcombe's and the gym's north sides, DeVarne beside the main
   entrance.
-- The shrub is the game's leafy one at half its size, looser than the clipped ones in the photos.
+- The shrub is the game's leafy one at half its size, looser than the clipped ones in the reference.
 - The cairn's bed keeps its flat yellow and purple blocks; they are part of the piece.
 - **The trees keep their bare trunks in the grass.** I tried earth at the foot of 34 of them and left it out: on High it hardly showed, on Low
   painted ground has hard edges and each tree stood on a brown mat.
