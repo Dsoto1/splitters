@@ -446,8 +446,8 @@ On Match Setup as it stands (desktop):
 
 ## What it costs
 
-24 Dec 2026, the finished build beside a build of the day before without this work, both in software rendering on the same machine; the work of
-the page's main thread, the middle of five times.
+24 Dec 2026, this work's first finished build beside a build of the day before without it, both in software rendering on the same machine; the
+work of the page's main thread, the middle of five times.
 
 | | Before | Now |
 |---|---|---|
@@ -499,4 +499,4 @@ phone or tablet, Safari, Firefox, a screen reader, a match hosted through the re
 | By Story sector | the same three sizes, mouse and controller | The sectors with their maps, how far each has come, and tiles for what is still unknown; a locked map says which one to win. |
 | Split screen | one to four on a screen | The line under Match format says how many play here and leads to the couch screen. With three or four the sizes end at 16 players and Host Online is off and says why. |
 | The ways in | the menu, Home's card, Play, Online → Host for friends…, back from Character Select | The same page each time (Host for friends… with Host Online on); Escape and Back go where they went before. |
-| The pause menu's Host tab | 23 setups, 3,817 presses, before Change Mode and after it | The same as before this work, letter for letter; only the dice of Random teams fall as they like. |
+| The pause menu's Host tab | 23 setups, about 3,800 presses each time: before Change Mode, after it and at the very end | The same as before this work, letter for letter; only the dice of Random teams fall as they like. |
