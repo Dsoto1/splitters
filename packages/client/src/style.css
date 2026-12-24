@@ -2733,7 +2733,7 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
 /* After the match (P5): Play again · Next map · Edit a copy in MapMaker · Menu (online: Ready / Vote). */
 /* Where the card has to scroll (a small window, many unlocks) its choices stay in sight at its foot; the foot takes the
    card's own padding, so nothing moves. */
-#match-progress .mp-actions { position: sticky; bottom: -16px; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 -16px; padding: 8px 0 16px; background: rgb(12, 16, 26); pointer-events: auto; }
+#match-progress .mp-actions { position: sticky; bottom: -16px; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; margin: 4px -18px -16px; padding: 8px 18px 16px; background: rgb(12, 16, 26); pointer-events: auto; }
 #match-progress .mp-actions[hidden] { display: none; }
 #match-progress .mp-actions button { flex: 1 1 auto; padding: 10px 14px; font: 700 13px var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
 #match-progress .mp-actions button.primary { flex-grow: 2; }
@@ -2742,7 +2742,7 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
 #hud.vote-on #match-progress { top: 10px; transform: translateX(-50%); max-height: calc(100vh - var(--vote-h, 250px) - 24px); }
 /* A short screen (a phone on its side): tighter, the stats in one row. */
 @media (max-height: 520px) {
-  #match-progress .mp-actions { bottom: -10px; gap: 6px; margin: 0 0 -10px; padding: 6px 0 10px; }
+  #match-progress .mp-actions { bottom: -10px; gap: 6px; margin: 0 -12px -10px; padding: 6px 12px 10px; }
   #match-progress .mp-actions button { padding: 7px 10px; font-size: 12px; }
   #match-progress { padding: 8px 12px 10px; font-size: 12px; }
   #match-progress .mp-gain { font-size: 20px; }
