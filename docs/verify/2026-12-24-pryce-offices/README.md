@@ -2,7 +2,7 @@
 
 24 December 2026, campus session. **Drafted on a scratch copy; the map is unchanged.** The owner has approved this hall's look as pictured (24 December, 00:40 UTC), kept its wide
 offices and asked for a hall that looks good and works (19:17 UTC, through lane B's lead). This page holds what changed since the pictures they approved
-([the middle, piece by piece](../2026-12-24-pryce-middle/README.md)). Everything is MapMaker's own steps: `draft-pryce-hall.json` (32) and `draft-old-showers.json` (29) in
+([the middle, piece by piece](../2026-12-24-pryce-middle/README.md)). Everything is MapMaker's own steps: `draft-pryce-hall.json` (32), `draft-old-showers.json` (19) and `draft-old-showers-pool.json` (10) in
 `docs/map-briefs/st_johns/`; what the piece is made of stands in `HALL_PIECES.md`, "Offices, landings and washrooms".
 
 *(Sheets 1 and 3 follow with the next push.)*

@@ -164,6 +164,22 @@ stays below the map's middle (10 %). Every one of the 25 hits there that were fo
 the new buildings uncover nothing. There is simply more fighting on that street, because bots can now go into the houses. Nobody was killed from the
 upper floors in the first round's matches.
 
+**Looked at again on 24 December, 22:20 UTC,** on main's own code (`5b25bd824b`): 24 more pairs of the same matches, today's map against this whole landing with every room furnished.
+
+| | Today's map | With this landing |
+|---|---|---|
+| Arrivals, all starts | 4,533 | 4,486 |
+| Hit within 5 s of arriving | 449 (9.9 %) | 424 (9.5 %) |
+| Killed within 5 s | 38 (0.8 %) | 26 (0.6 %) |
+| Arrivals at that start | 223 | 200 |
+| Hit there within 5 s | 8 (3.6 %) | 9 (4.5 %) |
+| Killed there within 5 s | 1 | 0 |
+
+This time the two maps don't differ at that start by more than chance. All rounds together it is 20 of 643 (3.1 %) and 61 of 851 (7.2 %): still busier with these buildings, still under the map's 10 %.
+**None of the shots came from a house.** All of them came at ground level from the chapel's side of the street, 25 to 69 m away, and those they hit had already run 5 to 31 m from the start
+toward the fight. Nobody was hit where they arrive. From the brick house's upstairs 23 of 343 standing spots (7 %) see somebody at the start; 5 to 8 m nearer the house it would be 3 to 7 spots. Moving the
+start is one step, and it is not in the lists: the owner's to ask for.
+
 Bots don't wait at windows, so the other half was tried directly: an enemy stands at each window from which the start can be seen (five of the brick
 house's eight), and the game is asked 400 times where the next player arrives, with 2, 8 and 24 players. **It never gives that start: 0 of 400 every
 time** (with nobody at a window 17 to 29 of 400). The game's own rule does it: a start an enemy can see loses to every start that

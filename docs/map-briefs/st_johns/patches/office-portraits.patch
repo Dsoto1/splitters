@@ -1,0 +1,86 @@
+diff --git a/content/kitprops/room.json b/content/kitprops/room.json
+index 9c3e3265bd..a91eb3b582 100644
+--- a/content/kitprops/room.json
++++ b/content/kitprops/room.json
+@@ -294,3 +294,3 @@
+                 "prop": "kit.sign.honours",
+-                "variant": 0,
++                "variant": 2,
+                 "at": [
+@@ -344,3 +344,3 @@
+                 "prop": "kit.sign.honours",
+-                "variant": 1,
++                "variant": 3,
+                 "at": [
+diff --git a/content/kitprops/sign.json b/content/kitprops/sign.json
+index eb21feebb9..dab419a807 100644
+--- a/content/kitprops/sign.json
++++ b/content/kitprops/sign.json
+@@ -480,2 +480,28 @@
+           }
++        },
++        {
++          "index": 2,
++          "name": "captain",
++          "seed": 34023,
++          "look": {
++            "gilt": "#b08d3e",
++            "bronze": "#7d5c33",
++            "ground": "#75694a",
++            "coat": "#3d4a38",
++            "hair": "#5a4030",
++            "sitter": 1
++          }
++        },
++        {
++          "index": 3,
++          "name": "navigator",
++          "seed": 34024,
++          "look": {
++            "gilt": "#b08d3e",
++            "bronze": "#7d5c33",
++            "ground": "#4c5f6c",
++            "coat": "#cdc7b6",
++            "hair": "#4a3324",
++            "sitter": 0
++          }
+         }
+diff --git a/content/setpieces/campus.json b/content/setpieces/campus.json
+index e7f923ead8..4f1a3e3aee 100644
+--- a/content/setpieces/campus.json
++++ b/content/setpieces/campus.json
+@@ -2192,3 +2192,3 @@
+         {"kind":"prop","model":"kit.bookcase.tall","position":[4.0,8.0,11.2],"yaw":3.141593,"scale":1,"variant":1,"when":{"offices":"double"}},
+-        {"kind":"prop","model":"kit.sign.honours","position":[-3.885,5.1,-2.2],"yaw":1.570796,"scale":1,"variant":0,"when":{"offices":"double"}},
++        {"kind":"prop","model":"kit.sign.honours","position":[-3.885,5.1,-2.2],"yaw":1.570796,"scale":1,"variant":1,"when":{"offices":"double"}},
+         {"kind":"prop","model":"kit.cabinet.trophy","position":[6.39,4.0,-0.7],"yaw":-1.570796,"scale":1,"variant":0,"when":{"offices":"double"}},
+diff --git a/tools/content/test/kitprops.test.mjs b/tools/content/test/kitprops.test.mjs
+index 5aa670c02d..8b311dfdc2 100644
+--- a/tools/content/test/kitprops.test.mjs
++++ b/tools/content/test/kitprops.test.mjs
+@@ -338,4 +338,4 @@
+     const f = families.find((x) => x.id === 'kit.sign.honours');
+-    expect(f.variants.map((v) => v.name)).toEqual(['bronze', 'officer']);
+-    const [bronze, officer] = f.variants.map((v) => f.lods.map((_, level) => KINDS.honours(v.seed, f.size, f.generator, v.look, level)));
++    expect(f.variants.map((v) => v.name)).toEqual(['bronze', 'officer', 'captain', 'navigator']);
++    const [bronze, ...painted] = f.variants.map((v) => f.lods.map((_, level) => KINDS.honours(v.seed, f.size, f.generator, v.look, level)));
+     // Its canvas: the corners in the middle, facing the room. How far apart they read the detail picture (m), and their darkest and lightest tone.
+@@ -349,7 +349,15 @@
+       expect(middle(bronze[level]).reads, 'the first variant is as it was').toBeNull();
+-      expect(Math.max(...middle(officer[level]).reads), `level ${level}: the canvas reads one spot of the picture`).toBeLessThan(0.02);
+-      expect(officer[level].detail.length).toBe((officer[level].P.length / 3) * 2);
+       expect(middle(bronze[level]).tones, 'a figure as dark as its ground').toBeLessThan(0.05);
+-      expect(middle(officer[level]).tones).toBeGreaterThan(0.3);
++      for (const [k, officer] of painted.entries()) {
++        const at = `${f.variants[k + 1].name}, level ${level}`;
++        expect(Math.max(...middle(officer[level]).reads), `${at}: the canvas reads one spot of the picture`).toBeLessThan(0.02);
++        expect(officer[level].detail.length, at).toBe((officer[level].P.length / 3) * 2);
++        expect(middle(officer[level]).tones, at).toBeGreaterThan(0.3);
++      }
+     }
++    // A furnished office hangs one of the painted ones, and each office another.
++    const hung = families.find((x) => x.id === 'kit.room.office').variants.flatMap((v) => v.set.of.filter((p) => p.prop === f.id).map((p) => p.variant));
++    expect(hung.length).toBeGreaterThan(0);
++    expect(hung).not.toContain(0);
++    expect(new Set(hung).size).toBe(hung.length);
+   });

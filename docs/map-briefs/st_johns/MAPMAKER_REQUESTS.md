@@ -299,7 +299,7 @@ vehicles have other models; the packs' files are only their backups.
 | Gravestones: round 20, cross 10, broken 9 | the cemetery, x 135 to 191, z -64 to -27: 29; inside the old parish church: 10 | 39 | none |
 | Street lantern | the streets and walks | 14 | none like it (request 8) |
 | Light post | along the east side, x 183 to 198 | 6 | none |
-| Shower | the washrooms of Aldergrove and DeVarne, the pool wing | 12 | `kit.sport.fittings`, `showers` (two stalls side by side): `draft-old-showers.json` puts six of them in the old ones' places (24 December, held for the owner) |
+| Shower | the washrooms of Aldergrove and Wexcombe, the pool wing | 12 | `kit.sport.fittings`, `showers` (two stalls side by side): `draft-old-showers.json` and `draft-old-showers-pool.json` put six of them in the old ones' places (24 December, held for the owner) |
 | Toilet | Aldergrove, the gym, the pool wing | 8 | none |
 | Tall houseplant | the dorms' entries and corner rooms | 6 | none |
 | Single bed | a house south of the campus | 5 | double and bunk beds only |

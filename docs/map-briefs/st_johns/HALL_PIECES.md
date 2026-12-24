@@ -4,10 +4,10 @@
 browser tests green): the palette has them, **the map doesn't.** The owner has approved the look as pictured (24 December, 00:40 UTC, the oversight list) and decided the wide offices
 (19:17 UTC); the placement, changes to other halls and publishing are separate decisions. No map format number, no change in the engine, no new model or picture.
 
-**One patch is newer: `patches/pryce-offices.patch`** (below, "Offices, landings and washrooms"). It applies on main once the chapel's four patches are in (both change one line of the kit test);
+**Two patches are newer: `patches/pryce-offices.patch`** and after it the small `patches/office-portraits.patch` (below, "Offices, landings and washrooms"). It applies on main once the chapel's four patches are in (both change one line of the kit test);
 `node tools/content/kitprops.mjs` and `pnpm content:rebuild` make the tables and locks.
 
-The map's side of it is two lists of MapMaker steps, tried on a scratch copy: `draft-pryce-hall.json` (32 steps, SEED 11) and right after it `draft-old-showers.json` (29 steps, SEED 121). They run after the
+The map's side of it is three lists of MapMaker steps, tried on a scratch copy: `draft-pryce-hall.json` (32 steps, SEED 11) and right after it `draft-old-showers.json` (19 steps, SEED 121) and `draft-old-showers-pool.json` (10 steps, SEED 122). They run after the
 chapel's steps, the map's first buildings (`OLD_BUILDINGS.md`) and the lighter cadet rooms (`CAPACITY.md`, which gives the whole order). Thirty-three more, the swaps of old
 pieces in other halls, stood in it until 24 December; they land earlier now, in `draft-old-pieces-out.json`.
 
@@ -186,15 +186,22 @@ stand at the piece's end, so no part's number changes.
 | Outside | the two spruces stand a window further out: arch, crest and banners are free from the walk |
 
 **An office is one prop,** `kit.room.office`, a room set like the cadets' (`content/kitprops/room.json`): three variants with the same boxes, made of a new desk group and a new table group
-(`kit.school.desk_group`, `kit.school.table_group`; `tools/content/kit/office.mjs`), a board and a crest or an honours board. It does not break, so the cover in the middle of the room stays. 1,464, 1,579 and 1,377
-triangles near, 634 to 699 further off, 188 to 226 from afar; 162 to 182 KB a file. Rug and lamp stay things of their own.
+(`kit.school.desk_group`, `kit.school.table_group`; `tools/content/kit/office.mjs`), a board, and behind the desk our crest or an officer's portrait between two plaques. It does not break, so the cover in the middle of the room stays. 1,572, 1,574 and 1,377
+triangles near, 686 to 699 further off, 188 to 226 from afar; 166 to 181 KB a file. Rug and lamp stay things of their own.
+
+**The portraits are painted ones** (`patches/office-portraits.patch`, 24 December, 22:20 UTC, after the offices' patch): the first pictures showed a nearly black silhouette on the ground floor's office wall and on
+the second floor's landing, the honours board's oldest look, a hole on a white wall. Now an officer with a cap hangs on the ground floor, one in white in the chart room, the old bearded one on the landing: two more
+looks at the end of `kit.sign.honours`, nobody's likeness, no writing. A test keeps the black one out of the furnished offices and gives each office another face.
 
 **What was chosen differently, and why.** The long table is 2.1 m and not 2.4, and the bookcases are narrow ones: so the largest body gets round desk and table. No cabinet under the map: it would have
 closed the way along the windows. The second door costs one leaf, a prop, on each floor and no block: the wall between office and corridor is one block with four doorways now.
 
-**The new kind of prop is paid for by an old one** (`draft-old-showers.json`): the campus's twelve old showers, the last washroom pieces of another pack, make room for six pairs of our own stalls (`kit.sport.fittings`, `showers`),
+**The new kind of prop is paid for by an old one** (`draft-old-showers.json`, `draft-old-showers-pool.json`): the campus's twelve old showers, the last washroom pieces of another pack, make room for six pairs of our own stalls (`kit.sport.fittings`, `showers`),
 two in Aldergrove, two in Wexcombe beside the clock tower, two in the pool's locker rooms, as Harlan Pryce's washrooms have them already. That family stops nothing by itself, so a thin partition block stands in every
 drawn one that stands free: a body and a shot are stopped where the old showers stopped them. Six props come free by it.
+**The pool has a list of its own** because the Athletics session's new locker wing brings its own stalls. If the gym and the pool land first, that list is left out. If Harlan Pryce lands first, it is needed
+(the old kind must be gone, or the map has 121 kinds), and `draft-old-showers-pool-off.json` (one step, SEED 123) takes its eight things away before the pool's rebuild. Tried on 24 December, 22:27 UTC: that step
+and then Athletics' three lists run on the finished copy without a refusal.
 
 **Found on the way, mended in the same patch:**
 
@@ -222,7 +229,7 @@ drawn one that stands free: a body and a shot are stopped where the old showers 
 5. Windows on both blank ends (an option the end bays have).
 6. Three panes in the bay window.
 
-Then `draft-old-showers.json`: the old showers hidden, our stalls and their partitions in their place.
+Then `draft-old-showers.json` and `draft-old-showers-pool.json`: the old showers hidden, our stalls and their partitions in their place.
 
 The shut rooms upstairs keep their furniture and their walls (an earlier list took them out for room; it isn't needed any more).
 
