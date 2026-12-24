@@ -248,7 +248,7 @@ import { BodyCull, freezeStaticMaterials, measureBody, neverChangesMaterial, sel
 import { fitFirstPersonArms } from './firstPersonArms.ts';
 import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './meleeView.ts';
 import { FirstPersonBodyRig } from './firstPersonBody.ts';
-import { WORLD_GRADE, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, renderRatio, type FirstPersonMode, type GraphicsQuality } from './graphicsSettings.ts';
+import { WORLD_GRADE, edgeOfPage, edgeOfView, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, renderRatio, type FirstPersonMode, type GraphicsQuality } from './graphicsSettings.ts';
 import { takeOverViewmodel } from './viewmodelSwap.ts';
 import { GUN_LENS, gunLens } from './gunLens.ts';
 import { MIRROR_X, PAIR_AWAY_DROP, PairFlashGate, casingSide, easeUp, pairPlace, pairReloadDip, stepPairUp } from './pairView.ts';
@@ -1953,9 +1953,20 @@ export class GameView {
     if (n > 1 && !this.seatHook) {
       // Each view under its own haze (under water, in smoke) and nothing else's: the scene's fog is put back after it.
       const before = this.scene.onBeforeCameraRenderObservable.add((cam) => this.beforeSeatDrawn(cam));
-      const after = this.scene.onAfterCameraRenderObservable.add((cam) => this.afterSeatDrawn(cam));
+      // Its picture's darkened edge round the view, not the page (from the draw itself: what is drawn to a texture for
+      // the view before it, a mirror say, is a whole picture of its own).
+      const drawn = this.scene.onBeforeDrawPhaseObservable.add(() => {
+        const cam = this.scene.activeCamera;
+        const engine = this.scene.getEngine();
+        if (cam && this.seats.some((s) => s.camera === cam)) edgeOfView(this.scene.imageProcessingConfiguration, cam.viewport, engine.getRenderWidth(), engine.getRenderHeight());
+      });
+      const after = this.scene.onAfterCameraRenderObservable.add((cam) => {
+        edgeOfPage(this.scene.imageProcessingConfiguration);
+        this.afterSeatDrawn(cam);
+      });
       this.seatHook = () => {
         this.scene.onBeforeCameraRenderObservable.remove(before);
+        this.scene.onBeforeDrawPhaseObservable.remove(drawn);
         this.scene.onAfterCameraRenderObservable.remove(after);
       };
     } else if (n === 1 && this.seatHook) {
