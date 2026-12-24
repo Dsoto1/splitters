@@ -3487,6 +3487,9 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   #hud.hud-quads #ammo.named > #ammo-alt { font-size: 0; letter-spacing: 0; white-space: nowrap; }
   #hud.hud-quads #ammo.named > #ammo-alt::after { content: attr(data-short); font-size: 12px; line-height: 14px; }
   #hud.hud-quads #ammo { padding-block: 2px; line-height: 1.1; }
+  /* (A gun with fire modes has them on that row instead, no taller than it.) */
+  #hud.hud-quads #fire-mode { margin-top: 0; line-height: 14px; }
+  #hud.hud-quads #fire-mode kbd { box-sizing: border-box; height: 14px; padding: 0 4px; line-height: 12px; }
   #hud.hud-quads #hud-portrait { width: 26px; height: 26px; }
   #hud.hud-quads #vitals { padding-block: 2px; }
   #hud.hud-quads #prompt { top: calc(50% + 10px); font-size: 12px; line-height: 15px; }

@@ -29787,35 +29787,41 @@ async function altLineInViews(page, n) {
       const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
       const out = [];
       for (const root of [document.getElementById('hud'), ...document.querySelectorAll('.hud-seat')]) {
-        const [panel, name, line, prompt] = ['#ammo', '#weapon-name', '#ammo-alt', '#prompt'].map((q) => root.querySelector(q));
-        const kept = [panel.className, panel.style.display, name.innerHTML, line.innerHTML, prompt.innerHTML, line.dataset.short ?? ''];
-        panel.classList.add('named');
-        panel.style.display = 'grid';
-        name.textContent = 'Assault Rifle';
-        line.textContent = 'LT + D-pad down Underbarrel grenade · 2';
-        line.dataset.short = 'LT + D-pad down Grenade · 2';
-        prompt.innerHTML = '<kbd>RB</kbd>Drive the Troop Buggy';
-        const [a, l, v, r] = [panel, line, root.querySelector('#vitals'), root].map(box);
-        const meets = v[2] > v[0] && Math.min(a[2], v[2]) - Math.max(a[0], v[0]) > 0 && Math.min(a[3], v[3]) - Math.max(a[1], v[1]) > 0;
-        const cut = l[0] < a[0] || l[2] > a[2] || l[3] > a[3] || line.scrollWidth > line.clientWidth + 1;
-        if (meets || cut || l[2] <= l[0] || v[2] <= v[0] || a[0] < r[0] || a[1] < r[1] || a[3] > r[3]) out.push({ at: `${innerWidth}x${innerHeight}`, panel: a, line: l, health: v, view: r });
-        // (The crosshair's own 20 px in the middle of the view.)
-        const [x, y] = [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
-        const middle = [x - 10, y - 10, x + 10, y + 10];
+        const [panel, name, line, prompt, mode] = ['#ammo', '#weapon-name', '#ammo-alt', '#prompt', '#fire-mode'].map((q) => root.querySelector(q));
+        const kept = [panel.className, panel.style.display, name.innerHTML, line.innerHTML, prompt.innerHTML, line.dataset.short ?? '', mode.innerHTML];
         const over = (p, q) => Math.min(p[2], q[2]) - Math.max(p[0], q[0]) > 0 && Math.min(p[3], q[3]) - Math.max(p[1], q[1]) > 0;
-        for (const open of [true, false]) {
-          panel.classList.toggle('named', open);
-          const [rounds, health, said] = [panel, root.querySelector('#vitals'), prompt].map(box);
-          if (said[2] <= said[0] || over(said, rounds) || over(said, health) || over(said, middle) || over(rounds, middle)) out.push({ at: `${innerWidth}x${innerHeight}`, open, prompt: said, rounds, health, view: r });
+        panel.style.display = 'grid';
+        prompt.innerHTML = '<kbd>RB</kbd>Drive the Troop Buggy';
+        // (A gun has a second trigger or fire modes, never both: packages/client/test/altHint.test.ts. Each is written alone,
+        // whatever this player happens to hold: a battle rifle's mode left standing made a row that no gun has.)
+        for (const gun of ['second trigger', 'fire mode']) {
+          const alt = gun === 'second trigger';
+          panel.classList.add('named');
+          name.textContent = alt ? 'Assault Rifle' : 'Compact Carbine';
+          line.textContent = alt ? 'LT + D-pad down Underbarrel grenade · 2' : '';
+          line.dataset.short = alt ? 'LT + D-pad down Grenade · 2' : '';
+          mode.innerHTML = alt ? '' : '<span class="pips"><i></i></span>Single<kbd>Hold R3</kbd>';
+          const [said, words] = alt ? [line, box(line)] : [mode, box(mode)];
+          const [a, v, r] = [panel, root.querySelector('#vitals'), root].map(box);
+          const cut = words[0] < a[0] || words[2] > a[2] || words[3] > a[3] || said.scrollWidth > said.clientWidth + 1;
+          if (over(a, v) || cut || words[2] <= words[0] || v[2] <= v[0] || a[0] < r[0] || a[1] < r[1] || a[3] > r[3]) out.push({ at: `${innerWidth}x${innerHeight}`, gun, panel: a, line: words, health: v, view: r });
+          // (The crosshair's own 20 px in the middle of the view.)
+          const [x, y] = [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
+          const middle = [x - 10, y - 10, x + 10, y + 10];
+          for (const open of [true, false]) {
+            panel.classList.toggle('named', open);
+            const [rounds, health, use] = [panel, root.querySelector('#vitals'), prompt].map(box);
+            if (use[2] <= use[0] || over(use, rounds) || over(use, health) || over(use, middle) || over(rounds, middle)) out.push({ at: `${innerWidth}x${innerHeight}`, gun, open, prompt: use, rounds, health, view: r });
+          }
         }
-        [panel.className, panel.style.display, name.innerHTML, line.innerHTML, prompt.innerHTML, line.dataset.short] = kept;
+        [panel.className, panel.style.display, name.innerHTML, line.innerHTML, prompt.innerHTML, line.dataset.short, mode.innerHTML] = kept;
       }
       done(out);
     }))))));
   }
   await page.setViewportSize(size);
   await page.waitForFunction((w) => innerWidth === w, size.width, { timeout: T(20000) }).catch(() => {});
-  check(bad.length === 0, `${n} players: a controller's second trigger is written out in each view, whole and clear of health, and the use prompt clear of both and of the crosshair (${JSON.stringify(bad)})`);
+  check(bad.length === 0, `${n} players: a controller's second trigger and the fire mode are written out in each view, whole and clear of health, and the use prompt clear of both and of the crosshair (${JSON.stringify(bad)})`);
 }
 
 /** The kill cam's box in each of three or four views: under the mode's line, clear of health and rounds, and of what the views share (it lay on the line in the lower views, on all three on a small window). */
