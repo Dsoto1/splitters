@@ -25474,10 +25474,11 @@ async function splitscreen4Flow(browser) {
     }));
     check(up && panels.length === 2 && panels.every((p) => p.shown && p.inside && p.order && p.mates > 0 && !p.self) && panels[0].me !== panels[1].me, `Fireteams with two players: each has their own squad panel inside their view, with their squadmates and not themselves (${JSON.stringify(panels)})`);
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-squads.png` });
-    // HU06: the score is shown once, in the first view's scorebar; the second view's is hidden, and left unfilled (its
-    // team totals aren't worked out each frame).
-    const bars = await page.evaluate(() => [...document.querySelectorAll('#hud')].map((h) => h.querySelector('#sb-left')?.innerHTML ?? null));
-    check(bars.length === 2 && !!bars[0] && bars[1] === '', `with two seats, only the first view's scorebar is filled (${JSON.stringify(bars.map((b) => b && b.length))})`);
+    // HU06: the score is shown once, on the strip where the views meet: no view's own scorebar is drawn, and the second
+    // view's is left unfilled (its team totals aren't worked out each frame).
+    await page.waitForFunction(() => document.querySelectorAll('#four-strip .fs-top b').length === 2, null, { timeout: T(8000) }).catch(() => {});
+    const bars = await page.evaluate(() => ({ strips: document.querySelectorAll('#four-strip').length, scores: [...document.querySelectorAll('#four-strip .fs-top b')].map((b) => b.textContent), drawn: [...document.querySelectorAll('#scorebar')].filter((e) => e.offsetHeight).length, second: document.querySelectorAll('#hud')[1]?.querySelector('#sb-left')?.innerHTML ?? null }));
+    check(bars.strips === 1 && bars.scores.length === 2 && bars.scores.every((x) => /^\d+$/.test(x)) && bars.drawn === 0 && bars.second === '', `with two seats, the score is on the strip once, both teams', and on no view's own scorebar (${JSON.stringify(bars)})`);
     // Pings: the second player's (a tap of d-pad up) is a marker in their view, and in the first player's only if they are teammates; then the first player's.
     const inPlay = await splitPlay(page);
     const mates = await page.evaluate(() => window.__cs.hud.team(window.__cs.slot)?.id === window.__cs.hud.team(window.__couch.seats[0].slot)?.id);
