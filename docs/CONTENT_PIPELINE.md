@@ -1363,7 +1363,8 @@ collides as the case and the bench), `kit.bookcase.double` (a freestanding doubl
 1.5 m, and a wide cream-framed one, 3 × 1.3 m, drawn on both faces of the 0.5 m wall they are set in: windows to look
 at, not through, as the stained glass), `kit.wall.arch_parabola` (a pale smooth stone arch of a low parabola's shape,
 5.6 × 3.7 m, its opening 4.5 m wide at the ground; collides as nothing: the wall it stands in is stepped inside its
-band), `kit.lamp.lantern_hanging`, `kit.library.globe`, `kit.library.rug`, `kit.library.runner`, `kit.monument.bird`
+band), `kit.wall.banner` (a cloth banner in folds on a pole, 1.55 × 2.5 m, its back at the wall: purple and white, deep red or undyed linen; no crest, no
+letters; the size and origin of the old dungeon banner; collides as nothing), `kit.lamp.lantern_hanging`, `kit.library.globe`, `kit.library.rug`, `kit.library.runner`, `kit.monument.bird`
 (a bronze bird on a stone pedestal). Tiles (`content/tiles/core.json`): `core.hall_end_faceted` and
 `core.hall_end_faceted_stair` (half an octagon 16 m across, two storeys, the hall on its south side; the ground
 storey's walls are `wall` and the upper storey's `solid`, so a set piece gives the two storeys two materials; the

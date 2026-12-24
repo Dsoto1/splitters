@@ -1584,7 +1584,8 @@ function plateX(m, x, y, z, r, t, seg, colour) {
  * three stacks); `starting_blocks` (two starting blocks 2.5 m apart, their fronts +z); `lifeguard_chair` (a tall chair
  * facing +z); `diving_board` (a springboard along +x on its stand, its foot at −x); `banner` (a hanging banner with our
  * crest, its rod at the top); `storage` (a wire shelving unit with balls, cones and boxes at the back); `showers` (two
- * shower stalls side by side at the back: partitions, trays, heads and taps, their curtains drawn aside).
+ * shower stalls side by side at the back: partitions, trays, heads and taps, their curtains drawn aside);
+ * `wall_banner` (a cloth banner in folds on a pole at a wall, plain colours: `kit.wall.banner`).
  */
 export function fittingsMesh(seed, size, g, look, level) {
   const [w, h, d] = size;
@@ -1816,6 +1817,83 @@ export function fittingsMesh(seed, size, g, look, level) {
     // Banner (front): the same banner moved to the box's front (+z), its face still +z: hung from the top of a wall
     // whose face is the box's front, the box reaching back into the wall.
     if (g.front) for (let i = 2; i < m.P.length; i += 3) m.P[i] += 2 * Z - 0.16;
+    return m;
+  }
+  if (item === 'wall_banner') {
+    // A plain cloth banner on a wall: a turned pole on two brackets, the cloth hung over it in folds that deepen
+    // toward the foot, a broad stripe down its middle (`look.middle`), a band along the pointed foot and a tassel (`look.metal`).
+    // No crest, no letters. Both faces are drawn; normals follow the folds, so it reads as cloth from near and far.
+    const cloth = hex(look.cloth ?? '#4b2a84');
+    const middle = hex(look.middle ?? look.cloth ?? '#4b2a84');
+    const trim = hex(look.metal ?? '#c9a23a');
+    const wood = hex(look.wood ?? '#5a3a24');
+    const W = 0.63;
+    const top = h - 0.075;
+    const zp = -Z + 0.078;
+    const cols = level === 0 ? 30 : level === 1 ? 18 : 6;
+    const rows = level === 0 ? 7 : level === 1 ? 3 : 1;
+    const FOLDS = 5;
+    const lean = Array.from({ length: FOLDS + 1 }, () => r.range(-0.5, 0.5));
+    const deep = level === 2 ? 0 : 1;
+    const phase = (u) => {
+      const k = Math.min(FOLDS - 1e-9, ((u + 1) / 2) * FOLDS);
+      const i = Math.floor(k);
+      return Math.PI * 2 * k + lean[i] + (lean[i + 1] - lean[i]) * (k - i);
+    };
+    const foot = (u) => 0.17 + 0.32 * Math.abs(u);
+    const depth = (t) => deep * (0.008 + 0.026 * t);
+    const BAND = 0.075;
+    // A point of the cloth: `u` −1..1 across, `t` 0 (pole) to 1 (the band's upper edge), `down` metres below that.
+    const at = (u, t, down = 0) => {
+      const f = Math.sin(phase(u));
+      const y0 = foot(u) + BAND;
+      return [W * u * (1 - 0.035 * t), top + (y0 - top) * t - down, zp + 0.03 - 0.012 * t + depth(t) * f, f];
+    };
+    const normalAt = (u, t) => {
+      const e = 0.004;
+      const [a, b] = [at(Math.max(-1, u - e), t), at(Math.min(1, u + e), t)];
+      const [c, q] = [at(u, Math.max(0, t - 0.02)), at(u, Math.min(1, t + 0.02))];
+      const [ux, uy, uz] = [b[0] - a[0], 0, b[2] - a[2]];
+      const [vx, vy, vz] = [0, c[1] - q[1], c[2] - q[2]];
+      const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+      const L = Math.hypot(...n) || 1;
+      return n.map((v) => v / L);
+    };
+    // One piece of cloth between two edges of the grid, in one colour, its folds lighter on their crests.
+    const sheet = (us, ts, colour, { out = 0, faces = [1, -1] } = {}) => {
+      for (const dir of faces) {
+        const ids = ts.map(([t, down]) => us.map((u) => {
+          const [x, y, z, f] = at(u, t, down);
+          const n = normalAt(u, t).map((v) => v * dir);
+          const shade = (level === 2 ? 0.95 : 0.93 + 0.11 * f * dir) * (dir > 0 ? 1 : 0.85);
+          return m.vertex([x, y, z + (dir > 0 ? out : -0.004)], n, [0, 0], scale3(colour, shade));
+        }));
+        for (let k = 0; k + 1 < ts.length; k++) for (let i = 0; i + 1 < us.length; i++) {
+          const [a, b, c, q] = [ids[k + 1][i], ids[k + 1][i + 1], ids[k][i + 1], ids[k][i]];
+          if (dir > 0) m.quad(a, b, c, q);
+          else m.quad(b, a, q, c);
+        }
+      }
+    };
+    const T = Array.from({ length: rows + 1 }, (_, k) => [k / rows, 0]);
+    const U = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => -1 + (2 * (from + i)) / cols);
+    const third = cols / 3;
+    for (let s = 0; s < 3; s++) sheet(U(s * third, (s + 1) * third), T, s === 1 ? middle : cloth);
+    sheet(U(0, cols), [[1, 0], [1, BAND]], trim);
+    if (level < 2) for (const s of [-1, 1]) sheet([s / 3 - 0.02, s / 3 + 0.02], T, trim, { out: 0.003, faces: [1] });
+    // The cloth's sleeve over the pole, the pole with a knob at either end, its brackets, the tassel at the tip.
+    const round = level === 0 ? 12 : level === 1 ? 8 : 4;
+    for (let s = 0; s < 3; s++) cyl(m, 0, top, zp, -W + (s * 2 * W) / 3, -W + ((s + 1) * 2 * W) / 3, 0.03, round, scale3(s === 1 ? middle : cloth, 0.98), { caps: s === 0 ? '0' : s === 2 ? '1' : '' });
+    cyl(m, 0, top, zp, -X + 0.05, X - 0.05, 0.02, round, wood, { caps: '01' });
+    if (level === 2) return m;
+    for (const s of [-1, 1]) {
+      knob(m, s * (X - 0.035), top, zp, 0.034, round, trim);
+      box(m, [s * 0.68 - 0.012, top - 0.032, -Z], [s * 0.68 + 0.012, top - 0.008, zp + 0.012], steel, ['nz']);
+      box(m, [s * 0.68 - 0.03, top - 0.06, -Z], [s * 0.68 + 0.03, top + 0.045, -Z + 0.01], steel, ['nz']);
+    }
+    const tip = at(0, 1, BAND);
+    cyl(m, 1, tip[2], tip[0], tip[1] - 0.045, tip[1] + 0.004, 0.014, round, trim, { caps: '0' });
+    cyl(m, 1, tip[2], tip[0], tip[1] - 0.15, tip[1] - 0.045, 0.024, round, scale3(trim, 0.86), { caps: '01' });
     return m;
   }
   if (item === 'storage') {

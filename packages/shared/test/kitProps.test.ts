@@ -94,7 +94,7 @@ const NO_COLLISION = new Set([
   'kit.roof.timber_bay',
   'kit.lamp.chandelier_bowl',
   'kit.board.flags',
-  'kit.wall.panel_window',
+  'kit.wall.banner', 'kit.wall.panel_window',
   'kit.door.walk_in',
 ]);
 
