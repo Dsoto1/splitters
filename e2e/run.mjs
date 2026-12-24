@@ -26269,35 +26269,46 @@ async function splitscreen4Flow(browser) {
     await compactLook(page, 2, [[1600, 900, 'stacked'], [1280, 720, 'stacked'], [844, 390, 'stacked'], [1600, 900, 'side'], [1280, 720, 'side'], [844, 390, 'auto'], [1280, 720, 'auto']]);
     await context.close();
   }
-  // A phone with one controller: Player 1 plays by touch beside it. Neither hand's buttons cover a player's health or
-  // rounds, and the panels keep their size (the phone's own places stretched them over half the view).
-  for (const leftHanded of [false, true]) {
-    const context = await browser.newContext({ viewport: { width: 844, height: 390 }, screen: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  // A phone or a tablet with controllers: Player 1 plays by touch beside them. Neither hand's buttons cover a player's
+  // health, rounds, minimap or badge, and the panels keep their size (the phone's own places stretched them over half the
+  // view). Two players on a phone, then the same match on a tablet (one above the other); four on a large tablet.
+  for (const [leftHanded, seats, sizes] of [[false, 2, [[844, 390], [1180, 820]]], [true, 2, [[844, 390], [1180, 820]]], [false, 4, [[1366, 1024]]]]) {
+    const [width, height] = sizes[0];
+    const context = await browser.newContext({ viewport: { width, height }, screen: { width, height }, hasTouch: true, isMobile: true });
     const page = await context.newPage();
     livePages.add(page);
     const errs = [];
     page.on('pageerror', (e) => errs.push(e.message));
-    await page.addInitScript((left) => {
-      const pad = { id: 'e2e pad', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
-      navigator.getGamepads = () => [pad, null, null, null];
+    await page.addInitScript(([left, seats]) => {
+      const pads = Array.from({ length: 4 }, (_, i) => (i < seats - 1 ? { id: 'e2e pad', index: i, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) } : null));
+      navigator.getGamepads = () => pads;
       localStorage.setItem('tiletrigger.touchLayout', JSON.stringify({ opacity: 1, leftHanded: left }));
-    }, leftHanded);
-    await page.goto(`${CLIENT}/?test=1&name=Tester&offline=arena&gamemode=core.tdm&god=1&seats=2`);
-    await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.[0]?.seat.local?.alive, null, { timeout: T(60000) }).catch(() => {});
-    await page.touchscreen.tap(422, 150);
+    }, [leftHanded, seats]);
+    await page.goto(`${CLIENT}/?test=1&name=Tester&offline=arena&gamemode=core.tdm&god=1&seats=${seats}`);
+    await page.waitForFunction((n) => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__couch?.seats?.length === n - 1 && window.__couch.seats.every((s) => s.seat.local?.alive), seats, { timeout: T(60000) }).catch(() => {});
+    await page.touchscreen.tap(width / 2, 150);
     const shown = await page.waitForFunction(() => [...document.querySelectorAll('#touch-ui button')].some((b) => b.textContent === 'Fire' && b.getBoundingClientRect().width), null, { timeout: T(20000) }).then(() => true, () => false);
-    const off = await page.evaluate(() => {
-      const seen = (q) => [...document.querySelectorAll(q)].map((e) => [e, e.getBoundingClientRect()]).filter(([, r]) => r.width && r.height);
-      const panels = seen('#vitals, #ammo');
-      const buttons = seen('#touch-ui button').filter(([b]) => b.textContent);
-      return [
-        ...(panels.length === 4 ? [] : [`${panels.length} panels`]),
-        ...panels.filter(([, r]) => r.width > 180 || r.height > 60).map(([e, r]) => `#${e.id} ${Math.round(r.width)} x ${Math.round(r.height)}`),
-        ...panels.flatMap(([e, a]) => buttons.filter(([, b]) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1).map(([b]) => `#${e.id} under ${b.textContent}`)),
-      ];
-    });
-    check(shown && off.length === 0 && errs.length === 0, `a touch player beside a controller, ${leftHanded ? 'left' : 'right'}-handed: both players' health and rounds keep their size, clear of the buttons (${shown}, ${JSON.stringify(off)}, ${errs.join('; ')})`);
-    if (pics) await page.screenshot({ path: `${pics}/splitscreen-touch-${leftHanded ? 'left' : 'right'}.png` });
+    for (const [w, h] of sizes) {
+      await page.setViewportSize({ width: w, height: h });
+      const off = await page.evaluate(([w, h, seats]) => new Promise((done) => {
+        const seen = (q) => [...document.querySelectorAll(q)].map((e) => [e, e.getBoundingClientRect()]).filter(([, r]) => r.width && r.height);
+        const name = (e) => (e.id ? `#${e.id}` : `.${e.className}`);
+        const look = () => {
+          if (innerWidth !== w || innerHeight !== h) return requestAnimationFrame(look);
+          const panels = seen('#vitals, #ammo');
+          const buttons = seen('#touch-ui button, #touch-ui .tc-pad').filter(([b]) => b.textContent);
+          done([
+            ...(buttons.some(([b]) => b.matches('.tc-pad')) ? [] : ['no move pad']),
+            ...(panels.length === seats * 2 ? [] : [`${panels.length} panels`]),
+            ...panels.filter(([, r]) => r.width > (w < 1000 ? 180 : 230) || r.height > 60).map(([e, r]) => `${name(e)} ${Math.round(r.width)} x ${Math.round(r.height)}`),
+            ...seen('#vitals, #ammo, #minimap, .seat-tag, .seat-role').flatMap(([e, a]) => buttons.filter(([, b]) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1).map(([b]) => `${name(e)} under ${b.textContent}`)),
+          ]);
+        };
+        requestAnimationFrame(() => requestAnimationFrame(look));
+      }), [w, h, seats]);
+      check(shown && off.length === 0 && errs.length === 0, `a touch player beside ${seats === 2 ? 'a controller' : `${seats - 1} controllers`}, ${leftHanded ? 'left' : 'right'}-handed at ${w} x ${h}: every player's panels keep their size, clear of the buttons (${shown}, ${JSON.stringify(off)}, ${errs.join('; ')})`);
+      if (pics) await page.screenshot({ path: `${pics}/splitscreen-touch-${seats}-${w}-${leftHanded ? 'left' : 'right'}.png` });
+    }
     await context.close();
   }
 }

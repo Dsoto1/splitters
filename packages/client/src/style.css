@@ -3540,7 +3540,18 @@ html.touch #hud.hud-compact #ammo { left: auto; max-width: none; }
 /* (Side by side, the stick and the buttons lie in the two outer corners: what stood there goes up under the minimaps, and
    the first player's minimap beside Ping.) */
 html.touch #hud.hud-side:not(.hud-seat) #vitals, html.touch #hud.hud-side.hud-seat #ammo { top: 118px; bottom: auto; }
-html.touch #hud.hud-side:not(.hud-seat) #minimap { left: 60px; }
+/* (A tablet: one above the other, or three and four. The stick and the buttons lie in the lower views' outer corners.) */
+@media (min-height: 700px) {
+  html.touch #hud.hud-stacked.hud-seat #ammo { top: calc(var(--half) + 124px); bottom: auto; }
+  html.touch #hud.hud-stacked.hud-seat #vitals { left: 132px; top: calc(var(--half) + 44px); bottom: auto; }
+  html.touch #hud.hud-quads[data-seat='2'] #vitals, html.touch #hud.hud-quads[data-seat='3'] #ammo { top: calc(var(--half) + 44px); bottom: auto; }
+}
+/* (Pause and Ping stand in the first view's upper corner: its badge and minimap beside them.) */
+html.touch #hud.hud-compact:not(.hud-seat) #minimap { left: 56px; }
+html.touch #hud.hud-compact:not(.hud-seat) > .seat-tag { left: 56px !important; }
+html.touch #hud.hud-compact:not(.hud-seat) > .seat-role { left: 80px; max-width: 91px; padding: 0 10px; }
+/* (Left-handed, Chat stands beside the second view's badge.) */
+html.touch.tc-left #hud.hud-side.hud-seat > .seat-role { max-width: 87px; padding: 0 8px; }
 /* Two, side by side (twoLayout.ts): the strip and its news at the top end of the divider, each feed under them on its own
    side of it, the second player's badge and minimap at the top right, mirrored. */
 /* (--under-feed: under the feed's three lines and the minimap, where a player's own lines start.) */
