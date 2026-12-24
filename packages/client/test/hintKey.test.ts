@@ -11,9 +11,10 @@ describe('hintKey', () => {
     expect(hintKey('use')).toBe('RB');
     expect(hintKey('jump')).toBe('A');
     // No button for it: the key.
-    expect(hintKey('fireMode')).toBe('U');
+    expect(hintKey('lastWeapon')).toBe('X');
     // The weapon panel's readouts: no key a controller can't press.
-    expect(ownKey('fireMode')).toBe('');
+    expect(ownKey('lastWeapon')).toBe('');
+    expect([ownKey('altFire'), ownKey('fireMode')]).toEqual(['LT + D-pad down', 'Hold R3']);
     expect(ownKey('reload')).toBe('X');
     vi.doUnmock('../src/inputMode.ts');
   });

@@ -368,7 +368,7 @@ export function keyFor(action: string, b: Bindings = bindings()): string {
 
 /** What a controller uses for an action (input.ts pollPad); an action not here has no button. */
 export const PAD_HINTS: Readonly<Record<string, string>> = {
-  use: 'RB', jump: 'A', vehicleUp: 'A', crouch: 'B', vehicleDown: 'B', reload: 'X', fire: 'RT', aim: 'LT', throw: 'LB', sprint: 'L3', dodge: 'LT + B',
+  use: 'RB', jump: 'A', vehicleUp: 'A', crouch: 'B', vehicleDown: 'B', reload: 'X', fire: 'RT', aim: 'LT', altFire: 'LT + D-pad down', fireMode: 'Hold R3', throw: 'LB', sprint: 'L3', dodge: 'LT + B',
   nextWeapon: 'Y', thirdPerson: 'R3', vehicleCamera: 'R3', ping: 'D-pad up', respawn: 'D-pad down', specNext: 'RB', specPrev: 'LB', specCamera: 'Y',
 };
 

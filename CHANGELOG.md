@@ -7,6 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Controller: LT + D-pad down fires a gun's second trigger (the Assault Rifle's grenade, the Shotgun's both barrels), and R3 held switches the fire mode; a tap of R3 is still the camera. D-pad down while aiming no longer respawns you.
+- Phones: an Alt button for a gun's second trigger, and a tap on the ammo panel switches the fire mode; each shows only with a gun that has it.
 - On a phone the kill feed no longer covers the score, in either hand: it keeps to the room beside it and shortens the names. Chat stands beside the minimap instead of on it.
 - On a phone or tablet, power-ups, the kill streak and the jetpack's fuel stand beside the move pad instead of under it.
 - The line under your ammo names the button that fires a gun's second trigger: middle mouse, not right mouse, which aims. On a controller or a phone, which have no button for it, it only says what the trigger does.

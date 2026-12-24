@@ -1,3 +1,4 @@
+import { altWord } from './altHint.ts';
 import { OwnSwings, eventClip, isSwing, type ActedEvent } from './eventClip.ts';
 import { endedReaders } from './endedHooks.ts';
 import { attachPropShots } from './propShotMeshes.ts';
@@ -4875,8 +4876,12 @@ export class GameSession {
     const barrel = !!def && def.magazine === 0 && !!def.alt?.reload;
     // A shield that plants, with another weapon to hold (the match's plantShield): Reload sets it down.
     const plant = alive && !!def?.deploy && local.inventory.size > 1;
+    // Its second trigger (a pair in hand: Fire pulls both guns), and its fire modes.
+    const trigger2 = alive && !this.seat && !local.paired ? local.altState() : null;
+    const alt = trigger2 && def?.alt ? { word: altWord(def.alt.label), ...trigger2 } : null;
+    const mode = alive && !!def && !local.paired && fireModeCount(def) > 1;
     const reload = plant || (alive && !!def && (local.reloadTicks > 0 || (!!ammo && ammo[1] > 0 && (notFull || barrel))));
-    return { use: alive && (this.useHere || !!this.holdUse), reload, throw: alive && !this.seat && (local.throwable?.count ?? 0) > 0, plant };
+    return { use: alive && (this.useHere || !!this.holdUse), reload, throw: alive && !this.seat && (local.throwable?.count ?? 0) > 0, plant, alt, mode };
   }
 
   /** The match's world as a Use prompt needs it (usePrompt.ts), the same for every player on the screen; null before the map is in. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getWeapon } from '@tiletrigger/shared';
-import { altHint } from '../src/game/altHint.ts';
+import { CORE_WEAPONS, getWeapon } from '@tiletrigger/shared';
+import { altHint, altWord } from '../src/game/altHint.ts';
 
 const line = (id: string, keys: Record<string, string>) => altHint(getWeapon(id), 2, (a) => keys[a] ?? '');
 
@@ -14,7 +14,16 @@ describe('the second trigger under the rounds', () => {
     expect(line('core.rifle', { ...mouse, altFire: 'G' })).toBe('G Underbarrel grenade · 2');
     expect(line('core.pistol', mouse)).toBe('');
   });
-  it('names no key where the player has no button for it (a controller, a touch screen), or none is set', () => {
+  it('a controller: LT + D-pad down for a gun, LT alone for a melee weapon', () => {
+    const pad = { aim: 'LT', altFire: 'LT + D-pad down' };
+    expect(line('core.rifle', pad)).toBe('LT + D-pad down Underbarrel grenade · 2');
+    expect(line('core.spear', pad)).toBe('LT Throw');
+  });
+  it('on the Alt button it is one word, for every gun that has one', () => {
+    const guns = Object.values(CORE_WEAPONS).filter((w) => w.alt && w.kind !== 'melee');
+    expect(guns.map((w) => altWord(w.alt!.label)).sort()).toEqual(['Blast', 'Both', 'Grenade', 'Igniter', 'Orb', 'Volley']);
+  });
+  it('names no key where the player has no button for it (a touch screen: its Alt button), or none is set', () => {
     expect(line('core.rifle', { aim: 'Aim' })).toBe('Underbarrel grenade · 2');
     expect(line('core.spear', { aim: 'Aim' })).toBe('Aim Throw');
     expect(line('core.battle_axe', { aim: 'LT' })).toBe('LT Axe');

@@ -14,3 +14,10 @@ export function altHint(def: Pick<WeaponDefinition, 'kind' | 'magazine' | 'alt'>
   const rounds = alt.ammo === 'own' && !alt.first && !(def.magazine === 0 && alt.reload) ? ` · ${left}` : '';
   return `${key} ${alt.first ?? alt.label}${rounds}`.trim();
 }
+
+/** What a second trigger does in one word, for touch's Alt button ("Underbarrel grenade" → "Grenade"). */
+export function altWord(label: string): string {
+  const words = label.trim().split(/\s+/);
+  const word = /^both$/i.test(words[0]!) ? words[0]! : words[words.length - 1]!;
+  return word.charAt(0).toUpperCase() + word.slice(1);
+}
