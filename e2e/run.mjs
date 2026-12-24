@@ -27639,7 +27639,7 @@ async function quarters(browser, n) {
         for (let k = 0; k < d.length; k += 4) if (d[k] + d[k + 1] + d[k + 2] > 120) lit++;
         // (What it says stands there alone, and its map is in the screen's own pixels.)
         const say = (q) => [...document.querySelectorAll(q)].map((e) => e.textContent).join(' | ');
-        return { box: box(document.getElementById('couch-panel')), lit, sharp: cv.width === Math.round(cv.clientWidth * Math.min(2, devicePixelRatio)), goal: say('#couch-panel-goal > *'), strip: say('#four-strip'), views: say('#mode-status'), marks: window.__cs.mode.sharedMarks().map((m) => m.label).join('') };
+        return { box: box(document.getElementById('couch-panel')), lit, sharp: cv.width === Math.round(cv.clientWidth * Math.min(2, devicePixelRatio)), goal: say('#couch-panel-goal > *'), strip: say('#four-strip'), views: say('#mode-status'), marks: window.__cs.mode.sharedMarks().map((m) => m.label).join(''), waiting: window.__cs.mode.state.hg.filter((h) => h[4] === 0).length };
       })(),
     };
   }, n);
@@ -27659,7 +27659,7 @@ async function quarters(browser, n) {
   const own = r.portraits.map((src, i) => !!src && !!r.looks[i] && src.split('?')[0].endsWith(`${r.looks[i].split('.').pop()}.webp`));
   check(own.every(Boolean), `${n} players: each view's HUD shows its own player's portrait (${JSON.stringify({ portraits: r.portraits.map((p) => p?.split('?')[0].split('/').pop()), looks: r.looks })})`);
   check(n === 3 ? !!r.panel && r.panel.box[0] >= 638 && r.panel.box[1] >= 358 && r.panel.lit > 500 : r.panel === null, `${n} players: ${n === 3 ? 'the fourth quarter is the shared panel, its map drawn' : 'no shared panel'} (${JSON.stringify(r.panel)})`);
-  if (n === 3) check(r.panel.sharp && /^Hostage Rescue/.test(r.panel.goal) && /0 of \d+ rescued/.test(r.panel.goal) && /to win/.test(r.panel.goal) && !/rescued|to win|First to/.test(r.panel.strip) && !/rescued/.test(r.panel.views) && /^H+$/.test(r.panel.marks), `three players: the goal stands once, in the shared quarter, and its map shows the waiting hostages (${JSON.stringify(r.panel)})`);
+  if (n === 3) check(r.panel.sharp && /^Hostage Rescue/.test(r.panel.goal) && /\d of \d+ rescued/.test(r.panel.goal) && /to win/.test(r.panel.goal) && !/rescued|to win|First to/.test(r.panel.strip) && !/rescued/.test(r.panel.views) && r.panel.marks === 'H'.repeat(r.panel.waiting), `three players: the goal stands once, in the shared quarter, and its map shows the waiting hostages (${JSON.stringify(r.panel)})`);
   // A guest's HUD is a copy of the page's: made with the loading screen up, it carried an open one, and the first guest's
   // hid every guest's after it for the whole match (views 3 and 4 with no HUD at all, one start in a few).
   const open = await page.evaluate(() => {
