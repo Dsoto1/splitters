@@ -24,6 +24,10 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 ## Claim (2026-12-24 07:58 UTC, lane B's lead for the core-feel session): DOOR-SLITS, light shines through the joints of the game's plank door (QUEUE, Bugs)
 - **Files:** `packages/client/src/game/scenarioVisuals.ts`, only how the leaves of the plank door and the arched door are put together (their boards touch), and any other door there drawn the same way; one line in CHANGELOG.md; a page with pictures under docs/. No map format number, no shared or hub file, no new mesh. From main 01958a957; pictures on High and Low after the climb's bot matches (about 09:20 UTC). Rides the drawing round after 57ddd643c.
 
+## Claim (2026-12-24 11:54 UTC, lane B's lead for the weapons session): PAD-HOP (built), then OUT-OF-PLAY-BELOW (QUEUE, Bugs)
+- **PAD-HOP, `wip/fix-pad-hop` f6e03e14b** (from main ff4c4b8e1; read by the lead: right; its comparison on 23 maps with pads is running): `packages/shared/src/bots/brain.ts` (`followPathNow`'s corner loop, new `padStillToTake`, `watchPadFlight`), `packages/shared/test/botPadFlight.test.ts`, later docs/BOTS.md, a page and one changelog line. The eyes (`wip/fix-bot-own-eye-2`) touch the same file elsewhere (`noteMines`, `lookAt`).
+- **OUT-OF-PLAY-BELOW:** `packages/shared/src/sim/match.ts` (the out-of-play watch only: `stepOutOfBounds`, `standsInPlay`, `inPlay`) or, if the cause lies there, `packages/shared/src/nav/index.ts` (`stranded`, `escapes`, `hopsBack`), `packages/shared/test/outOfBounds.test.ts`. No map, no map format number, no hub file.
+
 ## Claim (2026-12-24 06:57 UTC, lane B's lead for the weapons session): HILL-ON-A-POLE (finished, rides the next gameplay round) and BRIDGE-WAIT (lane A: yes, it goes first; 07:18 UTC 12-24)
 
 - **HILL-ON-A-POLE:** `bots/brain.ts` (`watchSpot`, new `shortWalk`), `sim/modes/koth.ts` (`reachOf`, `botGoal`), `sim/modes/types.ts` and one line in `sim/match.ts` (`ModeHost.floorNear`), `packages/shared/test/hillSolidMiddle.test.ts`. No map is changed.
