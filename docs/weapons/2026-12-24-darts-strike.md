@@ -37,7 +37,7 @@ as harmless; now only oil and the push are.
 covered by tests only): all 20 limits hold. 344 of 368 matches have the same kills, deaths and route searches as main's; in the
 other 24 kills go 2,124 to 2,111. Over all: kills a minute 30.26 to 30.24, idle out of a fight 6.84 to 6.88 %, stuck moments a
 bot-minute 1.26 both times. Tick 3.64 to 4.02 ms, but the 344 equal matches rose as much (+0.39 ms) as the 24 others
-(+0.34): other work ran on the machine, so this run cannot say what the rule costs. Fort Wars' four matches are equal: no such gun is held there.
+(+0.34): other work ran on the machine, so this run cannot say what the rule costs. Fort Wars' four matches are equal: no such gun was fired there.
 
 # The list from before
 
