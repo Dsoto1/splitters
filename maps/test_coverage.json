@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_gjsozvwakevwtaw2",
-      "revision": 80,
-      "contentHash": "sha256:30049cbe4278c6d6d924ad0b34f3915b9754308881ac17ef4213d7d08b8b5263",
+      "versionId": "v_udtvd3vwqubdybml",
+      "revision": 81,
+      "contentHash": "sha256:bc3fb85d80bd49a7032644f041fc1d7cd426a135c60fc4ffec96500b3d18b1dc",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-24T13:06:20.391Z"
+      "releasedAt": "2026-12-24T16:27:29.797Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -7916,6 +7916,15 @@
       "piece": "setpiece.barracks_centre",
       "x": 14,
       "y": -40,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false
+    },
+    {
+      "id": "setpiece_vyozcehl6e",
+      "piece": "setpiece.broad_porch",
+      "x": 8,
+      "y": -55,
       "z": 0,
       "rotation": 0,
       "mirror": false
