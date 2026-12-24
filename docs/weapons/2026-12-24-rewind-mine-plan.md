@@ -22,9 +22,12 @@ they had there. It never hurts by itself. A shot breaks it.
 ## How it works
 **The memory.** Written at the end of every tick for everyone alive: place, health, whether on foot. 180 ticks, so "3 s ago" is exact, as F1 and F2 need.
 Numbers in flat arrays, about 4 kB a player, nothing allocated in play. It is emptied at each new life (F15, R19) and starts empty after a change
-of host (F19). It has to run before a mine is thrown, since a mine arms in 1 s; its cost is measured on the largest map with 48 bots.
+of host (F19). 
+**Only in matches that hold this mine** (weapon set, map, class, or a gun given), and there from the match's first tick (lead, 24 December): nobody pays for it elsewhere, and nobody
+alive longer than 3 s has a short memory. One case is left: a mine handed out in the middle of a match that held none. The memory starts at that moment, and
+whoever steps on it sooner than 3 s later goes back as far as it reaches, as in R19. Its cost is measured on the largest map with 48 bots.
 
-**Going back.** The place of 3 s ago if it's free, else the newest free place since (R13; see question 2 below).
+**Going back.** The place of 3 s ago if it's free, else the oldest free place since, the one nearest to it (R13; lead, 24 December). The health is always that of 3 s ago.
 A place is free when a body of that size, standing, touches no wall, shut door, cover, vehicle or other player, has ground under its feet, and is in play.
 Looked at only when a mine goes off. Two players in one tick: both places are read before either moves (R12).
 
@@ -51,13 +54,14 @@ Tests in `packages/shared/test/rewindMine.test.ts` (rules) and `rewindMineFlag.t
 | Armed after 1 s; not for its layer before | | Tick 59 and tick 60 after landing, standing on it |
 | 1.5 m | | Just inside, just outside, a floor above and below |
 | Whole or not at all | R18, F14 | Walled in for 3 s: place, health, ammunition, flag the same; the event says `none` |
-| A blocked place: the newest free one | R13 to R17, R21, R22 | One each: foam, sandbags, vehicle, shut door, another body, a floor gone, a lift away, a fire (allowed) |
+| A blocked place: the oldest free one of the 3 s; health still from 3 s ago | R13 to R17, R21, R22 | One each: foam, sandbags, vehicle, shut door, another body, a floor gone, a lift away, a fire (allowed) |
 | Keep the flag after 3 s of the same carry | F1, F2, F3, F5, F16 | 179, 180 and 181 ticks; lost and taken again; two mines |
 | A shorter carry drops it at the mine | F1, F11, F13 | At the stand it lies there and isn't home; over the void it goes home |
 | Never restore a lost flag | F4, F6, F7, F8 | Lost, passed on, scored since |
 | Barred until out of reach once, only that player, no cooldown | F12, F12a to F12i | One each; a teammate in the same tick, both slot orders |
 | A shot breaks it | | Broken before and after arming: nobody moves |
 | Two down, the third removes the oldest | | Three thrown by one player; another player's stay |
+| Memory only where the mine is | | A match without it writes none; with it (set, map, class, given), everyone's is full after 3 s from the first tick |
 | New life, new host | F15, F19, R19 | Killed and back within 3 s; a match restored from a checkpoint |
 | Fort Wars' flags | F18 | F1, F2 and F11 once more there |
 
@@ -94,9 +98,11 @@ No map, no map format number, nothing in `packages/server` or `infra`.
 
 Before step 3 lands: whole tests, `arsenal`, `warmvariants`, the `flashing` flow, two and four seats, a guest on the hub page, the 368 matches, pictures to the lead.
 
-## To settle, none of them now
-1. **The bomb carrier (lead; the owner if you see it differently).** The pages settle flags, not Bomb. Proposed: the bomb goes back with its carrier, however long they have had it: it belongs to
-   one side, so nobody can steal it that way. Planting or defusing stops, as when somebody walks off.
-2. **R13's "newest free place" (lead).** With the place of 3 s ago blocked, the newest free one is often right at the mine, so the rewind does almost nothing. The oldest free place
-   would come nearer to "3 s ago". R13 is marked engineering, not the owner's. My recommendation: the oldest; built as written unless you say otherwise.
-3. **Who may be moved out of a round's rules:** a rewind across a round's start can't happen (new life, new memory); a rewind out of the hill or a bomb site is allowed, as walking out is.
+## Settled by the lead, 24 December 16:14 UTC
+- **R13:** the oldest free place. **Two down, the third removes the oldest:** a new rule of this mine's own; the Inverter stays as it is.
+- **Steps 1 and 2** have no landing of their own: each brings its proof (368 identical matches after 2) and rides the gameplay round that is ready then.
+- **Step 3** gets `session.ts` once MOUNT-FLASH is on main.
+
+## Still open (holds up nothing before step 3)
+**The bomb's carrier**, put to GPT by the lead. The pages settle flags, not Bomb. Proposed: the bomb goes back with its carrier, however long they have had it: it belongs to one side, so
+nobody can steal it that way. Planting or defusing stops, as when somebody walks off.

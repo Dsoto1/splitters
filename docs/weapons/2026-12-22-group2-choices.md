@@ -87,7 +87,7 @@ themselves carry no author, licence or link. The audit has no record for the foa
 
 ## Engineering, not the owner's
 - Fire burning foam twice as fast waits for lane A's zone damage; the foam can ship without it.
-- The rewind needs its own 3 s memory of places and health: today's shot history is 18 ticks (0.3 s) and stays as it is. A place that is gone or shut: the newest one that is still good, else no move.
+- The rewind needs its own 3 s memory of places and health: today's shot history is 18 ticks (0.3 s) and stays as it is. A place that is gone or shut: the oldest of the 3 s that is still good (lead, 24 December; was: the newest), else no move.
 - A repeated EMP: the time starts again, it doesn't add up (to be tested, GPT's check). Everything comes back at once when it ends.
 - Bots walk into placed cover today, sandbags included. A way round it is its own piece of work.
 
@@ -258,7 +258,7 @@ accepted them as they are (23 December): nothing changes. Scripts can't judge th
 | R10 | Whoever wounded them, and the player dies soon after | Kill and assist as the credit rules give them today; the rewind wipes nothing | Proposed |
 | R11 | Its own layer, a teammate, an enemy | All three go back by the same rule | Approved (earlier) |
 | R12 | Two players step on it in the same tick | Each back to their own place, whatever the slot order | Proposed |
-| R13 | The place 3 s ago is now inside foam or sandbags | The newest place in their 3 s that is still free. None: no move | Engineering (above) |
+| R13 | The place 3 s ago is now inside foam or sandbags | The oldest place in their 3 s that is still free, the one nearest to 3 s ago; the health is still that of 3 s ago. None: no move | Engineering (lead, 24 December; was: the newest) |
 | R14 | A vehicle stands there now | The same | Engineering |
 | R15 | A door has shut there since | The same: never inside the door. Behind it, on the other side, is allowed: they were there | Engineering, the last part proposed |
 | R16 | Another player or a bot stands there now | The same: never one inside the other (a body is 0.8 m wide) | Engineering |
