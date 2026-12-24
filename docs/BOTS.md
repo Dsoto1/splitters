@@ -1728,6 +1728,16 @@ bridge of them, never onto one that is already going. Off one, it doesn't step o
 the route then keeps off where it was. Same four matches: falls with the slab going under the bot 210 -> 31, all falls
 483 -> 278 (`tools/bots/walkoffs.ts sky_islands --dump`; `botGiveWay.test.ts`). Maps without such floors are as before.
 
+**A crumbling floor or trapdoor has polygons of its own (24 December 2026).** Recast makes one region of ground that joins
+up, so a bridge of short planks came out as one strip whose middle was over none of the crumbling ones: no polygon was
+theirs to mark, routes went on over the gap, and bots stood before it until the plank was back (about 35 floors on eight
+maps). The build now gives each such floor an area of its own while the regions are made (`floorsThatGo` in sim/mapNav.ts,
+`goes` in nav/solo.ts), out of four, never one a floor it touches has. In the end it is walkable ground like any other, low
+where the ceiling is low (`LOW_AREA`), and marked along its whole slope where it is tilted. When it goes, only its own
+polygons go (`Aabb.apart`), not those of the trapdoor beside it. The navmesh, and the key it is kept under, change only on
+maps that have such floors. Tests: `navGoneStrip.test.ts`, with every shipped map in it: a new map whose floors melt
+together fails it. Numbers: docs/bots/2026-12-24-bridge-wait.md.
+
 **Not stepping into the hole (December 2026).** Of those 278, 121 were onto ground already gone, most of them at a
 bridge's end in a fight (59) or backing off (38): the route keeps off a gone slab, but a fight's steps, backing off and
 a nudge don't follow a route, and the navmesh query backing off asked for ground (`groundAlong`) still has ground
