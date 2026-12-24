@@ -180,6 +180,20 @@ export class KothMode implements ModeLogic {
     return this.keepers;
   }
 
+  /** How near its middle each hill lets a bot come (`reachOf`). */
+  private readonly reaches = new Map<HillRt, number>();
+
+  /** The least radius a bot can get within: 0 on a clear hill; with something solid on its middle, a step past the floor nearest it. */
+  private reachOf(h: HillRt): number {
+    let r = this.reaches.get(h);
+    if (r === undefined) {
+      const floor = this.host.floorNear(h.pos, h.radius);
+      const off = floor ? horizontalDistance(floor, h.pos) : 0;
+      this.reaches.set(h, (r = off > 0.3 ? Math.min(h.radius, off + 1) : 0));
+    }
+    return r;
+  }
+
   /**
    * The hill as a goal (mode review fix 2, 2026-12-12). Before, everyone went for the hill as a place to hold, and what
    * happened near it came first (bots/brain.ts scored choices): bots ringed the hill fighting (51 % of them within 25 m)
@@ -192,7 +206,7 @@ export class KothMode implements ModeLogic {
    */
   botGoal(c: Combatant): BotGoal | null {
     const h = this.hill;
-    const radius = Math.max(1, h.radius * 0.6 - (c.slot % 3));
+    const radius = Math.max(1, h.radius * 0.6 - (c.slot % 3), this.reachOf(h));
     if (c.kind === 'bot' && this.hillKeepers().has(c.slot)) return { pos: h.pos, radius, push: true, stand: true, detour: HILL_KEEP_DETOUR };
     return { pos: h.pos, radius };
   }

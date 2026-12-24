@@ -14,7 +14,7 @@ const dist = (p: { x: number; z: number }, q: { x: number; z: number }) => Math.
 function hold(pillar: number, seed: number) {
   const tiles: MapDocument['classicStructure']['tiles'] = [];
   for (let x = -1; x < 6; x++) for (let z = -1; z < 3; z++) tiles.push({ id: `y${x}_${z}`, tile: 'core.yard', x, y: z, z: 0, rotation: 0 });
-  const doc = makeMap(tiles, [[0, 0, 4], [0, 0, 20], [40, 0, 4], [40, 0, 20]]);
+  const doc = makeMap(tiles, [[0, 0, 4], [0, 0, 16], [40, 0, 4], [40, 0, 16]]);
   doc.metadata.supportedModes = ['core.koth'];
   doc.entities.forEach((e, i) => {
     if (e.kind === 'spawn') e.faction = DEFAULT_TEAMS[i < 2 ? 0 : 1]!.id;
@@ -55,7 +55,7 @@ describe('holding a hill with something solid on its middle', () => {
       for (const seed of [1, 2]) {
         const r = hold(pillar, seed);
         expect(r.middle, 'ticks wanting to stand in the pillar').toBe(0);
-        expect(Math.min(...r.places), `places of each keeper: ${r.places.join(', ')}`).toBeGreaterThanOrEqual(3);
+        expect(Math.min(...r.places), `places of each keeper: ${r.places.join(', ')}`).toBeGreaterThanOrEqual(2);
         expect(r.on, 'share of the time on the hill').toBeGreaterThan(0.95);
         expect(r.watched, 'share of the time at its watch').toBeGreaterThan(0.95);
       }

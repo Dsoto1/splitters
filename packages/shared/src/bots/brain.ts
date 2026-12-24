@@ -342,6 +342,9 @@ export interface BotWorldView {
 /** What aiming reads (BotBrain.steer reads the whole view, like think). */
 type SteerView = Pick<BotWorldView, 'tick' | 'self' | 'others' | 'inventory' | 'held'>;
 
+/** A goal's middle further (m) than this from the nearest floor has something solid on it (BotBrain.watchSpot). */
+const SOLID_MIDDLE = 0.3;
+
 /** Where a bot was sent (BotWorldView.orderGoal; the modes' BotGoal). */
 export interface OrderGoal {
   pos: Vec3;
@@ -4631,6 +4634,15 @@ export class BotBrain {
     return near;
   }
 
+  /** Whether the way from `a` to `b` is at most `most` metres. */
+  private shortWalk(view: BotWorldView, a: Vec3, b: Vec3, most: number): boolean {
+    const path = view.nav.findPath(a, b);
+    if (!path) return false;
+    let d = 0;
+    for (let i = 1; i < path.length; i++) d += horizontalDistance(path[i - 1]!, path[i]!);
+    return d <= most;
+  }
+
   /** The next place to keep watch from: inside the area, on its floor, in sight of its middle, not where it just was. */
   private watchSpot(view: BotWorldView, g: { pos: Vec3; radius: number; watch?: Vec3 | null }, prev: { spot: Vec3 } | null, brisk = false): WatchPlan {
     // (Gathering for a push: shifting about more, a short spell at each place.)
@@ -4639,6 +4651,12 @@ export class BotBrain {
     let spot: Vec3 = { ...g.pos };
     let part: number | null | undefined;
     if (g.radius >= 1.5) {
+      // Something solid stands on the middle (a monument, a pillar): the floor nearest it is the place to fall back on,
+      // and a place round it counts when it is a short walk from there, as the middle itself sees nothing.
+      const floor = view.nav.closestPoint(g.pos, { x: g.radius, y: 2, z: g.radius });
+      const off = floor ? horizontalDistance(floor, g.pos) : 0;
+      const beside = floor && off > SOLID_MIDDLE && off <= g.radius ? floor : null;
+      if (beside) spot = { ...beside };
       for (let i = 0; i < 3; i++) {
         // Toward the way the enemy comes when there is one, else anywhere round it.
         const a = facing !== null ? facing + (this.routeRng() - 0.5) * Math.PI * 1.3 : this.routeRng() * Math.PI * 2;
@@ -4647,9 +4665,9 @@ export class BotBrain {
         if (!p || horizontalDistance(p, g.pos) > g.radius || Math.abs(p.y - g.pos.y) > 2) continue;
         if (prev && horizontalDistance(p, prev.spot) < 1.5) continue;
         // On the goal's own part of the navmesh (a ledge or a roof in sight of it is no place to walk to).
-        if (part === undefined) part = view.nav.partAt(g.pos)?.id ?? null;
+        if (part === undefined) part = view.nav.partAt(beside ?? g.pos)?.id ?? null;
         if (view.nav.partAt(p)?.id !== part) continue;
-        if (!view.physics.lineOfSight({ x: g.pos.x, y: g.pos.y + 1.2, z: g.pos.z }, { x: p.x, y: p.y + 1.2, z: p.z })) continue;
+        if (!view.physics.lineOfSight({ x: g.pos.x, y: g.pos.y + 1.2, z: g.pos.z }, { x: p.x, y: p.y + 1.2, z: p.z }) && !(beside && this.shortWalk(view, beside, p, g.radius * 3))) continue;
         spot = p;
         break;
       }
