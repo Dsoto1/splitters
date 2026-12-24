@@ -29788,9 +29788,11 @@ async function altLineInViews(page, n) {
       const out = [];
       for (const root of [document.getElementById('hud'), ...document.querySelectorAll('.hud-seat')]) {
         const [panel, name, line, prompt, mode] = ['#ammo', '#weapon-name', '#ammo-alt', '#prompt', '#fire-mode'].map((q) => root.querySelector(q));
-        const kept = [panel.className, panel.style.display, name.innerHTML, line.innerHTML, prompt.innerHTML, line.dataset.short ?? '', mode.innerHTML];
+        const kept = [panel.className, panel.style.display, name.innerHTML, line.innerHTML, prompt.innerHTML, line.dataset.short ?? '', mode.innerHTML, mode.className];
         const over = (p, q) => Math.min(p[2], q[2]) - Math.max(p[0], q[0]) > 0 && Math.min(p[3], q[3]) - Math.max(p[1], q[1]) > 0;
         panel.style.display = 'grid';
+        // (At rest: the row of a mode just switched starts 1.18 times its size and is back within 0.22 s.)
+        mode.classList.remove('switched');
         prompt.innerHTML = '<kbd>RB</kbd>Drive the Troop Buggy';
         // (A gun has a second trigger or fire modes, never both: packages/client/test/altHint.test.ts. Each is written alone,
         // whatever this player happens to hold: a battle rifle's mode left standing made a row that no gun has.)
@@ -29814,7 +29816,7 @@ async function altLineInViews(page, n) {
             if (use[2] <= use[0] || over(use, rounds) || over(use, health) || over(use, middle) || over(rounds, middle)) out.push({ at: `${innerWidth}x${innerHeight}`, gun, open, prompt: use, rounds, health, view: r });
           }
         }
-        [panel.className, panel.style.display, name.innerHTML, line.innerHTML, prompt.innerHTML, line.dataset.short, mode.innerHTML] = kept;
+        [panel.className, panel.style.display, name.innerHTML, line.innerHTML, prompt.innerHTML, line.dataset.short, mode.innerHTML, mode.className] = kept;
       }
       done(out);
     }))))));
