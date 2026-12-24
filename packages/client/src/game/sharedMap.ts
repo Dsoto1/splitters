@@ -64,3 +64,20 @@ export function spreadApart(points: { x: number; y: number }[], gap: number): vo
     if (!moved) return;
   }
 }
+
+/** Where a mark goes so that no arrow hides it: its own place, or the nearest of eight round the arrows on it that is free. */
+export function clearOf(mark: { x: number; y: number }, arrows: readonly { x: number; y: number }[], gap: number): { x: number; y: number } {
+  const free = (x: number, y: number) => arrows.every((a) => Math.hypot(a.x - x, a.y - y) >= gap - 0.01);
+  if (free(mark.x, mark.y)) return mark;
+  let best = mark;
+  let least = Infinity;
+  for (const a of arrows) {
+    for (let i = 0; i < 8; i++) {
+      // (Above first.)
+      const [x, y] = [a.x + Math.sin((i * Math.PI) / 4) * gap, a.y - Math.cos((i * Math.PI) / 4) * gap];
+      const d = Math.hypot(x - mark.x, y - mark.y);
+      if (d < least - 0.01 && free(x, y)) [best, least] = [{ x, y }, d];
+    }
+  }
+  return best;
+}

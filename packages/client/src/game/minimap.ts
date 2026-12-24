@@ -1,6 +1,6 @@
 import { buildMapGeometry, type MapDocument, type WorldBox } from '@tiletrigger/shared';
 import { drawTeamSymbol } from './teamSymbols.ts';
-import { spreadApart } from './sharedMap.ts';
+import { clearOf, spreadApart } from './sharedMap.ts';
 import { buriedTiles, drawBuriedPassages, drawTerrainPlan, fillBox } from '../frontend/mapPlan.ts';
 
 /** Pixels per metre on the minimap's backing image. */
@@ -231,12 +231,14 @@ export class Minimap {
     g.save();
     g.scale(k, k);
     const [w, h] = [canvas.width / k, canvas.height / k];
-    marks.forEach((b, i) => {
-      g.fillStyle = b.color;
-      markSquare(g, squares[i]![0] / k, squares[i]![1] / k, b.label ?? '', 12);
-    });
     const placed = spots.map((s) => ({ x: s.x / k, y: s.y / k }));
     spreadApart(placed, SHARED.gap);
+    // (A mark under an arrow, as the flag someone carries: beside it.)
+    marks.forEach((b, i) => {
+      const m = clearOf({ x: squares[i]![0] / k, y: squares[i]![1] / k }, placed, SHARED.gap);
+      g.fillStyle = b.color;
+      markSquare(g, Math.max(11, Math.min(w - 11, m.x)), Math.max(11, Math.min(h - 11, m.y)), b.label ?? '', 12);
+    });
     arrows.forEach((a, i) => {
       const x = Math.max(16, Math.min(w - 16, placed[i]!.x));
       const y = Math.max(16, Math.min(h - 16, placed[i]!.y));

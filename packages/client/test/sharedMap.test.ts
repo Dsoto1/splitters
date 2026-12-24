@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BOMB_CARRIED, BOMB_DROPPED, BOMB_PLANTED, BT_OBJ_ACTIVE, BT_OBJ_DONE, FLAG_CARRIED, FLAG_HOME, HOSTAGE_FOLLOWING, HOSTAGE_RESCUED, HOSTAGE_WAITING, type MapDocument, type ModeSnapshot } from '@tiletrigger/shared';
-import { sharedMarks, spreadApart } from '../src/game/sharedMap.ts';
+import { clearOf, sharedMarks, spreadApart } from '../src/game/sharedMap.ts';
 
 /** The map three players share shows only what either side sees marked (docs/design/2026-12-24-hud-three.md). */
 const at = (kind: string, x: number, more = {}) => ({ kind, position: [x, 0, x + 1], ...more });
@@ -31,5 +31,12 @@ describe('the shared map', () => {
     for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) expect(Math.hypot(p[i]!.x - p[j]!.x, p[i]!.y - p[j]!.y)).toBeGreaterThan(25);
     expect(p[3]).toEqual({ x: 200, y: 50 });
     for (const q of p.slice(0, 3)) expect(Math.hypot(q.x - 50, q.y - 50)).toBeLessThan(32);
+  });
+  it('a mark under an arrow stands beside it, clear of the others; one in the open stays', () => {
+    expect(clearOf({ x: 90, y: 90 }, [{ x: 50, y: 50 }], 26)).toEqual({ x: 90, y: 90 });
+    expect(clearOf({ x: 50, y: 50 }, [{ x: 50, y: 50 }], 26)).toEqual({ x: 50, y: 24 });
+    const three = [{ x: 50, y: 50 }, { x: 24, y: 50 }, { x: 76, y: 50 }];
+    const m = clearOf({ x: 50, y: 50 }, three, 26);
+    for (const a of three) expect(Math.hypot(a.x - m.x, a.y - m.y)).toBeGreaterThan(25.9);
   });
 });
