@@ -128,14 +128,6 @@ uniform sampler2D mirrorSampler;
 #endif
 #ifdef SCENE_DEPTH
 uniform sampler2D depthSampler;
-uniform mat4 viewProjection;
-// 1 where something stands up through the water at 'p' (on its surface): the scene there is nearer than the water, but
-// not by so much that it is only something in front of it.
-float standing(vec3 p) {
-  vec4 c = viewProjection * vec4(p, 1.0);
-  float z = texture2D(depthSampler, c.xy / c.w * 0.5 + 0.5).r;
-  return z > 0.0 && z < c.w && z > c.w - 1.2 ? 1.0 : 0.0;
-}
 #endif
 #if defined(MIRROR) || defined(SCENE_DEPTH)
 // 1 with one view; 0 with more (split screen): the mirror and the scene depth are drawn for the first seat's eye only,
@@ -235,10 +227,10 @@ void main(void) {
   // Only near a shore: a wide sheet of shallow water was foam from edge to edge (SHALLOW-WHITE).
   float near = 1.0 - smoothstep(${SHORE_FOAM[0].toFixed(1)}, ${SHORE_FOAM[1].toFixed(1)}, vShore);
 #ifdef SCENE_DEPTH
-  // (Away from one, round what stands in it: a boat's side, a wader. The lace varies how far, so its edge is ragged.)
-  if (oneEye > 0.5 && near < 1.0 && shore > 0.0) {
-    float r = 0.2 + 0.5 * lace;
-    near = max(near, min(1.0, standing(vWorld + vec3(r, 0.0, 0.0)) + standing(vWorld - vec3(r, 0.0, 0.0)) + standing(vWorld + vec3(0.0, 0.0, r)) + standing(vWorld - vec3(0.0, 0.0, r))));
+  // (Away from one, round what stands in it, a post or a wader: much less water behind this point than its bed is deep.)
+  if (oneEye > 0.5 && near < 1.0 && sceneZ > 0.0) {
+    float bed = vDepth * vViewZ / max(eye.y - vWorld.y, 0.05);
+    near = max(near, 1.0 - smoothstep(0.2, 0.5, max(0.0, sceneZ - vViewZ) / max(bed, 0.01)));
   }
 #endif
   shore *= near;
