@@ -498,8 +498,9 @@ function planDrawn(page, sel) {
 }
 
 /**
- * Match Setup (redesign part 2: four tabs under the header): open one of its tabs as a player does, by its
- * button (`match`, `bots`, `rules`, `presets`), and wait until its pane shows.
+ * Match Setup (docs/design/MENU_REDESIGN.md: the map and the maps at the left, the setup in four tabs at the right, or under
+ * them on a phone held upright): open one of its tabs as a player does, by its button (`match`, `bots`, `rules`, `presets`),
+ * and wait until its pane shows. (The pause menu's Host tab has the same four.)
  */
 async function setupTab(page, tab) {
   await page.waitForSelector(`#setup-tab-${tab}`, { state: 'attached', timeout: T(30000) });
@@ -508,33 +509,74 @@ async function setupTab(page, tab) {
 }
 
 /**
- * A narrow window's settings sheet (style.css, max-width 900px) pulled up and done sliding: open, its transform
- * transition over (computed transform none, no transition running on it). Up is `transform: none` after a 0.26 s
- * slide; a phone sideways (max-height 500px) rests at 8 px from the top, so "top under 40" alone also passes with the
- * last 32 px still to go, Start then below the window's edge (its margin is 8 px). On a busy runner the next steps can
- * measure inside that tail (CI runs 49687101029, 49733657566: `teams`, phone 900 × 415 "Start stays in view").
+ * Match Setup's first tab, what stands under its drawn rows: the teams' cards, the mode's own numbers, the variants, who shares
+ * the screen. A window under 680 px wide has them behind More, a line under the setup (`#setup-more`): opened here, if it is shut.
  */
-async function setupSheetSettled(page) {
-  await page.waitForFunction(() => {
-    const sheet = document.getElementById('match-setup');
-    return !!document.querySelector('.screen.play.sheet-open') && !!sheet && sheet.getBoundingClientRect().top < 40 && getComputedStyle(sheet).transform === 'none' && !sheet.getAnimations().some((a) => a.playState === 'running');
-  }, null, { timeout: T(10000) });
+async function setupMore(page) {
+  await page.waitForSelector('#change-mode', { state: 'attached', timeout: T(30000) });
+  await page.evaluate(() => {
+    const more = document.getElementById('setup-more');
+    if (more && !more.open) more.querySelector('summary').click();
+  });
+  await page.waitForFunction(() => document.getElementById('setup-more')?.open !== false, null, { timeout: T(10000) });
 }
 
-/**
- * Match Setup: open the Match Setup tab's one-row section if it is shut, by its head (`setup-variants-row`: Variants),
- * and wait until its settings show. (Party presets are in the Presets tab: `setupTab(page, 'presets')`.)
- */
-async function openSetupRow(page, id) {
-  await page.waitForSelector(`#${id}-head`, { state: 'attached', timeout: T(30000) });
-  await page.waitForFunction((i) => {
-    const head = document.getElementById(`${i}-head`);
-    if (head && head.getAttribute('aria-expanded') !== 'true') head.click();
-    return document.getElementById(`${i}-head`)?.getAttribute('aria-expanded') === 'true' && document.getElementById(`${i}-body`)?.hidden === false;
-  }, id, { timeout: T(10000), polling: 250 });
+/** Match Setup's teams: open a team's card if it is shut (its name, colour, Random, its size while the teams needn't be even, Join). */
+async function setupTeam(page, team) {
+  await setupMore(page);
+  await page.waitForSelector(`#arcade-team-card-${team}`, { state: 'attached', timeout: T(30000) });
+  await page.evaluate((i) => {
+    const card = document.getElementById(`arcade-team-card-${i}`);
+    if (card.getAttribute('aria-expanded') !== 'true') card.click();
+  }, team);
+  await page.waitForFunction((i) => document.getElementById(`arcade-team-card-${i}`)?.getAttribute('aria-expanded') === 'true' && !!document.getElementById(`arcade-team-name-${i}`), team, { timeout: T(10000) });
 }
 
-/** Match Setup's foot: pick where the match runs beside Start (`arcade-offline` "Here", `arcade-host` "Host for friends"). */
+/** Match Setup's teams as their cards say them: name, emblem, colour, how many play ("7 bots + you" is 8) and whether you are one of them. */
+function setupSides(page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll('#arcade-team-cards .d-team')].map((c) => {
+      const who = c.lastElementChild.previousElementSibling.textContent;
+      const you = /you/.test(who);
+      return { name: c.querySelector('b').textContent, emblem: c.querySelector('.team-emb')?.dataset.emblem ?? '', color: c.querySelector('i').style.background, who, size: parseInt(who, 10) + (you ? 1 : 0), you };
+    }),
+  );
+}
+
+/** Match Setup: take a game mode as a player does: Change mode, the mode's tile, Match setup. */
+async function setupMode(page, mode) {
+  await page.waitForSelector('#change-mode', { state: 'attached', timeout: T(30000) });
+  await page.evaluate(() => document.getElementById('change-mode').click());
+  await page.waitForSelector('#mode-browser[open]', { timeout: T(15000) });
+  await page.evaluate((m) => document.getElementById(`arcade-mode-${m}`).click(), mode);
+  await page.evaluate(() => document.getElementById('mode-take').click());
+  // (On a map it hasn't loaded yet, the setup is back once its file is in.)
+  await page.waitForFunction((m) => !document.getElementById('mode-browser') && window.__front.setup.mode === `core.${m}` && !!document.getElementById('change-mode'), mode, { timeout: T(30000) });
+}
+
+/** Match Setup: what is known about the setup on its map (who plays, how long, its weapon set), in the sheet behind the picture's "i"; closed again. */
+function setupFacts(page) {
+  return page.evaluate(() => {
+    document.getElementById('setup-about').click();
+    const sheet = document.getElementById('map-about');
+    const says = (sel) => sheet?.querySelector(sel)?.textContent ?? null;
+    const facts = { players: says('.fact-players'), time: says('.fact-time'), weapons: says('#setup-weapons-fact') };
+    sheet?.close();
+    return facts;
+  });
+}
+
+/** Match Setup: whether Start match can be pressed without scrolling: itself (nine tenths of it, the page's own rule), or the slim bar's on a phone held upright (`#setup-peek-start`). */
+function setupStartInView(page) {
+  return page.evaluate(() => ['arcade-start', 'setup-peek-start'].some((id) => {
+    const b = document.getElementById(id);
+    if (!b?.checkVisibility()) return false;
+    const r = b.getBoundingClientRect();
+    return r.height > 0 && Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) >= 0.9 * r.height && r.left >= 0 && r.right <= innerWidth + 1;
+  }));
+}
+
+/** Match Setup's foot: pick where the match runs (`arcade-offline` "Offline", `arcade-host` "Host online"). */
 async function setupWhere(page, id) {
   await page.waitForSelector(`#${id}`, { state: 'attached', timeout: T(30000) });
   await page.evaluate((i) => document.getElementById(i).click(), id);
@@ -11087,6 +11129,26 @@ async function editorGroundChecks(browser) {
   await page.context().close();
 }
 
+/**
+ * Character Select: the characters whose Choose a click doesn't reach, or whose Choose stands out of the info panel (every
+ * character's panel filled in turn, the one shown put back). Runs in the page.
+ */
+const chooseMissed = () => {
+  const front = window.__front;
+  const info = document.getElementById('char-info');
+  const shown = front.scene.look;
+  const looks = [...document.querySelectorAll('.char-grid .char-tile[data-look]')].map((t) => t.dataset.look);
+  const missed = looks.filter((id) => {
+    front.fillInfo(info, id);
+    const b = document.getElementById('char-choose');
+    const r = b.getBoundingClientRect();
+    const p = info.getBoundingClientRect();
+    return r.right > p.right + 1 || r.bottom > p.bottom + 1 || ![0.1, 0.5, 0.9].every((f) => b.contains(document.elementFromPoint(r.left + r.width * f, r.top + r.height / 2)));
+  });
+  front.fillInfo(info, shown);
+  return { looks: looks.length, missed };
+};
+
 async function offlineFlow(browser) {
   const page = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
   const errors = [];
@@ -11271,6 +11333,19 @@ async function offlineFlow(browser) {
   }
   await page.setViewportSize(charsSize);
   check(hitBad.length === 0, `every Character Select tile in view takes its click, 10-to-a-row wide screens too (${hitBad.join('; ') || `${hitTiles} tiles`})`);
+  // So does Choose, inside its panel, for every character and in smaller windows too (CHOOSE-OUTSIDE, 2026-12-24: under about
+  // 1,240 px across the panel's columns ran out of it, and Choose lay under the strip that turns the model).
+  const chooseBad = [];
+  let chooseLooks = 0;
+  for (const [width, height] of [[960, 540], [1024, 768], [1152, 648], [1240, 700], [1280, 720], [800, 450]]) {
+    await page.setViewportSize({ width, height });
+    await charHits();
+    const c = await page.evaluate(chooseMissed);
+    chooseLooks = c.looks;
+    if (c.looks === 0 || c.missed.length) chooseBad.push(`${width}x${height}: ${c.missed.length} of ${c.looks}, ${c.missed.slice(0, 3).join(', ')}`);
+  }
+  await page.setViewportSize(charsSize);
+  check(chooseBad.length === 0, `Choose takes its click inside the panel for every character, in small windows too (${chooseBad.join('; ') || `${chooseLooks} characters`})`);
   // Every built-in look ships its portrait: one drawn live blocks the page while it's read back (it held the grid for seconds).
   await page.waitForSelector('.char-grid:not(.loading)', { timeout: T(30000) });
   const liveTiles = await page.$$eval('.char-grid .char-tile.loading', (ts) => ts.map((t) => t.dataset.look));
@@ -11399,17 +11474,17 @@ async function offlineFlow(browser) {
   await page.waitForSelector('.map-card');
   const cards = () =>
     page.$$eval('.map-card', (cs) =>
-      cs.map((c) => ({ map: c.dataset.map, pic: c.querySelector('.map-thumb.pic'), plan: c.querySelector('.map-thumb.plan canvas') })).map((x) => ({ map: x.map, img: !!x.pic?.querySelector('img'), loaded: !!x.pic?.querySelector('img')?.naturalWidth, plan: !!x.plan, inPic: !!x.pic?.querySelector('canvas, .map-thumb') })),
+      cs.map((c) => ({ map: c.dataset.map, img: c.querySelector(':scope > img') })).map((x) => ({ map: x.map, img: !!x.img, loaded: !!x.img?.naturalWidth })),
     );
   // Card pictures are small WebPs (maps/cards/<id>.webp) fetched lazily, as a card nears the view: the first row's
   // load at once; every built-in map's is on the server and decodes.
-  await page.waitForFunction(() => [...document.querySelectorAll('.map-card .map-thumb.pic img')].slice(0, 3).every((i) => i.complete && i.naturalWidth > 0), null, { timeout: T(20000) }).catch(() => {});
+  await page.waitForFunction(() => [...document.querySelectorAll('.map-card > img')].slice(0, 3).every((i) => i.complete && i.naturalWidth > 0), null, { timeout: T(20000) }).catch(() => {});
   const all = await cards();
   // Built-in maps (maps/*.json; retired ones aren't listed) ship a picture.
   const { readdirSync } = await import('node:fs');
   const builtIn = new Set(readdirSync(new URL('../maps/', import.meta.url)).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)));
   const pics = await page.evaluate(async () => {
-    const imgs = [...document.querySelectorAll('.map-card')].map((c) => ({ map: c.dataset.map, img: c.querySelector('.map-thumb.pic img') }));
+    const imgs = [...document.querySelectorAll('.map-card')].map((c) => ({ map: c.dataset.map, img: c.querySelector(':scope > img') }));
     const decodes = async (src) => {
       const i = new Image();
       i.src = src;
@@ -11420,81 +11495,94 @@ async function offlineFlow(browser) {
   const missing = pics.filter((c) => builtIn.has(c.map) && !(c.width >= 480 && /maps\/cards\/[a-z0-9_]+\.webp$/.test(c.src) && c.lazy)).map((c) => c.map);
   const firstShown = all.slice(0, 3).every((c) => c.loaded);
   check(all.length > 20 && missing.length === 0 && firstShown, `every map card shows its picture: a small lazy WebP, the first ones in at once (${all.length} cards; missing: ${missing.join(', ') || 'none'})`);
-  check(all.every((c) => c.plan && !c.inPic) && !(await page.$('.shot-top')), 'and its plan as a separate box, nothing composited into the picture');
-  await page.evaluate(() => document.querySelector('.map-card')?.scrollIntoView());
-  await until(() => planDrawn(page, '.map-card .map-thumb.plan canvas'), T(5000));
-  check(await planDrawn(page, '.map-card .map-thumb.plan canvas'), 'the plan is drawn top-down');
-  await page.waitForFunction(() => document.querySelector('.setup-preview .pic img')?.naturalWidth > 0, null, { timeout: T(10000) }).catch(() => {});
-  check((await thumbLoaded(page, '.setup-preview .pic img')) && (await planDrawn(page, '.setup-preview .plan canvas')), 'match setup shows the picture (the header\'s banner) and the plan');
-  // The list's mode tabs and search narrow it; every card stays the same height.
+  // The map picked, large; its plan is a box of its own in the sheet behind the picture's "i" (About this map), nothing composited into a picture.
+  await page.waitForFunction(() => document.querySelector('#setup-map > img')?.naturalWidth > 0, null, { timeout: T(10000) }).catch(() => {});
+  const large = await thumbLoaded(page, '#setup-map > img');
+  const drawnIn = await page.evaluate(() => document.querySelectorAll('.map-card canvas, #setup-map canvas, .shot-top').length);
+  await page.click('#setup-about');
+  await page.waitForSelector('#map-about[open]', { timeout: T(10000) });
+  await until(() => planDrawn(page, '#map-about .map-thumb.plan canvas'), T(5000));
+  check(large && drawnIn === 0 && !(await page.$('#map-about .map-thumb.plan img')), 'match setup shows the map picked large, and nothing is composited into a picture');
+  check(await planDrawn(page, '#map-about .map-thumb.plan canvas'), 'the plan is a separate box behind the picture\'s "i", drawn top-down');
+  await page.click('#map-about-close');
+  await page.waitForFunction(() => !document.getElementById('map-about'), null, { timeout: T(5000) });
+  // The list's collections, lists, modes and search narrow it; every card stays the same height.
   const heights = await page.$$eval('#map-cards .map-card', (cs) => new Set(cs.map((c) => Math.round(c.getBoundingClientRect().height))).size);
   check(heights === 1, `every map card is the same height (${heights} different heights)`);
   // Filter…: a window with a tick per game mode; the list shows the maps that play any ticked mode.
-  await page.click('#map-filter');
-  await page.waitForSelector('#map-filter-dialog[open]', { timeout: T(10000) });
-  await page.check('#map-filter-dialog input[data-mode="core.ctf"]');
+  const openFilter = async () => {
+    await page.click('#map-filter');
+    await page.waitForSelector('#map-filter-dialog[open]', { timeout: T(10000) });
+  };
+  await openFilter();
+  await page.click('#map-filter-dialog label[for="map-mode-ctf"]');
   const ctf = await page.$$eval('#map-cards .map-card', (cs) => cs.length);
-  const filter = await page.evaluate(() => ({ done: document.getElementById('mf-done')?.textContent, badge: document.querySelector('.map-filter-n')?.textContent, modes: document.querySelectorAll('#map-filter-dialog .mf-mode').length, cats: document.querySelectorAll('#map-filter-dialog #map-cats .map-cat').length, sort: !!document.querySelector('#map-filter-dialog #map-sort'), view: document.querySelectorAll('#map-filter-dialog .view-btn').length }));
-  check(ctf > 0 && ctf < all.length && filter.done === `Show ${ctf} maps` && filter.badge === '1' && filter.modes >= 6 && filter.cats === 6 && filter.sort && filter.view === 2, `Filter…, Capture the Flag ticked, lists only its maps; the window holds the modes, the categories, the sort and the view (${ctf} of ${all.length}; ${JSON.stringify(filter)})`);
+  const filterOn = () => page.evaluate(() => document.getElementById('map-filter')?.getAttribute('aria-label'));
+  const filter = { ...(await page.evaluate(() => ({ done: document.getElementById('mf-done')?.textContent, ticked: document.getElementById('map-mode-ctf')?.checked, modes: document.querySelectorAll('#map-filter-dialog input[data-mode]').length, cats: document.querySelectorAll('#map-cats [data-cat]').length, sort: document.querySelectorAll('#map-sort [data-value]').length, view: document.querySelectorAll('#map-view [data-value]').length }))), badge: await filterOn() };
+  check(ctf > 0 && ctf < all.length && filter.ticked && filter.done === `Show ${ctf} maps` && filter.badge === 'Filter maps: 1 on' && filter.modes >= 6 && filter.cats === 6 && filter.sort === 4 && filter.view === 2, `Filter…, Capture the Flag ticked, lists only its maps; the window holds the modes, the categories, the sort and the view (${ctf} of ${all.length}; ${JSON.stringify(filter)})`);
   // Escape closes the window, not Match Setup under it; Clear all lists every map again.
   await page.keyboard.press('Escape');
   const still = await page.evaluate(() => ({ dialog: !!document.querySelector('#map-filter-dialog[open]'), setup: !!document.getElementById('match-setup') }));
   check(!still.dialog && still.setup, `Escape closes the Filter window and leaves Match Setup open (${JSON.stringify(still)})`);
-  await page.click('#map-filter');
+  await openFilter();
+  const tabs = await page.$$eval('#map-tabs [data-tab]', (t) => t.map((x) => x.dataset.tab));
   await page.click('#mf-clear');
   await page.click('#mf-done');
   const cleared = await page.$$eval('#map-cards .map-card', (cs) => cs.length);
-  const tabs = await page.$$eval('#map-tabs .map-tab', (t) => t.map((x) => x.dataset.tab));
-  check(cleared === all.length && tabs.join() === 'mine,favs,recent', `Clear all lists every map again; beside Collection: Mine, Favourites, Recent (${cleared}; ${tabs.join(', ')})`);
+  check(cleared === all.length && tabs.join() === 'mine,favs,recent', `Clear all lists every map again; under Collection: Mine, Favourites, Recent (${cleared}; ${tabs.join(', ')})`);
   // Favourites with none starred: its own line; a second press back to every map.
-  await page.click('#map-tabs [data-tab="favs"]');
-  const favNone = await page.evaluate(() => ({ cards: document.querySelectorAll('#map-cards .map-card').length, empty: document.querySelector('#map-cards .map-empty')?.textContent ?? '', on: document.querySelector('#map-tabs .map-tab.on')?.dataset.tab }));
-  await page.click('#map-tabs [data-tab="favs"]');
+  await openFilter();
+  await page.click('#map-tab-favs');
+  const favNone = await page.evaluate(() => ({ cards: document.querySelectorAll('#map-cards .map-card').length, empty: document.querySelector('#map-cards .map-empty')?.textContent ?? '', on: document.querySelector('#map-tabs .on')?.dataset.tab }));
+  await page.click('#map-tab-favs');
   const favOff = await page.$$eval('#map-cards .map-card', (cs) => cs.length);
   check(favNone.cards === 0 && /No favourites yet/.test(favNone.empty) && favNone.on === 'favs' && favOff === all.length, `Favourites with none starred says so; pressed again, every map (${JSON.stringify({ favNone, favOff })})`);
   // The categories (one per map; shared map/categories.ts), in the Filter window: a tab lists its maps, its count on it;
   // the five counts add up to All maps'; Custom (your own and community maps) holds no built-in map.
-  await page.click('#map-filter');
-  await page.waitForSelector('#map-filter-dialog[open]', { timeout: T(10000) });
-  const catTabs = await page.$$eval('#map-cats .map-cat', (b) => b.map((x) => x.dataset.cat));
-  const counts = await page.$$eval('#map-cats .map-cat:not(.all) .cat-n', (b) => b.map((x) => Number(x.textContent)));
-  await page.click('#map-cats [data-cat="historic"]');
-  const historic = await page.evaluate(() => ({ cards: [...document.querySelectorAll('#map-cards .map-card')].map((c) => c.dataset.map), count: Number(document.querySelector('#map-cats [data-cat="historic"] .cat-n')?.textContent), on: document.querySelector('#map-cats .map-cat.on')?.dataset.cat, badge: document.querySelector('.map-filter-n')?.textContent, subtags: !!document.getElementById('map-subtags') }));
-  await page.click('#map-cats [data-cat="custom"]');
+  const catTabs = await page.$$eval('#map-cats [data-cat]', (b) => b.map((x) => x.dataset.cat));
+  const counts = await page.$$eval('#map-cats [data-cat]:not([data-cat="all"]) small', (b) => b.map((x) => Number(x.textContent)));
+  await page.click('#map-cat-historic');
+  const historic = { ...(await page.evaluate(() => ({ cards: [...document.querySelectorAll('#map-cards .map-card')].map((c) => c.dataset.map), count: Number(document.querySelector('#map-cat-historic small')?.textContent), on: document.querySelector('#map-cats .on')?.dataset.cat, subtags: !!document.getElementById('map-subtags') }))), badge: await filterOn() };
+  await page.click('#map-cat-custom');
   const custom = await page.evaluate(() => ({ cards: document.querySelectorAll('#map-cards .map-card').length, empty: document.querySelector('#map-cards .map-empty')?.textContent ?? '' }));
-  await page.click('#map-cats [data-cat="all"]');
+  await page.click('#map-cat-all');
   await page.click('#mf-done');
   const back = await page.$$eval('#map-cards .map-card', (cs) => cs.length);
   check(catTabs.join() === 'all,modern,historic,future,weird,custom' && counts.reduce((x, y) => x + y, 0) === all.length && !historic.subtags, `the categories: one a map, their counts add up to All maps' (${JSON.stringify({ catTabs, counts, all: all.length })}), no sub-tag row`);
-  check(historic.on === 'historic' && historic.badge === '1' && historic.cards.length === historic.count && historic.cards.includes('gallows_yard') && historic.cards.includes('market_town') && !historic.cards.includes('sandgate') && !historic.cards.includes('training_range'), `Historic lists its maps only, its count on the tab, Filter's badge says one is on (${historic.cards.join(', ')})`);
+  check(historic.on === 'historic' && historic.badge === 'Filter maps: 1 on' && historic.cards.length === historic.count && historic.cards.includes('gallows_yard') && historic.cards.includes('market_town') && !historic.cards.includes('sandgate') && !historic.cards.includes('training_range'), `Historic lists its maps only, its count on the tab, Filter says one is on (${historic.badge}; ${historic.cards.join(', ')})`);
   check(!all.some((c) => c.map === 'training_range'), 'the Training Range is not in the map grid (it moves to the loadout screen)');
   check(custom.cards === 0 && /your own MapMaker maps/.test(custom.empty) && back === all.length, `Custom holds your own and community maps (none here: ${JSON.stringify(custom)}); All maps lists every map again (${back})`);
-  // Collection (shared map/setupKinds.ts; docs/CAMPAIGN.md, "Match Setup by sector"), a small menu at the row's start:
+  // Collection (shared map/setupKinds.ts; docs/CAMPAIGN.md, "Match Setup by sector"), first in the Filter window:
   // All · Story · Arenas · Arcade · Battlegrounds, All (every map) on first; Arenas, Arcade and Battlegrounds split the
   // built-in maps by their modes and size, one each; Story is a row per sector (its maps, then an Unknown tile).
-  const kindTabs = await page.$$eval('#map-kinds .map-kind', (b) => b.map((x) => `${x.dataset.kind}${x.classList.contains('on') ? '*' : ''}`));
+  await openFilter();
+  const kindTabs = await page.$$eval('#map-kinds [data-kind]', (b) => b.map((x) => `${x.dataset.kind}${x.classList.contains('on') ? '*' : ''}`));
+  await page.click('#mf-done');
   const kindCards = async (k) => {
-    await page.click('#map-coll-now');
-    await page.waitForSelector(`#map-kind-${k}`, { state: 'visible', timeout: T(5000) });
+    await openFilter();
     await page.click(`#map-kind-${k}`);
-    await page.waitForFunction((k) => document.querySelector('#map-kinds .map-kind.on')?.dataset.kind === k && !document.getElementById('map-collection').open && (k !== 'story' || document.querySelector('#map-cards .sector-row')), k, { timeout: T(10000) });
-    return page.evaluate(() => ({ cards: [...document.querySelectorAll('#map-cards .map-card')].map((c) => c.dataset.map), n: Number(document.querySelector('#map-kinds .map-kind.on .kind-n')?.textContent), now: document.getElementById('map-coll-now')?.textContent, tabs: !!document.getElementById('map-tabs')?.offsetParent, tools: !!document.querySelector('.map-bar .map-tools')?.offsetParent, bar: !!document.querySelector('.map-bar')?.offsetParent }));
+    await page.waitForFunction((k) => document.querySelector('#map-kinds .on')?.dataset.kind === k && (k !== 'story' || document.querySelector('#map-cards .sector-row')), k, { timeout: T(10000) });
+    const window_ = await page.evaluate(() => ({ n: Number(document.querySelector('#map-kinds .on small')?.textContent), now: document.querySelector('#map-kinds .on')?.textContent, tabs: !!document.getElementById('map-tabs')?.offsetParent, done: document.getElementById('mf-done')?.textContent }));
+    await page.click('#mf-done');
+    return { ...window_, ...(await page.evaluate(() => ({ cards: [...document.querySelectorAll('#map-cards .map-card')].map((c) => c.dataset.map), count: document.getElementById('map-count')?.textContent, find: !!document.getElementById('map-find')?.offsetParent, filter: !!document.getElementById('map-filter')?.offsetParent }))) };
   };
   const arenas = await kindCards('arenas');
   const arcadeK = await kindCards('arcade');
   const grounds = await kindCards('battlegrounds');
-  if (process.env.E2E_SHOTS) await page.waitForFunction(() => [...document.querySelectorAll('#map-cards .map-card .map-thumb.pic img')].slice(0, 8).every((i) => i.complete && i.naturalWidth > 0), null, { timeout: T(20000) }).catch(() => {});
+  if (process.env.E2E_SHOTS) await page.waitForFunction(() => [...document.querySelectorAll('#map-cards .map-card > img')].slice(0, 8).every((i) => i.complete && i.naturalWidth > 0), null, { timeout: T(20000) }).catch(() => {});
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/setup-battlegrounds.png`, timeout: T(60000) }).catch(() => {});
   const storyK = await kindCards('story');
   const rowsK = await page.evaluate(() => [...document.querySelectorAll('#map-cards .sector-row')].map((r) => ({ id: r.id, maps: r.querySelectorAll('.map-card').length, unknown: r.querySelectorAll('.sector-tile.unknown').length })));
   const customK = await kindCards('custom');
   check(kindTabs.join() === 'custom*,story,arenas,arcade,battlegrounds' && arenas.cards.length + arcadeK.cards.length + grounds.cards.length === all.length && customK.cards.length === all.length && /All/.test(customK.now ?? ''), `Collection: All · Story · Arenas · Arcade · Battlegrounds (All first); the three split every map, All holds them all (${JSON.stringify({ kindTabs, arenas: arenas.cards.length, arcade: arcadeK.cards.length, grounds: grounds.cards.length, all: all.length, now: customK.now })})`);
-  check(arenas.cards.includes('sandgate') && !arenas.cards.includes('st_johns') && grounds.cards.includes('st_johns') && arcadeK.cards.includes('grid_rings') && arenas.n === arenas.cards.length && arenas.tabs && arenas.tools && customK.tabs, `Arenas, Arcade and Battlegrounds by the rule, their counts in the menu; Mine, Favourites, Recent, search and Filter narrow any collection (${JSON.stringify({ arenas: arenas.n, arcade: arcadeK.cards })})`);
-  check(storyK.bar && !storyK.tabs && !storyK.tools && rowsK.length >= 3 && rowsK.every((r) => r.maps >= 1 && r.unknown >= 1) && rowsK[0].id === 'setup-sector-jade_empire', `Story lists a row per sector: its maps, then an Unknown tile; the chips, search and Filter step aside (${JSON.stringify(rowsK)})`);
+  check(arenas.cards.includes('sandgate') && !arenas.cards.includes('st_johns') && grounds.cards.includes('st_johns') && arcadeK.cards.includes('grid_rings') && arenas.n === arenas.cards.length && arenas.count === `${arenas.n} of ${all.length}` && arenas.tabs && arenas.find && customK.tabs, `Arenas, Arcade and Battlegrounds by the rule, their counts in the window and over the maps; Mine, Favourites, Recent, search and Filter narrow any collection (${JSON.stringify({ arenas: arenas.n, count: arenas.count, arcade: arcadeK.cards })})`);
+  check(storyK.filter && !storyK.tabs && !storyK.find && storyK.done === 'Show the sectors' && rowsK.length >= 3 && rowsK.every((r) => r.maps >= 1 && r.unknown >= 1) && rowsK[0].id === 'setup-sector-jade_empire', `Story lists a row per sector: its maps, then an Unknown tile; the lists, the modes and the search step aside (${JSON.stringify(rowsK)})`);
+  // Search: a field on the heading's line, opened by its sign.
+  await page.click('#map-find');
   await page.fill('#map-search', 'sandg');
   const found = await page.$$eval('#map-cards .map-card', (cs) => cs.map((c) => c.dataset.map));
   check(found.includes('sandgate') && found.length < 4, `searching finds the map by name (${found.join(', ')})`);
-  // F opens the Filter window (the bottom bar says so); typed into the search box, it is only a letter.
+  // F opens the Filter window (its sign says so); typed into the search box, it is only a letter.
   await page.fill('#map-search', '');
   await page.type('#map-search', 'f');
   const typed = await page.evaluate(() => ({ dialog: !!document.querySelector('#map-filter-dialog[open]'), value: document.getElementById('map-search').value }));
@@ -11505,64 +11593,66 @@ async function offlineFlow(browser) {
   await page.keyboard.press('f');
   const once = await page.$$eval('#map-filter-dialog', (d) => d.length);
   await page.keyboard.press('Escape');
-  const hint = await page.evaluate(() => document.getElementById('hint-filter')?.textContent ?? '');
-  check(!typed.dialog && typed.value === 'f' && byKey && once === 1 && /Filters/.test(hint), `F opens Filter (once, not while typing in the search box), and the key hints say so (${JSON.stringify({ typed, byKey, once, hint })})`);
-  // One row above the maps (P2): Collection, Mine, Favourites, Recent, search, Filter…, at 1280 × 720 and on a wide
-  // screen (the owner's 1670 × 941, where the grid is four across).
+  const hint = await page.evaluate(() => { const b = document.getElementById('map-filter'); return b?.dataset.tip ?? b?.title ?? ''; });
+  check(!typed.dialog && typed.value === 'f' && byKey && once === 1 && /^Filter maps.*\(F\)/.test(hint), `F opens Filter (once, not while typing in the search box), and its sign says so (${JSON.stringify({ typed, byKey, once, hint })})`);
+  // One line over the maps: Choose map, the search's and the filter's signs, how many are listed; with the search open its
+  // field too, at 1280 × 720 and on a wide screen (the owner's 1670 × 941).
   const sizeWas = page.viewportSize();
-  const barAt = () =>
-    page.evaluate(() => {
-      const els = [...document.querySelectorAll('.map-bar #map-coll-now, .map-bar .map-tab, .map-bar #map-filter, .map-bar #map-search')];
-      const tops = els.map((e) => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2));
-      const bar = document.querySelector('.map-bar').getBoundingClientRect();
-      return { width: innerWidth, n: els.length, rows: new Set(tops.map((t) => Math.round(t / 6))).size, inside: els.every((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= bar.left - 1 && r.right <= bar.right + 1; }), columns: getComputedStyle(document.getElementById('map-cards')).gridTemplateColumns.split(' ').length };
+  const barAt = async () => {
+    await page.click('#map-find');
+    const open = await page.evaluate(() => {
+      const els = [...document.querySelectorAll('#map-bar h4, #map-search, #map-find, #map-filter, #map-count')];
+      const middles = els.map((e) => ((r) => r.top + r.height / 2)(e.getBoundingClientRect()));
+      const bar = document.getElementById('map-bar').getBoundingClientRect();
+      return { width: innerWidth, n: els.length, apart: Math.round(Math.max(...middles) - Math.min(...middles)), inside: els.every((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= bar.left - 1 && r.right <= bar.right + 1; }), columns: getComputedStyle(document.getElementById('map-cards')).gridTemplateColumns.split(' ').length };
     });
+    await page.click('#map-find');
+    return open;
+  };
   const bar1280 = await barAt();
   await page.setViewportSize({ width: 1670, height: 941 });
   const bar = await barAt();
-  check(bar1280.n === 6 && bar1280.rows === 1 && bar1280.inside && bar.rows === 1 && bar.inside && bar.columns === 4, `the map list's controls are one row, every one in view, at 1280 × 720 and 1670 × 941 (grid four columns there) (${JSON.stringify({ bar1280, bar })})`);
+  check([bar1280, bar].every((b) => b.n === 5 && b.apart <= 6 && b.inside && b.columns === 3), `the map list's controls are one line, every one in view, at 1280 × 720 and 1670 × 941 (three maps a row) (${JSON.stringify({ bar1280, bar })})`);
   if (sizeWas) await page.setViewportSize(sizeWas);
-  // Match Setup's panel (redesign part 2): four tabs; the Match Setup tab's numbered sections keep the mode tiles and
-  // what wins (score, time) in view after picking a mode, with the size presets worked out for the map; Variants is one
-  // row until opened; Party presets are in the Presets tab only (owner, 2026-11-12); the rest is behind the other tabs.
-  await page.click('#arcade-modes .mode-chip:not(.on)');
+  // Match Setup's panel (docs/design/MENU_REDESIGN.md): four tabs; the first keeps the mode and what wins (score, time) in
+  // view after taking a mode, with the sizes in one press worked out for the map; the variants stand under them; Party
+  // presets are in the Presets tab only (owner, 2026-11-12); the rest is behind the other tabs.
+  const wasMode = await page.evaluate(() => window.__front.setup.mode.replace('core.', ''));
+  const nextMode = wasMode === 'deathmatch' ? 'tdm' : 'deathmatch';
+  await setupMode(page, nextMode);
   const top = await page.evaluate(() => {
     const body = document.querySelector('#match-setup .setup-body').getBoundingClientRect();
     const seen = (id) => {
       const r = document.getElementById(id)?.getBoundingClientRect();
       return !!r && r.height > 0 && r.top >= body.top - 1 && r.bottom <= body.bottom + 1;
     };
-    const shut = (id) => document.getElementById(`${id}-head`)?.getAttribute('aria-expanded') === 'false' && document.getElementById(`${id}-body`)?.hidden === true;
     return {
-      mode: document.querySelector('#arcade-modes .mode-chip.on')?.dataset.mode,
-      chips: seen('arcade-modes'),
-      win: seen('setup-win'),
-      variants: !!document.getElementById('setup-variants') && shut('setup-variants-row'),
-      party: !document.querySelector('#match-setup .pane-match #setup-party') && !document.getElementById('setup-party-row') && !!document.querySelector('#match-setup .pane-presets #setup-party'),
+      mode: window.__front.setup.mode,
+      row: seen('change-mode') && document.querySelector('#change-mode b')?.textContent,
+      win: seen('arcade-score') && seen('arcade-minutes'),
+      variants: !!document.querySelector('#match-setup .pane-match #setup-variants'),
+      party: !document.querySelector('#match-setup .pane-match #setup-party') && !!document.querySelector('#match-setup .pane-presets #setup-party'),
       sizes: document.querySelectorAll('#setup-sizes .size-chip').length,
-      tabs: [...document.querySelectorAll('#setup-tabs .setup-tab')].map((x) => x.dataset.tab),
-      numbers: [...document.querySelectorAll('#match-setup .pane-match .num-badge')].map((x) => x.textContent).join(''),
-      foot: ['arcade-where', 'arcade-spectate', 'arcade-start'].every((id) => { const r = document.getElementById(id)?.getBoundingClientRect(); return !!r && r.height > 0 && r.bottom <= innerHeight; }) && !document.querySelector('.setup-foot #setup-saved') && document.getElementById('arcade-offline')?.textContent === 'Here' && document.getElementById('arcade-host')?.textContent === 'Host for friends',
+      tabs: [...document.querySelectorAll('#setup-tabs .d-tab')].map((x) => x.dataset.tab),
+      foot: ['arcade-where', 'arcade-spectate', 'arcade-start'].every((id) => { const r = document.getElementById(id)?.getBoundingClientRect(); return !!r && r.height > 0 && r.bottom <= innerHeight; }) && !document.querySelector('.d-foot #setup-saved-items') && document.getElementById('arcade-offline')?.textContent === 'Offline' && document.getElementById('arcade-host')?.textContent === 'Host online',
     };
   });
-  check(top.chips && top.win && top.variants && top.party && top.sizes >= 2 && top.tabs.join() === 'match,bots,rules,presets' && top.numbers === '1234' && top.foot, `picking a mode keeps the mode and what wins in view, with the size presets; Variants is a row, Party presets only in the Presets tab; four tabs (no Players: the couch screen took it) and the foot bar: Here / Host for friends beside Spectate and Start, no saved setups there (${JSON.stringify(top)})`);
-  // A tab stays open across a redraw (a setting changed in it), and the rows open to their chips and cards.
+  check(top.mode === `core.${nextMode}` && top.row === (nextMode === 'tdm' ? 'Team Deathmatch' : 'Deathmatch') && top.win && top.variants && top.party && top.sizes >= 2 && top.tabs.join() === 'match,bots,rules,presets' && top.foot, `taking a mode keeps the mode and what wins in view, with the sizes in one press; the variants in the same tab, Party presets only in the Presets tab; four tabs (no Players: the couch screen took it) and the foot: Offline / Host online beside Spectate, and Start match, no saved setups there (${JSON.stringify(top)})`);
+  // A tab stays open across a redraw (a setting changed in it), and the tabs show their chips and cards.
   await setupTab(page, 'bots');
   const skillWas = await page.evaluate(() => {
-    const was = document.querySelector('#arcade-skill .tab.on').dataset.value;
-    document.querySelector('#arcade-skill .tab:not(.on)').click();
+    const was = document.querySelector('#arcade-skill .on').dataset.value;
+    document.querySelector('#arcade-skill [data-value]:not(.on)').click();
     return was;
   });
-  const kept = await page.evaluate(() => ({ tab: document.querySelector('#setup-tabs .setup-tab.on')?.dataset.tab, skill: !!document.getElementById('arcade-skill')?.offsetParent, modes: !!document.getElementById('arcade-modes')?.offsetParent }));
-  await page.evaluate((v) => document.querySelector(`#arcade-skill .tab[data-value="${v}"]`).click(), skillWas);
+  const kept = await page.evaluate(() => ({ tab: document.querySelector('#setup-tabs .on')?.dataset.tab, skill: !!document.getElementById('arcade-skill')?.offsetParent, mode: !!document.getElementById('change-mode')?.offsetParent }));
+  await page.evaluate((v) => document.querySelector(`#arcade-skill [data-value="${v}"]`).click(), skillWas);
   await setupTab(page, 'match');
-  await openSetupRow(page, 'setup-variants-row');
-  const rows = await page.evaluate(() => ({ variants: [...document.querySelectorAll('#setup-variants .variant-chip')].filter((b) => b.offsetParent).length, sum: document.getElementById('setup-variants-row-sum')?.textContent }));
-  await page.evaluate(() => document.getElementById('setup-variants-row-head').click());
+  const rows = await page.evaluate(() => ({ variants: [...document.querySelectorAll('#setup-variants [data-variant]')].filter((b) => b.offsetParent).length }));
   await setupTab(page, 'presets');
-  rows.party = await page.evaluate(() => [...document.querySelectorAll('#setup-party .party-chip')].filter((b) => b.offsetParent).length);
+  rows.party = await page.evaluate(() => [...document.querySelectorAll('#setup-party [data-party]')].filter((b) => b.offsetParent).length);
   await setupTab(page, 'match');
-  check(kept.tab === 'bots' && kept.skill && !kept.modes && rows.variants > 0 && rows.party >= 3 && !!rows.sum, `the Bots & AI tab stays open through a change; Variants opens to its chips, the Presets tab shows the party cards (${JSON.stringify({ kept, rows })})`);
+  check(kept.tab === 'bots' && kept.skill && !kept.mode && rows.variants > 0 && rows.party >= 3, `the Bots & AI tab stays open through a change; the first tab has the variants' chips, the Presets tab the party cards (${JSON.stringify({ kept, rows })})`);
   await page.setViewportSize({ width: 960, height: 540 });
   await page.goto(`${CLIENT}/?offline`);
   await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(60000) });
@@ -12611,9 +12701,10 @@ async function mobileTouchLayout(browser) {
 }
 
 /**
- * The menus on phones upright and sideways (docs/MOBILE_AUDIT.md, proposals 2 and 4): Quick Play's Pick a map opens
- * Match Setup on a narrow screen: the map grid first, the settings a sheet a card or the strip pulls up; Character Select keeps
- * the grid tall with the details as a sheet a tap pulls up, a search and Favourites only; nothing spills sideways.
+ * The menus on phones upright and sideways (docs/MOBILE_AUDIT.md, proposals 2 and 4; docs/design/MENU_REDESIGN.md): Quick
+ * Play's Pick a map opens Match Setup: the map and the maps first, the setup under or beside them, Start match always there;
+ * Character Select keeps the grid tall with the details as a sheet a tap pulls up, a search and Favourites only; nothing
+ * spills sideways.
  */
 async function mobileMenus(browser) {
   const phone = devices['Pixel 7'];
@@ -12645,36 +12736,43 @@ async function mobileMenus(browser) {
       check(qp.inside && qp.cards === 4, `${label}: Quick Play shows TDM, DM, CTF and Pick a map, inside the screen (${JSON.stringify(qp)})`);
       await page.tap('#qp-pick');
       await page.waitForSelector('#match-setup', { timeout: T(10000) });
-      const narrow = w <= 900;
-      if (narrow) {
-        // A phone (owner, 2026-11-23): the map grid first, the settings a sheet along the bottom; down, a strip names the
-        // map and the setup beside Start.
-        await page.waitForFunction(() => document.querySelectorAll('#map-cards .map-card').length > 4, null, { timeout: T(10000) }).catch(() => {});
-        const grid = await page.evaluate(() => {
-          const cards = [...document.querySelectorAll('#map-cards .map-card')].map((c) => c.getBoundingClientRect());
-          const cols = cards.filter((r) => Math.abs(r.top - cards[0].top) < 2).length;
-          const strip = document.getElementById('setup-sheet-toggle').getBoundingClientRect();
-          const start = document.getElementById('setup-peek-start').getBoundingClientRect();
-          const inView = (r) => r.height > 0 && r.top >= 0 && r.bottom <= innerHeight + 1 && r.left >= 0 && r.right <= innerWidth + 1;
-          return { open: !!document.querySelector('.screen.play.sheet-open'), cols, rowsSeen: cards.filter((r) => r.top < innerHeight - 70).length, spill: document.getElementById('map-browse').scrollWidth > document.getElementById('map-browse').clientWidth + 1, strip: inView(strip) && strip.top > innerHeight - 100, start: inView(start), cats: !!document.getElementById('map-coll-now')?.offsetParent && !!document.getElementById('map-filter')?.offsetParent };
+      // (docs/design/MENU_REDESIGN.md, "Match Setup, phone": held upright the page scrolls as a whole, the map picked, the maps in
+      // a list of their own, then the setup, with Start match on a slim bar at the lower edge while the real one is out of view;
+      // sideways the maps stand beside the setup and Start match never leaves the window.)
+      const upright = w < 680;
+      await page.waitForFunction(() => document.querySelectorAll('#map-cards .map-card').length > 4 && !!document.getElementById('change-mode'), null, { timeout: T(20000) }).catch(() => {});
+      const start = await until(() => setupStartInView(page), T(5000));
+      const grid = await page.evaluate(() => {
+        const list = document.getElementById('map-cards').getBoundingClientRect();
+        const cards = [...document.querySelectorAll('#map-cards .map-card')].map((c) => c.getBoundingClientRect());
+        const cols = cards.filter((r) => Math.abs(r.top - cards[0].top) < 2).length;
+        const setup = document.getElementById('match-setup').getBoundingClientRect();
+        const seen = (id) => { const r = document.getElementById(id)?.getBoundingClientRect(); return !!r && r.width > 0 && r.top >= 0 && r.bottom <= innerHeight + 1; };
+        return { cols, first: seen('setup-map-name') && seen('map-find') && seen('map-filter') && cards[0].top < innerHeight, spill: document.getElementById('map-cards').scrollWidth > document.getElementById('map-cards').clientWidth + 1, beside: setup.left >= list.right - 1, under: setup.top >= list.bottom - 1 };
+      });
+      check(grid.first && grid.cols === 3 && !grid.spill && start && (upright ? grid.under : grid.beside), `${label}: Pick a map shows the map picked and the maps under it, three a row, search and filter over them, the setup ${upright ? 'under' : 'beside'} them, and Start match (${JSON.stringify({ ...grid, start })})`);
+      const other = await page.$$eval('#map-cards .map-card:not(.on)', (cs) => cs[0]?.dataset.map);
+      await page.tap(`#map-cards .map-card[data-map="${other}"]`);
+      const picked = await page.waitForFunction((k) => window.__front.setup.map === k && document.querySelector(`#map-cards .map-card[data-map="${k}"]`)?.classList.contains('on') && document.getElementById('setup-map-name').textContent === document.querySelector(`#map-cards .map-card[data-map="${k}"] b`).textContent && !!document.getElementById('change-mode'), other, { timeout: T(20000) }).then(() => true, () => false);
+      check(picked && (await until(() => setupStartInView(page), T(5000))), `${label}: a tap on a card picks the map, its name on the big picture, Start match in view (${other})`);
+      // Every setting can be got to with a finger: the tab's last one scrolled into view, and what stands behind More.
+      const last = async () => {
+        await page.evaluate(() => [...document.querySelectorAll('#setup-variants [data-variant]')].at(-1).scrollIntoView({ block: 'nearest' }));
+        return page.evaluate(() => {
+          const b = [...document.querySelectorAll('#setup-variants [data-variant]')].at(-1);
+          const r = b.getBoundingClientRect();
+          return b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
         });
-        check(!grid.open && grid.cols >= 2 && !grid.spill && grid.rowsSeen > grid.cols && grid.strip && grid.start && grid.cats, `${label}: Pick a map shows the map grid first (two or more cards a row, the map bar: Collection and Filter…), the settings a strip along the bottom with Start (${JSON.stringify(grid)})`);
-        const other = await page.$$eval('#map-cards .map-card:not(.on)', (cs) => cs[0]?.dataset.map);
-        await page.tap(`#map-cards .map-card[data-map="${other}"]`);
-        const up = () => page.waitForFunction(() => document.querySelector('.screen.play.sheet-open') && document.getElementById('match-setup').getBoundingClientRect().top < innerHeight * 0.3 && document.getElementById('arcade-start').getBoundingClientRect().bottom <= innerHeight + 1, null, { timeout: T(5000) }).then(() => true, () => false);
-        const down = () => page.waitForFunction(() => !document.querySelector('.screen.play.sheet-open') && document.getElementById('match-setup').getBoundingClientRect().top > innerHeight - 100, null, { timeout: T(5000) }).then(() => true, () => false);
-        const picked = (await up()) && (await page.evaluate((k) => document.getElementById('arcade-map')?.value === k && document.getElementById('setup-sheet-toggle').getAttribute('aria-expanded') === 'true', other));
-        check(picked, `${label}: a card picks the map and pulls the settings sheet up, Start match in view (${other})`);
-        await page.tap('#setup-sheet-toggle');
-        const putAway = await down();
-        await page.tap('#setup-sheet-toggle');
-        const again = await up();
-        await page.tap('#arcade-map-pick');
-        const toGrid = await down();
-        check(putAway && again && toGrid, `${label}: the strip puts the sheet away and pulls it up again; Change map goes back to the grid (${putAway}, ${again}, ${toGrid})`);
-      } else {
-        check(await page.isVisible('#map-cards .map-card'), `${label}: Pick a map opens Match Setup with the map cards beside it`);
-      }
+      };
+      if (upright) {
+        const shut = await page.evaluate(() => ({ more: document.getElementById('setup-more')?.open, variants: !!document.getElementById('setup-variants')?.checkVisibility() }));
+        await page.tap('#setup-more summary');
+        const open = await page.waitForFunction(() => document.getElementById('setup-more').open && !!document.getElementById('setup-variants')?.checkVisibility(), null, { timeout: T(5000) }).then(() => true, () => false);
+        const reached = await last();
+        await page.tap('#setup-more summary');
+        const again = await page.waitForFunction(() => !document.getElementById('setup-more').open, null, { timeout: T(5000) }).then(() => true, () => false);
+        check(shut.more === false && !shut.variants && open && reached && again, `${label}: More opens the teams' cards and the variants under the setup, each in reach, and puts them away again (${JSON.stringify({ shut, open, reached, again })})`);
+      } else check(await last(), `${label}: the setup scrolls beside the maps to its last variant, clear to tap`);
       check(await wide(), `${label}: Match Setup doesn't spill sideways`);
       // Character Select.
       await page.goto(`${CLIENT}/?test=1`);
@@ -15518,7 +15616,7 @@ async function teamsFlow(browser) {
   await page.addInitScript(() => localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 40, minutes: 10, teams: [2, 2, 2, 2, 2, 2, 12] })));
   await page.goto(CLIENT);
   await page.click('#nav-play');
-  await page.waitForFunction(() => document.getElementById('arcade-team-total')?.textContent.startsWith('2v2v2v2v2v2v12'), null, { timeout: T(30000) });
+  await until(async () => (await setupSides(page)).map((t) => t.size).join('v') === '2v2v2v2v2v2v12', T(30000));
   // Bots & AI tab → your bots: a built-in set (Knights vs Space Crew: knights on the first team, the space crew on the second).
   await setupTab(page, 'bots');
   await page.click('#arcade-botset');
@@ -15803,7 +15901,7 @@ async function teamKillCheck(page) {
 /**
  * Score and time follow the match's size (owner, 2026-11-06: "24v24 plays ok with 500 points, but also 15–20 min"):
  * Match setup suggests them for the players and bots (matchSetup.ts suggestedLimits), they follow a size change
- * until set by hand (Custom, kept through size changes), and "Back to suggested" puts them back. A setup saved
+ * until set by hand (kept through size changes), and the line under them ("Back to 180 · 15 min") puts them back. A setup saved
  * before suggestions, at the old 40 points and 10 minutes, follows the size.
  */
 async function setupLimitsFlow(browser) {
@@ -15821,20 +15919,22 @@ async function setupLimitsFlow(browser) {
   await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
   await page.evaluate(() => document.getElementById('nav-play').click());
   await page.waitForSelector('#arcade-score', { timeout: T(30000) });
-  const read = () =>
-    page.evaluate(() => ({
+  // (Following the size nothing is said about it; set by hand, a line under the two numbers has the way back and what it goes back to.)
+  const read = async () => ({
+    ...(await page.evaluate(() => ({
       score: Number(document.getElementById('arcade-score')?.value),
       time: document.getElementById('arcade-minutes')?.textContent,
-      line: document.getElementById('setup-limits')?.textContent ?? '',
-      custom: document.querySelectorAll('#setup-win .when-tag.custom').length,
-      reset: !!document.getElementById('setup-limits-reset'),
-      fact: document.querySelector('#setup-summary .fact-time')?.textContent,
+      back: document.getElementById('setup-limits-reset')?.textContent ?? null,
+      why: document.getElementById('setup-limits-reset')?.title ?? null,
       saved: JSON.parse(localStorage.getItem('cs.arcade')),
-    }));
-  const preset = (id) => page.evaluate((p) => document.querySelector(`#setup-sizes [data-preset="${p}"]`).click(), id);
+    }))),
+    fact: (await setupFacts(page)).time,
+  });
+  // (`pick`: the map's own size, marked among the six.)
+  const preset = (id) => page.evaluate((p) => document.querySelector(p === 'pick' ? '#setup-sizes .size-chip.pick' : `#setup-sizes [data-preset="${p}"]`).click(), id);
   const suggests = (r, size) => {
     const [points, minutes] = EXPECT[size];
-    return r.score === points && r.time === `${minutes} min` && r.fact === `~${minutes} min` && r.line === `Suggested for ${size}: ${points} points, ${minutes} min. They follow the size until you change them.` && r.custom === 0;
+    return r.score === points && r.time === `${minutes} min` && r.fact === `~${minutes} min` && r.back === null && size === r.saved.teams.join('v');
   };
   const four = await read();
   check(suggests(four, '4v4'), `a setup saved at the old 40 points and 10 minutes follows the size: 4v4 suggests ${EXPECT['4v4'].join(' points, ')} min (${JSON.stringify({ ...four, saved: undefined })})`);
@@ -15850,7 +15950,7 @@ async function setupLimitsFlow(browser) {
   const big = await read();
   // Opening the setup doesn't write it; the first change saves it with the marks (score and time following the size).
   const marks = { scoreAuto: twelve.saved.scoreAuto, timeAuto: twelve.saved.timeAuto, score: big.saved.scoreLimit, minutes: big.saved.minutes };
-  check(suggests(twelve, '12v12') && suggests(big, '32v32') && marks.scoreAuto === true && marks.timeAuto === true && marks.score === EXPECT['32v32'][0] && marks.minutes === EXPECT['32v32'][1], `the suggested score and time follow the size, and the setup saves them following it: 12v12 ${twelve.score}, ${twelve.time}; 32v32 ${big.score}, ${big.time} (${JSON.stringify({ line: big.line, fact: big.fact, saved: marks })})`);
+  check(suggests(twelve, '12v12') && suggests(big, '32v32') && marks.scoreAuto === true && marks.timeAuto === true && marks.score === EXPECT['32v32'][0] && marks.minutes === EXPECT['32v32'][1], `the suggested score and time follow the size, and the setup saves them following it: 12v12 ${twelve.score}, ${twelve.time}; 32v32 ${big.score}, ${big.time} (${JSON.stringify({ fact: big.fact, saved: marks })})`);
   // Set by hand: Custom, kept through a size change; Back to suggested follows the size again.
   await page.evaluate(() => {
     const i = document.getElementById('arcade-score');
@@ -15859,10 +15959,10 @@ async function setupLimitsFlow(browser) {
   });
   await preset('pick');
   const custom = await read();
-  check(custom.score === 300 && custom.custom === 1 && custom.reset && /^Custom\. Suggested for 12v12: /.test(custom.line) && custom.saved.scoreAuto === false && custom.time === `${EXPECT['12v12'][1]} min`, `a score set by hand is marked Custom and stays when the size changes; the time still follows (${JSON.stringify({ ...custom, saved: undefined })})`);
+  check(custom.score === 300 && custom.back === `Back to ${EXPECT['12v12'].join(' · ')} min` && /12v12/.test(custom.why ?? '') && custom.saved.scoreAuto === false && custom.time === `${EXPECT['12v12'][1]} min`, `a score set by hand stays when the size changes, and a line under it has the way back to what suits 12v12; the time still follows (${JSON.stringify({ ...custom, saved: undefined })})`);
   await page.evaluate(() => document.getElementById('setup-limits-reset').click());
   const back = await read();
-  check(suggests(back, '12v12') && back.saved.scoreAuto === true && back.saved.scoreLimit === EXPECT['12v12'][0], `Back to suggested puts the score back on the suggestion for the size (${JSON.stringify({ ...back, saved: undefined })})`);
+  check(suggests(back, '12v12') && back.saved.scoreAuto === true && back.saved.scoreLimit === EXPECT['12v12'][0], `that line puts the score back on the suggestion for the size, and goes (${JSON.stringify({ ...back, saved: undefined })})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
 }
@@ -15882,8 +15982,8 @@ async function botCastFlow(browser) {
   await setupTab(page, 'bots');
   await page.waitForSelector('#arcade-cast', { timeout: T(5000) });
   // The eleven bot types as tick-boxes, all ticked (Sandgate: all), then the options as switches (owner, 2026-11-19).
-  const offered = await page.evaluate(() => ({ types: [...document.querySelectorAll('#arcade-cast input[data-type]')].map((b) => `${b.dataset.type}:${b.checked ? 1 : 0}`), ranks: document.getElementById('arcade-ranks')?.checked, names: document.getElementById('arcade-names')?.checked }));
-  check(offered.types.join() === 'army:1,agency:1,folk:1,animals:1,toys:1,holiday:1,machines:1,historical:1,legends:1,space:1,horror:1' && offered.ranks === false && offered.names === true, `the Bots & AI tab offers the eleven bot types, all ticked, and the Ranks & badges (off) and Themed names (on) switches (${JSON.stringify(offered)})`);
+  const offered = await page.evaluate(() => ({ types: [...document.querySelectorAll('#arcade-cast input[data-type]')].map((b) => `${b.dataset.type}:${b.checked ? 1 : 0}`), ranks: document.querySelector('#arcade-ranks .on')?.dataset.value, names: document.querySelector('#arcade-names .on')?.dataset.value }));
+  check(offered.types.join() === 'army:1,agency:1,folk:1,animals:1,toys:1,holiday:1,machines:1,historical:1,legends:1,space:1,horror:1' && offered.ranks === 'off' && offered.names === 'on', `the Bots & AI tab offers the eleven bot types, all ticked, and Ranks & badges (off) and Themed names (on) (${JSON.stringify(offered)})`);
   // Unticking all but one keeps one (the last can't go); None, then Soldiers: Army only.
   await page.evaluate(() => document.getElementById('arcade-cast-none').click());
   await page.evaluate(() => document.getElementById('arcade-cast-army').click());
@@ -15929,7 +16029,7 @@ const OWNER_SETUP = { map: 'st_johns', mode: 'core.tdm', bots: 11, skill: 'hard'
 /**
  * Team colours from a free wheel (owner, 2026-12-14: Custom match teams (1), "a free wheel with a warning and a nudge";
  * setupControls.ts colourPicker, teamColourPick.ts). A desktop with a mouse and a controller, then a phone sideways
- * with touch: a team's swatch opens the picker; a colour dragged (tapped) onto the other team's is warned about, on
+ * with touch: a team's card opens to its swatch, which opens the picker; a colour dragged (tapped) onto the other team's is warned about, on
  * the swatch, in the picker and under the cards; Nudge moves it to one that reads apart and the warning goes; the
  * controller's left and right step the hue, A opens and closes it. The setup keeps the colour as hex. On the phone the
  * picker stays on screen and Start stays in view. Pictures: e2e-artifacts/team-colour-wheel-*.png.
@@ -15953,12 +16053,9 @@ async function teamColourWheelFlow(browser) {
     await page.goto(`${CLIENT}/?test=1${touch ? '&touch=1' : ''}`);
     await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
     await page.evaluate(() => document.getElementById('nav-play').click());
-    await page.waitForSelector('#arcade-team-cards', { state: 'attached', timeout: T(30000) });
-    if (touch) {
-      await page.evaluate(() => !document.querySelector('.screen.play.sheet-open') && document.getElementById('setup-sheet-toggle').click());
-      await setupSheetSettled(page);
-    }
     await setupTab(page, 'match');
+    // The second team's card open: its colour is a swatch at the end of its line.
+    await setupTeam(page, 1);
     const shot = (what) => page.screenshot({ path: `${ARTIFACTS}/team-colour-wheel-${name}-${what}.png`, timeout: T(30000) }).catch(() => {});
     const read = () =>
       page.evaluate(() => ({
@@ -16067,7 +16164,7 @@ async function teamColourWheelFlow(browser) {
  * Random team names (owner, 2026-12-14: Custom match teams (2); shared content/teamIdentities.ts, frontend/randomTeam.ts,
  * game/teamEmblems.ts, teamSymbols.ts). Desktop: six teams; Random teams gives each one of the owner's 20 (its name,
  * colour and emblem on the card), no two of a close group and no closeness warning; a card's Random changes only that
- * team; a name typed in full ("Viper") takes its emblem. In the match the scoreboard's narrow columns show the emblems
+ * team (a card opens to its name, colour and Random); a name typed in full ("Viper") takes its emblem. In the match the scoreboard's narrow columns show the emblems
  * and tags, the kill feed's names carry their team's tag and emblem. A phone sideways: the score bar shows the tags.
  * Pictures: e2e-artifacts/team-names-*.png.
  */
@@ -16075,40 +16172,33 @@ async function teamNamesFlow(browser) {
   const errors = [];
   const GROUPS = [['tide', 'echo', 'surge', 'stratus'], ['ember', 'cinder', 'flint', 'talon'], ['rift', 'phantom', 'havoc'], ['apex', 'volt', 'reign']];
   const closePair = (ids) => GROUPS.find((g) => ids.filter((id) => g.includes(id)).length > 1) ?? null;
-  const cards = (page) =>
-    page.evaluate(() =>
-      [...document.querySelectorAll('#arcade-team-cards .team-card')].map((c) => ({
-        name: c.querySelector('.team-name')?.value ?? '',
-        emblem: c.querySelector('.team-emb')?.dataset.emblem ?? '',
-        color: c.style.getPropertyValue('--team'),
-      })),
-    );
+  const cards = (page) => setupSides(page);
   const clash = (page) => page.evaluate(() => document.getElementById('arcade-team-clash')?.textContent ?? '');
   // Every card fits (the owner's six-team picture, 2026-12-14): its name not cut, who plays on one line, inside the card.
   const fit = (page) =>
     page.evaluate(() =>
-      [...document.querySelectorAll('#arcade-team-cards .team-card')].flatMap((c) => {
-        const name = c.querySelector('.team-name');
-        const who = c.querySelector('.team-who');
+      [...document.querySelectorAll('#arcade-team-cards .d-team')].flatMap((c) => {
+        const name = c.querySelector('b');
+        const who = c.lastElementChild.previousElementSibling;
         const card = c.getBoundingClientRect();
-        const out = [...c.querySelectorAll('button, .team-emb')].some((b) => { const r = b.getBoundingClientRect(); return r.width && (r.right > card.right + 1 || r.left < card.left - 1); });
+        const out = [...c.children].some((b) => { const r = b.getBoundingClientRect(); return r.width && (r.right > card.right + 1 || r.left < card.left - 1); });
         const bad = [];
-        if (name && name.scrollWidth > name.clientWidth + 1) bad.push(`${name.value}: name cut (${name.clientWidth} of ${name.scrollWidth} px)`);
-        if (who && who.getBoundingClientRect().height > parseFloat(getComputedStyle(who).lineHeight || '18') * 1.5 + 2) bad.push(`${name?.value}: who on ${Math.round(who.getBoundingClientRect().height)} px`);
-        if (who && who.scrollWidth > who.clientWidth + 1) bad.push(`${name?.value}: "${who.textContent}" cut`);
-        if (out) bad.push(`${name?.value}: a button past the card`);
+        if (name.scrollWidth > name.clientWidth + 1) bad.push(`${name.textContent}: name cut (${name.clientWidth} of ${name.scrollWidth} px)`);
+        if (who.getClientRects().length > 1 || who.getBoundingClientRect().height > parseFloat(getComputedStyle(who).fontSize) * 2) bad.push(`${name.textContent}: who on ${Math.round(who.getBoundingClientRect().height)} px`);
+        if (who.scrollWidth > who.clientWidth + 1) bad.push(`${name.textContent}: "${who.textContent}" cut`);
+        if (out) bad.push(`${name.textContent}: something past the card`);
         return bad;
       }),
     );
   const teamCount = (page, n) =>
     page.evaluate(async (n) => {
-      for (let k = 0; k < 8 && Number(document.getElementById('arcade-team-count')?.querySelector('input')?.value ?? document.getElementById('arcade-team-count')?.textContent) !== n; k++) {
-        const now = document.querySelectorAll('#arcade-team-cards .team-card').length;
+      for (let k = 0; k < 8; k++) {
+        const now = document.querySelectorAll('#arcade-team-cards .d-team').length;
         if (now === n) break;
         document.getElementById(now < n ? 'arcade-team-count-plus' : 'arcade-team-count-minus')?.click();
         await new Promise((r) => requestAnimationFrame(r));
       }
-      return document.querySelectorAll('#arcade-team-cards .team-card').length;
+      return document.querySelectorAll('#arcade-team-cards .d-team').length;
     }, n);
   const inMatch = (page) => page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(90000), polling: 250 });
   // Two kill lines through the HUD as the match shows them, a teammate's and an enemy's (the colour vision flow's way).
@@ -16142,21 +16232,23 @@ async function teamNamesFlow(browser) {
     const ids = all.map((c) => c.emblem);
     check(before.every((c) => !c.emblem) && ids.every(Boolean) && new Set(ids).size === 6 && all.every((c) => c.name.toLowerCase() === c.emblem), `Random teams: each of six teams one of the owner's 20, its name and emblem on the card (${all.map((c) => `${c.name} ${c.color}`).join(', ')})`);
     check(!closePair(ids) && !(await clash(page)), `Random teams: no two of a close group, no closeness warning (${closePair(ids)?.join('/') ?? 'none'}; ${(await clash(page)) || 'no warning'})`);
+    await setupTeam(page, 1);
     await page.click('#arcade-team-random-1');
-    await page.waitForFunction((was) => document.querySelector('#arcade-team-cards .team-card[data-team="1"] .team-emb')?.dataset.emblem !== was, ids[1], { timeout: T(5000) }).catch(() => {});
+    await page.waitForFunction((was) => document.querySelector('#arcade-team-card-1 .team-emb')?.dataset.emblem !== was, ids[1], { timeout: T(5000) }).catch(() => {});
     const one = await cards(page);
     const focus = await page.evaluate(() => document.activeElement?.id);
     check(one[1].emblem && one[1].emblem !== ids[1] && one.every((c, i) => i === 1 || c.emblem === all[i].emblem) && !closePair(one.map((c) => c.emblem)) && !(await clash(page)) && focus === 'arcade-team-random-1', `a card's Random changes that team only, still apart, focus kept (${all[1].name} → ${one[1].name}; focus ${focus})`);
     // A name typed in full takes its emblem (Viper, unless a team has it: then Rook).
     const typed = one.some((c) => c.emblem === 'viper') ? 'Rook' : 'Viper';
+    await setupTeam(page, 0);
     await page.fill('#arcade-team-name-0', typed.toLowerCase());
     await page.press('#arcade-team-name-0', 'Enter');
-    await page.waitForFunction((id) => document.querySelector('#arcade-team-cards .team-card[data-team="0"] .team-emb')?.dataset.emblem === id, typed.toLowerCase(), { timeout: T(5000) }).catch(() => {});
+    await page.waitForFunction((id) => document.querySelector('#arcade-team-card-0 .team-emb')?.dataset.emblem === id, typed.toLowerCase(), { timeout: T(5000) }).catch(() => {});
     const named = await cards(page);
     check(named[0].emblem === typed.toLowerCase(), `a name typed in full ("${typed.toLowerCase()}") takes its emblem (${named[0].emblem || 'none'})`);
     // Back to a roll for the match: a fresh Random on team 0.
     await page.click('#arcade-team-random-0');
-    await page.waitForFunction(() => !!document.querySelector('#arcade-team-cards .team-card[data-team="0"] .team-emb'), null, { timeout: T(5000) }).catch(() => {});
+    await page.waitForFunction(() => !!document.querySelector('#arcade-team-card-0 .team-emb'), null, { timeout: T(5000) }).catch(() => {});
     await page.evaluate(() => document.getElementById('arcade-team-cards')?.scrollIntoView({ block: 'center' }));
     await page.screenshot({ path: `${ARTIFACTS}/team-names-desktop-setup.png`, timeout: T(30000) }).catch(() => {});
     const six = await fit(page);
@@ -16194,29 +16286,27 @@ async function teamNamesFlow(browser) {
     await page.goto(`${CLIENT}/?test=1${touch ? '&touch=1' : ''}`);
     await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
     await page.evaluate(() => document.getElementById('nav-play').click());
-    await page.waitForSelector('#arcade-team-cards', { state: 'attached', timeout: T(30000) });
-    if (touch) {
-      await page.evaluate(() => !document.querySelector('.screen.play.sheet-open') && document.getElementById('setup-sheet-toggle').click());
-      await setupSheetSettled(page);
-    }
     await setupTab(page, 'match');
-    await page.evaluate(() => document.querySelector('#arcade-team-cards .team-name')?.scrollIntoView({ block: 'center' }));
+    await setupMore(page);
+    await page.evaluate(() => document.getElementById('arcade-team-cards')?.scrollIntoView({ block: 'center' }));
     const six = await fit(page);
     await page.screenshot({ path: `${ARTIFACTS}/team-names-${name}-6-teams.png`, timeout: T(30000) }).catch(() => {});
     check(!six.length, `${name}, six teams: every card fits (${six.join('; ') || 'all fit'})`);
     // A third team's picker: the two alike are named inside it, short and with no button (their nudge is theirs), the
     // line under the cards hidden behind it.
+    await setupTeam(page, 5);
     if (touch) await page.tap('#arcade-colour-5');
     else await page.click('#arcade-colour-5');
     await page.waitForFunction(() => !!document.getElementById('arcade-colour-5-warn-other')?.checkVisibility?.(), null, { timeout: T(5000) }).catch(() => {});
     const inPicker = await page.evaluate(() => {
       const p = document.getElementById('arcade-colour-5-pick');
-      return { line: document.getElementById('arcade-colour-5-warn-other')?.textContent ?? '', buttons: [...(p?.querySelectorAll('.team-nudge') ?? [])].length, own: !!document.getElementById('arcade-colour-5-warn'), under: getComputedStyle(document.getElementById('arcade-team-clash') ?? document.body).visibility };
+      return { line: document.getElementById('arcade-colour-5-warn-other')?.textContent ?? '', buttons: [...(p?.querySelectorAll('.team-nudge') ?? [])].length, own: !!document.getElementById('arcade-colour-5-warn'), under: (document.getElementById('arcade-team-clash') ?? document.body).checkVisibility({ visibilityProperty: true }) ? 'visible' : 'hidden' };
     });
     await page.screenshot({ path: `${ARTIFACTS}/team-names-${name}-picker-clash.png`, timeout: T(30000) }).catch(() => {});
     check(/^Ember and Cinder look alike\.$/.test(inPicker.line) && !inPicker.buttons && !inPicker.own && inPicker.under === 'hidden', `${name}: another team's picker names the two alike, short, with no nudge of theirs; the line under the cards behind it hidden (${JSON.stringify(inPicker)})`);
     await page.click('#arcade-colour-5-done');
     // Cinder's own picker: its warning and Nudge, to a bright colour (owner, 2026-12-14: not a dark mustard).
+    await setupTeam(page, 3);
     if (touch) await page.tap('#arcade-colour-3');
     else await page.click('#arcade-colour-3');
     await page.waitForFunction(() => !!document.getElementById('arcade-colour-3-warn')?.checkVisibility?.(), null, { timeout: T(5000) }).catch(() => {});
@@ -16233,12 +16323,17 @@ async function teamNamesFlow(browser) {
     const eight = await teamCount(page, 8);
     await page.click('#arcade-team-random-all');
     await page.waitForFunction(() => document.querySelectorAll('#arcade-team-cards .team-emb').length === 8, null, { timeout: T(5000) }).catch(() => {});
-    await page.evaluate(() => document.querySelector('#arcade-team-cards .team-name')?.scrollIntoView({ block: 'center' }));
+    await page.evaluate(() => document.getElementById('arcade-team-cards')?.scrollIntoView({ block: 'center' }));
     const at8 = await fit(page);
     await page.screenshot({ path: `${ARTIFACTS}/team-names-${name}-8-teams.png`, timeout: T(30000) }).catch(() => {});
     check(eight === 8 && !at8.length && !(await clash(page)), `${name}, eight random teams: every card fits, no two alike (${eight} teams; ${at8.join('; ') || 'all fit'})`);
     // The widest of the 20 names in every card: each still whole.
-    for (const [k, w] of ['Phantom', 'Stratus', 'Phantom', 'Vortex', 'Stratus', 'Phantom', 'Wraith', 'Stratus'].entries()) await page.fill(`#arcade-team-name-${k}`, w);
+    for (const [k, w] of ['Phantom', 'Stratus', 'Phantom', 'Vortex', 'Stratus', 'Phantom', 'Wraith', 'Stratus'].entries()) {
+      await setupTeam(page, k);
+      await page.fill(`#arcade-team-name-${k}`, w);
+      await page.press(`#arcade-team-name-${k}`, 'Enter');
+      await page.waitForFunction(([i, name]) => document.querySelector(`#arcade-team-card-${i} b`)?.textContent === name, [k, w], { timeout: T(5000) }).catch(() => {});
+    }
     const wide = await fit(page);
     check(!wide.length, `${name}, eight teams: the widest of the 20 names fit every card (${wide.join('; ') || 'all fit'})`);
     await page.context().close();
@@ -16252,13 +16347,24 @@ async function teamNamesFlow(browser) {
     await page.goto(`${CLIENT}/?test=1&touch=1`);
     await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
     await page.evaluate(() => document.getElementById('nav-play').click());
-    await page.waitForSelector('#arcade-team-cards', { state: 'attached', timeout: T(30000) });
-    await page.evaluate(() => !document.querySelector('.screen.play.sheet-open') && document.getElementById('setup-sheet-toggle').click());
-    await setupSheetSettled(page);
     await setupTab(page, 'match');
+    await setupMore(page);
     await page.evaluate(() => document.getElementById('arcade-team-cards')?.scrollIntoView({ block: 'center' }));
     const phoneCards = await cards(page);
-    const dice = await page.evaluate(() => [...document.querySelectorAll('#arcade-team-cards .team-random')].map((b) => Math.round(b.getBoundingClientRect().height)));
+    // (Each in its team's card: what a finger finds round the button's middle.)
+    const dice = [];
+    for (const k of [0, 1]) {
+      await setupTeam(page, k);
+      dice.push(await page.evaluate((i) => {
+        const b = document.getElementById(`arcade-team-random-${i}`);
+        b.scrollIntoView({ block: 'center' });
+        const r = b.getBoundingClientRect();
+        const mine = (dy) => b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2 + dy));
+        let high = 0;
+        for (let y = -30; y <= 30; y++) if (mine(y)) high++;
+        return high;
+      }, k));
+    }
     await page.screenshot({ path: `${ARTIFACTS}/team-names-phone-setup.png`, timeout: T(30000) }).catch(() => {});
     check(phoneCards.map((c) => c.emblem).join() === 'phantom,volt' && dice.length === 2 && dice.every((h) => h >= 36), `phone: the cards show the saved teams' emblems, their Random buttons big enough to tap (${phoneCards.map((c) => c.emblem).join(', ')}; ${dice.join(', ')} px)`);
     await page.evaluate(() => document.getElementById('arcade-start').click());
@@ -16276,10 +16382,10 @@ async function teamNamesFlow(browser) {
 }
 
 /**
- * The settings sheet's scroll edge on a phone held sideways (900 × 415, 844 × 390): scrolled, the top of the settings
- * is marked (a line under the tabs and a static fade), so a row cut off there reads as scrolled under, not as part of
- * the tabs (the bot type cards' edges looked like the tabs' underlines). At the top of the scroll, nothing fades; a
- * desktop (1280 × 720) keeps its look either way.
+ * Where the setup's settings scroll (phones held sideways, 900 × 415 and 844 × 390, and a desktop, 1280 × 720): the tabs have
+ * their line under them and the foot its line over it, scrolled or not, so that a row cut off at either reads as going on
+ * under it (the bot type cards' edges once looked like the tabs' underlines); while there is more below, a soft shade says so
+ * over the foot, and it goes at the end. Nothing of it moves.
  */
 async function setupScrollEdgeFlow(browser) {
   const errors = [];
@@ -16295,40 +16401,35 @@ async function setupScrollEdgeFlow(browser) {
     await page.goto(`${CLIENT}/?test=1${phone ? '&touch=1' : ''}`);
     await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
     await page.evaluate(() => document.getElementById('nav-play').click());
-    if (phone) {
-      await page.waitForSelector('#setup-sheet-toggle', { state: 'attached', timeout: T(30000) });
-      await page.evaluate(() => document.getElementById('setup-sheet-toggle').click());
-      await setupSheetSettled(page);
-    }
     await setupTab(page, 'bots');
-    // The edge as drawn: the settings' fade (mask) and the line under the tabs.
+    // The edges as drawn: the line under the tabs, the foot's, and the shade over it.
     const edge = () => page.evaluate(() => {
       const body = document.querySelector('#match-setup .setup-body');
-      const tabs = getComputedStyle(document.querySelector('#match-setup .setup-tabs'));
-      const mask = getComputedStyle(body).maskImage || getComputedStyle(body).webkitMaskImage || 'none';
-      return { scrollTop: body.scrollTop, fade: mask !== 'none', line: parseFloat(tabs.borderBottomWidth) >= 1 && tabs.borderBottomStyle !== 'none', anim: body.getAnimations().length };
+      const line = (e, side) => { const c = getComputedStyle(e); return parseFloat(c[`border${side}Width`]) >= 0.5 && c[`border${side}Style`] !== 'none' && !/, 0\)$/.test(c[`border${side}Color`]); };
+      const shade = getComputedStyle(body, '::after');
+      return {
+        scrollTop: Math.round(body.scrollTop),
+        tabs: line(document.getElementById('setup-tabs'), 'Bottom'),
+        foot: line(document.querySelector('#match-setup .d-foot'), 'Top'),
+        shade: shade.display !== 'none' && /gradient/.test(shade.backgroundImage),
+        moves: body.getAnimations({ subtree: true }).length,
+      };
     });
-    const top = await edge();
-    await page.evaluate(() => { const b = document.querySelector('#match-setup .setup-body'); b.scrollTop = b.scrollHeight; });
-    // Marked once the scroll has been seen (a scroll event); give it a moment, then read it either way.
-    await page.waitForFunction(() => {
-      const b = document.querySelector('#match-setup .setup-body');
-      return b.scrollTop > 0 && (getComputedStyle(b).maskImage || getComputedStyle(b).webkitMaskImage || 'none') !== 'none';
-    }, null, { timeout: T(3000) }).catch(() => {});
-    const scrolled = await edge();
-    await page.evaluate(() => (document.querySelector('#match-setup .setup-body').scrollTop = 0));
-    await page.waitForFunction(() => {
-      const b = document.querySelector('#match-setup .setup-body');
-      return b.scrollTop === 0 && (getComputedStyle(b).maskImage || getComputedStyle(b).webkitMaskImage || 'none') === 'none';
-    }, null, { timeout: T(3000) }).catch(() => {});
-    const back = await edge();
+    const at = async (end) => {
+      await page.evaluate((e) => { const b = document.querySelector('#match-setup .setup-body'); b.scrollTop = e ? b.scrollHeight : 0; }, end);
+      // (Drawn once the scroll has been seen, an event later.)
+      await page.waitForFunction((e) => {
+        const b = document.querySelector('#match-setup .setup-body');
+        return (b.scrollTop > 0) === e && (getComputedStyle(b, '::after').display === 'none') === e;
+      }, end, { timeout: T(3000) }).catch(() => {});
+      return edge();
+    };
+    const top = await at(false);
+    const scrolled = await at(true);
+    const back = await at(false);
     const seen = JSON.stringify({ top, scrolled, back });
-    if (phone) {
-      check(scrolled.scrollTop > 0 && scrolled.fade && scrolled.line && !scrolled.anim, `${name}: scrolled, the settings' top edge is marked (a line under the tabs, a static fade) (${seen})`);
-      check(!top.fade && !back.fade && !top.anim, `${name}: at the top of the scroll nothing fades, and it clears when scrolled back (${seen})`);
-    } else {
-      check(!top.fade && !scrolled.fade && !back.fade && top.line === scrolled.line, `${name}: a desktop's setup keeps its look, no fade, scrolled or not (${seen})`);
-    }
+    check([top, scrolled, back].every((e) => e.tabs && e.foot && !e.moves) && scrolled.scrollTop > 0 && back.scrollTop === 0, `${name}: the settings scroll between two lines, under the tabs and over the foot, at the top and scrolled (${seen})`);
+    check(top.shade && !scrolled.shade && back.shade, `${name}: a soft shade over the foot while there is more below, none at the end (${seen})`);
     await page.context().close();
   }
   check(errors.length === 0, `setup scroll edge: no page errors (${errors.join('; ')})`);
@@ -16337,10 +16438,10 @@ async function setupScrollEdgeFlow(browser) {
 /**
  * Match setup at the sizes it's made for (1280 × 720, 1920 × 1080, the owner's 2000 × 1100, a phone sideways at
  * 900 × 415 and 844 × 390): the mode and what wins show without scrolling, nothing scrolls sideways, and Start stays in
- * view with the setup scrolled to the bottom and every section opened (a desktop keeps several open, a phone one at a
- * time); on a phone, at least 16 px off the window's bottom edge in every tab.
- * Then, on the owner's setup: people apart from bots, Advanced rules in a line, the fit indicator and its fix, a
- * variant, a party preset, adding a bot past the limit.
+ * view with every tab scrolled to its bottom and the Rules tab's folds open; on a phone, at least 16 px off the window's
+ * bottom edge in every tab.
+ * Then, on the owner's setup: people apart from bots, the changed rules counted and listed, the fit's mark on the picture
+ * and its fix, a variant, a party preset, adding a bot past the limit.
  */
 async function setupLayoutFlow(browser) {
   const errors = [];
@@ -16362,13 +16463,7 @@ async function setupLayoutFlow(browser) {
     await page.goto(`${CLIENT}/?test=1${touch ? '&touch=1' : ''}`);
     await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
     await page.evaluate(() => document.getElementById('nav-play').click());
-    // 900 px wide and under: the settings are a sheet along the bottom (owner, 2026-11-23), pulled up here.
-    if (opts.viewport.width <= 900) {
-      await page.waitForSelector('#setup-sheet-toggle', { state: 'attached', timeout: T(30000) });
-      await page.evaluate(() => document.getElementById('setup-sheet-toggle').click());
-      await setupSheetSettled(page);
-    }
-    await page.waitForSelector('#setup-essentials', { timeout: T(30000) });
+    await page.waitForSelector('#change-mode', { timeout: T(30000) });
     const essentials = await page.evaluate(() => {
       const body = document.querySelector('#match-setup .setup-body');
       body.scrollTop = 0;
@@ -16377,20 +16472,20 @@ async function setupLayoutFlow(browser) {
         const r = document.getElementById(id)?.getBoundingClientRect();
         return !!r && r.height > 0 && r.top >= b.top - 1 && r.bottom <= b.bottom + 1;
       };
-      return seen('arcade-modes') && seen('setup-win');
+      return seen('change-mode') && seen('arcade-score') && seen('arcade-minutes');
     });
     // Every tab in turn, scrolled to its bottom: Start stays in view, nothing sideways, nothing past the panel's edge.
     const state = { start: true, lost: [], margins: [], sideways: false, past: [], scrolled: 0, shown: [] };
     for (const tab of ['bots', 'rules', 'presets', 'match']) {
       await setupTab(page, tab);
-      // The Match Setup tab: its Variants row opened.
-      if (tab === 'match') await openSetupRow(page, 'setup-variants-row');
+      // The Rules tab: its three folds opened.
+      if (tab === 'rules') await page.evaluate(() => { for (const f of document.querySelectorAll('#match-setup .pane-rules details')) f.open = true; });
       const at = await page.evaluate(() => {
         const body = document.querySelector('#match-setup .setup-body');
         body.scrollTop = body.scrollHeight;
         const s = document.getElementById('arcade-start').getBoundingClientRect();
         const panel = document.getElementById('match-setup').getBoundingClientRect();
-        const past = [...document.querySelectorAll('#match-setup .setup-tabs *, #match-setup .setup-body *, #match-setup .foot-bar > *')].filter((e) => {
+        const past = [...document.querySelectorAll('#match-setup .d-tabs *, #match-setup .setup-body *, #match-setup .d-foot *')].filter((e) => {
           const r = e.getBoundingClientRect();
           return e.offsetParent && r.width > 0 && (r.right > panel.right + 1 || r.left < panel.left - 1);
         }).map((e) => e.id || e.className).slice(0, 4);
@@ -16408,10 +16503,10 @@ async function setupLayoutFlow(browser) {
       state.scrolled = Math.max(state.scrolled, at.scrolled);
       state.shown.push(at.shown.join('+'));
     }
-    const open = await page.evaluate(() => [...document.querySelectorAll('#match-setup .fold-row.open')].map((x) => x.id));
+    const variants = await page.evaluate(() => document.querySelectorAll('#match-setup .pane-match #setup-variants [data-variant]').length);
     check(essentials, `${name}: the mode and what wins show without scrolling`);
     check(!state.lost.length && state.start && !state.sideways && !state.past.length && state.scrolled > 0 && state.shown.join() === 'setup-bots,setup-advanced,setup-presets,setup-match', `${name}: Start stays in view${phone ? ` at least ${START_MARGIN} px off the bottom edge` : ''} in every tab with the setup scrolled to the bottom, one tab's settings showing, nothing sideways (${JSON.stringify(state)})`);
-    check(open.join() === 'setup-variants-row', `${name}: Variants is the Match Setup tab's one row, open (${open.join(', ')})`);
+    check(variants > 0, `${name}: the variants stand in the Match Setup tab, nothing to open first (${variants})`);
     await page.context().close();
   }
 
@@ -16425,40 +16520,46 @@ async function setupLayoutFlow(browser) {
   await page.goto(`${CLIENT}/?test=1`);
   await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
   await page.evaluate(() => document.getElementById('nav-play').click());
-  await page.waitForSelector('#setup-essentials', { timeout: T(30000) });
+  await page.waitForSelector('#change-mode', { timeout: T(30000) });
   const setup = () => page.evaluate(() => JSON.parse(localStorage.getItem('cs.arcade')));
-  const read = () =>
-    page.evaluate(() => ({
-      who: document.querySelector('#setup-summary .fact-players')?.textContent,
-      fit: document.getElementById('setup-fit')?.dataset.level,
-      advanced: document.getElementById('setup-advanced-sum')?.textContent,
-      // (The rules that are changed: a chip each in the Rules tab, counted on its button while another tab is open.)
-      chips: [...document.querySelectorAll('#setup-rule-chips span')].filter((x) => x.offsetParent).length,
-      badge: document.querySelector('#setup-tab-rules .tab-n')?.textContent ?? '',
-      preset: document.querySelector('#setup-sizes .size-chip.on')?.dataset.preset ?? 'custom',
-      variants: [...document.querySelectorAll('#setup-variants .variant-chip.on')].map((b) => b.dataset.variant),
-    }));
+  const read = async () => ({
+    ...(await page.evaluate(() => ({
+      // (A plain fit has no mark on the picture.)
+      fit: document.getElementById('setup-fit').hidden ? 'fits' : document.getElementById('setup-fit').dataset.level,
+      // (The rules that are changed: a list in the Rules tab, counted on its button while another tab is open.)
+      changed: [...document.querySelectorAll('#setup-rule-chips span')].map((x) => x.textContent),
+      showing: [...document.querySelectorAll('#setup-rule-chips span')].filter((x) => x.offsetParent).length,
+      badge: document.querySelector('#setup-tab-rules small')?.textContent ?? '',
+      preset: ((b) => (!b ? 'custom' : b.classList.contains('pick') ? 'pick' : b.dataset.preset))(document.querySelector('#setup-sizes .size-chip.on')),
+      variants: [...document.querySelectorAll('#setup-variants [data-variant].on')].map((b) => b.dataset.variant),
+      picture: `${document.getElementById('setup-facts')?.textContent} ${document.getElementById('setup-size')?.textContent}`,
+    }))),
+    who: (await setupFacts(page)).players,
+  });
   const owner = await read();
-  // (24v24 was Max until performance round 4 raised a computer's limit to 32v32: between Big battle and Max now.)
-  check(owner.who === 'You + 47 bots · 24v24' && owner.preset === 'custom', `people apart from bots: the owner's setup reads "${owner.who}", on no preset (${owner.preset})`);
+  check(owner.who === 'You + 47 bots · 24v24' && /^47 bots·Hard·\d+ max 24v24$/.test(owner.picture) && owner.preset === '24v24', `people apart from bots: the owner's setup reads "${owner.who}", on the picture "${owner.picture}", 24v24 one of the sizes in one press (${owner.preset})`);
   await setupTab(page, 'rules');
   const rulesTab = await read();
   await setupTab(page, 'match');
-  check(owner.advanced === '8 changed · Low gravity · Tactical bots +6' && owner.chips === 0 && owner.badge === '8' && rulesTab.chips === 8, `the changed rules in one line and counted on the Rules tab, their chips inside it ("${owner.advanced}", "${owner.badge}" on the tab, ${owner.chips} chips showing in Match setup, ${rulesTab.chips} in Rules)`);
+  check(owner.changed.length === 8 && owner.changed.slice(0, 2).join() === 'Low gravity,Tactical bots' && owner.showing === 0 && owner.badge === '8' && rulesTab.showing === 8, `the changed rules counted on the Rules tab and listed inside it, what matters most first ("${owner.badge}" on the tab; ${owner.showing} showing in Match setup, ${rulesTab.showing} in Rules: ${owner.changed.join(', ')})`);
   check(owner.variants.join() === 'roulette', `a variant shows on when its settings are, however set (${owner.variants.join(', ')})`);
   // The fit indicator: Crowded, its details say why, and the map's own layout is a button.
   await page.evaluate(() => document.getElementById('setup-fit').click());
-  const details = await page.evaluate(() => [...document.querySelectorAll('#setup-fit-list .fit-item')].map((li) => ({ topic: li.dataset.topic, level: li.className.replace('fit-item ', ''), fix: li.querySelector('.fit-fix')?.textContent ?? null })));
+  await page.waitForSelector('#map-about[open] #setup-fit-list', { timeout: T(10000) });
+  const details = await page.evaluate(() => [...document.querySelectorAll('#setup-fit-list li')].map((li) => ({ topic: li.dataset.topic, level: li.dataset.level, fix: li.querySelector('button')?.textContent ?? null })));
   const size = details.find((d) => d.topic === 'size');
   check(owner.fit === 'crowded' && size?.level === 'warn' && size.fix === 'Use 12v12' && details.some((d) => d.topic === 'spawns') && details.some((d) => d.topic === 'performance'), `St. John's at 24v24 is Crowded; its details: spawns, the map's size with "Use 12v12", performance (${JSON.stringify(details)})`);
-  await page.evaluate(() => document.getElementById('setup-fit-list-fix-size').click());
+  await page.evaluate(() => document.getElementById('setup-fit-fix-size').click());
+  await page.click('#map-about-close');
+  await page.waitForFunction(() => !document.getElementById('map-about'), null, { timeout: T(5000) });
   const fixed = { teams: (await setup()).teams, ...(await read()) };
   check(fixed.teams?.join() === '12,12' && fixed.fit === 'fits' && fixed.preset === 'pick' && fixed.who === 'You + 23 bots · 12v12', `"Use 12v12" sets the map's pick, and it fits (${JSON.stringify(fixed)})`);
   // Adding bots grows the teams (Even teams: both); past the limit it says whose limit it is.
   await page.evaluate(() => document.querySelector('#setup-sizes [data-preset="32v32"]').click());
-  // One size control (owner, 2026-11-23): the chips and Per team; with Even teams on the team boxes show who plays only.
-  const boxes = await page.evaluate(() => ({ steppers: document.querySelectorAll('#arcade-team-cards .stepper').length, who: [...document.querySelectorAll('#arcade-team-cards .team-who')].map((w) => w.textContent) }));
-  check(boxes.steppers === 0 && boxes.who.length === 2 && boxes.who.every((w) => /players?.*bots?/.test(w)), `with Even teams the team boxes show players and bots only, no size stepper of their own (${JSON.stringify(boxes)})`);
+  // One size control (owner, 2026-11-23): the chips and Per team; with Even teams on the teams' cards show who plays only.
+  await setupTeam(page, 0);
+  const boxes = { steppers: await page.evaluate(() => document.querySelectorAll('#arcade-team-edit [id^="arcade-team-size-"]').length), who: (await setupSides(page)).map((t) => t.who) };
+  check(boxes.steppers === 0 && boxes.who.join() === '31 bots + you,32 bots', `with Even teams a team's card shows who plays only, opened no size stepper of its own (${JSON.stringify(boxes)})`);
   await page.evaluate(() => document.getElementById('arcade-per-team-plus').click());
   const capped = { teams: (await setup()).teams, note: await page.evaluate(() => document.getElementById('arcade-team-stopped')?.textContent) };
   check(capped.teams?.join() === '32,32' && capped.note === "32 per team is this computer's limit.", `a bot past the limit says whose limit it is (${JSON.stringify(capped)})`);
@@ -16471,7 +16572,7 @@ async function setupLayoutFlow(browser) {
   const party = await setup();
   const lit = await read();
   check(party.mode === 'core.roulette' && party.gravity === 0.4 && party.fallDamage === false && !party.randomChars && lit.variants.join() === 'lunar,signature,jackpots,streakpick', `Lunar Roulette: the Roulette mode in low gravity, the map's own size (${JSON.stringify({ mode: party.mode, gravity: party.gravity, fall: party.fallDamage, random: party.randomChars, bots: party.bots, variants: lit.variants })})`);
-  // Enter starts from anywhere (a section head focused is a button: Enter presses it; the panel itself starts).
+  // Enter starts from anywhere (a button focused: Enter presses it).
   await page.evaluate(() => document.activeElement?.blur());
   await page.keyboard.press('Enter');
   const started = await page.waitForFunction(() => window.__cs?.local, null, { timeout: T(60000) }).then(() => true, () => false);
@@ -16482,7 +16583,7 @@ async function setupLayoutFlow(browser) {
 
 /**
  * Spectate before the start (owner, 2026-11-06: "sometimes I just wanna watch the bots go at it"). Match setup's
- * Spectate starts the match with you watching (a bot plays your place), and it starts as soon as you've loaded:
+ * Spectate, ticked, starts the match with you watching (a bot plays your place), and it starts as soon as you've loaded:
  * spectators count for the start gate, so bots against bots don't wait out its 30 s. The pause menu's Spectate,
  * pressed while the match is still loading, does the same.
  */
@@ -16516,7 +16617,11 @@ async function spectateStartFlow(browser) {
   await page.goto(`${CLIENT}/?test=1`);
   await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
   await page.click('#nav-play');
+  // (A box to tick: Start match then starts it as a spectator.)
   await page.click('#arcade-spectate');
+  const ticked = await page.evaluate(() => ({ on: document.getElementById('arcade-spectate').getAttribute('aria-checked'), started: !!window.__cs }));
+  check(ticked.on === 'true' && !ticked.started, `Match setup's Spectate is ticked, and Start match starts it (${JSON.stringify(ticked)})`);
+  await page.click('#arcade-start');
   await hook(page);
   const playing = await page.waitForFunction(() => window.__cs?.spec?.().spectator && window.__cs.phase() === 'playing', null, { timeout: T(120000) }).then(() => true, () => false);
   const g = await gate(page);
@@ -16545,19 +16650,12 @@ async function spectateStartFlow(browser) {
 /**
  * Match setup on the smallest window (640 × 360): a custom uneven three-team
  * setup (2v3v5, you on the third team; Even teams off) is saved by name in
- * the foot's saved setups menu, survives a reload and a change, loads back,
- * and starts with those sizes.
+ * the Presets tab, survives a reload and a change, loads back, and starts
+ * with those sizes.
  */
 async function customSetupFlow(browser) {
   const page = await (await browser.newContext({ viewport: { width: 640, height: 360 } })).newPage();
   const errors = [];
-  // A window this narrow shows the map grid first, the settings a sheet along the bottom (owner, 2026-11-23): pulled up.
-  const sheetUp = async () => {
-    await page.waitForSelector('#setup-sheet-toggle', { state: 'attached', timeout: T(30000) });
-    await page.evaluate(() => !document.querySelector('.screen.play.sheet-open') && document.getElementById('setup-sheet-toggle').click());
-    await setupSheetSettled(page);
-    await page.waitForFunction(() => document.getElementById('arcade-start').getBoundingClientRect().bottom <= innerHeight + 1, null, { timeout: T(10000) });
-  };
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
   await page.goto(CLIENT);
   await page.evaluate(() => {
@@ -16567,50 +16665,61 @@ async function customSetupFlow(browser) {
   await page.reload();
   await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
   await page.click('#nav-play');
-  // The teams are in the Match Setup tab (section 3), showing as it opens; Variants starts as a row.
-  await page.waitForSelector('#arcade-team-cards', { state: 'attached', timeout: T(30000) });
-  await sheetUp();
-  const closed = await page.evaluate(() => ({ rows: [...document.querySelectorAll('#match-setup .fold-row.open')].length, tab: document.querySelector('#setup-tabs .setup-tab.on')?.dataset.tab, teams: !!document.getElementById('arcade-team-cards')?.offsetParent }));
-  check(closed.rows === 0 && closed.tab === 'match' && closed.teams, `a small window starts on the Match Setup tab, the teams in it, Variants closed (${JSON.stringify(closed)})`);
-  // Uneven teams: Even teams off first (on, every team changes alike).
-  await page.evaluate(() => document.getElementById('arcade-even').click());
-  const setSize = (i, v) =>
-    page.evaluate(([i, v]) => {
+  // A window this narrow is one page that scrolls: the map, the maps, the setup on its first tab with how many teams of how
+  // many; the teams' cards and the variants behind More, a line under it.
+  await page.waitForSelector('#arcade-team-count', { state: 'attached', timeout: T(30000) });
+  const closed = await page.evaluate(() => ({ more: document.getElementById('setup-more')?.open, tab: document.querySelector('#setup-tabs .on')?.dataset.tab, teams: !!document.getElementById('arcade-team-count')?.offsetParent }));
+  check(closed.more === false && closed.tab === 'match' && closed.teams, `a small window starts on the Match Setup tab, the teams in it, More closed (${JSON.stringify(closed)})`);
+  // Uneven teams: Even teams off first (on, every team changes alike); your team's card opens with it.
+  await page.evaluate(() => document.getElementById('arcade-even-off').click());
+  const uneven = await page.waitForFunction(() => document.getElementById('setup-more')?.open && !!document.querySelector('#arcade-team-edit [id^="arcade-team-size-"]')?.checkVisibility(), null, { timeout: T(5000) }).then(() => true, () => false);
+  check(uneven, 'Even teams off opens More, with a team\'s card and its own size');
+  const setSize = async (i, v) => {
+    await setupTeam(page, i);
+    await page.evaluate(([i, v]) => {
       const input = document.getElementById(`arcade-team-size-${i}`);
       input.value = String(v);
       input.dispatchEvent(new Event('change'));
     }, [i, v]);
+  };
   await page.evaluate(() => document.getElementById('arcade-team-count-plus').click());
   await setSize(0, 2);
   await setSize(1, 3);
   await setSize(2, 5);
-  await page.evaluate(() => document.querySelector('#arcade-team-cards .team-join[data-team="2"]').click());
-  const total = () => page.evaluate(() => document.getElementById('arcade-team-total')?.textContent ?? '');
+  await setupTeam(page, 2);
+  await page.evaluate(() => document.getElementById('arcade-team-join-2').click());
+  // (On the big picture.)
+  const total = () => page.evaluate(() => document.getElementById('setup-size')?.textContent ?? '');
   const made = await total();
-  const mine = await page.evaluate(() => document.querySelector('#arcade-team-cards .team-card.mine')?.dataset.team);
-  check(made.startsWith('2v3v5') && mine === '2', `the team editor makes an uneven 2v3v5 with you on the third team (${made}, you on ${mine})`);
-  const fits = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth, start: (() => { const r = document.getElementById('arcade-start').getBoundingClientRect(); return r.bottom <= innerHeight && r.right <= innerWidth && r.height > 0; })() }));
+  const mine = (await setupSides(page)).findIndex((t) => t.you);
+  check(made === '2v3v5' && mine === 2, `the team editor makes an uneven 2v3v5 with you on the third team (${made}, you on ${mine})`);
+  const fits = { ...(await page.evaluate(() => ({ sw: Math.max(document.documentElement.scrollWidth, document.querySelector('.screen.play').scrollWidth), iw: innerWidth }))), start: await until(() => setupStartInView(page), T(5000)) };
   check(fits.sw <= fits.iw && fits.start, `match setup fits 640 × 360 without sideways scrolling, Start in view (${JSON.stringify(fits)})`);
   // Save it by name, change the setup, reload: the changed one is remembered; the saved one loads back.
   // Saved setups live in one place: the Presets tab (P2).
   await setupTab(page, 'presets');
+  await page.evaluate(() => document.getElementById('setup-keep').click());
   await page.fill('#setup-save-name', 'Three way');
   await page.evaluate(() => document.getElementById('setup-save').click());
-  await page.evaluate(() => document.querySelector('#setup-sizes [data-preset="1v1"]').click());
+  // (The smallest of the sizes in one press.)
+  const small = await page.evaluate(() => {
+    const b = document.querySelector('#setup-sizes .size-chip');
+    b.click();
+    return b.textContent;
+  });
   const changed = await total();
   await page.reload();
   await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
   await page.click('#nav-play');
-  await page.waitForSelector('#arcade-team-cards', { state: 'attached', timeout: T(30000) });
-  await sheetUp();
+  await page.waitForSelector('#arcade-team-count', { state: 'attached', timeout: T(30000) });
   const remembered = await total();
-  check(changed.startsWith('1v1') && remembered.startsWith('1v1'), `the last setup is remembered across a reload (${changed} → ${remembered})`);
+  check(/^\dv\d$/.test(small) && changed === small && remembered === small, `the last setup is remembered across a reload (${changed} → ${remembered})`);
   await setupTab(page, 'presets');
-  const names = await page.evaluate(() => [...document.querySelectorAll('#setup-saved-items .saved-item')].map((o) => o.dataset.name));
-  await page.evaluate(() => document.querySelector('#setup-saved-items .saved-item[data-name="Three way"] .saved-load').click());
-  await page.waitForFunction(() => document.getElementById('arcade-team-total')?.textContent.startsWith('2v3v5'), null, { timeout: T(5000) }).catch(() => {});
+  const names = await page.evaluate(() => [...document.querySelectorAll('#setup-saved-items .d-save')].map((o) => o.dataset.name));
+  await page.evaluate(() => document.querySelector('#setup-saved-items .d-save[data-name="Three way"] button[title^="Load"]').click());
+  await page.waitForFunction(() => document.getElementById('setup-size')?.textContent === '2v3v5', null, { timeout: T(5000) }).catch(() => {});
   const loaded = await total();
-  check(names.includes('Three way') && loaded.startsWith('2v3v5'), `the saved setup reloads by name (${names.join(', ')}: ${loaded})`);
+  check(names.includes('Three way') && loaded === '2v3v5', `the saved setup reloads by name (${names.join(', ')}: ${loaded})`);
   await page.click('#arcade-start');
   await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0, null, { timeout: T(60000) });
   await simWait(page, (m) => !!m.teams, null, T(60000));
@@ -16655,15 +16764,17 @@ async function weaponsetsFlow(browser) {
     });
     await p.waitForSelector('#arcade-weapons', { state: 'visible', timeout: T(5000) });
   };
-  const setupState = (p) =>
-    p.evaluate(() => ({
+  // (The set in play stands among the facts behind the picture's "i".)
+  const setupState = async (p) => ({
+    ...(await p.evaluate(() => ({
       options: [...document.querySelectorAll('#arcade-weapons [data-value]')].map((o) => o.dataset.value),
       first: document.querySelector('#arcade-weapons [data-value]')?.textContent,
       value: document.querySelector('#arcade-weapons .on')?.dataset.value,
-      fact: document.getElementById('setup-weapons-fact')?.textContent ?? null,
       chips: document.getElementById('setup-rule-chips')?.textContent ?? '',
       saved: JSON.parse(localStorage.getItem('cs.arcade') ?? '{}').weaponSet ?? null,
-    }));
+    }))),
+    fact: (await setupFacts(p)).weapons,
+  });
   const started = (p) => p.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(60000) });
   /** What you carry now, and the random gun this life rolls (Chaos, Mixed bag). */
   const myKit = (p) => sim(p, (m, me, a, mod) => ({ set: m.weaponSet?.id, life: me.spawns, weapons: [...me.weapons.values()].map((w) => w.def.id), held: me.weapons.get(me.current)?.def.id, grenade: me.throwable?.kind, rolled: mod.randomGunFor(m.weaponSet, m.seed, me.slot, me.spawns) }));
@@ -16694,8 +16805,8 @@ async function weaponsetsFlow(browser) {
     if (d && !d.open) d.querySelector('summary').click();
   });
   await page.waitForSelector('#arcade-ammo', { state: 'visible', timeout: T(10000) }).catch(() => {});
-  const combatRows = await page.evaluate(() => ({ rows: ['headshots', 'ammo', 'reloads', 'walls', 'damage', 'health'].filter((k) => document.getElementById(`arcade-${k}`)).length, ammo: document.querySelector('#arcade-ammo .on')?.dataset.value, damage: document.querySelector('#arcade-damage .on')?.dataset.value, reloads: document.getElementById('arcade-reloads')?.checked }));
-  check(combatRows.rows === 6 && combatRows.ammo === 'normal' && combatRows.damage === '1' && combatRows.reloads === true, `Match setup → Rules → Combat rules shows its six rows at the map's own (standard) (${JSON.stringify(combatRows)})`);
+  const combatRows = await page.evaluate(() => ({ rows: ['headshots', 'ammo', 'reloads', 'walls', 'damage', 'health'].filter((k) => document.getElementById(`arcade-${k}`)).length, ammo: document.querySelector('#arcade-ammo .on')?.dataset.value, damage: document.querySelector('#arcade-damage .on')?.dataset.value, reloads: document.querySelector('#arcade-reloads .on')?.dataset.value }));
+  check(combatRows.rows === 6 && combatRows.ammo === 'normal' && combatRows.damage === '1' && combatRows.reloads === 'on', `Match setup → Rules → Combat rules shows its six rows at the map's own (standard) (${JSON.stringify(combatRows)})`);
   if (shots) {
     await page.evaluate(() => document.getElementById('setup-combat')?.scrollIntoView({ block: 'center' }));
     await page.screenshot({ path: `${shots}/combat-rules-setup.png` });
@@ -16742,7 +16853,7 @@ async function weaponsetsFlow(browser) {
   page2.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
   await openWeapons(page2);
   await page2.click('#arcade-weapons [data-value="chaos"]');
-  await page2.waitForFunction(() => document.getElementById('setup-weapons-fact')?.textContent === 'Chaos weapons', null, { timeout: T(5000) }).catch(() => {});
+  await until(async () => (await setupFacts(page2)).weapons === 'Chaos weapons', T(5000));
   const picked = await setupState(page2);
   check(picked.saved === 'chaos' && picked.value === 'chaos' && picked.fact === 'Chaos weapons' && /Chaos weapons/.test(picked.chips), `picking Chaos saves it with the setup, and the setup says so (${JSON.stringify(picked)})`);
   if (shots) {
@@ -16926,6 +17037,7 @@ async function matchDefaultsChecks(browser) {
   check(later === 'hard', `past a new player's first matches, the map's Hard bots (${later})`);
   // The setup panel shows them, and the player can still change a name.
   await setupTab(page, 'match');
+  await setupTeam(page, 0);
   await page.waitForFunction((n) => document.getElementById('arcade-team-name-0')?.value === n, d.teamNames[0], { timeout: T(15000) });
   await page.evaluate(() => document.getElementById('arcade-team-cards')?.scrollIntoView({ block: 'center' }));
   await page.screenshot({ path: `${ARTIFACTS}/map-match-defaults-custom-match.png`, timeout: T(30000) }).catch(() => {});
@@ -17057,21 +17169,17 @@ async function rouletteFlow(browser) {
   await page.goto(`${CLIENT}/?test=1&god=1`);
   await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
   await page.evaluate(() => document.getElementById('nav-play').click());
-  await page.waitForSelector('#arcade-mode-roulette', { timeout: T(30000) });
-  await page.evaluate(() => document.getElementById('arcade-mode-roulette').click());
-  // Variants is one row until opened (its summary says what's on); opened, its chips.
-  await openSetupRow(page, 'setup-variants-row');
+  await setupMode(page, 'roulette');
   await page.waitForSelector('#setup-variant-signature', { timeout: T(10000) });
   const chips = () =>
     page.evaluate(() => ({
       mode: JSON.parse(localStorage.getItem('cs.arcade') ?? '{}').mode,
-      pressed: document.getElementById('arcade-mode-roulette')?.getAttribute('aria-pressed') ?? document.getElementById('arcade-mode-roulette')?.classList.contains('on'),
-      all: [...document.querySelectorAll('#setup-variants .variant-chip')].map((b) => b.dataset.variant),
-      on: [...document.querySelectorAll('#setup-variants .variant-chip.on')].map((b) => b.dataset.variant),
-      line: document.querySelector('.mode-line')?.textContent ?? '',
+      row: document.querySelector('#change-mode b')?.textContent,
+      all: [...document.querySelectorAll('#setup-variants [data-variant]')].map((b) => b.dataset.variant),
+      on: [...document.querySelectorAll('#setup-variants [data-variant].on')].map((b) => b.dataset.variant),
     }));
   const offered = await chips();
-  check(offered.all.join() === 'lunar,signature,jackpots,streakpick,rerolls,swap,variety,rlteams' && offered.on.join() === 'signature,jackpots,streakpick', `Match Setup offers Roulette with its chips: the standard features on, the variants off (${JSON.stringify(offered)})`);
+  check(offered.mode === 'core.roulette' && offered.row === 'Roulette' && offered.all.join() === 'lunar,signature,jackpots,streakpick,rerolls,swap,variety,rlteams' && offered.on.join() === 'signature,jackpots,streakpick', `Match Setup offers Roulette with its chips: the standard features on, the variants off (${JSON.stringify(offered)})`);
   // A standard feature switches off and on again; a variant on and off.
   await page.evaluate(() => document.getElementById('setup-variant-signature').click());
   await page.evaluate(() => document.getElementById('setup-variant-swap').click());
@@ -17082,7 +17190,7 @@ async function rouletteFlow(browser) {
   check(switched.on.join() === 'jackpots,streakpick,swap' && back.on.join() === 'signature,jackpots,streakpick', `its chips switch (off a standard one, on a variant: ${switched.on.join()}; back: ${back.on.join()})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/roulette-setup.png`, timeout: T(60000) }).catch(() => {});
   // The party preset: Lunar Roulette plays the mode, Lunar on.
-  await page.evaluate(() => document.getElementById('arcade-mode-deathmatch').click());
+  await setupMode(page, 'deathmatch');
   await setupTab(page, 'presets');
   await page.evaluate(() => document.getElementById('setup-party-lunar_roulette').click());
   await setupTab(page, 'match');
@@ -17205,40 +17313,42 @@ async function breakthroughFlow(browser) {
   await page.goto(`${CLIENT}/?test=1&god=1`);
   await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
   await page.evaluate(() => document.getElementById('nav-play').click());
-  await page.waitForSelector('#arcade-map', { state: 'attached', timeout: T(30000) });
-  const hidden = await page.evaluate(() => [...document.getElementById('arcade-map').options].some((o) => o.value === 'test_breakthrough'));
+  await page.waitForFunction(() => document.querySelectorAll('#map-cards .map-card').length > 20, null, { timeout: T(30000) });
+  const hidden = await page.evaluate(() => !!document.querySelector('#map-cards [data-map="test_breakthrough"]'));
   check(!hidden, 'Match Setup does not list the Breakthrough Range (a test map)');
   await page.goto(`${CLIENT}/?test=1&god=1&testmap=test_breakthrough`);
   await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
   await page.evaluate(() => document.getElementById('nav-play').click());
-  await page.waitForSelector('#arcade-map', { state: 'attached', timeout: T(30000) });
-  // A mode the map was not built for is not shown at all (owner, 2026-11-11): no Breakthrough tile on a map without
-  // sectors, and no line listing what it can't play. (The mode tiles show once the map has loaded behind the panel.)
-  await page.waitForSelector('#arcade-mode-tdm, #arcade-mode-deathmatch', { timeout: T(30000) }).catch(() => {});
-  const shown = await page.evaluate(() => ({ tiles: [...document.querySelectorAll('[id^="arcade-mode-"]')].map((b) => b.id.replace('arcade-mode-', '')), off: document.querySelectorAll('.mode-off, .mode-tag-off').length, text: /not on this map/i.test(document.getElementById('setup-essentials')?.textContent ?? '') }));
-  check(shown.tiles.length > 0 && !shown.tiles.includes('breakthrough') && shown.off === 0 && !shown.text, `Match Setup shows only the modes the map plays: no Breakthrough on a map without sectors, nothing listed as unavailable (${JSON.stringify(shown)})`);
-  // With ?testmap= the Range joins Match Setup's map list, by its name.
-  const listed = await page.evaluate(() => [...document.getElementById('arcade-map').options].find((o) => o.value === 'test_breakthrough')?.textContent ?? null);
-  check(/Breakthrough Range/.test(listed ?? ''), `with ?testmap= Match Setup lists the Breakthrough Range (${listed})`);
-  // The map with sectors: Breakthrough is offered, its own settings in "what wins".
-  // (The setup's map list: picked as its select does, the map browser being the way a player picks.)
-  await page.evaluate(() => {
-    const select = document.getElementById('arcade-map');
-    select.value = 'test_breakthrough';
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-  await page.waitForSelector('#arcade-mode-breakthrough', { timeout: T(10000) });
+  await page.waitForSelector('#change-mode', { state: 'attached', timeout: T(30000) });
+  // Change mode shows every mode (docs/design/MENU_REDESIGN.md, the owner's picture); one the map was not built for says so
+  // before it is taken, and where the match would go: Breakthrough on a map without sectors. Back leaves all as it was.
+  await page.evaluate(() => document.getElementById('change-mode').click());
+  await page.waitForSelector('#mode-browser[open]', { timeout: T(15000) });
   await page.evaluate(() => document.getElementById('arcade-mode-breakthrough').click());
+  const shown = await page.evaluate(() => ({ tiles: document.querySelectorAll('#arcade-modes [data-mode]').length, map: window.__front.setup.map, words: document.getElementById('mode-words').textContent, take: document.getElementById('mode-take').getAttribute('aria-label') }));
+  await page.evaluate(() => document.getElementById('modes-back').click());
+  await page.waitForFunction(() => !document.getElementById('mode-browser'), null, { timeout: T(5000) });
+  const left = await page.evaluate(() => ({ mode: window.__front.setup.mode, map: window.__front.setup.map }));
+  check(shown.tiles === 13 && / doesn’t play it\. The match moves to Iron Coast/.test(shown.words) && shown.take === 'Match setup with Breakthrough on Iron Coast' && left.map === shown.map && left.mode === 'core.tdm', `Change mode says when the map can't play a mode, and which map the match would move to: Breakthrough on a map without sectors (${JSON.stringify({ shown, left })})`);
+  // With ?testmap= the Range joins Match Setup's map list, by its name.
+  const listed = await page.evaluate(() => document.querySelector('#map-cards [data-map="test_breakthrough"] b')?.textContent ?? null);
+  check(/Breakthrough Range/.test(listed ?? ''), `with ?testmap= Match Setup lists the Breakthrough Range (${listed})`);
+  // The map with sectors: Breakthrough is its mode, its own settings in "what wins".
+  await page.evaluate(() => document.querySelector('#map-cards [data-map="test_breakthrough"]').click());
+  await page.waitForFunction(() => window.__front.setup.map === 'test_breakthrough' && !!document.getElementById('change-mode'), null, { timeout: T(30000) });
+  if ((await page.evaluate(() => window.__front.setup.mode)) !== 'core.breakthrough') await setupMode(page, 'breakthrough');
   await page.waitForSelector('#arcade-bt-swap', { timeout: T(10000) });
-  const setup = await page.evaluate(() => ({
-    on: document.getElementById('arcade-mode-breakthrough')?.getAttribute('aria-pressed'),
-    fields: [...document.querySelectorAll('#setup-win .field-label')].map((l) => l.firstChild?.textContent),
-    pool: Number(document.getElementById('arcade-score')?.value),
-    minutes: document.getElementById('arcade-minutes')?.textContent,
-    swap: document.querySelector('#arcade-bt-swap .tab.on')?.textContent,
-    length: document.querySelector('#setup-summary .fact-time')?.textContent,
-  }));
-  check(setup.on === 'true' && setup.fields.join() === 'Reinforcements,Sector time,Second round' && setup.pool > 0 && /^\d+ min$/.test(setup.minutes ?? '') && setup.swap === 'One round', `Match Setup offers Breakthrough on a map with sectors, with reinforcements, sector time and a second round (${JSON.stringify(setup)})`);
+  const setup = {
+    ...(await page.evaluate(() => ({
+      row: document.querySelector('#change-mode b')?.textContent,
+      fields: ['arcade-score', 'arcade-minutes', 'arcade-bt-swap'].map((id) => document.getElementById(id)?.closest('.d-row')?.querySelector('.d-label')?.textContent),
+      pool: Number(document.getElementById('arcade-score')?.value),
+      minutes: document.getElementById('arcade-minutes')?.textContent,
+      swap: document.querySelector('#arcade-bt-swap .on')?.textContent,
+    }))),
+    length: (await setupFacts(page)).time,
+  };
+  check(setup.row === 'Breakthrough' && setup.fields.join() === 'Reinforcements,Sector time,Second round' && setup.pool > 0 && /^up to \d+ min$/.test(setup.length ?? '') && /^\d+ min$/.test(setup.minutes ?? '') && setup.swap === 'One round', `Match Setup offers Breakthrough on a map with sectors, with reinforcements, sector time and a second round (${JSON.stringify(setup)})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/breakthrough-setup.png`, timeout: T(60000) }).catch(() => {});
   await page.evaluate(() => document.getElementById('arcade-start').click());
   await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown' && window.__match && window.__cs.mode?.state?.bt, null, { timeout: T(90000) });
@@ -20161,7 +20271,7 @@ async function fireteamsCtfChecks(browser) {
   await page.goto(`${CLIENT}/?test=1&god=1`);
   await page.click('#nav-play');
   await page.waitForSelector('#arcade-start', { timeout: T(30000) });
-  const setup = await page.evaluate(() => ({ on: document.getElementById('setup-variant-fireteams')?.getAttribute('aria-pressed'), size: document.querySelector('#arcade-squad-size .tab.on')?.textContent ?? null }));
+  const setup = await page.evaluate(() => ({ on: document.getElementById('setup-variant-fireteams')?.getAttribute('aria-pressed'), size: document.querySelector('#arcade-squad-size .on')?.textContent ?? null }));
   check(setup.on === 'true' && setup.size === '4', `Match setup: CTF with Fireteams, squads of 4 (${JSON.stringify(setup)})`);
   await page.click('#arcade-start');
   await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(90000) });
@@ -20234,7 +20344,7 @@ async function fireteamsFlow(browser) {
   await page.click('#setup-party-fireteams');
   const setup = await page.waitForFunction(() => {
     const on = document.getElementById('setup-variant-fireteams')?.getAttribute('aria-pressed');
-    const size = document.querySelector('#arcade-squad-size .tab.on')?.textContent;
+    const size = document.querySelector('#arcade-squad-size .on')?.textContent;
     const chip = document.getElementById('setup-party-fireteams')?.getAttribute('aria-pressed');
     return on === 'true' && size ? { on, size, chip, spears: document.getElementById('setup-variant-spears')?.getAttribute('aria-pressed') ?? null, mode: JSON.parse(localStorage.getItem('cs.arcade')).mode } : null;
   }, null, { timeout: T(10000) }).then((h) => h.jsonValue(), () => null);
@@ -20553,33 +20663,37 @@ async function storyFlow(browser) {
   await page.keyboard.press('Escape');
   await page.click('#nav-play');
   await page.waitForSelector('#map-cards');
-  const locked = await page.$$eval('.map-card.locked', (cs) => cs.map((c) => c.querySelector('.meta-text b')?.textContent));
-  await page.evaluate(() => (window.__front.pickMap('vinefall_sanctum'), window.__front.start()));
-  const refused = await page.waitForFunction(() => /Win Vinefall Sanctum in Story/.test(document.getElementById('menu-status').textContent), null, { timeout: T(10000) }).then(() => true, () => false);
+  const locked = await page.$$eval('.map-card.locked', (cs) => cs.map((c) => c.querySelector('b')?.textContent));
+  // (Its tile, then Start Match: why not stands by the button that would start it.)
+  await page.evaluate(() => document.querySelector('#map-cards .map-card[data-map="vinefall_sanctum"]').click());
+  await page.waitForFunction(() => document.getElementById('setup-map-name')?.textContent === 'Vinefall Sanctum' && !document.querySelector('#match-setup.d-wait'), null, { timeout: T(20000) }).catch(() => {});
+  await page.evaluate(() => document.getElementById('arcade-start').click());
+  const refused = await page.waitForFunction(() => /Win Vinefall Sanctum in Story/.test(document.getElementById('arcade-refused')?.textContent ?? ''), null, { timeout: T(10000) }).then(() => true, () => false);
   const stillMenu = await page.evaluate(() => !document.getElementById('menu').hidden && !window.__cs);
   check(refused && stillMenu && locked.length >= 5 && !locked.includes('Cradle of Idols'), `Match Setup dims the Story maps not won and won't host one (${JSON.stringify({ refused, stillMenu, locked })})`);
-  // Match Setup's Story tab: a row per sector from the data: Cradle of Idols won, Vinefall Sanctum next in Story (still
+  // The Story collection (in the Filter window): a row per sector from the data: Cradle of Idols won, Vinefall Sanctum next in Story (still
   // locked for hosting until won), Step Temple locked; the other sectors' first maps open; an Unknown tile each.
-  await page.click('#map-coll-now');
+  await page.click('#map-filter');
   await page.click('#map-kind-story');
+  await page.click('#mf-done');
   await page.waitForSelector('#setup-sector-jade_empire .map-card');
   const rows = await page.evaluate(() =>
     [...document.querySelectorAll('#map-cards .sector-row')].map((r) => ({
       id: r.id.replace('setup-sector-', ''),
-      maps: [...r.querySelectorAll('.map-card')].map((c) => `${c.dataset.map}:${c.classList.contains('locked') ? 'locked' : 'open'}:${c.querySelector('.card-note')?.textContent ?? ''}`),
+      maps: [...r.querySelectorAll('.map-card')].map((c) => `${c.dataset.map}:${c.classList.contains('locked') ? 'locked' : 'open'}:${(c.querySelector('.d-badge') ?? c.querySelector('.lock-hint'))?.textContent ?? ''}`),
       unknown: r.querySelectorAll('.sector-tile.unknown').length,
       status: r.querySelector('.sector-status')?.textContent,
     })),
   );
-  if (process.env.E2E_SHOTS) await page.waitForFunction(() => [...document.querySelectorAll('#map-cards .sector-row .map-card .map-thumb.pic img')].every((i) => i.complete && i.naturalWidth > 0), null, { timeout: T(20000) }).catch(() => {});
+  if (process.env.E2E_SHOTS) await page.waitForFunction(() => [...document.querySelectorAll('#map-cards .sector-row .map-card > img')].every((i) => i.complete && i.naturalWidth > 0), null, { timeout: T(20000) }).catch(() => {});
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/setup-story.png`, timeout: T(60000) }).catch(() => {});
   const jade = rows.find((r) => r.id === 'jade_empire');
   check(
     rows.map((r) => r.id).join() === 'jade_empire,lockdown,neon_tomorrow' &&
-      jade?.maps.join() === 'jungle_steps:open:Won ✓,vinefall_sanctum:locked:Next in Story,step_temple:locked:Locked: Story' &&
+      jade?.maps.join() === 'jungle_steps:open:Won ✓,vinefall_sanctum:locked:Next in Story,step_temple:locked:Win it in Story' &&
       /In Progress/.test(jade.status) &&
       rows.every((r) => r.unknown === 1 && (r.id === 'jade_empire' || /:open:$/.test(r.maps[0] ?? ''))),
-    `Match Setup's Story tab: a row per sector, its maps (the first open, the next dimmed until won in Story), an Unknown tile (${JSON.stringify(rows)})`,
+    `Match Setup's Story collection: a row per sector, its maps (the first open, the next dimmed until won in Story), an Unknown tile (${JSON.stringify(rows)})`,
   );
   // A locked map's card still picks it (joining is never refused); Start won't host it.
   await page.click('#setup-sector-jade_empire .map-card[data-map="step_temple"]');
@@ -20743,8 +20857,8 @@ async function newplayerFlow(browser) {
   // picks a skill: Easy now, a change to the setup doesn't make it stick, and it is Normal after the third match.
   const customSkill = async () => {
     await page.click('#nav-play');
-    await page.waitForSelector('#arcade-skill .tab.on', { state: 'attached', timeout: T(20000) });
-    const skill = await page.evaluate(() => ({ skill: document.querySelector('#arcade-skill .tab.on')?.dataset.value, saved: JSON.parse(localStorage.getItem('cs.arcade') ?? 'null')?.skill ?? null, follows: localStorage.getItem('tiletrigger.botSkillFollows') }));
+    await page.waitForSelector('#arcade-skill .on', { state: 'attached', timeout: T(20000) });
+    const skill = await page.evaluate(() => ({ skill: document.querySelector('#arcade-skill .on')?.dataset.value, saved: JSON.parse(localStorage.getItem('cs.arcade') ?? 'null')?.skill ?? null, follows: localStorage.getItem('tiletrigger.botSkillFollows') }));
     return skill;
   };
   const customNew = await customSkill();
@@ -28261,7 +28375,7 @@ async function padsetupFlow(browser) {
   const fav = await page.evaluate(() => document.activeElement.closest('.map-card')?.querySelector('.card-fav')?.getAttribute('aria-pressed'));
   check(chosen === held.map && fav === 'true', `A picks the focused map and Y stars it (${chosen}, star ${fav})`);
   // RB / LB step the collections (All · Story · Arenas · …); RT the settings' tabs.
-  const coll = () => page.evaluate(() => document.querySelector('#map-kinds .map-kind.on')?.dataset.kind);
+  const coll = () => page.evaluate(() => window.__front.browse.kind);
   await press(B.rb);
   const cat1 = await coll();
   await press(B.rb);
@@ -28270,7 +28384,7 @@ async function padsetupFlow(browser) {
   await press(B.lb);
   const cat0 = await coll();
   await press(B.rt);
-  const tab = await page.evaluate(() => document.querySelector('#setup-tabs .setup-tab.on')?.dataset.tab);
+  const tab = await page.evaluate(() => document.querySelector('#setup-tabs .on')?.dataset.tab);
   await press(B.lt);
   check(cat1 === 'story' && cat2 === 'arenas' && cat0 === 'custom' && tab === 'bots', `RB / LB step the collections (${cat1}, ${cat2}, back to ${cat0}) and RT the settings' tabs (${tab})`);
   // Right off the grid's edge into the settings; a stepper takes left and right; left off the settings back to the grid.
@@ -28297,9 +28411,9 @@ async function padsetupFlow(browser) {
   await page.evaluate(() => (window.__pad.axes[3] = 0));
   const sc1 = await page.evaluate(() => document.getElementById('map-cards').scrollTop);
   check(sc1 > sc0 + 100, `the right stick scrolls the map grid (${sc0} → ${sc1})`);
-  // The hints show the controller's glyphs.
-  const hints = await page.evaluate(() => [...document.querySelectorAll('.hintbar .hint-btn')].filter((h) => h.offsetParent).map((h) => [...h.querySelectorAll('kbd')].filter((k) => k.offsetParent).map((k) => k.textContent).join('/') + ' ' + h.querySelector('span:last-child')?.textContent));
-  check(['A Select', 'Y Favourite', 'LB/RB Category', '☰ Start'].every((h) => hints.includes(h)) && hints.some((h) => /^B Back$/.test(h)), `the hints show the controller's glyphs (${hints.join(' · ')})`);
+  // The footer's hints show the controller's buttons.
+  const hints = await page.evaluate(() => [...document.querySelectorAll('.d-footer .d-keys > span')].map((h) => [...h.querySelectorAll('kbd')].filter((k) => k.offsetParent).map((k) => k.textContent).join('/') + ' ' + h.lastChild.textContent));
+  check(hints.join() === '✛ Navigate,A Choose,B Home', `the hints show the controller's buttons (${hints.join(' · ')})`);
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/padsetup.png` });
   // Menu starts the match from anywhere.
   await press(B.start);
@@ -28338,8 +28452,9 @@ async function againCustomPart(browser) {
   await page.goto(`${CLIENT}/?test=1&name=Tester`);
   await page.waitForSelector('#nav-play', { timeout: T(60000) });
   await page.click('#nav-play');
-  const total = () => page.evaluate(() => document.getElementById('arcade-team-total')?.textContent ?? '');
-  await page.waitForFunction(() => document.getElementById('arcade-team-total')?.textContent.startsWith('3v3'), null, { timeout: T(30000) }).catch(() => {});
+  // (On the big picture.)
+  const total = () => page.evaluate(() => document.getElementById('setup-size')?.textContent ?? '');
+  await page.waitForFunction(() => document.getElementById('setup-size')?.textContent === '3v3', null, { timeout: T(30000) }).catch(() => {});
   const before = await total();
   // Custom match's Split screen: the couch screen, then back to Custom match with the setup as it was.
   await page.click('#setup-split');
@@ -28365,7 +28480,7 @@ async function againCustomPart(browser) {
   await page.evaluate(() => (window.__guest.buttons[0].pressed = false));
   await page.click('#couch-go');
   const changed = { back: await page.waitForSelector('#setup-couch-line', { timeout: T(10000) }).then(() => true, () => false), total: await total() };
-  check(before.startsWith('3v3') && split.back && /^2 players on this screen/.test(split.line) && split.total === before && !split.picker && changed.back && changed.total === before, `Custom match's Split screen and its Change come back to Custom match, the 3v3 setup kept (${JSON.stringify({ before, split, changed })})`);
+  check(before === '3v3' && split.back && /^2 players on this screen/.test(split.line) && split.total === before && !split.picker && changed.back && changed.total === before, `Custom match's Split screen and its Change come back to Custom match, the 3v3 setup kept (${JSON.stringify({ before, split, changed })})`);
   // Started: Again remembers the whole setup.
   await page.click('#arcade-start');
   const started = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing', null, { timeout: T(120000) }).then(() => true, () => false);
@@ -29403,11 +29518,11 @@ async function unlocksFlow(browser) {
   /** Pantry Raid's card in Match Setup (found by search): locked or not, and what its padlock says. */
   const mapCard = async () => {
     await page.click('#nav-play');
-    await page.waitForSelector('#map-search', { timeout: T(20000) });
+    await page.click('#map-find');
     await page.fill('#map-search', 'Pantry');
     const card = await page.waitForFunction(() => {
       const c = document.querySelector('#map-cards .map-card[data-map="pantry_raid"]');
-      return c ? { locked: c.classList.contains('locked'), badge: c.querySelector('.lock-badge')?.textContent ?? '', title: c.title } : null;
+      return c ? { locked: c.classList.contains('locked'), badge: c.querySelector('.lock-hint')?.textContent ?? '', title: c.title } : null;
     }, null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => null);
     return card;
   };
@@ -29532,6 +29647,24 @@ async function unlocksFlow(browser) {
   check(phone.inTile && !phone.scroll, `phone 844×390: a locked character's padlock and hint stay inside its tile (${JSON.stringify(phone)})`);
   if (pics) await page.screenshot({ path: `${pics}/unlocks-character-phone.png` });
   await context.close();
+  // On a phone upright and a tablet, what a locked character asks for (the longest thing Choose says) stays in the panel.
+  const touch = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const hand = await touch.newPage();
+  livePages.add(hand);
+  hand.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  await hand.goto(`${CLIENT}/?test=1&unlocks=1`);
+  await hand.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
+  await hand.tap('#nav-characters');
+  await hand.waitForFunction(() => document.querySelectorAll('.char-grid .char-tile[data-look]').length > 6 && document.getElementById('char-choose'), null, { timeout: T(30000) });
+  const handBad = [];
+  for (const [width, height] of [[390, 844], [768, 1024], [1024, 768]]) {
+    await hand.setViewportSize({ width, height });
+    await hand.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const c = await hand.evaluate(chooseMissed);
+    if (c.looks === 0 || c.missed.length) handBad.push(`${width}x${height}: ${c.missed.length} of ${c.looks}, ${c.missed.slice(0, 3).join(', ')}`);
+  }
+  check(handBad.length === 0, `phone and tablet: every locked character's Choose stays in the panel, clear of the turning strip (${handBad.join('; ') || 'all'})`);
+  await touch.close();
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
 }
 
@@ -29813,8 +29946,11 @@ async function hordeFlow(browser) {
     await page.goto(`${CLIENT}/?test=1&name=Tester`);
     await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
     await page.evaluate(() => document.getElementById('nav-play').click());
-    await page.waitForSelector('#arcade-mode-tdm', { timeout: T(30000) });
+    // (Every mode there is stands in Change mode.)
+    await page.click('#change-mode');
+    await page.waitForSelector('#mode-browser[open] #arcade-mode-tdm', { timeout: T(30000) });
     const setup = await page.evaluate(() => ({ mode: window.__front.setup?.mode, map: window.__front.setup?.map, chips: [...document.querySelectorAll('#arcade-modes [data-mode]')].map((b) => b.dataset.mode), horde: !!document.getElementById('arcade-mode-horde') }));
+    await page.click('#modes-back');
     check(setup.mode === 'core.tdm' && setup.map === 'sandgate' && !setup.horde && !setup.chips.includes('core.horde') && setup.chips.includes('core.zombies'), `a saved setup asking for Horde opens Match setup on Team Deathmatch, and Horde isn't among the modes (${JSON.stringify(setup)})`);
     await page.click('#map-filter');
     await page.waitForSelector('#map-filter-dialog[open]', { timeout: T(10000) });
@@ -29890,7 +30026,8 @@ async function setupscreensFlow(browser) {
     // next frame: two frames first.)
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
     for (let k = 0; k < 2; k++) await cdp.send('HeapProfiler.collectGarbage');
-    const proto = (await cdp.send('Runtime.evaluate', { expression: 'HTMLDivElement.prototype' })).result.objectId;
+    // (The screen is a div, its setup's panel a section.)
+    const proto = (await cdp.send('Runtime.evaluate', { expression: 'HTMLElement.prototype' })).result.objectId;
     const { objects } = await cdp.send('Runtime.queryObjects', { prototypeObjectId: proto });
     const found = (await cdp.send('Runtime.callFunctionOn', { objectId: objects.objectId, functionDeclaration: 'function () { const o = this.filter((d) => d.__visit && !d.isConnected); const of = (k) => o.filter((d) => d.__visit.constructor.name === k).map((d) => d.__visit.n).sort((a, b) => a - b); return { screens: of("OldSetupScreen"), panels: of("OldSetupPanel") }; }', returnByValue: true })).result.value;
     await cdp.send('Runtime.releaseObject', { objectId: objects.objectId });
@@ -29948,23 +30085,38 @@ async function setupscreensFlow(browser) {
       document.querySelector('.screen.play').__visit = new OldSetupScreen(n);
       document.getElementById('match-setup').__visit = new OldSetupPanel(n);
       const p = window.__front.setupPanel;
-      return { cards: document.querySelectorAll('.screen.play .map-card').length, setup: !!document.querySelector('#match-setup .setup-body'), back: !!document.getElementById('hint-back'), pad: [...document.querySelectorAll('#menu .hint-pad')].map((h) => h.id).join(), live: !!p && p.isConnected && p === document.getElementById('match-setup') };
+      return { cards: document.querySelectorAll('.screen.play .map-card').length, setup: !!document.querySelector('#match-setup .setup-body'), back: !!document.getElementById('screen-back'), pad: [...document.querySelectorAll('.d-footer .g-pad')].map((h) => h.textContent).join(), live: !!p && p.isConnected && p === document.getElementById('match-setup') };
     }, ++n);
   };
   const home = async () => {
     await page.keyboard.press('Escape');
     await page.waitForSelector('#nav-go', { timeout: T(10000) }).then((h) => h.dispose());
   };
+  /** What stands over the page on a visit: Change mode, the map's sheet, the filters; each opened and closed. (Pressed in the page: see below.) */
+  const windows = async () => {
+    const seen = [];
+    for (const [open, id] of [['change-mode', 'mode-browser'], ['setup-about', 'map-about'], ['map-filter', 'map-filter-dialog']]) {
+      await page.evaluate((x) => document.getElementById(x).click(), open);
+      seen.push(await page.waitForFunction((x) => !!document.getElementById(x)?.open, id, { timeout: T(15000) }).then(() => true, () => false));
+      await page.keyboard.press('Escape');
+      seen.push(await page.waitForFunction((x) => !document.getElementById(x), id, { timeout: T(5000) }).then(() => true, () => false));
+    }
+    return seen.every(Boolean);
+  };
   // (One visit first: what a first visit sets up for the page's whole life, such as html.calm's one listener.)
   const visits = [await enter()];
   await home();
   const atHome = await winListeners();
+  let opened = true;
   for (let i = 0; i < 9; i++) {
     visits.push(await enter());
+    // (Three of the visits open what stands over the page.)
+    if (i % 3 === 0) opened = (await windows()) && opened;
     await home();
   }
   const listeners = await winListeners();
-  const shown = visits.every((v) => v.cards > 0 && v.setup && v.back && v.live && v.pad.includes('hint-select'));
+  const shown = visits.every((v) => v.cards > 0 && v.setup && v.back && v.live && v.pad === '✛,A,B');
+  check(opened, 'Change mode, the map\'s sheet and the filters open over Custom match, and Escape closes each and leaves the page');
   check(shown, `Custom match ten times: each visit shows the maps, the setup (the front end's panel the one in the page), Back and the controller's hints (${JSON.stringify(visits[9])})`);
   check(listeners === atHome, `left with Back ten times, the window's listeners are back to Home's (${atHome} → ${listeners})`);
   // Two match returns from Custom match: Start match, in play, Leave match, back to Home (the first warms the match's
@@ -31610,21 +31762,31 @@ async function communityFlow(browser) {
   const card = await host.waitForFunction(() => [...document.querySelectorAll('#map-cards .map-card')].some((c) => c.title === 'E2E Dune Run'), null, { timeout: T(30000) }).then(() => true, () => false);
   const moved = await host.evaluate(() => ({ index: localStorage.getItem('cs.maps.index'), heading: [...document.querySelectorAll('#map-cards .map-group')].map((h) => h.textContent) }));
   check(card && !early && moved.index === null && moved.heading.includes('Your maps'), `your saved map moves into IndexedDB and is offered under "Your maps" in Match setup, also when the list was drawn first (${JSON.stringify({ ...moved, early })})`);
-  // The hub's Community Picks have their own tab.
-  const picksTab = await host.waitForFunction(() => !!document.querySelector('#map-tabs .map-tab.picks'), null, { timeout: T(15000) }).then(() => true, () => false);
+  // The hub's Community Picks have their own list, in the Filter window (offered once the hub has said which there are).
+  const picksTab = await until(() => host.evaluate(() => {
+    document.getElementById('map-filter').click();
+    const there = !!document.getElementById('map-tab-picks');
+    if (!there) document.getElementById('map-filter-dialog').close();
+    return there;
+  }), T(15000));
   if (picksTab) {
-    await host.evaluate(() => document.querySelector('#map-tabs .map-tab.picks').click());
+    await host.evaluate(() => (document.getElementById('map-tab-picks').click(), document.getElementById('mf-done').click()));
     const shown = await host.evaluate(() => [...document.querySelectorAll('#map-cards .map-card')].map((c) => c.title));
-    check(shown.length === 1 && shown[0] === 'E2E Pick Yard', `the Community Picks tab lists the hub's picks only (${shown.join(', ')})`);
+    const label = await host.evaluate(() => document.querySelector('#map-cards .map-card .d-badge')?.textContent ?? '');
+    check(shown.length === 1 && shown[0] === 'E2E Pick Yard' && label === 'Community map', `the Community Picks list has the hub's picks only, each marked "Community map" (${shown.join(', ')}; ${label})`);
     if (process.env.E2E_SHOTS) {
       // (Once the start-up screen has gone: boot.ts removes it.)
       await host.waitForFunction(() => !document.getElementById('boot'), null, { timeout: T(30000) }).catch(() => {});
       await host.screenshot({ path: `${process.env.E2E_SHOTS}/community-picks-tab.png` });
     }
-    await host.evaluate(() => document.querySelector('#map-tabs .map-tab.picks').click());
-  } else check(false, 'the map list has a Community Picks tab');
+    await host.evaluate(() => {
+      document.getElementById('map-filter').click();
+      document.getElementById('map-tab-picks').click();
+      document.getElementById('mf-done').click();
+    });
+  } else check(false, 'the Filter window has a Community Picks list');
   const allShown = await host.evaluate(() => [...document.querySelectorAll('#map-cards .map-card')].map((c) => c.title));
-  check(!allShown.includes('E2E Pick Yard'), 'All maps leaves the picks to their tab');
+  check(!allShown.includes('E2E Pick Yard'), 'All maps leaves the picks to their list');
   await host.evaluate(() => [...document.querySelectorAll('#map-cards .map-card')].find((c) => c.title === 'E2E Dune Run').click());
   await setupWhere(host, 'arcade-host');
   await host.waitForFunction(() => document.getElementById('arcade-host')?.classList.contains('on'), null, { timeout: T(10000) }).catch(() => {});

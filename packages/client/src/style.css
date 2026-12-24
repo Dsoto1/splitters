@@ -1161,7 +1161,7 @@ html.touch .char-spin .spin-label kbd { display: none; }
 .char-info .tags { display: flex; gap: 6px; }
 .char-info .tags span { font: 700 10px var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; padding: 2px 6px; border-radius: 2px; background: rgba(135, 101, 255, 0.2); color: #c7b8ff; }
 /* A character's variant looks (the chimp's): one button each, the one shown lit; a locked one dimmed. */
-.char-info .char-variants { display: flex; flex-wrap: wrap; gap: 4px; }
+.char-info .char-variants { display: flex; flex-wrap: wrap; gap: 4px; order: 1; grid-column: 1 / -1; } /* (a row of its own at the panel's foot: as a column it pushed Choose under the panel's edge) */
 .char-variant { padding: 3px 7px; font: 600 11px var(--font-display); color: var(--muted); background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 3px; cursor: pointer; }
 .char-variant.on { color: #fff; border-color: #8765ff; background: rgba(135, 101, 255, 0.25); }
 .char-variant.locked { opacity: 0.55; }
@@ -2541,12 +2541,55 @@ body:has(#menu[hidden]) #home-tip, body:has(.menu-footer:not([data-screen='home'
   .char-stats { grid-template-columns: 1fr 1fr; column-gap: 14px; row-gap: 2px; min-width: 0; }
   .char-stats h4 { grid-column: 1 / -1; margin: 0; }
   .stat-row { grid-template-columns: 52px 56px 38px; }
+  /* (Choose has a width of its own: beside a long name or a long line it slid under the stats.) */
+  .char-info:where(:not(.armory-info)) { grid-template-columns: minmax(0, 1fr) max-content minmax(auto, 168px); }
   .char-info .char-actions { flex-direction: column; }
   .char-info .char-actions button { padding: 6px 10px; font-size: 12px; }
   .profile-panel { margin-top: 8px; max-height: calc(100% - 40px); }
   .prof-sec { padding: 10px 14px; }
   .prof-char > img { width: 64px; height: 64px; }
   .menu-footer .hintbar { display: none; }
+}
+@media (max-height: 520px) and (max-width: 899.98px) {
+  .char-info:where(:not(.armory-info)) .stat-bar { display: none; }
+  .char-info:where(:not(.armory-info)) .stat-row { grid-template-columns: 56px 40px; }
+}
+/* Character Select in a window, or on a tablet, too narrow for its panel's five columns: they ran out of the panel, and Choose
+   stood under the strip that turns the model, out of reach (CHOOSE-OUTSIDE, 2026-12-24). No second portrait (the model shows
+   them), and Choose stands under the name. The Armory's panel has rules of its own. */
+@media (max-width: 1279.98px) and (min-height: 520.02px) {
+  .char-info:where(:not(.armory-info)) { grid-template-columns: minmax(0, 1fr) fit-content(210px) fit-content(168px); gap: 10px 18px; }
+  .char-info:where(:not(.armory-info)) > img { display: none; }
+  .char-info:where(:not(.armory-info)) > .who { grid-area: 1 / 1; }
+  .char-info:where(:not(.armory-info)) > .char-actions { grid-area: 2 / 1; }
+  .char-info:where(:not(.armory-info)) > .char-stats { grid-area: 1 / 2 / span 2; }
+  .char-info:where(:not(.armory-info)) > .loadout { grid-area: 1 / 3 / span 2; }
+  .char-info:where(:not(.armory-info)) h3 { font-size: 22px; }
+}
+/* Narrower still (a tablet upright): the loadout runs along the panel's foot. */
+@media (max-width: 959.98px) and (min-height: 650.02px) {
+  .char-info:where(:not(.armory-info)) { grid-template-columns: minmax(0, 1fr) fit-content(210px); }
+  .char-info:where(:not(.armory-info)) > .loadout { grid-area: 3 / 1 / auto / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .char-info:where(:not(.armory-info)) > .loadout h4 { flex-basis: 100%; margin: 0; }
+}
+/* A low window as well (960 × 540): the name, stats and Choose only, as on a phone sideways, so the grid keeps its rows. */
+@media (max-width: 1279.98px) and (min-height: 520.02px) and (max-height: 650px) {
+  #menu .screen.characters:not(.armory) { --char-w: min(900px, 70vw); }
+  .char-info:where(:not(.armory-info)) { grid-template-columns: minmax(96px, 1fr) max-content minmax(auto, 168px); gap: 12px; padding: 8px 12px; }
+  .char-info:where(:not(.armory-info)) > .char-stats { grid-area: 1 / 2; }
+  .char-info:where(:not(.armory-info)) > .char-actions { grid-area: 1 / 3; }
+  .char-info:where(:not(.armory-info)) h3 { font-size: 18px; }
+  .char-info:where(:not(.armory-info)) .who p, .char-info:where(:not(.armory-info)) > .loadout { display: none; }
+  .char-info:where(:not(.armory-info)) .tags { flex-wrap: wrap; gap: 4px; }
+  .char-info:where(:not(.armory-info)) .char-stats { grid-template-columns: 1fr 1fr; column-gap: 14px; row-gap: 2px; }
+  .char-info:where(:not(.armory-info)) .char-stats h4 { grid-column: 1 / -1; margin: 0; }
+  .char-info:where(:not(.armory-info)) .stat-row { grid-template-columns: 52px 56px 38px; }
+}
+/* 1280 to 1440 across: the longest names' five columns ran up to 33 px past the panel. */
+@media (min-width: 1280px) and (max-width: 1439.98px) and (min-height: 520.02px) {
+  .char-info:where(:not(.armory-info)) { grid-template-columns: 80px 1fr auto auto auto; gap: 10px; }
+  .char-info:where(:not(.armory-info)) > img { width: 80px; height: 80px; }
+  .char-info:where(:not(.armory-info)) h3 { font-size: 24px; }
 }
 /* Phones sideways under ~420 px tall (an S25+ at 832 × 384): the menu's last button (Options) ran under the news bar. */
 @media (max-height: 420px) {
@@ -2840,18 +2883,22 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   html.touch .char-grid { flex: 1 1 auto; }
   html.touch .char-info { position: fixed; z-index: 6; left: max(20px, env(safe-area-inset-left)); bottom: 8px; margin: 0; max-height: 58px; background: rgb(14, 20, 33); display: flex; align-items: center; gap: 10px; padding: 6px 10px; overflow: hidden; }
   html.touch .char-info .char-sheet-toggle { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 44px; padding: 0 8px; font-size: 16px; }
-  html.touch .char-info > img, html.touch .char-info .char-stats, html.touch .char-info .loadout, html.touch .char-info .who p, html.touch .char-info .tags { display: none; }
+  html.touch .char-info > img, html.touch .char-info .char-stats, html.touch .char-info .loadout, html.touch .char-info .who p, html.touch .char-info .tags, html.touch .char-info .char-variants { display: none; }
   html.touch .char-info .who { flex: 1; min-width: 0; overflow: hidden; }
   html.touch .char-info h3 { margin: 0; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   html.touch .char-info .char-actions { flex: none; flex-direction: row; gap: 6px; }
   html.touch .char-info .char-actions button { padding: 6px 12px; font-size: 13px; }
   html.touch .char-info:not(.sheet-open) .char-actions button:not(#char-choose) { display: none; }
+  /* (What a locked character asks for takes two lines there: in one it ran off an upright phone's edge, over the name.) */
+  html.touch .char-info:where(:not(.armory-info)):not(.sheet-open) .char-actions { flex: 0 1 auto; max-width: 64%; }
+  html.touch .char-info:where(:not(.armory-info)):not(.sheet-open) .char-actions button { padding: 4px 10px; line-height: 1.15; }
   /* Up: the whole panel, scrolling inside itself. */
   html.touch .char-info.sheet-open { max-height: min(78vh, calc(100vh - 64px)); display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'who toggle' 'stats stats' 'loadout loadout' 'acts acts'; align-items: start; gap: 8px 12px; padding: 8px 12px 12px; overflow-y: auto; box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5); }
   html.touch .char-info.sheet-open .char-sheet-toggle { grid-area: toggle; }
   html.touch .char-info.sheet-open .who { grid-area: who; }
   html.touch .char-info.sheet-open .who p { display: block; margin: 4px 0 0; font-size: 13px; max-width: none; }
   html.touch .char-info.sheet-open .tags { display: flex; flex-wrap: wrap; margin-top: 6px; }
+  html.touch .char-info.sheet-open .char-variants { display: flex; }
   html.touch .char-info.sheet-open .char-stats { display: grid; grid-area: stats; grid-template-columns: 1fr 1fr; column-gap: 14px; }
   html.touch .char-info.sheet-open .char-stats .stat-bar, html.touch .char-info.sheet-open .char-stats h4 { display: revert; }
   html.touch .char-info.sheet-open .char-stats h4 { grid-column: 1 / -1; }
