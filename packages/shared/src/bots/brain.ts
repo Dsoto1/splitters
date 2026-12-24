@@ -23,7 +23,7 @@ import type { ViewGrid } from './grid.ts';
 import { MapMemory, laneWaypoint, pickExploreGoal } from './explore.ts';
 import { EnemyMemory, type EnemySpot } from './memory.ts';
 import { chokesNear } from './hints.ts';
-import { hullDetour, insideHull, type HullPass } from './hulls.ts';
+import { HULL_TOUCH, hullDetour, insideHull, type HullPass } from './hulls.ts';
 import type { BotPlan, BotRole, ClusterView } from './director.ts';
 import { CLAIMS_PER_PICKUP } from './pickupClaims.ts';
 import type { PricedTrip } from './teamBrain.ts';
@@ -1076,6 +1076,8 @@ export class BotBrain {
   private hopAt = -Infinity;
   /** Where and when it last stood on the ground (a jump pad's takeoff: watchPadFlight). */
   private lastGround: { pos: Vec3; tick: number } | null = null;
+  /** Off the ground, out of a pad's flight: where it was at the last decision, and whether it was coming down (watchPadFlight). */
+  private lastAir: { pos: Vec3; falling: boolean } | null = null;
   /** Thrown by a jump pad, since this tick: no steering till it lands. */
   private padFlight: { tick: number } | null = null;
   /** Pad flights, and landings off its route that it planned again from (bot-report). */
@@ -6976,8 +6978,7 @@ export class BotBrain {
   private readonly glanceOut = { yaw: 0, pitch: 0 };
 
   private lookAt(view: BotWorldView, p: Vec3, up: number): void {
-    const me = view.self;
-    const a = lookAngles({ x: me.pos.x, y: me.pos.y + STANCES[me.stance ?? 0].eye, z: me.pos.z }, { x: p.x, y: p.y + up, z: p.z });
+    const a = lookAngles(ownEye(view.self), { x: p.x, y: p.y + up, z: p.z });
     this.turnToward(a.yaw, a.pitch);
   }
 
@@ -7208,6 +7209,8 @@ export class BotBrain {
     const tick = view.tick;
     const down = me.grounded !== false || !!me.climbing || !!me.riding;
     const f = this.padFlight;
+    const air = this.lastAir;
+    this.lastAir = down || f ? null : { pos: { ...me.pos }, falling: !!air && (me.pos.y < air.pos.y || (me.pos.y === air.pos.y && air.falling)) };
     if (f) {
       // (Under a canopy too: a bot's opens by itself on a long drop, and steered for its goal it glided past the
       // landing, off Sky Islands' tower pad into the void.)
@@ -7227,7 +7230,14 @@ export class BotBrain {
       }
     } else if (!down) {
       const g = this.lastGround;
-      if (g && !me.chute && !this.link && tick - g.tick <= TICK_RATE * PAD_TAKEOFF_S && view.pads!.some((p) => horizontalDistance(p.pos, g.pos) < PAD_TAKEOFF_REACH && Math.abs(p.pos.y - g.pos.y) < 1)) {
+      // Come down on a pad out of the air (a hop, a drop): it throws in the same step, so the bot is never seen standing
+      // on it, only falling and then rising, from the pad.
+      const thrown = !!air?.falling && me.pos.y > air.pos.y && !me.chute && !this.link && view.pads!.some((p) => horizontalDistance(p.pos, air.pos) < PAD_TAKEOFF_REACH && Math.abs(p.pos.y - air.pos.y) < 1);
+      if (thrown) {
+        this.padFlight = { tick };
+        this.padFlights++;
+        this.lastAir = null;
+      } else if (g && !me.chute && !this.link && tick - g.tick <= TICK_RATE * PAD_TAKEOFF_S && view.pads!.some((p) => horizontalDistance(p.pos, g.pos) < PAD_TAKEOFF_REACH && Math.abs(p.pos.y - g.pos.y) < 1)) {
         this.padFlight = { tick };
         this.padFlights++;
       }
@@ -7235,6 +7245,16 @@ export class BotBrain {
       return;
     }
     if (down) this.lastGround = { pos: { ...me.pos }, tick };
+  }
+
+  /**
+   * Corner `c` is a jump pad its route takes (the next corner is where it lands: no walking there) and the pad hasn't
+   * thrown it: near or past it isn't enough, it was hopped over or passed wide. Ticked off, the next corner was walked
+   * to straight across the gap.
+   */
+  private padStillToTake(view: BotWorldView, c: Vec3, next: Vec3 | undefined): boolean {
+    if (!next || !view.pads?.some((p) => horizontalDistance(p.pos, c) < PAD_RADIUS && Math.abs(p.pos.y - c.y) < 1)) return false;
+    return !view.nav.walkable(c, next);
   }
 
   private followPathTo(view: BotWorldView, goal: Vec3, movingGoal: boolean): number | null {
@@ -7442,8 +7462,9 @@ export class BotBrain {
       const past = !!prev && this.pathIndex < this.path.length - 1 && d < PASS_RADIUS && (me.pos.x - c.x) * (c.x - prev.x) + (me.pos.z - c.z) * (c.z - prev.z) > 0;
       // (A ladder's ledge: on it, clear of the rail behind. Turned up the ladder from over the rail, a body climbs in
       // under the floor above and hangs there.)
-      if (view.nav.ledges.length && view.nav.ledgeAt(c) ? d < LEDGE_RADIUS : d < CORNER_RADIUS || past) this.pathIndex++;
-      else break;
+      if (!(view.nav.ledges.length && view.nav.ledgeAt(c) ? d < LEDGE_RADIUS : d < CORNER_RADIUS || past)) break;
+      if (this.padStillToTake(view, c, this.path[this.pathIndex + 1])) break;
+      this.pathIndex++;
     }
     const corner = this.path[this.pathIndex];
     if (!corner) {
@@ -7599,13 +7620,16 @@ export class BotBrain {
   /**
    * For findCover: a spot under a still hull's footprint (not the one it is getting into), when there are hulls about.
    * The footprint itself, not a body's radius round it: a spot at its side is reached near enough (cover counts from
-   * 0.8 m), and behind a turret is where its gunner stands (a bot in cover there gets in).
+   * 0.8 m), and behind a turret is where its gunner stands (a bot in cover there gets in). Round a vehicle or a wreck, a
+   * body's width more: to a spot nearer its side than that, hullDetour finds no way round and the bot walked at the hull
+   * from the other side (Sky Islands' parked skyfighter).
    */
   private inHull(view: BotWorldView): ((p: Vec3) => boolean) | undefined {
     const hulls = view.hulls;
     if (!hulls?.length || !BOT_SWITCHES.hulls) return undefined;
     const boarding = this.mountPlan?.index ?? -1;
-    return (p) => insideHull(hulls, p, boarding, 0);
+    const vehicles = hulls.filter((m) => m.kind === 'vehicle');
+    return (p) => insideHull(hulls, p, boarding, 0) || insideHull(vehicles, p, boarding, HULL_TOUCH);
   }
 
   /**
@@ -8328,7 +8352,7 @@ export class BotBrain {
     if (this.knownMines.size) for (const id of this.knownMines) if (!mines.some((m) => m.id === id)) this.knownMines.delete(id);
     if (this.sightedMines.size) for (const id of this.sightedMines.keys()) if (this.knownMines.has(id) || !mines.some((m) => m.id === id)) this.sightedMines.delete(id);
     const me = view.self.pos;
-    const eye = { x: me.x, y: me.y + STANCES[view.self.stance ?? 0].eye, z: me.z };
+    const eye = ownEye(view.self);
     for (const m of mines) {
       if (m.ours || !m.lifts || this.knownMines.has(m.id)) continue;
       const d = horizontalDistance(me, m.pos);
