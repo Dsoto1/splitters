@@ -3623,10 +3623,11 @@ export class Match {
       const ray = (o: Vec3, d: Vec3, max: number) => this.physics.raycastWorld(o, d, max);
       this.director.vantage = new VantageBoard(withHintSpots(vantageFor(places, ray, this.nav.parkourPlaces()), hintSpots(this.director.hints, ray)));
       // Snipers' spots are worth more the better they look down the ways the enemy comes (the trips' corridors).
-      this.director.vantage.lanes(
-        this.botTrips().flatMap((t) => t.trip.corridors.map((c) => c.line)),
-        (a, b) => this.physics.lineOfSight(a, b),
-      );
+      const lanes = this.botTrips().flatMap((t) => t.trip.corridors.map((c) => c.line));
+      const sees = (a: Vec3, b: Vec3) => this.physics.lineOfSight(a, b);
+      this.director.vantage.lanes(lanes, sees);
+      // Where a body its size sees nothing from a spot as it was found: turned, held higher or left out (postView.ts).
+      if (BOT_SWITCHES.postView) this.director.vantage.watchFrom(places, lanes, sees);
       for (const c of bots) this.director.planFor(c.slot).vantage = this.director.vantage;
     }
   }
@@ -3638,6 +3639,7 @@ export class Match {
    */
   private directBots(actors: readonly Combatant[]): void {
     const d = this.director;
+    d?.vantage?.step();
     const teams = this.teams;
     if (!d || !teams) return;
     const ft = this.fireteams;

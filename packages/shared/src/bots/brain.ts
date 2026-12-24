@@ -2253,11 +2253,12 @@ export class BotBrain {
     let sees = target || this.visibleSince.size > 0;
     if (!sees) {
       const spot = p.board.spots[p.spot]!;
+      const { yaw, reach } = p.board.lookFrom(p.spot, view.self.size ?? 1) ?? spot;
       for (const e of this.enemies.spots) {
         if (e.source === 'heard' || tick - e.tick > TICK_RATE * SNIPER_SEEN_FRESH) continue;
         const d = horizontalDistance(e.pos, spot.pos);
-        if (d < 4 || d > spot.reach) continue;
-        if (Math.abs(angleDelta(spot.yaw, Math.atan2(e.pos.x - spot.pos.x, e.pos.z - spot.pos.z))) < SNIPER_VIEW) {
+        if (d < 4 || d > reach) continue;
+        if (Math.abs(angleDelta(yaw, Math.atan2(e.pos.x - spot.pos.x, e.pos.z - spot.pos.z))) < SNIPER_VIEW) {
           sees = true;
           break;
         }
@@ -2357,6 +2358,8 @@ export class BotBrain {
     const kind: VantageKind = role === 'sniper' ? 'sniper' : 'camp';
     // (A goal: only a sniper's or support's, and only one to hold, a CTF defender's flag or a hill: its spot looks over it.)
     if (g && ((kind !== 'sniper' && !support) || !holdsPost(g))) return;
+    // (What a body its size sees from them is worked out a little a tick, once a bot wants to know: in a moment.)
+    if ((kind === 'camp' || this.hasScope(view)) && !board.ready(kind, view.self.size ?? 1)) return;
     if (support && this.routeRng() >= SUPPORT_POST_CHANCE) {
       this.nextPost = tick + TICK_RATE * 10;
       return;
@@ -2385,7 +2388,7 @@ export class BotBrain {
       if ((support || (kind === 'sniper' && plan.arms)) && plan.regions) v += (plan.regions.overlook(p, tick, towards) - 0.6) * 1.5;
       return v;
     };
-    const i = board.pick(kind, view.self.pos, tick, kind === 'sniper' ? 110 : 75, this.routeRng, prefer, this.lastSpot, plan.side);
+    const i = board.pick(kind, view.self.pos, tick, kind === 'sniper' ? 110 : 75, this.routeRng, prefer, this.lastSpot, plan.side, view.self.size ?? 1);
     if (i < 0) {
       this.nextPost = tick + TICK_RATE * 8;
       return;
@@ -2406,6 +2409,9 @@ export class BotBrain {
   private actPost(view: BotWorldView): { moveYaw: number | null; stance: Stance; moveScale: number } | null {
     const p = this.post!;
     const spot = p.board.spots[p.spot]!;
+    // (Turned, or held higher, where a body its size would see nothing: postView.ts.)
+    const look = p.board.lookFrom(p.spot, view.self.size ?? 1);
+    const facing = look?.yaw ?? spot.yaw;
     const me = view.self.pos;
     const tick = view.tick;
     if (tick >= p.until) {
@@ -2419,7 +2425,7 @@ export class BotBrain {
         p.until = tick + p.hold;
         // A sniper's wait with nothing seen, longer on a spot that looks down the enemy's ways (fix 5).
         if (p.kind === 'sniper' && BOT_SWITCHES.sniperStay) {
-          p.quiet = Math.round(p.hold * (0.6 + 0.4 * p.board.laneShare(p.spot)));
+          p.quiet = Math.round(p.hold * (0.6 + 0.4 * p.board.laneShare(p.spot, view.self.size ?? 1)));
           p.most = TICK_RATE * (view.plan?.role === 'sniper' || !view.plan?.arms ? SNIPER_STAY_MAX : RECON_STAY_MAX);
           p.seen = tick;
           p.until = tick + p.quiet;
@@ -2442,7 +2448,7 @@ export class BotBrain {
     // (memory.ts). A sniper otherwise keeps to its lane: looking off it at old sightings cost its scoped kills.)
     const m = this.remembered(view, p.kind === 'sniper' ? 110 : 60);
     const toM = m ? Math.atan2(m.pos.x - me.x, m.pos.z - me.z) : 0;
-    const watchYaw = m && (m.source === 'shot' || (p.kind === 'camp' && m.source !== 'heard' && Math.abs(angleDelta(spot.yaw, toM)) < 1.4)) ? toM : spot.yaw;
+    const watchYaw = m && (m.source === 'shot' || (p.kind === 'camp' && m.source !== 'heard' && Math.abs(angleDelta(facing, toM)) < 1.4)) ? toM : facing;
     // Dwelling on one angle of its lane, then another (a sniper's lane narrower), not a sweep on a sine.
     const g = this.glanceAt(view, watchYaw, sweepWide, p.kind === 'sniper' ? 0.8 : 1.3, false);
     this.turnToward(g.yaw, (spot.height > 2 ? -0.08 : 0) + g.pitch);
@@ -2456,10 +2462,11 @@ export class BotBrain {
     const cycle = TICK_RATE * (5 + this.beat);
     let at = spot.pos;
     let stance: Stance = prone ? 2 : 1;
+    if (look && look.stance < stance) stance = look.stance;
     if (!prone && p.kind === 'camp') {
       if (t % cycle < TICK_RATE * 1.6) {
         const side = Math.floor(t / cycle) % 2 ? 0.8 : -0.8;
-        const step = { x: spot.pos.x + Math.cos(spot.yaw) * side, y: spot.pos.y, z: spot.pos.z - Math.sin(spot.yaw) * side };
+        const step = { x: spot.pos.x + Math.cos(facing) * side, y: spot.pos.y, z: spot.pos.z - Math.sin(facing) * side };
         if (view.physics.lineOfSight({ x: spot.pos.x, y: spot.pos.y + 0.5, z: spot.pos.z }, { x: step.x, y: step.y + 0.5, z: step.z })) at = step;
       }
       if (t % (TICK_RATE * 5) < TICK_RATE) stance = 0;
@@ -3256,6 +3263,9 @@ export class BotBrain {
             backOff = false;
             strafe = false;
             stance = this.wantsProne(view, dist) || (this.post!.kind === 'sniper' && !!def?.view.zoomFov && dist > 15) ? 2 : 1;
+            // (Not lower than it sees from there.)
+            const look = this.post!.board.lookFrom(this.post!.spot, me.size ?? 1);
+            if (look && look.stance < stance) stance = look.stance;
           }
           // On the way to an objective (owner: CTF attackers "hang out"): carry on toward it, shooting as it goes,
           // rather than stopping to trade shots at range. Up close it's a fight like any other.
@@ -8794,8 +8804,9 @@ function farthest(points: readonly Vec3[], from: Vec3): Vec3 | undefined {
  * three shells is low only when empty): docs/BOTS.md, "NPCs and cover".
  * Proximity Mines (docs/BOTS.md, "Past Proximity Mines"): minePass (its own side's are no hazard), and with it mineRound
  * and minePop (an enemy's gone round, or shot from outside its blast; both off: it stops at it).
+ * postView: vantage spots watched the way, and from the height, a body its size sees something (postView.ts).
  */
-export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true, fightRead: true, quietHunt: true, gunCache: true, moreChoices: true, darkness: true, quietGuns: true, glass: true, travelRun: true, holdTarget: true, longShots: true, npcCloseIn: true, npcFewShells: true, minePass: true, mineRound: true, minePop: true, edges: true };
+export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true, pickupClaims: true, engageKeep: true, sniperStay: true, fightRead: true, quietHunt: true, gunCache: true, moreChoices: true, darkness: true, quietGuns: true, glass: true, travelRun: true, holdTarget: true, longShots: true, npcCloseIn: true, npcFewShells: true, minePass: true, mineRound: true, minePop: true, edges: true, postView: true };
 
 /**
  * A corridor (not the shortest) of the side's trip to `goal` whose via lies on `side` of the way from `me` (-1 left,
