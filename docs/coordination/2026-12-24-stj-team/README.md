@@ -5,6 +5,10 @@ everybody, one hand on the map; claims and handovers written down; the order of 
 partitions, furnishings and visual detail. Validate savings before counting them." Placing something on the map and publishing it
 stay decisions of their own, both the owner's.
 
+The owner, 24 December, 19:17 UTC: "i will take your recs on harland layout, make it look good and work, thats all. we have made most of this map look great, now i think we can take some liberties against the original descriptors."
+So: Harlan Pryce keeps its wide offices, 93 of the 96 double walls (this hall alone; everywhere else all of them stay), and what looks good and
+plays well comes before being true to the reference. The limits below, furnished rooms, the held steps and pictures before anything goes on the map stay as they are.
+
 ## Who does what
 
 | Role | Branch | Does | Writes |
