@@ -174,12 +174,17 @@ const lines = [];
 let faults = 0;
 const press = args.includes('--press') ? args[args.indexOf('--press') + 1] : null;
 // (Several at the screen: the setup has a line for each player's side.)
-if (args.includes('--seats')) for (const s of Object.values(SCREENS)) s.query = `${s.query ?? ''}&seats=${flag('--seats', '1')[0]}`;
+const seats = Number(flag('--seats', '1')[0]);
+if (seats > 1) for (const s of Object.values(SCREENS)) s.query = `${s.query ?? ''}&seats=${seats}`;
 const MODES = ['tdm', 'deathmatch', 'roulette', 'ctf', 'koth', 'elim', 'bomb', 'hostage', 'breakthrough', 'coop', 'zombies', 'forts', 'discs'];
 const modes = args.includes('--modes') ? (flag('--modes', '')[0] === 'all' ? MODES : flag('--modes', '')) : [null];
 for (const size of flag('--sizes', Object.keys(SIZES).join())) for (const mode of modes) for (const screen of flag('--screens', Object.keys(SCREENS).join())) {
   const v = sizeOf(size);
   const { context, page, errors } = await openScreen(browser, base, screen, v, mode);
+  if (seats > 1 && screen === 'match-setup') {
+    const rows = await page.evaluate(() => new Set([...document.querySelectorAll('[id^="setup-side-"]')].map((e) => e.id.split('-')[2])).size);
+    if (rows !== seats - 1) throw new Error(`${size}: ${rows} players' sides on the page, not ${seats - 1}`);
+  }
   if (press) await page.evaluate((s) => (document.querySelector(s).click(), new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))), press);
   await page.screenshot({ path: `${out}/${size}-${screen}${mode ? `-${mode}` : ''}${press ? '-pressed' : ''}.png` });
   const r = await page.evaluate(look, !!v.touch);

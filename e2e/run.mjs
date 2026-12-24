@@ -28448,8 +28448,8 @@ async function againCustomPart(browser) {
   await page.focus('#setup-side-1-1');
   await page.keyboard.press('Enter');
   await page.waitForSelector('#setup-side-1-1.on', { timeout: T(5000) }).catch(() => {});
-  const apart = { cards: await cards(), focus: await page.evaluate(() => document.activeElement?.id) };
-  check(together.length === 2 && /^1 bot \+ you, /.test(together[0]) && together[1] === '3 bots' && apart.cards[0] === '2 bots + you' && /^2 bots \+ (?!you)/.test(apart.cards[1]) && apart.focus === 'setup-side-1-1', `the setup shows the screen's players together, then on the sides chosen, the focus where it was (${JSON.stringify({ together, apart })})`);
+  const apart = { cards: await cards(), focus: await page.evaluate(() => document.activeElement?.id), map: await page.evaluate(() => document.querySelector('#setup-facts span')?.textContent) };
+  check(together.length === 2 && /^1 bot \+ you, /.test(together[0]) && together[1] === '3 bots' && apart.cards[0] === '2 bots + you' && /^2 bots \+ (?!you)/.test(apart.cards[1]) && apart.focus === 'setup-side-1-1' && apart.map === '4 bots', `the setup shows the screen's players together, then on the sides chosen, the focus where it was (${JSON.stringify({ together, apart })})`);
   // Started: Again remembers the whole setup.
   await page.click('#arcade-start');
   const started = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing', null, { timeout: T(120000) }).then(() => true, () => false);

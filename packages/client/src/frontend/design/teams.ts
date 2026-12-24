@@ -20,10 +20,11 @@ const bar = (color: string): HTMLElement => {
   i.style.background = color;
   return i;
 };
-/** "3 bots + you"; with others at this screen on it, "2 bots + you, Sam" or "1 bot + you and 2 more". */
+/** "3 bots + you"; with others at this screen on it, "2 bots + you, Sam" or "1 bot + you and 2 more", or with no bot "you and 3 more". */
 export const who = (size: number, you: boolean, others: readonly string[] = []): string => {
   const bots = Math.max(0, size - (you ? 1 : 0) - others.length);
   const people = !others.length ? (you ? 'you' : '') : others.length === 1 ? `${you ? 'you, ' : ''}${others[0]}` : you ? `you and ${others.length} more` : `${others.length} players`;
+  if (!bots && others.length) return people;
   return `${bots} bot${bots === 1 ? '' : 's'}${people ? ` + ${people}` : ''}`;
 };
 

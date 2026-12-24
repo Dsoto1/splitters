@@ -147,7 +147,7 @@ function matchPane(p: SetupParts, { modes, couch, sides }: Besides, state: TabsS
   }
   if (couch.length) {
     const side = (r: CouchSideRow) => across('r-side', row(r.name, chips(r.options.map((o) => [String(o.team), o.label, o.off] as const), String(r.team), (v) => r.set(Number(v)), `setup-side-${r.seat}`), { tip: `The team ${r.name} starts on.` }));
-    rest.push(['Split screen', [...couch.map(asNote), ...sides.map(side)]]);
+    rest.push(['Split screen', [...couch.map(asNote), ...(sides.length ? [stack('', ...sides.map(side))] : [])]]);
   }
   return { drawn: out, rest };
 }
