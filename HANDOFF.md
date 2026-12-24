@@ -138,6 +138,13 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 - No check and no prepush before the lead says so. Rides a gameplay round after the next.
 - **Built: c0f104a26** (f5f8fc972 with two test cases moved onto a slope of their own). Result: docs/coordination/2026-12-24-parked-creep/.
 
+## Claim (2026-12-24 18:28 UTC, lane B core-feel session, by the owner): STJ-FLAGS-3, Tide's flag into the gym; a small trial of Embers' flag on Harlan Pryce's ground floor, on copies only
+
+- **The owner, 18:02 UTC 12-24, in the core-feel session:** "if nothing changed, move it into the gym, it would make sense visibly and thematically, not just leaving it in a random spot. maybe also the other team could be on the ground floor instead of 3rd?" These words are newer than the 18:00 line of GPT's list ("keep both current flags"); the lead reads them the same way (18:24 UTC).
+- **Decided:** Tide's flag on the gym's court together with seven of Tide's starts (without them Embers win 19 of 24). The step list stands beside the page, docs/bots/2026-12-24-st-jaspers-flags/. The campus session puts it on the map, in one landing with the gym's rebuild; nobody else writes that file.
+- **Tried:** Embers' flag in Pryce's ground-floor hallway, a place that stands whichever way the office is decided: 12 matches of Capture the Flag, King of the Hill as a small sample beside it. Half a page, one plan, one recommendation; no further series after it.
+- No map and no file of the game is edited. It runs in the background of the drawing round.
+
 ## Claim (2026-12-24 14:46 UTC, lane B core-feel session, by the owner): STJ-FLAGS-2, the gym's court with Tide's starts nearer to it, on copies only
 
 - **The owner's answer to the first comparison** (asked in the core-feel session whether to keep today's flags or to try the gym's court with Tide's starts moved nearer): "Try gym with new starts". So for this trial Tide's starts may move, on the copy.
