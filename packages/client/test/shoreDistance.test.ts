@@ -26,7 +26,13 @@ describe('how far water is from a shore (SHALLOW-WHITE)', () => {
   it('measures round a rock standing in it, slantwise too', () => {
     const d = shoreDistances(grid(11, 11, (i, j) => (i === 5 && j === 5 ? 0 : 1)), 11, 11, 2, 2, 0.45);
     expect(d[5 * 11 + 7]).toBeCloseTo(2);
-    expect(d[7 * 11 + 7]).toBeCloseTo(2 * Math.hypot(2, 2) - 2);
+    expect(d[7 * 11 + 7]).toBeCloseTo(Math.hypot(2, 2));
     expect(d[3 * 11 + 3]).toBeCloseTo(d[7 * 11 + 7]!);
+  });
+
+  it("counts metres from a sheet's own shallow edge, whatever the grid's cells measure", () => {
+    // 4 m along, 1 m across: Shingle Point's sea.
+    const d = shoreDistances(grid(9, 12, (_i, j) => (j === 11 ? 5 : 0.1)), 9, 12, 4, 1, 0.45);
+    expect(Array.from({ length: 5 }, (_, j) => d[j * 9 + 4])).toEqual([0, 1, 2, 3, 4]);
   });
 });

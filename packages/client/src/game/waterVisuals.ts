@@ -52,7 +52,7 @@ import { shoreDistances } from './shoreDistance.ts';
 const PI = Math.PI;
 
 /** How far from a shore its foam lies whole, and where it has gone (m). */
-const SHORE_FOAM = [2.5, 5] as const;
+const SHORE_FOAM = [0.5, 2] as const;
 
 Effect.ShadersStore.ttLiquidVertexShader = `
 precision highp float;

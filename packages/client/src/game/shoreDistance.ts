@@ -3,21 +3,24 @@
  * 2026-12-23). The foam went by depth alone, so a wide sheet shallower than it is wide was white from edge to edge.
  *
  * `depths`: the water's depth at each point, `cols` to a row, `dx` and `dz` m apart. A shore is a dry point, or the
- * surface's own edge where it is shallower than `foam` (the water ends there on ground just under it). A point next to a
- * shore counts as on it (the waterline runs somewhere between the two), so a bank keeps all the foam it had.
+ * surface's own edge where it is shallower than `foam` (the water ends there on ground just under it). The step from a dry
+ * point to a wet one counts nothing (the waterline runs somewhere between the two), so a bank keeps the foam it had.
  */
 export function shoreDistances(depths: readonly number[], cols: number, rows: number, dx: number, dz: number, foam: number): Float32Array {
   const out = new Float32Array(cols * rows);
+  const dry = (at: number) => depths[at]! <= 1e-3;
   for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
     const at = j * cols + i;
     const edge = i === 0 || j === 0 || i === cols - 1 || j === rows - 1;
-    out[at] = depths[at]! <= 1e-3 || (edge && depths[at]! < foam) ? 0 : Infinity;
+    // (No shore at all: far from one, but a number a graphics card can blend.)
+    out[at] = dry(at) || (edge && depths[at]! < foam) ? 0 : 1000;
   }
   // Two sweeps, there and back, each point from the neighbours already done (a chamfer distance).
   const both = Math.hypot(dx, dz);
   const from = (at: number, i: number, j: number, di: number, dj: number, len: number) => {
     if (i + di < 0 || i + di >= cols || j + dj < 0 || j + dj >= rows) return;
-    const d = out[at + dj * cols + di]! + len;
+    const n = at + dj * cols + di;
+    const d = out[n]! + (dry(n) ? 0 : len);
     if (d < out[at]!) out[at] = d;
   };
   for (const way of [-1, 1]) {
@@ -31,8 +34,5 @@ export function shoreDistances(depths: readonly number[], cols: number, rows: nu
       from(at, i, j, -way, way, both);
     }
   }
-  // (No shore at all: far from one, but a number a graphics card can blend.)
-  const cell = Math.max(dx, dz);
-  for (let at = 0; at < out.length; at++) out[at] = Math.min(1000, Math.max(0, out[at]! - cell));
   return out;
 }
