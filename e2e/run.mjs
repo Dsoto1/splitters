@@ -21980,6 +21980,8 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
   // (`quality`: the graphics setting the scene is played at. The flows' default is Low, where water is a plain surface:
   // the water moments are played on High, the water shader with its glint, its foam and a waterfall's white water.)
   if (quality) await ctx.addInitScript((q) => localStorage.setItem('tiletrigger.graphics', q), quality);
+  // (E2E_FLASH_TWO=side: two players side by side, by hand; the flows' window stands them top and bottom.)
+  if (process.env.E2E_FLASH_TWO) await ctx.addInitScript((l) => localStorage.setItem('tiletrigger.twoLayout', l), process.env.E2E_FLASH_TWO);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
@@ -25026,8 +25028,8 @@ async function splitscreen2Flow(browser) {
     livePages.add(page);
     await page.goto(`${CLIENT}/?test=1&god=1&name=Tester&offline=arena`);
     await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive, null, { timeout: T(180000) });
-    const one = await page.evaluate(() => ({ huds: document.querySelectorAll('#hud').length, inset: document.getElementById('hud').style.inset, couch: !!window.__couch, views: window.__cs.view.seatCount }));
-    check(one.huds === 1 && !one.inset && !one.couch && one.views === 1, `with one player nothing is split (${JSON.stringify(one)})`);
+    const one = await page.evaluate(() => ({ huds: document.querySelectorAll('#hud').length, inset: document.getElementById('hud').style.inset, couch: !!window.__couch, views: window.__cs.view.seatCount, layout: !document.getElementById('two-layout-row').hidden }));
+    check(one.huds === 1 && !one.inset && !one.couch && one.views === 1 && !one.layout, `with one player nothing is split (${JSON.stringify(one)})`);
     await context.close();
   }
 }
@@ -25575,6 +25577,34 @@ async function splitscreen4Flow(browser) {
       `the second player's order wheel (they lead their own fireteam): d-pad up held opens it inside their view, the first player's stays shut; the stick points at Hold here and letting go gives the order, their squad's only (${JSON.stringify({ before: { on: before.on, squads: before.squads }, opened, pointed: { picked: pointed.picked, centre: pointed.centre }, given: { shown: given.shown, squads: given.squads, orders: given.orders }, errs })})`,
     );
     if (pics) await page.screenshot({ path: `${pics}/splitscreen-ordered.png` });
+    // How the two share the screen, from the pause menu too, laid out again at once; and the noticed eye's picture (what
+    // the flicker check measures) is the first player's view, not the window.
+    const laid = await page.evaluate(() => {
+      const row = document.getElementById('two-layout-row');
+      const sel = document.getElementById('two-layout');
+      const hud = document.getElementById('hud');
+      const at = [];
+      for (const l of ['side', 'stacked', 'auto']) {
+        sel.value = l;
+        sel.dispatchEvent(new Event('change'));
+        at.push({ l, kept: localStorage.getItem('tiletrigger.twoLayout'), side: hud.classList.contains('hud-side'), size: [hud.clientWidth, hud.clientHeight] });
+      }
+      return { shown: !row.hidden, options: [...sel.options].map((o) => o.textContent), at };
+    });
+    check(
+      laid.shown && laid.options.length === 3 && laid.at.every((a) => a.kept === a.l && a.side === (a.l === 'side')) && laid.at[0].size[0] < laid.at[1].size[0] && laid.at[0].size[1] > laid.at[1].size[1],
+      `with two players the pause menu has "Two players": side by side, top and bottom and automatic each lay the views out at once (${JSON.stringify(laid)})`,
+    );
+    const eye = await page.evaluate(() => new Promise((done) => {
+      window.__cs.noticedTest([{ dir: 0, level: 0.5 }]);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const o = window.__cs.noticedOverlay().image;
+        const hud = document.getElementById('hud');
+        window.__cs.noticedTest(null);
+        done({ picture: [o.width, o.height], view: [hud.clientWidth, hud.clientHeight] });
+      }));
+    }));
+    check(eye.picture.join() === eye.view.join(), `the noticed eye's picture for the flicker check is the size of the first player's view (${JSON.stringify(eye)})`);
     await compactLook(page, 2, [[1600, 900, 'stacked'], [1280, 720, 'stacked'], [844, 390, 'stacked'], [1600, 900, 'side'], [1280, 720, 'side'], [844, 390, 'auto'], [1280, 720, 'auto']]);
     await context.close();
   }

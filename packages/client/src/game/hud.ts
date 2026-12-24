@@ -98,11 +98,13 @@ export class Hud {
   }
 
   private readonly root = this.$('hud');
-  /** This HUD's box (the whole page, or a split screen view's part of it) and its size in CSS px. */
+  /** This HUD's box: the whole page, or a split screen view's part of it. */
   get box(): HTMLElement {
     return this.root;
   }
+  /** Its size in CSS px. One player's is the window's, so no frame of theirs has to lay the page out to know it. */
   size(): { w: number; h: number } {
+    if (!this.root.classList.contains('hud-split')) return { w: innerWidth, h: innerHeight };
     return { w: this.root.clientWidth || innerWidth, h: this.root.clientHeight || innerHeight };
   }
   /** An element of this HUD by id (a split screen view's HUD is a copy: ids repeat across them). */
@@ -1117,7 +1119,8 @@ export class Hud {
     const scoped = !this.scope.hidden;
     if (!scoped && this.optic.hidden) return null;
     const c = (this.scopePicture ??= document.createElement('canvas'));
-    [c.width, c.height] = [320, Math.max(1, Math.round((320 * innerHeight) / Math.max(1, innerWidth)))];
+    const { w, h } = this.size();
+    [c.width, c.height] = [320, Math.max(1, Math.round((320 * h) / Math.max(1, w)))];
     const g = c.getContext('2d')!;
     const [cx, cy] = [c.width / 2, c.height / 2];
     // The glass's radius: the scope's is 92 of its 100 units (the shorter side's half), the optic's its --r.

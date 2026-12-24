@@ -215,7 +215,7 @@ import { SeatPlayer, type SeatHost } from './seatPlayer.ts';
 import { takeLifeFacing } from './lifeFacing.ts';
 import { loadDeathRecap, loadGunsmithPanel, loadRangePicker } from './lazyChunks.ts';
 import { SEAT_COLORS, layTwoHuds, splitHud } from './couch.ts';
-import { TWO_LAYOUT_EVENT, loadTwoLayout, sideBySide } from './twoLayout.ts';
+import { TWO_LAYOUTS, TWO_LAYOUT_EVENT, TWO_LAYOUT_LABELS, loadTwoLayout, saveTwoLayout, sideBySide, type TwoLayout } from './twoLayout.ts';
 import { shorterHalfTan } from './viewsProbe.ts';
 import { fourStrip } from './fourStrip.ts';
 import { mapsAtStart, mapsHint, nextMaps, quarterView } from './mapToggle.ts';
@@ -1596,6 +1596,12 @@ export class GameSession {
     roomBox.checked = roomLightsOn();
     roomBox.addEventListener('change', () => saveRoomLights(roomBox.checked), { signal });
     window.addEventListener(ROOM_LIGHTS_EVENT, () => (roomBox.checked = roomLightsOn()), { signal });
+    // How two share the screen (also Options → Display; twoLayout.ts): only while two play on it (sitCouch).
+    const twoSel = $('two-layout') as HTMLSelectElement;
+    twoSel.replaceChildren(...TWO_LAYOUTS.map((l) => new Option(TWO_LAYOUT_LABELS[l], l)));
+    twoSel.value = loadTwoLayout();
+    twoSel.addEventListener('change', () => saveTwoLayout(twoSel.value as TwoLayout), { signal });
+    window.addEventListener(TWO_LAYOUT_EVENT, () => (twoSel.value = loadTwoLayout()), { signal });
     // A round landing in the level sounds like what it struck (its surface type's sound family: bark knocks, metal rings).
     this.sfx.worldImpact = (from, to) => {
       const struck = this.view.surfaceStruck(from, to);
@@ -4508,6 +4514,7 @@ export class GameSession {
     this.undoSplit = undo;
     this.couchPanel = panel;
     this.view.setSeats(n);
+    $('two-layout-row').hidden = n !== 2;
     if (n === 2) {
       // One above the other or side by side: the choice in Options → Display, or by the window's shape.
       const lay = () => {
@@ -4666,6 +4673,7 @@ export class GameSession {
     this.opts.audio.setEars([]);
     this.undoSplit?.();
     this.undoSplit = null;
+    $('two-layout-row').hidden = true;
     this.couchPanel = null;
     setCalmViews(false);
     this.floorWatch = null;

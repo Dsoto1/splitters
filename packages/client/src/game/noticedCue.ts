@@ -69,7 +69,9 @@ export class NoticedCue {
   }
 
   /** Each frame: the bots filling their meter on you now (fullest first; [] hides the cue), the frame's time step (s), and the size of your view (the first player's: it starts at the window's top left). */
-  update(entries: readonly NoticedEntry[], dt: number, { w, h } = { w: window.innerWidth, h: window.innerHeight }): void {
+  update(entries: readonly NoticedEntry[], dt: number, size = { w: window.innerWidth, h: window.innerHeight }): void {
+    this.size = size;
+    const { w, h } = size;
     const calm = reduceFlashing();
     for (let i = 0; i < MAX; i++) {
       const eye = this.eyes[i]!;
@@ -109,6 +111,8 @@ export class NoticedCue {
     return { x: b.left > w / 2 ? b.left : b.right, y: p.y };
   }
 
+  /** The view's size at the last update: the eyes' places are in it. */
+  private size = { w: 0, h: 0 };
   private overlayCanvas: HTMLCanvasElement | null = null;
 
   /**
@@ -116,8 +120,8 @@ export class NoticedCue {
    * other overlays): each eye an outline and iris at its place and opacity, its lid as shown.
    */
   overlay(): { image: HTMLCanvasElement; opacity: number } {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const w = this.size.w || window.innerWidth;
+    const h = this.size.h || window.innerHeight;
     const c = (this.overlayCanvas ??= document.createElement('canvas'));
     if (c.width !== w || c.height !== h) [c.width, c.height] = [w, h];
     const g = c.getContext('2d')!;
