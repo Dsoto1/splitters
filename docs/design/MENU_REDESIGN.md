@@ -368,7 +368,7 @@ press under 40 px on a touch screen.
 `CHROMIUM=… node tools/dev/menuSizes.mjs <url> <out folder>` opens the five screens at the fourteen sizes, makes a
 picture of each and lists what it finds: a label out of the window, cut off, past the edge of its button or over another one, a control covered
 or out of reach, too small to read or to press, and whether Start Match is in view. `--sizes` also takes any other size (`900x700`; `820x1180t` is a touch screen), `--press`
-what to press first (`'#arcade-host'`: the foot with a line in it).
+what to press first (`'#arcade-host'`: the foot with a line in it), `--map` another map than the picture's (`st_johns` has the longest name).
 **The real page, 23 Dec 2026:** the four tabs of Match Setup at the eleven sizes (22:10 UTC) and at sixteen more between them, among them 360 × 800,
 1366 × 768, 1440 × 900 and an iPad both ways (21:24 and 21:33 UTC): 0 to look at. Change Mode at the same twenty-seven (24 Dec, 00:16 UTC): 0.
 The four tabs of the finished build at the eleven sizes (24 Dec, 02:44 UTC): 0.
@@ -454,6 +454,7 @@ On Match Setup as it stands (desktop):
 - **A soft shade over the foot's line** while the tab holds more than it shows (light enough that Ballistics' lower line stays to be seen).
 - **What the pictures leave out** stands under the drawn rows of the same tab, in the design's own parts (the list above says where).
 - **A map's name that doesn't fit its tile** takes a second line above it ("St. Jasper's Military Academy"), and ends in dots only after that.
+- **On the large picture** the name and the size share one line: the size takes what it needs ("48 PLAYERS"), a name too long for the rest ends in dots before it.
 - **The modes' signs** are our own line drawings after the pictures (`design/modeSigns.ts`); the rest of the game keeps the signs it has.
 - **The character card** shows as much of the name as fits, at a word's end ("Balam" for "Balam Nightclaw"); the whole name is its tooltip and is read out.
 - **"Map by …"** is missing where the map's file names nobody (Iron Coast, Breakyard, Ironworks, The Spillway).

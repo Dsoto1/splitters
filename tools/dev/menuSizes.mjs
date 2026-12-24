@@ -5,6 +5,7 @@
 // notch takes at both ends of a phone on its side: 932x430tn59)
 // [--press '#arcade-host']: what is pressed first, for a page in another state than the pictures' (its foot with a line in it)
 // [--modes breakthrough,koth or all]: the setup's four tabs with these modes, chosen in Change Mode as a player does
+// [--map st_johns]: on this map (that one has the longest name)
 //
 // It opens each screen as menuCompare.mjs does and says for each size, with a picture of it:
 //   sideways    a label that sticks out of the window
@@ -173,10 +174,11 @@ const lines = [];
 let faults = 0;
 const press = args.includes('--press') ? args[args.indexOf('--press') + 1] : null;
 const MODES = ['tdm', 'deathmatch', 'roulette', 'ctf', 'koth', 'elim', 'bomb', 'hostage', 'breakthrough', 'coop', 'zombies', 'forts', 'discs'];
+const map = args.includes('--map') ? args[args.indexOf('--map') + 1] : null;
 const modes = args.includes('--modes') ? (flag('--modes', '')[0] === 'all' ? MODES : flag('--modes', '')) : [null];
 for (const size of flag('--sizes', Object.keys(SIZES).join())) for (const mode of modes) for (const screen of flag('--screens', Object.keys(SCREENS).join())) {
   const v = sizeOf(size);
-  const { context, page, errors } = await openScreen(browser, base, screen, v, mode);
+  const { context, page, errors } = await openScreen(browser, base, screen, v, mode, map);
   if (press) await page.evaluate((s) => (document.querySelector(s).click(), new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))), press);
   await page.screenshot({ path: `${out}/${size}-${screen}${mode ? `-${mode}` : ''}${press ? '-pressed' : ''}.png` });
   const r = await page.evaluate(look, !!v.touch);

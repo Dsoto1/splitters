@@ -11334,8 +11334,8 @@ async function offlineFlow(browser) {
   }
   await page.setViewportSize(charsSize);
   check(hitBad.length === 0, `every Character Select tile in view takes its click, 10-to-a-row wide screens too (${hitBad.join('; ') || `${hitTiles} tiles`})`);
-  // So does Choose, inside its panel, for every character and in smaller windows too (CHOOSE-OUTSIDE, 2026-12-24: under about
-  // 1,240 px across the panel's columns ran out of it, and Choose lay under the strip that turns the model).
+  // So does Choose, inside its panel, for every character and in smaller windows too (CHOOSE-OUTSIDE, 2026-12-24: at 1,280 px
+  // across and under the panel's columns ran out of it, and Choose lay under the strip that turns the model).
   const chooseBad = [];
   let chooseLooks = 0;
   for (const [width, height] of [[960, 540], [1024, 768], [1152, 648], [1240, 700], [1280, 720], [800, 450]]) {
@@ -16512,6 +16512,13 @@ async function setupLayoutFlow(browser) {
     check(essentials, `${name}: the mode and what wins show without scrolling`);
     check(!state.lost.length && state.start && !state.sideways && !state.past.length && state.scrolled > 0 && state.shown.join() === 'setup-bots,setup-advanced,setup-presets,setup-match', `${name}: Start stays in view${phone ? ` at least ${START_MARGIN} px off the bottom edge` : ''} in every tab with the setup scrolled to the bottom, one tab's settings showing, nothing sideways (${JSON.stringify(state)})`);
     check(variants > 0, `${name}: the variants stand in the Match Setup tab, nothing to open first (${variants})`);
+    // The longest name of ours beside a long size (every one for themselves: "12 players"): the name ends before it.
+    await setupMode(page, 'deathmatch');
+    const line = await page.evaluate(() => {
+      const [n, s] = ['setup-map-name', 'setup-size'].map((id) => document.getElementById(id));
+      return { size: s.textContent, between: Math.round(s.getBoundingClientRect().left - n.getBoundingClientRect().right), name: n.clientWidth, picture: n.parentElement.clientWidth };
+    });
+    check(/^\d+ players$/.test(line.size) && line.between >= 8 && line.name > line.picture * 0.4, `${name}: a long map name ends before the size beside it (${JSON.stringify(line)})`);
     await page.context().close();
   }
 

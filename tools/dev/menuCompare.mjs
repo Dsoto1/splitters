@@ -230,7 +230,8 @@ export const settle = (page) => page.evaluate(async () => {
 });
 
 /** A screen of the menu with the reference's own choice, `v` wide and high (`touch`: a phone or a tablet); motion held still. */
-export async function openScreen(browser, base, screen, v, mode = null) {
+/** (`mode`: this mode, chosen in Change Mode as a player does; `map`: on this map instead of the reference's.) */
+export async function openScreen(browser, base, screen, v, mode = null, map = null) {
   const context = await browser.newContext({ viewport: { width: v.width, height: v.height }, deviceScaleFactor: 1, ...(v.touch ? { isMobile: true, hasTouch: true } : {}) });
   const page = await context.newPage();
   const errors = [];
@@ -239,7 +240,7 @@ export async function openScreen(browser, base, screen, v, mode = null) {
   if (v.notch) await (await context.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { left: v.notch, right: v.notch, bottom: 21 } });
   await page.addInitScript((state) => {
     for (const [k, value] of Object.entries(state)) localStorage.setItem(k, JSON.stringify(value));
-  }, STATE);
+  }, map ? { ...STATE, 'cs.arcade': { ...STATE['cs.arcade'], map } } : STATE);
   await page.goto(`${base}/${QUERY}${SCREENS[screen].query ?? ''}`);
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: 60000 });
   const [first, ...rest] = SCREENS[screen].open;
