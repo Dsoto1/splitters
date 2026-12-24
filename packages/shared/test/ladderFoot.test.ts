@@ -41,8 +41,8 @@ describe('a ladder whose foot is behind a rail', () => {
   }, 120000);
 
   // Eight matches together: one can't carry the limit. Seconds of it a match, seeds 1 to 8: 30 before the fix (13 to 45), 6 with
-  // it and 8 with the bots' next round; over 64 seeds 2 and 4, but one match in ten to thirty still has 15 and more (a bot hung
-  // on a ladder's back under the floor above: LADDER-BEHIND in docs/QUEUE.md).
+  // it and 8 with the bots' next round; over 64 seeds 2 and 4, but one match in ten to thirty still had 15 and more (a bot hung
+  // on a ladder's back under the floor above: docs/bots/2026-12-24-ladder-behind.md).
   it('bots don\'t hop on the spot at one: two minutes of twelve bots, eight times', () => {
     const each = [1, 2, 3, 4, 5, 6, 7, 8].map(hops);
     expect(each.reduce((n, x) => n + x, 0) / each.length, each.map((x) => x.toFixed(0)).join(' ')).toBeLessThan(15);
