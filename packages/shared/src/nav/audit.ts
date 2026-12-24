@@ -4,6 +4,7 @@ import type { ValidationIssue } from '../map/validate.ts';
 import { hypot, type Vec3 } from '../math.ts';
 import { PLAYER } from '../sim/constants.ts';
 import type { PhysicsWorld } from '../sim/physics.ts';
+import { crossable } from './crossable.ts';
 import type { NavGraph, NavWorld } from './index.ts';
 import { knownNavIssue } from './auditKnown.ts';
 
@@ -658,10 +659,7 @@ export function auditNavigation(map: MapDocument, nav: NavWorld, physics: Physic
   // A patch bots hop or step out of (NavWorld.escapes, the bots' own way off a cut-off patch: a step or a hop of up to
   // 1.4 m, the legs tucked up, onto ground that routes to the main area within 8 m, nothing in the way) is no trap: a
   // sunken sliver, a step too high to walk, a track bed.
-  const clear = (a: Vec3, b: Vec3) => {
-    const y = Math.max(a.y, b.y);
-    return physics.lineOfSight({ x: a.x, y: y + 0.5, z: a.z }, { x: b.x, y: y + 0.5, z: b.z }) && physics.lineOfSight({ x: a.x, y: y + 1.6, z: a.z }, { x: b.x, y: y + 1.6, z: b.z });
-  };
+  const clear = (a: Vec3, b: Vec3) => crossable((c, d) => physics.lineOfSight(c, d), a, b, [0.5, 1.6]);
   for (const p of patches) {
     if (!p.polys.some((i) => reached[i])) continue;
     // The main area's polygon nearest the patch (its middle), as the goal to escape toward.

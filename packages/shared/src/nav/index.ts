@@ -1,4 +1,5 @@
 import { clearWay, type Disc } from './clearWay.ts';
+import { OWN_LEVEL } from './crossable.ts';
 import { createNavMeshData, exportNavMesh, freeCompactHeightfield, freeContourSet, freeHeightfield, freePolyMesh, freePolyMeshDetail, getNavMeshPositionsAndIndices, importNavMesh, init as initRecast, NavMesh, NavMeshCreateParams, NavMeshQuery, QueryFilter } from 'recast-navigation';
 import { boxFootprint, boxesToTriangles, type WorldBox } from '../map/geometry.ts';
 import type { MapDocument } from '../map/schema.ts';
@@ -1736,19 +1737,29 @@ export class NavWorld {
   }
 
   /**
+   * Whether a body standing at `p` stands on the navmesh, or beside it on the same level with nothing in the way: a route
+   * can start there. Not with its nearest place behind a wall (a bot on a sill outside a building's wall, Capitol Mall's
+   * offices: its routes went through the wall, and it stood against it), nor with it overhead or below what the body stands
+   * on (Iron Coast, in the wedge between a stair's side and a steep slope: its routes began on the stair, 2.7 m over it, and
+   * it stood there for the rest of the match). Without `clear`: wherever the navmesh is near.
+   */
+  stands(p: Vec3, clear?: (a: Vec3, b: Vec3) => boolean): boolean {
+    if (this.ledges.length && this.ledgeAt(p)) return true;
+    const near = this.query.findNearestPoly(p, { halfExtents: { x: 2, y: 3, z: 2 } });
+    if (!near.nearestRef) return false;
+    const q = near.nearestPoint;
+    return !clear || (Math.abs(q.y - p.y) < OWN_LEVEL && (hypot(q.x - p.x, q.z - p.z) < 0.6 || clear(p, q)));
+  }
+
+  /**
    * Off the navmesh (pushed or fallen onto ground it doesn't cover, a narrow ledge, spawned badly): the nearest place
-   * on it to walk to, level or below (a body can step or drop down, not climb), within a few metres; null when
-   * `p` is on the navmesh (or nothing is near).
+   * on it to walk to, level or below (a body can step or drop down, not climb), within a few metres, one that leads to the
+   * main area before one that doesn't (a pit, the bed of a sea); null when `p` is on the navmesh (stands), or nothing is near.
    */
   wayOnto(p: Vec3, clear?: (a: Vec3, b: Vec3) => boolean): Vec3 | null {
-    if (this.ledges.length && this.ledgeAt(p)) return null;
-    const near = this.query.findNearestPoly(p, { halfExtents: { x: 2, y: 3, z: 2 } });
-    if (near.nearestRef) {
-      // On it, or beside it with nothing in the way. A nearest point behind a wall is not a way on (a bot on a sill
-      // outside a building's wall, Capitol Mall's offices: its routes went through the wall, and it stood against it).
-      const q = near.nearestPoint;
-      if (!clear || hypot(q.x - p.x, q.z - p.z) < 0.6 || clear(p, q)) return null;
-    }
+    if (this.stands(p, clear)) return null;
+    const toMain = this.toMainNow();
+    const base = this.graph().base;
     // Close by first; then further and further down (a cliff face or a ledge high over the ground: off it, down).
     for (const [r, down] of [
       [6, 6],
@@ -1762,16 +1773,19 @@ export class NavWorld {
       }
       // Of the polygons there, the nearest point a body gets to in a straight line (walking, or off an edge and down).
       const q = this.query.queryPolygons({ x: p.x, y: p.y - down / 2 + 0.3, z: p.z }, { x: r, y: down / 2 + 0.3, z: r }, { maxPolys: 256 });
-      const pts: { q: Vec3; d: number }[] = [];
+      const home: { q: Vec3; d: number }[] = [];
+      const other: typeof home = [];
       for (const ref of q.success ? q.polyRefs : []) {
         if (this.insideSolid && this.navMesh.getPolyFlags(ref).flags === 0) continue;
         const c = this.query.closestPointOnPoly(ref, p);
         if (!c.success || c.closestPoint.y >= p.y + 0.6) continue;
         const pt = { x: c.closestPoint.x, y: c.closestPoint.y, z: c.closestPoint.z };
-        pts.push({ q: pt, d: hypot(pt.x - p.x, pt.z - p.z) + (p.y - pt.y) * 0.5 });
+        (toMain[ref - base] ? home : other).push({ q: pt, d: hypot(pt.x - p.x, pt.z - p.z) + (p.y - pt.y) * 0.5 });
       }
-      pts.sort((a, b) => a.d - b.d || a.q.x - b.q.x || a.q.z - b.q.z);
-      for (const { q: pt } of pts.slice(0, 12)) if (clear(p, pt)) return pt;
+      for (const list of [home, other]) {
+        list.sort((a, b) => a.d - b.d || a.q.x - b.q.x || a.q.z - b.q.z);
+        for (const { q: pt } of list.slice(0, 12)) if (clear(p, pt)) return pt;
+      }
     }
     return null;
   }
@@ -1874,11 +1888,13 @@ export class NavWorld {
     }
     near.sort((a, b) => a.d - b.d);
     const out: NavEscape[] = [];
-    // The nearest dozen places (a metre or more apart) first.
-    const tried: Vec3[] = [];
-    const tryAcross = (p: Vec3): void => {
-      if (tried.some((t) => hypot(t.x - p.x, t.z - p.z) < 1 && Math.abs(t.y - p.y) < 1)) return;
-      tried.push(p);
+    // The nearest places (a metre or more apart) first. What lies lower has tries of its own: under an upper floor every
+    // place near is right below it, and none of them must use up the ones for the floor's own level.
+    const tried: [Vec3[], Vec3[]] = [[], []];
+    const tryAcross = (p: Vec3, most: number): void => {
+      const those = tried[p.y < from.y - ESCAPE_RISE ? 1 : 0];
+      if (those.length >= most || those.some((t) => hypot(t.x - p.x, t.z - p.z) < 1 && Math.abs(t.y - p.y) < 1)) return;
+      those.push(p);
       // Where the patch comes nearest it (a route that can't get there ends at the closest point it can reach).
       const edge = on ? this.nearestReach(s.nearestRef, s.nearestPoint, p) : null;
       if (on && !edge) return;
@@ -1896,8 +1912,8 @@ export class NavWorld {
     };
     for (const pass of [true, false]) {
       for (const { p } of near) {
-        if (out.length >= 3 || tried.length >= 12) break;
-        if (pass === joined(p)) tryAcross(p);
+        if (out.length >= 3) break;
+        if (pass === joined(p)) tryAcross(p, 24);
       }
     }
     // None of them: the goal's part's own ground nearest the point. The places are 7 m apart, and the step or lip out
@@ -1915,8 +1931,8 @@ export class NavWorld {
       }
       ground.sort((a, b) => a.d - b.d || a.p.x - b.p.x || a.p.z - b.p.z);
       for (const { p } of ground) {
-        if (out.length >= 3 || tried.length >= 24) break;
-        tryAcross(p);
+        if (out.length >= 3) break;
+        tryAcross(p, 48);
       }
     }
     if (this.escapeCache.size >= 2048) this.escapeCache.clear();

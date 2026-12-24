@@ -647,7 +647,8 @@ the causes, each fixed where it starts:
   the navmesh's connected parts once (about 15 ms on a big map; a search across parts answers at once instead of
   exploring everything reachable), and `escapes()` finds, for a point on a smaller part than its goal's, up to three
   places within 14 m on the goal's part that a straight step or hop of up to 8 m reaches (nothing in the way at
-  knee or head height, rising at most 1.1 m). The bot walks to its patch's edge and crosses, hopping when held up
+  knee or head height, nor between that and lower ground it comes down to; rising at most 1.1 m). The bot walks to its
+  patch's edge and crosses, hopping when held up
   (`planEscape`); a crossing not made in 8 s is left alone for 30 s.
 - **A goal no route reaches** (a flag on a ledge, something on a roof, a carrier in the air): the bot goes as near
   as a route gets (`NavWorld.reachToward`, Detour's partial route, cached per part and goal) and keeps watch there
@@ -823,8 +824,15 @@ A failed search used to back the bot off 0.2 s, doubling to 4 s, standing still 
   remembered per component of routes and goal for the match. Within a step off the navmesh of the goal (2.2 m, in
   the clear: a pickup on a crate, a flag on a prop) the bot walks the last bit straight there. At a stand-in a bot
   sent somewhere keeps watch facing the goal, asking again each second (`outOfReach`).
-- **A bot off the navmesh** (knocked onto a narrow ledge or a cliff face, spawned badly) walks to the nearest polygon
-  first, level or below, up to 60 m down (`NavWorld.wayOnto`).
+- **A bot off the navmesh** (knocked onto a narrow ledge or a cliff face, spawned badly, in a gap too narrow for it)
+  walks onto it first, level or below, up to 60 m down (`NavWorld.wayOnto`): to the nearest place that routes back to
+  the main area, a pit only where there is none, and only where nothing stands in the way: clear straight across at the
+  height of the higher of the two, then down to the lower one's ground (`nav/crossable.ts`). Until 24 December 2026 only
+  the first half was asked, so the floor under the one it stood on passed for a way: bots hopped on small landings, on
+  ledges, on wall tops and in gaps beside decks for good. The hops off a cut-off patch and the audit asked the same: on
+  our maps 741 of their 1,791 ways led through a floor or a wall. Places are tried by level, a dozen or two of each, so
+  that a hall full of posts below doesn't use up the tries for the strip behind a sill. In the air no route starts from
+  the far side of a wall or from a floor overhead, and a bot on a lift's platform stays aboard.
 - **Detour's partial route**: a search that runs out of nodes on a very long way gives back the corridor as far as it
   got; the bot walks it and asks again. With doors shut to it and no button to open them, as near the goal as it gets
   this side of them (it waits there, keeping watch, for the door or a button to be ready).
