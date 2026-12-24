@@ -100,7 +100,7 @@ export function validate(content, root = ROOT) {
   for (const { file, data } of content.types) {
     for (const k of Object.keys(data)) if (!['$comment', 'type', 'props'].includes(k)) problems.push(`${file}: unknown field "${k}"`);
     const spec = obj({
-      id: str, displayName: str, category: str, 'pictured?': en(['back']), assetVersion: int, notes: map(str), size: tup(3), 'bounds?': en(['within']), 'collide?': en(['none']), 'passage?': obj({ frame: num }), surface: str, detail: str, 'wear?': en(['steel']),
+      id: str, displayName: str, category: str, 'pictured?': en(['back']), assetVersion: int, notes: map(str), size: tup(3), 'bounds?': en(['within']), 'collide?': en(['none']), 'passage?': obj({ frame: num }), surface: str, detail: str, 'detail2?': str, 'wear?': en(['steel']),
       'breakable?': obj({ health: num, debris: str, 'blast?': obj({ radius: num, damage: num, edge: num }) }), 'unbreakable?': bool,
       generator: obj({ kind: en(Object.keys(KINDS)) }),
       lods: arr(obj({ distance: num }), 1),
@@ -118,6 +118,7 @@ export function validate(content, root = ROOT) {
       if (!categories.has(p.category)) problems.push(`${where}: category ${p.category} is no prop category of content/props/*.json (the palette groups by them)`);
       if (!surfaceTypes.has(p.surface)) problems.push(`${where}: surface ${p.surface} is not a surface type (content/surface-types.json)`);
       if (!details.has(p.detail)) problems.push(`${where}: detail ${p.detail} is not a surface of content/surfaces.json`);
+      if (p.detail2 !== undefined && (p.generator.kind !== 'set' || p.detail2 === p.detail || !details.has(p.detail2))) problems.push(`${where}: "detail2" is a set's second surface of content/surfaces.json, another than its detail`);
       if (!p.notes[String(p.assetVersion)]) problems.push(`${where}: notes has no entry for assetVersion ${p.assetVersion} (say what changed)`);
       if (p.size.some((v) => !(v > 0))) problems.push(`${where}: size must be above 0 on every axis`);
       if (p.bounds === 'within' && p.breakable) problems.push(`${where}: a part with bounds "within" cannot be breakable (its debris would be its whole box)`);
@@ -129,7 +130,7 @@ export function validate(content, root = ROOT) {
       const names = p.variants.map((v) => v.name);
       if (new Set(names).size !== names.length || names.some((n) => !/^[a-z][a-z0-9_]*$/.test(n))) problems.push(`${where}: variant names must be distinct lower-case words`);
       if (p.lods[0].distance !== 0 || p.lods.some((l, j) => j && l.distance <= p.lods[j - 1].distance)) problems.push(`${where}: lods must start at 0 m and increase`);
-      families.push({ ...p, type: data.type, file, detailSpec: details.get(p.detail) });
+      families.push({ ...p, type: data.type, file, detailSpec: details.get(p.detail), detail2Spec: p.detail2 ? details.get(p.detail2) : null });
     }
   }
   const byId = new Map(families.map((f) => [f.id, f]));
@@ -150,13 +151,14 @@ export function validate(content, root = ROOT) {
         if (!part) problems.push(`${where}: no kit family ${p.prop}`);
         else if (part.generator.kind === 'set') problems.push(`${where}: ${p.prop} is a set itself`);
         else if (!part.variants.some((x) => x.index === p.variant)) problems.push(`${where}: ${p.prop} has no variant ${p.variant}`);
-        else if (part.surface !== f.surface || part.detail !== f.detail) problems.push(`${where}: ${p.prop} is ${part.surface} with the detail ${part.detail}, the set ${f.surface} with ${f.detail} (one material a model)`);
+        else if (part.surface !== f.surface || ![f.detail, f.detail2].includes(part.detail)) problems.push(`${where}: ${p.prop} is ${part.surface} with the detail ${part.detail}, the set ${f.surface} with ${f.detail}${f.detail2 ? ` and ${f.detail2}` : ''} (one material a model, two at most: "detail2")`);
         else if (part.wear || part.passage) problems.push(`${where}: ${p.prop} is weathered or a doorway: it stays a prop of its own`);
       }
     }
+    if (!problems.length && f.detail2 && !f.variants.every((v) => v.set.of.some((p) => byId.get(p.prop)?.detail === f.detail2))) problems.push(`${f.file}: ${f.id}: a variant has no piece with the detail ${f.detail2}: no "detail2" then`);
     // Its pieces come with it (`set.parts`), as their own generators make them, so a set is made like any other family
     // (`KINDS[kind](seed, size, { ...generator, ...set }, look, level)`); `build` hands in their finished levels instead.
-    if (!problems.length) f.variants = f.variants.map((v) => ({ ...v, set: { ...v.set, parts: v.set.of.map((p) => ({ ...pieceOf(byId.get(p.prop), p.variant), at: p.at, turn: p.turn ?? 0 })) } }));
+    if (!problems.length) f.variants = f.variants.map((v) => ({ ...v, set: { ...v.set, parts: v.set.of.map((p) => ({ ...pieceOf(byId.get(p.prop), p.variant), at: p.at, turn: p.turn ?? 0, second: !!f.detail2 && byId.get(p.prop).detail === f.detail2 })) } }));
   }
   // Aliases: a catalogue prop (still there: its file stays until no map needs it) → a family and one of its variants.
   const known = new Set(catalogue.props.map((p) => `prop.${p.id}`));
@@ -208,7 +210,7 @@ export async function build(content, families) {
     let boxes;
     for (const v of f.variants) {
       const g = { ...f.generator, ...(v.set ?? {}) };
-      if (f.generator.kind === 'set') g.parts = v.set.of.map((p) => ({ ...inSets.get(`${p.prop}#${p.variant}`), at: p.at, turn: p.turn ?? 0 }));
+      if (f.generator.kind === 'set') g.parts = v.set.of.map((p) => ({ ...inSets.get(`${p.prop}#${p.variant}`), at: p.at, turn: p.turn ?? 0, second: !!f.detail2 && families.find((x) => x.id === p.prop).detail === f.detail2 }));
       const levels = f.lods.map((l, i) => ({ distance: l.distance, mesh: make(v.seed, f.size, g, v.look, i) }));
       let far;
       const made = levels.map((l) => l.mesh);
@@ -232,7 +234,7 @@ export async function build(content, families) {
         const was = kept.get(`${f.id}#${v.name}`) ?? [];
         // A variant kept at its own levels for its bytes (below) stays so without searching again.
         far = was[0]?.key === 'own' ? was.map((p) => ({ ...p })) : bake(was, !!was[0]?.tight);
-        const over = async () => (await writeKitModel(`${type}_${name}_${v.name}`, levels, f.detailSpec, wear)).length > maxBytesOf(m.budgets, f.generator.kind);
+        const over = async () => (await writeKitModel(`${type}_${name}_${v.name}`, levels, f.detailSpec, wear, f.detail2Spec)).length > maxBytesOf(m.budgets, f.generator.kind);
         if (!was[0]?.tight && was[0]?.key !== 'own' && (await over())) far = bake([], true);
         // Still over: the generator's own levels as they were.
         if (far.some((p) => p.how !== 'own') && (await over())) {
@@ -260,7 +262,7 @@ export async function build(content, families) {
       tris ??= t.map(() => 0);
       t.forEach((n, i) => (tris[i] = Math.max(tris[i], n)));
       const file = `kit/${type}.${name}.${v.name}.glb`;
-      const glb = await writeKitModel(`${type}_${name}_${v.name}`, levels, f.detailSpec, wear);
+      const glb = await writeKitModel(`${type}_${name}_${v.name}`, levels, f.detailSpec, wear, f.detail2Spec);
       files.set(file, glb);
       lockFiles.push({ file, sha256: sha(glb), bytes: glb.length, triangles: t[0], lodTriangles: t, source: m.pack.id, ...(m.budgets.maxBytesByKind?.[f.generator.kind] ? { budget: f.generator.kind } : {}), src: `${f.id}#${v.name}`, generatorVersion: m.generatorVersion, assetVersion: f.assetVersion, bounds: boundsOf(levels[0].mesh), ...(far ? { far } : {}) });
       variants.push({ index: v.index, name: v.name, file });

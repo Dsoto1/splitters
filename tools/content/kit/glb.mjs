@@ -2,7 +2,8 @@
 // detail picture, as tools/content/surfaces.mjs gives the Kenney props), vertex colours for everything else, and lower
 // levels of detail as nodes with glTF extras { lod, distance } (the contract ModelLibrary and the prop batches read,
 // as tools/content/nature.mjs and env/mesh.mjs write it). One material keeps every level one mesh, so instances and
-// batched copies pick their level by distance.
+// batched copies pick their level by distance. A set with a second surface (kit/set.mjs: `mesh.second`, where its
+// vertices and triangles begin) has two: a mesh of two primitives, each with its own material, on every level.
 //
 // The detail picture reads the second set of texture coordinates (TEXCOORD_1), box-projected in metres along the
 // axis each face looks most (surfaces.mjs does the same for the Kenney props), stored as whole millimetres.
@@ -31,19 +32,23 @@ export function detailCoords(x, y, z, n) {
 
 /**
  * Write a kit prop. `levels`: [{ distance, mesh }] (level 0 first; `distance` where the level takes over). `surface`:
- * the content/surfaces.json entry ({ id, tile, roughness, metallic, detail }). Returns the GLB bytes.
+ * the content/surfaces.json entry ({ id, tile, roughness, metallic, detail }); `second`: the one of the meshes' second part.
+ * Returns the GLB bytes.
  */
-export async function writeKitModel(name, levels, surface, wear = null) {
+export async function writeKitModel(name, levels, surface, wear = null, second = null) {
   const doc = new Document();
   const buffer = doc.createBuffer();
   const scene = doc.createScene('scene');
   doc.createExtension(KHRMeshQuantization).setRequired(true);
-  const material = doc
-    .createMaterial(`kit_${surface.id}`)
-    .setBaseColorFactor([1, 1, 1, 1])
-    .setMetallicFactor(surface.metallic)
-    .setRoughnessFactor(surface.roughness)
-    .setExtras({ surface: surface.id, ...(surface.tile ? { tile: surface.tile, uv: UV_UNIT, detail: [surface.detail.albedo, surface.detail.roughness, surface.detail.bump] } : {}), ...(wear ? { wear } : {}) });
+  const materialOf = (s) =>
+    doc
+      .createMaterial(`kit_${s.id}`)
+      .setBaseColorFactor([1, 1, 1, 1])
+      .setMetallicFactor(s.metallic)
+      .setRoughnessFactor(s.roughness)
+      .setExtras({ surface: s.id, ...(s.tile ? { tile: s.tile, uv: UV_UNIT, detail: [s.detail.albedo, s.detail.roughness, s.detail.bump] } : {}), ...(wear ? { wear } : {}) });
+  const material = materialOf(surface);
+  const material2 = second ? materialOf(second) : null;
   levels.forEach((level, i) => {
     const m = level.mesh;
     const mesh = doc.createMesh(i ? `${name}_lod${i}` : name);
@@ -68,24 +73,32 @@ export async function writeKitModel(name, levels, surface, wear = null) {
       UV[k] = Math.max(-32767, Math.min(32767, Math.round(u / UV_UNIT)));
       UV[k + 1] = Math.max(-32767, Math.min(32767, Math.round(-w / UV_UNIT)));
     }
-    const I = m.vertexCount > 65535 ? new Uint32Array(m.I.length) : new Uint16Array(m.I.length);
-    for (let t = 0; t < m.I.length; t += 3) {
-      I[t] = m.I[t];
-      I[t + 1] = m.I[t + 2];
-      I[t + 2] = m.I[t + 1];
-    }
-    const prim = doc
-      .createPrimitive()
-      .setIndices(doc.createAccessor().setType('SCALAR').setArray(I).setBuffer(buffer))
-      .setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(P).setBuffer(buffer))
-      .setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(N).setNormalized(true).setBuffer(buffer))
-      .setAttribute('TEXCOORD_1', doc.createAccessor().setType('VEC2').setArray(UV).setBuffer(buffer))
-      // Colours as floats: the prop batches rebuild a model's geometry from its vertex data, which reads normalised byte
-      // colours wrong (client game/propBatches.ts); floats come through as they are.
-      .setAttribute('COLOR_0', doc.createAccessor().setType('VEC3').setArray(new Float32Array(m.C.map((x) => R(Math.min(1, Math.max(0, x)), 1e3)))).setBuffer(buffer))
-      .setMaterial(material);
+    const C = m.C.map((x) => R(Math.min(1, Math.max(0, x)), 1e3));
+    // One primitive a material: vertices v0 to v1 and the triangles i0 to i1 that use them.
+    const part = (v0, v1, i0, i1, mat) => {
+      const I = v1 - v0 > 65535 ? new Uint32Array(i1 - i0) : new Uint16Array(i1 - i0);
+      for (let t = 0; t < I.length; t += 3) {
+        I[t] = m.I[i0 + t] - v0;
+        I[t + 1] = m.I[i0 + t + 2] - v0;
+        I[t + 2] = m.I[i0 + t + 1] - v0;
+      }
+      const prim = doc
+        .createPrimitive()
+        .setIndices(doc.createAccessor().setType('SCALAR').setArray(I).setBuffer(buffer))
+        .setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(P.slice(v0 * 3, v1 * 3)).setBuffer(buffer))
+        .setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(N.slice(v0 * 3, v1 * 3)).setNormalized(true).setBuffer(buffer))
+        .setAttribute('TEXCOORD_1', doc.createAccessor().setType('VEC2').setArray(UV.slice(v0 * 2, v1 * 2)).setBuffer(buffer))
+        // Colours as floats: the prop batches rebuild a model's geometry from its vertex data, which reads normalised byte
+        // colours wrong (client game/propBatches.ts); floats come through as they are.
+        .setAttribute('COLOR_0', doc.createAccessor().setType('VEC3').setArray(new Float32Array(C.slice(v0 * 3, v1 * 3))).setBuffer(buffer))
+        .setMaterial(mat);
+      mesh.addPrimitive(prim);
+      return prim;
+    };
+    const cut = material2 && m.second ? m.second : { vertex: m.vertexCount, index: m.I.length };
+    const prim = part(0, cut.vertex, 0, cut.index, material);
+    if (cut.index < m.I.length) part(cut.vertex, m.vertexCount, cut.index, m.I.length, material2);
     if (wear && m.wear) prim.setAttribute('TEXCOORD_0', doc.createAccessor().setType('VEC2').setArray(new Float32Array(m.UV.map((x) => R(Math.min(1, Math.max(0, x)), 1e3)))).setBuffer(buffer));
-    mesh.addPrimitive(prim);
     const node = doc.createNode(i ? `${name}_lod${i}` : name).setMesh(mesh);
     if (i) node.setExtras({ lod: i, distance: level.distance });
     scene.addChild(node);

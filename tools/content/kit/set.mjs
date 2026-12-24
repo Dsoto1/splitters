@@ -9,7 +9,9 @@
 //
 // Settings of a variant (`set.of`): the pieces, each `{ prop, variant, at, turn }`: a kit family's id, its variant's
 // index, its place in the set's frame (m) and its turn in quarter turns (local +x to -z, as a prop's yaw). The pieces share
-// the set's surface and detail picture (one material a model) and are no sets themselves. tools/content/kitprops.mjs
+// the set's surface (what a bullet meets) and are no sets themselves. They share its detail picture too, unless the set
+// names a second one (`"detail2"`: the glazed wash basin in a room of wood): those pieces' triangles come last and are
+// drawn with a material of their own (`second`, kit/glb.mjs), as they are when the piece stands by itself. tools/content/kitprops.mjs
 // builds them first and hands each one's levels and boxes in (`parts`).
 
 import { norm } from '../env/mesh.mjs';
@@ -39,7 +41,10 @@ export function setMesh(seed, size, g, look, level) {
   const m = new Mesh();
   m.detail = [];
   const boxes = [];
-  for (const { levels, boxes: own, at, turn } of g.parts) {
+  // (The boxes keep the pieces' order; the triangles go by material, the set's own first.)
+  if (level === 0) for (const { boxes: own, at, turn } of g.parts) for (const b of own) boxes.push(placeBox(b, at, turn));
+  for (const { levels, at, turn, second } of [...g.parts.filter((p) => !p.second), ...g.parts.filter((p) => p.second)]) {
+    if (second) m.second ??= { vertex: m.vertexCount, index: m.I.length };
     const sub = levels[Math.min(level, levels.length - 1)];
     const [c, s] = [COS[turn & 3], SIN[turn & 3]];
     const o = m.vertexCount;
@@ -51,7 +56,6 @@ export function setMesh(seed, size, g, look, level) {
       m.detail.push(...detailCoords(x, y, z, norm([nx, ny, nz])));
     }
     for (const i of sub.I) m.I.push(i + o);
-    if (level === 0) for (const b of own) boxes.push(placeBox(b, at, turn));
   }
   if (level === 0 && boxes.length) m.boxes = boxes;
   return m;

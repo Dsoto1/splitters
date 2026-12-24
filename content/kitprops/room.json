@@ -221,6 +221,89 @@
           }
         }
       ]
+    },
+    {
+      "id": "kit.room.cadet_basin",
+      "displayName": "Dorm Room Set with Basin (bunk, desks, closets, sink)",
+      "category": "Furniture",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's, 2026-12): kit.room.cadet and the sink with its mirror cabinet (kit.cabinet.sink_mirror white) as one prop, the sink where the Dorm Bay stands it, by the hall's wall. Its enamel keeps its own glazed surface beside the room's wood (`detail2`: two materials in one model), and is wood to a bullet as it is by itself. A family of its own, because a family's variants share their solid boxes. One variant: 'lived_in'."
+      },
+      "size": [
+        3.872,
+        2.3,
+        5.56
+      ],
+      "bounds": "within",
+      "unbreakable": true,
+      "surface": "wood",
+      "detail": "wood",
+      "detail2": "glazed",
+      "generator": {
+        "kind": "set"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 12
+        },
+        {
+          "distance": 35
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "lived_in",
+          "seed": 42021,
+          "look": {},
+          "set": {
+            "of": [
+              {
+                "prop": "kit.bed.bunk_chest",
+                "variant": 1,
+                "at": [
+                  1.363,
+                  0,
+                  1.455
+                ]
+              },
+              {
+                "prop": "kit.table.desk_hutch_pair",
+                "variant": 0,
+                "at": [
+                  -1.536,
+                  0,
+                  1.38
+                ],
+                "turn": 1
+              },
+              {
+                "prop": "kit.cabinet.closet_front_pair",
+                "variant": 0,
+                "at": [
+                  0,
+                  0,
+                  -2.774
+                ]
+              },
+              {
+                "prop": "kit.cabinet.sink_mirror",
+                "variant": 0,
+                "at": [
+                  -1.61,
+                  0,
+                  -1.405
+                ],
+                "turn": 1
+              }
+            ]
+          }
+        }
+      ]
     }
   ]
 }
