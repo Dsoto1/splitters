@@ -131,8 +131,8 @@ describe('RAIL-LIGHT without lamps (Low on a phone): a sheet on what the light f
     let most = 0;
     let at = 0;
     for (const i of new Set(Array.from(sheet.getIndices()!).filter((_, k, all) => all.slice(k - (k % 3), k - (k % 3) + 3).some((v) => v > 0)))) {
-      if (col[i * 4 + 3]! > most) [most, at] = [col[i * 4 + 3]!, i];
-      if (col[i * 4 + 3]! <= 0) continue;
+      if (col[i * 4]! > most) [most, at] = [col[i * 4]!, i];
+      if (col[i * 4]! <= 0) continue;
       expect(pos[i * 3 + 2]! < 5 && pos[i * 3 + 1]! > 0).toBe(true);
       expect(Math.min(5 - pos[i * 3 + 2]!, pos[i * 3 + 1]!)).toBeLessThan(0.05);
     }

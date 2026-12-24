@@ -245,7 +245,7 @@ describe('RAIL-LIGHT: what a rail light lights and what stops it', () => {
     expect(on / all).toBeGreaterThan(0.97);
     // Bright in the middle, nothing outside the round beam.
     let most = 0;
-    for (let i = 0; i < used; i++) most = Math.max(most, col[index[i]! * 4 + 3]!);
+    for (let i = 0; i < used; i++) most = Math.max(most, col[index[i]! * 4]!);
     expect(most).toBeGreaterThan(0.5);
   });
 

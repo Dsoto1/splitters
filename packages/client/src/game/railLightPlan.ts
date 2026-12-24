@@ -443,8 +443,8 @@ const pts = Array.from({ length: 8 }, v3);
 
 /**
  * What a beam falls on as flat pieces, for the sheet (Low without lamps): each square's surface or, at an edge, the two on
- * either side of it up to the line between them. Writes points, their alpha (how bright: across, along and by the
- * surface's own angle, times `gain`) and triangles, the rest of `index` nought. Returns the indices used.
+ * either side of it up to the line between them. Writes points, their colour (how bright: across, along and by the
+ * surface's own angle, times `gain`) and triangles. Returns the indices used; those after them are left as they were.
  */
 export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, gain: number, pos: Float32Array, col: Float32Array, index: Uint16Array): number {
   const [yaw, rise, turn, climb] = cells.subarray(at + RAIL_CELLS * RAIL_TEXELS * 4) as unknown as [number, number, number, number];
@@ -483,7 +483,7 @@ export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, gain: num
       pos[(p + i) * 3] = f.o.x + q.x;
       pos[(p + i) * 3 + 1] = f.o.y + q.y;
       pos[(p + i) * 3 + 2] = f.o.z + q.z;
-      col[(p + i) * 4 + 3] = lit;
+      col[(p + i) * 4] = col[(p + i) * 4 + 1] = col[(p + i) * 4 + 2] = lit;
     }
     if (!any) return;
     for (let i = 2; i < count; i++) {
@@ -545,7 +545,6 @@ export function sheetOf(f: BeamFrame, cells: Float32Array, at: number, gain: num
       rest(rect(0, top ? 0 : sy, 1, top ? sy : 1));
       rest(rect(right ? 0 : sx, top ? sy : 0, right ? sx : 1, top ? 1 : sy));
     }
-  index.fill(0, c);
   return c;
 }
 const SQUARE = [[0, 0], [1, 0], [1, 1], [0, 1]] as const;

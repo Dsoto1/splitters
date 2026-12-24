@@ -14,6 +14,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { reduceFlashing } from './reduceFlashing.ts';
+import type { BlendState } from './shadingVeil.ts';
 import { loadGraphicsQuality } from './graphicsSettings.ts';
 import { CORNERS, EDGE_SLACK, GUN, RAIL, RAIL_BEAMS, RAIL_BLOCK, RAIL_CELLS, RAIL_NUMBERS, RAIL_ROWS, RAIL_TAN, ROUND, RailPlaces, SHEET_POINTS, SLACK, SOFT, beamFrame, castGrid, nearGain, sheetOf, type BeamFrame, type RailAsk, type RailCast, type V3 } from './railLightPlan.ts';
 
@@ -93,8 +94,17 @@ export function railLamps(source: string, p: string): string {
 
 type Table = { _lightDataBuffer: Float32Array; _lightDataTexture: RawTexture; _proxyMaterial: { setTexture(n: string, t: RawTexture): void }; _scene: Scene; getEngine(): { isWebGPU?: boolean }; railBase?: number; railBuffer?: Float32Array };
 
-/** How bright the sheet is in the beam's middle. */
-const SHEET = 0.42;
+/** The sheet brightens what is already drawn (this many times over, in one draw): a dark wall comes up in its own colours. */
+const SHEET_TIMES = 3;
+const GL_ZERO = 0;
+const GL_ONE = 1;
+const GL_DST_COLOR = 0x0306;
+/** Blend as `picture x (1 + this)`, the picture's alpha left as it is. */
+function brighten(engine: BlendState): void {
+  engine._alphaState.setAlphaBlendFunctionParameters(GL_DST_COLOR, GL_ONE, GL_ZERO, GL_ONE);
+  // (The next draw sets its own mode again.)
+  engine._alphaMode[0] = -1;
+}
 
 let patched = false;
 /** Room for the beams' grids at the end of every container's lamp table, and the shaders that read them. Once, before any shader is made. */
@@ -130,6 +140,8 @@ interface Beam {
   grid: Float32Array;
   /** The middle ray's reach (m), eased: how far the beam goes before it meets something. */
   ahead: number;
+  /** The sheet: how many times brighter it makes its middle, eased; 0 at first. */
+  lift: number;
   light: SpotLight | null;
   sheet: Mesh | null;
   cone: Mesh | null;
@@ -146,6 +158,8 @@ export class RailLights {
   cast: RailCast | null = null;
   /** How thick the air is round a point (0 clear, 1 dense fog, dust or smoke). */
   haze: (at: V3) => number = () => 0;
+  /** How many times brighter the middle of the light makes what it falls on (the sheet; the lamps work it out themselves), by where that is. */
+  lift: (at: V3) => number = () => 6;
   readonly look = railLook();
   readonly stats = { asked: 0, lit: 0, rays: 0, castMs: 0, sheets: 0 };
   private readonly places = new RailPlaces();
@@ -155,7 +169,7 @@ export class RailLights {
   private frameNo = 0;
   private readonly cells = new Float32Array(RAIL_NUMBERS * RAIL_BEAMS);
   private readonly color = Color3.FromHexString(RAIL.color);
-  private readonly sheetIndex = new Uint16Array(SHEET_POINTS * 3);
+  private readonly sheetIndex = new Uint16Array(SHEET_POINTS * 3 * SHEET_TIMES);
   private sheetMat: StandardMaterial | null = null;
   private coneMat: StandardMaterial | null = null;
   private lensMat: StandardMaterial | null = null;
@@ -206,6 +220,7 @@ export class RailLights {
         b.source = s;
         b.frame = null;
         b.ahead = 0;
+        b.lift = 0;
       }
       if (!s || place.level <= 0) return this.dark(b);
       const p = at.get(s);
@@ -271,7 +286,7 @@ export class RailLights {
       const d = new VertexData();
       d.positions = new Float32Array(SHEET_POINTS * 3);
       d.colors = new Float32Array(SHEET_POINTS * 4).fill(1);
-      d.indices = new Uint16Array(SHEET_POINTS * 3);
+      d.indices = new Uint16Array(SHEET_POINTS * 3 * SHEET_TIMES);
       d.applyToMesh(m, true);
       if (!this.sheetMat) {
         this.sheetMat = new StandardMaterial('rail_sheet', this.scene);
@@ -282,6 +297,7 @@ export class RailLights {
         this.sheetMat.backFaceCulling = false;
         this.sheetMat.zOffset = -2;
         this.sheetMat.fogEnabled = false;
+        this.sheetMat.onBindObservable.add(() => brighten(this.scene.getEngine() as unknown as BlendState));
       }
       m.material = this.sheetMat;
       m.hasVertexAlpha = true;
@@ -292,7 +308,14 @@ export class RailLights {
     }
     const pos = b.sheet.getVerticesData(VertexBuffer.PositionKind)! as Float32Array;
     const col = b.sheet.getVerticesData(VertexBuffer.ColorKind)! as Float32Array;
-    const used = sheetOf(b.frame!, this.cells, this.beams.indexOf(b) * RAIL_NUMBERS, SHEET * level, pos, col, this.sheetIndex);
+    // Where its middle falls, a hand's breadth this side of it: under a roof or out in the sun it is another matter.
+    const f = b.frame!;
+    const mid = Math.max(0.2, b.ahead - 0.3);
+    const lift = this.lift({ x: f.o.x + f.d.x * mid, y: f.o.y + f.d.y * mid, z: f.o.z + f.d.z * mid });
+    b.lift = b.lift === 0 ? lift : b.lift + (lift - b.lift) * 0.12;
+    const used = sheetOf(f, this.cells, this.beams.indexOf(b) * RAIL_NUMBERS, (b.lift ** (1 / SHEET_TIMES) - 1) * level, pos, col, this.sheetIndex);
+    for (let k = 1; k < SHEET_TIMES; k++) this.sheetIndex.copyWithin(used * k, 0, used);
+    this.sheetIndex.fill(0, used * SHEET_TIMES);
     b.sheet.setEnabled(used > 0);
     if (!used) return;
     b.sheet.updateVerticesData(VertexBuffer.PositionKind, pos);
@@ -362,7 +385,7 @@ export class RailLights {
 
   private beam(i: number): Beam {
     while (this.beams.length <= i) {
-      const b: Beam = { source: null, frame: null, dir: new Vector3(0, 0, 1), grid: new Float32Array(RAIL_CELLS), ahead: 0, light: null, sheet: null, cone: null, lens: null, cast: 0 };
+      const b: Beam = { source: null, frame: null, dir: new Vector3(0, 0, 1), grid: new Float32Array(RAIL_CELLS), ahead: 0, lift: 0, light: null, sheet: null, cone: null, lens: null, cast: 0 };
       this.beams.push(b);
     }
     const b = this.beams[i]!;
