@@ -4,32 +4,60 @@ Capacity and validation, 24 December 2026. The nine front buildings wait until t
 the owner does. This folder makes a zip that costs them a few minutes: start one file with Node, open the address it prints on the phone, tap
 Start, put the phone down. It runs by itself, says when it is done, and leaves one file on the computer.
 
-It is tried from end to end here, in a browser that plays the phone. No real phone has seen it. Built from `wip/campus-pieces`
-14dba3eb for now; **the one for the owner is made from the joined tree, once the lead names the commit.**
+It is tried from end to end here, in a browser that plays the phone. No real phone has seen it.
+
+**The zip for the owner is made** (24 December, 19:12 UTC): 142.0 MB, SHA-256 `a5d0d1ee9c03fc505def3665535f33239b82e52e325d7a6932c70645b66e3ab3`. It is neither in the
+repository nor on GitHub.
+
+| Made from | |
+|---|---|
+| The game | `wip/phone-build` 93b5b577: the page round, the campus pieces, BREAK-MERGED |
+| The step lists | `wip/stj-baseline` 708aba3b |
+| The rectory's repair, `steps-front.json` | `wip/stj-architecture` d0cd71cf |
+
+## What the pictures cost, from this build
+
+Draws, the mean of the 34 places on Low, 639 × 294 pixels, nobody else on the map:
+
+| Copy | without BREAK-MERGED | with it | saved |
+|---|---|---|---|
+| Today's map | 213 | **205** | 8.5, 4 % |
+| With the nine front buildings, furnished, the rectory mended | 259 | **229** | 30, 12 % |
+| Everything, furnished | 268 | **231** | 37, 14 % |
+
+**The nine front buildings cost 16 draws more than the map as players have it now** (213 → 229, +8 %), if BREAK-MERGED comes with them; without it 46
+more. Once today's map has BREAK-MERGED as well, the step is 25 (205 → 229, +12 %). The most at one place is 32 more, by the gable house.
+
+- **The owner decided on 215 → 231.** That 231 was the buildings without their furniture; furnished they drew 259 (below). With BREAK-MERGED the
+  number they were given is about right again, now with every room furnished.
+- **BREAK-MERGED changes no picture** (Low, 480 pixels wide): I compared all 102 pairs, with it and without, and only pickups that turn on the
+  floor differ.
+- Counted with the zip's own files, after each place had settled. Without BREAK-MERGED every place comes out within one draw of the older
+  build (14dba3eb).
+- Draws are the script's work. What they cost in milliseconds is the phone's to say.
 
 ![The start page, a place being measured, the result](pages.jpg)
 
 ## Make it
 
 ```
-docs/verify/2026-12-24-stj-capacity/phone/make.sh <commit> <work folder>
+LISTS=origin/wip/stj-baseline REPAIR=d0cd71cf61 FOURTH=perfoff=breakmerge docs/verify/2026-12-24-stj-capacity/phone/make.sh 93b5b57737 <work folder>
 ```
 
-One go: a checkout of its own, the three copies from the team's step lists, the client, a run that shows which files a phone and a tablet ask
-for, the zip, a short run from the zip unpacked. The result is `tile-trigger-phone.zip` in the work folder: 142 MB, 39 of them for
-tablets. It isn't in the repository. The first whole run took 19 minutes here; the run from the unpacked zip was added after it.
+One go, 38 minutes here: a checkout of its own, the copies of the map from the team's step lists, the client, a run that shows which files a
+phone and a tablet ask for, the zip, a short run from the zip unpacked. The result is `tile-trigger-phone.zip` in the work folder; about 39 MB of
+it are for tablets.
 
-- `FOURTH=perfoff=breakmerge` adds the furnished copy once more without BREAK-MERGED, as a fourth row. The switch is on `wip/break-merged`
-  (14ccf345), not in the build tried here; that a row's switch reaches the game's address is tested (`start.test.mjs`).
+- `FOURTH=perfoff=breakmerge` adds the furnished copy once more without BREAK-MERGED, as a fourth row.
 - `LISTS=<commit>` and `REPAIR=<commit>` take the step lists and `steps-front.json` from elsewhere when the build's own commit doesn't have them.
-  14dba3eb needs both: `LISTS=origin/wip/stj-baseline REPAIR=origin/wip/stj-architecture`.
+  The zip's MORE.txt and the results name all three commits.
 
 ## What the phone does
 
 | | |
 |---|---|
-| Copies | today's map; the five front lists with the rectory's repair and without the tower; everything, furnished |
-| Order | today, front, furnished, furnished, front, today: warmth falls on all alike |
+| Copies | today's map; the five front lists with the rectory's repair and without the tower; everything, furnished; the same without BREAK-MERGED |
+| Order | all four, then all four in the opposite order: warmth falls on all alike |
 | Places | the campus session's 34: four worked out from today's map, 30 from `views-phone.json` (`places.json`) |
 | Level | the one the game picks for that phone, Low. A tablet starts on Medium; Low follows in rounds of its own |
 | Time | the still picture drawn for half a second or more, one pixel asked back behind each, so it counts only when it is finished. Not held to 60 a second. The middle one of five stretches |
@@ -54,12 +82,15 @@ itself says the page isn't secure, as a real phone's would; the game starts all 
 
 | Tried | How it went |
 |---|---|
-| The zip, unpacked into an empty folder, from Start to Done: 34 places, three copies, two rounds | 38 minutes here. No file missing, none fetched once a copy had loaded, nothing asked of any other address |
-| The 102 pictures it took on the way | looked at: the same place on all three copies, and each copy shows its own buildings |
+| **The owner's zip,** unpacked into an empty folder, from Start to Done: 2 places, four copies, two rounds | Done. No file missing, nothing asked of any other address |
+| The same files at all 34 places on all three copies, with BREAK-MERGED and without, one round | Done. No file missing, none fetched once a copy had loaded. The pictures are the older build's (next row), but for a wash basin in Harlan Pryce, 5 cm further in, and pickups that turn |
+| The older build's zip (14dba3eb), whole: 34 places, three copies, two rounds | 38 minutes here, the same result; I looked at its 102 pictures: the same place on all three copies, each with its own buildings |
 | The screen dark for 20 seconds, then the page lost in the middle | waited and measured that place again; went on with the next place. Both are in the file |
 | A tablet | starts on Medium, Low follows |
 | Draws beside `tools/perf/client-perf.mjs`, today's map, the same 34 places | at most one apart at every place |
 | `start.mjs` by itself | five tests |
+
+That whole run, before BREAK-MERGED:
 
 | Mean of 34 places, Low, 639 × 294 pixels | Draws | Triangles | A picture, in software | The script's share of it |
 |---|---|---|---|---|
@@ -70,7 +101,7 @@ itself says the page isn't secure, as a real phone's would; the game starts all 
 In software nearly all the time goes into filling pixels, so a picture hardly gets slower. The script's share follows the draws. Which of
 the two a phone follows is what the phone has to tell.
 
-### The nine front buildings draw 259, not 231
+### Why it was 259 and not 231
 
 `OLD_BUILDINGS.md` and the owner's decision give 215 → 231 draws for these places. **That is the buildings without their furniture.** The
 package to be placed is the five lists together, every room furnished. Counted again with `client-perf.mjs` at the campus session's views, one
@@ -87,7 +118,7 @@ The buildings alone match that page group by group: 390, 273, 132, 257 and 183 t
 rectory's repair changes nothing: at the other 32 places at most one draw.
 
 So 27 of the 42 extra draws come with the four lists that furnish: beds, sofas and stoves in many colours, each a file of its own that can
-break and so is never merged. That is what BREAK-MERGED is for.
+break and so is never merged. BREAK-MERGED merges them, and brings the 259 to 229.
 
 ## What can't be tried here
 
