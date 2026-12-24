@@ -18638,7 +18638,9 @@ async function vehiclesFlow(browser) {
     };
   });
   // The drive is stepped (VEHICLES-STEP), 20 frames a second of the page's time however slowly it draws: 8 m on,
-  // 5 s straight on at full speed, then a second to the right. In real time a slow runner's match falls behind and drops your inputs,
+  // 2 s straight on, a second to the right, then the other 3 s straight on. (The turn came after all 5 s: 90 m, past the
+  // boulder 77 m up the canyon. How the buggy glanced off it hung on the tick it was boarded, and it could stand still
+  // in the turn: a speedometer at 0.) In real time a slow runner's match falls behind and drops your inputs,
   // or your own page pauses for more than 0.2 s, and the buggy is rightly pulled back by more than the check allows
   // (up to 6.75 m; docs/perf/2026-12-22-veh-pred/). The same drive in real time is below, its corrections printed.
   await page.evaluate(() => window.__frameClock.freeze());
@@ -18669,8 +18671,9 @@ async function vehiclesFlow(browser) {
   check(after.seat === 0, `you are in the driver's seat (${after.seat}${after.alive ? '' : ', dead'})`);
   check(Math.hypot(after.pos.x - start.x, after.pos.z - start.z) > 8, `the buggy drives off (${Math.hypot(after.pos.x - start.x, after.pos.z - start.z).toFixed(1)} m)`);
   // Steering turns the cockpit's wheel and the speedometer's needle reads the speed.
-  const straight = await drive({ forward: 1 }, 100);
+  const straight = await drive({ forward: 1 }, 40);
   const turned = await drive({ forward: 1, right: 1 }, 20);
+  const onward = await drive({ forward: 1 }, 60);
   const says = ({ wheel, needles, right }) => JSON.stringify({ wheel, needles, right });
   check(straight.wheel < 0.1 && turned.wheel > 0.3 && turned.needles[0] > 0.1 && turned.right > 0.2, `steering turns the cockpit's wheel and the buggy, and the speedometer reads the speed (straight on ${says(straight)}, to the right ${says(turned)})`);
   // Raycast suspension (sim/suspension.ts): the host sends the sprung body (ms) and the client draws it, the four
@@ -18694,8 +18697,8 @@ async function vehiclesFlow(browser) {
     const ahead = Math.abs(m?.speed ?? 0) * ((window.__cs.local.pendingCount + 4) / 60) + 0.5;
     return { rigid: !!m?.rigid, predicted: v?.mount === m?.index, off: v && m ? +Math.hypot(v.state.pos.x - m.pos.x, v.state.pos.z - m.pos.z).toFixed(2) : null, ahead: +ahead.toFixed(2), worst: +Math.max(...window.__pulls).toFixed(2), snapshots: window.__pulls.length };
   });
-  check(rigid.rigid && rigid.predicted && rigid.off !== null && rigid.off < rigid.ahead && rigid.worst < 1.5 && rigid.snapshots > 100 && straight.top > 12, `the buggy drives as a rigid body and your own is predicted, with the host's, every correction of the stepped drive under 1.5 m (${JSON.stringify({ ...rigid, frames: [off8.n, straight.n, turned.n], top: straight.top })})`);
-  const stepErrors = [...off8.errors, ...straight.errors, ...turned.errors];
+  check(rigid.rigid && rigid.predicted && rigid.off !== null && rigid.off < rigid.ahead && rigid.worst < 1.5 && rigid.snapshots > 100 && straight.top > 12, `the buggy drives as a rigid body and your own is predicted, with the host's, every correction of the stepped drive under 1.5 m (${JSON.stringify({ ...rigid, frames: [off8.n, straight.n, turned.n, onward.n], top: straight.top })})`);
+  const stepErrors = [...off8.errors, ...straight.errors, ...turned.errors, ...onward.errors];
   check(stepErrors.length === 0, `nothing went wrong on the page as it was stepped (${stepErrors.slice(0, 3).join(' | ')})`);
   // Beside it, a drive in real time, as a player has it: straight on for 3 s of the match. Yours is still predicted and
   // drives; how far it was pulled back is printed, not judged (it follows the runner's speed).
