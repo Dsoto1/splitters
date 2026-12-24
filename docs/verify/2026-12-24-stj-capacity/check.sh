@@ -1,15 +1,18 @@
 #!/bin/bash
 # Everything a handover is checked for that needs no browser, in one go (a minute with nothing else running):
-#   check.sh <branch or sha> <folder> [--places <places.json>] [steps.json, as the branch names it] …
+#   check.sh <branch or sha> <folder> [--places <places.json>] [steps.json, its path in the repository] …
 # A checkout of its own with that branch's pieces, the common copy made there, the lists on top; then side by side (JOBS, 3): counts and
-# limits, the 96 partitions, all ways against the common copy, the map check, the bots' traps, and with a places file (walks.ts) walks
-# of a small, a usual and a large body and bodies let loose in its box. The scripts are this folder's, not the branch's. Prints a page
-# and what failed; the details stay in the folder. Draws and pictures: draws.sh.
+# limits, the model files (kinds.ts), the 96 partitions, all ways against the common copy, the map check, the bots' traps, and with a
+# places file (walks.ts) walks of a small, a usual and a large body and bodies let loose in its box. The scripts are this folder's, not
+# the branch's. Prints a page and what failed; the details stay in the folder. Draws and pictures: draws.sh.
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../../.." && pwd); NAME=$(basename "$HERE")
 WHAT=$1 OUT=$2; shift 2; PLACES=; [ "$1" = --places ] && { PLACES=$(realpath "$2"); shift 2; }
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd); T=$OUT/tree
-[ -d "$T" ] || git -C "$REPO" worktree add --detach "$T" "$WHAT" > /dev/null 2>&1
+SHA=$(git -C "$REPO" rev-parse --verify "$WHAT^{commit}")
+if [ -d "$T" ]; then git -C "$T" checkout -q --force --detach "$SHA"; else git -C "$REPO" worktree add --detach "$T" "$SHA" > /dev/null 2>&1; fi
+# (Used before: that run's own files go first, so nothing of it is read again.)
+rm -f "$OUT"/maps/[0-5]-*.json "$OUT"/ways/*.ways.json "$OUT"/{stages,counts,kinds,pairs,ways,map-check,traps}.txt "$OUT"/{walks,loose}-*.txt "$OUT"/*.failed
 # The installed packages, shared by links (never install or delete through them).
 [ -e "$T/node_modules" ] || ln -s "$REPO/node_modules" "$T/node_modules"
 for p in shared host client server; do
@@ -36,9 +39,9 @@ SERVER="cd packages/server && node node_modules/tsx/dist/cli.mjs src/tools"
   [ -z "$PLACES" ] || for z in large standard small; do echo "walks-$z|$R $V/walks.ts $B $PLACES $z"; done
   echo "pairs|$R $V/pairs.ts --list $OUT/maps/0-today.json docs/map-briefs/st_johns/draft-single-walls.json $A $B"
   echo "counts|$R $V/weigh.ts counts $A $B"
+  echo "kinds|$R $V/kinds.ts $A $B"
 } > "$OUT/jobs"
-rm -f "$OUT"/*.failed
 tr '\n' '\0' < "$OUT/jobs" | xargs -0 -P "${JOBS:-3}" -I{} bash -c 'j="$1"; n=${j%%|*}; (eval "${j#*|}") > "$OUT/$n.txt" 2>&1 || touch "$OUT/$n.failed"' _ {}
 echo "== $WHAT ($(git rev-parse --short HEAD)), $(date -u +%H:%M) UTC"
-for n in counts pairs ways map-check traps walks-small walks-standard walks-large loose-small loose-large; do [ -f "$OUT/$n.txt" ] && { echo "-- $n$([ -f "$OUT/$n.failed" ] && echo ': FAILED')"; grep -v '^  \(one half\|neither \)' "$OUT/$n.txt" | head -10 | cut -c1-330; }; done
+for n in counts kinds pairs ways map-check traps walks-small walks-standard walks-large loose-small loose-large; do [ -f "$OUT/$n.txt" ] && { echo "-- $n$([ -f "$OUT/$n.failed" ] && echo ': FAILED')"; grep -v '^  \(one half\|neither \)' "$OUT/$n.txt" | head -10 | cut -c1-330; }; done
 echo "== failed: $(cd "$OUT"; ls *.failed 2>/dev/null | sed 's/.failed//' | tr '\n' ' ')$(ls "$OUT"/*.failed > /dev/null 2>&1 || echo nothing)"
