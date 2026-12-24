@@ -1755,9 +1755,22 @@ void main(void) {
 #ifdef CUT
   if (outAlpha < CUT) discard;
 #endif
-  if (u_framed > 0.5) {
+#ifdef CUT
+  float cover = keep;
+#else
+#ifdef ADDITIVE
+  float cover = clamp(outAlpha, 0.0, 1.0);
+#else
+  float cover = clamp(outAlpha, 0.0, 1.0) * keep;
+#endif
+#endif
+  float brightest = max(max(toned.r, toned.g), toned.b);
+  // (Only where there is something to see: light fainter than this is a step or two of 255 on the screen, and may keep the
+  // frame's hue. Most of a flame's rectangle is empty; worked out there too, the colour below cost 9 % of a frame with
+  // fire all over the view on a machine without a graphics card, and 2 % this way.)
+  if (u_framed > 0.5 && brightest * cover > 0.002) {
     // The same colour as on the levels without the frame's tone map (frameFit.ts, terms), never written brighter than it was.
-    float hi = max(max(toned.r, toned.g), toned.b);
+    float hi = brightest;
     float lo = min(min(toned.r, toned.g), toned.b);
     vec3 kept = u_way[0] * toned.r + u_way[1] * toned.g + u_way[2] * toned.b + u_way[3] * hi + u_way[4] * lo
       + hi * (u_way[5] * toned.r + u_way[6] * toned.g + u_way[7] * toned.b + u_way[8] * hi + u_way[9] * lo
@@ -1771,11 +1784,7 @@ void main(void) {
 #ifdef ADDITIVE
     float light = 1.0;
 #else
-#ifdef CUT
-    float light = 1.0 - smoothstep(0.6, 1.0, keep);
-#else
-    float light = 1.0 - smoothstep(0.6, 1.0, clamp(outAlpha, 0.0, 1.0) * keep);
-#endif
+    float light = 1.0 - smoothstep(0.6, 1.0, cover);
 #endif
     const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
     kept *= mix(1.0, dot(toned, LUM) / max(dot(kept, LUM), 0.0001), light);
@@ -1786,15 +1795,7 @@ void main(void) {
 #endif
     toned = kept;
   }
-#ifdef CUT
-  gl_FragColor = vec4(toned, keep);
-#else
-#ifdef ADDITIVE
-  gl_FragColor = vec4(toned, clamp(outAlpha, 0.0, 1.0));
-#else
-  gl_FragColor = vec4(toned, clamp(outAlpha, 0.0, 1.0) * keep);
-#endif
-#endif
+  gl_FragColor = vec4(toned, cover);
 }`;
 
 function glslUniforms(port: ShaderPort): string {
