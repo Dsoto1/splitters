@@ -32,7 +32,7 @@ behind one small button, built from the design's own parts.** Nothing the game c
 | Suggested score and time | A small cyan line under them only when they differ from the suggestion ("BACK TO 120 · 15 MIN"). |
 | Info tips | On the label itself (hover, focus, press); no extra sign. |
 | Size chips | The last six of 1, 2, 4, 6, 8, 12, 16, 24, 32 a side that the map and device hold; the map's own size carries a small mark. |
-| Team names, colours, emblems, each side's size, party cards | Under the size chips' rows, as in *bots*' roster cards; the card opens today's editor. |
+| Team names, colours, emblems, each side's size, party cards | Under the size chips' rows, as in *bots*' roster cards, two a row (one on a phone held upright), so that the longest of the game's team names is whole beside its emblem; the card opens today's editor. Its colour opens the free wheel in place, whole over Start Match at every size from 320 × 640 and 844 × 390 up. |
 | Bot count for free for all and squads | In the place of "Per team". |
 | Bot types, your bots | Bots & AI, under the roster. |
 | Weather, day, gravity, weapons, classes, combat rules, … | Rules, under the drawn rows, in today's folds with amber headings; changed chips and Reset at the top of that part. |

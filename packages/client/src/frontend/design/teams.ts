@@ -88,11 +88,14 @@ function card(teams: Teams, p: ReturnType<Teams['pieces']>, i: number, full: boo
 /** The colour: a swatch at the line's end; opened, the picker under the whole line. */
 function colour(swatch: HTMLDetailsElement): HTMLElement {
   swatch.className = 'd-colour';
-  // (Its steppers are made as it opens, after the picker's own listener.)
+  // (Its steppers are made as it opens, after the picker's own listener; then it is as high as it stays, and brought into view whole.)
   const dress = () => {
     for (const s of swatch.querySelectorAll<HTMLElement>('.stepper')) asStep(s);
   };
   dress();
-  swatch.addEventListener('toggle', dress);
+  swatch.addEventListener('toggle', () => {
+    dress();
+    if (swatch.open) swatch.querySelector('.colour-pick')?.scrollIntoView({ block: 'nearest' });
+  });
   return el('div', { class: 'd-row r-colour' }, el('span', { class: 'd-label', textContent: 'Colour' }), swatch);
 }

@@ -566,13 +566,13 @@ function setupFacts(page) {
   });
 }
 
-/** Match Setup: whether Start match can be pressed without scrolling: itself, or the slim bar's on a phone held upright (`#setup-peek-start`). */
+/** Match Setup: whether Start match can be pressed without scrolling: itself (nine tenths of it, the page's own rule), or the slim bar's on a phone held upright (`#setup-peek-start`). */
 function setupStartInView(page) {
   return page.evaluate(() => ['arcade-start', 'setup-peek-start'].some((id) => {
     const b = document.getElementById(id);
     if (!b?.checkVisibility()) return false;
     const r = b.getBoundingClientRect();
-    return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight + 1 && r.left >= 0 && r.right <= innerWidth + 1;
+    return r.height > 0 && Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) >= 0.9 * r.height && r.left >= 0 && r.right <= innerWidth + 1;
   }));
 }
 
@@ -16221,7 +16221,7 @@ async function teamNamesFlow(browser) {
     await page.waitForFunction(() => !!document.getElementById('arcade-colour-5-warn-other')?.checkVisibility?.(), null, { timeout: T(5000) }).catch(() => {});
     const inPicker = await page.evaluate(() => {
       const p = document.getElementById('arcade-colour-5-pick');
-      return { line: document.getElementById('arcade-colour-5-warn-other')?.textContent ?? '', buttons: [...(p?.querySelectorAll('.team-nudge') ?? [])].length, own: !!document.getElementById('arcade-colour-5-warn'), under: getComputedStyle(document.getElementById('arcade-team-clash') ?? document.body).visibility };
+      return { line: document.getElementById('arcade-colour-5-warn-other')?.textContent ?? '', buttons: [...(p?.querySelectorAll('.team-nudge') ?? [])].length, own: !!document.getElementById('arcade-colour-5-warn'), under: (document.getElementById('arcade-team-clash') ?? document.body).checkVisibility({ visibilityProperty: true }) ? 'visible' : 'hidden' };
     });
     await page.screenshot({ path: `${ARTIFACTS}/team-names-${name}-picker-clash.png`, timeout: T(30000) }).catch(() => {});
     check(/^Ember and Cinder look alike\.$/.test(inPicker.line) && !inPicker.buttons && !inPicker.own && inPicker.under === 'hidden', `${name}: another team's picker names the two alike, short, with no nudge of theirs; the line under the cards behind it hidden (${JSON.stringify(inPicker)})`);
