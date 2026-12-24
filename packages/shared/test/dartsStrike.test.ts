@@ -288,3 +288,95 @@ describe('what sticks or bounces hurts what it strikes, as a bullet does', () =>
     m.destroy();
   });
 });
+
+// HANGS-IN-THE-AIR: what sticks in a thing lies on the ground once somebody else has broken that thing, or opened that door.
+describe('what is stuck in a thing falls when that thing goes', () => {
+  beforeAll(async () => {
+    await initPhysics();
+    await initNavigation();
+  });
+
+  const room = (o: object) => {
+    const map = makeMap([{ id: 'room_a', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0, breakWalls: { sides: ['0,0,0:E'], health: 5000 } }, { id: 'room_b', tile: 'core.room', x: 1, y: 0, z: 0, rotation: 0 }] as any, [[-2, 0, 0]]) as MapDocument;
+    map.entities.push(o as any);
+    return new Match(map, rules, 1) as any;
+  };
+  const door = { id: 't', kind: 'door', position: [4, 0, 0], yaw: Math.PI / 2, startOpen: false, locked: true, auto: false };
+  /** A thrown spear and a bolt already flying at (x, h, z) along +x, and whatever `m` makes of them. */
+  const shoot = (m: any, c: any, x: number, h: number, z: number) => {
+    const [spear] = pull(m, c, 'core.spear', PLAYER.eyeHeight, 3, 45);
+    const [bolt] = pull(m, c, 'core.crossbow', PLAYER.eyeHeight, 3, 1);
+    c.move.pos = { x: x - 1, y: 0, z: z + 2 };
+    m.projectiles = [spear, bolt].map((p, i) => ({ ...p, id: 9000 + i, stuck: undefined, in: undefined, bounces: undefined, age: 30, ticksLeft: 600, spec: { ...p.spec, gravity: 0 }, pos: { x, y: h, z: z + i * 0.1 }, vel: { x: 40, y: 0, z: 0 } }));
+    for (let i = 0; i < 20; i++) m.step();
+    return m.projectiles;
+  };
+  const near = (m: any, x: number, z: number) => m.physics.raycastHit({ x, y: 0.6, z }, { x: 1, y: 0, z: 0 }, 8)!.handle;
+  const GONE: { name: string; open: () => any; from: [number, number, number]; go: (m: any) => void }[] = [
+    { name: 'a crate somebody else breaks', open: () => yard(thing('crate')), from: [X - 3, 0.6, Z], go: (m) => m.scenario.damageBody(near(m, X - 3, Z), 1e6, null) },
+    { name: 'a breakable block', open: () => yard(block()), from: [X - 3, 1, Z], go: (m) => m.scenario.damageBody(near(m, X - 3, Z), 1e6, null) },
+    { name: 'a breakable wall', open: () => room(door), from: [1, 1.2, 2.5], go: (m) => m.scenario.splash({ x: 3.5, y: 1.2, z: 2.5 }, 4, 1e6, 1e6, null, m.physics) },
+    { name: 'a door that opens', open: () => room(door), from: [1, 1.2, 0.5], go: (m) => m.scenario.setDoor([...m.scenario.doors.values()][0], 1, null) },
+    { name: 'a vehicle that blows up', open: () => yard(mount('gun_jeep')), from: [X - 4, 0.8, Z], go: (m) => m.damageMountBody(m.mounts[0].body.handle, 1e6, null, 'bullet', 0) },
+  ];
+
+  for (const t of GONE) {
+    it(`${t.name}: a spear and a bolt lie on the ground, and the spear can be picked up`, () => {
+      const m = t.open();
+      const c = m.addHuman('me');
+      for (let i = 0; i < 3; i++) m.step();
+      const stuck = shoot(m, c, ...t.from);
+      expect(stuck.map((p: any) => !!p.stuck)).toEqual([true, true]);
+      const at = stuck.map((p: any) => ({ ...p.pos }));
+      for (const a of at) expect(a.y).toBeGreaterThan(0.4);
+      for (let i = 0; i < 30; i++) m.step();
+      expect(m.projectiles.map((p: any) => p.pos)).toEqual(at);
+      t.go(m);
+      for (let i = 0; i < 120; i++) m.step();
+      for (const p of m.projectiles) expect(p.pos.y, JSON.stringify(p.pos)).toBeLessThan(0.3);
+      expect(m.projectiles.length).toBe(2);
+      const spear = m.projectiles[0];
+      const def = getWeapon('core.spear') as any;
+      const w = { def, mag: 0, reserve: 0, alt: 0 };
+      c.weapons.set(weaponCode(def), w);
+      c.alive = true;
+      c.move.pos = { x: spear.pos.x, y: 0, z: spear.pos.z };
+      m.step();
+      expect(w.mag).toBe(1);
+      m.destroy();
+    });
+  }
+
+  it('what is stuck elsewhere stays, and so does a mine', () => {
+    const m = yard(thing('crate'), { ...(block({ behaviour: 'solid' }) as any), id: 'post', position: [X + 6, 0, Z + 5] });
+    const c = m.addHuman('me');
+    for (let i = 0; i < 3; i++) m.step();
+    const elsewhere = shoot(m, c, X + 2, 1, Z + 5);
+    expect(elsewhere.every((p: any) => p.stuck)).toBe(true);
+    const mine = { ...elsewhere[1], id: 9100, spec: { ...elsewhere[1].spec, sticky: undefined, impactDamage: 0, mine: { triggerRadius: 0, armSeconds: 1 } }, stuck: undefined, age: 30, pos: { x: X - 3, y: 0.6, z: Z }, vel: { x: 40, y: 0, z: 0 }, ticksLeft: 600 };
+    m.projectiles.push(mine);
+    for (let i = 0; i < 20; i++) m.step();
+    expect(mine.stuck).toBe(true);
+    const at = m.projectiles.map((p: any) => ({ ...p.pos }));
+    m.scenario.damageBody(near(m, X - 3, Z), 1e6, null);
+    expect(first(m).alive).toBe(false);
+    for (let i = 0; i < 60; i++) m.step();
+    expect(m.projectiles.map((p: any) => p.pos)).toEqual(at);
+    m.destroy();
+  });
+
+  it('nothing is asked while nothing goes', () => {
+    const m = yard(thing('crate'));
+    const c = m.addHuman('me');
+    for (let i = 0; i < 3; i++) m.step();
+    shoot(m, c, X - 3, 0.6, Z);
+    c.move.pos = { x: 4, y: 0, z: 20 };
+    m.step();
+    let rays = 0;
+    const cast = m.physics.raycastHit.bind(m.physics);
+    m.physics.raycastHit = (...a: unknown[]) => (rays++, cast(...a));
+    for (let i = 0; i < 60; i++) m.step();
+    expect(rays).toBe(0);
+    m.destroy();
+  });
+});
