@@ -17,6 +17,8 @@ import {
   emptyInput,
   initPhysics,
   loadMap,
+  mapLadders,
+  mapLiquids,
   mapTerrainMesh,
   mirrorWidth,
   navLinks,
@@ -32,7 +34,7 @@ import {
   type SetPiecePlacement,
   type Vec3,
 } from '../src/index.ts';
-import { NavWorld, initNavigation } from '../src/match.ts';
+import { NavWorld, buildMapNav, initNavigation } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -717,6 +719,35 @@ describe("the same row entered from the street (2026-12-24): doors from the cour
     for (const [a, b] of [[DECK, COURT], [COURT, DECK], [COURT, [8, 4, 8]], [[1, 0, 21], [8, 4, 8]], [[-1.75, 0, -7], COURT]] as [P3, P3][]) expect(metres(now, a, b), `${a} to ${b}`).toBeLessThan(80);
     was.destroy();
     now.destroy();
+  });
+
+  it("no bot swims to get out: from the deck's far end the way to every door stays dry, and the ladder still leads out of the water", { timeout: 120_000 }, () => {
+    const map = after();
+    const level = buildMapGeometry(map);
+    const physics = new PhysicsWorld([...level, ...propBoxes(map, true), ...blockBoxes(map, true)], mapTerrainMesh(map));
+    // (As a match builds it: with the climbs out of the water over the pool's edge, which is what makes a swim a short cut.)
+    const nav = buildMapNav(map, level, physics, [], { gravity: 1, fallDamage: true });
+    expect(nav.parkour.filter((l) => l.kind === 'up' && l.start.y < 0.5 && l.end.y > 1.3).length, 'climbs out of the water').toBeGreaterThan(4);
+    const wet = (p: Vec3) => p.x > 15 && p.x < 25 && p.y < 1.05 && p.z > 2.5 && p.z < 24.5;
+    for (const x of [16, 18, 20, 22, 24]) for (const to of [STREET, [-1.75, 0, -7] as P3, COURT, SOUTH, NORTH]) for (const [a, b] of [[[x, 1.5, 26] as P3, to], [to, [x, 1.5, 26] as P3]] as [P3, P3][]) {
+      const path = nav.findPath(v(a), v(b))!;
+      const swum = path.reduce((sum, p, i) => {
+        const [q, n] = [path[i - 1] ?? p, Math.ceil(Math.hypot(p.x - (path[i - 1] ?? p).x, p.z - (path[i - 1] ?? p).z) / 0.1)];
+        return sum + Array.from({ length: n }, (_, k) => wet({ x: q.x + ((p.x - q.x) * k) / n, y: q.y + ((p.y - q.y) * k) / n, z: q.z + ((p.z - q.z) * k) / n })).filter(Boolean).length * 0.1;
+      }, 0);
+      expect(swum, `${a} to ${b}: metres through the water`).toBe(0);
+    }
+    nav.destroy();
+    const [ladders, liquids] = [mapLadders(map.entities), mapLiquids(map.entities)];
+    const ladder = ladders.find((l) => wet({ ...l.pos, y: 0 }))!;
+    for (const [size, { scale }] of Object.entries(BODY_SIZES)) {
+      const body = physics.createPlayerCollider();
+      let s: MoveState = { pos: { x: ladder.pos.x + Math.sin(ladder.yaw) * 1.5, y: 0.05, z: ladder.pos.z + Math.cos(ladder.yaw) * 1.5 }, velY: 0, grounded: true };
+      for (let k = 0; k < 300 && s.pos.y < 1.45; k++) s = stepMovement(physics, body, s, { ...emptyInput(k), forward: 1, yaw: ladder.yaw + Math.PI }, 1, undefined, 1, { scale, ladders, liquids });
+      expect(s.pos.y, `${size}: up the ladder onto the deck`).toBeGreaterThan(1.45);
+      physics.removeCollider(body);
+    }
+    physics.free();
   });
 
   it('there is a way from the street to the deck without a step', () => {

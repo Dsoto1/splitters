@@ -1,8 +1,8 @@
 # The gym, the locker rooms and the pool as one building (STJ-ACCESS)
 
 St. Jasper's, 24 December 2026, for lane B's lead. **Built on the common copy only; nothing is on the map.** Three pieces have new
-choices with today's look as the default, so no map changes by itself; `steps-ways.json` sets them on the copy. The one exception is the
-gym's roof (its own section below): it now stops shots on every map that has it.
+choices with today's look as the default, so no map changes by itself; `steps-ways.json` sets them on the copy, and `steps-gym-front.json`
+paints the gym's own front. The one exception is the gym's roof (its own section below): it now stops shots on every map that has it.
 
 **What gets longer.** The south bathroom's doorway to the lawn is walled up, as the owner asked:
 
@@ -36,6 +36,9 @@ simpler bot map than the one a match builds. Every length on this page now comes
    Low, and the hall's speckled ones melt into one surface today.
 6. **2.0 m of deck between the hall's top step and the water,** 1.7 m beside the bunting's post, which stands there today too. Today it is
    3.75 m, my plan had 1.3 m, and you asked me to look hard: see "The strip beside the water".
+7. **The pool's ladder hangs on the west side, 3 m from the north end, not on the end wall.** There it made the water the bots' shortest way
+   from the deck behind it to the street, 35 m against 38 on foot. That is your point 3; see "Bots in the water".
+8. **The gym's own front in the portal's rough stone,** my choice of the two you asked for: "The gym's own front" says why.
 
 **Off, as you asked:** a pair of side doors from the south lawn into the court is a choice in the gym's entrance piece (`doors`:
 `lockers_side`). The copy and the pictures of it are without them. They are now the wall's own Twin arches with the balcony's ladder
@@ -106,24 +109,31 @@ list, on this copy. Bots only.
   the slope from the south lockers, and went on; on the whole map that happened 1,774 times. But few came there: 14 times on the
   five steps, once each on the hall's steps and on the ramp, 172 times on the slope. For those the walks further down say more.
 
+## The gym's own front
+
+[Today, and in the portal's stone](pictures/6-gym-front.jpg), from the street and from close by. **I chose the stone.** From close by the smooth
+marble shows veins like doodles, and nothing else on the campus is built of it; in the stone both of the building's doors belong together.
+What speaks against it: it is browner and darker than the reference's pale limestone, on the round tower its joints break at every edge, and the
+tower's head stays pale. `steps-gym-front.json` does it: MapMaker's Structure paint on 22 parts of the one Gym Front on the map, no block more,
+the same solids. Leave the list out and the front stays marble. The board that sticks out beside the tower is there today too.
+
 ## Pictures
 
-Each row is the same place today and on the copy. Software pictures from this container; I looked at every one.
+Each row is the same place today and on the copy, but for the ladder's, which has moved. Software pictures from this container; I looked at
+every one.
 
 - [Outside](pictures/1-outside.jpg), [court and locker rooms](pictures/2-court-and-lockers.jpg), [pool](pictures/3-pool.jpg),
-  [from above](pictures/4-from-above.jpg), all on High; [eight of the same places on Low](pictures/5-low.jpg)
-- **For the owner:** [the gym's own front today, and in the portal's rough stone](pictures/6-gym-front.jpg). A trial copy only; nothing is changed
-  for it. The stone is browner and darker than the reference's pale limestone, on the round tower its joints break at every edge, and the
-  tower's head stays pale. The board that sticks out beside the tower is there today too.
+  [from above](pictures/4-from-above.jpg), [the gym's own front](pictures/6-gym-front.jpg), all on High;
+  [ten of the same places on Low](pictures/5-low.jpg)
 
 What I don't like in them, and left:
 
 - **From straight across the street two maples hide half the portal,** (167.4, −7.4) and (172.8, −1.5). From the walk it stands free.
   Architecture moves them aside with the grounds.
-- The toilets stand in the open, as today; the north room's is now right beside the steps.
+- **Both toilets stand in the open, as today;** the north room's is now right beside the steps. A panel beside each would cost 2 blocks. Say so if
+  you want them.
 - In the north locker room no skirting runs along the wall to the pool. One more block would give it one.
-- In the first outside row a cut runs through the sky, and I cropped a plain blue corner off the lower right. Both show today as well, from
-  (152, 0.9, −12.5) looking north-east; looking east from the same spot the street is drawn as it should be. The lead looks into it.
+- In the south one a thin dark line shows just under the ceiling, below the course of brick that covers the old lintel.
 
 ## Measured
 
@@ -140,6 +150,7 @@ What I don't like in them, and left:
 | Least room over the ways, for a large body (2.12 m) | 2.00 m | 2.24 m |
 | Out of the water with a jump at the wall, at the 8 places the bots use, three bodies each | 24 of 24 | 24 of 24 |
 | Bots' ways from starts to goals | 1,888 | 1,888 |
+| Ways between 27 places round the pool, in the rooms and outside that lead through the water, of 702 | 12 | 7 |
 | Traps for bots | 0 | 0 |
 
 The walks are between 21 places today and 28 on the copy, which has more doors. Of the 1,888 ways six grow by more than 5 m and 29 shrink by more
@@ -152,19 +163,37 @@ the south bathroom.
 small and two usual ones; on one line and each keeping to its side, walking and running, 12 tries in all. Side by side two large ones need
 1.9 m. Players pass through one another in this game, so nobody can be pushed in.
 
-**Bots there,** three matches of three minutes with 12 bots, all starting in and round the building:
+### Bots in the water
+
+**Your 23 was the version with the side doors. As ordered, without them, the same three matches gave 14, and with the ladder on the side 12; today
+it is 16.** Such counts swing by ten after changes of centimetres, so I went by the ways instead, which don't:
+
+| Ways that lead through the water | Today | Copy, ladder on the end wall | Copy now |
+|---|---|---|---|
+| from the starts to the goals, of 1,886 | 0 | 0 | 0 |
+| between 27 places: 20 round the deck, 7 in the rooms, on the street and the lawn, of 702 | 12 | 14 to 17 | **7** |
+| of these, to or from a room, the street or the lawn | 0 | 4 | **0** |
+
+The ladder is the bots' only way down into the water; out they jump anywhere. On the end wall it opened a short cut through the pool. On the
+long side they walk along anyway it saves them nothing. The place isn't touchy: anywhere from 28 to 30.5 m gives the same 7, at 31 m it is 8, at
+26 m it is 46. The seven left lead from the north and west deck to the far corner under the diving board. The other two entries of the Pool Hall
+keep their ladder, so the hall on today's map doesn't change.
+
+**Three matches of three minutes** with 12 bots, all starting in and round the building:
 
 | | Today | Copy |
 |---|---|---|
-| times a bot walked the strip between the hall's steps and the water | 98 | 86 |
-| times one went into the water from it | 3 | 3 |
-| into the water anywhere | 16 | 14 |
-| out again, shot in it, still in it at the end | 8, 8, 0 | 9, 4, 1 |
-| times a bot came or went between deck and hall, lockers, landing | 74 | 161 |
+| times a bot walked the strip between the hall's steps and the water | 98 | 80 |
+| times one went into the water from it | 3 | 1 |
+| into the water anywhere | 16 | 12 |
+| at the ladder or within 1.5 m of it | 10 | 8 |
+| out again, shot in it, still in it at the end | 8, 8, 0 | 6, 5, 1 |
+| times a bot came or went between deck and hall, lockers, landing | 74 | 157 |
 
-The one at the end had been in for six seconds. Such counts swing: with the side door on, the same three matches gave 27, 17 and 23 after
-changes of centimetres. So I read no more from them than that the narrower strip shows no harm. At the ladder 10 of today's
-16 go in and 7 of the copy's 14: the bots' shortest way from the north deck to the south end leads down it and through the pool.
+In the second match, nine of the twelve, I looked at each: three had their goal in the water itself (cover, or an enemy there), one in the far
+corner, three slipped back in while climbing out, two stepped over the edge in a fight. None used the pool as a way to a door. What is left is the
+bots' own: deep water costs them nothing, and one sent from mid-pool to the west deck jumps at the edge in vain three times first (15 s today,
+14 on the copy).
 
 ## What it costs
 
@@ -174,7 +203,7 @@ changes of centimetres. So I read no more from them than that the narrower strip
 | Lights | +2, on the portal | 10 |
 | Props, kinds, colours, tiles | 0 | 0 props, 1 kind |
 
-`steps-ways.json` holds 13 steps.
+`steps-ways.json` holds 13 steps, `steps-gym-front.json` 22, all paint.
 
 **The capacity session's check** (`check.sh`) runs on this commit; what it says follows in the next one.
 
@@ -199,11 +228,14 @@ leads. Closing them cleanly means a second roof model with solid gables.
 
 ## For whoever joins this
 
-- Order: the pieces with their tables, then `steps-ways.json` with SEED 200. The palette pictures of Pool Hall, Pool Locker Wing, Gym
+- Order: the pieces with their tables, then `steps-ways.json` with SEED 200, then `steps-gym-front.json` with SEED 201. The palette pictures of Pool Hall, Pool Locker Wing, Gym
   Entrance and the new Stone Portal want making again; I ran no `content:rebuild`.
 - The Stone Portal is a new piece, so the coverage map needs one: `steps-portal-coverage.json`, SEED 27. **Until then
   `coverageMap.test.ts` fails on my branch,** and only that among the 62 test files I ran (12 of them, those that
   see the new parts most, again on the final version).
+- **`botPoolLadder.test.ts` reads the live map,** so its second case fails once this building is on it: from the ladder's old place a bot
+  now jumps out over the edge instead of climbing. With its two points at the new ladder, from (169, 0.05, 29.5) to (165.6, 1.5, 29.5), it
+  passes; I played both cases on the copy. The file isn't mine, so I left it.
 - For the changelog: "New: the Pool Hall can be entered from the street, by steps or a ramp, through a new Stone Portal; the locker rooms
   have doors to the court and the pool." and "Fixed: shots and falling players no longer go through the gym's curved roof."
 
@@ -214,8 +246,10 @@ leads. Closing them cleanly means a second roof model with solid gables.
 | The ramp | stays (the lead, 18:42) |
 | The gables under the gym's curve | stay open |
 | The two maples before the portal | Architecture moves them |
-| The gym's own front: smooth white marble today, rough limestone in the reference and on my portal | **the owner's choice,** [picture pair](pictures/6-gym-front.jpg). It is 22 blocks' material and tint, no block more. I'd take the stone |
+| The gym's own front | **the portal's rough stone,** my choice as you asked; without `steps-gym-front.json` it stays marble |
+| The pool's ladder | on the west side, for your point 3 |
 | Moved starts (157, −4.4) and (148, −4) | **open,** see "Tide's flag" above |
+| A panel beside each toilet, a skirting in the north locker room | **open,** 2 blocks and 1, see "Pictures" |
 
 ## Not proven
 

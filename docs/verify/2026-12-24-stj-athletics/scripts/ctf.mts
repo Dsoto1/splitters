@@ -3,7 +3,7 @@
 // sides full, bots dealt per side.
 //   node --experimental-transform-types --no-warnings ctf.mts <tree> <map.json> <ctf.json> <folder> <seed> [<seed> …]     one <seed>.json each
 //   … ctf.mts sum <ctf.json> <folder>                                                                                     what they say together
-// ctf.json: {"inside": [boxes: the building], "doors": {"name": [x, y, z], …} (the nearest within 6 m), "ways": {"name": box}, "steps": {"name": box}};
+// ctf.json: {"inside": [boxes: the building], "basin": box (a pool, if there is one: who goes into the water), "doors": {"name": [x, y, z], …} (the nearest within 6 m), "ways": {"name": box}, "steps": {"name": box}};
 // a box is {x0, x1, y0, y1, z0, z1}. MAXS: seconds at most (1300). A match takes 5 to 15 minutes here.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
@@ -27,6 +27,7 @@ if (args[0] === 'sum') {
     }
     console.log(`  on foot through: ${Object.keys(C.ways).map((w) => `${w} ${n((o) => o.ways[w]?.[k] ?? 0)}`).join(', ')}`);
   }
+  if (C.basin) console.log(`into the water: ${n((o) => o.wet?.length ?? 0)} times (${sides.map((k) => `${k} ${n((o) => (o.wet ?? []).filter((w: any) => w[1] === k).length)}`).join(', ')}), at x, z: ${all.flatMap((o) => (o.wet ?? []).map((w: any) => `${w[2]}, ${w[3]}`)).join(' | ')}`);
   const held = all.flatMap((o) => o.stuck.map((x: any) => ({ seed: o.seed, x })));
   const near = held.filter((h) => C.inside.some((b: Box) => inside(b, { x: h.x[2], y: h.x[3], z: h.x[4] })));
   console.log(`held up a moment while walking (the bots' own count): ${held.length} on the whole map, ${near.length} in the building; on the steps: ${Object.entries<Box>(C.steps).map(([name, b]) => `${name} ${near.filter((h) => inside(b, { x: h.x[2], y: h.x[3], z: h.x[4] })).length} of ${n((o) => o.crossed[name] ?? 0)} times someone was on them`).join(', ')}`);
@@ -40,7 +41,7 @@ const M: any = await import(`${tree}/packages/shared/src/match.ts`);
 const P: any = await import(`${tree}/packages/shared/src/bots/profile.ts`);
 await M.initNavigation();
 await s.initPhysics();
-const C = JSON.parse(readFileSync(config!, 'utf8')) as { inside: Box[]; doors: Record<string, number[]>; ways: Record<string, Box>; steps: Record<string, Box> };
+const C = JSON.parse(readFileSync(config!, 'utf8')) as { inside: Box[]; doors: Record<string, number[]>; ways: Record<string, Box>; steps: Record<string, Box>; basin?: Box };
 const doorOf = (p: any) => {
   const [name, far] = Object.entries(C.doors).map(([k, [x, y, z]]) => [k, Math.hypot(p.x - x!, (p.y - y!) * 2, p.z - z!)] as const).sort((a, b) => a[1] - b[1])[0]!;
   return far < 6 ? name : `other (${r1(p.x)}, ${r1(p.y)}, ${r1(p.z)})`;
@@ -56,7 +57,7 @@ for (const seed of seeds) {
   for (let i = 0; i < rules.teamSizes[0] + rules.teamSizes[1]; i++) m.addBot(`bot${i}`, dealer.deal(m.nextBotTeam()), M.BOT_DIFFICULTIES?.normal ?? s.BOT_DIFFICULTIES.normal, true);
   const HZ = s.TICK_RATE;
   const ctf = m.mode;
-  const o: any = { seed: Number(seed), sides: m.teams.map((t: any) => t.id), bots: rules.teamSizes, flags: [], doors: [], ways: {}, crossed: {}, stuck: [], still: [], end: null, secs: 0 };
+  const o: any = { seed: Number(seed), sides: m.teams.map((t: any) => t.id), bots: rules.teamSizes, flags: [], doors: [], ways: {}, crossed: {}, wet: [], stuck: [], still: [], end: null, secs: 0 };
   const seen = new Map<number, any>();
   const t0 = Date.now();
   for (let k = 1; k <= Number(process.env.MAXS ?? 1300) * HZ && !o.end; k++) {
@@ -76,11 +77,12 @@ for (const seed of seeds) {
       const was = seen.get(c.slot);
       if (!c.alive) { seen.delete(c.slot); continue; }
       const here = { x: p.x, y: p.y, z: p.z };
-      const now = { p: here, in: C.inside.some((b) => inside(b, p)), on: Object.keys(C.ways).filter((w) => inside(C.ways[w]!, p)), steps: Object.keys(C.steps).filter((w) => inside(C.steps[w]!, p)), stuck: c.bot?.stuckCount ?? 0, at: was?.at ?? here, since: was?.since ?? t };
+      const now = { p: here, in: C.inside.some((b) => inside(b, p)), on: Object.keys(C.ways).filter((w) => inside(C.ways[w]!, p)), steps: Object.keys(C.steps).filter((w) => inside(C.steps[w]!, p)), stuck: c.bot?.stuckCount ?? 0, wet: !!C.basin && inside(C.basin, p), at: was?.at ?? here, since: was?.since ?? t };
       if (was && Math.hypot(p.x - was.p.x, p.z - was.p.z) < 6) {
         if (was.in !== now.in) o.doors.push([Math.round(t), c.faction, doorOf(p), now.in ? 'in' : 'out', ctf.flags.some((f: any) => f.carrier === c.slot) ? 1 : 0]);
         for (const w of now.on) if (!was.on.includes(w)) (o.ways[w] ??= {})[c.faction] = (o.ways[w][c.faction] ?? 0) + 1;
         for (const w of now.steps) if (!was.steps.includes(w)) o.crossed[w] = (o.crossed[w] ?? 0) + 1;
+        if (now.wet && !was.wet) o.wet.push([r1(t), c.faction, r1(p.x), r1(p.z)]);
         if (now.stuck > was.stuck) o.stuck.push([r1(t), c.faction, r1(p.x), r1(p.y), r1(p.z)]);
       }
       if (Math.hypot(p.x - now.at.x, p.y - now.at.y, p.z - now.at.z) > 1) {
