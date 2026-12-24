@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
-  BUTTON_SHOULDER_CUT, BUTTON_SHOULDER_LEFT, BUTTON_SPRINT, BUTTON_THIRD_PERSON, BUTTON_ZOOM, DEFAULT_DEATHMATCH_RULES, PhysicsWorld, TP_SIDE, TP_SWAP_TICKS,
+  BUTTON_CAMERA_ROOM, BUTTON_SHOULDER_CUT, BUTTON_SHOULDER_LEFT, BUTTON_SPRINT, BUTTON_THIRD_PERSON, BUTTON_ZOOM, DEFAULT_DEATHMATCH_RULES, PhysicsWorld, TP_SIDE, TP_SWAP_TICKS,
   initPhysics, sanitizeInput, stepShoulder, thirdPersonAim, thirdPersonCamera, viewDirection, type MapDocument, type MapEntity, type PlayerInput, type RayQuery, type Vec3,
 } from '@tiletrigger/shared';
 import { Match, initNavigation, type Combatant } from '@tiletrigger/shared/match';
@@ -226,18 +226,18 @@ describe('the page\'s own', () => {
     const saved: boolean[] = [];
     const s = new Shoulder({ ...DEFAULT_SHOULDER }, (p) => saved.push(p.left));
     const keys = { swap: 'J', view: 'H' };
-    expect(s.buttons(true)).toBe(0);
+    expect(s.buttons(true)).toBe(BUTTON_CAMERA_ROOM);
     s.press(false, true, keys);
     expect([s.left, saved.length]).toEqual([false, 0]);
     expect(s.press(true, false, keys)).toContain('right shoulder');
     expect(s.left).toBe(false);
     s.press(true, true, keys);
-    expect([s.left, s.buttons(true), s.buttons(false), saved.at(-1)]).toEqual([true, BUTTON_SHOULDER_LEFT, 0, true]);
+    expect([s.left, s.buttons(true), s.buttons(false), saved.at(-1)]).toEqual([true, BUTTON_CAMERA_ROOM | BUTTON_SHOULDER_LEFT, 0, true]);
     s.start();
     expect(s.left).toBe(true);
     s.set({ keep: false, slide: false });
     s.swap();
-    expect([s.left, s.buttons(true), saved.at(-1)]).toEqual([false, BUTTON_SHOULDER_CUT, true]);
+    expect([s.left, s.buttons(true), saved.at(-1)]).toEqual([false, BUTTON_CAMERA_ROOM | BUTTON_SHOULDER_CUT, true]);
     s.start();
     expect(s.left).toBe(true);
   });

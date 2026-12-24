@@ -228,7 +228,7 @@ import { MountState, type ClientMount } from './mountState.ts';
 import { usePrompt, type UseWorld } from './usePrompt.ts';
 import { RiderPlacement } from './riderPlacement.ts';
 import { Shoulder, loadShoulderPrefs, saveShoulderPrefs } from './shoulder.ts';
-import { ownAim, ownBodyDrawn, ownPose } from './ownBody.ts';
+import { TP_CLOSE, cameraRoom, ownAim, ownBodyDrawn, ownPose } from './ownBody.ts';
 import { LocalTransport } from './localTransport.ts';
 import { START_CANCELLED, slowStartBack, startStageLine, watchSlowStart } from './startProgress.ts';
 import { BotDebugView, botDebugWanted } from './botDebugView.ts';
@@ -5847,10 +5847,10 @@ export class GameSession {
         } else if (this.thirdPerson && local.alive) {
           // Over your shoulder, pulled in where a wall is in the way (shared/sim/thirdPerson.ts: the host aims
           // your rounds from the same camera).
-          const cam = thirdPersonCamera((o, d, max) => local.physics.raycastWorld(o, d, max), head, this.input.yaw, this.input.pitch, local.shoulderAt(this.acc / TICK_DT, this.shoulder.left && this.knowsShoulder));
+          const cam = thirdPersonCamera((o, d, max) => local.physics.raycastWorld(o, d, max), head, this.input.yaw, this.input.pitch, local.shoulderAt(this.acc / TICK_DT, this.shoulder.left && this.knowsShoulder), cameraRoom(local, this.knowsShoulder));
           // Squeezed in against a wall: your own body would fill the screen, so it isn't drawn.
-          this.tpClose = cam.dist < 1.6;
-          this.view.setCamera(cam.pos, this.input.yaw, this.input.pitch, fov);
+          this.tpClose = cam.dist < TP_CLOSE;
+          this.view.setCamera(cam.pos, this.input.yaw, this.input.pitch, fov, 0, true);
         } else {
           // First person: the view carries the weapon's mechanical recoil (it is where your rounds go).
           const aimed = local.aimAngles(this.input.yaw, this.input.pitch);
@@ -6042,7 +6042,7 @@ export class GameSession {
     if (rider) Object.assign(rider, { yaw: this.input.yaw, pitch: this.input.pitch });
     if (self && local) {
       // The gun points where your rounds go: at what the crosshair is on (ownBody.ts ownAim).
-      const aim = ownAim(local, this.input.yaw, this.input.pitch, local.shoulderAt(this.acc / TICK_DT, this.shoulder.left && this.knowsShoulder));
+      const aim = ownAim(local, this.input.yaw, this.input.pitch, local.shoulderAt(this.acc / TICK_DT, this.shoulder.left && this.knowsShoulder), this.knowsShoulder);
       self.pitch = aim.pitch;
       self.aimYaw = aim.aimYaw;
       this.tpAim = { yaw: aim.aimYaw, pitch: aim.pitch };

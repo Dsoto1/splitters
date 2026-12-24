@@ -14,6 +14,7 @@ import {
   CLASS_IDS,
   BUTTON_ALT,
   BUTTON_AUTO_RELOAD,
+  BUTTON_CAMERA_ROOM,
   BUTTON_THIRD_PERSON,
   BUTTON_FIRE,
   BUTTON_MELEE,
@@ -116,6 +117,7 @@ import {
   locomotionOf,
   FROZEN_HELD_BUTTONS,
 } from '@tiletrigger/shared';
+import { cameraRoom } from './ownBody.ts';
 import type { VehiclePrediction } from './vehiclePrediction.ts';
 
 const MAX_PENDING = 120;
@@ -573,7 +575,7 @@ export class LocalPlayer {
    */
   private shotAim(input: PlayerInput): { yaw: number; pitch: number } {
     if (!(input.buttons & BUTTON_THIRD_PERSON) || this.seatGun) return this.aimAngles(input.yaw, input.pitch);
-    const a = thirdPersonAim((o, d, max) => this.physics.raycastWorld(o, d, max), this.eye, input.yaw, input.pitch, undefined, this.shoulder);
+    const a = thirdPersonAim((o, d, max) => this.physics.raycastWorld(o, d, max), this.eye, input.yaw, input.pitch, undefined, this.shoulder, cameraRoom(this, (input.buttons & BUTTON_CAMERA_ROOM) !== 0));
     return this.aimAngles(a.yaw, a.pitch);
   }
 
