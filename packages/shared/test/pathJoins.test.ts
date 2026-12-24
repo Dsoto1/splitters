@@ -190,6 +190,17 @@ describe('a path that ends on the side of another', () => {
     expect(Math.min(...triangles(drawn(paths, end, 'middle')).flatMap((t) => [t[1], t[3], t[5]]))).toBeCloseTo(3.5 + 0.3 * Math.sin((70 * Math.PI) / 180), 1);
   });
 
+  it('a closed road’s edge line opens for a street that comes in at its first point there, and goes on all the way round', () => {
+    const ring = { ...path('ring', [[0, 0, 0], [30, 0, -12], [30, 0, -40], [-30, 0, -40], [-30, 0, -12]], 'asphalt', 7), closed: true };
+    const street = path('street', [[0, 0, 30], [0, 0, 2]], 'asphalt', 7);
+    const long = (plan: RibbonPlan) => plan.rows.slice(1).reduce((n, r, i) => n + (plan.gaps?.has(i) ? 0 : Math.hypot(r[0]! - plan.rows[i]![0]!, r[1]! - plan.rows[i]![1]!)), 0);
+    for (const side of [1, -1] as const) {
+      const [was, is] = [[ring], [ring, street]].map((paths) => long(drawn(paths, ring, 'edge', side))) as [number, number];
+      // (On the street's side: less the way across its mouth, more its two corners.)
+      expect(Math.abs(is - was), `${side}`).toBeLessThan(6);
+    }
+  });
+
   it('a short one from one road to the next has a mouth at each', () => {
     for (const gap of [1, 3, 5]) {
       const [low, high] = [path('low', [[-40, 0, 0], [40, 0, 0]], 'asphalt', 7), path('high', [[-40, 0, 3.5 + gap + 2.5], [40, 0, 3.5 + gap + 2.5]], 'concrete', 5)];
@@ -223,6 +234,18 @@ describe('a path that ends on the side of another', () => {
       const [a, b] = paths.map((p) => heights(drawn(paths, p), levels.get(p.id)!.lift)) as [Float32Array, Float32Array];
       expect(a.reduce((n, y, i) => n + (Math.abs(y - b[i]!) < 0.001 ? 1 : 0), 0), paths[1]!.id).toBe(0);
     }
+  });
+
+  it('lies well under another that comes in over it at the same place: right up to the road’s edge it showed through that one', () => {
+    const paths = [path('road', [[-30, 0, 0], [30, 0, 0]], 'concrete', 5), path('walk', [[0, 0, -30], [0, 0, 30]], 'cobble', 3), path('drive', [[8, 0, 27], [3, 0, 12], [1, 0, 2]], 'concrete', 5)];
+    const levels = pathDrawLevels(paths);
+    const [road, walk, drive] = paths.map((p) => heights(drawn(paths, p), levels.get(p.id)!.lift)) as [Float32Array, Float32Array, Float32Array];
+    const both = Array.from(walk, (y, i) => (Number.isNaN(road[i]!) ? drive[i]! - y : NaN)).filter((d) => !Number.isNaN(d));
+    expect(both.length * STEP * STEP).toBeGreaterThan(8);
+    expect(Math.min(...both)).toBeGreaterThan(0.009);
+    // Both are still under the road at its edge, and over the ground.
+    for (const y of [walk, drive]) expect(Math.min(...Array.from(y).filter((v) => !Number.isNaN(v)))).toBeGreaterThan(0.009);
+    expect(Math.max(...Array.from(drive, (y, i) => y - road[i]!).filter((d) => !Number.isNaN(d)))).toBeLessThan(-0.014);
   });
 
   it('the ground’s own plants keep off its corners as they do off the paths: half a metre', () => {

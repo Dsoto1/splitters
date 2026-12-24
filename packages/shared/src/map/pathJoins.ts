@@ -32,8 +32,11 @@ const BESIDE = Math.sin((12 * Math.PI) / 180);
 const EDGE_DIP = 0.015;
 const UNDER = 0.2;
 const UNDER_DIP = 0.03;
-/** A rounded corner's pieces. */
+/** … and so much (m) deeper at the edge for each other path that comes in over it there: that one would lie at its very height. */
+const CROWD_DIP = 0.012;
+/** A rounded corner's pieces: so many, or one for so much (m) of it along the path, at most twice as many. */
 const PIECES = 6;
+const PIECE = 0.35;
 /** Where a path bends tighter than it is wide, no two of its rows differ by more than this. */
 const TURN = (12 * Math.PI) / 180;
 /** A road's line along its middle ends this far (m) before the other road's edge. */
@@ -268,6 +271,8 @@ interface Mouth {
   edge(f: number): { x: number; z: number };
   /** The way in under the other from a place on its edge. */
   inward(x: number, z: number): { dx: number; dz: number };
+  /** How many pieces its corners are drawn in. */
+  pieces: number;
 }
 
 /** An opening in a road's edge line, on its left (-1) or its right (1), between the two corners of another road's mouth (`first`, `last` along it; `of`: that road's id). */
@@ -276,6 +281,7 @@ interface Opening {
   side: 1 | -1;
   first: Corner;
   last: Corner;
+  pieces: number;
 }
 
 export interface PathJoins {
@@ -283,9 +289,11 @@ export interface PathJoins {
   mouths: ReadonlyMap<string, readonly (readonly [Mouth] | readonly [Mouth, Mouth])[]>;
   /** Where a road's edge lines open for others' mouths, by its id. */
   opens: ReadonlyMap<string, readonly Opening[]>;
+  /** The other paths (their ids) that come in at the same stretch of the same edge as a mouth. */
+  crowds: ReadonlyMap<Mouth, readonly string[]>;
 }
 
-const NONE: PathJoins = { mouths: new Map(), opens: new Map() };
+const NONE: PathJoins = { mouths: new Map(), opens: new Map(), crowds: new Map() };
 const joinsOf = new WeakMap<readonly MapPath[], PathJoins>();
 
 /** An asphalt road wide enough for its lines (pathMeshes.ts). */
@@ -344,7 +352,14 @@ function findJoins(paths: readonly MapPath[]): PathJoins {
     mouths.set(id, [...(mouths.get(id) ?? []), j.made.map((m) => m.mouth) as unknown as readonly [Mouth]]);
     if (lined(j.line.path) && lined(j.on.path)) opens.set(j.on.path.id, [...(opens.get(j.on.path.id) ?? []), ...j.made.map((m) => m.open)]);
   }
-  return { mouths, opens };
+  const crowds = new Map<Mouth, string[]>();
+  const along = ({ on, open: { first, last } }: { on: Line; open: Opening }): Join['cut'] => [first.to, first.to + on.round(last.to - first.to)];
+  for (const j of kept)
+    for (const { mouth, open } of j.made) {
+      const others = kept.filter((k) => k.on === j.on && k.line !== j.line && k.made.some((m) => m.open.side === open.side && meet(along({ on: j.on, open }), along({ on: j.on, open: m.open }), j.on)));
+      if (others.length) crowds.set(mouth, others.map((k) => k.line.path.id));
+    }
+  return { mouths, opens, crowds };
 }
 
 /** Two paths joined: the stretch of the one that is taken out of it, and the stretch of the other's line it comes to. */
@@ -485,8 +500,11 @@ function mouthOf(line: Line, way: 1 | -1, { on, s, i }: Within, most = Infinity)
   const middle = meets(0);
   const m = line.at(middle);
   const e = place(m.x, m.z);
+  const long = Math.max(Math.abs(left.from - meets(-line.half)), Math.abs(right.from - meets(line.half)));
+  const pieces = Math.min(2 * PIECES, Math.max(PIECES, Math.ceil(long / PIECE)));
   const mouth: Mouth = {
     way,
+    pieces,
     on: on.path,
     corners: [left, right],
     s: middle,
@@ -498,7 +516,8 @@ function mouthOf(line: Line, way: 1 | -1, { on, s, i }: Within, most = Infinity)
       return { dx: -q.dz * side, dz: q.dx * side };
     },
   };
-  return { mouth, open: { of: line.path.id, side, first: left.to < right.to ? left : right, last: left.to < right.to ? right : left } };
+  const [one, two] = on.round(right.to - left.to) > 0 ? [left, right] : [right, left];
+  return { mouth, open: { of: line.path.id, side, first: one, last: two, pieces } };
 }
 
 /** A path as far as it is drawn: places on it and how far (m) its ribbon reaches round each, in stretches with their bounds. */
@@ -614,8 +633,9 @@ export function joinedPlan(p: MapPath, joins: PathJoins, lift: (id: string) => n
   const cuts: { from: number; to: number; before: Row[]; after: Row[]; open?: true }[] = [];
   for (const [one, two] of mouths ?? []) {
     const rise = lift(one.on.id) - own;
-    const a = mouthRows(line, one, from, to, cols, part, rise);
-    const b = two && mouthRows(line, two, from, to, cols, part, rise);
+    const dip = (m: Mouth) => Math.min(UNDER_DIP, EDGE_DIP + CROWD_DIP * (joins.crowds.get(m) ?? []).filter((id) => lift(id) > own).length);
+    const a = mouthRows(line, one, from, to, cols, part, rise, dip(one));
+    const b = two && mouthRows(line, two, from, to, cols, part, rise, dip(two));
     if (b) cuts.push({ from: a.s, to: b.s, before: a.rows, after: b.rows.reverse() });
     else if (one.way > 0) cuts.push({ from: a.s, to: Infinity, before: a.rows, after: [] });
     else cuts.push({ from: -Infinity, to: a.s, before: [], after: a.rows.reverse() });
@@ -624,8 +644,8 @@ export function joinedPlan(p: MapPath, joins: PathJoins, lift: (id: string) => n
     // The line goes round both corners into the other road's own.
     const rise = lift(o.of) - own;
     const round = (corner: Corner): Row[] =>
-      Array.from({ length: PIECES }, (_, k) => {
-        const u = k / PIECES;
+      Array.from({ length: o.pieces }, (_, k) => {
+        const u = k / o.pieces;
         const at = [from, to].flatMap((off) => Object.values(corner.at(u, line.half - Math.abs(off))));
         return { at, s: corner.to, y: line.at(corner.to).y, along: [0, 0], col: [0, 1], up: rise * (1 - eased(u)) };
       });
@@ -692,10 +712,11 @@ function straight(line: Line, s: number, from: number, to: number, cols: number)
 
 /**
  * A ribbon's rows at a mouth, from the path's own last row before it (`s` along it, not among them) to the other path's
- * edge and, the paving, a little way on under it; `rise`: how much higher the other is drawn.
+ * edge and, the paving, a little way on under it; `rise`: how much higher the other is drawn, `dip`: how far (m) under it
+ * the paving comes to its edge.
  */
-function mouthRows(line: Line, m: Mouth, from: number, to: number, cols: number, part: RibbonPart, rise: number): { s: number; rows: Row[] } {
-  const { way } = m;
+function mouthRows(line: Line, m: Mouth, from: number, to: number, cols: number, part: RibbonPart, rise: number, dip: number): { s: number; rows: Row[] } {
+  const { way, pieces } = m;
   /** Where the path's last own row before `s` is. */
   const before = (s: number): number => line.pts[way > 0 ? line.index(s - 0.02) : line.index(s + 0.02) + 1]!.s;
   const [l, r] = m.corners;
@@ -713,8 +734,8 @@ function mouthRows(line: Line, m: Mouth, from: number, to: number, cols: number,
   const rows: Row[] = [];
   const steps = Math.max(1, Math.ceil(Math.max(Math.abs(l.from - s0), Math.abs(r.from - s0))));
   const middle = (s: readonly number[]) => (s[cols >> 1]! + s[(cols + 1) >> 1]!) / 2;
-  for (let k = 1; k <= steps + PIECES; k++) {
-    const u = (k - steps) / PIECES;
+  for (let k = 1; k <= steps + pieces; k++) {
+    const u = (k - steps) / pieces;
     // Each line between goes with the two corners, more with the nearer: so a row runs straight from one to the other.
     const [a, b] = [l.way(u), r.way(u)];
     const both = (off: number, i: 0 | 1) => a[i] + ((b[i] - a[i]) * (off + line.half)) / (2 * line.half);
@@ -741,7 +762,7 @@ function mouthRows(line: Line, m: Mouth, from: number, to: number, cols: number,
       col[c] = c + ((dx * a.dz - dz * a.dx) * cols) / (to - from);
     });
     const s = middle(along);
-    const up = (u <= 0 ? 0 : rise * eased(u)) - (part === 'paving' ? (EDGE_DIP * k) / (steps + PIECES) : 0);
+    const up = (u <= 0 ? 0 : rise * eased(u)) - (part === 'paving' ? (dip * k) / (steps + pieces) : 0);
     rows.push({ at, s, y: line.at(s).y, along, col, up, ...(k < steps ? { way: true } : {}) });
   }
   if (part === 'middle') return { s: s0, rows };
