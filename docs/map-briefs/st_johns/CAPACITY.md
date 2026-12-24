@@ -246,6 +246,11 @@ After them `node tools/content/kitprops.mjs` once, until lane A's repair of `reb
 `a47108d2d1` and to `adf661a1fe`, which holds the chapel and the solid rooftop walls. Both states are tested by themselves, without the tile and with it:
 330 of 330 tests in the twelve files that read these pieces, each time; on `adf661a1fe` with the first five 347 of 347, and the coverage map with its three lists 14 of 14.
 
+**On the joined build** (24 December, 12:16 UTC: lane A's `wip/tools-batch` and all seven patches): 556 of 557 in the files that read tiles, pieces, props, rooms, roofs and
+the coverage map with its three lists. `setPieceLighter.test.ts`, the stricter box test, is among them: 24 of 24 on exactly this combination. The one that fails is the palette's
+picture sheet: it misses the ten new pieces until `pnpm content:rebuild` runs at the landing. The shared and the client type checks are clean; `aldergrove-rooms.patch` got one
+type mended for that, no value changed.
+
 Tested on the tree with all of them: nearly every test file reads the content tables, so the change touches 888 of 1,095. The 236 that read content,
 pieces, props, tiles or maps ran here: 3,738 tests green. Three failed: the palette's picture sheet (made by `content:rebuild`), and
 two that were right to fail and are mended: `slimDoors.test.ts` pinned the exact list of door choices and now allows `slim_room` as a

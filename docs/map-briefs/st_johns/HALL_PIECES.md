@@ -10,8 +10,10 @@ makes the tables and locks. No map format number, no change in the engine, no ne
 The map's side of it is `draft-pryce-hall.json`: 63 MapMaker steps, tried on a scratch copy. They run after the chapel's 212 steps,
 the map's first buildings (`OLD_BUILDINGS.md`) and the lighter cadet rooms (`CAPACITY.md`).
 
-Pictures, today on the left, the draft on the right: [the hall from outside](pictures/pryce-middle-front.jpg) ·
-[the rooms in other halls where an old piece is replaced](pictures/pryce-middle-swaps.jpg).
+Pictures, today on the left, the draft on the right, as the owner approved them on 24 December (three sheets: outside, inside, the other halls):
+[the hall from outside](pictures/pryce-middle-front.jpg) ·
+[the rooms in other halls where an old piece is replaced](pictures/pryce-middle-swaps.jpg). **As it stands now, after the mends and with the
+showers,** High and Low: [docs/verify/2026-12-24-pryce-middle](../../verify/2026-12-24-pryce-middle/README.md).
 
 ## The three pieces
 
@@ -91,8 +93,10 @@ On the scratch copy with the chapel's draft and this list:
 - **Shots:** 4.8 million from every room in every direction leave only by the arch and the windows. The corridor's longest clear line
   falls from 62 to 35 m, because the middle now has fire doors, shut, and the way on leads round by the stair.
 - **The front is the same left and right of its middle** in 122,670 shots from the lawn.
-- **The limits,** counted after the lists before it, every partition standing: 2,801 solid blocks of 3,000, 1,285 props of 1,500, 120
-  kinds of 120 (118 once DeVarne follows), 216 lights of 256 (`CAPACITY.md`).
+- **The limits,** counted after the lists before it, every partition standing, on lane A's tools batch (closed gables) and with the showers:
+  2,827 solid blocks of 3,000, 1,288 props of 1,500, 120 kinds of 120 (118 once DeVarne follows), 216 lights of 256 (`CAPACITY.md`).
+- **The tests on that joined build** (24 December, 12:16 UTC: `wip/tools-batch` and all seven patches): 556 of 557. The one is the palette's picture
+  sheet, which misses the ten new pieces until `pnpm content:rebuild` runs at the landing. Shared and client type checks are clean.
 - **On the copy with every list on it** (24 December, every partition standing, DeVarne furnished): all 1,888 ways are found, 0.18 m
   shorter in the mean than with the chapel alone; one of 84 to a flag and two of 123 to a hill get more than 5 m longer, at most 9.2 m.
   Flag to flag 257.73 m both ways.

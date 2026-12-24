@@ -176,6 +176,10 @@ start should be as quiet as before, it would want something to stand behind; tha
   were open at their ends, and one could see and shoot right through them. Lane A has cured it in the tool (`6e6dc73b69`), at two blocks more a
   roof, twenty here. Tried on these ten roofs with 100,802 level shots along the ridges, 5 cm apart: 5,152 went right through before; now none
   does under a roof (120 pass outside, in the open air under the tips of the eaves).
+  Looked at on High and Low, near and far (`docs/verify/2026-12-24-front-rooms/`, sheets 11 and 12). **For lane A, small, nothing broken:** right under a
+  whitewashed end one sees a dark line as thin as a hair along the lining's lower edge ([picture](../../verify/2026-12-24-front-rooms/13-seam-high.jpg):
+  the farmhouse's west and east ends, High, from 6.5 m). The lining stands 2 cm proud of the wall (x -151.91 against -151.89), and that is the shaded
+  underside of the step. From the street it can't be seen. The small dark triangle at the slate's foot is gone.
 - A building's walls have one material inside and outside, so the brick houses are brick inside too. Also a wish.
 - A landscape hangs over every hearth (24 December); over three of them hung a portrait that was nearly black.
 - Beside some beds and sofas a corner of the floor is too narrow for bots. Players can stand there; nobody can get stuck.

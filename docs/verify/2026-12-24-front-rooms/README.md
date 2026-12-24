@@ -39,5 +39,7 @@ each slope lies a lining of the wall's own material, two blocks a roof. The buil
 
 Ten roofs have twenty ends. I looked at seventeen from the ground, near and far, old beside new, on High and Low: none stands open any more. Two can hardly be
 seen from the ground (the east ends of the belfry and of the rectory) and get a picture from the air; the last lies inside the farmhouse's other roof. Of 100,802
-level shots along the ten ridges none goes through under a roof (5,152 did before). The outside sheets above are taken with the closed ends. Left, and small: right under a whitewashed end a seam as
-thin as a hair shows along the lining's lower edge (sheet 11, first row); from the street it can't be seen.
+level shots along the ten ridges none goes through under a roof (5,152 did before). The outside sheets above are taken with the closed ends.
+
+Left, and small: right under a whitewashed end a line as thin as a hair shows along the lining's lower edge ([13-seam-high.jpg](13-seam-high.jpg)). The lining
+stands 2 cm proud of the wall; it is the shaded underside of that step. From the street it can't be seen.
