@@ -59,6 +59,11 @@ Park's bases filled with 72, three seeds, everyone at the same place with and wi
 which turned the start itself, fails it. How a start is chosen, starts set by a script, a squad or the editor are untouched. No bot
 matches yet (after a yes).
 
+**Pictures** (High, software rendering, the player's own first look at the same start): for the owner `today-and-15-degrees.jpg`, two to
+a map: Runway Nine `spawn_895` (turned by 80 degrees), Diamond Park `spawn_1746` (80), Pump Tower `spawn_133` (35), Neon Spire
+`spawn_711` (125, one of the longest). `all-three.jpg` adds the rule as first
+worded; on Neon Spire it is the same as the 15 degrees. Drawn by `starts.mjs`. On Pump Tower a teammate stands in front.
+
 Private playtest maps are counted above and left out of the list below. "Turn / wall": degrees, then per cent of the view with
 wall nearer than 3 m.
 
