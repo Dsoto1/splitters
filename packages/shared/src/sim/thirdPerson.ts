@@ -37,15 +37,30 @@ export type RoomQuery = (at: Vec3, rot: { x: number; y: number; z: number; w: nu
  * The room the camera keeps round its picture: a flat box from the camera to the picture's near edge, TP_NEAR ahead
  * and as wide and high as the hip view (1.35 rad up and down) shows there on a 21:9 screen. The page draws third
  * person with that near edge, nearer still on a wider screen (thirdPersonNear), so nothing solid is ever cut open.
+ * Where there is room for a box twice as big it starts twice as far ahead, as in first person: a nearer edge leaves
+ * less to tell far things apart by, and windows 100 m off are drawn into their walls (thirdPersonOpen; the page only).
  */
 export const TP_NEAR = 0.05;
 const TP_HALF_TAN = Math.tan(1.35 / 2);
 const TP_ROOM: Vec3 = { x: TP_NEAR * TP_HALF_TAN * (21 / 9), y: TP_NEAR * TP_HALF_TAN, z: TP_NEAR / 2 };
 
-/** How far ahead of the third-person camera the picture starts, for a view `fov` (radians, up and down) of this shape (width over height). */
-export function thirdPersonNear(fov: number, aspect: number): number {
+/** How far ahead of the third-person camera the picture starts, for a view `fov` (radians, up and down) of this shape (width over height). `open`: thirdPersonOpen. */
+export function thirdPersonNear(fov: number, aspect: number, open = false): number {
   const t = Math.tan(fov / 2);
-  return Math.min(TP_NEAR, TP_ROOM.y / t, TP_ROOM.x / (t * aspect));
+  return Math.min(TP_NEAR, TP_ROOM.y / t, TP_ROOM.x / (t * aspect)) * (open ? 2 : 1);
+}
+
+/** The view's turn as a quaternion. */
+function viewTurn(yaw: number, pitch: number): { x: number; y: number; z: number; w: number } {
+  const [sy, cy, sp, cp] = [Math.sin(yaw / 2), Math.cos(yaw / 2), Math.sin(-pitch / 2), Math.cos(-pitch / 2)];
+  return { x: cy * sp, y: sy * cp, z: -sy * sp, w: cy * cp };
+}
+
+/** Whether nothing stands within twice the camera's room at `cam`: the picture may start twice as far ahead (thirdPersonNear). */
+export function thirdPersonOpen(room: RoomQuery, cam: Vec3, yaw: number, pitch: number): boolean {
+  const fwd = viewDirection(yaw, pitch);
+  const half = { x: TP_ROOM.x * 2, y: TP_ROOM.y * 2, z: TP_ROOM.z * 2 };
+  return room({ x: cam.x + fwd.x * half.z, y: cam.y + fwd.y * half.z, z: cam.z + fwd.z * half.z }, viewTurn(yaw, pitch), half, fwd, 0) === null;
 }
 
 /** A swap of shoulders takes this many inputs (167 ms): short enough to peek with, long enough to follow. */
@@ -89,9 +104,8 @@ export function thirdPersonCamera(world: RayQuery, eye: Vec3, yaw: number, pitch
   const hit = world(eye, dir, len);
   let d = hit === null ? len : Math.max(TP_MIN, hit - TP_WALL_GAP);
   if (room) {
-    const [sy, cy, sp, cp] = [Math.sin(yaw / 2), Math.cos(yaw / 2), Math.sin(-pitch / 2), Math.cos(-pitch / 2)];
     const k = TP_ROOM.z;
-    const free = room({ x: eye.x + fwd.x * k, y: eye.y + fwd.y * k, z: eye.z + fwd.z * k }, { x: cy * sp, y: sy * cp, z: -sy * sp, w: cy * cp }, TP_ROOM, dir, d);
+    const free = room({ x: eye.x + fwd.x * k, y: eye.y + fwd.y * k, z: eye.z + fwd.z * k }, viewTurn(yaw, pitch), TP_ROOM, dir, d);
     if (free !== null && free < d) d = free;
   }
   return { pos: { x: eye.x + dir.x * d, y: eye.y + dir.y * d, z: eye.z + dir.z * d }, dist: d };

@@ -1,4 +1,4 @@
-import { angleDelta, thirdPersonAim, type MoveState, type RoomQuery, type Vec3, type WeaponDefinition } from '@tiletrigger/shared';
+import { angleDelta, thirdPersonAim, thirdPersonOpen, type MoveState, type RoomQuery, type Vec3, type WeaponDefinition } from '@tiletrigger/shared';
 import { reloadDipAmount } from './pairView.ts';
 
 /** The view the vehicle camera gives a rider (VehicleCamera's CameraPose.mode), or null on foot. */
@@ -67,6 +67,11 @@ export const TP_CLOSE = 1;
 /** The query that keeps the third-person camera's near edge clear of walls, for a host that aims from the same camera (`known`: its welcome's `sh`). */
 export function cameraRoom(local: Pick<OwnBodySource, 'physics'>, known: boolean): RoomQuery | undefined {
   return known ? (at, rot, half, dir, max) => local.physics.roomWorld(at, rot, half, dir, max) : undefined;
+}
+
+/** Whether the third-person camera at `cam` stands close beside something or has room round it (GameView.setCamera `behind`; what is drawn only). */
+export function cameraSpace(local: Pick<OwnBodySource, 'physics'>, cam: Vec3, yaw: number, pitch: number): 'close' | 'open' {
+  return thirdPersonOpen((at, rot, half, dir, max) => local.physics.roomWorld(at, rot, half, dir, max), cam, yaw, pitch) ? 'open' : 'close';
 }
 
 /**

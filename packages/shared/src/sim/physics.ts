@@ -775,7 +775,8 @@ export class PhysicsWorld {
     const end = { x: at.x + dir.x * maxDist, y: at.y + dir.y * maxDist, z: at.z + dir.z * maxDist };
     if (!this.world.intersectionWithShape(end, rot, new RAPIER.Cuboid(half.x + gap, half.y + gap, half.z + gap), undefined, WORLD_ONLY_QUERY)) return null;
     const hit = this.world.castShape(at, rot, dir, new RAPIER.Cuboid(half.x, half.y, half.z), gap, maxDist, true, undefined, WORLD_ONLY_QUERY);
-    return hit ? hit.time_of_impact : null;
+    // (Something stands there but the way there met nothing: a touch within the gap, at the very end.)
+    return hit ? hit.time_of_impact : maxDist;
   }
 
   /**

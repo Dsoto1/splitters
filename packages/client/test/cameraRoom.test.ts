@@ -5,7 +5,7 @@ import {
 } from '@tiletrigger/shared';
 import { Match, initNavigation, type Combatant } from '@tiletrigger/shared/match';
 import { makeMap } from '../../shared/test/helpers.ts';
-import { cameraRoom, ownAim } from '../src/game/ownBody.ts';
+import { cameraRoom, cameraSpace, ownAim } from '../src/game/ownBody.ts';
 import { LocalPlayer } from '../src/game/prediction.ts';
 import { DEFAULT_SHOULDER, Shoulder } from '../src/game/shoulder.ts';
 
@@ -80,7 +80,8 @@ describe('the picture beside something solid', () => {
       let before = 0;
       for (const { side, yaw, pitch } of looks()) {
         const cam = camera(w, EYE, yaw, pitch, side).pos;
-        for (const [fov, aspect] of VIEWS) if (cut(w, cam, corners(cam, yaw, pitch, fov, aspect))) bad.push(`side ${side} yaw ${yaw.toFixed(2)} pitch ${pitch} fov ${fov} shape ${aspect.toFixed(2)}`);
+        const open = cameraSpace({ physics: w }, cam, yaw, pitch) === 'open';
+        for (const [fov, aspect] of VIEWS) if (cut(w, cam, corners(cam, yaw, pitch, fov, aspect, thirdPersonNear(fov, aspect, open)))) bad.push(`side ${side} yaw ${yaw.toFixed(2)} pitch ${pitch} fov ${fov} shape ${aspect.toFixed(2)}`);
         const old = camera(w, EYE, yaw, pitch, side, false).pos;
         if (cut(w, old, corners(old, yaw, pitch, 1.35, 16 / 9, 0.1))) before++;
       }
@@ -106,7 +107,16 @@ describe('the picture beside something solid', () => {
     }
   });
 
-  it('the picture starts nearer than before on every screen, and no nearer than a very wide one needs', () => {
+  it('with room round the camera the picture starts as far ahead as in first person; beside a wall or a post, nearer', () => {
+    const at = (w: PhysicsWorld, eye: Vec3, side: number) => cameraSpace({ physics: w }, camera(w, eye, EAST, 0, side).pos, EAST, 0);
+    for (const side of [1, 0, -1]) expect(at(world([]), EYE, side)).toBe('open');
+    const walled = world([block('w', [0, 0, -0.65], [12, 3, 0.3])]);
+    expect([at(walled, EYE, 1), at(walled, EYE, -1)]).toEqual(['close', 'open']);
+    expect(thirdPersonNear(1.35, 16 / 9, true)).toBeCloseTo(0.1, 9);
+    expect(thirdPersonNear(0.2, 16 / 9, true)).toBeCloseTo(0.1, 9);
+  });
+
+  it('beside something the picture starts nearer than before on every screen, and no nearer than a very wide one needs', () => {
     expect(thirdPersonNear(1.35, 16 / 9)).toBe(TP_NEAR);
     expect(thirdPersonNear(1.35, 21 / 9)).toBeCloseTo(TP_NEAR, 9);
     expect(thirdPersonNear(1.35, 32 / 9)).toBeGreaterThan(0.03);
