@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_wgiawdbrpvxhbcf7",
-      "revision": 77,
-      "contentHash": "sha256:470a6f3db353215102ccdfccd3e334f1968dc8fbf10e4ffa73889d650e72087b",
+      "versionId": "v_gjsozvwakevwtaw2",
+      "revision": 80,
+      "contentHash": "sha256:30049cbe4278c6d6d924ad0b34f3915b9754308881ac17ef4213d7d08b8b5263",
       "schemaVersion": 79,
-      "releasedAt": "2026-12-23T21:51:44.693Z"
+      "releasedAt": "2026-12-24T13:06:20.391Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -5941,6 +5941,21 @@
       "solid": true,
       "variant": 2,
       "tint": null
+    },
+    {
+      "id": "prop_dcwklhs83a",
+      "position": [
+        -19,
+        0,
+        -381.5
+      ],
+      "kind": "prop",
+      "model": "kit.plant.potted",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "variant": 1,
+      "tint": null
     }
   ],
   "factions": [],
@@ -7119,7 +7134,13 @@
       "z": 1,
       "rotation": 0,
       "mirror": false,
-      "pack": "collegiate"
+      "pack": "collegiate",
+      "overrides": {
+        "options": {
+          "roomDoors": "slim_room",
+          "furniture": "set"
+        }
+      }
     },
     {
       "id": "setpiece_3fai89yi9l",
@@ -7396,7 +7417,13 @@
       "y": -51,
       "z": 0,
       "rotation": 0,
-      "mirror": false
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "south": "science",
+          "north": "maps"
+        }
+      }
     },
     {
       "id": "setpiece_lbddqcxhrq",
@@ -7468,7 +7495,15 @@
       "z": 0,
       "rotation": 0,
       "mirror": false,
-      "pack": "collegiate"
+      "pack": "collegiate",
+      "overrides": {
+        "options": {
+          "hall": "plain",
+          "pictures": "officers",
+          "south": "duty",
+          "north": "meeting"
+        }
+      }
     },
     {
       "id": "setpiece_oxp9yynerd",
@@ -7573,7 +7608,12 @@
       "y": -47,
       "z": 0,
       "rotation": 0,
-      "mirror": false
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "north": "waiting"
+        }
+      }
     },
     {
       "id": "setpiece_fdaiyj9oal",
@@ -7867,6 +7907,15 @@
       "piece": "setpiece.chapel_great_bay",
       "x": 12,
       "y": -49,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false
+    },
+    {
+      "id": "setpiece_wiihn6qy0a",
+      "piece": "setpiece.barracks_centre",
+      "x": 14,
+      "y": -40,
       "z": 0,
       "rotation": 0,
       "mirror": false
