@@ -2,8 +2,10 @@
 # Everything a handover is checked for that needs no browser, in one go (a minute with nothing else running):
 #   check.sh <branch or sha> <folder> [--places <places.json>] [steps.json, its path in the repository] …
 # A checkout of its own with that branch's pieces, the common copy made there, the lists on top; then side by side (JOBS, 3): counts and
-# limits, the model files (kinds.ts), the 96 partitions (93 with Harlan Pryce's wide offices), all ways against the common copy, the map check, the bots' traps, and with a
-# places file (walks.ts) walks of a small, a usual and a large body and bodies let loose in its box. The scripts are this folder's, not
+# limits, the model files (kinds.ts), the 96 partitions (93 with Harlan Pryce's wide offices), all ways against the common copy, the map check,
+# the bots' traps, the floors indoors without a way for the bots (closed.mts; one more than on the common copy is a fault), and with a places
+# file (walks.ts) walks of a small, a usual and a large body and bodies let loose in its box. BUILDINGS="gym pool" (names out of
+# buildings.mts, or all) lets bodies of each size loose in those buildings too, half a minute each. The scripts are this folder's, not
 # the branch's. Prints a page, what was checked and what failed first; the details stay in the folder. Ends with 1 if a check failed, or if
 # the lists gave no map. Draws and pictures: draws.sh.
 { # (read whole before it starts: the file may change while it runs)
@@ -14,7 +16,7 @@ mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd); T=$OUT/tree
 SHA=$(git -C "$REPO" rev-parse --verify "$WHAT^{commit}")
 if [ -d "$T" ]; then git -C "$T" checkout -q --force --detach "$SHA"; else git -C "$REPO" worktree add --detach "$T" "$SHA" > /dev/null 2>&1; fi
 # (Used before: that run's own files go first, so nothing of it is read again.)
-rm -f "$OUT"/maps/[0-5]-*.json "$OUT"/ways/*.ways.json "$OUT"/{stages,counts,kinds,pairs,ways,map-check,traps,headroom}.txt "$OUT"/{walks,loose}-*.txt "$OUT"/*.failed
+rm -f "$OUT"/maps/[0-5]-*.json "$OUT"/ways/*.ways.json "$OUT"/{stages,counts,kinds,pairs,ways,map-check,traps,headroom,closed}.txt "$OUT"/{walks,loose}-*.txt "$OUT"/*.failed
 # The installed packages, shared by links (never install or delete through them).
 [ -e "$T/node_modules" ] || ln -s "$REPO/node_modules" "$T/node_modules"
 for p in shared host client server; do
@@ -36,11 +38,18 @@ if [ $# -gt 0 ]; then
   [ -f "$B" ] || { echo "STOPPED: the lists ($*) gave no 5-yours.json, so nothing was checked"; exit 1; }
 else B=$A; ON="the common copy itself, no list of yours"; fi
 AB=$A; [ "$A" = "$B" ] || AB="$A $B"
+mkdir -p "$OUT/buildings"; $R "$V/buildings.mts" "$B" "$OUT/buildings" > "$OUT/buildings.txt" 2>&1 || { tail -4 "$OUT/buildings.txt"; exit 1; }
+if [ -n "$BUILDINGS" ]; then
+  [ "$BUILDINGS" = all ] && BUILDINGS=$(sed -n 's/^\([a-z0-9-]*\): home.*/\1/p' "$OUT/buildings.txt")
+  for n in $BUILDINGS; do [ -f "$OUT/buildings/$n.json" ] || { echo "STOPPED: buildings.mts knows no building $n"; exit 1; }; done
+fi
 export OUT V A B AB PLACES R T
 SERVER="cd packages/server && node node_modules/tsx/dist/cli.mjs src/tools"
 { # the long ones first
   [ -z "$PLACES" ] || for z in large small; do echo "loose-$z|$R $V/walks.ts $B $PLACES $z loose"; done
+  for n in $BUILDINGS; do for z in large standard small; do echo "loose-$z-$n|$R $V/walks.ts $B $OUT/buildings/$n.json $z loose"; done; done
   echo "ways|$R $V/ways.ts $OUT/ways $AB$([ "$A" = "$B" ] || echo " && $R $V/ways.ts compare $OUT/ways/4-base.ways.json $OUT/ways/5-yours.ways.json")"
+  echo "closed|$R $V/closed.mts $B $OUT/buildings $OUT/maps/0-today.json$([ "$A" = "$B" ] || echo " $A")"
   echo "traps|$SERVER/nav-audit.ts $B | grep -v '^$' | tee /dev/stderr | tail -1 | grep -q ': 0 traps, 0 errors\|^1 maps: 0 traps, 0 errors'"
   echo "map-check|$SERVER/validate-map.ts $B"
   [ -z "$PLACES" ] || for z in large standard small; do echo "walks-$z|$R $V/walks.ts $B $PLACES $z"; done
@@ -56,6 +65,8 @@ echo "== $WHAT, commit $SHA, $(date -u +%H:%M) UTC: $ON"
 echo "== content $(awk -F' \\| ' -v f="$NAME5" '$1 == f { print $2; exit }' "$OUT/counts.txt"); partitions $(sed -n "s/^$NAME5: \([0-9]* of [0-9]*\) pairs stand.*/\1/p" "$OUT/pairs.txt"); ${FAILED:+FAILED: }${FAILED:-nothing failed}"
 [ -n "$PLACES" ] || echo "== no places file: no body walked and no headroom was measured"
 for n in counts kinds pairs ways map-check traps headroom walks-small walks-standard walks-large loose-small loose-large; do [ -f "$OUT/$n.txt" ] && { echo "-- $n$([ -f "$OUT/$n.failed" ] && echo ': FAILED')"; head -10 "$OUT/$n.txt" | cut -c1-330; }; done
+echo "-- closed$([ -f "$OUT/closed.failed" ] && echo ': FAILED')"; grep -h "a player gets in\|without a way for the bots\|Error" "$OUT/closed.txt" | cut -c1-260
+for n in $BUILDINGS; do for z in small standard large; do echo "-- loose-$z-$n$([ -f "$OUT/loose-$z-$n.failed" ] && echo ': FAILED')"; grep -h "loose:\|caught at\|shut in at\|send a player\|nobody" "$OUT/loose-$z-$n.txt" | cut -c1-260; done; done
 [ -z "$FAILED" ]
 exit
 }

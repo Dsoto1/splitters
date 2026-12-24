@@ -5,7 +5,8 @@ four patches) and Architecture's seven lists for the grounds (a604e8e7e, without
 pieces of 5b25bd824b. The joined copy exists only in a scratch checkout; nothing here is on the map. Times and pictures come from a software renderer.
 
 **Both hold.** Nothing is over a limit, no way is lost, nobody gets stuck, the roofs are closed. What they cost is the grounds' plants: 18 draws a picture
-on Low, and half of that can go without a visible change (below).
+on Low, of which a small change in the game's plant drawing takes back seven (tried, below). **Three rooms of the common copy want a chair moved:** a player
+gets in there and the bots don't. They aren't these handovers' doing.
 
 ## Counts
 
@@ -24,7 +25,7 @@ on Low, and half of that can go without a visible change (below).
 
 - **Ways:** all 1,888 found. 82 are more than 5 m longer, 7 shorter, the mean is 0.7 m longer. That is the closed side door: from the start in the chapel's
   nave (-8, 56) a way is 15.7 m longer in the mean, at most 40 m (150 to 190), and the rockets in the nave (-16, 56) lie 10.7 m farther. Every other start and goal
-  changes by 1 m or less in the mean, but for the explosive ammunition on the chapel's gallery (3.6 m). No flag is farther by more than 0.4 m in the mean.
+  changes by 1.2 m or less in the mean, but for the explosive ammunition on the chapel's gallery (3.6 m). No flag is farther by more than 0.4 m in the mean.
 - **Walks:** 1,012 of 1,012 in the chapel and 452 of 452 over the grounds, for each of the three sizes.
 - **Headroom:** 2.41 m at the least for the large body, none too low.
 - **Bodies let loose,** 20 s at random, the game's rescue off: 1,728 in and round the chapel and over the grounds, two seeds, and 10,800 in every building of the
@@ -37,6 +38,22 @@ on Low, and half of that can go without a visible change (below).
   play area, 1.9 and 2.0 % of their time in and round the chapel. They stop most often at (69, -10), where the cairn's drive meets the road, on both copies and on
   today's map: the bots posted there to guard; the walks pass.
 - Map check: OK with four notes, one of them new (a corner of a stair of `local.building_1` at the edge of its footprint). Bots' traps 0.
+
+## Three rooms without the bots
+
+New in the check from now on (`closed.mts`): every floor indoors on a grid of half a metre, whether the bots have a way there and back, and if not, whether
+a player has. The bots keep 0.8 m from everything, so they need about 1.9 m between two solid things where a player needs 0.8 m. Of 11,107 m² on the joined
+copy 600 m² have no way for the bots. Most of that are closed rooms the smallest body can't walk into either, on today's map just the same. Five places are not:
+
+| Where | Size | On today's map | What opens it, tried on the joined copy |
+|---|---|---|---|
+| Aldergrove's lounge, the half with the fireplace, ground floor, (56, 0, 40) | 33 m² | the bots get there | the two armchairs farther apart: x 55.45 to 55.2 and 57.95 to 58.2 (0.2 m each is just enough) |
+| the same, upper floor, (56, 4, 40) | 33 m² | the bots get there | the same |
+| The chapel's office, its south half, (7.5, 0, 38.1) | 14 m² | the bots get there | the visitor's chair drawn up to the desk: x 7.70 to 8.50 (0.65 to 0.95 m all do) |
+| Both ends of DeVarne's front porch, (30, -0.5, -89) and (46, -0.5, -89) | 8 m² each | the same | not looked for: that porch is in Architecture's hands |
+
+The armchairs are steps 7 to 14 of `draft-old-pieces-out.json`, the chair is step 115 of `draft-chapel-layout.json`; both lists are the campus session's. Neither
+handover adds a place or takes one away.
 
 ## Draws on Low
 
@@ -53,6 +70,21 @@ places 36.8 are plants. Two thirds are the red and white flowers, a quarter the 
 
 Why so many: the game draws hand-set plants in squares of 64 m, a batch for each kind and square, and a flower is two batches (stems, heads). Plants with several
 levels of detail use wider squares from far away; flowers and tufts have one level, so they stay in 64 m squares however far they are.
+
+**Tried: such plants in squares of 256 m from the start.** One line of the client and a unit test, `wide-squares.patch`; built, and drawn at the same places:
+
+| | with the outside | and the grounds | the grounds cost |
+|---|---|---|---|
+| 34 places, as it is | 231.0 | 248.6 | 17.6 |
+| 34 places, wide squares | 230.6 | **240.9** | **10.3** |
+| 11 places, as it is | 221.9 | 242.2 | 20.3 |
+| 11 places, wide squares | 221.6 | **232.8** | **11.2** |
+
+At 32 of the 45 places it is fewer draws (up to 29), at six the same, at seven one to five more, where a wide square shows and a small one wouldn't have. The dearest place,
+the far start, falls from 460 to 432. 3,000 triangles more a picture. The pictures are the same: at most 0.07 % of the points differ, and those are a small ring on the floor, drawn
+in both, that moves. It is the engine's code, so not mine to put in; the patch applies to main's file as it stands. I'd worked out 8.7 beforehand from the lists alone; 10.3 is what counts.
+
+Not measured: High's draws before and after, frame times, a real phone.
 
 ## Pictures, looked at
 
