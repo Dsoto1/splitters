@@ -68,6 +68,8 @@ What I don't like in them, and left:
 
 ## Measured
 
+"Today" is the common copy without my steps. The building there is the one on the map but for four toilets, swapped for our own model.
+
 | | Today | Copy |
 |---|---|---|
 | Street (170, −13) to the pool's deck | 40.8 m | 22.5 m |
@@ -78,6 +80,7 @@ What I don't like in them, and left:
 | Walks that arrive, both ways, walking and running: small and usual body | 840 of 840 each | 1,512 of 1,512 each |
 | the same, large body | 529 of 840 | 1,512 of 1,512 |
 | Least room over the ways, for a large body (2.12 m) | 2.00 m | 2.24 m |
+| Out of the water with a jump at the wall, at the 8 places the bots use, three bodies each | 24 of 24 | 24 of 24 |
 | Bots' ways from starts to goals | 1,888 | 1,888 |
 | Traps for bots | 0 | 0 |
 | Three matches of 3 minutes with 12 bots: into the water | 16 | 23 |
@@ -89,9 +92,11 @@ The walks are between 21 places today and 28 on the copy, which has more doors. 
 from start (172, 1) to the explosive ammo, 312.4 to 322.7: it went through the south bathroom. On average they are 0.23 m shorter. In a match
 every new way was used.
 
-**More bots fall into the water than today.** I played the three matches three times on the copy, each time after a change of centimetres:
-27, 17 and, on the copy as it is now, 23 falls, so 22 on average against 16. About twice as many bots cross the deck. Most falls are right at
-the ladder's end, 14 of the 23 (today 11 of 16), hardly any at the new steps. One bot was still in the water when the first series ended.
+**More bots go into the water than today.** I played the three matches three times on the copy, each time after a change of centimetres:
+27, 17 and, on the copy as it is now, 23, so 22 on average against 16. Most go in at the ladder, 14 of the 23 (today 11 of 16): the bots'
+shortest way from the north deck to the south end leads down it and through the pool, today as well. One went in beside the new steps. Why
+there are more I can't say for certain; about twice as many bots cross the deck. All who weren't shot got out, but for one still in the water
+when the first series ended. A price on deep water in the bots' own map would keep them on the deck; that isn't mine to change.
 
 ## What it costs
 
@@ -101,7 +106,15 @@ the ladder's end, 14 of the 23 (today 11 of 16), hardly any at the new steps. On
 | Lights | +2, on the portal | 10 |
 | Props, kinds, tiles | 0 | 0 props, 1 kind |
 
-`steps-ways.json` holds 13 steps. What it costs a player in drawing I leave to role 4.
+`steps-ways.json` holds 13 steps.
+
+**The capacity session's check** (`check.sh` on commit ebd85d43, 18:31 UTC): content 9db1741a2b17; draws 127, model files 206, both as before;
+solid boxes after joining 14,566 to 14,648; no way lost; no trap; least headroom 2.24 m; nobody caught or shut in. Two of its lines say
+"failed", and both do so on the common copy without my steps too:
+
+- 81 of the 96 double partitions stand. The common copy itself has 81.
+- 260 of 264 walks arrive, for each body. The other four go from the north deck to the landing and the street, through the pool, and stop at
+  the wall, because that walker never jumps. `scripts/climb.mts` shows that all three bodies get out there with a jump.
 
 ## The gym's curved roof (commit a79ad675)
 
@@ -149,6 +162,6 @@ Closing them cleanly means a second roof model with solid gables, which is my on
 
 ## Scripts
 
-`scripts/walkall.sh` (three bodies over `places.json`), `headroom.mts` (over `ways.json`), `lengths.mts` (the metres above) and `match.mts`
-(bots in and round this building, with `match.json`). Each says at its top how to run it. `check-places.json` is the places file
-for the capacity session's `check.sh`.
+In `scripts/`; each says at its top how to run it: `walkall.sh` (three bodies over `places.json`), `headroom.mts` (over `ways.json`),
+`lengths.mts` (the metres above), `climb.mts` (bodies jump out of the water) and `match.mts` (bots in and round this building, with
+`match.json`). `check-places.json` is the places file for the capacity session's `check.sh`.
