@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Split screen: in Match setup, under Split screen, player 1 chooses which side each of the others starts on. Together unless you change it. The setup's bot counts leave room for everyone at the screen.
 - Fixed: with "Your team" on the second team or on Random, players at one screen could start against each other. They start together now, as long as their side has room.
 - Fixed: in Match Setup a press on the map's "i", its fit sign or Filter did nothing right after that window had been shut, on a slow computer.
 - Fixed: a controller that shut Change Mode and opened it again at once, on a slow computer, steered the page beneath it.

@@ -20,14 +20,16 @@ const bar = (color: string): HTMLElement => {
   i.style.background = color;
   return i;
 };
-const who = (size: number, you: boolean): string => {
-  const bots = size - (you ? 1 : 0);
-  return `${bots} bot${bots === 1 ? '' : 's'}${you ? ' + you' : ''}`;
+/** "3 bots + you"; with others at this screen on it, "2 bots + you, Sam" or "1 bot + you and 2 more". */
+export const who = (size: number, you: boolean, others: readonly string[] = []): string => {
+  const bots = Math.max(0, size - (you ? 1 : 0) - others.length);
+  const people = !others.length ? (you ? 'you' : '') : others.length === 1 ? `${you ? 'you, ' : ''}${others[0]}` : you ? `you and ${others.length} more` : `${others.length} players`;
+  return `${bots} bot${bots === 1 ? '' : 's'}${people ? ` + ${people}` : ''}`;
 };
 
 /** The sides, to read (Bots & AI). */
 export function roster(teams: Teams): HTMLElement {
-  return el('div', { class: 'd-teams' }, ...teams.sides.map((t) => el('p', { class: 'd-team' }, bar(t.color), el('b', { textContent: t.name, title: t.name }), el('span', { textContent: who(t.size, t.you) }))));
+  return el('div', { class: 'd-teams' }, ...teams.sides.map((t) => el('p', { class: 'd-team' }, bar(t.color), el('b', { textContent: t.name, title: t.name }), el('span', { textContent: who(t.size, t.you, t.others) }))));
 }
 
 /** The sides, each to open and change (Match setup); `full`: no more players fit in all. */
@@ -39,7 +41,7 @@ export function rosterEditor(teams: Teams, open: OpenCard, full: boolean): HTMLE
   const draw = () => {
     const cards = teams.sides.map((t, i) => {
       const emblem = p.teams[i]!.emblem;
-      const b = el('button', { type: 'button', class: `d-team${open.team === i ? ' on' : ''}`, id: `arcade-team-card-${i}`, title: `${t.name}: name, colour, emblem${teams.even ? '' : ', size'}` }, bar(t.color), ...(emblem ? [emblem] : []), el('b', { textContent: t.name }), el('span', { textContent: who(t.size, t.you) }), sign('down'));
+      const b = el('button', { type: 'button', class: `d-team${open.team === i ? ' on' : ''}`, id: `arcade-team-card-${i}`, title: `${t.name}: name, colour, emblem${teams.even ? '' : ', size'}` }, bar(t.color), ...(emblem ? [emblem] : []), el('b', { textContent: t.name }), el('span', { textContent: who(t.size, t.you, t.others) }), sign('down'));
       b.dataset.team = String(i);
       b.setAttribute('aria-expanded', String(open.team === i));
       b.setAttribute('aria-controls', 'arcade-team-edit');
