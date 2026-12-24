@@ -212,7 +212,7 @@ for (const arg of maps) {
       }
       const sum = (who, flowers) => Object.entries(who).filter(([k]) => /flower|grass|fern|pebbles|agave|eelgrass/.test(k) === flowers).reduce((a, [, [d, n]]) => [a[0] + d, a[1] + n], [0, 0]);
       console.log(`${id}, ${quality}, ${v.name}: draws ${seen.map((s) => s.r.draws).join(' -> ')}, triangles ${seen.map((s) => s.r.tris).join(' -> ')} (narrow, wide, narrow again)`);
-      console.log(`  hand-set plants with one level: ${seen.map((s) => sum(s.who, true).join(' draws, ')).join(' -> ')} triangles; all else: ${seen.map((s) => sum(s.who, false).join(' draws, ')).join(' -> ')}`);
+      console.log(`  flowers, tufts and ferns, set by hand or sown: ${seen.map((s) => sum(s.who, true).join(' draws, ')).join(' -> ')} triangles; all else: ${seen.map((s) => sum(s.who, false).join(' draws, ')).join(' -> ')}`);
       const keys = [...new Set(seen.flatMap((s) => Object.keys(s.who)))].filter((k) => !/flower|grass|fern|pebbles|agave|eelgrass/.test(k)), gap = (k) => Math.max(...seen.map((s) => s.who[k]?.[1] ?? 0)) - Math.min(...seen.map((s) => s.who[k]?.[1] ?? 0));
       for (const k of keys.filter((k) => gap(k) > 0).sort((a, b) => gap(b) - gap(a)).slice(0, 8)) console.log(`    else: ${k}: ${seen.map((s) => (s.who[k] ?? [0, 0]).join(' draws, ')).join(' -> ')}`);
     }
