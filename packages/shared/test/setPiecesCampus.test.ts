@@ -385,6 +385,20 @@ describe("the barracks hall's front (core.hall_front)", () => {
     }
   });
 
+  it('brings its own end walls: two stand back to back where the next bay begins, and no furniture stands in them', () => {
+    const map = front();
+    const walls = map.entities.filter((e): e is Extract<MapDocument['entities'][number], { kind: 'block' }> => e.kind === 'block' && e.name === 'End partition');
+    // Three floors, both ends, either side of the corridor; each ends on the piece's own edge, where the neighbour's begins.
+    expect(walls.map((w) => `${w.position[1]} ${Math.sign(w.position[0] - 4)} ${Math.sign(w.position[2] - 4)}`).sort()).toEqual([0, 4, 8].flatMap((y) => ['-1 -1', '-1 1', '1 -1', '1 1'].map((s) => `${y} ${s}`)).sort());
+    for (const w of walls) expect(Math.abs(w.position[0] - 4) + w.size[0] / 2, `the wall at ${w.position}`).toBeCloseTo(8, 6);
+    const solids = [...buildMapGeometry(map), ...propBoxes(map, true)].map((b) => ({ id: b.sourceId, ...boxBounds(b) }));
+    for (const w of walls) {
+      const [min, max] = [w.position.map((n, k) => n - (k === 1 ? 0 : w.size[k]! / 2)), w.position.map((n, k) => n + (k === 1 ? w.size[k]! : w.size[k]! / 2))] as [number[], number[]];
+      const inside = solids.filter((b) => b.id !== w.id && [0, 1, 2].every((k) => Math.min(b.max[k]!, max[k]!) - Math.max(b.min[k]!, min[k]!) > 0.001));
+      expect(inside.map((b) => b.id), `in the wall at ${w.position}`).toEqual([]);
+    }
+  });
+
   it('turned any way its panes fill their windows: through each a clear shot, past its edges stone', () => {
     for (const rotation of ROTATIONS) {
       const map = front(rotation);

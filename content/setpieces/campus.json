@@ -1848,7 +1848,7 @@
         {"kind":"light","position":[9.4,3.3,-0.8],"fixture":"ceiling","color":"#ffe9c4","intensity":0.8,"range":8},
         {"kind":"prop","model":"kit.door.oak_open","position":[-2.0,0.0,6.18],"yaw":0.0,"scale":1,"variant":0},
         {"kind":"prop","model":"kit.room.cadet","position":[-2.0,0.0,8.7],"yaw":0.0,"scale":1,"variant":1,"unbreakable":true},
-        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-3.66,0.0,7.3],"yaw":1.570796,"scale":1,"variant":0},
+        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-3.61,0.0,7.3],"yaw":1.570796,"scale":1,"variant":0},
         {"kind":"prop","model":"kit.door.oak_open","position":[10.0,0.0,6.18],"yaw":0.0,"scale":1,"variant":0},
         {"kind":"prop","model":"kit.room.cadet","position":[10.0,0.0,8.7],"yaw":0.0,"scale":1,"variant":1,"unbreakable":true},
         {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[8.39,0.0,7.3],"yaw":1.570796,"scale":1,"variant":0},
@@ -1870,7 +1870,7 @@
         {"kind":"light","position":[9.4,7.3,-0.8],"fixture":"ceiling","color":"#ffe9c4","intensity":0.8,"range":8},
         {"kind":"prop","model":"kit.door.oak_open","position":[-2.0,4.0,6.18],"yaw":0.0,"scale":1,"variant":0},
         {"kind":"prop","model":"kit.room.cadet","position":[-2.0,4.0,8.7],"yaw":0.0,"scale":1,"variant":1,"unbreakable":true},
-        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-3.66,4.0,7.3],"yaw":1.570796,"scale":1,"variant":0},
+        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-3.61,4.0,7.3],"yaw":1.570796,"scale":1,"variant":0},
         {"kind":"prop","model":"kit.door.oak_open","position":[10.0,4.0,6.18],"yaw":0.0,"scale":1,"variant":0},
         {"kind":"prop","model":"kit.room.cadet","position":[10.0,4.0,8.7],"yaw":0.0,"scale":1,"variant":1,"unbreakable":true},
         {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[8.39,4.0,7.3],"yaw":1.570796,"scale":1,"variant":0},
@@ -1892,7 +1892,7 @@
         {"kind":"light","position":[9.4,11.3,-0.8],"fixture":"ceiling","color":"#ffe9c4","intensity":0.8,"range":8},
         {"kind":"prop","model":"kit.door.oak_open","position":[-2.0,8.0,6.18],"yaw":0.0,"scale":1,"variant":0},
         {"kind":"prop","model":"kit.room.cadet","position":[-2.0,8.0,8.7],"yaw":0.0,"scale":1,"variant":1,"unbreakable":true},
-        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-3.66,8.0,7.3],"yaw":1.570796,"scale":1,"variant":0},
+        {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[-3.61,8.0,7.3],"yaw":1.570796,"scale":1,"variant":0},
         {"kind":"prop","model":"kit.door.oak_open","position":[10.0,8.0,6.18],"yaw":0.0,"scale":1,"variant":0},
         {"kind":"prop","model":"kit.room.cadet","position":[10.0,8.0,8.7],"yaw":0.0,"scale":1,"variant":1,"unbreakable":true},
         {"kind":"prop","model":"kit.cabinet.sink_mirror","position":[8.39,8.0,7.3],"yaw":1.570796,"scale":1,"variant":0},
@@ -1961,7 +1961,19 @@
         {"kind":"prop","model":"kit.sport.fittings","position":[7.82,4,-2.84],"yaw":0,"scale":1,"variant":12},
         {"kind":"block","name":"Shower partition","position":[7.82,4.12,-2.96],"size":[0.05,1.82,0.94],"material":"core.paint_matte","tint":"#c9cdc6"},
         {"kind":"prop","model":"kit.sport.fittings","position":[7.82,8,-2.84],"yaw":0,"scale":1,"variant":12},
-        {"kind":"block","name":"Shower partition","position":[7.82,8.12,-2.96],"size":[0.05,1.82,0.94],"material":"core.paint_matte","tint":"#c9cdc6"}
+        {"kind":"block","name":"Shower partition","position":[7.82,8.12,-2.96],"size":[0.05,1.82,0.94],"material":"core.paint_matte","tint":"#c9cdc6"},
+        {"kind":"block","name":"End partition","position":[-3.97,0.0,8.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
+        {"kind":"block","name":"End partition","position":[-3.97,0.0,-0.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
+        {"kind":"block","name":"End partition","position":[11.97,0.0,8.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
+        {"kind":"block","name":"End partition","position":[11.97,0.0,-0.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
+        {"kind":"block","name":"End partition","position":[-3.97,4.0,8.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
+        {"kind":"block","name":"End partition","position":[-3.97,4.0,-0.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
+        {"kind":"block","name":"End partition","position":[11.97,4.0,8.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
+        {"kind":"block","name":"End partition","position":[11.97,4.0,-0.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
+        {"kind":"block","name":"End partition","position":[-3.97,8.0,8.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
+        {"kind":"block","name":"End partition","position":[-3.97,8.0,-0.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
+        {"kind":"block","name":"End partition","position":[11.97,8.0,8.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"},
+        {"kind":"block","name":"End partition","position":[11.97,8.0,-0.71],"size":[0.06,3.5,5.58],"material":"core.pbr_plaster_white"}
       ]
     }
   ]
