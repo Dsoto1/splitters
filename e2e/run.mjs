@@ -27998,6 +27998,42 @@ async function splitscreen9Flow(browser) {
     `with both in third person each sees their own character from behind, both at their prediction as they run (${JSON.stringify({ third1, bothAimed, behind: bothRun, first: { body: v.first.body, arms: v.first.arms, cam: cam1 }, second: { body: v.second.body, arms: v.second.arms } })})`,
   );
   if (pics) await page.screenshot({ path: `${pics}/splitscreen-third-both.png` });
+
+  // The shoulder is each player's own: L3 while the second player aims (LT) puts their camera over the left one, with the
+  // first player's still over the right; J is the first player's. The match has each one's side.
+  await lineUp();
+  const sides = async () => {
+    const at = await views();
+    return { first: behind(at.first, lane1.yaw).side, second: behind(at.second, lane2.yaw).side };
+  };
+  /** Until the match and both pages have the sides wanted (1 right, -1 left), the slide over. */
+  const across = async (first, second2) => {
+    const there = await page.waitForFunction(([a, b]) => Math.abs(window.__cs.local.shoulder - a) < 1e-6 && Math.abs(window.__couch.seats[0].seat.local.shoulder - b) < 1e-6, [first, second2], { timeout: T(10000) }).then(() => true, () => false);
+    return there && simWait(page, (m, me, [who, a, b]) => Math.abs(me.shoulder - a) < 1e-6 && Math.abs(m.slots[who].shoulder - b) < 1e-6, [second, first, second2], T(10000));
+  };
+  const l3 = () => page.evaluate(() => new Promise((r) => {
+    const [lt, stick] = [window.__pad.buttons[6], window.__pad.buttons[10]];
+    const set = (b, down) => { b.pressed = down; b.value = down ? 1 : 0; };
+    const steps = [() => set(lt, true), () => {}, () => set(stick, true), () => set(stick, false), () => {}, () => set(lt, false), () => {}];
+    const next = () => { const f = steps.shift(); if (!f) return r(); f(); requestAnimationFrame(next); };
+    requestAnimationFrame(next);
+  }));
+  const rightAt = (await across(1, 1)) && (await sides());
+  await l3();
+  const swapped2 = await noted(1, 'Camera over the left shoulder (LT + L3 to go back)');
+  const oneAt = (await across(1, -1)) && (await sides());
+  await page.keyboard.press('KeyJ');
+  const bothAt = (await across(-1, -1)) && (await sides());
+  if (pics) await page.screenshot({ path: `${pics}/splitscreen-shoulder.png` });
+  await l3();
+  const backAt = (await across(-1, 1)) && (await sides());
+  await page.keyboard.press('KeyJ');
+  await across(1, 1);
+  const near = (got, first, second2) => !!got && Math.abs(got.first - first) < 0.1 && Math.abs(got.second - second2) < 0.1;
+  check(
+    swapped2 && near(rightAt, 0.6, 0.6) && near(oneAt, 0.6, -0.6) && near(bothAt, -0.6, -0.6) && near(backAt, -0.6, 0.6),
+    `each player swaps their own camera's shoulder, the second with L3 while aiming, the first with J, 0.6 m to the other side, and the match aims from the same one (${JSON.stringify({ swapped2, rightAt, oneAt, bothAt, backAt })})`,
+  );
   await page.keyboard.press('KeyH');
   const first1 = await page.waitForFunction(() => !window.__cs.thirdPerson(), null, { timeout: T(30000) }).then(() => true, () => false);
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
-  BUTTON_SHOULDER_CUT, BUTTON_SHOULDER_LEFT, BUTTON_SPRINT, BUTTON_THIRD_PERSON, DEFAULT_DEATHMATCH_RULES, PhysicsWorld, TP_SIDE, TP_SWAP_TICKS,
+  BUTTON_SHOULDER_CUT, BUTTON_SHOULDER_LEFT, BUTTON_SPRINT, BUTTON_THIRD_PERSON, BUTTON_ZOOM, DEFAULT_DEATHMATCH_RULES, PhysicsWorld, TP_SIDE, TP_SWAP_TICKS,
   initPhysics, sanitizeInput, stepShoulder, thirdPersonAim, thirdPersonCamera, viewDirection, type MapDocument, type MapEntity, type PlayerInput, type RayQuery, type Vec3,
 } from '@tiletrigger/shared';
 import { Match, initNavigation, type Combatant } from '@tiletrigger/shared/match';
@@ -144,6 +144,19 @@ describe('host and page', () => {
     s.match.destroy();
   });
 
+  it('the slide runs to its end when the aim that started it is let go in the middle', () => {
+    const s = sideBySide([ahead]);
+    s.step(RIGHT | BUTTON_ZOOM);
+    let r = s.step(LEFT | BUTTON_ZOOM);
+    for (let t = 1; t < TP_SWAP_TICKS; t++) {
+      expect(r.page!).toBeGreaterThan(-1);
+      r = s.step(t < 4 ? LEFT | BUTTON_ZOOM : LEFT);
+      expect(r.apart).toBeLessThan(1e-6);
+    }
+    expect(r.page).toBeCloseTo(-1, 9);
+    s.match.destroy();
+  });
+
   it('one player\'s swap moves nobody else\'s camera', () => {
     const s = sideBySide([ahead]);
     const other = s.match.addHuman('other')!;
@@ -234,6 +247,9 @@ describe('the page\'s own', () => {
     // First person, aiming: as before, the sprint (which waits for the aim to end).
     step(LT);
     step(LT, L3);
+    // (Through a scope that is the held breath.)
+    step(LT);
+    expect([input.holdingBreath, swaps]).toEqual([true, 0]);
     expect(step()).toBe(BUTTON_SPRINT);
     step(L3);
     expect([step(), swaps]).toEqual([0, 0]);
