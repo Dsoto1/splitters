@@ -14,8 +14,8 @@ how fast a phone is.
 - **Why it draws more: colours nobody counts.** Every colour of a piece is a model file of its own. The map goes from 154 files to 206 while
   the counter "kinds" falls from 120 to 116, and furniture that can break is never merged with its neighbours. **45 of the 65 extra draws
   at 8 places are theirs.** What to do about it: "Getting draws back" below.
-- **The wash basin inside the room set: 108 props fewer on the counter, nothing cheaper.** It counts as no saving. Built, played and drawn on
-  Low: one draw more, the same triangles, the same picture.
+- **The wash basin inside the room set: 108 props fewer on the counter, nothing cheaper.** It counts as no saving. Built, played and
+  drawn on Low and High: one draw more, the same triangles, the same picture.
 - **The content number now confirms a copy.** Export stamps a new version id and date on every run, so it never came out the same.
   `counts.ts` leaves those two out (ecd57694, for the lead to take over): the common copy is 9f7b0a5cbda7.
 
@@ -94,6 +94,19 @@ level of detail and 128 m square, below that one draw per model file in view. `k
 Breakable props go from 102 in 16 files to 254 in 55. Most come with the first buildings: sofas, armchairs, fridges and desks in five
 colours each, beds, stoves, kitchen cabinets and office chairs in four.
 
+**Stage by stage**, at the 15 places above, weapon hidden:
+
+| Mean of 15 places, Low | Draws | Props one by one | in batches | merged | Doors, fixtures | Walls | Triangles | Materials |
+|---|---|---|---|---|---|---|---|---|
+| `0-today` | 192 | 6.9 | 4.5 | 26.9 | 27.9 | 13.1 | 0.81 M | 718 |
+| `1-front`, the first buildings | **232.5** | 26.5 | 9.9 | 38.3 | 30.7 | 14.5 | 0.87 M | 765 |
+| `2-chapel`, the chapel's new layout | 232.7 | 26.5 | 9.9 | 38.3 | 30.7 | 14.5 | 0.87 M | 764 |
+| `3-pryce`, Harlan Pryce | 236.2 | 27.2 | 12.6 | 38.4 | 30.7 | 14.5 | 0.88 M | 770 |
+| **`4-base`**, DeVarne | **239** | 27.5 | 14.7 | 38.9 | 30.7 | 14.5 | 0.89 M | 770 |
+
+**40 of the 47 come with the first buildings.** The chapel's new layout costs a phone nothing: the same draws, no more triangles. Trees, plants,
+paths and glass stay the same all the way (113 draws). Materials follow the model files one for one at every step (+47, -1, +6, 0).
+
 **Who draws more**, over 8 of the places, weapon hidden, each draw put down to its mesh (`draws-by.ts`). The third copy is the common copy
 with nothing on it that breaks (`merge-copy.ts`, for this measurement only):
 
@@ -110,8 +123,7 @@ with nothing on it that breaks (`merge-copy.ts`, for this measurement only):
 - **61 of the 65 are props**, and 45 of them come back as soon as nothing breaks. Then the colours cost next to nothing: pieces of one
   material share a mesh, whatever their colour.
 - **Lights cost no draws on Low**: 25 more of them, and nothing moves in the rows they could be in.
-- **Materials** go from 714 to 766 at these places, +52, exactly the 52 model files more: every file brings a material of its own. That
-  is a count of what is loaded, not of draws.
+- **Materials** count what is loaded, not draws: every model file brings one of its own.
 - **The two parked cars cost 6.1 draws** in the mean: the model has seven materials, and a draw for each. Merging doesn't help it, nothing
   else shares them.
 
@@ -147,18 +159,19 @@ rooms that could take it have it (`basin-copy.ts`).
 | Model files | 206 | 206 | one new, one gone |
 | Solid boxes, colliders, bots' floor, memory of the match | | | the same |
 | Draws on Low, mean of 11 places | 303 | 304 | one more |
-| Triangles on Low | 1.058 M | 1.058 M | the same |
+| Draws on High, the same places | 450 | 451 | one more |
+| Triangles on Low; on High | 1.058; 1.880 M | 1.058; 1.882 M | the same |
 
 **Play is the same:** boxes to 2 mm, all 1,888 ways, 49,168 rounds fired at both without one difference, and two matches alike in every one
 of 1,800 ticks. **So is the picture on Low:** at most 0.03 % of the pixels differ, and where I looked closer (the end of Harlan Pryce's
-corridor) it was a rifle turning on its pickup. I looked at six of the eleven pairs, near and far.
+corridor) it was a rifle turning on its pickup. On High leaves and grass move in the wind and the shading carries a faint noise; the basin,
+the shelves and the rooms look the same. I looked at six of the eleven pairs on Low and at four on High, near and far.
 
 **It isn't fit to use as it is.** The game keeps levels of detail only for models of one material (`models.ts:343`), so today the set would
 draw all its 1,560 triangles at any distance, 0.06 M more in the mean. The numbers above are from a build of mine that mends that. The
 code stays on this branch; four files of it are lane A's.
 
-**Counted as: nothing.** The cheap counter falls by 108, the dear one rises by one, and nothing measured so far gets better. High is still being
-drawn.
+**Counted as: nothing.** The cheap counter falls by 108, the dear one rises by one, and nothing measured gets better.
 
 ## The 96 double partitions
 
@@ -215,8 +228,7 @@ back for the test (96 of 96, nothing failed, 0). `headroom.mts` is Athletics' ow
 ## Not proven
 
 - A real phone, frame times, MapMaker's Test start.
-- The draws stage by stage: running.
-- High with nothing breakable, and with the basin's set: running. Shadows cost draws there that Low doesn't have.
+- High with nothing breakable: running. Shadows cost draws there that Low doesn't have.
 - What the merged pieces and the basin's set cost the page in memory: measured next (`page.mjs`).
 
 ## The scripts
