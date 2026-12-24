@@ -1182,10 +1182,11 @@ export class NavWorld {
       for (let v = g.vstart[i]!; v < g.vstart[i + 1]!; v++) if (!overSurface(g.vxyz[v * 3]!, g.vxyz[v * 3 + 1]!, g.vxyz[v * 3 + 2]!)) return false;
       return true;
     };
-    // Whether polygon `i` lies on one surface alone (every corner over it): it is that one's, not its neighbours' (one of
-    // four trapdoors, whose corners are all over surfaces too, the four being side by side).
-    const onOne = (i: number): boolean =>
+    // Whether polygon `i` is a surface's own (Aabb.apart: a trapdoor, every corner over it): not its neighbours' then, though
+    // with four side by side its corners are all over surfaces too.
+    const ownGround = (i: number): boolean =>
       surfaceBoxes.some((b) => {
+        if (!b.apart) return false;
         for (let v = g.vstart[i]!; v < g.vstart[i + 1]!; v++) {
           const x = g.vxyz[v * 3]!;
           const z = g.vxyz[v * 3 + 2]!;
@@ -1225,7 +1226,7 @@ export class NavWorld {
           const cz = centre[i * 3 + 2]!;
           // (And at its top: not the floor beside a low one, sandbags or a charge's target, which goes on being floor.)
           const middle = cx >= b.min.x - 0.3 && cx <= b.max.x + 0.3 && cz >= b.min.z - 0.3 && cz <= b.max.z + 0.3 && Math.abs(centre[i * 3 + 1]! - topAt(b, cx, cz)) <= 0.25;
-          if (!middle && !(i >= 0 && i < g.count && allOver(i) && !onOne(i))) continue;
+          if (!middle && !(i >= 0 && i < g.count && allOver(i) && !ownGround(i))) continue;
           const f = this.navMesh.getPolyFlags(r.nearestRef);
           if (this.insideSolid && f.flags === 0) continue;
           this.surfacePolys[k - surfacesFrom]!.push(r.nearestRef);

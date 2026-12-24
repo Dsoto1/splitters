@@ -47,6 +47,8 @@ export interface Aabb {
   obox?: OBox;
   /** A tilted surface's own box (Scenario.surfaces), for the height of its top at a place (topAt); its bounds are the level box's. */
   tilt?: OBox;
+  /** A surface with navmesh polygons of its own (a crumbling floor, a trapdoor: nav/solo.ts `goes`), none shared with a neighbour. */
+  apart?: true;
 }
 
 /** How high a box's top is at a world (x, z): its bounds' top, or along a tilted box's slope (Aabb.tilt). */

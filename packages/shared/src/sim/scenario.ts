@@ -1367,7 +1367,9 @@ export class Scenario {
       // (Breakable walls stay in the navmesh: bots keep treating them as walls.)
       if (d.b.blocksPaths || d.b.glass || d.b.wall || carried.has(d.i)) continue;
       const box = oboxAabb(d.b.box);
-      out.push({ box: d.b.box.rot ? { ...box, tilt: d.b.box } : box, d });
+      const e = this.map.entities[d.i];
+      const apart = e?.kind === 'block' && (e.behaviour === 'crumble' || e.behaviour === 'trapdoor');
+      out.push({ box: { ...box, ...(d.b.box.rot ? { tilt: d.b.box } : {}), ...(apart ? { apart: true as const } : {}) }, d });
     }
     return (this.surfaceCache = out);
   }
