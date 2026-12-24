@@ -55,7 +55,7 @@ async function visit(label, stale) {
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: 300000 });
   await page.click('#nav-play', { timeout: 300000 });
   await page.waitForSelector('#arcade-start', { timeout: 300000 });
-  const map = await page.evaluate(() => document.querySelector('#arcade-map-pick b')?.textContent ?? '');
+  const map = await page.evaluate(() => document.querySelector('#setup-map-name')?.textContent ?? '');
   await page.click('#arcade-start', { timeout: 300000 });
   await page.waitForFunction(() => window.__cs && document.getElementById('loading-screen').hidden && !document.getElementById('hud').hidden, null, { timeout: 600000 });
   // Let late loads (sounds, far looks) finish: wait until the network is quiet for 3 s.

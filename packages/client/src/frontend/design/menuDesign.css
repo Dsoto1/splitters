@@ -1,0 +1,774 @@
+/*
+ * The menus' design (docs/design/MENU_REDESIGN.md): its look, and nothing else's. Every rule stands under `#menu .tt-design`,
+ * so no other screen can be touched, and the old menu's rules (style.css) lose against it whatever order the files come in.
+ *
+ * One unit: the design is a page of 1600 × 900, and `calc(var(--u) * N)` is N of its units (0.64 px at 1024 × 576). The shared
+ * parts come first (parts.ts), then Match Setup's own places (matchSetup.ts), then the compact page (under 680 px wide, in plain
+ * pixels), then what the pictures don't show: touch screens, narrow windows, a phone on its side.
+ */
+
+/* ---- lettering: only the three cuts the design uses. `block`: never a flash of another font (they are fetched while the main
+   menu is idle: parts.ts, loadDesignFonts). */
+@font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 700; font-display: block; src: url('@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-style: italic; font-weight: 900; font-display: block; src: url('@fontsource/barlow-condensed/files/barlow-condensed-latin-900-italic.woff2') format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 600; font-display: block; src: url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff2') format('woff2'); }
+
+/* ---- the ground every part stands on (the Bots window's too, which lies beside the page: botsWindow.css) */
+#menu .tt-design, #menu:has(.tt-design) .bot-manager {
+  --u: clamp(0.64px, min(100vw / 1600, 100vh / 900), 1.6px);
+  --d-navy: #0b0f1a; --d-text: #e6f0ff; --d-quiet: #bec9dd; --d-cyan: #00d1ff; --d-amber: #ffb347;
+  --d-min: 0px; --d-hit: 0px; /* a touch screen's floors, for letters and for what a finger presses */
+  --d-low: calc(var(--u) * 1.6); /* how much lower than its middle the pictures set a small label in its box (nothing on the compact pages) */
+  --d-line: 0.64; /* The design's lines are one unit thick. No screen draws less than a pixel, so on a page drawn smaller a line shows that share of its colour, */
+  --d-hair: max(0px, calc((1px - var(--u)) / 2)); /* and the box inside it grows by this much on every side, so that the line's middle stays in its place. */
+  --d-cond: 'Barlow Condensed', 'Barlow', sans-serif; --d-body: 'Barlow', sans-serif; --d-mono: 'IBM Plex Mono', monospace;
+  color: var(--d-text); font: 600 calc(var(--u) * 23) / 1 var(--d-body); letter-spacing: 0;
+}
+@media (min-width: 1216px) and (min-height: 684px) { #menu .tt-design { --d-line: 0.8; } }
+@media (min-width: 1480px) and (min-height: 832px) { #menu .tt-design { --d-line: 1; } }
+/* The screen itself (over style.css `#menu .screen.play`, which lays out the old page). */
+#menu .screen.tt-design { display: block !important; padding: 0 !important; }
+#menu .screens > .screen.tt-design { inset: 0; }
+#menu:has(> .screens > .tt-design) > .menu-footer { display: none; }
+/* The menu's own line over it (style.css, #menu-status) is no wider than the left column wherever two stand (that one ends at 46 hundredths of the window): never on where the match runs or Start match. */
+@media (min-width: 680px) { #menu:has(> .screens > .tt-design) > #menu-status { max-width: min(460px, 45vw - 44px); } }
+/* Controls start from nothing: the old menu's look stays out. */
+#menu .tt-design :is(button, input, select, summary) { min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: none; opacity: 1; cursor: pointer; }
+#menu .tt-design :is(button, input, select, summary, [tabindex]):focus { outline: none; }
+#menu .tt-design :is(button, input, select, summary, [tabindex]):focus-visible,
+:root[data-input='pad'] #menu .tt-design :is(button, input, select, summary, [tabindex]):focus { outline: 2px solid var(--d-cyan); outline-offset: 2px; }
+#menu .tt-design :is(h2, h3, h4, p) { margin: 0; font: inherit; letter-spacing: inherit; }
+#menu .tt-design svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
+#menu .tt-design .d-sign { overflow: visible; }
+#menu .tt-design .off { cursor: default; }
+/* ---- the page */
+#menu .tt-design .d-page {
+  position: absolute; inset: 0; display: grid; grid-template: calc(var(--u) * 84 + 1px) minmax(0, 1fr) calc(var(--u) * 65) / minmax(0, 1fr); overflow: hidden;
+  background: radial-gradient(ellipse at 46% -40%, #26354f 0, var(--d-navy) 78%);
+}
+#menu .tt-design .d-page::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 50%, rgba(230, 240, 255, 0.08) var(--u), transparent calc(var(--u) * 1.4)) 0 0 / calc(var(--u) * 6) calc(var(--u) * 6); -webkit-mask: linear-gradient(120deg, #000, transparent 46%); mask: linear-gradient(120deg, #000, transparent 46%); }
+#menu .tt-design .d-page > * { position: relative; }
+#menu .tt-design .d-inner { width: calc(var(--u) * 1600); max-width: 100%; margin: 0 auto; }
+
+/* ---- header: the mark, back, who plays */
+#menu .tt-design .d-head { background: var(--d-navy); border-bottom: 1px solid rgb(27 35 51 / var(--d-line)); }
+#menu .tt-design .d-head .d-inner { height: calc(var(--u) * 84); display: flex; align-items: center; padding: 0 calc(var(--u) * 52); }
+#menu .tt-design .d-mark { flex: none; width: calc(var(--u) * 53); height: calc(var(--u) * 53); margin-top: calc(var(--u) * 2); }
+#menu .tt-design .d-mark img { display: block; width: 100%; height: 100%; border-radius: calc(var(--u) * 9); }
+#menu .tt-design .d-sep { flex: none; width: 1px; height: calc(var(--u) * 38); margin: 0 calc(var(--u) * 25.9) 0 calc(var(--u) * 29.1); background: rgb(36 40 51 / var(--d-line)); }
+#menu .tt-design .d-back { padding-top: calc(var(--u) * 3.7); display: flex; align-items: center; gap: calc(var(--u) * 17.1); font: 700 calc(var(--u) * 20) / 1 var(--d-cond); letter-spacing: 0.108em; text-transform: uppercase; color: var(--d-quiet); }
+#menu .tt-design .d-back svg { translate: calc(var(--d-low) * 0.27) calc(var(--d-low) * 0.76); margin: calc(var(--u) * -4.6) 0 0 calc(var(--d-low) * -0.07); width: calc(var(--u) * 16); height: calc(var(--u) * 15); color: var(--d-cyan); }
+#menu .tt-design .d-who { margin-left: auto; display: flex; align-items: center; gap: calc(var(--u) * 14.5); text-align: left; }
+#menu .tt-design .d-who .d-pic { position: relative; top: calc(var(--d-low) * 0.6); box-sizing: border-box; width: calc(var(--u) * 51.5); height: calc(var(--u) * 51.5); padding: calc(var(--u) * 0.8); box-shadow: inset 0 0 0 1px rgb(50 63 80 / var(--d-line)); background: #27344b; clip-path: polygon(0 0, 100% 0, 100% 76%, 76% 100%, 0 100%); overflow: hidden; }
+#menu .tt-design .d-who .d-pic img { translate: calc(var(--d-low) * -0.5) 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+#menu .tt-design .d-who b { display: block; margin-top: calc(var(--u) * 3.3); font: 700 calc(var(--u) * 20) / 1 var(--d-cond); letter-spacing: 0.108em; margin-right: calc(var(--u) - 0.108em); text-transform: uppercase; }
+#menu .tt-design .d-who small { display: block; margin: calc(var(--u) * 0.5) 0 0 calc(var(--u) * -0.8); font: 600 max(var(--d-min), calc(var(--u) * 15)) / 1 var(--d-mono); color: var(--d-cyan); text-transform: uppercase; }
+
+/* ---- the two columns */
+#menu .tt-design .d-cols { min-height: 0; display: grid; grid-template-columns: minmax(0, 690fr) minmax(0, 754fr); column-gap: calc(var(--u) * 46); padding: 0 calc(var(--u) * 55); }
+#menu .tt-design .d-left { min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: calc(var(--u) * 39) 0 calc(var(--u) * 37); }
+#menu .tt-design .d-kicker { --d-bar: calc(var(--u) * 4); position: relative; top: calc(var(--u) * -0.35); display: flex; align-items: center; gap: calc(var(--u) * 11.7); font: 700 max(var(--d-min), calc(var(--u) * 18)) / calc(var(--u) * 20) var(--d-cond); letter-spacing: 0.17em; text-transform: uppercase; color: var(--d-amber); }
+#menu .tt-design .d-kicker::before { content: ''; flex: none; width: calc(var(--u) * 26); height: calc(var(--u) * 14); margin-top: calc(var(--u) * -0.7); background: repeating-linear-gradient(-60deg, var(--d-amber) 0.5px calc(var(--d-bar) - 0.5px), transparent calc(var(--d-bar) + 0.5px) calc(var(--d-bar) * 2 - 0.5px), var(--d-amber) calc(var(--d-bar) * 2 + 0.5px)); }
+#menu .tt-design .d-titlerow { display: flex; justify-content: space-between; align-items: flex-start; height: calc(var(--u) * 104); }
+#menu .tt-design .d-title { margin-top: calc(var(--u) * 7.5); font: italic 900 min(calc(var(--u) * 73), 4.83vw) / 1 var(--d-cond); letter-spacing: 0.0078em; text-transform: uppercase; white-space: nowrap; } /* (vw: clear of the character card in a window under 970 px) */
+#menu .tt-design .d-char { --d-cut: calc(var(--u) * 16); flex: none; position: relative; isolation: isolate; overflow: hidden; width: calc(var(--u) * 241.25); height: calc(var(--u) * 74); margin-top: calc(var(--u) * -7.5); text-align: left; }
+#menu .tt-design .d-char::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #324962, #142235); box-shadow: inset 0 0 0 1px rgb(54 69 92 / var(--d-line)); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--d-cut)), calc(100% - var(--d-cut)) 100%, 0 100%); }
+#menu .tt-design .d-char img { position: absolute; translate: 0 calc(var(--d-low) * 0.51); left: calc(var(--u) * 0.25); bottom: calc(var(--u) * 1.35); width: calc(var(--u) * 84); height: calc(var(--u) * 84); object-fit: cover; object-position: top; }
+#menu .tt-design .d-char span { position: absolute; left: calc(var(--u) * 99.05); right: calc(var(--u) * 42); top: calc(var(--u) * 15.2); }
+#menu .tt-design .d-char small { display: block; margin-right: -4px; overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; font: 700 max(var(--d-min), calc(var(--u) * 15.6)) / 1 var(--d-cond); letter-spacing: 0.11em; text-transform: uppercase; color: var(--d-cyan); }
+#menu .tt-design .d-char b { display: block; margin-top: calc(var(--u) * 4); font: 700 calc(var(--u) * 24) / 1 var(--d-cond); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; height: 1em; }
+#menu .tt-design .d-char svg { position: absolute; translate: calc(var(--d-low) * -0.84) calc(var(--d-low) * 0.81); right: calc(var(--u) * 17.1); top: calc(var(--u) * 27.6); width: calc(var(--u) * 18.3); height: calc(var(--u) * 17.3); color: var(--d-cyan); }
+
+/* ---- the map picked */
+#menu .tt-design .d-map { --d-top: calc(var(--u) * 2.35); --d-cut: calc(var(--u) * 16); position: relative; flex: none; height: calc(var(--u) * 235); overflow: hidden; background: #1a2436 center / cover; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--d-cut)), calc(100% - var(--d-cut)) 100%, 0 100%); }
+/* (The picture lies under the cyan line, not behind it; its corner is cut a pixel shorter, or it shows as a thread along the cut.) */
+#menu .tt-design .d-map > .d-shot { position: absolute; inset: var(--d-top) 0 0; width: 100%; height: calc(100% - var(--d-top)); object-fit: cover; border: 0; border-radius: 0; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--d-cut) - 1px), calc(100% - var(--d-cut) - 1px) 100%, 0 100%); }
+#menu .tt-design .d-map::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: calc(var(--d-top) + 1px); background: linear-gradient(180deg, var(--d-cyan) calc(var(--d-top) - 0.5px), transparent calc(var(--d-top) + 0.5px)); }
+#menu .tt-design .d-map::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(4, 14, 27, 0.05) 24%, rgba(4, 14, 27, 0.97)); box-shadow: inset 0 0 calc(var(--u) * 100) rgba(4, 14, 27, 0.225); }
+#menu .tt-design .d-map > :not(.d-shot) { z-index: 1; }
+#menu .tt-design .d-tag { position: absolute; left: calc(var(--u) * 16); top: calc(var(--u) * 16.5); height: calc(var(--u) * 34); padding: calc(var(--u) * 1.95) calc(var(--u) * 10) 0 calc(var(--u) * 12.5); display: flex; align-items: center; gap: calc(var(--u) * 9); background: #11161f; font: 700 max(var(--d-min), calc(var(--u) * 18)) / 1 var(--d-cond); letter-spacing: 0.06em; text-transform: uppercase; }
+#menu .tt-design .d-tag svg { translate: calc(var(--d-low) * 0.42) calc(var(--d-low) * -0.15); margin: calc(var(--d-low) * 0.25) 0 0 calc(var(--u) * -0.5); width: calc(var(--u) * 12); height: calc(var(--u) * 14.8); stroke-width: 1.6; color: var(--d-cyan); }
+#menu .tt-design .d-map h3 { position: absolute; left: calc(var(--u) * 25.5); bottom: calc(var(--u) * 50.8); font: italic 900 calc(var(--u) * 55) / 1 var(--d-cond); letter-spacing: 0.01em; text-transform: uppercase; white-space: nowrap; }
+#menu .tt-design .d-map .d-size { position: absolute; right: calc(var(--u) * 24.5); bottom: calc(var(--u) * 59.75); font: italic 900 calc(var(--u) * 37.7) / 1 var(--d-cond); letter-spacing: 0.008em; text-transform: uppercase; color: var(--d-cyan); }
+#menu .tt-design .d-map :is(.d-facts, .d-by) { position: absolute; bottom: calc(var(--u) * 21.3); font: 600 calc(var(--u) * 21.1) / 1 var(--d-body); letter-spacing: -0.01em; white-space: nowrap; }
+#menu .tt-design .d-facts { left: calc(var(--u) * 25.8); display: flex; gap: calc(var(--u) * 13.2); color: var(--d-quiet); }
+#menu .tt-design .d-map .d-by { right: calc(var(--u) * 25); letter-spacing: -0.002em; }
+/* Lettering over a picture has a soft shadow under it. */
+#menu .tt-design .d-map :is(h3, .d-size) { text-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 10) rgba(2, 8, 18, 0.9); }
+#menu .tt-design :is(.d-by, .d-card b) { text-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 8) rgba(2, 8, 18, 0.8); }
+/* A long name ends in dots inside its own box; what hangs over the line above and below stays whole. */
+#menu .tt-design .d-map h3, #menu .tt-design .d-by, #menu .tt-design .d-start span, #menu .tt-design .d-mode b, #menu .tt-design .d-name { overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
+#menu .tt-design .d-map h3 { max-width: 72%; padding-right: 0.08em; }
+#menu .tt-design .d-by { max-width: 40%; }
+#menu .tt-design .d-who { min-width: 0; } #menu .tt-design .d-who > :last-child { min-width: 0; } #menu .tt-design .d-who b { max-width: min(38vw, calc(var(--u) * 420)); overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
+#menu .tt-design .d-mode b { min-width: 0; padding-right: 0.08em; } #menu .tt-design .d-mode span { flex: none; }
+#menu .tt-design .d-start b { flex: none; } #menu .tt-design .d-start span i { margin: 0 calc(var(--u) * 15); font-style: normal; }
+
+/* ---- a section's heading: amber, a thin line, a count */
+#menu .tt-design .d-sec { flex: none; display: flex; flex-wrap: nowrap; align-items: center; gap: calc(var(--u) * 16); font: 700 calc(var(--u) * 20) / 1 var(--d-cond); letter-spacing: 0.108em; text-transform: uppercase; color: var(--d-amber); }
+#menu .tt-design .d-sec::after { content: ''; order: 1; flex: 1; height: 1px; margin: calc(var(--d-low) * 0.6) 0 0 calc(var(--u) * 1.2); background: rgb(45 58 78 / var(--d-line)); }
+#menu .tt-design .d-sec:has(small)::after { margin-right: calc(var(--u) * 2.8); }
+#menu .tt-design .d-sec small { order: 3; font: 700 max(var(--d-min), calc(var(--u) * 17.6)) / 1 var(--d-cond); letter-spacing: 0.046em; margin-right: -0.046em; color: var(--d-quiet); }
+#menu .tt-design .d-sec h4 { flex: none; }
+#menu .tt-design .d-sec :is(h4, small) { position: relative; top: calc(var(--d-low) * 0.19); }
+/* A small sign to press: it stands on a line of text and takes no height from it. */
+#menu .tt-design .d-icon { flex: none; position: relative; display: grid; place-items: center; width: max(24px, var(--d-hit), calc(var(--u) * 38)); height: max(24px, var(--d-hit), calc(var(--u) * 38)); margin: -14px 0; color: var(--d-quiet); }
+#menu .tt-design .d-icon svg { width: calc(var(--u) * 19); height: calc(var(--u) * 19); stroke-width: 1.6; }
+#menu .tt-design .d-icon:is(:hover, .on) { color: var(--d-cyan); }
+#menu .tt-design .d-find { order: 2; display: flex; margin: 0 calc(var(--u) * -9) 0 calc(var(--u) * -10); }
+#menu .tt-design .d-search { position: relative; z-index: 1; order: 1; flex: 1 1 0; height: max(26px, var(--d-hit), calc(var(--u) * 38)); margin: -14px 0; padding: 0 calc(var(--u) * 12); background: #0d1625; box-shadow: inset 0 0 0 1px #3e4d60; color: var(--d-text); font: 600 max(var(--d-min), calc(var(--u) * 20)) / 1 var(--d-body); cursor: text; }
+#menu .tt-design .d-search:focus-visible, :root[data-input='pad'] #menu .tt-design .d-search:focus { outline-offset: -2px; } /* (inside: the maps begin right under it) */
+#menu .tt-design .d-search::placeholder { color: #93a1b8; }
+#menu .tt-design .d-sec:has(.d-search:not([hidden]))::after { content: none; }
+
+/* ---- the map cards */
+#menu .tt-design .d-grid { flex: 1; min-height: 0; margin: calc(var(--u) * 14 - 4px) -4px -4px; padding: 4px; scroll-padding: 4px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: auto; gap: calc(var(--u) * 9) calc(var(--u) * 7.8); align-content: start; align-items: stretch; overflow-y: auto; scrollbar-width: none; }
+#menu .tt-design .d-card { --d-last: calc(var(--u) * 0.85); height: calc(var(--u) * 81); } /* (`--d-last`: the picture's last line, which the shade leaves out) */
+#menu .tt-design .d-card { display: block; position: relative; isolation: isolate; overflow: hidden; text-align: left; }
+#menu .tt-design .d-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+#menu .tt-design .d-card::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(3, 9, 22, 0) 8%, rgba(3, 9, 22, 0.98) calc(100% - var(--d-last) - 0.5px), rgba(3, 9, 22, 0) calc(100% - var(--d-last) + 0.5px)); box-shadow: inset 0 0 0 1px rgb(140 155 180 / calc(var(--d-line) * 0.24)); }
+#menu .tt-design .d-card b { position: absolute; left: calc(var(--u) * 14.8); right: calc(var(--u) * 8); bottom: calc(var(--u) * 10.25); font: 700 calc(var(--u) * 20) / 1 var(--d-cond); letter-spacing: 0.073em; text-transform: uppercase; white-space: normal; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-shadow: 0 0 calc(var(--u) * 6) rgba(3, 9, 22, 0.8); }
+#menu .tt-design .d-card.on { color: var(--d-cyan); }
+#menu .tt-design .d-card.on::before { box-shadow: inset 0 0 0 max(2px, calc(var(--u) * 4)) var(--d-cyan); }
+#menu .tt-design .d-card.on::after { content: ''; position: absolute; right: 0; top: 0; width: calc(var(--u) * 31.5); height: calc(var(--u) * 23); background: var(--d-cyan); clip-path: polygon(0 0, 100% 0, 100% 100%, 34% 100%); }
+#menu .tt-design .d-card > i { display: none; }
+#menu .tt-design .d-card.on > i { display: block; position: absolute; z-index: 1; translate: calc(var(--d-low) * -0.24) 0; right: calc(var(--u) * 9.7); top: calc(var(--u) * 7.2); width: calc(var(--u) * 12); height: calc(var(--u) * 7); border: solid rgb(11 15 26 / calc(var(--d-line) * 0.75)); border-width: 0 0 max(1px, calc(var(--u) * 1.2)) max(1px, calc(var(--u) * 1.2)); transform: rotate(-45deg); }
+#menu .tt-design .d-card:hover:not(.on)::before { box-shadow: inset 0 0 0 1px #2f87a8; }
+#menu .tt-design .d-card > .d-plan { position: absolute; inset: 0; z-index: -2; border: 0; border-radius: 0; background: #0d1322; }
+#menu .tt-design .d-signs { position: absolute; z-index: 1; right: calc(var(--u) * 3); top: calc(var(--u) * 3); display: flex; align-items: center; }
+#menu .tt-design .d-card.on .d-signs { right: calc(var(--u) * 31); }
+#menu .tt-design .d-signs > * { position: static; z-index: auto; transform: none; font-size: 0; display: grid; place-items: center; width: max(20px, calc(var(--u) * 30)); height: max(20px, calc(var(--u) * 30)); border-radius: 0; background: none; color: var(--d-text); }
+#menu .tt-design .d-signs svg { width: calc(var(--u) * 17); height: calc(var(--u) * 17); }
+/* The star shows on hover, on focus and while it is set. */
+#menu .tt-design .card-fav { opacity: 0; }
+#menu .tt-design .d-card:is(:hover, :focus-visible) .card-fav, #menu .tt-design .card-fav:is(:focus-visible, .on), :root[data-input='pad'] #menu .tt-design .d-card:focus .card-fav { opacity: 1; }
+#menu .tt-design .card-fav:hover { color: var(--d-cyan); }
+#menu .tt-design .card-fav.on { color: var(--d-amber); }
+#menu .tt-design .card-fav.on svg { fill: currentColor; }
+#menu .tt-design .d-over { position: absolute; left: calc(var(--u) * 14); right: calc(var(--u) * 8); bottom: calc(var(--u) * 34); font: 600 max(11px, var(--d-min), calc(var(--u) * 16)) / 1.1 var(--d-body); color: var(--d-quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#menu .tt-design .d-badge { position: absolute; left: 0; top: 0; padding: calc(var(--u) * 5) calc(var(--u) * 9); background: var(--d-amber); color: var(--d-navy); font: 700 max(11px, var(--d-min), calc(var(--u) * 15)) / 1 var(--d-cond); letter-spacing: 0.06em; text-transform: uppercase; }
+/* As a list: a map a line. */
+#menu .tt-design .d-grid.list { grid-template-columns: minmax(0, 1fr); }
+#menu .tt-design .d-grid.list:not(.story) .d-card { height: max(var(--d-hit), calc(var(--u) * 58)); }
+#menu .tt-design .d-grid.list:not(.story) .d-card b { bottom: calc(50% - 0.5em); -webkit-line-clamp: 1; }
+#menu .tt-design .d-grid.list:not(.story) .d-signs { top: 0; bottom: 0; }
+#menu .tt-design .d-grid.list:not(.story) .d-over { left: auto; right: calc(var(--u) * 100); bottom: calc(50% - 0.55em); }
+/* By Story sector: its name and state over its maps, a tile for what is still unknown. */
+#menu .tt-design .d-grid.story { grid-template-columns: minmax(0, 1fr); row-gap: calc(var(--u) * 20); }
+#menu .tt-design .sector-hint { font: 600 max(var(--d-min), calc(var(--u) * 19)) / 1.3 var(--d-body); color: var(--d-quiet); }
+#menu .tt-design .sector-row { display: block; }
+#menu .tt-design .sector-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(var(--u) * 4) calc(var(--u) * 14); padding-bottom: calc(var(--u) * 9); }
+#menu .tt-design .sector-head > b { font: 700 max(var(--d-min), calc(var(--u) * 21)) / 1 var(--d-cond); letter-spacing: 0.06em; }
+#menu .tt-design :is(.sector-kind, .sector-status) { padding: 0; border: 0; font: 600 max(11px, var(--d-min), calc(var(--u) * 16)) / 1 var(--d-body); letter-spacing: 0; text-transform: none; color: var(--d-quiet); }
+#menu .tt-design .sector-status { margin-left: auto; color: var(--d-cyan); }
+#menu .tt-design .sector-status.in-progress { color: var(--d-amber); }
+#menu .tt-design .sector-maps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 9) calc(var(--u) * 7.8); }
+#menu .tt-design .sector-tile { height: calc(var(--u) * 81); min-height: 0; padding: 0 calc(var(--u) * 10); gap: calc(var(--u) * 4); border: 0; border-radius: 0; background: var(--d-navy); box-shadow: inset 0 0 0 1px #3e4d60; color: var(--d-quiet); }
+#menu .tt-design .sector-tile b { display: none; }
+#menu .tt-design .sector-tile span { font: 700 max(var(--d-min), calc(var(--u) * 20)) / 1 var(--d-cond); letter-spacing: 0.06em; }
+#menu .tt-design .sector-tile small { font: 600 max(11px, var(--d-min), calc(var(--u) * 16)) / 1.1 var(--d-body); color: var(--d-quiet); }
+#menu .tt-design .sector-tile.known { color: var(--d-text); }
+#menu .tt-design .sector-tile.known:hover { background: var(--d-navy); box-shadow: inset 0 0 0 1px #2f87a8; }
+/* Between the cards: whose maps come next; none left. */
+#menu .tt-design .d-group { grid-column: 1 / -1; border: 0; padding: calc(var(--u) * 10) 0 calc(var(--u) * 2); font: 700 max(var(--d-min), calc(var(--u) * 18)) / 1 var(--d-cond); letter-spacing: 0.108em; text-transform: uppercase; color: var(--d-quiet); }
+#menu .tt-design .d-none { grid-column: 1 / -1; padding: calc(var(--u) * 26) 0; }
+
+/* ---- the panel */
+#menu .tt-design .d-panel { --d-cut: calc(var(--u) * 14); min-width: 0; min-height: 0; margin: calc(var(--u) * 37) 0; display: flex; flex-direction: column; position: relative; background: linear-gradient(150deg, #1c304a 0, #121828 80%); box-shadow: inset 0 0 0 1px rgb(44 53 68 / var(--d-line)); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--d-cut)), calc(100% - var(--d-cut)) 100%, 0 100%); }
+#menu .tt-design .d-tabs { flex: none; height: max(var(--d-hit), calc(var(--u) * 66)); margin: 1px 1px 0; display: flex; gap: calc(var(--u) * 2); background: var(--d-navy); border-bottom: 1px solid #1c2636; }
+#menu .tt-design .d-tab { flex: 1 1 auto; position: relative; padding-top: calc(var(--d-low) * 1.3); font: 700 calc(var(--u) * 20.2) / 1 var(--d-cond); letter-spacing: 0.09em; text-transform: uppercase; color: var(--d-quiet); white-space: nowrap; }
+#menu .tt-design .d-tab:focus-visible, :root[data-input='pad'] #menu .tt-design .d-tab:focus { outline-offset: -4px; }
+#menu .tt-design .d-tab:hover:not(.on) { color: var(--d-text); }
+#menu .tt-design .d-tab small { margin-left: calc(var(--u) * 8); font: inherit; color: var(--d-cyan); }
+#menu .tt-design .d-tab.on { color: var(--d-cyan); background: linear-gradient(180deg, var(--d-navy), #0b2837); }
+#menu .tt-design .d-tab.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--u) * 3); background: var(--d-cyan); }
+#menu .tt-design .d-body { display: block; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: calc(var(--u) * 16) calc(var(--u) * 28) 0; scroll-padding: calc(var(--u) * 14) 0 calc(var(--u) * 34); }
+/* More below than shows: a soft shade over the foot's line (light: the Rules tab's last drawn row ends right there, its lower line stays to be seen). */
+#menu .tt-design .d-body { position: relative; }
+#menu .tt-design .d-body::after { content: ''; display: none; position: sticky; bottom: 0; height: calc(var(--u) * 11); margin: calc(var(--u) * -11) calc(var(--u) * -28) 0; background: linear-gradient(180deg, rgba(13, 19, 32, 0), rgba(13, 19, 32, 0.5)); pointer-events: none; }
+#menu .tt-design .d-body.more::after { display: block; }
+#menu .tt-design .d-foot { flex: none; margin: 0 calc(var(--u) * 28) calc(var(--u) * 23); border-top: 1px solid rgb(46 55 72 / var(--d-line)); padding-top: calc(var(--u) * 10.5); }
+
+/* ---- rows and controls (on the names today's code and tests know, the old menu's rules are answered here) */
+#menu .tt-design .setup-pane { display: block; }
+#menu .tt-design .setup-body h4::before { content: none; }
+#menu .tt-design .d-mode { display: flex; align-items: center; width: calc(100% + var(--d-hair) * 2); height: max(var(--d-hit), calc(var(--u) * 65 + var(--d-hair) * 2)); margin: calc(var(--d-hair) * -1); padding: calc(var(--d-low) * 2.2) calc(var(--u) * 24) 0; text-align: left; background: #1a2234; box-shadow: inset calc(var(--u) * 4) 0 0 var(--d-cyan), inset 0 0 0 1px rgb(60 75 95 / var(--d-line)); }
+#menu .tt-design .d-mode > svg { translate: calc(var(--d-low) * 0.22) calc(var(--d-low) * -0.19); margin: calc(var(--d-low) * -0.06) calc(var(--u) * -2.2) 0 calc(var(--d-low) * 0.35 - var(--u) * 2.2); flex: none; width: calc(var(--u) * 30.4); height: calc(var(--u) * 30.4); stroke-width: 2; color: var(--d-cyan); }
+#menu .tt-design .d-mode b { margin: calc(var(--u) * -3.9) 0 0 calc(var(--u) * 18.7); font: italic 900 calc(var(--u) * 34.7) / 1 var(--d-cond); letter-spacing: -0.01em; text-transform: uppercase; white-space: nowrap; }
+#menu .tt-design .d-mode span { margin: calc(var(--u) * -1.8) 0 0 auto; display: flex; align-items: center; gap: calc(var(--u) * 12.8); font: 700 max(var(--d-min), calc(var(--u) * 18)) / 1 var(--d-cond); letter-spacing: 0.055em; text-transform: uppercase; color: var(--d-cyan); }
+#menu .tt-design .d-mode span svg { position: relative; translate: calc(var(--d-low) * 0.17) calc(var(--d-low) * 1.2); left: calc(var(--d-low) * 0.3); top: calc(var(--d-low) * -0.08); width: calc(var(--u) * 14); height: calc(var(--u) * 13.2); margin: calc(var(--u) * 1.6) calc(var(--u) * -2) 0 calc(var(--d-low) * 0.75); stroke-width: 1.8; }
+#menu .tt-design .d-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: calc(var(--u) * 22); margin-top: calc(var(--u) * 16.5 - var(--d-hair)); }
+#menu .tt-design .d-pair > .d-row:only-child { grid-column: 1 / -1; }
+#menu .tt-design .d-mode ~ .d-note:not(.d-say) { margin-top: calc(var(--u) * 15 - var(--d-hair)); }
+#menu .tt-design .d-row { display: flex; gap: calc(var(--u) * 12); align-items: center; justify-content: space-between; min-height: calc(var(--u) * 46.5); }
+#menu .tt-design .pane-match { --d-lift: calc(var(--u) * 3.8); } /* (how much higher than its middle a row's name stands) */
+#menu .tt-design .d-row > .d-label { padding-bottom: calc(var(--d-lift, var(--u) * 2.4) - var(--d-low) * 1.62); font: 600 calc(var(--u) * 23.5) / 1 var(--d-body); letter-spacing: -0.01em; white-space: nowrap; }
+#menu .tt-design .d-label[data-tip] { cursor: help; }
+#menu .tt-design .d-row.off > .d-label { color: #8d9ab0; }
+#menu .tt-design .d-step { flex: none; gap: 0; position: relative; top: calc(var(--d-low) * -0.95); width: calc(var(--u) * 163 + var(--d-hair) * 2); height: max(var(--d-hit), calc(var(--u) * 49 + var(--d-hair) * 2)); margin: calc(var(--d-low) * -0.625 - var(--d-hair)) calc(var(--d-hair) * -1); display: flex; align-items: center; justify-content: space-between; background: #0d1625; box-shadow: inset 0 0 0 1px rgb(34 47 64 / var(--d-line)); font: 700 calc(var(--u) * 24) / 1 var(--d-cond); opacity: 1; }
+/* (Its signs are drawn: the letters − and + stand elsewhere in every font.) */
+#menu .tt-design .d-step button { flex: none; width: max(var(--d-hit), calc(var(--u) * 48)); min-width: 0; height: 100%; min-height: 0; padding: 0; position: relative; color: var(--d-cyan); font-size: 0; }
+#menu .tt-design .d-step button::before { --a: calc(50% - var(--u)); --b: calc(50% + var(--u)); content: ''; position: absolute; left: 50%; top: calc(50% + var(--d-low) * 0.25); width: calc(var(--u) * 13.5); height: calc(var(--u) * 13.5); translate: -50% calc(-50% + var(--d-low) * 0.19); background: currentColor; clip-path: polygon(0 var(--a), 100% var(--a), 100% var(--b), 0 var(--b)); }
+#menu .tt-design .d-step button:last-child::before { clip-path: polygon(0 var(--a), var(--a) var(--a), var(--a) 0, var(--b) 0, var(--b) var(--a), 100% var(--a), 100% var(--b), var(--b) var(--b), var(--b) 100%, var(--a) 100%, var(--a) var(--b), 0 var(--b)); }
+#menu .tt-design .d-step button:disabled { opacity: 1; cursor: default; }
+#menu .tt-design .d-step button:is(:disabled, .full) { color: #6a7384; }
+#menu .tt-design .d-step :is(input, b) { position: relative; top: calc(var(--d-low) * 0.19); flex: 1; width: 0; min-width: 0; padding: 0; color: inherit; font: inherit; letter-spacing: 0; text-align: center; white-space: nowrap; appearance: textfield; }
+#menu .tt-design .d-step b { padding-top: var(--d-low); }
+#menu .tt-design .d-step input::-webkit-inner-spin-button, #menu .tt-design .d-step input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+#menu .tt-design .d-step.off { color: #6a7384; }
+#menu .tt-design .d-chips { display: flex; gap: calc(var(--u) * 6.7); padding: 0; }
+/* (A setting with more choices than its line holds goes on in the next.) */
+#menu .tt-design .d-row > .d-label { flex: none; }
+#menu .tt-design .d-row > .d-chips { position: relative; top: calc(var(--d-low) * -0.75); min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+#menu .tt-design .d-row > .d-chips > .d-chip { padding-top: calc(var(--d-low) * 2); }
+#menu .tt-design :is(.r-even > .d-row, .pane-bots > .stack:first-child > .d-row:first-child) > .d-chips > .d-chip { padding-top: calc(var(--d-low) * 3); }
+/* (More than fit a line: on as many lines as it takes.) */
+#menu .tt-design .d-chips.many { flex-wrap: wrap; margin-top: calc(var(--u) * 14); }
+#menu .tt-design .d-chips.many .d-chip { display: inline-flex; align-items: center; gap: calc(var(--u) * 9); padding: 0 calc(var(--u) * 16); }
+#menu .tt-design .d-chips.many svg { width: calc(var(--u) * 20); height: calc(var(--u) * 20); }
+#menu .tt-design .d-chip .lock-badge { position: static; gap: calc(var(--u) * 6); padding: 0; background: none; color: var(--d-amber); font: inherit; letter-spacing: inherit; }
+#menu .tt-design .d-chip .lock-badge .padlock { width: calc(var(--u) * 18); height: calc(var(--u) * 18); }
+#menu .tt-design .d-chip .lock-badge .lock-hint { display: block; }
+#menu .tt-design .d-chips.six { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: calc(var(--u) * 6.8); margin-top: calc(var(--u) * 14.5); }
+/* (Hundredths count in a row of chips: at 1024 x 576 they decide on which pixel each one's edge falls. Same for the gaps, the key caps and SPECTATE's box.) */
+#menu .tt-design .d-chip { display: block; text-align: center; height: max(var(--d-hit), calc(var(--u) * 45 + var(--d-hair) * 2)); margin: calc(var(--d-hair) * -1); padding: 0 calc(var(--u) * 20.11 + var(--d-hair)) 0 calc(var(--u) * 20.1 + var(--d-hair)); font: 700 calc(var(--u) * 20.2) / 1 var(--d-cond); letter-spacing: 0.046em; text-transform: uppercase; color: #bcc9dd; background: #101e2f; box-shadow: inset 0 0 0 1px rgb(88 103 124 / var(--d-line)); white-space: nowrap; }
+#menu .tt-design .d-chip.on { color: var(--d-cyan); background: rgba(0, 209, 255, 0.13); box-shadow: inset 0 0 0 1px rgb(0 209 255 / var(--d-line)); }
+#menu .tt-design .d-chips.six .d-chip { padding: calc(var(--d-low) * 1.25) 0 0; }
+#menu .tt-design .d-chip:hover:not(.off, .on) { box-shadow: inset 0 0 0 1px #2f87a8; }
+#menu .tt-design .d-chip.off { color: #6a7384; background: #0d1625; box-shadow: inset 0 0 0 1px #243040; }
+/* The size the map was made for, while another one is played: a small amber corner (its name and tip say it too). */
+#menu .tt-design .d-chip.pick:not(.on) { position: relative; }
+#menu .tt-design .d-chip.pick:not(.on)::after { content: ''; position: absolute; right: 0; top: 0; width: calc(var(--u) * 12); height: calc(var(--u) * 12); background: var(--d-amber); clip-path: polygon(0 0, 100% 0, 100% 100%); }
+#menu .tt-design .d-foot-row { display: flex; align-items: center; gap: calc(var(--u) * 7); }
+#menu .tt-design .d-foot-row .d-chips { gap: inherit; }
+#menu .tt-design .d-foot-row .d-chip { padding-top: calc(var(--d-low) * 1.3); }
+#menu .tt-design .d-tick { margin-left: auto; display: flex; align-items: center; gap: calc(var(--u) * 10.75); font: 700 calc(var(--u) * 19.8) / 1 var(--d-cond); letter-spacing: 0.054em; text-transform: uppercase; color: var(--d-quiet); }
+#menu .tt-design .d-tick { position: relative; padding-top: calc(var(--d-low) * 1.8); }
+#menu .tt-design .d-tick::before { content: ''; flex: none; margin: calc(var(--d-low) * -1.8) calc(var(--d-hair) * -1) 0; box-sizing: border-box; width: calc(var(--u) * 25 + var(--d-hair) * 2); height: calc(var(--u) * 25 + var(--d-hair) * 2); border: 1px solid rgb(190 201 221 / var(--d-line)); }
+#menu .tt-design .d-tick.on { color: var(--d-cyan); }
+#menu .tt-design .d-tick.on::before { border-color: var(--d-cyan); background: var(--d-cyan); }
+#menu .tt-design .d-tick.on::after { content: ''; position: absolute; left: calc(var(--u) * 7); top: 50%; width: calc(var(--u) * 13); height: calc(var(--u) * 7); margin-top: calc(var(--u) * -6); border: solid var(--d-navy); border-width: 0 0 max(1.4px, calc(var(--u) * 2)) max(1.4px, calc(var(--u) * 2)); transform: rotate(-45deg); }
+#menu .tt-design .d-tick.off { color: #6a7384; }
+#menu .tt-design .d-start { position: relative; isolation: isolate; margin-top: calc(var(--u) * 18); width: 100%; height: max(var(--d-hit), calc(var(--u) * 73)); display: flex; align-items: center; padding: 0 calc(var(--u) * 25) 0 calc(var(--u) * 28); color: var(--d-navy); }
+#menu .tt-design :is(.d-start, .d-go)::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--d-cyan); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--u) * 14), calc(100% - var(--u) * 14) 100%, 0 100%); }
+#menu .tt-design .d-start > i { flex: none; margin-left: calc(var(--d-low) * 0.3); width: calc(var(--u) * 20.8); height: calc(var(--u) * 23.9); background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+#menu .tt-design .d-start b { margin-left: calc(var(--u) * 15.4); font: italic 900 calc(var(--u) * 33.7) / 1 var(--d-cond); letter-spacing: 0.008em; text-transform: uppercase; }
+#menu .tt-design .d-start span { min-width: 0; margin: calc(var(--u) * 0.6) 0 0 auto; padding-left: 12px; font: 700 max(var(--d-min), calc(var(--u) * 17.85)) / 1 var(--d-cond); letter-spacing: 0.082em; text-transform: uppercase; }
+#menu .tt-design .d-start svg { translate: calc(var(--d-low) * -0.46) calc(var(--d-low) * 0.64); margin: calc(var(--u) * -1.9) 0 0 calc(var(--u) * 18); width: calc(var(--u) * 22); height: calc(var(--u) * 19); stroke-width: 2.2; }
+
+/* ---- footer: where the match runs, the keys */
+#menu .tt-design .d-footer { margin-top: calc(var(--d-low) * 0.6); background: var(--d-navy); border-top: 1px solid rgb(39 43 56 / var(--d-line)); }
+#menu .tt-design .d-footer .d-inner { height: calc(var(--u) * 62); display: flex; align-items: center; padding: 0 calc(var(--u) * 52); }
+#menu .tt-design .d-footer .d-place { margin-top: calc(var(--d-low) * 1.49); display: flex; align-items: center; gap: calc(var(--u) * 23.2); font: 600 max(var(--d-min), calc(var(--u) * 17.35)) / 1 var(--d-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--d-cyan); }
+#menu .tt-design .d-place svg { translate: 0 calc(var(--d-low) * 0.34); margin: calc(var(--d-low) * 0.54) 0 0 calc(var(--d-low) * 0.6); width: calc(var(--u) * 13.8); height: calc(var(--u) * 13.8); stroke-width: 1.45; }
+#menu .tt-design .d-keys { margin: calc(var(--u) * 3.94) 0 0 auto; display: flex; gap: calc(var(--u) * 29.44); font: 700 calc(var(--u) * 17.9) / 1 var(--d-cond); letter-spacing: 0.095em; text-transform: uppercase; color: #c7d2e1; }
+#menu .tt-design .d-keys > * { display: flex; align-items: center; gap: calc(var(--u) * 10.4); }
+#menu .tt-design .d-keys > :last-child { margin-right: calc(var(--u) * 1.6 - 0.095em); }
+#menu .tt-design .d-keys kbd { position: relative; top: calc(var(--d-low) * 0.55 - var(--u) * 1.97); box-sizing: border-box; min-width: 0; height: calc(var(--u) * 29 + var(--d-hair) * 2); margin: calc(var(--d-hair) * -1); padding: 0 calc(var(--u) * 8.06 - 1px + var(--d-hair)) calc(var(--d-low) * 0.23); display: inline-flex; align-items: center; border: 1px solid rgb(100 112 127 / var(--d-line)); border-bottom: 2px solid rgb(124 134 150 / var(--d-line)); border-radius: calc(var(--u) * 4); background: #172433; color: var(--d-text); font: 600 max(var(--d-min), calc(var(--u) * 15)) / 1 var(--d-mono); letter-spacing: 0; }
+:root:not([data-input='pad']) #menu .tt-design kbd.g-pad, :root[data-input='pad'] #menu .tt-design kbd.g-kbm { display: none; }
+
+/* ---- lines of text, teams, the smaller main button */
+#menu .tt-design .d-note { font: 600 calc(var(--u) * 21) / 1.3 var(--d-body); color: var(--d-quiet); }
+#menu .tt-design .d-one { white-space: nowrap; }
+/* (Something to say about what was just pressed, or about where the match runs.) */
+#menu .tt-design .d-say { margin-top: calc(var(--u) * 12); font-size: max(var(--d-min), calc(var(--u) * 19)); color: var(--d-text); }
+#menu .tt-design .d-name { font: italic 900 calc(var(--u) * 45) / 1 var(--d-cond); text-transform: uppercase; }
+#menu .tt-design .d-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 220), 1fr)); gap: calc(var(--u) * 8); }
+#menu .tt-design .d-team { display: flex; align-items: center; height: calc(var(--u) * 45); padding: 0 calc(var(--u) * 14); background: var(--d-navy); font: 700 calc(var(--u) * 20) / 1 var(--d-cond); }
+#menu .tt-design .d-team i { flex: none; width: calc(var(--u) * 8); height: calc(var(--u) * 19); margin-right: calc(var(--u) * 7.4); }
+#menu .tt-design .d-team :is(b, span:not(.team-emb)) { position: relative; top: calc(var(--d-low) * 0.8); }
+#menu .tt-design .d-team > span:not(.team-emb) { flex: none; margin-left: auto; padding-left: calc(var(--u) * 10); color: var(--d-quiet); }
+#menu .tt-design .d-go { position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: calc(var(--u) * 17); height: max(var(--d-hit), calc(var(--u) * 55)); padding: 0 calc(var(--u) * 24.6) 0 calc(var(--u) * 23); color: var(--d-navy); font: italic 900 calc(var(--u) * 28) / 1 var(--d-cond); letter-spacing: 0.02em; text-transform: uppercase; }
+#menu .tt-design .d-go svg { width: calc(var(--u) * 23.4); height: calc(var(--u) * 23.4); }
+#menu .tt-design .d-go > span { position: relative; top: calc(var(--d-low) * 1.75); }
+
+/* ---- what stands under the drawn rows (docs/design/MENU_REDESIGN.md, "Today → where it goes"), in the same parts */
+/* Something small to press: CHANGE MODE's lettering. A line of them. */
+#menu .tt-design .d-link { flex: none; display: inline-flex; align-items: center; gap: calc(var(--u) * 9); min-height: max(24px, var(--d-hit)); font: 700 max(var(--d-min), calc(var(--u) * 18)) / 1 var(--d-cond); letter-spacing: 0.055em; text-transform: uppercase; color: var(--d-cyan); white-space: nowrap; }
+#menu .tt-design .d-link:hover { color: var(--d-text); }
+#menu .tt-design .d-link:disabled { color: #6a7384; cursor: default; }
+#menu .tt-design .d-link svg { width: calc(var(--u) * 16); height: calc(var(--u) * 16); }
+#menu .tt-design .d-links { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 4) calc(var(--u) * 26); margin-top: calc(var(--u) * 6); }
+#menu .tt-design .d-links span { font: 600 max(var(--d-min), calc(var(--u) * 19)) / 1.3 var(--d-body); color: #a9b6cc; }
+#menu .tt-design .d-note > .d-link { margin: -14px 0; } #menu .tt-design .d-note > span + .d-link { margin-left: 0.7em; }
+#menu .tt-design .d-sec > .d-link { order: 3; margin: -14px 0; }
+#menu .tt-design .d-dots > span + span::before { content: '·'; margin: 0 0.5em; }
+/* Several controls at a row's end; something to type into; a value in words. */
+#menu .tt-design .d-line { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: calc(var(--u) * 8); }
+#menu .tt-design .d-line > .d-icon { margin: 0; }
+#menu .tt-design .d-field { flex: 1 1 calc(var(--u) * 290); min-width: 0; width: 0; height: max(var(--d-hit), calc(var(--u) * 45)); padding: 0 calc(var(--u) * 14); background: #0d1625; box-shadow: inset 0 0 0 1px #3e4d60; font: 600 max(var(--d-min), calc(var(--u) * 21)) / 1 var(--d-body); cursor: text; }
+#menu .tt-design .d-row .d-field { flex: 0 1 calc(var(--u) * 290); width: calc(var(--u) * 290); }
+#menu .tt-design .d-field::placeholder { color: #93a1b8; }
+#menu .tt-design :is(.d-field, .d-search, .cp-hex)::selection { color: var(--d-navy); background: var(--d-cyan); }
+#menu .tt-design .d-value { min-width: 0; margin-right: calc(var(--u) * 10); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 max(var(--d-min), calc(var(--u) * 20)) / 1.3 var(--d-body); color: var(--d-quiet); }
+/* Several to tick: chips with SPECTATE's box. */
+#menu .tt-design .d-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 165), 1fr)); gap: calc(var(--u) * 7); margin-top: calc(var(--u) * 12); }
+#menu .tt-design .d-check { position: relative; min-width: 0; display: flex; align-items: center; gap: calc(var(--u) * 9); height: max(var(--d-hit), calc(var(--u) * 45)); padding: 0 calc(var(--u) * 12); font: 700 max(var(--d-min), calc(var(--u) * 19)) / 1 var(--d-cond); letter-spacing: 0.027em; text-transform: uppercase; color: #bcc9dd; background: #101e2f; box-shadow: inset 0 0 0 1px rgb(88 103 124 / var(--d-line)); cursor: pointer; }
+#menu .tt-design .d-check > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+#menu .tt-design .d-check > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#menu .tt-design .d-check > svg { flex: none; width: calc(var(--u) * 21); height: calc(var(--u) * 21); }
+#menu .tt-design .d-check > small { margin-left: auto; font: inherit; color: var(--d-quiet); }
+#menu .tt-design .d-check::before { content: ''; flex: none; box-sizing: border-box; width: calc(var(--u) * 19); height: calc(var(--u) * 19); border: 1px solid rgb(190 201 221 / var(--d-line)); }
+#menu .tt-design .d-check:hover { box-shadow: inset 0 0 0 1px #2f87a8; }
+#menu .tt-design .d-check:has(:checked) { color: var(--d-cyan); background: rgba(0, 209, 255, 0.13); box-shadow: inset 0 0 0 1px rgb(0 209 255 / var(--d-line)); }
+#menu .tt-design .d-check:has(:checked)::before { border-color: var(--d-cyan); background: var(--d-cyan); }
+#menu .tt-design .d-check:has(:checked)::after { content: ''; position: absolute; left: calc(var(--u) * 16.5); top: 50%; width: calc(var(--u) * 10); height: calc(var(--u) * 5.5); margin-top: calc(var(--u) * -5); border: solid var(--d-navy); border-width: 0 0 max(1.4px, calc(var(--u) * 2)) max(1.4px, calc(var(--u) * 2)); transform: rotate(-45deg); }
+#menu .tt-design .d-check:has(:focus-visible), :root[data-input='pad'] #menu .tt-design .d-check:has(:focus) { outline: 2px solid var(--d-cyan); outline-offset: 2px; }
+/* A heading that opens and closes what stands under it. */
+#menu .tt-design .d-fold { margin-top: calc(var(--u) * 18); }
+#menu .tt-design .d-fold > summary { min-height: max(28px, var(--d-hit), calc(var(--u) * 44)); list-style: none; }
+#menu .tt-design .d-fold > summary::-webkit-details-marker { display: none; }
+#menu .tt-design .d-fold > summary > svg { order: 4; width: calc(var(--u) * 14); height: calc(var(--u) * 9); color: var(--d-cyan); }
+#menu .tt-design .d-fold[open] > summary > svg { rotate: 180deg; }
+#menu .tt-design .d-fold > summary + * { padding-top: 0; }
+/* The teams' cards to press, and the open one's settings under them. */
+#menu .tt-design .d-roster { margin-top: calc(var(--u) * 14); }
+#menu .tt-design .d-roster .d-teams { grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 290), 1fr)); } /* (room for the emblem, the longest of the game's team names and "12 bots + you") */
+#menu .tt-design button.d-team { width: 100%; height: max(var(--d-hit), calc(var(--u) * 45)); text-align: left; font: 700 calc(var(--u) * 20) / 1 var(--d-cond); background: var(--d-navy); padding: 0 calc(var(--u) * 14); }
+#menu .tt-design button.d-team:hover { box-shadow: inset 0 0 0 1px #2f87a8; }
+#menu .tt-design button.d-team.on { box-shadow: inset 0 0 0 1px var(--d-cyan); }
+#menu .tt-design .d-team b { min-width: 0; font: inherit; letter-spacing: 0.0185em; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; white-space: nowrap; }
+#menu .tt-design .d-team > svg { flex: none; width: calc(var(--u) * 13); height: calc(var(--u) * 8); margin-left: calc(var(--u) * 12); color: var(--d-cyan); }
+#menu .tt-design .d-team.on > svg { rotate: 180deg; }
+#menu .tt-design .team-emb { flex: none; width: calc(var(--u) * 31); height: calc(var(--u) * 31); margin: 0 calc(var(--u) * 8) 0 0; box-shadow: none; }
+#menu .tt-design .team-emb svg { width: calc(var(--u) * 24); height: calc(var(--u) * 24); fill: #000; stroke: none; }
+#menu .tt-design .d-edit { margin-top: calc(var(--u) * 8); padding: calc(var(--u) * 6) calc(var(--u) * 14) calc(var(--u) * 10); background: rgba(11, 15, 26, 0.55); box-shadow: inset 0 0 0 1px #2c3a4f; }
+#menu .tt-design .d-edit .d-row { min-height: max(var(--d-hit), calc(var(--u) * 56)); }
+#menu .tt-design .d-edit .d-step { top: 0; margin: 0; }
+#menu .tt-design .d-edit .d-label { padding: 0; }
+#menu .tt-design .d-edit > .d-links { justify-content: flex-end; }
+/* The colour: a swatch at the line's end; opened, the picker (teamColourPick.css) under the whole line. */
+#menu .tt-design .r-colour { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+#menu .tt-design .r-colour > * { grid-area: 1 / 1; }
+#menu .tt-design .r-colour > .d-label { display: flex; align-items: center; height: max(var(--d-hit), calc(var(--u) * 56)); }
+#menu .tt-design .d-colour > summary { width: calc(var(--u) * 163); height: max(var(--d-hit), calc(var(--u) * 45)); margin: calc(var(--u) * 5.5) 0 0 auto; list-style: none; box-shadow: inset 0 0 0 1px rgba(230, 240, 255, 0.35); }
+#menu .tt-design .d-colour > summary::-webkit-details-marker { display: none; }
+#menu .tt-design .d-colour > summary.warn { box-shadow: inset 0 0 0 max(2px, calc(var(--u) * 3)) var(--d-navy), 0 0 0 max(2px, calc(var(--u) * 3)) var(--d-amber); }
+#menu .tt-design .d-colour:not([open]) > .colour-pick { display: none; }
+#menu .tt-design .colour-pick { position: static; z-index: auto; width: auto; margin: calc(var(--u) * 12) 0 calc(var(--u) * 6); padding: calc(var(--u) * 14); display: grid; grid-template: none / minmax(0, 1fr) auto; align-items: center; gap: calc(var(--u) * 14); background: #0d1625; border: 0; box-shadow: inset 0 0 0 1px #2c3a4f; }
+#menu .tt-design .cp-main { grid-area: 1 / 1 / 2 / -1; display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 24); }
+#menu .tt-design .colour-pick .cp-wheel { flex: none; width: max(124px, calc(var(--u) * 200)); height: max(124px, calc(var(--u) * 200)); margin-left: calc(var(--u) * 14); border: 0; }
+#menu .tt-design .cp-side { flex: 0 1 calc(var(--u) * 330); gap: calc(var(--u) * 7); }
+#menu .tt-design .cp-row { gap: calc(var(--u) * 12); }
+#menu .tt-design .cp-label { font: 600 max(var(--d-min), calc(var(--u) * 20)) / 1 var(--d-body); letter-spacing: 0; text-transform: none; color: var(--d-text); }
+#menu .tt-design .cp-row .d-step { flex: 0 1 calc(var(--u) * 163); height: max(var(--d-hit), calc(var(--u) * 43)); }
+#menu .tt-design .cp-row .d-step b { min-width: 0; font: inherit; }
+#menu .tt-design .cp-hex { width: calc(var(--u) * 163); height: max(var(--d-hit), calc(var(--u) * 43)); padding: 0; text-align: center; background: #0b0f1a; box-shadow: inset 0 0 0 1px #3e4d60; font: 600 max(var(--d-min), calc(var(--u) * 18)) / 1 var(--d-mono); cursor: text; }
+#menu .tt-design .colour-pick .swatch-grid { grid-area: 2 / 1 / 3 / -1; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: calc(var(--u) * 6); }
+#menu .tt-design .colour-pick .swatch-grid .swatch { height: max(22px, calc(var(--u) * 36)); border: 0; border-radius: 0; box-shadow: inset 0 0 0 1px rgba(230, 240, 255, 0.3); }
+#menu .tt-design .colour-pick .swatch.on { outline: 2px solid var(--d-text); outline-offset: 1px; }
+#menu .tt-design .colour-pick .cap-note { grid-area: 3 / 1; margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: calc(var(--u) * 6) calc(var(--u) * 14); font: 600 max(var(--d-min), calc(var(--u) * 19)) / 1.3 var(--d-body); color: var(--d-amber); }
+#menu .tt-design .colour-pick .cap-note.other { color: #a9b6cc; }
+#menu .tt-design .colour-pick :is(.team-nudge, .cp-done) { min-width: calc(var(--u) * 100); height: max(var(--d-hit), calc(var(--u) * 45)); padding: 0 calc(var(--u) * 20); font: 700 calc(var(--u) * 20.2) / 1 var(--d-cond); letter-spacing: 0.047em; text-transform: uppercase; color: #bcc9dd; background: #101e2f; box-shadow: inset 0 0 0 1px rgb(88 103 124 / var(--d-line)); }
+#menu .tt-design .colour-pick .cp-done { grid-area: 3 / 2; align-self: center; }
+#menu .tt-design .colour-pick .team-nudge { color: var(--d-amber); box-shadow: inset 0 0 0 1px var(--d-amber); }
+#menu .tt-design .d-roster:has(.d-colour[open]) > .d-note { display: none; }
+/* Party presets: a name and what it is. */
+#menu .tt-design .d-bundles { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(140px, calc(var(--u) * 220)), 1fr)); gap: calc(var(--u) * 8); }
+#menu .tt-design .d-bundle { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: calc(var(--u) * 5); min-height: max(var(--d-hit), calc(var(--u) * 66)); padding: calc(var(--u) * 9) calc(var(--u) * 14); text-align: left; background: #101e2f; box-shadow: inset 0 0 0 1px rgb(88 103 124 / var(--d-line)); }
+#menu .tt-design .d-bundle b { font: 700 calc(var(--u) * 20.2) / 1 var(--d-cond); letter-spacing: 0.047em; text-transform: uppercase; }
+#menu .tt-design .d-bundle small { font: 600 max(var(--d-min), calc(var(--u) * 17)) / 1.2 var(--d-body); color: #a9b6cc; }
+#menu .tt-design .d-bundle:hover:not(.off, .on) { box-shadow: inset 0 0 0 1px #2f87a8; }
+#menu .tt-design .d-bundle.on { background: rgba(0, 209, 255, 0.13); box-shadow: inset 0 0 0 1px rgb(0 209 255 / var(--d-line)); }
+#menu .tt-design .d-bundle.on b { color: var(--d-cyan); }
+#menu .tt-design .d-bundle.off { background: #0d1625; box-shadow: inset 0 0 0 1px #243040; }
+#menu .tt-design .d-bundle.off :is(b, small) { color: #6a7384; }
+/* The setups kept: a line each. */
+#menu .tt-design .d-saves { display: grid; gap: calc(var(--u) * 8); }
+#menu .tt-design .d-save { display: flex; align-items: center; gap: calc(var(--u) * 18); min-width: 0; min-height: max(var(--d-hit), calc(var(--u) * 62)); padding: calc(var(--u) * 6) calc(var(--u) * 9) calc(var(--u) * 6) calc(var(--u) * 16); background: var(--d-navy); }
+#menu .tt-design .d-save.on { box-shadow: inset calc(var(--u) * 4) 0 0 var(--d-cyan); }
+#menu .tt-design .d-save > span { flex: 1; min-width: 0; display: grid; gap: calc(var(--u) * 4); }
+#menu .tt-design .d-save :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#menu .tt-design .d-save b { font: 700 calc(var(--u) * 22) / 1.1 var(--d-cond); letter-spacing: 0.03em; }
+#menu .tt-design .d-save small { font: 600 max(var(--d-min), calc(var(--u) * 17)) / 1.2 var(--d-body); color: #a9b6cc; }
+/* A main button that can't be pressed here: the line over it says why. */
+#menu .tt-design .d-start.off { color: #6a7384; }
+#menu .tt-design .d-start.off::before { background: #0d1625; box-shadow: inset 0 0 0 1px #2c3a4f; }
+
+/* ---- the map's marks on the big picture: how it fits, the star, the sheet's sign */
+#menu .tt-design .d-marks { position: absolute; right: calc(var(--u) * 14); top: calc(var(--u) * 16.5); height: calc(var(--u) * 34); display: flex; align-items: center; }
+#menu .tt-design .d-marks .d-icon { isolation: isolate; margin: 0; color: var(--d-text); }
+#menu .tt-design .d-marks .d-icon::before { --b: max(24px, var(--u) * 34); content: ''; position: absolute; z-index: -1; left: calc(50% - var(--b) / 2); top: calc(50% - var(--b) / 2); width: var(--b); height: var(--b); background: #11161f; }
+#menu .tt-design .d-marks .d-icon:hover { color: var(--d-cyan); }
+#menu .tt-design .d-marks .d-icon.on { color: var(--d-amber); }
+#menu .tt-design .d-marks .d-icon.on svg { fill: currentColor; }
+#menu .tt-design .d-marks .d-icon:focus-visible, :root[data-input='pad'] #menu .tt-design .d-marks .d-icon:focus { outline-offset: -2px; }
+#menu .tt-design .d-warn { position: relative; height: max(24px, calc(var(--u) * 34)); margin-right: calc(var(--u) * 5); padding: calc(var(--u) * 1.95) calc(var(--u) * 12) 0; font: 700 max(var(--d-min), calc(var(--u) * 18)) / 1 var(--d-cond); letter-spacing: 0.06em; text-transform: uppercase; color: var(--d-navy); background: var(--d-amber); }
+#menu .tt-design .d-warn[data-level='problem'] { color: #fff; background: #c0392b; }
+#menu .tt-design .d-warn::after { content: ''; position: absolute; inset: min(0px, (100% - var(--d-hit)) / 2) 0; }
+
+/* ---- windows over the page: Filter maps, and the map's sheet on its picture */
+#menu .tt-design .d-window { --d-cut: calc(var(--u) * 16); box-sizing: border-box; padding: calc(var(--u) * 24) 0 0; border: 0; border-radius: 0; color: var(--d-text); background: linear-gradient(180deg, var(--d-cyan) calc(var(--u) * 2), transparent calc(var(--u) * 2)), linear-gradient(150deg, #1c304a 0, #121828 80%); box-shadow: inset 0 0 0 1px #2c3a4f; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--d-cut)), calc(100% - var(--d-cut)) 100%, 0 100%); overflow: hidden; }
+#menu .tt-design .d-window[open] { display: flex; flex-direction: column; }
+#menu .tt-design .d-window::backdrop { background: rgba(6, 9, 16, 0.72); }
+#menu .tt-design .d-window > .d-name { flex: none; padding: 0 calc(var(--u) * 28); }
+#menu .tt-design .d-window > .d-icon { position: absolute; right: calc(var(--u) * 12); top: calc(var(--u) * 14); margin: 0; }
+#menu .tt-design .d-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #2f4a63 transparent; padding: 0 calc(var(--u) * 28) calc(var(--u) * 24); }
+#menu .tt-design .d-window .d-sec { margin: calc(var(--u) * 22) 0 calc(var(--u) * 11); }
+#menu .tt-design .d-window .d-chips.many { margin-top: 0; }
+#menu .tt-design .d-window .d-chip small { font: inherit; color: var(--d-quiet); }
+#menu .tt-design .d-window .d-chip.on small { color: inherit; }
+#menu .tt-design .d-window .d-note { margin-top: calc(var(--u) * 10); }
+#menu .tt-design .d-window .d-sec + .d-note { margin-top: 0; }
+#menu .tt-design .d-filters-window { width: min(calc(var(--u) * 1120), 100vw - 24px); max-width: none; max-height: calc(100vh - 24px); margin: auto; }
+#menu .tt-design .d-filters-window .d-checks { grid-template-columns: repeat(auto-fill, minmax(max(150px, calc(var(--u) * 230)), 1fr)); }
+#menu .tt-design .d-pick { display: grid; gap: calc(var(--u) * 8); }
+#menu .tt-design .d-window-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 16); margin: 0 calc(var(--u) * 28); padding: calc(var(--u) * 14) 0 calc(var(--u) * 22); border-top: 1px solid rgb(46 55 72 / var(--d-line)); }
+#menu .tt-design .d-window-foot .d-chip:disabled { color: #6a7384; background: #0d1625; box-shadow: inset 0 0 0 1px #243040; cursor: default; }
+#menu .tt-design .d-sheet { position: fixed; right: auto; bottom: auto; max-width: none; max-height: none; margin: 0; padding-top: 0; }
+#menu .tt-design .d-sheet > .d-scroll { padding: calc(var(--u) * 20) calc(var(--u) * 25) calc(var(--u) * 26); }
+#menu .tt-design .d-sheet .d-name { padding-right: calc(var(--u) * 40); white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+#menu .tt-design .d-sheet > .d-icon { background: #1a2b42; }
+#menu .tt-design .d-homage { margin-top: calc(var(--u) * 8); font: 600 max(var(--d-min), calc(var(--u) * 19)) / 1.3 var(--d-body); color: var(--d-amber); }
+#menu .tt-design .d-about { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--u) * 190); gap: calc(var(--u) * 24); align-items: start; margin-top: calc(var(--u) * 12); }
+#menu .tt-design .d-about .d-note:first-child { margin-top: 0; color: var(--d-quiet); }
+#menu .tt-design .d-about > .d-plan { aspect-ratio: 1; border: 0; border-radius: 0; background: #0d1322; }
+#menu .tt-design .d-known { --gap: calc(var(--u) * 26); display: flex; flex-wrap: wrap; margin: calc(var(--u) * 16) 0 0 calc(var(--gap) * -1); clip-path: inset(0 0 0 var(--gap)); font: 600 max(var(--d-min), calc(var(--u) * 20)) / 1.4 var(--d-body); }
+#menu .tt-design .d-known > .fact-mode { display: none; }
+#menu .tt-design .d-known > span { position: relative; padding: 0 0 0 var(--gap); }
+#menu .tt-design .d-known > span::before { content: '·'; position: absolute; left: 0; width: var(--gap); text-align: center; color: var(--d-cyan); }
+#menu .tt-design .d-sheet .d-links { margin-top: calc(var(--u) * 14); }
+#menu .tt-design .d-sheet .d-links .d-chip { display: inline-flex; align-items: center; gap: calc(var(--u) * 11); }
+#menu .tt-design .d-sheet .d-links .d-chip svg { width: calc(var(--u) * 17); height: calc(var(--u) * 17); color: var(--d-cyan); }
+#menu .tt-design .d-fit { margin: 0; padding: 0; list-style: none; display: grid; gap: calc(var(--u) * 12); }
+#menu .tt-design .d-fit li { display: grid; grid-template-columns: calc(var(--u) * 8) calc(var(--u) * 130) minmax(0, 1fr) auto; align-items: start; gap: 0 calc(var(--u) * 12); font: 600 max(var(--d-min), calc(var(--u) * 19)) / 1.3 var(--d-body); color: #a9b6cc; }
+#menu .tt-design .d-fit li::before { content: ''; height: calc(var(--u) * 19); margin-top: calc(var(--u) * 3); background: rgba(0, 209, 255, 0.45); }
+#menu .tt-design .d-fit b { padding-top: calc(var(--u) * 3); font: 700 max(var(--d-min), calc(var(--u) * 19)) / 1 var(--d-cond); letter-spacing: 0.05em; text-transform: uppercase; color: var(--d-text); }
+#menu .tt-design .d-fit [data-level='info']::before { background: var(--d-cyan); }
+#menu .tt-design .d-fit [data-level='warn']::before { background: var(--d-amber); }
+#menu .tt-design .d-fit [data-level='problem']::before { background: #ff6b57; }
+#menu .tt-design .d-fit :is([data-level='warn'], [data-level='problem']) { color: var(--d-text); }
+#menu .tt-design .d-fit .d-chip { align-self: center; }
+
+/* Match Setup's own places. */
+#menu .tt-design .s-maps { margin-top: calc(var(--u) * 19); }
+#menu .tt-design .s-teams { position: relative; top: calc(var(--d-low) * 0.48); margin: calc(var(--u) * 20) 0 0; } #menu .tt-design .s-teams::after { margin-top: calc(var(--d-low) * -0.36); } #menu .tt-design .s-teams small { top: 0; margin-top: calc(var(--d-low) * -1.2); }
+#menu .tt-design .s-more { margin: calc(var(--u) * 26) 0 calc(var(--u) * 12); }
+#menu .tt-design .s-back { margin-top: calc(var(--u) * 7); }
+#menu .tt-design .setup-pane > :last-child { margin-bottom: calc(var(--u) * 20); }
+#menu .tt-design .pane-match > .d-note:last-child { margin-top: calc(var(--u) * 26); }
+#menu .tt-design .s-more + .d-pair { margin-top: 0; }
+#menu .tt-design .s-more + .d-chips.many { margin-top: 0; }
+#menu .tt-design .pane-match .p-teams { margin-top: calc(var(--u) * 15); }
+#menu .tt-design .r-yours { margin-top: calc(var(--u) * 17.5); } #menu .tt-design .r-even { margin-top: calc(var(--u) * 10.5); }
+#menu .tt-design .p-teams .d-label { padding-bottom: calc(var(--d-lift) - var(--d-low) * 1.12); } #menu .tt-design .r-yours .d-label { padding: calc(var(--d-low) * 0.87) 0 calc(var(--u) * 0.8); }
+#menu .tt-design .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--u) * 10.5); padding-top: calc(var(--u) * 5.5); } #menu .tt-design .stack.tight { gap: calc(var(--u) * 6.4); padding-top: calc(var(--u) * 3); }
+#menu .tt-design .pane-bots > .stack:first-child { padding-top: calc(var(--u) * 6.32); }
+#menu .tt-design .pane-bots > .stack:first-child > .d-row:last-child > .d-chips > .d-chip { padding-top: calc(var(--d-low) * 1.7); }
+#menu .tt-design .pane-bots .d-sec { margin-top: calc(var(--u) * 25.3); } #menu .tt-design .s-roster::after { margin-top: calc(var(--d-low) * -1); } #menu .tt-design .s-roster small { top: 0; margin-top: calc(var(--d-low) * -0.4); }
+#menu .tt-design .pane-bots .d-teams { margin-top: calc(var(--u) * 12); } #menu .tt-design .pane-bots .d-note { margin-top: calc(var(--u) * 13.9); }
+#menu .tt-design .pane-bots .s-more + :is(.d-checks, .stack) { margin-top: 0; padding-top: 0; }
+#menu .tt-design .pane-rules > .stack:first-child { padding-top: calc(var(--u) * 4.05); }
+#menu .tt-design .pane-rules .d-row > .d-chips { top: calc(var(--d-low) * -0.48); }
+#menu .tt-design .pane-rules .d-step { top: calc(var(--d-low) * -0.73); margin-block: calc(var(--d-low) * 0.625 - var(--d-hair)); height: max(var(--d-hit), calc(var(--u) * 45 + var(--d-hair) * 2)); }
+#menu .tt-design .pane-rules .s-more { margin-top: calc(var(--u) * 20); }
+#menu .tt-design .pane-presets .s-current { margin-top: calc(var(--u) * 21); } #menu .tt-design .pane-presets .d-sec::after { margin-top: calc(var(--d-low) * -1.27); }
+#menu .tt-design .pane-presets .d-name { margin-top: calc(var(--u) * 12.85); }
+#menu .tt-design .pane-presets .d-name + .d-note { margin-top: calc(var(--u) * 12.7); }
+#menu .tt-design .pane-presets .d-go { margin-top: calc(var(--u) * 17); }
+#menu .tt-design .pane-presets .d-go + * + .d-sec { margin-top: calc(var(--u) * 31.3); }
+#menu .tt-design .s-naming { margin-top: calc(var(--u) * 12); }
+#menu .tt-design .d-sec + .d-saves { margin-top: calc(var(--u) * 15); }
+#menu .tt-design .s-playlist { margin-top: calc(var(--u) * 14); }
+
+/* The page's main button once more, at the window's lower edge: on the compact page only, while the real one is out of view. */
+#menu .tt-design .d-low { display: none; }
+
+/* ---- The compact layout: under 680 px wide the page is one column that scrolls as a whole, in plain pixels. No lettering under 12 px. */
+@media (max-width: 679.98px) {
+  #menu .tt-design { --u: 0.64px; --d-low: 0px; --d-line: 1; --d-hair: 0px; --d-min: 12px; overflow: hidden auto; scroll-padding-bottom: 72px; }
+  #menu .tt-design .d-page::before { background: radial-gradient(circle at 50% 50%, rgba(230, 240, 255, 0.08) 1px, transparent 1px) 0 0 / 6px 6px; }
+  #menu .tt-design .d-page { grid-template: 45px auto 42px / minmax(0, 1fr); position: relative; min-height: 100%; }
+  #menu .tt-design .d-inner { width: 100%; }
+  #menu .tt-design .d-head .d-inner { height: 44px; padding: 0 14.2px 0 14px; }
+  #menu .tt-design .d-cols { display: block; padding: 0 12px 20px; }
+  #menu .tt-design .d-left { display: block; padding: 18px 0 0; }
+  #menu .tt-design .d-kicker { --d-bar: 4px; padding-top: 1px; margin-bottom: -1px; gap: 7px; font-size: 13.4px; }
+  #menu .tt-design .d-kicker::before { width: 20px; height: 10.6px; margin-top: -2px; }
+  #menu .tt-design .d-titlerow { height: 51.5px; position: relative; }
+  #menu .tt-design .d-title { margin-top: 6px; font-size: 34.2px; letter-spacing: 0; }
+  #menu .tt-design .d-char { --d-cut: 14px; position: absolute; right: 0; top: -11.6px; margin: 0; width: 104.4px; height: 47px; }
+  #menu .tt-design .d-char img { left: 0.4px; top: 0.5px; width: 43px; height: 43px; }
+  #menu .tt-design .d-char span { left: 48.7px; right: 4px; top: 8.5px; }
+  #menu .tt-design .d-char small { font-size: 12px; letter-spacing: 0; }
+  #menu .tt-design .d-char b { margin-top: 1.4px; font-size: 13.6px; letter-spacing: 0.02em; }
+  #menu .tt-design .d-char svg { display: none; }
+  #menu .tt-design .d-map { --d-top: 3px; --d-cut: 14px; height: 148px; }
+  #menu .tt-design .d-map h3 { left: 12px; bottom: 35px; }
+  #menu .tt-design .d-map .d-size { right: 11.6px; bottom: 36px; }
+  #menu .tt-design .d-map .d-facts { bottom: 13px; font-size: 15.2px; }
+  #menu .tt-design .d-facts { left: 12px; gap: 9.2px; }
+  #menu .tt-design .d-map .d-by { right: 12px; bottom: 13px; font-size: 15.5px; letter-spacing: -0.013em; }
+  #menu .tt-design .d-sec::after { margin-bottom: 2px; }
+  #menu .tt-design .s-maps { margin-top: 13.5px; }
+  /* (Three rows of maps: the others scroll in their place, and at the list's end the page scrolls on.) */
+  #menu .tt-design .d-grid { margin-top: 4.05px; max-height: calc(58.4px * 3 + 5.15px * 2 + 8px); gap: 5.15px 5px; }
+  #menu .tt-design .d-card { --d-last: 1px; height: 58.4px; }
+  #menu .tt-design .d-card b { left: 7px; right: 4px; bottom: 7.2px; font-size: 12.8px; letter-spacing: 0.018em; }
+  #menu .tt-design .d-panel { --d-cut: 14px; margin: 17px 0 0; }
+  /* (The next map is on its way and one line stands there: the page stays as long as it was, More's panel included.) */
+  #menu .tt-design .d-panel.d-wait { min-height: var(--d-was); margin-bottom: var(--d-besides); }
+  /* (What the picture leaves out, in a panel of its own under the setup: one line until it is opened.) */
+  #menu .tt-design .d-under { margin-top: 12px; padding: 0 11px; }
+  #menu .tt-design .d-under > .d-fold { margin: 0; }
+  #menu .tt-design .d-under > .d-fold[open] { padding-bottom: 14px; }
+  #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
+  #menu .tt-design .d-tabs { height: 45px; } #menu .tt-design .d-tab.on::after { height: 3px; }
+  #menu .tt-design .d-tab { font-size: 12.9px; letter-spacing: 0.033em; padding-bottom: 2.5px; }
+  #menu .tt-design .d-body { overflow: visible; padding: 9px 11px 0; }
+  #menu .tt-design .d-foot { margin: 0 11px 13px; padding-top: 7.9px; }
+  #menu .tt-design .d-mode { height: 47px; padding: 0 11px 0 13.5px; }
+  #menu .tt-design .d-mode b { margin: -0.8px 0 0 7.1px; font-size: 18.4px; }
+  #menu .tt-design .d-mode span { margin-top: -0.4px; gap: 7px; font-size: 12px; letter-spacing: 0.015em; }
+  #menu .tt-design .d-pair { gap: 8px; margin-top: 15.75px; }
+  #menu .tt-design .d-pair .d-row { display: block; min-height: 0; }
+  #menu .tt-design .d-pair .d-label { display: block; padding: 0 0 6.2px; }
+  #menu .tt-design .d-row { min-height: 45px; }
+  #menu .tt-design .d-pair .d-step { width: 100%; }
+  #menu .tt-design .d-step { width: 130px; height: 48px; font-size: 15.4px; }
+  #menu .tt-design .d-step b { padding-top: 0.6px; }
+  #menu .tt-design .d-step button { width: 46px; }
+  #menu .tt-design .d-step button::before { width: 11px; height: 11px; }
+  #menu .tt-design .pane-rules .d-step { height: 45px; }
+  html.touch #menu .tt-design .d-pair [role='note'][data-tip]::after { top: -21px; }
+  #menu .tt-design .s-teams { margin-top: 14.6px; }
+  #menu .tt-design .pane-match .p-teams { margin-top: 10.7px; }
+  #menu .tt-design .d-chips { gap: 3px; }
+  #menu .tt-design .d-chips.six { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; margin-top: 8.2px; }
+  /* (Under six sizes: the last three, one row; the smaller ones are on the steppers. Never without the one chosen or the map's own.) */
+  #menu .tt-design .six:not(:has(> :nth-child(6), > :is(.on, .pick):nth-last-child(n + 4))) > .d-chip:nth-last-child(n + 4) { display: none; }
+  #menu .tt-design .d-chip { min-width: 44px; height: 45px; padding: 0 7.9px; font-size: 12.95px; letter-spacing: 0.012em; }
+  #menu .tt-design .d-chips.six .d-chip { padding: 0; }
+  #menu .tt-design .r-yours { margin-top: 11px; } #menu .tt-design .r-even { margin-top: 6px; } #menu .tt-design .r-even .d-label { padding-top: 3px; }
+  #menu .tt-design .pane-match > :last-child { margin-bottom: 3.2px; }
+  #menu .tt-design .d-foot-row { gap: 3px; }
+  #menu .tt-design .d-foot-row .d-chip { height: 45px; padding: 0 6.8px; }
+  #menu .tt-design .d-tick { gap: 6px; height: 45px; margin-right: 0.9px; font-size: 12.9px; letter-spacing: 0.012em; }
+  #menu .tt-design .d-tick::before { width: 18px; height: 18px; margin-top: -1.5px; }
+  #menu .tt-design .d-start { margin-top: 8px; height: 54px; padding: 0 11px 0 15px; }
+  #menu .tt-design .d-start::before { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 13.5px), calc(100% - 14.5px) 100%, 0 100%); }
+  #menu .tt-design .d-start > i { width: 13.8px; height: 17.2px; margin-top: -2.4px; }
+  #menu .tt-design .d-start b { margin: 0 0 2px 6px; font-size: 21.1px; letter-spacing: 0.003em; }
+  #menu .tt-design .d-start span i { margin: 0 7.7px 0 7.3px; }
+  #menu .tt-design .d-start span { margin: 0 0 1.2px auto; font-size: 12px; letter-spacing: 0.02em; }
+  #menu .tt-design .d-start svg { display: none; }
+  #menu .tt-design .d-low { display: block; position: sticky; bottom: 0; z-index: 3; height: 0; }
+  #menu .tt-design .d-bar:not([hidden]) { position: absolute; left: 0; right: 0; bottom: 0; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); background: var(--d-navy); border-top: 1px solid rgb(39 43 56 / var(--d-line)); }
+  #menu .tt-design .d-bar .d-start { margin: 0; height: 46px; }
+  #menu .tt-design .d-footer .d-inner { height: 41px; padding: 0 14px; }
+  #menu .tt-design .d-footer .d-place { gap: 16px; margin-top: -1px; font-size: 12px; letter-spacing: 0.005em; }
+  #menu .tt-design .d-place svg { width: 10px; height: 10px; }
+  #menu .tt-design .d-keys { display: none; }
+}
+
+/* ---- Narrower than the smallest phone (a phone set to show everything larger): what has no room side by side stands one above the other. */
+@media (max-width: 319.98px) {
+  #menu .tt-design .d-char { width: 66px; }
+  #menu .tt-design .d-char img { display: none; }
+  #menu .tt-design .d-char span { left: 8px; }
+  #menu .tt-design .d-map { height: 166px; }
+  #menu .tt-design .d-map h3 { bottom: 53px; } #menu .tt-design .d-map .d-size { bottom: 54px; }
+  #menu .tt-design .d-map .d-facts { bottom: 31px; }
+  #menu .tt-design .d-map .d-by { left: 12px; right: auto; max-width: calc(100% - 24px); }
+  #menu .tt-design .d-pair { grid-template-columns: minmax(0, 1fr); row-gap: 19px; }
+  html.touch #menu .tt-design .d-pair [role='note'][data-tip]::after { top: -19px; }
+  #menu .tt-design .d-mode b { font-size: 16px; }
+}
+
+/* What the pictures don't show: touch screens wider than a phone held upright, narrow windows, a phone on its side. */
+
+/* ---- A touch screen (html.touch, as the game marks it): no letter under 12 px, nothing to press under 44 px high. */
+html.touch #menu .tt-design { --d-min: 12px; --d-hit: 44px; }
+html.touch #menu .tt-design :is(.d-back, .d-who, .d-tick) { min-height: 44px; }
+html.touch #menu .tt-design .d-mark { position: relative; }
+html.touch #menu .tt-design .d-mark::after { content: ''; position: absolute; inset: -6px; }
+html.touch #menu .tt-design .d-step { min-width: 132px; }
+/* (What a finger finds around something small is more than what it looks like: a name that says what it stands for, a link; the two signs over the maps and the search have it above them, as the tiles begin right below.) */
+html.touch #menu .tt-design [role='note'][data-tip] { position: relative; }
+html.touch #menu .tt-design [role='note'][data-tip]::after { content: ''; position: absolute; inset: -13px 0; }
+html.touch #menu .tt-design .d-sec [role='note'][data-tip]::after { top: -20px; }
+html.touch #menu .tt-design .d-step input { align-self: stretch; }
+html.touch #menu .tt-design .d-link { position: relative; }
+html.touch #menu .tt-design .d-link::before { content: ''; position: absolute; inset: 0 -8px; }
+html.touch #menu .tt-design .d-find .d-icon { margin: -21px 0 -7px; padding-top: 14px; }
+html.touch #menu .tt-design .d-search { margin: -21px 0 -7px; border: solid transparent; border-width: 15px 0 2px; background-clip: padding-box; }
+html.touch #menu .tt-design .d-search:focus-visible, :root[data-input='pad'].touch #menu .tt-design .d-search:focus { outline-color: transparent; box-shadow: inset 0 0 0 2px var(--d-cyan); } /* (the ring on what is drawn) */
+html.touch #menu .tt-design input { -webkit-user-select: text; user-select: text; }
+html.touch #menu .tt-design .d-chip { min-width: 44px; }
+html.touch #menu .tt-design .d-keys { display: none; }
+html.touch #menu .tt-design .d-edit > .d-row + .d-row { margin-top: 5px; }
+@media (min-width: 900px) and (max-width: 1229.98px) { html.touch #menu .tt-design .d-char small { letter-spacing: 0.04em; } } /* (12 px here: clear of the arrow) */
+
+/* ---- A narrow panel (a phone, two narrow columns): the colour's wheel is smaller, and its steppers go under it when there is no room beside it. */
+@media (max-width: 899.98px) {
+  #menu .tt-design .cp-main { flex-wrap: wrap; justify-content: center; gap: 12px; }
+  #menu .tt-design .colour-pick .cp-wheel { width: 116px; height: 116px; margin: 0; }
+  #menu .tt-design .cp-side { flex: 1 1 170px; }
+  #menu .tt-design .cp-row :is(.d-step, .cp-hex) { flex: 0 1 132px; min-width: 0; width: auto; }
+  #menu .tt-design .colour-pick .cap-note { grid-column-end: -1; } #menu .tt-design .colour-pick .cap-note + .cp-done { grid-row: 4; }
+}
+
+/* ---- Two narrow columns (an upright tablet): six sizes in two rows. */
+@media (min-width: 680px) and (max-width: 899.98px) {
+  #menu .tt-design .d-chips.six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #menu .tt-design .d-card b { letter-spacing: 0; }
+  #menu .tt-design .d-start svg { display: none; }
+  /* Title and character card, the map's facts and its creator: side by side in half the room. */
+  #menu .tt-design .d-titlerow { height: 62px; }
+  #menu .tt-design .d-title { font-size: min(34px, 4.5vw); }
+  #menu .tt-design .d-char { width: 113px; height: 47px; margin-top: -8px; }
+  #menu .tt-design .d-char img { left: 2px; top: 0.5px; width: 43px; height: 43px; }
+  #menu .tt-design .d-char span { left: 50px; right: 4px; top: 8.5px; }
+  #menu .tt-design .d-char small { font-size: 12px; letter-spacing: 0; }
+  #menu .tt-design .d-char b { margin-top: 1.4px; font-size: 13.6px; }
+  #menu .tt-design .d-char svg { display: none; }
+  #menu .tt-design .d-facts { gap: 4px; }
+  #menu .tt-design .d-map :is(.d-facts, .d-by) { font-size: 12.2px; }
+  #menu .tt-design .d-card b { left: 7px; right: 3px; font-size: 12.2px; }
+  #menu .tt-design .d-mode b { font-size: 19px; } #menu .tt-design .d-mode span { white-space: nowrap; }
+  #menu .tt-design .d-chip { padding: 0 9px; } #menu .tt-design .d-chips { gap: 4px; }
+}
+
+/* ---- Low and wide (a phone on its side): the compact sizes in two columns. Each scrolls by itself, Start Match stays in view. */
+@media (min-width: 680px) and (max-height: 559.98px) {
+  #menu .tt-design { --d-low: 0px; --d-line: 1; --d-hair: 0px; }
+  #menu .tt-design .d-page { grid-template: 45px minmax(0, 1fr) / minmax(0, 1fr); }
+  #menu .tt-design .d-footer { display: none; }
+  #menu .tt-design .d-inner { width: 100%; }
+  #menu .tt-design .d-head .d-inner { height: 44px; padding: 0 max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); }
+  #menu .tt-design .d-cols { column-gap: 12px; padding: 0 max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); }
+  #menu .tt-design .d-cols { grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); }
+  #menu .tt-design .d-cols .d-left { display: block; overflow-y: auto; scrollbar-width: none; padding: 12px 0; }
+  #menu .tt-design .d-kicker { --d-bar: 4px; gap: 7px; font-size: 13.4px; }
+  #menu .tt-design .d-kicker::before { width: 20px; height: 11px; margin-top: 0; }
+  #menu .tt-design .d-titlerow { height: 46px; position: relative; }
+  #menu .tt-design .d-title { margin-top: 5px; font-size: 30px; }
+  #menu .tt-design .d-char { --d-cut: 14px; position: absolute; right: 0; top: -14px; margin: 0; width: 113px; height: 47px; }
+  #menu .tt-design .d-char img { left: 2px; top: 0.5px; width: 43px; height: 43px; }
+  #menu .tt-design .d-char span { left: 50px; right: 4px; top: 8.5px; }
+  #menu .tt-design .d-char small { font-size: 12px; letter-spacing: 0; }
+  #menu .tt-design .d-char b { margin-top: 1.4px; font-size: 13.6px; letter-spacing: 0.02em; }
+  #menu .tt-design .d-char svg { display: none; }
+  #menu .tt-design .d-map { --d-top: 3px; --d-cut: 14px; container: d-map / inline-size; height: 132px; }
+  #menu .tt-design .d-map h3 { left: 12px; bottom: 33px; }
+  #menu .tt-design .d-map .d-size { right: 12px; bottom: 34px; }
+  #menu .tt-design .d-map :is(.d-facts, .d-by) { bottom: 12px; font-size: 14px; }
+  #menu .tt-design .d-facts { left: 12px; gap: 7px; }
+  #menu .tt-design .d-map .d-by { right: 12px; bottom: 12px; }
+  @container d-map (max-width: 330px) { #menu .tt-design .d-map :is(.d-facts, .d-by) { font-size: 13px; } #menu .tt-design .d-facts { gap: 5px; } } /* (both still on one line) */
+  #menu .tt-design .s-maps { margin-top: 13px; }
+  #menu .tt-design .d-grid { margin-top: 8px; gap: 5.5px 5px; overflow: visible; }
+  #menu .tt-design .d-card { --d-last: 1px; height: 56px; }
+  #menu .tt-design .d-card b { left: 7px; right: 4px; bottom: 6px; font-size: 12px; letter-spacing: 0.04em; }
+  #menu .tt-design .d-panel { margin: 12px 0; }
+  #menu .tt-design .d-tabs { height: 45px; }
+  #menu .tt-design .d-tab { font-size: 13px; letter-spacing: 0.05em; }
+  #menu .tt-design .d-body { padding: 9px 12px 8px; }
+  #menu .tt-design .d-mode { height: 45px; padding: 0 12px 0 15px; }
+  #menu .tt-design .d-mode b { margin: 1px 0 0 9px; font-size: 19px; }
+  #menu .tt-design .d-mode span { margin-top: 1px; gap: 6px; font-size: 12px; letter-spacing: 0.03em; }
+  #menu .tt-design .d-pair { margin-top: 11px; }
+  #menu .tt-design .d-row { min-height: 45px; }
+  #menu .tt-design :is(.d-step, .pane-rules .d-step) { height: 45px; } #menu .tt-design .d-step { width: 132px; font-size: 15.4px; }
+  #menu .tt-design .d-step button { width: 44px; }
+  #menu .tt-design .d-step button::before { width: 11px; height: 11px; }
+  #menu .tt-design .s-teams { margin-top: 14px; } #menu .tt-design .pane-match .p-teams { margin-top: 10px; }
+  #menu .tt-design .d-chips { gap: 4px; } #menu .tt-design .d-chips.six { margin-top: 9px; gap: 4px; }
+  #menu .tt-design .d-chip { height: 45px; padding: 0 11px 2px; font-size: 13px; letter-spacing: 0.012em; }
+  #menu .tt-design .d-chips.six .d-chip { padding: 0 0 2px; }
+  #menu .tt-design .r-yours { margin-top: 10px; } #menu .tt-design .r-even { margin-top: 5px; }
+  #menu .tt-design .stack, #menu .tt-design .stack.tight { gap: 5px; padding-top: 0; }
+  #menu .tt-design .d-filters-window .d-checks { grid-template-columns: repeat(auto-fill, minmax(max(160px, calc(var(--u) * 230)), 1fr)); } /* (the longest mode's name whole) */
+  /* The foot in one line: where, watching, start (what it has to say, over them). What the button names besides stands on the map's picture beside it. */
+  #menu .tt-design .d-foot { container: d-foot / inline-size; margin: 0 12px 11px; padding-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  #menu .tt-design .d-foot .d-say { order: -1; flex: 1 0 100%; margin: 0; }
+  #menu .tt-design .d-foot-row { flex: none; gap: 4px; }
+  #menu .tt-design .d-foot-row .d-chip { height: 46px; padding: 0 9px 2px; }
+  #menu .tt-design .d-tick { margin-left: 6px; padding-bottom: 2px; gap: 7px; font-size: 12.9px; letter-spacing: 0.012em; }
+  #menu .tt-design .d-tick::before { width: 18px; height: 18px; margin-bottom: -2px; }
+  #menu .tt-design .d-start { flex: 1 0 auto; width: auto; margin: 0; height: 46px; padding: 0 10px 0 13px; }
+  #menu .tt-design .d-foot .d-start :is(span, svg) { display: none; }
+  #menu .tt-design .d-start > i { width: 12px; height: 14px; }
+  #menu .tt-design .d-start b { margin-left: 8px; font-size: 19px; white-space: nowrap; }
+  /* (By the foot's own width, as a notch takes from it: on a smaller phone the parts stand closer, on the smallest HOST ONLINE has two lines. Were there still no room, START MATCH would get a line to itself: its letters never run past it.) */
+  @container d-foot (max-width: 384px) {
+    #menu .tt-design .d-foot-row .d-chip { padding: 0 7px 2px; }
+    #menu .tt-design .d-tick { margin-left: 3px; gap: 6px; }
+    #menu .tt-design .d-start { margin-left: -3px; padding: 0 8px 0 10px; }
+    #menu .tt-design .d-start b { margin-left: 7px; font-size: 18px; }
+  }
+  @container d-foot (max-width: 350px) { #menu .tt-design .d-foot-row .d-chip { width: min-content; line-height: 1.08; white-space: normal; } }
+}
+@media (min-width: 680px) and (max-width: 899.98px) and (max-height: 559.98px) { #menu .tt-design .d-chips.six { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
+/* ---- Two settings side by side: a finger's − and + need 44 px each, so a pair needs up to 560 px (the longest: Reinforcements and Sector time). In a narrower panel each stepper stands under its name. By the panel's own width: a notch takes from it. */
+@media (min-width: 680px) { html.touch #menu .tt-design .d-body { container: d-body / inline-size; } }
+@media (min-width: 680px) and (max-width: 899.98px), (min-width: 680px) and (max-height: 559.98px) { #menu .tt-design .d-body { container: d-body / inline-size; } }
+@container d-body (max-width: 560px) {
+  #menu .tt-design .d-pair { gap: 10px; }
+  #menu .tt-design .d-pair .d-row { display: block; min-height: 0; }
+  #menu .tt-design .d-pair .d-label { display: block; padding: 0 0 7px; }
+  /* (A name says more when pressed: it and what stands right above it both keep 40 px.) */
+  html.touch #menu .tt-design :is(.d-mode, .d-pair) + .d-pair { margin-top: 17px; }
+  html.touch #menu .tt-design .d-pair [role='note'][data-tip]::after { top: -20.5px; }
+  #menu .tt-design .d-pair .d-step { width: 100%; }
+}
+
+/* ---- Low, a phone on its side: a team's colour, open, is the wheel, beside it the steppers two a row (their names in them) over the quick colours, under them Done and the warning; so it shows whole over Start Match. */
+@media (min-width: 560px) and (max-height: 559.98px) {
+  #menu .tt-design .colour-pick { grid-template-columns: 104px minmax(0, 1fr); gap: 4px 12px; margin: 4px 0; padding: 6px 8px; }
+  #menu .tt-design .cp-main { display: contents; }
+  #menu .tt-design .colour-pick .cp-wheel { grid-area: 1 / 1 / 3; width: 104px; height: 104px; margin: 0; }
+  #menu .tt-design .cp-side { grid-area: 1 / 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 6px; }
+  #menu .tt-design .cp-row { position: relative; display: block; }
+  #menu .tt-design .cp-label { position: absolute; z-index: 1; left: 0; right: 0; top: 5px; text-align: center; color: var(--d-quiet); pointer-events: none; }
+  #menu .tt-design .cp-row :is(.d-step, .cp-hex) { width: 100%; min-width: 0; height: 44px; }
+  html.touch #menu .tt-design .cp-row .d-step { min-width: 0; }
+  #menu .tt-design .cp-row .d-step button { width: 40px; }
+  #menu .tt-design .cp-row .d-step b { padding-top: 15px; }
+  #menu .tt-design .cp-row .cp-hex { padding-top: 14px; }
+  #menu .tt-design .colour-pick .swatch-grid { grid-area: 2 / 2; gap: 4px; }
+  #menu .tt-design .colour-pick .cap-note { grid-area: 3 / 2; flex-wrap: nowrap; padding-block: 0; }
+  #menu .tt-design .colour-pick :is(.cp-done, .cap-note + .cp-done) { grid-area: 3 / 1; min-width: 0; width: 100%; }
+  #menu .tt-design .colour-pick :is(.team-nudge, .cp-done) { height: 44px; padding: 0 12px; }
+}
+/* (Two columns: it may have all of the panel's middle, the room kept free at its ends too.) */
+@media (min-width: 680px) and (max-height: 559.98px) { #menu .tt-design .colour-pick { scroll-margin: calc(var(--u) * -14) 0 calc(var(--u) * -34); } }
+
+/* ---- A phone, held upright or on its side: its header, the chosen tile and the signs, as the phone's pictures have them. */
+@media (max-width: 679.98px), (min-width: 680px) and (max-height: 559.98px) {
+  #menu .tt-design .d-head { background: #07111d; border-bottom-color: #1e2a3a; }
+  #menu .tt-design .d-mark { width: 32px; height: 32px; margin-top: 0; }
+  #menu .tt-design .d-sep { height: 44px; margin: 0 14px 0 12px; }
+  #menu .tt-design .d-back { padding-top: 3px; gap: 10.2px; font-size: 15.2px; letter-spacing: 0.057em; }
+  #menu .tt-design .d-back svg { translate: -0.3px -0.5px; width: 12px; height: 11px; margin-top: -3px; }
+  #menu .tt-design .d-who { gap: 7.7px; }
+  #menu .tt-design .d-who .d-pic { width: 32px; height: 32px; clip-path: polygon(0 0, 100% 0, 100% 20px, 20px 100%, 0 100%); }
+  #menu .tt-design .d-who .d-pic img { translate: 0.5px -0.5px; }
+  #menu .tt-design .d-who b { margin: 1px -0.035em 0 0; font-size: 12.9px; letter-spacing: 0.035em; }
+  #menu .tt-design .d-who small { position: relative; top: 1px; margin-top: 1px; font-size: 12px; letter-spacing: -0.04em; }
+  #menu .tt-design .d-tag { left: 7px; top: 9px; height: 21px; padding: 0 8px; gap: 7px; font-size: 12px; letter-spacing: 0.02em; }
+  #menu .tt-design .d-tag svg { width: 7.7px; height: 9.5px; margin: 0 0.65px; }
+  #menu .tt-design .d-kicker { top: 0; line-height: 1; letter-spacing: 0.108em; }
+  #menu .tt-design .d-map h3 { font-size: 28.2px; letter-spacing: -0.012em; }
+  #menu .tt-design .d-map > .d-shot { object-position: 50% calc(50% + 0.5px); }
+  #menu .tt-design .d-map .d-size { font-size: 22.75px; letter-spacing: 0.011em; }
+  #menu .tt-design .d-row > .d-label { font-size: 15.25px; }
+  #menu .tt-design .d-sec { gap: 7px; font-size: 13.2px; letter-spacing: 0.102em; }
+  #menu .tt-design .d-sec small { position: relative; top: -1.5px; margin-right: 0; font-size: 12px; letter-spacing: 0.08em; }
+  #menu .tt-design .s-maps small { top: 0; }
+  #menu .tt-design .d-card.on::before { box-shadow: inset 0 0 0 4px var(--d-cyan); }
+  #menu .tt-design .d-card.on::after { width: 22.6px; height: 16px; clip-path: polygon(0 0, 100% 0, 100% 100%, 44% 100%); }
+  #menu .tt-design .d-card.on > i { right: 6.8px; top: 4.9px; width: 8.5px; height: 4px; }
+  #menu .tt-design .d-card.on .d-signs { right: 22px; }
+  #menu .tt-design .d-mode { box-shadow: inset 4px 0 0 var(--d-cyan), inset 0 0 0 1px rgb(60 75 95 / var(--d-line)); }
+  #menu .tt-design .d-mode > svg { translate: -0.5px -0.3px; width: 17.5px; height: 17.5px; margin: -0.6px -0.25px 0 -1.25px; }
+  #menu .tt-design .d-mode span svg { left: -0.5px; top: 1.5px; width: 9px; height: 8.4px; }
+}
+
+/* ---- The narrowest phones (320 px): facts and creator still on one line, the cards' names whole. */
+@media (max-width: 374.98px) { #menu .tt-design .d-facts { gap: 5px; } }
+@media (max-width: 359.98px) {
+  #menu .tt-design .d-map :is(.d-facts, .d-by) { font-size: 12.4px; }
+  #menu .tt-design .d-card b { font-size: 12px; letter-spacing: 0.02em; }
+}
