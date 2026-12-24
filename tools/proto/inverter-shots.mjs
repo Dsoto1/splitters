@@ -43,7 +43,7 @@ for (const job of E.IV_JOBS.split(',')) {
       if (n === 1) { for (const [k, at] of Object.entries(views)) { await put([eye(at)]); await shot(`${tag}-${k}`); }
         await put([{ x: x + 0.01, z: z - 0.4, tx: x, tz: z, up: 7 }]); await shot(`${tag}-top`);
         if (what === 'looks') { for (const ms of [140, 420, 900]) { await page.evaluate((ms) => (window.__inv.trial.still = ms), ms); await put([eye(views.near)]); await shot(`${tag}-cue${ms}`); } } }
-      else { await put([eye(views.near), eye(views.far), eye([-5, 1]), eye([7, 7])]); await shot(tag); }
+      else { await put([eye(views.near), eye(views.far), eye([-5, 1]), eye([7.3, 6.6])]); await shot(tag); }
     }
   } catch (e) { console.log(`  FAILED ${job}: ${e.message.slice(0, 500)}`); }
   await ctx.close(); console.log(`${job} ${Math.round((Date.now() - t0) / 1000)} s`);
