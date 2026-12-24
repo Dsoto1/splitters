@@ -570,8 +570,8 @@
   #menu .tt-design .d-map h3 { bottom: 53px; } #menu .tt-design .d-map .d-size { bottom: 54px; }
   #menu .tt-design .d-map .d-facts { bottom: 31px; }
   #menu .tt-design .d-map .d-by { left: 12px; right: auto; max-width: calc(100% - 24px); }
-  #menu .tt-design .d-pair { grid-template-columns: minmax(0, 1fr); }
-  html.touch #menu .tt-design .d-pair [role='note'][data-tip]::after { top: -8px; }
+  #menu .tt-design .d-pair { grid-template-columns: minmax(0, 1fr); row-gap: 19px; }
+  html.touch #menu .tt-design .d-pair [role='note'][data-tip]::after { top: -19px; }
   #menu .tt-design .d-mode b { font-size: 16px; }
 }
 
