@@ -3,7 +3,8 @@
 24 December 2026, Architecture session, for lane B's lead. Game pictures of the team's common copy
 (`docs/coordination/2026-12-24-stj-team/base.sh`); **nothing here is on the map.**
 
-DeVarne's two ways in have [their own page](DEVARNE.md), and so have [the outsides of the halls](HALLS.md) and [the grounds](GROUNDS.md).
+DeVarne's two ways in have [their own page](DEVARNE.md), and so have [the outsides of the halls](HALLS.md), [the grounds](GROUNDS.md) and
+[the places where walks and roads meet badly](JUNCTIONS.md).
 
 **All nine can go before the owner.** One of them had a real fault, two half-boarded windows on the rectory's street front;
 three steps mend it (`steps-front.json`). A second, smaller list gives the hall's tower proper windows in place of two low slots
