@@ -681,9 +681,13 @@ const PAD_TAKEOFF_REACH = PAD_RADIUS + 0.6;
 const PAD_FLIGHT_MAX_S = 6;
 /** Come down this close (m, and on its level) to a corner of its route still ahead: on from there; else it plans again. */
 const PAD_ROUTE_REACH = 3;
-/** Under the edge of the floor above on a ladder: this long down the rungs, then at most this long a push off them (ticks: 0.6 m, 0.4 m). */
+/** Under the edge of the floor above on a ladder: this long down the rungs, then at most this long a push off them (ticks). */
 const SLAB_DOWN = 12;
 const SLAB_PUSH = 8;
+/** From the push on held towards the ladder whatever it looks at, till it is up or this long (ticks): it hangs at the end of the rungs' reach. */
+const SLAB_HOLD = 120;
+/** How far a push off the rungs still carries a body once let go of (m). */
+const SLAB_DRIFT = 0.35;
 /** A ladder's ledge (NavWorld.ledges) counts as reached this near its middle (m). */
 const LEDGE_RADIUS = 0.2;
 /** A path corner counts as reached this close (m), or once passed and within PASS_RADIUS. */
@@ -1015,6 +1019,10 @@ export class BotBrain {
   pathSearches = 0;
   /** Getting out from under a floor's edge on a ladder since this tick (underSlab). */
   private slabAt: number | null = null;
+  /** The way to the ladder's wall then, the height of its top, and the last tick it pushed. */
+  private slabYaw = 0;
+  private slabTop = 0;
+  private slabPush = 0;
   /** How high it has got on a ladder's rungs, and since when (underSlab). */
   private rungY = 0;
   private rungTick = 0;
@@ -4150,7 +4158,8 @@ export class BotBrain {
     }
     const slab = this.underSlab(view);
     // (No keys into the wall while it pushes off: they outweigh the push.)
-    if (slab) [forward, right] = [slab === 'down' ? -1 : 0, 0];
+    if (slab === 'hold') [forward, right] = [Math.cos(angleDelta(this.yaw, this.slabYaw)), Math.sin(angleDelta(this.yaw, this.slabYaw))];
+    else if (slab) [forward, right] = [slab === 'down' ? -1 : 0, 0];
     if (slab === 'push') buttons |= BUTTON_JUMP;
     // A parkour link's own presses only (no shot, scope, stance or stray hop while it runs and jumps).
     if (pk) buttons = (buttons & ~(BUTTON_JUMP | BUTTON_CROUCH | BUTTON_PRONE | BUTTON_SPRINT | BUTTON_FIRE | BUTTON_ZOOM | BUTTON_ALT)) | pk.buttons;
@@ -7163,16 +7172,23 @@ export class BotBrain {
    * half a metre down, and a push off the rungs (jump held: it goes up as well as out, so not with the head at the
    * ceiling) until there is room to pass the edge.
    */
-  private underSlab(view: BotWorldView): 'down' | 'push' | null {
+  private underSlab(view: BotWorldView): 'down' | 'push' | 'hold' | null {
     const me = view.self;
     const c = this.path[this.pathIndex];
     const tall = PLAYER.height * (me.size ?? 1);
-    if (!me.climbing && !(this.slabAt !== null && me.grounded === false)) this.slabAt = null;
     if (this.slabAt !== null) {
       const t = view.tick - this.slabAt;
-      if (t < SLAB_DOWN) return 'down';
-      if (t < SLAB_DOWN + SLAB_PUSH && !view.physics.headroom({ ...me.pos, y: this.rungY + 0.4 }, tall, PLAYER.radius * (me.size ?? 1))) return 'push';
+      const k = PLAYER.radius * (me.size ?? 1);
+      if (me.climbing && t < SLAB_DOWN) return 'down';
+      // (Let go of, the push still carries it SLAB_DRIFT further out.)
+      const out = { x: me.pos.x - Math.sin(this.slabYaw) * SLAB_DRIFT, y: this.rungY + 0.4, z: me.pos.z - Math.cos(this.slabYaw) * SLAB_DRIFT };
+      if (t === SLAB_DOWN || (t > SLAB_DOWN && t < SLAB_DOWN + SLAB_PUSH && this.slabPush === view.tick - 1 && !view.physics.headroom(out, tall, k))) {
+        this.slabPush = view.tick;
+        return 'push';
+      }
+      if (t < SLAB_DOWN + SLAB_HOLD && me.grounded === false && me.pos.y > this.rungY - 2 && me.pos.y < this.slabTop) return 'hold';
       this.slabAt = null;
+      this.rungY = me.pos.y;
       this.rungTick = view.tick;
       return null;
     }
@@ -7182,12 +7198,11 @@ export class BotBrain {
       return null;
     }
     if (view.tick - this.rungTick < 20 || view.tick % 4) return null;
-    const d = horizontalDistance(me.pos, c);
-    if (d < 0.2 || d > 3) return null;
-    // (From just under its own head: measured from a standard body's, a large one's ceiling was out of reach and it hung there.)
-    const at = { x: me.pos.x + ((c.x - me.pos.x) / d) * 0.35, y: me.pos.y + tall - 0.4, z: me.pos.z + ((c.z - me.pos.z) / d) * 0.35 };
-    if (view.physics.raycastWorld(at, { x: 0, y: 1, z: 0 }, 0.8) === null) return null;
+    // (Its own body against something over it: held up by a teammate on the rungs above, a push would only throw it off.)
+    if (horizontalDistance(me.pos, c) > 3 || view.physics.headroom({ ...me.pos, y: me.pos.y + 0.15 }, tall, PLAYER.radius * (me.size ?? 1))) return null;
     this.slabAt = view.tick;
+    this.slabYaw = Math.atan2(c.x - me.pos.x, c.z - me.pos.z);
+    this.slabTop = c.y;
     return 'down';
   }
 
