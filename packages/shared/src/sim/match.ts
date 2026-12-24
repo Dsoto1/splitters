@@ -94,7 +94,7 @@ import { DROP_BESIDE, DROP_CLIMB, DROP_FALL_TICKS, DROP_LIE_SECONDS, DROP_REACH,
 import { bodyHeightOf, eyeHeightOf, stanceOf, BUTTON_USE_HOLD } from './movement.ts';
 import { eyePoint, eyeScaleOf, rollRaise, dodgeKindOf } from './moves.ts';
 import { HOLD_HEAL_SCALE, HOLD_HEAL_SLACK, HOLD_KINDS, isHoldHealTool, startHold, stepHold, type HoldCancel, type HoldUse } from './holdUse.ts';
-import { stepShoulder, thirdPersonAim, type RayQuery, type RoomQuery } from './thirdPerson.ts';
+import { stepShoulder, thirdPersonAim, thirdPersonCamera, type RayQuery, type RoomQuery } from './thirdPerson.ts';
 import { getProp } from '../content/props.ts';
 import { getEnvSpecies } from '../content/environment.ts';
 import { environmentShapes, type EnvWorldShape } from '../map/environment.ts';
@@ -4961,6 +4961,12 @@ export class Match {
       ({ yaw, pitch } = thirdPersonAim(this.worldRay, eye, yaw, pitch, bodies, c.shoulder, c.cameraRoom ? this.worldRoom : undefined));
     }
     return viewDirection(yaw + c.gun.ry, Math.max(-1.55, Math.min(1.55, pitch + c.gun.rp)));
+  }
+
+  /** Where the line through `c`'s crosshair starts: the eye, or on foot in third person the camera over their shoulder. */
+  private sightOf(c: Combatant): Vec3 {
+    const eye = this.eyeOf(c);
+    return c.thirdPerson && !c.mount ? thirdPersonCamera(this.worldRay, eye, c.yaw, c.pitch, c.shoulder, c.cameraRoom ? this.worldRoom : undefined).pos : eye;
   }
 
   /** Level geometry along a ray (third-person aim). */
@@ -10001,9 +10007,12 @@ export class Match {
     this.pendingEvents.push({ e: 'recap', s: victim.slot, k: k?.slot ?? -1, w: weapon, ...(k?.alive ? { hp: Math.max(1, Math.round(k.health)) } : {}), d });
   }
 
-  /** What `c` aims at: an enemy in their sights (its middle), else the world along their view within 150 m; null: nothing. */
+  /**
+   * What `c` aims at (a ping, a squad's order): an enemy in their sights (its middle), else the world along their view
+   * within 150 m; null: nothing. In third person what the crosshair is on, along its own line from the camera.
+   */
   private aimAt(c: Combatant): { at: Vec3; target: Combatant | null } | null {
-    const eye = this.eyeOf(c);
+    const eye = this.sightOf(c);
     const dir = viewDirection(c.yaw, c.pitch);
     const wall = this.physics.raycastWorld(eye, dir, 150) ?? 150;
     let target: Combatant | null = null;

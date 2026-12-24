@@ -1510,7 +1510,8 @@ Cross-input matchmaking may expose aim-assist policy.
 As built (2026-12-24): in third person aim assist works about the crosshair's own line, from the camera over either
 shoulder and nearer beside a wall, where the picture is drawn from (`sim/thirdPerson.ts`), with first person's cone,
 strengths and range. It never turns you toward someone your rounds can't reach from the eye, or someone a corner hides
-from the camera (`session.ts` `aimAssist`).
+from the camera (`session.ts` `aimAssist`). A ping, and an order to your squad, mark what the crosshair is on along the
+same line (`Match.aimAt`), also over low cover your rounds would meet.
 
 ---
 

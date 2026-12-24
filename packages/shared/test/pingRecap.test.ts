@@ -1,5 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { CORE_BOT_PROFILES, DEFAULT_DEATHMATCH_RULES, DEFAULT_RULES, PING, PING_KIND_BASE, PING_KINDS, initPhysics, pingKindOf, type GameEvent } from '../src/index.ts';
+import {
+  BUTTON_CAMERA_ROOM, BUTTON_SHOULDER_LEFT, BUTTON_THIRD_PERSON, CORE_BOT_PROFILES, DEFAULT_DEATHMATCH_RULES, DEFAULT_RULES, PING, PING_KIND_BASE, PING_KINDS, initPhysics, pingKindOf, thirdPersonCamera, viewDirection,
+  type GameEvent, type Vec3,
+} from '../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
@@ -12,8 +15,8 @@ const yard = () => {
   return makeMap(tiles, [[0, 0, 4], [30, 0, 4]]);
 };
 const hurt = (m: Match, victim: Combatant, by: Combatant | null, n: number, w: string, head = false) => (m as unknown as { damage: (v: Combatant, n: number, a: Combatant | null, w: string, h: boolean) => void }).damage(victim, n, by, w, head);
-const say = (m: Match, c: Combatant, seq: number, s: number, yaw = Math.PI / 2, pitch = -0.2) => {
-  m.queueInputs(c.slot, [{ seq, forward: 0, right: 0, yaw, pitch, buttons: 0, say: s }]);
+const say = (m: Match, c: Combatant, seq: number, s: number, yaw = Math.PI / 2, pitch = -0.2, buttons = 0) => {
+  m.queueInputs(c.slot, [{ seq, forward: 0, right: 0, yaw, pitch, buttons, say: s }]);
   return m.step();
 };
 
@@ -51,6 +54,50 @@ describe('ping wheel (sim/match.ts ping)', () => {
     expect(ev && ev.e === 'ping' && ev.t === foe.slot && ev.k === 'enemy').toBe(true);
     const noises = (match as unknown as { noises: { by: number; range: number }[] }).noises;
     expect(noises.some((n) => n.by === foe.slot && n.range >= 60)).toBe(true);
+  });
+});
+
+/** PING-THIRD-PERSON: the mark went along the eye's line, which in third person runs 0.6 m beside the crosshair's. */
+describe('ping in third person (sim/match.ts aimAt)', () => {
+  const RIGHT = BUTTON_THIRD_PERSON | BUTTON_CAMERA_ROOM;
+  const LEFT = RIGHT | BUTTON_SHOULDER_LEFT;
+  /** You in the middle of the yard's west end and an enemy ten metres east, `side` m to the right of your eye's line east; what your ping marks. */
+  function ping(buttons: number, side: number | null, yaw = Math.PI / 2, pitch = -0.05, kind = PING) {
+    const match = new Match(yard(), { ...DEFAULT_DEATHMATCH_RULES });
+    const me = match.addHuman('me')!;
+    const foe = side === null ? null : match.addHuman('foe')!;
+    for (let i = 0; i < 5; i++) match.step();
+    me.move = { pos: { x: 5, y: 0, z: 4 }, velY: 0, grounded: true };
+    if (foe) foe.move = { pos: { x: 15, y: 0, z: 4 - side! }, velY: 0, grounded: true };
+    say(match, me, 1, 0, yaw, pitch, buttons);
+    const eye = (match as unknown as { eyeOf(c: Combatant): Vec3 }).eyeOf(me);
+    const ev = say(match, me, 2, kind, yaw, pitch, buttons).find((e) => e.e === 'ping');
+    if (ev?.e !== 'ping') throw new Error('no ping');
+    const at: Vec3 = { x: ev.p[0], y: ev.p[1], z: ev.p[2] };
+    return { at, foe: foe !== null && ev.t === foe.slot, eye };
+  }
+  /** Where the crosshair's line meets the ground. */
+  function ground(from: Vec3, yaw: number, pitch: number): Vec3 {
+    const d = viewDirection(yaw, pitch);
+    const t = -from.y / d.y;
+    return { x: from.x + d.x * t, y: 0, z: from.z + d.z * t };
+  }
+
+  for (const [name, buttons, side] of [['over the right shoulder', RIGHT, 1], ['over the left shoulder', LEFT, -1], ['from an older page', BUTTON_THIRD_PERSON, 1], ['in first person, as before', 0, null]] as const)
+    it(`marks the spot the crosshair is on (${name})`, () => {
+      for (const yaw of [Math.PI / 2, 1.2]) {
+        const p = ping(buttons, null, yaw, -0.2, PING_KIND_BASE + PING_KINDS.indexOf('danger'));
+        const want = ground(side === null ? p.eye : thirdPersonCamera(() => null, p.eye, yaw, -0.2, side).pos, yaw, -0.2);
+        expect(Math.hypot(p.at.x - want.x, p.at.y - want.y, p.at.z - want.z)).toBeLessThan(0.02);
+      }
+    });
+
+  it('an enemy the crosshair is on is pinged as one, and nobody it is beside', () => {
+    // The crosshair's line: 0.6 m to the right of the eye's, or to the left.
+    expect([1, 0, -0.5].map((side) => ping(RIGHT, side).foe)).toEqual([true, true, false]);
+    expect([-1, 0, 0.5].map((side) => ping(LEFT, side).foe)).toEqual([true, true, false]);
+    // In first person as before.
+    expect([-1, -0.5, 0, 0.5, 1].map((side) => ping(0, side).foe)).toEqual([false, true, true, true, false]);
   });
 });
 
