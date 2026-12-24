@@ -94,7 +94,9 @@ Pryce, DeVarne; `CAPACITY.md`): all 1,888 ways are found, 0.18 m shorter in the 
 | Every way a bot takes from each start to each flag, hill, pickup and turret | 1,888 of 1,888 found. Against the map with the chapel alone: 0.18 m shorter in the mean; to the flags 0.06 m shorter, one of 84 more than 5 m shorter, none longer; flag to flag 257.73 m both ways, as today |
 | Places to get caught (`nav-audit`) | none |
 | MapMaker's map check | passes; its three notes are named under "Known" |
-| Every door and every way between the rooms, walked both ways | 38 of 38 right |
+| The outer doors, walked both ways | 38 of 38 right |
+| **Every opening, the arches inside too** (24 December, a stricter check) | 35 of 36 right at first: in the hall the drinks stood in the arch between lounge and café, and bots walked 31 m round. Mended, **36 of 36 right** |
+| Every lamp and every pickup: does it stand free? (24 December) | the hall's middle lamp and the explosive ammunition sat inside the new inner wall. Mended, all free |
 | Every square metre of the new floors: can one leave it? | yes, but for a few narrow squares beside beds, sofas and the front desk, which are too narrow for a bot and open to a player |
 | The lawn against the floor, round every building | 1 to 9 cm below the floor, at the church 5 to 23 cm: no gap under a wall, no step too high |
 | Pictures | 27 places, today beside the draft, by day; every one looked at |

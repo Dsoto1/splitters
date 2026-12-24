@@ -15,9 +15,9 @@ lists). Each building is a landing of its own, with pictures to the owner first.
 | **DeVarne** | **its three office floors and its cadets' floor, fully furnished:** thirteen offices, each with a purpose of its own, paintings in six halls; 14 steps, tried on a copy (`draft-devarne-rooms.json`, `CAPACITY.md`). The brick walk across its court (drafted, held); paired windows on the north end | the owner's look at the pictures; lane A's reading of the pieces |
 | **Wexcombe, clock tower, Coldbrook Gate** | windows on the blank east end (1 step, tried); a mended edge at the clock tower's landing; planting along the street | nothing that matters: the sunk mess hall is there already, with its piers, timber ceiling, long tables and fireplace |
 | **Brennock** | windows on both ends (2 steps, tried) | classrooms that differ: 23 near-identical rooms today |
-| **Aldergrove** | steps at the main door, flowers, something in the bare lobby | the long front's tall windows between buttresses, made from the chapel's new window once lane A has it |
+| **Aldergrove** | steps at the main door, flowers, something in the bare lobby | the long front's tall windows between buttresses: drafted on a copy (24 December), three rooms on the lawn's side of the upper floor made into a study, a common room and the officers' room, each behind one arched window |
 | **Lantern Hall** | the blind arch on the annex (1 step, tried), beds; its plaster is in | nothing |
-| **Gym and pool** | a banner on the end wall, planting | glass bands high on the long walls, a padded wainscot, a roof over the spectators' stair: changes to two pieces lane A keeps |
+| **Gym and pool** | a banner on the end wall, planting | glass bands high on the long walls, a padded wainscot, a roof over the spectators' stair: changes to two pieces lane A keeps. **And a fault to mend with them: the gym's curved roof is only drawn.** Lines cast straight down meet it nowhere in its six bays and end on the gym's floor, so shots, falling bodies and a bot's sight go through it; the chapel's and Lantern Hall's timber roofs have solids over them and hold |
 | **Grounds** | hedges and beds along the halls | the lamps, with the start hour |
 
 ## The rooms: three ways, and which I would take
@@ -50,10 +50,10 @@ Counted on the finished map, the lists one after the other on one copy, every pa
 
 | | Now | With the chapel | And the first buildings | And lighter cadet rooms | And Harlan Pryce | And DeVarne furnished | Limit |
 |---|---|---|---|---|---|---|---|
-| Solid blocks | 3,074 | 2,995 | **3,100** | 2,815 | 2,801 | **2,725** | 3,000 |
+| Solid blocks | 3,074 | 2,995 | **3,100** | 2,815 | 2,801 | **2,743** | 3,000 |
 | Props | 1,464 | 1,494 | 1,498 | 1,258 | 1,267 | **1,314** | 1,500 |
 | Kinds of prop | 120 | 120 | 118 | 119 | 117 | **118** | 120 |
-| Lights | 171 | 191 | 208 | 208 | 214 | **214** | 256 |
+| Lights | 171 | 191 | 209 | 209 | 215 | **215** | 256 |
 | Tiles | 265 | 255 | 255 | 255 | 250 | **250** | 1,500 |
 
 The first buildings need 105 blocks more than they free, so by themselves they go a hundred over the limit. The room comes from the
@@ -70,6 +70,6 @@ and 13 blocks "nobody can see" (seven of them can be seen). Both are gone.
    buildings need the room those bring.
 3. Harlan Pryce, with the windows on the blank ends of the other halls: drafted, its look approved. Ravelstone after it.
 4. DeVarne: its floors furnished in one change (drafted); its court stays held.
-5. Aldergrove's long front, with the chapel's window.
+5. Aldergrove's long front (drafted, 24 December).
 6. Brennock's classrooms.
 7. Gym and pool, Wexcombe, Lantern Hall, the grounds.

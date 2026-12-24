@@ -1,0 +1,10 @@
+{
+ "$comment": "NOT APPLIED: the capacity pieces on the coverage map (maps/test_coverage.json), in the same commit as the pieces. Runs with SEED=23 on the coverage map that has the barracks hall's new middle (steps-pryce-coverage.json).",
+ "steps": [
+  {"op": "options", "what": "A cadet bay's lighter rooms: a room's furniture as one piece, its walls in one with the floor", "find": {"piece": "setpiece.dorm_bay", "at": [-17, -51, 1]}, "options": {"roomDoors": "slim_room", "furniture": "set"}},
+  {"op": "options", "what": "An Admin Bay with a duty office, a meeting room and painted officers in its hall", "find": {"piece": "setpiece.admin_bay", "at": [-5, -19, 0]}, "options": {"hall": "plain", "pictures": "officers", "south": "duty", "north": "meeting"}},
+  {"op": "option", "what": "The Admin Entry Bay's north office as a waiting room", "find": {"piece": "setpiece.admin_entry_bay", "at": [-2, -47, 0]}, "name": "north", "value": "waiting"},
+  {"op": "options", "what": "A Classroom Bay with a science room and a map room", "find": {"piece": "setpiece.classroom_bay", "at": [-1, -51, 0]}, "options": {"south": "science", "north": "maps"}},
+  {"op": "place", "what": "A plant in its pot by the Admin Entry Bay's arch", "pick": "prop:kit.plant.potted", "x": -19, "z": -381.5, "facing": 0, "rowSelects": {"Variant": "aspidistra"}}
+ ]
+}

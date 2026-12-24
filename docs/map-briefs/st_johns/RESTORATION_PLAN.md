@@ -76,7 +76,7 @@ Every hall gives back at least what it adds: solid blocks (3,093 of 3,000), prop
 
 **Drafted fully furnished (2026-12-24), not applied: `draft-devarne-rooms.json`, 14 steps, one change** (`CAPACITY.md`). The rooms are
 choices of the hall bays now: thirteen offices, each with a purpose of its own (registrar, commandant, records, meeting, waiting,
-duty), paintings in six halls, the sixteen cadets' rooms complete. The 14 bays go from 342 solid blocks to 266 and from 150 props to
+duty), paintings in six halls, the sixteen cadets' rooms complete. The 14 bays go from 342 solid blocks to 284 and from 150 props to
 197. The owner's word for it (24 December, 00:50 UTC): every room one can walk into looks equipped for its purpose, and today's interior is
 replaced only by a finished one, in a single change; an empty hall never lands.
 

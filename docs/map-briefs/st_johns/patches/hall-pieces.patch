@@ -1,5 +1,5 @@
 diff --git a/content/setpieces/campus.json b/content/setpieces/campus.json
-index 20e8467..5ac5da1 100644
+index 20e8467c43..5ac5da16e0 100644
 --- a/content/setpieces/campus.json
 +++ b/content/setpieces/campus.json
 @@ -1614,6 +1614,176 @@
@@ -180,7 +180,7 @@ index 20e8467..5ac5da1 100644
    ]
  }
 diff --git a/content/tiles/core.json b/content/tiles/core.json
-index 1d59816..acf756f 100644
+index 25eb33557f..a02b77fc39 100644
 --- a/content/tiles/core.json
 +++ b/content/tiles/core.json
 @@ -645,6 +645,430 @@
@@ -220,7 +220,7 @@ index 1d59816..acf756f 100644
 +        {"box":[6.1666,1.282,-4,6.2,4,-3.5],"kind":"wall"},
 +        {"box":[6.2,0,-4,8,4,-3.5],"kind":"wall"},
 +        {"wallRun":{"from":[8,-4],"to":[12,-4],"style":"window_sash","outer":false}},
-+        {"box":[-4.14,0,-4.14,-2.6,4,-4],"kind":"solid"},
++        {"box":[-4,0,-4.14,-2.6,4,-4],"kind":"solid"},
 +        {"box":[-2.6,0,-4.14,-1.4,0.9,-4],"kind":"solid"},
 +        {"box":[-2.6,3,-4.14,-1.4,4,-4],"kind":"solid"},
 +        {"box":[-1.4,0,-4.14,1.8,4,-4],"kind":"solid"},
@@ -245,14 +245,14 @@ index 1d59816..acf756f 100644
 +        {"box":[6.2,0,-4.14,9.4,4,-4],"kind":"solid"},
 +        {"box":[9.4,0,-4.14,10.6,0.9,-4],"kind":"solid"},
 +        {"box":[9.4,3,-4.14,10.6,4,-4],"kind":"solid"},
-+        {"box":[10.6,0,-4.14,12.14,4,-4],"kind":"solid"},
++        {"box":[10.6,0,-4.14,12,4,-4],"kind":"solid"},
 +        {"wallRun":{"from":[-4,-4],"to":[0,-4],"style":"window_sash","y":4,"outer":false}},
 +        {"box":[0,4,-4,1.1,8,-3.5],"kind":"wall"},
 +        {"box":[1.1,4,-4,6.9,5.2,-3.5],"kind":"wall"},
 +        {"box":[1.1,6.5,-4,6.9,8,-3.5],"kind":"wall"},
 +        {"box":[6.9,4,-4,8,8,-3.5],"kind":"wall"},
 +        {"wallRun":{"from":[8,-4],"to":[12,-4],"style":"window_sash","y":4,"outer":false}},
-+        {"box":[-4.14,4,-4.14,-2.6,8,-4],"kind":"solid"},
++        {"box":[-4,4,-4.14,-2.6,8,-4],"kind":"solid"},
 +        {"box":[-2.6,4,-4.14,-1.4,4.9,-4],"kind":"solid"},
 +        {"box":[-2.6,7,-4.14,-1.4,8,-4],"kind":"solid"},
 +        {"box":[-1.4,4,-4.14,1.1,8,-4],"kind":"solid"},
@@ -261,13 +261,13 @@ index 1d59816..acf756f 100644
 +        {"box":[6.9,4,-4.14,9.4,8,-4],"kind":"solid"},
 +        {"box":[9.4,4,-4.14,10.6,4.9,-4],"kind":"solid"},
 +        {"box":[9.4,7,-4.14,10.6,8,-4],"kind":"solid"},
-+        {"box":[10.6,4,-4.14,12.14,8,-4],"kind":"solid"},
++        {"box":[10.6,4,-4.14,12,8,-4],"kind":"solid"},
 +        {"wallRun":{"from":[-4,-4],"to":[0,-4],"style":"window_sash","y":8,"outer":false}},
 +        {"box":[0,8,-4,1.15,12,-3.5],"kind":"wall"},
 +        {"box":[1.15,11.2,-4,6.85,12,-3.5],"kind":"wall"},
 +        {"box":[6.85,8,-4,8,12,-3.5],"kind":"wall"},
 +        {"wallRun":{"from":[8,-4],"to":[12,-4],"style":"window_sash","y":8,"outer":false}},
-+        {"box":[-4.14,8,-4.14,-2.6,12,-4],"kind":"solid"},
++        {"box":[-4,8,-4.14,-2.6,12,-4],"kind":"solid"},
 +        {"box":[-2.6,8,-4.14,-1.4,8.9,-4],"kind":"solid"},
 +        {"box":[-2.6,11,-4.14,-1.4,12,-4],"kind":"solid"},
 +        {"box":[-1.4,8,-4.14,1.15,12,-4],"kind":"solid"},
@@ -275,7 +275,7 @@ index 1d59816..acf756f 100644
 +        {"box":[6.85,8,-4.14,9.4,12,-4],"kind":"solid"},
 +        {"box":[9.4,8,-4.14,10.6,8.9,-4],"kind":"solid"},
 +        {"box":[9.4,11,-4.14,10.6,12,-4],"kind":"solid"},
-+        {"box":[10.6,8,-4.14,12.14,12,-4],"kind":"solid"},
++        {"box":[10.6,8,-4.14,12,12,-4],"kind":"solid"},
 +        {"box":[0,0,-3.5,1.38,0.16,-3.46],"kind":"trim"},
 +        {"box":[6.62,0,-3.5,8,0.16,-3.46],"kind":"trim"},
 +        {"box":[0,4,-3.5,8,4.16,-3.46],"kind":"trim"},
@@ -288,12 +288,12 @@ index 1d59816..acf756f 100644
 +        {"box":[0.99,8,-3.5,1.15,11.2,-3.44],"kind":"trim"},
 +        {"box":[6.85,8,-3.5,7.01,11.2,-3.44],"kind":"trim"},
 +        {"box":[0.99,11.2,-3.5,7.01,11.36,-3.44],"kind":"trim"},
-+        {"box":[-4.14,0,-4.24,1.38,0.6,-4.14],"kind":"trim","surface":{"material":"core.stone_trim","tint":"#9a5446"}},
-+        {"box":[6.62,0,-4.24,12.14,0.6,-4.14],"kind":"trim","surface":{"material":"core.stone_trim","tint":"#9a5446"}},
-+        {"box":[-4.14,3.38,-4.24,12.14,3.5,-4.14],"kind":"trim","surface":{"material":"core.stone_trim","tint":"#b4644f"}},
-+        {"box":[-4.14,7.38,-4.24,12.14,7.5,-4.14],"kind":"trim","surface":{"material":"core.stone_trim","tint":"#b4644f"}},
-+        {"box":[-4.14,11.38,-4.24,1.1,11.5,-4.14],"kind":"trim","surface":{"material":"core.stone_trim","tint":"#b4644f"}},
-+        {"box":[6.9,11.38,-4.24,12.14,11.5,-4.14],"kind":"trim","surface":{"material":"core.stone_trim","tint":"#b4644f"}},
++        {"box":[-4,0,-4.24,1.38,0.6,-4.14],"kind":"trim","surface":{"material":"core.stone_trim","tint":"#9a5446"}},
++        {"box":[6.62,0,-4.24,12,0.6,-4.14],"kind":"trim","surface":{"material":"core.stone_trim","tint":"#9a5446"}},
++        {"box":[-4,3.38,-4.24,12,3.5,-4.14],"kind":"trim","surface":{"material":"core.stone_trim","tint":"#b4644f"}},
++        {"box":[-4,7.38,-4.24,12,7.5,-4.14],"kind":"trim","surface":{"material":"core.stone_trim","tint":"#b4644f"}},
++        {"box":[-4,11.38,-4.24,1.1,11.5,-4.14],"kind":"trim","surface":{"material":"core.stone_trim","tint":"#b4644f"}},
++        {"box":[6.9,11.38,-4.24,12,11.5,-4.14],"kind":"trim","surface":{"material":"core.stone_trim","tint":"#b4644f"}},
 +        {"box":[-2.84,0.9,-4.18,-2.6,3,-4.14],"kind":"trim","surface":{"material":"core.pbr_brick_red","tint":"#b8705c"}},
 +        {"box":[-2.98,0.9,-4.18,-2.84,1.32,-4.14],"kind":"trim","surface":{"material":"core.pbr_brick_red","tint":"#b8705c"}},
 +        {"box":[-2.98,1.74,-4.18,-2.84,2.16,-4.14],"kind":"trim","surface":{"material":"core.pbr_brick_red","tint":"#b8705c"}},
@@ -448,12 +448,12 @@ index 1d59816..acf756f 100644
 +        {"box":[7.47,12,-4.44,7.97,14,-3.94],"kind":"solid"},
 +        {"box":[7.42,14,-4.49,8.02,14.12,-3.89],"kind":"trim","surface":{"material":"core.stone_trim","tint":"#b4644f"}},
 +        {"box":[7.57,14.12,-4.34,7.87,14.5,-4.04],"kind":"trim","surface":{"material":"core.stone_trim","tint":"#b4644f"}},
-+        {"box":[-4.24,12,-4.24,12.24,13.1,-3.5],"kind":"solid"},
-+        {"box":[-4.24,12,-3.5,-3.5,13.1,4],"kind":"solid"},
-+        {"box":[11.5,12,-3.5,12.24,13.1,4],"kind":"solid"},
-+        {"box":[-4.32,12,-4.32,12.32,12.16,-4.24],"kind":"trim","surface":{"material":"core.stone_trim","tint":"#b4644f"}},
-+        {"box":[-4.32,12,-4.24,-4.24,12.16,4],"kind":"trim","surface":{"material":"core.stone_trim","tint":"#b4644f"}},
-+        {"box":[12.24,12,-4.24,12.32,12.16,4],"kind":"trim","surface":{"material":"core.stone_trim","tint":"#b4644f"}},
++        {"box":[-3.92,12,-4.24,11.92,13.1,-3.5],"kind":"solid"},
++        {"box":[-3.92,12,-3.5,-3.5,13.1,4],"kind":"solid"},
++        {"box":[11.5,12,-3.5,11.92,13.1,4],"kind":"solid"},
++        {"box":[-4,12,-4.32,12,12.16,-4.24],"kind":"trim","surface":{"material":"core.stone_trim","tint":"#b4644f"}},
++        {"box":[-4,12,-4.24,-3.92,12.16,4],"kind":"trim","surface":{"material":"core.stone_trim","tint":"#b4644f"}},
++        {"box":[11.92,12,-4.24,12,12.16,4],"kind":"trim","surface":{"material":"core.stone_trim","tint":"#b4644f"}},
 +        {"box":[2.75,13.1,-4.24,3.65,13.8,-3.74],"kind":"solid"},
 +        {"box":[4.35,13.1,-4.24,5.25,13.8,-3.74],"kind":"solid"},
 +        {"box":[1.15,13.1,-4.24,2.05,13.8,-3.74],"kind":"solid"},
@@ -464,14 +464,14 @@ index 1d59816..acf756f 100644
 +        {"box":[9.15,13.1,-4.24,10.05,13.8,-3.74],"kind":"solid"},
 +        {"box":[-3.65,13.1,-4.24,-2.75,13.8,-3.74],"kind":"solid"},
 +        {"box":[10.75,13.1,-4.24,11.65,13.8,-3.74],"kind":"solid"},
-+        {"box":[-4.24,13.1,-2.5,-3.74,13.8,-1.6],"kind":"solid"},
-+        {"box":[-4.24,13.1,-0.9,-3.74,13.8,0],"kind":"solid"},
-+        {"box":[-4.24,13.1,0.7,-3.74,13.8,1.6],"kind":"solid"},
-+        {"box":[-4.24,13.1,2.3,-3.74,13.8,3.2],"kind":"solid"},
-+        {"box":[11.74,13.1,-2.5,12.24,13.8,-1.6],"kind":"solid"},
-+        {"box":[11.74,13.1,-0.9,12.24,13.8,0],"kind":"solid"},
-+        {"box":[11.74,13.1,0.7,12.24,13.8,1.6],"kind":"solid"},
-+        {"box":[11.74,13.1,2.3,12.24,13.8,3.2],"kind":"solid"},
++        {"box":[-3.92,13.1,-2.5,-3.5,13.8,-1.6],"kind":"solid"},
++        {"box":[-3.92,13.1,-0.9,-3.5,13.8,0],"kind":"solid"},
++        {"box":[-3.92,13.1,0.7,-3.5,13.8,1.6],"kind":"solid"},
++        {"box":[-3.92,13.1,2.3,-3.5,13.8,3.2],"kind":"solid"},
++        {"box":[11.5,13.1,-2.5,11.92,13.8,-1.6],"kind":"solid"},
++        {"box":[11.5,13.1,-0.9,11.92,13.8,0],"kind":"solid"},
++        {"box":[11.5,13.1,0.7,11.92,13.8,1.6],"kind":"solid"},
++        {"box":[11.5,13.1,2.3,11.92,13.8,3.2],"kind":"solid"},
 +        {"box":[2.0389,7.75,-4.97,5.9611,8,-4.7625],"kind":"floor"},
 +        {"box":[1.8314,7.75,-4.7625,6.1686,8,-4.555],"kind":"floor"},
 +        {"box":[1.6239,7.75,-4.555,6.3761,8,-4.3475],"kind":"floor"},
@@ -574,51 +574,51 @@ index 1d59816..acf756f 100644
 +      "configurable": true,
 +      "extraFloors": [
 +        {"box":[-4,3.5,-1.3,4,4,4]},
-+        {"box":[-4,3.5,-4,-2.5,4,-1.3]},
++        {"box":[-4,3.5,-4,-2.82,4,-1.3]},
 +        {"box":[3.9,3.5,-4,4,4,-1.3]},
-+        {"box":[-2.5,3.5,-4,3.9,4,-3.5]},
++        {"box":[-2.82,3.5,-4,3.9,4,-3.5]},
 +        {"box":[-4,7.5,-1.3,4,8,4]},
-+        {"box":[-4,7.5,-4,-2.5,8,-1.3]},
++        {"box":[-4,7.5,-4,-2.82,8,-1.3]},
 +        {"box":[3.9,7.5,-4,4,8,-1.3]},
-+        {"box":[-2.5,7.5,-4,3.9,8,-3.5]}
++        {"box":[-2.82,7.5,-4,3.9,8,-3.5]}
 +      ],
 +      "solids": [
-+        {"flight":{"axis":"x","dir":-1,"from":3.9,"across":[-3.5,-1.3],"steps":16,"base":0,"run":0.4}},
-+        {"flight":{"axis":"x","dir":-1,"from":3.9,"across":[-3.5,-1.3],"steps":1,"base":4,"run":0.4,"floor":3.9}},
-+        {"flight":{"axis":"x","dir":-1,"from":3.5,"across":[-3.5,-1.3],"steps":1,"base":4.25,"run":0.4,"floor":4.15}},
-+        {"flight":{"axis":"x","dir":-1,"from":3.1,"across":[-3.5,-1.3],"steps":1,"base":4.5,"run":0.4,"floor":4.4}},
-+        {"flight":{"axis":"x","dir":-1,"from":2.7,"across":[-3.5,-1.3],"steps":1,"base":4.75,"run":0.4,"floor":4.65}},
-+        {"flight":{"axis":"x","dir":-1,"from":2.3,"across":[-3.5,-1.3],"steps":1,"base":5,"run":0.4,"floor":4.9}},
-+        {"flight":{"axis":"x","dir":-1,"from":1.9,"across":[-3.5,-1.3],"steps":1,"base":5.25,"run":0.4,"floor":5.15}},
-+        {"flight":{"axis":"x","dir":-1,"from":1.5,"across":[-3.5,-1.3],"steps":1,"base":5.5,"run":0.4,"floor":5.4}},
-+        {"flight":{"axis":"x","dir":-1,"from":1.1,"across":[-3.5,-1.3],"steps":1,"base":5.75,"run":0.4,"floor":5.65}},
-+        {"flight":{"axis":"x","dir":-1,"from":0.7,"across":[-3.5,-1.3],"steps":1,"base":6,"run":0.4,"floor":5.9}},
-+        {"flight":{"axis":"x","dir":-1,"from":0.3,"across":[-3.5,-1.3],"steps":1,"base":6.25,"run":0.4,"floor":6.15}},
-+        {"flight":{"axis":"x","dir":-1,"from":-0.1,"across":[-3.5,-1.3],"steps":1,"base":6.5,"run":0.4,"floor":6.4}},
-+        {"flight":{"axis":"x","dir":-1,"from":-0.5,"across":[-3.5,-1.3],"steps":1,"base":6.75,"run":0.4,"floor":6.65}},
-+        {"flight":{"axis":"x","dir":-1,"from":-0.9,"across":[-3.5,-1.3],"steps":1,"base":7,"run":0.4,"floor":6.9}},
-+        {"flight":{"axis":"x","dir":-1,"from":-1.3,"across":[-3.5,-1.3],"steps":1,"base":7.25,"run":0.4,"floor":7.15}},
-+        {"flight":{"axis":"x","dir":-1,"from":-1.7,"across":[-3.5,-1.3],"steps":1,"base":7.5,"run":0.4,"floor":7.4}},
-+        {"flight":{"axis":"x","dir":-1,"from":-2.1,"across":[-3.5,-1.3],"steps":1,"base":7.75,"run":0.4,"floor":7.65}},
-+        {"box":[-3.2126,5.6333,-3.5,4.5704,5.7131,-1.3],"roll":-0.558599,"kind":"trim"},
-+        {"box":[-2.7698,1.6112,-1.3,4.2885,2.1506,-1.25],"roll":-0.558599,"kind":"trim"},
-+        {"box":[-2.7698,5.6112,-1.3,4.2885,6.1506,-1.25],"roll":-0.558599,"kind":"trim"},
-+        {"stairRail":{"from":[3.3,0.5,-1.35],"to":[-1.5,3.5,-1.35]}},
-+        {"stairRail":{"from":[3.3,4.5,-1.35],"to":[-1.5,7.5,-1.35]}},
-+        {"stairRail":{"from":[-1.5,4,-1.22],"to":[3.9,4,-1.22]}},
-+        {"stairRail":{"from":[-1.5,8,-1.22],"to":[3.95,8,-1.22]}},
++        {"flight":{"axis":"x","dir":-1,"from":3.9,"across":[-3.5,-1.3],"steps":16,"base":0,"run":0.42}},
++        {"flight":{"axis":"x","dir":-1,"from":3.9,"across":[-3.5,-1.3],"steps":1,"base":4,"run":0.42,"floor":3.9}},
++        {"flight":{"axis":"x","dir":-1,"from":3.48,"across":[-3.5,-1.3],"steps":1,"base":4.25,"run":0.42,"floor":4.15}},
++        {"flight":{"axis":"x","dir":-1,"from":3.06,"across":[-3.5,-1.3],"steps":1,"base":4.5,"run":0.42,"floor":4.4}},
++        {"flight":{"axis":"x","dir":-1,"from":2.64,"across":[-3.5,-1.3],"steps":1,"base":4.75,"run":0.42,"floor":4.65}},
++        {"flight":{"axis":"x","dir":-1,"from":2.22,"across":[-3.5,-1.3],"steps":1,"base":5,"run":0.42,"floor":4.9}},
++        {"flight":{"axis":"x","dir":-1,"from":1.8,"across":[-3.5,-1.3],"steps":1,"base":5.25,"run":0.42,"floor":5.15}},
++        {"flight":{"axis":"x","dir":-1,"from":1.38,"across":[-3.5,-1.3],"steps":1,"base":5.5,"run":0.42,"floor":5.4}},
++        {"flight":{"axis":"x","dir":-1,"from":0.96,"across":[-3.5,-1.3],"steps":1,"base":5.75,"run":0.42,"floor":5.65}},
++        {"flight":{"axis":"x","dir":-1,"from":0.54,"across":[-3.5,-1.3],"steps":1,"base":6,"run":0.42,"floor":5.9}},
++        {"flight":{"axis":"x","dir":-1,"from":0.12,"across":[-3.5,-1.3],"steps":1,"base":6.25,"run":0.42,"floor":6.15}},
++        {"flight":{"axis":"x","dir":-1,"from":-0.3,"across":[-3.5,-1.3],"steps":1,"base":6.5,"run":0.42,"floor":6.4}},
++        {"flight":{"axis":"x","dir":-1,"from":-0.72,"across":[-3.5,-1.3],"steps":1,"base":6.75,"run":0.42,"floor":6.65}},
++        {"flight":{"axis":"x","dir":-1,"from":-1.14,"across":[-3.5,-1.3],"steps":1,"base":7,"run":0.42,"floor":6.9}},
++        {"flight":{"axis":"x","dir":-1,"from":-1.56,"across":[-3.5,-1.3],"steps":1,"base":7.25,"run":0.42,"floor":7.15}},
++        {"flight":{"axis":"x","dir":-1,"from":-1.98,"across":[-3.5,-1.3],"steps":1,"base":7.5,"run":0.42,"floor":7.4}},
++        {"flight":{"axis":"x","dir":-1,"from":-2.4,"across":[-3.5,-1.3],"steps":1,"base":7.75,"run":0.42,"floor":7.65}},
++        {"box":[-3.5072,5.6319,-3.5,4.5459,5.7127,-1.3],"roll":-0.536911,"kind":"trim"},
++        {"box":[-3.0443,1.6014,-1.3,4.2698,2.1479,-1.25],"roll":-0.536911,"kind":"trim"},
++        {"box":[-3.0443,5.6014,-1.3,4.2698,6.1479,-1.25],"roll":-0.536911,"kind":"trim"},
++        {"stairRail":{"from":[3.27,0.5,-1.35],"to":[-1.77,3.5,-1.35]}},
++        {"stairRail":{"from":[3.27,4.5,-1.35],"to":[-1.77,7.5,-1.35]}},
++        {"stairRail":{"from":[-1.77,4,-1.22],"to":[3.9,4,-1.22]}},
++        {"stairRail":{"from":[-1.77,8,-1.22],"to":[3.95,8,-1.22]}},
 +        {"stairRail":{"from":[3.95,8,-1.22],"to":[3.95,8,-3.47]}}
 +      ],
-+      "notes": {"design":"A straight stair along one side of a hall: two flights of 16 steps (0.25 m rise, 0.4 m tread, the least a bot climbs; 2.2 m wide) one over the other, climbing west along the cell's south side from its east edge (x 3.9) to -2.5, 1.9 m of landing at the top, the rest of every floor free: the way back to the next flight is along the hall. In at the foot from the cell to the east. The lower flight stands on the floor, the upper is a slab with 3.6 m over the lower. A black metal railing (the Metal paint) along each flight's open side and round the hole in the floors above; it starts on the second step, so no post stands at a flight's foot."}
++      "notes": {"design":"A straight stair along one side of a hall: two flights of 16 steps (0.25 m rise, 0.42 m tread: with less than 0.41 m the bots' way up depends on where the piece stands; 2.2 m wide) one over the other, climbing west along the cell's south side from its east edge (x 3.9) to -2.82, 1.2 m of landing at the top and the next cell's floor beyond it, the rest of every floor free: the way back to the next flight is along the hall. In at the foot from the cell to the east. The lower flight stands on the floor, the upper is a slab with 3.6 m over the lower. A black metal railing (the Metal paint) along each flight's open side and round the hole in the floors above; it starts on the second step, so no post stands at a flight's foot."}
 +    },
      {
        "id": "core.stair_turret",
        "category": "Vertical",
 diff --git a/packages/shared/test/setPiecePlay.test.ts b/packages/shared/test/setPiecePlay.test.ts
-index 933f139..d4959f4 100644
+index 9f3ec75ecc..b54384b72b 100644
 --- a/packages/shared/test/setPiecePlay.test.ts
 +++ b/packages/shared/test/setPiecePlay.test.ts
-@@ -63,6 +63,8 @@ const OPEN_SIDED = [
+@@ -64,6 +64,8 @@ const OPEN_SIDED = [
    // The great chapel's bay and front (its doors stand in walls of blocks, its nave runs on into the next bay).
    'setpiece.chapel_great_bay',
    'setpiece.chapel_great_front',
@@ -628,18 +628,10 @@ index 933f139..d4959f4 100644
    'setpiece.gym_entrance',
    // St. Jasper's step 14: the gym's front (its front wall built of blocks) and the locker wing (its gym side left to the
 diff --git a/packages/shared/test/setPiecesCampus.test.ts b/packages/shared/test/setPiecesCampus.test.ts
-index 3257332..1f2c4ab 100644
+index 3257332226..c4b8a4da00 100644
 --- a/packages/shared/test/setPiecesCampus.test.ts
 +++ b/packages/shared/test/setPiecesCampus.test.ts
-@@ -4,6 +4,7 @@
- // aisles, into its rooms, up the chapel's spiral stairs to the gallery, round the pool's deck; a player climbs a spiral
- // stair; shut rooms stay shut. Then what each is made of and costs (St. John's is near its 4,096 entities). What every
- // piece shares (ports, turns, packs, the z-fight audit) is setPieceExpand.test.ts and setPiecePlay.test.ts.
-+import { readFileSync } from 'node:fs';
- import { beforeAll, describe, expect, it } from 'vitest';
- import {
-   PLAYER,
-@@ -201,6 +202,25 @@ const WALKS: Record<string, Walk[]> = {
+@@ -201,6 +201,25 @@ const WALKS: Record<string, Walk[]> = {
        ],
      },
    ],
@@ -665,7 +657,7 @@ index 3257332..1f2c4ab 100644
    // The gym (step 10): across the court; up the bleachers; a closed end.
    'setpiece.gym_bay': [
      { chains: [hall().map(([x, y]): P3 => [x, y, 8]), [[0, 0, -2], [0, 0, 18]]] },
-@@ -310,6 +330,61 @@ describe("Memorial Hall's rounded plan and DeKoven's office fronts: real windows
+@@ -310,6 +329,61 @@ describe("Memorial Hall's rounded plan and DeKoven's office fronts: real windows
    }
  });
  
@@ -727,28 +719,93 @@ index 3257332..1f2c4ab 100644
  describe("Memorial Hall's rounded plan: the upper windows clear of the trusses", () => {
    // The bay's Ridge Roof Bay is the one_truss variant (a single truss in the bay's middle), so each truss post and its
    // corbel stand between the two wide upper windows of a wall, not in front of one (the bench's view out).
-@@ -626,3 +701,24 @@ describe('what the campus pieces are made of, and what they cost', () => {
-     }
-   });
- });
+diff --git a/packages/shared/test/stairTreads.test.ts b/packages/shared/test/stairTreads.test.ts
+new file mode 100644
+index 0000000000..4d44ff6ebb
+--- /dev/null
++++ b/packages/shared/test/stairTreads.test.ts
+@@ -0,0 +1,84 @@
++// Bots climb a straight stair wherever a map puts it. Their map is a grid of 0.2 m that starts at the lowest corner of
++// what a map has built, and a square between two rises (more than a step in all) reads as a ledge. With treads under
++// 0.4 m no bot takes the stair (2026-12-23: a hall's middle stair with 0.3 m ones; bots went 72 m round to the floor
++// above); at just 0.4 m the treads' edges can fall on the grid's own lines, and rounding decides: the same stair is a way
++// up on one cell of a map and none on the next. From 0.41 m on it holds (lane A, 2026-12-24, 0.41 to 0.50 m tried).
++// Nothing else reports it: players climb it, and there is a way round. (Winding stairs: windingStairs.test.ts.)
++import { readFileSync } from 'node:fs';
++import { beforeAll, describe, expect, it } from 'vitest';
++import { buildMapGeometry, initPhysics, rotateXZ, type MapDocument, type Rotation, type Vec3 } from '../src/index.ts';
++import { NavWorld, initNavigation } from '../src/match.ts';
++import { makeMap } from './helpers.ts';
 +
-+describe("a stair's treads", () => {
-+  // The bots' map is a grid of 0.2 m, and a square between two rises (more than a step in all) reads as a ledge: with
-+  // treads under 0.4 m no bot takes the stair, wherever it stands, while players climb it (2026-12-23: a hall's middle
-+  // stair with 0.3 m ones; bots went 72 m round to the floor above). Nothing else reports it: the way round exists.
-+  it('are 0.4 m deep or more in every tile, or bots would never take them', () => {
-+    const { tiles } = JSON.parse(readFileSync(new URL('../../../content/tiles/core.json', import.meta.url), 'utf8')) as { tiles: { id: string }[] };
-+    const shallow: string[] = [];
-+    let flights = 0;
-+    const walk = (id: string, part: unknown): void => {
-+      if (!part || typeof part !== 'object') return;
-+      const flight = (part as { flight?: { run?: number; steps?: number } }).flight;
-+      if (flight) flights++;
-+      if (flight && (flight.run ?? 0.5) < 0.4 - 1e-9) shallow.push(`${id}: ${flight.steps} steps of ${flight.run} m`);
-+      for (const inner of Object.values(part)) walk(id, inner);
++beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
++
++type P3 = [number, number, number];
++type Placed = MapDocument['classicStructure']['tiles'][number];
++const ROTATIONS = [0, 1, 2, 3] as Rotation[];
++
++it('a tile has no flight with treads under 0.42 m: bots would climb it on some cells of a map and not on others', () => {
++  const { tiles } = JSON.parse(readFileSync(new URL('../../../content/tiles/core.json', import.meta.url), 'utf8')) as { tiles: { id: string }[] };
++  const shallow: string[] = [];
++  let flights = 0;
++  const walk = (id: string, part: unknown): void => {
++    if (!part || typeof part !== 'object') return;
++    const flight = (part as { flight?: { run?: number; steps?: number } }).flight;
++    if (flight) flights++;
++    if (flight && (flight.run ?? 0.5) < 0.42 - 1e-9) shallow.push(`${id}: ${flight.steps} steps of ${flight.run} m`);
++    for (const inner of Object.values(part)) walk(id, inner);
++  };
++  for (const tile of tiles) walk(tile.id, tile);
++  expect(flights).toBeGreaterThan(20);
++  expect(shallow).toEqual([]);
++});
++
++describe("the side stair's two flights, on whole cells of a map", () => {
++  const OPEN = Object.fromEntries(['N', 'S', 'E', 'W'].map((s) => [`0,0,0:${s}`, 'open'])) as Placed['edges'];
++  /** From the foot of a flight to its head: in the stair's own frame, x to the east, the flights climb west. */
++  const WAYS: [string, P3, P3][] = [
++    ['to the first floor', [5.5, 0, -2.4], [-3.4, 4, -2.4]],
++    ['to the second floor', [5.5, 4, -2.4], [-3.4, 8, -2.4]],
++  ];
++  /**
++   * The stair on cell (cx, cy), turned, a hall's open floors beside its foot and its head on every storey, and a room two
++   * cells off to the south-west: its walls are the map's lowest corner, where the bots' grid starts. `out`: how far past
++   * the cell's edge that corner lies (a post there, 0 for the room's own walls).
++   */
++  function cut(r: Rotation, cx: number, cy: number, out: number): string[] {
++    const beside = (dx: number, z: number): Placed => {
++      const [x, y] = rotateXZ(dx, 0, r);
++      return { id: `tile_${dx > 0 ? 'e' : 'w'}${z}`, tile: 'core.room', x: cx + Math.round(x), y: cy + Math.round(y), z, rotation: 0, edges: OPEN } as Placed;
 +    };
-+    for (const tile of tiles) walk(tile.id, tile);
-+    expect(flights).toBeGreaterThan(20);
-+    expect(shallow).toEqual([]);
-+  });
++    const map = makeMap([
++      { id: 'home', tile: 'core.room', x: cx - 3, y: cy - 3, z: 0, rotation: 0 } as Placed,
++      { id: 'stair', tile: 'core.stairs_side', x: cx, y: cy, z: 0, rotation: r } as Placed,
++      ...[0, 1, 2].flatMap((z) => [beside(1, z), beside(-1, z)]),
++    ], [[cx * 8 - 24, 0, cy * 8 - 24]]);
++    // (Without the flat ground under a map: the way up is the stair or none.)
++    const boxes = buildMapGeometry(map).filter((b) => b.sourceId !== 'ground');
++    const [x0, z0] = [Math.min(...boxes.map((b) => b.min[0])), Math.min(...boxes.map((b) => b.min[2]))];
++    const nav = NavWorld.build(out ? [...boxes, { ...boxes[0]!, sourceId: 'post', min: [x0 - out, 0, z0 - out], max: [x0 + 0.1, 0.5, z0 + 0.1] }] : boxes, null);
++    const at = ([x, y, z]: P3): Vec3 => {
++      const [wx, wz] = rotateXZ(x, z, r);
++      return { x: cx * 8 + wx, y, z: cy * 8 + wz };
++    };
++    const missing: string[] = [];
++    for (const [name, foot, head] of WAYS) {
++      for (const [way, a, b] of [['up', at(foot), at(head)], ['down', at(head), at(foot)]] as const) {
++        const end = nav.findPath(a, b)?.at(-1);
++        if (!end || Math.hypot(end.x - b.x, end.y - b.y, end.z - b.z) > 1.2) missing.push(`${way} ${name}, turn ${r}, cell ${cx}, ${cy}, corner ${out} m out`);
++      }
++    }
++    nav.destroy();
++    return missing;
++  }
++  // With 0.40 m treads 184 of these 352 ways are missing where the corner lies 0.1 m past a cell's edge, as many walls'
++  // outer faces do (the treads' edges fall on the grid's lines there), and none where it lies on the edge.
++  for (const out of [0, 0.05, 0.1, 0.15]) {
++    it(`bots go up and down both, in every turn, wherever along the map it stands, its lowest corner ${out} m past a cell's edge`, { timeout: 60_000 }, () => {
++      const cells = [-20, -17, -13, -9, -6, -2, 1, 5, 10, 14, 19];
++      const missing = ROTATIONS.flatMap((r) => cells.flatMap((k) => [...cut(r, k, 3, out), ...cut(r, -7, k, out)]));
++      expect(missing).toEqual([]);
++    });
++  }
 +});

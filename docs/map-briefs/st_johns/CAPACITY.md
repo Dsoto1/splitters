@@ -11,14 +11,16 @@ stay. DeVarne changes only in one piece, with all its furnishings, never as an e
 Counted on the finished map, one list after the other on one copy, **every partition standing (A8 stays held) and nothing
 hidden anywhere**:
 
-| | Today | The chapel | + the first buildings | + lighter cadet rooms | + Harlan Pryce's middle | + DeVarne, furnished | Limit | Left |
-|---|---|---|---|---|---|---|---|---|
-| Solid blocks | 3,074 | 2,995 | **3,100** | 2,815 | 2,801 | **2,725** | 3,000 | 275 |
-| Props | 1,464 | 1,494 | 1,498 | 1,258 | 1,267 | **1,314** | 1,500 | 186 |
-| Kinds of prop | 120 | 120 | 118 | 119 | 117 | **118** | 120 | 2 |
-| Lights | 171 | 191 | 208 | 208 | 214 | **214** | 256 | 42 |
-| Draws, MapMaker's estimate | 131 | 131 | 129 | 130 | 127 | **128** | 136 | 8 |
-| Size of the file | 545 KB | 631 KB | 774 KB | 775 KB | 792 KB | **793 KB** | 3 MB | |
+| | Today | The chapel | + the first buildings | + lighter cadet rooms | + Harlan Pryce's middle | + DeVarne, furnished | + the first buildings' rooms furnished | Limit | Left |
+|---|---|---|---|---|---|---|---|---|---|
+| Solid blocks | 3,074 | 2,995 | **3,100** | 2,815 | 2,801 | 2,743 | **2,743** | 3,000 | 257 |
+| Props | 1,464 | 1,494 | 1,498 | 1,258 | 1,267 | 1,314 | **1,413** | 1,500 | 87 |
+| Kinds of prop | 120 | 120 | 118 | 119 | 117 | 118 | **118** | 120 | 2 |
+| Lights | 171 | 191 | 209 | 209 | 215 | 215 | **215** | 256 | 41 |
+| Draws, MapMaker's estimate | 131 | 131 | 129 | 130 | 128 | 129 | **129** | 136 | 7 |
+| Size of the file | 545 KB | 631 KB | 774 KB | 775 KB | 793 KB | 794 KB | **819 KB** | 3 MB | |
+
+(The last column's list, 99 pieces of furniture of kinds the campus already uses, follows with its pictures.)
 
 So everything drafted so far fits together under today's limits, with room left for the other halls. The first buildings alone
 don't fit: they need the lighter cadet rooms before them or in the same landing. DeVarne alone doesn't fit either (1,541 props,
@@ -57,7 +59,17 @@ The pieces come as a patch for lane A's reading (section 6).
 
 ### What one sees
 
-*Still to come: matched pictures from the door, the window, across the hall, from outside at 4 and 26 m and from the lawn, on High and Low.*
+The same nine places before and after, same light, on High: how many of a picture's points differ by more than 8 of 255. A second
+picture of an unchanged map differs by about as much, because leaves, clouds and the film grain move.
+
+| Seen from | Points that differ |
+|---|---|
+| the room's door · its window · across the hall · along the hall | 0.09 % · 0.03 % · 0.03 % · 0.0 % |
+| outside, close to a window · through the road door and its window | 0.05 % · 0.04 % |
+| outside, 26 m away | 1.9 % (0.6 % by more than 24) |
+| the lawn | a cloud's shade over the whole wall; by more than 24 only 0.05 % |
+
+*Still to come: the same places on Low.*
 
 One thing changes from far away, and it goes the other way than feared: a prop takes a simpler model only when it is small on the
 screen, and one big piece stays large on it longer than its small ones did. So a room seen through its window keeps its full
@@ -66,7 +78,7 @@ detail from further off than today.
 ## 2. DeVarne, furnished
 
 The hall's 14 bays hold 342 solid blocks and 150 props on the map today (and 32 breakable panes, which the map's count leaves
-out). Furnished they hold **266 and 197**: 76 blocks fewer, 47 props more. On the finished map that is a net saving of 76 blocks,
+out). Furnished they hold **284 and 197**: 58 blocks fewer, 47 props more. On the finished map that is a net saving of 58 blocks,
 and the props come out of what the cadet rooms free.
 
 Today the thirteen offices one can walk into are the same room: a desk, a chair and a bookcase in 8 × 6 m. Each now has a
@@ -83,12 +95,17 @@ they are; the five offices whose doors are shut stay shut.)
 | Duty office | basement and ground floor | a desk with its chair, the key board, a filing cabinet, a rack of drill rifles, a wall map over two chairs, a bin |
 
 **The paintings.** The halls' frames held a plain coloured canvas. `kit.school.pictures` puts three painted ones in their places:
-officers of the academy, or a lake, a ship and a lighthouse. Painted by our own generator; nobody real.
+officers of the academy, or a lake, a ship and a lighthouse. Painted by our own generator; nobody real. The walnut frames stay as
+they are, and each painting is as large and as deep as the canvas it replaces, and canvas to a bullet too: 5,588 rounds from the
+hall through them lose what they lose today, every one of them. (A first version took the frames into the piece; bullets then
+lost a fifth less there, so it was changed.) The maps, keys, portraits and the flag on the offices' walls count as canvas as well,
+so a wall stops as much with them as without.
 
 **Clear paths.** From every door to the windows a lane two metres wide stays free, nothing solid stands within 1.5 m of a door, and
 a bot reaches every open spot of every room in every turn of the piece (a test).
 
-*Still to come: the matched pictures for the owner (the offices, the hall, through the windows).*
+The matched pictures (from the road and the court, through the windows, in the halls and in every room) are taken and looked
+at; they go to the owner before DeVarne changes on the map.
 
 What changes in play there, as with any new furniture: there is something to stand behind in rooms that were nearly empty. Desks,
 chairs, sofas and bookcases break as they do elsewhere; cabinets and tables don't.
@@ -97,14 +114,30 @@ chairs, sofas and bookcases break as they do elsewhere; cabinets and tables don'
 ## 3. What gets cheaper, and what doesn't
 
 The number of solid blocks is a counter. What it stands for is mostly the time the bots' floor takes to build, so a saving counts
-only where a measurement falls. One machine, nothing else running, three runs each:
+only where a measurement falls. One machine, nothing else running, each map in a process of its own, three runs, the middle one:
 
-*Still to come: the table (solid boxes after the physics has joined them, the time for the bots' floor, load, memory, draws and
-triangles), for every list and for the walls in the tile apart from the furniture.*
+| | Today | The chapel | + the first buildings | + furniture sets alone | + walls in the tile | + Harlan Pryce | + DeVarne | + the first buildings' rooms furnished |
+|---|---|---|---|---|---|---|---|---|
+| Things in the map | 5,111 | 5,087 | 5,225 | 4,984 | 4,700 | 4,713 | 4,702 | 4,801 |
+| Solid boxes, blocks and tiles and furniture together | 14,702 | 14,656 | 15,510 | 15,510 | 15,510 | 15,602 | 15,629 | 15,697 |
+| the same after the physics has joined them | 14,420 | 14,453 | 15,199 | 15,123 | 15,123 | 15,205 | 15,248 | 15,316 |
+| Time for the bots' floor | 3.6 s | 3.8 s | 3.7 s | 3.7 s | 3.8 s | 3.8 s | 3.8 s | 3.8 s |
+| Size as played (zipped) | 1,415 (102) KB | 1,431 (104) KB | 1,611 (116) KB | 1,568 (114) KB | 1,492 (112) KB | 1,496 (113) KB | 1,488 (114) KB | 1,503 (115) KB |
+| Memory of the loaded map | 14.7 MB | 16.3 MB | 18.0 MB | 17.9 MB | 17.7 MB | 17.9 MB | 17.9 MB | 18.0 MB |
 
-Said plainly: **the cadet rooms' inner walls become cheaper to store and to load, not cheaper for the bots' floor.** The floor is
-built from the same boxes, so its time stays. What really falls is the number of things in the map, its size as played, the
-page's memory and the time to load.
+The load itself was measured once more with the maps taking turns, eleven rounds: 0.55 s with the chapel, 0.7 to 1.0 s for every map
+that holds the first buildings, with a spread as wide as their differences. *Draws and triangles from the fifteen places follow
+with DeVarne's pictures.*
+
+Said plainly:
+
+- **What the limit stands for isn't exceeded:** with everything on the map the bots' floor takes as long as with the chapel alone.
+- **The furniture sets and the walls in the tile make the map smaller, not faster to start.** A tenth fewer things and seven in a
+  hundred less to send; no difference in the floor's time or the load that one can tell from the spread. The sets also leave the
+  physics 76 boxes less.
+- **The tile by itself** (`core.room_pair`) brings 284 things and 76 KB, and it is what keeps the counter under 3,000: without it the
+  finished map would stand at about 3,070 solid blocks. If a counter that falls without a gain in time isn't wanted, this is the
+  piece to leave out, and the shortfall would then be about 70 blocks.
 
 ## 4. Tried and left out
 
@@ -121,13 +154,14 @@ page's memory and the time to load.
 
 ## 5. How much the next halls need
 
-Rough lines, for the order of the work; 275 blocks, 186 props, 2 kinds and 42 lights are free with everything above in place:
+Rough lines, for the order of the work; 257 blocks, 87 props, 2 kinds and 41 lights are free with everything above in place, the first
+buildings' furniture included:
 
 | Hall | Blocks | Props | Kinds | Lights |
 |---|---|---|---|---|
 | Ravelstone: a middle like Harlan Pryce's, windows on its blank ends | about −15 to +20 | about +10 | 0 | +6 |
 | Brennock: 13 of its 23 classrooms by purpose, none left bare | 0 | −17 | +1 | 0 |
-| Aldergrove: the long front's three upper bays as large rooms behind arched windows, its main doors (drafted) | about +12 | about +12 | 0 to 1 | 0 |
+| Aldergrove: the long front's three upper bays as large rooms behind arched windows, its main doors (drafted and counted) | +12 | +14 | 0 | 0 |
 | Gym and pool, Wexcombe, Lantern Hall | about +20 | about +15 | +1 | +2 |
 
 **Kinds of prop are the tight one now** (118 of 120). The seven kinds of the Kenney and Quaternius packs still on the map leave it as
@@ -135,7 +169,17 @@ their in-house pieces come, one for one, so they free nothing; a new kind should
 
 ## 6. For lane A
 
-The patch, `patches/capacity-pieces.patch`, comes with the next commit, when all neighbouring tests have run.
+`patches/capacity-pieces.patch`: sources and tests only, 17 files. **To apply, in this order:** `hall-pieces.patch` (Harlan
+Pryce's middle), `building-steps.patch` (the four step kinds), `capacity-pieces.patch`; then `pnpm content:rebuild`, the tiles' test
+fixture (`UPDATE_TILE_FIXTURE=1`, `tilesData.test.ts`) and the coverage map's steps, `steps-pryce-coverage.json` (`SEED=22`) and
+`steps-capacity-coverage.json` (`SEED=23`), in the same commit. The three apply to main `a47108d2d1` without a conflict.
+
+Tested on that tree: nearly every test file reads the content tables, so the change touches 888 of 1,095. The 236 that read content,
+pieces, props, tiles or maps ran here: 3,738 tests green. Three failed: the palette's picture sheet (made by `content:rebuild`), and
+two that were right to fail and are mended: `slimDoors.test.ts` pinned the exact list of door choices and now allows `slim_room` as a
+third one after them; and `kit.test.ts` found Harlan Pryce's front tile standing 14 to 32 cm past its own two cells, so its ends were
+drawn in. After that the 74 files that read tiles or pieces again: 1,685 green, only the picture sheet left. The rest is for the
+check on GitHub.
 
 - **Third values on two options** (`roomDoors: slim_room`, `furniture: set`) of `setpiece.dorm_bay`, `dorm_bay_closed`,
   `dorm_corner_bay`, `dorm_entry_bay` and of the new `barracks_centre`; parts only added at their ends.
@@ -148,9 +192,10 @@ The patch, `patches/capacity-pieces.patch`, comes with the next commit, when all
   *in `farLooks`*: the set's far levels are its pieces' own far looks, already baked, so it isn't baked a second time; *the tile only
   if what is measured falls*: section 3.
 - **The offices** as choices of the Admin Bay and of the Admin Entry Bay's north room; the first choice stays today's room to the last
-  block. **One of your conditions is not kept, on purpose:** a choice may hold more props than today's room (seven to ten things
+  block. **One of your conditions is not kept, on purpose:** a choice may hold more props than today's room (eight to ten things
   instead of three), because the owner wants every room equipped. None holds a solid block more.
-- **The Admin Bay's eighth option,** `pictures`; eight is the most a piece may have.
+- **The Admin Bay's eighth option,** `pictures`; eight is the most a piece may have. The frames stay blocks, the paintings are one prop
+  of canvas (`fabric`); the reception's two frames keep their plain canvases whatever is chosen.
 - Tests: `setPieceLighter.test.ts` (the same boxes, the same rounds), `setPieceRooms.test.ts` (every choice of every room), `stairTreads.test.ts`
   (treads of 0.42 m and more, the stair on whole cells of a map), `kitprops.test.mjs`.
 
