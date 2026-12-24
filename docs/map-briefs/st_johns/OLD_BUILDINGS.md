@@ -19,17 +19,17 @@ piece, no new model, no map format number.** Two lists: `draft-old-buildings.jso
 the new chapel since 24 December, takes the old boxes and their things away and builds the new ones, with a first piece or two of furniture in
 each; `draft-front-rooms.json` (168 steps, `SEED=91`), run after the lists of `CAPACITY.md`, equips every room for what it is.
 
-**By themselves these buildings don't fit.** They bring 108 solid blocks more than they free, so the map with the chapel and them
-has 3,103, a hundred over its limit. The room comes from lighter cadet rooms in the halls, with nothing taken away
+**By themselves these buildings don't fit.** They bring 128 solid blocks more than they free, so the map with the chapel and them
+has 3,123, a hundred and twenty over its limit. The room comes from lighter cadet rooms in the halls, with nothing taken away
 (`draft-capacity.json`, `CAPACITY.md`); that list lands before this one or together with it. An earlier version of this page made
 the room by hiding 96 partitions that stand twice and 13 blocks "nobody can see". Both were wrong and are gone: a wall less changes
 what a bullet through it does (the held list A8), and seven of the 13 blocks can be seen after all.
 
 | Building | Was | Now | Blocks that go / come |
 |---|---|---|---|
-| **The old red church** and its belfry (x 92 to 132, z −68 to −52) | painted boxes; inside, shop counters for pews, gravestones and a spruce standing on the floor | red boards with white corners, a slate roof on open trusses, pews, altar and lectern, a stained window over the altar, a rose window over the door, lanterns; a belfry with a bell; headstones and two angels in the churchyard | 114 / 85 |
-| **Six houses:** the farmhouse, the brick house, the cottage, the gable house and the long house on the north street, the rectory below the church | closed boxes without a door or a window | whitewash, red brick, blue boards, old brick, green boards, cream boards; porches, chimneys, painted front doors, sash windows; every room furnished (see "The rooms"); the long house has a garage | 36 / 305 |
-| **The health centre** (x −60 to −32, z −148 to −128) | grey boxes, a flat roof, a couch and a media cabinet inside | fieldstone, slate gables, white tiles, a waiting room, a ward and a doctor's room, a green cross over each main door | 85 / 56 |
+| **The old red church** and its belfry (x 92 to 132, z −68 to −52) | painted boxes; inside, shop counters for pews, gravestones and a spruce standing on the floor | red boards with white corners, a slate roof on open trusses, pews, altar and lectern, a stained window over the altar, a rose window over the door, lanterns; a belfry with a bell; headstones and two angels in the churchyard | 114 / 87 |
+| **Six houses:** the farmhouse, the brick house, the cottage, the gable house and the long house on the north street, the rectory below the church | closed boxes without a door or a window | whitewash, red brick, blue boards, old brick, green boards, cream boards; porches, chimneys, painted front doors, sash windows; every room furnished (see "The rooms"); the long house has a garage | 36 / 319 |
+| **The health centre** (x −60 to −32, z −148 to −128) | grey boxes, a flat roof, a couch and a media cabinet inside | fieldstone, slate gables, white tiles, a waiting room, a ward and a doctor's room, a green cross over each main door | 85 / 60 |
 | **The hall** (x −96 to −72, z −144 to −112) | grey boxes and a solid tower, five beds and shop shelves inside | fieldstone with battlements to the street, a tower one can enter, a lounge, a snack counter, a dining room, a white ceiling, a dark roof | 177 / 74 |
 
 **Whose pieces.** Eight kinds that are neither ours nor allowed any longer leave this map for good: three shapes of gravestone,
@@ -84,13 +84,13 @@ each step by itself:
 
 | | Today | With the chapel | With these buildings | And the lighter cadet rooms | And Harlan Pryce, DeVarne and these rooms furnished | Limit |
 |---|---|---|---|---|---|---|
-| Solid blocks | 3,074 | 2,995 | **3,103** | **2,818** | **2,746** | 3,000 |
-| Props | 1,464 | 1,494 | **1,498** | **1,258** | **1,485** | 1,500 |
+| Solid blocks | 3,074 | 2,995 | **3,123** | **2,838** | **2,769** | 3,000 |
+| Props | 1,464 | 1,494 | **1,498** | **1,258** | **1,488** | 1,500 |
 | Kinds of props | 120 | 120 | **118** | **119** | **118** | 120 |
 | Draws, MapMaker's estimate | 131 | 131 | **129** | **130** | **129** | 136 |
 | Lights | 171 | 191 | **210** | **210** | **216** | 256 |
 | Tiles | 265 | 255 | **255** | **255** | **250** | 1,500 |
-| Size of the file | 545 KB | 631 KB | **776 KB** | **777 KB** | **835 KB** | 3 MB |
+| Size of the file | 545 KB | 631 KB | **786 KB** | **788 KB** | **845 KB** | 3 MB |
 
 ### On a phone
 
@@ -159,7 +159,7 @@ start should be as quiet as before, it would want something to stand behind; tha
 1. The chapel's own map step: on main since 24 December, 05:22 UTC. This list runs on top of it.
 2. Room: the lighter cadet rooms (`CAPACITY.md`; lane A reads their pieces).
 3. Four small step kinds for the list runner (`patches/building-steps.patch`: name a building, dress it, set its height, set how
-   the lawn meets it). MapMaker's page has all four as fields already, only the lists could not say them. Lane A's. The patch refuses what
+   the lawn meets it), and the cure for the open gables. Both are on lane A's tools batch, which lands before this list; the patch falls away then. MapMaker's page has all four as fields already, only the lists could not say them. Lane A's. The patch refuses what
    the page's card could not do either; its test cases are one clean list of 18 steps, saved and opened again, and 29 steps that must be
    refused with the map untouched (`packages/shared/test/fixtures/steps/building-card.json` and `building-card-refused.json` in the patch).
 4. The review of the placement and of what changes in play. (The look is approved.)
@@ -172,9 +172,10 @@ start should be as quiet as before, it would want something to stand behind; tha
   ground" there.**
 - It also says of the farmhouse and of the hall, whose outlines are L-shaped, that their way in doesn't face the outline's
   edge. That is a message about the outline, nothing is wrong with the two; a line to lane A.
-- The Build tool's gables end in small steps under the white boards; from close by one sees small dark notches. The steps are 50 cm
-  high (`COURSE` in `buildingShapes.ts`) and the board covers the upper 20 cm of them (`BARGE.depth`, 45 cm, of which 25 cm lie on the
-  roof's edge); a board 71 cm deep would cover all, with no block more. Lane A's file, so it is a wish to them.
+- **The gables are closed since 24 December.** What looked like dark or white notches under the boards was daylight: the Build tool's roofs
+  were open at their ends, and one could see and shoot right through them. Lane A has cured it in the tool (`6e6dc73b69`), at two blocks more a
+  roof, twenty here. Tried on these ten roofs with 100,802 level shots along the ridges, 5 cm apart: 5,152 went right through before; now none
+  does under a roof (120 pass outside, in the open air under the tips of the eaves).
 - A building's walls have one material inside and outside, so the brick houses are brick inside too. Also a wish.
 - A landscape hangs over every hearth (24 December); over three of them hung a portrait that was nearly black.
 - Beside some beds and sofas a corner of the floor is too narrow for bots. Players can stand there; nobody can get stuck.

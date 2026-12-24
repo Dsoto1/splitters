@@ -1,0 +1,13 @@
+{
+ "$comment": "DRAFT, NOT APPLIED: Wexcombe and the clock tower. Windows in the blank east end, the choice its end bay has; the clock tower's stair in the terrazzo of every other stair in the halls; a bell under an oak beam in the belfry, high enough to stand beneath; the third floor's duty desk at the stair's head, with its keys and ledgers. The sunk mess hall, both dorm floors and the washrooms stay as they are. Runs with SEED=41 after Aldergrove (draft-aldergrove.json, SEED=81).",
+ "steps": [
+  {"op": "option", "what": "Wexcombe's blank east end: the windows its stair hall was made for, on all three floors", "id": "setpiece_6yo07jalgv", "name": "front", "value": "windows"},
+  {"op": "paint", "what": "the clock tower's stair: terrazzo like every other stair in the halls, in place of bare plaster", "id": "setpiece_cv0hpwxrs1", "part": 0, "surface": "solids", "scope": "part", "material": "core.pbr_terrazzo", "tint": "#b0b3b2"},
+  {"op": "place", "what": "the belfry: an oak beam from wall to wall under the roof", "pick": "scenario:block:solid", "x": 16, "z": -76, "pos": [16, 21.2, -76], "facing": 0, "fields": {"Width": 6.8, "Thickness": 0.3, "Depth": 0.25}, "rowSelects": {"Material": "core.oak_beam"}},
+  {"op": "place", "what": "the belfry: the bell under its beam, high enough to stand beneath", "pick": "prop:prop.mv_bell", "x": 16, "z": -76, "pos": [16, 19.75, -76], "facing": 0},
+  {"op": "place", "what": "the head of the clock tower's stair, third floor: the floor's duty desk, its keys behind it, its ledgers beside it", "pick": "prop:kit.table.desk", "x": 14.1, "z": -81.9, "pos": [14.1, 8, -81.9], "facing": 180, "rowSelects": {"Variant": 1}},
+  {"op": "place", "pick": "prop:kit.seat.office", "x": 14.1, "z": -80.9, "pos": [14.1, 8, -80.9], "facing": 180, "rowSelects": {"Variant": 1}},
+  {"op": "place", "pick": "prop:kit.school.wall", "x": 14.1, "z": -80.1, "pos": [14.1, 9.05, -80.1], "facing": 180, "rowSelects": {"Variant": 1}},
+  {"op": "place", "pick": "prop:kit.bookcase.tall", "x": 12.59, "z": -83.2, "pos": [12.59, 8, -83.2], "facing": 90, "rowSelects": {"Variant": 2}}
+ ]
+}

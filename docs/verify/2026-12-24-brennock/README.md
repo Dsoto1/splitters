@@ -27,12 +27,13 @@ Stair End Bay has on main already. Every piece of furniture is our own.
 
 | | Finished copy | With this draft | Limit |
 |---|---|---|---|
-| Solid blocks | 2,746 | 2,746 | 3,000 |
-| Props | 1,485 | **1,468** | 1,500 |
+| Solid blocks | 2,769 | 2,769 | 3,000 |
+| Props | 1,488 | **1,471** | 1,500 |
 | Kinds of props | 118 | **119** (the table for science and field lessons) | 120 |
 | Lights | 216 | 216 | 256 |
 
-It gives 17 props back and leaves 32 for the halls after it, and one kind.
+It gives 17 props back and leaves 29 for the halls after it, and one kind. (Counted again on 24 December, 11:45 UTC, with the first buildings' closed
+gables and Harlan Pryce's showers in.)
 
 ## What was checked, on the copy
 

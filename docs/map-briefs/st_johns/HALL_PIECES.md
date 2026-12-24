@@ -30,11 +30,14 @@ front cell, the arch in the middle, across both.
 | today's Hall Centre | 72 | 16 | 67 | 10 |
 | the Barracks Centre, as first drawn | 45 | 11 | 86 | 15 |
 | with a cadet room's furniture as one prop (`CAPACITY.md`) | 45 | 11 | 74 | 15 |
-| **and every room furnished** (`hall-rooms.patch`) | 45 | 11 | **92** | 15 |
+| and every room furnished (`hall-rooms.patch`) | 45 | 11 | 92 | 15 |
+| **and its showers** (`showers.patch`) | 48 | 11 | **95** | 15 |
 
 **Whose furniture:** our own kit, but for six toilets (`prop.hh_toilet`, a household piece the map has already, not made
-in-house). They give way when lane A's toilet comes. The showers' place in the washrooms is left empty until there is
-a shower stall of our own (`kit.sport.fittings`, a variant of its own, as agreed); nothing else waits for it.
+in-house). They give way when lane A's toilet comes. **The showers stand since 24 December:** two stalls a washroom, our own,
+a new variant of the Gym and Pool Fittings (`kit.sport.fittings`, `showers`; `patches/showers.patch`): partitions, trays, heads and
+taps, the curtains drawn aside, so that nobody is hidden in one from people while bots see them. 566, 282 and 78 triangles by distance,
+73 KB, no writing, no kind of prop more. It collides as nothing, like its family; a thin wall inside the middle partition is solid.
 
 ## What lane A asked for
 
