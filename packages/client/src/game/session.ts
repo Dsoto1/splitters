@@ -1861,7 +1861,7 @@ export class GameSession {
     // how far off someone is counts from that line, or the pull takes a crosshair that is on them half a metre off. All
     // else stays the eye's, where the rounds leave from. (In first person nothing lies between the two.)
     const local = slot === this.slot ? this.local : this.others.find((o) => o.slot === slot)?.seat.local;
-    const cam = local?.shoulder === undefined ? null : thirdPersonCamera((o, d, max) => local.physics.raycastWorld(o, d, max), eye, input.yaw, input.pitch, local.shoulder).pos;
+    const cam = local?.shoulder === undefined ? null : thirdPersonCamera((o, d, max) => local.physics.raycastWorld(o, d, max), eye, input.yaw, input.pitch, local.shoulder, cameraRoom(local, this.knowsShoulder)).pos;
     const beside = { x: 0, y: 0, z: 0 };
     if (cam) {
       const fwd = viewDirection(input.yaw, input.pitch);

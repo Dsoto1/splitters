@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lookAngles, thirdPersonCamera, viewDirection, type Vec3 } from '@tiletrigger/shared';
+import { PhysicsWorld, initPhysics, lookAngles, thirdPersonCamera, viewDirection, type RoomQuery, type Vec3 } from '@tiletrigger/shared';
 import { ASSIST_CONE, aimAssistPull, onTargetCone, stickSlowdown } from '../src/game/aimAssist.ts';
 
 /**
@@ -7,7 +7,7 @@ import { ASSIST_CONE, aimAssistPull, onTargetCone, stickSlowdown } from '../src/
  * measured from the eye, so it took a crosshair that was on an enemy half a metre off them. The session's own method on
  * a bare session: nobody touches the stick, only the assist turns the view.
  */
-Object.assign(globalThis, { document: { getElementById: () => null, querySelector: () => null, addEventListener: () => undefined, createElement: () => ({ style: {}, classList: { add() {}, remove() {}, toggle() {} }, setAttribute() {}, append() {}, addEventListener() {} }), documentElement: { dataset: {}, style: {} } }, window: { addEventListener: () => undefined, matchMedia: () => ({ matches: false, addEventListener: () => undefined }), location: { search: '' } }, localStorage: { getItem: () => null, setItem: () => undefined } });
+Object.assign(globalThis, { document: { getElementById: () => null, querySelector: () => null, addEventListener: () => undefined, createElement: () => ({ style: {}, classList: { add() {}, remove() {}, toggle() {} }, setAttribute() {}, append() {}, addEventListener() {} }), documentElement: { dataset: {}, style: {} } }, window: { performance, addEventListener: () => undefined, matchMedia: () => ({ matches: false, addEventListener: () => undefined }), location: { search: '' } }, localStorage: { getItem: () => null, setItem: () => undefined } });
 const { GameSession } = await import('../src/game/session.ts');
 
 type Ray = (o: Vec3, d: Vec3, max: number) => number | null;
@@ -15,32 +15,34 @@ interface Look { yaw: number; pitch: number; padSlow: number; padOnly: boolean; 
 const DT = 1 / 60;
 const EYE: Vec3 = { x: 3, y: 1.62, z: -2 };
 const open: Ray = () => null;
+/** What the camera meets: the level along a ray, and (from a host that knows the shoulder) the room its near edge keeps. */
+interface World { behind?: Ray; room?: RoomQuery | undefined }
 
 /** An enemy standing `d` m from the eye, `turn` radians round from north: where their feet and their chest are. */
 const enemy = (d: number, turn = 0.4) => ({ slot: 7, alive: true, stance: 0, x: EYE.x + Math.sin(turn) * d, y: 0, z: EYE.z + Math.cos(turn) * d });
 const chestOf = (p: { x: number; y: number; z: number }): Vec3 => ({ x: p.x, y: p.y + 1.25, z: p.z });
 
 /** A bare session with player 0 and a second player on the screen (slot 1); `side`: the shoulder of whoever aims (undefined: first person). */
-function assist(slot: 0 | 1, side: number | undefined, people: object[], o: { behind?: Ray; level?: (from: Vec3, d: Vec3, max: number) => { dist: number } | null } = {}) {
-  const player = (s: number | undefined) => ({ shoulder: s, physics: { raycastWorld: o.behind ?? open } });
+function assist(slot: 0 | 1, side: number | undefined, people: object[], o: World & { knows?: boolean; level?: (from: Vec3, d: Vec3, max: number) => { dist: number } | null } = {}) {
+  const player = (s: number | undefined) => ({ shoulder: s, physics: { raycastWorld: o.behind ?? open, roomWorld: o.room } });
   const other = side === undefined ? 1 : undefined;
   const s = Object.assign(Object.create(GameSession.prototype) as object, {
     seats: [{ slot: 0, hud: { team: () => undefined }, local: player(slot === 0 ? side : other) }], others: [{ slot: 1, seat: { local: player(slot === 1 ? side : other) } }],
-    rules: null, interp: { sample: () => people }, view: { raycastLevel: o.level ?? (() => null) },
+    rules: null, knowsShoulder: o.knows ?? false, interp: { sample: () => people }, view: { raycastLevel: o.level ?? (() => null) },
   }) as unknown as { aimAssist(input: Look, slot: number, eye: Vec3, dt: number, now: number): void };
   return (look: Look) => s.aimAssist(look, slot, EYE, DT, 0);
 }
 /** How far the crosshair's line passes from a point (m). */
-function miss(look: Look, p: Vec3, side: number | undefined, behind: Ray = open): number {
-  const c = side === undefined ? EYE : thirdPersonCamera(behind, EYE, look.yaw, look.pitch, side).pos;
+function miss(look: Look, p: Vec3, side: number | undefined, { behind = open, room }: World = {}): number {
+  const c = side === undefined ? EYE : thirdPersonCamera(behind, EYE, look.yaw, look.pitch, side, room).pos;
   const f = viewDirection(look.yaw, look.pitch);
   const t = (p.x - c.x) * f.x + (p.y - c.y) * f.y + (p.z - c.z) * f.z;
   return Math.hypot(p.x - c.x - f.x * t, p.y - c.y - f.y * t, p.z - c.z - f.z * t);
 }
 /** A view whose crosshair is exactly on a point. */
-function lookAt(p: Vec3, side: number | undefined, behind: Ray = open): Look {
+function lookAt(p: Vec3, side: number | undefined, { behind = open, room }: World = {}): Look {
   let v = lookAngles(EYE, p);
-  if (side !== undefined) for (let k = 0; k < 40; k++) v = lookAngles(thirdPersonCamera(behind, EYE, v.yaw, v.pitch, side).pos, p);
+  if (side !== undefined) for (let k = 0; k < 40; k++) v = lookAngles(thirdPersonCamera(behind, EYE, v.yaw, v.pitch, side, room).pos, p);
   return { ...v, padSlow: 1, padOnly: true, mouse: { aimAssist: 'standard' } };
 }
 
@@ -66,10 +68,31 @@ describe('aim assist in third person', () => {
     const behind: Ray = (_o, _d, max) => Math.min(max, 1.1);
     for (const side of [1, -1]) {
       const p = enemy(12);
-      const look = lookAt(chestOf(p), side, behind);
+      const look = lookAt(chestOf(p), side, { behind });
       const step = assist(0, side, [p], { behind });
       for (let i = 0; i < 60; i++) step(look);
-      expect(miss(look, chestOf(p), side, behind)).toBeLessThan(0.02);
+      expect(miss(look, chestOf(p), side, { behind })).toBeLessThan(0.02);
+    }
+  });
+
+  it('measures from where the picture is drawn beside a wall 0.4 m on the camera\'s side', async () => {
+    await initPhysics();
+    for (const side of [1, -1]) {
+      // North along a wall, the enemy ten metres on.
+      const [near, far] = [EYE.x + side * 0.4, EYE.x + side * 0.7];
+      const world = new PhysicsWorld([{ min: [Math.min(near, far), 0, -12], max: [Math.max(near, far), 3, 20] }] as never);
+      const behind: Ray = (o, d, max) => world.raycastWorld(o, d, max);
+      const room: RoomQuery = (at, rot, half, d, max) => world.roomWorld(at, rot, half, d, max);
+      const chest = chestOf(enemy(10, 0));
+      // A host that knows the shoulder keeps the camera clear of the wall; an older one stands where it did, and so does its page.
+      for (const [knows, there, elsewhere] of [[true, { behind, room }, { behind }], [false, { behind }, { behind, room }]] as const)
+        for (const slot of [0, 1] as const) {
+          const look = lookAt(chest, side, there);
+          expect(miss(look, chest, side, elsewhere)).toBeGreaterThan(0.04);
+          const step = assist(slot, side, [enemy(10, 0)], { behind, room, knows });
+          for (let i = 0; i < 60; i++) step(look);
+          expect(miss(look, chest, side, there), `side ${side}, player ${slot + 1}, ${knows ? 'this' : 'an older'} host`).toBeLessThan(0.02);
+        }
     }
   });
 
