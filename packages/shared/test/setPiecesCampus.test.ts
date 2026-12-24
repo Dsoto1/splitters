@@ -1,8 +1,8 @@
-// The campus family (content/setpieces/campus.json; docs/map-briefs/st_johns, steps 7-10: DeKoven's offices, Memorial
+// The campus family (content/setpieces/campus.json; docs/map-briefs/st_johns, steps 7-10: DeVarne's offices, Lantern
 // Hall's library, the chapel, the gym and the pool), built ahead of the halls that will use them. Each piece is walked in
 // every turn (and mirror, where it may be mirrored) and with each choice of its options: bots path along its halls and
 // aisles, into its rooms, up the chapel's spiral stairs to the gallery, round the pool's deck; a player climbs a spiral
-// stair; shut rooms stay shut. Then what each is made of and costs (St. John's is near its 4,096 entities). What every
+// stair; shut rooms stay shut. Then what each is made of and costs (St. Jasper's is near its 4,096 entities). What every
 // piece shares (ports, turns, packs, the z-fight audit) is setPieceExpand.test.ts and setPiecePlay.test.ts.
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -84,7 +84,7 @@ interface Walk {
 
 const hall = (y = 0): P3[] => [[-7, y, 4], [0, y, 4], [7, y, 4]];
 const WALKS: Record<string, Walk[]> = {
-  // DeKoven (step 7): along the hall past the trophy case; into each office at its back door, past the desk and out.
+  // DeVarne (step 7): along the hall past the trophy case; into each office at its back door, past the desk and out.
   'setpiece.admin_bay': [
     ...['display', 'plain', 'reception'].map((hallChoice): Walk => ({
       options: { hall: hallChoice },
@@ -100,12 +100,12 @@ const WALKS: Record<string, Walk[]> = {
     // Office fronts with a plain hall (its pictures on the north wall) and the north office shut: past the half-glazed door.
     { options: { hall: 'plain', offices: 'shut' }, chains: [hall(), [[0, 0, 4], [2.3, 0, 1.0], [2.2, 0, -2.6], [0, 0, 4]]], shut: { from: [0, 0, 4], to: [[2.2, 0, 10.6]] } },
   ],
-  // DeKoven's reception (step 7b): along the hall over the crest; in at the south arch past the desk; the north office.
+  // DeVarne's reception (step 7b): along the hall over the crest; in at the south arch past the desk; the north office.
   'setpiece.admin_entry_bay': [
     { chains: [hall(), [[0, 0, -7], [0, 0, -1], [0, 0, 4]], [[0, 0, 4], [2.3, 0, 7.0], [2.2, 0, 10.6], [-0.2, 0, 10.8], [0, 0, 4]], [[0, 0, 4], [-2.4, 0, -1.5]]] },
     { options: { offices: 'shut' }, chains: [hall(), [[0, 0, -7], [0, 0, 4]]], shut: { from: [0, 0, 4], to: [[2.2, 0, 10.6]] } },
   ],
-  // Memorial Hall (step 8): along the reading room between the tables; in at the south door's arch; a closed end.
+  // Lantern Hall (step 8): along the reading room between the tables; in at the south door's arch; a closed end.
   'setpiece.library_bay': [
     { chains: [hall(), [[0, 0, 4], [-2.6, 0, -1.8], [2.6, 0, 9.8], [0, 0, 4]]] },
     { options: { door: 'south' }, chains: [hall(), [[0, 0, -7], [0, 0, -1.5], [0, 0, 4]]] },
@@ -123,7 +123,7 @@ const WALKS: Record<string, Walk[]> = {
   // The end bay: in from the hall, up the spiral stair from its door to the floor above, along the upper storey; down again.
   'setpiece.library_end_bay_2': [
     { chains: [[[7, 0, 7], [-1, 0, 7], [0, 0, 4.5], [0, 4, 4.5], [3.5, 4, 4.5], [0, 4, 4.5], [0, 0, 4.5]]] },
-    // Rounded corners (the Memorial Hall pass): the same stair (its drum against the corner now), and between the tall
+    // Rounded corners (the Lantern Hall pass): the same stair (its drum against the corner now), and between the tall
     // cases in the north cell on both storeys.
     { options: { plan: 'rounded' }, chains: [[[7, 0, 7], [-1, 0, 7], [0, 0, 4.5], [0, 4, 4.5], [3.5, 4, 4.5], [0, 4, 4.5], [0, 0, 4.5]], [[7, 0, 7], [0, 0, 10.5]], [[3.5, 4, 4.5], [0, 4, 10.5]]] },
   ],
@@ -133,7 +133,7 @@ const WALKS: Record<string, Walk[]> = {
     { chains: [[[4, 0, -7], [4, 0, 2.5], [-1.2, 0, 6.2], [4, 0, 2.5], [9.2, 0, 6.2]], [[4, 0, 3.5], [4, 4, 3.5], [4, 4, -3], [4, 4, 3.5], [4, 0, 3.5]]] },
     { options: { door: 'east' }, chains: [[[15, 0, 0], [10, 0, 0], [6.5, 0, 0], [4, 0, 2.5]]] },
     { options: { door: 'west' }, chains: [[[-7, 0, 0], [-2, 0, 0], [1.5, 0, 0], [4, 0, 2.5]]] },
-    // Rounded corners (the Memorial Hall pass): up the bay into the end among its cases, along the upper storey from
+    // Rounded corners (the Lantern Hall pass): up the bay into the end among its cases, along the upper storey from
     // the bay into the end; in at the arch either side; onto the window bench's seat, either side.
     { options: { plan: 'rounded' }, chains: [[[4, 0, -7], [4, 0, 2.5], [4, 0, 7], [1, 0, 9.5], [4, 0, 7], [7, 0, 9.5]], [[4, 4, -3], [4, 4, 3.5], [4, 4, 8]]] },
     { options: { plan: 'rounded', door: 'east', bench: 'east' }, chains: [[[15, 0, 0], [10, 0, 0], [6.5, 0, 0], [4, 0, 2.5]], [[4, 4, 0], [10.9, 5, -3], [10.9, 5, 3]]] },
@@ -141,7 +141,7 @@ const WALKS: Record<string, Walk[]> = {
   ],
   // Up the wing's steps and in at its door under the gable.
   'setpiece.gable_wing': [{ chains: [[[-0.5, 0, 7], [-0.5, 0.6, -1]]] }],
-  // The annex (the Memorial Hall pass): up its steps, in at its door, down inside and out through its back.
+  // The annex (the Lantern Hall pass): up its steps, in at its door, down inside and out through its back.
   'setpiece.gable_annex': [{ chains: [[[4, 0, 7], [4, 0.6, -0.5], [4, 0, -6]]] }],
   // The chapel (step 9): the centre aisle between the pews and both side aisles behind the arcades.
   'setpiece.chapel_bay': ['blue', 'amber'].map((glass): Walk => ({ options: { glass }, chains: [hall(), [[-7, 0, -2.45], [0, 0, -2.45], [7, 0, -2.45]], [[-7, 0, 10.45], [0, 0, 10.45], [7, 0, 10.45]]] })),
@@ -360,7 +360,7 @@ describe('the campus pieces: every way through, every room, every stair, in ever
   }
 });
 
-describe("Memorial Hall's rounded plan and DeKoven's office fronts: real windows of breakable glass", () => {
+describe("Lantern Hall's rounded plan and DeVarne's office fronts: real windows of breakable glass", () => {
   // Each pane fills a clear opening: a shot (and sight: glass lets both through) passes from 1 m inside to 1 m outside
   // 5 cm in from each of its edges, and is stopped by the wall 5 cm out past each (no gap round the glass).
   for (const [id, options] of [['setpiece.library_faceted_end', { plan: 'rounded', door: 'east' }], ['setpiece.library_faceted_end', { plan: 'rounded', door: 'none' }], ['setpiece.library_end_bay_2', { plan: 'rounded' }], ['setpiece.admin_bay', { hall: 'plain' }]] as const) {
@@ -521,7 +521,7 @@ describe("the barracks hall's front (core.hall_front)", () => {
   });
 });
 
-describe("Memorial Hall's rounded plan: the upper windows clear of the trusses", () => {
+describe("Lantern Hall's rounded plan: the upper windows clear of the trusses", () => {
   // The bay's Ridge Roof Bay is the one_truss variant (a single truss in the bay's middle), so each truss post and its
   // corbel stand between the two wide upper windows of a wall, not in front of one (the bench's view out).
   it('setpiece.library_faceted_end rounded: one truss, between the upper panes', () => {
@@ -563,7 +563,7 @@ describe('the spiral stair (core.stair_spiral)', () => {
   });
 });
 
-describe("Memorial Hall's roofs are solid (owner, 2026-11-30: \"not solid and i can go through it\")", () => {
+describe("Lantern Hall's roofs are solid (owner, 2026-11-30: \"not solid and i can go through it\")", () => {
   // A player dropped onto each roof from above lands on it and stays up there: the ridge roof, the faceted and the
   // rounded spires, the rounded hip end (the library's pieces as St. Jasper's places them).
   const fall = (map: MapDocument, x: number, z: number): number => {

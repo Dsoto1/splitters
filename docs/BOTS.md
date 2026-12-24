@@ -771,7 +771,7 @@ Generation bugs it found, fixed in code:
 | Start of this round (after the drop links and the inside-solid fix) | 28 | 21 | 14 |
 | Now | 0 (15 findings listed, warnings) | 11 | 9 |
 
-Fixed: Bunker Cross's yard and Rail Stockyard's slots (the audit's falls, above); St John's court (a 0.4 m curb at its
+Fixed: Bunker Cross's yard and Rail Stockyard's slots (the audit's falls, above); St Jasper's court (a 0.4 m curb at its
 ramp's foot), Undergate Transit's four track beds and Sunken Kingdom's sunken patch (1.4 m down: bots hop out, the
 legs tucked up) and three of M4 Outpost's five pickups (onto the uplink dais) by the bots' hops (below); Dune Harbor's
 (since deleted) aisle between two consoles, whose end was 1.3 m from the ramp (MapMaker: the consoles 1.2 m shorter). Listed for the
@@ -838,7 +838,7 @@ A failed search used to back the bot off 0.2 s, doubling to 4 s, standing still 
 - **Hops go by routes, one way** (`NavWorld.escapes`): a bot no route from which reaches its goal hops onto ground that
   does route there (routes as they go: drops, falls and one-way links one way). It used to judge by the navmesh's
   connected parts, which count every link both ways, so a patch a one-way link led into was "joined" to the rest and
-  never hopped off (St John's court: a 0.4 m curb at its ramp's foot). A bot on ground that routes to the main area
+  never hopped off (St Jasper's court: a 0.4 m curb at its ramp's foot). A bot on ground that routes to the main area
   hops only onto ground that routes back to it too: over a gap or step the navmesh is too cautious for (M4 Outpost's
   uplink dais, 1.5 m from the gate's wall), never down into a pit after a goal.
 - **Up a ledge of up to 1.4 m** (`ESCAPE_RISE`): a jump clears about 1.1 m; a hop up a higher ledge tucks the legs up
@@ -1869,7 +1869,7 @@ for points on the ground ahead, and captures halved on the dev sample.)
   (`Playbook.groupsFromLength`, `splits`): its shortest way 180 m or more, with two corridors at most 1.35 times as long
   plus 20 m. In Capture the Flag that is Fernwood Moon (186 m between the flags) and the 12 longer maps (14 then) with a second way
   near the shortest (Riot Junction, Sunken Kingdom, Primeval Park, Midnight Keel, Coldwater Gulch, Sunstone
-  Crag, Capitol Mall, Glacier Line, Eagle Spires, St John's, Iron Maw, Norman Shores). On a shorter trip, or
+  Crag, Capitol Mall, Glacier Line, Eagle Spires, St Jasper's, Iron Maw, Norman Shores). On a shorter trip, or
   with only far longer ways round, each bot takes its own lane as before, the loose bots' prices spreading them: split
   over the ways on every map, Capture the Flag lost a third of its captures on the dev sample (BOT_AI_PLAN.md, "Phase B
   part 1, measured"); from 110 m, Diamond Park's attack went in two groups and its five-minute capture test went
@@ -2280,17 +2280,17 @@ of the maps, the same per player on a team, and each map (* retired since).
 |---|---|---|---|
 | 1v1 | 1.4 | 1.40 | Bunker Cross 0.9, Sandgate 0.9, Iron Compound* 1.4, Atomic Court 1.8, Void Yard 2.5 |
 | 2v2 | 3.0 | 1.50 | Bunker Cross 1.8, Iron Compound* 2.9, Sandgate 3.0, Atomic Court 3.8, Void Yard 6.3 |
-| 4v4 | 5.4 | 1.35 | St. John's 1.1, Diamond Park 3.3, Bunker Cross 4.0, Iron Compound* 5.4, Sandgate 6.8, Atomic Court 7.6, Void Yard 15.2 |
+| 4v4 | 5.4 | 1.35 | St. Jasper's 1.1, Diamond Park 3.3, Bunker Cross 4.0, Iron Compound* 5.4, Sandgate 6.8, Atomic Court 7.6, Void Yard 15.2 |
 | 6v6 | 11.4 | 1.91 | Bunker Cross 7.0, Iron Compound* 10.4, Sandgate 11.4, Atomic Court 12.0, Void Yard 24.2 |
-| 8v8 | 7.9 | 0.99 | St. John's 3.7, Bunker Cross 5.5, Capitol Mall 6.4, Fernwood Moon 7.9, Diamond Park 8.4, Iron Compound* 11.7, Sandgate 12.8 |
-| 16v16 | 13.9 | 0.87 | Iron Maw 5.7, St. John's 12.3, Diamond Park 13.1, Sunken Kingdom 13.9, Capitol Mall 15.0, Fernwood Moon 17.4, Iron Compound* 22.7 |
-| 24v24 | 30.6 | 1.28 | Iron Maw 13.1, St. John's 22.0, Capitol Mall 29.8, Sunken Kingdom 30.6, Diamond Park 33.6, Fernwood Moon 33.8, Iron Compound* 38.1 |
+| 8v8 | 7.9 | 0.99 | St. Jasper's 3.7, Bunker Cross 5.5, Capitol Mall 6.4, Fernwood Moon 7.9, Diamond Park 8.4, Iron Compound* 11.7, Sandgate 12.8 |
+| 16v16 | 13.9 | 0.87 | Iron Maw 5.7, St. Jasper's 12.3, Diamond Park 13.1, Sunken Kingdom 13.9, Capitol Mall 15.0, Fernwood Moon 17.4, Iron Compound* 22.7 |
+| 24v24 | 30.6 | 1.28 | Iron Maw 13.1, St. Jasper's 22.0, Capitol Mall 29.8, Sunken Kingdom 30.6, Diamond Park 33.6, Fernwood Moon 33.8, Iron Compound* 38.1 |
 | 48v48 | 56.5 | 1.18 | Iron Maw 33.0, Capitol Mall 80.0 |
 
 About 1.3 points per player a minute in the middle, so a point per player a minute falls due at 70–115 % of the time
 limit on the middle map: 4v4 at 7.4 minutes of 10, 8v8 15.2 of 15, 16v16 17.3 of 15 (the time runs out first), 24v24
 16.3 of 20, 48v48 16.8 of 20. A small map at the size it's made for gets there sooner (6v6 on the arenas above: 5.3
-minutes of 10), and a big map with few players runs out of time first (St. John's at 4v4).
+minutes of 10), and a big map with few players runs out of time first (St. Jasper's at 4v4).
 
 **Team Deathmatch after Phase A** (main adad4de7 merged into `wip/match-setup-2`): the same maps, seeds and lengths,
 the retired map left out, plus Diamond Park's second seed at 24v24. No clear change, so the curve stays: at these
@@ -2305,11 +2305,11 @@ about 110 of 120) and 17.1 of 20 (24v24, 500).
 
 **The other modes** (the middle of the maps; after Phase A on the same maps):
 - **Deathmatch**, the top bot's kills a minute. Before: 2 players 1.8, 4 2.6, 8 3.8, 12 4.6, 16 7.0, 32 5.0 (St.
-  John's and Diamond Park: big maps). After, on Sandgate and Citadel: 8 players 4.7 → 4.8, 16 players 7.9 → 8.4.
+  Jasper's and Diamond Park: big maps). After, on Sandgate and Citadel: 8 players 4.7 → 4.8, 16 players 7.9 → 8.4.
 - **King of the Hill**, the leading team's hill seconds a minute. Before: 4v4 9.4, 8v8 18.1, 16v16 10.4, 24v24 14.1.
-  After, 8v8: Diamond Park 7.9 → 5.8, St. John's 18.1 → 18.0.
+  After, 8v8: Diamond Park 7.9 → 5.8, St. Jasper's 18.1 → 18.0.
 - **Capture the Flag**, the leading team's captures a minute (15-minute runs). Before: 0.0–0.3 at 4v4 to 16v16 on
-  Diamond Park, St. John's and Iron Compound. After, 8v8: Diamond Park 0.2 → 0.5 (7 captures to 3), St. John's 0.0 →
+  Diamond Park, St. Jasper's and Iron Compound. After, 8v8: Diamond Park 0.2 → 0.5 (7 captures to 3), St. Jasper's 0.0 →
   0.1.
 
 ## Weapon sets' oddballs (docs/WEAPON_SETS_PLAN.md)

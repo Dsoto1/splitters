@@ -52,11 +52,11 @@ const NO_COLLISION = new Set([
   'kit.sign.cone', 'kit.sign.cone_slim',
   // St. Jasper's cairn step: the walk's post-and-chain edging is stepped over (it edges a walk; it is not cover).
   'kit.monument.chain_posts',
-  // St. John's step 8b (tools/content/kit/library.mjs): roofs set on walls, windows drawn on a wall, an arch in a wall
+  // St. Jasper's step 8b (tools/content/kit/library.mjs): roofs set on walls, windows drawn on a wall, an arch in a wall
   // that is stepped behind it, a lantern hung overhead, rugs lying on the floor.
   // (The library's roofs collide since step 9: as steps of slabs inside the walls' line, so a player stands on them.)
   'kit.window.leaded', 'kit.window.leaded_band', 'kit.wall.arch_parabola', 'kit.lamp.lantern_hanging', 'kit.library.rug', 'kit.library.runner',
-  // St. John's steps 7-10 (tools/content/kit/campus.mjs): drawn on a wall or a floor, or hung high (the wall, floor or
+  // St. Jasper's steps 7-10 (tools/content/kit/campus.mjs): drawn on a wall or a floor, or hung high (the wall, floor or
   // water does the colliding).
   'kit.window.stained', 'kit.window.rose', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.honours', 'kit.sport.court_lines', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes',
   // St. Jasper's step 14: the gym and pool's fittings collide as nothing (the set pieces lay a block where a body should
@@ -75,22 +75,22 @@ const NO_COLLISION = new Set([
   'kit.cabinet.closet_front',
   // St. Jasper's washrooms: a wall mirror hangs on the wall (the household pack's mirror it stands in for collided as nothing too).
   'kit.cabinet.mirror_wall',
-  // The two either side of a doorway as one prop (St. John's step 4: lighter dorm rooms).
+  // The two either side of a doorway as one prop (St. Jasper's step 4: lighter dorm rooms).
   'kit.cabinet.closet_front_pair',
   // Tileset 11 (Urban & Civilian): the Shop Awning hangs on a wall above head height, as the game's other awnings
   // (prop.awning, prop.mv_awning: no collision). (The doors standing open collide as their leaf since 2026-11-19.)
   'kit.shop.awning',
   // The Wall Shelf hangs on a wall above the floor, as the Quaternius piece it replaces (no collision).
   'kit.shelf.wall',
-  // St. John's step 4b: the Sand Court is walked on as the ground under it.
+  // St. Jasper's step 4b: the Sand Court is walked on as the ground under it.
   'kit.sport.court_sand',
-  // St. John's step 5: the wall boards hang on a wall, thinner than it (the wall collides).
+  // St. Jasper's step 5: the wall boards hang on a wall, thinner than it (the wall collides).
   'kit.board.chalk', 'kit.board.screen',
-  // St. John's step 5b: a pennant string hangs under the ceiling.
+  // St. Jasper's step 5b: a pennant string hangs under the ceiling.
   'kit.board.pennants',
-  // St. John's step 6: the tower's clock face hangs on its wall, thinner than the wall's dressing.
+  // St. Jasper's step 6: the tower's clock face hangs on its wall, thinner than the wall's dressing.
   'kit.sign.clock_face',
-  // St. John's step 7d (the mess hall's kit): hung pieces and pieces drawn on a wall's face.
+  // St. Jasper's step 7d (the mess hall's kit): hung pieces and pieces drawn on a wall's face.
   'kit.roof.timber_bay',
   'kit.lamp.chandelier_bowl',
   'kit.board.flags',

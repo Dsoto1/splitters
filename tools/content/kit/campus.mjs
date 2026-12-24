@@ -1,4 +1,4 @@
-// Campus pieces (docs/map-briefs/st_johns, steps 7-10: DeKoven Hall, Memorial Hall, the chapel, the gym and pool):
+// Campus pieces (docs/map-briefs/st_johns, steps 7-10: DeVarne Hall, Lantern Hall, the chapel, the gym and pool):
 // kit-prop families `seat` (pews, bleachers), `window` (stained glass), `table` (the altar), `cabinet` (the organ, a
 // trophy case), `sign` (our own crest, an honours board), `roof` (the gym's vault bay) and `sport` (court lines, a
 // wall hoop, a pool's lanes). All generated here from seeds: nothing downloaded, nothing drawn from a photograph, no
@@ -254,7 +254,7 @@ export function stainedGlassMesh(seed, size, g, look, level) {
 }
 
 /**
- * The Rose Window's deep ring (`ring: "deep"`, St. Jasper's Smythe Hall, the owner's photo 5: a round window set deep
+ * The Rose Window's deep ring (`ring: "deep"`, St. Jasper's Aldergrove Hall, the owner's photo 5: a round window set deep
  * in a thick moulded stone ring, a stone cross through it): a window set proud of its wall's face, not drawn on both
  * faces. Its back (−z) stands against the wall; from there the glass sits a little forward, and the ring steps out in
  * three mouldings (a chamfer, a hollow, a broad roll) to its front (+z), the full depth in front of the glass. A cross of

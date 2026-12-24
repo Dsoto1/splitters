@@ -459,7 +459,7 @@ export function closetFrontMesh(seed, size, g, look, level) {
 // ---------------------------------------------------------------- the conical roof
 
 /**
- * A turret's conical roof (St. John's step 3; docs/map-briefs/st_johns): a shingled cone over a short eaves skirt, a
+ * A turret's conical roof (St. Jasper's step 3; docs/map-briefs/st_johns): a shingled cone over a short eaves skirt, a
  * finial on top. It fills its bounds: [-w/2, w/2] × [0, h] × [-d/2, d/2], round in plan (w = d), the eaves' ring
  * touching the box's sides. Settings `g`: `segments` per level, `eaves` (the skirt's height, m), `finial` (its height,
  * m). `look`: `roof` (hex: the shingles), `trim` (hex: the finial), `jitter` (shingle courses' tone), `grime`.
@@ -597,7 +597,7 @@ function placeMesh(m, sub, turn, at) {
 }
 
 /**
- * A dorm room's two desks with hutches side by side along a wall, a chair pushed in at each (St. John's step 4: one
+ * A dorm room's two desks with hutches side by side along a wall, a chair pushed in at each (St. Jasper's step 4: one
  * prop where there were four, so a room costs fewer of the map's 4,096 entities). Its front is +z; the desks are
  * `desk` (the Desk with Hutch's size) at x = ±(w − desk w) / 2 against −z, the chairs `chair` (the Chair's size) in
  * front of them, turned to face the desks, `tuck` m from a desk's middle to its chair's. Settings `g`: the desk's and
@@ -627,7 +627,7 @@ export function deskPairMesh(seed, size, g, look, level) {
 }
 
 /**
- * The two built-in closet fronts either side of a dorm room's doorway (St. John's step 4: one prop where there were
+ * The two built-in closet fronts either side of a dorm room's doorway (St. Jasper's step 4: one prop where there were
  * two): each the Built-in Closet Front (`front`, its size) at x = ±(w − front w) / 2, facing +z, nothing between
  * them. No collision (the wall behind is the closets). Settings `g`: `front`, `frontG` (the front's generator
  * settings), `pulls` ('out': each pull on the side away from the doorway; else both as `frontG.pull`). `look`: the fronts' look.
@@ -692,7 +692,7 @@ export function wallMirrorMesh(seed, size, g, look, level) {
 }
 
 /**
- * A dorm room's sink with its mirror cabinet (St. John's, owner 2026-11-21: "every dorm room had a small mirror cabinet
+ * A dorm room's sink with its mirror cabinet (St. Jasper's, owner 2026-11-21: "every dorm room had a small mirror cabinet
  * above their sinks"; folded into the sink so a room gains no prop): a vanity unit, its back on −z, `vanity` m high
  * under a counter with a white basin let into it and a tap, two doors with pulls; on the wall over it, `mirror`
  * ([width, from, to, depth] m) a small cabinet with a mirror door in a thin frame. Settings `g`: `vanity`, `mirror`,

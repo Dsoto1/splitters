@@ -110,21 +110,21 @@ const WALKS: Record<string, { chains: P3[][]; shut?: { from: P3; to: P3[] }; cli
     // (Its End front, and the roof bay's, are walked below with every first-floor door.)
     options: ['upperDoor', 'rails', 'lobbySide', 'topDoor'],
   },
-  // St. Jasper's Smythe Hall (the owner's photo 5): the stair in a tower, in at the porch's round-arched door (half a
+  // St. Jasper's Aldergrove Hall (the owner's photo 5): the stair in a tower, in at the porch's round-arched door (half a
   // metre behind the tower's face), up the stair to its head and the lobby stepped back upstairs, and its mouth (the
   // landing's front corner is walled off by the tower's side over the stepped-back front).
   'setpiece.stair_end_bay_tower': {
     chains: [[[-7, 0, 8], [-2, 0, 8], [0, 0, 7], [3, 0, 4]], [[0, 0, 7], [1.75, 4, 3], [0, 4, 8], [3, 4, 4]]],
     climbs: [{ from: [-1.75, 0.02, 2.6], yaw: Math.PI, ticks: 150, up: 2 }],
   },
-  // St. John's step 7b: the three-floor bay with its stair on up to the roof (out north onto the roof over the lobby's
+  // St. Jasper's step 7b: the three-floor bay with its stair on up to the roof (out north onto the roof over the lobby's
   // side, 12 m up), and on east along a hall's roof.
   'setpiece.stair_end_bay_roof': {
     chains: [[[-7, 0, 8], [0, 0, 7], [3, 0, 4]], [[0, 0, 7], [-2.5, 4, 3], [3, 4, 4], [2.5, 8, 5], [3, 8, 4], [-2.5, 12, 3], [0, 12, 8]]],
     climbs: [{ from: [-1.75, 0.02, 2.6], yaw: Math.PI, ticks: 150, up: 2 }, { from: [1.75, 4.02, 5.4], yaw: 0, ticks: 150, up: 2 }, { from: [-1.75, 8.02, 2.6], yaw: Math.PI, ticks: 150, up: 2 }],
     options: ['upperDoor', 'rails'],
   },
-  // St. John's step 7b: the hall through on the ground floor (west mouth to east mouth past the stair's landing), down
+  // St. Jasper's step 7b: the hall through on the ground floor (west mouth to east mouth past the stair's landing), down
   // the stair to the basement lobby and to the basement hall's mouth (beyond it is the basement it serves), the waiting room.
   'setpiece.stair_down_bay': {
     chains: [[[-7, 0, 4], [0, 0, 4.6], [7, 0, 4]], [[0, 0, 4.6], [0, 0, 9]], [[3, 0, 4], [-2.5, 0, 3], [0, -4, 7], [3, -4, 4]]],
@@ -141,7 +141,7 @@ const WALKS: Record<string, { chains: P3[][]; shut?: { from: P3; to: P3[] }; cli
     ],
     shut: { from: [8, 0, 5.2], to: [[16, 0, 0]] },
     climbs: [{ from: [4.6, 0.3, 0], yaw: Math.PI / 2, ticks: 260, up: 3.5 }],
-  },  // St. John's step 2 (Smythe Hall): the L's turn, a side entry, two end bays' doors, the corner tower.
+  },  // St. Jasper's step 2 (Aldergrove Hall): the L's turn, a side entry, two end bays' doors, the corner tower.
   'setpiece.dorm_corner_bay': {
     // In at the west mouth, round the turn, out of the south mouth; into the north rooms, the east room, the lounge and the washroom.
     chains: [
@@ -164,7 +164,7 @@ const WALKS: Record<string, { chains: P3[][]; shut?: { from: P3; to: P3[] }; cli
     chains: [[[-7, 0, 8], [0, 0, 7], [3, 0, 4]], [[0, 0, 7], [-2.5, 4, 3], [0, 4, 8], [-3.2, 4, 8], [3, 4, 4]]],
     climbs: [{ from: [-1.75, 0.02, 2.6], yaw: Math.PI, ticks: 150, up: 2 }],
   },
-  // St. John's step 3 (Scott Johnston / Hazelwood): the hall's centre on three floors, the round turret.
+  // St. Jasper's step 3 (Harlan Pryce / Ravelstone): the hall's centre on three floors, the round turret.
   'setpiece.hall_centre': {
     // Along the hall on every floor; in under the arch to the hall; up the first stair, then the second; into the north
     // rooms on every floor; the room over the first stair.
@@ -176,23 +176,23 @@ const WALKS: Record<string, { chains: P3[][]; shut?: { from: P3; to: P3[] }; cli
       ...[0, 4, 8].flatMap((y) => [-2, 2, 6, 10].map((cx): P3[] => [[4, y, 4], [cx, y, 8.3], [4, y, 4]])),
     ],
   },
-  // St. John's step 5 (Stangeland / Cord): the classroom bay. Along the hall (as far as the closed east end allows);
+  // St. Jasper's step 5 (Brennock): the classroom bay. Along the hall (as far as the closed east end allows);
   // into each classroom at its back door, to the back by the windows, along the front aisle past the rows, and out.
   'setpiece.classroom_bay': {
     chains: [[[-7, 0, 4], [0, 0, 4], [3, 0, 4]], ...[true, false].map((north): P3[] => (north ? [[0, 0, 4], [2.4, 0, 6.8], [2.4, 0, 10.6], [-2.2, 0, 6.6], [0, 0, 4]] : [[0, 0, 4], [2.4, 0, 1.2], [2.4, 0, -2.6], [-2.2, 0, 1.4], [0, 0, 4]]))],
   },
-  // St. John's step 5b: the court door. Along the hall; in under the arch to the hall; into the north classroom.
+  // St. Jasper's step 5b: the court door. Along the hall; in under the arch to the hall; into the north classroom.
   'setpiece.classroom_entry_bay': {
     chains: [[[-7, 0, 4], [0, 0, 4], [7, 0, 4]], [[0, 0, -7], [0, 0, -1], [0, 0, 4]], [[0, 0, 4], [2.4, 0, 6.8], [2.4, 0, 10.6], [-2.2, 0, 6.6], [0, 0, 4]]],
   },
-  // St. John's step 6 (Welles): the mess hall bay. Along its middle and both sides past the tables and benches.
+  // St. Jasper's step 6 (Wexcombe): the mess hall bay. Along its middle and both sides past the tables and benches.
   // (With each choice of its Long walls here; the step 7d options, which move the floor, the furniture and the west
   // end, have their own walks below: "a mess hall's kit".)
   'setpiece.refectory_bay': {
     chains: [[[-3, 0, 4], [3.5, 0, 4]], [[-2.6, 0, -2.4], [3.5, 0, -2.4]], [[-2.6, 0, 10.4], [3.5, 0, 10.4]]],
     options: ['walls'],
   },
-  // St. John's step 7d: the serving bay (from the hall's side round the line's south end to the servers' side) and the
+  // St. Jasper's step 7d: the serving bay (from the hall's side round the line's south end to the servers' side) and the
   // kitchen (from its doorway's side round the prep counter to the ranges), on a level floor and a sunk one.
   'setpiece.refectory_servery': {
     chains: [[[-3, 0, 4], [-2.5, 0, -1.5], [2.8, 0, -1.5], [2.8, 0, 8]]],
@@ -206,20 +206,20 @@ const WALKS: Record<string, { chains: P3[][]; shut?: { from: P3; to: P3[] }; cli
     // (Its Stair "Hall floors" is walked in its place below: "the clock tower with floors".)
     options: ['faces'],
   },
-  // St. John's step 14: the tower half a cell forward (its door 4 m further south), its landings at 4 and 8 m onto
+  // St. Jasper's step 14: the tower half a cell forward (its door 4 m further south), its landings at 4 and 8 m onto
   // the back hall behind it (z 7.9 to 12), and across the back hall; up to the perch.
   'setpiece.clock_tower_forward': {
     chains: [
       [[-2.3, 0, -2.5], [-2.3, 0, 1.8], [-2.3, 4, 6.3], [0, 4, 10], [2.4, 4, 10.4]],
       [[-2.3, 0, 1.8], [-2.3, 8, 6.3], [0, 8, 10], [2.4, 8, 10.4]],
     ],
-    // (The 12 m landing and the perch are walked in Welles's west end below: alone, the navmesh's regions cut the
+    // (The 12 m landing and the perch are walked in Wexcombe's west end below: alone, the navmesh's regions cut the
     // stair over 8 m in this turn.)
     // Nobody gets into the back hall's solid ground floor.
     shut: { from: [-2.3, 0, -2.5], to: [[0, 0, 10]] },
     options: ['east'],
   },
-  // St. John's step 10: a dorm hall's end beside a tower. Along the hall from the next bay's mouth to the end; into
+  // St. Jasper's step 10: a dorm hall's end beside a tower. Along the hall from the next bay's mouth to the end; into
   // the end room at one door, across it past the desks and out at the other.
   'setpiece.dorm_bay_end': {
     chains: [[[7, 0, 3.6], [0, 0, 2.7], [-2.6, 0, 2.7]], [[0, 0, 2.7], [-2, 0, -0.3], [0, 0, -1.3], [2, 0, -0.3], [0, 0, 2.7]]],
@@ -235,7 +235,7 @@ const WALKS: Record<string, { chains: P3[][]; shut?: { from: P3; to: P3[] }; cli
     // In at the door, up the ladder to the lookout and down again.
     chains: [[[1.2, 0, -7], [1.2, 0, -2.6], [1.2, 11.8, -0.6], [1.2, 0, -7]]],
   },
-  // St. John's step 7c: the porch (in under its arch to its back, where the hall's doorway is) and the gate tower's
+  // St. Jasper's step 7c: the porch (in under its arch to its back, where the hall's doorway is) and the gate tower's
   // front (under the landing; up each outside stair to the landing and across it; down the other).
   'setpiece.entrance_porch': {
     chains: [[[0, 0, -3], [0, 0, 2.2], [0, 0, 3.5]]],
@@ -326,12 +326,12 @@ describe('bays end to end make one hall', () => {
 });
 
 /**
- * Smythe Hall's shape (St. John's step 2): a two-floor L. The short arm runs west to east along z = 4 (cells y 0, 1) from
+ * Aldergrove Hall's shape (St. Jasper's step 2): a two-floor L. The short arm runs west to east along z = 4 (cells y 0, 1) from
  * an arched end bay at x 0 to the Dorm Corner Bay at x 1-2, the long arm south from it along x = 12 (cells x 1, 2): two
  * Dorm Bays turned a quarter, the Dorm Entry Bay in the ground floor's middle, and the Stair End Bay (upper door) at the
  * south end, its upper door meeting a Skybridge. The Square Corner Tower stands at the short arm's west end.
  */
-function smythe(): SetPiecePlacement[] {
+function aldergrove(): SetPiecePlacement[] {
   const at = (id: string, piece: string, x: number, y: number, z: number, rotation: Rotation = 0): SetPiecePlacement => ({ id, piece, x, y, z, rotation, mirror: false, pack: 'collegiate' });
   const out: SetPiecePlacement[] = [at('end_w', 'setpiece.stair_end_bay_arched', 0, 0, 0), at('end_s', 'setpiece.stair_end_bay_bridge', 2, -4, 0, 3), at('tower', 'setpiece.corner_tower_square', -1, 0, 0), at('bridge', 'setpiece.skybridge_2', 1, -6, 1)];
   for (const z of [0, 1]) {
@@ -341,9 +341,9 @@ function smythe(): SetPiecePlacement[] {
   return out;
 }
 
-describe("a two-floor L (Smythe Hall's shape)", () => {
+describe("a two-floor L (Aldergrove Hall's shape)", () => {
   it('one hall round the corner on both floors; both stairs, the side entry, the bridge and the tower', { timeout: 240_000 }, () => {
-    const map = mapOf(smythe());
+    const map = mapOf(aldergrove());
     const nav = navOf(map);
     for (const y of [0, 4]) {
       // From the west end's hall mouth round the corner to the south end's.
@@ -365,23 +365,23 @@ describe("a two-floor L (Smythe Hall's shape)", () => {
 });
 
 /**
- * Stangeland / Cord's shape (St. John's step 5): a three-floor school hall along z = 4 (cells y 0, 1). The 3-floor Stair
+ * Brennock's shape (St. Jasper's step 5): a three-floor school hall along z = 4 (cells y 0, 1). The 3-floor Stair
  * End Bay at x 0, four Classroom Bays a floor at x 1-4, the 3-floor Stair End Bay at the east end (x 5, turned
  * half round, anchored a cell north) with a Carriageway beside it (x 6, y 0) whose door on each floor meets the end
- * bay's lobby and its first-floor door (the 3-floor Stair End Bay's First-floor door option, St. John's step 5b); a
+ * bay's lobby and its first-floor door (the 3-floor Stair End Bay's First-floor door option, St. Jasper's step 5b); a
  * Classroom Entry Bay turned half round opens the ground floor's hall to the north.
  */
-function stangeland(): SetPiecePlacement[] {
+function brennock(): SetPiecePlacement[] {
   const at = (id: string, piece: string, x: number, y: number, z: number, rotation: Rotation = 0, overrides?: SetPiecePlacement['overrides']): SetPiecePlacement => ({ id, piece, x, y, z, rotation, mirror: false, pack: 'collegiate', ...(overrides ? { overrides } : {}) });
   const out = [at('end_w', 'setpiece.stair_end_bay_3', 0, 0, 0), at('end_e', 'setpiece.stair_end_bay_3', 5, 1, 0, 2, { options: { upperDoor: 'end' } }), at('bridge', 'setpiece.carriageway_1', 6, 0, 0)];
-  // (St. John's step 5b: the court door, a Classroom Entry Bay turned half round on the ground floor; pennants in a few rooms.)
+  // (St. Jasper's step 5b: the court door, a Classroom Entry Bay turned half round on the ground floor; pennants in a few rooms.)
   for (let z = 0; z < 3; z++) for (const x of [1, 2, 3, 4]) out.push(x === 2 && z === 0 ? at('entry', 'setpiece.classroom_entry_bay', 2, 1, 0, 2) : at(`bay_${x}_${z}`, 'setpiece.classroom_bay', x, 0, z, 0, x === 3 && z === 1 ? { options: { pennants: 'both' } } : undefined));
   return out;
 }
 
-describe("a three-floor school hall joined to a bridge (Stangeland / Cord's shape)", () => {
+describe("a three-floor school hall joined to a bridge (Brennock's shape)", () => {
   it('every floor end to end, every classroom, both stairs, the bridge on the ground and the first floor', { timeout: 240_000 }, () => {
-    const map = mapOf(stangeland());
+    const map = mapOf(brennock());
     const nav = navOf(map);
     for (const y of [0, 4, 8]) {
       expect(miss(nav, v([4, y, 4]), v([36, y, 4])), `the hall at ${y} m, end to end`).toBeLessThan(1.2);
@@ -404,12 +404,12 @@ describe("a three-floor school hall joined to a bridge (Stangeland / Cord's shap
 });
 
 /**
- * Welles Hall's shape (St. John's step 6): three floors between two 3-floor Stair End Bays, the west one with its
+ * Wexcombe Hall's shape (St. Jasper's step 6): three floors between two 3-floor Stair End Bays, the west one with its
  * First-floor door meeting a Carriageway (x 0, y 1) on the ground and the first floor: the mess hall of Refectory Bays
  * on the ground (one with doors both sides, one with the fireplace), Classroom Bays over it, Dorm Bays on top; the
  * Clock Tower beside the bridge, north of the west end, turned half round (its door and belfry gallery face north).
  */
-function welles(): SetPiecePlacement[] {
+function wexcombe(): SetPiecePlacement[] {
   const at = (id: string, piece: string, x: number, y: number, z: number, rotation: Rotation = 0, overrides?: SetPiecePlacement['overrides']): SetPiecePlacement => ({ id, piece, x, y, z, rotation, mirror: false, pack: 'collegiate', ...(overrides ? { overrides } : {}) });
   const out = [at('end_w', 'setpiece.stair_end_bay_3', 1, 0, 0, 0, { options: { upperDoor: 'end' } }), at('end_e', 'setpiece.stair_end_bay_3', 8, 1, 0, 2), at('bridge', 'setpiece.carriageway_1', 0, 1, 0), at('tower', 'setpiece.clock_tower', 1, 2, 0, 2)];
   const walls: Record<number, string> = { 4: 'doors', 6: 'fire_south' };
@@ -421,9 +421,9 @@ function welles(): SetPiecePlacement[] {
   return out;
 }
 
-describe("a three-floor mess hall with its clock tower (Welles Hall's shape)", () => {
+describe("a three-floor mess hall with its clock tower (Wexcombe Hall's shape)", () => {
   it('every floor end to end, the mess hall crossed, classrooms and rooms, both stairs, the bridge on two floors, the tower to its belfry', { timeout: 240_000 }, () => {
-    const map = mapOf(welles());
+    const map = mapOf(wexcombe());
     const nav = navOf(map);
     for (const y of [0, 4, 8]) {
       expect(miss(nav, v([16, y, 4]), v([56, y, 4])), `the hall at ${y} m, end to end`).toBeLessThan(1.2);
@@ -433,7 +433,7 @@ describe("a three-floor mess hall with its clock tower (Welles Hall's shape)", (
     }
     // The mess hall: between the tables and benches, along both sides; across it through the doors (x 4), in from outside.
     for (const z of [-2.6, 10.6]) expect(miss(nav, v([18, 0, z]), v([58, 0, z])), `the mess hall along z ${z}`).toBeLessThan(1.2);
-    expect(miss(nav, v([32, 0, -9]), v([32, 0, 17])), 'through the mess hall from Exeter Street to the court').toBeLessThan(1.2);
+    expect(miss(nav, v([32, 0, -9]), v([32, 0, 17])), 'through the mess hall from Tamarack Street to the court').toBeLessThan(1.2);
     // Classrooms on the first floor, rooms on the top floor (the open ones).
     for (const x of [2, 7]) for (const north of [true, false]) expect(miss(nav, v([x * 8, 4, 4]), v([x * 8 + 2.4, 4, north ? 10.6 : -2.6])), `the classroom at x ${x}, ${north ? 'north' : 'south'}`).toBeLessThan(1.2);
     for (const north of [true, false]) expect(miss(nav, v([24, 8, 4]), v(roomFloor(24 - 2, north, 8))), `a room of the dorm bay at x 3, ${north ? 'north' : 'south'}`).toBeLessThan(1.2);
@@ -493,13 +493,13 @@ describe('the clock tower has room to stand in (owner, 2026-11-19: the first bui
 });
 
 /**
- * Welles's west end after St. John's step 10 (owner, 2026-11-22: the clock tower moved one cell south onto the west
+ * Wexcombe's west end after St. Jasper's step 10 (owner, 2026-11-22: the clock tower moved one cell south onto the west
  * stair's lobby, its winding stair the hall's own): the Clock Tower with floors at (1, 1) turned half round (its door
  * north on the court), the Carriageway at (0, 1) on its west side, a Dorm Bay End at (1, 0) on every floor (the
  * ground's with its door out west), Dorm Bays east of them on the upper floors, a Refectory Bay on the ground; the
  * Carriageway's east side walled (the tower's stair passes there).
  */
-function wellesWest(): SetPiecePlacement[] {
+function wexcombeWest(): SetPiecePlacement[] {
   const at = (id: string, piece: string, x: number, y: number, z: number, rotation: Rotation = 0, options?: Record<string, string>): SetPiecePlacement => ({ id, piece, x, y, z, rotation, mirror: false, pack: 'collegiate', ...(options ? { overrides: { options } } : {}) });
   return [
     at('tower', 'setpiece.clock_tower', 1, 1, 0, 2, { stair: 'floors' }),
@@ -515,7 +515,7 @@ function wellesWest(): SetPiecePlacement[] {
   ];
 }
 
-describe('the clock tower with floors (St. John\'s step 10: one stair for the tower and the hall)', () => {
+describe('the clock tower with floors (St. Jasper\'s step 10: one stair for the tower and the hall)', () => {
   const alone = () => mapOf([{ id: 'tower', piece: 'setpiece.clock_tower', x: 0, y: 0, z: 0, rotation: 0, mirror: false, pack: 'collegiate', overrides: { options: { stair: 'floors' } } }]);
 
   it("a room's height (3.7 m) inside the door and over every step and landing; the landings at 4 and 8 m; the perch 3.75 m under the roof; inside its cell", () => {
@@ -548,7 +548,7 @@ describe('the clock tower with floors (St. John\'s step 10: one stair for the to
     const map = alone();
     const nav = navOf(map);
     expect(miss(nav, v([-2.3, 0, -7]), v([-2.3, 0, -2.4])), 'in at the door').toBeLessThan(1.2);
-    // (The 4 and 8 m landings open onto the hall's end, so alone they are cut short by the drop: walked in Welles's west end below.)
+    // (The 4 and 8 m landings open onto the hall's end, so alone they are cut short by the drop: walked in Wexcombe's west end below.)
     expect(miss(nav, v([-2.3, 0, -2.4]), v([-2.3, 12, 2.3])), 'to the landing at 12 m').toBeLessThan(1.2);
     expect(miss(nav, v([-2.3, 0, -2.4]), v([-1.2, 17.75, -2.3])), 'to the perch').toBeLessThan(1.2);
     nav.destroy();
@@ -560,8 +560,8 @@ describe('the clock tower with floors (St. John\'s step 10: one stair for the to
     expect(s.pos.y).toBeGreaterThan(17.5);
   });
 
-  it("Welles's west end: the hall on both upper floors through the tower's corner to its stair, the perch; the hall's end and its rooms", { timeout: 240_000 }, () => {
-    const map = mapOf(wellesWest());
+  it("Wexcombe's west end: the hall on both upper floors through the tower's corner to its stair, the perch; the hall's end and its rooms", { timeout: 240_000 }, () => {
+    const map = mapOf(wexcombeWest());
     const nav = navOf(map);
     // The tower (centre 8, 8; turned half round: its door north at z 11.65, x 9.2 to 11.4).
     expect(miss(nav, v([10.3, 0, 14.5]), v([10.3, 0, 10.2])), 'in at the court door').toBeLessThan(1.2);
@@ -585,18 +585,18 @@ describe('the clock tower with floors (St. John\'s step 10: one stair for the to
 });
 
 /**
- * Welles's west end after St. John's step 14 (owner, 2026-11-27, layout A): the Clock Tower, forward at (1, 2) turned
+ * Wexcombe's west end after St. Jasper's step 14 (owner, 2026-11-27, layout A): the Clock Tower, forward at (1, 2) turned
  * half round (its back hall in the south half of (1, 1), the tower over the line between them), the Carriageway at
  * (0, 1) with its East side Open (the skyway, its first floor, runs on into the back hall), the hall's end and bays as
- * wellesWest's.
+ * wexcombeWest's.
  */
-function wellesWestForward(): SetPiecePlacement[] {
-  return wellesWest().map((p) =>
+function wexcombeWestForward(): SetPiecePlacement[] {
+  return wexcombeWest().map((p) =>
     p.id === 'tower' ? { ...p, piece: 'setpiece.clock_tower_forward', y: 2, overrides: { options: { east: 'open' } } } : p.id === 'bridge' ? { ...p, overrides: { options: { east: 'open' } } } : p,
   );
 }
 
-describe("the clock tower, forward (St. John's step 14: the tower half a cell out, the skyway through its back hall)", () => {
+describe("the clock tower, forward (St. Jasper's step 14: the tower half a cell out, the skyway through its back hall)", () => {
   it('stays inside its two cells; the back hall solid at the ground, floored at 4 and 8 m, roofed at 12 m', () => {
     const map = mapOf([{ id: 'tower', piece: 'setpiece.clock_tower_forward', x: 0, y: 0, z: 0, rotation: 0, mirror: false, pack: 'collegiate' }]);
     const boxes = buildMapGeometry(map).filter((b) => b.sourceId?.startsWith('sp_tower'));
@@ -613,21 +613,21 @@ describe("the clock tower, forward (St. John's step 14: the tower half a cell ou
     expect(Math.min(...boxes.filter((b) => b.min[0] < 0 && b.max[0] > 0 && b.min[2] < 10 && b.max[2] > 10).map((b) => b.min[1]))).toBeLessThanOrEqual(0);
   });
 
-  it("Welles's west end: the court door to both landings and the back hall; the skyway through it to the bathroom hall and Welles's hall; the hall's end; the passage below", { timeout: 240_000 }, () => {
-    const map = mapOf(wellesWestForward());
+  it("Wexcombe's west end: the court door to both landings and the back hall; the skyway through it to the bathroom hall and Wexcombe's hall; the hall's end; the passage below", { timeout: 240_000 }, () => {
+    const map = mapOf(wexcombeWestForward());
     const nav = navOf(map);
     // The tower (centre 8, 12; turned half round: its door north at z 15.65, x 9.2 to 11.4).
     expect(miss(nav, v([10.3, 0, 18.5]), v([10.3, 0, 14.2])), 'in at the court door').toBeLessThan(1.2);
     for (const y of [4, 8]) {
       expect(miss(nav, v([10.3, 0, 14.2]), v([10.3, y, 9.7])), `up to the landing at ${y} m`).toBeLessThan(1.2);
       expect(miss(nav, v([10.3, y, 9.7]), v([8, y, 6])), `the landing at ${y} m to the back hall`).toBeLessThan(1.2);
-      // The back hall to the hall's end (the bathroom hall, z 1.4 to 4) and on along Welles's hall.
+      // The back hall to the hall's end (the bathroom hall, z 1.4 to 4) and on along Wexcombe's hall.
       expect(miss(nav, v([8, y, 6]), v([5.4, y, 2.7])), `the back hall at ${y} m to the hall's end`).toBeLessThan(1.2);
-      expect(miss(nav, v([8, y, 6]), v([26, y, 4])), `the back hall at ${y} m to Welles's hall`).toBeLessThan(1.2);
+      expect(miss(nav, v([8, y, 6]), v([26, y, 4])), `the back hall at ${y} m to Wexcombe's hall`).toBeLessThan(1.2);
     }
     // The skyway (the Carriageway's first floor) runs on east into the back hall, and to the tower's stair.
     expect(miss(nav, v([0, 4, 8]), v([8, 4, 6])), 'the skyway into the back hall').toBeLessThan(1.2);
-    expect(miss(nav, v([0, 4, 8]), v([26, 4, 4])), "the skyway to Welles's hall").toBeLessThan(1.2);
+    expect(miss(nav, v([0, 4, 8]), v([26, 4, 4])), "the skyway to Wexcombe's hall").toBeLessThan(1.2);
     expect(miss(nav, v([0, 4, 8]), v([10.3, 0, 14.2])), 'the skyway down the tower to its door').toBeLessThan(1.2);
     expect(miss(nav, v([10.3, 0, 14.2]), v([9.2, 17.75, 14.3])), 'up to the perch').toBeLessThan(1.2);
     // The ground: the passage still runs through, its east side walled; the hall's end in at its door.
@@ -638,13 +638,13 @@ describe("the clock tower, forward (St. John's step 14: the tower half a cell ou
 });
 
 /**
- * DeKoven Hall's shape (St. John's step 7b), its corridor north to south along x 4: the mess hall's bay with doors both
+ * DeVarne Hall's shape (St. Jasper's step 7b), its corridor north to south along x 4: the mess hall's bay with doors both
  * sides (y -2), the south Stair End Bay (3 floors) turned so its lobby door is on the mess hall's north door, four
  * bays a floor (ground: Admin Bays, the Admin Entry Bay, the Basement Stair Bay; first floor Admin Bays; top floor
  * Dorm Bays; basement Admin Bays with solid walls), and the north Stair End Bay with the roof stair between two Round
  * Corner Turrets.
  */
-function dekoven(): SetPiecePlacement[] {
+function devarne(): SetPiecePlacement[] {
   const at = (id: string, piece: string, x: number, y: number, z: number, rotation: Rotation = 0, options?: Record<string, string>): SetPiecePlacement => ({ id, piece, x, y, z, rotation, mirror: false, pack: 'collegiate', ...(options ? { overrides: { options } } : {}) });
   const out: SetPiecePlacement[] = [
     at('mess', 'setpiece.refectory_bay', 0, -2, 0, 0, { walls: 'doors' }),
@@ -665,13 +665,13 @@ function dekoven(): SetPiecePlacement[] {
   return out;
 }
 
-describe("a three-floor office hall with a basement and a roof perch, joined to a mess hall (DeKoven Hall's shape)", () => {
+describe("a three-floor office hall with a basement and a roof perch, joined to a mess hall (DeVarne Hall's shape)", () => {
   it('every floor end to end, both stairs, the basement, the roof, the reception, and the mess hall to the 2nd floor through the lobby', { timeout: 300_000 }, () => {
-    // (On a 2 m ground grid and on a 2.5 m one: St. John's 2.5 m grid has points on the basement's corridor walls, which
+    // (On a 2 m ground grid and on a 2.5 m one: St. Jasper's 2.5 m grid has points on the basement's corridor walls, which
     // pulled the ground down into a basement of plain Rooms. The route checks are the same on both.)
-    for (const spacing of [2, 2.5]) dekovenWalks(mapOf(dekoven(), spacing), `ground grid ${spacing} m`);
+    for (const spacing of [2, 2.5]) devarneWalks(mapOf(devarne(), spacing), `ground grid ${spacing} m`);
   });
-  function dekovenWalks(map: MapDocument, grid: string): void {
+  function devarneWalks(map: MapDocument, grid: string): void {
     const nav = navOf(map);
     const hallMiddle = (y: number): Vec3 => v([4, y, 20]);
     // Every floor's corridor from its south end to its north end (the ground floor through the Basement Stair Bay).
@@ -713,7 +713,7 @@ describe("a three-floor office hall with a basement and a roof perch, joined to 
 });
 
 /**
- * The corner where the two halls meet, as the owner corrected it (St. John's step 7c), in DeKoven's frame above: the
+ * The corner where the two halls meet, as the owner corrected it (St. Jasper's step 7c), in DeVarne's frame above: the
  * main entrance is an Entrance Porch on the stair lobby's court side (west); the corridors join the mess hall wing's
  * dorm halls round the corner on the 2nd and the 3rd floor (the Stair End Bay's upper doors, a Dorm Entry Bay with its
  * side left open on each floor); the mess hall has a door by the clock tower; the reception has a Gate Tower Front,
@@ -721,7 +721,7 @@ describe("a three-floor office hall with a basement and a roof perch, joined to 
  */
 function corner(): SetPiecePlacement[] {
   const at = (id: string, piece: string, x: number, y: number, z: number, rotation: Rotation = 0, options?: Record<string, string>): SetPiecePlacement => ({ id, piece, x, y, z, rotation, mirror: false, pack: 'collegiate', ...(options ? { overrides: { options } } : {}) });
-  const out = dekoven().filter((p) => !['mess', 'south', 'first3'].includes(p.id));
+  const out = devarne().filter((p) => !['mess', 'south', 'first3'].includes(p.id));
   out.push(at('south', 'setpiece.stair_end_bay_3', 1, 0, 0, 3, { lobbySide: 'door', upperDoor: 'end', topDoor: 'end', rails: 'metal' }));
   out.push(at('first3', 'setpiece.admin_entry_bay', 0, 3, 1, 1, { wayIn: 'door' }));
   out.push(at('porch', 'setpiece.entrance_porch', -1, 0, 0, 1), at('gate', 'setpiece.gate_tower_front', -1, 3, 0, 1));
@@ -738,7 +738,7 @@ function corner(): SetPiecePlacement[] {
   return out;
 }
 
-describe("two halls joined at a corner: the porch, the corridors round the corner on two floors, the gate tower's landing (the DeKoven and Welles corner, St. John's step 7c)", () => {
+describe("two halls joined at a corner: the porch, the corridors round the corner on two floors, the gate tower's landing (the DeVarne and Wexcombe corner, St. Jasper's step 7c)", () => {
   it('court to mess hall through the porch, the porch to the 2nd floor, the corridors into the dorm halls on the 2nd and 3rd floor, the clock tower door, each outside stair to the landing and the corridor', { timeout: 300_000 }, () => {
     const map = mapOf(corner());
     const nav = navOf(map);
@@ -864,7 +864,7 @@ describe("two halls joined at a corner: the porch, the corridors round the corne
 });
 
 /**
- * Memorial Hall's shape (St. John's step 8b, the library to the owner's direction: two storeys, a faceted end under a
+ * Lantern Hall's shape (St. Jasper's step 8b, the library to the owner's direction: two storeys, a faceted end under a
  * spire, an arch in its wall with a porch recessed behind it, a small stucco wing): the hall runs north (x 0 and 1,
  * y 0 to 2). South, the Library End Bay (two storeys, spiral stair) turned 270 (its closed end south, its stair in the
  * east cell); north of it the Library Faceted End (its bay at y 1 with the Arch porch east, the faceted end and its
@@ -879,7 +879,7 @@ function memorialHall(): SetPiecePlacement[] {
   ];
 }
 
-describe("a library of two storeys with a faceted end (Memorial Hall's shape)", () => {
+describe("a library of two storeys with a faceted end (Lantern Hall's shape)", () => {
   it('in under the arch and through the porch, both storeys end to end, up and down each spiral stair, into the alcoves, standing room upstairs, a player walks in', { timeout: 480_000 }, () => {
     for (const spacing of [2, 2.5]) {
       const map = mapOf(memorialHall(), spacing);
@@ -922,7 +922,7 @@ describe("a library of two storeys with a faceted end (Memorial Hall's shape)", 
   });
 });
 
-describe("a mess hall's main entrance: Twin arches (St. John's step 7a, map format v49)", () => {
+describe("a mess hall's main entrance: Twin arches (St. Jasper's step 7a, map format v49)", () => {
   it('the style is two round arches 2.8 m wide on a 0.6 m pier, one storey, no glass', () => {
     expect(EDGE_SHAPES.arch_twin!.openings).toEqual([[-3.1, -0.3, 0, 3.2], [0.3, 3.1, 0, 3.2]]);
     const segs = edgeSegments('arch_twin', 4, 3.5);
@@ -1078,7 +1078,7 @@ describe('what the bays are made of, and what they cost', () => {
     return { tiles: tiles.length, blocks: n('block'), props: n('prop'), doors: n('door'), lights: n('light'), tileIds: [...new Set(tiles.map((t) => t.tile))].sort(), models };
   };
   it('each is made of the kit tiles, blocks, props and lights it says', () => {
-    // Room furniture paired (the default since St. John's step 4): a room's desks and chairs one prop, its closet
+    // Room furniture paired (the default since St. Jasper's step 4): a room's desks and chairs one prop, its closet
     // fronts another, so a room is 5 props, not 9.
     expect(made('setpiece.dorm_bay')).toMatchObject({ tiles: 2, blocks: 14, props: 20, doors: 0, lights: 1, tileIds: ['core.room'] });
     expect(made('setpiece.dorm_bay').models).toEqual(['kit.bed.bunk_chest', 'kit.cabinet.closet_front_pair', 'kit.cabinet.sink_mirror', 'kit.door.oak_open', 'kit.table.desk_hutch_pair']);
@@ -1091,9 +1091,9 @@ describe('what the bays are made of, and what they cost', () => {
     // free past the open leaf), the teacher's desk, chalkboard, screen).
     expect(made('setpiece.classroom_bay')).toMatchObject({ tiles: 2, blocks: 10, props: 14, doors: 0, lights: 1, tileIds: ['core.room'] });
     expect(made('setpiece.classroom_bay').models).toEqual(['kit.board.chalk', 'kit.board.screen', 'kit.door.oak_open', 'kit.table.desk', 'kit.table.school_desks', 'kit.table.school_desks_three_left', 'kit.table.school_desks_three_right']);
-    // St. John's step 5b: pennants are off unless a placement turns them on (the owner: a handful of rooms).
+    // St. Jasper's step 5b: pennants are off unless a placement turns them on (the owner: a handful of rooms).
     expect(made('setpiece.classroom_entry_bay')).toMatchObject({ tiles: 2, props: 9, lights: 1, tileIds: ['core.room'] });
-    // St. John's step 6: a mess hall bay is two piers, two long tables with four benches, a chandelier and a banner, one
+    // St. Jasper's step 6: a mess hall bay is two piers, two long tables with four benches, a chandelier and a banner, one
     // light; the fireplace adds six blocks. The clock tower is its tile (no entities) and four clock faces, one light.
     expect(made('setpiece.refectory_bay')).toMatchObject({ tiles: 2, blocks: 2, props: 8, doors: 0, lights: 1, tileIds: ['core.room'] });
     expect(made('setpiece.refectory_bay').models).toEqual(['kit.seat.bench', 'prop.dg_banner', 'prop.dg_table_long', 'prop.hm_chandelier']);
@@ -1122,7 +1122,7 @@ describe('what the bays are made of, and what they cost', () => {
     // 4 panes. (2026-11-12, with free-standing closets and one desk a room: 110.) 2026-11-19: 114, with the four open
     // doors' leaves and the facade's plinth and buttresses colliding (doorLeaves.test.ts, facadeCover.test.ts).
     // 2026-11-23: 134, with the roof parapet's coping, merlons and pinnacles colliding (facadeCover.test.ts).
-    // 2026-11-24 (St. John's 12): 138, a footlocker at each of the four bunks (folded into the bunk: no prop added).
+    // 2026-11-24 (St. Jasper's 12): 138, a footlocker at each of the four bunks (folded into the bunk: no prop added).
     expect(one.collision).toBeLessThanOrEqual(138);
     // 2026-11-30 (St. Jasper's 7c outside details): 146 trim, the four windows' red brick surrounds (jambs, three quoins
     // a side, a head: 36 boxes in place of four hood moulds, with four stone sills) and the buttresses' weathered set-offs.
@@ -1236,9 +1236,9 @@ describe('what the bays are made of, and what they cost', () => {
   });
 });
 
-// ---------------------------------------------------------------- the mess hall's kit (St. John's step 7d)
+// ---------------------------------------------------------------- the mess hall's kit (St. Jasper's step 7d)
 
-/** The Welles shape with the mess hall as the owner drew it: fireplace and drinks west, four bays of rows, the line, the kitchen east. */
+/** The Wexcombe shape with the mess hall as the owner drew it: fireplace and drinks west, four bays of rows, the line, the kitchen east. */
 function messHall(): SetPiecePlacement[] {
   const at = (id: string, piece: string, x: number, y: number, z: number, rotation: Rotation = 0, options?: Record<string, string>): SetPiecePlacement => ({ id, piece, x, y, z, rotation, mirror: false, pack: 'collegiate', ...(options ? { overrides: { options } } : {}) });
   const look = { floor: 'sunk', ceiling: 'timber', aisle: 'arcade', lights: 'bowls', flags: 'hung' };
@@ -1255,10 +1255,10 @@ function messHall(): SetPiecePlacement[] {
   ];
 }
 
-describe("a mess hall's kit: sunk floor, timber ceiling, arcade, rows, the line and the kitchen (St. John's step 7d)", () => {
+describe("a mess hall's kit: sunk floor, timber ceiling, arcade, rows, the line and the kitchen (St. Jasper's step 7d)", () => {
   const BAY = 'setpiece.refectory_bay';
   const TURNS = ROTATIONS.flatMap((rotation) => [false, true].map((mirror) => ({ rotation, mirror })));
-  /** The piece on a 2 m ground grid at the floors' height and on a 2.5 m one 4 cm over them (St. John's own). */
+  /** The piece on a 2 m ground grid at the floors' height and on a 2.5 m one 4 cm over them (St. Jasper's own). */
   const GRIDS = [{ spacing: 2, raise: 0 }, { spacing: 2.5, raise: 0.04 }];
   const one = (piece: string, rotation: Rotation, mirror: boolean, options: Record<string, string>, grid = GRIDS[0]!): MapDocument => mapOf([{ id: 'piece', piece, x: 0, y: 0, z: 0, rotation, mirror, pack: 'collegiate', overrides: { options } }], grid.spacing, grid.raise);
   const frame = (rotation: Rotation, mirror: boolean) => ({
@@ -1584,7 +1584,7 @@ describe("a mess hall's kit: sunk floor, timber ceiling, arcade, rows, the line 
       expect(windowPanes(map).filter((w) => w.id.includes(':0,0,0:N')).length, `${where}: two sashes north`).toBe(2);
       nav.destroy();
     }
-    // The west bay of St. John's hall as it will be placed: the fireplace end, a door north with its step, the cross aisle.
+    // The west bay of St. Jasper's hall as it will be placed: the fireplace end, a door north with its step, the cross aisle.
     for (const grid of GRIDS) {
       const { physics, nav } = world(one(BAY, 0, false, { walls: 'door_north', floor: 'sunk', ceiling: 'timber_piers', aisle: 'arcade', furniture: 'rows_gap', end: 'fire_drinks', lights: 'bowls', flags: 'hung' }, grid));
       for (const [a, b] of [[[0, 0, 15], [0, -0.5, 6.07]], [[0, -0.5, 6.07], [0, 0, 15]]] as P3[][]) {
@@ -1610,7 +1610,7 @@ describe("a mess hall's kit: sunk floor, timber ceiling, arcade, rows, the line 
 });
 
 /**
- * The Memorial Hall pass (owner, 2026-11-23): the hall with Rounded corners (its north end closed but for the annex's
+ * The Lantern Hall pass (owner, 2026-11-23): the hall with Rounded corners (its north end closed but for the annex's
  * doorway, its south end's spiral stair kept, a window bench along the upper storey's east wall), and the Gable
  * Annex centred on the north end: in at the annex's red door and on into the library.
  */
@@ -1623,7 +1623,7 @@ function memorialHallRounded(): SetPiecePlacement[] {
   ];
 }
 
-describe("Memorial Hall with rounded corners and its annex (the Memorial Hall pass)", () => {
+describe("Lantern Hall with rounded corners and its annex (the Lantern Hall pass)", () => {
   it('in at the annex\'s door, down its steps and through into the library; under the arch; up the south stair; onto the window bench', { timeout: 480_000 }, () => {
     for (const spacing of [2, 2.5]) {
       const map = mapOf(memorialHallRounded(), spacing);
@@ -1649,10 +1649,10 @@ describe("Memorial Hall with rounded corners and its annex (the Memorial Hall pa
   });
 });
 
-describe("the Dorm Bay End's Room option (the lead's notes of 2026-11-23: Welles's end bay)", () => {
-  const welles = (rooms: Record<string, string>) => wellesWest().map((p) => (rooms[p.id] ? { ...p, overrides: { options: { ...(p.overrides?.options ?? {}), room: rooms[p.id]! } } } : p));
+describe("the Dorm Bay End's Room option (the lead's notes of 2026-11-23: Wexcombe's end bay)", () => {
+  const wexcombe = (rooms: Record<string, string>) => wexcombeWest().map((p) => (rooms[p.id] ? { ...p, overrides: { options: { ...(p.overrides?.options ?? {}), room: rooms[p.id]! } } } : p));
   it('a washroom: in at either door, between the stalls, the showers and the sinks; closed: nobody gets into the ground floor, and nothing stands in it to walk on', { timeout: 300_000 }, () => {
-    const map = mapOf(welles({ end_0: 'closed', end_1: 'washroom', end_2: 'washroom' }));
+    const map = mapOf(wexcombe({ end_0: 'closed', end_1: 'washroom', end_2: 'washroom' }));
     const nav = navOf(map);
     for (const y of [4, 8]) {
       // The end bay is at (1, 0): its hall along its north side, its room south (piece frame + 8 on x).

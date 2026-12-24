@@ -58,7 +58,7 @@ order.** What was built, and where, is in "What's built" at the end; the open qu
 - **Creator identity** comes from the Cognito sign-in. A creator can withdraw their own map.
 
 ## Cost
-- **Map size:** median about 300 KB raw (about 30 KB gzip). The largest, St. John's, is 1.6 MB (96 KB gzip).
+- **Map size:** median about 300 KB raw (about 30 KB gzip). The largest, St. Jasper's, is 1.6 MB (96 KB gzip).
 - **Storage:** 10,000 Community Picks take about 0.3–1 GB gzip on the Lightsail box's disk.
 - **Bandwidth:** about 30 KB per download, inside the box's monthly transfer allowance.
 - No S3 and no new AWS services. CloudFront only if downloads ever grow past the allowance.

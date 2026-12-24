@@ -1846,7 +1846,7 @@ export class NavWorld {
     // that leads back to it), only such ground that routes back to the main area too: across a gap the navmesh is too
     // cautious for, onto a dais or a step too high to walk up (M4 Outpost's uplink dais, 1.5 m from the gate's wall),
     // never down into a pit after a goal. Off a patch that doesn't route to the main area (a pit, a court a curb too
-    // high for the navmesh shuts in: St John's), onto any ground that routes to the goal.
+    // high for the navmesh shuts in: St Jasper's), onto any ground that routes to the goal.
     let safe = false;
     if (on) {
       const i = s.nearestRef - base;

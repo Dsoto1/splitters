@@ -15,7 +15,7 @@ import { SMALL_ENV_CATEGORIES, bySquare, envShadowSector, envShadowSets } from '
  * `env.*` species drawn as thin instances, batched by (species variant, level of detail, material, sector), so
  * each batch is culled on its own and there is never a map-wide batch. Sectors grow with the level (64 m for the
  * nearest, twice as wide a level: `sectorSize`): far copies are small on screen and few to a square, so a fine grid
- * made a draw (and a shadow and light-shaft draw) for every one or two of them (St. John's 139 trees were 133 batches). Each copy picks its level of detail from its
+ * made a draw (and a shadow and light-shaft draw) for every one or two of them (St. Jasper's 139 trees were 133 batches). Each copy picks its level of detail from its
  * distance to the camera (hysteresis ±10 %) whenever the camera has moved a metre; a batch's buffer is rebuilt only
  * when a copy joins or leaves it. Babylon's mesh LOD is not used (it doesn't see thin instances).
  *

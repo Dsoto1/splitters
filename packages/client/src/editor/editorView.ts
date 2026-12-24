@@ -551,7 +551,7 @@ export class EditorView {
     const restyled = theme !== this.builtStyle;
     this.builtStyle = theme;
     // Faces clipped against every level (a wall's top still gives way to the floor above it), then drawn in two sets.
-    // After an edit only the boxes near it are clipped again (facesUpdate.ts: on St. John's, 2,500 blocks, the whole
+    // After an edit only the boxes near it are clipped again (facesUpdate.ts: on St. Jasper's, 2,500 blocks, the whole
     // pass took a third of a second per edit), and where no drawn box changed (a prop moved) the meshes stay.
     // (Not of the levels cut away over the one being edited: nothing of theirs is drawn until it is wanted.)
     this.faceCache = updateVisibleFaces(this.faceCache, drawn, true, showAll ? undefined : (i) => !cut(drawn[i]!));
@@ -1148,7 +1148,7 @@ export class EditorView {
 
   /**
    * Where the markers were last put: an entity that has not changed is put again only when what it stands on or
-   * hangs from has (the ground as shown, the ceilings), or its own lift off a prop it lies flush on. On St. John's (3,400
+   * hangs from has (the ground as shown, the ceilings), or its own lift off a prop it lies flush on. On St. Jasper's (3,400
    * entities) every pointer step of a drag and every click to select placed them all again.
    */
   private placedOn: { ground: MapDocument['terrain']; made: MapDocument['terrain']; docGround: MapDocument['terrain']; ceilings: readonly WorldBox[]; rebed: unknown } | null = null;

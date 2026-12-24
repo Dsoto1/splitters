@@ -217,7 +217,7 @@ describe('kit-prop generator', () => {
     }
   });
 
-  it('the banner lamp post\'s trim is drawn only for a variant that has one (St. John\'s royal purple); the others are unchanged', () => {
+  it('the banner lamp post\'s trim is drawn only for a variant that has one (St. Jasper\'s royal purple); the others are unchanged', () => {
     const fam = families.find((f) => f.id === 'kit.lamp.post_banner');
     expect(fam.variants.map((v) => v.name)).toEqual(['crimson', 'navy', 'slate', 'royal_purple']);
     const purple = fam.variants[3].look;
@@ -232,7 +232,7 @@ describe('kit-prop generator', () => {
     void trim;
   });
 
-  // Z-fighting (owner, 2026-11-22: St. John's wall crest shimmered, its gold border on the board's face): no two
+  // Z-fighting (owner, 2026-11-22: St. Jasper's wall crest shimmered, its gold border on the board's face): no two
   // differently coloured faces in one plane, facing the same way and overlapping. The families below had such layers
   // when the check came in (docs/QUEUE.md, "Coplanar kit layers"); fixing one takes it off the list, and no family
   // may join it.
@@ -253,7 +253,7 @@ describe('kit-prop generator', () => {
     expect([...COPLANAR_KNOWN].filter((id) => !now.has(id)), 'fixed: take these off COPLANAR_KNOWN').toEqual([]);
   }, 60000);
 
-  it("St. John's bunk beds and Welles's fireplace draw no coplanar layers at any level (owner, 2026-11-28: the sheet and blanket at the fold, the pillow, the fireplace flickered)", () => {
+  it("St. Jasper's bunk beds and Wexcombe's fireplace draw no coplanar layers at any level (owner, 2026-11-28: the sheet and blanket at the fold, the pillow, the fireplace flickered)", () => {
     for (const id of ['kit.bed.bunk', 'kit.bed.bunk_chest', 'kit.wall.fireplace']) {
       const f = families.find((x) => x.id === id);
       for (const v of f.variants) {
@@ -277,7 +277,7 @@ describe('kit-prop generator', () => {
     }
   });
 
-  it("a ridge roof's gable is closed along its verge, from the shingles down past the gable wall's top (St. John's Memorial Hall: \"you can almost see through them\")", () => {
+  it("a ridge roof's gable is closed along its verge, from the shingles down past the gable wall's top (St. Jasper's Lantern Hall: \"you can almost see through them\")", () => {
     // Points in the roof's end plane, from just under the shingles to 0.3 m under them, all along each slope: each must
     // be covered by a face lying in that plane (the barge board's outer face), so no slit shows there.
     for (const id of ['kit.roof.ridge_bay', 'kit.roof.gable_swept']) {

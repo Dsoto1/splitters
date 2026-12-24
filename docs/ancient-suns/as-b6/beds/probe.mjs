@@ -1,4 +1,4 @@
-// AS-B6 open part: the map's ambience beds (outdoor and indoor) in solo and in split, on St. John's (campus + hall).
+// AS-B6 open part: the map's ambience beds (outdoor and indoor) in solo and in split, on St. Jasper's (campus + hall).
 // Which player's place sets the beds when one is inside and the other out. Env: CLIENT, SEATS, TAG, OUT, CHROMIUM.
 import { chromium } from 'playwright';
 import { writeFileSync } from 'node:fs';

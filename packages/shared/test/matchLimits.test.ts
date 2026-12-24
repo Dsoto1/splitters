@@ -29,7 +29,7 @@ import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
-/** A map like St. John's: made for 8–32, its own layout 12v12, 41 spawn points. */
+/** A map like St. Jasper's: made for 8–32, its own layout 12v12, 41 spawn points. */
 function campus(): MapDocument {
   const at: [number, number, number][] = Array.from({ length: 41 }, (_, i) => [(i % 8) * 6, 0, Math.floor(i / 8) * 6]);
   const map = makeMap([], at);
@@ -204,7 +204,7 @@ describe('co-op size presets stop at the map’s size', () => {
   const values = (ps: { value: string }[]) => ps.map((p) => p.value).join(' ');
 
   it('no squad beyond the map’s team layout or its recommended most', () => {
-    // St. John's layout is 12v12: 24 in all. (Before: Big squad 24, Max 48.) Zombies takes 16 at the most for now
+    // St. Jasper's layout is 12v12: 24 in all. (Before: Big squad 24, Max 48.) Zombies takes 16 at the most for now
     // (owner, 2026-11-11: fewer players, a bigger horde), so its Max stops there and says whose limit it is.
     const zombies = sizePresets('core.zombies', campus(), { deviceMax: 48 });
     expect(zombies.map((p) => p.label).join()).toBe("Solo,Duo,Map's pick,Max");

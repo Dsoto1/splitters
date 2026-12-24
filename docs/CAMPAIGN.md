@@ -69,7 +69,7 @@ Owner, 2026-11-25 (QUEUE "The plan" step 3, built 2026-11-27): Match Setup's map
   1. **Arcade**: the map's first mode (the one it is made for) is a party or arcade mode: Discs, Forts, Co-op, Zombies or Roulette.
   2. **Battlegrounds**: it is recommended for **24 players or more**, or it plays **Breakthrough**.
   3. **Arenas**: everything else (the small and mid-size combat maps, up to 20 players).
-  On 2026-11-27: Arenas 43, Battlegrounds 20 (with Vinefall Sanctum, St. John's, Iron Coast), Arcade 4 (Fort Meadow, Grid Rings, Primeval Park, Sushi Belt Sumo). A map moves by itself when MapMaker changes its modes or its players. A player's own and the community maps are only under Custom. The tabs list all of theirs with the Filter maps window, search and sort.
+  On 2026-11-27: Arenas 43, Battlegrounds 20 (with Vinefall Sanctum, St. Jasper's, Iron Coast), Arcade 4 (Fort Meadow, Grid Rings, Primeval Park, Sushi Belt Sumo). A map moves by itself when MapMaker changes its modes or its players. A player's own and the community maps are only under Custom. The tabs list all of theirs with the Filter maps window, search and sort.
 - **Custom**: every map, as the list was: the which-maps tabs (All, My maps, Featured, Recent, Favorites, Community Picks) and the category chips (Modern, Historic, Future & Space, Weird, and "Mine & community", the old Custom) live under it. A controller's LB / RB step the categories there, and the tabs themselves under the other tabs.
 
 Tests: `packages/shared/test/setupKinds.test.ts`; e2e `story` (the Story tab with the locks on) and `offline` (the five tabs, the rule, Custom's chips).

@@ -13,7 +13,7 @@ The owner's decisions, from HANDOFF's agreed queue:
   both.
 - **First family:** the **carriageway / pend**. The owner's photo shows Collegiate Gothic stone, a shallow segmental
   arch underpass, doors into both buildings from the passage, and the second floor crossing over the arch. Also an
-  enclosed **skybridge**. Place one of each in St. John's.
+  enclosed **skybridge**. Place one of each in St. Jasper's.
 - **Then the brainstorm list:** power core hall, catwalk bridge, twin-stair overlook, atrium tower, loading dock,
   sunken arena, reactor room, bunker cluster, courtyard gate, server vault, crossroads plaza, multi-level ramp
   junction.
@@ -98,8 +98,8 @@ docs/CONTENT_PIPELINE.md, "Set pieces". What the design settled while it was bui
   for (a theme has one pack at most). Roles: `stone`, `trim`, `floor`, `paving`, `roof`, `wood`, `metal` (a library
   material and tint), `facade`, `door` (a door style) and `glass` (`breakable`, `reinforced` or `none`). A placement
   takes a role from its overrides, else its pack (its own, else the map theme's), else the piece's own `roles`, else
-  the theme paints it. **Collegiate Gothic** (`collegiate`, the default for Castle Keep, St. John's theme) is in the
-  materials St. John's halls are built of: grey lannonstone walls (Grey Stone Blocks #d9d5cb), dressed limestone trim
+  the theme paints it. **Collegiate Gothic** (`collegiate`, the default for Castle Keep, St. Jasper's theme) is in the
+  materials St. Jasper's halls are built of: grey lannonstone walls (Grey Stone Blocks #d9d5cb), dressed limestone trim
   (#d8d3c6), granite setts under the arches, oak floors, doors and beams, slate roofs, the Gothic stone facade
   (battlements). A pack facade has its own cladding (Gothic stone: Mossy Castle Stone #9a9aa4), so a facaded room's
   outside wears that, not the stone role.
@@ -146,21 +146,21 @@ stairs up to a catwalk, not an enclosed bridge; **Timber Walkway** (`medieval.wa
   owner wants buildings as set pieces at all (they work as tiles).
 Each is retired (out of the palette, still loadable, like `RETIRED_PROPS`) only once its piece is in.
 
-### St. John's (part 2)
-St. John's is block-built (2,480 blocks, 736 props, no tiles; halls turned 0.5-2.4°). **Recommendation: place pieces on
+### St. Jasper's (part 2)
+St. Jasper's is block-built (2,480 blocks, 736 props, no tiles; halls turned 0.5-2.4°). **Recommendation: place pieces on
 the grid and fit the blocks round them in MapMaker** (move, resize or delete the neighbouring blocks), not a fine
 offset and yaw:
 - set pieces are tiles first (rooms, the arch edge, the vault): their collision, ports, edge resolution, facades and
   room options all live on the 8 m grid and its quarter turns. A free offset or yaw would need a second geometry path
   for tiles, or the arch and vault rebuilt from blocks, against "one source of truth, no special cases";
-- the site fits: the **Argonne Gate** (docs/references/ST_JOHNS.md: 1940, castellated lannonstone, Tudor arch, a 5 m
-  passage between Knight Hall and Welles Hall on Exeter St, at about (9, −78)) takes `setpiece.carriageway_1` at cell
-  **(1, −10)** (x 4 to 12, z −84 to −76), unturned: its passage runs north from Exeter St to the drill field, its arch
-  is 5 m wide, and its west side meets Knight's east wall at x ≈ 4 (Knight is turned 2.4°: under 0.34 m of wedge over
+- the site fits: the **Coldbrook Gate** (docs/references/ST_JOHNS.md: 1940, castellated lannonstone, Tudor arch, a 5 m
+  passage between Brennock Hall and Wexcombe Hall on Tamarack St, at about (9, −78)) takes `setpiece.carriageway_1` at cell
+  **(1, −10)** (x 4 to 12, z −84 to −76), unturned: its passage runs north from Tamarack St to the drill field, its arch
+  is 5 m wide, and its west side meets Brennock's east wall at x ≈ 4 (Brennock is turned 2.4°: under 0.34 m of wedge over
   8 m). Its south arch stands on the line of the gate built now (the Gothic arch prop and gatehouse blocks at z ≈ −84),
   which goes (cell (1, −11) instead would bring the south arch to the street front, 2 m proud of the halls' faces at
-  z ≈ −90); the 6.5 m from its east side to Welles's west wall (x ≈ 18.5) becomes the gate's east tower in blocks;
-  doors into Knight and Welles need doorways cut in their block walls;
+  z ≈ −90); the 6.5 m from its east side to Wexcombe's west wall (x ≈ 18.5) becomes the gate's east tower in blocks;
+  doors into Brennock and Wexcombe need doorways cut in their block walls;
 - a skybridge needs two halls whose upper floors face each other 16-32 m apart along a grid axis, with doorways cut in
   their block walls at its ports;
 - pieces made only of free parts with a fine offset and yaw are what the MapMaker overhaul's **groups** are for (same
@@ -208,40 +208,40 @@ with undo (part 1's API, plus `editor/setPieceEdit.ts`).
   the ground band at grid rows 8-9 (they carve the terrain), the rest in a gallery past the terrain's south edge (the
   scenery zone). `coverageMap.test.ts` requires each piece and its parts as played.
 
-### St. John's (as built)
+### St. Jasper's (as built)
 Edited in MapMaker, driving the real editor (Playwright; the driver is a scratch script, not committed): the Set pieces
 tab and a click on the cell for each piece; Select, the toolbar's Delete, Ctrl+D and the inspector's fields for the
 blocks; Settle on ground for the moved tree; Export for the file. Checked on the exported file: validate-map (clean),
 the z-fight audit (0), MapMaker's overlaps (69 spots before and after, none new), the navigation as the match builds
 it with the audit (no findings; two new islands nobody reaches, the closed rooms over the arch and in the tower),
 spawns, objectives and logic (unchanged), and bots walking each way in a match (below).
-- **The Argonne Gate:** `setpiece.carriageway_1` at cell (1, −10), level 0, unturned, in St. John's pack (Collegiate
-  stone facade on the room over the arch; the shallow vault): x 4 to 12, z −84 to −76, a 5 m passage from Exeter Street
+- **The Coldbrook Gate:** `setpiece.carriageway_1` at cell (1, −10), level 0, unturned, in St. Jasper's pack (Collegiate
+  stone facade on the room over the arch; the shallow vault): x 4 to 12, z −84 to −76, a 5 m passage from Tamarack Street
   north to the drill field. The old gate (the Gothic arch prop, the beam over it with its trim and merlons: blocks
-  1734-1736 and 1739-1744) and two bushes in the passage's way went. Knight's east wall stood 0.4 m into the cell:
+  1734-1736 and 1739-1744) and two bushes in the passage's way went. Brennock's east wall stood 0.4 m into the cell:
   thinned to 0.6 m on its own west face, a doorway cut where the carriageway's west door is, its old doorway north of
   it (now behind the carriageway's wall) walled up, its string courses cut back to the face. East of the carriageway,
-  the 6.5 m to Welles's west wall is the gate's **east tower** in Welles's stone: two storeys, its door from the
-  passage's east door, a door north onto the drill field, a floor at 4 m, a window on Exeter Street like the
+  the 6.5 m to Wexcombe's west wall is the gate's **east tower** in Wexcombe's stone: two storeys, its door from the
+  passage's east door, a door north onto the drill field, a floor at 4 m, a window on Tamarack Street like the
   carriageway's beside it (1.9 by 1.6 m, its sill at 4.9 m), a roof under the carriageway's parapet and merlons (the
   carriageway's corner pinnacles stand clear of them); no face of it in the plane of the carriageway's.
 - **The skybridge:** `setpiece.skybridge_2` at cell (6, −2), level 1, unturned: x 44 to 52, z −20 to −4, over Church
-  Street between DeKoven's north end and Smythe's south end, the only pair of halls whose upper floors face each
-  other along a grid axis at a span the skybridges take (DeKoven−Smythe 24 m; Scott Johnston−Knight is blocked by
-  their corner towers, the others don't face each other). The halls' fronts stand 3.5 m (DeKoven) and 4.4 m (Smythe)
+  Street between DeVarne's north end and Aldergrove's south end, the only pair of halls whose upper floors face each
+  other along a grid axis at a span the skybridges take (DeVarne−Aldergrove 24 m; Harlan Pryce−Brennock is blocked by
+  their corner towers, the others don't face each other). The halls' fronts stand 3.5 m (DeVarne) and 4.4 m (Aldergrove)
   off the bridge's ends, so a short covered link of blocks joins each end to a doorway cut in each hall's first floor
-  (DeKoven at 4.74 m, Smythe at 4.5 m): Welles's stone walls, a slate roof, floors stepping 0.25 m at a time down to
+  (DeVarne at 4.74 m, Aldergrove at 4.5 m): Wexcombe's stone walls, a slate roof, floors stepping 0.25 m at a time down to
   4.25 m. Inside the bridge a floor at 4.25 m runs its length, level with both links' last steps: King of the Hill
   counts anyone within a hill's radius and up to 3.5 m over its floor, and Church Street's hill (`hill_2938`, 5 m, on
   the street by the bridge's south end) reaches 4.04 m, so on the bridge's own 4.0 m floor a player in its south end
   held the hill from inside (about 10 m² of it). A street tree under it moved 4 m east and was settled on the ground.
-- **Bots** (a match, one bot sent each way as an order goal): Exeter Street to the drill field through the passage and
-  back (5.5 s each), the passage into Knight by the new door and back, the passage through the east tower to the drill
-  field, and DeKoven's first floor to Smythe's over the bridge and back (about 10 and 7 s, at 4.27-4.76 m).
+- **Bots** (a match, one bot sent each way as an order goal): Tamarack Street to the drill field through the passage and
+  back (5.5 s each), the passage into Brennock by the new door and back, the passage through the east tower to the drill
+  field, and DeVarne's first floor to Aldergrove's over the bridge and back (about 10 and 7 s, at 4.27-4.76 m).
 - **Pitfall found on the way (MapMaker), fixed since (2026-11-07, HANDOFF "MapMaker's ground under floors"):** every
   edit lowered the ground under every level floor (`withTerrainUnderFloors`, gone now) and never raised it back, so a
-  big floor moved field by field lowered the ground under each place it passed through. A copy of Welles's 56 m ground
-  slab, squared up and then moved before it was cut down to the tower's paving, lowered the ground along Knight's
+  big floor moved field by field lowered the ground under each place it passed through. A copy of Wexcombe's 56 m ground
+  slab, squared up and then moved before it was cut down to the tower's paving, lowered the ground along Brennock's
   whole front by 0.7 m (a bush left floating; that run was thrown away). MapMaker now keeps the ground as made and works
   out the ground under floors from it after every edit, as loading does: no workaround needed.
 
@@ -320,7 +320,7 @@ quarter circle) don't fit that plan; they suit the village (a curved portico rou
 ### Budgets (one piece as expanded; theme of its first pack)
 Tiles, blocks and lights count against MAP_BUDGETS (1,500 tiles, 3,000 blocks, 256 lights, 300 active pieces); the
 boxes are merged into the level's meshes by material (draws stay a few per material), so what they cost is triangles,
-physics shapes and the navmesh build. Shipped maps run 2,700-3,900 collision boxes (St. John's 3,915, Sandfall
+physics shapes and the navmesh build. Shipped maps run 2,700-3,900 collision boxes (St. Jasper's 3,915, Sandfall
 Colosseum 3,087).
 
 | Piece | Pack | Tiles | Blocks | Props | Lights | Doors | Ladders | Collision boxes | Trim boxes | Materials |
@@ -603,8 +603,8 @@ one, through MapMaker. Iron Compound stays as it is (its Catwalk Gantry plays as
   tile (Bunker Cross, Coldwater Gulch, Concrete Annex, Midnight Keel, Cormorant Isle, Pump Tower, Silo Complex).
 
 ## As built: part 7 (the dormitory bays; 2026-11-12)
-The first step of St. John's rework (docs/map-briefs/st_johns: the owner's brief, `PLAN_2026-11-12.md` 3.5): the
-pieces a dormitory floor is built from, in a new family `academy.json`. St. John's itself is not touched by this part.
+The first step of St. Jasper's rework (docs/map-briefs/st_johns: the owner's brief, `PLAN_2026-11-12.md` 3.5): the
+pieces a dormitory floor is built from, in a new family `academy.json`. St. Jasper's itself is not touched by this part.
 
 | Piece | Cells, levels | Mirror | What it is |
 |---|---|---|---|
@@ -680,7 +680,7 @@ blocks, 660 props of 9 models, 20 lights, no doors, 2,000 collision boxes (1,360
 80 glass panes. What it draws: tiles, blocks and trim merge by surface style (8 styles: the count does not grow with
 the bays); untinted props are GPU instances, one draw per model part and level of detail (9 models); glass panes are
 batched; the lights are clustered. Against MAP_BUDGETS: tiles 1,500, blocks 3,000, props 1,500, prop models 120 (80 when this was written), lights
-256, active pieces 300. St. John's needs about 35 bays (140 rooms): 70 tiles, 490 blocks, about 1,150 props, 35
+256, active pieces 300. St. Jasper's needs about 35 bays (140 rooms): 70 tiles, 490 blocks, about 1,150 props, 35
 lights and 3,500 collision boxes, before the blocks and props it removes are taken off (the map has 733 props and
 3,915 collision boxes today: the props budget is the one to watch; `overrides.hide` drops a room's second desk and
 chair by part index where a hall should be sparser). If the collision count has to come down, the bunks are where it
@@ -691,9 +691,9 @@ and back, the stairs, shut rooms stay shut; five bays end to end on one floor, a
 three floors with both end stairs and the middle stair; the wall styles; costs). The coverage map has the
 demonstration hall on two floors, the three-floor end bay, and a Room with the three wall styles and the new props.
 
-## As built: part 8 (Smythe Hall's pieces; 2026-11-14)
-St. John's step 2 (docs/map-briefs/st_johns/PLAN_2026-11-12.md, 3.3 and 3.5): the pieces Smythe Hall's L needed
-beyond part 7, in the same `academy.json`. Smythe itself was rebuilt from them in MapMaker (the plan's section 4b).
+## As built: part 8 (Aldergrove Hall's pieces; 2026-11-14)
+St. Jasper's step 2 (docs/map-briefs/st_johns/PLAN_2026-11-12.md, 3.3 and 3.5): the pieces Aldergrove Hall's L needed
+beyond part 7, in the same `academy.json`. Aldergrove itself was rebuilt from them in MapMaker (the plan's section 4b).
 
 | Piece | Cells, levels | Mirror | What it is |
 |---|---|---|---|
@@ -716,13 +716,13 @@ What they needed to know:
 - **Footprints are tight.** Trim proud of a block's face counts: the tower's plinth and string courses stood 0.08 m
   past the cell's edge, so the tower sits 0.18 m in from the cell's south edge (0.18 m behind the hall's front).
 
-Tests: `setPiecesAcademy.test.ts` walks each in every turn and mirror, and builds Smythe's L (the arched end, the
+Tests: `setPiecesAcademy.test.ts` walks each in every turn and mirror, and builds Aldergrove's L (the arched end, the
 corner on two floors, a long arm of Dorm Bays with the entry bay, the upper-door end meeting a Skybridge, the tower):
 the hall end to end on both floors, rooms off both arms, the lounge, both stairs, the side entry, across the bridge,
 up the tower's ladder.
 
-## As built: part 9 (Scott Johnston / Hazelwood's pieces, slim room doors; 2026-11-16)
-St. John's step 3 (docs/map-briefs/st_johns/PLAN_2026-11-12.md, 3.5, and its "4c"): the pieces the three-floor hall
+## As built: part 9 (Harlan Pryce / Ravelstone's pieces, slim room doors; 2026-11-16)
+St. Jasper's step 3 (docs/map-briefs/st_johns/PLAN_2026-11-12.md, 3.5, and its "4c"): the pieces the three-floor hall
 needed, in `academy.json`, and the owner's slim room doors (2026-11-15: "the doors to each room … are a bit wide, we
 should move the frame in").
 
@@ -746,11 +746,11 @@ bots do (0.45 m) walks in and out; bots in a match ordered to Hold in a room get
 What they needed to know:
 - **A map as played held at most 4,096 entities** then (`SET_PIECE_PLAYED_MAX`, the schema's cap; **8,192 since map
   format v48**, owner 2026-11-18, for steps 7-10: docs/MAP_BUDGETS.md, "Entity cap"). A Dorm Bay is about
-  50 entities as played (14 blocks, 36 props, a light), a closed one 45, the Hall Centre 200. Scott Johnston /
-  Hazelwood at the plan's 9 cells and the first turret (97 blocks each) put St. John's at 4,634; the hall is 8 cells
+  50 entities as played (14 blocks, 36 props, a light), a closed one 45, the Hall Centre 200. Harlan Pryce /
+  Ravelstone at the plan's 9 cells and the first turret (97 blocks each) put St. Jasper's at 4,634; the hall is 8 cells
   (four Dorm Bays a floor, not five), the turret 25 blocks and its top, the slim doors no extra blocks, the centre
-  10 lights: St. John's is at about 4,070. **The halls still to come will only fit by taking out more old blocks
-  than they add** (Stangeland / Cord's 234, Welles's 330, DeKoven's 330 and the chapel's 191 are still there), or
+  10 lights: St. Jasper's is at about 4,070. **The halls still to come will only fit by taking out more old blocks
+  than they add** (Brennock's 234, Wexcombe's 330, DeVarne's 330 and the chapel's 191 are still there), or
   with a lighter dorm room (the bunk alone is 12 collision boxes but one entity; the chairs and closet fronts are 16
   props a bay).
 - **A stair to every floor in the centre** alternates cells, as the three-floor end bay does: a Stairwell takes two
@@ -782,8 +782,8 @@ red cone), placed in MapMaker.
        stone/trim roles for the Collegiate Gothic look.
    - **Enclosed skybridge:** spans 2–4 cells at level 1 or 2, with windows and doors at both ends meeting the
      buildings' upper floors.
-4. **St. John's:** place one carriageway and one skybridge where the real campus suits them, through MapMaker. The
-   St. John's references are in docs/references/ST_JOHNS.md.
+4. **St. Jasper's:** place one carriageway and one skybridge where the real campus suits them, through MapMaker. The
+   St. Jasper's references are in docs/references/ST_JOHNS.md.
 5. **Retire old big pieces** that a set piece now covers. List each one; keep it loadable; take it out of the palette.
 
 The pieces MAP 21 and the colosseum need (casemate, trench run, cliff stair, arena arcade bay, vomitorium, tunnel

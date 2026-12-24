@@ -1,6 +1,6 @@
 # St. Jasper's chapel: the owner's blueprint (2026-12-02)
 
-The owner shared a chapel blueprint sheet ("St. John's Chapel, Tile Trigger map blueprint (revised)": floor plan, exterior
+The owner shared a chapel blueprint sheet ("St. Jasper's Chapel, Tile Trigger map blueprint (revised)": floor plan, exterior
 reference, cross-section, longitudinal section, massing) in their Drive refs folder (file id
 `1pmYg4wbJx6m8fv_F72O11EZHKRZQcJDb`, `Unknown.png`; not committed). Owner: "maybe to help direct the chapel work".
 

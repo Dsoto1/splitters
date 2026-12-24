@@ -1468,7 +1468,7 @@ export class CharacterAnimator {
   /**
    * The sleeping clips' animations, taken off the scene's list of running ones until it wakes. Paused, they do
    * nothing there, but the list is walked by every clip that starts or stops and for every animated node disposed:
-   * a 100-player match's hidden characters (out of view, spare bodies) kept some 30,000 on it (St. John's, 2026-11-10).
+   * a 100-player match's hidden characters (out of view, spare bodies) kept some 30,000 on it (St. Jasper's, 2026-11-10).
    */
   private readonly parked = new Set<Animatable>();
 

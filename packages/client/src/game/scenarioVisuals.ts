@@ -2737,7 +2737,7 @@ function dropBoxTop(box: Mesh): void {
 
 /**
  * A door is a dozen or more boxes (planks, straps, a frame, posts and a lintel), each its own draw in the view and in
- * every shadow cascade: St. John's oak doors were about 50 draws in view and as many again in the shadows. Parts that
+ * every shadow cascade: St. Jasper's oak doors were about 50 draws in view and as many again in the shadows. Parts that
  * move together (the same parent node: a leaf, a hinge, the frame) and share a material are merged into one mesh under
  * that node, in its space: the same triangles, moving the same way. The game only; MapMaker keeps the parts.
  */

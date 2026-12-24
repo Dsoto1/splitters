@@ -1,5 +1,5 @@
 {
-  "$comment": "Free-standing warning signs (tools/content/kit/factory.mjs): a hazard board on a post and a weighted base, a folding A-frame floor sign, a banded post marker. One family the size of the Kenney warning post it replaces, colliding as its box. Paint on sheet steel: nothing glows or blinks. The traffic cones (tools/content/kit/yard.mjs) are the sizes of the two Kenney cones they replace and, like them, have no collision (`collide: \"none\"`). The tower clock face (tools/content/kit/school.mjs, `clockface`; St. John's step 6) hangs on a wall like the boards (its back on −z, its foot the ring's foot) and collides as nothing; its hands are fixed (nothing moves, glows or blinks).",
+  "$comment": "Free-standing warning signs (tools/content/kit/factory.mjs): a hazard board on a post and a weighted base, a folding A-frame floor sign, a banded post marker. One family the size of the Kenney warning post it replaces, colliding as its box. Paint on sheet steel: nothing glows or blinks. The traffic cones (tools/content/kit/yard.mjs) are the sizes of the two Kenney cones they replace and, like them, have no collision (`collide: \"none\"`). The tower clock face (tools/content/kit/school.mjs, `clockface`; St. Jasper's step 6) hangs on a wall like the boards (its back on −z, its foot the ring's foot) and collides as nothing; its hands are fixed (nothing moves, glows or blinks).",
   "type": "sign",
   "props": [
     {
@@ -302,7 +302,7 @@
       "category": "Decor",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 7: the crest set in DeKoven's floor; Q12: a crest of our own): a roundel 3 m across inlaid in the floor: a brass rim, a royal purple band with a gold laurel, a stone field, and the game's own crest in it (a shield: two gold stars on purple over a gold chevron, an open book on silver below, a gold border; no real school's mark). Lies flat a hair over the floor. Collides as nothing."
+        "1": "First version (St. Jasper's step 7: the crest set in DeVarne's floor; Q12: a crest of our own): a roundel 3 m across inlaid in the floor: a brass rim, a royal purple band with a gold laurel, a stone field, and the game's own crest in it (a shield: two gold stars on purple over a gold chevron, an open book on silver below, a gold border; no real school's mark). Lies flat a hair over the floor. Collides as nothing."
       },
       "size": [
         3.0,
@@ -363,7 +363,7 @@
       "category": "Decor",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 7): the game's own crest (as the floor roundel's) as a shield on a dark wood board 1.2 x 1.5 m, to hang on a wall; its back on -z. Collides as nothing."
+        "1": "First version (St. Jasper's step 7): the game's own crest (as the floor roundel's) as a shield on a dark wood board 1.2 x 1.5 m, to hang on a wall; its back on -z. Collides as nothing."
       },
       "size": [
         1.2,
@@ -420,7 +420,7 @@
       "category": "Decor",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 7: plaques and portraits in DeKoven's corridors): a portrait in a gilt frame (a dark oil of a head-and-shoulders shape: no face, nobody real) between two cast bronze plaques with raised borders and lines of relief standing for lettering (no words), 2.4 m across; its back on -z. Collides as nothing."
+        "1": "First version (St. Jasper's step 7: plaques and portraits in DeVarne's corridors): a portrait in a gilt frame (a dark oil of a head-and-shoulders shape: no face, nobody real) between two cast bronze plaques with raised borders and lines of relief standing for lettering (no words), 2.4 m across; its back on -z. Collides as nothing."
       },
       "size": [
         2.4,
@@ -513,7 +513,7 @@
       "category": "Decor",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 6, the clock tower): a 2.6 m tower clock face, a round dial in a moulded ring, twelve hour marks (the quarters longer), the hands fixed at ten past ten; its back on -z, hung with its foot at the height given. Collides as nothing. Variants: a cream dial with black hands in a stone ring; a black dial with gilt marks and hands. No numerals, no maker's name."
+        "1": "First version (St. Jasper's step 6, the clock tower): a 2.6 m tower clock face, a round dial in a moulded ring, twelve hour marks (the quarters longer), the hands fixed at ten past ten; its back on -z, hung with its foot at the height given. Collides as nothing. Variants: a cream dial with black hands in a stone ring; a black dial with gilt marks and hands. No numerals, no maker's name."
       },
       "size": [
         2.6,

@@ -1,4 +1,4 @@
-// The mess hall's pieces (docs/map-briefs/st_johns, step 7d: Welles's refectory as the owner drew and described it,
+// The mess hall's pieces (docs/map-briefs/st_johns, step 7d: Wexcombe's refectory as the owner drew and described it,
 // OWNER_NOTES_2026-11-21): a timber beam ceiling bay, an arcade of stone piers with small round arches, long mess
 // tables with their chairs, a serving line, a drink station, a lectern, a bell on a stand, a chandelier with a pale
 // bowl, a row of hanging flags, a fireplace with a picture over it, a panelled wall bay with a tall window, and a

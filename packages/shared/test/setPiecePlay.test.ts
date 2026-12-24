@@ -101,7 +101,7 @@ const OPEN_SIDED = [
   // The clock tower (setPiecesAcademy.test.ts walks in at its door and up to the belfry): its door is in the tile's own
   // stone walls, not a tile's edge.
   'setpiece.clock_tower',
-  // Forward (St. John's step 14): the same tower, its back hall open-sided (walked there too).
+  // Forward (St. Jasper's step 14): the same tower, its back hall open-sided (walked there too).
   'setpiece.clock_tower_forward',
   'setpiece.command_bunker',
   'setpiece.concrete_frame',
@@ -118,7 +118,7 @@ const OPEN_SIDED = [
   'setpiece.dorm_bay_end',
   'setpiece.dorm_corner_bay',
   'setpiece.dorm_entry_bay',
-  // St. John's step 7c (setPiecesAcademy.test.ts walks them): both stand open against a hall's doorway on their north side.
+  // St. Jasper's step 7c (setPiecesAcademy.test.ts walks them): both stand open against a hall's doorway on their north side.
   'setpiece.entrance_porch',
   // The Broad Porch, the same way: open to the paving, a doorway behind it. Bots and players of every size walk it in
   // setPieceCampusFronts.test.ts.

@@ -80,6 +80,6 @@ Places to rise, before and after, on the 13 maps that change; the fewest left ar
 | Sandfall Colosseum | 3582 | 3540 |
 | Sandgate | 139 | 116 |
 | Serpent Gorge | 345 | 342 |
-| St. John's | 3371 | 3364 |
+| St. Jasper's | 3371 | 3364 |
 | test_coverage | 2417 | 2406 |
 | Underdrain | 536 | 513 |

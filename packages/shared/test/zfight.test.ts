@@ -217,7 +217,7 @@ function checkCoverage(boxes: readonly WorldBox[], faces: readonly RenderFace[],
 }
 
 describe('visibleFaces on real maps', () => {
-  // Plain tiles, turned (St John's stands at an angle), tilted roofs (Saltmarsh Harbor), the biggest map.
+  // Plain tiles, turned (St Jasper's stands at an angle), tilted roofs (Saltmarsh Harbor), the biggest map.
   // (Seconds, now that only the boxes by a point are measured; St. Jasper's took 45 s of these 90 on CI.)
   it.each(['phase0_arena', 'st_johns', 'saltmarsh_harbor', 'norman_shores'])('%s: every open face point draws once, hidden ones not at all', { timeout: 90_000 }, (id) => {
     const boxes = drawnBoxes(id);

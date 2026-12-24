@@ -1,4 +1,4 @@
-// Grounds pieces (St. John's step 4; docs/map-briefs/st_johns, PLAN_2026-11-12.md §3.2 C and §3.5): the entrance's
+// Grounds pieces (St. Jasper's step 4; docs/map-briefs/st_johns, PLAN_2026-11-12.md §3.2 C and §3.5): the entrance's
 // fieldstone cairn and its kerbed island bed, fieldstone gate piers (one with a caged globe lamp) and low fieldstone
 // walls, a black lamp post with a banner, a dark marker stone, a stone bench. All generated here from seeds: our own
 // shapes and colours, nothing downloaded, nothing drawn from a photograph; banners and the marker carry no school mark.
@@ -657,7 +657,7 @@ export function islandBedMesh(seed, size, g, look, level) {
   return m;
 }
 
-// ---------------------------------------------------------------- the guard post (St. John's step 4b: the Cadet Post)
+// ---------------------------------------------------------------- the guard post (St. Jasper's step 4b: the Cadet Post)
 
 /**
  * A small stone guard post by a gate: a dressed base course, walls of thin layered stone (lannonstone) with a wide
