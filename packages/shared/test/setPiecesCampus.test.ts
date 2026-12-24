@@ -802,6 +802,29 @@ describe("the same row entered from the street (2026-12-24): doors from the cour
     physics.free();
   });
 
+  it("the showers are our own pairs: each partition stops a shot, and every body steps in and out", () => {
+    const map = after();
+    const props = map.entities.flatMap((e) => (e.kind === 'prop' ? [e] : []));
+    expect(props.filter((e) => e.model.startsWith('prop.hm_')).map((e) => e.model), 'nothing of the old household pack in the new choice').toEqual([]);
+    const pairs = props.filter((e) => e.model === 'kit.sport.fittings' && e.variant === 12);
+    expect(pairs.map((e) => +e.position[2].toFixed(2)).sort((a, b) => a - b), 'one pair in each locker room').toEqual([1.1, 17.5]);
+    const physics = new PhysicsWorld([...buildMapGeometry(map), ...propBoxes(map, true), ...blockBoxes(map, true)], mapTerrainMesh(map));
+    for (const pair of pairs) for (const side of [-1, 1]) {
+      const [x, z] = [pair.position[0], pair.position[2] + side * 0.52];
+      for (const y of [0.3, 1.2, 2.1]) for (const dir of [-1, 1]) expect(physics.raycastWorld({ x, y, z }, { x: 0, y: 0, z: dir }, 2), `the partition beside the stall at ${z.toFixed(2)}, ${y} m up`).toBeCloseTo(0.5, 1);
+      for (const [size, { scale }] of Object.entries(BODY_SIZES)) {
+        const body = physics.createPlayerCollider();
+        let s: MoveState = { pos: { x: x - 1.15, y: 0.02, z }, velY: 0, grounded: true };
+        for (let k = 0; k < 40; k++) s = stepMovement(physics, body, s, { ...emptyInput(k), forward: 1, yaw: Math.PI / 2 }, 1, undefined, 1, { scale });
+        expect(s.pos.x, `${size}: in at ${z.toFixed(2)}`).toBeGreaterThan(x - 0.1);
+        for (let k = 0; k < 40; k++) s = stepMovement(physics, body, s, { ...emptyInput(k), forward: 1, yaw: -Math.PI / 2 }, 1, undefined, 1, { scale });
+        expect(s.pos.x, `${size}: out again at ${z.toFixed(2)}`).toBeLessThan(x - 0.9);
+        physics.removeCollider(body);
+      }
+    }
+    physics.free();
+  });
+
   it('a small, a usual and a large body walk every way, both ways, upright', { timeout: 300_000 }, () => {
     const map = after();
     const solid = [...buildMapGeometry(map), ...propBoxes(map, true), ...blockBoxes(map, true)];
@@ -911,9 +934,9 @@ describe('what the campus pieces are made of, and what they cost', () => {
     expect(made('setpiece.pool_locker_wing', { lights: 'few' })).toMatchObject({ lights: 1, entities: 33 });
     expect(made('setpiece.pool_locker_wing')).toMatchObject({ tiles: 7, blocks: 18, props: 14, lights: 4, entities: 36, tileIds: ['core.room', 'core.stairwell_open_under'] });
     expect(made('setpiece.gym_entrance', { upper: 'door' })).toMatchObject({ tiles: 3, blocks: 2, ladders: 2, props: 2, lights: 1, entities: 7 });
-    // 2026-12-24, the pool from the street: 22 blocks more in the hall and 5 in the wing (11 of them the steps' edges), 3 for the pair of side doors, 6 for the portal.
+    // 2026-12-24, the pool from the street: 22 blocks more in the hall and 13 in the wing (11 of them the steps' edges, 6 the showers' partitions), 1 for the pair of side doors, 6 for the portal.
     expect(made('setpiece.pool_hall', { entry: 'street', fit: 'matches' })).toMatchObject({ tiles: 8, blocks: 34, water: 1, ladders: 1, props: 13, lights: 2 });
-    expect(made('setpiece.pool_locker_wing', { ways: 'doors' })).toMatchObject({ tiles: 7, blocks: 25, props: 14, lights: 4 });
+    expect(made('setpiece.pool_locker_wing', { ways: 'doors' })).toMatchObject({ tiles: 7, blocks: 31, props: 12, lights: 4 });
     expect(made('setpiece.gym_entrance', { doors: 'lockers' })).toMatchObject({ tiles: 3, blocks: 2, ladders: 2, props: 2, lights: 1 });
     expect(made('setpiece.gym_entrance', { doors: 'lockers_side' })).toMatchObject({ tiles: 3, blocks: 3, ladders: 2, props: 2, lights: 1 });
     expect(made('setpiece.stone_portal')).toMatchObject({ tiles: 0, blocks: 6, lights: 2 });

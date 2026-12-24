@@ -46,8 +46,10 @@ simpler bot map than the one a match builds. Every length on this page now comes
 between them, one open, one shut, so the brick round them is the wall's ([picture](pictures/7-side-doors-off.jpg)). They cost 1 block, and
 to Tide's flag it is then 54.5 m from start (148, −25), 36.2 from (157, −4.4), 43.1 from (166, −4) and 33.5 from (148, −4).
 
-Every bank of lockers, bench, shower, toilet and sink is still there. Some moved to clear the ways. The four showers are 14 % larger, so
-that the largest body doesn't catch on the curtain rail when it steps in. The diving board stands 0.45 m further in, the damage boost 0.4 m.
+Every bank of lockers, bench, shower, toilet and sink is still there. Some moved to clear the ways. **The four showers are our own now,** one
+two-stall pair in each room (`kit.sport.fittings`, showers) in place of a model from a pack that is leaving the game. They are 14 % larger, so
+that the largest body steps in too, and a block inside each partition stops bodies and shots. The two toilets inside the new choice are
+`prop.hh_toilet`, the model that stands there on the copy. The diving board stands 0.45 m further in, the damage boost 0.4 m.
 
 ## Tide's flag in the court's centre circle, (128, 0.05, 16)
 
@@ -141,7 +143,7 @@ What I don't like in them, and left:
 
 ## Measured
 
-"Today" is the common copy without my steps. The building there is the one on the map but for four toilets, swapped for our own model.
+"Today" is the common copy without my steps. The building there is the one on the map but for four toilets of another model.
 
 | | Today | Copy |
 |---|---|---|
@@ -203,11 +205,12 @@ bots' own: deep water costs them nothing, and one sent from mid-pool to the west
 
 | | Net | My share |
 |---|---|---|
-| Solid blocks | +35 (2,745 to 2,780): pool hall 22, portal 6, locker rooms 7; 11 of them are the steps' edges | 70 |
+| Solid blocks | +41 (2,745 to 2,786): pool hall 22, portal 6, locker rooms 13; 11 of them are the steps' edges, 6 the showers' partitions | 70 |
 | Lights | +2, on the portal | 10 |
-| Props, kinds, colours, tiles | 0 | 0 props, 1 kind |
+| Props | −2 (1,491 to 1,489), the showers | 0 |
+| Kinds, colours, tiles | 0 | 1 kind |
 
-`steps-ways.json` holds 13 steps, `steps-gym-front.json` 22, all paint.
+`steps-ways.json` holds 15 steps, `steps-gym-front.json` 22, all paint.
 
 **The capacity session's check** (`check.sh`) runs on this commit; what it says follows in the next one.
 
@@ -233,8 +236,13 @@ leads. Closing them cleanly means a second roof model with solid gables.
 
 ## For whoever joins this
 
-- Order: the pieces with their tables, then `steps-ways.json` with SEED 200, then `steps-gym-front.json` with SEED 201. The palette pictures of Pool Hall, Pool Locker Wing, Gym
-  Entrance and the new Stone Portal want making again; I ran no `content:rebuild`.
+- **Against main 5b25bd824b** my work goes on cleanly, on a checkout of main:
+  `git diff a79ad675 origin/wip/stj-athletics -- content/setpieces/campus.json packages/shared/test | git apply --3way`, then
+  `node tools/content/setpieces.mjs`. The roof isn't in it, main has it. My branch itself holds no main, and I ran no `content:rebuild`; the
+  palette pictures of Pool Hall, Pool Locker Wing, Gym Entrance and the new Stone Portal want making again.
+- Then the two lists: `steps-ways.json` with SEED 200, `steps-gym-front.json` with SEED 201.
+- **For other lists too:** a `move` across the ground lifts a prop to the ground under a building's floor. Both toilets floated 15 cm that way on my
+  copy until this evening. A second `move` with only the height, `[null, 0, null]`, puts them back.
 - The Stone Portal is a new piece, so the coverage map needs one: `steps-portal-coverage.json`, SEED 27. **Until then
   `coverageMap.test.ts` fails on my branch,** and only that among the 62 test files I ran (12 of them, those that
   see the new parts most, again on the final version).
