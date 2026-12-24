@@ -3,7 +3,8 @@
 # order of docs/map-briefs/st_johns/CAPACITY.md. Nothing in maps/ is touched.
 #   bash docs/coordination/2026-12-24-stj-team/base.sh <folder for the copies> [your steps.json …]
 # Writes 0-today.json, 1-front.json, 2-chapel.json, 3-pryce.json, 4-base.json (the common copy) and, with step lists of your
-# own, 5-yours.json; then prints what each holds against the limits. SEED for your own lists: 200 (one run for all of them).
+# own, 5-yours.json; then prints what each holds against the limits. Your own lists get the seeds 200, 201, … in their order
+# (the seed makes the new ids: with one for all, two lists that both place something stopped with "ID already exists").
 set -e
 cd "$(dirname "$0")/../../.."
 OUT=${1:?a folder for the copies}; shift; mkdir -p "$OUT"
@@ -22,7 +23,7 @@ step "$OUT/2-chapel.json" "$OUT/3-pryce.json" 11:$B/draft-pryce-hall.json
 step "$OUT/3-pryce.json" "$OUT/4-base.json" 71:$B/draft-devarne-rooms.json
 ALL=("$OUT"/0-today.json "$OUT"/1-front.json "$OUT"/2-chapel.json "$OUT"/3-pryce.json "$OUT"/4-base.json)
 if [ $# -gt 0 ]; then
-  OWN=(); for f in "$@"; do OWN+=("200:$f"); done
+  OWN=(); for f in "$@"; do OWN+=("$((200 + ${#OWN[@]})):$f"); done
   step "$OUT/4-base.json" "$OUT/5-yours.json" "${OWN[@]}"
   ALL+=("$OUT/5-yours.json")
 fi

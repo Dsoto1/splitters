@@ -32,13 +32,18 @@ Pinned 24 December, 14:36 UTC: the pieces at 601bf8a185, the campus session's li
 
 | Copy | Solid blocks / 3,000 | Props / 1,500 | Kinds / 120 | Lights / 256 | Draws / 136 | Tiles | File | Content |
 |---|---|---|---|---|---|---|---|---|
-| `0-today.json` | 2,995 | 1,494 | 120 | 191 | 131 | 255 | 631 KB | 99ac3b18ba40 |
-| `1-front.json`, the first buildings | 2,838 | 1,415 | 120 | 210 | 131 | 255 | 834 KB | e59dcc3a53f7 |
-| `2-chapel.json`, the chapel's new layout | 2,814 | 1,414 | 119 | 210 | 130 | 255 | 814 KB | 41a1966a8f19 |
-| `3-pryce.json`, Harlan Pryce | 2,803 | 1,444 | 119 | 216 | 130 | 250 | 827 KB | bbf569268a55 |
-| **`4-base.json`, DeVarne: the common copy** | **2,745** | **1,491** | **116** | **216** | **127** | **250** | **828 KB** | **867005247fb0** |
+| `0-today.json` | 2,995 | 1,494 | 120 | 191 | 131 | 255 | 631 KB | 090c69b3b688 |
+| `1-front.json`, the first buildings | 2,838 | 1,415 | 120 | 210 | 131 | 255 | 834 KB | dc0a712a2645 |
+| `2-chapel.json`, the chapel's new layout | 2,814 | 1,414 | 119 | 210 | 130 | 255 | 814 KB | a117822da50c |
+| `3-pryce.json`, Harlan Pryce | 2,803 | 1,444 | 119 | 216 | 130 | 250 | 827 KB | 1ab45616541b |
+| **`4-base.json`, DeVarne: the common copy** | **2,745** | **1,491** | **116** | **216** | **127** | **250** | **828 KB** | **9f7b0a5cbda7** |
 
 The counts are MapMaker's own; role 4 takes them again, and what the map costs a player besides.
+
+**A colour costs too** (role 4, 24 December): every colour of a piece is a model file of its own, and a piece that can break (sofas, chairs, desks,
+shelves, fridges, stoves, cabinets, beds, bins, benches) is drawn by itself, a draw in every view. MapMaker's counter doesn't show it.
+Whoever furnishes takes a colour that is on the map already; `check.sh` lists new files under "kinds". A cure is in work
+(BREAK-MERGED, docs/QUEUE.md).
 
 Only the lead moves this branch, and says so. Work on your own branch from it; don't merge main.
 
