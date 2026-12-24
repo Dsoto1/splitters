@@ -1,0 +1,274 @@
+diff --git a/content/kitprops/window.json b/content/kitprops/window.json
+index 392056023f..bd69ca033c 100644
+--- a/content/kitprops/window.json
++++ b/content/kitprops/window.json
+@@ -426,2 +426,66 @@
+       ]
++    },
++    {
++      "id": "kit.window.rose_arch",
++      "displayName": "Rose Window in an Arch",
++      "category": "Gothic",
++      "assetVersion": 1,
++      "notes": {
++        "1": "First version (a great chapel's end wall, over the one door at its back): the Rose Window, 4 m across, its panes in the same places. From inside it is that window as it was; from outside it is a wider wheel, 5 m across, its spokes standing out, with a round moulding and a ring of dressed stones, and a tall pointed arch of pale stone, 8.7 m wide and 8.9 m high, frames it on straight legs that stand on the roof below. The wall is solid behind it, 0.5 m thick. Its front (+z) is the outside. Steady colours, nothing glows. Collides as nothing."
++      },
++      "size": [
++        8.8,
++        9,
++        0.9
++      ],
++      "collide": "none",
++      "bounds": "within",
++      "surface": "glass",
++      "detail": "glass",
++      "generator": {
++        "kind": "stainedglass",
++        "shape": "rose_arch",
++        "radius": 2,
++        "outer": 2.5,
++        "centre": 3.05,
++        "spokes": 12,
++        "pane": [
++          0.225,
++          0.225
++        ],
++        "surround": 0.25,
++        "flecks": 0.12,
++        "wall": 0.5,
++        "pattern": 32011,
++        "arch": {
++          "inside": 3.9,
++          "band": 0.45,
++          "spring": 3.05,
++          "rise": 5.4
++        }
++      },
++      "lods": [
++        {
++          "distance": 0
++        },
++        {
++          "distance": 40
++        },
++        {
++          "distance": 110
++        }
++      ],
++      "variants": [
++        {
++          "index": 0,
++          "name": "blue",
++          "seed": 42111,
++          "look": {
++            "glass": "#1f3f8f,#27509e,#173273,#2d5fb0",
++            "fleck": "#b8862b,#8e2a2a,#3d7a46",
++            "lead": "#26282c",
++            "stone": "#d6d0c2"
++          }
++        }
++      ]
+     }
+diff --git a/docs/CONTENT_PIPELINE.md b/docs/CONTENT_PIPELINE.md
+index c0c14daec2..92318a98e7 100644
+--- a/docs/CONTENT_PIPELINE.md
++++ b/docs/CONTENT_PIPELINE.md
+@@ -1291,3 +1291,4 @@
+ stays solid: a window to look at, not through; a prop that collides as nothing may stand 5 cm past a set piece's
+-footprint, `map/setPieceCheck.ts`), `kit.table.altar` (altar and reredos), `kit.cabinet.organ`, `kit.cabinet.trophy`,
++footprint, `map/setPieceCheck.ts`), `kit.window.rose_arch` (that rose from inside; from outside a wider wheel of twelve
++petals in a ring of dressed stones under a tall pointed arch, 8.8 × 9 m: a great chapel's end wall), `kit.table.altar` (altar and reredos), `kit.cabinet.organ`, `kit.cabinet.trophy`,
+ `kit.sign.crest_floor` / `kit.sign.crest_wall` (the game's own crest: a shield, two gold stars on royal purple over a
+diff --git a/packages/shared/test/kitProps.test.ts b/packages/shared/test/kitProps.test.ts
+index 6c93fee1cd..62c212b3c5 100644
+--- a/packages/shared/test/kitProps.test.ts
++++ b/packages/shared/test/kitProps.test.ts
+@@ -69,2 +69,4 @@
+   'kit.roof.truss_bay', 'kit.door.arched_leaves',
++  // The same chapel's rose window in its arch: drawn on both faces of the end wall, which is what collides.
++  'kit.window.rose_arch',
+   // The dome kit's ring trims: mouldings 0.2 m proud of the drum's wall, which is what collides.
+diff --git a/tools/content/kit/campus.mjs b/tools/content/kit/campus.mjs
+index 4292b1c7bc..6e9cb18cf8 100644
+--- a/tools/content/kit/campus.mjs
++++ b/tools/content/kit/campus.mjs
+@@ -158,2 +158,3 @@
+   if (g.shape === 'rose' && g.ring === 'deep') return deepRoseMesh(seed, size, g, look, level);
++  if (g.shape === 'rose_arch') return archedRoseMesh(seed, size, g, look, level);
+   const [w, hs, d] = size;
+@@ -329,2 +330,166 @@
+ 
++/**
++ * The Rose Window in an Arch (`shape: "rose_arch"`, a great chapel's end wall seen from its garden): from inside (−z)
++ * the Rose Window as it is (`radius` its ring's, `centre` its middle over the foot; `pattern`: the rose whose panes it
++ * repeats), from outside (+z) a wider wheel (`outer`) of twelve petals deeper in the stone, as a splayed window has it:
++ * raised spokes from a round boss, a round moulding, a ring of dressed stones of two lengths, and round it all a tall
++ * pointed arch in two steps on straight legs (`arch` { inside: half its clear width, band, spring, rise }), its foot on
++ * whatever roof or ledge is below. `wall`: how thick the wall between the two faces is; the wall is solid behind it.
++ * Steady colours, nothing glows. Collides as nothing. Faces of one colour in one plane share their corners: a third of
++ * the file.
++ */
++function archedRoseMesh(seed, size, g, look, level) {
++  const m = new Mesh();
++  const glass = (look.glass ?? '#1f3f8f,#27509e,#173273').split(',').map((c) => hex(c.trim()));
++  const fleck = (look.fleck ?? '#b8862b,#8e2a2a,#3d7a46').split(',').map((c) => hex(c.trim()));
++  const lead = hex(look.lead ?? '#26282c');
++  const stone = hex(look.stone ?? '#d6d0c2');
++  const [cy, band, spokes] = [g.centre, g.surround, g.spokes ?? 12];
++  let R = g.radius;
++  const zw = (g.wall ?? 0.5) / 2;
++  let Rg = R - band;
++  const seg = level === 0 ? 32 : level === 1 ? 16 : 12;
++  const mean = glass.reduce((a, c) => [a[0] + c[0] / glass.length, a[1] + c[1] / glass.length, a[2] + c[2] / glass.length], [0, 0, 0]);
++  /** A disc in the plane z facing `dir`. */
++  const disc = (z, r, n, dir, colour) => {
++    const id = arcPts(0, cy, r, 0, TAU, n).slice(0, n).map(([x, y]) => m.vertex([dir * x, y, z], [0, 0, dir], [0, 0], colour));
++    for (let k = 1; k + 1 < n; k++) m.tri(id[0], id[k], id[k + 1]);
++  };
++  /** A ring in the plane z facing `dir`, radii r0 to r1. */
++  const ring = (z, r0, r1, n, dir, colour) => {
++    const id = arcPts(0, cy, 1, 0, TAU, n).map(([c, y]) => [r0, r1].map((r) => m.vertex([dir * c * r, cy + (y - cy) * r, z], [0, 0, dir], [0, 0], colour)));
++    for (let k = 0; k < n; k++) m.quad(id[k][0], id[k][1], id[k + 1][1], id[k + 1][0]);
++  };
++  /** A round wall from z0 out to z1 at radius r, smooth, seen from outside it (`out` 1) or from within (−1). */
++  const tube = (r, z0, z1, n, out, colour) => {
++    const id = arcPts(0, 0, 1, 0, TAU, n).map(([c, s]) => [z0, z1].map((z) => m.vertex([c * r, cy + s * r, z], [c * out, s * out, 0], [0, 0], colour)));
++    for (let k = 0; k < n; k++) {
++      const q = [id[k][0], id[k + 1][0], id[k + 1][1], id[k][1]];
++      m.quad(...(out > 0 ? q : q.reverse()));
++    }
++  };
++
++  // ---- from inside: the Rose Window's own wheel, flat stonework
++  const zi = zw + 0.069;
++  disc(-(zi + 0.0025), Rg, seg, -1, level === 2 ? mix3(mean, lead, 0.3) : lead);
++  ring(-(zi + 0.015), Rg, R, seg, -1, stone);
++  if (level < 2) {
++    const pr = rng(g.pattern ?? seed);
++    const circle = arcPts(0, cy, Rg, 0, TAU, seg).slice(0, seg);
++    const [pw, ph] = level === 0 ? g.pane : g.pane.map((v) => v * 2.5);
++    const gap = level === 0 ? 0.0225 : 0.0375;
++    for (let y = cy - R; y < cy + R; y += ph) {
++      for (let x = -R; x < R; x += pw) {
++        const c = pr.next() < (g.flecks ?? 0.08) ? fleck[Math.floor(pr.next() * fleck.length)] : scale3(glass[Math.floor(pr.next() * glass.length)], 0.85 + pr.next() * 0.3);
++        const [x0, x1, y0, y1] = [x + gap, x + pw - gap, y + gap, y + ph - gap];
++        if (![[x0, y0], [x1, y0], [x1, y1], [x0, y1]].every(([p, q]) => inside(circle, p, q))) continue;
++        const z = -(zi + 0.0075);
++        quadN(m, [-x0, y0, z], [-x1, y0, z], [-x1, y1, z], [-x0, y1, z], [0, 0, -1], c);
++      }
++    }
++    const tone = scale3(stone, 0.95);
++    const z = -(zi + 0.0125);
++    for (let k = 0; k < spokes; k++) {
++      const a = (k / spokes) * TAU;
++      wallBand(m, [[0.26 * R * Math.cos(a), cy + 0.26 * R * Math.sin(a)], [Rg * Math.cos(a), cy + Rg * Math.sin(a)]], 0.0875, z, -1, tone);
++    }
++    ring(z, 0.26 * R - 0.044, 0.26 * R + 0.044, seg / 2, -1, tone);
++    ring(z, 0.62 * R - 0.044, 0.62 * R + 0.044, seg, -1, tone);
++  }
++
++  // ---- from outside: the wider wheel, its glass a hand's breadth behind its round moulding
++  R = g.outer ?? R;
++  Rg = R - band;
++  const zg = zw + 0.05;
++  const zm = zw + 0.17;
++  disc(zg, Rg, seg, 1, level === 2 ? mix3(mean, lead, 0.3) : lead);
++  ring(zm, Rg, R, seg, 1, stone);
++  tube(Rg, zg, zm, seg, -1, scale3(stone, 0.72));
++  if (level < 2) {
++    if (level === 0) tube(R, zw, zm, seg, 1, scale3(stone, 0.86));
++    // Petals between the spokes: two panes in the inner ring, four in the outer, blues with gold and red at the tips.
++    const [w, zs, tone] = [0.06, zg + 0.07, scale3(stone, 0.95)];
++    const at = (k, r, o, z) => {
++      const [c, s] = [Math.cos((k / spokes) * TAU), Math.sin((k / spokes) * TAU)];
++      return [c * r - s * o, cy + s * r + c * o, z];
++    };
++    const e = w + 0.025;
++    for (let k = 0; k < spokes; k++) {
++      const blue = (i) => scale3(glass[(k + i) % glass.length], 0.74);   // (by day, a window's glass is dark from outside)
++      const pane = (from, to, r0, r1, c) => quadN(m, at(...from(r0)), at(...from(r1)), at(...to(r1)), at(...to(r0)), [0, 0, 1], c);
++      const left = (r) => [k, r, e, zg + 0.005];
++      const right = (r) => [k + 1, r, -e, zg + 0.005];
++      const [before, after] = [(r) => [k + 0.5, r, -0.014, zg + 0.005], (r) => [k + 0.5, r, 0.014, zg + 0.005]];
++      if (level === 0) {
++        pane(left, right, 0.24 * R, 0.42 * R, scale3(blue(0), 1.15));
++        pane(left, right, 0.435 * R, 0.6 * R, blue(1));
++        for (const [p, q, i] of [[left, before, 0], [after, right, 1]]) {
++          pane(p, q, 0.65 * R, 0.775 * R, blue(2 + i));
++          pane(p, q, 0.79 * R, Rg - 0.02, (2 * k + i) % 3 ? scale3(blue(i), 1.25) : scale3(fleck[k % 2], 0.8));
++        }
++      } else {
++        pane(left, right, 0.24 * R, 0.6 * R, blue(0));
++        pane(left, right, 0.65 * R, Rg - 0.02, blue(1));
++      }
++      quadN(m, at(k, 0.12 * R, -w, zs), at(k, Rg, -w, zs), at(k, Rg, w, zs), at(k, 0.12 * R, w, zs), [0, 0, 1], tone);
++      if (level > 0) continue;
++      const [c, s] = [Math.cos((k / spokes) * TAU), Math.sin((k / spokes) * TAU)];
++      for (const o of [-1, 1]) quadN(m, at(k, 0.17 * R, o * w, zg), at(k, Rg, o * w, zg), at(k, Rg, o * w, zs), at(k, 0.17 * R, o * w, zs), [-s * o, c * o, 0], scale3(stone, 0.7));
++    }
++    ring(zs - 0.004, 0.6 * R, 0.65 * R, seg, 1, tone);
++    if (level === 0) tube(0.17 * R, zg, zs + 0.05, 12, 1, scale3(stone, 0.8));
++    disc(zs + 0.05, 0.17 * R, 12, 1, tone);
++  }
++  // The ring of dressed stones round it, a long one, a short one.
++  const r = rng(seed);
++  const stones = level === 0 ? 24 : 12;
++  const zr = zw + 0.1;
++  if (level < 2) {
++    for (let k = 0; k < stones; k++) {
++      const [a0, a1] = [(k / stones) * TAU, ((k + 1) / stones) * TAU];
++      const out = R + (k % 2 ? 0.3 : 0.4);
++      const P = (a, q, z) => [q * Math.cos(a), cy + q * Math.sin(a), z];
++      const own = scale3(stone, (k % 2 ? 0.86 : 0.97) + r.next() * 0.07);
++      const am = (a0 + a1) / 2;
++      quadN(m, P(a0, R, zr), P(a1, R, zr), P(a1, out, zr), P(a0, out, zr), [0, 0, 1], own);
++      if (level > 0) continue;
++      quadN(m, P(a0, out, zw), P(a1, out, zw), P(a1, out, zr), P(a0, out, zr), [Math.cos(am), Math.sin(am), 0], scale3(own, 0.8));
++      if (!(k % 2)) for (const [a, d] of [[a0, -1], [a1, 1]]) quadN(m, P(a, R + 0.3, zw), P(a, out, zw), P(a, out, zr), P(a, R + 0.3, zr), [-Math.sin(a) * d, Math.cos(a) * d, 0], scale3(own, 0.8));
++    }
++  } else ring(zr, R, R + 0.35, seg, 1, stone);
++  // The pointed arch: legs in courses, then its two arcs, struck from two points `d` past the middle, in stones of one length.
++  const { inside: X, band: B, spring, rise } = g.arch;
++  const d = (rise * rise - X * X) / (2 * X);
++  const [legs, arcs] = level === 0 ? [5, 13] : level === 1 ? [1, 7] : [1, 4];
++  const n = legs + arcs;
++  const at = (s, o, i) => {
++    if (i <= legs) return [s * (X + o), (spring * i) / legs];
++    const a = (Math.acos(d / (X + d + o)) * (i - legs)) / arcs;
++    return [s * ((X + d + o) * Math.cos(a) - d), spring + (X + d + o) * Math.sin(a)];
++  };
++  const step = level === 0 ? B * 0.4 : 0;
++  const [z1, z2] = [zw + 0.09, zw + 0.18];
++  for (const s of [-1, 1]) {
++    for (let i = 0; i < n; i++) {
++      const own = scale3(stone, 0.9 + r.next() * 0.14);
++      const Q = (o, k, z) => [...at(s, o, k), z];
++      const [p, q] = [at(s, 0, i), at(s, 0, i + 1)];
++      const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
++      // (Towards the arch's middle, level with the stone.)
++      const [ix, iy] = [(-s * (q[1] - p[1])) / L, (s * (q[0] - p[0])) / L];
++      quadN(m, Q(step, i, z2), Q(step, i + 1, z2), Q(B, i + 1, z2), Q(B, i, z2), [0, 0, 1], own);
++      quadN(m, Q(B, i, zw), Q(B, i + 1, zw), Q(B, i + 1, z2), Q(B, i, z2), [-ix, -iy, 0], scale3(own, 0.8));
++      quadN(m, Q(step, i, step ? z1 : zw), Q(step, i + 1, step ? z1 : zw), Q(step, i + 1, z2), Q(step, i, z2), [ix, iy, 0], scale3(own, 0.74));
++      if (!step) continue;
++      quadN(m, Q(0, i, z1), Q(0, i + 1, z1), Q(step, i + 1, z1), Q(step, i, z1), [0, 0, 1], scale3(own, 0.93));
++      quadN(m, Q(0, i, zw), Q(0, i + 1, zw), Q(0, i + 1, z1), Q(0, i, z1), [ix, iy, 0], scale3(own, 0.76));
++      if (!i) continue;
++      const [e, k] = [Q(step, i, z2 + 0.004), Q(B, i, z2 + 0.004)];
++      const [tx, ty] = [((k[1] - e[1]) / (B - step)) * 0.012, (-(k[0] - e[0]) / (B - step)) * 0.012];
++      quadN(m, [e[0] - tx, e[1] - ty, e[2]], [k[0] - tx, k[1] - ty, k[2]], [k[0] + tx, k[1] + ty, k[2]], [e[0] + tx, e[1] + ty, e[2]], [0, 0, 1], scale3(stone, 0.55));
++    }
++  }
++  return m;
++}
++
+ // >>> great window
+diff --git a/tools/content/test/kitprops.test.mjs b/tools/content/test/kitprops.test.mjs
+index 1165805dae..8de3a699b0 100644
+--- a/tools/content/test/kitprops.test.mjs
++++ b/tools/content/test/kitprops.test.mjs
+@@ -24,3 +24,3 @@
+     expect(problems).toEqual([]);
+-    expect(families.map((f) => f.id).sort()).toEqual(['kit.appliance.freezer_chest', 'kit.appliance.freezer_upright', 'kit.appliance.fridge', 'kit.appliance.stove', 'kit.appliance.washer', 'kit.barrier.bollard', 'kit.barrier.concrete', 'kit.barrier.hazard_block', 'kit.barrier.jersey_hazard', 'kit.barrier.water', 'kit.bed.bunk', 'kit.bed.bunk_chest', 'kit.bed.double', 'kit.bin.waste', 'kit.board.chalk', 'kit.board.flags', 'kit.board.notice', 'kit.board.pennants', 'kit.board.screen', 'kit.bookcase.double', 'kit.bookcase.double_tall', 'kit.bookcase.press', 'kit.bookcase.press_tall', 'kit.bookcase.tall', 'kit.bookcase.wide', 'kit.booth.guard_post', 'kit.box.carton', 'kit.cabinet.closet', 'kit.cabinet.closet_front', 'kit.cabinet.closet_front_pair', 'kit.cabinet.kitchen', 'kit.cabinet.media', 'kit.cabinet.mirror_wall', 'kit.cabinet.organ', 'kit.cabinet.sink_mirror', 'kit.cabinet.trophy', 'kit.console.panel', 'kit.container.dry_50', 'kit.container.dry_57', 'kit.container.dry_58', 'kit.container.open_doors', 'kit.container.shipping', 'kit.container.shipping_40', 'kit.container.site_office', 'kit.conveyor.belt', 'kit.crate.ammo_ww2', 'kit.crate.army', 'kit.crate.bin', 'kit.crate.cargo', 'kit.crate.cargo_cube', 'kit.crate.cargo_low', 'kit.crate.cargo_stack', 'kit.crate.factory', 'kit.crate.factory_long', 'kit.crate.framed', 'kit.crate.wood', 'kit.crate.wood_long', 'kit.dome.arch_2way', 'kit.dome.arch_3way', 'kit.dome.arch_4way', 'kit.dome.cap', 'kit.dome.closed_12', 'kit.dome.closed_8', 'kit.dome.drum_arch', 'kit.dome.drum_solid', 'kit.dome.drum_window', 'kit.dome.hall_12', 'kit.dome.hall_8', 'kit.dome.hall_ruin_12', 'kit.dome.panel_12', 'kit.dome.panel_12_broken', 'kit.dome.panel_12_window', 'kit.dome.panel_4', 'kit.dome.panel_4_broken', 'kit.dome.panel_4_window', 'kit.dome.panel_6', 'kit.dome.panel_6_broken', 'kit.dome.panel_6_window', 'kit.dome.panel_8', 'kit.dome.panel_8_broken', 'kit.dome.panel_8_window', 'kit.dome.ruin_12', 'kit.dome.ruin_8', 'kit.dome.trim_bottom', 'kit.dome.trim_middle', 'kit.dome.trim_top', 'kit.dome.whole_12', 'kit.dome.whole_8', 'kit.door.arched_leaves', 'kit.door.oak', 'kit.door.oak_ajar', 'kit.door.oak_open', 'kit.door.oak_slim', 'kit.door.oak_slim_ajar', 'kit.door.oak_slim_open', 'kit.door.oak_slim_open_pair', 'kit.door.oak_slim_open_pair_left', 'kit.door.painted', 'kit.door.painted_open', 'kit.door.walk_in', 'kit.drum.steel', 'kit.drum.steel_open', 'kit.fence.board', 'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.iron', 'kit.fence.iron_broken', 'kit.fence.palisade', 'kit.fence.rail', 'kit.fence.site_panel', 'kit.fence.stair_rail', 'kit.fence.town', 'kit.hopper.round', 'kit.hopper.tall', 'kit.lamp.chandelier_bowl', 'kit.lamp.lantern_hanging', 'kit.lamp.post_banner', 'kit.library.globe', 'kit.library.rug', 'kit.library.runner', 'kit.machine.cog', 'kit.machine.heavy', 'kit.machine.lever', 'kit.machine.piston', 'kit.machine.scanner', 'kit.machine.window', 'kit.monument.bell_stand', 'kit.monument.bird', 'kit.monument.cairn', 'kit.monument.cairn_arch', 'kit.monument.chain_posts', 'kit.monument.island_bed', 'kit.monument.marker', 'kit.pipe.coolant', 'kit.pipe.glass', 'kit.pipe.junction', 'kit.pipe.riser', 'kit.pipe.valve', 'kit.plant.potted', 'kit.roof.cone', 'kit.roof.gable_swept', 'kit.roof.hip_round', 'kit.roof.ridge_bay', 'kit.roof.spire_faceted', 'kit.roof.spire_round', 'kit.roof.timber_bay', 'kit.roof.truss_bay', 'kit.roof.vault_bay', 'kit.room.cadet', 'kit.room.cadet_mirrored', 'kit.school.cabinet', 'kit.school.pictures', 'kit.school.table', 'kit.school.wall', 'kit.seat.bench', 'kit.seat.bench_stone', 'kit.seat.bleacher', 'kit.seat.chair', 'kit.seat.chair_cushion', 'kit.seat.office', 'kit.seat.pew', 'kit.seat.pew_pair', 'kit.seat.pew_pair_long', 'kit.seat.pew_rows', 'kit.shelf.end', 'kit.shelf.gondola', 'kit.shelf.gondola_snack', 'kit.shelf.wall', 'kit.shop.awning', 'kit.shop.bakery_stand', 'kit.shop.bottle_return', 'kit.shop.cart', 'kit.shop.checkout', 'kit.shop.drink_station', 'kit.shop.produce_stand', 'kit.shop.serving_line', 'kit.sign.clock_face', 'kit.sign.cone', 'kit.sign.cone_slim', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.honours', 'kit.sign.warning', 'kit.sofa.armchair', 'kit.sofa.corner', 'kit.sofa.two_seat', 'kit.spool.cable', 'kit.sport.court_lines', 'kit.sport.court_sand', 'kit.sport.fittings', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes', 'kit.sport.volleyball_net', 'kit.stall.counter', 'kit.stall.market', 'kit.street.bike_rack', 'kit.street.bus_stop', 'kit.street.mailbox', 'kit.street.newsbox', 'kit.table.altar', 'kit.table.console', 'kit.table.desk', 'kit.table.desk_hutch', 'kit.table.desk_hutch_pair', 'kit.table.dining', 'kit.table.lectern', 'kit.table.mess', 'kit.table.mess_small', 'kit.table.round', 'kit.table.school_desks', 'kit.table.school_desks_three_left', 'kit.table.school_desks_three_right', 'kit.table.workbench', 'kit.tool.anvil', 'kit.wall.arcade', 'kit.wall.arch_parabola', 'kit.wall.fieldstone', 'kit.wall.fieldstone_short', 'kit.wall.fireplace', 'kit.wall.panel_window', 'kit.wall.pier', 'kit.wall.pier_lamp', 'kit.wall.stone', 'kit.wall.stone_broken', 'kit.window.great', 'kit.window.great_front', 'kit.window.leaded', 'kit.window.leaded_band', 'kit.window.rose', 'kit.window.stained']);
++    expect(families.map((f) => f.id).sort()).toEqual(['kit.appliance.freezer_chest', 'kit.appliance.freezer_upright', 'kit.appliance.fridge', 'kit.appliance.stove', 'kit.appliance.washer', 'kit.barrier.bollard', 'kit.barrier.concrete', 'kit.barrier.hazard_block', 'kit.barrier.jersey_hazard', 'kit.barrier.water', 'kit.bed.bunk', 'kit.bed.bunk_chest', 'kit.bed.double', 'kit.bin.waste', 'kit.board.chalk', 'kit.board.flags', 'kit.board.notice', 'kit.board.pennants', 'kit.board.screen', 'kit.bookcase.double', 'kit.bookcase.double_tall', 'kit.bookcase.press', 'kit.bookcase.press_tall', 'kit.bookcase.tall', 'kit.bookcase.wide', 'kit.booth.guard_post', 'kit.box.carton', 'kit.cabinet.closet', 'kit.cabinet.closet_front', 'kit.cabinet.closet_front_pair', 'kit.cabinet.kitchen', 'kit.cabinet.media', 'kit.cabinet.mirror_wall', 'kit.cabinet.organ', 'kit.cabinet.sink_mirror', 'kit.cabinet.trophy', 'kit.console.panel', 'kit.container.dry_50', 'kit.container.dry_57', 'kit.container.dry_58', 'kit.container.open_doors', 'kit.container.shipping', 'kit.container.shipping_40', 'kit.container.site_office', 'kit.conveyor.belt', 'kit.crate.ammo_ww2', 'kit.crate.army', 'kit.crate.bin', 'kit.crate.cargo', 'kit.crate.cargo_cube', 'kit.crate.cargo_low', 'kit.crate.cargo_stack', 'kit.crate.factory', 'kit.crate.factory_long', 'kit.crate.framed', 'kit.crate.wood', 'kit.crate.wood_long', 'kit.dome.arch_2way', 'kit.dome.arch_3way', 'kit.dome.arch_4way', 'kit.dome.cap', 'kit.dome.closed_12', 'kit.dome.closed_8', 'kit.dome.drum_arch', 'kit.dome.drum_solid', 'kit.dome.drum_window', 'kit.dome.hall_12', 'kit.dome.hall_8', 'kit.dome.hall_ruin_12', 'kit.dome.panel_12', 'kit.dome.panel_12_broken', 'kit.dome.panel_12_window', 'kit.dome.panel_4', 'kit.dome.panel_4_broken', 'kit.dome.panel_4_window', 'kit.dome.panel_6', 'kit.dome.panel_6_broken', 'kit.dome.panel_6_window', 'kit.dome.panel_8', 'kit.dome.panel_8_broken', 'kit.dome.panel_8_window', 'kit.dome.ruin_12', 'kit.dome.ruin_8', 'kit.dome.trim_bottom', 'kit.dome.trim_middle', 'kit.dome.trim_top', 'kit.dome.whole_12', 'kit.dome.whole_8', 'kit.door.arched_leaves', 'kit.door.oak', 'kit.door.oak_ajar', 'kit.door.oak_open', 'kit.door.oak_slim', 'kit.door.oak_slim_ajar', 'kit.door.oak_slim_open', 'kit.door.oak_slim_open_pair', 'kit.door.oak_slim_open_pair_left', 'kit.door.painted', 'kit.door.painted_open', 'kit.door.walk_in', 'kit.drum.steel', 'kit.drum.steel_open', 'kit.fence.board', 'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.iron', 'kit.fence.iron_broken', 'kit.fence.palisade', 'kit.fence.rail', 'kit.fence.site_panel', 'kit.fence.stair_rail', 'kit.fence.town', 'kit.hopper.round', 'kit.hopper.tall', 'kit.lamp.chandelier_bowl', 'kit.lamp.lantern_hanging', 'kit.lamp.post_banner', 'kit.library.globe', 'kit.library.rug', 'kit.library.runner', 'kit.machine.cog', 'kit.machine.heavy', 'kit.machine.lever', 'kit.machine.piston', 'kit.machine.scanner', 'kit.machine.window', 'kit.monument.bell_stand', 'kit.monument.bird', 'kit.monument.cairn', 'kit.monument.cairn_arch', 'kit.monument.chain_posts', 'kit.monument.island_bed', 'kit.monument.marker', 'kit.pipe.coolant', 'kit.pipe.glass', 'kit.pipe.junction', 'kit.pipe.riser', 'kit.pipe.valve', 'kit.plant.potted', 'kit.roof.cone', 'kit.roof.gable_swept', 'kit.roof.hip_round', 'kit.roof.ridge_bay', 'kit.roof.spire_faceted', 'kit.roof.spire_round', 'kit.roof.timber_bay', 'kit.roof.truss_bay', 'kit.roof.vault_bay', 'kit.room.cadet', 'kit.room.cadet_mirrored', 'kit.school.cabinet', 'kit.school.pictures', 'kit.school.table', 'kit.school.wall', 'kit.seat.bench', 'kit.seat.bench_stone', 'kit.seat.bleacher', 'kit.seat.chair', 'kit.seat.chair_cushion', 'kit.seat.office', 'kit.seat.pew', 'kit.seat.pew_pair', 'kit.seat.pew_pair_long', 'kit.seat.pew_rows', 'kit.shelf.end', 'kit.shelf.gondola', 'kit.shelf.gondola_snack', 'kit.shelf.wall', 'kit.shop.awning', 'kit.shop.bakery_stand', 'kit.shop.bottle_return', 'kit.shop.cart', 'kit.shop.checkout', 'kit.shop.drink_station', 'kit.shop.produce_stand', 'kit.shop.serving_line', 'kit.sign.clock_face', 'kit.sign.cone', 'kit.sign.cone_slim', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.honours', 'kit.sign.warning', 'kit.sofa.armchair', 'kit.sofa.corner', 'kit.sofa.two_seat', 'kit.spool.cable', 'kit.sport.court_lines', 'kit.sport.court_sand', 'kit.sport.fittings', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes', 'kit.sport.volleyball_net', 'kit.stall.counter', 'kit.stall.market', 'kit.street.bike_rack', 'kit.street.bus_stop', 'kit.street.mailbox', 'kit.street.newsbox', 'kit.table.altar', 'kit.table.console', 'kit.table.desk', 'kit.table.desk_hutch', 'kit.table.desk_hutch_pair', 'kit.table.dining', 'kit.table.lectern', 'kit.table.mess', 'kit.table.mess_small', 'kit.table.round', 'kit.table.school_desks', 'kit.table.school_desks_three_left', 'kit.table.school_desks_three_right', 'kit.table.workbench', 'kit.tool.anvil', 'kit.wall.arcade', 'kit.wall.arch_parabola', 'kit.wall.fieldstone', 'kit.wall.fieldstone_short', 'kit.wall.fireplace', 'kit.wall.panel_window', 'kit.wall.pier', 'kit.wall.pier_lamp', 'kit.wall.stone', 'kit.wall.stone_broken', 'kit.window.great', 'kit.window.great_front', 'kit.window.leaded', 'kit.window.leaded_band', 'kit.window.rose', 'kit.window.rose_arch', 'kit.window.stained']);
+   });

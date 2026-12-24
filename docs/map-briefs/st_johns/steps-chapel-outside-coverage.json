@@ -1,0 +1,8 @@
+{
+ "$comment": "NOT APPLIED: the great chapel's outside at the rear on the coverage map (maps/test_coverage.json), in the same commit as the pieces: its roof, what stands before it (with the three new tiles) and the rose window in its arch, set together on free cells as on a chapel. Runs with SEED=25 on the coverage map that has the room pair (steps-room-pair-coverage.json).",
+ "steps": [
+  {"op": "piece", "what": "A Great Chapel Rear Roof (the Lean-to Roof, straight and corner)", "search": "great chapel rear roof", "pick": "setpiece:setpiece.chapel_great_rear_roof", "x": 13, "y": -57, "z": 0, "rot": 0},
+  {"op": "piece", "what": "A Great Chapel Rear before it (the Corner Turret, twice)", "search": "great chapel rear", "pick": "setpiece:setpiece.chapel_great_rear", "x": 14, "y": -55, "z": 0, "rot": 0},
+  {"op": "place", "what": "The Rose Window in an Arch behind the roof", "pick": "prop:kit.window.rose_arch", "x": 99.45, "z": -440, "pos": [99.45, 0, -440], "facing": 90}
+ ]
+}

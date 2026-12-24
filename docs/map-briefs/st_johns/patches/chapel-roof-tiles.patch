@@ -1,0 +1,98 @@
+diff --git a/content/tiles/core.json b/content/tiles/core.json
+index 4d8b137c15..fceecc47bd 100644
+--- a/content/tiles/core.json
++++ b/content/tiles/core.json
+@@ -3353,2 +3353,93 @@
+       }
++    },
++    {
++      "id": "core.roof_lean_to",
++      "category": "Buildings",
++      "displayName": "Lean-to Roof",
++      "blurb": "One cell of a low roof against a taller wall: it rises 1.35 m from its south side to its north. Put it on the level over a room; a row of them makes a long lean-to",
++      "cells": [[0,0,0]],
++      "floors": [],
++      "ports": [],
++      "open": true,
++      "edgeDefault": "open",
++      "solids": [
++        {"box":[-4.0,0.5736,-4.0392,4.0,0.7736,4.0392],"pitch":0.1672,"kind":"floor"},
++        {"box":[-4.0,1.33,3.9,4.0,1.452,4.0],"kind":"floor"}
++      ],
++      "notes": {"design":"A lean-to over rooms one cell deep, so a low wing's roof is tiles, not free blocks. One slab 0.2 m thick, its low edge 0.1 m over the level's floor (the slab of the room below is under it), rising 1.35 m over the cell (9.6 degrees: one can walk on it). Shots stop in it. Floor paint takes it: Shingle, Red Roof Tiles, slate. Tiles and slabs beside it at the same slope run on without a seam. It keeps inside its cell: the slab stops 3 cm short of the high side, where its end leans out underneath, and a flat strip closes it to the wall."}
++    },
++    {
++      "id": "core.roof_lean_to_corner",
++      "category": "Buildings",
++      "displayName": "Lean-to Roof Corner",
++      "blurb": "The corner where two Lean-to Roofs meet: low along its south and east sides, a hip from its north-west corner down to the south-east one",
++      "cells": [[0,0,0]],
++      "floors": [],
++      "ports": [],
++      "open": true,
++      "edgeDefault": "open",
++      "solids": [
++        {"box":[-4.0,-0.0564,-3.9864,3.75,0.1436,-3.4798],"pitch":0.1672,"tex":-3.8028,"kind":"floor"},
++        {"box":[-4.0,0.028,-3.4869,3.25,0.228,-2.9798],"pitch":0.1672,"tex":-3.2959,"kind":"floor"},
++        {"box":[-4.0,0.1123,-2.9869,2.75,0.3123,-2.4798],"pitch":0.1672,"tex":-2.7889,"kind":"floor"},
++        {"box":[-4.0,0.1967,-2.4869,2.25,0.3967,-1.9798],"pitch":0.1672,"tex":-2.2818,"kind":"floor"},
++        {"box":[-4.0,0.2811,-1.9869,1.75,0.4811,-1.4798],"pitch":0.1672,"tex":-1.7747,"kind":"floor"},
++        {"box":[-4.0,0.3655,-1.4869,1.25,0.5655,-0.9798],"pitch":0.1672,"tex":-1.2677,"kind":"floor"},
++        {"box":[-4.0,0.4498,-0.9869,0.75,0.6498,-0.4798],"pitch":0.1672,"tex":-0.7606,"kind":"floor"},
++        {"box":[-4.0,0.5342,-0.4869,0.25,0.7342,0.0202],"pitch":0.1672,"tex":-0.2535,"kind":"floor"},
++        {"box":[-4.0,0.6186,0.0131,-0.25,0.8186,0.5202],"pitch":0.1672,"tex":0.2535,"kind":"floor"},
++        {"box":[-4.0,0.703,0.5131,-0.75,0.903,1.0202],"pitch":0.1672,"tex":0.7606,"kind":"floor"},
++        {"box":[-4.0,0.7873,1.0131,-1.25,0.9873,1.5202],"pitch":0.1672,"tex":1.2677,"kind":"floor"},
++        {"box":[-4.0,0.8717,1.5131,-1.75,1.0717,2.0202],"pitch":0.1672,"tex":1.7747,"kind":"floor"},
++        {"box":[-4.0,0.9561,2.0131,-2.25,1.1561,2.5202],"pitch":0.1672,"tex":2.2818,"kind":"floor"},
++        {"box":[-4.0,1.0405,2.5131,-2.75,1.2405,3.0202],"pitch":0.1672,"tex":2.7889,"kind":"floor"},
++        {"box":[-4.0,1.1248,3.0131,-3.25,1.3248,3.5202],"pitch":0.1672,"tex":3.2959,"kind":"floor"},
++        {"box":[-4.0,1.2064,3.5133,-3.75,1.4064,3.9862],"pitch":0.1672,"tex":3.7859,"kind":"floor"},
++        {"box":[3.4798,-0.0564,-3.75,3.9864,0.1436,4.0],"roll":-0.1672,"tex":3.8028,"kind":"floor"},
++        {"box":[2.9798,0.028,-3.25,3.4869,0.228,4.0],"roll":-0.1672,"tex":3.2959,"kind":"floor"},
++        {"box":[2.4798,0.1123,-2.75,2.9869,0.3123,4.0],"roll":-0.1672,"tex":2.7889,"kind":"floor"},
++        {"box":[1.9798,0.1967,-2.25,2.4869,0.3967,4.0],"roll":-0.1672,"tex":2.2818,"kind":"floor"},
++        {"box":[1.4798,0.2811,-1.75,1.9869,0.4811,4.0],"roll":-0.1672,"tex":1.7747,"kind":"floor"},
++        {"box":[0.9798,0.3655,-1.25,1.4869,0.5655,4.0],"roll":-0.1672,"tex":1.2677,"kind":"floor"},
++        {"box":[0.4798,0.4498,-0.75,0.9869,0.6498,4.0],"roll":-0.1672,"tex":0.7606,"kind":"floor"},
++        {"box":[-0.0202,0.5342,-0.25,0.4869,0.7342,4.0],"roll":-0.1672,"tex":0.2535,"kind":"floor"},
++        {"box":[-0.5202,0.6186,0.25,-0.0131,0.8186,4.0],"roll":-0.1672,"tex":-0.2535,"kind":"floor"},
++        {"box":[-1.0202,0.703,0.75,-0.5131,0.903,4.0],"roll":-0.1672,"tex":-0.7606,"kind":"floor"},
++        {"box":[-1.5202,0.7873,1.25,-1.0131,0.9873,4.0],"roll":-0.1672,"tex":-1.2677,"kind":"floor"},
++        {"box":[-2.0202,0.8717,1.75,-1.5131,1.0717,4.0],"roll":-0.1672,"tex":-1.7747,"kind":"floor"},
++        {"box":[-2.5202,0.9561,2.25,-2.0131,1.1561,4.0],"roll":-0.1672,"tex":-2.2818,"kind":"floor"},
++        {"box":[-3.0202,1.0405,2.75,-2.5131,1.2405,4.0],"roll":-0.1672,"tex":-2.7889,"kind":"floor"},
++        {"box":[-3.5202,1.1248,3.25,-3.0131,1.3248,4.0],"roll":-0.1672,"tex":-3.2959,"kind":"floor"},
++        {"box":[-3.9862,1.2064,3.75,-3.5133,1.4064,4.0],"roll":-0.1672,"tex":-3.7859,"kind":"floor"},
++        {"box":[-4.0,1.33,3.75,-3.75,1.452,4.0],"kind":"floor"},
++        {"box":[-0.1709,0.6634,-5.585,0.2691,0.8234,5.4867],"yaw":-0.7854,"pitch":0.1188,"kind":"floor"}
++      ],
++      "notes": {"design":"Lean-to Roof's outer corner, the same slope on both sides. Boxes can't be cut on a slant, so each side is sixteen strips half a metre wide that end on the hip, and one long board of the same paint, 0.44 m wide and 5 cm proud, lies over their ends as a hip's tiles do."}
++    },
++    {
++      "id": "core.corner_turret",
++      "category": "Buildings",
++      "displayName": "Corner Turret",
++      "blurb": "A low eight-sided turret with battlements on a building's outer corner, solid, no way in: the building's corner stands at the first cell's north-west corner",
++      "cells": [[0,0,0],[-1,0,0],[0,1,0],[0,0,1],[-1,0,1],[0,1,1]],
++      "floors": [],
++      "ports": [],
++      "open": true,
++      "edgeDefault": "open",
++      "solids": [
++        {"turned":{"turns":0,"pivot":[-3,3],"parts":[{"box":[-3.763,-0.3,4.65,-2.237,1.0,4.83],"kind":"wall"},{"box":[-3.7829,1.0,4.68,-2.2171,1.2,4.89],"kind":"trim"},{"box":[-3.7092,1.0,4.35,-2.2908,5.75,4.7],"kind":"wall"},{"box":[-3.7539,4.86,4.68,-2.2461,5.1,4.82],"kind":"trim"},{"box":[-3.7092,5.75,4.38,-3.29,6.4,4.7],"kind":"wall"},{"box":[-3.7207,6.4,4.34,-3.26,6.48,4.74],"kind":"trim"},{"box":[-2.71,5.75,4.38,-2.2908,6.4,4.7],"kind":"wall"},{"box":[-2.74,6.4,4.34,-2.2793,6.48,4.74],"kind":"trim"}]}},
++        {"turned":{"turns":0.5,"pivot":[-3,3],"parts":[{"box":[-3.763,-0.3,4.65,-2.237,1.0,4.83],"kind":"wall"},{"box":[-3.7829,1.006,4.68,-2.2171,1.194,4.89],"kind":"trim"},{"box":[-3.7092,1.0,4.35,-2.2908,5.75,4.7],"kind":"wall"},{"box":[-3.7539,4.866,4.68,-2.2461,5.094,4.82],"kind":"trim"},{"box":[-3.7092,5.75,4.38,-3.29,6.4,4.7],"kind":"wall"},{"box":[-3.7207,6.4,4.34,-3.26,6.474,4.74],"kind":"trim"},{"box":[-2.71,5.75,4.38,-2.2908,6.4,4.7],"kind":"wall"},{"box":[-2.74,6.4,4.34,-2.2793,6.474,4.74],"kind":"trim"}]}},
++        {"turned":{"turns":1,"pivot":[-3,3],"parts":[{"box":[-3.763,-0.3,4.65,-2.237,1.0,4.83],"kind":"wall"},{"box":[-3.7829,1.0,4.68,-2.2171,1.2,4.89],"kind":"trim"},{"box":[-3.7092,1.0,4.35,-3.13,5.75,4.7],"kind":"wall"},{"box":[-2.87,1.0,4.35,-2.2908,5.75,4.7],"kind":"wall"},{"box":[-3.13,1.0,4.35,-2.87,2.85,4.7],"kind":"wall"},{"box":[-3.13,4.45,4.35,-2.87,5.75,4.7],"kind":"wall"},{"box":[-3.27,2.75,4.68,-2.73,2.85,4.712],"kind":"trim"},{"box":[-3.7539,4.86,4.68,-2.2461,5.1,4.82],"kind":"trim"},{"box":[-3.7092,5.75,4.38,-3.29,6.4,4.7],"kind":"wall"},{"box":[-3.7207,6.4,4.34,-3.26,6.48,4.74],"kind":"trim"},{"box":[-2.71,5.75,4.38,-2.2908,6.4,4.7],"kind":"wall"},{"box":[-2.74,6.4,4.34,-2.2793,6.48,4.74],"kind":"trim"}]}},
++        {"turned":{"turns":1.5,"pivot":[-3,3],"parts":[{"box":[-3.763,-0.3,4.65,-2.237,1.0,4.83],"kind":"wall"},{"box":[-3.7829,1.006,4.68,-2.2171,1.194,4.89],"kind":"trim"},{"box":[-3.7092,1.0,4.35,-3.13,5.75,4.7],"kind":"wall"},{"box":[-2.87,1.0,4.35,-2.2908,5.75,4.7],"kind":"wall"},{"box":[-3.13,1.0,4.35,-2.87,2.85,4.7],"kind":"wall"},{"box":[-3.13,4.45,4.35,-2.87,5.75,4.7],"kind":"wall"},{"box":[-3.27,2.75,4.68,-2.73,2.85,4.712],"kind":"trim"},{"box":[-3.7539,4.866,4.68,-2.2461,5.094,4.82],"kind":"trim"},{"box":[-3.7092,5.75,4.38,-3.29,6.4,4.7],"kind":"wall"},{"box":[-3.7207,6.4,4.34,-3.26,6.474,4.74],"kind":"trim"},{"box":[-2.71,5.75,4.38,-2.2908,6.4,4.7],"kind":"wall"},{"box":[-2.74,6.4,4.34,-2.2793,6.474,4.74],"kind":"trim"}]}},
++        {"turned":{"turns":2,"pivot":[-3,3],"parts":[{"box":[-3.763,-0.3,4.65,-2.237,1.0,4.83],"kind":"wall"},{"box":[-3.7829,1.0,4.68,-2.2171,1.2,4.89],"kind":"trim"},{"box":[-3.7092,1.0,4.35,-3.13,5.75,4.7],"kind":"wall"},{"box":[-2.87,1.0,4.35,-2.2908,5.75,4.7],"kind":"wall"},{"box":[-3.13,1.0,4.35,-2.87,2.85,4.7],"kind":"wall"},{"box":[-3.13,4.45,4.35,-2.87,5.75,4.7],"kind":"wall"},{"box":[-3.27,2.75,4.68,-2.73,2.85,4.712],"kind":"trim"},{"box":[-3.7539,4.86,4.68,-2.2461,5.1,4.82],"kind":"trim"},{"box":[-3.7092,5.75,4.38,-3.29,6.4,4.7],"kind":"wall"},{"box":[-3.7207,6.4,4.34,-3.26,6.48,4.74],"kind":"trim"},{"box":[-2.71,5.75,4.38,-2.2908,6.4,4.7],"kind":"wall"},{"box":[-2.74,6.4,4.34,-2.2793,6.48,4.74],"kind":"trim"}]}},
++        {"turned":{"turns":2.5,"pivot":[-3,3],"parts":[{"box":[-3.763,-0.3,4.65,-2.237,1.0,4.83],"kind":"wall"},{"box":[-3.7829,1.006,4.68,-2.2171,1.194,4.89],"kind":"trim"},{"box":[-3.7092,1.0,4.35,-2.2908,5.75,4.7],"kind":"wall"},{"box":[-3.7539,4.866,4.68,-2.2461,5.094,4.82],"kind":"trim"},{"box":[-3.7092,5.75,4.38,-3.29,6.4,4.7],"kind":"wall"},{"box":[-3.7207,6.4,4.34,-3.26,6.474,4.74],"kind":"trim"},{"box":[-2.71,5.75,4.38,-2.2908,6.4,4.7],"kind":"wall"},{"box":[-2.74,6.4,4.34,-2.2793,6.474,4.74],"kind":"trim"}]}},
++        {"turned":{"turns":3,"pivot":[-3,3],"parts":[{"box":[-3.763,-0.3,4.65,-2.237,1.0,4.83],"kind":"wall"},{"box":[-3.7829,1.0,4.68,-2.2171,1.2,4.89],"kind":"trim"},{"box":[-3.7092,1.0,4.35,-2.2908,5.75,4.7],"kind":"wall"},{"box":[-3.7539,4.86,4.68,-2.2461,5.1,4.82],"kind":"trim"},{"box":[-3.7092,5.75,4.38,-3.29,6.4,4.7],"kind":"wall"},{"box":[-3.7207,6.4,4.34,-3.26,6.48,4.74],"kind":"trim"},{"box":[-2.71,5.75,4.38,-2.2908,6.4,4.7],"kind":"wall"},{"box":[-2.74,6.4,4.34,-2.2793,6.48,4.74],"kind":"trim"}]}},
++        {"turned":{"turns":3.5,"pivot":[-3,3],"parts":[{"box":[-3.763,-0.3,4.65,-2.237,1.0,4.83],"kind":"wall"},{"box":[-3.7829,1.006,4.68,-2.2171,1.194,4.89],"kind":"trim"},{"box":[-3.7092,1.0,4.35,-2.2908,5.75,4.7],"kind":"wall"},{"box":[-3.7539,4.866,4.68,-2.2461,5.094,4.82],"kind":"trim"},{"box":[-3.7092,5.75,4.38,-3.29,6.4,4.7],"kind":"wall"},{"box":[-3.7207,6.4,4.34,-3.26,6.474,4.74],"kind":"trim"},{"box":[-2.71,5.75,4.38,-2.2908,6.4,4.7],"kind":"wall"},{"box":[-2.74,6.4,4.34,-2.2793,6.474,4.74],"kind":"trim"}]}},
++        {"box":[-3.85,-0.3,2.15,-2.15,5.3,3.85],"kind":"wall"},
++        {"turned":{"turns":0,"pivot":[-3,3],"parts":[{"box":[-3.5675,5.2,1.63,-2.4325,5.45,4.37],"kind":"floor"}]}},
++        {"turned":{"turns":0.5,"pivot":[-3,3],"parts":[{"box":[-3.5675,5.2,1.63,-2.4325,5.446,4.37],"kind":"floor"}]}},
++        {"turned":{"turns":1,"pivot":[-3,3],"parts":[{"box":[-3.5675,5.2,1.63,-2.4325,5.442,4.37],"kind":"floor"}]}},
++        {"turned":{"turns":1.5,"pivot":[-3,3],"parts":[{"box":[-3.5675,5.2,1.63,-2.4325,5.438,4.37],"kind":"floor"}]}}
++      ],
++      "notes": {"design":"The Stair Turret's small sister for a one-storey corner: 3.4 m across, a plinth to 1 m with a band of trim, a slit on its three outer faces, a string course at 4.9 m, merlons at its corners to 6.5 m with trim caps. Its middle stands 1 m out from the corner both ways, so both walls end inside it and nothing of it reaches the room behind; it covers the last 0.4 m of each wall. It takes the three cells round the corner; turn it for the other corners. Nobody gets in or up: it is solid, and nothing on it below 2.8 m gives a foothold over 1.2 m."}
+     }

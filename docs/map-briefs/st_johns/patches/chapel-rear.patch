@@ -1,0 +1,189 @@
+diff --git a/content/setpieces/campus.json b/content/setpieces/campus.json
+index 5afdc85a50..c8d302ff22 100644
+--- a/content/setpieces/campus.json
++++ b/content/setpieces/campus.json
+@@ -1795,2 +1795,83 @@
+     },
++    {
++      "id": "setpiece.chapel_great_rear_roof",
++      "displayName": "Great Chapel Rear Roof",
++      "category": "Chapel",
++      "blurb": "A red-tiled lean-to over the low range behind a Great Chapel's altar bay, five cells long, hipped at both corners, and the end wall's two stepped piers. Goes on the level over the range, east of the bay.",
++      "packs": ["collegiate","gothic"],
++      "footprint": {"cells":[[0,0],[0,1],[0,2],[0,3],[0,4]],"levels":[0,2]},
++      "mirror": "none",
++      "ports": [],
++      "notes": {"design":"Lean-to Roof and its corner, low along the outside, 5.4 m up at the end wall; the Great Chapel Bay's choice 'Over the aisles' ends: tiled lean-to' runs on in the same planes on both sides. The piers stand against the end wall's corners beside the bay's own buttresses, set off at the same height (8 m), again at 11.2 m, a cap under the battlement. Nothing of it goes below the level it stands on: the range under it is any building with a flat top."},
++      "parts": [
++        {"kind":"tile","tile":"core.roof_lean_to_corner","x":0,"y":0,"z":0,"rotation":0,"edges":{},"glass":{},"surfaces":{"floor":{"material":"core.shingle","tint":"#8e5a48"}}},
++        {"kind":"tile","tile":"core.roof_lean_to","x":0,"y":1,"z":0,"rotation":3,"edges":{},"glass":{},"surfaces":{"floor":{"material":"core.shingle","tint":"#8e5a48"}}},
++        {"kind":"tile","tile":"core.roof_lean_to","x":0,"y":2,"z":0,"rotation":3,"edges":{},"glass":{},"surfaces":{"floor":{"material":"core.shingle","tint":"#8e5a48"}}},
++        {"kind":"tile","tile":"core.roof_lean_to","x":0,"y":3,"z":0,"rotation":3,"edges":{},"glass":{},"surfaces":{"floor":{"material":"core.shingle","tint":"#8e5a48"}}},
++        {"kind":"tile","tile":"core.roof_lean_to_corner","x":0,"y":4,"z":0,"rotation":3,"edges":{},"glass":{},"surfaces":{"floor":{"material":"core.shingle","tint":"#8e5a48"}}},
++        {"kind":"block","name":"End wall, south pier, foot","position":[-3.575,0.7,3.6],"size":[0.85,3.3,1.8],"material":{"role":"stone"}},
++        {"kind":"block","name":"End wall, south pier, set-off","position":[-3.3811,3.9089,3.85],"size":[0.6364,0.3,1.46],"roll":-0.785398,"material":{"role":"trim"}},
++        {"kind":"block","name":"End wall, south pier, side set-off","position":[-3.56,3.9739,3.0161],"size":[0.86,0.3,0.8202],"pitch":0.785398,"material":{"role":"trim"}},
++        {"kind":"block","name":"End wall, south pier, middle","position":[-3.75,4.0,3.8],"size":[0.5,3.2,1.2],"material":{"role":"stone"}},
++        {"kind":"block","name":"End wall, south pier, set-off","position":[-3.6811,7.0589,3.8],"size":[0.495,0.3,1.36],"roll":-0.785398,"material":{"role":"trim"}},
++        {"kind":"block","name":"End wall, south pier, head","position":[-3.875,7.2,3.8],"size":[0.25,2.2,1.2],"material":{"role":"stone"}},
++        {"kind":"block","name":"End wall, south pier, set-off","position":[-3.8207,9.2693,3.8],"size":[0.2828,0.2,1.36],"roll":-0.785398,"material":{"role":"trim"}},
++        {"kind":"block","name":"End wall, north pier, foot","position":[-3.575,0.7,28.4],"size":[0.85,3.3,1.8],"material":{"role":"stone"}},
++        {"kind":"block","name":"End wall, north pier, set-off","position":[-3.3811,3.9089,28.15],"size":[0.6364,0.3,1.46],"roll":-0.785398,"material":{"role":"trim"}},
++        {"kind":"block","name":"End wall, north pier, side set-off","position":[-3.56,3.9739,28.9839],"size":[0.86,0.3,0.8202],"pitch":-0.785398,"material":{"role":"trim"}},
++        {"kind":"block","name":"End wall, north pier, middle","position":[-3.75,4.0,28.2],"size":[0.5,3.2,1.2],"material":{"role":"stone"}},
++        {"kind":"block","name":"End wall, north pier, set-off","position":[-3.6811,7.0589,28.2],"size":[0.495,0.3,1.36],"roll":-0.785398,"material":{"role":"trim"}},
++        {"kind":"block","name":"End wall, north pier, head","position":[-3.875,7.2,28.2],"size":[0.25,2.2,1.2],"material":{"role":"stone"}},
++        {"kind":"block","name":"End wall, north pier, set-off","position":[-3.8207,9.2693,28.2],"size":[0.2828,0.2,1.36],"roll":-0.785398,"material":{"role":"trim"}}
++      ]
++    },
++    {
++      "id": "setpiece.chapel_great_rear",
++      "displayName": "Great Chapel Rear",
++      "category": "Chapel",
++      "blurb": "What stands in front of the low range behind a Great Chapel: a Corner Turret at either end, stepped buttresses, pale eaves, a pointed hood and a doorstep at a door in its middle. For a range of one storey, one cell deep and five long.",
++      "packs": ["collegiate","gothic"],
++      "footprint": {"cells":[[-1,-3],[0,-3],[0,-2],[0,-1],[0,0],[0,1],[0,2],[0,3],[-1,3]],"levels":[0,1]},
++      "mirror": "none",
++      "ports": [{"side":"W","cell":[0,0],"level":0,"kind":"opening"}],
++      "notes": {"design":"Stands east of the range, its own middle cell before the door. The turrets wrap the range's two corners, solid, no way in. The buttresses stand 4 and 12 m either side of the door, between windows 4 m apart, and on both end walls beside the aisles' ends, 0.7 m deep: a walk past the wall stays free. The eaves run round under the lean-to's low edge."},
++      "parts": [
++        {"kind":"tile","tile":"core.corner_turret","x":0,"y":-3,"z":0,"rotation":0,"edges":{},"glass":{},"surfaces":{"floor":{"role":"stone"},"walls":{"role":"stone"},"solids":{"role":"stone"},"underside":{"role":"stone"},"trim":{"role":"trim"},"roof":{"role":"roof"}}},
++        {"kind":"tile","tile":"core.corner_turret","x":0,"y":3,"z":0,"rotation":3,"edges":{},"glass":{},"surfaces":{"floor":{"role":"stone"},"walls":{"role":"stone"},"solids":{"role":"stone"},"underside":{"role":"stone"},"trim":{"role":"trim"},"roof":{"role":"roof"}}},
++        {"kind":"block","name":"Buttress 1, foot","position":[-3.65,-0.3,-12.0],"size":[0.7,1.32,0.95],"material":{"role":"stone"}},
++        {"kind":"block","name":"Buttress 1, set-off","position":[-3.5631,0.7872,-12.0],"size":[0.3,0.7495,0.93],"roll":0.547284,"material":{"role":"trim"}},
++        {"kind":"block","name":"Buttress 1, head","position":[-3.8,1.02,-12.0],"size":[0.4,2.53,0.95],"material":{"role":"stone"}},
++        {"kind":"block","name":"Buttress 1, cap","position":[-3.7466,3.5234,-12.0],"size":[0.4525,0.16,0.99],"roll":-0.785398,"material":{"role":"trim"}},
++        {"kind":"block","name":"Buttress 2, foot","position":[-3.65,-0.3,-4.0],"size":[0.7,1.32,0.95],"material":{"role":"stone"}},
++        {"kind":"block","name":"Buttress 2, set-off","position":[-3.5631,0.7872,-4.0],"size":[0.3,0.7495,0.93],"roll":0.547284,"material":{"role":"trim"}},
++        {"kind":"block","name":"Buttress 2, head","position":[-3.8,1.02,-4.0],"size":[0.4,2.53,0.95],"material":{"role":"stone"}},
++        {"kind":"block","name":"Buttress 2, cap","position":[-3.7466,3.5234,-4.0],"size":[0.4525,0.16,0.99],"roll":-0.785398,"material":{"role":"trim"}},
++        {"kind":"block","name":"Buttress 3, foot","position":[-3.65,-0.3,4.0],"size":[0.7,1.32,0.95],"material":{"role":"stone"}},
++        {"kind":"block","name":"Buttress 3, set-off","position":[-3.5631,0.7872,4.0],"size":[0.3,0.7495,0.93],"roll":0.547284,"material":{"role":"trim"}},
++        {"kind":"block","name":"Buttress 3, head","position":[-3.8,1.02,4.0],"size":[0.4,2.53,0.95],"material":{"role":"stone"}},
++        {"kind":"block","name":"Buttress 3, cap","position":[-3.7466,3.5234,4.0],"size":[0.4525,0.16,0.99],"roll":-0.785398,"material":{"role":"trim"}},
++        {"kind":"block","name":"Buttress 4, foot","position":[-3.65,-0.3,12.0],"size":[0.7,1.32,0.95],"material":{"role":"stone"}},
++        {"kind":"block","name":"Buttress 4, set-off","position":[-3.5631,0.7872,12.0],"size":[0.3,0.7495,0.93],"roll":0.547284,"material":{"role":"trim"}},
++        {"kind":"block","name":"Buttress 4, head","position":[-3.8,1.02,12.0],"size":[0.4,2.53,0.95],"material":{"role":"stone"}},
++        {"kind":"block","name":"Buttress 4, cap","position":[-3.7466,3.5234,12.0],"size":[0.4525,0.16,0.99],"roll":-0.785398,"material":{"role":"trim"}},
++        {"kind":"block","name":"Buttress, south side, foot","position":[-11.5,-0.3,-20.35],"size":[0.95,1.32,0.7],"material":{"role":"stone"}},
++        {"kind":"block","name":"Buttress, south side, set-off","position":[-11.5,0.7872,-20.4369],"size":[0.93,0.7495,0.3],"pitch":-0.547284,"material":{"role":"trim"}},
++        {"kind":"block","name":"Buttress, south side, head","position":[-11.5,1.02,-20.2],"size":[0.95,2.53,0.4],"material":{"role":"stone"}},
++        {"kind":"block","name":"Buttress, south side, cap","position":[-11.5,3.5234,-20.2534],"size":[0.99,0.16,0.4525],"pitch":0.785398,"material":{"role":"trim"}},
++        {"kind":"block","name":"Buttress, north side, foot","position":[-11.5,-0.3,20.35],"size":[0.95,1.32,0.7],"material":{"role":"stone"}},
++        {"kind":"block","name":"Buttress, north side, set-off","position":[-11.5,0.7872,20.4369],"size":[0.93,0.7495,0.3],"pitch":0.547284,"material":{"role":"trim"}},
++        {"kind":"block","name":"Buttress, north side, head","position":[-11.5,1.02,20.2],"size":[0.95,2.53,0.4],"material":{"role":"stone"}},
++        {"kind":"block","name":"Buttress, north side, cap","position":[-11.5,3.5234,20.2534],"size":[0.99,0.16,0.4525],"pitch":-0.785398,"material":{"role":"trim"}},
++        {"kind":"block","name":"Eaves","position":[-3.89,3.82,0],"size":[0.22,0.3,37.6],"material":{"role":"trim"}},
++        {"kind":"block","name":"Eaves, south side","position":[-7.7,3.82,-20.11],"size":[7.3,0.3,0.22],"material":{"role":"trim"}},
++        {"kind":"block","name":"Eaves, north side","position":[-7.7,3.82,20.11],"size":[7.3,0.3,0.22],"material":{"role":"trim"}},
++        {"kind":"block","name":"Door hood","position":[-3.86,-0.3,-2.02],"size":[0.28,3.18,0.26],"pitch":-0.0,"material":{"role":"trim"}},
++        {"kind":"block","name":"Door hood","position":[-3.86,2.7412,-1.7445],"size":[0.28,1.0375,0.26],"pitch":-0.627308,"material":{"role":"trim"}},
++        {"kind":"block","name":"Door hood","position":[-3.86,4.05,-0.72],"size":[0.28,0.26,1.7532],"pitch":0.606988,"material":{"role":"trim"}},
++        {"kind":"block","name":"Door hood","position":[-3.86,-0.3,2.02],"size":[0.28,3.18,0.26],"pitch":0.0,"material":{"role":"trim"}},
++        {"kind":"block","name":"Door hood","position":[-3.86,2.7412,1.7445],"size":[0.28,1.0375,0.26],"pitch":0.627308,"material":{"role":"trim"}},
++        {"kind":"block","name":"Door hood","position":[-3.86,4.05,0.72],"size":[0.28,0.26,1.7532],"pitch":-0.606988,"material":{"role":"trim"}},
++        {"kind":"block","name":"Doorstep","position":[-3.2,-0.3,0],"size":[1.6,0.3,3.8],"material":{"role":"trim"}}
++      ]
++    },
+     {
+diff --git a/packages/shared/test/setPiecePlay.test.ts b/packages/shared/test/setPiecePlay.test.ts
+index b54384b72b..c0d7126f7f 100644
+--- a/packages/shared/test/setPiecePlay.test.ts
++++ b/packages/shared/test/setPiecePlay.test.ts
+@@ -66,2 +66,5 @@
+   'setpiece.chapel_great_front',
++  // Its low range's roof (a roof and the end wall's piers) and what stands before the range (buttresses, two turrets).
++  'setpiece.chapel_great_rear_roof',
++  'setpiece.chapel_great_rear',
+   // The barracks hall's middle: its corridor runs out of both ends on every floor, its front door is an open arch.
+diff --git a/packages/shared/test/setPiecesCampus.test.ts b/packages/shared/test/setPiecesCampus.test.ts
+index e9bc5acaa6..e08e7c18fe 100644
+--- a/packages/shared/test/setPiecesCampus.test.ts
++++ b/packages/shared/test/setPiecesCampus.test.ts
+@@ -208,2 +208,6 @@
+   ],
++  // What stands before the range behind it: along the buttresses between the turrets, onto the doorstep, round a turret.
++  'setpiece.chapel_great_rear': [{ chains: [[[1.5, 0, -20], [1.5, 0, 0], [1.5, 0, 20]], [[1.5, 0, 0], [-3.2, 0, 0]], [[1.5, 0, -20], [-7, 0, -26]], [[1.5, 0, 20], [-7, 0, 26]]] }],
++  // (Its roof and the end wall's piers have no way of their own: "a great chapel's rear" below stands it over its range.)
++  'setpiece.chapel_great_rear_roof': [{ chains: [] }],
+   // Its front: in under the porch and through the doorway into the entrance and on east; into each stair tower and up its
+@@ -590,2 +594,74 @@
+ 
++describe("a great chapel's rear: the altar bay, a low range behind it under one tiled roof, two corner turrets", () => {
++  // The bay at cells (0, 0..4); the range five rooms at (1, 0..4); its roof a level up; the turrets and buttresses in front.
++  const at = (id: string, piece: string, x: number, y: number, z: number, options?: Record<string, string>): SetPiecePlacement => ({ id, piece, x, y, z, rotation: 0, mirror: false, pack: 'collegiate', ...(options ? { overrides: { options } } : {}) });
++  const ALTAR = { inside: 'altar', south: 'side_window', north: 'east_door', ends: 'lean_to', rose: 'framed' };
++  const rear = (): MapDocument => {
++    const wall = (k: number): Record<string, string> => ({ '0,0,0:W': 'wall', '0,0,0:E': k === 2 ? 'door_arched' : 'wall', '0,0,0:S': k ? 'open' : 'wall', '0,0,0:N': k < 4 ? 'open' : 'wall' });
++    const rooms = [0, 1, 2, 3, 4].map((k) => ({ id: `range_${k}`, tile: 'core.room', x: 1, y: k, z: 0, rotation: 0, edges: wall(k) }));
++    const map = makeMap([{ id: 'home', tile: 'core.room', x: -20, y: -20, z: 0, rotation: 0 }, ...rooms] as Parameters<typeof makeMap>[0], [[-160, 0, -160]]);
++    const setPieces = [at('altar', 'setpiece.chapel_great_bay', 0, 0, 0, ALTAR), at('tiles', 'setpiece.chapel_great_rear_roof', 1, 0, 1), at('front', 'setpiece.chapel_great_rear', 2, 2, 0)];
++    const l = loadMap(serializeMap({ ...map, setPieces, terrain: newTerrain(200, 2, [0, 0], 'grass') }));
++    if (!l.ok) throw new Error(l.issues.filter((i) => i.severity === 'error').map((i) => i.message).join('; '));
++    return l.map;
++  };
++
++  it('no rain falls in: straight down over the range and both of the aisles\' ends everything lands on the tiles', { timeout: 120_000 }, () => {
++    const physics = new PhysicsWorld(buildMapGeometry(rear()), null);
++    const low: string[] = [];
++    for (let x = -3.93; x < 12; x += 0.137)
++      for (let z = -3.93; z < 36; z += 0.137) {
++        if (x < 4 && z > 3.9 && z < 28.1) continue;
++        const y = 30 - (physics.raycastWorld({ x, y: 30, z }, { x: 0, y: -1, z: 0 }, 40) ?? 40);
++        if (y < 4.05) low.push(`(${x.toFixed(2)}, ${z.toFixed(2)}) at ${y.toFixed(2)}`);
++      }
++    physics.free();
++    expect(low.slice(0, 5), `${low.length} fall lower`).toEqual([]);
++  });
++
++  it('the bay\'s tiles and the range\'s run on in the same planes, round both corners', () => {
++    const physics = new PhysicsWorld(buildMapGeometry(rear()), null);
++    const top = (x: number, z: number) => 30 - physics.raycastWorld({ x, y: 30, z }, { x: 0, y: -1, z: 0 }, 40)!;
++    for (const z of [-3.5, -2, -0.5, 1, 2, 30, 31.5, 33, 35.5]) expect(top(3.9, z), `z ${z}, either side of the joint`).toBeCloseTo(top(4.1, z), 1);
++    // It falls 1.35 m to the outside: to the south, to the north, and to the east between the corners.
++    for (const z of [6, 16, 26]) expect(top(4.6, z) - top(11.9, z), `z ${z}`).toBeCloseTo((1.35 * 7.3) / 8, 1);
++    physics.free();
++  });
++
++  it('nobody climbs onto the roof: every ledge lies under a jump\'s height or out of reach over it', () => {
++    // A body gets a foothold on any ledge, jumps 1.2 m from it and pulls itself up another 1.5 m at most (MANTLE, the
++    // large body): from the ground, a sill or the turret's foot (1.2 m) nothing up to 2.8 m may offer the next hold.
++    const map = rear();
++    const boxes = buildMapGeometry(map).filter((b) => (b.sourceId ?? '').includes('front')).map(boxBounds);
++    const outside = boxes.filter((b) => b.max[0] > 12.05);
++    expect(outside.length).toBeGreaterThan(20);
++    expect(outside.filter((b) => b.max[1] > 1.6 && b.max[1] < 2.7).map((b) => `${b.min.map((n) => n.toFixed(2))} .. ${b.max.map((n) => n.toFixed(2))}`)).toEqual([]);
++    // Large bodies that run and jump at the buttresses, the door's hood and the turrets for five seconds each.
++    const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
++    const up: string[] = [];
++    for (const size of ['small', 'large'] as const) {
++      const body = physics.createPlayerCollider();
++      for (const z of [-5, -2.6, 4, 12, 14, 16, 18, 20, 28, 34.6, 37])
++        for (const lean of [-0.7, 0, 0.7])
++          for (const period of [9, 20]) {
++            let s: MoveState = { pos: { x: 15.6, y: 0.05, z }, velY: 0, grounded: true };
++            for (let k = 0; k < 5 * TICK_RATE; k++) s = stepMovement(physics, body, s, { ...emptyInput(k), forward: 1, yaw: -Math.PI / 2 + lean * (k < 1.2 * TICK_RATE ? 1 : -1), buttons: 128 | (k % period < 3 ? 1 : 0) }, 1, undefined, 1, { scale: BODY_SIZES[size].scale });
++            if (s.pos.y > 3) up.push(`${size} from z ${z}: ${s.pos.y.toFixed(2)} m up`);
++          }
++      physics.removeCollider(body);
++    }
++    physics.free();
++    expect(up).toEqual([]);
++  });
++
++  it('in and out by the one door in its middle; nobody stands in a turret', { timeout: 120_000 }, () => {
++    const map = rear();
++    const nav = navOf(map);
++    expect(miss(nav, v([15, 0, 16]), v([8, 0, 16])), 'in at the door').toBeLessThan(1.2);
++    expect(miss(nav, v([8, 0, 32]), v([15, 0, 16])), 'from the aisle\'s end out by the range').toBeLessThan(1.2);
++    for (const z of [-5, 37]) expect(miss(nav, v([15, 0, 16]), v([13, 0, z])), `into the turret at z ${z}`).toBeGreaterThan(1.7);
++    nav.destroy();
++  });
++});
++
+ describe("a chapel with its side aisles outside (St. Jasper's, the owner, 2026-12-01: the lean-to is the aisle; in by the aisles, the sacristy off the left aisle's end)", () => {
+@@ -747,2 +823,4 @@
+     expect(made('setpiece.chapel_great_bay', { inside: 'altar', south: 'side_window', north: 'east_door', ends: 'lean_to', rose: 'framed' })).toMatchObject({ tiles: 5, blocks: 72, props: 7, lights: 5 });
++    expect(made('setpiece.chapel_great_rear_roof')).toMatchObject({ tiles: 5, blocks: 14, props: 0, lights: 0, entities: 14 });
++    expect(made('setpiece.chapel_great_rear')).toMatchObject({ tiles: 2, blocks: 34, props: 0, lights: 0, entities: 34, tileIds: ['core.corner_turret'] });
+     expect(made('setpiece.gym_bay')).toMatchObject({ tiles: 3, props: 1, lights: 1, blocks: 8, entities: 10 });
