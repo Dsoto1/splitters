@@ -1212,6 +1212,8 @@ links are cached per navmesh, so the next match on the map reuses them. Lifts, r
 
 **Off a roof its parapet shuts in** (`overDrops`, 2026-12-23; map/parapets.ts): a roof nothing leads off (no ladder, stair,
 plank, open edge or link) gets the drops it would have if the wall weren't there (`trapExits`' falls, traced past it),
+(since 24 December 2026 also over the battlements, copings and cornices of the fronts built from boxes: gothic and
+collegiate stone, desert ashlar and plaster; `roofWall`),
 each a `drop` with a takeoff: run at the wall, jump as soon as the arms reach it (by body size), again if the bot slips
 back, over the top (a mantle; a hop over a low ledge), let go behind it and come down there, under its canopy. Each is
 played through for the three bodies at load (14 to 85 ms on the maps that have such roofs); one still before the wall 4 s

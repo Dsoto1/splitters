@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- Fixed: bots get off roofs with battlements (gothic and collegiate stone, desert fronts) over the wall, as a player does; a player up there no longer counts as out of play.
 - Fixed: bots that stood for good on a wall's top, a ledge, a ladder's landing or in a gap beside a deck get off it and back into play.
 - MapMaker is as quick after an edit as it was before the rooftop walls became solid, on maps with brick, shop, plaster, hull, glass or neon fronts.
 - A match on a big map starts sooner: finding the seams where lines of sun would come through walls takes less than half as long. Rooms look the same.
