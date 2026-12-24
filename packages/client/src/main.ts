@@ -21,6 +21,8 @@ import type { EditorApp, TestRequest } from './editor/editorApp.ts';
 import { FramePacer } from './game/framePacer.ts';
 import { EXPERIMENTAL_GROUP, FrontEnd, PICK_GROUP, type ArcadeMap } from './frontend/frontEnd.ts';
 import type { MenuScene } from './frontend/menuScene.ts';
+import { ownMapEntry } from './frontend/ownMaps.ts';
+import { suggestedBots } from './frontend/quickPlay.ts';
 import { ModelThumbnails } from './frontend/modelThumbs.ts';
 import { setWeaponIconSource } from './frontend/weaponIcons.ts';
 import type { PortraitRenderer } from './frontend/portraits.ts';
@@ -186,7 +188,6 @@ function builtInEntry(key: string, e: MapIndexEntry, rest: Omit<ArcadeMap, 'key'
 
 const byName = (a: ArcadeMap, b: ArcadeMap) => a.metadata.name.localeCompare(b.metadata.name);
 const blurbOf = (description: string) => description.split(/(?<=\.)\s/)[0] ?? '';
-const botsFor = (players: { max: number }) => Math.max(3, Math.min(11, players.max - 1));
 
 /** The built-in maps the Arcade offers, with the modes each supports (from the index: no map file is loaded for this). */
 function arcadeMaps(): ArcadeMap[] {
@@ -203,7 +204,7 @@ function arcadeMaps(): ArcadeMap[] {
     // arena, vault, outpost and citadel are retired (RETIRED_MAPS) and stay reachable only by ?offline= for tests;
     // the Training Range (TRAINING_MAPS) is Armory → Test my loadout's (playRange) and the tutorial's, never a map to pick.
     ...MAP_INDEX.filter((e) => !isOfflineMap(e.key) && !isUnlistedMap(e.key))
-      .map((e) => builtInEntry(e.key, e, { blurb: blurbOf(e.metadata.description), modes: e.modes, bots: botsFor(e.metadata.recommendedPlayers), ...(e.metadata.tier === 'experimental' ? { group: EXPERIMENTAL_GROUP } : {}) }))
+      .map((e) => builtInEntry(e.key, e, { blurb: blurbOf(e.metadata.description), modes: e.modes, bots: suggestedBots(e.metadata.recommendedPlayers), ...(e.metadata.tier === 'experimental' ? { group: EXPERIMENTAL_GROUP } : {}) }))
       .sort(byName),
   ];
 }
@@ -224,7 +225,7 @@ function applyPublished(maps: ArcadeMap[], published: ReadonlyMap<string, Publis
       if (modes.length) known.modes = modes;
     } else if (modes.length && !isUnlistedMap(p.id)) {
       addToSuite(p.id);
-      maps.push(builtInEntry(p.id, { key: p.id, metadata: meta, modes }, { blurb: blurbOf(p.description), modes, bots: botsFor(p.recommendedPlayers) }));
+      maps.push(builtInEntry(p.id, { key: p.id, metadata: meta, modes }, { blurb: blurbOf(p.description), modes, bots: suggestedBots(p.recommendedPlayers) }));
     }
   }
   // The featured maps first (arcadeMaps' own entries), then ours by name (names may have changed), groups last.
@@ -254,30 +255,18 @@ function openLocalMaps(): Promise<typeof import('./localMaps.ts')> {
 
 /**
  * Your MapMaker maps (this browser's library: localMaps.ts, IndexedDB), under "Your maps" in Match setup and an offline
- * host's Change map. Each card comes from the library's list; the map itself loads when it's picked. Hosted online,
- * one is listed in the game browser as a Community map (docs/COMMUNITY_MAPS.md).
+ * host's Change map (frontend/ownMaps.ts). Each card comes from the library's list; the map itself loads when it's picked.
+ * Hosted online, one is listed in the game browser as a Community map (docs/COMMUNITY_MAPS.md).
  */
 function ownMaps(): ArcadeMap[] {
-  return (localMaps?.listLocalMaps() ?? []).map((e): ArcadeMap => {
-    const metadata = { id: e.id, name: e.name, description: e.description ?? '', author: e.author ?? '', recommendedPlayers: e.recommendedPlayers ?? { min: 2, max: 8 } };
-    const entry: ArcadeMap = {
-      key: `own:${e.id}`,
-      metadata,
-      load: async () => {
-        const [text, { loadMap }] = await Promise.all([openLocalMaps().then((m) => m.readLocalMap(e.id)), loadMapContent()]);
-        const r = text ? loadMap(text) : null;
-        if (!r?.ok) throw new Error(`your map "${e.name}" failed to load`);
-        entry.map = r.map;
-        return r.map;
-      },
-      blurb: 'Your map',
-      modes: (e.modes ?? ['core.deathmatch']).filter(isMenuMode),
-      bots: 4,
-      ...(e.matchDefaults ? { defaults: e.matchDefaults } : {}),
-      group: 'Your',
-    };
-    return entry;
-  });
+  return (localMaps?.listLocalMaps() ?? []).map((e) =>
+    ownMapEntry(e, async () => {
+      const [text, { loadMap }] = await Promise.all([openLocalMaps().then((m) => m.readLocalMap(e.id)), loadMapContent()]);
+      const r = text ? loadMap(text) : null;
+      if (!r?.ok) throw new Error(`your map "${e.name}" failed to load`);
+      return r.map;
+    }),
+  );
 }
 
 /** A Community Pick as a map card: its file comes from the hub when it is picked (and is checked as it loads). */
@@ -294,7 +283,7 @@ function pickEntry(p: CommunityPick): ArcadeMap {
     },
     blurb: `${blurbOf(p.description) || 'A Community Pick'}${p.creator ? ` By ${p.creator}.` : ''}`,
     modes: p.modes.filter(isMenuMode),
-    bots: botsFor(p.recommendedPlayers),
+    bots: suggestedBots(p.recommendedPlayers),
     group: PICK_GROUP,
     contentHash: p.contentHash,
   };
@@ -395,7 +384,7 @@ class App {
       // so a test can set a match up on it in Match Setup.
       const testMap = testMode() ? params.get('testmap') : null;
       const testDoc = testMap ? await loadBuiltInMap(testMap).catch(() => null) : null;
-      if (testMap && testDoc && !maps.some((m) => m.key === testMap)) maps.push(loadedEntry(testMap, testDoc, { blurb: blurbOf(testDoc.metadata.description), modes: playableModes(testDoc), bots: botsFor(testDoc.metadata.recommendedPlayers) }));
+      if (testMap && testDoc && !maps.some((m) => m.key === testMap)) maps.push(loadedEntry(testMap, testDoc, { blurb: blurbOf(testDoc.metadata.description), modes: playableModes(testDoc), bots: suggestedBots(testDoc.metadata.recommendedPlayers) }));
       // The owner's published maps update the list as soon as the hub answers (the menu draws from it when opened).
       // (Each of the three below can end after Match Setup has drawn its list, e.g. Play pressed while the library is
       // still moving into IndexedDB: the list is then drawn again, or the maps stayed out until the screen was left.)
