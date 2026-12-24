@@ -259,7 +259,7 @@ import { SQUAD_COLOR, SquadHud } from './squadHud.ts';
 import { RouletteHud } from './rouletteHud.ts';
 import { AwardsHud } from './awardsHud.ts';
 import { ProgressScreen, type AfterAction } from './progressScreen.ts';
-import { afterChoices, nextPoolMap, type AfterChoice } from './afterMatch.ts';
+import { afterChoices, cardResult, nextPoolMap, type AfterChoice } from './afterMatch.ts';
 import { CardTurn, PROGRESS_BOARD_MS } from './cardTurn.ts';
 import { CareerTally, endReason, matchResult, type EndReason } from './careerTally.ts';
 import { ProfileCard, type ProfileCardData } from './profileCard.ts';
@@ -879,7 +879,7 @@ export class GameSession {
   /** The post-match screen (progressScreen.ts): after the scoreboard, your XP and level; never during play. */
   private progressScreen: ProgressScreen | null = null;
   /** This match's progress, and when (performance.now ms) the screen may take over from the scoreboard. */
-  private progress: { p: MatchProgress; turn: CardTurn } | null = null;
+  private progress: { p: MatchProgress; result: MatchSummary['result']; turn: CardTurn } | null = null;
   /**
    * The post-match card's choice is awaited (P5; offline, this browser's own match): the intermission is held and the
    * rotation's own move-on waits, until Play again, Next map, Edit a copy or Menu.
@@ -2480,7 +2480,7 @@ export class GameSession {
 
   /**
    * The post-match card's choices (P5, the experience review 7.2): offline, Play again · Next map · Edit a copy in
-   * MapMaker · Menu; online, Ready (stay for what the host plays next) · Vote (while the vote is open) instead of
+   * MapMaker · Menu (a Story match: Play again · Back to Story · Edit a copy); online, Ready (stay for what the host plays next) · Vote (while the vote is open) instead of
    * Play again and Next map, the host's rotation as before. Edit a copy shows for our maps and your own.
    */
   private afterActions(): AfterAction[] {
@@ -2491,12 +2491,13 @@ export class GameSession {
     const what: Record<AfterChoice['id'], { title: string; act: () => void }> = {
       'am-again': { title: `${name} again, the same mode and rules`, act: () => this.playAgain() },
       'am-next': { title: vote ? 'Vote on the next map' : this.hud.nextMap || 'The next map in this mode', act: () => (vote ? this.putCardAway() : void this.nextMapNow()) },
+      'am-story': { title: "Back to the sector's missions", act: () => this.exit() },
       'am-ready': { title: this.hud.nextMap ? `Stay for the next match: ${this.hud.nextMap}` : 'Stay for the next match', act: () => this.putCardAway() },
       'am-vote': { title: 'Vote on the next map', act: () => this.putCardAway() },
       'am-edit': { title: edit === 'edit' ? 'Open your map in MapMaker' : `Open a copy of ${name} in MapMaker to make your own`, act: () => id && this.editPlayedMap(id) },
       'am-menu': { title: 'Leave for the main menu', act: () => this.exit() },
     };
-    return afterChoices({ offline: this.offlineOwn(), vote, edit }).map((c) => ({ ...c, ...what[c.id] }));
+    return afterChoices({ offline: this.offlineOwn(), vote, edit, story: !!this.opts.story, result: this.progress?.result }).map((c) => ({ ...c, ...what[c.id] }));
   }
 
   /** Ready / Vote: the card goes, the scoreboard (and the vote's cards) stay until the next match. */
@@ -3933,7 +3934,7 @@ export class GameSession {
               // Not while a vote is on: the vote decides where the match goes and when (a held scoreboard would hold
               // the vote open as long: owner, 2026-12-11, the countdown stuck at 120 s).
               const hold = !!p && !!this.progressScreen && this.offlineOwn() && !voting;
-              if (p && this.progressScreen) this.progress = { p, turn: new CardTurn(performance.now() + PROGRESS_BOARD_MS + (hold ? 2000 : 0), voting ? performance.now() : null) };
+              if (p && this.progressScreen) this.progress = { p, result: summary.result, turn: new CardTurn(performance.now() + PROGRESS_BOARD_MS + (hold ? 2000 : 0), voting ? performance.now() : null) };
               if (hold) {
                 this.cardHold = true;
                 (this.opts.transport as LocalTransport).holdBetween();
@@ -6063,7 +6064,7 @@ export class GameSession {
     const tHud = perfProbe.on ? performance.now() : 0;
     // After the scoreboard, the post-match screen (Tab brings the board back while held).
     const progressUp = !!this.progress && this.phase === 'intermission' && !this.input.scoreboardShown && !this.cardAway && this.progress.turn.up(performance.now(), this.timeLeft, this.voteHud?.left ?? null, this.cardHold);
-    if (progressUp) this.progressScreen!.show(this.progress!.p, this.afterActions());
+    if (progressUp) this.progressScreen!.show(this.progress!.p, this.afterActions(), () => cardResult(this.progress!.result, this.hud.boardData(this.scores, this.slot, true), !!this.opts.story));
     else if (this.progressScreen?.open) this.progressScreen.hide();
     if (progressUp !== this.cardUp) {
       this.cardUp = progressUp;
