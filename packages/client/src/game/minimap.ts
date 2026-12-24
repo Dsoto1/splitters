@@ -208,6 +208,14 @@ export class Minimap {
     g.restore();
   }
 
+  /** The shared map's canvas in pixels. Setting a canvas's size empties it, so only when it changes, and then it is drawn again. */
+  sizeShared(canvas: HTMLCanvasElement, width: number, height: number): void {
+    if (canvas.width === width && canvas.height === height) return;
+    canvas.width = width;
+    canvas.height = height;
+    this.lastWhole.delete(canvas);
+  }
+
   /**
    * The map three on this screen share, north up: the plan, the match's objectives, and an arrow for each player with
    * their number in it, one size on every map and moved apart where they would hide one another. `k`: the canvas's

@@ -4498,8 +4498,7 @@ export class GameSession {
     const map = this.couchPanel?.map;
     if (!map) return;
     this.panelScale = Math.max(1, Math.min(2, devicePixelRatio || 1));
-    map.width = Math.round(map.clientWidth * this.panelScale);
-    map.height = Math.round(map.clientHeight * this.panelScale);
+    this.hud.minimap.sizeShared(map, Math.round(map.clientWidth * this.panelScale), Math.round(map.clientHeight * this.panelScale));
   }
 
   /** The match is loaded and the first player is in: the screen's other players sit down (a match on this machine only). */

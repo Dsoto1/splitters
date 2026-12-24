@@ -27704,7 +27704,25 @@ async function quarters(browser, n) {
     });
   });
   check(waits.length === n && waits.every((w) => w.says === 'Out until the next round' && w.inView), `${n} players: whoever is out reads why in their own view (${JSON.stringify(waits.map((w) => w.inView))})`);
-  if (n === 3) await compactLook(page, 3, [[1600, 900], [1280, 720]]);
+  if (n === 3) {
+    // A resize that changes nothing, with nobody moving: the map stays drawn. (Setting a canvas's size empties it.)
+    const still = await page.evaluate(() => new Promise((done) => {
+      const cv = document.getElementById('couch-panel-map');
+      const lit = () => {
+        const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+        let k = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 120) k++;
+        return k;
+      };
+      const before = lit();
+      window.dispatchEvent(new Event('resize'));
+      const drawn = window.__cs.view.scene.getFrameId() + 3;
+      const look = () => (window.__cs.view.scene.getFrameId() < drawn ? requestAnimationFrame(look) : done({ before, after: lit() }));
+      requestAnimationFrame(look);
+    }));
+    check(still.before > 500 && still.after === still.before, `three players: the shared map stays drawn after a resize that changes nothing, with nobody moving (${JSON.stringify(still)})`);
+    await compactLook(page, 3, [[1600, 900], [1280, 720]]);
+  }
   if (n === 4) {
     await compactFour(page);
     // The render scale step (floorScale.ts): watched with four, not stepped here (a test page holds the governor at 0).
