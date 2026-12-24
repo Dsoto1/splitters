@@ -84,7 +84,7 @@ import {
   MOON_GRAVITY, MOON_JUMP, OVERDRIVE_SPEED, OVERDRIVE_DAMAGE, OVERDRIVE_KNOCK_EVERY_TICKS, OVERDRIVE_LIFT, OVERDRIVE_PUSH, OVERDRIVE_WEAPON, PHANTOM_REVEAL_TICKS, RAPID_RELOAD, REGEN_PER_TICK, VAMPIRE_SHARE,
   fillMagazine, noPowers, powersWire, rapidFireRate, rapidSteps, tickPowers, type PowerTicks,
 } from './powerups.ts';
-import { dealPickup, rollPickup } from './pickupRoll.ts';
+import { dealOpening, dealPickup, pickupsNear, rollPickup, rollVaried } from './pickupRoll.ts';
 import { AMMO_BOX_HALF, AMMO_BOX_ITEM, AMMO_BOX_REACH, AMMO_BOX_WAIT, BOT_RESUPPLY_REACH, COOK_OFF, DEPLOYED_BOX, PLACED_BOX, cookOff, isAmmoBoxPickup, resupplyLoadout, resupplyPoint, resupplyReach } from './resupply.ts';
 import { thematicLoadout, withThematic } from './characterLoadouts.ts';
 import { SHIELD_BLAST_WEAR, SHIELD_CRACKED, SHIELD_FALLBACK, SHIELD_RAISE_MOVE, SHIELD_SPLINTERED, offhandShield, raisableShield, shieldGuard, sideShield } from './offhand.ts';
@@ -1237,8 +1237,8 @@ export class Match {
       const p: PickupState = { id: e.id, item, placed: item, pool: null, rolls: 0, entity: { item: e.item, random: e.random, keepFixed: e.keepFixed }, pos: { x: e.position[0], y: e.position[1], z: e.position[2] }, respawnTicks: Math.round((e.respawnSeconds ?? item.respawnSeconds) * TICK_RATE), availableAt: 0, enabled: true };
       if (item.effect.kind === 'powerup' && powerupOff(rules, item.effect.powerup)) p.ruledOut = true;
       this.pickups.push(p);
-      this.repool(p);
     }
+    this.repool();
     for (const e of map.entities) {
       if (e.kind !== 'prop') continue;
       // Environment species carry their own concealment cylinder (content/environment.ts); props read their size.
@@ -2356,7 +2356,7 @@ export class Match {
     (this as { rules: MatchRules }).rules = { ...this.rules, ...patch };
     // "Mix up weapon pickups" turned on or off, or another weapon set: every pickup it touches rolls (or goes back to
     // what was placed) now; everyone's next life spawns with the set's loadout.
-    if ('mixPickups' in patch || 'weaponSet' in patch) for (const p of this.pickups) this.repool(p);
+    if ('mixPickups' in patch || 'weaponSet' in patch) this.repool();
     // Weapon drops turned off: the ones lying about go too.
     if (!dropsInPlay(this.rules)) this.drops.length = 0;
   }
@@ -8890,23 +8890,50 @@ export class Match {
     return this.drops.map((d) => (d.fromY !== undefined && d.fellAt !== undefined && this.tick - d.fellAt < DROP_FALL_TICKS ? [d.id, d.item.id, r3(d.pos.x), r3(d.pos.y), r3(d.pos.z), r3(d.yaw), r3(d.fromY)] : [d.id, d.item.id, r3(d.pos.x), r3(d.pos.y), r3(d.pos.z), r3(d.yaw)]));
   }
 
-  /** Work out what a pickup rolls from (the weapon set, its own category, or the host's mix-up), and roll it afresh when that changed. */
-  private repool(p: PickupState): void {
-    const pool = setPickupPool(this.weaponSet, p.entity, !!this.rules.mixPickups);
-    // Pools are shared per category (categoryItems), so the same pool is the same array.
-    if (pool === p.pool) return;
-    p.pool = pool;
-    if (pool) this.reroll(p);
-    else p.item = p.placed;
+  /**
+   * Work out what each pickup rolls from (the weapon set, its own category, or the host's mix-up), and roll those afresh
+   * whose pool changed: guns together, spread out (dealOpening).
+   */
+  private repool(): void {
+    const guns: PickupState[] = [];
+    for (const p of this.pickups) {
+      const pool = setPickupPool(this.weaponSet, p.entity, !!this.rules.mixPickups);
+      // Pools are shared per category (categoryItems), so the same pool is the same array.
+      if (pool === p.pool) continue;
+      p.pool = pool;
+      if (!pool) p.item = p.placed;
+      else if (this.varied(p)) guns.push(p);
+      else this.reroll(p);
+    }
+    if (!guns.length) return;
+    const lying = this.pickups.filter((p) => p.item.effect.kind === 'weapon' && !guns.includes(p));
+    const items = dealOpening(this.seed, guns.map((p) => ({ id: p.id, pos: p.pos, pool: p.pool!, placed: p.placed })), lying);
+    guns.forEach((p, i) => {
+      p.item = items[i]!;
+      p.rolls++;
+    });
+  }
+
+  /** Whether a pickup's guns are spread out: rolled by the weapon set or the host's mix-up. (Standard without it stays as it was.) */
+  private varied(p: PickupState): boolean {
+    return p.pool?.[0]?.effect.kind === 'weapon' && (!!this.rules.mixPickups || this.weaponSet?.weapons !== undefined);
   }
 
   /**
-   * The next roll of a random pickup (deterministic: the match seed, its ID and its roll count). A grenade pickup in a
-   * set with grenades of its own is dealt from a deck of them (every kind before a repeat), and never the one that lay there.
+   * The next roll of a random pickup (deterministic: the match seed, its ID and its roll count; for guns also who holds
+   * and what lies near: rollVaried). A grenade pickup in a set with grenades of its own is dealt from a deck of them
+   * (every kind before a repeat), and never the one that lay there.
    */
   private reroll(p: PickupState): void {
     const pool = p.pool;
     if (!pool) return;
+    if (this.varied(p)) {
+      const by = this.combatants().filter((c) => c.alive && pickupsNear(c.move.pos, p.pos));
+      const beside = this.pickups.filter((q) => q !== p && q.enabled && pickupsNear(q.pos, p.pos));
+      const holds = (c: Combatant, i: ItemDefinition) => i.effect.kind === 'weapon' && c.weapons.has(weaponCode(getWeapon(i.effect.weapon)));
+      p.item = rollVaried(this.seed, p.id, p.rolls++, pool, p.item, (i) => by.reduce((n, c) => n + (holds(c, i) ? 1 : 0), 0), (i) => beside.some((q) => q.item === i));
+      return;
+    }
     if (pool[0]?.effect.kind !== 'throwable') {
       p.item = rollPickup(this.seed, p.id, p.rolls++, pool, p.item);
       return;

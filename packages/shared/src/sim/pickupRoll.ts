@@ -106,3 +106,79 @@ export function rollPickup(seed: number, id: string, n: number, pool: readonly I
   const choices = pool.length > 1 && current ? pool.filter((i) => i !== current) : pool;
   return choices[rollHash(id, (seed ^ Math.imul(n + 1, 0x9e3779b1)) >>> 0) % choices.length]!;
 }
+
+// ---------------------------------------------------------------- variety (docs/weapons/2026-12-24-pickup-variety.md)
+
+/** Spots and players this near one another (m, over the ground; and up or down) count as together. */
+const VARIETY_NEAR = 25;
+const VARIETY_NEAR_Y = 6;
+/** How likely a gun stays, against one nobody near has: one near holds it, two or more do, a spot near shows it. */
+const HELD_ONCE = 1 / 4;
+const HELD_MORE = 1 / 16;
+const SHOWN_NEAR = 1 / 8;
+
+type At = Readonly<{ x: number; y: number; z: number }>;
+export const pickupsNear = (a: At, b: At): boolean => Math.abs(a.y - b.y) < VARIETY_NEAR_Y && (a.x - b.x) ** 2 + (a.z - b.z) ** 2 <= VARIETY_NEAR ** 2;
+
+/** A weapon pickup that rolls, at the opening: its choices are its pool without `placed` (as rollPickup's). */
+export interface OpeningSpot {
+  id: string;
+  pos: At;
+  pool: readonly ItemDefinition[];
+  placed: ItemDefinition;
+}
+
+/**
+ * The opening's guns, one for each of `spots`, spread out: as many different ones as the pools allow (a spot gives its
+ * gun up to one that has no other choice), then the ones shown least near by and least of all. `lying`: guns that
+ * don't roll (kept fixed), counted as shown. Seeded: the same in every match of a seed.
+ */
+export function dealOpening(seed: number, spots: readonly OpeningSpot[], lying: readonly { pos: At; item: ItemDefinition }[]): ItemDefinition[] {
+  const shown = new Set(lying.map((l) => l.item));
+  // Each spot's choices in an order of its own, guns lying there anyway last; the spots take turns in a seeded order.
+  const choices = spots.map((s) => {
+    const own = s.pool.length > 1 ? s.pool.filter((i) => i !== s.placed) : s.pool;
+    return own.map((item) => ({ item, k: (shown.has(item) ? 2 ** 32 : 0) + rollHash(`${s.id}|${item.id}`, seed >>> 0) })).sort((a, b) => a.k - b.k).map((c) => c.item);
+  });
+  const turns = spots.map((s, i) => ({ i, k: rollHash(`opening_${s.id}`, seed >>> 0) })).sort((a, b) => a.k - b.k || a.i - b.i).map((t) => t.i);
+  const taker = new Map<ItemDefinition, number>();
+  const take = (i: number, asked: Set<ItemDefinition>): boolean => {
+    for (const item of choices[i]!) {
+      if (asked.has(item)) continue;
+      asked.add(item);
+      const other = taker.get(item);
+      if (other !== undefined && !take(other, asked)) continue;
+      taker.set(item, i);
+      return true;
+    }
+    return false;
+  };
+  const over = turns.filter((i) => !take(i, new Set()));
+  const out: ItemDefinition[] = [];
+  for (const [item, i] of taker) out[i] = item;
+  for (const i of over) {
+    const count = (item: ItemDefinition): number => {
+      let n = 0;
+      spots.forEach((s, j) => { if (out[j] === item) n += pickupsNear(s.pos, spots[i]!.pos) ? 1000 : 1; });
+      for (const l of lying) if (l.item === item) n += pickupsNear(l.pos, spots[i]!.pos) ? 1000 : 1;
+      return n;
+    };
+    out[i] = choices[i]!.map((item) => ({ item, n: count(item) })).reduce((a, b) => (b.n < a.n ? b : a)).item;
+  }
+  return out;
+}
+
+/**
+ * Roll `n` of pickup `id` as rollPickup does (never `current` with others to choose from), but less often a gun that
+ * players near it hold (`held`: how many) or a spot near it shows (`shown`). None is ever ruled out.
+ */
+export function rollVaried(seed: number, id: string, n: number, pool: readonly ItemDefinition[], current: ItemDefinition | undefined, held: (item: ItemDefinition) => number, shown: (item: ItemDefinition) => boolean): ItemDefinition {
+  const choices = pool.length > 1 && current ? pool.filter((i) => i !== current) : pool;
+  const weights = choices.map((i) => {
+    const h = held(i);
+    return (h > 1 ? HELD_MORE : h ? HELD_ONCE : 1) * (shown(i) ? SHOWN_NEAR : 1);
+  });
+  let left = (rollHash(id, (seed ^ Math.imul(n + 1, 0x9e3779b1)) >>> 0) / 2 ** 32) * weights.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < choices.length; i++) if ((left -= weights[i]!) < 0) return choices[i]!;
+  return choices[choices.length - 1]!;
+}

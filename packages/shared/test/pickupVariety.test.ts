@@ -2,7 +2,7 @@
 // favour what nobody near holds and no spot near shows. docs/weapons/2026-12-24-pickup-variety.md.
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BOT_DIFFICULTIES, DEFAULT_TDM_RULES, ProfileDealer, getItem, initPhysics, loadMap, rollPickup, setPickupPool, weaponCode, type ItemDefinition, type MapDocument } from '../src/index.ts';
+import { BOT_DIFFICULTIES, DEFAULT_TDM_RULES, ProfileDealer, getWeapon, initPhysics, loadMap, rollPickup, setPickupPool, weaponCode, type ItemDefinition, type MapDocument } from '../src/index.ts';
 import { Match, initNavigation } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
@@ -62,12 +62,12 @@ describe('a gun that comes back', () => {
     const m = row(1, { mixPickups: true, weaponSet: 'standard' })(5);
     const p = m.pickups.find((q: any) => q.id === 'p0');
     const gun = p.pool.find((i: ItemDefinition) => i !== p.placed);
-    const def = (getItem(gun.id) as any).effect.weapon;
+    const def = getWeapon(gun.effect.weapon);
     for (let i = 0; i < 3; i++) {
       const c = m.addHuman(`h${i}`);
       c.move = { pos: { x: far ? 40 : 6, y: 0, z: far ? 20 : 12 }, velY: 0, grounded: true };
       c.weapons.clear();
-      if (i < holders) m.giveWeapon ? m.giveWeapon(c, def) : c.weapons.set(weaponCode(m.weaponDef?.(def) ?? def), { def: { id: def }, mag: 1, reserve: 0, alt: 0 });
+if (i < holders) c.weapons.set(weaponCode(def), { def, mag: 1, reserve: 0, alt: 0 });
     }
     let hits = 0;
     for (let i = 0; i < n; i++) {
