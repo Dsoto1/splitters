@@ -14,6 +14,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 
 ## Claim (2026-12-24 04:47 UTC, lane B's lead for the perf session): CAREER-LAST-KNOWN (QUEUE, Bugs)
 - `packages/client/src/careerStats.ts` and its tests, docs/SAVE_INTEGRITY.md. Branch from main, after STORY-RETURN's pictures. No hub file, no map format number. Added 05:56 UTC 12-24: `packages/client/src/campaign/storyProgress.ts` (`syncStoryProgress` and who calls it) for the Story win that reaches the account late.
+- Perf session, 06:04 UTC 24 Dec: second commit on the branch, the Story win that reached the account late (SV14; lead, 05:56 UTC): also `campaign/storyProgress.ts` and `test/storyDelivery.test.ts`. Tests pass; the browser cases are still to come.
 
 ## Claim (2026-12-24 03:33 UTC, lane B's lead): TEST-CHANGED-CONTENT and `splitscreen8`'s trigger (tests and tools only)
 
