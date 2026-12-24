@@ -17565,6 +17565,7 @@ async function arsenalFlow(browser) {
   // Standard weapons (Rockfall Canyon's own default is Military): the mix-up and the drop below are Standard's.
   await page.goto(`${CLIENT}/?offline=canyon&weapons=standard&test=1&god=1`);
   await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown' && window.__give, null, { timeout: T(60000) });
+  await noTimeLimit(page);
   // Where you spawned: open ground the melee checks below go back to.
   const home = await sim(page, (m, me) => ({ ...me.move.pos }));
   // The performance overlay (F3) measures frames while it shows; Pause → Settings copies a report of them.
@@ -17605,6 +17606,20 @@ async function arsenalFlow(browser) {
     for (const p of m.projectiles) if (p.spec.float) p.popped = true;
   });
   await simWait(page, (m) => !m.projectiles.some((p) => p.spec.float), null, T(10000));
+  // The Barrier Foam Cannon: fired at the ground a few metres out, its wall is drawn as foam (eight cells), and gone from
+  // the picture once shot to pieces. (The trigger held until a wall stands: with a bot in the way the charge comes back.)
+  await page.evaluate(() => (window.__give('core.barrier_foam'), (window.__cs.input.pitch = -0.3), (window.__autoInput = { buttons: 2 })));
+  const foamStands = await simWait(page, (m, me) => m.covers.some((c) => c.by === me), null, T(15000));
+  await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
+  const foamCells = () => window.__cs.view.scene.meshes.filter((m) => /^foamcell_\d+$/.test(m.name) && m.isEnabled()).length;
+  const foamDrawn = await page.waitForFunction(`(${foamCells})() >= 8`, null, { timeout: T(8000) }).then(() => true, () => false);
+  // (Nothing of it stays for the checks below: the globs still flying go too.)
+  await simWait(page, (m, me) => {
+    for (const c of [...m.covers]) if (c.by === me) m.damageCover(c, 999);
+    return !m.projectiles.some((p) => p.spec.cover) && !m.covers.some((c) => c.by === me);
+  }, null, T(10000));
+  const foamGone = await page.waitForFunction(`(${foamCells})() === 0`, null, { timeout: T(8000) }).then(() => true, () => false);
+  check(foamStands && foamDrawn && foamGone, `the Barrier Foam Cannon's wall is drawn as foam where it lands and gone once shot to pieces (${foamStands}, ${foamDrawn}, ${foamGone})`);
   await page.waitForFunction(() => window.__zonesSeen.size > 0 || window.__cs.view.scene.transformNodes.some((n) => n.name.startsWith('zone_')), null, { timeout: T(4000) }).catch(() => {});
   const zones = await page.evaluate(() => [...window.__zonesSeen, ...window.__cs.view.scene.transformNodes.filter((n) => n.name.startsWith('zone_')).map((n) => n.name.slice(5))]);
   check(zones.length > 0, `hazards are drawn on the ground (${[...new Set(zones)].join(', ')})`);
@@ -21096,7 +21111,7 @@ const FLASHING_PARTS = {
   // (`dusk` from flashing5 since 2026-12-20 (CI03): flashing5 ran 407-437 s on shards of normal speed and 417 s at the
   // median of the 15 runs after the split (11 over 400); dusk sets its own sunset in its `before`, so it plays alone in
   // a day scene the same; flashing11 was the shortest flicker flow, 158 s at the median.)
-  flashing11: { night: ['shotlight', 'nailseen', 'fireball', 'binbunfx'], day: ['dusk'] },
+  flashing11: { night: ['shotlight', 'nailseen', 'fireball', 'binbunfx', 'foam'], day: ['dusk'] },
   flashing12: { night: ['chemburst', 'cookoff', 'pairtp'] },
   flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['scope', 'clouds', 'cloudsun'] },
   flashing13: { day: ['lowhealth', 'frozen', 'shelffade', 'eyeout'] },
@@ -22997,6 +23012,31 @@ async function flashingScene(browser, scene, names, { noUbo = false, seats = 1, 
       ),
       seen: () => page.evaluate(() => ({ ...window.__cs.view.chemBurst.stats })),
       sees: (_on, s) => s.goo >= 1 && s.acid >= 1,
+    },
+    {
+      // The Barrier Foam Cannon's wall (game/foamWall.ts; group 2, 2026-12-23): pale, its whole face there from its first
+      // picture. In the dark room 2.3 m off, three set as fast as one player fires them (40 ticks apart), each crazed to
+      // half and then shot to pieces within the same second: the most it can come and go in front of you.
+      // (0.3 m off the middle: on the room's floor seam at exactly x = 0 the ray that looks for the ground can slip through.)
+      name: 'foam',
+      label: 'three walls of barrier foam setting on the floor 2.3 m off in the dark as fast as a player fires them, each crazed, then shot to pieces',
+      weapon: 'core.barrier_foam',
+      me: [0, 0, -25],
+      look: aim([0, 0, -25], [-0.3, 0.6, -27.3]),
+      bots: [],
+      before: () => page.evaluate(() => (window.__foam = { stood: 0, gone: 0 })),
+      at: Object.fromEntries(
+        [2, 22, 42].flatMap((f) => [
+          [f, () => sim(page, (m, me, spec) => m.deployCover({ by: me, side: me.faction, owner: me.slot, weapon: 'core.barrier_foam', spec, vel: { x: 0, y: 0, z: -1 } }, { x: -0.3, y: 0.1, z: -27.65 }, spec.cover), JSON.parse(readFileSync(new URL('../content/weapons/barrier_foam.json', import.meta.url), 'utf8')).projectile)],
+          [f + 6, () => sim(page, (m) => void m.covers.forEach((c) => m.damageCover(c, 60)))],
+          [f + 9, () => page.evaluate(() => (window.__foam.stood += window.__cs.view.scene.meshes.filter((x) => /^foamcell_\d+$/.test(x.name) && x.isEnabled()).length === 8 ? 1 : 0))],
+          [f + 11, () => sim(page, (m) => void [...m.covers].forEach((c) => m.damageCover(c, 999)))],
+          [f + 16, () => page.evaluate(() => (window.__foam.gone += window.__cs.view.scene.meshes.some((x) => /^foamcell_\d+$/.test(x.name) && x.isEnabled()) ? 0 : 1))],
+        ]),
+      ),
+      // Every one drawn whole, and gone from the picture before the next.
+      seen: () => page.evaluate(() => window.__foam),
+      sees: (_on, s) => s.stood === 3 && s.gone === 3,
     },
   ]);
   // (Every moment the scene has is played in one of the flows: a new moment needs its place in FLASHING_PARTS. The day

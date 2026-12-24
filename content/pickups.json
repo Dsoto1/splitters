@@ -156,6 +156,7 @@
     { "id": "core.weapon_stormvolt", "effect": { "kind": "weapon", "weapon": "core.stormvolt" }, "respawnSeconds": 30 },
     { "id": "core.weapon_lumen", "effect": { "kind": "weapon", "weapon": "core.lumen" }, "respawnSeconds": 30 },
     { "id": "core.weapon_repulsion", "effect": { "kind": "weapon", "weapon": "core.repulsion" }, "respawnSeconds": 30 },
+    { "id": "core.weapon_barrier_foam", "effect": { "kind": "weapon", "weapon": "core.barrier_foam" }, "respawnSeconds": 30, "rolls": false },
     { "id": "core.inverter_mines", "displayName": "Gravity Inverters", "effect": { "kind": "throwable", "throwable": "inverter", "count": 2 }, "respawnSeconds": 30, "botValue": 0.45 }
   ]
 }

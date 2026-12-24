@@ -1,0 +1,44 @@
+{
+  "id": "core.barrier_foam",
+  "code": 101,
+  "displayName": "Barrier Foam Cannon",
+  "category": "special",
+  "kind": "projectile",
+  "slot": 9,
+  "fireIntervalTicks": 40,
+  "range": 0,
+  "magazine": 4,
+  "reserveMax": 0,
+  "pickupAmmo": 4,
+  "reloadTicks": 0,
+  "raiseTicks": 30,
+  "projectile": {
+    "speed": 18,
+    "gravity": 14,
+    "fuseSeconds": 3,
+    "splashRadius": 0,
+    "splashDamage": 0,
+    "splashEdgeDamage": 0,
+    "selfDamageScale": 0,
+    "visual": "foam",
+    "cover": { "half": [1, 0.5, 0.3], "health": 120, "each": 2 }
+  },
+  "recharge": { "every": 8 },
+  "handling": { "move": 0.94, "sprintExit": 11 },
+  "botDesirability": 0,
+  "view": {
+    "model": "guns/barrier_foam.glb",
+    "held": { "medium": "guns/barrier_foam.medium.glb", "high": "guns/barrier_foam.high.glb" },
+    "fallback": "procedural/foam_cannon",
+    "viewOffset": [0.21, -0.29, 0.62],
+    "tracer": "#e6e2d2",
+    "hold": { "style": "long", "grip": [0, -0.075, -0.125], "support": [0, -0.08, 0.17], "shoulder": [0, 0.03, -0.38] },
+    "muzzleAt": [0, 0.062, 0.4],
+    "sound": "fire.foam",
+    "muzzle": { "effect": "none" }
+  },
+  "notes": {
+    "description": "Fires a glob of foam that swells into a waist-high wall. It stops every shot, yours too, until it is shot to pieces. Four charges that come back by themselves.",
+    "design": "Group 2 (owner, 2026-12-22 and 12-23; docs/weapons/2026-12-20-group2-design.md, docs/weapons/2026-12-22-group2-choices.md): 2 by 1 m, 120 health, anyone's shots break it and nobody's pass. Four charges, one back every 8 s; two of yours stand at once, a third takes your oldest away. Where it can't stand (someone there, a start point, something that moves, no ground) the charge comes back. Map pickup only: no class, no loadout, no random spawn."
+  }
+}

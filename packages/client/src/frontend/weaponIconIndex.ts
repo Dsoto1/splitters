@@ -15,6 +15,7 @@ export const SHIPPED_WEAPON_ICONS: Readonly<Record<string, string>> = {
   'guns/arcstorm.glb': 'guns_arcstorm.webp?v=c0aeb9a62d',
   'guns/at_mine.glb': 'guns_at_mine.webp?v=536d2eeec2',
   'guns/bamboo_rockets.glb': 'guns_bamboo_rockets.webp?v=08b2553066',
+  'guns/barrier_foam.glb': 'guns_barrier_foam.webp?v=e9738d5eaa',
   'guns/baseball_bat.glb': 'guns_baseball_bat.webp?v=a64621491a',
   'guns/biohazard_goo_gun.glb': 'guns_biohazard_goo_gun.webp?v=55f84ea949',
   'guns/blaster_x42.glb': 'guns_blaster_x42.webp?v=425d96c802',

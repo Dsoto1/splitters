@@ -185,7 +185,7 @@ Foam uses the sandbags' code (`deployCover`): a solid box, square to the shooter
 | B7 | A teammate's only way out blocked (a corridor, a room with one door) | They can shoot it down with their own gun, or get over it if a 1 m sandbag wall can be got over there. To be tried on foot and with the slowest gun | Approved ("either team can destroy it"); the way over is to be measured |
 | B8 | Two foams from one player, a third fired | The owner's oldest goes; nobody else's foam, sandbags or planted shield does | Engineering (above) |
 | B9 | Many players' foam, sandbags and shields: more than 16 in all | The shared limit of 16 takes the oldest, as today | Today's rule |
-| B10 | A doorway filled, open door | It may stand there, and both sides can break it. The door doesn't shut through it: as with sandbags in a doorway today, to be looked at first | Proposed |
+| B10 | A doorway filled, open door | It may stand there, and both sides can break it. **As built (2026-12-23): a door that shuts by itself shuts through it, as it does through sandbags today;** left so (lead) | Built |
 | B11 | A doorway with the door shut, foam against it | The door opens as it does against sandbags today; nobody is pushed into a wall | Proposed |
 | B12 | A bomb site, a flag stand, the hill | It may stand there; flag, bomb and hill work with it beside or on the spot, or it doesn't set there. Which of the two: to be measured, nothing may become unreachable | Proposed |
 | B13 | Foam on a start point | Nobody starts inside it. The start is put beside it or elsewhere, or the foam doesn't set there | Proposed |
@@ -195,6 +195,52 @@ Foam uses the sandbags' code (`deployCover`): a solid box, square to the shooter
 | B17 | The owner leaves or changes team | The foam stays as it is, for everybody | Proposed |
 | B18 | A new round | All gone, as all placed cover today | Today's rule |
 | B19 | Bots | They walk into it, as into sandbags today; the way round is separate work | Today's rule |
+
+### B1 to B19 on the joined build (23 December 2026)
+
+Main `d776f57f8` merged into the branch once (`8269be16a`). "Test" is a test in `packages/shared/test/barrierFoam.test.ts` (27, all pass) unless
+another file is named; "page" is a real browser page of the built game, driven by a script and looked at: one player, two and four on one screen
+(Rockfall Canyon), and three pages over a local hub (a host, a friend on each side of the wall).
+
+| # | Result | How it was shown |
+|---|---|---|
+| B1 | Holds: 120 to 96 to 72, the same from either side, the same number on all three pages | Test "stops everybody's shots alike, from both sides, and loses the same"; page over the hub, a friend from behind, then from in front |
+| B2 | Holds | The same test; page: one player shoots their own |
+| B3 | Holds, gone on every page after the friend's last shot, one break sound on each | Test "stands with 1 health left and breaks with the next"; page over the hub |
+| B4 | Holds | The same test |
+| B5 | Holds: of 99 other weapons two reach somebody lying behind it, the same two as behind sandbags (Anti-Materiel Rifle, weakened as by sandbags; the Repulsion Cannon's push) | Test "no weapon in the game reaches somebody lying behind it" |
+| B6 | Holds | Test "a blast hurts it one and a half times, as it does sandbags" |
+| B7 | **Holds, with a limit that isn't the foam's.** Anybody gets over it with one jump. A knife breaks it in 1 s, every other main gun within 4 s at one pull of the trigger a second. Seven guns are stopped and take nothing off it: Crossbow, Flak Cannon, Nailgun, Flechette Launcher, Scorpio, Harpoon Bolter, Frost-Bore (the Oil Slicker and the Repulsion Cannon do no harm of this kind at all). Sandbags are the same today: what sticks to or bounces off a surface never damages it. Not changed; for the lead | Tests "can be climbed over by anybody" and "whoever is shut in behind it brings it down" |
+| B8 | Holds; four players with three walls each: two of each are left | Test "a third takes away the shooter's oldest and nobody else's"; page: one, two and four players, and a friend over the hub |
+| B9 | Holds | Test "one more than sixteen of everybody's cover" |
+| B10 | As built: stands in an open doorway, shot down from either room; a door that shuts by itself shuts through it, as through sandbags | Test "in an open doorway it stands" |
+| B11 | Holds | Test "against a shut door" |
+| B12 | It may stand there: flag taken from either side, bomb planted and defused, hill held | Tests "on a flag's stand", "on a bomb site", "on a hill" |
+| B13 | Doesn't set there, the charge comes back | Test "doesn't set on a start point" |
+| B14 | Holds: twenty starts, each out within 4 s | Test "foam round the start points shuts nobody in" |
+| B15 | Holds | Test "gives the charge back where somebody stands"; page: shot at a bot 4 m off, no wall, four charges |
+| B16 | Holds. Beside a vehicle, or against its nose, it sets on the ground; neither is moved, and the vehicle drives off and over it as over sandbags | Tests "gives the charge back over the void and on what moves" and "coming up against a vehicle's nose"; page: three walls beside a parked buggy |
+| B17 | Holds; after a change of team it still counts as one of its shooter's two | Tests "stays when its shooter leaves" and "stays when its shooter changes team" |
+| B18 | Holds; nothing of it is drawn afterwards | Test "a new round"; pages over the hub: a match's end and the next map, the host's restart, the host's change of map |
+| B19 | Holds | Test "a bot walks into it and is stopped" |
+
+Pictures: `docs/verify/2026-12-23-barrier-foam/` (`screens.jpg` two and four players, `hub.jpg` host and friends, `person-vehicle.jpg`).
+
+**Also shown on pages.** After 40 more walls the scene holds exactly the foam objects it held before. The pickup gives the cannon and its own
+sound once. Each of the five sounds is asked for by its own id once for each thing that happens, one time for a shared screen (in one earlier hub run a
+friend's page didn't ask for the shot's own sound, only for the wall's; not seen again in the last run). When the host leaves,
+the friends play on: each cannon keeps its charges (1, 2 and 3 stayed 1, 2 and 3); walls that stood are gone, as sandbags are today, because
+what a new host takes over from holds no placed cover. No page error in any of these runs.
+
+**The flicker check** has a moment for it, `foam` in `flashing11`: three walls 2.3 m off in the dark, set as fast as one player can fire, each
+crazed and shot to pieces within the same second. No flash at all, with Reduce flashing on or off; the whole flow passes.
+`arsenal` (27 checks, the wall drawn and gone among them) and `warmvariants` pass too, each once with `CI=1`, on this machine.
+
+**Seen, not changed.** When a new round on the same map clears a wall that stands, every page plays its break (sound and pieces) though nobody
+shot it; sandbags break the same way.
+
+**For the ear (GPT's note).** A shot striking the foam and the wall breaking must be easy to tell apart. The owner heard all five sounds and
+accepted them as they are (23 December): nothing changes. Scripts can't judge this; if somebody mixes the two up in play, start here.
 
 ## Cases for choice 2: health and the place
 
