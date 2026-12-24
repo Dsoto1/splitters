@@ -30,7 +30,7 @@ describe('a match left while it loads', () => {
       let leave = () => {};
       const left = new Promise<void>((r) => (leave = r));
       const view = Object.assign(Object.create(GameView.prototype) as object, { scene, left, levelMerge: part === 'merged level' ? never() : null, propBatches: part === 'prop batches' ? { settled: never, live: false } : null });
-      const warm = (view as { prewarm(specs: []): Promise<number> }).prewarm([]);
+      const warm = (view as unknown as { prewarm(specs: []): Promise<number> }).prewarm([]);
       expect(await ended(warm)).toBe(false);
       scene.isDisposed = true;
       leave();
