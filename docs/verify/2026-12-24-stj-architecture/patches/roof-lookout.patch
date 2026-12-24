@@ -1,6 +1,6 @@
 diff --git a/content/setpieces/campus_roof.json b/content/setpieces/campus_roof.json
 new file mode 100644
-index 0000000..a9c2955
+index 0000000..b28d974
 --- /dev/null
 +++ b/content/setpieces/campus_roof.json
 @@ -0,0 +1,19 @@
@@ -18,7 +18,7 @@ index 0000000..a9c2955
 +      "mirror": "free",
 +      "ports": [],
 +      "parts": [
-+        {"kind":"tile","tile":"gothic.roof_lookout","x":0,"y":0,"z":1,"rotation":0,"surfaces":{"floor":{"role":"paving"},"walls":{"role":"stone"},"solids":{"material":"core.stone_trim","tint":"#a9a79e"},"underside":{"role":"paving"},"trim":{"material":"core.stone_trim","tint":"#a9a79e"},"metal":{"material":"core.stone_trim","tint":"#7a58c4"}}}
++        {"kind":"tile","tile":"gothic.roof_lookout","x":0,"y":0,"z":1,"rotation":0,"surfaces":{"floor":{"role":"paving"},"walls":{"role":"stone"},"solids":{"material":"core.stone_trim","tint":"#bdb9ae"},"underside":{"role":"paving"},"trim":{"material":"core.stone_trim","tint":"#bdb9ae"},"metal":{"material":"core.stone_trim","tint":"#7a58c4"}}}
 +      ]
 +    }
 +  ]

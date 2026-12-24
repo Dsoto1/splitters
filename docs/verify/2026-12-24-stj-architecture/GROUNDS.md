@@ -5,11 +5,14 @@ scripts and the campus session's drafts on it, from a software renderer; **nothi
 `docs/map-briefs/st_johns/OWNER_NOTES_2026-11-21.md`.
 
 **Nine walks that stopped in the grass or short of a door now end at a door, at a road or at one another, the gym's front door has a walk, and 28
-walls of the halls have planting at their foot.** Eight lists; together they cost 14 solid blocks, no prop, no kind and no light.
+walls of the halls have planting at their foot.** Nine lists; together they cost 14 solid blocks, no prop, no kind and no light.
 
-**A plan was asked for first.** The lists went further than that before the word reached me: they are finished and checked, nothing is placed, and each can be
-left out. What the plan asks is here too: [every door and every end of a walk](#every-door-and-every-end-of-a-walk) with a drawing, [one bed tried in
-three ways](#one-bed-three-ways), and [what a shrub hides](#rules-i-held-the-beds-to).
+**Where it stands:** the lead takes seven of the first eight lists for the next common copy; the porch's walk waits for LAWN-EDGES. Two things were asked for
+again, and they are done: [the flowers, only beside doors and for fewer draws](#the-flowers-once-more-by-the-doors-and-cheaper), and [the two maples before the gym's street
+door](#the-gyms-street-door-stands-free), a ninth list. The owner sees sheet 41 with the question of placement, because Harlan Pryce was approved without beds.
+
+Also here: [every door and every end of a walk](#every-door-and-every-end-of-a-walk) with a drawing, [one bed tried in three ways](#one-bed-three-ways), and
+[what a shrub hides](#rules-i-held-the-beds-to).
 
 | List | Steps | What it does | Solid blocks | Sheet |
 |---|---|---|---|---|
@@ -18,22 +21,54 @@ three ways](#one-bed-three-ways), and [what a shrub hides](#rules-i-held-the-bed
 | `steps-walk-gym.json` | 7 | The gym's front door opened on bare grass. The cobbled walk past Aldergrove goes on across the road to it, and the lawn before the door is levelled to its floor | 0 | [40](40-walks.jpg) |
 | `steps-beds-mulch.json` | 26 | Mulch at the foot of 13 walls, 279 m in all: one low strip a wall. It also covers the dark gap where the lawn dips at a wall | 13 | [41](41-beds-street-and-green.jpg), [42](42-beds-east.jpg) |
 | `steps-beds-plants.json` | 404 | Small shrubs and tufts along 28 walls, the 13 among them | 0 | [41](41-beds-street-and-green.jpg), [42](42-beds-east.jpg) |
-| `steps-beds-flowers.json` | 136 | Red and white flowers before the shrubs on the front sides | 0 | [41](41-beds-street-and-green.jpg), [42](42-beds-east.jpg) |
+| `steps-beds-flowers.json` | 88 | White flowers in eight tight groups beside the doors | 0 | [41](41-beds-street-and-green.jpg), [42](42-beds-east.jpg) |
 | `steps-oak.json` | 1 | An oak that grew through a stone wall by the playing fields stands two metres off it | 0 | [43](43-above-cairn-oak.jpg) |
 | `steps-cairn-flowers.json` | 44 | Real red and white flowers on the bare soil of the cairn's bed | 0 | [43](43-above-cairn-oak.jpg) |
+| `steps-gym-portal.json` | 5 | The two maples before the gym's new street door stand 9 m to either side of it, and my bed there leaves the doorway free. Only after Athletics' `steps-ways.json` | 0 | [47](47-gym-street-door.jpg) |
 
 The same views [on Low](44-grounds-low.jpg).
 
-## To decide
+## The flowers once more: by the doors, and cheaper
 
-1. **The three walk lists touch lane A's ground** (paths and roads). They use steps the build tool has and change no code. My recommendation: take
-   them with the beds. The beds stand the same without them.
-2. **The porch's landing can wait for LAWN-EDGES.** Without that repair a walk ends in a ditch there. I would hold this list and take the other seven.
-3. **The gym's walk is new;** the others only finish what was there. So it has a list of its own and can be left out. Its first step levels the lawn
-   before the arch, 4 by 4 m with a soft rim, to the gym's floor: ground, not a floor.
-4. **Harlan Pryce was approved by the owner without beds.** Its street front and front door are the first and third row of sheet 41.
-5. **On the street the flowers cost more draws than the shrubs and tufts together** (below). I would keep them; if draws run short,
-   `steps-beds-flowers.json` is the list to leave out first.
+88 white flowers in eight tight groups of eleven, each beside a door or a walk where somebody passes within about 4 m; none along the streets any more. **On Low they
+cost 6 draws on Harlan Pryce's street, 28 before.**
+
+Draws on Low, at 15:00:
+
+| | Harlan Pryce's street | Brennock's street | Aldergrove's court |
+|---|---|---|---|
+| Beds without flowers | 442 | 229 | 231 |
+| Before: red and white, 136 along the walls | 470 (+28) | 247 (+18) | 237 (+6) |
+| One colour, the same rows | 458 (+16) | 241 (+12) | 235 (+4) |
+| White, ten loose drifts at doors and corners | 452 (+10) | 239 (+10) | 233 (+2) |
+| **Now: white, eight tight groups at doors** | **448 (+6)** | **233 (+4)** | **235 (+4)** |
+
+- **What counts is not how many there are.** Each colour costs two draws for every 64 m square it stands in, one flower or fifty. So: one colour, few places,
+  and there enough of them to be seen.
+- **They stand** on both sides of Harlan Pryce's front door, of Lantern Hall's court door and of Aldergrove's court door, beside DeVarne's main entrance, and at the
+  south end of Aldergrove's court side, where the roped walk passes.
+- A flower is 30 cm wide; mine are 20 to 60 % larger and stand 35 cm apart. Groups of four, half a metre apart, were gone at ten metres.
+- A quarter of the shrubs in red leaf instead of flowers would cost only 1 to 3 draws. I tried it; against the brown mulch it doesn't show.
+- Capacity's trial of drawing planted flowers and tufts together over wider squares (`wide-squares.patch`) would bring these down further. The list needs no
+  change for it.
+
+## The gym's street door stands free
+
+![](47-gym-street-door.jpg)
+
+| Seen from | Free of trees, before | Now |
+|---|---|---|
+| Across the street | 53 % | 100 % |
+| The road's bend in the east | 70 % | 88 % |
+| The foot of the walk | 100 % | 99 % |
+
+Worked out from the trees' measures, and looked at. Both maples stand 1.5 m before the wall's line, 9 m left and right of the door. No tree goes. The left
+one keeps 3.5 m to the start place the owner chose at (157, −4.4), and 5.6 m to the middle of the walk.
+
+**My own bed along that wall stood in the new doorway.** The list moves two of its shrubs off the door's stone and takes five plants out of the opening. Without
+Athletics' building, leave the list out.
+
+144 of 144 walks between nine places arrive, in all three sizes. 288 bodies let loose before the door for 20 seconds: none shut in or caught.
 
 ## Every door and every end of a walk
 
@@ -90,38 +125,37 @@ The wall is Harlan Pryce's street front, 64 m: [the sheet](46-bed-three-ways.jpg
 |---|---|---|---|---|---|
 | 1 | Forest ground painted along the wall; MapMaker scatters by itself on it | 0, 0, 0 | 0 | 540 and 430 | **no bed:** a yellow-green band, paler than the lawn, one round red bush here and there. The edge is blurred on High and a hard line on Low |
 | 2 | A whole bed as one in-house prop | 0, 28, 1 for all walls | 0 | not built | **cannot go in:** 9 props are free, and no kind once the chapel's outside is on |
-| 3 | One strip of mulch, our own generated shrubs, tufts and flowers on it (my lists) | 1, 0, 0 | 83 | 577 and 470 | a planted bed from near and far, on High and Low |
+| 3 | One strip of mulch, our own generated shrubs and tufts on it (my lists) | 1, 0, 0 | 35 | 547 and 449 | a planted bed from near and far, on High and Low |
 
 **My recommendation is the third.** I tried other painted grounds earlier (roots, packed dirt); they came out blotchy with round leaf spots. Of the
 second there is no picture: the count rules it out before it is built. If you want to see one all the same, I build one wall's.
 
 ## What it costs
 
-Counted with Capacity's `check.sh` on the common copy (content 9f7b0a5cbda7) and on the same copy with the eight lists (5879af0a221f):
+Counted with Capacity's `check.sh` on the common copy (content 9f7b0a5cbda7) and on the same copy with the seven lists that go in now (content d0231458e509):
 
 | | Before | After | Limit |
 |---|---|---|---|
-| Solid blocks | 2,745 | 2,759 | 3,000 |
+| Solid blocks | 2,745 | 2,758 | 3,000 |
 | Props, kinds, lights, tiles | 1,491, 116, 216, 250 | the same | 1,500, 120, 256, 1,500 |
 | Draw estimate | 127 | 129 | 136 |
-| Plants, and their variants | 244, 10 | 828, 12 | 4,000, 24 |
-| Map file | 828 KB | 982 KB | 3 MiB |
+| Plants, and their variants | 244, 10 | 780, 12 | 4,000, 24 |
+| Map file | 828 KB | 968 KB | 3 MiB |
 
-**These 14 blocks are the last of my 40** (porch 14, court doors 7, clock door 5). The court doors wait under A7, so 7 are free until they are placed, and
-one more if the porch's landing waits for LAWN-EDGES. My turret script gives 60 back when it lands; nobody has counted on them yet.
+The porch's walk adds one block when it comes; `steps-gym-portal.json` adds nothing.
 
-**Measured in the game** at the same five places, visited in the same order, before → after:
+**Measured in the game** at the same five places, before → after:
 
-| Place | Draws, High | Draws, Low | Thousand triangles, High | Thousand triangles, Low |
-|---|---|---|---|---|
-| Harlan Pryce's street | 527 → 576 | 424 → 470 | 1,919 → 1,941 | 1,347 → 1,365 |
-| Aldergrove's court | 334 → 353 | 223 → 237 | 1,267 → 1,281 | 803 → 813 |
-| The brick walk, from Lantern Hall | 428 → 459 | 309 → 338 | 1,629 → 1,648 | 1,147 → 1,161 |
-| Above the gym's walk | 439 → 451 | 230 → 239 | 1,998 → 2,006 | 738 → 742 |
-| Above the green | 414 → 440 | 298 → 323 | 1,628 → 1,638 | 1,142 → 1,155 |
+| Place | Draws, High | Draws, Low | Thousand triangles, High |
+|---|---|---|---|
+| Harlan Pryce's street | 527 → 554 | 424 → 448 | 1,919 → 1,940 |
+| Aldergrove's court | 334 → 351 | 223 → 235 | 1,267 → 1,281 |
+| The brick walk, from Lantern Hall | 428 → 449 | 309 → 328 | 1,629 → 1,648 |
+| Above the gym's walk | 439 → 445 | 229 → 233 | 1,998 → 2,006 |
+| Above the green | 414 → 432 | 295 → 315 | 1,628 → 1,638 |
 
-That is 12 to 49 draws more on High (3 to 9 %) and 9 to 46 on Low (4 to 11 %); the triangles grow by 1.3 % at most. On Harlan Pryce's street,
-where it is most, I hid one kind at a time: without the flowers it is 32 draws fewer, without the tufts 14, without the shrubs 9.
+That is 6 to 27 draws more on High (1 to 5 %) and 4 to 24 on Low (2 to 7 %); the triangles grow by 1.3 % at most. On Harlan Pryce's street, where it is
+most, the flowers are 10 of the 27 on High and 6 of the 24 on Low.
 
 To download, the gravel's two pictures are new to this map, about 155 KB, and the two flowers, 9 KB.
 
@@ -166,12 +200,14 @@ To download, the gravel's two pictures are new to this map, about 155 KB, and th
 - **Two walks in front of DeVarne end 3 m apart** on the grass. The held court closes that gap.
 - **Three oaks stand inside the lines of the drill field.** They give cover on an open field; I would leave them.
 - Of the three drives my first page named, one ends at the long house's back door now. The other two run to the map's edge and stop with it.
+- **The gym's new brick front shows fine light lines,** a pixel wide, with my list and without: joints between its wall pieces. This container draws them more coarsely
+  than a graphics card would, so somebody should look at it on a real one.
 
 ## Tested
 
 - **Walked** with the game's own movement along the ways bots take, both ways, walking and running, in all three sizes: from the street, over the
   mulch, along each new walk and through the doors at its end. All 1,356 walks arrive (`places-grounds.json`, 35 places).
-- **Bots' ways** over the whole map: 1,888 before and after, none lost; on average they are 4 cm shorter, none more than 9.9 m longer.
+- **Bots' ways** over the whole map: 1,888 before and after, none lost; on average they are 7 cm shorter, none more than 9.9 m longer.
 - **Thresholds** at the new ends, ground against floor: the gym's arch and Harlan Pryce's porch within 6 cm, the long house's back door a step of 11 cm,
   the church's doors 22 and 14 cm.
 - **Every end of every walk** against doors, paving and other walks: 24 ends lay loose, 16 do now. Two of those are the gap before DeVarne, one lies
@@ -180,12 +216,10 @@ To download, the gravel's two pictures are new to this map, about 155 KB, and th
 - **Nothing else moved.** Of all that was on the map, only the oak, the lamp by the cairn's drive and one pickup by the flagpole have a new place, and
   all three are steps in the lists.
 
-**What `check.sh` marks as failed, none of it from these lists:**
+- **Let loose:** 288 small and large bodies for 20 seconds at the doors, in the beds and on the walks: none shut in, none caught.
 
-- *pairs:* 81 of the 96 partitions stand, and the same 81 on the common copy without my lists.
-- *headroom:* the same figures without my lists; two are tree trunks, at (112, −2) and (23, −28).
-- *loose-large:* one of 144 spots is shut in, at (−98.2, 0.8, −83.2): inside a room of Harlan Pryce, between a bunk and a desk. Nothing of mine reaches
-  into the room. My box touched it; it is cut back now. The spot is worth a look by Capacity.
+**`check.sh` ends with one failure, not from these lists:** 81 of the 96 partitions stand, where it asks for 93 since Harlan Pryce has its wide offices. The same 81 stand on the
+common copy without my lists, and the finding is the same line for line.
 
 ## Not proven
 

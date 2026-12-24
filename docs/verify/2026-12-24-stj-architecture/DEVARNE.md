@@ -59,6 +59,15 @@ lawn is a whole one with the stair's wall in front. I tried a thin stone wall ov
 - **The hall's own arch behind the court's doors has a stepped head,** and it shows past the window over them. Known, lane A.
 - From the lobby the porch is seen through a plain wooden frame: the door that hung there is the one that went.
 
+## Two spots bots can't reach: in Wexcombe, not at DeVarne's porch
+
+At (30, −0.5, −89) and (46, −0.5, −89) a player gets in and a bot doesn't. The spots were noted as the ends of DeVarne's front porch. They are two window bays of
+**Wexcombe's dining hall**, the second and the fourth of its four bays (`refectory_bay`) from the west, between the arcade and the south windows: the long table stands 1.1 m before the
+arcade's pillars, a small table 1.3 m behind them, and a bot needs about 1.9 m. From the clock tower's door bots have no way to these two; to the first and the third they have one. I looked at the bay
+from the hall too: it is as the numbers say.
+
+My lists don't touch that hall and every furnishing stays, so I leave it as it is, as on today's map.
+
 ## Tested
 
 - **Walked,** with the game's own movement along the ways bots take, both ways, walking and running, with the small, the usual and
