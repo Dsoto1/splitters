@@ -15,7 +15,7 @@ for (let i = 0; i < rest.length; i += 2) args[rest[i].replace(/^--/, '')] = rest
 const DEVICES = {
   iphone: { viewport: { width: 393, height: 659 }, screen: { width: 393, height: 852 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1' },
   pixel: { viewport: { width: 863, height: 360 }, screen: { width: 915, height: 412 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true },
-  tablet: { viewport: { width: 810, height: 1010 }, screen: { width: 810, height: 1080 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  tablet: { viewport: { width: 810, height: 1010 }, screen: { width: 810, height: 1080 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPad; CPU OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1' },
 };
 const t0 = Date.now();
 /** Memory of the browser's largest page process, in MB (the page with the game in it), found among this script's own children. */
@@ -28,6 +28,13 @@ function memory() {
 const log = (s) => console.log(`[${((Date.now() - t0) / 1000).toFixed(0).padStart(5)} s] ${s}`);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM ?? '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--no-proxy-server', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const ctx = await browser.newContext(DEVICES[args.device]);
+// (Whatever draws in software gets Low from the game. A tablet with a chip of its own starts on Medium, so this one claims to have one.)
+if (args.device === 'tablet') await ctx.addInitScript(() => {
+  for (const P of [WebGLRenderingContext, WebGL2RenderingContext]) {
+    const get = P.prototype.getParameter;
+    P.prototype.getParameter = function (p) { return p === 0x9246 ? 'played by drive.mjs' : get.call(this, p); };
+  }
+});
 const home = new URL(address).origin;
 const outside = new Set();
 ctx.on('request', (r) => { const u = r.url(); if (/^(https?|wss?):/.test(u) && !u.startsWith(home)) outside.add(u); });

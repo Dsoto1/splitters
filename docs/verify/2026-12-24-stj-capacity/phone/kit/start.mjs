@@ -255,7 +255,7 @@ async function own(req, res, name) {
     // The page opened again in the middle (the phone ran out of memory, or somebody reloaded it): on from there.
     if (run && !run.ended && m.phone?.agent === run.phone.agent && (m.again || Date.now() - heard < 3600e3)) {
       const s = run.steps[stepFor(run)?.i];
-      if (s?.state === 'running') stumble(run, s, `the page was opened again after ${s.places.length} places`);
+      if (s?.state === 'running') stumble(run, s, `the page was opened again, ${s.places.length} of ${PLACES.length} places were measured`);
     } else if (m.again) {
       // (Loaded again after the end, or when nothing had begun: no new run without a finger on Start.)
       return give(res, { step: null, table: run?.table ?? null });
