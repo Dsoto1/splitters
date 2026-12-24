@@ -14,6 +14,7 @@ import { AMMO_BOX_KIT_SCALE, THROWABLE_DEFS, getItem, getWeapon, throwableModel,
 import { POWERUP_LOOKS } from './powerupLook.ts';
 import type { WorldBox } from '@tiletrigger/shared';
 import type { ModelLibrary } from '../content/models.ts';
+import { madeLater } from '../content/retryLoad.ts';
 import { castSmall } from './shadowFlags.ts';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { LOOT_OUTLINE } from './lootGlow.ts';
@@ -164,7 +165,9 @@ export function createPickupVisual(scene: Scene, models: ModelLibrary, itemId: s
   if (!fx) {
     part(CreateBox(`${name}_unknown`, { size: 0.4 }, scene), mat(scene, '#ff00ff', 0.5));
   } else if (fx.kind === 'weapon') {
-    void copy(getWeapon(fx.weapon).view.model, 'gun').then((model) => {
+    // (A file that didn't come is asked for again later: retryLoad.ts. The other kinds have a shape drawn in code.)
+    void madeLater(() => copy(getWeapon(fx.weapon).view.model, 'gun'), () => !root.isDisposed()).then((model) => {
+      if (!model) return;
       if (root.isDisposed()) return model.dispose();
       // (Measured before it is placed: the root turns, and a turned box reads longer.)
       const length = lying ? 0 : modelLength(model);

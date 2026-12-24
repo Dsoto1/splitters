@@ -52,6 +52,26 @@ export const ENV_TIERS: Record<string, EnvTier> = {
 
 /** Rock tri-planar: the picture repeats every 2.6 m, its tone sample every 13.8 m; normal map strength. */
 const ENV_ROCK_SCALE: [number, number, number] = [1 / 2.6, 1 / 13.8, 1.4];
+/**
+ * A big rock's picture is drawn larger, or its spots show as a pattern (2.6 m on a rock of 10): from `from` metres tall
+ * growing to `grow` times the size at `to`. A rock's height is its kind's (`height` for the boulders and outcrops,
+ * `tall` for the spires; rockMaterial) times its copy's scale.
+ */
+export const ENV_ROCK_BIG = { from: 4, to: 8, grow: 2, height: 1.9, tall: 7.9 } as const;
+/** The rock material of a kind that is tall at its own size. */
+export const ENV_ROCK_TALL = 'env.rock|tall';
+
+/** The material a part is drawn with: its GLB's own, but the tall kinds of rock have theirs (ENV_ROCK_BIG). */
+export function rockMaterial(name: string, positions: ArrayLike<number> | null | undefined): string {
+  if (name !== 'env.rock' || !positions) return name;
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let i = 1; i < positions.length; i += 3) {
+    lo = Math.min(lo, positions[i]!);
+    hi = Math.max(hi, positions[i]!);
+  }
+  return hi - lo > ENV_ROCK_BIG.from ? ENV_ROCK_TALL : name;
+}
 /** The rock picture is a detail layer round mid grey: this brings its linear mean (about 0.22) back to about 1, so the vertex colour sets the tone. */
 const ROCK_GAIN = (3.1).toFixed(2);
 
@@ -541,6 +561,8 @@ class EnvRockPlugin extends MaterialPluginBase {
     private readonly normal: Texture,
     /** [world scale (1/m), macro scale, normal strength]. */
     private readonly params: [number, number, number],
+    /** The kind's height at scale 1 (ENV_ROCK_BIG). */
+    private readonly height: number,
   ) {
     super(material, 'EnvRock', 150, { ENVROCK: false });
     this._enable(true);
@@ -579,16 +601,25 @@ class EnvRockPlugin extends MaterialPluginBase {
   }
 
   override bindForSubMesh(ubo: UniformBuffer): void {
-    ubo.updateFloat4('envRockParams', this.params[0], this.params[1], this.params[2], 0);
+    ubo.updateFloat4('envRockParams', this.params[0], this.params[1], this.params[2], this.height);
     ubo.setTexture('envRockAlbedoSampler', this.albedo);
     ubo.setTexture('envRockNormalSampler', this.normal);
   }
 
   override getCustomCode(shaderType: string, shaderLanguage: ShaderLanguage = ShaderLanguage.GLSL): Nullable<{ [pointName: string]: string }> {
+    const wgsl = shaderLanguage === ShaderLanguage.WGSL;
+    if (shaderType === 'vertex') {
+      // The copy's scale, for its size (ENV_ROCK_BIG).
+      return wgsl
+        ? { CUSTOM_VERTEX_DEFINITIONS: 'varying vEnvRockScale: f32;\n', CUSTOM_VERTEX_UPDATE_WORLDPOS: '\nvertexOutputs.vEnvRockScale = length(finalWorld[1].xyz);\n' }
+        : { CUSTOM_VERTEX_DEFINITIONS: 'varying float vEnvRockScale;\n', CUSTOM_VERTEX_UPDATE_WORLDPOS: '\nvEnvRockScale = length(finalWorld[1].xyz);\n' };
+    }
     if (shaderType !== 'fragment') return null;
-    if (shaderLanguage === ShaderLanguage.WGSL) {
+    const big = `${(ENV_ROCK_BIG.grow - 1).toFixed(3)} * smoothstep(${ENV_ROCK_BIG.from.toFixed(3)}, ${ENV_ROCK_BIG.to.toFixed(3)}`;
+    if (wgsl) {
       return {
         CUSTOM_FRAGMENT_DEFINITIONS: `
+varying vEnvRockScale: f32;
 var envRockAlbedoSamplerSampler: sampler;
 var envRockAlbedoSampler: texture_2d<f32>;
 var envRockNormalSamplerSampler: sampler;
@@ -601,7 +632,7 @@ var envRough: f32 = uniforms.vReflectivityColor.y;
   let envN = normalize(fragmentInputs.vNormalW);
   var envW = pow(abs(envN), vec3f(4.0));
   envW = envW / (envW.x + envW.y + envW.z);
-  let envP = fragmentInputs.vPositionW * envPar.x;
+  let envP = fragmentInputs.vPositionW * envPar.x / (1.0 + ${big}, envPar.w * fragmentInputs.vEnvRockScale));
   let envCx = textureSample(envRockAlbedoSampler, envRockAlbedoSamplerSampler, envP.zy);
   let envCy = textureSample(envRockAlbedoSampler, envRockAlbedoSamplerSampler, envP.xz);
   let envCz = textureSample(envRockAlbedoSampler, envRockAlbedoSamplerSampler, envP.xy);
@@ -632,6 +663,7 @@ var envRough: f32 = uniforms.vReflectivityColor.y;
     }
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: `
+varying float vEnvRockScale;
 #ifdef ENVROCK
 uniform sampler2D envRockAlbedoSampler;
 uniform sampler2D envRockNormalSampler;
@@ -644,7 +676,7 @@ float envRough = vReflectivityColor.y;
   vec3 envN = normalize(vNormalW);
   vec3 envW = pow(abs(envN), vec3(4.0));
   envW /= envW.x + envW.y + envW.z;
-  vec3 envP = vPositionW * envRockParams.x;
+  vec3 envP = vPositionW * envRockParams.x / (1.0 + ${big}, envRockParams.w * vEnvRockScale));
   vec4 envC = texture2D(envRockAlbedoSampler, envP.zy) * envW.x + texture2D(envRockAlbedoSampler, envP.xz) * envW.y + texture2D(envRockAlbedoSampler, envP.xy) * envW.z;
   vec3 envQ = vPositionW * envRockParams.y;
   float envM = texture2D(envRockAlbedoSampler, envQ.zy + vec2(0.37, 0.11)).g * envW.x + texture2D(envRockAlbedoSampler, envQ.xz + vec2(0.61, 0.29)).g * envW.y + texture2D(envRockAlbedoSampler, envQ.xy + vec2(0.13, 0.71)).g * envW.z;
@@ -690,7 +722,7 @@ export function applyEnvMaterials(container: AssetContainer, scene: Scene): void
   for (const mesh of container.meshes) {
     const own = mesh.material;
     if (!own?.name.startsWith('env.')) continue;
-    mesh.material = mats.get(own.name, (own as { albedoTexture?: BaseTexture | null }).albedoTexture ?? null);
+    mesh.material = mats.get(rockMaterial(own.name, mesh.getVerticesData(VertexBuffer.PositionKind)), (own as { albedoTexture?: BaseTexture | null }).albedoTexture ?? null);
     const uv2 = mesh.getVerticesData(VertexBuffer.UV2Kind);
     if (uv2 && mesh instanceof Mesh) mesh.setVerticesData(ENV_WIND_KIND, Float32Array.from(uv2), false, 2);
   }
@@ -784,6 +816,8 @@ export class EnvMaterials {
    * meshes carry `envFade`).
    */
   get(name: string, own?: BaseTexture | null, looks = 0, fade = false): PBRMaterial {
+    // (Low draws no picture by place, so nothing to size: its tall rocks share the one rock material.)
+    if (name === ENV_ROCK_TALL && !this.tier.normals) name = 'env.rock';
     const key = `${looks > 0 ? `${name}|looks${looks}` : name}${fade ? '|fade' : ''}`;
     let m = this.cache.get(key);
     if (m) return m;
@@ -799,10 +833,10 @@ export class EnvMaterials {
       m.albedoTexture = this.texture(ENV_TEXTURES.bark);
       if (this.tier.normals) m.bumpTexture = this.texture(ENV_TEXTURES.barkNormal, true);
       m.roughness = 0.92;
-    } else if (name === 'env.rock') {
+    } else if (name === 'env.rock' || name === ENV_ROCK_TALL) {
       m.roughness = 0.86;
       // Medium and high: tri-planar in world space (EnvRockPlugin). Low: the model's box-projected uv, no normals.
-      if (this.tier.normals) new EnvRockPlugin(m, this.texture(ENV_TEXTURES.rock), this.texture(ENV_TEXTURES.rockNormal, true), ENV_ROCK_SCALE);
+      if (this.tier.normals) new EnvRockPlugin(m, this.texture(ENV_TEXTURES.rock), this.texture(ENV_TEXTURES.rockNormal, true), ENV_ROCK_SCALE, name === ENV_ROCK_TALL ? ENV_ROCK_BIG.tall : ENV_ROCK_BIG.height);
       else m.albedoTexture = this.texture(ENV_TEXTURES.rock);
     } else if (name === 'env.grass') {
       m.backFaceCulling = false;
@@ -823,7 +857,7 @@ export class EnvMaterials {
       m.roughness = 0.8;
     }
     // Everything sways but rock.
-    if (name !== 'env.rock') new EnvWindPlugin(m, this.wind, this.bend);
+    if (name !== 'env.rock' && name !== ENV_ROCK_TALL) new EnvWindPlugin(m, this.wind, this.bend);
     // Leaves, grass and the far stand-ins let the sun through (`?perfoff=leaflight`: they don't).
     if ((leafy || name === 'env.grass') && perfOn('leaflight')) new EnvBackLightPlugin(m, this.sun);
     // Several looks in one mesh (environment/envLooks.ts): the copy's own colours.
