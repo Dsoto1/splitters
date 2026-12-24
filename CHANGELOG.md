@@ -16,12 +16,27 @@ made only on a commit that passed CI on a check branch.
 - Fixed: bots no longer walk into the void after hopping over the jump pad they meant to take.
 - Fixed: bots taking cover behind a parked vehicle walk round it, instead of pushing against its other side.
 - A parked, empty Troop Buggy stays where it was left: on a gentle slope it used to slide away sideways for as long as the match ran.
+- Controller: LT + D-pad down fires a gun's second trigger (the Assault Rifle's grenade, the Shotgun's both barrels), and R3 held switches the fire mode; a tap of R3 is still the camera. D-pad down while aiming no longer respawns you.
+- Phones: an Alt button for a gun's second trigger, and a tap on the ammo panel switches the fire mode; each shows only with a gun that has it.
+- On a phone the kill feed no longer covers the score, in either hand: it keeps to the room beside it and shortens the names. Chat stands beside the minimap instead of on it.
+- On a phone or tablet, power-ups, the kill streak and the jetpack's fuel stand beside the move pad instead of under it.
+- The line under your ammo names the button that fires a gun's second trigger: middle mouse, not right mouse, which aims. On a controller or a phone, which have no button for it, it only says what the trigger does.
+- On a tablet, or a phone with Medium or Large buttons, the ammo panel no longer lies under the Weapons button; left-handed, Chat and Ping stand beside the minimap.
+- In split screen the kill cam's box stands under the mode's line and clear of your health and rounds, and a player's number no longer lies on the scoreboard.
+- With a controller the fire mode no longer shows the U key, which a controller doesn't have; in split screen each player's weapon hints name their own buttons.
+- In a small window the kill feed, the map, the health panel and the weapon bar no longer lie over the score or each other; a long kill line shortens its names.
+- While a character still loads, the plain shape standing in for them wears their team's colour, so a team mate no longer looks like an enemy for a moment.
+- A match left while it still loads is let go at once; it used to take up the computer's memory for up to half a minute more.
 - Signed in while our server can't be reached: your level and everything you unlocked stay, instead of showing as a new player's until the next visit.
 - A Story mission won without a connection reaches your account as soon as there is one again, so your other devices have the next mission too.
 - Custom Match has a new look: the map you picked stands large over the maps to choose from, the setup beside them in four tabs, and Change Mode opens a page with all thirteen modes: how each is won, the maps that play it, how a locked one opens. On a phone held upright it is one page to scroll, with Start Match always at hand. Everything you could set before is still there; Spectate is a box to tick now.
 - King of the Hill: bots hold a hill from places round it when something solid stands on its middle, instead of pushing against it (St. Jasper's flagpole, Atomic Court, Halcyon Station).
 - Fixed: bots no longer stand waiting at a bridge whose plank has crumbled when there is another way round.
 - Fixed: climbing onto a wall that leans a little towards you stopped halfway when you stood right at it.
+- Story: after a mission you come back to its sector's page with the next mission ready to launch, not to the main menu. The card after it offers Play again and Back to Story, whichever comes next already chosen.
+- Story: the card after a mission says at its top whether you won or lost it, with the final score.
+- The card after a match keeps its buttons in sight in a small window, however much it unlocked.
+- Without a network, a weapon on that card shows a letter instead of a broken picture, as characters do.
 - Fixed: "Sentry up" and "… is full on your team" were shown to every player; now only to the one who built or asked.
 - New weapon: the Barrier Foam Cannon, a map pickup. It fires a glob of foam that swells into a waist-high wall and stops every shot, yours too, until somebody shoots it to pieces.
 - The low walls along the roofs of brick, shop, plaster, hull, glass and neon buildings are solid now: they stop shots and hold a player lying flat, as they always looked. They are open where a ladder, a bridge, a plank or a lift leads onto the roof (Riot Junction, Neon Spire, Maple Court).
@@ -41,6 +56,7 @@ made only on a commit that passed CI on a check branch.
 - Big rocks no longer show their dark spots as a repeating pattern (Medium and High).
 - Fixed: on Medium and High, small spots of sun no longer show on the floor inside a closed room, where light slipped through hair cracks at the top of a wall.
 - Two players on one screen: the clock, scores, players alive, the objective and the match's news stand once on the line between the views. Each view keeps its badge, minimap, kill feed, health and rounds, and the map button now steps through minimap, big map and nothing for each player.
+- Three players on one screen: the same compact HUD as four. The fourth quarter has one map with an arrow for each of you and the objectives, the mode's goal, and the kill feed.
 - Two players can play side by side: "Two players" in Options → Display and, while two play, in the pause menu. Automatic keeps top and bottom, and stands them side by side in a window more than twice as wide as it is high.
 - Split screen: the other players' scopes have the first player's distance marks and each gun's own reticle.
 - Fix: with several players on one screen, Player 1's health and objective markers stay inside their own view, and a scope's range marks fit the view.

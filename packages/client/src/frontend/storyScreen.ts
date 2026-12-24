@@ -36,6 +36,17 @@ export interface StoryScreenOptions {
   launch(owner: string, map: string): void;
 }
 
+/**
+ * Back from a Story match, the button in focus on its sector's (or convergence's) page: the next mission's (after a loss
+ * the same one again); with all of them won, the way back to the other sectors. By id; null: no such page.
+ */
+export function missionFocus(data: CampaignData, progress: CampaignProgress, owner: string): string | null {
+  const page = data.sectors.find((s) => s.id === owner) ?? data.convergences.find((c) => c.id === owner && progress.convergences.includes(c.id));
+  if (!page) return null;
+  const next = stageStates(page, progress).find((m) => m.state === 'next');
+  return next ? `story-launch-${next.map}` : 'story-back';
+}
+
 const STATUS_MARK: Record<SectorStatus, string> = { available: '○', 'in-progress': '»', repaired: '✓' };
 const STAGE_LABEL: Record<StageState, string> = { done: 'Won', next: 'Next', locked: 'Locked' };
 const STAGE_MARK: Record<StageState, string> = { done: '✓', next: '▶', locked: '🔒' };
