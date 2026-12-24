@@ -2302,8 +2302,8 @@ export class GameView {
     for (const e of doc.entities) if (e.kind === 'prop' && !drawnAsEnv.has(e.id) && !carried.has(e.id)) copies.set(modelKey(e), (copies.get(modelKey(e)) ?? 0) + 1);
     // Props under a roof or the floor above cast no sun shadow (shared map/indoors.ts): the roof's shadow covers them.
     const indoor = perfOn('indoorshadow') ? indoorProps(doc, boxes) : () => false;
-    // A prop that can break (the placement's own health, the catalogue's, or the map's destruction) is a copy in a batch
-    // of breakables while intact, out of it once broken (setPropShown); `?perfoff=breakbatch`: its own node, as before.
+    // A prop that can break (the placement's own health, the catalogue's, or the map's destruction) is one of the batches'
+    // copies while intact, out of the drawing once broken (setPropShown); `?perfoff=breakbatch`: its own node, as before.
     const breakBatched = perfOn('breakbatch');
     // Nearest the spawns first (QUEUE point 5: models in well before the view reaches them): a model's file is asked for
     // by its first copy, and the download order is the order asked, so on a slow line what the players see first comes
