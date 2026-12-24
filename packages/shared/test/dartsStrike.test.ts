@@ -226,6 +226,57 @@ describe('what sticks or bounces hurts what it strikes, as a bullet does', () =>
     }
   });
 
+  it('what breaks the thing it strikes falls to the ground beneath, for a joined player too', () => {
+    for (const [gun, what] of [['core.crossbow', thing('crate', 20)], ['core.spear', thing('crate', 20)], ['core.spear', block({ health: 20 })]] as const) {
+      const m = yard(what);
+      const c = m.addHuman('me');
+      const joined = m.addHuman('joined');
+      joined.move = { pos: { x: 4, y: 0, z: 20 }, velY: 0, grounded: true };
+      for (let i = 0; i < 3; i++) m.step();
+      pull(m, c, gun, 0.8);
+      expect(first(m).alive).toBe(false);
+      const [p] = m.projectiles.filter((q: any) => q.stuck);
+      expect(p.pos.y, `${gun}: lies on the ground`).toBeLessThan(0.2);
+      expect(Math.abs(p.pos.x - X)).toBeLessThan(1);
+      const stream = new SnapshotStream();
+      const seen = new SnapshotDecoder().snapshot(JSON.parse(encodeSnapshots(m.snapshot([]), [{ slot: joined.slot, ack: 0, stream }] as any)[0]!) as any) as any;
+      expect(JSON.stringify(seen.pr ?? seen.projectiles)).toContain(String(Math.round(p.pos.y * 1000) / 1000));
+      if (gun === 'core.spear') {
+        const w = c.weapons.get(c.current);
+        const mag = w.mag;
+        c.move.pos = { x: p.pos.x, y: 0, z: p.pos.z };
+        m.step();
+        expect(w.mag).toBe(mag + 1);
+      }
+      m.destroy();
+    }
+    // Shot from above, onto the lid of a crate and onto sandbags: through where they stood, to the ground.
+    for (const bags of [false, true]) {
+      const m = bags ? yard() : yard(thing('crate', 20));
+      const c = m.addHuman('me');
+      for (let i = 0; i < 3; i++) m.step();
+      if (bags) {
+        cover(m, c, 'sandbag');
+        m.covers[0].health = 20;
+      }
+      const [bolt] = pull(m, c, 'core.crossbow', PLAYER.eyeHeight, 3, 1);
+      const over = bags ? m.covers[0].pos : { x: X, z: Z };
+      m.projectiles = [{ ...bolt, age: 30, ticksLeft: 60, pos: { x: over.x, y: 3, z: over.z }, vel: { x: 0, y: -40, z: 0 } }];
+      for (let i = 0; i < 20; i++) m.step();
+      expect(bags ? m.covers.length : first(m).alive).toBe(bags ? 0 : false);
+      expect(m.projectiles[0].stuck).toBe(true);
+      expect(m.projectiles[0].pos.y).toBeLessThan(0.2);
+      m.destroy();
+    }
+    // On a thing that stands, it stays where it struck.
+    const m = yard(thing('crate'));
+    const c = m.addHuman('me');
+    for (let i = 0; i < 3; i++) m.step();
+    pull(m, c, 'core.crossbow', 0.8);
+    expect(m.projectiles.find((q: any) => q.stuck).pos.y).toBeGreaterThan(0.6);
+    m.destroy();
+  });
+
   it('a flare still hurts things only when it goes off', () => {
     const m = yard(thing('crate'));
     const c = m.addHuman('me');

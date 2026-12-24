@@ -5902,6 +5902,7 @@ export class Match {
           keep.push(p);
           continue;
         }
+        let broke = false;
         // What sticks or bounces and has no blast of its own (bolts, nails, flak, a thrown spear) hurts what it strikes as a
         // bullet does (fireBullets): armour, materials and all. Once, at its first strike.
         if (!victim && wall && spec.impactDamage && !spec.splashRadius && (spec.sticky || spec.bounce !== undefined) && !p.bounces) {
@@ -5909,10 +5910,19 @@ export class Match {
           const raw = this.boosted(by, spec.impactDamage);
           const share = MATERIAL_BALLISTICS[this.materialAt(wall.handle, on)].destruction;
           if (!this.damageMountBody(wall.handle, raw, owner, 'bullet', p.weapon) && share > 0) this.scenario.damageBody(wall.handle, raw * share, owner ? p.owner : null, { at: on, dir });
+          if (spec.sticky) {
+            this.physics.commit();
+            broke = !this.physics.raycastHit(p.pos, dir, wall.dist + 0.1);
+          }
         }
         if (!victim && wall && spec.sticky) {
           this.landEvent(p, at, null);
           p.pos = add(at, scale(wall.normal, 0.06));
+          if (broke) {
+            // Its own strike broke the thing it would stick in: onto the ground beneath. (With none there it stays.)
+            const down = this.physics.raycastHit(p.pos, { x: 0, y: -1, z: 0 }, 60);
+            if (down) p.pos = { x: p.pos.x, y: p.pos.y - down.dist + 0.1, z: p.pos.z };
+          }
           p.stuck = true;
           keep.push(p);
           continue;
