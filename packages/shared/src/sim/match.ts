@@ -4975,7 +4975,7 @@ export class Match {
   /** Where the line through `c`'s crosshair starts: the eye, or on foot in third person the camera over their shoulder. */
   private sightOf(c: Combatant): Vec3 {
     const eye = this.eyeOf(c);
-    return c.thirdPerson && !c.mount ? thirdPersonCamera(this.worldRay, eye, c.yaw, c.pitch, c.shoulder, c.cameraRoom ? this.worldRoom : undefined).pos : eye;
+    return c.thirdPerson && !c.mount ? thirdPersonCamera(this.worldRay, eye, c.yaw, c.pitch, c.shoulder, c.cameraRoom ? this.worldRoom : undefined, c.cameraReach).pos : eye;
   }
 
   /** Level geometry along a ray (third-person aim). */

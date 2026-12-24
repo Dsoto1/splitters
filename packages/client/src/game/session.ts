@@ -1862,7 +1862,7 @@ export class GameSession {
     // else stays the eye's, where the rounds leave from. (In first person nothing lies between the two.)
     const local = slot === this.slot ? this.local : this.others.find((o) => o.slot === slot)?.seat.local;
     const cameraAt = (yaw: number, pitch: number): Vec3 | null =>
-      local?.shoulder === undefined ? null : thirdPersonCamera((o, d, max) => local.physics.raycastWorld(o, d, max), eye, yaw, pitch, local.shoulder, cameraRoom(local, this.knowsShoulder)).pos;
+      local?.shoulder === undefined ? null : thirdPersonCamera((o, d, max) => local.physics.raycastWorld(o, d, max), eye, yaw, pitch, local.shoulder, cameraRoom(local, this.knowsShoulder), local.cameraReach).pos;
     /** The crosshair's line beside the eye's, looking along `yaw` and `pitch` with the camera at `cam`. */
     const besideEye = (cam: Vec3 | null, yaw: number, pitch: number): Vec3 => {
       if (!cam) return { x: 0, y: 0, z: 0 };
