@@ -1,0 +1,89 @@
+// JAM-SPOTS (docs/bots/2026-12-24-jam-spots.md): a place where a bot jams again and again is closed to that bot for a
+// while (Iron Tide's parked tank, filling a passage), and one on top of a thing with its way on the floor beneath steps
+// down first (Undergate Transit's generator).
+import { beforeAll, describe, expect, it } from 'vitest';
+import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, DEFAULT_RULES, TICK_RATE, initPhysics, loadMap, type MapDocument, type Vec3 } from '../src/index.ts';
+import { Match, initNavigation } from '../src/match.ts';
+import { makeMap } from './helpers.ts';
+
+beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
+
+type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+const block = (id: string, position: [number, number, number], size: [number, number, number]) => ({ id, kind: 'block', position, size, yaw: 0, material: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.5, respawnSeconds: null, health: 100 });
+
+/** An open yard (x -4..28, z -4..44), the hill at (`hill`) and whatever stands in it. */
+function yard(extra: unknown[], hill: [number, number, number] = [6, 0, 38]): MapDocument {
+  const tiles = [];
+  for (let x = 0; x < 4; x++) for (let y = 0; y < 6; y++) tiles.push({ id: `y${x}_${y}`, tile: 'core.yard', x, y, z: 0, rotation: 0 as const });
+  const map = makeMap(tiles, [[6, 0, 2]]) as Any;
+  map.metadata.supportedModes = ['core.koth'];
+  map.entities.push({ id: 'hill_1', kind: 'hill', position: hill, radius: 3 }, ...extra);
+  const r = loadMap(map);
+  if (!r.ok) throw new Error(JSON.stringify(r.issues));
+  return r.map;
+}
+
+const tank = { id: 'mount_0', kind: 'mount', position: [6, 0, 18], model: 'tank', yaw: 0, faction: null, respawnSeconds: null };
+/** A wall across the yard at z = 18 with a passage at x 4.2 to 7.8 under a low ceiling (the tank fills it) and, `open`, another at x 22 to 26. */
+const wall = (open: boolean) => [block('roof_1', [6, 2.4, 18], [3.6, 0.6, 7]), block('wall_1', [0.1, 0, 18], [8.2, 3, 0.4]), block('wall_2', [14.9, 0, 18], [14.2, 3, 0.4]), open ? block('wall_3', [27, 0, 18], [2, 3, 0.4]) : block('wall_3', [25, 0, 18], [6, 3, 0.4])];
+
+function play(doc: MapDocument, at: Vec3, seconds: number, look?: string, each?: (m: Any, bot: Any, t: number) => void) {
+  const m = new Match(doc, { ...DEFAULT_RULES['core.koth'], hillSeconds: 6000, scoreLimit: 0, timeLimitSeconds: 0 }, 3) as Any;
+  const bot = m.addBot('b', CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.normal, true, look ? { look } : undefined)!;
+  m.step();
+  bot.move = { pos: { ...at }, velY: 0, grounded: true };
+  const hill = doc.entities.find((e) => e.kind === 'hill')! as Any;
+  let arrived = -1;
+  for (let t = 0; t < TICK_RATE * seconds && arrived < 0; t++) {
+    // (It walks: the vehicle is no use to it.)
+    if (t % 30 === 0) for (const v of m.mounts) bot.bot.giveUpOn(v.index, m.tick);
+    m.step();
+    each?.(m, bot, t);
+    if (Math.hypot(bot.move.pos.x - hill.position[0], bot.move.pos.z - hill.position[2]) < 3) arrived = t / TICK_RATE;
+  }
+  return { m, bot, arrived };
+}
+
+describe('a place where a bot jams again and again', () => {
+  it('a tank filling the passage: it takes the other way after three stuck moments', () => {
+    const { m, bot, arrived } = play(yard([tank, ...wall(true)]), { x: 6, y: 0, z: 4 }, 60);
+    expect(arrived, `stuck ${bot.bot.stuckCount}`).toBeGreaterThan(0);
+    expect(bot.bot.stuckCount).toBeLessThan(6);
+    m.destroy();
+  }, 60000);
+
+  it('with no other way it keeps to the old one, and the place is open again', () => {
+    const { m, bot, arrived } = play(yard([tank, ...wall(false)]), { x: 6, y: 0, z: 4 }, 25);
+    expect(arrived).toBe(-1);
+    expect(bot.bot.stuckLoops).toBeGreaterThan(1);
+    expect(bot.bot.jams.length).toBe(0);
+    m.destroy();
+  }, 60000);
+
+  it('it is closed for that bot alone, and for half a minute', () => {
+    let after = 0;
+    let route: Vec3[] | null = null;
+    const { m } = play(yard([tank, ...wall(true)]), { x: 6, y: 0, z: 4 }, 60, undefined, (mm, b) => {
+      if (!b.bot.jams.length || after) return;
+      after = mm.tick;
+      expect(b.bot.jams[0].until - mm.tick).toBeGreaterThan(TICK_RATE * 29);
+      expect(b.bot.jams[0].until - mm.tick).toBeLessThanOrEqual(TICK_RATE * 30);
+      route = mm.nav.findPath({ x: 6, y: 0, z: 4 }, { x: 6, y: 0, z: 38 });
+    });
+    expect(after).toBeGreaterThan(0);
+    // Everybody else's route still goes through the passage.
+    expect(route!.every((p) => p.x < 10)).toBe(true);
+    m.destroy();
+  }, 60000);
+
+  it('never the hill itself: jammed beside its goal, nothing is closed', () => {
+    const { m, bot } = play(yard([]), { x: 6, y: 0, z: 13 }, 1);
+    const b = bot.bot;
+    const view = { self: { pos: { x: 6, y: 0, z: 14 } }, hulls: [], tick: m.tick };
+    b.closePlace(view, { x: 6, y: 0, z: 17 }, { x: 6, y: 0, z: 16.5 });
+    expect(b.jams.length).toBe(0);
+    b.closePlace(view, { x: 6, y: 0, z: 17 }, { x: 6, y: 0, z: 30 });
+    expect(b.jams.length).toBe(1);
+    m.destroy();
+  });
+});
